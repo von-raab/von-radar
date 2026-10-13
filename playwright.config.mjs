@@ -15,9 +15,13 @@ const puertoLibre = () => new Promise((resolve, reject) => {
 });
 
 // En la Ola 1 corren hasta 7 workspaces de Conductor en paralelo, cada uno con su propio
-// npm test: el puerto no puede ser fijo o se pisan entre sí. Si Conductor asignó
-// $CONDUCTOR_PORT a este workspace, se usa ese (es único por workspace); si no (clon fuera
-// de Conductor, CI, correr los tests a mano), se pide uno libre al sistema operativo.
+// npm test: el puerto no puede ser fijo o se pisan entre sí. Conductor le asigna a cada
+// workspace local un rango de 10 puertos, de $CONDUCTOR_PORT a $CONDUCTOR_PORT+9, así que
+// cualquiera de ellos es exclusivo de este workspace. Los tests usan el +1 y no el primero,
+// porque el primero es el del run script (python3 -m http.server $CONDUCTOR_PORT): si no,
+// npm test chocaría con el servidor que se usa para mirar el Radar a mano.
+// Fuera de Conductor ($CONDUCTOR_PORT no existe: clon suelto, CI) se pide uno libre al
+// sistema operativo.
 //
 // Playwright carga este archivo una vez en el proceso raíz y de nuevo en cada worker: sin
 // memoizar, cada proceso pediría su propio puerto libre y el webServer (levantado por el
@@ -26,7 +30,7 @@ const puertoLibre = () => new Promise((resolve, reject) => {
 // variable de entorno para que el resto de los procesos de esta misma corrida la reutilicen.
 let PUERTO;
 if (process.env.CONDUCTOR_PORT) {
-  PUERTO = Number(process.env.CONDUCTOR_PORT);
+  PUERTO = Number(process.env.CONDUCTOR_PORT) + 1;
 } else if (process.env.__RADAR_TEST_PUERTO) {
   PUERTO = Number(process.env.__RADAR_TEST_PUERTO);
 } else {
