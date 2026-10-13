@@ -146,6 +146,24 @@ test('6.6 crear una campaña sube USO.campanas', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
+test('6.6 una campaña con código repetido no sube USO.campanas', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('camp'));
+  await page.fill('#cNom', 'Campaña de prueba');
+  await page.fill('#cCli', 'Cliente de prueba');
+  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
+  const antes = await enRadar(page, () => USO.campanas || 0);
+  await page.click('#bCrear');
+  await page.waitForSelector('#flujo .fcab');
+  expect(await enRadar(page, () => USO.campanas)).toBe(antes + 1);
+
+  // Mismo nombre y cliente: el handler avisa y corta antes de guardar, así que no se cuenta.
+  await page.click('#bCrear');
+  await expect(page.locator('#flujo')).toContainText('Ya existe una campaña');
+  expect(await enRadar(page, () => USO.campanas)).toBe(antes + 1);
+  expect(errores).toEqual([]);
+});
+
 test('6.7 el tiempo de uso no corre con la pestaña en segundo plano', async ({ page }) => {
   const errores = await abrirRadar(page);
   const r = await enRadar(page, () => {
