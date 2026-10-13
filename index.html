@@ -3620,12 +3620,13 @@ const erBin = v => v == null ? -1 : ER_BINS.findIndex((lo,i) =>
   v >= lo && (i === ER_BINS.length-1 || v < ER_BINS[i+1]));
 // Percentil empírico con la convención de rango medio: lo que está estrictamente por debajo
 // más la mitad de los empates. Así una observación nunca se cuenta entera a sí misma y la
-// más alta no da 100%. Devuelve la fracción 0–1; quien la muestre la trunca a entero.
+// más alta no da 100%. Devuelve el porcentaje ya truncado a entero, el que se muestra, y lo
+// calcula con enteros: con la fracción, 29 de 50 daba 0,58 × 100 = 57,99… y truncaba a 57.
 const percentilEmp = (v, datos) => {
   if (v == null || !datos.length) return null;
   let menores = 0, iguales = 0;
   datos.forEach(x => { if (x < v) menores++; else if (x === v) iguales++; });
-  return (menores + iguales/2) / datos.length;
+  return Math.floor((2*menores + iguales) * 50 / datos.length);
 };
 // Qué engagement entra a la base: medido, no negativo (un negativo no cae en ninguna barra) y
 // bajo el tope vigente. Lo usan el histograma y el informe: una cuenta se compara contra la
@@ -3647,10 +3648,7 @@ const erBase = () => {
 // El histograma y el ajuste del duelo se calculan con el tope vigente: si cambia, sobran.
 const invalidarCachesER = () => { FIT_ER = undefined; ER_BASE = undefined; };
 // null sin valor o con la base vacía: contra nada no se puede estar "sobre el 0%"
-const erPercentil = v => {
-  const f = percentilEmp(v, erBase().todos);
-  return f == null ? null : Math.floor(f * 100);
-};
+const erPercentil = v => percentilEmp(v, erBase().todos);
 
 let A_ACT = null;   // {p, c, clave}
 let A_ID = null;    // metaid elegido en el selector
@@ -5054,13 +5052,13 @@ const NFO = {
           esc(TRAMO_LBL[x.tramo]||'—'), '<b>'+fmt(x.v)+'</b>',
           Math.log(x.v).toLocaleString('es-CL',{maximumFractionDigits:3}),
           (zDe(x.v,S) >= 0 ? '+' : '') + zDe(x.v,S).toLocaleString('es-CL',{maximumFractionDigits:2}),
-          Math.floor(percentilEmp(x.v, S.datos)*100) + '%']))}
+          percentilEmp(x.v, S.datos) + '%']))}
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="pbtn sec" id="nfoCopiar">Copiar las filas</button></div>`,
       copiar: () => [['#','quien','red','categoria',V.lbl,'valor','ln','z','percentil'].join('\t')]
         .concat(ord.map((x,i) => [i+1, x.quien||'', RED[x.red]||'', TRAMO_LBL[x.tramo]||'',
           fmt(x.v), x.v, Math.log(x.v).toFixed(4), zDe(x.v,S).toFixed(3),
-          Math.floor(percentilEmp(x.v, S.datos)*100)+'%'].join('\t'))).join('\n'),
+          percentilEmp(x.v, S.datos)+'%'].join('\t'))).join('\n'),
     };
   },
   emvseg: () => ({

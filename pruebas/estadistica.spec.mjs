@@ -53,6 +53,23 @@ test('la última barra del histograma es abierta y ninguna cuenta queda afuera',
   expect(errores).toEqual([]);
 });
 
+test('el percentil se trunca sin error de coma flotante: 29 de 50 por debajo es 58', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const vals = Array.from({ length: 50 }, (_, i) => (i + 1) / 100);   // 1% … 50%, sin empates
+    // la base de engagement con esas 50 cuentas (se reemplaza el caché de erBase)
+    ER_BASE = { todos: vals, histo: ER_BINS.map(() => 0), maxBin: 1 };
+    // y el panel del "?" de un corte con esos mismos 50 valores
+    EST_ST = { V: { lbl: 'valor' }, fmt: String, S: logStats(vals), sel: vals.map(v => ({ v })) };
+    const fila = NFO.campana().copiar().split('\n').find(l => l.split('\t')[5] === '0.29');
+    return { erPercentil: erPercentil(0.295), panel: fila.split('\t').pop() };
+  });
+  // 0,295 tiene 29 por debajo: 29/50 = 58%. En el panel, 0,29 tiene 28 por debajo y empata
+  // consigo misma: (28 + ½)/50 = 57%. Con la fracción, 0,58 × 100 = 57,99… truncaba a 57.
+  expect(r).toEqual({ erPercentil: 58, panel: '57%' });
+  expect(errores).toEqual([]);
+});
+
 test('con la base de engagement vacía no hay percentil: null, no 0', async ({ page }) => {
   const errores = await abrirRadar(page);
   const r = await enRadar(page, () => {
@@ -258,7 +275,7 @@ test('el panel del "?" muestra el percentil empírico, no el del modelo', async 
   const r = await enRadar(page, () => {
     const { S, sel } = EST_ST;
     const ord = [...sel].sort((a, b) => b.v - a.v);
-    const pct = x => Math.floor(percentilEmp(x.v, S.datos) * 100) + '%';
+    const pct = x => percentilEmp(x.v, S.datos) + '%';
     const nfo = NFO.campana();
     return {
       // la última columna de cada fila copiada es el percentil
