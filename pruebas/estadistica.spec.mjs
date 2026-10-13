@@ -76,6 +76,31 @@ test('guardar la configuración recalcula el histograma y el ajuste del duelo', 
   expect(errores).toEqual([]);
 });
 
+// Los logaritmos de este conjunto son 0, 1, 2 y 5: media 2 y suma de cuadrados 14, así que
+// la σ muestral es √(14/3) y la poblacional, la de antes, era √(14/4).
+const MUESTRA = [Math.exp(0), Math.exp(1), Math.exp(2), Math.exp(5)];
+
+test('logStats usa la desviación estándar muestral, dividiendo por n-1', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const S = await enRadar(page, (vals) => {
+    const st = logStats(vals);
+    return { n: st.n, sg: st.sg, gsd: st.gsd };
+  }, MUESTRA);
+  expect(S.n).toBe(4);
+  expect(S.sg).toBeCloseTo(Math.sqrt(14 / 3), 12);       // 2,16025, no 1,87083
+  expect(S.gsd).toBeCloseTo(Math.exp(Math.sqrt(14 / 3)), 12);
+  expect(errores).toEqual([]);
+});
+
+test('la asimetría sigue siendo el coeficiente de momentos, con la σ poblacional', async ({ page }) => {
+  // control: cambiar la σ de las bandas no puede cambiar de definición el indicador de
+  // asimetría, que se lee contra umbrales fijos ("muy sesgada", "acampanada")
+  const errores = await abrirRadar(page);
+  const asim = await enRadar(page, (vals) => logStats(vals).asim, MUESTRA);
+  expect(asim).toBeCloseTo(0.6872431934890912, 12);      // con la muestral daría 0,44638
+  expect(errores).toEqual([]);
+});
+
 test('mediana promedia los dos del medio cuando n es par', async ({ page }) => {
   const errores = await abrirRadar(page);
   expect(await enRadar(page, () => mediana([1, 2, 3, 4]))).toBe(2.5);
