@@ -6433,12 +6433,13 @@ const PREG = [
 
   {q:'¿Qué significan Nano, Micro, Macro y Celebrity?', t:'uso', pose:'dato', ir:'cfg',
    r: () => { const c = {};
+     // Las claves son las de corteTramo tal cual: Nano, Micro, Macro, Celebrity.
      P.forEach(p => { c[p.tramo] = (c[p.tramo]||0)+1; });
      return `Son los cuatro tramos con los que trabaja la agencia, por seguidores:
-       <br><br><b>Nano</b> — menos de 10K · ${nf(c.nano||0)} creadores
-       <br><b>Micro</b> — 10K a 100K · ${nf(c.micro||0)}
-       <br><b>Macro</b> — 100K a 1M · ${nf(c.macro||0)}
-       <br><b>Celebrity</b> — 1M o más · ${nf(c.celeb||0)}
+       <br><br><b>Nano</b> — menos de 10K · ${nf(c.Nano||0)} creadores
+       <br><b>Micro</b> — 10K a 100K · ${nf(c.Micro||0)}
+       <br><b>Macro</b> — 100K a 1M · ${nf(c.Macro||0)}
+       <br><b>Celebrity</b> — 1M o más · ${nf(c.Celebrity||0)}
        <br><br>El corte importa porque el <b>engagement baja con el tamaño</b>: un 6% en un nano es
        normal y en un macro es excelente. Cada vez que comparo, comparo dentro del tramo.
        <br><br>Están definidos en <b>Ajustes y fórmulas</b>, junto al glosario con el cálculo de
@@ -6483,7 +6484,9 @@ const PREG = [
        exigencia de certeza baja ese techo: eso es el precio de estar seguro.`; }},
 
   {q:'¿Por qué un perfil dice 3.000% de engagement?', pose:'alerta',
-   r: () => { const mal = P.filter(p => p.er && p.er > 0.5).length;
+   r: () => { // El texto habla del engagement declarado, así que el conteo deja fuera a los
+     // medidos por nosotros que se viralizaron.
+     const mal = P.filter(p => p.er && p.er > 0.5 && p.er_decl).length;
      return `Porque ese dato lo <b>declaró quien armó la planilla</b>, no lo medimos nosotros. Hay
        <b>${nf(mal)}</b> perfiles con engagement declarado sobre 50%, y algunos llegan a cuatro
        cifras: son errores de la fuente, no de la plataforma.
