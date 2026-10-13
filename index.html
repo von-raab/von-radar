@@ -2992,7 +2992,11 @@ const abrirAlta = () => {
     if (!m.u || !m.seg) { $('maAviso').innerHTML =
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.'; return; }
     const u = m.u.replace(/^@/,'');
-    if (P.some(p => p.u === u)) { $('maAviso').innerHTML =
+    // Se compara normalizado (igual que la fusión) y contra todas las redes: "Foo" ya está si
+    // la base tiene "foo", y también si ese usuario solo aparece en otra de sus cuentas.
+    const nu = normU0(u);
+    if (P.some(p => normU0(p.u) === nu || (p.cuentas || []).some(c => normU0(c.u) === nu))) {
+      $('maAviso').innerHTML =
       `<b style="color:var(--bad)">Ya existe <i>${esc(u)}</i> en la base.</b> Búscalo en Creadores y complétalo ahí.`; return; }
     const lista = manLeer(); lista.push(m); manGuardar(lista);
     const p = prepararPersona(manAPersona(m));
