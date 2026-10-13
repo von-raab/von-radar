@@ -2612,7 +2612,9 @@ document.body.addEventListener('keydown', e => {
 let CMP = [];
 const CMP_MAX = 3;
 const CMP_COSTO = {};
-let FIT_ER;                     // ajuste tamaño→engagement de toda la base, se calcula una vez
+// ajuste tamaño→engagement de toda la base: se calcula a pedido y depende de CFG.er_tope, así
+// que invalidarCachesER lo bota al guardar o restablecer la configuración
+let FIT_ER;
 const fitER = () => {
   if (FIT_ER !== undefined) return FIT_ER;
   const pts = [];
@@ -4202,9 +4204,10 @@ const logStats = vals => {
   const lg = v.map(Math.log);
   const mu = lg.reduce((a,b)=>a+b,0)/n;
   const sc = lg.reduce((a,b)=>a+(b-mu)**2,0);
-  // σ muestral: se divide por n-1 (corrección de Bessel). Lo que tenemos son muestras —28
-  // piezas medidas en total—, no el universo completo: dividir por n subestimaba σ, y con σ
-  // chico las bandas quedaban angostas y el tarifario pagaba de más.
+  // σ muestral: se divide por n-1 (corrección de Bessel). Lo que tenemos son muestras —las
+  // piezas medidas de las campañas cargadas, pocas por categoría—, no el universo completo:
+  // dividir por n subestimaba σ, y con σ chico las bandas quedaban angostas y el tarifario
+  // pagaba de más.
   const sg = Math.sqrt(sc/(n-1)) || 1e-6;
   // La asimetría es un coeficiente de momentos y va con la σ poblacional: se lee contra
   // umbrales fijos ("muy sesgada", "acampanada") y no debe cambiar de definición con σ.
