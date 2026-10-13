@@ -104,6 +104,10 @@ test('logStats usa la desviación estándar muestral, dividiendo por n-1', async
   expect(S.n).toBe(4);
   expect(S.sg).toBeCloseTo(Math.sqrt(14 / 3), 12);       // 2,16025, no 1,87083
   expect(S.gsd).toBeCloseTo(Math.exp(Math.sqrt(14 / 3)), 12);
+  // y la desviación sobre los valores crudos, la de la fila "Banda ±1σ sobre valores
+  // crudos": 1 a 5 tienen media 3 y suma de cuadrados 10, así que da √(10/4) y no √(10/5)
+  const sd = await enRadar(page, (vals) => logStats(vals).sd, [1, 2, 3, 4, 5]);
+  expect(sd).toBeCloseTo(Math.sqrt(10 / 4), 12);         // 1,58114, no 1,41421
   expect(errores).toEqual([]);
 });
 
