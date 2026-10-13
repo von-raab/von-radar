@@ -248,20 +248,23 @@ test('6.6 las cifras de uso de Auditoría no dejan huecos en la grilla', async (
 });
 
 test('6.7 el tiempo de uso no corre con la pestaña en segundo plano', async ({ page }) => {
+  // El reloj falso va antes de abrir el Radar: así el setInterval de 30 s que suma el tiempo de
+  // uso queda en manos del test, que hace pasar el tiempo sin esperarlo de verdad.
+  await page.clock.install();
   const errores = await abrirRadar(page);
-  const r = await enRadar(page, () => {
-    const fingir = v => Object.defineProperty(document, 'visibilityState',
-      {value: v, configurable: true});
-    const antes = USO.seg || 0;
-    fingir('hidden');
-    sumarTiempoDeUso();
-    const oculta = USO.seg || 0;
-    fingir('visible');
-    sumarTiempoDeUso();
-    return {antes, oculta, visible: USO.seg || 0};
-  });
-  expect(r.oculta).toBe(r.antes);
-  expect(r.visible).toBe(r.antes + 30);
+  const fingir = estado => enRadar(page, v => {
+    Object.defineProperty(document, 'visibilityState', {value: v, configurable: true});
+  }, estado);
+  const seg = () => enRadar(page, () => USO.seg || 0);
+  const antes = await seg();
+
+  await fingir('hidden');
+  await page.clock.runFor(31000);
+  expect(await seg()).toBe(antes);
+
+  await fingir('visible');
+  await page.clock.runFor(31000);
+  expect(await seg()).toBe(antes + 30);
   expect(errores).toEqual([]);
 });
 
