@@ -119,3 +119,36 @@ test('3.5 · "en la base" muestra el original aunque ya se haya editado', async 
   expect(await page.inputValue('#ed_comuna')).toBe('Comuna inventada');
   expect(errores).toEqual([]);
 });
+
+// Abre el editor de una persona, escribe la comuna (vacío = borrarla) y guarda.
+const editarComuna = async (page, id, comuna) => {
+  await enRadar(page, (x) => abrirEditor(x), id);
+  await page.fill('#ed_comuna', comuna);
+  await page.click('#edGuardar');
+  await page.waitForSelector('#fc');   // la ficha que se abre después de guardar
+};
+
+test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recargar', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const quien = await enRadar(page, () => {
+    const p = P.find(x => x.comuna && !x.manual);
+    return { id: p.id, comuna: p.comuna };
+  });
+
+  await editarComuna(page, quien.id, 'Comuna inventada');
+  const editada = await enRadar(page, (id) => {
+    const p = P.find(x => x.id === id);
+    return { comuna: p.comuna, contacto: p.contacto.comuna };
+  }, quien.id);
+  expect(editada).toEqual({ comuna: 'Comuna inventada', contacto: 'Comuna inventada' });
+
+  await editarComuna(page, quien.id, '');
+  const vaciada = await enRadar(page, (id) => {
+    const p = P.find(x => x.id === id);
+    return { comuna: p.comuna, contacto: p.contacto.comuna, editado: p.editado };
+  }, quien.id);
+  expect(vaciada.comuna).toBe(quien.comuna);
+  expect(vaciada.contacto).toBe(quien.comuna);
+  expect(vaciada.editado).not.toContain('comuna');
+  expect(errores).toEqual([]);
+});

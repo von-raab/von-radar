@@ -3069,11 +3069,17 @@ const edOrig = (p, k) => {
 
 // aplica lo editado sobre la persona en memoria, y recalcula lo que dependa de eso
 const aplicarEdit = p => {
-  const e = EDITS[p.id]; if (!e) return;
-  edOriginales(p);
+  const e = EDITS[p.id]; if (!e && !p._orig) return;
+  // Se vuelve a la base y recién ahí se aplica lo editado: si el equipo vació un campo que
+  // había editado, el valor cargado vuelve al tiro y no hay que recargar para verlo.
+  const o = edOriginales(p);
+  ED_PISA.forEach(k => p[k] = o[k]);
+  p.contacto = Object.assign({}, o.contacto);
+  if (p.cuentas[0] && o.seg_cuenta != null) p.cuentas[0].seg = o.seg_cuenta;
+  if (!e) { delete p.editado; return; }
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
   if (e.foto) p.foto = e.foto;
-  if (e.nom) { p.nom = e.nom; p.contacto = p.contacto || {}; p.contacto.nombre_ficha = e.nom; }
+  if (e.nom) { p.nom = e.nom; p.contacto.nombre_ficha = e.nom; }
   if (e.u) { p.u = e.u; p.ini = (e.u.replace(/[^a-z0-9]/gi,'').slice(0,2) || '?').toUpperCase(); }
   if (e.seg != null && e.seg !== '') {
     p.seg = +e.seg; p.tramo = tramoDe(p.seg); p.tramo_lbl = (TRAMO_LBL[p.tramo]||'').toUpperCase();
@@ -3085,7 +3091,6 @@ const aplicarEdit = p => {
     if (er != null) { p.er = er; p.erOk = p.er <= CFG.er_tope; p.er_decl = 1; }
   }
   if (e.comuna) p.comuna = e.comuna;
-  p.contacto = p.contacto || {};
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });
   if (e.rut) p.contacto.rut_ok = rutValido(e.rut);
   if (e.nota) p.contacto.nota_equipo = e.nota;
