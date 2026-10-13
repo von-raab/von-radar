@@ -4166,14 +4166,24 @@ const mediana = arr => !arr.length ? null
 const logStats = vals => {
   const v = vals.filter(x => x != null && x > 0);
   if (v.length < 3) return {n: v.length, corto: true, datos: v};
+  const n = v.length;                      // acá n siempre es 3 o más: n-1 nunca es cero
   const lg = v.map(Math.log);
-  const mu = lg.reduce((a,b)=>a+b,0)/lg.length;
-  const sg = Math.sqrt(lg.reduce((a,b)=>a+(b-mu)**2,0)/lg.length) || 1e-6;
-  const asim = lg.reduce((a,b)=>a+((b-mu)/sg)**3,0)/lg.length;
-  const cru = v.reduce((a,b)=>a+b,0)/v.length;
-  const sdc = Math.sqrt(v.reduce((a,b)=>a+(b-cru)**2,0)/v.length);
-  const asimCru = sdc ? v.reduce((a,b)=>a+((b-cru)/sdc)**3,0)/v.length : 0;
-  return {n:v.length, mu, sg, gm:Math.exp(mu), gsd:Math.exp(sg), asim, asimCru,
+  const mu = lg.reduce((a,b)=>a+b,0)/n;
+  const sc = lg.reduce((a,b)=>a+(b-mu)**2,0);
+  // σ muestral: se divide por n-1 (corrección de Bessel). Lo que tenemos son muestras —28
+  // piezas medidas en total—, no el universo completo: dividir por n subestimaba σ, y con σ
+  // chico las bandas quedaban angostas y el tarifario pagaba de más.
+  const sg = Math.sqrt(sc/(n-1)) || 1e-6;
+  // La asimetría es un coeficiente de momentos y va con la σ poblacional: se lee contra
+  // umbrales fijos ("muy sesgada", "acampanada") y no debe cambiar de definición con σ.
+  const sgP = Math.sqrt(sc/n) || 1e-6;
+  const asim = lg.reduce((a,b)=>a+((b-mu)/sgP)**3,0)/n;
+  const cru = v.reduce((a,b)=>a+b,0)/n;
+  const scc = v.reduce((a,b)=>a+(b-cru)**2,0);
+  const sdc = Math.sqrt(scc/(n-1));
+  const sdcP = Math.sqrt(scc/n);
+  const asimCru = sdcP ? v.reduce((a,b)=>a+((b-cru)/sdcP)**3,0)/n : 0;
+  return {n, mu, sg, gm:Math.exp(mu), gsd:Math.exp(sg), asim, asimCru,
           media:cru, sd:sdc, datos:v.slice().sort((a,b)=>a-b)};
 };
 
