@@ -3386,17 +3386,34 @@ $('bArmar').onclick = async () => {
 // Fecha local de hoy en ISO (sin el salto de día que da toISOString() en UTC después de las 21:00).
 const hoyISO = () => { const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
-const fecha = n => {                     // hoy + n días, en texto
+const diaMas = n => {                    // hoy + n días, como fecha local
   const d = new Date(hoyISO() + 'T12:00:00');
   d.setDate(d.getDate() + n);
-  return d.toLocaleDateString('es-CL', {day:'numeric', month:'long'});
+  return d;
 };
+const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
+// hoy + n días en ISO, siempre en fecha local: toISOString() a secas da la fecha UTC y
+// adelanta o atrasa el día según la zona horaria.
+const isoMas = n => { const d = diaMas(n);
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
 $('bCrear').onclick = async () => {
   if (!SEL.size) {
     $('flujo').innerHTML = '<div class="vacia">Primero agrega creadores en el paso 2.</div>';
+    return;
+  }
+  const nom = $('cNom').value.trim() || 'Campaña sin nombre';
+  const cli = $('cCli').value.trim() || 'Sin cliente';
+  const cod = slugCamp(cli) + '-' + slugCamp(nom);
+  // Si el código ya está tomado no se guarda nada: hay que avisarlo antes de armar el flujo,
+  // o la pantalla diría que la campaña se creó cuando no se creó ninguna.
+  if (cpsLeer().some(x => x.id === cod)) {
+    $('flujo').innerHTML = `<div class="vacia">Ya existe una campaña con el código
+      <b>${esc(cod)}</b>. Cambia el nombre o el cliente en el paso 1 y vuelve a apretar
+      <b>Crear campaña</b>.</div>`;
+    sfx('nada');
     return;
   }
   await cargar(MSGS_CREAR);
@@ -3413,21 +3430,19 @@ $('bCrear').onclick = async () => {
   const handles = gente.flatMap(p => p.cuentas
     .filter(c => !red || c.red === red)
     .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
-  const nom = $('cNom').value.trim() || 'Campaña sin nombre';
-  const cli = $('cCli').value.trim() || 'Sin cliente';
-  const cod = slugCamp(cli) + '-' + slugCamp(nom);
+  // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
+  // tener el suyo en la selección
+  const pzs = [...SEL.values()];
+  const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
 
   // queda registrada para que aparezca en la vista Campañas
   const guardadas = cpsLeer();
-  if (!guardadas.some(x => x.id === cod)) {
-    guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
-      desde: HOY, hasta: (() => { const d = new Date(HOY+'T12:00:00');
-        d.setDate(d.getDate()+30); return d.toISOString().slice(0,10); })(),
-      redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
-      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-      carga: HOY});
-    cpsGuardar(guardadas);
-  }
+  guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
+    desde: HOY, hasta: isoMas(30),
+    redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
+    perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
+    carga: HOY});
+  cpsGuardar(guardadas);
   const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
   const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
   const PASOS = [
@@ -3529,10 +3544,11 @@ $('bCrear').onclick = async () => {
     `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
     `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
     `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
-    `Piezas por creador: ${$('cPiezas').value}`,
+    `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
     '', `INVITADOS (${gente.length})`,
     ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
-      `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}`),
+      `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
+      `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
     '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
     `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
     `  Impresiones esperadas: ${nf(r.impR)}`,
@@ -5454,7 +5470,12 @@ const repCampana = id => {
   const conH = gente.map(p => ({p, h: p.hist.find(h => h.c === c.nombre)}));
   const pub = conH.filter(x => x.h.act);
   const topEmv = [...pub].sort((a,b) => (b.h.emv||0)-(a.h.emv||0)).slice(0,5);
-  const posts = P.flatMap(p => (p.top_posts||[]).map(t => ({...t, u:p.u})))
+  // Las piezas son de ESTA campaña: solo de quienes participaron y, si la campaña declara
+  // periodo, publicadas dentro de él (inclusive). Las piezas no traen el nombre de la campaña.
+  const enPeriodo = t => { const f = (t.fecha||'').slice(0,10);
+    return (!c.desde || f >= c.desde) && (!c.hasta || f <= c.hasta); };
+  const posts = gente.flatMap(p => (p.top_posts||[]).map(t => ({...t, u:p.u})))
+    .filter(enPeriodo)
     .sort((a,b) => (b.emv_clp||0)-(a.emv_clp||0)).slice(0,5);
   const cpm = c.impresiones ? c.emv/c.impresiones*1000 : null;
   $('repSalida').innerHTML = `<div class="doc">
@@ -5462,13 +5483,15 @@ const repCampana = id => {
     <div class="cifras3">
       <div class="cf"><b>${nf(c.influencers)}</b><span>creadores invitados</span></div>
       <div class="cf"><b>${nf(c.activos)}</b><span>publicaron</span></div>
-      <div class="cf"><b>${p0((c.activos||0)/(c.perfiles||1))}</b><span>activación</span></div>
+      <div class="cf"><b>${p0((c.activos||0)/(c.perfiles||1))}</b>
+        <span>activación · ${nf(c.activos)} de ${nf(c.perfiles)} perfiles</span></div>
       <div class="cf"><b>${nf(c.piezas)}</b><span>piezas</span></div>
       <div class="cf"><b>${nf(c.impresiones)}</b><span>impresiones</span></div>
       <div class="cf"><b>${clp(c.emv)}</b><span>EMV</span></div>
     </div>
     <h3>Qué pasó</h3>
-    <p>De <b>${nf(c.influencers)}</b> creadores invitados publicaron <b>${nf(c.activos)}</b>
+    <p>De <b>${nf(c.perfiles)}</b> perfiles invitados (<b>${nf(c.influencers)}</b> creadores)
+      publicaron <b>${nf(c.activos)}</b>
       (${p0((c.activos||0)/(c.perfiles||1))}), con <b>${nf(c.piezas)}</b> piezas que sumaron
       <b>${nf(c.impresiones)}</b> impresiones y <b>${clp(c.emv)}</b> de EMV.
       ${cpm ? `Eso deja el EMV en <b>${clp(cpm)}</b> por mil impresiones.` : ''}</p>
