@@ -4828,17 +4828,58 @@ const scPintar = () => {
     </tr>`).join('')}</tbody></table></div>
     <div class="campos" style="margin:16px 0 0">
       <label style="min-width:280px"><span class="eyebrow">Agregar a mano</span>
-        <input id="scAdd" list="scLista" placeholder="@usuario">
+        <input id="scAdd" list="scLista" placeholder="@usuario" autocomplete="off">
         <datalist id="scLista"></datalist></label>
-    </div>`;
+    </div>
+    <p class="nota" id="scAviso" style="margin:10px 0 0"></p>`;
   const inp = $('scAdd');
+  // Dos personas distintas pueden tener el mismo usuario —el alta manual no se funde con la
+  // base—, así que cuando eso pasa la opción del datalist se distingue con su red y sus
+  // seguidores, y acá se anota a quién corresponde esa etiqueta. Solo entran las etiquetas
+  // largas: el usuario pelado se resuelve buscando en P, y así no se confunden. El mapa no se
+  // vacía al repintar porque elegir una opción también dispara input, y ahí se perdería la
+  // etiqueta recién ofrecida.
+  const opciones = new Map();
+  const aviso = html => { $('scAviso').innerHTML = html; };
+  const pintarLista = ps => {
+    const veces = {};
+    ps.forEach(p => { veces[p.u] = (veces[p.u] || 0) + 1; });
+    $('scLista').innerHTML = ps.map(p => {
+      if (veces[p.u] < 2) return `<option value="${esc(p.u)}">`;
+      let et = `${p.u} · ${p.redes.map(r => RED[r] || r).join(' + ')} · ${kf(p.seg || 0)}`;
+      while (opciones.has(et) && opciones.get(et) !== p.id) et += ' ·';
+      opciones.set(et, p.id);
+      return `<option value="${esc(et)}">`;
+    }).join('');
+  };
+  // mientras se escribe solo se sugiere: "ana" camino a "ana_m" no puede meter a nadie
   inp.addEventListener('input', () => {
-    const q = sinAc(inp.value.trim());
-    $('scLista').innerHTML = !q ? '' : P.filter(p => sinAc(p.u).includes(q))
-      .slice(0,20).map(p => `<option value="${esc(p.u)}">`).join('');
-    const p = P.find(x => x.u === inp.value.trim().replace(/^@/,''));
-    if (p && !SC_SEL.includes(p.id)) { SC_SEL.push(p.id); inp.value = ''; sfx('mas'); scPintar(); }
+    aviso('');
+    const t = inp.value.trim();
+    if (opciones.has(t)) return;   // acaba de elegir una opción: no se le deshace la lista
+    const q = sinAc(t.replace(/^@/,''));
+    pintarLista(!q ? [] : P.filter(p => sinAc(p.u).includes(q)).slice(0,20));
   });
+  // se agrega al confirmar: con Enter, o con el change que dispara elegir del datalist
+  const agregar = () => {
+    const t = inp.value.trim();
+    if (!t) return;
+    const elegido = opciones.has(t) ? P.find(x => x.id === opciones.get(t)) : null;
+    const hall = elegido ? [elegido] : P.filter(x => sinAc(x.u) === sinAc(t.replace(/^@/,'')));
+    if (!hall.length) { aviso(`No hay nadie con el usuario <b>${esc(t)}</b>.`); return; }
+    if (hall.length > 1) {
+      pintarLista(hall);
+      aviso(`<b>${esc(hall[0].u)}</b> está <b>repetido</b>: hay ${hall.length} creadores con ese
+        usuario. Elige cuál en la lista de sugerencias.`);
+      return;
+    }
+    const p = hall[0];
+    inp.value = '';
+    if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
+    SC_SEL.push(p.id); sfx('mas'); scPintar();
+  };
+  inp.addEventListener('change', agregar);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
 };
 const scTexto = () => {
   const B2 = scBrief();
