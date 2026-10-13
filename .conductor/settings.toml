@@ -1,0 +1,10 @@
+"$schema" = "https://conductor.build/schemas/settings.repo.schema.json"
+
+[scripts]
+setup = "npm install"
+
+[scripts.run.servidor]
+available_in = [ "local" ]
+command = "python3 -m http.server $CONDUCTOR_PORT"
+default = true
+icon = "play"

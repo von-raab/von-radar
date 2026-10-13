@@ -1,0 +1,13 @@
+{
+  "name": "von-radar",
+  "version": "1.0.0",
+  "description": "Radar Von-Raab — plataforma interna de búsqueda y scouting de creadores",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.0"
+  }
+}
