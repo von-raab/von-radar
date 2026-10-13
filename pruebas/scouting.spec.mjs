@@ -213,6 +213,8 @@ test('elegir una de las opciones repetidas agrega a esa persona, no a la otra', 
   expect(opciones.length).toBe(2);
   const delManual = opciones.find(o => o.includes('TikTok'));
   expect(delManual).toBeTruthy();
+  // y la etiqueta avisa que es un alta manual: la de la base no lo dice
+  expect(opciones.filter(o => o.includes('alta manual'))).toEqual([delManual]);
   await inp.fill('');
   await inp.pressSequentially(delManual);
   await inp.dispatchEvent('change');
