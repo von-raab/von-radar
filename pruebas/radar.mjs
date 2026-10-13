@@ -16,16 +16,19 @@ export const inyectarAccesoAlIIFE = (html) => {
   return html.slice(0, pos) + PUENTE + html.slice(pos);
 };
 
-// Abre "/" con la intro desactivada, el estado guardado limpio y el acceso al IIFE
-// inyectado. Espera a que el Home esté pintado (selector estable: las tarjetas de KPI en
-// #hKpis, pintadas por pintarHome()) y devuelve los errores de consola/página ocurridos
-// durante la carga, para que cada test verifique que no hubo ninguno.
+// Abre "/" con la intro desactivada y el acceso al IIFE inyectado. Espera a que el Home
+// esté pintado (selector estable: las tarjetas de KPI en #hKpis, pintadas por pintarHome())
+// y devuelve los errores de consola/página ocurridos durante la carga, para que cada test
+// verifique que no hubo ninguno.
 export const abrirRadar = async (page) => {
+  // addInitScript vuelve a correr en cada navegación, incluido page.reload(): acá no se
+  // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
+  // alta manual + recargar). No hace falta limpiar: cada test arranca con un contexto
+  // nuevo. Y radar_intro_modo solo se fija si el test no eligió otro valor.
   await page.addInitScript(() => {
-    Object.keys(localStorage)
-      .filter((k) => k.startsWith('radar_'))
-      .forEach((k) => localStorage.removeItem(k));
-    localStorage.setItem('radar_intro_modo', 'nunca');
+    if (localStorage.getItem('radar_intro_modo') === null) {
+      localStorage.setItem('radar_intro_modo', 'nunca');
+    }
   });
 
   await page.route(

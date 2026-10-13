@@ -70,6 +70,10 @@ comentario de sección**, nunca solo por número de línea.
   cierre: pásalas como `args`, que deben ser serializables a JSON.
 - Si la inyección no encuentra el cierre del IIFE, `abrirRadar` falla con un error explícito. Nunca
   debe fallar en silencio.
+- **`abrirRadar` no borra `localStorage`:** cada test arranca con un contexto nuevo, así que ya está
+  vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de alta manual y
+  de configuración). Lo único que fija es `radar_intro_modo = 'nunca'`, y solo si el test no le dio
+  otro valor antes.
 - **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S8):
 
   ```js
