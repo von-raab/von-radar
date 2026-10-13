@@ -137,7 +137,7 @@ test('6.6 la búsqueda cuenta una vez por consulta, no por tecla', async ({ page
   await page.locator('#q').pressSequentially('maria', { delay: 30 });
   // se confirma al segundo sin escribir
   await expect.poll(() => enRadar(page, () => USO.busquedas || 0)).toBe(1);
-  // volver a escribir el mismo texto no suma de nuevo
+  // y salir de la caja con esa misma consulta, que ya se contó, no la cuenta otra vez
   await page.locator('#q').blur();
   expect(await enRadar(page, () => USO.busquedas)).toBe(1);
 
