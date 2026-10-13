@@ -4881,7 +4881,10 @@ const scPintar = () => {
     if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
     SC_SEL.push(p.id); sfx('mas'); scPintar();
   };
-  inp.addEventListener('change', agregar);
+  // change también salta al salir del campo, y eso no es confirmar: el clic afuera metería lo
+  // que iba escrito, y el repintado se comería el clic en el "−" de una fila. Al elegir del
+  // datalist el foco sigue en el campo; al salir, no.
+  inp.addEventListener('change', () => { if (document.activeElement === inp) agregar(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
 };
 const scTexto = () => {

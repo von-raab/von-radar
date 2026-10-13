@@ -18,6 +18,20 @@ const elegidos = (page) => enRadar(page, () => SC_SEL.map(id => {
   return { costo: scCosto(p), alcance: scAlcance(p) };
 }));
 
+// Dos usuarios donde uno es prefijo del otro, y ninguno está ya en la propuesta: escribiendo
+// el largo se pasa por el corto, que ya es un usuario exacto.
+const parPrefijo = (page) => enRadar(page, () => {
+  const porU = new Map(P.map(p => [p.u, p]));
+  for (const p of P) {
+    if (SC_SEL.includes(p.id)) continue;
+    for (let k = 3; k < p.u.length; k++) {
+      const corto = porU.get(p.u.slice(0, k));
+      if (corto && !SC_SEL.includes(corto.id)) return { corto: corto.u, largo: p.u };
+    }
+  }
+  return null;
+});
+
 test('con presupuesto, la propuesta incluye creadores con tarifa', async ({ page }) => {
   const errores = await abrirScouting(page);
   await enRadar(page, () => { $('scPres').value = '3000000'; $('scPz').value = '1'; scProponer(); });
@@ -77,18 +91,7 @@ test('sin presupuesto, tener tarifa no manda al creador al final de la lista', a
 
 test('escribir un prefijo de otro usuario no agrega a nadie; confirmar sí agrega', async ({ page }) => {
   const errores = await abrirScouting(page);
-  // dos usuarios donde uno es prefijo del otro, y ninguno está ya en la propuesta
-  const par = await enRadar(page, () => {
-    const porU = new Map(P.map(p => [p.u, p]));
-    for (const p of P) {
-      if (SC_SEL.includes(p.id)) continue;
-      for (let k = 3; k < p.u.length; k++) {
-        const corto = porU.get(p.u.slice(0, k));
-        if (corto && !SC_SEL.includes(corto.id)) return { corto: corto.u, largo: p.u };
-      }
-    }
-    return null;
-  });
+  const par = await parPrefijo(page);
   expect(par).toBeTruthy();
 
   const antes = (await elegidos(page)).length;
@@ -116,6 +119,45 @@ test('elegir del datalist agrega al creador', async ({ page }) => {
 
   expect((await elegidos(page)).length).toBe(antes + 1);
   expect(await enRadar(page, () => P.find(x => x.id === SC_SEL[SC_SEL.length - 1]).u)).toBe(u);
+  expect(errores).toEqual([]);
+});
+
+// Salir del campo también dispara change, pero no es confirmar: el que va escribiendo "ana"
+// camino a "ana_m" y hace clic en otra parte no eligió a nadie.
+test('escribir un prefijo de otro usuario y hacer clic afuera no agrega a nadie', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  const par = await parPrefijo(page);
+  expect(par).toBeTruthy();
+
+  const antes = await enRadar(page, () => [...SC_SEL]);
+  await page.locator('#scAdd').pressSequentially(par.corto);
+  await page.click('#scH2');
+
+  expect(await enRadar(page, () => [...SC_SEL])).toEqual(antes);
+  expect(errores).toEqual([]);
+});
+
+test('con algo escrito, apretar "−" en una fila saca esa fila y no agrega lo escrito', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  const u = await enRadar(page, () => P.find(p => !SC_SEL.includes(p.id)).u);
+
+  const antes = await enRadar(page, () => [...SC_SEL]);
+  await page.locator('#scAdd').pressSequentially(u);
+  await page.locator('#scSalida [data-scq]').first().click();
+
+  expect(await enRadar(page, () => [...SC_SEL])).toEqual(antes.slice(1));
+  expect(errores).toEqual([]);
+});
+
+test('salir del campo con un usuario que no existe no avisa nada', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  const texto = 'zz_nadie_se_llama_asi';
+  expect(await enRadar(page, (t) => P.some(p => sinAc(p.u).includes(t)), texto)).toBe(false);
+
+  await page.locator('#scAdd').pressSequentially(texto);
+  await page.click('#scH2');
+
+  expect(await page.locator('#scAviso').innerText()).toBe('');
   expect(errores).toEqual([]);
 });
 
