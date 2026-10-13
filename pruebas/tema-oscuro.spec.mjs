@@ -95,3 +95,37 @@ test('en oscuro esos componentes sí se ven distinto que en claro', async ({ pag
   expect(distintas.sort()).toEqual(SONDAS.filter((s) => s.cambia).map((s) => s.nombre).sort());
   expect(errores).toEqual([]);
 });
+
+test('el tema oscuro declara color-scheme dark para los controles nativos', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const esquema = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await enRadar(page, () => { TEMA = 'dark'; pintarTema(); });
+  expect(await esquema()).toContain('dark');
+
+  // automático con el sistema en oscuro: mismo resultado
+  await enRadar(page, () => { TEMA = 'auto'; pintarTema(); });
+  expect(await esquema()).toContain('dark');
+
+  // claro explícito manda sobre el sistema en oscuro
+  await enRadar(page, () => { TEMA = 'light'; pintarTema(); });
+  expect(await esquema()).toContain('light');
+  expect(await esquema()).not.toContain('dark');
+
+  expect(errores).toEqual([]);
+});
+
+test('en claro los controles nativos siguen en color-scheme light', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  for (const tema of ['auto', 'light']) {
+    await enRadar(page, (t) => { TEMA = t; pintarTema(); }, tema);
+    const esquema = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+    expect(esquema, 'tema ' + tema).toContain('light');
+    expect(esquema, 'tema ' + tema).not.toContain('dark');
+  }
+
+  expect(errores).toEqual([]);
+});
