@@ -1,0 +1,147 @@
+import { test, expect } from '@playwright/test';
+import { abrirRadar, enRadar } from './radar.mjs';
+
+// Deja el Radar en la vista Scouting con una propuesta armada: el input "Agregar a mano"
+// (#scAdd) solo existe cuando la propuesta tiene gente.
+const abrirScouting = async (page) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navScout');
+  await page.waitForSelector('#vScout:not(.oculto)');
+  await page.click('#scProponer');
+  await page.waitForSelector('#scAdd');
+  return errores;
+};
+
+// Lo elegido, con lo único que importa para el ranking: cuánto cuesta y cuánto alcanza.
+const elegidos = (page) => enRadar(page, () => SC_SEL.map(id => {
+  const p = P.find(x => x.id === id);
+  return { costo: scCosto(p), alcance: scAlcance(p) };
+}));
+
+test('con presupuesto, la propuesta incluye creadores con tarifa', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  await enRadar(page, () => { $('scPres').value = '3000000'; $('scPz').value = '1'; scProponer(); });
+
+  const sel = await elegidos(page);
+  expect(sel.filter(x => x.costo > 0).length).toBeGreaterThan(0);
+  expect(errores).toEqual([]);
+});
+
+test('con presupuesto, el gasto no lo supera y el canje respeta su cupo', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  const pres = 1000000, pz = 2;
+  await enRadar(page, (p2) => { $('scPres').value = String(p2.pres);
+    $('scPz').value = String(p2.pz); scProponer(); }, { pres, pz });
+
+  const sel = await elegidos(page);
+  const gasto = sel.reduce((a, x) => a + x.costo * pz, 0);
+  expect(gasto).toBeLessThanOrEqual(pres);
+  // los de costo 0 no consumen presupuesto, así que sin cupo llenarían la lista gratis
+  expect(sel.filter(x => x.costo === 0).length).toBeLessThanOrEqual(12);
+  expect(sel.filter(x => x.costo > 0).length).toBeGreaterThan(0);
+  expect(errores).toEqual([]);
+});
+
+test('sin presupuesto, la propuesta es una lista corta de 12', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  await enRadar(page, () => { $('scPres').value = '0'; scProponer(); });
+
+  expect((await elegidos(page)).length).toBe(12);
+  expect(errores).toEqual([]);
+});
+
+test('sin presupuesto, tener tarifa no manda al creador al final de la lista', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  // un brief donde alguien con tarifa alcanza más que algunos de los que van por canje:
+  // si la tarifa no penaliza, tiene que quedar por delante de ellos
+  const nicho = await enRadar(page, () => {
+    for (const p of P) {
+      const n = p.contacto?.nicho;
+      if (!n || scCosto(p) <= 0) continue;
+      const atras = P.filter(x => (x.contacto?.nicho || '') === n && (x.seg || 0) >= 5000
+        && scCosto(x) <= 0 && scAlcance(x) < scAlcance(p));
+      if (atras.length) return n;
+    }
+    return null;
+  });
+  expect(nicho).toBeTruthy();
+
+  await enRadar(page, (n) => { $('scNicho').value = n; $('scPres').value = '0'; scProponer(); }, nicho);
+
+  const sel = await elegidos(page);
+  const i = sel.findIndex(x => x.costo > 0);
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect(sel.slice(i + 1).some(x => x.costo === 0)).toBe(true);
+  expect(errores).toEqual([]);
+});
+
+test('escribir un prefijo de otro usuario no agrega a nadie; confirmar sí agrega', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  // dos usuarios donde uno es prefijo del otro, y ninguno está ya en la propuesta
+  const par = await enRadar(page, () => {
+    const porU = new Map(P.map(p => [p.u, p]));
+    for (const p of P) {
+      if (SC_SEL.includes(p.id)) continue;
+      for (let k = 3; k < p.u.length; k++) {
+        const corto = porU.get(p.u.slice(0, k));
+        if (corto && !SC_SEL.includes(corto.id)) return { corto: corto.u, largo: p.u };
+      }
+    }
+    return null;
+  });
+  expect(par).toBeTruthy();
+
+  const antes = (await elegidos(page)).length;
+  const inp = page.locator('#scAdd');
+  await inp.pressSequentially(par.corto);
+  expect((await elegidos(page)).length).toBe(antes);
+
+  await inp.pressSequentially(par.largo.slice(par.corto.length));
+  expect((await elegidos(page)).length).toBe(antes);
+
+  await inp.press('Enter');
+  expect((await elegidos(page)).length).toBe(antes + 1);
+  expect(await enRadar(page, () => P.find(x => x.id === SC_SEL[SC_SEL.length - 1]).u)).toBe(par.largo);
+  expect(errores).toEqual([]);
+});
+
+test('elegir del datalist agrega al creador', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  const u = await enRadar(page, () => P.find(p => !SC_SEL.includes(p.id)).u);
+
+  const antes = (await elegidos(page)).length;
+  const inp = page.locator('#scAdd');
+  await inp.pressSequentially(u);
+  await inp.dispatchEvent('change');   // es lo que dispara elegir una opción del datalist
+
+  expect((await elegidos(page)).length).toBe(antes + 1);
+  expect(await enRadar(page, () => P.find(x => x.id === SC_SEL[SC_SEL.length - 1]).u)).toBe(u);
+  expect(errores).toEqual([]);
+});
+
+test('un usuario repetido no se agrega a la primera persona que calce', async ({ page }) => {
+  // Los creadores de alta manual no se funden con la base, así que pueden dejar dos personas
+  // distintas con el mismo usuario. Agregar a mano tiene que avisar, no elegir una al azar.
+  const errores = await abrirRadar(page);
+  const u = await enRadar(page, () => P[0].u);
+  await page.evaluate((x) => localStorage.setItem('radar_manuales',
+    JSON.stringify([{ u: x, red: 'INSTA', seg: 9000 }])), u);
+
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  expect(await enRadar(page, (x) => P.filter(p => p.u === x).length, u)).toBe(2);
+
+  await page.click('#navScout');
+  await page.waitForSelector('#vScout:not(.oculto)');
+  await page.click('#scProponer');
+  await page.waitForSelector('#scAdd');
+
+  const antes = await enRadar(page, () => [...SC_SEL]);
+  const inp = page.locator('#scAdd');
+  await inp.pressSequentially(u);
+  await inp.dispatchEvent('change');
+
+  expect(await enRadar(page, () => [...SC_SEL])).toEqual(antes);
+  await expect(page.locator('#scAviso')).toContainText('repetido');
+  expect(errores).toEqual([]);
+});
