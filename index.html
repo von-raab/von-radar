@@ -5848,8 +5848,15 @@ const despTabla = () => {
       : '<span class="e">no reconocida</span>'}</td></tr>`).join('');
   $('despDe').dataset.n = r.length;
   const cab = $('despDe');
-  if (cab && (q || h || c)) cab.innerHTML = `${nf(r.length)} filas con este filtro
-    ${r.length > 120 ? '· mostrando las primeras 120' : ''}`;
+  // El encabezado se reemplaza mientras hay filtro, así que la primera vez se guarda el texto
+  // de pintarDesp para poder devolverlo cuando el filtro se limpia.
+  if (cab) {
+    if (cab.dataset.orig === undefined) cab.dataset.orig = cab.innerHTML;
+    cab.innerHTML = (q || h || c)
+      ? `${nf(r.length)} filas con este filtro
+         ${r.length > 120 ? '· mostrando las primeras 120' : ''}`
+      : cab.dataset.orig;
+  }
 };
 
 /* ---------------- auditoría ---------------- */
