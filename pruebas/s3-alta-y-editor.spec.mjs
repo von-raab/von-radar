@@ -274,44 +274,93 @@ test('I2 · el engagement lee el punto como decimal, nunca como separador de mil
 const ER_VIEJOS = [['0.05', 0.05], ['0.045', 0.045], ['4.567', 0.04567], ['1', 1], ['0.8', 0.8],
                    ['0.008', 0.008], ['0.07', 0.07]];
 
+// Deja, antes de la primera carga, un navegador con altas y ediciones guardadas y sin la marca de
+// migración. Las ediciones son sobre creadores manuales inventados, para no tocar a nadie de la
+// base. Con fallaLaMarca, en esa primera carga la cuota se llena justo al escribir radar_er_v2.
+// Corre en el navegador (addInitScript) en cada carga: cuenta las cargas para sembrar una sola vez.
+const sembrarEr = ({ valores, fallaLaMarca }) => {
+  const carga = +(localStorage.getItem('__cargas') || 0) + 1;
+  localStorage.setItem('__cargas', String(carga));
+  if (carga !== 1) return;
+  localStorage.setItem('radar_manuales', JSON.stringify([
+    ...valores.map((er, i) => ({ u: 'altavieja' + i, seg: '12000', er })),
+    ...valores.map((er, i) => ({ u: 'editadavieja' + i, seg: '12000' })),
+  ]));
+  localStorage.setItem('radar_edits', JSON.stringify(Object.fromEntries(
+    valores.map((er, i) => ['man:editadavieja' + i, { erpct: er, fecha: '1-9-2026' }]))));
+  if (fallaLaMarca) {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'radar_er_v2') throw new DOMException('No queda espacio', 'QuotaExceededError');
+      return setItem.call(this, k, v);
+    };
+  }
+};
+
+// Cómo quedaron esas altas y ediciones: el engagement, si es confiable, lo guardado tal cual y la marca.
+const leerEr = (page, n) => enRadar(page, (n) => {
+  const de = (pre, campo) => Array.from({ length: n }, (_, i) => P.find(p => p.id === 'man:' + pre + i)[campo]);
+  const ed = JSON.parse(localStorage.getItem('radar_edits') || '{}');
+  return { altas: de('altavieja', 'er'), ediciones: de('editadavieja', 'er'),
+           okAltas: de('altavieja', 'erOk'), okEdiciones: de('editadavieja', 'erOk'),
+           guardadoAltas: manLeer().slice(0, n).map(m => m.er),
+           guardadoEdiciones: Array.from({ length: n }, (_, i) => ed['man:editadavieja' + i].erpct),
+           marca: localStorage.getItem('radar_er_v2') !== null };
+}, n);
+
 test('I3 · el engagement guardado con la regla vieja se migra una sola vez y se ve igual que antes', async ({ page }) => {
-  // Un navegador con altas y ediciones de la versión anterior, antes de abrir esta por primera vez.
-  // Las ediciones son sobre creadores manuales inventados, para no tocar a nadie de la base.
-  await page.addInitScript((viejos) => {
-    if (localStorage.getItem('__semilla_i3') !== null) return;   // solo antes de la primera carga
-    localStorage.setItem('__semilla_i3', '1');
-    localStorage.setItem('radar_manuales', JSON.stringify([
-      ...viejos.map((er, i) => ({ u: 'altavieja' + i, seg: '12000', er })),
-      ...viejos.map((er, i) => ({ u: 'editadavieja' + i, seg: '12000' })),
-    ]));
-    localStorage.setItem('radar_edits', JSON.stringify(Object.fromEntries(
-      viejos.map((er, i) => ['man:editadavieja' + i, { erpct: er, fecha: '1-9-2026' }]))));
-  }, ER_VIEJOS.map(c => c[0]));
+  await page.addInitScript(sembrarEr, { valores: ER_VIEJOS.map(c => c[0]) });
   const errores = await abrirRadar(page);
 
-  const leer = () => enRadar(page, (n) => {
-    const de = (pre, campo) => Array.from({ length: n }, (_, i) => P.find(p => p.id === 'man:' + pre + i)[campo]);
-    return { altas: de('altavieja', 'er'), ediciones: de('editadavieja', 'er'),
-             okAltas: de('altavieja', 'erOk'), okEdiciones: de('editadavieja', 'erOk'),
-             marca: localStorage.getItem('radar_er_v2') !== null };
-  }, ER_VIEJOS.length);
   const er = ER_VIEJOS.map(c => c[1]);
   // 100 % y 80 % siguen sobre el tope de 25 %: a revisar, como se veían antes
   const ok = [true, true, true, false, false, true, true];
-  const esperado = { altas: er, ediciones: er, okAltas: ok, okEdiciones: ok, marca: true };
+  // queda guardado el % que se veía, con punto decimal y sin ruido de coma flotante
+  const pct = ['5', '4.5', '4.567', '100', '80', '0.8', '7'];
+  const esperado = { altas: er, ediciones: er, okAltas: ok, okEdiciones: ok,
+                     guardadoAltas: pct, guardadoEdiciones: pct, marca: true };
 
-  expect(await leer()).toEqual(esperado);
-  // el editor muestra en el campo el % que se veía, sin ruido de coma flotante
+  expect(await leerEr(page, ER_VIEJOS.length)).toEqual(esperado);
+  // y es lo que muestra el campo del editor
   const enElEditor = await enRadar(page, (n) => Array.from({ length: n }, (_, i) => {
     abrirEditor('man:editadavieja' + i);
     return document.getElementById('ed_erpct').value;
   }), ER_VIEJOS.length);
-  expect(enElEditor).toEqual(['5', '4.5', '4.567', '100', '80', '0.8', '7']);
+  expect(enElEditor).toEqual(pct);
 
   // la segunda carga no vuelve a migrar
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
-  expect(await leer()).toEqual(esperado);
+  expect(await leerEr(page, ER_VIEJOS.length)).toEqual(esperado);
+  expect(errores).toEqual([]);
+});
+
+test('I3 · si no se puede escribir la marca no se migra nada, y ningún valor se multiplica dos veces', async ({ page }) => {
+  const viejos = ER_VIEJOS.map(c => c[0]);
+  await page.addInitScript(sembrarEr, { valores: viejos, fallaLaMarca: true });
+  const errores = await abrirRadar(page);
+  // primera carga, sin espacio para la marca: lo guardado queda como estaba
+  expect(await leerEr(page, viejos.length)).toMatchObject(
+    { guardadoAltas: viejos, guardadoEdiciones: viejos, marca: false });
+
+  // dos cargas más, ya con espacio: se migra una sola vez
+  for (const _ of [1, 2]) {
+    await page.reload();
+    await page.waitForSelector('#hKpis .hk');
+  }
+  const er = ER_VIEJOS.map(c => c[1]);
+  expect(await leerEr(page, viejos.length)).toMatchObject({ altas: er, ediciones: er, marca: true });
+  expect(errores).toEqual([]);
+});
+
+test('I3 · lo que ya se escribió con coma o con % no se migra', async ({ page }) => {
+  // Escrito con la regla nueva (siempre en %) en un navegador que todavía no tiene la marca.
+  const nuevos = [['0,8', 0.008], ['4,5 %', 0.045], ['0.8%', 0.008]];
+  await page.addInitScript(sembrarEr, { valores: nuevos.map(c => c[0]) });
+  const errores = await abrirRadar(page);
+  const er = nuevos.map(c => c[1]), tal = nuevos.map(c => c[0]);
+  expect(await leerEr(page, nuevos.length)).toMatchObject(
+    { altas: er, ediciones: er, guardadoAltas: tal, guardadoEdiciones: tal, marca: true });
   expect(errores).toEqual([]);
 });
 

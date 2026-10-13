@@ -2975,25 +2975,37 @@ const prepararPersona = p => {
 // %, hasta 1 es fracción": un "0.05" guardado se veía como 5 %. Ahora se leen siempre en %, así que
 // lo guardado antes se reescribe una sola vez como el % que el equipo veía en pantalla ("0.8", que
 // se veía como 80 %, queda en 80 y sigue a revisar). Corre antes de enchufar los manuales y de que
-// el editor lea sus ediciones. Lo vacío o lo que no es un número queda como estaba.
+// el editor lea sus ediciones.
 (() => {
+  // La marca va primero: si no se puede escribir (cuota llena), no se migra nada y se reintenta en
+  // la próxima carga. Al revés, un fallo a medias dejaría datos migrados sin marca y la carga
+  // siguiente los volvería a multiplicar ("0.008" → "0.8" → "80"). Un fallo después de la marca a
+  // lo más deja algún valor viejo sin migrar, pero ninguno multiplicado dos veces.
   try {
     if (localStorage.getItem('radar_er_v2') !== null) return;
-    const aPct = t => { const v = parseFloat(t);
-      return isFinite(v) && v >= 0 ? String(+(v <= 1 ? v*100 : v).toPrecision(12)) : t; };
+    localStorage.setItem('radar_er_v2', '1');
+  } catch (e) { return; }
+  // Solo se convierte lo que tiene la forma que guardaba el campo numérico viejo: dígitos con punto
+  // decimal y, a lo más, notación científica. Lo que trae coma o % ya se escribió con la regla
+  // nueva, y lo vacío o lo que no es un número queda como estaba.
+  const aPct = t => { const s = String(t).trim();
+    if (!/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return t;
+    const v = parseFloat(s);
+    return isFinite(v) ? String(+(v <= 1 ? v*100 : v).toPrecision(12)) : t; };
+  try {
     const man = manLeer();
     if (man.some(m => m.er)) {
       man.forEach(m => { if (m.er) m.er = aPct(m.er); });
       localStorage.setItem('radar_manuales', JSON.stringify(man));
     }
-    let ed = {};
-    try { ed = JSON.parse(localStorage.getItem('radar_edits') || '{}') || {}; } catch (e) {}
+  } catch (e) {}
+  try {
+    const ed = JSON.parse(localStorage.getItem('radar_edits') || '{}') || {};
     const conEr = Object.keys(ed).filter(id => ed[id] && ed[id].erpct);
     if (conEr.length) {
       conEr.forEach(id => { ed[id].erpct = aPct(ed[id].erpct); });
       localStorage.setItem('radar_edits', JSON.stringify(ed));
     }
-    localStorage.setItem('radar_er_v2', '1');
   } catch (e) {}
 })();
 // los manuales se enchufan a la base al arrancar
