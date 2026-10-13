@@ -2812,6 +2812,7 @@ const cmpCuerpo = () => {
 const cmpRedibujar = () => { const c = $('cmpbody'); if (c) c.innerHTML = cmpCuerpo(); };
 const abrirDuelo = () => {
   if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
+  USO.duelos = (USO.duelos || 0) + 1; usoGuardar();
   $('cmpbox').innerHTML = `
     <div class="nfotop"><div style="flex:1"><h3>El duelo</h3>
       <div class="de">Fila por fila, con los números reales de la base. Gana quien tiene el mejor
@@ -3421,6 +3422,7 @@ $('bCrear').onclick = async () => {
       perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
       carga: HOY});
     cpsGuardar(guardadas);
+    USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
   }
   const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
   const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
@@ -6193,7 +6195,18 @@ $('menuMas').addEventListener('click', e => {
 
 /* ================= CONTROLES ================= */
 const q = $('q');
-q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); });
+// Una búsqueda es una consulta, no una tecla: se cuenta cuando pasa un segundo sin escribir o
+// cuando el campo pierde el foco, y solo si el texto no está vacío y cambió desde la última vez.
+let qEspera, qContada = '';
+const contarBusqueda = () => {
+  const t = q.value.trim();
+  if (!t || t === qContada) return;
+  qContada = t;
+  USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
+};
+q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render();
+  clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
+q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
 $('bBuscar').onclick = async () => {
   F.q = q.value.trim(); PAG = 1;
