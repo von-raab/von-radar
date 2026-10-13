@@ -4782,13 +4782,9 @@ const scProponer = () => {
   const porQueNinguno = !cand.some(p => scCosto(p) > 0)
     ? ' Ninguno de los que calzan tiene tarifa cargada.'
     : ' El presupuesto no alcanza para ninguna tarifa.';
+  // cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí)
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
-    ${B2.pres > 0
-      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${SC_SEL.length}</b>:
-         <b>${nPagados}</b> ${nPagados === 1 ? 'pagado' : 'pagados'}${nPagados ? ` por ${clp(gasto)}` : ''}
-         y <b>${SC_SEL.length - nPagados}</b> por canje.${nPagados ? '' : porQueNinguno}`
-      : `Sin presupuesto declarado se propone una lista corta de <b>${SC_SEL.length}</b>; para
-         llenar por plata, pon el presupuesto y la tarifa de cada uno.`}
+    <span id="scDesglose"></span>${B2.pres > 0 && !nPagados ? porQueNinguno : ''}
     ${cand.filter(p => !p.ficha_envio).length
       ? `<br><b>${nf(cand.filter(p => !p.ficha_envio).length)}</b> de los que calzan no tienen
          ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
@@ -4797,6 +4793,20 @@ const scProponer = () => {
 const scPintar = () => {
   const B2 = scBrief();
   const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
+  // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
+  // la nota es la de la última propuesta; guardar o limpiar la reemplazan.
+  const desglose = $('scDesglose');
+  if (desglose) {
+    const nPag = ps.filter(p => scCosto(p) > 0).length;
+    const gasto = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
+    desglose.innerHTML = B2.pres > 0
+      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${ps.length}</b>:
+         <b>${nPag}</b> ${nPag === 1 ? 'pagado' : 'pagados'}${nPag ? ` por ${clp(gasto)}` : ''}
+         y <b>${ps.length - nPag}</b> por canje.`
+      : `Sin presupuesto declarado se propone una lista corta de <b>${ps.length}</b>; para
+         llenar por plata, pon el presupuesto y la tarifa de cada uno.`;
+  }
   $('scKpis').classList.toggle('oculto', !ps.length);
   if (!ps.length) {
     $('scSalida').innerHTML = `<div class="vacia">Llena el brief y aprieta
