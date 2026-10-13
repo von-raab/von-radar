@@ -123,6 +123,32 @@ test('6.6 la búsqueda cuenta una vez por consulta, no por tecla', async ({ page
   expect(errores).toEqual([]);
 });
 
+test('6.6 un texto que el Radar pone solo en la búsqueda no cuenta al salir de la caja', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('busca'));
+  // Así deja la caja el alta manual: con el usuario nuevo escrito, sin que nadie tecleara.
+  await enRadar(page, () => { $('q').value = 'texto puesto por el radar'; });
+  await page.locator('#q').focus();
+  await page.locator('#q').blur();
+  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(0);
+  expect(errores).toEqual([]);
+});
+
+test('6.6 tampoco cuenta si antes alguien escribió algo y lo borró', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('busca'));
+  // Escribir y borrar no es una búsqueda, y no puede dejar pendiente la siguiente salida de la
+  // caja: lo que después ponga el Radar tampoco la es.
+  await page.locator('#q').pressSequentially('a', { delay: 30 });
+  await page.locator('#q').fill('');
+  await page.locator('#q').blur();
+  await enRadar(page, () => { $('q').value = 'texto puesto por el radar'; });
+  await page.locator('#q').focus();
+  await page.locator('#q').blur();
+  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(0);
+  expect(errores).toEqual([]);
+});
+
 test('6.6 una búsqueda vacía no cuenta', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('busca'));

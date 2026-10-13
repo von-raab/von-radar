@@ -6236,14 +6236,17 @@ $('menuMas').addEventListener('click', e => {
 const q = $('q');
 // Una búsqueda es una consulta, no una tecla: se cuenta cuando pasa un segundo sin escribir o
 // cuando el campo pierde el foco, y solo si el texto no está vacío y cambió desde la última vez.
-let qEspera, qContada = '';
+// Además alguien tiene que haber escrito desde la última vez que se miró la caja: el alta
+// manual, por ejemplo, deja ahí el usuario nuevo, y entrar y salir después no es una búsqueda.
+let qEspera, qContada = '', qEscrita = false;
 const contarBusqueda = () => {
-  const t = q.value.trim();
-  if (!t || t === qContada) return;
+  const t = q.value.trim(), escrita = qEscrita;
+  qEscrita = false;
+  if (!escrita || !t || t === qContada) return;
   qContada = t;
   USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
 };
-q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render();
+q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); qEscrita = true;
   clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
 q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
