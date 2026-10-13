@@ -5781,7 +5781,12 @@ const USO = usoLeer() || {desde: new Date().toISOString().slice(0,10), sesiones:
 USO.sesiones = (USO.sesiones || 0) + 1;
 USO.ultima = new Date().toISOString().slice(0,10);
 const usoGuardar = () => { try { localStorage.setItem('radar_uso', JSON.stringify(USO)); } catch(e){} };
-setInterval(() => { USO.seg = (USO.seg || 0) + 30; usoGuardar(); }, 30000);
+// Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
+const sumarTiempoDeUso = () => {
+  if (document.visibilityState !== 'visible') return;
+  USO.seg = (USO.seg || 0) + 30; usoGuardar();
+};
+setInterval(sumarTiempoDeUso, 30000);
 usoGuardar();
 
 const bar = (lbl, v, tot, flojo) => `<div class="barfila">
