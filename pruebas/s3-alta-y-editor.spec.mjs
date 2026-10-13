@@ -37,3 +37,37 @@ test('3.1 · un creador agregado a mano sigue completo después de recargar', as
   expect(d.cartaRota).toBe(false);
   expect(errores).toEqual([]);
 });
+
+// Intenta dar de alta a alguien que ya está en la base y devuelve el aviso y si entró o no.
+const intentarDuplicado = async (page, u) => {
+  const antes = await enRadar(page, () => P.length);
+  await page.click('#bAlta');
+  await page.fill('#ma_u', u);
+  await page.fill('#ma_seg', '1000');
+  await page.click('#maGuardar');
+  const aviso = await page.evaluate(() => document.getElementById('maAviso')?.textContent || '');
+  await page.evaluate(() => document.getElementById('maCancelar')?.click());
+  const despues = await enRadar(page, () => P.length);
+  return { aviso, entro: despues !== antes };
+};
+
+test('3.2 · el duplicado se detecta con mayúsculas y en las otras redes', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navBusca');
+  // alguien de la base que tenga una cuenta con un usuario distinto al que se muestra
+  const quien = await enRadar(page, () => {
+    const p = P.find(x => x.cuentas.some(c => c.u && c.u.toLowerCase() !== x.u.toLowerCase()));
+    const c = p.cuentas.find(c => c.u.toLowerCase() !== p.u.toLowerCase());
+    return { principal: p.u, soloEnCuenta: c.u };
+  });
+
+  const mayus = await intentarDuplicado(page, quien.principal.toUpperCase());
+  expect(mayus.aviso).toContain('Ya existe');
+  expect(mayus.entro).toBe(false);
+
+  const otraRed = await intentarDuplicado(page, quien.soloEnCuenta);
+  expect(otraRed.aviso).toContain('Ya existe');
+  expect(otraRed.entro).toBe(false);
+
+  expect(errores).toEqual([]);
+});
