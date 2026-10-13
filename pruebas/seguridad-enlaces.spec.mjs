@@ -160,3 +160,117 @@ test('8.1 · ningún href armado con datos queda sin urlSegura en index.html', (
   expect(hallados).toBeGreaterThanOrEqual(6);
   expect(sinProteger).toEqual([]);
 });
+
+// ------------------------------------------------------------------------------------------
+// 8.2 · esc y la comilla simple
+// ------------------------------------------------------------------------------------------
+
+// Un texto que cierra un atributo de comilla simple y abre otro: un onmouseover que corre al
+// pasar el mouse. El // del final deja el resto de la línea como comentario.
+const INYECCION = "x' onmouseover='window.__ejecuto=1//";
+
+test('8.2 · esc escapa también la comilla simple y sigue escapando lo demás', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => ({
+    apostrofe: esc("O'Higgins"),
+    todo: esc(`<a href="x" title='y'>&</a>`),
+    sinTexto: [esc(null), esc(undefined), esc('')],
+    numero: esc(0),
+  }));
+  expect(r.apostrofe).not.toContain("'");
+  expect(r.apostrofe).toBe('O&#39;Higgins');
+  expect(r.todo).toBe('&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
+  expect(r.sinTexto).toEqual(['', '', '']);
+  expect(r.numero).toBe('0');
+  expect(errores).toEqual([]);
+});
+
+// Arma uno de los tres gráficos que guardan JSON en un atributo del SVG (data-graf, data-pto,
+// data-fila) con el texto dado como etiqueta, lo mete en la página y devuelve lo que quedó: los
+// atributos del elemento que lleva el JSON, las etiquetas que el Radar lee de él con JSON.parse
+// (como engancharGraficos) y si algo se ejecutó al pasar el mouse por encima.
+const probarJson = (page, cual, texto) => enRadar(page, (cual, texto) => {
+  const datos = [100, 200, 300, 400, 500, 600, 700, 800];
+  const S = logStats(datos);
+  const x0 = Math.log(50), x1 = Math.log(1000);
+  const punto = (seg, er, lbl, id) => ({lx: Math.log(seg), ly: Math.log(er), lbl, red: 'INSTA',
+    tramo: 'Micro', seg, er, esp: er, ratio: 1, id, color: '#000'});
+  const casos = {
+    graf: { sel: 'svg[data-graf]', attr: 'graf', etiquetas: G => [G.series[0].lbl, G.un],
+      html: () => grafico({series: [{...S, lbl: texto, color: 'var(--ink)'},
+        {...S, lbl: 'otra', color: 'var(--vr)'}], x0, x1, fmt: String, un: texto}) },
+    pto: { sel: 'circle.dpto', attr: 'pto', etiquetas: D => [D.lbl],
+      html: () => dispersion({pts: [punto(1000, 0.05, texto, 'p1'), punto(5000, 0.04, 'otro', 'p2')],
+        fit: {a: Math.log(0.05), b: 0, sr: 0.2}, fmtX: String, fmtY: String,
+        ticksX: [1000, 5000], ticksY: [0.04, 0.05]}) },
+    fila: { sel: 'rect.rfila', attr: 'fila', etiquetas: D => [D.lbl],
+      html: () => rangoPlot({filas: [{lbl: texto, color: '#000', st: S}], x0, x1, fmt: String,
+        un: 'u'}) },
+  };
+  const c = casos[cual];
+  window.__ejecuto = undefined;
+  const cont = document.createElement('div');
+  document.body.appendChild(cont);
+  cont.innerHTML = c.html();
+  const el = cont.querySelector(c.sel);
+  el.dispatchEvent(new MouseEvent('mouseover'));
+  let etiquetas = null, error = null;
+  try { engancharGraficos(cont); etiquetas = c.etiquetas(JSON.parse(el.dataset[c.attr])); }
+  catch (e) { error = String(e); }
+  const salida = { atributos: [...el.attributes].map(a => a.name), etiquetas, error,
+    ejecuto: window.__ejecuto ?? null };
+  cont.remove();
+  return salida;
+}, cual, texto);
+
+for (const [cual, etiquetas] of [['graf', 2], ['pto', 1], ['fila', 1]]) {
+  test(`8.2 · un apóstrofe en el texto no rompe data-${cual} ni deja inyectar atributos`, async ({ page }) => {
+    const errores = await abrirRadar(page);
+    const r = await probarJson(page, cual, INYECCION);
+    expect(r.atributos).not.toContain('onmouseover');
+    expect(r.ejecuto).toBeNull();
+    expect(r.error).toBeNull();
+    expect(r.etiquetas).toEqual(Array(etiquetas).fill(INYECCION));
+    expect(errores).toEqual([]);
+  });
+}
+
+// Un cambio en esc no puede mover lo que se ve: un apóstrofe tiene que seguir saliendo como
+// apóstrofe, en el texto y en los atributos, y nunca como el "&#39;" escrito. Se prueba por el
+// camino real: el alta a mano de alguien con apóstrofe en el usuario y en el nombre.
+test('8.2 · un apóstrofe en el usuario y en el nombre se ve igual en pantalla', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const USUARIO = "o'higgins", NOMBRE = "Sofía O'Higgins";
+  await page.click('#navBusca');
+  await page.click('#bAlta');
+  await page.fill('#ma_u', USUARIO);
+  await page.fill('#ma_nom', NOMBRE);
+  await page.fill('#ma_seg', '23000');
+  await page.click('#maGuardar');
+  await page.waitForSelector('#ficha.on');   // el alta abre la ficha sola
+
+  const ficha = await page.evaluate(() => ({
+    titulo: document.querySelector('#ficha h2').textContent,
+    sub: document.querySelector('#ficha .sub').textContent,
+    carta: document.querySelector('#ficha .carta').getAttribute('aria-label'),
+    id: document.querySelector('#ficha .carta').dataset.id,
+  }));
+  expect(ficha.titulo).toBe(USUARIO);
+  expect(ficha.sub).toContain(NOMBRE);
+  expect(ficha.carta).toBe('Plantilla de ' + USUARIO);
+  expect(ficha.id).toBe('man:' + USUARIO);
+
+  // lo mismo en el editor: el texto "en la base:" y un campo con value="…"
+  await page.click('#fedit');
+  await page.waitForSelector('#ed_nom');
+  expect(await page.textContent('#ed_nom + em.edorig')).toContain(NOMBRE);
+  await page.fill('#ed_u', "d'angelo");
+  await page.click('#edGuardar');          // guardar reabre la ficha sola
+  await page.waitForSelector('#ficha.on');
+  expect(await page.textContent('#ficha h2')).toBe("d'angelo");
+  await page.click('#fedit');
+  await page.waitForSelector('#ed_u');
+  expect(await page.inputValue('#ed_u')).toBe("d'angelo");
+  expect(await page.textContent('#ed_u + em.edorig')).toContain(USUARIO);
+  expect(errores).toEqual([]);
+});
