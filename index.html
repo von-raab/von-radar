@@ -782,6 +782,10 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .cf b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;
   line-height:1.1;font-variant-numeric:tabular-nums}
 .cf span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+/* Las cifras de uso de Auditoría son 7: en grilla, a varios anchos la última fila quedaba con
+   un hueco gris al lado. En filas que se estiran, la última ocupa todo el ancho que sobra. */
+#audUso .cifras3{display:flex;flex-wrap:wrap}
+#audUso .cf{flex:1 1 150px}
 /* config */
 .cfgrid{display:grid;grid-template-columns:1fr;gap:14px;max-width:900px}
 @media (min-width:700px){.cfgrid{grid-template-columns:1fr 1fr}}
@@ -2822,6 +2826,7 @@ const cmpCuerpo = () => {
 const cmpRedibujar = () => { const c = $('cmpbody'); if (c) c.innerHTML = cmpCuerpo(); };
 const abrirDuelo = () => {
   if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
+  USO.duelos = (USO.duelos || 0) + 1; usoGuardar();
   $('cmpbox').innerHTML = `
     <div class="nfotop"><div style="flex:1"><h3>El duelo</h3>
       <div class="de">Fila por fila, con los números reales de la base. Gana quien tiene el mejor
@@ -3559,6 +3564,7 @@ $('bCrear').onclick = async () => {
     perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
     carga: HOY});
   cpsGuardar(guardadas);
+  USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
   const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
   const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
   const PASOS = [
@@ -3887,8 +3893,8 @@ const aInforme = () => {
       <div class="st"><b>${kf(numN('views_min'))}</b><span>views mínimo</span></div>
       <div class="st"><b>${kf(numN('views_max'))}</b><span>views máximo</span></div>
     </div>
-    <p class="nota" style="margin:0">Las seis de arriba salen de la base. Las seis de abajo las trae
-      se completan más abajo y quedan guardados en la ficha.</p>
+    <p class="nota" style="margin:0">Las seis de arriba salen de la base. Las seis de abajo todavía
+      no llegan medidas: se completan más abajo y quedan guardadas en la ficha.</p>
   </div>
 
   <div class="bloque">
@@ -4118,6 +4124,12 @@ const pintarHome = () => {
   const noPub = M.sin_publicar || 0;
   const ER2 = M.eficiencia_red || [];
   const maxRed = Math.max(...ER2.map(x => x.emv/(x.piezas||1)), 1);
+  // Cuántas veces rinde más la primera categoría que la última. Si la última no generó EMV, el
+  // cociente da Infinity, y si su EMV es negativo da negativo: en esos casos no hay comparación
+  // que mostrar.
+  const efVeces = EF.length >= 2
+    ? (EF[0].emv/(EF[0].seguidores||1)) / (EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1))
+    : null;
   $('hDist').innerHTML = `
     <div class="hcard"><div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
       <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula">?</span></div>
@@ -4128,10 +4140,9 @@ const pintarHome = () => {
           <span class="via"><i class="${v===maxEfi?'oscuro':''}" style="width:${v/maxEfi*100}%"></i></span>
           <span class="n">$${v.toLocaleString('es-CL',{maximumFractionDigits:2})}</span></div>`;
         }).join('') : '<p class="nota">Sin campañas cargadas todavía.</p>'}
-        ${EF.length >= 2 ? `<p class="nota" style="margin:12px 0 0">
+        ${Number.isFinite(efVeces) && efVeces > 0 ? `<p class="nota" style="margin:12px 0 0">
           <b>${esc(TRAMO_LBL[EF[0].tramo]||EF[0].tramo)}</b> rinde
-          <b>${((EF[0].emv/(EF[0].seguidores||1))/(EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1)))
-            .toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más EMV por seguidor que
+          <b>${efVeces.toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más EMV por seguidor que
           ${esc(TRAMO_LBL[EF[EF.length-1].tramo]||EF[EF.length-1].tramo)}. Por cada peso de
           audiencia, ahí conviene.</p>` : ''}
         <div style="height:14px"></div>
@@ -4179,8 +4190,6 @@ const pintarHCards = () => {
   $('hCards').innerHTML = dest.map((p,i) =>
     `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join('');
 };
-$('pieCfg').innerHTML += `<br><b>El sonido</b> se prende con el altavoz de la barra de arriba.
-  Está sintetizado en el navegador — no hay archivos de audio — y también se recuerda acá.`;
 $('pieHome').innerHTML = `<b>Qué es esta pantalla.</b> El estado de la cartera de creadores en un
   vistazo: tamaño, quién rinde, quién ya trabajó con nosotros y cómo está repartida.
   <br><b>Sobre las flechas.</b> El motor guarda una captura de seguidores y engagement cada vez que
@@ -4499,7 +4508,7 @@ const grafico = ({series, x0, x1, fmt, marcas = [], alto = 300, histo = null, un
     for (let v = 0; v <= tope; v += paso) {
       const Y = py(escY(v));
       out += `<line x1="${ML}" y1="${Y}" x2="${W-MR}" y2="${Y}" stroke="var(--line)"
-          stroke-width="1" ${v ? '' : 'stroke-width="1.2"'}/>
+          stroke-width="${v ? 1 : 1.2}"/>
         <text x="${ML-8}" y="${Y+4}" text-anchor="end" font-family="Barlow Condensed"
           font-size="11" fill="var(--ink3)">${v}</text>`;
     }
@@ -6021,7 +6030,9 @@ $('pieCfg').innerHTML = `<b>Qué es "valor de referencia".</b> Es el número que
   <br><b>Se guarda en este navegador.</b> No viaja al archivo ni a la base: cada persona del equipo
   puede tener sus propios supuestos sin pisarle los del resto. Si quieren un valor común para todos,
   se fija en <code>datos_web.py</code> y queda en el archivo.
-  <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.`;
+  <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
+  <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
+  navegador — no hay archivos de audio — y también se recuerda acá.`;
 $('pieRep').innerHTML = `<b>De dónde sale cada reporte.</b> El de campaña lee la campaña cargada en
   la base. El de cartera lee el estado actual de los ${nf(M.n_personas)} creadores. El de costos usa
   las constantes de Configuración de valores.
@@ -6052,12 +6063,17 @@ $('pieCamps').innerHTML = `<b>Estado.</b> Una campaña está <b>activa</b> si su
 // uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.
 const usoLeer = () => { try { return JSON.parse(localStorage.getItem('radar_uso') || 'null'); }
                         catch(e) { return null; } };
-const USO = usoLeer() || {desde: new Date().toISOString().slice(0,10), sesiones: 0,
+const USO = usoLeer() || {desde: hoyISO(), sesiones: 0,
   vistas: {}, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, seg: 0};
 USO.sesiones = (USO.sesiones || 0) + 1;
-USO.ultima = new Date().toISOString().slice(0,10);
+USO.ultima = hoyISO();
 const usoGuardar = () => { try { localStorage.setItem('radar_uso', JSON.stringify(USO)); } catch(e){} };
-setInterval(() => { USO.seg = (USO.seg || 0) + 30; usoGuardar(); }, 30000);
+// Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
+const sumarTiempoDeUso = () => {
+  if (document.visibilityState !== 'visible') return;
+  USO.seg = (USO.seg || 0) + 30; usoGuardar();
+};
+setInterval(sumarTiempoDeUso, 30000);
 usoGuardar();
 
 const bar = (lbl, v, tot, flojo) => `<div class="barfila">
@@ -6126,8 +6142,15 @@ const despTabla = () => {
       : '<span class="e">no reconocida</span>'}</td></tr>`).join('');
   $('despDe').dataset.n = r.length;
   const cab = $('despDe');
-  if (cab && (q || h || c)) cab.innerHTML = `${nf(r.length)} filas con este filtro
-    ${r.length > 120 ? '· mostrando las primeras 120' : ''}`;
+  // El encabezado se reemplaza mientras hay filtro, así que la primera vez se guarda el texto
+  // de pintarDesp para poder devolverlo cuando el filtro se limpia.
+  if (cab) {
+    if (cab.dataset.orig === undefined) cab.dataset.orig = cab.innerHTML;
+    cab.innerHTML = (q || h || c)
+      ? `${nf(r.length)} filas con este filtro
+         ${r.length > 120 ? '· mostrando las primeras 120' : ''}`
+      : cab.dataset.orig;
+  }
 };
 
 /* ---------------- auditoría ---------------- */
@@ -6201,6 +6224,7 @@ const pintarAudit = () => {
       <div class="cf"><b>${nf(USO.fichas)}</b><span>plantillas abiertas</span></div>
       <div class="cf"><b>${nf(USO.busquedas)}</b><span>búsquedas</span></div>
       <div class="cf"><b>${nf(USO.duelos)}</b><span>duelos comparados</span></div>
+      <div class="cf"><b>${nf(USO.campanas)}</b><span>campañas creadas</span></div>
       <div class="cf"><b>${nf(USO.altas)}</b><span>creadores agregados a mano</span></div>
     </div>
     ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
@@ -6464,7 +6488,23 @@ $('menuMas').addEventListener('click', e => {
 
 /* ================= CONTROLES ================= */
 const q = $('q');
-q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); });
+// Una búsqueda es una consulta, no una tecla: se cuenta cuando pasa un segundo sin escribir o
+// cuando el campo pierde el foco, y solo si el texto no está vacío y cambió desde la última vez.
+// Además alguien tiene que haber escrito desde la última vez que se miró la caja: el alta
+// manual, por ejemplo, deja ahí el usuario nuevo, y entrar y salir después no es una búsqueda.
+let qEspera, qContada = '', qEscrita = false;
+const contarBusqueda = () => {
+  const t = q.value.trim(), escrita = qEscrita;
+  qEscrita = false;
+  if (!escrita || !t || t === qContada) return;
+  qContada = t;
+  USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
+};
+q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); qEscrita = true;
+  // con la caja vacía se terminó esa consulta: volver a buscar lo mismo es otra
+  if (!F.q) qContada = '';
+  clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
+q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
 $('bBuscar').onclick = async () => {
   F.q = q.value.trim(); PAG = 1;
@@ -7184,7 +7224,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 (async () => {
   // Por defecto la entrada se ve SIEMPRE que se abre la plataforma: es la primera impresión.
   // Quien la encuentre repetitiva la pasa a "una vez al día" o la apaga, desde el menú.
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyISO();
   const vistoHoy = (() => { try { return localStorage.getItem('radar_intro') === hoy; }
                             catch(e) { return false; } })();
   const vistoYa = INTRO_MODO === 'nunca' || (INTRO_MODO === 'dia' && vistoHoy);
