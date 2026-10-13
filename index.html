@@ -3125,14 +3125,14 @@ const rutValido = v => {
   try {
     if (e) localStorage.setItem('radar_edits', JSON.stringify(EDITS));
     if (pr) localStorage.setItem('radar_pers', JSON.stringify(PERS));
-    // análisis de audiencia: radar_aud_<id>|<red>
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i); if (!k || !k.startsWith('radar_aud_')) continue;
-      const [id, red] = k.slice(10).split('|'); if (!mapa[id]) continue;
+    // Análisis de audiencia: radar_aud_<id>|<red>. Las claves se juntan antes de tocar nada:
+    // guardar y borrar mientras se recorre localStorage por índice se salta claves.
+    Object.keys(localStorage).filter(k => k.startsWith('radar_aud_')).forEach(k => {
+      const [id, red] = k.slice(10).split('|'); if (!mapa[id]) return;
       const nk = 'radar_aud_' + mapa[id] + '|' + red;
       if (!localStorage.getItem(nk)) localStorage.setItem(nk, localStorage.getItem(k));
       localStorage.removeItem(k);
-    }
+    });
     // propuestas: listas de ids
     const props = JSON.parse(localStorage.getItem('radar_propuestas') || '[]');
     let tocado = false;

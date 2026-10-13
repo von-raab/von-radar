@@ -184,3 +184,29 @@ test('3.6 · editar los seguidores no descuadra a las personas fusionadas', asyn
   expect(una).toEqual({ seg: 99000, cuenta: 99000 });
   expect(errores).toEqual([]);
 });
+
+test('3.7 · la migración de claves al id vigente no se salta ninguna', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // ids viejos de las personas fusionadas: lo guardado con ellos se migra al id vigente
+  const pares = await enRadar(page, () => P.filter(p => p.fundida).flatMap(p =>
+    (p.ids || []).filter(id => id !== p.id).map(id => ({ viejo: id, nuevo: p.id }))));
+  expect(pares.length).toBeGreaterThan(1);
+
+  await page.evaluate((ps) => ps.forEach(({ viejo }, i) =>
+    localStorage.setItem('radar_aud_' + viejo + '|INSTA', JSON.stringify({ n: i }))), pares);
+
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+
+  const r = await page.evaluate((ps) => ({
+    sinMigrar: ps.filter(({ viejo }) => localStorage.getItem('radar_aud_' + viejo + '|INSTA') !== null)
+                 .map(({ viejo }) => viejo),
+    migradas: [...new Set(ps.map(({ nuevo }) => nuevo))]
+                .filter(nuevo => localStorage.getItem('radar_aud_' + nuevo + '|INSTA') !== null).length,
+    esperadas: new Set(ps.map(({ nuevo }) => nuevo)).size,
+  }), pares);
+
+  expect(r.sinMigrar).toEqual([]);
+  expect(r.migradas).toBe(r.esperadas);
+  expect(errores).toEqual([]);
+});
