@@ -5477,7 +5477,8 @@ const repCampana = id => {
     <div class="cifras3">
       <div class="cf"><b>${nf(c.influencers)}</b><span>creadores invitados</span></div>
       <div class="cf"><b>${nf(c.activos)}</b><span>publicaron</span></div>
-      <div class="cf"><b>${p0((c.activos||0)/(c.perfiles||1))}</b><span>activación</span></div>
+      <div class="cf"><b>${p0((c.activos||0)/(c.perfiles||1))}</b>
+        <span>activación · ${nf(c.activos)} de ${nf(c.perfiles)} perfiles</span></div>
       <div class="cf"><b>${nf(c.piezas)}</b><span>piezas</span></div>
       <div class="cf"><b>${nf(c.impresiones)}</b><span>impresiones</span></div>
       <div class="cf"><b>${clp(c.emv)}</b><span>EMV</span></div>
