@@ -82,3 +82,66 @@ test('6.5 al limpiar el filtro de despachos vuelve el encabezado original', asyn
   expect((await page.locator('#despDe').textContent()).trim()).toBe(original);
   expect(errores).toEqual([]);
 });
+
+test('6.6 abrir un duelo de 2 creadores sube USO.duelos', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const [antes, despues] = await enRadar(page, () => {
+    CMP = P.slice(0, 2).map(p => p.id);
+    const antes = USO.duelos || 0;
+    abrirDuelo();
+    return [antes, USO.duelos];
+  });
+  expect(despues).toBe(antes + 1);
+  expect(errores).toEqual([]);
+});
+
+test('6.6 un duelo con un solo creador no sube el contador', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const [antes, despues] = await enRadar(page, () => {
+    CMP = P.slice(0, 1).map(p => p.id);
+    const antes = USO.duelos || 0;
+    abrirDuelo();
+    return [antes, USO.duelos || 0];
+  });
+  expect(despues).toBe(antes);
+  expect(errores).toEqual([]);
+});
+
+test('6.6 la búsqueda cuenta una vez por consulta, no por tecla', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('busca'));
+  await page.locator('#q').pressSequentially('maria', { delay: 30 });
+  // se confirma al segundo sin escribir
+  await expect.poll(() => enRadar(page, () => USO.busquedas || 0)).toBe(1);
+  // volver a escribir el mismo texto no suma de nuevo
+  await page.locator('#q').blur();
+  expect(await enRadar(page, () => USO.busquedas)).toBe(1);
+
+  await page.locator('#q').pressSequentially(' jose', { delay: 30 });
+  await page.locator('#q').blur();
+  expect(await enRadar(page, () => USO.busquedas)).toBe(2);
+  expect(errores).toEqual([]);
+});
+
+test('6.6 una búsqueda vacía no cuenta', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('busca'));
+  await page.locator('#q').pressSequentially('a', { delay: 30 });
+  await page.locator('#q').fill('');
+  await page.locator('#q').blur();
+  await page.waitForTimeout(1300);
+  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(0);
+  expect(errores).toEqual([]);
+});
+
+test('6.6 crear una campaña sube USO.campanas', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('camp'));
+  await page.fill('#cNom', 'Campaña de prueba');
+  await page.fill('#cCli', 'Cliente de prueba');
+  const antes = await enRadar(page, () => USO.campanas || 0);
+  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
+  await page.click('#bCrear');
+  await expect.poll(() => enRadar(page, () => USO.campanas || 0)).toBe(antes + 1);
+  expect(errores).toEqual([]);
+});
