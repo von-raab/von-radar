@@ -71,3 +71,32 @@ test('3.2 · el duplicado se detecta con mayúsculas y en las otras redes', asyn
 
   expect(errores).toEqual([]);
 });
+
+test('3.3 · el engagement del alta y del editor siempre se lee en %', async ({ page }) => {
+  const errores = await abrirRadar(page);
+
+  const helper = await enRadar(page, () => [erDesdePct('0.8'), erDesdePct('4,5'),
+    erDesdePct(''), erDesdePct('0,8'), erDesdePct(null)]);
+  expect(helper).toEqual([0.008, 0.045, null, 0.008, null]);
+
+  // el alta: "0.8" es 0,8 %, no 80 %
+  await altaManual(page, { u: 'creadordeprueba33', seg: '12000', er: '0,8' });
+  await page.waitForSelector('#cmpw:not(.on)');
+  const alta = await enRadar(page, (u) => {
+    const p = P.find(x => x.id === 'man:' + u);
+    return { er: p.er, cuenta: p.cuentas[0].er };
+  }, 'creadordeprueba33');
+  expect(alta.er).toBe(0.008);
+  expect(alta.cuenta).toBe(0.008);
+
+  // el editor: lo mismo con el campo "Engagement %"
+  const edicion = await enRadar(page, (u) => {
+    const p = P.find(x => x.id === 'man:' + u);
+    EDITS[p.id] = { erpct: '4,5' };
+    aplicarEdit(p);
+    return p.er;
+  }, 'creadordeprueba33');
+  expect(edicion).toBe(0.045);
+
+  expect(errores).toEqual([]);
+});

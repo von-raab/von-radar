@@ -2895,7 +2895,7 @@ const MAN_CAMPOS = [
   ['u','Usuario', '@usuario', 1], ['nom','Nombre real','Nombre y apellido'],
   ['red','Red','', 0, ['TIK_TOK','INSTA','YOUTUBE','TWEET']],
   ['seg','Seguidores','12000', 1, null, 'number'],
-  ['er','Engagement %','4.5', 0, null, 'number'],
+  ['er','Engagement %','4,5'],
   ['comuna','Comuna','Las Condes'], ['nicho','Tipo de contenido','Belleza, humor, deporte…'],
   ['telefono','Teléfono','56912345678'], ['email','Email','hola@correo.cl'],
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
@@ -2908,9 +2908,12 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
                   YOUTUBE: u => `https://www.youtube.com/@${u}`,
                   TWEET: u => `https://x.com/${u}`};
+// El campo de engagement se escribe siempre en %: "0,8" es 0,8 % y "4,5" es 4,5 %. Antes
+// cualquier valor sobre 1 se dividía por 100, así que "0.8" terminaba guardado como 80 %.
+const erDesdePct = t => { const v = numCL(t); return isFinite(v) ? v/100 : null; };
 const manAPersona = m => {
   const seg = +m.seg || 0, tr = tramoDe(seg);
-  const er = m.er ? (+m.er > 1 ? +m.er/100 : +m.er) : null;
+  const er = erDesdePct(m.er);
   const red = m.red || 'TIK_TOK';
   const u = (m.u || '').replace(/^@/, '').trim();
   const contacto = {};
@@ -3026,7 +3029,7 @@ const ED_CAMPOS = [
   ['nom',       'Nombre real',            'texto',  'Nombre y apellido'],
   ['u',         'Usuario que se muestra', 'texto',  'sin el @'],
   ['seg',       'Seguidores totales',     'numero', '12000'],
-  ['erpct',     'Engagement %',           'numero', '4.5'],
+  ['erpct',     'Engagement %',           'texto',  '4,5'],
   ['comuna',    'Comuna donde vive',      'texto',  'Las Condes'],
   ['nicho',     'Tipo de contenido',      'texto',  'Belleza, humor, deporte…'],
   ['tarifa',    'Tarifa base (CLP)',      'numero', '300000'],
@@ -3051,8 +3054,8 @@ const aplicarEdit = p => {
     if (p.cuentas[0]) p.cuentas[0].seg = +e.seg;
   }
   if (e.erpct != null && e.erpct !== '') {
-    p.er = +e.erpct > 1 ? +e.erpct/100 : +e.erpct;
-    p.erOk = p.er <= CFG.er_tope; p.er_decl = 1;
+    const er = erDesdePct(e.erpct);
+    if (er != null) { p.er = er; p.erOk = p.er <= CFG.er_tope; p.er_decl = 1; }
   }
   if (e.comuna) p.comuna = e.comuna;
   p.contacto = p.contacto || {};
