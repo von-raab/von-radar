@@ -84,26 +84,33 @@ test('sin presupuesto, la propuesta es una lista corta de 12', async ({ page }) 
 
 test('sin presupuesto, tener tarifa no manda al creador al final de la lista', async ({ page }) => {
   const errores = await abrirScouting(page);
-  // un brief donde alguien con tarifa alcanza más que algunos de los que van por canje:
-  // si la tarifa no penaliza, tiene que quedar por delante de ellos
-  const nicho = await enRadar(page, () => {
-    for (const p of P) {
-      const n = p.contacto?.nicho;
-      if (!n || scCosto(p) <= 0) continue;
-      const atras = P.filter(x => (x.contacto?.nicho || '') === n && (x.seg || 0) >= 5000
-        && scCosto(x) <= 0 && scAlcance(x) < scAlcance(p));
-      if (atras.length) return n;
+  // Un brief corto, donde entran todos los que calzan, con alguien con tarifa que alcanza más
+  // que alguien que va por canje y tiene su misma ventaja de envío y de métricas: si la tarifa
+  // no penaliza, el que cobra tiene que quedar por delante. Los que calzan salen de
+  // scCandidatos(scBrief()), el mismo filtro que usa la propuesta, y no de una copia en el test.
+  const caso = await enRadar(page, () => {
+    $('scPres').value = '0';
+    for (const n of [...$('scNicho').options].map(o => o.value).filter(Boolean)) {
+      $('scNicho').value = n;
+      const cand = scCandidatos(scBrief());
+      if (cand.length > SC_TOPE_CANJE) continue;
+      for (const p of cand.filter(x => scCosto(x) > 0)) {
+        const x = cand.find(c => scCosto(c) <= 0 && scAlcance(c) < scAlcance(p)
+          && !c.ficha_envio === !p.ficha_envio && !c.sc === !p.sc);
+        if (x) return { nicho: n, pagado: p.id, canje: x.id };
+      }
     }
     return null;
   });
-  expect(nicho).toBeTruthy();
+  expect(caso).toBeTruthy();
 
-  await enRadar(page, (n) => { $('scNicho').value = n; $('scPres').value = '0'; scProponer(); }, nicho);
+  await enRadar(page, (n) => { $('scNicho').value = n; $('scPres').value = '0'; scProponer(); },
+    caso.nicho);
 
-  const sel = await elegidos(page);
-  const i = sel.findIndex(x => x.costo > 0);
-  expect(i).toBeGreaterThanOrEqual(0);
-  expect(sel.slice(i + 1).some(x => x.costo === 0)).toBe(true);
+  const ids = await enRadar(page, () => [...SC_SEL]);
+  expect(ids).toContain(caso.pagado);
+  expect(ids).toContain(caso.canje);
+  expect(ids.indexOf(caso.pagado)).toBeLessThan(ids.indexOf(caso.canje));
   expect(errores).toEqual([]);
 });
 
