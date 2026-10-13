@@ -3627,6 +3627,10 @@ const percentilEmp = (v, datos) => {
   datos.forEach(x => { if (x < v) menores++; else if (x === v) iguales++; });
   return (menores + iguales/2) / datos.length;
 };
+// Qué engagement entra a la base: medido, no negativo (un negativo no cae en ninguna barra) y
+// bajo el tope vigente. Lo usan el histograma y el informe: una cuenta se compara contra la
+// base solo si estaría en ella.
+const erConfiable = er => er != null && er >= 0 && er <= CFG.er_tope;
 // Las cuentas del histograma dependen de CFG.er_tope, así que se calculan a pedido y el
 // caché se bota al guardar la configuración (invalidarCachesER).
 let ER_BASE;
@@ -3634,7 +3638,7 @@ const erBase = () => {
   if (ER_BASE) return ER_BASE;
   const todos = [];
   P.filter(p => !p.sc).forEach(p => p.cuentas.forEach(c => {
-    if (c.er != null && c.er <= CFG.er_tope) todos.push(c.er); }));
+    if (erConfiable(c.er)) todos.push(c.er); }));
   const histo = ER_BINS.map(() => 0);
   todos.forEach(v => { const i = erBin(v); if (i >= 0) histo[i]++; });
   ER_BASE = {todos, histo, maxBin: Math.max(...histo, 1)};
@@ -3642,9 +3646,10 @@ const erBase = () => {
 };
 // El histograma y el ajuste del duelo se calculan con el tope vigente: si cambia, sobran.
 const invalidarCachesER = () => { FIT_ER = undefined; ER_BASE = undefined; };
+// null sin valor o con la base vacía: contra nada no se puede estar "sobre el 0%"
 const erPercentil = v => {
-  if (v == null) return null;
-  return Math.floor((percentilEmp(v, erBase().todos) || 0) * 100);
+  const f = percentilEmp(v, erBase().todos);
+  return f == null ? null : Math.floor(f * 100);
 };
 
 let A_ACT = null;   // {p, c, clave}
@@ -3716,9 +3721,9 @@ const aInforme = () => {
   const e = c.edades || [], mxE = Math.max(...e.map(v=>v||0), 0);
   const f = c.muj != null ? Math.round(c.muj*100) : null;
   const EB = erBase();
-  // el percentil y la barra "acá" usan la misma condición, la de erBase: 0% también es un
-  // engagement medido, y antes marcaba la barra pero decía que no había con qué comparar
-  const comparable = c.er != null && c.er <= CFG.er_tope;
+  // el percentil y la barra "acá" usan la misma condición que la base (erConfiable): 0% también
+  // es un engagement medido, y antes marcaba la barra pero decía que no había con qué comparar
+  const comparable = erConfiable(c.er);
   const pc = comparable ? erPercentil(c.er) : null;
   const binYo = comparable ? erBin(c.er) : -1;
   const vd = pc == null ? null : pc >= 70 ? 'alto' : pc >= 35 ? 'medio' : 'bajo';
