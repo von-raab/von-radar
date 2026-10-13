@@ -76,6 +76,21 @@ test('guardar la configuración recalcula el histograma y el ajuste del duelo', 
   expect(errores).toEqual([]);
 });
 
+test('volver a los valores medidos recalcula el histograma y el ajuste del duelo', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const leer = () => enRadar(page, () => ({ tope: CFG.er_tope, fit: fitER(), cuentas: erBase().todos.length }));
+  const original = await leer();
+
+  await guardarTope(page, 50);
+  const conTope50 = await leer();
+  await enRadar(page, () => $('cfgReset').onclick());   // "Volver a los valores medidos"
+  const reseteado = await leer();
+
+  expect(conTope50.cuentas).not.toBe(original.cuentas);  // el guardado sí había movido la base
+  expect(reseteado).toEqual(original);
+  expect(errores).toEqual([]);
+});
+
 // Los logaritmos de este conjunto son 0, 1, 2 y 5: media 2 y suma de cuadrados 14, así que
 // la σ muestral es √(14/3) y la poblacional, la de antes, era √(14/4).
 const MUESTRA = [Math.exp(0), Math.exp(1), Math.exp(2), Math.exp(5)];
