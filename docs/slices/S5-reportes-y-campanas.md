@@ -3,7 +3,7 @@
 **Ola 1 · P0 · Rama:** `s5-reportes-campanas` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S5-reportes-y-campanas.md`, y ejecuta el slice S5. Primero el test que falla y después el arreglo. Solo toca `REPORTES` (reporte de campaña) y `CREAR CAMPAÑA`.
+> Lee `CLAUDE.md` y `docs/slices/S5-reportes-y-campanas.md`, y ejecuta el slice S5. Primero el test que falla y después el arreglo. Solo toca `REPORTES` (reporte de campaña) y `CREAR CAMPAÑA`. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Dónde
 
@@ -52,7 +52,7 @@ o el helper que ya formatea las fechas locales en esta sección.
 La espera artificial del loader (~3,5 s), el rediseño del reporte y los reportes de cartera y costos.
 
 ## Criterios de aceptación
-- [ ] Test: con una segunda campaña simulada en `page.evaluate`, con piezas fuera del rango de fechas, el reporte de la primera no las muestra.
+- [ ] Test: con una segunda campaña simulada con `enRadar` (agregándola a `M.campanas` y a `hist` de algunas personas), con piezas fuera del rango de fechas, el reporte de la primera no las muestra.
 - [ ] Test: el texto de activación del reporte usa el mismo denominador que el porcentaje mostrado.
 - [ ] Test: crear dos veces una campaña con el mismo cliente y nombre muestra el aviso y no el flujo de éxito.
 - [ ] `npm test` en verde y las vistas Reportes y Crear campaña sin errores de consola.

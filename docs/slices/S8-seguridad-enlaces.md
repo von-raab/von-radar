@@ -3,7 +3,7 @@
 **Ola 2 (después de mergear S1–S7) · P1 · Rama:** `s8-seguridad` · **Requiere:** S0–S7 mergeados
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S8-seguridad-enlaces.md`, y ejecuta el slice S8 sobre `main` actualizado. Primero los tests y después el arreglo.
+> Lee `CLAUDE.md` y `docs/slices/S8-seguridad-enlaces.md`, y ejecuta el slice S8 sobre `main` actualizado. Primero los tests y después el arreglo. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Contexto
 

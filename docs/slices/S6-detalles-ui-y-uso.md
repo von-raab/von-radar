@@ -3,7 +3,7 @@
 **Ola 1 · P1 · Rama:** `s6-detalles-uso` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S6-detalles-ui-y-uso.md`, y ejecuta el slice S6. Un commit por punto. Toca solo los lugares nombrados; no reordenes código.
+> Lee `CLAUDE.md` y `docs/slices/S6-detalles-ui-y-uso.md`, y ejecuta el slice S6. Un commit por punto. Toca solo los lugares nombrados; no reordenes código. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Bugs
 

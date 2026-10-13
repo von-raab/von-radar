@@ -15,8 +15,8 @@ Todo vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay bui
 | Esqueleto del artifact | línea 1 | Lo agrega el servicio de artifacts al publicar. No es código del Radar: no editarlo. |
 | CSS | `<style>` ~8–1354 | Tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]` |
 | HTML | ~1355–1889 | Las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más |
-| **Datos** | `<script id="datos" type="application/json">`, **una sola línea de ~3 MB** | `{meta, personas[6513]}` |
-| JS | `<script>` ~1891–6922 | ~25 módulos separados por comentarios `/* ===== NOMBRE ===== */` |
+| **Datos** | `<script id="datos" type="application/json">`, **una sola línea de ~3 MB** | `{meta, personas[6513]}`. Al cargar, `fundirPersonas` junta las cuentas de una misma persona y `P` queda con 6.504 |
+| JS | `<script>` ~1891–6922 | ~25 módulos separados por comentarios `/* ===== NOMBRE ===== */`, **todo dentro de un IIFE** `(() => { … })();` |
 | Poses de Kal.AI | `const KAL = {…}` ~5958–5974 | 15 imágenes en base64 (~870 KB), una por línea |
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -28,15 +28,18 @@ comentario de sección**, nunca solo por número de línea.
   Para leer código usa `Read` con `offset/limit` o `grep -n` + `sed -n 'A,Bp'`. Para inspeccionar datos usa
   Python sobre el contenido del `<script id="datos">`.
 - **No modifiques los datos embebidos** salvo que el slice lo pida explícitamente.
-- Mantén el estilo existente: JS vanilla, funciones flecha `const x = () => …`, estado en globales,
+- Mantén el estilo existente: JS vanilla, funciones flecha `const x = () => …`, estado en variables del IIFE,
   HTML armado con template strings. Comentarios y textos de la UI **en español**, en el mismo tono
   conversacional que ya tienen.
 - Usa los helpers que ya existen antes de crear otros: `$` (getElementById), `esc` (escapar HTML),
   `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar acentos), `hoyISO`
   (fecha local), `sfx` (sonido), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`.
 - Todo acceso a `localStorage` va dentro de `try/catch` (puede fallar en modo privado o con la cuota llena).
-- Globales clave: `D` (JSON crudo), `M = D.meta`, `B = M.bench`, `P` (personas ya fusionadas), `CFG`
-  (configuración editable), `USO` (contadores de uso), `F` (filtros de búsqueda).
+- Variables clave (locales al IIFE, **no** son globales de `window`): `D` (JSON crudo), `M = D.meta`,
+  `B = M.bench`, `P` (personas ya fusionadas), `CFG` (configuración editable), `USO` (contadores de
+  uso), `F` (filtros de búsqueda).
+- No quites el IIFE ni exportes variables a `window` para facilitar los tests: los tests tienen su
+  propio acceso (ver "Cómo probar").
 
 ## Datos personales
 
@@ -51,9 +54,18 @@ comentario de sección**, nunca solo por número de línea.
 
 - Abrir localmente: `python3 -m http.server 8000` y entrar a http://localhost:8000.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
-- Tests automáticos (después del slice S0): `npm test`, con Playwright sobre Chromium headless. Las
-  pruebas llaman a las funciones globales con `page.evaluate` (los `const` de nivel superior son
-  accesibles por nombre).
+- Tests automáticos (después del slice S0): `npm test`, con Playwright sobre Chromium headless.
+- **Acceso al interior del Radar desde los tests:** todo el JS está dentro de un IIFE, así que `P`,
+  `tramoDe`, etc. no se ven desde `page.evaluate`. Solo durante los tests, `abrirRadar(page)`
+  intercepta la carga de `index.html` (`page.route`) y le inyecta, justo antes del `})();` que cierra
+  el IIFE principal, la línea `window.__radar = src => eval(src);`. Como ese `eval` vive dentro del
+  IIFE, ve todas sus variables. El archivo del repo no cambia.
+- En los tests usa siempre el helper `enRadar(page, fn, ...args)`: serializa `fn` y la ejecuta dentro
+  del IIFE. Por ejemplo, `await enRadar(page, () => P.length)` o
+  `await enRadar(page, (v) => erPercentil(v), 0.05)`. `fn` no puede usar variables del test por
+  cierre: pásalas como `args`, que deben ser serializables a JSON.
+- Si la inyección no encuentra el cierre del IIFE, `abrirRadar` falla con un error explícito. Nunca
+  debe fallar en silencio.
 
 ## Flujo de trabajo
 

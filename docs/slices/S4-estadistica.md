@@ -3,7 +3,7 @@
 **Ola 1 · P0 (4.1–4.4) y P1 (4.5–4.6) · Rama:** `s4-estadistica` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S4-estadistica.md`, y ejecuta el slice S4. Primero los tests y después el arreglo. **No hagas el punto 4.6 (n−1) sin aprobación explícita**: déjalo propuesto en el PR. Toca solo las funciones nombradas.
+> Lee `CLAUDE.md` y `docs/slices/S4-estadistica.md`, y ejecuta el slice S4. Primero los tests y después el arreglo. **No hagas el punto 4.6 (n−1) sin aprobación explícita**: déjalo propuesto en el PR. Toca solo las funciones nombradas. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Dónde
 
