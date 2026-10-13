@@ -274,3 +274,40 @@ test('con presupuesto, la nota desglosa cuántos son pagados y cuántos van por 
   expect(nota).toContain(`${canje} por canje`);
   expect(errores).toEqual([]);
 });
+
+test('con presupuesto que no alcanza ninguna tarifa, la nota lo dice y no anota un gasto vacío', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  // un peso menos que la tarifa más barata de las que calzan: no puede entrar ningún pagado
+  await enRadar(page, () => {
+    $('scPz').value = '1';
+    const tarifas = scCandidatos(scBrief()).map(scCosto).filter(c => c > 0);
+    $('scPres').value = String(Math.min(...tarifas) - 1);
+    scProponer();
+  });
+
+  const sel = await elegidos(page);
+  expect(sel.filter(x => x.costo > 0).length).toBe(0);
+  const nota = (await page.locator('#scNota').innerText()).replace(/\s+/g, ' ');
+  expect(nota).toContain(`0 pagados y ${sel.length} por canje`);
+  expect(nota).not.toContain('—');   // clp(0): "0 pagados por — y 12 por canje"
+  expect(nota).toMatch(/no alcanza para ninguna tarifa/i);
+  expect(errores).toEqual([]);
+});
+
+test('con presupuesto y nadie con tarifa en el brief, la nota lo dice', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  const nicho = await enRadar(page, () => [...$('scNicho').options].map(o => o.value)
+    .find(n => { $('scNicho').value = n;
+      const cand = scCandidatos(scBrief());
+      return n && cand.length && !cand.some(p => scCosto(p) > 0); }));
+  expect(nicho).toBeTruthy();
+
+  await enRadar(page, (n) => { $('scNicho').value = n; $('scPres').value = '3000000'; scProponer(); },
+    nicho);
+
+  const nota = (await page.locator('#scNota').innerText()).replace(/\s+/g, ' ');
+  expect(nota).not.toContain('—');
+  expect(nota).toMatch(/ninguno de los que calzan tiene tarifa/i);
+  expect(nota).not.toMatch(/no alcanza/i);
+  expect(errores).toEqual([]);
+});
