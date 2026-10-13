@@ -53,6 +53,57 @@ test('la última barra del histograma es abierta y ninguna cuenta queda afuera',
   expect(errores).toEqual([]);
 });
 
+test('con la base de engagement vacía no hay percentil: null, no 0', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    CFG.er_tope = -1; invalidarCachesER();   // ningún engagement queda bajo un tope negativo
+    return { cuentas: erBase().todos.length, pc: erPercentil(0.05) };
+  });
+  expect(r.cuentas).toBe(0);
+  expect(r.pc).toBeNull();
+  expect(errores).toEqual([]);
+});
+
+test('un engagement negativo no entra a la base: ninguna cuenta queda sin barra', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const antes = erBase().todos.length;
+    // un error de carga: una cuenta medida con engagement negativo
+    P.push({ id: '__prueba_negativo', sc: false, cuentas: [{ red: 'INSTA', seg: 1000, er: -0.01 }] });
+    invalidarCachesER();
+    const { todos, histo } = erBase();
+    return { antes, cuentas: todos.length, barras: histo.reduce((a, b) => a + b, 0),
+             negativos: todos.filter(v => v < 0).length };
+  });
+  expect(r.negativos).toBe(0);
+  expect(r.cuentas).toBe(r.antes);
+  expect(r.barras).toBe(r.cuentas);
+  expect(errores).toEqual([]);
+});
+
+test('el informe no compara un engagement negativo contra la base', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navAud');
+  await page.waitForSelector('#vAud:not(.oculto)');
+  // la misma regla que la base: si no entraría a ella, no tiene percentil ni barra "acá"
+  const r = await enRadar(page, () => {
+    const p = P.find(x => !x.sc);
+    p.cuentas[0].er = -0.01;                  // solo en la memoria de esta página
+    A_ID = p.id; aRellenarRedes(p); $('aRed').value = '0';
+    aInforme();
+    const txt = $('aInf').textContent;
+    return {
+      barraAca: [...$('aInf').querySelectorAll('.hist .bar')].findIndex(b => b.classList.contains('yo')),
+      conPercentil: txt.includes('de nuestras cuentas'),
+      sinComparar: txt.includes('Sin engagement confiable para comparar'),
+    };
+  });
+  expect(r.barraAca).toBe(-1);
+  expect(r.conPercentil).toBe(false);
+  expect(r.sinComparar).toBe(true);
+  expect(errores).toEqual([]);
+});
+
 test('guardar la configuración recalcula el histograma y el ajuste del duelo', async ({ page }) => {
   const errores = await abrirRadar(page);
   const antes = await enRadar(page, () => {
