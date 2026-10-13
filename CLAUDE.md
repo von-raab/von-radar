@@ -54,7 +54,11 @@ comentario de sección**, nunca solo por número de línea.
 
 - Abrir localmente: `python3 -m http.server 8000` y entrar a http://localhost:8000.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
-- Tests automáticos (después del slice S0): `npm test`, con Playwright sobre Chromium headless.
+- Tests automáticos: `npm test`, con Playwright sobre Chromium headless. `testDir` es `pruebas/` y
+  los helpers compartidos viven en `pruebas/radar.mjs`.
+- **Selector de "Home pintado":** `#hKpis .hk` — son las tarjetas de KPI que `pintarHome()` llena en
+  `$('hKpis').innerHTML`. `abrirRadar(page)` espera ese selector antes de devolver el control, así que
+  cualquier test que empiece con `await abrirRadar(page)` ya tiene el Home cargado y pintado.
 - **Acceso al interior del Radar desde los tests:** todo el JS está dentro de un IIFE, así que `P`,
   `tramoDe`, etc. no se ven desde `page.evaluate`. Solo durante los tests, `abrirRadar(page)`
   intercepta la carga de `index.html` (`page.route`) y le inyecta, justo antes del `})();` que cierra
@@ -66,6 +70,19 @@ comentario de sección**, nunca solo por número de línea.
   cierre: pásalas como `args`, que deben ser serializables a JSON.
 - Si la inyección no encuentra el cierre del IIFE, `abrirRadar` falla con un error explícito. Nunca
   debe fallar en silencio.
+- **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S8):
+
+  ```js
+  import { test, expect } from '@playwright/test';
+  import { abrirRadar, enRadar } from './radar.mjs';
+
+  test('tramoDe clasifica por seguidores', async ({ page }) => {
+    const errores = await abrirRadar(page);
+    const tramo = await enRadar(page, (seg) => tramoDe(seg), 50000);
+    expect(tramo).toBe('Micro');
+    expect(errores).toEqual([]);
+  });
+  ```
 
 ## Flujo de trabajo
 
