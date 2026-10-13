@@ -3040,10 +3040,37 @@ const ED_CAMPOS = [
   ['nota',      'Nota del equipo',        'area',   'Lo que hay que saber antes de escribirle'],
 ];
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
+// Lo que la edición pisa en la persona. Se guarda una copia la primera vez que se edita a
+// alguien, porque después p ya trae lo editado encima y el original se pierde: lo necesitan
+// el "en la base:" del editor y la vuelta atrás cuando se vacía un campo.
+const ED_PISA = ['foto','nom','u','ini','seg','tramo','tramo_lbl','tier','er','er_decl','erOk',
+  'comuna','ficha_envio','tiene_email'];
+const edOriginales = p => {
+  if (!p._orig) {
+    const o = {};
+    ED_PISA.forEach(k => o[k] = p[k]);
+    o.contacto = Object.assign({}, p.contacto || {});
+    o.seg_cuenta = p.cuentas[0] ? p.cuentas[0].seg : null;
+    p._orig = o;
+  }
+  return p._orig;
+};
+// el valor que trae la base para un campo del editor, sin lo editado encima
+const edOrig = (p, k) => {
+  const o = p._orig || p;
+  if (k === 'nom') return o.nom;
+  if (k === 'u') return o.u;
+  if (k === 'seg') return o.seg;
+  if (k === 'erpct') return o.er != null ? (o.er*100).toFixed(2) : null;
+  if (k === 'comuna') return o.comuna;
+  if (k === 'nota') return null;
+  return (o.contacto || {})[k];
+};
 
 // aplica lo editado sobre la persona en memoria, y recalcula lo que dependa de eso
 const aplicarEdit = p => {
   const e = EDITS[p.id]; if (!e) return;
+  edOriginales(p);
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
   if (e.foto) p.foto = e.foto;
   if (e.nom) { p.nom = e.nom; p.contacto = p.contacto || {}; p.contacto.nombre_ficha = e.nom; }
@@ -3137,15 +3164,7 @@ const abrirEditor = id => {
   const p = P.find(x => x.id === id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
-  const orig = k => {
-    if (k === 'nom') return p.nom;
-    if (k === 'u') return p.u;
-    if (k === 'seg') return p.seg;
-    if (k === 'erpct') return p.er != null ? (p.er*100).toFixed(2) : null;
-    if (k === 'comuna') return p.comuna;
-    if (k === 'nota') return null;
-    return (p.contacto || {})[k];
-  };
+  const orig = k => edOrig(p, k);
   $('cmpbox').innerHTML = `
     <div class="nfotop"><div style="flex:1"><h3>Editar la plantilla de ${esc(p.u)}</h3>
       <div class="de">Lo que escribas acá manda sobre lo que trae la base, y queda marcado como

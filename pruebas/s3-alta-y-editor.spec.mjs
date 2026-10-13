@@ -100,3 +100,22 @@ test('3.3 · el engagement del alta y del editor siempre se lee en %', async ({ 
 
   expect(errores).toEqual([]);
 });
+
+test('3.5 · "en la base" muestra el original aunque ya se haya editado', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const quien = await enRadar(page, () => {
+    const p = P.find(x => x.comuna && !x.manual);
+    return { id: p.id, comuna: p.comuna };
+  });
+
+  await enRadar(page, (id) => {
+    EDITS[id] = { comuna: 'Comuna inventada' };
+    aplicarEdit(P.find(p => p.id === id));
+    abrirEditor(id);
+  }, quien.id);
+
+  const enLaBase = await page.textContent('label:has(#ed_comuna) .edorig');
+  expect(enLaBase.trim()).toBe('en la base: ' + quien.comuna);
+  expect(await page.inputValue('#ed_comuna')).toBe('Comuna inventada');
+  expect(errores).toEqual([]);
+});
