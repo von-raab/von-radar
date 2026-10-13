@@ -4014,8 +4014,6 @@ const pintarHCards = () => {
   $('hCards').innerHTML = dest.map((p,i) =>
     `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join('');
 };
-$('pieCfg').innerHTML += `<br><b>El sonido</b> se prende con el altavoz de la barra de arriba.
-  Está sintetizado en el navegador — no hay archivos de audio — y también se recuerda acá.`;
 $('pieHome').innerHTML = `<b>Qué es esta pantalla.</b> El estado de la cartera de creadores en un
   vistazo: tamaño, quién rinde, quién ya trabajó con nosotros y cómo está repartida.
   <br><b>Sobre las flechas.</b> El motor guarda una captura de seguidores y engagement cada vez que
@@ -5743,7 +5741,9 @@ $('pieCfg').innerHTML = `<b>Qué es "valor de referencia".</b> Es el número que
   <br><b>Se guarda en este navegador.</b> No viaja al archivo ni a la base: cada persona del equipo
   puede tener sus propios supuestos sin pisarle los del resto. Si quieren un valor común para todos,
   se fija en <code>datos_web.py</code> y queda en el archivo.
-  <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.`;
+  <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
+  <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
+  navegador — no hay archivos de audio — y también se recuerda acá.`;
 $('pieRep').innerHTML = `<b>De dónde sale cada reporte.</b> El de campaña lee la campaña cargada en
   la base. El de cartera lee el estado actual de los ${nf(M.n_personas)} creadores. El de costos usa
   las constantes de Configuración de valores.

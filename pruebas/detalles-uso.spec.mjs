@@ -42,3 +42,11 @@ test('6.2 la nota de Audiencia explica de dónde salen los campos a mano', async
   expect(nota).toContain('se completan más abajo y quedan guardadas en la ficha');
   expect(errores).toEqual([]);
 });
+
+test('6.3 el pie de Configuración incluye la nota del sonido', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const pie = await enRadar(page, () => { irA('cfg'); return $('pieCfg').textContent; });
+  expect(pie).toContain('El sonido');
+  expect(pie).toContain('valor de referencia');
+  expect(errores).toEqual([]);
+});
