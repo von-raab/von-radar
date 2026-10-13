@@ -1,0 +1,144 @@
+// S4 — percentiles, cachés y estadística. Ver docs/slices/S4-estadistica.md.
+import { test, expect } from '@playwright/test';
+import { abrirRadar, enRadar } from './radar.mjs';
+
+// Cada gráfico dibujado lleva un id correlativo (GRAF_N), en el atributo id de dos elementos
+// y dentro del JSON de data-graf. Dos pintadas seguidas del mismo corte nunca son idénticas
+// byte a byte por eso: para comparar lo que de verdad cambia —los datos— se neutralizan.
+const sinIdsDeGrafico = html => html
+  .replace(/\bid="([gr])\d+/g, 'id="$1N')
+  .replace(/&quot;id&quot;:&quot;([gr])\d+&quot;/g, '&quot;id&quot;:&quot;$1N&quot;');
+
+// Lleva el tope de engagement confiable al valor dado (en %), guardando desde Configuración
+// como lo hace una persona: pinta el formulario, escribe en el campo y aprieta "Guardar y
+// aplicar". Devuelve cuando el guardado terminó de aplicarse.
+const guardarTope = (page, pct) => enRadar(page, (p) => {
+  pintarCfg();
+  $('cfg_er_tope').value = String(p);
+  return $('cfgSave').onclick();
+}, pct);
+
+test('el percentil no se cuenta a sí mismo: el máximo queda bajo 100', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const { todos } = erBase();
+    const max = todos.reduce((a, b) => Math.max(a, b), -Infinity);
+    const min = todos.reduce((a, b) => Math.min(a, b), Infinity);
+    return { n: todos.length, pcMax: erPercentil(max), pcBajoElMinimo: erPercentil(min - 1) };
+  });
+  expect(r.n).toBeGreaterThan(0);
+  expect(r.pcMax).toBeLessThan(100);
+  expect(r.pcBajoElMinimo).toBe(0);
+  expect(errores).toEqual([]);
+});
+
+test('la última barra del histograma es abierta y ninguna cuenta queda afuera', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const { todos, histo } = erBase();
+    const ultima = ER_BINS.length - 1;
+    return {
+      barras: histo.reduce((a, b) => a + b, 0),
+      cuentas: todos.length,
+      sinBarra: todos.filter(v => erBin(v) < 0).length,
+      binDelBorde: erBin(ER_BINS[ultima]),
+      binMuyAlto: erBin(0.9),
+      ultima,
+    };
+  });
+  expect(r.sinBarra).toBe(0);
+  expect(r.barras).toBe(r.cuentas);
+  expect(r.binDelBorde).toBe(r.ultima);   // 25% cae en la barra "25%+", no afuera
+  expect(r.binMuyAlto).toBe(r.ultima);
+  expect(errores).toEqual([]);
+});
+
+test('guardar la configuración recalcula el histograma y el ajuste del duelo', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const antes = await enRadar(page, () => {
+    const { todos, histo } = erBase();
+    return { fit: fitER(), cuentas: todos.length, barras: histo.reduce((a, b) => a + b, 0) };
+  });
+
+  await guardarTope(page, 50);   // tope de 50%: entran las cuentas de engagement más alto
+
+  const despues = await enRadar(page, () => {
+    const { todos, histo } = erBase();
+    return { fit: fitER(), cuentas: todos.length, barras: histo.reduce((a, b) => a + b, 0),
+             tope: CFG.er_tope };
+  });
+
+  expect(despues.tope).toBeCloseTo(0.5, 10);
+  expect(despues.cuentas).toBeGreaterThan(antes.cuentas);
+  expect(despues.barras).toBe(despues.cuentas);        // las nuevas caen en la barra abierta
+  expect(despues.barras).not.toBe(antes.barras);
+  expect(despues.fit).not.toEqual(antes.fit);
+  expect(errores).toEqual([]);
+});
+
+test('mediana promedia los dos del medio cuando n es par', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  expect(await enRadar(page, () => mediana([1, 2, 3, 4]))).toBe(2.5);
+  expect(await enRadar(page, () => mediana([1, 2, 3]))).toBe(2);
+  expect(errores).toEqual([]);
+});
+
+test('el panel del "?" muestra el percentil empírico, no el del modelo', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navEst');
+  await page.waitForSelector('#vEst:not(.oculto)');
+
+  const r = await enRadar(page, () => {
+    const { S, sel } = EST_ST;
+    const ord = [...sel].sort((a, b) => b.v - a.v);
+    const pct = x => Math.floor(percentilEmp(x.v, S.datos) * 100) + '%';
+    const nfo = NFO.campana();
+    return {
+      // la última columna de cada fila copiada es el percentil
+      copiadas: nfo.copiar().split('\n').slice(1).map(l => l.split('\t').pop()),
+      empiricos: ord.map(pct),
+      delModelo: ord.map(x => Math.round(Phi(zDe(x.v, S)) * 100) + '%'),
+      primeraFila: nfo.body.split('<tbody>')[1].split('</tr>')[0],
+      pcPrimera: pct(ord[0]),
+    };
+  });
+
+  expect(r.copiadas).toEqual(r.empiricos);
+  expect(r.empiricos).not.toEqual(r.delModelo);
+  expect(r.primeraFila).toContain(r.pcPrimera);
+  expect(errores).toEqual([]);
+});
+
+test('en el modo precio el filtro de categoría, que está oculto, no filtra', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navEst');
+  await page.waitForSelector('#vEst:not(.oculto)');
+  await page.click('#ePreg [data-modo="precio"]');
+
+  const r = await enRadar(page, () => {
+    $('eTramo').value = 'Micro'; pintarEst();
+    const conMicro = $('estSalida').innerHTML;
+    $('eTramo').value = ''; pintarEst();
+    return { conMicro, vacio: $('estSalida').innerHTML };
+  });
+
+  expect(sinIdsDeGrafico(r.conMicro)).toBe(sinIdsDeGrafico(r.vacio));
+  expect(errores).toEqual([]);
+});
+
+test('en el modo reparto el filtro de categoría, que sí aplica, filtra', async ({ page }) => {
+  // la otra cara del test anterior: ignorar el control oculto no puede dejar sordo al visible
+  const errores = await abrirRadar(page);
+  await page.click('#navEst');
+  await page.waitForSelector('#vEst:not(.oculto)');
+
+  const r = await enRadar(page, () => {
+    $('eTramo').value = 'Micro'; pintarEst();
+    const conMicro = $('estSalida').innerHTML;
+    $('eTramo').value = ''; pintarEst();
+    return { conMicro, vacio: $('estSalida').innerHTML };
+  });
+
+  expect(sinIdsDeGrafico(r.conMicro)).not.toBe(sinIdsDeGrafico(r.vacio));
+  expect(errores).toEqual([]);
+});
