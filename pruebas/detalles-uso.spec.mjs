@@ -1,0 +1,32 @@
+// S6 — Detalles de UI, auditoría de uso y fechas.
+import { test, expect } from '@playwright/test';
+import { abrirRadar, enRadar } from './radar.mjs';
+
+test('6.1 el Home no compara contra un EMV por seguidor de 0', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // Una categoría con EMV 0 deja el denominador de la comparación en 0: antes salía "∞×".
+  await enRadar(page, () => {
+    M.eficiencia = [
+      {tramo: 'Micro', emv: 1000000, seguidores: 10000},
+      {tramo: 'Macro', emv: 0, seguidores: 500000},
+    ];
+    pintarHome();
+  });
+  const dist = await page.locator('#hDist').innerHTML();
+  expect(dist).not.toContain('∞');
+  expect(dist).not.toContain('Infinity');
+  expect(errores).toEqual([]);
+});
+
+test('6.1 con datos sanos el Home sí compara las categorías', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => {
+    M.eficiencia = [
+      {tramo: 'Micro', emv: 1000000, seguidores: 10000},
+      {tramo: 'Macro', emv: 1000000, seguidores: 500000},
+    ];
+    pintarHome();
+  });
+  expect(await page.locator('#hDist').innerHTML()).toContain('más EMV por seguidor que');
+  expect(errores).toEqual([]);
+});
