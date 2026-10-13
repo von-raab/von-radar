@@ -2032,7 +2032,9 @@ const TRAMO_LBL = {Nano:'Nano-influencer', Micro:'Micro-influencer',
                    Macro:'Macro-influencer', Celebrity:'Celebrity'};
 const TIER = {Celebrity:'elite', Macro:'oro', Micro:'plata', Nano:'bronce'};
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
+// data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
 // ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
 // campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro
