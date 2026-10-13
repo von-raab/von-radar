@@ -1,0 +1,70 @@
+# Radar Von-Raab
+
+Plataforma interna de Von Raab para buscar creadores (influencers), compararlos, armar campañas y
+propuestas de scouting, y leer estadística de rendimiento. La usa solo el equipo interno.
+
+- Publicado como artifact: https://claude.ai/artifact/NG6iAnCoWBfz1AeBpbzgzN
+- Repo: github.com/von-raab/von-radar — **PRIVADO. Debe seguir privado** (ver "Datos personales").
+
+## Estructura
+
+Todo vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay build, framework ni backend.
+
+| Bloque | Dónde | Qué es |
+|---|---|---|
+| Esqueleto del artifact | línea 1 | Lo agrega el servicio de artifacts al publicar. No es código del Radar: no editarlo. |
+| CSS | `<style>` ~8–1354 | Tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]` |
+| HTML | ~1355–1889 | Las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más |
+| **Datos** | `<script id="datos" type="application/json">`, **una sola línea de ~3 MB** | `{meta, personas[6513]}` |
+| JS | `<script>` ~1891–6922 | ~25 módulos separados por comentarios `/* ===== NOMBRE ===== */` |
+| Poses de Kal.AI | `const KAL = {…}` ~5958–5974 | 15 imágenes en base64 (~870 KB), una por línea |
+
+Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
+comentario de sección**, nunca solo por número de línea.
+
+## Reglas para trabajar el archivo
+
+- **Nunca leas la línea del JSON de datos ni las líneas base64 de `KAL`** con Read: rompen el contexto.
+  Para leer código usa `Read` con `offset/limit` o `grep -n` + `sed -n 'A,Bp'`. Para inspeccionar datos usa
+  Python sobre el contenido del `<script id="datos">`.
+- **No modifiques los datos embebidos** salvo que el slice lo pida explícitamente.
+- Mantén el estilo existente: JS vanilla, funciones flecha `const x = () => …`, estado en globales,
+  HTML armado con template strings. Comentarios y textos de la UI **en español**, en el mismo tono
+  conversacional que ya tienen.
+- Usa los helpers que ya existen antes de crear otros: `$` (getElementById), `esc` (escapar HTML),
+  `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar acentos), `hoyISO`
+  (fecha local), `sfx` (sonido), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`.
+- Todo acceso a `localStorage` va dentro de `try/catch` (puede fallar en modo privado o con la cuota llena).
+- Globales clave: `D` (JSON crudo), `M = D.meta`, `B = M.bench`, `P` (personas ya fusionadas), `CFG`
+  (configuración editable), `USO` (contadores de uso), `F` (filtros de búsqueda).
+
+## Datos personales
+
+`personas[].contacto` y `meta.despachos` traen RUT, teléfono, dirección y email reales. Por eso:
+
+- No copies esos valores a commits, PRs, issues, logs, tests ni mensajes. En los tests usa conteos o
+  ids, no datos de contacto.
+- No cambies la visibilidad del repo.
+- Sacar estos datos del repo es un trabajo aparte (pendiente: "opción B").
+
+## Cómo probar
+
+- Abrir localmente: `python3 -m http.server 8000` y entrar a http://localhost:8000.
+- Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
+- Tests automáticos (después del slice S0): `npm test`, con Playwright sobre Chromium headless. Las
+  pruebas llaman a las funciones globales con `page.evaluate` (los `const` de nivel superior son
+  accesibles por nombre).
+
+## Flujo de trabajo
+
+- Una rama y un PR por slice (`docs/slices/`). Nada directo a `main`.
+- Commits de un solo propósito: un arreglo de bug no se mezcla con reordenar código.
+- Por cada bug: primero un test que falle mostrando el bug, después el arreglo, y el test pasa.
+- Antes de abrir el PR: `npm test` en verde y la consola del navegador sin errores al recorrer las 8 vistas.
+- El plan vigente está en `docs/PRD-correccion-bugs.md`.
+
+## Publicar
+
+El repo es la fuente; el artifact es lo que ve el equipo. Después de mergear a `main`, se vuelve a
+publicar `index.html` en la misma URL del artifact (desde Claude Code, con la herramienta Artifact y
+esa URL). Quien publica revisa antes que la versión del artifact no tenga cambios que falten en el repo.
