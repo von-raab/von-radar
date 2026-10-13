@@ -25,6 +25,8 @@
   --tr-dn:var(--bad); --tot-op:.45; --pt-anillo:rgba(0,0,0,.15);
   --tip-bg:var(--negro); --tip-ink:#FFFFFF; --tip-ink2:rgba(255,255,255,.62);
   --tip-shadow:0 8px 26px rgba(0,0,0,.4);
+  /* Los controles nativos (inputs, selects, barras de scroll) siguen a color-scheme, no a --bg. */
+  color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0A0C0E; --surface:#14171A; --surface2:#1B1F22; --surface3:#252A2E;
@@ -43,6 +45,7 @@
   --tr-dn:#E88C7D; --tot-op:.35; --pt-anillo:rgba(255,255,255,.2);
   --tip-bg:var(--surface3); --tip-ink:var(--ink); --tip-ink2:var(--ink3);
   --tip-shadow:0 8px 26px rgba(0,0,0,.6);
+  color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0A0C0E; --surface:#14171A; --surface2:#1B1F22; --surface3:#252A2E;
@@ -59,6 +62,7 @@
   --tr-dn:#E88C7D; --tot-op:.35; --pt-anillo:rgba(255,255,255,.2);
   --tip-bg:var(--surface3); --tip-ink:var(--ink); --tip-ink2:var(--ink3);
   --tip-shadow:0 8px 26px rgba(0,0,0,.6);
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
