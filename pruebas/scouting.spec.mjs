@@ -311,3 +311,37 @@ test('con presupuesto y nadie con tarifa en el brief, la nota lo dice', async ({
   expect(nota).not.toMatch(/no alcanza/i);
   expect(errores).toEqual([]);
 });
+
+// La nota cuenta lo que hay en la propuesta: si se quita o se agrega a mano, tiene que seguir
+// diciendo lo mismo que los KPIs, no lo que se propuso al principio.
+test('con presupuesto, después de quitar a mano la nota desglosa lo que quedó', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  await enRadar(page, () => { $('scPres').value = '3000000'; $('scPz').value = '2'; scProponer(); });
+
+  // el "−" del primer pagado (las filas van en el orden de SC_SEL)
+  const i = await enRadar(page, () => SC_SEL.findIndex(id => scCosto(P.find(x => x.id === id)) > 0));
+  expect(i).toBeGreaterThanOrEqual(0);
+  await page.locator('#scSalida [data-scq]').nth(i).click();
+
+  const sel = await elegidos(page);
+  const pagados = sel.filter(x => x.costo > 0);
+  const gasto = pagados.reduce((a, x) => a + x.costo * 2, 0);
+  const nota = (await page.locator('#scNota').innerText()).replace(/\s+/g, ' ');
+  expect(nota).toContain(`entran ${sel.length}:`);
+  expect(nota).toContain(`${pagados.length} ${pagados.length === 1 ? 'pagado' : 'pagados'}`
+    + ` por $${new Intl.NumberFormat('es-CL').format(gasto)}`);
+  expect(nota).toContain(`${sel.length - pagados.length} por canje`);
+  expect(errores).toEqual([]);
+});
+
+test('sin presupuesto, después de quitar a mano la nota cuenta la lista que quedó', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  await enRadar(page, () => { $('scPres').value = '0'; scProponer(); });
+
+  await page.locator('#scSalida [data-scq]').first().click();
+
+  const n = (await elegidos(page)).length;
+  const nota = (await page.locator('#scNota').innerText()).replace(/\s+/g, ' ');
+  expect(nota).toContain(`lista corta de ${n};`);
+  expect(errores).toEqual([]);
+});
