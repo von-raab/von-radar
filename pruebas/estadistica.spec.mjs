@@ -32,6 +32,18 @@ test('el percentil no se cuenta a sí mismo: el máximo queda bajo 100', async (
   expect(errores).toEqual([]);
 });
 
+test('el percentil cuenta la mitad de los empates (rango medio)', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => ({
+    dosEmpatados: percentilEmp(2, [1, 2, 2, 3]),  // 1 por debajo + la mitad de 2 empates, de 4
+    unoSolo: percentilEmp(5, [5]),                // nada por debajo + la mitad de sí mismo
+    todosIguales: percentilEmp(7, [7, 7, 7, 7]),
+  }));
+  // percentilEmp devuelve el porcentaje entero; contar solo lo de abajo daría 25, 0 y 0
+  expect(r).toEqual({ dosEmpatados: 50, unoSolo: 50, todosIguales: 50 });
+  expect(errores).toEqual([]);
+});
+
 test('la última barra del histograma es abierta y ninguna cuenta queda afuera', async ({ page }) => {
   const errores = await abrirRadar(page);
   const r = await enRadar(page, () => {
