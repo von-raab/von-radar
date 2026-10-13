@@ -146,7 +146,8 @@ test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recarg
   await editarComuna(page, quien.id, '');
   const vaciada = await enRadar(page, (id) => {
     const p = P.find(x => x.id === id);
-    return { comuna: p.comuna, contacto: p.contacto.comuna, editado: p.editado };
+    // sin ningún campo editado ya no hay edición, y p.editado desaparece
+    return { comuna: p.comuna, contacto: p.contacto.comuna, editado: p.editado || [] };
   }, quien.id);
   expect(vaciada.comuna).toBe(quien.comuna);
   expect(vaciada.contacto).toBe(quien.comuna);
@@ -340,5 +341,23 @@ test('M5 · el editor muestra el engagement con el formato de la app y no guarda
   await page.click('#edGuardar');
   expect(await page.textContent('#edAviso')).toContain('engagement');
   expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
+  expect(errores).toEqual([]);
+});
+
+test('M8 · vaciar todos los campos del editor borra la edición en vez de guardar solo la fecha', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const id = await enRadar(page, () => P.find(x => !x.manual).id);
+
+  await editarCampo(page, id, 'nota', 'Una nota del equipo');
+  await editarCampo(page, id, 'nota', '');
+  const r = await enRadar(page, (x) => ({
+    enMemoria: x in EDITS,
+    enElNavegador: x in JSON.parse(localStorage.getItem('radar_edits') || '{}'),
+  }), id);
+  expect(r).toEqual({ enMemoria: false, enElNavegador: false });
+
+  // sin edición, el editor ya no ofrece "Borrar todo lo editado"
+  await enRadar(page, (x) => abrirEditor(x), id);
+  expect(await page.locator('#edBorrar').count()).toBe(0);
   expect(errores).toEqual([]);
 });

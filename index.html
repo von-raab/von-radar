@@ -3317,9 +3317,13 @@ const abrirEditor = id => {
       return;
     }
     if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
-    nuevo.fecha = new Date().toLocaleDateString('es-CL');
     const antes = EDITS[id];
-    EDITS[id] = nuevo;
+    // Si no quedó ningún campo, no hay nada editado: se borra la edición en vez de guardar solo
+    // la fecha, que dejaría a la persona contada como editada y con "Borrar todo lo editado".
+    if (Object.keys(nuevo).length) {
+      nuevo.fecha = new Date().toLocaleDateString('es-CL');
+      EDITS[id] = nuevo;
+    } else delete EDITS[id];
     if (!editGuardar()) {
       EDITS[id] = antes;
       $('edAviso').innerHTML = `<b style="color:var(--bad)">No cabe en el navegador.</b>
