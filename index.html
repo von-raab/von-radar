@@ -2918,7 +2918,10 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   TWEET: u => `https://x.com/${u}`};
 // El campo de engagement se escribe siempre en %: "0,8" es 0,8 % y "4,5" es 4,5 %. Antes
 // cualquier valor sobre 1 se dividía por 100, así que "0.8" terminaba guardado como 80 %.
-const erDesdePct = t => { const v = numCL(t); return isFinite(v) ? v/100 : null; };
+// No pasa por numCL: en un porcentaje "3.456" es 3,456 %, no un número con punto de miles.
+// Un negativo o algo que no sea un número da null.
+const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
+  return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
 const manAPersona = m => {
   const seg = +m.seg || 0, tr = tramoDe(seg);
   const er = erDesdePct(m.er);
