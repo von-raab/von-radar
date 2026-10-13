@@ -145,3 +145,21 @@ test('6.6 crear una campaña sube USO.campanas', async ({ page }) => {
   await expect.poll(() => enRadar(page, () => USO.campanas || 0)).toBe(antes + 1);
   expect(errores).toEqual([]);
 });
+
+test('6.7 el tiempo de uso no corre con la pestaña en segundo plano', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const fingir = v => Object.defineProperty(document, 'visibilityState',
+      {value: v, configurable: true});
+    const antes = USO.seg || 0;
+    fingir('hidden');
+    sumarTiempoDeUso();
+    const oculta = USO.seg || 0;
+    fingir('visible');
+    sumarTiempoDeUso();
+    return {antes, oculta, visible: USO.seg || 0};
+  });
+  expect(r.oculta).toBe(r.antes);
+  expect(r.visible).toBe(r.antes + 30);
+  expect(errores).toEqual([]);
+});
