@@ -5776,10 +5776,10 @@ $('pieCamps').innerHTML = `<b>Estado.</b> Una campaña está <b>activa</b> si su
 // uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.
 const usoLeer = () => { try { return JSON.parse(localStorage.getItem('radar_uso') || 'null'); }
                         catch(e) { return null; } };
-const USO = usoLeer() || {desde: new Date().toISOString().slice(0,10), sesiones: 0,
+const USO = usoLeer() || {desde: hoyISO(), sesiones: 0,
   vistas: {}, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, seg: 0};
 USO.sesiones = (USO.sesiones || 0) + 1;
-USO.ultima = new Date().toISOString().slice(0,10);
+USO.ultima = hoyISO();
 const usoGuardar = () => { try { localStorage.setItem('radar_uso', JSON.stringify(USO)); } catch(e){} };
 // Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
 const sumarTiempoDeUso = () => {
@@ -6925,7 +6925,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 (async () => {
   // Por defecto la entrada se ve SIEMPRE que se abre la plataforma: es la primera impresión.
   // Quien la encuentre repetitiva la pasa a "una vez al día" o la apaga, desde el menú.
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyISO();
   const vistoHoy = (() => { try { return localStorage.getItem('radar_intro') === hoy; }
                             catch(e) { return false; } })();
   const vistoYa = INTRO_MODO === 'nunca' || (INTRO_MODO === 'dia' && vistoHoy);

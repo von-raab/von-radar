@@ -163,3 +163,29 @@ test('6.7 el tiempo de uso no corre con la pestaña en segundo plano', async ({ 
   expect(r.visible).toBe(r.antes + 30);
   expect(errores).toEqual([]);
 });
+
+// 6.8 — Con toISOString() el día cambiaba a las 20–21 h en Chile, porque es UTC. A esta hora
+// fija (22:00 en Santiago) el día local y el día UTC son distintos: 1 y 2 de enero.
+test.describe('6.8 fechas locales y no UTC', () => {
+  test.use({ timezoneId: 'America/Santiago' });
+  const INSTANTE = new Date('2026-01-02T01:00:00Z');
+
+  test('el registro de uso se fecha con el día local', async ({ page }) => {
+    await page.clock.setFixedTime(INSTANTE);
+    const errores = await abrirRadar(page);
+    const r = await enRadar(page, () => ({desde: USO.desde, ultima: USO.ultima, hoy: hoyISO()}));
+    expect(r.hoy).toBe('2026-01-01');
+    expect(r.desde).toBe('2026-01-01');
+    expect(r.ultima).toBe('2026-01-01');
+    expect(errores).toEqual([]);
+  });
+
+  test('la intro se marca como vista con el día local', async ({ page }) => {
+    await page.clock.setFixedTime(INSTANTE);
+    // con 'dia' la intro se muestra una vez al día y deja la fecha guardada
+    await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'dia'));
+    const errores = await abrirRadar(page);
+    expect(await page.evaluate(() => localStorage.getItem('radar_intro'))).toBe('2026-01-01');
+    expect(errores).toEqual([]);
+  });
+});
