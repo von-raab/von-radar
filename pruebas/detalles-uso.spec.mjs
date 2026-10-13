@@ -68,3 +68,17 @@ test('6.4 la base del eje del gráfico queda con el grosor que le corresponde', 
   expect(grosores.slice(1)).toEqual(grosores.slice(1).map(() => '1'));
   expect(errores).toEqual([]);
 });
+
+test('6.5 al limpiar el filtro de despachos vuelve el encabezado original', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('desp'));
+  const original = (await page.locator('#despDe').textContent()).trim();
+  expect(original).toContain('planillas');
+
+  await page.fill('#despQ', 'santiago');
+  expect((await page.locator('#despDe').textContent()).trim()).toContain('con este filtro');
+
+  await page.fill('#despQ', '');
+  expect((await page.locator('#despDe').textContent()).trim()).toBe(original);
+  expect(errores).toEqual([]);
+});
