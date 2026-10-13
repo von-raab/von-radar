@@ -56,6 +56,21 @@ test('las funciones internas que usan otros slices existen', async ({ page }) =>
   expect(errores).toEqual([]);
 });
 
+test('lo guardado en localStorage sobrevive a una recarga', async ({ page }) => {
+  // S3 (alta manual) guarda en localStorage, recarga y revisa que el creador siga ahí.
+  // abrirRadar no puede romper eso: addInitScript vuelve a correr en cada navegación,
+  // incluido page.reload(), así que no debe borrar nada.
+  await abrirRadar(page);
+  await page.evaluate(() => localStorage.setItem('radar_prueba', 'sigo acá'));
+
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+
+  expect(await page.evaluate(() => localStorage.getItem('radar_prueba'))).toBe('sigo acá');
+  // el puente al IIFE también tiene que seguir en pie después de recargar
+  expect(await enRadar(page, () => typeof P)).toBe('object');
+});
+
 test('la inyección de acceso al IIFE es solo de prueba: el index.html del disco no la tiene', () => {
   const html = readFileSync(RUTA_INDEX, 'utf8');
   expect(html).not.toContain('__radar');
