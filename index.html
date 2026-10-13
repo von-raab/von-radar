@@ -2085,7 +2085,9 @@ let CFG = Object.assign({}, CFG_DEF, cfgLeer());
   for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
   if (saneado) try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e) {} }
 const impSeg = red => CFG['imp_seg_'+red] ?? CFG.imp_seg_INSTA ?? 0.25;
-const recalcER = () => P.forEach(p => { p.erOk = p.er != null && p.er <= CFG.er_tope && !p.er_dudoso; });
+// La regla de "engagement confiable", en un solo lugar: la usan recalcER, el alta manual y el editor.
+const erOkDe = p => p.er != null && p.er <= CFG.er_tope && !p.er_dudoso;
+const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
 // acá se rellenan una sola vez, y el resto del código no se entera.
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],
@@ -2901,7 +2903,7 @@ const MAN_CAMPOS = [
   ['u','Usuario', '@usuario', 1], ['nom','Nombre real','Nombre y apellido'],
   ['red','Red','', 0, ['TIK_TOK','INSTA','YOUTUBE','TWEET']],
   ['seg','Seguidores','12000', 1, null, 'number'],
-  ['er','Engagement %','4.5', 0, null, 'number'],
+  ['er','Engagement %','4,5'],
   ['comuna','Comuna','Las Condes'], ['nicho','Tipo de contenido','Belleza, humor, deporte…'],
   ['telefono','Teléfono','56912345678'], ['email','Email','hola@correo.cl'],
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
@@ -2914,9 +2916,26 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
                   YOUTUBE: u => `https://www.youtube.com/@${u}`,
                   TWEET: u => `https://x.com/${u}`};
+// El campo de engagement se escribe siempre en %: "0,8" es 0,8 % y "4,5" es 4,5 %. Antes
+// cualquier valor sobre 1 se dividía por 100, así que "0.8" terminaba guardado como 80 %.
+// No pasa por numCL: en un porcentaje "3.456" es 3,456 %, no un número con punto de miles.
+// Un negativo o algo que no sea un número da null.
+const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
+  return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
+// Bajo el campo de engagement se va mostrando cómo se lee lo escrito ("0.8" → 0,8%), con los
+// decimales que se escribieron, para que nadie guarde un 80 % creyendo que puso 0,8 %.
+const erLectura = t => {
+  const s = String(t ?? '').trim(); if (!s) return '';
+  const er = erDesdePct(s);
+  if (er == null) return '<b style="color:var(--bad)">no se entiende como porcentaje</b>';
+  const dec = (s.split(/[.,]/)[1] || '').replace(/\D/g, '').length;
+  return 'se lee como <b>' + pf(er, Math.min(dec, 4)) + '</b>';
+};
+const ER_NO_SE_ENTIENDE = '<b style="color:var(--bad)">No se entiende el engagement.</b> ' +
+  'Escríbelo como porcentaje: 4,5 para 4,5 %.';
 const manAPersona = m => {
   const seg = +m.seg || 0, tr = tramoDe(seg);
-  const er = m.er ? (+m.er > 1 ? +m.er/100 : +m.er) : null;
+  const er = erDesdePct(m.er);
   const red = m.red || 'TIK_TOK';
   const u = (m.u || '').replace(/^@/, '').trim();
   const contacto = {};
@@ -2939,8 +2958,58 @@ const manAPersona = m => {
     fee: m.tarifa ? +m.tarifa : null, labels: null, d_seg: null, d_er: null,
     marcas: [], clientes: [], hist: [], top_posts: [], contacto};
 };
+// Los manuales entran a P después del barrido que completa los derivados de la base, así que
+// hay que dejarlos en las mismas condiciones: campos vacíos, tier, el porcentaje de Chile y el
+// engagement ya revisado. Lo usan la carga al arrancar y el botón de guardar del alta.
+const prepararPersona = p => {
+  const v = VACIO();
+  for (const k in v) if (p[k] === undefined) p[k] = v[k];
+  p.cuentas.forEach(c => { const w = VACIO_CUENTA();
+    for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
+  p.tier = TIER[p.tramo] || 'bronce';
+  p.chl = pctPais(p, 'CL');
+  p.erOk = erOkDe(p);
+  return p;
+};
+// Hasta S3 el engagement del alta y el del editor eran campos numéricos con la regla "sobre 1 es
+// %, hasta 1 es fracción": un "0.05" guardado se veía como 5 %. Ahora se leen siempre en %, así que
+// lo guardado antes se reescribe una sola vez como el % que el equipo veía en pantalla ("0.8", que
+// se veía como 80 %, queda en 80 y sigue a revisar). Corre antes de enchufar los manuales y de que
+// el editor lea sus ediciones.
+(() => {
+  // La marca va primero: si no se puede escribir (cuota llena), no se migra nada y se reintenta en
+  // la próxima carga. Al revés, un fallo a medias dejaría datos migrados sin marca y la carga
+  // siguiente los volvería a multiplicar ("0.008" → "0.8" → "80"). Un fallo después de la marca a
+  // lo más deja algún valor viejo sin migrar, pero ninguno multiplicado dos veces.
+  try {
+    if (localStorage.getItem('radar_er_v2') !== null) return;
+    localStorage.setItem('radar_er_v2', '1');
+  } catch (e) { return; }
+  // Solo se convierte lo que tiene la forma que guardaba el campo numérico viejo: dígitos con punto
+  // decimal y, a lo más, notación científica. Lo que trae coma o % ya se escribió con la regla
+  // nueva, y lo vacío o lo que no es un número queda como estaba.
+  const aPct = t => { const s = String(t).trim();
+    if (!/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return t;
+    const v = parseFloat(s);
+    return isFinite(v) ? String(+(v <= 1 ? v*100 : v).toPrecision(12)) : t; };
+  try {
+    const man = manLeer();
+    if (man.some(m => m.er)) {
+      man.forEach(m => { if (m.er) m.er = aPct(m.er); });
+      localStorage.setItem('radar_manuales', JSON.stringify(man));
+    }
+  } catch (e) {}
+  try {
+    const ed = JSON.parse(localStorage.getItem('radar_edits') || '{}') || {};
+    const conEr = Object.keys(ed).filter(id => ed[id] && ed[id].erpct);
+    if (conEr.length) {
+      conEr.forEach(id => { ed[id].erpct = aPct(ed[id].erpct); });
+      localStorage.setItem('radar_edits', JSON.stringify(ed));
+    }
+  } catch (e) {}
+})();
 // los manuales se enchufan a la base al arrancar
-manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^@/,''))) P.push(manAPersona(m)); });
+manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^@/,''))) P.push(prepararPersona(manAPersona(m))); });
 
 const abrirAlta = () => {
   $('cmpbox').innerHTML = `
@@ -2956,6 +3025,7 @@ const abrirAlta = () => {
           ${opts ? `<select id="ma_${k}">${opts.map(o =>
               `<option value="${o}">${esc(RED[o]||o)}</option>`).join('')}</select>`
             : `<input id="ma_${k}" type="${tipo||'text'}" placeholder="${esc(ph||'')}">`}
+          ${k === 'er' ? '<em class="edorig" id="maErLee"></em>' : ''}
         </label>`).join('')}
       </div>
       <div style="margin-top:18px">
@@ -2972,6 +3042,7 @@ const abrirAlta = () => {
     </div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('maCancelar').onclick = cerrarDuelo;
+  $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };
   const elegidas = new Set();
   $('maPers').onclick = e => {
     const b = e.target.closest('[data-mapers]'); if (!b) return;
@@ -2984,14 +3055,18 @@ const abrirAlta = () => {
     MAN_CAMPOS.forEach(([k]) => { const e = $('ma_'+k); if (e && e.value.trim()) m[k] = e.value.trim(); });
     if (!m.u || !m.seg) { $('maAviso').innerHTML =
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.'; return; }
+    if (m.er && erDesdePct(m.er) == null) { $('maAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
     const u = m.u.replace(/^@/,'');
-    if (P.some(p => p.u === u)) { $('maAviso').innerHTML =
+    // Se compara normalizado (igual que la fusión) y contra todas las redes: "Foo" ya está si
+    // la base tiene "foo", y también si ese usuario solo aparece en otra de sus cuentas.
+    const nu = normU0(u);
+    if (P.some(p => normU0(p.u) === nu || (p.cuentas || []).some(c => normU0(c.u) === nu))) {
+      $('maAviso').innerHTML =
       `<b style="color:var(--bad)">Ya existe <i>${esc(u)}</i> en la base.</b> Búscalo en Creadores y complétalo ahí.`; return; }
     const lista = manLeer(); lista.push(m); manGuardar(lista);
-    const p = manAPersona(m);
+    const p = prepararPersona(manAPersona(m));
     if (elegidas.size) { PERS[p.id] = [...elegidas]; persGuardar(); }
     P.push(p);
-    recalcER(); p.tier = TIER[p.tramo] || 'bronce'; p.chl = null;
     USO.altas = (USO.altas||0) + 1; usoGuardar();
     cerrarDuelo(); sfx('listo');
     F.q = u; $('q').value = u; PAG = 1; render();
@@ -3016,7 +3091,7 @@ const ED_CAMPOS = [
   ['nom',       'Nombre real',            'texto',  'Nombre y apellido'],
   ['u',         'Usuario que se muestra', 'texto',  'sin el @'],
   ['seg',       'Seguidores totales',     'numero', '12000'],
-  ['erpct',     'Engagement %',           'numero', '4.5'],
+  ['erpct',     'Engagement %',           'texto',  '4,5'],
   ['comuna',    'Comuna donde vive',      'texto',  'Las Condes'],
   ['nicho',     'Tipo de contenido',      'texto',  'Belleza, humor, deporte…'],
   ['tarifa',    'Tarifa base (CLP)',      'numero', '300000'],
@@ -3027,25 +3102,61 @@ const ED_CAMPOS = [
   ['nota',      'Nota del equipo',        'area',   'Lo que hay que saber antes de escribirle'],
 ];
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
+// Lo que la edición pisa en la persona. Se guarda una copia la primera vez que se edita a
+// alguien, porque después p ya trae lo editado encima y el original se pierde: lo necesitan
+// el "en la base:" del editor y la vuelta atrás cuando se vacía un campo. erOk no va en la
+// copia: depende del tope de la configuración, que puede cambiar después, y se recalcula.
+const ED_PISA = ['foto','nom','u','ini','seg','tramo','tramo_lbl','tier','er','er_decl',
+  'comuna','ficha_envio','tiene_email'];
+const edOriginales = p => {
+  if (!p._orig) {
+    const o = {};
+    ED_PISA.forEach(k => o[k] = p[k]);
+    o.contacto = Object.assign({}, p.contacto || {});
+    o.seg_cuenta = p.cuentas[0] ? p.cuentas[0].seg : null;
+    p._orig = o;
+  }
+  return p._orig;
+};
+// el valor que trae la base para un campo del editor, sin lo editado encima
+const edOrig = (p, k) => {
+  const o = p._orig || p;
+  if (k === 'nom') return o.nom;
+  if (k === 'u') return o.u;
+  if (k === 'seg') return o.seg;
+  if (k === 'erpct') return o.er != null ? pf(o.er, 2) : null;
+  if (k === 'comuna') return o.comuna;
+  if (k === 'nota') return null;
+  return (o.contacto || {})[k];
+};
 
 // aplica lo editado sobre la persona en memoria, y recalcula lo que dependa de eso
 const aplicarEdit = p => {
-  const e = EDITS[p.id]; if (!e) return;
+  const e = EDITS[p.id]; if (!e && !p._orig) return;
+  // Se vuelve a la base y recién ahí se aplica lo editado: si el equipo vació un campo que
+  // había editado, el valor cargado vuelve al tiro y no hay que recargar para verlo.
+  const o = edOriginales(p);
+  ED_PISA.forEach(k => p[k] = o[k]);
+  p.contacto = Object.assign({}, o.contacto);
+  if (p.cuentas[0] && o.seg_cuenta != null) p.cuentas[0].seg = o.seg_cuenta;
+  p.erOk = erOkDe(p);   // con el tope vigente, no con el de cuando se sacó la copia
+  if (!e) { delete p.editado; return; }
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
   if (e.foto) p.foto = e.foto;
-  if (e.nom) { p.nom = e.nom; p.contacto = p.contacto || {}; p.contacto.nombre_ficha = e.nom; }
+  if (e.nom) { p.nom = e.nom; p.contacto.nombre_ficha = e.nom; }
   if (e.u) { p.u = e.u; p.ini = (e.u.replace(/[^a-z0-9]/gi,'').slice(0,2) || '?').toUpperCase(); }
   if (e.seg != null && e.seg !== '') {
     p.seg = +e.seg; p.tramo = tramoDe(p.seg); p.tramo_lbl = (TRAMO_LBL[p.tramo]||'').toUpperCase();
     p.tier = TIER[p.tramo] || 'bronce';
-    if (p.cuentas[0]) p.cuentas[0].seg = +e.seg;
+    // Con una sola cuenta el valor editado es el de esa cuenta. Con varias redes sumadas no
+    // hay cómo repartirlo, así que manda como total y cada red queda con lo que trae la base.
+    if (p.cuentas.length === 1) p.cuentas[0].seg = +e.seg;
   }
   if (e.erpct != null && e.erpct !== '') {
-    p.er = +e.erpct > 1 ? +e.erpct/100 : +e.erpct;
-    p.erOk = p.er <= CFG.er_tope; p.er_decl = 1;
+    const er = erDesdePct(e.erpct);
+    if (er != null) { p.er = er; p.erOk = erOkDe(p); p.er_decl = 1; }
   }
   if (e.comuna) p.comuna = e.comuna;
-  p.contacto = p.contacto || {};
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });
   if (e.rut) p.contacto.rut_ok = rutValido(e.rut);
   if (e.nota) p.contacto.nota_equipo = e.nota;
@@ -3078,14 +3189,14 @@ const rutValido = v => {
   try {
     if (e) localStorage.setItem('radar_edits', JSON.stringify(EDITS));
     if (pr) localStorage.setItem('radar_pers', JSON.stringify(PERS));
-    // análisis de audiencia: radar_aud_<id>|<red>
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i); if (!k || !k.startsWith('radar_aud_')) continue;
-      const [id, red] = k.slice(10).split('|'); if (!mapa[id]) continue;
+    // Análisis de audiencia: radar_aud_<id>|<red>. Las claves se juntan antes de tocar nada:
+    // guardar y borrar mientras se recorre localStorage por índice se salta claves.
+    Object.keys(localStorage).filter(k => k.startsWith('radar_aud_')).forEach(k => {
+      const [id, red] = k.slice(10).split('|'); if (!mapa[id]) return;
       const nk = 'radar_aud_' + mapa[id] + '|' + red;
       if (!localStorage.getItem(nk)) localStorage.setItem(nk, localStorage.getItem(k));
       localStorage.removeItem(k);
-    }
+    });
     // propuestas: listas de ids
     const props = JSON.parse(localStorage.getItem('radar_propuestas') || '[]');
     let tocado = false;
@@ -3124,15 +3235,7 @@ const abrirEditor = id => {
   const p = P.find(x => x.id === id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
-  const orig = k => {
-    if (k === 'nom') return p.nom;
-    if (k === 'u') return p.u;
-    if (k === 'seg') return p.seg;
-    if (k === 'erpct') return p.er != null ? (p.er*100).toFixed(2) : null;
-    if (k === 'comuna') return p.comuna;
-    if (k === 'nota') return null;
-    return (p.contacto || {})[k];
-  };
+  const orig = k => edOrig(p, k);
   $('cmpbox').innerHTML = `
     <div class="nfotop"><div style="flex:1"><h3>Editar la plantilla de ${esc(p.u)}</h3>
       <div class="de">Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
@@ -3163,6 +3266,11 @@ const abrirEditor = id => {
           <em class="edorig">${orig(k) != null && orig(k) !== ''
             ? 'en la base: ' + esc(String(orig(k)))
             : 'la base no lo tiene'}</em>
+          ${k === 'seg' && p.cuentas.length > 1
+            ? `<em class="edorig">Son ${p.cuentas.length} redes sumadas: lo que escribas
+                 reemplaza el total y no cambia los seguidores de cada red.</em>`
+            : ''}
+          ${k === 'erpct' ? `<em class="edorig" id="edErLee">${erLectura(val(k))}</em>` : ''}
         </label>`).join('')}
       </div>
       <label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
@@ -3181,6 +3289,7 @@ const abrirEditor = id => {
     </div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
+  $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
   let fotoNueva = e.foto || null;
   $('edFoto').onchange = async ev => {
     const a = ev.target.files?.[0]; if (!a) return;
@@ -3219,9 +3328,14 @@ const abrirEditor = id => {
       $('edAviso').innerHTML = '<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>';
       return;
     }
-    nuevo.fecha = new Date().toLocaleDateString('es-CL');
+    if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
     const antes = EDITS[id];
-    EDITS[id] = nuevo;
+    // Si no quedó ningún campo, no hay nada editado: se borra la edición en vez de guardar solo
+    // la fecha, que dejaría a la persona contada como editada y con "Borrar todo lo editado".
+    if (Object.keys(nuevo).length) {
+      nuevo.fecha = new Date().toLocaleDateString('es-CL');
+      EDITS[id] = nuevo;
+    } else delete EDITS[id];
     if (!editGuardar()) {
       EDITS[id] = antes;
       $('edAviso').innerHTML = `<b style="color:var(--bad)">No cabe en el navegador.</b>
