@@ -4742,30 +4742,49 @@ const scCandidatos = B2 => P.filter(p => {
   if (B2.soloDesp && !p.ficha_envio) return false;
   return true;
 });
+const SC_TOPE = 40;          // techo de la propuesta
+const SC_TOPE_CANJE = 12;    // lista corta y trabajable: el canje nunca pasa de acá
 const scProponer = () => {
   const B2 = scBrief();
   const cand = scCandidatos(B2);
-  // orden: alcance por peso si hay costo; si es canje, por alcance. Empata a favor de quien
-  // ya se puede despachar y de quien tiene métricas medidas.
-  const puntaje = p => {
-    const a = scAlcance(p), c = scCosto(p);
-    return (c > 0 ? a/c : a) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
-  };
-  const orden = [...cand].sort((a,b) => puntaje(b) - puntaje(a));
+  // alcance con la ventaja de siempre: a favor de quien ya se puede despachar y de quien tiene
+  // métricas medidas. Alcance y alcance por peso son escalas distintas (miles contra centésimas)
+  // y no se pueden ordenar juntas: mezclarlas dejaba a los que cobran siempre al final.
+  const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
+  const porPeso = p => puntaje(p) / scCosto(p);
   SC_SEL = [];
-  let gasto = 0;
-  for (const p of orden) {
-    const c = scCosto(p) * B2.pz;
-    if (B2.pres > 0) { if (gasto + c > B2.pres) continue; gasto += c; }
-    SC_SEL.push(p.id);
-    if (B2.pres <= 0 && SC_SEL.length >= 12) break;   // canje: una lista corta y trabajable
-    if (SC_SEL.length >= 40) break;
+  let gasto = 0, nPagados = 0;
+  if (B2.pres > 0) {
+    // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
+    const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
+    for (const p of pagados) {
+      const c = scCosto(p) * B2.pz;
+      if (gasto + c > B2.pres) continue;
+      gasto += c; SC_SEL.push(p.id);
+      if (SC_SEL.length >= SC_TOPE) break;
+    }
+    nPagados = SC_SEL.length;
+    // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
+    // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
+    const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
+    for (const p of canje.slice(0, SC_TOPE_CANJE)) {
+      if (SC_SEL.length >= SC_TOPE) break;
+      SC_SEL.push(p.id);
+    }
+  } else {
+    // canje puro: todos compiten por alcance y la tarifa declarada no penaliza a nadie
+    for (const p of [...cand].sort((a,b) => puntaje(b) - puntaje(a))) {
+      SC_SEL.push(p.id);
+      if (SC_SEL.length >= SC_TOPE_CANJE) break;
+    }
   }
+  // con presupuesto y ningún pagado, se dice por qué: o no alcanza, o nadie tiene tarifa
+  const porQueNinguno = !cand.some(p => scCosto(p) > 0)
+    ? ' Ninguno de los que calzan tiene tarifa cargada.'
+    : ' El presupuesto no alcanza para ninguna tarifa.';
+  // cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí)
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
-    ${B2.pres > 0
-      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${SC_SEL.length}</b>.`
-      : `Sin presupuesto declarado se propone una lista corta de <b>${SC_SEL.length}</b>; para
-         llenar por plata, pon el presupuesto y la tarifa de cada uno.`}
+    <span id="scDesglose"></span>${B2.pres > 0 && !nPagados ? porQueNinguno : ''}
     ${cand.filter(p => !p.ficha_envio).length
       ? `<br><b>${nf(cand.filter(p => !p.ficha_envio).length)}</b> de los que calzan no tienen
          ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
@@ -4774,6 +4793,20 @@ const scProponer = () => {
 const scPintar = () => {
   const B2 = scBrief();
   const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
+  // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
+  // la nota es la de la última propuesta; guardar o limpiar la reemplazan.
+  const desglose = $('scDesglose');
+  if (desglose) {
+    const nPag = ps.filter(p => scCosto(p) > 0).length;
+    const gasto = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
+    desglose.innerHTML = B2.pres > 0
+      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${ps.length}</b>:
+         <b>${nPag}</b> ${nPag === 1 ? 'pagado' : 'pagados'}${nPag ? ` por ${clp(gasto)}` : ''}
+         y <b>${ps.length - nPag}</b> por canje.`
+      : `Sin presupuesto declarado se propone una lista corta de <b>${ps.length}</b>; para
+         llenar por plata, pon el presupuesto y la tarifa de cada uno.`;
+  }
   $('scKpis').classList.toggle('oculto', !ps.length);
   if (!ps.length) {
     $('scSalida').innerHTML = `<div class="vacia">Llena el brief y aprieta
@@ -4812,17 +4845,63 @@ const scPintar = () => {
     </tr>`).join('')}</tbody></table></div>
     <div class="campos" style="margin:16px 0 0">
       <label style="min-width:280px"><span class="eyebrow">Agregar a mano</span>
-        <input id="scAdd" list="scLista" placeholder="@usuario">
+        <input id="scAdd" list="scLista" placeholder="@usuario" autocomplete="off">
         <datalist id="scLista"></datalist></label>
-    </div>`;
+    </div>
+    <p class="nota" id="scAviso" style="margin:10px 0 0"></p>`;
   const inp = $('scAdd');
+  // Dos personas distintas pueden tener el mismo usuario —el alta manual no se funde con la
+  // base—, así que cuando eso pasa la opción del datalist se distingue con su red, sus
+  // seguidores y, si es el caso, que es un alta manual, y acá se anota a quién corresponde esa
+  // etiqueta. Solo entran las etiquetas largas: el usuario pelado se resuelve buscando en P, y
+  // así no se confunden. El mapa no se vacía al repintar porque elegir una opción también
+  // dispara input, y ahí se perdería la etiqueta recién ofrecida.
+  const opciones = new Map();
+  const aviso = html => { $('scAviso').innerHTML = html; };
+  const pintarLista = ps => {
+    // se cuenta con la misma clave con que busca agregar: "ana" y "ANA" son el mismo usuario
+    const veces = {};
+    ps.forEach(p => { const k = sinAc(p.u); veces[k] = (veces[k] || 0) + 1; });
+    $('scLista').innerHTML = ps.map(p => {
+      if (veces[sinAc(p.u)] < 2) return `<option value="${esc(p.u)}">`;
+      let et = `${p.u} · ${p.redes.map(r => RED[r] || r).join(' + ')} · ${kf(p.seg || 0)}`
+        + (p.manual ? ' · alta manual' : '');
+      while (opciones.has(et) && opciones.get(et) !== p.id) et += ' ·';
+      opciones.set(et, p.id);
+      return `<option value="${esc(et)}">`;
+    }).join('');
+  };
+  // mientras se escribe solo se sugiere: "ana" camino a "ana_m" no puede meter a nadie
   inp.addEventListener('input', () => {
-    const q = sinAc(inp.value.trim());
-    $('scLista').innerHTML = !q ? '' : P.filter(p => sinAc(p.u).includes(q))
-      .slice(0,20).map(p => `<option value="${esc(p.u)}">`).join('');
-    const p = P.find(x => x.u === inp.value.trim().replace(/^@/,''));
-    if (p && !SC_SEL.includes(p.id)) { SC_SEL.push(p.id); inp.value = ''; sfx('mas'); scPintar(); }
+    aviso('');
+    const t = inp.value.trim();
+    if (opciones.has(t)) return;   // acaba de elegir una opción: no se le deshace la lista
+    const q = sinAc(t.replace(/^@/,''));
+    pintarLista(!q ? [] : P.filter(p => sinAc(p.u).includes(q)).slice(0,20));
   });
+  // se agrega al confirmar: con Enter, o con el change que dispara elegir del datalist
+  const agregar = () => {
+    const t = inp.value.trim();
+    if (!t) return;
+    const elegido = opciones.has(t) ? P.find(x => x.id === opciones.get(t)) : null;
+    const hall = elegido ? [elegido] : P.filter(x => sinAc(x.u) === sinAc(t.replace(/^@/,'')));
+    if (!hall.length) { aviso(`No hay nadie con el usuario <b>${esc(t)}</b>.`); return; }
+    if (hall.length > 1) {
+      pintarLista(hall);
+      aviso(`<b>${esc(hall[0].u)}</b> está <b>repetido</b>: hay ${hall.length} creadores con ese
+        usuario. Elige cuál en la lista de sugerencias.`);
+      return;
+    }
+    const p = hall[0];
+    inp.value = '';
+    if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
+    SC_SEL.push(p.id); sfx('mas'); scPintar();
+  };
+  // change también salta al salir del campo, y eso no es confirmar: el clic afuera metería lo
+  // que iba escrito, y el repintado se comería el clic en el "−" de una fila. Al elegir del
+  // datalist el foco sigue en el campo; al salir, no.
+  inp.addEventListener('change', () => { if (document.activeElement === inp) agregar(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
 };
 const scTexto = () => {
   const B2 = scBrief();
@@ -4922,10 +5001,13 @@ const scPintarBrief = () => {
         >${esc(TRAMO_LBL[t])}</button>`).join('');
     $('scComuna').dataset.listo = '1';
   }
-  $('pieScout').innerHTML = `<b>Cómo elige la plataforma.</b> Ordena a los que calzan con el brief
-    por <b>alcance esperado por peso</b> —o por alcance, si la campaña es canje— y da una ventaja a
-    quien ya se puede despachar y a quien tiene métricas medidas. Después llena hasta agotar el
-    presupuesto.
+  $('pieScout').innerHTML = `<b>Cómo elige la plataforma.</b> Siempre da una ventaja a quien ya se
+    puede despachar y a quien tiene métricas medidas. Si la campaña es <b>canje</b> —sin presupuesto
+    declarado— ordena a todos por <b>alcance esperado</b> y propone los ${SC_TOPE_CANJE} primeros;
+    tener tarifa cargada no penaliza. Si hay <b>presupuesto</b>, los que cobran se ordenan por
+    <b>alcance esperado por peso</b> y se llena hasta agotarlo, y los que salen en canje entran
+    aparte, por alcance y hasta ${SC_TOPE_CANJE}: no gastan presupuesto, pero tampoco se quedan con
+    toda la propuesta.
     <br>El costo de cada creador es su <b>tarifa declarada</b> si la tiene; si no, el
     <b>costo por creador</b> de Ajustes (${clp(CFG.costo_creador) === '—' ? 'hoy en cero' : clp(CFG.costo_creador)}).
     Por eso vale la pena cargar tarifas: sin ellas la propuesta no puede optimizar por plata.
