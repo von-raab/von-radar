@@ -2922,6 +2922,17 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
 // Un negativo o algo que no sea un número da null.
 const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
   return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
+// Bajo el campo de engagement se va mostrando cómo se lee lo escrito ("0.8" → 0,8%), con los
+// decimales que se escribieron, para que nadie guarde un 80 % creyendo que puso 0,8 %.
+const erLectura = t => {
+  const s = String(t ?? '').trim(); if (!s) return '';
+  const er = erDesdePct(s);
+  if (er == null) return '<b style="color:var(--bad)">no se entiende como porcentaje</b>';
+  const dec = (s.split(/[.,]/)[1] || '').replace(/\D/g, '').length;
+  return 'se lee como <b>' + pf(er, Math.min(dec, 4)) + '</b>';
+};
+const ER_NO_SE_ENTIENDE = '<b style="color:var(--bad)">No se entiende el engagement.</b> ' +
+  'Escríbelo como porcentaje: 4,5 para 4,5 %.';
 const manAPersona = m => {
   const seg = +m.seg || 0, tr = tramoDe(seg);
   const er = erDesdePct(m.er);
@@ -3002,6 +3013,7 @@ const abrirAlta = () => {
           ${opts ? `<select id="ma_${k}">${opts.map(o =>
               `<option value="${o}">${esc(RED[o]||o)}</option>`).join('')}</select>`
             : `<input id="ma_${k}" type="${tipo||'text'}" placeholder="${esc(ph||'')}">`}
+          ${k === 'er' ? '<em class="edorig" id="maErLee"></em>' : ''}
         </label>`).join('')}
       </div>
       <div style="margin-top:18px">
@@ -3018,6 +3030,7 @@ const abrirAlta = () => {
     </div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('maCancelar').onclick = cerrarDuelo;
+  $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };
   const elegidas = new Set();
   $('maPers').onclick = e => {
     const b = e.target.closest('[data-mapers]'); if (!b) return;
@@ -3030,6 +3043,7 @@ const abrirAlta = () => {
     MAN_CAMPOS.forEach(([k]) => { const e = $('ma_'+k); if (e && e.value.trim()) m[k] = e.value.trim(); });
     if (!m.u || !m.seg) { $('maAviso').innerHTML =
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.'; return; }
+    if (m.er && erDesdePct(m.er) == null) { $('maAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
     const u = m.u.replace(/^@/,'');
     // Se compara normalizado (igual que la fusión) y contra todas las redes: "Foo" ya está si
     // la base tiene "foo", y también si ese usuario solo aparece en otra de sus cuentas.
@@ -3098,7 +3112,7 @@ const edOrig = (p, k) => {
   if (k === 'nom') return o.nom;
   if (k === 'u') return o.u;
   if (k === 'seg') return o.seg;
-  if (k === 'erpct') return o.er != null ? (o.er*100).toFixed(2) : null;
+  if (k === 'erpct') return o.er != null ? pf(o.er, 2) : null;
   if (k === 'comuna') return o.comuna;
   if (k === 'nota') return null;
   return (o.contacto || {})[k];
@@ -3244,6 +3258,7 @@ const abrirEditor = id => {
             ? `<em class="edorig">Son ${p.cuentas.length} redes sumadas: lo que escribas
                  reemplaza el total y no cambia los seguidores de cada red.</em>`
             : ''}
+          ${k === 'erpct' ? `<em class="edorig" id="edErLee">${erLectura(val(k))}</em>` : ''}
         </label>`).join('')}
       </div>
       <label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
@@ -3262,6 +3277,7 @@ const abrirEditor = id => {
     </div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
+  $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
   let fotoNueva = e.foto || null;
   $('edFoto').onchange = async ev => {
     const a = ev.target.files?.[0]; if (!a) return;
@@ -3300,6 +3316,7 @@ const abrirEditor = id => {
       $('edAviso').innerHTML = '<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>';
       return;
     }
+    if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
     nuevo.fecha = new Date().toLocaleDateString('es-CL');
     const antes = EDITS[id];
     EDITS[id] = nuevo;

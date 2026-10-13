@@ -306,3 +306,39 @@ test('I3 · el engagement guardado con la regla vieja se migra una sola vez y se
   expect(await leer()).toEqual(esperado);
   expect(errores).toEqual([]);
 });
+
+test('M5 · el alta muestra cómo lee el engagement y no guarda uno que no se entiende', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navBusca');
+  await page.click('#bAlta');
+  await page.fill('#ma_u', 'creadordeprueba5');
+  await page.fill('#ma_seg', '12000');
+  await page.fill('#ma_er', '0.8');
+  expect(await page.textContent('label:has(#ma_er)')).toContain('se lee como 0,8%');
+
+  await page.fill('#ma_er', 'cuatro');
+  await page.click('#maGuardar');
+  expect(await page.textContent('#maAviso')).toContain('engagement');
+  const r = await enRadar(page, () => ({
+    enLaBase: P.some(p => p.id === 'man:creadordeprueba5'), guardados: manLeer().length }));
+  expect(r).toEqual({ enLaBase: false, guardados: 0 });
+  expect(errores).toEqual([]);
+});
+
+test('M5 · el editor muestra el engagement con el formato de la app y no guarda uno que no se entiende', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await altaManual(page, { u: 'creadordeprueba55', seg: '12000', er: '4,56' });
+  await page.waitForSelector('#fc');   // la ficha que se abre después del alta
+  const id = 'man:creadordeprueba55';
+
+  await enRadar(page, (x) => abrirEditor(x), id);
+  expect(await page.textContent('label:has(#ed_erpct)')).toContain('en la base: 4,56%');
+  await page.fill('#ed_erpct', '0.8');
+  expect(await page.textContent('label:has(#ed_erpct)')).toContain('se lee como 0,8%');
+
+  await page.fill('#ed_erpct', 'abc');
+  await page.click('#edGuardar');
+  expect(await page.textContent('#edAviso')).toContain('engagement');
+  expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
+  expect(errores).toEqual([]);
+});
