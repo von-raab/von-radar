@@ -4845,10 +4845,11 @@ const scPintar = () => {
   const opciones = new Map();
   const aviso = html => { $('scAviso').innerHTML = html; };
   const pintarLista = ps => {
+    // se cuenta con la misma clave con que busca agregar: "ana" y "ANA" son el mismo usuario
     const veces = {};
-    ps.forEach(p => { veces[p.u] = (veces[p.u] || 0) + 1; });
+    ps.forEach(p => { const k = sinAc(p.u); veces[k] = (veces[k] || 0) + 1; });
     $('scLista').innerHTML = ps.map(p => {
-      if (veces[p.u] < 2) return `<option value="${esc(p.u)}">`;
+      if (veces[sinAc(p.u)] < 2) return `<option value="${esc(p.u)}">`;
       let et = `${p.u} · ${p.redes.map(r => RED[r] || r).join(' + ')} · ${kf(p.seg || 0)}`;
       while (opciones.has(et) && opciones.get(et) !== p.id) et += ' ·';
       opciones.set(et, p.id);

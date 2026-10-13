@@ -217,6 +217,48 @@ test('elegir una de las opciones repetidas agrega a esa persona, no a la otra', 
   expect(errores).toEqual([]);
 });
 
+test('dos usuarios que solo cambian en mayúsculas se ofrecen por separado', async ({ page }) => {
+  // La búsqueda no distingue mayúsculas: "ana" y "ANA" son el mismo usuario repetido, y la lista
+  // tiene que ofrecer a cada uno con su etiqueta, o elegir cualquiera vuelve a dar "repetido".
+  // El de mayúsculas entra como alta manual guardada antes de cargar, no por el formulario.
+  const errores = await abrirRadar(page);
+  // alguien bajo el mínimo de seguidores del brief, para que no esté ya en la propuesta
+  const base = await enRadar(page, () => {
+    const p = P.find(x => /^[a-z0-9._]*[a-z][a-z0-9._]*$/.test(x.u) && (x.seg || 0) < 5000);
+    return { id: p.id, u: p.u };
+  });
+  const mayus = base.u.toUpperCase();
+  await page.evaluate((x) => localStorage.setItem('radar_manuales',
+    JSON.stringify([{ u: x, red: 'TIK_TOK', seg: 1000 }])), mayus);
+
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  expect(await enRadar(page, (x) => P.filter(p => sinAc(p.u) === x).length, base.u)).toBe(2);
+  await page.click('#navScout');
+  await page.waitForSelector('#vScout:not(.oculto)');
+  await page.click('#scProponer');
+  await page.waitForSelector('#scAdd');
+
+  const inp = page.locator('#scAdd');
+  const elegir = async (usuario) => {
+    await inp.fill(base.u);
+    await inp.press('Enter');   // es ambiguo: deja en el datalist una opción por persona
+    const opciones = await page.locator('#scLista option').evaluateAll(
+      (os) => os.map(o => o.value));
+    expect(opciones.length).toBe(2);
+    const opcion = opciones.find(o => o.startsWith(usuario + ' · '));
+    expect(opcion).toBeTruthy();
+    await inp.fill(opcion);
+    await inp.dispatchEvent('change');
+  };
+
+  await elegir(mayus);
+  expect(await enRadar(page, () => SC_SEL[SC_SEL.length - 1])).toBe('man:' + mayus);
+  await elegir(base.u);
+  expect(await enRadar(page, () => SC_SEL[SC_SEL.length - 1])).toBe(base.id);
+  expect(errores).toEqual([]);
+});
+
 test('con presupuesto, la nota desglosa cuántos son pagados y cuántos van por canje', async ({ page }) => {
   const errores = await abrirScouting(page);
   await enRadar(page, () => { $('scPres').value = '3000000'; $('scPz').value = '1'; scProponer(); });
