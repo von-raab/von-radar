@@ -127,6 +127,19 @@ test('mediana promedia los dos del medio cuando n es par', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
+test('mediana no depende del orden en que vienen los datos ni los reordena', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const par = [4, 1, 3, 2], impar = [3, 1, 2];
+    return { par: mediana(par), impar: mediana(impar), parDespues: par, imparDespues: impar };
+  });
+  expect(r.par).toBe(2.5);
+  expect(r.impar).toBe(2);
+  expect(r.parDespues).toEqual([4, 1, 3, 2]);    // ordena una copia, no el arreglo de quien llama
+  expect(r.imparDespues).toEqual([3, 1, 2]);
+  expect(errores).toEqual([]);
+});
+
 test('la teoría del panel "?" muestra la mediana bien calculada con n par', async ({ page }) => {
   const errores = await abrirRadar(page);
   // datos ya ordenados, como los deja logStats: la mediana es (2 + 3) / 2 y la media, 4
