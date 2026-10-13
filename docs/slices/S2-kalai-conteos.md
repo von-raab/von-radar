@@ -3,7 +3,7 @@
 **Ola 1 · P0 · Rama:** `s2-kalai-conteos` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S2-kalai-conteos.md`, y ejecuta el slice S2. Primero los tests que fallen y después el arreglo. Solo toca el arreglo `PREG` de la sección `TUTORIAL CON KAL.AI`.
+> Lee `CLAUDE.md` y `docs/slices/S2-kalai-conteos.md`, y ejecuta el slice S2. Primero los tests que fallen y después el arreglo. Solo toca el arreglo `PREG` de la sección `TUTORIAL CON KAL.AI`. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Dónde
 

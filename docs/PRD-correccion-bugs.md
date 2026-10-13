@@ -58,6 +58,18 @@ los criterios de aceptación y un prompt listo para Conductor.
 | [S7](slices/S7-tema-oscuro.md) | Tema oscuro incompleto | P1 | 1 | solo CSS |
 | [S8](slices/S8-seguridad-enlaces.md) | Escape de HTML y enlaces seguros | P1 | **2** (al final) | `esc` + todos los `href` dinámicos |
 
+### Estrategia de pruebas
+
+Todo el JS del Radar está dentro de un IIFE, así que sus variables (`P`, `tramoDe`, `erPercentil`…)
+no son accesibles desde afuera. Para probarlas sin modificar `index.html`, S0 crea un acceso **solo de
+prueba**:
+- Playwright intercepta la carga de la página e inyecta `window.__radar = src => eval(src);` justo
+  antes del cierre del IIFE.
+- Los tests usan `enRadar(page, fn, ...args)`, que ejecuta `fn` dentro del IIFE.
+
+Producción no cambia. Como no hay una lista de funciones exportadas, los slices pueden agregar helpers
+nuevos sin pisarse entre sí. Los detalles están en `CLAUDE.md`, sección "Cómo probar".
+
 **P0** significa que el Radar entrega hoy un resultado incorrecto. **P1** significa que el riesgo está latente o es un defecto de calidad visible.
 
 ### Ejecución en Conductor

@@ -3,7 +3,7 @@
 **Ola 1 · P1 · Rama:** `s7-tema-oscuro` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S7-tema-oscuro.md`, y ejecuta el slice S7. Solo CSS dentro del `<style>` del Radar (no la línea 1). Verifica con capturas de Playwright en los tres modos.
+> Lee `CLAUDE.md` y `docs/slices/S7-tema-oscuro.md`, y ejecuta el slice S7. Solo CSS dentro del `<style>` del Radar (no la línea 1). Verifica con capturas de Playwright en los tres modos. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Contexto
 

@@ -3,7 +3,7 @@
 **Ola 1 · P0 · Rama:** `s1-scouting` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S1-scouting.md`, y ejecuta el slice S1. Por cada bug, primero un test que falle y después el arreglo. Solo toca la sección `SCOUTING: LA PROPUESTA PARA EL CLIENTE` de `index.html`.
+> Lee `CLAUDE.md` y `docs/slices/S1-scouting.md`, y ejecuta el slice S1. Por cada bug, primero un test que falle y después el arreglo. Solo toca la sección `SCOUTING: LA PROPUESTA PARA EL CLIENTE` de `index.html`. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Dónde
 

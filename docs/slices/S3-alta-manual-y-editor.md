@@ -3,7 +3,7 @@
 **Ola 1 · P0 · Rama:** `s3-alta-y-editor` · **Requiere:** S0 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md` y `docs/slices/S3-alta-manual-y-editor.md`, y ejecuta el slice S3. Primero un test que falle y después el arreglo, en un commit por bug. Solo toca las secciones `PERSONALIDAD Y ALTA MANUAL` y `EDITAR LA PLANTILLA`.
+> Lee `CLAUDE.md` y `docs/slices/S3-alta-manual-y-editor.md`, y ejecuta el slice S3. Primero un test que falle y después el arreglo, en un commit por bug. Solo toca las secciones `PERSONALIDAD Y ALTA MANUAL` y `EDITAR LA PLANTILLA`. Los tests usan `abrirRadar` y `enRadar` de `pruebas/radar.mjs` (ver "Cómo probar" en `CLAUDE.md`). El plan ya está aprobado; no hace falta diseño previo.
 
 ## Dónde
 
