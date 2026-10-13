@@ -30,3 +30,15 @@ test('6.1 con datos sanos el Home sí compara las categorías', async ({ page })
   expect(await page.locator('#hDist').innerHTML()).toContain('más EMV por seguidor que');
   expect(errores).toEqual([]);
 });
+
+test('6.2 la nota de Audiencia explica de dónde salen los campos a mano', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const nota = await enRadar(page, () => {
+    A_ID = P.find(p => p.cuentas.length).id;
+    aInforme();
+    return $('aInf').textContent.replace(/\s+/g, ' ');
+  });
+  expect(nota).not.toContain('las trae se completan');
+  expect(nota).toContain('se completan más abajo y quedan guardadas en la ficha');
+  expect(errores).toEqual([]);
+});
