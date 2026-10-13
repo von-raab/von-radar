@@ -782,6 +782,10 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .cf b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;
   line-height:1.1;font-variant-numeric:tabular-nums}
 .cf span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+/* Las cifras de uso de Auditoría son 7: en grilla, a varios anchos la última fila quedaba con
+   un hueco gris al lado. En filas que se estiran, la última ocupa todo el ancho que sobra. */
+#audUso .cifras3{display:flex;flex-wrap:wrap}
+#audUso .cf{flex:1 1 150px}
 /* config */
 .cfgrid{display:grid;grid-template-columns:1fr;gap:14px;max-width:900px}
 @media (min-width:700px){.cfgrid{grid-template-columns:1fr 1fr}}
@@ -5966,6 +5970,7 @@ const pintarAudit = () => {
       <div class="cf"><b>${nf(USO.fichas)}</b><span>plantillas abiertas</span></div>
       <div class="cf"><b>${nf(USO.busquedas)}</b><span>búsquedas</span></div>
       <div class="cf"><b>${nf(USO.duelos)}</b><span>duelos comparados</span></div>
+      <div class="cf"><b>${nf(USO.campanas)}</b><span>campañas creadas</span></div>
       <div class="cf"><b>${nf(USO.altas)}</b><span>creadores agregados a mano</span></div>
     </div>
     ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')

@@ -164,6 +164,49 @@ test('6.6 una campaña con código repetido no sube USO.campanas', async ({ page
   expect(errores).toEqual([]);
 });
 
+test('6.6 Auditoría muestra las campañas creadas', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const cifra = page.locator('#audUso .cf', { hasText: 'campañas creadas' }).locator('b');
+  // Antes de crear ninguna, la tarjeta está en 0: así se ve que sigue al contador y no a otro
+  // número que también valga 1 en una sesión nueva, como las sesiones.
+  await enRadar(page, () => irA('audit'));
+  await expect(cifra).toHaveText('0');
+
+  await enRadar(page, () => irA('camp'));
+  await page.fill('#cNom', 'Campaña de prueba');
+  await page.fill('#cCli', 'Cliente de prueba');
+  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
+  await page.click('#bCrear');
+  await page.waitForSelector('#flujo .fcab');
+
+  await enRadar(page, () => irA('audit'));
+  await expect(cifra).toHaveText('1');
+  expect(errores).toEqual([]);
+});
+
+test('6.6 las cifras de uso de Auditoría no dejan huecos en la grilla', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('audit'));
+  const grilla = page.locator('#audUso .cifras3');
+  // Son 7 cifras: a estos anchos caben 6, 5, 4, 3 y 2 por fila, y la última fila quedaba con
+  // un hueco gris al lado (el fondo de la grilla es el color de las líneas). Por cada fila se
+  // mide cuánto falta entre la última cifra y el borde derecho de la grilla.
+  for (const ancho of [1100, 950, 760, 600, 450]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const huecos = await grilla.evaluate(g => {
+      const borde = g.getBoundingClientRect().left + g.clientLeft + g.clientWidth;
+      const filas = {};
+      for (const c of g.children) {
+        const r = c.getBoundingClientRect(), y = Math.round(r.top);
+        filas[y] = Math.max(filas[y] || 0, r.right);
+      }
+      return Object.values(filas).map(der => Math.round(borde - der));
+    });
+    expect(huecos, `a ${ancho} px de ancho`).toEqual(huecos.map(() => 0));
+  }
+  expect(errores).toEqual([]);
+});
+
 test('6.7 el tiempo de uso no corre con la pestaña en segundo plano', async ({ page }) => {
   const errores = await abrirRadar(page);
   const r = await enRadar(page, () => {
