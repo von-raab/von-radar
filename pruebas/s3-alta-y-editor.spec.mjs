@@ -247,3 +247,15 @@ test('I1 · el engagement editado se evalúa con la misma regla que recalcER', a
   expect(r).toEqual({ alEditar: false, despuesDeRecalcular: false });
   expect(errores).toEqual([]);
 });
+
+test('I2 · el engagement lee el punto como decimal, nunca como separador de miles', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const casos = [
+    ['0.8', 0.008], ['0,8', 0.008], ['4,5', 0.045], ['4.5', 0.045], ['4,5 %', 0.045],
+    ['0.045', 0.00045], ['3.456', 0.03456], ['1.250', 0.0125], ['0', 0],
+    ['-3', null], ['abc', null], ['', null],
+  ];
+  const leidos = await enRadar(page, (ts) => ts.map(t => erDesdePct(t)), casos.map(c => c[0]));
+  expect(leidos).toEqual(casos.map(c => c[1]));
+  expect(errores).toEqual([]);
+});
