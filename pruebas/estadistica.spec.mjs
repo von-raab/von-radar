@@ -76,6 +76,30 @@ test('guardar la configuración recalcula el histograma y el ajuste del duelo', 
   expect(errores).toEqual([]);
 });
 
+test('el pie de Audiencia dice las mismas cuentas que el histograma después de guardar el tope', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // solo se leen los números: el informe también trae el nombre del creador
+  const contar = async (sel, re) => ((await page.textContent(sel)).replace(/\s+/g, ' ').match(re) || [])[1];
+  const HISTO = /([\d.]+) cuentas con engagement confiable/, PIE = /contra las ([\d.]+) cuentas/;
+  const verAudiencia = async () => {
+    await page.click('#navAud');
+    await page.waitForSelector('#vAud:not(.oculto)');
+    // un creador medido cualquiera, para que se dibuje el histograma
+    await enRadar(page, () => { A_ID = P.find(p => !p.sc).id; aInforme(); });
+  };
+
+  await verAudiencia();
+  const antes = await contar('#aInf', HISTO);
+  await guardarTope(page, 50);   // tope de 50%: entra una cuenta más a la base
+  await verAudiencia();
+  const histo = await contar('#aInf', HISTO);
+  const pie = await contar('#pieAud', PIE);
+
+  expect(histo).not.toBe(antes);  // el tope nuevo sí movió la base
+  expect(pie).toBe(histo);
+  expect(errores).toEqual([]);
+});
+
 test('volver a los valores medidos recalcula el histograma y el ajuste del duelo', async ({ page }) => {
   const errores = await abrirRadar(page);
   const leer = () => enRadar(page, () => ({ tope: CFG.er_tope, fit: fitER(), cuentas: erBase().todos.length }));
