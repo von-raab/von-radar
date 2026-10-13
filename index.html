@@ -18,6 +18,15 @@
   /* El amarillo de marca no se lee sobre blanco: para TEXTO se usa --vr-txt. */
   --vr-txt:#7C6B06; --vr-bg:rgba(243,218,40,.16); --vr-linea:rgba(124,107,6,.42);
   --bad:#A8382C; --bad-bg:#F6E4E1; --stage:#0D0F11;
+  /* Estos valores vivían en reglas sueltas `:root[data-theme="dark"] .algo{…}`, que no alcanzan
+     al modo automático. Como tokens, los dos bloques oscuros los cubren por igual. */
+  --sello-bg:var(--negro); --sello-ink:var(--vr); --cab-bg:var(--negro);
+  --via-oscuro:var(--negro); --metro-via:var(--vr-dim); --metro-via-top:var(--negro);
+  --tr-dn:var(--bad); --tot-op:.45; --pt-anillo:rgba(0,0,0,.15);
+  --tip-bg:var(--negro); --tip-ink:#FFFFFF; --tip-ink2:rgba(255,255,255,.62);
+  --tip-shadow:0 8px 26px rgba(0,0,0,.4);
+  /* Los controles nativos (inputs, selects, barras de scroll) siguen a color-scheme, no a --bg. */
+  color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0A0C0E; --surface:#14171A; --surface2:#1B1F22; --surface3:#252A2E;
@@ -31,6 +40,12 @@
   --q1:#4A431A; --q2:#8B7A15; --q3:#C2A70F; --q4:#F3DA28; --q5:#FBF0A8;
   --vr-txt:#F3DA28; --vr-bg:rgba(243,218,40,.12); --vr-linea:rgba(243,218,40,.34);
   --bad:#E0705F; --bad-bg:#3A1D18; --stage:#0D0F11;
+  --sello-bg:var(--vr); --sello-ink:var(--negro); --cab-bg:var(--surface2);
+  --via-oscuro:var(--vr-dim); --metro-via:var(--vr); --metro-via-top:var(--vr);
+  --tr-dn:#E88C7D; --tot-op:.35; --pt-anillo:rgba(255,255,255,.2);
+  --tip-bg:var(--surface3); --tip-ink:var(--ink); --tip-ink2:var(--ink3);
+  --tip-shadow:0 8px 26px rgba(0,0,0,.6);
+  color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0A0C0E; --surface:#14171A; --surface2:#1B1F22; --surface3:#252A2E;
@@ -42,6 +57,12 @@
   --q1:#4A431A; --q2:#8B7A15; --q3:#C2A70F; --q4:#F3DA28; --q5:#FBF0A8;
   --vr-txt:#F3DA28; --vr-bg:rgba(243,218,40,.12); --vr-linea:rgba(243,218,40,.34);
   --bad:#E0705F; --bad-bg:#3A1D18; --stage:#0D0F11;
+  --sello-bg:var(--vr); --sello-ink:var(--negro); --cab-bg:var(--surface2);
+  --via-oscuro:var(--vr-dim); --metro-via:var(--vr); --metro-via-top:var(--vr);
+  --tr-dn:#E88C7D; --tot-op:.35; --pt-anillo:rgba(255,255,255,.2);
+  --tip-bg:var(--surface3); --tip-ink:var(--ink); --tip-ink2:var(--ink3);
+  --tip-shadow:0 8px 26px rgba(0,0,0,.6);
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
@@ -91,8 +112,7 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 /* flechas de tendencia */
 .tr{display:inline-flex;align-items:center;gap:2px;font-family:"Barlow Condensed",sans-serif;
   font-weight:600;font-size:11.5px;letter-spacing:.02em;white-space:nowrap}
-.tr.up{color:var(--good)} .tr.dn{color:var(--bad)} .tr.fl{color:var(--ink3)}
-:root[data-theme="dark"] .tr.dn{color:#E88C7D}
+.tr.up{color:var(--good)} .tr.dn{color:var(--tr-dn)} .tr.fl{color:var(--ink3)}
 .tr svg{width:9px;height:9px}
 .tr .trdemo{font-style:normal;font-size:.72em;letter-spacing:.08em;text-transform:uppercase;
   opacity:.72;margin-left:3px;border:1px solid currentColor;border-radius:3px;padding:0 3px;line-height:1.3}
@@ -139,8 +159,7 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 .hbar .lb{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px}
 .hbar .via{height:9px;background:var(--surface3);border-radius:5px;overflow:hidden}
 .hbar .via i{display:block;height:100%;background:var(--vr);border-radius:5px}
-.hbar .via i.oscuro{background:var(--negro)}
-:root[data-theme="dark"] .hbar .via i.oscuro{background:var(--vr-dim)}
+.hbar .via i.oscuro{background:var(--via-oscuro)}
 .hbar .n{font-size:12px;text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums}
 .hbanner{display:flex;align-items:center;gap:12px;background:var(--surface2);
   border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:22px;
@@ -440,10 +459,8 @@ details.sec summary:hover{color:var(--ink)}
 .metros.ancho .metro{grid-template-columns:minmax(0,148px) 1fr 46px}
 .metros.ancho .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .metro .via{height:7px;background:var(--surface3);border-radius:4px;overflow:hidden}
-.metro .via i{display:block;height:100%;background:var(--vr-dim);border-radius:4px}
-:root[data-theme="dark"] .metro .via i{background:var(--vr)}
-.metro .via i.top{background:var(--negro)}
-:root[data-theme="dark"] .metro .via i.top{background:var(--vr)}
+.metro .via i{display:block;height:100%;background:var(--metro-via);border-radius:4px}
+.metro .via i.top{background:var(--metro-via-top)}
 .metro .val{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .htab{width:100%;border-collapse:collapse}
 .htab th{font-family:"Barlow Condensed",sans-serif;font-size:11px;letter-spacing:.1em;
@@ -509,10 +526,9 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .paso{border-top:1px solid var(--line);padding:26px 0 4px}
 .paso:first-of-type{border-top:0}
 .ptit{display:flex;align-items:center;gap:11px;margin-bottom:16px}
-.pnum{width:26px;height:26px;border-radius:7px;background:var(--negro);color:var(--vr);
+.pnum{width:26px;height:26px;border-radius:7px;background:var(--sello-bg);color:var(--sello-ink);
   display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
   font-size:14px;flex:none}
-:root[data-theme="dark"] .pnum{background:var(--vr);color:var(--negro)}
 .ptit h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:21px;margin:0;
   text-transform:uppercase;letter-spacing:.02em}
 .ptit .h{color:var(--ink3);font-size:12.5px;margin-left:auto;text-align:right}
@@ -570,8 +586,7 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .fbola{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
   font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;z-index:1;
   background:var(--surface3);color:var(--ink2);border:1.5px solid var(--line)}
-.fbola.ok{background:var(--negro);color:var(--vr);border-color:var(--negro)}
-:root[data-theme="dark"] .fbola.ok{background:var(--vr);color:var(--negro);border-color:var(--vr)}
+.fbola.ok{background:var(--sello-bg);color:var(--sello-ink);border-color:var(--sello-bg)}
 .fbola.now{background:var(--vr);color:var(--negro);border-color:var(--vr)}
 .fcont{min-width:0;padding-top:2px}
 .fcont h5{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16px;margin:0 0 3px;
@@ -590,9 +605,8 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .fnums b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px;
   line-height:1.1;font-variant-numeric:tabular-nums}
 .fnums span{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
-.fcab{background:var(--negro);color:var(--vr);border-radius:13px;padding:20px 22px;
+.fcab{background:var(--cab-bg);color:var(--vr);border-radius:13px;padding:20px 22px;
   margin-bottom:24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-:root[data-theme="dark"] .fcab{background:var(--surface2)}
 .fcab h4{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:25px;margin:0;
   text-transform:uppercase;letter-spacing:.01em;line-height:1.05}
 .fcab .sub{font-size:12.5px;opacity:.74;margin-top:3px}
@@ -682,10 +696,9 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .nfotop .de{font-size:12px;color:var(--ink3);margin-top:3px}
 .nfobody{padding:20px 22px 26px}
 .paso2{display:flex;gap:12px;margin-bottom:14px}
-.paso2 .n{width:24px;height:24px;border-radius:50%;background:var(--negro);color:var(--vr);
+.paso2 .n{width:24px;height:24px;border-radius:50%;background:var(--sello-bg);color:var(--sello-ink);
   display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
   font-size:13px;flex:none}
-:root[data-theme="dark"] .paso2 .n{background:var(--vr);color:var(--negro)}
 .paso2 p{margin:0;font-size:13px;color:var(--ink2);line-height:1.6}
 .paso2 p b{color:var(--ink)}
 .filastab{max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;
@@ -742,16 +755,12 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .pareto i{display:block;position:relative}
 .paretolbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3)}
 .tip{position:fixed;z-index:80;pointer-events:none;opacity:0;transition:opacity .1s;
-  background:var(--negro);color:#fff;border-radius:9px;padding:9px 11px;font-size:12px;
-  line-height:1.5;max-width:250px;box-shadow:0 8px 26px rgba(0,0,0,.4)}
-:root[data-theme="dark"] .tip{background:var(--surface3);color:var(--ink);
-  box-shadow:0 8px 26px rgba(0,0,0,.6)}
+  background:var(--tip-bg);color:var(--tip-ink);border-radius:9px;padding:9px 11px;font-size:12px;
+  line-height:1.5;max-width:250px;box-shadow:var(--tip-shadow)}
 .tip.on{opacity:1}
 .tip b{color:var(--vr);font-family:"Barlow Condensed",sans-serif;font-size:15px;
   display:block;margin-bottom:2px}
-:root[data-theme="dark"] .tip b{color:var(--vr)}
-.tip .l{color:rgba(255,255,255,.62);font-size:11px}
-:root[data-theme="dark"] .tip .l{color:var(--ink3)}
+.tip .l{color:var(--tip-ink2);font-size:11px}
 .graf{position:relative}
 .graf svg{cursor:crosshair}
 .tablaw{overflow-x:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
@@ -833,9 +842,8 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .inf{display:grid;grid-template-columns:1fr;gap:18px;margin-top:6px}
 @media (min-width:900px){.inf{grid-template-columns:1fr 1fr}}
 .inf .ancho{grid-column:1/-1}
-.tapa{grid-column:1/-1;background:var(--negro);color:var(--vr);border-radius:14px;
+.tapa{grid-column:1/-1;background:var(--cab-bg);color:var(--vr);border-radius:14px;
   padding:26px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-:root[data-theme="dark"] .tapa{background:var(--surface2)}
 .tapa .ini{width:64px;height:64px;border-radius:14px;background:var(--vr);color:var(--negro);
   display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
   font-size:27px;flex:none}
@@ -972,8 +980,7 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .mit.fila .val{color:var(--vr-txt);font-weight:600;font-size:12px;margin:0}
 .pbtn.tut{padding:7px 13px;font-size:12.5px;gap:8px}
 .pbtn.tut .pt{width:20px;height:20px;border-radius:50%;background:var(--vr-linea) center/cover no-repeat;
-  flex:none;box-shadow:0 0 0 1.5px rgba(0,0,0,.15)}
-:root[data-theme="dark"] .pbtn.tut .pt{box-shadow:0 0 0 1.5px rgba(255,255,255,.2)}
+  flex:none;box-shadow:0 0 0 1.5px var(--pt-anillo)}
 @media (max-width:1180px){nav button .lbl{display:none}}
 @media (max-width:820px){.pbtn.tut{padding:7px 10px}
   .pbtn.tut span.t{display:none}}
@@ -1052,9 +1059,8 @@ span.pchip2{cursor:default}
 .invfila .via{position:relative;height:22px}
 .invfila .via i{position:absolute;left:0;top:0;height:100%;border-radius:5px;width:0;
   animation:crecer .6s cubic-bezier(.2,.9,.3,1) forwards}
-.invfila .via i.tot{background:var(--q2);opacity:.45}
+.invfila .via i.tot{background:var(--q2);opacity:var(--tot-op)}
 .invfila .via i.lis{background:var(--q4);animation-delay:.12s}
-:root[data-theme="dark"] .invfila .via i.tot{opacity:.35}
 .invfila .nn{text-align:right}
 .invfila .nn b{font-family:"Barlow Condensed",sans-serif;font-size:20px;display:block;
   font-variant-numeric:tabular-nums}
@@ -1176,7 +1182,7 @@ nav button{position:relative}
 nav button::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;
   background:var(--negro);border-radius:2px;transform:scaleX(0);transform-origin:center;
   transition:transform .26s cubic-bezier(.2,.9,.3,1)}
-:root[data-theme="dark"] nav button::after{background:var(--negro)}
+/* El subrayado solo se ve sobre el amarillo del botón activo: es negro en los dos temas. */
 nav button[aria-selected="true"]::after{transform:scaleX(1)}
 .carta{transition:transform .22s cubic-bezier(.2,.9,.3,1), box-shadow .24s}
 .item:hover .carta{transform:translateY(-4px)}
@@ -3429,17 +3435,34 @@ $('bArmar').onclick = async () => {
 // Fecha local de hoy en ISO (sin el salto de día que da toISOString() en UTC después de las 21:00).
 const hoyISO = () => { const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
-const fecha = n => {                     // hoy + n días, en texto
+const diaMas = n => {                    // hoy + n días, como fecha local
   const d = new Date(hoyISO() + 'T12:00:00');
   d.setDate(d.getDate() + n);
-  return d.toLocaleDateString('es-CL', {day:'numeric', month:'long'});
+  return d;
 };
+const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
+// hoy + n días en ISO, siempre en fecha local: toISOString() a secas da la fecha UTC y
+// adelanta o atrasa el día según la zona horaria.
+const isoMas = n => { const d = diaMas(n);
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
 $('bCrear').onclick = async () => {
   if (!SEL.size) {
     $('flujo').innerHTML = '<div class="vacia">Primero agrega creadores en el paso 2.</div>';
+    return;
+  }
+  const nom = $('cNom').value.trim() || 'Campaña sin nombre';
+  const cli = $('cCli').value.trim() || 'Sin cliente';
+  const cod = slugCamp(cli) + '-' + slugCamp(nom);
+  // Si el código ya está tomado no se guarda nada: hay que avisarlo antes de armar el flujo,
+  // o la pantalla diría que la campaña se creó cuando no se creó ninguna.
+  if (cpsLeer().some(x => x.id === cod)) {
+    $('flujo').innerHTML = `<div class="vacia">Ya existe una campaña con el código
+      <b>${esc(cod)}</b>. Cambia el nombre o el cliente en el paso 1 y vuelve a apretar
+      <b>Crear campaña</b>.</div>`;
+    sfx('nada');
     return;
   }
   await cargar(MSGS_CREAR);
@@ -3456,21 +3479,19 @@ $('bCrear').onclick = async () => {
   const handles = gente.flatMap(p => p.cuentas
     .filter(c => !red || c.red === red)
     .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
-  const nom = $('cNom').value.trim() || 'Campaña sin nombre';
-  const cli = $('cCli').value.trim() || 'Sin cliente';
-  const cod = slugCamp(cli) + '-' + slugCamp(nom);
+  // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
+  // tener el suyo en la selección
+  const pzs = [...SEL.values()];
+  const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
 
   // queda registrada para que aparezca en la vista Campañas
   const guardadas = cpsLeer();
-  if (!guardadas.some(x => x.id === cod)) {
-    guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
-      desde: HOY, hasta: (() => { const d = new Date(HOY+'T12:00:00');
-        d.setDate(d.getDate()+30); return d.toISOString().slice(0,10); })(),
-      redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
-      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-      carga: HOY});
-    cpsGuardar(guardadas);
-  }
+  guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
+    desde: HOY, hasta: isoMas(30),
+    redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
+    perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
+    carga: HOY});
+  cpsGuardar(guardadas);
   const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
   const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
   const PASOS = [
@@ -3572,10 +3593,11 @@ $('bCrear').onclick = async () => {
     `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
     `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
     `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
-    `Piezas por creador: ${$('cPiezas').value}`,
+    `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
     '', `INVITADOS (${gente.length})`,
     ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
-      `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}`),
+      `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
+      `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
     '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
     `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
     `  Impresiones esperadas: ${nf(r.impR)}`,
@@ -5497,7 +5519,12 @@ const repCampana = id => {
   const conH = gente.map(p => ({p, h: p.hist.find(h => h.c === c.nombre)}));
   const pub = conH.filter(x => x.h.act);
   const topEmv = [...pub].sort((a,b) => (b.h.emv||0)-(a.h.emv||0)).slice(0,5);
-  const posts = P.flatMap(p => (p.top_posts||[]).map(t => ({...t, u:p.u})))
+  // Las piezas son de ESTA campaña: solo de quienes participaron y, si la campaña declara
+  // periodo, publicadas dentro de él (inclusive). Las piezas no traen el nombre de la campaña.
+  const enPeriodo = t => { const f = (t.fecha||'').slice(0,10);
+    return (!c.desde || f >= c.desde) && (!c.hasta || f <= c.hasta); };
+  const posts = gente.flatMap(p => (p.top_posts||[]).map(t => ({...t, u:p.u})))
+    .filter(enPeriodo)
     .sort((a,b) => (b.emv_clp||0)-(a.emv_clp||0)).slice(0,5);
   const cpm = c.impresiones ? c.emv/c.impresiones*1000 : null;
   $('repSalida').innerHTML = `<div class="doc">
@@ -5505,13 +5532,15 @@ const repCampana = id => {
     <div class="cifras3">
       <div class="cf"><b>${nf(c.influencers)}</b><span>creadores invitados</span></div>
       <div class="cf"><b>${nf(c.activos)}</b><span>publicaron</span></div>
-      <div class="cf"><b>${p0((c.activos||0)/(c.perfiles||1))}</b><span>activación</span></div>
+      <div class="cf"><b>${p0((c.activos||0)/(c.perfiles||1))}</b>
+        <span>activación · ${nf(c.activos)} de ${nf(c.perfiles)} perfiles</span></div>
       <div class="cf"><b>${nf(c.piezas)}</b><span>piezas</span></div>
       <div class="cf"><b>${nf(c.impresiones)}</b><span>impresiones</span></div>
       <div class="cf"><b>${clp(c.emv)}</b><span>EMV</span></div>
     </div>
     <h3>Qué pasó</h3>
-    <p>De <b>${nf(c.influencers)}</b> creadores invitados publicaron <b>${nf(c.activos)}</b>
+    <p>De <b>${nf(c.perfiles)}</b> perfiles invitados (<b>${nf(c.influencers)}</b> creadores)
+      publicaron <b>${nf(c.activos)}</b>
       (${p0((c.activos||0)/(c.perfiles||1))}), con <b>${nf(c.piezas)}</b> piezas que sumaron
       <b>${nf(c.impresiones)}</b> impresiones y <b>${clp(c.emv)}</b> de EMV.
       ${cpm ? `Eso deja el EMV en <b>${clp(cpm)}</b> por mil impresiones.` : ''}</p>
@@ -6482,12 +6511,13 @@ const PREG = [
 
   {q:'¿Qué significan Nano, Micro, Macro y Celebrity?', t:'uso', pose:'dato', ir:'cfg',
    r: () => { const c = {};
+     // Las claves son las de corteTramo tal cual: Nano, Micro, Macro, Celebrity.
      P.forEach(p => { c[p.tramo] = (c[p.tramo]||0)+1; });
      return `Son los cuatro tramos con los que trabaja la agencia, por seguidores:
-       <br><br><b>Nano</b> — menos de 10K · ${nf(c.nano||0)} creadores
-       <br><b>Micro</b> — 10K a 100K · ${nf(c.micro||0)}
-       <br><b>Macro</b> — 100K a 1M · ${nf(c.macro||0)}
-       <br><b>Celebrity</b> — 1M o más · ${nf(c.celeb||0)}
+       <br><br><b>Nano</b> — menos de 10K · ${nf(c.Nano||0)} creadores
+       <br><b>Micro</b> — 10K a 100K · ${nf(c.Micro||0)}
+       <br><b>Macro</b> — 100K a 1M · ${nf(c.Macro||0)}
+       <br><b>Celebrity</b> — 1M o más · ${nf(c.Celebrity||0)}
        <br><br>El corte importa porque el <b>engagement baja con el tamaño</b>: un 6% en un nano es
        normal y en un macro es excelente. Cada vez que comparo, comparo dentro del tramo.
        <br><br>Están definidos en <b>Ajustes y fórmulas</b>, junto al glosario con el cálculo de
@@ -6532,7 +6562,9 @@ const PREG = [
        exigencia de certeza baja ese techo: eso es el precio de estar seguro.`; }},
 
   {q:'¿Por qué un perfil dice 3.000% de engagement?', pose:'alerta',
-   r: () => { const mal = P.filter(p => p.er && p.er > 0.5).length;
+   r: () => { // El texto habla del engagement declarado, así que el conteo deja fuera a los
+     // medidos por nosotros que se viralizaron.
+     const mal = P.filter(p => p.er && p.er > 0.5 && p.er_decl).length;
      return `Porque ese dato lo <b>declaró quien armó la planilla</b>, no lo medimos nosotros. Hay
        <b>${nf(mal)}</b> perfiles con engagement declarado sobre 50%, y algunos llegan a cuatro
        cifras: son errores de la fuente, no de la plataforma.
