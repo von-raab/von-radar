@@ -73,13 +73,19 @@ test('6.5 al limpiar el filtro de despachos vuelve el encabezado original', asyn
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('desp'));
   const original = (await page.locator('#despDe').textContent()).trim();
+  // El encabezado trae negritas, y si se guardara solo el texto se perderían sin que el
+  // textContent cambie. Por eso se mira también el HTML: que traiga el <b> antes de filtrar
+  // (despTabla ya corrió una vez al pintar) y que vuelva igual al limpiar el filtro.
+  const originalHtml = await page.locator('#despDe').innerHTML();
   expect(original).toContain('planillas');
+  expect(originalHtml).toContain('<b>');
 
   await page.fill('#despQ', 'santiago');
   expect((await page.locator('#despDe').textContent()).trim()).toContain('con este filtro');
 
   await page.fill('#despQ', '');
   expect((await page.locator('#despDe').textContent()).trim()).toBe(original);
+  expect(await page.locator('#despDe').innerHTML()).toBe(originalHtml);
   expect(errores).toEqual([]);
 });
 
