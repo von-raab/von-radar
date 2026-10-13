@@ -100,6 +100,32 @@ test('el pie de Audiencia dice las mismas cuentas que el histograma después de 
   expect(errores).toEqual([]);
 });
 
+test('una cuenta con 0% de engagement se compara contra la base: barra "acá" y percentil', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navAud');
+  await page.waitForSelector('#vAud:not(.oculto)');
+
+  // 0% es un engagement medido y entra a la base (hoy hay 10 cuentas así): la cuenta se marca
+  // en una barra y tiene percentil. Se devuelven solo marcas, nada del informe (trae nombres).
+  const r = await enRadar(page, () => {
+    const p = P.find(x => !x.sc);
+    p.cuentas[0].er = 0;                      // solo en la memoria de esta página
+    invalidarCachesER();
+    A_ID = p.id; aRellenarRedes(p); $('aRed').value = '0';
+    aInforme();
+    const txt = $('aInf').textContent;
+    return {
+      barraAca: [...$('aInf').querySelectorAll('.hist .bar')].findIndex(b => b.classList.contains('yo')),
+      conPercentil: txt.includes('de nuestras cuentas'),
+      sinComparar: txt.includes('Sin engagement confiable para comparar'),
+    };
+  });
+  expect(r.barraAca).toBe(0);         // la primera barra, la de 0 a 1%
+  expect(r.conPercentil).toBe(true);
+  expect(r.sinComparar).toBe(false);
+  expect(errores).toEqual([]);
+});
+
 test('volver a los valores medidos recalcula el histograma y el ajuste del duelo', async ({ page }) => {
   const errores = await abrirRadar(page);
   const leer = () => enRadar(page, () => ({ tope: CFG.er_tope, fit: fitER(), cuentas: erBase().todos.length }));

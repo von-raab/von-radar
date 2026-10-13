@@ -3716,8 +3716,11 @@ const aInforme = () => {
   const e = c.edades || [], mxE = Math.max(...e.map(v=>v||0), 0);
   const f = c.muj != null ? Math.round(c.muj*100) : null;
   const EB = erBase();
-  const pc = erPercentil(c.er && c.er <= CFG.er_tope ? c.er : null);
-  const binYo = c.er != null && c.er <= CFG.er_tope ? erBin(c.er) : -1;
+  // el percentil y la barra "acá" usan la misma condición, la de erBase: 0% también es un
+  // engagement medido, y antes marcaba la barra pero decía que no había con qué comparar
+  const comparable = c.er != null && c.er <= CFG.er_tope;
+  const pc = comparable ? erPercentil(c.er) : null;
+  const binYo = comparable ? erBin(c.er) : -1;
   const vd = pc == null ? null : pc >= 70 ? 'alto' : pc >= 35 ? 'medio' : 'bajo';
 
   const listas = A_LIS.map(([k,l,ph]) => {
