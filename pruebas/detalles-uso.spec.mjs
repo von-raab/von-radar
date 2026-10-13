@@ -18,6 +18,24 @@ test('6.1 el Home no compara contra un EMV por seguidor de 0', async ({ page }) 
   expect(errores).toEqual([]);
 });
 
+test('6.1 el Home tampoco compara contra un EMV por seguidor negativo', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // Con EMV negativo el cociente es negativo y la nota decía que rendía "-50×" más: eso no es
+  // una comparación que se pueda leer.
+  const nota = await enRadar(page, () => {
+    M.eficiencia = [
+      {tramo: 'Micro', emv: 1000000, seguidores: 10000},
+      {tramo: 'Macro', emv: -1000000, seguidores: 500000},
+    ];
+    pintarHome();
+    const p = [...$('hDist').querySelectorAll('p.nota')]
+      .find(n => n.textContent.includes('más EMV por seguidor'));
+    return p ? p.textContent.replace(/\s+/g, ' ').trim() : null;
+  });
+  expect(nota).toBeNull();
+  expect(errores).toEqual([]);
+});
+
 test('6.1 con datos sanos el Home sí compara las categorías', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => {

@@ -3978,7 +3978,8 @@ const pintarHome = () => {
   const ER2 = M.eficiencia_red || [];
   const maxRed = Math.max(...ER2.map(x => x.emv/(x.piezas||1)), 1);
   // Cuántas veces rinde más la primera categoría que la última. Si la última no generó EMV, el
-  // cociente da Infinity: en ese caso no hay comparación que mostrar.
+  // cociente da Infinity, y si su EMV es negativo da negativo: en esos casos no hay comparación
+  // que mostrar.
   const efVeces = EF.length >= 2
     ? (EF[0].emv/(EF[0].seguidores||1)) / (EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1))
     : null;
@@ -3992,7 +3993,7 @@ const pintarHome = () => {
           <span class="via"><i class="${v===maxEfi?'oscuro':''}" style="width:${v/maxEfi*100}%"></i></span>
           <span class="n">$${v.toLocaleString('es-CL',{maximumFractionDigits:2})}</span></div>`;
         }).join('') : '<p class="nota">Sin campañas cargadas todavía.</p>'}
-        ${efVeces != null && isFinite(efVeces) ? `<p class="nota" style="margin:12px 0 0">
+        ${Number.isFinite(efVeces) && efVeces > 0 ? `<p class="nota" style="margin:12px 0 0">
           <b>${esc(TRAMO_LBL[EF[0].tramo]||EF[0].tramo)}</b> rinde
           <b>${efVeces.toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más EMV por seguidor que
           ${esc(TRAMO_LBL[EF[EF.length-1].tramo]||EF[EF.length-1].tramo)}. Por cada peso de
