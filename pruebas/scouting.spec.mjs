@@ -145,3 +145,32 @@ test('un usuario repetido no se agrega a la primera persona que calce', async ({
   await expect(page.locator('#scAviso')).toContainText('repetido');
   expect(errores).toEqual([]);
 });
+
+test('elegir una de las opciones repetidas agrega a esa persona, no a la otra', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const u = await enRadar(page, () => P[0].u);
+  await page.evaluate((x) => localStorage.setItem('radar_manuales',
+    JSON.stringify([{ u: x, red: 'TIK_TOK', seg: 9000 }])), u);
+
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await page.click('#navScout');
+  await page.waitForSelector('#vScout:not(.oculto)');
+  await page.click('#scProponer');
+  await page.waitForSelector('#scAdd');
+
+  const inp = page.locator('#scAdd');
+  await inp.pressSequentially(u);
+  await inp.press('Enter');   // avisa que es ambiguo y deja las dos opciones en el datalist
+
+  // la del creador de alta manual, que es la segunda (tiene menos seguidores)
+  const opciones = await page.locator('#scLista option').evaluateAll(
+    (os) => os.map(o => o.value));
+  expect(opciones.length).toBe(2);
+  await inp.fill('');
+  await inp.pressSequentially(opciones[1]);
+  await inp.dispatchEvent('change');
+
+  expect(await enRadar(page, () => SC_SEL[SC_SEL.length - 1])).toBe('man:' + u);
+  expect(errores).toEqual([]);
+});
