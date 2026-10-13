@@ -4753,7 +4753,7 @@ const scProponer = () => {
   const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
   const porPeso = p => puntaje(p) / scCosto(p);
   SC_SEL = [];
-  let gasto = 0;
+  let gasto = 0, nPagados = 0;
   if (B2.pres > 0) {
     // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
     const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
@@ -4763,6 +4763,7 @@ const scProponer = () => {
       gasto += c; SC_SEL.push(p.id);
       if (SC_SEL.length >= SC_TOPE) break;
     }
+    nPagados = SC_SEL.length;
     // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
     // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
     const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
@@ -4779,7 +4780,9 @@ const scProponer = () => {
   }
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
     ${B2.pres > 0
-      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${SC_SEL.length}</b>.`
+      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${SC_SEL.length}</b>:
+         <b>${nPagados}</b> ${nPagados === 1 ? 'pagado' : 'pagados'} por ${clp(gasto)} y
+         <b>${SC_SEL.length - nPagados}</b> por canje.`
       : `Sin presupuesto declarado se propone una lista corta de <b>${SC_SEL.length}</b>; para
          llenar por plata, pon el presupuesto y la tarifa de cada uno.`}
     ${cand.filter(p => !p.ficha_envio).length

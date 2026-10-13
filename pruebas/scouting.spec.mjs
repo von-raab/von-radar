@@ -174,3 +174,19 @@ test('elegir una de las opciones repetidas agrega a esa persona, no a la otra', 
   expect(await enRadar(page, () => SC_SEL[SC_SEL.length - 1])).toBe('man:' + u);
   expect(errores).toEqual([]);
 });
+
+test('con presupuesto, la nota desglosa cuántos son pagados y cuántos van por canje', async ({ page }) => {
+  const errores = await abrirScouting(page);
+  await enRadar(page, () => { $('scPres').value = '3000000'; $('scPz').value = '1'; scProponer(); });
+
+  const sel = await elegidos(page);
+  const pagados = sel.filter(x => x.costo > 0).length;
+  const canje = sel.length - pagados;
+  expect(pagados).toBeGreaterThan(0);
+  expect(canje).toBeGreaterThan(0);
+
+  const nota = (await page.locator('#scNota').innerText()).replace(/\s+/g, ' ');
+  expect(nota).toContain(`${pagados} pagados`);
+  expect(nota).toContain(`${canje} por canje`);
+  expect(errores).toEqual([]);
+});
