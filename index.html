@@ -4851,11 +4851,11 @@ const scPintar = () => {
     <p class="nota" id="scAviso" style="margin:10px 0 0"></p>`;
   const inp = $('scAdd');
   // Dos personas distintas pueden tener el mismo usuario —el alta manual no se funde con la
-  // base—, así que cuando eso pasa la opción del datalist se distingue con su red y sus
-  // seguidores, y acá se anota a quién corresponde esa etiqueta. Solo entran las etiquetas
-  // largas: el usuario pelado se resuelve buscando en P, y así no se confunden. El mapa no se
-  // vacía al repintar porque elegir una opción también dispara input, y ahí se perdería la
-  // etiqueta recién ofrecida.
+  // base—, así que cuando eso pasa la opción del datalist se distingue con su red, sus
+  // seguidores y, si es el caso, que es un alta manual, y acá se anota a quién corresponde esa
+  // etiqueta. Solo entran las etiquetas largas: el usuario pelado se resuelve buscando en P, y
+  // así no se confunden. El mapa no se vacía al repintar porque elegir una opción también
+  // dispara input, y ahí se perdería la etiqueta recién ofrecida.
   const opciones = new Map();
   const aviso = html => { $('scAviso').innerHTML = html; };
   const pintarLista = ps => {
@@ -4864,7 +4864,8 @@ const scPintar = () => {
     ps.forEach(p => { const k = sinAc(p.u); veces[k] = (veces[k] || 0) + 1; });
     $('scLista').innerHTML = ps.map(p => {
       if (veces[sinAc(p.u)] < 2) return `<option value="${esc(p.u)}">`;
-      let et = `${p.u} · ${p.redes.map(r => RED[r] || r).join(' + ')} · ${kf(p.seg || 0)}`;
+      let et = `${p.u} · ${p.redes.map(r => RED[r] || r).join(' + ')} · ${kf(p.seg || 0)}`
+        + (p.manual ? ' · alta manual' : '');
       while (opciones.has(et) && opciones.get(et) !== p.id) et += ' ·';
       opciones.set(et, p.id);
       return `<option value="${esc(et)}">`;
