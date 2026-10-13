@@ -4778,11 +4778,15 @@ const scProponer = () => {
       if (SC_SEL.length >= SC_TOPE_CANJE) break;
     }
   }
+  // con presupuesto y ningún pagado, se dice por qué: o no alcanza, o nadie tiene tarifa
+  const porQueNinguno = !cand.some(p => scCosto(p) > 0)
+    ? ' Ninguno de los que calzan tiene tarifa cargada.'
+    : ' El presupuesto no alcanza para ninguna tarifa.';
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
     ${B2.pres > 0
       ? `Con ${clp(B2.pres)} de presupuesto entran <b>${SC_SEL.length}</b>:
-         <b>${nPagados}</b> ${nPagados === 1 ? 'pagado' : 'pagados'} por ${clp(gasto)} y
-         <b>${SC_SEL.length - nPagados}</b> por canje.`
+         <b>${nPagados}</b> ${nPagados === 1 ? 'pagado' : 'pagados'}${nPagados ? ` por ${clp(gasto)}` : ''}
+         y <b>${SC_SEL.length - nPagados}</b> por canje.${nPagados ? '' : porQueNinguno}`
       : `Sin presupuesto declarado se propone una lista corta de <b>${SC_SEL.length}</b>; para
          llenar por plata, pon el presupuesto y la tarifa de cada uno.`}
     ${cand.filter(p => !p.ficha_envio).length
