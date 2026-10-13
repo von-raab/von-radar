@@ -4182,9 +4182,13 @@ const erf = x => {                       // Abramowitz & Stegun 7.1.26
 };
 const Phi = z => 0.5*(1 + erf(z/Math.SQRT2));
 const Z = {0.6:0.2533, 0.7:0.5244, 0.75:0.6745, 0.8:0.8416, 0.9:1.2816};  // z exactos
-// mediana de un arreglo YA ordenado de menor a mayor: con n par promedia los dos del medio
-const mediana = arr => !arr.length ? null
-  : arr.length % 2 ? arr[(arr.length-1)/2] : (arr[arr.length/2-1] + arr[arr.length/2])/2;
+// mediana de un arreglo en cualquier orden (ordena una copia: el de quien llama no se toca);
+// con n par promedia los dos del medio
+const mediana = arr => {
+  if (!arr.length) return null;
+  const o = arr.slice().sort((a,b) => a-b), m = o.length/2;
+  return o.length % 2 ? o[(o.length-1)/2] : (o[m-1] + o[m])/2;
+};
 const logStats = vals => {
   const v = vals.filter(x => x != null && x > 0);
   if (v.length < 3) return {n: v.length, corto: true, datos: v};
