@@ -259,3 +259,50 @@ test('I2 · el engagement lee el punto como decimal, nunca como separador de mil
   expect(leidos).toEqual(casos.map(c => c[1]));
   expect(errores).toEqual([]);
 });
+
+// Lo que guardaba la versión anterior (campo numérico, "sobre 1 es %, hasta 1 es fracción") y el
+// engagement que el equipo veía con eso. "0.008" pasa a "0.8": si se migrara dos veces, terminaría
+// en 80 %. "0.07" por 100 da 7.000000000000001 en coma flotante.
+const ER_VIEJOS = [['0.05', 0.05], ['0.045', 0.045], ['4.567', 0.04567], ['1', 1], ['0.8', 0.8],
+                   ['0.008', 0.008], ['0.07', 0.07]];
+
+test('I3 · el engagement guardado con la regla vieja se migra una sola vez y se ve igual que antes', async ({ page }) => {
+  // Un navegador con altas y ediciones de la versión anterior, antes de abrir esta por primera vez.
+  // Las ediciones son sobre creadores manuales inventados, para no tocar a nadie de la base.
+  await page.addInitScript((viejos) => {
+    if (localStorage.getItem('__semilla_i3') !== null) return;   // solo antes de la primera carga
+    localStorage.setItem('__semilla_i3', '1');
+    localStorage.setItem('radar_manuales', JSON.stringify([
+      ...viejos.map((er, i) => ({ u: 'altavieja' + i, seg: '12000', er })),
+      ...viejos.map((er, i) => ({ u: 'editadavieja' + i, seg: '12000' })),
+    ]));
+    localStorage.setItem('radar_edits', JSON.stringify(Object.fromEntries(
+      viejos.map((er, i) => ['man:editadavieja' + i, { erpct: er, fecha: '1-9-2026' }]))));
+  }, ER_VIEJOS.map(c => c[0]));
+  const errores = await abrirRadar(page);
+
+  const leer = () => enRadar(page, (n) => {
+    const de = (pre, campo) => Array.from({ length: n }, (_, i) => P.find(p => p.id === 'man:' + pre + i)[campo]);
+    return { altas: de('altavieja', 'er'), ediciones: de('editadavieja', 'er'),
+             okAltas: de('altavieja', 'erOk'), okEdiciones: de('editadavieja', 'erOk'),
+             marca: localStorage.getItem('radar_er_v2') !== null };
+  }, ER_VIEJOS.length);
+  const er = ER_VIEJOS.map(c => c[1]);
+  // 100 % y 80 % siguen sobre el tope de 25 %: a revisar, como se veían antes
+  const ok = [true, true, true, false, false, true, true];
+  const esperado = { altas: er, ediciones: er, okAltas: ok, okEdiciones: ok, marca: true };
+
+  expect(await leer()).toEqual(esperado);
+  // el editor muestra en el campo el % que se veía, sin ruido de coma flotante
+  const enElEditor = await enRadar(page, (n) => Array.from({ length: n }, (_, i) => {
+    abrirEditor('man:editadavieja' + i);
+    return document.getElementById('ed_erpct').value;
+  }), ER_VIEJOS.length);
+  expect(enElEditor).toEqual(['5', '4.5', '4.567', '100', '80', '0.8', '7']);
+
+  // la segunda carga no vuelve a migrar
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  expect(await leer()).toEqual(esperado);
+  expect(errores).toEqual([]);
+});
