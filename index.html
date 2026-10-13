@@ -2085,7 +2085,9 @@ let CFG = Object.assign({}, CFG_DEF, cfgLeer());
   for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
   if (saneado) try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e) {} }
 const impSeg = red => CFG['imp_seg_'+red] ?? CFG.imp_seg_INSTA ?? 0.25;
-const recalcER = () => P.forEach(p => { p.erOk = p.er != null && p.er <= CFG.er_tope && !p.er_dudoso; });
+// La regla de "engagement confiable", en un solo lugar: la usan recalcER, el alta manual y el editor.
+const erOkDe = p => p.er != null && p.er <= CFG.er_tope && !p.er_dudoso;
+const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
 // acá se rellenan una sola vez, y el resto del código no se entera.
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],
@@ -2952,7 +2954,7 @@ const prepararPersona = p => {
     for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
   p.tier = TIER[p.tramo] || 'bronce';
   p.chl = pctPais(p, 'CL');
-  p.erOk = p.er != null && p.er <= CFG.er_tope && !p.er_dudoso;
+  p.erOk = erOkDe(p);
   return p;
 };
 // los manuales se enchufan a la base al arrancar
@@ -3048,8 +3050,9 @@ const ED_CAMPOS = [
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
 // Lo que la edición pisa en la persona. Se guarda una copia la primera vez que se edita a
 // alguien, porque después p ya trae lo editado encima y el original se pierde: lo necesitan
-// el "en la base:" del editor y la vuelta atrás cuando se vacía un campo.
-const ED_PISA = ['foto','nom','u','ini','seg','tramo','tramo_lbl','tier','er','er_decl','erOk',
+// el "en la base:" del editor y la vuelta atrás cuando se vacía un campo. erOk no va en la
+// copia: depende del tope de la configuración, que puede cambiar después, y se recalcula.
+const ED_PISA = ['foto','nom','u','ini','seg','tramo','tramo_lbl','tier','er','er_decl',
   'comuna','ficha_envio','tiene_email'];
 const edOriginales = p => {
   if (!p._orig) {
@@ -3082,6 +3085,7 @@ const aplicarEdit = p => {
   ED_PISA.forEach(k => p[k] = o[k]);
   p.contacto = Object.assign({}, o.contacto);
   if (p.cuentas[0] && o.seg_cuenta != null) p.cuentas[0].seg = o.seg_cuenta;
+  p.erOk = erOkDe(p);   // con el tope vigente, no con el de cuando se sacó la copia
   if (!e) { delete p.editado; return; }
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
   if (e.foto) p.foto = e.foto;
@@ -3096,7 +3100,7 @@ const aplicarEdit = p => {
   }
   if (e.erpct != null && e.erpct !== '') {
     const er = erDesdePct(e.erpct);
-    if (er != null) { p.er = er; p.erOk = p.er <= CFG.er_tope; p.er_decl = 1; }
+    if (er != null) { p.er = er; p.erOk = erOkDe(p); p.er_decl = 1; }
   }
   if (e.comuna) p.comuna = e.comuna;
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });

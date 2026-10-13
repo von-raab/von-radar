@@ -120,13 +120,14 @@ test('3.5 · "en la base" muestra el original aunque ya se haya editado', async 
   expect(errores).toEqual([]);
 });
 
-// Abre el editor de una persona, escribe la comuna (vacío = borrarla) y guarda.
-const editarComuna = async (page, id, comuna) => {
+// Abre el editor de una persona, escribe un campo (vacío = borrarlo) y guarda.
+const editarCampo = async (page, id, campo, valor) => {
   await enRadar(page, (x) => abrirEditor(x), id);
-  await page.fill('#ed_comuna', comuna);
+  await page.fill('#ed_' + campo, valor);
   await page.click('#edGuardar');
   await page.waitForSelector('#fc');   // la ficha que se abre después de guardar
 };
+const editarComuna = (page, id, comuna) => editarCampo(page, id, 'comuna', comuna);
 
 test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recargar', async ({ page }) => {
   const errores = await abrirRadar(page);
@@ -208,5 +209,41 @@ test('3.7 · la migración de claves al id vigente no se salta ninguna', async (
 
   expect(r.sinMigrar).toEqual([]);
   expect(r.migradas).toBe(r.esperadas);
+  expect(errores).toEqual([]);
+});
+
+// ---------- revisión de código ----------
+
+test('I1 · guardar el editor no trae de vuelta un erOk calculado con el tope viejo', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // engagement confiable con el tope por defecto (25 %), que deja de serlo con un tope de 10 %
+  const id = await enRadar(page, () =>
+    P.find(p => !p.manual && !p.er_dudoso && p.er > 0.12 && p.er <= 0.25).id);
+
+  await editarCampo(page, id, 'nota', 'Primera nota');   // acá se saca la copia original
+  const conTopeBajo = await enRadar(page, (x) => {
+    CFG.er_tope = 0.10; recalcER();                       // lo mismo que guardar la configuración
+    return P.find(p => p.id === x).erOk;
+  }, id);
+  expect(conTopeBajo).toBe(false);
+
+  await editarCampo(page, id, 'nota', 'Segunda nota');   // sin tocar el engagement
+  expect(await enRadar(page, (x) => P.find(p => p.id === x).erOk, id)).toBe(false);
+  expect(errores).toEqual([]);
+});
+
+test('I1 · el engagement editado se evalúa con la misma regla que recalcER', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // La única persona marcada "dudosa" (una de sus redes tuvo un engagement viral) bajo el tope:
+  // recalcER la deja a revisar, así que editarle el engagement no puede dejarla confiable.
+  const r = await enRadar(page, () => {
+    const p = P.find(x => x.er_dudoso && x.er != null && x.er <= CFG.er_tope);
+    EDITS[p.id] = { erpct: '5' };
+    aplicarEdit(p);
+    const alEditar = p.erOk;
+    recalcER();
+    return { alEditar, despuesDeRecalcular: p.erOk };
+  });
+  expect(r).toEqual({ alEditar: false, despuesDeRecalcular: false });
   expect(errores).toEqual([]);
 });
