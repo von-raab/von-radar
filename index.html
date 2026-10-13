@@ -2933,8 +2933,21 @@ const manAPersona = m => {
     fee: m.tarifa ? +m.tarifa : null, labels: null, d_seg: null, d_er: null,
     marcas: [], clientes: [], hist: [], top_posts: [], contacto};
 };
+// Los manuales entran a P después del barrido que completa los derivados de la base, así que
+// hay que dejarlos en las mismas condiciones: campos vacíos, tier, el porcentaje de Chile y el
+// engagement ya revisado. Lo usan la carga al arrancar y el botón de guardar del alta.
+const prepararPersona = p => {
+  const v = VACIO();
+  for (const k in v) if (p[k] === undefined) p[k] = v[k];
+  p.cuentas.forEach(c => { const w = VACIO_CUENTA();
+    for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
+  p.tier = TIER[p.tramo] || 'bronce';
+  p.chl = pctPais(p, 'CL');
+  p.erOk = p.er != null && p.er <= CFG.er_tope && !p.er_dudoso;
+  return p;
+};
 // los manuales se enchufan a la base al arrancar
-manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^@/,''))) P.push(manAPersona(m)); });
+manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^@/,''))) P.push(prepararPersona(manAPersona(m))); });
 
 const abrirAlta = () => {
   $('cmpbox').innerHTML = `
@@ -2982,10 +2995,9 @@ const abrirAlta = () => {
     if (P.some(p => p.u === u)) { $('maAviso').innerHTML =
       `<b style="color:var(--bad)">Ya existe <i>${esc(u)}</i> en la base.</b> Búscalo en Creadores y complétalo ahí.`; return; }
     const lista = manLeer(); lista.push(m); manGuardar(lista);
-    const p = manAPersona(m);
+    const p = prepararPersona(manAPersona(m));
     if (elegidas.size) { PERS[p.id] = [...elegidas]; persGuardar(); }
     P.push(p);
-    recalcER(); p.tier = TIER[p.tramo] || 'bronce'; p.chl = null;
     USO.altas = (USO.altas||0) + 1; usoGuardar();
     cerrarDuelo(); sfx('listo');
     F.q = u; $('q').value = u; PAG = 1; render();
