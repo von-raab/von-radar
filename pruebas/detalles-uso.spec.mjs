@@ -123,6 +123,20 @@ test('6.6 la búsqueda cuenta una vez por consulta, no por tecla', async ({ page
   expect(errores).toEqual([]);
 });
 
+test('6.6 repetir la misma búsqueda después de borrarla cuenta otra vez', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('busca'));
+  await page.locator('#q').pressSequentially('maria', { delay: 30 });
+  await page.locator('#q').blur();
+  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(1);
+  // Con la caja vacía de por medio, volver a escribir lo mismo es otra consulta.
+  await page.locator('#q').fill('');
+  await page.locator('#q').pressSequentially('maria', { delay: 30 });
+  await page.locator('#q').blur();
+  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(2);
+  expect(errores).toEqual([]);
+});
+
 test('6.6 un texto que el Radar pone solo en la búsqueda no cuenta al salir de la caja', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('busca'));

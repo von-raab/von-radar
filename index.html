@@ -6247,6 +6247,8 @@ const contarBusqueda = () => {
   USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
 };
 q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); qEscrita = true;
+  // con la caja vacía se terminó esa consulta: volver a buscar lo mismo es otra
+  if (!F.q) qContada = '';
   clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
 q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
