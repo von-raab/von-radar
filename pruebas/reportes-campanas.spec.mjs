@@ -192,3 +192,25 @@ test.describe('en una zona horaria por delante de UTC', () => {
     expect(errores).toEqual([]);
   });
 });
+
+test('la tarjeta de activación dice de dónde sale el porcentaje', async ({ page }) => {
+  const errores = await abrirRadar(page);
+
+  const c = await enRadar(page, (id) => {
+    const c = M.campanas.find(x => x.id === id);
+    return {activos: nf(c.activos), perfiles: nf(c.perfiles), pct: p0(c.activos / c.perfiles)};
+  }, VENUS);
+
+  const tarjeta = await enRadar(page, (id) => {
+    repCampana(id);
+    const cf = [...$('repSalida').querySelectorAll('.cf')]
+      .find(x => x.querySelector('span').textContent.trim().startsWith('activación'));
+    if (!cf) throw new Error('no encontré la tarjeta de activación');
+    return {num: cf.querySelector('b').textContent.trim(),
+            lbl: cf.querySelector('span').textContent.replace(/\s+/g, ' ').trim()};
+  }, VENUS);
+
+  expect(tarjeta.num).toBe(c.pct);
+  expect(tarjeta.lbl).toBe(`activación · ${c.activos} de ${c.perfiles} perfiles`);
+  expect(errores).toEqual([]);
+});
