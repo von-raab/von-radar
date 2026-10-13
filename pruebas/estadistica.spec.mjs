@@ -123,6 +123,15 @@ test('mediana promedia los dos del medio cuando n es par', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
+test('la teoría del panel "?" muestra la mediana bien calculada con n par', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // datos ya ordenados, como los deja logStats: la mediana es (2 + 3) / 2 y la media, 4
+  const S = { mu: 0, sg: 1, gm: 1, gsd: 2, media: 4, datos: [1, 2, 3, 10], n: 4 };
+  const html = await enRadar(page, (s) => teoriaHTML(s, String), S);
+  expect(html.replace(/\s+/g, ' ')).toContain('media es 4 y la mediana 2.5 —');
+  expect(errores).toEqual([]);
+});
+
 test('el panel del "?" muestra el percentil empírico, no el del modelo', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navEst');
