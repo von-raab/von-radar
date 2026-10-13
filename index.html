@@ -6226,7 +6226,7 @@ const irA = async (v, quien) => {
   if (cont) setTimeout(() => animarNumeros(cont), 60);
   if (v === 'aud') {
     if (quien) { A_ID = quien.id; aRellenarRedes(quien); }
-    pkPintarBtn(); aInforme();
+    pkPintarBtn(); aInforme(); pintarPieAud();
   }
   } catch (err) { console.error('Error al abrir la vista', v, err); }
   finally { navegando = false; }
@@ -6900,7 +6900,9 @@ $('fuentes').innerHTML = '<br><b>Base:</b> ' + nf(M.n_personas) + ' creadores ·
     nf(M.n_scouting) + ' que por ahora solo tienen ficha de scouting' : '') +
   ' · fuentes: ' + M.fuentes.map(f => esc(f.archivo)).join(' · ') +
   '. Última carga ' + esc(M.generado) + '.';
-$('pieAud').innerHTML = `<b>Qué está medido y qué se completa a mano.</b> De la carga histórica
+// Se repinta al entrar a Audiencia (irA): la cantidad de cuentas depende del tope de engagement,
+// que se cambia en Configuración, y pintada una sola vez al cargar quedaba atrasada.
+const pintarPieAud = () => { $('pieAud').innerHTML = `<b>Qué está medido y qué se completa a mano.</b> De la carga histórica
   vienen seguidores, engagement, likes y comentarios promedio, calidad de audiencia, género, los
   seis tramos de edad y el <b>top 3</b> de países y ciudades. Eso sale solo.
   <br>Lo que todavía se completa a mano —<b>intereses, idiomas, calidad de audiencia, cobertura,
@@ -6910,7 +6912,8 @@ $('pieAud').innerHTML = `<b>Qué está medido y qué se completa a mano.</b> De 
   <br><b>El objetivo es que esta plataforma sea la única fuente</b>: cada campaña que entre a la
   base deja estos campos medidos y el trabajo manual desaparece solo.
   <br>El histograma de engagement es nuestro: compara al creador contra las
-  ${nf(erBase().todos.length)} cuentas de la cartera, no contra un universo genérico.`;
+  ${nf(erBase().todos.length)} cuentas de la cartera, no contra un universo genérico.`; };
+pintarPieAud();
 $('pieCamp').innerHTML = `<b>Esto es un ejemplo funcional, no una maqueta.</b> Los creadores que
   sugiere salen de la base real y la proyección usa los números medidos en
   ${esc(B.campana_base)}: ${B.n_posts} publicaciones, alcance por pieza de
