@@ -3084,7 +3084,9 @@ const aplicarEdit = p => {
   if (e.seg != null && e.seg !== '') {
     p.seg = +e.seg; p.tramo = tramoDe(p.seg); p.tramo_lbl = (TRAMO_LBL[p.tramo]||'').toUpperCase();
     p.tier = TIER[p.tramo] || 'bronce';
-    if (p.cuentas[0]) p.cuentas[0].seg = +e.seg;
+    // Con una sola cuenta el valor editado es el de esa cuenta. Con varias redes sumadas no
+    // hay cómo repartirlo, así que manda como total y cada red queda con lo que trae la base.
+    if (p.cuentas.length === 1) p.cuentas[0].seg = +e.seg;
   }
   if (e.erpct != null && e.erpct !== '') {
     const er = erDesdePct(e.erpct);
@@ -3200,6 +3202,10 @@ const abrirEditor = id => {
           <em class="edorig">${orig(k) != null && orig(k) !== ''
             ? 'en la base: ' + esc(String(orig(k)))
             : 'la base no lo tiene'}</em>
+          ${k === 'seg' && p.cuentas.length > 1
+            ? `<em class="edorig">Son ${p.cuentas.length} redes sumadas: lo que escribas
+                 reemplaza el total y no cambia los seguidores de cada red.</em>`
+            : ''}
         </label>`).join('')}
       </div>
       <label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>

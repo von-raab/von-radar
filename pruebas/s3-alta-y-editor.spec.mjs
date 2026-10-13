@@ -152,3 +152,35 @@ test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recarg
   expect(vaciada.editado).not.toContain('comuna');
   expect(errores).toEqual([]);
 });
+
+test('3.6 · editar los seguidores no descuadra a las personas fusionadas', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const fusionada = await enRadar(page, () => {
+    const p = P.find(x => x.cuentas.length > 1);
+    return { id: p.id, cuentas: p.cuentas.map(c => c.seg) };
+  });
+
+  const total = await enRadar(page, (id) => {
+    const p = P.find(x => x.id === id);
+    EDITS[id] = { seg: '150000' };
+    aplicarEdit(p);
+    return { seg: p.seg, cuentas: p.cuentas.map(c => c.seg), tramo: p.tramo };
+  }, fusionada.id);
+  expect(total.seg).toBe(150000);
+  expect(total.tramo).toBe('Macro');
+  expect(total.cuentas).toEqual(fusionada.cuentas);   // cada red queda como estaba
+
+  await enRadar(page, (id) => abrirEditor(id), fusionada.id);
+  expect(await page.textContent('label:has(#ed_seg)')).toContain('reemplaza el total');
+
+  // con una sola cuenta, el valor editado sí baja a esa cuenta
+  const sola = await enRadar(page, () => P.find(x => x.cuentas.length === 1 && !x.manual).id);
+  const una = await enRadar(page, (id) => {
+    const p = P.find(x => x.id === id);
+    EDITS[id] = { seg: '99000' };
+    aplicarEdit(p);
+    return { seg: p.seg, cuenta: p.cuentas[0].seg };
+  }, sola);
+  expect(una).toEqual({ seg: 99000, cuenta: 99000 });
+  expect(errores).toEqual([]);
+});
