@@ -41,18 +41,36 @@ test('con presupuesto, la propuesta incluye creadores con tarifa', async ({ page
   expect(errores).toEqual([]);
 });
 
-test('con presupuesto, el gasto no lo supera y el canje respeta su cupo', async ({ page }) => {
+// Un barrido de presupuestos y piezas, con y sin costo por creador en Ajustes: con ese costo
+// cobran todos y la propuesta llega al techo de 40. Los límites valen en todos los casos.
+test('el gasto nunca supera el presupuesto y la propuesta respeta sus cupos', async ({ page }) => {
   const errores = await abrirScouting(page);
-  const pres = 1000000, pz = 2;
-  await enRadar(page, (p2) => { $('scPres').value = String(p2.pres);
-    $('scPz').value = String(p2.pz); scProponer(); }, { pres, pz });
+  const casos = await enRadar(page, () => {
+    const out = [];
+    for (const costo of [0, 50000])
+      for (const pres of [0, 50000, 300000, 1e6, 3e6, 1e9])
+        for (const pz of [1, 2, 3]) {
+          CFG.costo_creador = costo;
+          $('scPres').value = String(pres); $('scPz').value = String(pz);
+          scProponer();
+          const ps = SC_SEL.map(id => P.find(x => x.id === id));
+          out.push({ caso: `costo por creador ${costo}, presupuesto ${pres}, ${pz} piezas`, pres,
+            total: ps.length, canje: ps.filter(p => scCosto(p) <= 0).length,
+            gasto: ps.reduce((a, p) => a + scCosto(p) * pz, 0) });
+        }
+    return out;
+  });
 
-  const sel = await elegidos(page);
-  const gasto = sel.reduce((a, x) => a + x.costo * pz, 0);
-  expect(gasto).toBeLessThanOrEqual(pres);
-  // los de costo 0 no consumen presupuesto, así que sin cupo llenarían la lista gratis
-  expect(sel.filter(x => x.costo === 0).length).toBeLessThanOrEqual(12);
-  expect(sel.filter(x => x.costo > 0).length).toBeGreaterThan(0);
+  for (const c of casos) {
+    // sin presupuesto no hay gasto que cuidar (la tarifa no penaliza): es la lista corta
+    if (c.pres > 0) expect(c.gasto, c.caso).toBeLessThanOrEqual(c.pres);
+    else expect(c.total, c.caso).toBeLessThanOrEqual(12);
+    // los de costo 0 no consumen presupuesto, así que sin cupo llenarían la lista gratis
+    expect(c.canje, c.caso).toBeLessThanOrEqual(12);
+    expect(c.total, c.caso).toBeLessThanOrEqual(40);
+  }
+  // si ningún caso llegara al techo, el "≤ 40" no estaría probando nada
+  expect(casos.some(c => c.total === 40)).toBe(true);
   expect(errores).toEqual([]);
 });
 
