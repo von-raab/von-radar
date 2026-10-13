@@ -54,11 +54,14 @@ const intentarDuplicado = async (page, u) => {
 test('3.2 · el duplicado se detecta con mayúsculas y en las otras redes', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
-  // alguien de la base que tenga una cuenta con un usuario distinto al que se muestra
+  // alguien de la base con una cuenta cuyo usuario no es el principal de nadie: solo está en
+  // cuentas[].u. Si una captura trae una cuenta sin usuario (c.u null), no se elige ni rompe.
   const quien = await enRadar(page, () => {
-    const p = P.find(x => x.cuentas.some(c => c.u && c.u.toLowerCase() !== x.u.toLowerCase()));
-    const c = p.cuentas.find(c => c.u.toLowerCase() !== p.u.toLowerCase());
-    return { principal: p.u, soloEnCuenta: c.u };
+    const min = s => (s || '').toLowerCase();
+    const principales = new Set(P.map(x => min(x.u)));
+    const soloEnCuenta = c => c.u && !principales.has(min(c.u));
+    const p = P.find(x => x.cuentas.some(soloEnCuenta));
+    return { principal: p.u, soloEnCuenta: p.cuentas.find(soloEnCuenta).u };
   });
 
   const mayus = await intentarDuplicado(page, quien.principal.toUpperCase());
@@ -68,6 +71,10 @@ test('3.2 · el duplicado se detecta con mayúsculas y en las otras redes', asyn
   const otraRed = await intentarDuplicado(page, quien.soloEnCuenta);
   expect(otraRed.aviso).toContain('Ya existe');
   expect(otraRed.entro).toBe(false);
+
+  const otraRedMayus = await intentarDuplicado(page, quien.soloEnCuenta.toUpperCase());
+  expect(otraRedMayus.aviso).toContain('Ya existe');
+  expect(otraRedMayus.entro).toBe(false);
 
   expect(errores).toEqual([]);
 });
@@ -79,15 +86,16 @@ test('3.3 · el engagement del alta y del editor siempre se lee en %', async ({ 
     erDesdePct(''), erDesdePct('0,8'), erDesdePct(null)]);
   expect(helper).toEqual([0.008, 0.045, null, 0.008, null]);
 
-  // el alta: "0.8" es 0,8 %, no 80 %
-  await altaManual(page, { u: 'creadordeprueba33', seg: '12000', er: '0,8' });
-  await page.waitForSelector('#cmpw:not(.on)');
-  const alta = await enRadar(page, (u) => {
-    const p = P.find(x => x.id === 'man:' + u);
-    return { er: p.er, cuenta: p.cuentas[0].er };
-  }, 'creadordeprueba33');
-  expect(alta.er).toBe(0.008);
-  expect(alta.cuenta).toBe(0.008);
+  // el alta: "0.8", el literal del bug, es 0,8 % y no 80 %; con coma, lo mismo
+  for (const [u, er] of [['creadordeprueba33', '0.8'], ['creadordeprueba34', '0,8']]) {
+    await altaManual(page, { u, seg: '12000', er });
+    await page.click('#fc');   // cierra la ficha que abre el alta
+    const alta = await enRadar(page, (x) => {
+      const p = P.find(q => q.id === 'man:' + x);
+      return { er: p.er, cuenta: p.cuentas[0].er };
+    }, u);
+    expect(alta).toEqual({ er: 0.008, cuenta: 0.008 });
+  }
 
   // el editor: lo mismo con el campo "Engagement %"
   const edicion = await enRadar(page, (u) => {
@@ -103,20 +111,20 @@ test('3.3 · el engagement del alta y del editor siempre se lee en %', async ({ 
 
 test('3.5 · "en la base" muestra el original aunque ya se haya editado', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const quien = await enRadar(page, () => {
+  // Se compara adentro y vuelven booleanos: si falla, el log no muestra la comuna de alguien real.
+  const r = await enRadar(page, (inventada) => {
     const p = P.find(x => x.comuna && !x.manual);
-    return { id: p.id, comuna: p.comuna };
-  });
-
-  await enRadar(page, (id) => {
-    EDITS[id] = { comuna: 'Comuna inventada' };
-    aplicarEdit(P.find(p => p.id === id));
-    abrirEditor(id);
-  }, quien.id);
-
-  const enLaBase = await page.textContent('label:has(#ed_comuna) .edorig');
-  expect(enLaBase.trim()).toBe('en la base: ' + quien.comuna);
-  expect(await page.inputValue('#ed_comuna')).toBe('Comuna inventada');
+    const original = p.comuna;
+    EDITS[p.id] = { comuna: inventada };
+    aplicarEdit(p);
+    abrirEditor(p.id);
+    return {
+      enLaBaseEsLaOriginal: document.querySelector('label:has(#ed_comuna) .edorig')
+        .textContent.trim() === 'en la base: ' + original,
+      campoConLoEditado: document.getElementById('ed_comuna').value === inventada,
+    };
+  }, 'Comuna inventada');
+  expect(r).toEqual({ enLaBaseEsLaOriginal: true, campoConLoEditado: true });
   expect(errores).toEqual([]);
 });
 
@@ -131,27 +139,26 @@ const editarComuna = (page, id, comuna) => editarCampo(page, id, 'comuna', comun
 
 test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recargar', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const quien = await enRadar(page, () => {
-    const p = P.find(x => x.comuna && !x.manual);
-    return { id: p.id, comuna: p.comuna };
-  });
+  // No fusionada: su registro del JSON embebido tiene el mismo id y la comuna tal como llegó.
+  const id = await enRadar(page, () => P.find(x => x.comuna && !x.manual && !x.fundida).id);
+  // Todo se compara adentro y vuelven booleanos: si falla, el log no muestra la comuna de alguien real.
 
-  await editarComuna(page, quien.id, 'Comuna inventada');
-  const editada = await enRadar(page, (id) => {
-    const p = P.find(x => x.id === id);
-    return { comuna: p.comuna, contacto: p.contacto.comuna };
-  }, quien.id);
-  expect(editada).toEqual({ comuna: 'Comuna inventada', contacto: 'Comuna inventada' });
+  await editarComuna(page, id, 'Comuna inventada');
+  expect(await enRadar(page, (x, inventada) => {
+    const p = P.find(q => q.id === x);
+    return { comuna: p.comuna === inventada, contacto: p.contacto.comuna === inventada };
+  }, id, 'Comuna inventada')).toEqual({ comuna: true, contacto: true });
 
-  await editarComuna(page, quien.id, '');
-  const vaciada = await enRadar(page, (id) => {
-    const p = P.find(x => x.id === id);
-    // sin ningún campo editado ya no hay edición, y p.editado desaparece
-    return { comuna: p.comuna, contacto: p.contacto.comuna, editado: p.editado || [] };
-  }, quien.id);
-  expect(vaciada.comuna).toBe(quien.comuna);
-  expect(vaciada.contacto).toBe(quien.comuna);
-  expect(vaciada.editado).not.toContain('comuna');
+  await editarComuna(page, id, '');
+  expect(await enRadar(page, (x) => {
+    const p = P.find(q => q.id === x);
+    // la original sale del JSON embebido, sin pasar por el código que se está probando
+    const base = JSON.parse(document.getElementById('datos').textContent).personas.find(q => q.id === x);
+    return { comuna: p.comuna === base.comuna,
+             contacto: p.contacto.comuna === (base.contacto || {}).comuna,
+             // sin ningún campo editado ya no hay edición, y p.editado desaparece
+             marcadaComoEditada: (p.editado || []).includes('comuna') };
+  }, id)).toEqual({ comuna: true, contacto: true, marcadaComoEditada: false });
   expect(errores).toEqual([]);
 });
 
