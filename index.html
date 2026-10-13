@@ -4742,24 +4742,40 @@ const scCandidatos = B2 => P.filter(p => {
   if (B2.soloDesp && !p.ficha_envio) return false;
   return true;
 });
+const SC_TOPE = 40;          // techo de la propuesta
+const SC_TOPE_CANJE = 12;    // lista corta y trabajable: el canje nunca pasa de acá
 const scProponer = () => {
   const B2 = scBrief();
   const cand = scCandidatos(B2);
-  // orden: alcance por peso si hay costo; si es canje, por alcance. Empata a favor de quien
-  // ya se puede despachar y de quien tiene métricas medidas.
-  const puntaje = p => {
-    const a = scAlcance(p), c = scCosto(p);
-    return (c > 0 ? a/c : a) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
-  };
-  const orden = [...cand].sort((a,b) => puntaje(b) - puntaje(a));
+  // alcance con la ventaja de siempre: a favor de quien ya se puede despachar y de quien tiene
+  // métricas medidas. Alcance y alcance por peso son escalas distintas (miles contra centésimas)
+  // y no se pueden ordenar juntas: mezclarlas dejaba a los que cobran siempre al final.
+  const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
+  const porPeso = p => puntaje(p) / scCosto(p);
   SC_SEL = [];
   let gasto = 0;
-  for (const p of orden) {
-    const c = scCosto(p) * B2.pz;
-    if (B2.pres > 0) { if (gasto + c > B2.pres) continue; gasto += c; }
-    SC_SEL.push(p.id);
-    if (B2.pres <= 0 && SC_SEL.length >= 12) break;   // canje: una lista corta y trabajable
-    if (SC_SEL.length >= 40) break;
+  if (B2.pres > 0) {
+    // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
+    const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
+    for (const p of pagados) {
+      const c = scCosto(p) * B2.pz;
+      if (gasto + c > B2.pres) continue;
+      gasto += c; SC_SEL.push(p.id);
+      if (SC_SEL.length >= SC_TOPE) break;
+    }
+    // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
+    // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
+    const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
+    for (const p of canje.slice(0, SC_TOPE_CANJE)) {
+      if (SC_SEL.length >= SC_TOPE) break;
+      SC_SEL.push(p.id);
+    }
+  } else {
+    // canje puro: todos compiten por alcance y la tarifa declarada no penaliza a nadie
+    for (const p of [...cand].sort((a,b) => puntaje(b) - puntaje(a))) {
+      SC_SEL.push(p.id);
+      if (SC_SEL.length >= SC_TOPE_CANJE) break;
+    }
   }
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
     ${B2.pres > 0
@@ -4922,10 +4938,13 @@ const scPintarBrief = () => {
         >${esc(TRAMO_LBL[t])}</button>`).join('');
     $('scComuna').dataset.listo = '1';
   }
-  $('pieScout').innerHTML = `<b>Cómo elige la plataforma.</b> Ordena a los que calzan con el brief
-    por <b>alcance esperado por peso</b> —o por alcance, si la campaña es canje— y da una ventaja a
-    quien ya se puede despachar y a quien tiene métricas medidas. Después llena hasta agotar el
-    presupuesto.
+  $('pieScout').innerHTML = `<b>Cómo elige la plataforma.</b> Siempre da una ventaja a quien ya se
+    puede despachar y a quien tiene métricas medidas. Si la campaña es <b>canje</b> —sin presupuesto
+    declarado— ordena a todos por <b>alcance esperado</b> y propone los ${SC_TOPE_CANJE} primeros;
+    tener tarifa cargada no penaliza. Si hay <b>presupuesto</b>, los que cobran se ordenan por
+    <b>alcance esperado por peso</b> y se llena hasta agotarlo, y los que salen en canje entran
+    aparte, por alcance y hasta ${SC_TOPE_CANJE}: no gastan presupuesto, pero tampoco se quedan con
+    toda la propuesta.
     <br>El costo de cada creador es su <b>tarifa declarada</b> si la tiene; si no, el
     <b>costo por creador</b> de Ajustes (${clp(CFG.costo_creador) === '—' ? 'hoy en cero' : clp(CFG.costo_creador)}).
     Por eso vale la pena cargar tarifas: sin ellas la propuesta no puede optimizar por plata.
