@@ -2032,7 +2032,18 @@ const TRAMO_LBL = {Nano:'Nano-influencer', Micro:'Micro-influencer',
                    Macro:'Macro-influencer', Celebrity:'Celebrity'};
 const TIER = {Celebrity:'elite', Macro:'oro', Micro:'plata', Nano:'bronce'};
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
+// data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
+// ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
+// campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro
+// esquema da '#', un destino que no hace nada. Se usa en TODO href armado con datos, por dentro
+// de esc(): esc(urlSegura(link)). Si falta, falla el test que revisa esos href en index.html.
+const urlSegura = u => {
+  const s = String(u ?? '').trim();
+  return /^(https?|mailto):/i.test(s) ? s : '#';
+};
 const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const nf  = n => n == null ? '—' : Math.round(n).toLocaleString('es-CL');
 const kf  = n => {           // compacto: 1,6M · 13,2K · 716
@@ -2202,7 +2213,7 @@ const carta = p => {
       <div class="ctop">
         <div class="cizq">
           <div class="credes">${p.cuentas.map(c => c.link
-            ? `<a href="${esc(c.link)}" target="_blank" rel="noopener" title="${esc(RED[c.red]||c.red)}"
+            ? `<a href="${esc(urlSegura(c.link))}" target="_blank" rel="noopener" title="${esc(RED[c.red]||c.red)}"
                  onclick="event.stopPropagation()" aria-label="Abrir ${esc(RED[c.red]||c.red)}">
                  <svg viewBox="0 0 24 24"><use href="#l-${c.red}"/></svg></a>`
             : `<span title="${esc(RED[c.red]||c.red)}"><svg viewBox="0 0 24 24"><use href="#l-${c.red}"/></svg></span>`
@@ -2393,7 +2404,7 @@ const contactoHTML = p => {
     const v = c[k];
     if (tipo === 'mail') return `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
     if (tipo === 'tel')  return `<a href="tel:${esc(String(v).replace(/[^0-9+]/g,''))}">${esc(v)}</a>`;
-    if (tipo === 'url')  return `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+    if (tipo === 'url')  return `<a href="${esc(urlSegura(v))}" target="_blank" rel="noopener">${esc(v)}</a>`;
     if (tipo === 'clp')  return esc(clp(v));
     if (tipo === 'rut')  return `${esc(v)} ${c.rut_ok === false
       ? '<span class="e w" title="El dígito verificador no calza: hay un tipeo en la fuente">dígito verificador inválido</span>'
@@ -2441,7 +2452,7 @@ const abrir = id => {
         ${nf(p.seg)} seguidores entre ${p.cuentas.length} ${p.cuentas.length === 1 ? 'cuenta':'cuentas'} ·
         MetaId ${esc(p.id)}</div>
       <div class="fbtns">
-        ${p.cuentas.filter(c => c.link).map(c => `<a class="pbtn" href="${esc(c.link)}"
+        ${p.cuentas.filter(c => c.link).map(c => `<a class="pbtn" href="${esc(urlSegura(c.link))}"
           target="_blank" rel="noopener">${logo(c.red)} ${esc(RED[c.red]||c.red)} ↗</a>`).join('')}
         <button class="pbtn sec" id="fedit">✎ Editar plantilla</button>
         <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}">⇄ Comparar con otro</button>
@@ -2498,7 +2509,7 @@ const abrir = id => {
           <td>${esc(c.u||'—')}</td><td class="r">${nf(c.seg)}</td><td class="r">${pf(c.er)}</td>
           <td class="r">${nf(c.likes)}</td>
           <td class="r">${c.link ? `<a class="pbtn sec" style="padding:3px 9px;font-size:11.5px"
-            href="${esc(c.link)}" target="_blank" rel="noopener">abrir ↗</a>`:''}</td></tr>`).join('')}
+            href="${esc(urlSegura(c.link))}" target="_blank" rel="noopener">abrir ↗</a>`:''}</td></tr>`).join('')}
         </tbody></table>
       </div></details>
 
@@ -2544,7 +2555,7 @@ const abrir = id => {
               .map(m => `<span class="e">@${esc(m.trim())}</span>`).join('')}</div>` : ''}
             ${t.hashtags ? `<div class="petq">${String(t.hashtags).split(',').slice(0,5)
               .map(h => `<span class="e" style="opacity:.8">#${esc(h.trim().replace(/^#/,''))}</span>`).join('')}</div>` : ''}
-            ${t.link ? `<a class="pbtn sec plink" href="${esc(t.link)}" target="_blank"
+            ${t.link ? `<a class="pbtn sec plink" href="${esc(urlSegura(t.link))}" target="_blank"
               rel="noopener">Ver la publicación ↗</a>` : ''}
           </div>`).join('')}</div>
           <p class="nota" style="margin:12px 0 0">Ordenadas por EMV. Son las publicaciones que
@@ -5158,7 +5169,7 @@ const scVerPropuesta = () => {
         ${(p.marcas||[]).length ? `<p class="propmarcas"><b>Ya publicó con:</b>
           ${p.marcas.slice(0,8).map(m => esc(m.marca)).join(' · ')}</p>` : ''}
         <p class="proplinks">${p.cuentas.filter(c=>c.link)
-          .map(c => `<a href="${esc(c.link)}">${esc(c.link)}</a>`).join('<br>')}</p>
+          .map(c => `<a href="${esc(urlSegura(c.link))}">${esc(c.link)}</a>`).join('<br>')}</p>
       </div>`).join('')}
     </div>`;
   $('propw').classList.add('on'); sfx('abrir');
