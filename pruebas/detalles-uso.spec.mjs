@@ -50,3 +50,21 @@ test('6.3 el pie de Configuración incluye la nota del sonido', async ({ page })
   expect(pie).toContain('valor de referencia');
   expect(errores).toEqual([]);
 });
+
+test('6.4 la base del eje del gráfico queda con el grosor que le corresponde', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // La primera línea de la rejilla es la de v = 0, la base del eje: va más gruesa que el resto.
+  // Con el stroke-width duplicado el navegador se quedaba con el primero y salía igual de fina.
+  const grosores = await enRadar(page, () => {
+    const datos = [100, 200, 300, 400, 500, 600, 700, 800];
+    const S = logStats(datos);
+    const cont = document.createElement('div');
+    cont.innerHTML = grafico({series: [{...S, lbl: 'centro', color: 'var(--ink)'}],
+      x0: Math.log(50), x1: Math.log(1000), fmt: v => String(v), histo: datos});
+    const rejilla = [...cont.querySelectorAll('line')].filter(l => l.getAttribute('stroke') === 'var(--line)');
+    return rejilla.map(l => l.getAttribute('stroke-width'));
+  });
+  expect(grosores[0]).toBe('1.2');
+  expect(grosores.slice(1)).toEqual(grosores.slice(1).map(() => '1'));
+  expect(errores).toEqual([]);
+});

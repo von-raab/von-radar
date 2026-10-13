@@ -4308,7 +4308,7 @@ const grafico = ({series, x0, x1, fmt, marcas = [], alto = 300, histo = null, un
     for (let v = 0; v <= tope; v += paso) {
       const Y = py(escY(v));
       out += `<line x1="${ML}" y1="${Y}" x2="${W-MR}" y2="${Y}" stroke="var(--line)"
-          stroke-width="1" ${v ? '' : 'stroke-width="1.2"'}/>
+          stroke-width="${v ? 1 : 1.2}"/>
         <text x="${ML-8}" y="${Y+4}" text-anchor="end" font-family="Barlow Condensed"
           font-size="11" fill="var(--ink3)">${v}</text>`;
     }
