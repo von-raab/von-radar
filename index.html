@@ -3591,15 +3591,39 @@ const aParse = txt => (txt||'').split('\n').map(l => {
   }).filter(Boolean).sort((a,b) => (b[1]??-1)-(a[1]??-1));
 
 // histograma de engagement de nuestra propia base
+// El último número no es un tope sino el piso de la última barra, que es abierta ("25%+"):
+// así toda cuenta que entra al percentil cae en alguna barra y ninguna queda sin dibujar.
 const ER_BINS = [0,.01,.02,.03,.04,.05,.06,.08,.10,.15,.25];
-const erTodos = [];
-P.filter(p => !p.sc).forEach(p => p.cuentas.forEach(c => {
-  if (c.er != null && c.er <= CFG.er_tope) erTodos.push(c.er); }));
-const erHisto = ER_BINS.slice(0,-1).map((lo,i) =>
-  erTodos.filter(v => v >= lo && v < ER_BINS[i+1]).length);
-const erMaxBin = Math.max(...erHisto, 1);
-const erPercentil = v => v == null ? null :
-  Math.round(erTodos.filter(x => x <= v).length / (erTodos.length||1) * 100);
+const erBin = v => v == null ? -1 : ER_BINS.findIndex((lo,i) =>
+  v >= lo && (i === ER_BINS.length-1 || v < ER_BINS[i+1]));
+// Percentil empírico con la convención de rango medio: lo que está estrictamente por debajo
+// más la mitad de los empates. Así una observación nunca se cuenta entera a sí misma y la
+// más alta no da 100%. Devuelve la fracción 0–1; quien la muestre la trunca a entero.
+const percentilEmp = (v, datos) => {
+  if (v == null || !datos.length) return null;
+  let menores = 0, iguales = 0;
+  datos.forEach(x => { if (x < v) menores++; else if (x === v) iguales++; });
+  return (menores + iguales/2) / datos.length;
+};
+// Las cuentas del histograma dependen de CFG.er_tope, así que se calculan a pedido y el
+// caché se bota al guardar la configuración (invalidarCachesER).
+let ER_BASE;
+const erBase = () => {
+  if (ER_BASE) return ER_BASE;
+  const todos = [];
+  P.filter(p => !p.sc).forEach(p => p.cuentas.forEach(c => {
+    if (c.er != null && c.er <= CFG.er_tope) todos.push(c.er); }));
+  const histo = ER_BINS.map(() => 0);
+  todos.forEach(v => { const i = erBin(v); if (i >= 0) histo[i]++; });
+  ER_BASE = {todos, histo, maxBin: Math.max(...histo, 1)};
+  return ER_BASE;
+};
+// El histograma y el ajuste del duelo se calculan con el tope vigente: si cambia, sobran.
+const invalidarCachesER = () => { FIT_ER = undefined; ER_BASE = undefined; };
+const erPercentil = v => {
+  if (v == null) return null;
+  return Math.floor((percentilEmp(v, erBase().todos) || 0) * 100);
+};
 
 let A_ACT = null;   // {p, c, clave}
 let A_ID = null;    // metaid elegido en el selector
@@ -3669,9 +3693,9 @@ const aInforme = () => {
   const numN = k => { const v = numCL(G[k]); return isFinite(v) ? v : null; };
   const e = c.edades || [], mxE = Math.max(...e.map(v=>v||0), 0);
   const f = c.muj != null ? Math.round(c.muj*100) : null;
+  const EB = erBase();
   const pc = erPercentil(c.er && c.er <= CFG.er_tope ? c.er : null);
-  const binYo = c.er == null ? -1 : ER_BINS.slice(0,-1).findIndex((lo,i) =>
-    c.er >= lo && c.er < ER_BINS[i+1]);
+  const binYo = c.er != null && c.er <= CFG.er_tope ? erBin(c.er) : -1;
   const vd = pc == null ? null : pc >= 70 ? 'alto' : pc >= 35 ? 'medio' : 'bajo';
 
   const listas = A_LIS.map(([k,l,ph]) => {
@@ -3725,12 +3749,13 @@ const aInforme = () => {
 
   <div class="bloque">
     <h4>Engagement contra nuestra base</h4>
-    <div class="de">${nf(erTodos.length)} cuentas con engagement confiable</div>
-    <div class="hist">${erHisto.map((n,i) => `<div class="bar ${i===binYo?'yo':''}">
+    <div class="de">${nf(EB.todos.length)} cuentas con engagement confiable</div>
+    <div class="hist">${EB.histo.map((n,i) => `<div class="bar ${i===binYo?'yo':''}">
       ${i===binYo ? '<em>acá</em>' : ''}
-      <i style="height:${Math.max(2, n/erMaxBin*100)}%" title="${n} cuentas"></i></div>`).join('')}</div>
-    <div class="histx">${ER_BINS.slice(0,-1).map((lo,i) =>
-      `<span>${(lo*100).toLocaleString('es-CL',{maximumFractionDigits:0})}</span>`).join('')}</div>
+      <i style="height:${Math.max(2, n/EB.maxBin*100)}%" title="${n} cuentas"></i></div>`).join('')}</div>
+    <div class="histx">${ER_BINS.map((lo,i) =>
+      `<span>${(lo*100).toLocaleString('es-CL',{maximumFractionDigits:0})}${
+        i === ER_BINS.length-1 ? '+' : ''}</span>`).join('')}</div>
     <p class="nota" style="margin:10px 0 0">
       ${pc != null ? `<span class="vd ${vd}">${vd === 'alto' ? 'Alto' : vd === 'medio' ? 'Medio' : 'Bajo'}</span>
         Su ${pf(c.er)} está sobre el <b>${pc}%</b> de nuestras cuentas.`
@@ -4135,6 +4160,9 @@ const erf = x => {                       // Abramowitz & Stegun 7.1.26
 };
 const Phi = z => 0.5*(1 + erf(z/Math.SQRT2));
 const Z = {0.6:0.2533, 0.7:0.5244, 0.75:0.6745, 0.8:0.8416, 0.9:1.2816};  // z exactos
+// mediana de un arreglo YA ordenado de menor a mayor: con n par promedia los dos del medio
+const mediana = arr => !arr.length ? null
+  : arr.length % 2 ? arr[(arr.length-1)/2] : (arr[arr.length/2-1] + arr[arr.length/2])/2;
 const logStats = vals => {
   const v = vals.filter(x => x != null && x > 0);
   if (v.length < 3) return {n: v.length, corto: true, datos: v};
@@ -4251,6 +4279,12 @@ const CTRL_HTML = `
 $('eCtrl').innerHTML = CTRL_HTML;
 $('eTramo').innerHTML = '<option value="">Todas las categorías</option>' +
   TRAMOS_Q.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
+// Un control que el modo actual no muestra (su data-para) tampoco debe filtrar: si no se ve,
+// no se puede soltar.
+const aplicaAlModo = id => {
+  const campo = $(id).closest('.campo');
+  return !campo || campo.dataset.para.split(' ').includes(EST_MODO);
+};
 const aplicarModo = () => {
   $('eCtrl').querySelectorAll('.campo').forEach(c =>
     c.classList.toggle('oculto', !c.dataset.para.split(' ').includes(EST_MODO)));
@@ -4621,7 +4655,7 @@ const teoriaHTML = (S, fmt) => `    <div class="teoria">
         <div class="prop"><h5>Simétrica</h5>
           <p>Media, mediana y moda caen en el mismo punto, justo en el centro.
           <b>En nuestros datos eso se cumple en logaritmos</b>, no en la escala normal: ahí la
-          media es ${fmt(S.media)} y la mediana ${fmt(S.datos[Math.floor(S.n/2)])} — distintas,
+          media es ${fmt(S.media)} y la mediana ${fmt(mediana(S.datos))} — distintas,
           porque unas pocas piezas virales estiran el promedio. Es la razón de usar logaritmos.</p></div>
         <div class="prop"><h5>Regla 68 – 95 – 99,7</h5>
           <p>El 68% de los datos cae a ±1σ de la media, el 95% a ±2σ y el 99,7% a ±3σ. Son los tres
@@ -4976,13 +5010,13 @@ const NFO = {
           esc(TRAMO_LBL[x.tramo]||'—'), '<b>'+fmt(x.v)+'</b>',
           Math.log(x.v).toLocaleString('es-CL',{maximumFractionDigits:3}),
           (zDe(x.v,S) >= 0 ? '+' : '') + zDe(x.v,S).toLocaleString('es-CL',{maximumFractionDigits:2}),
-          Math.round(Phi(zDe(x.v,S))*100) + '%']))}
+          Math.floor(percentilEmp(x.v, S.datos)*100) + '%']))}
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="pbtn sec" id="nfoCopiar">Copiar las filas</button></div>`,
       copiar: () => [['#','quien','red','categoria',V.lbl,'valor','ln','z','percentil'].join('\t')]
         .concat(ord.map((x,i) => [i+1, x.quien||'', RED[x.red]||'', TRAMO_LBL[x.tramo]||'',
           fmt(x.v), x.v, Math.log(x.v).toFixed(4), zDe(x.v,S).toFixed(3),
-          Math.round(Phi(zDe(x.v,S))*100)+'%'].join('\t'))).join('\n'),
+          Math.floor(percentilEmp(x.v, S.datos)*100)+'%'].join('\t'))).join('\n'),
     };
   },
   emvseg: () => ({
@@ -5109,7 +5143,7 @@ document.body.addEventListener('click', e => {
 /* ================= LA VISTA ================= */
 const pintarEst = () => {
   const fuente = eF(), V = eV(), varId = $('eVar').value;
-  const red = $('eRed').value, tramo = $('eTramo').value;
+  const red = $('eRed').value, tramo = aplicaAlModo('eTramo') ? $('eTramo').value : '';
   const seg = +$('eSeg').value || 0, pz = Math.max(1, +$('ePz').value || 1);
   const costo = +$('eCosto').value || 0, conf = +$('eConf').value || 0.75;
   const fmt = V.fmt;
@@ -5148,7 +5182,7 @@ const pintarEst = () => {
     if (S.corto) return null;
     const d = S.datos, N = d.length;
     const dentro = k => d.filter(v => Math.abs(Math.log(v) - S.mu) <= k*S.sg).length;
-    const med = N % 2 ? d[(N-1)/2] : (d[N/2-1] + d[N/2])/2;
+    const med = mediana(d);
     return {n1: dentro(1), n2: dentro(2), p1: dentro(1)/N, p2: dentro(2)/N, med, N};
   })();
 
@@ -5725,13 +5759,13 @@ const pintarCfg = () => {
       if (!cfgEnRango(k, v)) return;            // un valor absurdo no se guarda
       CFG[k] = v;
     });
-    cfgGuardar(); recalcER();
+    cfgGuardar(); recalcER(); invalidarCachesER();
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], 320);
     pintarCfg(); render(); pintarHome();
   };
   $('cfgReset').onclick = () => { CFG = Object.assign({}, CFG_DEF); cfgGuardar(); recalcER();
-    pintarCfg(); render(); pintarHome(); };
+    invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
 };
 $('pieCfg').innerHTML = `<b>Qué es "valor de referencia".</b> Es el número que sale medido de las
   campañas cargadas — no una suposición. Si lo cambias, el campo queda marcado en amarillo para que
@@ -6830,7 +6864,7 @@ $('pieAud').innerHTML = `<b>Qué está medido y qué se completa a mano.</b> De 
   <br><b>El objetivo es que esta plataforma sea la única fuente</b>: cada campaña que entre a la
   base deja estos campos medidos y el trabajo manual desaparece solo.
   <br>El histograma de engagement es nuestro: compara al creador contra las
-  ${nf(erTodos.length)} cuentas de la cartera, no contra un universo genérico.`;
+  ${nf(erBase().todos.length)} cuentas de la cartera, no contra un universo genérico.`;
 $('pieCamp').innerHTML = `<b>Esto es un ejemplo funcional, no una maqueta.</b> Los creadores que
   sugiere salen de la base real y la proyección usa los números medidos en
   ${esc(B.campana_base)}: ${B.n_posts} publicaciones, alcance por pieza de
