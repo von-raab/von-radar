@@ -10,7 +10,8 @@
     "build:test": "vite build --mode test",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "npm run build && npm run build:test && playwright test"
+    "test": "npm run build && npm run build:test && playwright test",
+    "test:unit": "vitest run"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
