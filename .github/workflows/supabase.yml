@@ -1,8 +1,15 @@
-# Base de datos del Radar (S16): migraciones + seed + pruebas de acceso, en un Supabase local.
+# Base de datos del Radar: migraciones + seed + pruebas de acceso (S16) e importador de datos (S17), en un
+# Supabase local.
 #
 # Corre en GitHub Actions porque trae Docker (el Mac del equipo no lo tiene). No usa ningún
-# secreto: el stack es local y efímero, y el seed es sintético. No toca el proyecto real.
+# secreto: el stack es local y efímero, el seed y el fixture del importador son sintéticos, y la clave
+# secreta que usa el importador es la del propio stack local (supabase status). No toca el proyecto real.
 # El workflow general (lint, unit, E2E) es .github/workflows/ci.yml, de S12.
+#
+# Jobs (corren en paralelo, cada uno con su propio stack):
+#   base        migraciones, seed, pruebas de RLS (pgTAP), advisors y pruebas de acceso por la API
+#   importador  carga un fixture sintético con `npm run importar`: conteos, segunda corrida sin cambios,
+#               --dry-run sin escribir, trabajo del equipo intacto y barreras de seguridad
 name: supabase
 
 # En cada push de cualquier rama que toque la base: el resultado aparece en el PR de esa rama.
@@ -11,6 +18,8 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/supabase-*'
+      - 'importador/**'
+      - 'src/calculo/personas.js'
       - '.github/workflows/supabase.yml'
       - 'package.json'
       - 'package-lock.json'
@@ -67,6 +76,114 @@ jobs:
       - name: Logs de Auth si algo falló
         if: failure()
         run: docker logs supabase_auth_von-radar --tail 80 || true
+
+      - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
+  importador:
+    name: Importador (fixture sintético)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # config.toml activa Google con env(); en la CI no hay login real, así que van valores de relleno.
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-sin-google
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-sin-google
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Levantar Supabase local
+        run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+
+      # Solo las migraciones, sin el seed: es el estado del proyecto real antes de la primera carga.
+      - name: Aplicar las migraciones, sin el seed
+        run: npx supabase db reset --no-seed
+
+      # La clave secreta es la del propio stack local (efímero), no la de ningún proyecto. Igual se enmascara
+      # en los logs, y de supabase status solo se imprimen los NOMBRES de las variables.
+      - name: URL y clave secreta del Supabase local
+        run: |
+          set -euo pipefail
+          estado="$(npx supabase status -o env)"
+          echo "Variables de supabase status: $(printf '%s\n' "$estado" | cut -d= -f1 | tr '\n' ' ')"
+          valor() {
+            local linea
+            linea="$(printf '%s\n' "$estado" | grep -m1 "^$1=" || true)"
+            linea="${linea#*=}"; linea="${linea#\"}"; linea="${linea%\"}"
+            printf '%s' "$linea"
+          }
+          url="$(valor API_URL)"
+          service_role="$(valor SERVICE_ROLE_KEY)"
+          secreta_nueva="$(valor SECRET_KEY)"
+          test -n "$url"
+          test -n "$service_role" || service_role="$secreta_nueva"
+          test -n "$service_role"
+          echo "::add-mask::$service_role"
+          if [ -n "$secreta_nueva" ]; then echo "::add-mask::$secreta_nueva"; fi
+          {
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_SECRET_KEY=$service_role"
+            echo "SUPABASE_SECRET_KEY_NUEVA=$secreta_nueva"
+          } >> "$GITHUB_ENV"
+
+      # Dos fixtures con valores inventados y la misma forma que src/datos/datos.json: el base y el mismo con
+      # novedades (5 personas nuevas, 2 cambiadas, 1 despacho más...). Los datos reales no entran nunca a la CI.
+      - name: Generar el fixture sintético
+        run: |
+          node importador/fixtures/generar.js "$RUNNER_TEMP/fixture-0.json"
+          node importador/fixtures/generar.js "$RUNNER_TEMP/fixture-1.json" --variante 1
+          { echo "FIXTURE=$RUNNER_TEMP/fixture-0.json"; echo "FIXTURE_NOVEDADES=$RUNNER_TEMP/fixture-1.json"; } >> "$GITHUB_ENV"
+
+      - name: Antes de cargar, la base está vacía
+        run: node importador/prueba-ci.mjs contar vacio
+
+      - name: Importar con --dry-run (no escribe nada)
+        run: |
+          npm run importar -- --archivo "$FIXTURE" --dry-run
+          node importador/prueba-ci.mjs contar vacio
+
+      - name: Primera corrida (carga el fixture y verifica)
+        run: npm run importar -- --archivo "$FIXTURE"
+
+      - name: Conteos de la base tras la primera corrida
+        run: node importador/prueba-ci.mjs contar esperado
+
+      - name: Segunda corrida (reporta 0 cambios)
+        run: npm run importar -- --archivo "$FIXTURE" --sin-cambios
+
+      - name: Conteos de la base tras la segunda corrida
+        run: node importador/prueba-ci.mjs contar esperado
+
+      # La clave que el usuario va a usar en el proyecto real es la nueva (sb_secret_…), no la service_role legacy.
+      - name: Otra corrida con la clave sb_secret_ (0 cambios)
+        run: |
+          if [ -z "${SUPABASE_SECRET_KEY_NUEVA:-}" ]; then
+            echo "El Supabase local no trae una clave sb_secret_: se omite."
+            exit 0
+          fi
+          SUPABASE_SECRET_KEY="$SUPABASE_SECRET_KEY_NUEVA" npm run importar -- --archivo "$FIXTURE" --sin-cambios
+
+      - name: Barreras de seguridad (la CI no carga datos reales ni nada fuera del Supabase local)
+        run: node importador/prueba-ci.mjs barreras "$FIXTURE"
+
+      - name: El importador no toca el trabajo del equipo (--dry-run y carga con novedades)
+        run: node importador/prueba-ci.mjs equipo "$FIXTURE" "$FIXTURE_NOVEDADES"
+
+      - name: Logs de la API si algo falló
+        if: failure()
+        run: |
+          docker logs supabase_rest_von-radar --tail 60 || true
+          docker logs supabase_kong_von-radar --tail 30 || true
 
       - name: Apagar Supabase
         if: always()
