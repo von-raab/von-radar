@@ -1,0 +1,44 @@
+# S19 — Trabajo compartido: guardar y retomar
+
+**Ola C · P0 · Rama:** `s19-trabajo-compartido` · **Requiere:** S18 · **Paralelo con:** S20, S21
+
+> **Prompt para Conductor:**
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4, §5 y §7) y `docs/slices/S19-trabajo-compartido.md`, y ejecuta el slice S19. Primero el test que falla, después la implementación. El plan ya está aprobado; no hace falta diseño previo.
+
+## Qué hacer
+Reemplaza `localStorage` por Supabase en todo lo que es **trabajo del equipo**. En `localStorage` quedan solo
+`radar_tema`, `radar_son` y `radar_intro*`.
+
+| Hoy (`localStorage`) | Pasa a |
+|---|---|
+| `radar_edits` (ediciones de fichas) | `ediciones`: con autor y fecha, se aplican sobre la persona y guardan historial |
+| `radar_manuales` (altas manuales) | `personas` con `origen='manual'` + `cuentas` |
+| `radar_campanas` | `campanas` |
+| `radar_propuestas` (scouting) | `propuestas` |
+| `radar_pers` (personalidad), `radar_aud_*` (audiencia manual) | columnas `jsonb` o tablas hijas de `personas` (decide y documenta) |
+| `radar_noti`, `radar_cfg`, `radar_form` | `config_equipo` (escritura solo admin; esto lo hace S20) |
+
+1. **Guardado automático de propuestas y campañas:**
+   - debounce de 1 s, indicador "Guardado / Guardando… / Sin conexión";
+   - **control de versión**: el UPDATE exige la `version` leída. Si otro la cambió, se avisa "Alguien más editó esta
+     propuesta" con opción de recargar. Nunca se pisa en silencio.
+2. **"Seguir donde quedé":** al entrar, ofrece la última propuesta o campaña que el usuario editó, ordenada por
+   `updated_at` y `owner`.
+3. **"Importar mis datos"** en "Más":
+   - recibe el JSON de S11;
+   - aplica primero la regla de migración `radar_er_v2` si el archivo no la trae aplicada;
+   - muestra una vista previa ("12 ediciones, 3 altas, 2 campañas, 4 propuestas") y detecta duplicados contra lo que
+     ya existe;
+   - importa en una sola operación por tipo e informa el resultado.
+4. Todo error de guardado se ve en pantalla; no hay fallas silenciosas.
+
+## Criterios de aceptación
+- [ ] Test (con 2 sesiones de Playwright, editor A y editor B):
+  - lo que guarda A lo ve B al recargar;
+  - si A y B editan la misma propuesta, el segundo recibe el aviso de conflicto.
+- [ ] Test: el JSON de S11 (fixture sintético) se importa completo; una segunda importación no duplica nada.
+- [ ] `grep -rn "localStorage" src` solo aparece en el `store` de preferencias de dispositivo.
+- [ ] Un lector no puede guardar: la UI lo bloquea y la RLS lo rechaza (test).
+
+## Riesgo de conflicto
+Medio con S20 (los dos tocan "Más") y con S21 (el editor). Mergear en el orden S19 → S21 → S20.
