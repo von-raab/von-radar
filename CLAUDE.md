@@ -8,20 +8,23 @@ propuestas de scouting, y leer estadística de rendimiento. La usa solo el equip
 
 ## Estructura
 
-Desde S12 el Radar se arma con **Vite**. El código todavía no está dividido por módulo (eso es S13–S15):
+Desde S12 el Radar se arma con **Vite**. Desde S13 el núcleo vive en módulos: la lógica pura en `src/calculo/` y los
+helpers compartidos en `src/ui/`. Las vistas siguen en `main.js` hasta S14–S15:
 
 | Archivo | Qué es |
 |---|---|
 | `index.html` | Solo el esqueleto: `<head>` (fuentes de Google y `src/estilos/radar.css`) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más |
-| `src/main.js` | Todo el JS (~5.500 líneas) como **un módulo ES**, sin el IIFE de antes: ~25 secciones separadas por comentarios `/* ===== NOMBRE ===== */` |
+| `src/main.js` | Las vistas y el arranque (~5.200 líneas) como **un módulo ES**: ~25 secciones separadas por comentarios `/* ===== NOMBRE ===== */`. Importa de `calculo/` y `ui/` |
+| `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `personas.js` (`fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`), `formulas.js` (`FORMULAS`, `evaluar`) y `rut.js` (`rutValido`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
+| `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`) y `kal.js` |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
 | `src/datos/datos.json` | **Una sola línea de ~3 MB**: `{meta, personas[6513]}`. `main.js` lo importa como `D`; al cargar, `fundirPersonas` junta las cuentas de una misma persona y `P` queda con 6.504 |
 | `src/ui/kal.js` | `KAL`: las 15 poses de Kal.AI en base64 (~870 KB), una por línea |
-| `src/humo.test.js` | Test de humo de Vitest |
+| `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
 | `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
 | `vite.config.js` | Build de un solo archivo (`vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`) y el script al final del `<body>`; config de Vitest |
-| `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso) |
-| `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers) |
+| `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
+| `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -36,7 +39,7 @@ comentario de sección**, nunca solo por número de línea.
 | `npm run build:test` | `dist-test/index.html`: igual, con el puente de pruebas |
 | `npm test` | Arma los dos builds y corre los E2E de Playwright contra el de test |
 | `npm run lint` | ESLint. Tiene que quedar en 0 errores; los avisos los atacan S13–S15 |
-| `npx vitest run` | Tests unitarios (`src/**/*.test.js`). También `npm run test:unit` |
+| `npx vitest run` | Tests unitarios (`src/**/*.test.js`: `calculo/`, `ui/` y el de humo). También `npm run test:unit` |
 
 ## Reglas para trabajar el código
 
@@ -50,8 +53,19 @@ comentario de sección**, nunca solo por número de línea.
 - Usa los helpers que ya existen antes de crear otros: `$` (getElementById), `esc` (escapar HTML),
   `urlSegura` (todo `href` armado con datos va como `esc(urlSegura(link))`: solo deja pasar http,
   https y mailto), `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar
-  acentos), `hoyISO` (fecha local), `sfx` (sonido), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`.
-- Todo acceso a `localStorage` va dentro de `try/catch` (puede fallar en modo privado o con la cuota llena).
+  acentos), `hoyISO` (fecha local), `sfx` (sonido), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`,
+  `copiarBtn` (botones de "Copiar") y `cabeceraModal` (la cabecera `.nfotop` con su ✕).
+- Todo acceso a `localStorage` pasa por `store` (`src/ui/store.js`): `store.get(clave, porDefecto)` y
+  `store.set(clave, valor)` guardan JSON; `store.getTexto` y `store.setTexto`, el texto tal cual. Ya traen el
+  `try/catch` (puede fallar en modo privado, con los datos del sitio bloqueados o con la cuota llena).
+- `src/calculo/` es lógica pura: no importa de `ui/`, `vistas/`, `datos/` ni `main.js`, no toca el DOM ni el
+  navegador y recibe por parámetro lo que necesite (por ejemplo `erOkDe(p, CFG)`). ESLint lo revisa. Cada
+  función pública lleva su tipo JSDoc y su test en el `.test.js` de al lado. `checkJs` lo usa el editor; para
+  revisarlo a mano: `npx -p typescript tsc -p src/calculo/jsconfig.json`.
+- Lo que los E2E usan por `enRadar` y vive en `calculo/` o `ui/` se importa en `main.js` **con su mismo nombre**
+  (sin `as`): ver "Puente de pruebas". Cuando `main.js` necesita otra versión con el mismo nombre (por ejemplo
+  `fitER()` con caché o `proyectar()` que lee la pantalla), la de `calculo/` se importa con `as` y la de
+  `main.js` conserva el nombre.
 - Variables clave (de primer nivel en `src/main.js`, **no** son globales de `window`): `D` (JSON crudo), `M = D.meta`,
   `B = M.bench`, `P` (personas ya fusionadas), `CFG` (configuración editable), `USO` (contadores de
   uso), `F` (filtros de búsqueda).
@@ -85,6 +99,10 @@ comentario de sección**, nunca solo por número de línea.
   test revisa que `dist/index.html` no traiga `__radar` ni `eval(`. Como es un eval directo dentro del mismo
   módulo, ve todas sus variables. Para que lleguen con su nombre el build no minifica, y como el bundler
   reescribe los nombres de los imports, `main.js` copia el JSON a su propia `const D`.
+- **Las funciones de `calculo/` y `ui/` también se ven** (`tramoDe`, `mediana`, `logStats`, `esc`, `hoyISO`…):
+  el bundler junta todos los módulos en uno y deja cada función con el nombre con que se declaró. Si un nombre
+  choca, Rolldown conserva el de `main.js` (el módulo con el eval) y renombra el del otro módulo (`fitER$1`). Por
+  eso un import con `as` no llega al puente con el nombre nuevo: el eval solo ve el nombre original.
 - En los tests usa siempre el helper `enRadar(page, fn, ...args)`: serializa `fn` y la ejecuta dentro
   del módulo del Radar. Por ejemplo, `await enRadar(page, () => P.length)` o
   `await enRadar(page, (v) => erPercentil(v), 0.05)`. `fn` no puede usar variables del test por

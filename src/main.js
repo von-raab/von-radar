@@ -1,8 +1,24 @@
-// Radar Von-Raab: todo el JS de la plataforma, en un solo módulo (S13–S15 lo separan).
-// Antes vivía dentro de un IIFE en index.html; como módulo ES ya queda aislado de `window`,
-// así que el envoltorio (() => { … })(); se fue. Ver "Estructura" en CLAUDE.md.
+// Radar Von-Raab: el arranque y las vistas, en un módulo ES. Desde S13 la lógica pura vive en
+// calculo/ y los helpers compartidos en ui/; las vistas se separan en S14–S15. Ver "Estructura"
+// en CLAUDE.md.
+// Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
+// import con `as` no llega al eval con el nombre nuevo.
 import datos from './datos/datos.json';
 import { KAL } from './ui/kal.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.js';
+import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
+import { store } from './ui/store.js';
+import { copiarBtn } from './ui/copiar.js';
+import { cabeceraModal } from './ui/modal.js';
+import { rutValido } from './calculo/rut.js';
+import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER } from './calculo/personas.js';
+import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
+// fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
+import { Phi, mediana, logStats, ajusteLineal, fitER as fitERde } from './calculo/estadistica.js';
+// proyectar se importa con otro nombre: acá proyectar() es la de Crear campaña, que lee la pantalla.
+import { segFactor, alcanceEsperado, proyectar as proyectarCon } from './calculo/proyeccion.js';
+import { costoDe, seleccionar, SC_TOPE_CANJE } from './calculo/scouting.js';
+import { FORMULAS, evaluar } from './calculo/formulas.js';
 
 // D es el JSON crudo. Va como const propia del módulo, y no como el nombre del import, para
 // que el puente de pruebas (al final) la vea con este nombre: el bundler reescribe los imports.
@@ -10,20 +26,8 @@ const D = datos;
 const M = D.meta, B = M.bench;
 
 /* ================= UNA PERSONA, UNA PLANTILLA =================
-   Lefty entrega un MetaId distinto por red, así que alguien con Instagram y TikTok
-   llegaba como dos plantillas separadas: media biografía en cada una. Acá se juntan
-   por usuario antes de que el resto del código las vea. Los seguidores se suman —la
-   misma regla que ya usaba la plantilla— y engagement, likes, comentarios y audiencia
-   se ponderan por seguidores. Si una de las dos está medida y la otra es solo ficha,
-   manda la medida: la ficha aporta contacto y seguidores, no métricas declaradas. */
-const normU0 = s => String(s ?? '').trim().toLowerCase().replace(/^@+/, '').replace(/\/+$/, '');
-const EDADES0 = ['13-17','18-24','25-34','35-44','45-64','65+'];
-const TRAMO_LBL0 = {Nano:'Nano-influencer', Micro:'Micro-influencer',
-                    Macro:'Macro-influencer', Celebrity:'Celebrity'};
-const corteTramo = s => s >= 1e6 ? 'Celebrity' : s >= 1e5 ? 'Macro' : s >= 1e4 ? 'Micro' : 'Nano';
-// Mismo corte con el nombre que usa el resto del código. Antes vivía más abajo como const y
-// manAPersona/aplicarEdit la llamaban al arrancar: ReferenceError y pantalla pegada en la intro.
-const tramoDe = f => corteTramo(f || 0);
+   Las plantillas de un mismo usuario se juntan al cargar (fundirPersonas, en
+   calculo/personas.js) antes de que el resto del código las vea. */
 // Lee un número escrito a la chilena (1.234,5), a la inglesa (1234.5) o con un solo punto de
 // miles (150.000). Un punto seguido de exactamente tres dígitos y sin coma es separador de miles.
 const numCL = s => {
@@ -33,88 +37,6 @@ const numCL = s => {
   else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return parseFloat(s);
 };
-
-function fundirPersonas(g) {
-  // La plantilla base es la medida con más seguidores: su id y su foto mandan.
-  const or = [...g].sort((a, b) => ((a.sc ? 1 : 0) - (b.sc ? 1 : 0)) || ((b.seg || 0) - (a.seg || 0)));
-  const base = or[0];
-  const p = Object.assign({}, base);
-  p.fundida = or.length;
-  p.ids = or.map(x => x.id);
-
-  const vistas = new Set(); p.cuentas = [];
-  or.forEach(x => (x.cuentas || []).forEach(c => {
-    const k = c.red + '|' + normU0(c.u);
-    if (vistas.has(k)) return; vistas.add(k); p.cuentas.push(c);
-  }));
-  p.redes = [...new Set(p.cuentas.map(c => c.red))];
-  p.seg = p.cuentas.reduce((a, c) => a + (c.seg || 0), 0) || null;
-  p.tramo = corteTramo(p.seg || 0);
-  p.tramo_lbl = (TRAMO_LBL0[p.tramo] || '').toUpperCase();
-
-  // Si hay medición en alguna red, las métricas salen solo de esas plantillas.
-  const med = or.filter(x => !x.sc);
-  const fu = med.length ? med : or;
-  p.sc = med.length ? 0 : 1;
-  p.er_decl = fu.every(x => x.er_decl) ? 1 : 0;
-
-  const pond = campo => { let a = 0, w = 0;
-    fu.forEach(x => { const v = x[campo], ww = x.seg || 0;
-      if (v == null || !ww) return; a += v * ww; w += ww; });
-    return w ? a / w : null; };
-  ['er','likes','coms','score','muj'].forEach(c => { const v = pond(c); p[c] = v; });
-  // Si alguna de las plantillas traía un engagement sobre el tope de confiabilidad (una pieza
-  // viral), la persona fusionada queda marcada "a revisar": el promedio no la vuelve confiable.
-  p.er_dudoso = fu.some(x => x.er != null && x.er > 0.25) ? 1 : 0;
-
-  const ed = [0,0,0,0,0,0]; let we = 0;
-  fu.forEach(x => { const a = x.edades, ww = x.seg || 0;
-    if (!Array.isArray(a) || !ww || a.every(v => v == null)) return;
-    we += ww; a.forEach((v, i) => ed[i] += (v || 0) * ww); });
-  if (we) { p.edades = ed.map(v => v / we);
-    p.edad_top = EDADES0[p.edades.indexOf(Math.max(...p.edades))]; }
-
-  const mezcla = campo => { const m = new Map(); let w = 0;
-    fu.forEach(x => { const arr = x[campo], ww = x.seg || 0;
-      if (!Array.isArray(arr) || !arr.length || !ww) return; w += ww;
-      arr.forEach(t => { if (!t) return; m.set(t[0], (m.get(t[0]) || 0) + (t[1] || 0) * ww); }); });
-    return w ? [...m.entries()].map(([k, v]) => [k, v / w]).sort((a, b) => b[1] - a[1]).slice(0, 6) : []; };
-  p.paises = mezcla('paises'); p.ciudades = mezcla('ciudades');
-
-  p.posts_tot = or.reduce((a, x) => a + (x.posts_tot || 0), 0) || null;
-  p.emv_hist  = or.reduce((a, x) => a + (x.emv_hist || 0), 0) || null;
-  ['activado','invitada','tiene_email','ficha_envio','tiene_agente'].forEach(k =>
-    p[k] = or.reduce((a, x) => Math.max(a, x[k] || 0), 0));
-
-  const hh = new Map();
-  or.forEach(x => (x.hist || []).forEach(h => {
-    const e = hh.get(h.c);
-    if (!e) { hh.set(h.c, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
-    e.act = Math.max(e.act || 0, h.act || 0);
-    e.pub = (e.pub || 0) + (h.pub || 0);
-    e.imp = (e.imp || 0) + (h.imp || 0);
-    e.emv = (e.emv || 0) + (h.emv || 0);
-    (h.redes || []).forEach(r => { if (!e.redes.includes(r)) e.redes.push(r); });
-  }));
-  p.hist = [...hh.values()];
-  p.n_camp = p.hist.filter(h => h.act).length;
-
-  const mm = new Map();
-  or.forEach(x => (x.marcas || []).forEach(b => {
-    const e = mm.get(b.marca) || {marca: b.marca, piezas: 0, emv: 0, ultima: null};
-    e.piezas += b.piezas || 0; e.emv += b.emv || 0;
-    if (!e.ultima || (b.ultima || '') > e.ultima) e.ultima = b.ultima;
-    mm.set(b.marca, e); }));
-  p.marcas = [...mm.values()].sort((a, b) => (b.emv || 0) - (a.emv || 0));
-  p.clientes = [...new Set(or.flatMap(x => x.clientes || []))];
-  p.top_posts = or.flatMap(x => x.top_posts || [])
-    .sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0)).slice(0, 8);
-
-  p.contacto = Object.assign({}, ...[...or].reverse().map(x => x.contacto || {}));
-  ['nom','ini','comuna','fee','labels','d_seg','d_er'].forEach(k => {
-    if (p[k] == null) { const h = or.find(x => x[k] != null); if (h) p[k] = h[k]; } });
-  return p;
-}
 
 const P = (() => {
   const g = new Map(), orden = [];
@@ -131,40 +53,7 @@ const P = (() => {
   return out;
 })();
 const RED = {INSTA:'Instagram', TIK_TOK:'TikTok', YOUTUBE:'YouTube', TWEET:'X'};
-const EDADES = ['13-17','18-24','25-34','35-44','45-64','65+'];
-const TRAMO_ORDEN = ['Nano','Micro','Macro','Celebrity'];
-// El vocabulario es el de la agencia: cuatro categorías, los mismos cortes que usa la planilla.
-const TRAMO_LBL = {Nano:'Nano-influencer', Micro:'Micro-influencer',
-                   Macro:'Macro-influencer', Celebrity:'Celebrity'};
-const TIER = {Celebrity:'elite', Macro:'oro', Micro:'plata', Nano:'bronce'};
 
-// Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
-// data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
-// ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
-// campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro
-// esquema da '#', un destino que no hace nada. Se usa en TODO href armado con datos, por dentro
-// de esc(): esc(urlSegura(link)). Si falta, falla el test que revisa esos href en index.html.
-const urlSegura = u => {
-  const s = String(u ?? '').trim();
-  return /^(https?|mailto):/i.test(s) ? s : '#';
-};
-const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const nf  = n => n == null ? '—' : Math.round(n).toLocaleString('es-CL');
-const kf  = n => {           // compacto: 1,6M · 13,2K · 716
-  if (n == null) return '—';
-  if (n >= 1e6) return (n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M';
-  if (n >= 1e4) return Math.round(n/1e3).toLocaleString('es-CL')+'K';
-  if (n >= 1e3) return (n/1e3).toLocaleString('es-CL',{maximumFractionDigits:1})+'K';
-  return Math.round(n).toLocaleString('es-CL');
-};
-const pf  = (n,d=1) => n == null ? '—' : (n*100).toLocaleString('es-CL',
-  {minimumFractionDigits:d, maximumFractionDigits:d})+'%';
-const p0  = n => n == null ? '—' : Math.round(n*100)+'%';
-const clp = n => !n ? '—' : '$'+Math.round(n).toLocaleString('es-CL');
-const clpk = n => !n ? '—' : n >= 1e6 ? '$'+(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M'
-  : n >= 1e3 ? '$'+Math.round(n/1e3).toLocaleString('es-CL')+'K' : '$'+Math.round(n);
 const $ = id => document.getElementById(id);
 const logo = red => `<svg class="redlogo" aria-hidden="true"><use href="#l-${red}"/></svg>`;
 const bandera = iso => !iso || iso.length !== 2 ? '' :
@@ -193,9 +82,8 @@ const CFG_META = {
   er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
 };
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
-const cfgLeer = () => { try { return JSON.parse(localStorage.getItem('radar_cfg') || '{}'); }
-                        catch(e) { return {}; } };
-const cfgGuardar = () => { try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e){} };
+const cfgLeer = () => store.get('radar_cfg', {});
+const cfgGuardar = () => { store.set('radar_cfg', CFG); };
 // Rangos plausibles por constante. Fuera de ellos el valor no se guarda, y si ya estaba guardado
 // (hubo un parser que convertía 48,4867 en 484.867) vuelve al medido.
 const CFG_RANGO = { emv_imp:[0.5, 5000], imp_seg_INSTA:[0.001, 5], imp_seg_TIK_TOK:[0.001, 5],
@@ -204,11 +92,9 @@ const cfgEnRango = (k, v) => { const r = CFG_RANGO[k]; return isFinite(v) && (!r
 let CFG = Object.assign({}, CFG_DEF, cfgLeer());
 { let saneado = false;
   for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
-  if (saneado) try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e) {} }
-const impSeg = red => CFG['imp_seg_'+red] ?? CFG.imp_seg_INSTA ?? 0.25;
-// La regla de "engagement confiable", en un solo lugar: la usan recalcER, el alta manual y el editor.
-const erOkDe = p => p.er != null && p.er <= CFG.er_tope && !p.er_dudoso;
-const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p); });
+  if (saneado) store.set('radar_cfg', CFG); }
+// La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
+const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
 // acá se rellenan una sola vez, y el resto del código no se entera.
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],
@@ -231,8 +117,8 @@ const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
 // Apagadas por defecto: una flecha inventada en una carta o un PDF se lee como dato real.
 // Se encienden desde el banner del Home, y cada una lleva su etiqueta "demo" al lado.
 let DEMO_TR = false;
-try { const g = localStorage.getItem('radar_tend');
-      if (g !== null) DEMO_TR = g === '1' && !M.historia; } catch(e) {}
+{ const g = store.getTexto('radar_tend');
+  if (g !== null) DEMO_TR = g === '1' && !M.historia; }
 const hashN = t => { let h = 2166136261;
   for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0); };
@@ -261,7 +147,7 @@ const flecha = t => {
 // Sintetizado con Web Audio: nada de archivos externos, que la CSP del artifact bloquea.
 // Apagado por defecto — una página que suena sin permiso es una página que se cierra.
 let SON = false;
-try { SON = localStorage.getItem('radar_son') === '1'; } catch(e) {}
+SON = store.getTexto('radar_son') === '1';
 let AC = null;
 const ac = () => {
   if (!SON) return null;
@@ -302,7 +188,7 @@ const pintarSon = () => {
 $('bSon').onclick = e => {
   e.stopPropagation();
   SON = !SON;
-  try { localStorage.setItem('radar_son', SON ? '1' : '0'); } catch(err) {}
+  store.setTexto('radar_son', SON ? '1' : '0');
   pintarSon();
   if (SON) { AC = null; sfx('listo'); }
 };
@@ -713,9 +599,7 @@ const abrir = id => {
       `Ciudad ${p.ciudades?.[0]?.[0] || '—'}`,
       p.activado ? `Ya trabajó con nosotros (${p.n_camp}) · EMV ${clp(p.emv_hist)}` : 'Sin historial',
       ...p.cuentas.map(c => `${RED[c.red]||c.red}: ${c.link||'—'}`)].join('\n');
-    try { await navigator.clipboard.writeText(t); ev.target.textContent = '✓ Copiada';
-      setTimeout(() => ev.target.textContent = 'Copiar ficha', 1600);
-    } catch(err) { ev.target.textContent = 'No se pudo copiar'; }
+    await copiarBtn(ev.target, t, {ok: '✓ Copiada', vuelta: 'Copiar ficha'});
   };
 };
 const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
@@ -749,30 +633,14 @@ const CMP_COSTO = {};
 let FIT_ER;
 const fitER = () => {
   if (FIT_ER !== undefined) return FIT_ER;
-  const pts = [];
-  P.filter(p => !p.sc).forEach(pp => pp.cuentas.forEach(c => {
-    if (c.seg && c.er && c.er <= CFG.er_tope) pts.push({lx: Math.log(c.seg), ly: Math.log(c.er)});
-  }));
-  FIT_ER = pts.length >= 6 ? ajusteLineal(pts) : null;
+  FIT_ER = fitERde(P, CFG);
   return FIT_ER;
 };
 const erEsperado = p => { const f = fitER();
   return (f && p.seg) ? Math.exp(f.a + f.b*Math.log(p.seg)) : null; };
-// Con varias cuentas, el editor deja el total editado en p.seg y las cuentas con lo que trae
-// la base: no hay cómo saber qué red creció. Acá se reparte el total a prorrata de lo que cada
-// cuenta trae, para que el alcance use los seguidores que el equipo corrigió. Sin edición de
-// seguidores, o con una sola cuenta (que el editor sí escribe), el factor es 1 y nada cambia.
-const segFactor = p => {
-  if (!p.editado?.includes('seg') || p.cuentas.length < 2) return 1;
-  const s = p.cuentas.reduce((a,c) => a + (c.seg||0), 0);
-  return (s > 0 && p.seg > 0) ? p.seg/s : 1;
-};
-// alcance esperado por pieza, con el benchmark de CADA red que la persona tiene
-const alcEsp = p => { let s = 0, ok = false;
-  const f = segFactor(p);
-  p.cuentas.forEach(c => { const b = CFG['imp_seg_'+c.red];
-    if (b && c.seg) { s += c.seg*f*b; ok = true; } });
-  return ok ? s : null; };
+// alcance esperado por pieza, con el benchmark de CADA red que la persona tiene (con los
+// seguidores editados repartidos entre sus cuentas: segFactor, en calculo/proyeccion.js)
+const alcEsp = p => alcanceEsperado(p, CFG);
 
 function cmpChip(p) {
   const on = CMP.includes(p.id);
@@ -964,10 +832,8 @@ const abrirDuelo = () => {
   if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
   USO.duelos = (USO.duelos || 0) + 1; usoGuardar();
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>El duelo</h3>
-      <div class="de">Fila por fila, con los números reales de la base. Gana quien tiene el mejor
-        dato; el veredicto se decide con los indicadores por seguidor.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal('El duelo', `Fila por fila, con los números reales de la base. Gana quien tiene el mejor
+        dato; el veredicto se decide con los indicadores por seguidor.`)}
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = cerrarDuelo;
@@ -1003,9 +869,7 @@ document.body.addEventListener('click', async e => {
       const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
         .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
           .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
-      try { await navigator.clipboard.writeText(t);
-        cc.textContent = '✓ Copiado'; setTimeout(() => cc.textContent = 'Copiar los datos de contacto', 1600);
-      } catch(err) { cc.textContent = 'No se pudo copiar'; }
+      await copiarBtn(cc, t, {vuelta: 'Copiar los datos de contacto'});
       sfx('tick'); }
     return;
   }
@@ -1021,10 +885,9 @@ document.body.addEventListener('click', async e => {
 // Se guarda en este navegador por ahora; cuando haya backend, viaja igual.
 const PERS_OPC = ['Carismático','Serio','Gracioso','Elegante','Cercano','Provocador','Educativo',
   'Deportista','Familiar','Aspiracional','Auténtico','Técnico','Sofisticado','Irreverente'];
-const persLeer = () => { try { return JSON.parse(localStorage.getItem('radar_pers') || '{}'); }
-                         catch(e) { return {}; } };
+const persLeer = () => store.get('radar_pers', {});
 let PERS = persLeer();
-const persGuardar = () => { try { localStorage.setItem('radar_pers', JSON.stringify(PERS)); } catch(e){} };
+const persGuardar = () => { store.set('radar_pers', PERS); };
 const persDe = id => PERS[id] || [];
 const persToggle = (id, v) => {
   const l = persDe(id);
@@ -1052,19 +915,12 @@ const MAN_CAMPOS = [
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
   ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number'],
 ];
-const manLeer = () => { try { return JSON.parse(localStorage.getItem('radar_manuales') || '[]'); }
-                        catch(e) { return []; } };
-const manGuardar = l => { try { localStorage.setItem('radar_manuales', JSON.stringify(l)); } catch(e){} };
+const manLeer = () => store.get('radar_manuales', []);
+const manGuardar = l => { store.set('radar_manuales', l); };
 const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
                   YOUTUBE: u => `https://www.youtube.com/@${u}`,
                   TWEET: u => `https://x.com/${u}`};
-// El campo de engagement se escribe siempre en %: "0,8" es 0,8 % y "4,5" es 4,5 %. Antes
-// cualquier valor sobre 1 se dividía por 100, así que "0.8" terminaba guardado como 80 %.
-// No pasa por numCL: en un porcentaje "3.456" es 3,456 %, no un número con punto de miles.
-// Un negativo o algo que no sea un número da null.
-const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
-  return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
 // Lo que se guarda lleva siempre coma decimal: la migración radar_er_v2 solo convierte valores
 // escritos con punto, así que un engagement nuevo no puede volver a reinterpretarse aunque la
 // migración llegara a correr otra vez. Por eso "4" queda como "4,0".
@@ -1120,7 +976,7 @@ const prepararPersona = p => {
     for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
   p.tier = TIER[p.tramo] || 'bronce';
   p.chl = pctPais(p, 'CL');
-  p.erOk = erOkDe(p);
+  p.erOk = erOkDe(p, CFG);
   return p;
 };
 // Hasta S3 el engagement del alta y el del editor eran campos numéricos con la regla "sobre 1 es
@@ -1165,11 +1021,9 @@ manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^
 
 const abrirAlta = () => {
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Agregar creador a mano</h3>
-      <div class="de">Para el que llegó por Instagram, por un contacto o por scouting de la calle,
+    ${cabeceraModal('Agregar creador a mano', `Para el que llegó por Instagram, por un contacto o por scouting de la calle,
         y todavía no está en ninguna planilla. Queda guardado en este navegador y se puede
-        exportar para subirlo a la base.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+        exportar para subirlo a la base.`)}
     <div class="nfobody">
       <div class="campos alta">
         ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo]) => `<label>
@@ -1231,15 +1085,10 @@ const abrirAlta = () => {
 // El equipo conoce cosas que ningún export trae: la foto, el nombre real, el celular, la tarifa.
 // Acá puede completarlas o corregirlas sin tocar la base. Lo editado a mano gana sobre lo cargado
 // y queda marcado, para que después se pueda distinguir qué es medido y qué es de la casa.
-const editLeer = () => { try { return JSON.parse(localStorage.getItem('radar_edits') || '{}'); }
-                         catch(e) { return {}; } };
+const editLeer = () => store.get('radar_edits', {});
 let EDITS = editLeer();
-const editPeso = () => { try { return (localStorage.getItem('radar_edits') || '').length; }
-                         catch(e) { return 0; } };
-const editGuardar = () => {
-  try { localStorage.setItem('radar_edits', JSON.stringify(EDITS)); return true; }
-  catch(e) { return false; }   // cuota llena
-};
+const editPeso = () => (store.getTexto('radar_edits') || '').length;
+const editGuardar = () => store.set('radar_edits', EDITS);   // false con la cuota llena
 const ED_CAMPOS = [
   ['nom',       'Nombre real',            'texto',  'Nombre y apellido'],
   ['u',         'Usuario que se muestra', 'texto',  'sin el @'],
@@ -1293,7 +1142,7 @@ const aplicarEdit = p => {
   ED_PISA.forEach(k => p[k] = o[k]);
   p.contacto = Object.assign({}, o.contacto);
   if (p.cuentas[0] && o.seg_cuenta != null) p.cuentas[0].seg = o.seg_cuenta;
-  p.erOk = erOkDe(p);   // con el tope vigente, no con el de cuando se sacó la copia
+  p.erOk = erOkDe(p, CFG);   // con el tope vigente, no con el de cuando se sacó la copia
   if (!e) { delete p.editado; return; }
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
   if (e.foto) p.foto = e.foto;
@@ -1308,7 +1157,7 @@ const aplicarEdit = p => {
   }
   if (e.erpct != null && e.erpct !== '') {
     const er = erDesdePct(e.erpct);
-    if (er != null) { p.er = er; p.erOk = erOkDe(p); p.er_decl = 1; }
+    if (er != null) { p.er = er; p.erOk = erOkDe(p, CFG); p.er_decl = 1; }
   }
   if (e.comuna) p.comuna = e.comuna;
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });
@@ -1316,17 +1165,6 @@ const aplicarEdit = p => {
   if (e.nota) p.contacto.nota_equipo = e.nota;
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
-};
-// mismo módulo 11 del motor, para poder avisar en el momento si el RUT está mal escrito
-const rutValido = v => {
-  const c = String(v || '').replace(/[^0-9kK]/g,'').toUpperCase();
-  if (c.length < 8 || c.length > 9) return false;
-  const cuerpo = c.slice(0,-1), dv = c.slice(-1);
-  if (!/^\d+$/.test(cuerpo)) return false;
-  let suma = 0, mult = 2;
-  for (let i = cuerpo.length-1; i >= 0; i--) { suma += +cuerpo[i]*mult; mult = mult === 7 ? 2 : mult+1; }
-  const r = 11 - (suma % 11);
-  return dv === (r === 11 ? '0' : r === 10 ? 'K' : String(r));
 };
 // Las personas fusionadas heredan un solo id. Lo que el equipo guardó con el id de la otra red
 // (ediciones, personalidad, análisis de audiencia, propuestas) se migra una vez al id vigente.
@@ -1397,10 +1235,8 @@ const abrirEditor = id => {
   const val = k => e[k] != null ? e[k] : '';
   const orig = k => edOrig(p, k);
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Editar la plantilla de ${esc(p.u)}</h3>
-      <div class="de">Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
-        dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
+        dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
     <div class="nfobody">
       <div class="edfoto">
         <div class="edprev" id="edPrev">${(e.foto || p.foto)
@@ -1569,30 +1405,10 @@ const pintarSel = () => {
   $('selBody').querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
 };
-const proyectar = () => {
-  const red = $('cRed').value, costo = +$('cCosto').value || 0;
-  let seg = 0, imp = 0, cuentas = 0;
-  for (const [id, pz] of SEL) {
-    const p = PID.get(id); if (!p) continue;
-    const f = segFactor(p);
-    for (const c of p.cuentas) {
-      if (red && c.red !== red) continue;
-      const bench = impSeg(c.red), cSeg = (c.seg || 0) * f;
-      seg += cSeg; cuentas++;
-      imp += formCalc('impresiones', {seguidores: cSeg, alcance: bench, piezas: pz});
-    }
-  }
-  const emv = formCalc('emv', {impresiones: imp, emv_imp: CFG.emv_imp || 0});
-  const act = CFG.activacion || 1;
-  const costoTot = formCalc('costo_total', {
-    costo_creador: costo || CFG.costo_creador || 0,
-    costo_producto: CFG.costo_producto || 0, creadores: SEL.size});
-  const emvR = formCalc('emv_esperado', {emv, activacion: act});
-  return {n:SEL.size, cuentas, seg, imp, emv, act,
-    impR: imp*act, emvR, costoTot,
-    roi: costoTot ? formCalc('roi', {emv_esperado: emvR, costo_total: costoTot}) : null,
-    cpm: imp ? formCalc('cpm', {costo_total: costoTot, impresiones: imp}) : null};
-};
+// Los números de la campaña que se está armando: los creadores elegidos, la red y el costo del
+// paso 1, la configuración y las fórmulas vigentes.
+const proyectar = () => proyectarCon(SEL, PID,
+  {red: $('cRed').value, costo: +$('cCosto').value || 0}, CFG, formCalc);
 const MSGS = [
   ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
   ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
@@ -1668,19 +1484,8 @@ $('bArmar').onclick = async () => {
 ['cRed','cPiezas','fTramo','fCiudad','fMuj','fEr','fEstado'].forEach(id =>
   $(id).addEventListener('change', pintarSug));
 
-// Fecha local de hoy en ISO (sin el salto de día que da toISOString() en UTC después de las 21:00).
-const hoyISO = () => { const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
-const diaMas = n => {                    // hoy + n días, como fecha local
-  const d = new Date(hoyISO() + 'T12:00:00');
-  d.setDate(d.getDate() + n);
-  return d;
-};
+// hoyISO, diaMas e isoMas (fechas locales, sin el salto de día de toISOString) viven en ui/fechas.js.
 const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
-// hoy + n días en ISO, siempre en fecha local: toISOString() a secas da la fecha UTC y
-// adelanta o atrasa el día según la zona horaria.
-const isoMas = n => { const d = diaMas(n);
-  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
@@ -1820,12 +1625,7 @@ $('bCrear').onclick = async () => {
         El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
         y quién no — para que nadie tenga que armarlo desde cero en una planilla.</p>`;
 
-    const copiar = async (btn, texto, ok) => {
-      try { await navigator.clipboard.writeText(texto);
-        const o = btn.textContent; btn.textContent = ok;
-        setTimeout(() => btn.textContent = o, 1700);
-      } catch(err) { btn.textContent = 'No se pudo copiar'; }
-    };
+    const copiar = (btn, texto, ok) => copiarBtn(btn, texto, {ok, ms: 1700});
     $('flujo').querySelector('#fCopyH').onclick = ev =>
       copiar(ev.target, handles.join('\n'), '✓ Copiadas');
     $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
@@ -1892,31 +1692,14 @@ const A_LIS = [
   ['ciudadesX','Ciudades (lista completa)','Buenos Aires, 14\nSantiago, 4\nRosario, 2'],
 ];
 const aKey = k => 'radar_aud_' + k;
-const aLeer = k => { try { return JSON.parse(localStorage.getItem(aKey(k)) || '{}'); }
-                     catch(e) { return {}; } };
-const aGuardar = (k, d) => { try { localStorage.setItem(aKey(k), JSON.stringify(d)); } catch(e){} };
+const aLeer = k => store.get(aKey(k), {});
+const aGuardar = (k, d) => { store.set(aKey(k), d); };
 const aParse = txt => (txt||'').split('\n').map(l => {
     const m = l.match(/^\s*(.+?)\s*[,;:\t]\s*([\d.,]+)\s*%?\s*$/);
     if (m) return [m[1], parseFloat(m[2].replace(',','.'))/100];
     const t = l.trim(); return t ? [t, null] : null;
   }).filter(Boolean).sort((a,b) => (b[1]??-1)-(a[1]??-1));
 
-// histograma de engagement de nuestra propia base
-// El último número no es un tope sino el piso de la última barra, que es abierta ("25%+"):
-// así toda cuenta que entra al percentil cae en alguna barra y ninguna queda sin dibujar.
-const ER_BINS = [0,.01,.02,.03,.04,.05,.06,.08,.10,.15,.25];
-const erBin = v => v == null ? -1 : ER_BINS.findIndex((lo,i) =>
-  v >= lo && (i === ER_BINS.length-1 || v < ER_BINS[i+1]));
-// Percentil empírico con la convención de rango medio: lo que está estrictamente por debajo
-// más la mitad de los empates. Así una observación nunca se cuenta entera a sí misma y la
-// más alta no da 100%. Devuelve el porcentaje ya truncado a entero, el que se muestra, y lo
-// calcula con enteros: con la fracción, 29 de 50 daba 0,58 × 100 = 57,99… y truncaba a 57.
-const percentilEmp = (v, datos) => {
-  if (v == null || !datos.length) return null;
-  let menores = 0, iguales = 0;
-  datos.forEach(x => { if (x < v) menores++; else if (x === v) iguales++; });
-  return Math.floor((2*menores + iguales) * 50 / datos.length);
-};
 // Qué engagement entra a la base: medido, no negativo (un negativo no cae en ninguna barra) y
 // bajo el tope vigente. Lo usan el histograma y el informe: una cuenta se compara contra la
 // base solo si estaría en ella.
@@ -2206,13 +1989,10 @@ $('aCopy').onclick = async ev => {
     L('idiomas') ? 'Idiomas:\n'+L('idiomas') : '',
     L('tags') ? 'Hashtags:\n'+L('tags') : '',
     c.link || ''].filter(Boolean).join('\n');
-  try { await navigator.clipboard.writeText(t); ev.target.textContent = '✓ Copiado';
-    setTimeout(() => ev.target.textContent = 'Copiar informe', 1600);
-  } catch(err) { ev.target.textContent = 'No se pudo copiar'; }
+  await copiarBtn(ev.target, t, {vuelta: 'Copiar informe'});
 };
 
 /* ================= HOME ================= */
-const TR_ORD = ['Celebrity','Macro','Micro','Nano'];
 const homeTot = () => {
   const seg = P.reduce((a,p) => a+(p.seg||0), 0);
   const emv = P.reduce((a,p) => a+(p.emv_hist||0), 0);
@@ -2277,7 +2057,7 @@ const pintarHome = () => {
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
         : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
 
-  const porTramo = TR_ORD.map(k => [k, P.filter(p => p.tramo === k).length]);
+  const porTramo = [...TRAMO_ORDEN].reverse().map(k => [k, P.filter(p => p.tramo === k).length]);
   const maxT = Math.max(...porTramo.map(x => x[1]), 1);
   const porRed = Object.keys(RED).map(r => [r, P.filter(p => p.redes.includes(r)).length])
     .filter(x => x[1]).sort((a,b) => b[1]-a[1]);
@@ -2334,7 +2114,7 @@ const pintarHome = () => {
 
   const tg = $('hBanner').querySelector('#hToggle');
   if (tg) tg.onclick = () => { DEMO_TR = !DEMO_TR;
-    try { localStorage.setItem('radar_tend', DEMO_TR ? '1' : '0'); } catch(e) {}
+    store.setTexto('radar_tend', DEMO_TR ? '1' : '0');
     sfx('click'); pintarHome(); render(); };
 };
 const H_ORD = [
@@ -2377,9 +2157,8 @@ const NOTI_TIPOS = {
   ojo:   {l:'Ojo con esto', c:'warn', d:'Algo que conviene revisar antes de proponerlo'},
   dato:  {l:'Dato', c:'', d:'Contexto útil: cambió de agencia, se mudó, cambió de rubro'},
 };
-const notiLeer = () => { try { return JSON.parse(localStorage.getItem('radar_noti') || '[]'); }
-                         catch(e) { return []; } };
-const notiGuardar = l => { try { localStorage.setItem('radar_noti', JSON.stringify(l)); } catch(e){} };
+const notiLeer = () => store.get('radar_noti', []);
+const notiGuardar = l => { store.set('radar_noti', l); };
 // Semilla: tres observaciones que salen de la propia base, para que el espacio no nazca vacío.
 const notiAuto = () => {
   const out = [];
@@ -2421,10 +2200,8 @@ const pintarNoti = () => {
 };
 const abrirNoti = () => {
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Publicar una noticia</h3>
-      <div class="de">Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio
-        de agencia. Queda visible para quien abra el Home.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal('Publicar una noticia', `Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio
+        de agencia. Queda visible para quien abra el Home.`)}
     <div class="nfobody">
       <div class="campos alta">
         <label><span class="eyebrow">Tipo</span><select id="nt_tipo">
@@ -2470,49 +2247,8 @@ document.body.addEventListener('click', e => {
 });
 
 /* ================= MATEMÁTICA ================= */
-// Las métricas de alcance y engagement son LOG-normales, no normales: sobre los valores crudos
-// la asimetría es +2,3 y una campana normal daría límites inferiores negativos. En logaritmos la
-// asimetría cae a ~+0,2. Por eso todo se ajusta sobre log(x) y las bandas se multiplican y dividen.
-const erf = x => {                       // Abramowitz & Stegun 7.1.26
-  const sg = x < 0 ? -1 : 1; x = Math.abs(x);
-  const t = 1/(1 + 0.3275911*x);
-  const y = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t
-            + 0.254829592)*t*Math.exp(-x*x);
-  return sg*y;
-};
-const Phi = z => 0.5*(1 + erf(z/Math.SQRT2));
+// La normal (erf, Phi), la mediana y logStats (el ajuste log-normal) viven en calculo/estadistica.js.
 const Z = {0.6:0.2533, 0.7:0.5244, 0.75:0.6745, 0.8:0.8416, 0.9:1.2816};  // z exactos
-// mediana de un arreglo en cualquier orden (ordena una copia: el de quien llama no se toca);
-// con n par promedia los dos del medio
-const mediana = arr => {
-  if (!arr.length) return null;
-  const o = arr.slice().sort((a,b) => a-b), m = o.length/2;
-  return o.length % 2 ? o[(o.length-1)/2] : (o[m-1] + o[m])/2;
-};
-const logStats = vals => {
-  const v = vals.filter(x => x != null && x > 0);
-  if (v.length < 3) return {n: v.length, corto: true, datos: v};
-  const n = v.length;                      // acá n siempre es 3 o más: n-1 nunca es cero
-  const lg = v.map(Math.log);
-  const mu = lg.reduce((a,b)=>a+b,0)/n;
-  const sc = lg.reduce((a,b)=>a+(b-mu)**2,0);
-  // σ muestral: se divide por n-1 (corrección de Bessel). Lo que tenemos son muestras —las
-  // piezas medidas de las campañas cargadas, pocas por categoría—, no el universo completo:
-  // dividir por n subestimaba σ, y con σ chico las bandas quedaban angostas y el tarifario
-  // pagaba de más.
-  const sg = Math.sqrt(sc/(n-1)) || 1e-6;
-  // La asimetría es un coeficiente de momentos y va con la σ poblacional: se lee contra
-  // umbrales fijos ("muy sesgada", "acampanada") y no debe cambiar de definición con σ.
-  const sgP = Math.sqrt(sc/n) || 1e-6;
-  const asim = lg.reduce((a,b)=>a+((b-mu)/sgP)**3,0)/n;
-  const cru = v.reduce((a,b)=>a+b,0)/n;
-  const scc = v.reduce((a,b)=>a+(b-cru)**2,0);
-  const sdc = Math.sqrt(scc/(n-1));
-  const sdcP = Math.sqrt(scc/n);
-  const asimCru = sdcP ? v.reduce((a,b)=>a+((b-cru)/sdcP)**3,0)/n : 0;
-  return {n, mu, sg, gm:Math.exp(mu), gsd:Math.exp(sg), asim, asimCru,
-          media:cru, sd:sdc, datos:v.slice().sort((a,b)=>a-b)};
-};
 
 /* ================= CATÁLOGO DE VARIABLES ================= */
 const fmtPct = v => (v*100).toLocaleString('es-CL',
@@ -2568,7 +2304,6 @@ const VARS = {
                  tramo: tramoDe(x.followers), seg:x.followers}))},
   },
 };
-const TRAMOS_Q = ['Nano','Micro','Macro','Celebrity'];
 const COLOR_Q = {Nano:'var(--q1)', Micro:'var(--q2)', Macro:'var(--q4)',
                  Celebrity:'var(--q5)'};
 // La fuente ya no se elige: se deduce de la variable. Las de cuenta salen de toda la base;
@@ -2615,7 +2350,7 @@ const CTRL_HTML = `
     </select></div>`;
 $('eCtrl').innerHTML = CTRL_HTML;
 $('eTramo').innerHTML = '<option value="">Todas las categorías</option>' +
-  TRAMOS_Q.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
+  TRAMO_ORDEN.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
 // Un control que el modo actual no muestra (su data-para) tampoco debe filtrar: si no se ve,
 // no se puede soltar.
 const aplicaAlModo = id => {
@@ -2838,17 +2573,6 @@ const rangoPlot = ({filas, x0, x1, fmt, un = ''}) => {
 /* ---------- dispersión: tamaño contra engagement, con la línea de tendencia ---------- */
 // Aquí el dato útil no es la distribución sino la RELACIÓN: cuánto engagement cabe esperar
 // según el tamaño, y quién se sale de esa expectativa para arriba o para abajo.
-const ajusteLineal = pts => {
-  const n = pts.length;
-  const mx = pts.reduce((a,p)=>a+p.lx,0)/n, my = pts.reduce((a,p)=>a+p.ly,0)/n;
-  const sxy = pts.reduce((a,p)=>a+(p.lx-mx)*(p.ly-my),0);
-  const sxx = pts.reduce((a,p)=>a+(p.lx-mx)**2,0) || 1e-9;
-  const b = sxy/sxx, a0 = my - b*mx;
-  const res = pts.map(p => p.ly - (a0 + b*p.lx));
-  const sy = Math.sqrt(pts.reduce((s,p)=>s+(p.ly-my)**2,0)/n) || 1e-9;
-  const sr = Math.sqrt(res.reduce((s,r)=>s+r*r,0)/n);
-  return {a:a0, b, sr, r2: Math.max(0, 1 - sr*sr/(sy*sy)), n};
-};
 const dispersion = ({pts, fit, fmtX, fmtY, ticksX, ticksY}) => {
   const W = 720, H = 380, ML = 54, MR = 22, MT = 24, MB = 46;
   const xs = pts.map(p=>p.lx), ys = pts.map(p=>p.ly);
@@ -3069,9 +2793,8 @@ let SC_TRAMOS = new Set();
 // desglosar una selección que no le corresponde y pide volver a proponer.
 let SC_BRIEF = null;
 const SC_KEY = 'radar_propuestas';
-const scLeer = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '[]'); }
-                       catch(e) { return []; } };
-const scGuardar = l => { try { localStorage.setItem(SC_KEY, JSON.stringify(l)); } catch(e){} };
+const scLeer = () => store.get(SC_KEY, []);
+const scGuardar = l => { store.set(SC_KEY, l); };
 
 const scBrief = () => ({
   cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
@@ -3083,7 +2806,7 @@ const scBrief = () => ({
 // dos briefs son el mismo si piden lo mismo: las categorías son un Set, así que van ordenadas
 const scClave = B2 => JSON.stringify({...B2, tramos: [...B2.tramos].sort()});
 // lo que se le paga a un creador: su tarifa declarada, o el costo por creador de Ajustes
-const scCosto = p => (p.contacto?.tarifa || CFG.costo_creador || 0);
+const scCosto = p => costoDe(p, CFG);
 const scAlcance = p => alcEsp(p) || 0;
 const scEmv = (p, pz) => scAlcance(p) * pz * CFG.emv_imp;
 
@@ -3096,41 +2819,11 @@ const scCandidatos = B2 => P.filter(p => {
   if (B2.soloDesp && !p.ficha_envio) return false;
   return true;
 });
-const SC_TOPE = 40;          // techo de la propuesta
-const SC_TOPE_CANJE = 12;    // lista corta y trabajable: el canje nunca pasa de acá
+// Quiénes entran y en qué orden lo decide seleccionar (calculo/scouting.js): presupuesto,
+// piezas y canje, con los topes SC_TOPE y SC_TOPE_CANJE.
 const scProponer = () => {
   const B2 = scBrief();
-  const cand = scCandidatos(B2);
-  // alcance con la ventaja de siempre: a favor de quien ya se puede despachar y de quien tiene
-  // métricas medidas. Alcance y alcance por peso son escalas distintas (miles contra centésimas)
-  // y no se pueden ordenar juntas: mezclarlas dejaba a los que cobran siempre al final.
-  const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
-  const porPeso = p => puntaje(p) / scCosto(p);
-  SC_SEL = [];
-  let gasto = 0;
-  if (B2.pres > 0) {
-    // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
-    const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
-    for (const p of pagados) {
-      const c = scCosto(p) * B2.pz;
-      if (gasto + c > B2.pres) continue;
-      gasto += c; SC_SEL.push(p.id);
-      if (SC_SEL.length >= SC_TOPE) break;
-    }
-    // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
-    // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
-    const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
-    for (const p of canje.slice(0, SC_TOPE_CANJE)) {
-      if (SC_SEL.length >= SC_TOPE) break;
-      SC_SEL.push(p.id);
-    }
-  } else {
-    // canje puro: todos compiten por alcance y la tarifa declarada no penaliza a nadie
-    for (const p of [...cand].sort((a,b) => puntaje(b) - puntaje(a))) {
-      SC_SEL.push(p.id);
-      if (SC_SEL.length >= SC_TOPE_CANJE) break;
-    }
-  }
+  SC_SEL = seleccionar(scCandidatos(B2), B2, CFG);
   SC_BRIEF = scClave(B2);
   scNotaDe(B2);
   scPintar(); sfx('listo');
@@ -3554,19 +3247,14 @@ const abrirNfo = tipo => {
   if (!NFO[tipo]) return;
   const D = NFO[tipo]();
   if (!D) return;
-  $('nfobox').innerHTML = `<div class="nfotop">
-      <div><h3>${esc(D.tit)}</h3><div class="de">${esc(D.de)}</div></div>
-      <button class="cerrar" id="nfoX" aria-label="Cerrar">✕</button></div>
+  $('nfobox').innerHTML = `${cabeceraModal(esc(D.tit), esc(D.de), {idCerrar: 'nfoX', ancho: false})}
     <div class="nfobody">${D.body}</div>`;
   $('nfow').classList.add('on'); sfx('abrir');
   $('nfobox').scrollTop = 0;
   $('nfobox').querySelector('#nfoX').onclick = cerrarNfo;
   const bc = $('nfobox').querySelector('#nfoCopiar');
-  if (bc && D.copiar) bc.onclick = async () => {
-    try { await navigator.clipboard.writeText(D.copiar());
-      bc.textContent = '✓ Copiadas'; setTimeout(() => bc.textContent = 'Copiar las filas', 1600);
-    } catch(e) { bc.textContent = 'No se pudo copiar'; }
-  };
+  if (bc && D.copiar) bc.onclick = () =>
+    copiarBtn(bc, () => D.copiar(), {ok: '✓ Copiadas', vuelta: 'Copiar las filas'});
 };
 const cerrarNfo = () => { $('nfow').classList.remove('on'); sfx('cerrar'); };
 $('nfow').addEventListener('click', e => { if (e.target.id === 'nfow') cerrarNfo(); });
@@ -3635,7 +3323,7 @@ const pintarEst = () => {
                histo: sel.map(x=>x.v), un: V.un, alto: 340});
 
   // ---- todas las categorías juntas (acá se ve moverse la montaña)
-  const porTramo = TRAMOS_Q.map(t => {
+  const porTramo = TRAMO_ORDEN.map(t => {
     const v = filtra(x => x.tramo === t).filter(x => x.tramo === t);
     const st = logStats(todo.filter(x => x.tramo === t && (!red || x.red === red)).map(x => x.v));
     return {t, st};
@@ -3668,7 +3356,7 @@ const pintarEst = () => {
     const alcance = Math.exp(st.mu - z*st.sg);        // percentil (1-conf) del alcance
     return {alcance, porMil: 1000*alcance*CFG.emv_imp, n: st.n, centro: st.gm};
   };
-  const tarifas = TRAMOS_Q.map(t => ({t, r: tarifa(t)}));
+  const tarifas = TRAMO_ORDEN.map(t => ({t, r: tarifa(t)}));
 
   // ---- concentración
   const emvOrd = (M.universo||[]).map(x => x.emv_clp).sort((a,b)=>b-a);
@@ -3843,9 +3531,8 @@ aplicarModo();
 
 /* ================= CAMPAÑAS ================= */
 const CPS_KEY = 'radar_campanas';
-const cpsLeer = () => { try { return JSON.parse(localStorage.getItem(CPS_KEY) || '[]'); }
-                        catch(e) { return []; } };
-const cpsGuardar = l => { try { localStorage.setItem(CPS_KEY, JSON.stringify(l)); } catch(e){} };
+const cpsLeer = () => store.get(CPS_KEY, []);
+const cpsGuardar = l => { store.set(CPS_KEY, l); };
 // La fecha de hoy real: las campañas que se arman en el Radar nacen hoy y pasan a finalizadas
 // cuando corresponde. M.generado queda solo para el texto "última carga".
 const HOY = hoyISO();
@@ -3970,7 +3657,7 @@ const repCampana = id => {
 
 const repCartera = () => {
   const T = homeTot();
-  const porTramo = TR_ORD.map(k => [k, P.filter(p => p.tramo === k)]);
+  const porTramo = [...TRAMO_ORDEN].reverse().map(k => [k, P.filter(p => p.tramo === k)]);
   const sinFicha = P.filter(p => !p.ficha_envio).length;
   const sinEmail = P.filter(p => !p.tiene_email).length;
   $('repSalida').innerHTML = `<div class="doc">
@@ -4069,58 +3756,44 @@ $('repCards').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () =
 });
 
 /* ================= FÓRMULAS EDITABLES ================= */
-// Las fórmulas se guardan como texto y se evalúan con un intérprete restringido:
-// solo números, paréntesis, operadores, las variables declaradas y unas pocas funciones.
-// Cualquier otra cosa se rechaza antes de evaluar.
+// Las fórmulas se guardan como texto y se evalúan con un intérprete propio (evaluar, en
+// calculo/formulas.js) que no compila código: solo números, paréntesis, operadores, las variables
+// declaradas y unas pocas funciones. Cualquier otra cosa se rechaza antes de calcular.
 const FORM_DEF = {
   impresiones: {lbl:'Impresiones esperadas de una cuenta',
-    expr:'seguidores * alcance * piezas',
+    expr:FORMULAS.impresiones,
     vars:{seguidores:'los seguidores de esa cuenta', alcance:'el alcance por pieza de su red',
           piezas:'piezas comprometidas'},
     ej:{seguidores:50000, alcance:0.23, piezas:1}, fmt:nf, un:'impresiones'},
   emv: {lbl:'EMV bruto',
-    expr:'impresiones * emv_imp',
+    expr:FORMULAS.emv,
     vars:{impresiones:'las impresiones calculadas arriba', emv_imp:'EMV por impresión (config)'},
     ej:{impresiones:11500, emv_imp:48.4867}, fmt:clp, un:'CLP'},
   emv_esperado: {lbl:'EMV esperado',
-    expr:'emv * activacion',
+    expr:FORMULAS.emv_esperado,
     vars:{emv:'el EMV bruto', activacion:'tasa de activación (config)'},
     ej:{emv:557597, activacion:0.5185}, fmt:clp, un:'CLP'},
   costo_total: {lbl:'Costo total de la campaña',
-    expr:'(costo_creador + costo_producto) * creadores',
+    expr:FORMULAS.costo_total,
     vars:{costo_creador:'costo por creador (config)', costo_producto:'costo del producto (config)',
           creadores:'cuántos creadores se invitan'},
     ej:{costo_creador:80000, costo_producto:15000, creadores:10}, fmt:clp, un:'CLP'},
   roi: {lbl:'Retorno en EMV',
-    expr:'emv_esperado / costo_total',
+    expr:FORMULAS.roi,
     vars:{emv_esperado:'el EMV esperado', costo_total:'el costo total'},
     ej:{emv_esperado:2891832, costo_total:950000},
     fmt:v => v.toLocaleString('es-CL',{maximumFractionDigits:2})+'x', un:'veces'},
   cpm: {lbl:'Costo por mil impresiones',
-    expr:'costo_total / impresiones * 1000',
+    expr:FORMULAS.cpm,
     vars:{costo_total:'el costo total', impresiones:'las impresiones esperadas'},
     ej:{costo_total:950000, impresiones:115000}, fmt:clp, un:'CLP'},
 };
-const FUNCS = ['min','max','abs','sqrt','pow','log','round','floor','ceil'];
-const formLeer = () => { try { return JSON.parse(localStorage.getItem('radar_form') || '{}'); }
-                         catch(e) { return {}; } };
+const formLeer = () => store.get('radar_form', {});
 let FORM = {};
 Object.keys(FORM_DEF).forEach(k => FORM[k] = (formLeer()[k] ?? FORM_DEF[k].expr));
-const formGuardar = () => { try { localStorage.setItem('radar_form', JSON.stringify(FORM)); } catch(e){} };
+const formGuardar = () => { store.set('radar_form', FORM); };
 
-const formEval = (k, vals) => {
-  const expr = FORM[k] ?? FORM_DEF[k].expr;
-  if (!/^[\sA-Za-z_0-9+\-*/().,%]*$/.test(expr)) throw new Error('hay caracteres no permitidos');
-  const ids = [...new Set(expr.match(/[A-Za-z_][A-Za-z_0-9]*/g) || [])];
-  const ok = Object.keys(vals).concat(FUNCS);
-  const malo = ids.find(i => !ok.includes(i));
-  if (malo) throw new Error(`no conozco la variable "${malo}"`);
-  const f = new Function(...Object.keys(vals),
-    'const {min,max,abs,sqrt,pow,log,round,floor,ceil}=Math; return (' + expr + ');');
-  const r = f(...Object.values(vals));
-  if (typeof r !== 'number' || !isFinite(r)) throw new Error('el resultado no es un número');
-  return r;
-};
+const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
 // evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
 const formCalc = (k, vals) => {
   try { return formEval(k, vals); }
@@ -4260,13 +3933,12 @@ $('pieCamps').innerHTML = `<b>Estado.</b> Una campaña está <b>activa</b> si su
 /* ================= USO, AUDITORÍA, DESPACHO Y SCOUTING ================= */
 // Registro de uso local: sin login no hay forma de saber quién es quién, así que se mide el
 // uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.
-const usoLeer = () => { try { return JSON.parse(localStorage.getItem('radar_uso') || 'null'); }
-                        catch(e) { return null; } };
+const usoLeer = () => store.get('radar_uso', null);
 const USO = usoLeer() || {desde: hoyISO(), sesiones: 0,
   vistas: {}, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, seg: 0};
 USO.sesiones = (USO.sesiones || 0) + 1;
 USO.ultima = hoyISO();
-const usoGuardar = () => { try { localStorage.setItem('radar_uso', JSON.stringify(USO)); } catch(e){} };
+const usoGuardar = () => { store.set('radar_uso', USO); };
 // Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
 const sumarTiempoDeUso = () => {
   if (document.visibilityState !== 'visible') return;
@@ -4358,8 +4030,7 @@ const EQUIPO_DEF = [
   {n:'Equipo de campañas', rol:'Arma campañas y reportes', acceso:'Total menos ajustes'},
   {n:'Scouting', rol:'Carga y completa fichas', acceso:'Creadores y despacho'},
 ];
-const equipoLeer = () => { try { return JSON.parse(localStorage.getItem('radar_equipo')) || EQUIPO_DEF; }
-                           catch(e) { return EQUIPO_DEF; } };
+const equipoLeer = () => store.get('radar_equipo', EQUIPO_DEF) || EQUIPO_DEF;
 let EQUIPO = equipoLeer();
 const pintarAudit = () => {
   const conFicha = P.filter(p => p.ficha_envio).length;
@@ -4436,7 +4107,7 @@ const pintarAudit = () => {
   $('eqAdd').onclick = () => {
     const n = $('eqN').value.trim(); if (!n) return;
     EQUIPO = [...EQUIPO, {n, rol: $('eqR').value.trim() || '—', acceso: $('eqA').value.trim() || 'Total'}];
-    try { localStorage.setItem('radar_equipo', JSON.stringify(EQUIPO)); } catch(e){}
+    store.set('radar_equipo', EQUIPO);
     sfx('mas'); pintarAudit();
   };
 };
@@ -4452,7 +4123,7 @@ document.body.addEventListener('click', e => {
   const b = e.target.closest('[data-quitaeq]');
   if (!b) return;
   EQUIPO = EQUIPO.filter((_,i) => i !== +b.dataset.quitaeq);
-  try { localStorage.setItem('radar_equipo', JSON.stringify(EQUIPO)); } catch(err){}
+  store.set('radar_equipo', EQUIPO);
   sfx('menos'); pintarAudit();
 });
 
@@ -4670,7 +4341,7 @@ const expClaves = () => {
 const expPaquete = () => {
   const claves = {};
   expClaves().forEach(k => {
-    try { const v = localStorage.getItem(k); if (v !== null) claves[k] = v; } catch(e) {}
+    const v = store.getTexto(k); if (v !== null) claves[k] = v;
   });
   return {formato: EXP_FORMATO, version: EXP_VERSION, exportado: new Date().toISOString(), claves};
 };
@@ -4679,16 +4350,13 @@ const expArchivo = () => `radar-mis-datos-${hoyISO()}.json`;
 
 // Cuántas cosas hay de cada tipo, para mostrarlo antes de exportar. Lo que no se puede leer cuenta
 // cero —el resumen es orientativo—, pero igual viaja entero en el paquete.
-const expCuenta = (k, vacio) => {
-  try { const v = JSON.parse(localStorage.getItem(k) || vacio);
-        return v && typeof v === 'object' ? Object.keys(v).length : 0; }
-  catch(e) { return 0; }
-};
+const expCuenta = k => { const v = store.get(k, null);
+  return v && typeof v === 'object' ? Object.keys(v).length : 0; };
 const expResumen = () => ({
-  ediciones:  expCuenta('radar_edits', '{}'),
-  altas:      expCuenta('radar_manuales', '[]'),
-  campanas:   expCuenta('radar_campanas', '[]'),
-  propuestas: expCuenta('radar_propuestas', '[]'),
+  ediciones:  expCuenta('radar_edits'),
+  altas:      expCuenta('radar_manuales'),
+  campanas:   expCuenta('radar_campanas'),
+  propuestas: expCuenta('radar_propuestas'),
   audiencias: expClaves().filter(k => k.startsWith('radar_aud_')).length,
   claves:     expClaves().length,
 });
@@ -4705,10 +4373,8 @@ const EXP_FILAS = [
 
 const abrirExportar = () => {
   const R = expResumen();
-  $('cmpbox').innerHTML = `<div class="nfotop">
-      <div><h3>Exportar mis datos</h3>
-        <div class="de">Lo que guardaste en este navegador, en un archivo</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+  $('cmpbox').innerHTML = `${cabeceraModal('Exportar mis datos',
+      'Lo que guardaste en este navegador, en un archivo', {ancho: false})}
     <div class="nfobody">
       <p class="nota">Tu trabajo se guarda en este navegador y en esta dirección: no está en un
         servidor. Si el Radar cambia de dirección, o si cambias de computador, no viaja solo.
@@ -4746,14 +4412,8 @@ const abrirExportar = () => {
       setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
     } catch(e) { b.textContent = 'No se pudo descargar'; }
   };
-  $('expCopiar').onclick = async ev => {
-    const b = ev.target;
-    // sin sonido, como el resto de los botones de copiar del Radar
-    try { await navigator.clipboard.writeText(expTexto());
-      b.textContent = '✓ Copiado';
-      setTimeout(() => b.textContent = 'Copiar al portapapeles', 1600);
-    } catch(e) { b.textContent = 'No se pudo copiar'; }
-  };
+  // sin sonido, como el resto de los botones de copiar del Radar
+  $('expCopiar').onclick = ev => copiarBtn(ev.target, expTexto, {vuelta: 'Copiar al portapapeles'});
 };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirExportar(); };
 
@@ -4848,9 +4508,7 @@ $('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null
 $('scVer').onclick = scVerPropuesta;
 $('scCopiar').onclick = async e => {
   if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
-  try { await navigator.clipboard.writeText(scTexto());
-    e.target.textContent = '✓ Copiado'; setTimeout(() => e.target.textContent = 'Copiar para PPT', 1800);
-  } catch(err) { e.target.textContent = 'No se pudo copiar'; }
+  await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
 };
 $('scSalvar').onclick = () => {
   if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
@@ -4864,9 +4522,7 @@ $('scSalvar').onclick = () => {
 $('scGuardadas').onclick = () => {
   const l = scLeer();
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Propuestas guardadas</h3>
-      <div class="de">Quedan en este navegador. Al abrir una se vuelve a cargar el brief.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal('Propuestas guardadas', 'Quedan en este navegador. Al abrir una se vuelve a cargar el brief.')}
     <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}">
         <span class="nm"><b>${esc(x.cli || 'Sin cliente')}${x.camp ? ' · '+esc(x.camp) : ''}</b>
           <span>${x.ids.length} creadores · ${esc(x.fecha)}</span></span>
@@ -4908,8 +4564,7 @@ document.querySelectorAll('table.lst th[data-s]').forEach(th => th.onclick = () 
 // Tema con tres estados: sigue al sistema, o se fija claro/oscuro. Se recuerda.
 const TEMAS = ['auto','light','dark'];
 const TEMA_LBL = {auto:'Automático', light:'Claro', dark:'Oscuro'};
-let TEMA = (() => { try { return localStorage.getItem('radar_tema') || 'auto'; }
-                    catch(e) { return 'auto'; } })();
+let TEMA = store.getTexto('radar_tema') || 'auto';
 const pintarTema = () => {
   const r = document.documentElement;
   if (TEMA === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', TEMA);
@@ -4918,15 +4573,14 @@ const pintarTema = () => {
 $('bTema').onclick = e => {
   e.stopPropagation();
   TEMA = TEMAS[(TEMAS.indexOf(TEMA) + 1) % 3];
-  try { localStorage.setItem('radar_tema', TEMA); } catch(err) {}
+  store.setTexto('radar_tema', TEMA);
   pintarTema(); sfx('tick');
 };
 pintarTema();
 /* La preferencia de la entrada se declara antes del tutorial porque el menú la usa. */
 const INTRO_MODOS = ['siempre','dia','nunca'];
 const INTRO_LBL = {siempre:'Siempre', dia:'Una vez al día', nunca:'Nunca'};
-let INTRO_MODO = (() => { try { return localStorage.getItem('radar_intro_modo') || 'dia'; }
-                          catch(e) { return 'dia'; } })();
+let INTRO_MODO = store.getTexto('radar_intro_modo') || 'dia';
 const pintarIntroModo = () => { const e = $('introVal');
   if (e) e.textContent = INTRO_LBL[INTRO_MODO] || INTRO_LBL.dia; };
 
@@ -5377,7 +5031,7 @@ const tutAbrir = async (modo) => {
   TUT_MODO = modo || 'pregunta'; PREG_I = -1;
   $('tutw').classList.add('on'); sfx('abrir');
   if (TUT_MODO === 'recorrido') { TUT_I = -1; await tutIr(0); } else pregPintar();
-  try { localStorage.setItem('radar_tut', '1'); } catch(e){} };
+  store.setTexto('radar_tut', '1'); };
 const tutCerrar = () => { $('tutw').classList.remove('on'); sfx('cerrar'); };
 $('tutw').addEventListener('click', e => {
   const m = e.target.closest('[data-tutmodo]');
@@ -5407,7 +5061,7 @@ $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); }
 $('bIntroModo').onclick = e => {
   e.stopPropagation();
   INTRO_MODO = INTRO_MODOS[(INTRO_MODOS.indexOf(INTRO_MODO) + 1) % 3];
-  try { localStorage.setItem('radar_intro_modo', INTRO_MODO); } catch(err) {}
+  store.setTexto('radar_intro_modo', INTRO_MODO);
   pintarIntroModo(); sfx('tick');
 };
 pintarIntroModo();
@@ -5509,13 +5163,12 @@ const salirIntro = (() => { let hecho = false; return () => {
   // Por defecto la entrada se ve una vez al día: es la primera impresión, pero verla en cada
   // recarga cansa. Quien la quiera siempre, o no quiera verla nunca, lo elige desde el menú.
   const hoy = hoyISO();
-  const vistoHoy = (() => { try { return localStorage.getItem('radar_intro') === hoy; }
-                            catch(e) { return false; } })();
+  const vistoHoy = store.getTexto('radar_intro') === hoy;
   const vistoYa = INTRO_MODO === 'nunca' || (INTRO_MODO === 'dia' && vistoHoy);
   if (vistoYa) { const i = $('intro'); if (i) { i.style.transition = 'none'; i.remove(); } }
   else {
     introTexto();
-    try { localStorage.setItem('radar_intro', hoy); } catch(e) {}
+    store.setTexto('radar_intro', hoy);
     if (SON) { [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine')); }
     $('iSaltar').onclick = salirIntro;
     $('intro').addEventListener('click', salirIntro);
@@ -5528,8 +5181,9 @@ const salirIntro = (() => { let hecho = false; return () => {
 })();
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
-// directo, así que ve las variables de este módulo (P, tramoDe, CFG…); con minify: false el
-// bundler no las renombra. En producción la condición es falsa en tiempo de build y la línea
-// desaparece: un test revisa que dist/index.html no traiga __radar ni eval(. Ver "Cómo probar"
-// en CLAUDE.md.
+// directo, así que ve las variables de este módulo (P, CFG…) y lo que importa de calculo/ y ui/
+// (tramoDe, logStats, esc…); con minify: false el bundler no les cambia el nombre, y si dos
+// chocan, conserva el de este módulo. En producción la condición es falsa en tiempo de build y
+// la línea desaparece: un test revisa que dist/index.html no traiga __radar ni eval(. Ver
+// "Cómo probar" en CLAUDE.md.
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

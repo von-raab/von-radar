@@ -1,6 +1,6 @@
 // Test de humo de Vitest: que corra y que resuelva los módulos de src/ igual que el build.
-// tramoDe todavía no se puede importar: vive en main.js, que al importarse arranca el Radar
-// entero (DOM, localStorage). Cuando S13 lo saque a src/calculo/, sus tests van ahí.
+// Desde S13, lo que se sacó de main.js (tramoDe, logStats, esc…) tiene sus tests al lado de su
+// módulo, en src/calculo/ y src/ui/.
 // Las aserciones comparan números y booleanos: si fallan, el log no muestra datos de nadie.
 import { test, expect } from 'vitest';
 import datos from './datos/datos.json';

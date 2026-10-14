@@ -1,0 +1,67 @@
+// @ts-check
+// Scouting: a quién proponer para un brief. Recibe los candidatos que ya calzan con el brief
+// (eso lo filtra la vista) y elige, en orden, quiénes entran a la propuesta.
+import { alcanceEsperado } from './proyeccion.js';
+
+/** @typedef {import('./personas.js').Persona} Persona */
+/** @typedef {import('./proyeccion.js').CfgProyeccion} CfgProyeccion */
+
+/** Techo de la propuesta. */
+export const SC_TOPE = 40;
+/** Lista corta y trabajable: el canje nunca pasa de acá. */
+export const SC_TOPE_CANJE = 12;
+
+/**
+ * Lo que se le paga a un creador: su tarifa declarada, o el costo por creador de Ajustes.
+ * @param {Persona} p
+ * @param {CfgProyeccion} cfg
+ * @returns {number}
+ */
+export const costoDe = (p, cfg) => (p.contacto?.tarifa || cfg.costo_creador || 0);
+
+/**
+ * Los ids que entran a la propuesta, en orden.
+ * Con presupuesto, el que cobra compite por alcance por peso hasta agotarlo, y después entra
+ * el canje (costo 0) por alcance, hasta SC_TOPE_CANJE. Sin presupuesto, canje puro: todos por
+ * alcance, hasta SC_TOPE_CANJE. Nunca más de SC_TOPE.
+ * @param {Persona[]} candidatos los que calzan con el brief
+ * @param {{pres: number, pz: number}} brief presupuesto (0 si no hay) y piezas por creador
+ * @param {CfgProyeccion} cfg
+ * @returns {string[]}
+ */
+export const seleccionar = (candidatos, brief, cfg) => {
+  const costo = (/** @type {Persona} */ p) => costoDe(p, cfg);
+  // alcance con la ventaja de siempre: a favor de quien ya se puede despachar y de quien tiene
+  // métricas medidas. Alcance y alcance por peso son escalas distintas (miles contra centésimas)
+  // y no se pueden ordenar juntas: mezclarlas dejaba a los que cobran siempre al final.
+  const puntaje = (/** @type {Persona} */ p) =>
+    (alcanceEsperado(p, cfg) || 0) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
+  const porPeso = (/** @type {Persona} */ p) => puntaje(p) / costo(p);
+  /** @type {string[]} */
+  const sel = [];
+  let gasto = 0;
+  if (brief.pres > 0) {
+    // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
+    const pagados = candidatos.filter(p => costo(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
+    for (const p of pagados) {
+      const c = costo(p) * brief.pz;
+      if (gasto + c > brief.pres) continue;
+      gasto += c; sel.push(p.id);
+      if (sel.length >= SC_TOPE) break;
+    }
+    // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
+    // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
+    const canje = candidatos.filter(p => costo(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
+    for (const p of canje.slice(0, SC_TOPE_CANJE)) {
+      if (sel.length >= SC_TOPE) break;
+      sel.push(p.id);
+    }
+  } else {
+    // canje puro: todos compiten por alcance y la tarifa declarada no penaliza a nadie
+    for (const p of [...candidatos].sort((a,b) => puntaje(b) - puntaje(a))) {
+      sel.push(p.id);
+      if (sel.length >= SC_TOPE_CANJE) break;
+    }
+  }
+  return sel;
+};

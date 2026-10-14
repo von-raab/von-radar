@@ -1,0 +1,99 @@
+// Proyección de una campaña: alcance esperado por persona y los números del paso 3 de "Crear
+// campaña". Personas y benchmarks inventados.
+import { describe, test, expect } from 'vitest';
+import { segFactor, alcanceEsperado, proyectar } from './proyeccion.js';
+
+const cfg = { imp_seg_INSTA: 0.2, imp_seg_TIK_TOK: 0.1, emv_imp: 50, activacion: 0.5,
+  costo_creador: 1000, costo_producto: 500 };
+
+// Las fórmulas por defecto, escritas a mano: proyectar recibe cómo calcular cada una.
+const calc = (k, v) => {
+  switch (k) {
+    case 'impresiones': return v.seguidores * v.alcance * v.piezas;
+    case 'emv': return v.impresiones * v.emv_imp;
+    case 'emv_esperado': return v.emv * v.activacion;
+    case 'costo_total': return (v.costo_creador + v.costo_producto) * v.creadores;
+    case 'roi': return v.emv_esperado / v.costo_total;
+    case 'cpm': return v.costo_total / v.impresiones * 1000;
+  }
+  throw new Error('fórmula desconocida: ' + k);
+};
+
+describe('segFactor', () => {
+  test('sin seguidores editados, o con una sola cuenta, no reparte nada', () => {
+    expect(segFactor({ seg: 80000, cuentas: [{ seg: 10000 }, { seg: 30000 }] })).toBe(1);
+    expect(segFactor({ editado: ['seg'], seg: 80000, cuentas: [{ seg: 10000 }] })).toBe(1);
+    expect(segFactor({ editado: ['nom'], seg: 80000, cuentas: [{ seg: 10000 }, { seg: 30000 }] })).toBe(1);
+  });
+  test('con el total editado y varias cuentas, reparte a prorrata', () => {
+    expect(segFactor({ editado: ['seg'], seg: 80000, cuentas: [{ seg: 10000 }, { seg: 30000 }] })).toBe(2);
+  });
+  test('si las cuentas no traen seguidores, no inventa un factor', () => {
+    expect(segFactor({ editado: ['seg'], seg: 80000, cuentas: [{ seg: 0 }, {}] })).toBe(1);
+  });
+});
+
+describe('alcanceEsperado', () => {
+  test('suma seguidores por el alcance de cada red', () => {
+    const p = { cuentas: [{ red: 'INSTA', seg: 10000 }, { red: 'TIK_TOK', seg: 20000 }] };
+    expect(alcanceEsperado(p, cfg)).toBe(4000);   // 10.000·0,2 + 20.000·0,1
+  });
+  test('una red sin benchmark no suma, y sin nada que sumar es null', () => {
+    expect(alcanceEsperado({ cuentas: [{ red: 'YOUTUBE', seg: 10000 }, { red: 'INSTA', seg: 1000 }] }, cfg)).toBe(200);
+    expect(alcanceEsperado({ cuentas: [{ red: 'YOUTUBE', seg: 10000 }] }, cfg)).toBeNull();
+    expect(alcanceEsperado({ cuentas: [{ red: 'INSTA', seg: 0 }] }, cfg)).toBeNull();
+  });
+  test('usa los seguidores editados repartidos entre las cuentas', () => {
+    const p = { editado: ['seg'], seg: 60000, cuentas: [{ red: 'INSTA', seg: 10000 }, { red: 'TIK_TOK', seg: 20000 }] };
+    expect(alcanceEsperado(p, cfg)).toBe(8000);
+  });
+});
+
+describe('proyectar', () => {
+  const pid = new Map([
+    ['a', { id: 'a', cuentas: [{ red: 'INSTA', seg: 10000 }, { red: 'TIK_TOK', seg: 20000 }] }],
+    ['b', { id: 'b', cuentas: [{ red: 'INSTA', seg: 5000 }] }],
+  ]);
+  const sel = new Map([['a', 2], ['b', 1]]);   // id → piezas
+
+  test('impresiones, EMV, costo y retorno con las piezas de cada uno', () => {
+    expect(proyectar(sel, pid, { red: '', costo: 0 }, cfg, calc)).toEqual({
+      n: 2, cuentas: 3, seg: 35000,
+      imp: 9000,                // 10.000·0,2·2 + 20.000·0,1·2 + 5.000·0,2·1
+      emv: 450000, act: 0.5, impR: 4500, emvR: 225000,
+      costoTot: 3000,           // (1.000 + 500) · 2 creadores
+      roi: 75,
+      cpm: 3000 / 9000 * 1000,
+    });
+  });
+
+  test('con una red elegida, solo cuentan las cuentas de esa red', () => {
+    const r = proyectar(sel, pid, { red: 'INSTA', costo: 0 }, cfg, calc);
+    expect([r.cuentas, r.seg, r.imp]).toEqual([2, 15000, 5000]);
+  });
+
+  test('el costo por creador del brief manda sobre el de la configuración', () => {
+    expect(proyectar(sel, pid, { red: '', costo: 2000 }, cfg, calc).costoTot).toBe(5000);
+  });
+
+  test('una red sin benchmark propio usa el de Instagram', () => {
+    const yt = new Map([['y', { id: 'y', cuentas: [{ red: 'YOUTUBE', seg: 1000 }] }]]);
+    expect(proyectar(new Map([['y', 1]]), yt, { red: '', costo: 0 }, cfg, calc).imp).toBe(200);
+  });
+
+  test('alguien que ya no está en la base no suma alcance', () => {
+    const r = proyectar(new Map([['b', 1], ['fantasma', 3]]), pid, { red: '', costo: 0 }, cfg, calc);
+    expect([r.cuentas, r.seg, r.imp]).toEqual([1, 5000, 1000]);
+  });
+
+  test('sin costo no hay retorno, y sin impresiones no hay CPM', () => {
+    const gratis = { ...cfg, costo_creador: 0, costo_producto: 0 };
+    expect(proyectar(sel, pid, { red: '', costo: 0 }, gratis, calc).roi).toBeNull();
+    expect(proyectar(new Map(), pid, { red: '', costo: 0 }, cfg, calc).cpm).toBeNull();
+  });
+
+  test('sin tasa de activación se supone que publican todos', () => {
+    const r = proyectar(sel, pid, { red: '', costo: 0 }, { ...cfg, activacion: 0 }, calc);
+    expect([r.act, r.impR]).toEqual([1, 9000]);
+  });
+});

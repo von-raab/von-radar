@@ -1,0 +1,161 @@
+// Personas: tramos y la fusión de plantillas de una misma persona. Las personas de acá son
+// inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
+import { describe, test, expect } from 'vitest';
+import { normU0, tramoDe, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas } from './personas.js';
+
+describe('normU0', () => {
+  test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
+    expect(normU0('  @@Ana.Prueba/ ')).toBe('ana.prueba');
+    expect(normU0('beto//')).toBe('beto');
+  });
+  test('sin usuario da texto vacío', () => {
+    expect(normU0(null)).toBe('');
+    expect(normU0(undefined)).toBe('');
+  });
+});
+
+describe('tramoDe', () => {
+  test('corta en 10 mil, 100 mil y un millón de seguidores', () => {
+    expect([9999, 10000, 99999, 100000, 999999, 1e6].map(tramoDe))
+      .toEqual(['Nano', 'Micro', 'Micro', 'Macro', 'Macro', 'Celebrity']);
+  });
+  test('sin seguidores es Nano', () => {
+    expect([0, null, undefined].map(tramoDe)).toEqual(['Nano', 'Nano', 'Nano']);
+  });
+});
+
+describe('las constantes de tramo', () => {
+  test('TRAMO_ORDEN va de menor a mayor, en el mismo orden que los cortes', () => {
+    expect([1, 1e4, 1e5, 1e6].map(tramoDe)).toEqual(TRAMO_ORDEN);
+  });
+  test('cada tramo tiene su nombre de agencia y su color de carta', () => {
+    expect(TRAMO_ORDEN.map(t => TRAMO_LBL[t]))
+      .toEqual(['Nano-influencer', 'Micro-influencer', 'Macro-influencer', 'Celebrity']);
+    expect(TRAMO_ORDEN.map(t => TIER[t])).toEqual(['bronce', 'plata', 'oro', 'elite']);
+  });
+});
+
+// Dos plantillas medidas de la misma persona: Instagram con 30 mil y TikTok con 10 mil.
+const insta = () => ({
+  id: 'a1', u: 'ana', sc: 0, seg: 30000, er: 0.04, likes: 1000, coms: 50, score: 0.8, muj: 0.6,
+  er_decl: 0, foto: 'foto-a', activado: 1,
+  cuentas: [{ red: 'INSTA', u: 'ana', seg: 30000 }],
+  edades: [0, 0.5, 0.5, 0, 0, 0],
+  paises: [['CL', 0.8], ['AR', 0.2]],
+  ciudades: [['Santiago', 1]],
+  hist: [{ c: 'camp1', act: 1, pub: 2, imp: 100, emv: 10, redes: ['INSTA'] }],
+  marcas: [{ marca: 'M1', piezas: 1, emv: 5, ultima: '2026-01-01' }],
+  clientes: ['C1'],
+  top_posts: [{ impresiones: 10 }, { impresiones: 30 }],
+  contacto: { email: 'a@ejemplo.cl', comuna: 'Comuna A' },
+});
+const tiktok = () => ({
+  id: 'b1', u: '@Ana/', sc: 0, seg: 10000, er: 0.08, likes: 200, coms: 10, score: 0.4, muj: 0.2,
+  er_decl: 1, nom: 'Ana Prueba', invitada: 1,
+  cuentas: [{ red: 'TIK_TOK', u: 'ana', seg: 10000 }],
+  edades: [1, 0, 0, 0, 0, 0],
+  paises: [['CL', 0.4], ['PE', 0.6]],
+  hist: [{ c: 'camp1', act: 0, pub: 1, imp: 50, emv: 5, redes: ['TIK_TOK'] }, { c: 'camp2', act: 1 }],
+  marcas: [{ marca: 'M1', piezas: 2, emv: 7, ultima: '2026-03-01' }],
+  clientes: ['C1', 'C2'],
+  top_posts: [{ impresiones: 20 }],
+  contacto: { email: 'b@ejemplo.cl', telefono: '+56 9 0000 0000' },
+});
+
+describe('fundirPersonas', () => {
+  test('la base es la medida con más seguidores, aunque llegue segunda', () => {
+    const p = fundirPersonas([tiktok(), insta()]);
+    expect(p.id).toBe('a1');
+    expect(p.ids).toEqual(['a1', 'b1']);
+    expect(p.foto).toBe('foto-a');
+    expect(p.fundida).toBe(2);
+  });
+
+  test('suma los seguidores de las cuentas y recalcula el tramo con ese total', () => {
+    const p = fundirPersonas([insta(), tiktok()]);
+    expect(p.redes).toEqual(['INSTA', 'TIK_TOK']);
+    expect(p.seg).toBe(40000);
+    expect(p.tramo).toBe('Micro');
+    expect(p.tramo_lbl).toBe('MICRO-INFLUENCER');
+  });
+
+  test('una misma cuenta repetida en dos plantillas cuenta una sola vez', () => {
+    const otra = { ...tiktok(), cuentas: [{ red: 'INSTA', u: '@ANA', seg: 30000 }] };
+    const p = fundirPersonas([insta(), otra]);
+    expect(p.cuentas).toHaveLength(1);
+    expect(p.seg).toBe(30000);
+  });
+
+  test('engagement, likes y audiencia se ponderan por seguidores', () => {
+    const p = fundirPersonas([insta(), tiktok()]);
+    expect(p.er).toBeCloseTo(0.05, 12);          // (0,04·30k + 0,08·10k) / 40k
+    expect(p.likes).toBeCloseTo(800, 9);         // (1000·30k + 200·10k) / 40k
+    expect(p.muj).toBeCloseTo(0.5, 12);
+    expect(p.edades.map(v => +v.toFixed(4))).toEqual([0.25, 0.375, 0.375, 0, 0, 0]);
+    expect(p.edad_top).toBe('18-24');            // empate 18-24 / 25-34: gana el primero
+    expect(p.paises.map(([k, v]) => [k, +v.toFixed(4)])).toEqual([['CL', 0.7], ['AR', 0.15], ['PE', 0.15]]);
+    expect(p.ciudades).toEqual([['Santiago', 1]]);
+  });
+
+  test('el engagement declarado solo queda si todas lo declaran', () => {
+    expect(fundirPersonas([insta(), tiktok()]).er_decl).toBe(0);
+    expect(fundirPersonas([{ ...insta(), er_decl: 1 }, tiktok()]).er_decl).toBe(1);
+  });
+
+  test('una ficha de scouting aporta cuentas y seguidores, pero no métricas', () => {
+    const ficha = { id: 'c1', u: 'ana', sc: 1, seg: 500000, er: 0.5, muj: 0.9,
+      cuentas: [{ red: 'YOUTUBE', u: 'ana', seg: 500000 }] };
+    const p = fundirPersonas([ficha, insta()]);
+    expect(p.id).toBe('a1');
+    expect(p.sc).toBe(0);
+    expect(p.seg).toBe(530000);
+    expect(p.tramo).toBe('Macro');
+    expect(p.er).toBeCloseTo(0.04, 12);
+    expect(p.muj).toBeCloseTo(0.6, 12);
+    expect(p.er_dudoso).toBe(0);
+  });
+
+  test('si todas son fichas de scouting, las métricas salen de todas', () => {
+    const a = { id: 'a', u: 'beto', sc: 1, seg: 10000, er: 0.02, cuentas: [{ red: 'INSTA', u: 'beto', seg: 10000 }] };
+    const b = { id: 'b', u: 'beto', sc: 1, seg: 30000, er: 0.06, cuentas: [{ red: 'TIK_TOK', u: 'beto', seg: 30000 }] };
+    const p = fundirPersonas([a, b]);
+    expect(p.sc).toBe(1);
+    expect(p.er).toBeCloseTo(0.05, 12);
+  });
+
+  test('una plantilla medida con engagement sobre 25 % deja a la persona a revisar', () => {
+    expect(fundirPersonas([insta(), { ...tiktok(), er: 0.3 }]).er_dudoso).toBe(1);
+    expect(fundirPersonas([insta(), { ...tiktok(), er: 0.25 }]).er_dudoso).toBe(0);
+  });
+
+  test('junta el historial de campañas por código, y las marcas por nombre', () => {
+    const p = fundirPersonas([insta(), tiktok()]);
+    expect(p.hist).toEqual([
+      { c: 'camp1', act: 1, pub: 3, imp: 150, emv: 15, redes: ['INSTA', 'TIK_TOK'] },
+      { c: 'camp2', act: 1, redes: [] },
+    ]);
+    expect(p.n_camp).toBe(2);
+    expect(p.marcas).toEqual([{ marca: 'M1', piezas: 3, emv: 12, ultima: '2026-03-01' }]);
+    expect(p.clientes).toEqual(['C1', 'C2']);
+    expect(p.top_posts.map(x => x.impresiones)).toEqual([30, 20, 10]);
+  });
+
+  test('en el contacto manda la base; lo que falta se completa con las otras', () => {
+    const p = fundirPersonas([insta(), tiktok()]);
+    expect(p.contacto).toEqual({ email: 'a@ejemplo.cl', comuna: 'Comuna A', telefono: '+56 9 0000 0000' });
+    expect(p.nom).toBe('Ana Prueba');
+    expect(p.activado).toBe(1);
+    expect(p.invitada).toBe(1);
+  });
+
+  test('no toca las plantillas que recibe', () => {
+    const a = insta(), b = tiktok();
+    fundirPersonas([a, b]);
+    expect(a).toEqual(insta());
+    expect(b).toEqual(tiktok());
+  });
+});
+
+test('EDADES son los seis rangos de la audiencia, de menor a mayor', () => {
+  expect(EDADES).toEqual(['13-17', '18-24', '25-34', '35-44', '45-64', '65+']);
+});

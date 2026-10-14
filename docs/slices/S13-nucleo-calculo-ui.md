@@ -54,3 +54,41 @@ Cada función pública lleva un tipo JSDoc. Activa `checkJs` (con `jsconfig.json
 
 ## Riesgo de conflicto
 Alto: mueve mucho código de `main.js`. Se lanza solo.
+
+## Notas de ejecución
+- **Módulos:** `src/calculo/`: `personas.js`, `engagement.js`, `estadistica.js`, `scouting.js`, `proyeccion.js`,
+  `formulas.js` y `rut.js`, con `// @ts-check`, JSDoc y `jsconfig.json` (`checkJs` y `strictNullChecks`, sin las
+  librerías del DOM). `npx -p typescript tsc -p src/calculo/jsconfig.json` da 0 errores; no corre en la CI, para no
+  sumar dependencias. `src/ui/`: `formato.js`, `fechas.js`, `store.js`, `copiar.js` y `modal.js`. `main.js` pasa
+  de ~5.500 a ~5.200 líneas.
+- **Firmas:** `fitER(personas, cfg)` y `proyectar(sel, personas, brief, cfg, calc)` quedan puras en `calculo/`, y
+  `main.js` conserva `fitER()` (con su caché) y `proyectar()` (lee la pantalla) con el nombre de siempre, porque
+  los usan los E2E y el resto del código. `alcEsp(p)` sigue en `main.js` sobre `alcanceEsperado(p, cfg)`;
+  `scProponer` llama a `seleccionar(candidatos, brief, cfg)`; `costoDe` es el `scCosto` puro; `erOkDe` recibe la
+  configuración. Se movieron también `p0` y `clpk`, y se fueron los duplicados `EDADES0` y `TRAMO_LBL0`.
+  `TRAMO_ORDEN` reemplaza a `TRAMOS_Q` y a `TR_ORD` (que se usa dado vuelta).
+- **Puente de pruebas:** sin cambios. Lo que usan los E2E se importa con su nombre; en el build, Rolldown conserva
+  los nombres de `main.js` (el módulo con el eval) y, si chocan, renombra los del otro módulo (`fitER$1`).
+- **13.4:** `evaluar` (un tokenizador y un parser recursivo) reemplaza a `new Function`; `grep -c "new Function" -r src`
+  da 0. El evaluador viejo queda tal cual en `pruebas/formulas-viejo.mjs`, fuera de `src/`, solo para comparar. Las
+  6 fórmulas por defecto con 500 juegos de valores y 32 editadas con 200 dan el mismo número, bit a bit. Además, en
+  1,86 millones de fórmulas armadas al azar, cuando los dos aceptan dan siempre lo mismo; el nuevo acepta de más
+  solo la notación científica, y rechaza lo que el viejo aceptaba por ser JavaScript: `--x` (un decremento), `x--`,
+  la coma, octales como `010`, comentarios `//`, paréntesis que cerraban el envoltorio, propiedades (`a.b`) y
+  funciones sin llamar. Acepta `%` y `**`, como el viejo, aunque la pantalla no los nombre. Los avisos de carácter
+  no permitido, variable desconocida y resultado que no es número son los mismos; el de fórmula mal escrita ahora
+  está en español.
+- **store:** reemplaza 38 de los 51 accesos directos: los pares Leer/Guardar de configuración, personalidad, altas, ediciones,
+  audiencia, noticias, propuestas, campañas, fórmulas, uso y equipo; tema, sonido, tendencias, entrada y tutorial;
+  y el resumen y el paquete del exportador. Quedan directos las dos migraciones de una vez y la lista de claves
+  del exportador (`Object.keys(localStorage)`).
+- **copiarBtn y cabeceraModal:** el doc hablaba de 4 botones de copiar; había 7 con el mismo patrón y se
+  reemplazaron todos, con sus textos y tiempos. Las cabeceras eran 7; dos (el panel del "?" y exportar) no estiraban
+  el título y siguen igual (`ancho: false`).
+- **Tests:** 185 unitarios nuevos (155 de `calculo/` y 30 de `ui/`), más los 2 de humo. 26 mutaciones de prueba:
+  todas las atrapan los tests salvo una, que mostró un chequeo que sobraba en `evaluar` (se sacó).
+- **Lint:** de 68 avisos a 23. Se fueron los `catch(e)` de `localStorage` y de los botones de copiar.
+- **Verificación:** los 150 E2E pasan sin cambiar aserciones. Además se comparó el build de `main` con el de la
+  rama: texto de las 8 vistas, Configuración con la vista previa de las fórmulas, 6 modales, 7 paneles del "?", 4
+  propuestas de scouting, 3 proyecciones, la estadística y 3 botones de copiar (portapapeles y texto del botón).
+  Todo idéntico, y la consola sin errores.
