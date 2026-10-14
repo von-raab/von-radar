@@ -13,7 +13,7 @@ const ac = () => {
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
     return AC;
-  } catch(e) { return null; }
+  } catch { return null; }
 };
 // una nota con envolvente, para que no chasquee al empezar ni al cortar
 export const nota = (f, t0, dur, vol = .06, tipo = 'sine') => {

@@ -7,7 +7,7 @@ import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { rutValido } from '../calculo/rut.js';
-import { normU0, tramoDe, TRAMO_LBL, TIER } from '../calculo/personas.js';
+import { normU0, tramoDe, TIER } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, USO, usoGuardar, prepararPersona, agregarPersona } from '../estado.js';
 import { render, primeraPagina } from './creadores.js';
@@ -91,13 +91,13 @@ export const manAPersona = m => {
     cuentas: [{red, u, link: (LINK_RED[red] || LINK_RED.TIK_TOK)(u), seg, er, posts: null,
       likes: null, coms: null, score: null, muj: null, tramo: tr, sc: 1,
       edades: [null,null,null,null,null,null], paises: [], ciudades: []}],
-    redes: [red], seg, tramo: tr, tramo_lbl: (TRAMO_LBL[tr]||'').toUpperCase(),
+    redes: [red], seg, tramo: tr,
     er, er_decl: er != null ? 1 : 0, likes: null, coms: null, score: null, muj: null,
     edades: [null,null,null,null,null,null], edad_top: null, paises: [], ciudades: [],
     comuna: m.comuna || null, posts_tot: null, n_camp: 0, emv_hist: null,
     activado: 0, invitada: 0, tiene_email: m.email ? 1 : 0,
     ficha_envio: (m.rut && m.direccion && m.telefono) ? 1 : 0, tiene_agente: 0,
-    fee: m.tarifa ? +m.tarifa : null, labels: null, d_seg: null, d_er: null,
+    labels: null, d_seg: null, d_er: null,
     marcas: [], clientes: [], hist: [], top_posts: [], contacto};
 };
 // Hasta S3 el engagement del alta y el del editor eran campos numéricos con la regla "sobre 1 es
@@ -113,7 +113,7 @@ const migrarErV2 = () => {
   try {
     if (localStorage.getItem('radar_er_v2') !== null) return;
     localStorage.setItem('radar_er_v2', '1');
-  } catch (e) { return; }
+  } catch { return; }
   // Solo se convierte lo que tiene la forma que guardaba el campo numérico viejo: dígitos con punto
   // decimal y, a lo más, notación científica. Lo que trae coma o % ya se escribió con la regla
   // nueva, y lo vacío o lo que no es un número queda como estaba.
@@ -127,7 +127,7 @@ const migrarErV2 = () => {
       man.forEach(m => { if (m.er) m.er = aPct(m.er); });
       localStorage.setItem('radar_manuales', JSON.stringify(man));
     }
-  } catch (e) {}
+  } catch {}
   try {
     const ed = JSON.parse(localStorage.getItem('radar_edits') || '{}') || {};
     const conEr = Object.keys(ed).filter(id => ed[id] && ed[id].erpct);
@@ -135,7 +135,7 @@ const migrarErV2 = () => {
       conEr.forEach(id => { ed[id].erpct = aPct(ed[id].erpct); });
       localStorage.setItem('radar_edits', JSON.stringify(ed));
     }
-  } catch (e) {}
+  } catch {}
 };
 
 export const abrirAlta = () => {
@@ -228,7 +228,7 @@ const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nich
 // alguien, porque después p ya trae lo editado encima y el original se pierde: lo necesitan
 // el "en la base:" del editor y la vuelta atrás cuando se vacía un campo. erOk no va en la
 // copia: depende del tope de la configuración, que puede cambiar después, y se recalcula.
-const ED_PISA = ['foto','nom','u','ini','seg','tramo','tramo_lbl','tier','er','er_decl',
+const ED_PISA = ['foto','nom','u','ini','seg','tramo','tier','er','er_decl',
   'comuna','ficha_envio','tiene_email'];
 const edOriginales = p => {
   if (!p._orig) {
@@ -269,7 +269,7 @@ export const aplicarEdit = p => {
   if (e.nom) { p.nom = e.nom; p.contacto.nombre_ficha = e.nom; }
   if (e.u) { p.u = e.u; p.ini = (e.u.replace(/[^a-z0-9]/gi,'').slice(0,2) || '?').toUpperCase(); }
   if (e.seg != null && e.seg !== '') {
-    p.seg = +e.seg; p.tramo = tramoDe(p.seg); p.tramo_lbl = (TRAMO_LBL[p.tramo]||'').toUpperCase();
+    p.seg = +e.seg; p.tramo = tramoDe(p.seg);
     p.tier = TIER[p.tramo] || 'bronce';
     // Con una sola cuenta el valor editado es el de esa cuenta. Con varias redes sumadas no
     // hay cómo repartirlo, así que manda como total y cada red queda con lo que trae la base.
@@ -314,7 +314,7 @@ const migrarIdsFundidos = () => {
     let tocado = false;
     props.forEach(x => { if (Array.isArray(x.ids)) x.ids = x.ids.map(id => { if (mapa[id]) { tocado = true; return mapa[id]; } return id; }); });
     if (tocado) localStorage.setItem('radar_propuestas', JSON.stringify(props));
-  } catch (err) {}
+  } catch {}
 };
 
 // ---------- redimensionar la foto en el navegador ----------

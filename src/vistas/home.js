@@ -67,8 +67,6 @@ export const pintarHome = () => {
   const porSeg = [...P].sort((a,b) => (b.seg||0)-(a.seg||0)).slice(0,6);
   const porEr  = [...P].filter(p => p.erOk && !p.er_decl).sort((a,b) => (b.er||0)-(a.er||0)).slice(0,6);
   const porEmv = [...P].filter(p => p.emv_hist).sort((a,b) => b.emv_hist-a.emv_hist).slice(0,6);
-  const porCre = [...P].map(p => ({p, t: tend(p,'seg')})).filter(x => x.t)
-    .sort((a,b) => b.t.v - a.t.v).slice(0,6);
 
   $('hTops').innerHTML = `
     <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
@@ -79,20 +77,10 @@ export const pintarHome = () => {
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
         : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
 
-  const porTramo = [...TRAMO_ORDEN].reverse().map(k => [k, P.filter(p => p.tramo === k).length]);
-  const maxT = Math.max(...porTramo.map(x => x[1]), 1);
-  const porRed = Object.keys(RED).map(r => [r, P.filter(p => p.redes.includes(r)).length])
-    .filter(x => x[1]).sort((a,b) => b[1]-a[1]);
-  const maxR = Math.max(...porRed.map(x => x[1]), 1);
-  const ciu = Object.entries(P.reduce((a,p) => { const c = p.ciudades?.[0]?.[0];
-    if (c) a[c] = (a[c]||0)+1; return a; }, {})).sort((a,b) => b[1]-a[1]).slice(0,6);
-  const maxC = Math.max(...ciu.map(x => x[1]), 1);
-
   // ---- bloque estratégico: dónde está la plata ----
   const EF = (M.eficiencia||[]).slice().sort((a,b) =>
     (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
   const maxEfi = Math.max(...EF.map(x => x.emv/(x.seguidores||1)), 0.0001);
-  const noPub = M.sin_publicar || 0;
   const ER2 = M.eficiencia_red || [];
   const maxRed = Math.max(...ER2.map(x => x.emv/(x.piezas||1)), 1);
   // Cuántas veces rinde más la primera categoría que la última. Si la última no generó EMV, el

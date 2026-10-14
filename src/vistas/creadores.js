@@ -72,13 +72,10 @@ export const badges = p => {
 };
 
 /* ================= BÚSQUEDA ================= */
-// ciudadesTop, comunasTop y las etiquetas (ETQ) se calculan al importar el módulo, con la base
+// ciudadesTop y las etiquetas (ETQ) se calculan al importar el módulo, con la base
 // recién fundida: antes de que entren los manuales, como cuando todo estaba en main.js.
 export const ciudadesTop = Object.entries(P.reduce((a,p) => {
   const c = p.ciudades?.[0]?.[0]; if (c) a[c] = (a[c]||0)+1; return a; }, {}))
-  .sort((a,b) => b[1]-a[1]).map(x => x[0]);
-const comunasTop = Object.entries(P.reduce((a,p) => {
-  if (p.comuna) a[p.comuna] = (a[p.comuna]||0)+1; return a; }, {}))
   .sort((a,b) => b[1]-a[1]).map(x => x[0]);
 const ETQ = [
   ...Object.keys(RED).filter(r => P.some(p => p.redes.includes(r)))
@@ -111,15 +108,11 @@ export const filtrar = () => {
     }
     if (F.red.size    && !p.redes.some(r => F.red.has(r))) return false;
     if (F.tramo.size  && !F.tramo.has(p.tramo)) return false;
-    if (F.ciudad.size && !F.ciudad.has(p.ciudades?.[0]?.[0])) return false;
-    if (F.comuna.size && !F.comuna.has(p.comuna)) return false;
     if (F.comunaSel && p.comuna !== F.comunaSel) return false;
     if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
     if (F.flag.has('act')   && !p.activado) return false;
     if (F.flag.has('nuevo') && p.activado) return false;
     if (F.flag.has('ficha') && !p.ficha_envio) return false;
-    if (F.flag.has('medido') && p.sc) return false;
-    if (F.flag.has('solof')  && !p.sc) return false;
     return true;
   });
 };
@@ -131,8 +124,7 @@ const POR_PAGINA = 40;
 let PAG = 1;
 export const render = () => {
   let r = filtrar();
-  const hay = F.q || F.red.size || F.tramo.size || F.ciudad.size || F.flag.size
-              || F.comuna.size || F.comunaSel || F.nichoSel;
+  const hay = F.q || F.red.size || F.tramo.size || F.flag.size || F.comunaSel || F.nichoSel;
   if (F.orden === 'u') r.sort((a,b) => (a.u||'').localeCompare(b.u||'','es'));
   else r.sort((a,b) => ORD[F.orden](a) - ORD[F.orden](b));
   ULT = r;

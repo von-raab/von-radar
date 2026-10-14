@@ -39,7 +39,6 @@ export const P = (() => {
     g.get(k).push(p); });
   const out = orden.map(k => { const gr = g.get(k);
     return gr.length === 1 ? gr[0] : fundirPersonas(gr); });
-  M.fundidas = out.filter(p => p.fundida).length;
   M.n_personas = out.length;
   M.n_cuentas = out.reduce((a, p) => a + p.cuentas.length, 0);
   M.n_medidos = out.filter(p => !p.sc).length;
@@ -92,8 +91,8 @@ recalcER();
 export const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
 
 // Los filtros de la búsqueda (Creadores). Los cambian también el alta, el inventario y Kal.AI.
-export const F = {q:'', red:new Set(), tramo:new Set(), ciudad:new Set(), comuna:new Set(),
-           flag:new Set(), orden:'seg', comunaSel:'', nichoSel:''};
+export const F = {q:'', red:new Set(), tramo:new Set(), flag:new Set(), orden:'seg',
+           comunaSel:'', nichoSel:''};
 
 // ajuste tamaño→engagement de toda la base: se calcula a pedido y depende de CFG.er_tope, así
 // que invalidarCachesER lo bota al guardar o restablecer la configuración
