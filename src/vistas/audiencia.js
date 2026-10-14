@@ -11,6 +11,7 @@ import { tend, flecha } from '../ui/tendencias.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { ER_BINS, erBin, percentilEmp } from '../calculo/engagement.js';
 import { P, PID, CFG, invalidarFitER } from '../estado.js';
+import { invalidarUniversos } from './estadistica.js';
 
 const bandera = iso => !iso || iso.length !== 2 ? '' :
   String.fromCodePoint(...[...iso.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0)));
@@ -64,7 +65,7 @@ export const erBase = () => {
   return ER_BASE;
 };
 // El histograma y el ajuste del duelo se calculan con el tope vigente: si cambia, sobran.
-export const invalidarCachesER = () => { invalidarFitER(); ER_BASE = undefined; };
+export const invalidarCachesER = () => { invalidarFitER(); invalidarUniversos(); ER_BASE = undefined; };
 // null sin valor o con la base vacía: contra nada no se puede estar "sobre el 0%"
 export const erPercentil = v => percentilEmp(v, erBase().todos);
 

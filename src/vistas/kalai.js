@@ -9,7 +9,7 @@ import { KAL } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
 import { M, B, P, CFG, F, fitER, erEsperado } from '../estado.js';
-import { VARS, Z } from './estadistica.js';
+import { universo, Z } from './estadistica.js';
 import { render, primeraPagina, sincronizarTags } from './creadores.js';
 
 // Kal habla en primera persona y va SEÑALANDO: cada paso ilumina el elemento del que habla y
@@ -157,7 +157,7 @@ export const PREG = [
        a esos hay que mirarlos con lupa antes de proponerlos.`; }},
 
   {q:'¿Cuánto puedo pagarle a un micro?', pose:'lupa', ir:'est',
-   r: () => { const st = logStats(VARS.piezas.imp_seg.f().filter(x => x.tramo === 'Micro').map(x => x.v));
+   r: () => { const st = logStats(universo('imp_seg').filter(x => x.tramo === 'Micro').map(x => x.v));
      if (st.corto) return `No tengo suficientes piezas medidas de micro-influencers para darte un
        número honesto. Con las que hay, cualquier precio sería una apuesta.`;
      const z = Z[0.75] ?? 0.6745, alc = Math.exp(st.mu - z*st.sg);

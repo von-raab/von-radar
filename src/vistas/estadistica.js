@@ -10,7 +10,7 @@ import { sfx } from '../ui/sonido.js';
 import { percentilEmp } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { Phi, mediana, logStats, ajusteLineal } from '../calculo/estadistica.js';
-import { B, M, P, CFG } from '../estado.js';
+import { B, M, P, CFG, versionP } from '../estado.js';
 import { inventarioHTML } from './home.js';
 import { grafico, engancharGraficos } from '../ui/graficos.js';
 
@@ -76,6 +76,21 @@ const COLOR_Q = {Nano:'var(--q1)', Micro:'var(--q2)', Macro:'var(--q4)',
 // La fuente ya no se elige: se deduce de la variable. Las de cuenta salen de toda la base;
 // el alcance y el EMV solo existen para piezas publicadas, porque solo se reportan
 // impresiones de las publicaciones que estuvieron dentro de una campaña nuestra.
+// Los universos de las variables se arman recorriendo la base (~13 mil cuentas) y no cambian al
+// mover un filtro, los seguidores o el costo: se guardan por variable y se botan si cambia el
+// tope de engagement (CFG.er_tope), si cambian las personas (versionP) o con invalidarUniversos,
+// que invalidarCachesER llama al guardar la configuración.
+const UNIVERSOS = new Map();
+export const invalidarUniversos = () => { UNIVERSOS.clear(); };
+export const universo = id => {
+  const clave = `${id}|${CFG.er_tope}|${versionP()}`;
+  let filas = UNIVERSOS.get(clave);
+  if (!filas) {
+    filas = (VARS.base[id] || VARS.piezas[id] || VARS.base.er).f();
+    UNIVERSOS.set(clave, filas);
+  }
+  return filas;
+};
 const eF = () => VARS.base[$('eVar').value] ? 'base' : 'piezas';
 const eV = () => VARS.base[$('eVar').value] || VARS.piezas[$('eVar').value] || VARS.base.er;
 export const N_BASE = {size: M.n_cuentas};   // cuentas perfiladas en la base
@@ -374,7 +389,7 @@ export const pintarEst = () => {
   const conf = aplicaAlModo('eConf') ? (+$('eConf').value || 0.75) : 0.75;
   const fmt = V.fmt;
 
-  const todo = V.f();                                    // universo completo, sin filtrar
+  const todo = universo(varId);                                 // universo completo, sin filtrar
   const dom = todo.map(x => x.v).filter(v => v > 0);
   if (dom.length < 3) { $('estSalida').innerHTML =
     `<div class="campana"><p class="nota" style="margin:0">Esta variable todavía no tiene
@@ -393,9 +408,9 @@ export const pintarEst = () => {
 
   // ---- serie principal
   const marcas = [];
-  const Simp = logStats((VARS.piezas.imp_seg.f())
+  const Simp = logStats(universo('imp_seg')
     .filter(x => (!red || x.red === red) && (!tramo || x.tramo === tramo)).map(x => x.v));
-  const SimpGlobal = logStats(VARS.piezas.imp_seg.f().map(x => x.v));
+  const SimpGlobal = logStats(universo('imp_seg').map(x => x.v));
   const modelo = !Simp.corto ? Simp : SimpGlobal;
   const modeloEsGlobal = Simp.corto;
 
@@ -440,7 +455,7 @@ export const pintarEst = () => {
   // ---- tarifario: invertir la distribución de alcance
   const z = Z[conf] ?? 0.6745;
   const tarifa = t => {
-    const st = logStats(VARS.piezas.imp_seg.f()
+    const st = logStats(universo('imp_seg')
       .filter(x => x.tramo === t && (!red || x.red === red)).map(x => x.v));
     if (st.corto) return null;
     const alcance = Math.exp(st.mu - z*st.sg);        // percentil (1-conf) del alcance

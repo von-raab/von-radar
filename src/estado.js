@@ -97,7 +97,7 @@ export const fitER = () => {
   FIT_ER = fitERde(P, CFG);
   return FIT_ER;
 };
-// el que bota el ajuste es invalidarCachesER (main.js): FIT_ER no se puede reasignar desde afuera
+// el que bota el ajuste es invalidarCachesER (vistas/audiencia.js): FIT_ER no se puede reasignar desde afuera
 export const invalidarFitER = () => { FIT_ER = undefined; };
 export const erEsperado = p => { const f = fitER();
   return (f && p.seg) ? Math.exp(f.a + f.b*Math.log(p.seg)) : null; };
@@ -123,7 +123,13 @@ export const prepararPersona = p => {
 // vez por fila: la comparación, el brief de la campaña, las propuestas de scouting. Se mantiene
 // al día cuando entra alguien nuevo — el alta manual es lo único que agrega personas en vivo.
 export const PID = new Map(P.map(p => [p.id, p]));
-export const agregarPersona = p => { P.push(p); PID.set(p.id, p); return p; };
+// Cuántas veces cambiaron las personas desde que arrancó el Radar (una nueva, una edición): lo que
+// se calcula sobre toda la base y se guarda (los universos de Estadística) lo compara para saber
+// si quedó viejo.
+let VERSION_P = 0;
+export const versionP = () => VERSION_P;
+export const personasCambiaron = () => { VERSION_P++; };
+export const agregarPersona = p => { P.push(p); PID.set(p.id, p); personasCambiaron(); return p; };
 
 // Registro de uso local: sin login no hay forma de saber quién es quién, así que se mide el
 // uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.

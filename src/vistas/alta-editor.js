@@ -10,7 +10,8 @@ import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
-import { P, PID, CFG, F, USO, usoGuardar, prepararPersona, agregarPersona } from '../estado.js';
+import { P, PID, CFG, F, USO, usoGuardar, prepararPersona, agregarPersona,
+  personasCambiaron } from '../estado.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir } from './ficha.js';
 import { cerrarDuelo } from './duelo.js';
@@ -256,6 +257,7 @@ const edOrig = (p, k) => {
 // aplica lo editado sobre la persona en memoria, y recalcula lo que dependa de eso
 export const aplicarEdit = p => {
   const e = EDITS[p.id]; if (!e && !p._orig) return;
+  personasCambiaron();
   p._txt = null;        // acá cambian el usuario, el nombre o la comuna: el texto de búsqueda se rearma
   // Se vuelve a la base y recién ahí se aplica lo editado: si el equipo vació un campo que
   // había editado, el valor cargado vuelve al tiro y no hay que recargar para verlo.
