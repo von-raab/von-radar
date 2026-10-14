@@ -8,7 +8,9 @@ propuestas de scouting, y leer estadística de rendimiento. La usa solo el equip
 
 ## Estructura
 
-Todo vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay build, framework ni backend.
+Todo el Radar vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay build ni framework.
+Desde S16 hay además `supabase/` (el esquema de la base y las reglas de acceso) y `herramientas/`
+(utilidades de desarrollo). Nada de eso se publica en el artifact; ver "Base de datos (Supabase)".
 
 | Bloque | Dónde | Qué es |
 |---|---|---|
@@ -89,6 +91,44 @@ comentario de sección**, nunca solo por número de línea.
   });
   ```
 
+## Base de datos (Supabase)
+
+El backend es un proyecto de Supabase (Postgres + Auth + RLS + Storage). Lo define S16 y todo vive en
+`supabase/`: `migrations/` (esquema, permisos, storage), `tests/` (pruebas de RLS con pgTAP) y
+`seed.sql` (datos **sintéticos**, nunca reales).
+
+**Estado: solo local.** La §9 del PRD sigue sin responder, así que no hay proyecto en la nube ni
+`supabase link`. Cuando se cree, hay que registrar a mano el Auth Hook *before user created* en el
+panel (Authentication → Hooks), apuntando a `private.hook_registro_solo_miembros`: eso en la nube no
+viaja en las migraciones.
+
+- La CLI es una devDependency: se usa como `npx supabase …`, no hace falta instalarla global.
+- Quién puede qué: los roles están en la tabla `miembros` (`admin` | `editor` | `lector`), nunca en
+  `user_metadata`. Las funciones de ayuda (`private.rol_actual()`, `private.es_miembro()`) viven en
+  el esquema `private`, que no está expuesto en la API. **En `public` no va ninguna función
+  `security definer`.**
+- `miembros` no puede llevar `force row level security`: los helpers leen esa tabla justamente
+  porque el dueño no pasa por sus propias políticas. Hay una prueba que lo vigila.
+- Los datos personales (`contactos`, `despachos`) solo los ven `admin` y `editor`.
+- Toda política nueva va `TO authenticated` con predicado de rol, y las de UPDATE con `USING` **y**
+  `WITH CHECK`. Los permisos se dan tabla por tabla y solo a `authenticated`; `anon` no toca nada.
+- Cada migración se crea con `npx supabase migration new <nombre>`: el nombre del archivo no se
+  inventa a mano.
+
+**Cómo probarla:**
+
+- Con Docker: `npx supabase start` y después `npx supabase test db`. `npx supabase db reset` vuelve a
+  aplicar migraciones y seed de cero.
+- **Sin Docker** (que es el caso de la máquina donde se escribió S16): `herramientas/rls-local/correr.sh`.
+  Arma una base desechable sobre un `postgresql@17` normal con un remedo mínimo de Supabase
+  (`herramientas/rls-local/supabase-minimo.sql`: roles, `auth.users`, `auth.uid()`, `storage`), aplica
+  migraciones y seed, corre los mismos archivos de `supabase/tests/` y termina con los advisors.
+  Necesita `brew install postgresql@17` y pgTAP compilado contra ese Postgres.
+  Es una muleta: **donde manda es la CI** (`.github/workflows/rls.yml`), que usa el stack real.
+- Las pruebas cubren las 5 identidades —anónimo, autenticado sin membresía, lector, editor, admin—
+  contra todas las tablas. Si agregas una tabla, agrégale sus pruebas por rol: hay un test que falla
+  si una tabla de `public` se queda sin RLS o sin políticas.
+
 ## Flujo de trabajo
 
 - Una rama y un PR por slice (`docs/slices/`). Nada directo a `main`.
@@ -100,6 +140,8 @@ comentario de sección**, nunca solo por número de línea.
 - Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.
 - Los commits van como `von-raab <digital@vonraab.com>`, que es la configuración global de git.
 - Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
+- Las claves nunca van al repo: `.env` está en `.gitignore` y `.env.example` lleva solo los nombres.
+  La CI falla si aparece un `.env` versionado o algo con pinta de clave.
 
 ## Publicar
 
