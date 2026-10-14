@@ -11,6 +11,7 @@ import { Phi, mediana, logStats, ajusteLineal, fitER as fitERde } from './calcul
 // proyectar se importa con otro nombre: acá proyectar() es la de Crear campaña, que lee la pantalla.
 import { segFactor, alcanceEsperado, proyectar as proyectarCon } from './calculo/proyeccion.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from './calculo/scouting.js';
+import { FORMULAS, evaluar } from './calculo/formulas.js';
 
 // D es el JSON crudo. Va como const propia del módulo, y no como el nombre del import, para
 // que el puente de pruebas (al final) la vea con este nombre: el bundler reescribe los imports.
@@ -3822,58 +3823,45 @@ $('repCards').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () =
 });
 
 /* ================= FÓRMULAS EDITABLES ================= */
-// Las fórmulas se guardan como texto y se evalúan con un intérprete restringido:
-// solo números, paréntesis, operadores, las variables declaradas y unas pocas funciones.
-// Cualquier otra cosa se rechaza antes de evaluar.
+// Las fórmulas se guardan como texto y se evalúan con un intérprete propio (evaluar, en
+// calculo/formulas.js) que no compila código: solo números, paréntesis, operadores, las variables
+// declaradas y unas pocas funciones. Cualquier otra cosa se rechaza antes de calcular.
 const FORM_DEF = {
   impresiones: {lbl:'Impresiones esperadas de una cuenta',
-    expr:'seguidores * alcance * piezas',
+    expr:FORMULAS.impresiones,
     vars:{seguidores:'los seguidores de esa cuenta', alcance:'el alcance por pieza de su red',
           piezas:'piezas comprometidas'},
     ej:{seguidores:50000, alcance:0.23, piezas:1}, fmt:nf, un:'impresiones'},
   emv: {lbl:'EMV bruto',
-    expr:'impresiones * emv_imp',
+    expr:FORMULAS.emv,
     vars:{impresiones:'las impresiones calculadas arriba', emv_imp:'EMV por impresión (config)'},
     ej:{impresiones:11500, emv_imp:48.4867}, fmt:clp, un:'CLP'},
   emv_esperado: {lbl:'EMV esperado',
-    expr:'emv * activacion',
+    expr:FORMULAS.emv_esperado,
     vars:{emv:'el EMV bruto', activacion:'tasa de activación (config)'},
     ej:{emv:557597, activacion:0.5185}, fmt:clp, un:'CLP'},
   costo_total: {lbl:'Costo total de la campaña',
-    expr:'(costo_creador + costo_producto) * creadores',
+    expr:FORMULAS.costo_total,
     vars:{costo_creador:'costo por creador (config)', costo_producto:'costo del producto (config)',
           creadores:'cuántos creadores se invitan'},
     ej:{costo_creador:80000, costo_producto:15000, creadores:10}, fmt:clp, un:'CLP'},
   roi: {lbl:'Retorno en EMV',
-    expr:'emv_esperado / costo_total',
+    expr:FORMULAS.roi,
     vars:{emv_esperado:'el EMV esperado', costo_total:'el costo total'},
     ej:{emv_esperado:2891832, costo_total:950000},
     fmt:v => v.toLocaleString('es-CL',{maximumFractionDigits:2})+'x', un:'veces'},
   cpm: {lbl:'Costo por mil impresiones',
-    expr:'costo_total / impresiones * 1000',
+    expr:FORMULAS.cpm,
     vars:{costo_total:'el costo total', impresiones:'las impresiones esperadas'},
     ej:{costo_total:950000, impresiones:115000}, fmt:clp, un:'CLP'},
 };
-const FUNCS = ['min','max','abs','sqrt','pow','log','round','floor','ceil'];
 const formLeer = () => { try { return JSON.parse(localStorage.getItem('radar_form') || '{}'); }
                          catch(e) { return {}; } };
 let FORM = {};
 Object.keys(FORM_DEF).forEach(k => FORM[k] = (formLeer()[k] ?? FORM_DEF[k].expr));
 const formGuardar = () => { try { localStorage.setItem('radar_form', JSON.stringify(FORM)); } catch(e){} };
 
-const formEval = (k, vals) => {
-  const expr = FORM[k] ?? FORM_DEF[k].expr;
-  if (!/^[\sA-Za-z_0-9+\-*/().,%]*$/.test(expr)) throw new Error('hay caracteres no permitidos');
-  const ids = [...new Set(expr.match(/[A-Za-z_][A-Za-z_0-9]*/g) || [])];
-  const ok = Object.keys(vals).concat(FUNCS);
-  const malo = ids.find(i => !ok.includes(i));
-  if (malo) throw new Error(`no conozco la variable "${malo}"`);
-  const f = new Function(...Object.keys(vals),
-    'const {min,max,abs,sqrt,pow,log,round,floor,ceil}=Math; return (' + expr + ');');
-  const r = f(...Object.values(vals));
-  if (typeof r !== 'number' || !isFinite(r)) throw new Error('el resultado no es un número');
-  return r;
-};
+const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
 // evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
 const formCalc = (k, vals) => {
   try { return formEval(k, vals); }
