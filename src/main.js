@@ -3,6 +3,11 @@
 // así que el envoltorio (() => { … })(); se fue. Ver "Estructura" en CLAUDE.md.
 import datos from './datos/datos.json';
 import { KAL } from './ui/kal.js';
+import { rutValido } from './calculo/rut.js';
+import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER } from './calculo/personas.js';
+import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
+// fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
+import { Phi, mediana, logStats, ajusteLineal, fitER as fitERde } from './calculo/estadistica.js';
 
 // D es el JSON crudo. Va como const propia del módulo, y no como el nombre del import, para
 // que el puente de pruebas (al final) la vea con este nombre: el bundler reescribe los imports.
@@ -10,20 +15,8 @@ const D = datos;
 const M = D.meta, B = M.bench;
 
 /* ================= UNA PERSONA, UNA PLANTILLA =================
-   Lefty entrega un MetaId distinto por red, así que alguien con Instagram y TikTok
-   llegaba como dos plantillas separadas: media biografía en cada una. Acá se juntan
-   por usuario antes de que el resto del código las vea. Los seguidores se suman —la
-   misma regla que ya usaba la plantilla— y engagement, likes, comentarios y audiencia
-   se ponderan por seguidores. Si una de las dos está medida y la otra es solo ficha,
-   manda la medida: la ficha aporta contacto y seguidores, no métricas declaradas. */
-const normU0 = s => String(s ?? '').trim().toLowerCase().replace(/^@+/, '').replace(/\/+$/, '');
-const EDADES0 = ['13-17','18-24','25-34','35-44','45-64','65+'];
-const TRAMO_LBL0 = {Nano:'Nano-influencer', Micro:'Micro-influencer',
-                    Macro:'Macro-influencer', Celebrity:'Celebrity'};
-const corteTramo = s => s >= 1e6 ? 'Celebrity' : s >= 1e5 ? 'Macro' : s >= 1e4 ? 'Micro' : 'Nano';
-// Mismo corte con el nombre que usa el resto del código. Antes vivía más abajo como const y
-// manAPersona/aplicarEdit la llamaban al arrancar: ReferenceError y pantalla pegada en la intro.
-const tramoDe = f => corteTramo(f || 0);
+   Las plantillas de un mismo usuario se juntan al cargar (fundirPersonas, en
+   calculo/personas.js) antes de que el resto del código las vea. */
 // Lee un número escrito a la chilena (1.234,5), a la inglesa (1234.5) o con un solo punto de
 // miles (150.000). Un punto seguido de exactamente tres dígitos y sin coma es separador de miles.
 const numCL = s => {
@@ -33,88 +26,6 @@ const numCL = s => {
   else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return parseFloat(s);
 };
-
-function fundirPersonas(g) {
-  // La plantilla base es la medida con más seguidores: su id y su foto mandan.
-  const or = [...g].sort((a, b) => ((a.sc ? 1 : 0) - (b.sc ? 1 : 0)) || ((b.seg || 0) - (a.seg || 0)));
-  const base = or[0];
-  const p = Object.assign({}, base);
-  p.fundida = or.length;
-  p.ids = or.map(x => x.id);
-
-  const vistas = new Set(); p.cuentas = [];
-  or.forEach(x => (x.cuentas || []).forEach(c => {
-    const k = c.red + '|' + normU0(c.u);
-    if (vistas.has(k)) return; vistas.add(k); p.cuentas.push(c);
-  }));
-  p.redes = [...new Set(p.cuentas.map(c => c.red))];
-  p.seg = p.cuentas.reduce((a, c) => a + (c.seg || 0), 0) || null;
-  p.tramo = corteTramo(p.seg || 0);
-  p.tramo_lbl = (TRAMO_LBL0[p.tramo] || '').toUpperCase();
-
-  // Si hay medición en alguna red, las métricas salen solo de esas plantillas.
-  const med = or.filter(x => !x.sc);
-  const fu = med.length ? med : or;
-  p.sc = med.length ? 0 : 1;
-  p.er_decl = fu.every(x => x.er_decl) ? 1 : 0;
-
-  const pond = campo => { let a = 0, w = 0;
-    fu.forEach(x => { const v = x[campo], ww = x.seg || 0;
-      if (v == null || !ww) return; a += v * ww; w += ww; });
-    return w ? a / w : null; };
-  ['er','likes','coms','score','muj'].forEach(c => { const v = pond(c); p[c] = v; });
-  // Si alguna de las plantillas traía un engagement sobre el tope de confiabilidad (una pieza
-  // viral), la persona fusionada queda marcada "a revisar": el promedio no la vuelve confiable.
-  p.er_dudoso = fu.some(x => x.er != null && x.er > 0.25) ? 1 : 0;
-
-  const ed = [0,0,0,0,0,0]; let we = 0;
-  fu.forEach(x => { const a = x.edades, ww = x.seg || 0;
-    if (!Array.isArray(a) || !ww || a.every(v => v == null)) return;
-    we += ww; a.forEach((v, i) => ed[i] += (v || 0) * ww); });
-  if (we) { p.edades = ed.map(v => v / we);
-    p.edad_top = EDADES0[p.edades.indexOf(Math.max(...p.edades))]; }
-
-  const mezcla = campo => { const m = new Map(); let w = 0;
-    fu.forEach(x => { const arr = x[campo], ww = x.seg || 0;
-      if (!Array.isArray(arr) || !arr.length || !ww) return; w += ww;
-      arr.forEach(t => { if (!t) return; m.set(t[0], (m.get(t[0]) || 0) + (t[1] || 0) * ww); }); });
-    return w ? [...m.entries()].map(([k, v]) => [k, v / w]).sort((a, b) => b[1] - a[1]).slice(0, 6) : []; };
-  p.paises = mezcla('paises'); p.ciudades = mezcla('ciudades');
-
-  p.posts_tot = or.reduce((a, x) => a + (x.posts_tot || 0), 0) || null;
-  p.emv_hist  = or.reduce((a, x) => a + (x.emv_hist || 0), 0) || null;
-  ['activado','invitada','tiene_email','ficha_envio','tiene_agente'].forEach(k =>
-    p[k] = or.reduce((a, x) => Math.max(a, x[k] || 0), 0));
-
-  const hh = new Map();
-  or.forEach(x => (x.hist || []).forEach(h => {
-    const e = hh.get(h.c);
-    if (!e) { hh.set(h.c, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
-    e.act = Math.max(e.act || 0, h.act || 0);
-    e.pub = (e.pub || 0) + (h.pub || 0);
-    e.imp = (e.imp || 0) + (h.imp || 0);
-    e.emv = (e.emv || 0) + (h.emv || 0);
-    (h.redes || []).forEach(r => { if (!e.redes.includes(r)) e.redes.push(r); });
-  }));
-  p.hist = [...hh.values()];
-  p.n_camp = p.hist.filter(h => h.act).length;
-
-  const mm = new Map();
-  or.forEach(x => (x.marcas || []).forEach(b => {
-    const e = mm.get(b.marca) || {marca: b.marca, piezas: 0, emv: 0, ultima: null};
-    e.piezas += b.piezas || 0; e.emv += b.emv || 0;
-    if (!e.ultima || (b.ultima || '') > e.ultima) e.ultima = b.ultima;
-    mm.set(b.marca, e); }));
-  p.marcas = [...mm.values()].sort((a, b) => (b.emv || 0) - (a.emv || 0));
-  p.clientes = [...new Set(or.flatMap(x => x.clientes || []))];
-  p.top_posts = or.flatMap(x => x.top_posts || [])
-    .sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0)).slice(0, 8);
-
-  p.contacto = Object.assign({}, ...[...or].reverse().map(x => x.contacto || {}));
-  ['nom','ini','comuna','fee','labels','d_seg','d_er'].forEach(k => {
-    if (p[k] == null) { const h = or.find(x => x[k] != null); if (h) p[k] = h[k]; } });
-  return p;
-}
 
 const P = (() => {
   const g = new Map(), orden = [];
@@ -131,12 +42,6 @@ const P = (() => {
   return out;
 })();
 const RED = {INSTA:'Instagram', TIK_TOK:'TikTok', YOUTUBE:'YouTube', TWEET:'X'};
-const EDADES = ['13-17','18-24','25-34','35-44','45-64','65+'];
-const TRAMO_ORDEN = ['Nano','Micro','Macro','Celebrity'];
-// El vocabulario es el de la agencia: cuatro categorías, los mismos cortes que usa la planilla.
-const TRAMO_LBL = {Nano:'Nano-influencer', Micro:'Micro-influencer',
-                   Macro:'Macro-influencer', Celebrity:'Celebrity'};
-const TIER = {Celebrity:'elite', Macro:'oro', Micro:'plata', Nano:'bronce'};
 
 // Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
 // data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
@@ -206,9 +111,8 @@ let CFG = Object.assign({}, CFG_DEF, cfgLeer());
   for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
   if (saneado) try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e) {} }
 const impSeg = red => CFG['imp_seg_'+red] ?? CFG.imp_seg_INSTA ?? 0.25;
-// La regla de "engagement confiable", en un solo lugar: la usan recalcER, el alta manual y el editor.
-const erOkDe = p => p.er != null && p.er <= CFG.er_tope && !p.er_dudoso;
-const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p); });
+// La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
+const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
 // acá se rellenan una sola vez, y el resto del código no se entera.
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],
@@ -749,11 +653,7 @@ const CMP_COSTO = {};
 let FIT_ER;
 const fitER = () => {
   if (FIT_ER !== undefined) return FIT_ER;
-  const pts = [];
-  P.filter(p => !p.sc).forEach(pp => pp.cuentas.forEach(c => {
-    if (c.seg && c.er && c.er <= CFG.er_tope) pts.push({lx: Math.log(c.seg), ly: Math.log(c.er)});
-  }));
-  FIT_ER = pts.length >= 6 ? ajusteLineal(pts) : null;
+  FIT_ER = fitERde(P, CFG);
   return FIT_ER;
 };
 const erEsperado = p => { const f = fitER();
@@ -1059,12 +959,6 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
                   YOUTUBE: u => `https://www.youtube.com/@${u}`,
                   TWEET: u => `https://x.com/${u}`};
-// El campo de engagement se escribe siempre en %: "0,8" es 0,8 % y "4,5" es 4,5 %. Antes
-// cualquier valor sobre 1 se dividía por 100, así que "0.8" terminaba guardado como 80 %.
-// No pasa por numCL: en un porcentaje "3.456" es 3,456 %, no un número con punto de miles.
-// Un negativo o algo que no sea un número da null.
-const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
-  return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
 // Lo que se guarda lleva siempre coma decimal: la migración radar_er_v2 solo convierte valores
 // escritos con punto, así que un engagement nuevo no puede volver a reinterpretarse aunque la
 // migración llegara a correr otra vez. Por eso "4" queda como "4,0".
@@ -1120,7 +1014,7 @@ const prepararPersona = p => {
     for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
   p.tier = TIER[p.tramo] || 'bronce';
   p.chl = pctPais(p, 'CL');
-  p.erOk = erOkDe(p);
+  p.erOk = erOkDe(p, CFG);
   return p;
 };
 // Hasta S3 el engagement del alta y el del editor eran campos numéricos con la regla "sobre 1 es
@@ -1293,7 +1187,7 @@ const aplicarEdit = p => {
   ED_PISA.forEach(k => p[k] = o[k]);
   p.contacto = Object.assign({}, o.contacto);
   if (p.cuentas[0] && o.seg_cuenta != null) p.cuentas[0].seg = o.seg_cuenta;
-  p.erOk = erOkDe(p);   // con el tope vigente, no con el de cuando se sacó la copia
+  p.erOk = erOkDe(p, CFG);   // con el tope vigente, no con el de cuando se sacó la copia
   if (!e) { delete p.editado; return; }
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
   if (e.foto) p.foto = e.foto;
@@ -1308,7 +1202,7 @@ const aplicarEdit = p => {
   }
   if (e.erpct != null && e.erpct !== '') {
     const er = erDesdePct(e.erpct);
-    if (er != null) { p.er = er; p.erOk = erOkDe(p); p.er_decl = 1; }
+    if (er != null) { p.er = er; p.erOk = erOkDe(p, CFG); p.er_decl = 1; }
   }
   if (e.comuna) p.comuna = e.comuna;
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });
@@ -1316,17 +1210,6 @@ const aplicarEdit = p => {
   if (e.nota) p.contacto.nota_equipo = e.nota;
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
-};
-// mismo módulo 11 del motor, para poder avisar en el momento si el RUT está mal escrito
-const rutValido = v => {
-  const c = String(v || '').replace(/[^0-9kK]/g,'').toUpperCase();
-  if (c.length < 8 || c.length > 9) return false;
-  const cuerpo = c.slice(0,-1), dv = c.slice(-1);
-  if (!/^\d+$/.test(cuerpo)) return false;
-  let suma = 0, mult = 2;
-  for (let i = cuerpo.length-1; i >= 0; i--) { suma += +cuerpo[i]*mult; mult = mult === 7 ? 2 : mult+1; }
-  const r = 11 - (suma % 11);
-  return dv === (r === 11 ? '0' : r === 10 ? 'K' : String(r));
 };
 // Las personas fusionadas heredan un solo id. Lo que el equipo guardó con el id de la otra red
 // (ediciones, personalidad, análisis de audiencia, propuestas) se migra una vez al id vigente.
@@ -1901,22 +1784,6 @@ const aParse = txt => (txt||'').split('\n').map(l => {
     const t = l.trim(); return t ? [t, null] : null;
   }).filter(Boolean).sort((a,b) => (b[1]??-1)-(a[1]??-1));
 
-// histograma de engagement de nuestra propia base
-// El último número no es un tope sino el piso de la última barra, que es abierta ("25%+"):
-// así toda cuenta que entra al percentil cae en alguna barra y ninguna queda sin dibujar.
-const ER_BINS = [0,.01,.02,.03,.04,.05,.06,.08,.10,.15,.25];
-const erBin = v => v == null ? -1 : ER_BINS.findIndex((lo,i) =>
-  v >= lo && (i === ER_BINS.length-1 || v < ER_BINS[i+1]));
-// Percentil empírico con la convención de rango medio: lo que está estrictamente por debajo
-// más la mitad de los empates. Así una observación nunca se cuenta entera a sí misma y la
-// más alta no da 100%. Devuelve el porcentaje ya truncado a entero, el que se muestra, y lo
-// calcula con enteros: con la fracción, 29 de 50 daba 0,58 × 100 = 57,99… y truncaba a 57.
-const percentilEmp = (v, datos) => {
-  if (v == null || !datos.length) return null;
-  let menores = 0, iguales = 0;
-  datos.forEach(x => { if (x < v) menores++; else if (x === v) iguales++; });
-  return Math.floor((2*menores + iguales) * 50 / datos.length);
-};
 // Qué engagement entra a la base: medido, no negativo (un negativo no cae en ninguna barra) y
 // bajo el tope vigente. Lo usan el histograma y el informe: una cuenta se compara contra la
 // base solo si estaría en ella.
@@ -2212,7 +2079,6 @@ $('aCopy').onclick = async ev => {
 };
 
 /* ================= HOME ================= */
-const TR_ORD = ['Celebrity','Macro','Micro','Nano'];
 const homeTot = () => {
   const seg = P.reduce((a,p) => a+(p.seg||0), 0);
   const emv = P.reduce((a,p) => a+(p.emv_hist||0), 0);
@@ -2277,7 +2143,7 @@ const pintarHome = () => {
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
         : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
 
-  const porTramo = TR_ORD.map(k => [k, P.filter(p => p.tramo === k).length]);
+  const porTramo = [...TRAMO_ORDEN].reverse().map(k => [k, P.filter(p => p.tramo === k).length]);
   const maxT = Math.max(...porTramo.map(x => x[1]), 1);
   const porRed = Object.keys(RED).map(r => [r, P.filter(p => p.redes.includes(r)).length])
     .filter(x => x[1]).sort((a,b) => b[1]-a[1]);
@@ -2470,49 +2336,8 @@ document.body.addEventListener('click', e => {
 });
 
 /* ================= MATEMÁTICA ================= */
-// Las métricas de alcance y engagement son LOG-normales, no normales: sobre los valores crudos
-// la asimetría es +2,3 y una campana normal daría límites inferiores negativos. En logaritmos la
-// asimetría cae a ~+0,2. Por eso todo se ajusta sobre log(x) y las bandas se multiplican y dividen.
-const erf = x => {                       // Abramowitz & Stegun 7.1.26
-  const sg = x < 0 ? -1 : 1; x = Math.abs(x);
-  const t = 1/(1 + 0.3275911*x);
-  const y = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t
-            + 0.254829592)*t*Math.exp(-x*x);
-  return sg*y;
-};
-const Phi = z => 0.5*(1 + erf(z/Math.SQRT2));
+// La normal (erf, Phi), la mediana y logStats (el ajuste log-normal) viven en calculo/estadistica.js.
 const Z = {0.6:0.2533, 0.7:0.5244, 0.75:0.6745, 0.8:0.8416, 0.9:1.2816};  // z exactos
-// mediana de un arreglo en cualquier orden (ordena una copia: el de quien llama no se toca);
-// con n par promedia los dos del medio
-const mediana = arr => {
-  if (!arr.length) return null;
-  const o = arr.slice().sort((a,b) => a-b), m = o.length/2;
-  return o.length % 2 ? o[(o.length-1)/2] : (o[m-1] + o[m])/2;
-};
-const logStats = vals => {
-  const v = vals.filter(x => x != null && x > 0);
-  if (v.length < 3) return {n: v.length, corto: true, datos: v};
-  const n = v.length;                      // acá n siempre es 3 o más: n-1 nunca es cero
-  const lg = v.map(Math.log);
-  const mu = lg.reduce((a,b)=>a+b,0)/n;
-  const sc = lg.reduce((a,b)=>a+(b-mu)**2,0);
-  // σ muestral: se divide por n-1 (corrección de Bessel). Lo que tenemos son muestras —las
-  // piezas medidas de las campañas cargadas, pocas por categoría—, no el universo completo:
-  // dividir por n subestimaba σ, y con σ chico las bandas quedaban angostas y el tarifario
-  // pagaba de más.
-  const sg = Math.sqrt(sc/(n-1)) || 1e-6;
-  // La asimetría es un coeficiente de momentos y va con la σ poblacional: se lee contra
-  // umbrales fijos ("muy sesgada", "acampanada") y no debe cambiar de definición con σ.
-  const sgP = Math.sqrt(sc/n) || 1e-6;
-  const asim = lg.reduce((a,b)=>a+((b-mu)/sgP)**3,0)/n;
-  const cru = v.reduce((a,b)=>a+b,0)/n;
-  const scc = v.reduce((a,b)=>a+(b-cru)**2,0);
-  const sdc = Math.sqrt(scc/(n-1));
-  const sdcP = Math.sqrt(scc/n);
-  const asimCru = sdcP ? v.reduce((a,b)=>a+((b-cru)/sdcP)**3,0)/n : 0;
-  return {n, mu, sg, gm:Math.exp(mu), gsd:Math.exp(sg), asim, asimCru,
-          media:cru, sd:sdc, datos:v.slice().sort((a,b)=>a-b)};
-};
 
 /* ================= CATÁLOGO DE VARIABLES ================= */
 const fmtPct = v => (v*100).toLocaleString('es-CL',
@@ -2568,7 +2393,6 @@ const VARS = {
                  tramo: tramoDe(x.followers), seg:x.followers}))},
   },
 };
-const TRAMOS_Q = ['Nano','Micro','Macro','Celebrity'];
 const COLOR_Q = {Nano:'var(--q1)', Micro:'var(--q2)', Macro:'var(--q4)',
                  Celebrity:'var(--q5)'};
 // La fuente ya no se elige: se deduce de la variable. Las de cuenta salen de toda la base;
@@ -2615,7 +2439,7 @@ const CTRL_HTML = `
     </select></div>`;
 $('eCtrl').innerHTML = CTRL_HTML;
 $('eTramo').innerHTML = '<option value="">Todas las categorías</option>' +
-  TRAMOS_Q.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
+  TRAMO_ORDEN.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
 // Un control que el modo actual no muestra (su data-para) tampoco debe filtrar: si no se ve,
 // no se puede soltar.
 const aplicaAlModo = id => {
@@ -2838,17 +2662,6 @@ const rangoPlot = ({filas, x0, x1, fmt, un = ''}) => {
 /* ---------- dispersión: tamaño contra engagement, con la línea de tendencia ---------- */
 // Aquí el dato útil no es la distribución sino la RELACIÓN: cuánto engagement cabe esperar
 // según el tamaño, y quién se sale de esa expectativa para arriba o para abajo.
-const ajusteLineal = pts => {
-  const n = pts.length;
-  const mx = pts.reduce((a,p)=>a+p.lx,0)/n, my = pts.reduce((a,p)=>a+p.ly,0)/n;
-  const sxy = pts.reduce((a,p)=>a+(p.lx-mx)*(p.ly-my),0);
-  const sxx = pts.reduce((a,p)=>a+(p.lx-mx)**2,0) || 1e-9;
-  const b = sxy/sxx, a0 = my - b*mx;
-  const res = pts.map(p => p.ly - (a0 + b*p.lx));
-  const sy = Math.sqrt(pts.reduce((s,p)=>s+(p.ly-my)**2,0)/n) || 1e-9;
-  const sr = Math.sqrt(res.reduce((s,r)=>s+r*r,0)/n);
-  return {a:a0, b, sr, r2: Math.max(0, 1 - sr*sr/(sy*sy)), n};
-};
 const dispersion = ({pts, fit, fmtX, fmtY, ticksX, ticksY}) => {
   const W = 720, H = 380, ML = 54, MR = 22, MT = 24, MB = 46;
   const xs = pts.map(p=>p.lx), ys = pts.map(p=>p.ly);
@@ -3635,7 +3448,7 @@ const pintarEst = () => {
                histo: sel.map(x=>x.v), un: V.un, alto: 340});
 
   // ---- todas las categorías juntas (acá se ve moverse la montaña)
-  const porTramo = TRAMOS_Q.map(t => {
+  const porTramo = TRAMO_ORDEN.map(t => {
     const v = filtra(x => x.tramo === t).filter(x => x.tramo === t);
     const st = logStats(todo.filter(x => x.tramo === t && (!red || x.red === red)).map(x => x.v));
     return {t, st};
@@ -3668,7 +3481,7 @@ const pintarEst = () => {
     const alcance = Math.exp(st.mu - z*st.sg);        // percentil (1-conf) del alcance
     return {alcance, porMil: 1000*alcance*CFG.emv_imp, n: st.n, centro: st.gm};
   };
-  const tarifas = TRAMOS_Q.map(t => ({t, r: tarifa(t)}));
+  const tarifas = TRAMO_ORDEN.map(t => ({t, r: tarifa(t)}));
 
   // ---- concentración
   const emvOrd = (M.universo||[]).map(x => x.emv_clp).sort((a,b)=>b-a);
@@ -3970,7 +3783,7 @@ const repCampana = id => {
 
 const repCartera = () => {
   const T = homeTot();
-  const porTramo = TR_ORD.map(k => [k, P.filter(p => p.tramo === k)]);
+  const porTramo = [...TRAMO_ORDEN].reverse().map(k => [k, P.filter(p => p.tramo === k)]);
   const sinFicha = P.filter(p => !p.ficha_envio).length;
   const sinEmail = P.filter(p => !p.tiene_email).length;
   $('repSalida').innerHTML = `<div class="doc">
