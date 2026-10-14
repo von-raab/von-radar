@@ -1,0 +1,28 @@
+# Dependabot: avisa (y abre PR) cuando sale una versión nueva de algo que usamos.
+# Las versiones van fijadas en package.json y el lockfile se commitea, así que la única
+# manera de enterarse de un parche de seguridad es esto.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: deps
+    labels:
+      - dependencias
+
+  # Todavía no hay workflows (los crea S12), pero cuando existan sus actions también se
+  # actualizan solas en vez de quedarse pegadas en una versión con problemas.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: deps
+    labels:
+      - dependencias

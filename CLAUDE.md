@@ -8,7 +8,15 @@ propuestas de scouting, y leer estadística de rendimiento. La usa solo el equip
 
 ## Estructura
 
-Todo vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay build, framework ni backend.
+Toda la aplicación vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay framework ni
+backend. Alrededor hay configuración de despliegue y pruebas:
+
+- `vercel.json` — **generado**, no se edita a mano. Sale de `seguridad/politica.mjs` con
+  `npm run seguridad:generar`. Lleva el build, la salida en `dist/` y las cabeceras de seguridad.
+- `seguridad/politica.mjs` — fuente única de las cabeceras (CSP incluida). Ver `docs/despliegue.md`.
+- `scripts/construir.mjs` — `npm run construir`: arma `dist/`, que es lo único que se publica. Hoy copia
+  `index.html` y `public/`; cuando entre S12 delega en `vite build`.
+- `public/` — lo que se copia tal cual a `dist/` (hoy, `robots.txt`).
 
 | Bloque | Dónde | Qué es |
 |---|---|---|
@@ -57,6 +65,12 @@ comentario de sección**, nunca solo por número de línea.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
 - Tests automáticos: `npm test`, con Playwright sobre Chromium headless. `testDir` es `pruebas/` y
   los helpers compartidos viven en `pruebas/radar.mjs`.
+- Son **dos proyectos de Playwright**, cada uno con su servidor:
+  - `chromium`: todos los tests, contra la raíz del repo servida por `python3 -m http.server`, sin
+    cabeceras. Es el de siempre.
+  - `cabeceras`: solo `pruebas/cabeceras.spec.mjs`, contra `dist/` servido por
+    `pruebas/servidor-cabeceras.mjs`, que aplica las cabeceras del `vercel.json` real. Si tocas la CSP,
+    corre `npx playwright test --project=cabeceras`.
 - **Selector de "Home pintado":** `#hKpis .hk` — son las tarjetas de KPI que `pintarHome()` llena en
   `$('hKpis').innerHTML`. `abrirRadar(page)` espera ese selector antes de devolver el control, así que
   cualquier test que empiece con `await abrirRadar(page)` ya tiene el Home cargado y pintado.
@@ -103,6 +117,13 @@ comentario de sección**, nunca solo por número de línea.
 
 ## Publicar
 
-El repo es la fuente; el artifact es lo que ve el equipo. Después de mergear a `main`, se vuelve a
-publicar `index.html` en la misma URL del artifact (desde Claude Code, con la herramienta Artifact y
-esa URL). Quien publica revisa antes que la versión del artifact no tenga cambios que falten en el repo.
+El repo es la fuente. Hay dos lugares publicados:
+
+- **Vercel** (lo principal): cada push a `main` despliega a producción y cada PR genera un preview. El
+  runbook completo —cabeceras, protección de despliegue, variables de entorno, checklist de GitHub— está
+  en `docs/despliegue.md`. **Mientras los datos personales sigan en el bundle, producción no puede quedar
+  pública:** va con la protección de despliegue de Vercel en "All Deployments".
+- **El artifact** de claude.ai: se vuelve a publicar `index.html` en la misma URL del artifact (desde
+  Claude Code, con la herramienta Artifact y esa URL). Quien publica revisa antes que la versión del
+  artifact no tenga cambios que falten en el repo. Se retira o se reemplaza por una demo sin datos
+  personales cuando esté S18 (ver `docs/despliegue.md` §7).
