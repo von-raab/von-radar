@@ -1,5 +1,25 @@
 // Helpers compartidos para los tests. Ver "Cómo probar" en CLAUDE.md.
 
+// Los tests no dependen de internet. La página pide a propósito un solo recurso externo: las
+// fuentes de Google. Acá se responden vacías (la página cae a sus fuentes de respaldo), así un
+// corte de red no ensucia la consola ni rompe un E2E. Cualquier otro dominio externo se
+// bloquea y queda anotado en `errores`, así que todo test que exige errores == [] lo atrapa.
+const FUENTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+const LOCALES = ['127.0.0.1', 'localhost'];
+
+export const bloquearRedExterna = (page, errores) => page.route(
+  (url) => /^https?:$/.test(url.protocol) && !LOCALES.includes(url.hostname),
+  (route) => {
+    const { hostname } = new URL(route.request().url());
+    if (FUENTES.includes(hostname)) {
+      const contentType = hostname === 'fonts.googleapis.com' ? 'text/css' : 'font/woff2';
+      return route.fulfill({ status: 200, contentType, body: '' });
+    }
+    errores.push(`petición a un dominio externo no previsto: ${hostname}`);
+    return route.abort('blockedbyclient');
+  },
+);
+
 // Los E2E corren contra el build de test (vite build --mode test), que al final de main.js deja
 // window.__radar = src => eval(src). Ese eval directo vive en el mismo módulo que P, tramoDe,
 // etc., así que los ve. Si la página servida no lo trae (por ejemplo, el build de producción),
@@ -13,8 +33,8 @@ export const verificarPuente = async (page) => {
 
 // Abre "/" con la intro desactivada. Espera a que el Home esté pintado (selector estable: las
 // tarjetas de KPI en #hKpis, pintadas por pintarHome()), comprueba que el puente de pruebas
-// exista y devuelve los errores de consola/página ocurridos durante la carga, para que cada
-// test verifique que no hubo ninguno.
+// exista y devuelve los errores de consola/página ocurridos durante la carga (más cualquier
+// petición a un dominio externo no previsto), para que cada test verifique que no hubo ninguno.
 export const abrirRadar = async (page) => {
   // addInitScript vuelve a correr en cada navegación, incluido page.reload(): acá no se
   // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
@@ -27,6 +47,7 @@ export const abrirRadar = async (page) => {
   });
 
   const errores = [];
+  await bloquearRedExterna(page, errores);
   page.on('console', (msg) => { if (msg.type() === 'error') errores.push(msg.text()); });
   page.on('pageerror', (err) => errores.push(String(err)));
 

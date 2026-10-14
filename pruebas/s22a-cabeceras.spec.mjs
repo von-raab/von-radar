@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { bloquearRedExterna } from './radar.mjs';
 
 // Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)") y sirve lo
 // mismo que Vercel: su outputDirectory (dist/, el build de producción de npm run build).
@@ -70,6 +71,7 @@ test('robots.txt responde Disallow: /', async ({ request }) => {
 test('la app carga con las cabeceras sin errores de consola', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   const errores = [];
+  await bloquearRedExterna(page, errores);
   page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
   page.on('pageerror', (e) => errores.push(String(e)));
   await page.goto(base + '/');

@@ -1,11 +1,12 @@
 // S9 — Sin esperas falsas y búsqueda fluida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, verificarPuente } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, verificarPuente } from './radar.mjs';
 
 // Abre el Radar SIN tocar radar_intro_modo, para poder mirar el valor por defecto.
 // abrirRadar siempre deja una preferencia guardada, así que acá se repite a mano el resto de
-// lo que hace: comprobar el puente de pruebas.
+// lo que hace: cortar la red externa y comprobar el puente de pruebas.
 const abrirSinPreferencia = async (page) => {
+  await bloquearRedExterna(page, []);
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');
   await verificarPuente(page);

@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
+import { abrirRadar } from './radar.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const leer = (...ruta) => readFileSync(path.join(RAIZ, ...ruta), 'utf8');
@@ -28,4 +29,41 @@ test('vercel.json construye con npm run build y publica dist/', () => {
   const config = JSON.parse(leer('vercel.json'));
   expect(config.buildCommand).toBe('npm run build');
   expect(config.outputDirectory).toBe('dist');
+});
+
+// Las 8 vistas del menú, como en humo.spec.mjs.
+const VISTAS = [
+  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
+  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
+  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
+  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
+  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
+  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
+  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
+  { boton: '#navMas', visible: '#menuMas.on' },
+];
+
+test('recorriendo las 8 vistas, el Radar no pide ningún dominio externo fuera de las fuentes', async ({ page }) => {
+  const externos = new Set();
+  page.on('request', (req) => {
+    const { protocol, hostname } = new URL(req.url());
+    if (/^https?:$/.test(protocol) && !['127.0.0.1', 'localhost'].includes(hostname)) externos.add(hostname);
+  });
+  const errores = await abrirRadar(page);
+  for (const { boton, visible } of VISTAS) {
+    await page.click(boton);
+    await page.waitForSelector(visible);
+  }
+  expect([...externos].filter((h) => !['fonts.googleapis.com', 'fonts.gstatic.com'].includes(h))).toEqual([]);
+  // las fuentes sí se piden, y responderlas vacías no deja errores en la consola
+  expect(externos).toContain('fonts.googleapis.com');
+  expect(errores).toEqual([]);
+});
+
+test('si la página pide otro dominio externo, se bloquea y queda en los errores del test', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const llego = await page.evaluate(() =>
+    fetch('https://dominio-no-previsto.example/x').then(() => true, () => false));
+  expect(llego).toBe(false);
+  expect(errores).toContain('petición a un dominio externo no previsto: dominio-no-previsto.example');
 });
