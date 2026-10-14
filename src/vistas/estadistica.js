@@ -11,7 +11,6 @@ import { percentilEmp } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { Phi, mediana, logStats, ajusteLineal } from '../calculo/estadistica.js';
 import { B, M, P, CFG } from '../estado.js';
-import { abrir } from './ficha.js';
 import { inventarioHTML } from './home.js';
 
 /* ================= MATEMÁTICA ================= */
@@ -24,7 +23,6 @@ const fmtPct = v => (v*100).toLocaleString('es-CL',
 const fmtRazon = v => v >= 1.2
   ? '×' + v.toLocaleString('es-CL',{maximumFractionDigits:1}) : fmtPct(v);
 const fmtNum = v => v >= 1000 ? kf(v) : v.toLocaleString('es-CL',{maximumFractionDigits:1});
-const razon = fmtRazon;
 
 // filas del universo: {v, red, tramo, quien, seg}
 const filasBase = campo => {
@@ -132,7 +130,7 @@ const aplicarModo = () => {
 /* ================= GRÁFICO: eje FIJO, la montaña se mueve ================= */
 // El eje se calcula sobre TODO el universo de la variable y no cambia al filtrar.
 // Así, al pasar de Nano a Micro, la curva se desplaza y la diferencia se ve.
-const ticksLog = (x0, x1, fmt) => {
+const ticksLog = (x0, x1) => {
   const base = [1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,1e-2,2e-2,5e-2,.1,.25,.5,1,2,5,10,25,50,100,
                 250,500,1e3,2500,5e3,1e4,25e3,5e4,1e5,25e4,5e5,1e6,25e5,5e6,1e7];
   const t = base.filter(v => Math.log(v) >= x0 && Math.log(v) <= x1);
@@ -230,7 +228,7 @@ export const grafico = ({series, x0, x1, fmt, marcas = [], alto = 300, histo = n
   // eje
   out += `<line x1="${ML}" y1="${py(0)}" x2="${W-MR}" y2="${py(0)}"
     stroke="var(--line2)" stroke-width="1.2"/>`;
-  ticksLog(x0,x1,fmt).forEach(v => { const X = px(Math.log(v));
+  ticksLog(x0,x1).forEach(v => { const X = px(Math.log(v));
     out += `<line x1="${X}" y1="${py(0)}" x2="${X}" y2="${py(0)+5}" stroke="var(--line2)"/>
       <text x="${X}" y="${py(0)+19}" text-anchor="middle" font-family="Barlow Condensed"
         font-size="11.5" fill="var(--ink3)">${esc(fmt(v))}</text>`; });
@@ -271,104 +269,6 @@ export const grafico = ({series, x0, x1, fmt, marcas = [], alto = 300, histo = n
     data-graf='${esc(JSON.stringify(meta))}' aria-label="Distribución">${out}</svg></div>`;
 };
 
-/* ---------- gráfico de rangos: una fila por categoría, mismo eje ---------- */
-// Otro formato a propósito: cinco campanas encimadas son ilegibles. Acá cada categoría es una
-// barra con su banda del 68%, su centro y sus datos reales, todas sobre el mismo eje.
-export const rangoPlot = ({filas, x0, x1, fmt, un = ''}) => {
-  const ML = 92, MR = 58, MT = 26, FH = 38, W = 720;
-  const H = MT + filas.length*FH + 42;
-  const px = t => ML + (t - x0)/(x1 - x0)*(W - ML - MR);
-  const id = 'r' + (++GRAF_N);
-  let out = '';
-  // rejilla
-  ticksLog(x0,x1,fmt).forEach(v => { const X = px(Math.log(v));
-    out += `<line x1="${X}" y1="${MT-8}" x2="${X}" y2="${MT+filas.length*FH}"
-      stroke="var(--line)" stroke-width="1"/>
-      <text x="${X}" y="${MT+filas.length*FH+18}" text-anchor="middle"
-        font-family="Barlow Condensed" font-size="11.5" fill="var(--ink3)">${esc(fmt(v))}</text>`; });
-  filas.forEach((f, i) => {
-    const y = MT + i*FH + FH/2;
-    out += `<text x="${ML-12}" y="${y+4}" text-anchor="end" font-family="Barlow Condensed"
-      font-size="13" font-weight="600" fill="var(--ink${f.st.corto?'3':'2'})">${esc(f.lbl)}</text>`;
-    if (f.st.corto) {
-      out += `<text x="${ML+8}" y="${y+4}" font-family="Archivo" font-size="11.5"
-        fill="var(--ink3)">sin piezas medidas (n=${f.st.n})</text>`;
-      return;
-    }
-    const S = f.st;
-    const xmin = px(Math.log(S.datos[0])), xmax = px(Math.log(S.datos[S.datos.length-1]));
-    const xa = px(S.mu - S.sg), xb = px(S.mu + S.sg), xc = px(S.mu);
-    // bigote mínimo–máximo
-    out += `<g class="gbanda" style="animation-delay:${i*80}ms">
-      <line x1="${xmin}" y1="${y}" x2="${xmax}" y2="${y}" stroke="var(--line2)" stroke-width="1.4"/>
-      <line x1="${xmin}" y1="${y-5}" x2="${xmin}" y2="${y+5}" stroke="var(--line2)" stroke-width="1.4"/>
-      <line x1="${xmax}" y1="${y-5}" x2="${xmax}" y2="${y+5}" stroke="var(--line2)" stroke-width="1.4"/>
-      <rect x="${xa}" y="${y-9}" width="${Math.max(2,xb-xa)}" height="18" rx="4"
-        fill="${f.color}" opacity=".72"/>
-      <line x1="${xc}" y1="${y-13}" x2="${xc}" y2="${y+13}" stroke="var(--ink)" stroke-width="2.4"/>
-      ${S.datos.map(v => `<circle cx="${px(Math.log(v))}" cy="${y}" r="2.1"
-        fill="var(--ink)" opacity=".34"/>`).join('')}
-      <text x="${W-MR+8}" y="${y+4}" font-family="IBM Plex Mono" font-size="11"
-        fill="var(--ink3)">n=${S.n}</text>
-      <text x="${xc}" y="${y-17}" text-anchor="middle" font-family="Barlow Condensed"
-        font-size="11.5" font-weight="700" fill="var(--ink)">${esc(fmt(S.gm))}</text>
-    </g>`;
-    out += `<rect class="rfila" x="${ML}" y="${MT+i*FH}" width="${W-ML-MR}" height="${FH}"
-      fill="transparent" data-fila="${esc(JSON.stringify({lbl:f.lbl, gm:S.gm, gsd:S.gsd, n:S.n,
-        lo:S.gm/S.gsd, hi:S.gm*S.gsd, min:S.datos[0], max:S.datos[S.datos.length-1]}))}"/>`;
-  });
-  return `<div class="graf"><svg viewBox="0 0 ${W} ${H}" role="img"
-    data-rango="1" data-un="${esc(un)}" aria-label="Rangos por categoría">${out}</svg>
-    <div class="leyenda" style="margin-top:2px">
-      <span><i style="background:var(--q3);height:9px;border-radius:3px"></i>banda del 68%</span>
-      <span><i style="background:var(--ink);width:3px;height:12px"></i>centro</span>
-      <span><i style="background:var(--line2)"></i>mínimo y máximo reales</span>
-      <span><i style="background:var(--ink);width:5px;height:5px;border-radius:50%;opacity:.34"></i>cada dato</span>
-    </div></div>`;
-};
-
-/* ---------- dispersión: tamaño contra engagement, con la línea de tendencia ---------- */
-// Aquí el dato útil no es la distribución sino la RELACIÓN: cuánto engagement cabe esperar
-// según el tamaño, y quién se sale de esa expectativa para arriba o para abajo.
-export const dispersion = ({pts, fit, fmtX, fmtY, ticksX, ticksY}) => {
-  const W = 720, H = 380, ML = 54, MR = 22, MT = 24, MB = 46;
-  const xs = pts.map(p=>p.lx), ys = pts.map(p=>p.ly);
-  const x0 = Math.min(...xs)-.25, x1 = Math.max(...xs)+.25;
-  const y0 = Math.min(...ys)-.25, y1 = Math.max(...ys)+.25;
-  const px = t => ML + (t-x0)/(x1-x0)*(W-ML-MR);
-  const py = t => MT + (1-(t-y0)/(y1-y0))*(H-MT-MB);
-  let out = '';
-  ticksX.filter(v=>Math.log(v)>=x0&&Math.log(v)<=x1).forEach(v => { const X = px(Math.log(v));
-    out += `<line x1="${X}" y1="${MT}" x2="${X}" y2="${py(y0)}" stroke="var(--line)"/>
-      <text x="${X}" y="${py(y0)+18}" text-anchor="middle" font-family="Barlow Condensed"
-        font-size="11.5" fill="var(--ink3)">${esc(fmtX(v))}</text>`; });
-  ticksY.filter(v=>Math.log(v)>=y0&&Math.log(v)<=y1).forEach(v => { const Y = py(Math.log(v));
-    out += `<line x1="${ML}" y1="${Y}" x2="${W-MR}" y2="${Y}" stroke="var(--line)"/>
-      <text x="${ML-8}" y="${Y+4}" text-anchor="end" font-family="Barlow Condensed"
-        font-size="11.5" fill="var(--ink3)">${esc(fmtY(v))}</text>`; });
-  // banda de ±1 desviación de los residuos y la línea de tendencia
-  const yy = t => fit.a + fit.b*t;
-  const band = (k,op) => `<path class="gbanda" d="M ${px(x0)} ${py(yy(x0)+k*fit.sr)}
-    L ${px(x1)} ${py(yy(x1)+k*fit.sr)} L ${px(x1)} ${py(yy(x1)-k*fit.sr)}
-    L ${px(x0)} ${py(yy(x0)-k*fit.sr)} Z" fill="var(--vr)" opacity="${op}"/>`;
-  out += band(1,.13);
-  out += `<line class="gcurva" pathLength="1" x1="${px(x0)}" y1="${py(yy(x0))}"
-    x2="${px(x1)}" y2="${py(yy(x1))}" stroke="var(--ink)" stroke-width="2.2"/>`;
-  pts.forEach((p,i) => {
-    out += `<circle class="dpto" cx="${px(p.lx)}" cy="${py(p.ly)}" r="${p.destaca?5.4:4}"
-      fill="${p.color}" stroke="${p.destaca?'var(--ink)':'none'}" stroke-width="1.6"
-      opacity=".9" data-pto='${esc(JSON.stringify({lbl:p.lbl, red:p.red, tramo:p.tramo,
-        seg:p.seg, er:p.er, esp:p.esp, ratio:p.ratio, id:p.id}))}'
-      style="animation:aparecer .4s ${i*7}ms both"/>`;
-  });
-  out += `<text x="${W-MR}" y="${MT+14}" text-anchor="end" font-family="Barlow Condensed"
-      font-size="12" font-weight="600" fill="var(--ink2)">línea = engagement esperado para ese tamaño</text>
-    <text x="${ML}" y="${H-6}" font-family="Barlow Condensed" font-size="11"
-      fill="var(--ink3)">seguidores de la cuenta →</text>`;
-  return `<div class="graf"><svg viewBox="0 0 ${W} ${H}" role="img" data-disp="1"
-    aria-label="Tamaño contra engagement">${out}</svg></div>`;
-};
-
 /* ---------- hover: un tooltip para todos los gráficos ---------- */
 const tip = () => $('tip');
 const tipMostrar = (x, y, html) => {
@@ -378,41 +278,11 @@ const tipMostrar = (x, y, html) => {
   T.style.top  = Math.max(8, y - r.height - 12) + 'px';
 };
 const tipOcultar = () => { tip().classList.remove('on'); tip().setAttribute('aria-hidden','true'); };
-export const engancharGraficos = cont => {
-  // puntos de la dispersión
-  cont.querySelectorAll('svg[data-disp] .dpto').forEach(c => {
-    const D = JSON.parse(c.dataset.pto);
-    c.style.cursor = 'pointer';
-    c.addEventListener('mousemove', ev => { c.setAttribute('r','6.4');
-      tipMostrar(ev.clientX, ev.clientY,
-        `<b>${esc(D.lbl)}</b><span class="l">${esc(RED[D.red]||D.red)} · ${esc(TRAMO_LBL[D.tramo]||'')}</span>
-         <div>${nf(D.seg)} seguidores · engagement <b style="display:inline;font-size:12.5px">${pf(D.er)}</b></div>
-         <div>Esperado para su tamaño: ${pf(D.esp)}</div>
-         <div class="l">${D.ratio >= 1
-            ? `rinde ×${D.ratio.toLocaleString('es-CL',{maximumFractionDigits:1})} más de lo esperado`
-            : `rinde ×${D.ratio.toLocaleString('es-CL',{maximumFractionDigits:2})} de lo esperado`}
-            · clic para ver su plantilla</div>`); });
-    c.addEventListener('mouseleave', () => { c.setAttribute('r', D.destaca?'5.4':'4'); tipOcultar(); });
-    c.addEventListener('click', () => { tipOcultar(); abrir(D.id); });
-  });
-  // rangos
-  cont.querySelectorAll('svg[data-rango] .rfila').forEach(r => {
-    const D = JSON.parse(r.dataset.fila);
-    const F = window.__rangoFmt || (v => v);
-    const un = r.closest('svg').dataset.un || '';
-    r.addEventListener('mousemove', ev => tipMostrar(ev.clientX, ev.clientY,
-      `<b>${esc(D.lbl)}</b><span class="l">${esc(un)}</span>
-       <div>Centro <b style="display:inline;font-size:12.5px">${esc(F(D.gm))}</b></div>
-       <div>68% entre ${esc(F(D.lo))} y ${esc(F(D.hi))}</div>
-       <div>Rango real ${esc(F(D.min))} – ${esc(F(D.max))}</div>
-       <div class="l">factor ×${D.gsd.toLocaleString('es-CL',{maximumFractionDigits:2})} · n=${D.n}</div>`));
-    r.addEventListener('mouseleave', tipOcultar);
-    r.style.cursor = 'pointer';
-  });
+// `fmt` da formato a los valores del tooltip (el de la variable que se está mirando).
+export const engancharGraficos = (cont, fmt = v => v) => {
   cont.querySelectorAll('svg[data-graf]').forEach(svg => {
     const G = JSON.parse(svg.dataset.graf);
     const linea = svg.querySelector('#'+G.id+'l');
-    const fmt = svg.dataset.fmt;
     svg.addEventListener('mousemove', ev => {
       const b = svg.getBoundingClientRect();
       const vx = (ev.clientX - b.left)/b.width*G.W;
@@ -421,7 +291,7 @@ export const engancharGraficos = cont => {
       const val = Math.exp(t);
       if (linea) { linea.setAttribute('x1', vx); linea.setAttribute('x2', vx);
                    linea.setAttribute('opacity','.45'); }
-      const F = window.__grafFmt && window.__grafFmt[G.id] ? window.__grafFmt[G.id] : (v=>v);
+      const F = fmt;
       const filas = G.series.map(S => {
         const pc = Phi((t - S.mu)/S.sg);
         return `<div>${esc(S.lbl)}: <b style="display:inline;font-size:12.5px">${Math.round(pc*100)}%</b>
@@ -705,7 +575,6 @@ export const pintarEst = () => {
                                        && (!f || f(x)));
   const sel = filtra();
   const S = logStats(sel.map(x => x.v));
-  window.__grafFmt = window.__grafFmt || {};
 
   // ---- serie principal
   const marcas = [];
@@ -735,13 +604,6 @@ export const pintarEst = () => {
     : grafico({series:[{...S, lbl:'centro', color:'var(--ink)'}], x0, x1, fmt, marcas,
                histo: sel.map(x=>x.v), un: V.un, alto: 340});
 
-  // ---- todas las categorías juntas (acá se ve moverse la montaña)
-  const porTramo = TRAMO_ORDEN.map(t => {
-    const v = filtra(x => x.tramo === t).filter(x => x.tramo === t);
-    const st = logStats(todo.filter(x => x.tramo === t && (!red || x.red === red)).map(x => x.v));
-    return {t, st};
-  });
-  const conDatos = porTramo.filter(x => !x.st.corto);
   const dispPts = [];
   P.filter(p => !p.sc).forEach(pp => pp.cuentas.forEach(c => {
     if (!c.seg || !c.er || c.er > CFG.er_tope) return;
@@ -924,14 +786,7 @@ export const pintarEst = () => {
   // el estado queda guardado para que el panel del "?" pueda armarse a demanda
   EST_ST = {V, fmt, S, sel, fuente, red, tramo, dispPts, fit, ordRatio};
 
-  // formatos por gráfico, para el tooltip
-  const svgs = $('estSalida').querySelectorAll('svg[data-graf]');
-  svgs.forEach(sv => { const G = JSON.parse(sv.dataset.graf); window.__grafFmt[G.id] = fmt; });
-  window.__rangoFmt = fmt;
-  engancharGraficos($('estSalida'));
-  $('estSalida').querySelectorAll('[data-tr]').forEach(tr => tr.onclick = () => {
-    $('eTramo').value = $('eTramo').value === tr.dataset.tr ? '' : tr.dataset.tr;
-    sfx('click'); pintarEst(); });
+  engancharGraficos($('estSalida'), fmt);
 };
 // Cada tecla en los campos de Estadística rearmaba todos los gráficos. Se pinta cuando la
 // persona deja de escribir: los 150 ms no se notan y el panel deja de trabarse.

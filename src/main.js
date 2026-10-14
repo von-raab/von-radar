@@ -24,7 +24,7 @@ import { abrir, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
 import { manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
-import { dispersion, rangoPlot, EST_ST, GRAF_N, NFO, grafico, engancharGraficos, teoriaHTML, zDe,
+import { EST_ST, GRAF_N, NFO, grafico, engancharGraficos, teoriaHTML, zDe,
   pintarEst, montarEstadistica } from './vistas/estadistica.js';
 import { repCampana, repCartera, repCostos, tabla, montarReportes } from './vistas/reportes.js';
 import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, expPaquete, expTexto,
@@ -305,7 +305,7 @@ if (import.meta.env.MODE === 'test') void [D, carta, filtrar, CMP, abrirDuelo, m
   prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, erDesdePct, A_ID,
   ER_BASE, erBase, erPercentil, aRellenarRedes, aInforme, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto,
   scAlcance, scProponer, scPintar, scVerPropuesta, EST_ST, GRAF_N, NFO, grafico, engancharGraficos,
-  teoriaHTML, zDe, dispersion, rangoPlot, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
+  teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
   expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
   ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
   alcEsp, cpsLeer, abrir, invalidarCachesER];
