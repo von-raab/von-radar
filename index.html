@@ -2300,27 +2300,36 @@ document.querySelectorAll('.tag').forEach(b => b.onclick = () => {
   }
   render();
 });
-const filtrar = () => P.filter(p => {
-  if (F.q) {
-    const t = sinAc([p.u, p.nom, p.cuentas.map(c=>c.u).join(' '),
-      (p.ciudades||[]).map(c=>c&&c[0]).join(' '), (p.paises||[]).map(c=>c&&c[0]).join(' '),
-      p.labels, p.id, TRAMO_LBL[p.tramo], p.redes.map(r=>RED[r]).join(' '),
-      p.comuna, p.contacto?.nicho].join(' '));
-    if (!sinAc(F.q).split(/\s+/).every(w => t.includes(w))) return false;
-  }
-  if (F.red.size    && !p.redes.some(r => F.red.has(r))) return false;
-  if (F.tramo.size  && !F.tramo.has(p.tramo)) return false;
-  if (F.ciudad.size && !F.ciudad.has(p.ciudades?.[0]?.[0])) return false;
-  if (F.comuna.size && !F.comuna.has(p.comuna)) return false;
-  if (F.comunaSel && p.comuna !== F.comunaSel) return false;
-  if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
-  if (F.flag.has('act')   && !p.activado) return false;
-  if (F.flag.has('nuevo') && p.activado) return false;
-  if (F.flag.has('ficha') && !p.ficha_envio) return false;
-  if (F.flag.has('medido') && p.sc) return false;
-  if (F.flag.has('solof')  && !p.sc) return false;
-  return true;
-});
+// El texto donde busca el buscador se arma UNA vez por persona y queda guardado en p._txt:
+// normalizar las 6.504 en cada tecla costaba más que pintar los resultados. Se borra cuando la
+// plantilla cambia (el editor) y se vuelve a armar en la búsqueda siguiente.
+const txtBusca = p => p._txt != null ? p._txt : (p._txt = sinAc([p.u, p.nom,
+  p.cuentas.map(c=>c.u).join(' '),
+  (p.ciudades||[]).map(c=>c&&c[0]).join(' '), (p.paises||[]).map(c=>c&&c[0]).join(' '),
+  p.labels, p.id, TRAMO_LBL[p.tramo], p.redes.map(r=>RED[r]).join(' '),
+  p.comuna, p.contacto?.nicho].join(' ')));
+const filtrar = () => {
+  // la consulta se normaliza una vez por búsqueda, no una vez por persona
+  const pal = F.q ? sinAc(F.q).split(/\s+/) : null;
+  return P.filter(p => {
+    if (pal) {
+      const t = txtBusca(p);
+      if (!pal.every(w => t.includes(w))) return false;
+    }
+    if (F.red.size    && !p.redes.some(r => F.red.has(r))) return false;
+    if (F.tramo.size  && !F.tramo.has(p.tramo)) return false;
+    if (F.ciudad.size && !F.ciudad.has(p.ciudades?.[0]?.[0])) return false;
+    if (F.comuna.size && !F.comuna.has(p.comuna)) return false;
+    if (F.comunaSel && p.comuna !== F.comunaSel) return false;
+    if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
+    if (F.flag.has('act')   && !p.activado) return false;
+    if (F.flag.has('nuevo') && p.activado) return false;
+    if (F.flag.has('ficha') && !p.ficha_envio) return false;
+    if (F.flag.has('medido') && p.sc) return false;
+    if (F.flag.has('solof')  && !p.sc) return false;
+    return true;
+  });
+};
 const ORD = {seg:p=>-(p.seg??-1), er:p=>-erRank(p), emv:p=>-(p.emv_hist??-1), muj:p=>-(p.muj??-1)};
 const grid = document.getElementById('grid'), lbody = document.getElementById('lbody');
 let ULT = [], ULT_N = 1;
@@ -2443,7 +2452,7 @@ const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span
   <span class="via"><i class="${top?'top':''}" style="width:${Math.min(100,(v||0)*100)}%"></i></span>
   <span class="val">${pf(v,1)}</span></div>`;
 const abrir = id => {
-  const p = P.find(x => x.id === id); if (!p) return;
+  const p = PID.get(id); if (!p) return;
   const e = p.edades || [], mx = Math.max(...e.map(v=>v||0), 0);
   const f = p.muj != null ? Math.round(p.muj*100) : null;
   ficha.innerHTML = `
@@ -2680,7 +2689,7 @@ const cmpPintar = () => {
   $('bCmpN').textContent = n;
   $('bCmp').classList.toggle('listo', n >= 2);
   $('cmpdock').classList.toggle('on', n > 0);
-  $('cmpsel').innerHTML = CMP.map(id => { const p = P.find(x => x.id === id);
+  $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
     return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
       <button data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
   $('cmpGo').disabled = n < 2;
@@ -2764,7 +2773,7 @@ const cmpFilas = ps => {
 };
 
 const cmpCuerpo = () => {
-  const ps = CMP.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = CMP.map(id => PID.get(id)).filter(Boolean);
   if (ps.length < 2) return '<p class="nota">Marca al menos dos creadores.</p>';
   const {filas, wins, winsRend, costos} = cmpFilas(ps);
   const k = ps.length;
@@ -2887,7 +2896,7 @@ document.body.addEventListener('click', async e => {
   const cc = e.target.closest('[data-copcont]');
   if (cc) {
     e.stopPropagation();
-    const p = P.find(x => x.id === cc.dataset.copcont);
+    const p = PID.get(cc.dataset.copcont);
     if (p) { const c = p.contacto || {};
       const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
         .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
@@ -3108,7 +3117,7 @@ const abrirAlta = () => {
     const lista = manLeer(); lista.push(m); manGuardar(lista);
     const p = prepararPersona(manAPersona(m));
     if (elegidas.size) { PERS[p.id] = [...elegidas]; persGuardar(); }
-    P.push(p);
+    agregarPersona(p);
     USO.altas = (USO.altas||0) + 1; usoGuardar();
     cerrarDuelo(); sfx('listo');
     F.q = u; $('q').value = u; PAG = 1; render();
@@ -3175,6 +3184,7 @@ const edOrig = (p, k) => {
 // aplica lo editado sobre la persona en memoria, y recalcula lo que dependa de eso
 const aplicarEdit = p => {
   const e = EDITS[p.id]; if (!e && !p._orig) return;
+  p._txt = null;        // acá cambian el usuario, el nombre o la comuna: el texto de búsqueda se rearma
   // Se vuelve a la base y recién ahí se aplica lo editado: si el equipo vació un campo que
   // había editado, el valor cargado vuelve al tiro y no hay que recargar para verlo.
   const o = edOriginales(p);
@@ -3248,6 +3258,12 @@ const rutValido = v => {
 })();
 P.forEach(aplicarEdit);
 
+// Índice por id. Buscar con P.find recorre las 6.504 personas, y hay pantallas que lo hacen una
+// vez por fila: la comparación, el brief de la campaña, las propuestas de scouting. Se mantiene
+// al día cuando entra alguien nuevo — el alta manual es lo único que agrega personas en vivo.
+const PID = new Map(P.map(p => [p.id, p]));
+const agregarPersona = p => { P.push(p); PID.set(p.id, p); return p; };
+
 // ---------- redimensionar la foto en el navegador ----------
 // Una foto de teléfono son 3 MB y el almacenamiento del navegador tiene 5. Se recorta a
 // cuadrado y se baja a 256 px antes de guardarla: quedan unos 10 KB por creador.
@@ -3274,7 +3290,7 @@ const fotoAData = archivo => new Promise((res, rej) => {
 });
 
 const abrirEditor = id => {
-  const p = P.find(x => x.id === id); if (!p) return;
+  const p = PID.get(id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
   const orig = k => edOrig(p, k);
@@ -3439,7 +3455,7 @@ const pintarSel = () => {
   $('selBody').innerHTML = `<div style="overflow-x:auto"><table class="htab" style="min-width:520px">
     <thead><tr><th>Creador</th><th>Redes</th><th class="r">Seguidores</th><th class="r">ER</th>
     <th class="r">Piezas</th><th></th></tr></thead><tbody>
-    ${ids.map(id => { const p = P.find(x => x.id === id); return `<tr data-id="${esc(id)}">
+    ${ids.map(id => { const p = PID.get(id); return `<tr data-id="${esc(id)}">
       <td><b class="abrir">${esc(p.u)}</b></td><td>${p.cuentas.map(c=>logo(c.red)).join(' ')}</td>
       <td class="r">${nf(p.seg)}</td><td class="r">${pf(p.er)}</td>
       <td class="r"><input class="piezas" type="number" min="1" max="10" value="${SEL.get(id)}"
@@ -3455,7 +3471,7 @@ const proyectar = () => {
   const red = $('cRed').value, costo = +$('cCosto').value || 0;
   let seg = 0, imp = 0, cuentas = 0;
   for (const [id, pz] of SEL) {
-    const p = P.find(x => x.id === id); if (!p) continue;
+    const p = PID.get(id); if (!p) continue;
     const f = segFactor(p);
     for (const c of p.cuentas) {
       if (red && c.red !== red) continue;
@@ -3492,29 +3508,38 @@ const MSGS_CREAR = [
   ['Cerrando el brief',          'listo para pasar al equipo'],
 ];
 const loader = $('loader');
-const cargar = (MSGS, ms = 480) => new Promise(res => {
-  let i = 0; loader.classList.add('on');
-  $('lbar').style.width = '0%';
-  const paso = () => {
-    if (i >= MSGS.length) {
-      $('lmsg').textContent = 'Listo'; $('lsub').textContent = ''; sfx('listo');
-      $('lbar').style.width = '100%';
-      setTimeout(() => { loader.classList.remove('on'); res(); }, Math.min(420, ms));
-      return;
+// cargar() no carga nada: los datos están en memoria desde el arranque. Recibe el trabajo de
+// verdad, lo corre sin esperar nada y devuelve lo que ese trabajo devuelva. Los mensajes son
+// textos de estado, no pasos cronometrados: antes se mostraban uno cada 480 ms y eran segundos
+// de espera inventada en cada clic. El loader solo se asoma si el trabajo pasa de 150 ms; si
+// termina antes, mostrarlo sería un parpadeo que estorba más de lo que informa.
+const LOADER_MS = 150;
+const cargar = async (MSGS, trabajo) => {
+  let asomado = false;
+  const asomar = setTimeout(() => {
+    asomado = true;
+    loader.classList.add('on');
+    $('lmsg').textContent = MSGS[0][0];
+    $('lsub').textContent = MSGS[0][1] || '';
+    $('lbar').style.width = '0%';
+    void $('lbar').offsetWidth;          // reinicia la transición de la barra
+    $('lbar').style.width = '100%';
+  }, LOADER_MS);
+  try {
+    return await trabajo();
+  } finally {
+    clearTimeout(asomar);
+    if (asomado) {
+      $('lmsg').textContent = 'Listo'; $('lsub').textContent = '';
+      loader.classList.remove('on');
     }
-    sfx('tick');
-    $('lmsg').textContent = MSGS[i][0];
-    $('lsub').textContent = MSGS[i][1];
-    $('lbar').style.width = Math.round((i+1)/MSGS.length*100)+'%';
-    i++; setTimeout(paso, ms);
-  };
-  setTimeout(paso, Math.min(220, ms));
-});
+    sfx('listo');
+  }
+};
 $('bArmar').onclick = async () => {
   if (!SEL.size) { $('proyVacia').innerHTML = 'Primero agrega creadores en el paso 2.'; return; }
-  await cargar(MSGS);
-  await volarPlantillas([...SEL.keys()]);
-  const r = proyectar();
+  volarPlantillas([...SEL.keys()]);      // la animación corre sola; los números no la esperan
+  const r = await cargar(MSGS, proyectar);
   $('proyVacia').classList.add('oculto');
   $('proyKpis').classList.remove('oculto');
   $('proyNota').classList.remove('oculto');
@@ -3574,156 +3599,160 @@ $('bCrear').onclick = async () => {
     sfx('nada');
     return;
   }
-  await cargar(MSGS_CREAR);
-  const r = proyectar();
-  const gente = [...SEL.keys()].map(id => P.find(x => x.id === id)).filter(Boolean);
-  const piezas = [...SEL.values()].reduce((a,b) => a+b, 0);
-  const conFicha  = gente.filter(p => p.ficha_envio).length;
-  const sinFicha  = gente.length - conFicha;
-  const conEmail  = gente.filter(p => p.tiene_email).length;
-  const conAgente = gente.filter(p => p.tiene_agente).length;
-  const yaTrabajo = gente.filter(p => p.activado).length;
-  const nuevos    = gente.length - yaTrabajo;
-  const red = $('cRed').value;
-  const handles = gente.flatMap(p => p.cuentas
-    .filter(c => !red || c.red === red)
-    .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
-  // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
-  // tener el suyo en la selección
-  const pzs = [...SEL.values()];
-  const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
+  // El trabajo de verdad: proyectar, registrar la campaña y pintar el flujo. Ya no hay nada
+  // que esperar — los datos están en memoria — así que esto corre de inmediato.
+  await cargar(MSGS_CREAR, () => {
+    const r = proyectar();
+    const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
+    const piezas = [...SEL.values()].reduce((a,b) => a+b, 0);
+    const conFicha  = gente.filter(p => p.ficha_envio).length;
+    const sinFicha  = gente.length - conFicha;
+    const conEmail  = gente.filter(p => p.tiene_email).length;
+    const conAgente = gente.filter(p => p.tiene_agente).length;
+    const yaTrabajo = gente.filter(p => p.activado).length;
+    const nuevos    = gente.length - yaTrabajo;
+    const red = $('cRed').value;
+    const handles = gente.flatMap(p => p.cuentas
+      .filter(c => !red || c.red === red)
+      .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
+    // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
+    // tener el suyo en la selección
+    const pzs = [...SEL.values()];
+    const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
 
-  // queda registrada para que aparezca en la vista Campañas
-  const guardadas = cpsLeer();
-  guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
-    desde: HOY, hasta: isoMas(30),
-    redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
-    perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-    carga: HOY});
-  cpsGuardar(guardadas);
-  USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
-  const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
-  const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
-  const PASOS = [
-    {n:'✓', st:'ok', tit:'Campaña creada en el Radar',
-     chips: chip('hecho','ok'),
-     cuerpo: `<div class="fnums">${num(gente.length,'creadores')}${num(piezas,'piezas comprometidas')}
-       ${num(kf(r.seg),'seguidores alcanzables')}${num(clpk(r.emvR),'EMV esperado')}</div>
-       <p>Queda registrada como <b>${esc(nom)}</b> para ${esc(cli)}, del ${fecha(0)} al ${fecha(30)},
-       en ${red ? esc(RED[red]) : 'Instagram y TikTok'}.</p>`,
-     quien:'El Radar · automático'},
+    // queda registrada para que aparezca en la vista Campañas
+    const guardadas = cpsLeer();
+    guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
+      desde: HOY, hasta: isoMas(30),
+      redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
+      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
+      carga: HOY});
+    cpsGuardar(guardadas);
+    USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
+    const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
+    const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
+    const PASOS = [
+      {n:'✓', st:'ok', tit:'Campaña creada en el Radar',
+       chips: chip('hecho','ok'),
+       cuerpo: `<div class="fnums">${num(gente.length,'creadores')}${num(piezas,'piezas comprometidas')}
+         ${num(kf(r.seg),'seguidores alcanzables')}${num(clpk(r.emvR),'EMV esperado')}</div>
+         <p>Queda registrada como <b>${esc(nom)}</b> para ${esc(cli)}, del ${fecha(0)} al ${fecha(30)},
+         en ${red ? esc(RED[red]) : 'Instagram y TikTok'}.</p>`,
+       quien:'El Radar · automático'},
 
-    {n:'2', st:'now', tit:'Dejar la campaña bajo seguimiento',
-     chips: chip('a mano','mano') + chip('5 min','pend'),
-     cuerpo: `<p>La campaña tiene que quedar bajo seguimiento antes de que la gente publique,
-       allá con el mismo nombre y el mismo periodo. Copia la lista de cuentas y pégala al crear
-       la campaña.</p>
-       <button class="pbtn sec" id="fCopyH">Copiar las ${handles.length} cuentas</button>`,
-     quien:'Community manager · en app.lefty.io'},
+      {n:'2', st:'now', tit:'Dejar la campaña bajo seguimiento',
+       chips: chip('a mano','mano') + chip('5 min','pend'),
+       cuerpo: `<p>La campaña tiene que quedar bajo seguimiento antes de que la gente publique,
+         allá con el mismo nombre y el mismo periodo. Copia la lista de cuentas y pégala al crear
+         la campaña.</p>
+         <button class="pbtn sec" id="fCopyH">Copiar las ${handles.length} cuentas</button>`,
+       quien:'Community manager · en app.lefty.io'},
 
-    {n:'3', st:'now', tit:'Contactar por WhatsApp',
-     chips: chip('automático','auto'),
-     cuerpo: `<div class="fnums">${num(gente.length,'a contactar')}${num(nuevos,'nunca trabajaron con nosotros')}
-       ${num(yaTrabajo,'ya nos conocen')}${num(conAgente,'con agente de por medio')}</div>
-       <p>Entran a la cola del agente de ManyChat + n8n: saludo, propuesta y confirmación de
-       interés.${yaTrabajo ? ` A ${yaTrabajo === 1 ? 'la persona' : `las ${yaTrabajo} personas`} que
-       ya ${yaTrabajo === 1 ? 'trabajó' : 'trabajaron'} con nosotros el mensaje le${yaTrabajo === 1 ? '' : 's'}
-       llega distinto — no hay que presentarse de nuevo.` : ''}${conAgente ? ` ${conAgente === 1
-       ? 'Hay uno' : `Hay ${conAgente}`} con agente: a ${conAgente === 1 ? 'ese' : 'esos'} se
-       contacta por su representante, no directo.` : ''}</p>`,
-     quien:'Agente de ManyChat · automático'},
+      {n:'3', st:'now', tit:'Contactar por WhatsApp',
+       chips: chip('automático','auto'),
+       cuerpo: `<div class="fnums">${num(gente.length,'a contactar')}${num(nuevos,'nunca trabajaron con nosotros')}
+         ${num(yaTrabajo,'ya nos conocen')}${num(conAgente,'con agente de por medio')}</div>
+         <p>Entran a la cola del agente de ManyChat + n8n: saludo, propuesta y confirmación de
+         interés.${yaTrabajo ? ` A ${yaTrabajo === 1 ? 'la persona' : `las ${yaTrabajo} personas`} que
+         ya ${yaTrabajo === 1 ? 'trabajó' : 'trabajaron'} con nosotros el mensaje le${yaTrabajo === 1 ? '' : 's'}
+         llega distinto — no hay que presentarse de nuevo.` : ''}${conAgente ? ` ${conAgente === 1
+         ? 'Hay uno' : `Hay ${conAgente}`} con agente: a ${conAgente === 1 ? 'ese' : 'esos'} se
+         contacta por su representante, no directo.` : ''}</p>`,
+       quien:'Agente de ManyChat · automático'},
 
-    {n:'4', st:'now', tit:'Capturar los datos de despacho',
-     chips: sinFicha ? chip(`faltan ${sinFicha} de ${gente.length}`,'pend') : chip('nadie pendiente','ok'),
-     cuerpo: `<div class="fnums">${num(conFicha,'con ficha completa')}${num(sinFicha,'hay que pedirles datos')}
-       ${num(conEmail,'con email registrado')}</div>
-       <p>${conFicha ? `A los <b>${conFicha}</b> que ya tienen RUT y dirección cargados el agente
-       se salta la captura completa: solo confirma que los datos siguen vigentes.` : ''}
-       ${sinFicha ? `${conFicha ? ' A los' : 'A los'} <b>${sinFicha}</b> ${conFicha ? 'restantes' : 'invitados'}
-       les pide nombre completo, RUT, dirección y comuna, uno por uno.` : ''}</p>
-       <p class="quien">Ojo con lo de siempre: el RUT tiene que quedar normalizado a
-       <b>12.345.678-9</b> antes de entrar a la planilla, y el teléfono como texto.</p>`,
-     quien:'Agente de ManyChat → planilla · automático'},
+      {n:'4', st:'now', tit:'Capturar los datos de despacho',
+       chips: sinFicha ? chip(`faltan ${sinFicha} de ${gente.length}`,'pend') : chip('nadie pendiente','ok'),
+       cuerpo: `<div class="fnums">${num(conFicha,'con ficha completa')}${num(sinFicha,'hay que pedirles datos')}
+         ${num(conEmail,'con email registrado')}</div>
+         <p>${conFicha ? `A los <b>${conFicha}</b> que ya tienen RUT y dirección cargados el agente
+         se salta la captura completa: solo confirma que los datos siguen vigentes.` : ''}
+         ${sinFicha ? `${conFicha ? ' A los' : 'A los'} <b>${sinFicha}</b> ${conFicha ? 'restantes' : 'invitados'}
+         les pide nombre completo, RUT, dirección y comuna, uno por uno.` : ''}</p>
+         <p class="quien">Ojo con lo de siempre: el RUT tiene que quedar normalizado a
+         <b>12.345.678-9</b> antes de entrar a la planilla, y el teléfono como texto.</p>`,
+       quien:'Agente de ManyChat → planilla · automático'},
 
-    {n:'5', st:'pend', tit:'Despachar los productos',
-     chips: chip('a mano','mano'),
-     cuerpo: `<p>Con la ficha completa se arma la orden de despacho. ${conFicha
-       ? `Hoy ya se podrían despachar <b>${conFicha}</b> de ${gente.length}; el resto entra a medida
-          que van respondiendo.`
-       : `Ninguno de los ${gente.length} tiene ficha todavía, así que el despacho arranca cuando
-          empiecen a llegar los datos del paso anterior.`}</p>
-       <p class="quien">Antes de despachar, revisar direcciones duplicadas — ya pasó una vez que
-       dos personas distintas tenían el mismo teléfono y la misma dirección.</p>`,
-     quien:'Operaciones'},
+      {n:'5', st:'pend', tit:'Despachar los productos',
+       chips: chip('a mano','mano'),
+       cuerpo: `<p>Con la ficha completa se arma la orden de despacho. ${conFicha
+         ? `Hoy ya se podrían despachar <b>${conFicha}</b> de ${gente.length}; el resto entra a medida
+            que van respondiendo.`
+         : `Ninguno de los ${gente.length} tiene ficha todavía, así que el despacho arranca cuando
+            empiecen a llegar los datos del paso anterior.`}</p>
+         <p class="quien">Antes de despachar, revisar direcciones duplicadas — ya pasó una vez que
+         dos personas distintas tenían el mismo teléfono y la misma dirección.</p>`,
+       quien:'Operaciones'},
 
-    {n:'6', st:'pend', tit:'Trackear y cerrar',
-     chips: chip('automático al cargar el export','auto'),
-     cuerpo: `<p>Las publicaciones se van registrando durante el periodo de seguimiento. Al cerrar,
-       se descarga el export desde dentro de la campaña (pestaña Report → descargar) y se carga a
-       la base con <b>ingesta.py</b>. Ahí mismo se recalculan los benchmarks y se puede comparar lo
-       proyectado con lo real.</p>
-       <p>Proyectado hoy: <b>${kf(r.impR)}</b> impresiones y <b>${clpk(r.emvR)}</b> de EMV, con
-       ${Math.round(r.n*r.act)} de ${r.n} publicando.</p>`,
-     quien:'El Radar · automático'},
-  ];
+      {n:'6', st:'pend', tit:'Trackear y cerrar',
+       chips: chip('automático al cargar el export','auto'),
+       cuerpo: `<p>Las publicaciones se van registrando durante el periodo de seguimiento. Al cerrar,
+         se descarga el export desde dentro de la campaña (pestaña Report → descargar) y se carga a
+         la base con <b>ingesta.py</b>. Ahí mismo se recalculan los benchmarks y se puede comparar lo
+         proyectado con lo real.</p>
+         <p>Proyectado hoy: <b>${kf(r.impR)}</b> impresiones y <b>${clpk(r.emvR)}</b> de EMV, con
+         ${Math.round(r.n*r.act)} de ${r.n} publicando.</p>`,
+       quien:'El Radar · automático'},
+    ];
 
-  $('flujo').innerHTML = `
-    <div class="fcab">
-      <div><h4>${esc(nom)}</h4>
-        <div class="sub">${esc(cli)} · ${fecha(0)} al ${fecha(30)} ·
-          ${red ? esc(RED[red]) : 'Instagram y TikTok'} · ${gente.length} invitados</div></div>
-      <span class="cod">${esc(cod)}</span>
-    </div>
-    <div class="flujo">
-      ${PASOS.map(x => `<div class="fpaso">
-        <span class="fbola ${x.st}">${x.n}</span>
-        <div class="fcont">
-          <h5>${esc(x.tit)} ${x.chips}</h5>
-          ${x.cuerpo}
-          <div class="quien">${esc(x.quien)}</div>
-        </div></div>`).join('')}
-    </div>
-    <div style="display:flex;gap:8px;margin-top:22px;flex-wrap:wrap">
-      <button class="pbtn" id="fCopyB">Copiar el brief completo</button>
-      <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button>
-    </div>
-    <p class="nota" style="margin:16px 0 0">Los pasos 2, 5 y parte del 4 hoy se disparan a mano.
-      El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
-      y quién no — para que nadie tenga que armarlo desde cero en una planilla.</p>`;
+    $('flujo').innerHTML = `
+      <div class="fcab">
+        <div><h4>${esc(nom)}</h4>
+          <div class="sub">${esc(cli)} · ${fecha(0)} al ${fecha(30)} ·
+            ${red ? esc(RED[red]) : 'Instagram y TikTok'} · ${gente.length} invitados</div></div>
+        <span class="cod">${esc(cod)}</span>
+      </div>
+      <div class="flujo">
+        ${PASOS.map(x => `<div class="fpaso">
+          <span class="fbola ${x.st}">${x.n}</span>
+          <div class="fcont">
+            <h5>${esc(x.tit)} ${x.chips}</h5>
+            ${x.cuerpo}
+            <div class="quien">${esc(x.quien)}</div>
+          </div></div>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:22px;flex-wrap:wrap">
+        <button class="pbtn" id="fCopyB">Copiar el brief completo</button>
+        <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+      <p class="nota" style="margin:16px 0 0">Los pasos 2, 5 y parte del 4 hoy se disparan a mano.
+        El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
+        y quién no — para que nadie tenga que armarlo desde cero en una planilla.</p>`;
 
-  const copiar = async (btn, texto, ok) => {
-    try { await navigator.clipboard.writeText(texto);
-      const o = btn.textContent; btn.textContent = ok;
-      setTimeout(() => btn.textContent = o, 1700);
-    } catch(err) { btn.textContent = 'No se pudo copiar'; }
-  };
-  $('flujo').querySelector('#fCopyH').onclick = ev =>
-    copiar(ev.target, handles.join('\n'), '✓ Copiadas');
-  $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
-    `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
-    `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
-    `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
-    `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
-    '', `INVITADOS (${gente.length})`,
-    ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
-      `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
-      `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
-    '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
-    `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
-    `  Impresiones esperadas: ${nf(r.impR)}`,
-    `  EMV esperado: ${clp(r.emvR)}`,
-    `  Publicarían ${Math.round(r.n*r.act)} de ${r.n} (activación ${p0(r.act)})`,
-    '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
-  ].join('\n'), '✓ Brief copiado');
+    const copiar = async (btn, texto, ok) => {
+      try { await navigator.clipboard.writeText(texto);
+        const o = btn.textContent; btn.textContent = ok;
+        setTimeout(() => btn.textContent = o, 1700);
+      } catch(err) { btn.textContent = 'No se pudo copiar'; }
+    };
+    $('flujo').querySelector('#fCopyH').onclick = ev =>
+      copiar(ev.target, handles.join('\n'), '✓ Copiadas');
+    $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
+      `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
+      `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
+      `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
+      `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
+      '', `INVITADOS (${gente.length})`,
+      ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
+        `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
+        `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
+      '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
+      `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
+      `  Impresiones esperadas: ${nf(r.impR)}`,
+      `  EMV esperado: ${clp(r.emvR)}`,
+      `  Publicarían ${Math.round(r.n*r.act)} de ${r.n} (activación ${p0(r.act)})`,
+      '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
+    ].join('\n'), '✓ Brief copiado');
+  });
 };
 
 
 /* ---------- la campaña queda lista: las plantillas entran volando ---------- */
 // Movimiento con sentido: cada creador elegido "vuela" a su lugar en el equipo. Rápido (bajo
-// medio segundo por carta, todas encimadas) y una sola vez, para que no canse.
-const volarPlantillas = async ids => {
+// medio segundo por carta, todas encimadas) y una sola vez, para que no canse. La animación es
+// de CSS: se dispara y listo, nadie espera a que termine para ver la proyección.
+const volarPlantillas = ids => {
   const cont = $('proyVuelo');
-  const gente = ids.map(id => P.find(p => p.id === id)).filter(Boolean).slice(0, 12);
+  const gente = ids.map(id => PID.get(id)).filter(Boolean).slice(0, 12);
   if (!gente.length) return;
   cont.classList.remove('oculto');
   cont.innerHTML = `<div class="vtit"><b>El equipo quedó así</b>
@@ -3735,7 +3764,6 @@ const volarPlantillas = async ids => {
         <em>${kf(p.seg)} · ${esc(TRAMO_LBL[p.tramo]||'')}</em>
       </div>`).join('')}</div>`;
   if (SON) gente.forEach((_,i) => setTimeout(() => sfx('tick'), i*70));
-  await new Promise(r => setTimeout(r, Math.min(1100, 380 + gente.length*70)));
 };
 
 /* ================= ANÁLISIS DE AUDIENCIA ================= */
@@ -3815,7 +3843,7 @@ const aRellenarRedes = p => {
   $('aRed').innerHTML = p.cuentas.map((c,i) =>
     `<option value="${i}">${esc(RED[c.red]||c.red)} · ${esc(c.u||'')} · ${kf(c.seg)}</option>`).join('');
 };
-const aBuscarPersona = () => A_ID ? P.find(x => x.id === A_ID) : null;
+const aBuscarPersona = () => A_ID ? PID.get(A_ID) : null;
 const pkPintarBtn = () => {
   const p = aBuscarPersona();
   $('aPkAv').textContent = p ? p.ini : '·';
@@ -5011,7 +5039,7 @@ const scProponer = () => {
 const scNotaDe = B2 => {
   const cand = scCandidatos(B2);
   const sinFicha = cand.filter(p => !p.ficha_envio).length;
-  const nPagados = SC_SEL.map(id => P.find(x => x.id === id))
+  const nPagados = SC_SEL.map(id => PID.get(id))
     .filter(p => p && scCosto(p) > 0).length;
   // con presupuesto y ningún pagado, se dice por qué: o no alcanza, o nadie tiene tarifa
   const porQueNinguno = !cand.some(p => scCosto(p) > 0)
@@ -5024,7 +5052,7 @@ const scNotaDe = B2 => {
 };
 const scPintar = () => {
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
   // la nota es la de la última propuesta; guardar o limpiar la reemplazan. Y si el brief de la
@@ -5119,7 +5147,7 @@ const scPintar = () => {
   const agregar = () => {
     const t = inp.value.trim();
     if (!t) return;
-    const elegido = opciones.has(t) ? P.find(x => x.id === opciones.get(t)) : null;
+    const elegido = opciones.has(t) ? PID.get(opciones.get(t)) : null;
     const hall = elegido ? [elegido] : P.filter(x => sinAc(x.u) === sinAc(t.replace(/^@/,'')));
     if (!hall.length) { aviso(`No hay nadie con el usuario <b>${esc(t)}</b>.`); return; }
     if (hall.length > 1) {
@@ -5141,7 +5169,7 @@ const scPintar = () => {
 };
 const scTexto = () => {
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
   const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
   return [`PROPUESTA DE INFLUENCERS — ${B2.cli || 'cliente'}${B2.camp ? ' · '+B2.camp : ''}`,
@@ -5161,7 +5189,7 @@ const scTexto = () => {
 };
 const scVerPropuesta = () => {
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   if (!ps.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
   const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
   const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
@@ -5702,8 +5730,12 @@ const pintarEst = () => {
     $('eTramo').value = $('eTramo').value === tr.dataset.tr ? '' : tr.dataset.tr;
     sfx('click'); pintarEst(); });
 };
+// Cada tecla en los campos de Estadística rearmaba todos los gráficos. Se pinta cuando la
+// persona deja de escribir: los 150 ms no se notan y el panel deja de trabarse.
+let estPintar;
+const pintarEstPronto = () => { clearTimeout(estPintar); estPintar = setTimeout(pintarEst, 150); };
 ['eVar','eRed','eTramo','eSeg','ePz','eCosto','eConf'].forEach(id =>
-  $(id).addEventListener('input', pintarEst));
+  $(id).addEventListener('input', pintarEstPronto));
 pintarVars();
 aplicarModo();
 
@@ -5926,10 +5958,11 @@ const repCostos = () => {
 };
 $('repCards').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
   await cargar([['Armando el reporte','con lo que hay en la base'],
-                ['Cruzando campañas y creadores','']], 320);
-  if (b.dataset.rep === 'cli') repCampana(($('repSel')||{}).value);
-  if (b.dataset.rep === 'car') repCartera();
-  if (b.dataset.rep === 'cos') repCostos();
+                ['Cruzando campañas y creadores','']], () => {
+    if (b.dataset.rep === 'cli') repCampana(($('repSel')||{}).value);
+    if (b.dataset.rep === 'car') repCartera();
+    if (b.dataset.rep === 'cos') repCostos();
+  });
   $('repSalida').scrollIntoView({behavior:'smooth', block:'start'});
 });
 
@@ -6063,10 +6096,8 @@ const pintarCfg = () => {
   });
   $('formSave').onclick = async () => {
     $('cfgSalida').querySelectorAll('[data-form]').forEach(el => FORM[el.dataset.form] = el.value);
-    formGuardar();
     await cargar([['Guardando las fórmulas','se aplican a proyecciones y reportes'],
-                  ['Verificando que calculen','']], 300);
-    pintarCfg();
+                  ['Verificando que calculen','']], () => { formGuardar(); pintarCfg(); });
   };
   $('formReset').onclick = () => {
     Object.keys(FORM_DEF).forEach(k => FORM[k] = FORM_DEF[k].expr);
@@ -6081,10 +6112,11 @@ const pintarCfg = () => {
       if (!cfgEnRango(k, v)) return;            // un valor absurdo no se guarda
       CFG[k] = v;
     });
-    cfgGuardar(); recalcER(); invalidarCachesER();
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
-                  ['Recalculando','']], 320);
-    pintarCfg(); render(); pintarHome();
+                  ['Recalculando','']], () => {
+      cfgGuardar(); recalcER(); invalidarCachesER();
+      pintarCfg(); render(); pintarHome();
+    });
   };
   $('cfgReset').onclick = () => { CFG = Object.assign({}, CFG_DEF); cfgGuardar(); recalcER();
     invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
@@ -6464,29 +6496,6 @@ const gloPintar = () => {
 };
 
 /* ================= NAVEGACIÓN ================= */
-const MSGS_VISTA = {
-  home:  [['Leyendo la cartera',`${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas`],
-          ['Ordenando por relevancia','alcance, engagement y EMV'],
-          ['Comparando capturas','para las variaciones']],
-  camps: [['Buscando campañas','en la base y en las armadas acá'],
-          ['Revisando periodos','para saber cuáles siguen activas']],
-  busca: [['Cargando plantillas','una por creador'],
-          ['Indexando etiquetas','redes, categorías y ciudades']],
-  camp:  [['Abriendo el armador','filtros y sugerencias'],
-          ['Cargando benchmarks','medidos en nuestras campañas']],
-  aud:   [['Abriendo el informe','datos del export'],
-          ['Buscando lo completado a mano','guardado en este navegador']],
-  scout: [['Abriendo scouting','propuestas para clientes']],
-  desp:  [['Leyendo las planillas de despacho','a quién le mandamos qué'],
-          ['Cruzando con la base','para saber quién es quién']],
-  audit: [['Revisando accesos','quién entra y qué toca'],
-          ['Midiendo la salud de la base','qué está completo y qué no']],
-  rep:   [['Preparando los reportes','plantillas y datos'],
-          ['Verificando qué campañas tienen resultados','']],
-  est:   [['Cargando el universo medido',`${(M.universo||[]).length} piezas`],
-          ['Ajustando la distribución','en escala logarítmica']],
-  cfg:   [['Abriendo la configuración','valores medidos y modificados']],
-};
 let navegando = false;
 const irA = async (v, quien) => {
   if (navegando) return;
@@ -6677,16 +6686,25 @@ const contarBusqueda = () => {
   qContada = t;
   USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
 };
-q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); qEscrita = true;
+// Pintar en cada tecla es filtrar, ordenar y dibujar la cartera entera cinco veces para
+// escribir "maria". Se pinta cuando la persona deja de escribir; el que aprieta Enter o el
+// botón no espera esa quinta de segundo: renderYa cancela lo pendiente y pinta al tiro.
+let qPintar;
+const renderPronto = () => { clearTimeout(qPintar); qPintar = setTimeout(render, 200); };
+const renderYa = () => { clearTimeout(qPintar); render(); };
+q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; renderPronto(); qEscrita = true;
   // con la caja vacía se terminó esa consulta: volver a buscar lo mismo es otra
   if (!F.q) qContada = '';
   clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
 q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
-q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
+q.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  renderYa();
+  if (ULT.length) abrir(ULT[0].id);
+});
 $('bBuscar').onclick = async () => {
   F.q = q.value.trim(); PAG = 1;
-  await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], 120);
-  render();
+  await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], renderYa);
   if (F.q && ULT.length === 1) abrir(ULT[0].id); else q.focus();
 };
 $('orden').onchange = e => { F.orden = e.target.value; PAG = 1; render(); };
@@ -6822,10 +6840,10 @@ pintarTema();
 /* La preferencia de la entrada se declara antes del tutorial porque el menú la usa. */
 const INTRO_MODOS = ['siempre','dia','nunca'];
 const INTRO_LBL = {siempre:'Siempre', dia:'Una vez al día', nunca:'Nunca'};
-let INTRO_MODO = (() => { try { return localStorage.getItem('radar_intro_modo') || 'siempre'; }
-                          catch(e) { return 'siempre'; } })();
+let INTRO_MODO = (() => { try { return localStorage.getItem('radar_intro_modo') || 'dia'; }
+                          catch(e) { return 'dia'; } })();
 const pintarIntroModo = () => { const e = $('introVal');
-  if (e) e.textContent = INTRO_LBL[INTRO_MODO] || 'Siempre'; };
+  if (e) e.textContent = INTRO_LBL[INTRO_MODO] || INTRO_LBL.dia; };
 
 /* ================= TUTORIAL CON KAL.AI: RECORRIDO GUIADO ================= */
 // Kal habla en primera persona y va SEÑALANDO: cada paso ilumina el elemento del que habla y
@@ -7385,26 +7403,26 @@ const repetirIntro = () => {
   d.innerHTML = INTRO_HTML;
   document.body.appendChild(d);
   introTexto();
-  $('iSaltar').onclick = () => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); };
+  const cerrar = () => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); };
+  $('iSaltar').onclick = cerrar;
+  d.addEventListener('click', cerrar);
   if (SON) [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine'));
-  setTimeout(() => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); }, 4300);
+  setTimeout(cerrar, 4300);
 };
-// Saltar la intro suelta también la espera del arranque: antes el botón escondía la intro pero el
-// boot seguía esperando sus 4,3 s, y la persona miraba un Home vacío.
-let introSoltar = null;
-const porTeclaIntro = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') salirIntro(); };
+// La intro ya no detiene nada: el Home se pinta detrás desde el primer momento, así que salir
+// de ella es solo sacar el telón. Cualquier tecla o cualquier clic la cierra — quien ya la vio
+// no tiene por qué buscar el botón.
 const salirIntro = (() => { let hecho = false; return () => {
   if (hecho) return; hecho = true;
-  document.removeEventListener('keydown', porTeclaIntro);
-  if (introSoltar) introSoltar();
+  document.removeEventListener('keydown', salirIntro);
   const i = $('intro'); if (!i) return;
   i.classList.add('fuera');
   setTimeout(() => i.remove(), 1000);
 }; })();
 
-(async () => {
-  // Por defecto la entrada se ve SIEMPRE que se abre la plataforma: es la primera impresión.
-  // Quien la encuentre repetitiva la pasa a "una vez al día" o la apaga, desde el menú.
+(() => {
+  // Por defecto la entrada se ve una vez al día: es la primera impresión, pero verla en cada
+  // recarga cansa. Quien la quiera siempre, o no quiera verla nunca, lo elige desde el menú.
   const hoy = hoyISO();
   const vistoHoy = (() => { try { return localStorage.getItem('radar_intro') === hoy; }
                             catch(e) { return false; } })();
@@ -7415,17 +7433,13 @@ const salirIntro = (() => { let hecho = false; return () => {
     try { localStorage.setItem('radar_intro', hoy); } catch(e) {}
     if (SON) { [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine')); }
     $('iSaltar').onclick = salirIntro;
-    // sin {once}: si la primera tecla es Tab (para llegar al botón), Enter todavía salta
-    document.addEventListener('keydown', porTeclaIntro);
-    await new Promise(r => { introSoltar = r; setTimeout(r, 4300); });
-    const saltada = !!$('intro') && !$('intro').classList.contains('fuera');
-    salirIntro();
-    await new Promise(r => setTimeout(r, saltada ? 520 : 200));
+    $('intro').addEventListener('click', salirIntro);
+    document.addEventListener('keydown', salirIntro);
+    setTimeout(salirIntro, 4300);          // se va sola cuando termina la animación
   }
-  // el dato ya está en memoria: el loader del arranque solo marca el paso, no lo alarga
-  await cargar(MSGS_BOOT, 110);
-  $('vHome').dataset.visto = '1';
-  pintarHome();
+  // El Home se pinta YA, detrás de la intro: cuando se levanta el telón la plataforma está
+  // lista. Antes el arranque esperaba los 4,3 s de la intro y recién después pintaba.
+  cargar(MSGS_BOOT, () => { $('vHome').dataset.visto = '1'; pintarHome(); });
 })();
 })();
 </script>
