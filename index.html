@@ -5827,6 +5827,11 @@ const repCostos = () => {
   const perdida = noPub * (CFG.costo_producto || 0);
   const totEmv = E.reduce((a,x)=>a+(x.emv||0),0);
   const totCosto = E.reduce((a,x)=>a+(x.invitados||0),0) * (CFG.costo_creador||0);
+  // Si la categoría de abajo no generó EMV, la razón entre las dos se va al infinito y no hay
+  // comparación que mostrar: mismo criterio que el Home.
+  const razon = E.length >= 2
+    ? (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1))
+    : null;
   $('repSalida').innerHTML = `<div class="doc">
     ${docHead('Costos y eficiencia', `Medido sobre las campañas cargadas · costos según la configuración actual`)}
     ${!CFG.costo_creador && !CFG.costo_producto ? `<p style="background:var(--warn-bg);
@@ -5839,13 +5844,12 @@ const repCostos = () => {
       E.map(x => [esc(TRAMO_LBL[x.tramo]||x.tramo), nf(x.invitados), nf(x.publicaron),
         p0(x.publicaron/x.invitados), nf(x.impresiones), clp(x.emv),
         '<b>$'+(x.emv/(x.seguidores||1)).toLocaleString('es-CL',{maximumFractionDigits:2})+'</b>']))}
-    ${E.length >= 2 ? `<p><b>El hallazgo.</b> ${esc(TRAMO_LBL[E[0].tramo]||E[0].tramo)} genera
+    ${Number.isFinite(razon) && razon > 0 ? `<p><b>El hallazgo.</b> ${esc(TRAMO_LBL[E[0].tramo]||E[0].tramo)} genera
       <b>$${(E[0].emv/(E[0].seguidores||1)).toLocaleString('es-CL',{maximumFractionDigits:2})}</b>
       de EMV por seguidor, contra
       <b>$${(E[E.length-1].emv/(E[E.length-1].seguidores||1)).toLocaleString('es-CL',{maximumFractionDigits:2})}</b>
       de ${esc(TRAMO_LBL[E[E.length-1].tramo]||E[E.length-1].tramo)}:
-      <b>${(  (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1))
-          ).toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más.
+      <b>${razon.toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más.
       Por cada peso de audiencia pagada, conviene la categoría de arriba.</p>` : ''}
     <h3>Por red</h3>
     ${tabla([['Red'],['Piezas',1],['Impresiones',1],['EMV',1],['EMV por pieza',1],['Alcance por seguidor',1]],
