@@ -20,8 +20,8 @@
 5. **Borrar foto:** elimina el objeto y vuelve a las iniciales.
 
 ## Criterios de aceptación
-- [ ] Test: un editor sube una foto (imagen sintética) → la carta la muestra tras recargar, en otra sesión.
-- [ ] Test: un lector no puede subir (UI y política de Storage).
+- [ ] Test: un miembro sube una foto (imagen sintética) → la carta la muestra tras recargar, en otra sesión.
+- [ ] Test: un usuario sin membresía no puede subir ni ver fotos (política de Storage).
 - [ ] Test: un archivo de otro tipo o demasiado grande se rechaza con mensaje.
 - [ ] La grilla de 40 cartas pide las URLs en ≤ 1 petición por página (verificado interceptando la red).
 

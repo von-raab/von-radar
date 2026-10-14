@@ -33,12 +33,12 @@ Reemplaza `localStorage` por Supabase en todo lo que es **trabajo del equipo**. 
 4. Todo error de guardado se ve en pantalla; no hay fallas silenciosas.
 
 ## Criterios de aceptación
-- [ ] Test (con 2 sesiones de Playwright, editor A y editor B):
+- [ ] Test (con 2 sesiones de Playwright, miembro A y miembro B):
   - lo que guarda A lo ve B al recargar;
   - si A y B editan la misma propuesta, el segundo recibe el aviso de conflicto.
 - [ ] Test: el JSON de S11 (fixture sintético) se importa completo; una segunda importación no duplica nada.
 - [ ] `grep -rn "localStorage" src` solo aparece en el `store` de preferencias de dispositivo.
-- [ ] Un lector no puede guardar: la UI lo bloquea y la RLS lo rechaza (test).
+- [ ] Un usuario sin membresía no puede leer ni guardar nada: la RLS lo rechaza (test).
 
 ## Riesgo de conflicto
 Medio con S20 (los dos tocan "Más") y con S21 (el editor). Mergear en el orden S19 → S21 → S20.

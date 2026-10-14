@@ -16,11 +16,17 @@
    - `CFG`, fórmulas y noticias se leen de `config_equipo`.
    - Solo un admin puede guardarlas. Guardar aplica los cambios a todos al recargar, e invalida los cachés de
      estadística (`invalidarCachesER`).
-4. Eventos sin datos personales: ids y tipos, nunca textos de contacto.
+4. **Saneo de la configuración:** hoy `CFG_RANGO` corrige los valores fuera de rango al leer y **reescribe**
+   `localStorage`. Con `config_equipo`, sanea en memoria; solo un `admin` persiste la corrección. Un miembro `equipo` no
+   tiene permiso de escritura, y el intento fallaría o ensuciaría la consola.
+5. **`radar_uso` cambia de significado:** hoy mide un navegador y en `actividad` mide a una persona. Los contadores que
+   lleguen en un archivo de S11 no se pueden atribuir a nadie con certeza: no se importan como actividad (ver
+   `docs/slices/S19-modelo-del-trabajo-del-equipo.md`).
+6. Eventos sin datos personales: ids y tipos, nunca textos de contacto.
 
 ## Criterios de aceptación
 - [ ] Test: abrir 3 fichas y buscar 2 veces → un admin ve 3 y 2 en Auditoría para ese usuario.
-- [ ] Test: un editor no puede guardar la configuración (UI y RLS); un admin sí, y otro usuario la ve al recargar.
+- [ ] Test: un miembro `equipo` no puede guardar la configuración (UI y RLS); un `admin` sí, y otro usuario la ve al recargar.
 - [ ] Test: la cola no pierde eventos al ocultar la pestaña.
 - [ ] `grep -rn "radar_uso\|radar_cfg\|radar_form\|radar_noti" src` da 0 (salvo en el importador de S19).
 

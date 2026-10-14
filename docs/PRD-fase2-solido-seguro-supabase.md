@@ -1,6 +1,6 @@
 # PRD fase 2 — Radar sólido, seguro y con backend (Supabase)
 
-**Estado:** listo para ejecutar las olas A y B · la ola C espera las respuestas de la §9 · **Fecha:** 2026-10-14
+**Estado:** olas A y B en curso · ola C con decisiones tomadas (§9); falta que el usuario cree el proyecto y el cliente de Google · **Fecha:** 2026-10-14
 **Base:** `main` en `2f5a1b9` (fase 1 cerrada: S0–S8 mergeados, 110 tests en verde)
 
 ## 0. Estado al 2026-10-14: el Radar ya está en Vercel
@@ -91,8 +91,8 @@ de `datos/` importa supabase-js.
 | Calidad | **ESLint** (flat config, reglas recomendadas + `no-unused-vars`, `no-undef`) | Detecta el código muerto y las variables sin definir que hoy existen |
 | Tests | **Vitest** (unit, `calculo/`) + **Playwright** (E2E, ya existe) + **pgTAP** (RLS) | Cada capa con la herramienta adecuada; unit es 100× más rápido que E2E |
 | Backend | **Supabase**: Postgres + Auth + RLS + Storage | Cubre todo lo que falta, sin servidor propio. Ya hay MCP y experiencia en el ecosistema |
-| Auth | **Magic link por correo + lista blanca** (tabla `miembros`); registro público desactivado | Sin contraseñas que filtrar. Solo entra quien está en `miembros`. Google Workspace queda como opción |
-| Roles | `admin`, `editor`, `lector` en `miembros` (nunca en `user_metadata`) | Los datos personales (contactos, despachos) solo los ven `admin` y `editor` |
+| Auth | **Google (Workspace @vonraab.com) + lista blanca** en la tabla `miembros`; registro abierto desactivado | Dos clics para el equipo, sin contraseñas. Solo entra quien está en `miembros` |
+| Roles | `equipo` y `admin` en `miembros` (nunca en `user_metadata`) | Simple, como pidió el usuario: todo el equipo ve todo; el `admin` además gestiona miembros y configuración |
 | Hosting | **Vercel** (estático, preview por PR, protección de despliegue) | Gratis para este uso, se integra con GitHub. **Prohibido publicar antes de tener login (S18)** |
 | Claves | Frontend: solo la **publishable key**. La clave secreta solo en el importador local/CI | La clave secreta salta RLS: nunca va al navegador ni al repo |
 | Concurrencia | Columna `version` + `updated_at`; guardar exige la versión leída | Dos personas editando la misma propuesta no se pisan en silencio |
@@ -102,15 +102,15 @@ de `datos/` importa supabase-js.
 | Tabla | Contenido | Quién lee / escribe |
 |---|---|---|
 | `miembros` | `user_id`, email, rol | Lee: el propio miembro y los admin; escribe: admin |
-| `personas`, `cuentas` | Creadores y sus cuentas por red (seguidores, ER, audiencia en `jsonb`) | Lee: miembros; escribe: importador y editores (vía `ediciones`) |
-| `contactos` | RUT, teléfono, dirección, email, tarifa (**datos personales, tabla aparte**) | admin/editor |
-| `campanas`, `campana_creadores`, `piezas` | Campañas, participación y resultados | Lee: miembros; escribe: editores |
-| `propuestas` | Brief, selección y piezas de scouting; `estado`, `owner`, `version` | Lee: miembros; escribe: editores |
-| `ediciones` | Cambios hechos a mano sobre una persona, con autor y fecha (historial) | Lee: miembros; escribe: editores |
-| `despachos` | Envíos de producto (**datos personales**) | admin/editor |
+| `personas`, `cuentas` | Creadores y sus cuentas por red (seguidores, ER, audiencia en `jsonb`) | Lee: miembros; escribe: importador y miembros (vía `ediciones`) |
+| `contactos` | RUT, teléfono, dirección, email, tarifa (**datos personales, tabla aparte**) | Miembros (todo el equipo) |
+| `campanas`, `campana_creadores`, `piezas` | Campañas, participación y resultados | Lee: miembros; escribe: miembros |
+| `propuestas` | Brief, selección y piezas de scouting; `estado`, `owner`, `version` | Lee: miembros; escribe: miembros |
+| `ediciones` | Cambios hechos a mano sobre una persona, con autor y fecha (historial) | Lee: miembros; escribe: miembros |
+| `despachos` | Envíos de producto (**datos personales**) | Miembros (todo el equipo) |
 | `config_equipo` | `CFG`, fórmulas, noticias | Lee: miembros; escribe: admin |
 | `actividad` | Quién hizo qué y cuándo (reemplaza `radar_uso`) | Inserta: el propio usuario; lee: admin |
-| Storage `fotos` (privado) | Fotos de influencers | Lee: miembros; sube: editores (INSERT + SELECT + UPDATE) |
+| Storage `fotos` (privado) | Fotos de influencers | Lee: miembros; sube: miembros (INSERT + SELECT + UPDATE) |
 
 **Se quedan en `localStorage`**, porque son del dispositivo y no del trabajo: tema, sonido y modo de la intro.
 
@@ -120,7 +120,7 @@ de `datos/` importa supabase-js.
 |---|---|
 | **Pérdida del trabajo guardado en los navegadores del equipo** al cambiar de dominio (artifact → Vercel); `localStorage` no viaja entre dominios | S11: botón "Exportar mis datos" en el artifact **antes** de migrar. S19: "Importar mis datos" en la app nueva |
 | Publicar los datos personales en internet sin login | No hay despliegue público hasta S18. S22: protección de despliegue en previews; checklist de seguridad |
-| RLS mal escrita: un miembro ve lo que no debe, o un UPDATE falla en silencio | S16: pruebas pgTAP por rol (lector, editor, admin, anónimo) para cada tabla; advisors de Supabase sin alertas |
+| RLS mal escrita: un miembro ve lo que no debe, o un UPDATE falla en silencio | S16: pruebas pgTAP por identidad (anónimo, sin membresía, equipo, admin) para cada tabla; advisors de Supabase sin alertas |
 | Romper comportamiento al ordenar el código | Ola B: cero cambios de comportamiento; los 110 E2E deben pasar sin tocarlos (salvo el puente de pruebas) |
 | Importar duplicados o pisar ediciones del equipo | S17: upsert idempotente por (red, usuario normalizado); las ediciones viven en `ediciones` y se aplican encima, nunca se sobrescriben |
 | Fuga de la clave secreta | S16/S17: `.env` en `.gitignore`, `.env.example` sin valores, escaneo de secretos en CI |
@@ -188,12 +188,17 @@ pueden lanzar hoy; la ola C, cuando esté respondida la §9.
 | CI obligatoria para mergear a `main` | no | sí |
 | Tests unitarios de `calculo/` | 0 | ≥ 1 por función pública |
 
-## 9. Información que falta (bloquea solo la ola C)
+## 9. Decisiones de la ola C (respondidas el 2026-10-14)
 
-| # | Pregunta | Respuesta por defecto si no hay otra |
+| # | Pregunta | Decisión |
 |---|---|---|
-| 1 | ¿Proyecto de Supabase **nuevo y dedicado** al Radar? El MCP conectado apunta a `steftsmfogetiiljbqpq` (¿de otra app?) | Proyecto nuevo `von-radar`, región São Paulo, creado por ti; el MCP y la CLI con un token acotado a ese proyecto |
-| 2 | ¿Cómo se entra: magic link por correo o Google Workspace? ¿Quiénes son y con qué rol (quién ve RUT y teléfono)? | Magic link + lista blanca en `miembros`; tú `admin`, el resto `editor` |
-| 3 | ¿Dónde está el **"motor"** que hoy genera el JSON desde los exports de Lefty, despachos y la BD de desglose, y cada cuánto se actualiza? | S17 parte cargando el JSON actual; el importador de exports se escribe cuando estén el motor o los archivos de ejemplo |
-| 4 | Hosting y dominio | Vercel, con un subdominio tipo `radar.vonraab.com` |
-| 5 | ¿Qué pasa con el artifact de claude.ai? | Queda publicado hasta S22 y después se retira (o se deja como demo sin datos personales) |
+| 1 | Proyecto de Supabase | **Proyecto nuevo y dedicado** `von-radar` (región São Paulo), creado por el usuario. Los agentes usan la CLI con un token acotado a ese proyecto. El MCP conectado hoy (`steftsmfogetiiljbqpq`) es de otra app: **no se usa** |
+| 2 | Login y quién ve los datos personales | **Google** (Workspace @vonraab.com): dos clics. Solo entran los correos que estén en `miembros`. **Dos roles:** `equipo` (ve todo, incluidos contactos y despachos, y guarda su trabajo) y `admin` (además gestiona miembros y la configuración del equipo) |
+| 3 | Origen de los datos | El usuario sube los datos a Supabase. S17 hace la carga inicial desde el JSON actual con un comando. Las actualizaciones desde los exports de Lefty o Excel se agregan cuando haya archivos de ejemplo (S17, paso 2) |
+| 4 | Hosting | Vercel (ver §0) |
+| 5 | Artifact de claude.ai | **En espera:** no se publica ni se retira por ahora |
+
+**Requisitos del usuario para la ola C:**
+- **Docker Desktop** instalado en el Mac, para la base local de desarrollo y pruebas. La CI de GitHub ya trae Docker.
+- **El proyecto de Supabase** creado, con su URL (sin compartir claves en el chat).
+- **Un cliente OAuth de Google** en Google Cloud (S16 deja los pasos exactos en `docs/despliegue.md`).

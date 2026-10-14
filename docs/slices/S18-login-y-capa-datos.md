@@ -10,7 +10,7 @@
    - Usa `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (la publishable, **nunca** la secreta).
    - Es el único lugar del frontend que importa supabase-js. Haz que lo cumpla una regla de ESLint.
 2. **Login:**
-   - Pantalla de entrada con magic link (o el método de la §9.2), sesión persistente y "Salir".
+   - Pantalla de entrada con un botón "Entrar con Google", sesión persistente y "Salir".
    - Un usuario autenticado que no está en `miembros` ve "No tienes acceso" y nada más.
    - El rol se lee de `miembros` y la UI oculta lo que el rol no permite. La seguridad real la da la RLS; la UI solo
      acompaña.
@@ -19,7 +19,7 @@
      `config_equipo`.
    - Arma **las mismas estructuras en memoria que usan hoy las vistas** (`P`, `M`, `B`). Así las vistas casi no
      cambian.
-   - `contactos` se pide solo si el rol lo permite.
+   - `contactos` y `despachos` se cargan para cualquier miembro.
 4. **Estados de carga reales:**
    - Reemplazan cualquier resto de `cargar()`: progreso real, error con "Reintentar" y timeout de 15 s.
    - Si la red falla a mitad de la carga, no queda una pantalla a medias.
@@ -28,7 +28,7 @@
    - Quita `vite-plugin-singlefile`: desde aquí no se publica en el artifact.
 6. **E2E contra Supabase local:**
    - Playwright corre con `supabase start` + `seed.sql` sintético, con un login de prueba por rol (helper en
-     `pruebas/`).
+     `pruebas/`). En los tests, la sesión se crea con usuarios del seed, sin Google.
    - Los tests que verificaban conteos reales (por ejemplo 6.504) pasan a verificar conteos del seed, **con la misma
      intención**. El PR lista cada test ajustado y por qué.
    - La CI levanta Supabase local.
@@ -36,7 +36,8 @@
 ## Criterios de aceptación
 - [ ] Sin sesión, no se carga ningún dato. Lo comprueba un test con interceptación de red: 0 respuestas de datos antes
       del login.
-- [ ] Lector: la ficha no muestra contacto y la red no devuelve `contactos`. Editor: sí.
+- [ ] Un usuario autenticado sin membresía no recibe ninguna fila (verificado en la red). Un miembro de `equipo` ve
+      la app completa.
 - [ ] `grep -r "service_role\|SUPABASE_SECRET" src` da 0, y el bundle no contiene datos del JSON (busca un id real
       conocido en `dist/`).
 - [ ] Error de red simulado → mensaje y "Reintentar", sin errores de consola no manejados.
