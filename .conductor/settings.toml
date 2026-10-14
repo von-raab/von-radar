@@ -5,6 +5,6 @@ setup = "npm install"
 
 [scripts.run.servidor]
 available_in = [ "local" ]
-command = "python3 -m http.server $CONDUCTOR_PORT"
+command = "npm run dev -- --port $CONDUCTOR_PORT --strictPort"
 default = true
 icon = "play"

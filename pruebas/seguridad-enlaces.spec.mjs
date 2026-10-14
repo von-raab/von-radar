@@ -1,13 +1,16 @@
 // S8 — Escape de HTML y enlaces seguros. Ver docs/slices/S8-seguridad-enlaces.md.
 // Los datos de contacto reales no se tocan acá: el creador de prueba se inventa (por el mismo
 // camino del alta manual) y de la base solo se mira si un link se cambia o no, nunca su contenido.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const RUTA_INDEX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html');
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// El código fuente del Radar: el esqueleto index.html y todo el JS de src/.
+const FUENTES = ['index.html', ...readdirSync(path.join(RAIZ, 'src'), { recursive: true })
+  .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => path.join('src', f))];
 
 const MALO = 'javascript:alert(1)';
 const BUENO = 'https://ejemplo.cl/pagina?a=1&b=2';   // con un & para ver que el escape no lo come
@@ -137,23 +140,25 @@ test('8.1 · hacer clic en un link no seguro de la propuesta no ejecuta nada', a
 });
 
 // La búsqueda de la slice (grep -n 'href="\${' index.html) hecha test, para que el próximo href
-// que alguien arme con datos no se quede sin protección.
-test('8.1 · ningún href armado con datos queda sin urlSegura en index.html', () => {
-  const html = readFileSync(RUTA_INDEX, 'utf8');
+// que alguien arme con datos no se quede sin protección. Desde S12 el JS vive en src/.
+test('8.1 · ningún href armado con datos queda sin urlSegura en el código del Radar', () => {
   const sinProteger = [];
   let hallados = 0;
-  for (const m of html.matchAll(/href\s*=\s*["']?\$\{/g)) {
-    hallados++;
-    // la expresión de la interpolación, hasta su "}" de cierre
-    const ini = m.index + m[0].length;
-    let fin = ini, nivel = 1;
-    while (fin < html.length && nivel > 0) {
-      const c = html[fin++];
-      nivel += c === '{' ? 1 : c === '}' ? -1 : 0;
-    }
-    const expresion = html.slice(ini, fin - 1);
-    if (!expresion.includes('urlSegura(')) {
-      sinProteger.push(`línea ${html.slice(0, m.index).split('\n').length}: ${expresion}`);
+  for (const archivo of FUENTES) {
+    const html = readFileSync(path.join(RAIZ, archivo), 'utf8');
+    for (const m of html.matchAll(/href\s*=\s*["']?\$\{/g)) {
+      hallados++;
+      // la expresión de la interpolación, hasta su "}" de cierre
+      const ini = m.index + m[0].length;
+      let fin = ini, nivel = 1;
+      while (fin < html.length && nivel > 0) {
+        const c = html[fin++];
+        nivel += c === '{' ? 1 : c === '}' ? -1 : 0;
+      }
+      const expresion = html.slice(ini, fin - 1);
+      if (!expresion.includes('urlSegura(')) {
+        sinProteger.push(`${archivo}, línea ${html.slice(0, m.index).split('\n').length}: ${expresion}`);
+      }
     }
   }
   // si la búsqueda no encuentra nada, está rota y el test pasaría sin mirar nada

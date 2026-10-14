@@ -5,7 +5,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "dev": "vite",
+    "build": "vite build",
+    "build:test": "vite build --mode test",
+    "preview": "vite preview",
+    "test": "npm run build && npm run build:test && playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
