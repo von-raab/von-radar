@@ -3,7 +3,8 @@
 **Ola C · P1 · Rama:** `s21-fotos` · **Requiere:** S18 · **Paralelo con:** S19, S20
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S21-fotos-storage.md`, y ejecuta el slice S21. Revisa la documentación vigente de Storage (subida, URLs firmadas, políticas) antes de implementar. El plan ya está aprobado; no hace falta diseño previo.
+> **Paso 0 (obligatorio):** corre `bash scripts/prerrequisitos.sh S21`. Si no dice `LISTO`, haz lo que indica (por ejemplo `git pull --no-rebase origin main`) o, si dice `BLOQUEADO` o `HECHO`, **detente y reporta ese mensaje**: no implementes nada ni crees archivos de otros slices.
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S21-fotos-storage.md`, y ejecuta el slice S21. Revisa la documentación vigente de Storage (subida, URLs firmadas, políticas) antes de implementar. El plan ya está aprobado; no hace falta diseño previo. **Antes del PR:** `git pull --no-rebase origin main` y `npm test` en verde. Usa la rama que te asignó Conductor, sin renombrarla. No crees ni edites el PRD ni docs de otros slices: si falta un doc, detente y avisa.
 
 ## Qué hacer
 1. **Subida desde el editor:**

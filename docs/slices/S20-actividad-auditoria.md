@@ -3,7 +3,8 @@
 **Ola C · P1 · Rama:** `s20-actividad` · **Requiere:** S18 · **Paralelo con:** S19, S21
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S20-actividad-auditoria.md`, y ejecuta el slice S20. Primero el test que falla, después la implementación. El plan ya está aprobado; no hace falta diseño previo.
+> **Paso 0 (obligatorio):** corre `bash scripts/prerrequisitos.sh S20`. Si no dice `LISTO`, haz lo que indica (por ejemplo `git pull --no-rebase origin main`) o, si dice `BLOQUEADO` o `HECHO`, **detente y reporta ese mensaje**: no implementes nada ni crees archivos de otros slices.
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S20-actividad-auditoria.md`, y ejecuta el slice S20. Primero el test que falla, después la implementación. El plan ya está aprobado; no hace falta diseño previo. **Antes del PR:** `git pull --no-rebase origin main` y `npm test` en verde. Usa la rama que te asignó Conductor, sin renombrarla. No crees ni edites el PRD ni docs de otros slices: si falta un doc, detente y avisa.
 
 ## Qué hacer
 1. **Actividad:**

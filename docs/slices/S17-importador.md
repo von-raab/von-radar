@@ -3,7 +3,8 @@
 **Ola C · P0 · Rama:** `s17-importador` · **Requiere:** S16 · **Paralelo con:** S18
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§5, §7 y §9) y `docs/slices/S17-importador.md`, y ejecuta el slice S17. Primero contra el Supabase local (`supabase start`); el proyecto real solo lo carga quien tenga la clave secreta, nunca la CI. El plan ya está aprobado; no hace falta diseño previo.
+> **Paso 0 (obligatorio):** corre `bash scripts/prerrequisitos.sh S17`. Si no dice `LISTO`, haz lo que indica (por ejemplo `git pull --no-rebase origin main`) o, si dice `BLOQUEADO` o `HECHO`, **detente y reporta ese mensaje**: no implementes nada ni crees archivos de otros slices.
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§5, §7 y §9) y `docs/slices/S17-importador.md`, y ejecuta el slice S17. Primero contra el Supabase local (`supabase start`); el proyecto real solo lo carga quien tenga la clave secreta, nunca la CI. El plan ya está aprobado; no hace falta diseño previo. **Antes del PR:** `git pull --no-rebase origin main` y `npm test` en verde. Usa la rama que te asignó Conductor, sin renombrarla. No crees ni edites el PRD ni docs de otros slices: si falta un doc, detente y avisa.
 
 ## Qué hacer
 1. **`importador/`** en Node, con versiones fijadas. Usa supabase-js con la **clave secreta** leída de `.env` (que no se

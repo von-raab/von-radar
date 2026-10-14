@@ -91,7 +91,15 @@ comentario de sección**, nunca solo por número de línea.
 
 ## Flujo de trabajo
 
-- Una rama y un PR por slice (`docs/slices/`). Nada directo a `main`.
+- **Antes de lanzar o empezar un slice:** `bash scripts/prerrequisitos.sh` muestra qué slices están HECHOS, LISTOS o
+  BLOQUEADOS, siempre contra `origin/main`. Con un slice, por ejemplo `bash scripts/prerrequisitos.sh S12`, es el
+  **paso 0 obligatorio** de cada agente. Si no dice `LISTO`, el agente se detiene y lo reporta: no implementa, no
+  inventa la base de otro slice y no crea docs.
+- Cada workspace de Conductor se crea desde `origin/main` actualizado, un slice por workspace. Los docs deben estar
+  en `main` **antes** de lanzar el slice.
+- Ningún slice crea ni edita el PRD ni docs de otros slices. Solo puede agregar "Notas de ejecución" al final de su
+  propio doc.
+- Una rama y un PR por slice (`docs/slices/`). Nada directo a `main`, salvo los docs del plan.
 - Commits de un solo propósito: un arreglo de bug no se mezcla con reordenar código.
 - Por cada bug: primero un test que falle mostrando el bug, después el arreglo, y el test pasa.
 - Antes de abrir el PR: `npm test` en verde y la consola del navegador sin errores al recorrer las 8 vistas.

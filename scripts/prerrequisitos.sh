@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Dice qué slices están HECHOS, cuáles están LISTOS para lanzar y cuáles están BLOQUEADOS.
+# Todo se evalúa contra origin/main (lo que ya está mergeado en GitHub), no contra la carpeta local.
+#
+#   bash scripts/prerrequisitos.sh          → tabla con el estado de todos los slices
+#   bash scripts/prerrequisitos.sh S12      → paso 0 de un slice: sale con 0 si se puede trabajar
+#
+# Códigos de salida (con un slice): 0 = listo · 1 = bloqueado · 2 = este workspace está desactualizado
+# · 3 = el slice ya está hecho en main.
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 1
+git fetch -q origin main 2>/dev/null || echo "Aviso: no se pudo hacer git fetch; uso el origin/main que hay en local."
+REF=origin/main
+
+# --- utilidades: todo mira el árbol de origin/main ----------------------------------------------
+existe()   { git ls-tree -r --name-only "$REF" | grep -qE "$1"; }          # algún archivo calza con la regex
+contiene() { git grep -qE "$1" "$REF" -- "${@:2}" 2>/dev/null; }          # algún archivo (de las rutas) contiene la regex
+docker_ok(){ command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
+
+# --- cuándo está HECHO cada slice (evidencia en origin/main) -------------------------------------
+hecho() {
+  case "$1" in
+    S9)   contiene 'PID = new Map' index.html src ;;
+    S10)  contiene 'segFactor' index.html src ;;
+    S11)  contiene 'expPaquete' index.html src ;;
+    S22a) contiene 'X-Robots-Tag' vercel.json ;;
+    S12)  existe '^vite\.config\.(js|mjs|ts)$' && existe '^src/main\.js$' ;;
+    S13)  existe '^src/calculo/.+\.js$' ;;
+    S14)  existe '^src/vistas/home\.js$' ;;
+    S15)  existe '^src/vistas/scouting\.js$' ;;
+    S16)  existe '^supabase/migrations/.+\.sql$' && existe '^supabase/tests/' ;;
+    S17)  existe '^importador/' ;;
+    S18)  existe '^src/datos/cliente\.js$' ;;
+    S19)  contiene "from\\(['\"]propuestas['\"]\\)" src ;;
+    S20)  contiene "from\\(['\"]actividad['\"]\\)" src ;;
+    S21)  contiene "storage[[:space:]]*\\.from\\(['\"]fotos['\"]\\)" src ;;
+    S22)  contiene 'Content-Security-Policy' vercel.json ;;
+    S23)  ! existe '^src/datos/datos\.json$' && ! contiene '<script id="datos"' index.html ;;
+    *)    return 1 ;;
+  esac
+}
+
+# --- qué necesita cada slice antes de empezar ----------------------------------------------------
+requiere() {
+  case "$1" in
+    S22a) echo "" ;;
+    S12)  echo "S9 S10 S11 S22a" ;;
+    S13)  echo "S12" ;;
+    S14|S15) echo "S13" ;;
+    S16)  echo "docker" ;;
+    S17)  echo "S16" ;;
+    S18)  echo "S14 S15 S16" ;;
+    S19)  echo "S18" ;;
+    S20|S21) echo "S19" ;;
+    S22)  echo "S18" ;;
+    S23)  echo "S17 S18 aprobacion" ;;
+    S9|S10|S11) echo "" ;;
+    *)    echo "?" ;;
+  esac
+}
+
+faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
+  local f=""
+  for r in $(requiere "$1"); do
+    case "$r" in
+      docker)     docker_ok || f="$f Docker-corriendo" ;;
+      aprobacion) : ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
+      \?)         f="$f slice-desconocido" ;;
+      *)          hecho "$r" || f="$f $r" ;;
+    esac
+  done
+  echo "$f"
+}
+
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23"
+
+if [ $# -eq 0 ]; then
+  printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"
+  for s in $SLICES; do
+    if hecho "$s"; then printf "%-5s %-10s\n" "$s" "HECHO"
+    else
+      f=$(faltan "$s")
+      if [ -z "$f" ]; then printf "%-5s %-10s %s\n" "$s" "LISTO" "se puede lanzar"
+      else printf "%-5s %-10s falta:%s\n" "$s" "BLOQUEADO" "$f"; fi
+    fi
+  done
+  exit 0
+fi
+
+S="$1"
+[ -n "$(git ls-tree -r --name-only "$REF" docs/slices | grep -E "^docs/slices/${S}-")" ] || {
+  echo "BLOQUEADO: no existe docs/slices/${S}-*.md en origin/main. No lo crees tú: avisa al usuario."; exit 1; }
+if hecho "$S"; then echo "HECHO: $S ya está mergeado en main. No hay nada que hacer en este workspace."; exit 3; fi
+f=$(faltan "$S")
+if [ -n "$f" ]; then
+  echo "BLOQUEADO: $S necesita antes:$f"
+  echo "No implementes nada ni crees archivos de otros slices. Reporta este mensaje al usuario y detente."
+  exit 1
+fi
+if ! git merge-base --is-ancestor "$REF" HEAD; then
+  echo "DESACTUALIZADO: este workspace no tiene lo último de main."
+  echo "Corre: git pull --no-rebase origin main   y vuelve a ejecutar este script."
+  exit 2
+fi
+echo "LISTO: $S se puede ejecutar. Tienes lo último de main y sus dependencias están mergeadas."
+[ "$S" = "S23" ] && echo "Recuerda: la parte 2 de S23 (reescribir el historial) requiere la aprobación escrita del usuario."
+exit 0

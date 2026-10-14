@@ -151,6 +151,11 @@ esperado, los criterios de aceptación y el riesgo de conflicto.
 | [S22](slices/S22-vercel-seguridad.md) | Despliegue en Vercel + cabeceras de seguridad + protección de `main` | **C** | S18 | S19–S21 |
 | [S23](slices/S23-purga-datos-personales.md) | Sacar los datos personales del repo y de su historial | **C** | S17 verificado | — |
 
+**Qué se puede lanzar:** no lo decide la memoria de nadie. `bash scripts/prerrequisitos.sh` lo calcula contra
+`origin/main` y marca cada slice como HECHO, LISTO o BLOQUEADO, con lo que le falta. Solo se lanzan los LISTOS.
+Cada prompt empieza con ese chequeo (paso 0), así que un slice lanzado antes de tiempo se detiene solo en segundos,
+sin gastar trabajo.
+
 **Ejecución en Conductor:** el mismo flujo de la fase 1. Cada slice va en su propio workspace desde `origin/main`
 actualizado, con un PR. Antes de mergear: actualizar la rama con `main` y tener la CI en verde. Las olas A y B se
 pueden lanzar hoy; la ola C, cuando esté respondida la §9.

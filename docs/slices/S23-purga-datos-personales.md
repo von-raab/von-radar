@@ -3,7 +3,8 @@
 **Ola C · P0 (irreversible: requiere aprobación explícita del usuario) · Rama:** `s23-purga` · **Requiere:** S17 verificado en producción y S18 mergeado
 
 > **Prompt para Conductor:**
-> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§5) y `docs/slices/S23-purga-datos-personales.md`, y ejecuta **solo la parte 1**. La parte 2 reescribe el historial y requiere que el usuario lo apruebe por escrito en el PR. El plan ya está aprobado; no hace falta diseño previo.
+> **Paso 0 (obligatorio):** corre `bash scripts/prerrequisitos.sh S23`. Si no dice `LISTO`, haz lo que indica (por ejemplo `git pull --no-rebase origin main`) o, si dice `BLOQUEADO` o `HECHO`, **detente y reporta ese mensaje**: no implementes nada ni crees archivos de otros slices.
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§5) y `docs/slices/S23-purga-datos-personales.md`, y ejecuta **solo la parte 1**. La parte 2 reescribe el historial y requiere que el usuario lo apruebe por escrito en el PR. El plan ya está aprobado; no hace falta diseño previo. **Antes del PR:** `git pull --no-rebase origin main` y `npm test` en verde. Usa la rama que te asignó Conductor, sin renombrarla. No crees ni edites el PRD ni docs de otros slices: si falta un doc, detente y avisa.
 
 ## Parte 1: el repo deja de contener datos reales (PR normal)
 1. Antes de borrar, comprueba que la base de producción tiene los conteos esperados (salida del importador S17) y
