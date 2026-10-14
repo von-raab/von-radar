@@ -3935,8 +3935,10 @@ const aInforme = () => {
     : '<p class="nota">Sin datos de género.</p>'}
     ${e.some(v=>v) ? `<div class="metros">${EDADES.map((n,i) =>
       metroL(n, e[i], (e[i]||0) === mxE)).join('')}</div>` : ''}
-    <p class="nota" style="margin:12px 0 0">La medición no cruza edad con género. Ese cruce
-      sí: si lo necesitas para el cliente, se saca de ahí.</p>
+    <p class="nota" style="margin:12px 0 0">La medición entrega el género y la edad por
+      separado, nunca cruzados: con esto no se puede decir qué parte de la audiencia son
+      mujeres de 25 a 34. Si el cliente lo pide, hay que pedirle al creador la captura de su
+      propio panel.</p>
   </div>
 
   <div class="bloque">

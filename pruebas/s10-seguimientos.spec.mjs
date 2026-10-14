@@ -22,3 +22,21 @@ test('el reporte de costos no compara categorías cuando la razón no es finita'
   expect(html).not.toContain('El hallazgo');
   expect(errores).toEqual([]);
 });
+
+// Deja el informe de audiencia pintado para una persona cualquiera de la base y devuelve su HTML.
+const informeDeAudiencia = page => enRadar(page, () => {
+  A_ID = P[0].id;
+  aRellenarRedes(P[0]);
+  aInforme();
+  return $('aInf').innerHTML;
+});
+
+// 10.2 — frase rota en Audiencia
+test('el informe de audiencia explica por qué no hay cruce de edad y género', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  // el HTML viene con los saltos de línea del template, así que se compara en una sola línea
+  const texto = (await informeDeAudiencia(page)).replace(/\s+/g, ' ');
+  expect(texto).not.toContain('Ese cruce');
+  expect(texto).toContain('La medición entrega el género y la edad por separado, nunca cruzados');
+  expect(errores).toEqual([]);
+});
