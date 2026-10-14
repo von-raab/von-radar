@@ -3,6 +3,22 @@
 **Estado:** listo para ejecutar las olas A y B · la ola C espera las respuestas de la §9 · **Fecha:** 2026-10-14
 **Base:** `main` en `2f5a1b9` (fase 1 cerrada: S0–S8 mergeados, 110 tests en verde)
 
+## 0. Estado al 2026-10-14: el Radar ya está en Vercel
+
+- El repo está conectado a Vercel (equipo `vonraab`): cada push a `main` despliega a producción y cada PR genera un
+  preview.
+- **Incidente:** el 2026-10-14 a las 13:09 UTC, `https://von-radar.vercel.app` quedó **público** con el `index.html`
+  completo, es decir, con los datos personales embebidos. Los previews sí quedaron protegidos por Vercel.
+- **Regla desde ya:** producción no puede ser pública mientras no exista el login (S18) y los datos personales sigan
+  en el bundle. Mientras tanto se usa la protección de despliegue de Vercel para **todos** los despliegues, o se
+  retira el dominio de producción.
+- Consecuencias en el plan:
+  - **S22a** (nuevo, ola A): cabeceras básicas, `noindex` y la checklist de protección. Se hace ya.
+  - **S12** configura el build de Vite en Vercel, para que los despliegues no se rompan al pasar a `src/`.
+  - **S22** queda para la CSP estricta y la apertura de producción con login.
+  - **S23** borra también los despliegues viejos de Vercel que contienen datos.
+  - La pregunta 4 de la §9 (hosting) queda respondida: Vercel.
+
 ## 1. Problema
 
 El Radar ya entrega números correctos (fase 1), pero sigue siendo un prototipo de un solo archivo con cinco problemas
@@ -121,6 +137,7 @@ esperado, los criterios de aceptación y el riesgo de conflicto.
 | [S9](slices/S9-sin-esperas-falsas.md) | Sin esperas falsas + búsqueda fluida | **A** | — | S10, S11 |
 | [S10](slices/S10-seguimientos-fase1.md) | Los 6 seguimientos de la fase 1 | **A** | — | S9, S11 |
 | [S11](slices/S11-exportar-datos-locales.md) | Exportar mis datos locales (prepara la migración) | **A** | — | S9, S10 |
+| [S22a](slices/S22a-vercel-cabeceras-ya.md) | Vercel ya: cabeceras básicas, `noindex` y checklist de protección | **A (urgente)** | — | S9 |
 | [S12](slices/S12-vite-lint-ci.md) | Vite + ESLint + Vitest + CI, sin dividir el código aún | **B** | Ola A mergeada | — |
 | [S13](slices/S13-nucleo-calculo-ui.md) | Extraer `calculo/` y `ui/` con tests unitarios | **B** | S12 | — |
 | [S14](slices/S14-vistas-a.md) | Extraer vistas A: home, creadores, ficha, duelo, alta y editor | **B** | S13 | S15 |

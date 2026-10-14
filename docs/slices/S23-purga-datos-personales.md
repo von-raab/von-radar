@@ -19,7 +19,9 @@
 2. Verifica que ningún objeto alcanzable contiene datos reales. Busca patrones de RUT y email con
    `git log --all -p | grep`, contando coincidencias sin imprimirlas.
 3. `git push --force` de `main` y borrado de toda rama remota antigua.
-4. Antes de terminar, avisa al usuario:
+4. **Vercel:** cada despliegue viejo guarda una copia del `index.html` con los datos. Lista los despliegues anteriores
+   a S18 y deja al usuario el comando o los pasos para borrarlos (`vercel remove <url>` o desde el dashboard).
+5. Antes de terminar, avisa al usuario:
    - las páginas de los PR cerrados en GitHub siguen mostrando los diffs viejos. Para eliminarlos de verdad hay que
      pedirlo al soporte de GitHub (eliminación de datos sensibles), indicando el repo;
    - todos los clones y workspaces de Conductor deben borrarse y volver a clonarse.

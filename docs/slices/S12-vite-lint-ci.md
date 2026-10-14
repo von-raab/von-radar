@@ -34,12 +34,16 @@
      y E2E.
    - **Sin subir trazas, capturas ni reportes de Playwright como artifacts**: pueden contener datos personales.
      Configura `trace: 'off'` y `screenshot: 'off'` en CI.
-8. **Tests sin internet:** hoy la página carga Google Fonts desde la red, y un corte (`ERR_NETWORK_CHANGED`) hizo
+8. **Vercel:** el proyecto ya despliega desde `main`.
+   - Actualiza `vercel.json` (creado en S22a) con `buildCommand: "npm run build"` y `outputDirectory: "dist"`,
+     conservando las cabeceras.
+   - Verifica en el preview del PR que la app carga igual que antes. Si el preview no compila, el PR no se mergea.
+9. **Tests sin internet:** hoy la página carga Google Fonts desde la red, y un corte (`ERR_NETWORK_CHANGED`) hizo
    fallar un E2E que exige 0 errores de consola.
    - En `abrirRadar`, bloquea con `page.route` toda petición fuera de `localhost` y devuelve una respuesta vacía para
      las fuentes, para que no cuente como error.
    - Agrega un test que falle si la página intenta otro dominio externo no previsto.
-9. **Actualiza `CLAUDE.md`:** estructura, comandos (`dev`, `build`, `test`, `lint`), puente de pruebas y cómo publicar
+10. **Actualiza `CLAUDE.md`:** estructura, comandos (`dev`, `build`, `test`, `lint`), puente de pruebas y cómo publicar
    el artifact desde `dist/index.html`.
 
 ## Criterios de aceptación
