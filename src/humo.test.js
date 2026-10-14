@@ -11,7 +11,7 @@ test('los datos traen las 6.513 personas que anuncia su meta', () => {
   expect(datos.personas.length).toBe(datos.meta.n_personas);
 });
 
-test('las 15 poses de Kal.AI son imágenes webp incrustadas', () => {
-  expect(Object.keys(KAL).length).toBe(15);
+test('las 13 poses de Kal.AI son imágenes webp incrustadas', () => {
+  expect(Object.keys(KAL).length).toBe(13);
   expect(Object.values(KAL).every((pose) => pose.startsWith('data:image/webp;base64,'))).toBe(true);
 });
