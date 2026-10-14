@@ -5023,7 +5023,9 @@ const scPintar = () => {
   const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
-  // la nota es la de la última propuesta; guardar o limpiar la reemplazan.
+  // la nota es la de la última propuesta; guardar o limpiar la reemplazan. Y si el brief de la
+  // pantalla ya no es el que armó la selección, no hay nada que desglosar: se pide proponer de
+  // nuevo en vez de mezclar los datos de dos momentos.
   const desglose = $('scDesglose');
   if (desglose && SC_BRIEF && scClave(B2) !== SC_BRIEF) {
     desglose.textContent = ' Cambiaste el brief: vuelve a proponer.';
