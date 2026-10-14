@@ -44,3 +44,10 @@
 
 ## Riesgo de conflicto
 Medio con S14 en las importaciones de `main.js` y `estado.js`: se resuelve conservando ambas.
+
+## Notas de ejecución
+- Vistas nuevas en `src/vistas/`: `campanas`, `audiencia`, `estadistica`, `scouting`, `reportes`, `mas` y `kalai`, cada una con su `montar…()`. El menú Más (`cerrarMas`) y los botones de tutorial, entrada y exportar se quedan en `main.js`, que es su dueño. `numCL` pasó a `ui/formato.js`.
+- `agruparPersonas` está en `calculo/personas.js`; `estado.js` y `importador/mapeo.js` usan esa versión (mapeo la reexporta porque sus tests la piden por ahí).
+- Gráficos: `grafico`, el tooltip y `engancharGraficos(cont, fmt)` pasaron a `ui/graficos.js`, con `ejeX` y `etq`. El formato del tooltip va por parámetro: ya no hay `window.__grafFmt` ni `window.__rangoFmt`.
+- Borrado: `rangoPlot`, `dispersion`, `razon`, `porTramo`, `conDatos`, el handler `[data-tr]`, `radar_tut`, las poses `hola` y `senala2` y nueve clases CSS. Dos E2E de `seguridad-enlaces` (los de `data-pto` y `data-fila`) probaban el código borrado y se quitaron; `humo.test.js` cuenta 13 poses.
+- 15.4: `universo(id)` en `vistas/estadistica.js` guarda cada universo por variable, `CFG.er_tope` y `versionP()` (alta o edición de una persona), y `invalidarCachesER` lo bota. Cambiar `eSeg` 10 veces arma 0 universos (antes 70). El tiempo de 10 repintados casi no cambia (24 → 22 ms en reparto): lo que pesa es el ajuste y el SVG, no el recorrido.
