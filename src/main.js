@@ -314,7 +314,7 @@ $('bCrear').onclick = async () => {
       </div>
       <div style="display:flex;gap:8px;margin-top:22px;flex-wrap:wrap">
         <button class="pbtn" id="fCopyB">Copiar el brief completo</button>
-        <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button>
+        <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button>
       </div>
       <p class="nota" style="margin:16px 0 0">Los pasos 2, 5 y parte del 4 hoy se disparan a mano.
         El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
@@ -653,7 +653,7 @@ const aInforme = () => {
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="pbtn" id="aSave">Guardar y actualizar</button>
       <button class="pbtn sec" id="aClear">Borrar lo ingresado</button>
-      <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button>
+      <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button>
     </div>
   </div>`;
 
@@ -1986,7 +1986,7 @@ $('repCards').innerHTML = REPS.map(([k,t,d]) => `<div class="repcard">
 
 const docHead = (t, sub) => `<h2>${esc(t)}</h2><div class="sub">${esc(sub)}</div>`;
 const docBtns = () => `<div style="display:flex;gap:8px;margin-top:26px;flex-wrap:wrap">
-  <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button></div>`;
+  <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button></div>`;
 const tabla = (cols, filas) => `<div style="overflow-x:auto"><table class="htab">
   <thead><tr>${cols.map(c => `<th${c[1]?' class="r"':''}>${esc(c[0])}</th>`).join('')}</tr></thead>
   <tbody>${filas.map(f => `<tr>${f.map((v,i) => `<td${cols[i][1]?' class="r"':''}>${v}</td>`).join('')}</tr>`).join('')}

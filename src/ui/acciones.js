@@ -2,7 +2,10 @@
 // data-accion="nombre" (y sus datos en otros data-*), y la vista que lo pinta registra qué hacer
 // en su montar…() con acciones({nombre: (el, e) => …}). Manda el data-accion más cercano al
 // clic: si un botón con acción está dentro de una fila que también tiene la suya, hace lo del botón.
-const ACCIONES = {};
+const ACCIONES = {
+  // "Imprimir / PDF": la propuesta de Crear campaña, el informe de Audiencia y los reportes
+  imprimir: () => window.print(),
+};
 
 /**
  * Registra lo que hace cada acción. Recibe el elemento que trae el data-accion y el evento.

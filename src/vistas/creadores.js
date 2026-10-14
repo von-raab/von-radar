@@ -7,6 +7,7 @@ import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
+import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { P, F, USO, usoGuardar, erRank } from '../estado.js';
 import { abrir } from './ficha.js';
@@ -25,7 +26,7 @@ export const carta = p => {
         <div class="cizq">
           <div class="credes">${p.cuentas.map(c => c.link
             ? `<a href="${esc(urlSegura(c.link))}" target="_blank" rel="noopener" title="${esc(RED[c.red]||c.red)}"
-                 onclick="event.stopPropagation()" aria-label="Abrir ${esc(RED[c.red]||c.red)}">
+                 data-accion="red" aria-label="Abrir ${esc(RED[c.red]||c.red)}">
                  <svg viewBox="0 0 24 24"><use href="#l-${c.red}"/></svg></a>`
             : `<span title="${esc(RED[c.red]||c.red)}"><svg viewBox="0 0 24 24"><use href="#l-${c.red}"/></svg></span>`
             ).join('')}</div>
@@ -216,6 +217,11 @@ const pintarPaginas = (paginas, total, desde, cuantas) => {
 // Las etiquetas, el buscador y los controles de la vista. main.js lo monta donde estaban los
 // controles: los selectores de comuna y de contenido cuentan a los manuales y las ediciones.
 export const montarCreadores = () => {
+  acciones({
+    // Los íconos de las redes en la plantilla abren la red en otra pestaña y nada más: ni la ficha
+    // ni, por ejemplo, el cierre del menú "Más". Lo hacía un onclick en línea.
+    red: (el, e) => e.stopPropagation(),
+  });
   document.getElementById('tags').innerHTML = ETQ.map(e => e.sep ? '<span class="tsep"></span>' :
     `<button class="tag" aria-pressed="false" data-t="${e.t}" data-v="${esc(e.v)}">
     ${e.ico ? logo(e.v) : ''}${esc(e.l)}</button>`).join('');
