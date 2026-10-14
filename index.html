@@ -5807,9 +5807,9 @@ const repCartera = () => {
     <h3>Por categoría</h3>
     ${tabla([['Categoría'],['Creadores',1],['Seguidores sumados',1],['ER mediano',1],['Ya activados',1]],
       porTramo.filter(x => x[1].length).map(([k,g]) => {
-        const ers = g.filter(p => p.erOk).map(p => p.er).sort((a,b)=>a-b);
+        const ers = g.filter(p => p.erOk).map(p => p.er);
         return [esc(TRAMO_LBL[k]), nf(g.length), nf(g.reduce((a,p)=>a+(p.seg||0),0)),
-          ers.length ? pf(ers[Math.floor(ers.length/2)]) : '—',
+          ers.length ? pf(mediana(ers)) : '—',
           nf(g.filter(p => p.activado).length)];
       }))}
     <h3>Por red</h3>

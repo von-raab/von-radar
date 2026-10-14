@@ -61,3 +61,25 @@ test('en modo promesa los controles de precio escondidos no cambian lo que se mu
   expect(r.conOcultos).toBe(r.limpio);
   expect(errores).toEqual([]);
 });
+
+// 10.4 — "ER mediano" mal calculado en el reporte de cartera
+test('el ER mediano por categoría del reporte de cartera es la mediana', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    // Dos engagements en la misma categoría: la mediana es el promedio de los dos, no el de
+    // más arriba. Con la cartera real la diferencia se pierde al redondear a un decimal.
+    const falsa = er => ({tramo:'Micro', erOk:1, er, seg:10000, activado:0, ficha_envio:0,
+      tiene_email:0, redes:['INSTA'], cuentas:[{red:'INSTA', seg:10000}]});
+    const copia = P.slice();
+    P.splice(0, P.length, falsa(0.02), falsa(0.08));
+    repCartera();
+    // primera tabla del reporte: "Por categoría"; la columna 3 es el ER mediano
+    const fila = [...$('repSalida').querySelector('table').querySelectorAll('tbody tr')[0].cells]
+      .map(td => td.textContent.trim());
+    P.splice(0, P.length, ...copia);
+    return {pintado: fila[3], mediana: pf(0.05), elDeAlLado: pf(0.08)};
+  });
+  expect(r.pintado).toBe(r.mediana);
+  expect(r.pintado).not.toBe(r.elDeAlLado);
+  expect(errores).toEqual([]);
+});
