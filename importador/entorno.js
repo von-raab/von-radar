@@ -47,7 +47,7 @@ export const resolverEntorno = ({ env, datos }) => {
   if (!url) falta.push('SUPABASE_URL (o VITE_SUPABASE_URL)');
   if (!clave) falta.push('SUPABASE_SECRET_KEY');
   if (falta.length) {
-    throw new ErrorImportador(`Falta ${falta.join(' y ')} en el .env de la raíz. Pasos en docs/supabase.md, sección "Importador".`, { codigo: 2 });
+    throw new ErrorImportador(`Falta ${falta.join(' y ')} en el .env de la raíz. Pasos en docs/supabase.md, sección "Cargar los datos".`, { codigo: 2 });
   }
   try { new URL(url); } catch { throw new ErrorImportador('SUPABASE_URL no es una URL válida.', { codigo: 2 }); }
   if (clave.startsWith('sb_publishable_') || rolDelJwt(clave) === 'anon') {

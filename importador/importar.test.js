@@ -69,6 +69,17 @@ describe('la carga', () => {
     expect(r.texto).toMatch(/se esperaba que la base ya estuviera al día/);
   });
 
+  test('--dry-run --sin-cambios es la comprobación de "¿está al día?": 1 si falta algo, 0 si no, y nunca escribe', async () => {
+    const base = crearBaseMemoria();
+    const alDia = ['--archivo', fixture, '--dry-run', '--sin-cambios'];
+    expect((await correr(alDia, { base })).codigo).toBe(1);
+    expect(base.escrituras.filas).toBe(0);
+    await correr(['--archivo', fixture], { base });
+    const escritas = base.escrituras.filas;
+    expect((await correr(alDia, { base })).codigo).toBe(0);
+    expect(base.escrituras.filas).toBe(escritas);
+  });
+
   test('si la verificación no cuadra sale con 1 y dice en qué tablas', async () => {
     const base = crearBaseMemoria({ perder: (tabla, fila) => tabla === 'piezas' && fila.link.endsWith('0') });
     const r = await correr(['--archivo', fixture], { base });
