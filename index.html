@@ -6442,29 +6442,6 @@ const gloPintar = () => {
 };
 
 /* ================= NAVEGACIÓN ================= */
-const MSGS_VISTA = {
-  home:  [['Leyendo la cartera',`${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas`],
-          ['Ordenando por relevancia','alcance, engagement y EMV'],
-          ['Comparando capturas','para las variaciones']],
-  camps: [['Buscando campañas','en la base y en las armadas acá'],
-          ['Revisando periodos','para saber cuáles siguen activas']],
-  busca: [['Cargando plantillas','una por creador'],
-          ['Indexando etiquetas','redes, categorías y ciudades']],
-  camp:  [['Abriendo el armador','filtros y sugerencias'],
-          ['Cargando benchmarks','medidos en nuestras campañas']],
-  aud:   [['Abriendo el informe','datos del export'],
-          ['Buscando lo completado a mano','guardado en este navegador']],
-  scout: [['Abriendo scouting','propuestas para clientes']],
-  desp:  [['Leyendo las planillas de despacho','a quién le mandamos qué'],
-          ['Cruzando con la base','para saber quién es quién']],
-  audit: [['Revisando accesos','quién entra y qué toca'],
-          ['Midiendo la salud de la base','qué está completo y qué no']],
-  rep:   [['Preparando los reportes','plantillas y datos'],
-          ['Verificando qué campañas tienen resultados','']],
-  est:   [['Cargando el universo medido',`${(M.universo||[]).length} piezas`],
-          ['Ajustando la distribución','en escala logarítmica']],
-  cfg:   [['Abriendo la configuración','valores medidos y modificados']],
-};
 let navegando = false;
 const irA = async (v, quien) => {
   if (navegando) return;
