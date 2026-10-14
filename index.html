@@ -1438,6 +1438,10 @@ tr[data-id]{transition:background-color .16s}
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>
+  <div class="mgrupo">
+    <span class="eyebrow">Tus datos</span>
+    <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">llevarte lo que guardaste</span></button>
+  </div>
 </div>
 
 <!-- ============ VISTA HOME ============ -->
@@ -6496,6 +6500,118 @@ $('menuMas').addEventListener('click', e => {
   if (!b) return;
   cerrarMas(); sfx('nav'); irA(b.dataset.ir);
 });
+
+/* ================= EXPORTAR MIS DATOS =================
+   Todo lo que el equipo trabaja —ediciones de la plantilla, altas a mano, campañas, propuestas de
+   scouting, análisis de audiencia— vive en el localStorage del navegador, y el localStorage está
+   atado al dominio desde el que se abre el Radar. El día que el Radar cambie de dirección ese
+   trabajo no viaja solo: acá sale en un JSON versionado para volver a entrarlo del otro lado. */
+const EXP_FORMATO = 'radar-datos-locales';
+const EXP_VERSION = 1;
+// Lo único que no viaja: las preferencias de este aparato. El tema, el sonido y la entrada son de
+// quien está sentado acá, no del trabajo, y cada navegador las vuelve a elegir.
+const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_modo'];
+
+// Las claves de trabajo que hay guardadas ahora mismo. La regla es el prefijo y no una lista
+// escrita a mano: así entran solas las dinámicas (radar_aud_<id>|<red>) y las que se agreguen
+// después, que es justo lo que no hay que olvidarse de exportar.
+const expClaves = () => {
+  try { return Object.keys(localStorage)
+    .filter(k => k.startsWith('radar_') && !EXP_DISPOSITIVO.includes(k)).sort(); }
+  catch(e) { return []; }
+};
+
+// El valor va crudo, el string tal cual como está guardado: nada de JSON.parse acá. Si una clave
+// quedó corrupta se exporta corrupta igual —perderla sería peor— y del otro lado se decide.
+const expPaquete = () => {
+  const claves = {};
+  expClaves().forEach(k => {
+    try { const v = localStorage.getItem(k); if (v !== null) claves[k] = v; } catch(e) {}
+  });
+  return {formato: EXP_FORMATO, version: EXP_VERSION, exportado: new Date().toISOString(), claves};
+};
+const expTexto = () => JSON.stringify(expPaquete(), null, 2);
+const expArchivo = () => `radar-mis-datos-${hoyISO()}.json`;
+
+// Cuántas cosas hay de cada tipo, para mostrarlo antes de exportar. Lo que no se puede leer cuenta
+// cero —el resumen es orientativo—, pero igual viaja entero en el paquete.
+const expCuenta = (k, vacio) => {
+  try { const v = JSON.parse(localStorage.getItem(k) || vacio);
+        return v && typeof v === 'object' ? Object.keys(v).length : 0; }
+  catch(e) { return 0; }
+};
+const expResumen = () => ({
+  ediciones:  expCuenta('radar_edits', '{}'),
+  altas:      expCuenta('radar_manuales', '[]'),
+  campanas:   expCuenta('radar_campanas', '[]'),
+  propuestas: expCuenta('radar_propuestas', '[]'),
+  audiencias: expClaves().filter(k => k.startsWith('radar_aud_')).length,
+  claves:     expClaves().length,
+});
+
+// Las cuatro cifras que cuentan el trabajo. Son cuatro y no cinco a propósito: la grilla las
+// acomoda en una fila o en dos pares, y una quinta dejaría siempre un hueco. Los análisis de
+// audiencia se cuentan igual, pero en la línea de abajo.
+const EXP_FILAS = [
+  ['ediciones',  'Ediciones a la plantilla'],
+  ['altas',      'Creadores dados de alta a mano'],
+  ['campanas',   'Campañas armadas acá'],
+  ['propuestas', 'Propuestas de scouting'],
+];
+
+const abrirExportar = () => {
+  const R = expResumen();
+  $('cmpbox').innerHTML = `<div class="nfotop">
+      <div><h3>Exportar mis datos</h3>
+        <div class="de">Lo que guardaste en este navegador, en un archivo</div></div>
+      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    <div class="nfobody">
+      <p class="nota">Tu trabajo se guarda en este navegador y en esta dirección: no está en un
+        servidor. Si el Radar cambia de dirección, o si cambias de computador, no viaja solo.
+        Bájalo acá y lo volvemos a entrar del otro lado.</p>
+      ${R.claves === 0
+        ? `<p class="nota" style="margin-top:14px"><b>No hay nada guardado en este navegador
+             todavía.</b> El archivo se genera igual, pero sale vacío.</p>`
+        : `<div class="params">${EXP_FILAS.map(([k, lbl]) =>
+             `<div class="pr"><b>${nf(R[k])}</b><span>${esc(lbl)}</span></div>`).join('')}</div>
+           <p class="nota" id="expMas" style="margin-top:10px">Van también los
+             <b>${nf(R.audiencias)} análisis de audiencia</b> que cargaste y todo lo demás que
+             ajustaste acá: <b>${nf(R.claves)} claves</b> en total.</p>`}
+      <p class="nota" style="margin-top:14px"><b>El archivo puede incluir datos de contacto que
+        editaste: guárdalo en un lugar seguro y no lo compartas.</b></p>
+      <div class="fbtns" style="margin-top:16px;margin-bottom:0">
+        <button class="pbtn" id="expBajar">Descargar el archivo</button>
+        <button class="pbtn sec" id="expCopiar">Copiar al portapapeles</button>
+      </div>
+      <p class="nota" style="margin-top:10px">Si la descarga no llega —hay lugares donde está
+        bloqueada— copia el contenido y pégalo en un archivo de texto con ese mismo nombre.</p>
+    </div>`;
+  $('cmpw').classList.add('on'); sfx('abrir');
+  $('cmpbox').scrollTop = 0;
+  $('cmpX').onclick = cerrarDuelo;
+  $('expBajar').onclick = ev => {
+    const b = ev.target;
+    try {
+      const url = URL.createObjectURL(new Blob([expTexto()], {type: 'application/json'}));
+      const a = document.createElement('a');
+      a.href = url; a.download = expArchivo();
+      document.body.appendChild(a); a.click(); a.remove();
+      // soltar el objeto en el mismo tic cancela la descarga en algunos navegadores
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      b.textContent = '✓ Descargado'; sfx('listo');
+      setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
+    } catch(e) { b.textContent = 'No se pudo descargar'; }
+  };
+  $('expCopiar').onclick = async ev => {
+    const b = ev.target;
+    // sin sonido, como el resto de los botones de copiar del Radar
+    try { await navigator.clipboard.writeText(expTexto());
+      b.textContent = '✓ Copiado';
+      setTimeout(() => b.textContent = 'Copiar al portapapeles', 1600);
+    } catch(e) { b.textContent = 'No se pudo copiar'; }
+  };
+};
+$('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirExportar(); };
 
 /* ================= CONTROLES ================= */
 const q = $('q');
