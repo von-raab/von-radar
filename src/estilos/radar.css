@@ -70,7 +70,6 @@ img{max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.5;
   -webkit-font-smoothing:antialiased}
-.cond{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 :focus-visible{outline:2.5px solid var(--vr);outline-offset:2px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -103,7 +102,6 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 .getiq{animation:subir .45s .35s ease both}
 .tbtn,.tag,.pbtn{transition:transform .1s ease}
 .tbtn:active,.tag:active,.pbtn:active{transform:scale(.96)}
-.numanim{font-variant-numeric:tabular-nums}
 .eyebrow{font-family:"Barlow Condensed",sans-serif;font-size:12px;font-weight:600;
   letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
 .oculto{display:none!important}
@@ -680,10 +678,6 @@ table.lst tbody tr:hover{background:var(--surface2)}
   display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
   font-size:14px;cursor:pointer;flex:none;transition:all .12s;user-select:none}
 .nfo:hover{border-color:var(--vr);background:var(--vr);color:var(--negro)}
-.doslistas{display:grid;grid-template-columns:1fr;gap:20px;margin-top:20px}
-@media (min-width:760px){.doslistas{grid-template-columns:1fr 1fr}}
-.doslistas .eyebrow{display:block;margin-bottom:8px}
-.doslistas .hfila{border-top:1px solid var(--line);padding:8px 2px}
 .nfow{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;
   background:rgba(6,8,9,.66);backdrop-filter:blur(2px);opacity:0;pointer-events:none;
   transition:opacity .16s}
@@ -754,9 +748,6 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .aviso{background:var(--warn-bg);color:var(--warn);padding:11px 13px;border-radius:9px;
   font-size:12.5px;line-height:1.55;margin:14px 0 0}
 .aviso b{color:inherit}
-.pareto{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:10px 0 6px;gap:2px}
-.pareto i{display:block;position:relative}
-.paretolbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3)}
 .tip{position:fixed;z-index:80;pointer-events:none;opacity:0;transition:opacity .1s;
   background:var(--tip-bg);color:var(--tip-ink);border-radius:9px;padding:9px 11px;font-size:12px;
   line-height:1.5;max-width:250px;box-shadow:var(--tip-shadow)}
@@ -1005,16 +996,6 @@ table.lst tbody tr:hover{background:var(--surface2)}
   margin:12px 0 8px;line-height:1.15;text-transform:uppercase;letter-spacing:.01em;position:relative}
 .pronto h3 em{font-style:normal;color:var(--vr-txt)}
 .pronto p{margin:0;color:var(--ink2);font-size:14px;line-height:1.65;max-width:76ch;position:relative}
-.pasos3{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px;position:relative}
-@media (min-width:760px){.pasos3{grid-template-columns:repeat(3,1fr)}}
-.pasos3 .p3{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface2);
-  animation:subir .5s both}
-.pasos3 .p3 b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:15px;
-  text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
-.pasos3 .p3 span{font-size:12.5px;color:var(--ink3);line-height:1.55}
-.pasos3 .p3 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
-  background:var(--vr);color:var(--negro);font-family:"Barlow Condensed",sans-serif;font-weight:700;
-  font-size:12px;margin-bottom:8px}
 .barfila{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;
   padding:7px 0;font-size:13px}
 .barfila .via{height:9px;background:var(--surface3);border-radius:5px;overflow:hidden}
@@ -1135,8 +1116,6 @@ textarea{background:var(--surface);border:1px solid var(--line2);border-radius:8
 @keyframes kalentra{0%{opacity:0;transform:translate(-5%,7%) scale(.95)}
   100%{opacity:1;transform:none}}
 .tutcont{padding:14px 16px 13px;min-width:0}
-.tutcab{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.tutcab .eyebrow{flex:1;font-size:9.5px}
 .tutcont h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;margin:0 0 6px;
   line-height:1.14;text-transform:uppercase;letter-spacing:.015em;animation:subir .3s both}
 .tutcont p{margin:0;font-size:13px;line-height:1.6;color:var(--ink2);animation:subir .3s .05s both}
@@ -1216,7 +1195,6 @@ tr[data-id]{transition:background-color .16s}
   .menuw{left:12px;right:12px;width:auto;top:60px}
   .cmpdock{left:10px;right:10px;transform:translate(0,26px);max-width:none}
   .cmpdock.on{transform:translate(0,0)}
-  .tutbox{max-height:88vh;overflow-y:auto}
   .tutkal{min-height:158px}
 }
 

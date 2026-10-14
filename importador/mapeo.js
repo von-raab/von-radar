@@ -5,15 +5,19 @@
 //
 // Reglas (docs/supabase.md, "Importador"):
 //   · Las personas salen igual que en la app: las plantillas de un mismo usuario se juntan con
-//     fundirPersonas (calculo/personas.js) antes de repartir nada. Así la base queda con las mismas
+//     agruparPersonas (calculo/personas.js, con fundirPersonas) antes de repartir nada. Así la base queda con las mismas
 //     6.504 personas que muestra el Radar, y no con las 6.513 plantillas del JSON.
 //   · Lo que tiene columna propia va a su columna; lo demás va entero a `extra` (jsonb), sin perder nada.
 //   · El ER ya viene en fracción en el JSON (0,05 = 5 %) y se guarda tal cual.
 //   · Cada fila lleva TODAS las columnas que escribe el importador, siempre las mismas: un upsert en lote
 //     de PostgREST pone en null las que falten. Las columnas del equipo (personas.personalidad, personas.foto,
 //     cuentas.audiencia_manual, piezas.campana_id, despachos.fecha…) no aparecen: el importador no las toca.
-import { fundirPersonas, normU0 } from '../src/calculo/personas.js';
+import { agruparPersonas, normU0 } from '../src/calculo/personas.js';
 import { ErrorImportador } from './errores.js';
+
+// La función vive en calculo/personas.js (la misma que arma `P` en el Radar); se reexporta acá
+// porque los tests del importador la piden por este módulo.
+export { agruparPersonas };
 
 /* ---------- helpers de tipos ---------- */
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -39,23 +43,6 @@ export const limpiar = v => {
 };
 /** Lo que queda de un objeto sin las claves que ya tienen columna. @param {object} obj @param {Set<string>} columnas */
 const resto = (obj, columnas) => limpiar(Object.fromEntries(Object.entries(obj || {}).filter(([k]) => !columnas.has(k))));
-
-/* ---------- agrupar: lo mismo que hace main.js al armar P ---------- */
-/**
- * Junta las plantillas de un mismo usuario con fundirPersonas, en el orden de la primera aparición.
- * Es el mismo agrupamiento que hace `P` en main.js (por normU0 del usuario, o por '#'+id si no tiene).
- * @param {any[]} plantillas `personas` del JSON
- * @returns {any[]} las personas, una por usuario
- */
-export const agruparPersonas = plantillas => {
-  const grupos = new Map();
-  for (const p of plantillas) {
-    const clave = normU0(p.u) || ('#' + p.id);
-    if (!grupos.has(clave)) grupos.set(clave, []);
-    grupos.get(clave).push(p);
-  }
-  return [...grupos.values()].map(g => (g.length === 1 ? g[0] : fundirPersonas(g)));
-};
 
 /* ---------- una persona → sus filas ---------- */
 const NO_VA_A_EXTRA_PERSONA = new Set(['id', 'u', 'nom', 'seg', 'er', 'comuna', 'tramo', 'cuentas', 'contacto', 'hist', 'top_posts']);

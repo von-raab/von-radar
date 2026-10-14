@@ -190,27 +190,18 @@ test('8.2 · esc escapa también la comilla simple y sigue escapando lo demás',
   expect(errores).toEqual([]);
 });
 
-// Arma uno de los tres gráficos que guardan JSON en un atributo del SVG (data-graf, data-pto,
-// data-fila) con el texto dado como etiqueta, lo mete en la página y devuelve lo que quedó: los
+// Arma el gráfico que guarda JSON en un atributo del SVG (data-graf) con el texto dado como
+// etiqueta, lo mete en la página y devuelve lo que quedó: los
 // atributos del elemento que lleva el JSON, las etiquetas que el Radar lee de él con JSON.parse
 // (como engancharGraficos) y si algo se ejecutó al pasar el mouse por encima.
 const probarJson = (page, cual, texto) => enRadar(page, (cual, texto) => {
   const datos = [100, 200, 300, 400, 500, 600, 700, 800];
   const S = logStats(datos);
   const x0 = Math.log(50), x1 = Math.log(1000);
-  const punto = (seg, er, lbl, id) => ({lx: Math.log(seg), ly: Math.log(er), lbl, red: 'INSTA',
-    tramo: 'Micro', seg, er, esp: er, ratio: 1, id, color: '#000'});
   const casos = {
     graf: { sel: 'svg[data-graf]', attr: 'graf', etiquetas: G => [G.series[0].lbl, G.un],
       html: () => grafico({series: [{...S, lbl: texto, color: 'var(--ink)'},
         {...S, lbl: 'otra', color: 'var(--vr)'}], x0, x1, fmt: String, un: texto}) },
-    pto: { sel: 'circle.dpto', attr: 'pto', etiquetas: D => [D.lbl],
-      html: () => dispersion({pts: [punto(1000, 0.05, texto, 'p1'), punto(5000, 0.04, 'otro', 'p2')],
-        fit: {a: Math.log(0.05), b: 0, sr: 0.2}, fmtX: String, fmtY: String,
-        ticksX: [1000, 5000], ticksY: [0.04, 0.05]}) },
-    fila: { sel: 'rect.rfila', attr: 'fila', etiquetas: D => [D.lbl],
-      html: () => rangoPlot({filas: [{lbl: texto, color: '#000', st: S}], x0, x1, fmt: String,
-        un: 'u'}) },
   };
   const c = casos[cual];
   window.__ejecuto = undefined;
@@ -228,7 +219,7 @@ const probarJson = (page, cual, texto) => enRadar(page, (cual, texto) => {
   return salida;
 }, cual, texto);
 
-for (const [cual, etiquetas] of [['graf', 2], ['pto', 1], ['fila', 1]]) {
+for (const [cual, etiquetas] of [['graf', 2]]) {
   test(`8.2 · un apóstrofe en el texto no rompe data-${cual} ni deja inyectar atributos`, async ({ page }) => {
     const errores = await abrirRadar(page);
     const r = await probarJson(page, cual, INYECCION);

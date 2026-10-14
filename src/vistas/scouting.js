@@ -1,0 +1,363 @@
+// Scouting: el brief del cliente, la propuesta de creadores que arma la plataforma (quiénes entran
+// y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
+// Todo el cálculo usa nuestros propios benchmarks.
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { store } from '../ui/store.js';
+import { copiarBtn } from '../ui/copiar.js';
+import { cabeceraModal } from '../ui/modal.js';
+import { $ } from '../ui/dom.js';
+import { RED } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
+import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
+import { P, PID, CFG, alcEsp } from '../estado.js';
+import { cerrarDuelo } from './duelo.js';
+import { persDe } from './alta-editor.js';
+
+// El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
+// y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
+export let SC_SEL = [];            // ids elegidos, en orden
+export let SC_TRAMOS = new Set();
+// El brief con el que se armó SC_SEL. Si el de la pantalla ya no es ese, la nota deja de
+// desglosar una selección que no le corresponde y pide volver a proponer.
+let SC_BRIEF = null;
+const SC_KEY = 'radar_propuestas';
+const scLeer = () => store.get(SC_KEY, []);
+const scGuardar = l => { store.set(SC_KEY, l); };
+
+export const scBrief = () => ({
+  cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
+  comuna: $('scComuna').value, nicho: $('scNicho').value, red: $('scRed').value,
+  min: +$('scMin').value || 0, pres: +$('scPres').value || 0,
+  pz: Math.max(1, +$('scPz').value || 1), soloDesp: $('scSoloDesp').checked,
+  tramos: [...SC_TRAMOS],
+});
+// dos briefs son el mismo si piden lo mismo: las categorías son un Set, así que van ordenadas
+const scClave = B2 => JSON.stringify({...B2, tramos: [...B2.tramos].sort()});
+// lo que se le paga a un creador: su tarifa declarada, o el costo por creador de Ajustes
+export const scCosto = p => costoDe(p, CFG);
+export const scAlcance = p => alcEsp(p) || 0;
+const scEmv = (p, pz) => scAlcance(p) * pz * CFG.emv_imp;
+
+export const scCandidatos = B2 => P.filter(p => {
+  if (B2.min && (p.seg || 0) < B2.min) return false;
+  if (B2.tramos.length && !B2.tramos.includes(p.tramo)) return false;
+  if (B2.comuna && p.comuna !== B2.comuna) return false;
+  if (B2.nicho && (p.contacto?.nicho || '') !== B2.nicho) return false;
+  if (B2.red && !p.redes.includes(B2.red)) return false;
+  if (B2.soloDesp && !p.ficha_envio) return false;
+  return true;
+});
+// Quiénes entran y en qué orden lo decide seleccionar (calculo/scouting.js): presupuesto,
+// piezas y canje, con los topes SC_TOPE y SC_TOPE_CANJE.
+export const scProponer = () => {
+  const B2 = scBrief();
+  SC_SEL = seleccionar(scCandidatos(B2), B2, CFG);
+  SC_BRIEF = scClave(B2);
+  scNotaDe(B2);
+  scPintar(); sfx('listo');
+};
+// La nota de arriba se arma con el brief que se le pasa y no con el que quedó de la vez
+// anterior: al abrir una propuesta guardada los conteos tienen que ser los suyos.
+// Cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí).
+const scNotaDe = B2 => {
+  const cand = scCandidatos(B2);
+  const sinFicha = cand.filter(p => !p.ficha_envio).length;
+  const nPagados = SC_SEL.map(id => PID.get(id))
+    .filter(p => p && scCosto(p) > 0).length;
+  // con presupuesto y ningún pagado, se dice por qué: o no alcanza, o nadie tiene tarifa
+  const porQueNinguno = !cand.some(p => scCosto(p) > 0)
+    ? ' Ninguno de los que calzan tiene tarifa cargada.'
+    : ' El presupuesto no alcanza para ninguna tarifa.';
+  $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
+    <span id="scDesglose"></span>${B2.pres > 0 && !nPagados ? porQueNinguno : ''}
+    ${sinFicha ? `<br><b>${nf(sinFicha)}</b> de los que calzan no tienen
+         ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
+};
+export const scPintar = () => {
+  const B2 = scBrief();
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
+  // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
+  // la nota es la de la última propuesta; guardar o limpiar la reemplazan. Y si el brief de la
+  // pantalla ya no es el que armó la selección, no hay nada que desglosar: se pide proponer de
+  // nuevo en vez de mezclar los datos de dos momentos.
+  const desglose = $('scDesglose');
+  if (desglose && SC_BRIEF && scClave(B2) !== SC_BRIEF) {
+    desglose.textContent = ' Cambiaste el brief: vuelve a proponer.';
+  } else if (desglose) {
+    const nPag = ps.filter(p => scCosto(p) > 0).length;
+    const gasto = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
+    desglose.innerHTML = B2.pres > 0
+      ? `Con ${clp(B2.pres)} de presupuesto entran <b>${ps.length}</b>:
+         <b>${nPag}</b> ${nPag === 1 ? 'pagado' : 'pagados'}${nPag ? ` por ${clp(gasto)}` : ''}
+         y <b>${ps.length - nPag}</b> por canje.`
+      : `Sin presupuesto declarado se propone una lista corta de <b>${ps.length}</b>; para
+         llenar por plata, pon el presupuesto y la tarifa de cada uno.`;
+  }
+  $('scKpis').classList.toggle('oculto', !ps.length);
+  if (!ps.length) {
+    $('scSalida').innerHTML = `<div class="vacia">Llena el brief y aprieta
+      <b>Proponer creadores</b>.</div>`;
+    return;
+  }
+  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
+  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
+  const cost = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
+  const seg = ps.reduce((a,p) => a + (p.seg||0), 0);
+  $('scKpis').innerHTML = [
+    [nf(ps.length), 'creadores en la propuesta', ''],
+    [kf(seg), 'seguidores sumados', ''],
+    [kf(alc), 'alcance esperado', `${B2.pz} ${B2.pz===1?'pieza':'piezas'} por creador`],
+    [clpk(emv), 'EMV esperado', ''],
+    [cost ? clpk(cost) : 'canje', 'costo', cost ? `${p0(cost/(B2.pres||cost))} del presupuesto` : 'sin tarifas cargadas'],
+    [cost ? '×'+(emv/cost).toLocaleString('es-CL',{maximumFractionDigits:1}) : '—', 'retorno en EMV', ''],
+  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
+      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+
+  $('scH2').textContent = `${ps.length} elegidos · clic en el nombre para ver su plantilla`;
+  $('scSalida').innerHTML = `<div class="tablaw"><table class="lst"><thead><tr>
+      <th>Creador</th><th>Categoría</th><th class="r">Seguidores</th>
+      <th class="r">Alcance esperado</th><th class="r">EMV esperado</th><th class="r">Costo</th>
+      <th>Envío</th><th></th></tr></thead><tbody>
+    ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}">
+      <td><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
+        ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
+      <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
+      <td class="r">${nf(p.seg)}</td>
+      <td class="r">${kf(scAlcance(p)*B2.pz)}</td>
+      <td class="r">${clpk(scEmv(p, B2.pz))}</td>
+      <td class="r">${scCosto(p) ? clp(scCosto(p)*B2.pz) : '—'}</td>
+      <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td>
+      <td><button class="addb quitar" data-scq="${esc(p.id)}" title="Sacar de la propuesta">−</button></td>
+    </tr>`).join('')}</tbody></table></div>
+    <div class="campos" style="margin:16px 0 0">
+      <label style="min-width:280px"><span class="eyebrow">Agregar a mano</span>
+        <input id="scAdd" list="scLista" placeholder="@usuario" autocomplete="off">
+        <datalist id="scLista"></datalist></label>
+    </div>
+    <p class="nota" id="scAviso" style="margin:10px 0 0"></p>`;
+  const inp = $('scAdd');
+  // Dos personas distintas pueden tener el mismo usuario —el alta manual no se funde con la
+  // base—, así que cuando eso pasa la opción del datalist se distingue con su red, sus
+  // seguidores y, si es el caso, que es un alta manual, y acá se anota a quién corresponde esa
+  // etiqueta. Solo entran las etiquetas largas: el usuario pelado se resuelve buscando en P, y
+  // así no se confunden. El mapa no se vacía al repintar porque elegir una opción también
+  // dispara input, y ahí se perdería la etiqueta recién ofrecida.
+  const opciones = new Map();
+  const aviso = html => { $('scAviso').innerHTML = html; };
+  const pintarLista = ps => {
+    // se cuenta con la misma clave con que busca agregar: "ana" y "ANA" son el mismo usuario
+    const veces = {};
+    ps.forEach(p => { const k = sinAc(p.u); veces[k] = (veces[k] || 0) + 1; });
+    $('scLista').innerHTML = ps.map(p => {
+      if (veces[sinAc(p.u)] < 2) return `<option value="${esc(p.u)}">`;
+      let et = `${p.u} · ${p.redes.map(r => RED[r] || r).join(' + ')} · ${kf(p.seg || 0)}`
+        + (p.manual ? ' · alta manual' : '');
+      while (opciones.has(et) && opciones.get(et) !== p.id) et += ' ·';
+      opciones.set(et, p.id);
+      return `<option value="${esc(et)}">`;
+    }).join('');
+  };
+  // mientras se escribe solo se sugiere: "ana" camino a "ana_m" no puede meter a nadie
+  inp.addEventListener('input', () => {
+    aviso('');
+    const t = inp.value.trim();
+    if (opciones.has(t)) return;   // acaba de elegir una opción: no se le deshace la lista
+    const q = sinAc(t.replace(/^@/,''));
+    pintarLista(!q ? [] : P.filter(p => sinAc(p.u).includes(q)).slice(0,20));
+  });
+  // se agrega al confirmar: con Enter, o con el change que dispara elegir del datalist
+  const agregar = () => {
+    const t = inp.value.trim();
+    if (!t) return;
+    const elegido = opciones.has(t) ? PID.get(opciones.get(t)) : null;
+    const hall = elegido ? [elegido] : P.filter(x => sinAc(x.u) === sinAc(t.replace(/^@/,'')));
+    if (!hall.length) { aviso(`No hay nadie con el usuario <b>${esc(t)}</b>.`); return; }
+    if (hall.length > 1) {
+      pintarLista(hall);
+      aviso(`<b>${esc(hall[0].u)}</b> está <b>repetido</b>: hay ${hall.length} creadores con ese
+        usuario. Elige cuál en la lista de sugerencias.`);
+      return;
+    }
+    const p = hall[0];
+    inp.value = '';
+    if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
+    SC_SEL.push(p.id); sfx('mas'); scPintar();
+  };
+  // change también salta al salir del campo, y eso no es confirmar: el clic afuera metería lo
+  // que iba escrito, y el repintado se comería el clic en el "−" de una fila. Al elegir del
+  // datalist el foco sigue en el campo; al salir, no.
+  inp.addEventListener('change', () => { if (document.activeElement === inp) agregar(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
+};
+const scTexto = () => {
+  const B2 = scBrief();
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
+  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
+  return [`PROPUESTA DE INFLUENCERS — ${B2.cli || 'cliente'}${B2.camp ? ' · '+B2.camp : ''}`,
+    `${ps.length} creadores · ${kf(alc)} de alcance esperado · ${clp(emv)} de EMV esperado`,
+    `Von-Raab · ${new Date().toLocaleDateString('es-CL')}`, '',
+    ...ps.map((p,i) => [
+      `${i+1}. @${p.u}${p.nom ? ' — '+p.nom : ''}`,
+      `   ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seguidores · ${p.redes.map(r=>RED[r]).join(' + ')}`,
+      `   Engagement ${pf(p.er)}${p.er_decl ? ' (declarado)' : ''}${p.muj != null ? ' · '+p0(p.muj)+' mujeres' : ''}${p.comuna ? ' · '+p.comuna : ''}`,
+      `   Alcance esperado ${kf(scAlcance(p)*B2.pz)} · EMV esperado ${clp(scEmv(p, B2.pz))}`,
+      p.contacto?.nicho ? `   Contenido: ${p.contacto.nicho}` : '',
+      persDe(p.id).length ? `   Personalidad: ${persDe(p.id).join(', ')}` : '',
+      p.cuentas.filter(c=>c.link).map(c=>'   '+c.link).join('\n'),
+    ].filter(Boolean).join('\n')),
+    '', `Alcance y EMV proyectados con los benchmarks medidos por la agencia: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram, ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`,
+  ].join('\n');
+};
+export const scVerPropuesta = () => {
+  const B2 = scBrief();
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  if (!ps.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
+  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
+  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
+  $('propBox').innerHTML = `
+    <div class="propbarra">
+      <button class="pbtn" id="propImp">Imprimir o guardar como PDF</button>
+      <button class="pbtn sec" id="propX">Volver</button>
+    </div>
+    <div class="prop">
+      <div class="prophoja portada">
+        <div class="propmarca"><span class="vr">VR</span><span>Von-Raab</span></div>
+        <h1>Propuesta de influencers</h1>
+        <p class="cli">${esc(B2.cli || 'Cliente')}${B2.camp ? ' · '+esc(B2.camp) : ''}</p>
+        <div class="proptot">
+          <div><b>${nf(ps.length)}</b><span>creadores</span></div>
+          <div><b>${kf(ps.reduce((a,p)=>a+(p.seg||0),0))}</b><span>seguidores sumados</span></div>
+          <div><b>${kf(alc)}</b><span>alcance esperado</span></div>
+          <div><b>${clpk(emv)}</b><span>EMV esperado</span></div>
+        </div>
+        <p class="propnota">Alcance y EMV proyectados con los números que la agencia midió en sus
+          propias campañas: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram,
+          ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.
+          ${B2.pz} ${B2.pz===1?'pieza':'piezas'} por creador.</p>
+        <p class="propfecha">${new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})}</p>
+      </div>
+      ${ps.map((p,i) => `<div class="prophoja">
+        <div class="propcab"><span class="pn">${i+1}</span>
+          <div><h2>@${esc(p.u)}</h2>
+            ${p.nom ? `<p class="real">${esc(p.nom)}</p>` : ''}</div>
+          <span class="trchip ${p.tier}">${esc(TRAMO_LBL[p.tramo]||'')}</span></div>
+        <div class="propcuerpo">
+          <div class="propfoto">${p.foto ? `<img src="${esc(p.foto)}" alt="">`
+            : `<span class="ini">${esc(p.ini)}</span>`}</div>
+          <div class="propdatos">
+            <div class="pd"><b>${nf(p.seg)}</b><span>seguidores</span></div>
+            <div class="pd"><b>${pf(p.er)}${p.er_decl?'*':''}</b><span>engagement</span></div>
+            <div class="pd"><b>${p.muj != null ? p0(p.muj) : '—'}</b><span>mujeres</span></div>
+            <div class="pd"><b>${p.edad_top ? esc(p.edad_top) : '—'}</b><span>edad principal</span></div>
+            <div class="pd"><b>${kf(scAlcance(p)*B2.pz)}</b><span>alcance esperado</span></div>
+            <div class="pd"><b>${clpk(scEmv(p, B2.pz))}</b><span>EMV esperado</span></div>
+          </div>
+        </div>
+        <div class="propetq">
+          ${p.redes.map(r => `<span class="e">${esc(RED[r]||r)}</span>`).join('')}
+          ${p.comuna ? `<span class="e">${esc(p.comuna)}</span>` : ''}
+          ${p.contacto?.nicho ? `<span class="e">${esc(p.contacto.nicho)}</span>` : ''}
+          ${persDe(p.id).map(x => `<span class="e">${esc(x)}</span>`).join('')}
+          ${p.activado ? '<span class="e g">ya trabajó con nosotros</span>' : ''}
+        </div>
+        ${(p.marcas||[]).length ? `<p class="propmarcas"><b>Ya publicó con:</b>
+          ${p.marcas.slice(0,8).map(m => esc(m.marca)).join(' · ')}</p>` : ''}
+        <p class="proplinks">${p.cuentas.filter(c=>c.link)
+          .map(c => `<a href="${esc(urlSegura(c.link))}">${esc(c.link)}</a>`).join('<br>')}</p>
+      </div>`).join('')}
+    </div>`;
+  $('propw').classList.add('on'); sfx('abrir');
+  $('propX').onclick = () => { $('propw').classList.remove('on'); sfx('cerrar'); };
+  $('propImp').onclick = () => window.print();
+};
+const scPintarBrief = () => {
+  const cuenta = campo => {
+    const t = {};
+    P.forEach(p => { const v = campo(p); if (v) t[v] = (t[v]||0)+1; });
+    return Object.entries(t).sort((a,b) => b[1]-a[1]);
+  };
+  if (!$('scComuna').dataset.listo) {
+    $('scComuna').innerHTML = '<option value="">Cualquiera</option>' +
+      cuenta(p => p.comuna).map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
+    $('scNicho').innerHTML = '<option value="">Cualquiera</option>' +
+      cuenta(p => p.contacto?.nicho).map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
+    $('scTramos').innerHTML = '<span class="eyebrow" style="align-self:center">Categorías</span>' +
+      TRAMO_ORDEN.map(t => `<button class="tag" data-sctramo="${t}" aria-pressed="false"
+        >${esc(TRAMO_LBL[t])}</button>`).join('');
+    $('scComuna').dataset.listo = '1';
+  }
+  $('pieScout').innerHTML = `<b>Cómo elige la plataforma.</b> Siempre da una ventaja a quien ya se
+    puede despachar y a quien tiene métricas medidas. Si la campaña es <b>canje</b> —sin presupuesto
+    declarado— ordena a todos por <b>alcance esperado</b> y propone los ${SC_TOPE_CANJE} primeros;
+    tener tarifa cargada no penaliza. Si hay <b>presupuesto</b>, los que cobran se ordenan por
+    <b>alcance esperado por peso</b> y se llena hasta agotarlo, y los que salen en canje entran
+    aparte, por alcance y hasta ${SC_TOPE_CANJE}: no gastan presupuesto, pero tampoco se quedan con
+    toda la propuesta.
+    <br>El costo de cada creador es su <b>tarifa declarada</b> si la tiene; si no, el
+    <b>costo por creador</b> de Ajustes (${clp(CFG.costo_creador) === '—' ? 'hoy en cero' : clp(CFG.costo_creador)}).
+    Por eso vale la pena cargar tarifas: sin ellas la propuesta no puede optimizar por plata.
+    <br>La propuesta se imprime a PDF o se copia como texto para pegarla en la plantilla de la
+    agencia. Generar el <b>.pptx</b> directamente es lo que sigue.`;
+};
+
+// Lo que se pinta al entrar a Scouting (irA).
+export const pintarScout = () => { scPintarBrief(); scPintar(); };
+
+// Los listeners de la vista. main.js lo llama donde estaba este código.
+export const montarScouting = () => {
+  $('scProponer').onclick = scProponer;
+  $('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null;
+    document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
+    $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
+  $('scVer').onclick = scVerPropuesta;
+  $('scCopiar').onclick = async e => {
+    if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
+    await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
+  };
+  $('scSalvar').onclick = () => {
+    if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
+    const B2 = scBrief();
+    const l = scLeer();
+    l.unshift({...B2, ids: SC_SEL, fecha: new Date().toLocaleDateString('es-CL')});
+    scGuardar(l); sfx('listo');
+    $('scNota').innerHTML = `<b>Guardada.</b> Quedan ${l.length}
+      ${l.length === 1 ? 'propuesta' : 'propuestas'} en este navegador.`;
+  };
+  $('scGuardadas').onclick = () => {
+    const l = scLeer();
+    $('cmpbox').innerHTML = `
+      ${cabeceraModal('Propuestas guardadas', 'Quedan en este navegador. Al abrir una se vuelve a cargar el brief.')}
+      <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}">
+          <span class="nm"><b>${esc(x.cli || 'Sin cliente')}${x.camp ? ' · '+esc(x.camp) : ''}</b>
+            <span>${x.ids.length} creadores · ${esc(x.fecha)}</span></span>
+          <span class="val"><b>${clpk(x.pres)}</b></span></div>`).join('')
+        : '<p class="nota">Todavía no hay ninguna guardada.</p>'}</div>`;
+    $('cmpw').classList.add('on'); sfx('abrir');
+    $('cmpX').onclick = cerrarDuelo;
+  };
+  document.body.addEventListener('click', e => {
+    const t = e.target.closest('[data-sctramo]');
+    if (t) { const v = t.dataset.sctramo;
+      SC_TRAMOS.has(v) ? SC_TRAMOS.delete(v) : SC_TRAMOS.add(v);
+      t.setAttribute('aria-pressed', String(SC_TRAMOS.has(v))); sfx('tick'); return; }
+    const q = e.target.closest('[data-scq]');
+    if (q) { SC_SEL = SC_SEL.filter(x => x !== q.dataset.scq); sfx('menos'); scPintar(); return; }
+    const a = e.target.closest('[data-scabrir]');
+    if (a) { const x = scLeer()[+a.dataset.scabrir]; if (!x) return;
+      $('scCli').value = x.cli || ''; $('scCamp').value = x.camp || '';
+      $('scPres').value = x.pres || 0; $('scPz').value = x.pz || 1;
+      $('scMin').value = x.min || 0; $('scComuna').value = x.comuna || '';
+      $('scNicho').value = x.nicho || ''; $('scRed').value = x.red || '';
+      $('scSoloDesp').checked = !!x.soloDesp;
+      SC_TRAMOS = new Set(x.tramos || []);
+      document.querySelectorAll('[data-sctramo]').forEach(b =>
+        b.setAttribute('aria-pressed', String(SC_TRAMOS.has(b.dataset.sctramo))));
+      SC_SEL = x.ids;
+      // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
+      const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
+      cerrarDuelo(); scPintar(); sfx('listo'); }
+  });
+};

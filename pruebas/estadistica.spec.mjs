@@ -338,3 +338,64 @@ test('en el modo reparto el filtro de categoría, que sí aplica, filtra', async
   expect(sinIdsDeGrafico(r.conMicro)).not.toBe(sinIdsDeGrafico(r.vacio));
   expect(errores).toEqual([]);
 });
+
+/* ---------- los universos de las variables se guardan ---------- */
+// Cada universo recorre las ~13 mil cuentas de la base. Mover los seguidores, el costo, la red o
+// la categoría no los cambia, así que no se tienen que armar de nuevo. Se espía cada `f` de VARS:
+// cuenta cuántas veces se arma un universo.
+const espiarUniversos = () => {
+  window.__armados = 0;
+  [...Object.values(VARS.base), ...Object.values(VARS.piezas)].forEach(V => {
+    if (V.__orig) return;
+    V.__orig = V.f;
+    V.f = () => { window.__armados++; return V.__orig(); };
+  });
+};
+
+test('cambiar los seguidores diez veces no recalcula los universos', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navEst');
+  await page.waitForSelector('#estSalida svg');
+  await enRadar(page, espiarUniversos);
+  const r = await enRadar(page, () => {
+    const medir = (modo) => {
+      EST_MODO = modo; aplicarModo();
+      $('eVar').value = modo === 'reparto' ? 'er' : 'imp_seg';
+      pintarEst();                       // el primer pintado puede armar los suyos
+      window.__armados = 0;
+      for (let i = 0; i < 10; i++) { $('eSeg').value = String(40000 + i * 1000); pintarEst(); }
+      return window.__armados;
+    };
+    return { reparto: medir('reparto'), promesa: medir('promesa') };
+  });
+  expect(r).toEqual({ reparto: 0, promesa: 0 });
+  expect(errores).toEqual([]);
+});
+
+test('el universo se arma de nuevo si cambia el tope de engagement o alguien edita a una persona', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navEst');
+  await page.waitForSelector('#estSalida svg');
+  await enRadar(page, espiarUniversos);
+  const r = await enRadar(page, () => {
+    pintarEst(); window.__armados = 0;
+    pintarEst();
+    const quieto = window.__armados;
+    const tope = CFG.er_tope;
+    CFG.er_tope = 0.2; invalidarCachesER(); pintarEst();
+    const trasTope = window.__armados;
+    window.__armados = 0;
+    CFG.er_tope = tope; invalidarCachesER(); pintarEst();
+    window.__armados = 0;
+    aplicarEdit(P.find(p => !p.sc && EDITS[p.id] === undefined) || P[0]);   // sin edición: no cambia nada
+    pintarEst();
+    const sinEdicion = window.__armados;
+    const p = P.find(x => !x.sc); EDITS[p.id] = { seg: 123456 };
+    aplicarEdit(p); pintarEst();
+    const conEdicion = window.__armados;
+    delete EDITS[p.id]; aplicarEdit(p);
+    return { quieto, trasTope: trasTope > 0, sinEdicion, conEdicion: conEdicion > 0 };
+  });
+  expect(r).toEqual({ quieto: 0, trasTope: true, sinEdicion: 0, conEdicion: true });
+  expect(errores).toEqual([]);
+});
