@@ -3,6 +3,8 @@
 // así que el envoltorio (() => { … })(); se fue. Ver "Estructura" en CLAUDE.md.
 import datos from './datos/datos.json';
 import { KAL } from './ui/kal.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.js';
+import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
 import { rutValido } from './calculo/rut.js';
 import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER } from './calculo/personas.js';
 import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -47,33 +49,6 @@ const P = (() => {
 })();
 const RED = {INSTA:'Instagram', TIK_TOK:'TikTok', YOUTUBE:'YouTube', TWEET:'X'};
 
-// Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
-// data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
-// ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
-// campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro
-// esquema da '#', un destino que no hace nada. Se usa en TODO href armado con datos, por dentro
-// de esc(): esc(urlSegura(link)). Si falta, falla el test que revisa esos href en index.html.
-const urlSegura = u => {
-  const s = String(u ?? '').trim();
-  return /^(https?|mailto):/i.test(s) ? s : '#';
-};
-const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const nf  = n => n == null ? '—' : Math.round(n).toLocaleString('es-CL');
-const kf  = n => {           // compacto: 1,6M · 13,2K · 716
-  if (n == null) return '—';
-  if (n >= 1e6) return (n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M';
-  if (n >= 1e4) return Math.round(n/1e3).toLocaleString('es-CL')+'K';
-  if (n >= 1e3) return (n/1e3).toLocaleString('es-CL',{maximumFractionDigits:1})+'K';
-  return Math.round(n).toLocaleString('es-CL');
-};
-const pf  = (n,d=1) => n == null ? '—' : (n*100).toLocaleString('es-CL',
-  {minimumFractionDigits:d, maximumFractionDigits:d})+'%';
-const p0  = n => n == null ? '—' : Math.round(n*100)+'%';
-const clp = n => !n ? '—' : '$'+Math.round(n).toLocaleString('es-CL');
-const clpk = n => !n ? '—' : n >= 1e6 ? '$'+(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M'
-  : n >= 1e3 ? '$'+Math.round(n/1e3).toLocaleString('es-CL')+'K' : '$'+Math.round(n);
 const $ = id => document.getElementById(id);
 const logo = red => `<svg class="redlogo" aria-hidden="true"><use href="#l-${red}"/></svg>`;
 const bandera = iso => !iso || iso.length !== 2 ? '' :
@@ -1522,19 +1497,8 @@ $('bArmar').onclick = async () => {
 ['cRed','cPiezas','fTramo','fCiudad','fMuj','fEr','fEstado'].forEach(id =>
   $(id).addEventListener('change', pintarSug));
 
-// Fecha local de hoy en ISO (sin el salto de día que da toISOString() en UTC después de las 21:00).
-const hoyISO = () => { const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
-const diaMas = n => {                    // hoy + n días, como fecha local
-  const d = new Date(hoyISO() + 'T12:00:00');
-  d.setDate(d.getDate() + n);
-  return d;
-};
+// hoyISO, diaMas e isoMas (fechas locales, sin el salto de día de toISOString) viven en ui/fechas.js.
 const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
-// hoy + n días en ISO, siempre en fecha local: toISOString() a secas da la fecha UTC y
-// adelanta o atrasa el día según la zona horaria.
-const isoMas = n => { const d = diaMas(n);
-  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
