@@ -5407,8 +5407,12 @@ document.body.addEventListener('click', e => {
 const pintarEst = () => {
   const fuente = eF(), V = eV(), varId = $('eVar').value;
   const red = $('eRed').value, tramo = aplicaAlModo('eTramo') ? $('eTramo').value : '';
-  const seg = +$('eSeg').value || 0, pz = Math.max(1, +$('ePz').value || 1);
-  const costo = +$('eCosto').value || 0, conf = +$('eConf').value || 0.75;
+  // Ningún control que el modo no muestra puede pesar en lo que se pinta: igual que el filtro
+  // de categoría, cada uno vuelve a su valor neutro cuando no se ve.
+  const seg = aplicaAlModo('eSeg') ? (+$('eSeg').value || 0) : 0;
+  const pz = aplicaAlModo('ePz') ? Math.max(1, +$('ePz').value || 1) : 1;
+  const costo = aplicaAlModo('eCosto') ? (+$('eCosto').value || 0) : 0;
+  const conf = aplicaAlModo('eConf') ? (+$('eConf').value || 0.75) : 0.75;
   const fmt = V.fmt;
 
   const todo = V.f();                                    // universo completo, sin filtrar

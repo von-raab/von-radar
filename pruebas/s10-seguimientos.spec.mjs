@@ -40,3 +40,24 @@ test('el informe de audiencia explica por qué no hay cruce de edad y género', 
   expect(texto).toContain('La medición entrega el género y la edad por separado, nunca cruzados');
   expect(errores).toEqual([]);
 });
+
+// 10.3 — controles ocultos que seguían pesando en Estadística
+test('en modo promesa los controles de precio escondidos no cambian lo que se muestra', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    // el bloque del tarifario no lleva ids de gráfico, así que se puede comparar tal cual
+    const tarifario = () => { const h = $('estSalida').innerHTML, i = h.indexOf('Tarifario sugerido');
+      return h.slice(i, h.indexOf('</table>', i)); };
+    document.querySelector('#ePreg [data-modo="promesa"]').click();   // deja ePz y eCosto ocultos
+    $('eSeg').value = '50000';
+    $('ePz').value = '1'; $('eCosto').value = '0';
+    pintarEst();
+    const limpio = tarifario();
+    $('ePz').value = '7'; $('eCosto').value = '300000';
+    pintarEst();
+    return {limpio, conOcultos: tarifario(), html: $('estSalida').innerHTML};
+  });
+  expect(r.html).not.toContain('Y el costo');
+  expect(r.conOcultos).toBe(r.limpio);
+  expect(errores).toEqual([]);
+});
