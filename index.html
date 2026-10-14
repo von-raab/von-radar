@@ -7242,10 +7242,9 @@ const repetirIntro = () => {
 // La intro ya no detiene nada: el Home se pinta detrás desde el primer momento, así que salir
 // de ella es solo sacar el telón. Cualquier tecla o cualquier clic la cierra — quien ya la vio
 // no tiene por qué buscar el botón.
-const porTeclaIntro = () => salirIntro();
 const salirIntro = (() => { let hecho = false; return () => {
   if (hecho) return; hecho = true;
-  document.removeEventListener('keydown', porTeclaIntro);
+  document.removeEventListener('keydown', salirIntro);
   const i = $('intro'); if (!i) return;
   i.classList.add('fuera');
   setTimeout(() => i.remove(), 1000);
@@ -7265,8 +7264,7 @@ const salirIntro = (() => { let hecho = false; return () => {
     if (SON) { [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine')); }
     $('iSaltar').onclick = salirIntro;
     $('intro').addEventListener('click', salirIntro);
-    // sin {once}: si la primera tecla es Tab (para llegar al botón), la siguiente todavía salta
-    document.addEventListener('keydown', porTeclaIntro);
+    document.addEventListener('keydown', salirIntro);
     setTimeout(salirIntro, 4300);          // se va sola cuando termina la animación
   }
   // El Home se pinta YA, detrás de la intro: cuando se levanta el telón la plataforma está

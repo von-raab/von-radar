@@ -218,3 +218,13 @@ test('escribir rápido en Estadística repinta una sola vez', async ({ page }) =
   expect(await vistas(page)).toBe(unaPintada);
   expect(errores).toEqual([]);
 });
+
+test('cualquier tecla cierra la intro', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'siempre'));
+  const errores = await abrirRadar(page);
+
+  await expect(page.locator('#intro')).toBeVisible();
+  await page.keyboard.press('Tab');                // no solo Escape, Enter o espacio
+  await expect(page.locator('#intro')).toHaveCount(0);
+  expect(errores).toEqual([]);
+});
