@@ -11,7 +11,15 @@
    - Usa `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (la publishable, **nunca** la secreta).
    - Es el único lugar del frontend que importa supabase-js. Haz que lo cumpla una regla de ESLint.
 2. **Login:**
-   - Pantalla de entrada con un botón "Entrar con Google", sesión persistente y "Salir".
+   - Pantalla de entrada con **email y contraseña**, "¿Olvidaste tu contraseña?" (correo de restablecimiento de
+     Supabase), sesión persistente y "Salir". **No hay registro en la app:** las cuentas las crea el admin.
+   - **Ajuste de S16 (decisión del 2026-10-14: sin Google):**
+     - en `supabase/config.toml`, desactiva `[auth.external.google]`;
+     - contraseña mínima de 10 caracteres, con requisitos;
+     - el hook "before user created" sigue exigiendo que el email esté en `miembros` (quita la exigencia de
+       `@vonraab.com`);
+     - actualiza las pruebas de S16 y `docs/supabase.md`: cómo crea el admin una cuenta (dashboard → Authentication →
+       Add user, con email y contraseña temporal) y cómo activar la protección contra contraseñas filtradas.
    - Un usuario autenticado que no está en `miembros` ve "No tienes acceso" y nada más.
    - El rol se lee de `miembros` y la UI oculta lo que el rol no permite. La seguridad real la da la RLS; la UI solo
      acompaña.
