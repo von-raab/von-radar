@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "generado": "2026-01-15",
+    "capturas": 2,
+    "historia": false,
+    "n_personas": 5,
+    "n_cuentas": 6,
+    "n_medidos": 2,
+    "n_scouting": 3,
+    "sin_publicar": 1,
+    "bench": {
+      "imp_seg_INSTA": 0.31,
+      "imp_seg_TIK_TOK": 0.74,
+      "emv_imp": 12.5,
+      "er_INSTA": 0.041,
+      "er_TIK_TOK": 0.085,
+      "n_posts": 40,
+      "activacion": 0.6,
+      "piezas_prom": 2.1,
+      "campana_base": "Prueba Verano"
+    },
+    "fuentes": [
+      { "archivo": "export-prueba.csv", "tipo": "lefty", "fecha_carga": "2026-01-10" }
+    ],
+    "universo": [
+      { "red": "INSTA", "quien": "unapersona", "followers": 12000, "impresiones": 4000,
+        "emv_clp": 50000, "er": 0.05, "tipo": "reel", "fecha": "2026-01-05" }
+    ],
+    "eficiencia": [
+      { "tramo": "Micro", "invitados": 3, "publicaron": 2, "piezas": 4, "impresiones": 9000,
+        "emv": 120000, "seguidores": 40000 }
+    ],
+    "eficiencia_red": [
+      { "red": "INSTA", "piezas": 3, "impresiones": 7000, "emv": 90000, "seguidores": 30000 }
+    ],
+    "campanas": [
+      { "id": "prueba-verano", "nombre": "Prueba Verano", "tipo": "pool", "cliente": "Marca Falsa",
+        "desde": "2026-01-02", "hasta": "2026-01-20", "redes": ["INSTA", "TIK_TOK"],
+        "influencers": 2, "perfiles": 3, "activos": 2, "piezas": 4, "impresiones": 9000,
+        "emv": 120000, "archivo": "campana-prueba.csv", "carga": "2026-01-12" },
+      { "id": "prueba-otono", "nombre": "Prueba Otoño", "tipo": "pop up", "cliente": "Marca Falsa",
+        "desde": "2026-03-01", "hasta": "2026-03-10", "redes": ["INSTA"],
+        "influencers": 0, "perfiles": 0, "activos": 0, "piezas": 0, "impresiones": 0,
+        "emv": 0, "archivo": "campana-otono.csv", "carga": "2026-03-12" }
+    ],
+    "despachos": {
+      "n": 3,
+      "bultos": 4,
+      "cruzados": 2,
+      "rut_malos": 1,
+      "archivos": ["despacho-prueba.xlsx"],
+      "por_comuna": [["Comuna Uno", 2], ["Comuna Dos", 1]],
+      "por_planilla": [["Hoja 1", 3]],
+      "por_producto": [["Producto Falso", 3]],
+      "filas": [
+        { "archivo": "despacho-prueba.xlsx", "hoja": "Hoja 1", "lote": "L-01",
+          "nombre": "Una Persona", "comuna": "Comuna Uno", "producto": "Producto Falso",
+          "bultos": 2, "rut": "11.111.111-1", "rut_ok": 1, "metaid": "IG:1001",
+          "handle": "", "telefono": "+56900000001" },
+        { "archivo": "despacho-prueba.xlsx", "hoja": "Hoja 1", "lote": "L-01",
+          "nombre": "Otra Persona", "comuna": "Comuna Dos", "producto": "Producto Falso",
+          "bultos": 1, "rut": "22.222.222-2", "rut_ok": 1, "metaid": "",
+          "handle": "@otrapersona", "telefono": "+56900000002" },
+        { "archivo": "despacho-prueba.xlsx", "hoja": "Hoja 1", "lote": "L-02",
+          "nombre": "Nadie Conocido", "comuna": "Comuna Uno", "producto": "Producto Falso",
+          "bultos": 1, "rut": "sin rut", "rut_ok": 0, "metaid": "", "handle": "",
+          "telefono": "" }
+      ]
+    }
+  },
+  "personas": [
+    {
+      "id": "IG:1001", "u": "unapersona", "nom": "Una Persona", "ini": "UP",
+      "seg": 12000, "tramo": "Micro", "tramo_lbl": "MICRO-INFLUENCER",
+      "er": 0.05, "likes": 400, "coms": 20, "score": 72, "muj": 0.61,
+      "edades": [0.02, 0.31, 0.44, 0.15, 0.07, 0.01], "edad_top": "25-34",
+      "paises": [["Chile", 0.82], ["Perú", 0.09]],
+      "ciudades": [["Santiago", 0.55], ["Valparaíso", 0.11]],
+      "posts_tot": 120, "n_camp": 1, "emv_hist": 120000,
+      "activado": 1, "invitada": 1, "tiene_email": 1, "tiene_agente": 0, "ficha_envio": 1,
+      "labels": ["moda"], "d_seg": 1, "d_er": 0, "comuna": "Comuna Uno", "fee": 250000,
+      "cuentas": [
+        { "red": "INSTA", "u": "unapersona", "link": "https://instagram.com/unapersona",
+          "seg": 12000, "er": 0.05, "tramo": "Micro", "posts": 120, "likes": 400, "coms": 20,
+          "score": 72, "muj": 0.61, "edades": [0.02, 0.31, 0.44, 0.15, 0.07, 0.01],
+          "paises": [["Chile", 0.82]], "ciudades": [["Santiago", 0.55]] }
+      ],
+      "redes": ["INSTA"],
+      "contacto": { "origen": "medido", "nombre_ficha": "Una Persona", "rut": "11.111.111-1",
+        "rut_ok": 1, "telefono": "+56900000001", "direccion": "Calle Falsa 123",
+        "email": "una@ejemplo.cl", "tarifa": 250000, "comuna": "Comuna Uno", "pais": "Chile",
+        "nicho": "moda", "estado": "activa", "comentario": "ficha de prueba",
+        "website": "https://ejemplo.cl", "quiere_regalo": 1, "cumple_requisitos": 1,
+        "filtrado": 0 },
+      "marcas": [{ "marca": "Marca Falsa", "piezas": 2, "emv": 120000, "ultima": "2026-01-18" }],
+      "clientes": ["Marca Falsa"],
+      "hist": [{ "c": "Prueba Verano", "cli": "Marca Falsa", "tipo": "pool",
+                 "desde": "2026-01-02", "act": 1, "pub": 2, "imp": 5000, "emv": 70000,
+                 "redes": ["INSTA"] }],
+      "top_posts": [
+        { "tipo": "reel", "network": "INSTA", "fecha": "2026-01-05",
+          "link": "https://instagram.com/p/falso1", "impresiones": 4000, "reach": 3200,
+          "likes": 380, "comentarios": 21, "shares": 7, "er": 0.05, "emv_clp": 50000,
+          "hashtags": ["#falso"], "menciones": ["@marcafalsa"], "likes_ocultos": 0,
+          "caption": "pieza de prueba" }
+      ]
+    },
+    {
+      "id": "TT:1002", "u": "@UnaPersona", "nom": "Una Persona", "ini": "UP",
+      "seg": 8000, "tramo": "Nano", "tramo_lbl": "NANO-INFLUENCER", "sc": 1, "er": 0.09,
+      "er_decl": 1,
+      "cuentas": [
+        { "red": "TIK_TOK", "u": "unapersona", "link": "https://tiktok.com/@unapersona",
+          "seg": 8000, "er": 0.09, "tramo": "Nano", "sc": 1 }
+      ],
+      "redes": ["TIK_TOK"],
+      "contacto": { "origen": "ficha", "nombre_ficha": "Una Persona",
+        "comentario": "ficha suelta de prueba" }
+    },
+    {
+      "id": "TT:1003", "u": "otrapersona", "nom": "Otra Persona", "ini": "OP",
+      "seg": 150000, "tramo": "Macro", "tramo_lbl": "MACRO-INFLUENCER",
+      "er": 0.03, "likes": 3000, "coms": 90, "score": 65, "muj": 0.48,
+      "edades": [0.05, 0.4, 0.33, 0.14, 0.07, 0.01], "edad_top": "18-24",
+      "paises": [["Chile", 0.7]], "ciudades": [["Santiago", 0.4]],
+      "posts_tot": 300, "n_camp": 1, "emv_hist": 50000,
+      "activado": 1, "invitada": 1, "tiene_email": 0, "tiene_agente": 1, "ficha_envio": 0,
+      "labels": [], "d_seg": 0, "d_er": 0,
+      "cuentas": [
+        { "red": "TIK_TOK", "u": "otrapersona", "link": "https://tiktok.com/@otrapersona",
+          "seg": 150000, "er": 0.03, "tramo": "Macro", "posts": 300, "likes": 3000, "coms": 90,
+          "score": 65, "muj": 0.48, "edades": [0.05, 0.4, 0.33, 0.14, 0.07, 0.01],
+          "paises": [["Chile", 0.7]], "ciudades": [["Santiago", 0.4]] }
+      ],
+      "redes": ["TIK_TOK"],
+      "contacto": { "origen": "medido", "nombre_ficha": "Otra Persona",
+        "telefono": "+56900000002", "email": "otra@ejemplo.cl" },
+      "marcas": [{ "marca": "Marca Falsa", "piezas": 2, "emv": 50000, "ultima": "2026-01-15" }],
+      "clientes": ["Marca Falsa"],
+      "hist": [{ "c": "Prueba Verano", "cli": "Marca Falsa", "tipo": "pool",
+                 "desde": "2026-01-02", "act": 1, "pub": 2, "imp": 4000, "emv": 50000,
+                 "redes": ["TIK_TOK"] }],
+      "top_posts": [
+        { "tipo": "video", "network": "TIK_TOK", "fecha": "2026-01-08",
+          "link": "https://tiktok.com/@otrapersona/video/falso2", "impresiones": 4000,
+          "reach": 3000, "likes": 2900, "comentarios": 88, "shares": 40, "er": 0.03,
+          "emv_clp": 50000, "hashtags": [], "menciones": [], "likes_ocultos": 1,
+          "caption": "otra pieza de prueba" }
+      ]
+    },
+    {
+      "id": "IG:1004", "u": "tercerapersona", "nom": "Tercera Persona", "ini": "TP",
+      "seg": 900, "tramo": "Nano", "tramo_lbl": "NANO-INFLUENCER", "sc": 1, "er": null,
+      "cuentas": [
+        { "red": "INSTA", "u": "tercerapersona", "link": "https://instagram.com/tercerapersona",
+          "seg": 900, "er": null, "tramo": "Nano", "sc": 1 }
+      ],
+      "redes": ["INSTA"],
+      "contacto": { "origen": "ficha", "nombre_ficha": "Tercera Persona" }
+    },
+    {
+      "id": "IG:1005", "u": "", "nom": "Sin Usuario", "ini": "SU",
+      "seg": 500, "tramo": "Nano", "tramo_lbl": "NANO-INFLUENCER", "sc": 1, "er": null,
+      "cuentas": [
+        { "red": "INSTA", "u": "sinusuario", "link": "https://instagram.com/sinusuario",
+          "seg": 500, "er": null, "tramo": "Nano", "sc": 1 }
+      ],
+      "redes": ["INSTA"],
+      "contacto": { "origen": "ficha", "nombre_ficha": "Sin Usuario" }
+    }
+  ]
+}

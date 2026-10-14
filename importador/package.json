@@ -1,0 +1,18 @@
+{
+  "name": "von-radar-importador",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Carga el JSON del Radar a Supabase. Corre solo en local, con la clave secreta.",
+  "scripts": {
+    "importar": "node importar.js",
+    "test": "vitest run",
+    "ensayo": "node ensayo.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.117.3"
+  },
+  "devDependencies": {
+    "vitest": "5.0.4"
+  }
+}

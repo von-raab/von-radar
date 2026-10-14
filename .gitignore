@@ -1,3 +1,8 @@
 node_modules/
 test-results/
 playwright-report/
+
+# Secretos del importador: la clave secreta de Supabase nunca va al repo.
+.env
+.env.*
+!.env.example
