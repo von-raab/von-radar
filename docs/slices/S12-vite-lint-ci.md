@@ -56,3 +56,25 @@
 
 ## Riesgo de conflicto
 Alto con cualquier rama abierta que toque `index.html`. Se lanza solo, con la ola A mergeada.
+
+## Notas de ejecución
+- **Versiones:** Vite 8.3.1 (Rolldown), vite-plugin-singlefile 2.3.3, ESLint 10.11.0, Vitest 5.0.2; Node 24 en `.nvmrc`.
+- **Puente de pruebas:** se usó la técnica del doc (eval directo al final de `main.js`, solo con `--mode test`) y
+  `enRadar` ve `P`, `tramoDe`, `D`, `M`, etc. Hicieron falta tres ajustes: `minify: false`; `topLevelVar: false`,
+  porque Vite 8 convierte por defecto los `const`/`let` de primer nivel en `var` y eso cambiaba la semántica (TDZ);
+  y `const D = datos`, porque el bundler reescribe el nombre de los imports.
+- **Producción sin minificar:** los E2E corren contra el build de test, así que el de producción no pasa por un
+  minificador que ellos no ven. Lo único que cambia entre los dos es el puente, más el código muerto que el
+  bundler quita en producción (variables y funciones sin usar: las mismas que marca `no-unused-vars`).
+- **Línea 1:** el esqueleto del artifact no se migró como tal, pero sus reglas base (`img{max-width:100%}`,
+  márgenes de safe-area, `[hidden]`) están arriba de `radar.css` y el `viewport` en `index.html`: fuera del
+  artifact (Vercel, tests) nadie las agrega. El script inline queda al final del `<body>`, como antes.
+- **Verificación:** capturas de las 8 vistas a 1280 y 390 px, `index.html` de `main` contra `dist/index.html`:
+  idénticas píxel a píxel.
+- **Tests existentes tocados (sin cambiar aserciones):** `radar.mjs` (puente y red), `humo` (los dos tests de la
+  inyección pasan a mirar el build), `s9` (abre sin inyección), `s22a` (sirve `dist/`), `seguridad-enlaces` 8.1
+  (busca en `src/`) y `s3` 3.4 (el original sale de `src/datos/datos.json`, comparado por huella SHA-256).
+- **Lint:** 0 errores con `no-empty` permitiendo catch vacío (el patrón de `localStorage`) y tres arreglos sin
+  efecto (`[,k]`, `let ver = ''`, `\-` en una clase). Quedan 68 avisos de `no-unused-vars`: 53 son el parámetro
+  de un catch vacío, 14 variables o funciones sin usar en `main.js` y 1 en `pruebas/`.
+- **Vitest:** `tramoDe` no se puede importar sin arrancar el Radar entero; el test de humo usa `datos.json` y `kal.js`.

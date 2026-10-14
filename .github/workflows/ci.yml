@@ -1,0 +1,39 @@
+# CI del Radar (S12): lint, tests unitarios, build y E2E en cada PR y en main.
+# No sube artifacts: ni trazas, ni capturas, ni reportes de Playwright, porque pueden mostrar
+# datos personales. playwright.config.mjs además deja trace, screenshot y video en 'off'.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx vitest run
+      - run: npx playwright install --with-deps chromium
+      # El de producción también: Vercel lo arma igual, y los E2E revisan que no traiga el
+      # puente de pruebas. El de test es el que sirve vite preview a Playwright.
+      - name: Build de producción y de test
+        run: npm run build && npm run build:test
+      - name: E2E
+        run: npx playwright test

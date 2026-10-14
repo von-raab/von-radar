@@ -1,19 +1,15 @@
 // S9 — Sin esperas falsas y búsqueda fluida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, inyectarAccesoAlIIFE } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, verificarPuente } from './radar.mjs';
 
 // Abre el Radar SIN tocar radar_intro_modo, para poder mirar el valor por defecto.
-// abrirRadar siempre deja una preferencia guardada, así que acá se repite su inyección a mano.
+// abrirRadar siempre deja una preferencia guardada, así que acá se repite a mano el resto de
+// lo que hace: cortar la red externa y comprobar el puente de pruebas.
 const abrirSinPreferencia = async (page) => {
-  await page.route(
-    (url) => url.pathname === '/' || url.pathname === '/index.html',
-    async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: inyectarAccesoAlIIFE(await response.text()) });
-    },
-  );
+  await bloquearRedExterna(page, []);
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');
+  await verificarPuente(page);
 };
 
 // Deja la vista de Crear campaña con n creadores elegidos, como en los tests de S5.
