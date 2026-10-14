@@ -1,0 +1,249 @@
+// Comparar: el duelo.
+// La mecánica, en tres pasos: (1) en la búsqueda, cada plantilla trae un chip "⇄ comparar";
+// (2) al marcar el primero aparece el dock de abajo con el botón amarillo; (3) con dos o tres
+// marcados se abre el duelo, una fila por medida real y un borde amarillo en quien gana.
+// El veredicto NO usa un puntaje inventado: cuenta cuántos indicadores POR SEGUIDOR gana cada
+// uno. El tamaño se muestra como contexto, porque tener más seguidores no es rendir mejor.
+// El modal (#cmpw) es también el del alta, el editor, las noticias, exportar y las propuestas
+// guardadas: cerrarDuelo lo cierra para todos.
+import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { cabeceraModal } from '../ui/modal.js';
+import { $ } from '../ui/dom.js';
+import { RED } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
+import { TRAMO_LBL } from '../calculo/personas.js';
+import { B, CFG, PID, USO, usoGuardar, fitER, erEsperado, alcEsp } from '../estado.js';
+
+export let CMP = [];
+const CMP_MAX = 3;
+const CMP_COSTO = {};
+
+export function cmpChip(p) {
+  const on = CMP.includes(p.id);
+  return `<button class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
+    aria-pressed="${on}" title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}"
+    >⇄ ${on ? 'elegido' : 'comparar'}</button>`;
+}
+const cmpPintar = () => {
+  document.querySelectorAll('.cmpchip[data-cmp]').forEach(b => {
+    const on = CMP.includes(b.dataset.cmp);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.innerHTML = '⇄ ' + (on ? 'elegido' : 'comparar');
+  });
+  const n = CMP.length;
+  $('bCmpN').textContent = n;
+  $('bCmp').classList.toggle('listo', n >= 2);
+  $('cmpdock').classList.toggle('on', n > 0);
+  $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
+    return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
+      <button data-accion="quitar-comparar" data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
+  $('cmpGo').disabled = n < 2;
+  $('cmpHint').innerHTML = n < 2
+    ? 'Marca <b>otro</b> creador con su chip ⇄ para verlos frente a frente'
+    : `${n} perfiles listos${n < CMP_MAX ? ' · puedes sumar uno más' : ''}`;
+  const fb = $('fcmp');
+  if (fb) { const on = CMP.includes(fb.dataset.id);
+    fb.textContent = on ? '⇄ Quitar de la comparación' : '⇄ Comparar con otro'; }
+};
+export const cmpToggle = id => {
+  const i = CMP.indexOf(id);
+  if (i >= 0) { CMP.splice(i,1); sfx('menos'); }
+  else { if (CMP.length >= CMP_MAX) CMP.shift(); CMP.push(id); sfx('mas'); }
+  cmpPintar();
+};
+
+// ---- las filas del duelo: cada una es una medida real de la base
+const cmpFilas = ps => {
+  const costos = ps.map(p => +CMP_COSTO[p.id] || 0);
+  const f = fitER();
+  const filas = [];
+  const F = (lab, nota, val, fmt, dir, grupo) => filas.push({lab, nota, val, fmt, dir, grupo});
+
+  F('Seguidores entre todas sus redes', 'tamaño: contexto, no rendimiento',
+    p => p.seg, kf, null, 'ctx');
+  F('Engagement rate ponderado', 'likes + comentarios sobre alcance, ponderado por seguidores',
+    p => p.erOk === false ? null : p.er, v => pf(v,2), 'alto', 'rend');
+  if (f) F('Rinde vs lo esperado para su tamaño',
+    `su engagement dividido por el que anticipa la base para ese tamaño (r² ${pf(f.r2,0)})`,
+    p => { const e = erEsperado(p);
+      return (e && p.er && p.erOk !== false) ? p.er/e : null; },
+    v => '×' + v.toLocaleString('es-CL',{maximumFractionDigits:2}), 'alto', 'rend');
+  F('Likes por cada 1.000 seguidores', 'promedio por publicación, normalizado por tamaño',
+    p => (p.likes && p.seg) ? p.likes/p.seg*1000 : null, v => nf(v), 'alto', 'rend');
+  F('Comentarios por cada 1.000 seguidores', 'conversación, que cuesta más que un like',
+    p => (p.coms && p.seg) ? p.coms/p.seg*1000 : null,
+    v => v.toLocaleString('es-CL',{maximumFractionDigits:1}), 'alto', 'rend');
+  F('Alcance esperado por pieza',
+    `seguidores de cada red × el alcance medido en ${B.campana_base}`,
+    alcEsp, kf, 'alto', 'ctx');
+  F('Alcance esperado por cada 1.000 seguidores', 'acá se ve si su mezcla de redes es eficiente',
+    p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; }, kf, 'alto', 'rend');
+  F('EMV esperado por pieza', `alcance esperado × ${clp(CFG.emv_imp)} de EMV por impresión`,
+    p => { const a = alcEsp(p); return a ? a*CFG.emv_imp : null; }, clpk, 'alto', 'ctx');
+  if (costos.some(c => c > 0)) {
+    F('Costo por cada 1.000 impresiones', 'lo que pagarías por mil impresiones esperadas · gana el más barato',
+      (p,i) => { const a = alcEsp(p); return (a && costos[i] > 0) ? costos[i]/a*1000 : null; },
+      clp, 'bajo', 'rend');
+    F('Retorno esperado sobre lo pagado', 'EMV esperado dividido por el costo que escribiste',
+      (p,i) => { const a = alcEsp(p); return (a && costos[i] > 0) ? a*CFG.emv_imp/costos[i] : null; },
+      v => '×' + v.toLocaleString('es-CL',{maximumFractionDigits:2}), 'alto', 'rend');
+  }
+  F('Campañas con nosotros', 'historial real de nuestras campañas', p => p.n_camp || null,
+    nf, 'alto', 'ctx');
+  F('EMV real generado', 'medido, no proyectado', p => p.emv_hist || null, clpk, 'alto', 'ctx');
+  F('EMV real por seguidor', 'solo aparece si ya trabajó con nosotros',
+    p => (p.emv_hist && p.seg) ? p.emv_hist/p.seg : null, clp, 'alto', 'rend');
+  F('Audiencia femenina', 'no hay ganador: depende del brief', p => p.muj, p0, null, 'ctx');
+  F('Audiencia en Chile', 'no hay ganador: depende del brief', p => p.chl, p0, null, 'ctx');
+  F('Marcas con las que ya publicó', 'sirve para detectar conflicto de categoría',
+    p => p.marcas ? p.marcas.length : null, nf, null, 'ctx');
+
+  // ganador por fila + brecha contra el segundo
+  const wins = ps.map(() => 0), winsRend = ps.map(() => 0);
+  filas.forEach(fi => {
+    fi.vs = ps.map((p,i) => { const v = fi.val(p,i);
+      return (v == null || !isFinite(v)) ? null : v; });
+    const hay = fi.vs.filter(v => v != null);
+    fi.gan = -1;
+    if (!fi.dir || hay.length < 2) return;
+    const best = fi.dir === 'alto' ? Math.max(...hay) : Math.min(...hay);
+    if (fi.vs.filter(v => v === best).length > 1) return;      // empate: nadie gana
+    fi.gan = fi.vs.indexOf(best);
+    const resto = hay.filter(v => v !== best);
+    const seg2 = fi.dir === 'alto' ? Math.max(...resto) : Math.min(...resto);
+    fi.brecha = (fi.dir === 'alto' ? best/seg2 : seg2/best);
+    wins[fi.gan]++; if (fi.grupo === 'rend') winsRend[fi.gan]++;
+  });
+  return {filas, wins, winsRend, costos};
+};
+
+const cmpCuerpo = () => {
+  const ps = CMP.map(id => PID.get(id)).filter(Boolean);
+  if (ps.length < 2) return '<p class="nota">Marca al menos dos creadores.</p>';
+  const {filas, wins, winsRend, costos} = cmpFilas(ps);
+  const k = ps.length;
+  const maxR = Math.max(...winsRend);
+  const empateR = winsRend.filter(v => v === maxR).length > 1;
+  const mejor = empateR ? -1 : winsRend.indexOf(maxR);
+  const totRend = filas.filter(fi => fi.grupo === 'rend' && fi.gan >= 0).length;
+  const segs = ps.map(p => p.seg || 0);
+  const mayor = segs.indexOf(Math.max(...segs));
+  const alc = ps.map(p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; });
+
+  // ---- el veredicto, en palabras
+  let ver;
+  if (mejor < 0) {
+    ver = `<p>Empate en ${maxR} de ${totRend} indicadores de rendimiento. Los dos rinden
+      parecido para su tamaño: decide por audiencia, por ciudad o por precio.</p>`;
+  } else {
+    const g = ps[mejor];
+    ver = `<p><b>${esc(g.u)}</b> gana en <b>${winsRend[mejor]} de ${totRend}</b> indicadores de
+      rendimiento (los que están normalizados por seguidor), y en ${wins[mejor]} de todos los
+      comparados.</p>`;
+    const vecesSeg = (segs[mayor] > 0 && segs[mejor] > 0) ? segs[mayor]/segs[mejor] : 1;
+    if (mejor !== mayor && vecesSeg < 1.15) {
+      ver += `<p>Los dos son casi del mismo tamaño (${kf(segs[mejor])} contra
+        ${kf(segs[mayor])} seguidores), así que la diferencia es puro rendimiento.</p>`;
+    } else if (mejor !== mayor && segs[mayor] > 0 && segs[mejor] > 0) {
+      const extra = (alc[mejor] && alc[mayor]) ? alc[mejor]/alc[mayor] : null;
+      ver += `<p><b>Y acá está el punto:</b> ${esc(ps[mayor].u)} tiene
+        ×${vecesSeg.toLocaleString('es-CL',{maximumFractionDigits:1})} más seguidores, pero
+        ${esc(g.u)} rinde mejor por seguidor${extra ? ` —entrega
+        ×${extra.toLocaleString('es-CL',{maximumFractionDigits:2})} más alcance por cada mil
+        seguidores—` : ''}. Si el presupuesto es fijo, el tamaño no es lo que decide.</p>`;
+    } else if (mejor === mayor) {
+      ver += `<p>Además es el más grande de los dos, así que en este caso tamaño y rendimiento
+        apuntan al mismo lado: no hay que elegir.</p>`;
+    }
+  }
+  const sinPiezas = ps.filter(p => !p.n_camp).map(p => p.u);
+  const dudoso = ps.filter(p => p.er != null && p.erOk === false).map(p => p.u);
+  let aviso = [];
+  if (sinPiezas.length) aviso.push(`${sinPiezas.map(esc).join(' y ')} todavía no
+    ${sinPiezas.length > 1 ? 'tienen' : 'tiene'} piezas medidas con nosotros: su alcance y su EMV
+    son proyección con el benchmark de la agencia, no medición`);
+  if (dudoso.length) aviso.push(`el engagement de ${dudoso.map(esc).join(' y ')} está sobre el tope
+    confiable (${pf(CFG.er_tope,0)}) y queda fuera de la comparación`);
+  if (!costos.some(c => c > 0)) aviso.push(`escribe lo que costaría cada uno arriba y aparecen dos
+    filas más: costo por mil impresiones y retorno esperado`);
+  if (aviso.length) ver += `<p style="font-size:12.5px">Con cuidado: ${aviso.join('; ')}.</p>`;
+
+  const cab = ps.map((p,i) => `<div class="dhcel${i === mejor ? ' mejor' : ''}">
+    <h5>${esc(p.u || '—')}</h5>
+    <div class="s">${esc(TRAMO_LBL[p.tramo] || '')} · ${kf(p.seg)} seguidores ·
+      ${p.cuentas.map(c => esc(RED[c.red] || c.red)).join(' + ')}</div>
+    <div class="s" style="margin-top:7px">Costo por pieza (CLP)</div>
+    <input type="number" min="0" step="10000" data-cmpc="${esc(p.id)}"
+      value="${costos[i] || ''}" placeholder="escribe lo que te cobraría"
+      aria-label="Costo por pieza de ${esc(p.u || '')}" style="margin-top:3px">
+  </div>`).join('');
+
+  const cuerpo = filas.map(fi => `<div class="dfila">
+    <div class="dlab">${esc(fi.lab)}${fi.nota ? `<em>${esc(fi.nota)}</em>` : ''}</div>
+    <div class="dcols" style="--k:${k}">
+      ${fi.vs.map((v,i) => `<div class="dcel${fi.gan === i ? ' gana' : ''}${v == null ? ' vacio' : ''}"
+        style="animation-delay:${i*40}ms">
+        <b>${v == null ? '—' : esc(fi.fmt(v))}</b>
+        ${fi.gan === i ? `<span class="g">gana${fi.brecha && isFinite(fi.brecha) && fi.brecha > 1.02
+            ? ' ×' + fi.brecha.toLocaleString('es-CL',{maximumFractionDigits:fi.brecha < 10 ? 2 : 0}) : ''}</span>`
+          : v == null ? '<span style="font-size:11.5px;color:var(--ink3)">sin dato</span>' : ''}
+      </div>`).join('')}
+    </div></div>`).join('');
+
+  return `<div class="dhead" style="--k:${k}">${cab}</div>
+    <div class="veredicto"><h4>${mejor < 0 ? 'Empate técnico' : 'Rinde mejor: ' + esc(ps[mejor].u)}</h4>
+      ${ver}</div>
+    <div class="duelo">${cuerpo}</div>
+    <p class="nota" style="margin:18px 0 0">
+      <b>Cómo se decide.</b> No hay puntaje inventado: cada fila es una medida real de la base y
+      gana quien tiene el mejor número. El veredicto cuenta solo las filas <b>normalizadas por
+      seguidor</b>, porque un creador con diez veces más audiencia gana casi cualquier total
+      absoluto sin rendir mejor. El alcance esperado usa el benchmark medido en
+      ${esc(B.campana_base)} (${p0(CFG.imp_seg_INSTA)} de los seguidores en Instagram,
+      ${p0(CFG.imp_seg_TIK_TOK)} en TikTok) y se puede cambiar en Configuración.</p>`;
+};
+const cmpRedibujar = () => { const c = $('cmpbody'); if (c) c.innerHTML = cmpCuerpo(); };
+export const abrirDuelo = () => {
+  if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
+  USO.duelos = (USO.duelos || 0) + 1; usoGuardar();
+  $('cmpbox').innerHTML = `
+    ${cabeceraModal('El duelo', `Fila por fila, con los números reales de la base. Gana quien tiene el mejor
+        dato; el veredicto se decide con los indicadores por seguidor.`)}
+    <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
+  $('cmpw').classList.add('on'); sfx('abrir');
+  $('cmpX').onclick = cerrarDuelo;
+};
+export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); };
+
+// El dock, el modal y sus botones. main.js lo monta al arrancar.
+export const montarDuelo = () => {
+  $('cmpw').addEventListener('click', e => { if (e.target.id === 'cmpw') cerrarDuelo(); });
+  $('cmpw').addEventListener('change', e => {
+    const i = e.target.closest('input[data-cmpc]');
+    if (!i) return;
+    CMP_COSTO[i.dataset.cmpc] = +i.value || 0;
+    cmpRedibujar(); sfx('tick');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('cmpw').classList.contains('on')) cerrarDuelo();
+  });
+  $('bCmp').onclick = () => {
+    if (CMP.length >= 2) abrirDuelo();
+    else { $('cmpdock').classList.add('on');
+      $('cmpHint').innerHTML = CMP.length
+        ? 'Marca <b>otro</b> creador con su chip ⇄ y se abre el duelo'
+        : 'Marca <b>dos</b> creadores con el chip ⇄ de su plantilla';
+      sfx('click'); }
+  };
+  $('cmpGo').onclick = abrirDuelo;
+  $('cmpClr').onclick = () => { CMP = []; cmpPintar(); sfx('menos'); };
+  acciones({
+    // el chip "⇄ comparar" de cada plantilla
+    comparar: (el, e) => { e.stopPropagation(); cmpToggle(el.dataset.cmp); },
+    // la ✕ de cada elegido en el dock
+    'quitar-comparar': (el, e) => { e.stopPropagation(); cmpToggle(el.dataset.cmpq);
+      if (CMP.length < 2) cerrarDuelo(); else cmpRedibujar(); },
+  });
+};

@@ -1,0 +1,282 @@
+// La ficha de un creador: el panel que se abre con un clic en su plantilla o en su fila, con sus
+// números, su audiencia, sus publicaciones, su historial con nosotros y su contacto.
+import { esc, urlSegura, nf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { copiarBtn } from '../ui/copiar.js';
+import { RED, logo } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { tend, flecha } from '../ui/tendencias.js';
+import { irA } from '../ui/navegacion.js';
+import { acciones } from '../ui/acciones.js';
+import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
+import { PID, USO, usoGuardar } from '../estado.js';
+import { carta } from './creadores.js';
+import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
+import { persChips, abrirEditor } from './alta-editor.js';
+
+/* ================= FICHA ================= */
+export const CONT_CAMPOS = [
+  ['nombre_ficha','Nombre para la ficha', 't'],
+  ['rut',         'RUT',                  'rut'],
+  ['telefono',    'Teléfono',             'tel'],
+  ['email',       'Email',                'mail'],
+  ['direccion',   'Dirección',            't'],
+  ['depto',       'Depto / casa',         't'],
+  ['comuna',      'Comuna',               't'],
+  ['ciudad',      'Ciudad',               't'],
+  ['region',      'Región',               't'],
+  ['cp',          'Código postal',        't'],
+  ['pais',        'País',                 't'],
+  ['website',     'Sitio o link extra',   'url'],
+  ['nicho',       'Nicho declarado',      't'],
+  ['tarifa',      'Tarifa base declarada','clp'],
+  ['agente',      'Agente',               't'],
+  ['agente_email','Email del agente',     'mail'],
+  ['agente_tel',  'Teléfono del agente',  'tel'],
+  ['origen',      'De qué lista salió',   't'],
+  ['nota_equipo', 'Nota del equipo',      't'],
+  ['filtrado',    'Filtro de la agencia',  't'],
+  ['quiere_regalo','Quiere regalo',        't'],
+  ['cumple_requisitos','Cumple requisitos de envío', 't'],
+  ['estado',      'Estado de la automatización', 't'],
+  ['comentario',  'Comentario del scouting','t'],
+];
+const CONT_ENVIO = ['nombre_ficha','rut','telefono','direccion','comuna','ciudad'];
+const contactoHTML = p => {
+  const c = p.contacto || {};
+  const hay = CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '');
+  const faltan = CONT_ENVIO.filter(k => !c[k]);
+  const val = (k, tipo) => {
+    const v = c[k];
+    if (tipo === 'mail') return `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
+    if (tipo === 'tel')  return `<a href="tel:${esc(String(v).replace(/[^0-9+]/g,''))}">${esc(v)}</a>`;
+    if (tipo === 'url')  return `<a href="${esc(urlSegura(v))}" target="_blank" rel="noopener">${esc(v)}</a>`;
+    if (tipo === 'clp')  return esc(clp(v));
+    if (tipo === 'rut')  return `${esc(v)} ${c.rut_ok === false
+      ? '<span class="e w" title="El dígito verificador no calza: hay un tipeo en la fuente">dígito verificador inválido</span>'
+      : '<span class="e g">RUT válido</span>'}`;
+    return esc(v);
+  };
+  return `
+    <div class="cont">
+      ${hay.length ? hay.map(([k,lbl,t]) => `<div class="cfil">
+        <span class="k">${esc(lbl)}</span>
+        <span class="v">${val(k,t)}</span></div>`).join('')
+        : `<p class="nota" style="margin:0">De esta persona todavía no hay ningún dato de
+           contacto cargado en la base.</p>`}
+    </div>
+    ${hay.length ? `<div class="fbtns" style="margin:12px 0 0">
+      <button class="pbtn sec" data-accion="copiar-contacto" data-copcont="${esc(p.id)}">Copiar los datos de contacto</button>
+    </div>` : ''}
+    <p class="nota" style="margin:12px 0 0">
+      ${faltan.length
+        ? `<b>Para enviar producto falta:</b> ${faltan.map(k =>
+            esc((CONT_CAMPOS.find(x => x[0] === k)||[undefined,k])[1].toLowerCase())).join(', ')}.
+           Eso llega con la planilla de scouting (RUT, celular, dirección y comuna), que se carga
+           al motor y aparece acá sola.`
+        : '<b>✓ La ficha de envío está completa:</b> se puede despachar producto sin pedir nada más.'}
+      <br>Todo esto sale de la base (pestaña <b>Influencers</b> del Excel maestro, MetaId
+      <b>${esc(p.id)}</b>). Son datos personales: esta página se comparte solo dentro de la agencia.
+    </p>`;
+};
+
+const ficha = document.getElementById('ficha'), ovl = document.getElementById('ovl');
+const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span>
+  <span class="via"><i class="${top?'top':''}" style="width:${Math.min(100,(v||0)*100)}%"></i></span>
+  <span class="val">${pf(v,1)}</span></div>`;
+export const abrir = id => {
+  const p = PID.get(id); if (!p) return;
+  const e = p.edades || [], mx = Math.max(...e.map(v=>v||0), 0);
+  const f = p.muj != null ? Math.round(p.muj*100) : null;
+  ficha.innerHTML = `
+  <button class="fcerrar" id="fc" aria-label="Cerrar">✕</button>
+  <div class="fwrap">
+    <div><div class="fcarta">${carta(p)}</div></div>
+    <div class="fmeta">
+      <h2>${esc(p.u || '—')}</h2>
+      <div class="sub">${p.nom ? esc(p.nom)+' · ' : ''}${esc(TRAMO_LBL[p.tramo]||'')} ·
+        ${nf(p.seg)} seguidores entre ${p.cuentas.length} ${p.cuentas.length === 1 ? 'cuenta':'cuentas'} ·
+        MetaId ${esc(p.id)}</div>
+      <div class="fbtns">
+        ${p.cuentas.filter(c => c.link).map(c => `<a class="pbtn" href="${esc(urlSegura(c.link))}"
+          target="_blank" rel="noopener">${logo(c.red)} ${esc(RED[c.red]||c.red)} ↗</a>`).join('')}
+        <button class="pbtn sec" id="fedit">✎ Editar plantilla</button>
+        <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}">⇄ Comparar con otro</button>
+        <button class="pbtn sec" id="fanal">Analizar audiencia</button>
+        <button class="pbtn sec" id="fcopy">Copiar ficha</button>
+      </div>
+      ${p.sc ? `<p class="aviso" style="margin:0 0 14px">
+        <b>Perfil de la planilla de scouting.</b> Tiene ficha y contacto, pero todavía no hay
+        medición nuestra para él: no hay engagement medido, ni composición de audiencia, ni
+        historial. Los seguidores y el engagement que se ven acá son los <b>declarados</b> en la
+        planilla${p.contacto?.origen ? ' ('+esc(p.contacto.origen)+')' : ''}. Por eso no entra en
+        la estadística interna, que solo usa datos medidos.</p>` : ''}
+      <div class="etq">
+        ${p.activado ? `<span class="e g">${p.n_camp > 1 ? p.n_camp+' campañas con nosotros' : 'ya trabajó con nosotros'}</span>`
+          : p.invitada ? '<span class="e w">invitada, no publicó</span>'
+          : '<span class="e">sin historial</span>'}
+        ${p.ficha_envio ? '<span class="e k">ficha de envío lista</span>' : '<span class="e">ficha incompleta</span>'}
+        ${p.tiene_email ? '<span class="e">con email</span>' : ''}
+        ${p.tiene_agente ? '<span class="e">con agente</span>' : ''}
+        ${p.ciudades?.[0]?.[0] ? `<span class="e">${esc(p.ciudades[0][0])}</span>` : ''}
+        ${p.edad_top ? `<span class="e">${esc(p.edad_top)}</span>` : ''}
+        ${f != null ? `<span class="e">${f}% mujeres</span>` : ''}
+        ${p.er != null && !p.erOk ? '<span class="e w">engagement a revisar</span>' : ''}
+        ${p.editado?.length ? `<span class="e k" title="${esc(p.editado.filter(x=>x!=='foto').join(', '))}">
+          ${p.editado.length} ${p.editado.length === 1 ? 'dato' : 'datos'} del equipo</span>` : ''}
+      </div>
+      <div class="perswrap">
+        <span class="eyebrow">Personalidad</span>
+        <p class="nota" style="margin:4px 0 8px">Esto no viene en ningún export: lo pone el equipo,
+          que es quien conoce al creador. Marca las que apliquen y quedan en su plantilla.</p>
+        ${persChips(p, true)}
+      </div>
+      <div class="stgrid">
+        <div class="st"><b>${nf(p.seg)}</b><span>seguidores ${flecha(tend(p,'seg'))}</span></div>
+        <div class="st"><b>${pf(p.er)}${p.er != null && !p.erOk ? '*' : ''}</b><span>engagement ${flecha(tend(p,'er'))}</span></div>
+        <div class="st"><b>${nf(p.likes)}</b><span>likes prom.</span></div>
+        <div class="st"><b>${nf(p.coms)}</b><span>coment. prom.</span></div>
+        <div class="st"><b>${nf(p.posts_tot)}</b><span>publicaciones</span></div>
+        <div class="st"><b>${clp(p.emv_hist)}</b><span>EMV con nosotros</span></div>
+      </div>
+
+      <div class="stgrid dos">
+        <div class="st"><b>${p.comuna ? esc(p.comuna) : '—'}</b><span>vive en</span></div>
+        <div class="st"><b>${p.contacto?.nicho ? esc(p.contacto.nicho) : '—'}</b><span>tipo de contenido</span></div>
+        <div class="st"><b>${p.contacto?.tarifa ? clpk(p.contacto.tarifa) : '—'}</b><span>tarifa declarada</span></div>
+        <div class="st"><b>${p.marcas?.length ? nf(p.marcas.length) : '—'}</b><span>marcas con las que publicó</span></div>
+        <div class="st"><b>${(p.ciudades?.[0]?.[0]) ? esc(p.ciudades[0][0]) : '—'}</b><span>audiencia principal</span></div>
+        <div class="st"><b>${p.contacto?.origen ? esc(p.contacto.origen) : '—'}</b><span>de dónde salió</span></div>
+      </div>
+      <details class="sec" open><summary>Sus cuentas</summary><div class="secbody">
+        <table class="htab"><thead><tr><th>Red</th><th>Usuario</th><th class="r">Seguidores</th>
+          <th class="r">ER</th><th class="r">Likes</th><th></th></tr></thead><tbody>
+        ${p.cuentas.map(c => `<tr><td>${logo(c.red)} ${esc(RED[c.red]||c.red)}</td>
+          <td>${esc(c.u||'—')}</td><td class="r">${nf(c.seg)}</td><td class="r">${pf(c.er)}</td>
+          <td class="r">${nf(c.likes)}</td>
+          <td class="r">${c.link ? `<a class="pbtn sec" style="padding:3px 9px;font-size:11.5px"
+            href="${esc(urlSegura(c.link))}" target="_blank" rel="noopener">abrir ↗</a>`:''}</td></tr>`).join('')}
+        </tbody></table>
+      </div></details>
+
+      <details class="sec"><summary>Audiencia</summary><div class="secbody">
+        ${p.cuentas.length > 1 ? '<p class="nota" style="margin:0 0 12px">Ponderada por seguidores entre sus '+p.cuentas.length+' cuentas.</p>':''}
+        ${f != null ? `<div class="gen">
+          <div class="genbar"><i style="width:${f}%;background:var(--negro)"></i>
+            <i style="width:${100-f}%;background:var(--vr)"></i></div>
+          <div class="genlab"><span>Mujeres ${f}%</span><span>Hombres ${100-f}%</span></div></div>`:''}
+        ${e.some(v=>v) ? `<div class="metros">${EDADES.map((n,i) =>
+          metro(n, e[i], (e[i]||0) === mx)).join('')}</div>`:''}
+        ${(p.paises||[]).length ? `<div style="margin-top:14px" class="metros">
+          ${p.paises.map((x,i) => metro(x[0], x[1], i===0)).join('')}</div>`:''}
+        ${(p.ciudades||[]).length ? `<div style="margin-top:14px" class="metros">
+          ${p.ciudades.map((x,i) => metro(x[0], x[1], i===0)).join('')}</div>`:''}
+      </div></details>
+
+      <details class="sec" ${(p.top_posts||[]).length ? 'open' : ''}>
+        <summary>Sus publicaciones ${(p.top_posts||[]).length
+          ? '<span class="cnt">'+p.top_posts.length+'</span>' : ''}</summary>
+        <div class="secbody">
+        ${(p.top_posts||[]).length ? (() => {
+          const mx = Math.max(...p.top_posts.map(t => t.impresiones || 0), 1);
+          return `<div class="posts">${p.top_posts.map(t => `<div class="post">
+            <div class="ptop2">
+              <span class="pred">${logo(t.network || p.cuentas[0].red)}</span>
+              <span class="ptipo">${esc(t.tipo || '—')}</span>
+              <span class="pfecha">${esc(t.fecha || '')}</span>
+              ${t.likes_ocultos ? '<span class="e w" style="font-size:10px">likes ocultos</span>' : ''}
+            </div>
+            <div class="pbarra"><i style="width:${(t.impresiones||0)/mx*100}%"></i></div>
+            <div class="pnums">
+              <div><b>${nf(t.impresiones)}</b><span>impresiones</span></div>
+              <div><b>${nf(t.likes)}</b><span>likes</span></div>
+              <div><b>${nf(t.comentarios)}</b><span>coment.</span></div>
+              <div><b>${pf(t.er)}</b><span>ER</span></div>
+              <div><b>${clpk(t.emv_clp)}</b><span>EMV</span></div>
+              ${t.shares ? `<div><b>${nf(t.shares)}</b><span>shares</span></div>` : ''}
+            </div>
+            ${t.caption ? `<p class="pcap">${esc(String(t.caption).slice(0,160))}${
+              String(t.caption).length > 160 ? '…' : ''}</p>` : ''}
+            ${t.menciones ? `<div class="petq">${String(t.menciones).split(',').slice(0,4)
+              .map(m => `<span class="e">@${esc(m.trim())}</span>`).join('')}</div>` : ''}
+            ${t.hashtags ? `<div class="petq">${String(t.hashtags).split(',').slice(0,5)
+              .map(h => `<span class="e" style="opacity:.8">#${esc(h.trim().replace(/^#/,''))}</span>`).join('')}</div>` : ''}
+            ${t.link ? `<a class="pbtn sec plink" href="${esc(urlSegura(t.link))}" target="_blank"
+              rel="noopener">Ver la publicación ↗</a>` : ''}
+          </div>`).join('')}</div>
+          <p class="nota" style="margin:12px 0 0">Ordenadas por EMV. Son las publicaciones que
+            estuvieron bajo seguimiento nuestro — las que hizo fuera de nuestras campañas no aparecen
+            acá. <b>Las miniaturas no se pueden cargar</b> en esta página por seguridad del
+            navegador; el botón abre la publicación original.</p>`;
+        })() : `<p class="nota" style="margin:0">Todavía no tenemos ninguna publicación medida de
+          ${esc(p.u)}. Aparecen acá en cuanto participe en una activación con tracking.</p>`}
+      </div></details>
+
+      <details class="sec"><summary>Historial con nosotros</summary><div class="secbody">
+        ${(p.hist||[]).length ? `<table class="htab"><thead><tr><th>Campaña</th><th>Estado</th>
+          <th class="r">Piezas</th><th class="r">Impresiones</th><th class="r">EMV</th></tr></thead><tbody>
+          ${p.hist.map(h => `<tr><td>${esc(h.c)}${h.tipo === 'pool_scouting' ? ' <span class="e">pool</span>':''}</td>
+            <td>${h.act ? '<span class="e g">publicó</span>' : '<span class="e w">no publicó</span>'}</td>
+            <td class="r">${nf(h.pub)}</td><td class="r">${nf(h.imp)}</td>
+            <td class="r">${clp(h.emv)}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="nota" style="margin:0">Todavía no la hemos invitado a ninguna campaña.</p>'}
+            </div></details>
+
+      <details class="sec" open><summary>Contacto</summary><div class="secbody">
+        ${contactoHTML(p)}
+      </div></details>
+    </div>
+  </div>`;
+  ficha.classList.add('on'); ovl.classList.add('on'); ficha.scrollTop = 0; sfx('abrir');
+  USO.fichas = (USO.fichas||0) + 1; usoGuardar();
+  ficha.querySelector('#fc').onclick = cerrar;
+  ficha.querySelector('#fanal').onclick = () => { cerrar(); irA('aud', p); };
+  ficha.querySelector('#fedit').onclick = () => { cerrar(); abrirEditor(p.id); };
+  ficha.querySelector('#fcmp').onclick = () => {
+    cmpToggle(p.id);
+    if (CMP.length >= 2) { cerrar(); abrirDuelo(); }
+  };
+  ficha.querySelector('#fcopy').onclick = async ev => {
+    const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`,
+      `${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seguidores`,
+      `Engagement ${pf(p.er)} · ${nf(p.likes)} likes prom · ${nf(p.coms)} comentarios prom`,
+      `Audiencia ${p0(p.muj)} mujeres · ${p0(p.chl)} Chile · ${p.edad_top||''}`,
+      `Ciudad ${p.ciudades?.[0]?.[0] || '—'}`,
+      p.activado ? `Ya trabajó con nosotros (${p.n_camp}) · EMV ${clp(p.emv_hist)}` : 'Sin historial',
+      ...p.cuentas.map(c => `${RED[c.red]||c.red}: ${c.link||'—'}`)].join('\n');
+    await copiarBtn(ev.target, t, {ok: '✓ Copiada', vuelta: 'Copiar ficha'});
+  };
+};
+const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
+  ficha.classList.remove('on'); ovl.classList.remove('on'); };
+
+// Abrir y cerrar la ficha con el mouse y el teclado. main.js lo monta al arrancar.
+export const montarFicha = () => {
+  ovl.onclick = cerrar;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+  acciones({
+    // data-accion="ficha" va en la plantilla, en las filas con data-id (lista, Home, campaña) y en
+    // los botones con el nombre ("clic en el nombre para ver su plantilla"). En una plantilla o una
+    // fila, lo que tiene su propio clic (un link, un botón, un campo) no abre la ficha.
+    ficha: (el, e) => {
+      if (el.matches('button.lnk')) { if (el.dataset.id) abrir(el.dataset.id); return; }
+      if (e.target.closest('a, .addb, input, select, textarea, button')) return;
+      abrir(el.dataset.id);
+    },
+    // "Copiar los datos de contacto", en la ficha
+    'copiar-contacto': async (el, e) => {
+      e.stopPropagation();
+      const p = PID.get(el.dataset.copcont);
+      if (p) { const c = p.contacto || {};
+        const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
+          .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
+            .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
+        await copiarBtn(el, t, {vuelta: 'Copiar los datos de contacto'});
+        sfx('tick'); }
+    },
+  });
+  document.body.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const c = e.target.closest && e.target.closest('.carta[data-id]');
+    if (c) { e.preventDefault(); abrir(c.dataset.id); }
+  });
+};
