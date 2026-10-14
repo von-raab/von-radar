@@ -1,0 +1,73 @@
+# Base de datos del Radar (S16): migraciones + seed + pruebas de acceso, en un Supabase local.
+#
+# Corre en GitHub Actions porque trae Docker (el Mac del equipo no lo tiene). No usa ningún
+# secreto: el stack es local y efímero, y el seed es sintético. No toca el proyecto real.
+# El workflow general (lint, unit, E2E) es .github/workflows/ci.yml, de S12.
+name: supabase
+
+# En cada push de cualquier rama que toque la base: el resultado aparece en el PR de esa rama.
+on:
+  push:
+    paths:
+      - 'supabase/**'
+      - 'scripts/supabase-*'
+      - '.github/workflows/supabase.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  base:
+    name: Migraciones, seed y RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # config.toml activa Google con env(); en la CI no hay login real, así que van valores de relleno.
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-sin-google
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-sin-google
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # La CLI de Supabase es devDependency con versión fijada (package-lock.json).
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Levantar Supabase local
+        run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+
+      - name: Aplicar migraciones y seed desde cero
+        run: npx supabase db reset
+
+      - name: Pruebas de RLS y Storage (pgTAP)
+        run: npx supabase test db
+
+      - name: Advisors de seguridad
+        run: npx supabase db advisors --local --type security --level warn --fail-on warn
+
+      - name: Advisors de rendimiento (informativo, no bloquea)
+        run: npx supabase db advisors --local --type performance --fail-on none
+
+      - name: Pruebas de acceso por la API (Auth, Data API y Storage)
+        run: node scripts/supabase-acceso-api.mjs
+
+      - name: Logs de Auth si algo falló
+        if: failure()
+        run: docker logs supabase_auth_von-radar --tail 80 || true
+
+      - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup

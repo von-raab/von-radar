@@ -76,3 +76,32 @@
 
 ## Riesgo de conflicto
 Ninguno: crea `supabase/`, `docs/supabase.md` y su propio workflow.
+
+## Notas de ejecución
+
+**2026-10-14 · rama `s16-supabase-esquema`.** Verificado en GitHub Actions (`supabase.yml`): `db reset` aplica las 3
+migraciones y el seed; `test db` pasa 251 pruebas pgTAP (estructura, login y 4 identidades × 12 tablas + `fotos`, más
+`service_role`); advisors de seguridad sin alertas; 27 pruebas de punta a punta por la API
+(`scripts/supabase-acceso-api.mjs`). Una mutación de prueba (lectura de `contactos` con `using (true)`) hizo fallar
+justo las 2 pruebas que debían fallar.
+
+Decisiones que toman los slices siguientes como dadas:
+
+- **Hook de registro** `private.antes_de_crear_usuario` (Postgres, `security invoker`): `supabase_auth_admin` recibe
+  USAGE en `private`, EXECUTE y SELECT en `miembros` con una política propia. `miembros.user_id` lo llenan dos
+  triggers `security definer` en `private` (al crearse el usuario, o al agregar un correo que ya tiene usuario).
+- **UPDATE por columna** donde el equipo no debe tocar lo del importador: `personas` (`personalidad`, `foto`),
+  `cuentas` (`audiencia_manual`), `propuestas` (sin `owner`), `miembros` (sin `user_id`), `config_equipo` (contenido;
+  `updated_by` lo firma la base). El resto de los cambios a una persona va por `ediciones`.
+- **`ediciones` es solo de agregar**: el equipo agrega a su nombre; solo un admin borra. `miembros`: cada uno ve su
+  fila y el admin todas (PRD §4).
+- **Storage:** además de INSERT + SELECT + UPDATE, DELETE para miembros (lo pide "Borrar foto" de S21). Las escrituras
+  quedan limitadas a la carpeta `personas/`.
+- **Columnas extra** respecto del slice: `extra jsonb` en las tablas que llena el importador, `personas.foto/seg/er/
+  comuna/nicho`, `campanas.origen`. `propuestas.estado` ∈ `borrador|enviada|aprobada|descartada`.
+- **`version`** solo sube si la fila cambió de verdad: un upsert idempotente de S17 no la mueve.
+- **GRANT:** `auto_expose_new_tables = false` en `config.toml` y default privileges revocados en `public`;
+  `service_role` recibe GRANT explícito para el importador.
+- **Local vs. producción:** en local el proveedor Email queda activo (las pruebas de API se registran por ahí y pasan
+  por el hook); en producción `docs/supabase.md` pide desactivarlo. Los usuarios del seed no tienen contraseña.
+- La §9 del PRD menciona `docs/despliegue.md` para los pasos de Google; siguiendo este slice, van en `docs/supabase.md`.

@@ -30,8 +30,8 @@ export default [
     },
   },
   {
-    // los tests unitarios de src/ corren en Node (Vitest), no en el navegador
-    files: ['*.config.js', '*.config.mjs', 'pruebas/**', 'src/**/*.test.js'],
+    // corren en Node: configuración, E2E, scripts, importador y los tests unitarios de src/ (Vitest)
+    files: ['*.config.js', '*.config.mjs', 'pruebas/**', 'scripts/**', 'importador/**', 'src/**/*.test.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

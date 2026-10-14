@@ -1,0 +1,182 @@
+-- seed.sql · Datos SINTÉTICOS para desarrollo local y CI.
+--
+-- Nada de esto es real: nombres inventados, contactos con dominios de ejemplo (`example.com`),
+-- RUT con el texto FICTICIO y links a `example.com`. Nunca copies datos reales acá.
+--
+-- Lo aplica `supabase db reset` en local y en la CI. Nunca se aplica al proyecto real: no uses
+-- `db push --include-seed` (ver docs/supabase.md).
+
+-- =====================================================================================
+-- 1. Usuarios: uno `equipo`, uno `admin` y uno sin membresía
+-- =====================================================================================
+-- Sin contraseña: para probar con ellos se usan claims de prueba (pgTAP) o se crea un usuario
+-- nuevo por la API (scripts/supabase-acceso-api.mjs), que pasa por el hook de registro.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+)
+values
+  ('00000000-0000-0000-0000-000000000000', '5eed0000-0000-4000-8000-000000000001',
+   'authenticated', 'authenticated', 'ficticio.equipo@vonraab.com', '', now(),
+   '{"provider":"google","providers":["google"]}', '{"full_name":"Equipo Ficticio"}', now(), now(),
+   '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '5eed0000-0000-4000-8000-000000000002',
+   'authenticated', 'authenticated', 'ficticio.admin@vonraab.com', '', now(),
+   '{"provider":"google","providers":["google"]}', '{"full_name":"Admin Ficticio"}', now(), now(),
+   '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '5eed0000-0000-4000-8000-000000000003',
+   'authenticated', 'authenticated', 'ficticio.sinacceso@vonraab.com', '', now(),
+   '{"provider":"google","providers":["google"]}', '{"full_name":"Sin Acceso Ficticio"}', now(), now(),
+   '', '', '', '');
+
+-- El trigger `completar_user_id` vincula cada fila con su usuario por el correo.
+insert into public.miembros (email, rol, nombre) values
+  ('ficticio.equipo@vonraab.com', 'equipo', 'Equipo Ficticio'),
+  ('ficticio.admin@vonraab.com', 'admin', 'Admin Ficticio');
+
+-- =====================================================================================
+-- 2. 50 personas inventadas, con sus cuentas y algunos contactos
+-- =====================================================================================
+insert into public.personas (id, usuario, usuario_norm, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, extra)
+select
+  case when n % 3 = 0 then 'tt:' else 'ig:' end || 'sintetica_' || lpad(n::text, 2, '0'),
+  'sintetica_' || lpad(n::text, 2, '0'),
+  'sintetica_' || lpad(n::text, 2, '0'),
+  (array['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Facundo', 'Gala', 'Hugo', 'Inés', 'Julián'])[1 + n % 10]
+    || ' Ficticia ' || lpad(n::text, 2, '0'),
+  case
+    when seg < 10000 then 'Nano'
+    when seg < 100000 then 'Micro'
+    when seg < 1000000 then 'Macro'
+    else 'Celebrity'
+  end,
+  seg,
+  round((5 + (n * 37) % 90) / 1000.0, 4),
+  (array['Providencia', 'Ñuñoa', 'Las Condes', 'Santiago', 'Valparaíso'])[1 + n % 5],
+  (array['moda', 'belleza', 'gastronomía', 'deporte', 'viajes', 'humor'])[1 + n % 6],
+  case when n in (49, 50) then 'manual' else 'import' end,
+  case when n % 7 = 0 then '["cercana","humor"]'::jsonb else '[]'::jsonb end,
+  jsonb_build_object('sc', n % 2, 'ficha_envio', (n % 4 = 0)::int)
+from (
+  select n, case when n > 46 then 1000000 + n * 25000 else 1500 + (n * 7919) % 300000 end as seg
+  from generate_series(1, 50) as n
+) as g;
+
+-- Una cuenta por persona, en la red de su id.
+insert into public.cuentas (persona_id, red, usuario, usuario_norm, link, seg, er, tramo, audiencia)
+select
+  p.id,
+  case when p.id like 'tt:%' then 'TIK_TOK' else 'INSTA' end,
+  p.usuario,
+  p.usuario_norm,
+  'https://example.com/' || case when p.id like 'tt:%' then 'tiktok/' else 'instagram/' end || p.usuario,
+  p.seg,
+  p.er,
+  p.tramo,
+  case when right(p.usuario, 1) in ('0', '5') then
+    jsonb_build_object(
+      'edades', jsonb_build_array(0.10, 0.35, 0.30, 0.15, 0.10),
+      'paises', jsonb_build_array(jsonb_build_array('Chile', 0.82), jsonb_build_array('Argentina', 0.06)),
+      'ciudades', jsonb_build_array(jsonb_build_array('Santiago', 0.55)),
+      'muj', 0.64)
+  else '{}'::jsonb end
+from public.personas p;
+
+-- Cada quinta persona tiene además una cuenta de TikTok (o de Instagram, si su id es de TikTok).
+insert into public.cuentas (persona_id, red, usuario, usuario_norm, link, seg, er, tramo, audiencia_manual)
+select
+  p.id,
+  case when p.id like 'tt:%' then 'INSTA' else 'TIK_TOK' end,
+  p.usuario || '.dos',
+  p.usuario_norm || '.dos',
+  'https://example.com/otra-red/' || p.usuario,
+  p.seg / 3,
+  p.er,
+  p.tramo,
+  case when p.usuario like '%10' then '{"muj":"60","paises":"Chile 80, Perú 10"}'::jsonb else '{}'::jsonb end
+from public.personas p
+where right(p.usuario, 1) in ('0', '5');
+
+insert into public.contactos (persona_id, rut, telefono, direccion, email, tarifa, extra)
+select
+  p.id,
+  'FICTICIO-' || right(p.usuario, 2),
+  '+00 0 0000 00' || right(p.usuario, 2),
+  'Calle Ficticia ' || right(p.usuario, 2) || ', Comuna de Prueba',
+  p.usuario || '@example.com',
+  case when right(p.usuario, 1)::int % 4 = 0 then 150000 else null end,
+  '{"nombre_ficha":"Ficha sintética"}'::jsonb
+from public.personas p
+where right(p.usuario, 1)::int % 2 = 0;
+
+-- =====================================================================================
+-- 3. Dos campañas, sus creadores y algunas piezas
+-- =====================================================================================
+insert into public.campanas (id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, carga)
+values
+  ('camp-sintetica-1', 'Campaña Sintética Uno', 'campana', 'Cliente Ficticio A',
+   '2026-08-01', '2026-08-31', 'Instagram, TikTok', 'import', 10, 11, 8, 6, 420000, 1850000, '2026-09-01'),
+  ('camp-sintetica-2', 'Pool Sintético', 'pool_scouting', 'Cliente Ficticio B',
+   null, null, 'Instagram', 'radar', 5, 5, null, null, null, null, '2026-10-01');
+
+insert into public.campana_creadores (campana_id, persona_id, piezas, activado, publico, impresiones, emv)
+select 'camp-sintetica-1', p.id, 2, true, right(p.usuario, 2)::int <= 8, 40000, 180000
+from public.personas p
+where right(p.usuario, 2)::int between 1 and 10;
+
+insert into public.campana_creadores (campana_id, persona_id, piezas)
+select 'camp-sintetica-2', p.id, 1
+from public.personas p
+where right(p.usuario, 2)::int between 11 and 15;
+
+insert into public.piezas (persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv)
+select
+  p.id, 'camp-sintetica-1',
+  case when p.id like 'tt:%' then 'TIK_TOK' else 'INSTA' end,
+  'reel', date '2026-08-10' + right(p.usuario, 2)::int,
+  'https://example.com/pieza/' || p.usuario,
+  70000, 52000, 3100, 85, 40, 0.045, 300000
+from public.personas p
+where right(p.usuario, 2)::int between 1 and 6;
+
+-- =====================================================================================
+-- 4. Trabajo del equipo: propuestas, ediciones, despachos y actividad
+-- =====================================================================================
+insert into public.propuestas (owner, nombre, estado, brief, seleccion)
+values
+  ('5eed0000-0000-4000-8000-000000000001', 'Propuesta sintética de moda', 'borrador',
+   '{"cli":"Cliente Ficticio A","camp":"Primavera","comuna":"","nicho":"moda","red":"","min":5000,"pres":0,"pz":2,"soloDesp":false,"tramos":["Micro"]}',
+   '["ig:sintetica_01","ig:sintetica_02","tt:sintetica_03"]'),
+  ('5eed0000-0000-4000-8000-000000000002', 'Propuesta sintética de deporte', 'enviada',
+   '{"cli":"Cliente Ficticio B","camp":"Verano","comuna":"","nicho":"deporte","red":"INSTA","min":0,"pres":2000000,"pz":1,"soloDesp":true,"tramos":[]}',
+   '["ig:sintetica_04","ig:sintetica_05"]');
+
+insert into public.ediciones (persona_id, campo, valor, autor)
+values
+  ('ig:sintetica_01', 'nombre', '"Ana Ficticia Uno"', '5eed0000-0000-4000-8000-000000000001'),
+  ('ig:sintetica_02', 'nicho', '"belleza"', '5eed0000-0000-4000-8000-000000000001'),
+  ('tt:sintetica_03', 'seg', '25000', '5eed0000-0000-4000-8000-000000000002');
+
+insert into public.despachos (persona_id, archivo, hoja, nombre, rut, telefono, comuna, producto, bultos, fecha)
+values
+  ('ig:sintetica_02', 'despachos-sinteticos.xlsx', 'Hoja 1', 'Bruno Ficticio', 'FICTICIO-02', '+00 0 0000 0002', 'Ñuñoa', 'Kit de prueba', 1, '2026-09-10'),
+  ('ig:sintetica_04', 'despachos-sinteticos.xlsx', 'Hoja 1', 'Diego Ficticio', 'FICTICIO-04', '+00 0 0000 0004', 'Santiago', 'Kit de prueba', 2, '2026-09-11'),
+  (null, 'despachos-sinteticos.xlsx', 'Hoja 2', 'Persona Ficticia Sin Cruce', 'FICTICIO-99', '+00 0 0000 0099', 'Valparaíso', 'Muestra de prueba', 1, '2026-09-12');
+
+insert into public.actividad (user_id, tipo, detalle)
+values
+  ('5eed0000-0000-4000-8000-000000000001', 'sesion', '{}'),
+  ('5eed0000-0000-4000-8000-000000000001', 'ficha', '{"persona_id":"ig:sintetica_01"}'),
+  ('5eed0000-0000-4000-8000-000000000001', 'busqueda', '{}'),
+  ('5eed0000-0000-4000-8000-000000000002', 'sesion', '{}');
+
+-- =====================================================================================
+-- 5. Configuración del equipo (la fila única la crea la migración)
+-- =====================================================================================
+update public.config_equipo
+   set cfg      = '{"costo_creador":50000,"emv_imp":4.2}',
+       noticias = '[{"t":"Noticia sintética de prueba","f":"2026-10-01"}]',
+       equipo   = '[{"n":"Equipo Ficticio","rol":"Análisis","acceso":"Todo"}]',
+       bench    = '{"er_INSTA":0.031,"er_TIK_TOK":0.052,"emv_imp":4.2,"campana_base":"camp-sintetica-1"}'
+ where id;
