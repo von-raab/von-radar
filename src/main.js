@@ -540,7 +540,7 @@ const contactoHTML = p => {
     <p class="nota" style="margin:12px 0 0">
       ${faltan.length
         ? `<b>Para enviar producto falta:</b> ${faltan.map(k =>
-            esc((CONT_CAMPOS.find(x => x[0] === k)||[,k])[1].toLowerCase())).join(', ')}.
+            esc((CONT_CAMPOS.find(x => x[0] === k)||[undefined,k])[1].toLowerCase())).join(', ')}.
            Eso llega con la planilla de scouting (RUT, celular, dirección y comuna), que se carga
            al motor y aparece acá sola.`
         : '<b>✓ La ficha de envío está completa:</b> se puede despachar producto sin pedir nada más.'}
@@ -888,7 +888,7 @@ const cmpCuerpo = () => {
   const alc = ps.map(p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; });
 
   // ---- el veredicto, en palabras
-  let ver = '';
+  let ver;
   if (mejor < 0) {
     ver = `<p>Empate en ${maxR} de ${totRend} indicadores de rendimiento. Los dos rinden
       parecido para su tamaño: decide por audiencia, por ciudad o por precio.</p>`;
@@ -4463,7 +4463,7 @@ const pintarScout = () => { scPintarBrief(); scPintar(); };
 
 /* ---------- los números grandes suben en vez de aparecer ---------- */
 // Medio segundo, una sola vez por render. Solo si el valor es numérico y no hay reduced-motion.
-const CUENTA_RE = /^([^\d\-]*)(-?[\d.,]+)([^\d]*)$/;
+const CUENTA_RE = /^([^\d-]*)(-?[\d.,]+)([^\d]*)$/;
 const animarNumeros = cont => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   cont.querySelectorAll('.kpi b, .cf b, .st b').forEach(el => {
