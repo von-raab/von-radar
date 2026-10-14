@@ -10,7 +10,7 @@ al proyecto en Vercel; no se puede hacer desde el repo.
   `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`,
   `X-Frame-Options: DENY`, `Permissions-Policy` mínima). Sin CSP todavía: va en S22.
 - `ignoreCommand`: no se despliega si el commit solo cambia `docs/` o archivos `*.md`.
-- `robots.txt` en la raíz con `Disallow: /`.
+- `public/robots.txt` con `Disallow: /`. Vite lo copia a `dist/` en el build (desde S12).
 
 ## Checklist para el usuario
 
