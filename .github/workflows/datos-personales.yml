@@ -1,0 +1,17 @@
+# Ningún archivo versionado puede traer datos personales (S23).
+# El chequeo corre solo con Node, sin instalar dependencias: tarda segundos y no depende de internet.
+name: Datos personales
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  chequeo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run chequeo:datos

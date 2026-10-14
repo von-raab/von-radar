@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "chequeo:datos": "node scripts/chequeo-datos-personales.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.62.0"

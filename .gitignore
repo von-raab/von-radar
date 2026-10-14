@@ -1,3 +1,17 @@
 node_modules/
 test-results/
 playwright-report/
+
+# Datos de origen: nunca se versionan (S23). El importador los lee desde una ruta fuera del repo,
+# configurada en .env. Si necesitas una planilla para trabajar, déjala fuera del repo.
+*.xlsx
+*.xls
+*.csv
+*.tsv
+datos/
+src/datos/datos.json
+
+# Claves y rutas locales. .env.example sí va versionado, pero sin valores.
+.env
+.env.*
+!.env.example
