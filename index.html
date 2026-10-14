@@ -3466,29 +3466,38 @@ const MSGS_CREAR = [
   ['Cerrando el brief',          'listo para pasar al equipo'],
 ];
 const loader = $('loader');
-const cargar = (MSGS, ms = 480) => new Promise(res => {
-  let i = 0; loader.classList.add('on');
-  $('lbar').style.width = '0%';
-  const paso = () => {
-    if (i >= MSGS.length) {
-      $('lmsg').textContent = 'Listo'; $('lsub').textContent = ''; sfx('listo');
-      $('lbar').style.width = '100%';
-      setTimeout(() => { loader.classList.remove('on'); res(); }, Math.min(420, ms));
-      return;
+// cargar() no carga nada: los datos están en memoria desde el arranque. Recibe el trabajo de
+// verdad, lo corre sin esperar nada y devuelve lo que ese trabajo devuelva. Los mensajes son
+// textos de estado, no pasos cronometrados: antes se mostraban uno cada 480 ms y eran segundos
+// de espera inventada en cada clic. El loader solo se asoma si el trabajo pasa de 150 ms; si
+// termina antes, mostrarlo sería un parpadeo que estorba más de lo que informa.
+const LOADER_MS = 150;
+const cargar = async (MSGS, trabajo) => {
+  let asomado = false;
+  const asomar = setTimeout(() => {
+    asomado = true;
+    loader.classList.add('on');
+    $('lmsg').textContent = MSGS[0][0];
+    $('lsub').textContent = MSGS[0][1] || '';
+    $('lbar').style.width = '0%';
+    void $('lbar').offsetWidth;          // reinicia la transición de la barra
+    $('lbar').style.width = '100%';
+  }, LOADER_MS);
+  try {
+    return await trabajo();
+  } finally {
+    clearTimeout(asomar);
+    if (asomado) {
+      $('lmsg').textContent = 'Listo'; $('lsub').textContent = '';
+      loader.classList.remove('on');
     }
-    sfx('tick');
-    $('lmsg').textContent = MSGS[i][0];
-    $('lsub').textContent = MSGS[i][1];
-    $('lbar').style.width = Math.round((i+1)/MSGS.length*100)+'%';
-    i++; setTimeout(paso, ms);
-  };
-  setTimeout(paso, Math.min(220, ms));
-});
+    sfx('listo');
+  }
+};
 $('bArmar').onclick = async () => {
   if (!SEL.size) { $('proyVacia').innerHTML = 'Primero agrega creadores en el paso 2.'; return; }
-  await cargar(MSGS);
-  await volarPlantillas([...SEL.keys()]);
-  const r = proyectar();
+  volarPlantillas([...SEL.keys()]);      // la animación corre sola; los números no la esperan
+  const r = await cargar(MSGS, proyectar);
   $('proyVacia').classList.add('oculto');
   $('proyKpis').classList.remove('oculto');
   $('proyNota').classList.remove('oculto');
@@ -3548,154 +3557,158 @@ $('bCrear').onclick = async () => {
     sfx('nada');
     return;
   }
-  await cargar(MSGS_CREAR);
-  const r = proyectar();
-  const gente = [...SEL.keys()].map(id => P.find(x => x.id === id)).filter(Boolean);
-  const piezas = [...SEL.values()].reduce((a,b) => a+b, 0);
-  const conFicha  = gente.filter(p => p.ficha_envio).length;
-  const sinFicha  = gente.length - conFicha;
-  const conEmail  = gente.filter(p => p.tiene_email).length;
-  const conAgente = gente.filter(p => p.tiene_agente).length;
-  const yaTrabajo = gente.filter(p => p.activado).length;
-  const nuevos    = gente.length - yaTrabajo;
-  const red = $('cRed').value;
-  const handles = gente.flatMap(p => p.cuentas
-    .filter(c => !red || c.red === red)
-    .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
-  // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
-  // tener el suyo en la selección
-  const pzs = [...SEL.values()];
-  const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
+  // El trabajo de verdad: proyectar, registrar la campaña y pintar el flujo. Ya no hay nada
+  // que esperar — los datos están en memoria — así que esto corre de inmediato.
+  await cargar(MSGS_CREAR, () => {
+    const r = proyectar();
+    const gente = [...SEL.keys()].map(id => P.find(x => x.id === id)).filter(Boolean);
+    const piezas = [...SEL.values()].reduce((a,b) => a+b, 0);
+    const conFicha  = gente.filter(p => p.ficha_envio).length;
+    const sinFicha  = gente.length - conFicha;
+    const conEmail  = gente.filter(p => p.tiene_email).length;
+    const conAgente = gente.filter(p => p.tiene_agente).length;
+    const yaTrabajo = gente.filter(p => p.activado).length;
+    const nuevos    = gente.length - yaTrabajo;
+    const red = $('cRed').value;
+    const handles = gente.flatMap(p => p.cuentas
+      .filter(c => !red || c.red === red)
+      .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
+    // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
+    // tener el suyo en la selección
+    const pzs = [...SEL.values()];
+    const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
 
-  // queda registrada para que aparezca en la vista Campañas
-  const guardadas = cpsLeer();
-  guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
-    desde: HOY, hasta: isoMas(30),
-    redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
-    perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-    carga: HOY});
-  cpsGuardar(guardadas);
-  USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
-  const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
-  const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
-  const PASOS = [
-    {n:'✓', st:'ok', tit:'Campaña creada en el Radar',
-     chips: chip('hecho','ok'),
-     cuerpo: `<div class="fnums">${num(gente.length,'creadores')}${num(piezas,'piezas comprometidas')}
-       ${num(kf(r.seg),'seguidores alcanzables')}${num(clpk(r.emvR),'EMV esperado')}</div>
-       <p>Queda registrada como <b>${esc(nom)}</b> para ${esc(cli)}, del ${fecha(0)} al ${fecha(30)},
-       en ${red ? esc(RED[red]) : 'Instagram y TikTok'}.</p>`,
-     quien:'El Radar · automático'},
+    // queda registrada para que aparezca en la vista Campañas
+    const guardadas = cpsLeer();
+    guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
+      desde: HOY, hasta: isoMas(30),
+      redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
+      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
+      carga: HOY});
+    cpsGuardar(guardadas);
+    USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
+    const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
+    const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
+    const PASOS = [
+      {n:'✓', st:'ok', tit:'Campaña creada en el Radar',
+       chips: chip('hecho','ok'),
+       cuerpo: `<div class="fnums">${num(gente.length,'creadores')}${num(piezas,'piezas comprometidas')}
+         ${num(kf(r.seg),'seguidores alcanzables')}${num(clpk(r.emvR),'EMV esperado')}</div>
+         <p>Queda registrada como <b>${esc(nom)}</b> para ${esc(cli)}, del ${fecha(0)} al ${fecha(30)},
+         en ${red ? esc(RED[red]) : 'Instagram y TikTok'}.</p>`,
+       quien:'El Radar · automático'},
 
-    {n:'2', st:'now', tit:'Dejar la campaña bajo seguimiento',
-     chips: chip('a mano','mano') + chip('5 min','pend'),
-     cuerpo: `<p>La campaña tiene que quedar bajo seguimiento antes de que la gente publique,
-       allá con el mismo nombre y el mismo periodo. Copia la lista de cuentas y pégala al crear
-       la campaña.</p>
-       <button class="pbtn sec" id="fCopyH">Copiar las ${handles.length} cuentas</button>`,
-     quien:'Community manager · en app.lefty.io'},
+      {n:'2', st:'now', tit:'Dejar la campaña bajo seguimiento',
+       chips: chip('a mano','mano') + chip('5 min','pend'),
+       cuerpo: `<p>La campaña tiene que quedar bajo seguimiento antes de que la gente publique,
+         allá con el mismo nombre y el mismo periodo. Copia la lista de cuentas y pégala al crear
+         la campaña.</p>
+         <button class="pbtn sec" id="fCopyH">Copiar las ${handles.length} cuentas</button>`,
+       quien:'Community manager · en app.lefty.io'},
 
-    {n:'3', st:'now', tit:'Contactar por WhatsApp',
-     chips: chip('automático','auto'),
-     cuerpo: `<div class="fnums">${num(gente.length,'a contactar')}${num(nuevos,'nunca trabajaron con nosotros')}
-       ${num(yaTrabajo,'ya nos conocen')}${num(conAgente,'con agente de por medio')}</div>
-       <p>Entran a la cola del agente de ManyChat + n8n: saludo, propuesta y confirmación de
-       interés.${yaTrabajo ? ` A ${yaTrabajo === 1 ? 'la persona' : `las ${yaTrabajo} personas`} que
-       ya ${yaTrabajo === 1 ? 'trabajó' : 'trabajaron'} con nosotros el mensaje le${yaTrabajo === 1 ? '' : 's'}
-       llega distinto — no hay que presentarse de nuevo.` : ''}${conAgente ? ` ${conAgente === 1
-       ? 'Hay uno' : `Hay ${conAgente}`} con agente: a ${conAgente === 1 ? 'ese' : 'esos'} se
-       contacta por su representante, no directo.` : ''}</p>`,
-     quien:'Agente de ManyChat · automático'},
+      {n:'3', st:'now', tit:'Contactar por WhatsApp',
+       chips: chip('automático','auto'),
+       cuerpo: `<div class="fnums">${num(gente.length,'a contactar')}${num(nuevos,'nunca trabajaron con nosotros')}
+         ${num(yaTrabajo,'ya nos conocen')}${num(conAgente,'con agente de por medio')}</div>
+         <p>Entran a la cola del agente de ManyChat + n8n: saludo, propuesta y confirmación de
+         interés.${yaTrabajo ? ` A ${yaTrabajo === 1 ? 'la persona' : `las ${yaTrabajo} personas`} que
+         ya ${yaTrabajo === 1 ? 'trabajó' : 'trabajaron'} con nosotros el mensaje le${yaTrabajo === 1 ? '' : 's'}
+         llega distinto — no hay que presentarse de nuevo.` : ''}${conAgente ? ` ${conAgente === 1
+         ? 'Hay uno' : `Hay ${conAgente}`} con agente: a ${conAgente === 1 ? 'ese' : 'esos'} se
+         contacta por su representante, no directo.` : ''}</p>`,
+       quien:'Agente de ManyChat · automático'},
 
-    {n:'4', st:'now', tit:'Capturar los datos de despacho',
-     chips: sinFicha ? chip(`faltan ${sinFicha} de ${gente.length}`,'pend') : chip('nadie pendiente','ok'),
-     cuerpo: `<div class="fnums">${num(conFicha,'con ficha completa')}${num(sinFicha,'hay que pedirles datos')}
-       ${num(conEmail,'con email registrado')}</div>
-       <p>${conFicha ? `A los <b>${conFicha}</b> que ya tienen RUT y dirección cargados el agente
-       se salta la captura completa: solo confirma que los datos siguen vigentes.` : ''}
-       ${sinFicha ? `${conFicha ? ' A los' : 'A los'} <b>${sinFicha}</b> ${conFicha ? 'restantes' : 'invitados'}
-       les pide nombre completo, RUT, dirección y comuna, uno por uno.` : ''}</p>
-       <p class="quien">Ojo con lo de siempre: el RUT tiene que quedar normalizado a
-       <b>12.345.678-9</b> antes de entrar a la planilla, y el teléfono como texto.</p>`,
-     quien:'Agente de ManyChat → planilla · automático'},
+      {n:'4', st:'now', tit:'Capturar los datos de despacho',
+       chips: sinFicha ? chip(`faltan ${sinFicha} de ${gente.length}`,'pend') : chip('nadie pendiente','ok'),
+       cuerpo: `<div class="fnums">${num(conFicha,'con ficha completa')}${num(sinFicha,'hay que pedirles datos')}
+         ${num(conEmail,'con email registrado')}</div>
+         <p>${conFicha ? `A los <b>${conFicha}</b> que ya tienen RUT y dirección cargados el agente
+         se salta la captura completa: solo confirma que los datos siguen vigentes.` : ''}
+         ${sinFicha ? `${conFicha ? ' A los' : 'A los'} <b>${sinFicha}</b> ${conFicha ? 'restantes' : 'invitados'}
+         les pide nombre completo, RUT, dirección y comuna, uno por uno.` : ''}</p>
+         <p class="quien">Ojo con lo de siempre: el RUT tiene que quedar normalizado a
+         <b>12.345.678-9</b> antes de entrar a la planilla, y el teléfono como texto.</p>`,
+       quien:'Agente de ManyChat → planilla · automático'},
 
-    {n:'5', st:'pend', tit:'Despachar los productos',
-     chips: chip('a mano','mano'),
-     cuerpo: `<p>Con la ficha completa se arma la orden de despacho. ${conFicha
-       ? `Hoy ya se podrían despachar <b>${conFicha}</b> de ${gente.length}; el resto entra a medida
-          que van respondiendo.`
-       : `Ninguno de los ${gente.length} tiene ficha todavía, así que el despacho arranca cuando
-          empiecen a llegar los datos del paso anterior.`}</p>
-       <p class="quien">Antes de despachar, revisar direcciones duplicadas — ya pasó una vez que
-       dos personas distintas tenían el mismo teléfono y la misma dirección.</p>`,
-     quien:'Operaciones'},
+      {n:'5', st:'pend', tit:'Despachar los productos',
+       chips: chip('a mano','mano'),
+       cuerpo: `<p>Con la ficha completa se arma la orden de despacho. ${conFicha
+         ? `Hoy ya se podrían despachar <b>${conFicha}</b> de ${gente.length}; el resto entra a medida
+            que van respondiendo.`
+         : `Ninguno de los ${gente.length} tiene ficha todavía, así que el despacho arranca cuando
+            empiecen a llegar los datos del paso anterior.`}</p>
+         <p class="quien">Antes de despachar, revisar direcciones duplicadas — ya pasó una vez que
+         dos personas distintas tenían el mismo teléfono y la misma dirección.</p>`,
+       quien:'Operaciones'},
 
-    {n:'6', st:'pend', tit:'Trackear y cerrar',
-     chips: chip('automático al cargar el export','auto'),
-     cuerpo: `<p>Las publicaciones se van registrando durante el periodo de seguimiento. Al cerrar,
-       se descarga el export desde dentro de la campaña (pestaña Report → descargar) y se carga a
-       la base con <b>ingesta.py</b>. Ahí mismo se recalculan los benchmarks y se puede comparar lo
-       proyectado con lo real.</p>
-       <p>Proyectado hoy: <b>${kf(r.impR)}</b> impresiones y <b>${clpk(r.emvR)}</b> de EMV, con
-       ${Math.round(r.n*r.act)} de ${r.n} publicando.</p>`,
-     quien:'El Radar · automático'},
-  ];
+      {n:'6', st:'pend', tit:'Trackear y cerrar',
+       chips: chip('automático al cargar el export','auto'),
+       cuerpo: `<p>Las publicaciones se van registrando durante el periodo de seguimiento. Al cerrar,
+         se descarga el export desde dentro de la campaña (pestaña Report → descargar) y se carga a
+         la base con <b>ingesta.py</b>. Ahí mismo se recalculan los benchmarks y se puede comparar lo
+         proyectado con lo real.</p>
+         <p>Proyectado hoy: <b>${kf(r.impR)}</b> impresiones y <b>${clpk(r.emvR)}</b> de EMV, con
+         ${Math.round(r.n*r.act)} de ${r.n} publicando.</p>`,
+       quien:'El Radar · automático'},
+    ];
 
-  $('flujo').innerHTML = `
-    <div class="fcab">
-      <div><h4>${esc(nom)}</h4>
-        <div class="sub">${esc(cli)} · ${fecha(0)} al ${fecha(30)} ·
-          ${red ? esc(RED[red]) : 'Instagram y TikTok'} · ${gente.length} invitados</div></div>
-      <span class="cod">${esc(cod)}</span>
-    </div>
-    <div class="flujo">
-      ${PASOS.map(x => `<div class="fpaso">
-        <span class="fbola ${x.st}">${x.n}</span>
-        <div class="fcont">
-          <h5>${esc(x.tit)} ${x.chips}</h5>
-          ${x.cuerpo}
-          <div class="quien">${esc(x.quien)}</div>
-        </div></div>`).join('')}
-    </div>
-    <div style="display:flex;gap:8px;margin-top:22px;flex-wrap:wrap">
-      <button class="pbtn" id="fCopyB">Copiar el brief completo</button>
-      <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button>
-    </div>
-    <p class="nota" style="margin:16px 0 0">Los pasos 2, 5 y parte del 4 hoy se disparan a mano.
-      El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
-      y quién no — para que nadie tenga que armarlo desde cero en una planilla.</p>`;
+    $('flujo').innerHTML = `
+      <div class="fcab">
+        <div><h4>${esc(nom)}</h4>
+          <div class="sub">${esc(cli)} · ${fecha(0)} al ${fecha(30)} ·
+            ${red ? esc(RED[red]) : 'Instagram y TikTok'} · ${gente.length} invitados</div></div>
+        <span class="cod">${esc(cod)}</span>
+      </div>
+      <div class="flujo">
+        ${PASOS.map(x => `<div class="fpaso">
+          <span class="fbola ${x.st}">${x.n}</span>
+          <div class="fcont">
+            <h5>${esc(x.tit)} ${x.chips}</h5>
+            ${x.cuerpo}
+            <div class="quien">${esc(x.quien)}</div>
+          </div></div>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:22px;flex-wrap:wrap">
+        <button class="pbtn" id="fCopyB">Copiar el brief completo</button>
+        <button class="pbtn sec" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+      <p class="nota" style="margin:16px 0 0">Los pasos 2, 5 y parte del 4 hoy se disparan a mano.
+        El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
+        y quién no — para que nadie tenga que armarlo desde cero en una planilla.</p>`;
 
-  const copiar = async (btn, texto, ok) => {
-    try { await navigator.clipboard.writeText(texto);
-      const o = btn.textContent; btn.textContent = ok;
-      setTimeout(() => btn.textContent = o, 1700);
-    } catch(err) { btn.textContent = 'No se pudo copiar'; }
-  };
-  $('flujo').querySelector('#fCopyH').onclick = ev =>
-    copiar(ev.target, handles.join('\n'), '✓ Copiadas');
-  $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
-    `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
-    `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
-    `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
-    `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
-    '', `INVITADOS (${gente.length})`,
-    ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
-      `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
-      `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
-    '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
-    `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
-    `  Impresiones esperadas: ${nf(r.impR)}`,
-    `  EMV esperado: ${clp(r.emvR)}`,
-    `  Publicarían ${Math.round(r.n*r.act)} de ${r.n} (activación ${p0(r.act)})`,
-    '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
-  ].join('\n'), '✓ Brief copiado');
+    const copiar = async (btn, texto, ok) => {
+      try { await navigator.clipboard.writeText(texto);
+        const o = btn.textContent; btn.textContent = ok;
+        setTimeout(() => btn.textContent = o, 1700);
+      } catch(err) { btn.textContent = 'No se pudo copiar'; }
+    };
+    $('flujo').querySelector('#fCopyH').onclick = ev =>
+      copiar(ev.target, handles.join('\n'), '✓ Copiadas');
+    $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
+      `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
+      `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
+      `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
+      `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
+      '', `INVITADOS (${gente.length})`,
+      ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
+        `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
+        `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
+      '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
+      `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
+      `  Impresiones esperadas: ${nf(r.impR)}`,
+      `  EMV esperado: ${clp(r.emvR)}`,
+      `  Publicarían ${Math.round(r.n*r.act)} de ${r.n} (activación ${p0(r.act)})`,
+      '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
+    ].join('\n'), '✓ Brief copiado');
+  });
 };
 
 
 /* ---------- la campaña queda lista: las plantillas entran volando ---------- */
 // Movimiento con sentido: cada creador elegido "vuela" a su lugar en el equipo. Rápido (bajo
-// medio segundo por carta, todas encimadas) y una sola vez, para que no canse.
-const volarPlantillas = async ids => {
+// medio segundo por carta, todas encimadas) y una sola vez, para que no canse. La animación es
+// de CSS: se dispara y listo, nadie espera a que termine para ver la proyección.
+const volarPlantillas = ids => {
   const cont = $('proyVuelo');
   const gente = ids.map(id => P.find(p => p.id === id)).filter(Boolean).slice(0, 12);
   if (!gente.length) return;
@@ -3709,7 +3722,6 @@ const volarPlantillas = async ids => {
         <em>${kf(p.seg)} · ${esc(TRAMO_LBL[p.tramo]||'')}</em>
       </div>`).join('')}</div>`;
   if (SON) gente.forEach((_,i) => setTimeout(() => sfx('tick'), i*70));
-  await new Promise(r => setTimeout(r, Math.min(1100, 380 + gente.length*70)));
 };
 
 /* ================= ANÁLISIS DE AUDIENCIA ================= */
@@ -5872,10 +5884,11 @@ const repCostos = () => {
 };
 $('repCards').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
   await cargar([['Armando el reporte','con lo que hay en la base'],
-                ['Cruzando campañas y creadores','']], 320);
-  if (b.dataset.rep === 'cli') repCampana(($('repSel')||{}).value);
-  if (b.dataset.rep === 'car') repCartera();
-  if (b.dataset.rep === 'cos') repCostos();
+                ['Cruzando campañas y creadores','']], () => {
+    if (b.dataset.rep === 'cli') repCampana(($('repSel')||{}).value);
+    if (b.dataset.rep === 'car') repCartera();
+    if (b.dataset.rep === 'cos') repCostos();
+  });
   $('repSalida').scrollIntoView({behavior:'smooth', block:'start'});
 });
 
@@ -6009,10 +6022,8 @@ const pintarCfg = () => {
   });
   $('formSave').onclick = async () => {
     $('cfgSalida').querySelectorAll('[data-form]').forEach(el => FORM[el.dataset.form] = el.value);
-    formGuardar();
     await cargar([['Guardando las fórmulas','se aplican a proyecciones y reportes'],
-                  ['Verificando que calculen','']], 300);
-    pintarCfg();
+                  ['Verificando que calculen','']], () => { formGuardar(); pintarCfg(); });
   };
   $('formReset').onclick = () => {
     Object.keys(FORM_DEF).forEach(k => FORM[k] = FORM_DEF[k].expr);
@@ -6027,10 +6038,11 @@ const pintarCfg = () => {
       if (!cfgEnRango(k, v)) return;            // un valor absurdo no se guarda
       CFG[k] = v;
     });
-    cfgGuardar(); recalcER(); invalidarCachesER();
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
-                  ['Recalculando','']], 320);
-    pintarCfg(); render(); pintarHome();
+                  ['Recalculando','']], () => {
+      cfgGuardar(); recalcER(); invalidarCachesER();
+      pintarCfg(); render(); pintarHome();
+    });
   };
   $('cfgReset').onclick = () => { CFG = Object.assign({}, CFG_DEF); cfgGuardar(); recalcER();
     invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
@@ -6519,8 +6531,7 @@ q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
 $('bBuscar').onclick = async () => {
   F.q = q.value.trim(); PAG = 1;
-  await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], 120);
-  render();
+  await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], render);
   if (F.q && ULT.length === 1) abrir(ULT[0].id); else q.focus();
 };
 $('orden').onchange = e => { F.orden = e.target.value; PAG = 1; render(); };
@@ -7252,10 +7263,8 @@ const salirIntro = (() => { let hecho = false; return () => {
     salirIntro();
     await new Promise(r => setTimeout(r, saltada ? 520 : 200));
   }
-  // el dato ya está en memoria: el loader del arranque solo marca el paso, no lo alarga
-  await cargar(MSGS_BOOT, 110);
-  $('vHome').dataset.visto = '1';
-  pintarHome();
+  // el dato ya está en memoria: el loader del arranque no tiene nada que esperar
+  await cargar(MSGS_BOOT, () => { $('vHome').dataset.visto = '1'; pintarHome(); });
 })();
 })();
 </script>
