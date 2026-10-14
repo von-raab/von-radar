@@ -1,0 +1,568 @@
+// "Más": Configuración y fórmulas editables, glosario de métricas, auditoría y uso, despacho y
+// exportar los datos locales. Lo configurable (CFG) vive en estado.js; acá se edita y se guarda.
+import { esc, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from '../ui/formato.js';
+import { hoyISO } from '../ui/fechas.js';
+import { store } from '../ui/store.js';
+import { copiarBtn } from '../ui/copiar.js';
+import { cabeceraModal } from '../ui/modal.js';
+import { cargar } from '../ui/cargar.js';
+import { $ } from '../ui/dom.js';
+import { sfx } from '../ui/sonido.js';
+import { FORMULAS, evaluar } from '../calculo/formulas.js';
+import { M, B, P, CFG, CFG_DEF, USO, cfgGuardar, cfgEnRango, cfgRestablecer, recalcER,
+  usoGuardar } from '../estado.js';
+import { invalidarCachesER } from './audiencia.js';
+import { render } from './creadores.js';
+import { cerrarDuelo } from './duelo.js';
+import { pintarHome } from './home.js';
+
+// Cómo se muestra cada valor en Configuración. CFG y sus valores medidos están en estado.js.
+const CFG_META = {
+  emv_imp:        ['EMV por impresión', 'CLP', `medido en ${B.campana_base}: constante en las ${B.n_posts} piezas. Es la tarifa estándar de la industria para EMV.`],
+  imp_seg_INSTA:  ['Alcance por pieza · Instagram', 'del total de seguidores', `mediana de las piezas de Instagram en ${B.campana_base}`],
+  imp_seg_TIK_TOK:['Alcance por pieza · TikTok', 'del total de seguidores', `mediana de las piezas de TikTok en ${B.campana_base}`],
+  activacion:     ['Tasa de activación', 'de los invitados publica', 'perfiles que publicaron sobre invitados, en las campañas cargadas'],
+  costo_creador:  ['Costo por creador', 'CLP', 'lo que se paga en promedio por creador. En cero si es canje puro.'],
+  costo_producto: ['Costo del producto enviado', 'CLP', 'lo que cuesta el producto + envío. Se usa para calcular lo que se pierde con quien no publica.'],
+  er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
+};
+const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
+
+/* ================= FÓRMULAS EDITABLES ================= */
+// Las fórmulas se guardan como texto y se evalúan con un intérprete propio (evaluar, en
+// calculo/formulas.js) que no compila código: solo números, paréntesis, operadores, las variables
+// declaradas y unas pocas funciones. Cualquier otra cosa se rechaza antes de calcular.
+export const FORM_DEF = {
+  impresiones: {lbl:'Impresiones esperadas de una cuenta',
+    expr:FORMULAS.impresiones,
+    vars:{seguidores:'los seguidores de esa cuenta', alcance:'el alcance por pieza de su red',
+          piezas:'piezas comprometidas'},
+    ej:{seguidores:50000, alcance:0.23, piezas:1}, fmt:nf, un:'impresiones'},
+  emv: {lbl:'EMV bruto',
+    expr:FORMULAS.emv,
+    vars:{impresiones:'las impresiones calculadas arriba', emv_imp:'EMV por impresión (config)'},
+    ej:{impresiones:11500, emv_imp:48.4867}, fmt:clp, un:'CLP'},
+  emv_esperado: {lbl:'EMV esperado',
+    expr:FORMULAS.emv_esperado,
+    vars:{emv:'el EMV bruto', activacion:'tasa de activación (config)'},
+    ej:{emv:557597, activacion:0.5185}, fmt:clp, un:'CLP'},
+  costo_total: {lbl:'Costo total de la campaña',
+    expr:FORMULAS.costo_total,
+    vars:{costo_creador:'costo por creador (config)', costo_producto:'costo del producto (config)',
+          creadores:'cuántos creadores se invitan'},
+    ej:{costo_creador:80000, costo_producto:15000, creadores:10}, fmt:clp, un:'CLP'},
+  roi: {lbl:'Retorno en EMV',
+    expr:FORMULAS.roi,
+    vars:{emv_esperado:'el EMV esperado', costo_total:'el costo total'},
+    ej:{emv_esperado:2891832, costo_total:950000},
+    fmt:v => v.toLocaleString('es-CL',{maximumFractionDigits:2})+'x', un:'veces'},
+  cpm: {lbl:'Costo por mil impresiones',
+    expr:FORMULAS.cpm,
+    vars:{costo_total:'el costo total', impresiones:'las impresiones esperadas'},
+    ej:{costo_total:950000, impresiones:115000}, fmt:clp, un:'CLP'},
+};
+const formLeer = () => store.get('radar_form', {});
+let FORM = {};
+Object.keys(FORM_DEF).forEach(k => FORM[k] = (formLeer()[k] ?? FORM_DEF[k].expr));
+const formGuardar = () => { store.set('radar_form', FORM); };
+
+export const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
+// evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
+export const formCalc = (k, vals) => {
+  try { return formEval(k, vals); }
+  catch(e) { const g = FORM[k]; FORM[k] = FORM_DEF[k].expr;
+    try { return formEval(k, vals); } finally { FORM[k] = g; } }
+};
+
+/* ================= CONFIGURACIÓN ================= */
+export const pintarCfg = () => {
+  $('cfgSalida').innerHTML = `<div class="cfgrid">
+    ${Object.keys(CFG_DEF).map(k => {
+      const [lbl, un, de] = CFG_META[k];
+      const pct = CFG_PCT.has(k);
+      const val = pct ? (CFG[k]*100).toLocaleString('es-CL',{maximumFractionDigits:2})
+                      : (CFG[k] ?? 0).toLocaleString('es-CL',{maximumFractionDigits:4});
+      const cambiado = Math.abs((CFG[k]??0) - (CFG_DEF[k]??0)) > 1e-9;
+      return `<div class="cfitem ${cambiado?'cambiado':''}">
+        <label for="cfg_${k}">${esc(lbl)}</label>
+        <div class="de">${esc(de)}</div>
+        <div class="fila">
+          <input id="cfg_${k}" data-cfg="${k}" value="${esc(val)}" inputmode="decimal">
+          <span class="un">${pct ? '%' : esc(un)}</span>
+        </div>
+        <div class="orig">Valor de referencia: <b>${pct
+          ? (CFG_DEF[k]*100).toLocaleString('es-CL',{maximumFractionDigits:2})+'%'
+          : esc(String(CFG_DEF[k]))}</b>${cambiado ? ' · <b>modificado</b>' : ''}</div>
+      </div>`;
+    }).join('')}
+  </div>
+  <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+    <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
+    <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
+  </div>
+
+  <div class="titfila" style="padding:38px 0 14px">
+    <div><h2 style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;
+      margin:0;text-transform:uppercase;letter-spacing:.02em">Fórmulas</h2>
+      <p class="tit2">Acá se edita <b>cómo</b> se calcula, no solo con qué números. Escribe la
+        fórmula con los nombres de variable que aparecen bajo cada campo.</p></div>
+  </div>
+  <div class="cfgrid">
+    ${Object.entries(FORM_DEF).map(([k,F]) => {
+      const expr = FORM[k];
+      const cambiada = expr !== F.expr;
+      let prev = '', err = '';
+      try { prev = F.fmt(formEval(k, F.ej)); }
+      catch(e) { err = e.message; }
+      return `<div class="cfitem ${cambiada?'cambiado':''} ${err?'malo':''}">
+        <label for="f_${k}">${esc(F.lbl)}</label>
+        <div class="de">Variables: ${Object.entries(F.vars).map(([v,d]) =>
+          `<code class="vchip" title="${esc(d)}">${v}</code>`).join(' ')}</div>
+        <div class="fila"><input id="f_${k}" data-form="${k}" value="${esc(expr)}"
+          spellcheck="false"></div>
+        <div class="orig">${err
+          ? `<span class="ferr">✕ ${esc(err)}</span>`
+          : `Con el ejemplo ${Object.entries(F.ej).map(([v,n]) =>
+              `${v}=${typeof n === 'number' ? n.toLocaleString('es-CL',{maximumFractionDigits:4}) : n}`).join(', ')}
+             → <b>${esc(prev)}</b> ${esc(F.un)}`}
+          ${cambiada ? ` · <b>modificada</b> (original: <code>${esc(F.expr)}</code>)` : ''}</div>
+      </div>`;
+    }).join('')}
+  </div>
+  <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+    <button class="pbtn" id="formSave">Guardar fórmulas</button>
+    <button class="pbtn sec" id="formReset">Volver a las fórmulas originales</button>
+  </div>
+  <p class="nota" style="margin:16px 0 0;max-width:70ch">
+    <b>Qué se puede escribir.</b> Números, las variables listadas, los operadores
+    <code>+ - * / ( )</code> y las funciones <code>min max abs sqrt pow log round floor ceil</code>.
+    Cualquier otra cosa se rechaza antes de calcular — no se ejecuta código arbitrario.
+    <br><b>Si una fórmula queda mal escrita</b>, el campo se marca en rojo y el sistema sigue usando
+    la original hasta que la corrijas. Nunca deja de calcular.</p>`;
+  $('cfgSalida').querySelectorAll('[data-form]').forEach(el => {
+    el.addEventListener('input', () => { FORM[el.dataset.form] = el.value; });
+  });
+  $('formSave').onclick = async () => {
+    $('cfgSalida').querySelectorAll('[data-form]').forEach(el => FORM[el.dataset.form] = el.value);
+    await cargar([['Guardando las fórmulas','se aplican a proyecciones y reportes'],
+                  ['Verificando que calculen','']], () => { formGuardar(); pintarCfg(); });
+  };
+  $('formReset').onclick = () => {
+    Object.keys(FORM_DEF).forEach(k => FORM[k] = FORM_DEF[k].expr);
+    formGuardar(); sfx('click'); pintarCfg();
+  };
+  $('cfgSave').onclick = async () => {
+    $('cfgSalida').querySelectorAll('[data-cfg]').forEach(el => {
+      const k = el.dataset.cfg;
+      let v = numCL(el.value);
+      if (!isFinite(v)) return;
+      v = CFG_PCT.has(k) ? v/100 : v;
+      if (!cfgEnRango(k, v)) return;            // un valor absurdo no se guarda
+      CFG[k] = v;
+    });
+    await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
+                  ['Recalculando','']], () => {
+      cfgGuardar(); recalcER(); invalidarCachesER();
+      pintarCfg(); render(); pintarHome();
+    });
+  };
+  $('cfgReset').onclick = () => { cfgRestablecer(); cfgGuardar(); recalcER();
+    invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
+};
+/* ================= USO, AUDITORÍA Y DESPACHO ================= */
+// USO y usoGuardar están en estado.js: acá se cuentan la sesión y el tiempo de uso.
+// Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
+const sumarTiempoDeUso = () => {
+  if (document.visibilityState !== 'visible') return;
+  USO.seg = (USO.seg || 0) + 30; usoGuardar();
+};
+
+export const bar = (lbl, v, tot, flojo) => `<div class="barfila">
+  <span>${esc(lbl)}</span>
+  <span class="via"><i class="${flojo ? 'flojo' : ''}" style="--w:${Math.min(100, tot ? v/tot*100 : 0)}%"></i></span>
+  <span class="n">${nf(v)} · ${tot ? Math.round(v/tot*100) : 0}%</span></div>`;
+
+/* ---------------- despacho ---------------- */
+const DESP = M.despachos || {filas: [], n: 0};
+export const pintarDesp = () => {
+  const D = DESP;
+  $('despKpis').innerHTML = [
+    [nf(D.n), 'envíos cargados', ''],
+    [nf(D.bultos), 'bultos', ''],
+    [nf(D.cruzados), 'cruzados con la base', D.n ? Math.round(D.cruzados/D.n*100)+'% del total' : ''],
+    [nf((D.por_comuna||[]).length), 'comunas distintas', (D.por_comuna||[])[0] ? 'la que más: '+D.por_comuna[0][0] : ''],
+  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
+      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+
+  const maxC = Math.max(...(D.por_comuna||[]).map(x=>x[1]), 1);
+  const maxP = Math.max(...(D.por_producto||[]).map(x=>x[1]), 1);
+  $('despCols').innerHTML = `
+    <div class="hcard"><h4>A qué comunas despachamos</h4>
+      <div class="de">Concentración logística: dónde vive la gente a la que le mandamos producto</div>
+      ${(D.por_comuna||[]).map(([c,n2]) => bar(c, n2, maxC)).join('')}</div>
+    <div class="hcard"><h4>Qué producto sale</h4>
+      <div class="de">Tal como viene escrito en la planilla del courier</div>
+      ${(D.por_producto||[]).map(([c,n2]) => bar(c.length>34 ? c.slice(0,33)+'…' : c, n2, maxP)).join('')}</div>`;
+
+  const hojas = [...new Set(D.filas.map(f => f.hoja))];
+  const comunas = [...new Set(D.filas.map(f => f.comuna).filter(Boolean))].sort();
+  if (!$('despHoja').dataset.listo) {
+    $('despHoja').innerHTML = '<option value="">Todas</option>' +
+      hojas.map(h => `<option>${esc(h)}</option>`).join('');
+    $('despComuna').innerHTML = '<option value="">Todas</option>' +
+      comunas.map(h => `<option>${esc(h)}</option>`).join('');
+    $('despHoja').dataset.listo = '1';
+    ['despQ','despHoja','despComuna'].forEach(id => $(id).addEventListener('input', despTabla));
+  }
+  $('despDe').innerHTML = `${nf(D.n)} filas de ${ (D.archivos||[]).length } planillas ·
+    <b>${nf(D.cruzados)}</b> personas reconocidas en la base
+    ${D.rut_malos ? `· <b>${D.rut_malos}</b> con RUT que no valida` : ''}`;
+  despTabla();
+  $('pieDesp').innerHTML = `<b>De dónde sale esto.</b> Son las planillas de despacho que la
+    agencia le entrega al courier: ${(D.archivos||[]).map(esc).join(' · ')}.
+    <br>El cruce con la base se hace por <b>RUT</b> y, si no hay, por nombre exacto. Por eso
+    ${nf(D.n - D.cruzados)} filas todavía figuran como personas sueltas: o no tienen RUT en la
+    planilla, o su nombre está escrito distinto que en la base.
+    <br><b>Lo que falta para que esto sea seguimiento de verdad:</b> el estado del envío, la fecha
+    de entrega y el número de seguimiento del courier. Con eso la plataforma puede cerrar el
+    círculo y avisar quién recibió producto y no publicó.`;
+};
+export const despTabla = () => {
+  const q = sinAc($('despQ').value.trim()), h = $('despHoja').value, c = $('despComuna').value;
+  const r = DESP.filas.filter(f =>
+    (!h || f.hoja === h) && (!c || f.comuna === c) &&
+    (!q || sinAc([f.nombre, f.comuna, f.producto, f.lote].join(' ')).includes(q)));
+  $('despBody').innerHTML = r.slice(0, 120).map((f,i) => `<tr style="--i:${Math.min(i,12)}">
+    <td><b>${esc(f.nombre||'—')}</b>${f.lote ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(f.lote)}</span>`:''}</td>
+    <td>${esc(f.comuna||'—')}</td>
+    <td style="font-size:12px;color:var(--ink2)">${esc(f.producto||'—')}</td>
+    <td class="r">${nf(f.bultos)}</td>
+    <td style="font-size:12px;color:var(--ink3)">${esc(f.hoja||'')}</td>
+    <td>${f.metaid || f.handle
+      ? `<span class="e g">${esc(f.handle || 'sí')}</span>`
+      : '<span class="e">no reconocida</span>'}</td></tr>`).join('');
+  $('despDe').dataset.n = r.length;
+  const cab = $('despDe');
+  // El encabezado se reemplaza mientras hay filtro, así que la primera vez se guarda el texto
+  // de pintarDesp para poder devolverlo cuando el filtro se limpia.
+  if (cab) {
+    if (cab.dataset.orig === undefined) cab.dataset.orig = cab.innerHTML;
+    cab.innerHTML = (q || h || c)
+      ? `${nf(r.length)} filas con este filtro
+         ${r.length > 120 ? '· mostrando las primeras 120' : ''}`
+      : cab.dataset.orig;
+  }
+};
+
+/* ---------------- auditoría ---------------- */
+const EQUIPO_DEF = [
+  {n:'Dirección', rol:'Dueño de la cuenta', acceso:'Total'},
+  {n:'Equipo de campañas', rol:'Arma campañas y reportes', acceso:'Total menos ajustes'},
+  {n:'Scouting', rol:'Carga y completa fichas', acceso:'Creadores y despacho'},
+];
+const equipoLeer = () => store.get('radar_equipo', EQUIPO_DEF) || EQUIPO_DEF;
+let EQUIPO = equipoLeer();
+export const pintarAudit = () => {
+  const conFicha = P.filter(p => p.ficha_envio).length;
+  const conTel = P.filter(p => p.contacto?.telefono).length;
+  const conMet = M.n_medidos || 0;
+  const act = P.filter(p => p.activado).length;
+  $('audKpis').innerHTML = [
+    [nf(P.length), 'creadores en la base', `${nf(conMet)} con métricas medidas`],
+    [nf(conFicha), 'listos para despachar', `${Math.round(conFicha/P.length*100)}% de la base`],
+    [nf(EQUIPO.length), 'perfiles con acceso', 'definidos a mano'],
+    [nf(USO.sesiones), 'sesiones en este equipo', `desde ${esc(USO.desde)}`],
+  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
+      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+
+  $('audCols').innerHTML = `
+    <div class="hcard"><h4>Quién tiene acceso</h4>
+      <div class="de">Hasta que haya login por persona, esta lista se mantiene a mano</div>
+      <table class="lst" style="margin-top:6px"><thead><tr><th>Perfil</th><th>Qué hace</th>
+        <th>Alcance</th><th></th></tr></thead><tbody>
+      ${EQUIPO.map((e,i) => `<tr><td><b>${esc(e.n)}</b></td>
+        <td style="font-size:12.5px;color:var(--ink2)">${esc(e.rol)}</td>
+        <td><span class="e">${esc(e.acceso)}</span></td>
+        <td><button class="pbtn sec chico" data-quitaeq="${i}">Quitar</button></td></tr>`).join('')}
+      </tbody></table>
+      <div class="campos" style="margin-top:10px">
+        <label><span class="eyebrow">Perfil</span><input id="eqN" placeholder="Nombre o rol"></label>
+        <label><span class="eyebrow">Qué hace</span><input id="eqR" placeholder="Arma campañas"></label>
+        <label><span class="eyebrow">Alcance</span><input id="eqA" placeholder="Total"></label>
+      </div>
+      <button class="pbtn" id="eqAdd" style="margin-top:10px">Agregar acceso</button></div>
+    <div class="hcard"><h4>De dónde vienen los datos</h4>
+      <div class="de">Cada archivo que entró a la base, con lo que aportó</div>
+      <table class="lst" style="margin-top:6px"><thead><tr><th>Archivo</th><th>Tipo</th>
+        <th>Cargado</th></tr></thead><tbody>
+      ${(M.fuentes||[]).map(f => `<tr><td style="font-size:12.5px"><b>${esc(f.archivo)}</b></td>
+        <td style="font-size:12px;color:var(--ink2)">${esc(f.tipo||'')}</td>
+        <td style="font-size:12px;color:var(--ink3)">${esc(f.fecha_carga||'')}</td></tr>`).join('')}
+      </tbody></table></div>`;
+
+  const T = P.length || 1;
+  $('audSalud').innerHTML =
+    bar('Con métricas medidas', conMet, T, conMet/T < .3) +
+    bar('Con teléfono', conTel, T, conTel/T < .3) +
+    bar('Con RUT', P.filter(p => p.contacto?.rut).length, T, true) +
+    bar('Con dirección', P.filter(p => p.contacto?.direccion).length, T, true) +
+    bar('Ficha de envío completa', conFicha, T, conFicha/T < .3) +
+    bar('Ya trabajó con nosotros', act, T) +
+    bar('Con nicho declarado', P.filter(p => p.contacto?.nicho).length, T) +
+    `<p class="nota" style="margin:14px 0 0"><b>Lo que hay que atacar.</b> La base tiene
+     ${nf(P.length)} creadores pero solo <b>${nf(conFicha)}</b> se pueden despachar hoy. Completar
+     RUT, teléfono y dirección de los que ya trabajaron con nosotros es el trabajo con mejor
+     retorno: son gente que ya dijo que sí.</p>`;
+
+  const mins = Math.round((USO.seg||0)/60);
+  const vistas = Object.entries(USO.vistas||{}).sort((a,b)=>b[1]-a[1]);
+  const maxV = Math.max(...vistas.map(x=>x[1]), 1);
+  $('audUso').innerHTML = `
+    <div class="cifras3" style="margin-bottom:14px">
+      <div class="cf"><b>${nf(USO.sesiones)}</b><span>sesiones</span></div>
+      <div class="cf"><b>${mins < 60 ? mins+' min' : (mins/60).toFixed(1)+' h'}</b><span>tiempo de uso</span></div>
+      <div class="cf"><b>${nf(USO.fichas)}</b><span>plantillas abiertas</span></div>
+      <div class="cf"><b>${nf(USO.busquedas)}</b><span>búsquedas</span></div>
+      <div class="cf"><b>${nf(USO.duelos)}</b><span>duelos comparados</span></div>
+      <div class="cf"><b>${nf(USO.campanas)}</b><span>campañas creadas</span></div>
+      <div class="cf"><b>${nf(USO.altas)}</b><span>creadores agregados a mano</span></div>
+    </div>
+    ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
+      : '<p class="nota">Todavía no hay navegación registrada en esta sesión.</p>'}`;
+  $('pieAudit').innerHTML = `<b>Para qué sirve esta zona.</b> Dos cosas distintas: medir la
+    <b>salud de la base</b> —qué está completo y qué falta, que es trabajo de equipo— y medir el
+    <b>uso de la plataforma</b> —si la herramienta se usa o se abandonó.
+    <br>El uso se registra en este navegador. No hay login todavía, así que no distingue personas:
+    cuando lo haya, cada quien tendrá su propio registro y esta tabla se llena sola.`;
+  $('eqAdd').onclick = () => {
+    const n = $('eqN').value.trim(); if (!n) return;
+    EQUIPO = [...EQUIPO, {n, rol: $('eqR').value.trim() || '—', acceso: $('eqA').value.trim() || 'Total'}];
+    store.set('radar_equipo', EQUIPO);
+    sfx('mas'); pintarAudit();
+  };
+};
+const VISTA_LBL = {home:'Home', busca:'Creadores', camps:'Campañas', camp:'Armar campaña',
+  aud:'Audiencia', rep:'Reportes', est:'Estadística', cfg:'Ajustes', scout:'Scouting',
+  desp:'Despacho', audit:'Auditoría'};
+// Las etiquetas de personalidad de la ficha van por data-accion (vistas/alta-editor.js).
+
+/* ================= GLOSARIO DE MÉTRICAS ================= */
+// Una entrada por número que la plataforma muestra: qué es, cómo se calcula, de dónde sale el
+// dato y qué cuidado hay que tener. Si alguien discute una cifra, se abre acá y se termina.
+const GLOSARIO = [
+  {n:'Seguidores totales', g:'tamaño',
+   f:'Suma de los seguidores de <b>todas</b> las cuentas de la persona.',
+   d:'De la medición de cada cuenta, o de la columna Followers de la planilla.',
+   ojo:'No es alcance. Es cuánta gente lo sigue, no cuánta ve una publicación.'},
+  {n:'Categoría', g:'tamaño',
+   f:'Se decide por los seguidores totales: <b>Nano</b> hasta 10 mil · <b>Micro</b> 10 mil a 100 mil · <b>Macro</b> 100 mil a 1 millón · <b>Celebrity</b> sobre 1 millón.',
+   d:'Los cortes son los de la agencia, verificados contra la planilla maestra.',
+   ojo:'Una persona con dos cuentas puede subir de categoría por la suma, aunque ninguna cuenta sola llegue.'},
+  {n:'Engagement rate medido', g:'rendimiento',
+   f:'<code>(likes + comentarios) ÷ alcance</code> de cada publicación, promediado y ponderado por seguidores cuando hay varias cuentas.',
+   d:'De las publicaciones que estuvieron bajo seguimiento nuestro.',
+   ojo:'Es un <i>blended rate</i>: cuando una pieza se viraliza el alcance supera a los seguidores y el número se dispara. Sobre {TOPE} se marca y no encabeza rankings.'},
+  {n:'Engagement declarado', g:'rendimiento',
+   f:'Se toma tal cual viene en la columna Engagement de la planilla de scouting.',
+   d:'Lo declara quien armó la lista, no lo medimos nosotros.',
+   ojo:'No entra en ninguna estadística. Hay valores imposibles en la fuente, así que se lee como referencia y nada más.'},
+  {n:'Likes y comentarios promedio', g:'rendimiento',
+   f:'Promedio por publicación de la cuenta, ponderado por seguidores si hay varias.',
+   d:'De la medición de cada cuenta.',
+   ojo:'En la plantilla también aparecen por cada mil seguidores, que es la forma justa de comparar tamaños distintos.'},
+  {n:'Audiencia femenina y Chile', g:'audiencia',
+   f:'Porcentaje de la audiencia, ponderado por seguidores entre las cuentas de la persona.',
+   d:'De la composición de audiencia medida.',
+   ojo:'Solo existe para los perfiles medidos. Los de scouting van en blanco.'},
+  {n:'Alcance esperado por pieza', g:'proyección',
+   f:'<code>seguidores de cada red × alcance por pieza de esa red</code>, sumado.',
+   d:'El alcance por pieza sale de nuestras campañas: {IG} de los seguidores en Instagram y {TT} en TikTok.',
+   ojo:'Es una expectativa, no una promesa. Se puede cambiar arriba y todo se recalcula.'},
+  {n:'EMV', g:'plata',
+   f:'<code>impresiones × {EMVIMP}</code>.',
+   d:'Ese valor por impresión salió constante en las {NP} piezas que tenemos medidas.',
+   ojo:'EMV es valor equivalente en publicidad, no plata que entra a la caja. Sirve para comparar, no para facturar.'},
+  {n:'EMV por seguidor', g:'plata',
+   f:'<code>EMV generado ÷ seguidores de quienes participaron</code>, por categoría.',
+   d:'De las campañas cargadas.',
+   ojo:'Responde "cuánto rinde cada seguidor que contrato". Por eso un nano le gana a un celebrity aunque genere menos EMV total.'},
+  {n:'Impresiones por seguidor', g:'proyección',
+   f:'<code>impresiones de la pieza ÷ seguidores de la cuenta</code>.',
+   d:'Una fila por publicación medida.',
+   ojo:'Es la variable con la que se arma la campana: es lo único incierto, porque el EMV por impresión es constante.'},
+  {n:'Tasa de activación', g:'operación',
+   f:'<code>perfiles que publicaron ÷ perfiles invitados</code>.',
+   d:'De las campañas cargadas: hoy {ACT}.',
+   ojo:'Es la palanca más barata que tiene la agencia: subirla no cuesta plata, cuesta elegir mejor y hacer seguimiento.'},
+  {n:'Rinde vs lo esperado para su tamaño', g:'rendimiento',
+   f:'Se ajusta una recta entre <code>ln(seguidores)</code> y <code>ln(engagement)</code> de toda la base medida, y se divide el engagement real por el que esa recta predice.',
+   d:'Las cuentas medidas con engagement confiable.',
+   ojo:'×1 es "rinde lo normal para su tamaño". Es el indicador que decide el duelo, porque no premia al más grande.'},
+  {n:'Centro y factor de dispersión', g:'estadística',
+   f:'Se toma el <b>logaritmo</b> de los datos, se calculan su media (μ) y su desviación (σ), y se vuelve: centro = <code>e^μ</code>, factor = <code>e^σ</code>.',
+   d:'El corte de datos que estés mirando en Estadística.',
+   ojo:'Se usa el logaritmo porque los datos están torcidos a la derecha: una media normal daría un límite inferior negativo, que es imposible.'},
+  {n:'68% del universo', g:'estadística',
+   f:'<code>centro ÷ factor</code> hasta <code>centro × factor</code>. En logaritmos es μ±1σ.',
+   d:'El mismo corte.',
+   ojo:'En escala logarítmica las bandas se multiplican y se dividen, no se suman y se restan.'},
+  {n:'Tarifario sugerido', g:'plata',
+   f:'Se invierte la distribución: <code>alcance = e^(μ − z·σ)</code> con la z de la confianza elegida, y ese alcance se pasa a pesos con el EMV por impresión.',
+   d:'Las piezas medidas de esa categoría.',
+   ojo:'Subir la confianza baja el precio máximo. Eso es el precio de la certeza, no un error.'},
+  {n:'Punto de equilibrio', g:'plata',
+   f:'<code>costo ÷ (seguidores × piezas × {EMVIMP})</code>: el alcance mínimo, sobre los seguidores, para que el EMV cubra lo pagado.',
+   d:'Lo que escribas como costo, más el benchmark.',
+   ojo:'El percentil que aparece al lado es, directamente, la probabilidad de no recuperar el costo.'},
+  {n:'Retorno esperado (ROI en EMV)', g:'plata',
+   f:'<code>EMV esperado ÷ costo</code>.',
+   d:'Proyección con el benchmark y el costo que escribas.',
+   ojo:'Está en EMV, no en ventas. Un ×3 en EMV no es un ×3 en facturación.'},
+  {n:'Ficha de envío lista', g:'operación',
+   f:'Tiene <b>RUT y dirección</b> cargados.',
+   d:'De la planilla de scouting o de lo que complete el equipo.',
+   ojo:'Es el número que decide si podemos despachar sin escribirle a la persona. Hoy es el cuello de botella real.'},
+];
+export const gloPintar = () => {
+  const q = sinAc(($('gloQ')?.value || '').trim());
+  const T = {tope: pf(CFG.er_tope,0), ig: p0(CFG.imp_seg_INSTA), tt: p0(CFG.imp_seg_TIK_TOK),
+    emvimp: clp(CFG.emv_imp), np: B.n_posts, act: p0(CFG.activacion)};
+  const rell = t => t.replace('{TOPE}', T.tope).replace('{IG}', T.ig).replace('{TT}', T.tt)
+    .replace(/\{EMVIMP\}/g, T.emvimp).replace('{NP}', T.np).replace('{ACT}', T.act);
+  const ver = GLOSARIO.filter(g => !q ||
+    sinAc([g.n, g.g, g.f, g.d, g.ojo].join(' ')).includes(q));
+  $('gloSalida').innerHTML = ver.length ? `<div class="glo">
+    ${ver.map((g,i) => `<div class="gloit" style="--i:${Math.min(i,10)}">
+      <div class="glocab"><b>${esc(g.n)}</b><span class="e">${esc(g.g)}</span></div>
+      <div class="glof">${rell(g.f)}</div>
+      <div class="glod"><span>De dónde sale</span>${rell(g.d)}</div>
+      <div class="gloojo"><span>Ojo</span>${rell(g.ojo)}</div>
+    </div>`).join('')}</div>`
+    : '<p class="nota" style="margin:8px 0 0">Ninguna métrica calza con eso.</p>';
+};
+
+
+/* ================= EXPORTAR MIS DATOS =================
+   Todo lo que el equipo trabaja —ediciones de la plantilla, altas a mano, campañas, propuestas de
+   scouting, análisis de audiencia— vive en el localStorage del navegador, y el localStorage está
+   atado al dominio desde el que se abre el Radar. El día que el Radar cambie de dirección ese
+   trabajo no viaja solo: acá sale en un JSON versionado para volver a entrarlo del otro lado. */
+const EXP_FORMATO = 'radar-datos-locales';
+const EXP_VERSION = 1;
+// Lo único que no viaja: las preferencias de este aparato. El tema, el sonido y la entrada son de
+// quien está sentado acá, no del trabajo, y cada navegador las vuelve a elegir.
+const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_modo'];
+
+// Las claves de trabajo que hay guardadas ahora mismo. La regla es el prefijo y no una lista
+// escrita a mano: así entran solas las dinámicas (radar_aud_<id>|<red>) y las que se agreguen
+// después, que es justo lo que no hay que olvidarse de exportar.
+const expClaves = () => {
+  try { return Object.keys(localStorage)
+    .filter(k => k.startsWith('radar_') && !EXP_DISPOSITIVO.includes(k)).sort(); }
+  catch(e) { return []; }
+};
+
+// El valor va crudo, el string tal cual como está guardado: nada de JSON.parse acá. Si una clave
+// quedó corrupta se exporta corrupta igual —perderla sería peor— y del otro lado se decide.
+export const expPaquete = () => {
+  const claves = {};
+  expClaves().forEach(k => {
+    const v = store.getTexto(k); if (v !== null) claves[k] = v;
+  });
+  return {formato: EXP_FORMATO, version: EXP_VERSION, exportado: new Date().toISOString(), claves};
+};
+export const expTexto = () => JSON.stringify(expPaquete(), null, 2);
+export const expArchivo = () => `radar-mis-datos-${hoyISO()}.json`;
+
+// Cuántas cosas hay de cada tipo, para mostrarlo antes de exportar. Lo que no se puede leer cuenta
+// cero —el resumen es orientativo—, pero igual viaja entero en el paquete.
+const expCuenta = k => { const v = store.get(k, null);
+  return v && typeof v === 'object' ? Object.keys(v).length : 0; };
+export const expResumen = () => ({
+  ediciones:  expCuenta('radar_edits'),
+  altas:      expCuenta('radar_manuales'),
+  campanas:   expCuenta('radar_campanas'),
+  propuestas: expCuenta('radar_propuestas'),
+  audiencias: expClaves().filter(k => k.startsWith('radar_aud_')).length,
+  claves:     expClaves().length,
+});
+
+// Las cuatro cifras que cuentan el trabajo. Son cuatro y no cinco a propósito: la grilla las
+// acomoda en una fila o en dos pares, y una quinta dejaría siempre un hueco. Los análisis de
+// audiencia se cuentan igual, pero en la línea de abajo.
+const EXP_FILAS = [
+  ['ediciones',  'Ediciones a la plantilla'],
+  ['altas',      'Creadores dados de alta a mano'],
+  ['campanas',   'Campañas armadas acá'],
+  ['propuestas', 'Propuestas de scouting'],
+];
+
+export const abrirExportar = () => {
+  const R = expResumen();
+  $('cmpbox').innerHTML = `${cabeceraModal('Exportar mis datos',
+      'Lo que guardaste en este navegador, en un archivo', {ancho: false})}
+    <div class="nfobody">
+      <p class="nota">Tu trabajo se guarda en este navegador y en esta dirección: no está en un
+        servidor. Si el Radar cambia de dirección, o si cambias de computador, no viaja solo.
+        Bájalo acá y lo volvemos a entrar del otro lado.</p>
+      ${R.claves === 0
+        ? `<p class="nota" style="margin-top:14px"><b>No hay nada guardado en este navegador
+             todavía.</b> El archivo se genera igual, pero sale vacío.</p>`
+        : `<div class="params">${EXP_FILAS.map(([k, lbl]) =>
+             `<div class="pr"><b>${nf(R[k])}</b><span>${esc(lbl)}</span></div>`).join('')}</div>
+           <p class="nota" id="expMas" style="margin-top:10px">Van también los
+             <b>${nf(R.audiencias)} análisis de audiencia</b> que cargaste y todo lo demás que
+             ajustaste acá: <b>${nf(R.claves)} claves</b> en total.</p>`}
+      <p class="nota" style="margin-top:14px"><b>El archivo puede incluir datos de contacto que
+        editaste: guárdalo en un lugar seguro y no lo compartas.</b></p>
+      <div class="fbtns" style="margin-top:16px;margin-bottom:0">
+        <button class="pbtn" id="expBajar">Descargar el archivo</button>
+        <button class="pbtn sec" id="expCopiar">Copiar al portapapeles</button>
+      </div>
+      <p class="nota" style="margin-top:10px">Si la descarga no llega —hay lugares donde está
+        bloqueada— copia el contenido y pégalo en un archivo de texto con ese mismo nombre.</p>
+    </div>`;
+  $('cmpw').classList.add('on'); sfx('abrir');
+  $('cmpbox').scrollTop = 0;
+  $('cmpX').onclick = cerrarDuelo;
+  $('expBajar').onclick = ev => {
+    const b = ev.target;
+    try {
+      const url = URL.createObjectURL(new Blob([expTexto()], {type: 'application/json'}));
+      const a = document.createElement('a');
+      a.href = url; a.download = expArchivo();
+      document.body.appendChild(a); a.click(); a.remove();
+      // soltar el objeto en el mismo tic cancela la descarga en algunos navegadores
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      b.textContent = '✓ Descargado'; sfx('listo');
+      setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
+    } catch(e) { b.textContent = 'No se pudo descargar'; }
+  };
+  // sin sonido, como el resto de los botones de copiar del Radar
+  $('expCopiar').onclick = ev => copiarBtn(ev.target, expTexto, {vuelta: 'Copiar al portapapeles'});
+};
+
+// Los listeners y lo fijo de la pantalla. main.js lo llama donde estaba este código.
+export const montarMas = () => {
+  $('pieCfg').innerHTML = `<b>Qué es "valor de referencia".</b> Es el número que sale medido de las
+    campañas cargadas — no una suposición. Si lo cambias, el campo queda marcado en amarillo para que
+    se sepa que ahí hay una decisión humana y no un dato.
+    <br><b>Se guarda en este navegador.</b> No viaja al archivo ni a la base: cada persona del equipo
+    puede tener sus propios supuestos sin pisarle los del resto. Si quieren un valor común para todos,
+    se fija en <code>datos_web.py</code> y queda en el archivo.
+    <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
+    <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
+    navegador — no hay archivos de audio — y también se recuerda acá.`;
+  USO.sesiones = (USO.sesiones || 0) + 1;
+  USO.ultima = hoyISO();
+  setInterval(sumarTiempoDeUso, 30000);
+  usoGuardar();
+  document.body.addEventListener('click', e => {
+    const b = e.target.closest('[data-quitaeq]');
+    if (!b) return;
+    EQUIPO = EQUIPO.filter((_,i) => i !== +b.dataset.quitaeq);
+    store.set('radar_equipo', EQUIPO);
+    sfx('menos'); pintarAudit();
+  });
+  $('gloQ').addEventListener('input', gloPintar);
+};
