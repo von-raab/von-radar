@@ -2,7 +2,6 @@
 // habla en primera persona y va señalando: cada paso ilumina el elemento del que habla y oscurece
 // el resto. Las respuestas se calculan al abrirlas, con lo que hay cargado.
 import { esc, sinAc, nf, kf, pf, p0, clp } from '../ui/formato.js';
-import { store } from '../ui/store.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
@@ -459,7 +458,7 @@ export const tutAbrir = async (modo) => {
   TUT_MODO = modo || 'pregunta'; PREG_I = -1;
   $('tutw').classList.add('on'); sfx('abrir');
   if (TUT_MODO === 'recorrido') { TUT_I = -1; await tutIr(0); } else pregPintar();
-  store.setTexto('radar_tut', '1'); };
+};
 export const tutCerrar = () => { $('tutw').classList.remove('on'); sfx('cerrar'); };
 
 // Los listeners del recorrido y la carita de Kal en el botón del header. main.js lo llama donde
