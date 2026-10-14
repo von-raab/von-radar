@@ -34,7 +34,7 @@ const pedir = async (ruta, { metodo = 'GET', token = ANON, apikey = ANON, cuerpo
     headers: { apikey, Authorization: `Bearer ${token}`, 'Content-Type': tipo, ...extra },
     body: cuerpo === undefined ? undefined : (tipo === 'application/json' ? JSON.stringify(cuerpo) : cuerpo),
   });
-  let datos = null;
+  let datos;
   const texto = await res.text();
   try { datos = texto ? JSON.parse(texto) : null; } catch { datos = texto; }
   return { status: res.status, ok: res.ok, datos };

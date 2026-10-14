@@ -15,7 +15,7 @@ export default [
     },
   },
   {
-    files: ['*.config.js', '*.config.mjs', 'pruebas/**'],
+    files: ['*.config.js', '*.config.mjs', 'pruebas/**', 'scripts/**', 'importador/**'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
