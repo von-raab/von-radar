@@ -1,51 +1,40 @@
-// Radar Von-Raab: el arranque y las vistas que todavía viven acá, en un módulo ES. La lógica pura
-// está en calculo/, los helpers compartidos en ui/ y el estado compartido (P, CFG, F, USO…) en
-// estado.js. Desde S14, home, creadores, ficha, duelo y el alta y el editor están en vistas/; las
-// demás se separan en S15. Ver "Estructura" en CLAUDE.md.
+// Radar Von-Raab: el arranque, la navegación (irA, el menú Más), las preferencias de tema y de
+// entrada, y la entrada animada, en un módulo ES. La lógica pura está en calculo/, los helpers
+// compartidos en ui/, el estado compartido (P, CFG, F, USO…) en estado.js y cada pantalla en
+// vistas/. Ver "Estructura" en CLAUDE.md.
 // Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
 // import con `as` no llega al eval con el nombre nuevo.
-import { KAL } from './ui/kal.js';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from './ui/formato.js';
-import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
+
+import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
+import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { copiarBtn } from './ui/copiar.js';
-import { cabeceraModal } from './ui/modal.js';
 import { $ } from './ui/dom.js';
-import { RED, logo } from './ui/redes.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
-import { tend, flecha } from './ui/tendencias.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones } from './ui/acciones.js';
-import { tramoDe, EDADES, TRAMO_ORDEN, TRAMO_LBL } from './calculo/personas.js';
+import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
-import { Phi, mediana, logStats, ajusteLineal } from './calculo/estadistica.js';
-// proyectar se importa con otro nombre: acá proyectar() es la de Crear campaña, que lee la pantalla.
-import { segFactor, proyectar as proyectarCon } from './calculo/proyeccion.js';
-import { costoDe, seleccionar, SC_TOPE_CANJE } from './calculo/scouting.js';
-import { FORMULAS, evaluar } from './calculo/formulas.js';
-import { D, M, B, P, PID, CFG, CFG_DEF, F, USO, cfgGuardar, cfgEnRango, cfgRestablecer, recalcER,
-  erRank, fitER, invalidarFitER, erEsperado, alcEsp, prepararPersona, agregarPersona, usoGuardar,
-  cpsLeer, cpsGuardar, HOY, estadoCamp, todasCampanas } from './estado.js';
-import { carta, ciudadesTop, sincronizarTags, filtrar, render, primeraPagina,
-  montarCreadores } from './vistas/creadores.js';
+import { Phi, mediana, logStats } from './calculo/estadistica.js';
+import { SC_TOPE_CANJE } from './calculo/scouting.js';
+import { D, M, B, P, PID, CFG, F, USO, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
+  usoGuardar, cpsLeer } from './estado.js';
+import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, montarFicha } from './vistas/ficha.js';
-import { CMP, abrirDuelo, cerrarDuelo, montarDuelo } from './vistas/duelo.js';
-import { persDe, manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit,
-  abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
-import { homeTot, pintarHome, inventarioHTML, montarHome } from './vistas/home.js';
-import { VARS, N_BASE, Z, dispersion, rangoPlot, EST_ST, GRAF_N, NFO, grafico, engancharGraficos, teoriaHTML, zDe, pintarEst,
-  montarEstadistica } from './vistas/estadistica.js';
+import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
+import { manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
+import { pintarHome, montarHome } from './vistas/home.js';
+import { dispersion, rangoPlot, EST_ST, GRAF_N, NFO, grafico, engancharGraficos, teoriaHTML, zDe,
+  pintarEst, montarEstadistica } from './vistas/estadistica.js';
 import { repCampana, repCartera, repCostos, tabla, montarReportes } from './vistas/reportes.js';
-import { formCalc, pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla,
-  abrirExportar, expPaquete, expTexto, expArchivo, expResumen, montarMas } from './vistas/mas.js';
+import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, expPaquete, expTexto,
+  expArchivo, expResumen, montarMas } from './vistas/mas.js';
 import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
-import { SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar, scVerPropuesta,
-  pintarScout, montarScouting } from './vistas/scouting.js';
-import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme,
-  abrirAudiencia, montarAudiencia } from './vistas/audiencia.js';
-
+import { SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
+  scVerPropuesta, pintarScout, montarScouting } from './vistas/scouting.js';
+import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme, abrirAudiencia,
+  montarAudiencia } from './vistas/audiencia.js';
 
 /* ================= LAS VISTAS DE vistas/ =================
    Cada una engancha sus listeners y pinta lo fijo en su montar…(), igual que el sonido (en
@@ -317,5 +306,7 @@ if (import.meta.env.MODE === 'test') void [D, carta, filtrar, CMP, abrirDuelo, m
   ER_BASE, erBase, erPercentil, aRellenarRedes, aInforme, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto,
   scAlcance, scProponer, scPintar, scVerPropuesta, EST_ST, GRAF_N, NFO, grafico, engancharGraficos,
   teoriaHTML, zDe, dispersion, rangoPlot, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
-  expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG];
+  expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
+  ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
+  alcEsp, cpsLeer, abrir, invalidarCachesER];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

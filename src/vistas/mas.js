@@ -1,6 +1,6 @@
 // "Más": Configuración y fórmulas editables, glosario de métricas, auditoría y uso, despacho y
 // exportar los datos locales. Lo configurable (CFG) vive en estado.js; acá se edita y se guarda.
-import { esc, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from '../ui/formato.js';
+import { esc, sinAc, nf, pf, p0, clp, numCL } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
 import { copiarBtn } from '../ui/copiar.js';
@@ -70,7 +70,7 @@ export const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
 // evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
 export const formCalc = (k, vals) => {
   try { return formEval(k, vals); }
-  catch(e) { const g = FORM[k]; FORM[k] = FORM_DEF[k].expr;
+  catch { const g = FORM[k]; FORM[k] = FORM_DEF[k].expr;
     try { return formEval(k, vals); } finally { FORM[k] = g; } }
 };
 
@@ -459,7 +459,7 @@ const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_
 const expClaves = () => {
   try { return Object.keys(localStorage)
     .filter(k => k.startsWith('radar_') && !EXP_DISPOSITIVO.includes(k)).sort(); }
-  catch(e) { return []; }
+  catch { return []; }
 };
 
 // El valor va crudo, el string tal cual como está guardado: nada de JSON.parse acá. Si una clave
@@ -536,7 +536,7 @@ export const abrirExportar = () => {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       b.textContent = '✓ Descargado'; sfx('listo');
       setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
-    } catch(e) { b.textContent = 'No se pudo descargar'; }
+    } catch { b.textContent = 'No se pudo descargar'; }
   };
   // sin sonido, como el resto de los botones de copiar del Radar
   $('expCopiar').onclick = ev => copiarBtn(ev.target, expTexto, {vuelta: 'Copiar al portapapeles'});
