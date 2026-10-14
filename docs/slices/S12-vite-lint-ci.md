@@ -1,0 +1,48 @@
+# S12 — Vite, ESLint, Vitest y CI (sin dividir el código todavía)
+
+**Ola B · P0 · Rama:** `s12-vite-ci` · **Requiere:** S9, S10 y S11 mergeados · **Paralelo con:** nada
+
+> **Prompt para Conductor:**
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S12-vite-lint-ci.md`, y ejecuta el slice S12. **Cero cambios de comportamiento**: los E2E existentes deben pasar contra el build. El plan ya está aprobado; no hace falta diseño previo.
+
+## Qué hacer
+1. **Vite** con versiones fijadas y lockfile.
+   - `index.html` queda solo con el esqueleto HTML.
+   - El CSS pasa a `src/estilos/radar.css`.
+   - El JS pasa a `src/main.js` como módulo ES. Se quita el envoltorio IIFE, porque el módulo ya aísla.
+   - Los datos pasan a `src/datos/datos.json`, importados.
+   - Las poses de Kal.AI pasan a `src/ui/kal.js`.
+   - La línea 1, el esqueleto del artifact, no es código del Radar: no se migra.
+2. **Build de un solo archivo** con `vite-plugin-singlefile`. `npm run build` → `dist/index.html`, publicable en el
+   artifact mientras no exista hosting con login.
+3. **Puente de pruebas sin inyección.**
+   - Hoy `abrirRadar` inyecta `window.__radar = src => eval(src)` con `page.route`.
+   - Reemplázalo por un puente que exista **solo en el build de pruebas** (`vite build --mode test`): al final de
+     `main.js`, `if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);`.
+   - Con `minify: false` en modo test, el bundler no renombra las variables de un ámbito con eval directo.
+   - **Verifica** que `enRadar` siga viendo `P`, `tramoDe`, etc. Si no las ve, elige otra técnica y documéntala.
+   - El build de producción **no** debe contener `__radar` ni `eval`: agrega un test que lo compruebe.
+4. **Playwright** apunta a `vite preview` del build de test. Conserva el puerto `CONDUCTOR_PORT+1` y el fallback a un
+   puerto libre.
+5. **ESLint** (flat config): reglas recomendadas + `no-undef` (error) + `no-unused-vars` (warn).
+   - `npm run lint` sin errores.
+   - Reporta en el PR cuántos warnings quedan; los atacan S13–S15.
+6. **Vitest** configurado, con un test de humo (por ejemplo `tramoDe` importado de `main.js` si se puede, o un helper
+   trivial).
+7. **CI** en `.github/workflows/ci.yml`, en cada PR y en `main`:
+   - Node fijado (`.nvmrc`), `npm ci`, `lint`, `vitest run`, `playwright install --with-deps chromium`, build de test
+     y E2E.
+   - **Sin subir trazas, capturas ni reportes de Playwright como artifacts**: pueden contener datos personales.
+     Configura `trace: 'off'` y `screenshot: 'off'` en CI.
+8. **Actualiza `CLAUDE.md`:** estructura, comandos (`dev`, `build`, `test`, `lint`), puente de pruebas y cómo publicar
+   el artifact desde `dist/index.html`.
+
+## Criterios de aceptación
+- [ ] `npm run build` → `dist/index.html` de un solo archivo. Abierto, se ve y funciona igual que el `index.html` de `main`.
+- [ ] Los 110+ E2E pasan contra el build de test, sin cambiar ninguna aserción.
+- [ ] El build de producción no contiene `__radar` ni `eval(`, y hay un test que lo comprueba.
+- [ ] `npm run lint` y `npx vitest run` en verde. La CI corre en el PR y queda en verde.
+- [ ] `CLAUDE.md` refleja la nueva estructura.
+
+## Riesgo de conflicto
+Alto con cualquier rama abierta que toque `index.html`. Se lanza solo, con la ola A mergeada.
