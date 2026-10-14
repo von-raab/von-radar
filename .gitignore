@@ -1,3 +1,12 @@
 node_modules/
 test-results/
 playwright-report/
+
+# Secretos: solo se versiona el ejemplo, nunca los valores.
+.env
+.env.*
+!.env.example
+
+# Estado local de la CLI de Supabase.
+supabase/.temp/
+supabase/.branches/

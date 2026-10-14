@@ -1,0 +1,89 @@
+# Pruebas de la base: migraciones, seed y RLS.
+#
+# Va aparte de la CI del frontend (`ci.yml`, de S12) a propósito: son dos cosas
+# que fallan por motivos distintos y conviene leerlas por separado.
+#
+# Acá sí hay Docker, así que corre el stack real de Supabase. En una máquina sin
+# Docker, lo más parecido es `herramientas/rls-local/correr.sh`.
+
+name: Base de datos (RLS)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  rls:
+    name: Migraciones, seed y RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # La CLI de Supabase es una devDependency, así que la versión la fija el
+      # lockfile y es la misma que se usa a mano.
+      - run: npm ci
+
+      - name: Levantar Supabase (aplica migraciones y seed)
+        run: npx supabase start
+
+      # Que el seed y las migraciones se puedan volver a aplicar de cero.
+      - name: supabase db reset
+        run: npx supabase db reset
+
+      - name: Pruebas de RLS
+        run: npx supabase test db
+
+      - name: Advisors de seguridad
+        run: npx supabase db advisors --local --type security --level info --fail-on warn
+
+      - name: Advisors de rendimiento
+        run: npx supabase db advisors --local --type performance --level warn --fail-on error
+
+      - name: Lint de la base
+        run: npx supabase db lint --local --schema public,private --fail-on warning
+
+      - name: Diagnóstico si algo falló
+        if: failure()
+        run: npx supabase status || true
+
+  secretos:
+    name: Nada de claves en el repo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Ningún .env versionado
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "Hay un .env versionado. Sácalo del repo y rota esa clave."
+            exit 1
+          fi
+
+      - name: El .env.example no trae valores
+        run: |
+          if grep -E '^[A-Z_]+=.+' .env.example; then
+            echo ".env.example tiene que traer solo los nombres, sin valores."
+            exit 1
+          fi
+
+      # Formato de las claves de Supabase y de los JWT. Se mira todo lo
+      # versionado menos `index.html`, que lleva imágenes en base64 y daría
+      # falsos positivos (ese archivo lo cubre S23, que es quien saca los datos
+      # personales del repo).
+      - name: Ninguna clave de Supabase suelta
+        run: |
+          archivos=$(git ls-files | grep -v '^index.html$')
+          if printf '%s\n' "$archivos" | xargs grep -nIE 'sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}' ; then
+            echo "Parece haber una clave en el repo. Sácala y rótala."
+            exit 1
+          fi
