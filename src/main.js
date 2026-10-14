@@ -7,6 +7,7 @@ import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.j
 import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
 import { store } from './ui/store.js';
 import { copiarBtn } from './ui/copiar.js';
+import { cabeceraModal } from './ui/modal.js';
 import { rutValido } from './calculo/rut.js';
 import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER } from './calculo/personas.js';
 import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -829,10 +830,8 @@ const abrirDuelo = () => {
   if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
   USO.duelos = (USO.duelos || 0) + 1; usoGuardar();
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>El duelo</h3>
-      <div class="de">Fila por fila, con los números reales de la base. Gana quien tiene el mejor
-        dato; el veredicto se decide con los indicadores por seguidor.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal('El duelo', `Fila por fila, con los números reales de la base. Gana quien tiene el mejor
+        dato; el veredicto se decide con los indicadores por seguidor.`)}
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = cerrarDuelo;
@@ -1020,11 +1019,9 @@ manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^
 
 const abrirAlta = () => {
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Agregar creador a mano</h3>
-      <div class="de">Para el que llegó por Instagram, por un contacto o por scouting de la calle,
+    ${cabeceraModal('Agregar creador a mano', `Para el que llegó por Instagram, por un contacto o por scouting de la calle,
         y todavía no está en ninguna planilla. Queda guardado en este navegador y se puede
-        exportar para subirlo a la base.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+        exportar para subirlo a la base.`)}
     <div class="nfobody">
       <div class="campos alta">
         ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo]) => `<label>
@@ -1236,10 +1233,8 @@ const abrirEditor = id => {
   const val = k => e[k] != null ? e[k] : '';
   const orig = k => edOrig(p, k);
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Editar la plantilla de ${esc(p.u)}</h3>
-      <div class="de">Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
-        dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
+        dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
     <div class="nfobody">
       <div class="edfoto">
         <div class="edprev" id="edPrev">${(e.foto || p.foto)
@@ -2203,10 +2198,8 @@ const pintarNoti = () => {
 };
 const abrirNoti = () => {
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Publicar una noticia</h3>
-      <div class="de">Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio
-        de agencia. Queda visible para quien abra el Home.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal('Publicar una noticia', `Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio
+        de agencia. Queda visible para quien abra el Home.`)}
     <div class="nfobody">
       <div class="campos alta">
         <label><span class="eyebrow">Tipo</span><select id="nt_tipo">
@@ -3252,9 +3245,7 @@ const abrirNfo = tipo => {
   if (!NFO[tipo]) return;
   const D = NFO[tipo]();
   if (!D) return;
-  $('nfobox').innerHTML = `<div class="nfotop">
-      <div><h3>${esc(D.tit)}</h3><div class="de">${esc(D.de)}</div></div>
-      <button class="cerrar" id="nfoX" aria-label="Cerrar">✕</button></div>
+  $('nfobox').innerHTML = `${cabeceraModal(esc(D.tit), esc(D.de), {idCerrar: 'nfoX', ancho: false})}
     <div class="nfobody">${D.body}</div>`;
   $('nfow').classList.add('on'); sfx('abrir');
   $('nfobox').scrollTop = 0;
@@ -4380,10 +4371,8 @@ const EXP_FILAS = [
 
 const abrirExportar = () => {
   const R = expResumen();
-  $('cmpbox').innerHTML = `<div class="nfotop">
-      <div><h3>Exportar mis datos</h3>
-        <div class="de">Lo que guardaste en este navegador, en un archivo</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+  $('cmpbox').innerHTML = `${cabeceraModal('Exportar mis datos',
+      'Lo que guardaste en este navegador, en un archivo', {ancho: false})}
     <div class="nfobody">
       <p class="nota">Tu trabajo se guarda en este navegador y en esta dirección: no está en un
         servidor. Si el Radar cambia de dirección, o si cambias de computador, no viaja solo.
@@ -4531,9 +4520,7 @@ $('scSalvar').onclick = () => {
 $('scGuardadas').onclick = () => {
   const l = scLeer();
   $('cmpbox').innerHTML = `
-    <div class="nfotop"><div style="flex:1"><h3>Propuestas guardadas</h3>
-      <div class="de">Quedan en este navegador. Al abrir una se vuelve a cargar el brief.</div></div>
-      <button class="cerrar" id="cmpX" aria-label="Cerrar">✕</button></div>
+    ${cabeceraModal('Propuestas guardadas', 'Quedan en este navegador. Al abrir una se vuelve a cargar el brief.')}
     <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}">
         <span class="nm"><b>${esc(x.cli || 'Sin cliente')}${x.camp ? ' · '+esc(x.camp) : ''}</b>
           <span>${x.ids.length} creadores · ${esc(x.fecha)}</span></span>
