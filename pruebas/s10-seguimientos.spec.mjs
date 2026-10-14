@@ -153,3 +153,33 @@ test('abrir una propuesta guardada recalcula la nota con su propio brief', async
   expect(r.trasCambiar).toContain('Cambiaste el brief: vuelve a proponer');
   expect(errores).toEqual([]);
 });
+
+// 10.7 — cerrar el riesgo residual de la migración de engagement (S3)
+test('el engagement nuevo se guarda con coma decimal, fuera del alcance de la migración', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    abrirAlta();
+    $('ma_u').value = 'creadorades10'; $('ma_seg').value = '12000'; $('ma_er').value = '0.8';
+    $('maGuardar').onclick();
+    const alta = manLeer().find(m => m.u === 'creadorades10');
+
+    const p = P.find(x => !x.manual);
+    abrirEditor(p.id);
+    $('ed_erpct').value = '4.5';
+    $('edGuardar').onclick();
+    const edicion = editLeer()[p.id];
+
+    // lo que convertiría la migración radar_er_v2: solo toca dígitos con punto decimal
+    const laMigracionLoToca = t => /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(String(t).trim());
+    return {alta: alta.er, edicion: edicion.erpct,
+      tocaElAlta: laMigracionLoToca(alta.er), tocaLaEdicion: laMigracionLoToca(edicion.erpct),
+      leeElAlta: erDesdePct(alta.er), leeLaEdicion: erDesdePct(edicion.erpct)};
+  });
+  expect(r.alta).toBe('0,8');
+  expect(r.edicion).toBe('4,5');
+  expect(r.tocaElAlta).toBe(false);
+  expect(r.tocaLaEdicion).toBe(false);
+  expect(r.leeElAlta).toBeCloseTo(0.008, 10);
+  expect(r.leeLaEdicion).toBeCloseTo(0.045, 10);
+  expect(errores).toEqual([]);
+});

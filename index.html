@@ -2950,6 +2950,15 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
 // Un negativo o algo que no sea un número da null.
 const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
   return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
+// Lo que se guarda lleva siempre coma decimal: la migración radar_er_v2 solo convierte valores
+// escritos con punto, así que un engagement nuevo no puede volver a reinterpretarse aunque la
+// migración llegara a correr otra vez. Por eso "4" queda como "4,0".
+const erGuardable = t => {
+  const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
+  if (!/^\d*\.?\d+$/.test(s)) return String(t ?? '');
+  const [ent, dec] = s.split('.');
+  return (ent || '0') + ',' + (dec || '0');
+};
 // Bajo el campo de engagement se va mostrando cómo se lee lo escrito ("0.8" → 0,8%), con los
 // decimales que se escribieron, para que nadie guarde un 80 % creyendo que puso 0,8 %.
 const erLectura = t => {
@@ -3084,6 +3093,7 @@ const abrirAlta = () => {
     if (!m.u || !m.seg) { $('maAviso').innerHTML =
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.'; return; }
     if (m.er && erDesdePct(m.er) == null) { $('maAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (m.er) m.er = erGuardable(m.er);
     const u = m.u.replace(/^@/,'');
     // Se compara normalizado (igual que la fusión) y contra todas las redes: "Foo" ya está si
     // la base tiene "foo", y también si ese usuario solo aparece en otra de sus cuentas.
@@ -3357,6 +3367,7 @@ const abrirEditor = id => {
       return;
     }
     if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
     const antes = EDITS[id];
     // Si no quedó ningún campo, no hay nada editado: se borra la edición en vez de guardar solo
     // la fecha, que dejaría a la persona contada como editada y con "Borrar todo lo editado".
