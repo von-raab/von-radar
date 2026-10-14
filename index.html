@@ -4920,6 +4920,9 @@ document.body.addEventListener('click', e => {
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
 let SC_SEL = [];            // ids elegidos, en orden
 let SC_TRAMOS = new Set();
+// El brief con el que se armó SC_SEL. Si el de la pantalla ya no es ese, la nota deja de
+// desglosar una selección que no le corresponde y pide volver a proponer.
+let SC_BRIEF = null;
 const SC_KEY = 'radar_propuestas';
 const scLeer = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '[]'); }
                        catch(e) { return []; } };
@@ -4932,6 +4935,8 @@ const scBrief = () => ({
   pz: Math.max(1, +$('scPz').value || 1), soloDesp: $('scSoloDesp').checked,
   tramos: [...SC_TRAMOS],
 });
+// dos briefs son el mismo si piden lo mismo: las categorías son un Set, así que van ordenadas
+const scClave = B2 => JSON.stringify({...B2, tramos: [...B2.tramos].sort()});
 // lo que se le paga a un creador: su tarifa declarada, o el costo por creador de Ajustes
 const scCosto = p => (p.contacto?.tarifa || CFG.costo_creador || 0);
 const scAlcance = p => alcEsp(p) || 0;
@@ -4957,7 +4962,7 @@ const scProponer = () => {
   const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
   const porPeso = p => puntaje(p) / scCosto(p);
   SC_SEL = [];
-  let gasto = 0, nPagados = 0;
+  let gasto = 0;
   if (B2.pres > 0) {
     // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
     const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
@@ -4967,7 +4972,6 @@ const scProponer = () => {
       gasto += c; SC_SEL.push(p.id);
       if (SC_SEL.length >= SC_TOPE) break;
     }
-    nPagados = SC_SEL.length;
     // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
     // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
     const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
@@ -4982,17 +4986,26 @@ const scProponer = () => {
       if (SC_SEL.length >= SC_TOPE_CANJE) break;
     }
   }
+  SC_BRIEF = scClave(B2);
+  scNotaDe(B2);
+  scPintar(); sfx('listo');
+};
+// La nota de arriba se arma con el brief que se le pasa y no con el que quedó de la vez
+// anterior: al abrir una propuesta guardada los conteos tienen que ser los suyos.
+// Cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí).
+const scNotaDe = B2 => {
+  const cand = scCandidatos(B2);
+  const sinFicha = cand.filter(p => !p.ficha_envio).length;
+  const nPagados = SC_SEL.map(id => P.find(x => x.id === id))
+    .filter(p => p && scCosto(p) > 0).length;
   // con presupuesto y ningún pagado, se dice por qué: o no alcanza, o nadie tiene tarifa
   const porQueNinguno = !cand.some(p => scCosto(p) > 0)
     ? ' Ninguno de los que calzan tiene tarifa cargada.'
     : ' El presupuesto no alcanza para ninguna tarifa.';
-  // cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí)
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
     <span id="scDesglose"></span>${B2.pres > 0 && !nPagados ? porQueNinguno : ''}
-    ${cand.filter(p => !p.ficha_envio).length
-      ? `<br><b>${nf(cand.filter(p => !p.ficha_envio).length)}</b> de los que calzan no tienen
+    ${sinFicha ? `<br><b>${nf(sinFicha)}</b> de los que calzan no tienen
          ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
-  scPintar(); sfx('listo');
 };
 const scPintar = () => {
   const B2 = scBrief();
@@ -5001,7 +5014,9 @@ const scPintar = () => {
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
   // la nota es la de la última propuesta; guardar o limpiar la reemplazan.
   const desglose = $('scDesglose');
-  if (desglose) {
+  if (desglose && SC_BRIEF && scClave(B2) !== SC_BRIEF) {
+    desglose.textContent = ' Cambiaste el brief: vuelve a proponer.';
+  } else if (desglose) {
     const nPag = ps.filter(p => scCosto(p) > 0).length;
     const gasto = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
     desglose.innerHTML = B2.pres > 0
@@ -6595,7 +6610,7 @@ $('masw').addEventListener('click', e => {
 });
 $('gloQ').addEventListener('input', gloPintar);
 $('scProponer').onclick = scProponer;
-$('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear();
+$('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null;
   document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
   $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
 $('scVer').onclick = scVerPropuesta;
@@ -6641,10 +6656,14 @@ document.body.addEventListener('click', e => {
     $('scPres').value = x.pres || 0; $('scPz').value = x.pz || 1;
     $('scMin').value = x.min || 0; $('scComuna').value = x.comuna || '';
     $('scNicho').value = x.nicho || ''; $('scRed').value = x.red || '';
+    $('scSoloDesp').checked = !!x.soloDesp;
     SC_TRAMOS = new Set(x.tramos || []);
     document.querySelectorAll('[data-sctramo]').forEach(b =>
       b.setAttribute('aria-pressed', String(SC_TRAMOS.has(b.dataset.sctramo))));
-    SC_SEL = x.ids; cerrarDuelo(); scPintar(); sfx('listo'); }
+    SC_SEL = x.ids;
+    // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
+    const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
+    cerrarDuelo(); scPintar(); sfx('listo'); }
 });
 $('bLista').onclick = e => {
   const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';

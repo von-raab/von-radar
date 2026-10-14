@@ -122,3 +122,34 @@ test('el alcance usa el total de seguidores editado, repartido entre las cuentas
   expect(r.vuelta).toEqual(r.antes);
   expect(errores).toEqual([]);
 });
+
+// 10.6 — propuesta guardada con textos de la anterior
+test('abrir una propuesta guardada recalcula la nota con su propio brief', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    const armar = (cli, min, soloDesp) => {
+      $('scCli').value = cli; $('scCamp').value = '';
+      $('scMin').value = String(min); $('scPres').value = '0'; $('scPz').value = '1';
+      $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
+      $('scSoloDesp').checked = soloDesp;
+      SC_TRAMOS.clear();
+      scProponer();
+      const nota = $('scNota').textContent.replace(/\s+/g, ' ').trim();
+      $('scSalvar').onclick();                      // guardar borra la nota: se lee antes
+      return nota;
+    };
+    const a = armar('Cliente A', 100000, true);
+    const b = armar('Cliente B', 0, false);
+    // unshift deja la última primera: la de A quedó en el índice 1
+    $('scGuardadas').onclick();
+    document.querySelector('[data-scabrir="1"]').click();
+    const abierta = $('scNota').textContent.replace(/\s+/g, ' ').trim();
+    $('scMin').value = '0';                         // cambiar el brief sin volver a proponer
+    scPintar();
+    return {a, b, abierta, trasCambiar: $('scNota').textContent.replace(/\s+/g, ' ').trim()};
+  });
+  expect(r.a).not.toBe(r.b);                        // los dos briefs calzan con distinta gente
+  expect(r.abierta).toBe(r.a);
+  expect(r.trasCambiar).toContain('Cambiaste el brief: vuelve a proponer');
+  expect(errores).toEqual([]);
+});
