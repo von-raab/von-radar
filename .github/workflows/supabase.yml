@@ -58,6 +58,9 @@ jobs:
       - name: Advisors de seguridad
         run: npx supabase db advisors --local --type security --level warn --fail-on warn
 
+      - name: Advisors de rendimiento (informativo, no bloquea)
+        run: npx supabase db advisors --local --type performance --fail-on none
+
       - name: Pruebas de acceso por la API (Auth, Data API y Storage)
         run: node scripts/supabase-acceso-api.mjs
 
