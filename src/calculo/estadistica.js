@@ -50,7 +50,7 @@ export const mediana = arr => {
  * @returns {LogStats}
  */
 export const logStats = vals => {
-  const v = vals.filter(x => x != null && x > 0);
+  const v = /** @type {number[]} */ (vals.filter(x => x != null && x > 0));
   if (v.length < 3) return {n: v.length, corto: true, datos: v};
   const n = v.length;                      // acá n siempre es 3 o más: n-1 nunca es cero
   const lg = v.map(Math.log);

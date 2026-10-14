@@ -30,7 +30,8 @@
 export const segFactor = p => {
   if (!p.editado?.includes('seg') || p.cuentas.length < 2) return 1;
   const s = p.cuentas.reduce((a,c) => a + (c.seg||0), 0);
-  return (s > 0 && p.seg > 0) ? p.seg/s : 1;
+  const seg = p.seg || 0;
+  return (s > 0 && seg > 0) ? seg/s : 1;
 };
 
 /**

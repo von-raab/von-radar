@@ -15,6 +15,21 @@ export default [
     },
   },
   {
+    // calculo/ es lógica pura (PRD fase 2, §4): no depende de ui/, vistas/, datos/ ni main.js, y
+    // no toca el DOM ni el navegador. Lo que necesite de afuera lo recibe por parámetro.
+    files: ['src/calculo/**/*.js'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{
+        group: ['**/ui', '**/ui/**', '**/vistas', '**/vistas/**', '**/datos', '**/datos/**', '**/main.js'],
+        message: 'calculo/ no depende de ui/, vistas/, datos/ ni main.js: recibe lo que necesita por parámetro.',
+      }] }],
+      'no-restricted-globals': ['error',
+        ...['document', 'window', 'localStorage', 'sessionStorage', 'navigator', 'fetch'].map((name) => ({
+          name, message: 'calculo/ es lógica pura: sin DOM, sin navegador y sin red.',
+        }))],
+    },
+  },
+  {
     files: ['*.config.js', '*.config.mjs', 'pruebas/**'],
     languageOptions: { globals: { ...globals.node } },
   },
