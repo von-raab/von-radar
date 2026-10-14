@@ -1,7 +1,7 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -46,5 +46,16 @@ describe('números', () => {
     expect([clp(1234.4), clp(0), clp(null)]).toEqual(['$1.234', '—', '—']);
     expect([clpk(2500000), clpk(15400), clpk(999), clpk(0), clpk(null)])
       .toEqual(['$2,5M', '$15K', '$999', '—', '—']);
+  });
+});
+
+describe('numCL', () => {
+  test('lee a la chilena, a la inglesa y con un solo punto de miles', () => {
+    expect([numCL('1.234,5'), numCL('1234.5'), numCL('150.000'), numCL('1.234.567'), numCL('48,4867')])
+      .toEqual([1234.5, 1234.5, 150000, 1234567, 48.4867]);
+  });
+  test('ignora los espacios y no inventa un número donde no hay', () => {
+    expect(numCL(' 12 500 ')).toBe(12500);
+    expect([numCL(''), numCL(null), numCL('abc')].every(Number.isNaN)).toBe(true);
   });
 });

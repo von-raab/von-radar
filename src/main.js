@@ -5,7 +5,7 @@
 // Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
 // import con `as` no llega al eval con el nombre nuevo.
 import { KAL } from './ui/kal.js';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from './ui/formato.js';
 import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
 import { store } from './ui/store.js';
 import { copiarBtn } from './ui/copiar.js';
@@ -34,16 +34,6 @@ import { CMP, abrirDuelo, cerrarDuelo, montarDuelo } from './vistas/duelo.js';
 import { persDe, manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit,
   abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { homeTot, pintarHome, inventarioHTML, montarHome } from './vistas/home.js';
-
-// Lee un número escrito a la chilena (1.234,5), a la inglesa (1234.5) o con un solo punto de
-// miles (150.000). Un punto seguido de exactamente tres dígitos y sin coma es separador de miles.
-const numCL = s => {
-  s = String(s ?? '').trim().replace(/\s/g, '');
-  if (!s) return NaN;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  return parseFloat(s);
-};
 
 const bandera = iso => !iso || iso.length !== 2 ? '' :
   String.fromCodePoint(...[...iso.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0)));
