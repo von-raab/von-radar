@@ -164,3 +164,57 @@ test('el texto normalizado de cada persona se arma una sola vez', async ({ page 
   expect(r).toEqual({hay: true, mismo: true});
   expect(errores).toEqual([]);
 });
+
+/* ---------- 9.4 índice por id y debounce en Estadística ---------- */
+
+test('PID indexa a todas las personas por id', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => ({
+    tamano: PID.size, personas: P.length,
+    primera: PID.get(P[0].id) === P[0],
+    ultima: PID.get(P[P.length-1].id) === P[P.length-1],
+  }));
+  expect(r.tamano).toBe(r.personas);
+  expect(r.primera).toBe(true);
+  expect(r.ultima).toBe(true);
+  expect(errores).toEqual([]);
+});
+
+test('el alta manual deja a la persona nueva en el índice', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    abrirAlta();
+    $('ma_u').value = 'nuevo_s9'; $('ma_seg').value = '12345';
+    $('maGuardar').onclick();
+    const p = P[P.length-1];
+    return {id: p.id, indexada: PID.get(p.id) === p, tamano: PID.size === P.length};
+  });
+  expect(r.id).toBe('man:nuevo_s9');
+  expect(r.indexada).toBe(true);
+  expect(r.tamano).toBe(true);
+  expect(errores).toEqual([]);
+});
+
+test('escribir rápido en Estadística repinta una sola vez', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navEst');
+  await page.waitForSelector('#estSalida svg');
+
+  await espiarId(page, 'estSalida');
+  await enRadar(page, () => pintarEst());
+  const unaPintada = await vistas(page);
+  expect(unaPintada).toBeGreaterThan(0);
+
+  // tres cambios seguidos del campo, como quien corrige el número que acaba de escribir
+  await enRadar(page, () => {
+    window.__vistas = 0;
+    ['60000', '70000', '80000'].forEach(v => {
+      $('eSeg').value = v;
+      $('eSeg').dispatchEvent(new Event('input', {bubbles: true}));
+    });
+  });
+  await page.waitForTimeout(500);
+
+  expect(await vistas(page)).toBe(unaPintada);
+  expect(errores).toEqual([]);
+});

@@ -19,10 +19,10 @@ const hrefAceptable = h => /^(https?:|mailto:|tel:|#)/i.test(h);
 // Crea (o actualiza) un creador inventado con el mismo link en cada lugar donde el Radar arma
 // un enlace con datos: su cuenta, el sitio de su ficha de contacto y una publicación.
 const crearConLink = (page, url) => enRadar(page, (url) => {
-  let p = P.find(x => x.id === 'man:prueba8');
+  let p = PID.get('man:prueba8');
   if (!p) {
-    p = prepararPersona(manAPersona({u: 'prueba8', seg: '23000', er: '4,5', red: 'INSTA'}));
-    P.push(p);
+    // por el mismo camino que el alta manual: entra a P y al índice por id
+    p = agregarPersona(prepararPersona(manAPersona({u: 'prueba8', seg: '23000', er: '4,5', red: 'INSTA'})));
   }
   p.cuentas[0].link = url;
   p.contacto.website = url;

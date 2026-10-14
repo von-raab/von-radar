@@ -2448,7 +2448,7 @@ const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span
   <span class="via"><i class="${top?'top':''}" style="width:${Math.min(100,(v||0)*100)}%"></i></span>
   <span class="val">${pf(v,1)}</span></div>`;
 const abrir = id => {
-  const p = P.find(x => x.id === id); if (!p) return;
+  const p = PID.get(id); if (!p) return;
   const e = p.edades || [], mx = Math.max(...e.map(v=>v||0), 0);
   const f = p.muj != null ? Math.round(p.muj*100) : null;
   ficha.innerHTML = `
@@ -2675,7 +2675,7 @@ const cmpPintar = () => {
   $('bCmpN').textContent = n;
   $('bCmp').classList.toggle('listo', n >= 2);
   $('cmpdock').classList.toggle('on', n > 0);
-  $('cmpsel').innerHTML = CMP.map(id => { const p = P.find(x => x.id === id);
+  $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
     return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
       <button data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
   $('cmpGo').disabled = n < 2;
@@ -2759,7 +2759,7 @@ const cmpFilas = ps => {
 };
 
 const cmpCuerpo = () => {
-  const ps = CMP.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = CMP.map(id => PID.get(id)).filter(Boolean);
   if (ps.length < 2) return '<p class="nota">Marca al menos dos creadores.</p>';
   const {filas, wins, winsRend, costos} = cmpFilas(ps);
   const k = ps.length;
@@ -2882,7 +2882,7 @@ document.body.addEventListener('click', async e => {
   const cc = e.target.closest('[data-copcont]');
   if (cc) {
     e.stopPropagation();
-    const p = P.find(x => x.id === cc.dataset.copcont);
+    const p = PID.get(cc.dataset.copcont);
     if (p) { const c = p.contacto || {};
       const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
         .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
@@ -3093,7 +3093,7 @@ const abrirAlta = () => {
     const lista = manLeer(); lista.push(m); manGuardar(lista);
     const p = prepararPersona(manAPersona(m));
     if (elegidas.size) { PERS[p.id] = [...elegidas]; persGuardar(); }
-    P.push(p);
+    agregarPersona(p);
     USO.altas = (USO.altas||0) + 1; usoGuardar();
     cerrarDuelo(); sfx('listo');
     F.q = u; $('q').value = u; PAG = 1; render();
@@ -3234,6 +3234,12 @@ const rutValido = v => {
 })();
 P.forEach(aplicarEdit);
 
+// Índice por id. Buscar con P.find recorre las 6.504 personas, y hay pantallas que lo hacen una
+// vez por fila: la comparación, el brief de la campaña, las propuestas de scouting. Se mantiene
+// al día cuando entra alguien nuevo — el alta manual es lo único que agrega personas en vivo.
+const PID = new Map(P.map(p => [p.id, p]));
+const agregarPersona = p => { P.push(p); PID.set(p.id, p); return p; };
+
 // ---------- redimensionar la foto en el navegador ----------
 // Una foto de teléfono son 3 MB y el almacenamiento del navegador tiene 5. Se recorta a
 // cuadrado y se baja a 256 px antes de guardarla: quedan unos 10 KB por creador.
@@ -3260,7 +3266,7 @@ const fotoAData = archivo => new Promise((res, rej) => {
 });
 
 const abrirEditor = id => {
-  const p = P.find(x => x.id === id); if (!p) return;
+  const p = PID.get(id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
   const orig = k => edOrig(p, k);
@@ -3424,7 +3430,7 @@ const pintarSel = () => {
   $('selBody').innerHTML = `<div style="overflow-x:auto"><table class="htab" style="min-width:520px">
     <thead><tr><th>Creador</th><th>Redes</th><th class="r">Seguidores</th><th class="r">ER</th>
     <th class="r">Piezas</th><th></th></tr></thead><tbody>
-    ${ids.map(id => { const p = P.find(x => x.id === id); return `<tr data-id="${esc(id)}">
+    ${ids.map(id => { const p = PID.get(id); return `<tr data-id="${esc(id)}">
       <td><b class="abrir">${esc(p.u)}</b></td><td>${p.cuentas.map(c=>logo(c.red)).join(' ')}</td>
       <td class="r">${nf(p.seg)}</td><td class="r">${pf(p.er)}</td>
       <td class="r"><input class="piezas" type="number" min="1" max="10" value="${SEL.get(id)}"
@@ -3440,7 +3446,7 @@ const proyectar = () => {
   const red = $('cRed').value, costo = +$('cCosto').value || 0;
   let seg = 0, imp = 0, cuentas = 0;
   for (const [id, pz] of SEL) {
-    const p = P.find(x => x.id === id); if (!p) continue;
+    const p = PID.get(id); if (!p) continue;
     for (const c of p.cuentas) {
       if (red && c.red !== red) continue;
       const bench = impSeg(c.red);
@@ -3571,7 +3577,7 @@ $('bCrear').onclick = async () => {
   // que esperar — los datos están en memoria — así que esto corre de inmediato.
   await cargar(MSGS_CREAR, () => {
     const r = proyectar();
-    const gente = [...SEL.keys()].map(id => P.find(x => x.id === id)).filter(Boolean);
+    const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
     const piezas = [...SEL.values()].reduce((a,b) => a+b, 0);
     const conFicha  = gente.filter(p => p.ficha_envio).length;
     const sinFicha  = gente.length - conFicha;
@@ -3720,7 +3726,7 @@ $('bCrear').onclick = async () => {
 // de CSS: se dispara y listo, nadie espera a que termine para ver la proyección.
 const volarPlantillas = ids => {
   const cont = $('proyVuelo');
-  const gente = ids.map(id => P.find(p => p.id === id)).filter(Boolean).slice(0, 12);
+  const gente = ids.map(id => PID.get(id)).filter(Boolean).slice(0, 12);
   if (!gente.length) return;
   cont.classList.remove('oculto');
   cont.innerHTML = `<div class="vtit"><b>El equipo quedó así</b>
@@ -3811,7 +3817,7 @@ const aRellenarRedes = p => {
   $('aRed').innerHTML = p.cuentas.map((c,i) =>
     `<option value="${i}">${esc(RED[c.red]||c.red)} · ${esc(c.u||'')} · ${kf(c.seg)}</option>`).join('');
 };
-const aBuscarPersona = () => A_ID ? P.find(x => x.id === A_ID) : null;
+const aBuscarPersona = () => A_ID ? PID.get(A_ID) : null;
 const pkPintarBtn = () => {
   const p = aBuscarPersona();
   $('aPkAv').textContent = p ? p.ini : '·';
@@ -5005,7 +5011,7 @@ const scProponer = () => {
 };
 const scPintar = () => {
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
   // la nota es la de la última propuesta; guardar o limpiar la reemplazan.
@@ -5096,7 +5102,7 @@ const scPintar = () => {
   const agregar = () => {
     const t = inp.value.trim();
     if (!t) return;
-    const elegido = opciones.has(t) ? P.find(x => x.id === opciones.get(t)) : null;
+    const elegido = opciones.has(t) ? PID.get(opciones.get(t)) : null;
     const hall = elegido ? [elegido] : P.filter(x => sinAc(x.u) === sinAc(t.replace(/^@/,'')));
     if (!hall.length) { aviso(`No hay nadie con el usuario <b>${esc(t)}</b>.`); return; }
     if (hall.length > 1) {
@@ -5118,7 +5124,7 @@ const scPintar = () => {
 };
 const scTexto = () => {
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
   const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
   return [`PROPUESTA DE INFLUENCERS — ${B2.cli || 'cliente'}${B2.camp ? ' · '+B2.camp : ''}`,
@@ -5138,7 +5144,7 @@ const scTexto = () => {
 };
 const scVerPropuesta = () => {
   const B2 = scBrief();
-  const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
+  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   if (!ps.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
   const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
   const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
@@ -5675,8 +5681,12 @@ const pintarEst = () => {
     $('eTramo').value = $('eTramo').value === tr.dataset.tr ? '' : tr.dataset.tr;
     sfx('click'); pintarEst(); });
 };
+// Cada tecla en los campos de Estadística rearmaba todos los gráficos. Se pinta cuando la
+// persona deja de escribir: los 150 ms no se notan y el panel deja de trabarse.
+let estPintar;
+const pintarEstPronto = () => { clearTimeout(estPintar); estPintar = setTimeout(pintarEst, 150); };
 ['eVar','eRed','eTramo','eSeg','ePz','eCosto','eConf'].forEach(id =>
-  $(id).addEventListener('input', pintarEst));
+  $(id).addEventListener('input', pintarEstPronto));
 pintarVars();
 aplicarModo();
 
