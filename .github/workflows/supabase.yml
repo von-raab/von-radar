@@ -102,8 +102,13 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # `supabase start` imprime una tabla con las claves del stack local. Son las que trae por defecto todo Supabase
+      # local, pero ninguna clave secreta sale en un log: acá se tapan los valores (shell: bash trae pipefail).
       - name: Levantar Supabase local
-        run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+        shell: bash
+        run: |
+          npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
+            | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
 
       # Solo las migraciones, sin el seed: es el estado del proyecto real antes de la primera carga.
       - name: Aplicar las migraciones, sin el seed
