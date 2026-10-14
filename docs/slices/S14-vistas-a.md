@@ -40,3 +40,32 @@
 ## Riesgo de conflicto
 Medio con S15: los dos tocan las importaciones de `main.js` y `estado.js`. Al mergear el segundo, conserva las
 importaciones de ambos.
+
+## Notas de ejecución
+- **Módulos:** `src/estado.js` (el estado compartido; el comentario de arriba explica el patrón para S15) y
+  `src/vistas/`: `home.js`, `creadores.js`, `ficha.js`, `duelo.js` y `alta-editor.js`, cada una con su `montar…()`.
+  Los helpers que usan van a `src/ui/`: `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js`, `tendencias.js`,
+  `cargar.js`, `navegacion.js` y `acciones.js`. `main.js` pasa de ~5.200 a ~3.500 líneas.
+- **Orden del arranque:** `main.js` llama a cada `montar…()` donde estaba su código. Los manuales y las ediciones
+  entran a `P` en `montarAltaEditor`, antes que Crear campaña, y Creadores se monta donde estaban sus controles. Las
+  etiquetas y `ciudadesTop` se calculan al importar `creadores.js`, con la base antes de los manuales, como antes.
+- **Lo que otro módulo no puede reasignar** pasa por una función: `cfgRestablecer` (Configuración), `invalidarFitER`
+  (`invalidarCachesER`), `primeraPagina` (alta, inventario y Kal.AI) y `agregarPersona` para los manuales al
+  arrancar. `irA` sigue en `main.js`; las vistas usan el de `ui/navegacion.js`, que llama a ese.
+- **Además de `P`, `PID`, `CFG`, `F` y `USO`**, `estado.js` tiene las campañas (`cpsLeer`, `cpsGuardar`, `HOY`,
+  `estadoCamp`, `todasCampanas`), porque el Home las cuenta y así ninguna vista importa `main.js`.
+- **Clics:** el doc hablaba de tres listeners en `document`/`body`; había nueve. Los de estas vistas (abrir la
+  ficha; contacto y comparar; noticias; inventario; y la parte de personalidad del de auditoría) quedan en un solo
+  despachador por `data-accion` (`ui/acciones.js`). Las filas y los nombres de Crear campaña y Scouting que abren la
+  ficha también llevan `data-accion="ficha"`. Siguen en `main.js`, para S15, los de audiencia, el "?", auditoría,
+  scouting y el menú "Más".
+- **`onclick` en línea:** los 4 pasan a `data-accion` (`red` e `imprimir`); `grep -c ' onclick="'` da 0.
+- **Código muerto:** lo de la lista, confirmado con grep. `tramo_lbl` y `fee` salen del alta y del editor;
+  `fundirPersonas` (`calculo/`) sigue escribiendo `tramo_lbl` porque su test lo afirma. Además, la variable sin usar
+  de los `catch` del sonido y de las migraciones.
+- **CSS:** una regla por selector para `.item`, `.hfila`, `.carta`, `.kpi` y `.cstats`, con el valor que mandaba en
+  cada propiedad. De estas vistas, la única clase sin referencia era `.chip`; las otras sin referencia son de S15.
+- **Lint:** de 23 a 12 avisos; los 11 de `main.js` son de la zona de S15.
+- **Verificación:** los 150 E2E en verde después de cada grupo de commits, y los 187 de Vitest. Además, un recorrido
+  de 45 pasos comparado contra el build de `main` (mismo HTML y mismo `localStorage`, sin errores de consola) y, para
+  el CSS, los estilos calculados iguales en 52.743 comparaciones de elementos (claro, oscuro y movimiento reducido).
