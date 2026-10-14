@@ -34,7 +34,12 @@
      y E2E.
    - **Sin subir trazas, capturas ni reportes de Playwright como artifacts**: pueden contener datos personales.
      Configura `trace: 'off'` y `screenshot: 'off'` en CI.
-8. **Actualiza `CLAUDE.md`:** estructura, comandos (`dev`, `build`, `test`, `lint`), puente de pruebas y cómo publicar
+8. **Tests sin internet:** hoy la página carga Google Fonts desde la red, y un corte (`ERR_NETWORK_CHANGED`) hizo
+   fallar un E2E que exige 0 errores de consola.
+   - En `abrirRadar`, bloquea con `page.route` toda petición fuera de `localhost` y devuelve una respuesta vacía para
+     las fuentes, para que no cuente como error.
+   - Agrega un test que falle si la página intenta otro dominio externo no previsto.
+9. **Actualiza `CLAUDE.md`:** estructura, comandos (`dev`, `build`, `test`, `lint`), puente de pruebas y cómo publicar
    el artifact desde `dist/index.html`.
 
 ## Criterios de aceptación
