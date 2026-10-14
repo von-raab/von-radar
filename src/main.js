@@ -5,6 +5,7 @@ import datos from './datos/datos.json';
 import { KAL } from './ui/kal.js';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.js';
 import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
+import { store } from './ui/store.js';
 import { rutValido } from './calculo/rut.js';
 import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER } from './calculo/personas.js';
 import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -77,9 +78,8 @@ const CFG_META = {
   er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
 };
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
-const cfgLeer = () => { try { return JSON.parse(localStorage.getItem('radar_cfg') || '{}'); }
-                        catch(e) { return {}; } };
-const cfgGuardar = () => { try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e){} };
+const cfgLeer = () => store.get('radar_cfg', {});
+const cfgGuardar = () => { store.set('radar_cfg', CFG); };
 // Rangos plausibles por constante. Fuera de ellos el valor no se guarda, y si ya estaba guardado
 // (hubo un parser que convertía 48,4867 en 484.867) vuelve al medido.
 const CFG_RANGO = { emv_imp:[0.5, 5000], imp_seg_INSTA:[0.001, 5], imp_seg_TIK_TOK:[0.001, 5],
@@ -88,7 +88,7 @@ const cfgEnRango = (k, v) => { const r = CFG_RANGO[k]; return isFinite(v) && (!r
 let CFG = Object.assign({}, CFG_DEF, cfgLeer());
 { let saneado = false;
   for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
-  if (saneado) try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e) {} }
+  if (saneado) store.set('radar_cfg', CFG); }
 // La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
 const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
@@ -113,8 +113,8 @@ const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
 // Apagadas por defecto: una flecha inventada en una carta o un PDF se lee como dato real.
 // Se encienden desde el banner del Home, y cada una lleva su etiqueta "demo" al lado.
 let DEMO_TR = false;
-try { const g = localStorage.getItem('radar_tend');
-      if (g !== null) DEMO_TR = g === '1' && !M.historia; } catch(e) {}
+{ const g = store.getTexto('radar_tend');
+  if (g !== null) DEMO_TR = g === '1' && !M.historia; }
 const hashN = t => { let h = 2166136261;
   for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0); };
@@ -143,7 +143,7 @@ const flecha = t => {
 // Sintetizado con Web Audio: nada de archivos externos, que la CSP del artifact bloquea.
 // Apagado por defecto — una página que suena sin permiso es una página que se cierra.
 let SON = false;
-try { SON = localStorage.getItem('radar_son') === '1'; } catch(e) {}
+SON = store.getTexto('radar_son') === '1';
 let AC = null;
 const ac = () => {
   if (!SON) return null;
@@ -184,7 +184,7 @@ const pintarSon = () => {
 $('bSon').onclick = e => {
   e.stopPropagation();
   SON = !SON;
-  try { localStorage.setItem('radar_son', SON ? '1' : '0'); } catch(err) {}
+  store.setTexto('radar_son', SON ? '1' : '0');
   pintarSon();
   if (SON) { AC = null; sfx('listo'); }
 };
@@ -887,10 +887,9 @@ document.body.addEventListener('click', async e => {
 // Se guarda en este navegador por ahora; cuando haya backend, viaja igual.
 const PERS_OPC = ['Carismático','Serio','Gracioso','Elegante','Cercano','Provocador','Educativo',
   'Deportista','Familiar','Aspiracional','Auténtico','Técnico','Sofisticado','Irreverente'];
-const persLeer = () => { try { return JSON.parse(localStorage.getItem('radar_pers') || '{}'); }
-                         catch(e) { return {}; } };
+const persLeer = () => store.get('radar_pers', {});
 let PERS = persLeer();
-const persGuardar = () => { try { localStorage.setItem('radar_pers', JSON.stringify(PERS)); } catch(e){} };
+const persGuardar = () => { store.set('radar_pers', PERS); };
 const persDe = id => PERS[id] || [];
 const persToggle = (id, v) => {
   const l = persDe(id);
@@ -918,9 +917,8 @@ const MAN_CAMPOS = [
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
   ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number'],
 ];
-const manLeer = () => { try { return JSON.parse(localStorage.getItem('radar_manuales') || '[]'); }
-                        catch(e) { return []; } };
-const manGuardar = l => { try { localStorage.setItem('radar_manuales', JSON.stringify(l)); } catch(e){} };
+const manLeer = () => store.get('radar_manuales', []);
+const manGuardar = l => { store.set('radar_manuales', l); };
 const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
                   YOUTUBE: u => `https://www.youtube.com/@${u}`,
@@ -1091,15 +1089,10 @@ const abrirAlta = () => {
 // El equipo conoce cosas que ningún export trae: la foto, el nombre real, el celular, la tarifa.
 // Acá puede completarlas o corregirlas sin tocar la base. Lo editado a mano gana sobre lo cargado
 // y queda marcado, para que después se pueda distinguir qué es medido y qué es de la casa.
-const editLeer = () => { try { return JSON.parse(localStorage.getItem('radar_edits') || '{}'); }
-                         catch(e) { return {}; } };
+const editLeer = () => store.get('radar_edits', {});
 let EDITS = editLeer();
-const editPeso = () => { try { return (localStorage.getItem('radar_edits') || '').length; }
-                         catch(e) { return 0; } };
-const editGuardar = () => {
-  try { localStorage.setItem('radar_edits', JSON.stringify(EDITS)); return true; }
-  catch(e) { return false; }   // cuota llena
-};
+const editPeso = () => (store.getTexto('radar_edits') || '').length;
+const editGuardar = () => store.set('radar_edits', EDITS);   // false con la cuota llena
 const ED_CAMPOS = [
   ['nom',       'Nombre real',            'texto',  'Nombre y apellido'],
   ['u',         'Usuario que se muestra', 'texto',  'sin el @'],
@@ -1710,9 +1703,8 @@ const A_LIS = [
   ['ciudadesX','Ciudades (lista completa)','Buenos Aires, 14\nSantiago, 4\nRosario, 2'],
 ];
 const aKey = k => 'radar_aud_' + k;
-const aLeer = k => { try { return JSON.parse(localStorage.getItem(aKey(k)) || '{}'); }
-                     catch(e) { return {}; } };
-const aGuardar = (k, d) => { try { localStorage.setItem(aKey(k), JSON.stringify(d)); } catch(e){} };
+const aLeer = k => store.get(aKey(k), {});
+const aGuardar = (k, d) => { store.set(aKey(k), d); };
 const aParse = txt => (txt||'').split('\n').map(l => {
     const m = l.match(/^\s*(.+?)\s*[,;:\t]\s*([\d.,]+)\s*%?\s*$/);
     if (m) return [m[1], parseFloat(m[2].replace(',','.'))/100];
@@ -2135,7 +2127,7 @@ const pintarHome = () => {
 
   const tg = $('hBanner').querySelector('#hToggle');
   if (tg) tg.onclick = () => { DEMO_TR = !DEMO_TR;
-    try { localStorage.setItem('radar_tend', DEMO_TR ? '1' : '0'); } catch(e) {}
+    store.setTexto('radar_tend', DEMO_TR ? '1' : '0');
     sfx('click'); pintarHome(); render(); };
 };
 const H_ORD = [
@@ -2178,9 +2170,8 @@ const NOTI_TIPOS = {
   ojo:   {l:'Ojo con esto', c:'warn', d:'Algo que conviene revisar antes de proponerlo'},
   dato:  {l:'Dato', c:'', d:'Contexto útil: cambió de agencia, se mudó, cambió de rubro'},
 };
-const notiLeer = () => { try { return JSON.parse(localStorage.getItem('radar_noti') || '[]'); }
-                         catch(e) { return []; } };
-const notiGuardar = l => { try { localStorage.setItem('radar_noti', JSON.stringify(l)); } catch(e){} };
+const notiLeer = () => store.get('radar_noti', []);
+const notiGuardar = l => { store.set('radar_noti', l); };
 // Semilla: tres observaciones que salen de la propia base, para que el espacio no nazca vacío.
 const notiAuto = () => {
   const out = [];
@@ -2817,9 +2808,8 @@ let SC_TRAMOS = new Set();
 // desglosar una selección que no le corresponde y pide volver a proponer.
 let SC_BRIEF = null;
 const SC_KEY = 'radar_propuestas';
-const scLeer = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '[]'); }
-                       catch(e) { return []; } };
-const scGuardar = l => { try { localStorage.setItem(SC_KEY, JSON.stringify(l)); } catch(e){} };
+const scLeer = () => store.get(SC_KEY, []);
+const scGuardar = l => { store.set(SC_KEY, l); };
 
 const scBrief = () => ({
   cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
@@ -3561,9 +3551,8 @@ aplicarModo();
 
 /* ================= CAMPAÑAS ================= */
 const CPS_KEY = 'radar_campanas';
-const cpsLeer = () => { try { return JSON.parse(localStorage.getItem(CPS_KEY) || '[]'); }
-                        catch(e) { return []; } };
-const cpsGuardar = l => { try { localStorage.setItem(CPS_KEY, JSON.stringify(l)); } catch(e){} };
+const cpsLeer = () => store.get(CPS_KEY, []);
+const cpsGuardar = l => { store.set(CPS_KEY, l); };
 // La fecha de hoy real: las campañas que se arman en el Radar nacen hoy y pasan a finalizadas
 // cuando corresponde. M.generado queda solo para el texto "última carga".
 const HOY = hoyISO();
@@ -3819,11 +3808,10 @@ const FORM_DEF = {
     vars:{costo_total:'el costo total', impresiones:'las impresiones esperadas'},
     ej:{costo_total:950000, impresiones:115000}, fmt:clp, un:'CLP'},
 };
-const formLeer = () => { try { return JSON.parse(localStorage.getItem('radar_form') || '{}'); }
-                         catch(e) { return {}; } };
+const formLeer = () => store.get('radar_form', {});
 let FORM = {};
 Object.keys(FORM_DEF).forEach(k => FORM[k] = (formLeer()[k] ?? FORM_DEF[k].expr));
-const formGuardar = () => { try { localStorage.setItem('radar_form', JSON.stringify(FORM)); } catch(e){} };
+const formGuardar = () => { store.set('radar_form', FORM); };
 
 const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
 // evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
@@ -3965,13 +3953,12 @@ $('pieCamps').innerHTML = `<b>Estado.</b> Una campaña está <b>activa</b> si su
 /* ================= USO, AUDITORÍA, DESPACHO Y SCOUTING ================= */
 // Registro de uso local: sin login no hay forma de saber quién es quién, así que se mide el
 // uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.
-const usoLeer = () => { try { return JSON.parse(localStorage.getItem('radar_uso') || 'null'); }
-                        catch(e) { return null; } };
+const usoLeer = () => store.get('radar_uso', null);
 const USO = usoLeer() || {desde: hoyISO(), sesiones: 0,
   vistas: {}, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, seg: 0};
 USO.sesiones = (USO.sesiones || 0) + 1;
 USO.ultima = hoyISO();
-const usoGuardar = () => { try { localStorage.setItem('radar_uso', JSON.stringify(USO)); } catch(e){} };
+const usoGuardar = () => { store.set('radar_uso', USO); };
 // Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
 const sumarTiempoDeUso = () => {
   if (document.visibilityState !== 'visible') return;
@@ -4063,8 +4050,7 @@ const EQUIPO_DEF = [
   {n:'Equipo de campañas', rol:'Arma campañas y reportes', acceso:'Total menos ajustes'},
   {n:'Scouting', rol:'Carga y completa fichas', acceso:'Creadores y despacho'},
 ];
-const equipoLeer = () => { try { return JSON.parse(localStorage.getItem('radar_equipo')) || EQUIPO_DEF; }
-                           catch(e) { return EQUIPO_DEF; } };
+const equipoLeer = () => store.get('radar_equipo', EQUIPO_DEF) || EQUIPO_DEF;
 let EQUIPO = equipoLeer();
 const pintarAudit = () => {
   const conFicha = P.filter(p => p.ficha_envio).length;
@@ -4141,7 +4127,7 @@ const pintarAudit = () => {
   $('eqAdd').onclick = () => {
     const n = $('eqN').value.trim(); if (!n) return;
     EQUIPO = [...EQUIPO, {n, rol: $('eqR').value.trim() || '—', acceso: $('eqA').value.trim() || 'Total'}];
-    try { localStorage.setItem('radar_equipo', JSON.stringify(EQUIPO)); } catch(e){}
+    store.set('radar_equipo', EQUIPO);
     sfx('mas'); pintarAudit();
   };
 };
@@ -4157,7 +4143,7 @@ document.body.addEventListener('click', e => {
   const b = e.target.closest('[data-quitaeq]');
   if (!b) return;
   EQUIPO = EQUIPO.filter((_,i) => i !== +b.dataset.quitaeq);
-  try { localStorage.setItem('radar_equipo', JSON.stringify(EQUIPO)); } catch(err){}
+  store.set('radar_equipo', EQUIPO);
   sfx('menos'); pintarAudit();
 });
 
@@ -4375,7 +4361,7 @@ const expClaves = () => {
 const expPaquete = () => {
   const claves = {};
   expClaves().forEach(k => {
-    try { const v = localStorage.getItem(k); if (v !== null) claves[k] = v; } catch(e) {}
+    const v = store.getTexto(k); if (v !== null) claves[k] = v;
   });
   return {formato: EXP_FORMATO, version: EXP_VERSION, exportado: new Date().toISOString(), claves};
 };
@@ -4384,16 +4370,13 @@ const expArchivo = () => `radar-mis-datos-${hoyISO()}.json`;
 
 // Cuántas cosas hay de cada tipo, para mostrarlo antes de exportar. Lo que no se puede leer cuenta
 // cero —el resumen es orientativo—, pero igual viaja entero en el paquete.
-const expCuenta = (k, vacio) => {
-  try { const v = JSON.parse(localStorage.getItem(k) || vacio);
-        return v && typeof v === 'object' ? Object.keys(v).length : 0; }
-  catch(e) { return 0; }
-};
+const expCuenta = k => { const v = store.get(k, null);
+  return v && typeof v === 'object' ? Object.keys(v).length : 0; };
 const expResumen = () => ({
-  ediciones:  expCuenta('radar_edits', '{}'),
-  altas:      expCuenta('radar_manuales', '[]'),
-  campanas:   expCuenta('radar_campanas', '[]'),
-  propuestas: expCuenta('radar_propuestas', '[]'),
+  ediciones:  expCuenta('radar_edits'),
+  altas:      expCuenta('radar_manuales'),
+  campanas:   expCuenta('radar_campanas'),
+  propuestas: expCuenta('radar_propuestas'),
   audiencias: expClaves().filter(k => k.startsWith('radar_aud_')).length,
   claves:     expClaves().length,
 });
@@ -4613,8 +4596,7 @@ document.querySelectorAll('table.lst th[data-s]').forEach(th => th.onclick = () 
 // Tema con tres estados: sigue al sistema, o se fija claro/oscuro. Se recuerda.
 const TEMAS = ['auto','light','dark'];
 const TEMA_LBL = {auto:'Automático', light:'Claro', dark:'Oscuro'};
-let TEMA = (() => { try { return localStorage.getItem('radar_tema') || 'auto'; }
-                    catch(e) { return 'auto'; } })();
+let TEMA = store.getTexto('radar_tema') || 'auto';
 const pintarTema = () => {
   const r = document.documentElement;
   if (TEMA === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', TEMA);
@@ -4623,15 +4605,14 @@ const pintarTema = () => {
 $('bTema').onclick = e => {
   e.stopPropagation();
   TEMA = TEMAS[(TEMAS.indexOf(TEMA) + 1) % 3];
-  try { localStorage.setItem('radar_tema', TEMA); } catch(err) {}
+  store.setTexto('radar_tema', TEMA);
   pintarTema(); sfx('tick');
 };
 pintarTema();
 /* La preferencia de la entrada se declara antes del tutorial porque el menú la usa. */
 const INTRO_MODOS = ['siempre','dia','nunca'];
 const INTRO_LBL = {siempre:'Siempre', dia:'Una vez al día', nunca:'Nunca'};
-let INTRO_MODO = (() => { try { return localStorage.getItem('radar_intro_modo') || 'dia'; }
-                          catch(e) { return 'dia'; } })();
+let INTRO_MODO = store.getTexto('radar_intro_modo') || 'dia';
 const pintarIntroModo = () => { const e = $('introVal');
   if (e) e.textContent = INTRO_LBL[INTRO_MODO] || INTRO_LBL.dia; };
 
@@ -5082,7 +5063,7 @@ const tutAbrir = async (modo) => {
   TUT_MODO = modo || 'pregunta'; PREG_I = -1;
   $('tutw').classList.add('on'); sfx('abrir');
   if (TUT_MODO === 'recorrido') { TUT_I = -1; await tutIr(0); } else pregPintar();
-  try { localStorage.setItem('radar_tut', '1'); } catch(e){} };
+  store.setTexto('radar_tut', '1'); };
 const tutCerrar = () => { $('tutw').classList.remove('on'); sfx('cerrar'); };
 $('tutw').addEventListener('click', e => {
   const m = e.target.closest('[data-tutmodo]');
@@ -5112,7 +5093,7 @@ $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); }
 $('bIntroModo').onclick = e => {
   e.stopPropagation();
   INTRO_MODO = INTRO_MODOS[(INTRO_MODOS.indexOf(INTRO_MODO) + 1) % 3];
-  try { localStorage.setItem('radar_intro_modo', INTRO_MODO); } catch(err) {}
+  store.setTexto('radar_intro_modo', INTRO_MODO);
   pintarIntroModo(); sfx('tick');
 };
 pintarIntroModo();
@@ -5214,13 +5195,12 @@ const salirIntro = (() => { let hecho = false; return () => {
   // Por defecto la entrada se ve una vez al día: es la primera impresión, pero verla en cada
   // recarga cansa. Quien la quiera siempre, o no quiera verla nunca, lo elige desde el menú.
   const hoy = hoyISO();
-  const vistoHoy = (() => { try { return localStorage.getItem('radar_intro') === hoy; }
-                            catch(e) { return false; } })();
+  const vistoHoy = store.getTexto('radar_intro') === hoy;
   const vistoYa = INTRO_MODO === 'nunca' || (INTRO_MODO === 'dia' && vistoHoy);
   if (vistoYa) { const i = $('intro'); if (i) { i.style.transition = 'none'; i.remove(); } }
   else {
     introTexto();
-    try { localStorage.setItem('radar_intro', hoy); } catch(e) {}
+    store.setTexto('radar_intro', hoy);
     if (SON) { [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine')); }
     $('iSaltar').onclick = salirIntro;
     $('intro').addEventListener('click', salirIntro);
