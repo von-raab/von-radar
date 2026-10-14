@@ -15,7 +15,7 @@ select tables_are('public', array[
 select col_is_pk('public', 'personas', 'id', 'personas.id es la clave');
 select col_type_is('public', 'personas', 'id', 'text', 'personas.id es text (el mismo id de hoy)');
 select col_type_is('public', 'personas', 'personalidad', 'jsonb', 'personas.personalidad es jsonb (S19)');
-select col_default_is('public', 'personas', 'personalidad', '''[]''::jsonb', 'personas.personalidad arranca vacía');
+select col_default_is('public', 'personas', 'personalidad', '[]'::text, 'personas.personalidad arranca vacía');
 select col_not_null('public', 'personas', 'version', 'personas.version es obligatoria');
 select has_column('public', 'personas', 'foto', 'personas.foto guarda la ruta en Storage (S21)');
 
@@ -23,7 +23,7 @@ select col_is_unique('public', 'cuentas', array['red', 'usuario_norm'], 'cuentas
 select col_type_is('public', 'cuentas', 'er', 'numeric', 'cuentas.er es numeric (fracción)');
 select col_type_is('public', 'cuentas', 'audiencia', 'jsonb', 'cuentas.audiencia es jsonb (la del import)');
 select col_type_is('public', 'cuentas', 'audiencia_manual', 'jsonb', 'cuentas.audiencia_manual es jsonb aparte (S19)');
-select col_default_is('public', 'cuentas', 'audiencia_manual', '''{}''::jsonb', 'cuentas.audiencia_manual arranca vacía');
+select col_default_is('public', 'cuentas', 'audiencia_manual', '{}'::text, 'cuentas.audiencia_manual arranca vacía');
 
 select col_is_pk('public', 'contactos', 'persona_id', 'contactos es 1 a 1 con personas');
 select col_is_fk('public', 'contactos', 'persona_id', 'contactos.persona_id apunta a personas');

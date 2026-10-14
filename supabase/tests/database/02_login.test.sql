@@ -7,9 +7,19 @@ select no_plan();
 insert into public.miembros (email, rol) values ('prueba.login@vonraab.com', 'equipo');
 
 -- ---------------------------------------------------------------------------------------
--- El hook, llamado como lo llama Supabase Auth (rol supabase_auth_admin)
+-- Lo que necesita Supabase Auth (rol supabase_auth_admin) para correr el hook. Que de verdad lo
+-- corre al registrarse lo prueba scripts/supabase-acceso-api.mjs contra la API de Auth.
 -- ---------------------------------------------------------------------------------------
-set local role supabase_auth_admin;
+select ok(has_schema_privilege('supabase_auth_admin', 'private', 'USAGE'), 'Auth puede usar el esquema private');
+select ok(has_table_privilege('supabase_auth_admin', 'public.miembros', 'SELECT'), 'Auth puede leer miembros');
+select ok(not has_table_privilege('supabase_auth_admin', 'public.miembros', 'INSERT, UPDATE, DELETE'),
+  'Auth no puede escribir miembros directamente');
+select policy_roles_are('public', 'miembros', 'miembros: Auth los lee para el hook de registro',
+  array['supabase_auth_admin'], 'la política que deja a Auth leer miembros es solo para Auth');
+
+-- ---------------------------------------------------------------------------------------
+-- La lógica del hook
+-- ---------------------------------------------------------------------------------------
 
 select is(
   private.antes_de_crear_usuario('{"user":{"email":"prueba.login@vonraab.com"}}'),
@@ -51,8 +61,6 @@ select isnt(
   null,
   'hook: el rechazo trae un mensaje para la persona'
 );
-
-reset role;
 
 -- Nadie más puede llamarlo.
 set local role authenticated;
