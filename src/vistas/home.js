@@ -1,0 +1,319 @@
+// El Home: las cifras de la cartera, los tops, dónde rinde cada seguidor, las noticias de
+// influencers y las plantillas destacadas. También el inventario por categoría, que se ve en
+// Estadística y lleva a Creadores.
+import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
+import { store } from '../ui/store.js';
+import { cabeceraModal } from '../ui/modal.js';
+import { $ } from '../ui/dom.js';
+import { RED, logo } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js';
+import { irA } from '../ui/navegacion.js';
+import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
+import { P, M, CFG, F, todasCampanas, estadoCamp } from '../estado.js';
+import { carta, badges, render, primeraPagina } from './creadores.js';
+import { cerrarDuelo } from './duelo.js';
+
+/* ================= HOME ================= */
+export const homeTot = () => {
+  const seg = P.reduce((a,p) => a+(p.seg||0), 0);
+  const emv = P.reduce((a,p) => a+(p.emv_hist||0), 0);
+  const act = P.filter(p => p.activado).length;
+  const conFicha = P.filter(p => p.ficha_envio).length;
+  const camps = M.campanas.filter(c => c.tipo === 'campana').length;
+  return {seg, emv, act, conFicha, camps};
+};
+const fila = (p, i, valor, sub) => `<div class="hfila" data-id="${esc(p.id)}" style="--i:${i}">
+  <span class="pos">${i+1}</span>
+  <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
+  <span class="nm"><b>${esc(p.u)}</b><span>${p.cuentas.map(c=>RED[c.red]).join(' + ')} ·
+    ${esc(TRAMO_LBL[p.tramo]||'')}</span></span>
+  <span class="val"><b>${valor}</b>${sub || ''}</span></div>`;
+
+export const pintarHome = () => {
+  const T = homeTot();
+  const dg = (v) => { // variación agregada: real si existe, demo si no
+    const reales = P.map(p => p.d_seg).filter(x => x != null);
+    if (reales.length) return {v: reales.reduce((a,b)=>a+b,0)/reales.length, demo:false};
+    return DEMO_TR ? {v: demoD('total'+v, 0.02, 0.14), demo:true} : null;
+  };
+  $('hSub').textContent = `${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas · ` +
+    (M.n_scouting ? `${nf(M.n_medidos)} con métricas medidas y ${nf(M.n_scouting)} con ficha de ` +
+      `scouting · ` : '') + `última carga ${M.generado}`;
+  $('hBanner').innerHTML = DEMO_TR
+    ? `<span class="demochip">demo</span><span>Las <b>flechas ▲▼</b> que ves en las cifras son
+       <b>variaciones de demostración</b>: la base tiene una sola captura (${M.generado}), así que
+       todavía no hay con qué comparar. Cuando cargues un segundo export salen de datos reales sin
+       tocar nada.</span>
+       <button class="pbtn sec" id="hToggle" style="margin-left:auto">Ocultar las flechas</button>`
+    : DEMO_TR === false && !M.historia
+    ? `<span class="demochip">flechas apagadas</span><span>Las variaciones están ocultas.</span>
+       <button class="pbtn sec" id="hToggle" style="margin-left:auto">Mostrar las flechas</button>`
+    : `<span>Las flechas comparan la primera y la última captura de la base
+       (${M.capturas} capturas).</span>`;
+
+  const todasC = todasCampanas();
+  const cAct = todasC.filter(c => estadoCamp(c) === 'activa').length;
+  const cFin = todasC.filter(c => estadoCamp(c) === 'fin').length;
+  $('hKpis').innerHTML = [
+    ['Creadores en la base', nf(M.n_personas), dg('a'), M.n_personas],
+    ['Cuentas perfiladas',   nf(M.n_cuentas),  dg('b'), M.n_cuentas],
+    ['Campañas activas',     nf(cAct),         null,    cAct],
+    ['Campañas finalizadas', nf(cFin),         null,    cFin],
+    ['Ya trabajaron con nosotros', nf(T.act),  dg('e'), T.act],
+  ].map(([l,v,t,raw],i) => `<div class="hk" style="--i:${i}"><b>${v}</b><div class="lb">${esc(l)}</div>
+    ${t && raw ? flecha(t) : `<span class="tr fl">${raw ? '' : 'sin dato aún'}</span>`}</div>`).join('');
+
+  const porSeg = [...P].sort((a,b) => (b.seg||0)-(a.seg||0)).slice(0,6);
+  const porEr  = [...P].filter(p => p.erOk && !p.er_decl).sort((a,b) => (b.er||0)-(a.er||0)).slice(0,6);
+  const porEmv = [...P].filter(p => p.emv_hist).sort((a,b) => b.emv_hist-a.emv_hist).slice(0,6);
+  const porCre = [...P].map(p => ({p, t: tend(p,'seg')})).filter(x => x.t)
+    .sort((a,b) => b.t.v - a.t.v).slice(0,6);
+
+  $('hTops').innerHTML = `
+    <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
+      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tend(p,'seg')))).join('')}</div>
+    <div class="hcard"><h4>Mejor engagement</h4><div class="de">Solo cuentas con engagement confiable</div>
+      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tend(p,'er')))).join('')}</div>
+    <div class="hcard"><h4>Más EMV con nosotros</h4><div class="de">Generado en campañas reales</div>
+      ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
+        : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
+
+  const porTramo = [...TRAMO_ORDEN].reverse().map(k => [k, P.filter(p => p.tramo === k).length]);
+  const maxT = Math.max(...porTramo.map(x => x[1]), 1);
+  const porRed = Object.keys(RED).map(r => [r, P.filter(p => p.redes.includes(r)).length])
+    .filter(x => x[1]).sort((a,b) => b[1]-a[1]);
+  const maxR = Math.max(...porRed.map(x => x[1]), 1);
+  const ciu = Object.entries(P.reduce((a,p) => { const c = p.ciudades?.[0]?.[0];
+    if (c) a[c] = (a[c]||0)+1; return a; }, {})).sort((a,b) => b[1]-a[1]).slice(0,6);
+  const maxC = Math.max(...ciu.map(x => x[1]), 1);
+
+  // ---- bloque estratégico: dónde está la plata ----
+  const EF = (M.eficiencia||[]).slice().sort((a,b) =>
+    (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
+  const maxEfi = Math.max(...EF.map(x => x.emv/(x.seguidores||1)), 0.0001);
+  const noPub = M.sin_publicar || 0;
+  const ER2 = M.eficiencia_red || [];
+  const maxRed = Math.max(...ER2.map(x => x.emv/(x.piezas||1)), 1);
+  // Cuántas veces rinde más la primera categoría que la última. Si la última no generó EMV, el
+  // cociente da Infinity, y si su EMV es negativo da negativo: en esos casos no hay comparación
+  // que mostrar.
+  const efVeces = EF.length >= 2
+    ? (EF[0].emv/(EF[0].seguidores||1)) / (EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1))
+    : null;
+  $('hDist').innerHTML = `
+    <div class="hcard"><div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
+      <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula">?</span></div>
+      <div class="de">EMV generado por seguidor, medido en las campañas cargadas</div>
+      <div class="hbars">
+        ${EF.length ? EF.map(x => { const v = x.emv/(x.seguidores||1); return `<div class="hbar">
+          <span class="lb">${esc(TRAMO_LBL[x.tramo]||x.tramo)}</span>
+          <span class="via"><i class="${v===maxEfi?'oscuro':''}" style="width:${v/maxEfi*100}%"></i></span>
+          <span class="n">$${v.toLocaleString('es-CL',{maximumFractionDigits:2})}</span></div>`;
+        }).join('') : '<p class="nota">Sin campañas cargadas todavía.</p>'}
+        ${Number.isFinite(efVeces) && efVeces > 0 ? `<p class="nota" style="margin:12px 0 0">
+          <b>${esc(TRAMO_LBL[EF[0].tramo]||EF[0].tramo)}</b> rinde
+          <b>${efVeces.toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más EMV por seguidor que
+          ${esc(TRAMO_LBL[EF[EF.length-1].tramo]||EF[EF.length-1].tramo)}. Por cada peso de
+          audiencia, ahí conviene.</p>` : ''}
+        <div style="height:14px"></div>
+        <div class="de" style="padding:0 0 6px">EMV por pieza, por red</div>
+        ${ER2.map(x => { const v = x.emv/(x.piezas||1); return `<div class="hbar">
+          <span class="lb">${logo(x.red)} ${esc(RED[x.red]||x.red)}</span>
+          <span class="via"><i style="width:${v/maxRed*100}%"></i></span>
+          <span class="n">${clpk(v)}</span></div>`; }).join('')}
+      </div></div>
+    <div class="hcard noti"><div class="chead"><h4>Noticias de influencers</h4>
+      <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
+      <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
+      <div id="hNoti"></div>
+      <button class="pbtn sec chico" id="hNotiAdd" style="margin-top:12px">＋ Publicar una noticia</button>
+      </div></div>`;
+  pintarNoti();
+
+  // ---- abajo: las plantillas, no una tabla ----
+  pintarHCards();
+
+  const tg = $('hBanner').querySelector('#hToggle');
+  if (tg) tg.onclick = () => { alternarDemo();
+    sfx('click'); pintarHome(); render(); };
+};
+const H_ORD = [
+  ['emv',  'Los que ya rindieron', 'por EMV generado con nosotros',
+   (a,b) => (b.emv_hist||0)-(a.emv_hist||0) || (b.seg||0)-(a.seg||0)],
+  ['seg',  'Los más grandes',      'por seguidores sumados entre sus redes',
+   (a,b) => (b.seg||0)-(a.seg||0)],
+  ['er',   'Los más efectivos',    'por engagement, solo cuentas confiables',
+   (a,b) => (b.erOk?b.er:-1)-(a.erOk?a.er:-1)],
+  ['ficha','Listos para despachar','con RUT y dirección cargados, por alcance',
+   (a,b) => (b.ficha_envio||0)-(a.ficha_envio||0) || (b.seg||0)-(a.seg||0)],
+];
+let hOrd = 'emv';
+const pintarHCards = () => {
+  const O = H_ORD.find(x => x[0] === hOrd) || H_ORD[0];
+  $('hCardsDe').textContent = O[2];
+  $('hCardsOrd').innerHTML = H_ORD.map(([k,l]) =>
+    `<button class="tag" aria-pressed="${k===hOrd}" data-ho="${k}">${esc(l)}</button>`).join('');
+  $('hCardsOrd').querySelectorAll('[data-ho]').forEach(b => b.onclick = () => {
+    hOrd = b.dataset.ho; pintarHCards(); });
+  const dest = [...P].sort(O[3]).slice(0,6);
+  $('hCards').innerHTML = dest.map((p,i) =>
+    `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join('');
+};
+
+/* ================= NOTICIAS DE INFLUENCERS ================= */
+// Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio de agencia.
+// Lo escribe el equipo. Se guarda en este navegador; cuando haya backend, se comparte.
+const NOTI_TIPOS = {
+  funa:  {l:'Funa', c:'bad',  d:'Está en problemas: hay que pensarlo dos veces'},
+  hito:  {l:'La está rompiendo', c:'good', d:'Creció, se viralizó o firmó algo grande'},
+  ojo:   {l:'Ojo con esto', c:'warn', d:'Algo que conviene revisar antes de proponerlo'},
+  dato:  {l:'Dato', c:'', d:'Contexto útil: cambió de agencia, se mudó, cambió de rubro'},
+};
+const notiLeer = () => store.get('radar_noti', []);
+const notiGuardar = l => { store.set('radar_noti', l); };
+// Semilla: tres observaciones que salen de la propia base, para que el espacio no nazca vacío.
+const notiAuto = () => {
+  const out = [];
+  const dudoso = P.filter(p => p.er != null && p.erOk === false)
+    .sort((a,b) => (b.er||0)-(a.er||0))[0];
+  if (dudoso) out.push({auto:1, tipo:'ojo', quien: dudoso.id, u: dudoso.u,
+    tit: `Engagement de ${dudoso.u} fuera de rango`,
+    txt: `Marca ${pf(dudoso.er)}, sobre el tope confiable de ${pf(CFG.er_tope,0)}. Suele pasar
+      cuando una pieza se viraliza y el alcance supera por mucho a los seguidores. Antes de
+      proponerlo a un cliente, mirar sus piezas una por una.`});
+  const top = P.filter(p => p.emv_hist).sort((a,b) => b.emv_hist - a.emv_hist)[0];
+  if (top) out.push({auto:1, tipo:'hito', quien: top.id, u: top.u,
+    tit: `${top.u} es quien más EMV nos ha generado`,
+    txt: `${clp(top.emv_hist)} en ${top.n_camp} ${top.n_camp === 1 ? 'campaña' : 'campañas'}.
+      Es el primer nombre que hay que poner sobre la mesa cuando el brief calza con su audiencia.`});
+  const sinFicha = P.filter(p => p.activado && !p.ficha_envio).length;
+  if (sinFicha) out.push({auto:1, tipo:'dato',
+    tit: `${nf(sinFicha)} creadores que ya trabajaron con nosotros no tienen ficha de envío`,
+    txt: `Gente que ya dijo que sí y a la que hoy no le podemos despachar sin escribirle otra vez.
+      Es el trabajo de completado con mejor retorno que tiene el equipo.`});
+  return out;
+};
+const pintarNoti = () => {
+  const props = notiLeer();
+  const todas = [...props, ...notiAuto()];
+  $('hNoti').innerHTML = todas.length ? todas.map((n,i) => {
+    const t = NOTI_TIPOS[n.tipo] || NOTI_TIPOS.dato;
+    return `<div class="noti-it" style="--i:${i}">
+      <div class="cab">
+        <span class="e ${t.c}">${esc(t.l)}</span>
+        ${n.u ? `<button class="lnk" data-id="${esc(n.quien||'')}">@${esc(n.u)}</button>` : ''}
+        <span class="fe">${esc(n.fecha || (n.auto ? 'de la base' : ''))}</span>
+        ${n.auto ? '' : `<button class="x" data-notiq="${i}" title="Borrar">✕</button>`}
+      </div>
+      <b>${esc(n.tit)}</b>
+      <p>${esc(n.txt)}</p>
+    </div>`; }).join('')
+    : '<p class="nota" style="margin:0">Todavía no hay noticias. Publica la primera.</p>';
+};
+const abrirNoti = () => {
+  $('cmpbox').innerHTML = `
+    ${cabeceraModal('Publicar una noticia', `Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio
+        de agencia. Queda visible para quien abra el Home.`)}
+    <div class="nfobody">
+      <div class="campos alta">
+        <label><span class="eyebrow">Tipo</span><select id="nt_tipo">
+          ${Object.entries(NOTI_TIPOS).map(([k,v]) =>
+            `<option value="${k}">${esc(v.l)} — ${esc(v.d)}</option>`).join('')}
+        </select></label>
+        <label><span class="eyebrow">Creador (opcional)</span>
+          <input id="nt_u" list="ntLista" placeholder="@usuario">
+          <datalist id="ntLista">${P.slice(0,600).map(p =>
+            `<option value="${esc(p.u)}">`).join('')}</datalist></label>
+      </div>
+      <label style="display:block;margin-top:12px"><span class="eyebrow">Titular</span>
+        <input id="nt_tit" placeholder="Qué pasó, en una línea" style="width:100%;margin-top:4px"></label>
+      <label style="display:block;margin-top:12px"><span class="eyebrow">El detalle</span>
+        <textarea id="nt_txt" rows="4" placeholder="Qué pasó, dónde lo viste y qué implica para nosotros"
+          style="width:100%;margin-top:4px"></textarea></label>
+      <p class="nota" id="ntAviso" style="margin:14px 0 0"></p>
+      <div class="fbtns" style="margin-top:14px">
+        <button class="pbtn" id="ntGuardar">Publicar</button>
+        <button class="pbtn sec" id="ntCancelar">Cancelar</button>
+      </div>
+    </div>`;
+  $('cmpw').classList.add('on'); sfx('abrir');
+  $('cmpX').onclick = $('ntCancelar').onclick = cerrarDuelo;
+  $('ntGuardar').onclick = () => {
+    const tit = $('nt_tit').value.trim();
+    if (!tit) { $('ntAviso').innerHTML = '<b style="color:var(--bad)">Falta el titular.</b>'; return; }
+    const u = $('nt_u').value.trim().replace(/^@/,'');
+    const p = P.find(x => x.u === u);
+    const l = notiLeer();
+    l.unshift({tipo: $('nt_tipo').value, tit, txt: $('nt_txt').value.trim(),
+      u: p ? p.u : (u || null), quien: p ? p.id : null,
+      fecha: new Date().toLocaleDateString('es-CL')});
+    notiGuardar(l); cerrarDuelo(); sfx('listo'); pintarNoti();
+  };
+};
+
+/* ---------- inventario de la cartera: qué tenemos para vender ---------- */
+// Responde una pregunta comercial general, no de campaña: a quién podemos ofrecer y en qué estado
+// está ese inventario. Una fila por categoría, con el desglose por red.
+export const inventarioHTML = () => {
+  const filas = TRAMO_ORDEN.map(t => {
+    const g = P.filter(p => p.tramo === t);
+    const porRed = {};
+    g.forEach(p => p.redes.forEach(r => porRed[r] = (porRed[r]||0) + 1));
+    return {t, n: g.length, seg: g.reduce((a,p)=>a+(p.seg||0),0),
+      listos: g.filter(p => p.ficha_envio).length,
+      medidos: g.filter(p => !p.sc).length,
+      activados: g.filter(p => p.activado).length, porRed};
+  }).filter(f => f.n);
+  const maxN = Math.max(...filas.map(f => f.n), 1);
+  const total = filas.reduce((a,f)=>a+f.n,0) || 1;
+  return `<div class="inv">
+    ${filas.map((f,i) => `<button class="invfila" data-invtramo="${f.t}" style="--i:${i}"
+        title="Ver los ${f.n} en Creadores">
+      <span class="lb"><b>${esc(TRAMO_LBL[f.t]||f.t)}</b>
+        <em>${nf(f.n)} creadores · ${kf(f.seg)} de audiencia sumada</em></span>
+      <span class="via">
+        <i class="tot" style="--w:${f.n/maxN*100}%"></i>
+        <i class="lis" style="--w:${f.listos/maxN*100}%"></i>
+      </span>
+      <span class="nn"><b>${nf(f.listos)}</b><em>listos para despachar</em></span>
+    </button>`).join('')}
+    <div class="invleg">
+      <span><i class="tot"></i> creadores en la categoría</span>
+      <span><i class="lis"></i> con RUT y dirección, se les puede enviar hoy</span>
+    </div>
+    <p class="nota" style="margin:14px 0 0">
+      <b>Lo que dice este gráfico.</b> La cartera tiene ${nf(total)} creadores y
+      ${nf(filas.reduce((a,f)=>a+f.listos,0))} se pueden despachar hoy
+      (${Math.round(filas.reduce((a,f)=>a+f.listos,0)/total*100)}%). El grueso está en
+      <b>${esc(TRAMO_LBL[filas.slice().sort((a,b)=>b.n-a.n)[0].t])}</b>, que es también donde el
+      EMV por seguidor rinde más. La audiencia no es el problema: el problema son los datos de
+      envío. Haz clic en una fila para ver a esa gente en Creadores.</p>
+  </div>`;
+};
+
+// Lo fijo del Home y los clics de las noticias y del inventario. main.js lo monta al arrancar.
+export const montarHome = () => {
+  $('pieHome').innerHTML = `<b>Qué es esta pantalla.</b> El estado de la cartera de creadores en un
+  vistazo: tamaño, quién rinde, quién ya trabajó con nosotros y cómo está repartida.
+  <br><b>Sobre las flechas.</b> El motor guarda una captura de seguidores y engagement cada vez que
+  se carga un export (tabla <code>snapshots_perfil</code>). Con dos capturas separadas en el tiempo,
+  cada flecha es una variación medida. Hoy hay una sola, así que lo que ves es una demostración
+  marcada como tal — no un dato.
+  <br>Clic en cualquier fila abre su plantilla.`;
+  document.body.addEventListener('click', e => {
+    const q = e.target.closest('[data-notiq]');
+    if (q) { const l = notiLeer(); l.splice(+q.dataset.notiq, 1); notiGuardar(l);
+      sfx('menos'); pintarNoti(); return; }
+    const a = e.target.closest('#hNotiAdd');
+    if (a) { sfx('abrir'); abrirNoti(); }
+  });
+  document.body.addEventListener('click', e => {
+    const b = e.target.closest('[data-invtramo]');
+    if (!b) return;
+    F.tramo = new Set([b.dataset.invtramo]);
+    document.querySelectorAll('.tag[data-t="tramo"]').forEach(t =>
+      t.setAttribute('aria-pressed', String(t.dataset.v === b.dataset.invtramo)));
+    primeraPagina(); render(); sfx('nav'); irA('busca');
+  });
+};
