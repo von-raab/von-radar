@@ -43,6 +43,6 @@ export default defineConfig(({ mode }) => ({
       output: { topLevelVar: false },
     },
   },
-  // Vitest: solo los tests unitarios de src/. Los E2E de pruebas/ son de Playwright.
-  test: { include: ['src/**/*.test.js'] },
+  // Vitest: los tests unitarios de src/ y los del importador (S17). Los E2E de pruebas/ son de Playwright.
+  test: { include: ['src/**/*.test.js', 'importador/**/*.test.js'] },
 }));
