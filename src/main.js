@@ -1,6 +1,8 @@
-// Radar Von-Raab: todo el JS de la plataforma, en un solo módulo (S13–S15 lo separan).
-// Antes vivía dentro de un IIFE en index.html; como módulo ES ya queda aislado de `window`,
-// así que el envoltorio (() => { … })(); se fue. Ver "Estructura" en CLAUDE.md.
+// Radar Von-Raab: el arranque y las vistas, en un módulo ES. Desde S13 la lógica pura vive en
+// calculo/ y los helpers compartidos en ui/; las vistas se separan en S14–S15. Ver "Estructura"
+// en CLAUDE.md.
+// Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
+// import con `as` no llega al eval con el nombre nuevo.
 import datos from './datos/datos.json';
 import { KAL } from './ui/kal.js';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.js';
@@ -5179,8 +5181,9 @@ const salirIntro = (() => { let hecho = false; return () => {
 })();
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
-// directo, así que ve las variables de este módulo (P, tramoDe, CFG…); con minify: false el
-// bundler no las renombra. En producción la condición es falsa en tiempo de build y la línea
-// desaparece: un test revisa que dist/index.html no traiga __radar ni eval(. Ver "Cómo probar"
-// en CLAUDE.md.
+// directo, así que ve las variables de este módulo (P, CFG…) y lo que importa de calculo/ y ui/
+// (tramoDe, logStats, esc…); con minify: false el bundler no les cambia el nombre, y si dos
+// chocan, conserva el de este módulo. En producción la condición es falsa en tiempo de build y
+// la línea desaparece: un test revisa que dist/index.html no traiga __radar ni eval(. Ver
+// "Cómo probar" en CLAUDE.md.
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
