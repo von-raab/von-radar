@@ -83,3 +83,42 @@ test('el ER mediano por categoría del reporte de cartera es la mediana', async 
   expect(r.pintado).not.toBe(r.elDeAlLado);
   expect(errores).toEqual([]);
 });
+
+// 10.5 — alcance de personas fusionadas con seguidores editados
+test('el alcance usa el total de seguidores editado, repartido entre las cuentas', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    // el reparto solo tiene sentido con varias cuentas: con una sola el editor ya la escribe
+    const p = P.find(x => x.cuentas.length > 1 && x.cuentas.every(c => (c.seg||0) > 0
+      && CFG['imp_seg_'+c.red]));
+    const suma = p.cuentas.reduce((a, c) => a + c.seg, 0);
+    // "Por red" del reporte de cartera: segunda tabla, columna 2
+    const porRed = () => { repCartera();
+      return [...$('repSalida').querySelectorAll('table')[1].querySelectorAll('tbody tr')]
+        .reduce((a, tr) => a + +tr.cells[2].textContent.replace(/\D/g, ''), 0); };
+    const proySeg = () => { SEL.clear(); SEL.set(p.id, 1); const x = proyectar(); SEL.clear(); return x.seg; };
+    const foto = () => ({alc: alcEsp(p), proy: proySeg(), red: porRed()});
+    // el mismo cálculo de antes, sumando las cuentas sin mirar el total editado
+    const sinReparto = q => { let s = 0, ok = false;
+      q.cuentas.forEach(c => { const b = CFG['imp_seg_'+c.red];
+        if (b && c.seg) { s += c.seg*b; ok = true; } });
+      return ok ? s : null; };
+
+    const antes = foto();
+    const intactas = P.filter(q => alcEsp(q) !== sinReparto(q)).length;
+    EDITS[p.id] = {seg: String(suma * 2)};
+    aplicarEdit(p);
+    const despues = foto();
+    delete EDITS[p.id];
+    aplicarEdit(p);
+    return {antes, despues, vuelta: foto(), suma, cuentas: p.cuentas.length, intactas};
+  });
+  expect(r.cuentas).toBeGreaterThan(1);
+  // sin ninguna edición, el alcance de todas las personas es el mismo de antes
+  expect(r.intactas).toBe(0);
+  expect(r.despues.alc).toBeCloseTo(r.antes.alc * 2, 6);
+  expect(r.despues.proy).toBeCloseTo(r.antes.proy * 2, 6);
+  expect(Math.abs(r.despues.red - r.antes.red - r.suma)).toBeLessThanOrEqual(r.cuentas);
+  expect(r.vuelta).toEqual(r.antes);
+  expect(errores).toEqual([]);
+});

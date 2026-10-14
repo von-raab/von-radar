@@ -2643,10 +2643,20 @@ const fitER = () => {
 };
 const erEsperado = p => { const f = fitER();
   return (f && p.seg) ? Math.exp(f.a + f.b*Math.log(p.seg)) : null; };
+// Con varias cuentas, el editor deja el total editado en p.seg y las cuentas con lo que trae
+// la base: no hay cómo saber qué red creció. Acá se reparte el total a prorrata de lo que cada
+// cuenta trae, para que el alcance use los seguidores que el equipo corrigió. Sin edición de
+// seguidores, o con una sola cuenta (que el editor sí escribe), el factor es 1 y nada cambia.
+const segFactor = p => {
+  if (!p.editado?.includes('seg') || p.cuentas.length < 2) return 1;
+  const s = p.cuentas.reduce((a,c) => a + (c.seg||0), 0);
+  return (s > 0 && p.seg > 0) ? p.seg/s : 1;
+};
 // alcance esperado por pieza, con el benchmark de CADA red que la persona tiene
 const alcEsp = p => { let s = 0, ok = false;
+  const f = segFactor(p);
   p.cuentas.forEach(c => { const b = CFG['imp_seg_'+c.red];
-    if (b && c.seg) { s += c.seg*b; ok = true; } });
+    if (b && c.seg) { s += c.seg*f*b; ok = true; } });
   return ok ? s : null; };
 
 function cmpChip(p) {
@@ -3431,11 +3441,12 @@ const proyectar = () => {
   let seg = 0, imp = 0, cuentas = 0;
   for (const [id, pz] of SEL) {
     const p = P.find(x => x.id === id); if (!p) continue;
+    const f = segFactor(p);
     for (const c of p.cuentas) {
       if (red && c.red !== red) continue;
-      const bench = impSeg(c.red);
-      seg += c.seg || 0; cuentas++;
-      imp += formCalc('impresiones', {seguidores: c.seg || 0, alcance: bench, piezas: pz});
+      const bench = impSeg(c.red), cSeg = (c.seg || 0) * f;
+      seg += cSeg; cuentas++;
+      imp += formCalc('impresiones', {seguidores: cSeg, alcance: bench, piezas: pz});
     }
   }
   const emv = formCalc('emv', {impresiones: imp, emv_imp: CFG.emv_imp || 0});
@@ -5815,7 +5826,8 @@ const repCartera = () => {
     <h3>Por red</h3>
     ${tabla([['Red'],['Cuentas',1],['Seguidores',1]],
       Object.keys(RED).map(r => [r, P.filter(p => p.redes.includes(r)).length,
-        P.flatMap(p => p.cuentas).filter(c => c.red === r).reduce((a,c)=>a+(c.seg||0),0)])
+        P.reduce((a,p) => a + p.cuentas.filter(c => c.red === r)
+          .reduce((b,c) => b + (c.seg||0)*segFactor(p), 0), 0)])
         .filter(x => x[1]).map(x => [logo(x[0])+' '+esc(RED[x[0]]), nf(x[1]), nf(x[2])]))}
     <h3>Huecos de la base</h3>
     <p><b>${nf(sinFicha)}</b> creadores sin ficha de envío completa (falta RUT o dirección) y
