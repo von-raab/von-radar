@@ -5,6 +5,14 @@
 > **Prompt para Conductor:**
 > Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§5) y `docs/slices/S23-purga-datos-personales.md`, y ejecuta **solo la parte 1**. La parte 2 reescribe el historial y requiere que el usuario lo apruebe por escrito en el PR. El plan ya está aprobado; no hace falta diseño previo.
 
+## Estado al 2026-10-14
+
+De la parte 1 solo se hizo el punto 3 (`.gitignore` + chequeo en la CI). Los puntos 1 y 2 siguen
+bloqueados: S12, S16, S17 y S18 no están mergeados, así que no existen ni `src/datos/datos.json` ni la
+base de producción contra la cual comparar conteos, y los datos siguen embebidos en `index.html`, que
+es de donde el Radar los lee. Borrarlos hoy dejaría la herramienta sin datos. Cuando S17 esté
+verificado en producción y S18 mergeado, se retoman los puntos 1 y 2 en otro PR.
+
 ## Parte 1: el repo deja de contener datos reales (PR normal)
 1. Antes de borrar, comprueba que la base de producción tiene los conteos esperados (salida del importador S17) y
    que existe un respaldo cifrado fuera del repo. Dónde guardarlo lo define el usuario.

@@ -49,7 +49,14 @@ comentario de sección**, nunca solo por número de línea.
 - No copies esos valores a commits, PRs, issues, logs, tests ni mensajes. En los tests usa conteos o
   ids, no datos de contacto.
 - No cambies la visibilidad del repo.
-- Sacar estos datos del repo es un trabajo aparte (pendiente: "opción B").
+- No versiones planillas ni volcados de origen (`.xlsx`, `.csv`, `datos/*.json`): ya están en
+  `.gitignore` y el importador los lee desde una ruta fuera del repo, configurada en `.env`.
+- `npm run chequeo:datos` (`scripts/chequeo-datos-personales.mjs`) revisa los archivos versionados y
+  falla si aparece un archivo de datos de origen, o un RUT, email o teléfono que parezca real. Lo
+  corre la CI en cada push y PR (`.github/workflows/datos-personales.yml`). Solo cuenta coincidencias:
+  nunca imprime lo que encuentra. La única excepción es el bloque `<script id="datos">` de
+  `index.html`, que se salta mientras los datos sigan embebidos; el resto del archivo sí se revisa.
+- Sacar los datos del `index.html` y del historial de git es S23, y todavía espera a S17 y S18.
 
 ## Cómo probar
 
