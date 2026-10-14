@@ -8,6 +8,9 @@ import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER }
 import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 // fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
 import { Phi, mediana, logStats, ajusteLineal, fitER as fitERde } from './calculo/estadistica.js';
+// proyectar se importa con otro nombre: acá proyectar() es la de Crear campaña, que lee la pantalla.
+import { segFactor, alcanceEsperado, proyectar as proyectarCon } from './calculo/proyeccion.js';
+import { costoDe, seleccionar, SC_TOPE_CANJE } from './calculo/scouting.js';
 
 // D es el JSON crudo. Va como const propia del módulo, y no como el nombre del import, para
 // que el puente de pruebas (al final) la vea con este nombre: el bundler reescribe los imports.
@@ -110,7 +113,6 @@ let CFG = Object.assign({}, CFG_DEF, cfgLeer());
 { let saneado = false;
   for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
   if (saneado) try { localStorage.setItem('radar_cfg', JSON.stringify(CFG)); } catch(e) {} }
-const impSeg = red => CFG['imp_seg_'+red] ?? CFG.imp_seg_INSTA ?? 0.25;
 // La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
 const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
@@ -658,21 +660,9 @@ const fitER = () => {
 };
 const erEsperado = p => { const f = fitER();
   return (f && p.seg) ? Math.exp(f.a + f.b*Math.log(p.seg)) : null; };
-// Con varias cuentas, el editor deja el total editado en p.seg y las cuentas con lo que trae
-// la base: no hay cómo saber qué red creció. Acá se reparte el total a prorrata de lo que cada
-// cuenta trae, para que el alcance use los seguidores que el equipo corrigió. Sin edición de
-// seguidores, o con una sola cuenta (que el editor sí escribe), el factor es 1 y nada cambia.
-const segFactor = p => {
-  if (!p.editado?.includes('seg') || p.cuentas.length < 2) return 1;
-  const s = p.cuentas.reduce((a,c) => a + (c.seg||0), 0);
-  return (s > 0 && p.seg > 0) ? p.seg/s : 1;
-};
-// alcance esperado por pieza, con el benchmark de CADA red que la persona tiene
-const alcEsp = p => { let s = 0, ok = false;
-  const f = segFactor(p);
-  p.cuentas.forEach(c => { const b = CFG['imp_seg_'+c.red];
-    if (b && c.seg) { s += c.seg*f*b; ok = true; } });
-  return ok ? s : null; };
+// alcance esperado por pieza, con el benchmark de CADA red que la persona tiene (con los
+// seguidores editados repartidos entre sus cuentas: segFactor, en calculo/proyeccion.js)
+const alcEsp = p => alcanceEsperado(p, CFG);
 
 function cmpChip(p) {
   const on = CMP.includes(p.id);
@@ -1452,30 +1442,10 @@ const pintarSel = () => {
   $('selBody').querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
 };
-const proyectar = () => {
-  const red = $('cRed').value, costo = +$('cCosto').value || 0;
-  let seg = 0, imp = 0, cuentas = 0;
-  for (const [id, pz] of SEL) {
-    const p = PID.get(id); if (!p) continue;
-    const f = segFactor(p);
-    for (const c of p.cuentas) {
-      if (red && c.red !== red) continue;
-      const bench = impSeg(c.red), cSeg = (c.seg || 0) * f;
-      seg += cSeg; cuentas++;
-      imp += formCalc('impresiones', {seguidores: cSeg, alcance: bench, piezas: pz});
-    }
-  }
-  const emv = formCalc('emv', {impresiones: imp, emv_imp: CFG.emv_imp || 0});
-  const act = CFG.activacion || 1;
-  const costoTot = formCalc('costo_total', {
-    costo_creador: costo || CFG.costo_creador || 0,
-    costo_producto: CFG.costo_producto || 0, creadores: SEL.size});
-  const emvR = formCalc('emv_esperado', {emv, activacion: act});
-  return {n:SEL.size, cuentas, seg, imp, emv, act,
-    impR: imp*act, emvR, costoTot,
-    roi: costoTot ? formCalc('roi', {emv_esperado: emvR, costo_total: costoTot}) : null,
-    cpm: imp ? formCalc('cpm', {costo_total: costoTot, impresiones: imp}) : null};
-};
+// Los números de la campaña que se está armando: los creadores elegidos, la red y el costo del
+// paso 1, la configuración y las fórmulas vigentes.
+const proyectar = () => proyectarCon(SEL, PID,
+  {red: $('cRed').value, costo: +$('cCosto').value || 0}, CFG, formCalc);
 const MSGS = [
   ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
   ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
@@ -2896,7 +2866,7 @@ const scBrief = () => ({
 // dos briefs son el mismo si piden lo mismo: las categorías son un Set, así que van ordenadas
 const scClave = B2 => JSON.stringify({...B2, tramos: [...B2.tramos].sort()});
 // lo que se le paga a un creador: su tarifa declarada, o el costo por creador de Ajustes
-const scCosto = p => (p.contacto?.tarifa || CFG.costo_creador || 0);
+const scCosto = p => costoDe(p, CFG);
 const scAlcance = p => alcEsp(p) || 0;
 const scEmv = (p, pz) => scAlcance(p) * pz * CFG.emv_imp;
 
@@ -2909,41 +2879,11 @@ const scCandidatos = B2 => P.filter(p => {
   if (B2.soloDesp && !p.ficha_envio) return false;
   return true;
 });
-const SC_TOPE = 40;          // techo de la propuesta
-const SC_TOPE_CANJE = 12;    // lista corta y trabajable: el canje nunca pasa de acá
+// Quiénes entran y en qué orden lo decide seleccionar (calculo/scouting.js): presupuesto,
+// piezas y canje, con los topes SC_TOPE y SC_TOPE_CANJE.
 const scProponer = () => {
   const B2 = scBrief();
-  const cand = scCandidatos(B2);
-  // alcance con la ventaja de siempre: a favor de quien ya se puede despachar y de quien tiene
-  // métricas medidas. Alcance y alcance por peso son escalas distintas (miles contra centésimas)
-  // y no se pueden ordenar juntas: mezclarlas dejaba a los que cobran siempre al final.
-  const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
-  const porPeso = p => puntaje(p) / scCosto(p);
-  SC_SEL = [];
-  let gasto = 0;
-  if (B2.pres > 0) {
-    // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
-    const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
-    for (const p of pagados) {
-      const c = scCosto(p) * B2.pz;
-      if (gasto + c > B2.pres) continue;
-      gasto += c; SC_SEL.push(p.id);
-      if (SC_SEL.length >= SC_TOPE) break;
-    }
-    // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
-    // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
-    const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
-    for (const p of canje.slice(0, SC_TOPE_CANJE)) {
-      if (SC_SEL.length >= SC_TOPE) break;
-      SC_SEL.push(p.id);
-    }
-  } else {
-    // canje puro: todos compiten por alcance y la tarifa declarada no penaliza a nadie
-    for (const p of [...cand].sort((a,b) => puntaje(b) - puntaje(a))) {
-      SC_SEL.push(p.id);
-      if (SC_SEL.length >= SC_TOPE_CANJE) break;
-    }
-  }
+  SC_SEL = seleccionar(scCandidatos(B2), B2, CFG);
   SC_BRIEF = scClave(B2);
   scNotaDe(B2);
   scPintar(); sfx('listo');
