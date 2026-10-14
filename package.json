@@ -5,6 +5,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "construir": "node scripts/construir.mjs",
+    "seguridad:generar": "node scripts/generar-vercel.mjs",
+    "seguridad:verificar": "node scripts/generar-vercel.mjs --verificar",
     "test": "playwright test"
   },
   "devDependencies": {

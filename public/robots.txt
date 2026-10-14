@@ -1,0 +1,3 @@
+# El Radar es una herramienta interna de Von Raab: no se indexa, ni siquiera el login.
+User-agent: *
+Disallow: /
