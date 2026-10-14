@@ -1,7 +1,7 @@
 // Personas: tramos y la fusión de plantillas de una misma persona. Las personas de acá son
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
-import { normU0, tramoDe, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas } from './personas.js';
+import { normU0, tramoDe, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas } from './personas.js';
 
 describe('normU0', () => {
   test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
@@ -158,4 +158,23 @@ describe('fundirPersonas', () => {
 
 test('EDADES son los seis rangos de la audiencia, de menor a mayor', () => {
   expect(EDADES).toEqual(['13-17', '18-24', '25-34', '35-44', '45-64', '65+']);
+});
+
+describe('agruparPersonas', () => {
+  const sola = { id: 'c1', u: 'carla', cuentas: [{ red: 'INSTA', u: 'carla' }] };
+  const sinUsuario1 = { id: 'x1', u: '', cuentas: [] };
+  const sinUsuario2 = { id: 'x2', u: null, cuentas: [] };
+
+  test('junta las plantillas de un mismo usuario, aunque lo escriban distinto, y deja las demás tal cual', () => {
+    const r = agruparPersonas([insta(), sola, tiktok()]);
+    expect(r).toHaveLength(2);
+    expect(r[0].ids).toEqual(['a1', 'b1']);
+    expect(r[1]).toBe(sola);
+  });
+  test('el orden es el de la primera aparición de cada usuario', () => {
+    expect(agruparPersonas([sola, tiktok(), insta()]).map(p => p.id)).toEqual(['c1', 'a1']);
+  });
+  test('sin usuario no se juntan: cada plantilla es su propia persona, por su id', () => {
+    expect(agruparPersonas([sinUsuario1, sinUsuario2])).toEqual([sinUsuario1, sinUsuario2]);
+  });
 });

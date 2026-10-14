@@ -17,7 +17,7 @@
 import datos from './datos/datos.json';
 import { store } from './ui/store.js';
 import { hoyISO } from './ui/fechas.js';
-import { normU0, fundirPersonas, TIER } from './calculo/personas.js';
+import { agruparPersonas, TIER } from './calculo/personas.js';
 import { erOkDe } from './calculo/engagement.js';
 // fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
 import { fitER as fitERde } from './calculo/estadistica.js';
@@ -30,15 +30,10 @@ export const D = datos;
 export const M = D.meta, B = M.bench;
 
 /* ================= UNA PERSONA, UNA PLANTILLA =================
-   Las plantillas de un mismo usuario se juntan al cargar (fundirPersonas, en
+   Las plantillas de un mismo usuario se juntan al cargar (agruparPersonas, en
    calculo/personas.js) antes de que el resto del código las vea. */
 export const P = (() => {
-  const g = new Map(), orden = [];
-  D.personas.forEach(p => { const k = normU0(p.u) || ('#' + p.id);
-    if (!g.has(k)) { g.set(k, []); orden.push(k); }
-    g.get(k).push(p); });
-  const out = orden.map(k => { const gr = g.get(k);
-    return gr.length === 1 ? gr[0] : fundirPersonas(gr); });
+  const out = agruparPersonas(D.personas);
   M.n_personas = out.length;
   M.n_cuentas = out.reduce((a, p) => a + p.cuentas.length, 0);
   M.n_medidos = out.filter(p => !p.sc).length;

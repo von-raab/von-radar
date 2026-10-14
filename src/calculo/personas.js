@@ -141,3 +141,20 @@ export function fundirPersonas(g) {
     if (p[k] == null) { const h = or.find(x => x[k] != null); if (h) p[k] = h[k]; } });
   return p;
 }
+
+/**
+ * Agrupa las plantillas del JSON por persona: junta con fundirPersonas las de un mismo usuario
+ * (por normU0 del usuario, o por '#'+id si no tiene), en el orden de la primera aparición. Es la
+ * única versión: la usan estado.js para armar `P` y el importador para repartir las filas.
+ * @param {Persona[]} plantillas `personas` del JSON
+ * @returns {Persona[]} una por usuario
+ */
+export const agruparPersonas = plantillas => {
+  const grupos = new Map();
+  for (const p of plantillas) {
+    const clave = normU0(p.u) || ('#' + p.id);
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push(p);
+  }
+  return [...grupos.values()].map(g => (g.length === 1 ? g[0] : fundirPersonas(g)));
+};
