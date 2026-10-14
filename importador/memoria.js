@@ -1,0 +1,82 @@
+// Una base en memoria con la misma interfaz que base.js, para probar la carga sin red (Vitest).
+//
+// Imita lo que importa de PostgREST: el upsert solo toca las columnas que trae la fila (las demás, que son del
+// equipo, sobreviven), las filas nuevas reciben los valores por defecto de las columnas que el importador no
+// escribe, `id` es una identidad donde la tabla la tiene, y `version` sube solo si la fila cambió de verdad.
+// Lo que NO imita (triggers, RLS, tipos de Postgres) lo prueba el job `importador` de la CI contra un Supabase real.
+const IDENTIDAD = new Set(['cuentas', 'piezas', 'despachos', 'propuestas', 'ediciones']);
+const CON_VERSION = new Set(['personas', 'campanas']);
+const POR_DEFECTO = {
+  personas: () => ({ personalidad: [], foto: null, version: 1 }),
+  cuentas: () => ({ audiencia_manual: {} }),
+  campanas: () => ({ version: 1 }),
+  piezas: () => ({ campana_id: null }),
+  despachos: () => ({ fecha: null }),
+};
+const TABLAS = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos',
+  'config_equipo', 'ediciones', 'propuestas'];
+
+const copiar = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
+/**
+ * @param {{perder?: (tabla: string, fila: any) => boolean}} [opciones] `perder`: escrituras que la base "se traga"
+ *   en silencio (para probar que la verificación las detecta)
+ */
+export const crearBaseMemoria = ({ perder = () => false } = {}) => {
+  const tablas = Object.fromEntries(TABLAS.map(t => [t, []]));
+  // La migración deja la fila única de config_equipo.
+  tablas.config_equipo.push({ id: true, cfg: {}, formulas: {}, noticias: [], equipo: [], bench: {}, version: 1 });
+  const siguiente = Object.fromEntries([...IDENTIDAD].map(t => [t, 1]));
+  const escrituras = { upsert: 0, insertar: 0, actualizar: 0, filas: 0 };
+
+  const cambia = (antes, despues) => JSON.stringify(antes) !== JSON.stringify(despues);
+  const aplicar = (tabla, existente, valores) => {
+    const antes = copiar(existente);
+    Object.assign(existente, copiar(valores));
+    if (CON_VERSION.has(tabla) && cambia(antes, existente)) existente.version = (antes.version ?? 1) + 1;
+  };
+  const nueva = (tabla, fila) => {
+    const f = { ...(POR_DEFECTO[tabla]?.() ?? {}), ...copiar(fila) };
+    if (IDENTIDAD.has(tabla) && f.id === undefined) f.id = siguiente[tabla]++;
+    return f;
+  };
+
+  return {
+    tablas,
+    escrituras,
+
+    async leer(tabla, columnas, orden) {
+      const clave = f => orden.map(o => String(f[o]).padStart(12, '0')).join('\u001f');
+      return [...tablas[tabla]].sort((a, b) => (clave(a) < clave(b) ? -1 : clave(a) > clave(b) ? 1 : 0))
+        .map(f => Object.fromEntries(columnas.map(c => [c, copiar(f[c] ?? null)])));
+    },
+
+    async upsert(tabla, filas, conflicto) {
+      escrituras.upsert += 1;
+      const cols = conflicto.split(',');
+      for (const fila of filas) {
+        if (perder(tabla, fila)) continue;
+        escrituras.filas += 1;
+        const existente = tablas[tabla].find(e => cols.every(c => String(e[c]) === String(fila[c])));
+        if (existente) aplicar(tabla, existente, fila);
+        else tablas[tabla].push(nueva(tabla, fila));
+      }
+    },
+
+    async insertar(tabla, filas) {
+      escrituras.insertar += 1;
+      for (const fila of filas) {
+        if (perder(tabla, fila)) continue;
+        escrituras.filas += 1;
+        tablas[tabla].push(nueva(tabla, fila));
+      }
+    },
+
+    async actualizarPorId(tabla, id, valores) {
+      escrituras.actualizar += 1;
+      escrituras.filas += 1;
+      const existente = tablas[tabla].find(e => e.id === id);
+      if (existente) aplicar(tabla, existente, valores);
+    },
+  };
+};

@@ -1,0 +1,157 @@
+// Importador del Radar (S17): carga el JSON actual a Supabase con la clave SECRETA.
+//
+//   npm run importar -- --dry-run     cuenta qué crearía y actualizaría, sin escribir nada
+//   npm run importar                  carga, y al terminar verifica la base contra el JSON
+//
+// Corre en TU máquina, con el .env de la raíz (que no se versiona): SUPABASE_URL (o VITE_SUPABASE_URL) y
+// SUPABASE_SECRET_KEY. Nunca en el navegador y nunca en un PR (la CI solo lo corre contra un Supabase local con
+// un fixture sintético). Es idempotente: correrlo dos veces deja la base igual, y no toca lo que creó el equipo.
+// Lo único que imprime son conteos: nada de datos personales. Pasos completos en docs/supabase.md.
+import { parseArgs } from 'node:util';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { ErrorImportador } from './errores.js';
+import { cargarEnv, resolverEntorno } from './entorno.js';
+import { crearBase, crearCliente } from './base.js';
+import { importar } from './cargar.js';
+import { TABLAS_EN_ORDEN } from './tablas.js';
+import { jsonActual, ARCHIVO_POR_DEFECTO } from './fuentes/json-actual.js';
+import { lefty } from './fuentes/lefty.js';
+
+const FUENTES = { json: jsonActual, lefty };
+
+const AYUDA = `Uso: npm run importar -- [opciones]
+
+  --dry-run          Cuenta qué crearía, actualizaría y dejaría igual en cada tabla. No escribe nada.
+  --archivo <ruta>   JSON de datos. Por defecto: IMPORTADOR_ARCHIVO del .env o src/datos/datos.json.
+  --sin-cambios      Sale con error si había algo que crear o actualizar (es la prueba de idempotencia).
+  --fuente <nombre>  json (por defecto) o lefty (todavía no implementada).
+  --depurar          Si algo falla de forma inesperada, imprime el detalle técnico (puede traer datos).
+  -h, --ayuda        Esta ayuda.
+
+Variables del .env: SUPABASE_URL (o VITE_SUPABASE_URL), SUPABASE_SECRET_KEY e IMPORTADOR_ARCHIVO (opcional).`;
+
+const miles = n => n.toLocaleString('es-CL');
+const tabla = (encabezado, filas) => {
+  const todas = [encabezado, ...filas];
+  const anchos = encabezado.map((_, i) => Math.max(...todas.map(f => String(f[i]).length)));
+  return todas.map(f => ('  ' + f.map((c, i) => (i === 0 ? String(c).padEnd(anchos[i]) : String(c).padStart(anchos[i]))).join('  ')).trimEnd()).join('\n');
+};
+
+/** El resumen que se imprime: solo conteos. */
+export const resumir = (resultado, { dryRun = false } = {}) => {
+  const lineas = [dryRun
+    ? 'Plan (dry-run: lo que se crearía, actualizaría y dejaría igual en cada tabla)'
+    : 'Esta corrida (lo que se creó, actualizó y dejó igual en cada tabla)'];
+  lineas.push(tabla(['tabla', 'JSON', 'crea', 'actualiza', 'igual'],
+    TABLAS_EN_ORDEN.map(n => { const f = resultado.plan[n]; return [n, miles(f.json), miles(f.crea), miles(f.actualiza), miles(f.igual)]; })));
+  const { piezas_sin_link: sinLink, piezas_repetidas: repetidas } = resultado.avisos;
+  if (sinLink) lineas.push(`Aviso: ${sinLink} piezas sin link no se cargan (la clave de piezas es persona + link).`);
+  if (repetidas) lineas.push(`Aviso: ${repetidas} piezas repetidas (misma persona y mismo link) se cargan una sola vez.`);
+  if (resultado.verificacion) {
+    lineas.push('', 'Verificación contra la base (cada fila del JSON, ya en la base y igual)');
+    lineas.push(tabla(['tabla', 'JSON', 'en base', 'total en la tabla', ''],
+      TABLAS_EN_ORDEN.map(n => { const v = resultado.verificacion[n]; return [n, miles(v.json), miles(v.enBase), miles(v.total), v.ok ? 'ok' : 'NO CUADRA']; })));
+  }
+  return lineas.join('\n');
+};
+
+/**
+ * La línea de comandos. Devuelve el código de salida: 0 = bien, 1 = falló la carga o la verificación, 2 = uso
+ * incorrecto o una barrera de seguridad.
+ * @param {string[]} argv
+ * @param {{env?: Record<string, string|undefined>, crearBase?: (url: string, clave: string) => any,
+ *   salida?: {log: Function, error: Function}}} [opciones]
+ */
+export const main = async (argv, {
+  env = process.env,
+  crearBase: fabricarBase = (url, clave) => crearBase(crearCliente(url, clave)),
+  salida = console,
+} = {}) => {
+  let depurar = argv.includes('--depurar');
+  try {
+    const { values } = parseArgs({
+      args: argv,
+      options: {
+        'dry-run': { type: 'boolean', default: false },
+        archivo: { type: 'string' },
+        'sin-cambios': { type: 'boolean', default: false },
+        fuente: { type: 'string', default: 'json' },
+        depurar: { type: 'boolean', default: false },
+        ayuda: { type: 'boolean', short: 'h', default: false },
+      },
+    });
+    depurar = values.depurar;
+    if (values.ayuda) { salida.log(AYUDA); return 0; }
+
+    const fuente = FUENTES[values.fuente];
+    if (!fuente) throw new ErrorImportador(`La fuente "${values.fuente}" no existe. Opciones: ${Object.keys(FUENTES).join(', ')}.`, { codigo: 2 });
+    const archivo = values.archivo ? resolve(values.archivo)
+      : env.IMPORTADOR_ARCHIVO ? resolve(env.IMPORTADOR_ARCHIVO) : ARCHIVO_POR_DEFECTO;
+
+    const datos = await fuente.leer({ archivo });
+    // Las barreras van antes de tocar la red: nada de lo que sigue corre si el entorno no corresponde.
+    const { url, clave, local } = resolverEntorno({ env, datos });
+
+    salida.log('Importador del Radar · carga desde el JSON actual');
+    salida.log(`  origen   ${fuente.nombre} (${miles(datos.personas.length)} plantillas)`);
+    salida.log(`  destino  ${new URL(url).origin}${local ? ' (Supabase local)' : ''}`);
+    salida.log(`  modo     ${values['dry-run'] ? 'dry-run: no escribe nada' : 'carga'}`);
+    salida.log('');
+
+    const resultado = await importar({
+      datos, base: fabricarBase(url, clave), dryRun: values['dry-run'], log: t => salida.log(`  ${t}`),
+    });
+    if (resultado.escrito) salida.log('');
+    salida.log(resumir(resultado, { dryRun: values['dry-run'] }));
+    salida.log('');
+
+    if (resultado.choques) {
+      salida.error(`No se escribió nada: ${resultado.choques} filas del JSON chocan con trabajo del equipo (una persona o campaña manual con el mismo id, o una cuenta que ya es de otra persona). Revísalas a mano.`);
+      return 1;
+    }
+    if (!resultado.ok) {
+      const malas = TABLAS_EN_ORDEN.filter(n => !resultado.verificacion?.[n]?.ok);
+      salida.error(`La verificación no cuadra en: ${malas.join(', ')}. La carga es idempotente: vuelve a correrla y, si sigue igual, avisa.`);
+      return 1;
+    }
+    if (values['sin-cambios'] && resultado.huboCambios) {
+      salida.error('Había filas por crear o actualizar y se esperaba que la base ya estuviera al día (--sin-cambios).');
+      return 1;
+    }
+    salida.log(values['dry-run']
+      ? 'Dry-run terminado: no se escribió nada.'
+      : resultado.huboCambios
+        ? `Listo: la base coincide con el JSON en las ${TABLAS_EN_ORDEN.length} tablas.`
+        : `Listo: la base ya estaba al día (0 cambios) y coincide con el JSON en las ${TABLAS_EN_ORDEN.length} tablas.`);
+    return 0;
+  } catch (error) {
+    if (error instanceof ErrorImportador) {
+      salida.error(error.message);
+      return error.codigo;
+    }
+    if (error?.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' || error?.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
+      salida.error(`${String(error.message).split('.')[0]}.\n\n${AYUDA}`);
+      return 2;
+    }
+    // Un error inesperado puede citar datos en su mensaje: solo se muestra su tipo, salvo con --depurar.
+    salida.error(`Error inesperado (${error?.name ?? 'Error'}). Corre de nuevo con --depurar para ver el detalle (puede traer datos: no lo pegues en un PR).`);
+    if (depurar) salida.error(error);
+    return 1;
+  }
+};
+
+// Solo corre como programa (npm run importar), no al importarlo desde un test.
+const esPrograma = () => {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+};
+if (esPrograma()) {
+  try {
+    cargarEnv(fileURLToPath(new URL('../.env', import.meta.url)));
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof ErrorImportador ? error.message : `Error inesperado (${error?.name ?? 'Error'}).`);
+    process.exitCode = error?.codigo ?? 1;
+  }
+}

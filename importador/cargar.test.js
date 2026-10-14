@@ -1,0 +1,241 @@
+// La carga completa (leer, planear, escribir y verificar) contra una base en memoria, con el fixture sintético.
+// Lo que una base en memoria no puede probar (tipos de Postgres, triggers, RLS, la Data API) lo prueba el job
+// `importador` de la CI contra un Supabase local.
+import { describe, test, expect } from 'vitest';
+import { importar } from './cargar.js';
+import { crearBaseMemoria } from './memoria.js';
+import { crearFixture, ESPERADO, CAMBIOS_VARIANTE_1, VARIANTE_1 } from './fixtures/sintetico.js';
+import { TABLAS_EN_ORDEN } from './tablas.js';
+
+const suma = (plan, campo) => Object.values(plan).reduce((a, f) => a + f[campo], 0);
+const conteos = (plan, campo) => Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, plan[n][campo]]));
+const cuantas = base => Object.fromEntries(Object.entries(base.tablas).map(([n, f]) => [n, f.length]));
+const escrituras = base => base.escrituras.upsert + base.escrituras.insertar + base.escrituras.actualizar;
+
+describe('la primera corrida', () => {
+  test('crea todo el fixture y la verificación cuadra en las 8 tablas', async () => {
+    const base = crearBaseMemoria();
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.escrito).toBe(true);
+    expect(conteos(r.plan, 'json')).toEqual(ESPERADO);
+    // config_equipo ya traía su fila (la crea la migración): el importador la actualiza, no la crea.
+    expect(conteos(r.plan, 'crea')).toEqual({ ...ESPERADO, config_equipo: 0 });
+    expect(conteos(r.plan, 'actualiza')).toEqual({ personas: 0, cuentas: 0, contactos: 0, campanas: 0, campana_creadores: 0,
+      piezas: 0, despachos: 0, config_equipo: 1 });
+    expect(Object.values(r.verificacion).every(v => v.ok)).toBe(true);
+    expect(Object.fromEntries(Object.entries(r.verificacion).map(([n, v]) => [n, v.enBase]))).toEqual(ESPERADO);
+    expect(r.choques).toBe(0);
+  });
+
+  test('deja en la base lo que dice el fixture: 1.235 personas, 1.275 cuentas y el bench en config_equipo', async () => {
+    const base = crearBaseMemoria();
+    const datos = crearFixture();
+    await importar({ datos, base });
+    expect(cuantas(base)).toMatchObject({ personas: 1235, cuentas: 1275, contactos: 1235, campanas: 2, campana_creadores: 40,
+      piezas: 32, despachos: 30, config_equipo: 1 });
+    expect(base.tablas.config_equipo[0].bench).toEqual(datos.meta.bench);
+    expect(base.tablas.personas.every(p => p.origen === 'import')).toBe(true);
+  });
+
+  test('las filas nuevas reciben los valores por defecto de las columnas del equipo', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    expect(base.tablas.personas[0]).toMatchObject({ personalidad: [], foto: null, version: 1 });
+    expect(base.tablas.cuentas[0].audiencia_manual).toEqual({});
+  });
+});
+
+describe('--dry-run', () => {
+  test('cuenta qué crearía y no escribe nada', async () => {
+    const base = crearBaseMemoria();
+    const antes = cuantas(base);
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(r.ok).toBe(true);
+    expect(r.escrito).toBe(false);
+    expect(r.verificacion).toBeNull();
+    expect(r.plan.personas).toMatchObject({ json: 1235, crea: 1235, actualiza: 0, igual: 0 });
+    expect(escrituras(base)).toBe(0);
+    expect(cuantas(base)).toEqual(antes);
+  });
+
+  test('sobre una base ya cargada, dice que no hay nada que hacer y tampoco escribe', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const antes = escrituras(base);
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(r.huboCambios).toBe(false);
+    expect(escrituras(base)).toBe(antes);
+  });
+});
+
+describe('la segunda corrida', () => {
+  test('reporta 0 cambios y no escribe nada: la base queda igual', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const foto = JSON.stringify(base.tablas);
+    const antes = escrituras(base);
+
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.huboCambios).toBe(false);
+    expect(r.escrito).toBe(false);
+    expect(suma(r.plan, 'crea')).toBe(0);
+    expect(suma(r.plan, 'actualiza')).toBe(0);
+    expect(conteos(r.plan, 'igual')).toEqual(ESPERADO);
+    expect(escrituras(base)).toBe(antes);
+    expect(JSON.stringify(base.tablas)).toBe(foto);
+  });
+});
+
+describe('el trabajo del equipo', () => {
+  // Lo que el equipo guarda encima de lo importado, escrito directo en la base en memoria.
+  const trabajoDelEquipo = base => {
+    const t = base.tablas;
+    // Una persona que la carga no toca y otra que sí actualiza (ella y su cuenta cambian en la variante 1).
+    for (const id of ['sint-sc-0000', VARIANTE_1.conSeguidoresNuevos]) {
+      const una = t.personas.find(p => p.id === id);
+      una.personalidad = ['cercana', 'humor'];
+      una.foto = `personas/${id}.webp`;
+      t.cuentas.find(c => c.persona_id === id).audiencia_manual = { muj: '60', paises: 'Chile 80' };
+    }
+    t.ediciones.push({ id: 1, persona_id: 'sint-sc-0001', campo: 'nombre', valor: 'Otro nombre', autor: null });
+    t.propuestas.push({ id: 1, owner: null, nombre: 'Propuesta del equipo', estado: 'borrador', brief: { cli: 'X' }, seleccion: ['sint-sc-0002'], version: 1 });
+    t.personas.push({ id: 'man:ficticia', usuario: 'ficticia', usuario_norm: 'ficticia', nombre: 'Alta manual', tramo: 'Nano', seg: 10,
+      er: null, comuna: null, nicho: null, origen: 'manual', extra: {}, personalidad: [], foto: null, version: 1 });
+    t.cuentas.push({ id: 9001, persona_id: 'man:ficticia', red: 'TIK_TOK', usuario: 'ficticia', usuario_norm: 'ficticia', link: null,
+      seg: 10, er: null, tramo: 'Nano', audiencia: {}, audiencia_manual: {}, extra: {} });
+    t.contactos.push({ persona_id: 'man:ficticia', rut: null, telefono: '+00 0 0000 0000', direccion: null, email: null, tarifa: null, extra: {} });
+    t.campanas.push({ id: 'camp-del-equipo', nombre: 'Campaña del equipo', tipo: 'campana', origen: 'radar', extra: {}, version: 1 });
+    t.campana_creadores.push({ campana_id: 'camp-del-equipo', persona_id: 'sint-sc-0000', piezas: 1, extra: {} });
+    t.despachos.push({ id: 9002, persona_id: null, archivo: 'del-equipo.xlsx', hoja: 'H', nombre: 'Persona Ficticia', extra: {}, fecha: '2026-10-01' });
+    t.piezas.find(p => p.persona_id === 'sint-me-0000').campana_id = 'camp-del-equipo';
+    t.config_equipo[0].cfg = { costo_creador: 50000 };
+    t.config_equipo[0].noticias = [{ t: 'Noticia del equipo' }];
+    return JSON.stringify(Object.fromEntries(Object.entries(t).map(([n, f]) => [n, f])));
+  };
+
+  test('una carga con novedades crea y actualiza lo del JSON y no toca nada de lo que creó el equipo', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    trabajoDelEquipo(base);
+    const equipo = {
+      ediciones: JSON.stringify(base.tablas.ediciones),
+      propuestas: JSON.stringify(base.tablas.propuestas),
+      manual: JSON.stringify([base.tablas.personas.find(p => p.origen === 'manual'), base.tablas.cuentas.find(c => c.id === 9001),
+        base.tablas.contactos.find(c => c.persona_id === 'man:ficticia'), base.tablas.campanas.find(c => c.origen === 'radar'),
+        base.tablas.campana_creadores.find(c => c.campana_id === 'camp-del-equipo'), base.tablas.despachos.find(d => d.id === 9002)]),
+    };
+    const versiones = Object.fromEntries(base.tablas.personas.map(p => [p.id, p.version]));
+
+    const r = await importar({ datos: crearFixture({ variante: 1 }), base });
+
+    expect(r.ok).toBe(true);
+    expect(conteos(r.plan, 'crea')).toEqual({ personas: 5, cuentas: 5, contactos: 5, campanas: 0, campana_creadores: 0, piezas: 0,
+      despachos: 1, config_equipo: 0 });
+    expect(conteos(r.plan, 'actualiza')).toEqual({ personas: 2, cuentas: 1, contactos: 1, campanas: 1, campana_creadores: 0, piezas: 0,
+      despachos: 0, config_equipo: 1 });
+    expect({ crea: CAMBIOS_VARIANTE_1.crea, actualiza: CAMBIOS_VARIANTE_1.actualiza }).toEqual({
+      crea: { personas: 5, cuentas: 5, contactos: 5, despachos: 1 },
+      actualiza: { personas: 2, cuentas: 1, contactos: 1, campanas: 1, config_equipo: 1 } });
+
+    // Lo del equipo, intacto.
+    const t = base.tablas;
+    for (const id of ['sint-sc-0000', VARIANTE_1.conSeguidoresNuevos]) {
+      const persona = t.personas.find(p => p.id === id);
+      expect(persona.personalidad, id).toEqual(['cercana', 'humor']);
+      expect(persona.foto, id).toBe(`personas/${id}.webp`);
+      expect(t.cuentas.find(c => c.persona_id === id).audiencia_manual, id).toEqual({ muj: '60', paises: 'Chile 80' });
+    }
+    expect(JSON.stringify(t.ediciones)).toBe(equipo.ediciones);
+    expect(JSON.stringify(t.propuestas)).toBe(equipo.propuestas);
+    expect(JSON.stringify([t.personas.find(p => p.origen === 'manual'), t.cuentas.find(c => c.id === 9001),
+      t.contactos.find(c => c.persona_id === 'man:ficticia'), t.campanas.find(c => c.origen === 'radar'),
+      t.campana_creadores.find(c => c.campana_id === 'camp-del-equipo'), t.despachos.find(d => d.id === 9002)])).toBe(equipo.manual);
+    expect(t.piezas.find(p => p.persona_id === 'sint-me-0000').campana_id).toBe('camp-del-equipo');
+    expect(t.config_equipo[0]).toMatchObject({ cfg: { costo_creador: 50000 }, noticias: [{ t: 'Noticia del equipo' }] });
+    expect(t.config_equipo[0].bench.er_INSTA).toBe(0.032);
+
+    // Lo del JSON, actualizado: solo las 2 personas que cambiaron suben de versión.
+    expect(t.personas.find(p => p.id === VARIANTE_1.conSeguidoresNuevos).seg).toBe(crearFixture({ variante: 1 }).personas
+      .find(p => p.id === VARIANTE_1.conSeguidoresNuevos).seg);
+    const subieron = t.personas.filter(p => p.version !== (versiones[p.id] ?? p.version));
+    expect(subieron.map(p => p.id).sort()).toEqual([VARIANTE_1.conNombreNuevo, VARIANTE_1.conSeguidoresNuevos].sort());
+    expect(t.personas.filter(p => p.origen === 'import')).toHaveLength(1240);
+    expect(t.despachos.filter(d => d.extra.fila !== undefined)).toHaveLength(31);
+  });
+
+  test('tras esa carga, una segunda reporta 0 cambios', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    trabajoDelEquipo(base);
+    await importar({ datos: crearFixture({ variante: 1 }), base });
+    const r = await importar({ datos: crearFixture({ variante: 1 }), base });
+    expect(r.huboCambios).toBe(false);
+    expect(suma(r.plan, 'crea') + suma(r.plan, 'actualiza')).toBe(0);
+  });
+});
+
+describe('los choques con trabajo del equipo', () => {
+  test('una persona manual con el mismo id detiene la carga antes de escribir nada', async () => {
+    const base = crearBaseMemoria();
+    base.tablas.personas.push({ id: 'sint-sc-0000', usuario: 'otra', usuario_norm: 'otra', origen: 'manual', extra: {}, personalidad: [], foto: null, version: 1 });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(false);
+    expect(r.choques).toBe(1);
+    expect(r.plan.personas.choques).toBe(1);
+    expect(escrituras(base)).toBe(0);
+    expect(base.tablas.personas).toHaveLength(1);
+  });
+
+  test('una cuenta que ya es de otra persona detiene la carga y no se la quita', async () => {
+    const base = crearBaseMemoria();
+    const datos = crearFixture();
+    const sola = datos.personas.find(p => p.id === 'sint-sc-0000');
+    base.tablas.cuentas.push({ id: 1, persona_id: 'man:otra', red: sola.cuentas[0].red, usuario: sola.cuentas[0].u,
+      usuario_norm: sola.cuentas[0].u, link: null, seg: 1, er: null, tramo: 'Nano', audiencia: {}, audiencia_manual: {}, extra: {} });
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(false);
+    expect(r.plan.cuentas.choques).toBe(1);
+    expect(escrituras(base)).toBe(0);
+    expect(base.tablas.cuentas[0].persona_id).toBe('man:otra');
+  });
+});
+
+describe('la verificación', () => {
+  test('falla si la base se traga filas en silencio', async () => {
+    const base = crearBaseMemoria({ perder: (tabla, fila) => tabla === 'cuentas' && fila.usuario_norm.endsWith('7') });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(false);
+    expect(r.verificacion.cuentas.ok).toBe(false);
+    expect(r.verificacion.cuentas.enBase).toBeLessThan(r.verificacion.cuentas.json);
+    expect(r.verificacion.personas.ok).toBe(true);
+  });
+
+  test('falla si lo que quedó escrito no es igual a lo que dice el JSON', async () => {
+    const base = crearBaseMemoria();
+    const upsert = base.upsert;
+    // Una base que guarda mal el ER: lo redondea.
+    base.upsert = async (tabla, filas, conflicto) => upsert(tabla, tabla === 'personas'
+      ? filas.map(f => ({ ...f, er: f.er === null ? null : Math.round(f.er * 100) / 100 })) : filas, conflicto);
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(false);
+    expect(r.verificacion.personas.ok).toBe(false);
+  });
+});
+
+describe('lo que devuelve la carga', () => {
+  test('son solo conteos: ninguna fila ni dato del fixture aparece en el resultado', async () => {
+    const base = crearBaseMemoria();
+    const r = await importar({ datos: crearFixture(), base });
+    const texto = JSON.stringify(r);
+    expect(texto).not.toMatch(/ficticia|sintética|example\.com|FICTICIO/i);
+  });
+
+  test('avisa por cada tabla que escribe, con conteos', async () => {
+    const lineas = [];
+    await importar({ datos: crearFixture(), base: crearBaseMemoria(), log: t => lineas.push(t) });
+    expect(lineas).toContain('personas: escribiendo 1235 nuevas y 0 actualizadas');
+    expect(lineas.every(l => !/ficticia|example\.com/i.test(l))).toBe(true);
+  });
+});

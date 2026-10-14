@@ -31,6 +31,10 @@
 4. **Rendimiento de Estadística:** memoiza los universos de `VARS` por `varId` + `CFG.er_tope`, invalidándolos con
    `invalidarCachesER`. Cada cambio no debe recorrer otra vez las ~13 mil cuentas. Mide antes y después.
 
+5. **Duplicación con el importador (S17):** `importador/mapeo.js` repite el agrupamiento de personas de `main.js`
+   (`agruparPersonas`). Muévelo a `src/calculo/personas.js` y haz que `main.js` y el importador usen esa única versión.
+   Los tests del importador siguen en verde.
+
 ## Criterios de aceptación
 - [ ] Los E2E pasan sin cambiar aserciones; 0 errores de consola.
 - [ ] `grep -rn "__grafFmt\|__rangoFmt\|rangoPlot\|dispersion" src` da 0.

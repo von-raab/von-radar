@@ -93,6 +93,24 @@ comentario de sección**, nunca solo por número de línea.
 - No cambies la visibilidad del repo.
 - Sacar estos datos del repo es un trabajo aparte (pendiente: "opción B").
 
+## Importador (S17)
+
+`importador/` carga los datos a Supabase (pasos para el usuario en `docs/supabase.md`, "Cargar los datos"). Corre en la
+máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador y nunca en un PR.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run importar -- --dry-run` | Cuenta qué crearía, actualizaría y dejaría igual por tabla. No escribe nada |
+| `npm run importar` | Carga `src/datos/datos.json` (o el archivo de `IMPORTADOR_ARCHIVO`) y verifica la base contra el JSON |
+| `node importador/prueba-ci.mjs …` | Solo para el job `importador` de `.github/workflows/supabase.yml`, contra el Supabase local |
+
+- Reutiliza `fundirPersonas` y `normU0` de `src/calculo/personas.js`: no dupliques esa lógica. Es idempotente y no toca
+  lo que crea el equipo (ver el mapeo y las claves naturales en `docs/supabase.md`).
+- Lo único que imprime son **conteos**. No agregues logs con filas. Sus tests y la CI usan el fixture sintético
+  (`importador/fixtures/sintetico.js`), con la misma forma que el JSON real.
+- La CI nunca carga datos reales: si la variable `CI` está puesta, el importador solo acepta el fixture sintético y solo
+  contra el Supabase local.
+
 ## Cómo probar
 
 - Abrir localmente: `npm run dev`. Para mirar el build tal como se publica: `npm run build && npm run preview`.

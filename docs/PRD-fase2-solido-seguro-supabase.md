@@ -91,7 +91,7 @@ de `datos/` importa supabase-js.
 | Calidad | **ESLint** (flat config, reglas recomendadas + `no-unused-vars`, `no-undef`) | Detecta el código muerto y las variables sin definir que hoy existen |
 | Tests | **Vitest** (unit, `calculo/`) + **Playwright** (E2E, ya existe) + **pgTAP** (RLS) | Cada capa con la herramienta adecuada; unit es 100× más rápido que E2E |
 | Backend | **Supabase**: Postgres + Auth + RLS + Storage | Cubre todo lo que falta, sin servidor propio. Ya hay MCP y experiencia en el ecosistema |
-| Auth | **Google (Workspace @vonraab.com) + lista blanca** en la tabla `miembros`; registro abierto desactivado | Dos clics para el equipo, sin contraseñas. Solo entra quien está en `miembros` |
+| Auth | **Email + contraseña, cuentas creadas solo por el admin** + lista blanca en `miembros`; registro abierto desactivado | Nadie puede crearse una cuenta solo. Contraseña de 10 caracteres o más, protección contra contraseñas filtradas y límite de intentos |
 | Roles | `equipo` y `admin` en `miembros` (nunca en `user_metadata`) | Simple, como pidió el usuario: todo el equipo ve todo; el `admin` además gestiona miembros y configuración |
 | Hosting | **Vercel** (estático, preview por PR, protección de despliegue) | Gratis para este uso, se integra con GitHub. **Prohibido publicar antes de tener login (S18)** |
 | Claves | Frontend: solo la **publishable key**. La clave secreta solo en el importador local/CI | La clave secreta salta RLS: nunca va al navegador ni al repo |
@@ -198,7 +198,7 @@ pueden lanzar hoy; la ola C, cuando esté respondida la §9.
 | # | Pregunta | Decisión |
 |---|---|---|
 | 1 | Proyecto de Supabase | **Proyecto nuevo y dedicado** `von-radar` (región São Paulo), creado por el usuario. Los agentes usan la CLI con un token acotado a ese proyecto. El MCP conectado hoy (`steftsmfogetiiljbqpq`) es de otra app: **no se usa** |
-| 2 | Login y quién ve los datos personales | **Google** (Workspace @vonraab.com): dos clics. Solo entran los correos que estén en `miembros`. **Dos roles:** `equipo` (ve todo, incluidos contactos y despachos, y guarda su trabajo) y `admin` (además gestiona miembros y la configuración del equipo) |
+| 2 | Login y quién ve los datos personales | **Usuario interno con email y contraseña** (cambio del 2026-10-14: no Google). El registro está cerrado: solo un `admin` crea las cuentas, y solo entra quien esté en `miembros`. **Dos roles:** `equipo` (ve todo, incluidos contactos y despachos, y guarda su trabajo) y `admin` (además gestiona miembros y la configuración del equipo) |
 | 3 | Origen de los datos | El usuario sube los datos a Supabase. S17 hace la carga inicial desde el JSON actual con un comando. Las actualizaciones desde los exports de Lefty o Excel se agregan cuando haya archivos de ejemplo (S17, paso 2) |
 | 4 | Hosting | Vercel (ver §0) |
 | 5 | Artifact de claude.ai | **En espera:** no se publica ni se retira por ahora |

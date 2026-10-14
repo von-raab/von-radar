@@ -31,7 +31,7 @@
    Actions, y secret scanning activo. Lo que requiera permisos de admin queda como checklist en el PR.
 6. **El artifact de claude.ai:** en espera (§9.5). No se toca.
 7. **Abrir producción:** cuando S18 esté desplegado y verificado, se desactiva la protección de Vercel para
-   producción, porque desde ahí la protege el login con Google. Los previews siguen protegidos.
+   producción, porque desde ahí la protege el login interno. Los previews siguen protegidos.
 8. **Test E2E de cabeceras** contra `vite preview` con la misma CSP: 0 violaciones en las 8 vistas.
 
 ## Criterios de aceptación
