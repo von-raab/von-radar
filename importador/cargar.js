@@ -1,0 +1,98 @@
+// La carga: lee la base, arma el plan, escribe y verifica. Todo lo que sabe de la base es la interfaz de
+// base.js (leer, upsert, insertar, actualizarPorId), así que los tests la corren contra una base en memoria.
+//
+//   1. Mapea el JSON a filas (mapeo.js) y lee de la base lo que ya hay.
+//   2. Planea por tabla: crear, actualizar o dejar igual (plan.js). Si una fila choca con algo del equipo
+//      (una persona o campaña manual con el mismo id, una cuenta que ya es de otra persona), se detiene
+//      antes de escribir nada.
+//   3. Con `dryRun` termina acá: no escribió nada.
+//   4. Escribe en orden de claves foráneas, solo lo que hay que crear o actualizar. Lo igual no se toca:
+//      una segunda corrida no escribe nada.
+//   5. Verifica: vuelve a leer y exige que cada fila del JSON esté en la base, igual. Si no, falla.
+//
+// Nada de lo que imprime (`log`) ni de lo que devuelve lleva filas: solo conteos.
+import { mapear } from './mapeo.js';
+import { TABLAS, TABLAS_EN_ORDEN, columnasDeLectura } from './tablas.js';
+import { planear } from './plan.js';
+
+const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
+  const existentes = {};
+  for (const nombre of nombres) {
+    const spec = TABLAS[nombre];
+    existentes[nombre] = await base.leer(nombre, columnasDeLectura(spec), spec.orden);
+  }
+  return existentes;
+};
+
+const planearTodo = (tablas, existentes) =>
+  Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, planear(TABLAS[n], tablas[n], existentes[n])]));
+
+/** Escribe lo que el plan manda crear o actualizar. */
+const escribir = async (base, nombre, plan) => {
+  const spec = TABLAS[nombre];
+  if (spec.conflicto) {
+    const filas = [...plan.crear, ...plan.actualizar.map(a => a.fila)];
+    if (filas.length) await base.upsert(nombre, filas, spec.conflicto);
+    return;
+  }
+  // Sin clave natural en la base: lo nuevo se inserta y lo cambiado se actualiza por id.
+  if (plan.crear.length) await base.insertar(nombre, plan.crear);
+  for (const { fila, existente } of plan.actualizar) await base.actualizarPorId(nombre, existente.id, fila);
+};
+
+/**
+ * @typedef {{json: number, crea: number, actualiza: number, igual: number, choques: number, enBase: number}} FilaPlan
+ * @typedef {{json: number, enBase: number, total: number, ok: boolean}} FilaVerificacion
+ * @typedef {{
+ *   plan: Record<string, FilaPlan>,
+ *   verificacion: Record<string, FilaVerificacion> | null,
+ *   avisos: {piezas_sin_link: number, piezas_repetidas: number},
+ *   escrito: boolean, huboCambios: boolean, choques: number, ok: boolean, plantillas: number,
+ * }} Resultado
+ */
+
+/**
+ * @param {{datos: {meta?: any, personas: any[]}, base: any, dryRun?: boolean, log?: (texto: string) => void}} args
+ * @returns {Promise<Resultado>}
+ */
+export const importar = async ({ datos, base, dryRun = false, log = () => {} }) => {
+  const { tablas, avisos, plantillas } = mapear(datos);
+
+  const existentes = await leerTodo(base);
+  const planes = planearTodo(tablas, existentes);
+
+  /** @type {Record<string, FilaPlan>} */
+  const plan = {};
+  for (const n of TABLAS_EN_ORDEN) {
+    const p = planes[n];
+    plan[n] = { json: tablas[n].length, crea: p.crear.length, actualiza: p.actualizar.length, igual: p.igual,
+      choques: p.choques, enBase: existentes[n].length };
+  }
+  const choques = Object.values(plan).reduce((a, f) => a + f.choques, 0);
+  const huboCambios = Object.values(plan).some(f => f.crea || f.actualiza);
+  const resultado = { plan, verificacion: null, avisos, escrito: false, huboCambios, choques, ok: false, plantillas };
+
+  // Un choque es una fila del JSON que pisaría algo del equipo: no se escribe nada hasta que alguien lo mire.
+  if (choques) return resultado;
+  if (dryRun) { resultado.ok = true; return resultado; }
+
+  for (const n of TABLAS_EN_ORDEN) {
+    const p = planes[n];
+    if (!p.crear.length && !p.actualizar.length) continue;
+    log(`${n}: escribiendo ${p.crear.length} nuevas y ${p.actualizar.length} actualizadas`);
+    await escribir(base, n, p);
+  }
+  resultado.escrito = huboCambios;
+
+  // Verificación: lo que hay ahora en la base contra lo que dice el JSON, por tabla.
+  const despues = await leerTodo(base);
+  const replanes = planearTodo(tablas, despues);
+  resultado.verificacion = {};
+  for (const n of TABLAS_EN_ORDEN) {
+    const r = replanes[n];
+    const ok = r.crear.length === 0 && r.actualizar.length === 0 && r.choques === 0 && r.igual === tablas[n].length;
+    resultado.verificacion[n] = { json: tablas[n].length, enBase: r.igual, total: despues[n].length, ok };
+  }
+  resultado.ok = Object.values(resultado.verificacion).every(v => v.ok);
+  return resultado;
+};
