@@ -71,7 +71,8 @@ export const evaluar = (expr, vals) => {
     throw new Error(p ? `no esperaba "${p.v}"` : 'la fórmula quedó incompleta');
   };
   // Mismas reglas que JavaScript: + y − por debajo de * / %, y estos por debajo de **, que
-  // asocia a la derecha y no acepta un signo pegado a la base (-2 ** 2 no se entiende).
+  // asocia a la derecha y no acepta un signo pegado a la base: después de un número con signo
+  // nadie toma el **, así que -2 ** 2 queda sin entender, como en JavaScript.
   /** @returns {number} */
   const suma = () => {
     let v = producto();
@@ -92,11 +93,7 @@ export const evaluar = (expr, vals) => {
   };
   /** @returns {number} */
   const potencia = () => {
-    if (es('+') || es('-')) {
-      const op = ps[i++].v, w = signo();
-      if (es('**')) falla();
-      return op === '-' ? -w : +w;
-    }
+    if (es('+') || es('-')) return signo();
     const base = primario();
     if (!es('**')) return base;
     i++;
