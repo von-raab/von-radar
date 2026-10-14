@@ -9,9 +9,13 @@
 ## Qué hacer
 1. **Base:**
    - CLI de Supabase como devDependency, con versión fijada (`npx supabase …`).
-   - `supabase init` en la raíz; `supabase start` necesita Docker.
-   - `supabase link` al proyecto `von-radar` de la §9, solo si el usuario ya lo creó y dejó el token acotado.
-   - Si todavía no existe, trabaja solo en local y anótalo en el PR. Cada migración se crea con `supabase migration new <nombre>`; nunca inventes
+   - `supabase init` en la raíz.
+   - **Modo sin Docker** (decisión del 2026-10-14): este Mac no tiene Docker. Las migraciones, el seed y las pruebas de
+     RLS se verifican en un workflow **aparte**, `.github/workflows/supabase.yml`, con `supabase start`,
+     `supabase db reset` y `supabase test db`. GitHub Actions trae Docker. Itera haciendo push a tu rama y mirando ese
+     workflow (`gh run watch`).
+   - No toques `.github/workflows/ci.yml` (es de S12).
+   - No hace falta `supabase link`: el proyecto real lo conecta el usuario después, siguiendo `docs/supabase.md`. Cada migración se crea con `supabase migration new <nombre>`; nunca inventes
    el nombre del archivo.
 2. **Tablas** (modelo de la §4 del PRD). Claves y tipos:
    - **`personas`:** `id text pk` (el mismo id de hoy), `usuario_norm`, nombre, tramo, `origen` (`import`|`manual`),
@@ -44,7 +48,7 @@
      - Solo pueden crearse cuentas cuyo email termine en `@vonraab.com` **y** esté en `miembros`. Hazlo con el
        mecanismo vigente, por ejemplo el Auth Hook "before user created", y verifícalo en la documentación.
      - El parámetro `hd` del botón es solo una ayuda de UI, no una barrera de seguridad.
-   - **Pasos para el usuario en `docs/despliegue.md`:** crear el cliente OAuth en Google Cloud, la URL de callback de
+   - **Pasos para el usuario en `docs/supabase.md`** (archivo nuevo; no edites `docs/despliegue.md`, que es de S22a): crear el cliente OAuth en Google Cloud, la URL de callback de
      Supabase y dónde pegar el Client ID y el secreto en el dashboard de Supabase.
 4. **Storage:** bucket privado `fotos`.
    - Límite de tamaño (por ejemplo 512 KB) y tipos `image/webp`/`image/jpeg`.
@@ -57,14 +61,18 @@
 7. **`seed.sql` sintético:** ~50 personas inventadas con cuentas, 2 campañas, propuestas y 3 usuarios: uno `equipo`, uno `admin` y uno sin membresía.
    **Cero datos reales.**
 8. **Advisors** (`supabase db advisors` o el MCP `get_advisors`) sin alertas de seguridad.
-9. **Secretos:** `.env.example` con los nombres, sin valores. `.env` en `.gitignore`. La CI ejecuta `supabase start` +
-   `supabase test db`.
+9. **Secretos:** `.env.example` con los nombres, sin valores. `.env` en `.gitignore`.
+10. **`docs/supabase.md`**, con los pasos del usuario:
+    - crear los proyectos `von-radar` (producción) y, opcional, `von-radar-dev`, región São Paulo;
+    - crear la variable de repo `VITE_SUPABASE_URL` en GitHub (Settings → Secrets and variables → Variables);
+    - crear un token acotado para la CLI y aplicar las migraciones con `npx supabase db push`;
+    - configurar el cliente OAuth de Google.
 
 ## Criterios de aceptación
-- [ ] `supabase db reset` aplica migraciones + seed sin errores.
+- [ ] El workflow `supabase.yml` en verde en el PR: `supabase db reset` aplica migraciones + seed sin errores.
 - [ ] `supabase test db`: todas las pruebas de RLS en verde, cubriendo las 4 identidades × todas las tablas.
 - [ ] Advisors sin alertas de seguridad. En `public` no hay ninguna función `security definer`.
 - [ ] Ninguna clave ni dato real en el repo. La CI corre las pruebas de RLS.
 
 ## Riesgo de conflicto
-Ninguno con el frontend: solo crea `supabase/` y la CI.
+Ninguno: crea `supabase/`, `docs/supabase.md` y su propio workflow.

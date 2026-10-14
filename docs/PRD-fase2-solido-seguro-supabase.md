@@ -204,6 +204,6 @@ pueden lanzar hoy; la ola C, cuando esté respondida la §9.
 | 5 | Artifact de claude.ai | **En espera:** no se publica ni se retira por ahora |
 
 **Requisitos del usuario para la ola C:**
-- **Docker Desktop** instalado en el Mac, para la base local de desarrollo y pruebas. La CI de GitHub ya trae Docker.
+- **Sin Docker** (decisión del 2026-10-14): las pruebas de la base corren en GitHub Actions, que trae Docker. Si más adelante se instala Docker, también se pueden correr en local.
 - **El proyecto de Supabase** creado, con su URL (sin compartir claves en el chat).
 - **Un cliente OAuth de Google** en Google Cloud (S16 deja los pasos exactos en `docs/despliegue.md`).

@@ -15,7 +15,7 @@ REF=origin/main
 # --- utilidades: todo mira el árbol de origin/main ----------------------------------------------
 existe()   { git ls-tree -r --name-only "$REF" | grep -qE "$1"; }          # algún archivo calza con la regex
 contiene() { git grep -qE "$1" "$REF" -- "${@:2}" 2>/dev/null; }          # algún archivo (de las rutas) contiene la regex
-docker_ok(){ command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
+config_ok(){ gh variable list -R von-raab/von-radar 2>/dev/null | grep -q "^VITE_SUPABASE_URL"; }   # el usuario creó el proyecto y cargó la variable
 
 # --- cuándo está HECHO cada slice (evidencia en origin/main) -------------------------------------
 hecho() {
@@ -47,9 +47,9 @@ requiere() {
     S12)  echo "S9 S10 S11 S22a" ;;
     S13)  echo "S12" ;;
     S14|S15) echo "S13" ;;
-    S16)  echo "docker" ;;
-    S17)  echo "S16" ;;
-    S18)  echo "S14 S15 S16" ;;
+    S16)  echo "" ;;
+    S17)  echo "S13 S16" ;;
+    S18)  echo "S14 S15 S16 S17 config-supabase" ;;
     S19)  echo "S18" ;;
     S20|S21) echo "S19" ;;
     S22)  echo "S18" ;;
@@ -63,7 +63,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   local f=""
   for r in $(requiere "$1"); do
     case "$r" in
-      docker)     docker_ok || f="$f Docker-corriendo" ;;
+      config-supabase) config_ok || f="$f proyecto-Supabase+variable-VITE_SUPABASE_URL-en-GitHub(ver-docs/supabase.md)" ;;
       aprobacion) : ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
       \?)         f="$f slice-desconocido" ;;
       *)          hecho "$r" || f="$f $r" ;;
