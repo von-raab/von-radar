@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, inyectarAccesoAlIIFE } from './radar.mjs';
+import { abrirRadar, enRadar, verificarPuente } from './radar.mjs';
 
-const RUTA_INDEX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html');
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Lo que se publica (npm run build) y lo que sirve el webServer de los tests (npm run build:test).
+const RUTA_PUBLICADO = path.join(RAIZ, 'dist', 'index.html');
+const RUTA_SERVIDO = path.join(RAIZ, 'dist-test', 'index.html');
 
 // Las 8 vistas del menú (ver header en index.html) y cómo se confirma que cada una quedó
 // visible tras hacer clic en su botón de navegación.
@@ -71,25 +74,23 @@ test('lo guardado en localStorage sobrevive a una recarga', async ({ page }) => 
   expect(await enRadar(page, () => typeof P)).toBe('object');
 });
 
-test('la inyección de acceso al IIFE es solo de prueba: el index.html del disco no la tiene', () => {
-  const html = readFileSync(RUTA_INDEX, 'utf8');
+test('el puente de pruebas es solo del build de test: el index.html que se publica no lo tiene', () => {
+  const html = readFileSync(RUTA_PUBLICADO, 'utf8');
   expect(html).not.toContain('__radar');
 });
 
-test('si no se encuentra el cierre del IIFE, la inyección falla con un error explícito', () => {
-  expect(() => inyectarAccesoAlIIFE('<script>sin cierre de IIFE</script>'))
-    .toThrow('no encontré el cierre del IIFE del Radar');
+test('si la página no trae el puente de pruebas, abrirRadar falla con un error explícito', async ({ page }) => {
+  await page.setContent('<p>una página sin el puente</p>');
+  await expect(verificarPuente(page)).rejects.toThrow('la página no trae el puente de pruebas');
 });
 
-test('el webServer de los tests sirve el index.html de este workspace', async ({ page }) => {
+test('el webServer de los tests sirve el build de test de este workspace', async ({ page }) => {
   // En la Ola 1 corren hasta 7 workspaces de Conductor en paralelo, cada uno con su propio
   // puerto (ver playwright.config.mjs). Si por error dos terminaran compartiendo puerto, o
   // reuseExistingServer reusara un servidor de otro proceso, este test lo detecta: el HTML
-  // servido dejaría de coincidir byte a byte con el index.html de ESTE workspace.
-  // abrirRadar()/enRadar() hacen route.fetch() contra esa misma URL antes de inyectar el
-  // puente al IIFE, así que esta comprobación cubre también ese caso.
+  // servido dejaría de coincidir byte a byte con el dist-test/index.html de ESTE workspace.
   const resp = await page.goto('/');
   const servido = await resp.text();
-  const enDisco = readFileSync(RUTA_INDEX, 'utf8');
+  const enDisco = readFileSync(RUTA_SERVIDO, 'utf8');
   expect(servido).toBe(enDisco);
 });

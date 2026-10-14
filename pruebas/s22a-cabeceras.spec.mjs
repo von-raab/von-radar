@@ -2,11 +2,13 @@ import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { inyectarAccesoAlIIFE } from './radar.mjs';
+import { bloquearRedExterna } from './radar.mjs';
 
-// Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)").
+// Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)") y sirve lo
+// mismo que Vercel: su outputDirectory (dist/, el build de producción de npm run build).
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const CONFIG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8'));
+const PUBLICO = path.join(RAIZ, CONFIG.outputDirectory);
 const CABECERAS = Object.fromEntries(
   CONFIG.headers.filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => [h.key, h.value]),
 );
@@ -18,8 +20,8 @@ let base;
 test.beforeAll(async () => {
   servidor = http.createServer((req, res) => {
     const ruta = new URL(req.url, 'http://x').pathname;
-    const archivo = path.join(RAIZ, ruta === '/' ? 'index.html' : ruta.slice(1));
-    const dentro = archivo.startsWith(RAIZ + path.sep);
+    const archivo = path.join(PUBLICO, ruta === '/' ? 'index.html' : ruta.slice(1));
+    const dentro = archivo.startsWith(PUBLICO + path.sep);
     const cuerpo = dentro && fs.existsSync(archivo) && fs.statSync(archivo).isFile() ? fs.readFileSync(archivo) : null;
     for (const [k, v] of Object.entries(CABECERAS)) res.setHeader(k, v);
     res.statusCode = cuerpo ? 200 : 404;
@@ -68,14 +70,8 @@ test('robots.txt responde Disallow: /', async ({ request }) => {
 
 test('la app carga con las cabeceras sin errores de consola', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
-  await page.route(
-    (url) => url.pathname === '/' && url.origin === base,
-    async (route) => {
-      const resp = await route.fetch();
-      await route.fulfill({ response: resp, body: inyectarAccesoAlIIFE(await resp.text()) });
-    },
-  );
   const errores = [];
+  await bloquearRedExterna(page, errores);
   page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
   page.on('pageerror', (e) => errores.push(String(e)));
   await page.goto(base + '/');
