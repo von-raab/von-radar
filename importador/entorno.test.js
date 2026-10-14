@@ -8,7 +8,7 @@ import { ErrorImportador } from './errores.js';
 
 const LOCAL = 'http://127.0.0.1:54321';
 const REMOTA = 'https://abcdefghij.supabase.co';
-const SECRETA = 'sb_secret_CLAVE_DE_PRUEBA_0123456789';
+const SECRETA = 'sb_secret_FALSA_01';   // corta a propósito: ni parece una clave real ni la detecta un escáner de secretos
 const real = { meta: {}, personas: [] };
 const sintetico = { meta: { sintetico: true }, personas: [] };
 
