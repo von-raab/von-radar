@@ -1,7 +1,7 @@
 # Supabase del Radar
 
 Cómo está armada la base del Radar y qué tiene que hacer una persona (no un agente) para conectarla al proyecto real.
-Lo creó S16. S17 (importador) y S18 (login y capa de datos) agregan sus pasos acá.
+Lo creó S16; S17 agregó el importador ("Cargar los datos", al final); S18 (login y capa de datos) agrega sus pasos acá.
 
 ## Qué hay en el repo
 
@@ -12,7 +12,8 @@ Lo creó S16. S17 (importador) y S18 (login y capa de datos) agregan sus pasos a
 | `supabase/seed.sql` | Datos **sintéticos** para local y CI. Nunca se aplica al proyecto real |
 | `supabase/tests/database/` | Pruebas pgTAP de estructura, login y acceso por identidad (`npx supabase test db`) |
 | `scripts/supabase-acceso-api.mjs` | Pruebas de punta a punta contra la API local: hook de registro, Data API y Storage |
-| `.github/workflows/supabase.yml` | Corre todo lo anterior en GitHub Actions en cada push que toque la base |
+| `importador/` | El importador de datos (S17): `npm run importar` carga el JSON actual a Supabase con la clave secreta. Ver "Cargar los datos" |
+| `.github/workflows/supabase.yml` | Corre todo lo anterior en GitHub Actions en cada push que toque la base o el importador (job `base` y job `importador`) |
 
 La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase …`, nunca una CLI global.
 
@@ -164,3 +165,140 @@ son el tipo de usuario Internal en Google y, sobre todo, el hook, que rechaza cu
   acceso al Radar".
 - Con el admin del paso 4, el login funciona y en **SQL Editor** `select email, user_id from public.miembros;` muestra su
   `user_id` lleno.
+
+## Cargar los datos: el importador (S17)
+
+`importador/` carga a Supabase los datos que hoy viven en `src/datos/datos.json`: las mismas **6.504 personas** que muestra
+la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) y todo lo que cuelga de ellas. Corre en
+**tu máquina**, con la clave secreta del proyecto: nunca en el navegador y nunca en un PR.
+
+### Pasos para el usuario: cargar los datos reales
+
+Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita Google ni el hook.
+
+1. **La clave secreta.** En el dashboard, **Settings → API Keys → Secret keys → Create new secret key** (nómbrala
+   `importador`). Es la que empieza con `sb_secret_`. Salta la RLS: no la pegues en el chat, un commit, un issue ni un PR.
+2. **El `.env`** de la raíz del repo (no se versiona; si no existe, `cp .env.example .env`):
+
+   ```bash
+   SUPABASE_URL=https://<ref>.supabase.co     # o deja VITE_SUPABASE_URL: es la misma URL
+   SUPABASE_SECRET_KEY=sb_secret_…
+   ```
+
+3. **Mira qué haría, sin escribir nada:**
+
+   ```bash
+   npm ci
+   npm run importar -- --dry-run
+   ```
+
+   Imprime, por tabla, cuántas filas crearía, actualizaría y dejaría igual. En un proyecto recién creado todo es "crea",
+   salvo `config_equipo`: su fila única ya existe (la crea la migración) y el importador la actualiza.
+4. **Cárgalo:**
+
+   ```bash
+   npm run importar
+   ```
+
+   Carga en orden de claves foráneas y, al terminar, vuelve a leer la base y verifica cada tabla contra el JSON. Termina
+   con `Listo: la base coincide con el JSON en las 8 tablas.`; si algo no cuadra, sale con error.
+5. **Comprueba que quedó al día** (opcional): `npm run importar -- --dry-run --sin-cambios` sale con 0 si no hay nada
+   que crear ni actualizar.
+
+Conteos que deben salir con el JSON actual: `personas` 6.504 · `cuentas` 6.551 · `contactos` 6.504 · `campanas` 2 ·
+`campana_creadores` 32 · `piezas` 28 · `despachos` 267 (56 cruzados con una persona) · `config_equipo` 1 (solo su `bench`).
+`campana_creadores` tiene una fila por persona ya fundida; `campanas.influencers` conserva el número que traía el JSON
+(41), calculado antes de fundir las plantillas.
+
+Si se corta a mitad (la red, el computador): vuelve a correr `npm run importar`. Es idempotente.
+
+Lo único que el importador imprime son **conteos**. Si algo falla, el error trae el código de Postgres y el nombre de la
+tabla o de la restricción, nunca datos de las filas. Un error inesperado muestra solo su tipo; `--depurar` imprime el
+detalle técnico (puede traer datos: no lo pegues en un PR).
+
+### Opciones, variables y códigos de salida
+
+| Opción | Qué hace |
+|---|---|
+| `--dry-run` | Cuenta qué crearía, actualizaría y dejaría igual en cada tabla. No escribe nada |
+| `--archivo <ruta>` | Otro JSON con la misma forma. Por defecto, `IMPORTADOR_ARCHIVO` del `.env` o `src/datos/datos.json` |
+| `--sin-cambios` | Sale con error si había algo que crear o actualizar: es la prueba de idempotencia |
+| `--fuente <json\|lefty>` | `json` por defecto. `lefty` todavía no está implementada (ver más abajo) |
+| `--depurar` | Imprime el detalle técnico de un error inesperado |
+
+| Variable (`.env`) | Para qué |
+|---|---|
+| `SUPABASE_URL` | URL del proyecto. Si falta, se usa `VITE_SUPABASE_URL` |
+| `SUPABASE_SECRET_KEY` | La clave secreta (`sb_secret_…`; también sirve la `service_role` legacy). Se rechaza una clave publicable |
+| `IMPORTADOR_ARCHIVO` | Ruta del JSON si no es `src/datos/datos.json` (S23 lo saca del repo) |
+
+Códigos de salida: `0` bien · `1` falló la carga, la verificación no cuadra o hay un choque con trabajo del equipo · `2`
+uso incorrecto o una barrera de seguridad.
+
+### Qué carga y dónde
+
+| Del JSON | A la tabla | Cómo |
+|---|---|---|
+| `personas[]` (las de un mismo usuario se funden) | `personas` | `id`, `usuario`←`u`, `usuario_norm`←`normU0(u)`, `nombre`←`nom`, `tramo`, `seg`, `er` (fracción), `comuna`, `nicho`←`contacto.nicho`, `origen='import'`. **Todo lo demás del objeto va entero a `extra`**: `ini`, `redes`, `tramo_lbl`, `sc`, `er_decl`, `ficha_envio`, `fee`, `likes`, `coms`, `score`, `muj`, `edades`, `edad_top`, `paises`, `ciudades`, `posts_tot`, `n_camp`, `emv_hist`, `activado`, `invitada`, `tiene_email`, `tiene_agente`, `labels`, `d_seg`, `d_er`, `marcas`, `clientes` y, en las fundidas, `ids` (los id de todas sus plantillas), `fundida` y `er_dudoso` |
+| `personas[].cuentas[]` | `cuentas` | `red`, `usuario`←`u`, `usuario_norm`, `link`, `seg`, `er`, `tramo`; `audiencia` = `{edades, paises, ciudades, muj}` (solo lo que trae); el resto (`sc`, `posts`, `likes`, `coms`, `score`) a `extra` |
+| `personas[].contacto` | `contactos` (una por persona con contacto) | `rut`, `telefono`, `direccion`, `email`, `tarifa`; el resto (`origen`, `nombre_ficha`, `comentario`, `nicho`, `comuna`, `pais`, `website`, `rut_ok`, `estado`, `quiere_regalo`, `cumple_requisitos`, `filtrado`) a `extra` |
+| `meta.campanas[]` | `campanas` | todas sus columnas, con `origen='import'` |
+| `personas[].hist[]` | `campana_creadores` | `campana_id` por nombre (`hist.c` = `campanas.nombre`), `activado`←`act` ("publicó"), `piezas`←`pub`, `publico`←`pub > 0`, `impresiones`←`imp`, `emv`; `extra` = `{cli, tipo, desde, redes}` |
+| `personas[].top_posts[]` | `piezas` | `red`←`network`, `tipo`, `fecha`, `link`, `impresiones`, `alcance`←`reach`, `likes`, `comentarios`, `compartidos`←`shares`, `er`, `emv`←`emv_clp`; `extra` = `{hashtags, menciones, likes_ocultos, caption}`. `campana_id` queda en null: el JSON no dice de qué campaña es cada pieza |
+| `meta.despachos.filas[]` | `despachos` | `archivo`, `hoja`, `lote`, `nombre`, `rut`, `telefono`, `comuna`, `producto`, `bultos`; `persona_id` por `metaid` (el de cualquier plantilla fundida) o, si no, por `handle`; `extra` = `{fila, rut_ok, metaid, handle}` |
+| `meta.bench` | `config_equipo.bench` | la fila única (la crea la migración) |
+
+**No se carga** el resto de `meta`: `generado`, `capturas`, `historia`, `n_*`, `eficiencia`, `eficiencia_red`, `universo`,
+`sin_publicar`, `fuentes` y los agregados de `despachos` (`n`, `bultos`, `cruzados`, `rut_malos`, `por_*`, `archivos`). Son
+derivados de las tablas de arriba o metadatos del archivo, y la capa de datos (S18) los calcula de lo que lee. Un ejemplo
+de control: `cruzados` es la cuenta de `despachos` con `persona_id`, y sale 56, igual que en el JSON.
+
+### Idempotencia y trabajo del equipo
+
+Cada tabla tiene su **clave natural**, que es la del upsert: `personas.id` · `cuentas (red, usuario_norm)` ·
+`contactos.persona_id` · `campanas.id` · `campana_creadores (campana_id, persona_id)` · `piezas (persona_id, link)` ·
+`config_equipo` (fila única). `despachos` no tiene `UNIQUE` en la base: su clave es `(archivo, hoja, extra.fila)`, la
+posición de la fila dentro de su planilla, que el importador lleva a mano y que también marca las filas que cargó él.
+
+- Antes de escribir, el importador lee la base y **solo escribe lo que hay que crear o actualizar**. Lo que ya está igual
+  no se toca: una segunda corrida no escribe nada y reporta 0 cambios, y `version` y `updated_at` no se mueven.
+- **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, `piezas.campana_id`,
+  `despachos.fecha`, `config_equipo.cfg/formulas/noticias/equipo`, ni las tablas `ediciones`, `propuestas`, `actividad` y
+  `miembros`. Tampoco las personas ni las campañas manuales del equipo, ni las filas de `despachos` sin `extra.fila`.
+- **Choque:** si una fila del JSON pisaría algo del equipo (una persona o campaña manual con el mismo id, una cuenta que ya
+  es de otra persona), no escribe **nada**, dice cuántas son y sale con error. Se revisan a mano.
+- **No borra.** Lo que desaparezca del JSON se queda en la base (puede tener ediciones encima). Si un creador cambia de
+  usuario en una exportación, `cuentas` (red + usuario) crea la cuenta nueva y la vieja queda: se arregla a mano.
+- Una pieza sin link no se puede cargar de forma idempotente (la clave es persona + link): se omite y el resumen lo
+  avisa con un conteo. Una repetida se carga una vez.
+
+### Barreras de seguridad
+
+- La clave se lee solo del `.env` (que no se versiona) o de las variables de la CI. No se imprime, y ningún error la cita.
+- Rechaza una clave publicable (`sb_publishable_…` o la `anon` legacy): no salta la RLS y no podría escribir.
+- **En la CI** (variable `CI`) solo carga el fixture sintético y solo contra el Supabase local: los datos reales no se
+  cargan nunca desde un PR. Un fixture sintético, por su lado, solo se carga en un Supabase local, nunca en un proyecto real.
+- `--dry-run` también pasa por las barreras, y lo único que imprime son conteos.
+
+### Cómo se verifica en la CI
+
+El job `importador` de `.github/workflows/supabase.yml` levanta un Supabase local solo con las migraciones (sin seed) y, con
+la clave secreta de ese stack (la saca de `supabase status -o env` y la enmascara), carga un **fixture sintético** con la
+misma forma que el JSON real (`importador/fixtures/sintetico.js`: 1.250 plantillas que se funden en 1.235 personas,
+valores inventados). Comprueba, contando la base por fuera del importador:
+
+1. el `--dry-run` no escribe nada (los conteos de las tablas son los mismos antes y después);
+2. la primera corrida carga las 8 tablas con los conteos esperados y la verificación cuadra;
+3. la segunda corrida reporta 0 cambios (también con la clave `sb_secret_`, la que usas tú);
+4. el trabajo del equipo (personalidad, foto, audiencia manual, ediciones, propuestas, altas manuales, campañas y
+   configuración del equipo) sobrevive a una carga con novedades, también sobre las filas que esa carga sí actualiza;
+5. las barreras frenan y no escriben nada.
+
+Los tests de Vitest (`npx vitest run`) cubren el mapeo, el plan, la carga contra una base en memoria y la línea de comandos.
+
+### Paso 2: los exports de Lefty
+
+Todavía no está implementado: la §9.3 del PRD lo deja hasta tener archivos de ejemplo del "motor" actual. Lo que sí está
+es el contrato en `importador/fuentes/lefty.js` (qué tiene que devolver una fuente y qué reglas respetar), así que cuando
+lleguen los archivos solo falta traducirlos a esa forma: el mapeo, el plan, la carga y la verificación son los mismos.
+`npm run importar -- --fuente lefty` dice que todavía no existe.

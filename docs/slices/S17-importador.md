@@ -36,3 +36,40 @@
 
 ## Riesgo de conflicto
 Ninguno: carpeta nueva.
+
+## Notas de ejecución
+
+**2026-10-14 · rama `s17-importador`.** Verificado en GitHub Actions (`supabase.yml`, job nuevo `importador`) con un fixture
+sintético de 1.250 plantillas (1.235 personas): la primera corrida crea 1.235 personas, 1.275 cuentas, 1.235 contactos,
+2 campañas, 40 participaciones, 32 piezas y 30 despachos, y actualiza la fila única de `config_equipo`; la segunda reporta
+0 cambios (también con la clave `sb_secret_`); `--dry-run` no escribe nada (conteos antes y después); el trabajo del equipo
+sobrevive a una carga con novedades (42 comprobaciones); las barreras frenan (7). Una mutación de prueba (el mapeo escribiendo
+`personalidad`, `foto` y `audiencia_manual`) hizo fallar justo las 3 comprobaciones que debían fallar. Además se ensayó con el JSON
+real en una base local desechable (no en la CI; solo conteos, y se borró después): 6.504 · 6.551 · 6.504 · 2 · 32 · 28 · 267 · 1,
+segunda corrida con 0 cambios, y los 56 despachos cruzados que dice `meta.despachos.cruzados`.
+
+Decisiones que los slices siguientes toman como dadas (el mapeo completo está en `docs/supabase.md`, "Cargar los datos"):
+
+- **Todo lo que no tiene columna va entero a `extra`**, también las derivadas (`redes`, `tramo_lbl`, `n_camp`…) y, en las
+  personas fundidas, `ids` y `fundida`. S18 puede rearmar `P` con `{...extra, id, u: usuario, nom: nombre, seg, er, tramo, comuna}`
+  más sus `cuentas`, `contacto`, `hist` y `top_posts`. `cuentas.audiencia` lleva `{edades, paises, ciudades, muj}`.
+- **Una fila de `contactos` por persona con contacto**, con los datos de envío en columnas y el resto en `extra`.
+- **`campana_creadores` tiene una fila por persona ya fundida** (32 con el JSON actual); `campanas.influencers` conserva el
+  número que traía el JSON (41). `piezas.campana_id` queda en null: el JSON no dice de qué campaña es cada pieza.
+- **`despachos` no tiene clave natural en la base**: su clave es `(archivo, hoja, extra.fila)`, la posición de la fila en su
+  planilla. No hizo falta una migración; las filas sin `extra.fila` no son del importador.
+- **Del `meta` solo se cargan `campanas`, `despachos.filas` y `bench`.** `eficiencia`, `eficiencia_red`, `universo`, `fuentes`,
+  `sin_publicar`, `capturas`, `historia`, `generado`, `n_*` y los agregados de `despachos` son derivados o metadatos: S18 los
+  calcula de las tablas.
+- **No borra**, y se detiene sin escribir nada si una fila del JSON pisaría trabajo del equipo (persona o campaña manual con el
+  mismo id, cuenta de otra persona).
+- **Barreras:** en la CI (variable `CI`) solo acepta el fixture sintético (`meta.sintetico`) y solo contra el Supabase local; un
+  fixture sintético nunca va a un proyecto que no sea local; rechaza la clave publicable.
+- **Para S23:** la ruta del JSON se puede mover fuera del repo con `IMPORTADOR_ARCHIVO` en el `.env`, y
+  `npm run importar -- --dry-run --sin-cambios` contra producción es la comprobación de conteos antes de borrar el JSON.
+
+Desvíos del slice: (1) `vite.config.js` incluye `importador/**/*.test.js` en Vitest (una línea); (2) `package.json` agrega
+`@supabase/supabase-js` con versión exacta y el script `importar`, en su propio commit; (3) el agrupamiento que hace `main.js` al armar
+`P` (por `normU0(u)` y `fundirPersonas`) se repite en `importador/mapeo.js` (`agruparPersonas`), porque `main.js` no se tocó: cuando S14 y
+S15 terminen conviene moverlo a `calculo/personas.js` y que `main.js` lo importe; (4) `CLAUDE.md` y `.env.example` ganan unas líneas del
+importador. **Paso 2 (Lefty):** solo quedó la interfaz, con su contrato, en `importador/fuentes/lefty.js`; no está implementado.
