@@ -70,11 +70,15 @@ test('armar la proyección termina en menos de 500 ms', async ({ page }) => {
   const errores = await abrirRadar(page);
   await armarSeleccion(page, {n: 2});
 
-  const t0 = Date.now();
-  await page.click('#bArmar');
-  await page.waitForSelector('#proyKpis:not(.oculto)');
-  const ms = Date.now() - t0;
+  // Se mide adentro de la página: el ida y vuelta de Playwright hasta el clic y la espera del
+  // selector no son tiempo del Radar, y con varios workers en paralelo pesan cientos de ms.
+  const ms = await enRadar(page, async () => {
+    const t = performance.now();
+    await $('bArmar').onclick();
+    return performance.now() - t;
+  });
 
+  await expect(page.locator('#proyKpis')).toBeVisible();
   expect(ms).toBeLessThan(500);
   expect(errores).toEqual([]);
 });
@@ -83,11 +87,13 @@ test('crear la campaña termina en menos de 500 ms', async ({ page }) => {
   const errores = await abrirRadar(page);
   await armarSeleccion(page, {n: 2, nom: 'Rápida', cli: 'Cliente S9'});
 
-  const t0 = Date.now();
-  await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
-  const ms = Date.now() - t0;
+  const ms = await enRadar(page, async () => {
+    const t = performance.now();
+    await $('bCrear').onclick();
+    return performance.now() - t;
+  });
 
+  await expect(page.locator('#flujo .fcab')).toBeVisible();
   expect(ms).toBeLessThan(500);
   expect(errores).toEqual([]);
 });
@@ -95,13 +101,18 @@ test('crear la campaña termina en menos de 500 ms', async ({ page }) => {
 /* ---------- 9.2 la intro no bloquea ---------- */
 
 test('el Home queda pintado detrás de la intro en menos de 1,5 s', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'siempre'));
-  const t0 = Date.now();
+  // El cronómetro es el de la página: performance.now() cuenta desde que arrancó la navegación,
+  // así que mide lo que tarda el Radar en estar listo y no el ida y vuelta de Playwright.
+  await page.addInitScript(() => {
+    localStorage.setItem('radar_intro_modo', 'siempre');
+    new MutationObserver((recs, ob) => {
+      if (document.querySelector('#hKpis .hk')) { window.__homeMs = performance.now(); ob.disconnect(); }
+    }).observe(document, {childList: true, subtree: true});
+  });
   const errores = await abrirRadar(page);          // espera a #hKpis .hk
-  const ms = Date.now() - t0;
 
   await expect(page.locator('#intro')).toBeVisible();
-  expect(ms).toBeLessThan(1500);
+  expect(await page.evaluate(() => window.__homeMs)).toBeLessThan(1500);
   expect(errores).toEqual([]);
 });
 
