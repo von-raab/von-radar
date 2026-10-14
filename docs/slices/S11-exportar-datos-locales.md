@@ -38,3 +38,13 @@ artifact antes de la ola C**.
 
 ## Riesgo de conflicto
 Bajo: solo el menú "Más" y una función nueva.
+
+## Notas de ejecución (PR #10)
+- La exportación toma **todas** las claves con prefijo `radar_` menos las 4 de dispositivo; no usa una lista fija.
+  Entra también `radar_er_v2`, la marca de la migración de S3, que el grep de este doc no detectaba porque tiene un
+  dígito.
+- El Radar escribe `radar_er_v2` al cargar, así que el caso "`localStorage` vacío" se prueba vaciándolo después de
+  cargar.
+- El resumen muestra 4 cifras en la grilla y los análisis de audiencia en la línea de abajo, para que no quede un hueco
+  en la grilla.
+- [ ] **Pendiente:** verificar en el artifact publicado si la descarga pasa el sandbox o si queda solo la copia.
