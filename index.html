@@ -2647,10 +2647,20 @@ const fitER = () => {
 };
 const erEsperado = p => { const f = fitER();
   return (f && p.seg) ? Math.exp(f.a + f.b*Math.log(p.seg)) : null; };
+// Con varias cuentas, el editor deja el total editado en p.seg y las cuentas con lo que trae
+// la base: no hay cómo saber qué red creció. Acá se reparte el total a prorrata de lo que cada
+// cuenta trae, para que el alcance use los seguidores que el equipo corrigió. Sin edición de
+// seguidores, o con una sola cuenta (que el editor sí escribe), el factor es 1 y nada cambia.
+const segFactor = p => {
+  if (!p.editado?.includes('seg') || p.cuentas.length < 2) return 1;
+  const s = p.cuentas.reduce((a,c) => a + (c.seg||0), 0);
+  return (s > 0 && p.seg > 0) ? p.seg/s : 1;
+};
 // alcance esperado por pieza, con el benchmark de CADA red que la persona tiene
 const alcEsp = p => { let s = 0, ok = false;
+  const f = segFactor(p);
   p.cuentas.forEach(c => { const b = CFG['imp_seg_'+c.red];
-    if (b && c.seg) { s += c.seg*b; ok = true; } });
+    if (b && c.seg) { s += c.seg*f*b; ok = true; } });
   return ok ? s : null; };
 
 function cmpChip(p) {
@@ -2944,6 +2954,15 @@ const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
 // Un negativo o algo que no sea un número da null.
 const erDesdePct = t => { const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
   return /^\d*\.?\d+$/.test(s) ? +s/100 : null; };
+// Lo que se guarda lleva siempre coma decimal: la migración radar_er_v2 solo convierte valores
+// escritos con punto, así que un engagement nuevo no puede volver a reinterpretarse aunque la
+// migración llegara a correr otra vez. Por eso "4" queda como "4,0".
+const erGuardable = t => {
+  const s = String(t ?? '').replace(/[\s%]/g, '').replace(',', '.');
+  if (!/^\d*\.?\d+$/.test(s)) return String(t ?? '');
+  const [ent, dec] = s.split('.');
+  return (ent || '0') + ',' + (dec || '0');
+};
 // Bajo el campo de engagement se va mostrando cómo se lee lo escrito ("0.8" → 0,8%), con los
 // decimales que se escribieron, para que nadie guarde un 80 % creyendo que puso 0,8 %.
 const erLectura = t => {
@@ -3078,6 +3097,7 @@ const abrirAlta = () => {
     if (!m.u || !m.seg) { $('maAviso').innerHTML =
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.'; return; }
     if (m.er && erDesdePct(m.er) == null) { $('maAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (m.er) m.er = erGuardable(m.er);
     const u = m.u.replace(/^@/,'');
     // Se compara normalizado (igual que la fusión) y contra todas las redes: "Foo" ya está si
     // la base tiene "foo", y también si ese usuario solo aparece en otra de sus cuentas.
@@ -3351,6 +3371,7 @@ const abrirEditor = id => {
       return;
     }
     if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
     const antes = EDITS[id];
     // Si no quedó ningún campo, no hay nada editado: se borra la edición en vez de guardar solo
     // la fecha, que dejaría a la persona contada como editada y con "Borrar todo lo editado".
@@ -3435,11 +3456,12 @@ const proyectar = () => {
   let seg = 0, imp = 0, cuentas = 0;
   for (const [id, pz] of SEL) {
     const p = P.find(x => x.id === id); if (!p) continue;
+    const f = segFactor(p);
     for (const c of p.cuentas) {
       if (red && c.red !== red) continue;
-      const bench = impSeg(c.red);
-      seg += c.seg || 0; cuentas++;
-      imp += formCalc('impresiones', {seguidores: c.seg || 0, alcance: bench, piezas: pz});
+      const bench = impSeg(c.red), cSeg = (c.seg || 0) * f;
+      seg += cSeg; cuentas++;
+      imp += formCalc('impresiones', {seguidores: cSeg, alcance: bench, piezas: pz});
     }
   }
   const emv = formCalc('emv', {impresiones: imp, emv_imp: CFG.emv_imp || 0});
@@ -3939,8 +3961,10 @@ const aInforme = () => {
     : '<p class="nota">Sin datos de género.</p>'}
     ${e.some(v=>v) ? `<div class="metros">${EDADES.map((n,i) =>
       metroL(n, e[i], (e[i]||0) === mxE)).join('')}</div>` : ''}
-    <p class="nota" style="margin:12px 0 0">La medición no cruza edad con género. Ese cruce
-      sí: si lo necesitas para el cliente, se saca de ahí.</p>
+    <p class="nota" style="margin:12px 0 0">La medición entrega el género y la edad por
+      separado, nunca cruzados: con esto no se puede decir qué parte de la audiencia son
+      mujeres de 25 a 34. Si el cliente lo pide, hay que pedirle al creador la captura de su
+      propio panel.</p>
   </div>
 
   <div class="bloque">
@@ -4911,6 +4935,9 @@ document.body.addEventListener('click', e => {
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
 let SC_SEL = [];            // ids elegidos, en orden
 let SC_TRAMOS = new Set();
+// El brief con el que se armó SC_SEL. Si el de la pantalla ya no es ese, la nota deja de
+// desglosar una selección que no le corresponde y pide volver a proponer.
+let SC_BRIEF = null;
 const SC_KEY = 'radar_propuestas';
 const scLeer = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '[]'); }
                        catch(e) { return []; } };
@@ -4923,6 +4950,8 @@ const scBrief = () => ({
   pz: Math.max(1, +$('scPz').value || 1), soloDesp: $('scSoloDesp').checked,
   tramos: [...SC_TRAMOS],
 });
+// dos briefs son el mismo si piden lo mismo: las categorías son un Set, así que van ordenadas
+const scClave = B2 => JSON.stringify({...B2, tramos: [...B2.tramos].sort()});
 // lo que se le paga a un creador: su tarifa declarada, o el costo por creador de Ajustes
 const scCosto = p => (p.contacto?.tarifa || CFG.costo_creador || 0);
 const scAlcance = p => alcEsp(p) || 0;
@@ -4948,7 +4977,7 @@ const scProponer = () => {
   const puntaje = p => scAlcance(p) * (p.ficha_envio ? 1.15 : 1) * (p.sc ? 1 : 1.1);
   const porPeso = p => puntaje(p) / scCosto(p);
   SC_SEL = [];
-  let gasto = 0, nPagados = 0;
+  let gasto = 0;
   if (B2.pres > 0) {
     // con presupuesto, el que cobra compite por alcance por peso y se le llena hasta agotarlo
     const pagados = cand.filter(p => scCosto(p) > 0).sort((a,b) => porPeso(b) - porPeso(a));
@@ -4958,7 +4987,6 @@ const scProponer = () => {
       gasto += c; SC_SEL.push(p.id);
       if (SC_SEL.length >= SC_TOPE) break;
     }
-    nPagados = SC_SEL.length;
     // el de costo 0 no gasta nada, así que compite por alcance y entra por cupo: sin tope
     // llenaría la propuesta gratis y el presupuesto no se gastaría en nadie.
     const canje = cand.filter(p => scCosto(p) <= 0).sort((a,b) => puntaje(b) - puntaje(a));
@@ -4973,26 +5001,39 @@ const scProponer = () => {
       if (SC_SEL.length >= SC_TOPE_CANJE) break;
     }
   }
+  SC_BRIEF = scClave(B2);
+  scNotaDe(B2);
+  scPintar(); sfx('listo');
+};
+// La nota de arriba se arma con el brief que se le pasa y no con el que quedó de la vez
+// anterior: al abrir una propuesta guardada los conteos tienen que ser los suyos.
+// Cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí).
+const scNotaDe = B2 => {
+  const cand = scCandidatos(B2);
+  const sinFicha = cand.filter(p => !p.ficha_envio).length;
+  const nPagados = SC_SEL.map(id => P.find(x => x.id === id))
+    .filter(p => p && scCosto(p) > 0).length;
   // con presupuesto y ningún pagado, se dice por qué: o no alcanza, o nadie tiene tarifa
   const porQueNinguno = !cand.some(p => scCosto(p) > 0)
     ? ' Ninguno de los que calzan tiene tarifa cargada.'
     : ' El presupuesto no alcanza para ninguna tarifa.';
-  // cuántos entran y de qué tipo lo escribe scPintar en #scDesglose (ver ahí)
   $('scNota').innerHTML = `Calzan <b>${nf(cand.length)}</b> creadores con este brief.
     <span id="scDesglose"></span>${B2.pres > 0 && !nPagados ? porQueNinguno : ''}
-    ${cand.filter(p => !p.ficha_envio).length
-      ? `<br><b>${nf(cand.filter(p => !p.ficha_envio).length)}</b> de los que calzan no tienen
+    ${sinFicha ? `<br><b>${nf(sinFicha)}</b> de los que calzan no tienen
          ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
-  scPintar(); sfx('listo');
 };
 const scPintar = () => {
   const B2 = scBrief();
   const ps = SC_SEL.map(id => P.find(x => x.id === id)).filter(Boolean);
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
-  // la nota es la de la última propuesta; guardar o limpiar la reemplazan.
+  // la nota es la de la última propuesta; guardar o limpiar la reemplazan. Y si el brief de la
+  // pantalla ya no es el que armó la selección, no hay nada que desglosar: se pide proponer de
+  // nuevo en vez de mezclar los datos de dos momentos.
   const desglose = $('scDesglose');
-  if (desglose) {
+  if (desglose && SC_BRIEF && scClave(B2) !== SC_BRIEF) {
+    desglose.textContent = ' Cambiaste el brief: vuelve a proponer.';
+  } else if (desglose) {
     const nPag = ps.filter(p => scCosto(p) > 0).length;
     const gasto = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
     desglose.innerHTML = B2.pres > 0
@@ -5409,8 +5450,12 @@ document.body.addEventListener('click', e => {
 const pintarEst = () => {
   const fuente = eF(), V = eV(), varId = $('eVar').value;
   const red = $('eRed').value, tramo = aplicaAlModo('eTramo') ? $('eTramo').value : '';
-  const seg = +$('eSeg').value || 0, pz = Math.max(1, +$('ePz').value || 1);
-  const costo = +$('eCosto').value || 0, conf = +$('eConf').value || 0.75;
+  // Ningún control que el modo no muestra puede pesar en lo que se pinta: igual que el filtro
+  // de categoría, cada uno vuelve a su valor neutro cuando no se ve.
+  const seg = aplicaAlModo('eSeg') ? (+$('eSeg').value || 0) : 0;
+  const pz = aplicaAlModo('ePz') ? Math.max(1, +$('ePz').value || 1) : 1;
+  const costo = aplicaAlModo('eCosto') ? (+$('eCosto').value || 0) : 0;
+  const conf = aplicaAlModo('eConf') ? (+$('eConf').value || 0.75) : 0.75;
   const fmt = V.fmt;
 
   const todo = V.f();                                    // universo completo, sin filtrar
@@ -5805,15 +5850,16 @@ const repCartera = () => {
     <h3>Por categoría</h3>
     ${tabla([['Categoría'],['Creadores',1],['Seguidores sumados',1],['ER mediano',1],['Ya activados',1]],
       porTramo.filter(x => x[1].length).map(([k,g]) => {
-        const ers = g.filter(p => p.erOk).map(p => p.er).sort((a,b)=>a-b);
+        const ers = g.filter(p => p.erOk).map(p => p.er);
         return [esc(TRAMO_LBL[k]), nf(g.length), nf(g.reduce((a,p)=>a+(p.seg||0),0)),
-          ers.length ? pf(ers[Math.floor(ers.length/2)]) : '—',
+          ers.length ? pf(mediana(ers)) : '—',
           nf(g.filter(p => p.activado).length)];
       }))}
     <h3>Por red</h3>
     ${tabla([['Red'],['Cuentas',1],['Seguidores',1]],
       Object.keys(RED).map(r => [r, P.filter(p => p.redes.includes(r)).length,
-        P.flatMap(p => p.cuentas).filter(c => c.red === r).reduce((a,c)=>a+(c.seg||0),0)])
+        P.reduce((a,p) => a + p.cuentas.filter(c => c.red === r)
+          .reduce((b,c) => b + (c.seg||0)*segFactor(p), 0), 0)])
         .filter(x => x[1]).map(x => [logo(x[0])+' '+esc(RED[x[0]]), nf(x[1]), nf(x[2])]))}
     <h3>Huecos de la base</h3>
     <p><b>${nf(sinFicha)}</b> creadores sin ficha de envío completa (falta RUT o dirección) y
@@ -5831,6 +5877,11 @@ const repCostos = () => {
   const perdida = noPub * (CFG.costo_producto || 0);
   const totEmv = E.reduce((a,x)=>a+(x.emv||0),0);
   const totCosto = E.reduce((a,x)=>a+(x.invitados||0),0) * (CFG.costo_creador||0);
+  // Si la categoría de abajo no generó EMV, la razón entre las dos se va al infinito y no hay
+  // comparación que mostrar: mismo criterio que el Home.
+  const razon = E.length >= 2
+    ? (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1))
+    : null;
   $('repSalida').innerHTML = `<div class="doc">
     ${docHead('Costos y eficiencia', `Medido sobre las campañas cargadas · costos según la configuración actual`)}
     ${!CFG.costo_creador && !CFG.costo_producto ? `<p style="background:var(--warn-bg);
@@ -5843,13 +5894,12 @@ const repCostos = () => {
       E.map(x => [esc(TRAMO_LBL[x.tramo]||x.tramo), nf(x.invitados), nf(x.publicaron),
         p0(x.publicaron/x.invitados), nf(x.impresiones), clp(x.emv),
         '<b>$'+(x.emv/(x.seguidores||1)).toLocaleString('es-CL',{maximumFractionDigits:2})+'</b>']))}
-    ${E.length >= 2 ? `<p><b>El hallazgo.</b> ${esc(TRAMO_LBL[E[0].tramo]||E[0].tramo)} genera
+    ${Number.isFinite(razon) && razon > 0 ? `<p><b>El hallazgo.</b> ${esc(TRAMO_LBL[E[0].tramo]||E[0].tramo)} genera
       <b>$${(E[0].emv/(E[0].seguidores||1)).toLocaleString('es-CL',{maximumFractionDigits:2})}</b>
       de EMV por seguidor, contra
       <b>$${(E[E.length-1].emv/(E[E.length-1].seguidores||1)).toLocaleString('es-CL',{maximumFractionDigits:2})}</b>
       de ${esc(TRAMO_LBL[E[E.length-1].tramo]||E[E.length-1].tramo)}:
-      <b>${(  (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1))
-          ).toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más.
+      <b>${razon.toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más.
       Por cada peso de audiencia pagada, conviene la categoría de arriba.</p>` : ''}
     <h3>Por red</h3>
     ${tabla([['Red'],['Piezas',1],['Impresiones',1],['EMV',1],['EMV por pieza',1],['Alcance por seguidor',1]],
@@ -6689,7 +6739,7 @@ $('masw').addEventListener('click', e => {
 });
 $('gloQ').addEventListener('input', gloPintar);
 $('scProponer').onclick = scProponer;
-$('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear();
+$('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null;
   document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
   $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
 $('scVer').onclick = scVerPropuesta;
@@ -6735,10 +6785,14 @@ document.body.addEventListener('click', e => {
     $('scPres').value = x.pres || 0; $('scPz').value = x.pz || 1;
     $('scMin').value = x.min || 0; $('scComuna').value = x.comuna || '';
     $('scNicho').value = x.nicho || ''; $('scRed').value = x.red || '';
+    $('scSoloDesp').checked = !!x.soloDesp;
     SC_TRAMOS = new Set(x.tramos || []);
     document.querySelectorAll('[data-sctramo]').forEach(b =>
       b.setAttribute('aria-pressed', String(SC_TRAMOS.has(b.dataset.sctramo))));
-    SC_SEL = x.ids; cerrarDuelo(); scPintar(); sfx('listo'); }
+    SC_SEL = x.ids;
+    // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
+    const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
+    cerrarDuelo(); scPintar(); sfx('listo'); }
 });
 $('bLista').onclick = e => {
   const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
