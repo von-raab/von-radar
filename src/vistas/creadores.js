@@ -17,7 +17,7 @@ import { persDe } from './alta-editor.js';
 export const carta = p => {
   const s = (b,l) => `<li><b>${b}</b><span>${l}</span></li>`;
   const ci = p.ciudades?.[0];
-  return `<div class="carta t-${p.tier}" data-id="${esc(p.id)}" role="button" tabindex="0"
+  return `<div class="carta t-${p.tier}" data-accion="ficha" data-id="${esc(p.id)}" role="button" tabindex="0"
     aria-label="Plantilla de ${esc(p.u)}">
     <div class="cbg"></div>
     <div class="cin">
@@ -148,7 +148,7 @@ export const render = () => {
   if (lista) {
     lbody.innerHTML = mostrar.map(p => {
       const ci = p.ciudades?.[0];
-      return `<tr data-id="${esc(p.id)}">
+      return `<tr data-accion="ficha" data-id="${esc(p.id)}">
         <td><b>${esc(p.u)}</b>${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
         <td>${p.cuentas.map(c => logo(c.red)).join(' ')}</td>
         <td class="r">${nf(p.seg)}</td>

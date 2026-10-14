@@ -7,14 +7,13 @@
 // El modal (#cmpw) es también el del alta, el editor, las noticias, exportar y las propuestas
 // guardadas: cerrarDuelo lo cierra para todos.
 import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
-import { copiarBtn } from '../ui/copiar.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
 import { B, CFG, PID, USO, usoGuardar, fitER, erEsperado, alcEsp } from '../estado.js';
-import { CONT_CAMPOS } from './ficha.js';
 
 export let CMP = [];
 const CMP_MAX = 3;
@@ -22,7 +21,7 @@ const CMP_COSTO = {};
 
 export function cmpChip(p) {
   const on = CMP.includes(p.id);
-  return `<button class="cmpchip${on ? ' on' : ''}" data-cmp="${esc(p.id)}"
+  return `<button class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
     aria-pressed="${on}" title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}"
     >⇄ ${on ? 'elegido' : 'comparar'}</button>`;
 }
@@ -39,7 +38,7 @@ const cmpPintar = () => {
   $('cmpdock').classList.toggle('on', n > 0);
   $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
     return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
-      <button data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
+      <button data-accion="quitar-comparar" data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
   $('cmpGo').disabled = n < 2;
   $('cmpHint').innerHTML = n < 2
     ? 'Marca <b>otro</b> creador con su chip ⇄ para verlos frente a frente'
@@ -240,23 +239,11 @@ export const montarDuelo = () => {
   };
   $('cmpGo').onclick = abrirDuelo;
   $('cmpClr').onclick = () => { CMP = []; cmpPintar(); sfx('menos'); };
-  document.body.addEventListener('click', async e => {
-    const cc = e.target.closest('[data-copcont]');
-    if (cc) {
-      e.stopPropagation();
-      const p = PID.get(cc.dataset.copcont);
-      if (p) { const c = p.contacto || {};
-        const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
-          .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
-            .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
-        await copiarBtn(cc, t, {vuelta: 'Copiar los datos de contacto'});
-        sfx('tick'); }
-      return;
-    }
-    const c = e.target.closest('[data-cmp]');
-    if (c) { e.stopPropagation(); cmpToggle(c.dataset.cmp); return; }
-    const q = e.target.closest('[data-cmpq]');
-    if (q) { e.stopPropagation(); cmpToggle(q.dataset.cmpq);
-      if (CMP.length < 2) cerrarDuelo(); else cmpRedibujar(); }
+  acciones({
+    // el chip "⇄ comparar" de cada plantilla
+    comparar: (el, e) => { e.stopPropagation(); cmpToggle(el.dataset.cmp); },
+    // la ✕ de cada elegido en el dock
+    'quitar-comparar': (el, e) => { e.stopPropagation(); cmpToggle(el.dataset.cmpq);
+      if (CMP.length < 2) cerrarDuelo(); else cmpRedibujar(); },
   });
 };

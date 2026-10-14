@@ -6,6 +6,7 @@ import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { irA } from '../ui/navegacion.js';
+import { acciones } from '../ui/acciones.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { PID, USO, usoGuardar } from '../estado.js';
 import { carta } from './creadores.js';
@@ -64,7 +65,7 @@ const contactoHTML = p => {
            contacto cargado en la base.</p>`}
     </div>
     ${hay.length ? `<div class="fbtns" style="margin:12px 0 0">
-      <button class="pbtn sec" data-copcont="${esc(p.id)}">Copiar los datos de contacto</button>
+      <button class="pbtn sec" data-accion="copiar-contacto" data-copcont="${esc(p.id)}">Copiar los datos de contacto</button>
     </div>` : ''}
     <p class="nota" style="margin:12px 0 0">
       ${faltan.length
@@ -252,12 +253,26 @@ const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
 export const montarFicha = () => {
   ovl.onclick = cerrar;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
-  document.body.addEventListener('click', e => {
-    const lnk = e.target.closest('button.lnk[data-id]');          // "clic en el nombre para ver su plantilla"
-    if (lnk) { if (lnk.dataset.id) abrir(lnk.dataset.id); return; }
-    if (e.target.closest('a, .addb, input, select, textarea, button')) return;
-    const c = e.target.closest('.carta[data-id], tr[data-id], .sugrow[data-id], .hfila[data-id]');
-    if (c) abrir(c.dataset.id);
+  acciones({
+    // data-accion="ficha" va en la plantilla, en las filas con data-id (lista, Home, campaña) y en
+    // los botones con el nombre ("clic en el nombre para ver su plantilla"). En una plantilla o una
+    // fila, lo que tiene su propio clic (un link, un botón, un campo) no abre la ficha.
+    ficha: (el, e) => {
+      if (el.matches('button.lnk')) { if (el.dataset.id) abrir(el.dataset.id); return; }
+      if (e.target.closest('a, .addb, input, select, textarea, button')) return;
+      abrir(el.dataset.id);
+    },
+    // "Copiar los datos de contacto", en la ficha
+    'copiar-contacto': async (el, e) => {
+      e.stopPropagation();
+      const p = PID.get(el.dataset.copcont);
+      if (p) { const c = p.contacto || {};
+        const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
+          .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
+            .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
+        await copiarBtn(el, t, {vuelta: 'Copiar los datos de contacto'});
+        sfx('tick'); }
+    },
   });
   document.body.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;

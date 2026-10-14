@@ -16,6 +16,7 @@ import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { tend, flecha } from './ui/tendencias.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
+import { montarAcciones } from './ui/acciones.js';
 import { tramoDe, EDADES, TRAMO_ORDEN, TRAMO_LBL } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats, ajusteLineal } from './calculo/estadistica.js';
@@ -30,7 +31,7 @@ import { carta, ciudadesTop, sincronizarTags, filtrar, render, primeraPagina,
   montarCreadores } from './vistas/creadores.js';
 import { abrir, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, cerrarDuelo, montarDuelo } from './vistas/duelo.js';
-import { persDe, persToggle, manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit,
+import { persDe, manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit,
   abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { homeTot, pintarHome, inventarioHTML, montarHome } from './vistas/home.js';
 
@@ -66,6 +67,7 @@ const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope
    que Crear campaña llene sus selectores, y el Home y Creadores se montan más abajo, donde
    estaban. */
 montarSonido();
+montarAcciones();
 montarFicha();
 montarDuelo();
 montarAltaEditor();
@@ -96,7 +98,7 @@ const candidatos = () => {
 const pintarSug = () => {
   const c = candidatos(), ver = c.filter(p => !SEL.has(p.id)).slice(0,12);
   $('sugC').textContent = `${nf(c.length)} calzan · mostrando ${ver.length} ordenados por engagement`;
-  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow" data-id="${esc(p.id)}">
+  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow" data-accion="ficha" data-id="${esc(p.id)}">
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
         ${kf(p.seg)} seg · ${pf(p.er)} ER · ${p0(p.muj)} muj</span></span>
@@ -115,7 +117,7 @@ const pintarSel = () => {
   $('selBody').innerHTML = `<div style="overflow-x:auto"><table class="htab" style="min-width:520px">
     <thead><tr><th>Creador</th><th>Redes</th><th class="r">Seguidores</th><th class="r">ER</th>
     <th class="r">Piezas</th><th></th></tr></thead><tbody>
-    ${ids.map(id => { const p = PID.get(id); return `<tr data-id="${esc(id)}">
+    ${ids.map(id => { const p = PID.get(id); return `<tr data-accion="ficha" data-id="${esc(id)}">
       <td><b class="abrir">${esc(p.u)}</b></td><td>${p.cuentas.map(c=>logo(c.red)).join(' ')}</td>
       <td class="r">${nf(p.seg)}</td><td class="r">${pf(p.er)}</td>
       <td class="r"><input class="piezas" type="number" min="1" max="10" value="${SEL.get(id)}"
@@ -1288,7 +1290,7 @@ const scPintar = () => {
       <th class="r">Alcance esperado</th><th class="r">EMV esperado</th><th class="r">Costo</th>
       <th>Envío</th><th></th></tr></thead><tbody>
     ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}">
-      <td><button class="lnk" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
+      <td><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
         ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
       <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
       <td class="r">${nf(p.seg)}</td>
@@ -2493,12 +2495,8 @@ const pintarAudit = () => {
 const VISTA_LBL = {home:'Home', busca:'Creadores', camps:'Campañas', camp:'Armar campaña',
   aud:'Audiencia', rep:'Reportes', est:'Estadística', cfg:'Ajustes', scout:'Scouting',
   desp:'Despacho', audit:'Auditoría'};
+// Las etiquetas de personalidad de la ficha van por data-accion (vistas/alta-editor.js).
 document.body.addEventListener('click', e => {
-  const pb = e.target.closest('[data-pers]');
-  if (pb) { persToggle(pb.dataset.pers, pb.dataset.v);
-    const on = persDe(pb.dataset.pers).includes(pb.dataset.v);
-    pb.classList.toggle('on', on); pb.setAttribute('aria-pressed', String(on));
-    sfx('tick'); render(); return; }
   const b = e.target.closest('[data-quitaeq]');
   if (!b) return;
   EQUIPO = EQUIPO.filter((_,i) => i !== +b.dataset.quitaeq);

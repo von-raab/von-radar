@@ -1,0 +1,21 @@
+// Un solo listener de clic para las vistas, en document.body. Lo que se puede apretar lleva
+// data-accion="nombre" (y sus datos en otros data-*), y la vista que lo pinta registra qué hacer
+// en su montar…() con acciones({nombre: (el, e) => …}). Manda el data-accion más cercano al
+// clic: si un botón con acción está dentro de una fila que también tiene la suya, hace lo del botón.
+const ACCIONES = {};
+
+/**
+ * Registra lo que hace cada acción. Recibe el elemento que trae el data-accion y el evento.
+ * @param {Record<string, (el: HTMLElement, e: MouseEvent) => unknown>} mapa
+ */
+export const acciones = mapa => { Object.assign(ACCIONES, mapa); };
+
+// main.js lo monta antes que las vistas: así es el primer listener de clic del body, el lugar
+// que tenía el de la ficha.
+export const montarAcciones = () => {
+  document.body.addEventListener('click', e => {
+    const el = e.target.closest('[data-accion]');
+    const accion = el && ACCIONES[el.dataset.accion];
+    if (accion) accion(el, e);
+  });
+};

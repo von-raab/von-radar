@@ -9,6 +9,7 @@ import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js';
 import { irA } from '../ui/navegacion.js';
+import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { P, M, CFG, F, todasCampanas, estadoCamp } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
@@ -23,7 +24,7 @@ export const homeTot = () => {
   const camps = M.campanas.filter(c => c.tipo === 'campana').length;
   return {seg, emv, act, conFicha, camps};
 };
-const fila = (p, i, valor, sub) => `<div class="hfila" data-id="${esc(p.id)}" style="--i:${i}">
+const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-id="${esc(p.id)}" style="--i:${i}">
   <span class="pos">${i+1}</span>
   <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
   <span class="nm"><b>${esc(p.u)}</b><span>${p.cuentas.map(c=>RED[c.red]).join(' + ')} ·
@@ -115,7 +116,7 @@ export const pintarHome = () => {
       <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
       <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
       <div id="hNoti"></div>
-      <button class="pbtn sec chico" id="hNotiAdd" style="margin-top:12px">＋ Publicar una noticia</button>
+      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" style="margin-top:12px">＋ Publicar una noticia</button>
       </div></div>`;
   pintarNoti();
 
@@ -190,9 +191,9 @@ const pintarNoti = () => {
     return `<div class="noti-it" style="--i:${i}">
       <div class="cab">
         <span class="e ${t.c}">${esc(t.l)}</span>
-        ${n.u ? `<button class="lnk" data-id="${esc(n.quien||'')}">@${esc(n.u)}</button>` : ''}
+        ${n.u ? `<button class="lnk" data-accion="ficha" data-id="${esc(n.quien||'')}">@${esc(n.u)}</button>` : ''}
         <span class="fe">${esc(n.fecha || (n.auto ? 'de la base' : ''))}</span>
-        ${n.auto ? '' : `<button class="x" data-notiq="${i}" title="Borrar">✕</button>`}
+        ${n.auto ? '' : `<button class="x" data-accion="borrar-noticia" data-notiq="${i}" title="Borrar">✕</button>`}
       </div>
       <b>${esc(n.tit)}</b>
       <p>${esc(n.txt)}</p>
@@ -256,7 +257,7 @@ export const inventarioHTML = () => {
   const maxN = Math.max(...filas.map(f => f.n), 1);
   const total = filas.reduce((a,f)=>a+f.n,0) || 1;
   return `<div class="inv">
-    ${filas.map((f,i) => `<button class="invfila" data-invtramo="${f.t}" style="--i:${i}"
+    ${filas.map((f,i) => `<button class="invfila" data-accion="ver-tramo" data-invtramo="${f.t}" style="--i:${i}"
         title="Ver los ${f.n} en Creadores">
       <span class="lb"><b>${esc(TRAMO_LBL[f.t]||f.t)}</b>
         <em>${nf(f.n)} creadores · ${kf(f.seg)} de audiencia sumada</em></span>
@@ -289,19 +290,17 @@ export const montarHome = () => {
   cada flecha es una variación medida. Hoy hay una sola, así que lo que ves es una demostración
   marcada como tal — no un dato.
   <br>Clic en cualquier fila abre su plantilla.`;
-  document.body.addEventListener('click', e => {
-    const q = e.target.closest('[data-notiq]');
-    if (q) { const l = notiLeer(); l.splice(+q.dataset.notiq, 1); notiGuardar(l);
-      sfx('menos'); pintarNoti(); return; }
-    const a = e.target.closest('#hNotiAdd');
-    if (a) { sfx('abrir'); abrirNoti(); }
-  });
-  document.body.addEventListener('click', e => {
-    const b = e.target.closest('[data-invtramo]');
-    if (!b) return;
-    F.tramo = new Set([b.dataset.invtramo]);
-    document.querySelectorAll('.tag[data-t="tramo"]').forEach(t =>
-      t.setAttribute('aria-pressed', String(t.dataset.v === b.dataset.invtramo)));
-    primeraPagina(); render(); sfx('nav'); irA('busca');
+  acciones({
+    // la ✕ de una noticia y "＋ Publicar una noticia"
+    'borrar-noticia': el => { const l = notiLeer(); l.splice(+el.dataset.notiq, 1); notiGuardar(l);
+      sfx('menos'); pintarNoti(); },
+    'nueva-noticia': () => { sfx('abrir'); abrirNoti(); },
+    // una fila del inventario: esa categoría en Creadores
+    'ver-tramo': el => {
+      F.tramo = new Set([el.dataset.invtramo]);
+      document.querySelectorAll('.tag[data-t="tramo"]').forEach(t =>
+        t.setAttribute('aria-pressed', String(t.dataset.v === el.dataset.invtramo)));
+      primeraPagina(); render(); sfx('nav'); irA('busca');
+    },
   });
 };

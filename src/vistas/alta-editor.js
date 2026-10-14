@@ -6,6 +6,7 @@ import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
@@ -33,7 +34,7 @@ export const persChips = (p, editable) => `<div class="perschips">
   ${(editable ? PERS_OPC : persDe(p.id)).map(v => {
     const on = persDe(p.id).includes(v);
     return editable
-      ? `<button class="pchip2${on ? ' on' : ''}" data-pers="${esc(p.id)}" data-v="${esc(v)}"
+      ? `<button class="pchip2${on ? ' on' : ''}" data-accion="personalidad" data-pers="${esc(p.id)}" data-v="${esc(v)}"
            aria-pressed="${on}">${esc(v)}</button>`
       : `<span class="pchip2 on">${esc(v)}</span>`; }).join('')}
 </div>`;
@@ -472,4 +473,11 @@ export const montarAltaEditor = () => {
   EDITS = editLeer();
   migrarIdsFundidos();
   P.forEach(aplicarEdit);
+  acciones({
+    // las etiquetas de personalidad de la ficha
+    personalidad: el => { persToggle(el.dataset.pers, el.dataset.v);
+      const on = persDe(el.dataset.pers).includes(el.dataset.v);
+      el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
+      sfx('tick'); render(); },
+  });
 };
