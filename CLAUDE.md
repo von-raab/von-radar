@@ -8,27 +8,43 @@ propuestas de scouting, y leer estadística de rendimiento. La usa solo el equip
 
 ## Estructura
 
-Todo vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay build, framework ni backend.
+Desde S12 el Radar se arma con **Vite**. El código todavía no está dividido por módulo (eso es S13–S15):
 
-| Bloque | Dónde | Qué es |
-|---|---|---|
-| Esqueleto del artifact | línea 1 | Lo agrega el servicio de artifacts al publicar. No es código del Radar: no editarlo. |
-| CSS | `<style>` ~8–1354 | Tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]` |
-| HTML | ~1355–1889 | Las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más |
-| **Datos** | `<script id="datos" type="application/json">`, **una sola línea de ~3 MB** | `{meta, personas[6513]}`. Al cargar, `fundirPersonas` junta las cuentas de una misma persona y `P` queda con 6.504 |
-| JS | `<script>` ~1891–6922 | ~25 módulos separados por comentarios `/* ===== NOMBRE ===== */`, **todo dentro de un IIFE** `(() => { … })();` |
-| Poses de Kal.AI | `const KAL = {…}` ~5958–5974 | 15 imágenes en base64 (~870 KB), una por línea |
+| Archivo | Qué es |
+|---|---|
+| `index.html` | Solo el esqueleto: `<head>` (fuentes de Google y `src/estilos/radar.css`) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más |
+| `src/main.js` | Todo el JS (~5.500 líneas) como **un módulo ES**, sin el IIFE de antes: ~25 secciones separadas por comentarios `/* ===== NOMBRE ===== */` |
+| `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
+| `src/datos/datos.json` | **Una sola línea de ~3 MB**: `{meta, personas[6513]}`. `main.js` lo importa como `D`; al cargar, `fundirPersonas` junta las cuentas de una misma persona y `P` queda con 6.504 |
+| `src/ui/kal.js` | `KAL`: las 15 poses de Kal.AI en base64 (~870 KB), una por línea |
+| `src/humo.test.js` | Test de humo de Vitest |
+| `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
+| `vite.config.js` | Build de un solo archivo (`vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`) y el script al final del `<body>`; config de Vitest |
+| `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso) |
+| `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers) |
+| `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
 comentario de sección**, nunca solo por número de línea.
 
-## Reglas para trabajar el archivo
+## Comandos
 
-- **Nunca leas la línea del JSON de datos ni las líneas base64 de `KAL`** con Read: rompen el contexto.
-  Para leer código usa `Read` con `offset/limit` o `grep -n` + `sed -n 'A,Bp'`. Para inspeccionar datos usa
-  Python sobre el contenido del `<script id="datos">`.
-- **No modifiques los datos embebidos** salvo que el slice lo pida explícitamente.
-- Mantén el estilo existente: JS vanilla, funciones flecha `const x = () => …`, estado en variables del IIFE,
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo de Vite, en http://localhost:5173 (en Conductor, el run script lo levanta en `$CONDUCTOR_PORT`) |
+| `npm run build` | `dist/index.html`: un solo archivo, lo que se publica (Vercel y el artifact) |
+| `npm run build:test` | `dist-test/index.html`: igual, con el puente de pruebas |
+| `npm test` | Arma los dos builds y corre los E2E de Playwright contra el de test |
+| `npm run lint` | ESLint. Tiene que quedar en 0 errores; los avisos los atacan S13–S15 |
+| `npx vitest run` | Tests unitarios (`src/**/*.test.js`). También `npm run test:unit` |
+
+## Reglas para trabajar el código
+
+- **Nunca leas con Read `src/datos/datos.json`, `src/ui/kal.js`, `dist/index.html` ni `dist-test/index.html`**: traen
+  la línea del JSON de datos o las líneas base64 y rompen el contexto. Para leer código usa `Read` con
+  `offset/limit` o `grep -n` + `sed -n 'A,Bp'`. Para inspeccionar datos usa Python sobre `src/datos/datos.json`.
+- **No modifiques los datos** salvo que el slice lo pida explícitamente.
+- Mantén el estilo existente: JS vanilla, funciones flecha `const x = () => …`, estado en variables del módulo,
   HTML armado con template strings. Comentarios y textos de la UI **en español**, en el mismo tono
   conversacional que ya tienen.
 - Usa los helpers que ya existen antes de crear otros: `$` (getElementById), `esc` (escapar HTML),
@@ -36,11 +52,10 @@ comentario de sección**, nunca solo por número de línea.
   https y mailto), `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar
   acentos), `hoyISO` (fecha local), `sfx` (sonido), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`.
 - Todo acceso a `localStorage` va dentro de `try/catch` (puede fallar en modo privado o con la cuota llena).
-- Variables clave (locales al IIFE, **no** son globales de `window`): `D` (JSON crudo), `M = D.meta`,
+- Variables clave (de primer nivel en `src/main.js`, **no** son globales de `window`): `D` (JSON crudo), `M = D.meta`,
   `B = M.bench`, `P` (personas ya fusionadas), `CFG` (configuración editable), `USO` (contadores de
   uso), `F` (filtros de búsqueda).
-- No quites el IIFE ni exportes variables a `window` para facilitar los tests: los tests tienen su
-  propio acceso (ver "Cómo probar").
+- No exportes variables a `window` para facilitar los tests: los tests tienen su propio acceso (ver "Cómo probar").
 
 ## Datos personales
 
@@ -53,29 +68,40 @@ comentario de sección**, nunca solo por número de línea.
 
 ## Cómo probar
 
-- Abrir localmente: `python3 -m http.server 8000` y entrar a http://localhost:8000.
+- Abrir localmente: `npm run dev`. Para mirar el build tal como se publica: `npm run build && npm run preview`.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
-- Tests automáticos: `npm test`, con Playwright sobre Chromium headless. `testDir` es `pruebas/` y
-  los helpers compartidos viven en `pruebas/radar.mjs`.
+- Tests automáticos: `npm test`, con Playwright sobre Chromium headless. Primero arma `dist/` y `dist-test/`;
+  después Playwright levanta `vite preview --mode test` (que sirve `dist-test/`) en `$CONDUCTOR_PORT+1`, o en un
+  puerto libre fuera de Conductor. `testDir` es `pruebas/` y los helpers compartidos viven en `pruebas/radar.mjs`.
+  Si `dist-test/` falta o es más viejo que `src/` o `index.html`, Playwright se niega a correr: usa `npm test`.
+- Sin trazas, capturas ni videos (`trace`, `screenshot` y `video` en `'off'`): pueden mostrar datos personales.
 - **Selector de "Home pintado":** `#hKpis .hk` — son las tarjetas de KPI que `pintarHome()` llena en
   `$('hKpis').innerHTML`. `abrirRadar(page)` espera ese selector antes de devolver el control, así que
   cualquier test que empiece con `await abrirRadar(page)` ya tiene el Home cargado y pintado.
-- **Acceso al interior del Radar desde los tests:** todo el JS está dentro de un IIFE, así que `P`,
-  `tramoDe`, etc. no se ven desde `page.evaluate`. Solo durante los tests, `abrirRadar(page)`
-  intercepta la carga de `index.html` (`page.route`) y le inyecta, justo antes del `})();` que cierra
-  el IIFE principal, la línea `window.__radar = src => eval(src);`. Como ese `eval` vive dentro del
-  IIFE, ve todas sus variables. El archivo del repo no cambia.
+- **Puente de pruebas:** `P`, `tramoDe`, etc. son variables del módulo `main.js` y no se ven desde
+  `page.evaluate`. La última línea de `main.js` es
+  `if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);`. Solo existe en el build de
+  test (`vite build --mode test`): en producción la condición es falsa al armar y la línea desaparece, y un
+  test revisa que `dist/index.html` no traiga `__radar` ni `eval(`. Como es un eval directo dentro del mismo
+  módulo, ve todas sus variables. Para que lleguen con su nombre el build no minifica, y como el bundler
+  reescribe los nombres de los imports, `main.js` copia el JSON a su propia `const D`.
 - En los tests usa siempre el helper `enRadar(page, fn, ...args)`: serializa `fn` y la ejecuta dentro
-  del IIFE. Por ejemplo, `await enRadar(page, () => P.length)` o
+  del módulo del Radar. Por ejemplo, `await enRadar(page, () => P.length)` o
   `await enRadar(page, (v) => erPercentil(v), 0.05)`. `fn` no puede usar variables del test por
   cierre: pásalas como `args`, que deben ser serializables a JSON.
-- Si la inyección no encuentra el cierre del IIFE, `abrirRadar` falla con un error explícito. Nunca
-  debe fallar en silencio.
+- Si la página no trae el puente (por ejemplo, el build de producción), `abrirRadar` falla con un error
+  explícito. Nunca debe fallar en silencio.
+- **Tests sin internet:** `abrirRadar` corta con `page.route` toda petición fuera de `localhost`/`127.0.0.1`.
+  Las fuentes de Google se responden vacías (la página usa las de respaldo); cualquier otro dominio externo se
+  bloquea y se anota en los errores que devuelve, así que el test que exige `errores == []` falla.
+- Los datos crudos ya no están en un `<script id="datos">` de la página: el objeto `D` es el mismo que el código
+  modifica. Si un test necesita el valor original, léelo de `src/datos/datos.json` desde Node y compáralo
+  adentro de la página sin sacarlo (ver la huella SHA-256 del test 3.4 en `s3-alta-y-editor.spec.mjs`).
 - **`abrirRadar` no borra `localStorage`:** cada test arranca con un contexto nuevo, así que ya está
   vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de alta manual y
   de configuración). Lo único que fija es `radar_intro_modo = 'nunca'`, y solo si el test no le dio
   otro valor antes.
-- **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S8):
+- **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S12):
 
   ```js
   import { test, expect } from '@playwright/test';
@@ -102,7 +128,9 @@ comentario de sección**, nunca solo por número de línea.
 - Una rama y un PR por slice (`docs/slices/`). Nada directo a `main`, salvo los docs del plan.
 - Commits de un solo propósito: un arreglo de bug no se mezcla con reordenar código.
 - Por cada bug: primero un test que falle mostrando el bug, después el arreglo, y el test pasa.
-- Antes de abrir el PR: `npm test` en verde y la consola del navegador sin errores al recorrer las 8 vistas.
+- Antes de abrir el PR: `npm test`, `npm run lint` y `npx vitest run` en verde, y la consola del navegador sin
+  errores al recorrer las 8 vistas. La CI (`.github/workflows/ci.yml`) corre lo mismo en cada PR y en `main`, y
+  tiene que quedar en verde para mergear.
 - **Plan vigente:** `docs/PRD-fase2-solido-seguro-supabase.md`, con los slices S9–S23. La fase 1
   (`docs/PRD-correccion-bugs.md`, S0–S8) está cerrada.
 - Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.
@@ -111,6 +139,12 @@ comentario de sección**, nunca solo por número de línea.
 
 ## Publicar
 
-El repo es la fuente; el artifact es lo que ve el equipo. Después de mergear a `main`, se vuelve a
-publicar `index.html` en la misma URL del artifact (desde Claude Code, con la herramienta Artifact y
-esa URL). Quien publica revisa antes que la versión del artifact no tenga cambios que falten en el repo.
+El repo es la fuente. Hay dos destinos:
+
+- **Vercel** despliega solo desde `main` (y un preview por PR): corre `npm run build` y sirve `dist/`
+  (`buildCommand` y `outputDirectory` en `vercel.json`). Un commit que solo toca `docs/` o `*.md` no despliega.
+- **El artifact**, lo que ve el equipo: después de mergear a `main`, `npm run build` y se publica
+  **`dist/index.html`** (no el `index.html` de la raíz, que es solo el esqueleto) en la misma URL del artifact,
+  desde Claude Code, con la herramienta Artifact y esa URL. El servicio de artifacts le agrega su propio
+  esqueleto; las reglas base de ese esqueleto ya vienen en `radar.css`, así que se ve igual en los dos lados.
+  Quien publica revisa antes que la versión del artifact no tenga cambios que falten en el repo.
