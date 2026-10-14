@@ -2296,27 +2296,36 @@ document.querySelectorAll('.tag').forEach(b => b.onclick = () => {
   }
   render();
 });
-const filtrar = () => P.filter(p => {
-  if (F.q) {
-    const t = sinAc([p.u, p.nom, p.cuentas.map(c=>c.u).join(' '),
-      (p.ciudades||[]).map(c=>c&&c[0]).join(' '), (p.paises||[]).map(c=>c&&c[0]).join(' '),
-      p.labels, p.id, TRAMO_LBL[p.tramo], p.redes.map(r=>RED[r]).join(' '),
-      p.comuna, p.contacto?.nicho].join(' '));
-    if (!sinAc(F.q).split(/\s+/).every(w => t.includes(w))) return false;
-  }
-  if (F.red.size    && !p.redes.some(r => F.red.has(r))) return false;
-  if (F.tramo.size  && !F.tramo.has(p.tramo)) return false;
-  if (F.ciudad.size && !F.ciudad.has(p.ciudades?.[0]?.[0])) return false;
-  if (F.comuna.size && !F.comuna.has(p.comuna)) return false;
-  if (F.comunaSel && p.comuna !== F.comunaSel) return false;
-  if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
-  if (F.flag.has('act')   && !p.activado) return false;
-  if (F.flag.has('nuevo') && p.activado) return false;
-  if (F.flag.has('ficha') && !p.ficha_envio) return false;
-  if (F.flag.has('medido') && p.sc) return false;
-  if (F.flag.has('solof')  && !p.sc) return false;
-  return true;
-});
+// El texto donde busca el buscador se arma UNA vez por persona y queda guardado en p._txt:
+// normalizar las 6.504 en cada tecla costaba más que pintar los resultados. Se borra cuando la
+// plantilla cambia (el editor) y se vuelve a armar en la búsqueda siguiente.
+const txtBusca = p => p._txt != null ? p._txt : (p._txt = sinAc([p.u, p.nom,
+  p.cuentas.map(c=>c.u).join(' '),
+  (p.ciudades||[]).map(c=>c&&c[0]).join(' '), (p.paises||[]).map(c=>c&&c[0]).join(' '),
+  p.labels, p.id, TRAMO_LBL[p.tramo], p.redes.map(r=>RED[r]).join(' '),
+  p.comuna, p.contacto?.nicho].join(' ')));
+const filtrar = () => {
+  // la consulta se normaliza una vez por búsqueda, no una vez por persona
+  const pal = F.q ? sinAc(F.q).split(/\s+/) : null;
+  return P.filter(p => {
+    if (pal) {
+      const t = txtBusca(p);
+      if (!pal.every(w => t.includes(w))) return false;
+    }
+    if (F.red.size    && !p.redes.some(r => F.red.has(r))) return false;
+    if (F.tramo.size  && !F.tramo.has(p.tramo)) return false;
+    if (F.ciudad.size && !F.ciudad.has(p.ciudades?.[0]?.[0])) return false;
+    if (F.comuna.size && !F.comuna.has(p.comuna)) return false;
+    if (F.comunaSel && p.comuna !== F.comunaSel) return false;
+    if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
+    if (F.flag.has('act')   && !p.activado) return false;
+    if (F.flag.has('nuevo') && p.activado) return false;
+    if (F.flag.has('ficha') && !p.ficha_envio) return false;
+    if (F.flag.has('medido') && p.sc) return false;
+    if (F.flag.has('solof')  && !p.sc) return false;
+    return true;
+  });
+};
 const ORD = {seg:p=>-(p.seg??-1), er:p=>-erRank(p), emv:p=>-(p.emv_hist??-1), muj:p=>-(p.muj??-1)};
 const grid = document.getElementById('grid'), lbody = document.getElementById('lbody');
 let ULT = [], ULT_N = 1;
@@ -3151,6 +3160,7 @@ const edOrig = (p, k) => {
 // aplica lo editado sobre la persona en memoria, y recalcula lo que dependa de eso
 const aplicarEdit = p => {
   const e = EDITS[p.id]; if (!e && !p._orig) return;
+  p._txt = null;        // acá cambian el usuario, el nombre o la comuna: el texto de búsqueda se rearma
   // Se vuelve a la base y recién ahí se aplica lo editado: si el equipo vació un campo que
   // había editado, el valor cargado vuelve al tiro y no hay que recargar para verlo.
   const o = edOriginales(p);
@@ -6523,15 +6533,25 @@ const contarBusqueda = () => {
   qContada = t;
   USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
 };
-q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; render(); qEscrita = true;
+// Pintar en cada tecla es filtrar, ordenar y dibujar la cartera entera cinco veces para
+// escribir "maria". Se pinta cuando la persona deja de escribir; el que aprieta Enter o el
+// botón no espera esa quinta de segundo: renderYa cancela lo pendiente y pinta al tiro.
+let qPintar;
+const renderPronto = () => { clearTimeout(qPintar); qPintar = setTimeout(render, 200); };
+const renderYa = () => { clearTimeout(qPintar); render(); };
+q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; renderPronto(); qEscrita = true;
   // con la caja vacía se terminó esa consulta: volver a buscar lo mismo es otra
   if (!F.q) qContada = '';
   clearTimeout(qEspera); qEspera = setTimeout(contarBusqueda, 1000); });
 q.addEventListener('blur', () => { clearTimeout(qEspera); contarBusqueda(); });
-q.addEventListener('keydown', e => { if (e.key === 'Enter' && ULT.length) abrir(ULT[0].id); });
+q.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  renderYa();
+  if (ULT.length) abrir(ULT[0].id);
+});
 $('bBuscar').onclick = async () => {
   F.q = q.value.trim(); PAG = 1;
-  await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], render);
+  await cargar([['Buscando en la base', F.q ? '"'+F.q+'"' : 'toda la cartera']], renderYa);
   if (F.q && ULT.length === 1) abrir(ULT[0].id); else q.focus();
 };
 $('orden').onchange = e => { F.orden = e.target.value; PAG = 1; render(); };

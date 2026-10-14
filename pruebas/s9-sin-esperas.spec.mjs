@@ -26,6 +26,15 @@ const armarSeleccion = async (page, {n = 1, nom = 'Prueba S9', cli = 'Cliente S9
   await page.fill('#cCli', cli);
 };
 
+// Cuenta cuántas veces se busca un elemento por id: es la forma de espiar desde afuera
+// cuántas veces corrió una función que lo usa (render mira #rtit, pintarEst mira #estSalida).
+const espiarId = (page, id) => enRadar(page, (id) => {
+  window.__vistas = 0;
+  const orig = document.getElementById.bind(document);
+  document.getElementById = (x) => { if (x === id) window.__vistas++; return orig(x); };
+}, id);
+const vistas = (page) => page.evaluate(() => window.__vistas);
+
 /* ---------- 9.1 cargar ejecuta el trabajo, no espera ---------- */
 
 test('cargar devuelve lo que devuelve el trabajo y no muestra el loader si es instantáneo',
@@ -116,4 +125,31 @@ test('sin preferencia guardada la intro sale una vez al día', async ({ page }) 
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
   await expect(page.locator('#intro')).toHaveCount(0);
+});
+
+/* ---------- 9.3 búsqueda sin recálculo por tecla ---------- */
+
+test('escribir rápido en el buscador pinta los resultados una sola vez', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navBusca');
+  await espiarId(page, 'rtit');                    // render() es la única que mira #rtit al escribir
+
+  await page.locator('#q').pressSequentially('maria', {delay: 20});
+  await page.waitForTimeout(600);
+
+  expect(await vistas(page)).toBe(1);
+  expect(await enRadar(page, () => F.q)).toBe('maria');
+  expect(errores).toEqual([]);
+});
+
+test('el texto normalizado de cada persona se arma una sola vez', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  const r = await enRadar(page, () => {
+    F.q = 'maria'; filtrar();
+    const p = P[0], txt = p._txt;
+    F.q = 'jose'; filtrar();
+    return {hay: typeof txt === 'string' && txt.length > 0, mismo: p._txt === txt};
+  });
+  expect(r).toEqual({hay: true, mismo: true});
+  expect(errores).toEqual([]);
 });
