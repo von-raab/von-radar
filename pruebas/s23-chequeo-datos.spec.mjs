@@ -7,10 +7,14 @@ import { fileURLToPath } from 'node:url';
 
 // El chequeo que corre la CI (S23): ningún archivo versionado puede traer datos personales.
 // Todo lo que se escribe acá es inventado. Nunca datos reales (ver CLAUDE.md, "Datos personales"):
-// el RUT es de relleno (dígito verificador válido, pero 11.111.111-1 no es de nadie) y el correo
-// usa el TLD .invalid, que la RFC 2606 reserva justamente para que no exista.
-const RUT_INVENTADO = '11.111.111-1';
-const EMAIL_INVENTADO = 'fulana.de.prueba@correo.invalid';
+// el RUT es de puros unos, con el dígito verificador que le toca para que el módulo 11 lo acepte, y
+// el correo usa el TLD .invalid, que la RFC 2606 reserva justamente para que no exista.
+//
+// Van armados por pedazos a propósito: el chequeo también revisa este archivo, y tiene que
+// considerarlos reales para que la prueba sirva. Escritos enteros, la CI fallaría sobre las pruebas
+// de la CI.
+const RUT_INVENTADO = ['11', '111', '111'].join('.') + '-1';
+const EMAIL_INVENTADO = 'fulana.de.prueba' + '@' + 'correo.invalid';
 const FILA_INVENTADA = `nombre;rut;email\nFulana de Prueba;${RUT_INVENTADO};${EMAIL_INVENTADO}\n`;
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
