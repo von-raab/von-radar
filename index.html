@@ -6663,10 +6663,10 @@ pintarTema();
 /* La preferencia de la entrada se declara antes del tutorial porque el menú la usa. */
 const INTRO_MODOS = ['siempre','dia','nunca'];
 const INTRO_LBL = {siempre:'Siempre', dia:'Una vez al día', nunca:'Nunca'};
-let INTRO_MODO = (() => { try { return localStorage.getItem('radar_intro_modo') || 'siempre'; }
-                          catch(e) { return 'siempre'; } })();
+let INTRO_MODO = (() => { try { return localStorage.getItem('radar_intro_modo') || 'dia'; }
+                          catch(e) { return 'dia'; } })();
 const pintarIntroModo = () => { const e = $('introVal');
-  if (e) e.textContent = INTRO_LBL[INTRO_MODO] || 'Siempre'; };
+  if (e) e.textContent = INTRO_LBL[INTRO_MODO] || INTRO_LBL.dia; };
 
 /* ================= TUTORIAL CON KAL.AI: RECORRIDO GUIADO ================= */
 // Kal habla en primera persona y va SEÑALANDO: cada paso ilumina el elemento del que habla y
@@ -7226,26 +7226,27 @@ const repetirIntro = () => {
   d.innerHTML = INTRO_HTML;
   document.body.appendChild(d);
   introTexto();
-  $('iSaltar').onclick = () => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); };
+  const cerrar = () => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); };
+  $('iSaltar').onclick = cerrar;
+  d.addEventListener('click', cerrar);
   if (SON) [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine'));
-  setTimeout(() => { d.classList.add('fuera'); setTimeout(() => d.remove(), 1000); }, 4300);
+  setTimeout(cerrar, 4300);
 };
-// Saltar la intro suelta también la espera del arranque: antes el botón escondía la intro pero el
-// boot seguía esperando sus 4,3 s, y la persona miraba un Home vacío.
-let introSoltar = null;
-const porTeclaIntro = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') salirIntro(); };
+// La intro ya no detiene nada: el Home se pinta detrás desde el primer momento, así que salir
+// de ella es solo sacar el telón. Cualquier tecla o cualquier clic la cierra — quien ya la vio
+// no tiene por qué buscar el botón.
+const porTeclaIntro = () => salirIntro();
 const salirIntro = (() => { let hecho = false; return () => {
   if (hecho) return; hecho = true;
   document.removeEventListener('keydown', porTeclaIntro);
-  if (introSoltar) introSoltar();
   const i = $('intro'); if (!i) return;
   i.classList.add('fuera');
   setTimeout(() => i.remove(), 1000);
 }; })();
 
-(async () => {
-  // Por defecto la entrada se ve SIEMPRE que se abre la plataforma: es la primera impresión.
-  // Quien la encuentre repetitiva la pasa a "una vez al día" o la apaga, desde el menú.
+(() => {
+  // Por defecto la entrada se ve una vez al día: es la primera impresión, pero verla en cada
+  // recarga cansa. Quien la quiera siempre, o no quiera verla nunca, lo elige desde el menú.
   const hoy = hoyISO();
   const vistoHoy = (() => { try { return localStorage.getItem('radar_intro') === hoy; }
                             catch(e) { return false; } })();
@@ -7256,15 +7257,14 @@ const salirIntro = (() => { let hecho = false; return () => {
     try { localStorage.setItem('radar_intro', hoy); } catch(e) {}
     if (SON) { [523,659,784].forEach((f,k) => nota(f, k*0.13, 1.1, 0.035, 'sine')); }
     $('iSaltar').onclick = salirIntro;
-    // sin {once}: si la primera tecla es Tab (para llegar al botón), Enter todavía salta
+    $('intro').addEventListener('click', salirIntro);
+    // sin {once}: si la primera tecla es Tab (para llegar al botón), la siguiente todavía salta
     document.addEventListener('keydown', porTeclaIntro);
-    await new Promise(r => { introSoltar = r; setTimeout(r, 4300); });
-    const saltada = !!$('intro') && !$('intro').classList.contains('fuera');
-    salirIntro();
-    await new Promise(r => setTimeout(r, saltada ? 520 : 200));
+    setTimeout(salirIntro, 4300);          // se va sola cuando termina la animación
   }
-  // el dato ya está en memoria: el loader del arranque no tiene nada que esperar
-  await cargar(MSGS_BOOT, () => { $('vHome').dataset.visto = '1'; pintarHome(); });
+  // El Home se pinta YA, detrás de la intro: cuando se levanta el telón la plataforma está
+  // lista. Antes el arranque esperaba los 4,3 s de la intro y recién después pintaba.
+  cargar(MSGS_BOOT, () => { $('vHome').dataset.visto = '1'; pintarHome(); });
 })();
 })();
 </script>
