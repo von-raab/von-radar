@@ -22,6 +22,10 @@ Todo vive en un solo archivo: `index.html` (~4,3 MB, ~6.900 líneas). No hay bui
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
 comentario de sección**, nunca solo por número de línea.
 
+Aparte del artifact hay una sola carpeta de código: **`importador/`** (S17), un paquete de Node con
+su propio `package.json`. Lee el JSON del Radar y lo carga a Supabase con la clave secreta; corre
+en local y no toca `index.html`. Su README explica el mapeo tabla por tabla.
+
 ## Reglas para trabajar el archivo
 
 - **Nunca leas la línea del JSON de datos ni las líneas base64 de `KAL`** con Read: rompen el contexto.
@@ -50,6 +54,8 @@ comentario de sección**, nunca solo por número de línea.
   ids, no datos de contacto.
 - No cambies la visibilidad del repo.
 - Sacar estos datos del repo es un trabajo aparte (pendiente: "opción B").
+- La clave secreta de Supabase va en `importador/.env`, que está en `.gitignore`. En el repo solo
+  vive `importador/.env.example`, sin valores.
 
 ## Cómo probar
 
@@ -57,6 +63,8 @@ comentario de sección**, nunca solo por número de línea.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
 - Tests automáticos: `npm test`, con Playwright sobre Chromium headless. `testDir` es `pruebas/` y
   los helpers compartidos viven en `pruebas/radar.mjs`.
+- El importador tiene sus propios tests, aparte: `cd importador && npm test` (Vitest, sin navegador
+  y sin base). `npm run ensayo` pasa los datos de verdad por todo el camino, en memoria.
 - **Selector de "Home pintado":** `#hKpis .hk` — son las tarjetas de KPI que `pintarHome()` llena en
   `$('hKpis').innerHTML`. `abrirRadar(page)` espera ese selector antes de devolver el control, así que
   cualquier test que empiece con `await abrirRadar(page)` ya tiene el Home cargado y pintado.
