@@ -95,7 +95,11 @@ comentario de sección**, nunca solo por número de línea.
 - Commits de un solo propósito: un arreglo de bug no se mezcla con reordenar código.
 - Por cada bug: primero un test que falle mostrando el bug, después el arreglo, y el test pasa.
 - Antes de abrir el PR: `npm test` en verde y la consola del navegador sin errores al recorrer las 8 vistas.
-- El plan vigente está en `docs/PRD-correccion-bugs.md`.
+- **Plan vigente:** `docs/PRD-fase2-solido-seguro-supabase.md`, con los slices S9–S23. La fase 1
+  (`docs/PRD-correccion-bugs.md`, S0–S8) está cerrada.
+- Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.
+- Los commits van como `von-raab <digital@vonraab.com>`, que es la configuración global de git.
+- Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
 
 ## Publicar
 

@@ -1,0 +1,28 @@
+# S20 — Actividad por usuario y configuración del equipo
+
+**Ola C · P1 · Rama:** `s20-actividad` · **Requiere:** S18 · **Paralelo con:** S19, S21
+
+> **Prompt para Conductor:**
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S20-actividad-auditoria.md`, y ejecuta el slice S20. Primero el test que falla, después la implementación. El plan ya está aprobado; no hace falta diseño previo.
+
+## Qué hacer
+1. **Actividad:**
+   - `src/datos/actividad.js` registra en `actividad` los mismos eventos que hoy cuenta `USO`: sesión, vista,
+     ficha, búsqueda, duelo, campaña, alta y edición, más el tiempo con la pestaña visible.
+   - Agrupa los envíos: cola con flush cada 30 s y al ocultar la pestaña (`visibilitychange`), para no hacer una
+     petición por evento.
+2. **Auditoría:** lee de `actividad`, por persona del equipo y por período (solo admin). Se elimina `radar_uso`.
+3. **Configuración del equipo:**
+   - `CFG`, fórmulas y noticias se leen de `config_equipo`.
+   - Solo un admin puede guardarlas. Guardar aplica los cambios a todos al recargar, e invalida los cachés de
+     estadística (`invalidarCachesER`).
+4. Eventos sin datos personales: ids y tipos, nunca textos de contacto.
+
+## Criterios de aceptación
+- [ ] Test: abrir 3 fichas y buscar 2 veces → un admin ve 3 y 2 en Auditoría para ese usuario.
+- [ ] Test: un editor no puede guardar la configuración (UI y RLS); un admin sí, y otro usuario la ve al recargar.
+- [ ] Test: la cola no pierde eventos al ocultar la pestaña.
+- [ ] `grep -rn "radar_uso\|radar_cfg\|radar_form\|radar_noti" src` da 0 (salvo en el importador de S19).
+
+## Riesgo de conflicto
+Medio con S19 en "Más": mergear después de S19.

@@ -1,0 +1,41 @@
+# S15 — Extraer vistas B: scouting, campañas, audiencia, estadística, reportes y "más"
+
+**Ola B · P1 · Rama:** `s15-vistas-b` · **Requiere:** S13 · **Paralelo con:** S14
+
+> **Prompt para Conductor:**
+> Lee `CLAUDE.md`, `docs/PRD-fase2-solido-seguro-supabase.md` (§4 y §7) y `docs/slices/S15-vistas-b.md`, y ejecuta el slice S15. Cero cambios de comportamiento, salvo 15.4. Commits separados: mover código, borrar código muerto y optimizar. El plan ya está aprobado; no hace falta diseño previo.
+
+## Qué hacer
+1. Mueve a `src/vistas/`:
+   - `scouting.js`;
+   - `campanas.js`: lista y crear campaña;
+   - `audiencia.js`;
+   - `estadistica.js`: `pintarEst`, gráficos y el panel "?";
+   - `reportes.js`;
+   - `mas.js`: configuración, fórmulas, glosario, auditoría, despacho y exportar datos (S11);
+   - `kalai.js`: tutorial y preguntas.
+
+   Usa `estado.js` (S14). Si S14 todavía no está mergeado, créalo con las mismas exportaciones y anótalo en el PR.
+2. **Gráficos:** los ejes, las marcas y los atributos de fuente se repiten en los gráficos SVG. Extrae un helper
+   `ejeX` en `src/ui/graficos.js`.
+3. **Código muerto de esta zona.** Confírmalo con grep:
+   - `rangoPlot` y `dispersion`, con sus ramas `svg[data-disp]` y `svg[data-rango]` del tooltip;
+   - `window.__grafFmt` y `window.__rangoFmt` (fuga: acumulan una entrada por render);
+   - `razon`;
+   - `porTramo` y `conDatos` en `pintarEst`;
+   - el handler `[data-tr]`;
+   - `radar_tut` (se escribe y no se lee);
+   - las poses de Kal.AI `hola` y `senala2` (~100 KB);
+   - las clases CSS `doslistas`, `pareto`, `paretolbl`, `pasos3`, `tutbox`, `tutcab`, `p3`, `cond` y `numanim`.
+4. **Rendimiento de Estadística:** memoiza los universos de `VARS` por `varId` + `CFG.er_tope`, invalidándolos con
+   `invalidarCachesER`. Cada cambio no debe recorrer otra vez las ~13 mil cuentas. Mide antes y después.
+
+## Criterios de aceptación
+- [ ] Los E2E pasan sin cambiar aserciones; 0 errores de consola.
+- [ ] `grep -rn "__grafFmt\|__rangoFmt\|rangoPlot\|dispersion" src` da 0.
+- [ ] El bundle pesa ≥ 100 KB menos (por las poses) y el PR lo reporta.
+- [ ] Test: cambiar `eSeg` 10 veces no recalcula los universos (contador espiado con `enRadar`).
+- [ ] Menos warnings de lint que después de S13.
+
+## Riesgo de conflicto
+Medio con S14 en las importaciones de `main.js` y `estado.js`: se resuelve conservando ambas.
