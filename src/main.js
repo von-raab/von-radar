@@ -24,11 +24,12 @@ import { abrir, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
 import { manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
-import { EST_ST, GRAF_N, NFO, grafico, engancharGraficos, teoriaHTML, zDe,
+import { EST_ST, NFO, teoriaHTML, zDe,
   pintarEst, montarEstadistica } from './vistas/estadistica.js';
 import { repCampana, repCartera, repCostos, tabla, montarReportes } from './vistas/reportes.js';
 import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, expPaquete, expTexto,
   expArchivo, expResumen, montarMas } from './vistas/mas.js';
+import { GRAF_N, grafico, engancharGraficos } from './ui/graficos.js';
 import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
 import { SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
