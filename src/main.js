@@ -6,6 +6,7 @@ import { KAL } from './ui/kal.js';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from './ui/formato.js';
 import { hoyISO, diaMas, isoMas } from './ui/fechas.js';
 import { store } from './ui/store.js';
+import { copiarBtn } from './ui/copiar.js';
 import { rutValido } from './calculo/rut.js';
 import { normU0, tramoDe, fundirPersonas, EDADES, TRAMO_ORDEN, TRAMO_LBL, TIER } from './calculo/personas.js';
 import { erOkDe, erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -595,9 +596,7 @@ const abrir = id => {
       `Ciudad ${p.ciudades?.[0]?.[0] || '—'}`,
       p.activado ? `Ya trabajó con nosotros (${p.n_camp}) · EMV ${clp(p.emv_hist)}` : 'Sin historial',
       ...p.cuentas.map(c => `${RED[c.red]||c.red}: ${c.link||'—'}`)].join('\n');
-    try { await navigator.clipboard.writeText(t); ev.target.textContent = '✓ Copiada';
-      setTimeout(() => ev.target.textContent = 'Copiar ficha', 1600);
-    } catch(err) { ev.target.textContent = 'No se pudo copiar'; }
+    await copiarBtn(ev.target, t, {ok: '✓ Copiada', vuelta: 'Copiar ficha'});
   };
 };
 const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
@@ -869,9 +868,7 @@ document.body.addEventListener('click', async e => {
       const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
         .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
           .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
-      try { await navigator.clipboard.writeText(t);
-        cc.textContent = '✓ Copiado'; setTimeout(() => cc.textContent = 'Copiar los datos de contacto', 1600);
-      } catch(err) { cc.textContent = 'No se pudo copiar'; }
+      await copiarBtn(cc, t, {vuelta: 'Copiar los datos de contacto'});
       sfx('tick'); }
     return;
   }
@@ -1631,12 +1628,7 @@ $('bCrear').onclick = async () => {
         El Radar deja el material listo — la lista de cuentas, la cola de contacto, quién tiene ficha
         y quién no — para que nadie tenga que armarlo desde cero en una planilla.</p>`;
 
-    const copiar = async (btn, texto, ok) => {
-      try { await navigator.clipboard.writeText(texto);
-        const o = btn.textContent; btn.textContent = ok;
-        setTimeout(() => btn.textContent = o, 1700);
-      } catch(err) { btn.textContent = 'No se pudo copiar'; }
-    };
+    const copiar = (btn, texto, ok) => copiarBtn(btn, texto, {ok, ms: 1700});
     $('flujo').querySelector('#fCopyH').onclick = ev =>
       copiar(ev.target, handles.join('\n'), '✓ Copiadas');
     $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
@@ -2000,9 +1992,7 @@ $('aCopy').onclick = async ev => {
     L('idiomas') ? 'Idiomas:\n'+L('idiomas') : '',
     L('tags') ? 'Hashtags:\n'+L('tags') : '',
     c.link || ''].filter(Boolean).join('\n');
-  try { await navigator.clipboard.writeText(t); ev.target.textContent = '✓ Copiado';
-    setTimeout(() => ev.target.textContent = 'Copiar informe', 1600);
-  } catch(err) { ev.target.textContent = 'No se pudo copiar'; }
+  await copiarBtn(ev.target, t, {vuelta: 'Copiar informe'});
 };
 
 /* ================= HOME ================= */
@@ -3270,11 +3260,8 @@ const abrirNfo = tipo => {
   $('nfobox').scrollTop = 0;
   $('nfobox').querySelector('#nfoX').onclick = cerrarNfo;
   const bc = $('nfobox').querySelector('#nfoCopiar');
-  if (bc && D.copiar) bc.onclick = async () => {
-    try { await navigator.clipboard.writeText(D.copiar());
-      bc.textContent = '✓ Copiadas'; setTimeout(() => bc.textContent = 'Copiar las filas', 1600);
-    } catch(e) { bc.textContent = 'No se pudo copiar'; }
-  };
+  if (bc && D.copiar) bc.onclick = () =>
+    copiarBtn(bc, () => D.copiar(), {ok: '✓ Copiadas', vuelta: 'Copiar las filas'});
 };
 const cerrarNfo = () => { $('nfow').classList.remove('on'); sfx('cerrar'); };
 $('nfow').addEventListener('click', e => { if (e.target.id === 'nfow') cerrarNfo(); });
@@ -4434,14 +4421,8 @@ const abrirExportar = () => {
       setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
     } catch(e) { b.textContent = 'No se pudo descargar'; }
   };
-  $('expCopiar').onclick = async ev => {
-    const b = ev.target;
-    // sin sonido, como el resto de los botones de copiar del Radar
-    try { await navigator.clipboard.writeText(expTexto());
-      b.textContent = '✓ Copiado';
-      setTimeout(() => b.textContent = 'Copiar al portapapeles', 1600);
-    } catch(e) { b.textContent = 'No se pudo copiar'; }
-  };
+  // sin sonido, como el resto de los botones de copiar del Radar
+  $('expCopiar').onclick = ev => copiarBtn(ev.target, expTexto, {vuelta: 'Copiar al portapapeles'});
 };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirExportar(); };
 
@@ -4536,9 +4517,7 @@ $('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null
 $('scVer').onclick = scVerPropuesta;
 $('scCopiar').onclick = async e => {
   if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
-  try { await navigator.clipboard.writeText(scTexto());
-    e.target.textContent = '✓ Copiado'; setTimeout(() => e.target.textContent = 'Copiar para PPT', 1800);
-  } catch(err) { e.target.textContent = 'No se pudo copiar'; }
+  await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
 };
 $('scSalvar').onclick = () => {
   if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
