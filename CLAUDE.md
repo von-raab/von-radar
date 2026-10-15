@@ -3,7 +3,8 @@
 Plataforma interna de Von Raab para buscar creadores (influencers), compararlos, armar campañas y
 propuestas de scouting, y leer estadística de rendimiento. La usa solo el equipo interno.
 
-- Publicado como artifact: https://claude.ai/artifact/NG6iAnCoWBfz1AeBpbzgzN
+- Desde S18 pide login (email y contraseña, cuentas creadas por un admin) y lee sus datos de Supabase. El artifact
+  (https://claude.ai/artifact/NG6iAnCoWBfz1AeBpbzgzN) ya no se actualiza: el build no es de un solo archivo.
 - Repo: github.com/von-raab/von-radar — **PRIVADO. Debe seguir privado** (ver "Datos personales").
 
 ## Estructura
@@ -14,20 +15,22 @@ todas ahí:
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Solo el esqueleto: `<head>` (fuentes de Google y `src/estilos/radar.css`) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más |
-| `src/main.js` | El arranque, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada (~300 líneas), como **un módulo ES**. Importa de `estado.js`, `vistas/`, `calculo/` y `ui/`, y llama al `montar…()` de cada vista en el orden del arranque |
+| `index.html` | Solo el esqueleto: `<head>` (fuentes de Google y `src/estilos/radar.css`), la pantalla de acceso `#acceso` (S18) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más. `<body class="bloqueado">` deja ver solo `#acceso` hasta que hay datos |
+| `src/arranque.js` | **La entrada (S18)**: login, "¿Olvidaste tu contraseña?", contraseña nueva, "No tienes acceso", la carga con progreso, error y "Reintentar", y "Salir". Con sesión, membresía y datos en memoria importa `main.js` (que queda en su propio archivo del build) |
+| `src/datos/` | **La única capa que habla con Supabase (S18)**. `cliente.js` (el único que importa supabase-js, lo exige ESLint; solo la publishable key), `sesion.js` (entrar, salir, recuperar, `miMembresia`), `cargar.js` (todas las tablas paginadas, todo o nada, 15 s), `adaptador.js` (filas → el `{meta, personas}` de siempre, puro y con test) y `memoria.js` (donde quedan los datos hasta que `estado.js` los toma) |
+| `src/main.js` | El arranque de las vistas, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada (~300 líneas), como **un módulo ES**. Importa de `estado.js`, `vistas/`, `calculo/` y `ui/`, y llama al `montar…()` de cada vista en el orden del arranque |
 | `src/estado.js` | El **estado compartido**, con exportaciones explícitas: `D` (JSON crudo), `M`, `B`, `P` (personas ya fusionadas), `PID` (índice por id), `CFG` (con `CFG_DEF`, `cfgGuardar`, `cfgRestablecer`…), `F` (filtros de la búsqueda), `USO` (`usoGuardar`), `recalcER`, `fitER` (con su caché e `invalidarFitER`), `alcEsp`, `prepararPersona`, `agregarPersona` y las campañas (`cpsLeer`, `todasCampanas`, `estadoCamp`…). El comentario de arriba explica el patrón |
 | `src/vistas/` | Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla): `home.js`, `creadores.js` (búsqueda, grilla, `carta`, `badges`), `ficha.js`, `duelo.js` (comparar y el modal `#cmpw`, `cerrarDuelo`), `alta-editor.js`, `campanas.js` (lista y Crear campaña), `audiencia.js` (informe, `erBase`, `invalidarCachesER`), `estadistica.js` (`VARS`, `universo` con caché, `pintarEst`, el panel "?"), `scouting.js`, `reportes.js`, `mas.js` (configuración, fórmulas, glosario, auditoría, despacho y exportar datos) y `kalai.js` (tutorial y preguntas) |
 | `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `personas.js` (`agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`), `formulas.js` (`FORMULAS`, `evaluar`) y `rut.js` (`rutValido`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
 | `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
-| `src/datos/datos.json` | **Una sola línea de ~3 MB**: `{meta, personas[6513]}`. `estado.js` lo importa como `D`; al cargar, `fundirPersonas` junta las cuentas de una misma persona y `P` queda con 6.504 |
+| `src/datos/datos.json` | **Una sola línea de ~3 MB**: `{meta, personas[6513]}`. Desde S18 **no entra al bundle**: solo lo leen el importador y algunos tests (hasta S23). `D` sale de la base: `{meta, personas}` armado por `datos/adaptador.js`, con las personas ya fusionadas |
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~770 KB), una por línea |
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
 | `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
-| `vite.config.js` | Build de un solo archivo (`vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`) y el script al final del `<body>`; config de Vitest |
-| `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
-| `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
+| `vite.config.js` | Build normal de Vite (`index.html` + `assets/`; desde S18 sin `vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`); config de Vitest |
+| `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/`, solo `datos/cliente.js` puede importar `@supabase/*`. En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
+| `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers; `sesiones.mjs` y `global-setup.mjs`, las sesiones de prueba por rol contra el Supabase local). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -38,9 +41,9 @@ comentario de sección**, nunca solo por número de línea.
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo de Vite, en http://localhost:5173 (en Conductor, el run script lo levanta en `$CONDUCTOR_PORT`) |
-| `npm run build` | `dist/index.html`: un solo archivo, lo que se publica (Vercel y el artifact) |
-| `npm run build:test` | `dist-test/index.html`: igual, con el puente de pruebas |
-| `npm test` | Arma los dos builds y corre los E2E de Playwright contra el de test |
+| `npm run build` | `dist/` (`index.html` + `assets/`): lo que publica Vercel. Toma `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` del entorno |
+| `npm run build:test` | `dist-test/`: igual, con el puente de pruebas |
+| `npm test` | Arma los dos builds y corre los E2E de Playwright contra el de test. **Necesita un Supabase local** con seed y fixture (ver "Cómo probar"); sin Docker, corre en la CI |
 | `npm run lint` | ESLint. Tiene que quedar en 0 errores; los avisos los atacan S13–S15 |
 | `npx vitest run` | Tests unitarios (`src/**/*.test.js`: `calculo/`, `ui/` y el de humo). También `npm run test:unit` |
 
@@ -113,7 +116,17 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 
 ## Cómo probar
 
-- Abrir localmente: `npm run dev`. Para mirar el build tal como se publica: `npm run build && npm run preview`.
+- **Desde S18 los E2E necesitan el Supabase local** (Docker): `supabase start` + `seed.sql` (usuarios de prueba por rol
+  con contraseña sintética) + el fixture sintético del importador, y el build armado con la URL y la publishable key
+  de ese stack. Los pasos están en `docs/supabase.md`, "Los E2E de la app". Sin Docker, corren en la CI (`ci.yml`, en
+  cada PR): push y `gh run watch`.
+- **Sesiones:** el `globalSetup` entra una vez por rol (`equipo`, `admin`, `sinacceso`) y `abrirRadar(page, {rol})`
+  deja esa sesión en localStorage (`radar-sesion`) antes de abrir; por defecto, `equipo`. `ponerSesion(page, rol)` hace
+  solo eso, para tests que abren la página a su manera. `leerBase(ruta, {rol})` (en `sesiones.mjs`) lee la base por
+  la Data API sin pasar por la app. Los datos son sintéticos: los tests miden contra la base, no contra el JSON.
+
+- Abrir localmente: `npm run dev`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (sin ellas la
+  app muestra "Falta la configuración"). Para mirar el build tal como se publica: `npm run build && npm run preview`.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
 - Tests automáticos: `npm test`, con Playwright sobre Chromium headless. Primero arma `dist/` y `dist-test/`;
   después Playwright levanta `vite preview --mode test` (que sirve `dist-test/`) en `$CONDUCTOR_PORT+1`, o en un
@@ -143,9 +156,13 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - **Tests sin internet:** `abrirRadar` corta con `page.route` toda petición fuera de `localhost`/`127.0.0.1`.
   Las fuentes de Google se responden vacías (la página usa las de respaldo); cualquier otro dominio externo se
   bloquea y se anota en los errores que devuelve, así que el test que exige `errores == []` falla.
-- Los datos crudos ya no están en un `<script id="datos">` de la página: el objeto `D` es el mismo que el código
-  modifica. Si un test necesita el valor original, léelo de `src/datos/datos.json` desde Node y compáralo
-  adentro de la página sin sacarlo (ver la huella SHA-256 del test 3.4 en `s3-alta-y-editor.spec.mjs`).
+- El objeto `D` es el mismo que el código modifica. Si un test necesita el valor original, léelo de la base con
+  `leerBase` desde Node y compáralo adentro de la página sin sacarlo (ver la huella SHA-256 del test 3.4 en
+  `s3-alta-y-editor.spec.mjs`).
+- **El puente con dos archivos (S18):** `arranque.js` y lo que comparte con el Radar (`datos/`, `calculo/personas.js`)
+  quedan en el archivo de entrada; `main.js` con todo lo demás, en el suyo. El eval de `main.js` sigue viendo esos
+  nombres porque el archivo del Radar los importa con su nombre (`import { tramoDe } from "./index-….js"`). No
+  importes desde `arranque.js` cosas de `ui/` o `vistas/`.
 - **`abrirRadar` no borra `localStorage`:** cada test arranca con un contexto nuevo, así que ya está
   vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de alta manual y
   de configuración). Lo único que fija es `radar_intro_modo = 'nunca'`, y solo si el test no le dio
@@ -188,7 +205,9 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 
 ## Publicar
 
-El repo es la fuente. Hay dos destinos:
+El repo es la fuente. Desde S18 el destino es **Vercel** (con login); el artifact quedó congelado y no se republica.
+Antes de mergear S18 o publicar, el proyecto de Supabase y Vercel tienen que estar configurados (`docs/supabase.md`).
+Lo de abajo describe cómo era hasta S17:
 
 - **Vercel** despliega solo desde `main` (y un preview por PR): corre `npm run build` y sirve `dist/`
   (`buildCommand` y `outputDirectory` en `vercel.json`). Un commit que solo toca `docs/` o `*.md` no despliega.
