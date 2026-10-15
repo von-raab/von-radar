@@ -2,7 +2,6 @@
 // influencers y las plantillas destacadas. También el inventario por categoría, que se ve en
 // Estadística y lleva a Creadores.
 import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
-import { store } from '../ui/store.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -11,7 +10,7 @@ import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js'
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { P, M, CFG, F, YO, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
@@ -139,7 +138,7 @@ export const pintarHome = () => {
       <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
       <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
       <div id="hNoti"></div>
-      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" style="margin-top:12px">＋ Publicar una noticia</button>
+      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" data-solo-admin style="margin-top:12px">＋ Publicar una noticia</button>
       </div></div>`;
   pintarNoti();
 
@@ -175,15 +174,22 @@ const pintarHCards = () => {
 
 /* ================= NOTICIAS DE INFLUENCERS ================= */
 // Lo que pasa afuera y no sale en ningún export: una funa, un hito, un cambio de agencia.
-// Lo escribe el equipo. Se guarda en este navegador; cuando haya backend, se comparte.
+// Las ve todo el equipo (config_equipo, S20) y las publica o borra un admin.
 const NOTI_TIPOS = {
   funa:  {l:'Funa', c:'bad',  d:'Está en problemas: hay que pensarlo dos veces'},
   hito:  {l:'La está rompiendo', c:'good', d:'Creció, se viralizó o firmó algo grande'},
   ojo:   {l:'Ojo con esto', c:'warn', d:'Algo que conviene revisar antes de proponerlo'},
   dato:  {l:'Dato', c:'', d:'Contexto útil: cambió de agencia, se mudó, cambió de rubro'},
 };
-const notiLeer = () => store.get('radar_noti', []);
-const notiGuardar = l => { store.set('radar_noti', l); };
+const notiLeer = () => [...CONF.noticias];
+// Se ve al tiro y se guarda para todos. Si la base no la acepta, vuelve la lista de antes.
+const notiGuardar = l => {
+  const antes = CONF.noticias;
+  CONF.noticias = l;
+  configGuardar({ noticias: l }, 'la noticia').then(r => {
+    if (!r.ok && CONF.noticias === l) { CONF.noticias = antes; pintarNoti(); }
+  });
+};
 // Semilla: tres observaciones que salen de la propia base, para que el espacio no nazca vacío.
 const notiAuto = () => {
   const out = [];
@@ -216,7 +222,7 @@ const pintarNoti = () => {
         <span class="e ${t.c}">${esc(t.l)}</span>
         ${n.u ? `<button class="lnk" data-accion="ficha" data-id="${esc(n.quien||'')}">@${esc(n.u)}</button>` : ''}
         <span class="fe">${esc(n.fecha || (n.auto ? 'de la base' : ''))}</span>
-        ${n.auto ? '' : `<button class="x" data-accion="borrar-noticia" data-notiq="${i}" title="Borrar">✕</button>`}
+        ${n.auto ? '' : `<button class="x" data-accion="borrar-noticia" data-notiq="${i}" title="Borrar" data-solo-admin>✕</button>`}
       </div>
       <b>${esc(n.tit)}</b>
       <p>${esc(n.txt)}</p>

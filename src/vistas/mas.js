@@ -15,8 +15,8 @@ import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
 import { registrar, iniciarActividad, vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS } from '../calculo/actividad.js';
-import { M, B, P, CFG, CFG_DEF, T, YO, cfgGuardar, cfgEnRango, cfgRestablecer, recalcER,
-  todasCampanas } from '../estado.js';
+import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
+  cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
 import { invalidarCachesER } from './audiencia.js';
 import { render } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
@@ -69,10 +69,16 @@ export const FORM_DEF = {
     vars:{costo_total:'el costo total', impresiones:'las impresiones esperadas'},
     ej:{costo_total:950000, impresiones:115000}, fmt:clp, un:'CLP'},
 };
-const formLeer = () => store.get('radar_form', {});
+// Las fórmulas son del equipo (config_equipo, S20): se guarda solo la que difiere de la original, y solo un admin.
 let FORM = {};
-Object.keys(FORM_DEF).forEach(k => FORM[k] = (formLeer()[k] ?? FORM_DEF[k].expr));
-const formGuardar = () => { store.set('radar_form', FORM); };
+const formDeLaBase = () => Object.keys(FORM_DEF).forEach(k => {
+  const f = CONF.formulas[k];
+  FORM[k] = typeof f === 'string' && f.trim() ? f : FORM_DEF[k].expr;
+});
+formDeLaBase();
+const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.keys(FORM_DEF)
+  .filter(k => FORM[k] !== FORM_DEF[k].expr).map(k => [k, FORM[k]])) }, 'las fórmulas')
+  .then(r => { if (!r.ok) { formDeLaBase(); if ($('cfgSalida')) pintarCfg(); } return r; });
 
 export const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
 // evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
@@ -83,7 +89,11 @@ export const formCalc = (k, vals) => {
 };
 
 /* ================= CONFIGURACIÓN ================= */
+// Un miembro `equipo` ve la configuración del equipo pero no la cambia: los campos quedan sin editar y sin botones.
+const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
+  Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
 export const pintarCfg = () => {
+  const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
     ${Object.keys(CFG_DEF).map(k => {
       const [lbl, un, de] = CFG_META[k];
@@ -95,7 +105,7 @@ export const pintarCfg = () => {
         <label for="cfg_${k}">${esc(lbl)}</label>
         <div class="de">${esc(de)}</div>
         <div class="fila">
-          <input id="cfg_${k}" data-cfg="${k}" value="${esc(val)}" inputmode="decimal">
+          <input id="cfg_${k}" data-cfg="${k}" value="${esc(val)}" inputmode="decimal"${dis}>
           <span class="un">${pct ? '%' : esc(un)}</span>
         </div>
         <div class="orig">Valor de referencia: <b>${pct
@@ -104,10 +114,10 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
-  <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+  ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
     <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
-  </div>
+  </div>` : SOLO_ADMIN}
 
   <div class="titfila" style="padding:38px 0 14px">
     <div><h2 style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;
@@ -127,7 +137,7 @@ export const pintarCfg = () => {
         <div class="de">Variables: ${Object.entries(F.vars).map(([v,d]) =>
           `<code class="vchip" title="${esc(d)}">${v}</code>`).join(' ')}</div>
         <div class="fila"><input id="f_${k}" data-form="${k}" value="${esc(expr)}"
-          spellcheck="false"></div>
+          spellcheck="false"${dis}></div>
         <div class="orig">${err
           ? `<span class="ferr">✕ ${esc(err)}</span>`
           : `Con el ejemplo ${Object.entries(F.ej).map(([v,n]) =>
@@ -137,16 +147,17 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
-  <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+  ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="formSave">Guardar fórmulas</button>
     <button class="pbtn sec" id="formReset">Volver a las fórmulas originales</button>
-  </div>
+  </div>` : ''}
   <p class="nota" style="margin:16px 0 0;max-width:70ch">
     <b>Qué se puede escribir.</b> Números, las variables listadas, los operadores
     <code>+ - * / ( )</code> y las funciones <code>min max abs sqrt pow log round floor ceil</code>.
     Cualquier otra cosa se rechaza antes de calcular — no se ejecuta código arbitrario.
     <br><b>Si una fórmula queda mal escrita</b>, el campo se marca en rojo y el sistema sigue usando
     la original hasta que la corrijas. Nunca deja de calcular.</p>`;
+  if (!admin) return;
   $('cfgSalida').querySelectorAll('[data-form]').forEach(el => {
     el.addEventListener('input', () => { FORM[el.dataset.form] = el.value; });
   });
@@ -169,14 +180,17 @@ export const pintarCfg = () => {
       CFG[k] = v;
     });
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
-                  ['Recalculando','']], () => {
-      cfgGuardar(); recalcER(); invalidarCachesER();
-      pintarCfg(); render(); pintarHome();
-    });
+                  ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
   };
-  $('cfgReset').onclick = () => { cfgRestablecer(); cfgGuardar(); recalcER();
-    invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
+  $('cfgReset').onclick = () => { cfgRestablecer(); cfgAplicar(); cfgGuardarYa(); };
 };
+// Lo nuevo se aplica al tiro en esta sesión y se guarda para todo el equipo (lo ven al recargar). Si la base no
+// lo acepta, vuelve lo último guardado.
+const cfgAplicar = () => { recalcER(); invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
+const cfgGuardarYa = () => cfgGuardar().then(r => {
+  if (!r.ok) { cfgVolverAGuardada(); cfgAplicar(); }
+  return r;
+});
 /* ================= AUDITORÍA Y DESPACHO ================= */
 // La actividad de cada persona (S20) la registra datos/actividad.js, con su cola: acá se cuenta la sesión al
 // arrancar y Auditoría la lee por persona y período (solo admin).
@@ -264,8 +278,16 @@ const EQUIPO_DEF = [
   {n:'Equipo de campañas', rol:'Arma campañas y reportes', acceso:'Total menos ajustes'},
   {n:'Scouting', rol:'Carga y completa fichas', acceso:'Creadores y despacho'},
 ];
-const equipoLeer = () => store.get('radar_equipo', EQUIPO_DEF) || EQUIPO_DEF;
-let EQUIPO = equipoLeer();
+// Texto descriptivo de quién hace qué, del equipo (config_equipo.equipo, S20). No da acceso a nada: el acceso real
+// es la lista de miembros. Mientras nadie la escriba, se muestra la de siempre.
+let EQUIPO = CONF.equipo.length ? CONF.equipo : EQUIPO_DEF;
+const equipoGuardar = nuevo => {
+  const antes = EQUIPO;
+  EQUIPO = nuevo; pintarAudit();
+  configGuardar({ equipo: nuevo }, 'la lista del equipo').then(r => {
+    if (!r.ok) { EQUIPO = antes; if ($('audKpis')) pintarAudit(); }
+  });
+};
 const audKpis = () => {
   const conFicha = P.filter(p => p.ficha_envio).length;
   return [
@@ -284,8 +306,9 @@ export const pintarAudit = () => {
   $('audKpis').innerHTML = audKpis();
 
   $('audCols').innerHTML = `
-    <div class="hcard"><h4>Quién tiene acceso</h4>
-      <div class="de">Hasta que haya login por persona, esta lista se mantiene a mano</div>
+    <div class="hcard"><h4>Quién hace qué</h4>
+      <div class="de">Descripción de los perfiles del equipo, compartida. No da acceso: el acceso es la
+        lista de miembros (personas en el equipo, arriba)</div>
       <table class="lst" style="margin-top:6px"><thead><tr><th>Perfil</th><th>Qué hace</th>
         <th>Alcance</th><th></th></tr></thead><tbody>
       ${EQUIPO.map((e,i) => `<tr><td><b>${esc(e.n)}</b></td>
@@ -346,9 +369,8 @@ export const pintarAudit = () => {
     ids y tipos: nunca lo que se escribió en la búsqueda ni datos de contacto. Solo un admin lo ve.`;
   $('eqAdd').onclick = () => {
     const n = $('eqN').value.trim(); if (!n) return;
-    EQUIPO = [...EQUIPO, {n, rol: $('eqR').value.trim() || '—', acceso: $('eqA').value.trim() || 'Total'}];
-    store.set('radar_equipo', EQUIPO);
-    sfx('mas'); pintarAudit();
+    sfx('mas');
+    equipoGuardar([...EQUIPO, {n, rol: $('eqR').value.trim() || '—', acceso: $('eqA').value.trim() || 'Total'}]);
   };
 };
 // La actividad de una persona en un período. Se pide de nuevo cada vez que cambia la persona o el período; si
@@ -697,9 +719,9 @@ export const montarMas = () => {
   $('pieCfg').innerHTML = `<b>Qué es "valor de referencia".</b> Es el número que sale medido de las
     campañas cargadas — no una suposición. Si lo cambias, el campo queda marcado en amarillo para que
     se sepa que ahí hay una decisión humana y no un dato.
-    <br><b>Se guarda en este navegador.</b> No viaja al archivo ni a la base: cada persona del equipo
-    puede tener sus propios supuestos sin pisarle los del resto. Si quieren un valor común para todos,
-    se fija en <code>datos_web.py</code> y queda en el archivo.
+    <br><b>Es la configuración de todo el equipo.</b> Se guarda en la base: los valores y las fórmulas son
+    los mismos para todos, y solo un admin los cambia. Al guardar se aplican al tiro en esta pantalla; el
+    resto del equipo los ve al recargar.
     <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
     <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
     navegador — no hay archivos de audio — y también se recuerda acá.`;
@@ -708,9 +730,8 @@ export const montarMas = () => {
   document.body.addEventListener('click', e => {
     const b = e.target.closest('[data-quitaeq]');
     if (!b) return;
-    EQUIPO = EQUIPO.filter((_,i) => i !== +b.dataset.quitaeq);
-    store.set('radar_equipo', EQUIPO);
-    sfx('menos'); pintarAudit();
+    sfx('menos');
+    equipoGuardar(EQUIPO.filter((_,i) => i !== +b.dataset.quitaeq));
   });
   $('gloQ').addEventListener('input', gloPintar);
 };

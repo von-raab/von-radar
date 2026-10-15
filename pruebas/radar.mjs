@@ -74,3 +74,11 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
 // como args, que deben ser serializables a JSON.
 export const enRadar = (page, fn, ...args) =>
   page.evaluate(([src, a]) => window.__radar('(' + src + ')')(...a), [fn.toString(), args]);
+
+// S20: la configuración es del equipo (config_equipo, una sola fila) y solo un admin la guarda. Un test que prueba
+// lo que pasa al guardar, sin querer cambiarla para el resto de la corrida, contesta el guardado acá: la app sigue
+// su camino normal (recalcula, repinta) y la base no se entera.
+export const configSinGuardar = page => page.route(/\/rest\/v1\/config_equipo/, route => {
+  if (route.request().method() !== 'PATCH') return route.fallback();
+  return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 1 }]) });
+});

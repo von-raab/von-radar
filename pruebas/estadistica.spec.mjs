@@ -1,6 +1,6 @@
 // S4 — percentiles, cachés y estadística. Ver docs/slices/S4-estadistica.md.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
 
 // Cada gráfico dibujado lleva un id correlativo (GRAF_N), en el atributo id de dos elementos
 // y dentro del JSON de data-graf. Dos pintadas seguidas del mismo corte nunca son idénticas
@@ -11,7 +11,8 @@ const sinIdsDeGrafico = html => html
 
 // Lleva el tope de engagement confiable al valor dado (en %), guardando desde Configuración
 // como lo hace una persona: pinta el formulario, escribe en el campo y aprieta "Guardar y
-// aplicar". Devuelve cuando el guardado terminó de aplicarse.
+// aplicar". Devuelve cuando el guardado terminó de aplicarse. Desde S20 guardar es de un admin, y la base no se
+// toca (configSinGuardar): la configuración es una para toda la corrida.
 const guardarTope = (page, pct) => enRadar(page, (p) => {
   pintarCfg();
   $('cfg_er_tope').value = String(p);
@@ -134,7 +135,8 @@ test('el informe no compara un engagement negativo contra la base', async ({ pag
 });
 
 test('guardar la configuración recalcula el histograma y el ajuste del duelo', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  await configSinGuardar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   const antes = await enRadar(page, () => {
     const { todos, histo } = erBase();
     return { fit: fitER(), cuentas: todos.length, barras: histo.reduce((a, b) => a + b, 0) };
@@ -157,7 +159,8 @@ test('guardar la configuración recalcula el histograma y el ajuste del duelo', 
 });
 
 test('el pie de Audiencia dice las mismas cuentas que el histograma después de guardar el tope', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  await configSinGuardar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   // solo se leen los números: el informe también trae el nombre del creador
   const contar = async (sel, re) => ((await page.textContent(sel)).replace(/\s+/g, ' ').match(re) || [])[1];
   const HISTO = /([\d.]+) cuentas con engagement confiable/, PIE = /contra las ([\d.]+) cuentas/;
@@ -207,7 +210,8 @@ test('una cuenta con 0% de engagement se compara contra la base: barra "acá" y 
 });
 
 test('volver a los valores medidos recalcula el histograma y el ajuste del duelo', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  await configSinGuardar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   const leer = () => enRadar(page, () => ({ tope: CFG.er_tope, fit: fitER(), cuentas: erBase().todos.length }));
   const original = await leer();
 

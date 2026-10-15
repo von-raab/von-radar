@@ -8,9 +8,9 @@
 // - Los objetos (P, PID, CFG, F) se cambian por dentro: P.push(…), F.q = …, CFG.er_tope = …. Un módulo no puede reasignar lo que importa, así que para reemplazar un
 //   valor entero se llama a la función de acá que lo hace (cfgRestablecer, invalidarFitER), y
 //   una persona nueva entra con agregarPersona, que la suma también al índice PID.
-// - Lo guardado en el navegador se lee y se guarda con las funciones de acá (cfgGuardar y
-//   usoGuardar), que pasan por `store`. Desde S19 el trabajo del equipo (campañas armadas acá,
-//   propuestas, ediciones…) llega de la base en `T` y se guarda con datos/trabajo.js.
+// - Desde S19 el trabajo del equipo (campañas armadas acá, propuestas, ediciones…) llega de la base
+//   en `T` y se guarda con datos/trabajo.js. Desde S20 la configuración del equipo (CFG, fórmulas,
+//   noticias, la lista del equipo) llega en `CONF` y se guarda con configGuardar (solo un admin).
 // - Al importarse, este módulo arma el estado con los datos y lo guardado; no toca la página.
 //   Desde S18 los datos vienen de Supabase: arranque.js los carga después del login, los deja en
 //   datos/memoria.js y recién ahí importa main.js (y con él este módulo). Por eso acá ya están.
@@ -18,8 +18,8 @@
 //   el orden en que corría ese código cuando todo estaba en main.js.
 import { datosCargados, miembroActual } from './datos/memoria.js';
 import { crearCampanas } from './datos/trabajo.js';
+import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
-import { store } from './ui/store.js';
 import { hoyISO } from './ui/fechas.js';
 import { agruparPersonas, TIER } from './calculo/personas.js';
 import { erOkDe } from './calculo/engagement.js';
@@ -36,6 +36,27 @@ export const M = D.meta, B = M.bench;
 export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] };
 // Quién usa el Radar (su id es el de auth.uid(): el mismo que la base pone como autor).
 export const YO = miembroActual() || { email: '', rol: 'equipo', nombre: null };
+// Solo un admin guarda la configuración del equipo. La UI lo usa para no ofrecer lo que la RLS rechazaría.
+export const esAdmin = () => YO.rol === 'admin';
+
+// La configuración del equipo tal como llegó de config_equipo (S20): uno para todos. `version` es la leída: guardar
+// la exige, y cada guardado la deja al día. CFG, las fórmulas (vistas/mas.js) y las noticias (vistas/home.js) salen
+// de acá.
+export const CONF = Object.assign({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: null }, D.config || {});
+// Los guardados van en fila: así cada uno usa la versión que dejó el anterior y dos seguidos no chocan.
+let confCola = Promise.resolve();
+/**
+ * Guarda columnas de config_equipo (solo un admin) y lo muestra en el indicador de guardado.
+ * @param {{cfg?: any, formulas?: any, noticias?: any[], equipo?: any[]}} cambios
+ * @param {string} [que] qué se guarda, dicho para la persona
+ * @returns {Promise<import('./ui/guardado.js').Resultado>}
+ */
+export const configGuardar = (cambios, que = 'la configuración') => {
+  const p = confCola.then(() => guardarConfig(cambios, CONF.version))
+    .then(f => { CONF.version = f.version; Object.assign(CONF, cambios); return f; });
+  confCola = p.catch(() => {});
+  return guardando(p, que);
+};
 
 /* ================= UNA PERSONA, UNA PLANTILLA =================
    Las plantillas de un mismo usuario se juntan al cargar (agruparPersonas, en
@@ -52,7 +73,7 @@ export const P = (() => {
 const pctPais = (p,iso) => { if (!(p.paises||[]).length) return null;
   const h = p.paises.find(x => x && x[0] === iso); return h ? (h[1]||0) : 0; };
 
-/* ---------- configuración de valores (editable, se guarda en el navegador) ---------- */
+/* ---------- configuración de valores (la del equipo: config_equipo, la cambia un admin) ---------- */
 export const CFG_DEF = {
   emv_imp:        B.emv_imp,
   imp_seg_INSTA:  B.imp_seg_INSTA,
@@ -62,20 +83,31 @@ export const CFG_DEF = {
   costo_producto: 0,
   er_tope:        0.25,
 };
-const cfgLeer = () => store.get('radar_cfg', {});
-export const cfgGuardar = () => { store.set('radar_cfg', CFG); };
+// Se guarda solo lo que difiere del valor medido: si una carga nueva cambia el medido, lo que nadie tocó lo sigue.
+const cfgCambios = () => Object.fromEntries(Object.keys(CFG_DEF)
+  .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
+/** Guarda CFG en la base (solo un admin). @returns {Promise<import('./ui/guardado.js').Resultado>} */
+export const cfgGuardar = () => configGuardar({ cfg: cfgCambios() }, 'la configuración');
 // Rangos plausibles por constante. Fuera de ellos el valor no se guarda, y si ya estaba guardado
 // (hubo un parser que convertía 48,4867 en 484.867) vuelve al medido.
 const CFG_RANGO = { emv_imp:[0.5, 5000], imp_seg_INSTA:[0.001, 5], imp_seg_TIK_TOK:[0.001, 5],
   activacion:[0.01, 1], costo_creador:[0, 1e8], costo_producto:[0, 1e8], er_tope:[0.01, 5] };
 export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k]; return isFinite(v) && (!r || (v >= r[0] && v <= r[1])); };
-export let CFG = Object.assign({}, CFG_DEF, cfgLeer());
-{ let saneado = false;
-  for (const k of Object.keys(CFG_DEF)) if (!cfgEnRango(k, CFG[k])) { CFG[k] = CFG_DEF[k]; saneado = true; }
-  if (saneado) store.set('radar_cfg', CFG); }
-// "Volver a los valores medidos" (Configuración): CFG se reemplaza entero, y eso solo se
-// puede hacer acá.
+// Lo guardado sobre los valores medidos. El saneo es en memoria: lo fuera de rango vuelve al medido.
+const cfgDe = guardado => {
+  const c = Object.assign({}, CFG_DEF);
+  for (const k of Object.keys(CFG_DEF)) if (guardado?.[k] !== undefined && cfgEnRango(k, guardado[k])) c[k] = guardado[k];
+  return c;
+};
+export let CFG = cfgDe(CONF.cfg);
+// Solo un admin persiste la corrección; un miembro `equipo` no puede escribir config_equipo y el intento solo
+// ensuciaría la consola.
+if (esAdmin() && Object.keys(CFG_DEF).some(k => CONF.cfg?.[k] !== undefined && !cfgEnRango(k, CONF.cfg[k])))
+  setTimeout(cfgGuardar, 0);
+// "Volver a los valores medidos" (Configuración) y la vuelta atrás de un guardado que la base no aceptó: CFG se
+// reemplaza entero, y eso solo se puede hacer acá.
 export const cfgRestablecer = () => { CFG = Object.assign({}, CFG_DEF); };
+export const cfgVolverAGuardada = () => { CFG = cfgDe(CONF.cfg); };
 // La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
 export const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
