@@ -1,7 +1,8 @@
 # Supabase del Radar
 
 Cómo está armada la base del Radar y qué tiene que hacer una persona (no un agente) para conectarla al proyecto real.
-Lo creó S16; S17 agregó el importador ("Cargar los datos", al final); S18 cambió el login a email y contraseña (pasos 4 a 7).
+Lo creó S16; S17 agregó el importador ("Cargar los datos", al final); S18 cambió el login a email y contraseña (pasos 4 a 7);
+S19 llevó el trabajo del equipo a la base, firmado con autor y fecha ("El trabajo del equipo (S19)").
 
 ## Qué hay en el repo
 
@@ -78,10 +79,39 @@ Reglas que siguen los próximos slices:
   `personas.foto`, `ediciones` ni `propuestas`.
 - **Concurrencia (S19):** `personas`, `campanas`, `propuestas` y `config_equipo` tienen `version`. Cada cambio real la
   sube sola; guardar con `… where id = X and version = <la leída>` y 0 filas afectadas = alguien guardó antes.
+- **Autor y fecha (S19):** los pone siempre la base. `propuestas.updated_by`, y `created_by`/`updated_by` en `campanas`,
+  `personas` y `cuentas`, los fija el trigger `private.firmar_cambio()` con `auth.uid()` (el cliente no puede guardar a
+  nombre de otro ni cambiar quién creó algo; lo del importador queda sin autor). En `ediciones` la RLS exige
+  `autor = auth.uid()` y el trigger `private.firmar_edicion()` fija `creado = now()`.
 - **Columnas nuevas que edita el equipo:** en `personas`, `cuentas`, `propuestas`, `config_equipo` y `miembros` el
   UPDATE está dado por columna. Una columna editable nueva necesita su `grant update (columna)` en la migración.
 - **Tablas nuevas:** en la misma migración, `enable row level security`, los GRANT explícitos y las políticas `to
   authenticated`. Nada se expone solo.
+
+## El trabajo del equipo (S19)
+
+Lo que antes vivía en el `localStorage` de cada navegador ahora está en la base y lo ve todo el equipo al recargar:
+
+| Antes (navegador) | Ahora | Quién y cuándo |
+|---|---|---|
+| `radar_manuales` | `personas` (`origen='manual'`, id `man:<usuario>`) + `cuentas` + `contactos` | `created_by`, `created_at` |
+| `radar_edits` | `ediciones`: una fila por campo cambiado; lo vigente es la última de cada campo y `valor: null` = volver a lo cargado | `autor`, `creado` |
+| `radar_pers` | `personas.personalidad` | `updated_by`, `updated_at` |
+| `radar_aud_<id>\|<red>` | `cuentas.audiencia_manual` | `updated_by`, `updated_at` |
+| `radar_campanas` | `campanas` (`origen='radar'`) | `created_by`, `updated_by`, `updated_at` |
+| `radar_propuestas` | `propuestas` (`brief`, `seleccion`, `version`) | `owner`, `updated_by`, `updated_at` |
+
+- **Propuestas:** la que está abierta se guarda sola 1 s después del último cambio, con la versión leída. Si alguien la
+  guardó antes, la base no cambia nada y la app avisa "Alguien más editó esta propuesta", con "Recargar".
+- **Seguir donde quedé:** el Home ofrece la última propuesta o campaña con `updated_by` = quien entró.
+- **Importar mis datos** (Más): sube el archivo de "Exportar mis datos" (S11). Aplica la regla `radar_er_v2` si el archivo
+  no la trae, pasa los ids de personas fundidas al vigente, muestra qué entra y qué ya estaba, y lo que ya está igual no
+  se vuelve a guardar: importar dos veces no duplica nada. Todo queda a nombre de quien importa y con la fecha de hoy.
+- Siguen en el navegador las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tend`,
+  `radar_tut`) y lo que sube S20 (`radar_cfg`, `radar_form`, `radar_noti`, `radar_equipo`, `radar_uso`).
+
+La migración de S19 es `20261015200100_trabajo_compartido_firmas.sql`: agrega las columnas de autor y los triggers de
+firma. Se aplica con el paso 3 de abajo (`npx supabase db push`); no toca filas existentes (las cargadas quedan sin autor).
 
 ## Pasos para el usuario: conectar el proyecto real
 
