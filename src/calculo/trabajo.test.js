@@ -68,6 +68,23 @@ describe('migrarErV2', () => {
     expect(t.altas.map(m => m.er)).toEqual(['5', '4,5', '3%', '', 'abc', '12']);
     expect(t.ediciones.x.erpct).toBe('1');
   });
+  // Los casos de los E2E de S3 (I3) que probaban la migración al cargar: desde S19 corre al importar.
+  // Lo que guardaba el campo numérico viejo y el % que el equipo veía con eso; "0.07" por 100 da
+  // 7.000000000000001 en coma flotante y tiene que quedar en 7.
+  it('reescribe lo viejo como el % que se veía, sin ruido de coma flotante', () => {
+    const viejos = ['0.05', '0.045', '4.567', '1', '0.8', '0.008', '0.07'];
+    const t = migrarErV2({ altas: viejos.map(er => ({ er })),
+      ediciones: Object.fromEntries(viejos.map((er, i) => ['man:x' + i, { erpct: er }])) });
+    const pct = ['5', '4.5', '4.567', '100', '80', '0.8', '7'];
+    expect(t.altas.map(m => m.er)).toEqual(pct);
+    expect(Object.values(t.ediciones).map(e => e.erpct)).toEqual(pct);
+  });
+  it('lo ya escrito con coma o con % no se toca, y migrar lo migrado no lo multiplica otra vez', () => {
+    expect(migrarErV2({ altas: [{ er: '0,8' }, { er: '4,5 %' }, { er: '0.8%' }] }).altas.map(m => m.er))
+      .toEqual(['0,8', '4,5 %', '0.8%']);
+    const { trabajo } = leerPaquete(paquete({ radar_manuales: [{ u: 'a', er: '0.008' }], radar_er_v2: '1' }));
+    expect(trabajo.altas[0].er).toBe('0.008');
+  });
   it('no cambia el objeto que recibe', () => {
     const orig = { altas: [{ er: '0.05' }], ediciones: {} };
     migrarErV2(orig);
