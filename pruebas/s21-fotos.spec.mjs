@@ -64,7 +64,9 @@ const subirPorEditor = async (page, id, archivo) => {
 };
 const buscarCarta = async (page, usuario) => {
   // el editor abre la ficha de la persona al guardar: se cierra
-  await page.waitForSelector('#ovl.on', { timeout: 3000 }).then(() => page.keyboard.press('Escape'), () => {});
+  await page.waitForTimeout(600);   // abre a los 200 ms de guardar
+  if (await page.locator('#ovl.on').count()) await page.keyboard.press('Escape');
+  await expect(page.locator('#ovl.on')).toHaveCount(0);
   await page.click('#navBusca');
   await enRadar(page, (u) => { F.q = u; $('q').value = u; primeraPagina(); render(); }, usuario);
   return page.locator('#grid .carta .ranura');
