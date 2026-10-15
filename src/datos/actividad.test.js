@@ -102,6 +102,14 @@ describe('crearCola', () => {
     expect(c.contados()).toEqual({ busqueda: 2, ficha: 1 });
   });
 
+  it('lleva la cuenta del tiempo de la sesión, aunque ya se haya mandado', async () => {
+    const s = espia();
+    const c = crearCola({ enviar: s.enviar, tiempoMaxSeg: 60 });
+    c.sumarTiempo(30); c.sumarTiempo(30); c.sumarTiempo(30);
+    await c.vaciar({ conTiempo: true });
+    expect(c.tiempo()).toBe(90);
+  });
+
   it('no acepta textos en el detalle: solo ids, números y booleanos de las claves permitidas', async () => {
     const s = espia();
     const c = crearCola({ enviar: s.enviar });

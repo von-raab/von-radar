@@ -28,7 +28,7 @@ const limpiar = detalle => Object.fromEntries(Object.entries(detalle || {})
  */
 export const crearCola = ({ enviar, tiempoMaxSeg = 300, maxPendientes = 500 }) => {
   let cola = [];
-  let seg = 0;
+  let seg = 0, segSesion = 0;
   let enCurso = Promise.resolve(true);
   const cuenta = {};
 
@@ -44,7 +44,7 @@ export const crearCola = ({ enviar, tiempoMaxSeg = 300, maxPendientes = 500 }) =
     meter({ tipo, detalle: limpiar(detalle) });
   };
   /** @param {number} s segundos con la pestaña visible */
-  const sumarTiempo = s => { seg += s; if (seg >= tiempoMaxSeg) sacarTiempo(); };
+  const sumarTiempo = s => { seg += s; segSesion += s; if (seg >= tiempoMaxSeg) sacarTiempo(); };
 
   const mandar = async () => {
     if (!cola.length) return true;
@@ -67,7 +67,8 @@ export const crearCola = ({ enviar, tiempoMaxSeg = 300, maxPendientes = 500 }) =
     return enCurso;
   };
 
-  return { registrar, sumarTiempo, vaciar, pendientes: () => cola.length, contados: () => ({ ...cuenta }) };
+  return { registrar, sumarTiempo, vaciar, pendientes: () => cola.length, contados: () => ({ ...cuenta }),
+    tiempo: () => segSesion };
 };
 
 /**
@@ -112,6 +113,8 @@ export const registrar = (tipo, detalle) => COLA.registrar(tipo, detalle);
 export const vaciarActividad = (opciones) => COLA.vaciar(opciones);
 /** Cuántos eventos de cada tipo registró esta sesión (los E2E lo miran sin esperar a la base). */
 export const actividadDeSesion = () => COLA.contados();
+/** Los segundos con la pestaña a la vista en esta sesión. */
+export const actividadTiempo = () => COLA.tiempo();
 /** Arranca el envío periódico y el de al ocultar la pestaña. Una sola vez, al montar el Radar. */
 export const iniciarActividad = () => {
   if (!soltar) soltar = engancharCola(COLA, { doc: document, ventana: window });
