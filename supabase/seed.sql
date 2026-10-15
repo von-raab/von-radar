@@ -188,9 +188,11 @@ values
 -- =====================================================================================
 -- 5. Configuración del equipo (la fila única la crea la migración)
 -- =====================================================================================
+-- Desde S20 la app lee `cfg` de acá: sin cambios sobre los valores medidos (los E2E cuentan con ellos, por ejemplo
+-- el costo por creador en cero de scouting). Las noticias, con la forma que pinta el Home.
 update public.config_equipo
-   set cfg      = '{"costo_creador":50000,"emv_imp":4.2}',
-       noticias = '[{"t":"Noticia sintética de prueba","f":"2026-10-01"}]',
+   set cfg      = '{}',
+       noticias = '[{"tipo":"dato","tit":"Noticia sintética de prueba","txt":"Texto inventado.","fecha":"1-10-2026"}]',
        equipo   = '[{"n":"Equipo Ficticio","rol":"Análisis","acceso":"Todo"}]',
        bench    = '{"er_INSTA":0.031,"er_TIK_TOK":0.052,"emv_imp":4.2,"campana_base":"camp-sintetica-1"}'
  where id;
