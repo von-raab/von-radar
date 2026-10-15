@@ -167,7 +167,7 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
   await page.waitForSelector('#hKpis .hk');
   await importar();
   await expect(page.locator('#impResumen')).toContainText('0 ediciones, 0 altas, 0 campañas, 0 propuestas');
-  await expect(page.locator('#impResumen')).toContainText('ya estaban');
+  await expect(page.locator('#impResumen')).toContainText('Ya estaban en la base');
   await expect(page.locator('#impConfirmar')).toBeDisabled();
   expect(await contar()).toEqual(antes);
   expect(errores).toEqual([]);
