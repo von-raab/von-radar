@@ -120,6 +120,34 @@ from public.personas p
 where right(p.usuario, 1)::int % 2 = 0;
 
 -- =====================================================================================
+-- 2b. Casos borde para los E2E (S18)
+-- =====================================================================================
+-- Los E2E corrían sobre los datos reales, que traen estos casos; acá van inventados:
+--   · cuentas medidas con engagement alto, entre el tope por defecto (25 %) y el de 50 % (Estadística);
+--   · engagement entre 12 % y 25 % (el editor y el tope bajo);
+--   · una persona fusionada "dudosa": una de sus redes tuvo engagement viral, pero el total queda bajo el tope;
+--   · dos usuarios donde uno es el comienzo del otro (el buscador de Scouting).
+insert into public.personas (id, usuario, usuario_norm, nombre, tramo, seg, er, comuna, nicho, origen, extra)
+values
+  ('ig:borde_alto_1', 'borde_alto_1', 'borde_alto_1', 'Borde Alto Uno', 'Micro', 21000, 0.31, null, 'humor', 'import', '{"sc":0}'),
+  ('ig:borde_alto_2', 'borde_alto_2', 'borde_alto_2', 'Borde Alto Dos', 'Micro', 34000, 0.38, null, 'moda', 'import', '{"sc":0}'),
+  ('ig:borde_alto_3', 'borde_alto_3', 'borde_alto_3', 'Borde Alto Tres', 'Nano', 8000, 0.44, null, 'viajes', 'import', '{"sc":0}'),
+  ('ig:borde_medio_1', 'borde_medio_1', 'borde_medio_1', 'Borde Medio Uno', 'Micro', 45000, 0.15, null, 'deporte', 'import', '{"sc":0}'),
+  ('ig:borde_medio_2', 'borde_medio_2', 'borde_medio_2', 'Borde Medio Dos', 'Nano', 6000, 0.21, null, 'belleza', 'import', '{"sc":0}'),
+  ('ig:borde_dudosa', 'borde_dudosa', 'borde_dudosa', 'Borde Dudosa', 'Micro', 60000, 0.09, null, 'humor', 'import',
+   '{"sc":0,"fundida":1,"er_dudoso":1,"ids":["ig:borde_dudosa","tt:borde_dudosa"]}'),
+  ('ig:prefijo', 'prefijo', 'prefijo', 'Prefijo Corto', 'Nano', 4000, 0.05, null, 'moda', 'import', '{"sc":1}'),
+  ('ig:prefijo_largo', 'prefijo_largo', 'prefijo_largo', 'Prefijo Largo', 'Nano', 4500, 0.06, null, 'moda', 'import', '{"sc":1}');
+
+insert into public.cuentas (persona_id, red, usuario, usuario_norm, link, seg, er, tramo)
+select p.id, 'INSTA', p.usuario, p.usuario_norm, 'https://example.com/instagram/' || p.usuario, p.seg, p.er, p.tramo
+from public.personas p
+where p.id like 'ig:borde_%' or p.id like 'ig:prefijo%';
+-- la red viral de la persona dudosa
+insert into public.cuentas (persona_id, red, usuario, usuario_norm, link, seg, er, tramo)
+values ('ig:borde_dudosa', 'TIK_TOK', 'borde_dudosa.tt', 'borde_dudosa.tt', 'https://example.com/tiktok/borde_dudosa', 3000, 0.62, 'Nano');
+
+-- =====================================================================================
 -- 3. Dos campañas, sus creadores y algunas piezas
 -- =====================================================================================
 -- Nombres propios del seed: los E2E (S18) cargan además el fixture del importador, que trae su
