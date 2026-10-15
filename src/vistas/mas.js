@@ -173,6 +173,8 @@ export const pintarCfg = () => {
   $('cfgSave').onclick = async () => {
     $('cfgSalida').querySelectorAll('[data-cfg]').forEach(el => {
       const k = el.dataset.cfg;
+      // Un campo que nadie tocó no cambia: lo que muestra va redondeado y guardarlo pisaría el valor medido.
+      if (el.value === el.defaultValue) return;
       let v = numCL(el.value);
       if (!isFinite(v)) return;
       v = CFG_PCT.has(k) ? v/100 : v;
