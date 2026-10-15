@@ -63,6 +63,8 @@ const subirPorEditor = async (page, id, archivo) => {
   await enRadar(page, () => guardadosPendientes());
 };
 const buscarCarta = async (page, usuario) => {
+  // el editor abre la ficha de la persona al guardar: se cierra
+  await page.waitForSelector('#ovl.on', { timeout: 3000 }).then(() => page.keyboard.press('Escape'), () => {});
   await page.click('#navBusca');
   await enRadar(page, (u) => { F.q = u; $('q').value = u; primeraPagina(); render(); }, usuario);
   return page.locator('#grid .carta .ranura');

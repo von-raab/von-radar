@@ -6,16 +6,17 @@ import { supabase } from './cliente.js';
 
 const EXPIRA_S = 3600;            // lo que dura cada URL firmada
 const MARGEN_MS = 2 * 60 * 1000;  // se vuelve a pedir un poco antes de que venza
+const SIN_OBJETO_MS = 60 * 1000;  // una ruta que no se pudo firmar (no hay objeto) no se reintenta por un minuto
 
-/** @type {Map<string, {url: string, vence: number}>} */
+/** @type {Map<string, {url: string | null, hasta: number}>} `hasta`: hasta cuándo sirve; url null = no se pudo firmar */
 const CACHE = new Map();
 /** @type {Map<string, Promise<void>>} las que se están pidiendo ahora, para no repetirlas */
 const EN_VUELO = new Map();
 
-const vigente = (ruta, ahora) => { const c = CACHE.get(ruta); return c && c.vence - MARGEN_MS > ahora ? c.url : null; };
+const vigente = (ruta, ahora) => { const c = CACHE.get(ruta); return c && c.hasta > ahora ? c : null; };
 
 /** La URL que ya está en memoria (y no está por vencer), o null. @param {string} ruta */
-export const urlEnCache = ruta => vigente(ruta, Date.now());
+export const urlEnCache = ruta => vigente(ruta, Date.now())?.url ?? null;
 
 /** Olvida la URL de una foto (se reemplazó o se borró). @param {string} ruta */
 export const olvidarUrl = ruta => { CACHE.delete(ruta); };
@@ -34,8 +35,11 @@ export const urlsFirmadas = async rutas => {
       try {
         const { data, error } = await supabase.storage.from('fotos').createSignedUrls(faltan, EXPIRA_S);
         if (error) return;
-        const vence = Date.now() + EXPIRA_S * 1000;
-        (data || []).forEach(x => { if (x.path && x.signedUrl && !x.error) CACHE.set(x.path, { url: x.signedUrl, vence }); });
+        const ahora = Date.now();
+        faltan.forEach(r => CACHE.set(r, { url: null, hasta: ahora + SIN_OBJETO_MS }));
+        (data || []).forEach(x => {
+          if (x.path && x.signedUrl && !x.error) CACHE.set(x.path, { url: x.signedUrl, hasta: ahora + EXPIRA_S * 1000 - MARGEN_MS });
+        });
       } catch { /* sin red: quedan las iniciales */ }
     })();
     faltan.forEach(r => EN_VUELO.set(r, pedido));

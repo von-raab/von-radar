@@ -42,6 +42,19 @@ describe('urlsFirmadas', () => {
     await urlsFirmadas(['personas/a.webp']);
     expect(createSignedUrls).toHaveBeenCalledTimes(2);
   });
+  test('una ruta sin objeto no se vuelve a pedir en un minuto', async () => {
+    const { urlsFirmadas } = await cargar();
+    vi.useFakeTimers();
+    try {
+      createSignedUrls.mockResolvedValue({ data: [{ path: 'personas/a.webp', signedUrl: null, error: 'Object not found' }], error: null });
+      await urlsFirmadas(['personas/a.webp']);
+      await urlsFirmadas(['personas/a.webp']);
+      expect(createSignedUrls).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(61 * 1000);
+      await urlsFirmadas(['personas/a.webp']);
+      expect(createSignedUrls).toHaveBeenCalledTimes(2);
+    } finally { vi.useRealTimers(); }
+  });
   test('una ruta que no se pudo firmar queda fuera, y un error de red no lanza', async () => {
     const { urlsFirmadas } = await cargar();
     createSignedUrls.mockResolvedValueOnce({ data: [{ path: 'personas/a.webp', signedUrl: null, error: 'Object not found' }], error: null });
