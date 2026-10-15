@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
 import { abrirRadar, enRadar } from './radar.mjs';
+import { rutaFoto } from '../src/calculo/fotos.js';
 import { leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 const q = encodeURIComponent;
@@ -41,8 +42,9 @@ const subirPorApi = (ruta, cuerpo, tipo, rol) =>
 const firmarPorApi = (rutas, rol) =>
   storage('object/sign/fotos', { rol, metodo: 'POST', tipo: 'application/json', cuerpo: JSON.stringify({ expiresIn: 60, paths: rutas }) });
 const listarPorApi = (busqueda, rol = 'equipo') =>
-  storage('object/list/fotos', { rol, metodo: 'POST', tipo: 'application/json', cuerpo: JSON.stringify({ prefix: 'personas', search: busqueda, limit: 10 }) });
+  storage('object/list/fotos', { rol, metodo: 'POST', tipo: 'application/json', cuerpo: JSON.stringify({ prefix: 'personas', search: nombre(busqueda).replace('.webp', ''), limit: 10 }) });
 
+const nombre = (id) => rutaFoto(id).split('/')[1];
 const idDePersona = async (usuario) => (await leerBase(`personas?select=id&usuario=eq.${usuario}`))[0].id;
 const fotoEnBase = async (id) => (await leerBase(`personas?select=foto&id=eq.${q(id)}`))[0].foto;
 
@@ -62,7 +64,7 @@ const subirPorEditor = async (page, id, archivo) => {
 };
 const buscarCarta = async (page, usuario) => {
   await enRadar(page, (u) => { F.q = u; $('q').value = u; primeraPagina(); render(); }, usuario);
-  return page.locator('.carta .ranura');
+  return page.locator('#grid .carta .ranura');
 };
 
 test('21.1 · un miembro sube una foto y la carta la muestra tras recargar, en otra sesión', async ({ browser }) => {
@@ -71,11 +73,11 @@ test('21.1 · un miembro sube una foto y la carta la muestra tras recargar, en o
   await subirPorEditor(A.page, id, { name: 'foto.png', mimeType: 'image/png', buffer: png(300) });
 
   // la ruta quedó en la fila y el objeto en el bucket, ya achicado a webp
-  expect(await fotoEnBase(id)).toBe(`personas/${id}.webp`);
+  expect(await fotoEnBase(id)).toBe(rutaFoto(id));
   const objetos = await listarPorApi(id);
-  expect(objetos.json.map(o => o.name)).toContain(`${id}.webp`);
-  expect(objetos.json.find(o => o.name === `${id}.webp`).metadata.mimetype).toBe('image/webp');
-  expect(await enRadar(A.page, (id) => PID.get(id).foto, id)).toBe(`personas/${id}.webp`);
+  expect(objetos.json.map(o => o.name)).toContain(nombre(id));
+  expect(objetos.json.find(o => o.name === nombre(id)).metadata.mimetype).toBe('image/webp');
+  expect(await enRadar(A.page, (id) => PID.get(id).foto, id)).toBe(rutaFoto(id));
 
   // otra sesión, otro usuario: la ve
   const B = await abrirComo(browser, 'admin');
@@ -93,12 +95,12 @@ test('21.1 · un miembro sube una foto y la carta la muestra tras recargar, en o
 
 test('21.2 · quien no es miembro no puede subir ni ver fotos', async () => {
   const id = await idDePersona('sintetica_32');
-  const ruta = `personas/${id}.webp`;
+  const ruta = rutaFoto(id);
   expect((await subirPorApi(ruta, png(), 'image/webp', 'equipo')).ok).toBe(true);   // control: un miembro sí puede
 
-  const subida = await subirPorApi(`personas/${id}-intruso.webp`, png(), 'image/webp', 'sinacceso');
+  const subida = await subirPorApi('personas/' + nombre(id).replace('.webp', '-intruso.webp'), png(), 'image/webp', 'sinacceso');
   expect(subida.ok).toBe(false);
-  expect((await listarPorApi(id, 'equipo')).json.map(o => o.name)).not.toContain(`${id}-intruso.webp`);
+  expect((await listarPorApi(id, 'equipo')).json.map(o => o.name)).not.toContain(nombre(id).replace('.webp', '-intruso.webp'));
 
   const reemplazo = await subirPorApi(ruta, png(32), 'image/webp', 'sinacceso');   // upsert sobre la de otro
   expect(reemplazo.ok).toBe(false);
@@ -108,7 +110,7 @@ test('21.2 · quien no es miembro no puede subir ni ver fotos', async () => {
   expect((await listarPorApi(id, 'sinacceso')).json ?? []).toEqual([]);
   const borrar = await storage('object/fotos', { rol: 'sinacceso', metodo: 'DELETE', tipo: 'application/json', cuerpo: JSON.stringify({ prefixes: [ruta] }) });
   expect(Array.isArray(borrar.json) ? borrar.json : []).toEqual([]);
-  expect((await listarPorApi(id, 'equipo')).json.map(o => o.name)).toContain(`${id}.webp`);   // sigue ahí
+  expect((await listarPorApi(id, 'equipo')).json.map(o => o.name)).toContain(nombre(id));   // sigue ahí
 
   // control: el miembro sí la firma
   expect((await firmarPorApi([ruta], 'equipo')).json.filter(x => x.signedURL || x.signedUrl)).toHaveLength(1);
@@ -137,40 +139,40 @@ test('21.3 · un archivo de otro tipo o demasiado grande se rechaza con un mensa
 
 test('21.4 · el bucket también rechaza el tipo y el tamaño', async () => {
   const id = await idDePersona('sintetica_34');
-  const tipo = await subirPorApi(`personas/${id}.webp`, Buffer.from('texto'), 'text/plain');
+  const tipo = await subirPorApi(rutaFoto(id), Buffer.from('texto'), 'text/plain');
   expect(tipo.ok).toBe(false);
   expect([400, 415]).toContain(tipo.status);
-  const grande = await subirPorApi(`personas/${id}.webp`, Buffer.alloc(600 * 1024), 'image/webp');
+  const grande = await subirPorApi(rutaFoto(id), Buffer.alloc(600 * 1024), 'image/webp');
   expect(grande.ok).toBe(false);
   expect([400, 413]).toContain(grande.status);
-  expect((await listarPorApi(id)).json.map(o => o.name)).not.toContain(`${id}.webp`);
+  expect((await listarPorApi(id)).json.map(o => o.name)).not.toContain(nombre(id));
   // fuera de personas/ tampoco se sube
-  expect((await subirPorApi(`otra/${id}.webp`, png(), 'image/webp')).ok).toBe(false);
+  expect((await subirPorApi('otra/' + nombre(id), png(), 'image/webp')).ok).toBe(false);
 });
 
 test('21.5 · la grilla de 40 cartas pide las URLs en una sola petición por página', async ({ page }) => {
   const errores = await abrirRadar(page);
   const real = await idDePersona('sintetica_30');
-  expect((await subirPorApi(`personas/${real}.webp`, png(), 'image/webp')).ok).toBe(true);
+  expect((await subirPorApi(rutaFoto(real), png(), 'image/webp')).ok).toBe(true);
 
   const firmas = [];
   page.on('request', r => { if (r.url().includes('/storage/v1/object/sign/fotos')) firmas.push(r.postDataJSON()); });
 
   // A todos les damos una ruta distinta (casi todas sin objeto: quedan con iniciales) y se vuelve a pintar.
-  await enRadar(page, (real) => {
-    P.forEach(p => { p.foto = p.id === real ? `personas/${real}.webp` : `personas/${p.id}.webp`; });
+  await enRadar(page, (real, rutaReal) => {
+    P.forEach(p => { p.foto = p.id === real ? rutaReal : 'personas/' + p.id.replace(/[^A-Za-z0-9._-]/g, '_') + '.webp'; });
     primeraPagina(); F.q = ''; $('q').value = ''; render();
-  }, real);
-  await expect(page.locator('.carta')).toHaveCount(40);
+  }, real, rutaFoto(real));
+  await expect(page.locator('#grid .carta')).toHaveCount(40);
   await expect.poll(() => firmas.length).toBeGreaterThan(0);
   await page.waitForTimeout(500);
   expect(firmas).toHaveLength(1);
   expect(new Set(firmas[0].paths).size).toBeGreaterThanOrEqual(40);
 
   // las que no tienen objeto se quedan con las iniciales; la real, con su imagen
-  await expect(page.locator('.carta .ranura .ini').first()).toBeVisible();
-  await expect(page.locator('.carta .ranura img[src*="/object/sign/fotos/"]')).toHaveCount(
-    await page.locator('.carta[data-id="' + real + '"]').count());
+  await expect(page.locator('#grid .carta .ranura .ini').first()).toBeVisible();
+  await expect(page.locator('#grid .carta .ranura img[src*="/object/sign/fotos/"]')).toHaveCount(
+    await page.locator('#grid .carta[data-id="' + real + '"]').count());
 
   // volver a pintar la misma página no pide nada: está en memoria
   await enRadar(page, () => render());
@@ -183,7 +185,7 @@ test('21.6 · borrar la foto elimina el objeto y vuelve a las iniciales', async 
   const errores = await abrirRadar(page);
   const id = await idDePersona('sintetica_35');
   await subirPorEditor(page, id, { name: 'foto.png', mimeType: 'image/png', buffer: png() });
-  expect(await fotoEnBase(id)).toBe(`personas/${id}.webp`);
+  expect(await fotoEnBase(id)).toBe(rutaFoto(id));
 
   await enRadar(page, (id) => abrirEditor(id), id);
   await page.click('#edQuitarFoto');
@@ -193,7 +195,7 @@ test('21.6 · borrar la foto elimina el objeto y vuelve a las iniciales', async 
   await enRadar(page, () => guardadosPendientes());
 
   expect(await fotoEnBase(id)).toBeNull();
-  expect((await listarPorApi(id)).json.map(o => o.name)).not.toContain(`${id}.webp`);
+  expect((await listarPorApi(id)).json.map(o => o.name)).not.toContain(nombre(id));
   const ranura = await buscarCarta(page, 'sintetica_35');
   await expect(ranura.locator('.ini')).toBeVisible();
   await expect(ranura.locator('img')).toHaveCount(0);
@@ -212,16 +214,16 @@ test('21.7 · las fotos en base64 de "Importar mis datos" suben a Storage y no q
 
   const r = await enRadar(page, (plan) => importarTrabajo(plan).then(x => ({ hecho: x.hecho, falla: x.falla || null })), plan);
   expect(r).toEqual({ hecho: ['altas', 'fotos', 'ediciones', 'campañas', 'propuestas', 'personalidad', 'audiencias'], falla: null });
-  expect(await fotoEnBase(id)).toBe(`personas/${id}.webp`);
-  expect((await listarPorApi(id)).json.map(o => o.name)).toContain(`${id}.webp`);
+  expect(await fotoEnBase(id)).toBe(rutaFoto(id));
+  expect((await listarPorApi(id)).json.map(o => o.name)).toContain(nombre(id));
   const campos = (await leerBase(`ediciones?select=campo&persona_id=eq.${q(id)}`)).map(e => e.campo);
   expect(campos).toContain('nota');
   expect(campos).not.toContain('foto');
 
   // importar de nuevo no pisa la foto que ya está
-  const antes = (await listarPorApi(id)).json.find(o => o.name === `${id}.webp`).updated_at;
+  const antes = (await listarPorApi(id)).json.find(o => o.name === nombre(id)).updated_at;
   await enRadar(page, (plan) => importarTrabajo(plan), { ...plan, ediciones: [plan.ediciones[0]] });
-  expect((await listarPorApi(id)).json.find(o => o.name === `${id}.webp`).updated_at).toBe(antes);
+  expect((await listarPorApi(id)).json.find(o => o.name === nombre(id)).updated_at).toBe(antes);
 
   // una que no es webp ni jpeg se rechaza y no entra
   const otra = await idDePersona('sintetica_37');
