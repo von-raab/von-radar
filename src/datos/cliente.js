@@ -20,9 +20,15 @@ export const configurado = Boolean(URL_SUPABASE && CLAVE_PUBLICA);
 // dominio del proyecto) los E2E saben dónde dejar la sesión de prueba (pruebas/sesiones.mjs).
 export const CLAVE_SESION = 'radar-sesion';
 
+// La actividad (S20, datos/actividad.js) se manda también al ocultar la pestaña o cerrarla: con `keepalive` el
+// navegador termina el envío aunque la página se vaya. Solo para esa tabla: keepalive admite cuerpos chicos (64 KB).
+const conKeepalive = (url, opciones) => fetch(url,
+  /\/rest\/v1\/actividad(\?|$)/.test(String(url)) ? { ...opciones, keepalive: true } : opciones);
+
 /** El cliente, o null si el build no trae la configuración. */
 export const supabase = configurado
   ? createClient(URL_SUPABASE, CLAVE_PUBLICA, {
+    global: { fetch: conKeepalive },
     auth: {
       storageKey: CLAVE_SESION,
       persistSession: true,      // la sesión sobrevive a cerrar la pestaña, hasta "Salir"

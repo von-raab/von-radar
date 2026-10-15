@@ -1,0 +1,51 @@
+// La actividad de una persona del equipo (S20), resumida para Auditoría. Lógica pura: recibe las filas de la tabla
+// `actividad` (tipo, detalle, creado) y devuelve los conteos. Los eventos traen solo ids y tipos, nunca textos de
+// contacto ni lo que se escribió en la búsqueda.
+
+/** Qué cifra suma cada tipo de evento. `vista` y `tiempo` se cuentan aparte.
+ * @type {Record<string, 'sesiones' | 'fichas' | 'busquedas' | 'duelos' | 'campanas' | 'altas' | 'ediciones'>} */
+const CIFRA = { sesion: 'sesiones', ficha: 'fichas', busqueda: 'busquedas', duelo: 'duelos', campana: 'campanas',
+  alta: 'altas', edicion: 'ediciones' };
+
+/**
+ * @typedef {{sesiones: number, fichas: number, busquedas: number, duelos: number, campanas: number, altas: number,
+ *   ediciones: number, seg: number, vistas: Record<string, number>, ultima: string | null}} Resumen
+ */
+
+/**
+ * Las filas de `actividad` de una persona → cuántas veces hizo cada cosa, el tiempo con la pestaña visible (en
+ * segundos), las vistas que abrió y la fecha del último evento.
+ * @param {{tipo: string, detalle?: any, creado?: string}[]} filas
+ * @returns {Resumen}
+ */
+export const resumirActividad = filas => {
+  /** @type {Resumen} */
+  const r = { sesiones: 0, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, ediciones: 0, seg: 0,
+    vistas: {}, ultima: null };
+  for (const f of filas || []) {
+    const d = f.detalle || {};
+    if (CIFRA[f.tipo]) r[CIFRA[f.tipo]]++;
+    else if (f.tipo === 'tiempo') { const s = Number(d.seg); if (Number.isFinite(s) && s > 0) r.seg += s; }
+    else if (f.tipo === 'vista' && typeof d.vista === 'string' && d.vista) r.vistas[d.vista] = (r.vistas[d.vista] || 0) + 1;
+    if (f.creado && (!r.ultima || f.creado > r.ultima)) r.ultima = f.creado;
+  }
+  return r;
+};
+
+/** Los períodos que se eligen en Auditoría: [clave, etiqueta]. */
+export const PERIODOS = [['hoy', 'Hoy'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'],
+  ['todo', 'Desde el principio']];
+
+/**
+ * Desde cuándo se lee la actividad de un período: la medianoche local del primer día (hoy cuenta como uno), en ISO.
+ * `todo` (o un período que no existe) no tiene inicio.
+ * @param {string} periodo
+ * @param {Date} [ahora]
+ * @returns {{desde: string | null}}
+ */
+export const rangoPeriodo = (periodo, ahora = new Date()) => {
+  const dias = periodo === 'hoy' ? 1 : Number(periodo);
+  if (!Number.isInteger(dias) || dias < 1) return { desde: null };
+  const d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - (dias - 1));
+  return { desde: d.toISOString() };
+};

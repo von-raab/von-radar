@@ -141,7 +141,7 @@ const trabajoDe = filas => {
  * Las filas de la base → `{meta, personas}` con la forma del JSON de antes.
  * @param {Filas} filas
  * Desde S19 trae también `trabajo`: lo que el equipo guarda en la base (ver trabajoDe).
- * @returns {{meta: any, personas: any[], trabajo: ReturnType<typeof trabajoDe>}}
+ * @returns {{meta: any, personas: any[], trabajo: ReturnType<typeof trabajoDe>, config: ReturnType<typeof configDe>}}
  */
 export const adaptar = filas => {
   // Las campañas armadas en el Radar van en `trabajo`, no entre las cargadas (meta.campanas). Igual
@@ -246,5 +246,14 @@ export const adaptar = filas => {
     fuentes,
     despachos,
   };
-  return { meta, personas, trabajo: trabajoDe(filas) };
+  return { meta, personas, trabajo: trabajoDe(filas), config: configDe((filas.config_equipo || [])[0]) };
 };
+
+// La configuración del equipo (S20): valores, fórmulas, noticias y la lista descriptiva del equipo, con la versión
+// leída (guardar exige esa versión). Lo que no tiene la forma esperada queda vacío.
+const objeto = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const lista = v => (Array.isArray(v) ? v : []);
+const configDe = fila => ({
+  cfg: objeto(fila?.cfg), formulas: objeto(fila?.formulas), noticias: lista(fila?.noticias), equipo: lista(fila?.equipo),
+  version: fila?.version ?? null,
+});

@@ -23,7 +23,8 @@ const TABLAS = [
   ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra', 'campana_id,persona_id'],
   ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
   ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, telefono, comuna, producto, bultos, extra', 'id'],
-  ['config_equipo', 'bench', 'id'],
+  // S20: la configuración del equipo (valores, fórmulas, noticias, la lista del equipo) con su versión.
+  ['config_equipo', 'bench, cfg, formulas, noticias, equipo, version', 'id'],
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).
   ['propuestas', 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by', 'id'],
   ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id'],

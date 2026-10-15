@@ -164,3 +164,20 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
     expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] });
   });
 });
+
+describe('adaptar: la configuración del equipo (S20)', () => {
+  const vacia = { personas: [], cuentas: [], contactos: [], campanas: [], campana_creadores: [], piezas: [], despachos: [] };
+
+  test('trae los valores, las fórmulas, las noticias, el equipo y la versión de config_equipo', () => {
+    const { config } = adaptar({ ...vacia, config_equipo: [{ bench: {}, cfg: { er_tope: 0.3 }, formulas: { emv: 'impresiones * 2' },
+      noticias: [{ tipo: 'dato', tit: 'Una noticia' }], equipo: [{ n: 'Perfil', rol: 'Hace algo', acceso: 'Total' }], version: 7 }] });
+    expect(config).toEqual({ cfg: { er_tope: 0.3 }, formulas: { emv: 'impresiones * 2' },
+      noticias: [{ tipo: 'dato', tit: 'Una noticia' }], equipo: [{ n: 'Perfil', rol: 'Hace algo', acceso: 'Total' }], version: 7 });
+  });
+
+  test('sin fila, o con columnas que no tienen la forma esperada, quedan vacías', () => {
+    expect(adaptar({ ...vacia, config_equipo: [] }).config).toEqual({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: null });
+    expect(adaptar({ ...vacia, config_equipo: [{ cfg: [], formulas: 'x', noticias: {}, equipo: null, version: 2 }] }).config)
+      .toEqual({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: 2 });
+  });
+});

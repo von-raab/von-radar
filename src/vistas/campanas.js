@@ -10,8 +10,9 @@ import { SON, sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
-import { M, B, P, PID, CFG, USO, HOY, erRank, usoGuardar, cpsAgregar, estadoCamp,
+import { M, B, P, PID, CFG, HOY, erRank, cpsAgregar, estadoCamp,
   todasCampanas } from '../estado.js';
+import { registrar } from '../datos/actividad.js';
 import { ciudadesTop } from './creadores.js';
 import { formCalc } from './mas.js';
 import { repCampana } from './reportes.js';
@@ -241,7 +242,7 @@ export const montarCampanas = () => {
           <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(g.error?.message || '')}
           Revisa la conexión y vuelve a apretar <b>Crear campaña</b>.</p>`);
       });
-      USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
+      registrar('campana');
       const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
       const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
       const PASOS = [

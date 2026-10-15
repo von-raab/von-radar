@@ -107,11 +107,34 @@ Lo que antes vivía en el `localStorage` de cada navegador ahora está en la bas
 - **Importar mis datos** (Más): sube el archivo de "Exportar mis datos" (S11). Aplica la regla `radar_er_v2` si el archivo
   no la trae, pasa los ids de personas fundidas al vigente, muestra qué entra y qué ya estaba, y lo que ya está igual no
   se vuelve a guardar: importar dos veces no duplica nada. Todo queda a nombre de quien importa y con la fecha de hoy.
-- Siguen en el navegador las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tend`,
-  `radar_tut`) y lo que sube S20 (`radar_cfg`, `radar_form`, `radar_noti`, `radar_equipo`, `radar_uso`).
+- Siguen en el navegador solo las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tend`,
+  `radar_tut`). Lo demás lo subió S20 (abajo).
 
 La migración de S19 es `20261015200100_trabajo_compartido_firmas.sql`: agrega las columnas de autor y los triggers de
 firma. Se aplica con el paso 3 de abajo (`npx supabase db push`); no toca filas existentes (las cargadas quedan sin autor).
+
+## La configuración y la actividad (S20)
+
+| Antes (navegador) | Ahora | Quién |
+|---|---|---|
+| `radar_cfg` | `config_equipo.cfg`: solo lo que difiere del valor medido (`bench`) | lee: miembros; guarda: admin |
+| `radar_form` | `config_equipo.formulas`: solo las fórmulas cambiadas | lee: miembros; guarda: admin |
+| `radar_noti` | `config_equipo.noticias` | lee: miembros; publica y borra: admin |
+| `radar_equipo` | `config_equipo.equipo` (texto de quién hace qué; no da acceso) | lo edita un admin en Auditoría |
+| `radar_uso` | `actividad`: una fila por evento, a nombre de quien entró (`user_id`, `creado` los pone la base) | registra: cada uno lo suyo; lee: admin |
+
+- **Configuración:** uno para todo el equipo. Guardar exige la `version` leída (si otro admin guardó antes, la app avisa
+  y no pisa nada), se aplica al tiro en esa pantalla e invalida los cachés de estadística; el resto la ve al recargar. A un
+  miembro `equipo` la app le muestra los valores sin poder cambiarlos. Un valor fuera de rango se corrige en memoria al
+  cargar; solo un admin guarda la corrección.
+- **Actividad:** `sesion`, `vista` (`{vista}`), `ficha`, `alta` y `edicion` (`{persona_id}`), `busqueda` (sin el texto),
+  `duelo` (`{personas}`), `campana` y `tiempo` (`{seg}`: el tiempo con la pestaña a la vista, de a 5 minutos o al dejarla).
+  Solo ids y tipos. La app junta los eventos y los manda en lote cada 30 s y al ocultar o cerrar la pestaña. Auditoría
+  (solo admin) la muestra por persona y período.
+- **El `radar_uso` de un archivo de S11 no se importa:** medía un navegador, no a una persona, y no se puede atribuir a
+  nadie con certeza.
+- S20 no tiene migración: `config_equipo` y `actividad` ya venían con sus columnas y su RLS desde S16. El seed suma un
+  cuarto usuario sintético (`ficticio.actividad@vonraab.com`, `equipo`) para el E2E de Auditoría.
 
 ## Pasos para el usuario: conectar el proyecto real
 
