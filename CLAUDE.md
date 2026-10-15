@@ -145,7 +145,8 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   entran mientras tanto.
 - **`config_equipo` es una sola fila (S20):** un test que guarda la configuración para ver qué pasa en la pantalla usa
   `configSinGuardar(page)` (`radar.mjs`), que contesta el guardado sin tocar la base; el que sí la guarda cambia un valor
-  que nadie más mira y la deja como estaba. La actividad se cuenta contra lo que había antes del test, y la cola se manda
+  que nadie más mira, la deja como estaba y corre al final, solo (proyecto `config-compartida` de
+  `playwright.config.mjs`). La actividad se cuenta contra lo que había antes del test, y la cola se manda
   con `await enRadar(page, () => vaciarActividad())`.
 
 - Abrir localmente: `npm run dev`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (sin ellas la

@@ -47,3 +47,7 @@ Medio con S19 en "Más": mergear después de S19.
   (`configSinGuardar`). Los de USO de `detalles-uso.spec.mjs` miran `actividadDeSesion()` y `actividadTiempo()`; el de
   "Auditoría muestra las campañas creadas" pasó a `s20-actividad-config.spec.mjs` y el de la fecha local de `USO` se fue
   con `radar_uso`.
+- **Seed:** `config_equipo.cfg` pasó a `{}` (traía `costo_creador: 50000`, que la app no leía hasta S20 y rompía los
+  E2E de scouting) y las noticias de ejemplo tienen la forma que pinta el Home.
+- **Playwright:** el único test que escribe de verdad `config_equipo` (`s20-config-compartida.spec.mjs`) corre en el
+  proyecto `config-compartida`, que depende de `chromium`: al final y solo.
