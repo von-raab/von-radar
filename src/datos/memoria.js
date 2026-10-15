@@ -18,3 +18,11 @@ export const datosCargados = () => {
 
 /** Quién usa el Radar, con qué rol (de `miembros`) y su id de usuario (`id`, el de auth.uid()). */
 export const miembroActual = () => MIEMBRO;
+
+// Lo que el Radar necesita hacer antes de "Salir" (S20: mandar la actividad pendiente mientras todavía hay sesión).
+// arranque.js lo llama sin importar nada del Radar: así lo de la actividad queda en el archivo del Radar.
+let antes = () => Promise.resolve();
+/** @param {() => Promise<any>} f */
+export const antesDeSalir = f => { antes = f; };
+/** Corre lo que el Radar dejó para antes de salir; si falla, se sale igual. */
+export const prepararSalida = () => Promise.resolve().then(() => antes()).catch(() => {});

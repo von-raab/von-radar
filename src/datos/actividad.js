@@ -8,6 +8,7 @@
 // - Sin datos personales: el detalle solo lleva ids y tipos (ver DETALLE). Lo escrito en la búsqueda nunca sale.
 // - Solo un admin lee la actividad (RLS): leerActividad y leerMiembros son para Auditoría.
 import { supabase } from './cliente.js';
+import { antesDeSalir } from './memoria.js';
 
 /** Las claves que puede llevar el detalle de un evento, y qué valor acepta cada una. */
 const ID = v => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
@@ -117,7 +118,9 @@ export const actividadDeSesion = () => COLA.contados();
 export const actividadTiempo = () => COLA.tiempo();
 /** Arranca el envío periódico y el de al ocultar la pestaña. Una sola vez, al montar el Radar. */
 export const iniciarActividad = () => {
-  if (!soltar) soltar = engancharCola(COLA, { doc: document, ventana: window });
+  if (soltar) return;
+  soltar = engancharCola(COLA, { doc: document, ventana: window });
+  antesDeSalir(() => COLA.vaciar({ conTiempo: true }));
 };
 
 /* ---------- Auditoría (solo admin) ---------- */
