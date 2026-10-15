@@ -10,7 +10,7 @@ import { SON, sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
-import { M, B, P, PID, CFG, USO, HOY, erRank, usoGuardar, cpsLeer, cpsGuardar, estadoCamp,
+import { M, B, P, PID, CFG, USO, HOY, erRank, usoGuardar, cpsAgregar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { ciudadesTop } from './creadores.js';
 import { formCalc } from './mas.js';
@@ -201,7 +201,7 @@ export const montarCampanas = () => {
     const cod = slugCamp(cli) + '-' + slugCamp(nom);
     // Si el código ya está tomado no se guarda nada: hay que avisarlo antes de armar el flujo,
     // o la pantalla diría que la campaña se creó cuando no se creó ninguna.
-    if (cpsLeer().some(x => x.id === cod)) {
+    if (todasCampanas().some(x => x.id === cod)) {
       $('flujo').innerHTML = `<div class="vacia">Ya existe una campaña con el código
         <b>${esc(cod)}</b>. Cambia el nombre o el cliente en el paso 1 y vuelve a apretar
         <b>Crear campaña</b>.</div>`;
@@ -229,14 +229,18 @@ export const montarCampanas = () => {
       const pzs = [...SEL.values()];
       const pzIgual = pzs.every(p => p === pzs[0]) ? pzs[0] : null;
 
-      // queda registrada para que aparezca en la vista Campañas
-      const guardadas = cpsLeer();
-      guardadas.unshift({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
+      // queda registrada para que aparezca en la vista Campañas, y se guarda en la base del equipo (S19).
+      // Si la base no la acepta, sale de la lista y se dice acá arriba, además del indicador de guardado.
+      cpsAgregar({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
         desde: HOY, hasta: isoMas(30),
         redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
         perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-        carga: HOY});
-      cpsGuardar(guardadas);
+        carga: HOY}).then(g => {
+        if (g.ok || !$('flujo')) return;
+        $('flujo').insertAdjacentHTML('afterbegin', `<p class="nota aviso-guardado" role="alert">
+          <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(g.error?.message || '')}
+          Revisa la conexión y vuelve a apretar <b>Crear campaña</b>.</p>`);
+      });
       USO.campanas = (USO.campanas || 0) + 1; usoGuardar();
       const chip = (t,k) => `<span class="fchip ${k}">${t}</span>`;
       const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;

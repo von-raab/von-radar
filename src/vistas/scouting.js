@@ -2,15 +2,17 @@
 // y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
 // Todo el cálculo usa nuestros propios benchmarks.
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
-import { store } from '../ui/store.js';
 import { copiarBtn } from '../ui/copiar.js';
+import { guardando, conPausa } from '../ui/guardado.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
-import { P, PID, CFG, alcEsp } from '../estado.js';
+import { mismoBrief } from '../calculo/trabajo.js';
+import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
+import { P, PID, CFG, T, YO, alcEsp } from '../estado.js';
 import { cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 
@@ -21,9 +23,89 @@ export let SC_TRAMOS = new Set();
 // El brief con el que se armó SC_SEL. Si el de la pantalla ya no es ese, la nota deja de
 // desglosar una selección que no le corresponde y pide volver a proponer.
 let SC_BRIEF = null;
-const SC_KEY = 'radar_propuestas';
-const scLeer = () => store.get(SC_KEY, []);
-const scGuardar = l => { store.set(SC_KEY, l); };
+
+/* ---------- las propuestas guardadas (S19: en la base del equipo) ----------
+   SC_LISTA son las propuestas de todo el equipo, la más nueva primero, como llegaron de la base más las
+   que se guardaron en esta sesión. SC_ACTUAL es la que está abierta: desde que se guarda (o se abre), cada
+   cambio al brief o a la selección se guarda solo, 1 s después del último. El guardado exige la versión
+   que se leyó: si alguien guardó antes, la base no cambia nada y se avisa "Alguien más editó esta
+   propuesta", con "Recargar" para traer lo suyo. Nunca se pisa en silencio. */
+const SC_LISTA = [...T.propuestas].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+let SC_ACTUAL = null;
+const scNombre = B2 => [B2.cli || 'Sin cliente', B2.camp].filter(Boolean).join(' · ');
+const scCambios = () => { const B2 = scBrief(); return { nombre: scNombre(B2), brief: B2, seleccion: [...SC_SEL] }; };
+const scIgualA = (x, c) => x.nombre === c.nombre && mismoBrief(x.brief, c.brief) && mismoBrief(x.seleccion, c.seleccion);
+let scEnCurso = null;
+const scGuardarActual = () => {
+  const x = SC_ACTUAL;
+  if (!x || x._conflicto) return Promise.resolve({ ok: true, valor: null });
+  scEnCurso = (async () => {
+    if (x._creando) await x._creando;           // recién guardada: primero tiene que existir
+    if (!x.id || x._conflicto) return { ok: true, valor: null };
+    const c = scCambios();
+    if (scIgualA(x, c)) return { ok: true, valor: x };
+    const r = await guardando(guardarPropuesta(x.id, x.version, c), 'la propuesta');
+    if (r.ok) Object.assign(x, r.valor);
+    else if (r.error?.tipo === 'conflicto') { x._conflicto = true; scAvisoConflicto(x); }
+    return r;
+  })();
+  return scEnCurso;
+};
+const scAutoguardado = conPausa(scGuardarActual, 1000);
+const scProgramarGuardado = () => { if (SC_ACTUAL && !SC_ACTUAL._conflicto) scAutoguardado.programar(); };
+/** Guarda ya lo que esté esperando (lo usan abrir otra propuesta, limpiar y los E2E). */
+export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.resolve({ ok: true, valor: null });
+
+const scAvisoConflicto = x => {
+  $('scConflicto').innerHTML = `<b>Alguien más editó esta propuesta</b> («${esc(x.nombre || 'sin nombre')}»)
+    mientras la tenías abierta. Tus últimos cambios no se guardaron, para no pisar los suyos.
+    <button class="pbtn sec" id="scRecargar">Recargar la propuesta</button>`;
+  $('scConflicto').classList.remove('oculto');
+  $('scRecargar').onclick = async () => {
+    $('scRecargar').disabled = true;
+    try {
+      const fila = await leerPropuesta(x.id);
+      Object.assign(x, fila, { _conflicto: false });
+      $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = '';
+      scAbrirPropuesta(x);
+    } catch (e) {
+      $('scRecargar').disabled = false;
+      $('scConflicto').insertAdjacentHTML('beforeend', `<br><b style="color:var(--bad)">${esc(e.message)}</b>`);
+    }
+  };
+};
+const scPintarActual = () => {
+  const el = $('scActual'); if (!el) return;
+  const x = SC_ACTUAL;
+  el.classList.toggle('oculto', !x);
+  el.innerHTML = x ? `Abierta: <b>${esc(x.nombre || 'Sin cliente')}</b>. Los cambios se guardan solos en la
+    base del equipo; <b>Limpiar</b> para empezar otra.` : '';
+};
+// Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
+export const scAbrirPropuesta = x => {
+  scAutoguardado.ya();
+  const b = x.brief || {};
+  $('scCli').value = b.cli || ''; $('scCamp').value = b.camp || '';
+  $('scPres').value = b.pres || 0; $('scPz').value = b.pz || 1;
+  $('scMin').value = b.min || 0; $('scComuna').value = b.comuna || '';
+  $('scNicho').value = b.nicho || ''; $('scRed').value = b.red || '';
+  $('scSoloDesp').checked = !!b.soloDesp;
+  SC_TRAMOS = new Set(b.tramos || []);
+  document.querySelectorAll('[data-sctramo]').forEach(t =>
+    t.setAttribute('aria-pressed', String(SC_TRAMOS.has(t.dataset.sctramo))));
+  SC_SEL = [...(x.seleccion || [])];
+  SC_ACTUAL = x;
+  if (!x._conflicto) { $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = ''; }
+  // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
+  const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
+  scPintarActual();
+  scPintar();
+};
+/** Las propuestas del equipo de esta sesión (las cargadas y las guardadas acá): las usa "Importar mis datos". */
+export const scPropuestas = () => SC_LISTA;
+// "Seguir donde quedé" (Home): la última propuesta que esta persona guardó.
+export const scUltimaMia = () => SC_LISTA.find(x => x.id && x.updated_by && x.updated_by === YO.id) || null;
+const scQuien = x => x.updated_by && x.updated_by === YO.id ? 'tuya' : 'de otra persona del equipo';
 
 export const scBrief = () => ({
   cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
@@ -96,6 +178,7 @@ export const scPintar = () => {
          llenar por plata, pon el presupuesto y la tarifa de cada uno.`;
   }
   $('scKpis').classList.toggle('oculto', !ps.length);
+  scProgramarGuardado();
   if (!ps.length) {
     $('scSalida').innerHTML = `<div class="vacia">Llena el brief y aprieta
       <b>Proponer creadores</b>.</div>`;
@@ -309,7 +392,9 @@ export const pintarScout = () => { scPintarBrief(); scPintar(); };
 // Los listeners de la vista. main.js lo llama donde estaba este código.
 export const montarScouting = () => {
   $('scProponer').onclick = scProponer;
-  $('scLimpiar').onclick = () => { SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null;
+  $('scLimpiar').onclick = () => { scAutoguardado.ya(); SC_ACTUAL = null; scPintarActual();
+    $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = '';
+    SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null;
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
@@ -317,23 +402,35 @@ export const montarScouting = () => {
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
   };
+  // Guardar crea una propuesta nueva en la base, a nombre de quien la guarda, y la deja abierta: desde
+  // ahí cada cambio se guarda solo. Entra al tiro a la lista; si la base no la acepta, sale y se dice.
   $('scSalvar').onclick = () => {
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
-    const B2 = scBrief();
-    const l = scLeer();
-    l.unshift({...B2, ids: SC_SEL, fecha: new Date().toLocaleDateString('es-CL')});
-    scGuardar(l); sfx('listo');
-    $('scNota').innerHTML = `<b>Guardada.</b> Quedan ${l.length}
-      ${l.length === 1 ? 'propuesta' : 'propuestas'} en este navegador.`;
+    scAutoguardado.ya();
+    const c = scCambios();
+    const x = {...c, version: null, owner: YO.id, updated_by: YO.id, updated_at: new Date().toISOString()};
+    SC_LISTA.unshift(x); SC_ACTUAL = x; scPintarActual();
+    x._creando = guardando(crearPropuestas([c]), 'la propuesta').then(r => {
+      x._creando = null;
+      if (r.ok) { Object.assign(x, r.valor[0]); return r; }
+      const i = SC_LISTA.indexOf(x); if (i >= 0) SC_LISTA.splice(i, 1);
+      if (SC_ACTUAL === x) { SC_ACTUAL = null; scPintarActual(); }
+      $('scNota').innerHTML = `<b style="color:var(--bad)">La propuesta no quedó guardada.</b> ${esc(r.error?.message || '')}`;
+      return r;
+    });
+    sfx('listo');
+    $('scNota').innerHTML = `<b>Guardada</b> en la base del equipo, a tu nombre. Desde ahora los cambios
+      se guardan solos. Hay ${SC_LISTA.length} ${SC_LISTA.length === 1 ? 'propuesta' : 'propuestas'} del equipo.`;
   };
   $('scGuardadas').onclick = () => {
-    const l = scLeer();
+    const l = SC_LISTA;
     $('cmpbox').innerHTML = `
-      ${cabeceraModal('Propuestas guardadas', 'Quedan en este navegador. Al abrir una se vuelve a cargar el brief.')}
+      ${cabeceraModal('Propuestas guardadas', 'Las de todo el equipo, la más nueva primero. Al abrir una se vuelve a cargar el brief.')}
       <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}">
-          <span class="nm"><b>${esc(x.cli || 'Sin cliente')}${x.camp ? ' · '+esc(x.camp) : ''}</b>
-            <span>${x.ids.length} creadores · ${esc(x.fecha)}</span></span>
-          <span class="val"><b>${clpk(x.pres)}</b></span></div>`).join('')
+          <span class="nm"><b>${esc(x.nombre || 'Sin cliente')}</b>
+            <span>${(x.seleccion || []).length} creadores · ${scQuien(x)} ·
+              ${esc(new Date(x.updated_at || Date.now()).toLocaleDateString('es-CL'))}</span></span>
+          <span class="val"><b>${clpk((x.brief || {}).pres)}</b></span></div>`).join('')
         : '<p class="nota">Todavía no hay ninguna guardada.</p>'}</div>`;
     $('cmpw').classList.add('on'); sfx('abrir');
     $('cmpX').onclick = cerrarDuelo;
@@ -342,22 +439,14 @@ export const montarScouting = () => {
     const t = e.target.closest('[data-sctramo]');
     if (t) { const v = t.dataset.sctramo;
       SC_TRAMOS.has(v) ? SC_TRAMOS.delete(v) : SC_TRAMOS.add(v);
-      t.setAttribute('aria-pressed', String(SC_TRAMOS.has(v))); sfx('tick'); return; }
+      t.setAttribute('aria-pressed', String(SC_TRAMOS.has(v))); sfx('tick'); scProgramarGuardado(); return; }
     const q = e.target.closest('[data-scq]');
     if (q) { SC_SEL = SC_SEL.filter(x => x !== q.dataset.scq); sfx('menos'); scPintar(); return; }
     const a = e.target.closest('[data-scabrir]');
-    if (a) { const x = scLeer()[+a.dataset.scabrir]; if (!x) return;
-      $('scCli').value = x.cli || ''; $('scCamp').value = x.camp || '';
-      $('scPres').value = x.pres || 0; $('scPz').value = x.pz || 1;
-      $('scMin').value = x.min || 0; $('scComuna').value = x.comuna || '';
-      $('scNicho').value = x.nicho || ''; $('scRed').value = x.red || '';
-      $('scSoloDesp').checked = !!x.soloDesp;
-      SC_TRAMOS = new Set(x.tramos || []);
-      document.querySelectorAll('[data-sctramo]').forEach(b =>
-        b.setAttribute('aria-pressed', String(SC_TRAMOS.has(b.dataset.sctramo))));
-      SC_SEL = x.ids;
-      // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
-      const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
-      cerrarDuelo(); scPintar(); sfx('listo'); }
+    if (a) { const x = SC_LISTA[+a.dataset.scabrir]; if (!x) return;
+      scAbrirPropuesta(x); cerrarDuelo(); sfx('listo'); }
   });
+  // Un cambio en el brief de una propuesta abierta también se guarda solo.
+  ['scCli','scCamp','scComuna','scNicho','scRed','scMin','scPres','scPz','scSoloDesp'].forEach(id =>
+    $(id).addEventListener('input', scProgramarGuardado));
 };

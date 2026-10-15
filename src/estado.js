@@ -9,14 +9,17 @@
 //   CFG.er_tope = …. Un módulo no puede reasignar lo que importa, así que para reemplazar un
 //   valor entero se llama a la función de acá que lo hace (cfgRestablecer, invalidarFitER), y
 //   una persona nueva entra con agregarPersona, que la suma también al índice PID.
-// - Lo guardado en el navegador se lee y se guarda con las funciones de acá (cfgGuardar,
-//   usoGuardar, cpsLeer y cpsGuardar), que pasan por `store`.
+// - Lo guardado en el navegador se lee y se guarda con las funciones de acá (cfgGuardar y
+//   usoGuardar), que pasan por `store`. Desde S19 el trabajo del equipo (campañas armadas acá,
+//   propuestas, ediciones…) llega de la base en `T` y se guarda con datos/trabajo.js.
 // - Al importarse, este módulo arma el estado con los datos y lo guardado; no toca la página.
 //   Desde S18 los datos vienen de Supabase: arranque.js los carga después del login, los deja en
 //   datos/memoria.js y recién ahí importa main.js (y con él este módulo). Por eso acá ya están.
 //   Lo que pinta o engancha listeners va en el montar…() de cada vista, y main.js los llama en
 //   el orden en que corría ese código cuando todo estaba en main.js.
-import { datosCargados } from './datos/memoria.js';
+import { datosCargados, miembroActual } from './datos/memoria.js';
+import { crearCampanas } from './datos/trabajo.js';
+import { guardando } from './ui/guardado.js';
 import { store } from './ui/store.js';
 import { hoyISO } from './ui/fechas.js';
 import { agruparPersonas, TIER } from './calculo/personas.js';
@@ -29,6 +32,11 @@ import { alcanceEsperado } from './calculo/proyeccion.js';
 // antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
 export const D = datosCargados();
 export const M = D.meta, B = M.bench;
+// El trabajo del equipo tal como lo dejó la base al cargar (datos/adaptador.js, trabajoDe). Las vistas
+// lo cambian por dentro al guardar, así que siempre muestra lo último de esta sesión.
+export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] };
+// Quién usa el Radar (su id es el de auth.uid(): el mismo que la base pone como autor).
+export const YO = miembroActual() || { email: '', rol: 'equipo', nombre: null };
 
 /* ================= UNA PERSONA, UNA PLANTILLA =================
    Las plantillas de un mismo usuario se juntan al cargar (agruparPersonas, en
@@ -131,6 +139,12 @@ let VERSION_P = 0;
 export const versionP = () => VERSION_P;
 export const personasCambiaron = () => { VERSION_P++; };
 export const agregarPersona = p => { P.push(p); PID.set(p.id, p); personasCambiaron(); return p; };
+// La vuelta atrás de un alta que la base no aceptó (S19): sale de P y del índice.
+export const quitarPersona = p => {
+  const i = P.indexOf(p); if (i >= 0) P.splice(i, 1);
+  if (PID.get(p.id) === p) PID.delete(p.id);
+  personasCambiaron();
+};
 
 // Registro de uso local: sin login no hay forma de saber quién es quién, así que se mide el
 // uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.
@@ -139,11 +153,22 @@ export const USO = usoLeer() || {desde: hoyISO(), sesiones: 0,
   vistas: {}, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, seg: 0};
 export const usoGuardar = () => { store.set('radar_uso', USO); };
 
-// Las campañas: las que vienen en la base y las que se arman en el Radar (se guardan en este
-// navegador). Las cuentan el Home y Campañas, y las usan Crear campaña y Reportes.
-const CPS_KEY = 'radar_campanas';
-export const cpsLeer = () => store.get(CPS_KEY, []);
-export const cpsGuardar = l => { store.set(CPS_KEY, l); };
+// Las campañas: las que cargó el importador y las que se arman en el Radar (desde S19 en la base, con su
+// autor). Las cuentan el Home y Campañas, y las usan Crear campaña y Reportes. La más nueva va primero.
+const CPS = [...T.campanas].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+export const cpsLeer = () => CPS;
+/**
+ * Registra una campaña armada en el Radar: entra al tiro a la lista y se guarda en la base. Si la base no
+ * la acepta, sale de la lista y el indicador de guardado dice por qué.
+ * @returns {Promise<import('./ui/guardado.js').Resultado>}
+ */
+export const cpsAgregar = async c => {
+  CPS.unshift(c);
+  const r = await guardando(crearCampanas([c]), 'la campaña');
+  if (r.ok) Object.assign(c, r.valor[0]);
+  else { const i = CPS.indexOf(c); if (i >= 0) CPS.splice(i, 1); }
+  return r;
+};
 // La fecha de hoy real: las campañas que se arman en el Radar nacen hoy y pasan a finalizadas
 // cuando corresponde. M.generado queda solo para el texto "última carga".
 export const HOY = hoyISO();

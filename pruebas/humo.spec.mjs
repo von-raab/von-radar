@@ -27,12 +27,14 @@ const VISTAS = [
 // (local, sintética), que ya guarda una persona por creador: la intención es la misma, que el Radar cargue
 // a todas las personas, contra el conteo que da la base por su cuenta.
 test('el Radar carga a todas las personas de la base, ya fusionadas', async ({ page }) => {
-  const enLaBase = await leerBase('personas?select=id', { contar: true });
+  // Desde S19 los tests dan de alta creadores en la misma base mientras este corre: se cuentan las personas
+  // cargadas por el importador (las altas manuales del equipo se suman y se restan en las dos puntas).
+  const enLaBase = await leerBase('personas?select=id&origen=eq.import', { contar: true });
   expect(enLaBase).toBeGreaterThan(1000);   // el fixture sintético cruza la página de 1.000 de PostgREST
   const errores = await abrirRadar(page);
-  expect(await enRadar(page, () => D.personas.length)).toBe(enLaBase);
-  expect(await enRadar(page, () => P.length)).toBe(enLaBase);
-  expect(await enRadar(page, () => M.n_personas)).toBe(enLaBase);
+  expect(await enRadar(page, () => D.personas.filter(p => !p.manual).length)).toBe(enLaBase);
+  expect(await enRadar(page, () => P.filter(p => !p.manual).length)).toBe(enLaBase);
+  expect(await enRadar(page, () => M.n_personas === P.length)).toBe(true);
   expect(errores).toEqual([]);
 });
 
@@ -67,7 +69,7 @@ test('las funciones internas que usan otros slices existen', async ({ page }) =>
 });
 
 test('lo guardado en localStorage sobrevive a una recarga', async ({ page }) => {
-  // S3 (alta manual) guarda en localStorage, recarga y revisa que el creador siga ahí.
+  // Las preferencias del aparato (tema, sonido, entrada) siguen en localStorage y sobreviven a recargar.
   // abrirRadar no puede romper eso: addInitScript vuelve a correr en cada navegación,
   // incluido page.reload(), así que no debe borrar nada.
   await abrirRadar(page);

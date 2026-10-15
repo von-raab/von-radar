@@ -60,13 +60,13 @@ test('con la contraseña equivocada no entra, avisa y no pide datos', async ({ p
 /* ---------- miembros ---------- */
 
 test('un miembro de equipo entra por la pantalla, ve la app completa y sale', async ({ page }) => {
-  const enLaBase = await leerBase('personas?select=id', { contar: true });
+  const enLaBase = await leerBase('personas?select=id&origen=eq.import', { contar: true });
   const { errores } = await abrirSinSesion(page);
   await entrarPorPantalla(page, USUARIOS.equipo);
   await page.waitForSelector('#hKpis .hk');
   await expect(page.locator('header')).toBeVisible();
   await expect(page.locator('#acceso')).toBeHidden();
-  expect(await enRadar(page, () => P.length)).toBe(enLaBase);
+  expect(await enRadar(page, () => P.filter(p => !p.manual).length)).toBe(enLaBase);
   // la sesión es persistente: sobrevive a recargar
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
@@ -140,7 +140,7 @@ test('si la red falla a mitad de la carga: mensaje, "Reintentar" y nada a medias
   await page.unroute('**/rest/v1/contactos*');
   await page.click('#accReintentar');
   await page.waitForSelector('#hKpis .hk');
-  expect(await enRadar(page, () => P.length)).toBe(await leerBase('personas?select=id', { contar: true }));
+  expect(await enRadar(page, () => P.filter(p => !p.manual).length)).toBe(await leerBase('personas?select=id&origen=eq.import', { contar: true }));
   // sin errores no manejados (el navegador sí anota en la consola la petición cortada: es la falla simulada)
   expect(errores).toEqual([]);
 });

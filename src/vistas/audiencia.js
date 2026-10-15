@@ -1,8 +1,9 @@
 // Análisis de audiencia: el informe de una cuenta (medido y lo que se completa a mano), el
 // selector de creador y el histograma de engagement contra la base. Lo medido sale de P; lo que se
-// completa a mano se guarda por cuenta en este navegador.
+// completa a mano se guarda por cuenta en la base del equipo (cuentas.audiencia_manual, S19).
 import { esc, sinAc, nf, kf, pf, p0, clp, numCL } from '../ui/formato.js';
-import { store } from '../ui/store.js';
+import { guardando } from '../ui/guardado.js';
+import { guardarAudiencia } from '../datos/trabajo.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -10,7 +11,7 @@ import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { ER_BINS, erBin, percentilEmp } from '../calculo/engagement.js';
-import { P, PID, CFG, invalidarFitER } from '../estado.js';
+import { P, PID, CFG, T, invalidarFitER } from '../estado.js';
 import { invalidarUniversos } from './estadistica.js';
 
 const bandera = iso => !iso || iso.length !== 2 ? '' :
@@ -38,9 +39,18 @@ const A_LIS = [
   ['paisesX',  'Países (lista completa)','Argentina, 45\nEspaña, 11\nChile, 9'],
   ['ciudadesX','Ciudades (lista completa)','Buenos Aires, 14\nSantiago, 4\nRosario, 2'],
 ];
-const aKey = k => 'radar_aud_' + k;
-const aLeer = k => store.get(aKey(k), {});
-const aGuardar = (k, d) => { store.set(aKey(k), d); };
+// La clave es `<persona>|<red>`: el análisis es de una cuenta, no de la persona.
+const aLeer = k => T.aud[k] || {};
+// Se ve al tiro y se guarda en la base; si no se puede, vuelve lo de antes y el indicador dice por qué.
+const aGuardar = (k, d) => {
+  const antes = T.aud[k];
+  T.aud[k] = d;
+  const corte = k.lastIndexOf('|');
+  return guardando(guardarAudiencia(k.slice(0, corte), k.slice(corte + 1), d), 'el análisis de audiencia').then(r => {
+    if (!r.ok && T.aud[k] === d) { if (antes) T.aud[k] = antes; else delete T.aud[k]; if (A_ACT?.clave === k) aInforme(); }
+    return r;
+  });
+};
 const aParse = txt => (txt||'').split('\n').map(l => {
     const m = l.match(/^\s*(.+?)\s*[,;:\t]\s*([\d.,]+)\s*%?\s*$/);
     if (m) return [m[1], parseFloat(m[2].replace(',','.'))/100];

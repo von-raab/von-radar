@@ -191,11 +191,9 @@ test('un usuario repetido no se agrega a la primera persona que calce', async ({
   // distintas con el mismo usuario. Agregar a mano tiene que avisar, no elegir una al azar.
   const errores = await abrirRadar(page);
   const u = await enRadar(page, () => P[0].u);
-  await page.evaluate((x) => localStorage.setItem('radar_manuales',
-    JSON.stringify([{ u: x, red: 'INSTA', seg: 9000 }])), u);
-
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  // Un alta manual con ese usuario, como si viniera de la base (desde S19 las altas viven ahí). Se agrega
+  // solo en esta sesión: no se guarda, para no dejarle un repetido a los demás tests.
+  await enRadar(page, (x) => { agregarPersona(prepararPersona(manAPersona({ u: x, red: 'INSTA', seg: 9000 }))); }, u);
   expect(await enRadar(page, (x) => P.filter(p => p.u === x).length, u)).toBe(2);
 
   await page.click('#navScout');
@@ -219,11 +217,9 @@ test('elegir una de las opciones repetidas agrega a esa persona, no a la otra', 
   // TikTok, se reconoce por lo que dice y no por el lugar que ocupa en la lista
   const u = await enRadar(page, () => P.find(p => !p.redes.includes('TIK_TOK')
     && P.filter(x => sinAc(x.u) === sinAc(p.u)).length === 1).u);
-  await page.evaluate((x) => localStorage.setItem('radar_manuales',
-    JSON.stringify([{ u: x, red: 'TIK_TOK', seg: 9000 }])), u);
-
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  // Un alta manual con ese usuario, como si viniera de la base (desde S19 las altas viven ahí). Se agrega
+  // solo en esta sesión: no se guarda, para no dejarle un repetido a los demás tests.
+  await enRadar(page, (x) => { agregarPersona(prepararPersona(manAPersona({ u: x, red: 'TIK_TOK', seg: 9000 }))); }, u);
   await page.click('#navScout');
   await page.waitForSelector('#vScout:not(.oculto)');
   await page.click('#scProponer');
@@ -251,7 +247,7 @@ test('elegir una de las opciones repetidas agrega a esa persona, no a la otra', 
 test('dos usuarios que solo cambian en mayúsculas se ofrecen por separado', async ({ page }) => {
   // La búsqueda no distingue mayúsculas: "ana" y "ANA" son el mismo usuario repetido, y la lista
   // tiene que ofrecer a cada uno con su etiqueta, o elegir cualquiera vuelve a dar "repetido".
-  // El de mayúsculas entra como alta manual guardada antes de cargar, no por el formulario.
+  // El de mayúsculas entra como alta manual en memoria, no por el formulario.
   const errores = await abrirRadar(page);
   // alguien bajo el mínimo de seguidores del brief, para que no esté ya en la propuesta
   const base = await enRadar(page, () => {
@@ -259,11 +255,9 @@ test('dos usuarios que solo cambian en mayúsculas se ofrecen por separado', asy
     return { id: p.id, u: p.u };
   });
   const mayus = base.u.toUpperCase();
-  await page.evaluate((x) => localStorage.setItem('radar_manuales',
-    JSON.stringify([{ u: x, red: 'TIK_TOK', seg: 1000 }])), mayus);
-
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  // Un alta manual con ese usuario, como si viniera de la base (desde S19 las altas viven ahí). Se agrega
+  // solo en esta sesión: no se guarda, para no dejarle un repetido a los demás tests.
+  await enRadar(page, (x) => { agregarPersona(prepararPersona(manAPersona({ u: x, red: 'TIK_TOK', seg: 1000 }))); }, mayus);
   expect(await enRadar(page, (x) => P.filter(p => sinAc(p.u) === x).length, base.u)).toBe(2);
   await page.click('#navScout');
   await page.waitForSelector('#vScout:not(.oculto)');

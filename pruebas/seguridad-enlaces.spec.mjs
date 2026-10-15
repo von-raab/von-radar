@@ -236,7 +236,8 @@ for (const [cual, etiquetas] of [['graf', 2]]) {
 // camino real: el alta a mano de alguien con apóstrofe en el usuario y en el nombre.
 test('8.2 · un apóstrofe en el usuario y en el nombre se ve igual en pantalla', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const USUARIO = "o'higgins", NOMBRE = "Sofía O'Higgins";
+  // con sufijo: desde S19 el alta queda en el Supabase local que comparten los tests
+  const USUARIO = "o'higgins" + Date.now().toString(36), NOMBRE = "Sofía O'Higgins";
   await page.click('#navBusca');
   await page.click('#bAlta');
   await page.fill('#ma_u', USUARIO);

@@ -1,7 +1,9 @@
 // Lo que pone el equipo a mano: la personalidad de cada creador, el alta de un creador que no está
-// en ninguna planilla y el editor de la plantilla. Todo se guarda en este navegador.
+// en ninguna planilla y el editor de la plantilla. Desde S19 todo se guarda en la base del equipo
+// (datos/trabajo.js), firmado con quién lo hizo y cuándo: lo ve el resto al recargar.
 import { esc, pf } from '../ui/formato.js';
-import { store } from '../ui/store.js';
+import { guardando } from '../ui/guardado.js';
+import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad } from '../datos/trabajo.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
@@ -10,7 +12,7 @@ import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
-import { P, PID, CFG, F, USO, usoGuardar, prepararPersona, agregarPersona,
+import { P, PID, CFG, F, USO, T, YO, usoGuardar, prepararPersona, agregarPersona, quitarPersona,
   personasCambiaron } from '../estado.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir } from './ficha.js';
@@ -18,18 +20,22 @@ import { cerrarDuelo } from './duelo.js';
 
 /* ================= PERSONALIDAD Y ALTA MANUAL ================= */
 // La personalidad no viene en ningún export: la pone el equipo, que es quien conoce al creador.
-// Se guarda en este navegador por ahora; cuando haya backend, viaja igual.
+// Vive en personas.personalidad (S19): la ve todo el equipo.
 const PERS_OPC = ['Carismático','Serio','Gracioso','Elegante','Cercano','Provocador','Educativo',
   'Deportista','Familiar','Aspiracional','Auténtico','Técnico','Sofisticado','Irreverente'];
-const persLeer = () => store.get('radar_pers', {});
-let PERS = persLeer();
-const persGuardar = () => { store.set('radar_pers', PERS); };
+const PERS = T.pers;
 export const persDe = id => PERS[id] || [];
+const persPoner = (id, l) => { if (l.length) PERS[id] = l; else delete PERS[id]; };
+// Cambia en pantalla al tiro y se guarda; si la base no lo acepta, vuelve a como estaba y el indicador
+// de guardado dice por qué. Devuelve el resultado del guardado.
 export const persToggle = (id, v) => {
-  const l = persDe(id);
-  PERS[id] = l.includes(v) ? l.filter(x => x !== v) : [...l, v];
-  if (!PERS[id].length) delete PERS[id];
-  persGuardar();
+  const antes = persDe(id);
+  const l = antes.includes(v) ? antes.filter(x => x !== v) : [...antes, v];
+  persPoner(id, l);
+  return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
+    if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
+    return r;
+  });
 };
 export const persChips = (p, editable) => `<div class="perschips">
   ${(editable ? PERS_OPC : persDe(p.id)).map(v => {
@@ -51,8 +57,6 @@ const MAN_CAMPOS = [
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
   ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number'],
 ];
-export const manLeer = () => store.get('radar_manuales', []);
-const manGuardar = l => { store.set('radar_manuales', l); };
 const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
                   YOUTUBE: u => `https://www.youtube.com/@${u}`,
@@ -102,49 +106,11 @@ export const manAPersona = m => {
     labels: null, d_seg: null, d_er: null,
     marcas: [], clientes: [], hist: [], top_posts: [], contacto};
 };
-// Hasta S3 el engagement del alta y el del editor eran campos numéricos con la regla "sobre 1 es
-// %, hasta 1 es fracción": un "0.05" guardado se veía como 5 %. Ahora se leen siempre en %, así que
-// lo guardado antes se reescribe una sola vez como el % que el equipo veía en pantalla ("0.8", que
-// se veía como 80 %, queda en 80 y sigue a revisar). Corre antes de enchufar los manuales y de que
-// el editor lea sus ediciones.
-const migrarErV2 = () => {
-  // La marca va primero: si no se puede escribir (cuota llena), no se migra nada y se reintenta en
-  // la próxima carga. Al revés, un fallo a medias dejaría datos migrados sin marca y la carga
-  // siguiente los volvería a multiplicar ("0.008" → "0.8" → "80"). Un fallo después de la marca a
-  // lo más deja algún valor viejo sin migrar, pero ninguno multiplicado dos veces.
-  try {
-    if (localStorage.getItem('radar_er_v2') !== null) return;
-    localStorage.setItem('radar_er_v2', '1');
-  } catch { return; }
-  // Solo se convierte lo que tiene la forma que guardaba el campo numérico viejo: dígitos con punto
-  // decimal y, a lo más, notación científica. Lo que trae coma o % ya se escribió con la regla
-  // nueva, y lo vacío o lo que no es un número queda como estaba.
-  const aPct = t => { const s = String(t).trim();
-    if (!/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return t;
-    const v = parseFloat(s);
-    return isFinite(v) ? String(+(v <= 1 ? v*100 : v).toPrecision(12)) : t; };
-  try {
-    const man = manLeer();
-    if (man.some(m => m.er)) {
-      man.forEach(m => { if (m.er) m.er = aPct(m.er); });
-      localStorage.setItem('radar_manuales', JSON.stringify(man));
-    }
-  } catch {}
-  try {
-    const ed = JSON.parse(localStorage.getItem('radar_edits') || '{}') || {};
-    const conEr = Object.keys(ed).filter(id => ed[id] && ed[id].erpct);
-    if (conEr.length) {
-      conEr.forEach(id => { ed[id].erpct = aPct(ed[id].erpct); });
-      localStorage.setItem('radar_edits', JSON.stringify(ed));
-    }
-  } catch {}
-};
-
 export const abrirAlta = () => {
   $('cmpbox').innerHTML = `
     ${cabeceraModal('Agregar creador a mano', `Para el que llegó por Instagram, por un contacto o por scouting de la calle,
-        y todavía no está en ninguna planilla. Queda guardado en este navegador y se puede
-        exportar para subirlo a la base.`)}
+        y todavía no está en ninguna planilla. Queda en la base del equipo, a tu nombre: lo ve el
+        resto al recargar.`)}
     <div class="nfobody">
       <div class="campos alta">
         ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo]) => `<label>
@@ -191,10 +157,16 @@ export const abrirAlta = () => {
     if (P.some(p => normU0(p.u) === nu || (p.cuentas || []).some(c => normU0(c.u) === nu))) {
       $('maAviso').innerHTML =
       `<b style="color:var(--bad)">Ya existe <i>${esc(u)}</i> en la base.</b> Búscalo en Creadores y complétalo ahí.`; return; }
-    const lista = manLeer(); lista.push(m); manGuardar(lista);
-    const p = prepararPersona(manAPersona(m));
-    if (elegidas.size) { PERS[p.id] = [...elegidas]; persGuardar(); }
-    agregarPersona(p);
+    // Las filas salen antes de preparar a la persona (prepararPersona le suma derivados que no se guardan).
+    const p = manAPersona(m);
+    const filas = filasAlta(p);
+    if (elegidas.size) { filas.persona.personalidad = [...elegidas]; PERS[p.id] = [...elegidas]; }
+    agregarPersona(prepararPersona(p));
+    // Entra al tiro y se guarda en la base. Si no se puede, sale de la lista y el indicador dice por qué.
+    guardando(guardarAltas([filas]), 'el alta de ' + u).then(r => {
+      if (r.ok) return;
+      quitarPersona(p); delete PERS[p.id]; render();
+    });
     USO.altas = (USO.altas||0) + 1; usoGuardar();
     cerrarDuelo(); sfx('listo');
     F.q = u; $('q').value = u; primeraPagina(); render();
@@ -204,13 +176,22 @@ export const abrirAlta = () => {
 
 /* ================= EDITAR LA PLANTILLA ================= */
 // El equipo conoce cosas que ningún export trae: la foto, el nombre real, el celular, la tarifa.
-// Acá puede completarlas o corregirlas sin tocar la base. Lo editado a mano gana sobre lo cargado
+// Acá puede completarlas o corregirlas sin tocar lo cargado. Lo editado a mano gana sobre lo cargado
 // y queda marcado, para que después se pueda distinguir qué es medido y qué es de la casa.
-export const editLeer = () => store.get('radar_edits', {});
-// Se lee al montar (montarAltaEditor): antes tiene que correr la migración del engagement.
-export let EDITS = {};
-const editPeso = () => (store.getTexto('radar_edits') || '').length;
-const editGuardar = () => store.set('radar_edits', EDITS);   // false con la cuota llena
+// Desde S19 cada cambio es una fila de `ediciones` (historial, con autor y fecha); EDITS es lo vigente:
+// la última edición de cada campo, por persona.
+export const EDITS = T.ediciones;
+export const editLeer = () => EDITS;
+// Lo que cambió entre dos versiones de lo editado: una fila por campo, null = "volver a lo de la base".
+const editFilas = (id, antes = {}, nuevo = {}) => [...new Set([...Object.keys(antes), ...Object.keys(nuevo)])]
+  .filter(k => String(antes[k] ?? '') !== String(nuevo[k] ?? ''))
+  .map(campo => ({ persona_id: id, campo, valor: nuevo[campo] ?? null }));
+// Quién tocó la plantilla por última vez y cuándo, dicho para la pantalla.
+const editFirma = id => {
+  const f = T.firmas[id]; if (!f) return '';
+  const cuando = new Date(f.fecha).toLocaleDateString('es-CL');
+  return `Última edición: <b>${esc(cuando)}</b>, ${f.autor && f.autor === YO.id ? 'tuya' : 'de otra persona del equipo'}.`;
+};
 const ED_CAMPOS = [
   ['nom',       'Nombre real',            'texto',  'Nombre y apellido'],
   ['u',         'Usuario que se muestra', 'texto',  'sin el @'],
@@ -289,40 +270,9 @@ export const aplicarEdit = p => {
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
 };
-// Las personas fusionadas heredan un solo id. Lo que el equipo guardó con el id de la otra red
-// (ediciones, personalidad, análisis de audiencia, propuestas) se migra una vez al id vigente.
-const migrarIdsFundidos = () => {
-  const mapa = {};
-  P.forEach(p => (p.ids || []).forEach(id => { if (id !== p.id) mapa[id] = p.id; }));
-  const viejos = Object.keys(mapa); if (!viejos.length) return;
-  let e = false, pr = false;
-  viejos.forEach(v => {
-    const n = mapa[v];
-    if (EDITS[v]) { EDITS[n] = Object.assign({}, EDITS[v], EDITS[n] || {}); delete EDITS[v]; e = true; }
-    if (PERS[v])  { PERS[n] = [...new Set([...(PERS[v] || []), ...(PERS[n] || [])])]; delete PERS[v]; pr = true; }
-  });
-  try {
-    if (e) localStorage.setItem('radar_edits', JSON.stringify(EDITS));
-    if (pr) localStorage.setItem('radar_pers', JSON.stringify(PERS));
-    // Análisis de audiencia: radar_aud_<id>|<red>. Las claves se juntan antes de tocar nada:
-    // guardar y borrar mientras se recorre localStorage por índice se salta claves.
-    Object.keys(localStorage).filter(k => k.startsWith('radar_aud_')).forEach(k => {
-      const [id, red] = k.slice(10).split('|'); if (!mapa[id]) return;
-      const nk = 'radar_aud_' + mapa[id] + '|' + red;
-      if (!localStorage.getItem(nk)) localStorage.setItem(nk, localStorage.getItem(k));
-      localStorage.removeItem(k);
-    });
-    // propuestas: listas de ids
-    const props = JSON.parse(localStorage.getItem('radar_propuestas') || '[]');
-    let tocado = false;
-    props.forEach(x => { if (Array.isArray(x.ids)) x.ids = x.ids.map(id => { if (mapa[id]) { tocado = true; return mapa[id]; } return id; }); });
-    if (tocado) localStorage.setItem('radar_propuestas', JSON.stringify(props));
-  } catch {}
-};
-
 // ---------- redimensionar la foto en el navegador ----------
-// Una foto de teléfono son 3 MB y el almacenamiento del navegador tiene 5. Se recorta a
-// cuadrado y se baja a 256 px antes de guardarla: quedan unos 10 KB por creador.
+// Una foto de teléfono son 3 MB. Se recorta a cuadrado y se baja a 256 px antes de guardarla:
+// quedan unos 10 KB por creador. (S21 la lleva a Storage; hasta entonces va como una edición más.)
 const fotoAData = archivo => new Promise((res, rej) => {
   const fr = new FileReader();
   fr.onerror = () => rej(new Error('no se pudo leer el archivo'));
@@ -361,7 +311,7 @@ export const abrirEditor = id => {
         <div class="edfbtns">
           <span class="eyebrow">Foto</span>
           <p class="nota" style="margin:4px 0 9px">Se recorta a cuadrado y se guarda a 256 px,
-            unos 10 KB. Queda en este navegador.</p>
+            unos 10 KB. Queda en la base del equipo.</p>
           <div class="fbtns">
             <label class="pbtn sec" style="cursor:pointer">Elegir imagen
               <input type="file" id="edFoto" accept="image/*" style="display:none"></label>
@@ -394,10 +344,8 @@ export const abrirEditor = id => {
         <button class="pbtn sec" id="edCancelar">Cancelar</button>
         ${Object.keys(e).length ? '<button class="pbtn sec" id="edBorrar">Borrar todo lo editado</button>' : ''}
       </div>
-      <p class="nota" style="margin:14px 0 0">Guardado en este navegador:
-        <b>${Math.round(editPeso()/1024)} KB</b> de unos 5.000 disponibles ·
-        ${Object.keys(EDITS).length} ${Object.keys(EDITS).length === 1 ? 'plantilla editada' : 'plantillas editadas'}.
-        Cuando la plataforma tenga cuentas, esto se comparte con el equipo.</p>
+      <p class="nota" style="margin:14px 0 0">Se guarda en la base del equipo, a tu nombre y con la
+        fecha: lo ve el resto al recargar. ${editFirma(id)}</p>
     </div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
@@ -420,10 +368,12 @@ export const abrirEditor = id => {
     $('edPrev').innerHTML = `<span class="ini">${esc(p.ini)}</span>`;
     $('edFotoMsg').textContent = 'La foto se quita al guardar.'; sfx('menos'); };
   const bb = $('edBorrar');
-  if (bb) bb.onclick = () => {
-    delete EDITS[id]; editGuardar();
+  if (bb) bb.onclick = async () => {
+    bb.disabled = true;
+    const r = await guardando(guardarEdiciones(editFilas(id, e, {})), 'lo editado');
+    if (!r.ok) { bb.disabled = false;
+      $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`; return; }
     sfx('menos'); cerrarDuelo();
-    $('edAviso') && ($('edAviso').textContent = '');
     location.reload();   // lo más honesto: los derivados vuelven a su valor original
   };
   $('edGuardar').onclick = () => {
@@ -443,19 +393,19 @@ export const abrirEditor = id => {
     if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
     if (nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
     const antes = EDITS[id];
-    // Si no quedó ningún campo, no hay nada editado: se borra la edición en vez de guardar solo
-    // la fecha, que dejaría a la persona contada como editada y con "Borrar todo lo editado".
-    if (Object.keys(nuevo).length) {
-      nuevo.fecha = new Date().toLocaleDateString('es-CL');
-      EDITS[id] = nuevo;
-    } else delete EDITS[id];
-    if (!editGuardar()) {
-      EDITS[id] = antes;
-      $('edAviso').innerHTML = `<b style="color:var(--bad)">No cabe en el navegador.</b>
-        El almacenamiento local está lleno. Quita fotos de otras plantillas o exporta lo editado
-        antes de seguir.`;
-      return;
-    }
+    // Si no quedó ningún campo, no hay nada editado: se borra la edición (cada campo vuelve a lo de la
+    // base) en vez de dejar a la persona contada como editada y con "Borrar todo lo editado".
+    if (Object.keys(nuevo).length) EDITS[id] = nuevo;
+    else delete EDITS[id];
+    // Se ve al tiro y se guarda en la base: una fila por campo que cambió. Si la base no lo acepta,
+    // vuelve lo de antes y el indicador de guardado dice por qué.
+    const filas = editFilas(id, antes, nuevo);
+    if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u).then(r => {
+      if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() }; return; }
+      if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
+      if (antes) EDITS[id] = antes; else delete EDITS[id];
+      aplicarEdit(p); render();
+    });
     aplicarEdit(p);
     USO.edits = (USO.edits||0) + 1; usoGuardar();
     cerrarDuelo(); sfx('listo');
@@ -464,22 +414,19 @@ export const abrirEditor = id => {
   };
 };
 
-// Lo guardado entra a P en el orden de siempre: se migra el engagement viejo, entran los
-// manuales, se leen las ediciones, se migran los ids de las fusionadas y se aplican las
-// ediciones. main.js lo monta antes que Crear campaña, que ya ve a P completo.
+// Las altas manuales ya llegan en P desde la base (son personas con origen 'manual'); acá se aplican
+// las ediciones vigentes. La regla vieja del engagement (radar_er_v2) y el paso de ids de personas
+// fundidas ahora corren al importar lo de antes (calculo/trabajo.js). main.js lo monta antes que
+// Crear campaña, que ya ve a P completo.
 export const montarAltaEditor = () => {
   $('bAlta').onclick = () => { sfx('abrir'); abrirAlta(); };
-  migrarErV2();
-  // los manuales se enchufan a la base al arrancar
-  manLeer().forEach(m => { if (!P.some(p => p.id === 'man:' + (m.u||'').replace(/^@/,''))) agregarPersona(prepararPersona(manAPersona(m))); });
-  EDITS = editLeer();
-  migrarIdsFundidos();
   P.forEach(aplicarEdit);
   acciones({
     // las etiquetas de personalidad de la ficha
-    personalidad: el => { persToggle(el.dataset.pers, el.dataset.v);
-      const on = persDe(el.dataset.pers).includes(el.dataset.v);
-      el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
-      sfx('tick'); render(); },
+    personalidad: el => {
+      const pinta = () => { const on = persDe(el.dataset.pers).includes(el.dataset.v);
+        el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)); };
+      persToggle(el.dataset.pers, el.dataset.v).then(r => { if (!r.ok) pinta(); });
+      pinta(); sfx('tick'); render(); },
   });
 };

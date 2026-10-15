@@ -11,9 +11,31 @@ import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js'
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { P, M, CFG, F, todasCampanas, estadoCamp } from '../estado.js';
+import { P, M, CFG, F, YO, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
+import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
+
+/* ================= SEGUIR DONDE QUEDÉ (S19) =================
+   Al entrar, lo último que esta persona guardó en la base: una propuesta de scouting o una campaña
+   armada en el Radar (la más reciente de las dos por updated_at, firmada con su id). */
+const ultimoMio = () => {
+  const prop = scUltimaMia();
+  const camp = cpsLeer().find(c => c.updated_by && c.updated_by === YO.id) || null;
+  const cuando = x => String(x?.updated_at || '');
+  if (!prop && !camp) return null;
+  return cuando(prop) >= cuando(camp)
+    ? { tipo: 'propuesta', x: prop, nombre: prop.nombre || 'Sin cliente', que: 'la propuesta de scouting' }
+    : { tipo: 'campana', x: camp, nombre: camp.nombre, que: 'la campaña' };
+};
+const pintarSeguir = () => {
+  const u = ultimoMio(), el = $('hSeguir');
+  el.classList.toggle('oculto', !u);
+  if (!u) { el.innerHTML = ''; return; }
+  const fecha = u.x.updated_at ? new Date(u.x.updated_at).toLocaleDateString('es-CL') : '';
+  el.innerHTML = `<span>Seguir donde quedaste: ${u.que} <b>${esc(u.nombre)}</b>${fecha ? `, guardada el ${esc(fecha)}` : ''}.</span>
+    <button class="pbtn sec" data-accion="seguir">Abrir</button>`;
+};
 
 /* ================= HOME ================= */
 export const homeTot = () => {
@@ -32,6 +54,7 @@ const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-
   <span class="val"><b>${valor}</b>${sub || ''}</span></div>`;
 
 export const pintarHome = () => {
+  pintarSeguir();
   const T = homeTot();
   const dg = (v) => { // variación agregada: real si existe, demo si no
     const reales = P.map(p => p.d_seg).filter(x => x != null);
@@ -291,6 +314,13 @@ export const montarHome = () => {
   marcada como tal — no un dato.
   <br>Clic en cualquier fila abre su plantilla.`;
   acciones({
+    // "Seguir donde quedé": abre la propuesta en Scouting, o la lista de Campañas
+    seguir: () => {
+      const u = ultimoMio(); if (!u) return;
+      sfx('nav');
+      if (u.tipo === 'propuesta') { irA('scout'); scAbrirPropuesta(u.x); }
+      else irA('camps');
+    },
     // la ✕ de una noticia y "＋ Publicar una noticia"
     'borrar-noticia': el => { const l = notiLeer(); l.splice(+el.dataset.notiq, 1); notiGuardar(l);
       sfx('menos'); pintarNoti(); },

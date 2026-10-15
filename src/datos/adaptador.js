@@ -12,7 +12,7 @@ import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
 
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
- *   piezas: any[], despachos: any[], config_equipo: any[]}} Filas
+ *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[]}} Filas
  */
 
 /* ---------- helpers ---------- */
@@ -109,14 +109,46 @@ const despachosDe = filas => {
   };
 };
 
+/* ---------- el trabajo del equipo (S19) ---------- */
+// Lo que antes vivía en el almacenamiento de cada navegador, ahora leído de la base con la forma que usan
+// las vistas: las ediciones vigentes por persona (la última de cada campo; un valor null es "lo borró"),
+// quién tocó cada plantilla por última vez, la personalidad, la audiencia manual por cuenta
+// (`<persona>|<red>`), las campañas armadas en el Radar y las propuestas de scouting con su versión.
+const trabajoDe = filas => {
+  const ediciones = {}, firmas = {};
+  [...(filas.ediciones || [])].sort((a, b) => a.id - b.id).forEach(e => {
+    const actual = ediciones[e.persona_id] || (ediciones[e.persona_id] = {});
+    if (e.valor === null || e.valor === undefined) delete actual[e.campo];
+    else actual[e.campo] = e.valor;
+    firmas[e.persona_id] = { autor: e.autor ?? null, fecha: e.creado };
+  });
+  Object.keys(ediciones).forEach(id => { if (!Object.keys(ediciones[id]).length) delete ediciones[id]; });
+  const pers = {};
+  (filas.personas || []).forEach(f => { if (Array.isArray(f.personalidad) && f.personalidad.length) pers[f.id] = f.personalidad; });
+  const aud = {};
+  (filas.cuentas || []).forEach(c => {
+    if (c.audiencia_manual && Object.keys(c.audiencia_manual).length) aud[c.persona_id + '|' + c.red] = c.audiencia_manual;
+  });
+  const campanas = (filas.campanas || []).filter(c => c.origen === 'radar').map(c => ({
+    ...campanaDe(c), version: c.version ?? 1, updated_at: c.updated_at ?? null,
+    created_by: c.created_by ?? null, updated_by: c.updated_by ?? null,
+  }));
+  const propuestas = (filas.propuestas || []).map(x => ({ ...x }));
+  return { ediciones, firmas, pers, aud, campanas, propuestas };
+};
+
 /**
  * Las filas de la base → `{meta, personas}` con la forma del JSON de antes.
  * @param {Filas} filas
- * @returns {{meta: any, personas: any[]}}
+ * Desde S19 trae también `trabajo`: lo que el equipo guarda en la base (ver trabajoDe).
+ * @returns {{meta: any, personas: any[], trabajo: ReturnType<typeof trabajoDe>}}
  */
 export const adaptar = filas => {
-  const campanas = (filas.campanas || []).map(campanaDe);
-  const campPorId = new Map(campanas.map(c => [c.id, c]));
+  // Las campañas armadas en el Radar van en `trabajo`, no entre las cargadas (meta.campanas). Igual
+  // cuentan para la historia de cada persona y para las fuentes: ahí van todas.
+  const todas = (filas.campanas || []).map(campanaDe);
+  const campanas = todas.filter((c, i) => filas.campanas[i].origen !== 'radar');
+  const campPorId = new Map(todas.map(c => [c.id, c]));
   const cuentasPor = agrupar(filas.cuentas, c => c.persona_id);
   const contactoPor = new Map((filas.contactos || []).map(k => [k.persona_id, k]));
   const histPor = agrupar((filas.campana_creadores || []).filter(f => campPorId.has(f.campana_id)), f => f.persona_id);
@@ -134,6 +166,7 @@ export const adaptar = filas => {
     if (er !== null) p.er = er;
     if (f.comuna !== null && f.comuna !== undefined) p.comuna = f.comuna;
     p.cuentas = (cuentasPor.get(f.id) || []).map(cuentaDe);
+    if (f.origen === 'manual') p.manual = 1;
     if (!p.ini) p.ini = iniciales(f.usuario);
     if (!Array.isArray(p.redes)) p.redes = [...new Set(p.cuentas.map(c => c.red))];
     if (!p.tramo_lbl) p.tramo_lbl = String(TRAMO_LBL[p.tramo] || p.tramo || '').toUpperCase();
@@ -154,7 +187,7 @@ export const adaptar = filas => {
 
   /* ---------- lo que el JSON traía calculado en meta ---------- */
   const bench = (filas.config_equipo || [])[0]?.bench || {};
-  const base = campanas.find(c => c.nombre === bench.campana_base) || campanas.find(c => c.id === bench.campana_base);
+  const base = todas.find(c => c.nombre === bench.campana_base) || todas.find(c => c.id === bench.campana_base);
 
   // Eficiencia por tramo en la campaña base: invitados, cuántos publicaron, piezas, impresiones y EMV.
   const enBase = base ? (filas.campana_creadores || []).filter(f => f.campana_id === base.id) : [];
@@ -187,7 +220,7 @@ export const adaptar = filas => {
 
   const despachos = despachosDe(filas.despachos);
   const fuentes = [
-    ...campanas.filter(c => c.archivo).map(c => ({
+    ...todas.filter(c => c.archivo).map(c => ({
       archivo: c.archivo,
       tipo: c.tipo === 'pool_scouting' ? 'Export Lefty · pool de scouting' : 'Export Lefty · campaña',
       fecha_carga: c.carga || '' })),
@@ -197,7 +230,7 @@ export const adaptar = filas => {
   // "Última carga": lo más nuevo que hay en la base (una persona actualizada o una campaña cargada).
   const fechas = [
     ...(filas.personas || []).map(f => String(f.updated_at || '').slice(0, 10)),
-    ...campanas.map(c => String(c.carga || '').slice(0, 10)),
+    ...todas.map(c => String(c.carga || '').slice(0, 10)),
   ].filter(Boolean).sort();
 
   const meta = {
@@ -213,5 +246,5 @@ export const adaptar = filas => {
     fuentes,
     despachos,
   };
-  return { meta, personas };
+  return { meta, personas, trabajo: trabajoDe(filas) };
 };

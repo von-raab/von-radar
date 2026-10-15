@@ -16,7 +16,7 @@ const CLAVE_PUBLICA = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 /** Si el build trae la URL y la publishable key. Sin ellas no hay login posible. */
 export const configurado = Boolean(URL_SUPABASE && CLAVE_PUBLICA);
 
-// Dónde guarda supabase-js la sesión en localStorage. Con un nombre fijo (y no el que arma con el
+// Dónde guarda supabase-js la sesión en el navegador. Con un nombre fijo (y no el que arma con el
 // dominio del proyecto) los E2E saben dónde dejar la sesión de prueba (pruebas/sesiones.mjs).
 export const CLAVE_SESION = 'radar-sesion';
 

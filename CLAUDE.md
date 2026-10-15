@@ -17,12 +17,12 @@ todas ahí:
 |---|---|
 | `index.html` | Solo el esqueleto: `<head>` (fuentes de Google y `src/estilos/radar.css`), la pantalla de acceso `#acceso` (S18) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más. `<body class="bloqueado">` deja ver solo `#acceso` hasta que hay datos |
 | `src/arranque.js` | **La entrada (S18)**: login, "¿Olvidaste tu contraseña?", contraseña nueva, "No tienes acceso", la carga con progreso, error y "Reintentar", y "Salir". Con sesión, membresía y datos en memoria importa `main.js` (que queda en su propio archivo del build) |
-| `src/datos/` | **La única capa que habla con Supabase (S18)**. `cliente.js` (el único que importa supabase-js, lo exige ESLint; solo la publishable key), `sesion.js` (entrar, salir, recuperar, `miMembresia`), `cargar.js` (todas las tablas paginadas, todo o nada, 15 s), `adaptador.js` (filas → el `{meta, personas}` de siempre, puro y con test) y `memoria.js` (donde quedan los datos hasta que `estado.js` los toma) |
+| `src/datos/` | **La única capa que habla con Supabase (S18)**. `cliente.js` (el único que importa supabase-js, lo exige ESLint; solo la publishable key), `sesion.js` (entrar, salir, recuperar, `miMembresia`), `cargar.js` (todas las tablas paginadas, todo o nada, 15 s), `adaptador.js` (filas → el `{meta, personas, trabajo}` de siempre, puro y con test), `memoria.js` (donde quedan los datos y quién entró hasta que `estado.js` los toma) y `trabajo.js` (S19: guarda el trabajo del equipo —altas, ediciones, personalidad, audiencia, campañas, propuestas— y lanza `ErrorGuardado` con su `tipo`; las propuestas se guardan con la versión leída) |
 | `src/main.js` | El arranque de las vistas, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada (~300 líneas), como **un módulo ES**. Importa de `estado.js`, `vistas/`, `calculo/` y `ui/`, y llama al `montar…()` de cada vista en el orden del arranque |
 | `src/estado.js` | El **estado compartido**, con exportaciones explícitas: `D` (JSON crudo), `M`, `B`, `P` (personas ya fusionadas), `PID` (índice por id), `CFG` (con `CFG_DEF`, `cfgGuardar`, `cfgRestablecer`…), `F` (filtros de la búsqueda), `USO` (`usoGuardar`), `recalcER`, `fitER` (con su caché e `invalidarFitER`), `alcEsp`, `prepararPersona`, `agregarPersona` y las campañas (`cpsLeer`, `todasCampanas`, `estadoCamp`…). El comentario de arriba explica el patrón |
 | `src/vistas/` | Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla): `home.js`, `creadores.js` (búsqueda, grilla, `carta`, `badges`), `ficha.js`, `duelo.js` (comparar y el modal `#cmpw`, `cerrarDuelo`), `alta-editor.js`, `campanas.js` (lista y Crear campaña), `audiencia.js` (informe, `erBase`, `invalidarCachesER`), `estadistica.js` (`VARS`, `universo` con caché, `pintarEst`, el panel "?"), `scouting.js`, `reportes.js`, `mas.js` (configuración, fórmulas, glosario, auditoría, despacho y exportar datos) y `kalai.js` (tutorial y preguntas) |
-| `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `personas.js` (`agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`), `formulas.js` (`FORMULAS`, `evaluar`) y `rut.js` (`rutValido`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
-| `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
+| `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `personas.js` (`agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `trabajo.js` (S19: leer el archivo de "Exportar mis datos", la regla `radar_er_v2` y el plan de "Importar mis datos" sin duplicados), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`), `formulas.js` (`FORMULAS`, `evaluar`) y `rut.js` (`rutValido`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
+| `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`; desde S19 solo preferencias del aparato y lo que S20 todavía no sube), `guardado.js` (S19: el indicador "Guardando… / Guardado / Sin conexión" de la barra, `guardando(promesa, 'qué')`, `guardadosPendientes()` y `conPausa`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
 | `src/datos/datos.json` | **Una sola línea de ~3 MB**: `{meta, personas[6513]}`. Desde S18 **no entra al bundle**: solo lo leen el importador y algunos tests (hasta S23). `D` sale de la base: `{meta, personas}` armado por `datos/adaptador.js`, con las personas ya fusionadas |
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~770 KB), una por línea |
@@ -62,8 +62,14 @@ comentario de sección**, nunca solo por número de línea.
   acentos), `hoyISO` (fecha local), `sfx` (sonido, en `ui/sonido.js`), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`,
   `copiarBtn` (botones de "Copiar") y `cabeceraModal` (la cabecera `.nfotop` con su ✕).
 - Todo acceso a `localStorage` pasa por `store` (`src/ui/store.js`): `store.get(clave, porDefecto)` y
-  `store.set(clave, valor)` guardan JSON; `store.getTexto` y `store.setTexto`, el texto tal cual. Ya traen el
-  `try/catch` (puede fallar en modo privado, con los datos del sitio bloqueados o con la cuota llena).
+  `store.set(clave, valor)` guardan JSON; `store.getTexto` y `store.setTexto`, el texto tal cual; `store.claves()`,
+  la lista. Ya traen el `try/catch` (puede fallar en modo privado, con los datos del sitio bloqueados o con la cuota
+  llena). Un test revisa que `localStorage` no aparezca en ningún otro archivo de `src/`.
+- **El trabajo del equipo no va al navegador (S19):** se guarda en Supabase con `datos/trabajo.js`, y cada guardado pasa
+  por `guardando(promesa, 'la propuesta')` (`ui/guardado.js`), que lo muestra en la barra y devuelve `{ok, valor}` o
+  `{ok: false, error}` sin lanzar. Lo normal es mostrar el cambio al tiro y, si la base no lo acepta, volver atrás.
+  Autor y fecha los pone la base: nunca se mandan desde el cliente. Lo cargado está en `T` (`estado.js`) y quién entró
+  en `YO` (con su `id`, el de `auth.uid()`).
 - `src/calculo/` es lógica pura: no importa de `ui/`, `vistas/`, `datos/` ni `main.js`, no toca el DOM ni el
   navegador y recibe por parámetro lo que necesite (por ejemplo `erOkDe(p, CFG)`). ESLint lo revisa. Cada
   función pública lleva su tipo JSDoc y su test en el `.test.js` de al lado. `checkJs` lo usa el editor; para
@@ -123,7 +129,14 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - **Sesiones:** el `globalSetup` entra una vez por rol (`equipo`, `admin`, `sinacceso`) y `abrirRadar(page, {rol})`
   deja esa sesión en localStorage (`radar-sesion`) antes de abrir; por defecto, `equipo`. `ponerSesion(page, rol)` hace
   solo eso, para tests que abren la página a su manera. `leerBase(ruta, {rol})` (en `sesiones.mjs`) lee la base por
-  la Data API sin pasar por la app. Los datos son sintéticos: los tests miden contra la base, no contra el JSON.
+  la Data API sin pasar por la app; `escribirBase(ruta, {rol, metodo, cuerpo})` escribe (para probar la RLS) e
+  `idDe(rol)` da el `auth.uid()` de esa sesión. Los datos son sintéticos: los tests miden contra la base, no contra el JSON.
+- **La base es compartida (S19):** todos los tests de una corrida escriben en el mismo Supabase local, en paralelo. Lo
+  que se crea (altas, campañas, propuestas) lleva un nombre único por corrida, y lo que se edita es una persona del seed
+  que ningún otro test toca (por usuario, `sintetica_NN`). Antes de recargar o de leer la base, esperar a que termine el
+  guardado: `await enRadar(page, () => guardadosPendientes())` (o `scGuardarYa()` para el guardado automático de la
+  propuesta abierta). Para contar personas contra la base, contar las `origen=eq.import`: las altas de otros tests
+  entran mientras tanto.
 
 - Abrir localmente: `npm run dev`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (sin ellas la
   app muestra "Falta la configuración"). Para mirar el build tal como se publica: `npm run build && npm run preview`.
@@ -164,8 +177,8 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   nombres porque el archivo del Radar los importa con su nombre (`import { tramoDe } from "./index-….js"`). No
   importes desde `arranque.js` cosas de `ui/` o `vistas/`.
 - **`abrirRadar` no borra `localStorage`:** cada test arranca con un contexto nuevo, así que ya está
-  vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de alta manual y
-  de configuración). Lo único que fija es `radar_intro_modo = 'nunca'`, y solo si el test no le dio
+  vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de configuración y de
+  preferencias). Lo único que fija es `radar_intro_modo = 'nunca'`, y solo si el test no le dio
   otro valor antes.
 - **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S12):
 

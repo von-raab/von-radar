@@ -43,3 +43,27 @@ Reemplaza `localStorage` por Supabase en todo lo que es **trabajo del equipo**. 
 
 ## Riesgo de conflicto
 Medio con S20 (los dos tocan "Más") y con S21 (el editor). Mergear en el orden S19 → S21 → S20.
+
+## Notas de ejecución
+
+- **Autor y fecha en cada guardado.** Migración `20261015200100_trabajo_compartido_firmas.sql`: `updated_by` en
+  `propuestas` y `created_by`/`updated_by` en `campanas`, `personas` y `cuentas`, puestos por un trigger con
+  `auth.uid()`; en `ediciones`, la fecha la fija la base (el autor ya lo exigía la RLS de S16). La creó
+  `npx supabase migration new`, pero se renombró a `20261015200100` para que quede después de la última que ya está en
+  `main` (`20261015200000`, con un timestamp escrito a mano); si no, `db push` la rechazaría por quedar antes. pgTAP en
+  `supabase/tests/database/04_trabajo_compartido.test.sql`. Se aplica después del merge con `npx supabase db push`.
+- **`radar_pers` y `radar_aud_*`:** columnas `jsonb` (`personas.personalidad`, `cuentas.audiencia_manual`), como decidió
+  [S19-modelo-del-trabajo-del-equipo.md](S19-modelo-del-trabajo-del-equipo.md).
+- **Campañas:** el Radar solo las crea (no hay editor de campañas), así que se guardan con un INSERT; el control de
+  versión con guardado automático corre en las propuestas, que sí se editan. `crearCampanas` ya devuelve la `version`
+  para cuando haya editor.
+- **Altas manuales:** las filas salen del mismo mapeo que el importador (`importador/mapeo.js`) con `origen='manual'`, y
+  vuelven por el adaptador como cualquier persona (`p.manual = 1`). La regla `radar_er_v2` y el paso de ids de personas
+  fundidas dejaron de correr al cargar: corren al importar (`src/calculo/trabajo.js`, con los valores de los E2E de S3
+  que salieron, I3 y 3.7, como tests unitarios).
+- **Fotos:** siguen siendo una edición más (`campo = 'foto'`, data URL de ~10 KB) hasta que S21 las lleve a Storage.
+- **Importar:** una operación por tipo (altas, ediciones, campañas, propuestas); personalidad y audiencia son un UPDATE
+  por persona o cuenta, porque la tabla no deja INSERT de personas importadas. Después de importar se pide recargar.
+- **E2E:** la base local es compartida por todos los tests en paralelo; lo que se crea lleva nombre único por corrida y
+  lo que se edita es una persona del seed que nadie más toca (ver "Cómo probar" en CLAUDE.md). "Exportar mis datos" (S11)
+  se queda: lee lo que quedó de antes en el navegador para subirlo con "Importar".
