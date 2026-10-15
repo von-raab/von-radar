@@ -33,3 +33,17 @@
 
 ## Riesgo de conflicto
 Medio con S19 en "Más": mergear después de S19.
+
+## Notas de ejecución
+- **Sin migración nueva:** `config_equipo` y `actividad` ya tenían columnas, GRANT y RLS desde S16 (pgTAP en
+  `03_acceso.test.sql`). El seed suma `ficticio.actividad@vonraab.com` (`equipo`), que usa solo el E2E de Auditoría para
+  que otros tests no le sumen actividad.
+- **Cola:** `datos/actividad.js`. El tiempo se junta y sale como un evento `tiempo` cada 5 minutos o al ocultar la
+  pestaña; los envíos a `actividad` van con `keepalive` (`datos/cliente.js`) para que lleguen aunque se cierre. Un envío
+  fallido vuelve a la cola; uno rechazado por permiso se descarta. "Salir" manda lo pendiente antes de cerrar la sesión.
+- **Configuración:** se guarda solo lo que difiere del valor medido y de la fórmula original, con la versión leída. La
+  lista descriptiva del equipo (`radar_equipo`) también pasó a `config_equipo.equipo`, como pedía el modelo de S19.
+- **E2E:** los tests de estadística que guardan el tope ahora entran como admin y contestan el guardado sin tocar la base
+  (`configSinGuardar`). Los de USO de `detalles-uso.spec.mjs` miran `actividadDeSesion()` y `actividadTiempo()`; el de
+  "Auditoría muestra las campañas creadas" pasó a `s20-actividad-config.spec.mjs` y el de la fecha local de `USO` se fue
+  con `radar_uso`.
