@@ -3,8 +3,8 @@
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md):
 // - la actividad se cuenta con un usuario que solo usa el test 20.1 (`actividad`, del seed), y contra lo que ya
 //   tenía antes de empezar;
-// - lo que se escribe en config_equipo (fila única) es un valor que ningún otro test mira, y se deja como estaba;
-// - el saneo se prueba con la configuración cambiada en el camino (page.route), sin tocar la base.
+// - acá nada escribe config_equipo (fila única): el saneo y lo que se guarda se prueban con la configuración cambiada
+//   o contestada en el camino (page.route). El test que sí la guarda está en s20-config-compartida.spec.mjs.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
@@ -109,42 +109,8 @@ test('20.3 · un miembro equipo no puede guardar la configuración: ni en la pan
   expect(errores).toEqual([]);
 });
 
-test('20.3 · un admin guarda la configuración y una noticia; otro usuario las ve al recargar', async ({ browser }) => {
-  const [original] = await leerBase('config_equipo?select=cfg,noticias', { rol: 'admin' });
-  const valor = 10000 + Math.floor(Math.random() * 80000);
-  const titular = unico('Noticia de prueba');
-  try {
-    const admin = await browser.newContext();
-    const pa = await admin.newPage();
-    const erroresAdmin = await abrirRadar(pa, { rol: 'admin' });
-    await enRadar(pa, () => irA('cfg'));
-    await pa.fill('#cfg_costo_producto', String(valor));
-    await pa.click('#cfgSave');
-    await expect.poll(() => enRadar(pa, () => CFG.costo_producto)).toBe(valor);
-    await enRadar(pa, () => guardadosPendientes());
-    await enRadar(pa, () => irA('home'));
-    await pa.click('#hNotiAdd');
-    await pa.fill('#nt_tit', titular);
-    await pa.click('#ntGuardar');
-    await enRadar(pa, () => guardadosPendientes());
-    expect(erroresAdmin).toEqual([]);
-    await admin.close();
-
-    const [enBase] = await leerBase('config_equipo?select=cfg,noticias', { rol: 'admin' });
-    expect(enBase.cfg.costo_producto).toBe(valor);
-    expect(enBase.noticias.some(n => n.tit === titular)).toBe(true);
-
-    const otro = await browser.newContext();
-    const pe = await otro.newPage();
-    const errores = await abrirRadar(pe);
-    expect(await enRadar(pe, () => CFG.costo_producto)).toBe(valor);
-    await expect(pe.locator('#hNoti')).toContainText(titular);
-    expect(errores).toEqual([]);
-    await otro.close();
-  } finally {
-    await escribirBase('config_equipo?id=eq.true', { rol: 'admin', metodo: 'PATCH', cuerpo: original });
-  }
-});
+// «Un admin guarda y otro usuario la ve al recargar» está en s20-config-compartida.spec.mjs: cambia la fila única de
+// config_equipo, así que corre sola, después de todos los demás (playwright.config.mjs).
 
 // La configuración llega con un valor fuera de rango (como el del parser viejo que convertía 48,4867 en 484.867).
 const conConfigFueraDeRango = page => page.route(/\/rest\/v1\/config_equipo/, async route => {
@@ -182,5 +148,24 @@ test('20.4 · un admin sí guarda la corrección', async ({ page }) => {
   expect(await enRadar(page, () => CFG.er_tope)).toBe(0.25);
   await expect.poll(() => guardados.length).toBe(1);
   expect(guardados[0].cfg).not.toHaveProperty('er_tope');
+  expect(errores).toEqual([]);
+});
+
+test('20.3 · guardar manda solo lo que se cambió, no los valores medidos redondeados por la pantalla', async ({ page }) => {
+  const guardados = espiarGuardados(page);
+  // Un valor medido con más decimales de los que muestra el campo (como los reales: 48,4867…, 23,4567…%).
+  await page.route(/\/rest\/v1\/config_equipo/, async route => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const r = await route.fetch();
+    const filas = await r.json();
+    filas.forEach(f => { f.bench = { ...(f.bench || {}), imp_seg_INSTA: 0.234567891, emv_imp: 48.486712345 }; });
+    return route.fulfill({ response: r, json: filas });
+  });
+  const errores = await abrirRadar(page, { rol: 'admin' });
+  await enRadar(page, () => irA('cfg'));
+  await page.fill('#cfg_costo_producto', '12345');
+  await page.click('#cfgSave');
+  await expect.poll(() => guardados.length).toBe(1);
+  expect(guardados[0]).toEqual({ cfg: { costo_producto: 12345 } });
   expect(errores).toEqual([]);
 });

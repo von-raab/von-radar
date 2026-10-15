@@ -72,7 +72,11 @@ export default defineConfig({
     video: 'off',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /s20-config-compartida/ },
+    // S20: el test que cambia de verdad la configuración del equipo (una sola fila) corre al final, solo: si corriera
+    // en paralelo, los demás cargarían su valor de prueba.
+    { name: 'config-compartida', use: { ...devices['Desktop Chrome'] }, testMatch: /s20-config-compartida/,
+      dependencies: ['chromium'] },
   ],
   webServer: {
     // vite preview con --mode test sirve dist-test/ (ver vite.config.js).
