@@ -5,7 +5,8 @@
 --   * propuestas → `updated_by` (quién guardó por última vez; `owner` sigue siendo quien la creó).
 --   * campanas, personas (altas manuales y personalidad) y cuentas (audiencia manual) → `created_by` y
 --     `updated_by`.
---   * ediciones ya tenía `autor` y `creado`; ahora los pone la base, no el cliente.
+--   * ediciones ya tenía `autor` (la política exige que sea quien guarda) y `creado`; ahora la fecha la pone
+--     la base, no el cliente.
 --
 -- La firma la pone siempre un trigger con auth.uid(): el cliente no puede guardar a nombre de otro ni
 -- cambiar quién creó algo. Lo que escribe el importador (service_role, sin auth.uid()) queda sin autor.
@@ -73,15 +74,15 @@ begin
 end;
 $$;
 
--- Las ediciones son el historial: autor y fecha de cada una los pone la base. La política de INSERT
--- (autor = auth.uid()) se revisa después de este trigger.
+-- Las ediciones son el historial: la fecha de cada una la pone la base. El autor ya lo exige la política de
+-- INSERT de S16 (autor = auth.uid(): firmar como otro se rechaza); acá solo se completa si vino vacío.
 create or replace function private.firmar_edicion()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  new.autor := coalesce((select auth.uid()), new.autor);
+  new.autor := coalesce(new.autor, (select auth.uid()));
   new.creado := now();
   return new;
 end;

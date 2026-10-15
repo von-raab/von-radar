@@ -3,7 +3,7 @@
 --   propuestas, campanas, personas y cuentas → `updated_by` (quién guardó por última vez) y, salvo
 --     propuestas (que ya tiene `owner`), `created_by` (quién la creó). El cliente no los puede fijar
 --     ni cambiar: un trigger los toma de auth.uid().
---   ediciones → `autor` y `creado` los pone la base, aunque el cliente mande otros.
+--   ediciones → `creado` lo pone la base aunque el cliente mande otra fecha (el autor ya lo exige la RLS).
 --   La concurrencia de S16 sigue igual: guardar con la versión vieja no afecta ninguna fila.
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
