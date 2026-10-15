@@ -1,5 +1,5 @@
--- Login: el hook "before user created" solo deja crear cuentas @vonraab.com que estén en
--- `miembros`, y `miembros.user_id` queda vinculado sin importar el orden.
+-- Login: el hook "before user created" solo deja crear cuentas cuyo correo esté en `miembros`
+-- (desde S18 no mira el dominio), y `miembros.user_id` queda vinculado sin importar el orden.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -24,7 +24,7 @@ select policy_roles_are('public', 'miembros', 'miembros: Auth los lee para el ho
 select is(
   private.antes_de_crear_usuario('{"user":{"email":"prueba.login@vonraab.com"}}'),
   '{}'::jsonb,
-  'hook: deja pasar a un miembro @vonraab.com'
+  'hook: deja pasar a un miembro'
 );
 select is(
   private.antes_de_crear_usuario('{"user":{"email":" Prueba.Login@VonRaab.com "}}'),
@@ -39,17 +39,17 @@ select is(
 select is(
   private.antes_de_crear_usuario('{"user":{"email":"alguien@example.com"}}') #>> '{error,http_code}',
   '403',
-  'hook: rechaza otro dominio'
+  'hook: rechaza un correo de otro dominio que no está en miembros'
 );
 select is(
   private.antes_de_crear_usuario('{"user":{"email":"prueba.login@vonraab.com.example.com"}}') #>> '{error,http_code}',
   '403',
-  'hook: rechaza un dominio que solo empieza como vonraab.com'
+  'hook: rechaza un correo parecido al de un miembro (otro dominio)'
 );
 select is(
   private.antes_de_crear_usuario('{"user":{"email":"prueba.login@notvonraab.com"}}') #>> '{error,http_code}',
   '403',
-  'hook: rechaza un dominio que solo termina como vonraab.com'
+  'hook: rechaza un correo parecido al de un miembro (otro dominio, mismo final)'
 );
 select is(
   private.antes_de_crear_usuario('{"user":{"email":"","phone":"+0000000000"}}') #>> '{error,http_code}',
@@ -61,6 +61,20 @@ select isnt(
   null,
   'hook: el rechazo trae un mensaje para la persona'
 );
+
+-- S18: el hook ya no exige @vonraab.com, solo mira `miembros`. La tabla sí mantiene su CHECK de
+-- dominio (abajo); para ver que el hook no depende de él, acá se quita dentro de esta transacción,
+-- que termina en rollback.
+alter table public.miembros drop constraint miembros_email_vonraab;
+insert into public.miembros (email, rol) values ('externa.prueba@example.com', 'equipo');
+select is(
+  private.antes_de_crear_usuario('{"user":{"email":"externa.prueba@example.com"}}'),
+  '{}'::jsonb,
+  'hook: deja pasar a un miembro de otro dominio (el hook ya no mira el dominio)'
+);
+delete from public.miembros where email = 'externa.prueba@example.com';
+alter table public.miembros add constraint miembros_email_vonraab
+  check (email = lower(email) and email ~ '^[^@[:space:]]+@vonraab\.com$');
 
 -- Nadie más puede llamarlo.
 set local role authenticated;

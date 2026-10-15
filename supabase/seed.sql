@@ -9,26 +9,35 @@
 -- =====================================================================================
 -- 1. Usuarios: uno `equipo`, uno `admin` y uno sin membresía
 -- =====================================================================================
--- Sin contraseña: para probar con ellos se usan claims de prueba (pgTAP) o se crea un usuario
--- nuevo por la API (scripts/supabase-acceso-api.mjs), que pasa por el hook de registro.
+-- Con email y contraseña (S18), los tres con la misma contraseña sintética, que solo existe en el
+-- Supabase local y en la CI: los E2E entran con ella (pruebas/sesiones.mjs). Se insertan directo en
+-- auth.users, así que no pasan por el hook de registro: por eso puede existir el usuario sin membresía,
+-- que representa a alguien que el admin sacó de `miembros`.
+-- Los tokens van en '' y no en null: Supabase Auth no acepta null en esas columnas al leer el usuario.
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-  confirmation_token, recovery_token, email_change_token_new, email_change
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, phone_change, phone_change_token, reauthentication_token
 )
-values
-  ('00000000-0000-0000-0000-000000000000', '5eed0000-0000-4000-8000-000000000001',
-   'authenticated', 'authenticated', 'ficticio.equipo@vonraab.com', '', now(),
-   '{"provider":"google","providers":["google"]}', '{"full_name":"Equipo Ficticio"}', now(), now(),
-   '', '', '', ''),
-  ('00000000-0000-0000-0000-000000000000', '5eed0000-0000-4000-8000-000000000002',
-   'authenticated', 'authenticated', 'ficticio.admin@vonraab.com', '', now(),
-   '{"provider":"google","providers":["google"]}', '{"full_name":"Admin Ficticio"}', now(), now(),
-   '', '', '', ''),
-  ('00000000-0000-0000-0000-000000000000', '5eed0000-0000-4000-8000-000000000003',
-   'authenticated', 'authenticated', 'ficticio.sinacceso@vonraab.com', '', now(),
-   '{"provider":"google","providers":["google"]}', '{"full_name":"Sin Acceso Ficticio"}', now(), now(),
-   '', '', '', '');
+select
+  '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'authenticated', u.email,
+  extensions.crypt('Semilla-Radar-2026', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', u.nombre), now(), now(),
+  '', '', '', '', '', '', '', ''
+from (values
+  ('5eed0000-0000-4000-8000-000000000001', 'ficticio.equipo@vonraab.com', 'Equipo Ficticio'),
+  ('5eed0000-0000-4000-8000-000000000002', 'ficticio.admin@vonraab.com', 'Admin Ficticio'),
+  ('5eed0000-0000-4000-8000-000000000003', 'ficticio.sinacceso@vonraab.com', 'Sin Acceso Ficticio')
+) as u (id, email, nombre);
+
+-- La identidad "email" de cada uno, como la crea Supabase Auth al dar de alta un usuario con contraseña.
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), u.id::text, u.id,
+  jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+  'email', now(), now(), now()
+from auth.users u
+where u.id::text like '5eed0000-%';
 
 -- El trigger `completar_user_id` vincula cada fila con su usuario por el correo.
 insert into public.miembros (email, rol, nombre) values
@@ -113,11 +122,13 @@ where right(p.usuario, 1)::int % 2 = 0;
 -- =====================================================================================
 -- 3. Dos campañas, sus creadores y algunas piezas
 -- =====================================================================================
+-- Nombres propios del seed: los E2E (S18) cargan además el fixture del importador, que trae su
+-- "Campaña Sintética Uno", y la app une cada participación con su campaña por el nombre.
 insert into public.campanas (id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, carga)
 values
-  ('camp-sintetica-1', 'Campaña Sintética Uno', 'campana', 'Cliente Ficticio A',
+  ('camp-sintetica-1', 'Campaña Semilla Uno', 'campana', 'Cliente Ficticio A',
    '2026-08-01', '2026-08-31', 'Instagram, TikTok', 'import', 10, 11, 8, 6, 420000, 1850000, '2026-09-01'),
-  ('camp-sintetica-2', 'Pool Sintético', 'pool_scouting', 'Cliente Ficticio B',
+  ('camp-sintetica-2', 'Pool Semilla', 'pool_scouting', 'Cliente Ficticio B',
    null, null, 'Instagram', 'radar', 5, 5, null, null, null, null, '2026-10-01');
 
 insert into public.campana_creadores (campana_id, persona_id, piezas, activado, publico, impresiones, emv)
