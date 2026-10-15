@@ -70,3 +70,25 @@ export const leerBase = async (ruta, { rol = 'equipo', contar = false } = {}) =>
   if (contar) return Number((r.headers.get('content-range') || '').split('/')[1]);
   return r.json();
 };
+
+/**
+ * Escribe en la base por la Data API con la sesión de un rol, sin pasar por la app (S19: probar que la RLS
+ * rechaza a quien no es miembro). Devuelve el status y las filas afectadas, sin lanzar.
+ * @param {string} ruta por ejemplo 'propuestas' o 'personas?id=eq.x'
+ * @param {{rol?: string, metodo?: string, cuerpo?: any}} [opciones]
+ * @returns {Promise<{status: number, filas: any[] | null}>}
+ */
+export const escribirBase = async (ruta, { rol = 'equipo', metodo = 'POST', cuerpo } = {}) => {
+  const { url, clave } = supabaseLocal();
+  const r = await fetch(`${url}/rest/v1/${ruta}`, {
+    method: metodo,
+    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`,
+      'Content-Type': 'application/json', Prefer: 'return=representation' },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  const filas = await r.json().catch(() => null);
+  return { status: r.status, filas: Array.isArray(filas) ? filas : null };
+};
+
+/** El id de usuario (auth.uid()) de la sesión de prueba de un rol. */
+export const idDe = rol => sesionDe(rol).user.id;
