@@ -2,12 +2,12 @@
 // fijarDatos() y recién después importa el Radar (main.js → estado.js), que los lee con datosCargados()
 // al armar D, M, B y P. Este módulo no importa supabase-js ni nada de la página.
 
-/** @type {{meta: any, personas: any[], trabajo?: any} | null} */
+/** @type {{meta: any, personas: any[], trabajo?: any, config?: any} | null} */
 let DATOS = null;
 /** @type {{email: string, rol: string, nombre: string | null, id?: string} | null} */
 let MIEMBRO = null;
 
-/** @param {{meta: any, personas: any[], trabajo?: any}} datos @param {{email: string, rol: string, nombre: string | null, id?: string}} miembro */
+/** @param {{meta: any, personas: any[], trabajo?: any, config?: any}} datos @param {{email: string, rol: string, nombre: string | null, id?: string}} miembro */
 export const fijarDatos = (datos, miembro) => { DATOS = datos; MIEMBRO = miembro; };
 
 /** Los datos cargados. Falla fuerte si alguien los pide antes de tiempo: nunca hay un Radar sin datos. */
