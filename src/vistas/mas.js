@@ -443,10 +443,10 @@ export const gloPintar = () => {
 
 
 /* ================= EXPORTAR MIS DATOS =================
-   Todo lo que el equipo trabaja —ediciones de la plantilla, altas a mano, campañas, propuestas de
-   scouting, análisis de audiencia— vive en el localStorage del navegador, y el localStorage está
-   atado al dominio desde el que se abre el Radar. El día que el Radar cambie de dirección ese
-   trabajo no viaja solo: acá sale en un JSON versionado para volver a entrarlo del otro lado. */
+   Hasta S18 todo lo que el equipo trabajaba —ediciones de la plantilla, altas a mano, campañas,
+   propuestas de scouting, análisis de audiencia— vivía en el almacenamiento del navegador, atado al
+   dominio desde el que se abría el Radar. Acá sale en un JSON versionado, y "Importar mis datos" (S19,
+   más abajo) lo sube a la base del equipo. Desde S19 lo nuevo ya no se guarda en el navegador. */
 const EXP_FORMATO = 'radar-datos-locales';
 const EXP_VERSION = 1;
 // Lo único que no viaja: las preferencias de este aparato. El tema, el sonido y la entrada son de
@@ -456,11 +456,7 @@ const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_
 // Las claves de trabajo que hay guardadas ahora mismo. La regla es el prefijo y no una lista
 // escrita a mano: así entran solas las dinámicas (radar_aud_<id>|<red>) y las que se agreguen
 // después, que es justo lo que no hay que olvidarse de exportar.
-const expClaves = () => {
-  try { return Object.keys(localStorage)
-    .filter(k => k.startsWith('radar_') && !EXP_DISPOSITIVO.includes(k)).sort(); }
-  catch { return []; }
-};
+const expClaves = () => store.claves().filter(k => k.startsWith('radar_') && !EXP_DISPOSITIVO.includes(k));
 
 // El valor va crudo, el string tal cual como está guardado: nada de JSON.parse acá. Si una clave
 // quedó corrupta se exporta corrupta igual —perderla sería peor— y del otro lado se decide.

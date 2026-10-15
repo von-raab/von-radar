@@ -1,9 +1,13 @@
 // Lo guardado en este navegador. Todo acceso a localStorage pasa por acá, dentro de try/catch:
+// desde S19 son solo las preferencias de este aparato (tema, sonido, entrada, tutorial, flechas de demo) y
+// lo que S20 todavía no lleva a la base (configuración, fórmulas, noticias, equipo, uso). El trabajo del
+// equipo vive en Supabase (datos/trabajo.js); lo viejo de antes de S19 solo se lee para exportarlo.
 // en modo privado, con los datos del sitio bloqueados o con la cuota llena puede fallar (hasta
 // nombrar localStorage puede lanzar), y ahí no queda más que seguir con el valor por defecto.
 
 /**
- * @typedef {{getItem: (k: string) => string|null, setItem: (k: string, v: string) => void}} Almacen
+ * @typedef {{getItem: (k: string) => string|null, setItem: (k: string, v: string) => void,
+ *   key?: (i: number) => string|null, length?: number}} Almacen
  */
 
 /**
@@ -50,6 +54,17 @@ export const crearStore = dame => ({
   setTexto: (clave, texto) => {
     try { dame().setItem(clave, texto); return true; }
     catch { return false; }
+  },
+  /**
+   * Todas las claves guardadas, ordenadas (las junta antes de que nadie toque nada). Vacía si no se puede leer.
+   * @returns {string[]}
+   */
+  claves: () => {
+    try {
+      const a = dame(), out = [];
+      for (let i = 0; i < (a.length || 0); i++) { const k = a.key(i); if (k !== null) out.push(k); }
+      return out.sort();
+    } catch { return []; }
   },
 });
 

@@ -110,7 +110,7 @@ const despachosDe = filas => {
 };
 
 /* ---------- el trabajo del equipo (S19) ---------- */
-// Lo que antes vivía en el localStorage de cada navegador, ahora leído de la base con la forma que usan
+// Lo que antes vivía en el almacenamiento de cada navegador, ahora leído de la base con la forma que usan
 // las vistas: las ediciones vigentes por persona (la última de cada campo; un valor null es "lo borró"),
 // quién tocó cada plantilla por última vez, la personalidad, la audiencia manual por cuenta
 // (`<persona>|<red>`), las campañas armadas en el Radar y las propuestas de scouting con su versión.

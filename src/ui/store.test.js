@@ -9,6 +9,8 @@ const memoria = (inicial = {}) => {
   return {
     getItem: (k) => (m.has(k) ? m.get(k) : null),
     setItem: (k, v) => { m.set(k, String(v)); },
+    key: (i) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
     datos: m,
   };
 };
@@ -60,5 +62,14 @@ describe('si el navegador no deja', () => {
     const s = crearStore(() => { throw new Error('SecurityError'); });
     expect(s.get('k', 7)).toBe(7);
     expect(s.set('k', 1)).toBe(false);
+  });
+});
+
+describe('claves', () => {
+  test('lista lo guardado, ordenado', () => {
+    expect(crearStore(() => memoria({ radar_b: '1', radar_a: '2', otra: '3' })).claves()).toEqual(['otra', 'radar_a', 'radar_b']);
+  });
+  test('si el navegador no deja, una lista vacía', () => {
+    expect(crearStore(() => { throw new Error('SecurityError'); }).claves()).toEqual([]);
   });
 });
