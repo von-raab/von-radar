@@ -65,7 +65,7 @@ const WEBP = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAA
 // ---------------------------------------------------------------------------------------
 // 1. Cuentas: no hay registro abierto; las crea un admin y el hook exige estar en miembros
 // ---------------------------------------------------------------------------------------
-r = await pedir('/rest/v1/miembros', { metodo: 'POST', ...comoServicio, cuerpo: { email: MIEMBRO, rol: 'equipo' } });
+let r = await pedir('/rest/v1/miembros', { metodo: 'POST', ...comoServicio, cuerpo: { email: MIEMBRO, rol: 'equipo' } });
 ok(r.ok, 'preparación: la clave secreta agrega un miembro', `status ${r.status}`);
 
 r = await registrar(MIEMBRO);
