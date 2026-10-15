@@ -129,7 +129,8 @@ test('si la red falla a mitad de la carga: mensaje, "Reintentar" y nada a medias
   await page.route('**/rest/v1/contactos*', (route) => route.abort('internetdisconnected'));
   await page.goto('/');
 
-  await expect(page.locator('#accReintentar')).toBeVisible();
+  // supabase-js reintenta solo un GET que falla por la red (1 + 2 + 4 s) antes de rendirse
+  await expect(page.locator('#accReintentar')).toBeVisible({ timeout: 14000 });
   await expect(page.locator('#accCargaMsg')).toHaveText('No se pudieron cargar los datos');
   await expect(page.locator('#accCargaSub')).toContainText('No pudimos conectar con la base');
   await expect(page.locator('header')).toBeHidden();
@@ -232,12 +233,16 @@ test('ni el código ni lo que se publica traen claves secretas ni datos del JSON
   const datos = JSON.parse(readFileSync(path.join(RAIZ, 'src', 'datos', 'datos.json'), 'utf8'));
   const ids = datos.personas.slice(0, 20).map((p) => String(p.id)).filter((id) => id.length > 6);
   expect(ids.length).toBeGreaterThan(5);
+  // en la CI, la clave secreta del Supabase local (la usa el importador) está en el entorno del build
+  const secreta = process.env.SUPABASE_SECRET_KEY || '';
   for (const dir of ['dist', 'dist-test']) {
     const archivos = readdirSync(path.join(RAIZ, dir), { recursive: true }).filter((f) => /\.(html|js|css)$/.test(f));
     expect(archivos.length).toBeGreaterThan(1);
     for (const f of archivos) {
       const texto = readFileSync(path.join(RAIZ, dir, f), 'utf8');
-      expect(/sb_secret_|service_role/.test(texto), `${dir}/${f} trae una clave secreta`).toBe(false);
+      // supabase-js menciona "service_role" y "sb_secret_" en sus avisos; lo que no puede estar es una clave
+      expect(/sb_secret_[A-Za-z0-9_-]{8,}/.test(texto), `${dir}/${f} trae una clave sb_secret_`).toBe(false);
+      if (secreta) expect(texto.includes(secreta), `${dir}/${f} trae la clave secreta del Supabase local`).toBe(false);
       expect(ids.some((id) => texto.includes(id)), `${dir}/${f} trae ids del JSON de datos`).toBe(false);
     }
   }
