@@ -70,6 +70,12 @@ comentario de sección**, nunca solo por número de línea.
   `{ok: false, error}` sin lanzar. Lo normal es mostrar el cambio al tiro y, si la base no lo acepta, volver atrás.
   Autor y fecha los pone la base: nunca se mandan desde el cliente. Lo cargado está en `T` (`estado.js`) y quién entró
   en `YO` (con su `id`, el de `auth.uid()`).
+- **Las fotos están en Storage (S21), no en base64:** `personas.foto` guarda la ruta (`personas/<id>.webp`) del bucket
+  privado `fotos`. Las vistas pintan `imgFoto(p)` (`ui/fotos.js`: `<img data-foto loading="lazy">` sin `src`) y un
+  observer pide las URLs firmadas de todo lo que aparece en una sola petición (`datos/fotos.js`, con caché en memoria);
+  sin foto o si falla la carga quedan las iniciales. Subir y borrar: `subirFoto`/`borrarFoto` de `datos/trabajo.js`
+  (reglas y rutas puras en `calculo/fotos.js`). La foto ya no va a `ediciones` ni a `localStorage`; las que traiga
+  "Importar mis datos" en base64 suben solas a Storage.
 - **La configuración y la actividad tampoco (S20):** `CFG`, las fórmulas, las noticias y la lista del equipo salen de
   `config_equipo` (`CONF` en `estado.js`) y se guardan con `configGuardar(cambios, 'qué')`, solo si `esAdmin()`: a un
   miembro `equipo` la UI no le ofrece guardar (la RLS igual lo rechazaría). Lo fuera de rango se sanea en memoria y solo

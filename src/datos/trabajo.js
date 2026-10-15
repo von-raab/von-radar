@@ -11,6 +11,8 @@
 //   origen 'manual': así el adaptador las devuelve como cualquier otra persona.
 import { supabase } from './cliente.js';
 import { filaPersona, filasCuentas, filaContacto, filaCampana } from '../../importador/mapeo.js';
+import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
+import { olvidarUrl } from './fotos.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -94,6 +96,90 @@ export const guardarAudiencia = async (personaId, red, datos) =>
   alMenosUna(await pedir(supabase.from('cuentas').update({ audiencia_manual: datos })
     .eq('persona_id', personaId).eq('red', red).select('id')));
 
+/* ---------- fotos (S21) ---------- */
+
+// El error de Storage → lo que se le dice a la persona. El bucket también valida tamaño y tipo.
+const traducirStorage = error => {
+  const codigo = String(error?.statusCode ?? error?.status ?? '');
+  const texto = String(error?.message || '');
+  if (codigo === '413' || /exceed|too large|maximum allowed/i.test(texto))
+    return new ErrorGuardado('La foto pesa demasiado: el máximo es 512 KB.', 'base');
+  if (codigo === '415' || /mime|not supported|invalid.*type/i.test(texto))
+    return new ErrorGuardado('Ese tipo de archivo no se acepta: la foto tiene que ser WebP o JPG.', 'base');
+  return traducir(error);
+};
+
+/** Corre una operación de Storage y devuelve su `data`; si falla, lanza un ErrorGuardado. */
+const pedirStorage = async operacion => {
+  let r;
+  try { r = await operacion; } catch (e) { throw traducirStorage(e); }
+  if (r.error) throw traducirStorage(r.error);
+  return r.data;
+};
+
+/** Pone o quita la ruta de la foto en la persona. @param {string} id @param {string | null} ruta */
+export const guardarFoto = async (id, ruta) =>
+  alMenosUna(await pedir(supabase.from('personas').update({ foto: ruta }).eq('id', id).select('id')));
+
+/**
+ * Sube la foto de una persona a `fotos/personas/<id>.webp` (reemplaza la anterior) y guarda la ruta en
+ * `personas.foto`. Si la anterior estaba en otra ruta (otro tipo), borra ese objeto.
+ * @param {string} id @param {Blob} blob la foto ya achicada (webp o jpeg)
+ * @param {string | null} [anterior] la ruta que tenía
+ * @returns {Promise<string>} la ruta nueva
+ */
+export const subirFoto = async (id, blob, anterior = null) => {
+  const mal = validarSalida(blob);
+  if (mal) throw new ErrorGuardado(mal, 'base');
+  const ruta = rutaFoto(id, blob.type);
+  await pedirStorage(supabase.storage.from('fotos').upload(ruta, blob, { upsert: true, contentType: blob.type, cacheControl: '3600' }));
+  olvidarUrl(ruta);
+  await guardarFoto(id, ruta);
+  if (anterior && anterior !== ruta && !anterior.startsWith('data:'))
+    await supabase.storage.from('fotos').remove([anterior]).then(() => olvidarUrl(anterior), () => {});
+  return ruta;
+};
+
+/**
+ * Borra la foto de una persona: primero la ruta de la fila (así nunca queda apuntando a nada) y después el objeto.
+ * @param {string} id @param {string | null} ruta la que tenía
+ */
+export const borrarFoto = async (id, ruta) => {
+  await guardarFoto(id, null);
+  if (!ruta || ruta.startsWith('data:')) return;
+  await pedirStorage(supabase.storage.from('fotos').remove([ruta]));
+  olvidarUrl(ruta);
+};
+
+const aBlob = ({ tipo, base64 }) => {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: tipo });
+};
+
+/**
+ * Las fotos que venían en base64 en las ediciones de "Importar mis datos" → Storage. Una persona que ya tiene
+ * foto en la base no se pisa. Si una no sirve (otro tipo, demasiado grande) lanza, y las demás no se tocan.
+ * @param {{persona_id: string, valor: string}[]} lista
+ * @returns {Promise<number>} cuántas subió
+ */
+export const migrarFotos = async lista => {
+  if (!lista.length) return 0;
+  const ids = lista.map(f => f.persona_id);
+  const ya = await pedir(supabase.from('personas').select('id, foto').in('id', ids));
+  const conFoto = new Set(ya.filter(f => f.foto).map(f => f.id));
+  const nuevas = lista.filter(f => !conFoto.has(f.persona_id));
+  const blobs = nuevas.map(f => {
+    const blob = aBlob(separarDataUrl(f.valor));
+    const mal = validarSalida(blob);
+    if (mal) throw new ErrorGuardado(`Una de las fotos importadas no sirve. ${mal}`, 'base');
+    return blob;
+  });
+  for (let i = 0; i < nuevas.length; i++) await subirFoto(nuevas[i].persona_id, blobs[i]);
+  return nuevas.length;
+};
+
 /* ---------- campañas ---------- */
 
 const COLUMNAS_CAMPANA = 'id, version, updated_at, created_by, updated_by';
@@ -149,9 +235,13 @@ export const leerPropuesta = async id => {
 export const importarTrabajo = async plan => {
   const hecho = [];
   const salida = { hecho, propuestas: [], campanas: [] };
+  // Las fotos en base64 no van al historial de ediciones: van a Storage (S21).
+  const esFoto = e => e.campo === 'foto' && separarDataUrl(e.valor);
+  const fotos = plan.ediciones.filter(esFoto);
   const pasos = [
     ['altas', () => guardarAltas(plan.altas)],
-    ['ediciones', () => guardarEdiciones(plan.ediciones)],
+    ['fotos', () => migrarFotos(fotos)],
+    ['ediciones', () => guardarEdiciones(plan.ediciones.filter(e => !esFoto(e)))],
     ['campañas', async () => { salida.campanas = await crearCampanas(plan.campanas); }],
     ['propuestas', async () => { salida.propuestas = await crearPropuestas(plan.propuestas); }],
     ['personalidad', () => Promise.all(plan.pers.map(x => guardarPersonalidad(x.persona_id, x.personalidad)))],

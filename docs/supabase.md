@@ -77,6 +77,12 @@ Reglas que siguen los próximos slices:
   `despachos` y `config_equipo.bench` con la clave secreta. Lo que no tiene columna propia va en la columna `extra`
   (`jsonb`) de cada tabla. El ER va en fracción. Nunca toca `cuentas.audiencia_manual`, `personas.personalidad`,
   `personas.foto`, `ediciones` ni `propuestas`.
+- **Fotos (S21):** el editor achica a 256 px, exporta WebP (JPG si el navegador no sabe) y sube con upsert a
+  `fotos/personas/<id>.webp`; la ruta queda en `personas.foto`. Se ven con URLs firmadas de 1 hora pedidas en lote
+  (`createSignedUrls`, una petición por pantalla) y guardadas en memoria hasta 2 minutos antes de vencer. Límites:
+  el cliente acepta imágenes de hasta 20 MB (antes de achicar) y el bucket, 512 KB y webp/jpeg. Los ids con caracteres
+  raros (`ig:uno`) se escriben como `_3a_` en la ruta. No hubo migración: las políticas de S16 ya cubren subir,
+  reemplazar y borrar. Importar mis datos sube las fotos en base64 a Storage y no pisa a quien ya tiene foto.
 - **Concurrencia (S19):** `personas`, `campanas`, `propuestas` y `config_equipo` tienen `version`. Cada cambio real la
   sube sola; guardar con `… where id = X and version = <la leída>` y 0 filas afectadas = alguien guardó antes.
 - **Autor y fecha (S19):** los pone siempre la base. `propuestas.updated_by`, y `created_by`/`updated_by` en `campanas`,

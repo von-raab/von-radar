@@ -154,6 +154,9 @@ export const adaptar = filas => {
   const histPor = agrupar((filas.campana_creadores || []).filter(f => campPorId.has(f.campana_id)), f => f.persona_id);
   const piezasPor = agrupar(filas.piezas, t => t.persona_id);
 
+  // Hasta S19 el editor guardaba la foto como data URL en las ediciones: se sigue mostrando hasta que
+  // alguien la cambie (la importación de S21 las sube a Storage).
+  const fotoLegada = trabajoDe(filas).ediciones;
   const personas = (filas.personas || []).map(f => {
     const p = { ...(f.extra || {}) };
     p.id = f.id;
@@ -167,6 +170,11 @@ export const adaptar = filas => {
     if (f.comuna !== null && f.comuna !== undefined) p.comuna = f.comuna;
     p.cuentas = (cuentasPor.get(f.id) || []).map(cuentaDe);
     if (f.origen === 'manual') p.manual = 1;
+    // La foto: la ruta en Storage (`personas/<id>.webp`); ui/fotos.js pide su URL firmada.
+    const legada = fotoLegada[f.id]?.foto;
+    if (f.foto) p.foto = f.foto;
+    else if (typeof legada === 'string' && legada.startsWith('data:')) p.foto = legada;
+    else delete p.foto;
     if (!p.ini) p.ini = iniciales(f.usuario);
     if (!Array.isArray(p.redes)) p.redes = [...new Set(p.cuentas.map(c => c.red))];
     if (!p.tramo_lbl) p.tramo_lbl = String(TRAMO_LBL[p.tramo] || p.tramo || '').toUpperCase();

@@ -3,7 +3,9 @@
 // (datos/trabajo.js), firmado con quién lo hizo y cuándo: lo ve el resto al recargar.
 import { esc, pf } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
-import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad } from '../datos/trabajo.js';
+import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad, subirFoto, borrarFoto } from '../datos/trabajo.js';
+import { imgFoto, montarFotos } from '../ui/fotos.js';
+import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
@@ -212,7 +214,7 @@ const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nich
 // alguien, porque después p ya trae lo editado encima y el original se pierde: lo necesitan
 // el "en la base:" del editor y la vuelta atrás cuando se vacía un campo. erOk no va en la
 // copia: depende del tope de la configuración, que puede cambiar después, y se recalcula.
-const ED_PISA = ['foto','nom','u','ini','seg','tramo','tier','er','er_decl',
+const ED_PISA = ['nom','u','ini','seg','tramo','tier','er','er_decl',
   'comuna','ficha_envio','tiene_email'];
 const edOriginales = p => {
   if (!p._orig) {
@@ -250,7 +252,6 @@ export const aplicarEdit = p => {
   p.erOk = erOkDe(p, CFG);   // con el tope vigente, no con el de cuando se sacó la copia
   if (!e) { delete p.editado; return; }
   p.editado = Object.keys(e).filter(k => k !== 'fecha');
-  if (e.foto) p.foto = e.foto;
   if (e.nom) { p.nom = e.nom; p.contacto.nombre_ficha = e.nom; }
   if (e.u) { p.u = e.u; p.ini = (e.u.replace(/[^a-z0-9]/gi,'').slice(0,2) || '?').toUpperCase(); }
   if (e.seg != null && e.seg !== '') {
@@ -272,28 +273,24 @@ export const aplicarEdit = p => {
   if (e.email) p.tiene_email = 1;
 };
 // ---------- redimensionar la foto en el navegador ----------
-// Una foto de teléfono son 3 MB. Se recorta a cuadrado y se baja a 256 px antes de guardarla:
-// quedan unos 10 KB por creador. (S21 la lleva a Storage; hasta entonces va como una edición más.)
-const fotoAData = archivo => new Promise((res, rej) => {
-  const fr = new FileReader();
-  fr.onerror = () => rej(new Error('no se pudo leer el archivo'));
-  fr.onload = () => {
-    const im = new Image();
-    im.onerror = () => rej(new Error('el archivo no es una imagen válida'));
-    im.onload = () => {
-      const L = 256, cv = document.createElement('canvas');
-      cv.width = cv.height = L;
-      const cx = cv.getContext('2d');
-      const lado = Math.min(im.width, im.height);
-      cx.drawImage(im, (im.width-lado)/2, (im.height-lado)/2, lado, lado, 0, 0, L, L);
-      let d = cv.toDataURL('image/webp', 0.72);
-      if (d.length > 60000 || d.slice(0,15).indexOf('webp') < 0)
-        d = cv.toDataURL('image/jpeg', 0.68);
-      res(d);
-    };
-    im.src = fr.result;
+// Una foto de teléfono son 3 MB. Se recorta a cuadrado y se baja a 256 px antes de subirla a Storage (S21):
+// quedan unos 10 KB por creador. Sale como WebP; si el navegador no sabe escribirlo, como JPG.
+const fotoABlob = archivo => new Promise((res, rej) => {
+  const url = URL.createObjectURL(archivo);
+  const im = new Image();
+  im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('El archivo no es una imagen válida.')); };
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = FOTO_LADO;
+    const lado = Math.min(im.width, im.height);
+    cv.getContext('2d').drawImage(im, (im.width-lado)/2, (im.height-lado)/2, lado, lado, 0, 0, FOTO_LADO, FOTO_LADO);
+    cv.toBlob(w => {
+      if (w && w.type === 'image/webp') return res(w);
+      cv.toBlob(j => j ? res(j) : rej(new Error('No se pudo preparar la foto.')), 'image/jpeg', 0.68);
+    }, 'image/webp', 0.72);
   };
-  fr.readAsDataURL(archivo);
+  im.src = url;
 });
 
 export const abrirEditor = id => {
@@ -306,17 +303,15 @@ export const abrirEditor = id => {
         dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
     <div class="nfobody">
       <div class="edfoto">
-        <div class="edprev" id="edPrev">${(e.foto || p.foto)
-          ? `<img src="${esc(e.foto || p.foto)}" alt="">`
-          : `<span class="ini">${esc(p.ini)}</span>`}</div>
+        <div class="edprev" id="edPrev">${p.foto ? imgFoto(p) : `<span class="ini">${esc(p.ini)}</span>`}</div>
         <div class="edfbtns">
           <span class="eyebrow">Foto</span>
           <p class="nota" style="margin:4px 0 9px">Se recorta a cuadrado y se guarda a 256 px,
-            unos 10 KB. Queda en la base del equipo.</p>
+            unos 10 KB. Se sube al almacenamiento del equipo (JPG, PNG o WebP, hasta 20 MB).</p>
           <div class="fbtns">
             <label class="pbtn sec" style="cursor:pointer">Elegir imagen
               <input type="file" id="edFoto" accept="image/*" style="display:none"></label>
-            ${(e.foto) ? '<button class="pbtn sec" id="edQuitarFoto">Quitar la foto</button>' : ''}
+            ${p.foto ? '<button class="pbtn sec" id="edQuitarFoto" type="button">Borrar la foto</button>' : ''}
           </div>
           <p class="nota" id="edFotoMsg" style="margin:9px 0 0"></p>
         </div>
@@ -351,23 +346,30 @@ export const abrirEditor = id => {
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
   $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
-  let fotoNueva = e.foto || null;
+  // La foto se sube al apretar Guardar cambios: acá solo se prepara y se muestra.
+  let fotoNueva = null, quitarFoto = false, vistaPrevia = null;
+  const msgFoto = (html, mal) => { $('edFotoMsg').innerHTML = mal ? `<b style="color:var(--bad)">${html}</b>` : html; };
   $('edFoto').onchange = async ev => {
     const a = ev.target.files?.[0]; if (!a) return;
-    $('edFotoMsg').textContent = 'Procesando…';
+    const rechazo = validarEntrada(a);
+    if (rechazo) { msgFoto(esc(rechazo), true); ev.target.value = ''; return; }
+    msgFoto('Procesando…');
     try {
-      fotoNueva = await fotoAData(a);
-      $('edPrev').innerHTML = `<img src="${fotoNueva}" alt="">`;
-      $('edFotoMsg').innerHTML = `Lista: <b>${Math.round(fotoNueva.length/1024)} KB</b>.
-        Se guarda al apretar Guardar cambios.`;
+      const blob = await fotoABlob(a);
+      const mal = validarSalida(blob);
+      if (mal) { msgFoto(esc(mal), true); return; }
+      fotoNueva = blob; quitarFoto = false;
+      if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
+      vistaPrevia = URL.createObjectURL(blob);
+      $('edPrev').innerHTML = `<img src="${vistaPrevia}" alt="">`;
+      msgFoto(`Lista: <b>${Math.round(blob.size/1024)} KB</b>. Se sube al apretar Guardar cambios.`);
       sfx('tick');
-    } catch(err) { $('edFotoMsg').innerHTML =
-      `<b style="color:var(--bad)">${esc(err.message)}</b>`; }
+    } catch(err) { msgFoto(esc(err.message), true); }
   };
   const bq = $('edQuitarFoto');
-  if (bq) bq.onclick = () => { fotoNueva = null;
+  if (bq) bq.onclick = () => { fotoNueva = null; quitarFoto = true;
     $('edPrev').innerHTML = `<span class="ini">${esc(p.ini)}</span>`;
-    $('edFotoMsg').textContent = 'La foto se quita al guardar.'; sfx('menos'); };
+    msgFoto('La foto se borra al apretar Guardar cambios.'); sfx('menos'); };
   const bb = $('edBorrar');
   if (bb) bb.onclick = async () => {
     bb.disabled = true;
@@ -377,11 +379,10 @@ export const abrirEditor = id => {
     sfx('menos'); cerrarDuelo();
     location.reload();   // lo más honesto: los derivados vuelven a su valor original
   };
-  $('edGuardar').onclick = () => {
+  $('edGuardar').onclick = async () => {
     const nuevo = {};
     ED_CAMPOS.forEach(([k]) => { const el = $('ed_'+k);
       if (el && el.value.trim()) nuevo[k] = el.value.trim(); });
-    if (fotoNueva) nuevo.foto = fotoNueva;
     if (nuevo.rut && !rutValido(nuevo.rut)) {
       $('edAviso').innerHTML = `<b style="color:var(--bad)">El RUT no valida.</b>
         El dígito verificador no calza con el número. Revísalo antes de guardar.`;
@@ -393,6 +394,18 @@ export const abrirEditor = id => {
     }
     if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
     if (nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
+    // La foto va a Storage (y su ruta a personas.foto), no al historial de ediciones. Primero ella: si el
+    // almacenamiento no la acepta, el editor sigue abierto y dice por qué. Una foto de antes de S21 (base64
+    // en las ediciones) se queda como está salvo que se la reemplace o se la borre.
+    if (fotoNueva || quitarFoto) {
+      $('edGuardar').disabled = true;
+      const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, p.foto) : borrarFoto(id, p.foto),
+        'la foto de ' + p.u);
+      $('edGuardar').disabled = false;
+      if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo guardar la foto.</b> ${esc(r.error?.message || '')}`; return; }
+      if (fotoNueva) p.foto = r.valor; else delete p.foto;
+      if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
+    } else if (e.foto) nuevo.foto = e.foto;
     const antes = EDITS[id];
     // Si no quedó ningún campo, no hay nada editado: se borra la edición (cada campo vuelve a lo de la
     // base) en vez de dejar a la persona contada como editada y con "Borrar todo lo editado".
@@ -420,6 +433,7 @@ export const abrirEditor = id => {
 // fundidas ahora corren al importar lo de antes (calculo/trabajo.js). main.js lo monta antes que
 // Crear campaña, que ya ve a P completo.
 export const montarAltaEditor = () => {
+  montarFotos();
   $('bAlta').onclick = () => { sfx('abrir'); abrirAlta(); };
   P.forEach(aplicarEdit);
   acciones({
