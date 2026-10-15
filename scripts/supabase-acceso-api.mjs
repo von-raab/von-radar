@@ -2,8 +2,9 @@
 //
 // pgTAP (supabase/tests) prueba las políticas desde adentro de la base. Esto prueba lo que pgTAP
 // no ve: que el registro abierto está cerrado, que Supabase Auth de verdad llama al hook de registro
-// también cuando un admin crea la cuenta, la política de contraseñas, que el bucket `fotos` rechaza
-// tamaños y tipos, y que la Data API no le muestra nada a quien no debe.
+// en el registro (y que la API admin no pasa por él), la política de contraseñas, que el bucket `fotos` rechaza
+// tamaños y tipos, y que la Data API no le muestra nada a quien no debe (tampoco a una cuenta sin
+// membresía que haya creado un admin).
 //
 // Uso (con el stack local corriendo: `npx supabase start`):
 //   node scripts/supabase-acceso-api.mjs
@@ -63,7 +64,7 @@ const OTRO_DOMINIO = 'ficticio.e2e@example.com';
 const WEBP = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
 
 // ---------------------------------------------------------------------------------------
-// 1. Cuentas: no hay registro abierto; las crea un admin y el hook exige estar en miembros
+// 1. Cuentas: no hay registro abierto; las crea un admin, y sin membresía no se ve nada
 // ---------------------------------------------------------------------------------------
 let r = await pedir('/rest/v1/miembros', { metodo: 'POST', ...comoServicio, cuerpo: { email: MIEMBRO, rol: 'equipo' } });
 ok(r.ok, 'preparación: la clave secreta agrega un miembro', `status ${r.status}`);
@@ -74,11 +75,21 @@ ok(!(await usuarioExiste(MIEMBRO)), 'registro abierto: no se creó el usuario');
 r = await registrar(OTRO_DOMINIO);
 ok(!r.ok, 'registro abierto: cerrado para otro dominio', `status ${r.status}`);
 
-r = await crearComoAdmin(NO_MIEMBRO, clave());
-ok(!r.ok, 'admin: el hook rechaza crear una cuenta que no está en miembros', `status ${r.status}`);
-ok(!(await usuarioExiste(NO_MIEMBRO)), 'admin: el usuario sin membresía no se creó');
-r = await crearComoAdmin(OTRO_DOMINIO, clave());
-ok(!r.ok, 'admin: el hook rechaza otro dominio que no está en miembros', `status ${r.status}`);
+// La API admin (lo mismo que "Add user" en el dashboard) NO pasa por el hook "before user created": lo
+// comprobó esta CI. Si un admin crea la cuenta de alguien que no está en miembros, la cuenta existe pero
+// no ve nada: la barrera de fondo es la RLS (es_miembro). Por eso el orden es primero miembros, después la cuenta.
+const CLAVE_NO_MIEMBRO = clave();
+r = await crearComoAdmin(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
+const idNoMiembro = r.datos?.id;
+ok(r.ok && idNoMiembro, 'admin: la API admin crea la cuenta aunque no esté en miembros (no pasa por el hook)', `status ${r.status}`);
+r = await entrar(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
+const tokenNoMiembro = r.datos?.access_token;
+ok(r.ok && tokenNoMiembro, 'sin membresía: puede iniciar sesión', `status ${r.status}`);
+for (const tabla of ['personas', 'contactos', 'despachos', 'miembros']) {
+  r = await pedir(`/rest/v1/${tabla}?select=*&limit=5`, { token: tokenNoMiembro });
+  ok(r.ok && Array.isArray(r.datos) && r.datos.length === 0, `sin membresía: no recibe ninguna fila de ${tabla}`, `status ${r.status}`);
+}
+await pedir(`/auth/v1/admin/users/${idNoMiembro}`, { metodo: 'DELETE', ...comoServicio });
 
 const CLAVE = clave();
 r = await crearComoAdmin(MIEMBRO, CLAVE);

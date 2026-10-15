@@ -2,8 +2,10 @@
 --
 -- Las cuentas las crea solo un admin (dashboard → Authentication → Add user) y el registro abierto está
 -- cerrado (config.toml: [auth] enable_signup = false; en el proyecto real, desde el dashboard). El hook
--- "before user created" sigue siendo la barrera de fondo: Supabase Auth lo llama antes de crear cualquier
--- usuario, también los que crea un admin, y solo deja pasar correos que estén en `miembros`.
+-- "before user created" sigue frenando cualquier registro por la API pública de alguien que no esté en
+-- `miembros` (por si el registro se reabriera por error). Ojo: la API admin (dashboard → Add user) NO pasa
+-- por el hook (lo comprueba scripts/supabase-acceso-api.mjs): una cuenta creada así sin estar en `miembros`
+-- existe pero no ve nada, porque la RLS exige membresía. Por eso el admin agrega primero a `miembros`.
 --
 -- Cambia solo la regla del hook: ya no exige @vonraab.com (esa exigencia venía del Workspace de Google).
 -- La tabla `miembros` mantiene su propio CHECK de dominio (migración de S16): agregar a alguien de otro
