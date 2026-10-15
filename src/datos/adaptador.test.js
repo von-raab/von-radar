@@ -109,3 +109,58 @@ describe('adaptar: meta', () => {
 function isEqual(a, b) {
   try { expect(a).toEqual(b); return true; } catch { return false; }
 }
+
+// S19: el trabajo del equipo llega de la base y vuelve con la forma que usan las vistas.
+describe('adaptar: el trabajo del equipo (S19)', () => {
+  const A = '5eed0000-0000-4000-8000-00000000000a', B = '5eed0000-0000-4000-8000-00000000000b';
+  const base = comoBase(tablas);
+  const id = base.personas[0].id;
+  const red = base.cuentas.find(c => c.persona_id === id).red;
+  const filas = {
+    ...base,
+    personas: [
+      ...base.personas.map((f, i) => (i === 0 ? { ...f, personalidad: ['Cercano', 'Serio'] } : f)),
+      { id: 'man:alta_ficticia', usuario: 'alta_ficticia', nombre: null, tramo: 'Nano', seg: 10, er: null, comuna: null,
+        nicho: null, origen: 'manual', personalidad: [], extra: {}, created_by: A,
+        updated_at: '2026-10-03T10:00:00+00:00' },
+    ],
+    cuentas: base.cuentas.map(c => (c.persona_id === id && c.red === red ? { ...c, audiencia_manual: { edad_1: '10' } } : c)),
+    campanas: [...base.campanas, { id: 'radar-camp', nombre: 'Del Radar', tipo: 'campana', origen: 'radar', version: 2,
+      updated_at: '2026-10-04T10:00:00+00:00', created_by: A, updated_by: B, extra: {} }],
+    propuestas: [{ id: 7, owner: A, nombre: 'P', estado: 'borrador', brief: { cli: 'C' }, seleccion: [id], version: 3,
+      updated_at: '2026-10-05T10:00:00+00:00', updated_by: B }],
+    ediciones: [
+      { id: 1, persona_id: id, campo: 'nom', valor: 'Uno', autor: A, creado: '2026-10-01T10:00:00+00:00' },
+      { id: 2, persona_id: id, campo: 'nom', valor: 'Dos', autor: B, creado: '2026-10-02T10:00:00+00:00' },
+      { id: 3, persona_id: id, campo: 'comuna', valor: 'C', autor: A, creado: '2026-10-02T09:00:00+00:00' },
+      { id: 4, persona_id: id, campo: 'comuna', valor: null, autor: B, creado: '2026-10-02T11:00:00+00:00' },
+    ],
+  };
+  const r = adaptar(filas);
+
+  test('la edición vigente de cada campo es la última; null la borra', () => {
+    expect(r.trabajo.ediciones[id]).toEqual({ nom: 'Dos' });
+  });
+  test('cada plantilla editada sabe quién la tocó por última vez y cuándo', () => {
+    expect(r.trabajo.firmas[id]).toEqual({ autor: B, fecha: '2026-10-02T11:00:00+00:00' });
+  });
+  test('la personalidad y la audiencia manual salen por persona y por cuenta', () => {
+    expect(r.trabajo.pers[id]).toEqual(['Cercano', 'Serio']);
+    expect(r.trabajo.aud[id + '|' + red]).toEqual({ edad_1: '10' });
+    expect(Object.keys(r.trabajo.aud)).toHaveLength(1);
+  });
+  test('las campañas armadas en el Radar van aparte de las cargadas', () => {
+    expect(r.meta.campanas.some(c => c.id === 'radar-camp')).toBe(false);
+    expect(r.trabajo.campanas).toEqual([expect.objectContaining({ id: 'radar-camp', nombre: 'Del Radar', version: 2,
+      updated_by: B, updated_at: '2026-10-04T10:00:00+00:00' })]);
+  });
+  test('las propuestas llegan con su versión, para guardar sin pisar', () => {
+    expect(r.trabajo.propuestas).toEqual([expect.objectContaining({ id: 7, version: 3, seleccion: [id], updated_by: B })]);
+  });
+  test('un alta manual vuelve marcada como manual', () => {
+    expect(r.personas.find(p => p.id === 'man:alta_ficticia')).toEqual(expect.objectContaining({ manual: 1 }));
+  });
+  test('sin las tablas de trabajo el adaptador no falla', () => {
+    expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] });
+  });
+});

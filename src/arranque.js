@@ -43,6 +43,7 @@ let radarAbierto = false;
 const NOMBRE_TABLA = {
   personas: 'creadores', cuentas: 'cuentas', contactos: 'contactos', campanas: 'campañas',
   campana_creadores: 'participaciones', piezas: 'publicaciones', despachos: 'despachos', config_equipo: 'configuración',
+  propuestas: 'propuestas', ediciones: 'ediciones',
 };
 const nf = n => Number(n || 0).toLocaleString('es-CL');
 const progreso = (fraccion, texto, sub = '') => {
@@ -86,7 +87,8 @@ const abrirConSesion = async sesion => {
   }
 
   progreso(1, 'Preparando el Radar', `${nf(datos.personas.length)} creadores`);
-  fijarDatos(datos, miembro);
+  // El id de quien entró: el Radar lo usa para "Seguir donde quedé" y para decir qué es de cada uno.
+  fijarDatos(datos, { ...miembro, id: sesion.user.id });
   document.body.dataset.rol = miembro.rol;
   el('salirVal').textContent = miembro.email;
   try {
