@@ -164,3 +164,24 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
     expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] });
   });
 });
+
+describe('adaptar: la foto (S21)', () => {
+  const con = (foto, ediciones = []) => {
+    const base = comoBase(tablas);
+    const id = base.personas[0].id;
+    base.personas[0] = { ...base.personas[0], foto };
+    return { id, salida: adaptar({ ...base, ediciones: ediciones.map((e, i) => ({ id: i + 1, persona_id: id, campo: 'foto', autor: null, creado: '2026-10-02T10:00:00+00:00', ...e })) }) };
+  };
+  test('la ruta de Storage llega como p.foto, y sin foto la clave no está', () => {
+    const { id, salida } = con(`personas/${comoBase(tablas).personas[0].id}.webp`);
+    expect(salida.personas.find(p => p.id === id).foto).toBe(`personas/${id}.webp`);
+    expect(salida.personas.filter(p => p.foto)).toHaveLength(1);
+  });
+  test('una foto en base64 de las ediciones de antes se sigue mostrando, y la de Storage manda', () => {
+    const data = 'data:image/webp;base64,AAAA';
+    const sola = con(null, [{ valor: data }]);
+    expect(sola.salida.personas.find(p => p.id === sola.id).foto).toBe(data);
+    const ambas = con('personas/x.webp', [{ valor: data }]);
+    expect(ambas.salida.personas.find(p => p.id === ambas.id).foto).toBe('personas/x.webp');
+  });
+});

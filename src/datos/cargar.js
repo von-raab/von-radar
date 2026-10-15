@@ -16,7 +16,7 @@ const POR_PAGINA = 1000;
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria). `contactos` y
 // `despachos` (datos personales) se cargan para cualquier miembro: la RLS ya deja fuera a quien no lo es.
 const TABLAS = [
-  ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, extra, updated_at', 'id'],
+  ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, foto, extra, updated_at', 'id'],
   ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'],
   ['contactos', 'persona_id, rut, telefono, direccion, email, tarifa, extra', 'persona_id'],
   ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by', 'id'],
