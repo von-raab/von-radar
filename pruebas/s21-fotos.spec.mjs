@@ -63,6 +63,7 @@ const subirPorEditor = async (page, id, archivo) => {
   await enRadar(page, () => guardadosPendientes());
 };
 const buscarCarta = async (page, usuario) => {
+  await page.click('#navBusca');
   await enRadar(page, (u) => { F.q = u; $('q').value = u; primeraPagina(); render(); }, usuario);
   return page.locator('#grid .carta .ranura');
 };
@@ -158,6 +159,7 @@ test('21.5 · la grilla de 40 cartas pide las URLs en una sola petición por pá
   const firmas = [];
   page.on('request', r => { if (r.url().includes('/storage/v1/object/sign/fotos')) firmas.push(r.postDataJSON()); });
 
+  await page.click('#navBusca');
   // A todos les damos una ruta distinta (casi todas sin objeto: quedan con iniciales) y se vuelve a pintar.
   await enRadar(page, (real, rutaReal) => {
     P.forEach(p => { p.foto = p.id === real ? rutaReal : 'personas/' + p.id.replace(/[^A-Za-z0-9._-]/g, '_') + '.webp'; });
