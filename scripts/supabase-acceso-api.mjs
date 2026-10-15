@@ -1,8 +1,10 @@
 // Pruebas de acceso de punta a punta contra el Supabase local (S16).
 //
 // pgTAP (supabase/tests) prueba las políticas desde adentro de la base. Esto prueba lo que pgTAP
-// no ve: que Supabase Auth de verdad llama al hook de registro, que el bucket `fotos` rechaza
-// tamaños y tipos, y que la Data API no le muestra nada a quien no debe.
+// no ve: que el registro abierto está cerrado, que Supabase Auth de verdad llama al hook de registro
+// en el registro (y que la API admin no pasa por él), la política de contraseñas, que el bucket `fotos` rechaza
+// tamaños y tipos, y que la Data API no le muestra nada a quien no debe (tampoco a una cuenta sin
+// membresía que haya creado un admin).
 //
 // Uso (con el stack local corriendo: `npx supabase start`):
 //   node scripts/supabase-acceso-api.mjs
@@ -41,8 +43,14 @@ const pedir = async (ruta, { metodo = 'GET', token = ANON, apikey = ANON, cuerpo
 };
 const comoServicio = { token: SECRETA, apikey: SECRETA };
 
-const clave = () => `Prueba-${randomBytes(9).toString('hex')}`;
+// Cumple la política (10 o más, con minúsculas, mayúsculas y dígitos).
+const clave = () => `Prueba-${randomBytes(9).toString('hex')}X9`;
 const registrar = (email) => pedir('/auth/v1/signup', { metodo: 'POST', cuerpo: { email, password: clave() } });
+// Lo que hace un admin en el dashboard (Authentication → Add user): la API admin con la clave secreta.
+const crearComoAdmin = (email, password) => pedir('/auth/v1/admin/users', {
+  metodo: 'POST', ...comoServicio, cuerpo: { email, password, email_confirm: true } });
+const entrar = (email, password) => pedir('/auth/v1/token?grant_type=password', {
+  metodo: 'POST', cuerpo: { email, password } });
 const usuarioExiste = async (email) => {
   const r = await pedir('/auth/v1/admin/users?per_page=1000', comoServicio);
   return (r.datos?.users || []).some(u => u.email === email);
@@ -56,26 +64,53 @@ const OTRO_DOMINIO = 'ficticio.e2e@example.com';
 const WEBP = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
 
 // ---------------------------------------------------------------------------------------
-// 1. Registro: el hook solo deja crear cuentas @vonraab.com que estén en miembros
+// 1. Cuentas: no hay registro abierto; las crea un admin, y sin membresía no se ve nada
 // ---------------------------------------------------------------------------------------
-let r = await registrar(OTRO_DOMINIO);
-ok(!r.ok, 'registro: rechaza un correo de otro dominio', `status ${r.status}`);
-ok(!(await usuarioExiste(OTRO_DOMINIO)), 'registro: el usuario de otro dominio no se creó');
-
-r = await registrar(NO_MIEMBRO);
-ok(!r.ok, 'registro: rechaza un @vonraab.com que no está en miembros', `status ${r.status}`);
-ok(!(await usuarioExiste(NO_MIEMBRO)), 'registro: el usuario sin membresía no se creó');
-
-r = await pedir('/rest/v1/miembros', { metodo: 'POST', ...comoServicio, cuerpo: { email: MIEMBRO, rol: 'equipo' } });
+let r = await pedir('/rest/v1/miembros', { metodo: 'POST', ...comoServicio, cuerpo: { email: MIEMBRO, rol: 'equipo' } });
 ok(r.ok, 'preparación: la clave secreta agrega un miembro', `status ${r.status}`);
 
 r = await registrar(MIEMBRO);
+ok(!r.ok, 'registro abierto: cerrado, ni siquiera un miembro se crea la cuenta solo', `status ${r.status}`);
+ok(!(await usuarioExiste(MIEMBRO)), 'registro abierto: no se creó el usuario');
+r = await registrar(OTRO_DOMINIO);
+ok(!r.ok, 'registro abierto: cerrado para otro dominio', `status ${r.status}`);
+
+// La API admin (lo mismo que "Add user" en el dashboard) NO pasa por el hook "before user created": lo
+// comprobó esta CI. Si un admin crea la cuenta de alguien que no está en miembros, la cuenta existe pero
+// no ve nada: la barrera de fondo es la RLS (es_miembro). Por eso el orden es primero miembros, después la cuenta.
+const CLAVE_NO_MIEMBRO = clave();
+r = await crearComoAdmin(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
+const idNoMiembro = r.datos?.id;
+ok(r.ok && idNoMiembro, 'admin: la API admin crea la cuenta aunque no esté en miembros (no pasa por el hook)', `status ${r.status}`);
+r = await entrar(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
+const tokenNoMiembro = r.datos?.access_token;
+ok(r.ok && tokenNoMiembro, 'sin membresía: puede iniciar sesión', `status ${r.status}`);
+for (const tabla of ['personas', 'contactos', 'despachos', 'miembros']) {
+  r = await pedir(`/rest/v1/${tabla}?select=*&limit=5`, { token: tokenNoMiembro });
+  ok(r.ok && Array.isArray(r.datos) && r.datos.length === 0, `sin membresía: no recibe ninguna fila de ${tabla}`, `status ${r.status}`);
+}
+await pedir(`/auth/v1/admin/users/${idNoMiembro}`, { metodo: 'DELETE', ...comoServicio });
+
+const CLAVE = clave();
+r = await crearComoAdmin(MIEMBRO, CLAVE);
+const userId = r.datos?.id;
+ok(r.ok && userId, 'admin: crea la cuenta de un miembro con email y contraseña', `status ${r.status}`);
+
+r = await entrar(MIEMBRO, `${CLAVE}-otra`);
+ok(!r.ok && !r.datos?.access_token, 'login: con la contraseña equivocada no entra', `status ${r.status}`);
+r = await entrar(MIEMBRO, CLAVE);
 const token = r.datos?.access_token;
-const userId = r.datos?.user?.id;
-ok(r.ok && token && userId, 'registro: un miembro @vonraab.com sí puede crear su cuenta', `status ${r.status}`);
+ok(r.ok && token && r.datos?.user?.id === userId, 'login: el miembro entra con su email y contraseña', `status ${r.status}`);
 
 r = await pedir(`/rest/v1/miembros?email=eq.${encodeURIComponent(MIEMBRO)}&select=user_id`, comoServicio);
-ok(r.ok && r.datos?.[0]?.user_id === userId, 'registro: miembros.user_id queda vinculado al entrar');
+ok(r.ok && r.datos?.[0]?.user_id === userId, 'cuenta: miembros.user_id queda vinculado al crearla');
+
+// La política de contraseñas, al cambiarla (lo mismo que pide la pantalla de contraseña nueva).
+for (const [corta, desc] of [['Corta1abc', 'de menos de 10 caracteres'], ['sinmayusculas123', 'sin mayúsculas'],
+  ['SinDigitosAqui', 'sin dígitos']]) {
+  r = await pedir('/auth/v1/user', { metodo: 'PUT', token, cuerpo: { password: corta } });
+  ok(!r.ok, `contraseña: rechaza una ${desc}`, `status ${r.status}`);
+}
 
 // ---------------------------------------------------------------------------------------
 // 2. Data API

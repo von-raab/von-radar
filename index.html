@@ -9,7 +9,64 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/src/estilos/radar.css">
 </head>
-<body>
+<body class="bloqueado">
+<!-- ============ ACCESO (S18) ============
+     Lo único visible hasta que hay sesión, membresía y datos (body.bloqueado). Lo maneja src/arranque.js. -->
+<div class="acceso" id="acceso">
+  <div class="lbox">
+    <div class="lvr" aria-hidden="true">VR</div>
+
+    <div class="accp" id="accConfig" hidden>
+      <h1>Falta la configuración</h1>
+      <p>Este despliegue no trae la URL ni la clave pública de Supabase
+        (<code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>). Avísale a quien
+        administra el Radar.</p>
+    </div>
+
+    <form id="accEntrar" class="accp" novalidate hidden>
+      <h1>Radar Von-Raab</h1>
+      <p>Entra con el correo y la contraseña que te dio el admin.</p>
+      <label>Correo<input id="accEmail" type="email" autocomplete="username" inputmode="email" required></label>
+      <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
+      <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
+      <button class="pbtn" id="accEntrarBtn" type="submit">Entrar</button>
+      <button class="enlace" id="accIrOlvido" type="button">¿Olvidaste tu contraseña?</button>
+    </form>
+
+    <form id="accOlvido" class="accp" novalidate hidden>
+      <h1>Recuperar la contraseña</h1>
+      <p>Te mandamos un enlace para elegir una contraseña nueva.</p>
+      <label>Correo<input id="accOlvidoEmail" type="email" autocomplete="username" inputmode="email" required></label>
+      <p class="accmsg" id="accOlvidoMsg" role="status" hidden></p>
+      <button class="pbtn" id="accOlvidoBtn" type="submit">Enviar el enlace</button>
+      <button class="enlace" id="accVolver" type="button">Volver a entrar</button>
+    </form>
+
+    <form id="accNueva" class="accp" novalidate hidden>
+      <h1>Contraseña nueva</h1>
+      <p>10 caracteres o más, con minúsculas, mayúsculas y números.</p>
+      <label>Contraseña nueva<input id="accNuevaClave" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label>Repítela<input id="accNuevaRepite" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p class="accmsg" id="accNuevaMsg" role="alert" hidden></p>
+      <button class="pbtn" id="accNuevaBtn" type="submit">Guardar y entrar</button>
+    </form>
+
+    <div class="accp" id="accSinAcceso" hidden>
+      <h1>No tienes acceso</h1>
+      <p>La cuenta <b id="accSinAccesoQuien"></b> no está en el equipo del Radar. Si crees que es un
+        error, pídele a un admin de Von Raab que te agregue.</p>
+      <button class="pbtn" id="accSalirSinAcceso" type="button">Salir</button>
+    </div>
+
+    <div class="accp" id="accCarga" role="status" aria-live="polite" hidden>
+      <div class="lmsg" id="accCargaMsg">Revisando tu acceso</div>
+      <div class="lbar"><i id="accBarra"></i></div>
+      <div class="lsub" id="accCargaSub"></div>
+      <button class="pbtn" id="accReintentar" type="button" hidden>Reintentar</button>
+      <button class="enlace" id="accSalirCarga" type="button">Salir</button>
+    </div>
+  </div>
+</div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <clipPath id="escudo" clipPathUnits="objectBoundingBox">
     <path d="M0.027,0.052 C0.027,0.024 0.045,0.017 0.087,0.017 L0.393,0.017
@@ -74,7 +131,7 @@
   <div class="mgrupo">
     <span class="eyebrow">Secciones</span>
     <button class="mit" data-ir="desp"><b>Seguimiento de despacho</b><span>Qué se envió, a quién y a dónde</span></button>
-    <button class="mit" data-ir="audit"><b>Auditoría</b><span>Quién usa la plataforma y cómo</span></button>
+    <button class="mit" data-ir="audit" data-solo-admin><b>Auditoría</b><span>Quién usa la plataforma y cómo</span></button>
     <button class="mit" data-ir="cfg"><b>Ajustes y fórmulas</b><span>Las constantes con las que se calcula todo</span></button>
   </div>
   <div class="mgrupo">
@@ -88,6 +145,7 @@
   <div class="mgrupo">
     <span class="eyebrow">Tus datos</span>
     <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">llevarte lo que guardaste</span></button>
+    <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
 </div>
 
@@ -548,6 +606,6 @@
   </div>
 </div>
 
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/arranque.js"></script>
 </body>
 </html>

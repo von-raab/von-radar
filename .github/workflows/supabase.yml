@@ -37,10 +37,6 @@ jobs:
     name: Migraciones, seed y RLS
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      # config.toml activa Google con env(); en la CI no hay login real, así que van valores de relleno.
-      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-sin-google
-      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-sin-google
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,10 +81,6 @@ jobs:
     name: Importador (fixture sintético)
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      # config.toml activa Google con env(); en la CI no hay login real, así que van valores de relleno.
-      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-sin-google
-      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-sin-google
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

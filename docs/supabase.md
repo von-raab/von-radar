@@ -1,15 +1,15 @@
 # Supabase del Radar
 
 Cómo está armada la base del Radar y qué tiene que hacer una persona (no un agente) para conectarla al proyecto real.
-Lo creó S16; S17 agregó el importador ("Cargar los datos", al final); S18 (login y capa de datos) agrega sus pasos acá.
+Lo creó S16; S17 agregó el importador ("Cargar los datos", al final); S18 cambió el login a email y contraseña (pasos 4 a 7).
 
 ## Qué hay en el repo
 
 | Dónde | Qué es |
 |---|---|
-| `supabase/config.toml` | Configuración del Supabase **local** (puertos, Google, hook de registro). No se aplica sola al proyecto real |
+| `supabase/config.toml` | Configuración del Supabase **local** (puertos, login con email y contraseña, registro cerrado, política de contraseñas, hook de registro). No se aplica sola al proyecto real |
 | `supabase/migrations/` | El esquema: tablas, índices, GRANT, RLS, login solo para miembros y bucket `fotos`. Se crean con `npx supabase migration new <nombre>` |
-| `supabase/seed.sql` | Datos **sintéticos** para local y CI. Nunca se aplica al proyecto real |
+| `supabase/seed.sql` | Datos **sintéticos** para local y CI, con tres usuarios de prueba (equipo, admin y sin membresía) y su contraseña sintética. Nunca se aplica al proyecto real |
 | `supabase/tests/database/` | Pruebas pgTAP de estructura, login y acceso por identidad (`npx supabase test db`) |
 | `scripts/supabase-acceso-api.mjs` | Pruebas de punta a punta contra la API local: hook de registro, Data API y Storage |
 | `importador/` | El importador de datos (S17): `npm run importar` carga el JSON actual a Supabase con la clave secreta. Ver "Cargar los datos" |
@@ -26,12 +26,28 @@ los advisors de seguridad y las pruebas de API.
 Con Docker instalado, lo mismo en local:
 
 ```bash
-cp .env.example .env            # y completa las dos variables de Google (o deja valores de relleno)
 npx supabase start
 npx supabase db reset           # migraciones + seed
 npx supabase test db            # pgTAP
 npx supabase db advisors --local --type security
 node scripts/supabase-acceso-api.mjs
+```
+
+### Los E2E de la app (S18)
+
+Desde S18 la app lee de Supabase, así que los E2E (`.github/workflows/ci.yml`, en cada PR) también levantan un Supabase
+local: migraciones + `seed.sql` (los tres usuarios de prueba, con la contraseña sintética `Semilla-Radar-2026`, que
+solo existe en local) + el fixture sintético del importador (`npm run importar -- --archivo …`, ~1.200 personas con la
+forma de los datos reales). El build se arma con la URL y la publishable key de ese stack. El `globalSetup` de
+Playwright entra una vez por rol (`pruebas/sesiones.mjs`). Con Docker, en local:
+
+```bash
+npx supabase start
+eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=')"
+export VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY"
+node importador/fixtures/generar.js /tmp/fixture.json
+SUPABASE_URL="$API_URL" SUPABASE_SECRET_KEY="$SECRET_KEY" npm run importar -- --archivo /tmp/fixture.json
+npm test
 ```
 
 ## Modelo y permisos
@@ -108,63 +124,78 @@ Es una *variable*, no un *secret*: la URL es pública por diseño. La clave secr
 3. **Nunca** uses `db push --include-seed` ni `db reset --linked`: el primero carga los datos sintéticos en
    producción; el segundo borra la base real.
 
-### 4. Agregar al primer admin
+### 4. Login con email y contraseña (S18)
 
-El hook de registro no deja entrar a nadie que no esté en `miembros`, así que la primera fila se agrega a mano antes del
-primer login. En el dashboard, **SQL Editor**:
+Sin Google (decisión del 2026-10-14): cada persona entra con su correo y una contraseña. **No hay registro**: las
+cuentas las crea un admin. En el dashboard del proyecto `von-radar`:
 
-```sql
-insert into public.miembros (email, rol, nombre)
-values ('tu.nombre@vonraab.com', 'admin', 'Tu nombre');
-```
-
-Desde ahí, ese admin agrega al resto del equipo (rol `equipo` o `admin`). El correo tiene que ser `@vonraab.com`.
-
-### 5. Cliente OAuth de Google
-
-En [Google Cloud Console](https://console.cloud.google.com/), con la cuenta de Workspace de Von Raab:
-
-1. Crea (o elige) un proyecto de Google Cloud para el Radar.
-2. **Google Auth Platform → Audience:** tipo de usuario **Internal**. Así Google ya solo deja entrar a cuentas del
-   Workspace `vonraab.com`.
-3. **Data Access (Scopes):** `openid`, `.../auth/userinfo.email` y `.../auth/userinfo.profile`.
-4. **Clients → Create client → Web application**:
-   - **Authorized JavaScript origins:** la URL de producción del Radar en Vercel y, para desarrollo,
-     `http://localhost:5173`.
-   - **Authorized redirect URIs:** la URL de callback de Supabase, que está en el dashboard en
-     **Authentication → Sign In / Providers → Google** y tiene la forma `https://<ref>.supabase.co/auth/v1/callback`.
-     Para el Supabase local agrega también `http://127.0.0.1:54321/auth/v1/callback`.
-5. Guarda el **Client ID** y el **Client secret**.
-
-### 6. Activar Google y el hook en Supabase
-
-En el dashboard del proyecto `von-radar`:
-
-1. **Authentication → Sign In / Providers → Google:** actívalo y pega el **Client ID** y el **Client secret** del paso 5.
-2. En esa misma pantalla:
-   - deja activado **Allow new users to sign up** (sin eso, nadie puede entrar por primera vez con Google; la barrera
-     es el hook);
-   - desactiva el proveedor **Email** y deja desactivados los **anonymous sign-ins**.
-3. **Authentication → Hooks → Add hook → Before User Created → Postgres:** esquema `private`, función
-   `antes_de_crear_usuario`. Guarda.
-4. **Authentication → URL Configuration:** **Site URL** = la URL de producción del Radar. Las URLs de los previews las
-   agrega S18.
-5. **Integrations → Data API → Settings:** los esquemas expuestos deben ser solo `public` y `graphql_public`. `private`
+1. **Authentication → Sign In / Providers:**
+   - **Email:** activado (es el login con contraseña). **Confirm email** puede quedar activado: las cuentas que crea
+     el admin nacen confirmadas.
+   - **Allow new users to sign up:** **desactivado**. Así nadie se crea una cuenta solo, ni desde la app ni por la API.
+   - **Anonymous sign-ins:** desactivados. **Google** y los demás proveedores: desactivados.
+2. **Authentication → Sign In / Providers → Email** (o **Auth → Password security**, según la versión del dashboard):
+   - **Minimum password length:** `10`.
+   - **Password requirements:** *Lowercase, uppercase letters and digits* (o la opción con símbolos, más estricta).
+   - **Prevent use of leaked passwords** (protección contra contraseñas filtradas, contra HaveIBeenPwned): actívala.
+     Requiere el plan **Pro** o superior; si el proyecto está en Free, queda pendiente hasta subir de plan.
+3. **Authentication → Rate Limits:** deja los valores por defecto (limitan los intentos de inicio de sesión por IP).
+4. **Authentication → Hooks → Add hook → Before User Created → Postgres:** esquema `private`, función
+   `antes_de_crear_usuario`. Frena cualquier registro por la API pública de alguien que no esté en `miembros` (por si
+   el registro se reabriera por error). **Ojo:** la API admin (lo que usa **Add user**) no pasa por este hook; ahí la
+   barrera es la RLS: una cuenta sin fila en `miembros` entra pero ve "No tienes acceso" y la base no le da filas.
+5. **Authentication → URL Configuration:**
+   - **Site URL:** la URL de producción del Radar en Vercel. El enlace de "¿Olvidaste tu contraseña?" vuelve ahí.
+   - **Redirect URLs:** la de producción y la de los previews de Vercel con comodín, por ejemplo
+     `https://von-radar-*-von-raab.vercel.app/**` (la forma exacta está en Vercel → Deployments), y
+     `http://localhost:5173/**` para desarrollo.
+6. **Integrations → Data API → Settings:** los esquemas expuestos deben ser solo `public` y `graphql_public`. `private`
    nunca se expone.
 
-Para el Supabase local, copia `.env.example` a `.env` y pega ahí el Client ID y el secreto
-(`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` y `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`). `.env` no se versiona.
+### 5. Agregar al primer admin y crear las cuentas
 
-El parámetro `hd=vonraab.com` del botón de Google (S18) solo preselecciona la cuenta: no es una barrera. Las barreras
-son el tipo de usuario Internal en Google y, sobre todo, el hook, que rechaza cualquier correo que no termine en
-`@vonraab.com` o que no esté en `miembros`.
+Primero la fila en `miembros`, después la cuenta (si se hace al revés, la cuenta igual queda vinculada al agregar la
+fila, pero mientras tanto ve "No tienes acceso").
+
+1. **SQL Editor:**
+
+   ```sql
+   insert into public.miembros (email, rol, nombre)
+   values ('tu.nombre@vonraab.com', 'admin', 'Tu nombre');
+   ```
+
+   El correo tiene que ser `@vonraab.com` (la tabla lo exige). El rol es `equipo` o `admin`.
+2. **Authentication → Users → Add user → Create new user:** el mismo correo y una **contraseña temporal** (10 o más,
+   con minúsculas, mayúsculas y números), con **Auto Confirm User** marcado. Pásale la contraseña por un canal
+   privado (nunca por un issue, un PR ni un chat compartido).
+3. La persona entra al Radar y cambia la contraseña con **¿Olvidaste tu contraseña?** (le llega un enlace por correo y
+   elige una nueva). Desde ahí el admin repite los pasos 1 y 2 para el resto del equipo.
+
+Para sacar a alguien: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
+usuario en **Authentication → Users**.
+
+El correo de recuperación sale del SMTP de Supabase, que en el plan Free manda pocos correos por hora; para el equipo
+alcanza, y si no, se configura un SMTP propio en **Authentication → Emails → SMTP Settings**.
+
+### 6. Variables en Vercel (S18)
+
+En Vercel → el proyecto del Radar → **Settings → Environment Variables**, para **Production** y **Preview**:
+
+| Variable | Valor |
+|---|---|
+| `VITE_SUPABASE_URL` | La Project URL (`https://<ref>.supabase.co`) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | La publishable key: **Settings → API Keys → Publishable key** (`sb_publishable_…`) |
+
+Nunca la clave secreta (`sb_secret_…`) ni la `service_role`: todo lo que empieza con `VITE_` termina en el navegador.
+Después de agregarlas, vuelve a desplegar (Vite las lee al armar). Sin ellas el build igual sale, pero la app muestra
+"Falta la configuración".
 
 ### 7. Comprobar
 
-- Con una cuenta `@vonraab.com` que **no** esté en `miembros`, el login con Google debe fallar con "Esta cuenta no tiene
-  acceso al Radar".
-- Con el admin del paso 4, el login funciona y en **SQL Editor** `select email, user_id from public.miembros;` muestra su
-  `user_id` lleno.
+- Sin sesión, la app muestra solo la pantalla de entrar.
+- Con el admin del paso 5 el login funciona, carga los datos y en **SQL Editor**
+  `select email, user_id from public.miembros;` muestra su `user_id` lleno.
+- Una cuenta que no esté en `miembros` ve "No tienes acceso" y nada más.
 
 ## Cargar los datos: el importador (S17)
 
@@ -174,7 +205,7 @@ la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) 
 
 ### Pasos para el usuario: cargar los datos reales
 
-Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita Google ni el hook.
+Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita el login ni el hook.
 
 1. **La clave secreta.** En el dashboard, **Settings → API Keys → Secret keys → Create new secret key** (nómbrala
    `importador`). Es la que empieza con `sb_secret_`. Salta la RLS: no la pegues en el chat, un commit, un issue ni un PR.

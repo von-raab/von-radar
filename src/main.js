@@ -1,4 +1,5 @@
-// Radar Von-Raab: el arranque, la navegación (irA, el menú Más), las preferencias de tema y de
+// Radar Von-Raab. Desde S18 este módulo lo importa arranque.js después del login y de la carga de datos
+// (los datos ya están en memoria cuando corre). Acá están el arranque de las vistas, la navegación (irA, el menú Más), las preferencias de tema y de
 // entrada, y la entrada animada, en un módulo ES. La lógica pura está en calculo/, los helpers
 // compartidos en ui/, el estado compartido (P, CFG, F, USO…) en estado.js y cada pantalla en
 // vistas/. Ver "Estructura" en CLAUDE.md.
@@ -205,13 +206,6 @@ $('bIntroModo').onclick = e => {
 };
 pintarIntroModo();
 
-const MSGS_BOOT = [
-  ['Conectando con la base',     'influencers.db'],
-  ['Cargando creadores',         `${nf(M.n_personas)} personas · ${nf(M.n_cuentas)} cuentas`],
-  ['Leyendo campañas y piezas',  `${M.bench.n_posts} publicaciones registradas`],
-  ['Calculando benchmarks',      `medidos en ${M.bench.campana_base}`],
-  ['Preparando las plantillas',  'una por creador'],
-];
 $('fuentes').innerHTML = '<br><b>Base:</b> ' + nf(M.n_personas) + ' creadores · ' +
   nf(M.n_cuentas) + ' cuentas' +
   (M.n_scouting ? ' — ' + nf(M.n_medidos) + ' con métricas medidas y ' +
@@ -290,8 +284,9 @@ const salirIntro = (() => { let hecho = false; return () => {
     setTimeout(salirIntro, 4300);          // se va sola cuando termina la animación
   }
   // El Home se pinta YA, detrás de la intro: cuando se levanta el telón la plataforma está
-  // lista. Antes el arranque esperaba los 4,3 s de la intro y recién después pintaba.
-  cargar(MSGS_BOOT, () => { $('vHome').dataset.visto = '1'; pintarHome(); });
+  // lista. Los datos ya llegaron (la carga real, con su progreso, la hace arranque.js), así que
+  // acá no hay nada que esperar ni mensajes de carga de adorno.
+  $('vHome').dataset.visto = '1'; pintarHome();
 })();
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
@@ -309,5 +304,5 @@ if (import.meta.env.MODE === 'test') void [D, carta, filtrar, CMP, abrirDuelo, m
   teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
   expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
   ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
-  alcEsp, cpsLeer, abrir, invalidarCachesER];
+  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

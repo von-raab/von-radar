@@ -12,9 +12,11 @@
 // - Lo guardado en el navegador se lee y se guarda con las funciones de acá (cfgGuardar,
 //   usoGuardar, cpsLeer y cpsGuardar), que pasan por `store`.
 // - Al importarse, este módulo arma el estado con los datos y lo guardado; no toca la página.
+//   Desde S18 los datos vienen de Supabase: arranque.js los carga después del login, los deja en
+//   datos/memoria.js y recién ahí importa main.js (y con él este módulo). Por eso acá ya están.
 //   Lo que pinta o engancha listeners va en el montar…() de cada vista, y main.js los llama en
 //   el orden en que corría ese código cuando todo estaba en main.js.
-import datos from './datos/datos.json';
+import { datosCargados } from './datos/memoria.js';
 import { store } from './ui/store.js';
 import { hoyISO } from './ui/fechas.js';
 import { agruparPersonas, TIER } from './calculo/personas.js';
@@ -23,10 +25,9 @@ import { erOkDe } from './calculo/engagement.js';
 import { fitER as fitERde } from './calculo/estadistica.js';
 import { alcanceEsperado } from './calculo/proyeccion.js';
 
-// D es el JSON crudo. Va como const propia del módulo, y no con el nombre del import, para que el
-// puente de pruebas (al final de main.js, que la importa) la vea con este nombre: el bundler
-// reescribe los nombres de los imports.
-export const D = datos;
+// D son los datos tal como los armó la capa de datos (datos/adaptador.js), con la forma del JSON de
+// antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
+export const D = datosCargados();
 export const M = D.meta, B = M.bench;
 
 /* ================= UNA PERSONA, UNA PLANTILLA =================

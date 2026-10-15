@@ -54,3 +54,34 @@
 
 ## Riesgo de conflicto
 Alto en `main.js` y `estado.js`: mergear antes de S19–S21.
+
+## Notas de ejecución
+
+- **Entrada nueva:** `src/arranque.js` (login, recuperar contraseña, "No tienes acceso", carga con "Reintentar",
+  "Salir"). `main.js` se importa recién con los datos en memoria, así que `estado.js` y las vistas casi no cambian:
+  `D` sale de `datos/memoria.js` en vez de `datos.json`. `cargar()` de `ui/` sigue para el trabajo local de las vistas
+  (S9); la carga del arranque (antes `MSGS_BOOT`) es la real.
+- **La API admin no pasa por el hook** `before_user_created` (lo mostró la CI): una cuenta creada con "Add user" sin
+  fila en `miembros` existe, pero ve "No tienes acceso" y la RLS no le da filas (probado en
+  `scripts/supabase-acceso-api.mjs`). Por eso `docs/supabase.md` pide agregar primero a `miembros`.
+- **`miembros` mantiene su CHECK `@vonraab.com`**: el hook ya no mira el dominio, la tabla sí. Abrirlo a otros
+  dominios queda como decisión aparte.
+- **Datos de los E2E:** `seed.sql` (usuarios por rol con contraseña sintética, y casos borde al final) **más** el
+  fixture sintético del importador (~1.235 personas con la forma real), cargado con `npm run importar` en la CI. Las
+  campañas del seed cambiaron de nombre para no chocar con las del fixture.
+- **supabase-js reintenta** un GET que falla por la red (1 + 2 + 4 s): el error con "Reintentar" llega después de esos
+  reintentos, siempre dentro del tope de 15 s.
+- **Rol en la UI:** la Auditoría (lee `actividad`, solo admin) se oculta a `equipo`. Configuración sigue local hasta S19.
+- **Tests ajustados (misma intención):**
+  - `humo` "carga con 6.513 → 6.504": ahora `D.personas`, `P` y `M.n_personas` igualan el conteo de la base (las
+    personas ya llegan fusionadas). "el index.html publicado no trae el puente": revisa todos los archivos de `dist/`.
+  - `s12-build` "un solo archivo": ahora `index.html` + `assets/` locales + `robots.txt`; "sin puente ni eval":
+    sobre todos los archivos de `dist/` (y el puente en `dist-test/`).
+  - `s22a` "la app carga con las cabeceras": pone la sesión de `equipo`; el servidor del test sirve `.js` y `.css` con
+    su tipo (con `nosniff`, si no, no corren).
+  - `s3` 3.4: el valor original se lee de la base por la Data API (`leerBase`), no del JSON.
+  - `reportes-campanas`: la campaña base es la del fixture (`camp-sintetica-uno`) en vez de Venus.
+  - `s9` "intro una vez al día" (`abrirSinPreferencia`): pone la sesión antes de abrir.
+  - `estadistica` (3 tests del tope), `s3` I1 (2) y `scouting` (2 del prefijo): sin cambios en el test; el seed suma
+    los casos que antes traían los datos reales (engagement entre 25 y 50 % y entre 12 y 25 %, una fusionada dudosa y
+    un usuario que es prefijo de otro).

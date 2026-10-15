@@ -1,4 +1,8 @@
 // Helpers compartidos para los tests. Ver "Cómo probar" en CLAUDE.md.
+import { CLAVE_SESION, sesionDe } from './sesiones.mjs';
+
+// Desde S18 el Radar pide login y lee sus datos del Supabase local (127.0.0.1): esas peticiones son
+// locales y pasan. La sesión de cada rol la deja el globalSetup (pruebas/sesiones.mjs).
 
 // Los tests no dependen de internet. La página pide a propósito un solo recurso externo: las
 // fuentes de Google. Acá se responden vacías (la página cae a sus fuentes de respaldo), así un
@@ -31,11 +35,18 @@ export const verificarPuente = async (page) => {
   }
 };
 
-// Abre "/" con la intro desactivada. Espera a que el Home esté pintado (selector estable: las
+// Deja la sesión de prueba de un rol en localStorage antes de que cargue la página, donde la guarda
+// supabase-js al entrar. Solo si no hay otra: un test que salió o entró por la pantalla manda.
+export const ponerSesion = (page, rol = 'equipo') => page.addInitScript(([clave, sesion]) => {
+  if (localStorage.getItem(clave) === null) localStorage.setItem(clave, sesion);
+}, [CLAVE_SESION, JSON.stringify(sesionDe(rol))]);
+
+// Abre "/" con la sesión de un rol (por defecto `equipo`) y la intro desactivada. Espera a que el Home esté pintado (selector estable: las
 // tarjetas de KPI en #hKpis, pintadas por pintarHome()), comprueba que el puente de pruebas
 // exista y devuelve los errores de consola/página ocurridos durante la carga (más cualquier
 // petición a un dominio externo no previsto), para que cada test verifique que no hubo ninguno.
-export const abrirRadar = async (page) => {
+export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
+  await ponerSesion(page, rol);
   // addInitScript vuelve a correr en cada navegación, incluido page.reload(): acá no se
   // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
   // alta manual + recargar). No hace falta limpiar: cada test arranca con un contexto

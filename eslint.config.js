@@ -15,12 +15,26 @@ export default [
     },
   },
   {
+    // S18: datos/cliente.js es el único lugar del frontend que habla con supabase-js (PRD fase 2, §4).
+    // El resto pide los datos a datos/ (sesion.js, cargar.js). La regla de calculo/, más abajo, la
+    // reemplaza en esa carpeta (calculo/ tampoco puede importar datos/).
+    files: ['src/**/*.js'],
+    ignores: ['src/datos/cliente.js'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{
+        group: ['@supabase/*', '@supabase/**'],
+        message: 'Solo src/datos/cliente.js importa supabase-js: usa las funciones de src/datos/.',
+      }] }],
+    },
+  },
+  {
     // calculo/ es lógica pura (PRD fase 2, §4): no depende de ui/, vistas/, datos/ ni main.js, y
     // no toca el DOM ni el navegador. Lo que necesite de afuera lo recibe por parámetro.
     files: ['src/calculo/**/*.js'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{
-        group: ['**/ui', '**/ui/**', '**/vistas', '**/vistas/**', '**/datos', '**/datos/**', '**/main.js'],
+        group: ['**/ui', '**/ui/**', '**/vistas', '**/vistas/**', '**/datos', '**/datos/**', '**/main.js',
+          '@supabase/*', '@supabase/**'],
         message: 'calculo/ no depende de ui/, vistas/, datos/ ni main.js: recibe lo que necesita por parámetro.',
       }] }],
       'no-restricted-globals': ['error',

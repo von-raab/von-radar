@@ -2,7 +2,10 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const VENUS = 'venus-pop-up-parque-arauco';
+// S18: la campaña base de los datos de prueba. Antes era la campaña real (Venus); ahora es la del fixture
+// sintético que carga la CI en el Supabase local, con el mismo papel: la campaña del benchmark, con
+// creadores que publicaron y piezas medidas.
+const VENUS = 'camp-sintetica-uno';
 
 // Genera el reporte de una campaña y devuelve las filas de la tabla que está bajo ese <h3>.
 const filasDe = (page, id, titulo) => enRadar(page, (id, titulo) => {

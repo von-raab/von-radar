@@ -22,7 +22,8 @@ al proyecto en Vercel; no se puede hacer desde el repo.
    - [ ] Revisar los logs de Vercel de producción desde las 13:09 UTC del 2026-10-14, para saber si hubo
      accesos que no sean del equipo.
 3. **Variables de entorno**
-   - [ ] Todavía ninguna. En S18 se agregarán solo la URL y la publishable key de Supabase.
+   - [ ] Desde S18: `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Production y Preview (pasos en
+     `docs/supabase.md`, "Variables en Vercel"). Nunca una clave secreta: lo que empieza con `VITE_` va al navegador.
 4. **GitHub**
    - [ ] Cada PR genera un preview; los previews deben seguir protegidos.
 

@@ -7,22 +7,33 @@ import { abrirRadar } from './radar.mjs';
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const leer = (...ruta) => readFileSync(path.join(RAIZ, ...ruta), 'utf8');
 
-test('npm run build deja un solo archivo: dist/index.html, con robots.txt al lado', () => {
-  expect(readdirSync(path.join(RAIZ, 'dist')).sort()).toEqual(['index.html', 'robots.txt']);
+// S18: el build deja de ser de un solo archivo (sin vite-plugin-singlefile; ya no se publica en el
+// artifact). La intención sigue: lo que se publica es solo lo que arma Vite, sin recursos de otros
+// dominios fuera de las fuentes de Google, con robots.txt al lado.
+const archivosDe = (dir) => readdirSync(path.join(RAIZ, dir), { recursive: true })
+  .filter((f) => /\.(html|js|css)$/.test(f));
+
+test('npm run build deja index.html, sus assets locales y robots.txt al lado', () => {
+  const raiz = readdirSync(path.join(RAIZ, 'dist')).sort();
+  expect(raiz).toEqual(['assets', 'index.html', 'robots.txt']);
   const html = leer('dist', 'index.html');
-  // nada que cargar aparte: ni scripts ni hojas de estilo locales (solo las fuentes de Google)
-  expect(html).not.toMatch(/<script[^>]*\ssrc=/);
-  const hojas = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*>/g)].map((m) => m[0]);
-  expect(hojas.filter((l) => !l.includes('href="https://fonts.googleapis.com/'))).toEqual([]);
+  // scripts y hojas de estilo: solo los de /assets/ (y las fuentes de Google)
+  const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(scripts.filter((s) => !s.startsWith('/assets/'))).toEqual([]);
+  const hojas = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  expect(hojas.filter((h) => !h.startsWith('/assets/') && !h.startsWith('https://fonts.googleapis.com/'))).toEqual([]);
   expect(leer('dist', 'robots.txt')).toMatch(/^Disallow: \/$/m);
 });
 
 test('el build de producción no trae el puente de pruebas ni eval(', () => {
-  const publicado = leer('dist', 'index.html');
-  expect(publicado).not.toContain('__radar');
-  expect(publicado).not.toMatch(/\beval\s*\(/);
+  for (const f of archivosDe('dist')) {
+    const publicado = leer('dist', f);
+    expect(publicado, f).not.toContain('__radar');
+    expect(publicado, f).not.toMatch(/\beval\s*\(/);
+  }
   // y el de test sí lo trae: si no, el chequeo de arriba no estaría mirando nada
-  expect(leer('dist-test', 'index.html')).toContain('window.__radar = (src) => eval(src)');
+  expect(archivosDe('dist-test').some((f) => leer('dist-test', f).includes('window.__radar = (src) => eval(src)'))).toBe(true);
 });
 
 test('vercel.json construye con npm run build y publica dist/', () => {

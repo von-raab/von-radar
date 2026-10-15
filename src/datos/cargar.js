@@ -1,0 +1,82 @@
+// La carga de datos de S18: trae de Supabase lo que el Radar necesita y lo deja con la forma de antes
+// (adaptador.js). Se llama solo con sesión y con membresía confirmada; sin eso no se pide nada.
+//
+// - Lee tabla por tabla, paginado: PostgREST entrega como mucho 1.000 filas por pedido (max_rows).
+// - Las tablas se piden en paralelo; el progreso es real: filas recibidas sobre el total que informa la
+//   base (count=exact en la primera página de cada tabla).
+// - Todo o nada: si algo falla (la red, la base, el tiempo) se cancela lo que queda y se lanza un error.
+//   Nada queda a medias en memoria: quien llama recién usa los datos cuando todo llegó.
+// - Tope de 15 s para la carga entera.
+import { supabase } from './cliente.js';
+import { adaptar } from './adaptador.js';
+
+export const CARGA_TIMEOUT_MS = 15000;
+const POR_PAGINA = 1000;
+
+// Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria). `contactos` y
+// `despachos` (datos personales) se cargan para cualquier miembro: la RLS ya deja fuera a quien no lo es.
+const TABLAS = [
+  ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, extra, updated_at', 'id'],
+  ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, extra', 'id'],
+  ['contactos', 'persona_id, rut, telefono, direccion, email, tarifa, extra', 'persona_id'],
+  ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra', 'id'],
+  ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra', 'campana_id,persona_id'],
+  ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
+  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, telefono, comuna, producto, bultos, extra', 'id'],
+  ['config_equipo', 'bench', 'id'],
+];
+
+/** Un error de carga con un mensaje para la persona (nunca datos de filas). */
+export class ErrorCarga extends Error {
+  /** @param {string} mensaje @param {'red' | 'tiempo' | 'base'} tipo */
+  constructor(mensaje, tipo) { super(mensaje); this.name = 'ErrorCarga'; this.tipo = tipo; }
+}
+
+const conOrden = (q, orden) => orden.split(',').reduce((q2, col) => q2.order(col, { ascending: true }), q);
+
+/**
+ * Trae todas las tablas y devuelve `{meta, personas}`, con la forma del JSON de antes.
+ * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number}} [opciones]
+ * @returns {Promise<{meta: any, personas: any[]}>}
+ */
+export const cargarDatos = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS } = {}) => {
+  const control = new AbortController();
+  let porTiempo = false;
+  const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
+  const totales = new Map(TABLAS.map(([t]) => [t, 0]));
+  const recibidas = new Map(TABLAS.map(([t]) => [t, 0]));
+  const avisar = tabla => {
+    const total = [...totales.values()].reduce((a, b) => a + b, 0);
+    const hecho = [...recibidas.values()].reduce((a, b) => a + b, 0);
+    alProgreso(hecho, total, tabla);
+  };
+
+  const leerTabla = async ([tabla, columnas, orden]) => {
+    const filas = [];
+    for (let desde = 0; ; desde += POR_PAGINA) {
+      const q = conOrden(supabase.from(tabla).select(columnas, desde === 0 ? { count: 'exact' } : undefined), orden)
+        .range(desde, desde + POR_PAGINA - 1)
+        .abortSignal(control.signal);
+      const { data, error, count } = await q;
+      if (error) throw error;
+      if (desde === 0) totales.set(tabla, count ?? data.length);
+      filas.push(...data);
+      recibidas.set(tabla, filas.length);
+      avisar(tabla);
+      if (data.length < POR_PAGINA) return [tabla, filas];
+    }
+  };
+
+  try {
+    const leidas = await Promise.all(TABLAS.map(t => leerTabla(t).catch(e => { control.abort(); throw e; })));
+    return adaptar(/** @type {any} */ (Object.fromEntries(leidas)));
+  } catch (e) {
+    if (porTiempo) throw new ErrorCarga('La base tardó más de 15 segundos en responder.', 'tiempo');
+    const sinRed = !navigator.onLine || /fetch|network|abort/i.test(String(e?.message || e?.name || ''));
+    throw sinRed
+      ? new ErrorCarga('No pudimos conectar con la base. Revisa tu conexión.', 'red')
+      : new ErrorCarga('La base respondió con un error al cargar los datos.', 'base');
+  } finally {
+    clearTimeout(reloj);
+  }
+};

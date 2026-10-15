@@ -1,0 +1,72 @@
+// Sesiones de prueba de los E2E (S18). Corre en Node.
+//
+// Los E2E corren contra el Supabase LOCAL (supabase start + seed.sql sintético + el fixture sintético del
+// importador; ver .github/workflows/ci.yml). El seed trae tres usuarios con la misma contraseña sintética,
+// que solo existe en ese Supabase local: uno `equipo`, uno `admin` y uno sin membresía.
+//
+// Para no entrar por la pantalla en cada test (y no gastar el límite de inicios de sesión de Auth), el
+// globalSetup entra una vez por rol por la API de Auth y deja las sesiones en una variable de entorno que
+// los workers heredan. Cada test que la necesita la pone en localStorage antes de abrir la página
+// (ponerSesion, en radar.mjs), igual que la deja supabase-js después de entrar.
+
+export const USUARIOS = Object.freeze({
+  equipo: 'ficticio.equipo@vonraab.com',
+  admin: 'ficticio.admin@vonraab.com',
+  sinacceso: 'ficticio.sinacceso@vonraab.com',
+});
+// La de supabase/seed.sql. Sintética, solo del Supabase local.
+export const CLAVE_SEMILLA = 'Semilla-Radar-2026';
+// La misma clave de localStorage que usa src/datos/cliente.js (CLAVE_SESION).
+export const CLAVE_SESION = 'radar-sesion';
+
+/** URL y publishable key del Supabase local: las mismas con que se armó el build de test. */
+export const supabaseLocal = () => {
+  const url = (process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  const clave = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+  if (!url || !clave) {
+    throw new Error('Los E2E necesitan el Supabase local: exporta VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY '
+      + '(npx supabase status -o env) y arma de nuevo con npm test. Ver "Cómo probar" en CLAUDE.md.');
+  }
+  if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
+    throw new Error('Los E2E solo corren contra un Supabase local (127.0.0.1 o localhost), nunca contra el proyecto real.');
+  }
+  return { url, clave };
+};
+
+/** Entra por la API de Auth con email y contraseña y devuelve la sesión tal como la guarda supabase-js. */
+export const entrarPorApi = async (email, password = CLAVE_SEMILLA) => {
+  const { url, clave } = supabaseLocal();
+  const r = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: clave, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const s = await r.json().catch(() => null);
+  if (!r.ok || !s?.access_token) throw new Error(`no pude entrar como ${email} en el Supabase local (status ${r.status})`);
+  if (!s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + (s.expires_in || 3600);
+  return s;
+};
+
+/** Las sesiones que dejó el globalSetup, por rol. */
+export const sesionDe = rol => {
+  const todas = JSON.parse(process.env.__RADAR_SESIONES || 'null');
+  if (!todas?.[rol]) throw new Error(`no hay sesión de prueba para el rol "${rol}": ¿corrió el globalSetup de playwright.config.mjs?`);
+  return todas[rol];
+};
+
+/**
+ * Lee la base por la Data API con la sesión de un rol, sin pasar por el código de la app.
+ * @param {string} ruta por ejemplo 'personas?select=id&id=eq.x'
+ * @param {{rol?: string, contar?: boolean}} [opciones] contar: devuelve el total (Content-Range) y no las filas
+ */
+export const leerBase = async (ruta, { rol = 'equipo', contar = false } = {}) => {
+  const { url, clave } = supabaseLocal();
+  const r = await fetch(`${url}/rest/v1/${ruta}`, {
+    method: contar ? 'HEAD' : 'GET',
+    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`,
+      ...(contar ? { Prefer: 'count=exact' } : {}) },
+  });
+  if (!r.ok) throw new Error(`la Data API respondió ${r.status} a ${ruta.split('?')[0]}`);
+  if (contar) return Number((r.headers.get('content-range') || '').split('/')[1]);
+  return r.json();
+};
