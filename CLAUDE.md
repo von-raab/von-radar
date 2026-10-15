@@ -70,6 +70,12 @@ comentario de sección**, nunca solo por número de línea.
   `{ok: false, error}` sin lanzar. Lo normal es mostrar el cambio al tiro y, si la base no lo acepta, volver atrás.
   Autor y fecha los pone la base: nunca se mandan desde el cliente. Lo cargado está en `T` (`estado.js`) y quién entró
   en `YO` (con su `id`, el de `auth.uid()`).
+- **Las fotos están en Storage (S21), no en base64:** `personas.foto` guarda la ruta (`personas/<id>.webp`) del bucket
+  privado `fotos`. Las vistas pintan `imgFoto(p)` (`ui/fotos.js`: `<img data-foto loading="lazy">` sin `src`) y un
+  observer pide las URLs firmadas de todo lo que aparece en una sola petición (`datos/fotos.js`, con caché en memoria);
+  sin foto o si falla la carga quedan las iniciales. Subir y borrar: `subirFoto`/`borrarFoto` de `datos/trabajo.js`
+  (reglas y rutas puras en `calculo/fotos.js`). La foto ya no va a `ediciones` ni a `localStorage`; las que traiga
+  "Importar mis datos" en base64 suben solas a Storage.
 - `src/calculo/` es lógica pura: no importa de `ui/`, `vistas/`, `datos/` ni `main.js`, no toca el DOM ni el
   navegador y recibe por parámetro lo que necesite (por ejemplo `erOkDe(p, CFG)`). ESLint lo revisa. Cada
   función pública lleva su tipo JSDoc y su test en el `.test.js` de al lado. `checkJs` lo usa el editor; para
