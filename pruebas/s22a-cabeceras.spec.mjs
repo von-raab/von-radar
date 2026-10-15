@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { bloquearRedExterna } from './radar.mjs';
+import { bloquearRedExterna, ponerSesion } from './radar.mjs';
 
 // Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)") y sirve lo
 // mismo que Vercel: su outputDirectory (dist/, el build de producción de npm run build).
@@ -12,7 +12,9 @@ const PUBLICO = path.join(RAIZ, CONFIG.outputDirectory);
 const CABECERAS = Object.fromEntries(
   CONFIG.headers.filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => [h.key, h.value]),
 );
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
+// Desde S18 el build trae sus assets aparte: con nosniff, un .js sin su tipo no se ejecuta.
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 let servidor;
 let base;
@@ -69,6 +71,8 @@ test('robots.txt responde Disallow: /', async ({ request }) => {
 });
 
 test('la app carga con las cabeceras sin errores de consola', async ({ page }) => {
+  // S18: con sesión (la del rol equipo), porque sin ella la app se queda en la pantalla de entrar.
+  await ponerSesion(page);
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   const errores = [];
   await bloquearRedExterna(page, errores);

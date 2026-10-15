@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, verificarPuente } from './radar.mjs';
+import { leerBase } from './sesiones.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Lo que se publica (npm run build) y lo que sirve el webServer de los tests (npm run build:test).
-const RUTA_PUBLICADO = path.join(RAIZ, 'dist', 'index.html');
+const DIST = path.join(RAIZ, 'dist');
 const RUTA_SERVIDO = path.join(RAIZ, 'dist-test', 'index.html');
 
 // Las 8 vistas del menú (ver header en index.html) y cómo se confirma que cada una quedó
@@ -22,10 +23,16 @@ const VISTAS = [
   { boton: '#navMas', visible: '#menuMas.on' },
 ];
 
-test('el Radar carga con las 6.513 personas crudas, fusionadas en 6.504', async ({ page }) => {
+// S18: antes contaba las 6.513 plantillas del JSON fusionadas en 6.504. Los datos vienen ahora de la base
+// (local, sintética), que ya guarda una persona por creador: la intención es la misma, que el Radar cargue
+// a todas las personas, contra el conteo que da la base por su cuenta.
+test('el Radar carga a todas las personas de la base, ya fusionadas', async ({ page }) => {
+  const enLaBase = await leerBase('personas?select=id', { contar: true });
+  expect(enLaBase).toBeGreaterThan(1000);   // el fixture sintético cruza la página de 1.000 de PostgREST
   const errores = await abrirRadar(page);
-  expect(await enRadar(page, () => D.personas.length)).toBe(6513);
-  expect(await enRadar(page, () => P.length)).toBe(6504);
+  expect(await enRadar(page, () => D.personas.length)).toBe(enLaBase);
+  expect(await enRadar(page, () => P.length)).toBe(enLaBase);
+  expect(await enRadar(page, () => M.n_personas)).toBe(enLaBase);
   expect(errores).toEqual([]);
 });
 
@@ -74,9 +81,10 @@ test('lo guardado en localStorage sobrevive a una recarga', async ({ page }) => 
   expect(await enRadar(page, () => typeof P)).toBe('object');
 });
 
-test('el puente de pruebas es solo del build de test: el index.html que se publica no lo tiene', () => {
-  const html = readFileSync(RUTA_PUBLICADO, 'utf8');
-  expect(html).not.toContain('__radar');
+test('el puente de pruebas es solo del build de test: lo que se publica no lo tiene', () => {
+  const archivos = readdirSync(DIST, { recursive: true }).filter((f) => /\.(html|js)$/.test(f));
+  expect(archivos.length).toBeGreaterThan(1);
+  for (const f of archivos) expect(readFileSync(path.join(DIST, f), 'utf8')).not.toContain('__radar');
 });
 
 test('si la página no trae el puente de pruebas, abrirRadar falla con un error explícito', async ({ page }) => {

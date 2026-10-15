@@ -59,6 +59,8 @@ if (Math.max(...fuentes.map(masNuevo)) > fs.statSync(BUILD_TEST).mtimeMs) {
 
 export default defineConfig({
   testDir: 'pruebas',
+  // S18: entra una vez por rol en el Supabase local y deja las sesiones para los tests (pruebas/sesiones.mjs).
+  globalSetup: './pruebas/global-setup.mjs',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: {

@@ -2,9 +2,9 @@
 // Los datos de contacto reales no se tocan acá: los creadores de prueba se inventan y de los
 // que ya están en la base solo se usan ids, conteos y el usuario público.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
+import { leerBase } from './sesiones.mjs';
 
 // Huella de un valor (tipo + texto), para comparar un dato de la base sin sacarlo de la página:
 // el test solo le pasa la huella del valor original. Es la misma cuenta que hace huellaEnPagina.
@@ -156,12 +156,12 @@ test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recarg
   }, id, 'Comuna inventada')).toEqual({ comuna: true, contacto: true });
 
   await editarComuna(page, id, '');
-  // La original sale del JSON de datos del repo, sin pasar por el código que se está probando.
-  // (Antes se leía del <script id="datos"> de la página; desde S12 los datos van dentro del
-  // bundle, y el objeto que importa el Radar es el mismo que el editor modifica.)
-  const datos = JSON.parse(readFileSync(new URL('../src/datos/datos.json', import.meta.url), 'utf8'));
-  const base = datos.personas.find(q => q.id === id);
-  const original = { comuna: huella(base.comuna), contacto: huella((base.contacto || {}).comuna) };
+  // La original sale de la base, sin pasar por el código que se está probando: desde S18 se lee por la
+  // Data API (antes, del JSON de datos del repo). La comuna de la persona es su columna; la del contacto
+  // vive en contactos.extra.
+  const [base] = await leerBase(`personas?select=comuna&id=eq.${encodeURIComponent(id)}`);
+  const [contacto] = await leerBase(`contactos?select=extra&persona_id=eq.${encodeURIComponent(id)}`);
+  const original = { comuna: huella(base.comuna ?? undefined), contacto: huella(contacto?.extra?.comuna) };
   expect(await enRadar(page, async (x, o) => {
     const huellaEnPagina = async (v) => [...new Uint8Array(await crypto.subtle.digest('SHA-256',
       new TextEncoder().encode(typeof v + ':' + String(v))))].map(b => b.toString(16).padStart(2, '0')).join('');
