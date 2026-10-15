@@ -1,4 +1,7 @@
 # CI del Radar (S12): lint, tests unitarios, build y E2E en cada PR y en main.
+# Desde S18 los E2E corren contra un Supabase LOCAL y efímero (supabase start, con Docker del runner):
+# migraciones + seed.sql sintético (usuarios de prueba por rol) + el fixture sintético del importador
+# (volumen con la forma de los datos reales). No usa secretos ni toca el proyecto real.
 # No sube artifacts: ni trazas, ni capturas, ni reportes de Playwright, porque pueden mostrar
 # datos personales. playwright.config.mjs además deja trace, screenshot y video en 'off'.
 name: CI
@@ -18,7 +21,7 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,9 +34,60 @@ jobs:
       - run: npm run lint
       - run: npx vitest run
       - run: npx playwright install --with-deps chromium
+
+      # `supabase start` aplica las migraciones y el seed. Imprime las claves del stack local (las de
+      # siempre de todo Supabase local): igual se tapan en el log.
+      - name: Levantar Supabase local (migraciones y seed sintético)
+        shell: bash
+        run: |
+          npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
+            | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
+
+      # La URL y la publishable key van al build (como en Vercel); la clave secreta del stack local, solo al
+      # importador. De supabase status solo se imprimen los NOMBRES de las variables.
+      - name: URL y claves del Supabase local
+        run: |
+          set -euo pipefail
+          estado="$(npx supabase status -o env)"
+          echo "Variables de supabase status: $(printf '%s\n' "$estado" | cut -d= -f1 | tr '\n' ' ')"
+          valor() {
+            local linea
+            linea="$(printf '%s\n' "$estado" | grep -m1 "^$1=" || true)"
+            linea="${linea#*=}"; linea="${linea#\"}"; linea="${linea%\"}"
+            printf '%s' "$linea"
+          }
+          url="$(valor API_URL)"
+          publica="$(valor PUBLISHABLE_KEY)"; test -n "$publica" || publica="$(valor ANON_KEY)"
+          secreta="$(valor SECRET_KEY)"; test -n "$secreta" || secreta="$(valor SERVICE_ROLE_KEY)"
+          test -n "$url" && test -n "$publica" && test -n "$secreta"
+          echo "::add-mask::$secreta"
+          {
+            echo "VITE_SUPABASE_URL=$url"
+            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$publica"
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_SECRET_KEY=$secreta"
+          } >> "$GITHUB_ENV"
+
+      # El seed trae los usuarios y 50 personas; el fixture del importador, ~1.200 más con campañas, piezas y
+      # despachos, con la misma forma que los datos reales. Todo inventado (ver importador/fixtures/sintetico.js).
+      - name: Cargar el fixture sintético con el importador
+        run: |
+          node importador/fixtures/generar.js "$RUNNER_TEMP/fixture.json"
+          npm run importar -- --archivo "$RUNNER_TEMP/fixture.json"
+
       # El de producción también: Vercel lo arma igual, y los E2E revisan que no traiga el
-      # puente de pruebas. El de test es el que sirve vite preview a Playwright.
+      # puente de pruebas ni claves secretas. El de test es el que sirve vite preview a Playwright.
       - name: Build de producción y de test
         run: npm run build && npm run build:test
       - name: E2E
         run: npx playwright test
+
+      - name: Logs de Auth y de la API si algo falló
+        if: failure()
+        run: |
+          docker logs supabase_auth_von-radar --tail 60 || true
+          docker logs supabase_rest_von-radar --tail 30 || true
+
+      - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
