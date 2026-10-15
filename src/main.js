@@ -14,27 +14,28 @@ import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones } from './ui/acciones.js';
+import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
-import { D, M, B, P, PID, CFG, F, USO, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
+import { D, M, B, P, PID, CFG, F, USO, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
   usoGuardar, cpsLeer } from './estado.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
-import { manLeer, manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
+import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
 import { EST_ST, NFO, teoriaHTML, zDe,
   pintarEst, montarEstadistica } from './vistas/estadistica.js';
 import { repCampana, repCartera, repCostos, tabla, montarReportes } from './vistas/reportes.js';
-import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, expPaquete, expTexto,
-  expArchivo, expResumen, montarMas } from './vistas/mas.js';
+import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, abrirImportar, expPaquete,
+  expTexto, expArchivo, expResumen, montarMas } from './vistas/mas.js';
 import { GRAF_N, grafico, engancharGraficos } from './ui/graficos.js';
 import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
 import { SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
-  scVerPropuesta, pintarScout, montarScouting } from './vistas/scouting.js';
+  scVerPropuesta, scGuardarYa, pintarScout, montarScouting } from './vistas/scouting.js';
 import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme, abrirAudiencia,
   montarAudiencia } from './vistas/audiencia.js';
 
@@ -45,6 +46,7 @@ import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, 
    que Crear campaña llene sus selectores, y el Home y Creadores se montan más abajo, donde
    estaban. */
 montarSonido();
+montarGuardado();
 montarAcciones();
 montarFicha();
 montarDuelo();
@@ -153,6 +155,7 @@ $('navAud').onclick   = navSfx(() => irA('aud'));
 const cerrarMas = () => { $('menuMas').classList.remove('on');
   $('navMas').setAttribute('aria-expanded','false'); };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirExportar(); };
+$('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirImportar(); };
 $('navMas').onclick = e => { e.stopPropagation();
   const on = !$('menuMas').classList.contains('on');
   $('menuMas').classList.toggle('on', on);
@@ -297,7 +300,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 // __radar ni eval(. Ver "Cómo probar" en CLAUDE.md.
 // Lo que usan los E2E y nadie más en este módulo también se importa, y se nombra en la línea de
 // abajo para que ESLint no lo cuente como sin usar. En producción desaparece igual.
-if (import.meta.env.MODE === 'test') void [D, carta, filtrar, CMP, abrirDuelo, manLeer, manAPersona,
+if (import.meta.env.MODE === 'test') void [D, T, carta, filtrar, CMP, abrirDuelo, manAPersona, guardadosPendientes, scGuardarYa,
   prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, erDesdePct, A_ID,
   ER_BASE, erBase, erPercentil, aRellenarRedes, aInforme, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto,
   scAlcance, scProponer, scPintar, scVerPropuesta, EST_ST, GRAF_N, NFO, grafico, engancharGraficos,

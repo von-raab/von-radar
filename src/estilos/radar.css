@@ -195,6 +195,22 @@ nav button[aria-selected="true"]{background:var(--vr);color:var(--negro)}
   cursor:pointer;color:var(--ink2);font-size:12.5px;font-weight:500;white-space:nowrap}
 .tbtn:hover{border-color:var(--ink);color:var(--ink)}
 .tbtn[aria-pressed="true"]{background:var(--vr);border-color:var(--vr);color:var(--negro)}
+/* S19: el estado del guardado en la base. Vacío hasta el primer guardado; un error queda a la vista
+   hasta que se hace clic encima (o vuelve la conexión). */
+.guardado{background:transparent;border:0;padding:4px 6px;font:inherit;font-size:12px;color:var(--ink3);
+  white-space:nowrap;max-width:min(46vw,420px);overflow:hidden;text-overflow:ellipsis;cursor:default}
+.guardado:empty{display:none}
+.guardado[data-estado="guardado"]{color:var(--good)}
+.guardado[data-estado="sin-conexion"]{color:var(--warn);background:var(--warn-bg);border-radius:6px;cursor:pointer}
+.guardado[data-estado="error"]{color:var(--bad);background:var(--bad-bg);border-radius:6px;cursor:pointer}
+.scconflicto{margin:12px 0 0;padding:11px 14px;border-radius:11px;background:var(--warn-bg);color:var(--ink);
+  font-size:13px;line-height:1.5}
+.scconflicto .pbtn{margin-left:8px}
+.hseguir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface2);
+  border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:16px;font-size:13px;color:var(--ink2)}
+.hseguir b{color:var(--ink)}
+.hseguir .pbtn{margin-left:auto}
+.impcaja{width:100%;min-height:140px;font:12px/1.4 ui-monospace,Menlo,monospace;margin-top:8px}
 
 /* ---------------- hero ---------------- */
 .hero{padding:44px 20px 24px;max-width:960px;margin:0 auto;text-align:center}

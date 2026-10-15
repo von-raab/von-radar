@@ -122,6 +122,8 @@
       <span class="lbl">Más</span></button>
   </nav>
   <div class="hcta">
+    <button class="guardado" id="guardado" role="status" aria-live="polite" data-estado=""
+      title="Estado del guardado en la base del equipo"></button>
     <button class="tbtn" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="pbtn tut" id="bTut" title="Pregúntale a Kal.AI">
       <span class="pt"></span> Kal.AI</button>
@@ -144,7 +146,8 @@
   </div>
   <div class="mgrupo">
     <span class="eyebrow">Tus datos</span>
-    <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">llevarte lo que guardaste</span></button>
+    <button class="mit fila" id="bImportar"><b>Importar mis datos</b><span class="val">subir a la base lo que exportaste</span></button>
+    <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">lo que quedó en este navegador</span></button>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
 </div>
@@ -157,6 +160,7 @@
       Panorámica de la cartera</h1>
     <p style="margin:6px 0 0;color:var(--ink2);font-size:14.5px" id="hSub"></p>
   </div>
+  <div class="hseguir oculto" id="hSeguir"></div>
   <div class="hbanner" id="hBanner"></div>
   <div class="hgrid" id="hKpis"></div>
   <div class="hcols tres" id="hTops"></div>
@@ -457,6 +461,8 @@
         <span>solo los que se pueden despachar hoy</span></label>
     </div>
     <p class="nota" id="scNota" style="margin:14px 0 0"></p>
+    <p class="nota oculto" id="scActual" style="margin:10px 0 0"></p>
+    <div class="scconflicto oculto" id="scConflicto" role="alert"></div>
   </section>
 
   <section class="paso">
