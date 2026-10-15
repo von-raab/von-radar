@@ -13,7 +13,8 @@ import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
-import { B, CFG, PID, USO, usoGuardar, fitER, erEsperado, alcEsp } from '../estado.js';
+import { B, CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
+import { registrar } from '../datos/actividad.js';
 
 export let CMP = [];
 const CMP_MAX = 3;
@@ -207,7 +208,7 @@ const cmpCuerpo = () => {
 const cmpRedibujar = () => { const c = $('cmpbody'); if (c) c.innerHTML = cmpCuerpo(); };
 export const abrirDuelo = () => {
   if (CMP.length < 2) { cmpPintar(); sfx('nada'); return; }
-  USO.duelos = (USO.duelos || 0) + 1; usoGuardar();
+  registrar('duelo', {personas: CMP.slice(0, 10)});
   $('cmpbox').innerHTML = `
     ${cabeceraModal('El duelo', `Fila por fila, con los números reales de la base. Gana quien tiene el mejor
         dato; el veredicto se decide con los indicadores por seguidor.`)}

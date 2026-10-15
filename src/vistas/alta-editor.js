@@ -14,8 +14,9 @@ import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
-import { P, PID, CFG, F, USO, T, YO, usoGuardar, prepararPersona, agregarPersona, quitarPersona,
+import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
   personasCambiaron } from '../estado.js';
+import { registrar } from '../datos/actividad.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir } from './ficha.js';
 import { cerrarDuelo } from './duelo.js';
@@ -169,7 +170,7 @@ export const abrirAlta = () => {
       if (r.ok) return;
       quitarPersona(p); delete PERS[p.id]; render();
     });
-    USO.altas = (USO.altas||0) + 1; usoGuardar();
+    registrar('alta', {persona_id: p.id});
     cerrarDuelo(); sfx('listo');
     F.q = u; $('q').value = u; primeraPagina(); render();
     setTimeout(() => abrir(p.id), 260);
@@ -420,7 +421,7 @@ export const abrirEditor = id => {
       aplicarEdit(p); render();
     });
     aplicarEdit(p);
-    USO.edits = (USO.edits||0) + 1; usoGuardar();
+    registrar('edicion', {persona_id: id});
     cerrarDuelo(); sfx('listo');
     render();
     setTimeout(() => abrir(id), 200);

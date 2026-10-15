@@ -111,13 +111,13 @@ test('6.5 al limpiar el filtro de despachos vuelve el encabezado original', asyn
   expect(errores).toEqual([]);
 });
 
-test('6.6 abrir un duelo de 2 creadores sube USO.duelos', async ({ page }) => {
+test('6.6 abrir un duelo de 2 creadores lo registra en la actividad', async ({ page }) => {
   const errores = await abrirRadar(page);
   const [antes, despues] = await enRadar(page, () => {
     CMP = P.slice(0, 2).map(p => p.id);
-    const antes = USO.duelos || 0;
+    const antes = actividadDeSesion().duelo || 0;
     abrirDuelo();
-    return [antes, USO.duelos];
+    return [antes, actividadDeSesion().duelo];
   });
   expect(despues).toBe(antes + 1);
   expect(errores).toEqual([]);
@@ -127,9 +127,9 @@ test('6.6 un duelo con un solo creador no sube el contador', async ({ page }) =>
   const errores = await abrirRadar(page);
   const [antes, despues] = await enRadar(page, () => {
     CMP = P.slice(0, 1).map(p => p.id);
-    const antes = USO.duelos || 0;
+    const antes = actividadDeSesion().duelo || 0;
     abrirDuelo();
-    return [antes, USO.duelos || 0];
+    return [antes, actividadDeSesion().duelo || 0];
   });
   expect(despues).toBe(antes);
   expect(errores).toEqual([]);
@@ -140,14 +140,14 @@ test('6.6 la búsqueda cuenta una vez por consulta, no por tecla', async ({ page
   await enRadar(page, () => irA('busca'));
   await page.locator('#q').pressSequentially('maria', { delay: 30 });
   // se confirma al segundo sin escribir
-  await expect.poll(() => enRadar(page, () => USO.busquedas || 0)).toBe(1);
+  await expect.poll(() => enRadar(page, () => actividadDeSesion().busqueda || 0)).toBe(1);
   // y salir de la caja con esa misma consulta, que ya se contó, no la cuenta otra vez
   await page.locator('#q').blur();
-  expect(await enRadar(page, () => USO.busquedas)).toBe(1);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda)).toBe(1);
 
   await page.locator('#q').pressSequentially(' jose', { delay: 30 });
   await page.locator('#q').blur();
-  expect(await enRadar(page, () => USO.busquedas)).toBe(2);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda)).toBe(2);
   expect(errores).toEqual([]);
 });
 
@@ -156,12 +156,12 @@ test('6.6 repetir la misma búsqueda después de borrarla cuenta otra vez', asyn
   await enRadar(page, () => irA('busca'));
   await page.locator('#q').pressSequentially('maria', { delay: 30 });
   await page.locator('#q').blur();
-  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(1);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda || 0)).toBe(1);
   // Con la caja vacía de por medio, volver a escribir lo mismo es otra consulta.
   await page.locator('#q').fill('');
   await page.locator('#q').pressSequentially('maria', { delay: 30 });
   await page.locator('#q').blur();
-  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(2);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda || 0)).toBe(2);
   expect(errores).toEqual([]);
 });
 
@@ -172,7 +172,7 @@ test('6.6 un texto que el Radar pone solo en la búsqueda no cuenta al salir de 
   await enRadar(page, () => { $('q').value = 'texto puesto por el radar'; });
   await page.locator('#q').focus();
   await page.locator('#q').blur();
-  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(0);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda || 0)).toBe(0);
   expect(errores).toEqual([]);
 });
 
@@ -187,7 +187,7 @@ test('6.6 tampoco cuenta si antes alguien escribió algo y lo borró', async ({ 
   await enRadar(page, () => { $('q').value = 'texto puesto por el radar'; });
   await page.locator('#q').focus();
   await page.locator('#q').blur();
-  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(0);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda || 0)).toBe(0);
   expect(errores).toEqual([]);
 });
 
@@ -198,65 +198,49 @@ test('6.6 una búsqueda vacía no cuenta', async ({ page }) => {
   await page.locator('#q').fill('');
   await page.locator('#q').blur();
   await page.waitForTimeout(1300);
-  expect(await enRadar(page, () => USO.busquedas || 0)).toBe(0);
+  expect(await enRadar(page, () => actividadDeSesion().busqueda || 0)).toBe(0);
   expect(errores).toEqual([]);
 });
 
-test('6.6 crear una campaña sube USO.campanas', async ({ page }) => {
+test('6.6 crear una campaña la registra en la actividad', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('camp'));
   await page.fill('#cNom', unico('Campaña de prueba'));
   await page.fill('#cCli', 'Cliente de prueba');
-  const antes = await enRadar(page, () => USO.campanas || 0);
+  const antes = await enRadar(page, () => actividadDeSesion().campana || 0);
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
   await page.click('#bCrear');
-  await expect.poll(() => enRadar(page, () => USO.campanas || 0)).toBe(antes + 1);
+  await expect.poll(() => enRadar(page, () => actividadDeSesion().campana || 0)).toBe(antes + 1);
   expect(errores).toEqual([]);
 });
 
-test('6.6 una campaña con código repetido no sube USO.campanas', async ({ page }) => {
+test('6.6 una campaña con código repetido no registra otra', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('camp'));
   await page.fill('#cNom', unico('Campaña de prueba'));
   await page.fill('#cCli', 'Cliente de prueba');
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
-  const antes = await enRadar(page, () => USO.campanas || 0);
+  const antes = await enRadar(page, () => actividadDeSesion().campana || 0);
   await page.click('#bCrear');
   await page.waitForSelector('#flujo .fcab');
-  expect(await enRadar(page, () => USO.campanas)).toBe(antes + 1);
+  expect(await enRadar(page, () => actividadDeSesion().campana)).toBe(antes + 1);
 
   // Mismo nombre y cliente: el handler avisa y corta antes de guardar, así que no se cuenta.
   await page.click('#bCrear');
   await expect(page.locator('#flujo')).toContainText('Ya existe una campaña');
-  expect(await enRadar(page, () => USO.campanas)).toBe(antes + 1);
+  expect(await enRadar(page, () => actividadDeSesion().campana)).toBe(antes + 1);
   expect(errores).toEqual([]);
 });
 
-test('6.6 Auditoría muestra las campañas creadas', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  const cifra = page.locator('#audUso .cf', { hasText: 'campañas creadas' }).locator('b');
-  // Antes de crear ninguna, la tarjeta está en 0: así se ve que sigue al contador y no a otro
-  // número que también valga 1 en una sesión nueva, como las sesiones.
-  await enRadar(page, () => irA('audit'));
-  await expect(cifra).toHaveText('0');
-
-  await enRadar(page, () => irA('camp'));
-  await page.fill('#cNom', unico('Campaña de prueba'));
-  await page.fill('#cCli', 'Cliente de prueba');
-  await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
-  await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
-
-  await enRadar(page, () => irA('audit'));
-  await expect(cifra).toHaveText('1');
-  expect(errores).toEqual([]);
-});
+// 6.6 «Auditoría muestra las campañas creadas» pasó a S20 (20.1): desde que la actividad es por persona, se cuenta
+// con un usuario propio y se lee como admin.
 
 test('6.6 las cifras de uso de Auditoría no dejan huecos en la grilla', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });    // Auditoría es solo para admin (S20)
   await enRadar(page, () => irA('audit'));
-  const grilla = page.locator('#audUso .cifras3');
-  // Son 7 cifras: a estos anchos caben 6, 5, 4, 3 y 2 por fila, y la última fila quedaba con
+  const grilla = page.locator('#audCifras .cifras3');
+  await expect(grilla).toBeVisible();
+  // Eran 7 cifras (desde S20, 8): a estos anchos caben 6, 5, 4, 3 y 2 por fila, y la última fila quedaba con
   // un hueco gris al lado (el fondo de la grilla es el color de las líneas). Por cada fila se
   // mide cuánto falta entre la última cifra y el borde derecho de la grilla.
   for (const ancho of [1100, 950, 760, 600, 450]) {
@@ -283,7 +267,7 @@ test('6.7 el tiempo de uso no corre con la pestaña en segundo plano', async ({ 
   const fingir = estado => enRadar(page, v => {
     Object.defineProperty(document, 'visibilityState', {value: v, configurable: true});
   }, estado);
-  const seg = () => enRadar(page, () => USO.seg || 0);
+  const seg = () => enRadar(page, () => actividadTiempo());
   const antes = await seg();
 
   await fingir('hidden');
@@ -302,15 +286,7 @@ test.describe('6.8 fechas locales y no UTC', () => {
   test.use({ timezoneId: 'America/Santiago' });
   const INSTANTE = new Date('2026-01-02T01:00:00Z');
 
-  test('el registro de uso se fecha con el día local', async ({ page }) => {
-    await page.clock.setFixedTime(INSTANTE);
-    const errores = await abrirRadar(page);
-    const r = await enRadar(page, () => ({desde: USO.desde, ultima: USO.ultima, hoy: hoyISO()}));
-    expect(r.hoy).toBe('2026-01-01');
-    expect(r.desde).toBe('2026-01-01');
-    expect(r.ultima).toBe('2026-01-01');
-    expect(errores).toEqual([]);
-  });
+  // «el registro de uso se fecha con el día local» se fue con radar_uso (S20): la fecha de cada evento la pone la base.
 
   test('la intro se marca como vista con el día local', async ({ page }) => {
     await page.clock.setFixedTime(INSTANTE);

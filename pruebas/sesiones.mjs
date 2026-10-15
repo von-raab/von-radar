@@ -1,8 +1,9 @@
 // Sesiones de prueba de los E2E (S18). Corre en Node.
 //
 // Los E2E corren contra el Supabase LOCAL (supabase start + seed.sql sintético + el fixture sintético del
-// importador; ver .github/workflows/ci.yml). El seed trae tres usuarios con la misma contraseña sintética,
-// que solo existe en ese Supabase local: uno `equipo`, uno `admin` y uno sin membresía.
+// importador; ver .github/workflows/ci.yml). El seed trae cuatro usuarios con la misma contraseña sintética,
+// que solo existe en ese Supabase local: uno `equipo`, uno `admin`, uno sin membresía y, desde S20, uno
+// `equipo` para un solo test de actividad (`actividad`).
 //
 // Para no entrar por la pantalla en cada test (y no gastar el límite de inicios de sesión de Auth), el
 // globalSetup entra una vez por rol por la API de Auth y deja las sesiones en una variable de entorno que
@@ -13,6 +14,8 @@ export const USUARIOS = Object.freeze({
   equipo: 'ficticio.equipo@vonraab.com',
   admin: 'ficticio.admin@vonraab.com',
   sinacceso: 'ficticio.sinacceso@vonraab.com',
+  // S20: un miembro `equipo` que usa un solo test, para contar su actividad sin que otros le sumen.
+  actividad: 'ficticio.actividad@vonraab.com',
 });
 // La de supabase/seed.sql. Sintética, solo del Supabase local.
 export const CLAVE_SEMILLA = 'Semilla-Radar-2026';

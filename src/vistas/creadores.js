@@ -10,7 +10,8 @@ import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { P, F, USO, usoGuardar, erRank } from '../estado.js';
+import { P, F, erRank } from '../estado.js';
+import { registrar } from '../datos/actividad.js';
 import { abrir } from './ficha.js';
 import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
@@ -183,7 +184,7 @@ const contarBusqueda = () => {
   qEscrita = false;
   if (!escrita || !t || t === qContada) return;
   qContada = t;
-  USO.busquedas = (USO.busquedas || 0) + 1; usoGuardar();
+  registrar('busqueda');          // sin el texto: lo que se busca puede ser un nombre
 };
 // Pintar en cada tecla es filtrar, ordenar y dibujar la cartera entera cinco veces para
 // escribir "maria". Se pinta cuando la persona deja de escribir; el que aprieta Enter o el

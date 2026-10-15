@@ -8,7 +8,8 @@ import { tend, flecha } from '../ui/tendencias.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
-import { PID, USO, usoGuardar } from '../estado.js';
+import { PID } from '../estado.js';
+import { registrar } from '../datos/actividad.js';
 import { carta } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
 import { persChips, abrirEditor } from './alta-editor.js';
@@ -227,7 +228,7 @@ export const abrir = id => {
     </div>
   </div>`;
   ficha.classList.add('on'); ovl.classList.add('on'); ficha.scrollTop = 0; sfx('abrir');
-  USO.fichas = (USO.fichas||0) + 1; usoGuardar();
+  registrar('ficha', {persona_id: p.id});
   ficha.querySelector('#fc').onclick = cerrar;
   ficha.querySelector('#fanal').onclick = () => { cerrar(); irA('aud', p); };
   ficha.querySelector('#fedit').onclick = () => { cerrar(); abrirEditor(p.id); };
