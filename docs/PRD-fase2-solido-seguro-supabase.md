@@ -150,6 +150,7 @@ esperado, los criterios de aceptación y el riesgo de conflicto.
 | [S21](slices/S21-fotos-storage.md) | Fotos de influencers en Storage | **C** | S18 | S19, S20 |
 | [S22](slices/S22-vercel-seguridad.md) | Despliegue en Vercel + cabeceras de seguridad + protección de `main` | **C** | S18 | S19–S21 |
 | [S23](slices/S23-purga-datos-personales.md) | Sacar los datos personales del repo y de su historial | **C** | S17 verificado | — |
+| [S24](slices/S24-fotos-desde-lefty.md) | Fotos de perfil desde el export de Lefty (no Google: su API cerró a clientes nuevos) | **C** | S21 + export de Lefty | S22 |
 
 **Qué se puede lanzar:** no lo decide la memoria de nadie. `bash scripts/prerrequisitos.sh` lo calcula contra
 `origin/main` y marca cada slice como HECHO, LISTO o BLOQUEADO, con lo que le falta. Solo se lanzan los LISTOS.

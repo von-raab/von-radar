@@ -35,6 +35,7 @@ hecho() {
     S20)  contiene "from\\(['\"]actividad['\"]\\)" src ;;
     S21)  contiene "storage[[:space:]]*\\.from\\(['\"]fotos['\"]\\)" src ;;
     S22)  contiene 'Content-Security-Policy' vercel.json ;;
+    S24)  contiene "lefty-fotos" importador ;;
     S23)  ! existe '^src/datos/datos\.json$' && ! contiene '<script id="datos"' index.html ;;
     *)    return 1 ;;
   esac
@@ -54,6 +55,7 @@ requiere() {
     S20|S21) echo "S19" ;;
     S22)  echo "S18" ;;
     S23)  echo "S17 S18 aprobacion" ;;
+    S24)  echo "S21" ;;
     S9|S10|S11) echo "" ;;
     *)    echo "?" ;;
   esac
@@ -72,7 +74,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"
