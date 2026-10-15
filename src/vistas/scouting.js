@@ -3,6 +3,7 @@
 // Todo el cálculo usa nuestros propios benchmarks.
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
+import { imgFoto } from '../ui/fotos.js';
 import { guardando, conPausa } from '../ui/guardado.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
@@ -328,7 +329,7 @@ export const scVerPropuesta = () => {
             ${p.nom ? `<p class="real">${esc(p.nom)}</p>` : ''}</div>
           <span class="trchip ${p.tier}">${esc(TRAMO_LBL[p.tramo]||'')}</span></div>
         <div class="propcuerpo">
-          <div class="propfoto">${p.foto ? `<img src="${esc(p.foto)}" alt="">`
+          <div class="propfoto">${p.foto ? imgFoto(p)
             : `<span class="ini">${esc(p.ini)}</span>`}</div>
           <div class="propdatos">
             <div class="pd"><b>${nf(p.seg)}</b><span>seguidores</span></div>

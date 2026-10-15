@@ -3,6 +3,7 @@
 // la ficha.
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
+import { imgFoto } from '../ui/fotos.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend } from '../ui/tendencias.js';
@@ -38,7 +39,7 @@ export const carta = p => {
           <span class="ctramo">${esc((TRAMO_LBL[p.tramo]||'').toUpperCase())}</span>
         </div>
         <div class="cfoto"><div class="ranura">
-          ${p.foto ? `<img src="${esc(p.foto)}" alt="">`
+          ${p.foto ? imgFoto(p)
             : `<span class="ini">${esc(p.ini)}</span><span class="sf">sin foto</span>`}
         </div></div>
       </div>
