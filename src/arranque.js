@@ -14,6 +14,7 @@ import { sesionActual, entrar, pedirRestablecer, cambiarClave, alRecuperarClave,
   faltaEnClave } from './datos/sesion.js';
 import { cargarDatos } from './datos/cargar.js';
 import { fijarDatos } from './datos/memoria.js';
+import { vaciarActividad } from './datos/actividad.js';
 
 const el = id => document.getElementById(id);
 const PANTALLAS = ['accConfig', 'accEntrar', 'accOlvido', 'accNueva', 'accSinAcceso', 'accCarga'];
@@ -150,8 +151,9 @@ el('accReintentar').addEventListener('click', async () => {
 });
 
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
+// Antes de salir se manda la actividad pendiente (S20): después ya no hay sesión con que registrarla.
 const salirYRecargar = async () => {
-  try { await salir(); } finally { location.reload(); }
+  try { await vaciarActividad({ conTiempo: true }); await salir(); } finally { location.reload(); }
 };
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
 el('accSalirCarga').addEventListener('click', salirYRecargar);

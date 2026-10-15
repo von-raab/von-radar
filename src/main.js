@@ -1,7 +1,7 @@
 // Radar Von-Raab. Desde S18 este módulo lo importa arranque.js después del login y de la carga de datos
 // (los datos ya están en memoria cuando corre). Acá están el arranque de las vistas, la navegación (irA, el menú Más), las preferencias de tema y de
 // entrada, y la entrada animada, en un módulo ES. La lógica pura está en calculo/, los helpers
-// compartidos en ui/, el estado compartido (P, CFG, F, USO…) en estado.js y cada pantalla en
+// compartidos en ui/, el estado compartido (P, CFG, F…) en estado.js y cada pantalla en
 // vistas/. Ver "Estructura" en CLAUDE.md.
 // Lo que los E2E usan por el puente de pruebas (al final) se importa con su mismo nombre: un
 // import con `as` no llega al eval con el nombre nuevo.
@@ -19,8 +19,9 @@ import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
-import { D, M, B, P, PID, CFG, F, USO, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  usoGuardar, cpsLeer } from './estado.js';
+import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
+  cpsLeer } from './estado.js';
+import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
@@ -130,7 +131,7 @@ const irA = async (v, quien) => {
   if (v === 'desp')  pintarDesp();
   if (v === 'audit') pintarAudit();
   if (v === 'scout') pintarScout();
-  USO.vistas = USO.vistas || {}; USO.vistas[v] = (USO.vistas[v] || 0) + 1; usoGuardar();
+  registrar('vista', {vista: v});
   const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
   if (cont) setTimeout(() => animarNumeros(cont), 60);
   if (v === 'aud') {
@@ -300,7 +301,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 // __radar ni eval(. Ver "Cómo probar" en CLAUDE.md.
 // Lo que usan los E2E y nadie más en este módulo también se importa, y se nombra en la línea de
 // abajo para que ESLint no lo cuente como sin usar. En producción desaparece igual.
-if (import.meta.env.MODE === 'test') void [D, T, carta, filtrar, CMP, abrirDuelo, manAPersona, guardadosPendientes, scGuardarYa,
+if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo, manAPersona, guardadosPendientes, scGuardarYa,
   prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, erDesdePct, A_ID,
   ER_BASE, erBase, erPercentil, aRellenarRedes, aInforme, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto,
   scAlcance, scProponer, scPintar, scVerPropuesta, EST_ST, GRAF_N, NFO, grafico, engancharGraficos,

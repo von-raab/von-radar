@@ -5,8 +5,7 @@
 // - Cada cosa se exporta con su nombre y se importa con ese mismo nombre, sin `as`: el puente de
 //   pruebas la busca por su nombre, y lo que usan los E2E también lo importa main.js. Nada se
 //   cuelga de `window`.
-// - Los objetos (P, PID, CFG, F, USO) se cambian por dentro: P.push(…), F.q = …, USO.altas++,
-//   CFG.er_tope = …. Un módulo no puede reasignar lo que importa, así que para reemplazar un
+// - Los objetos (P, PID, CFG, F) se cambian por dentro: P.push(…), F.q = …, CFG.er_tope = …. Un módulo no puede reasignar lo que importa, así que para reemplazar un
 //   valor entero se llama a la función de acá que lo hace (cfgRestablecer, invalidarFitER), y
 //   una persona nueva entra con agregarPersona, que la suma también al índice PID.
 // - Lo guardado en el navegador se lee y se guarda con las funciones de acá (cfgGuardar y
@@ -146,12 +145,8 @@ export const quitarPersona = p => {
   personasCambiaron();
 };
 
-// Registro de uso local: sin login no hay forma de saber quién es quién, así que se mide el
-// uso de ESTE navegador. Cuando haya cuentas, este mismo objeto pasa a guardarse por persona.
-const usoLeer = () => store.get('radar_uso', null);
-export const USO = usoLeer() || {desde: hoyISO(), sesiones: 0,
-  vistas: {}, fichas: 0, busquedas: 0, duelos: 0, campanas: 0, altas: 0, seg: 0};
-export const usoGuardar = () => { store.set('radar_uso', USO); };
+// El registro de uso dejó de vivir acá (S20): cada evento va a la tabla `actividad` con datos/actividad.js,
+// a nombre de quien entró, y Auditoría lo lee por persona.
 
 // Las campañas: las que cargó el importador y las que se arman en el Radar (desde S19 en la base, con su
 // autor). Las cuentan el Home y Campañas, y las usan Crear campaña y Reportes. La más nueva va primero.

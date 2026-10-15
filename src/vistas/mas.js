@@ -13,8 +13,10 @@ import { FORMULAS, evaluar } from '../calculo/formulas.js';
 import { normU0 } from '../calculo/personas.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
-import { M, B, P, CFG, CFG_DEF, USO, T, cfgGuardar, cfgEnRango, cfgRestablecer, recalcER,
-  usoGuardar, todasCampanas } from '../estado.js';
+import { registrar, iniciarActividad, vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
+import { resumirActividad, rangoPeriodo, PERIODOS } from '../calculo/actividad.js';
+import { M, B, P, CFG, CFG_DEF, T, YO, cfgGuardar, cfgEnRango, cfgRestablecer, recalcER,
+  todasCampanas } from '../estado.js';
 import { invalidarCachesER } from './audiencia.js';
 import { render } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
@@ -175,13 +177,9 @@ export const pintarCfg = () => {
   $('cfgReset').onclick = () => { cfgRestablecer(); cfgGuardar(); recalcER();
     invalidarCachesER(); pintarCfg(); render(); pintarHome(); };
 };
-/* ================= USO, AUDITORÍA Y DESPACHO ================= */
-// USO y usoGuardar están en estado.js: acá se cuentan la sesión y el tiempo de uso.
-// Solo cuenta si la pestaña está a la vista: una dejada abierta de fondo no es tiempo de uso.
-const sumarTiempoDeUso = () => {
-  if (document.visibilityState !== 'visible') return;
-  USO.seg = (USO.seg || 0) + 30; usoGuardar();
-};
+/* ================= AUDITORÍA Y DESPACHO ================= */
+// La actividad de cada persona (S20) la registra datos/actividad.js, con su cola: acá se cuenta la sesión al
+// arrancar y Auditoría la lee por persona y período (solo admin).
 
 export const bar = (lbl, v, tot, flojo) => `<div class="barfila">
   <span>${esc(lbl)}</span>
@@ -268,18 +266,22 @@ const EQUIPO_DEF = [
 ];
 const equipoLeer = () => store.get('radar_equipo', EQUIPO_DEF) || EQUIPO_DEF;
 let EQUIPO = equipoLeer();
+const audKpis = () => {
+  const conFicha = P.filter(p => p.ficha_envio).length;
+  return [
+    [nf(P.length), 'creadores en la base', `${nf(M.n_medidos || 0)} con métricas medidas`],
+    [nf(conFicha), 'listos para despachar', `${Math.round(conFicha/P.length*100)}% de la base`],
+    [nf(EQUIPO.length), 'perfiles descritos', 'definidos a mano'],
+    [AUD_MIEMBROS ? nf(AUD_MIEMBROS.length) : '…', 'personas en el equipo', 'en la lista de miembros'],
+  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
+      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+};
 export const pintarAudit = () => {
   const conFicha = P.filter(p => p.ficha_envio).length;
   const conTel = P.filter(p => p.contacto?.telefono).length;
   const conMet = M.n_medidos || 0;
   const act = P.filter(p => p.activado).length;
-  $('audKpis').innerHTML = [
-    [nf(P.length), 'creadores en la base', `${nf(conMet)} con métricas medidas`],
-    [nf(conFicha), 'listos para despachar', `${Math.round(conFicha/P.length*100)}% de la base`],
-    [nf(EQUIPO.length), 'perfiles con acceso', 'definidos a mano'],
-    [nf(USO.sesiones), 'sesiones en este equipo', `desde ${esc(USO.desde)}`],
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  $('audKpis').innerHTML = audKpis();
 
   $('audCols').innerHTML = `
     <div class="hcard"><h4>Quién tiene acceso</h4>
@@ -320,32 +322,79 @@ export const pintarAudit = () => {
      RUT, teléfono y dirección de los que ya trabajaron con nosotros es el trabajo con mejor
      retorno: son gente que ya dijo que sí.</p>`;
 
-  const mins = Math.round((USO.seg||0)/60);
-  const vistas = Object.entries(USO.vistas||{}).sort((a,b)=>b[1]-a[1]);
-  const maxV = Math.max(...vistas.map(x=>x[1]), 1);
   $('audUso').innerHTML = `
-    <div class="cifras3" style="margin-bottom:14px">
-      <div class="cf"><b>${nf(USO.sesiones)}</b><span>sesiones</span></div>
-      <div class="cf"><b>${mins < 60 ? mins+' min' : (mins/60).toFixed(1)+' h'}</b><span>tiempo de uso</span></div>
-      <div class="cf"><b>${nf(USO.fichas)}</b><span>plantillas abiertas</span></div>
-      <div class="cf"><b>${nf(USO.busquedas)}</b><span>búsquedas</span></div>
-      <div class="cf"><b>${nf(USO.duelos)}</b><span>duelos comparados</span></div>
-      <div class="cf"><b>${nf(USO.campanas)}</b><span>campañas creadas</span></div>
-      <div class="cf"><b>${nf(USO.altas)}</b><span>creadores agregados a mano</span></div>
+    <div class="campos" style="margin-bottom:6px">
+      <label><span class="eyebrow">Persona</span><select id="audQuien">${audOpciones()}</select></label>
+      <label><span class="eyebrow">Período</span><select id="audPeriodo">
+        ${PERIODOS.map(([k, l]) => `<option value="${k}"${k === AUD_PERIODO ? ' selected' : ''}>${esc(l)}</option>`).join('')}
+      </select></label>
     </div>
-    ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
-      : '<p class="nota">Todavía no hay navegación registrada en esta sesión.</p>'}`;
+    <div id="audCifras" role="status"></div>`;
+  $('audQuien').onchange = e => { AUD_QUIEN = e.target.value; pintarUso(); };
+  $('audPeriodo').onchange = e => { AUD_PERIODO = e.target.value; pintarUso(); };
+  pintarUso();
+  if (!AUD_MIEMBROS) leerMiembros().then(l => {
+    AUD_MIEMBROS = l;
+    if ($('audQuien')) $('audQuien').innerHTML = audOpciones();
+    if ($('audKpis')) $('audKpis').innerHTML = audKpis();
+  }, () => { if ($('audQuien')) $('audQuien').innerHTML = audOpciones('No se pudo leer el equipo'); });
   $('pieAudit').innerHTML = `<b>Para qué sirve esta zona.</b> Dos cosas distintas: medir la
     <b>salud de la base</b> —qué está completo y qué falta, que es trabajo de equipo— y medir el
     <b>uso de la plataforma</b> —si la herramienta se usa o se abandonó.
-    <br>El uso se registra en este navegador. No hay login todavía, así que no distingue personas:
-    cuando lo haya, cada quien tendrá su propio registro y esta tabla se llena sola.`;
+    <br>El uso se registra por persona, a nombre de quien entró: sesiones, vistas, plantillas abiertas,
+    búsquedas, duelos, campañas, altas y ediciones, más el tiempo con la pestaña a la vista. Solo se guardan
+    ids y tipos: nunca lo que se escribió en la búsqueda ni datos de contacto. Solo un admin lo ve.`;
   $('eqAdd').onclick = () => {
     const n = $('eqN').value.trim(); if (!n) return;
     EQUIPO = [...EQUIPO, {n, rol: $('eqR').value.trim() || '—', acceso: $('eqA').value.trim() || 'Total'}];
     store.set('radar_equipo', EQUIPO);
     sfx('mas'); pintarAudit();
   };
+};
+// La actividad de una persona en un período. Se pide de nuevo cada vez que cambia la persona o el período; si
+// llega una respuesta vieja (se cambió mientras tanto), no se pinta.
+let AUD_MIEMBROS = null, AUD_QUIEN = null, AUD_PERIODO = '30', AUD_PEDIDO = 0;
+const audOpciones = (falla = '') => {
+  const quien = AUD_QUIEN || YO.id || '';
+  const lista = AUD_MIEMBROS || [{user_id: YO.id, email: YO.email, nombre: YO.nombre}];
+  return lista.map(m => `<option value="${esc(m.user_id || '')}"${m.user_id ? '' : ' disabled'}${m.user_id === quien ? ' selected' : ''}>
+      ${esc(m.nombre || m.email)}${m.nombre ? ' · ' + esc(m.email) : ''}${m.user_id ? '' : ' (todavía sin cuenta)'}</option>`).join('')
+    + (falla ? `<option disabled>${esc(falla)}</option>` : '');
+};
+const pintarUso = async () => {
+  const pedido = ++AUD_PEDIDO;
+  const quien = AUD_QUIEN || YO.id, periodo = AUD_PERIODO;
+  const caja = $('audCifras'); if (!caja) return;
+  caja.removeAttribute('data-quien');
+  caja.innerHTML = '<p class="nota">Leyendo la actividad…</p>';
+  let r;
+  try {
+    await vaciarActividad();               // lo de esta sesión también cuenta
+    r = resumirActividad(await leerActividad(quien, rangoPeriodo(periodo).desde));
+  } catch {
+    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML =
+      '<p class="nota"><b style="color:var(--bad)">No se pudo leer la actividad.</b> Revisa la conexión y vuelve a abrir Auditoría.</p>';
+    return;
+  }
+  if (pedido !== AUD_PEDIDO || !$('audCifras')) return;
+  const mins = Math.round(r.seg / 60);
+  const vistas = Object.entries(r.vistas).sort((a,b)=>b[1]-a[1]);
+  const maxV = Math.max(...vistas.map(x=>x[1]), 1);
+  $('audCifras').innerHTML = `
+    <div class="cifras3" style="margin-bottom:14px">
+      <div class="cf"><b>${nf(r.sesiones)}</b><span>sesiones</span></div>
+      <div class="cf"><b>${mins < 60 ? mins+' min' : (mins/60).toFixed(1)+' h'}</b><span>tiempo de uso</span></div>
+      <div class="cf"><b>${nf(r.fichas)}</b><span>plantillas abiertas</span></div>
+      <div class="cf"><b>${nf(r.busquedas)}</b><span>búsquedas</span></div>
+      <div class="cf"><b>${nf(r.duelos)}</b><span>duelos comparados</span></div>
+      <div class="cf"><b>${nf(r.campanas)}</b><span>campañas creadas</span></div>
+      <div class="cf"><b>${nf(r.altas)}</b><span>creadores agregados a mano</span></div>
+      <div class="cf"><b>${nf(r.ediciones)}</b><span>ediciones</span></div>
+    </div>
+    ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
+      : '<p class="nota">Sin navegación registrada en este período.</p>'}
+    ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}`;
+  $('audCifras').dataset.quien = quien;
 };
 const VISTA_LBL = {home:'Home', busca:'Creadores', camps:'Campañas', camp:'Armar campaña',
   aud:'Audiencia', rep:'Reportes', est:'Estadística', cfg:'Ajustes', scout:'Scouting',
@@ -654,10 +703,8 @@ export const montarMas = () => {
     <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
     <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
     navegador — no hay archivos de audio — y también se recuerda acá.`;
-  USO.sesiones = (USO.sesiones || 0) + 1;
-  USO.ultima = hoyISO();
-  setInterval(sumarTiempoDeUso, 30000);
-  usoGuardar();
+  registrar('sesion');
+  iniciarActividad();
   document.body.addEventListener('click', e => {
     const b = e.target.closest('[data-quitaeq]');
     if (!b) return;

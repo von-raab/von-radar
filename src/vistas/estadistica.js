@@ -349,17 +349,17 @@ export const NFO = {
   }),
   uso: () => ({
     tit: 'Cómo se mide el uso',
-    de: 'Sin login, se mide por navegador',
+    de: 'Por persona, a nombre de quien entró',
     body: `
-      <div class="paso2"><span class="n">1</span><p>Cada vez que se abre la plataforma se suma una
+      <div class="paso2"><span class="n">1</span><p>Cada vez que alguien abre la plataforma se suma una
         <b>sesión</b>. El tiempo se cuenta en bloques de 30 segundos mientras la pestaña está
-        abierta.</p></div>
+        a la vista: una pestaña de fondo no suma.</p></div>
       <div class="paso2"><span class="n">2</span><p>Se registran las <b>vistas</b> que se abren, las
-        <b>plantillas</b> consultadas, las <b>búsquedas</b>, los <b>duelos</b> comparados y los
-        creadores <b>agregados a mano</b>.</p></div>
-      <div class="paso2"><span class="n">3</span><p>Todo queda en <b>este</b> navegador: no viaja a
-        ningún servidor y no distingue personas. Cuando haya login, este mismo registro pasa a ser
-        por usuario y esta pantalla se vuelve la medición real del equipo.</p></div>`
+        <b>plantillas</b> consultadas, las <b>búsquedas</b>, los <b>duelos</b> comparados, las
+        <b>campañas</b> creadas, los creadores <b>agregados a mano</b> y las <b>ediciones</b>.</p></div>
+      <div class="paso2"><span class="n">3</span><p>Queda en la base, a nombre de cada persona, y solo un
+        admin lo ve. Se guardan ids y tipos: nunca lo que se escribió en la búsqueda ni datos de
+        contacto. Los envíos se juntan cada 30 segundos y al dejar la pestaña.</p></div>`
   })
 };
 const abrirNfo = tipo => {
