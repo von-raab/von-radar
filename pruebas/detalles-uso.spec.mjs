@@ -2,6 +2,10 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
+// Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
+// lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
+const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 test('6.1 el Home no compara contra un EMV por seguidor de 0', async ({ page }) => {
   const errores = await abrirRadar(page);
   // Una categoría con EMV 0 deja el denominador de la comparación en 0: antes salía "∞×".
@@ -201,7 +205,7 @@ test('6.6 una búsqueda vacía no cuenta', async ({ page }) => {
 test('6.6 crear una campaña sube USO.campanas', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('camp'));
-  await page.fill('#cNom', 'Campaña de prueba');
+  await page.fill('#cNom', unico('Campaña de prueba'));
   await page.fill('#cCli', 'Cliente de prueba');
   const antes = await enRadar(page, () => USO.campanas || 0);
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
@@ -213,7 +217,7 @@ test('6.6 crear una campaña sube USO.campanas', async ({ page }) => {
 test('6.6 una campaña con código repetido no sube USO.campanas', async ({ page }) => {
   const errores = await abrirRadar(page);
   await enRadar(page, () => irA('camp'));
-  await page.fill('#cNom', 'Campaña de prueba');
+  await page.fill('#cNom', unico('Campaña de prueba'));
   await page.fill('#cCli', 'Cliente de prueba');
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
   const antes = await enRadar(page, () => USO.campanas || 0);
@@ -237,7 +241,7 @@ test('6.6 Auditoría muestra las campañas creadas', async ({ page }) => {
   await expect(cifra).toHaveText('0');
 
   await enRadar(page, () => irA('camp'));
-  await page.fill('#cNom', 'Campaña de prueba');
+  await page.fill('#cNom', unico('Campaña de prueba'));
   await page.fill('#cCli', 'Cliente de prueba');
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
   await page.click('#bCrear');

@@ -94,7 +94,7 @@ test('si A y B editan la misma propuesta, el segundo recibe el aviso y no pisa n
   await B.page.locator('#scSalida [data-scq]').last().click();
   const r = await enRadar(B.page, () => scGuardarYa());
   expect(r.ok).toBe(false);
-  await expect(B.page.locator('#scAviso')).toContainText('Alguien más editó esta propuesta');
+  await expect(B.page.locator('#scConflicto')).toContainText('Alguien más editó esta propuesta');
   const [fila] = await leerBase(`propuestas?select=seleccion,version,updated_by&nombre=eq.${q(cli)}`);
   expect(fila.seleccion).toEqual(deA);
   expect(fila.version).toBe(2);
@@ -102,7 +102,7 @@ test('si A y B editan la misma propuesta, el segundo recibe el aviso y no pisa n
 
   // "Recargar" le trae lo que guardó A
   await B.page.click('#scRecargar');
-  await expect(B.page.locator('#scAviso')).toBeHidden();
+  await expect(B.page.locator('#scConflicto')).toBeHidden();
   expect(await enRadar(B.page, () => SC_SEL)).toEqual(deA);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);

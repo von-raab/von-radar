@@ -6,6 +6,10 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
+// Desde S19 las altas y las ediciones quedan en el Supabase local, que comparten todos los tests de la
+// corrida: los creadores inventados llevan este sufijo para no chocar entre sí ni con otra corrida.
+const SUF = Date.now().toString(36);
+
 // Huella de un valor (tipo + texto), para comparar un dato de la base sin sacarlo de la página:
 // el test solo le pasa la huella del valor original. Es la misma cuenta que hace huellaEnPagina.
 const huella = (v) => createHash('sha256').update(typeof v + ':' + String(v)).digest('hex');
@@ -17,11 +21,15 @@ const altaManual = async (page, campos) => {
   for (const [k, v] of Object.entries(campos)) await page.fill('#ma_' + k, v);
   await page.click('#maGuardar');
 };
+// Espera a que lo guardado llegue a la base (el alta y el editor se ven al tiro y guardan detrás).
+const guardado = (page) => enRadar(page, () => guardadosPendientes());
 
 test('3.1 · un creador agregado a mano sigue completo después de recargar', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await altaManual(page, { u: 'creadordeprueba3', seg: '23000', er: '4.5' });
+  const u = 'creadordeprueba3' + SUF;
+  await altaManual(page, { u, seg: '23000', er: '4.5' });
   await page.waitForSelector('#cmpw:not(.on)');
+  await guardado(page);
 
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
@@ -32,7 +40,7 @@ test('3.1 · un creador agregado a mano sigue completo después de recargar', as
     return { existe: true, tier: p.tier, tipoErOk: typeof p.erOk, erOk: p.erOk,
              tieneChl: 'chl' in p, tieneMarcas: Array.isArray(p.marcas),
              cartaRota: carta(p).includes('t-undefined') };
-  }, 'creadordeprueba3');
+  }, u);
 
   expect(d.existe).toBe(true);
   expect(d.tier).toBe('plata');          // 23.000 seguidores → Micro
@@ -93,7 +101,7 @@ test('3.3 · el engagement del alta y del editor siempre se lee en %', async ({ 
   expect(helper).toEqual([0.008, 0.045, null, 0.008, null]);
 
   // el alta: "0.8", el literal del bug, es 0,8 % y no 80 %; con coma, lo mismo
-  for (const [u, er] of [['creadordeprueba33', '0.8'], ['creadordeprueba34', '0,8']]) {
+  for (const [u, er] of [['creadordeprueba33' + SUF, '0.8'], ['creadordeprueba34' + SUF, '0,8']]) {
     await altaManual(page, { u, seg: '12000', er });
     await page.click('#fc');   // cierra la ficha que abre el alta
     const alta = await enRadar(page, (x) => {
@@ -109,7 +117,7 @@ test('3.3 · el engagement del alta y del editor siempre se lee en %', async ({ 
     EDITS[p.id] = { erpct: '4,5' };
     aplicarEdit(p);
     return p.er;
-  }, 'creadordeprueba33');
+  }, 'creadordeprueba33' + SUF);
   expect(edicion).toBe(0.045);
 
   expect(errores).toEqual([]);
@@ -145,8 +153,9 @@ const editarComuna = (page, id, comuna) => editarCampo(page, id, 'comuna', comun
 
 test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recargar', async ({ page }) => {
   const errores = await abrirRadar(page);
-  // No fusionada: su registro del JSON embebido tiene el mismo id y la comuna tal como llegó.
-  const id = await enRadar(page, () => P.find(x => x.comuna && !x.manual && !x.fundida).id);
+  // No fusionada: su registro del JSON embebido tiene el mismo id y la comuna tal como llegó. Una del seed
+  // que ningún otro test edita: desde S19 lo editado queda en la base que comparten.
+  const id = await enRadar(page, () => P.find(x => x.u === 'sintetica_41').id);
   // Todo se compara adentro y vuelven booleanos: si falla, el log no muestra la comuna de alguien real.
 
   await editarComuna(page, id, 'Comuna inventada');
@@ -156,6 +165,10 @@ test('3.4 · vaciar un campo del editor devuelve el valor de la base, sin recarg
   }, id, 'Comuna inventada')).toEqual({ comuna: true, contacto: true });
 
   await editarComuna(page, id, '');
+  await guardado(page);
+  // en la base, lo vigente de la comuna es "volver a lo cargado" (la última edición, con valor null)
+  const [ultima] = await leerBase(`ediciones?select=valor&persona_id=eq.${encodeURIComponent(id)}&campo=eq.comuna&order=id.desc&limit=1`);
+  expect(ultima.valor).toBeNull();
   // La original sale de la base, sin pasar por el código que se está probando: desde S18 se lee por la
   // Data API (antes, del JSON de datos del repo). La comuna de la persona es su columna; la del contacto
   // vive en contactos.extra.
@@ -206,31 +219,9 @@ test('3.6 · editar los seguidores no descuadra a las personas fusionadas', asyn
   expect(errores).toEqual([]);
 });
 
-test('3.7 · la migración de claves al id vigente no se salta ninguna', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  // ids viejos de las personas fusionadas: lo guardado con ellos se migra al id vigente
-  const pares = await enRadar(page, () => P.filter(p => p.fundida).flatMap(p =>
-    (p.ids || []).filter(id => id !== p.id).map(id => ({ viejo: id, nuevo: p.id }))));
-  expect(pares.length).toBeGreaterThan(1);
-
-  await page.evaluate((ps) => ps.forEach(({ viejo }, i) =>
-    localStorage.setItem('radar_aud_' + viejo + '|INSTA', JSON.stringify({ n: i }))), pares);
-
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
-
-  const r = await page.evaluate((ps) => ({
-    sinMigrar: ps.filter(({ viejo }) => localStorage.getItem('radar_aud_' + viejo + '|INSTA') !== null)
-                 .map(({ viejo }) => viejo),
-    migradas: [...new Set(ps.map(({ nuevo }) => nuevo))]
-                .filter(nuevo => localStorage.getItem('radar_aud_' + nuevo + '|INSTA') !== null).length,
-    esperadas: new Set(ps.map(({ nuevo }) => nuevo)).size,
-  }), pares);
-
-  expect(r.sinMigrar).toEqual([]);
-  expect(r.migradas).toBe(r.esperadas);
-  expect(errores).toEqual([]);
-});
+// 3.7 (la migración de claves de localStorage al id vigente de las personas fusionadas) salió con S19: el
+// trabajo ya no vive en el navegador. El paso al id vigente corre al importar lo de antes y lo prueba
+// src/calculo/trabajo.test.js.
 
 // ---------- revisión de código ----------
 
@@ -280,107 +271,16 @@ test('I2 · el engagement lee el punto como decimal, nunca como separador de mil
   expect(errores).toEqual([]);
 });
 
-// Lo que guardaba la versión anterior (campo numérico, "sobre 1 es %, hasta 1 es fracción") y el
-// engagement que el equipo veía con eso. "0.008" pasa a "0.8": si se migrara dos veces, terminaría
-// en 80 %. "0.07" por 100 da 7.000000000000001 en coma flotante.
-const ER_VIEJOS = [['0.05', 0.05], ['0.045', 0.045], ['4.567', 0.04567], ['1', 1], ['0.8', 0.8],
-                   ['0.008', 0.008], ['0.07', 0.07]];
-
-// Deja, antes de la primera carga, un navegador con altas y ediciones guardadas y sin la marca de
-// migración. Las ediciones son sobre creadores manuales inventados, para no tocar a nadie de la
-// base. Con fallaLaMarca, en esa primera carga la cuota se llena justo al escribir radar_er_v2.
-// Corre en el navegador (addInitScript) en cada carga: cuenta las cargas para sembrar una sola vez.
-const sembrarEr = ({ valores, fallaLaMarca }) => {
-  const carga = +(localStorage.getItem('__cargas') || 0) + 1;
-  localStorage.setItem('__cargas', String(carga));
-  if (carga !== 1) return;
-  localStorage.setItem('radar_manuales', JSON.stringify([
-    ...valores.map((er, i) => ({ u: 'altavieja' + i, seg: '12000', er })),
-    ...valores.map((er, i) => ({ u: 'editadavieja' + i, seg: '12000' })),
-  ]));
-  localStorage.setItem('radar_edits', JSON.stringify(Object.fromEntries(
-    valores.map((er, i) => ['man:editadavieja' + i, { erpct: er, fecha: '1-9-2026' }]))));
-  if (fallaLaMarca) {
-    const setItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) {
-      if (k === 'radar_er_v2') throw new DOMException('No queda espacio', 'QuotaExceededError');
-      return setItem.call(this, k, v);
-    };
-  }
-};
-
-// Cómo quedaron esas altas y ediciones: el engagement, si es confiable, lo guardado tal cual y la marca.
-const leerEr = (page, n) => enRadar(page, (n) => {
-  const de = (pre, campo) => Array.from({ length: n }, (_, i) => P.find(p => p.id === 'man:' + pre + i)[campo]);
-  const ed = JSON.parse(localStorage.getItem('radar_edits') || '{}');
-  return { altas: de('altavieja', 'er'), ediciones: de('editadavieja', 'er'),
-           okAltas: de('altavieja', 'erOk'), okEdiciones: de('editadavieja', 'erOk'),
-           guardadoAltas: manLeer().slice(0, n).map(m => m.er),
-           guardadoEdiciones: Array.from({ length: n }, (_, i) => ed['man:editadavieja' + i].erpct),
-           marca: localStorage.getItem('radar_er_v2') !== null };
-}, n);
-
-test('I3 · el engagement guardado con la regla vieja se migra una sola vez y se ve igual que antes', async ({ page }) => {
-  await page.addInitScript(sembrarEr, { valores: ER_VIEJOS.map(c => c[0]) });
-  const errores = await abrirRadar(page);
-
-  const er = ER_VIEJOS.map(c => c[1]);
-  // 100 % y 80 % siguen sobre el tope de 25 %: a revisar, como se veían antes
-  const ok = [true, true, true, false, false, true, true];
-  // queda guardado el % que se veía, con punto decimal y sin ruido de coma flotante
-  const pct = ['5', '4.5', '4.567', '100', '80', '0.8', '7'];
-  const esperado = { altas: er, ediciones: er, okAltas: ok, okEdiciones: ok,
-                     guardadoAltas: pct, guardadoEdiciones: pct, marca: true };
-
-  expect(await leerEr(page, ER_VIEJOS.length)).toEqual(esperado);
-  // y es lo que muestra el campo del editor
-  const enElEditor = await enRadar(page, (n) => Array.from({ length: n }, (_, i) => {
-    abrirEditor('man:editadavieja' + i);
-    return document.getElementById('ed_erpct').value;
-  }), ER_VIEJOS.length);
-  expect(enElEditor).toEqual(pct);
-
-  // la segunda carga no vuelve a migrar
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
-  expect(await leerEr(page, ER_VIEJOS.length)).toEqual(esperado);
-  expect(errores).toEqual([]);
-});
-
-test('I3 · si no se puede escribir la marca no se migra nada, y ningún valor se multiplica dos veces', async ({ page }) => {
-  const viejos = ER_VIEJOS.map(c => c[0]);
-  await page.addInitScript(sembrarEr, { valores: viejos, fallaLaMarca: true });
-  const errores = await abrirRadar(page);
-  // primera carga, sin espacio para la marca: lo guardado queda como estaba
-  expect(await leerEr(page, viejos.length)).toMatchObject(
-    { guardadoAltas: viejos, guardadoEdiciones: viejos, marca: false });
-
-  // dos cargas más, ya con espacio: se migra una sola vez
-  for (const _ of [1, 2]) {
-    await page.reload();
-    await page.waitForSelector('#hKpis .hk');
-  }
-  const er = ER_VIEJOS.map(c => c[1]);
-  expect(await leerEr(page, viejos.length)).toMatchObject({ altas: er, ediciones: er, marca: true });
-  expect(errores).toEqual([]);
-});
-
-test('I3 · lo que ya se escribió con coma o con % no se migra', async ({ page }) => {
-  // Escrito con la regla nueva (siempre en %) en un navegador que todavía no tiene la marca.
-  const nuevos = [['0,8', 0.008], ['4,5 %', 0.045], ['0.8%', 0.008]];
-  await page.addInitScript(sembrarEr, { valores: nuevos.map(c => c[0]) });
-  const errores = await abrirRadar(page);
-  const er = nuevos.map(c => c[1]), tal = nuevos.map(c => c[0]);
-  expect(await leerEr(page, nuevos.length)).toMatchObject(
-    { altas: er, ediciones: er, guardadoAltas: tal, guardadoEdiciones: tal, marca: true });
-  expect(errores).toEqual([]);
-});
+// I3 (la regla radar_er_v2 sobre lo guardado en el navegador, una sola vez y sin multiplicar dos veces)
+// salió con S19: ahora corre al importar el archivo de S11 y la prueban los tests de src/calculo/trabajo.test.js,
+// con los mismos valores.
 
 test('M5 · el alta muestra cómo lee el engagement y no guarda uno que no se entiende', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.click('#bAlta');
-  await page.fill('#ma_u', 'creadordeprueba5');
+  const u = 'creadordeprueba5' + SUF;
+  await page.fill('#ma_u', u);
   await page.fill('#ma_seg', '12000');
   await page.fill('#ma_er', '0.8');
   expect(await page.textContent('label:has(#ma_er)')).toContain('se lee como 0,8%');
@@ -388,17 +288,17 @@ test('M5 · el alta muestra cómo lee el engagement y no guarda uno que no se en
   await page.fill('#ma_er', 'cuatro');
   await page.click('#maGuardar');
   expect(await page.textContent('#maAviso')).toContain('engagement');
-  const r = await enRadar(page, () => ({
-    enLaBase: P.some(p => p.id === 'man:creadordeprueba5'), guardados: manLeer().length }));
-  expect(r).toEqual({ enLaBase: false, guardados: 0 });
+  await guardado(page);
+  expect(await enRadar(page, (u) => P.some(p => p.id === 'man:' + u), u)).toBe(false);
+  expect(await leerBase(`personas?select=id&id=eq.${encodeURIComponent('man:' + u)}`, { contar: true })).toBe(0);
   expect(errores).toEqual([]);
 });
 
 test('M5 · el editor muestra el engagement con el formato de la app y no guarda uno que no se entiende', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await altaManual(page, { u: 'creadordeprueba55', seg: '12000', er: '4,56' });
+  await altaManual(page, { u: 'creadordeprueba55' + SUF, seg: '12000', er: '4,56' });
   await page.waitForSelector('#fc');   // la ficha que se abre después del alta
-  const id = 'man:creadordeprueba55';
+  const id = 'man:creadordeprueba55' + SUF;
 
   await enRadar(page, (x) => abrirEditor(x), id);
   expect(await page.textContent('label:has(#ed_erpct)')).toContain('en la base: 4,56%');
@@ -414,15 +314,20 @@ test('M5 · el editor muestra el engagement con el formato de la app y no guarda
 
 test('M8 · vaciar todos los campos del editor borra la edición en vez de guardar solo la fecha', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const id = await enRadar(page, () => P.find(x => !x.manual).id);
+  // una del seed que ningún otro test edita: desde S19 lo editado queda en la base que comparten
+  const id = await enRadar(page, () => P.find(x => x.u === 'sintetica_43').id);
 
   await editarCampo(page, id, 'nota', 'Una nota del equipo');
   await editarCampo(page, id, 'nota', '');
-  const r = await enRadar(page, (x) => ({
-    enMemoria: x in EDITS,
-    enElNavegador: x in JSON.parse(localStorage.getItem('radar_edits') || '{}'),
-  }), id);
-  expect(r).toEqual({ enMemoria: false, enElNavegador: false });
+  await guardado(page);
+  expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
+  // en la base quedan las dos ediciones (es un historial) y la vigente es "sin nota"
+  const filas = await leerBase(`ediciones?select=valor&persona_id=eq.${encodeURIComponent(id)}&campo=eq.nota&order=id`);
+  expect(filas.map(f => f.valor)).toEqual(['Una nota del equipo', null]);
+  // y otra sesión, al cargar, tampoco la ve editada
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
 
   // sin edición, el editor ya no ofrece "Borrar todo lo editado"
   await enRadar(page, (x) => abrirEditor(x), id);

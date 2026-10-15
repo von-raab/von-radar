@@ -2,6 +2,7 @@
 // de cada slice.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
+import { leerBase } from './sesiones.mjs';
 
 // 10.1 — "∞×" en el reporte de costos
 test('el reporte de costos no compara categorías cuando la razón no es finita', async ({ page }) => {
@@ -128,6 +129,8 @@ test('abrir una propuesta guardada recalcula la nota con su propio brief', async
   const errores = await abrirRadar(page);
   const r = await enRadar(page, () => {
     const armar = (cli, min, soloDesp) => {
+      // desde S19 la propuesta guardada queda abierta y se guarda sola: otra nueva empieza con Limpiar
+      $('scLimpiar').onclick();
       $('scCli').value = cli; $('scCamp').value = '';
       $('scMin').value = String(min); $('scPres').value = '0'; $('scPz').value = '1';
       $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
@@ -154,16 +157,20 @@ test('abrir una propuesta guardada recalcula la nota con su propio brief', async
   expect(errores).toEqual([]);
 });
 
-// 10.7 — cerrar el riesgo residual de la migración de engagement (S3)
-test('el engagement nuevo se guarda con coma decimal, fuera del alcance de la migración', async ({ page }) => {
+// 10.7 — cerrar el riesgo residual de la migración de engagement (S3). Desde S19 la regla radar_er_v2 solo
+// corre al importar un archivo viejo, pero lo que guarda el editor sigue con coma decimal: si un día se
+// exporta y se vuelve a importar, la regla no lo toca.
+test('el engagement nuevo se lee en % y el editor lo guarda con coma decimal', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const r = await enRadar(page, () => {
+  const u = 'creadorades10' + Date.now().toString(36);
+  const r = await enRadar(page, (u) => {
     abrirAlta();
-    $('ma_u').value = 'creadorades10'; $('ma_seg').value = '12000'; $('ma_er').value = '0.8';
+    $('ma_u').value = u; $('ma_seg').value = '12000'; $('ma_er').value = '0.8';
     $('maGuardar').onclick();
-    const alta = manLeer().find(m => m.u === 'creadorades10');
+    const alta = P.find(x => x.id === 'man:' + u);
 
-    const p = P.find(x => !x.manual);
+    // una del seed que ningún otro test edita: lo editado queda en la base que comparten
+    const p = P.find(x => x.u === 'sintetica_39');
     abrirEditor(p.id);
     $('ed_erpct').value = '4.5';
     $('edGuardar').onclick();
@@ -171,15 +178,16 @@ test('el engagement nuevo se guarda con coma decimal, fuera del alcance de la mi
 
     // lo que convertiría la migración radar_er_v2: solo toca dígitos con punto decimal
     const laMigracionLoToca = t => /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(String(t).trim());
-    return {alta: alta.er, edicion: edicion.erpct,
-      tocaElAlta: laMigracionLoToca(alta.er), tocaLaEdicion: laMigracionLoToca(edicion.erpct),
-      leeElAlta: erDesdePct(alta.er), leeLaEdicion: erDesdePct(edicion.erpct)};
-  });
-  expect(r.alta).toBe('0,8');
+    return {alta: alta.er, edicion: edicion.erpct, tocaLaEdicion: laMigracionLoToca(edicion.erpct),
+      leeLaEdicion: erDesdePct(edicion.erpct)};
+  }, u);
+  expect(r.alta).toBeCloseTo(0.008, 10);
   expect(r.edicion).toBe('4,5');
-  expect(r.tocaElAlta).toBe(false);
   expect(r.tocaLaEdicion).toBe(false);
-  expect(r.leeElAlta).toBeCloseTo(0.008, 10);
   expect(r.leeLaEdicion).toBeCloseTo(0.045, 10);
+  // y así quedan en la base: el alta en fracción, la edición con coma
+  await enRadar(page, () => guardadosPendientes());
+  const [alta] = await leerBase(`personas?select=er&id=eq.${encodeURIComponent('man:' + u)}`);
+  expect(alta.er).toBeCloseTo(0.008, 10);
   expect(errores).toEqual([]);
 });

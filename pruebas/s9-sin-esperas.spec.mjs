@@ -14,12 +14,15 @@ const abrirSinPreferencia = async (page) => {
 };
 
 // Deja la vista de Crear campaña con n creadores elegidos, como en los tests de S5.
+// Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
+// lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
+const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const armarSeleccion = async (page, {n = 1, nom = 'Prueba S9', cli = 'Cliente S9'} = {}) => {
   await page.click('#navCamps');
   await page.click('#bNueva');
   await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
   for (let i = 0; i < n; i++) await page.click('#sug [data-add]');
-  await page.fill('#cNom', nom);
+  await page.fill('#cNom', unico(nom));
   await page.fill('#cCli', cli);
 };
 
@@ -179,14 +182,15 @@ test('PID indexa a todas las personas por id', async ({ page }) => {
 
 test('el alta manual deja a la persona nueva en el índice', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const r = await enRadar(page, () => {
+  const u = unico('nuevo_s9').replace(' ', '');
+  const r = await enRadar(page, (u) => {
     abrirAlta();
-    $('ma_u').value = 'nuevo_s9'; $('ma_seg').value = '12345';
+    $('ma_u').value = u; $('ma_seg').value = '12345';
     $('maGuardar').onclick();
     const p = P[P.length-1];
     return {id: p.id, indexada: PID.get(p.id) === p, tamano: PID.size === P.length};
-  });
-  expect(r.id).toBe('man:nuevo_s9');
+  }, u);
+  expect(r.id).toBe('man:' + u);
   expect(r.indexada).toBe(true);
   expect(r.tamano).toBe(true);
   expect(errores).toEqual([]);
