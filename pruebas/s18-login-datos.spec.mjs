@@ -81,6 +81,26 @@ test('un miembro de equipo entra por la pantalla, ve la app completa y sale', as
   expect(errores).toEqual([]);
 });
 
+test('al entrar, la barra muestra quién tiene la sesión (usuario, inicial y rol) y abre el menú con Salir', async ({ browser }) => {
+  // En el seed los miembros tienen nombre: la insignia muestra el nombre y, si no hubiera, el usuario del correo.
+  for (const [rol, usuario, nombre] of [['equipo', USUARIOS.equipo, 'Equipo Ficticio'], ['admin', USUARIOS.admin, 'Admin Ficticio']]) {
+    const ctx = await browser.newContext(); const page = await ctx.newPage();
+    const { errores } = await abrirSinSesion(page);
+    await entrarPorPantalla(page, usuario);
+    await page.waitForSelector('#hKpis .hk');
+    await expect(page.locator('#quien')).toBeVisible();
+    await expect(page.locator('#quienNom')).toHaveText(nombre);
+    await expect(page.locator('#quienIni')).toHaveText(nombre[0]);
+    await expect(page.locator('#quienRol')).toHaveText(rol);
+    expect(await page.getAttribute('#quien', 'title')).toContain(usuario);
+    await page.click('#quien');
+    await expect(page.locator('#menuMas')).toHaveClass(/on/);
+    await expect(page.locator('#salirVal')).toHaveText(usuario);
+    expect(errores).toEqual([]);
+    await ctx.close();
+  }
+});
+
 test('la Auditoría (lee actividad, solo admin) se oculta a equipo y se ve para admin', async ({ browser }) => {
   for (const [rol, visible] of [['equipo', false], ['admin', true]]) {
     const page = await browser.newPage();

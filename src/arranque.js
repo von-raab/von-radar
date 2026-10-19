@@ -91,6 +91,12 @@ const abrirConSesion = async sesion => {
   fijarDatos(datos, { ...miembro, id: sesion.user.id });
   document.body.dataset.rol = miembro.rol;
   el('salirVal').textContent = miembro.email;
+  // Quién entró, siempre a la vista en la barra: nombre (o el usuario del correo), inicial y rol.
+  const usuario = (miembro.nombre || '').trim() || String(miembro.email || '').split('@')[0];
+  el('quienNom').textContent = usuario;
+  el('quienIni').textContent = (usuario[0] || '?').toUpperCase();
+  el('quienRol').textContent = miembro.rol === 'admin' ? 'admin' : 'equipo';
+  el('quien').title = `Sesión iniciada como ${miembro.email}`;
   try {
     await import('./main.js');
   } catch {
