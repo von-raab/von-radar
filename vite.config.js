@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 
 // npm run build       → dist/: lo que publica Vercel (index.html + assets/).
 // npm run build:test  → dist-test/: igual, con el puente de pruebas (ver main.js).
@@ -24,6 +25,11 @@ export default defineConfig(({ mode }) => ({
       output: { topLevelVar: false },
     },
   },
-  // Vitest: los tests unitarios de src/ y los del importador (S17). Los E2E de pruebas/ son de Playwright.
-  test: { include: ['src/**/*.test.js', 'importador/**/*.test.js'] },
+  // S22: npm run preview sirve dist/ con las cabeceras de producción de vercel.json (la CSP en modo enforce,
+  // apuntando al Supabase con que se armó el build), para ver el build tal como se publica. El build de test no:
+  // su puente de pruebas es un eval, justo lo que la CSP prohíbe. El E2E de la CSP es pruebas/s22-csp.spec.mjs.
+  preview: mode === 'test' ? {}
+    : { headers: cabecerasDePreview(leerVercel(), loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL) },
+  // Vitest: los tests unitarios de src/, los del importador (S17) y los de scripts/ (S22). Los E2E de pruebas/ son de Playwright.
+  test: { include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js'] },
 }));

@@ -43,3 +43,23 @@
 
 ## Riesgo de conflicto
 Bajo: configuración nueva.
+
+## Notas de ejecución
+
+- **Enforce y Report-Only por host:** `vercel.json` manda la CSP como `Content-Security-Policy` solo a
+  `von-radar.vercel.app` (`has` de host) y la misma política como `Content-Security-Policy-Report-Only` al resto
+  (`missing`): los previews y la URL propia de cada despliegue, que son lo que protege Vercel. Así la barra de Vercel
+  de los previews no se rompe. El enforce queda puesto ya, porque los E2E de la CSP pasan sin violaciones.
+- **Además de las directivas del slice:** `base-uri 'none'`, `form-action 'none'` (los tres formularios de la
+  pantalla de entrar se manejan con JS y nunca navegan) y `object-src 'none'`. Solo restringen.
+- **`Referrer-Policy` se queda en `no-referrer`** (S22a), más estricta que la `strict-origin-when-cross-origin` de
+  este doc: nada de la app necesita el referer, y el PRD (§0) dejó a S22 solo la CSP y la apertura de producción.
+- **Sin rewrites de SPA:** el Radar es una sola página en `/`.
+- **El E2E (`pruebas/s22-csp.spec.mjs`)** levanta `vite preview` del build de producción con la API de Vite;
+  `vite.config.js` le pone las cabeceras de producción con la CSP apuntando al Supabase del build
+  (`scripts/cabeceras-vercel.js`). El build de test sigue sin cabeceras: su puente de pruebas es un `eval`. Un `eval`
+  escrito dentro de `page.evaluate` no sirve para probar la CSP (DevTools no pasa por ella): se prueba con un script
+  del mismo origen. La foto de prueba es de `sintetica_48`, y el test la borra al terminar.
+- **Lo de las cuentas quedó en `docs/despliegue.md`**, con dueño. GitHub: el repo es privado y de una cuenta personal
+  en GitHub Free. La protección de ramas y los rulesets piden GitHub Pro, y el secret scanning en repos privados es
+  para organizaciones con Team o Enterprise. `.github/dependabot.yml` sí quedó en el repo.
