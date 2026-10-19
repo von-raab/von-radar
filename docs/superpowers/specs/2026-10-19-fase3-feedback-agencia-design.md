@@ -64,8 +64,7 @@ actividad por persona (S20) y datos en Supabase. La fase 3 es, sobre todo, **mos
 
 ### P1. Preferencias por usuario (base de todo lo personal)
 - Tabla `preferencias` (`user_id` pk → `auth.users`, `datos jsonb`, `updated_at`), RLS: cada uno lee y escribe solo la
-  suya. Guarda: vista (cartas/lista), rango de seguidores preferido, filtros de Creadores, tema y sonido (hoy en
-  `localStorage`; se migran la primera vez que entra y se dejan de leer de ahí).
+  suya.
 - `src/datos/preferencias.js` con `leer()`/`guardar(parcial)` (debounce 1 s, misma idea que las propuestas).
 - `estado.js` expone `PREF` ya cargada antes de pintar.
 - Tema y sonido **se quedan en `localStorage`** (se aplican antes del login y son del aparato, como dice CLAUDE.md);
@@ -81,8 +80,7 @@ actividad por persona (S20) y datos en Supabase. La fase 3 es, sobre todo, **mos
 ### P3. Home personal ("Mi Radar") + pestaña "Equipo"
 - Al entrar: **Mi Radar**. Secciones: "Seguir donde quedé" (ya existe, se mueve arriba), "Mis propuestas" y
   "Mis campañas" agrupadas por estado con conteo y un gráfico de barras simple (SVG, estilo de `ui/graficos.js`),
-  "Pendientes" = propuestas en borrador sin tocar hace > 7 días y campañas sin fecha de término, "Lo último" = mis
-  10 eventos recientes de `actividad` (ficha abierta, edición, campaña creada) con enlace a cada cosa.
+  "Pendientes" (definidos abajo) y "Lo último" = mis 10 cosas tocadas más recientes, con enlace a cada una.
 - "Mío" = `owner`/`created_by` = `YO.id` (S19 ya lo guarda). Lo importado o sin dueño **no** es de nadie: no aparece
   en Mi Radar, sí en Equipo. Un usuario nuevo verá Mi Radar vacío con un texto que lo invite a crear su primera
   propuesta; es lo esperado.
@@ -126,7 +124,8 @@ actividad por persona (S20) y datos en Supabase. La fase 3 es, sobre todo, **mos
   crear nuevas, y la ficha las marca "corregido a mano el <fecha>" junto al valor del importador. Si un dato del
   importador está mal, el camino es corregir la fuente (export) y reimportar; la nota del equipo (campo libre) sirve
   para dejar constancia mientras tanto.
-- Esto es mi lectura de "solo la data que ellas recolectan"; el usuario la confirmó con "sí".
+- Esto es mi lectura de "solo la data que ellas recolectan"; **pendiente de confirmación del usuario** (que el equipo
+  ya no edite métricas).
 
 ### P7. Historial de métricas (preparación de highlights)
 - Tabla `cuentas_historial` (`cuenta_id`, `fecha` date, `seg`, `er`, `fuente`), pk `(cuenta_id, fecha)`, RLS lectura
