@@ -123,6 +123,7 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 | `npm run importar -- --dry-run` | Cuenta qué crearía, actualizaría y dejaría igual por tabla. No escribe nada |
 | `npm run importar` | Carga `src/datos/datos.json` (o el archivo de `IMPORTADOR_ARCHIVO`) y verifica la base contra el JSON |
 | `node importador/prueba-ci.mjs …` | Solo para el job `importador` de `.github/workflows/supabase.yml`, contra el Supabase local |
+| `npm run importar -- --fuente lefty-fotos` | (S24) Fotos de perfil desde el export de Lefty (`LEFTY_EXPORT`, fuera del repo); `--dry-run`, `--limite N`, `--reemplazar`. Pasos en `docs/supabase.md`. `node importador/prueba-ci-fotos.mjs` es su prueba en la CI |
 
 - Reutiliza `fundirPersonas` y `normU0` de `src/calculo/personas.js`: no dupliques esa lógica. Es idempotente y no toca
   lo que crea el equipo (ver el mapeo y las claves naturales en `docs/supabase.md`).
