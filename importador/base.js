@@ -1,11 +1,12 @@
 // La base de datos vista por el importador: supabase-js con la clave SECRETA, y nada más.
 //
-// Es la única parte del importador que habla con la red. Tiene cuatro operaciones, que es lo que le pide la
+// Es la única parte del importador que habla con la red. Tiene cinco operaciones, que es lo que le pide la
 // carga (cargar.js) y lo que imita la base en memoria de los tests (memoria.js):
 //   leer(tabla, columnas, orden)           todas las filas, de a 1.000 (PostgREST no entrega más por pedido)
 //   upsert(tabla, filas, conflicto)        por lotes; solo toca las columnas que traen las filas
 //   insertar(tabla, filas)                 por lotes; sin reintentos, porque repetir un insert duplicaría filas
 //   actualizarPorId(tabla, id, valores)    una fila
+//   subirFoto(ruta, bytes)                 (S24) una foto al bucket `fotos`, con upsert
 //
 // La clave secreta salta la RLS: este módulo no la imprime ni la guarda, y los errores que sale a la superficie
 // no llevan datos de las filas (PostgREST los trae en `details`: se descartan).
@@ -99,6 +100,12 @@ export const crearBase = cliente => ({
       const res = await conReintentos(() => cliente.from(tabla).insert(lote), false);
       if (res.error) throw errorSeguro('escribir', tabla, res);
     }
+  },
+
+  /** Sube (o reemplaza) una foto ya procesada al bucket privado `fotos`. Lanza si Storage la rechaza. */
+  async subirFoto(ruta, bytes) {
+    const { error } = await cliente.storage.from('fotos').upload(ruta, bytes, { contentType: 'image/webp', upsert: true });
+    if (error) throw new ErrorImportador(`subir la foto a Storage falló (HTTP ${error.statusCode ?? error.status ?? 0}).`);
   },
 
   async actualizarPorId(tabla, id, valores) {

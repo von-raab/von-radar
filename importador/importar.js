@@ -17,7 +17,8 @@ import { crearBase, crearCliente } from './base.js';
 import { importar } from './cargar.js';
 import { TABLAS_EN_ORDEN } from './tablas.js';
 import { jsonActual, ARCHIVO_POR_DEFECTO } from './fuentes/json-actual.js';
-import { lefty } from './fuentes/lefty.js';
+import { lefty, leerExportFotos } from './fuentes/lefty.js';
+import { cargarFotos } from './fotos-lefty.js';
 
 const FUENTES = { json: jsonActual, lefty };
 
@@ -26,11 +27,13 @@ const AYUDA = `Uso: npm run importar -- [opciones]
   --dry-run          Cuenta qué crearía, actualizaría y dejaría igual en cada tabla. No escribe nada.
   --archivo <ruta>   JSON de datos. Por defecto: IMPORTADOR_ARCHIVO del .env o src/datos/datos.json.
   --sin-cambios      Sale con error si había algo que crear o actualizar (es la prueba de idempotencia).
-  --fuente <nombre>  json (por defecto) o lefty (todavía no implementada).
+  --fuente <nombre>  json (por defecto), lefty (todavía no implementada) o lefty-fotos (S24: fotos de perfil).
+  --limite N         Solo con lefty-fotos: procesa como mucho N fotos (para probar con pocas).
+  --reemplazar       Solo con lefty-fotos: sobrescribe también las fotos que ya hay (por defecto no las pisa).
   --depurar          Si algo falla de forma inesperada, imprime el detalle técnico (puede traer datos).
   -h, --ayuda        Esta ayuda.
 
-Variables del .env: SUPABASE_URL (o VITE_SUPABASE_URL), SUPABASE_SECRET_KEY e IMPORTADOR_ARCHIVO (opcional).`;
+Variables del .env: SUPABASE_URL (o VITE_SUPABASE_URL), SUPABASE_SECRET_KEY e IMPORTADOR_ARCHIVO (opcional) y LEFTY_EXPORT (la ruta del export de Lefty, para lefty-fotos).`;
 
 const miles = n => n.toLocaleString('es-CL');
 const tabla = (encabezado, filas) => {
@@ -57,6 +60,51 @@ export const resumir = (resultado, { dryRun = false } = {}) => {
   return lineas.join('\n');
 };
 
+/** `--fuente lefty-fotos` (S24): las fotos de perfil del export de Lefty. Solo imprime conteos. */
+const importarFotosLefty = async ({ values, env, fabricarBase, salida }) => {
+  const ruta = values.archivo ?? env.LEFTY_EXPORT;
+  if (!ruta) throw new ErrorImportador('Falta la ruta del export de Lefty: pónla en LEFTY_EXPORT del .env (o pásala con --archivo).', { codigo: 2 });
+  let limite = Infinity;
+  if (values.limite !== undefined) {
+    limite = Number(values.limite);
+    if (!Number.isInteger(limite) || limite < 1) throw new ErrorImportador('--limite tiene que ser un número entero mayor que 0.', { codigo: 2 });
+  }
+  const { filas, resumen, sintetico } = await leerExportFotos(resolve(ruta));
+  // Las barreras van antes de tocar la red. Un export cuyas fotos viven en este equipo es el de la CI.
+  const { url, clave, local } = resolverEntorno({ env, datos: { meta: { sintetico } } });
+  const dryRun = values['dry-run'];
+
+  salida.log('Importador del Radar · fotos de perfil desde el export de Lefty');
+  salida.log(`  destino  ${new URL(url).origin}${local ? ' (Supabase local)' : ''}`);
+  salida.log(`  modo     ${dryRun ? 'dry-run: no descarga ni sube nada' : values.reemplazar ? 'carga, reemplazando las fotos que ya hay' : 'carga'}`);
+  salida.log(`  export   ${miles(resumen.filas)} filas: ${miles(filas.length)} de Instagram o TikTok con foto, ${miles(resumen.sinFoto)} sin foto, ${miles(resumen.otraRed)} de otra red`);
+  salida.log('');
+
+  const r = await cargarFotos({
+    filas, base: fabricarBase(url, clave), dryRun, limite, reemplazar: values.reemplazar, log: t => salida.log(`  ${t}`),
+  });
+  const lineas = [
+    ['calzadas', r.calzadas],
+    ['sin calce', r.sinCalce],
+    [dryRun ? 'se subirían' : 'subidas', dryRun ? r.porSubir : r.subidas],
+    ['saltadas', r.saltadas],
+  ];
+  if (!dryRun) lineas.push(['fallidas', r.fallidas]);
+  lineas.push(['personas sin foto', `${r.personasSinFoto} de ${r.personasTotal}`]);
+  const ancho = Math.max(...lineas.map(([k]) => k.length));
+  salida.log(lineas.map(([k, v]) => `  ${k.padEnd(ancho)}  ${typeof v === 'number' ? miles(v) : v}`).join('\n'));
+  const motivos = Object.entries(r.motivos);
+  if (motivos.length) salida.log(`  motivos de las fallidas: ${motivos.map(([m, n]) => `${m} ${n}`).join(', ')}`);
+  salida.log('');
+  if (dryRun) { salida.log('Dry-run terminado: no se descargó ni se subió nada.'); return 0; }
+  if (r.fallidas) {
+    salida.error(`${r.fallidas} fotos fallaron (las URLs de Lefty vencen: vuelve a exportar y corre de nuevo; las ya subidas no se repiten).`);
+    return 1;
+  }
+  salida.log('Listo: las fotos del export quedaron en el Radar.');
+  return 0;
+};
+
 /**
  * La línea de comandos. Devuelve el código de salida: 0 = bien, 1 = falló la carga o la verificación, 2 = uso
  * incorrecto o una barrera de seguridad.
@@ -78,6 +126,8 @@ export const main = async (argv, {
         archivo: { type: 'string' },
         'sin-cambios': { type: 'boolean', default: false },
         fuente: { type: 'string', default: 'json' },
+        limite: { type: 'string' },
+        reemplazar: { type: 'boolean', default: false },
         depurar: { type: 'boolean', default: false },
         ayuda: { type: 'boolean', short: 'h', default: false },
       },
@@ -85,8 +135,11 @@ export const main = async (argv, {
     depurar = values.depurar;
     if (values.ayuda) { salida.log(AYUDA); return 0; }
 
+    if (values.fuente === 'lefty-fotos') {
+      return await importarFotosLefty({ values, env, fabricarBase, salida });
+    }
     const fuente = FUENTES[values.fuente];
-    if (!fuente) throw new ErrorImportador(`La fuente "${values.fuente}" no existe. Opciones: ${Object.keys(FUENTES).join(', ')}.`, { codigo: 2 });
+    if (!fuente) throw new ErrorImportador(`La fuente "${values.fuente}" no existe. Opciones: ${[...Object.keys(FUENTES), 'lefty-fotos'].join(', ')}.`, { codigo: 2 });
     const archivo = values.archivo ? resolve(values.archivo)
       : env.IMPORTADOR_ARCHIVO ? resolve(env.IMPORTADOR_ARCHIVO) : ARCHIVO_POR_DEFECTO;
 
