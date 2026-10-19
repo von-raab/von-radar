@@ -1,0 +1,31 @@
+# S22 · Dependabot: PRs semanales con las versiones nuevas de npm y de GitHub Actions. Cada PR pasa por la CI como
+# cualquier otro (las versiones van fijadas y el lockfile también se actualiza). `cooldown` espera 7 días desde que se
+# publica una versión antes de proponerla: un paquete comprometido suele detectarse y retirarse antes.
+# Las alertas y los arreglos de seguridad se activan en Settings (ver docs/despliegue.md, "GitHub").
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Santiago
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      # Lo de desarrollo (Vite, Vitest, Playwright, ESLint, la CLI de Supabase) en un solo PR, salvo los saltos mayores.
+      desarrollo:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Santiago
+    cooldown:
+      default-days: 7
