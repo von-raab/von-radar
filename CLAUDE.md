@@ -28,7 +28,9 @@ todas ahí:
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~770 KB), una por línea |
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
 | `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
-| `vite.config.js` | Build normal de Vite (`index.html` + `assets/`; desde S18 sin `vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`); config de Vitest |
+| `vite.config.js` | Build normal de Vite (`index.html` + `assets/`; desde S18 sin `vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`); config de Vitest. Desde S22, `vite preview` del build de producción sirve las cabeceras de producción de `vercel.json` (el de test no: su puente es un eval) |
+| `vercel.json` | Build y salida para Vercel, `ignoreCommand` y las cabeceras: las de S22a en todo, y la CSP (S22) en modo enforce solo en `von-radar.vercel.app`; en previews, la misma en Report-Only. Detalle y checklist de cuentas en `docs/despliegue.md` |
+| `scripts/cabeceras-vercel.js` | S22: lee `vercel.json` y da las cabeceras que Vercel le manda a un host (`cabecerasPara`) y las de `vite preview`, con la CSP apuntando al Supabase del build (`cabecerasDePreview`). Con su test de Vitest al lado |
 | `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/`, solo `datos/cliente.js` puede importar `@supabase/*`. En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
 | `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers; `sesiones.mjs` y `global-setup.mjs`, las sesiones de prueba por rol contra el Supabase local). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
@@ -100,8 +102,12 @@ comentario de sección**, nunca solo por número de línea.
   orden. Tampoco importan `main.js`: para cambiar de vista usan `irA` de `ui/navegacion.js`.
 - **Clics:** lo que se aprieta lleva `data-accion="nombre"` (con sus datos en otros `data-*`) y la vista registra qué
   hacer con `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`. Un solo listener en
-  `document.body` despacha al `data-accion` más cercano al clic. Nada de `onclick="…"` en el HTML (la CSP de S22 los
-  va a prohibir).
+  `document.body` despacha al `data-accion` más cercano al clic. Nada de `onclick="…"` en el HTML: la CSP de S22 los
+  prohíbe.
+- **La CSP de producción (S22)** solo deja cargar scripts propios (sin `eval`, `new Function` ni JS en línea), estilos
+  propios o en línea y los de Google Fonts, imágenes propias, `data:`, `blob:` y de Supabase, y conexiones al propio
+  origen y a Supabase. Un recurso de otro dominio no carga: si de verdad hace falta, va en `vercel.json` y en
+  `scripts/cabeceras-vercel.test.js` (ver `docs/despliegue.md`).
 - No exportes variables a `window` para facilitar los tests: los tests tienen su propio acceso (ver "Cómo probar").
 
 ## Datos personales
@@ -156,7 +162,11 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   con `await enRadar(page, () => vaciarActividad())`.
 
 - Abrir localmente: `npm run dev`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (sin ellas la
-  app muestra "Falta la configuración"). Para mirar el build tal como se publica: `npm run build && npm run preview`.
+  app muestra "Falta la configuración"). Para mirar el build tal como se publica: `npm run build && npm run preview`
+  (con las cabeceras de producción, CSP incluida).
+- **La CSP (S22):** `pruebas/s22-csp.spec.mjs` no usa el puente. Levanta su propio `vite preview` del build de
+  producción (`dist/`) con la CSP en modo enforce y recorre la app con clics, mirando el evento
+  `securitypolicyviolation`.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
 - Tests automáticos: `npm test`, con Playwright sobre Chromium headless. Primero arma `dist/` y `dist-test/`;
   después Playwright levanta `vite preview --mode test` (que sirve `dist-test/`) en `$CONDUCTOR_PORT+1`, o en un
@@ -237,7 +247,8 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 
 El repo es la fuente. Desde S18 el destino es **Vercel** (con login); el artifact quedó congelado y no se republica.
 Antes de mergear S18 o publicar, el proyecto de Supabase y Vercel tienen que estar configurados (`docs/supabase.md`).
-Lo de abajo describe cómo era hasta S17:
+Las cabeceras, la CSP y lo que hace quien administra Vercel, Supabase y GitHub (variables, URLs de Auth, abrir
+producción, protección de `main`) están en `docs/despliegue.md` (S22). Lo de abajo describe cómo era hasta S17:
 
 - **Vercel** despliega solo desde `main` (y un preview por PR): corre `npm run build` y sirve `dist/`
   (`buildCommand` y `outputDirectory` en `vercel.json`). Un commit que solo toca `docs/` o `*.md` no despliega.
