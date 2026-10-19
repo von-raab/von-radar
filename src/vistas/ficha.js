@@ -100,8 +100,8 @@ export const abrir = id => {
       <div class="fbtns">
         ${p.cuentas.filter(c => c.link).map(c => `<a class="pbtn" href="${esc(urlSegura(c.link))}"
           target="_blank" rel="noopener">${logo(c.red)} ${esc(RED[c.red]||c.red)} ↗</a>`).join('')}
-        <button class="pbtn sec" id="fedit">✎ Editar plantilla</button>
-        <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}">⇄ Comparar con otro</button>
+        <button class="pbtn sec" id="fedit"><span class="gl">✎</span> Editar plantilla</button>
+        <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}"><span class="gl">⇄</span> Comparar con otro</button>
         <button class="pbtn sec" id="fanal">Analizar audiencia</button>
         <button class="pbtn sec" id="fcopy">Copiar ficha</button>
       </div>

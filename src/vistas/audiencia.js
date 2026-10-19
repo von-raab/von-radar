@@ -118,7 +118,7 @@ const pkAbrir = on => {
   $('aPickBtn').setAttribute('aria-expanded', String(on));
   if (on) { $('aPkQ').value = ''; pkPintarLista(); $('aPkQ').focus(); }
 };
-const metroL = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span>
+const metroL = (l,v,top,ban='') => `<div class="metro"><span class="lab">${ban ? `<span class="bandera">${ban}</span> ` : ''}${esc(l)}</span>
   <span class="via"><i class="${top?'top':''}" style="width:${v == null ? 0 : Math.min(100,v*100)}%"></i></span>
   <span class="val">${v == null ? '—' : pf(v,0)}</span></div>`;
 
@@ -243,7 +243,7 @@ export const aInforme = () => {
     <h4>Ubicación</h4>
     <div class="de">Top 3 del export · la lista larga viene del informe</div>
     ${(c.paises||[]).some(x=>x&&x[0]) ? `<div class="metros">${
-      c.paises.filter(x=>x&&x[0]).map((x,i) => metroL(bandera(x[0])+' '+x[0], x[1], i===0)).join('')}</div>` : ''}
+      c.paises.filter(x=>x&&x[0]).map((x,i) => metroL(x[0], x[1], i===0, bandera(x[0]))).join('')}</div>` : ''}
     ${(c.ciudades||[]).some(x=>x&&x[0]) ? `<div class="metros" style="margin-top:12px">${
       c.ciudades.filter(x=>x&&x[0]).map((x,i) => metroL(x[0], x[1], i===0)).join('')}</div>` : ''}
     ${lista('paisesX').datos.length ? `<h4 style="margin-top:16px">Países (informe)</h4>

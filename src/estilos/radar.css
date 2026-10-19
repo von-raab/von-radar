@@ -555,7 +555,7 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .pnum{width:26px;height:26px;border-radius:7px;background:var(--sello-bg);color:var(--sello-ink);
   display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
   font-size:14px;flex:none}
-.ptit h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:21px;margin:0;
+.ptit :is(h1,h3){font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:21px;margin:0;
   text-transform:uppercase;letter-spacing:.02em}
 .ptit .h{color:var(--ink3);font-size:12.5px;margin-left:auto;text-align:right}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
@@ -641,6 +641,24 @@ table.lst tbody tr:hover{background:var(--surface2)}
   background:rgba(243,218,40,.15);padding:5px 10px;border-radius:7px;letter-spacing:.02em}
 .piezas{width:52px;padding:4px 6px;text-align:center}
 .pie{max-width:940px;margin:34px auto 0;color:var(--ink3);font-size:12px;line-height:1.7}
+/* lo que antes eran estilos en línea (mismos valores): el título del Home, los espacios de "Dónde rinde", el
+   título de Fórmulas y el avatar de la tabla de Scouting (que solo se ve en la versión B) */
+.hcab{padding:30px 0 18px}
+.htit{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,5vw,46px);margin:0;
+  text-transform:uppercase;letter-spacing:-.005em}
+.hsub{margin:6px 0 0;color:var(--ink2);font-size:14.5px}
+#hToggle{margin-left:auto}
+#hNotiAdd{margin-top:12px}
+.nota.arriba12{margin:12px 0 0}
+.aire14{height:14px}
+.de.sub{padding:0 0 6px}
+.titfila.cfgtit{padding:38px 0 14px}
+.cfgh2{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;margin:0;text-transform:uppercase;
+  letter-spacing:.02em}
+#scSalida table.lst .av{display:none}
+/* el glifo de "⇄ comparar" y "✎ Editar" va en su propio span para que B lo pueda esconder; en A el span no
+   existe para el layout (display:contents), así los botones flex no le agregan su gap */
+.gl{display:contents}
 /* títulos de vista */
 .titfila{display:flex;align-items:flex-end;gap:18px;padding:30px 0 18px;flex-wrap:wrap}
 .tit1{font-family:"Barlow Condensed",sans-serif;font-weight:700;
@@ -911,7 +929,7 @@ table.lst tbody tr:hover{background:var(--surface2)}
 .vd.medio{background:var(--warn-bg);color:var(--warn)}
 .vd.bajo{background:var(--surface3);color:var(--ink2)}
 @media print{
-  header,nav,.hcta,#vBusca,#vCamp,.paso .campos,.ptit,.pie,.loader,.ovl,.ficha{display:none!important}
+  header,nav,.hcta,#vBusca,.paso .campos,.ptit,.pie,.loader,.ovl,.ficha{display:none!important}
   body{background:#fff}
   .bloque,.tapa{break-inside:avoid;box-shadow:none}
   .inf{grid-template-columns:1fr 1fr}

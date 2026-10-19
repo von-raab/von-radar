@@ -1,0 +1,541 @@
+/* ============================================================================================
+   Versión B · Despacho (vDesp), Auditoría (vAudit), Ajustes (vCfg), el acceso (login), la carga, la intro, los diálogos y Kal.AI.
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
+   ============================================================================================ */
+
+/* ---------- el acceso: entrar, recuperar, contraseña nueva, sin acceso y la carga ----------
+   La primera impresión: una tarjeta blanca y plana sobre el fondo, la marca VR arriba y todo sobre un
+   mismo borde izquierdo. Campos de 44 px con letra de 16 px (en el celular no hacen zoom) y un solo botón
+   amarillo por pantalla. Sin brillo detrás de la marca, sin latido y sin títulos en mayúsculas. */
+:root[data-diseno="b"] #acceso{background:var(--b-ground);padding:32px 16px 8vh}
+:root[data-diseno="b"] #acceso .lbox{width:100%;max-width:400px;align-items:stretch;text-align:left;gap:24px;
+  padding:36px 36px 32px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #acceso .lvr{align-self:flex-start;width:40px;height:40px;border-radius:8px;
+  background:var(--b-am);color:#141413;font-size:21px;letter-spacing:-.02em;box-shadow:none;animation:none}
+:root[data-diseno="b"] #acceso :is(form,.accp){gap:16px}
+:root[data-diseno="b"] #acceso h1{font-family:var(--b-titular);font-weight:600;font-size:28px;line-height:1.1;
+  letter-spacing:0;text-transform:none;color:var(--b-text);text-wrap:balance}
+:root[data-diseno="b"] #acceso h1 + p{margin-top:-8px}
+:root[data-diseno="b"] #acceso p{font-size:14px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #acceso p b{color:var(--b-text);font-weight:600;overflow-wrap:anywhere}
+:root[data-diseno="b"] #acceso label{gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #acceso input{min-height:44px;padding:0 12px;font-size:16px;color:var(--b-text);
+  background:var(--b-surface);border:1px solid var(--b-control);border-radius:var(--b-r-control)}
+:root[data-diseno="b"] #acceso .pbtn{width:100%;min-height:44px;margin-top:4px;font-size:15px}
+:root[data-diseno="b"] #acceso .pbtn:disabled{cursor:progress}
+/* "Salir" de quien no tiene acceso no es la acción que se busca: va blanco con borde */
+:root[data-diseno="b"] #acceso #accSalirSinAcceso{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] #acceso #accSalirSinAcceso:hover{border-color:var(--b-text)}
+/* los enlaces de texto (olvidé la contraseña, volver, salir): subrayados, con 40 px para el dedo */
+:root[data-diseno="b"] #acceso .enlace{min-height:40px;padding:0 8px;color:var(--b-text);font-size:13.5px;
+  text-decoration:underline;text-decoration-color:var(--b-control);text-underline-offset:4px}
+:root[data-diseno="b"] #acceso .enlace:hover{text-decoration-color:var(--b-text)}
+/* los avisos: el par pálido de cada estado, con su tinta */
+:root[data-diseno="b"] #acceso .accmsg{padding:10px 12px;border-radius:var(--b-r-control);font-size:13.5px;
+  line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #acceso .accmsg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+/* la carga de los datos: el estado en una línea, la barra de avance y las filas que van */
+:root[data-diseno="b"] #accCarga{gap:10px}
+:root[data-diseno="b"] #acceso .lmsg{min-height:0;font-family:var(--b-letra);font-size:16px;font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #acceso .lbar{width:100%;height:4px;margin-top:4px;border-radius:2px;background:var(--b-active)}
+:root[data-diseno="b"] #acceso .lbar i{border-radius:2px;background:var(--b-am)}
+:root[data-diseno="b"] #acceso .lsub{max-width:none;min-height:1.45em;font-size:13px;line-height:1.45;color:var(--b-muted)}
+:root[data-diseno="b"] #accCarga[data-estado="error"] .lbar{display:none}
+:root[data-diseno="b"] #accCarga #accReintentar{margin-top:8px}
+:root[data-diseno="b"] #accCarga .enlace{align-self:flex-start;margin-left:-8px}
+@media (max-width:560px){
+  :root[data-diseno="b"] #acceso{padding:24px 20px 6vh}
+  :root[data-diseno="b"] #acceso .lbox{max-width:none;padding:0;background:transparent;border:0}
+}
+
+/* ---------- el cargador (mientras se guardan ajustes o fórmulas) ----------
+   Una caja chica que flota sobre la pantalla velada, sin taparla: la marca quieta, el mensaje y la barra.
+   La capa sigue tomando los clics, como en A, para que nadie apriete dos veces. */
+:root[data-diseno="b"] .loader{background:var(--b-ground);background:color-mix(in srgb,var(--b-ground) 72%,transparent);
+  transition:opacity .15s ease}
+:root[data-diseno="b"] .loader .lbox{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;row-gap:8px;
+  align-items:center;width:min(320px,calc(100vw - 32px));padding:16px 18px;text-align:left;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+/* la sombra, solo mientras flota a la vista */
+:root[data-diseno="b"] .loader.on .lbox{box-shadow:var(--b-flota)}
+:root[data-diseno="b"] .loader .lvr{grid-row:1 / span 3;align-self:start;width:28px;height:28px;border-radius:6px;
+  background:var(--b-am);color:#141413;font-size:15px;letter-spacing:-.02em;box-shadow:none;animation:none}
+:root[data-diseno="b"] .loader .lmsg{min-height:0;font-family:var(--b-letra);font-size:14px;font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] .loader .lbar{width:100%;height:4px;border-radius:2px;background:var(--b-active)}
+:root[data-diseno="b"] .loader .lbar i{border-radius:2px;background:var(--b-am)}
+:root[data-diseno="b"] .loader .lsub{max-width:none;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .loader .lsub:empty{display:none}
+
+/* ---------- la intro (la entrada al abrir) ----------
+   Una bienvenida quieta sobre el mismo fondo de la app: la marca, el nombre, las dos líneas y las cuatro
+   cifras de la base. Sin desenfoques, sin letras que se separan, sin luz ni línea degradada; solo un
+   fundido corto al aparecer y al irse (y nada con movimiento reducido). */
+:root[data-diseno="b"] #intro{background:var(--b-ground);place-content:center;justify-items:center;gap:32px;
+  padding:32px 20px;transition:opacity .2s ease}
+:root[data-diseno="b"] #intro.fuera{transform:none}
+:root[data-diseno="b"] #intro::after{content:none}
+:root[data-diseno="b"] #intro :is(.imarca,.iwm,.irule,.ilin,.icifras div,.isaltar){animation:none;filter:none}
+:root[data-diseno="b"] #intro .ibox{max-width:min(600px,100%)}
+:root[data-diseno="b"] #intro .imarca{width:56px;height:56px;border-radius:10px;background:var(--b-am);color:#141413;
+  font-size:30px;letter-spacing:-.02em;box-shadow:none}
+:root[data-diseno="b"] #intro .iwm{margin-top:24px;font-family:var(--b-titular);font-weight:600;
+  font-size:clamp(34px,6vw,44px);line-height:1.05;letter-spacing:-.005em;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #intro .iwm em{color:var(--b-am-tinta)}
+:root[data-diseno="b"] #intro .irule{display:none}
+:root[data-diseno="b"] #intro .ilin{margin-top:14px;max-width:46ch;font-size:16px;line-height:1.55;color:var(--b-muted)}
+:root[data-diseno="b"] #intro .ilin b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #intro .ilin.dos{margin-top:6px;font-size:14px}
+:root[data-diseno="b"] #intro .icifras{margin-top:28px;padding-top:20px;gap:0;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #intro .icifras div{padding:0 24px;border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] #intro .icifras div:first-child{border-left:0}
+:root[data-diseno="b"] #intro .icifras b{font-family:var(--b-titular);font-weight:600;font-size:28px;line-height:1.1;
+  color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #intro .icifras span{font-family:var(--b-letra);font-size:13px;letter-spacing:0;
+  text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #intro .isaltar{position:static;transform:none;min-height:36px;padding:0 16px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-family:var(--b-letra);font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] #intro .isaltar:hover{border-color:var(--b-text);color:var(--b-text)}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #intro .ibox{animation:b-admin-aparece .18s ease-out both}
+}
+@keyframes b-admin-aparece{from{opacity:0}to{opacity:1}}
+@media (max-width:560px){
+  :root[data-diseno="b"] #intro .icifras{display:grid;grid-template-columns:1fr 1fr;row-gap:16px}
+  :root[data-diseno="b"] #intro .icifras div:nth-child(odd){border-left:0}
+  :root[data-diseno="b"] #intro .isaltar{min-height:44px}
+}
+
+/* ============================================================================================
+   Despacho, Auditoría y Ajustes: lo común
+   ============================================================================================ */
+/* nada entra con animación: ni la vista, ni las cifras, ni las filas, ni las barras */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(main,.kpi,.campana,.hcard,.pronto,.gloit,.lst tbody tr){animation:none}
+/* las tarjetas: planas, borde de 1 px, 8 px de radio y 20 px adentro */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard){background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campana{padding:var(--b-pad)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campana + .campana{margin-top:var(--b-gap)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard) h4{margin:0;padding:0;font-family:var(--b-letra);
+  font-weight:600;font-size:16px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard) > .de{margin:4px 0 16px;padding:0;
+  font-size:13.5px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard) > .de b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .chead{align-items:center;gap:12px}
+/* el "?" que explica cada tabla: un control discreto, con 44 px de área para el dedo */
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo{position:relative;width:28px;height:28px;border:1px solid var(--b-control);
+  border-radius:50%;background:var(--b-surface);color:var(--b-muted);font-family:var(--b-letra);font-size:13px;font-weight:600}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo:hover{border-color:var(--b-text);background:var(--b-surface);color:var(--b-text)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo::after{content:"";position:absolute;inset:-8px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+/* las notas: gris legible, no letra chica */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .nota{font-size:13px;line-height:1.55;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .nota b{color:var(--b-text);font-weight:600}
+/* los filtros y formularios: la etiqueta arriba, en gris, y el campo debajo */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campos{gap:16px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campos label{display:flex;flex-direction:column;gap:6px;min-width:0}
+/* los valores de texto que A pinta como píldora (alcance, categoría, "no reconocida") van como texto */
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .e{padding:0;border:0;border-radius:0;background:none;
+  font-size:13px;font-weight:400;color:var(--b-muted)}
+
+/* ---------- las cifras de arriba (Despacho y Auditoría) ----------
+   Un solo contenedor partido por líneas de 1 px: la etiqueta gris arriba, la cifra en Barlow y debajo
+   la línea que la explica. Cuatro cifras, cuatro columnas; en el celular, dos por dos. */
+:root[data-diseno="b"] :is(#despKpis,#audKpis){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  margin:0 0 var(--b-gap);overflow:hidden;background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card);box-shadow:none}
+:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi{display:flex;flex-direction:column;gap:4px;min-width:0;
+  padding:16px 20px;background:transparent}
+:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi + .kpi{border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;
+  text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi b{display:block;font-family:var(--b-titular);font-weight:600;
+  font-size:var(--b-fs-kpi);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+/* el JS escribe las etiquetas en minúscula (A las pasaba a mayúsculas): acá van con mayúscula inicial */
+:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi :is(span,em)::first-letter,
+:root[data-diseno="b"] #audUso .cf span::first-letter,
+:root[data-diseno="b"] #cfgSalida .cfitem .de::first-letter{text-transform:uppercase}
+@media (max-width:700px){
+  :root[data-diseno="b"] :is(#despKpis,#audKpis){grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi{padding:14px 16px}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi:nth-child(odd){border-left:0}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi:nth-child(n+3){border-top:1px solid var(--b-border)}
+}
+
+/* ---------- las barras (comunas, productos, salud de la base, uso por vista) ----------
+   Etiqueta, barra y cifra en una fila de 30 px. La barra en el amarillo (es el dato); la que está floja
+   en rojo, que es lo que hay que atacar. Quietas: sin crecer al aparecer. */
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila{grid-template-columns:minmax(0,10rem) minmax(0,1fr) auto;gap:12px;
+  align-items:center;padding:5px 0;font-size:13.5px;line-height:1.3;color:var(--b-text);break-inside:avoid}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila > span:first-child{overflow-wrap:anywhere}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via{height:8px;border-radius:4px;background:var(--b-active)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via i{width:var(--w);border-radius:4px;background:var(--b-am);animation:none}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via i.flojo{background:var(--b-neg)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .n{min-width:4.75rem;font-size:13px;color:var(--b-muted);
+  text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] #vAudit .barfila{grid-template-columns:minmax(0,13rem) minmax(0,1fr) auto}
+/* en el celular: la etiqueta y la cifra en una línea y la barra a todo el ancho debajo */
+@media (max-width:700px){
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:7px 0}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila > span:first-child{grid-column:1;grid-row:1}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .n{grid-column:2;grid-row:1;min-width:0}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit) .barfila .via{grid-column:1 / -1;grid-row:2;height:6px}
+}
+
+/* ---------- tablas dentro de tarjetas: el texto sobre el borde de la tarjeta, las líneas lo pasan 10 px ---------- */
+:root[data-diseno="b"] :is(#vDesp,#vAudit) :is(.hcard > table.lst,.tablaw){width:calc(100% + 20px);margin-left:-10px;margin-right:-10px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) table.lst tbody tr{cursor:default}
+:root[data-diseno="b"] :is(#vDesp,#vAudit) table.lst td{vertical-align:baseline}
+
+/* ============================================================================================
+   Despacho
+   ============================================================================================ */
+/* "En construcción": un aviso quieto, no un cartel. La etiqueta en el tinte pálido del amarillo. */
+:root[data-diseno="b"] #vDesp .pronto{margin:0 0 var(--b-gap);padding:16px 20px;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card);overflow:visible}
+:root[data-diseno="b"] #vDesp .pronto::after{content:none}
+:root[data-diseno="b"] #vDesp .pchip{padding:2px 7px;border-radius:var(--b-r-chip);background:var(--b-am-100);
+  color:var(--b-am-tinta);font-family:var(--b-letra);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+:root[data-diseno="b"] #vDesp .pronto h3{margin:10px 0 6px;font-family:var(--b-letra);font-weight:600;font-size:16px;
+  line-height:1.4;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vDesp .pronto h3 em{font-style:normal;color:inherit}
+:root[data-diseno="b"] #vDesp .pronto p{max-width:80ch;font-size:14px;line-height:1.6;color:var(--b-muted)}
+:root[data-diseno="b"] #vDesp .pronto p b{color:var(--b-text);font-weight:600}
+/* A qué comunas / qué producto: a todo el ancho, una debajo de la otra, y la lista en columnas para que
+   las 60 y tantas comunas no empujen la tabla dos pantallas más abajo */
+:root[data-diseno="b"] #despCols{grid-template-columns:minmax(0,1fr);gap:var(--b-gap);margin:0 0 var(--b-gap)}
+:root[data-diseno="b"] #despCols .hcard{display:block;padding:20px 20px 14px;overflow:visible;column-gap:40px}
+:root[data-diseno="b"] #despCols .hcard > :is(h4,.de){column-span:all}
+:root[data-diseno="b"] #despCols .hcard > .de{margin-bottom:10px}
+:root[data-diseno="b"] #despCols .hcard:first-child{columns:3}
+:root[data-diseno="b"] #despCols .hcard:last-child{columns:2}
+:root[data-diseno="b"] #despCols .hcard:last-child .barfila{grid-template-columns:minmax(0,17rem) minmax(0,1fr) auto}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] #despCols .hcard:first-child{columns:2}
+  :root[data-diseno="b"] #despCols .hcard:last-child{columns:1}
+}
+/* en el celular cada lista se desliza por dentro de su tarjeta, con el título fijo arriba: así las comunas y
+   los productos no empujan la tabla tres pantallas más abajo. La última fila visible queda cortada a la mitad,
+   que es la seña de que sigue. */
+@media (max-width:700px){
+  :root[data-diseno="b"] #despCols .hcard:is(:first-child,:last-child){columns:auto;max-height:23rem;overflow-y:auto;padding-top:0}
+  :root[data-diseno="b"] #despCols .hcard > h4{position:sticky;top:0;z-index:1;padding-top:16px;background:var(--b-surface)}
+  :root[data-diseno="b"] #despCols .hcard:last-child .barfila{grid-template-columns:minmax(0,1fr) auto}
+}
+/* Las filas cargadas: los tres filtros en una fila y la tabla */
+:root[data-diseno="b"] #vDesp .campana .campos{grid-template-columns:minmax(0,22rem) minmax(0,16rem) minmax(0,14rem)}
+:root[data-diseno="b"] #despTabla td b{font-weight:600}
+:root[data-diseno="b"] #despTabla td[style]{font-size:13px!important}
+/* en escritorio la tabla cabe entera: el encabezado se queda arriba mientras se recorren las 120 filas */
+@media (min-width:1100px){
+  :root[data-diseno="b"] #vDesp .tablaw{overflow:visible}
+  :root[data-diseno="b"] #despTabla{min-width:0}
+  :root[data-diseno="b"] #despTabla thead th{position:sticky;top:0;z-index:2;border-bottom:0;background:var(--b-surface);
+    box-shadow:inset 0 -1px 0 var(--b-border)}
+}
+/* "En la base": quien está reconocido lleva su usuario en el par verde; el resto, texto gris */
+:root[data-diseno="b"] #despTabla .e.g{display:inline-block;padding:2px 7px;border-radius:var(--b-r-chip);
+  background:var(--b-pos-bg);color:var(--b-pos-ink);font-size:12px;font-weight:500;white-space:nowrap}
+/* en el celular cada envío es una fila de dos líneas: quién y si está en la base; debajo comuna, producto,
+   bultos y planilla en gris. Nada se esconde y nada se desliza de lado. */
+@media (max-width:640px){
+  :root[data-diseno="b"] #vDesp .campana .campos{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #vDesp .campana > div.tablaw{overflow:visible;width:auto;margin:0}
+  :root[data-diseno="b"] #despTabla{display:block;min-width:0}
+  :root[data-diseno="b"] #despTabla thead{display:none}
+  :root[data-diseno="b"] #despTabla tbody{display:block}
+  :root[data-diseno="b"] #despTabla tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;padding:12px 0;
+    border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #despTabla tbody tr:hover{background:transparent}
+  :root[data-diseno="b"] #despTabla tr::after{content:"";order:2;flex-basis:100%}
+  :root[data-diseno="b"] #despTabla td{display:block;padding:0;border:0;font-size:14px}
+  :root[data-diseno="b"] #despTabla td:nth-child(1){order:1;flex:1 1 12rem;min-width:0;margin-right:8px}
+  :root[data-diseno="b"] #despTabla td:nth-child(6){order:1;margin-left:auto}
+  :root[data-diseno="b"] #despTabla td:nth-child(n+2):nth-child(-n+5){order:3;font-size:13px!important;
+    color:var(--b-muted)!important;overflow-wrap:anywhere}
+  :root[data-diseno="b"] #despTabla td:nth-child(n+3):nth-child(-n+5)::before{content:"· ";color:var(--b-faint)}
+  :root[data-diseno="b"] #despTabla td.r:nth-child(4)::before{content:"· bultos "}
+  :root[data-diseno="b"] #despTabla td.r{text-align:left}
+}
+
+/* ============================================================================================
+   Auditoría
+   ============================================================================================ */
+/* Quién hace qué y De dónde vienen los datos: lado a lado desde 1000 px. En A la tabla de archivos medía
+   760 px y la tarjeta cortaba la columna "Cargado": acá la tabla cabe y los nombres largos se parten. */
+:root[data-diseno="b"] #audCols{grid-template-columns:minmax(0,1fr);gap:var(--b-gap);margin:0 0 var(--b-gap)}
+@media (min-width:1000px){:root[data-diseno="b"] #audCols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root[data-diseno="b"] #audCols .hcard{padding:20px;overflow:visible}
+:root[data-diseno="b"] #audCols table.lst{min-width:0}
+:root[data-diseno="b"] #audCols table.lst td{overflow-wrap:anywhere}
+:root[data-diseno="b"] #audCols .hcard:last-child td:last-child{white-space:nowrap;overflow-wrap:normal}
+:root[data-diseno="b"] #audCols table.lst td:last-child:has(.pbtn){width:1%;text-align:right;white-space:nowrap}
+:root[data-diseno="b"] #audCols .campos{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+:root[data-diseno="b"] #eqAdd{align-self:flex-start}
+/* en el celular las dos tablas pasan a filas de dos líneas: el perfil (o el archivo) y su acción arriba,
+   el resto en gris debajo. Así ningún nombre se parte letra por letra en una columna angosta. */
+@media (max-width:640px){
+  :root[data-diseno="b"] #vAudit #audCols table.lst{display:block;width:auto;margin:0}
+  :root[data-diseno="b"] #audCols table.lst thead{display:none}
+  :root[data-diseno="b"] #audCols table.lst tbody{display:block}
+  :root[data-diseno="b"] #audCols table.lst tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;padding:12px 0;
+    border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #audCols table.lst tbody tr:hover{background:transparent}
+  :root[data-diseno="b"] #audCols table.lst tr::after{content:"";order:2;flex-basis:100%}
+  :root[data-diseno="b"] #audCols table.lst td{display:block;order:3;padding:0;border:0;font-size:13px!important;color:var(--b-muted)!important}
+  :root[data-diseno="b"] #audCols table.lst td:first-child{order:1;flex:1 1 auto;min-width:0;margin-right:8px;
+    font-size:14px!important;color:var(--b-text)!important}
+  :root[data-diseno="b"] #audCols table.lst td:nth-child(n+3):not(:empty):not(:has(.pbtn))::before{content:"· ";color:var(--b-faint)}
+  :root[data-diseno="b"] #audCols table.lst td:last-child:has(.pbtn){order:1;width:auto;margin-left:auto;align-self:center}
+}
+/* Salud de la base: lo que hay que atacar, separado de las barras */
+:root[data-diseno="b"] #audSalud .nota{margin-top:16px!important;padding-top:14px;border-top:1px solid var(--b-rule);
+  font-size:14px;color:var(--b-muted)}
+/* Uso de la plataforma: persona y período, y las ocho cifras en dos filas de cuatro */
+:root[data-diseno="b"] #audUso .campos{grid-template-columns:minmax(0,24rem) minmax(0,14rem);margin-bottom:16px!important}
+:root[data-diseno="b"] #audUso .cifras3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  margin:0 0 16px;overflow:hidden;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #audUso .cf{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;
+  background:transparent;border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] #audUso .cf:nth-child(4n+1){border-left:0}
+:root[data-diseno="b"] #audUso .cf:nth-child(n+5){border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #audUso .cf span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #audUso .cf b{font-family:var(--b-titular);font-weight:600;font-size:24px;line-height:1.1;
+  font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #audCifras > .nota:last-child{margin-top:12px!important}
+@media (max-width:700px){
+  :root[data-diseno="b"] #audCols .campos,
+  :root[data-diseno="b"] #audUso .campos{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #audUso .cifras3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] #audUso .cf:nth-child(n){border-left:1px solid var(--b-border);border-top:0}
+  :root[data-diseno="b"] #audUso .cf:nth-child(odd){border-left:0}
+  :root[data-diseno="b"] #audUso .cf:nth-child(n+3){border-top:1px solid var(--b-border)}
+}
+
+/* ============================================================================================
+   Ajustes y fórmulas: un formulario de configuración
+   Cada sección es un panel; adentro, campos en dos columnas separadas por líneas: el nombre del ajuste
+   arriba, la ayuda en gris, el campo con su unidad y el valor de referencia. Un solo botón amarillo
+   (Guardar y aplicar); "Guardar fórmulas" va con borde y los "Volver a…" como texto.
+   ============================================================================================ */
+:root[data-diseno="b"] #cfgSalida .cfgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;max-width:none;
+  padding:4px 24px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #cfgSalida .cfitem{padding:20px 0;background:transparent;border:0;border-radius:0;box-shadow:none}
+/* las cuatro partes de cada campo comparten filas con su vecino: los campos de una misma fila quedan a la
+   misma altura aunque una ayuda tenga dos líneas y la otra una */
+@supports (grid-template-rows:subgrid){
+  :root[data-diseno="b"] #cfgSalida .cfitem{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;align-content:start}
+}
+:root[data-diseno="b"] #cfgSalida .cfitem:nth-child(n+3){border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #cfgSalida .cfitem label{display:block;margin:0 0 2px;font-family:var(--b-letra);font-weight:600;
+  font-size:14px;line-height:1.4;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSalida .cfitem .de{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfitem .fila{gap:10px}
+:root[data-diseno="b"] #cfgSalida .cfitem input{flex:0 1 16rem;min-width:0;min-height:40px;padding:0 12px;
+  font-family:var(--b-letra);font-size:15px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #cfgSalida .cfitem .un{min-width:2.25rem;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfitem .orig{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--b-muted);
+  font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #cfgSalida .cfitem .orig b{color:var(--b-text);font-weight:600}
+/* las fórmulas son código: el campo ocupa la columna y va en la letra de código */
+:root[data-diseno="b"] #cfgSalida .cfitem input[data-form]{flex:1 1 auto;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13.5px} /* taste-skill-ignore: las fórmulas son código */
+:root[data-diseno="b"] #cfgSalida .cfitem code{padding:1px 5px;border-radius:var(--b-r-chip);background:var(--b-raised);
+  color:var(--b-text);font-size:12.5px}
+:root[data-diseno="b"] #cfgSalida .vchip{border:0;color:var(--b-muted)}
+/* lo que alguien cambió queda marcado en amarillo (lo dice el pie de la vista): el campo en el tinte pálido */
+:root[data-diseno="b"] #cfgSalida .cfitem.cambiado{border-color:var(--b-rule);box-shadow:none}
+:root[data-diseno="b"] #cfgSalida .cfitem.cambiado input{background:var(--b-am-50);border-color:var(--b-am-200)}
+:root[data-diseno="b"] #cfgSalida .cfitem.cambiado .orig b + b{color:var(--b-am-tinta)}
+:root[data-diseno="b"] #cfgSalida .cfitem.malo{border-color:var(--b-rule);box-shadow:none}
+:root[data-diseno="b"] #cfgSalida .cfitem.malo input{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cfgSalida .ferr{color:var(--b-neg-ink);font-weight:600}
+/* sin permiso de admin: el campo se lee igual, no se apaga */
+:root[data-diseno="b"] #cfgSalida .cfitem input:disabled{background:var(--b-raised);border-color:var(--b-border);
+  color:var(--b-text);-webkit-text-fill-color:var(--b-text);opacity:1;cursor:not-allowed}
+/* los botones de cada sección */
+:root[data-diseno="b"] #cfgSalida > div:has(> .pbtn){align-items:center}
+:root[data-diseno="b"] #formSave{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] #formSave:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] :is(#cfgReset,#formReset){padding:0 8px;background:transparent;border-color:transparent;
+  color:var(--b-text);font-weight:500;text-decoration:underline;text-decoration-color:var(--b-control);text-underline-offset:4px}
+:root[data-diseno="b"] :is(#cfgReset,#formReset):hover{background:transparent;border-color:transparent;text-decoration-color:var(--b-text)}
+/* el título de la sección Fórmulas: A lo trae con estilo en línea (Barlow en mayúsculas) */
+:root[data-diseno="b"] #cfgSalida .titfila h2{font-family:var(--b-letra)!important;font-weight:600!important;
+  font-size:var(--b-fs-seccion)!important;line-height:1.3;letter-spacing:0!important;text-transform:none!important;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSalida .titfila .tit2 b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #cfgSalida > .nota code,
+:root[data-diseno="b"] #vCfg .glo code{padding:1px 5px;border-radius:var(--b-r-chip);background:var(--b-raised);
+  color:var(--b-text);font-size:12.5px}
+/* el glosario: una lista de definiciones en dos columnas, separadas por líneas, sin cajas */
+:root[data-diseno="b"] #vCfg .campana .campos{grid-template-columns:minmax(0,24rem)}
+:root[data-diseno="b"] #vCfg .glo{gap:0 40px;margin-top:16px;background:transparent;border:0;border-radius:0;overflow:visible}
+:root[data-diseno="b"] #vCfg .gloit{padding:16px 0;background:transparent;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vCfg .glocab{justify-content:space-between;gap:4px 12px;margin-bottom:6px}
+:root[data-diseno="b"] #vCfg .glocab b{font-family:var(--b-letra);font-weight:600;font-size:15px;letter-spacing:0;
+  text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vCfg .glocab .e{font-size:12.5px}
+:root[data-diseno="b"] #vCfg .glof{margin-bottom:8px;font-size:14px;line-height:1.55;color:var(--b-text)}
+:root[data-diseno="b"] #vCfg :is(.glod,.gloojo){margin-top:6px;padding-top:0;border:0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vCfg :is(.glod,.gloojo) > span{margin-bottom:1px;font-family:var(--b-letra);font-size:12.5px;
+  font-weight:600;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vCfg .gloojo > span{color:var(--b-am-tinta)}
+@media (max-width:700px){
+  :root[data-diseno="b"] #cfgSalida .cfgrid{grid-template-columns:minmax(0,1fr);padding:4px 16px}
+  :root[data-diseno="b"] #cfgSalida .cfitem:nth-child(2){border-top:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #cfgSalida .cfitem input{flex-basis:100%}
+  :root[data-diseno="b"] #vCfg .campana .campos{grid-template-columns:minmax(0,1fr)}
+}
+
+/* en el celular, los campos y botones de las tres vistas con 44 px para el dedo y letra de 16 px */
+@media (max-width:700px){
+  :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){
+    min-height:44px;font-size:16px}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .pbtn{min-height:44px}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campana{padding:16px}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .hcard{padding:16px}
+}
+
+/* ============================================================================================
+   Kal.AI: el recorrido guiado y las preguntas
+   Una nota de ayuda de alguien de la casa, no un asistente que brilla: la tarjeta plana que flota (por eso
+   lleva sombra), Kal en un avatar redondo en vez del escenario oscuro con luz, pestañas en minúscula
+   normal, sin la barra de avance (repetía el "Paso 2 de 10") y el foco sobre la pantalla con una línea
+   amarilla quieta, sin latido.
+   ============================================================================================ */
+:root[data-diseno="b"] #tutw{transition:opacity .15s ease}
+:root[data-diseno="b"] #tutDim{border-radius:var(--b-r-card);box-shadow:0 0 0 9999px rgba(14,14,13,.5)} /* taste-skill-ignore: es el velo, no una sombra */
+:root[data-diseno="b"] #tutRing{border:2px solid var(--b-am);border-radius:var(--b-r-card);box-shadow:none}
+/* sin elemento que señalar (preguntas, o un paso sin destino) el velo cubre todo: en A quedaba el hueco del paso
+   anterior, porque el JS deja la posición en el estilo en línea y la clase .full no la pisa */
+:root[data-diseno="b"] #tutDim.full{left:50%!important;top:50%!important;width:0!important;height:0!important}
+:root[data-diseno="b"] #tutRing::after{content:none}
+:root[data-diseno="b"] #tutCard{width:min(440px,calc(100vw - 24px));background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card);box-shadow:none}
+:root[data-diseno="b"] #tutw.on #tutCard{box-shadow:var(--b-flota)}
+:root[data-diseno="b"] #tutCard .tutprog{display:none}
+:root[data-diseno="b"] #tutCard .tutin{grid-template-columns:44px minmax(0,1fr);column-gap:14px;align-items:start;padding:16px 16px 16px 18px}
+:root[data-diseno="b"] #tutCard .tutkal{width:44px;height:44px;min-height:0;margin-top:2px;overflow:hidden;
+  border-radius:50%;background:var(--b-am-100)}
+:root[data-diseno="b"] #tutCard .tutkal::before,
+:root[data-diseno="b"] #tutCard .tutkal::after{content:none}
+/* la pose completa, agrandada y subida para que en el círculo quede la cara */
+:root[data-diseno="b"] #tutCard .kalimg{inset:auto;left:50%;top:1px;width:190%;max-width:none;height:auto;
+  transform:translateX(-50%);object-fit:fill;filter:none;animation:none}
+:root[data-diseno="b"] #tutCard .tutcont{padding:0}
+:root[data-diseno="b"] #tutCard .tuttabs{gap:2px;margin:0 0 12px}
+:root[data-diseno="b"] #tutCard .ttab{min-height:30px;padding:0 12px;border-radius:var(--b-r-control);
+  font-family:var(--b-letra);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #tutCard .ttab:hover{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] #tutCard .ttab.on{background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] #tutCard .tutcerrar{display:grid;place-items:center;width:32px;height:32px;padding:0;
+  border-radius:var(--b-r-control);color:var(--b-muted);font-size:14px}
+:root[data-diseno="b"] #tutCard .tutcerrar:hover{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] #tutCard h3{margin:0 0 6px;font-family:var(--b-letra);font-weight:600;font-size:17px;
+  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text);animation:none}
+:root[data-diseno="b"] #tutCard p{font-size:14px;line-height:1.55;color:var(--b-muted);animation:none}
+:root[data-diseno="b"] #tutCard p b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #tutCard .tutpies{gap:10px 12px;margin-top:16px}
+/* los puntos del recorrido son botones: 14 px de área (24 en el celular) y el punto adentro */
+:root[data-diseno="b"] #tutCard .tutpts{gap:0;flex-wrap:nowrap}
+:root[data-diseno="b"] #tutCard .tutpts .pt{position:relative;flex:none;width:14px;height:14px;padding:0;border:0;border-radius:50%;
+  background:transparent;transition:none}
+:root[data-diseno="b"] #tutCard .tutpts .pt::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--b-control)}
+:root[data-diseno="b"] #tutCard .tutpts .pt.hecho::before{background:var(--b-faint)}
+:root[data-diseno="b"] #tutCard .tutpts .pt.on::before{inset:3px;background:var(--b-text)}
+:root[data-diseno="b"] #tutCard .tutbtns{gap:8px}
+:root[data-diseno="b"] #tutCard .tutbtns .pbtn{min-height:34px;padding:0 14px;font-size:13.5px}
+/* las preguntas: una lista con líneas, no botones grises que se corren al pasar */
+@media (min-width:720px){:root[data-diseno="b"] #tutCard:has(.tutin.ancho){width:min(600px,calc(100vw - 24px))}}
+:root[data-diseno="b"] #tutCard .tutin.ancho{grid-template-columns:44px minmax(0,1fr)}
+:root[data-diseno="b"] #tutCard #pregQ{min-height:38px}
+:root[data-diseno="b"] #tutCard .preglw{max-height:min(48vh,380px);margin:0;padding:0}
+:root[data-diseno="b"] #tutCard .pregg{margin:14px 0 2px;padding:0;font-family:var(--b-letra);font-size:12.5px;font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #tutCard .pregl{gap:0}
+:root[data-diseno="b"] #tutCard .pregq{padding:10px 8px;background:transparent;border:0;border-bottom:1px solid var(--b-rule);
+  border-radius:0;font-size:14px;line-height:1.4;color:var(--b-text);transition:background-color .12s ease}
+:root[data-diseno="b"] #tutCard .pregq:hover{background:var(--b-raised);border-color:var(--b-rule);transform:none}
+:root[data-diseno="b"] #tutCard .pregr{max-height:min(50vh,400px);font-size:14px;line-height:1.6;color:var(--b-muted);animation:none}
+:root[data-diseno="b"] #tutCard .pregr b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #tutCard .pregr code{padding:1px 5px;border-radius:var(--b-r-chip);background:var(--b-raised);
+  color:var(--b-text);font-size:12.5px}
+:root[data-diseno="b"] #tutCard .nota{font-size:13.5px;color:var(--b-muted)}
+@media (max-width:560px){
+  :root[data-diseno="b"] #tutCard .tutin,
+  :root[data-diseno="b"] #tutCard .tutin.ancho{grid-template-columns:36px minmax(0,1fr);column-gap:12px;padding:14px}
+  :root[data-diseno="b"] #tutCard .tutkal{width:36px;height:36px}
+  :root[data-diseno="b"] #tutCard :is(.ttab,.tutcerrar){min-height:40px}
+  :root[data-diseno="b"] #tutCard .tutcerrar{width:40px;height:40px}
+  :root[data-diseno="b"] #tutCard .tutpts{flex:1 0 100%}
+  :root[data-diseno="b"] #tutCard .tutbtns{margin-left:auto}
+  :root[data-diseno="b"] #tutCard .tutpts .pt{width:24px;height:24px}
+  :root[data-diseno="b"] #tutCard .tutpts .pt::before{inset:9px}
+  :root[data-diseno="b"] #tutCard .tutpts .pt.on::before{inset:8px}
+  :root[data-diseno="b"] #tutCard :is(.tutbtns .pbtn,.tutpies .pbtn){min-height:44px}
+  :root[data-diseno="b"] #tutCard #pregQ{min-height:44px;font-size:16px}
+  :root[data-diseno="b"] #tutCard .pregq{padding:12px 8px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] :is(#tutDim,#tutRing,#tutCard){transition-duration:.2s}
+}
+
+/* ============================================================================================
+   Los diálogos de Exportar mis datos e Importar mis datos (menú Más)
+   Comparten la caja del duelo (#cmpw): estas reglas aplican solo cuando la caja trae uno de los dos.
+   ============================================================================================ */
+:root[data-diseno="b"] #cmpw:has(:is(#expBajar,#impTexto)){padding:16px;background:rgba(14,14,13,.45);
+  -webkit-backdrop-filter:none;backdrop-filter:none} /* taste-skill-ignore: quita el desenfoque de A */
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)){max-width:560px;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none}
+:root[data-diseno="b"] #cmpw.on #cmpbox:is(:has(#expBajar),:has(#impTexto)){box-shadow:var(--b-flota)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop{gap:16px;padding:18px 18px 14px 24px;
+  background:var(--b-surface);border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop h3{font-family:var(--b-letra);font-weight:600;
+  font-size:18px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop .de{margin-top:2px;font-size:13.5px;color:var(--b-muted)}
+/* la cruz de cerrar va contra el borde, no pegada al título */
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar{margin-left:auto;width:32px;height:32px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfobody{padding:20px 24px 24px}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota{margin:0;font-size:14px;line-height:1.55;color:var(--b-muted)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota code{padding:1px 5px;border-radius:var(--b-r-chip);
+  background:var(--b-raised);color:var(--b-text);font-size:12.5px}
+/* lo que se va a exportar: cuatro cifras en un contenedor partido, dos por dos */
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .params{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:16px 0 0;
+  overflow:hidden;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:transparent}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr:nth-child(even){border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr:nth-child(n+3){border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr span{order:-1;margin:0;font-size:13px;line-height:1.35;letter-spacing:0;
+  text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr b{font-family:var(--b-titular);font-weight:600;font-size:24px;
+  line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--b-text)}
+/* el aviso de los datos de contacto: el par de aviso, no solo negrita */
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .nfobody > .nota:has(+ .fbtns){padding:10px 12px;border:1px solid var(--b-warn-borde);
+  border-radius:var(--b-r-control);background:var(--b-warn-bg);color:var(--b-warn-ink)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .nfobody > .nota:has(+ .fbtns) b{color:inherit}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .fbtns{gap:8px}
+/* importar: el selector de archivo como un botón con borde y la caja para pegar el JSON */
+:root[data-diseno="b"] #impArchivo{display:block;max-width:100%;padding:0;border:0;background:transparent;
+  font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #impArchivo::file-selector-button{min-height:36px;margin-right:12px;padding:0 14px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font:inherit;font-weight:600;cursor:pointer}
+:root[data-diseno="b"] #impArchivo:hover::file-selector-button{border-color:var(--b-text)}
+:root[data-diseno="b"] #impTexto{display:block;width:100%;min-height:140px;margin-top:12px;padding:10px 12px;
+  font:12.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace} /* taste-skill-ignore: se pega el JSON tal cual */
+:root[data-diseno="b"] :is(#impResumen,#impResultado) .nota + .nota{margin-top:8px}
+:root[data-diseno="b"] #impResultado .pbtn{margin-left:8px}
+@media (max-width:560px){
+  :root[data-diseno="b"] #cmpw:has(:is(#expBajar,#impTexto)){padding:12px}
+  :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfobody{padding:16px 16px 20px}
+  :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop{padding:14px 12px 12px 16px}
+  :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar{width:40px;height:40px}
+  :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .pbtn,
+  :root[data-diseno="b"] #impArchivo::file-selector-button{min-height:44px}
+}

@@ -183,6 +183,7 @@ export const scPintar = () => {
   if (!ps.length) {
     $('scSalida').innerHTML = `<div class="vacia">Llena el brief y aprieta
       <b>Proponer creadores</b>.</div>`;
+    $('scH2').textContent = 'Se puede agregar y quitar a mano';   // tras Limpiar no queda el conteo viejo
     return;
   }
   const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
@@ -196,6 +197,7 @@ export const scPintar = () => {
     [clpk(emv), 'EMV esperado', ''],
     [cost ? clpk(cost) : 'canje', 'costo', cost ? `${p0(cost/(B2.pres||cost))} del presupuesto` : 'sin tarifas cargadas'],
     [cost ? '×'+(emv/cost).toLocaleString('es-CL',{maximumFractionDigits:1}) : '—', 'retorno en EMV', ''],
+    // (un "—" queda marcado como dato que falta por ui/sindato.js)
   ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
       ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
 
@@ -205,7 +207,7 @@ export const scPintar = () => {
       <th class="r">Alcance esperado</th><th class="r">EMV esperado</th><th class="r">Costo</th>
       <th>Envío</th><th></th></tr></thead><tbody>
     ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}">
-      <td><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
+      <td><span class="av">${p.foto ? imgFoto(p) : esc(p.ini)}</span><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
         ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
       <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
       <td class="r">${nf(p.seg)}</td>
@@ -427,7 +429,7 @@ export const montarScouting = () => {
     const l = SC_LISTA;
     $('cmpbox').innerHTML = `
       ${cabeceraModal('Propuestas guardadas', 'Las de todo el equipo, la más nueva primero. Al abrir una se vuelve a cargar el brief.')}
-      <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}">
+      <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}" role="button" tabindex="0">
           <span class="nm"><b>${esc(x.nombre || 'Sin cliente')}</b>
             <span>${(x.seleccion || []).length} creadores · ${scQuien(x)} ·
               ${esc(new Date(x.updated_at || Date.now()).toLocaleDateString('es-CL'))}</span></span>

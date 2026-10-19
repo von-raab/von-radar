@@ -400,7 +400,8 @@ const pregPintar = (filtro = '') => {
   const bq = $('pregQ');
   if (bq) { bq.oninput = () => { const r = $('pregRes'); if (r) r.innerHTML = pregListaHTML(bq.value); }; }
   // el asistente no ilumina nada: la tarjeta va al centro
-  $('tutDim').classList.add('full'); $('tutRing').style.opacity = '0';
+  // el velo guarda en línea la posición del último paso (tutUbicar): se borra, o .full no gana
+  $('tutDim').removeAttribute('style'); $('tutDim').classList.add('full'); $('tutRing').style.opacity = '0';
   const c = $('tutCard');
   c.style.left = '50%'; c.style.top = '50%'; c.style.transform = 'translate(-50%,-50%)';
 };
@@ -409,7 +410,7 @@ const tutUbicar = () => {
   const p = TUT[TUT_I], dim = $('tutDim'), ring = $('tutRing'), card = $('tutCard');
   const el = p.sel ? document.querySelector(p.sel) : null;
   if (!el || !el.getClientRects().length) {
-    dim.classList.add('full'); ring.style.opacity = '0';
+    dim.removeAttribute('style'); dim.classList.add('full'); ring.style.opacity = '0';
     card.style.left = '50%'; card.style.top = '50%'; card.style.transform = 'translate(-50%,-50%)';
     return;
   }

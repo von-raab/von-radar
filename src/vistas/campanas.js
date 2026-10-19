@@ -132,7 +132,7 @@ export const pintarCamps = () => {
   $('cpsLista').innerHTML = ver.length ? ver.map((c,i) => {
     const e = estadoCamp(c);
     const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
-    return `<div class="cpcard" data-camp="${esc(c.id)}" style="--i:${i}">
+    return `<div class="cpcard" data-camp="${esc(c.id)}" style="--i:${i}" role="link" tabindex="0">
       <div class="cpizq">
         <span class="cpest ${e}">${EST_LBL[e]}</span>
         ${c.origen === 'radar' ? '<span class="cpest pool">armada en el Radar</span>' : ''}

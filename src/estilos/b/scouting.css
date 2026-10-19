@@ -1,0 +1,421 @@
+/* ============================================================================================
+   Versión B · Scouting (vScout) y las propuestas.
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
+
+   La pregunta de la pantalla: ¿a quién le propongo al cliente y cuánto rinde? Lo más grande es la
+   lista de personas y, en cifras, lo que rinde: el alcance y el EMV esperados, que van primero y
+   con el tinte pálido del amarillo. Un solo amarillo lleno a la vez, el del paso que sigue:
+   "Proponer creadores" mientras no hay lista; "Ver la propuesta" cuando ya la hay.
+   ============================================================================================ */
+
+/* Cada paso mide su propio ancho (con o sin barra lateral): las grillas se acomodan a eso. */
+:root[data-diseno="b"] #vScout .paso{container:paso / inline-size;padding:28px 0 12px}
+
+/* ---------- el título y la cabecera de cada paso ---------- */
+:root[data-diseno="b"] #vScout .titfila{justify-content:space-between;flex-wrap:wrap}
+:root[data-diseno="b"] #vScout .titfila > div{flex:1 1 420px;min-width:0}
+:root[data-diseno="b"] #vScout .tit2{max-width:68ch}
+:root[data-diseno="b"] #vScout .ph{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 16px}
+:root[data-diseno="b"] #vScout .ph h2{margin:0;font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
+  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vScout .ph .h{color:var(--b-muted);font-size:13px;line-height:1.4}
+
+/* ---------- un solo amarillo ---------- */
+:root[data-diseno="b"] #vScout :is(#scGuardadas,#scVer),
+:root[data-diseno="b"] #vScout:has(#scKpis:not(.oculto)) #scProponer{
+  background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] #vScout :is(#scGuardadas,#scVer):hover,
+:root[data-diseno="b"] #vScout:has(#scKpis:not(.oculto)) #scProponer:hover{background:var(--b-surface);border-color:var(--b-text)}
+:root[data-diseno="b"] #vScout:has(#scKpis:not(.oculto)) #scVer{background:var(--b-am);border-color:var(--b-am);color:#141413}
+:root[data-diseno="b"] #vScout:has(#scKpis:not(.oculto)) #scVer:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+
+/* ---------- el brief ----------
+   Ocho campos en 4 × 2 (2 × 4 en el celular), en el orden en que llegan del correo: quién y qué,
+   el perfil que se busca y los números. La etiqueta arriba, gris, en minúscula normal. */
+:root[data-diseno="b"] #vScout .campos:has(#scCli){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+:root[data-diseno="b"] #vScout .campos label{display:flex;flex-direction:column;gap:6px;min-width:0}
+/* en el HTML la etiqueta de cada campo lleva la clase .eyebrow: acá vuelve a ser una etiqueta común */
+:root[data-diseno="b"] #vScout .campos label > .eyebrow{font-size:13px;font-weight:500;line-height:1.3;color:var(--b-muted)} /* taste-skill-ignore */
+:root[data-diseno="b"] #vScout .campos :is(input,select){width:100%;min-height:38px;padding:0 10px}
+:root[data-diseno="b"] #vScout .campos input[type=number]{font-variant-numeric:tabular-nums}
+/* las categorías: la etiqueta arriba, como en los campos, y las cuatro opciones en fila */
+:root[data-diseno="b"] #vScout #scTramos{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0!important}
+/* la etiqueta "Categorías" (también .eyebrow en el JS) va arriba, como la de un campo */
+:root[data-diseno="b"] #vScout #scTramos > .eyebrow{flex:0 0 100%;align-self:auto!important;font-size:13px;color:var(--b-muted)} /* taste-skill-ignore */
+:root[data-diseno="b"] #vScout #scTramos .tag{min-height:34px;padding:0 12px}
+/* proponer, limpiar y el filtro de despacho */
+:root[data-diseno="b"] #vScout .fbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0}
+:root[data-diseno="b"] #vScout .paso:has(#scCli) .fbtns{margin-top:24px!important}
+:root[data-diseno="b"] #vScout .chkw{min-height:38px;margin-left:6px;gap:8px;font-size:13.5px;color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] #vScout .chkw input{width:16px;height:16px;margin:0;accent-color:var(--b-text)}
+:root[data-diseno="b"] #vScout .chkw span::first-letter{text-transform:uppercase}
+
+/* ---------- las notas ----------
+   La de Proponer es el hallazgo (cuántos calzan y en qué se fue el presupuesto): a 14 px, con sus
+   cifras en tinta. */
+:root[data-diseno="b"] #vScout .nota{font-size:13px;line-height:1.6;color:var(--b-muted);max-width:92ch}
+:root[data-diseno="b"] #vScout .nota b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vScout #scNota{max-width:112ch;font-size:14px;margin-top:16px!important;font-variant-numeric:tabular-nums;
+  text-wrap:pretty}
+:root[data-diseno="b"] #vScout #scNota:empty{display:none}
+:root[data-diseno="b"] #vScout #scActual{font-size:13.5px;margin-top:8px!important}
+:root[data-diseno="b"] #vScout .scconflicto{margin-top:16px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+:root[data-diseno="b"] #vScout .scconflicto b{color:inherit;font-weight:600}
+:root[data-diseno="b"] #vScout .scconflicto .pbtn{display:flex;width:max-content;margin:8px 0 0}
+
+/* ---------- la propuesta: lo que rinde ----------
+   Seis cifras en un solo marco partido por líneas de 1 px. Primero el par que responde (alcance y
+   EMV esperados, a 32 px sobre el tinte pálido); después los creadores, los seguidores, el costo y
+   el retorno, a 24 px. */
+:root[data-diseno="b"] #vScout #scKpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0 0 24px;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none;overflow:hidden}
+:root[data-diseno="b"] #vScout #scKpis .kpi{display:flex;flex-direction:column;justify-content:flex-start;gap:2px;min-width:0;
+  padding:16px 18px;background:transparent;animation:none;box-shadow:none;border:0;border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] #vScout #scKpis .kpi:nth-child(3){order:-2;border-left:0}
+:root[data-diseno="b"] #vScout #scKpis .kpi:nth-child(4){order:-1}
+:root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(3),:nth-child(4)){background:var(--b-am-50)}
+:root[data-diseno="b"] #vScout #scKpis .kpi b{display:block;font-family:var(--b-titular);font-weight:600;font-size:24px;
+  line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(3),:nth-child(4)) b{font-size:32px;line-height:1}
+/* todas las cifras en una caja de 32 px de alto: las de 24 quedan en la misma línea que las de 32 */
+:root[data-diseno="b"] #vScout #scKpis .kpi b{line-height:32px!important}
+:root[data-diseno="b"] #vScout #scKpis .kpi:not(:nth-child(3)):not(:nth-child(4)) b{position:relative;top:4px}
+:root[data-diseno="b"] #vScout #scKpis .kpi span{display:block;font-size:12.5px;line-height:1.35;letter-spacing:0;
+  text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #vScout #scKpis .kpi em{display:block;font-style:normal;font-size:12.5px;line-height:1.35;color:var(--b-faint)}
+:root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(3),:nth-child(4)) :is(span,em){color:var(--b-am-tinta)}
+/* en tres columnas: [alcance][EMV][creadores] / [seguidores][costo][retorno] */
+@container paso (max-width:1079.98px){
+  :root[data-diseno="b"] #vScout #scKpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root[data-diseno="b"] #vScout #scKpis .kpi:nth-child(2){border-left:0}
+  :root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(2),:nth-child(5),:nth-child(6)){border-top:1px solid var(--b-border)}
+}
+/* en dos: [alcance][EMV] / [creadores][seguidores] / [costo][retorno] */
+@container paso (max-width:539.98px){
+  :root[data-diseno="b"] #vScout #scKpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] #vScout #scKpis .kpi{padding:14px 16px}
+  :root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(1),:nth-child(5)){border-left:0}
+  :root[data-diseno="b"] #vScout #scKpis .kpi:nth-child(2){border-left:1px solid var(--b-border)}
+  :root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)){border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] #vScout #scKpis .kpi:is(:nth-child(3),:nth-child(4)) b{font-size:28px}
+}
+
+/* ---------- la propuesta: la lista de creadores ---------- */
+:root[data-diseno="b"] #vScout .tablaw{margin:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);background:var(--b-surface)}
+:root[data-diseno="b"] #vScout table.lst{min-width:720px}
+:root[data-diseno="b"] #vScout table.lst thead th{height:40px;padding:10px 12px}
+:root[data-diseno="b"] #vScout table.lst td{padding:10px 12px;vertical-align:middle;line-height:1.35}
+:root[data-diseno="b"] #vScout table.lst tbody tr{cursor:default;animation:none}
+:root[data-diseno="b"] #vScout table.lst tbody tr:last-child td{border-bottom:0}
+:root[data-diseno="b"] #vScout table.lst td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] #vScout table.lst td:nth-child(4){font-weight:600}
+/* la persona: el usuario (abre su plantilla) y abajo su nombre */
+:root[data-diseno="b"] #vScout table.lst td:first-child{width:30%}
+:root[data-diseno="b"] #vScout .lnk{color:var(--b-text);font-size:14px;line-height:1.35;text-align:left;border-radius:4px}
+:root[data-diseno="b"] #vScout .lnk b{font-weight:600}
+:root[data-diseno="b"] #vScout .lnk:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #vScout table.lst td:first-child > span{font-size:12.5px!important;color:var(--b-muted)!important}
+/* la categoría y el envío son datos, no insignias: texto. Solo "listo" lleva el tinte verde: es la
+   excepción (casi nadie tiene ficha de envío todavía) */
+:root[data-diseno="b"] #vScout .trchip{display:inline;padding:0;border-radius:0;background:transparent;color:var(--b-text);
+  font-family:var(--b-letra);font-size:13.5px;font-weight:400;letter-spacing:0;text-transform:none}
+:root[data-diseno="b"] #vScout table.lst .e{display:inline-block;padding:0;border:0;border-radius:var(--b-r-chip);
+  background:transparent;color:var(--b-muted);font-size:13px;font-weight:400;white-space:nowrap}
+:root[data-diseno="b"] #vScout table.lst .e::first-letter{text-transform:uppercase}
+:root[data-diseno="b"] #vScout table.lst .e.g{padding:2px 8px;background:var(--b-pos-bg);color:var(--b-pos-ink);font-weight:500}
+/* sacar de la propuesta */
+:root[data-diseno="b"] #vScout table.lst td:last-child{width:56px;text-align:right}
+:root[data-diseno="b"] #vScout .addb.quitar{display:inline-grid;place-items:center;width:32px;height:32px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted);
+  font-size:16px;font-weight:500}
+:root[data-diseno="b"] #vScout .addb.quitar:hover{border-color:var(--b-neg);color:var(--b-neg);background:var(--b-surface)}
+/* agregar a mano: un campo del ancho de un usuario, no de la pantalla */
+:root[data-diseno="b"] #vScout #scSalida .campos{display:grid;grid-template-columns:minmax(0,360px);margin:20px 0 0!important}
+:root[data-diseno="b"] #vScout #scSalida .campos label{min-width:0!important}
+:root[data-diseno="b"] #vScout #scAviso{font-size:13.5px;margin-top:8px!important}
+:root[data-diseno="b"] #vScout #scAviso:empty{display:none}
+/* sin lista todavía: el marco queda, con una frase */
+:root[data-diseno="b"] #vScout #scSalida .vacia{padding:18px 20px;border:1px dashed var(--b-control);border-radius:var(--b-r-card);
+  background:transparent;text-align:left;font-size:14px;color:var(--b-muted)}
+:root[data-diseno="b"] #vScout #scSalida .vacia b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vScout #scPaso3 .nota{margin-top:16px!important}
+
+/* ---------- tablet: la tabla cabe entera, con las cabeceras largas en dos líneas ---------- */
+@container paso (max-width:899.98px){
+  :root[data-diseno="b"] #vScout table.lst{min-width:0}
+  :root[data-diseno="b"] #vScout table.lst thead th{white-space:normal;vertical-align:bottom;line-height:1.3;padding:8px}
+  :root[data-diseno="b"] #vScout table.lst td{padding:10px 8px}
+  :root[data-diseno="b"] #vScout table.lst :is(td,th):first-child{padding-left:12px;width:auto}
+  :root[data-diseno="b"] #vScout table.lst td:last-child{width:48px;padding-right:10px}
+}
+
+/* ---------- angosto (celular): campos de a dos y la tabla en filas ----------
+   Arriba la persona y su alcance esperado; abajo, en gris, "categoría · seguidores" y en otra línea
+   "EMV · costo · envío" (las etiquetas son las de la cabecera, que se esconde). Sacar, a la derecha. */
+@container paso (max-width:639.98px){
+  :root[data-diseno="b"] #vScout .campos:has(#scCli){grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+  :root[data-diseno="b"] #vScout .campos :is(input,select){min-height:42px}
+  :root[data-diseno="b"] #vScout #scTramos .tag{min-height:40px}
+  :root[data-diseno="b"] #vScout .fbtns .pbtn{min-height:42px}
+  :root[data-diseno="b"] #vScout .chkw{flex-basis:100%;min-height:40px;margin-left:0}
+  :root[data-diseno="b"] #vScout #scSalida .campos{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #vScout .tablaw{overflow:visible}
+  :root[data-diseno="b"] #vScout table.lst{display:block;min-width:0}
+  :root[data-diseno="b"] #vScout table.lst thead{display:none}
+  :root[data-diseno="b"] #vScout table.lst tbody{display:block}
+  :root[data-diseno="b"] #vScout table.lst tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;position:relative;
+    padding:12px 62px 12px 14px;border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #vScout table.lst tbody tr:last-child{border-bottom:0}
+  :root[data-diseno="b"] #vScout table.lst tbody tr:hover{background:transparent}
+  :root[data-diseno="b"] #vScout table.lst td{display:block;padding:0;border:0;font-size:13px;font-weight:400;color:var(--b-muted)}
+  :root[data-diseno="b"] #vScout table.lst td:first-child{order:1;flex:0 0 calc(100% - 96px);width:auto;min-width:0;
+    padding-left:0;color:var(--b-text)}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(4){order:2;flex:0 0 96px;text-align:right;font-size:15px;
+    font-weight:600;color:var(--b-text)}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(4)::after{content:"alcance esperado";display:block;
+    font-size:12px;font-weight:400;color:var(--b-muted);white-space:nowrap}
+  :root[data-diseno="b"] #vScout table.lst td:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(7)){
+    margin-top:6px;text-align:left;white-space:nowrap}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(2){order:3}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(3){order:4}
+  :root[data-diseno="b"] #vScout table.lst tbody tr::after{content:"";order:5;flex:0 0 100%;height:0}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(5){order:6}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(6){order:7}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(7){order:8}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(2) .trchip{font-size:13px;color:var(--b-muted)}
+  :root[data-diseno="b"] #vScout table.lst td:is(:nth-child(3),:nth-child(7))::before{content:"·";margin:0 7px;color:var(--b-faint)}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(3)::after{content:" seguidores"}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(5)::before{content:"EMV\00a0"}
+  :root[data-diseno="b"] #vScout table.lst td:nth-child(6)::before{content:"·\2002 costo\00a0";margin-left:7px}
+  :root[data-diseno="b"] #vScout table.lst td:last-child{position:absolute;top:50%;right:12px;width:auto;transform:translateY(-50%)}
+  :root[data-diseno="b"] #vScout .addb.quitar{width:40px;height:40px}
+}
+@media (max-width:700px){
+  :root[data-diseno="b"] #vScout .titfila{padding:24px 0 16px;align-items:flex-start}
+  :root[data-diseno="b"] #vScout .titfila > div{flex-basis:100%}
+  :root[data-diseno="b"] #vScout #scGuardadas{min-height:40px}
+}
+
+/* ============================================================================================
+   Propuestas guardadas (el contenido del modal; el modal lo diseña otro archivo)
+   Una fila por propuesta: el nombre y, abajo, cuántos, de quién y cuándo; a la derecha el
+   presupuesto del brief.
+   ============================================================================================ */
+:root[data-diseno="b"] #cmpbox .nfobody:has(.hfila[data-scabrir]){padding:8px 12px 16px}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir]{display:flex;align-items:center;gap:16px;min-height:60px;padding:10px 12px;
+  border:0;border-top:1px solid var(--b-rule);border-radius:var(--b-r-control);animation:none;transform:none;cursor:pointer}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir]:first-child{border-top-color:transparent}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir]:hover{background:var(--b-raised);transform:none}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir]:hover + .hfila{border-top-color:transparent}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir] .nm :is(b,span){white-space:normal;overflow:visible}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir] .nm b{font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir] .nm span{margin-top:2px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir] .val b{font-family:var(--b-letra);font-size:14px;font-weight:600;
+  font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .hfila[data-scabrir] .val::after{content:"presupuesto";display:block;font-size:12px;color:var(--b-muted)}
+
+/* ============================================================================================
+   La propuesta para el cliente (#propw): lo que ve el cliente.
+   En pantalla es la vista previa del PDF: cada lámina con la forma de una hoja A4 apaisada, sobre
+   el fondo de la app, y la barra con Imprimir (el amarillo de este momento) y Volver. Al imprimir,
+   una lámina por hoja, sin nada de la app alrededor.
+   Lámina de creador: arriba la persona (foto o iniciales en un círculo, el usuario y su nombre);
+   abajo lo que trae: su perfil y, en el tinte pálido, el alcance y el EMV esperados; al pie la
+   marca. Sin cajas por cifra, sin insignias: las etiquetas se leen como texto.
+   ============================================================================================ */
+:root[data-diseno="b"] #propw{background:var(--b-ground)}
+/* cerrada no solo es transparente: tampoco se puede tocar ni llegar a sus botones con el teclado */
+:root[data-diseno="b"] #propw:not(.on){visibility:hidden;transition:opacity .22s,visibility 0s linear .22s}
+:root[data-diseno="b"] #propw.on{visibility:visible;transition:opacity .22s}
+:root[data-diseno="b"] #propw .propbarra{display:flex;align-items:center;gap:8px;min-height:60px;
+  padding:10px max(16px,calc((100% - 1040px) / 2));background:var(--b-surface);border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] #propw .prop{display:flex;flex-direction:column;gap:32px;max-width:1072px;margin:0 auto;padding:32px 16px 96px}
+
+/* la hoja */
+:root[data-diseno="b"] #propw .prophoja{position:relative;display:grid;margin:0;padding:44px 52px 28px;aspect-ratio:297 / 210;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none;color:var(--b-text);
+  font-family:var(--b-letra)}
+:root[data-diseno="b"] #propw .prophoja :where(p){margin:0;line-height:1.5}
+
+/* ---------- la portada ---------- */
+:root[data-diseno="b"] #propw .prophoja.portada{grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(24px,1fr) auto auto minmax(24px,1fr) auto auto;
+  grid-template-areas:"marca fecha" ". ." "tit tit" "cli cli" ". ." "tot tot" "nota nota";padding-bottom:44px}
+:root[data-diseno="b"] #propw .propmarca{grid-area:marca;display:flex;align-items:center;gap:10px;margin:0}
+:root[data-diseno="b"] #propw .propmarca .vr{width:32px;height:32px;border-radius:var(--b-r-control);background:var(--b-am);
+  color:#141413;font-family:var(--b-titular);font-weight:600;font-size:16px;letter-spacing:-.01em}
+:root[data-diseno="b"] #propw .propmarca span:last-child{font-family:var(--b-titular);font-weight:600;font-size:18px;
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #propw .portada .propfecha{grid-area:fecha;align-self:center;margin:0;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #propw .portada h1{grid-area:tit;margin:0;font-family:var(--b-titular);font-weight:600;font-size:32px;
+  line-height:1.05;letter-spacing:0;text-transform:none;text-wrap:balance}
+:root[data-diseno="b"] #propw .portada .cli{grid-area:cli;margin:8px 0 0;font-size:20px;font-weight:500;line-height:1.35;color:var(--b-text)}
+/* los totales: el par que responde primero, en el tinte */
+:root[data-diseno="b"] #propw .proptot{grid-area:tot;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  margin:36px 0 0;background:transparent;border:0;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #propw .proptot > div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;
+  padding:16px 16px 14px 0;background:transparent}
+:root[data-diseno="b"] #propw .proptot > div:nth-child(3){order:-2;padding-left:16px}
+:root[data-diseno="b"] #propw .proptot > div:nth-child(4){order:-1;padding-left:16px;margin-right:16px}
+:root[data-diseno="b"] #propw .proptot > div:is(:nth-child(3),:nth-child(4)){background:var(--b-am-50)}
+:root[data-diseno="b"] #propw .proptot b{font-family:var(--b-titular);font-weight:600;font-size:24px;line-height:1.05;
+  font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #propw .proptot > div:is(:nth-child(3),:nth-child(4)) b{font-size:32px;line-height:1}
+:root[data-diseno="b"] #propw .proptot span{margin:0;font-size:12.5px;line-height:1.35;color:var(--b-muted)}
+:root[data-diseno="b"] #propw .proptot > div:is(:nth-child(3),:nth-child(4)) span{color:var(--b-am-tinta)}
+:root[data-diseno="b"] #propw .portada .propnota{grid-area:nota;margin:20px 0 0;max-width:86ch;font-size:13px;line-height:1.55;
+  color:var(--b-muted)}
+
+/* ---------- la lámina de cada creador ----------
+   A la izquierda la persona: su foto, o sus iniciales en un círculo; debajo la categoría, el
+   usuario, su nombre, las redes y el link. A la derecha lo que trae: el perfil en dos pares y,
+   en el tinte, el alcance y el EMV esperados. El bloque va centrado en la hoja y la marca, al pie
+   (fuera de la grilla, con su espacio reservado abajo). */
+:root[data-diseno="b"] #propw .prophoja:not(.portada){grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:56px;
+  grid-template-rows:none;grid-template-areas:"foto datos" "cab datos" "etq ." "marcas ." "links .";
+  align-content:safe center;padding-bottom:84px}
+:root[data-diseno="b"] #propw .propcuerpo{display:contents}
+/* la persona */
+:root[data-diseno="b"] #propw .propfoto{grid-area:foto;position:relative;justify-self:start;align-self:end;width:168px;height:168px;
+  border:0;border-radius:50%;overflow:hidden;background:var(--b-am-100);display:grid;place-items:center}
+:root[data-diseno="b"] #propw .propfoto .ini{font-family:var(--b-titular);font-weight:600;font-size:56px;line-height:1;
+  letter-spacing:.01em;color:var(--b-am-tinta)}
+:root[data-diseno="b"] #propw .propfoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+:root[data-diseno="b"] #propw .prophoja:has(.propfoto > img) .propfoto{width:min(100%,288px);height:auto;aspect-ratio:4 / 5;
+  border-radius:var(--b-r-card);background:var(--b-raised)}
+:root[data-diseno="b"] #propw .propcab{grid-area:cab;display:grid;grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"pn cat" "nom nom";align-items:baseline;gap:0;margin:24px 0 0}
+:root[data-diseno="b"] #propw .propcab .pn{grid-area:pn;display:inline;width:auto;height:auto;border-radius:0;background:transparent;
+  color:var(--b-muted);font-family:var(--b-letra);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #propw .propcab .pn::after{content:"·";margin:0 7px;color:var(--b-faint)}
+:root[data-diseno="b"] #propw .propcab .trchip{grid-area:cat;justify-self:start;display:inline;padding:0;border-radius:0;
+  background:transparent;color:var(--b-muted);font-family:var(--b-letra);font-weight:500;font-size:13px;letter-spacing:0;
+  text-transform:none}
+:root[data-diseno="b"] #propw .propcab > div{grid-area:nom;min-width:0;margin-top:4px}
+:root[data-diseno="b"] #propw .propcab h2{margin:0;font-family:var(--b-titular);font-weight:600;font-size:32px;line-height:1.05;
+  letter-spacing:0;text-transform:none;overflow-wrap:anywhere;color:var(--b-text)}
+:root[data-diseno="b"] #propw .propcab .real{margin:4px 0 0;font-size:15px;color:var(--b-muted)}
+/* redes, comuna, contenido y personalidad: una línea de texto, no fichas */
+:root[data-diseno="b"] #propw .propetq{grid-area:etq;display:flex;flex-wrap:wrap;gap:0;margin:16px 0 0}
+:root[data-diseno="b"] #propw .propetq .e{padding:0;border:0;border-radius:0;background:transparent;color:var(--b-text);
+  font-size:14px;font-weight:400;white-space:nowrap}
+:root[data-diseno="b"] #propw .propetq .e + .e::before{content:"·";margin:0 8px;color:var(--b-faint)}
+:root[data-diseno="b"] #propw .propetq .e.g{color:var(--b-pos);font-weight:600}
+:root[data-diseno="b"] #propw .propmarcas{grid-area:marcas;margin:6px 0 0;font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #propw .propmarcas b{font-weight:600}
+:root[data-diseno="b"] #propw .proplinks{grid-area:links;margin:6px 0 0;font-size:13px;line-height:1.5}
+:root[data-diseno="b"] #propw .proplinks a{color:var(--b-muted);text-decoration:none;overflow-wrap:anywhere}
+:root[data-diseno="b"] #propw .proplinks a:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
+/* lo que trae */
+:root[data-diseno="b"] #propw .propdatos{grid-area:datos;align-self:center;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0;background:transparent;border:0}
+:root[data-diseno="b"] #propw .propdatos .pd{display:flex;flex-direction:column;justify-content:flex-start;gap:4px;
+  padding:14px 16px 16px 0;background:transparent;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #propw .propdatos .pd:nth-child(n+5){margin-top:12px;padding:18px 20px;border-top:0;background:var(--b-am-50)}
+:root[data-diseno="b"] #propw .propdatos .pd:nth-child(5){border-radius:var(--b-r-card) 0 0 var(--b-r-card)}
+:root[data-diseno="b"] #propw .propdatos .pd:nth-child(6){border-radius:0 var(--b-r-card) var(--b-r-card) 0}
+:root[data-diseno="b"] #propw .propdatos b{display:block;font-family:var(--b-titular);font-weight:600;font-size:24px;line-height:1.05;
+  font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #propw .propdatos .pd:nth-child(n+5) b{font-size:32px;line-height:1}
+:root[data-diseno="b"] #propw .propdatos span{display:block;margin:0;font-size:12.5px;line-height:1.35;color:var(--b-muted)}
+:root[data-diseno="b"] #propw .propdatos .pd:nth-child(n+5) span{color:var(--b-am-tinta)}
+/* al pie, la marca */
+:root[data-diseno="b"] #propw .prophoja:not(.portada)::after{content:"Von-Raab · Propuesta de influencers";position:absolute;
+  left:52px;right:52px;bottom:28px;padding-top:12px;border-top:1px solid var(--b-rule);font-size:12px;line-height:1.4;
+  color:var(--b-faint)}
+
+/* ---------- tablet: la hoja conserva la forma A4, pero la persona va arriba y las cifras debajo ---------- */
+@media screen and (max-width:899.98px){
+  :root[data-diseno="b"] #propw .prophoja{padding:32px 36px 22px}
+  :root[data-diseno="b"] #propw .prophoja:not(.portada){grid-template-columns:104px minmax(0,1fr);column-gap:24px;
+    grid-template-areas:"foto cab" "datos datos" "etq etq" "marcas marcas" "links links";padding-bottom:72px}
+  :root[data-diseno="b"] #propw .prophoja:not(.portada)::after{left:36px;right:36px;bottom:22px}
+  :root[data-diseno="b"] #propw .propfoto,
+  :root[data-diseno="b"] #propw .prophoja:has(.propfoto > img) .propfoto{align-self:center;width:104px;height:104px;
+    aspect-ratio:auto;border-radius:50%}
+  :root[data-diseno="b"] #propw .propfoto .ini{font-size:38px}
+  :root[data-diseno="b"] #propw .propcab{align-self:center;margin:0}
+  :root[data-diseno="b"] #propw .propdatos{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:24px}
+  :root[data-diseno="b"] #propw .propdatos .pd:nth-child(n+5){grid-column:span 2}
+}
+
+/* ---------- celular: la hoja deja la forma A4 y se apila ---------- */
+@media screen and (max-width:700px){
+  :root[data-diseno="b"] #propw .propbarra{min-height:56px;padding:8px 16px}
+  :root[data-diseno="b"] #propw .propbarra .pbtn{min-height:40px}
+  :root[data-diseno="b"] #propw .prop{gap:16px;padding:16px 16px 64px}
+  :root[data-diseno="b"] #propw .prophoja{aspect-ratio:auto;padding:20px}
+  :root[data-diseno="b"] #propw .prophoja.portada{grid-template-columns:minmax(0,1fr);grid-template-rows:none;
+    grid-template-areas:"marca" "fecha" "tit" "cli" "tot" "nota"}
+  :root[data-diseno="b"] #propw .portada .propfecha{align-self:start;margin-top:20px}
+  :root[data-diseno="b"] #propw .portada h1{margin-top:8px;font-size:28px}
+  :root[data-diseno="b"] #propw .portada .cli{font-size:17px}
+  :root[data-diseno="b"] #propw .proptot{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px}
+  :root[data-diseno="b"] #propw .proptot > div:nth-child(4){margin-right:0}
+  :root[data-diseno="b"] #propw .proptot > div:is(:nth-child(3),:nth-child(4)) b{font-size:28px}
+  :root[data-diseno="b"] #propw .prophoja:not(.portada){grid-template-columns:64px minmax(0,1fr);column-gap:14px;
+    grid-template-areas:"foto cab" "datos datos" "etq etq" "marcas marcas" "links links";padding-bottom:64px}
+  :root[data-diseno="b"] #propw .prophoja:not(.portada)::after{left:20px;right:20px;bottom:18px}
+  :root[data-diseno="b"] #propw .propfoto,
+  :root[data-diseno="b"] #propw .prophoja:has(.propfoto > img) .propfoto{width:64px;height:64px}
+  :root[data-diseno="b"] #propw .propfoto .ini{font-size:24px}
+  :root[data-diseno="b"] #propw .propcab h2{font-size:26px}
+  :root[data-diseno="b"] #propw .propcab .real{font-size:14px}
+  :root[data-diseno="b"] #propw .propdatos{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px}
+  :root[data-diseno="b"] #propw .propdatos .pd{padding:12px 12px 14px 0}
+  :root[data-diseno="b"] #propw .propdatos .pd:nth-child(n+5){grid-column:span 1;padding:14px}
+  :root[data-diseno="b"] #propw .propdatos .pd:nth-child(n+5) b{font-size:26px}
+}
+
+/* ---------- la hoja es papel: en oscuro, la vista previa sigue mostrando lo que se imprime ---------- */
+:root[data-diseno="b"][data-theme="dark"] #propw .prophoja{
+  --b-am-50:#FDFAEA; --b-am-100:#FBF3C6; --b-am-200:#F4E48A; --b-am-tinta:#5A4E02;
+  --b-surface:#FFFFFF; --b-raised:#F3F3EF; --b-border:#E5E5DF; --b-rule:#EFEFEA; --b-control:#D0D0C8;
+  --b-text:#141413; --b-muted:#5A5D59; --b-faint:#686B66; --b-pos:#247B50; --b-pos-bg:#DCFAE5; --b-pos-ink:#04250E;
+  color-scheme:light;border-color:transparent}
+@media (prefers-color-scheme:dark){:root[data-diseno="b"]:not([data-theme="light"]) #propw .prophoja{
+  --b-am-50:#FDFAEA; --b-am-100:#FBF3C6; --b-am-200:#F4E48A; --b-am-tinta:#5A4E02;
+  --b-surface:#FFFFFF; --b-raised:#F3F3EF; --b-border:#E5E5DF; --b-rule:#EFEFEA; --b-control:#D0D0C8;
+  --b-text:#141413; --b-muted:#5A5D59; --b-faint:#686B66; --b-pos:#247B50; --b-pos-bg:#DCFAE5; --b-pos-ink:#04250E;
+  color-scheme:light;border-color:transparent}}
+
+/* ---------- movimiento: solo respuesta a lo que se toca ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vScout :is(.lnk,.addb.quitar),
+  :root[data-diseno="b"] #cmpbox .hfila[data-scabrir]{transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  :root[data-diseno="b"] #propw:not(.on),
+  :root[data-diseno="b"] #propw.on{transition:none}
+}
+
+/* ============================================================================================
+   Al imprimir (o guardar como PDF) con la propuesta abierta: solo las láminas, una por hoja A4
+   apaisada, sin márgenes del navegador (así no se cuelan la URL ni la fecha), con sus tintes.
+   ============================================================================================ */
+@page lamina{size:A4 landscape;margin:0}
+@media print{
+  :root[data-diseno="b"] body:has(#propw.on){padding:0!important;margin:0!important;background:#fff!important}
+  :root[data-diseno="b"] body:has(#propw.on) > :not(#propw){display:none!important}
+  :root[data-diseno="b"] #propw.on{position:static;inset:auto;overflow:visible;opacity:1;background:#fff;page:lamina;
+    print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  :root[data-diseno="b"] #propw .propbarra{display:none!important}
+  :root[data-diseno="b"] #propw .prop{display:block;max-width:none;margin:0;padding:0}
+  :root[data-diseno="b"] #propw .prophoja{width:297mm;min-height:209.5mm;aspect-ratio:auto;margin:0;padding:16mm 18mm 11mm;
+    border:0;border-radius:0;background:#fff;break-after:page;break-inside:avoid}
+  :root[data-diseno="b"] #propw .prophoja:last-child{break-after:auto}
+  :root[data-diseno="b"] #propw .prophoja.portada{padding-bottom:16mm}
+  :root[data-diseno="b"] #propw .prophoja:not(.portada){padding-bottom:calc(11mm + 52px)}
+  :root[data-diseno="b"] #propw .prophoja:not(.portada)::after{left:18mm;right:18mm;bottom:11mm}
+  :root[data-diseno="b"] #propw .proplinks a{color:var(--b-muted)}
+}
+
+/* ---------- lo que pintan los cambios de JS del bloque final ---------- */
+/* la persona en la lista: iniciales (o la foto) en un círculo pálido, a la izquierda del usuario y el nombre */
+:root[data-diseno="b"] #scSalida table.lst .av{float:left;display:grid;place-items:center;width:32px;height:32px;
+  margin:0 10px 0 0;border-radius:50%;background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600;
+  font-size:12px;overflow:hidden}
+:root[data-diseno="b"] #scSalida table.lst .av img{width:100%;height:100%;object-fit:cover}
+/* un dato que falta ("—", marcado por ui/sindato.js) es una raya gris, no una cifra */
+:root[data-diseno="b"] :is(#vScout .kpi,.propw .pd) b.nd{font-family:var(--b-letra);font-weight:400;font-size:16px;
+  color:var(--b-faint)}

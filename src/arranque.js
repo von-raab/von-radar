@@ -14,6 +14,13 @@ import { sesionActual, entrar, pedirRestablecer, cambiarClave, alRecuperarClave,
   faltaEnClave } from './datos/sesion.js';
 import { cargarDatos } from './datos/cargar.js';
 import { fijarDatos, prepararSalida } from './datos/memoria.js';
+import { aplicarDiseno, disenoGuardado, montarSelectorDiseno, aplicarTema, temaGuardado } from './diseno.js';
+
+// El tema y la versión del diseño (prueba A/B) se aplican antes que nada, para que la pantalla de acceso ya
+// salga como la eligió quien usa este aparato.
+aplicarTema(temaGuardado());
+aplicarDiseno(disenoGuardado());
+montarSelectorDiseno();
 
 const el = id => document.getElementById(id);
 const PANTALLAS = ['accConfig', 'accEntrar', 'accOlvido', 'accNueva', 'accSinAcceso', 'accCarga'];

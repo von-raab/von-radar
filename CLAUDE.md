@@ -24,6 +24,8 @@ todas ahí:
 | `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `personas.js` (`agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `trabajo.js` (S19: leer el archivo de "Exportar mis datos", la regla `radar_er_v2` y el plan de "Importar mis datos" sin duplicados), `actividad.js` (S20: `resumirActividad`, `rangoPeriodo`, `PERIODOS`), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`), `formulas.js` (`FORMULAS`, `evaluar`) y `rut.js` (`rutValido`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
 | `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`; desde S20 solo preferencias del aparato), `guardado.js` (S19: el indicador "Guardando… / Guardado / Sin conexión" de la barra, `guardando(promesa, 'qué')`, `guardadosPendientes()` y `conPausa`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
+| `src/estilos/b/` | **La versión B de la prueba A/B del diseño** (el rediseño). Solo CSS, todo bajo `:root[data-diseno="b"]`: sin ese atributo no aplica nada. `indice.css` importa un archivo por área (`base.css` con los tokens `--b-*`, la barra lateral y los componentes comunes; `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`) y trae el selector A \| B |
+| `src/diseno.js` | La prueba A/B: `aplicarDiseno`, `disenoGuardado` (en `localStorage`, `radar_diseno`, del aparato como el tema), `montarSelectorDiseno` y `montarAtajosB` (Despacho, Auditoría y Ajustes a la vista en la barra lateral de B). No importa nada: `arranque.js` lo aplica antes del login |
 | *(sin datos en el repo, S23)* | `src/datos/datos.json` se borró: los datos reales viven en Supabase y la fuente del importador, **fuera del repo** (ruta en `IMPORTADOR_ARCHIVO` del `.env`). Los tests usan el fixture sintético `importador/fixtures/sintetico.js`. El job `datos-personales` de la CI (`scripts/chequeo-datos.js`) falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~770 KB), una por línea |
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
@@ -66,7 +68,8 @@ comentario de sección**, nunca solo por número de línea.
 - Todo acceso a `localStorage` pasa por `store` (`src/ui/store.js`): `store.get(clave, porDefecto)` y
   `store.set(clave, valor)` guardan JSON; `store.getTexto` y `store.setTexto`, el texto tal cual; `store.claves()`,
   la lista. Ya traen el `try/catch` (puede fallar en modo privado, con los datos del sitio bloqueados o con la cuota
-  llena). Un test revisa que `localStorage` no aparezca en ningún otro archivo de `src/`.
+  llena). Un test revisa que `localStorage` no aparezca en ningún otro archivo de `src/`. La única excepción es
+  `src/diseno.js` (la prueba A/B): lo usa `arranque.js` antes del login, que no importa `ui/`, y trae su propio `try/catch`.
 - **El trabajo del equipo no va al navegador (S19):** se guarda en Supabase con `datos/trabajo.js`, y cada guardado pasa
   por `guardando(promesa, 'la propuesta')` (`ui/guardado.js`), que lo muestra en la barra y devuelve `{ok, valor}` o
   `{ok: false, error}` sin lanzar. Lo normal es mostrar el cambio al tiro y, si la base no lo acepta, volver atrás.
@@ -109,6 +112,10 @@ comentario de sección**, nunca solo por número de línea.
   origen y a Supabase. Un recurso de otro dominio no carga: si de verdad hace falta, va en `vercel.json` y en
   `scripts/cabeceras-vercel.test.js` (ver `docs/despliegue.md`).
 - No exportes variables a `window` para facilitar los tests: los tests tienen su propio acceso (ver "Cómo probar").
+- **Prueba A/B del diseño:** A es el Radar de siempre y no se toca para la prueba. B vive solo en `src/estilos/b/`, con
+  cada selector bajo `:root[data-diseno="b"]` y los tokens `--b-*`. Lo que se agregue al HTML o al JS se tiene que ver
+  bien en las dos versiones; lo que es solo de B va con `hidden` y lo muestra el CSS de B. `pruebas/diseno-ab.spec.mjs`
+  revisa el selector y que ninguna vista de B se desborde.
 
 ## Datos personales
 

@@ -1,0 +1,43 @@
+/* ============================================================================================
+   Prueba A/B del diseño · la versión B (rediseño).
+
+   Todo lo de esta carpeta va bajo :root[data-diseno="b"]: sin ese atributo (versión A, el Radar de
+   siempre) nada de esto aplica. El atributo lo pone src/diseno.js según el selector "A | B".
+
+   Un archivo por área, para poder trabajarlas por separado:
+     base.css       tokens, letra, la barra lateral, el menú Más y los componentes comunes
+     home.css       Home
+     creadores.css  Creadores (buscador, plantillas, lista), la ficha, el duelo y el alta/editor
+     campanas.css   Campañas, Crear campaña y Reportes
+     scouting.css   Scouting y las propuestas
+     analitica.css  Audiencia y Estadística
+     admin.css      Despacho, Auditoría, Ajustes, el acceso (login), la carga, la intro y Kal.AI
+
+   Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
+   "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin
+   sombras en lo que está quieto, sin degradados, sin etiquetas en mayúsculas espaciadas, cifras
+   alineadas con números tabulares.
+   ============================================================================================ */
+@import "./base.css";
+@import "./home.css";
+@import "./creadores.css";
+@import "./campanas.css";
+@import "./scouting.css";
+@import "./analitica.css";
+@import "./admin.css";
+
+/* ---------- el selector A | B: se ve en las dos versiones ----------
+   En A flota abajo a la izquierda, para no mover nada de la barra de siempre; en B va en la barra
+   lateral (base.css). */
+.abtest{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line2);border-radius:7px;
+  padding:2px;background:var(--surface);flex:none;position:fixed;left:12px;bottom:12px;z-index:55;
+  box-shadow:0 2px 10px rgba(10,12,14,.14)}
+@media print{.abtest{display:none!important}}
+/* en tablet y celular la pastilla va compacta, para tapar lo menos posible */
+@media (max-width:1099.98px){.abtest .ablbl{display:none}}
+.abtest .ablbl{font-size:11.5px;color:var(--ink2);padding:0 6px 0 5px}
+.abtest button{border:0;background:transparent;border-radius:5px;min-width:26px;height:24px;padding:0 6px;
+  font-weight:600;font-size:12px;line-height:1;color:var(--ink2);cursor:pointer}
+.abtest button:hover{color:var(--ink)}
+.abtest button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.abtest button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}

@@ -17,8 +17,10 @@ import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
 
 /* ================= LA PLANTILLA ================= */
+// Las etiquetas de la plantilla van como siglas (A las muestra así); data-b trae la palabra que muestra B.
+const ETQ_B = {'ENG':'Eng.', 'ENG·D':'Eng. decl.', 'LIKES':'Likes', 'COM':'Coment.', 'MUJ':'Mujeres', 'CHILE':'Chile', 'EMV':'EMV'};
 export const carta = p => {
-  const s = (b,l) => `<li><b>${b}</b><span>${l}</span></li>`;
+  const s = (b,l) => `<li><b>${b}</b><span data-b="${ETQ_B[l] || l}">${l}</span></li>`;
   const ci = p.ciudades?.[0];
   return `<div class="carta t-${p.tier}" data-accion="ficha" data-id="${esc(p.id)}" role="button" tabindex="0"
     aria-label="Plantilla de ${esc(p.u)}">
@@ -45,7 +47,7 @@ export const carta = p => {
         </div></div>
       </div>
       <div class="cnom">
-        ${p.nom ? `<div class="real">${esc(p.nom)}</div>` : ''}
+        ${p.nom ? `<div class="real${p.nom.trim().toLowerCase() === String(p.u || '').trim().toLowerCase() ? ' repite' : ''}">${esc(p.nom)}</div>` : ''}
         <div class="h">${esc(p.u || '—')}</div>
         <div class="rule"></div>
       </div>
@@ -67,7 +69,7 @@ export const badges = p => {
   const b = [];
   if (p.activado) b.push(`<span class="bdg g">${p.n_camp > 1 ? p.n_camp+' campañas' : 'ya trabajó'}</span>`);
   else if (p.invitada) b.push('<span class="bdg">invitada</span>');
-  if (p.ficha_envio) b.push('<span class="bdg">ficha ✓</span>');
+  if (p.ficha_envio) b.push('<span class="bdg" data-b="con ficha">ficha ✓</span>');
   if (p.sc) b.push('<span class="bdg w">solo ficha</span>');
   const pe = persDe(p.id).slice(0,3);
   return `<div class="cbadges">${b.join('')}${cmpChip(p)}</div>` +
