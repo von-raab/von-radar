@@ -207,3 +207,61 @@ describe('errores inesperados', () => {
     expect(r.texto).toMatch(/leer personas falló \(código 42501, HTTP 403\)\./);
   });
 });
+
+describe('--fuente lefty-fotos (S24)', () => {
+  const EXPORT_LOCAL = 'Network,Username,Profile picture\nInstagram,ana_secreta,http://127.0.0.1:9/ana_secreta.jpg\nTikTok,nadie_secreto,http://127.0.0.1:9/nadie.jpg\n';
+  const EXPORT_REAL = 'Network,Username,Profile picture\nInstagram,ana_secreta,https://cdn.example.com/ana_secreta.jpg\n';
+  const exportar = (nombre, texto) => { const ruta = join(dir, nombre); writeFileSync(ruta, texto); return ruta; };
+  const baseFotos = () => {
+    const base = {
+      subidas: [],
+      async leer(tabla) {
+        return tabla === 'personas' ? [{ id: 'ig:ana', foto: null, updated_by: null }, { id: 'ig:otra', foto: null, updated_by: null }]
+          : [{ persona_id: 'ig:ana', red: 'INSTA', usuario_norm: 'ana_secreta' }];
+      },
+      async subirFoto(ruta) { base.subidas.push(ruta); },
+      async actualizarPorId() {},
+    };
+    return base;
+  };
+
+  test('--dry-run: solo conteos, sin descargar ni subir, y sin nombres ni URLs en lo que imprime', async () => {
+    const base = baseFotos();
+    const r = await correr(['--fuente', 'lefty-fotos', '--archivo', exportar('l.csv', EXPORT_LOCAL), '--dry-run'], { base });
+    expect(r.codigo).toBe(0);
+    expect(base.subidas).toEqual([]);
+    expect(r.texto).toMatch(/calzadas\s+1/);
+    expect(r.texto).toMatch(/sin calce\s+1/);
+    expect(r.texto).toMatch(/personas sin foto\s+1/);
+    expect(r.texto).toMatch(/Dry-run terminado/);
+    expect(r.texto).not.toMatch(/secret[oa]|127\.0\.0\.1:9|\.jpg/);
+  });
+
+  test('toma la ruta de LEFTY_EXPORT del entorno', async () => {
+    const r = await correr(['--fuente', 'lefty-fotos', '--dry-run'], { base: baseFotos(), env: { ...ENV, LEFTY_EXPORT: exportar('l2.csv', EXPORT_LOCAL) } });
+    expect(r.codigo).toBe(0);
+  });
+
+  test('sin ruta al export: error 2 que nombra LEFTY_EXPORT', async () => {
+    const r = await correr(['--fuente', 'lefty-fotos'], { base: baseFotos() });
+    expect(r.codigo).toBe(2);
+    expect(r.texto).toMatch(/LEFTY_EXPORT/);
+  });
+
+  test('--limite tiene que ser un entero positivo', async () => {
+    const r = await correr(['--fuente', 'lefty-fotos', '--archivo', exportar('l3.csv', EXPORT_LOCAL), '--limite', 'x'], { base: baseFotos() });
+    expect(r.codigo).toBe(2);
+    expect(r.texto).toMatch(/--limite/);
+  });
+
+  test('en la CI no corre con un export real (fotos fuera de este equipo)', async () => {
+    const r = await correr(['--fuente', 'lefty-fotos', '--archivo', exportar('l4.csv', EXPORT_REAL), '--dry-run'], { base: baseFotos(), env: { ...ENV, CI: 'true' } });
+    expect(r.codigo).toBe(2);
+    expect(r.texto).toMatch(/CI/);
+  });
+
+  test('un export sintético solo corre contra un Supabase local', async () => {
+    const r = await correr(['--fuente', 'lefty-fotos', '--archivo', exportar('l5.csv', EXPORT_LOCAL), '--dry-run'], { base: baseFotos(), env: { ...ENV, SUPABASE_URL: 'https://abc.supabase.co' } });
+    expect(r.codigo).toBe(2);
+  });
+});

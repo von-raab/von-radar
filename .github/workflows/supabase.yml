@@ -9,7 +9,8 @@
 # Jobs (corren en paralelo, cada uno con su propio stack):
 #   base        migraciones, seed, pruebas de RLS (pgTAP), advisors y pruebas de acceso por la API
 #   importador  carga un fixture sintético con `npm run importar`: conteos, segunda corrida sin cambios,
-#               --dry-run sin escribir, trabajo del equipo intacto y barreras de seguridad
+#               --dry-run sin escribir, trabajo del equipo intacto y barreras de seguridad; y (S24) la carga
+#               de fotos de Lefty con un export sintético y un servidor de imágenes local
 name: supabase
 
 # En cada push de cualquier rama que toque la base: el resultado aparece en el PR de esa rama.
@@ -175,6 +176,11 @@ jobs:
 
       - name: El importador no toca el trabajo del equipo (--dry-run y carga con novedades)
         run: node importador/prueba-ci.mjs equipo "$FIXTURE" "$FIXTURE_NOVEDADES"
+
+      # S24: el servidor de imágenes y el export de Lefty son sintéticos y viven en el runner. Va al final porque
+      # deja fotos en la base (personas.foto) que las pruebas de arriba no esperan.
+      - name: Fotos de Lefty (export sintético y servidor de imágenes local)
+        run: node importador/prueba-ci-fotos.mjs
 
       - name: Logs de la API si algo falló
         if: failure()

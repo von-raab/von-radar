@@ -313,7 +313,8 @@ detalle técnico (puede traer datos: no lo pegues en un PR).
 | `--dry-run` | Cuenta qué crearía, actualizaría y dejaría igual en cada tabla. No escribe nada |
 | `--archivo <ruta>` | Otro JSON con la misma forma. Por defecto, `IMPORTADOR_ARCHIVO` del `.env` o `src/datos/datos.json` |
 | `--sin-cambios` | Sale con error si había algo que crear o actualizar: es la prueba de idempotencia |
-| `--fuente <json\|lefty>` | `json` por defecto. `lefty` todavía no está implementada (ver más abajo) |
+| `--fuente <json\|lefty\|lefty-fotos>` | `json` por defecto. `lefty` todavía no está implementada (ver más abajo). `lefty-fotos` carga las fotos de perfil (S24, ver más abajo) |
+| `--limite N` · `--reemplazar` | Solo con `lefty-fotos`: procesar como mucho N fotos, y sobrescribir también las que ya hay |
 | `--depurar` | Imprime el detalle técnico de un error inesperado |
 
 | Variable (`.env`) | Para qué |
@@ -321,6 +322,7 @@ detalle técnico (puede traer datos: no lo pegues en un PR).
 | `SUPABASE_URL` | URL del proyecto. Si falta, se usa `VITE_SUPABASE_URL` |
 | `SUPABASE_SECRET_KEY` | La clave secreta (`sb_secret_…`; también sirve la `service_role` legacy). Se rechaza una clave publicable |
 | `IMPORTADOR_ARCHIVO` | Ruta del JSON si no es `src/datos/datos.json` (S23 lo saca del repo) |
+| `LEFTY_EXPORT` | Ruta del export de Lefty (xlsx o csv) con la foto de perfil, solo para `lefty-fotos` (S24) |
 
 Códigos de salida: `0` bien · `1` falló la carga, la verificación no cuadra o hay un choque con trabajo del equipo · `2`
 uso incorrecto o una barrera de seguridad.
@@ -392,3 +394,59 @@ Todavía no está implementado: la §9.3 del PRD lo deja hasta tener archivos de
 es el contrato en `importador/fuentes/lefty.js` (qué tiene que devolver una fuente y qué reglas respetar), así que cuando
 lleguen los archivos solo falta traducirlos a esa forma: el mapeo, el plan, la carga y la verificación son los mismos.
 `npm run importar -- --fuente lefty` dice que todavía no existe.
+
+### Fotos de perfil desde el export de Lefty (S24)
+
+Lefty exporta la foto de perfil de cada cuenta: es la fuente oficial de la agencia y corresponde a la **cuenta exacta**
+(red + usuario), no a un parecido de un buscador. La carga las baja, las deja en `fotos/personas/<id>.webp` (256 px,
+webp, la misma regla de S21) y guarda la ruta en `personas.foto`. Las URLs de foto **vencen en horas o días**: por eso
+se descargan al correr y nunca se guarda solo la URL. Corre en tu máquina, con la clave secreta; nunca en la CI con datos reales.
+
+#### Pasos para el usuario
+
+1. **Exporta desde Lefty** las cuentas con su foto, en **xlsx o csv**, con una fila por cuenta. El archivo tiene que traer
+   tres columnas, que se detectan por su encabezado (en español o en inglés, mayúsculas y acentos no importan):
+   - la **red**: "Red", "Plataforma", "Network", "Platform"…
+   - el **usuario**: "Usuario", "Nombre de usuario", "Username", "Handle"… (con o sin `@`, o el link del perfil)
+   - la **foto**: "Profile picture", "Avatar", "Picture", "Foto", "Foto de perfil"…
+
+   Se usan solo las filas de Instagram y TikTok. Si no encuentra la columna de foto, termina con un error que lo dice.
+   Corre la exportación en el momento de cargar: las URLs de foto duran poco.
+2. **Guarda el archivo fuera del repo** (por ejemplo en `~/Descargas`) y pon su ruta en el `.env`:
+
+   ```bash
+   LEFTY_EXPORT=/Users/tu-usuario/Descargas/export-lefty.xlsx
+   ```
+
+   Nunca lo copies al repo ni lo pegues en un PR o en el chat.
+3. **Mira qué haría, sin descargar ni subir nada:**
+
+   ```bash
+   npm run importar -- --fuente lefty-fotos --dry-run
+   ```
+4. **Prueba con pocas** (opcional) y luego carga todo:
+
+   ```bash
+   npm run importar -- --fuente lefty-fotos --limite 10
+   npm run importar -- --fuente lefty-fotos
+   ```
+
+Imprime solo conteos: `calzadas` (filas del export que son una cuenta del Radar), `sin calce`, `subidas`, `saltadas`,
+`fallidas` y cuántas personas quedan sin foto (con el motivo de las fallidas: `http`, `no_imagen`, `timeout`…, nunca
+nombres ni URLs). Si hubo fallidas, sale con código 1: es lo normal cuando una URL ya venció; vuelve a exportar y corre de
+nuevo, lo ya subido no se repite.
+
+Reglas:
+
+- **Idempotente y sin pisar al equipo:** una persona que ya tiene `personas.foto` (puesta a mano o por una corrida
+  anterior) se salta y ni siquiera se descarga. `--reemplazar` las sobrescribe igual.
+- Una persona con varias cuentas en el export (Instagram y TikTok) recibe la foto de la primera fila que calce.
+- Cada imagen se valida (`image/*`, máximo 20 MB), se descarga con 4 en paralelo, con timeout de 15 s y hasta 3
+  intentos con espera creciente ante errores pasajeros (red, 5xx, 429). Una URL vencida (403, 404) no se reintenta.
+- Las barreras del entorno son las de siempre (ver arriba). Un export cuyas fotos viven en `127.0.0.1` se trata como
+  sintético y solo corre contra un Supabase local: así lo usa la CI.
+
+Cómo se prueba: Vitest cubre la detección de columnas (csv y xlsx sintéticos), el calce, la descarga con un servidor de
+imágenes local y los reintentos. En la CI, el job `importador` de `supabase.yml` corre `importador/prueba-ci-fotos.mjs`
+contra el Supabase local: con 3 fotos servidas por un servidor local sube las 3 (webp de 256 px en Storage y la ruta en
+`personas.foto`), una segunda corrida no sube nada, una foto puesta a mano no se pisa, y `--dry-run` no descarga ni escribe.
