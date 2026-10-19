@@ -1,4 +1,4 @@
-// Fuente del paso 1: el JSON actual del Radar (src/datos/datos.json), o un archivo de la misma forma.
+// Fuente del paso 1: el JSON de datos del Radar (vive FUERA del repo desde S23), o un archivo de la misma forma.
 //
 // Una fuente es un objeto `{nombre, leer(opciones)}` cuyo `leer` devuelve `{meta, personas}` con la forma del
 // JSON real: es lo único que el resto del importador (mapeo, plan, carga y verificación) le pide. El contrato
@@ -6,16 +6,14 @@
 import { readFile } from 'node:fs/promises';
 import { ErrorImportador } from '../errores.js';
 
-/** El JSON de datos del repo: lo que hoy muestra la app. Desde S23 vive fuera del repo y se indica con IMPORTADOR_ARCHIVO. */
-export const ARCHIVO_POR_DEFECTO = new URL('../../src/datos/datos.json', import.meta.url);
-
 export const jsonActual = {
   nombre: 'json-actual',
   /**
    * @param {{archivo?: string|URL}} [opciones]
    * @returns {Promise<{meta: any, personas: any[]}>}
    */
-  async leer({ archivo = ARCHIVO_POR_DEFECTO } = {}) {
+  async leer({ archivo } = {}) {
+    if (!archivo) throw new ErrorImportador('Falta la ruta del JSON de datos: pónla en IMPORTADOR_ARCHIVO del .env (fuera del repo) o pásala con --archivo.', { codigo: 2 });
     let crudo;
     try {
       crudo = await readFile(archivo, 'utf8');

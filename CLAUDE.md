@@ -24,7 +24,7 @@ todas ahí:
 | `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `personas.js` (`agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `trabajo.js` (S19: leer el archivo de "Exportar mis datos", la regla `radar_er_v2` y el plan de "Importar mis datos" sin duplicados), `actividad.js` (S20: `resumirActividad`, `rangoPeriodo`, `PERIODOS`), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`), `formulas.js` (`FORMULAS`, `evaluar`) y `rut.js` (`rutValido`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
 | `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`; desde S20 solo preferencias del aparato), `guardado.js` (S19: el indicador "Guardando… / Guardado / Sin conexión" de la barra, `guardando(promesa, 'qué')`, `guardadosPendientes()` y `conPausa`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
-| `src/datos/datos.json` | **Una sola línea de ~3 MB**: `{meta, personas[6513]}`. Desde S18 **no entra al bundle**: solo lo leen el importador y algunos tests (hasta S23). `D` sale de la base: `{meta, personas}` armado por `datos/adaptador.js`, con las personas ya fusionadas |
+| *(sin datos en el repo, S23)* | `src/datos/datos.json` se borró: los datos reales viven en Supabase y la fuente del importador, **fuera del repo** (ruta en `IMPORTADOR_ARCHIVO` del `.env`). Los tests usan el fixture sintético `importador/fixtures/sintetico.js`. El job `datos-personales` de la CI (`scripts/chequeo-datos.js`) falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~770 KB), una por línea |
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
 | `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
@@ -51,9 +51,9 @@ comentario de sección**, nunca solo por número de línea.
 
 ## Reglas para trabajar el código
 
-- **Nunca leas con Read `src/datos/datos.json`, `src/ui/kal.js`, `dist/index.html` ni `dist-test/index.html`**: traen
+- **Nunca leas con Read `src/ui/kal.js`, `dist/index.html` ni `dist-test/index.html`**: traen
   la línea del JSON de datos o las líneas base64 y rompen el contexto. Para leer código usa `Read` con
-  `offset/limit` o `grep -n` + `sed -n 'A,Bp'`. Para inspeccionar datos usa Python sobre `src/datos/datos.json`.
+  `offset/limit` o `grep -n` + `sed -n 'A,Bp'`. Para inspeccionar datos usa el fixture sintético o la base; el JSON real ya no está en el repo.
 - **No modifiques los datos** salvo que el slice lo pida explícitamente.
 - Mantén el estilo existente: JS vanilla, funciones flecha `const x = () => …`, estado en variables del módulo,
   HTML armado con template strings. Comentarios y textos de la UI **en español**, en el mismo tono
@@ -127,7 +127,7 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 | Comando | Qué hace |
 |---|---|
 | `npm run importar -- --dry-run` | Cuenta qué crearía, actualizaría y dejaría igual por tabla. No escribe nada |
-| `npm run importar` | Carga `src/datos/datos.json` (o el archivo de `IMPORTADOR_ARCHIVO`) y verifica la base contra el JSON |
+| `npm run importar` | Carga el JSON de `IMPORTADOR_ARCHIVO` (o de `--archivo`; sin default dentro del repo) y verifica la base contra el JSON |
 | `node importador/prueba-ci.mjs …` | Solo para el job `importador` de `.github/workflows/supabase.yml`, contra el Supabase local |
 | `npm run importar -- --fuente lefty-fotos` | (S24) Fotos de perfil desde el export de Lefty (`LEFTY_EXPORT`, fuera del repo); `--dry-run`, `--limite N`, `--reemplazar`. Pasos en `docs/supabase.md`. `node importador/prueba-ci-fotos.mjs` es su prueba en la CI |
 

@@ -19,6 +19,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # S23: el repo no puede contener datos personales. Falla si un archivo versionado es un xlsx o un datos.json,
+  # o trae un RUT chileno o un correo que no sea @vonraab.com ni de un dominio de ejemplo. Solo imprime rutas y conteos.
+  datos-personales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/chequeo-datos.js
+
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 30

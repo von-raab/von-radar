@@ -16,7 +16,7 @@ import { cargarEnv, resolverEntorno } from './entorno.js';
 import { crearBase, crearCliente } from './base.js';
 import { importar } from './cargar.js';
 import { TABLAS_EN_ORDEN } from './tablas.js';
-import { jsonActual, ARCHIVO_POR_DEFECTO } from './fuentes/json-actual.js';
+import { jsonActual } from './fuentes/json-actual.js';
 import { lefty, leerExportFotos } from './fuentes/lefty.js';
 import { cargarFotos } from './fotos-lefty.js';
 
@@ -25,7 +25,7 @@ const FUENTES = { json: jsonActual, lefty };
 const AYUDA = `Uso: npm run importar -- [opciones]
 
   --dry-run          Cuenta qué crearía, actualizaría y dejaría igual en cada tabla. No escribe nada.
-  --archivo <ruta>   JSON de datos. Por defecto: IMPORTADOR_ARCHIVO del .env o src/datos/datos.json.
+  --archivo <ruta>   JSON de datos. Si no, IMPORTADOR_ARCHIVO del .env (ruta fuera del repo; obligatoria).
   --sin-cambios      Sale con error si había algo que crear o actualizar (es la prueba de idempotencia).
   --fuente <nombre>  json (por defecto), lefty (todavía no implementada) o lefty-fotos (S24: fotos de perfil).
   --limite N         Solo con lefty-fotos: procesa como mucho N fotos (para probar con pocas).
@@ -141,7 +141,7 @@ export const main = async (argv, {
     const fuente = FUENTES[values.fuente];
     if (!fuente) throw new ErrorImportador(`La fuente "${values.fuente}" no existe. Opciones: ${[...Object.keys(FUENTES), 'lefty-fotos'].join(', ')}.`, { codigo: 2 });
     const archivo = values.archivo ? resolve(values.archivo)
-      : env.IMPORTADOR_ARCHIVO ? resolve(env.IMPORTADOR_ARCHIVO) : ARCHIVO_POR_DEFECTO;
+      : env.IMPORTADOR_ARCHIVO ? resolve(env.IMPORTADOR_ARCHIVO) : undefined;
 
     const datos = await fuente.leer({ archivo });
     // Las barreras van antes de tocar la red: nada de lo que sigue corre si el entorno no corresponde.

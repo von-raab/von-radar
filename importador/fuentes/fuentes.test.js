@@ -3,7 +3,7 @@ import { describe, test, expect, afterEach } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { jsonActual, ARCHIVO_POR_DEFECTO } from './json-actual.js';
+import { jsonActual } from './json-actual.js';
 import { lefty } from './lefty.js';
 import { ErrorImportador } from '../errores.js';
 
@@ -31,8 +31,10 @@ describe('jsonActual', () => {
     expect((await jsonActual.leer({ archivo: archivoCon('{"personas":[]}') })).meta).toEqual({});
   });
 
-  test('por defecto apunta a src/datos/datos.json del repo', () => {
-    expect(ARCHIVO_POR_DEFECTO.pathname).toMatch(/\/src\/datos\/datos\.json$/);
+  test('sin ruta de archivo se rechaza: ya no hay datos por defecto dentro del repo (S23)', async () => {
+    const e = await rechaza(jsonActual.leer());
+    expect(e.codigo).toBe(2);
+    expect(e.message).toMatch(/IMPORTADOR_ARCHIVO/);
   });
 
   test('un archivo que no existe da un error con código 2 y sin la ruta', async () => {

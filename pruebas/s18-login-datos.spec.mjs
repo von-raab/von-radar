@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion } from './radar.mjs';
+import { crearFixture } from '../importador/fixtures/sintetico.js';
 import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -250,7 +251,8 @@ test('ni el código ni lo que se publica traen claves secretas ni datos del JSON
 
   // dist/ (lo que publica Vercel) y dist-test/: sin claves secretas y sin ids reales del JSON. Se comparan
   // booleanos para que, si falla, el log no muestre ningún id.
-  const datos = JSON.parse(readFileSync(path.join(RAIZ, 'src', 'datos', 'datos.json'), 'utf8'));
+  // Desde S23 no hay datos reales en el repo: se usan los ids del fixture sintético, que la CI carga a la base.
+  const datos = crearFixture();
   const ids = datos.personas.slice(0, 20).map((p) => String(p.id)).filter((id) => id.length > 6);
   expect(ids.length).toBeGreaterThan(5);
   // en la CI, la clave secreta del Supabase local (la usa el importador) está en el entorno del build

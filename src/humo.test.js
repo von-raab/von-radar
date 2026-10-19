@@ -3,13 +3,7 @@
 // módulo, en src/calculo/ y src/ui/.
 // Las aserciones comparan números y booleanos: si fallan, el log no muestra datos de nadie.
 import { test, expect } from 'vitest';
-import datos from './datos/datos.json';
 import { KAL } from './ui/kal.js';
-
-test('los datos traen las 6.513 personas que anuncia su meta', () => {
-  expect(datos.meta.n_personas).toBe(6513);
-  expect(datos.personas.length).toBe(datos.meta.n_personas);
-});
 
 test('las 13 poses de Kal.AI son imágenes webp incrustadas', () => {
   expect(Object.keys(KAL).length).toBe(13);
