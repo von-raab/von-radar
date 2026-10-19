@@ -4,6 +4,7 @@
 // El rol se lee de `miembros` (nunca de user_metadata, que el propio usuario puede cambiar). La UI lo
 // usa solo para ocultar lo que el rol no permite; la seguridad de verdad la pone la RLS de la base.
 import { supabase } from './cliente.js';
+import { emailDeUsuario } from '../calculo/usuario.js';
 
 /** Lo mismo que exige Supabase Auth (config.toml y dashboard): 10 o más, con minúsculas, mayúsculas y dígitos. */
 export const CLAVE_MINIMA = 10;
@@ -50,7 +51,7 @@ export const sesionActual = async () => {
  * @returns {Promise<{ok: true, sesion: any} | {ok: false, mensaje: string}>}
  */
 export const entrar = async (email, clave) => {
-  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: clave });
+  const { data, error } = await supabase.auth.signInWithPassword({ email: emailDeUsuario(email), password: clave });
   if (error || !data.session) return { ok: false, mensaje: mensajeDe(error, 'entrar') };
   return { ok: true, sesion: data.session };
 };
@@ -61,7 +62,7 @@ export const entrar = async (email, clave) => {
  * @param {string} email
  */
 export const pedirRestablecer = async email => {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+  const { error } = await supabase.auth.resetPasswordForEmail(emailDeUsuario(email), {
     redirectTo: location.origin + location.pathname,
   });
   return error ? { ok: false, mensaje: mensajeDe(error, 'restablecer') } : { ok: true };
