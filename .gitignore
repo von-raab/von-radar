@@ -6,3 +6,10 @@ dist-test/
 .env
 .env.*
 !.env.example
+
+# S23: nunca versionar archivos de datos (los reales viven fuera del repo; ruta en IMPORTADOR_ARCHIVO del .env)
+*.xlsx
+*.xlsm
+*.xls
+datos.json
+src/datos/*.json

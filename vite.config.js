@@ -10,9 +10,6 @@ import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 // propio archivo.
 
 export default defineConfig(({ mode }) => ({
-  // Solo el test de humo de Vitest importa src/datos/datos.json (el importador lo lee con fs): sin esto Vite
-  // lo convertiría en ~180.000 líneas de objetos literales.
-  json: { stringify: true, namedExports: false },
   build: {
     outDir: mode === 'test' ? 'dist-test' : 'dist',
     // Sin minificar, tampoco en producción: los E2E corren contra el build de test, así que el

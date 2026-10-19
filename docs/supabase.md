@@ -258,7 +258,7 @@ Después de agregarlas, vuelve a desplegar (Vite las lee al armar). Sin ellas el
 
 ## Cargar los datos: el importador (S17)
 
-`importador/` carga a Supabase los datos que hoy viven en `src/datos/datos.json`: las mismas **6.504 personas** que muestra
+`importador/` carga a Supabase los datos del JSON de origen (desde S23 fuera del repo): las mismas **6.504 personas** que muestra
 la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) y todo lo que cuelga de ellas. Corre en
 **tu máquina**, con la clave secreta del proyecto: nunca en el navegador y nunca en un PR.
 
@@ -273,6 +273,7 @@ Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba
    ```bash
    SUPABASE_URL=https://<ref>.supabase.co     # o deja VITE_SUPABASE_URL: es la misma URL
    SUPABASE_SECRET_KEY=sb_secret_…
+   IMPORTADOR_ARCHIVO=/ruta/fuera/del/repo/datos.json   # obligatoria desde S23: el JSON ya no está en el repo
    ```
 
 3. **Mira qué haría, sin escribir nada:**
@@ -306,12 +307,22 @@ Lo único que el importador imprime son **conteos**. Si algo falla, el error tra
 tabla o de la restricción, nunca datos de las filas. Un error inesperado muestra solo su tipo; `--depurar` imprime el
 detalle técnico (puede traer datos: no lo pegues en un PR).
 
+### Respaldo y datos fuera del repo (S23)
+
+`src/datos/datos.json` ya no existe en el repo. Pasos del usuario, antes de la parte 2 de S23 (reescribir el historial):
+
+1. **Respaldo cifrado fuera del repo** del JSON de origen y de los exports (xlsx) de Lefty, en el lugar que defina el
+   usuario (por ejemplo, un volumen cifrado o un gestor de contraseñas con adjuntos). Hazlo tú: ni Claude ni la CI lo hacen.
+2. Deja el JSON en una carpeta **fuera del repo** y apunta `IMPORTADOR_ARCHIVO` a ella en el `.env`.
+3. La CI (job `datos-personales`, `scripts/chequeo-datos.js`) falla si se versiona un `*.xlsx`, un `datos.json`, un
+   RUT chileno o un correo fuera de `@vonraab.com` y de los dominios de ejemplo. `.gitignore` también los excluye.
+
 ### Opciones, variables y códigos de salida
 
 | Opción | Qué hace |
 |---|---|
 | `--dry-run` | Cuenta qué crearía, actualizaría y dejaría igual en cada tabla. No escribe nada |
-| `--archivo <ruta>` | Otro JSON con la misma forma. Por defecto, `IMPORTADOR_ARCHIVO` del `.env` o `src/datos/datos.json` |
+| `--archivo <ruta>` | JSON con la forma `{meta, personas}`. Si no se pasa, `IMPORTADOR_ARCHIVO` del `.env`; sin ninguna de las dos, el importador se detiene |
 | `--sin-cambios` | Sale con error si había algo que crear o actualizar: es la prueba de idempotencia |
 | `--fuente <json\|lefty\|lefty-fotos>` | `json` por defecto. `lefty` todavía no está implementada (ver más abajo). `lefty-fotos` carga las fotos de perfil (S24, ver más abajo) |
 | `--limite N` · `--reemplazar` | Solo con `lefty-fotos`: procesar como mucho N fotos, y sobrescribir también las que ya hay |
@@ -321,7 +332,7 @@ detalle técnico (puede traer datos: no lo pegues en un PR).
 |---|---|
 | `SUPABASE_URL` | URL del proyecto. Si falta, se usa `VITE_SUPABASE_URL` |
 | `SUPABASE_SECRET_KEY` | La clave secreta (`sb_secret_…`; también sirve la `service_role` legacy). Se rechaza una clave publicable |
-| `IMPORTADOR_ARCHIVO` | Ruta del JSON si no es `src/datos/datos.json` (S23 lo saca del repo) |
+| `IMPORTADOR_ARCHIVO` | Ruta del JSON de datos, fuera del repo. Obligatoria (salvo `--archivo`) |
 | `LEFTY_EXPORT` | Ruta del export de Lefty (xlsx o csv) con la foto de perfil, solo para `lefty-fotos` (S24) |
 
 Códigos de salida: `0` bien · `1` falló la carga, la verificación no cuadra o hay un choque con trabajo del equipo · `2`
