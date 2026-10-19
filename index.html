@@ -25,8 +25,8 @@
 
     <form id="accEntrar" class="accp" novalidate hidden>
       <h1>Radar Von-Raab</h1>
-      <p>Entra con el correo y la contraseña que te dio el admin.</p>
-      <label>Correo<input id="accEmail" type="email" autocomplete="username" inputmode="email" required></label>
+      <p>Entra con el usuario (o el correo) y la contraseña que te dio el admin.</p>
+      <label>Usuario o correo<input id="accEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
       <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
       <button class="pbtn" id="accEntrarBtn" type="submit">Entrar</button>
@@ -36,7 +36,7 @@
     <form id="accOlvido" class="accp" novalidate hidden>
       <h1>Recuperar la contraseña</h1>
       <p>Te mandamos un enlace para elegir una contraseña nueva.</p>
-      <label>Correo<input id="accOlvidoEmail" type="email" autocomplete="username" inputmode="email" required></label>
+      <label>Usuario o correo<input id="accOlvidoEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <p class="accmsg" id="accOlvidoMsg" role="status" hidden></p>
       <button class="pbtn" id="accOlvidoBtn" type="submit">Enviar el enlace</button>
       <button class="enlace" id="accVolver" type="button">Volver a entrar</button>

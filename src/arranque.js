@@ -106,7 +106,7 @@ el('accEntrar').addEventListener('submit', async e => {
   e.preventDefault();
   aviso('accEntrarMsg', '');
   const email = el('accEmail').value, clave = el('accClave').value;
-  if (!email.trim() || !clave) return aviso('accEntrarMsg', 'Escribe tu correo y tu contraseña.');
+  if (!email.trim() || !clave) return aviso('accEntrarMsg', 'Escribe tu usuario y tu contraseña.');
   const r = await ocupado(el('accEntrarBtn'), () => entrar(email, clave));
   if (!r.ok) return aviso('accEntrarMsg', r.mensaje);
   el('accClave').value = '';
@@ -123,7 +123,7 @@ el('accVolver').addEventListener('click', () => { aviso('accEntrarMsg', ''); mos
 el('accOlvido').addEventListener('submit', async e => {
   e.preventDefault();
   const email = el('accOlvidoEmail').value;
-  if (!email.trim()) return aviso('accOlvidoMsg', 'Escribe el correo de tu cuenta.');
+  if (!email.trim()) return aviso('accOlvidoMsg', 'Escribe tu usuario o el correo de tu cuenta.');
   const r = await ocupado(el('accOlvidoBtn'), () => pedirRestablecer(email));
   if (!r.ok) return aviso('accOlvidoMsg', r.mensaje);
   // Siempre la misma respuesta: no decimos si el correo tiene cuenta.
