@@ -4,13 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { bloquearRedExterna, ponerSesion } from './radar.mjs';
 
-// Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)") y sirve lo
-// mismo que Vercel: su outputDirectory (dist/, el build de producción de npm run build).
+// Servidor local que reproduce las cabeceras de vercel.json (solo la regla "/(.*)" que vale para todos los hosts)
+// y sirve lo mismo que Vercel: su outputDirectory (dist/, el build de producción de npm run build).
+// La CSP (S22) va en reglas aparte, según el host: la prueban scripts/cabeceras-vercel.test.js y s22-csp.spec.mjs.
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const CONFIG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8'));
 const PUBLICO = path.join(RAIZ, CONFIG.outputDirectory);
 const CABECERAS = Object.fromEntries(
-  CONFIG.headers.filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => [h.key, h.value]),
+  CONFIG.headers.filter((h) => h.source === '/(.*)' && !h.has && !h.missing)
+    .flatMap((h) => h.headers).map((h) => [h.key, h.value]),
 );
 // Desde S18 el build trae sus assets aparte: con nosniff, un .js sin su tipo no se ejecuta.
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
@@ -49,7 +51,6 @@ test('vercel.json define las 6 cabeceras con los valores pedidos', () => {
   expect(CABECERAS['Referrer-Policy']).toBe('no-referrer');
   expect(CABECERAS['X-Frame-Options']).toBe('DENY');
   for (const p of ['camera=()', 'microphone=()', 'geolocation=()']) expect(CABECERAS['Permissions-Policy']).toContain(p);
-  expect(CABECERAS['Content-Security-Policy']).toBeUndefined();
 });
 
 test('vercel.json salta el build cuando solo cambian docs o markdown', () => {
