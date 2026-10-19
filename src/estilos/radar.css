@@ -191,6 +191,16 @@ nav button[aria-selected="true"]{background:var(--vr);color:var(--negro)}
   nav button[aria-selected="true"] .lbl{display:none}
 }
 .hcta{margin-left:auto;display:flex;gap:7px;align-items:center}
+/* quién tiene la sesión: siempre a la vista en la barra; al clic abre el menú Más (donde está Salir) */
+.quien{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line2);
+  border-radius:100px;padding:3px 10px 3px 3px;cursor:pointer;color:var(--ink);max-width:220px}
+.quien:hover{border-color:var(--ink)}
+.quien .qini{width:26px;height:26px;border-radius:50%;background:var(--vr);color:var(--negro);display:grid;
+  place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;flex:none}
+.quien .qtxt{display:flex;flex-direction:column;line-height:1.05;min-width:0;text-align:left}
+.quien b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quien small{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+@media (max-width:700px){.quien .qtxt{display:none}.quien{padding:3px}}
 .tbtn{background:transparent;border:1px solid var(--line2);border-radius:7px;padding:6px 11px;
   cursor:pointer;color:var(--ink2);font-size:12.5px;font-weight:500;white-space:nowrap}
 .tbtn:hover{border-color:var(--ink);color:var(--ink)}

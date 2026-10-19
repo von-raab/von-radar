@@ -157,13 +157,14 @@ const cerrarMas = () => { $('menuMas').classList.remove('on');
   $('navMas').setAttribute('aria-expanded','false'); };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirExportar(); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirImportar(); };
+$('quien').onclick = e => { e.stopPropagation(); if (!$('menuMas').classList.contains('on')) $('navMas').click(); };
 $('navMas').onclick = e => { e.stopPropagation();
   const on = !$('menuMas').classList.contains('on');
   $('menuMas').classList.toggle('on', on);
   $('navMas').setAttribute('aria-expanded', String(on));
   sfx(on ? 'nav' : 'click'); };
 document.addEventListener('click', e => {
-  if (!e.target.closest('#menuMas') && !e.target.closest('#navMas')) cerrarMas(); });
+  if (!e.target.closest('#menuMas') && !e.target.closest('#navMas') && !e.target.closest('#quien')) cerrarMas(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMas(); });
 $('menuMas').addEventListener('click', e => {
   const b = e.target.closest('[data-ir]');
