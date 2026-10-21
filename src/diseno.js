@@ -62,3 +62,44 @@ export const montarAtajosB = irA => {
     if (b) irA(b.dataset.irB);
   });
 };
+
+/*
+ * En B de escritorio la barra lateral se pliega a una franja de íconos para dejarle el ancho al trabajo.
+ * Se recuerda en este aparato (radar_menu = 'plegado'). Atajo: Ctrl o ⌘ + \. En A el botón no se ve.
+ * Además, en B: "/" lleva al buscador de Creadores desde cualquier vista (como en las herramientas de
+ * marketing que el equipo ya usa), salvo que se esté escribiendo en un campo.
+ * @param {(vista: string) => unknown} irA
+ */
+export const montarBarraB = irA => {
+  const r = document.documentElement;
+  const boton = document.getElementById('bPlegar');
+  const leer = () => { try { return localStorage.getItem('radar_menu') === 'plegado'; } catch { return false; } };
+  const poner = plegado => {
+    if (plegado) r.dataset.menu = 'plegado'; else delete r.dataset.menu;
+    if (!boton) return;
+    const texto = plegado ? 'Mostrar el menú' : 'Ocultar el menú';
+    boton.setAttribute('aria-pressed', String(plegado));
+    boton.title = `${texto} (Ctrl + \\)`;
+    const l = boton.querySelector('.lbl'); if (l) l.textContent = texto;
+  };
+  // con la barra plegada las secciones quedan solo con su ícono: el nombre va como título al pasar el mouse
+  document.querySelectorAll('#navPrincipal button').forEach(b => {
+    const l = b.querySelector('.lbl'); if (l && !b.title) b.title = l.textContent.trim();
+  });
+  const alternar = () => {
+    const plegado = r.dataset.menu !== 'plegado';
+    try { localStorage.setItem('radar_menu', plegado ? 'plegado' : 'abierto'); } catch { /* dura hasta recargar */ }
+    poner(plegado);
+  };
+  poner(leer());
+  boton?.addEventListener('click', e => { e.stopPropagation(); alternar(); });
+  document.addEventListener('keydown', e => {
+    if (r.dataset.diseno !== 'b') return;
+    const escribiendo = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]');
+    if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); alternar(); return; }
+    if (e.key === '/' && !escribiendo && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      Promise.resolve(irA('busca')).then(() => document.getElementById('q')?.focus());
+    }
+  });
+};

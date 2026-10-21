@@ -561,3 +561,7 @@
 :root[data-diseno="b"] .bdg[data-b]{font-size:0;text-transform:none}
 :root[data-diseno="b"] .cbadges .bdg[data-b]::after,
 :root[data-diseno="b"] .bdg[data-b]::after{content:attr(data-b);font-size:12px;text-transform:none}
+/* la etiqueta nunca se corta: la cifra cede su espacio sobrante (en 5 columnas "Eng. decl." cabe justo) */
+:root[data-diseno="b"] .carta .cstats li{gap:4px}
+:root[data-diseno="b"] .carta .cstats li span[data-b]{flex:none;overflow:visible}
+:root[data-diseno="b"] .carta .cstats li span[data-b]::after{font-size:12px}

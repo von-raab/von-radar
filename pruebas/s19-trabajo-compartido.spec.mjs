@@ -217,5 +217,7 @@ test('en src/, localStorage solo aparece en el store de las preferencias del dis
   });
   recorrer(raiz);
   const con = archivos.filter(a => readFileSync(a, 'utf8').includes('localStorage')).map(a => path.relative(raiz, a));
-  expect(con).toEqual([path.join('ui', 'store.js')]);
+  // diseno.js (la prueba A/B del diseño) es la única excepción: corre en arranque.js antes del login, que no
+  // importa ui/, y solo guarda preferencias del aparato (la versión A|B, el menú plegado y el tema).
+  expect(con.sort()).toEqual(['diseno.js', path.join('ui', 'store.js')].sort());
 });

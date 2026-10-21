@@ -297,3 +297,69 @@
 /* ---------- avisos ---------- */
 :root[data-diseno="b"] .aviso{background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);color:var(--b-warn-ink);
   border-radius:var(--b-r-card);font-size:13.5px;line-height:1.5}
+
+/* ============================================================================================
+   Versión 2 · la barra lateral plegable (escritorio, desde 1100 px)
+   El botón de arriba (o Ctrl/⌘ + \) deja la barra en una franja de 64 px con solo los íconos, para darle
+   el ancho a las tablas y las grillas. El nombre de cada sección sigue ahí para los lectores de pantalla
+   y como título al pasar el mouse. Se recuerda en el aparato (src/diseno.js).
+   ============================================================================================ */
+:root[data-diseno="b"] .bplegar[hidden]{display:none!important}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .bplegar[hidden]{display:grid!important}
+  :root[data-diseno="b"] .bplegar{grid-column:3;grid-row:1;align-self:center;place-items:center;width:30px;height:30px;
+    padding:0;border:0;border-radius:var(--b-r-control);background:transparent;color:var(--b-muted);cursor:pointer}
+  :root[data-diseno="b"] .bplegar:hover{background:var(--b-raised);color:var(--b-text)}
+  :root[data-diseno="b"] .bplegar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+  :root[data-diseno="b"] .bplegar .lbl,
+  :root[data-diseno="b"][data-menu="plegado"] header nav button .lbl{position:absolute;width:1px;height:1px;
+    overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  :root[data-diseno="b"] header{grid-template-columns:28px minmax(0,1fr) 30px}
+
+  :root[data-diseno="b"][data-menu="plegado"]{--b-lateral:64px}
+  :root[data-diseno="b"][data-menu="plegado"] header{display:flex;flex-direction:column;align-items:center;
+    padding:16px 10px 14px;overflow-x:hidden}
+  :root[data-diseno="b"][data-menu="plegado"] header .vr{margin:0}
+  :root[data-diseno="b"][data-menu="plegado"] header .marca,
+  :root[data-diseno="b"][data-menu="plegado"] .bsecciones{display:none!important}
+  :root[data-diseno="b"][data-menu="plegado"] .bplegar{margin-top:10px;transform:scaleX(-1)}
+  :root[data-diseno="b"][data-menu="plegado"] header nav{margin-top:14px;width:100%;align-items:center}
+  :root[data-diseno="b"][data-menu="plegado"] header nav button{width:40px;height:40px;padding:0;justify-content:center}
+  :root[data-diseno="b"][data-menu="plegado"] header nav button svg{width:18px;height:18px}
+  /* sin los atajos de la barra, Despacho, Auditoría y Ajustes vuelven al menú Más */
+  :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child{display:block}
+  :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child + .mgrupo{border-top:1px solid var(--b-border);margin-top:4px}
+  /* el pie: Kal.AI y la sesión quedan en su ícono, A | B uno sobre otro, el guardado como un punto */
+  :root[data-diseno="b"][data-menu="plegado"] header .hcta{margin-top:auto;width:100%;align-items:center;padding-top:10px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .tut{width:40px;height:40px;min-height:40px;padding:0;font-size:0;gap:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .tut .pt{width:24px;height:24px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta #bLista{width:44px;padding:4px 2px;font-size:11px;line-height:1.15;
+    white-space:normal;min-height:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .abtest{width:auto;flex-direction:column;padding:2px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .abtest .ablbl{display:none}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .quien{width:auto;padding:4px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .quien .qtxt{display:none}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado:not(:empty){font-size:0;width:10px;height:10px;padding:0;
+    border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="sin-conexion"]{background:var(--b-warn-ink)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="error"]{background:var(--b-neg)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  /* el lienzo gana el ancho: las tablas y grillas pueden llegar a 1400 px */
+  :root[data-diseno="b"][data-menu="plegado"] main{max-width:1400px}
+}
+@media (min-width:1100px) and (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] header,
+  :root[data-diseno="b"] body:not(.bloqueado){transition:width .16s ease,padding-left .16s ease}
+}
+
+/* ---------- el menú Más en escritorio: el mismo ancho cómodo que en el celular, sin filas partidas ---------- */
+@media (min-width:1100px){
+  :root[data-diseno="b"] .menuw{width:360px}
+  :root[data-diseno="b"] .mit.fila{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  :root[data-diseno="b"] .mit.fila b{white-space:nowrap}
+  :root[data-diseno="b"] .mit.fila .val{margin:0;text-align:right}
+}
+/* con la barra plegada el buscador de Creadores sigue el mismo ancho que la grilla de abajo */
+@media (min-width:1100px){
+  :root[data-diseno="b"][data-menu="plegado"] #vBusca .hero{max-width:1400px}
+}

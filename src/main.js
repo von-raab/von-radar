@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { montarAtajosB } from './diseno.js';
+import { montarAtajosB, montarBarraB } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
@@ -148,6 +148,7 @@ const irA = async (v, quien) => {
 // que llama a este.
 fijarIrA(irA);
 montarAtajosB(irA);
+montarBarraB(irA);
 const navSfx = f => () => { sfx('nav'); f(); };
 $('navHome').onclick  = navSfx(() => irA('home'));
 $('navCamps').onclick = navSfx(() => irA('camps'));

@@ -53,3 +53,32 @@ test('en B se abren todas las vistas sin errores y sin desbordar la página, en 
   }
   expect(errores).toEqual([]);
 });
+
+test('en B la barra lateral se pliega con el botón o con Ctrl + \\, se recuerda, y "/" lleva al buscador', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno')) localStorage.setItem('radar_diseno', 'b'); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errores = await abrirRadar(page);
+  const html = page.locator('html');
+  const ancho = () => page.evaluate(() => document.querySelector('header').getBoundingClientRect().width);
+  expect(await ancho()).toBeGreaterThan(200);
+
+  await page.click('#bPlegar');
+  await expect(html).toHaveAttribute('data-menu', 'plegado');
+  await expect.poll(ancho).toBeLessThan(80);
+  await expect(page.locator('#bPlegar')).toHaveAttribute('aria-pressed', 'true');
+  // plegada, todas las secciones siguen ahí y se abren
+  await page.click('#navCamps');
+  await page.waitForSelector('#vCamps:not(.oculto)');
+
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await expect(html).toHaveAttribute('data-menu', 'plegado');
+
+  await page.keyboard.press('Control+\\');
+  await expect(html).not.toHaveAttribute('data-menu', /./);
+
+  await page.keyboard.press('/');
+  await page.waitForSelector('#vBusca:not(.oculto)');
+  await expect(page.locator('#q')).toBeFocused();
+  expect(errores).toEqual([]);
+});
