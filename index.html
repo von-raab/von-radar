@@ -131,6 +131,7 @@
   <div class="bsecciones" id="bSecciones" hidden>
     <button type="button" data-ir-b="desp">Seguimiento de despacho</button>
     <button type="button" data-ir-b="audit" data-solo-admin>Auditoría</button>
+    <button type="button" data-ir-b="efic" data-solo-admin>Eficiencia</button>
     <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
   </div>
   <div class="hcta">
@@ -567,6 +568,37 @@
     <div id="audUso"></div>
   </div>
   <div class="pie" id="pieAudit"></div>
+</main></div>
+
+<!-- ============ VISTA EFICIENCIA (S33: solo admin, solo en B; en A solo muestra el aviso) ============ -->
+<div id="vEfic" class="oculto" data-solo-admin><main>
+  <div class="titfila"><div>
+    <h1 class="tit1">Eficiencia</h1>
+    <p class="tit2">Cuánto usa el equipo el Radar, semana a semana, y cuánto se ha cargado a la base y con qué
+      recursos. Solo lo ve quien administra.</p>
+  </div><div class="campos" id="efControles"></div></div>
+  <div class="hgrid" id="efKpis"></div>
+  <div id="efSecciones" hidden>
+    <div class="campana">
+      <div class="chead"><h4>Uso por persona y semana</h4></div>
+      <div class="de">Cada columna es una semana (de lunes a domingo). Elige arriba qué cifra ver: sesiones, vistas,
+        campañas o propuestas creadas.</div>
+      <div id="efUso"></div>
+    </div>
+    <div class="campana">
+      <div class="chead"><h4>Cargas hechas</h4></div>
+      <div class="de">Cada corrida del importador: cuándo, desde qué fuente, cuántas filas y cuentas procesó, cuánto
+        tardó y si terminó bien.</div>
+      <div id="efCargas"></div>
+    </div>
+    <div class="campana">
+      <div class="chead"><h4>Recursos</h4></div>
+      <div class="de">Lo que costó cargar la base en el período. El costo del scraping se registra cuando exista
+        (fase 4).</div>
+      <div id="efRecursos"></div>
+    </div>
+  </div>
+  <div class="pie" id="pieEfic"></div>
 </main></div>
 
 <div id="vCfg" class="oculto"><main>
