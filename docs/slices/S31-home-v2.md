@@ -34,3 +34,15 @@ El equipo quiere abrir el Radar y ver lo propio: sus campañas y qué hacer. La 
 
 ## Riesgo de conflicto
 Medio con S32 (también toca el Home): S32 va después.
+
+## Notas de ejecución
+- "Tus campañas" toma `campanas.created_by = YO.id` (lo pone la base al crear); las cargadas por el importador no tienen
+  autor y no son de nadie. El estado sale de las fechas (`calculo/campanas.js`): **terminada** si `hasta` ya pasó,
+  **borrador** si todavía no empieza (sin `desde` o con uno futuro: S36 deja las fechas obligatorias), **en curso** si no.
+  El enlace de cada una lleva a la lista de Campañas con esa tarjeta a la vista (la vista de campaña propia es de S38).
+- El "+" va en la cabecera del Home (no flota) y es el único botón amarillo de la pantalla: el "Abrir" de "Seguir donde
+  quedaste" pasa a secundario en B. "Agregar creador" abre Creadores con el alta a mano ya abierta.
+- "Dónde rinde mejor cada seguidor" es `rendimientoHTML()` en `home.js` y lo comparten el Home de A y la pestaña
+  Rendimiento de Estadística en B (cuarta `.preg`, con `hidden` en `index.html`). Si se vuelve a A con esa pestaña
+  elegida, Estadística pasa a la primera pregunta.
+- Base `s30-cimientos-v2` (S30 aún no estaba en `main`): el PR apunta a `diseno-b`.

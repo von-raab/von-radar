@@ -261,6 +261,33 @@
 :root[data-diseno="b"] #vEst .preg.on{background:var(--b-am-100);border-color:var(--b-am-200)}
 :root[data-diseno="b"] #vEst .preg.on b{color:var(--b-am-tinta)}
 :root[data-diseno="b"] #vEst .preg.on span{color:var(--b-am-tinta)}
+/* la cuarta, Rendimiento (S31), solo existe en B: en index.html va con hidden. Las columnas, abajo ("en tablet y celular"). */
+:root[data-diseno="b"] #vEst .preg[hidden]{display:block!important}
+
+/* ---------- Rendimiento: dónde rinde mejor cada seguidor (S31, antes en el Home) ----------
+   Las dos medidas lado a lado cuando hay ancho: EMV por seguidor por categoría (con su conclusión debajo)
+   y EMV por pieza por red. El relleno de las barras es la serie de datos: el amarillo lleno. */
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbars > div:not([class]){display:none}
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbars > .de{margin-top:20px;padding:0 0 10px;font-size:13px;line-height:1.5;
+  color:var(--b-muted)}
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbar{grid-template-columns:minmax(0,132px) minmax(0,1fr) auto;min-height:30px;padding:0}
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbar .lb{min-width:0;gap:8px;color:var(--b-text)}
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbar .redlogo{flex:none;width:15px;height:15px;color:var(--b-muted)} /* .campana svg mide 100 % */
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbar .via{background:var(--b-active);border-radius:4px}
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbar .via i{background:var(--b-am);border-radius:4px}
+:root[data-diseno="b"] #vEst .campana.rendimiento .hbar .n{min-width:64px;color:var(--b-text)}
+:root[data-diseno="b"] #vEst .campana.rendimiento .nota.arriba12{margin-top:12px!important}
+@container est (min-width:840px){
+  :root[data-diseno="b"] #vEst .campana.rendimiento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:48px;grid-auto-flow:row dense;align-content:start}
+  :root[data-diseno="b"] #vEst .campana.rendimiento > .chead{grid-column:1 / -1;grid-row:1}
+  :root[data-diseno="b"] #vEst .campana.rendimiento > .de,
+  :root[data-diseno="b"] #vEst .campana.rendimiento .hbars > :is(.hbar,.nota){grid-column:1}
+  :root[data-diseno="b"] #vEst .campana.rendimiento .hbars{display:contents}
+  :root[data-diseno="b"] #vEst .campana.rendimiento .hbars > .de,
+  :root[data-diseno="b"] #vEst .campana.rendimiento .hbars > .de ~ .hbar{grid-column:2}
+  :root[data-diseno="b"] #vEst .campana.rendimiento .hbars > .de{margin-top:0}
+}
 
 /* ---------- los filtros de la pregunta elegida ----------
    En fila, con su ancho natural: en A el primero pedía 280 px dentro de una columna de 168 y se
@@ -450,8 +477,12 @@
 :root[data-diseno="b"] #vEst .campana .aviso{margin-top:16px;padding:12px 14px}
 
 /* ---------- Estadística en tablet y celular ---------- */
+/* las cuatro preguntas (S31): dos por fila en tablet, las cuatro en una fila desde 1100 px */
 @media (min-width:700px){
-  :root[data-diseno="b"] #vEst .preguntas{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root[data-diseno="b"] #vEst .preguntas{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1100px){
+  :root[data-diseno="b"] #vEst .preguntas{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:699.98px){
   /* las preguntas se deslizan de lado dentro de su fila, nunca la página */
