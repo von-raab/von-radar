@@ -160,8 +160,8 @@ test('en B la ciudad se elige en un desplegable buscable con el teclado, y los n
   expect(await calzan()).toBe(await cuantos(''));
   await combo.click();
   await expect(combo).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#fCiudadIn-lista [role="option"]').first()).toHaveText('Todas');
-  // escribir filtra sin acentos ni mayúsculas; flecha abajo + Enter elige
+  // escribir filtra sin acentos ni mayúsculas; flecha abajo + Enter elige. Desde S37 la ciudad elegida
+  // queda como chip (se pueden sumar varias) y el campo vuelve a quedar vacío para la siguiente
   await page.keyboard.type('CIUDAD');
   const n = await page.locator('#fCiudadIn-lista [role="option"]').count();
   expect(n).toBeGreaterThan(0);
@@ -169,15 +169,19 @@ test('en B la ciudad se elige en un desplegable buscable con el teclado, y los n
   await expect(combo).toHaveAttribute('aria-activedescendant', 'fCiudadIn-o0');
   await page.keyboard.press('Enter');
   await expect(combo).toHaveAttribute('aria-expanded', 'false');
-  await expect(combo).toHaveValue(/^Ciudad/);
-  expect(await calzan()).toBe(await cuantos(await combo.inputValue()));
-  // Escape vuelve a lo elegido; lo que no calza con nada tampoco cambia la elección
-  const elegida = await combo.inputValue();
+  await expect(combo).toHaveValue('');
+  await expect(page.locator('#fCiudadChips .kw')).toHaveCount(1);
+  const elegida = await page.locator('#fCiudadChips .kw').evaluate(k => k.firstChild.textContent);
+  expect(elegida).toMatch(/^Ciudad/);
+  expect(await calzan()).toBe(await cuantos(elegida));
+  // Escape borra lo escrito; lo que no calza con nada no cambia la elección
   await combo.click();
   await page.keyboard.type('zzz');
   await expect(page.locator('#fCiudadIn-lista .cbx-nada')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(combo).toHaveValue(elegida);
+  await expect(combo).toHaveValue('');
+  await expect(page.locator('#fCiudadChips .kw')).toHaveCount(1);
+  expect(await calzan()).toBe(await cuantos(elegida));
   expect(await enRadar(page, () => $('fCiudad').value)).toBe('');     // el select de A no se toca en B
 
   const cortados = await page.$$eval('#sug .sugrow .nm b', bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).length);

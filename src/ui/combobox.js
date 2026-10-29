@@ -82,6 +82,9 @@ export const teclaCombobox = ({ abierto, activo, n }, tecla) => {
  * @property {string} [placeholder]
  * @property {boolean} [libre] modo keywords: lo escrito vale aunque no esté en la lista, y al elegir
  *   el campo queda vacío para la siguiente
+ * @property {boolean} [soloLista] con `libre` (S37, las ciudades del paso 2): el campo se vacía al
+ *   elegir, pero solo valen las opciones de la lista; Enter con texto que no calza exacto elige la
+ *   primera que se ve, y si no se ve ninguna no agrega nada
  * @property {(valor: string, opcion: Opcion | null) => void} [alElegir] se llama al elegir una opción
  *   (o, en modo libre, al confirmar lo escrito, con opcion null)
  * @property {(texto: string) => void} [alBorrarAtras] modo libre: Backspace con el campo vacío
@@ -110,7 +113,7 @@ export const combobox = (cont, o) => {
   const pintarLista = () => {
     lista.innerHTML = ver.length ? ver.map((x, i) => `<li id="${esc(o.id)}-o${i}" role="option" class="cbx-op${
       i === activo ? ' activo' : ''}" aria-selected="${x.v === valor && !o.libre}" data-i="${i}">${esc(x.l)}</li>`).join('')
-      : `<li class="cbx-nada" role="presentation">${o.libre && input.value.trim()
+      : `<li class="cbx-nada" role="presentation">${o.libre && !o.soloLista && input.value.trim()
         ? `Enter agrega "${esc(input.value.trim())}"` : esc(o.nada || 'Nada calza con eso')}</li>`;
     input.setAttribute('aria-activedescendant', activo >= 0 ? `${o.id}-o${activo}` : '');
     lista.querySelector('.activo')?.scrollIntoView?.({ block: 'nearest' });
@@ -136,6 +139,7 @@ export const combobox = (cont, o) => {
     const t = input.value.trim();
     const igual = opciones.find(x => sinAc(x.l) === sinAc(t));
     if (igual) return elegir(igual);
+    if (o.libre && o.soloLista) { if (t && abierto && ver.length) return elegir(ver[0]); cerrar(); input.value = ''; return; }
     if (o.libre) { cerrar(); input.value = ''; if (t) o.alElegir?.(t, null); return; }
     cerrar(); input.value = etiquetaDe(valor);
   };

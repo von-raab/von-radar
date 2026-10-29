@@ -1,0 +1,126 @@
+// Pegar handles en Crear campaña v2 (S37): separadores, @, links, repetidos, ambiguos y no
+// encontrados. Las personas son inventadas ("ana", "beto"…): nada sale de la base.
+import { describe, test, expect } from 'vitest';
+import { handleDeUrl, parsearHandles, indexarHandles, buscarHandle, resolverHandles } from './handles.js';
+
+// `cuentas` en extra es el usuario por red cuando difiere del de la persona (como en la base real).
+const persona = (id, u, redes = ['INSTA'], { seg = 1000, cuentas = {} } = {}) => ({
+  id, u, seg, redes, cuentas: redes.map(red => ({ red, u: cuentas[red] ?? u })),
+});
+const BASE = [
+  persona('p-ana', 'ana.perez', ['INSTA', 'TIK_TOK'], { seg: 50000 }),
+  persona('p-beto', 'beto', ['INSTA']),
+  persona('p-carla', 'carla_ok', ['TIK_TOK'], { cuentas: { TIK_TOK: 'carla.tk' } }),   // su usuario y el de TikTok difieren
+  persona('p-dani1', 'dani_01', ['INSTA']),
+  persona('p-dani2', 'dani_02', ['TIK_TOK'], { seg: 9000 }),
+  persona('p-dani3', 'dani_03', ['INSTA'], { seg: 20000 }),
+  persona('p-eli-ig', 'eli', ['INSTA']),
+  persona('p-eli-tk', 'eli_tk', ['TIK_TOK'], { cuentas: { TIK_TOK: 'eli' } }),           // "eli" también es otra persona en TikTok
+  persona('p-flor', 'flor.ana', ['INSTA']),
+];
+
+describe('handleDeUrl', () => {
+  test('perfiles de Instagram, TikTok, YouTube y X, con o sin www, con o sin /, con parámetros', () => {
+    expect(handleDeUrl('https://www.instagram.com/Ana.Perez/')).toEqual({ handle: 'ana.perez', red: 'INSTA' });
+    expect(handleDeUrl('https://instagram.com/ana.perez?hl=es')).toEqual({ handle: 'ana.perez', red: 'INSTA' });
+    expect(handleDeUrl('https://www.tiktok.com/@beto')).toEqual({ handle: 'beto', red: 'TIK_TOK' });
+    expect(handleDeUrl('https://www.tiktok.com/@beto/video/123')).toEqual({ handle: 'beto', red: 'TIK_TOK' });
+    expect(handleDeUrl('https://www.youtube.com/@canal-x')).toEqual({ handle: 'canal-x', red: 'YOUTUBE' });
+    expect(handleDeUrl('https://youtube.com/c/canal')).toEqual({ handle: 'canal', red: 'YOUTUBE' });
+    expect(handleDeUrl('https://x.com/beto')).toEqual({ handle: 'beto', red: 'TWEET' });
+    expect(handleDeUrl('https://twitter.com/beto/status/1')).toEqual({ handle: 'beto', red: 'TWEET' });
+  });
+  test('sin https:// igual se entiende', () => {
+    expect(handleDeUrl('instagram.com/ana.perez')).toEqual({ handle: 'ana.perez', red: 'INSTA' });
+    expect(handleDeUrl('www.tiktok.com/@beto')).toEqual({ handle: 'beto', red: 'TIK_TOK' });
+  });
+  test('una historia trae el usuario; una publicación o un reel no', () => {
+    expect(handleDeUrl('https://www.instagram.com/stories/ana.perez/123/')).toEqual({ handle: 'ana.perez', red: 'INSTA' });
+    expect(handleDeUrl('https://www.instagram.com/p/ABC123/')).toBeNull();
+    expect(handleDeUrl('https://www.instagram.com/reel/ABC123/')).toBeNull();
+    expect(handleDeUrl('https://www.youtube.com/watch?v=abc')).toBeNull();
+    expect(handleDeUrl('https://x.com/i/status/1')).toBeNull();
+  });
+  test('otro dominio o un texto que no es link: null', () => {
+    expect(handleDeUrl('https://example.com/ana')).toBeNull();
+    expect(handleDeUrl('@ana')).toBeNull();
+    expect(handleDeUrl('')).toBeNull();
+    expect(handleDeUrl('https://instagram.com/')).toBeNull();
+  });
+});
+
+describe('parsearHandles', () => {
+  test('líneas, comas, puntos y comas y espacios, con o sin @, en minúsculas y sin repetir', () => {
+    const l = parsearHandles(' @Ana.Perez, beto;  @beto\n\tCarla_OK  \n\n ana.perez/ ');
+    expect(l.map(h => h.handle)).toEqual(['ana.perez', 'beto', 'carla_ok']);
+    expect(l.every(h => h.red === null)).toBe(true);
+  });
+  test('los links dan el handle y la red; el mismo handle como @ y como link cuenta una vez', () => {
+    const l = parsearHandles('https://www.instagram.com/ana.perez/ @ana.perez https://www.tiktok.com/@beto');
+    expect(l).toEqual([
+      { crudo: 'https://www.instagram.com/ana.perez/', handle: 'ana.perez', red: 'INSTA' },
+      { crudo: 'https://www.tiktok.com/@beto', handle: 'beto', red: 'TIK_TOK' },
+    ]);
+  });
+  test('lo que envuelve al handle al copiarlo (paréntesis, comillas, dos puntos) no estorba', () => {
+    expect(parsearHandles('(@ana.perez) "beto": <carla_ok>').map(h => h.handle)).toEqual(['ana.perez', 'beto', 'carla_ok']);
+  });
+  test('lo que no es un handle queda en la lista igual, tal como vino, para decir que no está', () => {
+    const l = parsearHandles('@ana.perez Juanita');
+    expect(l.map(h => h.crudo)).toEqual(['@ana.perez', 'Juanita']);
+    expect(l[1].handle).toBe('juanita');
+  });
+  test('vacío o nulo: ninguno', () => {
+    expect(parsearHandles('')).toEqual([]);
+    expect(parsearHandles(null)).toEqual([]);
+    expect(parsearHandles(' , ,\n')).toEqual([]);
+  });
+});
+
+describe('buscarHandle', () => {
+  const indice = indexarHandles(BASE);
+  test('exacto y una sola persona: encontrado (por su usuario o por el de una de sus cuentas)', () => {
+    expect(buscarHandle('ana.perez', indice)).toMatchObject({ estado: 'encontrado', persona: { id: 'p-ana' } });
+    expect(buscarHandle('@ANA.PEREZ', indice)).toMatchObject({ estado: 'encontrado', persona: { id: 'p-ana' } });
+    expect(buscarHandle('carla.tk', indice)).toMatchObject({ estado: 'encontrado', persona: { id: 'p-carla' } });
+  });
+  test('exacto pero dos personas distintas (la misma cuenta en redes distintas): ambiguo, la de esa red primero', () => {
+    const r = buscarHandle('eli', indice, { red: 'TIK_TOK' });
+    expect(r.estado).toBe('ambiguo');
+    expect(r.estado === 'ambiguo' && r.candidatos.map(p => p.id)).toEqual(['p-eli-tk', 'p-eli-ig']);
+    const r2 = buscarHandle('eli', indice);
+    expect(r2.estado === 'ambiguo' && r2.candidatos.map(p => p.id)).toEqual(['p-eli-ig', 'p-eli-tk']);  // sin red: por seguidores (empate: el orden de la base)
+  });
+  test('sin exacto, parecido: el mismo usuario sin puntos ni guiones, o uno que empieza igual → ambiguo, de más a menos seguidores', () => {
+    expect(buscarHandle('ana_perez', indice)).toMatchObject({ estado: 'ambiguo', candidatos: [{ id: 'p-ana' }] });
+    const r = buscarHandle('dani_0', indice);
+    expect(r.estado === 'ambiguo' && r.candidatos.map(p => p.id)).toEqual(['p-dani3', 'p-dani2', 'p-dani1']);
+  });
+  test('nada parecido, un handle muy corto o parecido a demasiadas: no está', () => {
+    expect(buscarHandle('zoe', indice)).toEqual({ estado: 'no', parecidos: 0 });
+    expect(buscarHandle('dan', indice)).toEqual({ estado: 'no', parecidos: 0 });          // menos de 4 letras no busca por comienzo
+    expect(buscarHandle('dani_0', indice, { max: 2 })).toEqual({ estado: 'no', parecidos: 3 });
+    expect(buscarHandle('', indice)).toEqual({ estado: 'no', parecidos: 0 });
+  });
+});
+
+describe('resolverHandles', () => {
+  test('5 handles: 3 existen, 1 ambiguo, 1 no (y el repetido no cuenta dos veces)', () => {
+    const r = resolverHandles('@ana.perez, beto\nhttps://www.tiktok.com/@carla.tk dani_0 zoe @beto', BASE);
+    expect(r.total).toBe(5);
+    expect(r.encontrados.map(e => e.persona.id)).toEqual(['p-ana', 'p-beto', 'p-carla']);
+    expect(r.encontrados[2]).toMatchObject({ handle: 'carla.tk', red: 'TIK_TOK' });
+    expect(r.ambiguos).toHaveLength(1);
+    expect(r.ambiguos[0]).toMatchObject({ handle: 'dani_0' });
+    expect(r.ambiguos[0].candidatos).toHaveLength(3);
+    expect(r.no).toEqual([{ handle: 'zoe', crudo: 'zoe', red: null }]);
+  });
+  test('el usuario de Instagram y el de TikTok de la misma persona la encuentran una sola vez', () => {
+    const r = resolverHandles('carla_ok carla.tk', BASE);
+    expect(r.encontrados.map(e => e.persona.id)).toEqual(['p-carla']);
+    expect(r.total).toBe(2);
+  });
+  test('sin texto, nada', () => {
+    expect(resolverHandles('', BASE)).toEqual({ encontrados: [], ambiguos: [], no: [], total: 0 });
+  });
+});

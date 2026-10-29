@@ -342,14 +342,31 @@
   <section class="paso">
     <div class="ptit"><span class="pnum">2</span><h3>A quién invitamos</h3>
       <span class="h" id="sugC"></span></div>
+    <!-- S37, solo en B (hidden en A; lo muestra b/campanas.css): pegar una lista de cuentas. Los encontrados
+         entran a la campaña al tiro, los ambiguos se preguntan y los que no están quedan con "Agregar a mano"
+         (el alta de vistas/alta-editor.js). Lo pinta pegarHandles() (vistas/campanas.js, calculo/handles.js). -->
+    <div class="pegar" id="pegarB" hidden>
+      <label for="pegaIn">Pega una lista de cuentas</label>
+      <div class="pegafila">
+        <textarea id="pegaIn" rows="2" spellcheck="false"
+          placeholder="@usuaria, @otra… o links de Instagram y TikTok: una por línea, coma o espacio"></textarea>
+        <button class="pbtn sec" id="pegaBtn" type="button">Agregar a la campaña</button>
+      </div>
+      <div id="pegaRes" aria-live="polite"></div>
+    </div>
     <div class="campos" style="margin-bottom:16px">
+      <!-- S37, solo en B: el buscador va primero (la CSS de B lo ordena) -->
+      <div class="campo s37" hidden><label for="fBusca">Buscar una persona</label>
+        <input id="fBusca" type="search" placeholder="Nombre o usuario" autocomplete="off"></div>
       <div class="campo"><label for="fTramo">Categoría</label>
         <select id="fTramo"><option value="">Todas</option></select></div>
       <!-- en B (S36) la ciudad se elige en un desplegable buscable (#fCiudadB, ui/combobox.js) que escribe en
-           el select de siempre; A sigue con el select. S37 agrega acá sus filtros nuevos -->
+           el select de siempre; A sigue con el select. Desde S37 en B son varias ciudades (chips + el
+           desplegable) y los filtros nuevos van debajo con class="s37" -->
       <div class="campo"><label for="fCiudad" id="fCiudadLbl">Ciudad principal</label>
         <select id="fCiudad"><option value="">Todas</option></select>
         <div id="fCiudadB" hidden></div></div>
+      <!-- "Audiencia mujeres mínima" es de A: en B (S37) lo reemplaza el género de la audiencia y el CSS de B lo esconde -->
       <div class="campo"><label for="fMuj">Audiencia mujeres mínima</label>
         <select id="fMuj"><option value="0">Sin mínimo</option><option value="50">50%</option>
           <option value="60">60%</option><option value="70">70%</option>
@@ -363,6 +380,22 @@
           <option value="act">Ya trabajó con nosotros</option>
           <option value="nuevo">Nunca activado</option>
           <option value="ficha">Con ficha de envío lista</option></select></div>
+      <!-- S37, solo en B (hidden en A; lo muestra b/campanas.css): canje, género y edad de la audiencia,
+           personalidad. Definiciones en docs/PRD-v2-opcion-b.md §5; la lógica en calculo/invitados.js. -->
+      <div class="campo s37" hidden><label for="fCanjeMin">Canje mínimo (CLP)</label>
+        <input id="fCanjeMin" type="number" min="0" step="10000" placeholder="Sin mínimo"></div>
+      <div class="campo s37" hidden><label for="fCanjeMax">Canje máximo (CLP)</label>
+        <input id="fCanjeMax" type="number" min="0" step="10000" placeholder="Sin máximo"></div>
+      <div class="campo s37" hidden><label for="fGenero">Género de la audiencia</label>
+        <select id="fGenero"><option value="">Cualquiera</option>
+          <option value="muj">Mayoría mujeres</option>
+          <option value="hom">Mayoría hombres</option></select></div>
+      <div class="campo s37" hidden><label for="fEdadMin">Edad mínima de la audiencia</label>
+        <input id="fEdadMin" type="number" min="13" max="99" placeholder="Sin mínimo"></div>
+      <div class="campo s37" hidden><label for="fEdadMax">Edad máxima de la audiencia</label>
+        <input id="fEdadMax" type="number" min="13" max="99" placeholder="Sin máximo"></div>
+      <div class="campo s37" hidden><label for="fPersIn">Personalidad</label>
+        <div id="fPersB"></div></div>
     </div>
     <div class="sug" id="sug"></div>
   </section>

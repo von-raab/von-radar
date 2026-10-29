@@ -371,6 +371,111 @@
 :root[data-diseno="b"] #vCamp .fcont p.quien{margin:0 0 8px;font-size:13px;color:var(--b-muted)}
 :root[data-diseno="b"] #vCamp .fcont .quien b{font-size:inherit;white-space:normal;overflow:visible;color:var(--b-text)}
 
+/* ---------- A quién invitamos, v2 (S37) ----------
+   Arriba del todo, pegar una lista de cuentas: un campo de texto con el botón al lado y, debajo, lo
+   que pasó con cada una (entraron, hay que confirmar, no están). Los filtros nuevos van en la misma
+   grilla que los de siempre (van hidden en index.html: acá se muestran), el buscador primero y
+   "Audiencia mujeres mínima" fuera. */
+:root[data-diseno="b"] #vCamp #pegarB[hidden]{display:block!important;margin:0 0 20px;padding:16px;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vCamp #pegarB > label{display:block;margin-bottom:6px;font-family:var(--b-letra);font-size:13px;
+  font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .pegafila{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
+:root[data-diseno="b"] #vCamp #pegaIn{flex:1 1 320px;min-height:36px;padding:8px 10px;resize:vertical;font-family:var(--b-letra);
+  line-height:1.4}
+:root[data-diseno="b"] #vCamp #pegaBtn{min-height:36px;flex:none}
+:root[data-diseno="b"] #vCamp .pegasum{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .pegasum b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vCamp .pegaok{margin:10px 0 0;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .pegaok b{color:var(--b-text);font-weight:600}
+/* cada cuenta por confirmar o que no está: una fila con su pregunta y lo que se puede apretar */
+:root[data-diseno="b"] #vCamp .pegaq{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0;
+  padding:10px 0 0;border-top:1px solid var(--b-rule);font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .pegaq b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vCamp .pegaq .ph{flex:1 1 240px}
+:root[data-diseno="b"] #vCamp .pegaq .cands{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+:root[data-diseno="b"] #vCamp .pegaq .cands .tag{min-height:30px;white-space:normal;text-align:left}
+:root[data-diseno="b"] #vCamp .pegaq .pbtn.chico{min-height:30px}
+
+/* los filtros nuevos (hidden en A); el buscador va primero y el de mujeres se esconde */
+:root[data-diseno="b"] #vCamp .campo.s37[hidden]{display:flex!important}
+:root[data-diseno="b"] #vCamp .campo:has(#fBusca){order:-1}
+:root[data-diseno="b"] #vCamp .campo:has(#fMuj){display:none}
+:root[data-diseno="b"] #vCamp #fBusca{min-height:36px}
+:root[data-diseno="b"] #vCamp #fBusca::-webkit-search-cancel-button{cursor:pointer}
+/* las ciudades elegidas, como las keywords del brief: chips con ✕ y el campo para sumar otra */
+:root[data-diseno="b"] #vCamp #fCiudadB .kws{align-items:stretch}
+:root[data-diseno="b"] #vCamp #fCiudadB #fCiudadChips{display:contents}
+:root[data-diseno="b"] #vCamp #fCiudadB #fCiudadCombo{flex:1 1 120px;min-width:0}
+
+/* "Agregado": el botón queda en el tinte positivo, con su texto, y no responde al puntero */
+:root[data-diseno="b"] #vCamp .addb.ok{width:auto;padding:0 10px;background:var(--b-pos-bg);border-color:var(--b-pos-bg);
+  color:var(--b-pos-ink);font-size:12.5px;font-weight:600;cursor:default}
+:root[data-diseno="b"] #vCamp .addb.ok:hover{border-color:var(--b-pos-bg)}
+:root[data-diseno="b"] #vCamp .addb.ok:active{transform:none}
+:root[data-diseno="b"] #vCamp .sugrow.ya .nm b{color:var(--b-muted)}
+/* el nombre que vuela de la fila sugerida a "Creadores invitados" (lo mueve el JS; sin movimiento no se crea) */
+:root[data-diseno="b"] .vuela{position:fixed;z-index:60;pointer-events:none;padding:4px 10px;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-control);box-shadow:var(--b-flota);   /* taste-skill-ignore: flota sobre la página */
+  font-family:var(--b-letra);font-size:13.5px;font-weight:600;color:var(--b-text);white-space:nowrap;will-change:transform}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vCamp .invb tr.nueva td{animation:b-llego 1.4s ease-out}
+  @keyframes b-llego{0%{background:var(--b-am-100)}100%{background:transparent}}
+}
+
+/* la tabla de invitados en B: nombre y datos, las cuentas a seguir con su casilla, las piezas por
+   formato (un número chico por formato del brief), el canje y, al final, el lápiz y el quitar */
+:root[data-diseno="b"] #vCamp .selb{overflow-x:auto}
+:root[data-diseno="b"] #selBody .htab.invb{min-width:0;width:100%}
+:root[data-diseno="b"] #selBody .htab.invb tbody tr{cursor:auto}
+:root[data-diseno="b"] #selBody .htab.invb tbody tr:hover{background:transparent}
+:root[data-diseno="b"] #selBody .htab.invb th:first-child{width:auto}
+:root[data-diseno="b"] #selBody .htab.invb td{vertical-align:top;padding-top:10px;padding-bottom:10px}
+:root[data-diseno="b"] #selBody .htab.invb td.nombre{min-width:150px}
+:root[data-diseno="b"] #selBody .htab.invb .abrir{cursor:pointer}
+:root[data-diseno="b"] #selBody .htab.invb .abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+:root[data-diseno="b"] #selBody .htab.invb .dato{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] #selBody .htab.invb .rrss{display:flex;flex-wrap:wrap;gap:6px 12px}
+:root[data-diseno="b"] #selBody .htab.invb .rs{display:inline-flex;align-items:center;gap:5px;min-height:34px;font-size:13px;
+  color:var(--b-text);cursor:pointer;white-space:nowrap}
+:root[data-diseno="b"] #selBody .htab.invb .rs input{margin:0;width:15px;height:15px}
+:root[data-diseno="b"] #selBody .htab.invb .rs .redlogo{width:14px;height:14px;vertical-align:0}
+:root[data-diseno="b"] #selBody .htab.invb .pzs{display:flex;flex-wrap:wrap;gap:6px 10px}
+:root[data-diseno="b"] #selBody .htab.invb .pz{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--b-muted);
+  white-space:nowrap}
+:root[data-diseno="b"] #selBody .htab.invb .piezas{width:56px}
+:root[data-diseno="b"] #selBody .htab.invb .canje{width:112px;min-height:34px;padding:0 8px;text-align:right;
+  font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #selBody .htab.invb .acc{display:inline-flex;gap:6px}
+:root[data-diseno="b"] #vCamp .addb.lapiz{width:32px;height:32px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .addb.lapiz:hover{color:var(--b-text);border-color:var(--b-text)}
+/* en el celular cada invitado es una tarjeta: el nombre arriba; redes, piezas y canje en filas, con su
+   etiqueta; el lápiz y el quitar en la esquina */
+@media (max-width:640px){
+  :root[data-diseno="b"] #selBody .htab.invb{display:block}
+  :root[data-diseno="b"] #selBody .htab.invb thead{display:none}
+  :root[data-diseno="b"] #selBody .htab.invb tbody{display:block}
+  :root[data-diseno="b"] #selBody .htab.invb tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;
+    padding:12px 12px 12px 16px;border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #selBody .htab.invb tr:last-child{border-bottom:0}
+  :root[data-diseno="b"] #selBody .htab.invb td{display:block;padding:0;border:0;text-align:left;font-size:13.5px;
+    line-height:1.4;color:var(--b-text)}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(1){grid-column:1;grid-row:1}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(5){grid-column:2;grid-row:1}
+  /* las filas van explícitas: las reglas de la tabla de A en el celular (más arriba) ponen las tres en la fila 2 */
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(2){grid-column:1 / -1;grid-row:2}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3){grid-column:1 / -1;grid-row:3}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4){grid-column:1 / -1;grid-row:4}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(2){font-size:13px;line-height:1.4;color:var(--b-text)}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3)::before,
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::before{display:block;margin-bottom:4px;font-size:12.5px;color:var(--b-muted)}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3)::before{content:"Piezas"}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::before{content:"Canje (CLP)"}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3)::after,
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::after{content:none}
+  :root[data-diseno="b"] #selBody .htab.invb .canje{width:140px;text-align:left}
+}
+
 /* ============================================================================================
    Reportes
    ============================================================================================ */
@@ -462,6 +567,9 @@
   :root[data-diseno="b"] :is(#vCamps,#vCamp,#vRep) :is(.pbtn,.tag){min-height:40px}
   :root[data-diseno="b"] #vCamp .addb{width:40px;height:40px}
   :root[data-diseno="b"] #vCamp .addb.quitar{width:40px;height:40px}
+  :root[data-diseno="b"] #vCamp .addb.lapiz{width:40px;height:40px}
+  :root[data-diseno="b"] #vCamp #pegarB[hidden]{padding:12px}
+  :root[data-diseno="b"] #vCamp #pegaIn{min-height:40px}
   :root[data-diseno="b"] #vCamps .titfila .pbtn.grande{margin-left:0}
   :root[data-diseno="b"] #vCamp .titfila{padding-top:16px}
   :root[data-diseno="b"] #vCamp .sug{padding:4px}

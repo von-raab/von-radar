@@ -192,6 +192,22 @@ export const crearCampanas = async lista => {
   return pedir(supabase.from('campanas').insert(filasCampanas(lista)).select(COLUMNAS_CAMPANA));
 };
 
+/**
+ * Los invitados de una campaña armada en el Radar (S37, solo en B): una fila por persona en
+ * campana_creadores, con las piezas comprometidas y, en `extra`, las redes a seguir, las piezas por
+ * formato y el canje (calculo/invitados.js, extraInvitado). Se llama después de que la campaña quedó
+ * en la base (la fila la referencia). Lo que lee A no cambia: la campaña sigue siendo la misma fila
+ * de `campanas`; estas filas solo entran al historial de cada persona (adaptador, histDe) como
+ * "invitada, sin publicar", igual que las que trae el importador.
+ * @param {{campana_id: string, persona_id: string, piezas: number, extra: Record<string, any>}[]} filas
+ */
+export const crearCampanaCreadores = async filas => {
+  if (!filas.length) return [];
+  return pedir(supabase.from('campana_creadores').insert(filas.map(f => ({
+    campana_id: f.campana_id, persona_id: f.persona_id, piezas: f.piezas, activado: false, publico: false, extra: f.extra,
+  }))).select('campana_id, persona_id'));
+};
+
 /* ---------- propuestas ---------- */
 
 const COLUMNAS_PROPUESTA = 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by';
