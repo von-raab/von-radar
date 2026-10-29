@@ -64,6 +64,44 @@
 :root[data-diseno="b"] #vHome #hSub{margin:6px 0 0!important;font-size:14px!important;line-height:1.5;
   font-variant-numeric:tabular-nums}
 
+/* ---------- el banner de alertas (S32) ----------
+   Arriba de todo: una línea en un marco blanco con la alerta más urgente, el contador en rojo pálido y la
+   flecha; apretarla despliega la lista (filas de 44 px: el tipo, el texto, "Abrir campaña" y, en los pasos
+   manuales, "Marcar como hecho"). El rojo es solo para lo que pide una decisión: pasos vencidos y campañas
+   sin cerrar; lo que viene (termina, empieza) va en el ámbar de aviso. Sin alertas, una línea gris sin marco. */
+:root[data-diseno="b"] #vHome .halertas[hidden]{display:block!important}
+:root[data-diseno="b"] #vHome .halertas{margin:24px 0 0}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-cab:not(.cero)){background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-cab[aria-expanded="true"]){border-color:var(--b-control)}
+:root[data-diseno="b"] #vHome .hal-cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+  column-gap:10px;width:100%;min-height:40px;margin:0;padding:0 12px 0 16px;border:0;border-radius:var(--b-r-card);
+  background:transparent;color:var(--b-text);font:inherit;font-size:13.5px;line-height:1.4;text-align:left;cursor:pointer}
+:root[data-diseno="b"] #vHome .hal-cab:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vHome .hal-cab:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] #vHome .hal-cab.cero{grid-template-columns:minmax(0,1fr);min-height:0;padding:0;cursor:default;
+  color:var(--b-muted);font-size:13px}
+:root[data-diseno="b"] #vHome .hal-cab.cero:hover{background:transparent}
+:root[data-diseno="b"] #vHome .hal-pt{width:8px;height:8px;border-radius:50%;background:var(--b-neg)}
+:root[data-diseno="b"] #vHome .hal-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+:root[data-diseno="b"] #vHome .hal-n{border-radius:var(--b-r-chip);padding:1px 8px;font-size:12px;font-weight:600;line-height:1.6;
+  white-space:nowrap;background:var(--b-neg-bg);color:var(--b-neg-ink);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .hal-chev{color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hal-cab[aria-expanded="true"] .hal-chev{transform:rotate(180deg)}
+:root[data-diseno="b"] #vHome .hal-lista{border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #vHome .hal-lista[hidden]{display:none}
+:root[data-diseno="b"] #vHome .hal-it{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;column-gap:16px;
+  min-height:44px;padding:6px 12px 6px 16px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vHome .hal-it:first-child{border-top:0}
+:root[data-diseno="b"] #vHome .hal-tipo{justify-self:start;border-radius:var(--b-r-chip);padding:1px 8px;font-size:12px;font-weight:500;
+  line-height:1.6;white-space:nowrap;background:var(--b-warn-bg);color:var(--b-warn-ink)}
+:root[data-diseno="b"] #vHome .hal-it:is(.al-paso,.al-vencida) .hal-tipo{background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vHome .hal-det{font-size:13.5px;line-height:1.4;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hal-acc{display:flex;align-items:center;gap:6px 14px}
+:root[data-diseno="b"] #vHome .hal-acc .lnk{font-size:13px;font-weight:600;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] #vHome .hal-acc .lnk:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:2px}
+:root[data-diseno="b"] #vHome .hal-acc .pbtn.chico{min-height:30px;white-space:nowrap}
+
 /* ---------- tus campañas (S31) ----------
    Las que creó quien entró: una lista de filas de 48 px en un marco, con el estado (tinte pálido), el
    nombre y el cliente, el periodo y "Abrir". Vacía, conserva el marco: una línea punteada con la frase y
@@ -259,6 +297,14 @@
    plantillas en una tira que se desliza de lado dentro de su fila (la página nunca): una a la vez, y de la
    siguiente asoman 16 px en el borde, para que se note que hay más. */
 @media (max-width:700px){
+  :root[data-diseno="b"] #vHome .halertas{margin-top:16px}
+  :root[data-diseno="b"] #vHome .hal-cab{min-height:44px;padding:0 12px 0 14px}
+  :root[data-diseno="b"] #vHome .hal-cab.cero{min-height:0;padding:0}
+  :root[data-diseno="b"] #vHome .hal-txt{white-space:normal;padding:8px 0}
+  :root[data-diseno="b"] #vHome .hal-it{grid-template-columns:auto minmax(0,1fr);row-gap:6px;padding:10px 12px 10px 14px}
+  :root[data-diseno="b"] #vHome .hal-acc{grid-column:1 / -1;flex-wrap:wrap}
+  :root[data-diseno="b"] #vHome .hal-acc .pbtn.chico{min-height:40px}
+  :root[data-diseno="b"] #vHome .hal-acc .lnk{padding:10px 0}
   :root[data-diseno="b"] #vHome main > div:has(> h1){padding:24px 0 16px!important;column-gap:12px}
   :root[data-diseno="b"] #vHome main > div:has(> h1) > h1{font-size:28px!important}
   :root[data-diseno="b"] #vHome .hmasbtn{min-height:40px}
@@ -313,6 +359,7 @@
 
 /* ---------- movimiento: solo respuesta a lo que se toca ---------- */
 @media (prefers-reduced-motion:no-preference){
-  :root[data-diseno="b"] #vHome :is(.hfila,.hmia,.nfo,.noti-it .x,.rbar .ord .tag,.hmasmenu button){
+  :root[data-diseno="b"] #vHome :is(.hfila,.hmia,.nfo,.noti-it .x,.rbar .ord .tag,.hmasmenu button,.hal-cab){
     transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+  :root[data-diseno="b"] #vHome .hal-chev{transition:transform .15s ease}
 }

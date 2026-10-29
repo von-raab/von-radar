@@ -20,6 +20,7 @@ import { registrar } from '../datos/actividad.js';
 import { ciudadesTop } from './creadores.js';
 import { formCalc } from './mas.js';
 import { repCampana } from './reportes.js';
+import { pintarCalendarioCamps } from './alertas.js';
 
 /* ---------- crear campaña ---------- */
 export const SEL = new Map();          // id -> piezas
@@ -252,6 +253,7 @@ export const pintarCamps = () => {
     if (c && c.tipo === 'campana' && c.piezas) { irA('rep'); setTimeout(() => repCampana(c.id), 60); }
     else irA('busca');
   });
+  pintarCalendarioCamps();   // S32 (B): las pestañas Lista | Calendario; en A no cambia nada
 };
 
 // Los selectores y botones de Crear campaña y de la lista. main.js lo llama donde estaba este código.

@@ -20,6 +20,7 @@ import { carta, badges, render, primeraPagina } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
 import { abrirAlta } from './alta-editor.js';
+import { pintarAlertas, montarAlertas } from './alertas.js';
 
 /* ================= SEGUIR DONDE QUEDÉ (S19) =================
    Al entrar, lo último que esta persona guardó en la base: una propuesta de scouting o una campaña
@@ -61,6 +62,7 @@ const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-
 
 export const pintarHome = () => {
   const b = esB();
+  pintarAlertas();   // S32 (B): el banner de alertas arriba de todo
   pintarMias();
   pintarSeguir();
   const T = homeTot();
@@ -397,6 +399,7 @@ export const montarHome = () => {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && masAbierto()) { masMostrar(false); $('hMasBtn').focus(); }
   });
+  montarAlertas();   // S32: los clics del banner y del calendario, y la lectura de los pasos manuales
   acciones({
     // el "+" de la cabecera (B): Nueva campaña, Nueva propuesta y Agregar creador
     'mas-abrir': () => { sfx('click'); masMostrar(!masAbierto()); },
