@@ -17,7 +17,7 @@ todas ahí:
 |---|---|
 | `index.html` | Solo el esqueleto: `<head>` (fuentes de Google y `src/estilos/radar.css`), la pantalla de acceso `#acceso` (S18) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística, reportes, más. `<body class="bloqueado">` deja ver solo `#acceso` hasta que hay datos |
 | `src/arranque.js` | **La entrada (S18)**: login, "¿Olvidaste tu contraseña?", contraseña nueva, "No tienes acceso", la carga con progreso, error y "Reintentar", y "Salir". Con sesión, membresía y datos en memoria importa `main.js` (que queda en su propio archivo del build) |
-| `src/datos/` | **La única capa que habla con Supabase (S18)**. `cliente.js` (el único que importa supabase-js, lo exige ESLint; solo la publishable key), `sesion.js` (entrar, salir, recuperar, `miMembresia`), `cargar.js` (todas las tablas paginadas, todo o nada, 15 s), `adaptador.js` (filas → el `{meta, personas, trabajo, config}` de siempre, puro y con test), `memoria.js` (donde quedan los datos y quién entró hasta que `estado.js` los toma) y `trabajo.js` (S19: guarda el trabajo del equipo —altas, ediciones, personalidad, audiencia, campañas, propuestas— y lanza `ErrorGuardado` con su `tipo`; las propuestas se guardan con la versión leída), `config.js` (S20: `guardarConfig`, la fila única de `config_equipo` con la versión leída; solo admin) y `actividad.js` (S20: la cola de actividad —`registrar(tipo, {ids})`, envío en lote cada 30 s y al ocultar la pestaña, `vaciarActividad`, `actividadDeSesion`, `actividadTiempo`— y lo que lee Auditoría: `leerMiembros`, `leerActividad`) |
+| `src/datos/` | **La única capa que habla con Supabase (S18)**. `cliente.js` (el único que importa supabase-js, lo exige ESLint; solo la publishable key), `sesion.js` (entrar, salir, recuperar, `miMembresia`), `cargar.js` (todas las tablas paginadas, todo o nada, 15 s), `adaptador.js` (filas → el `{meta, personas, trabajo, config}` de siempre, puro y con test), `memoria.js` (donde quedan los datos y quién entró hasta que `estado.js` los toma) y `trabajo.js` (S19: guarda el trabajo del equipo —altas, ediciones, personalidad, audiencia, campañas, propuestas— y lanza `ErrorGuardado` con su `tipo`; las propuestas se guardan con la versión leída; desde S32 también los pasos manuales de cada campaña: `leerPasos`, `marcarPaso` y `crearPasos(campanaId, pasos)`, que usa S38), `config.js` (S20: `guardarConfig`, la fila única de `config_equipo` con la versión leída; solo admin) y `actividad.js` (S20: la cola de actividad —`registrar(tipo, {ids})`, envío en lote cada 30 s y al ocultar la pestaña, `vaciarActividad`, `actividadDeSesion`, `actividadTiempo`— y lo que lee Auditoría: `leerMiembros`, `leerActividad`) |
 | `src/main.js` | El arranque de las vistas, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada (~300 líneas), como **un módulo ES**. Importa de `estado.js`, `vistas/`, `calculo/` y `ui/`, y llama al `montar…()` de cada vista en el orden del arranque |
 | `src/estado.js` | El **estado compartido**, con exportaciones explícitas: `D` (JSON crudo), `M`, `B`, `P` (personas ya fusionadas), `PID` (índice por id), `CFG` (con `CFG_DEF`, `cfgGuardar`, `cfgRestablecer`…), `CONF` (S20: la configuración del equipo leída de `config_equipo`, con `configGuardar` y `esAdmin`), `F` (filtros de la búsqueda), `recalcER`, `fitER` (con su caché e `invalidarFitER`), `alcEsp`, `prepararPersona`, `agregarPersona` y las campañas (`cpsLeer`, `todasCampanas`, `estadoCamp`…). El comentario de arriba explica el patrón |
 | `src/vistas/` | Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla): `home.js`, `creadores.js` (búsqueda, grilla, `carta`, `badges`), `ficha.js`, `duelo.js` (comparar y el modal `#cmpw`, `cerrarDuelo`), `alta-editor.js`, `campanas.js` (lista y Crear campaña), `audiencia.js` (informe, `erBase`, `invalidarCachesER`), `estadistica.js` (`VARS`, `universo` con caché, `pintarEst`, el panel "?"), `scouting.js`, `reportes.js`, `mas.js` (configuración, fórmulas, glosario, auditoría, despacho y exportar datos) y `kalai.js` (tutorial y preguntas) |
@@ -35,6 +35,7 @@ todas ahí:
 | `scripts/cabeceras-vercel.js` | S22: lee `vercel.json` y da las cabeceras que Vercel le manda a un host (`cabecerasPara`) y las de `vite preview`, con la CSP apuntando al Supabase del build (`cabecerasDePreview`). Con su test de Vitest al lado |
 | `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/`, solo `datos/cliente.js` puede importar `@supabase/*`. En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
 | `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers; `sesiones.mjs` y `global-setup.mjs`, las sesiones de prueba por rol contra el Supabase local). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
+| `supabase/` | Migraciones (`migrations/`, con `npx supabase migration new <nombre>`), `seed.sql` sintético y pruebas pgTAP (`tests/database/`; corren en la CI, `.github/workflows/supabase.yml`). S32 agrega `campana_pasos` (los pasos manuales de cada campaña, con RLS para miembros y la firma de "hecho" puesta por la base) y su prueba `05_campana_pasos.test.sql` |
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -125,6 +126,26 @@ comentario de sección**, nunca solo por número de línea.
     DOM una sola vez no cambia al apretar A | B. `VERSION` ('1.0') es lo que se muestra en la app.
   - Cada slice de la v2 agrega sus E2E en `pruebas/` corriendo en B (`localStorage.radar_diseno = 'b'`), y los E2E
     existentes, que corren en A, siguen en verde. `pruebas/s30-cimientos-v2.spec.mjs` prueba el cambio A ↔ B.
+  - Ojo con `[hidden]`: `radar.css` lo pone en `display:none!important`, así que el CSS de B que muestra HTML fijo
+    de B lo pisa también con `!important` (`#hMas[hidden]`, `.preg[hidden]`, como ya hacía `#bSecciones`).
+  - **Home en B (S31):** el título "Home" y "Versión 1.0" (`VERSION`), sin flechas de demostración, "Tus campañas"
+    (`campanas.created_by = YO.id`; el estado por fechas sale de `calculo/campanas.js`) y el "+" de la cabecera
+    (Nueva campaña, Nueva propuesta, Agregar creador: `data-accion="mas-…"`). "Dónde rinde mejor cada seguidor" es
+    `rendimientoHTML()` de `home.js`: en A sigue en el Home y en B es la pestaña Rendimiento de Estadística
+    (`EST_MODO = 'rendimiento'`; al volver a A, `pintarEst` pasa a la primera pregunta).
+  - **Crear campaña en B (S36):** el brief pide plataformas y formatos (chips), fecha de inicio y de término
+    (obligatorias; `#cDesde/#cHasta`, hidden en A) y keywords (chips con sugerencias), con el estado en `BRIEF`
+    (`vistas/campanas.js`) y lo puro en `calculo/brief.js`. Lo que no es columna va a `campanas.extra`
+    (`plataformas[]`, `formatos[]`, `keywords[]`) y el adaptador lo vuelca en la campaña. El select de ciudad y el
+    campo de keywords son `combobox()` de `ui/combobox.js`.
+  - **Alertas y calendario en B (S32):** `#hAlertas` arriba del Home (hidden en A) trae la alerta más urgente y
+    "N alertas", desplegable con "Abrir campaña" y "Marcar como hecho" en los pasos manuales; lo pinta
+    `pintarAlertas()` (`vistas/alertas.js`) al principio de `pintarHome`. En Campañas, `#cpsPestanas` (Lista |
+    Calendario) y `#cpsCalendario` (hidden en A): `pintarCamps` llama al final a `pintarCalendarioCamps()`, que pone
+    `data-modo` en `#vCamps` y arma el mes con una grilla CSS propia (`b/campanas.css`), hoy marcado y las campañas
+    con alerta en rojo. Las reglas (≤ 3 días para empieza/termina, vencida sin cerrar, paso vencido sin marcar) están
+    en `calculo/alertas.js`; "hoy" es `hoyISO()`. Los pasos (`campana_pasos`) se leen aparte de la carga inicial, y
+    si la lectura falla el Home sigue sin alertas de pasos.
 
 ## Datos personales
 

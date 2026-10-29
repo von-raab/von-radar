@@ -34,3 +34,23 @@ El equipo necesita enterarse de lo que vence y de lo manual que quedó sin hacer
 
 ## Riesgo de conflicto
 Medio: toca el Home (después de S31) y lee lo que crea S38.
+
+## Notas de ejecución
+
+- Base: `s31-home-v2` con `s36-campana-brief-v2` encima (los PR de S30, S31 y S36 aún no estaban en `main`); el PR
+  apunta a `s31-home-v2`. La migración (`20261029161436_campana_pasos_v2.sql`) no se aplicó a la base real: los
+  pgTAP corren en la CI. Mientras la tabla no exista, el Home de B muestra las alertas de fechas y ninguna de pasos
+  (la lectura falla en silencio, con un `console.warn`).
+- `campana_pasos` lleva `id` propio, `created_at/updated_at` y la firma de "hecho" la pone la base: el cliente manda
+  cualquier `hecho_at` (o `null` para desmarcar) y un trigger deja `now()` y `auth.uid()`; un paso ya hecho no cambia
+  de firma. RLS y GRANT como `campana_creadores`. `01_estructura` y `03_acceso` suman la tabla a sus listas.
+- Lo puro quedó en dos módulos: `calculo/alertas.js` (las reglas y el orden: pasos vencidos, vencidas sin cerrar,
+  termina, empieza) y `calculo/calendario.js` (los días del mes y las barras recortadas al mes). "Cerrada" es una
+  campaña con resultados cargados (`piezas`) o con `cerrada: true` (S38 puede ponerlo en `extra`).
+- La vista nueva es `vistas/alertas.js`; `home.js` y `campanas.js` solo la llaman (una línea al principio de
+  `pintarHome`, una al final de `pintarCamps`). Las clases de tipo de alerta van con prefijo (`al-paso`…): `.paso`
+  ya es la sección de un paso del asistente.
+- Para S38: `crearPasos(campanaId, [{paso, vence, responsable}])` en `datos/trabajo.js` crea los pasos manuales
+  al poner en marcha la campaña; nacen pendientes y aparecen en el banner cuando vencen sin marcarse.
+- Las campañas de otros tests comparten la base: el E2E cuenta las alertas de su propia campaña, no el total.
+

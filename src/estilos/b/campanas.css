@@ -33,7 +33,7 @@
 :root[data-diseno="b"] #vCamp :is(.kpi,.vcarta){animation:none}
 :root[data-diseno="b"] #vCamp .pcard{transition:none}
 @media (prefers-reduced-motion:no-preference){
-  :root[data-diseno="b"] #vCamps .cpcard,
+  :root[data-diseno="b"] #vCamps :is(.cpcard,.cpstab,.cal-barra),
   :root[data-diseno="b"] #vCamp :is(.sugrow,.addb),
   :root[data-diseno="b"] #selBody tbody tr{transition:background-color .12s ease,border-color .12s ease,color .12s ease}
 }
@@ -90,6 +90,91 @@
   :root[data-diseno="b"] #vCamps .cpnums div{grid-column:span 2}
   :root[data-diseno="b"] #vCamps .cpnums div:nth-child(n+4){grid-column:span 3}
 }
+
+/* ---------- Lista | Calendario (S32) ----------
+   Dos pestañas de texto bajo el título: la elegida en tinta con la línea amarilla debajo. En Calendario se
+   esconden los filtros y la lista y aparece el mes. En A las pestañas no existen (hidden en index.html). */
+:root[data-diseno="b"] #vCamps .cpspestanas[hidden]{display:flex!important}
+:root[data-diseno="b"] #vCamps .cpspestanas{gap:20px;margin:0 0 16px;border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] #vCamps .cpstab{margin:0 0 -1px;padding:6px 2px 10px;border:0;border-bottom:2px solid transparent;
+  background:transparent;color:var(--b-muted);font:inherit;font-size:14px;font-weight:500;line-height:1.3;cursor:pointer}
+:root[data-diseno="b"] #vCamps .cpstab:hover{color:var(--b-text)}
+:root[data-diseno="b"] #vCamps .cpstab[aria-selected="true"]{color:var(--b-text);font-weight:600;border-bottom-color:var(--b-am)}
+:root[data-diseno="b"] #vCamps .cpstab:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] #vCamps[data-modo="calendario"] :is(#cpsFiltros,#cpsLista){display:none}
+:root[data-diseno="b"] #vCamps[data-modo="calendario"] #cpsCalendario[hidden]{display:block!important}
+
+/* ---------- el calendario del mes ----------
+   La pregunta: ¿qué campañas corren este mes y cuál pide atención? Las campañas bajan por la izquierda en una
+   columna fija; los días cruzan en columnas con una línea tenue cada uno y el fin de semana un tono más
+   oscuro; hoy es una línea de 1 px en amarillo con su fecha en tinta. Las barras miden 22 px con radio 4:
+   en curso con el tinte amarillo y un filo amarillo a la izquierda, por empezar con contorno punteado,
+   terminada en gris; con alerta, en rojo pálido con filo rojo y el punto rojo en el día del paso. */
+:root[data-diseno="b"] #vCamps .cal-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+:root[data-diseno="b"] #vCamps .cal-nav{min-width:32px;padding:0;font-size:18px;line-height:1}
+:root[data-diseno="b"] #vCamps .cal-mes{margin:0;min-width:150px;text-align:center;font-family:var(--b-letra);font-weight:600;
+  font-size:16px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vCamps .cal-mes::first-letter{text-transform:uppercase}
+:root[data-diseno="b"] #vCamps .cal-hoy:disabled{color:var(--b-faint);border-color:var(--b-border);cursor:default}
+:root[data-diseno="b"] #vCamps .cal-res{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamps .cal-res b{color:var(--b-neg-ink);font-weight:600}
+:root[data-diseno="b"] #vCamps .cal-ley{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;
+  font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamps .cal-ley i{display:inline-block;width:16px;height:10px;margin-right:5px;border-radius:3px;vertical-align:-1px}
+:root[data-diseno="b"] #vCamps .cal-ley i.en_curso{background:var(--b-am-100);border-left:2px solid var(--b-am)}
+:root[data-diseno="b"] #vCamps .cal-ley i.borrador{border:1px dashed var(--b-control)}
+:root[data-diseno="b"] #vCamps .cal-ley i.terminada{background:var(--b-active)}
+:root[data-diseno="b"] #vCamps .cal-ley i.alerta{background:var(--b-neg-bg);border-left:2px solid var(--b-neg)}
+
+:root[data-diseno="b"] #vCamps .cal-grilla{display:grid;grid-template-columns:200px repeat(var(--dias),minmax(26px,1fr));
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);overflow:auto;
+  font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCamps .cal-fila{display:contents}
+:root[data-diseno="b"] #vCamps .cal-enc > *{grid-row:1}
+:root[data-diseno="b"] #vCamps :is(.cal-esq,.cal-nom){grid-column:1;position:sticky;left:0;z-index:3;background:var(--b-surface)}
+:root[data-diseno="b"] #vCamps .cal-esq{padding:10px 16px 8px;font-size:12.5px;font-weight:500;color:var(--b-muted);
+  border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] #vCamps .cal-dia{grid-column:calc(var(--d) + 1);display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;gap:1px;padding:8px 0 6px;border-left:1px solid var(--b-rule);border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] #vCamps .cal-dia b{font-size:12.5px;font-weight:500;line-height:1.2;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamps .cal-dia span{font-size:10.5px;line-height:1.2;color:var(--b-faint)}
+:root[data-diseno="b"] #vCamps .cal-dia.finde{background:var(--b-raised)}
+:root[data-diseno="b"] #vCamps .cal-dia.hoy{border-left:1px solid var(--b-am)}
+:root[data-diseno="b"] #vCamps .cal-dia.hoy b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vCamps .cal-dia.hoy span{color:var(--b-text)}
+:root[data-diseno="b"] #vCamps .cal-nom{grid-row:var(--f);display:flex;flex-direction:column;justify-content:center;gap:1px;
+  min-width:0;padding:6px 16px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vCamps .cal-fila:nth-child(2) .cal-nom{border-top:0}
+:root[data-diseno="b"] #vCamps .cal-nom b{font-size:13px;font-weight:600;line-height:1.3;color:var(--b-text);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] #vCamps .cal-nom span{font-size:12px;line-height:1.3;color:var(--b-muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] #vCamps .cal-fila.alerta .cal-nom b{color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vCamps .cal-c{grid-row:var(--f);grid-column:calc(var(--d) + 1);min-height:44px;
+  border-left:1px solid var(--b-rule);border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vCamps .cal-fila:nth-child(2) .cal-c{border-top:0}
+:root[data-diseno="b"] #vCamps .cal-c.finde{background:var(--b-raised)}
+:root[data-diseno="b"] #vCamps .cal-c.hoy{border-left:1px solid var(--b-am)}
+:root[data-diseno="b"] #vCamps .cal-barra{grid-row:var(--f);grid-column:calc(var(--ini) + 1) / calc(var(--fin) + 2);z-index:1;
+  align-self:center;justify-self:stretch;min-width:0;height:22px;margin:0 3px;padding:0 8px;border:0;border-left:3px solid var(--b-am);
+  border-radius:4px;background:var(--b-am-100);color:var(--b-am-tinta);font:inherit;font-size:12px;font-weight:600;
+  line-height:22px;text-align:left;cursor:pointer}
+:root[data-diseno="b"] #vCamps .cal-barra span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] #vCamps .cal-barra.antes{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+:root[data-diseno="b"] #vCamps .cal-barra.despues{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+:root[data-diseno="b"] #vCamps .cal-barra.borrador{background:var(--b-surface);color:var(--b-muted);border:1px dashed var(--b-control);
+  line-height:20px}
+:root[data-diseno="b"] #vCamps .cal-barra.terminada{background:var(--b-active);color:var(--b-muted);border-left-color:var(--b-control)}
+:root[data-diseno="b"] #vCamps .cal-barra.alerta{background:var(--b-neg-bg);color:var(--b-neg-ink);border:0;border-left:3px solid var(--b-neg);
+  line-height:22px}
+:root[data-diseno="b"] #vCamps .cal-barra:hover{filter:brightness(.96)}
+:root[data-diseno="b"] #vCamps .cal-barra:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] #vCamps .cal-marca{grid-row:var(--f);grid-column:calc(var(--d) + 1);z-index:2;align-self:center;justify-self:center;
+  width:10px;height:10px;border-radius:50%;background:var(--b-neg);border:2px solid var(--b-surface);pointer-events:auto}
+:root[data-diseno="b"] #vCamps .cal-marca:not(.al-paso){background:var(--b-surface);border:2px solid var(--b-neg)}
+:root[data-diseno="b"] #vCamps .cal-vacia{grid-column:1 / -1;padding:28px 20px;text-align:center;font-size:13.5px;line-height:1.55;
+  color:var(--b-muted)}
+:root[data-diseno="b"] #vCamps .cal-nota{margin:12px 0 0;max-width:92ch}
 
 /* ============================================================================================
    Crear campaña: un asistente de cuatro pasos. El orden lo dan la posición (uno bajo otro, con una
@@ -571,6 +656,12 @@
   :root[data-diseno="b"] #vCamp #pegarB[hidden]{padding:12px}
   :root[data-diseno="b"] #vCamp #pegaIn{min-height:40px}
   :root[data-diseno="b"] #vCamps .titfila .pbtn.grande{margin-left:0}
+  /* el calendario (S32): la columna de nombres más angosta y los días a 30 px; se desliza de lado dentro del marco */
+  :root[data-diseno="b"] #vCamps :is(.cpstab,.tbtn){min-height:40px}
+  :root[data-diseno="b"] #vCamps .cal-ley{margin-left:0}
+  :root[data-diseno="b"] #vCamps .cal-grilla{grid-template-columns:128px repeat(var(--dias),30px)}
+  :root[data-diseno="b"] #vCamps .cal-nom{padding:6px 10px}
+  :root[data-diseno="b"] #vCamps .cal-esq{padding:10px 10px 8px}
   :root[data-diseno="b"] #vCamp .titfila{padding-top:16px}
   :root[data-diseno="b"] #vCamp .sug{padding:4px}
   :root[data-diseno="b"] #vCamp .sugrow{padding:10px 8px 10px 10px}
