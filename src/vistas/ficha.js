@@ -81,11 +81,22 @@ const contactoHTML = p => {
 };
 
 const ficha = document.getElementById('ficha'), ovl = document.getElementById('ovl');
+let ABIERTA = null;   // el id del creador que muestra la ficha mientras está abierta
+/** El id del creador de la ficha abierta, o null si está cerrada (S30: para reabrirla al cambiar A ↔ B). */
+export const fichaAbierta = () => ficha.classList.contains('on') ? ABIERTA : null;
 const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span>
   <span class="via"><i class="${top?'top':''}" style="width:${Math.min(100,(v||0)*100)}%"></i></span>
   <span class="val">${pf(v,1)}</span></div>`;
-export const abrir = id => {
+/**
+ * Abre la ficha del creador `id`. Con `repintar` (S30, al cambiar A ↔ B) solo vuelve a pintar la que
+ * ya está abierta: sin sonido, sin registrar actividad y sin mover su scroll.
+ * @param {string} id
+ * @param {{repintar?: boolean}} [opciones]
+ */
+export const abrir = (id, { repintar = false } = {}) => {
   const p = PID.get(id); if (!p) return;
+  ABIERTA = p.id;
+  const scroll = ficha.scrollTop;
   const e = p.edades || [], mx = Math.max(...e.map(v=>v||0), 0);
   const f = p.muj != null ? Math.round(p.muj*100) : null;
   ficha.innerHTML = `
@@ -227,8 +238,9 @@ export const abrir = id => {
       </div></details>
     </div>
   </div>`;
-  ficha.classList.add('on'); ovl.classList.add('on'); ficha.scrollTop = 0; sfx('abrir');
-  registrar('ficha', {persona_id: p.id});
+  ficha.classList.add('on'); ovl.classList.add('on');
+  if (repintar) ficha.scrollTop = scroll;
+  else { ficha.scrollTop = 0; sfx('abrir'); registrar('ficha', {persona_id: p.id}); }
   ficha.querySelector('#fc').onclick = cerrar;
   ficha.querySelector('#fanal').onclick = () => { cerrar(); irA('aud', p); };
   ficha.querySelector('#fedit').onclick = () => { cerrar(); abrirEditor(p.id); };
