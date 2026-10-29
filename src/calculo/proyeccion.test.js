@@ -72,6 +72,13 @@ describe('proyectar', () => {
     expect([r.cuentas, r.seg, r.imp]).toEqual([2, 15000, 5000]);
   });
 
+  test('con varias plataformas (S36, versión B) cuentan las cuentas de cualquiera de ellas', () => {
+    const r = proyectar(sel, pid, { redes: ['INSTA', 'YOUTUBE'], costo: 0 }, cfg, calc);
+    expect([r.cuentas, r.seg, r.imp]).toEqual([2, 15000, 5000]);
+    const todas = proyectar(sel, pid, { redes: [], costo: 0 }, cfg, calc);
+    expect([todas.cuentas, todas.seg]).toEqual([3, 35000]);
+  });
+
   test('el costo por creador del brief manda sobre el de la configuración', () => {
     expect(proyectar(sel, pid, { red: '', costo: 2000 }, cfg, calc).costoTot).toBe(5000);
   });

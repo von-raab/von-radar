@@ -302,13 +302,14 @@
   </div>
   <section class="paso">
     <div class="ptit"><span class="pnum">1</span><h3>El brief</h3>
-      <span class="h">Define qué campaña es y en qué red</span></div>
+      <span class="h" id="briefH">Define qué campaña es y en qué red</span></div>
     <div class="campos">
       <div class="campo"><label for="cNom">Nombre de la campaña</label>
         <input id="cNom" type="text" value="Lanzamiento Primavera"></div>
       <div class="campo"><label for="cCli">Cliente</label>
         <input id="cCli" type="text" value="Apivita"></div>
-      <div class="campo"><label for="cRed">Red</label>
+      <!-- "Red" es de A. En B (S36) lo reemplazan las plataformas de #briefB: el CSS de B lo esconde -->
+      <div class="campo" id="cRedCampo"><label for="cRed">Red</label>
         <select id="cRed">
           <option value="">Instagram y TikTok</option>
           <option value="INSTA">Solo Instagram</option>
@@ -319,6 +320,23 @@
       <div class="campo"><label for="cCosto">Costo por creador (CLP)</label>
         <input id="cCosto" type="number" min="0" step="10000" value="0"></div>
     </div>
+    <!-- S36, solo en B (hidden en A; lo muestra b/campanas.css): plataformas, formatos, fechas y keywords.
+         Las chips y el campo de keywords los pinta pintarBrief() (vistas/campanas.js) con esB().
+         Todo se guarda en campanas.desde/hasta y campanas.extra (plataformas, formatos, keywords). -->
+    <div class="campos brief-b" id="briefB" hidden>
+      <div class="campo ancho"><span class="lbl" id="cPlatLbl">Plataformas</span>
+        <div class="chips" id="cPlat" role="group" aria-labelledby="cPlatLbl"></div></div>
+      <div class="campo ancho"><span class="lbl" id="cFmtLbl">Formato de publicaciones</span>
+        <div class="chips" id="cFmt" role="group" aria-labelledby="cFmtLbl"></div></div>
+      <div class="campo"><label for="cDesde">Fecha de inicio</label>
+        <input id="cDesde" type="date" required></div>
+      <div class="campo"><label for="cHasta">Fecha de término</label>
+        <input id="cHasta" type="date" required></div>
+      <div class="campo entero"><label for="cKwIn">Keywords</label>
+        <div class="kws" id="cKws"><div class="chips" id="cKwChips"></div><div id="cKwCombo"></div></div>
+        <span class="ayuda">Escribe y aprieta Enter para crear una; las de otras campañas se sugieren solas.</span></div>
+    </div>
+    <p class="nota aviso-brief" id="briefAviso" role="alert" hidden></p>
   </section>
 
   <section class="paso">
@@ -327,8 +345,11 @@
     <div class="campos" style="margin-bottom:16px">
       <div class="campo"><label for="fTramo">Categoría</label>
         <select id="fTramo"><option value="">Todas</option></select></div>
-      <div class="campo"><label for="fCiudad">Ciudad principal</label>
-        <select id="fCiudad"><option value="">Todas</option></select></div>
+      <!-- en B (S36) la ciudad se elige en un desplegable buscable (#fCiudadB, ui/combobox.js) que escribe en
+           el select de siempre; A sigue con el select. S37 agrega acá sus filtros nuevos -->
+      <div class="campo"><label for="fCiudad" id="fCiudadLbl">Ciudad principal</label>
+        <select id="fCiudad"><option value="">Todas</option></select>
+        <div id="fCiudadB" hidden></div></div>
       <div class="campo"><label for="fMuj">Audiencia mujeres mínima</label>
         <select id="fMuj"><option value="0">Sin mínimo</option><option value="50">50%</option>
           <option value="60">60%</option><option value="70">70%</option>
