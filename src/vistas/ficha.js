@@ -1,6 +1,11 @@
 // La ficha de un creador: el panel que se abre con un clic en su plantilla o en su fila, con sus
 // números, su audiencia, sus publicaciones, su historial con nosotros y su contacto.
+// En B (S35): la personalidad va al comienzo con un "+" para una etiqueta propia, las cifras son las de la
+// plantilla v2 (sin publicaciones, tarifa declarada ni de dónde salió: el dato sigue en la base) y Contacto
+// muestra nombre, celular, mail, Instagram y TikTok, con copiar. A no cambia.
 import { esc, urlSegura, nf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esB } from '../ui/version.js';
+import { engPor100, engPor1000 } from '../calculo/plantilla.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -10,9 +15,9 @@ import { acciones } from '../ui/acciones.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { PID } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
-import { carta } from './creadores.js';
+import { carta, render } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
-import { persChips, abrirEditor } from './alta-editor.js';
+import { persChips, persAgregar, PERS_LARGO, abrirEditor } from './alta-editor.js';
 
 /* ================= FICHA ================= */
 export const CONT_CAMPOS = [
@@ -80,6 +85,98 @@ const contactoHTML = p => {
     </p>`;
 };
 
+/* ---------- lo que B pinta distinto (S35) ---------- */
+// Contacto en B: los cinco datos para escribirle. Instagram y TikTok salen de sus cuentas. Lo que falta es una raya.
+const CONT_B = [['nombre','Nombre'], ['telefono','Celular'], ['email','Mail'], ['INSTA','Instagram'], ['TIK_TOK','TikTok']];
+const contactoBValores = p => {
+  const c = p.contacto || {};
+  const cuenta = red => p.cuentas.find(x => x.red === red && x.u);
+  return { nombre: p.nom || c.nombre_ficha || null, telefono: c.telefono || null, email: c.email || null,
+    INSTA: cuenta('INSTA') || null, TIK_TOK: cuenta('TIK_TOK') || null };
+};
+const contactoBHTML = p => {
+  const v = contactoBValores(p);
+  const pinta = (k, x) => {
+    if (!x) return '<span class="svacio">—</span>';
+    if (k === 'email') return `<a href="mailto:${esc(x)}">${esc(x)}</a>`;
+    if (k === 'telefono') return `<a href="tel:${esc(String(x).replace(/[^0-9+]/g,''))}">${esc(x)}</a>`;
+    if (k === 'INSTA' || k === 'TIK_TOK') return x.link
+      ? `<a href="${esc(urlSegura(x.link))}" target="_blank" rel="noopener">@${esc(x.u)}</a>` : '@' + esc(x.u);
+    return esc(x);
+  };
+  const hay = Object.values(v).some(Boolean);
+  return `
+    <div class="cont contb">
+      ${CONT_B.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}
+    </div>
+    ${hay ? `<div class="fbtns" style="margin:12px 0 0">
+      <button class="pbtn sec" data-accion="copiar-contacto" data-copcont="${esc(p.id)}">Copiar los datos de contacto</button>
+    </div>` : ''}
+    <p class="nota" style="margin:12px 0 0">Son datos personales: esta página se comparte solo dentro de la agencia.
+      El resto de la ficha de envío (RUT, dirección) está en la base y se ve en la versión A.</p>`;
+};
+// El texto de "Copiar los datos de contacto" en B: solo los cinco, y solo los que hay.
+const contactoBTexto = p => {
+  const v = contactoBValores(p);
+  return [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
+    .concat(CONT_B.filter(([k]) => v[k]).map(([k,lbl]) =>
+      `${lbl}: ${k === 'INSTA' || k === 'TIK_TOK' ? '@' + v[k].u + (v[k].link ? ' · ' + v[k].link : '') : v[k]}`)).join('\n');
+};
+const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
+// Las cifras de A: las seis medidas y las seis de contexto (con tarifa declarada y de dónde salió).
+const cifrasA = p => `
+      <div class="stgrid">
+        <div class="st"><b>${nf(p.seg)}</b><span>seguidores ${flecha(tend(p,'seg'))}</span></div>
+        <div class="st"><b>${pf(p.er)}${p.er != null && !p.erOk ? '*' : ''}</b><span>engagement ${flecha(tend(p,'er'))}</span></div>
+        <div class="st"><b>${nf(p.likes)}</b><span>likes prom.</span></div>
+        <div class="st"><b>${nf(p.coms)}</b><span>coment. prom.</span></div>
+        <div class="st"><b>${nf(p.posts_tot)}</b><span>publicaciones</span></div>
+        <div class="st"><b>${clp(p.emv_hist)}</b><span>EMV con nosotros</span></div>
+      </div>
+
+      <div class="stgrid dos">
+        <div class="st"><b>${p.comuna ? esc(p.comuna) : '—'}</b><span>vive en</span></div>
+        <div class="st"><b>${p.contacto?.nicho ? esc(p.contacto.nicho) : '—'}</b><span>tipo de contenido</span></div>
+        <div class="st"><b>${p.contacto?.tarifa ? clpk(p.contacto.tarifa) : '—'}</b><span>tarifa declarada</span></div>
+        <div class="st"><b>${p.marcas?.length ? nf(p.marcas.length) : '—'}</b><span>marcas con las que publicó</span></div>
+        <div class="st"><b>${(p.ciudades?.[0]?.[0]) ? esc(p.ciudades[0][0]) : '—'}</b><span>audiencia principal</span></div>
+        <div class="st"><b>${p.contacto?.origen ? esc(p.contacto.origen) : '—'}</b><span>de dónde salió</span></div>
+      </div>`;
+// Las de B (S35): el engagement como en la plantilla v2 (Eng/100 y Eng/1000, calculo/plantilla.js) en el lugar
+// de "engagement" y "publicaciones", y abajo cuatro de contexto: sin tarifa declarada ni de dónde salió.
+const cifrasB = p => {
+  const lupa = p.er != null && !p.erOk ? '*' : '';
+  return `
+      <div class="stgrid">
+        <div class="st"><b>${nf(p.seg)}</b><span>seguidores ${flecha(tend(p,'seg'))}</span></div>
+        <div class="st"><b>${d1(engPor100(p))}${lupa}</b><span>Eng/100${p.er_decl ? ' declarado' : ''} ${flecha(tend(p,'er'))}</span></div>
+        <div class="st"><b>${d1(engPor1000(p))}${lupa}</b><span>Eng/1000</span></div>
+        <div class="st"><b>${nf(p.likes)}</b><span>likes prom.</span></div>
+        <div class="st"><b>${nf(p.coms)}</b><span>coment. prom.</span></div>
+        <div class="st"><b>${clp(p.emv_hist)}</b><span>EMV con nosotros</span></div>
+      </div>
+
+      <div class="stgrid dos cuatro">
+        <div class="st"><b>${p.comuna ? esc(p.comuna) : '—'}</b><span>vive en</span></div>
+        <div class="st"><b>${p.contacto?.nicho ? esc(p.contacto.nicho) : '—'}</b><span>tipo de contenido</span></div>
+        <div class="st"><b>${p.marcas?.length ? nf(p.marcas.length) : '—'}</b><span>marcas con las que publicó</span></div>
+        <div class="st"><b>${(p.ciudades?.[0]?.[0]) ? esc(p.ciudades[0][0]) : '—'}</b><span>audiencia principal</span></div>
+      </div>`;
+};
+// La personalidad en B (S35): va al comienzo (el CSS de B la ordena), con el "+" y el campo para una etiqueta propia.
+const persB = p => `
+      <div class="perswrap persb">
+        <span class="eyebrow">Personalidad</span>
+        <p class="nota" style="margin:4px 0 8px">Lo pone el equipo, que es quien conoce al creador: marca las que
+          apliquen o agrega una propia con el +.</p>
+        ${persChips(p, true, { propias: true })}
+        <form class="persnueva" data-pers="${esc(p.id)}" hidden>
+          <input class="persinput" type="text" maxlength="${PERS_LARGO}" placeholder="Otra etiqueta" aria-label="Etiqueta nueva" autocomplete="off">
+          <button class="pbtn sec chico" type="submit">Agregar</button>
+          <button class="pbtn sec chico" type="button" data-accion="personalidad-cerrar">Cancelar</button>
+        </form>
+      </div>`;
+
 const ficha = document.getElementById('ficha'), ovl = document.getElementById('ovl');
 let ABIERTA = null;   // el id del creador que muestra la ficha mientras está abierta
 /** El id del creador de la ficha abierta, o null si está cerrada (S30: para reabrirla al cambiar A ↔ B). */
@@ -96,6 +193,7 @@ const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span
 export const abrir = (id, { repintar = false } = {}) => {
   const p = PID.get(id); if (!p) return;
   ABIERTA = p.id;
+  const b = esB();
   const scroll = ficha.scrollTop;
   const e = p.edades || [], mx = Math.max(...e.map(v=>v||0), 0);
   const f = p.muj != null ? Math.round(p.muj*100) : null;
@@ -120,7 +218,7 @@ export const abrir = (id, { repintar = false } = {}) => {
         <b>Perfil de la planilla de scouting.</b> Tiene ficha y contacto, pero todavía no hay
         medición nuestra para él: no hay engagement medido, ni composición de audiencia, ni
         historial. Los seguidores y el engagement que se ven acá son los <b>declarados</b> en la
-        planilla${p.contacto?.origen ? ' ('+esc(p.contacto.origen)+')' : ''}. Por eso no entra en
+        planilla${!b && p.contacto?.origen ? ' ('+esc(p.contacto.origen)+')' : ''}. Por eso no entra en
         la estadística interna, que solo usa datos medidos.</p>` : ''}
       <div class="etq">
         ${p.activado ? `<span class="e g">${p.n_camp > 1 ? p.n_camp+' campañas con nosotros' : 'ya trabajó con nosotros'}</span>`
@@ -136,29 +234,13 @@ export const abrir = (id, { repintar = false } = {}) => {
         ${p.editado?.length ? `<span class="e k" title="${esc(p.editado.filter(x=>x!=='foto').join(', '))}">
           ${p.editado.length} ${p.editado.length === 1 ? 'dato' : 'datos'} del equipo</span>` : ''}
       </div>
-      <div class="perswrap">
+      ${b ? persB(p) : `<div class="perswrap">
         <span class="eyebrow">Personalidad</span>
         <p class="nota" style="margin:4px 0 8px">Esto no viene en ningún export: lo pone el equipo,
           que es quien conoce al creador. Marca las que apliquen y quedan en su plantilla.</p>
         ${persChips(p, true)}
-      </div>
-      <div class="stgrid">
-        <div class="st"><b>${nf(p.seg)}</b><span>seguidores ${flecha(tend(p,'seg'))}</span></div>
-        <div class="st"><b>${pf(p.er)}${p.er != null && !p.erOk ? '*' : ''}</b><span>engagement ${flecha(tend(p,'er'))}</span></div>
-        <div class="st"><b>${nf(p.likes)}</b><span>likes prom.</span></div>
-        <div class="st"><b>${nf(p.coms)}</b><span>coment. prom.</span></div>
-        <div class="st"><b>${nf(p.posts_tot)}</b><span>publicaciones</span></div>
-        <div class="st"><b>${clp(p.emv_hist)}</b><span>EMV con nosotros</span></div>
-      </div>
-
-      <div class="stgrid dos">
-        <div class="st"><b>${p.comuna ? esc(p.comuna) : '—'}</b><span>vive en</span></div>
-        <div class="st"><b>${p.contacto?.nicho ? esc(p.contacto.nicho) : '—'}</b><span>tipo de contenido</span></div>
-        <div class="st"><b>${p.contacto?.tarifa ? clpk(p.contacto.tarifa) : '—'}</b><span>tarifa declarada</span></div>
-        <div class="st"><b>${p.marcas?.length ? nf(p.marcas.length) : '—'}</b><span>marcas con las que publicó</span></div>
-        <div class="st"><b>${(p.ciudades?.[0]?.[0]) ? esc(p.ciudades[0][0]) : '—'}</b><span>audiencia principal</span></div>
-        <div class="st"><b>${p.contacto?.origen ? esc(p.contacto.origen) : '—'}</b><span>de dónde salió</span></div>
-      </div>
+      </div>`}
+      ${b ? cifrasB(p) : cifrasA(p)}
       <details class="sec" open><summary>Sus cuentas</summary><div class="secbody">
         <table class="htab"><thead><tr><th>Red</th><th>Usuario</th><th class="r">Seguidores</th>
           <th class="r">ER</th><th class="r">Likes</th><th></th></tr></thead><tbody>
@@ -234,7 +316,7 @@ export const abrir = (id, { repintar = false } = {}) => {
             </div></details>
 
       <details class="sec" open><summary>Contacto</summary><div class="secbody">
-        ${contactoHTML(p)}
+        ${b ? contactoBHTML(p) : contactoHTML(p)}
       </div></details>
     </div>
   </div>`;
@@ -280,12 +362,33 @@ export const montarFicha = () => {
       e.stopPropagation();
       const p = PID.get(el.dataset.copcont);
       if (p) { const c = p.contacto || {};
-        const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
+        const t = esB() ? contactoBTexto(p) : [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
           .concat(CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '')
             .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
         await copiarBtn(el, t, {vuelta: 'Copiar los datos de contacto'});
         sfx('tick'); }
     },
+    // S35 (B): el "+" de la personalidad abre el campo para una etiqueta propia; Cancelar lo cierra
+    'personalidad-mas': (el, e) => {
+      e.stopPropagation();
+      const f = ficha.querySelector('.persnueva'); if (!f) return;
+      f.hidden = false; f.querySelector('.persinput').focus(); sfx('tick');
+    },
+    'personalidad-cerrar': (el, e) => {
+      e.stopPropagation();
+      const f = el.closest('.persnueva'); if (f) { f.hidden = true; f.reset(); }
+    },
+  });
+  // S35 (B): Enter o "Agregar" guardan la etiqueta propia; la ficha se vuelve a pintar con ella (y la plantilla).
+  // Si la base no la acepta, persAgregar la saca y acá se repinta sin ella.
+  ficha.addEventListener('submit', e => {
+    const f = e.target.closest && e.target.closest('.persnueva'); if (!f) return;
+    e.preventDefault();
+    const id = f.dataset.pers, texto = f.querySelector('.persinput').value;
+    if (!String(texto).trim()) return;
+    persAgregar(id, texto).then(r => { if (!r.ok && fichaAbierta() === id) abrir(id, {repintar: true}); });
+    sfx('tick'); render();
+    if (fichaAbierta() === id) abrir(id, {repintar: true});
   });
   document.body.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
