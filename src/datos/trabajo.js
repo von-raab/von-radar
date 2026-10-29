@@ -253,3 +253,55 @@ export const importarTrabajo = async plan => {
   }
   return salida;
 };
+
+/* ---------- pasos manuales de cada campaña (S32) ---------- */
+
+// Los pasos "a mano" del flujo de una campaña (tabla campana_pasos): qué hay que hacer, para cuándo y si ya
+// se hizo. Un paso vencido y sin marcar es una alerta (calculo/alertas.js). La marca de "hecho" la firma la
+// base: acá se manda cualquier hecho_at (o null para desmarcar) y el trigger pone now() y auth.uid().
+const COLUMNAS_PASO = 'id, campana_id, paso, responsable, vence, hecho_at, hecho_por';
+
+/**
+ * Todos los pasos de todas las campañas, por fecha de vencimiento. Paginado como la carga inicial.
+ * Si la tabla no existe todavía en la base (la migración no se aplicó) lanza un ErrorGuardado de tipo
+ * 'base': quien llama decide qué hacer (el Home sigue sin alertas de pasos).
+ * @returns {Promise<{id: number, campana_id: string, paso: string, responsable: string | null, vence: string | null,
+ *   hecho_at: string | null, hecho_por: string | null}[]>}
+ */
+export const leerPasos = async () => {
+  const POR_PAGINA = 1000, filas = [];
+  for (let desde = 0; ; desde += POR_PAGINA) {
+    const pagina = await pedir(supabase.from('campana_pasos').select(COLUMNAS_PASO)
+      .order('vence', { ascending: true, nullsFirst: false }).order('id', { ascending: true })
+      .range(desde, desde + POR_PAGINA - 1));
+    filas.push(...pagina);
+    if (pagina.length < POR_PAGINA) return filas;
+  }
+};
+
+/**
+ * Marca un paso como hecho (o lo vuelve a pendiente con `hecho = false`). Devuelve la fila como quedó, con la
+ * firma que puso la base.
+ * @param {number} id
+ * @param {boolean} [hecho]
+ */
+export const marcarPaso = async (id, hecho = true) => {
+  const filas = alMenosUna(await pedir(supabase.from('campana_pasos')
+    .update({ hecho_at: hecho ? new Date().toISOString() : null }).eq('id', id).select(COLUMNAS_PASO)));
+  return filas[0];
+};
+
+/**
+ * Crea los pasos manuales de una campaña (los usa S38 al ponerla en marcha). Cada paso lleva su texto y,
+ * si tiene fecha límite, `vence` en AAAA-MM-DD; `responsable` es el id de auth.uid() de a quién le toca
+ * (opcional). Nacen pendientes. Devuelve las filas creadas, con su `id`.
+ * @param {string} campanaId el id de la campaña (campanas.id)
+ * @param {{paso: string, vence?: string | null, responsable?: string | null}[]} pasos
+ * @returns {Promise<{id: number, campana_id: string, paso: string, responsable: string | null, vence: string | null,
+ *   hecho_at: string | null, hecho_por: string | null}[]>}
+ */
+export const crearPasos = async (campanaId, pasos) => {
+  if (!pasos.length) return [];
+  const filas = pasos.map(p => ({ campana_id: campanaId, paso: p.paso, vence: p.vence ?? null, responsable: p.responsable ?? null }));
+  return pedir(supabase.from('campana_pasos').insert(filas).select(COLUMNAS_PASO));
+};
