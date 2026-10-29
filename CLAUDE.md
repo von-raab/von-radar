@@ -245,8 +245,9 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - Antes de abrir el PR: `npm test`, `npm run lint` y `npx vitest run` en verde, y la consola del navegador sin
   errores al recorrer las 8 vistas. La CI (`.github/workflows/ci.yml`) corre lo mismo en cada PR y en `main`, y
   tiene que quedar en verde para mergear.
-- **Plan vigente:** `docs/PRD-fase2-solido-seguro-supabase.md`, con los slices S9–S23. La fase 1
-  (`docs/PRD-correccion-bugs.md`, S0–S8) está cerrada.
+- **Plan vigente:** `docs/PRD-v2-opcion-b.md`, con los slices S30–S39 (la v2 del Radar, solo en la versión B de la
+  prueba A/B). Cerrados: fase 1 (`docs/PRD-correccion-bugs.md`, S0–S8) y fase 2
+  (`docs/PRD-fase2-solido-seguro-supabase.md`, S9–S24).
 - Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.
 - Los commits van como `von-raab <digital@vonraab.com>`, que es la configuración global de git.
 - Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
