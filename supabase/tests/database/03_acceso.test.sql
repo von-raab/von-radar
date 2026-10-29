@@ -203,6 +203,7 @@ select lives_ok(sql, 'equipo: puede ' || que)
 from (values
   ('dar de alta una persona manual', $$insert into public.personas (id, usuario, usuario_norm, origen) values ('prueba:alta', 'alta', 'alta', 'manual')$$),
   ('agregar una cuenta a su alta manual', $$insert into public.cuentas (persona_id, red, usuario, usuario_norm) values ('prueba:alta', 'TIK_TOK', 'alta', 'prueba-alta')$$),
+  ('agregar una red a una persona importada (S35)', $$insert into public.cuentas (persona_id, red, usuario, usuario_norm) values ('prueba:importada', 'TIK_TOK', 'otra', 'prueba-otra')$$),
   ('agregar contactos', $$insert into public.contactos (persona_id, email) values ('prueba:alta', 'alta@example.com')$$),
   ('crear campañas', $$insert into public.campanas (id, nombre) values ('prueba:camp2', 'Campaña del equipo')$$),
   ('sumar creadores a una campaña', $$insert into public.campana_creadores (campana_id, persona_id, piezas) values ('prueba:camp2', 'prueba:alta', 1)$$),
@@ -229,6 +230,7 @@ from (values
   ('editar la personalidad', $$update public.personas set personalidad = '["cercana"]' where id = 'prueba:importada' returning 1$$),
   ('poner la foto', $$update public.personas set foto = 'personas/prueba-importada.webp' where id = 'prueba:importada' returning 1$$),
   ('editar la audiencia manual', $$update public.cuentas set audiencia_manual = '{"muj":"60"}' where persona_id = 'prueba:importada' returning 1$$),
+  ('corregir el usuario de una red (S35)', $$update public.cuentas set usuario = 'otra2', usuario_norm = 'prueba-otra2', link = 'https://example.com/prueba/otra2' where persona_id = 'prueba:importada' and red = 'TIK_TOK' returning 1$$),
   ('editar contactos', $$update public.contactos set telefono = '+00 0 0000 0001' where persona_id = 'prueba:importada' returning 1$$),
   ('editar campañas', $$update public.campanas set nombre = 'Campaña renombrada' where id = 'prueba:camp' returning 1$$),
   ('editar creadores de campañas', $$update public.campana_creadores set piezas = 3 where campana_id = 'prueba:camp' returning 1$$),
@@ -261,7 +263,6 @@ select results_eq(
 select throws_ok(sql, '42501', null::text, 'equipo: no puede ' || que)
 from (values
   ('dar de alta una persona como importada', $$insert into public.personas (id, usuario, usuario_norm, origen) values ('prueba:falsa', 'falsa', 'falsa', 'import')$$),
-  ('agregar cuentas a una persona importada', $$insert into public.cuentas (persona_id, red, usuario, usuario_norm) values ('prueba:importada', 'TIK_TOK', 'otra', 'prueba-otra')$$),
   ('crear propuestas a nombre de otro', $$insert into public.propuestas (owner, nombre) values ('a0000000-0000-4000-8000-000000000002', 'Ajena')$$),
   ('firmar ediciones como otro', $$insert into public.ediciones (persona_id, campo, valor, autor) values ('prueba:importada', 'nombre', '"x"', 'a0000000-0000-4000-8000-000000000002')$$),
   ('registrar actividad de otro', $$insert into public.actividad (user_id, tipo) values ('a0000000-0000-4000-8000-000000000002', 'sesion')$$),
@@ -269,6 +270,7 @@ from (values
   ('cambiar columnas del importador en personas', $$update public.personas set seg = 1 where id = 'prueba:importada'$$),
   ('cambiar el origen de una persona', $$update public.personas set origen = 'manual' where id = 'prueba:importada'$$),
   ('cambiar la audiencia del importador', $$update public.cuentas set audiencia = '{}' where persona_id = 'prueba:importada'$$),
+  ('cambiar los seguidores de una cuenta', $$update public.cuentas set seg = 1 where persona_id = 'prueba:importada'$$),
   ('reasignar el dueño de una propuesta', $$update public.propuestas set owner = null$$),
   ('fijar la versión a mano', $$update public.propuestas set version = 99$$),
   ('reescribir ediciones', $$update public.ediciones set valor = '"x"'$$),
