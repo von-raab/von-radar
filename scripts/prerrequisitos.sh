@@ -40,6 +40,12 @@ hecho() {
     # v2 (docs/PRD-v2-opcion-b.md): S30 deja src/ui/version.js; cada uno de S31–S39 deja su E2E pruebas/sNN-*.spec.mjs
     S30)  existe '^src/ui/version\.js$' ;;
     S31|S32|S33|S34|S35|S36|S37|S38|S39) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    # v2.1 (docs/PRD-v2-1-opcion-b.md): S40–S48 dejan su E2E; S49–S52 dejan su workflow
+    S40|S41|S42|S43|S44|S45|S46|S47|S48) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    S49)  existe '^\.github/workflows/supabase-sin-pausas\.yml$' ;;
+    S50)  existe '^\.github/workflows/respaldo-semanal\.yml$' ;;
+    S51)  existe '^\.github/workflows/vigilancia-produccion\.yml$' ;;
+    S52)  existe '^\.github/workflows/merge-automatico\.yml$' ;;
     *)    return 1 ;;
   esac
 }
@@ -65,6 +71,11 @@ requiere() {
     S35)  echo "S34" ;;
     S37)  echo "S36" ;;
     S38)  echo "S37" ;;
+    S40|S41|S42|S45|S48|S49|S50|S51|S52) echo "S30" ;;
+    S43)  echo "S42" ;;
+    S44)  echo "S40" ;;
+    S47)  echo "S45" ;;
+    S46)  echo "S40 S41 S42 S43 S44 S45 S47 S48" ;;
     S9|S10|S11) echo "" ;;
     *)    echo "?" ;;
   esac
@@ -84,7 +95,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"
