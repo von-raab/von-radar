@@ -1,7 +1,7 @@
 // Campañas: la lista (activas, finalizadas y pools) y Crear campaña, que proyecta alcance y EMV de
 // los creadores elegidos y deja armado el flujo de la campaña.
 import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
-import { diaMas, isoMas } from '../ui/fechas.js';
+import { diaMas, isoMas, hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
@@ -135,7 +135,8 @@ export const pintarBrief = () => {
   if (!esB()) return;
   pintarChips($('cPlat'), PLATAFORMAS, BRIEF.plataformas, r => RED[r]);
   pintarChips($('cFmt'), FORMATOS, BRIEF.formatos, f => f);
-  if (!$('cDesde').value) $('cDesde').value = HOY;   // el inicio parte en hoy; el término lo pone el equipo
+  // el inicio parte en hoy (el de ahora, no el de cuando se abrió la pestaña); el término lo pone el equipo
+  if (!$('cDesde').value) $('cDesde').value = hoyISO();
   $('cHasta').min = $('cDesde').value;
   kwCombo = combobox($('cKwCombo'), { id: 'cKwIn', opciones: opcionesKw(), libre: true,
     placeholder: 'Escribe una keyword', nada: 'Ninguna campaña usó keywords todavía',
@@ -520,7 +521,8 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     sinFicha: gente.length - conFicha }) });
   const filasInv = gente.map(p => ({ campana_id: cod, persona_id: p.id, piezas: SEL.get(p.id) || 0,
     extra: extraInvitado(INV.get(p.id) || invitadoDe(p, SEL.get(p.id) || 1)) }));
-  const pasos = pasosIniciales({ desde, hasta }, HOY);
+  const hoy = hoyISO();     // la fecha de ahora: la pestaña puede llevar abierta desde antes de la medianoche
+  const pasos = pasosIniciales({ desde, hasta }, hoy);
   registrar('campana');
   let fallo = null, aviso = '';
   await ponerEnMarcha({ nombre: nom, gente, lineas: ['Guardando la campaña',
@@ -528,7 +530,7 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     `Dejando ${pasos.length} tareas a mano con fecha`] }, async marcar => {
     const g = await cpsAgregar({ id: cod, nombre: nom, cliente: cli, tipo: 'campana', desde, hasta,
       redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
-      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: HOY, ...extra });
+      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: hoy, ...extra });
     if (!g.ok) { fallo = g.error; return; }
     marcar(0);
     const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados');

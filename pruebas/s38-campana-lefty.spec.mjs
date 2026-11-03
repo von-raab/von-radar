@@ -137,6 +137,34 @@ test('en B, mientras se guarda el estado de un creador su casilla queda deshabil
   expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
 });
 
+test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
+  async ({ page }) => {
+  // fechas locales del navegador (el mismo huso que este proceso)
+  const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const anoche = new Date(); anoche.setDate(anoche.getDate() - 1); anoche.setHours(23, 59, 0, 0);
+  await page.clock.install({ time: anoche });
+  const errores = await abrirEnB(page);
+  await page.clock.fastForward('02:00');    // pasó la medianoche con la pestaña abierta
+  await aCrearCampana(page);
+  await expect(page.locator('#cDesde')).toHaveValue(iso(0));
+  await page.fill('#cHasta', iso(20));
+  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
+  await page.fill('#cNom', `Medianoche ${SUF}`);
+  await page.fill('#cCli', 'Cliente S38');
+  await page.click('#bCrear');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  const cod = (await page.textContent('#cvCod')).trim();
+  await expect(page.locator('#vCampana .cv-tareas li')).toHaveCount(2);
+  await expect(page.locator('#vCampana .cv-tareas li.vencida')).toHaveCount(0);
+  await enRadar(page, () => guardadosPendientes());
+  const pasos = await leerBase(`campana_pasos?select=vence&campana_id=eq.${q(cod)}&order=vence`);
+  expect(pasos.map(p => p.vence)).toEqual([iso(0), iso(3)]);
+  const [camp] = await leerBase(`campanas?select=desde,carga&id=eq.${q(cod)}`);
+  expect(camp).toMatchObject({ desde: iso(0), carga: iso(0) });
+  expect(errores).toEqual([]);
+});
+
 test('en B, una campaña cargada se abre desde la lista en su vista, con sus creadores y resultados', async ({ page }) => {
   const errores = await abrirEnB(page);
   const [camp] = await leerBase(`campanas?select=id,nombre&tipo=eq.campana&origen=eq.import&order=id&limit=1`);
