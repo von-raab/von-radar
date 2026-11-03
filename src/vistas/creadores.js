@@ -13,8 +13,12 @@ import { esB } from '../ui/version.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
+import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros,
+  ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
 import { P, F, erRank } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
+import { leerFiltrosGuardados, guardarFiltro, renombrarFiltro, borrarFiltro } from '../datos/filtros.js';
+import { guardando } from '../ui/guardado.js';
 import { abrir } from './ficha.js';
 import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
@@ -244,6 +248,167 @@ const armarCrear = () => {
   irA('camp');
 };
 
+/* ---------- los filtros guardados (S42, solo en B) ----------
+   "Filtros guardados" en la barra de filtros abre un panel con los de quien entró (la RLS deja ver solo los
+   propios): aplicar uno pinta la búsqueda al tiro, y cada uno se renombra o se borra ahí mismo. Al pie,
+   "Guardar estos filtros…" pide un nombre. Se leen de la base la primera vez que se abre el panel. Lo puro
+   (qué se guarda de F, cómo se vuelve a poner, el nombre) está en calculo/filtros.js. */
+const FG = {
+  /** @type {import('../datos/filtros.js').FiltroGuardado[] | null} */ lista: null,
+  cargando: false, errorLeer: false,
+  /** @type {null | {que: 'guardar'} | {que: 'renombrar', id: number} | {que: 'borrar', id: number}} */ modo: null,
+  error: '', ocupado: false,
+  /** @type {string | null} */ borrador: null,   // lo escrito en el nombre, para no perderlo si la base dice que no
+};
+const fgAbierto = () => $('fGuardBtn').getAttribute('aria-expanded') === 'true';
+// lo que existe hoy en la barra: lo guardado que ya no está (una comuna sin creadores) no se aplica
+const fgOpciones = () => {
+  const vals = id => [...$(id).options].map(o => o.value).filter(Boolean);
+  return { redes: ETQ.filter(e => e.t === 'red').map(e => e.v), tramos: ETQ.filter(e => e.t === 'tramo').map(e => e.v),
+    comunas: vals('fComuna'), nichos: vals('fNicho') };
+};
+const fgEtiquetas = { red: RED, tramo: TRAMO_LBL };
+const fgActivo = () => (FG.lista || []).find(f => mismosFiltros(F, f.filtros));
+const fgCampo = (valor, etiqueta) => `<form class="fgform" data-fg-form novalidate>
+    <input class="fginput" type="text" maxlength="${NOMBRE_MAX}" value="${esc(valor)}" aria-label="${esc(etiqueta)}"
+      placeholder="Por ejemplo: Micro de Providencia" autocomplete="off" ${FG.error ? 'aria-invalid="true"' : ''}>
+    <button class="pbtn" type="submit" ${FG.ocupado ? 'disabled' : ''}>${FG.ocupado ? 'Guardando…' : 'Guardar'}</button>
+    <button class="pbtn sec" type="button" data-accion="fg-cancelar">Cancelar</button>
+    ${FG.error ? `<p class="fgerror" role="alert">${esc(FG.error)}</p>` : ''}
+  </form>`;
+const fgFila = f => {
+  const m = FG.modo;
+  if (m && m.que === 'renombrar' && m.id === f.id)
+    return `<li class="fgfila editando" data-id="${f.id}">${fgCampo(FG.borrador ?? f.nombre, `Nuevo nombre para ${f.nombre}`)}</li>`;
+  if (m && m.que === 'borrar' && m.id === f.id)
+    return `<li class="fgfila borrando" data-id="${f.id}"><span class="fgpregunta">¿Borrar <b>${esc(f.nombre)}</b>? Solo se borra el
+      filtro, no los creadores.</span>
+      <button class="pbtn peligro" type="button" data-accion="fg-borrar-si" data-id="${f.id}">Borrar</button>
+      <button class="pbtn sec" type="button" data-accion="fg-cancelar">Cancelar</button></li>`;
+  const activo = mismosFiltros(F, f.filtros);
+  return `<li class="fgfila" data-id="${f.id}">
+    <button class="fgaplicar" type="button" data-accion="fg-aplicar" data-id="${f.id}" aria-current="${activo}">
+      <b>${esc(f.nombre)}</b><span>${esc(resumenFiltros(f.filtros, fgEtiquetas))}</span></button>
+    <button class="fgmini" type="button" data-accion="fg-renombrar" data-id="${f.id}" aria-label="Renombrar ${esc(f.nombre)}">Renombrar</button>
+    <button class="fgmini" type="button" data-accion="fg-borrar" data-id="${f.id}" aria-label="Borrar ${esc(f.nombre)}">Borrar</button>
+  </li>`;
+};
+const pintarGuardados = () => {
+  const caja = $('fGuard');
+  if (!esB()) { if (fgAbierto()) fgMostrar(false); return; }
+  const act = fgActivo();
+  $('fGuardActivo').textContent = act ? `Aplicado: ${act.nombre}` : '';
+  $('fGuardN').textContent = FG.lista && FG.lista.length ? String(FG.lista.length) : '';
+  caja.classList.toggle('con-activo', !!act);
+  if (!fgAbierto()) return;
+  const menu = $('fGuardMenu');
+  let cuerpo;
+  if (FG.cargando) cuerpo = '<p class="fgvacio">Cargando tus filtros…</p>';
+  else if (FG.errorLeer) cuerpo = `<p class="fgvacio">No se pudieron leer tus filtros.
+    <button class="pbtn sec" type="button" data-accion="fg-reintentar">Reintentar</button></p>`;
+  else if (!FG.lista?.length) cuerpo = `<p class="fgvacio">Todavía no guardas filtros. Elige redes, categoría, comuna o
+    rango de seguidores y guárdalos acá para volver a ellos con un clic.</p>`;
+  else cuerpo = `<ul class="fglista">${FG.lista.map(fgFila).join('')}</ul>`;
+  const hay = hayFiltros(F);
+  const pie = FG.modo?.que === 'guardar'
+    ? `<div class="fgpie guardando"><span class="fgtit">Guardar estos filtros</span>
+        <span class="fgres">${esc(resumenFiltros(serializarFiltros(F), fgEtiquetas))}</span>${fgCampo(FG.borrador ?? '', 'Nombre del filtro')}</div>`
+    : `<div class="fgpie"><button class="pbtn sec" type="button" data-accion="fg-nuevo" ${hay && !FG.cargando && !FG.errorLeer ? '' : 'disabled'}>Guardar estos filtros…</button>
+        ${hay ? '' : '<span class="fgayuda">Elige algún filtro primero.</span>'}</div>`;
+  menu.innerHTML = `<div class="fgcab"><b id="fGuardTit">Tus filtros guardados</b><span>Solo los ves tú.</span></div>${cuerpo}${pie}`;
+  const input = /** @type {HTMLInputElement | null} */ (menu.querySelector('.fginput'));
+  if (input && document.activeElement !== input) { input.focus(); input.select(); }
+};
+const fgCargar = async () => {
+  FG.cargando = true; FG.errorLeer = false; pintarGuardados();
+  try { FG.lista = ordenarGuardados(await leerFiltrosGuardados()); }
+  catch { FG.errorLeer = true; }
+  FG.cargando = false; pintarGuardados();
+};
+const fgMostrar = abrir => {
+  $('fGuardBtn').setAttribute('aria-expanded', String(abrir));
+  $('fGuardMenu').hidden = !abrir;
+  FG.modo = null; FG.error = ''; FG.borrador = null;
+  if (!abrir) return;
+  if (FG.lista == null && !FG.cargando) fgCargar(); else pintarGuardados();
+};
+const fgModo = modo => { FG.modo = modo; FG.error = ''; FG.borrador = null; sfx('click'); pintarGuardados(); };
+const fgIdDe = el => Number(el.dataset.id);
+// aplicar uno: F queda como lo guardado y los controles de la barra también; la búsqueda se pinta al tiro
+const fgAplicar = id => {
+  const f = FG.lista?.find(x => x.id === id); if (!f) return;
+  aplicarFiltros(F, f.filtros, fgOpciones());
+  q.value = F.q;
+  sincronizarTags();
+  $('fComuna').value = F.comunaSel; $('fNicho').value = F.nichoSel; $('orden').value = F.orden;
+  $('fSegDesde').value = F.segDesde ?? ''; $('fSegHasta').value = F.segHasta ?? '';
+  pintarAtajos();
+  PAG = 1; sfx('tick');
+  fgMostrar(false);
+  renderYa();
+  $('fGuardBtn').focus();
+};
+const fgEnviar = async nombre => {
+  const m = FG.modo; if (!m || FG.ocupado) return;
+  const lista = FG.lista || [];
+  FG.borrador = nombre;
+  const v = validarNombre(nombre, lista, m.que === 'renombrar' ? m.id : undefined);
+  if (!v.ok) { FG.error = v.error; sfx('nada'); pintarGuardados(); return; }
+  if (m.que === 'guardar') {
+    FG.ocupado = true; pintarGuardados();
+    const r = await guardando(guardarFiltro(v.nombre, serializarFiltros(F)), 'el filtro');
+    FG.ocupado = false;
+    if (!r.ok) { FG.error = r.error?.message || 'No se guardó.'; pintarGuardados(); return; }
+    FG.lista = ordenarGuardados([...lista, r.valor]);
+    FG.modo = null; FG.error = ''; FG.borrador = null; sfx('mas');
+    pintarGuardados();
+    $('fGuardBtn').focus();
+  } else if (m.que === 'renombrar') {
+    // se ve al tiro; si la base no lo acepta, vuelve el nombre de antes
+    const f = lista.find(x => x.id === m.id); if (!f) return;
+    const antes = f.nombre;
+    f.nombre = v.nombre; FG.lista = ordenarGuardados(lista); FG.modo = null; FG.error = ''; FG.borrador = null; sfx('tick');
+    pintarGuardados();
+    const r = await guardando(renombrarFiltro(f.id, v.nombre), 'el nombre del filtro');
+    if (!r.ok) { f.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
+  }
+};
+const fgBorrar = async id => {
+  const lista = FG.lista || [], f = lista.find(x => x.id === id); if (!f) return;
+  FG.lista = lista.filter(x => x !== f); FG.modo = null; sfx('menos');
+  pintarGuardados();
+  const r = await guardando(borrarFiltro(id), 'el borrado del filtro');
+  if (!r.ok) { FG.lista = ordenarGuardados([...(FG.lista || []), f]); pintarGuardados(); }
+};
+const montarGuardados = () => {
+  acciones({
+    'fg-abrir': () => { sfx('click'); fgMostrar(!fgAbierto()); },
+    'fg-aplicar': el => fgAplicar(fgIdDe(el)),
+    'fg-nuevo': () => fgModo({ que: 'guardar' }),
+    'fg-renombrar': el => fgModo({ que: 'renombrar', id: fgIdDe(el) }),
+    'fg-borrar': el => fgModo({ que: 'borrar', id: fgIdDe(el) }),
+    'fg-borrar-si': el => fgBorrar(fgIdDe(el)),
+    'fg-cancelar': () => fgModo(null),
+    'fg-reintentar': () => fgCargar(),
+  });
+  const menu = $('fGuardMenu');
+  menu.addEventListener('submit', e => {
+    e.preventDefault();
+    const input = /** @type {HTMLFormElement} */ (e.target).querySelector('.fginput');
+    fgEnviar(/** @type {HTMLInputElement} */ (input).value);
+  });
+  // se cierra con un clic fuera o con Escape (Escape dentro de un nombre a medio escribir solo lo cancela).
+  // composedPath: el clic que repinta el panel deja su botón fuera del DOM, pero sigue siendo de adentro.
+  document.addEventListener('click', e => {
+    if (fgAbierto() && !e.composedPath().includes($('fGuard'))) fgMostrar(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !fgAbierto()) return;
+    if (FG.modo) { fgModo(null); return; }
+    fgMostrar(false); $('fGuardBtn').focus();
+  });
+};
+
 export const render = () => {
   pintarTags();
   let r = filtrar();
@@ -291,6 +456,7 @@ export const render = () => {
         arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join('');
   }
   pintarArmar();
+  pintarGuardados();
 };
 // La primera página de resultados, para quien cambia los filtros desde otra vista (el alta, el
 // inventario, Kal.AI): PAG es de este módulo y no se puede reasignar desde afuera.
@@ -356,6 +522,7 @@ export const montarCreadores = () => {
     segLimpiar: () => ponerRango(null, null),
   });
   pintarTags();
+  montarGuardados();
   // Al cambiar A ↔ B main.js vuelve a pintar Creadores solo si está a la vista; si no, se pinta acá, para
   // que al entrar después las plantillas y las etiquetas ya sean las de la versión elegida.
   document.addEventListener('radar:diseno', () => { if ($('vBusca').classList.contains('oculto')) render(); });
