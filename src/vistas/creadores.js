@@ -15,7 +15,7 @@ import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
 import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
-import { P, F, erRank } from '../estado.js';
+import { P, PID, F, erRank, todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { leerFiltrosGuardados, guardarFiltro, renombrarFiltro, borrarFiltro } from '../datos/filtros.js';
 import { guardando } from '../ui/guardado.js';
@@ -23,6 +23,14 @@ import { abrir } from './ficha.js';
 import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { SEL } from './campanas.js';
+import { combobox } from '../ui/combobox.js';
+import { descargar } from '../ui/exportar-google.js';
+import { hoyISO } from '../ui/fechas.js';
+import { repartir, sumarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
+  nombreExcel } from '../calculo/lote.js';
+import { extraInvitado } from '../calculo/invitados.js';
+import { crearCampanaCreadores, leerCampanaCreadores, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
+import { scPropuestas, scGuardarYa, scSiAbiertaRecargar } from './scouting.js';
 
 /* ================= LA PLANTILLA ================= */
 // Las etiquetas de la plantilla van como siglas (A las muestra así); data-b trae la palabra que muestra B.
@@ -248,6 +256,227 @@ const armarCrear = () => {
   irA('camp');
 };
 
+/* ---------- acciones en lote en la vista de lista (S43, solo en B) ----------
+   Cada fila lleva una casilla y la cabecera una para toda la página. Con al menos uno elegido aparece una barra
+   fija: "N elegidos", Agregar a campaña…, Agregar a propuesta…, Exportar a Excel y Quitar selección. La
+   selección sobrevive al cambiar de página y se limpia (con aviso) al cambiar los filtros. Ninguna acción toca
+   cifras: campaña y propuesta solo suman personas, y el Excel lleva las columnas de la lista, sin contacto.
+   Lo puro está en calculo/lote.js. */
+const LOTE = new Set();
+let loteClave = '';            // los filtros con que se eligió (claveFiltros)
+/** @type {null | 'campana' | 'propuesta'} */ let lotePanel = null;
+/** @type {ReturnType<typeof combobox> | null} */ let loteCombo = null;
+let loteOcupado = false, loteAvisoT = 0;
+const loteOn = () => esB() && $('bLista').getAttribute('aria-pressed') === 'true';
+const loteCasilla = p => `<td class="lsel"><input type="checkbox" data-accion="lote" data-id="${esc(p.id)}"
+    ${LOTE.has(p.id) ? 'checked' : ''} aria-label="Elegir a ${esc(p.u)}"></td>`;
+const loteInputs = () => /** @type {HTMLInputElement[]} */ ([...lbody.querySelectorAll('input[data-accion="lote"]')]);
+const loteMsg = (texto, tipo = '') => {
+  const m = /** @type {HTMLElement | null} */ ($('loteBarra').querySelector('.lotemsg')); if (!m) return;
+  m.textContent = texto; m.dataset.tipo = tipo;
+};
+const loteAviso = texto => {
+  const a = $('loteAviso');
+  clearTimeout(loteAvisoT);
+  a.textContent = texto; a.hidden = !texto;
+  if (texto) loteAvisoT = window.setTimeout(() => { a.hidden = true; a.textContent = ''; }, 8000);
+};
+// La barra se arma una vez (el combobox vive adentro) y después solo cambian el número y los estados.
+const loteArmarBarra = () => {
+  const barra = $('loteBarra');
+  if (barra.firstElementChild) return;
+  barra.innerHTML = `<div class="lotefila">
+      <span class="n"><b></b> <span></span></span>
+      <button class="pbtn sec" type="button" data-accion="lote-panel" data-panel="campana" aria-expanded="false"
+        aria-controls="lotePanel">Agregar a campaña…</button>
+      <button class="pbtn sec" type="button" data-accion="lote-panel" data-panel="propuesta" aria-expanded="false"
+        aria-controls="lotePanel">Agregar a propuesta…</button>
+      <button class="pbtn sec" type="button" data-accion="lote-excel">Exportar a Excel</button>
+      <button class="pbtn sec lotequitar" type="button" data-accion="lote-quitar">Quitar selección</button>
+    </div>
+    <div class="lotepanel" id="lotePanel" hidden>
+      <label class="lotetit" for="loteDestino"></label>
+      <div class="lotecampo"><div class="lotecombo" id="loteCombo"></div>
+        <button class="pbtn" type="button" data-accion="lote-agregar" disabled>Agregar</button>
+        <button class="pbtn sec" type="button" data-accion="lote-cerrar">Cancelar</button></div>
+    </div>
+    <p class="lotemsg" role="status"></p>`;
+};
+const pintarLote = () => {
+  const barra = $('loteBarra');
+  const todos = /** @type {HTMLInputElement} */ ($('loteTodos'));
+  const on = loteOn();
+  /** @type {HTMLElement} */ (todos.closest('th')).hidden = !on;
+  if (on) {
+    const est = estadoPagina(loteInputs().map(el => el.dataset.id || ''), LOTE);
+    todos.checked = est === 'todos'; todos.indeterminate = est === 'algunos';
+  }
+  const ver = on && LOTE.size > 0;
+  barra.hidden = !ver; barra.classList.toggle('on', ver);
+  if (!ver) { if (lotePanel) loteCerrarPanel(); return; }
+  loteArmarBarra();
+  const n = LOTE.size;
+  /** @type {HTMLElement} */ (barra.querySelector('.n b')).textContent = nf(n);
+  /** @type {HTMLElement} */ (barra.querySelector('.n span')).textContent = n === 1 ? 'elegido' : 'elegidos';
+  barra.querySelectorAll('button[data-accion]').forEach(b => {
+    /** @type {HTMLButtonElement} */ (b).disabled = loteOcupado && /** @type {HTMLElement} */ (b).dataset.accion !== 'lote-cerrar'; });
+  barra.querySelectorAll('[data-panel]').forEach(b =>
+    b.setAttribute('aria-expanded', String(lotePanel === /** @type {HTMLElement} */ (b).dataset.panel)));
+  const agregar = /** @type {HTMLButtonElement} */ (barra.querySelector('[data-accion="lote-agregar"]'));
+  agregar.disabled = loteOcupado || !loteCombo?.valor();
+  agregar.textContent = loteOcupado && lotePanel ? 'Agregando…' : `Agregar ${n === 1 ? 'a 1 creador' : 'a los ' + nf(n)}`;
+};
+const loteMarcar = (id, on) => {
+  if (on) LOTE.add(id); else LOTE.delete(id);
+  lbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`)?.classList.toggle('elegida', on);
+};
+const loteTrasElegir = on => {
+  if (LOTE.size) { loteClave = claveFiltros(F); loteAviso(''); }
+  sfx(on ? 'tick' : 'menos');
+  pintarLote();
+};
+const loteTodaPagina = on => {
+  loteInputs().forEach(el => { el.checked = on; loteMarcar(el.dataset.id, on); });
+  loteTrasElegir(on);
+};
+const loteQuitar = () => {
+  LOTE.clear(); loteMsg('');
+  loteInputs().forEach(el => { el.checked = false; el.closest('tr')?.classList.remove('elegida'); });
+  sfx('menos');
+  pintarLote();
+  $('loteTodos').focus();
+};
+// Al pintar: si los filtros cambiaron desde que se eligió, la selección ya no corresponde y se limpia.
+const loteRevisarFiltros = () => {
+  if (!LOTE.size || claveFiltros(F) === loteClave) return;
+  const n = LOTE.size;
+  LOTE.clear(); loteMsg('');
+  loteAviso(`Cambiaron los filtros: se quitó la selección de ${nf(n)} ${n === 1 ? 'creador' : 'creadores'}.`);
+};
+// Las campañas existentes (no los pozos de scouting), la más nueva primero; las propuestas guardadas.
+const loteOpciones = que => que === 'campana'
+  ? todasCampanas().filter(c => c.id && c.tipo !== 'pool_scouting')
+    .sort((a, b) => String(b.desde || '').localeCompare(String(a.desde || '')))
+    .map(c => ({ v: String(c.id), l: [c.nombre || 'Sin nombre', c.cliente].filter(Boolean).join(' · ') }))
+  : scPropuestas().filter(x => x.id).map(x => ({ v: String(x.id), l: x.nombre || 'Sin cliente' }));
+const loteAbrirPanel = que => {
+  if (lotePanel === que) { sfx('menos'); loteCerrarPanel(); return; }
+  lotePanel = que; loteMsg('');
+  const panel = $('lotePanel');
+  panel.hidden = false;
+  const opciones = loteOpciones(que);
+  /** @type {HTMLElement} */ (panel.querySelector('.lotetit')).textContent =
+    que === 'campana' ? 'Agregar a la campaña' : 'Agregar a la propuesta';
+  loteCombo = combobox($('loteCombo'), { id: 'loteDestino', opciones, valor: '',
+    placeholder: que === 'campana' ? 'Busca por nombre o cliente' : 'Busca una propuesta guardada',
+    nada: que === 'campana' ? 'Ninguna campaña calza con eso' : 'Ninguna propuesta calza con eso',
+    alElegir: () => { sfx('tick'); pintarLote(); } });
+  if (!opciones.length) loteMsg(que === 'campana' ? 'Todavía no hay campañas.' : 'Todavía no hay propuestas guardadas.');
+  sfx('click');
+  pintarLote();
+  loteCombo.input.focus();
+  loteCombo.abrir('');
+};
+const loteCerrarPanel = () => {
+  lotePanel = null; loteCombo = null;
+  const panel = $('lotePanel'); if (!panel) return;
+  panel.hidden = true; $('loteCombo').innerHTML = '';
+  pintarLote();
+};
+// A una campaña: quiénes ya están se lee de la base justo antes (una persona fundida está si cualquiera de sus
+// ids está), y los nuevos entran a campana_creadores por crearCampanaCreadores, como en Crear campaña.
+const loteACampana = async (id, gente) => {
+  const camp = todasCampanas().find(c => String(c.id) === id);
+  if (!camp) return { ok: false, texto: 'Esa campaña ya no está.' };
+  const lei = await guardando(leerCampanaCreadores(camp.id), 'la campaña');
+  if (!lei.ok) return { ok: false, texto: lei.error?.message || 'No se pudo leer la campaña.' };
+  const estan = new Set(lei.valor);
+  const yaEstan = gente.filter(p => (p.ids?.length ? p.ids : [p.id]).some(x => estan.has(x))).map(p => p.id);
+  const { nuevos, yaEstaban } = repartir(gente.map(p => p.id), yaEstan);
+  const filas = nuevos.map(pid => ({ campana_id: camp.id, persona_id: pid, piezas: 1,
+    extra: extraInvitado({ redes_seguir: PID.get(pid)?.redes || [] }) }));
+  const g = await guardando(crearCampanaCreadores(filas), 'los creadores de la campaña');
+  if (!g.ok) return { ok: false, texto: g.error?.message || 'No se agregaron.' };
+  // como en Crear campaña: entran al historial en memoria, y la vista de la campaña los muestra sin recargar
+  filas.forEach(f => {
+    const p = PID.get(f.persona_id); if (!p) return;
+    (p.hist ||= []).push({ ...f.extra, cid: camp.id, c: camp.nombre, cli: camp.cliente ?? null, tipo: camp.tipo,
+      desde: camp.desde ?? null, act: 0, pub: f.piezas, imp: 0, emv: 0 });
+  });
+  return { ok: true, agregados: nuevos.length,
+    texto: `${camp.nombre || 'La campaña'}: ${textoResultado({ agregados: nuevos.length, yaEstaban: yaEstaban.length })}` };
+};
+// A una propuesta: se lee como está ahora en la base, se suman los que faltan y se guarda con esa versión
+// (como el guardado de Scouting); si alguien guardó entre medio, la base no la cambia y se avisa.
+const loteAPropuesta = async (id, gente) => {
+  const x = scPropuestas().find(y => String(y.id) === id);
+  if (!x) return { ok: false, texto: 'Esa propuesta ya no está.' };
+  await scGuardarYa();
+  const lei = await guardando(leerPropuesta(x.id), 'la propuesta');
+  if (!lei.ok) return { ok: false, texto: lei.error?.message || 'No se pudo leer la propuesta.' };
+  const s = sumarSeleccion(lei.valor.seleccion, gente.map(p => p.id));
+  const n = { agregados: s.agregados.length, yaEstaban: s.yaEstaban.length };
+  if (n.agregados) {
+    const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta');
+    if (!g.ok) return { ok: false, texto: g.error?.message || 'No se guardó la propuesta.' };
+    Object.assign(x, g.valor);
+  } else Object.assign(x, lei.valor);
+  scSiAbiertaRecargar(x);
+  return { ok: true, agregados: n.agregados, texto: `${x.nombre || 'La propuesta'}: ${textoResultado(n)}` };
+};
+const loteAgregar = async () => {
+  const destino = loteCombo?.valor(); if (!destino || loteOcupado || !LOTE.size) return;
+  const gente = [...LOTE].map(id => PID.get(id)).filter(Boolean);
+  loteOcupado = true; loteMsg(''); pintarLote();
+  const r = lotePanel === 'campana' ? await loteACampana(destino, gente) : await loteAPropuesta(destino, gente);
+  loteOcupado = false;
+  if (r.ok) { loteCerrarPanel(); sfx(r.agregados ? 'listo' : 'nada'); }
+  else { pintarLote(); sfx('nada'); }
+  loteMsg(r.texto, r.ok ? 'ok' : 'error');
+};
+// Exportar a Excel: las columnas de la lista, nunca el contacto. La librería se carga recién al apretar.
+const loteExcel = async () => {
+  if (!LOTE.size || loteOcupado) return;
+  const gente = [...LOTE].map(id => PID.get(id)).filter(Boolean);
+  loteOcupado = true; loteMsg('Armando el Excel…'); pintarLote();
+  try {
+    const { default: writeXlsxFile } = await import('write-excel-file/browser');
+    const blob = await writeXlsxFile(filasExcel(gente, { red: RED, tramo: TRAMO_LBL }), {
+      columns: COLUMNAS_EXCEL.map((c, i) => ({ width: i < 2 ? 26 : 14 })), sheet: 'Creadores' }).toBlob();
+    descargar(blob, nombreExcel(hoyISO()));
+    sfx('listo');
+    loteMsg(`Se descargó el Excel con ${nf(gente.length)} ${gente.length === 1 ? 'creador' : 'creadores'}.`, 'ok');
+  } catch {
+    sfx('nada');
+    loteMsg('No se pudo armar el Excel. Vuelve a intentarlo.', 'error');
+  }
+  loteOcupado = false; pintarLote();
+};
+const montarLote = () => {
+  acciones({
+    lote: (el, e) => { e.stopPropagation(); const on = /** @type {HTMLInputElement} */ (el).checked;
+      loteMarcar(el.dataset.id, on); loteTrasElegir(on); },
+    'lote-panel': el => loteAbrirPanel(/** @type {'campana' | 'propuesta'} */ (el.dataset.panel)),
+    'lote-cerrar': () => { sfx('menos'); loteCerrarPanel(); },
+    'lote-agregar': loteAgregar,
+    'lote-excel': loteExcel,
+    'lote-quitar': loteQuitar,
+  });
+  const todos = /** @type {HTMLInputElement} */ ($('loteTodos'));
+  todos.addEventListener('change', () => loteTodaPagina(todos.checked));
+  // la celda de la casilla es parte de la casilla: un clic al lado de ella la marca y no abre la ficha
+  lbody.addEventListener('click', e => {
+    const td = e.target instanceof Element ? e.target.closest('td.lsel') : null;
+    if (td && e.target === td) { e.stopPropagation(); /** @type {HTMLElement | null} */ (td.querySelector('input'))?.click(); }
+  });
+  // Escape cierra el panel (si el desplegable está abierto, esa tecla solo lo cierra a él)
+  $('loteBarra').addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !lotePanel || e.defaultPrevented) return;
+    loteCerrarPanel();
+    /** @type {HTMLElement | null} */ ($('loteBarra').querySelector(`[data-panel]`))?.focus();
+  });
+};
+
 /* ---------- los filtros guardados (S42, solo en B) ----------
    "Filtros guardados" en la barra de filtros abre un panel con los de quien entró (la RLS deja ver solo los
    propios): aplicar uno pinta la búsqueda al tiro, y cada uno se renombra o se borra ahí mismo. Al pie,
@@ -434,10 +663,14 @@ export const render = () => {
   const lista = document.getElementById('bLista').getAttribute('aria-pressed') === 'true';
   grid.classList.toggle('oculto', lista);
   document.getElementById('listaw').classList.toggle('oculto', !lista || !r.length);
+  // S43: la selección de la lista se limpia si cambiaron los filtros; en B cada fila lleva su casilla
+  loteRevisarFiltros();
+  const conLote = lista && esB();
   if (lista) {
     lbody.innerHTML = mostrar.map(p => {
       const ci = p.ciudades?.[0];
-      return `<tr data-accion="ficha" data-id="${esc(p.id)}">
+      return `<tr data-accion="ficha" data-id="${esc(p.id)}"${conLote && LOTE.has(p.id) ? ' class="elegida"' : ''}>${
+        conLote ? loteCasilla(p) : ''}
         <td><b>${esc(p.u)}</b>${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
         <td>${p.cuentas.map(c => logo(c.red)).join(' ')}</td>
         <td class="r">${nf(p.seg)}</td>
@@ -456,6 +689,7 @@ export const render = () => {
         arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join('');
   }
   pintarArmar();
+  pintarLote();
   pintarGuardados();
 };
 // La primera página de resultados, para quien cambia los filtros desde otra vista (el alta, el
@@ -523,6 +757,7 @@ export const montarCreadores = () => {
   });
   pintarTags();
   montarGuardados();
+  montarLote();
   // Al cambiar A ↔ B main.js vuelve a pintar Creadores solo si está a la vista; si no, se pinta acá, para
   // que al entrar después las plantillas y las etiquetas ya sean las de la versión elegida.
   document.addEventListener('radar:diseno', () => { if ($('vBusca').classList.contains('oculto')) render(); });

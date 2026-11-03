@@ -233,6 +233,16 @@ export const crearCampanaCreadores = async filas => {
 };
 
 /**
+ * Quiénes están hoy en una campaña (S43, "Agregar a campaña…" de la lista de Creadores): los `persona_id` de
+ * sus filas en campana_creadores, leídos justo antes de agregar para no repetir a nadie.
+ * @param {string} campanaId
+ * @returns {Promise<string[]>}
+ */
+export const leerCampanaCreadores = async campanaId =>
+  (await pedir(supabase.from('campana_creadores').select('persona_id').eq('campana_id', campanaId)))
+    .map(f => f.persona_id);
+
+/**
  * El estado de un creador en una campaña (S38, solo en B): invitado, aceptó o publicó, en
  * `campana_creadores.extra.estado`. Lo cambia la base en un solo paso (RPC `guardar_estado_creador`,
  * `extra || {estado}`), sin tocar lo demás de `extra` (redes a seguir, piezas por formato, canje) ni pisar lo que

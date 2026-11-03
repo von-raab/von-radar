@@ -170,6 +170,12 @@ comentario de sección**, nunca solo por número de línea.
     `main.js`, que también decide qué abre cada resultado). Lo puro (`indicePaleta`, `buscarPaleta`, `resaltar`,
     `TOPES` por grupo) está en `calculo/paleta.js`; la normalización (`sinAc`) llega por parámetro. En A el atajo
     no hace nada. E2E: `pruebas/s41-buscador-global.spec.mjs`.
+  - **Acciones en lote en B (S43):** en la vista de lista de Creadores, `td.lsel` (casilla por fila) y `#loteTodos`
+    (la página; su `th.lsel` va `hidden` en A). Con alguien elegido, `#loteBarra`: Agregar a campaña… (lee
+    `leerCampanaCreadores` y agrega solo los nuevos con `crearCampanaCreadores`), Agregar a propuesta… (`leerPropuesta`
+    + `guardarPropuesta` con esa versión; `scSiAbiertaRecargar` si está abierta en Scouting), Exportar a Excel (sin
+    `contacto`) y Quitar selección. La selección (`LOTE`) sobrevive al paginar y se limpia con aviso (`#loteAviso`) si
+    cambia `claveFiltros(F)`. Lo puro en `calculo/lote.js`. E2E: `pruebas/s43-acciones-en-lote.spec.mjs`.
 
 ## Datos personales
 
