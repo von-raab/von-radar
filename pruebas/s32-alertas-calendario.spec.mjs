@@ -21,8 +21,11 @@ const abrirEnB = async (page, opciones) => {
 const crearCampana = async (page, nom, desde, hasta) => {
   await page.click('#navCamps');
   await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.click('#sug [data-add]');
+  // Desde S37, en B la lista de sugeridos deja a la vista, en "Agregado" (aria-disabled), a quienes ya están
+  // elegidos, y la elección sigue de una campaña a la siguiente: se agrega el primero que todavía no está.
+  const libre = '#sug [data-add]:not([aria-disabled="true"])';
+  await page.waitForSelector(`#vCamp:not(.oculto) ${libre}`);
+  await page.click(libre);
   await page.fill('#cNom', nom);
   await page.fill('#cCli', 'Cliente S32');
   await page.fill('#cDesde', desde);
