@@ -176,9 +176,23 @@
 <!-- ============ VISTA HOME ============ -->
 <div id="vHome"><main>
   <div class="hcab">
-    <h1 class="htit">Panorámica de la cartera</h1>
+    <h1 class="htit" id="hTit">Panorámica de la cartera</h1>
     <p class="hsub" id="hSub"></p>
+    <!-- Solo en la versión B (S31): el "+" de la cabecera, para agregar rápido. El CSS de B lo muestra. -->
+    <div class="hmas" id="hMas" hidden>
+      <button type="button" class="pbtn hmasbtn" id="hMasBtn" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="hMasMenu" data-accion="mas-abrir" title="Agregar rápido">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nuevo</span></button>
+      <div class="hmasmenu" id="hMasMenu" role="menu" aria-label="Agregar rápido" hidden>
+        <button type="button" role="menuitem" data-accion="mas-campana"><b>Nueva campaña</b><span>El brief y a quién invitamos</span></button>
+        <button type="button" role="menuitem" data-accion="mas-propuesta"><b>Nueva propuesta</b><span>Scouting para un cliente</span></button>
+        <button type="button" role="menuitem" data-accion="mas-creador"><b>Agregar creador</b><span>A mano, a la base del equipo</span></button>
+      </div>
+    </div>
   </div>
+  <!-- Solo en B (S31): las campañas que creó quien entró. pintarHome lo llena en B y lo deja oculto en A. -->
+  <section class="hmias oculto" id="hMias" aria-labelledby="hMiasTit"></section>
   <div class="hseguir oculto" id="hSeguir"></div>
   <div class="hbanner" id="hBanner"></div>
   <div class="hgrid" id="hKpis"></div>
@@ -442,7 +456,7 @@
 <div id="vEst" class="oculto"><main>
   <div class="titfila"><div>
     <h1 class="tit1">Estadística interna</h1>
-    <p class="tit2">Tres preguntas comerciales, respondidas con lo que la agencia ya midió.
+    <p class="tit2" id="estSub">Tres preguntas comerciales, respondidas con lo que la agencia ya midió.
       Nada de esto es por campaña: es la cartera completa.</p>
   </div></div>
   <div class="preguntas" id="ePreg">
@@ -455,6 +469,10 @@
     <button class="preg" data-modo="precio">
       <b>¿Me conviene este precio?</b>
       <span>Qué tiene que rendir una pieza para no perder</span></button>
+    <!-- Solo en la versión B (S31): "Dónde rinde mejor cada seguidor" sale del Home y vive acá. El CSS de B lo muestra. -->
+    <button class="preg" data-modo="rendimiento" hidden>
+      <b>Rendimiento</b>
+      <span>Dónde rinde mejor cada seguidor, y cada pieza por red</span></button>
   </div>
   <div class="campos" id="eCtrl" style="margin:0 0 20px"></div>
   <div id="estSalida"></div>
