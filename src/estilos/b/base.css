@@ -475,6 +475,7 @@
 :root[data-diseno="b"] #vBusca .fgesq{padding:0}
 :root[data-diseno="b"] #vBusca .fgesq .fgaplicar{display:flex;flex-direction:column;gap:6px;padding:9px 10px}
 :root[data-diseno="b"] #vHome .hal-esq{min-height:18px;display:flex;align-items:center}
+:root[data-diseno="b"] #vHome .hal-esq .esqueleto{flex:1;min-width:0;display:flex;align-items:center}
 :root[data-diseno="b"] .bloque-error{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:12px 0;
   color:var(--b-text);font-size:14px;line-height:1.5}
 :root[data-diseno="b"] .bloque-error::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--b-neg)}

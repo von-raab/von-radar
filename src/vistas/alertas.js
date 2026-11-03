@@ -91,7 +91,7 @@ export const pintarAlertas = () => {
   // S44: mientras se leen, una línea gris del alto del aviso; si falló, cuándo fue la última lectura buena
   const ultima = pasosEstado === 'error' && ultimaBien('pasos');
   const aviso = !txtPasos ? '' : pasosEstado !== 'error'
-    ? `<div class="hal-aviso hal-esq">${esqueleto(txtPasos, barra('38%', 12))}</div>`
+    ? `<div class="hal-aviso hal-esq">${esqueleto(txtPasos, barra(240, 12))}</div>`
     : `<p class="hal-aviso" role="alert">${esc(txtPasos)}${ultima ? ` Última vez bien: ${esc(ultima)}.` : ''}
       <button type="button" class="lnk" data-accion="alertas-reintentar">Reintentar</button></p>`;
   if (!n) {
