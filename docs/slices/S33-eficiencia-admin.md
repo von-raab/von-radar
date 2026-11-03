@@ -33,3 +33,23 @@ El administrador quiere ver la eficiencia del equipo y cuánto se ha cargado o s
 
 ## Riesgo de conflicto
 Bajo.
+
+## Notas de ejecución
+
+- **Base:** migración `20261029155358_importaciones_v2.sql` (`importaciones`: id, fuente, inicio, fin, filas, cuentas,
+  ok, detalle jsonb con checks). `authenticated` solo tiene SELECT y la política lo deja solo a `admin`
+  (`private.rol_actual()`); escribe solo `service_role`. pgTAP: `05_importaciones.test.sql` (anon, sin membresía,
+  equipo, admin, service_role y las restricciones) y `01_estructura` pasa a 13 tablas. La migración no se aplicó a la
+  base real: `db push` lo hace el usuario; la CI (`supabase.yml`) la prueba en local.
+- **Importador:** `importador/bitacora.js` (`registrarCorrida`, `detalleDeCarga`); `cargar.js` registra la corrida del
+  JSON (también si se corta a mitad, con `ok = false`), `importar.js` la de `lefty-fotos`. Un `--dry-run` y un choque no
+  dejan fila. `prueba-ci.mjs contar vacio|esperado` comprueba la bitácora en la CI. En `memoria.js` las corridas van en
+  `base.corridas`, no en `tablas`, así "la segunda corrida no escribe nada" sigue siendo verdad.
+- **Pestaña:** `src/vistas/eficiencia.js` (vista nueva `efic`, `#vEfic` en `index.html` con `data-solo-admin`, botón
+  `[data-ir-b="efic"]` en `#bSecciones`, que solo existe en B). `esB()` se decide en `pintarEficiencia`: en A la vista
+  solo avisa que es de B. Datos en `src/datos/eficiencia.js`, lógica pura en `src/calculo/eficiencia.js` (semanas de
+  lunes a domingo, hasta 26 cuando el período es "desde el principio"). "Campañas creadas" y "propuestas creadas" salen
+  de `campanas.created_by/created_at` y `propuestas.owner/created_at` (no de `actividad`, que no registra propuestas).
+  El costo de Apify queda como una cifra "—" marcada "pendiente de la fase 4".
+- **E2E:** `pruebas/s33-eficiencia-admin.spec.mjs` (admin en B con cifras contra la base; equipo sin pestaña ni lectura;
+  A sin cambios y el cambio A ↔ B sin recargar). Corren en la CI (sin Docker en el Mac).
