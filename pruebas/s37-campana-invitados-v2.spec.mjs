@@ -87,7 +87,8 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
   const agregado = page.locator(`#sug [data-add="${id}"]`);
   await expect(agregado).toHaveText('Agregado');
   await expect(agregado).toHaveAttribute('aria-disabled', 'true');
-  await agregado.click();
+  // Playwright no clickea un aria-disabled (espera a que se habilite); una persona sí puede apretarlo
+  await agregado.click({ force: true });
   await expect(page.locator('#selC')).toHaveText('1 creadores');
   expect(await invitados(page)).toHaveLength(1);
 
