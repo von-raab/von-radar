@@ -32,14 +32,14 @@ const traducir = error => {
 };
 
 /** Corre una consulta y devuelve sus filas; si falla, lanza un ErrorGuardado. */
-const pedir = async consulta => {
+export const pedir = async consulta => {
   let r;
   try { r = await consulta; } catch (e) { throw traducir(e); }
   if (r.error) throw traducir(r.error);
   return r.data;
 };
 // Un UPDATE que la RLS no deja pasar no da error: afecta 0 filas. Eso también es una falla.
-const alMenosUna = filas => {
+export const alMenosUna = filas => {
   if (!filas || !filas.length) throw new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   return filas;
 };

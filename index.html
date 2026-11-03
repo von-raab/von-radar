@@ -238,6 +238,15 @@
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Celebrity" aria-pressed="false">Celebrity</button>
     <button class="tag quitar" type="button" data-accion="segLimpiar" title="Quitar el rango de seguidores">Cualquiera</button>
   </div>
+  <!-- los filtros guardados de cada uno (S42): solo en B; el CSS de B lo muestra y creadores.js llena el panel -->
+  <div class="fguard" id="fGuard" hidden>
+    <button class="tag fguardbtn" id="fGuardBtn" type="button" aria-haspopup="dialog" aria-expanded="false"
+      aria-controls="fGuardMenu" data-accion="fg-abrir">Filtros guardados<span class="n" id="fGuardN"></span><svg
+      width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <span class="fgactivo" id="fGuardActivo" aria-live="polite"></span>
+    <div class="fguardmenu" id="fGuardMenu" role="dialog" aria-labelledby="fGuardTit" hidden></div>
+  </div>
 </section>
 
 <main>

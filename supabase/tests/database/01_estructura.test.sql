@@ -10,8 +10,8 @@ select no_plan();
 select tables_are('public', array[
   'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
   'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'importaciones',
-  'campana_pasos'
-], 'public tiene exactamente las 14 tablas del modelo (12 de S16, importaciones de S33 y campana_pasos de S32)');
+  'campana_pasos', 'filtros_guardados'
+], 'public tiene exactamente las 15 tablas del modelo (12 de S16, importaciones de S33, campana_pasos de S32 y filtros_guardados de S42)');
 
 select col_type_is('public', 'importaciones', 'detalle', 'jsonb', 'importaciones.detalle es jsonb (S33)');
 select col_not_null('public', 'importaciones', 'ok', 'importaciones.ok es obligatoria (S33)');

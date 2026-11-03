@@ -686,3 +686,82 @@
   :root[data-diseno="b"] #cmpbox .edred.nueva .edredsel{grid-column:1 / -1}
   :root[data-diseno="b"] #cmpbox .edred :is(input,select){min-height:44px;font-size:16px}
 }
+
+/* ============================================================================================
+   S42 · Filtros guardados (solo en B): "Filtros guardados" bajo el rango de seguidores abre un panel con los
+   de quien entró (aplicar, renombrar, borrar) y, al pie, "Guardar estos filtros…" con su nombre.
+   ============================================================================================ */
+:root[data-diseno="b"] #vBusca .fguard[hidden]{display:flex!important}
+:root[data-diseno="b"] #vBusca .fguard{position:relative;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0}
+:root[data-diseno="b"] #vBusca .fguardbtn{display:inline-flex;align-items:center;gap:6px}
+:root[data-diseno="b"] #vBusca .fguardbtn svg{flex:none;color:var(--b-muted);transition:transform .15s ease}
+:root[data-diseno="b"] #vBusca .fguardbtn[aria-expanded="true"]{border-color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .fguardbtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+:root[data-diseno="b"] #vBusca .fguardbtn .n:empty{display:none}
+:root[data-diseno="b"] #vBusca .fguardbtn .n{min-width:18px;height:18px;padding:0 5px;border-radius:var(--b-r-chip);
+  background:var(--b-raised);color:var(--b-text);font-size:12px;font-weight:600;line-height:18px;text-align:center;
+  font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vBusca .fgactivo{font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fgactivo:empty{display:none}
+
+/* el panel flota sobre la búsqueda: lleva sombra, como el menú del "+" del Home */
+:root[data-diseno="b"] #vBusca .fguardmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;
+  width:min(420px,calc(100vw - 32px));max-height:min(480px,70vh);overflow:auto;padding:6px;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  box-shadow:var(--b-flota)} /* taste-skill-ignore: el panel de filtros guardados flota */
+:root[data-diseno="b"] #vBusca .fguardmenu[hidden]{display:none}
+:root[data-diseno="b"] #vBusca .fgcab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 10px 6px}
+:root[data-diseno="b"] #vBusca .fgcab b{font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] #vBusca .fgcab span{font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fglista{list-style:none;margin:0;padding:0}
+:root[data-diseno="b"] #vBusca .fgfila{display:flex;align-items:center;gap:2px;border-radius:var(--b-r-control)}
+:root[data-diseno="b"] #vBusca .fgfila:not(.editando):not(.borrando):hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vBusca .fgaplicar{flex:1 1 auto;min-width:0;display:block;padding:8px 10px;border:0;
+  border-radius:var(--b-r-control);background:transparent;color:var(--b-text);text-align:left;cursor:pointer;font:inherit}
+:root[data-diseno="b"] #vBusca .fgaplicar:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] #vBusca .fgaplicar b{display:block;font-size:13.5px;font-weight:600;line-height:1.35;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] #vBusca .fgaplicar span{display:block;margin-top:1px;font-size:12.5px;line-height:1.4;color:var(--b-muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* el que está aplicado ahora: la marca amarilla chica a la izquierda del nombre */
+:root[data-diseno="b"] #vBusca .fgaplicar[aria-current="true"] b::before{content:"";display:inline-block;width:8px;height:8px;
+  margin:0 7px 1px 0;border-radius:50%;background:var(--b-am)}
+:root[data-diseno="b"] #vBusca .fgmini{flex:none;min-height:28px;padding:0 8px;border:1px solid transparent;
+  border-radius:var(--b-r-control);background:transparent;color:var(--b-muted);font:inherit;font-size:12.5px;cursor:pointer}
+:root[data-diseno="b"] #vBusca .fgmini:hover{border-color:var(--b-control);color:var(--b-text);background:var(--b-surface)}
+:root[data-diseno="b"] #vBusca .fgfila.borrando{flex-wrap:wrap;gap:8px;padding:8px 10px;background:var(--b-neg-bg)}
+:root[data-diseno="b"] #vBusca .fgpregunta{flex:1 1 100%;font-size:13px;line-height:1.45;color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .fgfila .pbtn{min-height:30px;padding:0 12px;font-size:13px}
+:root[data-diseno="b"] #vBusca .fgfila .pbtn.peligro{background:var(--b-neg);border-color:var(--b-neg);color:#fff}
+:root[data-diseno="b"] #vBusca .fgfila .pbtn.peligro:hover{background:var(--b-neg-ink);border-color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vBusca .fgfila.editando{padding:6px 4px}
+:root[data-diseno="b"] #vBusca .fgvacio{margin:0;padding:6px 10px 12px;font-size:13px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fgvacio .pbtn{margin-left:6px;min-height:28px}
+
+/* el nombre: campo y botones en una línea; el error debajo */
+:root[data-diseno="b"] #vBusca .fgform{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin:0}
+:root[data-diseno="b"] #vBusca .fgform .fginput{flex:1 1 180px;min-width:0;min-height:30px;height:30px;margin:0;padding:0 10px;font-size:13px}
+:root[data-diseno="b"] #vBusca .fgform .fginput[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #vBusca .fgform .pbtn{min-height:30px;padding:0 12px;font-size:13px}
+:root[data-diseno="b"] #vBusca .fgerror{flex:1 1 100%;margin:0;font-size:12.5px;color:var(--b-neg)}
+
+:root[data-diseno="b"] #vBusca .fgpie{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;
+  padding:10px 10px 6px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vBusca .fgpie .pbtn{min-height:30px;font-size:13px}
+:root[data-diseno="b"] #vBusca .fgpie .fgtit{flex:1 1 100%;font-size:13.5px;font-weight:600}
+:root[data-diseno="b"] #vBusca .fgpie .fgres{flex:1 1 100%;margin-top:-4px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fgayuda{font-size:12.5px;color:var(--b-muted)}
+
+@media (max-width:700px){
+  :root[data-diseno="b"] #vBusca .fguardbtn{min-height:40px}
+  /* bajo el botón, del ancho de la pantalla menos los márgenes (sin quedar tapado por el selector A | B de abajo) */
+  :root[data-diseno="b"] #vBusca .fguardmenu{max-height:60vh}
+  :root[data-diseno="b"] #vBusca .fgmini{min-height:40px}
+  :root[data-diseno="b"] #vBusca .fgform .fginput{min-height:44px;height:44px;font-size:16px}
+  :root[data-diseno="b"] #vBusca .fgform .pbtn,
+  :root[data-diseno="b"] #vBusca .fgfila .pbtn,
+  :root[data-diseno="b"] #vBusca .fgpie .pbtn{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  :root[data-diseno="b"] #vBusca .fguardbtn svg{transition:none}
+}
