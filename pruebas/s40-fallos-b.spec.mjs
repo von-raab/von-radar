@@ -157,8 +157,11 @@ test('en B a 390 px, el selector A | B va dentro del menú Más y no flota sobre
   const errores = await abrirRadar(page);
   const selector = page.locator('.abtest');
   await expect(page.locator('#abMenu .abtest')).toHaveCount(1);
-  await expect(selector).toBeHidden();          // el menú está cerrado
+  // no flota: va dentro del menú (cerrado, transparente y sin clics) y se ve al abrirlo
+  expect(await selector.evaluate(el => getComputedStyle(el).position)).toBe('static');
+  await expect(page.locator('#menuMas')).not.toHaveClass(/\bon\b/);
   await page.click('#navMas');
+  await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
   await expect(selector).toBeVisible();
   // cambiar a A desde el menú lo devuelve a su lugar de siempre (flotando, como en A)
   await page.click('[data-diseno-btn="a"]');
