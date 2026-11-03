@@ -121,11 +121,12 @@ test('en B, mientras se guarda el estado de un creador su casilla queda deshabil
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
   await enRadar(page, () => guardadosPendientes());
 
-  // el guardado del estado (PATCH a campana_creadores) tarda y falla
+  // el guardado del estado tarda y falla. Desde el arreglo de seguridad y datos (PR #50) va por la función
+  // guardar_estado_creador de la base (POST a /rest/v1/rpc/…) y ya no es un PATCH a campana_creadores
   let soltar = () => {};
   const espera = new Promise(r => { soltar = r; });
-  await page.route('**/rest/v1/campana_creadores*', async route => {
-    if (route.request().method() !== 'PATCH') return route.fallback();
+  await page.route('**/rest/v1/rpc/guardar_estado_creador*', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
     await espera;
     return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'falla simulada' }) });
   });

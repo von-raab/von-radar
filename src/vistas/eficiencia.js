@@ -2,6 +2,8 @@
 // vistas, campañas y propuestas creadas), qué cargó el importador en el período (fecha, fuente, filas, cuentas,
 // duración, si terminó bien) con su total, y el lugar para el costo del scraping de la fase 4 (Apify), sin cifras
 // inventadas. Se lee de la base cada vez que cambia el período; cambiar la cifra que se muestra no vuelve a pedir.
+// Desde S48, también los errores de la app de los últimos 7 días (errores_cliente), agrupados por mensaje; se leen
+// aparte, y si fallan (por ejemplo, la tabla aún no existe) el resto de la pestaña sigue igual.
 // esB() se decide acá, al pintar: al cambiar A ↔ B main.js vuelve a llamar a pintarEficiencia() (S30).
 import { esc, nf } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
@@ -10,6 +12,8 @@ import { esAdmin } from '../estado.js';
 import { leerMiembros, vaciarActividad } from '../datos/actividad.js';
 import { leerActividadEquipo, leerCampanasCreadas, leerPropuestasCreadas, leerImportaciones } from '../datos/eficiencia.js';
 import { rangoPeriodo, PERIODOS } from '../calculo/actividad.js';
+import { leerErrores, vaciarErrores } from '../datos/errores.js';
+import { agruparErrores } from '../calculo/errores.js';
 import { METRICAS, semanasDe, usoPorPersona, duracionSeg, fmtDuracion, resumirCargas } from '../calculo/eficiencia.js';
 
 const FUENTE_LBL = { json: 'Export (JSON)', 'lefty-fotos': 'Fotos de Lefty', apify: 'Scraping (Apify)' };
@@ -77,6 +81,46 @@ const recursos = r => `
     <div class="cf"><b>${esc(fmtDuracion(r.seg))}</b><span>tiempo de carga acumulado</span><em>lo que tardaron todas las corridas juntas</em></div>
     <div class="cf pendiente"><b>—</b><span>costo de scraping (Apify)</span><em>Pendiente de la fase 4: cuando exista el scraping, cada corrida registra acá sus unidades y su costo. No se inventa ninguna cifra.</em></div>
   </div>`;
+
+const VISTA_LBL = { home: 'Home', busca: 'Creadores', camps: 'Campañas', camp: 'Campañas', campana: 'Campaña',
+  aud: 'Audiencia', rep: 'Reportes', est: 'Estadística', scout: 'Scouting', efic: 'Eficiencia', acceso: 'Acceso' };
+const vistaLbl = v => VISTA_LBL[v] || v;
+const DIAS_ERRORES = 7;
+let EF_ERR_PEDIDO = 0;
+
+const tablaErrores = grupos => {
+  if (!grupos.length) return '<p class="nota">Ningún error en los últimos 7 días.</p>';
+  return `<div class="eftabla eferr"><table class="lst" id="efErroresTabla"><thead><tr>
+      <th>Mensaje</th><th class="num">Veces</th><th>Vista</th><th>Versión</th><th>Último</th>
+    </tr></thead><tbody>
+    ${grupos.map(g => `<tr data-n="${g.n}">
+      <td class="msg">${esc(g.mensaje)}</td>
+      <td class="num">${nf(g.n)}</td>
+      <td>${esc(g.vistas.map(vistaLbl).join(', ') || '—')}</td>
+      <td>${esc(g.versiones.join(', ') || '—')}</td>
+      <td>${esc(fechaCorta(g.ultimo))}</td>
+    </tr>`).join('')}
+    </tbody></table></div>`;
+};
+
+/** Lee y pinta los errores de la app de los últimos 7 días. Aparte del resto: si falla, solo avisa acá. */
+const leerYPintarErrores = async () => {
+  const pedido = ++EF_ERR_PEDIDO;
+  const caja = $('efErrores'); if (!caja) return;
+  caja.dataset.estado = 'leyendo';
+  caja.innerHTML = '<p class="nota">Leyendo los errores…</p>';
+  try {
+    await vaciarErrores();             // los de esta sesión también cuentan
+    const filas = await leerErrores(new Date(Date.now() - DIAS_ERRORES * 864e5).toISOString());
+    if (pedido !== EF_ERR_PEDIDO || !$('efErrores')) return;
+    caja.innerHTML = tablaErrores(agruparErrores(filas));
+    caja.dataset.estado = 'listo';
+  } catch {
+    if (pedido !== EF_ERR_PEDIDO || !$('efErrores')) return;
+    caja.innerHTML = '<p class="nota">No se pudieron leer los errores de la app. Vuelve a abrir Eficiencia en un rato.</p>';
+    caja.dataset.estado = 'error';
+  }
+};
 
 /** Pinta lo leído (o lo recién leído) con la cifra elegida. */
 const pintarDatos = () => {
@@ -146,7 +190,10 @@ export const pintarEficiencia = () => {
   $('pieEfic').innerHTML = `<b>Qué mide esta pestaña.</b> El uso sale de la actividad que cada persona registra a su nombre
     (sesiones y vistas) y de lo que creó en el Radar (campañas y propuestas, con su autor y su fecha). Las cargas son las
     corridas del importador: cada una deja una fila con sus conteos, nunca con datos de personas. El costo de Supabase y
-    Vercel no se lee desde el navegador (no hay una API segura para eso): acá va el uso, y el costo del scraping cuando exista.`;
+    Vercel no se lee desde el navegador (no hay una API segura para eso): acá va el uso, y el costo del scraping cuando exista.
+    Los errores de la app los manda el navegador de cada persona, a lo más 20 distintos por sesión, sin correos, RUT,
+    números largos ni datos de la pantalla.`;
   if (EF_DATOS && EF_DATOS.periodo === EF_PERIODO) pintarDatos();
   else leerYPintar();
+  leerYPintarErrores();
 };

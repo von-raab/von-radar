@@ -15,6 +15,11 @@ import { sesionActual, entrar, pedirRestablecer, cambiarClave, alRecuperarClave,
 import { cargarDatos } from './datos/cargar.js';
 import { fijarDatos, prepararSalida } from './datos/memoria.js';
 import { aplicarDiseno, disenoGuardado, montarSelectorDiseno, aplicarTema, temaGuardado } from './diseno.js';
+import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
+
+// S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
+// sesión y membresía (activarErrores, abajo).
+capturarErrores();
 
 // El tema y la versión del diseño (prueba A/B) se aplican antes que nada, para que la pantalla de acceso ya
 // salga como la eligió quien usa este aparato.
@@ -96,6 +101,7 @@ const abrirConSesion = async sesion => {
   progreso(1, 'Preparando el Radar', `${nf(datos.personas.length)} creadores`);
   // El id de quien entró: el Radar lo usa para "Seguir donde quedé" y para decir qué es de cada uno.
   fijarDatos(datos, { ...miembro, id: sesion.user.id });
+  activarErrores();
   document.body.dataset.rol = miembro.rol;
   el('salirVal').textContent = miembro.email;
   // Quién entró, siempre a la vista en la barra: nombre (o el usuario del correo), inicial y rol.
@@ -165,7 +171,7 @@ el('accReintentar').addEventListener('click', async () => {
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
 // Antes de salir se manda la actividad pendiente (S20): después ya no hay sesión con que registrarla.
 const salirYRecargar = async () => {
-  try { await prepararSalida(); await salir(); } finally { location.reload(); }
+  try { await prepararSalida(); await vaciarErrores(); await salir(); } finally { location.reload(); }
 };
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
 el('accSalirCarga').addEventListener('click', salirYRecargar);
