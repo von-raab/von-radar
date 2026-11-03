@@ -301,6 +301,15 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   (`docs/PRD-fase2-solido-seguro-supabase.md`, S9–S24).
 - Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.
 - Los commits van como `von-raab <digital@vonraab.com>`, que es la configuración global de git.
+- **Merge automático (S52):** un PR con la etiqueta `automerge` (`gh pr edit <n> --add-label automerge`) se mergea solo
+  a `main` (`.github/workflows/merge-automatico.yml`) cuando no es draft, no tiene conflictos y en su último commit
+  `ci`, `datos-personales` y, si corrieron, `Migraciones, seed y RLS` e `Importador (fixture sintético)` están en
+  verde, sin otro check pendiente ni en rojo. Un agente le pone la etiqueta solo si el usuario se lo pide. Para frenarlo:
+  sacar la etiqueta o pasar a draft. Detalle en `docs/operacion.md`.
+- **Operación (S49–S51):** `supabase-sin-pausas.yml` (lunes), `respaldo-semanal.yml` (domingo, cifrado) y
+  `vigilancia-produccion.yml` (diaria; abre un issue `vigia` si producción falla). Los secretos que necesitan y cómo
+  correrlos a mano: `docs/operacion.md`. La vigía es `pruebas/vigia/` con su propio config: `playwright.config.mjs`
+  la ignora, no la corre `npm test`. Su lógica está en `scripts/vigia.js`.
 - Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
 
 ## Publicar

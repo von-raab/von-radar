@@ -1,0 +1,107 @@
+# S50 · Respaldo semanal cifrado. Cada domingo vuelca con pg_dump los esquemas `public` y `private` (estructura y
+# datos) del proyecto real, lo CIFRA con gpg (AES256, frase en el secreto RESPALDO_CLAVE) y sube SOLO el archivo
+# cifrado como artefacto privado del repo, por 90 días.
+#
+# El volcado sin cifrar nunca toca el disco ni el log: pg_dump escribe a una tubería que entra directo a gpg. La
+# verificación descifra a otra tubería y solo cuenta las entradas (pg_restore --list | wc -l).
+# El respaldo trae datos personales (contactos, despachos): el artefacto solo lo baja quien tiene acceso al repo y,
+# aun así, sin la frase no se lee. Cómo restaurarlo: docs/operacion.md.
+#
+# Secretos: SUPABASE_DB_URL (la del Session pooler: los runners de GitHub no tienen IPv6) y RESPALDO_CLAVE. Si
+# falta alguno, termina en verde con un aviso. A mano: Actions → "Respaldo semanal" → Run workflow.
+name: Respaldo semanal
+
+on:
+  schedule:
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo-semanal
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+    steps:
+      - name: ¿Están los secretos?
+        id: secretos
+        run: |
+          faltan=""
+          [ -n "${SUPABASE_DB_URL:-}" ] || faltan="$faltan SUPABASE_DB_URL"
+          [ -n "${RESPALDO_CLAVE:-}" ] || faltan="$faltan RESPALDO_CLAVE"
+          if [ -n "$faltan" ]; then
+            echo "::warning title=Respaldo semanal::Faltan los secretos:$faltan (Settings → Secrets and variables → Actions). No se hizo el respaldo; ver docs/operacion.md."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      # La contraseña dentro de la URL también se tapa sola (el secreto entero ya lo tapa GitHub, sus partes no).
+      - name: Tapar la contraseña en el log
+        if: steps.secretos.outputs.listo == 'si'
+        run: |
+          clave="$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's#^[a-z]+://[^:/@]+:([^@]+)@.*#\1#p')"
+          if [ -n "$clave" ]; then echo "::add-mask::$clave"; fi
+
+      # El mismo mayor que el proyecto (Postgres 17), del repositorio oficial de PostgreSQL (PGDG).
+      - name: Instalar el cliente de Postgres 17
+        if: steps.secretos.outputs.listo == 'si'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common gnupg
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Volcar y cifrar (sin dejar nada sin cifrar)
+        if: steps.secretos.outputs.listo == 'si'
+        run: |
+          set -euo pipefail
+          umask 077
+          archivo="radar-$(date -u +%Y-%m-%d).dump.gpg"
+          mkdir -p "$RUNNER_TEMP/respaldo"
+          /usr/lib/postgresql/17/bin/pg_dump --dbname="$SUPABASE_DB_URL" --format=custom \
+              --schema=public --schema=private --no-owner \
+            | gpg --batch --yes --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+                --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") \
+                --output "$RUNNER_TEMP/respaldo/$archivo"
+          echo "ARCHIVO=$archivo" >> "$GITHUB_ENV"
+          echo "Cifrado: $archivo ($(stat -c %s "$RUNNER_TEMP/respaldo/$archivo") bytes)"
+
+      # Descifra a una tubería y solo cuenta: que el archivo se abre con la frase y trae un volcado de verdad.
+      - name: Verificar que se descifra (solo conteos)
+        if: steps.secretos.outputs.listo == 'si'
+        run: |
+          set -euo pipefail
+          entradas="$(gpg --batch --quiet --pinentry-mode loopback --decrypt \
+              --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") "$RUNNER_TEMP/respaldo/$ARCHIVO" \
+            | /usr/lib/postgresql/17/bin/pg_restore --list | grep -c -v '^;' || true)"
+          tablas="$(gpg --batch --quiet --pinentry-mode loopback --decrypt \
+              --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") "$RUNNER_TEMP/respaldo/$ARCHIVO" \
+            | /usr/lib/postgresql/17/bin/pg_restore --list | grep -c ' TABLE DATA ' || true)"
+          echo "El respaldo trae $entradas entradas, $tablas con datos de tablas."
+          if [ "$entradas" -lt 10 ] || [ "$tablas" -lt 1 ]; then
+            echo "::error title=Respaldo semanal::El respaldo salió casi vacío ($entradas entradas)."
+            exit 1
+          fi
+          # solo debe quedar el cifrado
+          test "$(ls -A "$RUNNER_TEMP/respaldo")" = "$ARCHIVO"
+
+      - name: Subir el respaldo cifrado (90 días)
+        if: steps.secretos.outputs.listo == 'si'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: ${{ runner.temp }}/respaldo/*.gpg
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0

@@ -1,0 +1,97 @@
+# S51 · Vigilancia diaria de producción. Entra a producción con un usuario de prueba de rol `equipo`, en la
+# versión B, recorre Home, Creadores, Campañas, Scouting, Estadística y Reportes SIN ESCRIBIR NADA y falla ante
+# errores de consola, violaciones de la CSP o vistas que no cargan (pruebas/vigia/vigia.spec.mjs, con su propio
+# config: la CI normal no lo corre).
+#
+# Si falla, abre un issue con la etiqueta `vigia` (o comenta el que ya esté abierto) con un resumen sin datos
+# personales y sin capturas (scripts/vigia.js). No sube artefactos: ni trazas, ni capturas, ni reportes.
+#
+# Secretos: RADAR_PROD_URL, VIGIA_USUARIO, VIGIA_CLAVE y VERCEL_BYPASS (mientras producción esté detrás de la
+# protección de Vercel). Si falta alguno de los tres primeros, termina en verde con un aviso.
+# A mano: Actions → "Vigilancia de producción" → Run workflow.
+name: Vigilancia de producción
+
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilancia-produccion
+  cancel-in-progress: false
+
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    env:
+      RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
+      VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
+      VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
+      VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
+    steps:
+      - name: ¿Están los secretos?
+        id: secretos
+        run: |
+          faltan=""
+          for n in RADAR_PROD_URL VIGIA_USUARIO VIGIA_CLAVE; do
+            [ -n "${!n:-}" ] || faltan="$faltan $n"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::warning title=Vigilancia de producción::Faltan los secretos:$faltan (Settings → Secrets and variables → Actions). No se vigiló producción; ver docs/operacion.md."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+            if [ -z "${VERCEL_BYPASS:-}" ]; then
+              echo "::notice::Sin VERCEL_BYPASS: sirve solo si producción ya no está detrás de la protección de Vercel."
+            fi
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secretos.outputs.listo == 'si'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: steps.secretos.outputs.listo == 'si'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias y Chromium
+        if: steps.secretos.outputs.listo == 'si'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Recorrer producción (versión B, sin escribir nada)
+        id: vigia
+        if: steps.secretos.outputs.listo == 'si'
+        env:
+          VIGIA_RESULTADO: ${{ runner.temp }}/vigia.json
+        run: npx playwright test -c pruebas/vigia/playwright.vigia.config.mjs
+
+      - name: Abrir o comentar el issue `vigia`
+        if: failure() && steps.vigia.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          cuerpo="$RUNNER_TEMP/issue.md"
+          node scripts/vigia.js resumen "$RUNNER_TEMP/vigia.json" "$ENLACE" > "$cuerpo"
+          gh label create vigia --color b60205 --description "Fallo de la vigilancia diaria de producción" 2>/dev/null || true
+          abierto="$(gh issue list --label vigia --state open --limit 1 --json number --jq '.[0].number // empty')"
+          if [ -n "$abierto" ]; then
+            gh issue comment "$abierto" --body-file "$cuerpo"
+            echo "Comentado el issue #$abierto"
+          else
+            gh issue create --title "Vigilancia de producción: algo falla en la versión B" --label vigia --body-file "$cuerpo"
+          fi
