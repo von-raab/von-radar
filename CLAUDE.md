@@ -176,6 +176,19 @@ comentario de sección**, nunca solo por número de línea.
     + `guardarPropuesta` con esa versión; `scSiAbiertaRecargar` si está abierta en Scouting), Exportar a Excel (sin
     `contacto`) y Quitar selección. La selección (`LOTE`) sobrevive al paginar y se limpia con aviso (`#loteAviso`) si
     cambia `claveFiltros(F)`. Lo puro en `calculo/lote.js`. E2E: `pruebas/s43-acciones-en-lote.spec.mjs`.
+  - **Cambios en vivo en B (S47):** con Supabase Realtime ("Postgres Changes") sobre `campanas`,
+    `campana_creadores`, `campana_pasos` y `propuestas` (publicación `supabase_realtime`, migración
+    `realtime_v2`; la RLS de SELECT decide qué filas le llegan a cada uno; sin `replica identity full`: un DELETE
+    trae solo la clave). `datos/vivo.js` abre un canal (`escucharCambios`, `dejarDeEscuchar`; reconecta solo tras
+    un corte y relee esas tablas al volver); `vistas/vivo.js` (`montarVivo`, `sincronizarVivo`: solo en B, se
+    cierra al pasar a A y al salir) aplica cada cambio a las filas crudas (`fijarFilas`/`filasActuales` de
+    `memoria.js`), rearma el estado con `aplicarDatos` de `main.js` (el camino de S45) y deja la copia local al día.
+    Lo propio (`updated_by`/`created_by`/`owner` = `YO.id`) no repinta ni avisa; lo ajeno muestra `#vivoAviso`
+    ("Ana cambió la campaña «X»", con el nombre de `miembros`: un `equipo` solo ve el suyo, así que dice "Alguien
+    del equipo"). Con un campo en foco no se repinta hasta salir de él; si el cambio toca la propuesta abierta en
+    Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona · Actualizar". Lo puro en
+    `calculo/vivo.js`. `campana_creadores` y `campana_pasos` suman `updated_by` (firmado por la base). E2E:
+    `pruebas/s47-cambios-en-vivo.spec.mjs` (la CI levanta Realtime en el Supabase local).
 
 ## Datos personales
 
