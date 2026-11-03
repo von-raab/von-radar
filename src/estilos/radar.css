@@ -1400,3 +1400,5 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso .accmsg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
 .acceso .lbar{width:100%}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
+/* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
+.copia-aviso{display:none}

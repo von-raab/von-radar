@@ -61,14 +61,15 @@ export const configGuardar = (cambios, que = 'la configuración') => {
 /* ================= UNA PERSONA, UNA PLANTILLA =================
    Las plantillas de un mismo usuario se juntan al cargar (agruparPersonas, en
    calculo/personas.js) antes de que el resto del código las vea. */
-export const P = (() => {
-  const out = agruparPersonas(D.personas);
+const agrupar = personas => {
+  const out = agruparPersonas(personas);
   M.n_personas = out.length;
   M.n_cuentas = out.reduce((a, p) => a + p.cuentas.length, 0);
   M.n_medidos = out.filter(p => !p.sc).length;
   M.n_scouting = out.filter(p => p.sc).length;
   return out;
-})();
+};
+export const P = agrupar(D.personas);
 // Sin datos de audiencia devuelve null (la carta muestra "—"); 0 solo cuando hay países y Chile no está.
 const pctPais = (p,iso) => { if (!(p.paises||[]).length) return null;
   const h = p.paises.find(x => x && x[0] === iso); return h ? (h[1]||0) : 0; };
@@ -115,13 +116,14 @@ export const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],
   clientes:[], hist:[], top_posts:[]});
 const VACIO_CUENTA = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[]});
-P.forEach(p => {
+const completar = lista => lista.forEach(p => {
   const v = VACIO();
   for (const k in v) if (p[k] === undefined) p[k] = v[k];
   p.cuentas.forEach(c => { const w = VACIO_CUENTA();
     for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
   p.tier = TIER[p.tramo] || 'bronce'; p.chl = pctPais(p,'CL');
 });
+completar(P);
 recalcER();
 export const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
 
@@ -206,3 +208,45 @@ export const todasCampanas = () => [
   ...M.campanas.map(c => ({...c, origen:'base'})),
   ...cpsLeer().map(c => ({...c, origen:'radar'})),
 ];
+
+/* ---------- S45: los datos frescos reemplazan a los de la copia local (solo en B) ---------- */
+// El Radar pudo abrir con la copia de la última carga (sin datos de contacto). Cuando llega la carga real, todo
+// lo de arriba se reemplaza por dentro: los imports de las vistas siguen apuntando a los mismos objetos (D, M, B,
+// T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
+// (main.js, con aplicarEdit), igual que al arrancar.
+const vaciarEn = (o, nuevo) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, nuevo || {}); };
+// Las campañas armadas acá y las propuestas: lo de la base pisa lo que había con el mismo id, entra lo nuevo y
+// se conserva lo que solo está en esta sesión (puede estar guardándose recién).
+// `conservar`: lo que no se pisa (la propuesta abierta, que puede tener cambios sin guardar: si quedó vieja, al
+// guardar sale el aviso de "Alguien más editó esta propuesta" de siempre).
+/** @param {any[]} lista @param {any[]} frescas @param {Set<any>} [conservar] */
+export const fundirPorId = (lista, frescas, conservar = new Set()) => {
+  const por = new Map(lista.filter(x => x?.id != null).map(x => [x.id, x]));
+  const nuevas = [];
+  (frescas || []).forEach(f => { const x = por.get(f.id); if (!x) nuevas.push(f); else if (!conservar.has(x)) Object.assign(x, f); });
+  lista.push(...nuevas);
+  return lista;
+};
+/** @param {{meta: any, personas: any[], trabajo?: any, config?: any}} nuevos @param {Set<any>} [conservar] */
+export const reemplazarDatos = (nuevos, conservar = new Set()) => {
+  const meta = nuevos.meta || {};
+  vaciarEn(B, meta.bench);
+  vaciarEn(M, { ...meta, bench: B });
+  const t = nuevos.trabajo || {};
+  ['ediciones', 'firmas', 'pers', 'aud'].forEach(k => vaciarEn(T[k], t[k]));
+  fundirPorId(T.campanas, t.campanas);
+  fundirPorId(T.propuestas, t.propuestas, conservar);
+  Object.assign(CONF, nuevos.config || {});
+  D.personas = nuevos.personas; D.meta = M; D.trabajo = T; D.config = CONF;
+  CFG = cfgDe(CONF.cfg);
+  const nuevasP = agrupar(D.personas);
+  completar(nuevasP);
+  P.splice(0, P.length, ...nuevasP);
+  PID.clear();
+  P.forEach(p => PID.set(p.id, p));
+  fundirPorId(CPS, t.campanas);
+  CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  invalidarFitER();
+  recalcER();
+  personasCambiaron();
+};

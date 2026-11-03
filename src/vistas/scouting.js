@@ -13,7 +13,7 @@ import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
-import { P, PID, CFG, T, YO, alcEsp } from '../estado.js';
+import { P, PID, CFG, T, YO, alcEsp, fundirPorId } from '../estado.js';
 import { cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 
@@ -101,6 +101,12 @@ export const scAbrirPropuesta = x => {
   const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
   scPintarActual();
   scPintar();
+};
+// S45: la propuesta abierta (no se pisa al llegar la carga fresca) y la lista al día con T.propuestas.
+export const scActual = () => SC_ACTUAL;
+export const scFundir = () => {
+  fundirPorId(SC_LISTA, T.propuestas);
+  SC_LISTA.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 };
 /** Las propuestas del equipo de esta sesión (las cargadas y las guardadas acá): las usa "Importar mis datos". */
 export const scPropuestas = () => SC_LISTA;
