@@ -1,0 +1,182 @@
+import { describe, it, expect } from 'vitest';
+import { TABLAS_VIVO, CLAVES_VIVO, normalizarCambio, autorDe, claveDe, esAjeno, aplicarCambio, campanaDe,
+  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect } from './vivo.js';
+
+// Todo sintético: ids y nombres inventados, sin datos de creadores.
+const YO = 'u-yo', OTRO = 'u-otro';
+
+describe('TABLAS_VIVO y CLAVES_VIVO', () => {
+  it('escucha las cuatro tablas del trabajo compartido, con su clave', () => {
+    expect(TABLAS_VIVO).toEqual(['campanas', 'campana_creadores', 'campana_pasos', 'propuestas']);
+    expect(CLAVES_VIVO.campana_creadores).toEqual(['campana_id', 'persona_id']);
+    TABLAS_VIVO.forEach(t => expect(CLAVES_VIVO[t].length).toBeGreaterThan(0));
+  });
+});
+
+describe('normalizarCambio', () => {
+  it('toma el payload de Realtime y deja tabla, tipo, nueva y vieja', () => {
+    expect(normalizarCambio({ table: 'campanas', eventType: 'UPDATE', new: { id: 'c1' }, old: { id: 'c1' } }))
+      .toEqual({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1' }, vieja: { id: 'c1' } });
+  });
+  it('un DELETE no trae fila nueva', () => {
+    expect(normalizarCambio({ table: 'propuestas', eventType: 'DELETE', new: {}, old: { id: 7 } }).nueva).toBeNull();
+  });
+  it('descarta lo que no es de las tablas escuchadas o viene mal formado', () => {
+    expect(normalizarCambio({ table: 'contactos', eventType: 'UPDATE', new: { persona_id: 'p' } })).toBeNull();
+    expect(normalizarCambio({ table: 'campanas', eventType: 'TRUNCATE', new: {} })).toBeNull();
+    expect(normalizarCambio(null)).toBeNull();
+    expect(normalizarCambio({ table: 'campanas', eventType: 'INSERT', new: {} })).toBeNull();
+  });
+});
+
+describe('autorDe y claveDe', () => {
+  it('el autor es updated_by, si no created_by, si no owner', () => {
+    expect(autorDe({ updated_by: 'a', created_by: 'b', owner: 'c' })).toBe('a');
+    expect(autorDe({ created_by: 'b', owner: 'c' })).toBe('b');
+    expect(autorDe({ owner: 'c' })).toBe('c');
+    expect(autorDe({})).toBeNull();
+    expect(autorDe(null)).toBeNull();
+  });
+  it('la clave junta las columnas de la clave primaria', () => {
+    expect(claveDe('campanas', { id: 'c1' })).toBe('c1');
+    expect(claveDe('campana_creadores', { campana_id: 'c1', persona_id: 'p1' })).toBe('c1|p1');
+    expect(claveDe('propuestas', { id: 4 })).toBe('4');
+  });
+});
+
+describe('esAjeno', () => {
+  const filas = [{ id: 'c1', updated_by: YO }];
+  it('un INSERT o UPDATE de otra persona es ajeno; uno propio no (ya se ve)', () => {
+    expect(esAjeno({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', updated_by: OTRO }, vieja: null }, YO, filas)).toBe(true);
+    expect(esAjeno({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', updated_by: YO }, vieja: null }, YO, filas)).toBe(false);
+    expect(esAjeno({ tabla: 'propuestas', tipo: 'INSERT', nueva: { id: 2, owner: YO, updated_by: YO }, vieja: null }, YO, [])).toBe(false);
+  });
+  it('sin autor (lo escribió el importador) cuenta como ajeno', () => {
+    expect(esAjeno({ tabla: 'campanas', tipo: 'INSERT', nueva: { id: 'c9' }, vieja: null }, YO, filas)).toBe(true);
+  });
+  it('un DELETE es ajeno si la fila sigue en memoria (el propio ya la sacó)', () => {
+    expect(esAjeno({ tabla: 'campanas', tipo: 'DELETE', nueva: null, vieja: { id: 'c1' } }, YO, filas)).toBe(true);
+    expect(esAjeno({ tabla: 'campanas', tipo: 'DELETE', nueva: null, vieja: { id: 'c2' } }, YO, filas)).toBe(false);
+  });
+  it('sin saber quién está conectado, todo es ajeno', () => {
+    expect(esAjeno({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', updated_by: YO }, vieja: null }, '', filas)).toBe(true);
+  });
+});
+
+describe('aplicarCambio', () => {
+  const lista = [{ id: 'c1', nombre: 'Uno' }, { id: 'c2', nombre: 'Dos' }];
+  it('un UPDATE reemplaza la fila en su lugar, sin cambiar la lista que recibe', () => {
+    const out = aplicarCambio(lista, { tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c2', nombre: 'Dos bis' }, vieja: null });
+    expect(out).toEqual([{ id: 'c1', nombre: 'Uno' }, { id: 'c2', nombre: 'Dos bis' }]);
+    expect(lista[1].nombre).toBe('Dos');
+  });
+  it('un INSERT agrega al final; si ya estaba, la reemplaza (no duplica)', () => {
+    expect(aplicarCambio(lista, { tabla: 'campanas', tipo: 'INSERT', nueva: { id: 'c3' }, vieja: null }).map(f => f.id))
+      .toEqual(['c1', 'c2', 'c3']);
+    expect(aplicarCambio(lista, { tabla: 'campanas', tipo: 'INSERT', nueva: { id: 'c1', nombre: 'X' }, vieja: null }))
+      .toHaveLength(2);
+  });
+  it('un UPDATE de una fila que no estaba la agrega', () => {
+    expect(aplicarCambio([], { tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c5' }, vieja: null })).toEqual([{ id: 'c5' }]);
+  });
+  it('un DELETE la saca por su clave (con clave compuesta también)', () => {
+    expect(aplicarCambio(lista, { tabla: 'campanas', tipo: 'DELETE', nueva: null, vieja: { id: 'c1' } }).map(f => f.id)).toEqual(['c2']);
+    const cc = [{ campana_id: 'c1', persona_id: 'p1' }, { campana_id: 'c1', persona_id: 'p2' }];
+    expect(aplicarCambio(cc, { tabla: 'campana_creadores', tipo: 'DELETE', nueva: null, vieja: { campana_id: 'c1', persona_id: 'p2' } }))
+      .toEqual([{ campana_id: 'c1', persona_id: 'p1' }]);
+  });
+  it('con columnas, deja solo las que lee la carga', () => {
+    expect(aplicarCambio([], { tabla: 'campanas', tipo: 'INSERT', nueva: { id: 'c1', nombre: 'N', created_at: 'x' }, vieja: null },
+      ['id', 'nombre'])).toEqual([{ id: 'c1', nombre: 'N' }]);
+  });
+  it('acepta una lista que no existe', () => {
+    expect(aplicarCambio(undefined, { tabla: 'propuestas', tipo: 'INSERT', nueva: { id: 1 }, vieja: null })).toEqual([{ id: 1 }]);
+  });
+});
+
+describe('campanaDe y propuestaDe', () => {
+  it('dice de qué campaña es el cambio', () => {
+    expect(campanaDe({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1' }, vieja: null })).toBe('c1');
+    expect(campanaDe({ tabla: 'campana_creadores', tipo: 'UPDATE', nueva: { campana_id: 'c2', persona_id: 'p' }, vieja: null })).toBe('c2');
+    expect(campanaDe({ tabla: 'campana_pasos', tipo: 'DELETE', nueva: null, vieja: { id: 9 } })).toBeNull();
+    expect(campanaDe({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 1 }, vieja: null })).toBeNull();
+  });
+  it('dice de qué propuesta es el cambio', () => {
+    expect(propuestaDe({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 4 }, vieja: null })).toBe(4);
+    expect(propuestaDe({ tabla: 'propuestas', tipo: 'DELETE', nueva: null, vieja: { id: 5 } })).toBe(5);
+    expect(propuestaDe({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1' }, vieja: null })).toBeNull();
+  });
+});
+
+describe('pisaEdicion', () => {
+  const cambioProp = { tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 4 }, vieja: null };
+  const cambioCamp = { tabla: 'campana_creadores', tipo: 'UPDATE', nueva: { campana_id: 'c1', persona_id: 'p' }, vieja: null };
+  it('pisa si toca la propuesta o la campaña que se está editando', () => {
+    expect(pisaEdicion(cambioProp, { propuesta: 4, campana: null })).toBe(true);
+    expect(pisaEdicion(cambioCamp, { propuesta: null, campana: 'c1' })).toBe(true);
+  });
+  it('no pisa si es otra o no se edita nada', () => {
+    expect(pisaEdicion(cambioProp, { propuesta: 5, campana: null })).toBe(false);
+    expect(pisaEdicion(cambioCamp, { propuesta: null, campana: 'c2' })).toBe(false);
+    expect(pisaEdicion(cambioProp, { propuesta: null, campana: null })).toBe(false);
+  });
+});
+
+describe('nombreDeMiembro', () => {
+  const miembros = [{ user_id: OTRO, nombre: 'Ana' }, { user_id: 'u-3', nombre: '  ' }];
+  it('el nombre de miembros; si no se ve (RLS) o no tiene, "Alguien del equipo"', () => {
+    expect(nombreDeMiembro(miembros, OTRO)).toBe('Ana');
+    expect(nombreDeMiembro(miembros, 'u-3')).toBe('Alguien del equipo');
+    expect(nombreDeMiembro(miembros, 'u-x')).toBe('Alguien del equipo');
+    expect(nombreDeMiembro(miembros, null)).toBe('Alguien del equipo');
+  });
+});
+
+describe('textoAviso', () => {
+  const nombres = { campana: id => ({ c1: 'Verano' })[id] || null, propuesta: id => ({ 4: 'Cliente · Otoño' })[id] || null };
+  it('quién y qué campaña, sin datos de creadores', () => {
+    expect(textoAviso({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1' }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana cambió la campaña «Verano»');
+    expect(textoAviso({ tabla: 'campanas', tipo: 'INSERT', nueva: { id: 'c1', nombre: 'Verano' }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana creó la campaña «Verano»');
+    const t = textoAviso({ tabla: 'campana_creadores', tipo: 'UPDATE', nueva: { campana_id: 'c1', persona_id: 'p-secreta' }, vieja: null }, 'Ana', nombres);
+    expect(t).toBe('Ana cambió los creadores de la campaña «Verano»');
+    expect(t).not.toContain('p-secreta');
+    expect(textoAviso({ tabla: 'campana_pasos', tipo: 'UPDATE', nueva: { id: 3, campana_id: 'c1' }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana cambió las tareas de la campaña «Verano»');
+  });
+  it('si el cambio trae el nombre nuevo (se renombró), dice ese', () => {
+    expect(textoAviso({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', nombre: 'Verano 2' }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana cambió la campaña «Verano 2»');
+    expect(textoAviso({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 4, nombre: 'Otra' }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana cambió la propuesta «Otra»');
+  });
+  it('propuestas, y lo borrado sin autor', () => {
+    expect(textoAviso({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 4 }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana cambió la propuesta «Cliente · Otoño»');
+    expect(textoAviso({ tabla: 'propuestas', tipo: 'DELETE', nueva: null, vieja: { id: 4 } }, 'Ana', nombres))
+      .toBe('Se borró la propuesta «Cliente · Otoño»');
+  });
+  it('sin el nombre de la campaña, no inventa uno', () => {
+    expect(textoAviso({ tabla: 'campana_pasos', tipo: 'DELETE', nueva: null, vieja: { id: 3 } }, 'Ana', nombres))
+      .toBe('Se borraron tareas de una campaña');
+    expect(textoAviso({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'zz' }, vieja: null }, 'Ana', nombres))
+      .toBe('Ana cambió una campaña');
+  });
+});
+
+describe('resumirAvisos', () => {
+  it('uno, varios iguales o varios distintos', () => {
+    expect(resumirAvisos([])).toBe('');
+    expect(resumirAvisos(['A'])).toBe('A');
+    expect(resumirAvisos(['A', 'A'])).toBe('A');
+    expect(resumirAvisos(['A', 'B'])).toBe('A y 1 cambio más');
+    expect(resumirAvisos(['A', 'B', 'C'])).toBe('A y 2 cambios más');
+  });
+});
+
+describe('columnasDeSelect', () => {
+  it('lee la lista de columnas de un select de la carga', () => {
+    expect(columnasDeSelect('id, nombre,  tipo')).toEqual(['id', 'nombre', 'tipo']);
+  });
+});

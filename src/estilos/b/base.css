@@ -497,15 +497,15 @@
 :root[data-diseno="b"] .aviso-txt{flex:1;min-width:0;margin-right:8px;overflow-wrap:anywhere}
 :root[data-diseno="b"] .aviso-b button{min-height:36px;padding:0 10px;border:0;border-radius:var(--b-r-control);
   background:transparent;color:inherit;font:inherit;cursor:pointer}
-:root[data-diseno="b"] .aviso-deshacer{color:var(--b-am)!important;font-weight:600!important}
+:root[data-diseno="b"] :is(.aviso-deshacer,.aviso-accion){color:var(--b-am)!important;font-weight:600!important}
 :root[data-diseno="b"] .aviso-x{min-width:36px;opacity:.7;font-size:18px!important}
 :root[data-diseno="b"] .aviso-b button:hover{background:rgba(255,255,255,.12)}
 :root[data-diseno="b"] .aviso-b button:focus-visible{outline:2px solid var(--b-am);outline-offset:1px}
 @media (prefers-color-scheme:dark){
-  :root[data-diseno="b"]:not([data-theme="light"]) .aviso-deshacer{color:#5A4E02!important}
+  :root[data-diseno="b"]:not([data-theme="light"]) :is(.aviso-deshacer,.aviso-accion){color:#5A4E02!important}
   :root[data-diseno="b"]:not([data-theme="light"]) .aviso-b button:hover{background:rgba(0,0,0,.08)}
 }
-:root[data-diseno="b"][data-theme="dark"] .aviso-deshacer{color:#5A4E02!important}
+:root[data-diseno="b"][data-theme="dark"] :is(.aviso-deshacer,.aviso-accion){color:#5A4E02!important}
 :root[data-diseno="b"][data-theme="dark"] .aviso-b button:hover{background:rgba(0,0,0,.08)}
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] .aviso-b{animation:bAvisoEntra .16s cubic-bezier(.2,.8,.2,1)}
@@ -519,3 +519,4 @@
   font-size:var(--b-fs-chico);box-shadow:0 4px 16px rgba(0,0,0,.08)}
 :root[data-diseno="b"] .copia-aviso button{border:0;background:none;padding:0;color:var(--b-text);font:inherit;
   font-weight:600;text-decoration:underline;cursor:pointer}
+

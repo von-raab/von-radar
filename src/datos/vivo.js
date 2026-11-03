@@ -1,0 +1,119 @@
+// S47, cambios en vivo (solo en B): la suscripción a Supabase Realtime ("Postgres Changes") de las cuatro tablas
+// del trabajo compartido. Lo que llega pasa por calculo/vivo.js (normalizarCambio) y se lo entrega a quien escucha
+// (vistas/vivo.js); acá no se decide nada de la pantalla.
+//
+// - Un solo canal para las cuatro tablas, con la sesión de quien entró: Realtime aplica la RLS de SELECT de cada
+//   tabla con ese JWT, así que solo llegan filas que esta persona ya puede leer (supabase-js le pasa el token y lo
+//   renueva solo).
+// - Se reconecta solo tras un corte (error del canal, tiempo agotado o cierre que no pedimos), con espera creciente
+//   de 1 s a 30 s, y al volver la red. Cuando vuelve a quedar suscrito después de un corte avisa con `alVolver`,
+//   para releer lo que pudo cambiar mientras tanto.
+// - `dejarDeEscuchar` cierra el canal (al salir, o al pasar a A) y no deja nada programado.
+import { supabase } from './cliente.js';
+import { leerTablas } from './cargar.js';
+import { TABLAS_VIVO, normalizarCambio } from '../calculo/vivo.js';
+
+const CANAL = 'radar-vivo';
+const ESPERA_MIN = 1000, ESPERA_MAX = 30000;
+
+/** @type {any} */
+let canal = null;
+let generacion = 0;       // cada canal nuevo sube el número: lo que avise un canal viejo se ignora
+let espera = ESPERA_MIN;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let reloj = null;
+let activo = false;
+let suscritoAntes = false;
+let estado = 'cerrado';   // 'conectando' | 'suscrito' | 'cortado' | 'cerrado'
+/** @type {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver: () => void}} */
+let oyentes = { alCambio: () => {}, alVolver: () => {} };
+
+const quitarCanal = () => {
+  if (!canal) return;
+  const c = canal;
+  canal = null;
+  supabase?.removeChannel(c).catch(() => {});
+};
+
+const reintentar = () => {
+  if (!activo || reloj) return;
+  estado = 'cortado';
+  quitarCanal();
+  reloj = setTimeout(() => { reloj = null; abrirCanal(); }, espera);
+  espera = Math.min(espera * 2, ESPERA_MAX);
+};
+
+const abrirCanal = () => {
+  if (!activo || !supabase) return;
+  quitarCanal();
+  const mia = ++generacion;
+  estado = 'conectando';
+  let c = supabase.channel(CANAL);
+  TABLAS_VIVO.forEach(table => {
+    c = c.on('postgres_changes', { event: '*', schema: 'public', table }, payload => {
+      if (mia !== generacion) return;
+      const cambio = normalizarCambio(payload);
+      if (cambio) oyentes.alCambio(cambio);
+    });
+  });
+  canal = c;
+  c.subscribe(status => {
+    if (mia !== generacion || !activo) return;
+    if (status === 'SUBSCRIBED') {
+      estado = 'suscrito';
+      espera = ESPERA_MIN;
+      if (suscritoAntes) oyentes.alVolver();
+      suscritoAntes = true;
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      reintentar();
+    }
+  });
+};
+
+// Al volver la red, sin esperar el próximo intento.
+const alVolverRed = () => {
+  if (!activo || estado === 'suscrito' || estado === 'conectando') return;
+  if (reloj) { clearTimeout(reloj); reloj = null; }
+  abrirCanal();
+};
+
+/**
+ * Empieza a escuchar los cambios (si ya escuchaba, solo cambia a quién avisa).
+ * @param {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver?: () => void}} o
+ */
+export const escucharCambios = ({ alCambio, alVolver = () => {} }) => {
+  oyentes = { alCambio, alVolver };
+  if (activo || !supabase) return;
+  activo = true;
+  suscritoAntes = false;
+  espera = ESPERA_MIN;
+  window.addEventListener('online', alVolverRed);
+  abrirCanal();
+};
+
+/** Deja de escuchar: cierra el canal y no reintenta más. */
+export const dejarDeEscuchar = () => {
+  activo = false;
+  estado = 'cerrado';
+  generacion++;
+  if (reloj) { clearTimeout(reloj); reloj = null; }
+  if (typeof window !== 'undefined') window.removeEventListener('online', alVolverRed);
+  quitarCanal();
+};
+
+/** Cómo está la suscripción (lo usan los E2E): 'cerrado', 'conectando', 'suscrito' o 'cortado'. */
+export const estadoVivo = () => estado;
+
+/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas), tras un corte. */
+export const releerTablasVivo = () => leerTablas(TABLAS_VIVO.filter(t => t !== 'campana_pasos'));
+
+/**
+ * Los nombres del equipo que esta persona puede ver (la RLS de `miembros` le deja ver todo a un admin y solo su
+ * propia fila al resto). Si falla, ninguno: el aviso dice "Alguien del equipo".
+ * @returns {Promise<{user_id: string, nombre: string | null}[]>}
+ */
+export const leerNombresEquipo = async () => {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('miembros').select('user_id, nombre');
+  return error ? [] : (data || []);
+};

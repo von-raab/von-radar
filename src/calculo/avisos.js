@@ -8,8 +8,12 @@ export const DURACION_AVISO = 5000;
 export const MAX_AVISOS = 3;
 
 /**
- * @typedef {{id: number, texto: string, deshacer: (() => unknown) | null, vence: number, resta: number | null}} Aviso
- * `resta`: con la cola en pausa, lo que le faltaba al aviso; si no, null.
+ * @typedef {{texto: string, hacer: () => unknown}} Accion
+ * @typedef {{id: number, texto: string, deshacer: (() => unknown) | null, accion: Accion | null, clave: string | null,
+ *   fijo: boolean, vence: number, resta: number | null}} Aviso
+ * `resta`: con la cola en pausa, lo que le faltaba al aviso; si no, null. `fijo`: no vence solo (S47: "Hay cambios
+ * nuevos de otra persona · Actualizar" espera a que la persona decida). `clave`: los avisos de un mismo origen
+ * ('vivo') se reemplazan en vez de apilarse.
  */
 
 /**
@@ -22,14 +26,19 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
   let n = 0, pausada = false;
   return {
     /**
-     * @param {{texto: string, deshacer?: (() => unknown) | null}} que
+     * @param {{texto: string, deshacer?: (() => unknown) | null, accion?: Accion | null, clave?: string | null,
+     *   fijo?: boolean, duracion?: number}} que
      * @param {number} ahora
      * @returns {Aviso}
      */
-    agregar: ({ texto, deshacer = null }, ahora) => {
-      const a = { id: ++n, texto, deshacer: deshacer || null, vence: ahora + duracion, resta: pausada ? duracion : null };
+    agregar: ({ texto, deshacer = null, accion = null, clave = null, fijo = false, duracion: dura = duracion }, ahora) => {
+      const a = { id: ++n, texto, deshacer: deshacer || null, accion: accion || null, clave: clave || null, fijo: !!fijo,
+        vence: fijo ? Infinity : ahora + dura, resta: pausada ? (fijo ? Infinity : dura) : null };
       avisos.push(a);
-      if (avisos.length > max) avisos = avisos.slice(-max);
+      while (avisos.length > max) {
+        const i = avisos.findIndex(x => !x.fijo);
+        avisos.splice(i < 0 ? 0 : i, 1);
+      }
       return a;
     },
     /** @param {number} ahora */
@@ -52,7 +61,16 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
       return fuera;
     },
     /** Los ms hasta el próximo vencimiento; null si no hay avisos o la cola está en pausa. @param {number} ahora */
-    proximo: ahora => pausada || !avisos.length ? null : Math.max(0, Math.min(...avisos.map(a => a.vence)) - ahora),
+    proximo: ahora => {
+      const vencen = avisos.filter(a => !a.fijo);
+      return pausada || !vencen.length ? null : Math.max(0, Math.min(...vencen.map(a => a.vence)) - ahora);
+    },
+    /** Saca y devuelve los de una clave. @param {string} clave @returns {Aviso[]} */
+    quitarClave: clave => {
+      const fuera = avisos.filter(a => a.clave === clave);
+      avisos = avisos.filter(a => a.clave !== clave);
+      return fuera;
+    },
     /** @param {number} id @returns {Aviso | null} */
     quitar: id => {
       const a = avisos.find(x => x.id === id) || null;

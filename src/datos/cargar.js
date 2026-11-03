@@ -30,6 +30,9 @@ const TABLAS = [
   ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id'],
 ];
 
+/** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */
+export const COLUMNAS_CARGA = Object.fromEntries(TABLAS.map(([t, columnas]) => [t, columnas]));
+
 /** Un error de carga con un mensaje para la persona (nunca datos de filas). */
 export class ErrorCarga extends Error {
   /** @param {string} mensaje @param {'red' | 'tiempo' | 'base'} tipo */
@@ -84,6 +87,25 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
   } finally {
     clearTimeout(reloj);
   }
+};
+
+/**
+ * S47: vuelve a leer algunas tablas enteras (paginadas, con las mismas columnas y el mismo orden que la carga),
+ * después de un corte de los cambios en vivo. Lanza si algo falla.
+ * @param {string[]} nombres
+ * @returns {Promise<Record<string, any[]>>}
+ */
+export const leerTablas = async nombres => {
+  const leer = async ([tabla, columnas, orden]) => {
+    const filas = [];
+    for (let desde = 0; ; desde += POR_PAGINA) {
+      const { data, error } = await conOrden(supabase.from(tabla).select(columnas), orden).range(desde, desde + POR_PAGINA - 1);
+      if (error) throw error;
+      filas.push(...data);
+      if (data.length < POR_PAGINA) return [tabla, filas];
+    }
+  };
+  return Object.fromEntries(await Promise.all(TABLAS.filter(([t]) => nombres.includes(t)).map(leer)));
 };
 
 /**

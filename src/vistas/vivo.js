@@ -1,0 +1,222 @@
+// S47, cambios en vivo (solo en B): lo que cambia otro miembro en campañas, participaciones, tareas y propuestas
+// aparece sin recargar. La suscripción es de datos/vivo.js; lo puro (si es ajeno, cómo se aplica, qué dice el
+// aviso), de calculo/vivo.js. Acá: aplicar a las filas en memoria, rearmar el estado (como la carga fresca de
+// S45), repintar la vista sin perder el lugar y avisar.
+//
+// - En A no se abre ninguna suscripción; al pasar de A a B se abre y al volver a A se cierra.
+// - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve.
+// - Lo ajeno se junta un momento (varios cambios seguidos = un solo repintado y un solo aviso).
+// - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
+//   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
+// - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
+import { esB } from '../ui/version.js';
+import { avisar, quitarAvisos } from '../ui/avisos.js';
+import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
+import { filasActuales } from '../datos/memoria.js';
+import { adaptar } from '../datos/adaptador.js';
+import { COLUMNAS_CARGA } from '../datos/cargar.js';
+import { guardarCopia } from '../datos/cache.js';
+import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo } from '../datos/vivo.js';
+import { armarCopia } from '../calculo/cache.js';
+import { esAjeno, aplicarCambio, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect,
+  autorDe, campanaDe } from '../calculo/vivo.js';
+import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
+import { campanaVista } from './campana.js';
+import { cargarPasos, pasosLeidos } from './alertas.js';
+
+const JUNTAR_MS = 300;          // cuánto se esperan otros cambios antes de repintar
+const AVISO_MS = 8000;          // cuánto queda a la vista el aviso informativo
+export const TXT_PISADA = 'Hay cambios nuevos de otra persona';
+
+/** @type {(datos: any, o?: {repintar?: boolean}) => Promise<void>} */
+let aplicar = async () => {};
+/** @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
+let lote = [];
+/** @type {ReturnType<typeof setTimeout> | null} */
+let relojLote = null, relojCopia = null;
+let escuchando = false;
+let hayPisada = false;
+/** @type {{user_id: string, nombre: string | null}[]} */
+let equipo = [];
+// Los últimos avisos, uno por cambio (sin resumir): los miran los E2E, que corren junto a otros que también cambian cosas.
+const HISTORIAL = [];
+
+/* ---------- el aviso ----------
+   Los avisos breves de S44 (ui/avisos.js), con la clave 'vivo': uno a la vez (el nuevo reemplaza al anterior).
+   El informativo se va solo a los AVISO_MS; el de "Hay cambios nuevos de otra persona" queda con "Actualizar"
+   hasta que la persona decida, y su ✕ lo olvida. */
+const ocultarAviso = () => quitarAvisos('vivo');
+const mostrarAviso = (texto, conActualizar) => {
+  avisar(texto, conActualizar
+    ? { clave: 'vivo', fijo: true, accion: { texto: 'Actualizar', hacer: () => actualizar() }, alCerrar: () => { hayPisada = false; } }
+    : { clave: 'vivo', duracion: AVISO_MS });
+};
+
+/* ---------- lo que se está editando ---------- */
+// La campaña de la vista, solo si hay un campo de esa vista en foco (por ejemplo, el estado de un creador).
+const campanaEnEdicion = () => {
+  const a = document.activeElement;
+  return a && a.closest?.('#vCampana') && a.matches?.('select, input, textarea') ? campanaVista() : null;
+};
+const edicion = () => ({ propuesta: scActual()?.id ?? null, campana: campanaEnEdicion() });
+
+/* ---------- la copia local (S45) ---------- */
+const guardarCopiaPronto = () => {
+  if (relojCopia) clearTimeout(relojCopia);
+  relojCopia = setTimeout(() => {
+    relojCopia = null;
+    const filas = filasActuales();
+    if (filas && YO.id) guardarCopia(armarCopia(filas, YO.id, Date.now()));
+  }, 1000);
+};
+
+/* ---------- los nombres ---------- */
+// Primero en las filas (al día con lo propio, que no repinta), después en lo que se ve.
+const enFilas = (tabla, id) => (filasActuales()?.[tabla] || []).find(f => String(f.id) === String(id))?.nombre || null;
+const nombres = {
+  campana: id => enFilas('campanas', id) || todasCampanas().find(c => String(c.id) === String(id))?.nombre || null,
+  propuesta: id => scPropuestas().find(x => String(x.id) === String(id))?.nombre || null,
+};
+const quien = id => nombreDeMiembro(equipo, id);
+
+/* ---------- aplicar ---------- */
+// Con un campo en foco (escribiendo en un buscador, eligiendo en un select…) no se repinta: se pierde lo que se
+// está haciendo. Los datos quedan al día igual y la vista se repinta al salir del campo.
+const escribiendo = () => {
+  const a = document.activeElement;
+  return !!a && a !== document.body && !!a.matches?.('input, textarea, select, [contenteditable="true"]');
+};
+let repintarAlSalir = false;
+const alSalirDelCampo = () => setTimeout(() => {
+  if (!repintarAlSalir || !escuchando) return;
+  if (escribiendo()) return;
+  repintarAlSalir = false;
+  rearmar(true);
+}, 0);
+const rearmar = async repintar => {
+  const filas = filasActuales();
+  if (!filas) return;
+  const ahora = repintar && !escribiendo();
+  if (repintar && !ahora) repintarAlSalir = true;
+  await aplicar(adaptar(/** @type {any} */ (filas)), { repintar: ahora });
+};
+
+const procesarLote = async () => {
+  relojLote = null;
+  const cambios = lote;
+  lote = [];
+  if (!cambios.length || !escuchando) return;
+  const ed = edicion();
+  const pisadas = cambios.filter(({ cambio }) => pisaEdicion(cambio, ed));
+  // Lo que otra persona borró sale de las listas (salvo la propuesta abierta: se avisa y se decide al actualizar).
+  cambios.forEach(({ cambio: c }) => {
+    if (c.tipo !== 'DELETE' || (c.tabla !== 'campanas' && c.tabla !== 'propuestas')) return;
+    const id = c.vieja?.id;
+    if (c.tabla === 'propuestas' && String(id) === String(ed.propuesta)) return;
+    quitarDelTrabajo(c.tabla, id);
+    if (c.tabla === 'propuestas') {
+      const l = scPropuestas(), i = l.findIndex(x => String(x.id) === String(id));
+      if (i >= 0) l.splice(i, 1);
+    }
+  });
+  if (cambios.some(({ cambio }) => cambio.tabla !== 'campana_pasos')) {
+    // Si hay un campo de la campaña en foco, no se repinta (se perdería lo que se está eligiendo).
+    await rearmar(!pisadas.some(({ cambio }) => campanaDe(cambio) != null && String(campanaDe(cambio)) === String(ed.campana)));
+    guardarCopiaPronto();
+  }
+  if (cambios.some(({ cambio }) => cambio.tabla === 'campana_pasos')) cargarPasos();
+  if (pisadas.length) { hayPisada = true; mostrarAviso(TXT_PISADA, true); }
+  else if (!hayPisada) mostrarAviso(resumirAvisos(cambios.map(x => x.texto)), false);
+};
+
+const alCambio = cambio => {
+  if (!escuchando) return;
+  const filas = filasActuales();
+  if (cambio.tabla === 'campana_pasos') {
+    if (esAjeno(cambio, YO.id, pasosLeidos())) encolar(cambio);
+    return;
+  }
+  if (!filas) return;
+  const ajeno = esAjeno(cambio, YO.id, filas[cambio.tabla]);
+  const texto = ajeno ? textoAviso(cambio, quien(autorDe(cambio.nueva)), nombres) : '';
+  filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]));
+  if (ajeno) encolar(cambio, texto);
+  else guardarCopiaPronto();
+};
+const encolar = (cambio, texto = textoAviso(cambio, quien(autorDe(cambio.nueva)), nombres)) => {
+  // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
+  const autor = autorDe(cambio.nueva);
+  if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
+  lote.push({ cambio, texto });
+  HISTORIAL.push(texto);
+  if (HISTORIAL.length > 50) HISTORIAL.shift();
+  if (!relojLote) relojLote = setTimeout(procesarLote, JUNTAR_MS);
+};
+
+// Después de un corte: lo que cambió mientras tanto se relee entero (sin aviso).
+const alVolver = async () => {
+  const filas = filasActuales();
+  if (!filas || !escuchando) return;
+  try {
+    Object.assign(filas, await releerTablasVivo());
+    await rearmar(true);
+    guardarCopiaPronto();
+  } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
+  cargarPasos();
+};
+
+// "Actualizar": la propuesta abierta toma lo de la base (lo que no se guardó se descarta, como en "Recargar la
+// propuesta") y la vista se vuelve a pintar.
+const actualizar = async () => {
+  hayPisada = false;
+  ocultarAviso();
+  const x = scActual(), filas = filasActuales();
+  if (x?.id != null && filas) {
+    // Lo que estaba por guardarse sale primero con la versión vieja: la base lo rechaza (no pisa lo del otro).
+    await scGuardarYa();
+    const fresca = (filas.propuestas || []).find(f => String(f.id) === String(x.id));
+    if (fresca) { Object.assign(x, { ...fresca }, { _conflicto: false }); scAbrirPropuesta(x); }
+  }
+  /** @type {HTMLElement | null} */ (document.activeElement)?.blur?.();
+  await rearmar(true);
+};
+
+/* ---------- abrir y cerrar ---------- */
+const empezar = () => {
+  if (escuchando || !YO.id || !filasActuales()) return;
+  escuchando = true;
+  leerNombresEquipo().then(l => { equipo = l; });
+  escucharCambios({ alCambio, alVolver });
+};
+const parar = () => {
+  if (!escuchando) return;
+  escuchando = false;
+  dejarDeEscuchar();
+  lote = [];
+  hayPisada = false;
+  repintarAlSalir = false;
+  if (relojLote) { clearTimeout(relojLote); relojLote = null; }
+  ocultarAviso();
+};
+/** Abre o cierra la suscripción según la versión (solo en B). */
+export const sincronizarVivo = () => (esB() ? empezar() : parar());
+/** Cómo está la suscripción: 'cerrado', 'conectando', 'suscrito' o 'cortado' (lo usan los E2E). */
+export const suscripcionVivo = () => estadoVivo();
+/** Los últimos avisos, uno por cambio ajeno (lo usan los E2E). */
+export const avisosRecientes = () => [...HISTORIAL];
+/** Si hay un cambio esperando "Actualizar" (lo usan los E2E). */
+export const vivoPendiente = () => hayPisada;
+
+/**
+ * Se llama una vez desde main.js. `aplicarDatos` reemplaza el estado por dentro y repinta (el mismo camino que la
+ * carga fresca de S45).
+ * @param {(datos: any, o?: {repintar?: boolean}) => Promise<void>} aplicarDatos
+ */
+export const montarVivo = aplicarDatos => {
+  aplicar = aplicarDatos;
+  document.addEventListener('radar:diseno', sincronizarVivo);
+  document.addEventListener('focusout', alSalirDelCampo);
+  window.addEventListener('pagehide', parar);
+  window.addEventListener('pageshow', e => { if (e.persisted) sincronizarVivo(); });
+  sincronizarVivo();
+};

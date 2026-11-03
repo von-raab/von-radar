@@ -19,7 +19,8 @@ import { sesionActual, entrar, pedirRestablecer, cambiarClave, alRecuperarClave,
   faltaEnClave } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
-import { fijarDatos, prepararSalida, actualizarDatos } from './datos/memoria.js';
+import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas } from './datos/memoria.js';
+import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
 import { aplicarDiseno, disenoGuardado, montarSelectorDiseno, aplicarTema, temaGuardado } from './diseno.js';
@@ -121,6 +122,7 @@ const refrescar = async (userId, edad) => {
   avisoCopia(`Datos de ${edad} · actualizando…`);
   try {
     const filas = await cargarFilas();
+    fijarFilas(filas);
     await actualizarDatos(adaptar(filas));
     dejarCopia(filas, userId);
     avisoCopia('');
@@ -157,6 +159,7 @@ const abrirConSesion = async sesion => {
     let datos = null;
     if (copiaValida(copia, userId, ahora)) { try { datos = adaptar(copia.filas); } catch { datos = null; } }
     if (datos) {
+      fijarFilas(copia.filas);
       const edad = textoEdad(edadCopia(copia, ahora));
       avisoCopia(`Datos de ${edad} · actualizando…`);
       if (!(await abrirRadar(datos, miembro, sesion))) return avisoCopia('');
@@ -177,6 +180,7 @@ const abrirConSesion = async sesion => {
   } catch (e) {
     return fallaCarga(e?.name === 'ErrorCarga' ? e.message : 'Algo falló al preparar los datos.');
   }
+  fijarFilas(filas);
   if ((await abrirRadar(datos, miembro, sesion)) && conCopia) dejarCopia(filas, userId);
 };
 
@@ -231,6 +235,7 @@ el('accReintentar').addEventListener('click', async () => {
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
 // Antes de salir se manda la actividad pendiente (S20): después ya no hay sesión con que registrarla.
 const salirYRecargar = async () => {
+  dejarDeEscuchar();   // S47: sin cambios en vivo después de salir
   try { await prepararSalida(); await vaciarErrores(); await borrarCopia(); await salir(); } finally { location.reload(); }
 };
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
@@ -242,7 +247,7 @@ el('bSalir').addEventListener('click', e => { e.stopPropagation(); salirYRecarga
   if (!configurado) return mostrar('accConfig');
   // Si la sesión se cierra en otra pestaña, esta tampoco se queda con los datos.
   // S45: la copia local tampoco (sesión vencida o cerrada en otra pestaña).
-  alSalir(() => { borrarCopia().finally(() => { if (radarAbierto) location.reload(); }); });
+  alSalir(() => { dejarDeEscuchar(); borrarCopia().finally(() => { if (radarAbierto) location.reload(); }); });
   if (RECUPERANDO) return mostrar('accNueva');
   alRecuperarClave(() => { if (!radarAbierto) mostrar('accNueva'); });
   const s = await sesionActual();

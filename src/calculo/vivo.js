@@ -1,0 +1,153 @@
+// S47, cambios en vivo (solo en B): lo puro de los cambios que llegan por Supabase Realtime. La suscripción está
+// en datos/vivo.js y quien decide qué repintar, en vistas/vivo.js. Acá: si un cambio es de otra persona, cómo
+// queda la lista de filas después de aplicarlo y qué dice el aviso.
+//
+// - Lo propio ya se ve (se pintó al guardar): no repinta ni avisa. Igual se aplica a las filas en memoria, para
+//   que la copia y la próxima vuelta estén al día.
+// - Un DELETE solo trae la clave primaria (la tabla no tiene `replica identity full`, a propósito: Realtime no
+//   aplica la RLS a los DELETE), así que no se sabe quién borró: es ajeno si la fila sigue en memoria.
+// - El aviso nombra a la persona (de `miembros`) y la campaña o propuesta, nunca datos de creadores.
+
+/** Las tablas que se escuchan. */
+export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas'];
+/** La clave primaria de cada una. @type {Record<string, string[]>} */
+export const CLAVES_VIVO = {
+  campanas: ['id'],
+  campana_creadores: ['campana_id', 'persona_id'],
+  campana_pasos: ['id'],
+  propuestas: ['id'],
+};
+const TIPOS = ['INSERT', 'UPDATE', 'DELETE'];
+/** Cuando no se puede leer el nombre (la RLS de `miembros` solo deja ver la propia fila a quien no es admin). */
+export const ALGUIEN = 'Alguien del equipo';
+
+/**
+ * @typedef {{tabla: string, tipo: 'INSERT' | 'UPDATE' | 'DELETE', nueva: Record<string, any> | null,
+ *   vieja: Record<string, any> | null}} Cambio
+ */
+
+const vacia = f => !f || typeof f !== 'object' || Object.keys(f).length === 0;
+
+/**
+ * El payload de Realtime (postgres_changes) como un Cambio, o null si no es de una tabla escuchada o viene mal.
+ * @param {any} payload
+ * @returns {Cambio | null}
+ */
+export const normalizarCambio = payload => {
+  if (!payload || !TABLAS_VIVO.includes(payload.table) || !TIPOS.includes(payload.eventType)) return null;
+  const tipo = payload.eventType;
+  const nueva = tipo === 'DELETE' || vacia(payload.new) ? null : payload.new;
+  const vieja = vacia(payload.old) ? null : payload.old;
+  if (tipo !== 'DELETE' && !nueva) return null;
+  if (tipo === 'DELETE' && !vieja) return null;
+  return { tabla: payload.table, tipo, nueva, vieja };
+};
+
+/** Quién hizo el cambio: `updated_by`, si no `created_by`, si no `owner`. @param {any} fila @returns {string | null} */
+export const autorDe = fila => (fila && (fila.updated_by || fila.created_by || fila.owner)) || null;
+
+/** La clave de una fila de esa tabla, como texto. @param {string} tabla @param {any} fila */
+export const claveDe = (tabla, fila) => (CLAVES_VIVO[tabla] || ['id']).map(c => String(fila?.[c] ?? '')).join('|');
+
+/** La fila con que se identifica el cambio (la nueva, o la vieja en un DELETE). @param {Cambio} c */
+const filaDe = c => c.nueva || c.vieja || {};
+
+/**
+ * Si el cambio es de otra persona. Sin saber quién está conectado, todo lo es.
+ * @param {Cambio} cambio @param {string | null | undefined} yo el auth.uid() de quien está conectado
+ * @param {any[] | undefined} filas las de esa tabla que hay en memoria (para los DELETE)
+ * @returns {boolean}
+ */
+export const esAjeno = (cambio, yo, filas) => {
+  if (!yo) return true;
+  if (cambio.tipo === 'DELETE') {
+    const k = claveDe(cambio.tabla, cambio.vieja);
+    return (filas || []).some(f => claveDe(cambio.tabla, f) === k);
+  }
+  return autorDe(cambio.nueva) !== yo;
+};
+
+/**
+ * La lista de filas con el cambio aplicado (una lista nueva; la que recibe no cambia). INSERT y UPDATE reemplazan
+ * la fila con la misma clave o la agregan al final; DELETE la saca. Con `columnas`, deja solo esas (las que lee la
+ * carga), para que la fila tenga la misma forma que las demás.
+ * @param {any[] | undefined} lista @param {Cambio} cambio @param {string[]} [columnas]
+ * @returns {any[]}
+ */
+export const aplicarCambio = (lista, cambio, columnas) => {
+  const base = Array.isArray(lista) ? lista : [];
+  const k = claveDe(cambio.tabla, filaDe(cambio));
+  if (cambio.tipo === 'DELETE') return base.filter(f => claveDe(cambio.tabla, f) !== k);
+  const fila = columnas ? Object.fromEntries(columnas.filter(c => c in cambio.nueva).map(c => [c, cambio.nueva[c]])) : { ...cambio.nueva };
+  const i = base.findIndex(f => claveDe(cambio.tabla, f) === k);
+  if (i < 0) return [...base, fila];
+  const out = [...base];
+  out[i] = fila;
+  return out;
+};
+
+/** El id de la campaña a la que toca el cambio, o null. @param {Cambio} c @returns {string | null} */
+export const campanaDe = c => {
+  const f = filaDe(c);
+  if (c.tabla === 'campanas') return f.id ?? null;
+  if (c.tabla === 'campana_creadores' || c.tabla === 'campana_pasos') return f.campana_id ?? null;
+  return null;
+};
+
+/** El id de la propuesta a la que toca el cambio, o null. @param {Cambio} c @returns {any} */
+export const propuestaDe = c => (c.tabla === 'propuestas' ? filaDe(c).id ?? null : null);
+
+/**
+ * Si el cambio toca lo que la persona está editando (la propuesta abierta en Scouting o la campaña con un campo
+ * en foco): entonces no se pisa y se le ofrece "Actualizar".
+ * @param {Cambio} c @param {{propuesta: any, campana: any}} edicion
+ * @returns {boolean}
+ */
+export const pisaEdicion = (c, edicion) => {
+  const p = propuestaDe(c), k = campanaDe(c);
+  return (p != null && edicion.propuesta != null && String(p) === String(edicion.propuesta))
+    || (k != null && edicion.campana != null && String(k) === String(edicion.campana));
+};
+
+/**
+ * El nombre de una persona del equipo, de las filas de `miembros` que se pudieron leer.
+ * @param {{user_id: string, nombre?: string | null}[]} miembros @param {string | null} id
+ * @returns {string}
+ */
+export const nombreDeMiembro = (miembros, id) => {
+  const m = id ? (miembros || []).find(x => x.user_id === id) : null;
+  return (m?.nombre || '').trim() || ALGUIEN;
+};
+
+/**
+ * El aviso discreto de un cambio ajeno. `nombres` busca el nombre de una campaña o propuesta en memoria (antes de
+ * aplicar el cambio, para que un DELETE todavía lo encuentre).
+ * @param {Cambio} c @param {string} quien
+ * @param {{campana: (id: any) => string | null, propuesta: (id: any) => string | null}} nombres
+ * @returns {string}
+ */
+export const textoAviso = (c, quien, nombres) => {
+  const borro = c.tipo === 'DELETE';
+  if (c.tabla === 'propuestas') {
+    const n = c.nueva?.nombre || nombres.propuesta(propuestaDe(c));
+    const la = n ? `la propuesta «${n}»` : 'una propuesta';
+    return borro ? `Se borró ${la}` : `${quien} ${c.tipo === 'INSERT' ? 'creó' : 'cambió'} ${la}`;
+  }
+  const id = campanaDe(c);
+  const n = (c.tabla === 'campanas' && c.nueva?.nombre) || (id != null && nombres.campana(id)) || null;
+  const la = n ? `la campaña «${n}»` : 'una campaña';
+  if (c.tabla === 'campanas') return borro ? `Se borró ${la}` : `${quien} ${c.tipo === 'INSERT' ? 'creó' : 'cambió'} ${la}`;
+  if (c.tabla === 'campana_creadores') return borro ? `Se quitaron creadores de ${la}` : `${quien} cambió los creadores de ${la}`;
+  return borro ? `Se borraron tareas de ${la}` : `${quien} cambió las tareas de ${la}`;
+};
+
+/** Varios avisos seguidos en uno: "A y 2 cambios más". @param {string[]} textos @returns {string} */
+export const resumirAvisos = textos => {
+  const distintos = [...new Set(textos)];
+  if (!distintos.length) return '';
+  const resto = distintos.length - 1;
+  return resto ? `${distintos[0]} y ${resto} ${resto === 1 ? 'cambio más' : 'cambios más'}` : distintos[0];
+};
+
+/** Las columnas de un select de PostgREST simple ("id, nombre, …"). @param {string} select @returns {string[]} */
+export const columnasDeSelect = select => select.split(',').map(s => s.trim()).filter(Boolean);

@@ -72,6 +72,38 @@ describe('crearColaAvisos', () => {
     const c = crearColaAvisos({ duracion: 100 });
     expect(c.agregar({ texto: 'a' }, 0).vence).toBe(100);
   });
+  test('un aviso puede durar otra cosa (los de cambios en vivo, 8 s)', () => {
+    const c = crearColaAvisos();
+    expect(c.agregar({ texto: 'a', duracion: 8000 }, 0).vence).toBe(8000);
+  });
+  test('uno fijo no vence solo (espera "Actualizar" o la ✕) y no cuenta para el próximo vencimiento', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'fijo', fijo: true }, 0);
+    expect(c.vencidos(1e9)).toEqual([]);
+    expect(c.proximo(0)).toBeNull();
+    c.pausar(10); c.reanudar(20);
+    expect(c.vencidos(1e9)).toEqual([]);
+    c.agregar({ texto: 'b' }, 0);
+    expect(c.proximo(0)).toBe(5000);
+  });
+  test('con de más se va el más viejo que no es fijo', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'fijo', fijo: true }, 0);
+    for (let i = 0; i < MAX_AVISOS; i++) c.agregar({ texto: 't' + i }, i);
+    expect(c.lista().map(x => x.texto)[0]).toBe('fijo');
+    expect(c.lista()).toHaveLength(MAX_AVISOS);
+  });
+  test('quitarClave saca los de una clave (el aviso en vivo se reemplaza, no se apila)', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'a', clave: 'vivo' }, 0); c.agregar({ texto: 'b' }, 0); c.agregar({ texto: 'c', clave: 'vivo' }, 0);
+    expect(c.quitarClave('vivo').map(x => x.texto)).toEqual(['a', 'c']);
+    expect(c.lista().map(x => x.texto)).toEqual(['b']);
+  });
+  test('una acción propia ("Actualizar") viaja con el aviso', () => {
+    const c = crearColaAvisos(), hacer = () => {};
+    expect(c.agregar({ texto: 'a', accion: { texto: 'Actualizar', hacer } }, 0).accion).toEqual({ texto: 'Actualizar', hacer });
+    expect(c.agregar({ texto: 'b' }, 0).accion).toBeNull();
+  });
   test('el deshacer viaja con el aviso', () => {
     const c = crearColaAvisos(), f = () => {};
     expect(c.agregar({ texto: 'a', deshacer: f }, 0).deshacer).toBe(f);

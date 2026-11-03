@@ -179,6 +179,15 @@ export const quitarPersona = p => {
   if (PID.get(p.id) === p) PID.delete(p.id);
   personasCambiaron();
 };
+/**
+ * S47: una campaña o propuesta que otra persona borró sale de las listas del trabajo (fundirPorId solo agrega y
+ * actualiza). No toca las listas propias de cada vista: la de Scouting la limpia quien llama.
+ * @param {'campanas' | 'propuestas'} tabla @param {any} id
+ */
+export const quitarDelTrabajo = (tabla, id) => {
+  const listas = tabla === 'campanas' ? [T.campanas, CPS] : tabla === 'propuestas' ? [T.propuestas] : [];
+  listas.forEach(l => { const i = l.findIndex(x => String(x?.id) === String(id)); if (i >= 0) l.splice(i, 1); });
+};
 
 // El registro de uso dejó de vivir acá (S20): cada evento va a la tabla `actividad` con datos/actividad.js,
 // a nombre de quien entró, y Auditoría lo lee por persona.

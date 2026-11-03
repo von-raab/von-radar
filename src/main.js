@@ -29,6 +29,7 @@ import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, a
 import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos } from './datos/memoria.js';
+import { montarVivo, vivoPendiente, avisosRecientes, suscripcionVivo } from './vistas/vivo.js';
 import { VERSION, esB } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, fichaAbierta, cerrarFicha, montarFicha } from './vistas/ficha.js';
@@ -118,6 +119,7 @@ const animarNumeros = cont => {
 
 /* ================= NAVEGACIÓN ================= */
 let navegando = false;
+let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
 let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
 const irA = async (v, quien) => {
   if (navegando) return;
@@ -151,7 +153,7 @@ const irA = async (v, quien) => {
   if (v === 'audit') pintarAudit();
   if (v === 'efic')  pintarEficiencia();
   if (v === 'scout') pintarScout();
-  registrar('vista', {vista: v});
+  if (!silencioso) registrar('vista', {vista: v});
   const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
   if (cont) setTimeout(() => animarNumeros(cont), 60);
   if (v === 'aud') {
@@ -172,9 +174,10 @@ montarBarraB(irA);
 // con el mismo irA, para que lo que el JS pinta distinto en B (esB(), ui/version.js) aparezca o
 // desaparezca sin recargar. Creadores no se pinta en irA: se repinta aparte. Si la ficha estaba
 // abierta se vuelve a abrir con el mismo creador, y el scroll de la página se queda donde estaba.
-const repintarVista = async () => {
+const repintarVista = async ({ registrarVista = true } = {}) => {
   const scroll = window.scrollY, ficha = fichaAbierta();
-  await irA(vistaActual);
+  silencioso = !registrarVista;
+  try { await irA(vistaActual); } finally { silencioso = false; }
   if (vistaActual === 'busca') render();
   if (ficha && PID.has(ficha)) abrir(ficha, { repintar: true });
   window.scrollTo({ top: scroll, behavior: 'instant' });
@@ -183,16 +186,20 @@ document.addEventListener('radar:diseno', repintarVista);
 // S45 (solo en B): el Radar abrió con la copia local y llegó la carga real. Se espera lo que se esté guardando,
 // los datos se reemplazan por dentro (estado.js), se aplican las ediciones como al arrancar y la vista visible se
 // vuelve a pintar igual que al cambiar A ↔ B, sin perder el lugar. `radar:datos` avisa que ya están al día.
-alActualizarDatos(async nuevos => {
+// S47: los cambios en vivo de otra persona (solo en B) pasan por el mismo camino, sin contar la vista como abierta
+// y, si hay un campo de esa campaña en foco, sin repintar (vistas/vivo.js).
+const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } = {}) => {
   await guardadosPendientes();
   const abierta = scActual();
   reemplazarDatos(nuevos, new Set(abierta ? [abierta] : []));
   P.forEach(aplicarEdit);
   scFundir();
   invalidarCachesER();
-  await repintarVista();
+  if (repintar) await repintarVista({ registrarVista });
   document.dispatchEvent(new CustomEvent('radar:datos'));
-});
+};
+alActualizarDatos(nuevos => aplicarDatos(nuevos));
+montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: false }));
 /* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
    ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las
    vistas y acciones son las secciones de la barra y los atajos del "+" del Home (Auditoría y Eficiencia,
@@ -398,5 +405,6 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
   expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
   ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
-  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos];
+  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos,
+  suscripcionVivo, vivoPendiente, avisosRecientes];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
