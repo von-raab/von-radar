@@ -298,6 +298,7 @@
 :root[data-diseno="b"] #vCamp .sugrow{break-inside:avoid;display:flex;align-items:center;gap:12px;margin:0;
   padding:10px 10px 10px 12px;background:transparent;border:0;border-radius:var(--b-r-control)}
 :root[data-diseno="b"] #vCamp .sugrow:hover{background:var(--b-raised);border-color:transparent}
+:root[data-diseno="b"] #vCamp .sugrow:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 :root[data-diseno="b"] #vCamp .sugrow .nm{flex:1;min-width:0}
 /* el nombre completo, sin cortar (S36): si no cabe, baja de línea */
 :root[data-diseno="b"] #vCamp .sugrow .nm b{display:block;font-size:14px;font-weight:600;line-height:1.35;color:var(--b-text);
@@ -686,6 +687,7 @@
 :root[data-diseno="b"] #armando[hidden]{display:none}
 :root[data-diseno="b"] #armando .arm-caja{width:min(440px,100%);padding:28px 28px 24px;background:var(--b-surface);
   border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #armando .arm-caja:focus{outline:none}   /* el foco se queda acá mientras se arma (no es un control) */
 :root[data-diseno="b"] #armando .arm-tit{margin:0;font-family:var(--b-titular);font-weight:600;font-size:28px;line-height:1.1;color:var(--b-text)}
 :root[data-diseno="b"] #armando .arm-nom{margin:6px 0 0;font-size:14px;color:var(--b-muted);overflow-wrap:anywhere}
 :root[data-diseno="b"] #armando .arm-gente{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}

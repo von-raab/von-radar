@@ -40,7 +40,12 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await expect(page.locator('#armando')).toBeVisible();
   await expect(page.locator('#armando')).toContainText('Armando tu campaña');
   await expect(page.locator('#armando')).toContainText(nom);
+  // mientras está abierta, el foco queda en la tarjeta: Tab no se escapa a la página de atrás
+  await expect(page.locator('#armando .arm-caja')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#armando .arm-caja')).toBeFocused();
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await expect(page.locator('#cvTit')).toBeFocused();   // al cerrar, el foco sigue en la campaña abierta
   await expect(page.locator('#armando')).toBeHidden();
   await expect(page.locator('#vCamp')).toBeHidden();
   const cod = (await page.textContent('#cvCod')).trim();

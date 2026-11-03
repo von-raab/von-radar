@@ -176,6 +176,8 @@ const pintarFiltrosB = () => {
   ciudadCombo = combobox($('fCiudadCombo'), { id: 'fCiudadIn', opciones: opcionesCiudad(), libre: true, soloLista: true,
     placeholder: 'Todas', nada: 'Ninguna ciudad se llama así', alElegir: agregarCiudad,
     alBorrarAtras: () => quitarCiudad([...FIL.ciudades].pop()) });
+  // su nombre accesible es la etiqueta "Ciudad principal" (la del select de A, que en B está oculto)
+  ciudadCombo.input.setAttribute('aria-labelledby', 'fCiudadLbl');
   pintarCiudades();
   persCombo = combobox($('fPersB'), { id: 'fPersIn', valor: FIL.pers, placeholder: 'Cualquiera',
     opciones: [{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso().map(v => ({ v, l: v }))],
@@ -230,7 +232,9 @@ export const pintarSug = () => {
   const prom = esB() ? canjePromedio(c) : null;
   $('sugC').textContent = `${nf(c.length)} calzan · mostrando ${ver.length} ordenados por engagement` +
     (prom ? ` · canje promedio ${clpk(prom)}` : '');
-  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}">
+  // en B cada fila abre la ficha también con el teclado (Enter o espacio, ui/acciones.js)
+  const comoBoton = esB() ? ' role="button" tabindex="0"' : '';
+  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}"${comoBoton}>
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
         ${kf(p.seg)} seg · ${pf(p.er)} ER · ${p0(p.muj)} muj</span></span>
