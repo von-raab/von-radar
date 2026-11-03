@@ -31,6 +31,31 @@ describe('engPor100 y engPor1000', () => {
   });
 });
 
+// Con varias redes, likes y comentarios son promedios ponderados por cuenta, pero `seg` suma todas las
+// cuentas (también las de scouting): el ER ponderado es la razón correcta.
+describe('engPor con el engagement de la persona', () => {
+  test('una cuenta: Eng/100 es el ER en % y Eng/1000 el ER × 10', () => {
+    const p = { seg: 100000, likes: 2800, coms: 200, er: 0.03 };
+    expect(engPor100(p)).toBeCloseTo(3, 6);
+    expect(engPor1000(p)).toBeCloseTo(30, 6);
+  });
+  test('dos cuentas iguales de 100.000 con ER 3 % dan 3 y 30, no la mitad', () => {
+    const p = { seg: 200000, likes: 2800, coms: 200, er: 0.03, fundida: 2 };
+    expect(engPor100(p)).toBeCloseTo(3, 6);
+    expect(engPor1000(p)).toBeCloseTo(30, 6);
+  });
+  test('cuentas medidas más una de scouting: sin ER, divide por los seguidores de las medidas', () => {
+    // 100.000 medidos (likes y comentarios de esa cuenta) + 50.000 de una ficha de scouting
+    const p = { seg: 150000, seg_med: 100000, likes: 2800, coms: 200, er: null, fundida: 2 };
+    expect(engPor100(p)).toBeCloseTo(3, 6);
+    expect(engPor1000(p)).toBeCloseTo(30, 6);
+  });
+  test('sin datos no hay número', () => {
+    expect(engPor100({ seg: 150000, seg_med: 0, likes: 10, coms: 1 })).toBeNull();
+    expect(engPor1000({ seg: 150000, likes: null, coms: null, er: null })).toBeNull();
+  });
+});
+
 const pieza = (fecha, likes, comentarios) => ({ fecha, likes, comentarios });
 const tres = [pieza('2026-03-01', 100, 10), pieza('2026-05-01', 300, 30), pieza('2026-04-01', 200, 20)];
 const ocho = [

@@ -115,6 +115,12 @@ describe('fundirPersonas', () => {
     expect(p.er_dudoso).toBe(0);
   });
 
+  test('seg_med son los seguidores de las cuentas de donde salen likes y comentarios, sin la ficha', () => {
+    const ficha = { id: 'c1', u: 'ana', sc: 1, seg: 500000, er: 0.5, cuentas: [{ red: 'YOUTUBE', u: 'ana', seg: 500000 }] };
+    expect(fundirPersonas([ficha, insta()]).seg_med).toBe(30000);
+    expect(fundirPersonas([insta(), tiktok()]).seg_med).toBe(40000);
+  });
+
   test('si todas son fichas de scouting, las métricas salen de todas', () => {
     const a = { id: 'a', u: 'beto', sc: 1, seg: 10000, er: 0.02, cuentas: [{ red: 'INSTA', u: 'beto', seg: 10000 }] };
     const b = { id: 'b', u: 'beto', sc: 1, seg: 30000, er: 0.06, cuentas: [{ red: 'TIK_TOK', u: 'beto', seg: 30000 }] };
