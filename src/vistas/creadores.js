@@ -19,6 +19,9 @@ import { P, PID, F, erRank, todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { leerFiltrosGuardados, guardarFiltro, renombrarFiltro, borrarFiltro } from '../datos/filtros.js';
 import { guardando } from '../ui/guardado.js';
+import { barra, esqueleto, errorBloque, marcarBien } from '../ui/esqueleto.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso } from '../calculo/avisos.js';
 import { abrir } from './ficha.js';
 import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
@@ -428,9 +431,11 @@ const loteAgregar = async () => {
   const destino = loteCombo?.valor(); if (!destino || loteOcupado || !LOTE.size) return;
   const gente = [...LOTE].map(id => PID.get(id)).filter(Boolean);
   loteOcupado = true; loteMsg(''); pintarLote();
-  const r = lotePanel === 'campana' ? await loteACampana(destino, gente) : await loteAPropuesta(destino, gente);
+  const aCampana = lotePanel === 'campana';
+  const r = aCampana ? await loteACampana(destino, gente) : await loteAPropuesta(destino, gente);
   loteOcupado = false;
-  if (r.ok) { loteCerrarPanel(); sfx(r.agregados ? 'listo' : 'nada'); }
+  if (r.ok) { loteCerrarPanel(); sfx(r.agregados ? 'listo' : 'nada');
+    if (r.agregados) avisar(textoAviso(aCampana ? 'agregar-a-campana' : 'agregar-a-propuesta')); }
   else { pintarLote(); sfx('nada'); }
   loteMsg(r.texto, r.ok ? 'ok' : 'error');
 };
@@ -532,9 +537,10 @@ const pintarGuardados = () => {
   if (!fgAbierto()) return;
   const menu = $('fGuardMenu');
   let cuerpo;
-  if (FG.cargando) cuerpo = '<p class="fgvacio">Cargando tus filtros…</p>';
-  else if (FG.errorLeer) cuerpo = `<p class="fgvacio">No se pudieron leer tus filtros.
-    <button class="pbtn sec" type="button" data-accion="fg-reintentar">Reintentar</button></p>`;
+  // S44: mientras se leen, tres filas grises del alto de las de verdad; si falla, la frase con "Reintentar"
+  if (FG.cargando) cuerpo = esqueleto('Cargando tus filtros…', `<ul class="fglista">${[['46%', '70%'], ['38%', '58%'], ['52%', '64%']]
+    .map(([a, b]) => `<li class="fgfila"><span class="fgaplicar"><b>${barra(a, 13)}</b><span>${barra(b, 11)}</span></span></li>`).join('')}</ul>`, 'fgvacio fgesq');
+  else if (FG.errorLeer) cuerpo = errorBloque({ que: 'tus filtros', clave: 'filtros', accion: 'fg-reintentar', clase: 'fgvacio' });
   else if (!FG.lista?.length) cuerpo = `<p class="fgvacio">Todavía no guardas filtros. Elige redes, categoría, comuna o
     rango de seguidores y guárdalos acá para volver a ellos con un clic.</p>`;
   else cuerpo = `<ul class="fglista">${FG.lista.map(fgFila).join('')}</ul>`;
@@ -550,7 +556,7 @@ const pintarGuardados = () => {
 };
 const fgCargar = async () => {
   FG.cargando = true; FG.errorLeer = false; pintarGuardados();
-  try { FG.lista = ordenarGuardados(await leerFiltrosGuardados()); }
+  try { FG.lista = ordenarGuardados(await leerFiltrosGuardados()); marcarBien('filtros'); }
   catch { FG.errorLeer = true; }
   FG.cargando = false; pintarGuardados();
 };
@@ -592,6 +598,7 @@ const fgEnviar = async nombre => {
     FG.modo = null; FG.error = ''; FG.borrador = null; sfx('mas');
     pintarGuardados();
     $('fGuardBtn').focus();
+    avisar(textoAviso('guardar-filtro', v.nombre));
   } else if (m.que === 'renombrar') {
     // se ve al tiro; si la base no lo acepta, vuelve el nombre de antes
     const f = lista.find(x => x.id === m.id); if (!f) return;
@@ -600,6 +607,7 @@ const fgEnviar = async nombre => {
     pintarGuardados();
     const r = await guardando(renombrarFiltro(f.id, v.nombre), 'el nombre del filtro');
     if (!r.ok) { f.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
+    else avisar(textoAviso('renombrar-filtro'));
   }
 };
 const fgBorrar = async id => {
@@ -607,7 +615,15 @@ const fgBorrar = async id => {
   FG.lista = lista.filter(x => x !== f); FG.modo = null; sfx('menos');
   pintarGuardados();
   const r = await guardando(borrarFiltro(id), 'el borrado del filtro');
-  if (!r.ok) { FG.lista = ordenarGuardados([...(FG.lista || []), f]); pintarGuardados(); }
+  if (!r.ok) { FG.lista = ordenarGuardados([...(FG.lista || []), f]); pintarGuardados(); return; }
+  // S44 (B): "Deshacer" lo vuelve a guardar con su nombre y sus filtros (con otro id: la fila borrada ya no está)
+  avisar(textoAviso('borrar-filtro', f.nombre), { deshacer: async () => {
+    const g = await guardando(guardarFiltro(f.nombre, f.filtros), 'el filtro');
+    if (!g.ok) return false;
+    FG.lista = ordenarGuardados([...(FG.lista || []).filter(x => x.id !== g.valor.id), g.valor]);
+    pintarGuardados();
+    return true;
+  } });
 };
 const montarGuardados = () => {
   acciones({

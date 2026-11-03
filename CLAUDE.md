@@ -176,6 +176,14 @@ comentario de sección**, nunca solo por número de línea.
     + `guardarPropuesta` con esa versión; `scSiAbiertaRecargar` si está abierta en Scouting), Exportar a Excel (sin
     `contacto`) y Quitar selección. La selección (`LOTE`) sobrevive al paginar y se limpia con aviso (`#loteAviso`) si
     cambia `claveFiltros(F)`. Lo puro en `calculo/lote.js`. E2E: `pruebas/s43-acciones-en-lote.spec.mjs`.
+  - **Cargas sin espera en B (S44):** lo que se lee aparte (las tareas a mano del banner y de `#cvTareas`, Eficiencia,
+    el uso de Auditoría, los filtros guardados) pinta su diseño final con barras grises planas (`ui/esqueleto.js`:
+    `esqTabla`, `esqCifras`, `esqueleto` con `data-esqueleto` y `aria-busy`) y, si falla, `errorBloque` (frase con
+    "Última vez bien" de `marcarBien` y "Reintentar") dentro del bloque. `avisar(texto, {deshacer})` de `ui/avisos.js`
+    (`#avisos`, `role="status"`, `.aviso-b`; en A no hace nada) confirma acciones y, donde `admiteDeshacer` lo permite
+    (sacar de campaña o propuesta, borrar filtro, estado del creador, quitar etiqueta), revierte con el mismo guardado.
+    Lo puro (cola, 5 s, pausa) en `calculo/avisos.js`; `duracionAvisos(ms)` solo para los E2E.
+    E2E: `pruebas/s44-cargas-sin-espera.spec.mjs`.
 
 ## Datos personales
 

@@ -22,7 +22,9 @@ import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
   personasCambiaron, esAdmin } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { render, primeraPagina } from './creadores.js';
-import { abrir } from './ficha.js';
+import { abrir, fichaAbierta } from './ficha.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso } from '../calculo/avisos.js';
 import { cerrarDuelo } from './duelo.js';
 
 /* ================= PERSONALIDAD Y ALTA MANUAL ================= */
@@ -42,6 +44,24 @@ export const persToggle = (id, v) => {
   return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
     if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
     return r;
+  });
+};
+// S44 (B): "Deshacer" de quitar una etiqueta deja la lista como estaba, con el mismo guardado.
+const persRestaurar = (id, lista) => {
+  const antes = persDe(id);
+  persPoner(id, lista); persRepintar(id);
+  return guardando(guardarPersonalidad(id, lista), 'la personalidad').then(r => {
+    if (!r.ok && persDe(id) === lista) { persPoner(id, antes); persRepintar(id); }
+    return r.ok;
+  });
+};
+// Las casillas a la vista (la ficha abierta se vuelve a pintar: una etiqueta propia quitada ya no tenía casilla).
+const persRepintar = id => {
+  render();
+  if (fichaAbierta() === id) { abrir(id, { repintar: true }); return; }
+  document.querySelectorAll(`[data-accion="personalidad"][data-pers="${CSS.escape(id)}"]`).forEach(el => {
+    const on = persDe(id).includes(/** @type {HTMLElement} */ (el).dataset.v || '');
+    el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
   });
 };
 // Una etiqueta propia del equipo (S35, el "+" de la ficha en B): se suma a la lista de la persona y se
@@ -526,7 +546,8 @@ export const abrirEditor = id => {
     // vuelve lo de antes y el indicador de guardado dice por qué.
     const filas = editFilas(id, antes, nuevo);
     if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u).then(r => {
-      if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() }; return; }
+      if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() };
+        avisar(textoAviso('guardar')); return; }
       if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
       if (antes) EDITS[id] = antes; else delete EDITS[id];
       aplicarEdit(p); render();
@@ -552,7 +573,11 @@ export const montarAltaEditor = () => {
     personalidad: el => {
       const pinta = () => { const on = persDe(el.dataset.pers).includes(el.dataset.v);
         el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)); };
-      persToggle(el.dataset.pers, el.dataset.v).then(r => { if (!r.ok) pinta(); });
+      const id = el.dataset.pers, v = el.dataset.v, antes = persDe(id), quita = antes.includes(v);
+      persToggle(id, v).then(r => {
+        if (!r.ok) { pinta(); return; }
+        if (quita) avisar(textoAviso('quitar-personalidad', v), { deshacer: () => persRestaurar(id, antes) });
+      });
       pinta(); sfx('tick'); render(); },
   });
 };

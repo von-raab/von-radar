@@ -23,7 +23,10 @@ import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, todasCampanas } from '../estado.js';
 import { guardarEstadoCreador, marcarPaso } from '../datos/trabajo.js';
-import { pasosLeidos, repintarAlertas } from './alertas.js';
+import { pasosLeidos, repintarAlertas, estadoPasos } from './alertas.js';
+import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso } from '../calculo/avisos.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -86,8 +89,13 @@ const tareasHTML = () => {
   const hoy = hoyISO();
   const pasos = pasosLeidos().filter(x => x.campana_id === CV);
   const pend = pasos.filter(x => !x.hecho_at).length;
+  const est = estadoPasos();
   const cab = `<div class="cv-bcab"><h2 id="cvTarTit">Tareas a mano</h2>
-    <span>${pasos.length ? (pend ? `${pend} ${pend === 1 ? 'pendiente' : 'pendientes'}` : 'todas hechas') : ''}</span></div>`;
+    <span>${est === 'ok' && pasos.length ? (pend ? `${pend} ${pend === 1 ? 'pendiente' : 'pendientes'}` : 'todas hechas') : ''}</span></div>`;
+  // S44: mientras se leen (o si la lectura falló) no se dice "sin tareas": las dos filas de siempre, en gris
+  if (est === 'error' && !pasos.length) return cab + errorBloque({ que: 'las tareas a mano', clave: 'pasos', accion: 'alertas-reintentar' });
+  if (est !== 'ok' && !pasos.length) return cab + esqueleto('Leyendo las tareas a mano…', `<ul class="cv-tareas">${[[260, 120], [200, 96]]
+    .map(([a, b]) => `<li><label>${barra(16, 16)}${barra(a, 14)}</label><span class="cv-vence">${barra(b, 12)}</span></li>`).join('')}</ul>`);
   if (!pasos.length) return cab + `<p class="cv-vacia">Sin tareas a mano para esta campaña. Las que se ponen en marcha
     desde el Radar traen dos: dejarla bajo seguimiento en Lefty y despachar los productos.</p>`;
   return cab + `<ul class="cv-tareas">${pasos.map(x => {
@@ -177,26 +185,43 @@ const repintarCifras = () => {
 // lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).
 const casillaDe = pid => /** @type {HTMLSelectElement | null} */ (
   $('vCampana').querySelector(`select[data-estado="${CSS.escape(pid)}"]`));
+// S44 (B): si se guardó, el aviso "Estado cambiado" con "Deshacer", que vuelve al estado de antes con el mismo
+// guardado. Deshacer no deja otro "Deshacer".
 const cambiarEstado = async (sel) => {
   const c = campanaActual(); if (!c) return;
-  const fila = creadoresDe(c).find(f => f.p.id === sel.dataset.estado); if (!fila) return;
-  const { p, h } = fila, estado = /** @type {'invitado' | 'acepto' | 'publico'} */ (sel.value);
-  const tenia = Object.prototype.hasOwnProperty.call(h, 'estado'), antes = h.estado;
+  const r = await ponerEstado(c, sel.dataset.estado, /** @type {'invitado' | 'acepto' | 'publico'} */ (sel.value));
+  if (!r?.ok || r.igual) return;
+  avisar(textoAviso('estado-creador'), { deshacer: async () => {
+    const r2 = await ponerEstado(c, r.pid, r.antes);
+    return !!r2?.ok;
+  } });
+};
+/**
+ * @param {any} c la campaña
+ * @param {string} pid
+ * @param {'invitado' | 'acepto' | 'publico'} estado
+ */
+const ponerEstado = async (c, pid, estado) => {
+  const fila = creadoresDe(c).find(f => f.p.id === pid); if (!fila) return null;
+  const { p, h } = fila;
+  const tenia = Object.prototype.hasOwnProperty.call(h, 'estado'), antes = h.estado, antesVisto = estadoDe(h);
+  if (antesVisto === estado && tenia) return { ok: true, igual: true, pid, antes: antesVisto };
   const clave = claveFila(c.id, p.id), version = (VERSIONES.get(clave) || 0) + 1;
   VERSIONES.set(clave, version);
   GUARDANDO.add(clave);
   const poner = v => {
-    const s = casillaDe(p.id); if (!s) return;
+    const s = c.id === CV ? casillaDe(p.id) : null; if (!s) return;
     s.className = `cv-estado ${estadoDe(h)}`; s.value = v; s.disabled = GUARDANDO.has(clave);
   };
   h.estado = estado;
   poner(estado); repintarCifras();
   sfx(estado === 'publico' ? 'listo' : 'tick');
   const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado');
-  if (VERSIONES.get(clave) !== version) return;      // hubo un cambio más nuevo: ese manda
+  if (VERSIONES.get(clave) !== version) return { ok: false, pid, antes: antesVisto };   // hubo un cambio más nuevo: ese manda
   GUARDANDO.delete(clave);
   if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
   poner(estadoDe(h)); repintarCifras();
+  return { ok: r.ok, pid, antes: antesVisto };
 };
 
 /* ---------- marcar una tarea ---------- */

@@ -10,6 +10,8 @@ import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { esB } from '../ui/version.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
@@ -453,7 +455,12 @@ export const montarScouting = () => {
       SC_TRAMOS.has(v) ? SC_TRAMOS.delete(v) : SC_TRAMOS.add(v);
       t.setAttribute('aria-pressed', String(SC_TRAMOS.has(v))); sfx('tick'); scProgramarGuardado(); return; }
     const q = e.target.closest('[data-scq]');
-    if (q) { SC_SEL = SC_SEL.filter(x => x !== q.dataset.scq); sfx('menos'); scPintar(); return; }
+    if (q) { const id = q.dataset.scq, pos = SC_SEL.indexOf(id);
+      SC_SEL = SC_SEL.filter(x => x !== id); sfx('menos'); scPintar();
+      // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo
+      avisar(textoAviso('sacar-de-propuesta', PID.get(id)?.u || ''), { deshacer: () => {
+        SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); } });
+      return; }
     const a = e.target.closest('[data-scabrir]');
     if (a) { const x = SC_LISTA[+a.dataset.scabrir]; if (!x) return;
       scAbrirPropuesta(x); cerrarDuelo(); sfx('listo'); }

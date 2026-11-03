@@ -459,3 +459,53 @@
 }
 @keyframes bPalEntra{from{opacity:0;transform:translateY(-6px) scale(.985)}}
 @keyframes bPalVelo{from{opacity:0}}
+
+/* ---------- S44: esqueletos de carga, errores dentro del bloque y avisos breves ----------
+   Mientras un panel lee aparte (tareas a mano, Eficiencia, Auditoría, filtros guardados), su diseño final con
+   barras grises planas del tamaño de cada valor: sin brillo, sin degradado, y nada se corre al llegar el dato.
+   Si la lectura falla, la frase y "Reintentar" quedan dentro del mismo bloque. Los avisos ("Guardado", "Estado
+   cambiado"…) aparecen abajo a la izquierda, a la derecha de la barra lateral y sobre la barra de lote de S43. */
+:root[data-diseno="b"] .esq{display:inline-block;max-width:100%;vertical-align:middle;border-radius:3px;
+  background:var(--b-active)}
+:root[data-diseno="b"] .esq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-diseno="b"] .esqueleto{position:relative}
+:root[data-diseno="b"] .esq-linea{display:flex;align-items:center;min-height:24px}
+:root[data-diseno="b"] .esq-tabla{width:100%}
+:root[data-diseno="b"] .esqueleto .cifras3{margin-bottom:14px}
+:root[data-diseno="b"] #vBusca .fgesq{padding:0}
+:root[data-diseno="b"] #vBusca .fgesq .fgaplicar{display:flex;flex-direction:column;gap:6px;padding:9px 10px}
+:root[data-diseno="b"] #vHome .hal-esq{min-height:18px;display:flex;align-items:center}
+:root[data-diseno="b"] .bloque-error{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:12px 0;
+  color:var(--b-text);font-size:14px;line-height:1.5}
+:root[data-diseno="b"] .bloque-error::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--b-neg)}
+:root[data-diseno="b"] .bloque-error.fgvacio{padding:8px 10px 12px}
+
+:root[data-diseno="b"] .avisos{position:fixed;left:16px;bottom:16px;z-index:115;display:flex;flex-direction:column;
+  align-items:flex-start;gap:8px;max-width:min(440px,calc(100vw - 32px));pointer-events:none}
+:root[data-diseno="b"] .avisos:empty{display:none}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .avisos{left:calc(var(--b-lateral) + 24px)}
+}
+/* en Creadores, con elegidos, la barra de lote está abajo: el aviso sube sobre ella */
+:root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos{bottom:96px}
+:root[data-diseno="b"] .aviso-b{display:flex;align-items:center;gap:4px;min-height:44px;box-sizing:border-box;
+  padding:4px 4px 4px 16px;border-radius:var(--b-r-card);background:var(--b-text);color:var(--b-ground);
+  box-shadow:var(--b-flota);font:500 14px/1.35 var(--b-letra);pointer-events:auto}  /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .aviso-txt{flex:1;min-width:0;margin-right:8px;overflow-wrap:anywhere}
+:root[data-diseno="b"] .aviso-b button{min-height:36px;padding:0 10px;border:0;border-radius:var(--b-r-control);
+  background:transparent;color:inherit;font:inherit;cursor:pointer}
+:root[data-diseno="b"] .aviso-deshacer{color:var(--b-am)!important;font-weight:600!important}
+:root[data-diseno="b"] .aviso-x{min-width:36px;opacity:.7;font-size:18px!important}
+:root[data-diseno="b"] .aviso-b button:hover{background:rgba(255,255,255,.12)}
+:root[data-diseno="b"] .aviso-b button:focus-visible{outline:2px solid var(--b-am);outline-offset:1px}
+@media (prefers-color-scheme:dark){
+  :root[data-diseno="b"]:not([data-theme="light"]) .aviso-deshacer{color:#5A4E02!important}
+  :root[data-diseno="b"]:not([data-theme="light"]) .aviso-b button:hover{background:rgba(0,0,0,.08)}
+}
+:root[data-diseno="b"][data-theme="dark"] .aviso-deshacer{color:#5A4E02!important}
+:root[data-diseno="b"][data-theme="dark"] .aviso-b button:hover{background:rgba(0,0,0,.08)}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .aviso-b{animation:bAvisoEntra .16s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] .aviso-b.sale{opacity:0;transform:translateY(4px);transition:opacity .12s ease-out,transform .12s ease-out}
+}
+@keyframes bAvisoEntra{from{opacity:0;transform:translateY(8px)}}
