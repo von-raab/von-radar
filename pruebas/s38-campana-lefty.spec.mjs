@@ -104,6 +104,39 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   expect(errores).toEqual([]);
 });
 
+test('en B, mientras se guarda el estado de un creador su casilla queda deshabilitada; si la base no lo acepta, vuelve a como estaba',
+  async ({ page }) => {
+  const errores = await abrirEnB(page);
+  await aCrearCampana(page);
+  await page.fill('#cHasta', '2026-12-20');
+  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
+  await page.fill('#cNom', `Estado ${SUF}`);
+  await page.fill('#cCli', 'Cliente S38');
+  await page.click('#bCrear');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await enRadar(page, () => guardadosPendientes());
+
+  // el guardado del estado (PATCH a campana_creadores) tarda y falla
+  let soltar = () => {};
+  const espera = new Promise(r => { soltar = r; });
+  await page.route('**/rest/v1/campana_creadores*', async route => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await espera;
+    return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'falla simulada' }) });
+  });
+  const sel = page.locator('#vCampana select[data-estado]').first();
+  await sel.selectOption('acepto');
+  await expect(sel).toBeDisabled();
+  await expect(cifra(page, 'Aceptaron')).toHaveText('1');
+  soltar();
+  await expect(sel).toBeEnabled();
+  await expect(sel).toHaveValue('invitado');
+  await expect(sel).toHaveClass(/\binvitado\b/);
+  await expect(cifra(page, 'Aceptaron')).toHaveText('0');
+  // el navegador anota en la consola la respuesta 500: es la falla simulada
+  expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+});
+
 test('en B, una campaña cargada se abre desde la lista en su vista, con sus creadores y resultados', async ({ page }) => {
   const errores = await abrirEnB(page);
   const [camp] = await leerBase(`campanas?select=id,nombre&tipo=eq.campana&origen=eq.import&order=id&limit=1`);

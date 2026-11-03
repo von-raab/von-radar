@@ -643,6 +643,7 @@
 :root[data-diseno="b"] #vCampana .cv-estado.publico{background-color:var(--b-pos-bg);color:var(--b-pos-ink)}
 :root[data-diseno="b"] #vCampana .cv-estado:hover{border-color:var(--b-control)}
 :root[data-diseno="b"] #vCampana .cv-estado:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] #vCampana .cv-estado:disabled{opacity:.6;cursor:progress}   /* se está guardando */
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vCampana .cv-estado{transition:background-color .16s ease,color .16s ease}
 }

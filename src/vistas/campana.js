@@ -36,6 +36,9 @@ const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 // Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
 const creadoresDe = c => creadoresDeCampana(P, c);
 const campanaActual = () => todasCampanas().find(x => x.id === CV) || null;
+/** Las filas con su estado guardándose (`campaña|persona`) y cuántos cambios lleva cada una. */
+const GUARDANDO = new Set(), VERSIONES = new Map();
+const claveFila = (cid, pid) => `${cid}|${pid}`;
 const plataformasDe = c => Array.isArray(c.plataformas) && c.plataformas.length ? c.plataformas : null;
 const plataformasTxt = c => plataformasDe(c) ? listaY(plataformasDe(c).map(r => RED[r] || r)) : (c.redes || '');
 
@@ -68,7 +71,8 @@ const filaHTML = ({ p, h }) => {
   return `<tr data-pid="${esc(p.id)}">
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
       <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${pf(p.er)} ER` : ''}</span></td>
-    <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}">
+    <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
+      GUARDANDO.has(claveFila(CV, p.id)) ? ' disabled' : ''}>
       ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>
     <td class="cv-pz">${esc(piezasTxt(h))}</td>
     <td>${redes.length ? `<span class="cv-redes">${redes.map(r => `<span class="cv-red">${logo(r)}${esc(RED[r] || r)}</span>`).join('')}</span>`
@@ -156,19 +160,30 @@ const repintarCifras = () => {
   const c = campanaActual(); if (!c || !$('cvCifras')) return;
   $('cvCifras').innerHTML = cifrasHTML(creadoresDe(c));
 };
+// Mientras se guarda, la casilla de esa fila queda deshabilitada (también si la vista se repinta). Cada cambio
+// lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).
+const casillaDe = pid => /** @type {HTMLSelectElement | null} */ (
+  $('vCampana').querySelector(`select[data-estado="${CSS.escape(pid)}"]`));
 const cambiarEstado = async (sel) => {
   const c = campanaActual(); if (!c) return;
   const fila = creadoresDe(c).find(f => f.p.id === sel.dataset.estado); if (!fila) return;
   const { p, h } = fila, estado = /** @type {'invitado' | 'acepto' | 'publico'} */ (sel.value);
   const tenia = Object.prototype.hasOwnProperty.call(h, 'estado'), antes = h.estado;
-  const poner = v => { sel.className = `cv-estado ${estadoDe(h)}`; sel.value = v; repintarCifras(); };
+  const clave = claveFila(c.id, p.id), version = (VERSIONES.get(clave) || 0) + 1;
+  VERSIONES.set(clave, version);
+  GUARDANDO.add(clave);
+  const poner = v => {
+    const s = casillaDe(p.id); if (!s) return;
+    s.className = `cv-estado ${estadoDe(h)}`; s.value = v; s.disabled = GUARDANDO.has(clave);
+  };
   h.estado = estado;
-  poner(estado);
+  poner(estado); repintarCifras();
   sfx(estado === 'publico' ? 'listo' : 'tick');
   const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado');
-  if (r.ok) return;
-  if (tenia) h.estado = antes; else delete h.estado;
-  if (sel.isConnected) poner(estadoDe(h));
+  if (VERSIONES.get(clave) !== version) return;      // hubo un cambio más nuevo: ese manda
+  GUARDANDO.delete(clave);
+  if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
+  poner(estadoDe(h)); repintarCifras();
 };
 
 /* ---------- marcar una tarea ---------- */
