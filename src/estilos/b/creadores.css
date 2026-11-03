@@ -633,3 +633,56 @@
 :root[data-diseno="b"] .carta .cstats li span[data-b="Eng/100"],
 :root[data-diseno="b"] .carta .cstats li span[data-b="Eng/1000"]{text-transform:none}
 :root[data-diseno="b"] .carta .cstats li[title]{cursor:help}
+
+/* ============================================================================================
+   S35 · Ficha y editor v2 (solo en B): la personalidad al comienzo con su "+", las cifras sin celdas vacías,
+   Contacto con los cinco datos y la lista de redes del editor.
+   ============================================================================================ */
+
+/* ---------- la personalidad primero: antes que las cifras (pisa el orden de arriba) ---------- */
+:root[data-diseno="b"] .ficha .fmeta > .perswrap.persb{order:0}
+:root[data-diseno="b"] .ficha .persb .pmas{min-width:30px;padding:0 9px;border-style:dashed;color:var(--b-muted);
+  font-size:16px;line-height:1}
+:root[data-diseno="b"] .ficha .persb .pmas:hover{border-style:solid}
+/* el campo para la etiqueta propia: aparece bajo las etiquetas, con Agregar y Cancelar al lado */
+:root[data-diseno="b"] .ficha .persnueva{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+:root[data-diseno="b"] .ficha .persnueva[hidden]{display:none}
+:root[data-diseno="b"] .ficha .persnueva .persinput{flex:1 1 160px;min-width:0;min-height:30px;height:30px;margin:0;padding:0 10px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-family:var(--b-letra);font-size:13px}
+:root[data-diseno="b"] .ficha .persnueva .persinput:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .ficha .persnueva .persinput:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+
+/* ---------- las cuatro de contexto: en una fila (dos y dos en pantallas angostas) ---------- */
+:root[data-diseno="b"] .ficha .stgrid.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:700px){
+  :root[data-diseno="b"] .ficha .stgrid.cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ---------- Contacto: cinco filas, lo que falta es una raya gris ---------- */
+:root[data-diseno="b"] .ficha .contb .cfil{grid-template-columns:96px 1fr}
+:root[data-diseno="b"] .ficha .contb .svacio{color:var(--b-faint)}
+
+/* ---------- el editor: la lista de redes (red + usuario) y "+ otra red" ---------- */
+:root[data-diseno="b"] #cmpbox .edredes{margin-top:18px}
+:root[data-diseno="b"] #cmpbox .edredes > span:first-child{display:block;font-family:var(--b-letra);font-size:12.5px;font-weight:600;
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .edredlista{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+:root[data-diseno="b"] #cmpbox .edred{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px;align-items:center}
+:root[data-diseno="b"] #cmpbox .edred.nueva{grid-template-columns:140px minmax(0,1fr) 30px}
+:root[data-diseno="b"] #cmpbox .edredred{display:inline-flex;align-items:center;gap:6px;min-height:var(--b-control-h);
+  font-size:13.5px;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .edredred .redlogo{width:15px;height:15px}
+:root[data-diseno="b"] #cmpbox .edred :is(input,select){width:100%;min-height:var(--b-control-h);margin:0;padding:0 10px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-family:var(--b-letra);font-size:13.5px}
+:root[data-diseno="b"] #cmpbox .edred :is(input,select):hover{border-color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .edredx{width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:var(--b-r-control);
+  background:none;color:var(--b-muted);font-size:13px;cursor:pointer}
+:root[data-diseno="b"] #cmpbox .edredx:hover{border-color:var(--b-text);color:var(--b-text)}
+@media (max-width:479.98px){
+  :root[data-diseno="b"] #cmpbox .edred{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #cmpbox .edred.nueva{grid-template-columns:minmax(0,1fr) 30px}
+  :root[data-diseno="b"] #cmpbox .edred.nueva .edredsel{grid-column:1 / -1}
+  :root[data-diseno="b"] #cmpbox .edred :is(input,select){min-height:44px;font-size:16px}
+}
