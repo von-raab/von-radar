@@ -25,9 +25,10 @@ import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.j
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer, todasCampanas, esAdmin } from './estado.js';
+  cpsLeer, todasCampanas, esAdmin, reemplazarDatos } from './estado.js';
 import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
+import { alActualizarDatos } from './datos/memoria.js';
 import { VERSION, esB } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, fichaAbierta, cerrarFicha, montarFicha } from './vistas/ficha.js';
@@ -45,7 +46,7 @@ import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
-  scVerPropuesta, scGuardarYa, pintarScout, montarScouting } from './vistas/scouting.js';
+  scVerPropuesta, scGuardarYa, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
 import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme, abrirAudiencia,
   montarAudiencia } from './vistas/audiencia.js';
 
@@ -171,12 +172,26 @@ montarBarraB(irA);
 // con el mismo irA, para que lo que el JS pinta distinto en B (esB(), ui/version.js) aparezca o
 // desaparezca sin recargar. Creadores no se pinta en irA: se repinta aparte. Si la ficha estaba
 // abierta se vuelve a abrir con el mismo creador, y el scroll de la página se queda donde estaba.
-document.addEventListener('radar:diseno', async () => {
+const repintarVista = async () => {
   const scroll = window.scrollY, ficha = fichaAbierta();
   await irA(vistaActual);
   if (vistaActual === 'busca') render();
-  if (ficha) abrir(ficha, { repintar: true });
+  if (ficha && PID.has(ficha)) abrir(ficha, { repintar: true });
   window.scrollTo({ top: scroll, behavior: 'instant' });
+};
+document.addEventListener('radar:diseno', repintarVista);
+// S45 (solo en B): el Radar abrió con la copia local y llegó la carga real. Se espera lo que se esté guardando,
+// los datos se reemplazan por dentro (estado.js), se aplican las ediciones como al arrancar y la vista visible se
+// vuelve a pintar igual que al cambiar A ↔ B, sin perder el lugar. `radar:datos` avisa que ya están al día.
+alActualizarDatos(async nuevos => {
+  await guardadosPendientes();
+  const abierta = scActual();
+  reemplazarDatos(nuevos, new Set(abierta ? [abierta] : []));
+  P.forEach(aplicarEdit);
+  scFundir();
+  invalidarCachesER();
+  await repintarVista();
+  document.dispatchEvent(new CustomEvent('radar:datos'));
 });
 /* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
    ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las

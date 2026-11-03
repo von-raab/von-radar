@@ -488,6 +488,8 @@
 }
 /* en Creadores, con elegidos, la barra de lote está abajo: el aviso sube sobre ella */
 :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos{bottom:96px}
+/* S45: con "Datos de hace X min · actualizando…" abajo al centro, el aviso sube sobre él */
+:root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:64px}
 :root[data-diseno="b"] .aviso-b{display:flex;align-items:center;gap:4px;min-height:44px;box-sizing:border-box;
   padding:4px 4px 4px 16px;border-radius:var(--b-r-card);background:var(--b-text);color:var(--b-ground);
   box-shadow:var(--b-flota);font:500 14px/1.35 var(--b-letra);pointer-events:auto}  /* taste-skill-ignore: flota */
@@ -509,3 +511,10 @@
   :root[data-diseno="b"] .aviso-b.sale{opacity:0;transform:translateY(4px);transition:opacity .12s ease-out,transform .12s ease-out}
 }
 @keyframes bAvisoEntra{from{opacity:0;transform:translateY(8px)}}
+/* ---------- S45: "Datos de hace X min · actualizando…" (abrió con la copia local) ---------- */
+:root[data-diseno="b"] .copia-aviso:not([hidden]){display:flex;align-items:center;gap:10px;position:fixed;z-index:60;
+  left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:8px 14px;
+  border:1px solid var(--b-border);border-radius:var(--b-r-chip);background:var(--b-surface);color:var(--b-muted);
+  font-size:var(--b-fs-chico);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+:root[data-diseno="b"] .copia-aviso button{border:0;background:none;padding:0;color:var(--b-text);font:inherit;
+  font-weight:600;text-decoration:underline;cursor:pointer}

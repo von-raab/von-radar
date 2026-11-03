@@ -3,7 +3,7 @@
 // con la lista de redes (crea `cuentas`) y sin seguidores ni engagement. En A nada cambia. Fixture sintético:
 // solo ids, conteos y usuarios públicos del seed; nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
@@ -47,8 +47,7 @@ test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una et
   expect(fila.personalidad).toContain('Gamer');
 
   // al recargar sigue ahí, y Contacto muestra los cinco datos del fixture
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await abrirFicha(page, id);
   await expect(page.locator('#ficha .pchip2.on[data-v="Gamer"]')).toHaveCount(1);
   const filas = page.locator('#ficha .contb .cfil');
@@ -117,8 +116,7 @@ test('35.2 · en B el editor no tiene seguidores ni engagement, agregar TikTok l
   expect(await enRadar(page, x => [EDITS[x].seg, EDITS[x].nom], id)).toEqual(['12345', 'Nombre Ficticio S35']);
 
   // al recargar, la cuenta nueva y la edición vieja siguen
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   expect(await enRadar(page, x => [PID.get(x).cuentas.length, PID.get(x).seg], id)).toEqual([antes + 1, 12345]);
 
   // en A el editor es el de siempre: con seguidores y engagement, sin la lista de redes

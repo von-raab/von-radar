@@ -39,11 +39,12 @@ export class ErrorCarga extends Error {
 const conOrden = (q, orden) => orden.split(',').reduce((q2, col) => q2.order(col, { ascending: true }), q);
 
 /**
- * Trae todas las tablas y devuelve `{meta, personas}`, con la forma del JSON de antes.
+ * Trae todas las tablas y devuelve sus filas tal como llegan, por tabla (S45: la copia local de B guarda estas,
+ * sin los datos de contacto; ver calculo/cache.js).
  * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number}} [opciones]
- * @returns {Promise<{meta: any, personas: any[]}>}
+ * @returns {Promise<import('./adaptador.js').Filas>}
  */
-export const cargarDatos = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS } = {}) => {
+export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS } = {}) => {
   const control = new AbortController();
   let porTiempo = false;
   const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
@@ -73,7 +74,7 @@ export const cargarDatos = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
 
   try {
     const leidas = await Promise.all(TABLAS.map(t => leerTabla(t).catch(e => { control.abort(); throw e; })));
-    return adaptar(/** @type {any} */ (Object.fromEntries(leidas)));
+    return /** @type {any} */ (Object.fromEntries(leidas));
   } catch (e) {
     if (porTiempo) throw new ErrorCarga('La base tardó más de 15 segundos en responder.', 'tiempo');
     const sinRed = !navigator.onLine || /fetch|network|abort/i.test(String(e?.message || e?.name || ''));
@@ -84,3 +85,10 @@ export const cargarDatos = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
     clearTimeout(reloj);
   }
 };
+
+/**
+ * Trae todas las tablas y devuelve `{meta, personas}`, con la forma del JSON de antes.
+ * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number}} [opciones]
+ * @returns {Promise<{meta: any, personas: any[]}>}
+ */
+export const cargarDatos = async (opciones = {}) => adaptar(await cargarFilas(opciones));
