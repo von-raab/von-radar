@@ -19,7 +19,7 @@ import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
-  personasCambiaron } from '../estado.js';
+  personasCambiaron, esAdmin } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir } from './ficha.js';
@@ -240,12 +240,13 @@ const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nich
 // importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar en B.
 const ED_SOLO_A = new Set(['u','seg','erpct']);
 const REDES_OPC = ['INSTA','TIK_TOK','YOUTUBE','TWEET'];
-// Una fila de la lista de redes del editor de B: la red que ya tiene (fija, se corrige el usuario) o una nueva
-// (se elige la red; la ✕ la saca antes de guardar).
+// Una fila de la lista de redes del editor de B: la red que ya tiene (fija; su usuario lo corrige solo un admin,
+// porque es la llave con que el importador reconoce la cuenta) o una nueva (se elige la red; la ✕ la saca antes
+// de guardar). Al equipo el usuario de una red existente se le muestra de solo lectura.
 const filaRed = c => c
   ? `<div class="edred" data-red="${esc(c.red)}" data-antes="${esc(c.u || '')}">
       <span class="edredred">${logo(c.red)} ${esc(RED[c.red] || c.red)}</span>
-      <input class="edredu" type="text" value="${esc(c.u || '')}" placeholder="usuario, sin el @" aria-label="Usuario en ${esc(RED[c.red] || c.red)}">
+      <input class="edredu" type="text" value="${esc(c.u || '')}" placeholder="usuario, sin el @" aria-label="Usuario en ${esc(RED[c.red] || c.red)}"${esAdmin() ? '' : ' readonly title="Solo un admin corrige el usuario de una red"'}>
     </div>`
   : `<div class="edred nueva">
       <select class="edredsel" aria-label="Red">${REDES_OPC.map(r => `<option value="${r}">${esc(RED[r])}</option>`).join('')}</select>
@@ -262,7 +263,7 @@ const redesDelEditor = (p, lista) => {
     const red = fila.dataset.red || fila.querySelector('.edredsel').value;
     const norm = normU0(u);
     if (fila.dataset.red) {
-      if (!u || u === fila.dataset.antes) continue;
+      if (!esAdmin() || !u || u === fila.dataset.antes) continue;   // corregir el usuario: solo admin
       if (enForm.has(red + '|' + norm)) return { error: `<i>${esc(u)}</i> está dos veces en ${esc(RED[red] || red)}.` };
       enForm.add(red + '|' + norm);
       cambios.push({ red, normAntes: normU0(fila.dataset.antes), usuario: u, usuario_norm: norm, link: link(red, u) });
@@ -417,7 +418,8 @@ export const abrirEditor = id => {
       ${b ? `<div class="edredes">
         <span class="eyebrow">Sus redes</span>
         <p class="nota" style="margin:4px 0 10px">Cada red con su usuario, sin el @. Los seguidores y el engagement
-          de cada una los trae el importador: acá no se escriben.</p>
+          de cada una los trae el importador: acá no se escriben.${esAdmin() ? ''
+            : ' El usuario de una red que ya tiene lo corrige un admin.'}</p>
         <div class="edredlista" id="edRedLista">${p.cuentas.map(filaRed).join('')}</div>
         <button class="pbtn sec chico" id="edRedMas" type="button">+ otra red</button>
       </div>` : ''}

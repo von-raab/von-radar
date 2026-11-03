@@ -42,7 +42,7 @@ export const leerActividadEquipo = desde => paginar((a, b) => {
 export const leerCampanasCreadas = desde => paginar((a, b) => {
   let q = supabase.from('campanas').select('created_by, created_at').not('created_by', 'is', null);
   if (desde) q = q.gte('created_at', desde);
-  return q.order('created_at', { ascending: true }).range(a, b);
+  return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(a, b);
 }, 'las campañas');
 
 /**
@@ -53,7 +53,7 @@ export const leerCampanasCreadas = desde => paginar((a, b) => {
 export const leerPropuestasCreadas = desde => paginar((a, b) => {
   let q = supabase.from('propuestas').select('owner, created_at');
   if (desde) q = q.gte('created_at', desde);
-  return q.order('created_at', { ascending: true }).range(a, b);
+  return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(a, b);
 }, 'las propuestas');
 
 /**
@@ -64,5 +64,5 @@ export const leerPropuestasCreadas = desde => paginar((a, b) => {
 export const leerImportaciones = desde => paginar((a, b) => {
   let q = supabase.from('importaciones').select('id, fuente, inicio, fin, filas, cuentas, ok, detalle');
   if (desde) q = q.gte('inicio', desde);
-  return q.order('inicio', { ascending: false }).range(a, b);
+  return q.order('inicio', { ascending: false }).order('id', { ascending: false }).range(a, b);
 }, 'las cargas');
