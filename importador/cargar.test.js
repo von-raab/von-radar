@@ -310,3 +310,52 @@ describe('la bitácora (S33): una fila en importaciones por corrida', () => {
     expect(base.corridas).toHaveLength(0);
   });
 });
+
+describe('un usuario corregido por un admin (extra.alias)', () => {
+  // Lo que hace el trigger de la base cuando un admin corrige el usuario: guarda el handle anterior en extra.alias.
+  const corregir = (base, nuevo) => {
+    const c = base.tablas.cuentas[0];
+    const antes = { usuario: c.usuario, usuario_norm: c.usuario_norm, n: base.tablas.cuentas.length };
+    Object.assign(c, { usuario: nuevo, usuario_norm: nuevo.toLowerCase(), link: `https://example.com/${nuevo}`,
+      extra: { ...c.extra, alias: [antes.usuario_norm] } });
+    return { c, antes };
+  };
+
+  test('la carga siguiente reconoce la cuenta por su alias: no crea una cuenta duplicada', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const { c, antes } = corregir(base, 'Corregido_Admin');
+
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.choques).toBe(0);
+    expect(base.tablas.cuentas.length).toBe(antes.n);
+    expect(base.tablas.cuentas.filter(x => x.red === c.red && x.usuario_norm === antes.usuario_norm)).toHaveLength(0);
+    // lo corregido por el admin queda, y el alias también
+    expect(c).toMatchObject({ usuario: 'Corregido_Admin', usuario_norm: 'corregido_admin' });
+    expect(c.extra.alias).toEqual([antes.usuario_norm]);
+  });
+
+  test('después de reconocerla, otra corrida no tiene nada que hacer (sigue siendo idempotente)', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    corregir(base, 'Corregido_Admin');
+    await importar({ datos: crearFixture(), base });
+    const antes = escrituras(base);
+
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.huboCambios).toBe(false);
+    expect(escrituras(base)).toBe(antes);
+  });
+
+  test('el alias solo vale en la misma red', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const c = base.tablas.cuentas[0];
+    const otra = base.tablas.cuentas.find(x => x.red !== c.red);
+    // una cuenta de otra red dice tener como alias el handle de `c`: no le roba la fila
+    otra.extra = { ...otra.extra, alias: [c.usuario_norm] };
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(r.plan.cuentas.crea).toBe(0);
+  });
+});

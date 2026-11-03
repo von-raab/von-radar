@@ -16,6 +16,7 @@
 import { mapear } from './mapeo.js';
 import { TABLAS, TABLAS_EN_ORDEN, columnasDeLectura } from './tablas.js';
 import { planear } from './plan.js';
+import { reconocerAlias } from './alias.js';
 import { registrarCorrida, detalleDeCarga } from './bitacora.js';
 
 const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
@@ -27,8 +28,11 @@ const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
   return existentes;
 };
 
+// Las cuentas cuyo usuario corrigió un admin se reconocen por su alias antes de planear (alias.js).
+const deseadasDe = (n, tablas, existentes) =>
+  (n === 'cuentas' ? reconocerAlias(tablas[n], existentes[n]) : tablas[n]);
 const planearTodo = (tablas, existentes) =>
-  Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, planear(TABLAS[n], tablas[n], existentes[n])]));
+  Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, planear(TABLAS[n], deseadasDe(n, tablas, existentes), existentes[n])]));
 
 /** Escribe lo que el plan manda crear o actualizar. */
 const escribir = async (base, nombre, plan) => {
