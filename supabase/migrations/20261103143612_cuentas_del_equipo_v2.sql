@@ -6,8 +6,10 @@
 --      extra quedan en sus valores por defecto: son del importador). En sus altas manuales sigue escribiendo
 --      seguidores, como desde S16. El INSERT pasa a ser por columnas: nada de lo que pone la base (autor, fechas).
 --   2. cuentas · UPDATE: miembros editan `link` (y `audiencia_manual`, como antes); corregir `usuario` es solo de
---      un admin. Las políticas permisivas se suman con OR, así que la de miembros exige que el usuario no cambie
---      (lo compara con la fila guardada) y la de admin lo deja cambiar.
+--      un admin. Una política no ve la fila anterior (y leer `cuentas` desde una política de `cuentas` es
+--      recursión), así que el freno por columna está en el trigger del punto 3: si quien escribe es
+--      `authenticated` y no es admin (`private.rol_actual()`), cambiar `usuario` falla con 42501. La política
+--      "solo admin corrige el usuario" deja escrita la regla del lado de la RLS.
 --   3. Trigger `private.normalizar_cuenta` (invoker, no security definer): calcula `usuario_norm` desde `usuario`
 --      con la regla de normU0 (src/calculo/personas.js) y, cuando el usuario cambia, guarda el handle anterior en
 --      `extra.alias`. El importador (importador/alias.js) reconoce por ese alias la cuenta corregida y no crea una
@@ -26,12 +28,22 @@ set search_path = ''
 as $$
 declare
   previos jsonb;
+  -- los espacios que quita String.trim() de JS: los de [:space:] más NBSP, U+1680, U+2000-U+200A, U+2028,
+  -- U+2029, U+202F, U+205F, U+3000 y el BOM
+  blancos constant text := '[[:space:]' || chr(160) || chr(5760) || chr(8192) || '-' || chr(8202) || chr(8232)
+    || chr(8233) || chr(8239) || chr(8287) || chr(12288) || chr(65279) || ']';
 begin
   -- normU0: String(s).trim().toLowerCase().replace(/^@+/, '').replace(/\/+$/, '')
   new.usuario_norm := regexp_replace(regexp_replace(lower(regexp_replace(coalesce(new.usuario, ''),
-    '^[\s   -     　﻿]+|[\s   -     　﻿]+$',
-    '', 'g')), '^@+', ''), '/+$', '');
+    '^' || blancos || '+|' || blancos || '+$', '', 'g')), '^@+', ''), '/+$', '');
   new.extra := coalesce(new.extra, '{}'::jsonb);
+
+  -- corregir el usuario de una cuenta es solo de un admin (el importador entra como service_role)
+  if tg_op = 'UPDATE' and current_user = 'authenticated'
+     and new.usuario is distinct from old.usuario
+     and (select private.rol_actual()) is distinct from 'admin' then
+    raise exception 'solo un admin corrige el usuario de una cuenta' using errcode = '42501';
+  end if;
 
   if tg_op = 'INSERT' then
     -- el alias es memoria de la base: desde el navegador no se inventa
@@ -95,14 +107,12 @@ comment on policy "cuentas: miembros agregan redes sin cifras" on public.cuentas
 grant update (usuario, usuario_norm, link) on table public.cuentas to authenticated;
 
 drop policy "cuentas: miembros editan la audiencia manual" on public.cuentas;
-create policy "cuentas: miembros editan sin cambiar el usuario"
+create policy "cuentas: miembros editan audiencia manual y link"
   on public.cuentas for update to authenticated
   using ((select private.es_miembro()))
-  with check (
-    (select private.es_miembro())
-    -- la subconsulta ve la fila como estaba antes de este UPDATE
-    and usuario = (select c.usuario from public.cuentas c where c.id = cuentas.id)
-  );
+  with check ((select private.es_miembro()));
+comment on policy "cuentas: miembros editan audiencia manual y link" on public.cuentas is
+  'Las columnas las limita el GRANT; cambiar usuario lo frena el trigger cuentas_normalizar si no es admin.';
 create policy "cuentas: solo admin corrige el usuario"
   on public.cuentas for update to authenticated
   using ((select private.rol_actual()) = 'admin')

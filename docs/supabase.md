@@ -92,7 +92,8 @@ Reglas que siguen los próximos slices:
   `autor = auth.uid()` y el trigger `private.firmar_edicion()` fija `creado = now()`.
 - **Usuario de una cuenta (revisión de B, migración `cuentas_del_equipo_v2`):** `cuentas.usuario_norm` lo calcula siempre
   la base (trigger `private.normalizar_cuenta`, la misma regla que `normU0`); lo que mande el cliente se sobrescribe.
-  Corregir `usuario` es solo de un admin (la política de miembros exige que no cambie; la de admin lo deja). Al
+  Corregir `usuario` es solo de un admin: el mismo trigger lo frena con 42501 si quien escribe es `authenticated` y no es
+  admin (una política no ve la fila anterior). Al
   cambiarlo, el trigger guarda el handle anterior en `extra.alias` (lista, sin repetidos) y lo conserva aunque una
   carga reescriba `extra`. El alias lo pone solo la base: si el navegador lo manda al crear una cuenta, se descarta.
 - **Columnas nuevas que edita el equipo:** en `personas`, `cuentas`, `propuestas`, `config_equipo` y `miembros` el
