@@ -60,19 +60,21 @@ const impSeg = (red, cfg) => cfg['imp_seg_'+red] ?? cfg.imp_seg_INSTA ?? 0.25;
  * por la tasa de activación.
  * @param {Map<string, number>} sel id → piezas comprometidas
  * @param {Map<string, Persona>} personas las personas por id
- * @param {{red: string, costo: number}} brief la red elegida ('' son todas) y el costo por
- *   creador del brief (0 usa el de la configuración)
+ * @param {{red?: string, redes?: readonly string[], costo: number}} brief la red elegida ('' son
+ *   todas) o, desde S36 en la versión B, las plataformas del brief (`redes`: una lista vacía
+ *   también es todas), y el costo por creador del brief (0 usa el de la configuración)
  * @param {CfgProyeccion} cfg
  * @param {Calc} calc
  * @returns {Proyeccion}
  */
-export const proyectar = (sel, personas, {red, costo}, cfg, calc) => {
+export const proyectar = (sel, personas, {red = '', redes, costo}, cfg, calc) => {
   let seg = 0, imp = 0, cuentas = 0;
+  const cuenta = /** @param {string} r */ r => (!red || r === red) && (!redes?.length || redes.includes(r));
   for (const [id, pz] of sel) {
     const p = personas.get(id); if (!p) continue;
     const f = segFactor(p);
     for (const c of p.cuentas) {
-      if (red && c.red !== red) continue;
+      if (!cuenta(c.red)) continue;
       const bench = impSeg(c.red, cfg), cSeg = (c.seg || 0) * f;
       seg += cSeg; cuentas++;
       imp += calc('impresiones', {seguidores: cSeg, alcance: bench, piezas: pz});

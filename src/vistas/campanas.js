@@ -8,8 +8,12 @@ import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { SON, sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
+import { esB } from '../ui/version.js';
+import { combobox } from '../ui/combobox.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
+import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
+  extraBrief } from '../calculo/brief.js';
 import { M, B, P, PID, CFG, HOY, erRank, cpsAgregar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -20,11 +24,102 @@ import { repCampana } from './reportes.js';
 /* ---------- crear campaña ---------- */
 export const SEL = new Map();          // id -> piezas
 
+/* ---------- el brief de la versión B (S36) ----------
+   En B el paso 1 pide plataformas (chips, varias), formatos de publicación (chips), fecha de inicio y
+   de término (obligatorias) y keywords (chips que se crean escribiendo; se sugieren las de otras
+   campañas). El estado vive acá, no en el DOM: al cambiar A ↔ B la vista se vuelve a pintar (S30) y
+   las chips se arman de nuevo con lo mismo. En A nada de esto se ve (los campos van hidden en
+   index.html) y el brief sigue siendo "Red" + hoy y hoy + 30 días.
+   Lo que se guarda: campanas.desde/hasta y, en campanas.extra, plataformas[], formatos[] y keywords[]
+   (ver calculo/brief.js). A lo lee sin mirarlo: el adaptador vuelca `extra` en la campaña.
+   S37 (a quién invitamos: pegar handles, filtros nuevos, piezas por formato) y S38 (el flujo tipo
+   Lefty) vienen después sobre este mismo archivo: S37 lee BRIEF.formatos para las piezas por formato
+   y puede reusar combobox() para sus filtros; S38 reemplaza lo que pinta $('flujo') en bCrear. */
+export const BRIEF = { plataformas: new Set(PLATAFORMAS_DEF), formatos: new Set(), keywords: [] };
+let kwCombo = null, ciudadCombo = null;
+let briefPintado = '';   // 'a' o 'b': en qué versión quedó pintado el paso 1
+
+// Las plataformas que filtran a quién sugerir y qué cuentas proyectar: en B, las chips del brief;
+// en A, el select "Red" de siempre ('' son todas).
+const redesBrief = () => esB() ? [...BRIEF.plataformas] : ($('cRed').value ? [$('cRed').value] : []);
+// La ciudad del paso 2: en B la elige el desplegable buscable; en A, el select.
+const ciudadBrief = () => (esB() && ciudadCombo) ? ciudadCombo.valor() : $('fCiudad').value;
+// "Instagram, TikTok y YouTube" (o el texto de siempre en A sin red elegida)
+const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || r)) : 'Instagram y TikTok';
+
+// El aviso del brief (fechas o plataformas que faltan): bajo los campos, con el foco en el que falla.
+const avisarBrief = (texto, campo) => {
+  const a = $('briefAviso');
+  a.hidden = !texto; a.textContent = texto || '';
+  $('briefB').querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+  if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+};
+// Las fechas de la campaña: en B, las del brief (validadas); en A, hoy y hoy + 30 días como siempre.
+const fechasBrief = () => esB() ? validarFechas($('cDesde').value, $('cHasta').value)
+  : { ok: true, desde: HOY, hasta: isoMas(30) };
+
+const pintarChips = (cont, lista, set, nombre) => {
+  cont.innerHTML = lista.map(v => `<button type="button" class="tag" data-chip="${esc(v)}"
+    aria-pressed="${set.has(v)}">${esc(nombre(v))}</button>`).join('');
+  cont.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
+    const v = b.dataset.chip;
+    if (set.has(v)) set.delete(v); else set.add(v);
+    b.setAttribute('aria-pressed', String(set.has(v)));
+    sfx(set.has(v) ? 'mas' : 'menos');
+    avisarBrief('');
+    if (cont.id === 'cPlat') pintarSug();     // las plataformas filtran a quién sugerir
+  });
+};
+const opcionesKw = () => keywordsUsadas(todasCampanas()).filter(k => !BRIEF.keywords.includes(k))
+  .map(k => ({ v: k, l: k }));
+const pintarKws = () => {
+  $('cKwChips').innerHTML = BRIEF.keywords.map(k => `<span class="kw">${esc(k)}<button type="button"
+    class="kwx" data-kw="${esc(k)}" aria-label="Quitar ${esc(k)}">×</button></span>`).join('');
+  $('cKwChips').querySelectorAll('[data-kw]').forEach(b => b.onclick = () => quitarKw(b.dataset.kw));
+  kwCombo?.opciones(opcionesKw());
+};
+const agregarKw = t => {
+  const lista = agregarKeyword(BRIEF.keywords, t);
+  if (lista.length !== BRIEF.keywords.length) { BRIEF.keywords = lista; sfx('mas'); }
+  pintarKws();
+};
+const quitarKw = k => {
+  if (!k) return;
+  BRIEF.keywords = BRIEF.keywords.filter(x => x !== k); sfx('menos'); pintarKws();
+  kwCombo?.input.focus();
+};
+// Pinta el paso 1 según la versión. Lo llama pintarSug (que corre al entrar a la vista y con cada
+// filtro): en B arma las chips y los desplegables una sola vez por versión (rearmarlos en cada
+// pasada les quitaría el foco) y en A no pinta nada. Al cambiar A ↔ B se vuelve a armar con el
+// mismo estado (BRIEF, el select de ciudad y las fechas, que quedan en sus inputs ocultos).
+export const pintarBrief = () => {
+  const v = esB() ? 'b' : 'a';
+  $('briefH').textContent = esB() ? 'Define qué campaña es: plataformas, formatos, fechas y keywords'
+    : 'Define qué campaña es y en qué red';
+  $('fCiudadLbl').htmlFor = esB() ? 'fCiudadIn' : 'fCiudad';
+  if (briefPintado === v) { if (esB()) kwCombo?.opciones(opcionesKw()); return; }
+  briefPintado = v;
+  if (!esB()) return;
+  pintarChips($('cPlat'), PLATAFORMAS, BRIEF.plataformas, r => RED[r]);
+  pintarChips($('cFmt'), FORMATOS, BRIEF.formatos, f => f);
+  if (!$('cDesde').value) $('cDesde').value = HOY;   // el inicio parte en hoy; el término lo pone el equipo
+  $('cHasta').min = $('cDesde').value;
+  kwCombo = combobox($('cKwCombo'), { id: 'cKwIn', opciones: opcionesKw(), libre: true,
+    placeholder: 'Escribe una keyword', nada: 'Ninguna campaña usó keywords todavía',
+    alElegir: agregarKw, alBorrarAtras: () => quitarKw(BRIEF.keywords[BRIEF.keywords.length - 1]) });
+  pintarKws();
+  // la ciudad: buscable, con todas las ciudades (el select de A solo trae las 12 más comunes)
+  ciudadCombo = combobox($('fCiudadB'), { id: 'fCiudadIn', valor: $('fCiudad').value, placeholder: 'Todas',
+    opciones: [{ v: '', l: 'Todas' }, ...ciudadesTop.map(c => ({ v: c, l: c }))],
+    alElegir: () => pintarSug() });
+};
+
 const candidatos = () => {
-  const red = $('cRed').value, tr = $('fTramo').value, ci = $('fCiudad').value;
+  const redes = redesBrief(), tr = $('fTramo').value, ci = ciudadBrief();
   const muj = +$('fMuj').value/100, er = +$('fEr').value/100, est = $('fEstado').value;
   return P.filter(p => {
-    if (red && !p.redes.includes(red)) return false;
+    if (redes.length && !redes.some(r => p.redes.includes(r))) return false;
     if (tr && p.tramo !== tr) return false;
     if (ci && p.ciudades?.[0]?.[0] !== ci) return false;
     if (muj && (p.muj||0) < muj) return false;
@@ -36,6 +131,7 @@ const candidatos = () => {
   }).sort((a,b) => erRank(b)-erRank(a));
 };
 export const pintarSug = () => {
+  pintarBrief();     // el paso 1 según la versión (S36); antes de candidatos, que lee sus campos
   const c = candidatos(), ver = c.filter(p => !SEL.has(p.id)).slice(0,12);
   $('sugC').textContent = `${nf(c.length)} calzan · mostrando ${ver.length} ordenados por engagement`;
   $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow" data-accion="ficha" data-id="${esc(p.id)}">
@@ -69,10 +165,10 @@ export const pintarSel = () => {
   $('selBody').querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
 };
-// Los números de la campaña que se está armando: los creadores elegidos, la red y el costo del
-// paso 1, la configuración y las fórmulas vigentes.
+// Los números de la campaña que se está armando: los creadores elegidos, las plataformas (en A, la
+// red) y el costo del paso 1, la configuración y las fórmulas vigentes.
 export const proyectar = () => proyectarCon(SEL, PID,
-  {red: $('cRed').value, costo: +$('cCosto').value || 0}, CFG, formCalc);
+  {redes: redesBrief(), costo: +$('cCosto').value || 0}, CFG, formCalc);
 const MSGS = [
   ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
   ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
@@ -91,6 +187,8 @@ const MSGS_CREAR = [
 ];
 // hoyISO, diaMas e isoMas (fechas locales, sin el salto de día de toISOString) viven en ui/fechas.js.
 export const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
+// una fecha AAAA-MM-DD como "2 de noviembre" (al mediodía, lejos de los cambios de hora)
+export const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', {day:'numeric', month:'long'});
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
@@ -192,10 +290,21 @@ export const montarCampanas = () => {
   };
   ['cRed','cPiezas','fTramo','fCiudad','fMuj','fEr','fEstado'].forEach(id =>
     $(id).addEventListener('change', pintarSug));
+  // S36 (B): el término no puede quedar antes del inicio, y tocar cualquier campo del brief apaga el aviso
+  $('cDesde').addEventListener('change', () => { $('cHasta').min = $('cDesde').value; });
+  $('briefB').addEventListener('input', () => avisarBrief(''));
   $('bCrear').onclick = async () => {
     if (!SEL.size) {
       $('flujo').innerHTML = '<div class="vacia">Primero agrega creadores en el paso 2.</div>';
       return;
+    }
+    // S36: en B el brief tiene que estar completo antes de crear nada (en A estas dos siempre pasan)
+    const fechas = fechasBrief();
+    if (!fechas.ok) {
+      avisarBrief(fechas.error, $(fechas.campo === 'desde' ? 'cDesde' : 'cHasta')); sfx('nada'); return;
+    }
+    if (esB() && !BRIEF.plataformas.size) {
+      avisarBrief('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button')); sfx('nada'); return;
     }
     const nom = $('cNom').value.trim() || 'Campaña sin nombre';
     const cli = $('cCli').value.trim() || 'Sin cliente';
@@ -211,6 +320,7 @@ export const montarCampanas = () => {
     }
     // El trabajo de verdad: proyectar, registrar la campaña y pintar el flujo. Ya no hay nada
     // que esperar — los datos están en memoria — así que esto corre de inmediato.
+    // S38 reemplaza lo que se pinta en $('flujo') (la vista tipo Lefty); lo que se guarda queda igual.
     await cargar(MSGS_CREAR, () => {
       const r = proyectar();
       const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
@@ -221,9 +331,12 @@ export const montarCampanas = () => {
       const conAgente = gente.filter(p => p.tiene_agente).length;
       const yaTrabajo = gente.filter(p => p.activado).length;
       const nuevos    = gente.length - yaTrabajo;
-      const red = $('cRed').value;
+      // las plataformas del brief (en A, la red elegida o todas) y, solo en B, lo que va a campanas.extra
+      const redes = redesBrief(), enRedes = redesTxt(redes);
+      const extra = esB() ? extraBrief(BRIEF) : null;
+      const { desde, hasta } = fechas;
       const handles = gente.flatMap(p => p.cuentas
-        .filter(c => !red || c.red === red)
+        .filter(c => !redes.length || redes.includes(c.red))
         .map(c => '@' + (c.u||'') + '  ' + (RED[c.red]||c.red)));
       // piezas comprometidas: el campo del paso 1 es solo el valor por defecto, cada creador puede
       // tener el suyo en la selección
@@ -232,11 +345,13 @@ export const montarCampanas = () => {
 
       // queda registrada para que aparezca en la vista Campañas, y se guarda en la base del equipo (S19).
       // Si la base no la acepta, sale de la lista y se dice acá arriba, además del indicador de guardado.
+      // En B (S36) van además las fechas del brief y plataformas, formatos y keywords, que el guardado
+      // deja en campanas.extra (todo lo que no es columna va ahí) y el adaptador devuelve a la campaña.
       cpsAgregar({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
-        desde: HOY, hasta: isoMas(30),
-        redes: red ? RED[red] : 'Instagram, TikTok', influencers: gente.length,
+        desde, hasta,
+        redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
         perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-        carga: HOY}).then(g => {
+        carga: HOY, ...(extra || {})}).then(g => {
         if (g.ok || !$('flujo')) return;
         $('flujo').insertAdjacentHTML('afterbegin', `<p class="nota aviso-guardado" role="alert">
           <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(g.error?.message || '')}
@@ -250,8 +365,10 @@ export const montarCampanas = () => {
          chips: chip('hecho','ok'),
          cuerpo: `<div class="fnums">${num(gente.length,'creadores')}${num(piezas,'piezas comprometidas')}
            ${num(kf(r.seg),'seguidores alcanzables')}${num(clpk(r.emvR),'EMV esperado')}</div>
-           <p>Queda registrada como <b>${esc(nom)}</b> para ${esc(cli)}, del ${fecha(0)} al ${fecha(30)},
-           en ${red ? esc(RED[red]) : 'Instagram y TikTok'}.</p>`,
+           <p>Queda registrada como <b>${esc(nom)}</b> para ${esc(cli)}, del ${fechaTxt(desde)} al ${fechaTxt(hasta)},
+           en ${esc(enRedes)}.</p>
+           ${extra ? `<p>${extra.formatos.length ? `Formatos: <b>${esc(extra.formatos.join(', '))}</b>` : 'Sin formatos definidos'}
+           · ${extra.keywords.length ? `Keywords: <b>${esc(extra.keywords.join(', '))}</b>` : 'sin keywords'}.</p>` : ''}`,
          quien:'El Radar · automático'},
 
         {n:'2', st:'now', tit:'Dejar la campaña bajo seguimiento',
@@ -311,8 +428,8 @@ export const montarCampanas = () => {
       $('flujo').innerHTML = `
         <div class="fcab">
           <div><h4>${esc(nom)}</h4>
-            <div class="sub">${esc(cli)} · ${fecha(0)} al ${fecha(30)} ·
-              ${red ? esc(RED[red]) : 'Instagram y TikTok'} · ${gente.length} invitados</div></div>
+            <div class="sub">${esc(cli)} · ${fechaTxt(desde)} al ${fechaTxt(hasta)} ·
+              ${esc(enRedes)} · ${gente.length} invitados</div></div>
           <span class="cod">${esc(cod)}</span>
         </div>
         <div class="flujo">
@@ -337,8 +454,13 @@ export const montarCampanas = () => {
         copiar(ev.target, handles.join('\n'), '✓ Copiadas');
       $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
         `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
-        `Periodo de tracking: ${fecha(0)} al ${fecha(30)}`,
-        `Red: ${red ? RED[red] : 'Instagram y TikTok'}`,
+        `Periodo de tracking: ${fechaTxt(desde)} al ${fechaTxt(hasta)}${extra ? ` (${desde} al ${hasta})` : ''}`,
+        // S36: en B el brief lleva las plataformas, los formatos y las keywords; en A, la red de siempre
+        ...(extra ? [
+          `Plataformas: ${enRedes}`,
+          `Formatos: ${extra.formatos.length ? extra.formatos.join(', ') : 'sin definir'}`,
+          `Keywords: ${extra.keywords.length ? extra.keywords.join(', ') : 'sin keywords'}`,
+        ] : [`Red: ${enRedes}`]),
         `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
         '', `INVITADOS (${gente.length})`,
         ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
