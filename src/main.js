@@ -24,6 +24,8 @@ import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
   cpsLeer } from './estado.js';
 import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
+import { contextoErrores, vaciarErrores } from './datos/errores.js';
+import { VERSION, esB } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, fichaAbierta, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
@@ -156,6 +158,8 @@ const irA = async (v, quien) => {
 // Las vistas de vistas/ no importan main.js: cambian de vista con el irA de ui/navegacion.js,
 // que llama a este.
 fijarIrA(irA);
+// S48: cada error que se registre lleva la vista que se veía y la versión (1.0-a o 1.0-b).
+contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-${esB() ? 'b' : 'a'}` }));
 montarAtajosB(irA);
 montarBarraB(irA);
 
@@ -329,7 +333,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 // __radar ni eval(. Ver "Cómo probar" en CLAUDE.md.
 // Lo que usan los E2E y nadie más en este módulo también se importa, y se nombra en la línea de
 // abajo para que ESLint no lo cuente como sin usar. En producción desaparece igual.
-if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo, manAPersona, guardadosPendientes, scGuardarYa,
+if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo, manAPersona, guardadosPendientes, scGuardarYa,
   prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, erDesdePct, A_ID,
   ER_BASE, erBase, erPercentil, aRellenarRedes, aInforme, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto,
   scAlcance, scProponer, scPintar, scVerPropuesta, EST_ST, GRAF_N, NFO, grafico, engancharGraficos,

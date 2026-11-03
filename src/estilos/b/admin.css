@@ -596,3 +596,12 @@
   :root[data-diseno="b"] .efrec .cf + .cf{border-top:1px solid var(--b-border)}
   :root[data-diseno="b"] .efrec .cf.pendiente{border-top-style:dashed}
 }
+/* S48 · Errores de la app: el mensaje ocupa lo que haga falta y se corta en cualquier punto (son técnicos y largos);
+   el resto de las columnas no se parte */
+:root[data-diseno="b"] .eferr td.msg{min-width:16rem;max-width:36rem;white-space:normal;overflow-wrap:anywhere;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.45;color:var(--b-text)} /* taste-skill-ignore: un mensaje de error es código literal */
+:root[data-diseno="b"] .eferr td.num{font-variant-numeric:tabular-nums;font-weight:600}
+:root[data-diseno="b"] #efErrores > .nota{margin:0;font-size:14px;color:var(--b-muted)}
+@media (max-width:700px){
+  :root[data-diseno="b"] .eferr td.msg{min-width:12rem}
+}
