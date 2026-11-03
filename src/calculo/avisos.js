@@ -1,0 +1,137 @@
+// Los avisos breves de B (S44): lo puro. La cola (cuántos a la vez, cuándo vence cada uno, la pausa con el
+// mouse encima), qué acción admite "Deshacer", la frase de cada acción y la frase de error de un bloque que no
+// se pudo leer. El DOM está en ui/avisos.js y ui/esqueleto.js; quien guarda decide qué deshacer.
+
+/** Lo que dura un aviso a la vista, en ms. */
+export const DURACION_AVISO = 5000;
+/** Cuántos avisos caben a la vez: con uno más se va el más viejo. */
+export const MAX_AVISOS = 3;
+
+/**
+ * @typedef {{texto: string, hacer: () => unknown}} Accion
+ * @typedef {{id: number, texto: string, deshacer: (() => unknown) | null, accion: Accion | null, clave: string | null,
+ *   fijo: boolean, vence: number, resta: number | null}} Aviso
+ * `resta`: con la cola en pausa, lo que le faltaba al aviso; si no, null. `fijo`: no vence solo (S47: "Hay cambios
+ * nuevos de otra persona · Actualizar" espera a que la persona decida). `clave`: los avisos de un mismo origen
+ * ('vivo') se reemplazan en vez de apilarse.
+ */
+
+/**
+ * La cola de avisos. Los tiempos llegan por parámetro (`ahora`, en ms) para probarla sin relojes.
+ * @param {{duracion?: number, max?: number}} [opciones]
+ */
+export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } = {}) => {
+  /** @type {Aviso[]} */
+  let avisos = [];
+  let n = 0, pausada = false;
+  return {
+    /**
+     * @param {{texto: string, deshacer?: (() => unknown) | null, accion?: Accion | null, clave?: string | null,
+     *   fijo?: boolean, duracion?: number}} que
+     * @param {number} ahora
+     * @returns {Aviso}
+     */
+    agregar: ({ texto, deshacer = null, accion = null, clave = null, fijo = false, duracion: dura = duracion }, ahora) => {
+      const a = { id: ++n, texto, deshacer: deshacer || null, accion: accion || null, clave: clave || null, fijo: !!fijo,
+        vence: fijo ? Infinity : ahora + dura, resta: pausada ? (fijo ? Infinity : dura) : null };
+      avisos.push(a);
+      while (avisos.length > max) {
+        const i = avisos.findIndex(x => !x.fijo);
+        avisos.splice(i < 0 ? 0 : i, 1);
+      }
+      return a;
+    },
+    /** @param {number} ahora */
+    pausar: ahora => {
+      if (pausada) return;
+      pausada = true;
+      avisos.forEach(a => { a.resta = Math.max(0, a.vence - ahora); });
+    },
+    /** @param {number} ahora */
+    reanudar: ahora => {
+      if (!pausada) return;
+      pausada = false;
+      avisos.forEach(a => { a.vence = ahora + (a.resta ?? 0); a.resta = null; });
+    },
+    /** Saca y devuelve los que vencieron (ninguno en pausa). @param {number} ahora */
+    vencidos: ahora => {
+      if (pausada) return [];
+      const fuera = avisos.filter(a => a.vence <= ahora);
+      avisos = avisos.filter(a => a.vence > ahora);
+      return fuera;
+    },
+    /** Los ms hasta el próximo vencimiento; null si no hay avisos o la cola está en pausa. @param {number} ahora */
+    proximo: ahora => {
+      const vencen = avisos.filter(a => !a.fijo);
+      return pausada || !vencen.length ? null : Math.max(0, Math.min(...vencen.map(a => a.vence)) - ahora);
+    },
+    /** Saca y devuelve los de una clave. @param {string} clave @returns {Aviso[]} */
+    quitarClave: clave => {
+      const fuera = avisos.filter(a => a.clave === clave);
+      avisos = avisos.filter(a => a.clave !== clave);
+      return fuera;
+    },
+    /** @param {number} id @returns {Aviso | null} */
+    quitar: id => {
+      const a = avisos.find(x => x.id === id) || null;
+      avisos = avisos.filter(x => x !== a);
+      return a;
+    },
+    lista: () => [...avisos],
+  };
+};
+
+/**
+ * Las acciones que se revierten limpio con la misma función con que se guardaron: sacar a alguien de una campaña
+ * (al armarla) o de una propuesta, borrar un filtro guardado, cambiar el estado de un creador en una campaña y
+ * quitar una etiqueta de personalidad. Crear una campaña o importar no: dejan filas, pasos y avisos que no se
+ * deshacen con un guardado.
+ */
+export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador',
+  'quitar-personalidad']);
+/** @param {string} accion */
+export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
+
+/** @type {Record<string, string>} */
+const TEXTOS = {
+  'guardar-filtro': 'Filtro guardado',
+  'borrar-filtro': 'Filtro borrado',
+  'renombrar-filtro': 'Filtro renombrado',
+  'estado-creador': 'Estado cambiado',
+  'agregar-a-campana': 'Agregado a la campaña',
+  'agregar-a-propuesta': 'Agregado a la propuesta',
+  'sacar-de-campana': 'Sacado de la campaña',
+  'sacar-de-propuesta': 'Sacado de la propuesta',
+  'quitar-personalidad': 'Etiqueta quitada',
+  'tarea-hecha': 'Tarea marcada',
+};
+/**
+ * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.
+ * @param {string} accion
+ * @param {string} [detalle]
+ */
+export const textoAviso = (accion, detalle = '') => (TEXTOS[accion] || 'Guardado') + (detalle ? `: ${detalle}` : '');
+
+/**
+ * La frase de un bloque que no se pudo leer: qué falló y, si alguna vez se leyó bien, a qué hora.
+ * @param {string} que "las campañas"
+ * @param {string | null} ultimaBien "10:42"
+ */
+export const fraseError = (que, ultimaBien) =>
+  `No se pudieron cargar ${que}.` + (ultimaBien ? ` Última vez bien: ${ultimaBien}.` : '');
+
+/** "09:05" de una fecha (null sin fecha). @param {Date | null | undefined} d */
+export const horaCorta = d => d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : null;
+
+/**
+ * Vuelve a poner un id donde estaba (para deshacer "sacar de la propuesta"). No cambia la lista que recibe.
+ * @param {readonly string[]} lista
+ * @param {string} id
+ * @param {number} pos
+ */
+export const reinsertar = (lista, id, pos) => {
+  if (lista.includes(id)) return [...lista];
+  const l = [...lista];
+  l.splice(Math.min(Math.max(0, pos), l.length), 0, id);
+  return l;
+};

@@ -1402,4 +1402,3 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
 /* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
 .copia-aviso{display:none}
-.vivo-aviso{display:none}   /* S47: solo en B (b/base.css) */

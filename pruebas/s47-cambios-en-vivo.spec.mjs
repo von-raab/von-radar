@@ -43,11 +43,11 @@ test('en B, lo que cambia una persona aparece en la otra sin recargar, con el av
   expect(r.status).toBe(201);
   const id = r.filas[0].id;
   await expect.poll(() => tieneCampana(equipo.page, nombre), { timeout: 15000 }).toBe(true);
-  await expect(equipo.page.locator('#vivoAviso')).toBeVisible();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeVisible();
   // El equipo no puede leer los nombres de los demás (RLS de miembros): dice "Alguien del equipo".
   await avisoLlega(equipo.page, `Alguien del equipo creó la campaña «${nombre}»`);
-  await expect(equipo.page.locator('#vivoAvisoTxt')).not.toBeEmpty();
-  await expect(equipo.page.locator('#vivoActualizar')).toBeHidden();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-txt')).not.toBeEmpty();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion')).toBeHidden();
   expect(await enRadar(equipo.page, () => document.querySelector('#vCamps:not(.oculto)') !== null)).toBe(true);
 
   // El equipo la cambia: el admin, que sí lee los nombres, ve quién fue.
@@ -96,15 +96,15 @@ test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona
   // El admin la cambia mientras está abierta: el formulario no cambia y se ofrece "Actualizar".
   const u = await escribirBase(`propuestas?id=eq.${id}`, { rol: 'admin', metodo: 'PATCH', cuerpo: { brief: { cli: 'Cliente dos', camp: nombre } } });
   expect(u.status).toBe(200);
-  await expect(equipo.page.locator('#vivoAvisoTxt')).toHaveText('Hay cambios nuevos de otra persona');
-  await expect(equipo.page.locator('#vivoActualizar')).toBeVisible();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-txt')).toHaveText('Hay cambios nuevos de otra persona');
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion')).toBeVisible();
   expect(await enRadar(equipo.page, () => vivoPendiente())).toBe(true);
   await expect(equipo.page.locator('#scCli')).toHaveValue('Cliente uno');
 
   // "Actualizar" trae lo de la otra persona.
-  await equipo.page.locator('#vivoActualizar').click();
+  await equipo.page.locator('#avisos [data-aviso-clave="vivo"] .aviso-accion').click();
   await expect(equipo.page.locator('#scCli')).toHaveValue('Cliente dos');
-  await expect(equipo.page.locator('#vivoAviso')).toBeHidden();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeHidden();
   expect(await enRadar(equipo.page, () => vivoPendiente())).toBe(false);
 
   await escribirBase(`propuestas?id=eq.${id}`, { rol: 'admin', metodo: 'DELETE' });
@@ -121,7 +121,7 @@ test('en A no se abre ninguna suscripción ni llega nada', async ({ browser }) =
   expect(await enRadar(equipo.page, () => suscripcionVivo())).toBe('cerrado');
   expect(equipo.sockets.filter(u => /realtime/.test(u))).toEqual([]);
   expect(await tieneCampana(equipo.page, nombre)).toBe(false);
-  await expect(equipo.page.locator('#vivoAviso')).toBeHidden();
+  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeHidden();
 
   await escribirBase(`campanas?id=eq.${encodeURIComponent(r.filas[0].id)}`, { rol: 'admin', metodo: 'DELETE' });
   expect(equipo.errores).toEqual([]);

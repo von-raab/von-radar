@@ -9,9 +9,8 @@
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
 // - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
-import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
-import { acciones } from '../ui/acciones.js';
+import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { adaptar } from '../datos/adaptador.js';
@@ -34,7 +33,7 @@ let aplicar = async () => {};
 /** @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
 let lote = [];
 /** @type {ReturnType<typeof setTimeout> | null} */
-let relojLote = null, relojAviso = null, relojCopia = null;
+let relojLote = null, relojCopia = null;
 let escuchando = false;
 let hayPisada = false;
 /** @type {{user_id: string, nombre: string | null}[]} */
@@ -42,18 +41,15 @@ let equipo = [];
 // Los últimos avisos, uno por cambio (sin resumir): los miran los E2E, que corren junto a otros que también cambian cosas.
 const HISTORIAL = [];
 
-/* ---------- el aviso ---------- */
-const ocultarAviso = () => {
-  if (relojAviso) { clearTimeout(relojAviso); relojAviso = null; }
-  $('vivoAviso').hidden = true;
-  $('vivoActualizar').hidden = true;
-};
+/* ---------- el aviso ----------
+   Los avisos breves de S44 (ui/avisos.js), con la clave 'vivo': uno a la vez (el nuevo reemplaza al anterior).
+   El informativo se va solo a los AVISO_MS; el de "Hay cambios nuevos de otra persona" queda con "Actualizar"
+   hasta que la persona decida, y su ✕ lo olvida. */
+const ocultarAviso = () => quitarAvisos('vivo');
 const mostrarAviso = (texto, conActualizar) => {
-  if (relojAviso) { clearTimeout(relojAviso); relojAviso = null; }
-  $('vivoAvisoTxt').textContent = texto;
-  $('vivoActualizar').hidden = !conActualizar;
-  $('vivoAviso').hidden = false;
-  if (!conActualizar) relojAviso = setTimeout(ocultarAviso, AVISO_MS);
+  avisar(texto, conActualizar
+    ? { clave: 'vivo', fijo: true, accion: { texto: 'Actualizar', hacer: () => actualizar() }, alCerrar: () => { hayPisada = false; } }
+    : { clave: 'vivo', duracion: AVISO_MS });
 };
 
 /* ---------- lo que se está editando ---------- */
@@ -218,7 +214,6 @@ export const vivoPendiente = () => hayPisada;
  */
 export const montarVivo = aplicarDatos => {
   aplicar = aplicarDatos;
-  acciones({ 'vivo-actualizar': () => actualizar(), 'vivo-cerrar': () => { hayPisada = false; ocultarAviso(); } });
   document.addEventListener('radar:diseno', sincronizarVivo);
   document.addEventListener('focusout', alSalirDelCampo);
   window.addEventListener('pagehide', parar);

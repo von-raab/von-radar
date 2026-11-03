@@ -8,6 +8,8 @@
 import { esc, nf } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
+import { acciones } from '../ui/acciones.js';
+import { barra, esqueleto, esqTabla, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { esAdmin } from '../estado.js';
 import { leerMiembros, vaciarActividad } from '../datos/actividad.js';
 import { leerActividadEquipo, leerCampanasCreadas, leerPropuestasCreadas, leerImportaciones } from '../datos/eficiencia.js';
@@ -108,16 +110,17 @@ const leerYPintarErrores = async () => {
   const pedido = ++EF_ERR_PEDIDO;
   const caja = $('efErrores'); if (!caja) return;
   caja.dataset.estado = 'leyendo';
-  caja.innerHTML = '<p class="nota">Leyendo los errores…</p>';
+  caja.innerHTML = esqTabla({ que: 'Leyendo los errores…', cabeza: ['Mensaje', 'Veces', 'Vista', 'Versión', 'Último'], filas: 3, num: [1] });
   try {
     await vaciarErrores();             // los de esta sesión también cuentan
     const filas = await leerErrores(new Date(Date.now() - DIAS_ERRORES * 864e5).toISOString());
     if (pedido !== EF_ERR_PEDIDO || !$('efErrores')) return;
     caja.innerHTML = tablaErrores(agruparErrores(filas));
     caja.dataset.estado = 'listo';
+    marcarBien('ef-errores');
   } catch {
     if (pedido !== EF_ERR_PEDIDO || !$('efErrores')) return;
-    caja.innerHTML = '<p class="nota">No se pudieron leer los errores de la app. Vuelve a abrir Eficiencia en un rato.</p>';
+    caja.innerHTML = errorBloque({ que: 'los errores de la app', clave: 'ef-errores', accion: 'ef-errores-reintentar' });
     caja.dataset.estado = 'error';
   }
 };
@@ -152,8 +155,11 @@ const leerYPintar = async () => {
   const pedido = ++EF_PEDIDO, periodo = EF_PERIODO;
   const v = $('vEfic'); if (!v) return;
   v.dataset.estado = 'leyendo';
-  $('efUso').innerHTML = '<p class="nota">Leyendo la actividad del equipo…</p>';
-  $('efCargas').innerHTML = '<p class="nota">Leyendo las cargas…</p>';
+  // S44: el diseño final con barras grises (las cifras, la tabla de uso y la de cargas) hasta que llega el dato
+  $('efKpis').innerHTML = esqueleto('Leyendo las cifras…', ['sesiones del equipo', 'campañas creadas', 'cargas hechas', 'tiempo de carga']
+    .map((l, i) => `<div class="kpi" style="--i:${i}"><b>${barra([56, 40, 48, 64][i], 24)}</b><span>${esc(l)}</span><em>${barra('60%', 10)}</em></div>`).join(''), 'efkpis-esq');
+  $('efUso').innerHTML = esqTabla({ que: 'Leyendo la actividad del equipo…', cabeza: ['Persona', 'Semanas', 'Total'], filas: 4, num: [1, 2] });
+  $('efCargas').innerHTML = esqTabla({ que: 'Leyendo las cargas…', cabeza: ['Fecha', 'Fuente', 'Filas', 'Cuentas', 'Duración', 'Estado'], filas: 3, num: [2, 3, 4] });
   const { desde } = rangoPeriodo(periodo);
   try {
     await vaciarActividad();            // lo de esta sesión también cuenta
@@ -162,14 +168,21 @@ const leerYPintar = async () => {
     ]);
     if (pedido !== EF_PEDIDO || !$('efUso')) return;
     EF_DATOS = { periodo, actividad, campanas, propuestas, cargas, miembros };
+    marcarBien('ef-uso');
     pintarDatos();
   } catch {
     if (pedido !== EF_PEDIDO || !$('efUso')) return;
     v.dataset.estado = 'error';
-    $('efUso').innerHTML = '<p class="nota"><b style="color:var(--bad)">No se pudo leer la actividad.</b> Revisa la conexión y vuelve a abrir Eficiencia.</p>';
-    $('efCargas').innerHTML = '';
+    $('efKpis').innerHTML = '';
+    $('efUso').innerHTML = errorBloque({ que: 'la actividad del equipo', clave: 'ef-uso', accion: 'ef-reintentar' });
+    $('efCargas').innerHTML = errorBloque({ que: 'las cargas', clave: 'ef-uso', accion: 'ef-reintentar' });
   }
 };
+
+acciones({
+  'ef-reintentar': () => leerYPintar(),
+  'ef-errores-reintentar': () => leerYPintarErrores(),
+});
 
 /** Pinta la pestaña. En A (o sin ser admin) solo deja el aviso: Eficiencia es parte de la versión B. */
 export const pintarEficiencia = () => {

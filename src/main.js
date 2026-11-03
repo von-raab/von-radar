@@ -18,6 +18,7 @@ import { montarAcciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
+import { montarAvisos, avisar, duracionAvisos } from './ui/avisos.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -60,6 +61,7 @@ montarSonido();
 montarGuardado();
 montarAcciones();
 montarSinDato();
+montarAvisos();        // S44: los avisos breves de B
 montarFicha();
 montarDuelo();
 montarAltaEditor();
@@ -403,5 +405,6 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
   expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
   ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
-  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista, buscarPaleta, suscripcionVivo, vivoPendiente, avisosRecientes];
+  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos,
+  suscripcionVivo, vivoPendiente, avisosRecientes];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

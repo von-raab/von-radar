@@ -10,6 +10,8 @@ import { SON, sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
 import { combobox } from '../ui/combobox.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
@@ -313,10 +315,28 @@ export const pintarSel = () => {
         data-pz="${esc(id)}"></td>
       <td class="r"><button class="addb quitar" data-del="${esc(id)}" title="Quitar">−</button></td>
       </tr>`; }).join('')}</tbody></table></div>`;
-  $('selBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    SEL.delete(b.dataset.del); sfx('menos'); pintarSug(); pintarSel(); });
+  $('selBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => sacarDeCampana(b.dataset.del));
   $('selBody').querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
+};
+// Sacar a alguien de la campaña que se está armando. S44 (B): el aviso trae "Deshacer", que lo vuelve a poner en su
+// lugar con sus piezas y su invitación (redes, piezas por formato, canje) tal como estaban.
+const reponer = (mapa, id, valor, pos) => {
+  const viejo = new Map(mapa);
+  viejo.set(id, valor);
+  mapa.clear();
+  reinsertar([...viejo.keys()].filter(k => k !== id), id, pos).forEach(k => mapa.set(k, viejo.get(k)));
+};
+const sacarDeCampana = id => {
+  const pos = [...SEL.keys()].indexOf(id), piezas = SEL.get(id), inv = INV.get(id);
+  SEL.delete(id); if (esB()) INV.delete(id);          // en A, como siempre: solo SEL
+  sfx('menos'); pintarSug(); pintarSel();
+  avisar(textoAviso('sacar-de-campana', PID.get(id)?.u || ''), { deshacer: () => {
+    if (SEL.has(id)) return;
+    reponer(SEL, id, piezas, pos);
+    if (inv) reponer(INV, id, inv, [...INV.keys()].length);
+    sfx('mas'); pintarSug(); pintarSel();
+  } });
 };
 // El lápiz se dibuja (los glifos escritos caen en la fuente de símbolos del sistema).
 const LAPIZ = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
@@ -354,8 +374,7 @@ const pintarSelB = ids => {
       </tr>`; }).join('')}</tbody></table></div>`;
   ultimoAgregado = null;
   const cuerpo = $('selBody');
-  cuerpo.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    SEL.delete(b.dataset.del); INV.delete(b.dataset.del); sfx('menos'); pintarSug(); pintarSel(); });
+  cuerpo.querySelectorAll('[data-del]').forEach(b => b.onclick = () => sacarDeCampana(b.dataset.del));
   cuerpo.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => abrirEditor(b.dataset.edit));
   cuerpo.querySelectorAll('[data-rs]').forEach(c => c.onchange = () => {
     const id = c.dataset.rs;

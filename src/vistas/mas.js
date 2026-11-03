@@ -9,6 +9,9 @@ import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { guardando } from '../ui/guardado.js';
+import { esB } from '../ui/version.js';
+import { acciones } from '../ui/acciones.js';
+import { esqCifras, esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { FORMULAS, evaluar } from '../calculo/formulas.js';
 import { normU0 } from '../calculo/personas.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
@@ -389,17 +392,21 @@ const pintarUso = async () => {
   const quien = AUD_QUIEN || YO.id, periodo = AUD_PERIODO;
   const caja = $('audCifras'); if (!caja) return;
   caja.removeAttribute('data-quien');
-  caja.innerHTML = '<p class="nota">Leyendo la actividad…</p>';
+  // S44 (B): las ocho cifras con su etiqueta y una barra gris en el lugar del número; en A, el texto de siempre
+  caja.innerHTML = esB() ? esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 })
+    : '<p class="nota">Leyendo la actividad…</p>';
   let r;
   try {
     await vaciarActividad();               // lo de esta sesión también cuenta
     r = resumirActividad(await leerActividad(quien, rangoPeriodo(periodo).desde));
   } catch {
-    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML =
-      '<p class="nota"><b style="color:var(--bad)">No se pudo leer la actividad.</b> Revisa la conexión y vuelve a abrir Auditoría.</p>';
+    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML = esB()
+      ? errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' })
+      : '<p class="nota"><b style="color:var(--bad)">No se pudo leer la actividad.</b> Revisa la conexión y vuelve a abrir Auditoría.</p>';
     return;
   }
   if (pedido !== AUD_PEDIDO || !$('audCifras')) return;
+  marcarBien('aud');
   const mins = Math.round(r.seg / 60);
   const vistas = Object.entries(r.vistas).sort((a,b)=>b[1]-a[1]);
   const maxV = Math.max(...vistas.map(x=>x[1]), 1);
@@ -419,6 +426,9 @@ const pintarUso = async () => {
     ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}`;
   $('audCifras').dataset.quien = quien;
 };
+const AUD_ETIQUETAS = ['sesiones', 'tiempo de uso', 'plantillas abiertas', 'búsquedas', 'duelos comparados',
+  'campañas creadas', 'creadores agregados a mano', 'ediciones'];
+acciones({ 'aud-reintentar': () => pintarUso() });
 const VISTA_LBL = {home:'Home', busca:'Creadores', camps:'Campañas', camp:'Armar campaña',
   aud:'Audiencia', rep:'Reportes', est:'Estadística', cfg:'Ajustes', scout:'Scouting',
   desp:'Despacho', audit:'Auditoría'};

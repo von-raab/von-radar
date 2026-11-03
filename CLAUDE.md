@@ -176,6 +176,14 @@ comentario de sección**, nunca solo por número de línea.
     + `guardarPropuesta` con esa versión; `scSiAbiertaRecargar` si está abierta en Scouting), Exportar a Excel (sin
     `contacto`) y Quitar selección. La selección (`LOTE`) sobrevive al paginar y se limpia con aviso (`#loteAviso`) si
     cambia `claveFiltros(F)`. Lo puro en `calculo/lote.js`. E2E: `pruebas/s43-acciones-en-lote.spec.mjs`.
+  - **Cargas sin espera en B (S44):** lo que se lee aparte (las tareas a mano del banner y de `#cvTareas`, Eficiencia,
+    el uso de Auditoría, los filtros guardados) pinta su diseño final con barras grises planas (`ui/esqueleto.js`:
+    `esqTabla`, `esqCifras`, `esqueleto` con `data-esqueleto` y `aria-busy`) y, si falla, `errorBloque` (frase con
+    "Última vez bien" de `marcarBien` y "Reintentar") dentro del bloque. `avisar(texto, {deshacer})` de `ui/avisos.js`
+    (`#avisos`, `role="status"`, `.aviso-b`; en A no hace nada) confirma acciones y, donde `admiteDeshacer` lo permite
+    (sacar de campaña o propuesta, borrar filtro, estado del creador, quitar etiqueta), revierte con el mismo guardado.
+    Lo puro (cola, 5 s, pausa) en `calculo/avisos.js`; `duracionAvisos(ms)` solo para los E2E.
+    E2E: `pruebas/s44-cargas-sin-espera.spec.mjs`.
   - **Cambios en vivo en B (S47):** con Supabase Realtime ("Postgres Changes") sobre `campanas`,
     `campana_creadores`, `campana_pasos` y `propuestas` (publicación `supabase_realtime`, migración
     `realtime_v2`; la RLS de SELECT decide qué filas le llegan a cada uno; sin `replica identity full`: un DELETE
@@ -183,10 +191,10 @@ comentario de sección**, nunca solo por número de línea.
     un corte y relee esas tablas al volver); `vistas/vivo.js` (`montarVivo`, `sincronizarVivo`: solo en B, se
     cierra al pasar a A y al salir) aplica cada cambio a las filas crudas (`fijarFilas`/`filasActuales` de
     `memoria.js`), rearma el estado con `aplicarDatos` de `main.js` (el camino de S45) y deja la copia local al día.
-    Lo propio (`updated_by`/`created_by`/`owner` = `YO.id`) no repinta ni avisa; lo ajeno muestra `#vivoAviso`
-    ("Ana cambió la campaña «X»", con el nombre de `miembros`: un `equipo` solo ve el suyo, así que dice "Alguien
+    Lo propio (`updated_by`/`created_by`/`owner` = `YO.id`) no repinta ni avisa; lo ajeno muestra un aviso de S44
+    (`avisar` con clave `'vivo'`: `#avisos [data-aviso-clave="vivo"]`; "Ana cambió la campaña «X»", con el nombre de `miembros`: un `equipo` solo ve el suyo, así que dice "Alguien
     del equipo"). Con un campo en foco no se repinta hasta salir de él; si el cambio toca la propuesta abierta en
-    Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona · Actualizar". Lo puro en
+    Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona", fijo, con el botón `.aviso-accion` "Actualizar". Lo puro en
     `calculo/vivo.js`. `campana_creadores` y `campana_pasos` suman `updated_by` (firmado por la base). E2E:
     `pruebas/s47-cambios-en-vivo.spec.mjs` (la CI levanta Realtime en el Supabase local).
 

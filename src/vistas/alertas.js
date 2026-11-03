@@ -16,6 +16,7 @@ import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
+import { barra, esqueleto, marcarBien, ultimaBien } from '../ui/esqueleto.js';
 import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt } from '../calculo/alertas.js';
 import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
@@ -37,6 +38,8 @@ let mesVisto = null;                 // el mes del calendario; null = el de hoy
 export const alertasActuales = () => alertasDe({ campanas: todasCampanas(), pasos: PASOS, hoy: hoyISO() });
 /** Los pasos leídos (los E2E los miran por el puente). */
 export const pasosLeidos = () => PASOS;
+/** Cómo va la lectura de los pasos (S44: la vista de campaña pinta su esqueleto o su error). */
+export const estadoPasos = () => pasosEstado;
 
 // Vuelve a pintar lo que esté a la vista (el banner del Home y el calendario de Campañas). S38: avisa con
 // `radar:pasos` para que la vista de campaña (vistas/campana.js) repinte sus tareas a mano.
@@ -63,6 +66,7 @@ export const cargarPasos = async () => {
   try {
     PASOS = await leerPasos();
     pasosEstado = 'ok';
+    marcarBien('pasos');
   } catch (e) {
     PASOS = [];
     pasosEstado = 'error';
@@ -84,8 +88,12 @@ export const pintarAlertas = () => {
   el.dataset.n = String(n);
   // si las tareas manuales no se leyeron (falló la lectura o todavía se leen), se dice, con Reintentar si falló
   const txtPasos = avisoPasos(pasosEstado);
-  const aviso = txtPasos ? `<p class="hal-aviso" role="status">${esc(txtPasos)}${pasosEstado === 'error'
-    ? ' <button type="button" class="lnk" data-accion="alertas-reintentar">Reintentar</button>' : ''}</p>` : '';
+  // S44: mientras se leen, una línea gris del alto del aviso; si falló, cuándo fue la última lectura buena
+  const ultima = pasosEstado === 'error' && ultimaBien('pasos');
+  const aviso = !txtPasos ? '' : pasosEstado !== 'error'
+    ? `<div class="hal-aviso hal-esq">${esqueleto(txtPasos, barra(240, 12))}</div>`
+    : `<p class="hal-aviso" role="alert">${esc(txtPasos)}${ultima ? ` Última vez bien: ${esc(ultima)}.` : ''}
+      <button type="button" class="lnk" data-accion="alertas-reintentar">Reintentar</button></p>`;
   if (!n) {
     abierto = false;
     el.innerHTML = `<div class="hal-cab cero"><span class="hal-txt">${esc(sinAlertasTxt(pasosEstado))}</span></div>${aviso}`;

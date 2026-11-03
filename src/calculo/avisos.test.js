@@ -1,0 +1,160 @@
+// Los avisos breves de B (S44): la cola, los tiempos (se van solos a los 5 s, se pausan con el mouse encima),
+// qué acción admite "Deshacer" y la frase de error de un bloque. Todo inventado.
+import { describe, test, expect } from 'vitest';
+import { crearColaAvisos, DURACION_AVISO, MAX_AVISOS, admiteDeshacer, ACCIONES_DESHACER, textoAviso,
+  fraseError, horaCorta, reinsertar } from './avisos.js';
+
+describe('crearColaAvisos', () => {
+  test('un aviso nuevo vence a los 5 s', () => {
+    const c = crearColaAvisos();
+    const a = c.agregar({ texto: 'Guardado' }, 1000);
+    expect(DURACION_AVISO).toBe(5000);
+    expect(a.vence).toBe(6000);
+    expect(c.vencidos(5999)).toEqual([]);
+    expect(c.vencidos(6000).map(x => x.id)).toEqual([a.id]);
+    expect(c.lista()).toEqual([]);
+  });
+  test('cada aviso lleva un id distinto y la lista sale en orden de llegada', () => {
+    const c = crearColaAvisos();
+    const a = c.agregar({ texto: 'uno' }, 0), b = c.agregar({ texto: 'dos' }, 10);
+    expect(a.id).not.toBe(b.id);
+    expect(c.lista().map(x => x.texto)).toEqual(['uno', 'dos']);
+  });
+  test(`con más de ${MAX_AVISOS} se va el más viejo`, () => {
+    const c = crearColaAvisos();
+    for (let i = 0; i < MAX_AVISOS + 1; i++) c.agregar({ texto: 't' + i }, i);
+    expect(c.lista().map(x => x.texto)).toEqual(Array.from({ length: MAX_AVISOS }, (_, i) => 't' + (i + 1)));
+  });
+  test('en pausa no vence, y al reanudar le queda lo que le faltaba', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'Guardado' }, 0);           // vence a los 5000
+    c.pausar(2000);                                 // le faltaban 3000
+    expect(c.vencidos(9000)).toEqual([]);
+    c.reanudar(10000);
+    expect(c.lista()[0].vence).toBe(13000);
+    expect(c.vencidos(12999)).toEqual([]);
+    expect(c.vencidos(13000)).toHaveLength(1);
+  });
+  test('lo que llega en pausa queda en pausa con sus 5 s completos', () => {
+    const c = crearColaAvisos();
+    c.pausar(0);
+    c.agregar({ texto: 'Guardado' }, 100);
+    expect(c.vencidos(60000)).toEqual([]);
+    c.reanudar(1000);
+    expect(c.lista()[0].vence).toBe(6000);
+  });
+  test('pausar dos veces o reanudar sin pausa no cambia los tiempos', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'x' }, 0);
+    c.reanudar(1000);
+    expect(c.lista()[0].vence).toBe(5000);
+    c.pausar(1000); c.pausar(4000);
+    c.reanudar(4000);
+    expect(c.lista()[0].vence).toBe(8000);
+  });
+  test('proximo dice cuánto falta para el siguiente vencimiento (null si no hay o está en pausa)', () => {
+    const c = crearColaAvisos();
+    expect(c.proximo(0)).toBeNull();
+    c.agregar({ texto: 'a' }, 0); c.agregar({ texto: 'b' }, 1000);
+    expect(c.proximo(500)).toBe(4500);
+    expect(c.proximo(9000)).toBe(0);
+    c.pausar(500);
+    expect(c.proximo(500)).toBeNull();
+  });
+  test('quitar saca uno por id', () => {
+    const c = crearColaAvisos();
+    const a = c.agregar({ texto: 'a' }, 0); c.agregar({ texto: 'b' }, 0);
+    expect(c.quitar(a.id)?.texto).toBe('a');
+    expect(c.quitar(a.id)).toBeNull();
+    expect(c.lista().map(x => x.texto)).toEqual(['b']);
+  });
+  test('la duración se puede cambiar (los E2E no esperan 5 s)', () => {
+    const c = crearColaAvisos({ duracion: 100 });
+    expect(c.agregar({ texto: 'a' }, 0).vence).toBe(100);
+  });
+  test('un aviso puede durar otra cosa (los de cambios en vivo, 8 s)', () => {
+    const c = crearColaAvisos();
+    expect(c.agregar({ texto: 'a', duracion: 8000 }, 0).vence).toBe(8000);
+  });
+  test('uno fijo no vence solo (espera "Actualizar" o la ✕) y no cuenta para el próximo vencimiento', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'fijo', fijo: true }, 0);
+    expect(c.vencidos(1e9)).toEqual([]);
+    expect(c.proximo(0)).toBeNull();
+    c.pausar(10); c.reanudar(20);
+    expect(c.vencidos(1e9)).toEqual([]);
+    c.agregar({ texto: 'b' }, 0);
+    expect(c.proximo(0)).toBe(5000);
+  });
+  test('con de más se va el más viejo que no es fijo', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'fijo', fijo: true }, 0);
+    for (let i = 0; i < MAX_AVISOS; i++) c.agregar({ texto: 't' + i }, i);
+    expect(c.lista().map(x => x.texto)[0]).toBe('fijo');
+    expect(c.lista()).toHaveLength(MAX_AVISOS);
+  });
+  test('quitarClave saca los de una clave (el aviso en vivo se reemplaza, no se apila)', () => {
+    const c = crearColaAvisos();
+    c.agregar({ texto: 'a', clave: 'vivo' }, 0); c.agregar({ texto: 'b' }, 0); c.agregar({ texto: 'c', clave: 'vivo' }, 0);
+    expect(c.quitarClave('vivo').map(x => x.texto)).toEqual(['a', 'c']);
+    expect(c.lista().map(x => x.texto)).toEqual(['b']);
+  });
+  test('una acción propia ("Actualizar") viaja con el aviso', () => {
+    const c = crearColaAvisos(), hacer = () => {};
+    expect(c.agregar({ texto: 'a', accion: { texto: 'Actualizar', hacer } }, 0).accion).toEqual({ texto: 'Actualizar', hacer });
+    expect(c.agregar({ texto: 'b' }, 0).accion).toBeNull();
+  });
+  test('el deshacer viaja con el aviso', () => {
+    const c = crearColaAvisos(), f = () => {};
+    expect(c.agregar({ texto: 'a', deshacer: f }, 0).deshacer).toBe(f);
+    expect(c.agregar({ texto: 'b' }, 0).deshacer).toBeNull();
+  });
+});
+
+describe('admiteDeshacer', () => {
+  test('lo que se revierte limpio con la misma función de guardado', () => {
+    for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad'])
+      expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(5);
+  });
+  test('crear una campaña, importar o una acción desconocida no se deshacen', () => {
+    for (const a of ['crear-campana', 'importar', 'agregar-a-campana', 'guardar-filtro', '', undefined])
+      expect(admiteDeshacer(/** @type {any} */ (a))).toBe(false);
+  });
+});
+
+describe('textoAviso', () => {
+  test('la frase de cada acción', () => {
+    expect(textoAviso('guardar-filtro')).toBe('Filtro guardado');
+    expect(textoAviso('estado-creador')).toBe('Estado cambiado');
+    expect(textoAviso('agregar-a-campana')).toBe('Agregado a la campaña');
+    expect(textoAviso('borrar-filtro', 'Mis nanos')).toBe('Filtro borrado: Mis nanos');
+    expect(textoAviso('desconocida')).toBe('Guardado');
+  });
+});
+
+describe('fraseError', () => {
+  test('qué falló y la última vez que se leyó bien', () => {
+    expect(fraseError('las campañas', '10:42')).toBe('No se pudieron cargar las campañas. Última vez bien: 10:42.');
+  });
+  test('sin una lectura buena antes, solo qué falló', () => {
+    expect(fraseError('los errores de la app', null)).toBe('No se pudieron cargar los errores de la app.');
+  });
+});
+
+describe('horaCorta', () => {
+  test('HH:MM de una fecha', () => {
+    expect(horaCorta(new Date(2026, 10, 3, 9, 5))).toBe('09:05');
+    expect(horaCorta(null)).toBeNull();
+  });
+});
+
+describe('reinsertar', () => {
+  test('vuelve a poner un id en su lugar de antes', () => {
+    expect(reinsertar(['a', 'c'], 'b', 1)).toEqual(['a', 'b', 'c']);
+  });
+  test('si la lista se achicó, va al final; si ya está, no se repite', () => {
+    expect(reinsertar(['a'], 'z', 5)).toEqual(['a', 'z']);
+    expect(reinsertar(['a', 'b'], 'b', 0)).toEqual(['a', 'b']);
+  });
+});
