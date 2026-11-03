@@ -1,6 +1,9 @@
 // El Home: las cifras de la cartera, los tops, dónde rinde cada seguidor, las noticias de
 // influencers y las plantillas destacadas. También el inventario por categoría, que se ve en
 // Estadística y lleva a Creadores.
+// En B (S31) es el Home personal: se llama "Home" y dice la versión, trae "Tus campañas" y el "+" de
+// la cabecera, no muestra flechas de demostración, y "Dónde rinde mejor cada seguidor" se va a la
+// pestaña Rendimiento de Estadística (rendimientoHTML). Lo decide esB() al pintar, nunca al montar.
 import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
@@ -10,10 +13,13 @@ import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js'
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
+import { esB, VERSION } from '../ui/version.js';
+import { P, M, CFG, F, YO, CONF, HOY, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
+import { abrirAlta } from './alta-editor.js';
 
 /* ================= SEGUIR DONDE QUEDÉ (S19) =================
    Al entrar, lo último que esta persona guardó en la base: una propuesta de scouting o una campaña
@@ -54,29 +60,39 @@ const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-
   <span class="val"><b>${valor}</b>${sub || ''}</span></div>`;
 
 export const pintarHome = () => {
+  const b = esB();
+  pintarMias();
   pintarSeguir();
   const T = homeTot();
+  // En B no hay flechas de demostración: solo variaciones reales (con dos capturas o más).
+  const demo = b ? false : DEMO_TR;
   const dg = (v) => { // variación agregada: real si existe, demo si no
     const reales = P.map(p => p.d_seg).filter(x => x != null);
     if (reales.length) return {v: reales.reduce((a,b)=>a+b,0)/reales.length, demo:false};
-    return DEMO_TR ? {v: demoD('total'+v, 0.02, 0.14), demo:true} : null;
+    return demo ? {v: demoD('total'+v, 0.02, 0.14), demo:true} : null;
   };
+  const tendH = (p, campo) => { const t = tend(p, campo); return t && t.demo && b ? null : t; };
+  $('hTit').textContent = b ? 'Home' : 'Panorámica de la cartera';
   $('hSub').textContent = `${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas · ` +
     (M.n_scouting ? `${nf(M.n_medidos)} con métricas medidas y ${nf(M.n_scouting)} con ficha de ` +
-      `scouting · ` : '') + `última carga ${M.generado}`;
-  $('hBanner').innerHTML = DEMO_TR
+      `scouting · ` : '') + `última carga ${M.generado}` + (b ? ` · Versión ${VERSION}` : '');
+  $('hBanner').innerHTML = demo
     ? `<span class="demochip">demo</span><span>Las <b>flechas ▲▼</b> que ves en las cifras son
        <b>variaciones de demostración</b>: la base tiene una sola captura (${M.generado}), así que
        todavía no hay con qué comparar. Cuando cargues un segundo export salen de datos reales sin
        tocar nada.</span>
        <button class="pbtn sec" id="hToggle">Ocultar las flechas</button>`
+    : b && !M.historia ? ''   // en B, con una sola captura no hay flechas ni aviso que dar
     : DEMO_TR === false && !M.historia
     ? `<span class="demochip">flechas apagadas</span><span>Las variaciones están ocultas.</span>
        <button class="pbtn sec" id="hToggle">Mostrar las flechas</button>`
     : `<span>Las flechas comparan la primera y la última captura de la base
        (${M.capturas} capturas).</span>`;
-  // qué está mostrando el aviso, para el CSS: 'demo' (flechas de demostración), 'apagadas' o 'real'
-  $('hBanner').dataset.estado = DEMO_TR ? 'demo' : DEMO_TR === false && !M.historia ? 'apagadas' : 'real';
+  // qué está mostrando el aviso, para el CSS: 'demo' (flechas de demostración), 'apagadas', 'real' o
+  // 'nada' (B con una sola captura)
+  $('hBanner').dataset.estado = demo ? 'demo' : b && !M.historia ? 'nada'
+    : DEMO_TR === false && !M.historia ? 'apagadas' : 'real';
+  $('hBanner').classList.toggle('oculto', b && !M.historia);
 
   const todasC = todasCampanas();
   const cAct = todasC.filter(c => estadoCamp(c) === 'activa').length;
@@ -96,14 +112,37 @@ export const pintarHome = () => {
 
   $('hTops').innerHTML = `
     <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
-      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tend(p,'seg')))).join('')}</div>
+      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tendH(p,'seg')))).join('')}</div>
     <div class="hcard"><h4>Mejor engagement</h4><div class="de">Solo cuentas con engagement confiable</div>
-      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tend(p,'er')))).join('')}</div>
+      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tendH(p,'er')))).join('')}</div>
     <div class="hcard"><h4>Más EMV con nosotros</h4><div class="de">Generado en campañas reales</div>
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
         : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
 
-  // ---- bloque estratégico: dónde está la plata ----
+  // ---- bloque estratégico: dónde está la plata. En B vive en Estadística → Rendimiento (S31) ----
+  $('hDist').innerHTML = `
+    ${b ? '' : `<div class="hcard">${rendimientoHTML()}</div>`}
+    <div class="hcard noti"><div class="chead"><h4>Noticias de influencers</h4>
+      <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
+      <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
+      <div id="hNoti"></div>
+      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" data-solo-admin>＋ Publicar una noticia</button>
+      </div>`;
+  pintarNoti();
+
+  // ---- abajo: las plantillas, no una tabla ----
+  pintarHCards();
+
+  const tg = $('hBanner').querySelector('#hToggle');
+  if (tg) tg.onclick = () => { alternarDemo();
+    sfx('click'); pintarHome(); render(); };
+};
+
+/* ================= DÓNDE RINDE MEJOR CADA SEGUIDOR =================
+   EMV por seguidor por categoría y EMV por pieza por red, medidos en las campañas cargadas. En A es
+   una tarjeta del Home; en B (S31) es la pestaña Rendimiento de Estadística. Devuelve lo de adentro
+   de la tarjeta: cada pantalla pone su marco (.hcard o .campana). */
+export const rendimientoHTML = () => {
   const EF = (M.eficiencia||[]).slice().sort((a,b) =>
     (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
   const maxEfi = Math.max(...EF.map(x => x.emv/(x.seguidores||1)), 0.0001);
@@ -115,8 +154,7 @@ export const pintarHome = () => {
   const efVeces = EF.length >= 2
     ? (EF[0].emv/(EF[0].seguidores||1)) / (EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1))
     : null;
-  $('hDist').innerHTML = `
-    <div class="hcard"><div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
+  return `<div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
       <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula">?</span></div>
       <div class="de">EMV generado por seguidor, medido en las campañas cargadas</div>
       <div class="hbars">
@@ -136,21 +174,51 @@ export const pintarHome = () => {
           <span class="lb">${logo(x.red)} ${esc(RED[x.red]||x.red)}</span>
           <span class="via"><i style="width:${v/maxRed*100}%"></i></span>
           <span class="n">${clpk(v)}</span></div>`; }).join('')}
-      </div></div>
-    <div class="hcard noti"><div class="chead"><h4>Noticias de influencers</h4>
-      <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
-      <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
-      <div id="hNoti"></div>
-      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" data-solo-admin>＋ Publicar una noticia</button>
-      </div></div>`;
-  pintarNoti();
+      </div>`;
+};
 
-  // ---- abajo: las plantillas, no una tabla ----
-  pintarHCards();
+/* ================= TUS CAMPAÑAS (B, S31) =================
+   Las campañas que creó quien entró (campanas.created_by = YO.id), con su estado por fechas, el
+   periodo y el enlace a cada una. Sin ninguna, la frase y el botón para crear la primera. En A el
+   bloque queda oculto y vacío. */
+const fechaCorta = iso => iso
+  ? new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', {day: 'numeric', month: 'short'}) : '';
+const pintarMias = () => {
+  const el = $('hMias');
+  if (!esB()) { el.classList.add('oculto'); el.innerHTML = ''; return; }
+  const mias = campanasDe(cpsLeer(), YO.id);
+  const n = mias.length;
+  el.classList.remove('oculto');
+  el.innerHTML = `
+    <div class="hmias-cab">
+      <h2 id="hMiasTit">Tus campañas</h2>
+      <span class="c">${n ? `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar` : 'Las que creas en el Radar quedan acá'}</span>
+      ${n ? '<button type="button" class="pbtn sec chico" data-accion="mas-campana">+ Nueva campaña</button>' : ''}
+    </div>
+    ${n ? `<div class="hmias-lista">${mias.map((c, i) => { const e = estadoPropio(c, HOY);
+      return `<div class="hmia" data-accion="mias-abrir" data-id="${esc(c.id)}" role="link" tabindex="0"
+        style="--i:${i}" aria-label="Abrir la campaña ${esc(c.nombre)}">
+        <span class="est ${e}">${esc(ESTADO_PROPIO_LBL[e])}</span>
+        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}</span>
+        <span class="fe">${c.desde ? `${esc(fechaCorta(c.desde))} – ${esc(fechaCorta(c.hasta) || 'sin término')}` : 'Sin fechas todavía'}</span>
+        <span class="ir">Abrir</span>
+      </div>`; }).join('')}</div>`
+    : `<div class="hmias-vacia"><span>Todavía no has creado ninguna campaña en el Radar.</span>
+        <button type="button" class="pbtn sec" data-accion="mas-campana">Crear la primera</button></div>`}`;
+};
 
-  const tg = $('hBanner').querySelector('#hToggle');
-  if (tg) tg.onclick = () => { alternarDemo();
-    sfx('click'); pintarHome(); render(); };
+/* ================= EL "+" DE LA CABECERA (B, S31) ================= */
+const masAbierto = () => $('hMasBtn').getAttribute('aria-expanded') === 'true';
+const masMostrar = abrir => {
+  $('hMasBtn').setAttribute('aria-expanded', String(abrir));
+  $('hMasMenu').hidden = !abrir;
+  if (abrir) $('hMasMenu').querySelector('[role="menuitem"]')?.focus();
+};
+// Cada acción cierra el menú y lleva a su vista; irA de ui/navegacion.js es el de main.js.
+const masIr = async (vista, despues) => {
+  masMostrar(false); sfx('nav');
+  await irA(vista);
+  if (despues) despues();
 };
 const H_ORD = [
   ['emv',  'Los que ya rindieron', 'por EMV generado con nosotros',
@@ -322,7 +390,26 @@ export const montarHome = () => {
   cada flecha es una variación medida. Hoy hay una sola, así que lo que ves es una demostración
   marcada como tal — no un dato.
   <br>Clic en cualquier fila abre su plantilla.`;
+  // El "+" se cierra con un clic fuera o con Escape (listeners fijos: lo que decide B es el CSS y pintarHome)
+  document.addEventListener('click', e => {
+    if (masAbierto() && !(e.target instanceof Element && e.target.closest('#hMas'))) masMostrar(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && masAbierto()) { masMostrar(false); $('hMasBtn').focus(); }
+  });
   acciones({
+    // el "+" de la cabecera (B): Nueva campaña, Nueva propuesta y Agregar creador
+    'mas-abrir': () => { sfx('click'); masMostrar(!masAbierto()); },
+    'mas-campana': () => masIr('camp'),
+    'mas-propuesta': () => masIr('scout'),
+    'mas-creador': () => masIr('busca', () => abrirAlta()),
+    // una de "Tus campañas" (B): la lista de Campañas, con esa campaña a la vista
+    'mias-abrir': async el => {
+      sfx('nav');
+      await irA('camps');
+      const tarjeta = document.querySelector(`#cpsLista [data-camp="${CSS.escape(el.dataset.id || '')}"]`);
+      if (tarjeta) { tarjeta.scrollIntoView({block: 'center', behavior: 'instant'}); tarjeta.focus(); }
+    },
     // "Seguir donde quedé": abre la propuesta en Scouting, o la lista de Campañas
     seguir: () => {
       const u = ultimoMio(); if (!u) return;

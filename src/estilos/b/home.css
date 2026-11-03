@@ -9,8 +9,10 @@
      ancho   (1000 px o más)  listas y plantillas en las mismas tres columnas: 3 × 365 + 2 × 24 = 1144
      medio   (668 a 1000 px)  listas 2 + la tercera a lo ancho en dos columnas; plantillas 3 por fila
      celular (hasta 700 px)   todo en una columna; las plantillas en una tira que se desliza de lado
-   "Dónde rinde mejor cada seguidor" y "Noticias" van cada una a todo el ancho: Noticias crece con cada
-   noticia publicada y, al lado de una tarjeta de alto fijo, siempre dejaba un hueco.
+   "Noticias" va a todo el ancho: crece con cada noticia publicada y, al lado de una tarjeta de alto fijo,
+   siempre dejaba un hueco. "Dónde rinde mejor cada seguidor" ya no está en el Home de B (S31): vive en
+   Estadística → Rendimiento (analitica.css).
+   Desde S31 es el Home personal: arriba, "Tus campañas" (las que creó quien entró) y el "+" de la cabecera.
    ============================================================================================ */
 
 /* ---------- las categorías en los círculos de iniciales: tinte pálido con tinta del mismo tono ----------
@@ -32,20 +34,73 @@
 :root[data-diseno="b"] #vHome main,
 :root[data-diseno="b"] #vHome :is(.hk,.hfila,.noti-it,.item){animation:none}
 
-/* ---------- el título ----------
-   El h1 trae estilos en línea (mayúsculas, 46 px): se pisan con !important. Minúscula normal, 32 px. */
-:root[data-diseno="b"] #vHome main > div:has(> h1){padding:32px 0 20px!important}
+/* ---------- el título y el "+" ----------
+   El h1 trae estilos en línea (mayúsculas, 46 px): se pisan con !important. Minúscula normal, 32 px.
+   A la derecha, el "+" (S31): el único botón amarillo de la pantalla, con su menú de tres acciones. */
+:root[data-diseno="b"] #vHome main > div:has(> h1){display:grid;grid-template-columns:minmax(0,1fr) auto;
+  column-gap:24px;align-items:start;padding:32px 0 20px!important}
+:root[data-diseno="b"] #vHome main > div:has(> h1) > h1,
+:root[data-diseno="b"] #vHome #hSub{grid-column:1}
+:root[data-diseno="b"] #vHome .hmas[hidden]{display:block!important}
+:root[data-diseno="b"] #vHome .hmas{position:relative;grid-column:2;grid-row:1 / span 2;align-self:center}
+:root[data-diseno="b"] #vHome .hmasbtn{display:inline-flex;align-items:center;gap:6px;min-height:var(--b-control-h);
+  padding:0 14px 0 10px;font-size:14px;font-weight:600}
+:root[data-diseno="b"] #vHome .hmasbtn svg{flex:none}
+:root[data-diseno="b"] #vHome .hmasbtn[aria-expanded="true"]{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+/* el menú flota sobre la página: lleva sombra */
+:root[data-diseno="b"] #vHome .hmasmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:272px;
+  padding:6px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  box-shadow:var(--b-flota)} /* taste-skill-ignore: el menú del "+" flota */
+:root[data-diseno="b"] #vHome .hmasmenu[hidden]{display:none}
+:root[data-diseno="b"] #vHome .hmasmenu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:var(--b-r-control);
+  background:transparent;color:var(--b-text);text-align:left;cursor:pointer;font:inherit}
+:root[data-diseno="b"] #vHome .hmasmenu button:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vHome .hmasmenu button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] #vHome .hmasmenu b{display:block;font-size:13.5px;font-weight:600;line-height:1.35}
+:root[data-diseno="b"] #vHome .hmasmenu span{display:block;margin-top:1px;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
 :root[data-diseno="b"] #vHome main > div:has(> h1) > h1{font-family:var(--b-titular)!important;font-weight:600!important;
   font-size:var(--b-fs-titulo)!important;line-height:1.05;letter-spacing:-.005em!important;text-transform:none!important;
   text-wrap:balance;color:var(--b-text)}
 :root[data-diseno="b"] #vHome #hSub{margin:6px 0 0!important;font-size:14px!important;line-height:1.5;
   font-variant-numeric:tabular-nums}
 
-/* ---------- seguir donde quedaste: el trabajo más frecuente, con el único botón amarillo ---------- */
+/* ---------- tus campañas (S31) ----------
+   Las que creó quien entró: una lista de filas de 48 px en un marco, con el estado (tinte pálido), el
+   nombre y el cliente, el periodo y "Abrir". Vacía, conserva el marco: una línea punteada con la frase y
+   el botón para crear la primera. */
+:root[data-diseno="b"] #vHome .hmias{margin:0 0 20px}
+:root[data-diseno="b"] #vHome .hmias-cab{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:0 0 10px}
+:root[data-diseno="b"] #vHome .hmias-cab h2{margin:0;font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
+  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hmias-cab .c{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hmias-cab .pbtn{margin-left:auto;min-height:30px;padding:0 12px;font-size:13px}
+:root[data-diseno="b"] #vHome .hmias-lista{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  overflow:hidden}
+:root[data-diseno="b"] #vHome .hmia{display:grid;grid-template-columns:88px minmax(0,1fr) auto auto;align-items:center;
+  column-gap:16px;min-height:48px;padding:0 20px;border-top:1px solid var(--b-rule);cursor:pointer}
+:root[data-diseno="b"] #vHome .hmia:first-child{border-top:0}
+:root[data-diseno="b"] #vHome .hmia:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vHome .hmia:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] #vHome .hmia .est{justify-self:start;border-radius:var(--b-r-chip);padding:1px 8px;font-size:12px;
+  font-weight:500;line-height:1.6;white-space:nowrap;background:var(--b-raised);color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hmia .est.en_curso{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vHome .hmia .est.borrador{background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-control)} /* taste-skill-ignore: es el borde del chip, no una sombra */
+:root[data-diseno="b"] #vHome .hmia .nm{display:flex;align-items:baseline;gap:8px;min-width:0;padding:6px 0}
+:root[data-diseno="b"] #vHome .hmia .nm b{font-size:13.5px;font-weight:600;line-height:1.35;color:var(--b-text);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] #vHome .hmia .nm span{font-size:12.5px;line-height:1.4;color:var(--b-muted);white-space:nowrap}
+:root[data-diseno="b"] #vHome .hmia .fe{font-size:12.5px;color:var(--b-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .hmia .ir{font-size:13px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hmia:hover .ir{text-decoration:underline;text-underline-offset:2px}
+:root[data-diseno="b"] #vHome .hmias-vacia{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-height:38px;
+  padding:8px 8px 8px 16px;border:1px dashed var(--b-control);border-radius:var(--b-r-card);font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hmias-vacia .pbtn{margin-left:auto;min-height:30px;padding:0 12px;font-size:13px}
+
+/* ---------- seguir donde quedaste: lo último que guardó esta persona (el amarillo lo lleva el "+") ---------- */
 :root[data-diseno="b"] #vHome .hseguir{gap:8px 16px;padding:10px 10px 10px 16px;margin:0 0 16px;line-height:1.45}
 :root[data-diseno="b"] #vHome .hseguir b{color:var(--b-text);font-weight:600}
-:root[data-diseno="b"] #vHome .hseguir .pbtn{background:var(--b-am);border-color:var(--b-am);color:#141413}
-:root[data-diseno="b"] #vHome .hseguir .pbtn:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+:root[data-diseno="b"] #vHome .hseguir .pbtn{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hseguir .pbtn:hover{background:var(--b-surface);border-color:var(--b-text)}
 
 /* ---------- las flechas de variación ----------
    Una línea quieta sobre las cifras (es de ellas que habla), sin caja ni chip en mayúsculas. Cuando las
@@ -139,36 +194,8 @@
 :root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3) > h4{grid-row:1}
 :root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3) > .de{grid-row:2}
 
-/* ---------- dónde rinde mejor cada seguidor (en standby, se mantiene a la vista) ----------
-   A todo el ancho y con sus dos medidas lado a lado: EMV por seguidor (con su conclusión debajo) y EMV
-   por pieza por red. El relleno de las barras es la serie de datos: el amarillo lleno. */
+/* ---------- noticias, a todo el ancho (en B el Home ya no trae "dónde rinde": S31 lo llevó a Estadística) ---------- */
 :root[data-diseno="b"] #vHome #hDist{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 0 40px}
-:root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti){padding:0 20px 18px}
-:root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .chead{padding:16px 0 2px}
-:root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .de{padding:0 0 10px}
-:root[data-diseno="b"] #vHome .hbars{padding:0}
-:root[data-diseno="b"] #vHome .hbars > div:not([class]){display:none}
-:root[data-diseno="b"] #vHome .hbars > .de{margin-top:20px;padding:0 0 10px!important;font-size:13px;line-height:1.45;
-  color:var(--b-muted)}
-:root[data-diseno="b"] #vHome .hbar{grid-template-columns:minmax(0,132px) minmax(0,1fr) auto;gap:12px;min-height:30px;padding:0}
-:root[data-diseno="b"] #vHome .hbar .lb{min-width:0;gap:8px;font-size:13px;color:var(--b-text)}
-:root[data-diseno="b"] #vHome .hbar .redlogo{flex:none;color:var(--b-muted)}
-:root[data-diseno="b"] #vHome .hbar .via{height:8px;border-radius:4px;background:var(--b-active)}
-:root[data-diseno="b"] #vHome .hbar .via i,
-:root[data-diseno="b"] #vHome .hbar .via i.oscuro{border-radius:4px;background:var(--b-am);transition:none}
-:root[data-diseno="b"] #vHome .hbar .n{min-width:64px;font-size:13px;color:var(--b-text);font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vHome .hbar:has(i.oscuro) :is(.lb,.n){font-weight:600}
-@media (min-width:840px){
-  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    column-gap:48px;grid-auto-flow:row dense;align-content:start}
-  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .chead{grid-column:1 / -1;grid-row:1}
-  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .de,
-  :root[data-diseno="b"] #vHome .hbars > :is(.hbar,.nota){grid-column:1}
-  :root[data-diseno="b"] #vHome .hbars{display:contents}
-  :root[data-diseno="b"] #vHome .hbars > .de,
-  :root[data-diseno="b"] #vHome .hbars > .de ~ .hbar{grid-column:2}
-  :root[data-diseno="b"] #vHome .hbars > .de{margin-top:0}
-}
 
 /* ---------- noticias de influencers ----------
    A todo el ancho y como bandeja: a la izquierda qué tipo de noticia es y de quién; al medio el titular
@@ -232,8 +259,18 @@
    plantillas en una tira que se desliza de lado dentro de su fila (la página nunca): una a la vez, y de la
    siguiente asoman 16 px en el borde, para que se note que hay más. */
 @media (max-width:700px){
-  :root[data-diseno="b"] #vHome main > div:has(> h1){padding:24px 0 16px!important}
+  :root[data-diseno="b"] #vHome main > div:has(> h1){padding:24px 0 16px!important;column-gap:12px}
   :root[data-diseno="b"] #vHome main > div:has(> h1) > h1{font-size:28px!important}
+  :root[data-diseno="b"] #vHome .hmasbtn{min-height:40px}
+  :root[data-diseno="b"] #vHome .hmasmenu{width:min(272px,calc(100vw - 32px))}
+  :root[data-diseno="b"] #vHome .hmasmenu button{padding:10px 10px}
+  :root[data-diseno="b"] #vHome .hmia{grid-template-columns:auto minmax(0,1fr);row-gap:2px;padding:10px 16px}
+  :root[data-diseno="b"] #vHome .hmia .nm{padding:0;flex-wrap:wrap;gap:2px 8px}
+  :root[data-diseno="b"] #vHome .hmia .nm b{white-space:normal}
+  :root[data-diseno="b"] #vHome .hmia .fe{grid-column:2}
+  :root[data-diseno="b"] #vHome .hmia .ir{display:none}
+  :root[data-diseno="b"] #vHome .hmias-cab .pbtn,
+  :root[data-diseno="b"] #vHome .hmias-vacia .pbtn{min-height:40px}
   :root[data-diseno="b"] #vHome .hseguir{padding:12px 12px 12px 16px}
   :root[data-diseno="b"] #vHome .hseguir .pbtn{min-height:40px}
   :root[data-diseno="b"] #vHome .hbanner .pbtn{min-height:40px}
@@ -254,10 +291,6 @@
   :root[data-diseno="b"] #vHome .hfila .av{width:28px;height:28px;font-size:11px}
 
   :root[data-diseno="b"] #vHome #hDist{gap:16px}
-  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti){padding:0 16px 16px}
-  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .chead{padding:14px 0 2px}
-  :root[data-diseno="b"] #vHome .hbar{grid-template-columns:minmax(0,112px) minmax(0,1fr) auto;gap:10px}
-  :root[data-diseno="b"] #vHome .hbar .n{min-width:56px}
 
   :root[data-diseno="b"] #vHome .hcard.noti{grid-template-columns:minmax(0,1fr)}
   :root[data-diseno="b"] #vHome .hcard.noti > #hNotiAdd{grid-column:1;grid-row:3;justify-self:start;align-self:start;
@@ -280,6 +313,6 @@
 
 /* ---------- movimiento: solo respuesta a lo que se toca ---------- */
 @media (prefers-reduced-motion:no-preference){
-  :root[data-diseno="b"] #vHome :is(.hfila,.nfo,.noti-it .x,.rbar .ord .tag){
+  :root[data-diseno="b"] #vHome :is(.hfila,.hmia,.nfo,.noti-it .x,.rbar .ord .tag,.hmasmenu button){
     transition:background-color .12s ease,border-color .12s ease,color .12s ease}
 }
