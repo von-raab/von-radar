@@ -36,3 +36,17 @@ El brief tiene que recoger la campaña completa (plataformas, formatos, fechas, 
 
 ## Riesgo de conflicto
 Alto con S37 y S38 (mismo `campanas.js`): van después, en ese orden.
+
+## Notas de ejecución
+
+- Base: `s30-cimientos-v2` (PR a `diseno-b`), porque S30 aún no estaba en `main` al ejecutar.
+- El estado del brief de B vive en `BRIEF` (`vistas/campanas.js`), no en el DOM: `pintarBrief()` (la llama
+  `pintarSug`, que corre al entrar a la vista y con cada filtro) arma chips y desplegables una vez por versión
+  y los rearma al cambiar A ↔ B con lo mismo. Las fechas quedan en `#cDesde/#cHasta` (hidden en A).
+- En A el brief no cambia: `redesBrief()` lee el select "Red", las fechas son hoy y hoy + 30, y nada va a `extra`.
+  En B el inicio parte en hoy y el término lo pone el equipo; hace falta al menos una plataforma.
+- `proyectar` de `calculo/proyeccion.js` acepta `redes[]` además de `red` (varias plataformas a la vez).
+- El combobox reemplaza en B el select de ciudad (con todas las ciudades, no solo las 12 del select) y es el campo
+  de keywords (`libre: true`). S37 puede reusarlo para sus filtros. Su CSS está en `b/campanas.css` mientras solo
+  lo use Campañas.
+- Decisión abierta: las keywords se guardan en minúsculas (así "Skincare" y "skincare" son la misma).
