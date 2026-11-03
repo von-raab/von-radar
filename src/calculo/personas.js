@@ -123,9 +123,11 @@ export function fundirPersonas(g) {
     p[k] = or.reduce((a, x) => Math.max(a, x[k] || 0), 0));
 
   const hh = new Map();
+  // por el id de la campaña (`cid`, desde el adaptador) o, en datos viejos sin id, por su nombre
   or.forEach(x => (x.hist || []).forEach(h => {
-    const e = hh.get(h.c);
-    if (!e) { hh.set(h.c, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
+    const k = h.cid ?? h.c;
+    const e = hh.get(k);
+    if (!e) { hh.set(k, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
     e.act = Math.max(e.act || 0, h.act || 0);
     e.pub = (e.pub || 0) + (h.pub || 0);
     e.imp = (e.imp || 0) + (h.imp || 0);

@@ -71,6 +71,8 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await expect(cifra(page, 'Publicaron')).toHaveText('1');
   await expect(cifra(page, 'Aceptaron')).toHaveText('1');
   await expect(primero.locator('select[data-estado]')).toHaveClass(/\bpublico\b/);
+  // marcarlo "publicó" no suma lo comprometido como publicado: sin el export, las publicadas no están medidas
+  await expect(cifra(page, 'Piezas')).toHaveText('— de 3');
   await enRadar(page, () => guardadosPendientes());
   const ruta = `campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`;
   const enBase = await leerBase(ruta);

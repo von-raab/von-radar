@@ -535,7 +535,7 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     if (inv.ok) {
       filasInv.forEach(f => {
         const p = PID.get(f.persona_id); if (!p) return;
-        (p.hist ||= []).push({ ...f.extra, c: nom, cli, tipo: 'campana', desde, act: 0, pub: f.piezas, imp: 0, emv: 0 });
+        (p.hist ||= []).push({ ...f.extra, cid: cod, c: nom, cli, tipo: 'campana', desde, act: 0, pub: f.piezas, imp: 0, emv: 0 });
       });
       marcar(1);
     } else aviso = 'Los invitados no quedaron guardados en la base: la tabla de creadores queda vacía.';

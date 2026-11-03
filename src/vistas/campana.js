@@ -18,7 +18,7 @@ import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt } from '../calculo/seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, todasCampanas } from '../estado.js';
@@ -33,12 +33,8 @@ export const ARMADAS = new Map();
 const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
 
-// Los creadores de la campaña: quien tiene en su historial una participación con ese nombre (y, si las dos lo
-// dicen, el mismo cliente), ordenados por usuario para que una fila no salte al cambiarle el estado.
-const creadoresDe = c => P.flatMap(p => {
-  const h = (p.hist || []).find(x => x.c === c.nombre && (!x.cli || !c.cliente || x.cli === c.cliente));
-  return h ? [{ p, h }] : [];
-}).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
+// Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
+const creadoresDe = c => creadoresDeCampana(P, c);
 const campanaActual = () => todasCampanas().find(x => x.id === CV) || null;
 const plataformasDe = c => Array.isArray(c.plataformas) && c.plataformas.length ? c.plataformas : null;
 const plataformasTxt = c => plataformasDe(c) ? listaY(plataformasDe(c).map(r => RED[r] || r)) : (c.redes || '');
@@ -60,7 +56,8 @@ const cifrasHTML = filas => {
   return celda('Invitados', nf(k.invitados))
     + celda('Aceptaron', nf(k.aceptaron))
     + celda('Publicaron', nf(k.publicaron))
-    + celda('Piezas', nf(k.piezas), k.comprometidas ? `<small> de ${nf(k.comprometidas)}</small>` : '')
+    // publicadas (medidas por el export; "—" sin medir) de comprometidas (las de la invitación)
+    + celda('Piezas', k.piezas != null ? nf(k.piezas) : raya, k.comprometidas ? `<small> de ${nf(k.comprometidas)}</small>` : '')
     + celda('Alcance', k.alcance ? kf(k.alcance) : raya)
     + celda('EMV', k.emv ? clpk(k.emv) : raya);
 };
