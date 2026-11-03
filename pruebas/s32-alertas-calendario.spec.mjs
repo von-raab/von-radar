@@ -173,6 +173,22 @@ test('el calendario: una barra por campaña del mes, hoy marcado, la campaña co
   expect(errores).toEqual([]);
 });
 
+test('si las tareas manuales no se pueden leer, el banner lo dice (sin prometer que no hay atrasadas) y "Reintentar" las lee',
+  async ({ page }) => {
+  const PASOS = '**/rest/v1/campana_pasos*';
+  await page.route(PASOS, route => route.fulfill({ status: 500, contentType: 'application/json',
+    body: JSON.stringify({ message: 'falla simulada' }) }));
+  const errores = await abrirEnB(page);
+  const banner = page.locator('#hAlertas');
+  await expect(banner.locator('.hal-aviso')).toContainText('No se pudieron leer las tareas manuales', { timeout: 15000 });
+  await expect(banner).not.toContainText('no hay pasos manuales atrasados');
+  await page.unroute(PASOS);
+  await banner.locator('[data-accion="alertas-reintentar"]').click();
+  await expect(banner.locator('.hal-aviso')).toHaveCount(0, { timeout: 15000 });
+  // el navegador anota en la consola la respuesta 500: es la falla simulada
+  expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+});
+
 test('campana_pasos: quien no es miembro no lee ni escribe; la firma de "hecho" no se puede poner a mano', async ({ page }) => {
   const errores = await abrirEnB(page);
   const cod = await crearCampana(page, `RLS S32 ${SUF}`, iso(0), iso(10));
