@@ -1,7 +1,7 @@
 // Personas: tramos y la fusión de plantillas de una misma persona. Las personas de acá son
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
-import { normU0, tramoDe, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas } from './personas.js';
+import { normU0, tramoDe, rangoTramo, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas } from './personas.js';
 
 describe('normU0', () => {
   test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
@@ -176,5 +176,23 @@ describe('agruparPersonas', () => {
   });
   test('sin usuario no se juntan: cada plantilla es su propia persona, por su id', () => {
     expect(agruparPersonas([sinUsuario1, sinUsuario2])).toEqual([sinUsuario1, sinUsuario2]);
+  });
+});
+
+describe('rangoTramo', () => {
+  test('cada tramo cubre justo los seguidores que tramoDe le asigna', () => {
+    for (const t of TRAMO_ORDEN) {
+      const { desde, hasta } = rangoTramo(t);
+      expect(tramoDe(desde)).toBe(t);
+      if (desde > 0) expect(tramoDe(desde - 1)).not.toBe(t);
+      if (hasta === null) expect(tramoDe(desde * 50)).toBe(t);
+      else { expect(tramoDe(hasta)).toBe(t); expect(tramoDe(hasta + 1)).not.toBe(t); }
+    }
+  });
+  test('los cortes son los de la planilla: 10 mil, 100 mil y un millón', () => {
+    expect(rangoTramo('Nano')).toEqual({ desde: 0, hasta: 9999 });
+    expect(rangoTramo('Micro')).toEqual({ desde: 10000, hasta: 99999 });
+    expect(rangoTramo('Macro')).toEqual({ desde: 100000, hasta: 999999 });
+    expect(rangoTramo('Celebrity')).toEqual({ desde: 1000000, hasta: null });
   });
 });

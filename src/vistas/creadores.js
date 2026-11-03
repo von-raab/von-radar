@@ -9,20 +9,51 @@ import { sfx } from '../ui/sonido.js';
 import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
 import { acciones } from '../ui/acciones.js';
-import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
+import { esB } from '../ui/version.js';
+import { irA } from '../ui/navegacion.js';
+import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo } from '../calculo/personas.js';
+import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
 import { P, F, erRank } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { abrir } from './ficha.js';
 import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
+import { SEL } from './campanas.js';
 
 /* ================= LA PLANTILLA ================= */
 // Las etiquetas de la plantilla van como siglas (A las muestra así); data-b trae la palabra que muestra B.
 const ETQ_B = {'ENG':'Eng.', 'ENG·D':'Eng. decl.', 'LIKES':'Likes', 'COM':'Coment.', 'MUJ':'Mujeres', 'CHILE':'Chile', 'EMV':'EMV'};
-export const carta = p => {
-  const s = (b,l) => `<li><b>${b}</b><span data-b="${ETQ_B[l] || l}">${l}</span></li>`;
+// Un número con un decimal, como lo escribe el país: 3,2. Sin dato, la raya.
+const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
+// Las seis medidas de A: engagement, likes y comentarios promedio por publicación; mujeres, Chile y EMV.
+const statsA = (p, s) =>
+  `<ul>${s(pf(p.er) + (p.er != null && !p.erOk ? '*' : ''), p.er_decl ? 'ENG·D' : 'ENG')}${s(kf(p.likes || null), 'LIKES')}${s(kf(p.coms || null), 'COM')}</ul>
+        <span class="vsep"></span>
+        <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
+// Las de B (S34, PRD v2 §5): el engagement por cada 100 y por cada 1.000 seguidores, y los likes y
+// comentarios promedio de sus últimas 5 piezas con nosotros (las de la tabla `piezas`; sin piezas, la raya).
+const statsB = (p, s) => {
+  const u = promedioUltimas(p.top_posts, 5);
+  const con = u.n ? `sus últimas ${u.n === 1 ? 'pieza' : u.n + ' piezas'} con nosotros` : 'sin piezas con nosotros todavía';
+  const decl = p.er_decl ? ' (declarado)' : '';
+  // el mismo asterisco de A: un engagement sobre el tope de confiabilidad se mira con lupa
+  const lupa = p.er != null && !p.erOk ? '*' : '';
+  return `<ul>${s(d1(engPor100(p)) + lupa, 'Eng/100', `interacciones por cada 100 seguidores${decl}${lupa ? ' · sobre el tope: mirar con lupa' : ''}`)}${
+    s(d1(engPor1000(p)) + lupa, 'Eng/1000', `interacciones por cada 1.000 seguidores${decl}`)}${
+    s(kf(u.likes), 'Likes collab', `likes promedio de ${con}`)}${s(kf(u.coms), 'Coment. collab', `comentarios promedio de ${con}`)}</ul>
+        <span class="vsep"></span>
+        <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
+};
+/**
+ * La plantilla de una persona. `accion` es lo que hace el clic (por defecto abre la ficha; el modo
+ * "armar campaña" de B la marca).
+ * @param {object} p
+ * @param {{accion?: string}} [op]
+ */
+export const carta = (p, {accion = 'ficha'} = {}) => {
+  const s = (b,l,t) => `<li${t ? ` title="${esc(t)}"` : ''}><b>${b}</b><span data-b="${esc(ETQ_B[l] || l)}">${esc(l)}</span></li>`;
   const ci = p.ciudades?.[0];
-  return `<div class="carta t-${p.tier}" data-accion="ficha" data-id="${esc(p.id)}" role="button" tabindex="0"
+  return `<div class="carta t-${p.tier}" data-accion="${esc(accion)}" data-id="${esc(p.id)}" role="button" tabindex="0"
     aria-label="Plantilla de ${esc(p.u)}">
     <div class="cbg"></div>
     <div class="cin">
@@ -52,9 +83,7 @@ export const carta = p => {
         <div class="rule"></div>
       </div>
       <div class="cstats">
-        <ul>${s(pf(p.er) + (p.er != null && !p.erOk ? '*' : ''), p.er_decl ? 'ENG·D' : 'ENG')}${s(kf(p.likes || null), 'LIKES')}${s(kf(p.coms || null), 'COM')}</ul>
-        <span class="vsep"></span>
-        <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>
+        ${esB() ? statsB(p, s) : statsA(p, s)}
       </div>
       <div class="cpie"><div class="rule"></div><div class="txt">${
         ci && ci[0] ? esc(ci[0]) + (ci[1] != null ? ' ' + p0(ci[1]) : '')
@@ -91,10 +120,45 @@ const ETQ = [
   {t:'flag', v:'act', l:'Ya trabajó con nosotros'},
   {t:'flag', v:'nuevo', l:'Nunca activado'},
   {t:'flag', v:'ficha', l:'Listos para despachar'},
-]
+];
+// En B (S34) no están las tres etiquetas de flag: el equipo no las usa acá (los mismos filtros siguen en
+// Campañas y Despacho). Las etiquetas se pintan en cada render, pero solo se reescriben si la versión
+// (A o B) cambió desde la última vez: así el cambio A ↔ B las actualiza y una tecla no las toca.
+const etiquetas = () => {
+  const b = esB();
+  const lista = b ? ETQ.filter(e => e.t !== 'flag') : ETQ;
+  // sin separador colgando al final
+  return lista.filter((e, i) => !(e.sep && (i === lista.length - 1 || lista[i + 1]?.sep)));
+};
+const pintarTags = () => {
+  const cont = $('tags'), modo = esB() ? 'b' : 'a';
+  if (cont.dataset.modo === modo) return;
+  cont.dataset.modo = modo;
+  if (modo === 'b' && F.flag.size) F.flag.clear();   // un flag activo no puede quedar filtrando sin su botón
+  cont.innerHTML = etiquetas().map(e => e.sep ? '<span class="tsep"></span>' :
+    `<button class="tag" aria-pressed="false" data-t="${e.t}" data-v="${esc(e.v)}">
+    ${e.ico ? logo(e.v) : ''}${esc(e.l)}</button>`).join('');
+  cont.querySelectorAll('.tag').forEach(b => b.onclick = () => {
+    const set = F[b.dataset.t], v = b.dataset.v, on = b.getAttribute('aria-pressed') === 'true';
+    b.setAttribute('aria-pressed', String(!on)); on ? set.delete(v) : set.add(v);
+    PAG = 1;
+    if (!on && b.dataset.t === 'flag') {
+      const otro = v === 'act' ? 'nuevo' : v === 'nuevo' ? 'act' : null;
+      if (otro && set.has(otro)) { set.delete(otro);
+        document.querySelector(`.tag[data-v="${otro}"]`).setAttribute('aria-pressed','false'); }
+    }
+    render();
+  });
+  sincronizarTags();
+};
 // Deja los botones de etiqueta como están los filtros (los pone Kal con "Llévame ahí").
-export const sincronizarTags = () => document.querySelectorAll('.tag').forEach(b =>
+export const sincronizarTags = () => document.querySelectorAll('#tags .tag').forEach(b =>
   b.setAttribute('aria-pressed', String(!!(F[b.dataset.t] && F[b.dataset.t].has(b.dataset.v)))));
+// El atajo del rango de seguidores queda apretado cuando el rango es justo el de su tramo.
+const pintarAtajos = () => document.querySelectorAll('#fSeg [data-tramo]').forEach(b => {
+  const r = rangoTramo(/** @type {any} */ (b.dataset.tramo));
+  b.setAttribute('aria-pressed', String(F.segDesde === r.desde && F.segHasta === r.hasta));
+});
 // El texto donde busca el buscador se arma UNA vez por persona y queda guardado en p._txt:
 // normalizar las 6.504 en cada tecla costaba más que pintar los resultados. Se borra cuando la
 // plantilla cambia (el editor) y se vuelve a armar en la búsqueda siguiente.
@@ -118,6 +182,9 @@ export const filtrar = () => {
     if (F.flag.has('act')   && !p.activado) return false;
     if (F.flag.has('nuevo') && p.activado) return false;
     if (F.flag.has('ficha') && !p.ficha_envio) return false;
+    // el rango de seguidores (S34, B): los dos topes van incluidos
+    if (F.segDesde != null && (p.seg || 0) < F.segDesde) return false;
+    if (F.segHasta != null && (p.seg || 0) > F.segHasta) return false;
     return true;
   });
 };
@@ -127,9 +194,61 @@ let ULT = [], ULT_N = 1;
 // Con miles de plantillas, dibujarlas todas de una vez congela el navegador: se pagina de a 40.
 const POR_PAGINA = 40;
 let PAG = 1;
+
+/* ---------- armar una campaña desde la búsqueda (S34, solo en B) ----------
+   "Crear campaña" en la barra de resultados pasa la grilla a modo selección: cada plantilla lleva una
+   casilla y el clic la marca en vez de abrir la ficha. Una barra fija dice cuántos van y lleva a Crear
+   campaña con ellos ya invitados, por el mismo SEL que usa esa vista. */
+let ARMANDO = false;
+const ELEGIDOS = new Set();
+const armando = () => ARMANDO && esB();
+const casilla = p => `<button class="celegir" type="button" role="checkbox" data-accion="elegir" data-id="${esc(p.id)}"
+    aria-checked="${ELEGIDOS.has(p.id)}" aria-label="Elegir a ${esc(p.u)} para la campaña"></button>`;
+const pintarArmar = () => {
+  const barra = $('armarBarra'), btn = $('bArmarCamp');
+  const on = armando();
+  btn.setAttribute('aria-pressed', String(on));
+  barra.classList.toggle('on', on);
+  barra.toggleAttribute('hidden', !on);
+  document.body.classList.toggle('armando', on);
+  if (!on) { barra.innerHTML = ''; return; }
+  const n = ELEGIDOS.size;
+  barra.innerHTML = `<span class="n"><b>${n}</b> ${n === 1 ? 'elegido' : 'elegidos'}</span>
+    <span class="ayuda">${n ? 'Marca más o crea la campaña con estos.' : 'Marca las plantillas que quieres invitar.'}</span>
+    <button class="pbtn sec" type="button" data-accion="armarCancelar">Cancelar</button>
+    <button class="pbtn" type="button" data-accion="armarCrear" ${n ? '' : 'disabled'}>Crear campaña${n ? ` con ${n}` : ''}</button>`;
+};
+const armarToggle = () => {
+  ARMANDO = !ARMANDO;
+  if (!ARMANDO) ELEGIDOS.clear();
+  sfx(ARMANDO ? 'mas' : 'menos');
+  render();
+};
+const elegir = id => {
+  if (ELEGIDOS.has(id)) ELEGIDOS.delete(id); else ELEGIDOS.add(id);
+  sfx('tick');
+  const on = ELEGIDOS.has(id);
+  grid.querySelectorAll(`.item[data-id="${CSS.escape(id)}"]`).forEach(it => {
+    it.classList.toggle('elegido', on);
+    it.querySelector('.celegir')?.setAttribute('aria-checked', String(on));
+  });
+  pintarArmar();
+};
+// Crear campaña con los elegidos: entran a SEL (una pieza cada uno, como el "+" de las sugerencias)
+// y se abre la vista, que los pinta como invitados.
+const armarCrear = () => {
+  if (!ELEGIDOS.size) return;
+  ELEGIDOS.forEach(id => { if (!SEL.has(id)) SEL.set(id, 1); });
+  ELEGIDOS.clear(); ARMANDO = false;
+  render();
+  irA('camp');
+};
+
 export const render = () => {
+  pintarTags();
   let r = filtrar();
-  const hay = F.q || F.red.size || F.tramo.size || F.flag.size || F.comunaSel || F.nichoSel;
+  const hay = F.q || F.red.size || F.tramo.size || F.flag.size || F.comunaSel || F.nichoSel
+    || F.segDesde != null || F.segHasta != null;
   if (F.orden === 'u') r.sort((a,b) => (a.u||'').localeCompare(b.u||'','es'));
   else r.sort((a,b) => ORD[F.orden](a) - ORD[F.orden](b));
   ULT = r;
@@ -166,9 +285,12 @@ export const render = () => {
             ${p.ficha_envio ? '<span class="e k">ficha</span>':''}</td></tr>`;
     }).join('');
   } else {
+    const arm = armando();
     grid.innerHTML = mostrar.map((p,i) =>
-      `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join('');
+      `<div class="item${arm && ELEGIDOS.has(p.id) ? ' elegido' : ''}" style="--i:${i}" data-id="${esc(p.id)}">${
+        arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join('');
   }
+  pintarArmar();
 };
 // La primera página de resultados, para quien cambia los filtros desde otra vista (el alta, el
 // inventario, Kal.AI): PAG es de este módulo y no se puede reasignar desde afuera.
@@ -225,20 +347,32 @@ export const montarCreadores = () => {
     // Los íconos de las redes en la plantilla abren la red en otra pestaña y nada más: ni la ficha
     // ni, por ejemplo, el cierre del menú "Más". Lo hacía un onclick en línea.
     red: (el, e) => e.stopPropagation(),
+    // armar una campaña desde la búsqueda (S34, B)
+    elegir: (el, e) => { e.stopPropagation(); elegir(el.dataset.id); },
+    armarCancelar: () => { ARMANDO = false; ELEGIDOS.clear(); sfx('menos'); render(); },
+    armarCrear,
+    // los atajos del rango de seguidores: los cortes de tramoDe
+    segAtajo: el => { const r = rangoTramo(/** @type {any} */ (el.dataset.tramo)); ponerRango(r.desde, r.hasta); },
+    segLimpiar: () => ponerRango(null, null),
   });
-  document.getElementById('tags').innerHTML = ETQ.map(e => e.sep ? '<span class="tsep"></span>' :
-    `<button class="tag" aria-pressed="false" data-t="${e.t}" data-v="${esc(e.v)}">
-    ${e.ico ? logo(e.v) : ''}${esc(e.l)}</button>`).join('');
-  document.querySelectorAll('#tags .tag').forEach(b => b.onclick = () => {
-    const set = F[b.dataset.t], v = b.dataset.v, on = b.getAttribute('aria-pressed') === 'true';
-    b.setAttribute('aria-pressed', String(!on)); on ? set.delete(v) : set.add(v);
-    PAG = 1;
-    if (!on && b.dataset.t === 'flag') {
-      const otro = v === 'act' ? 'nuevo' : v === 'nuevo' ? 'act' : null;
-      if (otro && set.has(otro)) { set.delete(otro);
-        document.querySelector(`.tag[data-v="${otro}"]`).setAttribute('aria-pressed','false'); }
-    }
-    render();
+  pintarTags();
+  // Al cambiar A ↔ B main.js vuelve a pintar Creadores solo si está a la vista; si no, se pinta acá, para
+  // que al entrar después las plantillas y las etiquetas ya sean las de la versión elegida.
+  document.addEventListener('radar:diseno', () => { if ($('vBusca').classList.contains('oculto')) render(); });
+  $('bArmarCamp').onclick = armarToggle;
+  // El rango de seguidores (S34, B): desde / hasta, con los atajos Nano, Micro, Macro y Celebrity.
+  const leerRango = () => {
+    const n = el => { const v = parseInt(el.value, 10); return Number.isFinite(v) && v >= 0 ? v : null; };
+    F.segDesde = n($('fSegDesde')); F.segHasta = n($('fSegHasta'));
+    PAG = 1; pintarAtajos(); render();
+  };
+  const ponerRango = (desde, hasta) => {
+    $('fSegDesde').value = desde ?? ''; $('fSegHasta').value = hasta ?? '';
+    sfx('tick'); leerRango();
+  };
+  ['fSegDesde', 'fSegHasta'].forEach(id => {
+    $(id).addEventListener('change', leerRango);
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); leerRango(); } });
   });
   q.addEventListener('input', () => { F.q = q.value.trim(); PAG = 1; renderPronto(); qEscrita = true;
     // con la caja vacía se terminó esa consulta: volver a buscar lo mismo es otra
