@@ -99,6 +99,9 @@ export function fundirPersonas(g) {
       if (v == null || !ww) return; a += v * ww; w += ww; });
     return w ? a / w : null; };
   ['er','likes','coms','score','muj'].forEach(c => { const v = pond(c); p[c] = v; });
+  // Los seguidores de las cuentas de donde salen likes y comentarios (sin las fichas de scouting):
+  // la base de Eng/100 cuando no hay engagement (calculo/plantilla.js). `seg` suma todas.
+  p.seg_med = fu.filter(x => x.likes != null || x.coms != null).reduce((a, x) => a + (x.seg || 0), 0) || null;
   // Si alguna de las plantillas traía un engagement sobre el tope de confiabilidad (una pieza
   // viral), la persona fusionada queda marcada "a revisar": el promedio no la vuelve confiable.
   p.er_dudoso = fu.some(x => x.er != null && x.er > 0.25) ? 1 : 0;

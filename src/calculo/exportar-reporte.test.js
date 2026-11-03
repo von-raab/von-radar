@@ -29,15 +29,15 @@ describe('nombreArchivo', () => {
 
 describe('celda', () => {
   test('un número a la chilena queda como número', () => {
-    expect(celda('1.850.001')).toEqual({ value: 1850001, type: Number, format: '#,##0', align: 'right' });
-    expect(celda('20')).toMatchObject({ value: 20, type: Number });
+    expect(celda('1.850.001', true)).toEqual({ value: 1850001, type: Number, format: '#,##0', align: 'right' });
+    expect(celda('20', true)).toMatchObject({ value: 20, type: Number });
   });
   test('pesos y porcentajes, con sus decimales', () => {
-    expect(celda('$7.772.001')).toEqual({ value: 7772001, type: Number, format: '$#,##0', align: 'right' });
-    expect(celda('$0,35')).toEqual({ value: 0.35, type: Number, format: '$#,##0.00', align: 'right' });
-    expect(celda('35%')).toEqual({ value: 0.35, type: Number, format: '0%', align: 'right' });
-    expect(celda('3,5%')).toEqual({ value: 0.035, type: Number, format: '0.0%', align: 'right' });
-    expect(celda('2,3×')).toEqual({ value: 2.3, type: Number, format: '#,##0.0"×"', align: 'right' });
+    expect(celda('$7.772.001', true)).toEqual({ value: 7772001, type: Number, format: '$#,##0', align: 'right' });
+    expect(celda('$0,35', true)).toEqual({ value: 0.35, type: Number, format: '$#,##0.00', align: 'right' });
+    expect(celda('35%', true)).toEqual({ value: 0.35, type: Number, format: '0%', align: 'right' });
+    expect(celda('3,5%', true)).toEqual({ value: 0.035, type: Number, format: '0.0%', align: 'right' });
+    expect(celda('2,3×', true)).toEqual({ value: 2.3, type: Number, format: '#,##0.0"×"', align: 'right' });
   });
   test('la raya de "sin dato" queda vacía; el texto, como texto', () => {
     expect(celda('—')).toEqual({});
@@ -46,6 +46,10 @@ describe('celda', () => {
     expect(celda('persona_01')).toEqual({ value: 'persona_01' });
     expect(celda('2 Reel', true)).toEqual({ value: '2 Reel', align: 'right' });
     expect(celda('2026-08-01')).toEqual({ value: '2026-08-01' });
+  });
+  test('fuera de una columna de cifras, un identificador con puntos queda como texto', () => {
+    expect(celda('12.345.678')).toEqual({ value: '12.345.678' });
+    expect(celda('12.345.678', true)).toMatchObject({ value: 12345678, type: Number });
   });
 });
 
@@ -83,6 +87,13 @@ describe('filasSheet', () => {
     expect(f).toEqual([[{ value: 'Costos', fontWeight: 'bold', fontSize: 16 }], [], [{ value: 'Los costos están en cero.', wrap: true }]]);
     expect(laminas({ titulo: 'Costos', sub: '', cifras: [], secciones: [{ titulo: '', parrafos: ['Aviso.'] }] })[1])
       .toEqual({ tipo: 'texto', titulo: 'Costos', parrafos: ['Aviso.'] });
+  });
+  test('en una columna que no es de cifras, un teléfono o un RUT con puntos sigue siendo texto', () => {
+    const f = filasSheet({ titulo: 'T', sub: '', cifras: [], secciones: [{ titulo: 'Contactos', parrafos: [],
+      tabla: { cols: ['Creador', 'Teléfono', 'Seguidores'], der: [false, false, true],
+        filas: [['persona_01', '12.345.678', '12.345.678']] } }] });
+    expect(f.at(-1)).toEqual([{ value: 'persona_01' }, { value: '12.345.678' },
+      { value: 12345678, type: Number, format: '#,##0', align: 'right' }]);
   });
   test('sin cifras ni bajada no deja filas de más', () => {
     const f = filasSheet({ titulo: 'Solo', sub: '', cifras: [], secciones: [] });

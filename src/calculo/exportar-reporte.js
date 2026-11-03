@@ -39,14 +39,17 @@ export const nombreArchivo = (titulo, ext) => {
 };
 
 /**
- * Una celda de write-excel-file a partir del texto de una celda del reporte. Los números, los pesos y los
- * porcentajes quedan como número con formato; una raya (sin dato) queda vacía; el resto, texto.
+ * Una celda de write-excel-file a partir del texto de una celda del reporte. En una columna de cifras (`der`,
+ * las que el reporte alinea a la derecha, y las cifras de arriba) los números, los pesos y los porcentajes
+ * quedan como número con formato; en las demás todo queda como texto, para que un teléfono o un RUT con
+ * puntos ("12.345.678") no se vuelva número. Una raya (sin dato) queda vacía.
  * @param {string} texto
- * @param {boolean} [der]  columna numérica: se alinea a la derecha aunque sea texto
+ * @param {boolean} [der]  columna de cifras: se convierte a número y se alinea a la derecha
  */
 export const celda = (texto, der = false) => {
   const t = String(texto ?? '').trim();
   if (SIN_DATO.test(t)) return der ? { align: 'right' } : {};
+  if (!der) return { value: t };
   const m = t.match(/^(\$)?\s*(-?[\d.,]+)\s*(%|x|×)?$/);
   if (m) {
     const n = numero(m[2]);
@@ -59,7 +62,7 @@ export const celda = (texto, der = false) => {
       return { value: n, type: Number, format: `#,##0${decimales}`, align: 'right' };
     }
   }
-  return der ? { value: t, align: 'right' } : { value: t };
+  return { value: t, align: 'right' };
 };
 
 const negrita = (texto, extra = {}) => ({ value: texto, fontWeight: 'bold', ...extra });

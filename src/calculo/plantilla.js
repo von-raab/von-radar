@@ -9,16 +9,20 @@
 
 /**
  * Interacciones promedio (likes + comentarios por publicación) por cada `base` seguidores.
- * Sin likes ni comentarios medidos (una ficha de scouting, con el engagement declarado) sale del
- * engagement de la persona, que es la misma razón: ER × base. Sin seguidores ni ER, null.
- * @param {{seg?: number|null, likes?: number|null, coms?: number|null, er?: number|null}} p
+ * Con engagement (`er`, ponderado por cuenta en una persona con varias redes) es esa razón: ER × base.
+ * Así no se mezclan likes y comentarios promedio por cuenta con `seg`, que suma todas las cuentas
+ * (también las de scouting). Una ficha de scouting trae su ER declarado y sale igual.
+ * Sin ER, las interacciones se dividen por los seguidores de las cuentas medidas (`seg_med`, de
+ * calculo/personas.js; si no viene, `seg`). Sin seguidores ni ER, null.
+ * @param {{seg?: number|null, seg_med?: number|null, likes?: number|null, coms?: number|null, er?: number|null}} p
  * @param {number} base 100 o 1000
  * @returns {number|null}
  */
 export const engPor = (p, base) => {
   if (!p) return null;
-  if (p.likes == null && p.coms == null) return p.er == null ? null : p.er * base;
-  const seg = Number(p.seg) || 0;
+  if (p.er != null && Number.isFinite(Number(p.er))) return Number(p.er) * base;
+  if (p.likes == null && p.coms == null) return null;
+  const seg = Number(p.seg_med !== undefined ? p.seg_med : p.seg) || 0;
   if (seg <= 0) return null;
   return ((p.likes || 0) + (p.coms || 0)) / seg * base;
 };
