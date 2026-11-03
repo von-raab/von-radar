@@ -19,6 +19,7 @@ import { TABLAS_EN_ORDEN } from './tablas.js';
 import { jsonActual } from './fuentes/json-actual.js';
 import { lefty, leerExportFotos } from './fuentes/lefty.js';
 import { cargarFotos } from './fotos-lefty.js';
+import { registrarCorrida } from './bitacora.js';
 
 const FUENTES = { json: jsonActual, lefty };
 
@@ -80,9 +81,20 @@ const importarFotosLefty = async ({ values, env, fabricarBase, salida }) => {
   salida.log(`  export   ${miles(resumen.filas)} filas: ${miles(filas.length)} de Instagram o TikTok con foto, ${miles(resumen.sinFoto)} sin foto, ${miles(resumen.otraRed)} de otra red`);
   salida.log('');
 
+  const inicio = new Date();
+  const base = fabricarBase(url, clave);
   const r = await cargarFotos({
-    filas, base: fabricarBase(url, clave), dryRun, limite, reemplazar: values.reemplazar, log: t => salida.log(`  ${t}`),
+    filas, base, dryRun, limite, reemplazar: values.reemplazar, log: t => salida.log(`  ${t}`),
   });
+  // La bitácora (S33): una fila por corrida, con conteos. Un dry-run no deja rastro.
+  if (!dryRun) {
+    await registrarCorrida(base, {
+      fuente: 'lefty-fotos', inicio, filas: resumen.filas, cuentas: r.calzadas, ok: !r.fallidas,
+      detalle: { calzadas: r.calzadas, sin_calce: r.sinCalce, subidas: r.subidas, saltadas: r.saltadas, fallidas: r.fallidas,
+        personas_sin_foto: r.personasSinFoto, personas_total: r.personasTotal },
+      log: t => salida.log(`  ${t}`),
+    });
+  }
   const lineas = [
     ['calzadas', r.calzadas],
     ['sin calce', r.sinCalce],
