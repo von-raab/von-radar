@@ -282,6 +282,8 @@
   <div class="grid" id="grid"></div>
   <div class="listaw oculto" id="listaw">
     <table class="lst"><thead><tr>
+      <!-- acciones en lote (S43): la casilla de "toda la página", solo en B -->
+      <th class="lsel" hidden><input type="checkbox" id="loteTodos" aria-label="Elegir todos los de esta página"></th>
       <th data-s="u">Creador</th><th>Redes</th><th data-s="seg" class="r">Seguidores</th>
       <th>Categoría</th><th data-s="er" class="r">ER</th><th>Audiencia</th><th>Dónde</th>
       <th data-s="emv" class="r">EMV</th><th>Etiquetas</th>
@@ -292,6 +294,9 @@
     Prueba con otro nombre o suelta una etiqueta.</div>
   <!-- la barra del modo "armar campaña" (S34, B): cuántos van y el botón para crearla -->
   <div class="armarbar" id="armarBarra" hidden role="region" aria-label="Armar campaña"></div>
+  <!-- acciones en lote de la vista de lista (S43, B): el aviso de selección quitada y la barra de los elegidos -->
+  <p class="loteaviso" id="loteAviso" role="status" hidden></p>
+  <div class="lotebar" id="loteBarra" hidden role="region" aria-label="Acciones con los elegidos"></div>
 
   <div class="pie">
     <b>Una plantilla por persona.</b> Si tiene Instagram y TikTok, los dos logos aparecen arriba

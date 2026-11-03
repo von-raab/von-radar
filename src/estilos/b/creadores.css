@@ -765,3 +765,66 @@
 @media (prefers-reduced-motion:reduce){
   :root[data-diseno="b"] #vBusca .fguardbtn svg{transition:none}
 }
+
+/* ============================================================================================
+   S43 · Acciones en lote en la vista de lista (solo en B): una casilla por fila y la de "toda la página" en
+   la cabecera; con alguien elegido, una barra pegada abajo con el número, las tres acciones y "Quitar
+   selección". El panel de campaña o propuesta se abre dentro de la barra, con la lista hacia arriba.
+   ============================================================================================ */
+:root[data-diseno="b"] #vBusca table.lst th.lsel[hidden]{display:none!important}
+:root[data-diseno="b"] #vBusca table.lst :is(th,td).lsel{width:40px;padding:0 4px 0 14px;text-align:left;cursor:pointer}
+:root[data-diseno="b"] #vBusca table.lst .lsel input{appearance:none;-webkit-appearance:none;display:grid;place-items:center;
+  width:18px;height:18px;margin:0;padding:0;border:2px solid var(--b-control);border-radius:3px;background:var(--b-surface);
+  cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+:root[data-diseno="b"] #vBusca table.lst .lsel input:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] #vBusca table.lst .lsel input:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] #vBusca table.lst .lsel input:is(:checked,:indeterminate){background:var(--b-am);border-color:var(--b-am)}
+:root[data-diseno="b"] #vBusca table.lst .lsel input:checked::after{content:"";width:4px;height:8px;margin-top:-2px;
+  border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
+:root[data-diseno="b"] #vBusca table.lst .lsel input:indeterminate::after{content:"";width:8px;height:2px;background:#141413}
+:root[data-diseno="b"] #vBusca table.lst tbody tr.elegida,
+:root[data-diseno="b"] #vBusca table.lst tbody tr.elegida:hover{background:var(--b-am-50)}
+
+/* la barra de los elegidos y el aviso de selección quitada: los dos flotan sobre la lista, abajo */
+:root[data-diseno="b"] #vBusca :is(.lotebar,.loteaviso)[hidden]{display:none!important}
+:root[data-diseno="b"] #vBusca .lotebar.on{display:block!important;position:sticky;bottom:16px;z-index:6;margin:20px 0 0;
+  padding:12px 16px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  box-shadow:var(--b-flota);animation:loteSube .18s ease-out}  /* taste-skill-ignore: flota sobre la lista */
+:root[data-diseno="b"] #vBusca .lotefila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:root[data-diseno="b"] #vBusca .lotebar .n{margin-right:auto;font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .lotebar .n b{font-family:var(--b-titular);font-weight:600;font-size:22px;line-height:1;
+  margin-right:2px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vBusca .lotebar .pbtn{min-height:34px}
+:root[data-diseno="b"] #vBusca .lotebar .pbtn[aria-expanded="true"]{background:var(--b-am-100);border-color:var(--b-am-200);
+  color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] #vBusca .lotebar .lotequitar{border-color:transparent;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .lotebar .lotequitar:hover{border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .lotepanel{margin-top:12px;padding-top:12px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vBusca .lotepanel[hidden]{display:none!important}
+:root[data-diseno="b"] #vBusca .lotetit{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .lotecampo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:root[data-diseno="b"] #vBusca .lotecombo{flex:1 1 280px;min-width:0}
+:root[data-diseno="b"] #vBusca .lotecombo .cbx-in{height:34px}
+/* pegada abajo de la pantalla: la lista se abre hacia arriba */
+:root[data-diseno="b"] #vBusca .lotecombo .cbx-lista{top:auto;bottom:calc(100% + 4px)}
+:root[data-diseno="b"] #vBusca .lotemsg{margin:0;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .lotemsg:not(:empty){margin-top:8px}
+:root[data-diseno="b"] #vBusca .lotemsg[data-tipo="ok"]{color:var(--b-pos)}
+:root[data-diseno="b"] #vBusca .lotemsg[data-tipo="error"]{color:var(--b-neg)}
+:root[data-diseno="b"] #vBusca .loteaviso:not([hidden]){display:block!important;position:sticky;bottom:16px;z-index:6;margin:20px 0 0;
+  padding:12px 16px;font-size:13.5px;background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde);
+  border-radius:var(--b-r-card);box-shadow:var(--b-flota);animation:loteSube .18s ease-out}  /* taste-skill-ignore: flota sobre la lista */
+@keyframes loteSube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+@media (max-width:700px){
+  :root[data-diseno="b"] #vBusca .lotebar .n{flex-basis:100%}
+  :root[data-diseno="b"] #vBusca .lotebar .pbtn{min-height:40px;flex:1 1 calc(50% - 4px);padding:0 8px;font-size:13px;white-space:nowrap}
+  /* sobre el selector A | B, que va abajo a la izquierda */
+  :root[data-diseno="b"] #vBusca :is(.lotebar.on,.loteaviso:not([hidden])){bottom:64px}
+  :root[data-diseno="b"] #vBusca .lotecombo .cbx-in{height:44px;font-size:16px}
+  :root[data-diseno="b"] #vBusca table.lst .lsel input{width:22px;height:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  :root[data-diseno="b"] #vBusca :is(.lotebar,.loteaviso){animation:none}
+  :root[data-diseno="b"] #vBusca table.lst .lsel input{transition:none}
+}
