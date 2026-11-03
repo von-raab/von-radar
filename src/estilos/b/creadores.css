@@ -565,3 +565,71 @@
 :root[data-diseno="b"] .carta .cstats li{gap:4px}
 :root[data-diseno="b"] .carta .cstats li span[data-b]{flex:none;overflow:visible}
 :root[data-diseno="b"] .carta .cstats li span[data-b]::after{font-size:12px}
+
+/* ============================================================================================
+   S34 · Creadores v2 (solo en B): el rango de seguidores, los botones de la barra de resultados,
+   el modo "armar campaña" y las medidas nuevas de la plantilla.
+   ============================================================================================ */
+
+/* ---------- el rango de seguidores: desde / hasta y los atajos con los cortes de la agencia ----------
+   Va bajo las etiquetas, en la misma línea de lectura. Oculto en A (el atributo hidden); B lo muestra. */
+:root[data-diseno="b"] #vBusca .fseg[hidden]{display:flex!important}
+:root[data-diseno="b"] #vBusca .fseg{flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
+:root[data-diseno="b"] #vBusca .fseg .lbl{margin-right:4px;font-size:12.5px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fseg .fcampo{display:inline-flex;align-items:center;gap:6px;margin:0;
+  font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fseg .fcampo input{width:112px;min-height:30px;height:30px;margin:0;padding:0 10px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-size:13px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+:root[data-diseno="b"] #vBusca .fseg .fcampo input::-webkit-outer-spin-button,
+:root[data-diseno="b"] #vBusca .fseg .fcampo input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+:root[data-diseno="b"] #vBusca .fseg .fcampo input:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .fseg .tsep{align-self:stretch;width:1px;margin:4px 6px}
+:root[data-diseno="b"] #vBusca .fseg .tag.quitar{border-color:transparent;color:var(--b-muted)}
+:root[data-diseno="b"] #vBusca .fseg .tag.quitar:hover{border-color:var(--b-text);color:var(--b-text)}
+
+/* ---------- los botones de la barra de resultados ----------
+   "+ Agregar creador" es lo principal de la pantalla (el amarillo lleno va acá); Comparar y Crear campaña,
+   secundarios. Buscar deja de ser amarillo: Enter en la caja hace lo mismo. */
+:root[data-diseno="b"] #vBusca .sbtn{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--b-surface);border-color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .rbar #bAlta{min-height:40px;padding:0 18px;background:var(--b-am);border-color:var(--b-am);
+  color:#141413;font-weight:600;font-size:14px}
+:root[data-diseno="b"] #vBusca .rbar #bAlta:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+:root[data-diseno="b"] #vBusca .rbar #bArmarCamp[hidden]{display:inline-flex!important}
+:root[data-diseno="b"] #vBusca .rbar #bArmarCamp{align-items:center;min-height:34px}
+:root[data-diseno="b"] #vBusca .rbar #bArmarCamp[aria-pressed="true"]{background:var(--b-am-100);border-color:var(--b-am-200);
+  color:var(--b-am-tinta);font-weight:600}
+
+/* ---------- armar campaña desde la búsqueda ----------
+   En modo selección cada tarjeta lleva una casilla arriba a la derecha y el clic la marca; la elegida se
+   tiñe con el tinte pálido. La barra de abajo se pega al borde inferior mientras se baja por la grilla. */
+:root[data-diseno="b"] .celegir{position:absolute;top:12px;right:12px;z-index:2;width:22px;height:22px;padding:0;
+  border:1px solid var(--b-control);border-radius:var(--b-r-chip);background:var(--b-surface);color:#141413;
+  cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1}
+:root[data-diseno="b"] .celegir:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .celegir[aria-checked="true"]{background:var(--b-am);border-color:var(--b-am)}
+:root[data-diseno="b"] .celegir[aria-checked="true"]::after{content:"";width:5px;height:9px;margin-top:-2px;
+  border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
+:root[data-diseno="b"] .celegir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] .item.elegido:has(> .carta){background:var(--b-am-50);border-color:var(--b-am-200)}
+:root[data-diseno="b"] body.armando .item > .carta{cursor:pointer}
+:root[data-diseno="b"] #vBusca .armarbar[hidden]{display:none!important}
+:root[data-diseno="b"] #vBusca .armarbar.on{display:flex!important;position:sticky;bottom:16px;z-index:6;
+  flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 0;padding:12px 16px;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:var(--b-flota)}  /* taste-skill-ignore: flota sobre la grilla */
+:root[data-diseno="b"] #vBusca .armarbar .n{font-family:var(--b-letra);font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .armarbar .n b{font-family:var(--b-titular);font-weight:600;font-size:22px;line-height:1;
+  margin-right:4px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vBusca .armarbar .ayuda{color:var(--b-muted);font-size:13px;margin-right:auto}
+:root[data-diseno="b"] #vBusca .armarbar .pbtn{min-height:36px}
+@media (max-width:700px){
+  :root[data-diseno="b"] #vBusca .armarbar .ayuda{flex-basis:100%;margin-right:0}
+}
+
+/* ---------- las medidas nuevas de la plantilla ----------
+   Cuatro a la izquierda (Eng/100, Eng/1000, Likes collab, Coment. collab) y tres a la derecha: la etiqueta
+   ya viene escrita para B, sin pasarla a minúsculas. */
+:root[data-diseno="b"] .carta .cstats li span[data-b="Eng/100"],
+:root[data-diseno="b"] .carta .cstats li span[data-b="Eng/1000"]{text-transform:none}
+:root[data-diseno="b"] .carta .cstats li[title]{cursor:help}

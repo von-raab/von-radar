@@ -239,3 +239,74 @@ describe('lo que devuelve la carga', () => {
     expect(lineas.every(l => !/ficticia|example\.com/i.test(l))).toBe(true);
   });
 });
+
+describe('la bitácora (S33): una fila en importaciones por corrida', () => {
+  test('una corrida con el fixture sintético deja una fila con sus conteos, y queda registrada', async () => {
+    const base = crearBaseMemoria();
+    const antes = Date.now();
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.registrada).toBe(true);
+    expect(base.corridas).toHaveLength(1);
+    const c = base.corridas[0];
+    expect(c).toMatchObject({ fuente: 'json', ok: true, cuentas: ESPERADO.cuentas });
+    expect(c.filas).toBe(Object.values(ESPERADO).reduce((a, n) => a + n, 0));
+    expect(Date.parse(c.inicio)).toBeGreaterThanOrEqual(antes - 1);
+    expect(Date.parse(c.fin)).toBeGreaterThanOrEqual(Date.parse(c.inicio));
+    expect(c.detalle.plan.personas).toEqual({ json: 1235, crea: 1235, actualiza: 0, igual: 0 });
+    expect(c.detalle.escritas).toBe(Object.values(ESPERADO).reduce((a, n) => a + n, 0));
+    expect(c.detalle.verificacion.personas).toBe(true);
+    // Solo conteos: nada del detalle es texto ni lista de filas.
+    expect(JSON.stringify(c.detalle)).not.toMatch(/sint-|usuario|@/);
+  });
+
+  test('la segunda corrida deja otra fila (0 escritas), y un --dry-run no deja ninguna', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(base.corridas).toHaveLength(0);
+    await importar({ datos: crearFixture(), base });
+    await importar({ datos: crearFixture(), base });
+    expect(base.corridas).toHaveLength(2);
+    expect(base.corridas[1].detalle.escritas).toBe(0);
+    expect(base.corridas[1].ok).toBe(true);
+  });
+
+  test('si la verificación no cuadra, la fila dice ok = false y qué tabla falló', async () => {
+    const base = crearBaseMemoria({ perder: (tabla, fila) => tabla === 'piezas' && fila.link.endsWith('0') });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(false);
+    expect(base.corridas[0].ok).toBe(false);
+    expect(base.corridas[0].detalle.verificacion.piezas).toBe(false);
+  });
+
+  test('si la escritura se corta a mitad, igual queda una fila con ok = false y el tipo del error', async () => {
+    const base = crearBaseMemoria();
+    const insertar = base.insertar.bind(base);
+    base.upsert = async tabla => { if (tabla === 'contactos') throw new TypeError('se cayó la red'); };
+    base.insertar = insertar;
+    await expect(importar({ datos: crearFixture(), base })).rejects.toThrow('se cayó la red');
+    expect(base.corridas).toHaveLength(1);
+    expect(base.corridas[0]).toMatchObject({ ok: false, fuente: 'json' });
+    expect(base.corridas[0].detalle.error).toBe('TypeError');
+  });
+
+  test('si la bitácora no se puede escribir, la carga igual termina bien y avisa', async () => {
+    const base = crearBaseMemoria();
+    const insertar = base.insertar.bind(base);
+    base.insertar = async (tabla, filas) => {
+      if (tabla === 'importaciones') throw new Error('escribir importaciones falló (código 42P01, HTTP 404)');
+      return insertar(tabla, filas);
+    };
+    const avisos = [];
+    const r = await importar({ datos: crearFixture(), base, log: t => avisos.push(t) });
+    expect(r.ok).toBe(true);
+    expect(r.registrada).toBe(false);
+    expect(avisos.some(t => /importaciones: la corrida no quedó registrada \(42P01\)/.test(t))).toBe(true);
+  });
+
+  test('un choque no escribe nada: tampoco deja fila', async () => {
+    const base = crearBaseMemoria();
+    base.tablas.personas.push({ id: 'sint-sc-0000', usuario: 'x', usuario_norm: 'x', origen: 'manual', extra: {} });
+    await importar({ datos: crearFixture(), base });
+    expect(base.corridas).toHaveLength(0);
+  });
+});

@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · Despacho (vDesp), Auditoría (vAudit), Ajustes (vCfg), el acceso (login), la carga, la intro, los diálogos y Kal.AI.
+   Versión B · Despacho (vDesp), Auditoría (vAudit), Eficiencia (vEfic, S33), Ajustes (vCfg), el acceso (login), la carga, la intro, los diálogos y Kal.AI.
    Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
    ============================================================================================ */
 
@@ -137,32 +137,32 @@
 :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campos{gap:16px}
 :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campos label{display:flex;flex-direction:column;gap:6px;min-width:0}
 /* los valores de texto que A pinta como píldora (alcance, categoría, "no reconocida") van como texto */
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .e{padding:0;border:0;border-radius:0;background:none;
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .e{padding:0;border:0;border-radius:0;background:none;
   font-size:13px;font-weight:400;color:var(--b-muted)}
 
-/* ---------- las cifras de arriba (Despacho y Auditoría) ----------
+/* ---------- las cifras de arriba (Despacho, Auditoría y Eficiencia) ----------
    Un solo contenedor partido por líneas de 1 px: la etiqueta gris arriba, la cifra en Barlow y debajo
    la línea que la explica. Cuatro cifras, cuatro columnas; en el celular, dos por dos. */
-:root[data-diseno="b"] :is(#despKpis,#audKpis){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
   margin:0 0 var(--b-gap);overflow:hidden;background:var(--b-surface);border:1px solid var(--b-border);
   border-radius:var(--b-r-card);box-shadow:none}
-:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi{display:flex;flex-direction:column;gap:4px;min-width:0;
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi{display:flex;flex-direction:column;gap:4px;min-width:0;
   padding:16px 20px;background:transparent}
-:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi + .kpi{border-left:1px solid var(--b-border)}
-:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi + .kpi{border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;
   text-transform:none;color:var(--b-muted)}
-:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi b{display:block;font-family:var(--b-titular);font-weight:600;
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi b{display:block;font-family:var(--b-titular);font-weight:600;
   font-size:var(--b-fs-kpi);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--b-text)}
-:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
 /* el JS escribe las etiquetas en minúscula (A las pasaba a mayúsculas): acá van con mayúscula inicial */
-:root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi :is(span,em)::first-letter,
+:root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi :is(span,em)::first-letter,
 :root[data-diseno="b"] #audUso .cf span::first-letter,
 :root[data-diseno="b"] #cfgSalida .cfitem .de::first-letter{text-transform:uppercase}
 @media (max-width:700px){
-  :root[data-diseno="b"] :is(#despKpis,#audKpis){grid-template-columns:repeat(2,minmax(0,1fr))}
-  :root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi{padding:14px 16px}
-  :root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi:nth-child(odd){border-left:0}
-  :root[data-diseno="b"] :is(#despKpis,#audKpis) .kpi:nth-child(n+3){border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis){grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi{padding:14px 16px}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi:nth-child(odd){border-left:0}
+  :root[data-diseno="b"] :is(#despKpis,#audKpis,#efKpis) .kpi:nth-child(n+3){border-top:1px solid var(--b-border)}
 }
 
 /* ---------- las barras (comunas, productos, salud de la base, uso por vista) ----------
@@ -538,4 +538,61 @@
   :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar{width:40px;height:40px}
   :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .pbtn,
   :root[data-diseno="b"] #impArchivo::file-selector-button{min-height:44px}
+}
+
+/* ============================================================================================
+   Eficiencia (S33, solo admin, solo en B)
+   ============================================================================================ */
+/* En la barra lateral, Eficiencia se marca como sección activa igual que Despacho, Auditoría y Ajustes (base.css) */
+@media (min-width:1100px){
+  :root[data-diseno="b"]:has(#vEfic:not(.oculto)) .bsecciones [data-ir-b="efic"]{
+    background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+}
+/* el período y la cifra, a la derecha del título */
+:root[data-diseno="b"] #efControles{grid-template-columns:repeat(2,minmax(0,12rem));gap:12px;margin:0}
+:root[data-diseno="b"] #efControles:empty{display:none}
+:root[data-diseno="b"] #efKpis .nota{grid-column:1 / -1;margin:0;padding:16px 20px;font-size:14px;color:var(--b-muted)}
+:root[data-diseno="b"] #efKpis .nota b{color:var(--b-text)}
+/* las tablas: reglas y alineación, sin bandas; los números a la derecha, los ceros apagados, el total en negrita
+   y la semana actual con el amarillo pálido (es el dato que importa hoy). En pantallas angostas se deslizan. */
+:root[data-diseno="b"] .eftabla{overflow-x:auto;margin:0 -4px;padding:0 4px}
+:root[data-diseno="b"] .eftabla table.lst{min-width:0;width:100%}
+:root[data-diseno="b"] .eftabla th{white-space:nowrap}
+:root[data-diseno="b"] .eftabla td{white-space:nowrap}
+:root[data-diseno="b"] .eftabla td:first-child{white-space:normal;min-width:11rem;overflow-wrap:anywhere}
+:root[data-diseno="b"] .eftabla td:first-child small{display:block;font-size:12px;color:var(--b-muted)}
+:root[data-diseno="b"] .eftabla td.cero{color:var(--b-faint)}
+:root[data-diseno="b"] .eftabla :is(th,td).total{font-weight:600;border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] .eftabla :is(th,td).actual{background:var(--b-am-50)}
+:root[data-diseno="b"] .eftabla th.actual{color:var(--b-am-tinta)}
+:root[data-diseno="b"] .eftabla tfoot td{font-weight:600;border-top:1px solid var(--b-border);border-bottom:0;color:var(--b-text)}
+:root[data-diseno="b"] .eftabla tfoot td:first-child{font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] .eftabla td small{font-size:12px;color:var(--b-muted)}
+/* el estado de cada carga: verde si terminó bien, rojo si falló (color sobre el dato, no sobre el marco) */
+:root[data-diseno="b"] #vEfic .e.efok{color:var(--b-pos)}
+:root[data-diseno="b"] #vEfic .e.efmal{color:var(--b-neg);font-weight:600}
+:root[data-diseno="b"] #efUso > .nota,
+:root[data-diseno="b"] #efCargas > .nota{margin:0;font-size:14px;color:var(--b-muted)}
+:root[data-diseno="b"] #efUso > .nota + .nota,
+:root[data-diseno="b"] #efUso > .eftabla + .nota{margin-top:12px;font-size:12.5px}
+:root[data-diseno="b"] #efCargas code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+/* Recursos: tres cifras partidas por líneas, como las de arriba; el costo de Apify queda marcado y vacío */
+:root[data-diseno="b"] .efrec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;overflow:hidden;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] .efrec .cf{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;
+  background:transparent;border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] .efrec .cf:first-child{border-left:0}
+:root[data-diseno="b"] .efrec .cf span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] .efrec .cf span::first-letter{text-transform:uppercase}
+:root[data-diseno="b"] .efrec .cf b{font-family:var(--b-titular);font-weight:600;font-size:24px;line-height:1.1;
+  font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] .efrec .cf em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] .efrec .cf.pendiente b{color:var(--b-faint)}
+:root[data-diseno="b"] .efrec .cf.pendiente{border-left-style:dashed}
+@media (max-width:700px){
+  :root[data-diseno="b"] #efControles{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] .efrec{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] .efrec .cf{border-left:0}
+  :root[data-diseno="b"] .efrec .cf + .cf{border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] .efrec .cf.pendiente{border-top-style:dashed}
 }

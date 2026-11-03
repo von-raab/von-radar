@@ -34,3 +34,22 @@ Buscar creadores es lo más usado. El equipo pidió filtrar por seguidores, quit
 
 ## Riesgo de conflicto
 Medio con S35 (`carta` y `creadores.css`): S35 va después.
+
+## Notas de ejecución
+
+- Base: `s30-cimientos-v2` (los PR #35 y #38 aún no estaban en `main`); el PR apunta a `diseno-b`.
+- Lo puro quedó en `src/calculo/plantilla.js` (`engPor100`, `engPor1000`, `ultimasPiezas`, `promedioUltimas`) y
+  `rangoTramo` en `calculo/personas.js`, con sus unit tests (0, 3 y 8 piezas). Las piezas llegan en `p.top_posts`
+  (tabla `piezas`, `datos/adaptador.js`); `fundirPersonas` deja hasta 8 por persona, y de esas se toman las 5 más
+  nuevas por fecha.
+- Eng/100 sin likes ni comentarios medidos (ficha de scouting) sale del engagement declarado (ER × 100), que es la
+  misma razón; lleva el asterisco de A cuando está sobre el tope de confiabilidad.
+- Las etiquetas se pintan desde `render()` (`pintarTags`) y solo se reescriben si cambió la versión A/B; al pasar a B
+  con un flag activo, el flag se suelta. Si se cambia A ↔ B con otra vista a la vista, Creadores se repinta igual
+  (listener propio de `radar:diseno`), para que al entrar ya sea la versión elegida.
+- "Buscar" deja de ser amarillo en B: el amarillo lleno de la pantalla pasa a "+ Agregar creador" (Enter en la
+  caja busca igual).
+- La plantilla (carta) no mostraba "Publicaciones"; ese dato sigue en la ficha (`ficha.js`, S35): quitarlo en B
+  deja una celda vacía en el `stgrid`, así que se dejó para S35, que rediseña la ficha.
+- El rango de seguidores vive en `F` (`segDesde`/`segHasta`, null = sin tope) y `filtrar()` lo aplica en las dos
+  versiones; solo B tiene los controles, así que A no cambia.

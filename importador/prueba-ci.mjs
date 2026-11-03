@@ -73,13 +73,20 @@ const ver = nombre => JSON.parse(readFileSync(nombre, 'utf8'));
 /* ---------- contar vacio | contar esperado ---------- */
 const comandoContar = async modo => {
   const c = await contarTodas();
-  console.log(`# conteos: ${lineaDeConteos(c)}`);
+  const corridas = await leer('importaciones', ['fuente', 'filas', 'cuentas', 'ok']);
+  console.log(`# conteos: ${lineaDeConteos(c)} importaciones=${corridas.length}`);
   if (modo === 'vacio') {
     const fila = (await leer('config_equipo'))[0];
     ok(TABLAS_EN_ORDEN.filter(t => t !== 'config_equipo').every(t => c[t] === 0), 'la base está vacía: ninguna tabla del importador tiene filas');
     ok(c.config_equipo === 1 && iguales(fila.bench, {}), 'config_equipo solo tiene su fila única, con el bench vacío');
+    // S33: sin cargas (y tras un --dry-run) la bitácora sigue vacía.
+    ok(corridas.length === 0, 'importaciones está vacía: ninguna corrida registrada (un --dry-run no deja rastro)');
   } else if (modo === 'esperado') {
     for (const t of TABLAS_EN_ORDEN) ok(c[t] === ESPERADO[t], `${t}: ${c[t]} filas en la base, ${ESPERADO[t]} en el fixture`);
+    // S33: cada corrida que escribe (o verifica) deja una fila con sus conteos.
+    const filasFixture = Object.values(ESPERADO).reduce((a, n) => a + n, 0);
+    ok(corridas.length >= 1 && corridas.every(r => r.fuente === 'json' && r.ok === true && r.filas === filasFixture && r.cuentas === ESPERADO.cuentas),
+      `importaciones: ${corridas.length} corridas registradas, todas json, ok, con ${filasFixture} filas y ${ESPERADO.cuentas} cuentas`);
     const personas = await leer('personas', ['id', 'origen']);
     ok(personas.every(p => p.origen === 'import'), 'todas las personas cargadas son de origen import');
   } else {
