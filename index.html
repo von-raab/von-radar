@@ -160,10 +160,14 @@
     <span class="eyebrow">Secciones</span>
     <button class="mit" data-ir="desp"><b>Seguimiento de despacho</b><span>Qué se envió, a quién y a dónde</span></button>
     <button class="mit" data-ir="audit" data-solo-admin><b>Auditoría</b><span>Quién usa la plataforma y cómo</span></button>
+    <!-- Solo en B (S40): Eficiencia también desde aquí, para la barra plegada y el celular. En A no existe. -->
+    <button class="mit" data-ir="efic" data-solo-admin hidden><b>Eficiencia</b><span>Cuánto usa el equipo el Radar</span></button>
     <button class="mit" data-ir="cfg"><b>Ajustes y fórmulas</b><span>Las constantes con las que se calcula todo</span></button>
   </div>
   <div class="mgrupo">
     <span class="eyebrow">Preferencias</span>
+    <!-- Solo en B bajo 1100 px (S40): diseno.js trae acá el selector A | B, para que no flote sobre el contenido -->
+    <div class="mit fila" id="abMenu" hidden><b>Diseño</b></div>
     <button class="mit fila" id="bTema"><b>Tema</b><span class="val" id="temaVal">Automático</span></button>
     <button class="mit fila" id="bSon" aria-pressed="false"><b>Efectos de sonido</b><span class="val" id="sonVal">Apagados</span></button>
     <button class="mit fila" id="bTutM"><b>Tutorial guiado</b><span class="val">Kal.AI te muestra</span></button>

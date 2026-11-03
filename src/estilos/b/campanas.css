@@ -180,15 +180,15 @@
    Crear campaña: un asistente de cuatro pasos. El orden lo dan la posición (uno bajo otro, con una
    línea entre ellos y el mismo borde izquierdo) y el título de cada paso, con su explicación debajo.
    ============================================================================================ */
-/* "Volver a campañas" es la miga de pan: texto, no botón. Debajo, el nombre de la pantalla (el HTML
-   no trae un h1 en esta vista; si se agrega, esta línea deja de pintarse sola). */
+/* "Volver a campañas" es la miga de pan: texto, no botón. Debajo, el nombre de la pantalla. */
 :root[data-diseno="b"] #vCamp .titfila{padding:24px 0 8px}
 :root[data-diseno="b"] #bVolverCamps{min-height:32px;padding:0 8px 0 0;background:transparent;border-color:transparent;
   color:var(--b-muted);font-weight:500}
 :root[data-diseno="b"] #bVolverCamps:hover{background:transparent;border-color:transparent;color:var(--b-text);
   text-decoration:underline;text-underline-offset:3px}
-/* el h1 de la vista va oculto en A (hidden); en B se muestra bajo el botón de volver */
-:root[data-diseno="b"] #vCamp .titfila .tit1[hidden]{display:block;margin-top:10px}
+/* el h1 de la vista va oculto en A (hidden); en B se muestra bajo el botón de volver. radar.css pone [hidden] en
+   display:none!important, así que acá también va con !important (S40: sin él, el título no se veía) */
+:root[data-diseno="b"] #vCamp .titfila .tit1[hidden]{display:block!important;margin-top:10px}
 
 :root[data-diseno="b"] #vCamp .paso{container:paso / inline-size;padding:28px 0 32px}
 :root[data-diseno="b"] #vCamp .ptit{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:36px;

@@ -1,6 +1,6 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi, afterEach } from 'vitest';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from './formato.js';
 
 describe('esc', () => {
@@ -46,6 +46,20 @@ describe('números', () => {
     expect([clp(1234.4), clp(0), clp(null)]).toEqual(['$1.234', '—', '—']);
     expect([clpk(2500000), clpk(15400), clpk(999), clpk(0), clpk(null)])
       .toEqual(['$2,5M', '$15K', '$999', '—', '—']);
+  });
+});
+
+describe('miles de millones (S40: en B, legibles)', () => {
+  const version = diseno => vi.stubGlobal('document', { documentElement: { dataset: diseno ? { diseno } : {} } });
+  afterEach(() => vi.unstubAllGlobals());
+  test('en B, desde mil millones: "mil M" con un decimal, como los millones', () => {
+    version('b');
+    expect([clpk(2085.5e6), clpk(1e9), clpk(999.9e6), kf(1234.5e6), kf(3e9)])
+      .toEqual(['$2,1 mil M', '$1 mil M', '$999,9M', '1,2 mil M', '3 mil M']);
+  });
+  test('en A no cambia nada', () => {
+    version('');
+    expect([clpk(2085.5e6), kf(1234.5e6)]).toEqual(['$2.085,5M', '1.234,5M']);
   });
 });
 

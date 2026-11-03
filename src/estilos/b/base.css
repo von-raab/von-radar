@@ -188,7 +188,19 @@
   :root[data-diseno="b"] .quien{padding:3px}
 }
 
+/* ---------- el selector A | B bajo 1100 px (S40) ----------
+   Flotando abajo a la izquierda tapaba botones (como "Generar" de Costos): en B, bajo 1100 px, diseno.js lo lleva
+   a una fila "Diseño" del menú Más (#abMenu) y lo devuelve a la barra al volver a A o al escritorio. */
+:root[data-diseno="b"] #abMenu{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:default}
+:root[data-diseno="b"] #abMenu:hover{background:transparent}
+:root[data-diseno="b"] #abMenu .abtest{position:static;box-shadow:none}
+:root[data-diseno="b"] #abMenu .abtest .ablbl{display:none}
+:root[data-diseno="b"] #abMenu .abtest button{height:32px;min-width:40px}
+
 /* ---------- el menú Más (flota: lleva sombra) ---------- */
+/* Eficiencia (S40) va hidden en el HTML (en A no existe); en B la ve quien administra, con la barra plegada y bajo
+   1100 px, que es cuando el menú muestra sus secciones */
+:root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="efic"][hidden]{display:block!important}
 :root[data-diseno="b"] .menuw{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
   box-shadow:var(--b-flota);padding:6px}
 :root[data-diseno="b"] .mgrupo .eyebrow{margin:6px 8px 4px;font-size:12px}

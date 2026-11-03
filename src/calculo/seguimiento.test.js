@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana } from './seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
+  cifrasDeCampana } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -107,5 +108,23 @@ describe('pasosIniciales', () => {
   });
   test('sin fechas: hoy y hoy + 3 (cruza meses y años)', () => {
     expect(pasosIniciales({}, '2026-12-30').map(p => p.vence)).toEqual(['2026-12-30', '2027-01-02']);
+  });
+});
+
+describe('cifrasDeCampana (S40: la lista de Campañas y la vista cuentan lo mismo)', () => {
+  const camp = { id: 'c-1', nombre: 'Venus', cliente: 'Cliente X', influencers: 41, activos: 28 };
+  const P = [
+    { id: 'p1', u: 'ana', hist: [{ cid: 'c-1', act: 1, pub: 2, imp: 1000, emv: 5000 }] },
+    { id: 'p2', u: 'beto', hist: [{ cid: 'c-1', act: 0, pub: 0, estado: 'acepto' }] },
+    { id: 'p3', u: 'carla', hist: [{ cid: 'otra', act: 1, pub: 1 }] },
+    { id: 'p4', u: 'dani', hist: [{ c: 'Venus', cli: 'Cliente X', act: 1, pub: 1, imp: 500 }] },
+  ];
+  test('sale de los creadores de la campaña (campana_creadores en p.hist), no del resumen del export', () => {
+    expect(cifrasDeCampana(P, camp)).toEqual(cifrasCampana(creadoresDeCampana(P, camp).map(f => f.h)));
+    expect(cifrasDeCampana(P, camp)).toMatchObject({ invitados: 3, aceptaron: 3, publicaron: 2, piezas: 3,
+      alcance: 1500, emv: 5000 });
+  });
+  test('una campaña recién creada sin invitados guardados cuenta cero, como su vista', () => {
+    expect(cifrasDeCampana(P, { id: 'nueva', nombre: 'Nueva', influencers: 5 })).toMatchObject({ invitados: 0, publicaron: 0 });
   });
 });
