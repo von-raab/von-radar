@@ -69,6 +69,14 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   return errores;
 };
 
+// S45: en B, recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
+// guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va). En A no hay aviso.
+export const recargarAlDia = async (page) => {
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await page.waitForSelector('#copiaAviso', { state: 'hidden', timeout: 20000 });
+};
+
 // Ejecuta fn DENTRO del módulo del Radar y devuelve su resultado. fn no puede cerrar sobre
 // variables del test (se serializa con toString() y se reevalúa en la página): pásalas
 // como args, que deben ser serializables a JSON.

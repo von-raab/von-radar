@@ -272,6 +272,8 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de configuración y de
   preferencias). Lo único que fija es `radar_intro_modo = 'nunca'`, y solo si el test no le dio
   otro valor antes.
+- **Recargar en B (S45):** B abre con la copia local y la carga real llega detrás. Un test en B que recarga para
+  leer lo que guardó usa `recargarAlDia(page)` (`radar.mjs`), que espera a que se vaya el aviso "actualizando…".
 - **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S12):
 
   ```js

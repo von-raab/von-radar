@@ -3,7 +3,7 @@
 // ciudad y los nombres sin cortar. Todo se guarda en campanas.desde/hasta y campanas.extra y sale en el brief
 // copiable. En A nada cambia. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -90,8 +90,7 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
     keywords: ['skincare', `verano ${SUF}`, 'playa'] });
 
   // al recargar, la campaña vuelve con todo (el adaptador vuelca extra en la campaña) y sus keywords se sugieren
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   const leida = await enRadar(page, cod => {
     const c = todasCampanas().find(x => x.id === cod);
     return c && { desde: c.desde, hasta: c.hasta, plataformas: c.plataformas, formatos: c.formatos, keywords: c.keywords };

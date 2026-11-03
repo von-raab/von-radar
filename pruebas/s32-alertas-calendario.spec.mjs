@@ -4,7 +4,7 @@
 // campana_pasos (RLS para miembros). En A nada cambia. Todo lo que se escribe es sintético, con sufijo de esta
 // corrida, y la base es compartida: se cuenta lo de la campaña propia, no el total.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -52,8 +52,7 @@ test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marca
   const pasoId = r.filas[0].id;
 
   // al recargar, los pasos se leen: el banner trae las dos alertas de esta campaña, la del paso primero
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   const banner = page.locator('#hAlertas');
   await expect(banner).toBeVisible();
   await expect(banner.locator('.hal-cab')).toContainText(/\d+ alertas?/);
@@ -88,8 +87,7 @@ test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marca
   const [{ created_by }] = await leerBase(`campanas?select=created_by&id=eq.${q(cod)}`);
   expect(fila.hecho_por).toBe(created_by);
   // al recargar sigue en 1: el paso ya no vuelve
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await expect.poll(() => banner.locator(`.hal-it[data-camp="${cod}"]`).count()).toBe(1);
 
   // "Abrir campaña" lleva a la lista de Campañas con esa campaña a la vista
