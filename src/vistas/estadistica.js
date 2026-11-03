@@ -11,7 +11,8 @@ import { percentilEmp } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { Phi, mediana, logStats, ajusteLineal } from '../calculo/estadistica.js';
 import { B, M, P, CFG, versionP } from '../estado.js';
-import { inventarioHTML } from './home.js';
+import { inventarioHTML, rendimientoHTML } from './home.js';
+import { esB } from '../ui/version.js';
 import { grafico, engancharGraficos } from '../ui/graficos.js';
 
 /* ================= MATEMÁTICA ================= */
@@ -381,6 +382,15 @@ const cerrarNfo = () => { $('nfow').classList.remove('on'); sfx('cerrar'); };
 
 /* ================= LA VISTA ================= */
 export const pintarEst = () => {
+  // Rendimiento (B, S31): "Dónde rinde mejor cada seguidor", que en A sigue en el Home. Si la pestaña quedó
+  // elegida y se vuelve a A, se pasa a la primera pregunta (al cambiar A ↔ B main.js vuelve a llamar acá).
+  $('estSub').textContent = esB()
+    ? 'Tres preguntas comerciales y el rendimiento por categoría y por red, con lo que la agencia ya midió. Nada de esto es por campaña: es la cartera completa.'
+    : 'Tres preguntas comerciales, respondidas con lo que la agencia ya midió. Nada de esto es por campaña: es la cartera completa.';
+  if (EST_MODO === 'rendimiento') {
+    if (esB()) { $('estSalida').innerHTML = `<div class="campana rendimiento">${rendimientoHTML()}</div>`; return; }
+    EST_MODO = 'reparto'; aplicarModo();
+  }
   const fuente = eF(), V = eV(), varId = $('eVar').value;
   const red = $('eRed').value, tramo = aplicaAlModo('eTramo') ? $('eTramo').value : '';
   // Ningún control que el modo no muestra puede pesar en lo que se pinta: igual que el filtro
