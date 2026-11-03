@@ -19,6 +19,10 @@ const crearCampana = async (page, nom) => {
   await page.click('#sug [data-add]');
   await page.fill('#cNom', nom);
   await page.fill('#cCli', 'Cliente S31');
+  // desde S36, en B la fecha de término es obligatoria: la misma que A pone sola (inicio + 30 días)
+  const desde = await page.inputValue('#cDesde');
+  const hasta = new Date(Date.parse(desde) + 30 * 864e5).toISOString().slice(0, 10);
+  await page.fill('#cHasta', hasta);
   await page.click('#bCrear');
   await page.waitForSelector('#flujo .fcab');
   const cod = (await page.textContent('#flujo .cod')).trim();
