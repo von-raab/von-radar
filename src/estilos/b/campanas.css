@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · Campañas (vCamps), Crear campaña (vCamp) y Reportes (vRep).
+   Versión B · Campañas (vCamps), Crear campaña (vCamp), la campaña (vCampana, S38) y Reportes (vRep).
    Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
 
    La pregunta de cada pantalla, y lo que manda en ella:
@@ -560,6 +560,157 @@
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::after{content:none}
   :root[data-diseno="b"] #selBody .htab.invb .canje{width:140px;text-align:left}
 }
+
+/* ============================================================================================
+   La campaña (vCampana, S38): la vista tipo Lefty que se abre al crear una campaña o desde la lista.
+   ¿Cómo va esta campaña?  Manda la tabla de creadores con su estado; arriba, el nombre y una franja de seis
+   cifras en un solo marco; al final, las tareas a mano con su fecha.
+   ============================================================================================ */
+:root[data-diseno="b"] #vCampana > main{padding-top:24px;animation:none}
+:root[data-diseno="b"] #vCampana .cv-volver{min-height:32px;padding:0 8px 0 0;background:transparent;border:0;
+  font-family:var(--b-letra);font-size:14px;font-weight:500;color:var(--b-muted);cursor:pointer}
+:root[data-diseno="b"] #vCampana .cv-volver:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #vCampana .aviso-guardado{margin:12px 0 0;padding:10px 14px;background:var(--b-neg-bg);
+  border-radius:var(--b-r-card);color:var(--b-neg-ink);font-size:13.5px;line-height:1.5}
+
+/* la cabecera: el nombre con su estado, debajo cliente · fechas · plataformas, y formatos y keywords;
+   a la derecha el código y lo que se copia */
+:root[data-diseno="b"] #vCampana .cv-cab{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 32px;margin:12px 0 24px}
+:root[data-diseno="b"] #vCampana .cv-id{flex:1 1 420px;min-width:0}
+:root[data-diseno="b"] #vCampana .cv-titulo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+:root[data-diseno="b"] #vCampana .cv-titulo .tit1{margin:0;overflow-wrap:anywhere}
+:root[data-diseno="b"] #vCampana .cv-titulo .tit1:focus{outline:none}
+:root[data-diseno="b"] #vCampana .cv-est{flex:none;padding:2px 7px;border-radius:var(--b-r-chip);font-size:12px;font-weight:500;
+  line-height:18px;white-space:nowrap;background:var(--b-active);color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-est.en_curso{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] #vCampana .cv-est.borrador{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vCampana .cv-sub{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-brief{display:flex;flex-wrap:wrap;gap:8px 32px;margin:14px 0 0}
+:root[data-diseno="b"] #vCampana .cv-brief div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+:root[data-diseno="b"] #vCampana .cv-brief dt{font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-brief dd{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+:root[data-diseno="b"] #vCampana .cv-chip{flex:none;padding:2px 8px;border-radius:var(--b-r-chip);background:var(--b-raised);
+  font-size:12.5px;line-height:20px;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] #vCampana .cv-nada{color:var(--b-faint)}
+:root[data-diseno="b"] #vCampana .cv-brief .cv-nada{font-size:12.5px;line-height:24px}
+:root[data-diseno="b"] #vCampana .cv-acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+:root[data-diseno="b"] #vCampana .cod{padding:3px 8px;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace; /* taste-skill-ignore: identificador, no texto */
+  font-size:12.5px;color:var(--b-muted);background:var(--b-raised);border-radius:var(--b-r-chip);overflow-wrap:anywhere}
+
+/* las seis cifras: un solo marco dividido por líneas, la etiqueta gris arriba y la cifra debajo */
+:root[data-diseno="b"] #vCampana .cv-cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin:0 0 32px;
+  background:var(--b-border);border:1px solid var(--b-border);border-radius:var(--b-r-card);overflow:hidden}
+:root[data-diseno="b"] #vCampana .cv-cifra{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--b-surface)}
+:root[data-diseno="b"] #vCampana .cv-cifra span{font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-cifra b{font-family:var(--b-titular);font-weight:600;font-size:26px;line-height:1.1;
+  font-variant-numeric:tabular-nums;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] #vCampana .cv-cifra small{font-family:var(--b-letra);font-size:13px;font-weight:400;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-raya{font-style:normal;font-size:18px;color:var(--b-faint)}
+@media (max-width:900px){:root[data-diseno="b"] #vCampana .cv-cifras{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){:root[data-diseno="b"] #vCampana .cv-cifras{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* los bloques: el título con su cuenta al lado, y la tabla o la lista en un marco */
+:root[data-diseno="b"] #vCampana .cv-bloque{margin:0 0 32px}
+:root[data-diseno="b"] #vCampana .cv-bcab{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+:root[data-diseno="b"] #vCampana .cv-bcab h2{margin:0;font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-bcab span{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-vacia{margin:0;padding:12px 16px;border:1px dashed var(--b-control);border-radius:var(--b-r-card);
+  font-size:13.5px;line-height:1.55;color:var(--b-muted)}
+
+/* la tabla de creadores: el nombre se lleva el ancho; el estado es una casilla del color de su estado */
+:root[data-diseno="b"] #vCampana .cv-tabla{overflow-x:auto;background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vCampana .cvt{width:100%;min-width:720px}
+:root[data-diseno="b"] #vCampana .cvt th:first-child{width:30%}
+:root[data-diseno="b"] #vCampana .cvt :is(th,td):first-child{padding-left:16px}
+:root[data-diseno="b"] #vCampana .cvt :is(th,td):last-child{padding-right:16px}
+:root[data-diseno="b"] #vCampana .cvt td{vertical-align:middle;padding-top:8px;padding-bottom:8px}
+:root[data-diseno="b"] #vCampana .cvt tbody tr:last-child td{border-bottom:0}
+:root[data-diseno="b"] #vCampana .cvt .abrir{font-weight:600;color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] #vCampana .cvt .abrir:hover{text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #vCampana .cvt .abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+:root[data-diseno="b"] #vCampana .cvt .dato{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cvt .cv-pz{font-size:13px;white-space:nowrap}
+:root[data-diseno="b"] #vCampana .cv-redes{display:flex;flex-wrap:wrap;gap:4px 12px}
+:root[data-diseno="b"] #vCampana .cv-red{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+:root[data-diseno="b"] #vCampana .cv-red .redlogo{width:14px;height:14px}
+:root[data-diseno="b"] #vCampana .cv-estado{min-height:30px;padding:0 26px 0 10px;border:1px solid transparent;
+  border-radius:var(--b-r-control);font-family:var(--b-letra);font-size:13px;font-weight:500;cursor:pointer;
+  background-color:var(--b-active);color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-estado.acepto{background-color:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vCampana .cv-estado.publico{background-color:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] #vCampana .cv-estado:hover{border-color:var(--b-control)}
+:root[data-diseno="b"] #vCampana .cv-estado:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vCampana .cv-estado{transition:background-color .16s ease,color .16s ease}
+}
+
+/* las tareas a mano: la casilla y el texto a la izquierda, la fecha a la derecha; la vencida, en rojo */
+:root[data-diseno="b"] #vCampana .cv-tareas{margin:0;padding:0;list-style:none;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vCampana .cv-tareas li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:4px 16px;min-height:45px;padding:6px 16px;border-bottom:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vCampana .cv-tareas li:last-child{border-bottom:0}
+:root[data-diseno="b"] #vCampana .cv-tareas label{display:inline-flex;align-items:center;gap:10px;font-size:14px;
+  color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] #vCampana .cv-tareas input{width:16px;height:16px;margin:0;accent-color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-tareas li.hecha label span{color:var(--b-muted);text-decoration:line-through}
+:root[data-diseno="b"] #vCampana .cv-vence{font-size:13px;color:var(--b-muted);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCampana .cv-tareas li.vencida .cv-vence{color:var(--b-neg);font-weight:500}
+
+/* en el celular cada creador es una tarjeta: el nombre y el estado arriba; piezas, redes y resultados abajo */
+@media (max-width:640px){
+  :root[data-diseno="b"] #vCampana .cv-acc{justify-content:flex-start}
+  :root[data-diseno="b"] #vCampana .cvt{display:block;min-width:0}
+  :root[data-diseno="b"] #vCampana .cvt thead{display:none}
+  :root[data-diseno="b"] #vCampana .cvt tbody{display:block}
+  :root[data-diseno="b"] #vCampana .cvt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px 16px;
+    border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #vCampana .cvt tr:last-child{border-bottom:0}
+  :root[data-diseno="b"] #vCampana .cvt td{display:block;padding:0!important;border:0;text-align:left}
+  :root[data-diseno="b"] #vCampana .cvt td:nth-child(2){justify-self:end}
+  :root[data-diseno="b"] #vCampana .cvt td:nth-child(n+3){font-size:12.5px;color:var(--b-muted)}
+  :root[data-diseno="b"] #vCampana .cvt td:nth-child(5)::before{content:"Impresiones "}
+  :root[data-diseno="b"] #vCampana .cvt td:nth-child(6)::before{content:"EMV "}
+}
+
+/* ---------- "Armando tu campaña…" (S38) ----------
+   Una tarjeta al centro sobre el fondo de la app mientras se guarda: el nombre, las iniciales de los invitados
+   que van entrando (escalonadas, 70 ms) y tres líneas que se marcan cuando cada guardado termina. Solo opacidad
+   y transformación; con prefers-reduced-motion no se mueve nada y todo está a la vista desde el principio. */
+:root[data-diseno="b"] #armando{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;
+  background:var(--b-ground);cursor:default}
+:root[data-diseno="b"] #armando[hidden]{display:none}
+:root[data-diseno="b"] #armando .arm-caja{width:min(440px,100%);padding:28px 28px 24px;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #armando .arm-tit{margin:0;font-family:var(--b-titular);font-weight:600;font-size:28px;line-height:1.1;color:var(--b-text)}
+:root[data-diseno="b"] #armando .arm-nom{margin:6px 0 0;font-size:14px;color:var(--b-muted);overflow-wrap:anywhere}
+:root[data-diseno="b"] #armando .arm-gente{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}
+:root[data-diseno="b"] #armando .av.trchip,
+:root[data-diseno="b"] #armando .arm-mas{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%;
+  font-family:var(--b-letra);font-weight:600;font-size:12.5px;line-height:1;letter-spacing:0;text-transform:none;
+  background:var(--b-active);color:var(--b-text)}
+:root[data-diseno="b"] #armando .av.trchip.oro{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #armando .av.trchip.elite{background:var(--b-surface);border:1.5px solid var(--b-text)}
+:root[data-diseno="b"] #armando .arm-mas{background:transparent;color:var(--b-muted)}
+:root[data-diseno="b"] #armando .arm-lineas{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+:root[data-diseno="b"] #armando .arm-lineas li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--b-muted)}
+/* cada línea parte con un círculo vacío; cuando su guardado termina, el aro se vuelve verde y grueso */
+:root[data-diseno="b"] #armando .arm-lineas li::before{content:"";width:16px;height:16px;flex:none;box-sizing:border-box;
+  border:1.5px solid var(--b-control);border-radius:50%}
+:root[data-diseno="b"] #armando .arm-lineas li.ok{color:var(--b-text)}
+:root[data-diseno="b"] #armando .arm-lineas li.ok::before{border:5px solid var(--b-pos);background:var(--b-surface)}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #armando:not([hidden]) .arm-caja{animation:arm-entra .28s cubic-bezier(.2,.7,.2,1) both}
+  :root[data-diseno="b"] #armando .arm-gente > *{animation:arm-entra .32s cubic-bezier(.2,.7,.2,1) both;
+    animation-delay:calc(120ms + var(--i) * 70ms)}
+  :root[data-diseno="b"] #armando .arm-lineas li::before{transition:background-color .2s ease,border-color .2s ease}
+  :root[data-diseno="b"] #armando .arm-lineas li.ok::before{animation:arm-marca .3s cubic-bezier(.2,.7,.2,1)}
+}
+@keyframes arm-entra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes arm-marca{from{transform:scale(.6)}to{transform:none}}
 
 /* ============================================================================================
    Reportes

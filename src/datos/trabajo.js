@@ -208,6 +208,25 @@ export const crearCampanaCreadores = async filas => {
   }))).select('campana_id, persona_id'));
 };
 
+/**
+ * El estado de un creador en una campaña (S38, solo en B): invitado, aceptó o publicó, en
+ * `campana_creadores.extra.estado`. Lee el `extra` de la fila y lo vuelve a escribir con el estado nuevo, sin
+ * tocar lo demás (redes a seguir, piezas por formato, canje). `personaIds` son los ids de la persona (una
+ * persona fundida tiene más de una plantilla: la fila puede estar a nombre de cualquiera). Devuelve la fila.
+ * @param {string} campanaId
+ * @param {string[]} personaIds
+ * @param {'invitado' | 'acepto' | 'publico'} estado
+ * @returns {Promise<{campana_id: string, persona_id: string, extra: Record<string, any>}>}
+ */
+export const guardarEstadoCreador = async (campanaId, personaIds, estado) => {
+  const [fila] = alMenosUna(await pedir(supabase.from('campana_creadores').select('persona_id, extra')
+    .eq('campana_id', campanaId).in('persona_id', personaIds).limit(1)));
+  const filas = alMenosUna(await pedir(supabase.from('campana_creadores')
+    .update({ extra: { ...(fila.extra || {}), estado } })
+    .eq('campana_id', campanaId).eq('persona_id', fila.persona_id).select('campana_id, persona_id, extra')));
+  return filas[0];
+};
+
 /* ---------- propuestas ---------- */
 
 const COLUMNAS_PROPUESTA = 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by';

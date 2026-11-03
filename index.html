@@ -312,6 +312,11 @@
   <div class="pie" id="pieCamps"></div>
 </main></div>
 
+<!-- ============ VISTA CAMPAÑA (S38, solo en B) ============ -->
+<!-- La campaña tipo Lefty: cabecera, cifras, tabla de creadores con su estado y tareas a mano. La pinta
+     pintarCampana() (vistas/campana.js); en A no se llega acá. -->
+<div id="vCampana" class="oculto"><main><div id="cvCuerpo"></div></main></div>
+
 <!-- ============ VISTA CREAR CAMPAÑA ============ -->
 <div id="vCamp" class="oculto"><main>
   <div class="titfila">
@@ -702,6 +707,9 @@
   </div>
   <button class="isaltar" id="iSaltar">Entrar ahora</button>
 </div>
+<!-- S38 (B): "Armando tu campaña…" mientras se guarda una campaña nueva (ponerEnMarcha, vistas/campana.js) -->
+<div class="armando" id="armando" role="status" aria-live="polite" hidden></div>
+
 <div class="loader" id="loader" role="status" aria-live="polite">
   <div class="lbox">
     <div class="lvr">VR</div>

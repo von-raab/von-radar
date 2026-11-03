@@ -67,15 +67,15 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
   await page.fill('#cCli', 'Cliente S36');
   await page.click('#sug [data-add]');
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
   await expect(page.locator('#briefAviso')).toBeHidden();
-  const cod = await page.locator('#flujo .cod').textContent();
-  await expect(page.locator('#flujo .fcab .sub')).toContainText('2 de noviembre al 30 de noviembre');
-  await expect(page.locator('#flujo .fcab .sub')).toContainText('Instagram y YouTube');
+  const cod = await page.locator('#cvCod').textContent();
+  await expect(page.locator('#vCampana .cv-sub')).toContainText('2 de noviembre al 30 de noviembre');
+  await expect(page.locator('#vCampana .cv-sub')).toContainText('Instagram y YouTube');
 
   // el brief copiable trae el periodo, las plataformas, los formatos y las keywords
   await page.evaluate(() => { window.__copiado = ''; navigator.clipboard.writeText = async t => { window.__copiado = t; }; });
-  await page.click('#fCopyB');
+  await page.click('#cvBrief');
   const brief = await page.evaluate(() => window.__copiado);
   expect(brief).toContain('Periodo de tracking: 2 de noviembre al 30 de noviembre (2026-11-02 al 2026-11-30)');
   expect(brief).toContain('Plataformas: Instagram y YouTube');

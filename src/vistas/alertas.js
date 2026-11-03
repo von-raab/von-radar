@@ -7,7 +7,7 @@
 // desplegable, la pestaña y el mes a la vista) y el DOM. pintarHome y pintarCamps llaman a lo de acá, y esB()
 // decide al pintar: en A todo queda vacío y oculto. Los pasos manuales (campana_pasos) se leen aparte de
 // la carga inicial: si la lectura falla (la migración no está aplicada, sin red) el Home sigue, sin alertas
-// de pasos. S38 los crea con crearPasos (datos/trabajo.js) al poner en marcha una campaña.
+// de pasos. S38 los crea con crearPasos (datos/trabajo.js) al poner en marcha una campaña y los suma con sumarPasos.
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
@@ -37,10 +37,19 @@ export const alertasActuales = () => alertasDe({ campanas: todasCampanas(), paso
 /** Los pasos leídos (los E2E los miran por el puente). */
 export const pasosLeidos = () => PASOS;
 
-// Vuelve a pintar lo que esté a la vista (el banner del Home y el calendario de Campañas).
-const repintar = () => {
+// Vuelve a pintar lo que esté a la vista (el banner del Home y el calendario de Campañas). S38: avisa con
+// `radar:pasos` para que la vista de campaña (vistas/campana.js) repinte sus tareas a mano.
+export const repintarAlertas = () => {
   if ($('hAlertas')) pintarAlertas();
   if ($('cpsCalendario')) pintarCalendarioCamps();
+  document.dispatchEvent(new CustomEvent('radar:pasos'));
+};
+const repintar = repintarAlertas;
+
+/** Suma los pasos recién creados (S38, al poner en marcha una campaña) sin volver a leer la base. @param {any[]} filas */
+export const sumarPasos = filas => {
+  PASOS.push(...filas.filter(f => !PASOS.some(x => x.id === f.id)));
+  repintar();
 };
 
 /**

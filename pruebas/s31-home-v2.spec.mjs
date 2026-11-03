@@ -20,8 +20,8 @@ const crearCampana = async (page, nom) => {
   await page.fill('#cNom', nom);
   await page.fill('#cCli', 'Cliente S31');
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
-  const cod = (await page.textContent('#flujo .cod')).trim();
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
+  const cod = (await page.textContent('#cvCod')).trim();
   await enRadar(page, () => guardadosPendientes());
   return cod;
 };

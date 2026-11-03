@@ -115,10 +115,10 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
   await page.fill('#cNom', `Invitados ${SUF}`);
   await page.fill('#cCli', 'Cliente S37');
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
-  const cod = await page.locator('#flujo .cod').textContent();
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
+  const cod = await page.locator('#cvCod').textContent();
   await page.evaluate(() => { window.__copiado = ''; navigator.clipboard.writeText = async t => { window.__copiado = t; }; });
-  await page.click('#fCopyB');
+  await page.click('#cvBrief');
   const brief = await page.evaluate(() => window.__copiado);
   expect(brief).toContain('1 Reel + 2 Story');
   expect(brief).toContain('canje $120.000');
