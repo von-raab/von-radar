@@ -47,6 +47,16 @@ const corteTramo = s => s >= 1e6 ? 'Celebrity' : s >= 1e5 ? 'Macro' : s >= 1e4 ?
  * @returns {Tramo}
  */
 export const tramoDe = f => corteTramo(f || 0);
+/**
+ * El rango de seguidores de un tramo, con los mismos cortes de tramoDe: `desde` y `hasta` incluidos,
+ * y `hasta` null en Celebrity (sin techo). Lo usa el filtro de seguidores de Creadores (S34).
+ * @param {Tramo} t
+ * @returns {{desde: number, hasta: number|null}}
+ */
+export const rangoTramo = t => t === 'Celebrity' ? {desde: 1e6, hasta: null}
+  : t === 'Macro' ? {desde: 1e5, hasta: 1e6 - 1}
+  : t === 'Micro' ? {desde: 1e4, hasta: 1e5 - 1}
+  : {desde: 0, hasta: 1e4 - 1};
 
 /* Una persona, una plantilla.
    Lefty entrega un MetaId distinto por red, así que alguien con Instagram y TikTok
