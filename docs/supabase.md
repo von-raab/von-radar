@@ -69,6 +69,7 @@ esquema que no se expone en la Data API.
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
+| `errores_cliente` (S48: errores de la app, ya limpios) | nada | registra los suyos (solo las columnas del error; `user_id` y `creado` los pone la base); no lee | registra y lee todo; nadie edita ni borra. Tope de 100 por persona y hora |
 | `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base) |
 | Storage `fotos` (privado, ≤ 512 KB, webp/jpeg) | nada | ve, sube, reemplaza y borra en `personas/` | igual que equipo |
 
