@@ -38,11 +38,14 @@ begin
     '^' || blancos || '+|' || blancos || '+$', '', 'g')), '^@+', ''), '/+$', '');
   new.extra := coalesce(new.extra, '{}'::jsonb);
 
-  -- corregir el usuario de una cuenta es solo de un admin (el importador entra como service_role)
-  if tg_op = 'UPDATE' and current_user = 'authenticated'
-     and new.usuario is distinct from old.usuario
-     and (select private.rol_actual()) is distinct from 'admin' then
-    raise exception 'solo un admin corrige el usuario de una cuenta' using errcode = '42501';
+  -- corregir el usuario de una cuenta es solo de un admin. Va anidado: el importador (service_role) no tiene
+  -- USAGE en `private` y la expresión con rol_actual() solo se prepara si se llega a ella.
+  if tg_op = 'UPDATE' and current_user = 'authenticated' then
+    if new.usuario is distinct from old.usuario then
+      if (select private.rol_actual()) is distinct from 'admin' then
+        raise exception 'solo un admin corrige el usuario de una cuenta' using errcode = '42501';
+      end if;
+    end if;
   end if;
 
   if tg_op = 'INSERT' then
