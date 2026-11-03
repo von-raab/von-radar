@@ -27,12 +27,13 @@ jobs:
   respaldo:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+    # Los secretos van solo a los pasos que los usan (no a la instalación del cliente de Postgres).
     steps:
       - name: ¿Están los secretos?
         id: secretos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
         run: |
           faltan=""
           [ -n "${SUPABASE_DB_URL:-}" ] || faltan="$faltan SUPABASE_DB_URL"
@@ -47,6 +48,9 @@ jobs:
       # La contraseña dentro de la URL también se tapa sola (el secreto entero ya lo tapa GitHub, sus partes no).
       - name: Tapar la contraseña en el log
         if: steps.secretos.outputs.listo == 'si'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
         run: |
           clave="$(printf '%s' "$SUPABASE_DB_URL" | sed -nE 's#^[a-z]+://[^:/@]+:([^@]+)@.*#\1#p')"
           if [ -n "$clave" ]; then echo "::add-mask::$clave"; fi
@@ -64,6 +68,9 @@ jobs:
 
       - name: Volcar y cifrar (sin dejar nada sin cifrar)
         if: steps.secretos.outputs.listo == 'si'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
         run: |
           set -euo pipefail
           umask 077
@@ -80,6 +87,9 @@ jobs:
       # Descifra a una tubería y solo cuenta: que el archivo se abre con la frase y trae un volcado de verdad.
       - name: Verificar que se descifra (solo conteos)
         if: steps.secretos.outputs.listo == 'si'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
         run: |
           set -euo pipefail
           entradas="$(gpg --batch --quiet --pinentry-mode loopback --decrypt \

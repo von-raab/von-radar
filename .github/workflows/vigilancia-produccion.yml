@@ -30,14 +30,16 @@ jobs:
     permissions:
       contents: read
       issues: write
-    env:
-      RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
-      VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
-      VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
-      VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
+    # Los secretos van solo a los pasos que los usan, nunca a npm ci (los scripts de instalación de las
+    # dependencias no los ven).
     steps:
       - name: ¿Están los secretos?
         id: secretos
+        env:
+          RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
+          VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
+          VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
         run: |
           faltan=""
           for n in RADAR_PROD_URL VIGIA_USUARIO VIGIA_CLAVE; do
@@ -74,6 +76,10 @@ jobs:
         id: vigia
         if: steps.secretos.outputs.listo == 'si'
         env:
+          RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
+          VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
+          VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
           VIGIA_RESULTADO: ${{ runner.temp }}/vigia.json
         run: npx playwright test -c pruebas/vigia/playwright.vigia.config.mjs
 

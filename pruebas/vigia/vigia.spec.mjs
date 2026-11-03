@@ -80,7 +80,8 @@ test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de
         await violaciones();
         for (const v of VISTAS) {
           vista = v.nombre;
-          await page.click(v.boton);
+          try { await page.click(v.boton, { timeout: 15_000 }); }
+          catch { fallo('vista', 'no se pudo abrir desde el menú'); continue; }
           if (await esperar(v.visible, 30, 'no se mostró en 30 s') && v.listo) {
             await esperar(v.listo, 30, 'se mostró pero sin contenido en 30 s');
           }
