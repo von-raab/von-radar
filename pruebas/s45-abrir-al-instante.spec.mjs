@@ -1,0 +1,134 @@
+// S45, abrir al instante (solo en B): con una copia local (IndexedDB) del mismo usuario y de menos de 7 días, el
+// Radar abre al tiro con ella, marcado "Datos de hace X · actualizando…", y la carga real corre detrás. La copia
+// nunca tiene datos de contacto (contactos, despachos ni ediciones de RUT, teléfono, dirección o correo): llegan
+// con la carga real. Salir la borra. En A no se crea copia.
+// Los tests miran conteos y nombres de tablas, nunca valores de contacto.
+import { test, expect } from '@playwright/test';
+import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
+import { CLAVE_SEMILLA, USUARIOS, idDe, leerBase } from './sesiones.mjs';
+
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+
+// Lo que hay en la copia, dicho en conteos. null si no hay base o no hay copia.
+const copiaLocal = page => page.evaluate(() => new Promise(ok => {
+  indexedDB.databases().then(lista => {
+    if (!lista.some(d => d.name === 'radar-copia')) return ok(null);
+    const q = indexedDB.open('radar-copia');
+    q.onsuccess = () => {
+      const bd = q.result;
+      if (!bd.objectStoreNames.contains('copia')) { bd.close(); return ok(null); }
+      const g = bd.transaction('copia').objectStore('copia').get('ultima');
+      g.onsuccess = () => {
+        const c = g.result; bd.close();
+        if (!c) return ok(null);
+        const personales = ['rut', 'telefono', 'direccion', 'email'];
+        ok({
+          esquema: c.esquema, user_id: c.user_id,
+          filas: Object.fromEntries(Object.entries(c.filas).map(([t, l]) => [t, l.length])),
+          edicionesPersonales: (c.filas.ediciones || []).filter(e => personales.includes(e.campo)).length,
+        });
+      };
+      g.onerror = () => { bd.close(); ok(null); };
+    };
+    q.onerror = () => ok(null);
+  });
+}));
+const hayBase = page => page.evaluate(async () => (await indexedDB.databases()).some(d => d.name === 'radar-copia'));
+// Cuántas personas en memoria tienen algún dato de contacto (solo el conteo).
+const conContacto = page => enRadar(page, () =>
+  P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
+
+test('en B, la segunda entrada abre con la copia (sin contactos) y después se actualiza sin perder el lugar', async ({ page }) => {
+  const contactosBase = await leerBase('contactos?select=persona_id', { contar: true });
+  expect(contactosBase).toBeGreaterThan(0);
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await expect(page.locator('#copiaAviso')).toBeHidden();   // la primera entrada es la carga de siempre
+
+  // la copia queda guardada, del usuario que entró y sin ningún dato de contacto
+  await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
+  const copia = await copiaLocal(page);
+  expect(copia.esquema).toBe(1);
+  expect(copia.user_id).toBe(idDe('equipo'));
+  expect(copia.filas.contactos).toBe(0);
+  expect(copia.filas.despachos).toBe(0);
+  expect(copia.edicionesPersonales).toBe(0);
+  const personas = await enRadar(page, () => P.length);
+  expect(await conContacto(page)).toBeGreaterThan(0);
+
+  // segunda entrada: la carga real se queda esperando en `contactos` hasta que el test la suelta
+  let soltar;
+  const suelta = new Promise(r => { soltar = r; });
+  await page.route(/\/rest\/v1\/contactos/, async route => { await suelta; await route.continue(); });
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await expect(page.locator('#copiaAviso')).toBeVisible();
+  await expect(page.locator('#copiaAvisoTxt')).toHaveText(/^Datos de hace .+ · actualizando…$/);
+  expect(await enRadar(page, () => P.length)).toBe(personas);
+  expect(await conContacto(page)).toBe(0);                 // los contactos no vienen de la copia
+
+  // se cambia de vista mientras tanto: al llegar la carga, la vista se repinta ahí mismo
+  await page.click('#navCamps');
+  await page.waitForSelector('#vCamps:not(.oculto)');
+  soltar();
+  await expect(page.locator('#copiaAviso')).toBeHidden({ timeout: 15000 });
+  await expect(page.locator('#vCamps')).toBeVisible();
+  await expect(page.locator('#vHome')).toBeHidden();
+  expect(await conContacto(page)).toBeGreaterThan(0);      // llegaron de la base
+  expect(await enRadar(page, () => P.length)).toBe(personas);
+  expect(await enRadar(page, () => PID.size)).toBe(personas);
+  // la copia sigue sin contactos después de actualizarse
+  const despues = await copiaLocal(page);
+  expect(despues.filas.contactos).toBe(0);
+  expect(despues.edicionesPersonales).toBe(0);
+  expect(errores).toEqual([]);
+});
+
+test('en B, si la carga de fondo falla, se queda con la copia y ofrece reintentar', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
+  let fallar = true;
+  await page.route(/\/rest\/v1\/piezas/, route => (fallar ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await expect(page.locator('#copiaAvisoTxt')).toHaveText(/no se pudieron actualizar/);
+  await expect(page.locator('#copiaReintentar')).toBeVisible();
+  fallar = false;
+  await page.click('#copiaReintentar');
+  await expect(page.locator('#copiaAviso')).toBeHidden({ timeout: 15000 });
+  expect(await conContacto(page)).toBeGreaterThan(0);
+  // la carga fallida avisa en la consola (500 de la base); nada más
+  expect(errores.filter(e => !/500/.test(e))).toEqual([]);
+});
+
+test('en B, Salir borra la copia local', async ({ page }) => {
+  // Con una sesión propia (entrar por la pantalla): Salir cierra la sesión y no debe tocar la de los otros tests.
+  const errores = [];
+  await bloquearRedExterna(page, errores);
+  page.on('pageerror', (err) => errores.push(String(err)));
+  await enB(page);
+  await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
+  await page.goto('/');
+  await page.fill('#accEmail', USUARIOS.equipo);
+  await page.fill('#accClave', CLAVE_SEMILLA);
+  await page.click('#accEntrarBtn');
+  await page.waitForSelector('#hKpis .hk');
+  await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
+
+  await page.click('#quien');
+  await page.click('#bSalir');
+  await expect(page.locator('#accEntrar')).toBeVisible();
+  expect(await hayBase(page)).toBe(false);
+  expect(errores).toEqual([]);
+});
+
+test('en A no se crea copia local', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
+  // la copia de B se guarda sin espera al abrir: se le da tiempo de sobra para que aparezca si fuera a aparecer
+  await page.waitForTimeout(1500);
+  expect(await hayBase(page)).toBe(false);
+  await expect(page.locator('#copiaAviso')).toBeHidden();
+  expect(errores).toEqual([]);
+});

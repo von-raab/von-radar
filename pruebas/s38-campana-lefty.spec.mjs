@@ -4,7 +4,7 @@
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas. En A sigue el
 // tablero de pasos de siempre. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -87,8 +87,7 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   expect(publico[0].extra).toMatchObject({ redes_seguir: expect.any(Array), piezas_por_formato: { Reel: 1 } });   // lo de S37 sigue
 
   // al recargar, desde la lista de Campañas se abre la misma vista con el estado guardado
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await page.click('#navCamps');
   await page.click(`#cpsLista [data-camp="${cod}"]`);
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');

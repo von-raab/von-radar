@@ -26,3 +26,16 @@ let antes = () => Promise.resolve();
 export const antesDeSalir = f => { antes = f; };
 /** Corre lo que el Radar dejó para antes de salir; si falla, se sale igual. */
 export const prepararSalida = () => Promise.resolve().then(() => antes()).catch(() => {});
+
+// S45 (solo en B): el Radar pudo abrir con la copia local de la última carga. Cuando llega la carga real,
+// arranque.js se la pasa con actualizarDatos() y el Radar (main.js, que se anotó con alActualizarDatos)
+// reemplaza lo que tiene en memoria y vuelve a pintar la vista. Así arranque.js no importa nada del Radar.
+/** @type {((datos: any) => unknown) | null} */
+let alActualizar = null;
+/** @param {(datos: {meta: any, personas: any[], trabajo?: any, config?: any}) => unknown} f */
+export const alActualizarDatos = f => { alActualizar = f; };
+/** Los datos frescos reemplazan a los de la copia. @param {{meta: any, personas: any[], trabajo?: any, config?: any}} datos */
+export const actualizarDatos = async datos => {
+  if (alActualizar) await alActualizar(datos);
+  else DATOS = datos;
+};

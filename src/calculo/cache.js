@@ -1,0 +1,67 @@
+// S45, abrir al instante (solo en B): lo puro de la copia local de lo último cargado. La copia la guarda
+// datos/cache.js en IndexedDB; acá se arma, se revisa y se dice su edad.
+//
+// La copia nunca lleva datos de contacto (RUT, teléfono, dirección, correo): esos se piden siempre a la base.
+// Por eso quedan vacías `contactos` y `despachos` (que trae RUT, teléfono y nombre de quien recibe), y se sacan
+// las ediciones del equipo sobre esos mismos campos.
+
+/** La versión de la forma de la copia: si cambia, la copia vieja se descarta. */
+export const ESQUEMA_COPIA = 1;
+/** Hasta qué edad sirve una copia: 7 días. */
+export const EDAD_MAX_MS = 7 * 24 * 3600 * 1000;
+/** Las tablas que nunca van a la copia. */
+export const TABLAS_FUERA = ['contactos', 'despachos'];
+/** Los campos de `ediciones` que son datos de contacto. */
+export const CAMPOS_PERSONALES = ['rut', 'telefono', 'direccion', 'email'];
+
+/**
+ * Las filas de la carga sin los datos de contacto. No cambia lo que recibe.
+ * @param {Record<string, any[]>} filas
+ * @returns {Record<string, any[]>}
+ */
+export const sinDatosPersonales = filas => {
+  const fuera = new Set(CAMPOS_PERSONALES);
+  const out = { ...filas };
+  TABLAS_FUERA.forEach(t => { out[t] = []; });
+  out.ediciones = (filas.ediciones || []).filter(e => !fuera.has(e?.campo));
+  return out;
+};
+
+/**
+ * La copia que se guarda: las filas sin datos de contacto, de quién es, cuándo se guardó y la versión del esquema.
+ * @param {Record<string, any[]>} filas @param {string} userId @param {number} ahora (ms)
+ * @returns {{esquema: number, user_id: string, guardada: number, filas: Record<string, any[]>}}
+ */
+export const armarCopia = (filas, userId, ahora) =>
+  ({ esquema: ESQUEMA_COPIA, user_id: userId, guardada: ahora, filas: sinDatosPersonales(filas) });
+
+/**
+ * Si la copia sirve para abrir: del mismo usuario, del esquema actual, de menos de 7 días, bien formada y sin
+ * contactos.
+ * @param {any} copia @param {string} userId @param {number} ahora (ms)
+ * @returns {boolean}
+ */
+export const copiaValida = (copia, userId, ahora) => {
+  if (!copia || typeof copia !== 'object' || !userId) return false;
+  if (copia.esquema !== ESQUEMA_COPIA || copia.user_id !== userId) return false;
+  if (typeof copia.guardada !== 'number' || !Number.isFinite(copia.guardada)) return false;
+  const edad = ahora - copia.guardada;
+  if (edad < 0 || edad >= EDAD_MAX_MS) return false;
+  const f = copia.filas;
+  if (!f || typeof f !== 'object' || !Array.isArray(f.personas)) return false;
+  return TABLAS_FUERA.every(t => !f[t] || (Array.isArray(f[t]) && f[t].length === 0));
+};
+
+/** Cuántos ms tiene la copia (nunca negativo). @param {{guardada: number}} copia @param {number} ahora */
+export const edadCopia = (copia, ahora) => Math.max(0, ahora - copia.guardada);
+
+/** La edad dicha para la persona: "hace un momento", "hace 5 min", "hace 2 h", "hace 3 días". @param {number} ms */
+export const textoEdad = ms => {
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return 'hace un momento';
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  return `hace ${d} ${d === 1 ? 'día' : 'días'}`;
+};
