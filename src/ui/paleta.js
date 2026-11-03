@@ -47,7 +47,7 @@ export const montarPaleta = o => {
   const input = /** @type {HTMLInputElement | null} */ (document.getElementById('palQ'));
   const lista = document.getElementById('palLista');
   const estado = document.getElementById('palEstado');
-  const boton = document.getElementById('bBuscar');
+  const boton = document.getElementById('bPaleta');
   if (!dlg || !input || !lista || !estado) return;
   const atajo = atajoTxt();
   document.querySelectorAll('[data-atajo-paleta]').forEach(k => { k.textContent = atajo; });

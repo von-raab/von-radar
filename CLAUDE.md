@@ -164,7 +164,7 @@ comentario de sección**, nunca solo por número de línea.
     abre el reporte como siempre, y si se cambia a A estando en `#vCampana` se vuelve a la lista. El código de la
     campaña queda en `#cvCod` y el brief copiable en `#cvBrief` (los E2E de B los usan en vez de `#flujo .cod` y
     `#fCopyB`, que siguen siendo de A).
-  - **Buscador global en B (S41):** Ctrl/⌘ + K o `#bBuscar` ("Buscar…", primero en la barra lateral) abren
+  - **Buscador global en B (S41):** Ctrl/⌘ + K o `#bPaleta` ("Buscar…", primero en la barra lateral) abren
     `#paleta`, un `<dialog>` modal (`ui/paleta.js`, `montarPaleta`): creadores, campañas (solo tipo `campana`, abren
     `abrirCampanaVista`), propuestas (Scouting con `scAbrirPropuesta`) y vistas o acciones (`vistasPaleta` en
     `main.js`, que también decide qué abre cada resultado). Lo puro (`indicePaleta`, `buscarPaleta`, `resaltar`,

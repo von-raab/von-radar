@@ -75,7 +75,7 @@ test('en B, Ctrl+K abre la paleta con ARIA de combobox; un creador se encuentra 
 test('en B, el botón "Buscar…" de la barra abre la paleta con el atajo a la vista; Escape la cierra y devuelve el foco',
   async ({ page }) => {
   const errores = await abrirEnB(page);
-  const boton = page.locator('#bBuscar');
+  const boton = page.locator('#bPaleta');
   await expect(boton).toBeVisible();
   await expect(boton.locator('kbd')).toHaveText(/(Ctrl|⌘) K/);
   await expect(boton).toHaveAttribute('aria-haspopup', 'dialog');
@@ -150,7 +150,7 @@ test('en B, cada tecla busca en menos de 50 ms y con un clic se elige un resulta
 test('en B a 390 px la lupa abre la paleta sin desbordar la página', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errores = await abrirEnB(page);
-  await page.locator('#bBuscar').click();
+  await page.locator('#bPaleta').click();
   await expect(paleta(page)).toHaveAttribute('open', '');
   await page.locator('#palQ').fill('semilla');
   await expect(activo(page)).toHaveCount(1);
@@ -163,7 +163,7 @@ test('en B a 390 px la lupa abre la paleta sin desbordar la página', async ({ p
 
 test('en A, Ctrl+K no hace nada y el botón no se ve', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await expect(page.locator('#bBuscar')).toBeHidden();
+  await expect(page.locator('#bPaleta')).toBeHidden();
   await page.keyboard.press('Control+k');
   await page.waitForTimeout(150);
   await expect(paleta(page)).not.toHaveAttribute('open', '');
