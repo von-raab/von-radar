@@ -119,9 +119,8 @@ export const pintarCfg = () => {
     <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
   </div>` : SOLO_ADMIN}
 
-  <div class="titfila" style="padding:38px 0 14px">
-    <div><h2 style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;
-      margin:0;text-transform:uppercase;letter-spacing:.02em">Fórmulas</h2>
+  <div class="titfila cfgtit">
+    <div><h2 class="cfgh2">Fórmulas</h2>
       <p class="tit2">Acá se edita <b>cómo</b> se calcula, no solo con qué números. Escribe la
         fórmula con los nombres de variable que aparecen bajo cada campo.</p></div>
   </div>

@@ -139,8 +139,10 @@ const aplicaAlModo = id => {
 const aplicarModo = () => {
   $('eCtrl').querySelectorAll('.campo').forEach(c =>
     c.classList.toggle('oculto', !c.dataset.para.split(' ').includes(EST_MODO)));
-  document.querySelectorAll('#ePreg .preg').forEach(b =>
-    b.classList.toggle('on', b.dataset.modo === EST_MODO));
+  document.querySelectorAll('#ePreg .preg').forEach(b => {
+    b.classList.toggle('on', b.dataset.modo === EST_MODO);
+    b.setAttribute('aria-pressed', String(b.dataset.modo === EST_MODO));
+  });
 };
 
 export const teoriaHTML = (S, fmt) => `    <div class="teoria">

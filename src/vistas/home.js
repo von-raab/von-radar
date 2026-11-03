@@ -45,7 +45,8 @@ export const homeTot = () => {
   const camps = M.campanas.filter(c => c.tipo === 'campana').length;
   return {seg, emv, act, conFicha, camps};
 };
-const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-id="${esc(p.id)}" style="--i:${i}">
+const fila = (p, i, valor, sub) => `<div class="hfila" data-accion="ficha" data-id="${esc(p.id)}" style="--i:${i}"
+  role="button" tabindex="0" aria-label="Abrir la plantilla de ${esc(p.u)}">
   <span class="pos">${i+1}</span>
   <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
   <span class="nm"><b>${esc(p.u)}</b><span>${p.cuentas.map(c=>RED[c.red]).join(' + ')} ·
@@ -68,12 +69,14 @@ export const pintarHome = () => {
        <b>variaciones de demostración</b>: la base tiene una sola captura (${M.generado}), así que
        todavía no hay con qué comparar. Cuando cargues un segundo export salen de datos reales sin
        tocar nada.</span>
-       <button class="pbtn sec" id="hToggle" style="margin-left:auto">Ocultar las flechas</button>`
+       <button class="pbtn sec" id="hToggle">Ocultar las flechas</button>`
     : DEMO_TR === false && !M.historia
     ? `<span class="demochip">flechas apagadas</span><span>Las variaciones están ocultas.</span>
-       <button class="pbtn sec" id="hToggle" style="margin-left:auto">Mostrar las flechas</button>`
+       <button class="pbtn sec" id="hToggle">Mostrar las flechas</button>`
     : `<span>Las flechas comparan la primera y la última captura de la base
        (${M.capturas} capturas).</span>`;
+  // qué está mostrando el aviso, para el CSS: 'demo' (flechas de demostración), 'apagadas' o 'real'
+  $('hBanner').dataset.estado = DEMO_TR ? 'demo' : DEMO_TR === false && !M.historia ? 'apagadas' : 'real';
 
   const todasC = todasCampanas();
   const cAct = todasC.filter(c => estadoCamp(c) === 'activa').length;
@@ -122,13 +125,13 @@ export const pintarHome = () => {
           <span class="via"><i class="${v===maxEfi?'oscuro':''}" style="width:${v/maxEfi*100}%"></i></span>
           <span class="n">$${v.toLocaleString('es-CL',{maximumFractionDigits:2})}</span></div>`;
         }).join('') : '<p class="nota">Sin campañas cargadas todavía.</p>'}
-        ${Number.isFinite(efVeces) && efVeces > 0 ? `<p class="nota" style="margin:12px 0 0">
+        ${Number.isFinite(efVeces) && efVeces > 0 ? `<p class="nota arriba12">
           <b>${esc(TRAMO_LBL[EF[0].tramo]||EF[0].tramo)}</b> rinde
           <b>${efVeces.toLocaleString('es-CL',{maximumFractionDigits:1})}×</b> más EMV por seguidor que
           ${esc(TRAMO_LBL[EF[EF.length-1].tramo]||EF[EF.length-1].tramo)}. Por cada peso de
           audiencia, ahí conviene.</p>` : ''}
-        <div style="height:14px"></div>
-        <div class="de" style="padding:0 0 6px">EMV por pieza, por red</div>
+        <div class="aire14"></div>
+        <div class="de sub">EMV por pieza, por red</div>
         ${ER2.map(x => { const v = x.emv/(x.piezas||1); return `<div class="hbar">
           <span class="lb">${logo(x.red)} ${esc(RED[x.red]||x.red)}</span>
           <span class="via"><i style="width:${v/maxRed*100}%"></i></span>
@@ -138,7 +141,7 @@ export const pintarHome = () => {
       <span class="nfo" data-nfo="noticias" role="button" tabindex="0" title="Para qué sirve">?</span></div>
       <div class="de">Lo que hay que saber antes de proponerle alguien a un cliente</div>
       <div id="hNoti"></div>
-      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" data-solo-admin style="margin-top:12px">＋ Publicar una noticia</button>
+      <button class="pbtn sec chico" id="hNotiAdd" data-accion="nueva-noticia" data-solo-admin>＋ Publicar una noticia</button>
       </div></div>`;
   pintarNoti();
 

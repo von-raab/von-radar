@@ -37,6 +37,9 @@ hecho() {
     S22)  contiene 'Content-Security-Policy' vercel.json ;;
     S24)  contiene "lefty-fotos" importador ;;
     S23)  ! existe '^src/datos/datos\.json$' && ! contiene '<script id="datos"' index.html ;;
+    # v2 (docs/PRD-v2-opcion-b.md): S30 deja src/ui/version.js; cada uno de S31–S39 deja su E2E pruebas/sNN-*.spec.mjs
+    S30)  existe '^src/ui/version\.js$' ;;
+    S31|S32|S33|S34|S35|S36|S37|S38|S39) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     *)    return 1 ;;
   esac
 }
@@ -56,6 +59,12 @@ requiere() {
     S22)  echo "S18" ;;
     S23)  echo "S17 S18 aprobacion" ;;
     S24)  echo "S21" ;;
+    S30)  echo "ab-mergeado" ;;
+    S31|S33|S34|S36|S39) echo "S30" ;;
+    S32)  echo "S31 S36" ;;
+    S35)  echo "S34" ;;
+    S37)  echo "S36" ;;
+    S38)  echo "S37" ;;
     S9|S10|S11) echo "" ;;
     *)    echo "?" ;;
   esac
@@ -66,7 +75,8 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   for r in $(requiere "$1"); do
     case "$r" in
       config-supabase) config_ok || f="$f proyecto-Supabase+variable-VITE_SUPABASE_URL-en-GitHub(ver-docs/supabase.md)" ;;
-      aprobacion) : ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
+      aprobacion) : ;;
+      ab-mergeado) existe '^src/estilos/b/indice\.css$' || f="$f PR-#35-(prueba-A/B)-mergeado-en-main" ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
       \?)         f="$f slice-desconocido" ;;
       *)          hecho "$r" || f="$f $r" ;;
     esac
@@ -74,7 +84,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"

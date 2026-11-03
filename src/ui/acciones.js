@@ -21,4 +21,13 @@ export const montarAcciones = () => {
     const accion = el && ACCIONES[el.dataset.accion];
     if (accion) accion(el, e);
   });
+  // Lo que se abre con clic pero no es un botón nativo (plantillas, filas de ranking, campañas) lleva
+  // role="button" o role="link" con tabindex: Enter y la barra espaciadora lo activan como un clic.
+  document.body.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target instanceof Element ? e.target.closest('[role="button"], [role="link"]') : null;
+    if (!el || el === e.target.closest('button, a, input, select, textarea')) return;
+    if (el !== e.target) return;
+    e.preventDefault(); el.click();
+  });
 };

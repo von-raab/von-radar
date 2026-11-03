@@ -1,0 +1,285 @@
+/* ============================================================================================
+   Versión B · Home (vHome).
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
+
+   La pregunta de la pantalla: ¿cómo está la cartera y a quién tengo que tener en la cabeza?
+   La cifra más grande es el tamaño de la cartera (creadores en la base); después, las personas.
+
+   Tres anchos, según lo que queda para el contenido (main sin sus márgenes):
+     ancho   (1000 px o más)  listas y plantillas en las mismas tres columnas: 3 × 365 + 2 × 24 = 1144
+     medio   (668 a 1000 px)  listas 2 + la tercera a lo ancho en dos columnas; plantillas 3 por fila
+     celular (hasta 700 px)   todo en una columna; las plantillas en una tira que se desliza de lado
+   "Dónde rinde mejor cada seguidor" y "Noticias" van cada una a todo el ancho: Noticias crece con cada
+   noticia publicada y, al lado de una tarjeta de alto fijo, siempre dejaba un hueco.
+   ============================================================================================ */
+
+/* ---------- las categorías en los círculos de iniciales: tinte pálido con tinta del mismo tono ----------
+   Celebrity y Macro toman la escalera del amarillo; Micro y Nano, una plata y un bronce pálidos. */
+:root[data-diseno="b"] #vHome{
+  --h-elite:var(--b-am-200); --h-elite-t:var(--b-am-tinta);
+  --h-oro:var(--b-am-100);   --h-oro-t:var(--b-am-tinta);
+  --h-plata:#E6EBED;         --h-plata-t:#3A4448;
+  --h-bronce:#F5E4D1;        --h-bronce-t:#6B4220;
+}
+:root[data-diseno="b"][data-theme="dark"] #vHome{
+  --h-plata:#23282B; --h-plata-t:#C9D1D5; --h-bronce:#2E2318; --h-bronce-t:#E6B98E;
+}
+@media (prefers-color-scheme:dark){:root[data-diseno="b"]:not([data-theme="light"]) #vHome{
+  --h-plata:#23282B; --h-plata-t:#C9D1D5; --h-bronce:#2E2318; --h-bronce-t:#E6B98E;
+}}
+
+/* ---------- sin entradas: la vista y sus filas aparecen quietas ---------- */
+:root[data-diseno="b"] #vHome main,
+:root[data-diseno="b"] #vHome :is(.hk,.hfila,.noti-it,.item){animation:none}
+
+/* ---------- el título ----------
+   El h1 trae estilos en línea (mayúsculas, 46 px): se pisan con !important. Minúscula normal, 32 px. */
+:root[data-diseno="b"] #vHome main > div:has(> h1){padding:32px 0 20px!important}
+:root[data-diseno="b"] #vHome main > div:has(> h1) > h1{font-family:var(--b-titular)!important;font-weight:600!important;
+  font-size:var(--b-fs-titulo)!important;line-height:1.05;letter-spacing:-.005em!important;text-transform:none!important;
+  text-wrap:balance;color:var(--b-text)}
+:root[data-diseno="b"] #vHome #hSub{margin:6px 0 0!important;font-size:14px!important;line-height:1.5;
+  font-variant-numeric:tabular-nums}
+
+/* ---------- seguir donde quedaste: el trabajo más frecuente, con el único botón amarillo ---------- */
+:root[data-diseno="b"] #vHome .hseguir{gap:8px 16px;padding:10px 10px 10px 16px;margin:0 0 16px;line-height:1.45}
+:root[data-diseno="b"] #vHome .hseguir b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vHome .hseguir .pbtn{background:var(--b-am);border-color:var(--b-am);color:#141413}
+:root[data-diseno="b"] #vHome .hseguir .pbtn:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+
+/* ---------- las flechas de variación ----------
+   Una línea quieta sobre las cifras (es de ellas que habla), sin caja ni chip en mayúsculas. Cuando las
+   flechas son de demostración (el texto trae negritas) pasa a aviso, porque esas cifras no son datos. */
+:root[data-diseno="b"] #vHome .hbanner{background:transparent;border:0;border-radius:0;padding:0;margin:0 0 8px;
+  gap:4px 12px;min-height:32px;font-size:13px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hbanner .demochip{display:inline-block;background:transparent;border-radius:0;padding:0;
+  font-size:13px;font-weight:600;letter-spacing:0;text-transform:lowercase;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hbanner .demochip::first-letter{text-transform:uppercase}
+:root[data-diseno="b"] #vHome .hbanner .pbtn{min-height:30px;padding:0 12px;font-size:13px}
+:root[data-diseno="b"] #vHome .hbanner:has(b){background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);
+  border-radius:var(--b-r-card);padding:8px 8px 8px 16px;margin-bottom:16px;color:var(--b-warn-ink)}
+:root[data-diseno="b"] #vHome .hbanner:has(b) :is(b,.demochip){color:var(--b-warn-ink)}
+/* en escritorio, en una sola banda: la etiqueta, el texto (que se parte en dos líneas) y el botón */
+@media (min-width:701px){
+  :root[data-diseno="b"] #vHome .hbanner:has(.demochip){display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:baseline;column-gap:12px}
+}
+
+/* ---------- las cifras de la cartera ----------
+   Un solo contenedor partido por líneas de 1 px; la etiqueta gris arriba y la cifra abajo. La primera
+   (el tamaño de la cartera) es la respuesta: 32 px; las demás, 24. */
+:root[data-diseno="b"] #vHome .hgrid{grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:0;
+  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none;margin:0 0 24px}
+:root[data-diseno="b"] #vHome .hk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;
+  padding:14px 18px 16px;background:transparent;border-left:1px solid var(--b-border)}
+:root[data-diseno="b"] #vHome .hk:first-child{border-left:0}
+:root[data-diseno="b"] #vHome .hk .lb{order:-1;margin:0;font-size:13px;font-weight:500;line-height:1.35;letter-spacing:0;
+  text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hk b{font-family:var(--b-titular);font-weight:600;font-size:24px;line-height:1.1;
+  letter-spacing:0;color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .hk:first-child b{font-size:32px;line-height:1.05}
+:root[data-diseno="b"] #vHome .hk .tr{margin:0}
+:root[data-diseno="b"] #vHome .hk .tr:empty{display:none}
+
+/* ---------- las variaciones (en las cifras y en las filas): el signo en el texto, el color dice bueno o malo ---------- */
+:root[data-diseno="b"] #vHome .tr{font-size:12px;gap:3px}
+:root[data-diseno="b"] #vHome .tr.fl{color:var(--b-muted);font-weight:400}
+:root[data-diseno="b"] #vHome .tr .trdemo{font-style:normal;font-size:11px;font-weight:500;line-height:1.45;letter-spacing:0;
+  text-transform:none;opacity:1;border:0;border-radius:var(--b-r-chip);padding:0 4px;margin-left:4px;
+  background:var(--b-raised);color:var(--b-muted)}
+
+/* ---------- las tarjetas ----------
+   Borde de 1 px, 8 px de radio, sin sombra. El título en Archivo 600 de 16 px, sin mayúsculas. */
+:root[data-diseno="b"] #vHome .hcard{background:var(--b-surface);border:1px solid var(--b-border);
+  border-radius:var(--b-r-card);box-shadow:none;transition:none}
+:root[data-diseno="b"] #vHome .hcard h4{font-family:var(--b-letra);font-weight:600;font-size:16px;line-height:1.3;
+  letter-spacing:0;text-transform:none;margin:0;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hcard > h4{padding:16px 20px 2px}
+:root[data-diseno="b"] #vHome .hcard > .chead{padding:16px 20px 2px;align-items:center;gap:8px}
+:root[data-diseno="b"] #vHome .hcard > .chead h4{flex:0 1 auto}
+:root[data-diseno="b"] #vHome .hcard > .de{padding:0 20px 12px;font-size:13px;line-height:1.45;color:var(--b-muted)}
+/* una lista vacía conserva su marco: el espacio de las filas, punteado, con la frase al centro */
+:root[data-diseno="b"] #vHome .hcard .vacia{flex:1;display:grid;place-items:center;margin:4px 20px 20px;padding:16px;
+  border:1px dashed var(--b-control);border-radius:var(--b-r-control);text-align:center;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hcard .nota{font-size:13px;line-height:1.55;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hcard .nota b{color:var(--b-text);font-weight:600}
+
+/* el "?" que explica el cálculo: un círculo gris junto al título; el área que se toca mide 40 px */
+:root[data-diseno="b"] #vHome .nfo{position:relative;width:22px;height:22px;border:1px solid var(--b-control);
+  border-radius:50%;background:transparent;color:var(--b-muted);font-family:var(--b-letra);font-weight:600;font-size:12px}
+:root[data-diseno="b"] #vHome .nfo::after{content:"";position:absolute;inset:-9px}
+:root[data-diseno="b"] #vHome .nfo:hover{border-color:var(--b-text);background:transparent;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .nfo:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+
+/* ---------- los rankings: la persona al frente ----------
+   Puesto gris, círculo de iniciales con el tinte de su categoría, usuario y redes, y la cifra a la
+   derecha en números tabulares. Filas de 48 px separadas por una regla, sin corrimiento al pasar. */
+:root[data-diseno="b"] #vHome #hTops{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:0 0 24px}
+:root[data-diseno="b"] #vHome .hfila{gap:12px;min-height:48px;padding:0 20px;border-top:1px solid var(--b-rule);transition:none}
+:root[data-diseno="b"] #vHome .hfila:hover{background:var(--b-raised);transform:none}
+:root[data-diseno="b"] #vHome .hfila .pos{width:16px;text-align:right;font-family:var(--b-letra);font-weight:500;
+  font-size:12.5px;color:var(--b-muted);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .hfila .av{width:30px;height:30px;padding:0;border-radius:50%;font-family:var(--b-letra);
+  font-weight:600;font-size:11.5px;line-height:1;letter-spacing:0;text-transform:none;background:var(--h-plata);color:var(--h-plata-t)}
+:root[data-diseno="b"] #vHome .hfila .av.elite{background:var(--h-elite);color:var(--h-elite-t)}
+:root[data-diseno="b"] #vHome .hfila .av.oro{background:var(--h-oro);color:var(--h-oro-t)}
+:root[data-diseno="b"] #vHome .hfila .av.plata{background:var(--h-plata);color:var(--h-plata-t)}
+:root[data-diseno="b"] #vHome .hfila .av.bronce{background:var(--h-bronce);color:var(--h-bronce-t)}
+:root[data-diseno="b"] #vHome .hfila .nm b{font-size:13.5px;font-weight:600;line-height:1.35;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hfila .nm span{margin-top:1px;font-size:12px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hfila .val b{font-family:var(--b-letra);font-weight:600;font-size:14px;line-height:1.3;
+  color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .hfila .val .tr{margin-top:1px}
+
+/* ancho medio: dos listas por fila y la tercera (Más EMV con nosotros) a lo ancho, con sus filas en dos
+   columnas (1 a 3 a la izquierda, 4 a 6 a la derecha): ninguna celda queda huérfana */
+:root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3){grid-column:1 / -1;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto repeat(3,auto);grid-auto-flow:column}
+:root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3) > :is(h4,.de,.vacia){grid-column:1 / -1}
+:root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3) > h4{grid-row:1}
+:root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3) > .de{grid-row:2}
+
+/* ---------- dónde rinde mejor cada seguidor (en standby, se mantiene a la vista) ----------
+   A todo el ancho y con sus dos medidas lado a lado: EMV por seguidor (con su conclusión debajo) y EMV
+   por pieza por red. El relleno de las barras es la serie de datos: el amarillo lleno. */
+:root[data-diseno="b"] #vHome #hDist{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 0 40px}
+:root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti){padding:0 20px 18px}
+:root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .chead{padding:16px 0 2px}
+:root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .de{padding:0 0 10px}
+:root[data-diseno="b"] #vHome .hbars{padding:0}
+:root[data-diseno="b"] #vHome .hbars > div:not([class]){display:none}
+:root[data-diseno="b"] #vHome .hbars > .de{margin-top:20px;padding:0 0 10px!important;font-size:13px;line-height:1.45;
+  color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hbar{grid-template-columns:minmax(0,132px) minmax(0,1fr) auto;gap:12px;min-height:30px;padding:0}
+:root[data-diseno="b"] #vHome .hbar .lb{min-width:0;gap:8px;font-size:13px;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .hbar .redlogo{flex:none;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .hbar .via{height:8px;border-radius:4px;background:var(--b-active)}
+:root[data-diseno="b"] #vHome .hbar .via i,
+:root[data-diseno="b"] #vHome .hbar .via i.oscuro{border-radius:4px;background:var(--b-am);transition:none}
+:root[data-diseno="b"] #vHome .hbar .n{min-width:64px;font-size:13px;color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .hbar:has(i.oscuro) :is(.lb,.n){font-weight:600}
+@media (min-width:840px){
+  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:48px;grid-auto-flow:row dense;align-content:start}
+  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .chead{grid-column:1 / -1;grid-row:1}
+  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .de,
+  :root[data-diseno="b"] #vHome .hbars > :is(.hbar,.nota){grid-column:1}
+  :root[data-diseno="b"] #vHome .hbars{display:contents}
+  :root[data-diseno="b"] #vHome .hbars > .de,
+  :root[data-diseno="b"] #vHome .hbars > .de ~ .hbar{grid-column:2}
+  :root[data-diseno="b"] #vHome .hbars > .de{margin-top:0}
+}
+
+/* ---------- noticias de influencers ----------
+   A todo el ancho y como bandeja: a la izquierda qué tipo de noticia es y de quién; al medio el titular
+   y el detalle; a la derecha la fecha. "Publicar una noticia" sube a la cabecera de la tarjeta. */
+:root[data-diseno="b"] #vHome .hcard.noti{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-content:start}
+:root[data-diseno="b"] #vHome .hcard.noti > .chead{grid-column:1;grid-row:1}
+:root[data-diseno="b"] #vHome .hcard.noti > .de{grid-column:1;grid-row:2}
+:root[data-diseno="b"] #vHome .hcard.noti > #hNoti{grid-column:1 / -1;grid-row:3}
+:root[data-diseno="b"] #vHome .hcard.noti > #hNotiAdd{grid-column:2;grid-row:1 / span 2;align-self:center;
+  justify-self:end;margin:0 20px 0 0!important;min-height:32px}
+:root[data-diseno="b"] #vHome .noti-it{display:grid;grid-template-columns:150px minmax(0,1fr) auto;column-gap:20px;row-gap:3px;
+  align-items:start;padding:12px 20px 14px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vHome .noti-it:first-child{border-top:1px solid var(--b-rule);padding-top:12px}
+:root[data-diseno="b"] #vHome .noti-it .cab{display:contents}
+:root[data-diseno="b"] #vHome .noti-it .e{grid-column:1;grid-row:1;justify-self:start}
+:root[data-diseno="b"] #vHome .noti-it .lnk{grid-column:1;grid-row:2;justify-self:start}
+:root[data-diseno="b"] #vHome .noti-it > b{grid-column:2;grid-row:1}
+:root[data-diseno="b"] #vHome .noti-it > p{grid-column:2;grid-row:2 / span 2}
+:root[data-diseno="b"] #vHome .noti-it .fe{grid-column:3;grid-row:1;justify-self:end}
+:root[data-diseno="b"] #vHome .noti-it .x{grid-column:3;grid-row:2;justify-self:end}
+/* el tipo: insignia de 4 px, tinte pálido con tinta del mismo tono */
+:root[data-diseno="b"] #vHome .noti-it .e{border:0;border-radius:var(--b-r-chip);padding:1px 8px;font-size:12px;font-weight:500;
+  line-height:1.6;white-space:nowrap;background:var(--b-raised);color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .noti-it .e.bad{background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vHome .noti-it .e.good{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] #vHome .noti-it .e.warn{background:var(--b-warn-bg);color:var(--b-warn-ink)}
+:root[data-diseno="b"] #vHome .noti-it .lnk{font-size:13px;font-weight:600;line-height:1.5;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .noti-it .lnk:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:2px}
+:root[data-diseno="b"] #vHome .noti-it .fe{margin:0;font-size:12px;line-height:1.6;color:var(--b-muted);
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vHome .noti-it .x{display:grid;place-items:center;min-width:28px;min-height:28px;margin:0 -6px 0 0;
+  padding:0;border-radius:var(--b-r-control);font-size:12px;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .noti-it .x:hover{background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vHome .noti-it > b{margin:0;font-size:14px;font-weight:600;line-height:1.4;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .noti-it > p{max-width:92ch;font-size:13px;line-height:1.55;color:var(--b-muted)}
+
+/* ---------- los que hay que tener en la cabeza ----------
+   Las plantillas (.carta) son del área de Creadores: aquí solo el título, los filtros y la grilla.
+   Seis plantillas: tres por fila, dos filas, sin huecos. */
+:root[data-diseno="b"] #vHome .rbar{border-top:0!important;margin-top:0!important;padding:0 0 16px;gap:4px 12px;align-items:baseline}
+:root[data-diseno="b"] #vHome .rbar h2{font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);line-height:1.3;
+  letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vHome .rbar .c{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vHome .rbar .ord{width:100%;gap:6px;margin-top:8px}
+:root[data-diseno="b"] #vHome #hCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px}
+:root[data-diseno="b"] #vHome #hCards > .item{min-width:0}
+
+/* ---------- ancho (1000 px o más de contenido) ----------
+   Las tres listas lado a lado, y las plantillas en las mismas tres columnas (3 × 365 + 2 × 24 = 1144):
+   los bordes de las tarjetas caen sobre las mismas líneas de arriba abajo. Los filtros, en la misma
+   línea que el título de la sección. */
+@media (min-width:1296px), (min-width:1040px) and (max-width:1099.98px){
+  :root[data-diseno="b"] #vHome #hTops{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3){grid-column:auto;display:flex}
+  :root[data-diseno="b"] #vHome .rbar .ord{width:auto;margin:0}
+  :root[data-diseno="b"] #vHome #hCards{gap:24px}
+}
+
+/* ---------- celular (hasta 700 px) ----------
+   Una columna; filas más densas (46 px, el mínimo cómodo para el dedo); las cifras en 1 + 2 × 2; las
+   plantillas en una tira que se desliza de lado dentro de su fila (la página nunca): una a la vez, y de la
+   siguiente asoman 16 px en el borde, para que se note que hay más. */
+@media (max-width:700px){
+  :root[data-diseno="b"] #vHome main > div:has(> h1){padding:24px 0 16px!important}
+  :root[data-diseno="b"] #vHome main > div:has(> h1) > h1{font-size:28px!important}
+  :root[data-diseno="b"] #vHome .hseguir{padding:12px 12px 12px 16px}
+  :root[data-diseno="b"] #vHome .hseguir .pbtn{min-height:40px}
+  :root[data-diseno="b"] #vHome .hbanner .pbtn{min-height:40px}
+  :root[data-diseno="b"] #vHome .hbanner:has(b){padding:12px 12px 12px 16px}
+
+  :root[data-diseno="b"] #vHome .hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-diseno="b"] #vHome .hk{padding:12px 16px 14px;border-left:0;border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] #vHome .hk:first-child{grid-column:1 / -1;border-top:0}
+  :root[data-diseno="b"] #vHome .hk:nth-child(odd):not(:first-child){border-left:1px solid var(--b-border)}
+
+  :root[data-diseno="b"] #vHome #hTops{grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
+  :root[data-diseno="b"] #vHome #hTops > .hcard:nth-child(3){grid-column:auto;display:flex}
+  :root[data-diseno="b"] #vHome .hcard > h4,
+  :root[data-diseno="b"] #vHome .hcard > .chead{padding:14px 16px 2px}
+  :root[data-diseno="b"] #vHome .hcard > .de{padding:0 16px 10px}
+  :root[data-diseno="b"] #vHome .hcard .vacia{margin:4px 16px 16px}
+  :root[data-diseno="b"] #vHome .hfila{gap:10px;min-height:46px;padding:0 16px}
+  :root[data-diseno="b"] #vHome .hfila .av{width:28px;height:28px;font-size:11px}
+
+  :root[data-diseno="b"] #vHome #hDist{gap:16px}
+  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti){padding:0 16px 16px}
+  :root[data-diseno="b"] #vHome #hDist > .hcard:not(.noti) > .chead{padding:14px 0 2px}
+  :root[data-diseno="b"] #vHome .hbar{grid-template-columns:minmax(0,112px) minmax(0,1fr) auto;gap:10px}
+  :root[data-diseno="b"] #vHome .hbar .n{min-width:56px}
+
+  :root[data-diseno="b"] #vHome .hcard.noti{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #vHome .hcard.noti > #hNotiAdd{grid-column:1;grid-row:3;justify-self:start;align-self:start;
+    margin:0 16px 14px!important;min-height:40px}
+  :root[data-diseno="b"] #vHome .hcard.noti > #hNoti{grid-row:4}
+  :root[data-diseno="b"] #vHome .noti-it{display:block;padding:12px 16px 14px}
+  :root[data-diseno="b"] #vHome .noti-it .cab{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px}
+  :root[data-diseno="b"] #vHome .noti-it .fe{margin-left:auto}
+  :root[data-diseno="b"] #vHome .noti-it .lnk{padding:10px 0;margin:-10px 0}
+  :root[data-diseno="b"] #vHome .noti-it .x{min-width:40px;min-height:40px;margin:-10px -12px -10px -4px}
+  :root[data-diseno="b"] #vHome .noti-it > b{margin-bottom:3px}
+
+  :root[data-diseno="b"] #vHome .rbar{padding-bottom:12px}
+  :root[data-diseno="b"] #vHome .rbar .tag{min-height:40px}
+  :root[data-diseno="b"] #vHome #hCards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(calc(100% - 12px),420px);
+    gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:16px;
+    margin:0 -16px;padding:0 16px 12px;scrollbar-width:thin}
+  :root[data-diseno="b"] #vHome #hCards > .item{scroll-snap-align:start}
+}
+
+/* ---------- movimiento: solo respuesta a lo que se toca ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vHome :is(.hfila,.nfo,.noti-it .x,.rbar .ord .tag){
+    transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+}

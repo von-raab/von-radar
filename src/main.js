@@ -9,11 +9,13 @@
 import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
+import { montarAtajosB, montarBarraB } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones } from './ui/acciones.js';
+import { montarSinDato } from './ui/sindato.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -49,6 +51,7 @@ import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, 
 montarSonido();
 montarGuardado();
 montarAcciones();
+montarSinDato();
 montarFicha();
 montarDuelo();
 montarAltaEditor();
@@ -83,6 +86,7 @@ montarMas();
 const CUENTA_RE = /^([^\d-]*)(-?[\d.,]+)([^\d]*)$/;
 const animarNumeros = cont => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.dataset.diseno === 'b') return;   // B no hace entradas animadas
   cont.querySelectorAll('.kpi b, .cf b, .st b').forEach(el => {
     const m = CUENTA_RE.exec(el.textContent.trim());
     if (!m) return;
@@ -143,6 +147,8 @@ const irA = async (v, quien) => {
 // Las vistas de vistas/ no importan main.js: cambian de vista con el irA de ui/navegacion.js,
 // que llama a este.
 fijarIrA(irA);
+montarAtajosB(irA);
+montarBarraB(irA);
 const navSfx = f => () => { sfx('nav'); f(); };
 $('navHome').onclick  = navSfx(() => irA('home'));
 $('navCamps').onclick = navSfx(() => irA('camps'));

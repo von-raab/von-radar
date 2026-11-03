@@ -13,3 +13,6 @@ dist-test/
 *.xls
 datos.json
 src/datos/*.json
+
+# Trabajo local de la skill de diseño (capturas, hojas de dirección)
+.taste-skill/

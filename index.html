@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/src/estilos/radar.css">
+<!-- Prueba A/B: la versión B (rediseño). Todo va bajo :root[data-diseno="b"]; sin ese atributo no aplica. -->
+<link rel="stylesheet" href="/src/estilos/b/indice.css">
 </head>
 <body class="bloqueado">
 <!-- ============ ACCESO (S18) ============
@@ -95,7 +97,11 @@
 <header>
   <span class="vr">VR</span>
   <span class="marca">Radar<small>Von-Raab</small></span>
-  <nav role="tablist">
+  <!-- Solo en la versión B (escritorio): pliega la barra lateral a una franja de íconos. Atajo: Ctrl o ⌘ + \ -->
+  <button class="bplegar" id="bPlegar" type="button" hidden aria-pressed="false" aria-controls="navPrincipal"
+    title="Ocultar el menú (Ctrl + \)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span class="lbl">Ocultar el menú</span></button>
+  <nav role="tablist" id="navPrincipal">
     <button id="navHome" role="tab" aria-selected="true">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
       <span class="lbl">Home</span></button>
@@ -121,7 +127,19 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       <span class="lbl">Más</span></button>
   </nav>
+  <!-- Solo en la versión B: Despacho, Auditoría y Ajustes a la vista en la barra lateral (en A están en "Más"). -->
+  <div class="bsecciones" id="bSecciones" hidden>
+    <button type="button" data-ir-b="desp">Seguimiento de despacho</button>
+    <button type="button" data-ir-b="audit" data-solo-admin>Auditoría</button>
+    <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
+  </div>
   <div class="hcta">
+    <div class="abtest" role="group" aria-label="Versión del diseño (prueba A/B)"
+      title="A: el diseño de siempre · B: el rediseño en prueba">
+      <span class="ablbl">Diseño</span>
+      <button type="button" data-diseno-btn="a" aria-pressed="true">A</button>
+      <button type="button" data-diseno-btn="b" aria-pressed="false">B</button>
+    </div>
     <button class="guardado" id="guardado" role="status" aria-live="polite" data-estado=""
       title="Estado del guardado en la base del equipo"></button>
     <button class="tbtn" id="bLista" aria-pressed="false">Vista lista</button>
@@ -156,11 +174,9 @@
 
 <!-- ============ VISTA HOME ============ -->
 <div id="vHome"><main>
-  <div style="padding:30px 0 18px">
-    <h1 style="font-family:'Barlow Condensed',sans-serif;font-weight:700;
-      font-size:clamp(30px,5vw,46px);margin:0;text-transform:uppercase;letter-spacing:-.005em">
-      Panorámica de la cartera</h1>
-    <p style="margin:6px 0 0;color:var(--ink2);font-size:14.5px" id="hSub"></p>
+  <div class="hcab">
+    <h1 class="htit">Panorámica de la cartera</h1>
+    <p class="hsub" id="hSub"></p>
   </div>
   <div class="hseguir oculto" id="hSeguir"></div>
   <div class="hbanner" id="hBanner"></div>
@@ -198,7 +214,7 @@
     <span class="c" id="rc"></span>
     <button class="pbtn sec" id="bAlta" title="Agregar un creador a mano">＋ Agregar creador</button>
     <button class="pbtn bcmp" id="bCmp" title="Comparar dos creadores lado a lado">
-      ⇄ Comparar <span class="n" id="bCmpN">0</span></button>
+      <span class="gl">⇄</span> Comparar <span class="n" id="bCmpN">0</span></button>
     <div class="ord">
       <span class="eyebrow">Comuna</span>
       <select id="fComuna"><option value="">Todas</option></select>
@@ -280,6 +296,8 @@
   <div class="titfila">
     <div>
       <button class="pbtn sec" id="bVolverCamps">← Volver a campañas</button>
+      <!-- el título de la vista; en A no se muestra (la vista se entiende por los pasos), en B sí -->
+      <h1 class="tit1" hidden>Crear campaña</h1>
     </div>
   </div>
   <section class="paso">
@@ -360,7 +378,7 @@
 <!-- ============ VISTA ANÁLISIS DE AUDIENCIA ============ -->
 <div id="vAud" class="oculto"><main>
   <section class="paso">
-    <div class="ptit"><span class="pnum">A</span><h3>Análisis de audiencia</h3>
+    <div class="ptit"><span class="pnum">A</span><h1>Análisis de audiencia</h1>
       <span class="h">Lo que ya está medido sale solo. Lo que falta, se completa acá y queda guardado</span></div>
     <div class="campos">
       <div class="campo"><label>Creador</label>
