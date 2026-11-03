@@ -120,7 +120,7 @@ test('42.2 · sin filtros no hay qué guardar, y un clic fuera cierra el panel',
   await abrirPanel(page);
   await expect(page.locator('#fGuardMenu [data-accion="fg-nuevo"]')).toBeDisabled();
   await expect(page.locator('#fGuardMenu .fgayuda')).toBeVisible();
-  await page.click('#rtit');
+  await page.click('#vBusca .hero h1');   // fuera del panel (que tapa la barra de resultados)
   await expect(page.locator('#fGuardMenu')).toBeHidden();
   expect(errores).toEqual([]);
 });
