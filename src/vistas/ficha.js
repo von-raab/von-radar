@@ -343,6 +343,8 @@ export const abrir = (id, { repintar = false } = {}) => {
 };
 const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
   ficha.classList.remove('on'); ovl.classList.remove('on'); };
+/** Cierra la ficha si está abierta (S41: el buscador global la cierra antes de ir a otra vista). */
+export const cerrarFicha = () => cerrar();
 
 // Abrir y cerrar la ficha con el mouse y el teclado. main.js lo monta al arrancar.
 export const montarFicha = () => {
