@@ -1,0 +1,57 @@
+# S49 · Supabase sin pausas. El plan gratis de Supabase pausa el proyecto tras ~7 días sin actividad: cada lunes
+# este workflow hace una consulta liviana a la Data API con la clave PÚBLICA (la misma que va en el build).
+#
+# La consulta es `GET /rest/v1/miembros?select=email&limit=1`. `anon` no tiene permisos sobre ninguna tabla (ver
+# supabase/migrations), así que la base contesta "permission denied" (401 con código Postgres 42501): esa
+# respuesta la da Postgres, o sea que la consulta llegó a la base y cuenta como actividad. Se acepta 200 (por si
+# algún día anon puede leer) o 401 con 42501; cualquier otra cosa (proyecto pausado, caído, clave mala) falla.
+# No imprime el cuerpo de la respuesta: solo el status y el código.
+#
+# Usa las variables de repo VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY (o un secreto con ese nombre). Si
+# faltan, termina en verde con un aviso. A mano: Actions → "Supabase sin pausas" → Run workflow.
+name: Supabase sin pausas
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: supabase-sin-pausas
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consulta liviana a la base
+        env:
+          URL_SUPABASE: ${{ vars.VITE_SUPABASE_URL }}
+          CLAVE_PUBLICA: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${URL_SUPABASE:-}" ] || [ -z "${CLAVE_PUBLICA:-}" ]; then
+            echo "::warning title=Supabase sin pausas::Falta la variable VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY (Settings → Secrets and variables → Actions → Variables). No se hizo la consulta; ver docs/operacion.md."
+            exit 0
+          fi
+          echo "::add-mask::$CLAVE_PUBLICA"
+          cuerpo="$RUNNER_TEMP/respuesta.json"
+          ok=""
+          for intento in 1 2 3; do
+            status="$(curl -sS -o "$cuerpo" -w '%{http_code}' --max-time 30 \
+              -H "apikey: $CLAVE_PUBLICA" -H 'Accept: application/json' \
+              "${URL_SUPABASE%/}/rest/v1/miembros?select=email&limit=1" || echo 000)"
+            codigo="$(jq -r 'if type == "object" then (.code // "") else "" end' "$cuerpo" 2>/dev/null || true)"
+            rm -f "$cuerpo"
+            echo "Intento $intento: HTTP $status${codigo:+, código $codigo}"
+            if [ "$status" = 200 ] || { [ "$status" = 401 ] && [ "$codigo" = 42501 ]; }; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
+            echo "::error title=Supabase sin pausas::La base no contestó como se espera (HTTP $status). ¿Proyecto pausado o caído? Revisa el panel de Supabase."
+            exit 1
+          fi
+          echo "La consulta llegó a la base: el proyecto cuenta como activo esta semana."

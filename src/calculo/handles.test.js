@@ -47,6 +47,11 @@ describe('handleDeUrl', () => {
     expect(handleDeUrl('')).toBeNull();
     expect(handleDeUrl('https://instagram.com/')).toBeNull();
   });
+  test('un link con un escape mal formado (%E0) no rompe: null', () => {
+    expect(handleDeUrl('instagram.com/%E0')).toBeNull();
+    expect(handleDeUrl('https://www.tiktok.com/@ana%')).toBeNull();
+    expect(parsearHandles('beto instagram.com/%E0').map(h => h.handle)).toEqual(['beto', 'instagram.com/%e0']);
+  });
 });
 
 describe('parsearHandles', () => {
@@ -90,6 +95,13 @@ describe('buscarHandle', () => {
     expect(r.estado === 'ambiguo' && r.candidatos.map(p => p.id)).toEqual(['p-eli-tk', 'p-eli-ig']);
     const r2 = buscarHandle('eli', indice);
     expect(r2.estado === 'ambiguo' && r2.candidatos.map(p => p.id)).toEqual(['p-eli-ig', 'p-eli-tk']);  // sin red: por seguidores (empate: el orden de la base)
+  });
+  test('con la red del link: si la persona encontrada no tiene ese usuario en esa red, es ambiguo (se pregunta)', () => {
+    expect(buscarHandle('beto', indice, { red: 'TIK_TOK' })).toMatchObject({ estado: 'ambiguo', candidatos: [{ id: 'p-beto' }] });
+    expect(buscarHandle('carla_ok', indice, { red: 'TIK_TOK' })).toMatchObject({ estado: 'ambiguo', candidatos: [{ id: 'p-carla' }] });
+    expect(buscarHandle('carla.tk', indice, { red: 'TIK_TOK' })).toMatchObject({ estado: 'encontrado', persona: { id: 'p-carla' } });
+    expect(buscarHandle('ana.perez', indice, { red: 'INSTA' })).toMatchObject({ estado: 'encontrado', persona: { id: 'p-ana' } });
+    expect(resolverHandles('tiktok.com/@beto', BASE)).toMatchObject({ encontrados: [], ambiguos: [{ handle: 'beto', red: 'TIK_TOK' }] });
   });
   test('sin exacto, parecido: el mismo usuario sin puntos ni guiones, o uno que empieza igual → ambiguo, de más a menos seguidores', () => {
     expect(buscarHandle('ana_perez', indice)).toMatchObject({ estado: 'ambiguo', candidatos: [{ id: 'p-ana' }] });

@@ -101,6 +101,11 @@
   <button class="bplegar" id="bPlegar" type="button" hidden aria-pressed="false" aria-controls="navPrincipal"
     title="Ocultar el menú (Ctrl + \)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span class="lbl">Ocultar el menú</span></button>
+  <!-- Solo en la versión B (S41): abre el buscador global (ui/paleta.js). Atajo: Ctrl o ⌘ + K -->
+  <button class="bbuscar" id="bPaleta" type="button" hidden aria-haspopup="dialog" aria-controls="paleta"
+    aria-keyshortcuts="Control+K Meta+K" title="Buscar en todo el Radar (Ctrl + K)"><svg width="16" height="16" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg><span
+    class="lbl">Buscar…</span><kbd class="atajo" data-atajo-paleta aria-hidden="true">Ctrl K</kbd></button>
   <nav role="tablist" id="navPrincipal">
     <button id="navHome" role="tab" aria-selected="true">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
@@ -237,6 +242,15 @@
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Macro" aria-pressed="false">Macro</button>
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Celebrity" aria-pressed="false">Celebrity</button>
     <button class="tag quitar" type="button" data-accion="segLimpiar" title="Quitar el rango de seguidores">Cualquiera</button>
+  </div>
+  <!-- los filtros guardados de cada uno (S42): solo en B; el CSS de B lo muestra y creadores.js llena el panel -->
+  <div class="fguard" id="fGuard" hidden>
+    <button class="tag fguardbtn" id="fGuardBtn" type="button" aria-haspopup="dialog" aria-expanded="false"
+      aria-controls="fGuardMenu" data-accion="fg-abrir">Filtros guardados<span class="n" id="fGuardN"></span><svg
+      width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <span class="fgactivo" id="fGuardActivo" aria-live="polite"></span>
+    <div class="fguardmenu" id="fGuardMenu" role="dialog" aria-labelledby="fGuardTit" hidden></div>
   </div>
 </section>
 
@@ -752,6 +766,23 @@
 <div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
 <div class="ovl" id="ovl"></div>
 <div class="ficha" id="ficha" role="dialog" aria-label="Plantilla del creador"></div>
+<!-- Solo en B (S41): el buscador global. Lo abre ui/paleta.js con Ctrl o ⌘ + K o con "Buscar…"; en A nunca se abre. -->
+<dialog class="paleta" id="paleta" aria-labelledby="palTit">
+  <div class="pal-caja">
+    <h2 class="pal-tit" id="palTit">Buscar en el Radar</h2>
+    <div class="pal-campo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
+      <input id="palQ" type="text" role="combobox" aria-expanded="true" aria-controls="palLista" aria-autocomplete="list"
+        aria-describedby="palAyuda" placeholder="Creadores, campañas, propuestas o vistas" autocomplete="off" spellcheck="false">
+      <kbd class="atajo">Esc</kbd>
+    </div>
+    <div class="pal-lista" id="palLista" role="listbox" aria-label="Resultados"></div>
+    <p class="pal-pie" id="palAyuda"><span><kbd>↑</kbd><kbd>↓</kbd> para moverte</span><span><kbd>Enter</kbd> para abrir</span><span><kbd>Esc</kbd> para cerrar</span></p>
+    <p class="pal-estado" id="palEstado" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
 
 <div class="intro" id="intro" role="dialog" aria-label="Bienvenida">
   <div class="ibox">

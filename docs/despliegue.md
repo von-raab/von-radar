@@ -163,6 +163,13 @@ en `CLAUDE.md`).
 - Mientras tanto: `.env` está en `.gitignore`, `.env.example` no trae valores, y la CI revisa que `src/` y el build no
   traigan claves secretas (`pruebas/s18-login-datos.spec.mjs`).
 
+### 5. Operación (S49–S52)
+
+Los workflows programados (Supabase sin pausas, respaldo cifrado, vigilancia de producción) y el merge automático
+por etiqueta, con los secretos que hay que crear y cómo correrlos a mano: `docs/operacion.md`. Ojo con el paso 3b:
+mientras producción siga detrás de la protección de Vercel, la vigilancia necesita un **Protection Bypass for
+Automation** (`VERCEL_BYPASS`); al abrir producción, revócalo y borra ese secreto.
+
 ### Pendiente de S22a
 
 - [ ] Si no se hizo: revisar los logs de Vercel de producción desde las 13:09 UTC del 2026-10-14, para saber si hubo

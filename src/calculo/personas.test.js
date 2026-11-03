@@ -115,6 +115,12 @@ describe('fundirPersonas', () => {
     expect(p.er_dudoso).toBe(0);
   });
 
+  test('seg_med son los seguidores de las cuentas de donde salen likes y comentarios, sin la ficha', () => {
+    const ficha = { id: 'c1', u: 'ana', sc: 1, seg: 500000, er: 0.5, cuentas: [{ red: 'YOUTUBE', u: 'ana', seg: 500000 }] };
+    expect(fundirPersonas([ficha, insta()]).seg_med).toBe(30000);
+    expect(fundirPersonas([insta(), tiktok()]).seg_med).toBe(40000);
+  });
+
   test('si todas son fichas de scouting, las métricas salen de todas', () => {
     const a = { id: 'a', u: 'beto', sc: 1, seg: 10000, er: 0.02, cuentas: [{ red: 'INSTA', u: 'beto', seg: 10000 }] };
     const b = { id: 'b', u: 'beto', sc: 1, seg: 30000, er: 0.06, cuentas: [{ red: 'TIK_TOK', u: 'beto', seg: 30000 }] };
@@ -126,6 +132,13 @@ describe('fundirPersonas', () => {
   test('una plantilla medida con engagement sobre 25 % deja a la persona a revisar', () => {
     expect(fundirPersonas([insta(), { ...tiktok(), er: 0.3 }]).er_dudoso).toBe(1);
     expect(fundirPersonas([insta(), { ...tiktok(), er: 0.25 }]).er_dudoso).toBe(0);
+  });
+
+  test('dos campañas con el mismo nombre pero distinto id (`cid`) no se juntan; la misma campaña sí', () => {
+    const a = { ...insta(), hist: [{ cid: 'n1', c: 'Navidad', act: 1, pub: 1 }, { cid: 'n2', c: 'Navidad', act: 0, pub: 2 }] };
+    const b = { ...tiktok(), hist: [{ cid: 'n1', c: 'Navidad', act: 0, pub: 3 }] };
+    const p = fundirPersonas([a, b]);
+    expect(p.hist.map(h => [h.cid, h.pub])).toEqual([['n1', 4], ['n2', 2]]);
   });
 
   test('junta el historial de campañas por código, y las marcas por nombre', () => {

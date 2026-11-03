@@ -15,7 +15,8 @@ import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { esB, VERSION } from '../ui/version.js';
-import { P, M, CFG, F, YO, CONF, HOY, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { hoyISO } from '../ui/fechas.js';
+import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
@@ -189,7 +190,7 @@ const pintarMias = () => {
   const el = $('hMias');
   if (!esB()) { el.classList.add('oculto'); el.innerHTML = ''; return; }
   const mias = campanasDe(cpsLeer(), YO.id);
-  const n = mias.length;
+  const n = mias.length, hoy = hoyISO();   // la fecha de ahora, no la de cuando se abrió la pestaña
   el.classList.remove('oculto');
   el.innerHTML = `
     <div class="hmias-cab">
@@ -197,7 +198,7 @@ const pintarMias = () => {
       <span class="c">${n ? `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar` : 'Las que creas en el Radar quedan acá'}</span>
       ${n ? '<button type="button" class="pbtn sec chico" data-accion="mas-campana">+ Nueva campaña</button>' : ''}
     </div>
-    ${n ? `<div class="hmias-lista">${mias.map((c, i) => { const e = estadoPropio(c, HOY);
+    ${n ? `<div class="hmias-lista">${mias.map((c, i) => { const e = estadoPropio(c, hoy);
       return `<div class="hmia" data-accion="mias-abrir" data-id="${esc(c.id)}" role="link" tabindex="0"
         style="--i:${i}" aria-label="Abrir la campaña ${esc(c.nombre)}">
         <span class="est ${e}">${esc(ESTADO_PROPIO_LBL[e])}</span>

@@ -15,6 +15,8 @@ import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones } from './ui/acciones.js';
+import { montarPaleta } from './ui/paleta.js';
+import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
@@ -22,12 +24,12 @@ import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.j
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer } from './estado.js';
+  cpsLeer, todasCampanas, esAdmin } from './estado.js';
 import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { VERSION, esB } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
-import { abrir, fichaAbierta, montarFicha } from './vistas/ficha.js';
+import { abrir, fichaAbierta, cerrarFicha, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
 import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
@@ -41,7 +43,7 @@ import { GRAF_N, grafico, engancharGraficos } from './ui/graficos.js';
 import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
-import { SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
+import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
   scVerPropuesta, scGuardarYa, pintarScout, montarScouting } from './vistas/scouting.js';
 import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme, abrirAudiencia,
   montarAudiencia } from './vistas/audiencia.js';
@@ -173,6 +175,45 @@ document.addEventListener('radar:diseno', async () => {
   if (vistaActual === 'busca') render();
   if (ficha) abrir(ficha, { repintar: true });
   window.scrollTo({ top: scroll, behavior: 'instant' });
+});
+/* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
+   ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las
+   vistas y acciones son las secciones de la barra y los atajos del "+" del Home (Auditoría y Eficiencia,
+   solo para admin). `claves`: otras palabras con que alguien las buscaría. */
+const vistasPaleta = () => [
+  { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
+  { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
+  { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario' },
+  { id: 'camp', titulo: 'Crear campaña', sub: 'El brief y a quién invitamos', claves: 'nueva campana brief' },
+  { id: 'scout', titulo: 'Scouting', sub: 'Las propuestas para clientes', claves: 'propuestas' },
+  { id: 'nueva-propuesta', titulo: 'Nueva propuesta', sub: 'Scouting para un cliente', claves: 'crear propuesta' },
+  { id: 'alta', titulo: 'Agregar creador', sub: 'A mano, a la base del equipo', claves: 'nuevo creador alta' },
+  { id: 'aud', titulo: 'Audiencia', sub: 'El informe de audiencia', claves: 'publico' },
+  { id: 'est', titulo: 'Estadística', sub: 'Preguntas y rendimiento', claves: 'rendimiento graficos' },
+  { id: 'rep', titulo: 'Reportes', sub: 'Campañas, cartera y costos', claves: 'informes' },
+  { id: 'desp', titulo: 'Seguimiento de despacho', sub: 'Qué se envió y a quién', claves: 'envios' },
+  { id: 'cfg', titulo: 'Ajustes y fórmulas', sub: 'Las constantes del cálculo', claves: 'configuracion' },
+  ...(esAdmin() ? [
+    { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
+    { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
+];
+montarPaleta({
+  fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),
+  alElegir: async e => {
+    sfx('nav');
+    if (e.tipo === 'creador') { abrir(String(e.id)); return; }
+    cerrarFicha();
+    if (e.tipo === 'campana') { await abrirCampanaVista(String(e.id)); return; }
+    if (e.tipo === 'propuesta') {
+      const x = scPropuestas().find(y => y.id === e.id);
+      await irA('scout');
+      if (x) scAbrirPropuesta(x);
+      return;
+    }
+    if (e.id === 'nueva-propuesta') { await irA('scout'); $('scCli')?.focus(); return; }
+    if (e.id === 'alta') { await irA('busca'); abrirAlta(); return; }
+    await irA(String(e.id));
+  },
 });
 const navSfx = f => () => { sfx('nav'); f(); };
 $('navHome').onclick  = navSfx(() => irA('home'));
@@ -340,5 +381,5 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
   expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
   ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
-  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista];
+  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista, buscarPaleta];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

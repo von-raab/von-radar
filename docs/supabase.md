@@ -61,14 +61,15 @@ esquema que no se expone en la Data API.
 | Tabla | Sin membresía | `equipo` | `admin` |
 |---|---|---|---|
 | `personas` | nada | lee; da de alta y borra **manuales**; edita `personalidad` y `foto` | igual que equipo |
-| `cuentas` | nada | lee; agrega a cualquier persona (S35) y borra las de personas manuales; edita `audiencia_manual` y, desde S35, `usuario`, `usuario_norm` y `link` | igual que equipo |
+| `cuentas` | nada | lee; agrega una red a cualquier persona (S35) **sin cifras** (`seg`, `er`, `tramo`, `audiencia`, `extra` en sus valores por defecto; en sus altas manuales sí las escribe) y borra las de personas manuales; edita `audiencia_manual` y `link`; **no** cambia `usuario` | además corrige `usuario` (la base guarda el anterior en `extra.alias`) |
 | `contactos`, `despachos` (datos personales) | nada | lee y escribe | igual que equipo |
-| `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe | igual que equipo |
+| `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
+| `filtros_guardados` (S42: los filtros de Creadores de cada uno) | nada | lee, crea, renombra y borra **solo los suyos** (`owner` lo pone la base) | igual que equipo: tampoco ve los de otros |
 | `errores_cliente` (S48: errores de la app, ya limpios) | nada | registra los suyos (solo las columnas del error; `user_id` y `creado` los pone la base); no lee | registra y lee todo; nadie edita ni borra. Tope de 100 por persona y hora |
 | `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base) |
 | Storage `fotos` (privado, ≤ 512 KB, webp/jpeg) | nada | ve, sube, reemplaza y borra en `personas/` | igual que equipo |
@@ -91,6 +92,12 @@ Reglas que siguen los próximos slices:
   `personas` y `cuentas`, los fija el trigger `private.firmar_cambio()` con `auth.uid()` (el cliente no puede guardar a
   nombre de otro ni cambiar quién creó algo; lo del importador queda sin autor). En `ediciones` la RLS exige
   `autor = auth.uid()` y el trigger `private.firmar_edicion()` fija `creado = now()`.
+- **Usuario de una cuenta (revisión de B, migración `cuentas_del_equipo_v2`):** `cuentas.usuario_norm` lo calcula siempre
+  la base (trigger `private.normalizar_cuenta`, la misma regla que `normU0`); lo que mande el cliente se sobrescribe.
+  Corregir `usuario` es solo de un admin: el mismo trigger lo frena con 42501 si quien escribe es `authenticated` y no es
+  admin (una política no ve la fila anterior). Al
+  cambiarlo, el trigger guarda el handle anterior en `extra.alias` (lista, sin repetidos) y lo conserva aunque una
+  carga reescriba `extra`. El alias lo pone solo la base: si el navegador lo manda al crear una cuenta, se descarta.
 - **Columnas nuevas que edita el equipo:** en `personas`, `cuentas`, `propuestas`, `config_equipo` y `miembros` el
   UPDATE está dado por columna. Una columna editable nueva necesita su `grant update (columna)` en la migración.
 - **Tablas nuevas:** en la misma migración, `enable row level security`, los GRANT explícitos y las políticas `to
@@ -382,6 +389,9 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
   es de otra persona), no escribe **nada**, dice cuántas son y sale con error. Se revisan a mano.
 - **No borra.** Lo que desaparezca del JSON se queda en la base (puede tener ediciones encima). Si un creador cambia de
   usuario en una exportación, `cuentas` (red + usuario) crea la cuenta nueva y la vieja queda: se arregla a mano.
+- **Usuarios corregidos por un admin:** antes de planear, una fila del JSON cuyo `(red, usuario_norm)` no está en la
+  base pero sí en el `extra.alias` de una cuenta de la misma red se toma como esa cuenta (con el usuario y el link que
+  corrigió el admin), así la carga siguiente no la duplica ni suma dos veces sus seguidores (`importador/alias.js`).
 - Una pieza sin link no se puede cargar de forma idempotente (la clave es persona + link): se omite y el resumen lo
   avisa con un conteo. Una repetida se carga una vez.
 

@@ -363,3 +363,87 @@
 @media (min-width:1100px){
   :root[data-diseno="b"][data-menu="plegado"] #vBusca .hero{max-width:1400px}
 }
+
+/* ---------- el buscador global (S41): el botón "Buscar…" y la paleta de Ctrl/⌘ + K ----------
+   El botón es el primero de la barra lateral, con forma de campo y el atajo a la vista. La paleta es lo
+   único que flota sobre la vista (un <dialog> modal): por eso lleva sombra y un velo; la fila resaltada
+   usa el mismo tinte amarillo que la sección activa de la barra. */
+:root[data-diseno="b"] .bbuscar[hidden]{display:flex!important}
+:root[data-diseno="b"] .bbuscar{align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;box-sizing:border-box;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted);
+  font:500 13.5px/1 var(--b-letra);cursor:pointer;text-align:left}
+:root[data-diseno="b"] .bbuscar svg{flex:none}
+:root[data-diseno="b"] .bbuscar .lbl{flex:1;white-space:nowrap}
+:root[data-diseno="b"] .bbuscar:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .bbuscar:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bbuscar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] :is(.bbuscar,.paleta) kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;
+  padding:0 5px;box-sizing:border-box;border-radius:4px;background:var(--b-raised);color:var(--b-muted);
+  font:500 11.5px/1 var(--b-letra);white-space:nowrap}
+@media (min-width:1100px){
+  :root[data-diseno="b"] header{grid-template-rows:auto auto auto auto minmax(16px,1fr) auto}
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / -1;grid-row:2;margin-top:22px}
+  :root[data-diseno="b"] header nav{grid-row:3;margin-top:12px}
+  :root[data-diseno="b"] .bsecciones{grid-row:4}
+  :root[data-diseno="b"] header .hcta{grid-row:6}
+  /* plegada: solo la lupa, del tamaño de los íconos de las secciones */
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar{width:40px;height:40px;margin-top:14px;padding:0;justify-content:center}
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar svg{width:18px;height:18px}
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar :is(.lbl,kbd){display:none}
+}
+/* tablet y celular: la lupa sola, en la fila de la marca, antes de la sesión */
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{grid-template-columns:auto minmax(0,1fr) auto auto}
+  :root[data-diseno="b"] .bbuscar{grid-column:3;grid-row:1;width:34px;padding:0;justify-content:center}
+  :root[data-diseno="b"] .bbuscar :is(.lbl,kbd){display:none}
+  :root[data-diseno="b"] header .hcta{grid-column:4}
+}
+
+/* la paleta */
+:root[data-diseno="b"] .paleta{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(640px,calc(100% - 32px));
+  max-width:none;max-height:none;padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:visible} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .paleta::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .pal-caja{display:flex;flex-direction:column;max-height:min(560px,76vh)}
+:root[data-diseno="b"] .pal-tit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-diseno="b"] .pal-campo{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--b-border);
+  color:var(--b-muted)}
+/* con el id: le gana a la regla de los campos de B (el borde y el contorno amarillo al enfocar); acá el campo
+   es la caja entera y el foco se ve en el cursor */
+:root[data-diseno="b"] #palQ{flex:1;min-width:0;height:52px;min-height:0;padding:0;border:0;border-radius:0;outline:0;
+  background:transparent;box-shadow:none;color:var(--b-text);font:400 16px/1.2 var(--b-letra)}
+:root[data-diseno="b"] #palQ::placeholder{color:var(--b-faint)}
+:root[data-diseno="b"] .pal-lista{overflow-y:auto;overscroll-behavior:contain;padding:6px}
+:root[data-diseno="b"] .pal-grupo + .pal-grupo{margin-top:6px}
+:root[data-diseno="b"] .pal-gtit{display:flex;justify-content:space-between;gap:12px;padding:8px 10px 4px;
+  font-size:var(--b-fs-chico);font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] .pal-gtit span{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] .pal-op{display:flex;align-items:center;gap:12px;min-height:44px;padding:5px 10px;box-sizing:border-box;
+  border-radius:var(--b-r-control);cursor:pointer}
+:root[data-diseno="b"] .pal-txt{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+:root[data-diseno="b"] .pal-txt :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] .pal-txt b{font-weight:500;font-size:14px}
+:root[data-diseno="b"] .pal-txt small{font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pal-op mark{background:transparent;color:inherit;font-weight:700}
+:root[data-diseno="b"] .pal-va{flex:none;font-size:var(--b-fs-chico);font-weight:500;color:var(--b-am-tinta);visibility:hidden}
+:root[data-diseno="b"] .pal-op[aria-selected="true"]{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] small{color:var(--b-am-tinta)}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] .pal-va{visibility:visible}
+:root[data-diseno="b"] .pal-nada{margin:0;padding:22px 12px;color:var(--b-muted);font-size:14px;line-height:1.5}
+:root[data-diseno="b"] .pal-pie{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:10px 14px;
+  border-top:1px solid var(--b-border);font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pal-pie span{display:inline-flex;align-items:center;gap:4px}
+:root[data-diseno="b"] .pal-estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:700px){
+  :root[data-diseno="b"] .paleta{inset:12px 0 auto}
+  :root[data-diseno="b"] .pal-caja{max-height:calc(100dvh - 24px)}
+  :root[data-diseno="b"] .pal-pie{display:none}
+  :root[data-diseno="b"] .pal-campo .atajo{display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .paleta[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] .paleta[open]::backdrop{animation:bPalVelo .14s ease-out}
+  :root[data-diseno="b"] .bbuscar{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+@keyframes bPalEntra{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+@keyframes bPalVelo{from{opacity:0}}

@@ -32,14 +32,14 @@ const traducir = error => {
 };
 
 /** Corre una consulta y devuelve sus filas; si falla, lanza un ErrorGuardado. */
-const pedir = async consulta => {
+export const pedir = async consulta => {
   let r;
   try { r = await consulta; } catch (e) { throw traducir(e); }
   if (r.error) throw traducir(r.error);
   return r.data;
 };
 // Un UPDATE que la RLS no deja pasar no da error: afecta 0 filas. Eso también es una falla.
-const alMenosUna = filas => {
+export const alMenosUna = filas => {
   if (!filas || !filas.length) throw new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   return filas;
 };
@@ -99,21 +99,24 @@ export const guardarAudiencia = async (personaId, red, datos) =>
 /* ---------- las redes del creador (S35, solo en B) ---------- */
 
 /**
- * Lo que el editor de B cambia en `cuentas`: corrige el usuario de una red que ya tiene (se busca por
- * red y usuario normalizado de antes) y agrega las redes nuevas (sin seguidores: eso lo trae el importador).
- * Primero las correcciones, después las altas; si una falla, lanza y lo anterior queda guardado.
+ * Lo que el editor de B cambia en `cuentas`: agrega las redes nuevas (sin seguidores ni cifras: eso lo trae el
+ * importador) y, solo un admin, corrige el usuario de una red que ya tiene (se busca por red y usuario
+ * normalizado de antes). `usuario_norm` no se manda: lo calcula la base (trigger `cuentas_normalizar`), que
+ * además guarda el usuario anterior como alias para el importador. La RLS rechaza que un `equipo` cambie el
+ * usuario aunque lo intente. Primero las correcciones, después las altas; si una falla, lanza y lo anterior queda.
  * @param {string} personaId
- * @param {{cambios?: {red: string, normAntes: string, usuario: string, usuario_norm: string, link: string | null}[],
- *   nuevas?: {red: string, usuario: string, usuario_norm: string, link: string | null}[]}} redes
+ * @param {{cambios?: {red: string, normAntes: string, usuario: string, link: string | null}[],
+ *   nuevas?: {red: string, usuario: string, link: string | null}[]}} redes
  * @returns {Promise<number>} cuántas cuentas tocó
  */
 export const guardarCuentas = async (personaId, { cambios = [], nuevas = [] }) => {
   for (const c of cambios)
     alMenosUna(await pedir(supabase.from('cuentas')
-      .update({ usuario: c.usuario, usuario_norm: c.usuario_norm, link: c.link })
+      .update({ usuario: c.usuario, link: c.link })
       .eq('persona_id', personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select('id')));
   if (nuevas.length)
-    await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({ persona_id: personaId, ...c, seg: 0 }))));
+    await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({
+      persona_id: personaId, red: c.red, usuario: c.usuario, link: c.link }))));
   return cambios.length + nuevas.length;
 };
 
@@ -231,20 +234,18 @@ export const crearCampanaCreadores = async filas => {
 
 /**
  * El estado de un creador en una campaña (S38, solo en B): invitado, aceptó o publicó, en
- * `campana_creadores.extra.estado`. Lee el `extra` de la fila y lo vuelve a escribir con el estado nuevo, sin
- * tocar lo demás (redes a seguir, piezas por formato, canje). `personaIds` son los ids de la persona (una
- * persona fundida tiene más de una plantilla: la fila puede estar a nombre de cualquiera). Devuelve la fila.
+ * `campana_creadores.extra.estado`. Lo cambia la base en un solo paso (RPC `guardar_estado_creador`,
+ * `extra || {estado}`), sin tocar lo demás de `extra` (redes a seguir, piezas por formato, canje) ni pisar lo que
+ * otro guardó entre medio. `personaIds` son los ids de la persona (una persona fundida tiene más de una
+ * plantilla): se cambia la fila del primero que esté en la campaña. Devuelve la fila.
  * @param {string} campanaId
  * @param {string[]} personaIds
  * @param {'invitado' | 'acepto' | 'publico'} estado
  * @returns {Promise<{campana_id: string, persona_id: string, extra: Record<string, any>}>}
  */
 export const guardarEstadoCreador = async (campanaId, personaIds, estado) => {
-  const [fila] = alMenosUna(await pedir(supabase.from('campana_creadores').select('persona_id, extra')
-    .eq('campana_id', campanaId).in('persona_id', personaIds).limit(1)));
-  const filas = alMenosUna(await pedir(supabase.from('campana_creadores')
-    .update({ extra: { ...(fila.extra || {}), estado } })
-    .eq('campana_id', campanaId).eq('persona_id', fila.persona_id).select('campana_id, persona_id, extra')));
+  const filas = alMenosUna(await pedir(supabase.rpc('guardar_estado_creador',
+    { p_campana_id: campanaId, p_persona_ids: personaIds, p_estado: estado })));
   return filas[0];
 };
 

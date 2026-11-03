@@ -72,7 +72,8 @@ export default defineConfig({
     video: 'off',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /s20-config-compartida/ },
+    // S51: pruebas/vigia/ es la vigilancia de producción, con su propio config: la CI normal no la corre.
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/s20-config-compartida/, /vigia\//] },
     // S20: el test que cambia de verdad la configuración del equipo (una sola fila) corre al final, solo: si corriera
     // en paralelo, los demás cargarían su valor de prueba.
     { name: 'config-compartida', use: { ...devices['Desktop Chrome'] }, testMatch: /s20-config-compartida/,

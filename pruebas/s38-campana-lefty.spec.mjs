@@ -40,7 +40,12 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await expect(page.locator('#armando')).toBeVisible();
   await expect(page.locator('#armando')).toContainText('Armando tu campaña');
   await expect(page.locator('#armando')).toContainText(nom);
+  // mientras está abierta, el foco queda en la tarjeta: Tab no se escapa a la página de atrás
+  await expect(page.locator('#armando .arm-caja')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#armando .arm-caja')).toBeFocused();
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await expect(page.locator('#cvTit')).toBeFocused();   // al cerrar, el foco sigue en la campaña abierta
   await expect(page.locator('#armando')).toBeHidden();
   await expect(page.locator('#vCamp')).toBeHidden();
   const cod = (await page.textContent('#cvCod')).trim();
@@ -71,6 +76,8 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await expect(cifra(page, 'Publicaron')).toHaveText('1');
   await expect(cifra(page, 'Aceptaron')).toHaveText('1');
   await expect(primero.locator('select[data-estado]')).toHaveClass(/\bpublico\b/);
+  // marcarlo "publicó" no suma lo comprometido como publicado: sin el export, las publicadas no están medidas
+  await expect(cifra(page, 'Piezas')).toHaveText('— de 3');
   await enRadar(page, () => guardadosPendientes());
   const ruta = `campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`;
   const enBase = await leerBase(ruta);
@@ -99,6 +106,67 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await page.click('[data-diseno-btn="a"]');
   await page.waitForSelector('#vCamps:not(.oculto)');
   await expect(page.locator('#vCampana')).toBeHidden();
+  expect(errores).toEqual([]);
+});
+
+test('en B, mientras se guarda el estado de un creador su casilla queda deshabilitada; si la base no lo acepta, vuelve a como estaba',
+  async ({ page }) => {
+  const errores = await abrirEnB(page);
+  await aCrearCampana(page);
+  await page.fill('#cHasta', '2026-12-20');
+  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
+  await page.fill('#cNom', `Estado ${SUF}`);
+  await page.fill('#cCli', 'Cliente S38');
+  await page.click('#bCrear');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await enRadar(page, () => guardadosPendientes());
+
+  // el guardado del estado (PATCH a campana_creadores) tarda y falla
+  let soltar = () => {};
+  const espera = new Promise(r => { soltar = r; });
+  await page.route('**/rest/v1/campana_creadores*', async route => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await espera;
+    return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'falla simulada' }) });
+  });
+  const sel = page.locator('#vCampana select[data-estado]').first();
+  await sel.selectOption('acepto');
+  await expect(sel).toBeDisabled();
+  await expect(cifra(page, 'Aceptaron')).toHaveText('1');
+  soltar();
+  await expect(sel).toBeEnabled();
+  await expect(sel).toHaveValue('invitado');
+  await expect(sel).toHaveClass(/\binvitado\b/);
+  await expect(cifra(page, 'Aceptaron')).toHaveText('0');
+  // el navegador anota en la consola la respuesta 500: es la falla simulada
+  expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+});
+
+test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
+  async ({ page }) => {
+  // fechas locales del navegador (el mismo huso que este proceso)
+  const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const anoche = new Date(); anoche.setDate(anoche.getDate() - 1); anoche.setHours(23, 59, 0, 0);
+  await page.clock.install({ time: anoche });
+  const errores = await abrirEnB(page);
+  await page.clock.fastForward('02:00');    // pasó la medianoche con la pestaña abierta
+  await aCrearCampana(page);
+  await expect(page.locator('#cDesde')).toHaveValue(iso(0));
+  await page.fill('#cHasta', iso(20));
+  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
+  await page.fill('#cNom', `Medianoche ${SUF}`);
+  await page.fill('#cCli', 'Cliente S38');
+  await page.click('#bCrear');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  const cod = (await page.textContent('#cvCod')).trim();
+  await expect(page.locator('#vCampana .cv-tareas li')).toHaveCount(2);
+  await expect(page.locator('#vCampana .cv-tareas li.vencida')).toHaveCount(0);
+  await enRadar(page, () => guardadosPendientes());
+  const pasos = await leerBase(`campana_pasos?select=vence&campana_id=eq.${q(cod)}&order=vence`);
+  expect(pasos.map(p => p.vence)).toEqual([iso(0), iso(3)]);
+  const [camp] = await leerBase(`campanas?select=desde,carga&id=eq.${q(cod)}`);
+  expect(camp).toMatchObject({ desde: iso(0), carga: iso(0) });
   expect(errores).toEqual([]);
 });
 

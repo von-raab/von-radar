@@ -1,0 +1,90 @@
+# S52 · Merge automático por etiqueta. GitHub Free no da protección de ramas en repos privados, así que el
+# auto-merge nativo no se puede exigir (PRD v2.1, §4): este workflow mergea los PR con la etiqueta `automerge`
+# cuando toda la CI está en verde.
+#
+# Condiciones: PR abierto, con `automerge`, no draft, hacia `main`, mergeable, y en el último commit los checks
+# `ci` y `datos-personales` en success, y `Migraciones, seed y RLS` e `Importador (fixture sintético)` en success
+# si existen (solo corren cuando el PR toca la base). Ningún otro check puede estar pendiente ni en rojo.
+# Mergea con `gh pr merge --merge --match-head-commit <sha>`: si llegó un commit nuevo entre medio, no mergea.
+#
+# Disparadores: al terminar CI o supabase (workflow_run), al completarse un check suite y al ponerle la etiqueta
+# al PR. workflow_run y check_suite solo corren con el workflow que está en `main`.
+# Seguridad: nunca hace checkout ni corre código del PR; solo usa la API con GITHUB_TOKEN.
+# Ojo: un merge hecho con GITHUB_TOKEN no dispara otros workflows (el push a main no corre ci.yml); Vercel sí
+# despliega, porque escucha a GitHub por su cuenta.
+name: Merge automático
+
+on:
+  workflow_run:
+    workflows: [CI, supabase]
+    types: [completed]
+  check_suite:
+    types: [completed]
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: merge-automatico-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  mergear:
+    name: automerge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'pull_request' || github.event.label.name == 'automerge'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
+    steps:
+      - name: Mergear los PR con `automerge` y la CI en verde
+        run: |
+          set -euo pipefail
+          test -n "$SHA"
+          prs="$(gh pr list --state open --label automerge --base main --json number,headRefOid \
+            --jq ".[] | select(.headRefOid == \"$SHA\") | .number")"
+          if [ -z "$prs" ]; then echo "Ningún PR abierto con automerge hacia main en este commit."; exit 0; fi
+
+          for pr in $prs; do
+            echo "PR #$pr"
+            # mergeable tarda en calcularse: UNKNOWN hasta que GitHub lo resuelve
+            for i in 1 2 3 4 5 6; do
+              datos="$(gh pr view "$pr" --json isDraft,baseRefName,state,mergeable,headRefOid,labels)"
+              mergeable="$(jq -r .mergeable <<<"$datos")"
+              [ "$mergeable" != UNKNOWN ] && break
+              sleep 10
+            done
+            if ! jq -e --arg sha "$SHA" '.state == "OPEN" and (.isDraft | not) and .baseRefName == "main"
+                and .mergeable == "MERGEABLE" and .headRefOid == $sha
+                and any(.labels[]; .name == "automerge")' <<<"$datos" >/dev/null; then
+              echo "  no cumple (draft, base, estado, conflictos o commit nuevo): $(jq -c '{isDraft,baseRefName,state,mergeable}' <<<"$datos")"
+              continue
+            fi
+
+            # el último check run de cada nombre en este commit, sin contar este mismo job
+            checks="$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" \
+              --jq '.check_runs[] | {name, status, conclusion, id}' \
+              | jq -s 'map(select(.name != "automerge")) | group_by(.name) | map(max_by(.id))')"
+            echo "  checks: $(jq -c 'map({(.name): (.conclusion // .status)}) | add // {}' <<<"$checks")"
+            if ! jq -e '
+                def estado(n): (map(select(.name == n)) | first);
+                def verde(c): c.status == "completed" and (c.conclusion == "success");
+                (["ci", "datos-personales"] | all(. as $n | ($checks | estado($n)) as $c | $c != null and verde($c)))
+                and (["Migraciones, seed y RLS", "Importador (fixture sintético)"]
+                     | all(. as $n | ($checks | estado($n)) as $c | $c == null or verde($c)))
+                and ($checks | all(.status == "completed"
+                     and (.conclusion | IN("success", "skipped", "neutral"))))
+              ' --argjson checks "$checks" <<<'null' >/dev/null; then
+              echo "  la CI no está toda en verde (o falta un check requerido): no se mergea todavía."
+              continue
+            fi
+
+            gh pr merge "$pr" --merge --match-head-commit "$SHA"
+            echo "  mergeado."
+          done

@@ -18,7 +18,7 @@ import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt } from '../calculo/seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, todasCampanas } from '../estado.js';
@@ -33,13 +33,12 @@ export const ARMADAS = new Map();
 const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
 
-// Los creadores de la campaña: quien tiene en su historial una participación con ese nombre (y, si las dos lo
-// dicen, el mismo cliente), ordenados por usuario para que una fila no salte al cambiarle el estado.
-const creadoresDe = c => P.flatMap(p => {
-  const h = (p.hist || []).find(x => x.c === c.nombre && (!x.cli || !c.cliente || x.cli === c.cliente));
-  return h ? [{ p, h }] : [];
-}).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
+// Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
+const creadoresDe = c => creadoresDeCampana(P, c);
 const campanaActual = () => todasCampanas().find(x => x.id === CV) || null;
+/** Las filas con su estado guardándose (`campaña|persona`) y cuántos cambios lleva cada una. */
+const GUARDANDO = new Set(), VERSIONES = new Map();
+const claveFila = (cid, pid) => `${cid}|${pid}`;
 const plataformasDe = c => Array.isArray(c.plataformas) && c.plataformas.length ? c.plataformas : null;
 const plataformasTxt = c => plataformasDe(c) ? listaY(plataformasDe(c).map(r => RED[r] || r)) : (c.redes || '');
 
@@ -60,7 +59,8 @@ const cifrasHTML = filas => {
   return celda('Invitados', nf(k.invitados))
     + celda('Aceptaron', nf(k.aceptaron))
     + celda('Publicaron', nf(k.publicaron))
-    + celda('Piezas', nf(k.piezas), k.comprometidas ? `<small> de ${nf(k.comprometidas)}</small>` : '')
+    // publicadas (medidas por el export; "—" sin medir) de comprometidas (las de la invitación)
+    + celda('Piezas', k.piezas != null ? nf(k.piezas) : raya, k.comprometidas ? `<small> de ${nf(k.comprometidas)}</small>` : '')
     + celda('Alcance', k.alcance ? kf(k.alcance) : raya)
     + celda('EMV', k.emv ? clpk(k.emv) : raya);
 };
@@ -71,7 +71,8 @@ const filaHTML = ({ p, h }) => {
   return `<tr data-pid="${esc(p.id)}">
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
       <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${pf(p.er)} ER` : ''}</span></td>
-    <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}">
+    <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
+      GUARDANDO.has(claveFila(CV, p.id)) ? ' disabled' : ''}>
       ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>
     <td class="cv-pz">${esc(piezasTxt(h))}</td>
     <td>${redes.length ? `<span class="cv-redes">${redes.map(r => `<span class="cv-red">${logo(r)}${esc(RED[r] || r)}</span>`).join('')}</span>`
@@ -159,19 +160,30 @@ const repintarCifras = () => {
   const c = campanaActual(); if (!c || !$('cvCifras')) return;
   $('cvCifras').innerHTML = cifrasHTML(creadoresDe(c));
 };
+// Mientras se guarda, la casilla de esa fila queda deshabilitada (también si la vista se repinta). Cada cambio
+// lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).
+const casillaDe = pid => /** @type {HTMLSelectElement | null} */ (
+  $('vCampana').querySelector(`select[data-estado="${CSS.escape(pid)}"]`));
 const cambiarEstado = async (sel) => {
   const c = campanaActual(); if (!c) return;
   const fila = creadoresDe(c).find(f => f.p.id === sel.dataset.estado); if (!fila) return;
   const { p, h } = fila, estado = /** @type {'invitado' | 'acepto' | 'publico'} */ (sel.value);
   const tenia = Object.prototype.hasOwnProperty.call(h, 'estado'), antes = h.estado;
-  const poner = v => { sel.className = `cv-estado ${estadoDe(h)}`; sel.value = v; repintarCifras(); };
+  const clave = claveFila(c.id, p.id), version = (VERSIONES.get(clave) || 0) + 1;
+  VERSIONES.set(clave, version);
+  GUARDANDO.add(clave);
+  const poner = v => {
+    const s = casillaDe(p.id); if (!s) return;
+    s.className = `cv-estado ${estadoDe(h)}`; s.value = v; s.disabled = GUARDANDO.has(clave);
+  };
   h.estado = estado;
-  poner(estado);
+  poner(estado); repintarCifras();
   sfx(estado === 'publico' ? 'listo' : 'tick');
   const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado');
-  if (r.ok) return;
-  if (tenia) h.estado = antes; else delete h.estado;
-  if (sel.isConnected) poner(estadoDe(h));
+  if (VERSIONES.get(clave) !== version) return;      // hubo un cambio más nuevo: ese manda
+  GUARDANDO.delete(clave);
+  if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
+  poner(estadoDe(h)); repintarCifras();
 };
 
 /* ---------- marcar una tarea ---------- */
@@ -204,7 +216,7 @@ export const ponerEnMarcha = async ({ nombre, gente, lineas }, trabajo) => {
   const el = $('armando');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ver = gente.slice(0, 8);
-  el.innerHTML = `<div class="arm-caja">
+  el.innerHTML = `<div class="arm-caja" role="dialog" aria-modal="true" aria-label="Armando tu campaña" tabindex="-1">
       <p class="arm-tit">Armando tu campaña…</p>
       <p class="arm-nom">${esc(nombre)}</p>
       <div class="arm-gente" aria-hidden="true">${ver.map((p, i) =>
@@ -213,6 +225,15 @@ export const ponerEnMarcha = async ({ nombre, gente, lineas }, trabajo) => {
       <ul class="arm-lineas">${lineas.map((l, i) => `<li data-i="${i}" style="--i:${i}">${esc(l)}</li>`).join('')}</ul>
     </div>`;
   el.hidden = false;
+  // mientras está abierta, el foco queda en la tarjeta (Tab no se va a la página de atrás) y al cerrar vuelve
+  // a donde estaba (el botón Crear campaña); si después se abre la campaña, esa vista lo lleva a su título
+  const caja = /** @type {HTMLElement} */ (el.querySelector('.arm-caja'));
+  const antes = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const atrapar = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Tab') { e.preventDefault(); caja.focus(); } };
+  const retener = (/** @type {FocusEvent} */ e) => { if (!el.contains(/** @type {Node} */ (e.target))) caja.focus(); };
+  document.addEventListener('keydown', atrapar, true);
+  document.addEventListener('focusin', retener);
+  caja.focus({ preventScroll: true });
   let saltar = () => {};
   const minimo = new Promise(r => { saltar = r; setTimeout(r, quieto ? 0 : ARMANDO_MS); });
   el.onclick = () => saltar();
@@ -221,7 +242,10 @@ export const ponerEnMarcha = async ({ nombre, gente, lineas }, trabajo) => {
     const [res] = await Promise.all([trabajo(marcar), minimo]);
     return res;
   } finally {
+    document.removeEventListener('keydown', atrapar, true);
+    document.removeEventListener('focusin', retener);
     el.hidden = true; el.innerHTML = ''; el.onclick = null;
+    if (antes?.isConnected) antes.focus({ preventScroll: true });
   }
 };
 

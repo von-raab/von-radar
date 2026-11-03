@@ -3,7 +3,8 @@
 --   anon                    → nada (ni siquiera ve las tablas: no tiene GRANT).
 --   autenticado sin miembro → nada (ve 0 filas, no puede escribir). Sobre todo contactos y despachos.
 --   equipo                  → lee todo menos la actividad; guarda su trabajo; no toca miembros ni la configuración.
---   admin                   → todo lo de equipo, más miembros, configuración, actividad y limpiar ediciones.
+--   admin                   → todo lo de equipo, más miembros, configuración, actividad, limpiar ediciones y
+--                             corregir el usuario de una cuenta.
 --   service_role            → el importador de S17: lee y escribe saltándose RLS.
 --
 -- Este archivo crea sus propios usuarios y filas (todo sintético) y no depende del seed.
@@ -230,7 +231,7 @@ from (values
   ('editar la personalidad', $$update public.personas set personalidad = '["cercana"]' where id = 'prueba:importada' returning 1$$),
   ('poner la foto', $$update public.personas set foto = 'personas/prueba-importada.webp' where id = 'prueba:importada' returning 1$$),
   ('editar la audiencia manual', $$update public.cuentas set audiencia_manual = '{"muj":"60"}' where persona_id = 'prueba:importada' returning 1$$),
-  ('corregir el usuario de una red (S35)', $$update public.cuentas set usuario = 'otra2', usuario_norm = 'prueba-otra2', link = 'https://example.com/prueba/otra2' where persona_id = 'prueba:importada' and red = 'TIK_TOK' returning 1$$),
+  ('editar el link de una red (S35)', $$update public.cuentas set link = 'https://example.com/prueba/otra2' where persona_id = 'prueba:importada' and red = 'TIK_TOK' returning 1$$),
   ('editar contactos', $$update public.contactos set telefono = '+00 0 0000 0001' where persona_id = 'prueba:importada' returning 1$$),
   ('editar campañas', $$update public.campanas set nombre = 'Campaña renombrada' where id = 'prueba:camp' returning 1$$),
   ('editar creadores de campañas', $$update public.campana_creadores set piezas = 3 where campana_id = 'prueba:camp' returning 1$$),
@@ -271,6 +272,8 @@ from (values
   ('cambiar el origen de una persona', $$update public.personas set origen = 'manual' where id = 'prueba:importada'$$),
   ('cambiar la audiencia del importador', $$update public.cuentas set audiencia = '{}' where persona_id = 'prueba:importada'$$),
   ('cambiar los seguidores de una cuenta', $$update public.cuentas set seg = 1 where persona_id = 'prueba:importada'$$),
+  ('corregir el usuario de una red (solo admin)', $$update public.cuentas set usuario = 'otra2' where persona_id = 'prueba:importada' and red = 'TIK_TOK'$$),
+  ('agregar una red con seguidores a una persona importada', $$insert into public.cuentas (persona_id, red, usuario, seg) values ('prueba:importada', 'YOUTUBE', 'inventada', 99999)$$),
   ('reasignar el dueño de una propuesta', $$update public.propuestas set owner = null$$),
   ('fijar la versión a mano', $$update public.propuestas set version = 99$$),
   ('reescribir ediciones', $$update public.ediciones set valor = '"x"'$$),
@@ -360,6 +363,10 @@ select isnt_empty(
 select isnt_empty(
   $$delete from public.ediciones where persona_id = 'prueba:importada' returning 1$$,
   'admin: puede limpiar el historial de ediciones'
+);
+select isnt_empty(
+  $$update public.cuentas set usuario = 'otra2' where persona_id = 'prueba:importada' and red = 'TIK_TOK' returning 1$$,
+  'admin: puede corregir el usuario de una red'
 );
 select lives_ok(
   $$insert into public.actividad (tipo) values ('sesion')$$,

@@ -99,6 +99,9 @@ export function fundirPersonas(g) {
       if (v == null || !ww) return; a += v * ww; w += ww; });
     return w ? a / w : null; };
   ['er','likes','coms','score','muj'].forEach(c => { const v = pond(c); p[c] = v; });
+  // Los seguidores de las cuentas de donde salen likes y comentarios (sin las fichas de scouting):
+  // la base de Eng/100 cuando no hay engagement (calculo/plantilla.js). `seg` suma todas.
+  p.seg_med = fu.filter(x => x.likes != null || x.coms != null).reduce((a, x) => a + (x.seg || 0), 0) || null;
   // Si alguna de las plantillas traía un engagement sobre el tope de confiabilidad (una pieza
   // viral), la persona fusionada queda marcada "a revisar": el promedio no la vuelve confiable.
   p.er_dudoso = fu.some(x => x.er != null && x.er > 0.25) ? 1 : 0;
@@ -123,9 +126,11 @@ export function fundirPersonas(g) {
     p[k] = or.reduce((a, x) => Math.max(a, x[k] || 0), 0));
 
   const hh = new Map();
+  // por el id de la campaña (`cid`, desde el adaptador) o, en datos viejos sin id, por su nombre
   or.forEach(x => (x.hist || []).forEach(h => {
-    const e = hh.get(h.c);
-    if (!e) { hh.set(h.c, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
+    const k = h.cid ?? h.c;
+    const e = hh.get(k);
+    if (!e) { hh.set(k, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
     e.act = Math.max(e.act || 0, h.act || 0);
     e.pub = (e.pub || 0) + (h.pub || 0);
     e.imp = (e.imp || 0) + (h.imp || 0);
