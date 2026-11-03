@@ -55,7 +55,7 @@ begin
   delete from pruebas.esperado;
   foreach t in array array[
     'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
-    'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad'
+    'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'campana_pasos'
   ] loop
     execute format('insert into pruebas.esperado select %L, count(*) from public.%I', t, t);
   end loop;
@@ -75,7 +75,7 @@ select throws_ok(
 )
 from unnest(array[
   'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
-  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad'
+  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'campana_pasos'
 ]) as t;
 
 select throws_ok(sql, '42501', null::text, 'anon: no puede ' || que)
@@ -118,7 +118,7 @@ select is(private.rol_actual(), null::text, 'sin membresía: rol_actual() es nul
 select is_empty(format('select 1 from public.%I', t), 'sin membresía: no ve ' || t)
 from unnest(array[
   'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
-  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad'
+  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'campana_pasos'
 ]) as t;
 
 select throws_ok(sql, '42501', null::text, 'sin membresía: no puede ' || que)
@@ -333,7 +333,7 @@ select results_eq(
 )
 from unnest(array[
   'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
-  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad'
+  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'campana_pasos'
 ]) as t;
 
 select isnt_empty(

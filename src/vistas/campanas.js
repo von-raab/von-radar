@@ -14,12 +14,21 @@ import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
   extraBrief } from '../calculo/brief.js';
-import { M, B, P, PID, CFG, HOY, erRank, cpsAgregar, estadoCamp,
+import { resolverHandles } from '../calculo/handles.js';
+import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas,
+  extraInvitado } from '../calculo/invitados.js';
+import { M, B, P, PID, CFG, HOY, T, erRank, cpsAgregar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
+import { crearCampanaCreadores, crearPasos } from '../datos/trabajo.js';
+import { pasosIniciales } from '../calculo/seguimiento.js';
+import { guardando, conPausa } from '../ui/guardado.js';
 import { ciudadesTop } from './creadores.js';
+import { abrirAlta, abrirEditor, persDe } from './alta-editor.js';
 import { formCalc } from './mas.js';
 import { repCampana } from './reportes.js';
+import { pintarCalendarioCamps, sumarPasos } from './alertas.js';
+import { ponerEnMarcha, abrirCampanaVista, ARMADAS } from './campana.js';
 
 /* ---------- crear campaña ---------- */
 export const SEL = new Map();          // id -> piezas
@@ -34,16 +43,35 @@ export const SEL = new Map();          // id -> piezas
    (ver calculo/brief.js). A lo lee sin mirarlo: el adaptador vuelca `extra` en la campaña.
    S37 (a quién invitamos: pegar handles, filtros nuevos, piezas por formato) y S38 (el flujo tipo
    Lefty) vienen después sobre este mismo archivo: S37 lee BRIEF.formatos para las piezas por formato
-   y puede reusar combobox() para sus filtros; S38 reemplaza lo que pinta $('flujo') en bCrear. */
+   y puede reusar combobox() para sus filtros; S38: en B, bCrear ya no pinta el flujo en $('flujo'):
+   pone en marcha la campaña (ponerEnMarchaB) y abre su vista tipo Lefty (vistas/campana.js). */
 export const BRIEF = { plataformas: new Set(PLATAFORMAS_DEF), formatos: new Set(), keywords: [] };
 let kwCombo = null, ciudadCombo = null;
 let briefPintado = '';   // 'a' o 'b': en qué versión quedó pintado el paso 1
 
+/* ---------- a quién invitamos, versión B (S37) ----------
+   En B el paso 2 suma: pegar una lista de cuentas (calculo/handles.js), un buscador por nombre o
+   usuario, varias ciudades principales, canje mínimo y máximo, género y edad de la audiencia y
+   personalidad (calculo/invitados.js; "Audiencia mujeres mínima" se esconde), y por cada invitado
+   las redes a seguir, las piezas por formato (según los formatos del brief) y el canje, con un
+   lápiz que abre el editor de la plantilla. SEL sigue siendo id → piezas (A lo usa tal cual); lo
+   demás de cada invitado vive en INV y se guarda en campana_creadores.extra al crear la campaña
+   (datos/trabajo.js, crearCampanaCreadores). Los filtros que son chips o desplegable viven en FIL;
+   los demás, en sus inputs (ocultos en A), que sobreviven al cambio A ↔ B.
+   S38 (el flujo "Poner en marcha" tipo Lefty) viene después sobre este archivo: tiene SEL, INV y
+   BRIEF en memoria al crear, y después de recargar lee campana_creadores (el adaptador las deja en
+   el historial de cada persona, p.hist, con `redes_seguir`, `piezas_por_formato` y `canje`). */
+/** @type {Map<string, import('../calculo/invitados.js').Invitado>} */
+export const INV = new Map();
+export const FIL = { ciudades: new Set(), pers: '' };
+let persCombo = null;
+let ultimoAgregado = null;    // la fila recién agregada, para destacarla al pintar la tabla
+
 // Las plataformas que filtran a quién sugerir y qué cuentas proyectar: en B, las chips del brief;
 // en A, el select "Red" de siempre ('' son todas).
 const redesBrief = () => esB() ? [...BRIEF.plataformas] : ($('cRed').value ? [$('cRed').value] : []);
-// La ciudad del paso 2: en B la elige el desplegable buscable; en A, el select.
-const ciudadBrief = () => (esB() && ciudadCombo) ? ciudadCombo.valor() : $('fCiudad').value;
+// Las ciudades del paso 2: en B, las chips del desplegable buscable (varias, S37); en A, el select.
+const ciudadesFiltro = () => esB() ? FIL.ciudades : new Set($('fCiudad').value ? [$('fCiudad').value] : []);
 // "Instagram, TikTok y YouTube" (o el texto de siempre en A sin red elegida)
 const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
 const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || r)) : 'Instagram y TikTok';
@@ -69,6 +97,7 @@ const pintarChips = (cont, lista, set, nombre) => {
     sfx(set.has(v) ? 'mas' : 'menos');
     avisarBrief('');
     if (cont.id === 'cPlat') pintarSug();     // las plataformas filtran a quién sugerir
+    if (cont.id === 'cFmt' && SEL.size) pintarSel();   // S37: las piezas por formato siguen a los formatos
   });
 };
 const opcionesKw = () => keywordsUsadas(todasCampanas()).filter(k => !BRIEF.keywords.includes(k))
@@ -98,7 +127,10 @@ export const pintarBrief = () => {
   $('briefH').textContent = esB() ? 'Define qué campaña es: plataformas, formatos, fechas y keywords'
     : 'Define qué campaña es y en qué red';
   $('fCiudadLbl').htmlFor = esB() ? 'fCiudadIn' : 'fCiudad';
-  if (briefPintado === v) { if (esB()) kwCombo?.opciones(opcionesKw()); return; }
+  if (briefPintado === v) {
+    if (esB()) { kwCombo?.opciones(opcionesKw()); persCombo?.opciones([{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso().map(x => ({ v: x, l: x }))]); }
+    return;
+  }
   briefPintado = v;
   if (!esB()) return;
   pintarChips($('cPlat'), PLATAFORMAS, BRIEF.plataformas, r => RED[r]);
@@ -109,39 +141,144 @@ export const pintarBrief = () => {
     placeholder: 'Escribe una keyword', nada: 'Ninguna campaña usó keywords todavía',
     alElegir: agregarKw, alBorrarAtras: () => quitarKw(BRIEF.keywords[BRIEF.keywords.length - 1]) });
   pintarKws();
-  // la ciudad: buscable, con todas las ciudades (el select de A solo trae las 12 más comunes)
-  ciudadCombo = combobox($('fCiudadB'), { id: 'fCiudadIn', valor: $('fCiudad').value, placeholder: 'Todas',
-    opciones: [{ v: '', l: 'Todas' }, ...ciudadesTop.map(c => ({ v: c, l: c }))],
-    alElegir: () => pintarSug() });
+  pintarFiltrosB();   // la ciudad (varias, buscable) y la personalidad: S37
 };
 
+/* ---------- los filtros de B (S37) ---------- */
+// Las ciudades elegidas, como chips, y el desplegable buscable para sumar otra (todas las ciudades;
+// el select de A solo trae las 12 más comunes). Se arma una vez por versión, desde pintarBrief.
+const opcionesCiudad = () => ciudadesTop.filter(c => !FIL.ciudades.has(c)).map(c => ({ v: c, l: c }));
+const pintarCiudades = () => {
+  $('fCiudadChips').innerHTML = [...FIL.ciudades].map(c => `<span class="kw">${esc(c)}<button type="button"
+    class="kwx" data-ciudad="${esc(c)}" aria-label="Quitar ${esc(c)}">×</button></span>`).join('');
+  $('fCiudadChips').querySelectorAll('[data-ciudad]').forEach(b => b.onclick = () => quitarCiudad(b.dataset.ciudad));
+  if (ciudadCombo) { ciudadCombo.opciones(opcionesCiudad()); ciudadCombo.input.placeholder = FIL.ciudades.size ? 'Otra ciudad' : 'Todas'; }
+};
+const agregarCiudad = (v, opcion) => {
+  if (!opcion || FIL.ciudades.has(v)) return;      // solo ciudades de la lista, no texto libre
+  FIL.ciudades.add(v); sfx('mas'); pintarCiudades(); pintarSug();
+};
+const quitarCiudad = c => {
+  if (!c || !FIL.ciudades.has(c)) return;
+  FIL.ciudades.delete(c); sfx('menos'); pintarCiudades(); pintarSug();
+  ciudadCombo?.input.focus();
+};
+// La personalidad: las etiquetas que el equipo ya le puso a alguien (personas.personalidad), de la más
+// usada a la menos. Lo que nadie tiene no se ofrece: no filtraría a nadie.
+const personalidadesEnUso = () => {
+  const veces = new Map();
+  Object.values(T.pers || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(v => veces.set(v, (veces.get(v) || 0) + 1)));
+  return [...veces].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([v]) => v);
+};
+const pintarFiltrosB = () => {
+  $('fCiudadB').innerHTML = '<div class="kws"><div class="chips" id="fCiudadChips"></div><div id="fCiudadCombo"></div></div>';
+  ciudadCombo = combobox($('fCiudadCombo'), { id: 'fCiudadIn', opciones: opcionesCiudad(), libre: true, soloLista: true,
+    placeholder: 'Todas', nada: 'Ninguna ciudad se llama así', alElegir: agregarCiudad,
+    alBorrarAtras: () => quitarCiudad([...FIL.ciudades].pop()) });
+  pintarCiudades();
+  persCombo = combobox($('fPersB'), { id: 'fPersIn', valor: FIL.pers, placeholder: 'Cualquiera',
+    opciones: [{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso().map(v => ({ v, l: v }))],
+    nada: 'Nadie tiene esa personalidad', alElegir: v => { FIL.pers = v; pintarSug(); } });
+};
+// Los filtros nuevos tal como los lee calculo/invitados.js (las ciudades las mira candidatos()).
+const numOpc = id => { const v = $(id).value.trim(); return v === '' ? null : +v; };
+const filtrosB = () => ({ canjeMin: numOpc('fCanjeMin'), canjeMax: numOpc('fCanjeMax'), genero: $('fGenero').value,
+  edadMin: numOpc('fEdadMin'), edadMax: numOpc('fEdadMax'), pers: FIL.pers, busca: $('fBusca').value });
+
 const candidatos = () => {
-  const redes = redesBrief(), tr = $('fTramo').value, ci = ciudadBrief();
-  const muj = +$('fMuj').value/100, er = +$('fEr').value/100, est = $('fEstado').value;
+  const redes = redesBrief(), tr = $('fTramo').value, ci = ciudadesFiltro();
+  // "Audiencia mujeres mínima" es de A: en B lo reemplaza el género de la audiencia (S37)
+  const muj = esB() ? 0 : +$('fMuj').value/100, er = +$('fEr').value/100, est = $('fEstado').value;
+  const fb = esB() ? filtrosB() : null;
   return P.filter(p => {
     if (redes.length && !redes.some(r => p.redes.includes(r))) return false;
     if (tr && p.tramo !== tr) return false;
-    if (ci && p.ciudades?.[0]?.[0] !== ci) return false;
+    if (ci.size && !ci.has(p.ciudades?.[0]?.[0])) return false;
     if (muj && (p.muj||0) < muj) return false;
     if (er && (p.er||0) < er) return false;
     if (est === 'act' && !p.activado) return false;
     if (est === 'nuevo' && p.activado) return false;
     if (est === 'ficha' && !p.ficha_envio) return false;
+    if (fb && !pasaFiltrosB(p, fb, persDe)) return false;
     return true;
   }).sort((a,b) => erRank(b)-erRank(a));
 };
+// Lo que dice "Poner en marcha" antes de crear: en A, el tablero de pasos que aparece; en B (S38), la campaña
+// que se abre. Se cambia solo al cambiar de versión, así un aviso (código repetido, faltan creadores) se queda.
+const FLUJO_VACIO = {
+  a: `<div class="vacia">Con la lista armada, aprieta <b>Crear campaña</b>:
+      acá aparece todo lo que tiene que pasar para que la campaña salga, con los números de
+      tu selección y qué parte es automática y qué parte es a mano.</div>`,
+  b: `<div class="vacia">Con la lista armada, aprieta <b>Crear campaña</b>: se guarda, invita a los
+      creadores y abre la campaña con la tabla de seguimiento de cada uno y las tareas a mano con fecha.</div>`,
+};
+const pintarFlujoVacio = () => {
+  const f = $('flujo'), v = esB() ? 'b' : 'a';
+  if (f.dataset.ver === v) return;
+  if (!f.dataset.ver && v === 'a') { f.dataset.ver = v; return; }   // A arranca con el texto del HTML
+  f.dataset.ver = v;
+  // en B no queda el tablero de pasos de A (si se creó una campaña en A y se cambió a B)
+  if (v === 'b' || !f.querySelector('.fcab')) f.innerHTML = FLUJO_VACIO[v];
+};
 export const pintarSug = () => {
   pintarBrief();     // el paso 1 según la versión (S36); antes de candidatos, que lee sus campos
-  const c = candidatos(), ver = c.filter(p => !SEL.has(p.id)).slice(0,12);
-  $('sugC').textContent = `${nf(c.length)} calzan · mostrando ${ver.length} ordenados por engagement`;
-  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow" data-accion="ficha" data-id="${esc(p.id)}">
+  pintarFlujoVacio(); // S38
+  const c = candidatos();
+  // S37 (B): quien ya está invitado sigue a la vista con el botón en "Agregado"; en A sale de la lista
+  const ver = (esB() ? c : c.filter(p => !SEL.has(p.id))).slice(0,12);
+  const prom = esB() ? canjePromedio(c) : null;
+  $('sugC').textContent = `${nf(c.length)} calzan · mostrando ${ver.length} ordenados por engagement` +
+    (prom ? ` · canje promedio ${clpk(prom)}` : '');
+  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}">
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
         ${kf(p.seg)} seg · ${pf(p.er)} ER · ${p0(p.muj)} muj</span></span>
-      <button class="addb" data-add="${esc(p.id)}" title="Agregar">+</button></div>`).join('')
-    : '<div class="vacia">Nadie calza con esos filtros. Suelta alguno.</div>';
-  $('sug').querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
-    SEL.set(b.dataset.add, +$('cPiezas').value || 1); sfx('mas'); pintarSug(); pintarSel(); });
+      ${SEL.has(p.id) ? `<button class="addb ok" data-add="${esc(p.id)}" aria-disabled="true" aria-pressed="true">Agregado</button>`
+        : `<button class="addb" data-add="${esc(p.id)}" title="Agregar">+</button>`}</div>`).join('')
+    : `<div class="vacia">Nadie calza con esos filtros. Suelta alguno${esB() && $('fBusca').value ? ' o borra la búsqueda' : ''}.</div>`;
+  $('sug').querySelectorAll('[data-add]').forEach(b => b.onclick = () => agregarInvitado(b.dataset.add, b.closest('.sugrow')));
+};
+// Lo que se sabe de un invitado en B al entrar: sus cuentas en las plataformas del brief, las piezas
+// por defecto repartidas en los formatos del brief y la tarifa que declaró como canje.
+const invitadoDe = (p, porDefecto) => ({ redes_seguir: redesSeguirDe(p, BRIEF.plataformas),
+  piezas_por_formato: piezasPorFormato(null, [...BRIEF.formatos], porDefecto), canje: canjeDe(p) });
+/**
+ * Agrega a alguien a la campaña: desde el "+", desde una lista pegada o desde un alta (S37). Quien ya
+ * está no se repite (en B el botón dice "Agregado"). `fila` es la fila sugerida desde donde sale
+ * volando; con `pintar` en false quien llama repinta después (una lista pegada entra de una vez).
+ */
+export const agregarInvitado = (id, fila = null, pintar = true) => {
+  if (SEL.has(id)) { sfx('nada'); return false; }
+  const p = PID.get(id); if (!p) return false;
+  const porDefecto = +$('cPiezas').value || 1;
+  if (esB()) {
+    const inv = invitadoDe(p, porDefecto);
+    INV.set(id, inv);
+    SEL.set(id, totalPiezas(inv.piezas_por_formato) || porDefecto);
+    ultimoAgregado = id;
+    if (fila) volarAInvitados(fila);
+  } else SEL.set(id, porDefecto);
+  sfx('mas');
+  if (pintar) { pintarSug(); pintarSel(); }
+  return true;
+};
+/* ---------- la animación al agregar (S37, B) ----------
+   El nombre sale de la fila sugerida hacia "Creadores invitados" (una copia que se mueve con la Web
+   Animations API, medio segundo) y la fila nueva de la tabla se destaca un momento (CSS). Con
+   prefers-reduced-motion no se mueve nada: la persona aparece en la tabla y el botón dice "Agregado". */
+const volarAInvitados = fila => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !fila.animate) return;
+  const nombre = fila.querySelector('.nm b') || fila;
+  const de = nombre.getBoundingClientRect(), a = $('selC').getBoundingClientRect();
+  const copia = document.createElement('span');
+  copia.className = 'vuela'; copia.textContent = nombre.textContent; copia.setAttribute('aria-hidden', 'true');
+  copia.style.left = de.left + 'px'; copia.style.top = de.top + 'px';
+  document.body.appendChild(copia);
+  const fuera = () => copia.remove();
+  copia.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${a.left - de.left}px, ${a.top - de.top}px) scale(.7)`, opacity: .15 },
+  ], { duration: 480, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }).finished.then(fuera, fuera);
 };
 export const pintarSel = () => {
   const ids = [...SEL.keys()];
@@ -150,6 +287,7 @@ export const pintarSel = () => {
     $('selBody').innerHTML = '<div class="vacia">Agrega creadores desde el paso 2 con el botón <b>+</b>.</div>';
     return;
   }
+  if (esB()) { pintarSelB(ids); return; }     // S37: redes a seguir, piezas por formato, canje y lápiz
   $('selBody').innerHTML = `<div style="overflow-x:auto"><table class="htab" style="min-width:520px">
     <thead><tr><th>Creador</th><th>Redes</th><th class="r">Seguidores</th><th class="r">ER</th>
     <th class="r">Piezas</th><th></th></tr></thead><tbody>
@@ -164,6 +302,131 @@ export const pintarSel = () => {
     SEL.delete(b.dataset.del); sfx('menos'); pintarSug(); pintarSel(); });
   $('selBody').querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
+};
+// El lápiz se dibuja (los glifos escritos caen en la fuente de símbolos del sistema).
+const LAPIZ = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/>' +
+  '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+// La tabla de invitados en B (S37): por persona, qué cuentas se siguen (se scrapean), cuántas piezas
+// por cada formato del brief (o el número de siempre si el brief no tiene formatos), el canje, el
+// lápiz que abre el editor de la plantilla y el quitar. El nombre abre la ficha.
+const pintarSelB = ids => {
+  const fmts = [...BRIEF.formatos], porDefecto = +$('cPiezas').value || 1;
+  ids.forEach(id => {
+    // quien entró en A no tiene INV todavía; y las piezas por formato siguen a los formatos del brief
+    const inv = INV.get(id) || invitadoDe(PID.get(id), SEL.get(id) || porDefecto);
+    inv.piezas_por_formato = piezasPorFormato(inv.piezas_por_formato, fmts, SEL.get(id) || porDefecto);
+    INV.set(id, inv);
+    if (fmts.length) SEL.set(id, totalPiezas(inv.piezas_por_formato) || 1);
+  });
+  $('selBody').innerHTML = `<div class="selb"><table class="htab invb">
+    <thead><tr><th>Creador</th><th>Redes a seguir</th><th>${fmts.length ? 'Piezas por formato' : 'Piezas'}</th>
+    <th class="r">Canje (CLP)</th><th></th></tr></thead><tbody>
+    ${ids.map(id => { const p = PID.get(id), inv = INV.get(id); return `<tr${id === ultimoAgregado ? ' class="nueva"' : ''}>
+      <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(id)}">${esc(p.u)}</b>
+        <span class="dato">${p.nom && p.nom !== p.u ? esc(p.nom) + ' · ' : ''}${kf(p.seg)} seg · ${pf(p.er)} ER</span></td>
+      <td><div class="rrss">${p.cuentas.map(c => `<label class="rs"><input type="checkbox" data-rs="${esc(id)}"
+          value="${esc(c.red)}"${inv.redes_seguir.includes(c.red) ? ' checked' : ''}>${logo(c.red)}<span>${esc(RED[c.red] || c.red)}</span></label>`).join('')
+        || '<span class="dato">sin cuentas</span>'}</div></td>
+      <td><div class="pzs">${fmts.length ? fmts.map(f => `<label class="pz"><input class="piezas" type="number" min="0" max="20"
+          value="${inv.piezas_por_formato[f] || 0}" data-pzf="${esc(id)}" data-f="${esc(f)}" aria-label="${esc(f)} de ${esc(p.u)}"><span>${esc(f)}</span></label>`).join('')
+        : `<input class="piezas" type="number" min="1" max="10" value="${SEL.get(id)}" data-pz="${esc(id)}" aria-label="Piezas de ${esc(p.u)}">`}</div></td>
+      <td class="r"><input class="canje" type="number" min="0" step="10000" value="${inv.canje ?? ''}" placeholder="—"
+          data-canje="${esc(id)}" aria-label="Canje de ${esc(p.u)}"></td>
+      <td class="r"><div class="acc">
+        <button class="addb lapiz" data-edit="${esc(id)}" title="Editar la plantilla" aria-label="Editar la plantilla de ${esc(p.u)}">${LAPIZ}</button>
+        <button class="addb quitar" data-del="${esc(id)}" title="Quitar" aria-label="Quitar a ${esc(p.u)}">−</button></div></td>
+      </tr>`; }).join('')}</tbody></table></div>`;
+  ultimoAgregado = null;
+  const cuerpo = $('selBody');
+  cuerpo.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    SEL.delete(b.dataset.del); INV.delete(b.dataset.del); sfx('menos'); pintarSug(); pintarSel(); });
+  cuerpo.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => abrirEditor(b.dataset.edit));
+  cuerpo.querySelectorAll('[data-rs]').forEach(c => c.onchange = () => {
+    const id = c.dataset.rs;
+    INV.get(id).redes_seguir = [...cuerpo.querySelectorAll(`[data-rs="${CSS.escape(id)}"]:checked`)].map(x => x.value);
+    sfx('tick'); });
+  cuerpo.querySelectorAll('[data-pzf]').forEach(i => i.onchange = () => {
+    const id = i.dataset.pzf, inv = INV.get(id);
+    inv.piezas_por_formato[i.dataset.f] = Math.max(0, Math.floor(+i.value) || 0);
+    i.value = String(inv.piezas_por_formato[i.dataset.f]);
+    SEL.set(id, totalPiezas(inv.piezas_por_formato) || 1); });
+  cuerpo.querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
+    SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
+  cuerpo.querySelectorAll('[data-canje]').forEach(i => i.onchange = () => {
+    const v = +i.value; INV.get(i.dataset.canje).canje = v > 0 ? v : null; });
+};
+// Una línea por invitado para el brief copiable (solo en B): qué se sigue y cuántas piezas por formato.
+const detalleInvitado = id => {
+  const inv = esB() && INV.get(id); if (!inv) return '';
+  const x = extraInvitado(inv);
+  const pz = Object.entries(x.piezas_por_formato).map(([f, n]) => `${n} ${f}`).join(' + ');
+  return `${x.redes_seguir.length ? ` · sigue ${x.redes_seguir.map(r => RED[r] || r).join(' y ')}` : ''}` +
+    `${pz ? ` · ${pz}` : ''}${x.canje ? ` · canje ${clp(x.canje)}` : ''}`;
+};
+
+/* ---------- pegar una lista de cuentas (S37, B) ----------
+   Lo pegado se resuelve contra la base (calculo/handles.js): los encontrados entran de una vez, los
+   ambiguos se preguntan con sus candidatas y los que no están quedan con "Agregar a mano", que abre
+   el alta de siempre con el usuario puesto; si se guarda, la persona nueva entra a la campaña. */
+const personaTxt = p => `${esc(p.u)}${p.nom ? ` · ${esc(p.nom)}` : ''} · ${p.cuentas.map(c => RED[c.red] || c.red).join(' + ')} · ${kf(p.seg)} seg`;
+const filaNo = (handle, red) => `<div class="pegaq no" data-h="${esc(handle)}"><span class="ph"><b>@${esc(handle)}</b> no está en la base.</span>
+  <button type="button" class="pbtn sec chico" data-alta="${esc(handle)}" data-red="${esc(red || '')}">Agregar a mano</button></div>`;
+const pintarPegaRes = (r, nuevos, yaEstaban) => {
+  const partes = [];
+  if (nuevos) partes.push(`<b>${nuevos}</b> ${nuevos === 1 ? 'entró' : 'entraron'} a la campaña`);
+  if (yaEstaban) partes.push(`${yaEstaban} ya ${yaEstaban === 1 ? 'estaba' : 'estaban'}`);
+  if (r.ambiguos.length) partes.push(`${r.ambiguos.length} por confirmar`);
+  if (r.no.length) partes.push(`${r.no.length} no ${r.no.length === 1 ? 'está' : 'están'} en la base`);
+  $('pegaRes').innerHTML = `<p class="pegasum">${r.total
+    ? `De ${r.total} ${r.total === 1 ? 'cuenta' : 'cuentas'}: ${partes.join(' · ')}.`
+    : 'No se entendió ninguna cuenta en lo pegado: una por línea, coma o espacio, con o sin @.'}</p>
+    ${r.ambiguos.map(a => `<div class="pegaq amb" data-h="${esc(a.handle)}">
+      <span class="ph"><b>@${esc(a.handle)}</b> puede ser más de una persona. ¿Cuál es?</span>
+      <div class="cands">${a.candidatos.map(p => `<button type="button" class="tag" data-cand="${esc(p.id)}">${personaTxt(p)}</button>`).join('')}
+        <button type="button" class="tag" data-ninguna="${esc(a.handle)}" data-red="${esc(a.red || '')}">Ninguna de estas</button></div></div>`).join('')}
+    ${r.no.map(n => filaNo(n.handle, n.red)).join('')}`;
+};
+const pegarHandles = () => {
+  const texto = $('pegaIn').value;
+  if (!texto.trim()) { $('pegaIn').focus(); return; }
+  const r = resolverHandles(texto, P);
+  let nuevos = 0, yaEstaban = 0;
+  r.encontrados.forEach(e => { if (SEL.has(e.persona.id)) yaEstaban++; else if (agregarInvitado(e.persona.id, null, false)) nuevos++; });
+  ultimoAgregado = null;   // entraron varios: no se destaca uno
+  $('pegaIn').value = '';
+  pintarPegaRes(r, nuevos, yaEstaban);
+  pintarSug(); pintarSel();
+  if (!nuevos) sfx('nada');
+};
+// "Agregar a mano": el alta de vistas/alta-editor.js con el usuario (y la red, si venía de un link) ya
+// puestos. Al guardar, el alta de siempre deja a la persona en PID: si está, entra a la campaña y la fila
+// de "no está" se da por resuelta. Si el alta no pasó (faltaban datos), sigue abierta y no pasa nada.
+const altaDesdeHandle = (handle, red, fila) => {
+  abrirAlta();
+  if ($('ma_u')) $('ma_u').value = handle;
+  if (red && $('ma_red')) $('ma_red').value = red;
+  const guardar = $('maGuardar'), original = guardar.onclick;
+  guardar.onclick = ev => {
+    const id = 'man:' + ($('ma_u')?.value || '').replace(/^@/, '').trim();
+    original?.call(guardar, ev);
+    if (!PID.has(id)) return;
+    agregarInvitado(id);
+    if (fila?.isConnected) fila.outerHTML = `<p class="pegaok">@${esc(handle)} se agregó a mano y entró a la campaña.</p>`;
+  };
+};
+const clicEnPegaRes = e => {
+  const cand = e.target.closest('[data-cand]');
+  if (cand) {
+    const fila = cand.closest('.pegaq'), p = PID.get(cand.dataset.cand);
+    agregarInvitado(cand.dataset.cand);
+    if (p) fila.outerHTML = `<p class="pegaok">@${esc(fila.dataset.h)} entró como <b>${esc(p.u)}</b>.</p>`;
+    return;
+  }
+  const ninguna = e.target.closest('[data-ninguna]');
+  if (ninguna) { ninguna.closest('.pegaq').outerHTML = filaNo(ninguna.dataset.ninguna, ninguna.dataset.red); return; }
+  const alta = e.target.closest('[data-alta]');
+  if (alta) altaDesdeHandle(alta.dataset.alta, alta.dataset.red, alta.closest('.pegaq'));
 };
 // Los números de la campaña que se está armando: los creadores elegidos, las plataformas (en A, la
 // red) y el costo del paso 1, la configuración y las fórmulas vigentes.
@@ -213,6 +476,84 @@ const volarPlantillas = ids => {
 };
 
 
+/* ---------- el brief copiable ----------
+   El texto de "Copiar el brief completo" (A, en el tablero de pasos) y de "Copiar el brief" (B, en la vista de
+   la campaña, S38): el periodo, las plataformas o la red, los invitados con lo que se sigue de cada uno, la
+   proyección y las fichas. */
+const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha, sinFicha }) => [
+
+        `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
+        `Periodo de tracking: ${fechaTxt(desde)} al ${fechaTxt(hasta)}${extra ? ` (${desde} al ${hasta})` : ''}`,
+        // S36: en B el brief lleva las plataformas, los formatos y las keywords; en A, la red de siempre
+        ...(extra ? [
+          `Plataformas: ${enRedes}`,
+          `Formatos: ${extra.formatos.length ? extra.formatos.join(', ') : 'sin definir'}`,
+          `Keywords: ${extra.keywords.length ? extra.keywords.join(', ') : 'sin keywords'}`,
+        ] : [`Red: ${enRedes}`]),
+        `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
+        '', `INVITADOS (${gente.length})`,
+        ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
+          `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
+          `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}` +
+          detalleInvitado(p.id)),   // S37 (B): qué se sigue y las piezas por formato
+        '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
+        `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
+        `  Impresiones esperadas: ${nf(r.impR)}`,
+        `  EMV esperado: ${clp(r.emvR)}`,
+        `  Publicarían ${Math.round(r.n*r.act)} de ${r.n} (activación ${p0(r.act)})`,
+        '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
+      ].join('\n');
+
+/* ---------- poner en marcha, versión B (S38) ----------
+   Lo mismo que se guarda en A (la campaña con su brief en campanas.extra y, desde S37, los invitados en
+   campana_creadores) más las tareas a mano con fecha (campana_pasos: seguimiento en Lefty y despacho, que
+   S32 alerta si vencen). Mientras se guarda, "Armando tu campaña…"; después, la vista de la campaña. Los
+   invitados entran al historial de cada persona en memoria, como quedan al recargar (adaptador, histDe), y
+   así la vista los encuentra. Si la campaña no se guardó, no se abre nada: el aviso queda en "Poner en marcha". */
+const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
+  const r = proyectar();
+  const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
+  const redes = redesBrief(), enRedes = redesTxt(redes), extra = extraBrief(BRIEF);
+  const pzs = [...SEL.values()], pzIgual = pzs.every(x => x === pzs[0]) ? pzs[0] : null;
+  const conFicha = gente.filter(p => p.ficha_envio).length;
+  ARMADAS.set(cod, { brief: textoBrief({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha,
+    sinFicha: gente.length - conFicha }) });
+  const filasInv = gente.map(p => ({ campana_id: cod, persona_id: p.id, piezas: SEL.get(p.id) || 0,
+    extra: extraInvitado(INV.get(p.id) || invitadoDe(p, SEL.get(p.id) || 1)) }));
+  const pasos = pasosIniciales({ desde, hasta }, HOY);
+  registrar('campana');
+  let fallo = null, aviso = '';
+  await ponerEnMarcha({ nombre: nom, gente, lineas: ['Guardando la campaña',
+    `Invitando a ${gente.length} ${gente.length === 1 ? 'creador' : 'creadores'}`,
+    `Dejando ${pasos.length} tareas a mano con fecha`] }, async marcar => {
+    const g = await cpsAgregar({ id: cod, nombre: nom, cliente: cli, tipo: 'campana', desde, hasta,
+      redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
+      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: HOY, ...extra });
+    if (!g.ok) { fallo = g.error; return; }
+    marcar(0);
+    const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados');
+    if (inv.ok) {
+      filasInv.forEach(f => {
+        const p = PID.get(f.persona_id); if (!p) return;
+        (p.hist ||= []).push({ ...f.extra, c: nom, cli, tipo: 'campana', desde, act: 0, pub: f.piezas, imp: 0, emv: 0 });
+      });
+      marcar(1);
+    } else aviso = 'Los invitados no quedaron guardados en la base: la tabla de creadores queda vacía.';
+    const ps = await guardando(crearPasos(cod, pasos), 'las tareas');
+    if (ps.ok) { sumarPasos(ps.valor); marcar(2); }
+    else aviso = (aviso ? aviso + ' ' : '') + 'Las tareas a mano no quedaron guardadas.';
+  });
+  if (fallo) {
+    ARMADAS.delete(cod);
+    $('flujo').innerHTML = `<p class="nota aviso-guardado" role="alert">
+      <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(fallo?.message || '')}
+      Revisa la conexión y vuelve a apretar <b>Crear campaña</b>.</p>`;
+    sfx('nada');
+    return;
+  }
+  await abrirCampanaVista(cod, aviso);
+};
+
 /* ---------- la lista de campañas ---------- */
 const EST_LBL = {activa:'Activa', fin:'Finalizada', pool:'Pool de scouting'};
 let cpsFiltro = '';
@@ -249,9 +590,12 @@ export const pintarCamps = () => {
   }).join('') : '<div class="vacia">No hay campañas con ese filtro.</div>';
   $('cpsLista').querySelectorAll('[data-camp]').forEach(el => el.onclick = () => {
     const c = todas.find(x => x.id === el.dataset.camp);
+    // S38 (B): una campaña se abre en su vista tipo Lefty; en A, la que tiene resultados abre su reporte
+    if (esB() && c && c.tipo === 'campana') { sfx('nav'); abrirCampanaVista(c.id); return; }
     if (c && c.tipo === 'campana' && c.piezas) { irA('rep'); setTimeout(() => repCampana(c.id), 60); }
     else irA('busca');
   });
+  pintarCalendarioCamps();   // S32 (B): las pestañas Lista | Calendario; en A no cambia nada
 };
 
 // Los selectores y botones de Crear campaña y de la lista. main.js lo llama donde estaba este código.
@@ -293,6 +637,14 @@ export const montarCampanas = () => {
   // S36 (B): el término no puede quedar antes del inicio, y tocar cualquier campo del brief apaga el aviso
   $('cDesde').addEventListener('change', () => { $('cHasta').min = $('cDesde').value; });
   $('briefB').addEventListener('input', () => avisarBrief(''));
+  // S37 (B): los filtros nuevos y el buscador repintan las sugerencias (el buscador, al dejar de escribir);
+  // pegar una lista (el botón, o Ctrl/⌘ + Enter en el campo) y lo que se contesta debajo
+  ['fCanjeMin','fCanjeMax','fGenero','fEdadMin','fEdadMax'].forEach(id => $(id).addEventListener('change', pintarSug));
+  const buscar = conPausa(pintarSug, 120);
+  $('fBusca').addEventListener('input', () => buscar.programar());
+  $('pegaBtn').onclick = pegarHandles;
+  $('pegaIn').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); pegarHandles(); } });
+  $('pegaRes').addEventListener('click', clicEnPegaRes);
   $('bCrear').onclick = async () => {
     if (!SEL.size) {
       $('flujo').innerHTML = '<div class="vacia">Primero agrega creadores en el paso 2.</div>';
@@ -318,6 +670,8 @@ export const montarCampanas = () => {
       sfx('nada');
       return;
     }
+    // S38: en B no hay tablero de pasos: "Armando tu campaña…" y la vista de la campaña
+    if (esB()) { await ponerEnMarchaB({ nom, cli, cod, ...fechas }); return; }
     // El trabajo de verdad: proyectar, registrar la campaña y pintar el flujo. Ya no hay nada
     // que esperar — los datos están en memoria — así que esto corre de inmediato.
     // S38 reemplaza lo que se pinta en $('flujo') (la vista tipo Lefty); lo que se guarda queda igual.
@@ -347,11 +701,16 @@ export const montarCampanas = () => {
       // Si la base no la acepta, sale de la lista y se dice acá arriba, además del indicador de guardado.
       // En B (S36) van además las fechas del brief y plataformas, formatos y keywords, que el guardado
       // deja en campanas.extra (todo lo que no es columna va ahí) y el adaptador devuelve a la campaña.
+      // S37 (B): los invitados van a campana_creadores (las piezas y, en extra, las redes a seguir, las
+      // piezas por formato y el canje) una vez que la campaña quedó en la base. S38 los lee de ahí.
+      const filasInv = esB() ? gente.map(p => ({ campana_id: cod, persona_id: p.id, piezas: SEL.get(p.id) || 0,
+        extra: extraInvitado(INV.get(p.id) || invitadoDe(p, SEL.get(p.id) || 1)) })) : null;
       cpsAgregar({id: cod, nombre: nom, cliente: cli, tipo: 'campana',
         desde, hasta,
         redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
         perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
         carga: HOY, ...(extra || {})}).then(g => {
+        if (g.ok && filasInv) guardando(crearCampanaCreadores(filasInv), 'los invitados');
         if (g.ok || !$('flujo')) return;
         $('flujo').insertAdjacentHTML('afterbegin', `<p class="nota aviso-guardado" role="alert">
           <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(g.error?.message || '')}
@@ -452,27 +811,8 @@ export const montarCampanas = () => {
       const copiar = (btn, texto, ok) => copiarBtn(btn, texto, {ok, ms: 1700});
       $('flujo').querySelector('#fCopyH').onclick = ev =>
         copiar(ev.target, handles.join('\n'), '✓ Copiadas');
-      $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target, [
-        `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
-        `Periodo de tracking: ${fechaTxt(desde)} al ${fechaTxt(hasta)}${extra ? ` (${desde} al ${hasta})` : ''}`,
-        // S36: en B el brief lleva las plataformas, los formatos y las keywords; en A, la red de siempre
-        ...(extra ? [
-          `Plataformas: ${enRedes}`,
-          `Formatos: ${extra.formatos.length ? extra.formatos.join(', ') : 'sin definir'}`,
-          `Keywords: ${extra.keywords.length ? extra.keywords.join(', ') : 'sin keywords'}`,
-        ] : [`Red: ${enRedes}`]),
-        `Piezas por creador: ${pzIgual != null ? pzIgual : 'distintas por creador (ver INVITADOS)'}`,
-        '', `INVITADOS (${gente.length})`,
-        ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
-          `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
-          `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}`),
-        '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
-        `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
-        `  Impresiones esperadas: ${nf(r.impR)}`,
-        `  EMV esperado: ${clp(r.emvR)}`,
-        `  Publicarían ${Math.round(r.n*r.act)} de ${r.n} (activación ${p0(r.act)})`,
-        '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
-      ].join('\n'), '✓ Brief copiado');
+      $('flujo').querySelector('#fCopyB').onclick = ev => copiar(ev.target,
+        textoBrief({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha, sinFicha }), '✓ Brief copiado');
     });
   };
   $('bNueva').onclick = () => irA('camp');

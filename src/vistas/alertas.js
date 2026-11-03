@@ -1,0 +1,209 @@
+// Las alertas y el calendario de campañas (S32, solo en B). Dos cosas que se pintan en vistas de otros:
+//   * el banner de alertas arriba del Home (#hAlertas): una línea con la alerta más urgente y "N alertas";
+//     se despliega en la lista, con el enlace a cada campaña y "Marcar como hecho" para los pasos manuales;
+//   * la pestaña Calendario de Campañas (#cpsPestanas, #cpsCalendario): el mes con una barra por campaña,
+//     hoy marcado y las campañas con alerta en rojo.
+// Lo puro está en calculo/alertas.js y calculo/calendario.js; acá el estado (los pasos leídos de la base, el
+// desplegable, la pestaña y el mes a la vista) y el DOM. pintarHome y pintarCamps llaman a lo de acá, y esB()
+// decide al pintar: en A todo queda vacío y oculto. Los pasos manuales (campana_pasos) se leen aparte de
+// la carga inicial: si la lectura falla (la migración no está aplicada, sin red) el Home sigue, sin alertas
+// de pasos. S38 los crea con crearPasos (datos/trabajo.js) al poner en marcha una campaña y los suma con sumarPasos.
+import { esc } from '../ui/formato.js';
+import { $ } from '../ui/dom.js';
+import { sfx } from '../ui/sonido.js';
+import { irA } from '../ui/navegacion.js';
+import { acciones } from '../ui/acciones.js';
+import { esB } from '../ui/version.js';
+import { hoyISO } from '../ui/fechas.js';
+import { guardando } from '../ui/guardado.js';
+import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL } from '../calculo/alertas.js';
+import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
+import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
+import { todasCampanas } from '../estado.js';
+import { leerPasos, marcarPaso } from '../datos/trabajo.js';
+
+/** Los pasos manuales leídos de la base (vacío hasta que llegan, o si la lectura falló). */
+let PASOS = [];
+/** @type {'sin-leer' | 'leyendo' | 'ok' | 'error'} */
+let pasosEstado = 'sin-leer';
+let abierto = false;                 // el desplegable del banner
+/** @type {'lista' | 'calendario'} */
+let cpsModo = 'lista';               // la pestaña de Campañas
+/** @type {{anio: number, mes: number} | null} */
+let mesVisto = null;                 // el mes del calendario; null = el de hoy
+
+/** Las alertas de hoy, con lo que hay en memoria. */
+export const alertasActuales = () => alertasDe({ campanas: todasCampanas(), pasos: PASOS, hoy: hoyISO() });
+/** Los pasos leídos (los E2E los miran por el puente). */
+export const pasosLeidos = () => PASOS;
+
+// Vuelve a pintar lo que esté a la vista (el banner del Home y el calendario de Campañas). S38: avisa con
+// `radar:pasos` para que la vista de campaña (vistas/campana.js) repinte sus tareas a mano.
+export const repintarAlertas = () => {
+  if ($('hAlertas')) pintarAlertas();
+  if ($('cpsCalendario')) pintarCalendarioCamps();
+  document.dispatchEvent(new CustomEvent('radar:pasos'));
+};
+const repintar = repintarAlertas;
+
+/** Suma los pasos recién creados (S38, al poner en marcha una campaña) sin volver a leer la base. @param {any[]} filas */
+export const sumarPasos = filas => {
+  PASOS.push(...filas.filter(f => !PASOS.some(x => x.id === f.id)));
+  repintar();
+};
+
+/**
+ * Lee los pasos de la base. Tolera la falla: sin la tabla (migración sin aplicar) o sin red, se queda sin
+ * pasos y el Home sigue igual, con las alertas de fechas. Se vuelve a intentar al llamar de nuevo.
+ */
+export const cargarPasos = async () => {
+  if (pasosEstado === 'leyendo') return;
+  pasosEstado = 'leyendo';
+  try {
+    PASOS = await leerPasos();
+    pasosEstado = 'ok';
+  } catch (e) {
+    PASOS = [];
+    pasosEstado = 'error';
+    console.warn('No se pudieron leer los pasos de las campañas:', e?.message || e);
+  }
+  repintar();
+};
+
+/* ================= EL BANNER DEL HOME ================= */
+const CHEVRON = `<svg class="hal-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+
+/** Pinta #hAlertas: en B, la línea con la alerta más urgente y la lista desplegable; en A, nada. */
+export const pintarAlertas = () => {
+  const el = $('hAlertas');
+  if (!esB()) { el.innerHTML = ''; return; }
+  const alertas = alertasActuales();
+  const { n, principal, cuantas } = resumenAlertas(alertas);
+  el.dataset.n = String(n);
+  if (!n) {
+    abierto = false;
+    el.innerHTML = `<div class="hal-cab cero"><span class="hal-txt">Sin alertas: nada vence en los próximos 3 días
+      y no hay pasos manuales atrasados.</span></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <button type="button" class="hal-cab" data-accion="alertas-abrir" aria-expanded="${abierto}" aria-controls="hAlLista">
+      <span class="hal-pt" aria-hidden="true"></span>
+      <span class="hal-txt">${esc(principal.texto)}</span>
+      <span class="hal-n">${esc(cuantas)}</span>
+      ${CHEVRON}
+    </button>
+    <div class="hal-lista" id="hAlLista" ${abierto ? '' : 'hidden'}>
+      ${alertas.map(a => `<div class="hal-it al-${a.tipo}" data-camp="${esc(a.campanaId)}"${a.pasoId ? ` data-paso="${a.pasoId}"` : ''}>
+        <span class="hal-tipo">${esc(TIPO_ALERTA_LBL[a.tipo])}</span>
+        <span class="hal-det">${esc(a.texto)}</span>
+        <span class="hal-acc">
+          <button type="button" class="lnk" data-accion="alerta-abrir" data-id="${esc(a.campanaId)}">Abrir campaña</button>
+          ${a.pasoId ? `<button type="button" class="pbtn sec chico" data-accion="paso-hecho" data-paso="${a.pasoId}">Marcar como hecho</button>` : ''}
+        </span>
+      </div>`).join('')}
+    </div>`;
+};
+
+/* ================= LA PESTAÑA CALENDARIO DE CAMPAÑAS ================= */
+const fechaLarga = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+
+/**
+ * El calendario del mes a la vista: la cabecera (mes anterior, siguiente, Hoy), los días como columnas, una
+ * fila por campaña con su barra de inicio a término, hoy marcado y las campañas con alerta en rojo.
+ * Grilla CSS propia, sin librerías (b/campanas.css).
+ */
+const calendarioHTML = () => {
+  const hoy = hoyISO();
+  const mes = mesVisto || mesDe(hoy);
+  const dias = diasDelMes(mes);
+  const filas = filasCalendario({ campanas: todasCampanas(), alertas: alertasActuales(), mes, hoy });
+  const hoyDia = dias.find(d => d.iso === hoy)?.dia || 0;
+  const esteMes = mesDe(hoy);
+  const enHoy = mes.anio === esteMes.anio && mes.mes === esteMes.mes;
+  const conAlerta = filas.filter(f => f.alerta).length;
+  return `
+    <div class="cal-cab">
+      <button type="button" class="tbtn cal-nav" data-accion="cal-mes" data-n="-1" aria-label="Mes anterior">‹</button>
+      <h3 class="cal-mes" aria-live="polite">${esc(nombreMes(mes))}</h3>
+      <button type="button" class="tbtn cal-nav" data-accion="cal-mes" data-n="1" aria-label="Mes siguiente">›</button>
+      <button type="button" class="tbtn cal-hoy" data-accion="cal-hoy" ${enHoy ? 'disabled' : ''}>Hoy</button>
+      <span class="cal-res">${filas.length ? `${filas.length} ${filas.length === 1 ? 'campaña' : 'campañas'} en el mes` : 'Ninguna campaña pasa por este mes'}${
+        conAlerta ? ` · <b>${conAlerta} con alerta</b>` : ''}</span>
+      <span class="cal-ley"><i class="en_curso"></i>en curso <i class="borrador"></i>por empezar <i class="terminada"></i>terminada <i class="alerta"></i>con alerta</span>
+    </div>
+    <div class="cal-grilla" style="--dias:${dias.length}" role="table" aria-label="Calendario de campañas de ${esc(nombreMes(mes))}">
+      <div class="cal-fila cal-enc" role="row">
+        <div class="cal-esq" role="columnheader">Campaña</div>
+        ${dias.map(d => `<div class="cal-dia${d.finde ? ' finde' : ''}${d.dia === hoyDia ? ' hoy' : ''}" role="columnheader" style="--d:${d.dia}"
+          ${d.dia === hoyDia ? 'aria-current="date"' : ''}><b>${d.dia}</b><span>${DIAS_SEMANA[d.dow]}</span></div>`).join('')}
+      </div>
+      ${filas.length ? filas.map((f, i) => `<div class="cal-fila${f.alerta ? ' alerta' : ''}" role="row" style="--f:${i + 2}">
+        <div class="cal-nom" role="rowheader"><b>${esc(f.nombre)}</b>${f.cliente ? `<span>${esc(f.cliente)}</span>` : ''}</div>
+        ${dias.map(d => `<i class="cal-c${d.finde ? ' finde' : ''}${d.dia === hoyDia ? ' hoy' : ''}" style="--d:${d.dia}"></i>`).join('')}
+        <button type="button" class="cal-barra ${f.estado}${f.alerta ? ' alerta' : ''}${f.sigueAntes ? ' antes' : ''}${f.sigueDespues ? ' despues' : ''}"
+          style="--ini:${f.ini};--fin:${f.fin}" data-accion="cal-abrir" data-id="${esc(f.id)}"
+          title="${esc(f.nombre)} · ${esc(ESTADO_PROPIO_LBL[f.estado])}${f.alerta ? ' · con alerta' : ''}"
+          aria-label="Abrir la campaña ${esc(f.nombre)}"><span>${esc(f.nombre)}</span></button>
+        ${f.marcas.map(m => `<i class="cal-marca al-${m.tipo}" style="--d:${m.dia}" title="${esc(m.texto)}"></i>`).join('')}
+      </div>`).join('')
+      : `<div class="cal-vacia" role="row"><span role="cell">Ninguna campaña pasa por ${esc(nombreMes(mes))}. Las fechas se ponen en el brief al crear la campaña.</span></div>`}
+    </div>
+    <p class="nota cal-nota">Cada barra va del inicio al término de la campaña; hoy es la línea amarilla
+      (${esc(fechaLarga(hoy))}). En rojo, las campañas con alguna alerta: terminan o empiezan en los próximos 3 días,
+      vencieron sin cerrarse o tienen un paso manual atrasado (el punto rojo marca el día).</p>`;
+};
+
+/**
+ * Las pestañas Lista | Calendario de Campañas y el calendario, solo en B. pintarCamps() lo llama al final:
+ * en A deja todo como siempre (la lista a la vista; las pestañas y el calendario, vacíos y ocultos).
+ */
+export const pintarCalendarioCamps = () => {
+  const vista = $('vCamps'), pest = $('cpsPestanas'), cal = $('cpsCalendario');
+  if (!esB()) { delete vista.dataset.modo; pest.innerHTML = ''; cal.innerHTML = ''; return; }
+  vista.dataset.modo = cpsModo;
+  pest.innerHTML = [['lista', 'Lista'], ['calendario', 'Calendario']].map(([k, l]) =>
+    `<button type="button" role="tab" class="cpstab" aria-selected="${cpsModo === k}" data-accion="cps-modo" data-modo="${k}">${l}</button>`).join('');
+  cal.innerHTML = cpsModo === 'calendario' ? calendarioHTML() : '';
+};
+
+// Lleva a la lista de Campañas con esa campaña a la vista (lo mismo que "Tus campañas" en el Home).
+const abrirCampana = async id => {
+  cpsModo = 'lista';
+  sfx('nav');
+  await irA('camps');
+  const tarjeta = document.querySelector(`#cpsLista [data-camp="${CSS.escape(id || '')}"]`);
+  if (tarjeta) { tarjeta.scrollIntoView({ block: 'center', behavior: 'instant' }); tarjeta.focus(); }
+};
+
+/** Los clics del banner y del calendario, y la primera lectura de los pasos. montarHome lo llama al arrancar. */
+export const montarAlertas = () => {
+  acciones({
+    // la línea del banner: abre o cierra la lista
+    'alertas-abrir': el => {
+      abierto = !abierto;
+      el.setAttribute('aria-expanded', String(abierto));
+      const l = $('hAlLista'); if (l) l.hidden = !abierto;
+      sfx('click');
+    },
+    'alerta-abrir': el => abrirCampana(el.dataset.id),
+    // "Marcar como hecho": se ve al tiro y se guarda; si la base no lo acepta, vuelve a pendiente
+    'paso-hecho': async el => {
+      const id = Number(el.dataset.paso);
+      const p = PASOS.find(x => x.id === id); if (!p) return;
+      const antes = p.hecho_at;
+      p.hecho_at = new Date().toISOString();
+      sfx('listo'); repintar();
+      const r = await guardando(marcarPaso(id, true), 'el paso');
+      if (r.ok) Object.assign(p, r.valor);
+      else { p.hecho_at = antes; repintar(); }
+    },
+    // las pestañas de Campañas y el mes del calendario
+    'cps-modo': el => { cpsModo = el.dataset.modo === 'calendario' ? 'calendario' : 'lista'; sfx('tick'); pintarCalendarioCamps(); },
+    'cal-mes': el => { mesVisto = mesMas(mesVisto || mesDe(hoyISO()), Number(el.dataset.n) || 0); sfx('tick'); pintarCalendarioCamps(); },
+    'cal-hoy': () => { mesVisto = null; sfx('tick'); pintarCalendarioCamps(); },
+    'cal-abrir': el => abrirCampana(el.dataset.id),
+  });
+  cargarPasos();
+};

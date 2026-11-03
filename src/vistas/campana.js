@@ -1,0 +1,248 @@
+// La vista de una campaña, tipo Lefty (S38, solo en B). Reemplaza en B al tablero de "Poner en marcha":
+//   * al apretar Crear campaña, "Armando tu campaña…" (ponerEnMarcha) mientras se guarda de verdad la campaña,
+//     sus invitados y sus tareas a mano, y después esta vista;
+//   * también se abre desde la lista de Campañas (abrirCampanaVista).
+// Arriba la cabecera (nombre, cliente, fechas, plataformas, formatos, keywords), las cifras (invitados,
+// aceptaron, publicaron, piezas, alcance, EMV), la tabla de creadores con su estado editable (invitado, aceptó,
+// publicó: campana_creadores.extra.estado, guardado con datos/trabajo.js) y las tareas a mano con fecha
+// (campana_pasos, las mismas que alerta S32). Los creadores salen del historial de cada persona (p.hist, como lo
+// deja el adaptador); lo puro está en calculo/seguimiento.js. En A esta vista no existe: si se cambia a A
+// estando acá, vuelve a la lista de Campañas.
+import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
+import { $ } from '../ui/dom.js';
+import { RED, logo } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { irA } from '../ui/navegacion.js';
+import { acciones } from '../ui/acciones.js';
+import { esB } from '../ui/version.js';
+import { hoyISO } from '../ui/fechas.js';
+import { copiarBtn } from '../ui/copiar.js';
+import { guardando } from '../ui/guardado.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt } from '../calculo/seguimiento.js';
+import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
+import { diasEntre, enDias } from '../calculo/alertas.js';
+import { P, todasCampanas } from '../estado.js';
+import { guardarEstadoCreador, marcarPaso } from '../datos/trabajo.js';
+import { pasosLeidos, repintarAlertas } from './alertas.js';
+
+let CV = null;          // el id de la campaña a la vista
+let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
+/** Lo que solo se sabe al crearla en esta sesión: el brief copiable con la proyección. */
+export const ARMADAS = new Map();
+
+const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+
+// Los creadores de la campaña: quien tiene en su historial una participación con ese nombre (y, si las dos lo
+// dicen, el mismo cliente), ordenados por usuario para que una fila no salte al cambiarle el estado.
+const creadoresDe = c => P.flatMap(p => {
+  const h = (p.hist || []).find(x => x.c === c.nombre && (!x.cli || !c.cliente || x.cli === c.cliente));
+  return h ? [{ p, h }] : [];
+}).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
+const campanaActual = () => todasCampanas().find(x => x.id === CV) || null;
+const plataformasDe = c => Array.isArray(c.plataformas) && c.plataformas.length ? c.plataformas : null;
+const plataformasTxt = c => plataformasDe(c) ? listaY(plataformasDe(c).map(r => RED[r] || r)) : (c.redes || '');
+
+// Las cuentas para pegar al crear la campaña en Lefty: las que se siguen de cada invitado (S37) o, si no se
+// eligieron, sus cuentas en las plataformas de la campaña.
+const cuentasLefty = c => creadoresDe(c).flatMap(({ p, h }) => {
+  const redes = Array.isArray(h.redes_seguir) && h.redes_seguir.length ? h.redes_seguir : plataformasDe(c);
+  return p.cuentas.filter(k => !redes || redes.includes(k.red)).map(k => '@' + (k.u || '') + '  ' + (RED[k.red] || k.red));
+});
+
+/* ---------- pintar ---------- */
+const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(x)}</span>`).join('') : `<span class="cv-nada">${vacio}</span>`;
+
+const cifrasHTML = filas => {
+  const k = cifrasCampana(filas.map(f => f.h));
+  const celda = (lbl, val, extra = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b></div>`;
+  const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
+  return celda('Invitados', nf(k.invitados))
+    + celda('Aceptaron', nf(k.aceptaron))
+    + celda('Publicaron', nf(k.publicaron))
+    + celda('Piezas', nf(k.piezas), k.comprometidas ? `<small> de ${nf(k.comprometidas)}</small>` : '')
+    + celda('Alcance', k.alcance ? kf(k.alcance) : raya)
+    + celda('EMV', k.emv ? clpk(k.emv) : raya);
+};
+
+const filaHTML = ({ p, h }) => {
+  const e = estadoDe(h);
+  const redes = Array.isArray(h.redes_seguir) ? h.redes_seguir : [];
+  return `<tr data-pid="${esc(p.id)}">
+    <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
+      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${pf(p.er)} ER` : ''}</span></td>
+    <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}">
+      ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>
+    <td class="cv-pz">${esc(piezasTxt(h))}</td>
+    <td>${redes.length ? `<span class="cv-redes">${redes.map(r => `<span class="cv-red">${logo(r)}${esc(RED[r] || r)}</span>`).join('')}</span>`
+      : '<span class="cv-nada">—</span>'}</td>
+    <td class="r">${h.imp ? nf(h.imp) : '<span class="cv-nada">—</span>'}</td>
+    <td class="r">${h.emv ? clp(h.emv) : '<span class="cv-nada">—</span>'}</td>
+  </tr>`;
+};
+
+const tareasHTML = () => {
+  const hoy = hoyISO();
+  const pasos = pasosLeidos().filter(x => x.campana_id === CV);
+  const pend = pasos.filter(x => !x.hecho_at).length;
+  const cab = `<div class="cv-bcab"><h2 id="cvTarTit">Tareas a mano</h2>
+    <span>${pasos.length ? (pend ? `${pend} ${pend === 1 ? 'pendiente' : 'pendientes'}` : 'todas hechas') : ''}</span></div>`;
+  if (!pasos.length) return cab + `<p class="cv-vacia">Sin tareas a mano para esta campaña. Las que se ponen en marcha
+    desde el Radar traen dos: dejarla bajo seguimiento en Lefty y despachar los productos.</p>`;
+  return cab + `<ul class="cv-tareas">${pasos.map(x => {
+    const dias = x.vence ? diasEntre(hoy, x.vence) : null;
+    const vencida = !x.hecho_at && dias != null && dias < 0;
+    const cuando = x.hecho_at ? 'hecha' : x.vence ? `${fechaTxt(x.vence)} · ${dias === 0 ? 'vence hoy' : dias < 0 ? `venció ${enDias(dias)}` : enDias(dias)}` : 'sin fecha';
+    return `<li class="${x.hecho_at ? 'hecha' : ''}${vencida ? ' vencida' : ''}">
+      <label><input type="checkbox" data-paso-cv="${x.id}"${x.hecho_at ? ' checked' : ''}><span>${esc(x.paso)}</span></label>
+      <span class="cv-vence">${esc(cuando)}</span></li>`;
+  }).join('')}</ul>`;
+};
+
+/** Pinta la campaña a la vista (main.js lo llama al entrar a 'campana' y al cambiar A ↔ B). */
+export const pintarCampana = () => {
+  const cuerpo = $('cvCuerpo');
+  if (!esB()) { cuerpo.innerHTML = ''; setTimeout(() => irA('camps'), 0); return; }
+  const c = campanaActual();
+  if (!c) {
+    cuerpo.innerHTML = `<p class="cv-vacia">Esa campaña ya no está en la lista.
+      <button type="button" class="lnk" data-accion="cv-volver">Volver a campañas</button></p>`;
+    return;
+  }
+  const filas = creadoresDe(c);
+  const est = estadoPropio(c, hoyISO());
+  const brief = ARMADAS.get(c.id)?.brief;
+  const nCuentas = cuentasLefty(c).length;
+  cuerpo.innerHTML = `
+    <button type="button" class="cv-volver" data-accion="cv-volver">← Campañas</button>
+    ${AVISO ? `<p class="nota aviso-guardado" role="alert">${esc(AVISO)}</p>` : ''}
+    <div class="cv-cab">
+      <div class="cv-id">
+        <div class="cv-titulo"><h1 class="tit1" id="cvTit" tabindex="-1">${esc(c.nombre)}</h1>
+          <span class="cv-est ${est}">${ESTADO_PROPIO_LBL[est]}</span></div>
+        <p class="cv-sub">${c.cliente ? esc(c.cliente) + ' · ' : ''}${c.desde
+          ? `${fechaTxt(c.desde)} al ${c.hasta ? fechaTxt(c.hasta) : '—'}` : 'sin periodo declarado'}${
+          plataformasTxt(c) ? ' · ' + esc(plataformasTxt(c)) : ''}</p>
+        <dl class="cv-brief">
+          <div><dt>Formatos</dt><dd>${chips(c.formatos, 'sin definir')}</dd></div>
+          <div><dt>Keywords</dt><dd>${chips(c.keywords, 'sin keywords')}</dd></div>
+        </dl>
+      </div>
+      <div class="cv-acc">
+        <span class="cod" id="cvCod">${esc(c.id)}</span>
+        ${nCuentas ? `<button type="button" class="pbtn sec" id="cvCuentas" data-accion="cv-cuentas">Copiar las ${nCuentas} cuentas para Lefty</button>` : ''}
+        ${brief ? '<button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>' : ''}
+      </div>
+    </div>
+    <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
+    <section class="cv-bloque" aria-labelledby="cvCreTit">
+      <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${filas.length} ${filas.length === 1 ? 'invitado' : 'invitados'}</span></div>
+      ${filas.length ? `<div class="cv-tabla"><table class="htab cvt">
+        <thead><tr><th>Creador</th><th>Estado</th><th>Piezas</th><th>Redes seguidas</th>
+          <th class="r">Impresiones</th><th class="r">EMV</th></tr></thead>
+        <tbody>${filas.map(filaHTML).join('')}</tbody></table></div>`
+      : '<p class="cv-vacia">Esta campaña no tiene creadores invitados desde el Radar.</p>'}
+    </section>
+    <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>`;
+};
+
+/** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
+export const abrirCampanaVista = async (id, aviso = '') => {
+  CV = id; AVISO = aviso;
+  await irA('campana');
+  $('cvTit')?.focus({ preventScroll: true });
+};
+
+/* ---------- cambiar el estado de un creador ---------- */
+// Se ve al tiro (la casilla, las cifras) y se guarda; si la base no lo acepta, vuelve a como estaba.
+const repintarCifras = () => {
+  const c = campanaActual(); if (!c || !$('cvCifras')) return;
+  $('cvCifras').innerHTML = cifrasHTML(creadoresDe(c));
+};
+const cambiarEstado = async (sel) => {
+  const c = campanaActual(); if (!c) return;
+  const fila = creadoresDe(c).find(f => f.p.id === sel.dataset.estado); if (!fila) return;
+  const { p, h } = fila, estado = /** @type {'invitado' | 'acepto' | 'publico'} */ (sel.value);
+  const tenia = Object.prototype.hasOwnProperty.call(h, 'estado'), antes = h.estado;
+  const poner = v => { sel.className = `cv-estado ${estadoDe(h)}`; sel.value = v; repintarCifras(); };
+  h.estado = estado;
+  poner(estado);
+  sfx(estado === 'publico' ? 'listo' : 'tick');
+  const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado');
+  if (r.ok) return;
+  if (tenia) h.estado = antes; else delete h.estado;
+  if (sel.isConnected) poner(estadoDe(h));
+};
+
+/* ---------- marcar una tarea ---------- */
+const marcarTarea = async (caja) => {
+  const id = Number(caja.dataset.pasoCv);
+  const x = pasosLeidos().find(f => f.id === id); if (!x) return;
+  const antes = x.hecho_at, hecho = caja.checked;
+  x.hecho_at = hecho ? new Date().toISOString() : null;
+  sfx(hecho ? 'listo' : 'menos');
+  repintarAlertas();
+  const r = await guardando(marcarPaso(id, hecho), 'la tarea');
+  if (r.ok) Object.assign(x, r.valor);
+  else x.hecho_at = antes;
+  repintarAlertas();
+};
+
+/* ---------- "Armando tu campaña…" ----------
+   Mientras se guarda de verdad (la campaña, sus invitados, sus tareas) una tarjeta al centro: el nombre, las
+   iniciales de los invitados que van entrando y tres líneas que se marcan a medida que cada guardado termina.
+   Dura lo que dure el guardado y al menos ARMANDO_MS (un clic acorta ese mínimo, no el guardado). Con
+   prefers-reduced-motion no se mueve nada y no se espera ningún mínimo. Sin librerías: CSS (b/campanas.css). */
+const ARMANDO_MS = 1400;
+/**
+ * @template T
+ * @param {{nombre: string, gente: any[], lineas: string[]}} que
+ * @param {(marcar: (i: number) => void) => Promise<T>} trabajo
+ * @returns {Promise<T>}
+ */
+export const ponerEnMarcha = async ({ nombre, gente, lineas }, trabajo) => {
+  const el = $('armando');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ver = gente.slice(0, 8);
+  el.innerHTML = `<div class="arm-caja">
+      <p class="arm-tit">Armando tu campaña…</p>
+      <p class="arm-nom">${esc(nombre)}</p>
+      <div class="arm-gente" aria-hidden="true">${ver.map((p, i) =>
+        `<span class="av trchip ${esc(p.tier || '')}" style="--i:${i}">${esc(p.ini || '')}</span>`).join('')}${
+        gente.length > ver.length ? `<span class="arm-mas" style="--i:${ver.length}">+${gente.length - ver.length}</span>` : ''}</div>
+      <ul class="arm-lineas">${lineas.map((l, i) => `<li data-i="${i}" style="--i:${i}">${esc(l)}</li>`).join('')}</ul>
+    </div>`;
+  el.hidden = false;
+  let saltar = () => {};
+  const minimo = new Promise(r => { saltar = r; setTimeout(r, quieto ? 0 : ARMANDO_MS); });
+  el.onclick = () => saltar();
+  const marcar = i => el.querySelector(`[data-i="${i}"]`)?.classList.add('ok');
+  try {
+    const [res] = await Promise.all([trabajo(marcar), minimo]);
+    return res;
+  } finally {
+    el.hidden = true; el.innerHTML = ''; el.onclick = null;
+  }
+};
+
+/** Los clics y cambios de la vista. main.js lo llama al arrancar. */
+export const montarCampana = () => {
+  acciones({
+    'cv-volver': () => { sfx('nav'); irA('camps'); },
+    'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: '✓ Copiadas', ms: 1700 }); },
+    'cv-brief': el => { const b = ARMADAS.get(CV)?.brief; if (b) copiarBtn(el, b, { ok: '✓ Brief copiado', ms: 1700 }); },
+  });
+  $('vCampana').addEventListener('change', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLElement)) return;
+    if (t.matches('select[data-estado]')) cambiarEstado(/** @type {HTMLSelectElement} */ (t));
+    else if (t.matches('input[data-paso-cv]')) marcarTarea(/** @type {HTMLInputElement} */ (t));
+  });
+  // las tareas cambian también desde el banner de alertas (S32) y al terminar de leerse
+  document.addEventListener('radar:pasos', () => {
+    if (!esB() || $('vCampana').classList.contains('oculto') || !$('cvTareas')) return;
+    const foco = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.pasoCv : null;
+    $('cvTareas').innerHTML = tareasHTML();
+    if (foco) /** @type {HTMLElement | null} */ ($('cvTareas').querySelector(`[data-paso-cv="${foco}"]`))?.focus();
+  });
+};

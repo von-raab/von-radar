@@ -38,6 +38,7 @@ import { pintarEficiencia } from './vistas/eficiencia.js';
 import { GRAF_N, grafico, engancharGraficos } from './ui/graficos.js';
 import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
+import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 import { SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
   scVerPropuesta, scGuardarYa, pintarScout, montarScouting } from './vistas/scouting.js';
 import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme, abrirAudiencia,
@@ -59,6 +60,7 @@ montarAltaEditor();
 
 /* ================= CAMPAÑAS ================= */
 montarCampanas();
+montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
 
 /* ================= AUDIENCIA ================= */
 montarAudiencia();
@@ -118,7 +120,7 @@ const irA = async (v, quien) => {
   // Cambiar de pestaña no carga nada: el dato ya está en memoria. Antes había un loader de 0,9 a
   // 1,5 s por cambio, y con cinco personas navegando todo el día eran minutos de espera diarios.
   const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
-    ['camp','navCamps','vCamp'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
+    ['camp','navCamps','vCamp'],['campana','navCamps','vCampana'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
     ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
     ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
     ['efic','navMas','vEfic']];   // S33: Eficiencia (solo admin, solo en B)
@@ -134,6 +136,7 @@ const irA = async (v, quien) => {
   if (v === 'home')  pintarHome();
   if (v === 'camps') pintarCamps();
   if (v === 'camp')  { pintarSug(); pintarSel(); }
+  if (v === 'campana') pintarCampana();
   if (v === 'est')   pintarEst();
   if (v === 'rep')   repintarReporte();   // S39: el último reporte, con los botones de B o sin ellos
   if (v === 'cfg')   { pintarCfg(); gloPintar(); }
@@ -333,5 +336,5 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, actividadDeSes
   teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
   expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
   ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
-  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar];
+  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
