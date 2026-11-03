@@ -31,7 +31,7 @@ import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, mont
 import { pintarHome, montarHome } from './vistas/home.js';
 import { EST_ST, NFO, teoriaHTML, zDe,
   pintarEst, montarEstadistica } from './vistas/estadistica.js';
-import { repCampana, repCartera, repCostos, tabla, montarReportes } from './vistas/reportes.js';
+import { repCampana, repCartera, repCostos, tabla, montarReportes, repintarReporte } from './vistas/reportes.js';
 import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, abrirImportar, expPaquete,
   expTexto, expArchivo, expResumen, montarMas } from './vistas/mas.js';
 import { pintarEficiencia } from './vistas/eficiencia.js';
@@ -135,6 +135,7 @@ const irA = async (v, quien) => {
   if (v === 'camps') pintarCamps();
   if (v === 'camp')  { pintarSug(); pintarSel(); }
   if (v === 'est')   pintarEst();
+  if (v === 'rep')   repintarReporte();   // S39: el último reporte, con los botones de B o sin ellos
   if (v === 'cfg')   { pintarCfg(); gloPintar(); }
   if (v === 'desp')  pintarDesp();
   if (v === 'audit') pintarAudit();
