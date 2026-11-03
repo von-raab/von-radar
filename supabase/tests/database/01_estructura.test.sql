@@ -9,8 +9,12 @@ select no_plan();
 -- ---------------------------------------------------------------------------------------
 select tables_are('public', array[
   'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
-  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad'
-], 'public tiene exactamente las 12 tablas del modelo');
+  'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'importaciones'
+], 'public tiene exactamente las 13 tablas del modelo (12 de S16 más importaciones, S33)');
+
+select col_type_is('public', 'importaciones', 'detalle', 'jsonb', 'importaciones.detalle es jsonb (S33)');
+select col_not_null('public', 'importaciones', 'ok', 'importaciones.ok es obligatoria (S33)');
+select has_index('public', 'importaciones', 'importaciones_inicio_idx', 'índice en importaciones.inicio (S33)');
 
 select col_is_pk('public', 'personas', 'id', 'personas.id es la clave');
 select col_type_is('public', 'personas', 'id', 'text', 'personas.id es text (el mismo id de hoy)');

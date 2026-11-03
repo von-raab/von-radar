@@ -4,6 +4,8 @@
 // equipo, sobreviven), las filas nuevas reciben los valores por defecto de las columnas que el importador no
 // escribe, `id` es una identidad donde la tabla la tiene, y `version` sube solo si la fila cambió de verdad.
 // Lo que NO imita (triggers, RLS, tipos de Postgres) lo prueba el job `importador` de la CI contra un Supabase real.
+// La bitácora de S33 (`importaciones`) queda aparte, en `corridas`: no es una tabla de datos, así que no cuenta
+// como escritura ni cambia la foto de `tablas` (una segunda corrida sin cambios sigue "sin escribir nada").
 const IDENTIDAD = new Set(['cuentas', 'piezas', 'despachos', 'propuestas', 'ediciones']);
 const CON_VERSION = new Set(['personas', 'campanas']);
 const POR_DEFECTO = {
@@ -28,6 +30,8 @@ export const crearBaseMemoria = ({ perder = () => false } = {}) => {
   tablas.config_equipo.push({ id: true, cfg: {}, formulas: {}, noticias: [], equipo: [], bench: {}, version: 1 });
   const siguiente = Object.fromEntries([...IDENTIDAD].map(t => [t, 1]));
   const escrituras = { upsert: 0, insertar: 0, actualizar: 0, filas: 0 };
+  /** @type {any[]} las filas de `importaciones` (S33), una por corrida */
+  const corridas = [];
 
   const cambia = (antes, despues) => JSON.stringify(antes) !== JSON.stringify(despues);
   const aplicar = (tabla, existente, valores) => {
@@ -44,6 +48,7 @@ export const crearBaseMemoria = ({ perder = () => false } = {}) => {
   return {
     tablas,
     escrituras,
+    corridas,
 
     async leer(tabla, columnas, orden) {
       const clave = f => orden.map(o => String(f[o]).padStart(12, '0')).join('\u001f');
@@ -64,6 +69,10 @@ export const crearBaseMemoria = ({ perder = () => false } = {}) => {
     },
 
     async insertar(tabla, filas) {
+      if (tabla === 'importaciones') {
+        for (const fila of filas) corridas.push({ id: corridas.length + 1, ...copiar(fila) });
+        return;
+      }
       escrituras.insertar += 1;
       for (const fila of filas) {
         if (perder(tabla, fila)) continue;

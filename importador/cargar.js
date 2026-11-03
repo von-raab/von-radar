@@ -9,11 +9,14 @@
 //   4. Escribe en orden de claves foráneas, solo lo que hay que crear o actualizar. Lo igual no se toca:
 //      una segunda corrida no escribe nada.
 //   5. Verifica: vuelve a leer y exige que cada fila del JSON esté en la base, igual. Si no, falla.
+//   6. (S33) Deja una fila en `importaciones` con los conteos de la corrida (bitacora.js). Con `dryRun` o con
+//      choques no se escribió nada, así que tampoco hay corrida que registrar.
 //
 // Nada de lo que imprime (`log`) ni de lo que devuelve lleva filas: solo conteos.
 import { mapear } from './mapeo.js';
 import { TABLAS, TABLAS_EN_ORDEN, columnasDeLectura } from './tablas.js';
 import { planear } from './plan.js';
+import { registrarCorrida, detalleDeCarga } from './bitacora.js';
 
 const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
   const existentes = {};
@@ -48,14 +51,17 @@ const escribir = async (base, nombre, plan) => {
  *   verificacion: Record<string, FilaVerificacion> | null,
  *   avisos: {piezas_sin_link: number, piezas_repetidas: number},
  *   escrito: boolean, huboCambios: boolean, choques: number, ok: boolean, plantillas: number,
+ *   registrada: boolean,
  * }} Resultado
  */
 
 /**
- * @param {{datos: {meta?: any, personas: any[]}, base: any, dryRun?: boolean, log?: (texto: string) => void}} args
+ * @param {{datos: {meta?: any, personas: any[]}, base: any, dryRun?: boolean, log?: (texto: string) => void,
+ *   fuente?: string}} args `fuente` es lo que queda en la bitácora ('json' por defecto)
  * @returns {Promise<Resultado>}
  */
-export const importar = async ({ datos, base, dryRun = false, log = () => {} }) => {
+export const importar = async ({ datos, base, dryRun = false, log = () => {}, fuente = 'json' }) => {
+  const inicio = new Date();
   const { tablas, avisos, plantillas } = mapear(datos);
 
   const existentes = await leerTodo(base);
@@ -70,29 +76,42 @@ export const importar = async ({ datos, base, dryRun = false, log = () => {} }) 
   }
   const choques = Object.values(plan).reduce((a, f) => a + f.choques, 0);
   const huboCambios = Object.values(plan).some(f => f.crea || f.actualiza);
-  const resultado = { plan, verificacion: null, avisos, escrito: false, huboCambios, choques, ok: false, plantillas };
+  const resultado = { plan, verificacion: null, avisos, escrito: false, huboCambios, choques, ok: false, plantillas,
+    registrada: false };
 
   // Un choque es una fila del JSON que pisaría algo del equipo: no se escribe nada hasta que alguien lo mire.
   if (choques) return resultado;
   if (dryRun) { resultado.ok = true; return resultado; }
 
-  for (const n of TABLAS_EN_ORDEN) {
-    const p = planes[n];
-    if (!p.crear.length && !p.actualizar.length) continue;
-    log(`${n}: escribiendo ${p.crear.length} nuevas y ${p.actualizar.length} actualizadas`);
-    await escribir(base, n, p);
-  }
-  resultado.escrito = huboCambios;
+  // La bitácora (S33): la corrida queda registrada termine bien o mal; si la escritura se corta a mitad, con
+  // ok = false y el tipo del error (nunca su mensaje: puede citar datos).
+  const corrida = detalle => registrarCorrida(base, {
+    fuente, inicio, filas: Object.values(plan).reduce((a, f) => a + f.json, 0), cuentas: plan.cuentas.json,
+    ok: resultado.ok, detalle, log,
+  });
+  try {
+    for (const n of TABLAS_EN_ORDEN) {
+      const p = planes[n];
+      if (!p.crear.length && !p.actualizar.length) continue;
+      log(`${n}: escribiendo ${p.crear.length} nuevas y ${p.actualizar.length} actualizadas`);
+      await escribir(base, n, p);
+    }
+    resultado.escrito = huboCambios;
 
-  // Verificación: lo que hay ahora en la base contra lo que dice el JSON, por tabla.
-  const despues = await leerTodo(base);
-  const replanes = planearTodo(tablas, despues);
-  resultado.verificacion = {};
-  for (const n of TABLAS_EN_ORDEN) {
-    const r = replanes[n];
-    const ok = r.crear.length === 0 && r.actualizar.length === 0 && r.choques === 0 && r.igual === tablas[n].length;
-    resultado.verificacion[n] = { json: tablas[n].length, enBase: r.igual, total: despues[n].length, ok };
+    // Verificación: lo que hay ahora en la base contra lo que dice el JSON, por tabla.
+    const despues = await leerTodo(base);
+    const replanes = planearTodo(tablas, despues);
+    resultado.verificacion = {};
+    for (const n of TABLAS_EN_ORDEN) {
+      const r = replanes[n];
+      const ok = r.crear.length === 0 && r.actualizar.length === 0 && r.choques === 0 && r.igual === tablas[n].length;
+      resultado.verificacion[n] = { json: tablas[n].length, enBase: r.igual, total: despues[n].length, ok };
+    }
+    resultado.ok = Object.values(resultado.verificacion).every(v => v.ok);
+  } catch (error) {
+    await corrida({ ...detalleDeCarga(resultado), error: error?.name ?? 'Error' });
+    throw error;
   }
-  resultado.ok = Object.values(resultado.verificacion).every(v => v.ok);
+  resultado.registrada = await corrida(detalleDeCarga(resultado));
   return resultado;
 };
