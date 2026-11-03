@@ -478,3 +478,16 @@
 @media print{
   :root[data-diseno="b"] #repSalida .doc{padding:0;border:0}
 }
+
+/* ============================================================================================
+   Reportes · el pie del documento (S39): Imprimir, Google Slides y Google Sheets
+   Tres botones secundarios (el amarillo de la pantalla ya es "Generar"), con una nota al lado que dice
+   qué pasa al apretar: se descargan y se abren en Google.
+   ============================================================================================ */
+:root[data-diseno="b"] #repSalida .docbtns{align-items:center;gap:8px 10px;margin-top:28px!important;padding-top:16px;
+  border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #repSalida .docbtns .docnota{flex-basis:100%;margin:0;font-size:12.5px;line-height:1.5;color:var(--b-faint)}
+@media (min-width:700px){
+  :root[data-diseno="b"] #repSalida .docbtns .docnota{flex-basis:auto;margin-left:4px}
+}
+:root[data-diseno="b"] #repSalida .docbtns .pbtn:disabled{color:var(--b-muted)}

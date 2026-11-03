@@ -1,9 +1,13 @@
 // Reportes: el de campaña, el de cartera y el de costos y eficiencia. Se arman con lo que hay en
-// la base y se imprimen a PDF.
+// la base y se imprimen a PDF. En B (S39) además se descargan como .pptx y .xlsx para Google Slides y
+// Google Sheets (ui/exportar-google.js).
 import { esc, nf, pf, p0, clp } from '../ui/formato.js';
 import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
+import { esB } from '../ui/version.js';
+import { acciones } from '../ui/acciones.js';
+import { botonesGoogle, exportarSheets, exportarSlides, leerDoc } from '../ui/exportar-google.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
@@ -16,8 +20,9 @@ export const REPS = [
   ['cos','Costos y eficiencia','Dónde rinde mejor cada peso: EMV por seguidor por categoría, activación y lo que se pierde con quien no publica.'],
 ];
 export const docHead = (t, sub) => `<h2>${esc(t)}</h2><div class="sub">${esc(sub)}</div>`;
-export const docBtns = () => `<div style="display:flex;gap:8px;margin-top:26px;flex-wrap:wrap">
-  <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button></div>`;
+// En B van además los dos botones de Google (S39): esB() se decide acá, al pintar, no en montarReportes().
+export const docBtns = () => `<div class="docbtns" style="display:flex;gap:8px;margin-top:26px;flex-wrap:wrap">
+  <button class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button>${esB() ? botonesGoogle() : ''}</div>`;
 export const tabla = (cols, filas) => `<div style="overflow-x:auto"><table class="htab">
   <thead><tr>${cols.map(c => `<th${c[1]?' class="r"':''}>${esc(c[0])}</th>`).join('')}</tr></thead>
   <tbody>${filas.map(f => `<tr>${f.map((v,i) => `<td${cols[i][1]?' class="r"':''}>${v}</td>`).join('')}</tr>`).join('')}
@@ -163,8 +168,43 @@ export const repCostos = () => {
     ${docBtns()}</div>`;
 };
 
+// El último reporte generado, para volver a pintarlo al cambiar A ↔ B (S30: main.js llama a
+// repintarReporte desde irA('rep')); así los botones de Google aparecen o desaparecen sin regenerar.
+let ultimo = null;
+export const repintarReporte = () => { if (ultimo) ultimo(); pintarPieRep(); };
+
+const pintarPieRep = () => {
+  $('pieRep').innerHTML = `<b>De dónde sale cada reporte.</b> El de campaña lee la campaña cargada en
+    la base. El de cartera lee el estado actual de los ${nf(M.n_personas)} creadores. El de costos usa
+    las constantes de Configuración de valores.
+    <br><b>Se imprimen a PDF</b> con el botón de abajo de cada reporte: el navegador guarda solo el
+    documento, sin el menú ni los formularios.${esB() ? `
+    <br><b>Google Slides y Google Sheets</b> descargan el reporte como presentación (.pptx) y como planilla
+    (.xlsx): en Google, Archivo → Abrir, o arrastrarlos a Drive.` : ''}`;
+};
+
+// S39: Google Slides / Google Sheets. Lee el reporte pintado (el .doc del botón) y descarga el archivo.
+// Mientras se arma, el botón queda apagado; si algo falla, lo dice en el mismo botón.
+const exportar = async (btn, trabajo, msgs) => {
+  const doc = btn.closest('.doc');
+  if (!doc || btn.disabled) return;
+  const texto = btn.textContent;
+  btn.disabled = true;
+  try {
+    await cargar(msgs, () => trabajo(leerDoc(doc)));
+    btn.textContent = texto;
+  } catch (err) {
+    console.error('No se pudo armar el archivo', err);
+    btn.textContent = 'No se pudo. Prueba de nuevo';
+  } finally { btn.disabled = false; }
+};
+
 // Las tarjetas de reportes y su botón. main.js lo llama donde estaba este código.
 export const montarReportes = () => {
+  acciones({
+    'google-slides': btn => exportar(btn, exportarSlides, [['Armando la presentación', 'para abrirla en Google Slides']]),
+    'google-sheets': btn => exportar(btn, exportarSheets, [['Armando la planilla', 'para abrirla en Google Sheets']]),
+  });
   $('repCards').innerHTML = REPS.map(([k,t,d]) => `<div class="repcard">
     <h4>${esc(t)}</h4><p>${esc(d)}</p>
     ${k === 'cli' ? `<select id="repSel" style="margin-bottom:8px">${
@@ -175,15 +215,13 @@ export const montarReportes = () => {
   $('repCards').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
     await cargar([['Armando el reporte','con lo que hay en la base'],
                   ['Cruzando campañas y creadores','']], () => {
-      if (b.dataset.rep === 'cli') repCampana(($('repSel')||{}).value);
-      if (b.dataset.rep === 'car') repCartera();
-      if (b.dataset.rep === 'cos') repCostos();
+      const id = ($('repSel')||{}).value;
+      if (b.dataset.rep === 'cli') ultimo = () => repCampana(id);
+      if (b.dataset.rep === 'car') ultimo = repCartera;
+      if (b.dataset.rep === 'cos') ultimo = repCostos;
+      ultimo();
     });
     $('repSalida').scrollIntoView({behavior:'smooth', block:'start'});
   });
-  $('pieRep').innerHTML = `<b>De dónde sale cada reporte.</b> El de campaña lee la campaña cargada en
-    la base. El de cartera lee el estado actual de los ${nf(M.n_personas)} creadores. El de costos usa
-    las constantes de Configuración de valores.
-    <br><b>Se imprimen a PDF</b> con el botón de abajo de cada reporte: el navegador guarda solo el
-    documento, sin el menú ni los formularios.`;
+  pintarPieRep();
 };
