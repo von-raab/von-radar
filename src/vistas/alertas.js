@@ -16,7 +16,7 @@ import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
-import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL } from '../calculo/alertas.js';
+import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt } from '../calculo/alertas.js';
 import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { todasCampanas } from '../estado.js';
@@ -81,10 +81,13 @@ export const pintarAlertas = () => {
   const alertas = alertasActuales();
   const { n, principal, cuantas } = resumenAlertas(alertas);
   el.dataset.n = String(n);
+  // si las tareas manuales no se leyeron (falló la lectura o todavía se leen), se dice, con Reintentar si falló
+  const txtPasos = avisoPasos(pasosEstado);
+  const aviso = txtPasos ? `<p class="hal-aviso" role="status">${esc(txtPasos)}${pasosEstado === 'error'
+    ? ' <button type="button" class="lnk" data-accion="alertas-reintentar">Reintentar</button>' : ''}</p>` : '';
   if (!n) {
     abierto = false;
-    el.innerHTML = `<div class="hal-cab cero"><span class="hal-txt">Sin alertas: nada vence en los próximos 3 días
-      y no hay pasos manuales atrasados.</span></div>`;
+    el.innerHTML = `<div class="hal-cab cero"><span class="hal-txt">${esc(sinAlertasTxt(pasosEstado))}</span></div>${aviso}`;
     return;
   }
   el.innerHTML = `
@@ -94,6 +97,7 @@ export const pintarAlertas = () => {
       <span class="hal-n">${esc(cuantas)}</span>
       ${CHEVRON}
     </button>
+    ${aviso}
     <div class="hal-lista" id="hAlLista" ${abierto ? '' : 'hidden'}>
       ${alertas.map(a => `<div class="hal-it al-${a.tipo}" data-camp="${esc(a.campanaId)}"${a.pasoId ? ` data-paso="${a.pasoId}"` : ''}>
         <span class="hal-tipo">${esc(TIPO_ALERTA_LBL[a.tipo])}</span>
@@ -188,6 +192,8 @@ export const montarAlertas = () => {
       sfx('click');
     },
     'alerta-abrir': el => abrirCampana(el.dataset.id),
+    // las tareas manuales no se pudieron leer: se vuelve a intentar (mientras, "Leyendo las tareas manuales…")
+    'alertas-reintentar': () => { sfx('click'); const r = cargarPasos(); repintar(); return r; },
     // "Marcar como hecho": se ve al tiro y se guarda; si la base no lo acepta, vuelve a pendiente
     'paso-hecho': async el => {
       const id = Number(el.dataset.paso);

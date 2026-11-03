@@ -14,6 +14,7 @@ const normal = v => {
     const o = {};
     for (const [k, x] of Object.entries(v)) {
       if (x === null || x === undefined) continue;
+      if (k === 'cid') continue;   // el id de la campaña en `hist`: el JSON no lo traía
       if ((k === 'hist' || k === 'top_posts') && Array.isArray(x) && !x.length) continue;
       o[k] = normal(x);
     }
@@ -64,6 +65,19 @@ describe('adaptar: las personas', () => {
     const conHist = personas.filter(p => p.hist?.length);
     expect(conHist.length).toBe(40);
     expect(conHist.every(p => p.hist.every(h => h.c === 'Campaña Sintética Uno' && (h.act === 0 || h.act === 1)))).toBe(true);
+  });
+
+  test('cada participación guarda el id de su campaña (`cid`): dos campañas con el mismo nombre no se confunden', () => {
+    const { personas: ps } = adaptar({
+      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
+        nicho: null, origen: 'manual', extra: {} }],
+      cuentas: [], contactos: [], piezas: [], despachos: [], config_equipo: [],
+      campanas: [{ id: 'c-nav-1', nombre: 'Navidad', tipo: 'campana', cliente: 'Cliente X', origen: 'radar', extra: {} },
+        { id: 'c-nav-2', nombre: 'Navidad', tipo: 'campana', cliente: 'Cliente X', origen: 'radar', extra: {} }],
+      campana_creadores: [{ campana_id: 'c-nav-1', persona_id: 'x:1', piezas: 1, activado: false, extra: { estado: 'publico' } },
+        { campana_id: 'c-nav-2', persona_id: 'x:1', piezas: 2, activado: false, extra: {} }],
+    });
+    expect(ps[0].hist.map(h => [h.cid, h.c, h.estado ?? null])).toEqual([['c-nav-1', 'Navidad', 'publico'], ['c-nav-2', 'Navidad', null]]);
   });
 });
 

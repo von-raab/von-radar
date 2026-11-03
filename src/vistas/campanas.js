@@ -1,7 +1,7 @@
 // Campañas: la lista (activas, finalizadas y pools) y Crear campaña, que proyecta alcance y EMV de
 // los creadores elegidos y deja armado el flujo de la campaña.
 import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
-import { diaMas, isoMas } from '../ui/fechas.js';
+import { diaMas, isoMas, hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
@@ -135,7 +135,8 @@ export const pintarBrief = () => {
   if (!esB()) return;
   pintarChips($('cPlat'), PLATAFORMAS, BRIEF.plataformas, r => RED[r]);
   pintarChips($('cFmt'), FORMATOS, BRIEF.formatos, f => f);
-  if (!$('cDesde').value) $('cDesde').value = HOY;   // el inicio parte en hoy; el término lo pone el equipo
+  // el inicio parte en hoy (el de ahora, no el de cuando se abrió la pestaña); el término lo pone el equipo
+  if (!$('cDesde').value) $('cDesde').value = hoyISO();
   $('cHasta').min = $('cDesde').value;
   kwCombo = combobox($('cKwCombo'), { id: 'cKwIn', opciones: opcionesKw(), libre: true,
     placeholder: 'Escribe una keyword', nada: 'Ninguna campaña usó keywords todavía',
@@ -175,6 +176,8 @@ const pintarFiltrosB = () => {
   ciudadCombo = combobox($('fCiudadCombo'), { id: 'fCiudadIn', opciones: opcionesCiudad(), libre: true, soloLista: true,
     placeholder: 'Todas', nada: 'Ninguna ciudad se llama así', alElegir: agregarCiudad,
     alBorrarAtras: () => quitarCiudad([...FIL.ciudades].pop()) });
+  // su nombre accesible es la etiqueta "Ciudad principal" (la del select de A, que en B está oculto)
+  ciudadCombo.input.setAttribute('aria-labelledby', 'fCiudadLbl');
   pintarCiudades();
   persCombo = combobox($('fPersB'), { id: 'fPersIn', valor: FIL.pers, placeholder: 'Cualquiera',
     opciones: [{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso().map(v => ({ v, l: v }))],
@@ -229,7 +232,9 @@ export const pintarSug = () => {
   const prom = esB() ? canjePromedio(c) : null;
   $('sugC').textContent = `${nf(c.length)} calzan · mostrando ${ver.length} ordenados por engagement` +
     (prom ? ` · canje promedio ${clpk(prom)}` : '');
-  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}">
+  // en B cada fila abre la ficha también con el teclado (Enter o espacio, ui/acciones.js)
+  const comoBoton = esB() ? ' role="button" tabindex="0"' : '';
+  $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}"${comoBoton}>
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
         ${kf(p.seg)} seg · ${pf(p.er)} ER · ${p0(p.muj)} muj</span></span>
@@ -520,7 +525,8 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     sinFicha: gente.length - conFicha }) });
   const filasInv = gente.map(p => ({ campana_id: cod, persona_id: p.id, piezas: SEL.get(p.id) || 0,
     extra: extraInvitado(INV.get(p.id) || invitadoDe(p, SEL.get(p.id) || 1)) }));
-  const pasos = pasosIniciales({ desde, hasta }, HOY);
+  const hoy = hoyISO();     // la fecha de ahora: la pestaña puede llevar abierta desde antes de la medianoche
+  const pasos = pasosIniciales({ desde, hasta }, hoy);
   registrar('campana');
   let fallo = null, aviso = '';
   await ponerEnMarcha({ nombre: nom, gente, lineas: ['Guardando la campaña',
@@ -528,14 +534,14 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     `Dejando ${pasos.length} tareas a mano con fecha`] }, async marcar => {
     const g = await cpsAgregar({ id: cod, nombre: nom, cliente: cli, tipo: 'campana', desde, hasta,
       redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
-      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: HOY, ...extra });
+      perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: hoy, ...extra });
     if (!g.ok) { fallo = g.error; return; }
     marcar(0);
     const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados');
     if (inv.ok) {
       filasInv.forEach(f => {
         const p = PID.get(f.persona_id); if (!p) return;
-        (p.hist ||= []).push({ ...f.extra, c: nom, cli, tipo: 'campana', desde, act: 0, pub: f.piezas, imp: 0, emv: 0 });
+        (p.hist ||= []).push({ ...f.extra, cid: cod, c: nom, cli, tipo: 'campana', desde, act: 0, pub: f.piezas, imp: 0, emv: 0 });
       });
       marcar(1);
     } else aviso = 'Los invitados no quedaron guardados en la base: la tabla de creadores queda vacía.';

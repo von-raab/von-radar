@@ -82,6 +82,8 @@
 :root[data-diseno="b"] #vHome .hal-cab.cero{grid-template-columns:minmax(0,1fr);min-height:0;padding:0;cursor:default;
   color:var(--b-muted);font-size:13px}
 :root[data-diseno="b"] #vHome .hal-cab.cero:hover{background:transparent}
+:root[data-diseno="b"] #vHome .hal-aviso{margin:4px 0 0;color:var(--b-muted);font-size:13px;line-height:1.4}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-cab:not(.cero)) .hal-aviso{margin:0;padding:0 16px 10px}
 :root[data-diseno="b"] #vHome .hal-pt{width:8px;height:8px;border-radius:50%;background:var(--b-neg)}
 :root[data-diseno="b"] #vHome .hal-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 :root[data-diseno="b"] #vHome .hal-n{border-radius:var(--b-r-chip);padding:1px 8px;font-size:12px;font-weight:600;line-height:1.6;

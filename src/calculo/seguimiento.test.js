@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, pasosIniciales } from './seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -18,24 +18,68 @@ describe('estadoDe', () => {
 });
 
 describe('cifrasCampana', () => {
-  test('cuenta invitados, aceptaron (incluye a quien publicó), publicaron y las piezas de quienes publicaron', () => {
+  test('cuenta invitados, aceptaron (incluye a quien publicó) y publicaron según el estado', () => {
     const c = cifrasCampana([
-      { estado: 'invitado', pub: 2 },
-      { estado: 'acepto', pub: 1 },
-      { estado: 'publico', pub: 3 },
+      { estado: 'invitado', piezas_por_formato: { Reel: 2 }, pub: 2 },
+      { estado: 'acepto', piezas_por_formato: { Reel: 1 }, pub: 1 },
+      { estado: 'publico', piezas_por_formato: { Reel: 3 }, pub: 3 },
     ]);
-    expect(c).toEqual({ invitados: 3, aceptaron: 2, publicaron: 1, piezas: 3, comprometidas: 6, alcance: null, emv: null });
+    expect(c).toMatchObject({ invitados: 3, aceptaron: 2, publicaron: 1, alcance: null, emv: null });
   });
-  test('alcance y EMV son los medidos; sin medición quedan en null', () => {
-    const c = cifrasCampana([{ act: 1, pub: 2, imp: 1000, emv: 5000 }, { act: 0, imp: null }]);
-    expect(c).toMatchObject({ publicaron: 1, piezas: 2, alcance: 1000, emv: 5000 });
-    expect(cifrasCampana([])).toMatchObject({ invitados: 0, alcance: null, emv: null });
+  test('las comprometidas salen de las piezas por formato (o de las piezas de la invitación sin formatos)', () => {
+    const c = cifrasCampana([
+      { piezas_por_formato: { Reel: 1, Story: 2 }, pub: 3 },
+      { piezas_por_formato: {}, pub: 2 },
+    ]);
+    expect(c.comprometidas).toBe(5);
   });
-  test('cambiar uno a "publicó" sube publicaron y piezas', () => {
-    const filas = [{ estado: 'invitado', pub: 2 }, { estado: 'invitado', pub: 1 }];
-    expect(cifrasCampana(filas).publicaron).toBe(0);
+  test('marcar "publicó" en una invitación del Radar no suma lo comprometido como publicado: sin medir es null', () => {
+    const filas = [{ estado: 'invitado', piezas_por_formato: { Reel: 2 }, pub: 2 }, { estado: 'invitado', piezas_por_formato: { Reel: 1 }, pub: 1 }];
     filas[0].estado = 'publico';
-    expect(cifrasCampana(filas)).toMatchObject({ aceptaron: 1, publicaron: 1, piezas: 2 });
+    expect(cifrasCampana(filas)).toMatchObject({ publicaron: 1, piezas: null, comprometidas: 3 });
+  });
+  test('las publicadas son las medidas por el export (pub de una fila cargada, sin piezas por formato)', () => {
+    const c = cifrasCampana([{ act: 1, pub: 2, imp: 1000, emv: 5000 }, { act: 0, pub: 0, imp: null }]);
+    expect(c).toMatchObject({ publicaron: 1, piezas: 2, comprometidas: 0, alcance: 1000, emv: 5000 });
+    expect(cifrasCampana([])).toMatchObject({ invitados: 0, piezas: null, comprometidas: 0, alcance: null, emv: null });
+  });
+});
+
+describe('piezasDe', () => {
+  test('una invitación del Radar: comprometidas por formato o en total, publicadas sin medir', () => {
+    expect(piezasDe({ piezas_por_formato: { Reel: 1, Story: 2 }, pub: 3, estado: 'publico' })).toEqual({ comprometidas: 3, publicadas: null });
+    expect(piezasDe({ piezas_por_formato: {}, pub: 2 })).toEqual({ comprometidas: 2, publicadas: null });
+  });
+  test('una fila del export: publicadas medidas, comprometidas desconocidas', () => {
+    expect(piezasDe({ act: 1, pub: 4 })).toEqual({ comprometidas: null, publicadas: 4 });
+    expect(piezasDe({ act: 0 })).toEqual({ comprometidas: null, publicadas: 0 });
+  });
+});
+
+describe('creadoresDeCampana', () => {
+  const persona = (id, u, hist) => ({ id, u, hist });
+  const navidad1 = { id: 'c-nav-1', nombre: 'Navidad', cliente: 'Cliente X' };
+  const navidad2 = { id: 'c-nav-2', nombre: 'Navidad', cliente: 'Cliente X' };
+  const P = [
+    persona('p-b', 'beto', [{ cid: 'c-nav-2', c: 'Navidad', cli: 'Cliente X', estado: 'acepto' }]),
+    persona('p-a', 'ana', [{ cid: 'c-nav-1', c: 'Navidad', cli: 'Cliente X' }]),
+    persona('p-c', 'carla', [{ cid: 'otra', c: 'Otra', cli: 'Cliente X' }]),
+  ];
+  test('dos campañas con el mismo nombre y cliente no se mezclan: manda el id', () => {
+    expect(creadoresDeCampana(P, navidad1).map(f => f.p.id)).toEqual(['p-a']);
+    const dos = creadoresDeCampana(P, navidad2);
+    expect(dos.map(f => f.p.id)).toEqual(['p-b']);
+    expect(dos[0].h.cid).toBe('c-nav-2');
+  });
+  test('quien tiene las dos campañas aparece en cada una con su propia participación', () => {
+    const ambas = [persona('p-d', 'dani', [{ cid: 'c-nav-1', c: 'Navidad', estado: 'publico' }, { cid: 'c-nav-2', c: 'Navidad', estado: 'invitado' }])];
+    expect(creadoresDeCampana(ambas, navidad1)[0].h.estado).toBe('publico');
+    expect(creadoresDeCampana(ambas, navidad2)[0].h.estado).toBe('invitado');
+  });
+  test('datos viejos sin id: por nombre (y cliente si los dos lo dicen), ordenados por usuario', () => {
+    const viejos = [persona('p-z', 'zoe', [{ c: 'Navidad', cli: 'Cliente X' }]), persona('p-e', 'eli', [{ c: 'Navidad' }]),
+      persona('p-f', 'flor', [{ c: 'Navidad', cli: 'Cliente Y' }])];
+    expect(creadoresDeCampana(viejos, navidad1).map(f => f.p.id)).toEqual(['p-e', 'p-z']);
   });
 });
 

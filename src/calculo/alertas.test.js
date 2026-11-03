@@ -2,7 +2,7 @@
 // de semana que cuentan como días, y todo en la fecha local de Chile (hoyISO ya la entrega así: acá llega
 // como texto y se compara como texto).
 import { describe, test, expect } from 'vitest';
-import { alertasDe, resumenAlertas, diasEntre, enDias, estaCerrada, DIAS_AVISO, TIPO_ALERTA_LBL } from './alertas.js';
+import { alertasDe, resumenAlertas, diasEntre, enDias, estaCerrada, DIAS_AVISO, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt } from './alertas.js';
 
 const HOY = '2026-10-29';   // jueves
 const camp = (id, desde, hasta, extra = {}) => ({ id, nombre: `Campaña ${id}`, tipo: 'campana', desde, hasta, piezas: null, ...extra });
@@ -75,6 +75,11 @@ describe('pasos manuales', () => {
     expect(al[0]).toMatchObject({ tipo: 'paso', campanaId: 'a', pasoId: 1, paso: 'Paso 1', dias: -2 });
     expect(al[0].texto).toBe('"Paso 1" de Campaña a venció hace 2 días');
   });
+  test('los pasos de una campaña cerrada (con resultados o cerrada a mano) ya no avisan', () => {
+    const cerradas = [camp('r', '2026-09-01', '2026-10-01', { piezas: 12 }), camp('m', '2026-09-01', '2026-12-01', { cerrada: true })];
+    const al = alertasDe({ campanas: [...C, ...cerradas], pasos: [paso(1, 'r', '2026-10-27'), paso(2, 'm', '2026-10-27'), paso(3, 'a', '2026-10-27')], hoy: HOY });
+    expect(al.filter(a => a.tipo === 'paso').map(a => a.pasoId)).toEqual([3]);
+  });
   test('un paso de una campaña que no está en la lista igual avisa, con el id como nombre', () => {
     const al = alertasDe({ campanas: C, pasos: [paso(9, 'zzz', '2026-10-01')], hoy: HOY });
     expect(al[0].nombre).toBe('zzz');
@@ -106,5 +111,21 @@ describe('orden y resumen', () => {
     alertasDe({ campanas: L, hoy: HOY });
     expect(L).toEqual(copia);
     for (const t of ['paso', 'vencida', 'termina', 'empieza']) expect(TIPO_ALERTA_LBL[t]).toBeTruthy();
+  });
+});
+
+describe('lo que dice el banner sobre las tareas manuales', () => {
+  test('leídas: sin aviso, y "sin alertas" puede decir que no hay pasos atrasados', () => {
+    expect(avisoPasos('ok')).toBeNull();
+    expect(sinAlertasTxt('ok')).toBe('Sin alertas: nada vence en los próximos 3 días y no hay pasos manuales atrasados.');
+  });
+  test('si la lectura falló, lo dice (y no promete que no hay pasos atrasados)', () => {
+    expect(avisoPasos('error')).toBe('No se pudieron leer las tareas manuales.');
+    expect(sinAlertasTxt('error')).not.toMatch(/pasos manuales atrasados/);
+  });
+  test('mientras se leen, tampoco promete nada', () => {
+    expect(avisoPasos('leyendo')).toBe('Leyendo las tareas manuales…');
+    expect(avisoPasos('sin-leer')).toBe('Leyendo las tareas manuales…');
+    expect(sinAlertasTxt('sin-leer')).toBe('Sin alertas de fechas: nada vence en los próximos 3 días.');
   });
 });

@@ -52,6 +52,7 @@ const histDe = (f, camp) => {
   const x = f.extra || {};
   return {
     ...x,
+    cid: camp.id,   // el id: dos campañas pueden llamarse igual (S38 busca a sus creadores por id)
     c: camp.nombre,
     cli: x.cli ?? camp.cliente ?? null,
     tipo: x.tipo ?? camp.tipo,

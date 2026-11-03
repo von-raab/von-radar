@@ -134,6 +134,13 @@ describe('fundirPersonas', () => {
     expect(fundirPersonas([insta(), { ...tiktok(), er: 0.25 }]).er_dudoso).toBe(0);
   });
 
+  test('dos campañas con el mismo nombre pero distinto id (`cid`) no se juntan; la misma campaña sí', () => {
+    const a = { ...insta(), hist: [{ cid: 'n1', c: 'Navidad', act: 1, pub: 1 }, { cid: 'n2', c: 'Navidad', act: 0, pub: 2 }] };
+    const b = { ...tiktok(), hist: [{ cid: 'n1', c: 'Navidad', act: 0, pub: 3 }] };
+    const p = fundirPersonas([a, b]);
+    expect(p.hist.map(h => [h.cid, h.pub])).toEqual([['n1', 4], ['n2', 2]]);
+  });
+
   test('junta el historial de campañas por código, y las marcas por nombre', () => {
     const p = fundirPersonas([insta(), tiktok()]);
     expect(p.hist).toEqual([

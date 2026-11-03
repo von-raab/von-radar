@@ -150,6 +150,7 @@ test('en B la ciudad se elige en un desplegable buscable con el teclado, y los n
   const combo = page.locator('#fCiudadIn');
   await expect(combo).toBeVisible();
   await expect(combo).toHaveAttribute('role', 'combobox');
+  await expect(combo).toHaveAccessibleName('Ciudad principal');   // su etiqueta, no la del select oculto de A
   await expect(combo).toHaveAttribute('aria-expanded', 'false');
 
   // "N calzan" con los filtros por defecto es la gente con Instagram o TikTok (las plataformas de partida)
@@ -186,6 +187,14 @@ test('en B la ciudad se elige en un desplegable buscable con el teclado, y los n
 
   const cortados = await page.$$eval('#sug .sugrow .nm b', bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).length);
   expect(cortados).toBe(0);
+
+  // cada sugerido abre su ficha también con el teclado: es un botón que se alcanza con Tab
+  const fila = page.locator('#sug .sugrow').first();
+  await expect(fila).toHaveAttribute('role', 'button');
+  await expect(fila).toHaveAttribute('tabindex', '0');
+  await fila.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#ficha.on');
   expect(errores).toEqual([]);
 });
 

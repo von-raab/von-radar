@@ -33,26 +33,63 @@ export const estadoDe = h => {
 const n = v => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
 
 /**
- * Las cifras de la campaña: cuántos invitados, cuántos aceptaron (aceptó o ya publicó), cuántos publicaron, las
- * piezas de quienes publicaron (y las comprometidas de todos), y el alcance (impresiones) y EMV medidos. Sin
- * nada medido, `alcance` y `emv` son null (se muestran como "—", no como cero).
+ * Las piezas de un creador en la campaña, sin mezclar lo comprometido con lo publicado:
+ *   * una invitación del Radar (S37: trae `piezas_por_formato`, aunque sea vacío) dice lo comprometido (la suma
+ *     por formato o, sin formatos, sus piezas) y nada de lo publicado: eso no se ha medido (null);
+ *   * una fila del export (sin `piezas_por_formato`) dice lo publicado, medido (`pub`), y no lo comprometido.
+ * Marcar "Publicó" a mano cambia el estado, no las piezas medidas.
+ * @param {FilaCreador} h
+ * @returns {{comprometidas: number | null, publicadas: number | null}}
+ */
+export const piezasDe = h => {
+  const pf = h?.piezas_por_formato;
+  if (pf && typeof pf === 'object') {
+    const porFormato = Object.values(pf).reduce((a, v) => a + Math.floor(n(v)), 0);
+    return { comprometidas: porFormato || Math.floor(n(h.pub)), publicadas: null };
+  }
+  return { comprometidas: null, publicadas: Math.floor(n(h?.pub)) };
+};
+
+/**
+ * Las cifras de la campaña: cuántos invitados, cuántos aceptaron (aceptó o ya publicó) y cuántos publicaron
+ * (según el estado), las piezas publicadas medidas (null si no hay ninguna fila medida: se muestra "—"), las
+ * comprometidas y el alcance (impresiones) y EMV medidos. Sin nada medido, `alcance` y `emv` son null (se
+ * muestran como "—", no como cero).
  * @param {readonly FilaCreador[]} filas
- * @returns {{invitados: number, aceptaron: number, publicaron: number, piezas: number, comprometidas: number,
+ * @returns {{invitados: number, aceptaron: number, publicaron: number, piezas: number | null, comprometidas: number,
  *   alcance: number | null, emv: number | null}}
  */
 export const cifrasCampana = filas => {
-  let aceptaron = 0, publicaron = 0, piezas = 0, comprometidas = 0, alcance = 0, emv = 0;
+  let aceptaron = 0, publicaron = 0, piezas = null, comprometidas = 0, alcance = 0, emv = 0;
   for (const h of filas) {
     const e = estadoDe(h);
     if (e !== 'invitado') aceptaron++;
-    if (e === 'publico') { publicaron++; piezas += n(h.pub); }
-    comprometidas += n(h.pub);
+    if (e === 'publico') publicaron++;
+    const pz = piezasDe(h);
+    if (pz.publicadas != null) piezas = (piezas || 0) + pz.publicadas;
+    comprometidas += pz.comprometidas || 0;
     alcance += n(h.imp);
     emv += n(h.emv);
   }
   return { invitados: filas.length, aceptaron, publicaron, piezas, comprometidas,
     alcance: alcance || null, emv: emv || null };
 };
+
+/**
+ * Los creadores de una campaña: quien tiene en su historial (p.hist, como lo deja el adaptador) una
+ * participación con el id de la campaña (`cid`). Una participación sin id (datos viejos) cuenta si tiene el
+ * mismo nombre y, si las dos lo dicen, el mismo cliente. Ordenados por usuario, para que una fila no salte al
+ * cambiarle el estado.
+ * @template {{u?: unknown, hist?: any[]}} T
+ * @param {readonly T[]} personas
+ * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
+ * @returns {{p: T, h: any}[]}
+ */
+export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
+  const h = (p.hist || []).find(x => x.cid != null ? x.cid === camp.id
+    : x.c === camp.nombre && (!x.cli || !camp.cliente || x.cli === camp.cliente));
+  return h ? [{ p, h }] : [];
+}).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
 
 /**
  * Las piezas de un creador, dichas en corto: "1 Reel · 2 Story" con las piezas por formato (S37), o "3 piezas".

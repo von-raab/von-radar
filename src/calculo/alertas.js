@@ -52,7 +52,7 @@ const ORDEN = { paso: 0, vencida: 1, termina: 2, empieza: 3 };
 
 /**
  * Las alertas de hoy, de la más urgente a la menos: primero los pasos manuales vencidos y sin marcar (el
- * más atrasado primero), después las campañas vencidas sin cerrar, las que terminan en ≤ DIAS_AVISO días y
+ * más atrasado primero; los de una campaña cerrada no), después las campañas vencidas sin cerrar, las que terminan en ≤ DIAS_AVISO días y
  * las que empiezan en ≤ DIAS_AVISO días (la más próxima primero). Los pools no cuentan; un paso sin fecha
  * no vence nunca; una campaña sin fechas no avisa.
  * @param {{campanas: CampanaAlerta[], pasos?: PasoAlerta[], hoy: string}} entrada hoy en AAAA-MM-DD
@@ -66,6 +66,8 @@ export const alertasDe = ({ campanas, pasos = [], hoy }) => {
 
   for (const p of pasos) {
     if (!p.vence || p.hecho_at) continue;
+    const c = porId.get(p.campana_id);
+    if (c && estaCerrada(c)) continue;            // una campaña cerrada ya no pide sus pasos
     const dias = diasEntre(hoy, p.vence);
     if (dias >= 0) continue;
     out.push({ tipo: 'paso', campanaId: p.campana_id, nombre: nombreDe(p.campana_id), fecha: p.vence, dias,
@@ -107,3 +109,21 @@ export const resumenAlertas = alertas => ({
   principal: alertas[0] || null,
   cuantas: alertas.length === 1 ? '1 alerta' : `${alertas.length} alertas`,
 });
+
+/** @typedef {'sin-leer' | 'leyendo' | 'ok' | 'error'} EstadoPasos cómo va la lectura de campana_pasos */
+
+/**
+ * El aviso del banner sobre las tareas manuales cuando no se han podido leer: null si ya se leyeron.
+ * @param {EstadoPasos} estado
+ * @returns {string | null}
+ */
+export const avisoPasos = estado => estado === 'ok' ? null
+  : estado === 'error' ? 'No se pudieron leer las tareas manuales.' : 'Leyendo las tareas manuales…';
+
+/**
+ * Lo que dice el banner sin alertas: que no hay pasos atrasados solo si los pasos se leyeron.
+ * @param {EstadoPasos} estado
+ */
+export const sinAlertasTxt = estado => estado === 'ok'
+  ? 'Sin alertas: nada vence en los próximos 3 días y no hay pasos manuales atrasados.'
+  : 'Sin alertas de fechas: nada vence en los próximos 3 días.';

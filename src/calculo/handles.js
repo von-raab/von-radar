@@ -47,7 +47,9 @@ export const handleDeUrl = texto => {
   try { url = new URL(t); } catch { return null; }
   const red = DOMINIOS.find(([re]) => re.test(url.hostname.toLowerCase()))?.[1];
   if (!red) return null;
-  const partes = url.pathname.split('/').map(x => decodeURIComponent(x).trim()).filter(Boolean);
+  let partes;
+  // un escape mal formado (instagram.com/%E0) no es un perfil: null, sin romper el resto de lo pegado
+  try { partes = url.pathname.split('/').map(x => decodeURIComponent(x).trim()).filter(Boolean); } catch { return null; }
   if (!partes.length) return null;
   let u = partes[0];
   if (red === 'INSTA') {
@@ -117,7 +119,8 @@ const ordenar = (/** @type {Persona[]} */ l, /** @type {string | null} */ red) =
   || (b.seg || 0) - (a.seg || 0));
 
 /**
- * Qué persona es un handle. Exacto y una sola → encontrado. Exacto y varias personas distintas, o
+ * Qué persona es un handle. Exacto y una sola → encontrado (si viene con la red de un link, solo si
+ * esa persona tiene ese usuario en esa red; si no, ambiguo). Exacto y varias personas distintas, o
  * sin exacto pero parecido (mismo usuario sin puntos ni guiones, o un usuario que empieza igual) →
  * ambiguo, con las candidatas para preguntar. Nada parecido, o parecido a demasiadas (un handle
  * muy corto) → no está.
@@ -130,7 +133,12 @@ export const buscarHandle = (handle, indice, { red = null, max = 8 } = {}) => {
   const h = normU0(handle);
   if (!h) return { estado: 'no', parecidos: 0 };
   const exactas = distintas(indice.exacto.get(h) || []);
-  if (exactas.length === 1) return { estado: 'encontrado', persona: exactas[0] };
+  if (exactas.length === 1) {
+    // con la red del link, la persona tiene que tener ese usuario en esa red; si no, se pregunta
+    const p = exactas[0];
+    if (red && !(p.cuentas || []).some(k => k.red === red && normU0(k.u) === h)) return { estado: 'ambiguo', candidatos: [p] };
+    return { estado: 'encontrado', persona: p };
+  }
   if (exactas.length > 1) return { estado: 'ambiguo', candidatos: ordenar(exactas, red) };
   const c = compacto(h);
   const parecidas = distintas(indice.usuarios
