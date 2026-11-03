@@ -21,7 +21,7 @@ import { M, B, P, PID, CFG, HOY, T, erRank, cpsAgregar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos } from '../datos/trabajo.js';
-import { pasosIniciales } from '../calculo/seguimiento.js';
+import { pasosIniciales, cifrasDeCampana } from '../calculo/seguimiento.js';
 import { guardando, conPausa } from '../ui/guardado.js';
 import { ciudadesTop } from './creadores.js';
 import { abrirAlta, abrirEditor, persDe } from './alta-editor.js';
@@ -118,6 +118,15 @@ const quitarKw = k => {
   BRIEF.keywords = BRIEF.keywords.filter(x => x !== k); sfx('menos'); pintarKws();
   kwCombo?.input.focus();
 };
+// S40: el nombre y el cliente. En A traen un ejemplo escrito (el value del HTML); en B parten vacíos, con un
+// ejemplo gris (placeholder), para que nadie cree por descuido una campaña con el nombre de muestra. Lo que la
+// persona escribió no se toca al cambiar A ↔ B.
+const EJEMPLOS_BRIEF = { cNom: 'Ej.: Lanzamiento de temporada', cCli: 'Ej.: la marca que contrata' };
+const ejemplosBrief = () => Object.entries(EJEMPLOS_BRIEF).forEach(([id, ej]) => {
+  const i = /** @type {HTMLInputElement} */ ($(id));
+  if (esB()) { if (i.value === i.defaultValue) i.value = ''; i.placeholder = ej; }
+  else { if (!i.value) i.value = i.defaultValue; i.removeAttribute('placeholder'); }
+});
 // Pinta el paso 1 según la versión. Lo llama pintarSug (que corre al entrar a la vista y con cada
 // filtro): en B arma las chips y los desplegables una sola vez por versión (rearmarlos en cada
 // pasada les quitaría el foco) y en A no pinta nada. Al cambiar A ↔ B se vuelve a armar con el
@@ -132,6 +141,7 @@ export const pintarBrief = () => {
     return;
   }
   briefPintado = v;
+  ejemplosBrief();
   if (!esB()) return;
   pintarChips($('cPlat'), PLATAFORMAS, BRIEF.plataformas, r => RED[r]);
   pintarChips($('cFmt'), FORMATOS, BRIEF.formatos, f => f);
@@ -563,6 +573,17 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
 /* ---------- la lista de campañas ---------- */
 const EST_LBL = {activa:'Activa', fin:'Finalizada', pool:'Pool de scouting'};
 let cpsFiltro = '';
+// S40 (B): las cifras de cada campaña salen de lo mismo que su vista tipo Lefty (calculo/seguimiento.js,
+// cifrasDeCampana): sus creadores en campana_creadores con el estado que les puso el equipo. El resumen del
+// export (influencers, activos) contaba perfiles que no están en la base y no veía los estados a mano.
+const cifrasB = (c, num) => {
+  const k = cifrasDeCampana(P, c);
+  return `${num(nf(k.invitados), k.invitados === 1 ? 'invitado' : 'invitados')}
+        ${num(nf(k.publicaron), 'publicaron')}
+        ${num(k.piezas != null ? nf(k.piezas) : '—', 'piezas')}
+        ${num(k.alcance ? kf(k.alcance) : '—', 'alcance')}
+        ${num(k.emv ? clpk(k.emv) : '—', 'EMV')}`;
+};
 export const pintarCamps = () => {
   const todas = todasCampanas();
   const act = todas.filter(c => estadoCamp(c) === 'activa').length;
@@ -586,12 +607,12 @@ export const pintarCamps = () => {
           c.desde ? esc(c.desde)+' al '+esc(c.hasta||'—') : 'sin periodo declarado'}${
           c.redes ? ' · '+esc(c.redes) : ''}</div>
       </div>
-      <div class="cpnums">
+      <div class="cpnums">${esB() && c.tipo === 'campana' ? cifrasB(c, num) : `
         ${num(nf(c.influencers), 'creadores')}
         ${num(c.activos != null ? nf(c.activos) : '—', 'publicaron')}
         ${num(c.piezas ? nf(c.piezas) : '—', 'piezas')}
         ${num(c.impresiones ? kf(c.impresiones) : '—', 'impresiones')}
-        ${num(c.emv ? clpk(c.emv) : '—', 'EMV')}
+        ${num(c.emv ? clpk(c.emv) : '—', 'EMV')}`}
       </div></div>`;
   }).join('') : '<div class="vacia">No hay campañas con ese filtro.</div>';
   $('cpsLista').querySelectorAll('[data-camp]').forEach(el => el.onclick = () => {
@@ -601,8 +622,14 @@ export const pintarCamps = () => {
     if (c && c.tipo === 'campana' && c.piezas) { irA('rep'); setTimeout(() => repCampana(c.id), 60); }
     else irA('busca');
   });
+  $('pieCamps').innerHTML = PIE_CAMPS + (esB()
+    ? '<br>Clic en una campaña abre su vista: los creadores invitados, en qué estado va cada uno y las tareas a mano.'
+    : '<br>Clic en una campaña finalizada con resultados abre su reporte.');
   pintarCalendarioCamps();   // S32 (B): las pestañas Lista | Calendario; en A no cambia nada
 };
+const PIE_CAMPS = `<b>Estado.</b> Una campaña está <b>activa</b> si su periodo de tracking
+    todavía no terminó, y <b>finalizada</b> si ya pasó. Los <b>pools</b> son exports sin publicaciones:
+    listas de candidatos, no campañas ejecutadas.`;
 
 // Los selectores y botones de Crear campaña y de la lista. main.js lo llama donde estaba este código.
 export const montarCampanas = () => {
@@ -823,10 +850,6 @@ export const montarCampanas = () => {
   };
   $('bNueva').onclick = () => irA('camp');
   $('bVolverCamps').onclick = () => irA('camps');
-  $('pieCamps').innerHTML = `<b>Estado.</b> Una campaña está <b>activa</b> si su periodo de tracking
-    todavía no terminó, y <b>finalizada</b> si ya pasó. Los <b>pools</b> son exports sin publicaciones:
-    listas de candidatos, no campañas ejecutadas.
-    <br>Clic en una campaña finalizada con resultados abre su reporte.`;
   $('pieCamp').innerHTML = `<b>Esto es un ejemplo funcional, no una maqueta.</b> Los creadores que
     sugiere salen de la base real y la proyección usa los números medidos en
     ${esc(B.campana_base)}: ${B.n_posts} publicaciones, alcance por pieza de

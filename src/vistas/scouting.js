@@ -9,6 +9,7 @@ import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
+import { esB } from '../ui/version.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
@@ -410,6 +411,11 @@ export const montarScouting = () => {
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
+  // S40 (B): "Ver la propuesta" se cierra con Escape, como los demás diálogos
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !esB() || !$('propw').classList.contains('on')) return;
+    $('propw').classList.remove('on'); sfx('cerrar'); $('scVer').focus();
+  });
   $('scCopiar').onclick = async e => {
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});

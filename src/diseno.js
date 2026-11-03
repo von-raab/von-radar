@@ -40,8 +40,30 @@ export const aplicarDiseno = d => {
   document.dispatchEvent(new CustomEvent('radar:diseno', { detail: d }));
 };
 
+/**
+ * S40: en B, bajo 1100 px, el selector A | B va dentro del menú Más (#abMenu) en vez de flotar abajo a la izquierda,
+ * donde tapaba botones. En A, y en B de escritorio, vuelve a su lugar en la barra (antes de #guardado). Es el mismo
+ * elemento: se mueve, no se copia.
+ */
+export const ubicarSelectorDiseno = () => {
+  const sel = document.querySelector('.abtest'), fila = document.getElementById('abMenu'),
+    casa = document.getElementById('guardado');
+  if (!sel || !fila || !casa || typeof matchMedia !== 'function') return;
+  const angosta = matchMedia('(max-width:1099.98px)');
+  const poner = () => {
+    const enMenu = document.documentElement.dataset.diseno === 'b' && angosta.matches;
+    if (enMenu && sel.parentElement !== fila) fila.append(sel);
+    else if (!enMenu && sel.parentElement === fila) casa.before(sel);
+    fila.hidden = !enMenu;
+  };
+  angosta.addEventListener('change', poner);
+  document.addEventListener('radar:diseno', poner);
+  poner();
+};
+
 /** Engancha el selector A | B: cada botón aplica su versión y la deja guardada en este navegador. */
 export const montarSelectorDiseno = () => {
+  ubicarSelectorDiseno();
   document.querySelectorAll('[data-diseno-btn]').forEach(b => {
     b.addEventListener('click', e => {
       e.stopPropagation();

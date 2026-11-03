@@ -92,6 +92,16 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
 }).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
 
 /**
+ * Las cifras de una campaña tal como las muestra su vista (S38) y, desde S40, también la lista de Campañas en B:
+ * una sola fuente, los creadores de la campaña (campana_creadores en p.hist) con el estado que les puso el equipo.
+ * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
+ * se entera de los estados que se cambian a mano.
+ * @param {readonly {u?: unknown, hist?: any[]}[]} personas
+ * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
+ */
+export const cifrasDeCampana = (personas, camp) => cifrasCampana(creadoresDeCampana(personas, camp).map(f => f.h));
+
+/**
  * Las piezas de un creador, dichas en corto: "1 Reel · 2 Story" con las piezas por formato (S37), o "3 piezas".
  * Sin piezas, "—".
  * @param {FilaCreador} h

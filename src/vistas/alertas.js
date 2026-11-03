@@ -21,6 +21,7 @@ import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } fr
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { todasCampanas } from '../estado.js';
 import { leerPasos, marcarPaso } from '../datos/trabajo.js';
+import { abrirSiTieneVista } from './campana.js';
 
 /** Los pasos manuales leídos de la base (vacío hasta que llegan, o si la lectura falló). */
 let PASOS = [];
@@ -172,10 +173,12 @@ export const pintarCalendarioCamps = () => {
   cal.innerHTML = cpsModo === 'calendario' ? calendarioHTML() : '';
 };
 
-// Lleva a la lista de Campañas con esa campaña a la vista (lo mismo que "Tus campañas" en el Home).
+// Abre la vista de la campaña (S40, como la lista de Campañas y "Tus campañas"); si no tiene vista (un pool),
+// lleva a la lista de Campañas con esa campaña a la vista.
 const abrirCampana = async id => {
-  cpsModo = 'lista';
   sfx('nav');
+  if (await abrirSiTieneVista(id)) return;
+  cpsModo = 'lista';
   await irA('camps');
   const tarjeta = document.querySelector(`#cpsLista [data-camp="${CSS.escape(id || '')}"]`);
   if (tarjeta) { tarjeta.scrollIntoView({ block: 'center', behavior: 'instant' }); tarjeta.focus(); }

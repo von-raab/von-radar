@@ -154,6 +154,19 @@ export const abrirCampanaVista = async (id, aviso = '') => {
   $('cvTit')?.focus({ preventScroll: true });
 };
 
+/**
+ * S40: el Home ("Tus campañas"), el banner de alertas y el calendario abren la vista de la campaña, igual que la lista
+ * de Campañas. Solo en B y solo si es una campaña (un pool no tiene vista): devuelve false si no la abrió, y quien
+ * llama sigue como antes (la lista de Campañas con esa campaña a la vista).
+ * @param {string} id
+ */
+export const abrirSiTieneVista = async id => {
+  const c = todasCampanas().find(x => x.id === id);
+  if (!esB() || !c || c.tipo !== 'campana') return false;
+  await abrirCampanaVista(id);
+  return true;
+};
+
 /* ---------- cambiar el estado de un creador ---------- */
 // Se ve al tiro (la casilla, las cifras) y se guarda; si la base no lo acepta, vuelve a como estaba.
 const repintarCifras = () => {

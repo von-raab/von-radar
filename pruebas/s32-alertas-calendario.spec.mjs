@@ -90,11 +90,11 @@ test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marca
   await recargarAlDia(page);
   await expect.poll(() => banner.locator(`.hal-it[data-camp="${cod}"]`).count()).toBe(1);
 
-  // "Abrir campaña" lleva a la lista de Campañas con esa campaña a la vista
+  // "Abrir campaña" abre la vista de esa campaña (S40; antes, la lista de Campañas)
   await page.click('#hAlertas .hal-cab');
   await page.click(`#hAlertas .hal-it[data-camp="${cod}"] [data-accion="alerta-abrir"]`);
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toBeVisible();
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await expect(page.locator('#cvCod')).toHaveText(cod);
   expect(errores).toEqual([]);
 });
 
@@ -114,7 +114,7 @@ test('vencida sin cerrar y empieza pronto también avisan; en curso y lejos de s
   expect(errores).toEqual([]);
 });
 
-test('el calendario: una barra por campaña del mes, hoy marcado, la campaña con alerta en rojo; la barra lleva a la lista', async ({ page }) => {
+test('el calendario: una barra por campaña del mes, hoy marcado, la campaña con alerta en rojo; la barra abre la campaña', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const errores = await abrirEnB(page);
   const conAlerta = await crearCampana(page, `Roja S32 ${SUF}`, iso(-3), iso(1));
@@ -155,11 +155,12 @@ test('el calendario: una barra por campaña del mes, hoy marcado, la campaña co
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `calendario a ${ancho} px`).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  // la barra lleva a la lista, con esa campaña a la vista
+  // la barra abre la vista de esa campaña (S40); al volver a Campañas sigue el calendario
   await roja.click();
-  await expect(page.locator('#cpsLista')).toBeVisible();
-  await expect(page.locator(`#cpsLista [data-camp="${conAlerta}"]`)).toBeVisible();
-  await expect(pest.locator('[data-modo="lista"]')).toHaveAttribute('aria-selected', 'true');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await expect(page.locator('#cvCod')).toHaveText(conAlerta);
+  await page.click('#navCamps');
+  await expect(pest.locator('[data-modo="calendario"]')).toHaveAttribute('aria-selected', 'true');
 
   // de vuelta en A (sin recargar) las pestañas y el calendario desaparecen y la lista sigue
   await page.click('#cpsPestanas [data-modo="calendario"]');
