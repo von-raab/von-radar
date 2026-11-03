@@ -102,6 +102,9 @@ export const scAbrirPropuesta = x => {
   scPintarActual();
   scPintar();
 };
+// S43: "Agregar a propuesta…" de Creadores guardó una selección nueva en `x`; si es la que está abierta acá,
+// la pantalla toma esa selección (y su versión), para que el autoguardado no choque con lo recién guardado.
+export const scSiAbiertaRecargar = x => { if (SC_ACTUAL === x) scAbrirPropuesta(x); };
 /** Las propuestas del equipo de esta sesión (las cargadas y las guardadas acá): las usa "Importar mis datos". */
 export const scPropuestas = () => SC_LISTA;
 // "Seguir donde quedé" (Home): la última propuesta que esta persona guardó.
