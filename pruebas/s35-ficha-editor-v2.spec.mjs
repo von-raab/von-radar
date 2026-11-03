@@ -57,8 +57,9 @@ test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una et
   expect((await filas.locator('.v').allTextContents()).every(v => v.trim() && v.trim() !== '—')).toBe(true);
   await expect(page.locator('#ficha [data-accion="copiar-contacto"]')).toBeVisible();
 
-  // en A nada cambia: la ficha se vuelve a abrir con la tarifa, de dónde salió y publicaciones, y sin el "+"
-  await page.click('[data-diseno-btn="a"]');
+  // en A nada cambia: la ficha se vuelve a abrir con la tarifa, de dónde salió y publicaciones, y sin el "+".
+  // Con la ficha abierta el velo (#ovl) tapa la barra: el clic en el selector va directo al botón (como en S30)
+  await page.$eval('[data-diseno-btn="a"]', b => b.click());
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await expect(page.locator('#ficha.on')).toBeVisible();
   const enA = await page.$$eval('#ficha .st span', els => els.map(e => e.textContent.trim().toLowerCase()));
