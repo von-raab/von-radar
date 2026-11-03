@@ -11,6 +11,9 @@ import { preview } from 'vite';
 import { abrirRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
 
 const CAMPANA = 'Campaña Sintética Uno';   // la del fixture sintético (importador/fixtures/sintetico.js)
+// Su id. El selector del reporte de campaña no la trae primera: en la CI el seed carga antes su "Campaña
+// Semilla Uno", así que el test la elige explícitamente en vez de suponer cuál viene por defecto.
+const CAMPANA_ID = 'camp-sintetica-uno';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
 
@@ -19,6 +22,7 @@ const irAReportes = async page => {
   await page.waitForSelector('#vRep:not(.oculto)');
 };
 const generar = async (page, rep) => {
+  if (rep === 'cli') await page.selectOption('#repSel', CAMPANA_ID);
   await page.click(`#repCards [data-rep="${rep}"]`);
   await page.waitForSelector('#repSalida .doc h2');
 };
