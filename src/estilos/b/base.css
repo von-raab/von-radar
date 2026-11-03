@@ -467,3 +467,16 @@
   font-size:var(--b-fs-chico);box-shadow:0 4px 16px rgba(0,0,0,.08)}
 :root[data-diseno="b"] .copia-aviso button{border:0;background:none;padding:0;color:var(--b-text);font:inherit;
   font-weight:600;text-decoration:underline;cursor:pointer}
+
+/* ---------- S47: lo que cambió otra persona ("Ana cambió la campaña X"), abajo a la derecha ---------- */
+:root[data-diseno="b"] .vivo-aviso:not([hidden]){display:flex;align-items:center;gap:10px;position:fixed;z-index:61;
+  right:16px;bottom:16px;max-width:min(420px, calc(100vw - 32px));padding:8px 10px 8px 14px;
+  border:1px solid var(--b-border);border-radius:var(--b-r-chip);background:var(--b-surface);color:var(--b-text);
+  font-size:var(--b-fs-chico);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+:root[data-diseno="b"] .vivo-aviso span{min-width:0;overflow-wrap:anywhere}
+:root[data-diseno="b"] .vivo-aviso button{flex:none;border:0;background:none;padding:2px 4px;color:var(--b-text);font:inherit;
+  font-weight:600;cursor:pointer}
+:root[data-diseno="b"] #vivoActualizar{text-decoration:underline}
+:root[data-diseno="b"] #vivoCerrar{color:var(--b-muted);font-weight:400}
+/* En el teléfono va arriba del aviso de la copia (S45), que ocupa el centro de abajo. */
+@media (max-width:600px){:root[data-diseno="b"] .vivo-aviso:not([hidden]){left:16px;right:16px;bottom:64px;max-width:none}}

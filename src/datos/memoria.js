@@ -39,3 +39,12 @@ export const actualizarDatos = async datos => {
   if (alActualizar) await alActualizar(datos);
   else DATOS = datos;
 };
+
+// S47 (solo en B): las filas crudas de la última carga (o de la copia local, sin contactos), tal como llegaron de la
+// base. Los cambios en vivo se aplican sobre ellas y de ahí sale el estado del Radar (adaptar) y la copia de S45.
+/** @type {Record<string, any[]> | null} */
+let FILAS = null;
+/** @param {Record<string, any[]>} filas */
+export const fijarFilas = filas => { FILAS = filas; };
+/** Las filas en memoria, o null si todavía no hay. */
+export const filasActuales = () => FILAS;

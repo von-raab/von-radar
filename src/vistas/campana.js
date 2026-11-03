@@ -147,6 +147,9 @@ export const pintarCampana = () => {
     <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>`;
 };
 
+/** S47: el id de la campaña a la vista (o null). */
+export const campanaVista = () => CV;
+
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
   CV = id; AVISO = aviso;

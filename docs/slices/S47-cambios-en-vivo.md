@@ -14,3 +14,13 @@ Lo que describe `docs/PRD-v2-1-opcion-b.md`, Fila 10.
 - [ ] Tests unitarios de la lógica pura y E2E del flujo (o, en los workflows, una corrida manual con `workflow_dispatch`).
 - [ ] La evidencia de HECHO es `pruebas/s47-*.spec.mjs` en `main`.
 - [ ] Sin datos personales en tests, logs, artefactos sin cifrar ni commits. CI en verde.
+
+## Notas de ejecución
+
+- Migración `20261103194801_realtime_v2.sql`: agrega las cuatro tablas a `supabase_realtime` (la crea si no existe;
+  en el proyecto existía vacía) y suma `updated_by` a `campana_creadores` y `campana_pasos` con
+  `private.firmar_cambio()`, para distinguir lo propio de lo ajeno. Sin `replica identity full` (un DELETE no pasa
+  por la RLS en Realtime: con la identidad por defecto solo viaja la clave). pgTAP: `07_realtime.test.sql`.
+- La CI (`ci.yml`) ya no excluye `realtime` al levantar el Supabase local: lo necesitan los E2E de S47.
+- La RLS de `miembros` solo deja ver la propia fila a un `equipo`: su aviso dice "Alguien del equipo"; el admin ve
+  el nombre.
