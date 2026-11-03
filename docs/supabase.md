@@ -61,7 +61,7 @@ esquema que no se expone en la Data API.
 | Tabla | Sin membresía | `equipo` | `admin` |
 |---|---|---|---|
 | `personas` | nada | lee; da de alta y borra **manuales**; edita `personalidad` y `foto` | igual que equipo |
-| `cuentas` | nada | lee; agrega y borra las de personas manuales; edita `audiencia_manual` | igual que equipo |
+| `cuentas` | nada | lee; agrega a cualquier persona (S35) y borra las de personas manuales; edita `audiencia_manual` y, desde S35, `usuario`, `usuario_norm` y `link` | igual que equipo |
 | `contactos`, `despachos` (datos personales) | nada | lee y escribe | igual que equipo |
 | `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |

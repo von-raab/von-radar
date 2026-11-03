@@ -33,3 +33,23 @@ La ficha tiene que servir para contactar: personalidad y contacto a la vista, y 
 
 ## Riesgo de conflicto
 Medio con S34 (`creadores.css`).
+
+## Notas de ejecución
+
+- Base: `s34-creadores-v2` (los PR #35, #38 y #40 aún no estaban en `main`); el PR apunta a `s34-creadores-v2`.
+- **Hubo migración** (`20261029120000_cuentas_del_equipo.sql`), aunque el PRD §6 decía "sin migración": la RLS
+  de S16 solo dejaba agregar `cuentas` a personas manuales y editar `audiencia_manual`. Ahora el equipo agrega una
+  red a cualquier creador y corrige `usuario`, `usuario_norm` y `link`; `seg`, `er`, `tramo` y `audiencia` siguen
+  siendo del importador. `03_acceso.test.sql` y `docs/supabase.md` lo reflejan. Hay que aplicarla al proyecto real
+  (`supabase db push`) antes de que el editor de B sirva para creadores importados.
+- La ficha en B: `cifrasB` pone Eng/100 y Eng/1000 (`calculo/plantilla.js`, las medidas de S34) en el lugar de
+  "engagement" y "publicaciones", así la grilla sigue de 6; las cuatro de contexto van en una fila (`.stgrid.cuatro`).
+- La personalidad va al comienzo con el CSS de B (`order:0` en `.perswrap.persb`); el "+" abre un campo inline y
+  `persAgregar` (alta-editor.js) guarda la etiqueta propia en `personas.personalidad` como las demás. Las propias se
+  listan junto a las fijas solo en B (`persChips(p, true, {propias: true})`); A sigue mostrando solo las fijas.
+- Contacto en B: Nombre (`p.nom` o `nombre_ficha`), Celular y Mail (`contactos`), Instagram y TikTok (la cuenta
+  de esa red). "Copiar" copia solo esos cinco.
+- El editor en B: sin `u`, `seg` ni `erpct` (`ED_SOLO_A`); al guardar, esos campos se copian de la edición vigente
+  para que no se emita una fila `null` que los borre. La lista de redes corrige el usuario de una red que ya tiene
+  (por red + usuario normalizado de antes) y agrega nuevas con `guardarCuentas` (datos/trabajo.js); si la base no
+  las acepta, el editor sigue abierto y nada más se guarda.

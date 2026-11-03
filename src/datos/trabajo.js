@@ -1,5 +1,5 @@
 // Guardar el trabajo del equipo en Supabase (S19): altas manuales, ediciones de la plantilla, personalidad,
-// audiencia manual, campañas armadas en el Radar y propuestas de scouting. Lo que antes iba al almacenamiento
+// audiencia manual, campañas armadas en el Radar, propuestas de scouting y, desde S35, las redes del creador. Lo que antes iba al almacenamiento
 // de cada navegador.
 //
 // - Autor y fecha los pone la base (migración de S19): acá nunca se mandan.
@@ -95,6 +95,27 @@ export const guardarPersonalidad = async (id, lista) =>
 export const guardarAudiencia = async (personaId, red, datos) =>
   alMenosUna(await pedir(supabase.from('cuentas').update({ audiencia_manual: datos })
     .eq('persona_id', personaId).eq('red', red).select('id')));
+
+/* ---------- las redes del creador (S35, solo en B) ---------- */
+
+/**
+ * Lo que el editor de B cambia en `cuentas`: corrige el usuario de una red que ya tiene (se busca por
+ * red y usuario normalizado de antes) y agrega las redes nuevas (sin seguidores: eso lo trae el importador).
+ * Primero las correcciones, después las altas; si una falla, lanza y lo anterior queda guardado.
+ * @param {string} personaId
+ * @param {{cambios?: {red: string, normAntes: string, usuario: string, usuario_norm: string, link: string | null}[],
+ *   nuevas?: {red: string, usuario: string, usuario_norm: string, link: string | null}[]}} redes
+ * @returns {Promise<number>} cuántas cuentas tocó
+ */
+export const guardarCuentas = async (personaId, { cambios = [], nuevas = [] }) => {
+  for (const c of cambios)
+    alMenosUna(await pedir(supabase.from('cuentas')
+      .update({ usuario: c.usuario, usuario_norm: c.usuario_norm, link: c.link })
+      .eq('persona_id', personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select('id')));
+  if (nuevas.length)
+    await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({ persona_id: personaId, ...c, seg: 0 }))));
+  return cambios.length + nuevas.length;
+};
 
 /* ---------- fotos (S21) ---------- */
 

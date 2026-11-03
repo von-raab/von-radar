@@ -1,15 +1,19 @@
 // Lo que pone el equipo a mano: la personalidad de cada creador, el alta de un creador que no está
 // en ninguna planilla y el editor de la plantilla. Desde S19 todo se guarda en la base del equipo
 // (datos/trabajo.js), firmado con quién lo hizo y cuándo: lo ve el resto al recargar.
+// Desde S35, en B: la ficha deja agregar una etiqueta propia de personalidad, y el editor cambia
+// "Usuario que se muestra" por la lista de redes (crea o corrige `cuentas`) y ya no edita los
+// seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 import { esc, pf } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
-import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad, subirFoto, borrarFoto } from '../datos/trabajo.js';
+import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad, guardarCuentas, subirFoto, borrarFoto } from '../datos/trabajo.js';
 import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
-import { RED } from '../ui/redes.js';
+import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
+import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER } from '../calculo/personas.js';
@@ -40,14 +44,36 @@ export const persToggle = (id, v) => {
     return r;
   });
 };
-export const persChips = (p, editable) => `<div class="perschips">
-  ${(editable ? PERS_OPC : persDe(p.id)).map(v => {
-    const on = persDe(p.id).includes(v);
+// Una etiqueta propia del equipo (S35, el "+" de la ficha en B): se suma a la lista de la persona y se
+// guarda igual que las demás. Repetida (sin importar mayúsculas) no se duplica. Devuelve el resultado del guardado.
+export const PERS_LARGO = 30;
+export const persAgregar = (id, texto) => {
+  const v = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, PERS_LARGO);
+  const antes = persDe(id);
+  if (!v || antes.some(x => x.toLowerCase() === v.toLowerCase())) return Promise.resolve({ ok: true, valor: antes, igual: true });
+  const l = [...antes, v];
+  persPoner(id, l);
+  return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
+    if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
+    return r;
+  });
+};
+// Las etiquetas de una persona. Editables: las de la lista fija y, con `propias` (B, S35), también las que el
+// equipo le puso a mano, más el "+" que abre el campo para otra. No editables: solo las que tiene.
+export const persChips = (p, editable, { propias = false } = {}) => {
+  const mias = persDe(p.id);
+  const lista = !editable ? mias : propias ? [...PERS_OPC, ...mias.filter(v => !PERS_OPC.includes(v))] : PERS_OPC;
+  return `<div class="perschips">
+  ${lista.map(v => {
+    const on = mias.includes(v);
     return editable
       ? `<button class="pchip2${on ? ' on' : ''}" data-accion="personalidad" data-pers="${esc(p.id)}" data-v="${esc(v)}"
            aria-pressed="${on}">${esc(v)}</button>`
       : `<span class="pchip2 on">${esc(v)}</span>`; }).join('')}
+  ${editable && propias ? `<button class="pchip2 pmas" type="button" data-accion="personalidad-mas" data-pers="${esc(p.id)}"
+      aria-label="Agregar una etiqueta propia" title="Agregar una etiqueta propia">+</button>` : ''}
 </div>`;
+};
 
 /* ---------------- alta manual ---------------- */
 const MAN_CAMPOS = [
@@ -210,6 +236,61 @@ const ED_CAMPOS = [
   ['nota',      'Nota del equipo',        'area',   'Lo que hay que saber antes de escribirle'],
 ];
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
+// Lo que B ya no edita (S35): el usuario pasa a la lista de redes, y los seguidores y el engagement los trae el
+// importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar en B.
+const ED_SOLO_A = new Set(['u','seg','erpct']);
+const REDES_OPC = ['INSTA','TIK_TOK','YOUTUBE','TWEET'];
+// Una fila de la lista de redes del editor de B: la red que ya tiene (fija, se corrige el usuario) o una nueva
+// (se elige la red; la ✕ la saca antes de guardar).
+const filaRed = c => c
+  ? `<div class="edred" data-red="${esc(c.red)}" data-antes="${esc(c.u || '')}">
+      <span class="edredred">${logo(c.red)} ${esc(RED[c.red] || c.red)}</span>
+      <input class="edredu" type="text" value="${esc(c.u || '')}" placeholder="usuario, sin el @" aria-label="Usuario en ${esc(RED[c.red] || c.red)}">
+    </div>`
+  : `<div class="edred nueva">
+      <select class="edredsel" aria-label="Red">${REDES_OPC.map(r => `<option value="${r}">${esc(RED[r])}</option>`).join('')}</select>
+      <input class="edredu" type="text" placeholder="usuario, sin el @" aria-label="Usuario">
+      <button class="edredx" type="button" aria-label="Quitar esta red">✕</button>
+    </div>`;
+// Lo que la lista de redes cambia en `cuentas`: el usuario corregido de una red que ya tiene, y las redes
+// nuevas con usuario. Una fila nueva vacía se ignora. Devuelve también la primera falla para avisarla.
+const redesDelEditor = (p, lista) => {
+  const cambios = [], nuevas = [], enForm = new Set();
+  const link = (red, u) => (LINK_RED[red] || LINK_RED.TIK_TOK)(u);
+  for (const fila of lista.querySelectorAll('.edred')) {
+    const u = fila.querySelector('.edredu').value.replace(/^@/, '').trim();
+    const red = fila.dataset.red || fila.querySelector('.edredsel').value;
+    const norm = normU0(u);
+    if (fila.dataset.red) {
+      if (!u || u === fila.dataset.antes) continue;
+      if (enForm.has(red + '|' + norm)) return { error: `<i>${esc(u)}</i> está dos veces en ${esc(RED[red] || red)}.` };
+      enForm.add(red + '|' + norm);
+      cambios.push({ red, normAntes: normU0(fila.dataset.antes), usuario: u, usuario_norm: norm, link: link(red, u) });
+    } else {
+      if (!u) continue;
+      if (enForm.has(red + '|' + norm) || p.cuentas.some(c => c.red === red && normU0(c.u) === norm))
+        return { error: `<i>${esc(u)}</i> ya está entre sus redes de ${esc(RED[red] || red)}.` };
+      enForm.add(red + '|' + norm);
+      nuevas.push({ red, usuario: u, usuario_norm: norm, link: link(red, u) });
+    }
+  }
+  // la clave de una cuenta es red + usuario: si ya es de otra persona, se avisa en vez de chocar en la base
+  const ajena = [...cambios, ...nuevas].find(c => P.some(q => q.id !== p.id
+    && (q.cuentas || []).some(x => x.red === c.red && normU0(x.u) === c.usuario_norm)));
+  if (ajena) return { error: `<i>${esc(ajena.usuario)}</i> en ${esc(RED[ajena.red] || ajena.red)} ya es de otro creador de la base.` };
+  return { cambios, nuevas };
+};
+// Lo guardado en `cuentas` se refleja en la persona en memoria (la ficha lo muestra al tiro).
+const aplicarRedes = (p, { cambios, nuevas }) => {
+  cambios.forEach(c => { const x = p.cuentas.find(y => y.red === c.red && normU0(y.u) === c.normAntes);
+    if (x) { x.u = c.usuario; x.link = c.link; } });
+  nuevas.forEach(c => p.cuentas.push({ red: c.red, u: c.usuario, link: c.link, seg: 0, er: null, tramo: null,
+    posts: null, likes: null, coms: null, score: null, muj: null,
+    edades: [null,null,null,null,null,null], paises: [], ciudades: [] }));
+  p.redes = [...new Set(p.cuentas.map(c => c.red))];
+  p._txt = null;
+  personasCambiaron();
+};
 // Lo que la edición pisa en la persona. Se guarda una copia la primera vez que se edita a
 // alguien, porque después p ya trae lo editado encima y el original se pierde: lo necesitan
 // el "en la base:" del editor y la vuelta atrás cuando se vacía un campo. erOk no va en la
@@ -298,6 +379,8 @@ export const abrirEditor = id => {
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
   const orig = k => edOrig(p, k);
+  const b = esB();
+  const campos = b ? ED_CAMPOS.filter(([k]) => !ED_SOLO_A.has(k)) : ED_CAMPOS;
   $('cmpbox').innerHTML = `
     ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
         dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
@@ -317,7 +400,7 @@ export const abrirEditor = id => {
         </div>
       </div>
       <div class="campos alta" style="margin-top:20px">
-        ${ED_CAMPOS.filter(c => c[2] !== 'area').map(([k,l,t,ph]) => `<label>
+        ${campos.filter(c => c[2] !== 'area').map(([k,l,t,ph]) => `<label>
           <span class="eyebrow">${esc(l)}</span>
           <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"
             value="${esc(val(k))}" placeholder="${esc(ph)}">
@@ -331,6 +414,13 @@ export const abrirEditor = id => {
           ${k === 'erpct' ? `<em class="edorig" id="edErLee">${erLectura(val(k))}</em>` : ''}
         </label>`).join('')}
       </div>
+      ${b ? `<div class="edredes">
+        <span class="eyebrow">Sus redes</span>
+        <p class="nota" style="margin:4px 0 10px">Cada red con su usuario, sin el @. Los seguidores y el engagement
+          de cada una los trae el importador: acá no se escriben.</p>
+        <div class="edredlista" id="edRedLista">${p.cuentas.map(filaRed).join('')}</div>
+        <button class="pbtn sec chico" id="edRedMas" type="button">+ otra red</button>
+      </div>` : ''}
       <label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
         <textarea id="ed_nota" rows="3" style="width:100%;margin-top:4px"
           placeholder="Lo que hay que saber antes de escribirle">${esc(val('nota'))}</textarea></label>
@@ -345,7 +435,12 @@ export const abrirEditor = id => {
     </div>`;
   $('cmpw').classList.add('on'); sfx('abrir');
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
-  $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
+  if ($('ed_erpct')) $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
+  if (b) {
+    $('edRedMas').onclick = () => { $('edRedLista').insertAdjacentHTML('beforeend', filaRed(null));
+      $('edRedLista').querySelector('.edred:last-child .edredu').focus(); sfx('tick'); };
+    $('edRedLista').onclick = ev => { const x = ev.target.closest('.edredx'); if (x) { x.closest('.edred').remove(); sfx('menos'); } };
+  }
   // La foto se sube al apretar Guardar cambios: acá solo se prepara y se muestra.
   let fotoNueva = null, quitarFoto = false, vistaPrevia = null;
   const msgFoto = (html, mal) => { $('edFotoMsg').innerHTML = mal ? `<b style="color:var(--bad)">${html}</b>` : html; };
@@ -383,17 +478,31 @@ export const abrirEditor = id => {
     const nuevo = {};
     ED_CAMPOS.forEach(([k]) => { const el = $('ed_'+k);
       if (el && el.value.trim()) nuevo[k] = el.value.trim(); });
+    // en B esos campos no están en pantalla: lo editado antes se conserva tal cual
+    if (b) ED_SOLO_A.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
+    const redes = b ? redesDelEditor(p, $('edRedLista')) : null;
+    if (redes?.error) { $('edAviso').innerHTML = `<b style="color:var(--bad)">${redes.error}</b>`; return; }
     if (nuevo.rut && !rutValido(nuevo.rut)) {
       $('edAviso').innerHTML = `<b style="color:var(--bad)">El RUT no valida.</b>
         El dígito verificador no calza con el número. Revísalo antes de guardar.`;
       return;
     }
-    if (nuevo.seg && +nuevo.seg <= 0) {
+    if (!b && nuevo.seg && +nuevo.seg <= 0) {
       $('edAviso').innerHTML = '<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>';
       return;
     }
-    if (nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
-    if (nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
+    if (!b && nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (!b && nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
+    // Las redes van a `cuentas` (S35, B), no al historial de ediciones. Si la base no las acepta, el editor
+    // sigue abierto y dice por qué; lo demás no se guarda hasta que eso pase.
+    if (redes && (redes.cambios.length || redes.nuevas.length)) {
+      $('edGuardar').disabled = true;
+      const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u);
+      $('edGuardar').disabled = false;
+      if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudieron guardar las redes.</b> ${esc(r.error?.message || '')}`; return; }
+      aplicarRedes(p, redes);
+      $('edRedLista').innerHTML = p.cuentas.map(filaRed).join('');   // por si la foto falla y se vuelve a guardar
+    }
     // La foto va a Storage (y su ruta a personas.foto), no al historial de ediciones. Primero ella: si el
     // almacenamiento no la acepta, el editor sigue abierto y dice por qué. Una foto de antes de S21 (base64
     // en las ediciones) se queda como está salvo que se la reemplace o se la borre.
