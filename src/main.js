@@ -25,7 +25,7 @@ import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, a
   cpsLeer } from './estado.js';
 import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
-import { abrir, montarFicha } from './vistas/ficha.js';
+import { abrir, fichaAbierta, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
 import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
@@ -108,9 +108,11 @@ const animarNumeros = cont => {
 
 /* ================= NAVEGACIÓN ================= */
 let navegando = false;
+let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
 const irA = async (v, quien) => {
   if (navegando) return;
   navegando = true;
+  vistaActual = v;
   try {
   // Cambiar de pestaña no carga nada: el dato ya está en memoria. Antes había un loader de 0,9 a
   // 1,5 s por cambio, y con cinco personas navegando todo el día eran minutos de espera diarios.
@@ -149,6 +151,18 @@ const irA = async (v, quien) => {
 fijarIrA(irA);
 montarAtajosB(irA);
 montarBarraB(irA);
+
+// S30: al cambiar A ↔ B (src/diseno.js despacha `radar:diseno`) la vista visible se vuelve a pintar
+// con el mismo irA, para que lo que el JS pinta distinto en B (esB(), ui/version.js) aparezca o
+// desaparezca sin recargar. Creadores no se pinta en irA: se repinta aparte. Si la ficha estaba
+// abierta se vuelve a abrir con el mismo creador, y el scroll de la página se queda donde estaba.
+document.addEventListener('radar:diseno', async () => {
+  const scroll = window.scrollY, ficha = fichaAbierta();
+  await irA(vistaActual);
+  if (vistaActual === 'busca') render();
+  if (ficha) abrir(ficha, { repintar: true });
+  window.scrollTo({ top: scroll, behavior: 'instant' });
+});
 const navSfx = f => () => { sfx('nav'); f(); };
 $('navHome').onclick  = navSfx(() => irA('home'));
 $('navCamps').onclick = navSfx(() => irA('camps'));

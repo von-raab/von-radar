@@ -2,8 +2,9 @@
 // La elección es del aparato, como el tema, y se cambia con el selector "A | B" de la barra.
 // También aplica el tema guardado antes del login (temaGuardado/aplicarTema): hasta ahora la pantalla de
 // acceso solo seguía al sistema, porque el tema lo ponía main.js después de entrar.
-// B es solo CSS (todo va bajo :root[data-diseno="b"]): cambiar de versión no recarga ni vuelve a
-// pintar nada, y lo que se ve en A sigue idéntico.
+// El CSS de B va bajo :root[data-diseno="b"]. Desde S30 el JS también puede pintar distinto en B
+// (esB() de ui/version.js): al aplicar una versión se despacha el evento `radar:diseno` en document y
+// main.js vuelve a pintar la vista visible, sin recargar. Lo que se ve en A sigue idéntico.
 //
 // No importa nada a propósito: arranque.js lo usa antes del login, y lo que se importa allá queda en el
 // archivo de entrada (ver el comentario de arriba de arranque.js).
@@ -27,7 +28,8 @@ export const disenoGuardado = () => {
 };
 
 /**
- * Pone la versión `d` en la página y marca el botón que corresponde en el selector.
+ * Pone la versión `d` en la página, marca el botón que corresponde en el selector y avisa con el
+ * evento `radar:diseno` (detail: 'a' | 'b') para que main.js vuelva a pintar la vista visible.
  * @param {'a'|'b'} d
  */
 export const aplicarDiseno = d => {
@@ -35,6 +37,7 @@ export const aplicarDiseno = d => {
   if (d === 'b') r.dataset.diseno = 'b'; else delete r.dataset.diseno;
   document.querySelectorAll('[data-diseno-btn]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.disenoBtn === d)));
+  document.dispatchEvent(new CustomEvent('radar:diseno', { detail: d }));
 };
 
 /** Engancha el selector A | B: cada botón aplica su versión y la deja guardada en este navegador. */
