@@ -1,5 +1,6 @@
 // Formato y escape de lo que se pinta: texto seguro para HTML, links seguros y números a la
 // chilena (punto de miles, coma decimal).
+import { esB } from './version.js';
 
 // Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
 // data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
@@ -35,12 +36,17 @@ export const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowe
  */
 export const nf = n => n == null ? '—' : Math.round(n).toLocaleString('es-CL');
 /**
- * Número compacto: 1,6M · 13K · 1,5K · 716.
+ * Número compacto: 1,6M · 13K · 1,5K · 716. En B, desde mil millones: 1,2 mil M.
  * @param {number|null|undefined} n
  * @returns {string}
  */
+// Desde mil millones, en B (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones. En A sigue
+// igual. Sin documento (Node, los tests de calculo/) cuenta como A.
+const milM = n => (typeof document !== 'undefined' && esB() && n >= 1e9)
+  ? (n/1e9).toLocaleString('es-CL',{maximumFractionDigits:1})+' mil M' : null;
 export const kf = n => {
   if (n == null) return '—';
+  if (milM(n)) return milM(n);
   if (n >= 1e6) return (n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M';
   if (n >= 1e4) return Math.round(n/1e3).toLocaleString('es-CL')+'K';
   if (n >= 1e3) return (n/1e3).toLocaleString('es-CL',{maximumFractionDigits:1})+'K';
@@ -67,11 +73,11 @@ export const p0 = n => n == null ? '—' : Math.round(n*100)+'%';
  */
 export const clp = n => !n ? '—' : '$'+Math.round(n).toLocaleString('es-CL');
 /**
- * Pesos compactos: $2,5M · $15K · $999; cero o nada es una raya.
+ * Pesos compactos: $2,5M · $15K · $999; cero o nada es una raya. En B, desde mil millones: $2,1 mil M.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-export const clpk = n => !n ? '—' : n >= 1e6 ? '$'+(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M'
+export const clpk = n => !n ? '—' : milM(n) ? '$'+milM(n) : n >= 1e6 ? '$'+(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M'
   : n >= 1e3 ? '$'+Math.round(n/1e3).toLocaleString('es-CL')+'K' : '$'+Math.round(n);
 /**
  * Lee un número escrito a la chilena (1.234,5), a la inglesa (1234.5) o con un solo punto de

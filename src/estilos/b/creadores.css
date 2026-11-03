@@ -398,6 +398,17 @@
 :root[data-diseno="b"] .cmpdock #cmpGo:not(:disabled){background:var(--b-text);border-color:var(--b-text);color:var(--b-surface)}
 :root[data-diseno="b"] .cmpdock #cmpGo:not(:disabled):hover{background:var(--b-muted);border-color:var(--b-muted)}
 :root[data-diseno="b"] .cmpdock .pbtn:disabled{opacity:1}
+/* S40: con un diálogo abierto (el duelo, la ficha, la propuesta, la paleta) el dock no se ve: quedaba sobre el velo.
+   Y no tapa lo último de la vista: main deja abajo el alto del dock. */
+:root[data-diseno="b"]:has(:is(.nfow.on,.ficha.on,.propw.on,.tutw.on,dialog[open])) .cmpdock.on{visibility:hidden;
+  opacity:0;pointer-events:none}
+:root[data-diseno="b"]:has(.cmpdock.on) main{padding-bottom:112px}
+@media (max-width:700px){
+  :root[data-diseno="b"]:has(.cmpdock.on) main{padding-bottom:140px}
+  :root[data-diseno="b"] .cmpdock{padding:8px 10px;gap:8px}
+  /* con dos ya se puede ver el duelo: la pista sobra y el dock baja a dos filas */
+  :root[data-diseno="b"] .cmpdock:has(.pill + .pill) .hint{display:none}
+}
 
 /* ---------- el diálogo del duelo, el alta y el editor (#cmpw, solo cuando lleva uno de esos tres) ----------
    #cmpw es también el de las noticias, exportar y las propuestas: esos se quedan con lo suyo.

@@ -57,7 +57,7 @@ test('en B el Home dice "Home" y "Versión 1.0", sin flechas de demostración; e
   expect(errores).toEqual([]);
 });
 
-test('"Tus campañas" lista solo las que creó quien entró, y cada una lleva a Campañas', async ({ page }) => {
+test('"Tus campañas" lista solo las que creó quien entró, y cada una abre su vista', async ({ page }) => {
   await enB(page);
   const errores = await abrirRadar(page);
   const nom = unico('Mía S31');
@@ -77,10 +77,10 @@ test('"Tus campañas" lista solo las que creó quien entró, y cada una lleva a 
   expect(ids.length).toBeGreaterThan(0);
   for (const id of ids) expect(enBase.has(id), `la campaña ${id} no es de quien entró`).toBe(true);
 
-  // el enlace: la lista de Campañas con esa campaña a la vista
+  // el enlace: la vista de esa campaña (S40; antes, la lista de Campañas)
   await page.click(`#hMias .hmia[data-id="${cod}"]`);
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toBeVisible();
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await expect(page.locator('#cvCod')).toHaveText(cod);
   expect(errores).toEqual([]);
 });
 

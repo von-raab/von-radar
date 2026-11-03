@@ -71,7 +71,8 @@ test('33.2 · un miembro equipo no ve la pestaña ni puede leer importaciones', 
 test('33.3 · en A nada cambia: el atajo no existe y la vista solo avisa; al pasar a B se pinta sin recargar', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'admin' });
   await expect(page.locator('[data-ir-b="efic"]')).toBeHidden();
-  await expect(page.locator('[data-ir="efic"]')).toHaveCount(0);
+  // S40 sumó Eficiencia al menú Más de B: en A ese botón queda oculto
+  await expect(page.locator('[data-ir="efic"]')).toBeHidden();
   await enRadar(page, () => irA('efic'));
   await page.waitForSelector('#vEfic:not(.oculto)');
   await expect(page.locator('#efKpis .nota')).toContainText('versión B');

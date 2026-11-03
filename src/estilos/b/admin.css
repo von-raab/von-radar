@@ -109,21 +109,22 @@
 }
 
 /* ============================================================================================
-   Despacho, Auditoría y Ajustes: lo común
+   Despacho, Auditoría, Eficiencia y Ajustes: lo común (S40 sumó Eficiencia: sin estas reglas, el h4 de cada
+   panel quedaba con el margen del navegador, un hueco de ~40 px sobre el título)
    ============================================================================================ */
 /* nada entra con animación: ni la vista, ni las cifras, ni las filas, ni las barras */
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(main,.kpi,.campana,.hcard,.pronto,.gloit,.lst tbody tr){animation:none}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(main,.kpi,.campana,.hcard,.pronto,.gloit,.lst tbody tr){animation:none}
 /* las tarjetas: planas, borde de 1 px, 8 px de radio y 20 px adentro */
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard){background:var(--b-surface);
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard){background:var(--b-surface);
   border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none}
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campana{padding:var(--b-pad)}
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campana + .campana{margin-top:var(--b-gap)}
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard) h4{margin:0;padding:0;font-family:var(--b-letra);
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .campana{padding:var(--b-pad)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .campana + .campana{margin-top:var(--b-gap)}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard) h4{margin:0;padding:0;font-family:var(--b-letra);
   font-weight:600;font-size:16px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard) > .de{margin:4px 0 16px;padding:0;
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard) > .de{margin:4px 0 16px;padding:0;
   font-size:13.5px;line-height:1.5;color:var(--b-muted)}
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(.campana,.hcard) > .de b{color:var(--b-text);font-weight:600}
-:root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .chead{align-items:center;gap:12px}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) :is(.campana,.hcard) > .de b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .chead{align-items:center;gap:12px}
 /* el "?" que explica cada tabla: un control discreto, con 44 px de área para el dedo */
 :root[data-diseno="b"] :is(#vDesp,#vAudit) .nfo{position:relative;width:28px;height:28px;border:1px solid var(--b-control);
   border-radius:50%;background:var(--b-surface);color:var(--b-muted);font-family:var(--b-letra);font-size:13px;font-weight:600}
@@ -394,7 +395,7 @@
   :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){
     min-height:44px;font-size:16px}
   :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .pbtn{min-height:44px}
-  :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .campana{padding:16px}
+  :root[data-diseno="b"] :is(#vDesp,#vAudit,#vEfic,#vCfg) .campana{padding:16px}
   :root[data-diseno="b"] :is(#vDesp,#vAudit,#vCfg) .hcard{padding:16px}
 }
 

@@ -784,7 +784,8 @@ export const montarCreadores = () => {
   q.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     renderYa();
-    if (ULT.length) abrir(ULT[0].id);
+    // S40: en B, Enter busca; abre la ficha solo si hay un único resultado (en A, la del primero)
+    if (esB() ? ULT.length === 1 : ULT.length) abrir(ULT[0].id);
   });
   $('bBuscar').onclick = async () => {
     F.q = q.value.trim(); PAG = 1;

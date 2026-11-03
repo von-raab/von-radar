@@ -22,6 +22,7 @@ import { cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
 import { abrirAlta } from './alta-editor.js';
 import { pintarAlertas, montarAlertas } from './alertas.js';
+import { abrirSiTieneVista } from './campana.js';
 
 /* ================= SEGUIR DONDE QUEDÉ (S19) =================
    Al entrar, lo último que esta persona guardó en la base: una propuesta de scouting o una campaña
@@ -407,9 +408,10 @@ export const montarHome = () => {
     'mas-campana': () => masIr('camp'),
     'mas-propuesta': () => masIr('scout'),
     'mas-creador': () => masIr('busca', () => abrirAlta()),
-    // una de "Tus campañas" (B): la lista de Campañas, con esa campaña a la vista
+    // una de "Tus campañas" (B): su vista (S40); si no la tiene, la lista de Campañas con esa campaña a la vista
     'mias-abrir': async el => {
       sfx('nav');
+      if (await abrirSiTieneVista(el.dataset.id)) return;
       await irA('camps');
       const tarjeta = document.querySelector(`#cpsLista [data-camp="${CSS.escape(el.dataset.id || '')}"]`);
       if (tarjeta) { tarjeta.scrollIntoView({block: 'center', behavior: 'instant'}); tarjeta.focus(); }
