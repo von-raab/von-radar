@@ -68,6 +68,7 @@ esquema que no se expone en la Data API.
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `actividad` | nada | registra la suya; no lee | lee todo |
+| `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
 | `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base) |
 | Storage `fotos` (privado, ≤ 512 KB, webp/jpeg) | nada | ve, sube, reemplaza y borra en `personas/` | igual que equipo |
 
@@ -93,6 +94,13 @@ Reglas que siguen los próximos slices:
   UPDATE está dado por columna. Una columna editable nueva necesita su `grant update (columna)` en la migración.
 - **Tablas nuevas:** en la misma migración, `enable row level security`, los GRANT explícitos y las políticas `to
   authenticated`. Nada se expone solo.
+- **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
+  en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
+  por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador
+  con la clave secreta (`service_role`): `authenticated` solo tiene SELECT y la política lo deja solo a un admin
+  (`private.rol_actual()`), así que desde el navegador no se escribe nunca. Un `--dry-run` no deja fila; una corrida que
+  se corta a mitad queda con `ok = false` y el tipo del error. Si la bitácora falla (por ejemplo, la migración de S33 no
+  está aplicada), la carga igual termina y avisa con el código. La pestaña Eficiencia (solo admin, solo en B) la lee.
 
 ## El trabajo del equipo (S19)
 
@@ -350,6 +358,7 @@ uso incorrecto o una barrera de seguridad.
 | `personas[].top_posts[]` | `piezas` | `red`←`network`, `tipo`, `fecha`, `link`, `impresiones`, `alcance`←`reach`, `likes`, `comentarios`, `compartidos`←`shares`, `er`, `emv`←`emv_clp`; `extra` = `{hashtags, menciones, likes_ocultos, caption}`. `campana_id` queda en null: el JSON no dice de qué campaña es cada pieza |
 | `meta.despachos.filas[]` | `despachos` | `archivo`, `hoja`, `lote`, `nombre`, `rut`, `telefono`, `comuna`, `producto`, `bultos`; `persona_id` por `metaid` (el de cualquier plantilla fundida) o, si no, por `handle`; `extra` = `{fila, rut_ok, metaid, handle}` |
 | `meta.bench` | `config_equipo.bench` | la fila única (la crea la migración) |
+| *(la corrida misma)* | `importaciones` | S33: una fila por corrida con sus conteos (fuente, inicio, fin, filas, cuentas, ok, detalle). No con `--dry-run` |
 
 **No se carga** el resto de `meta`: `generado`, `capturas`, `historia`, `n_*`, `eficiencia`, `eficiencia_red`, `universo`,
 `sin_publicar`, `fuentes` y los agregados de `despachos` (`n`, `bultos`, `cruzados`, `rut_malos`, `por_*`, `archivos`). Son
