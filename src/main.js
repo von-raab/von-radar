@@ -34,6 +34,7 @@ import { EST_ST, NFO, teoriaHTML, zDe,
 import { repCampana, repCartera, repCostos, tabla, montarReportes } from './vistas/reportes.js';
 import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, abrirImportar, expPaquete,
   expTexto, expArchivo, expResumen, montarMas } from './vistas/mas.js';
+import { pintarEficiencia } from './vistas/eficiencia.js';
 import { GRAF_N, grafico, engancharGraficos } from './ui/graficos.js';
 import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
@@ -119,7 +120,8 @@ const irA = async (v, quien) => {
   const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
     ['camp','navCamps','vCamp'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
     ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
-    ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit']];
+    ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
+    ['efic','navMas','vEfic']];   // S33: Eficiencia (solo admin, solo en B)
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   ['navHome','navCamps','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
@@ -136,6 +138,7 @@ const irA = async (v, quien) => {
   if (v === 'cfg')   { pintarCfg(); gloPintar(); }
   if (v === 'desp')  pintarDesp();
   if (v === 'audit') pintarAudit();
+  if (v === 'efic')  pintarEficiencia();
   if (v === 'scout') pintarScout();
   registrar('vista', {vista: v});
   const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
