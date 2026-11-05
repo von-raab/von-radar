@@ -15,14 +15,17 @@ const archivosDe = (dir) => readdirSync(path.join(RAIZ, dir), { recursive: true 
 
 test('npm run build deja index.html, sus assets locales y robots.txt al lado', () => {
   const raiz = readdirSync(path.join(RAIZ, 'dist')).sort();
-  expect(raiz).toEqual(['assets', 'index.html', 'robots.txt']);
-  const html = leer('dist', 'index.html');
-  // scripts y hojas de estilo: solo los de /assets/ (y las fuentes de Google)
-  const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
-  expect(scripts.length).toBeGreaterThan(0);
-  expect(scripts.filter((s) => !s.startsWith('/assets/'))).toEqual([]);
-  const hojas = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  expect(hojas.filter((h) => !h.startsWith('/assets/') && !h.startsWith('https://fonts.googleapis.com/'))).toEqual([]);
+  // S53: publico.html es la entrada de las páginas públicas (/p/<tipo>/<token>)
+  expect(raiz).toEqual(['assets', 'index.html', 'publico.html', 'robots.txt']);
+  for (const pagina of ['index.html', 'publico.html']) {
+    const html = leer('dist', pagina);
+    // scripts y hojas de estilo: solo los de /assets/ (y las fuentes de Google)
+    const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(scripts.filter((s) => !s.startsWith('/assets/'))).toEqual([]);
+    const hojas = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    expect(hojas.filter((h) => !h.startsWith('/assets/') && !h.startsWith('https://fonts.googleapis.com/'))).toEqual([]);
+  }
   expect(leer('dist', 'robots.txt')).toMatch(/^Disallow: \/$/m);
 });
 

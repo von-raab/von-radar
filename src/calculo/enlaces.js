@@ -1,0 +1,88 @@
+// S53 · Enlaces públicos (docs/PRD-v3-tipo-lefty.md §2 fila 0). Lógica pura: la ruta /p/<ruta>/<token> que abre
+// publico.html, el link que se comparte desde el Radar y cómo se lee lo que responde la RPC pública
+// (enlace_publico_estado). Sin DOM ni red: lo usan src/publico/ y src/ui/enlace-publico.js.
+
+/** Los tipos de enlace, tal como los guarda la base (enlaces_publicos.tipo). */
+export const TIPOS_ENLACE = Object.freeze(['lista', 'formulario', 'reporte']);
+
+/** El tramo de la URL de cada tipo: el formulario va corto (/p/form/…), como lo pide el PRD. */
+export const RUTA_DE_TIPO = Object.freeze({ lista: 'lista', formulario: 'form', reporte: 'reporte' });
+
+const TIPO_DE_RUTA = Object.freeze(Object.fromEntries(Object.entries(RUTA_DE_TIPO).map(([t, r]) => [r, t])));
+
+/**
+ * ¿Tiene la forma de un token? 32 bytes en base64url sin relleno = 43 caracteres de [A-Za-z0-9_-].
+ * @param {unknown} token @returns {boolean}
+ */
+export const esTokenValido = token => typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token);
+
+/**
+ * El tipo (el de la base) y el token de una ruta pública, o null si no es una.
+ * @param {string} ruta el pathname, por ejemplo '/p/lista/<token>'
+ * @returns {{tipo: string, token: string} | null}
+ */
+export const leerRutaPublica = ruta => {
+  const m = /^\/p\/([a-z]+)\/([^/]+)\/?$/.exec(String(ruta || ''));
+  if (!m || !Object.hasOwn(TIPO_DE_RUTA, m[1]) || !esTokenValido(m[2])) return null;
+  return { tipo: TIPO_DE_RUTA[m[1]], token: m[2] };
+};
+
+/**
+ * El link que se comparte.
+ * @param {string} origen por ejemplo 'https://von-radar.vercel.app' (con o sin / al final)
+ * @param {string} tipo uno de TIPOS_ENLACE @param {string} token
+ * @returns {string}
+ */
+export const urlEnlace = (origen, tipo, token) => {
+  if (!Object.hasOwn(RUTA_DE_TIPO, tipo)) throw new Error(`tipo de enlace desconocido: ${tipo}`);
+  return `${String(origen).replace(/\/+$/, '')}/p/${RUTA_DE_TIPO[tipo]}/${token}`;
+};
+
+/** Los motivos de "no válido" que la página explica aparte; cualquier otro es "no_valido". */
+const MOTIVOS = new Set(['vencido', 'revocado', 'agotado']);
+
+/**
+ * Lo que la página pública muestra según la respuesta de enlace_publico_estado.
+ * @param {{tipo?: string, valido?: unknown, vence?: string|null, motivo?: string|null} | null | undefined} r
+ * @returns {{estado: 'valido'|'vencido'|'revocado'|'agotado'|'no_valido', tipo?: string, vence?: string|null}}
+ */
+export const estadoPublico = r => {
+  if (r && r.valido === true) return { estado: 'valido', tipo: r.tipo, vence: r.vence ?? null };
+  const motivo = r?.motivo;
+  return { estado: typeof motivo === 'string' && MOTIVOS.has(motivo) ? /** @type {'vencido'|'revocado'|'agotado'} */ (motivo) : 'no_valido' };
+};
+
+/**
+ * "Vence en 30 días", "Vence mañana", "Vence hoy", "Venció" o "Desactivado".
+ * @param {string|null|undefined} vence fecha ISO @param {Date} ahora
+ * @param {{revocado?: boolean}} [opciones]
+ * @returns {string}
+ */
+export const venceTexto = (vence, ahora, { revocado = false } = {}) => {
+  if (revocado) return 'Desactivado';
+  const t = vence ? Date.parse(vence) : NaN;
+  if (Number.isNaN(t)) return '';
+  const dif = t - ahora.getTime();
+  if (dif <= 0) return 'Venció';
+  const dias = Math.floor(dif / 86400000);
+  return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;
+};
+
+/**
+ * Los enlaces de un recurso tal como los lista el componente "Copiar enlace" (ui/enlace-publico.js): los activos
+ * primero (con cuánto les queda) y después los que ya no sirven, con el porqué. Dentro de cada grupo, el orden
+ * que traen (el más nuevo primero).
+ * @param {Array<{id: number, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string}> | null | undefined} enlaces
+ * @param {Date} ahora
+ * @returns {Array<{id: number, activo: boolean, estado: string, creado: string}>}
+ */
+export const filasEnlaces = (enlaces, ahora) => {
+  const filas = (enlaces || []).map(e => {
+    const vencido = Date.parse(e.expira_en) <= ahora.getTime();
+    const agotado = e.max_usos != null && e.usos >= e.max_usos;
+    const activo = !e.revocado_en && !vencido && !agotado;
+    const estado = e.revocado_en ? 'Desactivado' : vencido ? 'Venció' : agotado ? 'Ya se usó' : venceTexto(e.expira_en, ahora);
+    return { id: e.id, activo, estado, creado: e.created_at };
+  });
+  return [...filas.filter(f => f.activo), ...filas.filter(f => !f.activo)];
+};

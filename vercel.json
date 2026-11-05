@@ -2,6 +2,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs' ':(exclude)*.md'",
+  "rewrites": [
+    { "source": "/p/(.*)", "destination": "/publico.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

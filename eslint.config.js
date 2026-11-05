@@ -15,11 +15,12 @@ export default [
     },
   },
   {
-    // S18: datos/cliente.js es el único lugar del frontend que habla con supabase-js (PRD fase 2, §4).
+    // S18: datos/cliente.js es el único lugar del frontend que habla con supabase-js (PRD fase 2, §4); desde S53, también
+    // datos/cliente-publico.js, el cliente anónimo de las páginas públicas.
     // El resto pide los datos a datos/ (sesion.js, cargar.js). La regla de calculo/, más abajo, la
     // reemplaza en esa carpeta (calculo/ tampoco puede importar datos/).
     files: ['src/**/*.js'],
-    ignores: ['src/datos/cliente.js'],
+    ignores: ['src/datos/cliente.js', 'src/datos/cliente-publico.js'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{
         group: ['@supabase/*', '@supabase/**'],

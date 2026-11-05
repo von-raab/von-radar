@@ -1,0 +1,61 @@
+// S53 · La entrada de las páginas públicas (publico.html): /p/<tipo>/<token>.
+//
+// No carga la app del Radar ni la sesión del equipo: solo el cliente anónimo (datos/cliente-publico.js, con la
+// publishable key y sin guardar sesión), la lógica pura de calculo/enlaces.js y los textos de estados.js. Pregunta
+// a la base si el enlace sirve (la RPC pública enlace_publico_estado) y pinta: cargando, válido, venció, ya se usó
+// o no válido. Si es válido y el tipo tiene página propia (PAGINAS, la agregan S54, S55 y S57), le pasa el token y
+// el contenedor; si no, queda la página base.
+import { leerRutaPublica, estadoPublico, venceTexto } from '../calculo/enlaces.js';
+import { rpcPublica } from '../datos/cliente-publico.js';
+import { contenidoEstado } from './estados.js';
+
+/**
+ * La página de cada tipo: una función que devuelve el módulo con `pintar(contenedor, {token, vence})`, o null
+ * mientras no exista (queda la página base). S54: lista, S55: formulario, S57: reporte.
+ * @type {Record<string, null | (() => Promise<{pintar: (el: HTMLElement, d: {token: string, vence: string|null}) => unknown}>)>}
+ */
+const PAGINAS = { lista: null, formulario: null, reporte: null };
+
+const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
+
+// Lo que se escribe en la página sale de textos propios (estados.js) y de fechas: igual se escapa.
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c */
+const pintar = (estado, c) => {
+  raiz.dataset.estado = estado;
+  raiz.setAttribute('aria-busy', 'false');
+  raiz.innerHTML = `<h1 class="pub-tit">${esc(c.titulo)}</h1>
+    <p class="pub-txt">${esc(c.texto)}</p>
+    ${c.reintentar ? '<button class="pub-btn" type="button" id="pubReintentar">Reintentar</button>' : ''}
+    ${estado === 'valido' ? '<section class="pub-contenido" id="pubContenido"></section>' : ''}`;
+  document.title = `${c.titulo} · Von Raab`;
+  const btn = document.getElementById('pubReintentar');
+  if (btn) btn.addEventListener('click', () => { void abrir(); });
+};
+
+const cargando = () => {
+  raiz.dataset.estado = 'cargando';
+  raiz.setAttribute('aria-busy', 'true');
+  raiz.innerHTML = '<h1 class="pub-tit">Abriendo el enlace…</h1><div class="pub-esq" aria-hidden="true"><span></span><span></span><span></span></div>';
+};
+
+const abrir = async () => {
+  const ruta = leerRutaPublica(location.pathname);
+  if (!ruta) return pintar('no_valido', contenidoEstado({ estado: 'no_valido' }));
+  cargando();
+  let e;
+  try {
+    e = estadoPublico(await rpcPublica('enlace_publico_estado', { p_token: ruta.token, p_tipo: ruta.tipo }));
+  } catch {
+    return pintar('error', contenidoEstado({ estado: 'error' }));
+  }
+  pintar(e.estado, contenidoEstado(e, e.estado === 'valido' ? venceTexto(e.vence, new Date()) : ''));
+  const pagina = e.estado === 'valido' ? PAGINAS[ruta.tipo] : null;
+  if (pagina) {
+    const mod = await pagina();
+    await mod.pintar(/** @type {HTMLElement} */ (document.getElementById('pubContenido')), { token: ruta.token, vence: e.vence ?? null });
+  }
+};
+
+void abrir();
