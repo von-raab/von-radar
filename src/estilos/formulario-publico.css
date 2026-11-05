@@ -1,0 +1,87 @@
+/* ============================================================================================
+   S55 · El formulario para creadores (/p/form/<token>, src/publico/formulario.js). Carga con su página: no
+   toca publico.css. Usa sus tokens (--p-*): fondo hueso, tinta casi negra, el amarillo solo en la marca, el
+   botón y la opción elegida. Mobile-first, una columna, controles de 48 px.
+   ============================================================================================ */
+.fc-brief{display:grid;gap:12px;padding:20px 16px;background:var(--p-surface);
+  border:1px solid color-mix(in srgb,var(--p-text) 10%,transparent);border-radius:var(--p-r)}
+.fc-marca{margin:0;font-size:14px;font-weight:600;color:var(--p-muted)}
+.fc-camp{margin:0;font-family:var(--p-titular);font-weight:600;font-size:26px;line-height:1.05;text-wrap:balance}
+.fc-fechas,.fc-para{margin:0;font-size:15px}
+.fc-para{color:var(--p-muted)}
+.fc-para b{color:var(--p-text);font-weight:600}
+.fc-fila{display:grid;gap:6px}
+.fc-lbl{font-size:13px;color:var(--p-muted)}
+.fc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fc-chip{padding:3px 10px;border-radius:999px;background:var(--p-raised);font-size:14px}
+.fc-bloque h3{margin:4px 0 6px;font-size:15px;font-weight:600}
+.fc-bloque ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.fc-bloque li{position:relative;padding-left:22px;font-size:15px}
+/* las marcas, dibujadas: un visto para "qué sí" y una raya para "qué no" */
+.fc-bloque li::before{content:"";position:absolute}
+.fc-bloque.si li::before{left:4px;top:5px;width:5px;height:10px;border:solid var(--p-text);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fc-bloque.no li::before{left:2px;top:11px;width:11px;height:2px;background:var(--p-muted)}
+
+/* ---------- la pregunta y los datos ---------- */
+.fc-form{display:grid;gap:24px;margin-top:28px}
+.fc-pregunta{margin:0;padding:0;border:0;min-width:0}
+.fc-pregunta legend{padding:0;margin-bottom:12px;font-family:var(--p-titular);font-weight:600;font-size:22px;line-height:1.1}
+.fc-opciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fc-opcion{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 12px;
+  border:1px solid color-mix(in srgb,var(--p-text) 22%,transparent);border-radius:var(--p-r-control);
+  background:var(--p-surface);font-weight:600;cursor:pointer;
+  transition:background-color .15s ease,border-color .15s ease,transform .1s ease}
+.fc-opcion input{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.fc-opcion:active{transform:scale(.98)}
+.fc-opcion:has(input:checked){background:var(--p-am);border-color:var(--p-am);color:var(--p-am-tinta)}
+.fc-opcion:has(input:focus-visible){outline:2px solid var(--p-text);outline-offset:3px}
+
+.fc-envio{display:grid;gap:18px}
+.fc-envio[hidden],.fc-no[hidden],.fc-aviso[hidden],.fc-enviar[hidden]{display:none}
+.fc-envio h3{margin:0;font-family:var(--p-titular);font-weight:600;font-size:22px;line-height:1.1}
+.fc-envio:not([hidden]){animation:fc-abre .26s cubic-bezier(.2,.7,.2,1) both}
+.fc-campo{display:grid;gap:6px}
+.fc-campo label{font-weight:600;font-size:15px}
+.fc-opc{font-weight:400;color:var(--p-muted)}
+.fc-ayuda{font-size:13px;color:var(--p-muted)}
+.fc-campo :is(input[type="text"],input[type="tel"],textarea){width:100%;min-height:48px;padding:12px;
+  border:1px solid color-mix(in srgb,var(--p-text) 28%,transparent);border-radius:var(--p-r-control);
+  background:var(--p-surface);color:var(--p-text);font:inherit;font-size:16px}
+.fc-campo textarea{resize:vertical;min-height:72px}
+.fc-campo :is(input,textarea):focus-visible{outline:2px solid var(--p-text);outline-offset:1px;border-color:var(--p-text)}
+.fc-err{font-size:14px;color:#A3261B;min-height:0}
+.fc-err:empty{display:none}
+.fc-campo.mal :is(input[type="text"],input[type="tel"],textarea){border-color:#A3261B}
+.fc-check{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-weight:400!important;cursor:pointer}
+.fc-check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--p-text)}
+.fc-consiente{padding:14px;background:var(--p-raised);border-radius:var(--p-r-control)}
+.fc-no{margin:0;font-size:16px}
+.fc-aviso{margin:0;padding:12px 14px;border-radius:var(--p-r-control);background:#FBE9E7;color:#7A1C13;font-size:15px}
+.fc-enviar{width:100%;margin-top:0}
+.fc-enviar:disabled{opacity:.6;cursor:default;transform:none}
+
+/* ---------- recibido ---------- */
+.fc-recibido{display:grid;justify-items:start;gap:10px;padding:24px 16px;background:var(--p-surface);
+  border-radius:var(--p-r);outline:none;animation:fc-abre .32s cubic-bezier(.2,.7,.2,1) both}
+.fc-recibido h2{margin:0;font-family:var(--p-titular);font-weight:600;font-size:30px;line-height:1}
+.fc-recibido p{margin:0;max-width:44ch;font-size:17px}
+.fc-ok{width:36px;height:36px;border-radius:50%;background:var(--p-am);position:relative}
+.fc-ok::after{content:"";position:absolute;left:12px;top:8px;width:9px;height:15px;border:solid var(--p-am-tinta);
+  border-width:0 3px 3px 0;transform:rotate(45deg)}
+
+@keyframes fc-abre{from{opacity:0;transform:translateY(8px)}}
+
+@media (prefers-color-scheme:dark){
+  .fc-err{color:#FF9B8F}
+  .fc-campo.mal :is(input[type="text"],input[type="tel"],textarea){border-color:#FF9B8F}
+  .fc-aviso{background:#3A1712;color:#FFD3CC}
+}
+@media (min-width:720px){
+  .fc-brief{padding:24px}
+  .fc-camp{font-size:30px}
+  .fc-enviar{width:auto;justify-self:start;min-width:220px}
+}
+@media (prefers-reduced-motion:reduce){
+  .fc-envio:not([hidden]),.fc-recibido{animation:none}
+  .fc-opcion{transition:none}
+}

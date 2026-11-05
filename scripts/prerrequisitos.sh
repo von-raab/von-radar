@@ -44,7 +44,7 @@ hecho() {
     S40|S41|S42|S43|S44|S45|S46|S47|S48) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     S49)  existe '^\.github/workflows/supabase-sin-pausas\.yml$' ;;
     # v3 (docs/PRD-v3-tipo-lefty.md): cada slice deja su E2E
-    S53|S54|S55|S56|S57|S58) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    S53|S54|S55|S56|S57|S58|S59) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     S50)  existe '^\.github/workflows/respaldo-semanal\.yml$' ;;
     S51)  existe '^\.github/workflows/vigilancia-produccion\.yml$' ;;
     S52)  existe '^\.github/workflows/merge-automatico\.yml$' ;;
@@ -78,7 +78,7 @@ requiere() {
     S44)  echo "S40" ;;
     S47)  echo "S45" ;;
     S46)  echo "S40 S41 S42 S43 S44 S45 S47 S48" ;;
-    S53|S56|S58) echo "S30" ;;
+    S53|S56|S58|S59) echo "S30" ;;
     S54|S55) echo "S53" ;;
     S57)  echo "S53 S56" ;;
     S9|S10|S11) echo "" ;;
@@ -100,7 +100,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"
