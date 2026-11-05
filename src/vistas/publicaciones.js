@@ -8,7 +8,7 @@
 //     equipo) e "Importar CSV" (o .xlsx) con link, impresiones, alcance, likes, comentarios, compartidos.
 //   * Las cifras de la campaña suman estas piezas (cifrasConPiezas).
 // Sin proveedor automático elegido no se llama a nada externo (datos/fuentes/: el proveedor "manual").
-import { esc, nf, pf, clp } from '../ui/formato.js';
+import { esc, nf, pf, clp, urlSegura } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -106,7 +106,7 @@ const prevHTML = () => {
   const filas = g.links.map((x, i) => `<li data-prev="${i}"${x.ya ? ' class="ya"' : ''}>
       <span class="cv-red">${RED[x.link.red] ? logo(x.link.red) + esc(RED[x.link.red]) : 'Otra página'}</span>
       <span class="cv-pz-tipo">${esc(TIPO_LBL[x.link.tipo] || x.link.tipo)}</span>
-      <a class="cv-pz-link" href="${esc(x.link.linkNormalizado)}" target="_blank" rel="noopener noreferrer">${esc(linkCorto(x.link.linkNormalizado))}</a>
+      <a class="cv-pz-link" href="${esc(urlSegura(x.link.linkNormalizado))}" target="_blank" rel="noopener noreferrer">${esc(linkCorto(x.link.linkNormalizado))}</a>
       ${x.ya ? '<span class="cv-pz-ya">Ya registrada</span>'
         : `${x.link.usuario ? `<span class="cv-pz-u${x.porUsuario ? ' ok' : ''}">@${esc(x.link.usuario)}${x.porUsuario ? '' : ' · no está en la campaña'}</span>` : ''}
            ${opcionesCreador(x, i, creadores)}`}
@@ -132,7 +132,7 @@ const filaPzHTML = pz => {
   return `<tr data-pz="${pz.id}">
     <td class="nombre"><b>${esc(quien)}</b>
       <span class="dato">${pz.red && RED[pz.red] ? `<span class="cv-red">${logo(pz.red)}${esc(RED[pz.red])}</span> · ` : ''}<a
-        class="cv-pz-link" href="${esc(pz.link || '#')}" target="_blank" rel="noopener noreferrer">${esc(TIPO_LBL[pz.tipo] || pz.tipo || 'Link')}</a></span></td>
+        class="cv-pz-link" href="${esc(urlSegura(pz.link))}" target="_blank" rel="noopener noreferrer">${esc(TIPO_LBL[pz.tipo] || pz.tipo || 'Link')}</a></span></td>
     ${CAMPOS_CIFRA.map(k => celdaCifra(pz, k, quien)).join('')}
     <td class="r" data-er>${pz.er != null ? pf(pz.er) : '<span class="cv-nada">—</span>'}</td>
     <td class="r" data-emv>${pz.emv != null ? clp(pz.emv) : '<span class="cv-nada">—</span>'}</td>
@@ -157,7 +157,7 @@ const tablaHTML = () => {
   if (est !== 'ok') return esqueleto('Leyendo las publicaciones…', `<div class="cv-tabla">${[1, 2].map(() =>
     `<p class="cv-pz-esq">${barra(180, 14)}${barra(90, 14)}${barra(90, 14)}</p>`).join('')}</div>`);
   if (!filas.length) return '<p class="cv-vacia">Todavía no hay publicaciones registradas. Pega arriba los links de lo que publicó cada creador.</p>';
-  return `<div class="cv-tabla"><table class="htab cvt cv-pzt" id="cvPiezas">
+  return `<div class="cv-tabla"><table class="htab cv-pzt" id="cvPiezas">
     <thead><tr><th>Publicación</th>${CAMPOS_CIFRA.map(k => `<th class="r">${CAMPO_LBL[k]}</th>`).join('')}
       <th class="r">ER</th><th class="r">EMV</th><th><span class="cv-sr">Borrar</span></th></tr></thead>
     <tbody>${filas.map(filaPzHTML).join('')}</tbody>
