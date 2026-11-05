@@ -14,7 +14,11 @@ import { contenidoEstado } from './estados.js';
  * mientras no exista (queda la página base). S54: lista, S55: formulario, S57: reporte.
  * @type {Record<string, null | (() => Promise<{pintar: (el: HTMLElement, d: {token: string, vence: string|null}) => unknown}>)>}
  */
-const PAGINAS = { lista: null, formulario: null, reporte: null };
+const PAGINAS = {
+  lista: () => import('./lista.js'),
+  formulario: null,
+  reporte: null,
+};
 
 // S57: el reporte final de una campaña (en su propia línea, para no chocar con S54 y S55)
 PAGINAS.reporte = () => import('./reporte.js');

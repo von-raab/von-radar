@@ -1,0 +1,124 @@
+/* ============================================================================================
+   S54 · La lista para el cliente (/p/lista/<token>, src/publico/lista.js). Usa los tokens de publico.css.
+   Mobile-first: una tarjeta por creador a todo el ancho; desde 720 px los datos van en fila.
+   El amarillo lleno solo en "Confirmar selección"; el "Sí" elegido, en el tinte del amarillo.
+   ============================================================================================ */
+:root{
+  --pl-borde:#E4E4DE; --pl-regla:#EDEDE8;
+  --pl-si-bg:#DCFAE5; --pl-si-ink:#0F5132;
+  --pl-no-bg:#FFEDEA; --pl-no-ink:#831C1E;
+  --pl-duda-bg:#FBF3C6; --pl-duda-ink:#5A4E02;
+  --pl-error:#B42318;
+}
+@media (prefers-color-scheme:dark){:root{
+  --pl-borde:#2C2C29; --pl-regla:#232321;
+  --pl-si-bg:#172A1D; --pl-si-ink:#5FD394;
+  --pl-no-bg:#2C1A20; --pl-no-ink:#F08A9C;
+  --pl-duda-bg:#29250B; --pl-duda-ink:#F3DA28;
+  --pl-error:#F08A9C;
+}}
+
+.pl-cab{display:grid;gap:6px}
+.pl-nombre{margin:0;font-family:var(--p-titular);font-weight:600;font-size:24px;line-height:1.1;text-wrap:balance}
+.pl-fecha{margin:0;color:var(--p-muted);font-size:14px}
+.pl-ayuda{margin:8px 0 0;font-size:15px;max-width:52ch}
+
+/* ---------- el resumen: pegado arriba mientras se baja ---------- */
+.pl-resumen{position:sticky;top:0;z-index:2;margin:20px -16px 0;padding:12px 16px;background:var(--p-ground);
+  border-bottom:1px solid var(--pl-regla)}
+.pl-cifras{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;font-variant-numeric:tabular-nums}
+.pl-c b{font-weight:600}
+.pl-c.falta{margin-left:auto;color:var(--p-muted)}
+.pl-barra{margin-top:8px;height:4px;border-radius:2px;background:var(--p-raised);overflow:hidden}
+.pl-barra span{display:block;height:100%;background:var(--p-text);transition:width .25s cubic-bezier(.2,.7,.2,1)}
+
+.pl-bloqueo{margin:16px 0 0;padding:12px 14px;border-radius:var(--p-r);background:var(--pl-no-bg);color:var(--pl-no-ink);font-size:15px}
+.pl-aviso{margin:12px 0;color:var(--pl-error);font-size:15px}
+
+/* ---------- las tarjetas ---------- */
+.pl-lista{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.pl-tarjeta{display:grid;gap:14px;padding:16px;background:var(--p-surface);border:1px solid var(--pl-borde);border-radius:var(--p-r);
+  min-width:0;animation:pl-entra .3s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 40ms);
+  transition:border-color .15s ease}
+.pl-tarjeta[data-decision="si"]{border-color:var(--pl-si-ink)}
+.pl-tarjeta[data-decision="no"]{border-color:var(--pl-borde)}
+.pl-tarjeta[data-decision="no"] .pl-quien,.pl-tarjeta[data-decision="no"] .pl-datos{opacity:.62}
+@keyframes pl-entra{from{opacity:0;transform:translateY(8px)}}
+
+.pl-quien{display:flex;align-items:center;gap:12px;min-width:0}
+.pl-foto{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:var(--p-raised);font-family:var(--p-titular);font-weight:700;font-size:20px;color:var(--p-muted)}
+.pl-foto img{width:100%;height:100%;object-fit:cover}
+.pl-id{min-width:0}
+.pl-usuario{margin:0;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.pl-red{margin:2px 0 0;font-size:14px;color:var(--p-muted)}
+
+.pl-datos{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.pl-datos div{min-width:0}
+.pl-datos dt{font-size:13px;color:var(--p-muted)}
+.pl-datos dd{margin:2px 0 0;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.pl-datos .pl-aud{grid-column:1 / -1}
+.pl-datos .pl-aud dd{font-size:15px;font-weight:500}
+
+.pl-porque{margin:0;padding:10px 12px;border-left:3px solid var(--p-am);background:var(--p-raised);border-radius:0 var(--p-r-control) var(--p-r-control) 0;font-size:15px}
+.pl-porque span{display:block;font-size:13px;color:var(--p-muted);margin-bottom:2px}
+
+/* Sí / No / Duda: tres botones grandes, fáciles de tocar con el pulgar */
+.pl-decide{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pl-op{min-height:48px;border:1px solid var(--pl-borde);border-radius:var(--p-r-control);background:var(--p-surface);
+  color:var(--p-text);font-weight:600;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,transform .1s ease}
+.pl-op:hover{border-color:var(--p-text)}
+.pl-op:active{transform:scale(.97)}
+.pl-op:focus-visible{outline:2px solid var(--p-text);outline-offset:2px}
+.pl-op.si[aria-pressed="true"]{background:var(--pl-si-bg);border-color:var(--pl-si-ink);color:var(--pl-si-ink)}
+.pl-op.no[aria-pressed="true"]{background:var(--pl-no-bg);border-color:var(--pl-no-ink);color:var(--pl-no-ink)}
+.pl-op.duda[aria-pressed="true"]{background:var(--pl-duda-bg);border-color:var(--pl-duda-ink);color:var(--pl-duda-ink)}
+.pl-op:disabled{cursor:default;opacity:.6}
+.pl-op:disabled:active{transform:none}
+
+.pl-coment{display:grid;gap:6px;position:relative}
+.pl-coment > span:first-child{font-size:14px;font-weight:500}
+.pl-coment em{font-style:normal;color:var(--p-muted);font-weight:400}
+.pl-coment textarea{width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--pl-borde);border-radius:var(--p-r-control);
+  background:var(--p-ground);color:var(--p-text);font:inherit;font-size:16px;resize:vertical}
+.pl-coment textarea:focus-visible{outline:2px solid var(--p-text);outline-offset:1px}
+.pl-cuenta{justify-self:end;font-size:12px;color:var(--p-muted);font-variant-numeric:tabular-nums}
+
+.pl-estado{margin:-6px 0 0;min-height:20px;font-size:13px;color:var(--p-muted)}
+.pl-estado[data-estado="guardado"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;
+  border-radius:50%;background:var(--pl-si-ink);vertical-align:1px}
+.pl-estado[data-estado="error"]{color:var(--pl-error)}
+.pl-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+
+/* ---------- confirmar ---------- */
+.pl-pie{margin-top:24px;display:grid;gap:8px}
+.pl-pie .pub-btn{margin-top:0;width:100%}
+.pl-confirmar:disabled{background:var(--p-raised);color:var(--p-muted);cursor:not-allowed}
+.pl-confirmar:disabled:active{transform:none}
+.pl-nota{margin:0;font-size:14px;color:var(--p-muted)}
+.pl-pregunta{margin:0;font-size:16px;font-weight:500}
+.pl-botones{display:grid;gap:8px}
+.pl-sec{min-height:48px;padding:0 24px;border:1px solid var(--pl-borde);border-radius:var(--p-r-control);background:var(--p-surface);
+  color:var(--p-text);font-weight:600;cursor:pointer}
+.pl-sec:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
+.pl-confirmada{display:grid;gap:4px;padding:16px;border-radius:var(--p-r);background:var(--pl-si-bg);color:var(--pl-si-ink);font-size:15px;
+  animation:pl-entra .3s cubic-bezier(.2,.7,.2,1) both}
+.pl-confirmada b{font-family:var(--p-titular);font-size:22px;font-weight:600}
+
+/* cargando */
+.pl-cargando{display:grid;gap:12px}
+.pl-cargando span{display:block;height:180px;border-radius:var(--p-r);background:var(--p-raised);animation:pub-late 1.4s ease-in-out infinite}
+
+@media (min-width:720px){
+  .pl-nombre{font-size:28px}
+  .pl-resumen{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+  .pl-tarjeta{padding:20px}
+  .pl-datos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pl-datos .pl-aud{grid-column:auto}
+  .pl-pie .pub-btn{width:auto;justify-self:start}
+  .pl-botones{grid-auto-flow:column;justify-content:start}
+}
+@media (prefers-reduced-motion:reduce){
+  .pl-tarjeta,.pl-confirmada,.pl-cargando span{animation:none}
+  .pl-op,.pl-barra span,.pl-tarjeta{transition:none}
+}
