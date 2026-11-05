@@ -64,7 +64,8 @@ export const venceTexto = (vence, ahora, { revocado = false } = {}) => {
   if (Number.isNaN(t)) return '';
   const dif = t - ahora.getTime();
   if (dif <= 0) return 'Venció';
-  const dias = Math.floor(dif / 86400000);
+  // redondeado: un enlace recién creado (30 días menos unos segundos) dice 30, no 29
+  const dias = Math.round(dif / 86400000);
   return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;
 };
 

@@ -80,6 +80,10 @@ describe('venceTexto', () => {
     expect(venceTexto('2026-11-06T12:00:00Z', AHORA)).toBe('Vence mañana');
     expect(venceTexto('2026-11-05T18:00:00Z', AHORA)).toBe('Vence hoy');
   });
+  test('un enlace recién creado dice 30 días, aunque hayan pasado unos segundos', () => {
+    expect(venceTexto('2026-12-05T11:59:57Z', AHORA)).toBe('Vence en 30 días');
+    expect(venceTexto('2026-11-06T11:59:00Z', AHORA)).toBe('Vence mañana');
+  });
   test('vencido, revocado o sin fecha', () => {
     expect(venceTexto('2026-11-01T12:00:00Z', AHORA)).toBe('Venció');
     expect(venceTexto('2026-12-05T12:00:00Z', AHORA, { revocado: true })).toBe('Desactivado');
