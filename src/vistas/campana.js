@@ -157,6 +157,7 @@ export const pintarCampana = () => {
         <span class="cod" id="cvCod">${esc(c.id)}</span>
         ${nCuentas ? `<button type="button" class="pbtn sec" id="cvCuentas" data-accion="cv-cuentas">Copiar las ${nCuentas} cuentas para Lefty</button>` : ''}
         ${brief ? '<button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>' : ''}
+        <button type="button" class="pbtn" id="cvReporte" data-accion="cv-reporte">Reporte final</button>
       </div>
     </div>
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
@@ -325,6 +326,7 @@ export const montarCampana = () => {
       if (f) void abrirFormularioCreador(c, f.p);
     },
     'cv-volver': () => { sfx('nav'); irA('camps'); },
+    'cv-reporte': () => { sfx('nav'); irA('repfinal'); },   // S57: vistas/reporte-final.js (carga aparte)
     'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: '✓ Copiadas', ms: 1700 }); },
     'cv-brief': el => { const b = ARMADAS.get(CV)?.brief; if (b) copiarBtn(el, b, { ok: '✓ Brief copiado', ms: 1700 }); },
   });

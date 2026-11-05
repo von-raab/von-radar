@@ -1,0 +1,108 @@
+/* ============================================================================================
+   S57 · El reporte final de una campaña (ui/reporte-final.js): el mismo documento en el Radar (B) y en la página
+   pública /p/reporte/<token>. Todo va bajo .rf y con tokens --rf-*: cada lado los llena con los suyos
+   (b/reporte-final.css con los --b-* del Radar; publico-reporte.css con los --p-* de las páginas públicas).
+   Estética de B: superficie blanca con bordes finos, sin sombras ni degradados, Barlow Condensed solo en el
+   título y las cifras grandes, cifras con números tabulares, el amarillo Von Raab solo en la marca chica y la serie
+   de datos en su tono oscuro (validado en S58 con la skill dataviz). Mobile-first; imprime en blanco y negro limpio.
+   ============================================================================================ */
+.rf{display:grid;gap:40px;min-width:0;color:var(--rf-text);font-family:var(--rf-letra)}
+.rf :is(h1,h2,h3){margin:0}
+
+/* ---------- cabecera ---------- */
+.rf-cab{display:grid;gap:8px}
+.rf-marca{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:500;color:var(--rf-muted)}
+.rf-cuadro{width:10px;height:10px;border-radius:2px;background:var(--rf-am)}
+.rf-tit{font-family:var(--rf-titular);font-weight:600;font-size:32px;line-height:1.05;letter-spacing:-.005em;text-wrap:balance}
+.rf-tit:focus{outline:none}
+.rf-sub{margin:0;color:var(--rf-muted);font-size:15px}
+
+/* ---------- cifras ---------- */
+.rf-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rf-kpi{display:grid;align-content:start;gap:6px;min-width:0;padding:16px;background:var(--rf-surface);
+  border:1px solid var(--rf-border);border-radius:var(--rf-r)}
+.rf-kpi-lbl{font-size:13px;font-weight:500;color:var(--rf-muted)}
+.rf-kpi-val{font-family:var(--rf-titular);font-weight:600;font-size:28px;line-height:1.05;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rf-kpi-nota{font-size:12.5px;line-height:1.4;color:var(--rf-muted)}
+/* avance: publicadas de comprometidas, activos de invitados (una barra plana, la serie en su tono) */
+.rf-meta{display:block;height:6px;border-radius:3px;background:var(--rf-raised);overflow:hidden}
+.rf-meta i{display:block;height:100%;width:calc(var(--v) * 100%);border-radius:3px;background:var(--rf-serie)}
+
+/* ---------- bloques ---------- */
+.rf-bloque{display:grid;gap:12px;min-width:0}
+.rf-bloque > :is(h2,h3){font-family:var(--rf-letra);font-size:18px;font-weight:600;line-height:1.3}
+.rf-bajada{margin:-6px 0 4px;color:var(--rf-muted);font-size:14px}
+.rf-vacio{margin:0;padding:16px;border:1px dashed var(--rf-border);border-radius:var(--rf-r);color:var(--rf-muted);font-size:14px}
+.rf-nada{color:var(--rf-muted)}
+
+/* el brief: etiqueta a la izquierda desde 600 px */
+.rf-brief dl{display:grid;margin:0;border-top:1px solid var(--rf-rule)}
+.rf-brief dl > div{display:grid;gap:2px;padding:12px 0;border-bottom:1px solid var(--rf-rule)}
+.rf-brief dt{font-size:13px;color:var(--rf-muted)}
+.rf-brief dd{margin:0;font-size:15px;line-height:1.5;display:flex;flex-wrap:wrap;gap:6px}
+.rf-chip{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--rf-raised);font-size:13px}
+
+/* ---------- los mejores contenidos ---------- */
+.rf-mejores{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.rf-pieza{display:grid;gap:14px;align-content:start;min-width:0;padding:16px;background:var(--rf-surface);
+  border:1px solid var(--rf-border);border-radius:var(--rf-r)}
+.rf-pieza-cab{display:flex;align-items:center;gap:12px;min-width:0}
+.rf-rank{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:6px;background:var(--rf-raised);
+  font-family:var(--rf-titular);font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}
+.rf-pieza:first-child .rf-rank{background:var(--rf-am);color:#141413}
+.rf-pieza-quien{display:grid;min-width:0}
+.rf-pieza-quien b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-pieza-quien span{font-size:13px;color:var(--rf-muted)}
+.rf-pieza-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.rf-pieza-cifras dt{font-size:12px;color:var(--rf-muted)}
+.rf-pieza-cifras dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rf-pieza-link{display:grid;gap:2px;min-width:0;padding-top:12px;border-top:1px solid var(--rf-rule);
+  color:var(--rf-text);text-decoration:none;font-size:14px;font-weight:500}
+.rf-pieza-link:hover span:first-child{text-decoration:underline;text-underline-offset:3px}
+.rf-pieza-link:focus-visible{outline:2px solid var(--rf-text);outline-offset:3px;border-radius:2px}
+.rf-url{font-size:12.5px;font-weight:400;color:var(--rf-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- EMV por creador: una serie, barras horizontales de 12 px con la punta redondeada ---------- */
+.rf-barras{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rf-barras li{display:grid;grid-template-columns:minmax(0,8.5rem) minmax(0,1fr) auto;align-items:center;gap:12px;
+  min-height:32px;padding:0 4px;border-radius:4px}
+.rf-barras li:hover{background:var(--rf-raised)}
+.rf-barra-quien{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-barra-zona{display:block;height:12px;border-left:1px solid var(--rf-border)}
+.rf-barra{display:block;height:100%;width:max(2px,calc(var(--v) * 100%));border-radius:0 4px 4px 0;background:var(--rf-serie)}
+.rf-barra-val{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+
+/* ---------- por creador ---------- */
+.rf-tabla{overflow-x:auto;border:1px solid var(--rf-border);border-radius:var(--rf-r);background:var(--rf-surface)}
+.rf-tabla table{width:100%;border-collapse:collapse;font-size:14px}
+.rf-tabla :is(th,td){padding:10px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--rf-rule)}
+.rf-tabla thead th{font-size:12.5px;font-weight:500;color:var(--rf-muted)}
+.rf-tabla tbody th{font-weight:600}
+.rf-tabla .r{text-align:right;font-variant-numeric:tabular-nums}
+.rf-tabla small{color:var(--rf-muted);font-size:12px}
+.rf-tabla tfoot :is(th,td){border-bottom:0;font-weight:600}
+.rf-tabla tfoot td:nth-child(3){font-weight:400;color:var(--rf-muted)}
+
+@media (min-width:600px){
+  .rf-brief dl > div{grid-template-columns:10rem minmax(0,1fr);gap:16px}
+  .rf-mejores{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rf-barras li{grid-template-columns:minmax(0,11rem) minmax(0,1fr) auto}
+}
+@media (min-width:900px){
+  .rf-tit{font-size:40px}
+  .rf-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-mejores{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- impresión (Imprimir / PDF): blanco, sin marcos que no aportan, sin cortar una tarjeta ---------- */
+@media print{
+  .rf{gap:24px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rf-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-mejores{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-kpi,.rf-pieza,.rf-tabla{background:#fff;break-inside:avoid}
+  .rf-bloque > :is(h2,h3){break-after:avoid}
+  .rf-barras li,.rf-tabla tr{break-inside:avoid}
+  .rf-tabla{overflow:visible}
+  .rf-pieza-link .rf-url{white-space:normal;overflow-wrap:anywhere}
+}

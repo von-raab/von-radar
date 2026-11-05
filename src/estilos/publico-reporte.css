@@ -1,0 +1,27 @@
+/* ============================================================================================
+   S57 · El reporte final en la página pública (/p/reporte/<token>, publico/reporte.js). El documento (.rf) usa
+   las reglas de estilos/reporte-final.css; acá van sus tokens con los --p-* de las páginas públicas, la columna
+   más ancha que pide una tabla (hasta 1040 px desde 900 px) y el botón de imprimir. Mobile-first.
+   ============================================================================================ */
+body:has(.pub-main .rf) :is(.pub-cab,.pub-main,.pub-pie){max-width:1040px}
+.pub-main .rf{
+  --rf-text:var(--p-text); --rf-muted:var(--p-muted); --rf-surface:var(--p-surface); --rf-raised:var(--p-raised);
+  --rf-border:#E5E5DF; --rf-rule:#EFEFEA; --rf-am:var(--p-am); --rf-r:var(--p-r);
+  --rf-letra:var(--p-letra); --rf-titular:var(--p-titular); --rf-serie:#9E8608;
+}
+@media (prefers-color-scheme:dark){.pub-main .rf{--rf-border:#272725;--rf-rule:#1F1F1D;--rf-serie:#A89414}}
+
+.rf-pub-acc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.rf-pub-btn{min-height:44px;padding:0 18px;border:1px solid var(--p-muted);border-radius:var(--p-r-control);
+  background:transparent;color:var(--p-text);font-weight:500;cursor:pointer;transition:background-color .15s ease}
+.rf-pub-btn:hover{background:var(--p-raised)}
+.rf-pub-btn:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
+.rf-pub-error{margin:0;color:var(--p-muted)}
+
+@media print{
+  .pub-cab,.pub-pie,.pub-txt,.rf-pub-acc,.pub-main > .pub-tit{display:none!important}
+  body{background:#fff}
+  .pub-main{max-width:none;padding:0}
+  .pub-main .rf{--rf-text:#000;--rf-muted:#444;--rf-surface:#fff;--rf-raised:#eee;--rf-border:#ccc;--rf-rule:#ddd}
+}
+@media (prefers-reduced-motion:reduce){.rf-pub-btn{transition:none}}

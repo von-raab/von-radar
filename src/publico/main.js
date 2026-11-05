@@ -20,6 +20,9 @@ const PAGINAS = {
   reporte: null,
 };
 
+// S57: el reporte final de una campaña (en su propia línea, para no chocar con S54 y S55)
+PAGINAS.reporte = () => import('./reporte.js');
+
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
 // S55: el formulario para creadores (/p/form/<token>).
 PAGINAS.formulario = () => import('./formulario.js');

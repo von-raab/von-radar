@@ -120,7 +120,8 @@ const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
   ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
   ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
   ['efic','navMas','vEfic'],    // S33: Eficiencia (solo admin, solo en B)
-  ['clientes','navClientes','vClientes']];   // S58: el panel por cliente (solo en B)
+  ['clientes','navClientes','vClientes'],    // S58: el panel por cliente (solo en B)
+  ['repfinal','navCamps','vRepFinal']];      // S57: el reporte final de una campaña (solo en B)
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   ['navHome','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
@@ -132,7 +133,8 @@ const mostrarVista = v => {
   window.scrollTo({top:0, behavior:'instant'});
 };
 // S46: qué módulo de vistas/cargadores.js necesita cada vista. Las que no están vienen con este archivo.
-const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', clientes: 'clientes' };
+const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', clientes: 'clientes',
+  repfinal: 'repfinal' };   // S57
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
 // (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
 const traerVista = async v => {
@@ -164,6 +166,7 @@ let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cam
 const irA = async (v, quien) => {
   if (navegando) return;
   if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
+  if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
   // ir a otra: si cuando llega ya se está en otra vista, no se pinta. Con el código ya cargado, todo sigue igual
   // que antes, sin esperar nada.
@@ -187,6 +190,7 @@ const irA = async (v, quien) => {
   if (v === 'audit') mod.pintarAudit();
   if (v === 'efic')  mod.pintarEficiencia();
   if (v === 'clientes') mod.pintarClientes(quien);
+  if (v === 'repfinal') mod.pintarReporteFinal();
   if (v === 'scout') pintarScout();
   if (!silencioso) registrar('vista', {vista: v});
   const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
