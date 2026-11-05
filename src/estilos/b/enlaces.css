@@ -1,0 +1,31 @@
+/* ============================================================================================
+   Versión B · "Copiar enlace" (S53, ui/enlace-publico.js): crear, copiar y revocar el enlace de una página
+   pública. Lo montan S54, S55 y S57 donde lo necesiten. Todo va bajo :root[data-diseno="b"].
+   ============================================================================================ */
+:root[data-diseno="b"] .enlace-pub{display:grid;gap:12px;padding:var(--b-pad);background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card);min-width:0}
+:root[data-diseno="b"] .enlace-pub .ep-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+:root[data-diseno="b"] .enlace-pub .ep-tit{margin:0;font-family:var(--b-letra);font-size:var(--b-fs-seccion);font-weight:600}
+:root[data-diseno="b"] .enlace-pub .ep-nota{margin:0;color:var(--b-muted);font-size:var(--b-fs-chico)}
+:root[data-diseno="b"] .enlace-pub .ep-error{margin:0;color:var(--b-neg-ink);background:var(--b-neg-bg);
+  padding:8px 10px;border-radius:var(--b-r-control);font-size:var(--b-fs-chico)}
+
+/* el link recién creado: fondo amarillo tenue, el único momento en que se ve */
+:root[data-diseno="b"] .enlace-pub .ep-nuevo{display:grid;gap:8px;padding:12px;background:var(--b-am-50);
+  border-radius:var(--b-r-control);animation:b-ep-entra .24s cubic-bezier(.2,.7,.2,1) both}
+:root[data-diseno="b"] .enlace-pub .ep-fila{display:flex;gap:8px;min-width:0}
+:root[data-diseno="b"] .enlace-pub .ep-url{flex:1;min-width:0;height:var(--b-control-h);padding:0 10px;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font-size:13px;text-overflow:ellipsis}
+:root[data-diseno="b"] .enlace-pub .ep-url:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+
+/* los enlaces del recurso */
+:root[data-diseno="b"] .enlace-pub .ep-lista{list-style:none;margin:0;padding:0;display:grid}
+:root[data-diseno="b"] .enlace-pub .ep-item{display:flex;align-items:center;gap:12px;min-height:var(--b-fila);
+  border-top:1px solid var(--b-rule);font-size:var(--b-fs-chico);flex-wrap:wrap}
+:root[data-diseno="b"] .enlace-pub .ep-estado{color:var(--b-muted);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] .enlace-pub .ep-item .pbtn{margin-left:auto}
+:root[data-diseno="b"] .enlace-pub .ep-item.inactivo{color:var(--b-faint)}
+
+@keyframes b-ep-entra{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){:root[data-diseno="b"] .enlace-pub .ep-nuevo{animation:none}}

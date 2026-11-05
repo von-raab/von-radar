@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Von Raab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="/src/estilos/publico.css">
+</head>
+<body>
+<!-- S53 · Las páginas públicas (/p/<tipo>/<token>): sin la app del Radar ni la sesión del equipo. Lo pinta
+     src/publico/main.js; vercel.json y vite.config.js mandan /p/… a este archivo. -->
+<header class="pub-cab">
+  <span class="pub-marca"><span class="pub-cuadro" aria-hidden="true"></span>Von Raab</span>
+</header>
+<main class="pub-main" id="pub" data-estado="cargando" aria-live="polite" aria-busy="true">
+  <h1 class="pub-tit">Abriendo el enlace…</h1>
+  <div class="pub-esq" aria-hidden="true"><span></span><span></span><span></span></div>
+</main>
+<footer class="pub-pie">Enviado por el equipo de Von Raab</footer>
+<script type="module" src="/src/publico/main.js"></script>
+</body>
+</html>

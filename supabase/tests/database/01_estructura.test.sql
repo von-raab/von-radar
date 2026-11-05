@@ -10,8 +10,8 @@ select no_plan();
 select tables_are('public', array[
   'miembros', 'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
   'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'importaciones',
-  'campana_pasos', 'errores_cliente', 'filtros_guardados'
-], 'public tiene exactamente las 16 tablas del modelo (12 de S16, importaciones de S33, campana_pasos de S32, errores_cliente de S48 y filtros_guardados de S42)');
+  'campana_pasos', 'errores_cliente', 'filtros_guardados', 'enlaces_publicos'
+], 'public tiene exactamente las 17 tablas del modelo (12 de S16, importaciones de S33, campana_pasos de S32, errores_cliente de S48, filtros_guardados de S42 y enlaces_publicos de S53)');
 
 select col_type_is('public', 'importaciones', 'detalle', 'jsonb', 'importaciones.detalle es jsonb (S33)');
 select col_not_null('public', 'importaciones', 'ok', 'importaciones.ok es obligatoria (S33)');
@@ -67,10 +67,19 @@ select is_empty($$
          or has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES'))
 $$, 'anon no tiene ningún privilegio sobre las tablas de public');
 
+-- S53: las únicas security definer de public son las RPC de las páginas públicas (enlace_publico_estado y las de
+-- S54, S55 y S57). Cada una fija search_path = '' y no la ejecuta PUBLIC: el EXECUTE va escrito a anon y authenticated.
 select is_empty($$
   select p.proname from pg_proc p
-  where p.pronamespace = 'public'::regnamespace and p.prosecdef
-$$, 'no hay funciones security definer en public');
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname <> 'rls_auto_enable'
+    and (not exists (select 1 from unnest(p.proconfig) c where c in ('search_path=""', 'search_path='))
+         or p.proacl is null
+         or exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE'))
+$$, 'las security definer de public fijan search_path vacío y no las ejecuta PUBLIC');
+select ok(
+  (select p.prosecdef from pg_proc p where p.oid = 'public.enlace_publico_estado(text, text)'::regprocedure),
+  'enlace_publico_estado es la RPC pública de S53 (security definer)'
+);
 
 select is_empty($$
   select tablename || ': ' || policyname from pg_policies

@@ -10,7 +10,24 @@ import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 // entrada: login y carga; src/main.js, el Radar, se importa recién con los datos en memoria y queda en su
 // propio archivo.
 
+// S53: las páginas públicas (/p/<tipo>/<token>) son otra entrada, publico.html, sin la app del Radar. En Vercel
+// las manda ahí el `rewrites` de vercel.json; acá, este plugin hace lo mismo en `npm run dev` y en `vite preview`
+// (los E2E). Solo las rutas /p/…: lo demás sigue cayendo en index.html como siempre.
+export const RUTA_PUBLICA = /^\/p\/[^?#]*/;
+const rutasPublicas = () => {
+  const reescribir = (req, _res, next) => {
+    if (req.url && RUTA_PUBLICA.test(req.url)) req.url = '/publico.html';
+    next();
+  };
+  return {
+    name: 'rutas-publicas',
+    configureServer: (server) => { server.middlewares.use(reescribir); },
+    configurePreviewServer: (server) => { server.middlewares.use(reescribir); },
+  };
+};
+
 export default defineConfig(({ mode }) => ({
+  plugins: [rutasPublicas()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
   // piden con import() al abrirlas. En el build de test, cargadores-test.js las importa de forma estática: quedan en
   // el archivo de main.js y el eval del puente de pruebas sigue viendo sus nombres. La CSP no cambia.
@@ -24,6 +41,11 @@ export default defineConfig(({ mode }) => ({
     // pruebas es un eval directo y necesita los nombres de siempre (P, tramoDe…).
     minify: false,
     rollupOptions: {
+      // S53: dos páginas. index.html es el Radar; publico.html, las páginas públicas (src/publico/).
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        publico: fileURLToPath(new URL('./publico.html', import.meta.url)),
+      },
       // Vite 8 convierte los const/let de primer nivel en var. Se dejan como están: un const
       // usado antes de tiempo tiene que seguir fallando con ReferenceError, como antes.
       output: {
@@ -34,6 +56,8 @@ export default defineConfig(({ mode }) => ({
         // Solo en producción: el build de test queda como antes (todo en index y main, para el puente de pruebas).
         ...(mode === 'test' ? {} : { codeSplitting: { groups: [
           { name: 'pptxgen', test: /node_modules[\\/]pptxgenjs[\\/]/ },
+          // S53: supabase-js lo usan las dos páginas (el Radar y las públicas): va en su archivo, con nombre.
+          { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
           { name: 'ayudantes', test: /^\0vite\//, priority: 10 },
         ] } }),
       },

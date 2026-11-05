@@ -41,6 +41,9 @@ import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
 import { KAL_CARA } from './ui/kal-cara.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
+// S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
+import { montarEnlacePublico } from './ui/enlace-publico.js';
+import { crearEnlace, listarEnlaces, revocarEnlace } from './datos/enlaces.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
   scVerPropuesta, scGuardarYa, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
 
@@ -451,5 +454,5 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, clp, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, suscripcionVivo, vivoPendiente,
-  avisosRecientes, vistasPedidas];
+  avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

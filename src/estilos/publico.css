@@ -1,0 +1,79 @@
+/* ============================================================================================
+   S53 · Las páginas públicas (publico.html): lo que ve un cliente o un creador en el celular.
+   La estética de la versión B del Radar (src/estilos/b/base.css): fondo hueso, tinta casi negra, el amarillo
+   Von Raab medido (solo la marca y el botón), Barlow Condensed en los títulos y Archivo en el texto.
+   Mobile-first: 16 px de margen; desde 720 px la columna se queda en 640 px.
+   ============================================================================================ */
+:root{
+  --p-am:#F3DA28; --p-am-hover:#E6CC12; --p-am-tinta:#141413;
+  --p-ground:#F8F8F5; --p-surface:#FFFFFF; --p-raised:#F3F3EF;
+  --p-text:#141413; --p-muted:#5A5D59;
+  --p-r:8px; --p-r-control:6px;
+  --p-letra:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --p-titular:"Barlow Condensed","Archivo",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --p-am-hover:#FFE84A;
+  --p-ground:#0E0E0D; --p-surface:#171716; --p-raised:#1F1F1D;
+  --p-text:#F4F4F1; --p-muted:#B5B5AF;
+  color-scheme:dark;
+}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;
+  font-family:var(--p-letra);font-size:16px;line-height:1.5;color:var(--p-text);background:var(--p-ground);
+  -webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+button{font:inherit}
+
+/* ---------- cabecera: la marca ---------- */
+.pub-cab{width:100%;max-width:640px;margin:0 auto;padding:20px 16px 8px}
+.pub-marca{display:inline-flex;align-items:center;gap:10px;font-family:var(--p-titular);font-weight:700;
+  font-size:22px;line-height:1;letter-spacing:.01em}
+.pub-cuadro{width:14px;height:14px;background:var(--p-am);border-radius:2px}
+
+/* ---------- el cuerpo ---------- */
+.pub-main{width:100%;max-width:640px;margin:0 auto;padding:40px 16px 48px}
+.pub-tit{margin:0;font-family:var(--p-titular);font-weight:600;font-size:28px;line-height:1.05;
+  letter-spacing:-.01em;text-wrap:balance}
+.pub-txt{margin:16px 0 0;max-width:46ch;font-size:17px;color:var(--p-text)}
+.pub-contenido{margin-top:32px}
+.pub-contenido:empty{display:none}
+
+/* el botón: amarillo lleno, la única acción de la pantalla */
+.pub-btn{margin-top:28px;min-height:48px;padding:0 24px;border:0;border-radius:var(--p-r-control);
+  background:var(--p-am);color:var(--p-am-tinta);font-weight:600;cursor:pointer;
+  transition:background-color .15s ease,transform .1s ease}
+.pub-btn:hover{background:var(--p-am-hover)}
+.pub-btn:active{transform:scale(.98)}
+.pub-btn:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
+
+/* cargando: barras planas que laten despacio */
+.pub-esq{margin-top:20px;display:grid;gap:10px}
+.pub-esq span{display:block;height:14px;border-radius:4px;background:var(--p-raised);animation:pub-late 1.4s ease-in-out infinite}
+.pub-esq span:nth-child(1){width:88%}
+.pub-esq span:nth-child(2){width:72%}
+.pub-esq span:nth-child(3){width:54%}
+@keyframes pub-late{50%{opacity:.55}}
+
+/* los estados malos: el título en la tinta apagada, para que no parezca un error del teléfono */
+.pub-main:is([data-estado="vencido"],[data-estado="revocado"],[data-estado="agotado"],[data-estado="no_valido"]) .pub-tit{color:var(--p-muted)}
+
+/* entrada: el título y el texto suben apenas al llegar */
+.pub-main:not([data-estado="cargando"]) > *{animation:pub-entra .32s cubic-bezier(.2,.7,.2,1) both}
+.pub-main:not([data-estado="cargando"]) > :nth-child(2){animation-delay:.07s}
+.pub-main:not([data-estado="cargando"]) > :nth-child(3){animation-delay:.14s}
+@keyframes pub-entra{from{opacity:0;transform:translateY(12px)}}
+
+.pub-pie{width:100%;max-width:640px;margin:0 auto;padding:24px 16px 32px;font-size:13px;color:var(--p-muted)}
+
+@media (min-width:720px){
+  .pub-cab{padding-top:32px}
+  .pub-main{padding-top:72px}
+  .pub-tit{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pub-esq span,.pub-main > *{animation:none!important}
+  .pub-btn{transition:none}
+}

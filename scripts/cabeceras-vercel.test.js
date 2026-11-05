@@ -102,6 +102,21 @@ describe('cspConSupabase', () => {
   });
 });
 
+describe('las páginas públicas (S53)', () => {
+  test('vercel.json manda /p/… a publico.html, y las cabeceras (CSP incluida) siguen valiendo en todo', () => {
+    expect(VERCEL.rewrites).toEqual([{ source: '/p/(.*)', destination: '/publico.html' }]);
+    expect(VERCEL.headers.every(r => r.source === '/(.*)')).toBe(true);
+  });
+  test('vite (dev y preview) reescribe solo las rutas /p/…, como Vercel', async () => {
+    const { RUTA_PUBLICA } = await import('../vite.config.js');
+    expect(RUTA_PUBLICA.test('/p/lista/abc')).toBe(true);
+    expect(RUTA_PUBLICA.test('/p/form/abc?x=1')).toBe(true);
+    expect(RUTA_PUBLICA.test('/')).toBe(false);
+    expect(RUTA_PUBLICA.test('/publico.html')).toBe(false);
+    expect(RUTA_PUBLICA.test('/assets/p/x.js')).toBe(false);
+  });
+});
+
 describe('cabecerasDePreview', () => {
   test('son las de producción, con la CSP apuntando al Supabase con que se armó el build', () => {
     const prod = cabecerasPara(VERCEL, PRODUCCION);
