@@ -16,6 +16,9 @@ import { contenidoEstado } from './estados.js';
  */
 const PAGINAS = { lista: null, formulario: null, reporte: null };
 
+// S57: el reporte final de una campaña (en su propia línea, para no chocar con S54 y S55)
+PAGINAS.reporte = () => import('./reporte.js');
+
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
 
 // Lo que se escribe en la página sale de textos propios (estados.js) y de fechas: igual se escapa.

@@ -211,6 +211,21 @@ comentario de sección**, nunca solo por número de línea.
     campañas, para lo que el adaptador deja `cid` (la campaña) en cada `top_posts`. Solo campañas tipo `campana`; una
     campaña entra al período por su fecha de inicio. Estilos en `estilos/b/clientes.css`. E2E:
     `pruebas/s58-panel-clientes.spec.mjs`.
+  - **Reporte final de campaña en B (S57):** en la vista de la campaña, `#cvReporte` ("Reporte final") abre
+    `#vRepFinal` (`irA('repfinal')`; carga aparte, clave `repfinal` en `cargadores.js`; en A manda a Campañas). Lo
+    puro en `calculo/reporte-final.js` (`reporteFinal`, `piezasDeCampanaEnMemoria`, `kpisTexto`, `docReporte`,
+    `entradaPublica` y formatos propios): EMV, impresiones, piezas y creadores salen de `cifrasCampana` +
+    `cifrasConPiezas` igual que `cifrasDeCampana` (ojo: lo que la vista llama "Alcance" son impresiones; en el reporte
+    "Alcance" es el de las piezas y el ER, el promedio de las piezas), los 6 mejores contenidos por EMV y luego ER, la
+    tabla por creador y el brief (`objetivo` sale de `campanas.extra.objetivo` si existe). El HTML es
+    `ui/reporte-final.js` (`reporteHTML`), el mismo en el Radar y en la página pública; estilos compartidos en
+    `estilos/reporte-final.css` (tokens `--rf-*`, que llenan `b/reporte-final.css` y `publico-reporte.css`, los dos
+    importados desde su JS). Salidas: Imprimir / PDF (`@media print` deja solo el documento), Excel y Google Slides
+    (`exportarSheets`/`exportarSlides` de S39 con `docReporte`) y "Compartir reporte" (`montarEnlacePublico`,
+    tipo `reporte`). Página pública: `publico/reporte.js` (`/p/reporte/<token>`) llama a la RPC
+    `reporte_publico(token)` (migración `reporte_publico`: security definer, `search_path = ''`, valida con
+    `private.validar_enlace`, suma un uso, columnas explícitas, sin ids de la base ni contacto ni tarifas; pgTAP
+    `09_reporte_publico.test.sql`) y arma el reporte con la misma lógica. E2E: `pruebas/s57-reporte-final.spec.mjs`.
 
 ## Vistas que cargan aparte (S46)
 
