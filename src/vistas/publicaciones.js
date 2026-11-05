@@ -1,0 +1,377 @@
+// "Publicaciones" de una campaña (S56, solo en B): la sección de la vista tipo Lefty (vistas/campana.js) donde el
+// equipo registra lo que publicó cada creador.
+//   * Pegar uno o varios links → se reconoce la red y, si el link lo trae, el usuario (calculo/links.js); cada link
+//     va a un creador de la campaña (calculo/piezas.js: candidatosPieza; en Instagram se elige, con el único
+//     candidato preseleccionado) → Guardar crea las filas de `piezas` con la campaña (datos/piezas.js).
+//   * La primera pieza de un creador lo deja en "Publicó" (el mismo guardado del estado que la tabla de creadores).
+//   * La tabla de piezas con sus cifras editables en línea (ER y EMV se recalculan: el EMV con la fórmula del
+//     equipo) e "Importar CSV" (o .xlsx) con link, impresiones, alcance, likes, comentarios, compartidos.
+//   * Las cifras de la campaña suman estas piezas (cifrasConPiezas).
+// Sin proveedor automático elegido no se llama a nada externo (datos/fuentes/: el proveedor "manual").
+import { esc, nf, pf, clp } from '../ui/formato.js';
+import { $ } from '../ui/dom.js';
+import { RED, logo } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
+import { hoyISO } from '../ui/fechas.js';
+import { guardando } from '../ui/guardado.js';
+import { avisar } from '../ui/avisos.js';
+import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
+import { partirLinks } from '../calculo/links.js';
+import {
+  CAMPOS_CIFRA, candidatosPieza, numeroCifra, leerCsv, filasImportacion, cruzarImportacion, derivadas,
+  totalesPiezas, filaNueva,
+} from '../calculo/piezas.js';
+import { leerPiezas, crearPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
+import { fuenteActiva } from '../datos/fuentes/fuente.js';
+import { formCalc } from './formulas.js';
+import { CFG } from '../estado.js';
+
+/** Las piezas leídas por campaña: {estado: 'leyendo' | 'ok' | 'error', filas}. */
+const PZ = new Map();
+/** Lo pegado (por campaña): el texto y, por link, a quién va. */
+const PEGADO = new Map();
+const CAMPO_LBL = { impresiones: 'Impresiones', alcance: 'Alcance', likes: 'Likes', comentarios: 'Comentarios', compartidos: 'Compartidos' };
+const TIPO_LBL = { post: 'Publicación', reel: 'Reel', igtv: 'IGTV', story: 'Historia', video: 'Video', foto: 'Fotos', short: 'Short', link: 'Link' };
+
+/**
+ * Lo que la vista de la campaña le pasa a esta sección.
+ * @type {{campana: () => any, creadores: () => {p: any, h: any}[], marcarPublico: (pid: string) => Promise<{ok: boolean, antes?: string} | null>,
+ *   volverEstado: (pid: string, estado: string) => Promise<unknown>, repintarCifras: () => void}}
+ */
+let CTX;
+
+/** Las piezas ya leídas de una campaña (vacío mientras se leen). @param {string} cid */
+export const piezasDeCampana = cid => (PZ.get(cid)?.estado === 'ok' ? PZ.get(cid).filas : []);
+
+const leer = async cid => {
+  const prev = PZ.get(cid);   // al releer, lo que ya se veía sigue a la vista
+  PZ.set(cid, { estado: prev?.estado === 'ok' ? 'ok' : 'leyendo', filas: prev?.filas || [] });
+  try {
+    const filas = await leerPiezas(cid);
+    PZ.set(cid, { estado: 'ok', filas });
+  } catch {
+    PZ.set(cid, { estado: 'error', filas: PZ.get(cid)?.filas || [] });
+  }
+  if (CTX?.campana()?.id === cid) { repintarTabla(); CTX.repintarCifras(); }
+};
+
+const linkCorto = l => l.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const quienTxt = p => '@' + (p?.u || '—');
+const personaDe = pid => CTX.creadores().find(f => f.p.id === pid)?.p || null;
+const seguidoresDe = (p, red) => {
+  const k = (p?.cuentas || []).find(x => x.red === red);
+  return Number(k?.seg) || Number(p?.seg) || null;
+};
+const emvDe = imp => formCalc('emv', { impresiones: imp, emv_imp: CFG.emv_imp || 0 });
+
+/* ---------- pegar links ---------- */
+const pegadoDe = cid => PEGADO.get(cid) || { texto: '', links: [], ignorados: [], repetidos: 0 };
+
+/** Recalcula lo pegado y a quién va cada link (conserva lo que el equipo ya eligió para un link). */
+const reconocer = texto => {
+  const c = CTX.campana(); if (!c) return;
+  const antes = pegadoDe(c.id);
+  const elegidos = new Map(antes.links.map(x => [x.link.linkNormalizado, x.elegido]));
+  const r = partirLinks(texto);
+  const creadores = CTX.creadores().map(f => f.p);
+  const ya = new Set(piezasDeCampana(c.id).map(p => p.link));
+  PEGADO.set(c.id, {
+    texto, ignorados: r.ignorados, repetidos: r.repetidos,
+    links: r.links.map(link => {
+      const k = candidatosPieza(link, creadores);
+      const previo = elegidos.get(link.linkNormalizado);
+      return { link, ...k, elegido: previo !== undefined ? previo : k.elegido, ya: ya.has(link.linkNormalizado) };
+    }),
+  });
+  $('cvPrev').innerHTML = prevHTML();
+};
+
+const opcionesCreador = (x, i, creadores) => {
+  const cand = new Set(x.candidatos);
+  const op = p => `<option value="${esc(p.id)}"${p.id === x.elegido ? ' selected' : ''}>${esc(quienTxt(p))}</option>`;
+  const primeros = creadores.filter(p => cand.has(p.id)), otros = creadores.filter(p => !cand.has(p.id));
+  return `<select class="cv-pz-quien" data-prev-i="${i}" aria-label="Creador de la publicación ${i + 1}">
+    <option value=""${x.elegido ? '' : ' selected'}>Elegir creador…</option>${primeros.map(op).join('')}${
+    otros.length ? `<optgroup label="Sin cuenta en ${esc(RED[x.link.red] || 'esa red')}">${otros.map(op).join('')}</optgroup>` : ''}</select>`;
+};
+
+const prevHTML = () => {
+  const c = CTX.campana(); if (!c) return '';
+  const g = pegadoDe(c.id);
+  if (!g.links.length && !g.ignorados.length) return g.texto.trim()
+    ? '<p class="cv-pz-nota">No se encontró ningún link en lo pegado.</p>' : '';
+  const creadores = CTX.creadores().map(f => f.p);
+  const listos = g.links.filter(x => x.elegido && !x.ya).length;
+  const filas = g.links.map((x, i) => `<li data-prev="${i}"${x.ya ? ' class="ya"' : ''}>
+      <span class="cv-red">${RED[x.link.red] ? logo(x.link.red) + esc(RED[x.link.red]) : 'Otra página'}</span>
+      <span class="cv-pz-tipo">${esc(TIPO_LBL[x.link.tipo] || x.link.tipo)}</span>
+      <a class="cv-pz-link" href="${esc(x.link.linkNormalizado)}" target="_blank" rel="noopener noreferrer">${esc(linkCorto(x.link.linkNormalizado))}</a>
+      ${x.ya ? '<span class="cv-pz-ya">Ya registrada</span>'
+        : `${x.link.usuario ? `<span class="cv-pz-u${x.porUsuario ? ' ok' : ''}">@${esc(x.link.usuario)}${x.porUsuario ? '' : ' · no está en la campaña'}</span>` : ''}
+           ${opcionesCreador(x, i, creadores)}`}
+    </li>`).join('');
+  const notas = [
+    g.repetidos ? `${g.repetidos} ${g.repetidos === 1 ? 'link repetido' : 'links repetidos'} se ${g.repetidos === 1 ? 'contó' : 'contaron'} una vez.` : '',
+    g.ignorados.length ? `${g.ignorados.length === 1 ? 'Este link no es una publicación' : 'Estos links no son publicaciones'} (un perfil o un canal): ${g.ignorados.map(esc).join(', ')}` : '',
+  ].filter(Boolean);
+  return `<ul class="cv-pz-prev" aria-label="Links reconocidos">${filas}</ul>
+    ${notas.map(n => `<p class="cv-pz-nota">${n}</p>`).join('')}
+    <div class="cv-pz-acc"><button type="button" class="pbtn" id="cvPzGuardar" data-accion="cv-pz-guardar"${listos ? '' : ' disabled'}>${
+      listos ? `Guardar ${listos} ${listos === 1 ? 'publicación' : 'publicaciones'}` : 'Elige el creador de cada link'}</button></div>`;
+};
+
+/* ---------- la tabla ---------- */
+const celdaCifra = (pz, campo, quien) => `<td class="r"><input class="cv-pz-in" type="text" inputmode="decimal" autocomplete="off"
+  data-pz-id="${pz.id}" data-campo="${campo}" value="${pz[campo] != null ? esc(nf(pz[campo])) : ''}" placeholder="—"
+  aria-label="${CAMPO_LBL[campo]} de la publicación de ${esc(quien)}"></td>`;
+
+const filaPzHTML = pz => {
+  const p = personaDe(pz.persona_id);
+  const quien = quienTxt(p);
+  return `<tr data-pz="${pz.id}">
+    <td class="nombre"><b>${esc(quien)}</b>
+      <span class="dato">${pz.red && RED[pz.red] ? `<span class="cv-red">${logo(pz.red)}${esc(RED[pz.red])}</span> · ` : ''}<a
+        class="cv-pz-link" href="${esc(pz.link || '#')}" target="_blank" rel="noopener noreferrer">${esc(TIPO_LBL[pz.tipo] || pz.tipo || 'Link')}</a></span></td>
+    ${CAMPOS_CIFRA.map(k => celdaCifra(pz, k, quien)).join('')}
+    <td class="r" data-er>${pz.er != null ? pf(pz.er) : '<span class="cv-nada">—</span>'}</td>
+    <td class="r" data-emv>${pz.emv != null ? clp(pz.emv) : '<span class="cv-nada">—</span>'}</td>
+    <td class="cv-pz-borrar"><button type="button" class="cv-pz-x" data-accion="cv-pz-borrar" data-id="${pz.id}"
+      aria-label="Borrar la publicación de ${esc(quien)}">×</button></td></tr>`;
+};
+
+const pieHTML = filas => {
+  const t = totalesPiezas(filas);
+  const v = (x, f = nf) => x != null ? f(x) : '—';
+  return `<tr><th scope="row">Total · ${nf(t.piezas)} ${t.piezas === 1 ? 'pieza' : 'piezas'}</th>
+    <td class="r">${v(t.impresiones)}</td><td class="r">${v(t.alcance)}</td>
+    <td class="r" colspan="3">${t.interacciones != null ? `${nf(t.interacciones)} interacciones` : '—'}</td>
+    <td></td><td class="r">${v(t.emv, clp)}</td><td></td></tr>`;
+};
+
+const tablaHTML = () => {
+  const c = CTX.campana(); if (!c) return '';
+  const est = PZ.get(c.id)?.estado;
+  const filas = piezasDeCampana(c.id);
+  if (est === 'error') return errorBloque({ que: 'las publicaciones', clave: 'piezas', accion: 'cv-pz-reintentar' });
+  if (est !== 'ok') return esqueleto('Leyendo las publicaciones…', `<div class="cv-tabla">${[1, 2].map(() =>
+    `<p class="cv-pz-esq">${barra(180, 14)}${barra(90, 14)}${barra(90, 14)}</p>`).join('')}</div>`);
+  if (!filas.length) return '<p class="cv-vacia">Todavía no hay publicaciones registradas. Pega arriba los links de lo que publicó cada creador.</p>';
+  return `<div class="cv-tabla"><table class="htab cvt cv-pzt" id="cvPiezas">
+    <thead><tr><th>Publicación</th>${CAMPOS_CIFRA.map(k => `<th class="r">${CAMPO_LBL[k]}</th>`).join('')}
+      <th class="r">ER</th><th class="r">EMV</th><th><span class="cv-sr">Borrar</span></th></tr></thead>
+    <tbody>${filas.map(filaPzHTML).join('')}</tbody>
+    <tfoot>${pieHTML(filas)}</tfoot></table></div>`;
+};
+
+const repintarTabla = () => {
+  const el = $('cvPzTabla'); if (!el) return;
+  el.innerHTML = tablaHTML();
+  const n = piezasDeCampana(CTX.campana()?.id).length;
+  if ($('cvPubN')) $('cvPubN').textContent = `${n} ${n === 1 ? 'registrada' : 'registradas'}`;
+};
+
+/** Al volver a abrir una campaña ya leída, relee sus piezas (otro miembro pudo registrar alguna). @param {string} cid */
+export const releerPiezas = cid => { if (PZ.has(cid)) leer(cid); };
+
+/** La sección entera (vistas/campana.js la pinta en la vista de la campaña). */
+export const publicacionesHTML = () => {
+  const c = CTX.campana(); if (!c) return '';
+  if (!PZ.has(c.id)) leer(c.id);
+  const n = piezasDeCampana(c.id).length;
+  const fuente = fuenteActiva();
+  return `<div class="cv-bcab"><h2 id="cvPubTit">Publicaciones</h2><span id="cvPubN">${n} ${n === 1 ? 'registrada' : 'registradas'}</span></div>
+    <div class="cv-pz-pegar">
+      <label for="cvLinks">Pega uno o varios links de lo que publicaron (Instagram, TikTok, YouTube u otros)</label>
+      <textarea id="cvLinks" rows="2" spellcheck="false" placeholder="https://www.tiktok.com/@usuario/video/…">${esc(pegadoDe(c.id).texto)}</textarea>
+      <div id="cvPrev" aria-live="polite">${prevHTML()}</div>
+    </div>
+    <div class="cv-pz-csv">
+      <label class="pbtn sec" for="cvCsv">Importar cifras (CSV o Excel)</label>
+      <input type="file" id="cvCsv" class="cv-sr" accept=".csv,.txt,.xlsx,text/csv">
+      <span>Columnas: link, impresiones, alcance, likes, comentarios, compartidos.${fuente.nombre === 'manual'
+        ? ' Las cifras se escriben a mano: no hay captura automática activada.' : ''}</span>
+    </div>
+    <p class="cv-pz-res" id="cvCsvRes" role="status"></p>
+    <div id="cvPzTabla">${tablaHTML()}</div>`;
+};
+
+/* ---------- guardar lo pegado ---------- */
+const guardarPegado = async () => {
+  const c = CTX.campana(); if (!c) return;
+  const g = pegadoDe(c.id);
+  const listos = g.links.filter(x => x.elegido && !x.ya);
+  if (!listos.length) return;
+  const btn = $('cvPzGuardar'); if (btn) { btn.setAttribute('disabled', ''); btn.textContent = 'Guardando…'; }
+  const hoy = hoyISO();
+  const r = await guardando(crearPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy))), 'las publicaciones');
+  if (!r.ok) { $('cvPrev').innerHTML = prevHTML(); return; }
+  const nuevas = r.valor || [];
+  const est = PZ.get(c.id) || { estado: 'ok', filas: [] };
+  est.filas = [...est.filas, ...nuevas];
+  PZ.set(c.id, est);
+  PEGADO.delete(c.id);
+  if ($('cvLinks')) /** @type {HTMLTextAreaElement} */ ($('cvLinks')).value = '';
+  $('cvPrev').innerHTML = '';
+  repintarTabla(); CTX.repintarCifras();
+  sfx('listo');
+  // la primera pieza de un creador lo deja en "Publicó"
+  const cambiados = [];
+  for (const pid of new Set(nuevas.map(f => f.persona_id))) {
+    const e = await CTX.marcarPublico(pid);
+    if (e?.ok && e.antes && e.antes !== 'publico') cambiados.push([pid, e.antes]);
+  }
+  const saltadas = listos.length - nuevas.length;
+  const texto = `${nuevas.length} ${nuevas.length === 1 ? 'publicación guardada' : 'publicaciones guardadas'}`
+    + (saltadas ? ` (${saltadas} ya ${saltadas === 1 ? 'estaba registrada' : 'estaban registradas'})` : '');
+  avisar(texto, { deshacer: nuevas.length ? async () => {
+    const r2 = await guardando(borrarPiezas(nuevas.map(f => f.id)), 'las publicaciones');
+    if (!r2.ok) return false;
+    const ids = new Set(nuevas.map(f => f.id));
+    const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
+    for (const [pid, antes] of cambiados) await CTX.volverEstado(pid, antes);
+    if (CTX.campana()?.id === c.id) { repintarTabla(); CTX.repintarCifras(); }
+    return true;
+  } : null });
+};
+
+/* ---------- editar una cifra ---------- */
+const piezaPorId = id => piezasDeCampana(CTX.campana()?.id).find(f => f.id === id);
+
+/** Las cifras nuevas de una pieza con su ER y EMV recalculados. */
+const conDerivadas = (pz, cambios) => {
+  const sig = { ...pz, ...cambios };
+  return { ...cambios, ...derivadas(sig, seguidoresDe(personaDe(pz.persona_id), pz.red), emvDe) };
+};
+
+const aplicar = (pz, valores) => {
+  Object.assign(pz, valores);
+  const tr = $('cvPzTabla')?.querySelector(`tr[data-pz="${pz.id}"]`);
+  if (tr) {
+    for (const k of CAMPOS_CIFRA) {
+      const inp = /** @type {HTMLInputElement | null} */ (tr.querySelector(`input[data-campo="${k}"]`));
+      if (inp && document.activeElement !== inp) inp.value = pz[k] != null ? nf(pz[k]) : '';
+    }
+    tr.querySelector('[data-er]').innerHTML = pz.er != null ? pf(pz.er) : '<span class="cv-nada">—</span>';
+    tr.querySelector('[data-emv]').innerHTML = pz.emv != null ? clp(pz.emv) : '<span class="cv-nada">—</span>';
+  }
+  const pie = $('cvPzTabla')?.querySelector('tfoot');
+  if (pie) pie.innerHTML = pieHTML(piezasDeCampana(CTX.campana()?.id));
+  CTX.repintarCifras();
+};
+
+/** Guarda valores en una pieza (con lo de antes para volver si falla). */
+const guardarCifras = async (pz, valores) => {
+  const antes = Object.fromEntries(Object.keys(valores).map(k => [k, pz[k] ?? null]));
+  aplicar(pz, valores);
+  const r = await guardando(editarPieza(pz.id, valores), 'la cifra');
+  if (!r.ok) { aplicar(pz, antes); return null; }
+  return antes;
+};
+
+const editarCifra = async inp => {
+  const pz = piezaPorId(Number(inp.dataset.pzId)); if (!pz) return;
+  const campo = inp.dataset.campo;
+  const crudo = inp.value.trim();
+  const n = crudo ? numeroCifra(crudo) : null;
+  if (crudo && n == null) {
+    inp.setAttribute('aria-invalid', 'true');
+    inp.value = pz[campo] != null ? nf(pz[campo]) : '';
+    avisar(`"${crudo.slice(0, 20)}" no es un número: la cifra no cambió`);
+    return;
+  }
+  inp.removeAttribute('aria-invalid');
+  if ((pz[campo] ?? null) === n) { inp.value = n != null ? nf(n) : ''; return; }
+  const antes = await guardarCifras(pz, conDerivadas(pz, { [campo]: n }));
+  inp.value = pz[campo] != null ? nf(pz[campo]) : '';
+  if (!antes) return;
+  sfx('tick');
+  avisar('Cifra guardada', { deshacer: async () => !!(await guardarCifras(pz, antes)) });
+};
+
+/* ---------- borrar ---------- */
+const borrar = async id => {
+  const c = CTX.campana(); if (!c) return;
+  const est = PZ.get(c.id); const pz = est?.filas.find(f => f.id === id); if (!pz) return;
+  const pos = est.filas.indexOf(pz);
+  est.filas = est.filas.filter(f => f !== pz);
+  repintarTabla(); CTX.repintarCifras();
+  sfx('menos');
+  const r = await guardando(borrarPiezas([id]), 'el borrado');
+  if (!r.ok) { est.filas.splice(pos, 0, pz); repintarTabla(); CTX.repintarCifras(); return; }
+  avisar('Publicación borrada', { deshacer: async () => {
+    const fila = { ...pz }; delete fila.id;
+    const r2 = await guardando(crearPiezas([fila]), 'la publicación');
+    if (!r2.ok || !r2.valor?.length) return false;
+    const e2 = PZ.get(c.id); if (e2) e2.filas = [...e2.filas, ...r2.valor].sort((a, b) => a.id - b.id);
+    if (CTX.campana()?.id === c.id) { repintarTabla(); CTX.repintarCifras(); }
+    return true;
+  } });
+};
+
+/* ---------- importar CSV o Excel ---------- */
+const celdasDe = async archivo => {
+  if (/\.xlsx$/i.test(archivo.name)) {
+    const { readSheet } = await import('read-excel-file/browser');
+    return /** @type {unknown[][]} */ (await readSheet(archivo));
+  }
+  return leerCsv(await archivo.text());
+};
+
+const importar = async archivo => {
+  const c = CTX.campana(); if (!c) return;
+  const res = $('cvCsvRes');
+  let celdas;
+  try { celdas = await celdasDe(archivo); } catch { res.textContent = 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).'; return; }
+  const imp = filasImportacion(celdas);
+  const x = cruzarImportacion(imp.filas, piezasDeCampana(c.id));
+  const guardados = await Promise.all(x.actualizar.map(async ({ id, cambios }) => {
+    const pz = piezaPorId(id);
+    return pz ? !!(await guardarCifras(pz, conDerivadas(pz, cambios))) : false;
+  }));
+  const ok = guardados.filter(Boolean).length;
+  const partes = [`${ok} ${ok === 1 ? 'publicación actualizada' : 'publicaciones actualizadas'}`];
+  if (x.sinPieza.length) partes.push(`${x.sinPieza.length} ${x.sinPieza.length === 1 ? 'link no está registrado' : 'links no están registrados'} en esta campaña (pégalos arriba primero)`);
+  if (imp.errores.length) partes.push(`${imp.errores.length} ${imp.errores.length === 1 ? 'fila con problemas' : 'filas con problemas'}: ${
+    imp.errores.slice(0, 3).map(e => `fila ${e.fila}, ${e.motivo}`).join(' · ')}`);
+  res.textContent = partes.join('. ') + '.';
+  if (ok) { sfx('listo'); avisar(`Cifras importadas: ${ok}`); }
+};
+
+/** Los clics y cambios de la sección. vistas/campana.js lo llama en su montarCampana(). */
+export const montarPublicaciones = ctx => {
+  CTX = ctx;
+  let espera = 0;
+  acciones({
+    'cv-pz-guardar': () => guardarPegado(),
+    'cv-pz-borrar': el => borrar(Number(el.dataset.id)),
+    'cv-pz-reintentar': () => { const c = CTX.campana(); if (c) { leer(c.id); repintarTabla(); } },
+  });
+  const vista = $('vCampana');
+  vista.addEventListener('input', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLTextAreaElement) || t.id !== 'cvLinks') return;
+    clearTimeout(espera);
+    espera = window.setTimeout(() => reconocer(t.value), 120);
+  });
+  vista.addEventListener('change', e => {
+    const t = e.target;
+    if (t instanceof HTMLSelectElement && t.matches('select[data-prev-i]')) {
+      const c = CTX.campana(); if (!c) return;
+      const x = pegadoDe(c.id).links[Number(t.dataset.prevI)]; if (!x) return;
+      x.elegido = t.value || null;
+      const foco = t.dataset.prevI;
+      $('cvPrev').innerHTML = prevHTML();
+      /** @type {HTMLElement | null} */ ($('cvPrev').querySelector(`[data-prev-i="${foco}"]`))?.focus();
+    } else if (t instanceof HTMLInputElement && t.matches('input[data-pz-id]')) editarCifra(t);
+    else if (t instanceof HTMLInputElement && t.id === 'cvCsv' && t.files?.[0]) {
+      const f = t.files[0]; t.value = '';
+      importar(f);
+    }
+  });
+  // Enter en una cifra la guarda (como salir del campo)
+  vista.addEventListener('keydown', e => {
+    const t = e.target;
+    if (e.key === 'Enter' && t instanceof HTMLInputElement && t.matches('input[data-pz-id]')) t.blur();
+  });
+};

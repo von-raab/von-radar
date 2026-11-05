@@ -27,6 +27,8 @@ import { pasosLeidos, repintarAlertas, estadoPasos } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
+import { cifrasConPiezas } from '../calculo/piezas.js';
+import { publicacionesHTML, montarPublicaciones, piezasDeCampana, releerPiezas } from './publicaciones.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -55,8 +57,9 @@ const cuentasLefty = c => creadoresDe(c).flatMap(({ p, h }) => {
 /* ---------- pintar ---------- */
 const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(x)}</span>`).join('') : `<span class="cv-nada">${vacio}</span>`;
 
+// S56: con las piezas registradas en "Publicaciones" sumadas (piezas, alcance y EMV)
 const cifrasHTML = filas => {
-  const k = cifrasCampana(filas.map(f => f.h));
+  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasDeCampana(CV));
   const celda = (lbl, val, extra = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b></div>`;
   const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
   return celda('Invitados', nf(k.invitados))
@@ -152,6 +155,7 @@ export const pintarCampana = () => {
         <tbody>${filas.map(filaHTML).join('')}</tbody></table></div>`
       : '<p class="cv-vacia">Esta campaña no tiene creadores invitados desde el Radar.</p>'}
     </section>
+    <section class="cv-bloque" id="cvPubs" aria-labelledby="cvPubTit">${publicacionesHTML()}</section>
     <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>`;
 };
 
@@ -161,6 +165,7 @@ export const campanaVista = () => CV;
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
   CV = id; AVISO = aviso;
+  releerPiezas(id);
   await irA('campana');
   $('cvTit')?.focus({ preventScroll: true });
 };
@@ -292,6 +297,14 @@ export const ponerEnMarcha = async ({ nombre, gente, lineas }, trabajo) => {
 
 /** Los clics y cambios de la vista. main.js lo llama al arrancar. */
 export const montarCampana = () => {
+  // S56: la sección Publicaciones; registrar la primera pieza de un creador lo deja en "Publicó"
+  montarPublicaciones({
+    campana: campanaActual,
+    creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
+    marcarPublico: async pid => { const c = campanaActual(); return c ? ponerEstado(c, pid, 'publico') : null; },
+    volverEstado: async (pid, estado) => { const c = campanaActual(); return c ? ponerEstado(c, pid, estado) : null; },
+    repintarCifras,
+  });
   acciones({
     'cv-volver': () => { sfx('nav'); irA('camps'); },
     'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: '✓ Copiadas', ms: 1700 }); },
