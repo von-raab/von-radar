@@ -199,7 +199,7 @@ const exportar = async (btn, trabajo, msgs) => {
   } finally { btn.disabled = false; }
 };
 
-// Las tarjetas de reportes y su botón. main.js lo llama donde estaba este código.
+// Las tarjetas de reportes y su botón. S46: se llama al cargar este módulo, la primera vez que se abre Reportes.
 export const montarReportes = () => {
   acciones({
     'google-slides': btn => exportar(btn, exportarSlides, [['Armando la presentación', 'para abrirla en Google Slides']]),

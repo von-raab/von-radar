@@ -27,7 +27,7 @@ import { cmpChip } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { SEL } from './campanas.js';
 import { combobox } from '../ui/combobox.js';
-import { descargar } from '../ui/exportar-google.js';
+import { descargar } from '../ui/descargar.js';
 import { hoyISO } from '../ui/fechas.js';
 import { repartir, sumarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
   nombreExcel } from '../calculo/lote.js';

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 
@@ -10,6 +11,12 @@ import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
 // propio archivo.
 
 export default defineConfig(({ mode }) => ({
+  // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
+  // piden con import() al abrirlas. En el build de test, cargadores-test.js las importa de forma estática: quedan en
+  // el archivo de main.js y el eval del puente de pruebas sigue viendo sus nombres. La CSP no cambia.
+  resolve: mode === 'test'
+    ? { alias: [{ find: /^\.\/cargadores\.js$/, replacement: fileURLToPath(new URL('./src/vistas/cargadores-test.js', import.meta.url)) }] }
+    : {},
   build: {
     outDir: mode === 'test' ? 'dist-test' : 'dist',
     // Sin minificar, tampoco en producción: los E2E corren contra el build de test, así que el
@@ -19,7 +26,17 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       // Vite 8 convierte los const/let de primer nivel en var. Se dejan como están: un const
       // usado antes de tiempo tiene que seguir fallando con ReferenceError, como antes.
-      output: { topLevelVar: false },
+      output: {
+        topLevelVar: false,
+        // S46: pptxgenjs en su propio archivo, y los ayudantes de Vite (\0vite/preload-helper.js, el que pide un
+        // import() con sus dependencias) en otro chico. Si no, Rolldown deja esos ayudantes (y los suyos,
+        // \0rolldown/runtime.js) en el archivo de pptxgenjs, y main.js terminaba importando esos 540 KB al entrar.
+        // Solo en producción: el build de test queda como antes (todo en index y main, para el puente de pruebas).
+        ...(mode === 'test' ? {} : { codeSplitting: { groups: [
+          { name: 'pptxgen', test: /node_modules[\\/]pptxgenjs[\\/]/ },
+          { name: 'ayudantes', test: /^\0vite\//, priority: 10 },
+        ] } }),
+      },
     },
   },
   // S22: npm run preview sirve dist/ con las cabeceras de producción de vercel.json (la CSP en modo enforce,

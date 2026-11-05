@@ -462,8 +462,8 @@ export const tutAbrir = async (modo) => {
 };
 export const tutCerrar = () => { $('tutw').classList.remove('on'); sfx('cerrar'); };
 
-// Los listeners del recorrido y la carita de Kal en el botón del header. main.js lo llama donde
-// estaba este código.
+// Los listeners del recorrido. S46: este módulo (con las poses de ui/kal.js) se carga recién al abrir Kal.AI
+// (vistas/perezosas.js), y ahí se llama; el botón de la barra y su carita los pone main.js al arrancar.
 export const montarKalai = () => {
   $('tutw').addEventListener('click', e => {
     const m = e.target.closest('[data-tutmodo]');
@@ -487,9 +487,4 @@ export const montarKalai = () => {
     if (e.key === 'ArrowRight') tutIr(TUT_I+1);
     if (e.key === 'ArrowLeft') tutIr(TUT_I-1);
   });
-  $('bTut').onclick = () => tutAbrir('pregunta');
-  // la carita de Kal en el botón del header
-  $('bTut').querySelector('.pt').style.backgroundImage = `url("${KAL.cara}")`;
-  $('bTut').querySelector('.pt').style.backgroundPosition = '50% 46%';
-  $('bTut').querySelector('.pt').style.backgroundSize = '100%';
 };

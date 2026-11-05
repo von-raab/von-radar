@@ -12,11 +12,11 @@ import { guardando } from '../ui/guardado.js';
 import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { esqCifras, esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
-import { FORMULAS, evaluar } from '../calculo/formulas.js';
+import { FORM_DEF, FORM, formDeLaBase, formEval } from './formulas.js';
 import { normU0 } from '../calculo/personas.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
-import { registrar, iniciarActividad, vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
+import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS } from '../calculo/actividad.js';
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
   cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
@@ -39,57 +39,11 @@ const CFG_META = {
 };
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
 
-/* ================= FÓRMULAS EDITABLES ================= */
-// Las fórmulas se guardan como texto y se evalúan con un intérprete propio (evaluar, en
-// calculo/formulas.js) que no compila código: solo números, paréntesis, operadores, las variables
-// declaradas y unas pocas funciones. Cualquier otra cosa se rechaza antes de calcular.
-export const FORM_DEF = {
-  impresiones: {lbl:'Impresiones esperadas de una cuenta',
-    expr:FORMULAS.impresiones,
-    vars:{seguidores:'los seguidores de esa cuenta', alcance:'el alcance por pieza de su red',
-          piezas:'piezas comprometidas'},
-    ej:{seguidores:50000, alcance:0.23, piezas:1}, fmt:nf, un:'impresiones'},
-  emv: {lbl:'EMV bruto',
-    expr:FORMULAS.emv,
-    vars:{impresiones:'las impresiones calculadas arriba', emv_imp:'EMV por impresión (config)'},
-    ej:{impresiones:11500, emv_imp:48.4867}, fmt:clp, un:'CLP'},
-  emv_esperado: {lbl:'EMV esperado',
-    expr:FORMULAS.emv_esperado,
-    vars:{emv:'el EMV bruto', activacion:'tasa de activación (config)'},
-    ej:{emv:557597, activacion:0.5185}, fmt:clp, un:'CLP'},
-  costo_total: {lbl:'Costo total de la campaña',
-    expr:FORMULAS.costo_total,
-    vars:{costo_creador:'costo por creador (config)', costo_producto:'costo del producto (config)',
-          creadores:'cuántos creadores se invitan'},
-    ej:{costo_creador:80000, costo_producto:15000, creadores:10}, fmt:clp, un:'CLP'},
-  roi: {lbl:'Retorno en EMV',
-    expr:FORMULAS.roi,
-    vars:{emv_esperado:'el EMV esperado', costo_total:'el costo total'},
-    ej:{emv_esperado:2891832, costo_total:950000},
-    fmt:v => v.toLocaleString('es-CL',{maximumFractionDigits:2})+'x', un:'veces'},
-  cpm: {lbl:'Costo por mil impresiones',
-    expr:FORMULAS.cpm,
-    vars:{costo_total:'el costo total', impresiones:'las impresiones esperadas'},
-    ej:{costo_total:950000, impresiones:115000}, fmt:clp, un:'CLP'},
-};
-// Las fórmulas son del equipo (config_equipo, S20): se guarda solo la que difiere de la original, y solo un admin.
-let FORM = {};
-const formDeLaBase = () => Object.keys(FORM_DEF).forEach(k => {
-  const f = CONF.formulas[k];
-  FORM[k] = typeof f === 'string' && f.trim() ? f : FORM_DEF[k].expr;
-});
-formDeLaBase();
+/* ================= FÓRMULAS EDITABLES =================
+   FORM_DEF, FORM, formEval y formCalc están en vistas/formulas.js (S46). */
 const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.keys(FORM_DEF)
   .filter(k => FORM[k] !== FORM_DEF[k].expr).map(k => [k, FORM[k]])) }, 'las fórmulas')
   .then(r => { if (!r.ok) { formDeLaBase(); if ($('cfgSalida')) pintarCfg(); } return r; });
-
-export const formEval = (k, vals) => evaluar(FORM[k] ?? FORM_DEF[k].expr, vals);
-// evalúa con tolerancia: si la fórmula está mal, usa la original y avisa en consola
-export const formCalc = (k, vals) => {
-  try { return formEval(k, vals); }
-  catch { const g = FORM[k]; FORM[k] = FORM_DEF[k].expr;
-    try { return formEval(k, vals); } finally { FORM[k] = g; } }
-};
 
 /* ================= CONFIGURACIÓN ================= */
 // Un miembro `equipo` ve la configuración del equipo pero no la cambia: los campos quedan sin editar y sin botones.
@@ -725,7 +679,8 @@ export const abrirImportar = () => {
   $('impConfirmar').onclick = impConfirmar;
 };
 
-// Los listeners y lo fijo de la pantalla. main.js lo llama donde estaba este código.
+// Los listeners y lo fijo de la pantalla. S46: se llama al cargar este módulo (vistas/perezosas.js), la primera
+// vez que se abre Ajustes, Despacho o Auditoría, o cuando el navegador queda libre.
 export const montarMas = () => {
   $('pieCfg').innerHTML = `<b>Qué es "valor de referencia".</b> Es el número que sale medido de las
     campañas cargadas — no una suposición. Si lo cambias, el campo queda marcado en amarillo para que
@@ -736,8 +691,6 @@ export const montarMas = () => {
     <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
     <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
     navegador — no hay archivos de audio — y también se recuerda acá.`;
-  registrar('sesion');
-  iniciarActividad();
   document.body.addEventListener('click', e => {
     const b = e.target.closest('[data-quitaeq]');
     if (!b) return;

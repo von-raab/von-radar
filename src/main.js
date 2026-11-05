@@ -14,7 +14,7 @@ import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
-import { montarAcciones } from './ui/acciones.js';
+import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
@@ -25,8 +25,8 @@ import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.j
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer, todasCampanas, esAdmin, reemplazarDatos } from './estado.js';
-import { registrar, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
+  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, invalidarFitER } from './estado.js';
+import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos } from './datos/memoria.js';
 import { montarVivo, vivoPendiente, avisosRecientes, suscripcionVivo } from './vistas/vivo.js';
@@ -36,20 +36,13 @@ import { abrir, fichaAbierta, cerrarFicha, montarFicha } from './vistas/ficha.js
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
 import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
-import { EST_ST, NFO, teoriaHTML, zDe,
-  pintarEst, montarEstadistica } from './vistas/estadistica.js';
-import { repCampana, repCartera, repCostos, tabla, montarReportes, repintarReporte } from './vistas/reportes.js';
-import { pintarCfg, gloPintar, pintarDesp, pintarAudit, despTabla, abrirExportar, abrirImportar, expPaquete,
-  expTexto, expArchivo, expResumen, montarMas } from './vistas/mas.js';
-import { pintarEficiencia } from './vistas/eficiencia.js';
-import { GRAF_N, grafico, engancharGraficos } from './ui/graficos.js';
-import { PREG, tutAbrir, montarKalai } from './vistas/kalai.js';
+import { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PEREZOSAS } from './vistas/perezosas.js';
+import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
+import { KAL_CARA } from './ui/kal-cara.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
   scVerPropuesta, scGuardarYa, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
-import { A_ID, ER_BASE, erBase, erPercentil, invalidarCachesER, aRellenarRedes, aInforme, abrirAudiencia,
-  montarAudiencia } from './vistas/audiencia.js';
 
 /* ================= LAS VISTAS DE vistas/ =================
    Cada una engancha sus listeners y pinta lo fijo en su montar…(), igual que el sonido (en
@@ -70,27 +63,26 @@ montarAltaEditor();
 montarCampanas();
 montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
 
-/* ================= AUDIENCIA ================= */
-montarAudiencia();
-
-
 /* ================= HOME ================= */
 montarHome();
 
 
-/* ================= ESTADÍSTICA ================= */
-montarEstadistica();
-
 /* ================= SCOUTING ================= */
 montarScouting();
 
-/* ================= REPORTES ================= */
-montarReportes();
+/* ================= LAS VISTAS QUE CARGAN APARTE (S46) =================
+   Audiencia, Estadística, Reportes, Más (Ajustes, Despacho, Auditoría), Eficiencia y Kal.AI no vienen con este
+   archivo: irA pide su módulo la primera vez (vistas/perezosas.js) y ahí se monta. Lo que montarMas hacía al
+   arrancar y no es de la pantalla (la sesión de actividad) se queda acá, en el mismo lugar. */
+registrar('sesion');
+iniciarActividad();
+// Los "?" ([data-nfo]) abren la explicación de Estadística (abrirNfo), también los del Home.
+document.body.addEventListener('click', e => {
+  const n = e.target.closest('[data-nfo]');
+  if (n) { e.stopPropagation(); cargarVista('est').then(m => m.abrirNfo(n.dataset.nfo)); }
+});
 
-/* ================= MÁS ================= */
-montarMas();
-
-/* Las poses de Kal.AI (KAL) viven en src/ui/kal.js. */
+/* Las poses de Kal.AI (KAL) viven en src/ui/kal.js y llegan con Kal.AI; la carita del botón, en ui/kal-cara.js. */
 
 /* ---------- los números grandes suben en vez de aparecer ---------- */
 // Medio segundo, una sola vez por render. Solo si el valor es numérico y no hay reduced-motion.
@@ -118,46 +110,83 @@ const animarNumeros = cont => {
 };
 
 /* ================= NAVEGACIÓN ================= */
-let navegando = false;
-let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
-let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
-const irA = async (v, quien) => {
-  if (navegando) return;
-  navegando = true;
-  vistaActual = v;
-  try {
-  // Cambiar de pestaña no carga nada: el dato ya está en memoria. Antes había un loader de 0,9 a
-  // 1,5 s por cambio, y con cinco personas navegando todo el día eran minutos de espera diarios.
-  const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
-    ['camp','navCamps','vCamp'],['campana','navCamps','vCampana'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
-    ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
-    ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
-    ['efic','navMas','vEfic']];   // S33: Eficiencia (solo admin, solo en B)
+// Cambiar de pestaña no carga nada: el dato ya está en memoria. Antes había un loader de 0,9 a
+// 1,5 s por cambio, y con cinco personas navegando todo el día eran minutos de espera diarios.
+const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
+  ['camp','navCamps','vCamp'],['campana','navCamps','vCampana'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
+  ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
+  ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
+  ['efic','navMas','vEfic']];   // S33: Eficiencia (solo admin, solo en B)
+const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   ['navHome','navCamps','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
     $(nb).setAttribute('aria-selected', String(mio));
   });
-
   $('bLista').classList.toggle('oculto', v !== 'busca');
   $('masw').classList.toggle('oculto', v !== 'busca');
   window.scrollTo({top:0, behavior:'instant'});
+};
+// S46: qué módulo de vistas/cargadores.js necesita cada vista. Las que no están vienen con este archivo.
+const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic' };
+// La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
+// (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
+const traerVista = async v => {
+  const nombre = VISTA_MODULO[v];
+  if (!nombre || vistaCargada(nombre)) return true;
+  mostrarVista(v);
+  const cont = $(VISTAS.find(x => x[0] === v)[2]);
+  cont.querySelector(':scope > .vista-cargando')?.remove();
+  const esq = esB() ? document.createElement('div') : null;
+  if (esq) {
+    esq.className = 'vista-cargando';
+    esq.innerHTML = esqueleto('Cargando la vista…', [72, 48, 64, 40].map(a => `<div class="esq-linea">${barra(a + '%', 14)}</div>`).join(''));
+    cont.prepend(esq);
+  }
+  try {
+    await cargarVista(nombre);
+    esq?.remove();
+    return true;
+  } catch (err) {
+    console.error('No se pudo cargar la vista', v, err);
+    if (esq) esq.innerHTML = errorBloque({ que: 'esta pantalla', clave: 'vista-' + nombre, accion: 'vista-reintentar' });
+    return false;
+  }
+};
+acciones({ 'vista-reintentar': () => irA(vistaActual) });
+let navegando = false;
+let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
+let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
+const irA = async (v, quien) => {
+  if (navegando) return;
+  // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
+  // ir a otra: si cuando llega ya se está en otra vista, no se pinta. Con el código ya cargado, todo sigue igual
+  // que antes, sin esperar nada.
+  if (VISTA_MODULO[v] && !vistaCargada(VISTA_MODULO[v])) {
+    vistaActual = v;
+    if (!await traerVista(v) || vistaActual !== v || navegando) return;
+  }
+  const mod = VISTA_MODULO[v] ? vistaCargada(VISTA_MODULO[v]) : null;
+  navegando = true;
+  vistaActual = v;
+  try {
+  mostrarVista(v);
   if (v === 'home')  pintarHome();
   if (v === 'camps') pintarCamps();
   if (v === 'camp')  { pintarSug(); pintarSel(); }
   if (v === 'campana') pintarCampana();
-  if (v === 'est')   pintarEst();
-  if (v === 'rep')   repintarReporte();   // S39: el último reporte, con los botones de B o sin ellos
-  if (v === 'cfg')   { pintarCfg(); gloPintar(); }
-  if (v === 'desp')  pintarDesp();
-  if (v === 'audit') pintarAudit();
-  if (v === 'efic')  pintarEficiencia();
+  if (v === 'est')   mod.pintarEst();
+  if (v === 'rep')   mod.repintarReporte();   // S39: el último reporte, con los botones de B o sin ellos
+  if (v === 'cfg')   { mod.pintarCfg(); mod.gloPintar(); }
+  if (v === 'desp')  mod.pintarDesp();
+  if (v === 'audit') mod.pintarAudit();
+  if (v === 'efic')  mod.pintarEficiencia();
   if (v === 'scout') pintarScout();
   if (!silencioso) registrar('vista', {vista: v});
   const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
   if (cont) setTimeout(() => animarNumeros(cont), 60);
   if (v === 'aud') {
-    abrirAudiencia(quien);
+    mod.abrirAudiencia(quien);
   }
   } catch (err) { console.error('Error al abrir la vista', v, err); }
   finally { navegando = false; }
@@ -194,7 +223,9 @@ const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } =
   reemplazarDatos(nuevos, new Set(abierta ? [abierta] : []));
   P.forEach(aplicarEdit);
   scFundir();
-  invalidarCachesER();
+  // S46: los cachés de Audiencia solo existen si ya se abrió; los de Estadística se botan solos (versionP).
+  invalidarFitER();
+  vistaCargada('aud')?.invalidarCachesER();
   if (repintar) await repintarVista({ registrarVista });
   document.dispatchEvent(new CustomEvent('radar:datos'));
 };
@@ -251,8 +282,8 @@ $('navAud').onclick   = navSfx(() => irA('aud'));
 // el menú "Más" agrupa lo secundario y las preferencias
 const cerrarMas = () => { $('menuMas').classList.remove('on');
   $('navMas').setAttribute('aria-expanded','false'); };
-$('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirExportar(); };
-$('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); abrirImportar(); };
+$('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirExportar()); };
+$('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
 $('quien').onclick = e => { e.stopPropagation(); if (!$('menuMas').classList.contains('on')) $('navMas').click(); };
 $('navMas').onclick = e => { e.stopPropagation();
   const on = !$('menuMas').classList.contains('on');
@@ -296,8 +327,13 @@ const pintarIntroModo = () => { const e = $('introVal');
   if (e) e.textContent = INTRO_LBL[INTRO_MODO] || INTRO_LBL.dia; };
 
 /* ================= KAL.AI ================= */
-montarKalai();
-$('bTutM').onclick = e => { e.stopPropagation(); cerrarMas(); tutAbrir('recorrido'); };
+// S46: Kal.AI (vistas/kalai.js y sus poses) llega recién al abrirlo. Acá quedan el botón de la barra y su carita.
+const abrirKal = modo => cargarVista('kalai').then(m => m.tutAbrir(modo));
+$('bTut').onclick = () => abrirKal('pregunta');
+$('bTut').querySelector('.pt').style.backgroundImage = `url("${KAL_CARA}")`;
+$('bTut').querySelector('.pt').style.backgroundPosition = '50% 46%';
+$('bTut').querySelector('.pt').style.backgroundSize = '100%';
+$('bTutM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirKal('recorrido'); };
 $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); };
 $('bIntroModo').onclick = e => {
   e.stopPropagation();
@@ -390,6 +426,12 @@ const salirIntro = (() => { let hecho = false; return () => {
   $('vHome').dataset.visto = '1'; pintarHome();
 })();
 
+// S46: con el Home pintado, las vistas más usadas se piden cuando el navegador queda libre (Kal.AI y Reportes
+// no: esperan a que alguien las abra). En el build de test ya vienen en este archivo (cargadores-test.js) y se
+// montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
+if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
+else precargarEnReposo(['est', 'aud', 'mas']);
+
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
 // directo, así que ve las variables de este módulo y lo que importa de estado.js, vistas/,
 // calculo/ y ui/ (P, CFG, abrir, tramoDe, esc…); con minify: false el bundler no les cambia el
@@ -398,13 +440,11 @@ const salirIntro = (() => { let hecho = false; return () => {
 // __radar ni eval(. Ver "Cómo probar" en CLAUDE.md.
 // Lo que usan los E2E y nadie más en este módulo también se importa, y se nombra en la línea de
 // abajo para que ESLint no lo cuente como sin usar. En producción desaparece igual.
-if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo, manAPersona, guardadosPendientes, scGuardarYa,
-  prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, erDesdePct, A_ID,
-  ER_BASE, erBase, erPercentil, aRellenarRedes, aInforme, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto,
-  scAlcance, scProponer, scPintar, scVerPropuesta, EST_ST, GRAF_N, NFO, grafico, engancharGraficos,
-  teoriaHTML, zDe, tabla, repCartera, repCostos, repCampana, despTabla, expPaquete,
-  expTexto, expArchivo, expResumen, pintarCfg, SEL, proyectar, PREG, urlSegura, sinAc, pf, p0, clp, tramoDe,
-  ER_BINS, erBin, percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER,
-  alcEsp, cpsLeer, abrir, invalidarCachesER, cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos,
-  suscripcionVivo, vivoPendiente, avisosRecientes];
+if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo,
+  manAPersona, guardadosPendientes, scGuardarYa, prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS,
+  aplicarEdit, abrirEditor, erDesdePct, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance,
+  scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, clp, tramoDe, ER_BINS, erBin,
+  percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
+  cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, suscripcionVivo, vivoPendiente,
+  avisosRecientes, vistasPedidas];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

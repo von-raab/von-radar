@@ -365,7 +365,7 @@ export const NFO = {
         contacto. Los envíos se juntan cada 30 segundos y al dejar la pestaña.</p></div>`
   })
 };
-const abrirNfo = tipo => {
+export const abrirNfo = tipo => {
   if (!NFO[tipo]) return;
   const D = NFO[tipo]();
   if (!D) return;
@@ -650,10 +650,7 @@ export const montarEstadistica = () => {
   });
   $('nfow').addEventListener('click', e => { if (e.target.id === 'nfow') cerrarNfo(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('nfow').classList.contains('on')) cerrarNfo(); });
-  document.body.addEventListener('click', e => {
-    const n = e.target.closest('[data-nfo]');
-    if (n) { e.stopPropagation(); abrirNfo(n.dataset.nfo); }
-  });
+  // S46: el clic en un "?" ([data-nfo], también en el Home) lo escucha main.js, que carga este módulo y llama a abrirNfo.
   ['eVar','eRed','eTramo','eSeg','ePz','eCosto','eConf'].forEach(id =>
     $(id).addEventListener('input', pintarEstPronto));
   pintarVars();
