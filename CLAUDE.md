@@ -197,13 +197,25 @@ comentario de sección**, nunca solo por número de línea.
     Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona", fijo, con el botón `.aviso-accion` "Actualizar". Lo puro en
     `calculo/vivo.js`. `campana_creadores` y `campana_pasos` suman `updated_by` (firmado por la base). E2E:
     `pruebas/s47-cambios-en-vivo.spec.mjs` (la CI levanta Realtime en el Supabase local).
+  - **Panel por cliente en B (S58):** `#navClientes` ("Clientes", en la barra lateral solo en B; en A `hidden` y
+    `irA('clientes')` manda al Home) y en la paleta. `#vClientes` lo pinta `vistas/clientes.js` (carga aparte, clave
+    `clientes` en `cargadores.js`): la lista de clientes del período y, al abrir uno, seis cifras con el cambio frente
+    al período anterior, el EMV por mes (una serie, columnas en `--cl-serie`, validado con la skill dataviz), los
+    mejores creadores (abren la ficha), la tabla de campañas (abre `abrirCampanaVista`) y Exportar a Excel
+    (write-excel-file + `descargar`). Lo puro en `calculo/clientes.js`: `claveCliente` (sin mayúsculas, acentos ni
+    espacios de más; el nombre que se muestra es la forma más frecuente, "Sin cliente" si está vacío), `rangoCliente`
+    (`todo`, `12m`, `anio`, `90d` y su período anterior), `resumenCliente` y `panelClientes`. Las cifras de cada
+    campaña son las de `cifrasDeCampana` (las mismas que la lista de Campañas); el ER medio, el de las piezas de esas
+    campañas, para lo que el adaptador deja `cid` (la campaña) en cada `top_posts`. Solo campañas tipo `campana`; una
+    campaña entra al período por su fecha de inicio. Estilos en `estilos/b/clientes.css`. E2E:
+    `pruebas/s58-panel-clientes.spec.mjs`.
 
 ## Vistas que cargan aparte (S46)
 
 Para que al entrar se baje y se ejecute poco, `main.js` trae solo lo que necesitan el Home y lo que se usa desde él
 (Creadores, la ficha, el duelo, Campañas, la campaña, Scouting, las alertas…). Kal.AI (con las poses, ~750 KB),
 Estadística, Audiencia, Reportes (con `exportar-google.js`; pptxgenjs y write-excel-file siguen esperando al botón),
-Más (Ajustes, Despacho, Auditoría, glosario, exportar/importar) y Eficiencia van cada una en su archivo:
+Más (Ajustes, Despacho, Auditoría, glosario, exportar/importar), Eficiencia y Clientes (S58) van cada una en su archivo:
 
 - `irA(v)` mira `VISTA_MODULO` (`main.js`). La primera vez muestra la vista y, en B, un esqueleto (`.vista-cargando`,
   S44) mientras llega; si no llega, en B queda el error con "Reintentar" (`vista-reintentar`). Con el código ya
@@ -367,7 +379,7 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - Antes de abrir el PR: `npm test`, `npm run lint` y `npx vitest run` en verde, y la consola del navegador sin
   errores al recorrer las 8 vistas. La CI (`.github/workflows/ci.yml`) corre lo mismo en cada PR y en `main`, y
   tiene que quedar en verde para mergear.
-- **Plan vigente:** `docs/PRD-v2-1-opcion-b.md` (S40–S52, mejoras de B). Antes: `docs/PRD-v2-opcion-b.md`, con los slices S30–S39 (la v2 del Radar, solo en la versión B de la
+- **Plan vigente:** `docs/PRD-v3-tipo-lefty.md` (S53–S58, lo que faltaba frente a Lefty). Antes: `docs/PRD-v2-1-opcion-b.md` (S40–S52, mejoras de B) y `docs/PRD-v2-opcion-b.md`, con los slices S30–S39 (la v2 del Radar, solo en la versión B de la
   prueba A/B). Cerrados: fase 1 (`docs/PRD-correccion-bugs.md`, S0–S8) y fase 2
   (`docs/PRD-fase2-solido-seguro-supabase.md`, S9–S24).
 - Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.

@@ -79,6 +79,18 @@ describe('adaptar: las personas', () => {
     });
     expect(ps[0].hist.map(h => [h.cid, h.c, h.estado ?? null])).toEqual([['c-nav-1', 'Navidad', 'publico'], ['c-nav-2', 'Navidad', null]]);
   });
+
+  test('S58: cada pieza guarda el id de su campaña (`cid`), para sumarla al cliente de esa campaña', () => {
+    const { personas: ps } = adaptar({
+      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
+        nicho: null, origen: 'manual', extra: {} }],
+      cuentas: [], contactos: [], despachos: [], config_equipo: [], campana_creadores: [],
+      campanas: [{ id: 'c-1', nombre: 'Uno', tipo: 'campana', cliente: 'Cliente X', origen: 'import', extra: {} }],
+      piezas: [{ id: 1, persona_id: 'x:1', campana_id: 'c-1', red: 'INSTA', er: '0.05', extra: {} },
+        { id: 2, persona_id: 'x:1', campana_id: null, red: 'INSTA', er: null, extra: {} }],
+    });
+    expect(ps[0].top_posts.map(t => t.cid)).toEqual(['c-1', null]);
+  });
 });
 
 describe('adaptar: meta', () => {

@@ -69,6 +69,7 @@ const piezaDe = t => ({
   tipo: t.tipo ?? null, network: t.red ?? null, fecha: t.fecha ?? null, link: t.link ?? null,
   impresiones: num(t.impresiones), reach: num(t.alcance), likes: num(t.likes), comentarios: num(t.comentarios),
   shares: num(t.compartidos), er: num(t.er), emv_clp: num(t.emv),
+  cid: t.campana_id ?? null,   // S58: la campaña de la pieza (el panel de Clientes la suma a su cliente)
 });
 
 const campanaDe = c => ({
