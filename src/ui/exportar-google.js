@@ -9,6 +9,9 @@
 // La descarga va por un blob: URL, que la CSP de S22 permite; ningún recurso sale a otro dominio.
 import { RED } from './redes.js';
 import { columnasSheet, filasSheet, laminas, nombreArchivo } from '../calculo/exportar-reporte.js';
+// S46: descargar vive aparte, para que Creadores (Exportar a Excel) no arrastre este módulo al entrar.
+import { descargar } from './descargar.js';
+export { descargar };
 
 /** Los dos botones, solo en B (reportes.js los pinta con esB()). */
 export const botonesGoogle = () => `
@@ -51,18 +54,6 @@ export const leerDoc = doc => {
       filas: [...table.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(textoCelda)) };
   }
   return out;
-};
-
-/** Descarga un blob con ese nombre (un <a download> a un blob: URL, que la CSP permite). */
-export const descargar = (blob, nombre) => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = nombre;
-  a.hidden = true;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 };
 
 /** El .xlsx del reporte (Google Sheets lo abre tal cual). */

@@ -27,8 +27,8 @@ import { pasosIniciales, cifrasDeCampana } from '../calculo/seguimiento.js';
 import { guardando, conPausa } from '../ui/guardado.js';
 import { ciudadesTop } from './creadores.js';
 import { abrirAlta, abrirEditor, persDe } from './alta-editor.js';
-import { formCalc } from './mas.js';
-import { repCampana } from './reportes.js';
+import { formCalc } from './formulas.js';
+import { cargarVista } from './perezosas.js';
 import { pintarCalendarioCamps, sumarPasos } from './alertas.js';
 import { ponerEnMarcha, abrirCampanaVista, ARMADAS } from './campana.js';
 
@@ -638,7 +638,7 @@ export const pintarCamps = () => {
     const c = todas.find(x => x.id === el.dataset.camp);
     // S38 (B): una campaña se abre en su vista tipo Lefty; en A, la que tiene resultados abre su reporte
     if (esB() && c && c.tipo === 'campana') { sfx('nav'); abrirCampanaVista(c.id); return; }
-    if (c && c.tipo === 'campana' && c.piezas) { irA('rep'); setTimeout(() => repCampana(c.id), 60); }
+    if (c && c.tipo === 'campana' && c.piezas) { irA('rep'); setTimeout(() => cargarVista('rep').then(m => m.repCampana(c.id)), 60); }
     else irA('busca');
   });
   $('pieCamps').innerHTML = PIE_CAMPS + (esB()
