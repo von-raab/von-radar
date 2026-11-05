@@ -210,8 +210,8 @@ cuentas las crea un admin. En el dashboard del proyecto `von-radar`:
    - **Allow new users to sign up:** **desactivado**. Así nadie se crea una cuenta solo, ni desde la app ni por la API.
    - **Anonymous sign-ins:** desactivados. **Google** y los demás proveedores: desactivados.
 2. **Authentication → Sign In / Providers → Email** (o **Auth → Password security**, según la versión del dashboard):
-   - **Minimum password length:** `10`.
-   - **Password requirements:** *Lowercase, uppercase letters and digits* (o la opción con símbolos, más estricta).
+   - **Minimum password length:** `6` (S59: el mínimo de Supabase; decisión del equipo, herramienta interna).
+   - **Password requirements:** *No required characters* (sin mayúsculas, dígitos ni símbolos obligatorios).
    - **Prevent use of leaked passwords** (protección contra contraseñas filtradas, contra HaveIBeenPwned): actívala.
      Requiere el plan **Pro** o superior; si el proyecto está en Free, queda pendiente hasta subir de plan.
 3. **Authentication → Rate Limits:** deja los valores por defecto (limitan los intentos de inicio de sesión por IP).
@@ -240,13 +240,19 @@ fila, pero mientras tanto ve "No tienes acceso").
    ```
 
    El correo tiene que ser `@vonraab.com` (la tabla lo exige). El rol es `equipo` o `admin`.
-2. **Authentication → Users → Add user → Create new user:** el mismo correo y una **contraseña temporal** (10 o más,
-   con minúsculas, mayúsculas y números), con **Auto Confirm User** marcado. Pásale la contraseña por un canal
+2. **Authentication → Users → Add user → Create new user:** el mismo correo y una **contraseña temporal** (6 o más),
+   con **Auto Confirm User** marcado. Pásale la contraseña por un canal
    privado (nunca por un issue, un PR ni un chat compartido).
 3. La persona entra al Radar y cambia la contraseña con **¿Olvidaste tu contraseña?** (le llega un enlace por correo y
    elige una nueva). Desde ahí el admin repite los pasos 1 y 2 para el resto del equipo.
 
-Para sacar a alguien: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
+**Desde S59** un admin hace los pasos 1 y 2 (y cambiar la clave o el rol, o eliminar a alguien) desde el Radar, en
+la versión B: **Ajustes → Usuarios**. Por detrás llama a la Edge Function `admin-usuarios`
+(`supabase/functions/admin-usuarios/`), que exige la sesión de un admin y usa la clave secreta que Supabase le inyecta.
+Se despliega una vez con `npx supabase functions deploy admin-usuarios --project-ref <ref>` (toma `verify_jwt = false`
+de `config.toml`: la función valida la sesión ella misma).
+
+Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.
 
 El correo de recuperación sale del SMTP de Supabase, que en el plan Free manda pocos correos por hora; para el equipo

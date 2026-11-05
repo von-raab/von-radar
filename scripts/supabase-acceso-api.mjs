@@ -43,7 +43,7 @@ const pedir = async (ruta, { metodo = 'GET', token = ANON, apikey = ANON, cuerpo
 };
 const comoServicio = { token: SECRETA, apikey: SECRETA };
 
-// Cumple la política (10 o más, con minúsculas, mayúsculas y dígitos).
+// Cumple la política (S59: 6 o más, sin caracteres obligatorios).
 const clave = () => `Prueba-${randomBytes(9).toString('hex')}X9`;
 const registrar = (email) => pedir('/auth/v1/signup', { metodo: 'POST', cuerpo: { email, password: clave() } });
 // Lo que hace un admin en el dashboard (Authentication → Add user): la API admin con la clave secreta.
@@ -105,12 +105,12 @@ ok(r.ok && token && r.datos?.user?.id === userId, 'login: el miembro entra con s
 r = await pedir(`/rest/v1/miembros?email=eq.${encodeURIComponent(MIEMBRO)}&select=user_id`, comoServicio);
 ok(r.ok && r.datos?.[0]?.user_id === userId, 'cuenta: miembros.user_id queda vinculado al crearla');
 
-// La política de contraseñas, al cambiarla (lo mismo que pide la pantalla de contraseña nueva).
-for (const [corta, desc] of [['Corta1abc', 'de menos de 10 caracteres'], ['sinmayusculas123', 'sin mayúsculas'],
-  ['SinDigitosAqui', 'sin dígitos']]) {
-  r = await pedir('/auth/v1/user', { metodo: 'PUT', token, cuerpo: { password: corta } });
-  ok(!r.ok, `contraseña: rechaza una ${desc}`, `status ${r.status}`);
-}
+// La política de contraseñas, al cambiarla (lo mismo que pide la pantalla de contraseña nueva). S59: solo el largo,
+// 6 como mínimo (el mínimo de Supabase), sin mayúsculas, dígitos ni símbolos obligatorios.
+r = await pedir('/auth/v1/user', { metodo: 'PUT', token, cuerpo: { password: 'corta' } });
+ok(!r.ok, 'contraseña: rechaza una de menos de 6 caracteres', `status ${r.status}`);
+r = await pedir('/auth/v1/user', { metodo: 'PUT', token, cuerpo: { password: 'solominusculas' } });
+ok(r.ok, 'contraseña: acepta una de 6 o más solo con minúsculas', `status ${r.status}`);
 
 // ---------------------------------------------------------------------------------------
 // 2. Data API

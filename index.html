@@ -46,9 +46,9 @@
 
     <form id="accNueva" class="accp" novalidate hidden>
       <h1>Contraseña nueva</h1>
-      <p>10 caracteres o más, con minúsculas, mayúsculas y números.</p>
-      <label>Contraseña nueva<input id="accNuevaClave" type="password" autocomplete="new-password" minlength="10" required></label>
-      <label>Repítela<input id="accNuevaRepite" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p>6 caracteres o más.</p>
+      <label>Contraseña nueva<input id="accNuevaClave" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label>Repítela<input id="accNuevaRepite" type="password" autocomplete="new-password" minlength="6" required></label>
       <p class="accmsg" id="accNuevaMsg" role="alert" hidden></p>
       <button class="pbtn" id="accNuevaBtn" type="submit">Guardar y entrar</button>
     </form>
@@ -751,6 +751,8 @@
       los reportes y la estadística al instante.</p>
   </div></div>
   <div id="cfgSalida"></div>
+  <!-- Solo en B y solo para un admin (S59): crear usuarios, cambiar su clave o su rol y eliminarlos (vistas/usuarios.js). -->
+  <section class="campana usr" id="cfgUsuarios" aria-labelledby="usrTit" hidden></section>
 
   <div class="campana" style="margin-top:26px">
     <div class="chead"><h4>Glosario: cómo se calcula cada métrica</h4></div>

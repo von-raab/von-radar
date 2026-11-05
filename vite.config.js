@@ -68,6 +68,6 @@ export default defineConfig(({ mode }) => ({
   // su puente de pruebas es un eval, justo lo que la CSP prohíbe. El E2E de la CSP es pruebas/s22-csp.spec.mjs.
   preview: mode === 'test' ? {}
     : { headers: cabecerasDePreview(leerVercel(), loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL) },
-  // Vitest: los tests unitarios de src/, los del importador (S17) y los de scripts/ (S22). Los E2E de pruebas/ son de Playwright.
-  test: { include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js'] },
+  // Vitest: los tests unitarios de src/, los del importador (S17), los de scripts/ (S22) y los de las Edge Functions (S59). Los E2E de pruebas/ son de Playwright.
+  test: { include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js', 'supabase/functions/**/*.test.js'] },
 }));

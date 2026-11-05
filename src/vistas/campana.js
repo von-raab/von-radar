@@ -29,6 +29,8 @@ import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { cifrasConPiezas } from '../calculo/piezas.js';
 import { publicacionesHTML, montarPublicaciones, releerPiezas } from './publicaciones.js';
+import { respuestaFormulario, textoRespuesta } from '../calculo/formulario.js';
+import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreador } from './formulario-creador.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -72,6 +74,15 @@ const cifrasHTML = filas => {
     + celda('EMV', k.emv ? clpk(k.emv) : raya);
 };
 
+// S55: si el creador respondió el formulario (campana_creadores.extra.formulario, sin datos personales) y el botón
+// que abre "Enviar formulario" (formulario-creador.js), con el enlace y, si aceptó, sus datos de envío.
+const formularioCelda = (p, h) => {
+  const r = respuestaFormulario(h);
+  return `${r ? `<span class="cv-resp ${r.acepta ? 'si' : 'no'}" data-respondio="${r.acepta ? 'si' : 'no'}">${textoRespuesta(r)}</span>` : ''}
+    <button type="button" class="pbtn sec chico" data-accion="cv-form" data-id="${esc(p.id)}"
+      aria-label="${r ? 'Ver la respuesta' : 'Enviar formulario'} de ${esc(p.u)}">${r ? 'Ver respuesta' : 'Enviar formulario'}</button>`;
+};
+
 const filaHTML = ({ p, h }) => {
   const e = estadoDe(h);
   const redes = Array.isArray(h.redes_seguir) ? h.redes_seguir : [];
@@ -86,6 +97,7 @@ const filaHTML = ({ p, h }) => {
       : '<span class="cv-nada">—</span>'}</td>
     <td class="r">${h.imp ? nf(h.imp) : '<span class="cv-nada">—</span>'}</td>
     <td class="r">${h.emv ? clp(h.emv) : '<span class="cv-nada">—</span>'}</td>
+    <td class="cv-form">${formularioCelda(p, h)}</td>
   </tr>`;
 };
 
@@ -115,7 +127,7 @@ const tareasHTML = () => {
 /** Pinta la campaña a la vista (main.js lo llama al entrar a 'campana' y al cambiar A ↔ B). */
 export const pintarCampana = () => {
   const cuerpo = $('cvCuerpo');
-  if (!esB()) { cuerpo.innerHTML = ''; setTimeout(() => irA('camps'), 0); return; }
+  if (!esB()) { cuerpo.innerHTML = ''; cerrarFormularioCreador(); setTimeout(() => irA('camps'), 0); return; }
   const c = campanaActual();
   if (!c) {
     cuerpo.innerHTML = `<p class="cv-vacia">Esa campaña ya no está en la lista.
@@ -152,7 +164,7 @@ export const pintarCampana = () => {
       <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${filas.length} ${filas.length === 1 ? 'invitado' : 'invitados'}</span></div>
       ${filas.length ? `<div class="cv-tabla"><table class="htab cvt">
         <thead><tr><th>Creador</th><th>Estado</th><th>Piezas</th><th>Redes seguidas</th>
-          <th class="r">Impresiones</th><th class="r">EMV</th></tr></thead>
+          <th class="r">Impresiones</th><th class="r">EMV</th><th>Formulario</th></tr></thead>
         <tbody>${filas.map(filaHTML).join('')}</tbody></table></div>`
       : '<p class="cv-vacia">Esta campaña no tiene creadores invitados desde el Radar.</p>'}
     </section>
@@ -306,7 +318,12 @@ export const montarCampana = () => {
     volverEstado: async (pid, estado) => { const c = campanaActual(); return c ? ponerEstado(c, pid, estado) : null; },
     repintarCifras,
   });
+  montarFormularioCreador();
   acciones({
+    'cv-form': el => {
+      const c = campanaActual(); const f = c && creadoresDe(c).find(x => x.p.id === el.dataset.id);
+      if (f) void abrirFormularioCreador(c, f.p);
+    },
     'cv-volver': () => { sfx('nav'); irA('camps'); },
     'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: '✓ Copiadas', ms: 1700 }); },
     'cv-brief': el => { const b = ARMADAS.get(CV)?.brief; if (b) copiarBtn(el, b, { ok: '✓ Brief copiado', ms: 1700 }); },
