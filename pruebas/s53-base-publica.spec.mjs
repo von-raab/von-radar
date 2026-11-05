@@ -96,9 +96,10 @@ test('53.1 · desde B se crea el enlace de una propuesta; sin sesión, /p/lista/
     expect(await anon.locator('#acceso').count()).toBe(0);
     expect(await anon.evaluate(() => typeof window.__radar)).toBe('undefined');
     expect(pedidos.map(r => new URL(r.url()).pathname).filter(p => /\/assets\/main-/.test(p))).toEqual([]);
-    // solo la RPC pública; ninguna tabla
+    // solo las RPC públicas (S54: la lista pide lista_publica); ninguna tabla
+    await expect(anon.locator('#pubContenido .pl-cab')).toBeVisible();
     const rest = pedidos.map(r => new URL(r.url()).pathname).filter(p => p.startsWith('/rest/'));
-    expect(rest).toEqual(['/rest/v1/rpc/enlace_publico_estado']);
+    expect(rest).toEqual(['/rest/v1/rpc/enlace_publico_estado', '/rest/v1/rpc/lista_publica']);
     expect(await anon.evaluate(() => Object.keys(localStorage))).toEqual([]);
     expect(e2).toEqual([]);
     await ctx.close();
