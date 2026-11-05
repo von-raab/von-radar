@@ -44,7 +44,7 @@ export const pintarReporteFinal = () => {
   }
   const r = reporteDeCampana(c);
   cuerpo.innerHTML = `
-    <div class="rf-barra">
+    <div class="rf-acciones">
       <button type="button" class="cv-volver" data-accion="rf-volver">← ${esc(c.nombre)}</button>
       <div class="rf-acc" role="group" aria-label="Entregar el reporte">
         <button type="button" class="pbtn sec" data-accion="imprimir">Imprimir / PDF</button>

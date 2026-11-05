@@ -136,7 +136,7 @@ test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores c
     // la versión imprimible: solo el documento
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('header').first()).toBeHidden();
-    await expect(page.locator('#vRepFinal .rf-barra')).toBeHidden();
+    await expect(page.locator('#vRepFinal .rf-acciones')).toBeHidden();
     await expect(page.locator('#rfKpis')).toBeVisible();
     await page.emulateMedia({ media: 'screen' });
 
