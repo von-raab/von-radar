@@ -41,7 +41,8 @@ const pintar = el => {
         <button type="button" class="pbtn sec chico" data-accion="enlace-copiar">Copiar</button>
       </div>
       <p class="ep-nota">Cópialo ahora: por seguridad no se vuelve a mostrar. ${esc(s.nuevo.vence)}.</p>
-    </div>` : '<p class="ep-nota">Quien lo abra ve solo esto, sin entrar al Radar. Vence a los 30 días y se puede revocar.</p>'}
+    </div>` : `<p class="ep-nota">Quien lo abra ve solo esto, sin entrar al Radar. ${s.recurso.expiraEn
+      ? `Vence el ${esc(fechaCorta(s.recurso.expiraEn))}` : 'Vence a los 30 días'} y se puede revocar.</p>`}
     ${s.error ? `<p class="ep-error" role="alert">${esc(s.error)}</p>` : ''}
     ${filas.length ? `<ul class="ep-lista">${filas.map(f => `
       <li class="ep-item${f.activo ? '' : ' inactivo'}" data-enlace-id="${f.id}">
