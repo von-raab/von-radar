@@ -209,6 +209,18 @@ comentario de sección**, nunca solo por número de línea.
     campañas, para lo que el adaptador deja `cid` (la campaña) en cada `top_posts`. Solo campañas tipo `campana`; una
     campaña entra al período por su fecha de inicio. Estilos en `estilos/b/clientes.css`. E2E:
     `pruebas/s58-panel-clientes.spec.mjs`.
+  - **Usuarios del admin en B (S59):** en Ajustes, `#cfgUsuarios` (oculta en A y para quien no es admin) la pinta
+    `vistas/usuarios.js` (`pintarUsuarios`, la llama `pintarCfg`): crear un usuario (usuario sin @ → `@vonraab.com`,
+    clave con "Mostrar", nombre, rol), y en la lista rol, último acceso, Cambiar clave (editor en la fila), Hacer
+    admin / Pasar a equipo (con Deshacer) y Eliminar (confirmación en la fila). `datos/usuarios.js` llama a la **Edge
+    Function** `supabase/functions/admin-usuarios/` con `supabase.functions.invoke`: `index.ts` (Deno) solo arma el
+    cliente con la clave secreta que inyecta Supabase; la lógica está en `manejador.js` (exige JWT y rol admin en
+    `miembros`, no deja quitarse el rol ni eliminarse, ni dejar el sistema sin admins; nunca loguea claves) y
+    `repo.js`, y las reglas en `reglas.js` (las reexporta `calculo/usuarios.js`; Vitest las prueba ahí mismo).
+    `verify_jwt = false` en `config.toml` (la función valida el JWT con Auth). **Clave básica** por decisión del equipo:
+    6 o más, sin caracteres obligatorios (`config.toml`, dashboard, `CLAVE_MINIMA` de `datos/sesion.js`). La CI levanta
+    el edge runtime para los E2E. Se despliega con `npx supabase functions deploy admin-usuarios`. E2E:
+    `pruebas/s59-usuarios-admin.spec.mjs`.
 
 ## Vistas que cargan aparte (S46)
 

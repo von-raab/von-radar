@@ -1,0 +1,26 @@
+// S59: Edge Function `admin-usuarios` — un admin del Radar crea usuarios (usuario + clave), cambia su clave o su rol,
+// los elimina y ve la lista con el último acceso. POST JSON {accion: 'listar' | 'crear' | 'cambiar_clave' |
+// 'cambiar_rol' | 'eliminar', ...}. La lógica está en manejador.js (probada con Vitest) y reglas.js (compartida con B).
+//
+// verify_jwt = false (supabase/config.toml): la función valida el JWT ella misma con Auth (repo.usuarioDeToken), así
+// funciona con las claves nuevas y las de firma asimétrica. Después exige rol 'admin' en `miembros`.
+//
+// La clave secreta la inyecta Supabase (SUPABASE_SECRET_KEYS o, la de antes, SUPABASE_SERVICE_ROLE_KEY): nunca está en
+// el repo ni en el frontend. RADAR_ORIGENES (opcional, separados por coma) suma orígenes CORS a los de reglas.js.
+//
+// Desplegar (lo hace quien administra Supabase): npx supabase functions deploy admin-usuarios --project-ref <ref>
+import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+import { crearManejador } from './manejador.js';
+import { crearRepo } from './repo.js';
+
+const secretaNueva = (): string | undefined => {
+  try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')?.default; } catch { return undefined; }
+};
+const url = Deno.env.get('SUPABASE_URL') ?? '';
+const secreta = secretaNueva() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+if (!url || !secreta) console.error('admin-usuarios: faltan SUPABASE_URL o la clave secreta en el entorno');
+
+const admin = createClient(url, secreta, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+const origenesExtra = (Deno.env.get('RADAR_ORIGENES') || '').split(',').map((o) => o.trim()).filter(Boolean);
+
+Deno.serve(crearManejador({ repo: crearRepo(admin), origenesExtra }));

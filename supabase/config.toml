@@ -184,12 +184,13 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-# Radar: 10 como mínimo (PRD §4).
-minimum_password_length = 10
+# Radar (S59): 6, el mínimo que permite Supabase. Decisión del equipo: es una herramienta interna y la clave es
+# básica a propósito. La misma política está en el dashboard del proyecto real y en src/datos/sesion.js.
+minimum_password_length = 6
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-# Radar: minúsculas, mayúsculas y dígitos.
-password_requirements = "lower_upper_letters_digits"
+# Radar (S59): sin caracteres obligatorios (solo el largo).
+password_requirements = ""
 
 # Configure passkey sign-ins.
 # [auth.passkey]
@@ -407,6 +408,12 @@ deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+
+# S59: la gestión de usuarios del admin. verify_jwt = false porque la función valida el JWT ella misma con Auth y
+# después exige rol admin en `miembros` (ver supabase/functions/admin-usuarios/index.ts).
+[functions.admin-usuarios]
+enabled = true
+verify_jwt = false
 
 [analytics]
 enabled = true

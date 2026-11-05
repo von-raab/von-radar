@@ -26,6 +26,7 @@ import { cerrarDuelo } from './duelo.js';
 import { pintarHome } from './home.js';
 import { manAPersona } from './alta-editor.js';
 import { scPropuestas } from './scouting.js';
+import { pintarUsuarios } from './usuarios.js';
 
 // Cómo se muestra cada valor en Configuración. CFG y sus valores medidos están en estado.js.
 const CFG_META = {
@@ -50,6 +51,7 @@ const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.ke
 const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
 export const pintarCfg = () => {
+  pintarUsuarios();   // S59: la sección Usuarios (solo en B y solo admin; si no, queda oculta)
   const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
     ${Object.keys(CFG_DEF).map(k => {

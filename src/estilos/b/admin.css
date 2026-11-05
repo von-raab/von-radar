@@ -606,3 +606,67 @@
 @media (max-width:700px){
   :root[data-diseno="b"] .eferr td.msg{min-width:12rem}
 }
+
+/* ---------- Usuarios (S59, solo admin): crear usuarios y administrarlos, en Ajustes ----------
+   Una tarjeta más de Ajustes: el alta en una sola fila de campos (usuario con su @vonraab.com, clave con "Mostrar",
+   nombre y rol) y el botón amarillo; debajo, la tabla con el rol, el último acceso y las acciones de cada persona.
+   Eliminar se confirma en la misma fila, con el botón en rojo. */
+#cfgUsuarios[hidden]{display:none}
+:root[data-diseno="b"] #cfgUsuarios{margin-top:var(--b-gap)}
+:root[data-diseno="b"] #cfgUsuarios .usr-alta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,9rem) auto;
+  gap:12px 16px;align-items:end}
+:root[data-diseno="b"] #cfgUsuarios .usr-campo{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;
+  font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgUsuarios .usr-campo input,
+:root[data-diseno="b"] #cfgUsuarios .usr-campo select{width:100%;min-width:0;font-size:14px;color:var(--b-text)}
+/* el usuario con su dominio pegado a la derecha, dentro del mismo campo */
+:root[data-diseno="b"] #cfgUsuarios :is(.usr-con-sufijo,.usr-clave){position:relative;display:flex;align-items:center}
+:root[data-diseno="b"] #cfgUsuarios .usr-con-sufijo input{padding-right:112px}
+:root[data-diseno="b"] #cfgUsuarios .usr-sufijo{position:absolute;right:10px;font-size:13px;color:var(--b-faint);pointer-events:none}
+:root[data-diseno="b"] #cfgUsuarios .usr-clave input{padding-right:78px}
+:root[data-diseno="b"] #cfgUsuarios .usr-ver{position:absolute;right:4px;min-height:28px;padding:0 8px;border:0;
+  border-radius:var(--b-r-chip);background:transparent;color:var(--b-text);font-size:12.5px;font-weight:500;cursor:pointer;
+  text-decoration:underline;text-decoration-color:var(--b-control);text-underline-offset:3px}
+:root[data-diseno="b"] #cfgUsuarios .usr-ver:hover{text-decoration-color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-ver:focus-visible{outline:2px solid var(--b-text);outline-offset:0}
+:root[data-diseno="b"] #cfgUsuarios [aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cfgUsuarios #usrCrear{min-height:36px;white-space:nowrap}
+:root[data-diseno="b"] #cfgUsuarios .pbtn:disabled{opacity:.55;cursor:not-allowed}
+/* el aviso del formulario: el par pálido de cada estado */
+:root[data-diseno="b"] #cfgUsuarios .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
+  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgUsuarios .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] #cfgUsuarios .usr-msg .pbtn{margin-left:8px}
+/* la tabla */
+:root[data-diseno="b"] #usrLista{margin-top:20px}
+:root[data-diseno="b"] #cfgUsuarios table.usr-tabla{width:100%}
+:root[data-diseno="b"] #cfgUsuarios table.usr-tabla tbody tr{cursor:default}
+:root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{vertical-align:middle}
+:root[data-diseno="b"] #cfgUsuarios .usr-quien b{display:block;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-quien small{display:block;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgUsuarios .usr-yo{display:inline-block;margin-top:2px;font-size:12.5px;color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] #cfgUsuarios .usr-rol{font-size:13px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-rol[data-rol="admin"]{font-weight:600}
+:root[data-diseno="b"] #cfgUsuarios .usr-acceso{color:var(--b-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:right;white-space:nowrap}
+:root[data-diseno="b"] #cfgUsuarios .usr-acciones .pbtn + .pbtn{margin-left:6px}
+:root[data-diseno="b"] #cfgUsuarios .usr-confirma{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-peligro{background:var(--b-neg);border-color:var(--b-neg);color:#FFFFFF}
+:root[data-diseno="b"] #cfgUsuarios .usr-peligro:hover{background:var(--b-neg-ink);border-color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgUsuarios tr.usr-editor td{background:var(--b-raised)}
+:root[data-diseno="b"] #cfgUsuarios .usr-nueva{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+:root[data-diseno="b"] #cfgUsuarios .usr-nueva .usr-campo{flex:0 1 20rem}
+:root[data-diseno="b"] #cfgUsuarios .usr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:900px){
+  :root[data-diseno="b"] #cfgUsuarios .usr-alta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  :root[data-diseno="b"] #cfgUsuarios #usrCrear{grid-column:1 / -1;justify-self:start}
+}
+@media (max-width:560px){
+  :root[data-diseno="b"] #cfgUsuarios .usr-alta{grid-template-columns:minmax(0,1fr)}
+  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla thead{display:none}
+  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla :is(tbody,tr,td){display:block;width:auto}
+  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tr{padding:12px 0;border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{padding:2px 0;border:0}
+  :root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:left;white-space:normal;padding-top:8px!important}
+  :root[data-diseno="b"] #cfgUsuarios .usr-confirma{flex-wrap:wrap}
+}

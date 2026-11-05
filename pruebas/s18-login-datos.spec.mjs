@@ -222,21 +222,18 @@ test('el enlace de recuperación pide una contraseña nueva con la política y d
     + `&refresh_token=${s.refresh_token}&token_type=bearer&type=recovery`);
   await expect(page.locator('#accNueva')).toBeVisible();
 
-  await page.fill('#accNuevaClave', 'corta1A');
-  await page.fill('#accNuevaRepite', 'corta1A');
+  // S59: la política es solo el largo (6, el mínimo de Supabase), sin mayúsculas ni números obligatorios.
+  await page.fill('#accNuevaClave', 'corta');
+  await page.fill('#accNuevaRepite', 'corta');
   await page.click('#accNuevaBtn');
-  await expect(page.locator('#accNuevaMsg')).toContainText('10 caracteres como mínimo');
-  await page.fill('#accNuevaClave', 'sinmayusculas123');
-  await page.fill('#accNuevaRepite', 'sinmayusculas123');
-  await page.click('#accNuevaBtn');
-  await expect(page.locator('#accNuevaMsg')).toContainText('una mayúscula');
+  await expect(page.locator('#accNuevaMsg')).toContainText('6 caracteres como mínimo');
   expect(nueva).toBeNull();
 
-  await page.fill('#accNuevaClave', 'Nueva-Clave-2026');
-  await page.fill('#accNuevaRepite', 'Nueva-Clave-2026');
+  await page.fill('#accNuevaClave', 'nueva1');
+  await page.fill('#accNuevaRepite', 'nueva1');
   await page.click('#accNuevaBtn');
   await page.waitForSelector('#hKpis .hk');
-  expect(nueva).toBe('Nueva-Clave-2026');
+  expect(nueva).toBe('nueva1');
   expect(new URL(page.url()).hash).toBe('');
   expect(errores).toEqual([]);
 });
