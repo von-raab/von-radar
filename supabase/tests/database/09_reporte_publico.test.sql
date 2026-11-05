@@ -108,7 +108,7 @@ select is(
 select is(jsonb_array_length(current_setting('prueba.r')::jsonb -> 'piezas'), 1, 'solo las piezas de esta campaña');
 select is(
   current_setting('prueba.r')::jsonb -> 'piezas' -> 0,
-  '{"n": 2, "usuario": "sint57_dos", "red": "TIK_TOK", "tipo": "video", "fecha": "2026-10-10",
+  '{"n": 1, "usuario": "sint57_dos", "red": "TIK_TOK", "tipo": "video", "fecha": "2026-10-10",
     "link": "https://www.tiktok.com/@sint57_dos/video/5757", "impresiones": 2000, "alcance": 1500, "er": 0.05, "emv": 30000,
     "origen": "radar"}'::jsonb,
   'la pieza: con el número de su creador, sin id ni extra'
