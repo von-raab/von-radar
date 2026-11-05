@@ -137,3 +137,64 @@ test('en B, importar un CSV actualiza las cifras de las piezas registradas y dic
   expect(p.er).toBeGreaterThan(0);
   expect(errores).toEqual([]);
 });
+
+test('en B, una campaña con piezas registradas muestra las mismas cifras en su vista, en la lista de Campañas y en el panel de Clientes, sin recargar',
+  async ({ page }) => {
+  const errores = await abrirEnB(page);
+  const cliente = `Cliente S56 ${SUF}`;
+  await page.click('#navCamps');
+  await page.click('#bNueva');
+  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await page.fill('#cHasta', '2026-12-20');
+  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
+  await page.fill('#cNom', `Mismas cifras ${SUF}`);
+  await page.fill('#cCli', cliente);
+  await page.click('#bCrear');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await enRadar(page, () => guardadosPendientes());
+  const cod = (await page.textContent('#cvCod')).trim();
+
+  // una pieza registrada con impresiones: sube piezas, alcance y EMV
+  await page.fill('#cvLinks', `https://www.instagram.com/reel/S56m${SUF}/`);
+  await expect(page.locator('#cvPrev .cv-pz-prev li')).toHaveCount(1);
+  await page.click('#cvPzGuardar');
+  await expect(page.locator('#cvPiezas tbody tr')).toHaveCount(1);
+  const imp = page.locator('#cvPiezas tbody tr').first().locator('input[data-campo="impresiones"]');
+  await imp.fill('25.000');
+  await imp.press('Enter');
+  await enRadar(page, () => guardadosPendientes());
+
+  // lo que dice la fuente común (cifrasDeCampana), ya escrito como se muestra
+  const k = await enRadar(page, id => {
+    const x = cifrasDeCampana(P, todasCampanas().find(c => c.id === id));
+    return { piezas: x.piezas, piezasTxt: nf(x.piezas), alcance: x.alcance, alcanceTxt: kf(x.alcance), emv: x.emv, emvTxt: clpk(x.emv) };
+  }, cod);
+  expect(k.piezas).toBe(1);
+  expect(k.alcance).toBe(25000);
+  expect(k.emv).toBeGreaterThan(0);
+
+  // la vista de la campaña
+  await expect(cifra(page, 'Piezas')).toHaveText(new RegExp(`^${k.piezasTxt}`));
+  await expect(cifra(page, 'Alcance')).toHaveText(k.alcanceTxt);
+  await expect(cifra(page, 'EMV')).toHaveText(k.emvTxt);
+
+  // la lista de Campañas
+  await page.click('#navCamps');
+  const tarjeta = page.locator(`#cpsLista [data-camp="${cod}"]`);
+  await expect(tarjeta).toBeVisible();
+  for (const [txt, lbl] of [[k.piezasTxt, 'piezas'], [k.alcanceTxt, 'alcance'], [k.emvTxt, 'EMV']])
+    await expect(tarjeta.locator('div', { has: page.locator('span', { hasText: new RegExp(`^${lbl}$`) }) }).last().locator('b')).toHaveText(txt);
+
+  // el panel de Clientes: la fila de la campaña en su cliente
+  await page.click('#navClientes');
+  await page.locator('#vClientes .cl-per [data-per="todo"]').click();
+  const clave = await enRadar(page, n => claveCliente(n), cliente);
+  await page.locator(`#clLista tbody tr[data-clave="${clave}"]`).click();
+  const fila = page.locator(`#clCampanas tbody tr[data-id="${cod}"]`);
+  await expect(fila).toBeVisible();
+  const celdas = fila.locator('td');
+  await expect(celdas.nth(4)).toHaveText(k.piezasTxt);
+  await expect(celdas.nth(5)).toHaveText(k.alcanceTxt);
+  await expect(celdas.nth(6)).toHaveText(k.emvTxt);
+  expect(errores).toEqual([]);
+});

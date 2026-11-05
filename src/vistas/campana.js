@@ -18,7 +18,7 @@ import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana } from '../calculo/seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, todasCampanas } from '../estado.js';
@@ -28,7 +28,7 @@ import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { cifrasConPiezas } from '../calculo/piezas.js';
-import { publicacionesHTML, montarPublicaciones, piezasDeCampana, releerPiezas } from './publicaciones.js';
+import { publicacionesHTML, montarPublicaciones, releerPiezas } from './publicaciones.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -57,9 +57,10 @@ const cuentasLefty = c => creadoresDe(c).flatMap(({ p, h }) => {
 /* ---------- pintar ---------- */
 const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(x)}</span>`).join('') : `<span class="cv-nada">${vacio}</span>`;
 
-// S56: con las piezas registradas en "Publicaciones" sumadas (piezas, alcance y EMV)
+// S56: con las piezas registradas en "Publicaciones" sumadas (piezas, alcance y EMV), igual que cifrasDeCampana: la
+// lista de Campañas y el panel de Clientes dicen lo mismo (publicaciones.js deja las piezas en p.top_posts)
 const cifrasHTML = filas => {
-  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasDeCampana(CV));
+  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(P, CV));
   const celda = (lbl, val, extra = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b></div>`;
   const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
   return celda('Invitados', nf(k.invitados))

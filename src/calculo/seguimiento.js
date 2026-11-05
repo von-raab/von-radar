@@ -1,6 +1,7 @@
 // La campaña en marcha, tipo Lefty (S38, solo en B): en qué estado va cada creador invitado (invitado, aceptó,
 // publicó), las cifras de la campaña que salen de esos estados y las tareas a mano que nacen al ponerla en
 // marcha. Lógica pura: los creadores, las fechas y "hoy" llegan por parámetro.
+import { cifrasConPiezas } from './piezas.js';
 //
 // Cada creador de la campaña es una fila de campana_creadores; el adaptador la deja en p.hist con `act` (publicó,
 // según el export), `pub` (piezas), `imp`, `emv` y lo de `extra` (S37: redes_seguir, piezas_por_formato, canje;
@@ -95,11 +96,25 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
  * Las cifras de una campaña tal como las muestra su vista (S38) y, desde S40, también la lista de Campañas en B:
  * una sola fuente, los creadores de la campaña (campana_creadores en p.hist) con el estado que les puso el equipo.
  * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
- * se entera de los estados que se cambian a mano.
+ * se entera de los estados que se cambian a mano. Desde S56 suma las piezas registradas en el Radar (piezasRegistradas),
+ * así la lista, la vista y el panel de Clientes (S58) dicen lo mismo.
  * @param {readonly {u?: unknown, hist?: any[]}[]} personas
  * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
  */
-export const cifrasDeCampana = (personas, camp) => cifrasCampana(creadoresDeCampana(personas, camp).map(f => f.h));
+export const cifrasDeCampana = (personas, camp) => cifrasConPiezas(
+  cifrasCampana(creadoresDeCampana(personas, camp).map(f => f.h)), piezasRegistradas(personas, camp.id));
+
+/**
+ * S56: las piezas registradas en el Radar ("Publicaciones" de la campaña) que están en memoria: las de `p.top_posts`
+ * con esa campaña (`cid`) y `origen: 'radar'`. Las piezas del export no se cuentan: sus cifras ya vienen en
+ * campana_creadores (p.hist), y sumarlas las contaría dos veces.
+ * @param {readonly {id?: unknown, top_posts?: any[]}[]} personas
+ * @param {string} campId
+ * @returns {{persona_id: string, link: string | null, impresiones: number | null, emv: number | null}[]}
+ */
+export const piezasRegistradas = (personas, campId) => personas.flatMap(p => (p.top_posts || [])
+  .filter(t => t?.cid === campId && t.origen === 'radar')
+  .map(t => ({ persona_id: String(p.id), link: t.link ?? null, impresiones: t.impresiones ?? null, emv: t.emv_clp ?? null })));
 
 /**
  * Las piezas de un creador, dichas en corto: "1 Reel · 2 Story" con las piezas por formato (S37), o "3 piezas".

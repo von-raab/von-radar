@@ -25,7 +25,9 @@ import {
 import { leerPiezas, crearPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { fuenteActiva } from '../datos/fuentes/fuente.js';
 import { formCalc } from './formulas.js';
-import { CFG } from '../estado.js';
+import { CFG, P, PID } from '../estado.js';
+import { filasActuales } from '../datos/memoria.js';
+import { piezaDe } from '../datos/adaptador.js';
 
 /** Las piezas leídas por campaña: {estado: 'leyendo' | 'ok' | 'error', filas}. */
 const PZ = new Map();
@@ -44,6 +46,30 @@ let CTX;
 /** Las piezas ya leídas de una campaña (vacío mientras se leen). @param {string} cid */
 export const piezasDeCampana = cid => (PZ.get(cid)?.estado === 'ok' ? PZ.get(cid).filas : []);
 
+/**
+ * Deja en memoria las piezas de la campaña tal como están en la base: en `p.top_posts` de cada creador (de ahí salen
+ * las cifras de la lista de Campañas, de la vista y del panel de Clientes: cifrasDeCampana) y en las filas crudas de
+ * la carga (S47: si el estado se rearma desde ellas, las piezas siguen ahí). Así nada pide recargar.
+ * @param {string} cid
+ */
+const sincronizar = cid => {
+  if (PZ.get(cid)?.estado !== 'ok') return;
+  const filas = PZ.get(cid).filas;
+  const crudas = filasActuales();
+  if (crudas?.piezas) crudas.piezas = [...crudas.piezas.filter(f => f.campana_id !== cid), ...filas];
+  for (const p of P) {
+    if (!p.top_posts?.some(t => t.cid === cid)) continue;
+    p.top_posts = p.top_posts.filter(t => t.cid !== cid);   // vuelven abajo, como están en la base
+    if (!p.top_posts.length) delete p.top_posts;
+  }
+  for (const f of filas) {
+    const p = PID.get(f.persona_id) || P.find(x => Array.isArray(x.ids) && x.ids.includes(f.persona_id));
+    if (p) (p.top_posts ||= []).push(piezaDe(f));
+  }
+};
+/** Tras leer o cambiar piezas: la memoria al día y las cifras de la campaña repintadas. */
+const alCambiar = (cid = CTX.campana()?.id) => { if (cid) sincronizar(cid); CTX.repintarCifras(); };
+
 const leer = async cid => {
   const prev = PZ.get(cid);   // al releer, lo que ya se veía sigue a la vista
   PZ.set(cid, { estado: prev?.estado === 'ok' ? 'ok' : 'leyendo', filas: prev?.filas || [] });
@@ -53,7 +79,8 @@ const leer = async cid => {
   } catch {
     PZ.set(cid, { estado: 'error', filas: PZ.get(cid)?.filas || [] });
   }
-  if (CTX?.campana()?.id === cid) { repintarTabla(); CTX.repintarCifras(); }
+  sincronizar(cid);
+  if (CTX?.campana()?.id === cid) { repintarTabla(); alCambiar(); }
 };
 
 const linkCorto = l => l.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -213,7 +240,7 @@ const guardarPegado = async () => {
   PEGADO.delete(c.id);
   if ($('cvLinks')) /** @type {HTMLTextAreaElement} */ ($('cvLinks')).value = '';
   $('cvPrev').innerHTML = '';
-  repintarTabla(); CTX.repintarCifras();
+  repintarTabla(); alCambiar();
   sfx('listo');
   // la primera pieza de un creador lo deja en "Publicó"
   const cambiados = [];
@@ -230,7 +257,8 @@ const guardarPegado = async () => {
     const ids = new Set(nuevas.map(f => f.id));
     const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
     for (const [pid, antes] of cambiados) await CTX.volverEstado(pid, antes);
-    if (CTX.campana()?.id === c.id) { repintarTabla(); CTX.repintarCifras(); }
+    sincronizar(c.id);
+    if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
     return true;
   } : null });
 };
@@ -257,7 +285,7 @@ const aplicar = (pz, valores) => {
   }
   const pie = $('cvPzTabla')?.querySelector('tfoot');
   if (pie) pie.innerHTML = pieHTML(piezasDeCampana(CTX.campana()?.id));
-  CTX.repintarCifras();
+  alCambiar();
 };
 
 /** Guarda valores en una pieza (con lo de antes para volver si falla). */
@@ -295,16 +323,17 @@ const borrar = async id => {
   const est = PZ.get(c.id); const pz = est?.filas.find(f => f.id === id); if (!pz) return;
   const pos = est.filas.indexOf(pz);
   est.filas = est.filas.filter(f => f !== pz);
-  repintarTabla(); CTX.repintarCifras();
+  repintarTabla(); alCambiar();
   sfx('menos');
   const r = await guardando(borrarPiezas([id]), 'el borrado');
-  if (!r.ok) { est.filas.splice(pos, 0, pz); repintarTabla(); CTX.repintarCifras(); return; }
+  if (!r.ok) { est.filas.splice(pos, 0, pz); repintarTabla(); alCambiar(); return; }
   avisar('Publicación borrada', { deshacer: async () => {
     const fila = { ...pz }; delete fila.id;
     const r2 = await guardando(crearPiezas([fila]), 'la publicación');
     if (!r2.ok || !r2.valor?.length) return false;
     const e2 = PZ.get(c.id); if (e2) e2.filas = [...e2.filas, ...r2.valor].sort((a, b) => a.id - b.id);
-    if (CTX.campana()?.id === c.id) { repintarTabla(); CTX.repintarCifras(); }
+    sincronizar(c.id);
+    if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
     return true;
   } });
 };
