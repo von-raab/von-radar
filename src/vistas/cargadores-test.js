@@ -7,6 +7,7 @@ import * as aud from './audiencia.js';
 import * as rep from './reportes.js';
 import * as mas from './mas.js';
 import * as efic from './eficiencia.js';
+import * as clientes from './clientes.js';
 
 export const CARGADORES = {
   kalai: () => Promise.resolve(kalai),
@@ -15,4 +16,5 @@ export const CARGADORES = {
   rep: () => Promise.resolve(rep),
   mas: () => Promise.resolve(mas),
   efic: () => Promise.resolve(efic),
+  clientes: () => Promise.resolve(clientes),
 };

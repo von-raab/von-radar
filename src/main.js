@@ -116,10 +116,11 @@ const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
   ['camp','navCamps','vCamp'],['campana','navCamps','vCampana'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
   ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
   ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
-  ['efic','navMas','vEfic']];   // S33: Eficiencia (solo admin, solo en B)
+  ['efic','navMas','vEfic'],    // S33: Eficiencia (solo admin, solo en B)
+  ['clientes','navClientes','vClientes']];   // S58: el panel por cliente (solo en B)
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
-  ['navHome','navCamps','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
+  ['navHome','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
     $(nb).setAttribute('aria-selected', String(mio));
   });
@@ -128,7 +129,7 @@ const mostrarVista = v => {
   window.scrollTo({top:0, behavior:'instant'});
 };
 // S46: qué módulo de vistas/cargadores.js necesita cada vista. Las que no están vienen con este archivo.
-const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic' };
+const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', clientes: 'clientes' };
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
 // (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
 const traerVista = async v => {
@@ -159,6 +160,7 @@ let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta com
 let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
 const irA = async (v, quien) => {
   if (navegando) return;
+  if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
   // ir a otra: si cuando llega ya se está en otra vista, no se pinta. Con el código ya cargado, todo sigue igual
   // que antes, sin esperar nada.
@@ -181,6 +183,7 @@ const irA = async (v, quien) => {
   if (v === 'desp')  mod.pintarDesp();
   if (v === 'audit') mod.pintarAudit();
   if (v === 'efic')  mod.pintarEficiencia();
+  if (v === 'clientes') mod.pintarClientes(quien);
   if (v === 'scout') pintarScout();
   if (!silencioso) registrar('vista', {vista: v});
   const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
@@ -239,6 +242,7 @@ const vistasPaleta = () => [
   { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
   { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
   { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario' },
+  ...(esB() ? [{ id: 'clientes', titulo: 'Clientes', sub: 'Resultados por cliente o marca', claves: 'marcas marca cliente panel' }] : []),
   { id: 'camp', titulo: 'Crear campaña', sub: 'El brief y a quién invitamos', claves: 'nueva campana brief' },
   { id: 'scout', titulo: 'Scouting', sub: 'Las propuestas para clientes', claves: 'propuestas' },
   { id: 'nueva-propuesta', titulo: 'Nueva propuesta', sub: 'Scouting para un cliente', claves: 'crear propuesta' },
@@ -273,6 +277,7 @@ montarPaleta({
 const navSfx = f => () => { sfx('nav'); f(); };
 $('navHome').onclick  = navSfx(() => irA('home'));
 $('navCamps').onclick = navSfx(() => irA('camps'));
+$('navClientes').onclick = navSfx(() => irA('clientes', 'lista'));   // S58: solo se ve en B
 $('navBusca').onclick = navSfx(() => irA('busca'));
 
 $('navRep').onclick   = navSfx(() => irA('rep'));
