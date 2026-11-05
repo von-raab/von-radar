@@ -60,7 +60,7 @@ export const pintarReporteFinal = () => {
   if (COMPARTIR) void montarEnlacePublico($('rfCompartir'), { tipo: 'reporte', campanaId: c.id });
 };
 
-const mensaje = (texto, clase = '') => { const m = $('rfMsg'); if (m) { m.className = `rf-msg ${clase}`.trim(); m.textContent = texto; } };
+const mensajeRf = (texto, clase = '') => { const m = $('rfMsg'); if (m) { m.className = `rf-msg ${clase}`.trim(); m.textContent = texto; } };
 
 /** Excel (que Google Sheets abre tal cual) o Google Slides, con los exportadores de S39. */
 const exportarReporteFinal = async (btn, que) => {
