@@ -68,16 +68,16 @@ const exportarReporteFinal = async (btn, que) => {
   if (!c || EXPORTANDO_RF) return;
   EXPORTANDO_RF = true;
   btn.disabled = true;
-  mensaje(que === 'xlsx' ? 'Armando el Excel…' : 'Armando la presentación…');
+  mensajeRf(que === 'xlsx' ? 'Armando el Excel…' : 'Armando la presentación…');
   try {
     const doc = { ...docReporte(reporteDeCampana(c)), titulo: tituloArchivo(c.nombre, hoyISO()) };
     await (que === 'xlsx' ? exportarSheets(doc) : exportarSlides(doc));
     sfx('listo');
-    mensaje(que === 'xlsx' ? 'Se descargó el Excel. En Google Sheets: Archivo → Abrir.'
+    mensajeRf(que === 'xlsx' ? 'Se descargó el Excel. En Google Sheets: Archivo → Abrir.'
       : 'Se descargó la presentación. En Google Slides: Archivo → Abrir.', 'ok');
   } catch (err) {
     console.error('No se pudo armar el archivo del reporte', err);
-    mensaje('No se pudo armar el archivo. Vuelve a intentarlo.', 'error');
+    mensajeRf('No se pudo armar el archivo. Vuelve a intentarlo.', 'error');
   } finally {
     EXPORTANDO_RF = false;
     btn.disabled = false;
