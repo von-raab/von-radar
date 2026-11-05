@@ -174,8 +174,10 @@ test('54.2 · un enlace revocado no deja responder; por la API, persona ajena re
     await abrirPublica(cli, `/p/lista/${token}`);
     await expect(cli.locator('.pl-tarjeta')).toHaveCount(3);
 
-    // lo revocan con la página abierta: el próximo toque no se guarda y la página lo dice
-    const rev = await escribirBase(`enlaces_publicos?id=eq.${id}`, { metodo: 'PATCH', cuerpo: { revocado_en: new Date().toISOString() } });
+    // lo revocan con la página abierta (la misma sesión `equipo` que lo creó): el próximo toque no se guarda y la
+    // página lo dice. select=id: escribirBase pide return=representation, y sin select PostgREST devolvería todas las
+    // columnas, token_hash incluido, que un miembro no puede leer (403 aunque la RLS deje revocar).
+    const rev = await escribirBase(`enlaces_publicos?id=eq.${id}&select=id`, { metodo: 'PATCH', cuerpo: { revocado_en: new Date().toISOString() } });
     expect(rev.status).toBe(200);
     await tarjeta(cli, 'ig:sintetica_01').locator('[data-decision="si"]').click();
     await expect(tarjeta(cli, 'ig:sintetica_01').locator('.pl-estado')).toContainText('No se guardó');
