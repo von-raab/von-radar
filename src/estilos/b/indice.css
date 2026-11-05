@@ -12,6 +12,7 @@
      scouting.css   Scouting y las propuestas
      analitica.css  Audiencia y Estadística
      admin.css      Despacho, Auditoría, Ajustes, el acceso (login), la carga, la intro y Kal.AI
+     enlaces.css    "Copiar enlace" (S53): compartir algo por una página pública
 
    Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
    "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin
@@ -25,6 +26,7 @@
 @import "./scouting.css";
 @import "./analitica.css";
 @import "./admin.css";
+@import "./enlaces.css";
 
 /* ---------- el selector A | B: se ve en las dos versiones ----------
    En A flota abajo a la izquierda, para no mover nada de la barra de siempre; en B va en la barra
