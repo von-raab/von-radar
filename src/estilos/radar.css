@@ -179,6 +179,8 @@ nav{display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3p
 nav button{background:transparent;border:0;border-radius:7px;padding:7px 14px;cursor:pointer;
   color:var(--ink2);font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
 nav button:hover{color:var(--ink)}
+/* S58: Clientes es solo de la versión B (src/estilos/b/clientes.css lo muestra); en A sigue oculto */
+#navClientes[hidden]{display:none}
 nav button[aria-selected="true"]{background:var(--vr);color:var(--negro)}
 @media (max-width:700px){
   nav button{padding:8px 11px}

@@ -116,6 +116,10 @@
     <button id="navCamps" role="tab" aria-selected="false">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h13l5 4v10H3z"/><path d="M3 10h18"/></svg>
       <span class="lbl">Campañas</span></button>
+    <!-- Solo en la versión B (S58): el panel por cliente o marca (vistas/clientes.js, carga aparte). En A no se ve. -->
+    <button id="navClientes" role="tab" aria-selected="false" hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>
+      <span class="lbl">Clientes</span></button>
     <button id="navScout" role="tab" aria-selected="false">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="9"/></svg>
       <span class="lbl">Scouting</span></button>
@@ -359,6 +363,11 @@
 <!-- La campaña tipo Lefty: cabecera, cifras, tabla de creadores con su estado y tareas a mano. La pinta
      pintarCampana() (vistas/campana.js); en A no se llega acá. -->
 <div id="vCampana" class="oculto"><main><div id="cvCuerpo"></div></main></div>
+
+<!-- ============ VISTA CLIENTES (S58, solo en B) ============ -->
+<!-- El panel por cliente o marca: la lista de clientes y, al abrir uno, sus cifras, el EMV por mes, los mejores
+     creadores y sus campañas. Lo pinta pintarClientes() (vistas/clientes.js, carga aparte); en A no se llega acá. -->
+<div id="vClientes" class="oculto"><main><div id="clCuerpo"></div></main></div>
 
 <!-- ============ VISTA CREAR CAMPAÑA ============ -->
 <div id="vCamp" class="oculto"><main>
@@ -759,7 +768,7 @@
 <div class="propw" id="propw" role="dialog" aria-label="Propuesta para el cliente">
   <div class="propbox" id="propBox"></div>
 </div>
-<div class="tutw" id="tutw" role="dialog" aria-label="Tutorial con Kal.AI">
+<div class="tutw" id="tutw" role="dialog" aria-label="Tutorial con Kal.AI" inert>
   <div class="tutdim full" id="tutDim"></div>
   <div class="tutring" id="tutRing"></div>
   <div class="tutcard" id="tutCard"></div>

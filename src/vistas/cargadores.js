@@ -9,4 +9,5 @@ export const CARGADORES = {
   rep: () => import('./reportes.js'),            // Reportes (y ui/exportar-google.js; pptxgenjs y write-excel-file, al exportar)
   mas: () => import('./mas.js'),                 // Ajustes, Despacho, Auditoría, glosario, exportar e importar
   efic: () => import('./eficiencia.js'),         // Eficiencia (solo admin, solo en B)
+  clientes: () => import('./clientes.js'),       // S58: el panel por cliente o marca (solo en B)
 };
