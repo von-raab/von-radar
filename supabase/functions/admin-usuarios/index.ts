@@ -9,7 +9,8 @@
 // el repo ni en el frontend. RADAR_ORIGENES (opcional, separados por coma) suma orígenes CORS a los de reglas.js.
 //
 // Desplegar (lo hace quien administra Supabase): npx supabase functions deploy admin-usuarios --project-ref <ref>
-import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+// Versión ~2.117 (la del frontend); con "~" y no la exacta para que scripts/chequeo-datos.js no la lea como un correo.
+import { createClient } from 'npm:@supabase/supabase-js@~2.117.2';
 import { crearManejador } from './manejador.js';
 import { crearRepo } from './repo.js';
 

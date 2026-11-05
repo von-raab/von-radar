@@ -129,13 +129,14 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   await expect(seccion.locator(`tr[data-usuario="${USUARIO}"]`)).toHaveCount(0);
   expect(await puedeEntrar(EMAIL, 'nueva6')).toBe(false);
 
-  expect(errores).toEqual([]);
+  // el 409 de "Ese usuario ya existe" lo anota el navegador en la consola: es el esperado
+  expect(errores.filter(e => !/status of 409/.test(e))).toEqual([]);
 });
 
 test('un miembro equipo no ve Usuarios en B, y la función le responde 403', async ({ page }) => {
   const errores = await abrirEnB(page, { rol: 'equipo' });
   await irAAjustes(page);
-  await expect(page.locator('#cfgSalida .cfgrid')).toBeVisible();
+  await expect(page.locator('#cfgSalida .cfgrid').first()).toBeVisible();
   await expect(page.locator('#cfgUsuarios')).toBeHidden();
   await expect(page.locator('#usrForm')).toHaveCount(0);
   const r = await funcion('equipo', { accion: 'crear', usuario: 'e2e.s59.nopuede', clave: 'abcdef', rol: 'admin' });
@@ -150,7 +151,7 @@ test('en A, ni siquiera un admin ve la sección Usuarios', async ({ page }) => {
   await page.click('#navMas');
   await page.locator('#menuMas [data-ir="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
-  await expect(page.locator('#cfgSalida .cfgrid')).toBeVisible();
+  await expect(page.locator('#cfgSalida .cfgrid').first()).toBeVisible();
   await expect(page.locator('#cfgUsuarios')).toBeHidden();
   expect(errores).toEqual([]);
 });
