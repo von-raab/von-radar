@@ -1,7 +1,7 @@
 # PRD — Radar v3 (opción B): lo que nos faltaba frente a Lefty
 
 **Fecha:** 2026-11-05 · **Estado:** pedido por el usuario ("haz todas esas") tras comparar el Radar con lefty.io ·
-**Slices:** S53–S58 · **Base:** `main` con la v2.1 (S40–S52). Todo lo visible para el equipo va **solo en la
+**Slices:** S53–S59 · **Base:** `main` con la v2.1 (S40–S52). Todo lo visible para el equipo va **solo en la
 versión B** (`esB()`); A no cambia. Las páginas públicas (cliente y creador) son nuevas y no tienen A/B.
 
 > **Prompt para Conductor (en cada slice):** el paso 0 es `bash scripts/prerrequisitos.sh SXX`. Si no dice
@@ -24,6 +24,7 @@ creadores y ver los resultados por cliente. Con los datos que ya hay (tablas `pi
 | 3 | Reporte final de campaña | En la campaña (B), "Reporte final": vista lista para entregar con KPIs (EMV, impresiones, alcance, ER, piezas publicadas vs comprometidas, creadores activos), los 6 mejores contenidos (por EMV, luego ER) con su link, tabla por creador y el brief (objetivo y fechas). Se exporta con lo que ya existe (Excel, Google, impresión a PDF) y se puede compartir como enlace público de solo lectura `/p/reporte/<token>` | S57 |
 | 4 | Formulario para creadores | Por creador de la campaña (B): "Enviar formulario" crea `/p/form/<token>`. El creador ve la marca, el nombre de la campaña, fechas y do/don'ts, y responde: acepta o no; si acepta, datos de envío (nombre, dirección, comuna, teléfono, talla/nota) con casilla de consentimiento. Se guarda en `despachos`/`contactos` y el estado pasa a "aceptó". La página **nunca muestra** datos ya guardados (solo "recibido"); el enlace se puede usar hasta 3 veces y vence con la campaña | S55 |
 | 5 | Panel por cliente o marca | Vista "Clientes" en la barra de B: lista de clientes (de `campanas.cliente`, normalizado), y por cliente: campañas, creadores únicos, piezas, impresiones, EMV, ER medio, evolución mensual, mejores creadores y la tabla de campañas (abre la campaña). Filtro por período y Excel | S58 |
+| 6 | Gestión de usuarios para el admin (pedido después: "que el perfil de administrador tenga una sección para poder agregar usuario y clave") | En B, Ajustes → **Usuarios**, solo visible para un admin: crear (usuario, clave, nombre, rol), lista con rol y último acceso, cambiar clave, cambiar rol y eliminar (con confirmación). Todo por la Edge Function `admin-usuarios` (exige la sesión de un admin en `miembros`; usa la clave secreta que inyecta Supabase, nunca el frontend). Un admin no se quita el rol ni se elimina, y nunca queda el sistema sin admins. **Clave básica** por decisión del equipo: 6 caracteres o más (el mínimo de Supabase), sin caracteres obligatorios, igual en `config.toml`, el dashboard y la pantalla | S59 |
 
 ## 3. Seguridad y roles
 
@@ -58,6 +59,7 @@ creadores y ver los resultados por cliente. Con los datos que ya hay (tablas `pi
 | S56 | Captura de publicaciones | S30 | `src/calculo/links.js` (nuevo), `src/datos/piezas.js`, `src/datos/fuentes/`, `campana.js` |
 | S57 | Reporte final de campaña | S53 S56 | `src/vistas/reporte-final.js` (nuevo), `src/publico/reporte.js`, migración (RPC reporte) |
 | S58 | Panel por cliente | S30 | `src/vistas/clientes.js` (nuevo), `src/calculo/clientes.js`, `index.html`, `b/*.css` |
+| S59 | Gestión de usuarios para el admin | S30 | `supabase/functions/admin-usuarios/` (nueva), `src/vistas/usuarios.js`, `src/datos/usuarios.js`, `src/calculo/usuarios.js`, `src/datos/sesion.js` (clave de 6), `supabase/config.toml`, `index.html`, `b/admin.css`, `ci.yml` (edge runtime) |
 
 **Olas:** 1 = S53, S56, S58 (en paralelo). 2 = S54, S55, S57.
 

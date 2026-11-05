@@ -51,10 +51,11 @@ jobs:
 
       # `supabase start` aplica las migraciones y el seed. Imprime las claves del stack local (las de
       # siempre de todo Supabase local): igual se tapan en el log. S47: con Realtime (los cambios en vivo de B).
+      # S59: con el edge runtime, que sirve las Edge Functions de supabase/functions (admin-usuarios).
       - name: Levantar Supabase local (migraciones y seed sintético)
         shell: bash
         run: |
-          npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
+          npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
             | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
 
       # La URL y la publishable key van al build (como en Vercel); la clave secreta del stack local, solo al
@@ -82,6 +83,26 @@ jobs:
             echo "SUPABASE_SECRET_KEY=$secreta"
           } >> "$GITHUB_ENV"
 
+      # S59: la función admin-usuarios tiene que responder antes de los E2E. `supabase start` ya la sirve; si esta
+      # versión de la CLI no lo hiciera, se levanta con `supabase functions serve` en segundo plano. El primer pedido
+      # (sin sesión: 401) además la deja compilada, para que el E2E no espere la descarga de sus dependencias.
+      - name: Edge Function admin-usuarios
+        shell: bash
+        run: |
+          set -uo pipefail
+          url="$SUPABASE_URL/functions/v1/admin-usuarios"
+          # "ok" solo si responde la función misma (su 401 dice "Falta la sesión"), no un 401 o 404 del gateway.
+          responde() { curl -s -X POST -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' \
+            -d '{"accion":"listar"}' "$url" | grep -q 'Falta la sesi' && echo ok || echo no; }
+          for i in $(seq 1 30); do c="$(responde)"; [ "$c" = "ok" ] && break; sleep 2; done
+          if [ "$c" != "ok" ]; then
+            echo "supabase start no la sirve: la levanto con supabase functions serve"
+            nohup npx supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
+            for i in $(seq 1 60); do c="$(responde)"; [ "$c" = "ok" ] && break; sleep 2; done
+          fi
+          echo "admin-usuarios responde sin sesión con su 401: $c"
+          test "$c" = "ok"
+
       # El seed trae los usuarios y 50 personas; el fixture del importador, ~1.200 más con campañas, piezas y
       # despachos, con la misma forma que los datos reales. Todo inventado (ver importador/fixtures/sintetico.js).
       - name: Cargar el fixture sintético con el importador
@@ -101,6 +122,8 @@ jobs:
         run: |
           docker logs supabase_auth_von-radar --tail 60 || true
           docker logs supabase_rest_von-radar --tail 30 || true
+          docker logs supabase_edge_runtime_von-radar --tail 60 || true
+          tail -n 60 "$RUNNER_TEMP/functions.log" 2>/dev/null || true
 
       - name: Apagar Supabase
         if: always()

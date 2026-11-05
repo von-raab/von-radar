@@ -6,21 +6,19 @@
 import { supabase } from './cliente.js';
 import { emailDeUsuario } from '../calculo/usuario.js';
 
-/** Lo mismo que exige Supabase Auth (config.toml y dashboard): 10 o más, con minúsculas, mayúsculas y dígitos. */
-export const CLAVE_MINIMA = 10;
 /**
- * Qué le falta a una contraseña nueva para cumplir la política, en palabras, o '' si la cumple.
+ * Lo mismo que exige Supabase Auth (config.toml y dashboard): 6 caracteres o más, el mínimo que permite Supabase, sin
+ * caracteres obligatorios (S59: decisión del equipo, es una herramienta interna). La función admin-usuarios usa el
+ * mismo número (supabase/functions/admin-usuarios/reglas.js).
+ */
+export const CLAVE_MINIMA = 6;
+/**
+ * Qué le falta a una contraseña nueva para cumplir la política, en palabras, o '' si la cumple. Solo el largo.
  * @param {string} clave
  * @returns {string}
  */
-export const faltaEnClave = clave => {
-  const falta = [];
-  if ((clave || '').length < CLAVE_MINIMA) falta.push(`${CLAVE_MINIMA} caracteres como mínimo`);
-  if (!/[a-z]/.test(clave || '')) falta.push('una minúscula');
-  if (!/[A-Z]/.test(clave || '')) falta.push('una mayúscula');
-  if (!/[0-9]/.test(clave || '')) falta.push('un número');
-  return falta.length ? 'Le falta: ' + falta.join(', ') + '.' : '';
-};
+export const faltaEnClave = clave =>
+  (clave || '').length < CLAVE_MINIMA ? `Le falta: ${CLAVE_MINIMA} caracteres como mínimo.` : '';
 
 // Los errores de Auth, dichos para el equipo. Nunca se muestra el mensaje técnico tal cual.
 const mensajeDe = (error, contexto) => {
@@ -29,7 +27,7 @@ const mensajeDe = (error, contexto) => {
   if (codigo === 'invalid_credentials' || (contexto === 'entrar' && estado === 400))
     return 'El correo o la contraseña no coinciden.';
   if (codigo === 'email_not_confirmed') return 'Esta cuenta todavía no está confirmada. Pídele al admin que la revise.';
-  if (codigo === 'weak_password') return 'Esa contraseña no cumple la política: 10 caracteres o más, con minúsculas, mayúsculas y números, y que no esté filtrada en internet.';
+  if (codigo === 'weak_password') return `Esa contraseña no cumple la política: ${CLAVE_MINIMA} caracteres o más.`;
   if (codigo === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
   if (estado === 429 || codigo === 'over_request_rate_limit' || codigo === 'over_email_send_rate_limit')
     return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';

@@ -1,0 +1,139 @@
+// S59: el manejador de la Edge Function admin-usuarios, sin Deno ni red: recibe un `repo` (repo.js, contra Supabase con
+// la clave secreta; en los tests, uno en memoria) y devuelve `(req: Request) => Promise<Response>`.
+//
+// Seguridad: exige el JWT de una sesión (Authorization: Bearer), se lo valida a Auth y comprueba en `miembros` (por
+// user_id) que quien llama es admin. La UI de B esconde la sección a quien no es admin, pero la barrera es esta.
+// Un admin no puede quitarse el rol ni eliminarse, y nunca se baja ni se borra al último admin.
+// Nunca se escribe una clave en los logs ni en una respuesta: los logs solo llevan la acción y el código.
+import { cabecerasCors, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre } from './reglas.js';
+
+class ErrorPedido extends Error {
+  /** @param {number} status @param {string} mensaje */
+  constructor(status, mensaje) { super(mensaje); this.status = status; }
+}
+const falla = (status, mensaje) => { throw new ErrorPedido(status, mensaje); };
+
+// Los errores de Auth (al crear la cuenta o cambiar la clave), dichos para el equipo.
+const errorDeAuth = (error) => {
+  const codigo = String(error?.code || '');
+  if (codigo === 'email_exists' || codigo === 'user_already_exists') return new ErrorPedido(409, 'Ese usuario ya existe.');
+  if (codigo === 'weak_password') return new ErrorPedido(400, 'La clave es muy corta: tiene que tener al menos 6 caracteres.');
+  if (codigo === 'same_password') return new ErrorPedido(400, 'La clave nueva es igual a la que tenía.');
+  return new ErrorPedido(500, 'Auth no aceptó el cambio. Vuelve a intentar en un momento.');
+};
+
+/** Lo que se muestra de un miembro. */
+const fila = (m, accesos, yo) => ({
+  email: m.email,
+  usuario: usuarioDeEmail(m.email),
+  nombre: m.nombre ?? null,
+  rol: m.rol,
+  con_cuenta: Boolean(m.user_id),
+  ultimo_acceso: (m.user_id && accesos?.get(m.user_id)) || null,
+  creado: m.created_at ?? null,
+  yo: Boolean(yo && m.user_id === yo),
+});
+
+/**
+ * @param {{repo: any, origenesExtra?: string[]}} opciones
+ * @returns {(req: Request) => Promise<Response>}
+ */
+export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
+  const cors = cabecerasCors(req.headers.get('Origin'), origenesExtra);
+  const responder = (status, cuerpo) => new Response(cuerpo == null ? null : JSON.stringify(cuerpo),
+    { status, headers: { ...cors, ...(cuerpo == null ? {} : { 'Content-Type': 'application/json; charset=utf-8' }) } });
+
+  if (req.method === 'OPTIONS') return responder(204, null);
+  if (req.method !== 'POST') return responder(405, { error: 'Método no permitido.' });
+
+  let accion = '';
+  try {
+    const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) falla(401, 'Falta la sesión. Vuelve a entrar.');
+    const usuario = await repo.usuarioDeToken(token);
+    if (!usuario?.id) falla(401, 'La sesión venció. Vuelve a entrar.');
+    const yo = await repo.miembroPorUserId(usuario.id);
+    if (yo?.rol !== 'admin') falla(403, 'Solo un admin puede administrar usuarios.');
+
+    let cuerpo;
+    try { cuerpo = await req.json(); } catch { falla(400, 'El pedido no es JSON.'); }
+    accion = String(cuerpo?.accion || '');
+
+    // El miembro sobre el que se actúa (por usuario o correo), o 404.
+    const objetivo = async () => {
+      const problema = validarUsuario(cuerpo.usuario);
+      if (problema) falla(400, problema);
+      const m = await repo.miembroPorEmail(emailDeUsuario(cuerpo.usuario));
+      if (!m) falla(404, 'Ese usuario no existe.');
+      return m;
+    };
+    // Bajar o borrar a un admin solo si queda otro.
+    const quedaOtroAdmin = async (m) => {
+      if (m.rol === 'admin' && (await repo.contarAdmins()) <= 1) falla(400, 'Tiene que quedar al menos un admin.');
+    };
+    const sinError = (r, mensaje) => { if (r?.error) falla(500, mensaje); };
+
+    switch (accion) {
+      case 'listar': {
+        const [miembros, accesos] = await Promise.all([repo.listarMiembros(), repo.ultimosAccesos()]);
+        const usuarios = miembros.map(m => fila(m, accesos, usuario.id))
+          .sort((a, b) => a.usuario.localeCompare(b.usuario, 'es'));
+        return responder(200, { usuarios });
+      }
+      case 'crear': {
+        const problema = validarUsuario(cuerpo.usuario) || validarClave(cuerpo.clave) || validarRol(cuerpo.rol);
+        if (problema) falla(400, problema);
+        const email = emailDeUsuario(cuerpo.usuario);
+        const previo = await repo.miembroPorEmail(email);
+        if (previo?.user_id) falla(409, 'Ese usuario ya existe.');
+        const cuenta = await repo.crearCuenta(email, cuerpo.clave);
+        if (cuenta?.error) throw errorDeAuth(cuenta.error);
+        const m = { email, rol: cuerpo.rol, nombre: limpiarNombre(cuerpo.nombre), user_id: cuenta.id };
+        const g = await repo.guardarMiembro(m);
+        if (g?.error) {
+          await repo.borrarCuenta(cuenta.id);   // sin fila en miembros la cuenta no serviría: se deshace
+          falla(500, 'No se pudo guardar el usuario. Vuelve a intentar.');
+        }
+        return responder(201, { usuario: fila({ ...m, created_at: new Date().toISOString() }, null, usuario.id) });
+      }
+      case 'cambiar_clave': {
+        const m = await objetivo();
+        const problema = validarClave(cuerpo.clave);
+        if (problema) falla(400, problema);
+        if (!m.user_id) falla(404, 'Ese usuario todavía no tiene cuenta.');
+        const r = await repo.cambiarClave(m.user_id, cuerpo.clave);
+        if (r?.error) throw errorDeAuth(r.error);
+        return responder(200, { ok: true });
+      }
+      case 'cambiar_rol': {
+        const m = await objetivo();
+        const problema = validarRol(cuerpo.rol);
+        if (problema) falla(400, problema);
+        if (m.rol === cuerpo.rol) return responder(200, { ok: true });
+        if (m.user_id === usuario.id) falla(400, 'No puedes quitarte el rol de admin a ti mismo. Pídeselo a otro admin.');
+        await quedaOtroAdmin(m);
+        sinError(await repo.cambiarRol(m.email, cuerpo.rol), 'No se pudo cambiar el rol. Vuelve a intentar.');
+        return responder(200, { ok: true });
+      }
+      case 'eliminar': {
+        const m = await objetivo();
+        if (m.user_id === usuario.id) falla(400, 'No puedes eliminar tu propia cuenta. Pídeselo a otro admin.');
+        await quedaOtroAdmin(m);
+        // Primero la cuenta (si falla, no cambió nada); después la fila de miembros.
+        if (m.user_id) sinError(await repo.borrarCuenta(m.user_id), 'No se pudo eliminar la cuenta. Vuelve a intentar.');
+        sinError(await repo.borrarMiembro(m.email), 'Se borró la cuenta, pero no su fila de miembros. Vuelve a intentar.');
+        return responder(200, { ok: true });
+      }
+      default:
+        falla(400, 'Acción desconocida.');
+    }
+  } catch (e) {
+    if (e instanceof ErrorPedido) {
+      if (e.status >= 500) console.error(`admin-usuarios: ${accion || '-'} → ${e.status}`);
+      return responder(e.status, { error: e.message });
+    }
+    // Solo el nombre del error: el mensaje podría traer datos del pedido.
+    console.error(`admin-usuarios: ${accion || '-'} → 500 (${e?.name || 'Error'})`);
+    return responder(500, { error: 'Algo falló en el servidor. Vuelve a intentar en un momento.' });
+  }
+};
