@@ -455,12 +455,21 @@ const tutIr = async i => {
             await new Promise(r => setTimeout(r, 340)); }
   tutUbicar();
 };
+// Cerrado, el panel queda inert: su tarjeta tiene pointer-events:auto propio y, invisible, se comía los clics de
+// lo que hay detrás (y sus botones seguían al alcance del Tab). Al cerrar, el foco vuelve a quien lo abrió.
+let tutDesde = null;
 export const tutAbrir = async (modo) => {
   TUT_MODO = modo || 'pregunta'; PREG_I = -1;
-  $('tutw').classList.add('on'); sfx('abrir');
+  if (!$('tutw').classList.contains('on')) tutDesde = document.activeElement;
+  $('tutw').inert = false; $('tutw').classList.add('on'); sfx('abrir');
   if (TUT_MODO === 'recorrido') { TUT_I = -1; await tutIr(0); } else pregPintar();
 };
-export const tutCerrar = () => { $('tutw').classList.remove('on'); sfx('cerrar'); };
+export const tutCerrar = () => {
+  const w = $('tutw'), volver = w.contains(document.activeElement) || document.activeElement === document.body;
+  w.classList.remove('on'); w.inert = true; sfx('cerrar');
+  if (volver && tutDesde?.isConnected) tutDesde.focus();
+  tutDesde = null;
+};
 
 // Los listeners del recorrido. S46: este módulo (con las poses de ui/kal.js) se carga recién al abrir Kal.AI
 // (vistas/perezosas.js), y ahí se llama; el botón de la barra y su carita los pone main.js al arrancar.
