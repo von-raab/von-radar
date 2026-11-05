@@ -3,7 +3,8 @@
 // de cifrasDeCampana (calculo/seguimiento.js), la misma fuente que la lista de Campañas en B y la vista de la
 // campaña: así un cliente suma exactamente lo que se ve campaña por campaña. Lógica pura: campañas, personas y
 // "hoy" llegan por parámetro.
-import { creadoresDeCampana, cifrasCampana } from './seguimiento.js';
+import { creadoresDeCampana, cifrasCampana, piezasRegistradas } from './seguimiento.js';
+import { cifrasConPiezas } from './piezas.js';
 
 /** El nombre que se muestra para las campañas sin cliente. */
 export const SIN_CLIENTE = 'Sin cliente';
@@ -146,7 +147,9 @@ export const resumenCliente = ({ campanas, personas, desde = null, hasta = null,
   const porMes = new Map();
   const filas = sel.map(c => {
     const gente = porCampana?.get(c.id) || creadoresDeCampana(personas, c);
-    const k = cifrasCampana(gente.map(f => f.h));
+    // lo mismo que cifrasDeCampana: con las piezas registradas en el Radar (S56)
+    const reg = piezasRegistradas(personas, c.id);
+    const k = cifrasConPiezas(cifrasCampana(gente.map(f => f.h)), reg);
     if (k.piezas != null) piezas = (piezas || 0) + k.piezas;
     if (k.alcance != null) impresiones = (impresiones || 0) + k.alcance;
     if (k.emv != null) emv = (emv || 0) + k.emv;
@@ -155,6 +158,7 @@ export const resumenCliente = ({ campanas, personas, desde = null, hasta = null,
       let m = porCreador.get(p.id ?? p);
       if (!m) { m = { p, emv: 0, impresiones: 0, piezas: 0, campanas: 0 }; porCreador.set(p.id ?? p, m); }
       m.emv += nCli(h.emv); m.impresiones += nCli(h.imp); m.piezas += Math.floor(nCli(h.pub)); m.campanas++;
+      for (const t of reg) if (t.persona_id === String(p.id)) { m.emv += nCli(t.emv); m.impresiones += nCli(t.impresiones); m.piezas++; }
     }
     const f = fechaCampana(c);
     if (f) {

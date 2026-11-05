@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
-  cifrasDeCampana } from './seguimiento.js';
+  cifrasDeCampana, piezasRegistradas } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -126,5 +126,26 @@ describe('cifrasDeCampana (S40: la lista de Campañas y la vista cuentan lo mism
   });
   test('una campaña recién creada sin invitados guardados cuenta cero, como su vista', () => {
     expect(cifrasDeCampana(P, { id: 'nueva', nombre: 'Nueva', influencers: 5 })).toMatchObject({ invitados: 0, publicaron: 0 });
+  });
+  // S56: las piezas registradas en "Publicaciones" (top_posts con la campaña y origen radar) se suman ahí mismo, así
+  // la lista de Campañas, la vista y el panel de Clientes dicen lo mismo
+  const conPiezas = [
+    { ...P[0], top_posts: [
+      { cid: 'c-1', origen: 'radar', impresiones: 300, emv_clp: 700, link: 'https://x.example/1' },
+      { cid: 'c-1', impresiones: 9999, emv_clp: 9999, link: 'https://x.example/importada' },   // del export: no se suma
+      { cid: 'otra', origen: 'radar', impresiones: 5, emv_clp: 5, link: 'https://x.example/2' },
+    ] },
+    { ...P[1], top_posts: [{ cid: 'c-1', origen: 'radar', impresiones: null, emv_clp: null, link: 'https://x.example/3' }] },
+    P[2], P[3],
+  ];
+  test('piezasRegistradas: las del Radar de esa campaña, con quién las publicó', () => {
+    expect(piezasRegistradas(conPiezas, 'c-1')).toEqual([
+      { persona_id: 'p1', link: 'https://x.example/1', impresiones: 300, emv: 700 },
+      { persona_id: 'p2', link: 'https://x.example/3', impresiones: null, emv: null },
+    ]);
+    expect(piezasRegistradas(P, 'c-1')).toEqual([]);
+  });
+  test('cifrasDeCampana suma las piezas registradas en el Radar (y no las del export)', () => {
+    expect(cifrasDeCampana(conPiezas, camp)).toMatchObject({ invitados: 3, piezas: 5, alcance: 1800, emv: 5700 });
   });
 });
