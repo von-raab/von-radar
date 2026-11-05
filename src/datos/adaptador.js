@@ -64,7 +64,7 @@ const histDe = (f, camp) => {
   };
 };
 
-const piezaDe = t => ({
+export const piezaDe = t => ({
   ...(t.extra || {}),
   tipo: t.tipo ?? null, network: t.red ?? null, fecha: t.fecha ?? null, link: t.link ?? null,
   impresiones: num(t.impresiones), reach: num(t.alcance), likes: num(t.likes), comentarios: num(t.comentarios),
