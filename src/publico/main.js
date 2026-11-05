@@ -17,6 +17,8 @@ import { contenidoEstado } from './estados.js';
 const PAGINAS = { lista: null, formulario: null, reporte: null };
 
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
+// S55: el formulario para creadores (/p/form/<token>).
+PAGINAS.formulario = () => import('./formulario.js');
 
 // Lo que se escribe en la página sale de textos propios (estados.js) y de fechas: igual se escapa.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
