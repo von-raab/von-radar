@@ -19,6 +19,7 @@ import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/traba
 import { P, PID, CFG, T, YO, alcEsp, fundirPorId } from '../estado.js';
 import { cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
+import { pintarListaCliente } from './lista-cliente.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
@@ -37,7 +38,12 @@ let SC_BRIEF = null;
 const SC_LISTA = [...T.propuestas].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 let SC_ACTUAL = null;
 const scNombre = B2 => [B2.cli || 'Sin cliente', B2.camp].filter(Boolean).join(' · ');
-const scCambios = () => { const B2 = scBrief(); return { nombre: scNombre(B2), brief: B2, seleccion: [...SC_SEL] }; };
+// S54: el porqué de cada creador para el cliente (brief.porque, lo lee la lista pública) no tiene campo en la
+// pantalla: se conserva el de la propuesta abierta, para que el guardado automático no lo borre.
+const scCambios = () => {
+  const B2 = scBrief(); const porque = SC_ACTUAL?.brief?.porque;
+  return { nombre: scNombre(B2), brief: porque ? { ...B2, porque } : B2, seleccion: [...SC_SEL] };
+};
 const scIgualA = (x, c) => x.nombre === c.nombre && mismoBrief(x.brief, c.brief) && mismoBrief(x.seleccion, c.seleccion);
 let scEnCurso = null;
 const scGuardarActual = () => {
@@ -83,7 +89,8 @@ const scPintarActual = () => {
   const x = SC_ACTUAL;
   el.classList.toggle('oculto', !x);
   el.innerHTML = x ? `Abierta: <b>${esc(x.nombre || 'Sin cliente')}</b>. Los cambios se guardan solos en la
-    base del equipo; <b>Limpiar</b> para empezar otra.` : '';
+    base del equipo; <b>Limpiar</b> para empezar otra.` : '';  // S54 (B): la lista para el cliente de la propuesta abierta (compartir y ver lo que respondió)
+  pintarListaCliente($('scCliente'), x);
 };
 // Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
 export const scAbrirPropuesta = x => {
@@ -402,7 +409,7 @@ const scPintarBrief = () => {
 };
 
 // Lo que se pinta al entrar a Scouting (irA).
-export const pintarScout = () => { scPintarBrief(); scPintar(); };
+export const pintarScout = () => { scPintarBrief(); scPintar(); scPintarActual(); };
 
 // Los listeners de la vista. main.js lo llama donde estaba este código.
 export const montarScouting = () => {
@@ -432,7 +439,7 @@ export const montarScouting = () => {
     SC_LISTA.unshift(x); SC_ACTUAL = x; scPintarActual();
     x._creando = guardando(crearPropuestas([c]), 'la propuesta').then(r => {
       x._creando = null;
-      if (r.ok) { Object.assign(x, r.valor[0]); return r; }
+      if (r.ok) { Object.assign(x, r.valor[0]); if (SC_ACTUAL === x) scPintarActual(); return r; }
       const i = SC_LISTA.indexOf(x); if (i >= 0) SC_LISTA.splice(i, 1);
       if (SC_ACTUAL === x) { SC_ACTUAL = null; scPintarActual(); }
       $('scNota').innerHTML = `<b style="color:var(--bad)">La propuesta no quedó guardada.</b> ${esc(r.error?.message || '')}`;
