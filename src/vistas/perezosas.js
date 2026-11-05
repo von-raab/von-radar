@@ -12,6 +12,7 @@ const MONTAR = {
   aud: m => m.montarAudiencia(),
   rep: m => m.montarReportes(),
   mas: m => m.montarMas(),
+  clientes: m => m.montarClientes(),
 };
 
 /** @type {Map<string, Promise<any>>} */
