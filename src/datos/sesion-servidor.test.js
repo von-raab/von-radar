@@ -1,0 +1,107 @@
+// S65: lo de sesion.js que habla con Auth, con un cliente de supabase-js falso (vi.mock de cliente.js).
+//   - sesionActual le pregunta a Auth si la sesión guardada sigue viva: si un admin cambió la clave, sus sesiones se
+//     borraron (private.cerrar_sesiones) y Auth responde session_not_found → null (hay que volver a entrar). Sin red
+//     no se bota a nadie: la sesión guardada se conserva.
+//   - cambiarMiClave verifica la clave actual volviendo a entrar (signInWithPassword) y recién ahí guarda la nueva
+//     con cambiarClave (updateUser). La política no cambia: 6 o más, sin caracteres obligatorios.
+//   - Ya no hay recuperación por correo (pedirRestablecer, alRecuperarClave).
+import { describe, test, expect, vi, beforeEach } from 'vitest';
+
+const auth = {
+  getSession: vi.fn(), getUser: vi.fn(), signOut: vi.fn(), signInWithPassword: vi.fn(), updateUser: vi.fn(),
+  onAuthStateChange: vi.fn(),
+};
+vi.mock('./cliente.js', () => ({ supabase: { auth } }));
+const sesion = await import('./sesion.js');
+
+const SESION = { access_token: 't', user: { id: 'u-1', email: 'ficticio.equipo@vonraab.com' } };
+const errorAuth = (status, code, name = 'AuthApiError') => ({ status, code, name, message: 'x' });
+
+beforeEach(() => {
+  Object.values(auth).forEach(f => f.mockReset());
+  auth.getSession.mockResolvedValue({ data: { session: SESION }, error: null });
+  auth.signOut.mockResolvedValue({ error: null });
+});
+
+describe('sesionActual', () => {
+  test('sin sesión guardada: null, sin preguntarle a Auth', async () => {
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    expect(await sesion.sesionActual()).toBeNull();
+    expect(auth.getUser).not.toHaveBeenCalled();
+  });
+  test('con la sesión viva en Auth: la devuelve', async () => {
+    auth.getUser.mockResolvedValue({ data: { user: SESION.user }, error: null });
+    expect(await sesion.sesionActual()).toBe(SESION);
+  });
+  test('si Auth ya no tiene la sesión (le cambiaron la clave): null y la borra de este navegador', async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error: errorAuth(403, 'session_not_found', 'AuthSessionMissingError') });
+    expect(await sesion.sesionActual()).toBeNull();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+  test('si la cuenta ya no existe o el token no sirve (401/403): null', async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error: errorAuth(403, 'user_not_found') });
+    expect(await sesion.sesionActual()).toBeNull();
+    auth.getUser.mockResolvedValue({ data: { user: null }, error: errorAuth(401, 'bad_jwt') });
+    expect(await sesion.sesionActual()).toBeNull();
+  });
+  test('sin conexión no bota a nadie: conserva la sesión guardada', async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error: { status: 0, name: 'AuthRetryableFetchError', message: 'x' } });
+    expect(await sesion.sesionActual()).toBe(SESION);
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe('cambiarMiClave', () => {
+  test('clave nueva de menos de 6: no llama a Auth y dice qué falta', async () => {
+    const r = await sesion.cambiarMiClave('actual1', 'abc12');
+    expect(r).toEqual({ ok: false, campo: 'nueva', mensaje: 'Le falta: 6 caracteres como mínimo.' });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+  test('sin la clave actual: no llama a Auth', async () => {
+    const r = await sesion.cambiarMiClave('', 'nueva1');
+    expect(r).toMatchObject({ ok: false, campo: 'actual' });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+  test('la nueva igual a la actual: lo dice sin llamar a Auth', async () => {
+    const r = await sesion.cambiarMiClave('misma1', 'misma1');
+    expect(r).toMatchObject({ ok: false, campo: 'nueva', mensaje: 'La contraseña nueva tiene que ser distinta de la actual.' });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+  test('verifica la clave actual entrando con el correo de la sesión y después guarda la nueva', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: SESION }, error: null });
+    auth.updateUser.mockResolvedValue({ data: {}, error: null });
+    expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toEqual({ ok: true });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'ficticio.equipo@vonraab.com', password: 'actual1' });
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'nueva1' });
+    expect(auth.signInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(auth.updateUser.mock.invocationCallOrder[0]);
+  });
+  test('6 caracteres cualquiera alcanzan (la política no cambia)', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: SESION }, error: null });
+    auth.updateUser.mockResolvedValue({ data: {}, error: null });
+    expect(await sesion.cambiarMiClave('actual1', 'aaaaaa')).toEqual({ ok: true });
+  });
+  test('clave actual equivocada: no cambia nada y lo dice', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: errorAuth(400, 'invalid_credentials') });
+    const r = await sesion.cambiarMiClave('mala11', 'nueva1');
+    expect(r).toEqual({ ok: false, campo: 'actual', mensaje: 'La contraseña actual no es esa.' });
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+  test('si Auth no acepta la nueva: el mensaje claro de siempre', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: SESION }, error: null });
+    auth.updateUser.mockResolvedValue({ data: {}, error: errorAuth(422, 'weak_password') });
+    expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toMatchObject({ ok: false, campo: 'nueva', mensaje: expect.stringMatching(/6 caracteres o más/) });
+  });
+  test('sin sesión: pide volver a entrar', async () => {
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toMatchObject({ ok: false, mensaje: expect.stringMatching(/vuelve a entrar/i) });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+});
+
+describe('sin recuperación por correo (S65 · H-seg 4)', () => {
+  test('sesion.js ya no ofrece pedir el correo ni escuchar el enlace de recuperación', () => {
+    expect(sesion.pedirRestablecer).toBeUndefined();
+    expect(sesion.alRecuperarClave).toBeUndefined();
+  });
+});

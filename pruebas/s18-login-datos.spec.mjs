@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion } from './radar.mjs';
 import { crearFixture } from '../importador/fixtures/sintetico.js';
-import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, supabaseLocal } from './sesiones.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 
@@ -185,58 +185,8 @@ test('si la base no responde en 15 s, la carga se corta con su mensaje y "Reinte
 
 /* ---------- la contraseña ---------- */
 
-test('"¿Olvidaste tu contraseña?" pide el correo de restablecimiento a Supabase', async ({ page }) => {
-  const { errores } = await abrirSinSesion(page);
-  let pedido = null;
-  await page.route('**/auth/v1/recover*', async (route) => {
-    const req = route.request();
-    pedido = { email: req.postDataJSON()?.email, vuelve: new URL(req.url()).searchParams.get('redirect_to') };
-    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-  });
-  await page.fill('#accEmail', USUARIOS.equipo);
-  await page.click('#accIrOlvido');
-  await expect(page.locator('#accOlvidoEmail')).toHaveValue(USUARIOS.equipo);
-  await page.click('#accOlvidoBtn');
-  await expect(page.locator('#accOlvidoMsg')).toContainText('te llegará un enlace');
-  expect(pedido).toEqual({ email: USUARIOS.equipo, vuelve: new URL(page.url()).origin + '/' });
-  await page.click('#accVolver');
-  await expect(page.locator('#accEntrar')).toBeVisible();
-  expect(errores).toEqual([]);
-});
-
-test('el enlace de recuperación pide una contraseña nueva con la política y después entra', async ({ page }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
-  await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
-  // No se cambia de verdad la contraseña del seed: la respuesta de Auth se simula.
-  let nueva = null;
-  await page.route('**/auth/v1/user', async (route) => {
-    if (route.request().method() !== 'PUT') return route.fallback();
-    nueva = route.request().postDataJSON()?.password;
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sesionDe('equipo').user) });
-  });
-  // El enlace del correo vuelve con la sesión de recuperación en el hash (flujo implícito).
-  const s = sesionDe('equipo');
-  await page.goto(`/#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600`
-    + `&refresh_token=${s.refresh_token}&token_type=bearer&type=recovery`);
-  await expect(page.locator('#accNueva')).toBeVisible();
-
-  // S59: la política es solo el largo (6, el mínimo de Supabase), sin mayúsculas ni números obligatorios.
-  await page.fill('#accNuevaClave', 'corta');
-  await page.fill('#accNuevaRepite', 'corta');
-  await page.click('#accNuevaBtn');
-  await expect(page.locator('#accNuevaMsg')).toContainText('6 caracteres como mínimo');
-  expect(nueva).toBeNull();
-
-  await page.fill('#accNuevaClave', 'nueva1');
-  await page.fill('#accNuevaRepite', 'nueva1');
-  await page.click('#accNuevaBtn');
-  await page.waitForSelector('#hKpis .hk');
-  expect(nueva).toBe('nueva1');
-  expect(new URL(page.url()).hash).toBe('');
-  expect(errores).toEqual([]);
-});
+// S65: ya no hay "¿Olvidaste tu contraseña?" por correo ni la pantalla de contraseña nueva del enlace: la pantalla
+// de acceso dice que se la pidas a un admin. Lo prueba pruebas/s65-claves-y-sesiones.spec.mjs.
 
 /* ---------- claves y bundle ---------- */
 

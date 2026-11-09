@@ -34,10 +34,9 @@ export const supabase = configurado
       storageKey: CLAVE_SESION,
       persistSession: true,      // la sesión sobrevive a cerrar la pestaña, hasta "Salir"
       autoRefreshToken: true,
-      // El enlace de "¿Olvidaste tu contraseña?" vuelve con la sesión de recuperación en la URL
-      // (flujo implícito, el de una app solo de navegador): supabase-js la lee y avisa con
-      // PASSWORD_RECOVERY.
-      detectSessionInUrl: true,
+      // S65: sin recuperación por correo, ninguna sesión llega en la URL. Apagado, un enlace con tokens en el hash
+      // no inicia sesión en el Radar.
+      detectSessionInUrl: false,
     },
   })
   : null;
