@@ -1,0 +1,429 @@
+# Manual del Radar
+
+Para todo el equipo de Von Raab. No hace falta saber de programación. Cada capítulo dice **dónde está** cada cosa y
+**qué apretar**, con los nombres de los botones tal como salen en pantalla (en **negrita**).
+
+Este manual describe la versión que abre el Radar por defecto. Existe un "Diseño clásico" anterior que solo un admin
+puede encender (capítulo 12); si ves una pantalla distinta a la de este manual, probablemente estás en ese modo.
+
+**Índice**
+
+1. Qué es y cómo entrar
+2. Olvidé mi contraseña
+3. La pantalla: menú, buscador, atajos y el "?"
+4. Buscar y comparar creadores
+5. Agregar o corregir un creador
+6. Propuesta de scouting y compartirla con el cliente
+7. Crear una campaña
+8. Seguir la campaña
+9. Reporte final y panel de Clientes
+10. Los enlaces públicos
+11. Qué se guarda, quién lo ve y cómo deshacer
+12. Para admins
+
+---
+
+## 1. Qué es y cómo entrar
+
+El Radar reúne a los creadores con los que trabaja la agencia (sus cuentas, sus números medidos y su historial con
+nosotros), las campañas, las propuestas de scouting y los reportes. Todo lo que hace el equipo se guarda en una base
+compartida: lo que guardas tú lo ve el resto del equipo.
+
+**Para entrar:**
+
+1. Abre la dirección del Radar en el navegador (Chrome, Safari, Edge o Firefox). La dirección te la da un admin.
+2. En la pantalla **Radar Von-Raab**, escribe tu **Usuario o correo** y tu **Contraseña**. El usuario es el que te
+   creó el admin (algo como `nombre.apellido`).
+3. Si debajo de la contraseña aparece un cuadro de verificación, márcalo (es el CAPTCHA; solo aparece si la agencia
+   lo activó).
+4. Aprieta **Entrar**. Verás una barra de carga ("Revisando tu acceso") y después el Home.
+
+**La primera vez:** cambia la contraseña que te dio el admin por una tuya (capítulo 2, "Cambiar mi contraseña").
+
+**En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
+**Campañas**, **Scouting** y **Más**. **Más** despliega **Clientes**, **Audiencia**, **Estadística** y **Reportes**,
+y el menú con el resto.
+
+**Mensajes que puedes ver al entrar:**
+
+| Mensaje | Qué significa | Qué hacer |
+|---|---|---|
+| "El correo o la contraseña no coinciden." | Usuario o clave mal escritos | Revísalos; si no la recuerdas, capítulo 2 |
+| "Demasiados intentos seguidos…" | Muchos intentos fallidos desde tu conexión | Espera unos minutos |
+| "No tienes acceso" | Tu cuenta existe pero no está en el equipo del Radar | Pídele a un admin que te agregue |
+| "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
+| "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
+
+Para cerrar tu sesión: menú **Más → Salir**.
+
+## 2. Olvidé mi contraseña
+
+El Radar **no manda correos** para recuperar la contraseña. Hay dos casos:
+
+**Si la olvidaste:**
+
+1. Pídele a un admin del equipo que te la cambie. Lo hace en **Ajustes y fórmulas → Usuarios → Cambiar clave**.
+2. El admin te pasa la clave nueva por un canal privado (nunca por un grupo).
+3. Entra con esa clave y cámbiala por una tuya (abajo).
+
+Cuando un admin te cambia la clave, **se cierran todas tus sesiones abiertas** (en el computador y en el celular):
+tendrás que volver a entrar con la nueva.
+
+**Si la recuerdas y la quieres cambiar:**
+
+1. Abre el menú **Más** (o aprieta tu nombre arriba a la derecha).
+2. En el grupo **Tu sesión**, aprieta **Cambiar mi contraseña**.
+3. Escribe la **Contraseña actual** y la **Contraseña nueva** (6 caracteres o más, distinta de la actual). El botón
+   **Mostrar** deja ver lo que escribiste.
+4. Aprieta **Guardar**. Sigues adentro en ese aparato.
+
+Si dice "La contraseña actual no es esa.", la actual está mal escrita.
+
+## 3. La pantalla: menú, buscador, atajos y el "?"
+
+**El menú** (a la izquierda en el computador, abajo en el celular):
+
+- **Home:** tus campañas, las alertas de lo que vence y el botón **Nuevo** (crear campaña, propuesta o creador).
+- **Creadores:** la base de creadores, con buscador y filtros (capítulo 4).
+- **Campañas:** la lista de campañas, con pestañas **Lista** y **Calendario** (capítulos 7 y 8).
+- **Clientes:** el panel por cliente o marca (capítulo 9).
+- **Scouting:** las propuestas para clientes (capítulo 6).
+- **Audiencia:** el análisis de audiencia de un creador (**Elegir creador…** y **Generar informe**).
+- **Estadística:** tres preguntas comerciales sobre toda la cartera, más **Rendimiento**.
+- **Reportes:** reportes armados con lo que hay en la base, para copiar o imprimir.
+- **Más:** el menú con **Seguimiento de despacho**, **Ajustes y fórmulas**, las preferencias (**Tema**, **Efectos de
+  sonido**, **Tutorial guiado**, **Entrada al abrir**) y **Tu sesión** (**Cambiar mi contraseña**, **Salir**). Los
+  admins ven además **Auditoría**, **Eficiencia** y la migración desde la versión sin login.
+
+En el computador, el botón **Ocultar el menú** (arriba) pliega la barra lateral a una franja de íconos.
+
+**El buscador (Ctrl K):** el botón **Buscar…** de arriba, o las teclas **Ctrl + K** (en Mac, **⌘ + K**), abre
+"Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
+flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
+
+**El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador) o la tecla **?** abre la lista de atajos,
+el enlace a este manual (**Manual del Radar**, solo para quien tiene acceso al repositorio) y el botón **Ver el
+tutorial guiado**.
+
+| Atajo | Qué hace |
+|---|---|
+| Ctrl K (⌘ K) | Buscar en todo el Radar |
+| / | Ir al buscador de Creadores |
+| Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
+| ? | Atajos y ayuda |
+| Esc | Cerrar lo que esté abierto |
+
+Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
+
+**Kal.AI:** el botón **Kal.AI** (arriba a la derecha) abre al asistente. Tiene dos pestañas: **Tutorial** (un
+recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
+publicaciones, el reporte final y Clientes) y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con
+**Más → Tutorial guiado**.
+
+**El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
+"No se guardó …" con el motivo. Ver capítulo 11.
+
+## 4. Buscar y comparar creadores
+
+**Buscar:**
+
+1. Entra a **Creadores** (o aprieta **/**).
+2. Escribe en el campo "Nombre, @usuario o ciudad…" y aprieta **Buscar**, o usa las etiquetas de debajo.
+3. Afina con **Seguidores desde / hasta** (o los atajos **Nano**, **Micro**, **Macro**, **Celebrity**; **Cualquiera**
+   quita el rango), **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
+   más audiencia femenina, usuario A–Z).
+4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
+   agencia y la sección **Contacto**.
+
+**Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
+Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
+
+**Ver como lista y trabajar con varios a la vez:**
+
+1. Aprieta **Vista lista** (arriba).
+2. Marca las casillas de los creadores que quieras (la casilla de la cabecera marca toda la página).
+3. En la barra de abajo: **Agregar a campaña…**, **Agregar a propuesta…**, **Exportar a Excel** (sin datos de
+   contacto) o **Quitar selección**.
+
+**Comparar dos o tres creadores:**
+
+1. En la plantilla de un creador, aprieta **Comparar con otro** (o el botón **⇄ Comparar** de Creadores).
+2. Elige al segundo (y al tercero, si quieres).
+3. Aprieta **Ver el duelo**: compara fila por fila con medidas reales, y el veredicto sale de los indicadores por
+   seguidor, no de quién tiene más audiencia. **Limpiar** empieza de nuevo.
+
+**Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
+micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Las
+plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y en
+**Ajustes y fórmulas → Glosario**.
+
+## 5. Agregar o corregir un creador
+
+**Agregar uno nuevo:**
+
+1. En **Creadores**, aprieta **＋ Agregar creador** (o, en el Home, **Nuevo → Agregar creador**).
+2. Llena lo que sepas: usuario de cada red (sin el @; **+ otra red** agrega otra), nombre, datos de contacto,
+   etiquetas.
+3. Aprieta **Guardar creador**. Queda en la base del equipo, a tu nombre.
+
+**Corregir uno que ya existe:**
+
+1. Abre su plantilla y aprieta **Editar plantilla**.
+2. Cambia lo que haga falta y aprieta **Guardar cambios**. **Borrar todo lo editado** vuelve a los datos originales
+   de la carga.
+3. Una plantilla con ediciones queda marcada; al pasar el cursor se ve qué campos se editaron.
+
+Solo un admin puede corregir el **usuario** de una red (para que la próxima carga de datos no lo duplique).
+
+**Copiar datos:** en la plantilla, **Copiar los datos de contacto** o **Copiar ficha**.
+
+## 6. Propuesta de scouting y compartirla con el cliente
+
+Una propuesta es la lista de creadores que se le presenta a un cliente, con el alcance y el EMV esperados.
+
+**Armarla:**
+
+1. Entra a **Scouting** (o **Home → Nuevo → Nueva propuesta**).
+2. Paso 1, **El brief:** cliente, campaña o producto, comuna, tipo de contenido, red, seguidores mínimos, presupuesto
+   total y piezas por creador. Puedes marcar **solo los que se pueden despachar hoy**.
+3. Aprieta **Proponer creadores**. El Radar llena el paso 2, **La propuesta**, con los que calzan y caben en el
+   presupuesto. Puedes sacar a alguien (botón de quitar en su fila, con **Deshacer**) o agregar a mano por su @.
+4. Bajo cada creador está **¿Por qué …?**: escribe en una o dos líneas por qué calza con la marca. **Esto lo ve el
+   cliente** junto a su tarjeta.
+5. Paso 3, **Entregarla:** **Guardar propuesta**. Desde ese momento cada cambio se guarda solo. **Ver la propuesta**
+   abre la versión para imprimir a PDF (una lámina por creador) y **Copiar para PPT** deja el texto listo para la
+   plantilla de PowerPoint.
+
+**Abrir una guardada:** **Propuestas guardadas** (arriba a la derecha) muestra las de todo el equipo, la más nueva
+primero.
+
+Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Alguien más editó esta propuesta" y tus
+últimos cambios no se guardan (para no pisar los suyos): aprieta **Recargar la propuesta** y vuelve a hacerlos.
+
+**Compartirla con el cliente** (solo con una propuesta guardada):
+
+1. En el paso 3, en el recuadro **Lista para el cliente**, aprieta **Compartir con el cliente**.
+2. Aprieta **Crear enlace** y después **Copiar**. **Cópialo en ese momento: por seguridad no se vuelve a mostrar.**
+   Si lo pierdes, crea otro.
+3. Mándaselo al cliente por el canal de siempre.
+
+**Qué ve el cliente:** una página "Selección de creadores", sin entrar al Radar, pensada para el celular. Ve a cada
+creador con sus iniciales (sin foto), su usuario, red, seguidores, engagement, categoría y audiencia, y tu "¿Por qué…?". **No ve** datos de contacto ni
+tarifas. Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario y, cuando respondió a todos, aprieta
+**Confirmar selección**.
+
+**Ver lo que respondió:** el mismo recuadro **Lista para el cliente** muestra por creador su respuesta y comentario,
+en vivo (o con **Actualizar**). Cuando confirma, dice "El cliente confirmó la selección" y la propuesta queda
+**Aprobada por el cliente**.
+
+**Cuánto dura y cómo cortarlo:** el enlace vence a los 30 días. Para cortarlo antes, ver capítulo 10.
+
+## 7. Crear una campaña
+
+1. Entra a **Campañas** y aprieta **+ Crear campaña** (o **Home → Nuevo → Nueva campaña**). También puedes partir
+   desde **Creadores → Crear campaña**: marcas creadores en la grilla y la campaña nace con ellos.
+2. **Paso 1, El brief:**
+   - **Nombre de la campaña** y **Cliente**.
+   - **Plataformas** y **Formato de publicaciones** (botones para marcar).
+   - **Fecha de inicio** y **Fecha de término** (obligatorias).
+   - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas.
+   - **Qué sí** y **Qué no:** una cosa por línea, hasta 10 en cada lista y 120 caracteres cada una. **El creador las
+     ve en su formulario.**
+   - **Piezas por creador** y **Costo por creador (CLP)**, para la proyección.
+3. **Paso 2, A quién invitamos:** dos caminos que se pueden combinar.
+   - **Pega una lista de cuentas** (@usuarios o links de Instagram y TikTok, separados por línea, coma o espacio) y
+     aprieta **Agregar a la campaña**. Los que están en la base entran al tiro; si hay dudas, el Radar pregunta; los
+     que no están se pueden dar de alta con **Agregar a mano**. Un link corto de TikTok (`vm.tiktok.com/…`) no trae
+     el usuario: abre el link y pega el del perfil.
+   - **Busca** con los filtros (categoría, ciudad, engagement, estado, canje, género y edad de la audiencia,
+     personalidad) y agrega con el botón **+** de cada fila.
+4. **Paso 3, La campaña armada:** aprieta **Calcular proyección** para ver la proyección estimada.
+5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
+   abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
+
+**El formulario para creadores:** dentro de la campaña, en la tabla **Creadores**, columna **Formulario**:
+
+1. Aprieta **Enviar formulario** en la fila del creador.
+2. Aprieta **Crear enlace** y **Copiar**, y mándaselo al creador.
+3. El creador ve la marca, la campaña, las fechas, las plataformas, los formatos, las keywords y el **Qué sí / Qué
+   no**, y responde si acepta. Si acepta, deja sus datos de envío.
+4. Su respuesta aparece sola en la columna (el botón pasa a **Ver respuesta**).
+
+El enlace del formulario sirve para 3 envíos y vence el día que termina la campaña (si no tiene fecha de término, a
+los 30 días; nunca más de 90).
+
+## 8. Seguir la campaña
+
+Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
+
+- **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada** o **Archivada**), cliente, fechas,
+  plataformas, formatos, keywords y el **Qué sí / Qué no**. A la derecha: **Copiar las N cuentas para Lefty**,
+  **Copiar el brief** y **Reporte final**.
+- **Gestionar:** **Editar campaña**, **Agregar creadores** y **Archivar** (o **Desarchivar**).
+- **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
+  significa "sin medir".
+- **Creadores:** cada invitado con su **Estado** (**Invitado**, **Aceptó**, **Publicó**), piezas, redes seguidas,
+  impresiones, EMV y **Formulario**. Cambia el estado con el selector de la fila; sale "Estado cambiado" con
+  **Deshacer**.
+- **Publicaciones:** donde se registra lo que publicó cada creador (abajo).
+- **Tareas a mano:** las tareas con fecha (por ejemplo, dejarla bajo seguimiento en Lefty y despachar los productos).
+  Márcalas con la casilla cuando estén hechas. Las vencidas salen también en las alertas del Home.
+
+**Registrar publicaciones:**
+
+1. En **Publicaciones**, pega uno o varios links (Instagram, TikTok, YouTube u otros).
+2. El Radar reconoce la red y, si el link lo trae, de quién es. Si no lo sabe (pasa con Instagram), elige al creador
+   en la lista.
+3. Aprieta **Guardar N publicaciones** (si falta elegir a alguien, el botón dice "Elige el creador de cada link"). La primera publicación de un creador lo deja en **Publicó** y suma sus cifras. Hay
+   **Deshacer**.
+4. Las cifras de cada publicación (impresiones, alcance, likes, comentarios, compartidos) se escriben en la tabla, o
+   se cargan de una vez con **Importar cifras (CSV o Excel)** con esas columnas. El ER y el EMV se recalculan solos.
+5. La **×** de una fila borra esa publicación.
+
+Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
+contarlas dos veces); una nota bajo las cifras lo dice.
+
+**Editar una campaña:** **Editar campaña** reabre el brief (nombre, cliente, plataformas, formatos, fechas, keywords,
+qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden editar las campañas **armadas en el
+Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar. **Agregar creadores**
+abre la búsqueda para sumar invitados a la campaña.
+
+**Archivar:** **Archivar → Archivar** (pide confirmación). La campaña deja de salir en el Home, las alertas, el
+calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con el filtro **Archivadas**, y
+**Desarchivar** la trae de vuelta. Las campañas no se pueden borrar desde el Radar.
+
+**La lista de Campañas:** filtros **Todas**, **Activas**, **Finalizadas**, **Pools** y **Archivadas**, y la pestaña
+**Calendario** con el mes y una barra por campaña. Una campaña está **activa** si su periodo todavía no termina; los
+**pools** son listas de candidatos, no campañas ejecutadas.
+
+## 9. Reporte final y panel de Clientes
+
+**El reporte final de una campaña:**
+
+1. En la vista de la campaña, aprieta **Reporte final**.
+2. Se arma con las cifras de la campaña (EMV, impresiones, alcance, ER, piezas, creadores activos), el brief, los
+   mejores contenidos con su link, el EMV por creador y la tabla por creador.
+3. Para entregarlo:
+   - **Imprimir / PDF:** la impresión del navegador; elige "Guardar como PDF".
+   - **Excel:** baja un archivo que también abre Google Sheets (**Archivo → Abrir**).
+   - **Google Slides:** baja una presentación que se abre en Google Slides (**Archivo → Abrir**).
+   - **Compartir reporte → Crear enlace → Copiar:** un enlace de solo lectura para el cliente (capítulo 10).
+4. **← (nombre de la campaña)** vuelve a la campaña.
+
+**El panel de Clientes:**
+
+1. Entra a **Clientes**. Ves cada cliente del período con sus cifras y cuánto cambió su EMV frente al período
+   anterior. Elige el período: **Todo**, **Últimos 12 meses**, **Este año** o **Últimos 90 días**.
+2. Aprieta un cliente: seis cifras, **EMV por mes**, **Mejores creadores** (abren la ficha) y **Campañas** (abren la
+   campaña). **Exportar a Excel** baja todo eso.
+3. Las campañas archivadas no se cuentan.
+
+## 10. Los enlaces públicos
+
+Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar al Radar y muestran solo lo necesario.
+
+| Enlace | Se crea en | Quién lo abre | Cuánto dura |
+|---|---|---|---|
+| Lista para el cliente | Scouting → **Compartir con el cliente** | El cliente | 30 días |
+| Formulario de campaña | Campaña → columna **Formulario** → **Enviar formulario** | El creador | Hasta el fin de la campaña (máximo 90 días), 3 envíos |
+| Reporte de campaña | Reporte final → **Compartir reporte** | El cliente | 30 días |
+
+**Reglas que valen para los tres:**
+
+- El enlace se muestra **una sola vez**, al crearlo. Cópialo en ese momento. Si se pierde, **Crear otro**.
+- Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Venció", "Ya se usó" o
+  "Desactivado".
+- **Revocar** (dos toques: **Revocar** y después **Sí, desactivar el enlace**) lo corta al instante: quien lo tenga
+  ya no podrá abrirlo. **No se puede deshacer**: si hace falta, se crea otro. Solo quien lo creó o un admin puede
+  revocarlo.
+- Si alguien abre un enlace que ya no sirve, ve "Este enlace venció", "Enlace no válido" o "Este enlace ya se usó",
+  con la indicación de pedirle uno nuevo a su contacto en Von Raab.
+
+Si un cliente dice que el enlace no abre, ver runbook §8.
+
+## 11. Qué se guarda, quién lo ve y cómo deshacer
+
+**Qué se guarda en la base del equipo** (lo ve todo el equipo, a nombre de quien lo hizo): campañas, invitados y sus
+estados, publicaciones, tareas, propuestas, creadores agregados o editados, análisis de audiencia, filtros
+guardados, enlaces y las respuestas de clientes y creadores.
+
+**Qué queda solo en tu navegador:** las preferencias (**Tema**, **Efectos de sonido**, **Entrada al abrir**) y, para
+abrir más rápido, una copia de la última carga sin datos de contacto. Esa copia se borra al **Salir**. Mientras el
+Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo que corresponda); si no se pudo actualizar, aparece **Reintentar**.
+
+**El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
+conexión** si se cortó internet (no se guardó: vuelve a hacerlo cuando vuelva la conexión) y "No se guardó …" con el
+motivo si la base lo rechazó.
+
+**Quién ve qué:**
+
+| | Equipo | Admin |
+|---|---|---|
+| Creadores, campañas, propuestas, reportes, Clientes, Estadística, Audiencia | Ve y edita | Ve y edita |
+| Datos de contacto (sección Contacto de la plantilla) | Sí | Sí |
+| Ajustes y fórmulas | Ve, no cambia | Ve y cambia |
+| Usuarios, Auditoría, Eficiencia, Diseño clásico, migración | No | Sí |
+| Corregir el usuario de una red | No | Sí |
+| Revocar un enlace | Los que creó | Todos |
+
+Los clientes y creadores, por los enlaces, nunca ven datos de contacto, tarifas ni nada fuera de su enlace.
+
+**Deshacer:** después de algunas acciones sale un aviso abajo con **Deshacer** por unos segundos: sacar a alguien de
+una propuesta o campaña, cambiar el estado de un creador, registrar publicaciones, borrar un filtro guardado, quitar
+una etiqueta de personalidad, cambiar el rol de un usuario, y archivar o desarchivar una campaña. Crear o editar una
+campaña no se deshace así: se vuelve a editar.
+
+**"Hay cambios nuevos de otra persona":** el Radar se actualiza solo cuando alguien del equipo cambia algo. Si ese
+cambio toca lo que tú estás editando en ese momento, en vez de pisarte sale este aviso con **Actualizar**: termina lo
+tuyo y apriétalo cuando quieras ver lo nuevo. Los cambios que no te afectan aparecen solos, con un aviso breve de
+quién los hizo ("Alguien del equipo", o "El cliente" cuando respondió una lista).
+
+## 12. Para admins
+
+Un admin ve todo lo del equipo más lo de este capítulo. En el menú: **Auditoría**, **Eficiencia** y **Ajustes y
+fórmulas** (en el computador, también en la barra lateral, bajo el menú principal).
+
+**Usuarios** (**Ajustes y fórmulas → Usuarios**):
+
+1. **Crear:** escribe el **Usuario** (por ejemplo `nombre.apellido`; el dominio de la agencia se agrega solo), una
+   **Clave** de 6 o más caracteres, el **Nombre** (opcional) y el **Rol** (**Equipo** o **Admin**). Aprieta **Crear
+   usuario**. Pásale la clave por un canal privado.
+2. **Cambiar clave:** en la fila de la persona, **Cambiar clave**, escribe la nueva y **Guardar clave**. Cierra todas
+   sus sesiones abiertas.
+3. **Cambiar rol:** **Hacer admin** o **Pasar a equipo** (con **Deshacer**).
+4. **Eliminar:** **Eliminar → Sí, eliminar**.
+5. Tu propia fila (marcada **tú**) no se puede cambiar desde acá: tu clave se cambia en **Más → Cambiar mi
+   contraseña**, y tu rol o tu cuenta, otro admin. **Siempre tiene que quedar al menos un admin**: el Radar no deja
+   quitar el último.
+
+La columna **Último acceso** sirve para ver quién dejó de usar el Radar.
+
+**Ajustes y fórmulas** (la pantalla se titula "Configuración de valores"): las constantes con las que se calcula todo
+(proyecciones, reportes, estadística). Cambiar un valor cambia los números de todo el equipo al instante.
+
+1. Escribe el valor nuevo. Los porcentajes van como número (por ejemplo `0,23` es 0,23 %); un valor fuera de rango
+   marca el campo ("Fuera de rango: no se guardó.") y no se guarda nada hasta corregirlo.
+2. **Guardar y aplicar**. **Volver a los valores medidos** restablece los de referencia.
+3. En **Fórmulas** se editan las fórmulas (**Guardar fórmulas** / **Volver a las fórmulas originales**). Una fórmula
+   mal escrita se marca en rojo y el Radar sigue usando la original hasta que la corrijas.
+4. El **Glosario** explica cómo se calcula cada métrica.
+
+**Diseño clásico (la versión anterior):** el interruptor de Ajustes pasa **solo ese navegador** al Radar de antes,
+sin campañas nuevas, publicaciones, Clientes, listas, formularios ni Usuarios. Úsalo solo si hace falta revisar algo
+de la versión vieja, y vuelve a apagarlo.
+
+**Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
+dirección, ficha de envío) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
+lo que se escribió.
+
+**Eficiencia:** el uso del equipo semana a semana (**Uso por persona y semana**), las **Cargas hechas** (cada corrida
+del importador, con sus conteos), **Recursos** y **Errores de la app** de los últimos 7 días, agrupados por mensaje.
+Si un error se repite, copia la fila y mándasela a quien dé soporte técnico (runbook §12).
+
+**Migración desde la versión sin login** (menú **Más**): antes de que el Radar pidiera usuario, lo que hacía cada
+persona quedaba en su navegador. **Exportar de este navegador** baja ese archivo (si no hay nada, sale vacío) e
+**Importar un archivo** lo sube a la base del equipo (**Revisar** y luego **Importar**). Solo sirve para rescatar lo
+de esa época; lo de hoy ya está en la base. El archivo puede traer datos de contacto: guárdalo en un lugar seguro.
+
+**Cargar datos nuevos de creadores** (el export de mediciones) no se hace desde el Radar: se hace por terminal y lo
+explica el runbook §5.
