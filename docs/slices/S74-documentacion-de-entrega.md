@@ -41,3 +41,36 @@
   RUT); cada botón o pantalla que nombran existe en el código (deja en "Notas de ejecución" cómo lo verificaste).
 - [ ] La evidencia de HECHO es que existen `docs/manual-del-radar.md` y `docs/runbook.md` en `main`. CI en verde.
   `CLAUDE.md` apunta a los tres documentos.
+
+## Notas de ejecución
+
+- **Cómo se verificó que cada botón existe.** Se leyeron `index.html` (menú, menú Más, Crear campaña, Scouting,
+  Ajustes, los `<dialog>` de "Cambiar mi contraseña", el buscador y "Atajos y ayuda"), `src/vistas/` (`campana.js`,
+  `campanas.js`, `publicaciones.js`, `formulario-creador.js`, `lista-cliente.js`, `reporte-final.js`, `clientes.js`,
+  `usuarios.js`, `scouting.js`, `alta-editor.js`, `ficha.js`, `creadores.js`, `mas.js`, `eficiencia.js`, `kalai.js`
+  con `TUT_B`), `src/ui/` (`enlace-publico.js`, `guardado.js`, `avisos.js`), `src/calculo/` (`enlaces.js`,
+  `formulario.js`, `campanas.js`, `seguimiento.js`, `avisos.js`), `src/publico/` (`estados.js`, `lista.js`),
+  `src/datos/sesion.js` (los mensajes del login), `src/arranque.js`, el CSS de la barra del celular (S72) y las notas
+  de ejecución de S60–S72. Después, un script de un solo uso (no versionado) sacó todos los textos en **negrita** del
+  manual, partió las rutas por "→" y buscó cada parte en `index.html` y `src/`: todas aparecen. Los textos con número
+  variable se escribieron con "N" ("Copiar las N cuentas para Lefty", "Guardar N publicaciones").
+- **Estado real comprobado** (sin leer ningún valor): `gh secret list` / `gh variable list` (faltan `SUPABASE_DB_URL` y
+  `VERCEL_BYPASS`), `gh api` de rulesets (403 "Upgrade to GitHub Pro"), Dependabot (404, apagado), colaboradores (1),
+  `curl -sI` a producción (302: sigue detrás de la protección de Vercel). Lo de los paneles de Vercel y Supabase quedó
+  como **[confirmar]** en `docs/despliegue.md`, `docs/operacion.md` y el runbook. Las migraciones: dato del
+  coordinador (9 de las 10 del 2026-11-09 aplicadas a producción; falta `enlaces_solo_por_rpc`, y la Edge Function
+  publicada es la de S59), que va en el anexo "Día 1" y en la regla nueva del runbook §9 (migraciones y función
+  **antes** del merge, porque Vercel publica `main` al instante).
+- **Realtime "Private channels only" (H-seg 17): se documenta como "no lo actives todavía".** El Radar se suscribe con
+  canales públicos (`supabase.channel(…)` sin `private: true`, en `datos/vivo.js` y `datos/respuestas.js`) y no hay
+  políticas en `realtime.messages`; apagar el acceso público dejaría sin cambios en vivo. Hace falta un slice
+  (canales privados + políticas) antes de activarlo. Los `postgres_changes` ya respetan la RLS.
+- **Importación (U8):** S73 no está en `main`; el runbook §5 documenta la terminal y dice que `--fuente lefty` no está
+  implementada (solo funcionan `json` y `lefty-fotos`). No se describe ninguna pantalla de importar; el "Importar un
+  archivo" del menú Más se explica como migración desde la versión sin login.
+- **Costos** de referencia marcados "confirmar al contratar"; los plazos de logs y límites del plan gratis, "[confirmar]".
+- `scripts/chequeo-datos.js` en verde sobre los archivos tocados: los ejemplos usan `nombre.apellido@vonraab.com` y
+  ningún correo o dato real. `npm run lint`, `npx vitest run` y `npm run build` en verde.
+- **Fuera:** no se tocó código. El enlace "Manual del Radar" del panel "?" (S66) ya apunta a
+  `docs/manual-del-radar.md` en `main`. Si el repo se transfiere a una organización, ese enlace y `CLAUDE.md` cambian
+  de dueño (lo dice el runbook §1).

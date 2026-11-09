@@ -6,6 +6,12 @@ propuestas de scouting, y leer estadística de rendimiento. La usa solo el equip
 - Desde S18 pide login (email y contraseña, cuentas creadas por un admin) y lee sus datos de Supabase. El artifact
   (https://claude.ai/artifact/NG6iAnCoWBfz1AeBpbzgzN) ya no se actualiza: el build no es de un solo archivo.
 - Repo: github.com/von-raab/von-radar — **PRIVADO. Debe seguir privado** (ver "Datos personales").
+- **Documentación de entrega (S74), para la agencia:** `README.md` (una pantalla), `docs/manual-del-radar.md` (uso,
+  12 capítulos; lo enlaza el panel "?" de B), `docs/runbook.md` (incidentes, usuarios, respaldos, costos, anexos "Día 1
+  de la entrega" y "Qué rotar cuando alguien se va") y `docs/operacion.md` (workflows, valores esperados de Auth,
+  logs, Realtime, 2FA). **Un cambio que agregue, quite o renombre un botón o una pantalla de B actualiza el manual en
+  el mismo PR.** Antes de mergear un PR con migraciones o con cambios en `admin-usuarios`, se aplican a producción
+  (runbook §9).
 
 ## Estructura
 
