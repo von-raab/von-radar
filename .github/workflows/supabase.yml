@@ -11,6 +11,9 @@
 #   importador  carga un fixture sintético con `npm run importar`: conteos, segunda corrida sin cambios,
 #               --dry-run sin escribir, trabajo del equipo intacto y barreras de seguridad; y (S24) la carga
 #               de fotos de Lefty con un export sintético y un servidor de imágenes local
+#   respaldo    (S69) respalda el Supabase local con scripts/respaldo.sh (el mismo comando del workflow semanal),
+#               lo cifra con una clave de prueba, lo restaura con scripts/restaurar-respaldo.sh en una base limpia
+#               (supabase db reset --no-seed) y compara los conteos por tabla antes y después
 name: supabase
 
 # En cada push de cualquier rama que toque la base: el resultado aparece en el PR de esa rama.
@@ -19,6 +22,9 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/supabase-*'
+      - 'scripts/respaldo.sh'
+      - 'scripts/restaurar-respaldo.sh'
+      - '.github/workflows/respaldo-semanal.yml'
       - 'importador/**'
       - 'src/calculo/personas.js'
       - '.github/workflows/supabase.yml'
@@ -187,6 +193,137 @@ jobs:
         run: |
           docker logs supabase_rest_von-radar --tail 60 || true
           docker logs supabase_kong_von-radar --tail 30 || true
+
+      - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
+  respaldo:
+    name: Respaldo y restauración
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # El mismo cliente que usa respaldo-semanal.yml (Postgres 17, PGDG).
+      - name: Instalar el cliente de Postgres 17
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common gnupg
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Levantar Supabase local
+        shell: bash
+        run: |
+          npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
+            | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
+
+      # Migraciones + seed (usuarios de Auth por rol y 50 personas) + el fixture sintético del importador (campañas,
+      # piezas, despachos): un respaldo con la forma del real. La URL de la base es la de siempre del stack local.
+      - name: Base con datos sintéticos
+        run: |
+          set -euo pipefail
+          npx supabase db reset
+          estado="$(npx supabase status -o env)"
+          valor() {
+            local linea
+            linea="$(printf '%s\n' "$estado" | grep -m1 "^$1=" || true)"
+            linea="${linea#*=}"; linea="${linea#\"}"; linea="${linea%\"}"
+            printf '%s' "$linea"
+          }
+          url="$(valor API_URL)"
+          secreta="$(valor SECRET_KEY)"; test -n "$secreta" || secreta="$(valor SERVICE_ROLE_KEY)"
+          base="$(valor DB_URL)"
+          publica="$(valor PUBLISHABLE_KEY)"; test -n "$publica" || publica="$(valor ANON_KEY)"
+          test -n "$url" && test -n "$secreta" && test -n "$base" && test -n "$publica"
+          echo "::add-mask::$secreta"
+          clave="$(openssl rand -hex 24)"
+          echo "::add-mask::$clave"
+          { echo "DB_URL=$base"; echo "RESPALDO_CLAVE=$clave"; echo "API_URL=$url"; echo "CLAVE_PUBLICA=$publica"; } >> "$GITHUB_ENV"
+          node importador/fixtures/generar.js "$RUNNER_TEMP/fixture.json"
+          SUPABASE_URL="$url" SUPABASE_SECRET_KEY="$secreta" npm run importar -- --archivo "$RUNNER_TEMP/fixture.json"
+
+      - name: Conteos antes del respaldo
+        run: |
+          set -euo pipefail
+          bash scripts/respaldo.sh contar "$DB_URL" > "$RUNNER_TEMP/antes.txt"
+          cat "$RUNNER_TEMP/antes.txt"
+          # Que haya algo que comparar: usuarios de Auth y creadores.
+          awk '$1 == "auth.users" && $2 > 0 { u = 1 } $1 == "public.personas" && $2 > 0 { p = 1 } END { exit !(u && p) }' "$RUNNER_TEMP/antes.txt"
+
+      # Lo mismo que corre cada domingo contra producción.
+      - name: Respaldar y verificar (el mismo comando del workflow semanal)
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/respaldo"
+          bash scripts/respaldo.sh volcar "$DB_URL" "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg"
+          bash scripts/respaldo.sh verificar "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg"
+          test "$(ls -A "$RUNNER_TEMP/respaldo")" = "radar-prueba.dump.gpg"
+
+      - name: Sin la frase, el respaldo no se abre
+        run: |
+          if RESPALDO_CLAVE=otra-frase bash scripts/respaldo.sh verificar "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg" > /dev/null 2>&1; then
+            echo "::error::El respaldo se abrió con otra frase."
+            exit 1
+          fi
+
+      - name: Base limpia (solo migraciones)
+        run: |
+          set -euo pipefail
+          npx supabase db reset --no-seed
+          bash scripts/respaldo.sh contar "$DB_URL" | awk '$1 == "auth.users" || $1 == "public.personas"'
+
+      - name: Restaurar con scripts/restaurar-respaldo.sh
+        run: bash scripts/restaurar-respaldo.sh "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg" "$DB_URL"
+
+      - name: Los conteos son los mismos
+        run: |
+          set -euo pipefail
+          bash scripts/respaldo.sh contar "$DB_URL" > "$RUNNER_TEMP/despues.txt"
+          diff "$RUNNER_TEMP/antes.txt" "$RUNNER_TEMP/despues.txt"
+          echo "Restaurado igual: $(wc -l < "$RUNNER_TEMP/despues.txt") tablas con los mismos conteos."
+
+      # Los usuarios restaurados entran (el hash de la contraseña viajó en auth.users) y, con su membresía, la Data API
+      # les muestra los mismos creadores. La clave es la sintética del seed (pruebas/sesiones.mjs).
+      - name: Un usuario del seed entra en la base restaurada y ve lo mismo
+        run: |
+          set -euo pipefail
+          token="$(curl -sS --fail -X POST -H "apikey: $CLAVE_PUBLICA" -H 'Content-Type: application/json' \
+            -d '{"email":"ficticio.equipo@vonraab.com","password":"Semilla-Radar-2026"}' \
+            "$API_URL/auth/v1/token?grant_type=password" | jq -r '.access_token')"
+          test -n "$token" && test "$token" != null
+          echo "::add-mask::$token"
+          rango="$(curl -sS --fail -o /dev/null -D - -H "apikey: $CLAVE_PUBLICA" -H "Authorization: Bearer $token" \
+            -H 'Prefer: count=exact' -H 'Range: 0-0' "$API_URL/rest/v1/personas?select=id" \
+            | tr -d '\r' | awk -F/ 'tolower($0) ~ /^content-range:/ { print $2 }')"
+          esperado="$(awk '$1 == "public.personas" { print $2 }' "$RUNNER_TEMP/antes.txt")"
+          echo "La Data API muestra $rango creadores; el respaldo traía $esperado."
+          test "$rango" = "$esperado"
+
+      - name: No pisa una base con datos
+        run: |
+          if bash scripts/restaurar-respaldo.sh "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg" "$DB_URL"; then
+            echo "::error::restaurar-respaldo.sh cargó encima de una base con datos."
+            exit 1
+          fi
+
+      - name: Logs de la base si algo falló
+        if: failure()
+        run: docker logs supabase_db_von-radar --tail 40 || true
 
       - name: Apagar Supabase
         if: always()
