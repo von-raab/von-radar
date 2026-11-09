@@ -359,7 +359,7 @@
     <div>
       <button class="pbtn sec" id="bVolverCamps">← Volver a campañas</button>
       <!-- el título de la vista; en A no se muestra (la vista se entiende por los pasos), en B sí -->
-      <h1 class="tit1" hidden>Crear campaña</h1>
+      <h1 class="tit1" id="cTit" hidden>Crear campaña</h1>
     </div>
   </div>
   <section class="paso">
@@ -397,8 +397,21 @@
       <div class="campo entero"><label for="cKwIn">Keywords</label>
         <div class="kws" id="cKws"><div class="chips" id="cKwChips"></div><div id="cKwCombo"></div></div>
         <span class="ayuda">Escribe y aprieta Enter para crear una; las de otras campañas se sugieren solas.</span></div>
+      <!-- S68: lo que ve el creador en su formulario (/p/form/<token>): campanas.extra.dos / donts -->
+      <div class="campo que"><label for="cDos">Qué sí</label>
+        <textarea id="cDos" rows="4" spellcheck="true" aria-describedby="cQueAyuda"
+          placeholder="Mostrar el producto en uso&#10;Etiquetar a la marca"></textarea></div>
+      <div class="campo que"><label for="cDonts">Qué no</label>
+        <textarea id="cDonts" rows="4" spellcheck="true" aria-describedby="cQueAyuda"
+          placeholder="Hablar de la competencia"></textarea></div>
+      <span class="ayuda entero" id="cQueAyuda">Una cosa por línea, hasta 10 en cada lista y de 120 caracteres cada una. El creador las ve en su formulario.</span>
     </div>
     <p class="nota aviso-brief" id="briefAviso" role="alert" hidden></p>
+    <!-- S68, solo en B: al editar una campaña (data-editando en #vCamp) el brief se guarda acá; lo demás de crear no se ve -->
+    <div class="brief-editar" id="briefEditar" hidden>
+      <button class="pbtn" type="button" id="bGuardarCamp">Guardar cambios</button>
+      <button class="pbtn sec" type="button" id="bCancelarEd">Cancelar</button>
+    </div>
   </section>
 
   <section class="paso">

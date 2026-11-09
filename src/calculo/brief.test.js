@@ -2,7 +2,8 @@
 // campanas.extra. Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { PLATAFORMAS, FORMATOS, fechaISOValida, validarFechas, normKeyword, agregarKeyword,
-  keywordsUsadas, extraBrief } from './brief.js';
+  keywordsUsadas, extraBrief, QUE_MAX, QUE_LARGO, listaQue, textoQue, validarQue, PORQUE_MAX, limpiarPorque,
+  juntarPorque } from './brief.js';
 
 describe('validarFechas', () => {
   test('las dos fechas bien y el término después del inicio', () => {
@@ -68,5 +69,68 @@ describe('extraBrief', () => {
   test('las listas del brief son las del PRD', () => {
     expect(PLATAFORMAS).toEqual(['INSTA', 'TIK_TOK', 'YOUTUBE', 'TWEET']);
     expect(FORMATOS).toEqual(['Reel', 'Post', 'Carrusel', 'Story', 'Video TikTok', 'Live', 'Short']);
+  });
+});
+
+// S68 (U5): "Qué sí / Qué no" del brief (campanas.extra.dos / donts, que lee el formulario público) y el porqué de
+// cada creador en Scouting (propuestas.brief.porque, que lee la lista pública).
+describe('listaQue y textoQue', () => {
+  test('una línea por ítem, sin espacios de más ni líneas vacías (también con viñetas pegadas)', () => {
+    expect(listaQue('  Mostrar el producto en uso \n\n- Etiquetar a la marca\r\n•  Hablar   en primera persona ')).toEqual(
+      ['Mostrar el producto en uso', 'Etiquetar a la marca', 'Hablar en primera persona']);
+  });
+  test('vacío o sin texto: lista vacía', () => {
+    expect(listaQue('')).toEqual([]);
+    expect(listaQue(undefined)).toEqual([]);
+    expect(listaQue(' \n  \n')).toEqual([]);
+  });
+  test('textoQue vuelve a una línea por ítem (para llenar el campo al editar); solo textos', () => {
+    expect(textoQue(['Uno', 'Dos'])).toBe('Uno\nDos');
+    expect(textoQue(undefined)).toBe('');
+    expect(textoQue(/** @type {any} */ (['Uno', 3, null, '']))).toBe('Uno');
+  });
+});
+
+describe('validarQue', () => {
+  test('dentro de los límites: las dos listas limpias', () => {
+    expect(validarQue('Sí uno\nSí dos', 'No uno')).toEqual({ ok: true, dos: ['Sí uno', 'Sí dos'], donts: ['No uno'] });
+    expect(validarQue('', '')).toEqual({ ok: true, dos: [], donts: [] });
+  });
+  test('hasta 10 ítems por lista: el 11 falla en esa lista, con cuántos hay', () => {
+    const diez = Array.from({ length: QUE_MAX }, (_, i) => `Cosa ${i + 1}`).join('\n');
+    expect(validarQue(diez, diez).ok).toBe(true);
+    const r = validarQue('ok', diez + '\nUna más');
+    expect(r).toMatchObject({ ok: false, campo: 'donts' });
+    expect(r.ok === false && r.error).toMatch(/10/);
+    expect(r.ok === false && r.error).toMatch(/11/);
+  });
+  test('cada ítem hasta 120 caracteres: el más largo falla diciendo qué línea', () => {
+    const largo = 'x'.repeat(QUE_LARGO);
+    expect(validarQue(largo, '').ok).toBe(true);
+    const r = validarQue('corto\n' + largo + 'y', '');
+    expect(r).toMatchObject({ ok: false, campo: 'dos' });
+    expect(r.ok === false && r.error).toMatch(/línea 2/);
+    expect(r.ok === false && r.error).toMatch(/120/);
+  });
+  test('los límites son los del PRD', () => {
+    expect([QUE_MAX, QUE_LARGO, PORQUE_MAX]).toEqual([10, 120, 300]);
+  });
+});
+
+describe('limpiarPorque y juntarPorque', () => {
+  test('el porqué sin espacios de más y hasta 300 caracteres', () => {
+    expect(limpiarPorque('  Su audiencia   es  de Valparaíso \n')).toBe('Su audiencia es de Valparaíso');
+    expect(limpiarPorque('x'.repeat(PORQUE_MAX + 20))).toHaveLength(PORQUE_MAX);
+    expect(limpiarPorque(null)).toBe('');
+  });
+  test('lo escrito ahora pisa lo guardado; lo borrado sale; solo textos', () => {
+    const base = { a: 'Viejo de a', b: 'De b', c: 7 };
+    expect(juntarPorque(base, { a: ' Nuevo de a ', b: '   ', d: 'De d' })).toEqual({ a: 'Nuevo de a', d: 'De d' });
+  });
+  test('sin nada: un objeto vacío; no cambia lo que recibe', () => {
+    const base = { a: 'x' };
+    expect(juntarPorque(undefined, undefined)).toEqual({});
+    juntarPorque(base, { a: '' });
+    expect(base).toEqual({ a: 'x' });
   });
 });

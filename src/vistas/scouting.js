@@ -15,6 +15,7 @@ import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
+import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
 import { P, PID, CFG, T, YO, alcEsp, fundirPorId } from '../estado.js';
 import { cerrarDuelo } from './duelo.js';
@@ -38,11 +39,14 @@ let SC_BRIEF = null;
 const SC_LISTA = [...T.propuestas].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 let SC_ACTUAL = null;
 const scNombre = B2 => [B2.cli || 'Sin cliente', B2.camp].filter(Boolean).join(' · ');
-// S54: el porqué de cada creador para el cliente (brief.porque, lo lee la lista pública) no tiene campo en la
-// pantalla: se conserva el de la propuesta abierta, para que el guardado automático no lo borre.
+// S54: el porqué de cada creador para el cliente (brief.porque, lo lee la lista pública). Desde S68 se escribe en B,
+// en la fila de cada creador ("¿Por qué este creador?"): SC_PORQUE tiene solo lo escrito acá, y al guardar va encima de
+// lo que ya tenía la propuesta abierta (juntarPorque; un texto vacío lo borra). En A no hay campo y se conserva igual.
+let SC_PORQUE = {};
+const scPorqueDe = id => SC_PORQUE[id] ?? SC_ACTUAL?.brief?.porque?.[id] ?? '';
 const scCambios = () => {
-  const B2 = scBrief(); const porque = SC_ACTUAL?.brief?.porque;
-  return { nombre: scNombre(B2), brief: porque ? { ...B2, porque } : B2, seleccion: [...SC_SEL] };
+  const B2 = scBrief(); const porque = juntarPorque(SC_ACTUAL?.brief?.porque, SC_PORQUE);
+  return { nombre: scNombre(B2), brief: Object.keys(porque).length ? { ...B2, porque } : B2, seleccion: [...SC_SEL] };
 };
 const scIgualA = (x, c) => x.nombre === c.nombre && mismoBrief(x.brief, c.brief) && mismoBrief(x.seleccion, c.seleccion);
 let scEnCurso = null;
@@ -110,7 +114,7 @@ export const scAbrirPropuesta = x => {
   document.querySelectorAll('[data-sctramo]').forEach(t =>
     t.setAttribute('aria-pressed', String(SC_TRAMOS.has(t.dataset.sctramo))));
   SC_SEL = [...(x.seleccion || [])];
-  SC_ACTUAL = x;
+  SC_ACTUAL = x; SC_PORQUE = {};
   if (!x._conflicto) { $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = ''; }
   // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
   const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
@@ -181,6 +185,15 @@ const scNotaDe = B2 => {
     ${sinFicha ? `<br><b>${nf(sinFicha)}</b> de los que calzan no tienen
          ficha de envío: se pueden proponer, pero no despachar hoy.` : ''}`;
 };
+// S68 (B): "¿Por qué este creador?" bajo cada fila; lo ve el cliente en su lista (/p/lista/<token>).
+const porqueFila = (p, i) => {
+  const v = scPorqueDe(p.id);
+  return `<tr class="scpq" style="--i:${Math.min(i,12)}"><td colspan="8"><div class="scpq-c">
+    <label class="scpq-l" for="scpq${i}">¿Por qué ${esc(p.u)}?</label>
+    <textarea id="scpq${i}" class="scpq-in" data-scporque="${esc(p.id)}" rows="1" maxlength="${PORQUE_MAX}"
+      aria-describedby="scpqn${i}" placeholder="Lo que verá el cliente junto a su tarjeta: por qué calza con la marca">${esc(v)}</textarea>
+    <span class="scpq-n" id="scpqn${i}" aria-live="polite">${v.length}/${PORQUE_MAX}</span></div></td></tr>`;
+};
 export const scPintar = () => {
   const B2 = scBrief();
   const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
@@ -230,7 +243,7 @@ export const scPintar = () => {
       <th>Creador</th><th>Categoría</th><th class="r">Seguidores</th>
       <th class="r">Alcance esperado</th><th class="r">EMV esperado</th><th class="r">Costo</th>
       <th>Envío</th><th></th></tr></thead><tbody>
-    ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}">
+    ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}"${esB() ? ' class="conpq"' : ''}>
       <td><span class="av">${p.foto ? imgFoto(p) : esc(p.ini)}</span><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
         ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
       <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
@@ -240,7 +253,7 @@ export const scPintar = () => {
       <td class="r">${scCosto(p) ? clp(scCosto(p)*B2.pz) : '—'}</td>
       <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td>
       <td><button class="addb quitar" data-scq="${esc(p.id)}" title="Sacar de la propuesta">−</button></td>
-    </tr>`).join('')}</tbody></table></div>
+    </tr>${esB() ? porqueFila(p, i) : ''}`).join('')}</tbody></table></div>
     <div class="campos" style="margin:16px 0 0">
       <label style="min-width:280px"><span class="eyebrow">Agregar a mano</span>
         <input id="scAdd" list="scLista" placeholder="@usuario" autocomplete="off">
@@ -421,7 +434,7 @@ export const montarScouting = () => {
   $('scProponer').onclick = scProponer;
   $('scLimpiar').onclick = () => { scAutoguardado.ya(); SC_ACTUAL = null; scPintarActual();
     $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = '';
-    SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null;
+    SC_SEL = []; SC_TRAMOS.clear(); SC_BRIEF = null; SC_PORQUE = {};
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
@@ -482,6 +495,15 @@ export const montarScouting = () => {
     const a = e.target.closest('[data-scabrir]');
     if (a) { const x = SC_LISTA[+a.dataset.scabrir]; if (!x) return;
       scAbrirPropuesta(x); cerrarDuelo(); sfx('listo'); }
+  });
+  // S68: el porqué de cada creador se guarda solo, como el brief (y el contador dice cuánto queda)
+  document.body.addEventListener('input', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLTextAreaElement) || !t.dataset.scporque) return;
+    SC_PORQUE[t.dataset.scporque] = t.value;
+    const n = t.parentElement?.querySelector('.scpq-n');
+    if (n) { n.textContent = `${t.value.length}/${PORQUE_MAX}`; n.classList.toggle('cerca', t.value.length > PORQUE_MAX - 30); }
+    scProgramarGuardado();
   });
   // Un cambio en el brief de una propuesta abierta también se guarda solo.
   ['scCli','scCamp','scComuna','scNicho','scRed','scMin','scPres','scPz','scSoloDesp'].forEach(id =>

@@ -19,10 +19,10 @@ import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe } from '../calculo/seguimiento.js';
-import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
+import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
-import { P, todasCampanas } from '../estado.js';
-import { guardarEstadoCreador, marcarPaso } from '../datos/trabajo.js';
+import { P, todasCampanas, cpsCambiar } from '../estado.js';
+import { guardarEstadoCreador, marcarPaso, editarCampana } from '../datos/trabajo.js';
 import { pasosLeidos, repintarAlertas, estadoPasos } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { avisar } from '../ui/avisos.js';
@@ -31,11 +31,12 @@ import { cifrasConPiezas } from '../calculo/piezas.js';
 import { publicacionesHTML, montarPublicaciones, releerPiezas } from './publicaciones.js';
 import { respuestaFormulario, textoRespuesta } from '../calculo/formulario.js';
 import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreador } from './formulario-creador.js';
+import { briefDeCampana, editarCampanaB } from './campanas.js';
+import { armarEnCampana } from './creadores.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
-/** Lo que solo se sabe al crearla en esta sesión: el brief copiable con la proyección. */
-export const ARMADAS = new Map();
+let CONFIRMAR = false;  // S68: la confirmación de "Archivar" está abierta
 
 const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
@@ -67,6 +68,9 @@ const notaCifras = filas => {
   return n ? `Las publicaciones registradas de ${n === 1 ? '1 creador no se suman' : `${n} creadores no se suman`}: el export ya trae sus piezas medidas.` : '';
 };
 
+// S68: Qué sí / Qué no del brief (los ve el creador en su formulario); sin nada escrito, no se muestra
+const queHTML = (titulo, l) => Array.isArray(l) && l.length
+  ? `<div class="cv-que"><dt>${titulo}</dt><dd><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd></div>` : '';
 const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(x)}</span>`).join('') : `<span class="cv-nada">${vacio}</span>`;
 
 // S56: con las piezas registradas en "Publicaciones" sumadas (piezas, alcance y EMV), igual que cifrasDeCampana: la
@@ -147,28 +151,48 @@ export const pintarCampana = () => {
   }
   const filas = creadoresDe(c);
   const est = estadoPropio(c, hoyISO());
-  const brief = ARMADAS.get(c.id)?.brief;
+  const archivada = estaArchivada(c);
   const nCuentas = cuentasLefty(c).length;
+  // S68: se edita lo armado en el Radar (lo cargado por el importador lo volvería a pisar en la próxima carga)
+  const editable = c.origen === 'radar';
   cuerpo.innerHTML = `
     <button type="button" class="cv-volver" data-accion="cv-volver">← Campañas</button>
     ${AVISO ? `<p class="nota aviso-guardado" role="alert">${esc(AVISO)}</p>` : ''}
     <div class="cv-cab">
       <div class="cv-id">
         <div class="cv-titulo"><h1 class="tit1" id="cvTit" tabindex="-1">${esc(c.nombre)}</h1>
-          <span class="cv-est ${est}">${ESTADO_PROPIO_LBL[est]}</span></div>
+          <span class="cv-est ${archivada ? 'archivada' : est}">${archivada ? 'Archivada' : ESTADO_PROPIO_LBL[est]}</span></div>
         <p class="cv-sub">${c.cliente ? esc(c.cliente) + ' · ' : ''}${c.desde
           ? `${fechaTxt(c.desde)} al ${c.hasta ? fechaTxt(c.hasta) : '—'}` : 'sin periodo declarado'}${
           plataformasTxt(c) ? ' · ' + esc(plataformasTxt(c)) : ''}</p>
         <dl class="cv-brief">
           <div><dt>Formatos</dt><dd>${chips(c.formatos, 'sin definir')}</dd></div>
           <div><dt>Keywords</dt><dd>${chips(c.keywords, 'sin keywords')}</dd></div>
+          ${queHTML('Qué sí', c.dos)}${queHTML('Qué no', c.donts)}
         </dl>
       </div>
       <div class="cv-acc">
         <span class="cod" id="cvCod">${esc(c.id)}</span>
         ${nCuentas ? `<button type="button" class="pbtn sec" id="cvCuentas" data-accion="cv-cuentas">Copiar las ${nCuentas} cuentas para Lefty</button>` : ''}
-        ${brief ? '<button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>' : ''}
+        <button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>
         <button type="button" class="pbtn" id="cvReporte" data-accion="cv-reporte">Reporte final</button>
+      </div>
+    </div>
+    <div class="cv-gestion" role="group" aria-label="Gestionar la campaña">
+      ${editable ? '<button type="button" class="pbtn sec chico" id="cvEditar" data-accion="cv-editar">Editar campaña</button>' : ''}
+      <button type="button" class="pbtn sec chico" id="cvAgregar" data-accion="cv-agregar">Agregar creadores</button>
+      ${archivada
+        ? '<button type="button" class="pbtn sec chico" id="cvDesarchivar" data-accion="cv-desarchivar">Desarchivar</button>'
+        : `<button type="button" class="pbtn sec chico" id="cvArchivar" data-accion="cv-archivar" aria-expanded="${CONFIRMAR}"
+            aria-controls="cvArchivarConf">Archivar</button>`}
+      ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>' : ''}
+    </div>
+    <div class="cv-confirmar" id="cvArchivarConf" role="alertdialog" aria-labelledby="cvArchivarTxt"${CONFIRMAR && !archivada ? '' : ' hidden'}>
+      <p id="cvArchivarTxt">¿Archivar «${esc(c.nombre)}»? Deja de salir en el Home, las alertas, el calendario y Clientes.
+        No se borra nada: la encuentras en Campañas, con el filtro «Archivadas».</p>
+      <div class="cv-confirmar-acc">
+        <button type="button" class="pbtn" data-accion="cv-archivar-si">Archivar</button>
+        <button type="button" class="pbtn sec" data-accion="cv-archivar-no">Cancelar</button>
       </div>
     </div>
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
@@ -179,7 +203,8 @@ export const pintarCampana = () => {
         <thead><tr><th>Creador</th><th>Estado</th><th>Piezas</th><th>Redes seguidas</th>
           <th class="r">Impresiones</th><th class="r">EMV</th><th>Formulario</th></tr></thead>
         <tbody>${filas.map(filaHTML).join('')}</tbody></table></div>`
-      : '<p class="cv-vacia">Esta campaña no tiene creadores invitados desde el Radar.</p>'}
+      : `<div class="cv-vacia cv-sin">Esta campaña todavía no tiene creadores invitados.
+          <button type="button" class="pbtn chico" data-accion="cv-agregar">Agregar creadores</button></div>`}
     </section>
     <section class="cv-bloque" id="cvPubs" aria-labelledby="cvPubTit">${publicacionesHTML()}</section>
     <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>`;
@@ -190,7 +215,7 @@ export const campanaVista = () => CV;
 
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
-  CV = id; AVISO = aviso;
+  CV = id; AVISO = aviso; CONFIRMAR = false;
   releerPiezas(id);
   await irA('campana');
   $('cvTit')?.focus({ preventScroll: true });
@@ -259,6 +284,42 @@ const ponerEstado = async (c, pid, estado) => {
   if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
   poner(estadoDe(h)); repintarCifras();
   return { ok: r.ok, pid, antes: antesVisto };
+};
+
+/* ---------- archivar (S68, U4) ----------
+   "Archivar" abre una confirmación en la misma vista; al confirmar se guarda (archivada_en, la fecha la pone la base)
+   y el aviso trae "Deshacer". Una archivada no sale en el Home, las alertas, el calendario, Clientes ni el buscador;
+   la lista de Campañas la muestra con el filtro "Archivadas", y desde su vista se desarchiva. Nunca se borra. */
+const enfocar = id => requestAnimationFrame(() => $(id)?.focus({ preventScroll: true }));
+/** @param {string} id @param {boolean} archivar */
+const ponerArchivada = async (id, archivar) => {
+  const c = todasCampanas().find(x => x.id === id); if (!c) return false;
+  if (estaArchivada(c) === archivar) return true;
+  const r = await guardando(editarCampana(id, { archivada_en: archivar ? new Date().toISOString() : null }, c.version),
+    'la campaña');
+  if (!r.ok) { sfx('nada'); return false; }
+  cpsCambiar(r.valor);
+  sfx(archivar ? 'menos' : 'mas');
+  repintarAlertas();
+  if (CV === id && esB() && !$('vCampana').classList.contains('oculto')) {
+    pintarCampana(); enfocar(archivar ? 'cvDesarchivar' : 'cvArchivar');
+  }
+  return true;
+};
+/** @param {string} id @param {boolean} archivar */
+const archivarConAviso = async (id, archivar) => {
+  const c = todasCampanas().find(x => x.id === id);
+  if (!await ponerArchivada(id, archivar)) return;
+  avisar(textoAviso(archivar ? 'archivar-campana' : 'desarchivar-campana', c?.nombre || ''),
+    { deshacer: () => ponerArchivada(id, !archivar) });
+};
+const mostrarConfirmar = on => {
+  CONFIRMAR = on;
+  const conf = $('cvArchivarConf'), btn = $('cvArchivar');
+  if (conf) conf.hidden = !on;
+  btn?.setAttribute('aria-expanded', String(on));
+  if (on) /** @type {HTMLElement | null} */ (conf?.querySelector('[data-accion="cv-archivar-si"]'))?.focus();
+  else btn?.focus();
 };
 
 /* ---------- marcar una tarea ---------- */
@@ -342,9 +403,18 @@ export const montarCampana = () => {
     },
     'cv-volver': () => { sfx('nav'); irA('camps'); },
     'cv-reporte': () => { sfx('nav'); irA('repfinal'); },   // S57: vistas/reporte-final.js (carga aparte)
-    'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: '✓ Copiadas', ms: 1700 }); },
-    'cv-brief': el => { const b = ARMADAS.get(CV)?.brief; if (b) copiarBtn(el, b, { ok: '✓ Brief copiado', ms: 1700 }); },
+    'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: 'Copiadas', ms: 1700 }); },
+    // S68 (U6): el brief se arma desde la campaña guardada cada vez: está también después de recargar
+    'cv-brief': el => { const c = campanaActual(); if (c) copiarBtn(el, () => briefDeCampana(c), { ok: 'Brief copiado', ms: 1700 }); },
+    'cv-editar': () => { const c = campanaActual(); if (c) void editarCampanaB(c); },
+    'cv-agregar': () => { const c = campanaActual(); if (c) { sfx('nav'); void armarEnCampana(c.id); } },
+    'cv-archivar': () => { sfx('click'); mostrarConfirmar(!CONFIRMAR); },
+    'cv-archivar-no': () => { sfx('menos'); mostrarConfirmar(false); },
+    'cv-archivar-si': () => { CONFIRMAR = false; if (CV) void archivarConAviso(CV, true); },
+    'cv-desarchivar': () => { if (CV) void archivarConAviso(CV, false); },
   });
+  // Escape cierra la confirmación de Archivar
+  $('vCampana').addEventListener('keydown', e => { if (e.key === 'Escape' && CONFIRMAR) { e.preventDefault(); mostrarConfirmar(false); } });
   $('vCampana').addEventListener('change', e => {
     const t = e.target;
     if (!(t instanceof HTMLElement)) return;

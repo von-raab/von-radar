@@ -234,6 +234,23 @@ comentario de sección**, nunca solo por número de línea.
     `private.clave_usuario` = normU0) y `entradaPublica` juntan a la persona con una fila por red en un solo creador,
     como el Radar. pgTAP `11_reporte_publico_fundido.test.sql`; E2E `pruebas/s63-scouting-guardado.spec.mjs` y
     `pruebas/s63-reporte-fusionados.spec.mjs`.
+  - **Campañas editables y archivables (S68):** en la vista de la campaña (`#cvEditar`, solo las armadas en el Radar:
+    el importador pisaría las suyas), **Editar campaña** reabre el brief de B (`BRIEF`/`pintarBrief`) en `#vCamp` con
+    `data-editando` (`editarCampanaB`/`terminarEdicion` de `campanas.js`; el CSS de B deja solo el brief con
+    `#bGuardarCamp`/`#bCancelarEd`; lo que había a medio armar vuelve al salir, y `irA` a otra vista termina la edición)
+    y guarda con `editarCampana(id, cambios, version)` de `datos/trabajo.js` (versión leída: si otro guardó, conflicto;
+    `extra` se junta con el de la base; filas al día como S62) y `cpsCambiar` de `estado.js`. **Agregar creadores**
+    (`#cvAgregar`, también con 0 invitados) abre Creadores en modo armar con la campaña elegida (`armarEnCampana`,
+    agrega con el lote de S43 y vuelve). **Archivar** (`#cvArchivar`, confirmación en línea `#cvArchivarConf`, aviso
+    con Deshacer; `#cvDesarchivar`): `campanas.archivada_en` (migración `campanas_archivadas`, la fecha la pone la
+    base; pgTAP `12_campanas_archivadas.test.sql`). Las archivadas quedan fuera de Tus campañas, alertas, calendario,
+    Clientes y ⌘K (`estaArchivada`/`sinArchivadas` de `calculo/campanas.js`, aplicadas en `campanasDe`, `alertasDe`,
+    `filasCalendario`, `panelClientes` e `indicePaleta`) y la lista de B tiene el filtro "Archivadas"
+    (`FILTROS_LISTA`, `filtrarLista`). Nunca se borra desde la UI. El brief de B suma **Qué sí / Qué no** (`#cDos`,
+    `#cDonts`: `validarQue`, 10 líneas de 120 → `campanas.extra.dos`/`donts`, que muestra `/p/form/<token>`), y
+    Scouting en B, **"¿Por qué …?"** por fila (`textarea[data-scporque]`, 300, `juntarPorque` → `brief.porque`, que
+    muestra `/p/lista/<token>`). **Copiar el brief** (`#cvBrief`) está siempre: `briefDeCampana(c)` lo arma desde la
+    campaña guardada y sus creadores (ya no existe `ARMADAS`). E2E: `pruebas/s68-campanas-editables.spec.mjs`.
   - **Navegación en el celular (S72):** solo CSS, al final de `b/base.css`. Bajo 700 px `header nav` es una barra
     fija al pie (`--b-barra`, con el `safe-area`): Home, Creadores, Campañas, Scouting y "Más"; con "Más" abierto
     (`#navMas[aria-expanded="true"]`, por `:has`) sube una fila con Clientes, Audiencia, Estadística y Reportes y el

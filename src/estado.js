@@ -18,6 +18,7 @@
 //   el orden en que corría ese código cuando todo estaba en main.js.
 import { datosCargados, miembroActual, filasActuales, anotarFilas } from './datos/memoria.js';
 import { crearCampanas } from './datos/trabajo.js';
+import { campanaDeFila } from './datos/adaptador.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
 import { hoyISO } from './ui/fechas.js';
@@ -231,6 +232,21 @@ export const cpsAgregar = async c => {
   if (r.ok) Object.assign(c, r.valor[0]);
   else { const i = CPS.indexOf(c); if (i >= 0) CPS.splice(i, 1); }
   return r;
+};
+/**
+ * S68: deja en memoria una campaña recién editada o archivada (la fila que devolvió editarCampana): la misma campaña
+ * (el mismo objeto, armada en el Radar o cargada) con lo de la base, y el nombre nuevo en el historial de sus
+ * creadores. Devuelve la campaña, o null si no está.
+ * @param {any} fila
+ */
+export const cpsCambiar = fila => {
+  const c = CPS.find(x => x.id === fila.id) || M.campanas.find(x => x.id === fila.id);
+  if (!c) return null;
+  const nueva = campanaDeFila(fila);
+  Object.keys(c).forEach(k => delete c[k]);
+  Object.assign(c, nueva);
+  P.forEach(p => (p.hist || []).forEach(h => { if (h.cid === fila.id) { h.c = nueva.nombre; h.cli = nueva.cliente; } }));
+  return c;
 };
 // La fecha de hoy real, la de cada llamada (S62: con el Radar abierto pasada la medianoche, la que terminó ayer ya
 // es finalizada). M.generado queda solo para el texto "última carga".

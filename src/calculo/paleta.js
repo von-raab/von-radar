@@ -6,6 +6,7 @@
 // busca (`k`) y el título (`t`): en cada tecla solo se normaliza la consulta y se hace un `includes` por
 // palabra. Cada grupo muestra hasta su tope (TOPES), y `total` dice cuántas calzaron.
 import { normU0 } from './personas.js';
+import { estaArchivada } from './campanas.js';
 
 /** @typedef {'creador' | 'campana' | 'propuesta' | 'vista'} TipoPaleta */
 /**
@@ -68,7 +69,7 @@ export const indicePaleta = ({ creadores = [], campanas = [], propuestas = [], v
       [u, nom, ...(p.cuentas || []).map(c => normU0(c.u))].join(' '), p.seg || 0, norm));
   }
   for (const c of campanas) {
-    if (c.tipo !== 'campana') continue;
+    if (c.tipo !== 'campana' || estaArchivada(c)) continue;   // S68: las archivadas no se buscan
     ix.push(entrada('campana', c.id, c.nombre || 'Sin nombre', c.cliente || '',
       [c.nombre, c.cliente].join(' '), fecha(c.desde), norm));
   }

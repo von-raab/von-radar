@@ -33,3 +33,26 @@
   tras recargar.
 - [ ] A no cambia; `pruebas/s36-*`, `s38-*`, `s54-*`, `s55-*` en verde.
 - [ ] La evidencia de HECHO es `pruebas/s68-*.spec.mjs` en `main`. CI en verde. `CLAUDE.md` al día.
+
+## Notas de ejecución
+
+- **Editar** reutiliza el brief de Crear campaña (`BRIEF`, `pintarBrief`, los mismos campos de `#vCamp`) en un modo
+  `data-editando`: el CSS de B esconde los pasos 2–4, piezas y costo, y muestra Guardar cambios / Cancelar. Lo que la
+  persona tenía a medio armar en Crear campaña se guarda aparte y vuelve al terminar; cualquier `irA` a otra vista (o
+  cambiar a A) termina la edición. Solo se ofrece en campañas armadas en el Radar (`origen: 'radar'`): las que trae el
+  importador las volvería a pisar en la próxima carga. Archivar y Agregar creadores sí están para todas.
+- `editarCampana(id, cambios, version)` lee `extra` y `version` antes de guardar cuando cambia `extra` (para juntarlo
+  con lo que la pantalla no edita, como `objetivo`) y guarda con `.eq('version', version)`: un guardado ajeno en medio
+  es un conflicto con mensaje, nunca se pisa. Archivar no lee antes (solo `archivada_en`).
+- `archivada_en` la firma la base con un trigger (`firmar_archivada`, mismo patrón que `campana_pasos.hecho_at`):
+  el cliente manda cualquier valor para archivar y `null` para desarchivar. La RLS de UPDATE no cambió.
+- Archivar espera el guardado (es rápido) y luego repinta y avisa con Deshacer (`admiteDeshacer` suma
+  `archivar-campana` y `desarchivar-campana`); editar no tiene Deshacer (como crear).
+- "Agregar creadores" usa el modo armar campaña de S34 (grilla con casillas) con la campaña como destino y agrega con
+  `loteACampana` de S43 (sin repetir a quien ya está); al terminar vuelve a la vista con un aviso.
+- "Copiar el brief" se arma con `briefDeCampana` desde la campaña y `campana_creadores` (en `p.hist`); la proyección
+  se recalcula con los benchmarks y fórmulas vigentes, sin costo por creador (ese dato no se guarda).
+- Fuera: los KPI del Home ("Campañas activas/finalizadas") siguen contando las archivadas (no lo pide el slice y en A
+  no cambia nada); la copia local de S45 no sube de esquema: una copia vieja sin `archivada_en` muestra una archivada
+  hasta que llega la carga real (segundos). Los 4 FAIL de `lint.mjs --app` que quedan en estos archivos (el ✓ de
+  "Copiado" en A y en Creadores) son anteriores; los dos de la vista de la campaña se quitaron.

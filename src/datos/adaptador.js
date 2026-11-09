@@ -78,6 +78,18 @@ const campanaDe = c => ({
   redes: c.redes ?? null, influencers: num(c.influencers), perfiles: num(c.perfiles), activos: num(c.activos),
   piezas: num(c.piezas), impresiones: num(c.impresiones), emv: num(c.emv), archivo: c.archivo ?? null,
   carga: c.carga ?? null,
+  // S68: la versión (para editar y archivar con la leída) y si está archivada
+  version: c.version ?? undefined, archivada_en: c.archivada_en ?? null,
+});
+
+/**
+ * Una fila de `campanas` con la forma de las campañas armadas en el Radar (la de `trabajo.campanas`): con su versión
+ * y su firma. S68 la usa también para dejar en memoria la campaña recién editada o archivada.
+ * @param {any} c
+ */
+export const campanaDeFila = c => ({
+  ...campanaDe(c), version: c.version ?? 1, updated_at: c.updated_at ?? null,
+  created_by: c.created_by ?? null, updated_by: c.updated_by ?? null,
 });
 
 /* ---------- despachos ---------- */
@@ -131,10 +143,7 @@ const trabajoDe = filas => {
   (filas.cuentas || []).forEach(c => {
     if (c.audiencia_manual && Object.keys(c.audiencia_manual).length) aud[c.persona_id + '|' + c.red] = c.audiencia_manual;
   });
-  const campanas = (filas.campanas || []).filter(c => c.origen === 'radar').map(c => ({
-    ...campanaDe(c), version: c.version ?? 1, updated_at: c.updated_at ?? null,
-    created_by: c.created_by ?? null, updated_by: c.updated_by ?? null,
-  }));
+  const campanas = (filas.campanas || []).filter(c => c.origen === 'radar').map(campanaDeFila);
   const propuestas = (filas.propuestas || []).map(x => ({ ...x }));
   return { ediciones, firmas, pers, aud, campanas, propuestas };
 };

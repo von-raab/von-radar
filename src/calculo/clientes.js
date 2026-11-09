@@ -5,6 +5,7 @@
 // "hoy" llegan por parámetro.
 import { creadoresDeCampana, cifrasCampana, piezasRegistradas, medidosDe } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
+import { sinArchivadas } from './campanas.js';
 
 /** El nombre que se muestra para las campañas sin cliente. */
 export const SIN_CLIENTE = 'Sin cliente';
@@ -195,7 +196,7 @@ export const resumenCliente = ({ campanas, personas, desde = null, hasta = null,
  */
 export const panelClientes = ({ campanas, personas, periodo, hoy }) => {
   const rango = rangoCliente(periodo, hoy);
-  const grupos = agruparClientes(campanas);
+  const grupos = agruparClientes(sinArchivadas(campanas));   // S68: una archivada no cuenta
   const porCampana = new Map(grupos.flatMap(g => g.campanas).map(c => [c.id, creadoresDeCampana(personas, c)]));
   return grupos.map(g => ({
     clave: g.clave, nombre: g.nombre, todas: g.campanas.length,

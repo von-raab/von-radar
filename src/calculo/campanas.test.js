@@ -1,6 +1,6 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL } from './campanas.js';
+import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -41,5 +41,42 @@ describe('campanasDe', () => {
     const copia = L.map(c => ({ ...c }));
     campanasDe(L, 'u1');
     expect(L).toEqual(copia);
+  });
+  test('S68: una archivada no está entre "Tus campañas"', () => {
+    const conArch = [...L, { id: 'e', created_by: 'u1', updated_at: '2026-10-10T10:00:00Z', archivada_en: '2026-10-11T10:00:00Z' }];
+    expect(campanasDe(conArch, 'u1').map(c => c.id)).toEqual(['c', 'a']);
+  });
+});
+
+// S68: archivar una campaña (campanas.archivada_en) la saca del Home, alertas, calendario, Clientes y el buscador.
+describe('estaArchivada y sinArchivadas', () => {
+  test('archivada si trae fecha de archivo; sin ella (null, vacía o sin la llave) no', () => {
+    expect(estaArchivada({ archivada_en: '2026-11-09T12:00:00Z' })).toBe(true);
+    expect(estaArchivada({ archivada_en: null })).toBe(false);
+    expect(estaArchivada({ archivada_en: '' })).toBe(false);
+    expect(estaArchivada({})).toBe(false);
+  });
+  test('sinArchivadas deja las demás, en el mismo orden, sin tocar la lista', () => {
+    const L = [{ id: 'a' }, { id: 'b', archivada_en: '2026-11-01T00:00:00Z' }, { id: 'c', archivada_en: null }];
+    const copia = L.map(c => ({ ...c }));
+    expect(sinArchivadas(L).map(c => c.id)).toEqual(['a', 'c']);
+    expect(L).toEqual(copia);
+  });
+});
+
+describe('filtrarLista (la lista de Campañas en B)', () => {
+  const est = c => c.e;
+  const L = [{ id: 'a', e: 'activa' }, { id: 'f', e: 'fin' }, { id: 'p', e: 'pool' },
+    { id: 'x', e: 'activa', archivada_en: '2026-11-01T00:00:00Z' }, { id: 'y', e: 'fin', archivada_en: '2026-11-02T00:00:00Z' }];
+  test('"Todas" y los filtros por estado no traen las archivadas', () => {
+    expect(filtrarLista(L, '', est).map(c => c.id)).toEqual(['a', 'f', 'p']);
+    expect(filtrarLista(L, 'activa', est).map(c => c.id)).toEqual(['a']);
+    expect(filtrarLista(L, 'fin', est).map(c => c.id)).toEqual(['f']);
+  });
+  test('"Archivadas" trae solo las archivadas, de cualquier estado', () => {
+    expect(filtrarLista(L, 'archivada', est).map(c => c.id)).toEqual(['x', 'y']);
+  });
+  test('los filtros de B terminan en Archivadas', () => {
+    expect(FILTROS_LISTA.map(([v]) => v)).toEqual(['', 'activa', 'fin', 'pool', 'archivada']);
   });
 });

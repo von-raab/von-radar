@@ -129,3 +129,12 @@ describe('lo que dice el banner sobre las tareas manuales', () => {
     expect(sinAlertasTxt('sin-leer')).toBe('Sin alertas de fechas: nada vence en los próximos 3 días.');
   });
 });
+
+describe('S68: las campañas archivadas no avisan', () => {
+  test('ni por fechas ni por sus pasos vencidos', () => {
+    const L = [camp('a', '2026-10-01', '2026-10-30', { archivada_en: '2026-10-20T10:00:00Z' }),
+      camp('b', '2026-10-01', '2026-10-20', { archivada_en: '2026-10-21T10:00:00Z' })];
+    const pasos = [paso(1, 'a', '2026-10-20'), paso(2, 'b', '2026-10-10')];
+    expect(alertasDe({ campanas: L, pasos, hoy: HOY })).toEqual([]);
+  });
+});

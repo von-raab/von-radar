@@ -129,6 +129,18 @@
   border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted);
   font-size:16px;font-weight:500}
 :root[data-diseno="b"] #vScout .addb.quitar:hover{border-color:var(--b-neg);color:var(--b-neg);background:var(--b-surface)}
+/* S68: "¿Por qué …?" bajo cada creador: la fila de arriba sin su línea, el campo a lo ancho y el contador a la derecha */
+:root[data-diseno="b"] #vScout table.lst tr.conpq td{border-bottom:0;padding-bottom:4px}
+:root[data-diseno="b"] #vScout table.lst tr.scpq td{width:auto;padding:0 12px 14px;text-align:left}
+:root[data-diseno="b"] #vScout .scpq-c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
+:root[data-diseno="b"] #vScout .scpq-l{grid-column:1 / -1;font-size:12.5px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #vScout .scpq-in{width:100%;min-height:36px;padding:7px 10px;resize:vertical;font:inherit;
+  font-size:13.5px;line-height:1.45;color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control);
+  border-radius:var(--b-r-control);field-sizing:content;max-height:160px}
+:root[data-diseno="b"] #vScout .scpq-in:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] #vScout .scpq-in:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] #vScout .scpq-n{font-size:12px;color:var(--b-faint);font-variant-numeric:tabular-nums;padding-bottom:8px}
+:root[data-diseno="b"] #vScout .scpq-n.cerca{color:var(--b-neg-ink)}
 /* agregar a mano: un campo del ancho de un usuario, no de la pantalla */
 :root[data-diseno="b"] #vScout #scSalida .campos{display:grid;grid-template-columns:minmax(0,360px);margin:20px 0 0!important}
 :root[data-diseno="b"] #vScout #scSalida .campos label{min-width:0!important}

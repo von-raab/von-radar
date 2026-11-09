@@ -41,7 +41,7 @@ import { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PER
 import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
 import { KAL_CARA } from './ui/kal-cara.js';
 import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
-import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas } from './vistas/campanas.js';
+import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
@@ -180,6 +180,7 @@ const irA = async (v, quien) => {
   navegando = true;
   vistaActual = v;
   try {
+  if (v !== 'camp') terminarEdicion();   // S68: salir de Crear campaña termina la edición de una campaña
   mostrarVista(v);
   if (v === 'home')  pintarHome();
   if (v === 'camps') pintarCamps();

@@ -28,7 +28,7 @@ import { fijarFilas, filasActuales, avisoFilas } from './memoria.js';
 import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
-  crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto } from './trabajo.js';
+  crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -134,6 +134,52 @@ describe('cada guardado deja al día filasActuales()', () => {
     contesta([{ id: 8, persona_id: 'p1', campo: 'nota', valor: 'x', autor: 'u-yo', creado: '2026-11-09' }]);
     expect(await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }])).toHaveLength(1);
     expect(filasActuales()).toBeNull();
+    expect(avisos).toBe(0);
+  });
+});
+
+// S68 (U4): editar y archivar una campaña. Con la versión leída (como las propuestas): si alguien guardó antes, la
+// base no cambia nada y es un conflicto. `extra` se junta con el de la base (no se pierden llaves que la pantalla no
+// conoce, como `objetivo`). Lo guardado entra a filasActuales() como cualquier guardado (S62).
+describe('editarCampana', () => {
+  const camp = (o = {}) => ({ id: 'c68', nombre: 'Campaña S68', tipo: 'campana', cliente: 'Cliente S68', desde: '2026-11-01',
+    hasta: '2026-11-30', redes: 'Instagram', origen: 'radar', extra: { plataformas: ['INSTA'], objetivo: 'Ventas' },
+    version: 3, updated_at: '2026-11-09', created_by: 'u-yo', updated_by: 'u-yo', archivada_en: null, ...o });
+
+  it('cambia las columnas y junta extra con el de la base; pide la versión leída y las columnas de la carga', async () => {
+    fijarFilas({ ...filasBase(), campanas: [camp()] });
+    contesta([{ extra: camp().extra, version: 3 }]);
+    const nueva = camp({ nombre: 'Editada S68', version: 4, extra: { plataformas: ['TIK_TOK'], objetivo: 'Ventas', dos: ['Sí'] } });
+    contesta([nueva]);
+    const r = await editarCampana('c68', { nombre: 'Editada S68', extra: { plataformas: ['TIK_TOK'], dos: ['Sí'] } }, 3);
+    expect(r).toEqual(nueva);
+    const [leer, guardar] = red.llamadas;
+    expect(leer.destino).toBe('campanas');
+    expect(leer.pasos).toContainEqual(['eq', ['id', 'c68']]);
+    const update = guardar.pasos.find(([k]) => k === 'update')[1][0];
+    expect(update).toEqual({ nombre: 'Editada S68', extra: { plataformas: ['TIK_TOK'], objetivo: 'Ventas', dos: ['Sí'] } });
+    expect(guardar.pasos).toContainEqual(['eq', ['version', 3]]);
+    expect(select(guardar)).toBe(COLUMNAS_CARGA.campanas);
+    expect(filasActuales().campanas).toEqual([nueva]);
+    expect(avisos).toBe(1);
+  });
+
+  it('archivar: solo archivada_en (sin leer antes) y el rearmado la trae archivada', async () => {
+    fijarFilas({ ...filasBase(), campanas: [camp()] });
+    contesta([camp({ archivada_en: '2026-11-09T12:00:00Z', version: 4 })]);
+    await editarCampana('c68', { archivada_en: 'ahora' }, 3);
+    expect(red.llamadas).toHaveLength(1);
+    expect(red.llamadas[0].pasos.find(([k]) => k === 'update')[1][0]).toEqual({ archivada_en: 'ahora' });
+    const c = adaptar(filasActuales()).trabajo.campanas[0];
+    expect(c).toMatchObject({ id: 'c68', archivada_en: '2026-11-09T12:00:00Z', version: 4 });
+  });
+
+  it('si alguien guardó antes (otra versión), no guarda y avisa el conflicto', async () => {
+    contesta([{ extra: {}, version: 5 }]);
+    await expect(editarCampana('c68', { extra: { dos: [] } }, 3)).rejects.toMatchObject({ tipo: 'conflicto' });
+    expect(red.llamadas).toHaveLength(1);
+    contesta([]);
+    await expect(editarCampana('c68', { nombre: 'x' }, 3)).rejects.toMatchObject({ tipo: 'conflicto' });
     expect(avisos).toBe(0);
   });
 });
