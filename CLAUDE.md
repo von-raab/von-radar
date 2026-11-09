@@ -225,6 +225,13 @@ comentario de sección**, nunca solo por número de línea.
     `private.clave_usuario` = normU0) y `entradaPublica` juntan a la persona con una fila por red en un solo creador,
     como el Radar. pgTAP `11_reporte_publico_fundido.test.sql`; E2E `pruebas/s63-scouting-guardado.spec.mjs` y
     `pruebas/s63-reporte-fusionados.spec.mjs`.
+  - **Navegación en el celular (S72):** solo CSS, al final de `b/base.css`. Bajo 700 px `header nav` es una barra
+    fija al pie (`--b-barra`, con el `safe-area`): Home, Creadores, Campañas, Scouting y "Más"; con "Más" abierto
+    (`#navMas[aria-expanded="true"]`, por `:has`) sube una fila con Clientes, Audiencia, Estadística y Reportes y el
+    menú queda encima, así que toda vista está a 2 toques. `main`, `.avisos`, `.copia-aviso`, `.cmpdock` y las barras
+    de lote se corren sobre la barra. Entre 700 y 1100 px, la fila con `scroll-snap` y un degradado (`mask-image`) a la
+    derecha. Con `@media (pointer: coarse)` la navegación mide 44 px o más. Un E2E que a 390 px abre Audiencia,
+    Estadística o Reportes aprieta antes `#navMas` (ver `diseno-ab.spec.mjs`). E2E `pruebas/s72-navegacion-celular.spec.mjs`.
   - **Panel por cliente en B (S58):** `#navClientes` ("Clientes", en la barra lateral solo en B; en A `hidden` y
     `irA('clientes')` manda al Home) y en la paleta. `#vClientes` lo pinta `vistas/clientes.js` (carga aparte, clave
     `clientes` en `cargadores.js`): la lista de clientes del período y, al abrir uno, seis cifras con el cambio frente
