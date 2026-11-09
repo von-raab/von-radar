@@ -77,9 +77,9 @@ describe('venceFormulario', () => {
     expect(venceFormulario('2026-10-01', ahora)).toBe(treinta);
     expect(venceFormulario('no-es-fecha', ahora)).toBe(treinta);
   });
-  it('nunca más allá de lo que acepta la base (365 días)', () => {
+  it('nunca más allá de lo que acepta la base (S64: 90 días)', () => {
     const v = venceFormulario('2029-01-01', ahora);
-    expect(Date.parse(v) - ahora.getTime()).toBeLessThanOrEqual(365 * 86400000);
+    expect(Date.parse(v) - ahora.getTime()).toBe(90 * 86400000);
   });
 });
 

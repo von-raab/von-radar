@@ -34,6 +34,28 @@ describe('limpiarMensaje', () => {
       .toBe('duplicate key value violates unique constraint "x". Key (usuario_norm)=(…) already exists');
   });
 
+  it('quita los teléfonos con separadores (espacios, puntos, guiones o paréntesis)', () => {
+    expect(limpiarMensaje('llamar al +56 9 1234 5678 hoy')).toBe('llamar al [teléfono] hoy');
+    expect(limpiarMensaje('fono +56-9-8765-4321')).toBe('fono [teléfono]');
+    expect(limpiarMensaje('fijo (2) 2345 6789.')).toBe('fijo [teléfono].');
+    expect(limpiarMensaje('cel 9 8765 4321')).toBe('cel [teléfono]');
+  });
+
+  it('no confunde con teléfonos las fechas, horas, versiones ni los números cortos', () => {
+    expect(limpiarMensaje('vence el 2026-11-09 a las 12:30')).toBe('vence el 2026-11-09 a las 12:30');
+    expect(limpiarMensaje('versión 1.2.3, línea 120 col 45')).toBe('versión 1.2.3, línea 120 col 45');
+    expect(limpiarMensaje('error 404 en 3 filas')).toBe('error 404 en 3 filas');
+  });
+
+  it('quita los tokens base64url de 43 caracteres, también dentro de la ruta de una URL', () => {
+    const token = 'Ab3_dE-fGh1jKlMnOpQrStUvWxYz0123456789abcde';
+    expect(token).toHaveLength(43);
+    expect(limpiarMensaje(`falló https://radar.example.com/p/lista/${token} con 404`))
+      .toBe('falló https://radar.example.com/p/lista/[token] con 404');
+    expect(limpiarMensaje(`token ${token}`)).toBe('token [token]');
+    expect(limpiarMensaje(`otro largo ${token}x`)).not.toContain('[token]');
+  });
+
   it('junta los espacios, recorta los extremos y corta en el máximo', () => {
     expect(limpiarMensaje('  uno \n\n  dos\t ')).toBe('uno dos');
     const largo = limpiarMensaje('x'.repeat(2000));

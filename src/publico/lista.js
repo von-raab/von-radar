@@ -1,7 +1,7 @@
 // S54 · La lista para el cliente: /p/lista/<token> (docs/PRD-v3-tipo-lefty.md §2 fila 2).
 //
 // main.js ya validó el enlace y pintó el título; acá va el contenido en #pubContenido. El cliente ve los creadores
-// elegidos (foto, usuario, red, seguidores, ER, tramo, audiencia y el porqué del equipo) —nunca contacto ni tarifas:
+// elegidos (iniciales, usuario, red, seguidores, ER, tramo, audiencia y el porqué del equipo) —nunca contacto ni tarifas:
 // la RPC lista_publica no los devuelve— y marca Sí / No / Duda con un comentario. Cada cambio se guarda al tiro
 // (responder_lista) y la tarjeta dice "Guardando…", "Guardado" o "No se guardó · Reintentar". Arriba, el resumen; abajo,
 // "Confirmar selección" (confirmar_lista) cuando ya respondió a todos. Si el enlace deja de servir mientras está
@@ -10,22 +10,19 @@ import '../estilos/publico-lista.css';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import {
   DECISIONES, DECISION_TXT, COMENTARIO_MAX, normalizarComentario, resumenLista, puedeConfirmar, textoResumen,
-  textoAudiencia, cifraCorta, erTexto,
+  textoAudiencia, cifraCorta, erTexto, inicialesDe,
 } from '../calculo/listas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube' };
 const TRAMO = { Nano: 'Nano', Micro: 'Micro', Macro: 'Macro', Celebrity: 'Celebrity' };
-// La CSP solo deja imágenes de Supabase: una foto de otro lado se reemplaza por las iniciales.
-const ORIGEN_FOTOS = (() => { try { return new URL(import.meta.env.VITE_SUPABASE_URL || '').origin; } catch { return ''; } })();
-const fotoSegura = url => { try { return ORIGEN_FOTOS && new URL(url).origin === ORIGEN_FOTOS ? url : ''; } catch { return ''; } };
 // una fecha sola ('2026-11-05') se lee a mediodía local: a medianoche UTC, en Chile caería el día anterior
 const fechaLarga = iso => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso)
   .toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
 const ESPERA_COMENTARIO = 700;
 
 /**
- * @typedef {{id: string, usuario: string, foto: string|null, red: string|null, seguidores: number|null, er: number|null,
+ * @typedef {{id: string, usuario: string, red: string|null, seguidores: number|null, er: number|null,
  *   tramo: string|null, audiencia: any, porque: string|null, decision: string|null, comentario: string|null}} Creador
  */
 
@@ -219,13 +216,13 @@ export const pintar = async (el, { token }) => {
 
 /** La tarjeta de un creador. @param {Creador} c @param {number} i */
 const tarjeta = (c, i) => {
-  const foto = c.foto ? fotoSegura(c.foto) : '';
-  const ini = esc((c.usuario || '?').replace(/^@/, '').slice(0, 2).toUpperCase());
+  // S64: sin foto (lista_publica no la entrega): siempre las iniciales.
+  const ini = esc(inicialesDe(c.usuario));
   const aud = textoAudiencia(c.audiencia);
   const red = c.red ? (RED[c.red] || c.red) : '';
   return `<li class="pl-tarjeta" data-creador="${esc(c.id)}" style="--i:${Math.min(i, 8)}">
     <div class="pl-quien">
-      <span class="pl-foto">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" width="56" height="56">` : `<span aria-hidden="true">${ini}</span>`}</span>
+      <span class="pl-foto"><span aria-hidden="true">${ini}</span></span>
       <div class="pl-id">
         <h3 class="pl-usuario">@${esc(c.usuario)}</h3>
         <p class="pl-red">${esc(red)}${c.tramo ? ` · <span class="pl-tramo">${esc(TRAMO[c.tramo] || c.tramo)}</span>` : ''}</p>

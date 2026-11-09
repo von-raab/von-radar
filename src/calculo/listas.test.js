@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import {
   DECISIONES, COMENTARIO_MAX, normalizarComentario, resumenLista, puedeConfirmar, textoAudiencia,
-  textoResumen, respuestasPorCreador, cifraCorta, erTexto,
+  textoResumen, respuestasPorCreador, cifraCorta, erTexto, inicialesDe,
 } from './listas.js';
 
 describe('DECISIONES', () => {
@@ -97,5 +97,18 @@ describe('respuestasPorCreador', () => {
   });
   test('sin selección ni filas, vacío', () => {
     expect(respuestasPorCreador(null, null)).toEqual([]);
+  });
+});
+
+describe('inicialesDe (S64: la lista pública muestra iniciales, nunca foto)', () => {
+  test('las dos primeras letras del usuario, en mayúscula y sin @', () => {
+    expect(inicialesDe('@sintetica_64')).toBe('SI');
+    expect(inicialesDe('ab')).toBe('AB');
+    expect(inicialesDe('x')).toBe('X');
+  });
+  test('sin usuario, un signo de pregunta', () => {
+    expect(inicialesDe('')).toBe('?');
+    expect(inicialesDe(null)).toBe('?');
+    expect(inicialesDe(undefined)).toBe('?');
   });
 });
