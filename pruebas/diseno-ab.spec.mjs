@@ -44,6 +44,8 @@ test('en B se abren todas las vistas sin errores y sin desbordar la página, en 
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 800 });
     for (const [boton, vista] of VISTAS) {
+      // S72: en el celular Audiencia, Estadística y Reportes están detrás de "Más", en la barra de abajo
+      if (!(await page.locator(boton).isVisible())) await page.click('#navMas');
       await page.click(boton);
       await page.waitForSelector(`${vista}:not(.oculto)`);
       expect(await desborde(page), `${vista} a ${ancho} px`).toBeLessThanOrEqual(1);
