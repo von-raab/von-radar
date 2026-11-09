@@ -19,10 +19,8 @@
     <div class="lvr" aria-hidden="true">VR</div>
 
     <div class="accp" id="accConfig" hidden>
-      <h1>Falta la configuración</h1>
-      <p>Este despliegue no trae la URL ni la clave pública de Supabase
-        (<code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>). Avísale a quien
-        administra el Radar.</p>
+      <h1>El Radar no está bien instalado</h1>
+      <p>Avísale a quien lo administra.</p>
     </div>
 
     <form id="accEntrar" class="accp" novalidate hidden>
@@ -132,6 +130,10 @@
     <button class="tbtn" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="quien" id="quien" type="button" aria-haspopup="menu" aria-controls="menuMas"
       title="Sesión iniciada"><span class="qini" id="quienIni"></span><span class="qtxt"><b id="quienNom"></b><small id="quienRol"></small></span></button>
+    <!-- Solo en B (S66): los atajos del teclado y el manual (ui/ayuda.js). Atajo: ? fuera de un campo -->
+    <button class="bayuda" id="bAyuda" type="button" hidden aria-haspopup="dialog" aria-controls="ayuda"
+      aria-keyshortcuts="?" title="Atajos y ayuda (?)"><span class="ayq" aria-hidden="true">?</span><span
+      class="lbl">Atajos y ayuda</span></button>
     <button class="pbtn tut" id="bTut" title="Pregúntale a Kal.AI">
       <span class="pt"></span> Kal.AI</button>
   </div>
@@ -153,10 +155,14 @@
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>
+  <!-- S66: solo admin. Rescata lo que quedó en un navegador de antes del login (S18) y lo sube a la base. -->
+  <div class="mgrupo" data-solo-admin>
+    <span class="eyebrow">Migración desde la versión sin login</span>
+    <button class="mit fila" id="bImportar"><b>Importar un archivo</b><span class="val">a la base del equipo</span></button>
+    <button class="mit fila" id="bExportar"><b>Exportar de este navegador</b><span class="val">lo de antes del login</span></button>
+  </div>
   <div class="mgrupo">
-    <span class="eyebrow">Tus datos</span>
-    <button class="mit fila" id="bImportar"><b>Importar mis datos</b><span class="val">subir a la base lo que exportaste</span></button>
-    <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">lo que quedó en este navegador</span></button>
+    <span class="eyebrow">Tu sesión</span>
     <button class="mit fila" id="bClave" aria-haspopup="dialog" aria-controls="dClave"><b>Cambiar mi contraseña</b><span class="val">pide la actual</span></button>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
@@ -729,6 +735,7 @@
       <div class="chead"><h4>Errores de la app</h4></div>
       <div class="de">Lo que falló en el navegador del equipo en los últimos 7 días, agrupado por mensaje: cuántas
         veces, en qué vista y en qué versión. Los mensajes llegan limpios, sin datos de personas.</div>
+      <div class="de"><b>Si un error se repite, copia la fila y mándala a quien dé soporte.</b></div>
       <div id="efErrores"></div>
     </div>
   </div>
@@ -827,6 +834,28 @@
   </div>
 </dialog>
 
+<!-- Solo en B (S66): "Atajos y ayuda". Lo abre ui/ayuda.js con el botón "?" o la tecla ?; en A nunca se abre. -->
+<dialog class="ayuda" id="ayuda" aria-labelledby="ayudaTit">
+  <div class="ay-caja">
+    <div class="ay-cab">
+      <h2 id="ayudaTit">Atajos y ayuda</h2>
+      <button type="button" class="ay-x" id="ayudaX" aria-label="Cerrar">✕</button>
+    </div>
+    <dl class="ay-atajos">
+      <div><dt><kbd data-atajo-paleta>Ctrl K</kbd></dt><dd>Buscar en todo el Radar: creadores, campañas, propuestas y vistas</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Ir al buscador de Creadores</dd></div>
+      <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>\</kbd></dt><dd>Ocultar o mostrar el menú</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Esta ayuda</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Cerrar lo que esté abierto</dd></div>
+    </dl>
+    <p class="ay-nota">Las teclas / y ? no hacen nada mientras escribes en un campo.</p>
+    <div class="ay-pie">
+      <a class="ay-manual" data-manual href="https://github.com/von-raab/von-radar/blob/main/docs/manual-del-radar.md"
+        target="_blank" rel="noopener">Manual del Radar <span aria-hidden="true">↗</span></a>
+      <button type="button" class="pbtn sec" id="ayudaTutorial">Ver el tutorial guiado</button>
+    </div>
+  </div>
+</dialog>
 
 <div class="intro" id="intro" role="dialog" aria-label="Bienvenida">
   <div class="ibox">

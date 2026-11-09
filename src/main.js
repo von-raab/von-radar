@@ -16,6 +16,7 @@ import { cargar } from './ui/cargar.js';
 import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
+import { montarAyuda } from './ui/ayuda.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
 import { montarAvisos, avisar, duracionAvisos } from './ui/avisos.js';
@@ -353,6 +354,7 @@ $('bTut').querySelector('.pt').style.backgroundImage = `url("${KAL_CARA}")`;
 $('bTut').querySelector('.pt').style.backgroundPosition = '50% 46%';
 $('bTut').querySelector('.pt').style.backgroundSize = '100%';
 $('bTutM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirKal('recorrido'); };
+montarAyuda({ abrirTutorial: () => abrirKal('recorrido') });   // S66: el "?" de B, con su "Ver el tutorial guiado"
 $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); };
 $('bIntroModo').onclick = e => {
   e.stopPropagation();

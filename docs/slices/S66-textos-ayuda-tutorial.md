@@ -39,3 +39,26 @@
 - [ ] E2E: el tutorial de B recorre sus pasos y cierra con foco restaurado; el panel "?" abre y cierra; `equipo` no ve
   Importar/Exportar.
 - [ ] La evidencia de HECHO es `pruebas/s66-*.spec.mjs` en `main`. CI en verde. `CLAUDE.md` al día.
+
+## Notas de ejecución
+
+- **U3:** cambiados los textos de Más (Exportar/Importar), Kal.AI ("¿Se guarda lo que hago acá?", "¿Cómo agrego un
+  creador?" y el del tema), Audiencia, las noticias de Estadística (además: "Las publica un admin", que es lo que pasa
+  desde S20) y el menú. `src/textos.test.js` revisa `index.html`, `main.js`, `vistas/` y `ui/` (sin comentarios ni
+  etiquetas) contra una lista de frases que mienten. Lo que sigue diciendo "este navegador" es cierto (preferencias,
+  diseño clásico, la exportación de la versión sin login).
+- **U16:** grupo propio del menú con `data-solo-admin` (en A y en B: el menú es el mismo). "Tus datos" pasó a "Tu
+  sesión" (quedan "Cambiar mi contraseña", de S65, y Salir). Los E2E de S11 (11.3) y S19 que pasan por el menú ahora entran como admin.
+- **U13:** `TUT_B` con 8 pasos. Los de formulario, publicaciones y reporte final señalan la lista de campañas en vez
+  de abrir una (puede no haber ninguna); el texto dice dónde está cada cosa. No menciona "qué sí / qué no" del brief
+  porque eso lo trae S68.
+- **U14:** el botón no se muestra bajo 700 px (en el celular no hay teclado y la barra ya va justa; S72 ve la
+  navegación en celular). La tecla `?` no abre nada si hay otro `<dialog>` abierto o Kal.AI. El enlace al manual
+  apunta a `main`: funciona cuando S74 lo escriba, y solo para quien tenga acceso al repo privado.
+- **U18:** `errorGenerico(codigo)` en `datos/trabajo.js` y también en `datos/config.js`. El código se muestra solo si
+  tiene forma de código (2–10 letras o números), nunca el mensaje de la base.
+- **U20:** la confirmación dura 6 s (antes 4) para alcanzar a leer la consecuencia; "El creador" en un formulario.
+- **U19, U22:** texto en `index.html`. Las variables ya estaban en `docs/despliegue.md`.
+- `lint.mjs --app` de design-taste-frontend: 0 FAIL (los 4 WARN son de líneas anteriores a S66). El dialog se miró en
+  Chrome a 1280 y 390 px sobre el build.
+- Sin Docker local: los E2E (`s66-…`, y los ajustes en s11, s19 y s53) se validan en la CI.
