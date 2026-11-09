@@ -1,5 +1,7 @@
-# S49 · Supabase sin pausas. El plan gratis de Supabase pausa el proyecto tras ~7 días sin actividad: cada lunes
-# este workflow hace una consulta liviana a la Data API con la clave PÚBLICA (la misma que va en el build).
+# S49 · Supabase sin pausas. El plan gratis de Supabase pausa el proyecto tras ~7 días sin actividad: cada lunes y
+# jueves (S69: GitHub atrasa los cron hasta horas y a veces se salta uno; con dos por semana, uno perdido no alcanza a
+# dejar 7 días sin actividad) este workflow hace una consulta liviana a la Data API con la clave PÚBLICA (la misma
+# que va en el build). La vigía diaria también entra a la base (login y el conteo de errores_cliente): es actividad.
 #
 # La consulta es `GET /rest/v1/miembros?select=email&limit=1`. `anon` no tiene permisos sobre ninguna tabla (ver
 # supabase/migrations), así que la base contesta "permission denied" (401 con código Postgres 42501): esa
@@ -13,7 +15,7 @@ name: Supabase sin pausas
 
 on:
   schedule:
-    - cron: '0 12 * * 1'
+    - cron: '0 12 * * 1,4'
   workflow_dispatch:
 
 permissions: {}
