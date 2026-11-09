@@ -670,3 +670,11 @@
   :root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:left;white-space:normal;padding-top:8px!important}
   :root[data-diseno="b"] #cfgUsuarios .usr-confirma{flex-wrap:wrap}
 }
+
+/* ---------- "Diseño clásico" en Ajustes (S60, solo admin) ----------
+   Una fila: el texto a la izquierda y el interruptor a la derecha. Apagado = B (la de siempre desde S60). */
+:root[data-diseno="b"] #vCfg .cfgdiseno .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] .interruptor{background:var(--b-faint)}
+:root[data-diseno="b"] .interruptor .perilla{background:var(--b-surface)}
+:root[data-diseno="b"] .interruptor[aria-checked="true"]{background:var(--b-text)}
+:root[data-diseno="b"] .interruptor:focus-visible{outline-color:var(--b-text)}

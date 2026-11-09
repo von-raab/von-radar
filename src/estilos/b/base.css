@@ -118,15 +118,12 @@
   :root[data-diseno="b"] #navMas[aria-selected="true"]{background:transparent;color:var(--b-muted);font-weight:500}
   :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
   :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
-  /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado, A | B y la sesión */
+  /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión (el selector A | B se fue en S60) */
   :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:5;margin-left:0;flex-direction:column;
     align-items:stretch;gap:8px;padding-top:12px;border-top:1px solid var(--b-border)}
   :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
   :root[data-diseno="b"] .hcta #bLista{order:2}
   :root[data-diseno="b"] .hcta .guardado{order:3;max-width:none;text-align:left;padding:2px 4px}
-  /* en escritorio el selector A | B vive en el pie de la barra lateral; bajo 1100 px flota, como en A */
-  :root[data-diseno="b"] .hcta .abtest{order:4;width:100%;box-sizing:border-box;position:static;box-shadow:none}
-  :root[data-diseno="b"] .hcta .abtest .ablbl{display:inline;flex:1}
   :root[data-diseno="b"] .hcta .quien{order:5;width:100%;max-width:none}
   :root[data-diseno="b"] .menuw{top:auto;bottom:14px;right:auto;left:calc(var(--b-lateral) + 10px)}
 }
@@ -179,23 +176,10 @@
   font-size:13.5px;font-weight:600}
 :root[data-diseno="b"] .pbtn.tut:hover{background:var(--b-surface);border-color:var(--b-text)}
 :root[data-diseno="b"] .guardado{font-size:12.5px;color:var(--b-muted)}
-:root[data-diseno="b"] .abtest{border-color:var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);box-shadow:var(--b-flota)}
-:root[data-diseno="b"] .abtest .ablbl{font-size:12.5px;color:var(--b-muted)}
-:root[data-diseno="b"] .abtest button{border-radius:4px;height:26px;min-width:30px;font-size:12.5px;color:var(--b-muted)}
-:root[data-diseno="b"] .abtest button[aria-pressed="true"]{background:var(--b-text);color:var(--b-surface)}
 @media (max-width:1099.98px){
   :root[data-diseno="b"] .quien .qtxt{display:none}
   :root[data-diseno="b"] .quien{padding:3px}
 }
-
-/* ---------- el selector A | B bajo 1100 px (S40) ----------
-   Flotando abajo a la izquierda tapaba botones (como "Generar" de Costos): en B, bajo 1100 px, diseno.js lo lleva
-   a una fila "Diseño" del menú Más (#abMenu) y lo devuelve a la barra al volver a A o al escritorio. */
-:root[data-diseno="b"] #abMenu{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:default}
-:root[data-diseno="b"] #abMenu:hover{background:transparent}
-:root[data-diseno="b"] #abMenu .abtest{position:static;box-shadow:none}
-:root[data-diseno="b"] #abMenu .abtest .ablbl{display:none}
-:root[data-diseno="b"] #abMenu .abtest button{height:32px;min-width:40px}
 
 /* ---------- el menú Más (flota: lleva sombra) ---------- */
 /* Eficiencia (S40) va hidden en el HTML (en A no existe); en B la ve quien administra, con la barra plegada y bajo
@@ -347,8 +331,6 @@
   :root[data-diseno="b"][data-menu="plegado"] .hcta .tut .pt{width:24px;height:24px}
   :root[data-diseno="b"][data-menu="plegado"] .hcta #bLista{width:44px;padding:4px 2px;font-size:11px;line-height:1.15;
     white-space:normal;min-height:0}
-  :root[data-diseno="b"][data-menu="plegado"] .hcta .abtest{width:auto;flex-direction:column;padding:2px}
-  :root[data-diseno="b"][data-menu="plegado"] .hcta .abtest .ablbl{display:none}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .quien{width:auto;padding:4px}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .quien .qtxt{display:none}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado:not(:empty){font-size:0;width:10px;height:10px;padding:0;
