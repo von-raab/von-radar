@@ -180,8 +180,8 @@ export const quitarPersona = p => {
   personasCambiaron();
 };
 /**
- * S47: una campaña o propuesta que otra persona borró sale de las listas del trabajo (fundirPorId solo agrega y
- * actualiza). No toca las listas propias de cada vista: la de Scouting la limpia quien llama.
+ * S47: una campaña o propuesta que otra persona borró sale de las listas del trabajo al tiro, sin esperar la próxima
+ * carga completa (fundirPorId). No toca las listas propias de cada vista: la de Scouting la limpia quien llama.
  * @param {'campanas' | 'propuestas'} tabla @param {any} id
  */
 export const quitarDelTrabajo = (tabla, id) => {
@@ -201,9 +201,13 @@ export const cpsLeer = () => CPS;
  * la acepta, sale de la lista y el indicador de guardado dice por qué.
  * @returns {Promise<import('./ui/guardado.js').Resultado>}
  */
+// Las que se están guardando recién (S62): una carga completa que llegue mientras tanto no las trae, y no se sacan.
+const CPS_GUARDANDO = new Set();
 export const cpsAgregar = async c => {
   CPS.unshift(c);
+  CPS_GUARDANDO.add(c);
   const r = await guardando(crearCampanas([c]), 'la campaña');
+  CPS_GUARDANDO.delete(c);
   if (r.ok) Object.assign(c, r.valor[0]);
   else { const i = CPS.indexOf(c); if (i >= 0) CPS.splice(i, 1); }
   return r;
@@ -224,16 +228,19 @@ export const todasCampanas = () => [
 // T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
 // (main.js, con aplicarEdit), igual que al arrancar.
 const vaciarEn = (o, nuevo) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, nuevo || {}); };
-// Las campañas armadas acá y las propuestas: lo de la base pisa lo que había con el mismo id, entra lo nuevo y
-// se conserva lo que solo está en esta sesión (puede estar guardándose recién).
-// `conservar`: lo que no se pisa (la propuesta abierta, que puede tener cambios sin guardar: si quedó vieja, al
-// guardar sale el aviso de "Alguien más editó esta propuesta" de siempre).
+// Las campañas armadas acá y las propuestas, con una carga completa: lo de la base pisa lo que había con el mismo
+// id, entra lo nuevo y sale lo que la base ya no trae (S62: otra persona lo borró). Se conserva lo que todavía no
+// tiene id (se está creando en esta sesión) y lo de `conservar`, que además no se pisa: la propuesta abierta, que
+// puede tener cambios sin guardar (si quedó vieja, al guardar sale el aviso de "Alguien más editó esta propuesta"
+// de siempre), y lo que se está guardando recién.
 /** @param {any[]} lista @param {any[]} frescas @param {Set<any>} [conservar] */
 export const fundirPorId = (lista, frescas, conservar = new Set()) => {
   const por = new Map(lista.filter(x => x?.id != null).map(x => [x.id, x]));
+  const vienen = new Set((frescas || []).map(f => f.id));
   const nuevas = [];
   (frescas || []).forEach(f => { const x = por.get(f.id); if (!x) nuevas.push(f); else if (!conservar.has(x)) Object.assign(x, f); });
-  lista.push(...nuevas);
+  const quedan = lista.filter(x => x?.id == null || vienen.has(x.id) || conservar.has(x));
+  lista.splice(0, lista.length, ...quedan, ...nuevas);
   return lista;
 };
 /** @param {{meta: any, personas: any[], trabajo?: any, config?: any}} nuevos @param {Set<any>} [conservar] */
@@ -253,7 +260,7 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   P.splice(0, P.length, ...nuevasP);
   PID.clear();
   P.forEach(p => PID.set(p.id, p));
-  fundirPorId(CPS, t.campanas);
+  fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
   CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   invalidarFitER();
   recalcER();
