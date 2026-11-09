@@ -15,22 +15,23 @@ import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
-  extraBrief } from '../calculo/brief.js';
+  extraBrief, validarQue, textoQue } from '../calculo/brief.js';
 import { resolverHandles } from '../calculo/handles.js';
 import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas,
   extraInvitado } from '../calculo/invitados.js';
-import { M, B, P, PID, CFG, T, erRank, cpsAgregar, estadoCamp,
+import { M, B, P, PID, CFG, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
-import { crearCampanaCreadores, crearPasos } from '../datos/trabajo.js';
-import { pasosIniciales, cifrasDeCampana } from '../calculo/seguimiento.js';
+import { crearCampanaCreadores, crearPasos, editarCampana } from '../datos/trabajo.js';
+import { pasosIniciales, cifrasDeCampana, creadoresDeCampana, piezasDe } from '../calculo/seguimiento.js';
+import { FILTROS_LISTA, filtrarLista, estaArchivada } from '../calculo/campanas.js';
 import { guardando, conPausa } from '../ui/guardado.js';
 import { ciudadesTop } from './creadores.js';
 import { abrirAlta, abrirEditor, persDe } from './alta-editor.js';
 import { formCalc } from './formulas.js';
 import { cargarVista } from './perezosas.js';
 import { pintarCalendarioCamps, sumarPasos } from './alertas.js';
-import { ponerEnMarcha, abrirCampanaVista, ARMADAS } from './campana.js';
+import { ponerEnMarcha, abrirCampanaVista } from './campana.js';
 
 /* ---------- crear campaña ---------- */
 export const SEL = new Map();          // id -> piezas
@@ -136,11 +137,13 @@ const ejemplosBrief = () => Object.entries(EJEMPLOS_BRIEF).forEach(([id, ej]) =>
 // El inicio que se puso solo (S62): si la vista sigue abierta pasada la medianoche y nadie lo cambió, pasa a hoy.
 let desdeSolo = '';
 export const pintarBrief = () => {
+  if (!esB() && EDITANDO) terminarEdicion();   // S68: editar es solo de B
   const v = esB() ? 'b' : 'a';
   if (desdeSolo && $('cDesde').value === desdeSolo && desdeSolo !== hoyISO()) {
     $('cDesde').value = desdeSolo = hoyISO(); $('cHasta').min = desdeSolo;
   }
-  $('briefH').textContent = esB() ? 'Define qué campaña es: plataformas, formatos, fechas y keywords'
+  $('briefH').textContent = EDITANDO ? 'Cambia lo que necesites y guarda: los creadores invitados no se tocan'
+    : esB() ? 'Define qué campaña es: plataformas, formatos, fechas, keywords y qué sí y qué no'
     : 'Define qué campaña es y en qué red';
   $('fCiudadLbl').htmlFor = esB() ? 'fCiudadIn' : 'fCiudad';
   if (briefPintado === v) {
@@ -519,10 +522,15 @@ const volarPlantillas = ids => {
    El texto de "Copiar el brief completo" (A, en el tablero de pasos) y de "Copiar el brief" (B, en la vista de
    la campaña, S38): el periodo, las plataformas o la red, los invitados con lo que se sigue de cada uno, la
    proyección y las fichas. */
-const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha, sinFicha }) => [
+// S68: `piezasDe(id)` y `detalle(id)` dicen las piezas y lo que se sigue de cada invitado (en A, de SEL; en B, de la
+// campaña guardada: su `extra` y sus filas de campana_creadores), y en B van también Qué sí y Qué no.
+const lineasQue = (titulo, l) => l?.length ? ['', titulo, ...l.map(x => `  - ${x}`)] : [];
+const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha, sinFicha,
+  piezasDe: piezasDeId = id => SEL.get(id), detalle = detalleInvitado }) => [
 
         `CAMPAÑA: ${nom}`, `Cliente: ${cli}`, `Código: ${cod}`,
-        `Periodo de tracking: ${fechaTxt(desde)} al ${fechaTxt(hasta)}${extra ? ` (${desde} al ${hasta})` : ''}`,
+        desde ? `Periodo de tracking: ${fechaTxt(desde)} al ${hasta ? fechaTxt(hasta) : '—'}${extra ? ` (${desde} al ${hasta || '—'})` : ''}`
+          : 'Periodo de tracking: sin periodo declarado',
         // S36: en B el brief lleva las plataformas, los formatos y las keywords; en A, la red de siempre
         ...(extra ? [
           `Plataformas: ${enRedes}`,
@@ -533,8 +541,9 @@ const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzI
         '', `INVITADOS (${gente.length})`,
         ...gente.map(p => `  ${p.u} · ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seg · ER ${pf(p.er)} · ` +
           `${p.ficha_envio ? 'ficha lista' : 'FALTA FICHA'}${p.activado ? ' · ya trabajó con nosotros' : ''}` +
-          `${pzIgual != null ? '' : ` · ${SEL.get(p.id)} ${SEL.get(p.id) === 1 ? 'pieza' : 'piezas'}`}` +
-          detalleInvitado(p.id)),   // S37 (B): qué se sigue y las piezas por formato
+          `${pzIgual != null ? '' : ` · ${piezasDeId(p.id)} ${piezasDeId(p.id) === 1 ? 'pieza' : 'piezas'}`}` +
+          detalle(p.id)),   // S37 (B): qué se sigue y las piezas por formato
+        ...(extra ? [...lineasQue('QUÉ SÍ', extra.dos), ...lineasQue('QUÉ NO', extra.donts)] : []),
         '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
         `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
         `  Impresiones esperadas: ${nf(r.impR)}`,
@@ -543,20 +552,46 @@ const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzI
         '', 'FICHAS', `  ${conFicha} con RUT y dirección · ${sinFicha} por capturar`,
       ].join('\n');
 
+/* ---------- "Copiar el brief" de la vista de la campaña (S68, U6) ----------
+   Se arma cada vez desde la campaña guardada (sus columnas y su `extra`) y sus creadores (campana_creadores en el
+   historial de cada persona, con lo que se sigue de cada uno), no desde lo que había en memoria al crearla: el botón
+   está siempre, también después de recargar o en otro computador. La proyección se vuelve a calcular con los
+   benchmarks de hoy. */
+const detalleDe = h => {
+  const x = extraInvitado(h);
+  const pz = Object.entries(x.piezas_por_formato).map(([f, n]) => `${n} ${f}`).join(' + ');
+  return `${x.redes_seguir.length ? ` · sigue ${x.redes_seguir.map(r => RED[r] || r).join(' y ')}` : ''}` +
+    `${pz ? ` · ${pz}` : ''}${x.canje ? ` · canje ${clp(x.canje)}` : ''}`;
+};
+/** El texto de "Copiar el brief" de una campaña. @param {any} c */
+export const briefDeCampana = c => {
+  const filas = creadoresDeCampana(P, c);
+  const gente = filas.map(f => f.p);
+  const piezas = new Map(filas.map(({ p, h }) => [p.id, piezasDe(h).comprometidas ?? Math.floor(+h.pub || 0)]));
+  const detalles = new Map(filas.map(({ p, h }) => [p.id, detalleDe(h)]));
+  const redes = Array.isArray(c.plataformas) ? c.plataformas : [];
+  const r = proyectarCon(new Map(gente.map(p => [p.id, piezas.get(p.id) || 1])), PID, { redes, costo: 0 }, CFG, formCalc);
+  const pzs = [...piezas.values()], pzIgual = pzs.length && pzs.every(x => x === pzs[0]) ? pzs[0] : null;
+  const conFicha = gente.filter(p => p.ficha_envio).length;
+  const lista = v => Array.isArray(v) ? v : [];
+  return textoBrief({ nom: c.nombre, cli: c.cliente || 'Sin cliente', cod: c.id, desde: c.desde, hasta: c.hasta,
+    extra: { formatos: lista(c.formatos), keywords: lista(c.keywords), dos: lista(c.dos), donts: lista(c.donts) },
+    enRedes: redes.length ? redesTxt(redes) : (c.redes || redesTxt([])), gente, r, pzIgual, conFicha,
+    sinFicha: gente.length - conFicha, piezasDe: id => piezas.get(id), detalle: id => detalles.get(id) || '' });
+};
+
 /* ---------- poner en marcha, versión B (S38) ----------
    Lo mismo que se guarda en A (la campaña con su brief en campanas.extra y, desde S37, los invitados en
    campana_creadores) más las tareas a mano con fecha (campana_pasos: seguimiento en Lefty y despacho, que
    S32 alerta si vencen). Mientras se guarda, "Armando tu campaña…"; después, la vista de la campaña. Los
    invitados entran al historial de cada persona en memoria, como quedan al recargar (adaptador, histDe), y
    así la vista los encuentra. Si la campaña no se guardó, no se abre nada: el aviso queda en "Poner en marcha". */
-const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
+const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta, que }) => {
   const r = proyectar();
   const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
-  const redes = redesBrief(), enRedes = redesTxt(redes), extra = extraBrief(BRIEF);
-  const pzs = [...SEL.values()], pzIgual = pzs.every(x => x === pzs[0]) ? pzs[0] : null;
-  const conFicha = gente.filter(p => p.ficha_envio).length;
-  ARMADAS.set(cod, { brief: textoBrief({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha,
-    sinFicha: gente.length - conFicha }) });
+  // S68: Qué sí / Qué no van a extra.dos / donts (el formulario público los lee); el brief copiable se arma después
+  // desde la campaña guardada (briefDeCampana)
+  const redes = redesBrief(), extra = { ...extraBrief(BRIEF), dos: que.dos, donts: que.donts };
   const filasInv = gente.map(p => ({ campana_id: cod, persona_id: p.id, piezas: SEL.get(p.id) || 0,
     extra: extraInvitado(INV.get(p.id) || invitadoDe(p, SEL.get(p.id) || 1)) }));
   const hoy = hoyISO();     // la fecha de ahora: la pestaña puede llevar abierta desde antes de la medianoche
@@ -584,7 +619,6 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     else aviso = (aviso ? aviso + ' ' : '') + 'Las tareas a mano no quedaron guardadas.';
   });
   if (fallo) {
-    ARMADAS.delete(cod);
     $('flujo').innerHTML = `<p class="nota aviso-guardado" role="alert">
       <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(fallo?.message || '')}
       Revisa la conexión y vuelve a apretar <b>Crear campaña</b>.</p>`;
@@ -592,6 +626,84 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta }) => {
     return;
   }
   await abrirCampanaVista(cod, aviso);
+};
+
+/* ---------- editar una campaña (S68, U4, solo en B) ----------
+   "Editar campaña" (vista de la campaña) reabre este mismo brief (BRIEF, pintarBrief) con lo que tiene la campaña;
+   #vCamp lleva data-editando y el CSS de B deja solo el brief, con Guardar cambios / Cancelar. Lo que la persona
+   tenía a medio armar en Crear campaña se guarda aparte (BORRADOR) y vuelve al terminar. Se guarda con la versión
+   leída (editarCampana): si alguien guardó antes, no se pisa y el aviso lo dice. Salir hacia cualquier otra vista
+   termina la edición (main.js llama a terminarEdicion en irA). */
+let EDITANDO = null;      // {id, version, nombre} de la campaña que se edita
+let BORRADOR = null;      // lo que había en Crear campaña antes de editar
+const CAMPOS_BRIEF = ['cNom', 'cCli', 'cDesde', 'cHasta', 'cDos', 'cDonts'];
+const tomarBrief = () => ({ campos: Object.fromEntries(CAMPOS_BRIEF.map(id => [id, $(id).value])),
+  plataformas: [...BRIEF.plataformas], formatos: [...BRIEF.formatos], keywords: [...BRIEF.keywords], desdeSolo });
+const ponerBrief = b => {
+  CAMPOS_BRIEF.forEach(id => { $(id).value = b.campos[id] ?? ''; });
+  BRIEF.plataformas.clear(); b.plataformas.forEach(x => BRIEF.plataformas.add(x));
+  BRIEF.formatos.clear(); b.formatos.forEach(x => BRIEF.formatos.add(x));
+  BRIEF.keywords = [...b.keywords];
+  desdeSolo = b.desdeSolo || '';
+  $('cHasta').min = $('cDesde').value;
+  briefPintado = '';    // las chips y las keywords se vuelven a armar con lo nuevo
+};
+const marcarEdicion = on => {
+  $('vCamp').toggleAttribute('data-editando', on);
+  $('cTit').textContent = on ? 'Editar campaña' : 'Crear campaña';
+  $('briefEditar').hidden = !on;
+  $('bVolverCamps').textContent = on ? '← Volver a la campaña' : '← Volver a campañas';
+};
+/** Abre el brief de B con lo que tiene la campaña. @param {any} c */
+export const editarCampanaB = async c => {
+  if (!esB() || !c) return;
+  if (!EDITANDO) BORRADOR = tomarBrief();
+  EDITANDO = { id: c.id, version: c.version, nombre: c.nombre };
+  const lista = v => Array.isArray(v) ? v : [];
+  ponerBrief({ campos: { cNom: c.nombre || '', cCli: c.cliente || '', cDesde: c.desde || '', cHasta: c.hasta || '',
+    cDos: textoQue(c.dos), cDonts: textoQue(c.donts) },
+    plataformas: lista(c.plataformas), formatos: lista(c.formatos), keywords: lista(c.keywords), desdeSolo: '' });
+  avisarBrief('');
+  marcarEdicion(true);
+  sfx('abrir');
+  await irA('camp');
+  $('cNom').focus({ preventScroll: true });
+};
+/** Deja Crear campaña como estaba antes de editar (si se estaba editando). */
+export const terminarEdicion = () => {
+  if (!EDITANDO) return;
+  EDITANDO = null;
+  if (BORRADOR) ponerBrief(BORRADOR);
+  BORRADOR = null;
+  marcarEdicion(false);
+  avisarBrief('');
+};
+const guardarEdicion = async () => {
+  const e = EDITANDO; if (!e) return;
+  const btn = /** @type {HTMLButtonElement} */ ($('bGuardarCamp'));
+  if (btn.getAttribute('aria-busy') === 'true') return;
+  const nombre = $('cNom').value.trim();
+  if (!nombre) { avisarBrief('Escribe el nombre de la campaña.', $('cNom')); sfx('nada'); return; }
+  const fechas = validarFechas($('cDesde').value, $('cHasta').value);
+  if (!fechas.ok) { avisarBrief(fechas.error, $(fechas.campo === 'desde' ? 'cDesde' : 'cHasta')); sfx('nada'); return; }
+  if (!BRIEF.plataformas.size) {
+    avisarBrief('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button')); sfx('nada'); return;
+  }
+  const que = validarQue($('cDos').value, $('cDonts').value);
+  if (!que.ok) { avisarBrief(que.error, $(que.campo === 'dos' ? 'cDos' : 'cDonts')); sfx('nada'); return; }
+  const redes = [...BRIEF.plataformas];
+  const cambios = { nombre, cliente: $('cCli').value.trim() || 'Sin cliente', desde: fechas.desde, hasta: fechas.hasta,
+    redes: redes.map(x => RED[x] || x).join(', '), extra: { ...extraBrief(BRIEF), dos: que.dos, donts: que.donts } };
+  btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Guardando…';
+  const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña');
+  btn.removeAttribute('aria-busy'); btn.textContent = 'Guardar cambios';
+  if (r.ok) cpsCambiar(r.valor);
+  if (EDITANDO !== e) return;        // se fue a otra vista mientras guardaba: lo guardado igual queda en memoria
+  if (!r.ok) { avisarBrief(r.error?.message || 'La campaña no quedó guardada.'); btn.focus(); sfx('nada'); return; }
+  terminarEdicion();
+  sfx('listo');
+  await abrirCampanaVista(e.id);
+  avisar(textoAviso('editar-campana', nombre));
 };
 
 /* ---------- la lista de campañas ---------- */
@@ -614,17 +726,20 @@ export const pintarCamps = () => {
   const fin = todas.filter(c => estadoCamp(c) === 'fin').length;
   $('cpsSub').textContent = `${act} ${act===1?'activa':'activas'} · ${fin} ${fin===1?'finalizada':'finalizadas'} · ` +
     `${todas.filter(c => estadoCamp(c)==='pool').length} pools · ${todas.length} en total`;
-  $('cpsFiltros').innerHTML = [['','Todas'],['activa','Activas'],['fin','Finalizadas'],['pool','Pools']]
+  // S68 (B): las archivadas solo con el filtro "Archivadas"; en A la lista es la de siempre
+  if (!esB() && cpsFiltro === 'archivada') cpsFiltro = '';
+  $('cpsFiltros').innerHTML = (esB() ? FILTROS_LISTA : FILTROS_LISTA.slice(0, 4))
     .map(([v,l]) => `<button class="tag" aria-pressed="${cpsFiltro===v}" data-f="${v}">${l}</button>`).join('');
   $('cpsFiltros').querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
     cpsFiltro = b.dataset.f; pintarCamps(); });
-  const ver = todas.filter(c => !cpsFiltro || estadoCamp(c) === cpsFiltro);
+  const ver = esB() ? filtrarLista(todas, cpsFiltro, estadoCamp) : todas.filter(c => !cpsFiltro || estadoCamp(c) === cpsFiltro);
   $('cpsLista').innerHTML = ver.length ? ver.map((c,i) => {
     const e = estadoCamp(c);
     const num = (b,l) => `<div><b>${b}</b><span>${l}</span></div>`;
     return `<div class="cpcard" data-camp="${esc(c.id)}" style="--i:${i}" role="link" tabindex="0">
       <div class="cpizq">
         <span class="cpest ${e}">${EST_LBL[e]}</span>
+        ${esB() && estaArchivada(c) ? '<span class="cpest archivada">Archivada</span>' : ''}
         ${c.origen === 'radar' ? '<span class="cpest pool">armada en el Radar</span>' : ''}
         <h3>${esc(c.nombre)}</h3>
         <div class="meta">${c.cliente ? esc(c.cliente)+' · ' : ''}${
@@ -638,7 +753,8 @@ export const pintarCamps = () => {
         ${num(c.impresiones ? kf(c.impresiones) : '—', 'impresiones')}
         ${num(c.emv ? clpk(c.emv) : '—', 'EMV')}`}
       </div></div>`;
-  }).join('') : '<div class="vacia">No hay campañas con ese filtro.</div>';
+  }).join('') : `<div class="vacia">${cpsFiltro === 'archivada' ? 'No hay campañas archivadas. Se archivan desde la vista de cada campaña.'
+    : 'No hay campañas con ese filtro.'}</div>`;
   $('cpsLista').querySelectorAll('[data-camp]').forEach(el => el.onclick = () => {
     const c = todas.find(x => x.id === el.dataset.camp);
     // S38 (B): una campaña se abre en su vista tipo Lefty; en A, la que tiene resultados abre su reporte
@@ -715,6 +831,9 @@ export const montarCampanas = () => {
     if (esB() && !BRIEF.plataformas.size) {
       avisarBrief('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button')); sfx('nada'); return;
     }
+    // S68 (B): Qué sí / Qué no, hasta 10 líneas de 120 caracteres cada una
+    const que = esB() ? validarQue($('cDos').value, $('cDonts').value) : null;
+    if (que && !que.ok) { avisarBrief(que.error, $(que.campo === 'dos' ? 'cDos' : 'cDonts')); sfx('nada'); return; }
     const nom = $('cNom').value.trim() || 'Campaña sin nombre';
     const cli = $('cCli').value.trim() || 'Sin cliente';
     const cod = slugCamp(cli) + '-' + slugCamp(nom);
@@ -728,7 +847,7 @@ export const montarCampanas = () => {
       return;
     }
     // S38: en B no hay tablero de pasos: "Armando tu campaña…" y la vista de la campaña
-    if (esB()) { await ponerEnMarchaB({ nom, cli, cod, ...fechas }); return; }
+    if (esB()) { await ponerEnMarchaB({ nom, cli, cod, ...fechas, que }); return; }
     // El trabajo de verdad: proyectar, registrar la campaña y pintar el flujo. Ya no hay nada
     // que esperar — los datos están en memoria — así que esto corre de inmediato.
     // S38 reemplaza lo que se pinta en $('flujo') (la vista tipo Lefty); lo que se guarda queda igual.
@@ -872,8 +991,11 @@ export const montarCampanas = () => {
         textoBrief({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzIgual, conFicha, sinFicha }), '✓ Brief copiado');
     });
   };
-  $('bNueva').onclick = () => irA('camp');
-  $('bVolverCamps').onclick = () => irA('camps');
+  $('bNueva').onclick = () => { terminarEdicion(); irA('camp'); };
+  // S68: Guardar cambios / Cancelar al editar una campaña
+  $('bGuardarCamp').onclick = guardarEdicion;
+  $('bCancelarEd').onclick = () => { const id = EDITANDO?.id; terminarEdicion(); sfx('menos'); if (id) abrirCampanaVista(id); else irA('camps'); };
+  $('bVolverCamps').onclick = () => { const id = EDITANDO?.id; terminarEdicion(); if (id) abrirCampanaVista(id); else irA('camps'); };
   $('pieCamp').innerHTML = `<b>Esto es un ejemplo funcional, no una maqueta.</b> Los creadores que
     sugiere salen de la base real y la proyección usa los números medidos en
     ${esc(B.campana_base)}: ${B.n_posts} publicaciones, alcance por pieza de

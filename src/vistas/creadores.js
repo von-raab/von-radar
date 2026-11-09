@@ -34,6 +34,7 @@ import { repartir, sumarSeleccion, textoResultado, estadoPagina, claveFiltros, C
 import { extraInvitado } from '../calculo/invitados.js';
 import { crearCampanaCreadores, leerCampanaCreadores, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
 import { scPropuestas, scGuardarYa, scSiAbiertaRecargar } from './scouting.js';
+import { abrirCampanaVista } from './campana.js';
 
 /* ================= LA PLANTILLA ================= */
 // Las etiquetas de la plantilla van como siglas (A las muestra así); data-b trae la palabra que muestra B.
@@ -216,6 +217,11 @@ let PAG = 1;
    campaña con ellos ya invitados, por el mismo SEL que usa esa vista. */
 let ARMANDO = false;
 const ELEGIDOS = new Set();
+// S68: "Agregar creadores" desde la vista de una campaña abre este mismo modo con la campaña ya elegida (DESTINO):
+// la barra dice a cuál van y el botón los agrega ahí (como "Agregar a campaña…" del lote de S43) y vuelve a la campaña.
+let DESTINO = null;
+let armarMsg = '';
+const destinoCamp = () => DESTINO ? todasCampanas().find(c => String(c.id) === DESTINO) || null : null;
 const armando = () => ARMANDO && esB();
 const casilla = p => `<button class="celegir" type="button" role="checkbox" data-accion="elegir" data-id="${esc(p.id)}"
     aria-checked="${ELEGIDOS.has(p.id)}" aria-label="Elegir a ${esc(p.u)} para la campaña"></button>`;
@@ -228,6 +234,14 @@ const pintarArmar = () => {
   document.body.classList.toggle('armando', on);
   if (!on) { barra.innerHTML = ''; return; }
   const n = ELEGIDOS.size;
+  const dest = destinoCamp();
+  if (dest) {
+    barra.innerHTML = `<span class="n"><b>${n}</b> ${n === 1 ? 'elegido' : 'elegidos'}</span>
+      <span class="ayuda">${armarMsg ? esc(armarMsg) : `Para «${esc(dest.nombre || 'la campaña')}». Los que ya están no se repiten.`}</span>
+      <button class="pbtn sec" type="button" data-accion="armarCancelar">Volver a la campaña</button>
+      <button class="pbtn" type="button" data-accion="armarCrear" ${n ? '' : 'disabled'}>Agregar${n ? ` ${n}` : ''} a la campaña</button>`;
+    return;
+  }
   barra.innerHTML = `<span class="n"><b>${n}</b> ${n === 1 ? 'elegido' : 'elegidos'}</span>
     <span class="ayuda">${n ? 'Marca más o crea la campaña con estos.' : 'Marca las plantillas que quieres invitar.'}</span>
     <button class="pbtn sec" type="button" data-accion="armarCancelar">Cancelar</button>
@@ -235,7 +249,7 @@ const pintarArmar = () => {
 };
 const armarToggle = () => {
   ARMANDO = !ARMANDO;
-  if (!ARMANDO) ELEGIDOS.clear();
+  if (!ARMANDO) { ELEGIDOS.clear(); DESTINO = null; armarMsg = ''; }
   sfx(ARMANDO ? 'mas' : 'menos');
   render();
 };
@@ -251,12 +265,41 @@ const elegir = id => {
 };
 // Crear campaña con los elegidos: entran a SEL (una pieza cada uno, como el "+" de las sugerencias)
 // y se abre la vista, que los pinta como invitados.
-const armarCrear = () => {
+const armarCrear = async () => {
   if (!ELEGIDOS.size) return;
+  if (DESTINO) { await armarAgregar(); return; }
   ELEGIDOS.forEach(id => { if (!SEL.has(id)) SEL.set(id, 1); });
   ELEGIDOS.clear(); ARMANDO = false;
   render();
   irA('camp');
+};
+
+/**
+ * S68: Creadores en modo "armar campaña" para agregar gente a una campaña que ya existe (en grilla, con las casillas).
+ * @param {string} id la campaña
+ */
+export const armarEnCampana = async id => {
+  if (!esB()) return;
+  ARMANDO = true; DESTINO = String(id); armarMsg = ''; ELEGIDOS.clear();
+  const bl = $('bLista');
+  if (bl.getAttribute('aria-pressed') === 'true') { bl.setAttribute('aria-pressed', 'false'); bl.textContent = 'Vista lista'; }
+  await irA('busca');
+  render();
+  /** @type {HTMLElement | null} */ ($('armarBarra').querySelector('[data-accion="armarCancelar"]'))?.focus({ preventScroll: true });
+};
+const armarSalir = () => { const id = DESTINO; ARMANDO = false; DESTINO = null; armarMsg = ''; ELEGIDOS.clear(); render(); return id; };
+const armarAgregar = async () => {
+  const dest = destinoCamp();
+  if (!dest) { armarSalir(); return; }
+  const gente = [...ELEGIDOS].map(id => PID.get(id)).filter(Boolean);
+  const btn = /** @type {HTMLButtonElement | null} */ ($('armarBarra').querySelector('[data-accion="armarCrear"]'));
+  if (btn) { btn.disabled = true; btn.textContent = 'Agregando…'; }
+  const r = await loteACampana(String(dest.id), gente);
+  if (!r.ok) { armarMsg = r.texto; sfx('nada'); pintarArmar(); return; }
+  const id = armarSalir();
+  sfx(r.agregados ? 'listo' : 'nada');
+  await abrirCampanaVista(id);
+  avisar(r.agregados ? textoAviso('agregar-a-campana', `${r.agregados} ${r.agregados === 1 ? 'creador' : 'creadores'}`) : r.texto);
 };
 
 /* ---------- acciones en lote en la vista de lista (S43, solo en B) ----------
@@ -765,7 +808,7 @@ export const montarCreadores = () => {
     red: (el, e) => e.stopPropagation(),
     // armar una campaña desde la búsqueda (S34, B)
     elegir: (el, e) => { e.stopPropagation(); elegir(el.dataset.id); },
-    armarCancelar: () => { ARMANDO = false; ELEGIDOS.clear(); sfx('menos'); render(); },
+    armarCancelar: () => { sfx('menos'); const id = armarSalir(); if (id) abrirCampanaVista(id); },
     armarCrear,
     // los atajos del rango de seguidores: los cortes de tramoDe
     segAtajo: el => { const r = rangoTramo(/** @type {any} */ (el.dataset.tramo)); ponerRango(r.desde, r.hasta); },

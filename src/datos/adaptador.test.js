@@ -5,7 +5,7 @@ import { describe, test, expect } from 'vitest';
 import { crearFixture } from '../../importador/fixtures/sintetico.js';
 import { mapear } from '../../importador/mapeo.js';
 import { agruparPersonas } from '../calculo/personas.js';
-import { adaptar } from './adaptador.js';
+import { campanaDeFila, adaptar } from './adaptador.js';
 
 // Lo que la base no distingue: null y "no está" son lo mismo, y hist/top_posts vacíos también.
 const normal = v => {
@@ -226,5 +226,20 @@ describe('adaptar: la configuración del equipo (S20)', () => {
     expect(adaptar({ ...vacia, config_equipo: [] }).config).toEqual({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: null });
     expect(adaptar({ ...vacia, config_equipo: [{ cfg: [], formulas: 'x', noticias: {}, equipo: null, version: 2 }] }).config)
       .toEqual({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: 2 });
+  });
+});
+
+// S68: una campaña guardada (editar o archivar) vuelve a la forma de las campañas en memoria, como en la carga.
+describe('campanaDeFila', () => {
+  test('columnas, extra encima, versión, firma y si está archivada', () => {
+    const c = campanaDeFila({ id: 'c68', nombre: 'Campaña S68', tipo: 'campana', cliente: 'Marca', desde: '2026-11-01',
+      hasta: '2026-11-30', redes: 'Instagram', origen: 'radar', extra: { dos: ['Sí'], formatos: ['Reel'] }, version: 4,
+      updated_at: '2026-11-09T10:00:00Z', created_by: 'u1', updated_by: 'u2', archivada_en: '2026-11-09T11:00:00Z' });
+    expect(c).toMatchObject({ id: 'c68', nombre: 'Campaña S68', cliente: 'Marca', desde: '2026-11-01', dos: ['Sí'],
+      formatos: ['Reel'], version: 4, updated_at: '2026-11-09T10:00:00Z', created_by: 'u1', updated_by: 'u2',
+      archivada_en: '2026-11-09T11:00:00Z' });
+  });
+  test('sin archivar ni versión: null y 1', () => {
+    expect(campanaDeFila({ id: 'x', nombre: 'X', tipo: 'campana', extra: {} })).toMatchObject({ archivada_en: null, version: 1 });
   });
 });

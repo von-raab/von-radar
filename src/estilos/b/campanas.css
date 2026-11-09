@@ -69,6 +69,7 @@
 :root[data-diseno="b"] #vCamps .cpest.activa{background:var(--b-pos-bg);color:var(--b-pos-ink)}
 :root[data-diseno="b"] #vCamps .cpest.fin{background:var(--b-active);color:var(--b-muted)}
 :root[data-diseno="b"] #vCamps .cpest.pool{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vCamps .cpest.archivada{background:var(--b-active);color:var(--b-text)}
 
 /* las cinco cifras: la etiqueta arriba y la cifra debajo (como en el resto de B), en columnas fijas para
    que las de una campaña queden bajo las de la otra */
@@ -270,6 +271,25 @@
 :root[data-diseno="b"] #vCamp #briefAviso{margin:12px 0 0;padding:8px 12px;background:var(--b-neg-bg);
   border-radius:var(--b-r-control);color:var(--b-neg-ink);font-size:13px;font-weight:500}
 :root[data-diseno="b"] #vCamp #briefAviso[hidden]{display:none}
+
+/* ---------- Qué sí / Qué no y editar la campaña (S68) ----------
+   Las dos listas del brief van lado a lado desde tablet (una debajo de la otra en el celular), con la ayuda común
+   debajo. Al editar (#vCamp[data-editando]) queda solo el brief: sin piezas ni costo por creador, sin "A quién
+   invitamos", la proyección ni "Poner en marcha", y abajo Guardar cambios / Cancelar. */
+:root[data-diseno="b"] #vCamp #briefB .campo.que{grid-column:1 / -1}
+:root[data-diseno="b"] #vCamp #briefB .ayuda.entero{grid-column:1 / -1;margin-top:-8px}
+:root[data-diseno="b"] #vCamp #briefB textarea{min-height:104px;resize:vertical;line-height:1.5}
+@container paso (min-width:560px){
+  :root[data-diseno="b"] #vCamp #briefB .campo.que{grid-column:span 2}
+}
+:root[data-diseno="b"] #vCamp[data-editando] .paso ~ .paso,
+:root[data-diseno="b"] #vCamp[data-editando] #pieCamp,
+:root[data-diseno="b"] #vCamp[data-editando] .campo:has(#cPiezas),
+:root[data-diseno="b"] #vCamp[data-editando] .campo:has(#cCosto),
+:root[data-diseno="b"] #vCamp[data-editando] .ptit .pnum{display:none}
+:root[data-diseno="b"] #vCamp #briefEditar[hidden]{display:none}
+:root[data-diseno="b"] #vCamp #briefEditar{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+:root[data-diseno="b"] #vCamp #bGuardarCamp[aria-busy="true"]{opacity:.7;cursor:progress}
 
 /* ---------- el desplegable buscable (ui/combobox.js) ----------
    Un input como los demás y, debajo, la lista que flota (lo único con sombra: flota sobre la página).
@@ -598,6 +618,25 @@
 :root[data-diseno="b"] #vCampana .cod{padding:3px 8px;
   font-family:ui-monospace,"SF Mono",Menlo,monospace; /* taste-skill-ignore: identificador, no texto */
   font-size:12.5px;color:var(--b-muted);background:var(--b-raised);border-radius:var(--b-r-chip);overflow-wrap:anywhere}
+
+/* S68: Qué sí / Qué no bajo los formatos y keywords: una lista corta cada una, a lo ancho */
+:root[data-diseno="b"] #vCampana .cv-brief div.cv-que{flex:1 1 280px;align-items:flex-start;flex-direction:column;gap:4px}
+:root[data-diseno="b"] #vCampana .cv-que ul{margin:0;padding:0 0 0 18px;font-size:13.5px;line-height:1.5;color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-que dd{display:block}
+:root[data-diseno="b"] #vCampana .cv-est.archivada{background:var(--b-active);color:var(--b-text)}
+/* S68: gestionar la campaña (editar, agregar creadores, archivar): botones chicos bajo la cabecera, y la confirmación
+   de Archivar en la misma página (no un diálogo): qué pasa y qué no, con Archivar / Cancelar */
+:root[data-diseno="b"] #vCampana .cv-gestion{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-8px 0 24px}
+:root[data-diseno="b"] #vCampana .cv-gnota{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-confirmar{margin:-12px 0 24px;padding:14px 16px;background:var(--b-raised);
+  border-radius:var(--b-r-card);max-width:640px}
+:root[data-diseno="b"] #vCampana .cv-confirmar p{margin:0 0 12px;font-size:14px;line-height:1.55;color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-confirmar-acc{display:flex;flex-wrap:wrap;gap:8px}
+:root[data-diseno="b"] #vCampana .cv-sin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #vCampana .cv-confirmar:not([hidden]){animation:cv-aparece .16s ease-out}
+}
+@keyframes cv-aparece{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
 /* las seis cifras: un solo marco dividido por líneas, la etiqueta gris arriba y la cifra debajo */
 :root[data-diseno="b"] #vCampana .cv-cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin:0 0 32px;

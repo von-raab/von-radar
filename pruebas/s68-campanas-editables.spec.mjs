@@ -112,13 +112,14 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
     await page.locator(`#vCampana tr[data-pid="${pid}"] [data-accion="cv-form"]`).click();
     await page.locator('#cvFormDlg [data-accion="enlace-crear"]').click();
     const url = await page.locator('#cvFormDlg [data-enlace-url]').inputValue();
-    const anon = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const anon = await ctx.newPage();
     const errAnon = await abrirPublica(anon, new URL(url).pathname);
     await expect(anon.locator('.fc-bloque.si li')).toHaveText(['Mostrar el producto en uso']);
     await expect(anon.locator('.fc-bloque.no li')).toHaveText(['Hablar de la competencia', 'Usar filtros que cambien el color']);
     await expect(anon.locator('#fcCamp')).toHaveText(nuevo);
     expect(errAnon).toEqual([]);
-    await anon.close();
+    await ctx.close();
     expect(errores).toEqual([]);
   } finally { await borrarCampana(cod); }
 });
@@ -186,7 +187,7 @@ test('68.3 · "Copiar el brief" está después de recargar y trae el brief guard
   await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Brief ${SUF}`;
-  const { cod } = await crearCampana(page, nom, { antes: async () => {
+  const { cod, pid } = await crearCampana(page, nom, { antes: async () => {
     await page.fill('#cDos', 'Decir el código de descuento');
     await page.fill('#cDonts', 'Mostrar otras marcas');
   } });
@@ -206,12 +207,12 @@ test('68.3 · "Copiar el brief" está después de recargar y trae el brief guard
     expect(brief).toContain('INVITADOS (1)');
 
     // "Agregar creadores": Creadores en modo armar con esta campaña; el elegido entra y vuelve a la vista
+    const ya = await page.locator('#vCampana .cvt tbody tr[data-pid]').count();
     await page.click('#cvAgregar');
     await expect(page.locator('#armarBarra')).toBeVisible();
     await expect(page.locator('#armarBarra')).toContainText(nom);
-    const ya = await page.locator('#vCampana .cvt tbody tr[data-pid]').count();
-    const libre = page.locator('#grid .item:not(.elegido) .celegir').nth(3);
-    await libre.click();
+    await page.locator(`#grid .item:not([data-id="${pid}"]) .celegir`).first().click();
+    await expect(page.locator('#armarBarra')).toContainText('1 elegido');
     await page.click('#armarBarra [data-accion="armarCrear"]');
     await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
     await expect(page.locator('#vCampana .cvt tbody tr')).toHaveCount(ya + 1);
@@ -261,13 +262,14 @@ test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y
     const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: id }, 'equipo');
     expect(r.status).toBe(200);
     const { token } = await r.json();
-    const anon = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const anon = await ctx.newPage();
     const errAnon = await abrirPublica(anon, `/p/lista/${token}`);
     await expect(anon.locator('.pl-tarjeta[data-creador="ig:sintetica_01"] .pl-porque'))
       .toContainText('Su audiencia es del sur y calza con la marca.');
     await expect(anon.locator('.pl-tarjeta[data-creador="ig:sintetica_02"] .pl-porque')).toHaveCount(0);
     expect(errAnon).toEqual([]);
-    await anon.close();
+    await ctx.close();
     expect(errores).toEqual([]);
   } finally { await escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' }); }
 });
