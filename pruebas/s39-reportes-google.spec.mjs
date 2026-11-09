@@ -8,7 +8,7 @@ import path from 'node:path';
 import JSZip from 'jszip';
 import readXlsxFile from 'read-excel-file/node';
 import { preview } from 'vite';
-import { abrirRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { abrirRadar, bloquearRedExterna, ponerSesion, cambiarDiseno } from './radar.mjs';
 
 const CAMPANA = 'Campaña Sintética Uno';   // la del fixture sintético (importador/fixtures/sintetico.js)
 // Su id. El selector del reporte de campaña no la trae primera: en la CI el seed carga antes su "Campaña
@@ -122,13 +122,13 @@ test('39.3 · en A no están; al pasar a B con el reporte generado aparecen, y a
   await expect(botones(page)).toHaveCount(0);
   await expect(page.locator('#pieRep')).not.toContainText('Google Slides');
 
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
   await expect(botones(page)).toHaveText(['Google Slides', 'Google Sheets']);
   await expect(page.locator('#repSalida .doc h2')).toHaveText(CAMPANA);
   await expect(page.locator('#pieRep')).toContainText('Google Slides y Google Sheets');
 
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await expect(botones(page)).toHaveCount(0);
   await expect(page.locator('#repSalida .doc h2')).toHaveText(CAMPANA);

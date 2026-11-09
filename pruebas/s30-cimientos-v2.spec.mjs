@@ -1,8 +1,9 @@
 // S30, cimientos de la v2: al cambiar A ↔ B (src/diseno.js despacha `radar:diseno`) main.js vuelve a
 // pintar la vista visible sin recargar, sin errores de consola, con la ficha abierta reabierta para el
-// mismo creador y el scroll de la página donde estaba.
+// mismo creador y el scroll de la página donde estaba. Desde S60 el selector A | B no está a la vista: los tests
+// cambian de versión con cambiarDiseno (radar.mjs), que llama a lo mismo que el interruptor "Diseño clásico" de Ajustes.
 import { test, expect } from '@playwright/test';
-import { abrirRadar } from './radar.mjs';
+import { abrirRadar, cambiarDiseno } from './radar.mjs';
 
 const html = page => page.locator('html');
 
@@ -11,12 +12,12 @@ test('con Campañas abierta, pasar a B y volver a A no da errores y la vista sig
   await page.click('#navCamps');
   await page.waitForSelector('#vCamps:not(.oculto)');
 
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(html(page)).toHaveAttribute('data-diseno', 'b');
   await expect(page.locator('#vCamps')).toBeVisible();
   await expect(page.locator('#vHome')).toBeHidden();
 
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
   await expect(page.locator('#vCamps')).toBeVisible();
   await expect(page.locator('#vHome')).toBeHidden();
@@ -35,11 +36,11 @@ test('la ficha abierta se vuelve a abrir con el mismo creador y el scroll de Cre
   await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const antes = await page.evaluate(() => window.scrollY);
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(html(page)).toHaveAttribute('data-diseno', 'b');
   await expect(page.locator('#vBusca')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(antes);
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(antes);
 
@@ -48,8 +49,8 @@ test('la ficha abierta se vuelve a abrir con el mismo creador y el scroll de Cre
   await page.waitForSelector('#ficha.on');
   const id = await page.evaluate(() => document.querySelector('#ficha .carta').dataset.id);
   const titulo = await page.locator('#ficha h2').textContent();
-  // con la ficha abierta el velo (#ovl) tapa la barra: el clic en el selector va directo al botón
-  const elegir = d => page.$eval(`[data-diseno-btn="${d}"]`, b => b.click());
+  // S60: el selector A | B ya no está a la vista; se cambia con lo mismo que hace el interruptor de Ajustes
+  const elegir = d => cambiarDiseno(page, d);
   for (const d of ['b', 'a']) {
     await elegir(d);
     await expect(page.locator('#ficha')).toHaveClass(/\bon\b/);

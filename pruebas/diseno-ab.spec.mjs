@@ -1,6 +1,7 @@
-// Prueba A/B del diseño (src/diseno.js y src/estilos/b/): el selector A | B, que la versión elegida se
-// recuerde en este navegador, que A siga siendo la de siempre (sin el atributo) y que B no rompa ninguna
-// vista ni desborde la página de lado, en escritorio y en celular.
+// Prueba A/B del diseño (src/diseno.js y src/estilos/b/): desde S60 B es la versión por defecto y A se elige con el
+// interruptor "Diseño clásico" de Ajustes (solo admin). Que la versión elegida se recuerde en este navegador, que A
+// siga siendo la de siempre (sin el atributo) y que B no rompa ninguna vista ni desborde la página de lado, en
+// escritorio y en celular.
 import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
 
@@ -13,22 +14,25 @@ const ATAJOS = [['desp', '#vDesp'], ['cfg', '#vCfg']];
 
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test('A es la versión por defecto; el selector pasa a B sin recargar y B se recuerda', async ({ page }) => {
-  const errores = await abrirRadar(page);
+test('el interruptor "Diseño clásico" de Ajustes (admin) pasa a A sin recargar, y A se recuerda', async ({ page }) => {
+  // S60: B es la versión por defecto y el selector A | B ya no está a la vista. Este test arranca en B, como una
+  // visita nueva (la visita nueva de verdad, sin nada guardado, la prueba s60-b-por-defecto.spec.mjs).
+  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno')) localStorage.setItem('radar_diseno', 'b'); });
+  const errores = await abrirRadar(page, { rol: 'admin' });
   const html = page.locator('html');
-  await expect(html).not.toHaveAttribute('data-diseno', /./);
-  await expect(page.locator('[data-diseno-btn="a"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#bSecciones')).toBeHidden();
-
-  await page.click('[data-diseno-btn="b"]');
   await expect(html).toHaveAttribute('data-diseno', 'b');
-  await expect(page.locator('[data-diseno-btn="b"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#bSecciones')).toBeVisible();
+
+  await page.click('#bSecciones [data-ir-b="cfg"]');
+  await page.waitForSelector('#vCfg:not(.oculto)');
+  await expect(page.locator('#cfgClasico')).toHaveAttribute('aria-checked', 'false');
+  await page.click('#cfgClasico');
+  await expect(html).not.toHaveAttribute('data-diseno', /./);
+  await expect(page.locator('#cfgClasico')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#bSecciones')).toBeHidden();
 
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
-  await expect(html).toHaveAttribute('data-diseno', 'b');
-
-  await page.click('[data-diseno-btn="a"]');
   await expect(html).not.toHaveAttribute('data-diseno', /./);
   expect(await page.evaluate(() => localStorage.getItem('radar_diseno'))).toBe('a');
   expect(errores).toEqual([]);

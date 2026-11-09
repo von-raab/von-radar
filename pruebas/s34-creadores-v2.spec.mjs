@@ -2,7 +2,7 @@
 // "+ Agregar creador" como botón principal, armar una campaña marcando plantillas, y las medidas nuevas de
 // la plantilla (Eng/100, Eng/1000, likes y comentarios collab). En A nada cambia. Fixture sintético.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
 const irACreadores = async page => {
@@ -73,7 +73,7 @@ test('34.2 · en B no están las tres etiquetas y la plantilla trae Eng/100 y En
   expect(ok).toBe(true);
 
   // en A: las tres etiquetas están, el rango y Crear campaña no se ven, y la plantilla es la de siempre
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await expect(flags).toHaveCount(3);
   await expect(page.locator('#fSeg')).toBeHidden();
@@ -84,7 +84,7 @@ test('34.2 · en B no están las tres etiquetas y la plantilla trae Eng/100 y En
   // una etiqueta de flag apretada en A se suelta al pasar a B (no puede filtrar sin su botón)
   await page.click('#tags .tag[data-v="act"]');
   await expect.poll(() => enRadar(page, () => F.flag.has('act'))).toBe(true);
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(flags).toHaveCount(0);
   await expect.poll(() => enRadar(page, () => F.flag.size)).toBe(0);
   expect(errores).toEqual([]);

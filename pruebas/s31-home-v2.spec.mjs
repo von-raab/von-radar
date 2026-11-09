@@ -2,7 +2,7 @@
 // trae "Tus campañas" (las que creó quien entró) y el "+" de la cabecera con tres acciones, y "Dónde rinde
 // mejor cada seguidor" sale del Home y pasa a Estadística → Rendimiento. En A nada cambia.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 import { leerBase, idDe } from './sesiones.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
@@ -48,7 +48,7 @@ test('en B el Home dice "Home" y "Versión 1.0", sin flechas de demostración; e
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // de vuelta en A (sin recargar: S30 vuelve a pintar el Home) todo es lo de siempre
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(page.locator('#hTit')).toHaveText('Panorámica de la cartera');
   await expect(page.locator('#hSub')).not.toContainText('Versión');
   await expect(page.locator('#hMas')).toBeHidden();
@@ -166,7 +166,7 @@ test('"Dónde rinde mejor cada seguidor" no está en el Home de B y sí en Estad
   await page.keyboard.press('Escape');
 
   // de vuelta en A, la pestaña desaparece, Estadística vuelve a la primera pregunta y el Home lo trae
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(pestana).toBeHidden();
   await expect(page.locator('#ePreg .preg[data-modo="reparto"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#estSalida')).not.toContainText(RINDE);
