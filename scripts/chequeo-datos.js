@@ -10,7 +10,8 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 export const RUT = /\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b/g;
-export const CORREO = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
+// El último tramo del dominio tiene que ser letras: `setup-node@v7.1.0` o `supabase-js@2.118.0` son versiones, no correos.
+export const CORREO = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![A-Za-z0-9-])/g;
 /** Dominios que no son de una persona real: el de Von Raab y los reservados para ejemplos (RFC 2606) y pruebas. */
 export const DOMINIOS_OK = new Set([
   'vonraab.com', 'example.com', 'example.org', 'example.net', 'users.noreply.github.com', 'noreply.github.com',

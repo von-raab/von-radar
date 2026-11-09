@@ -10,6 +10,12 @@ describe('chequeo de datos personales (S23)', () => {
     const p = revisar('docs/x.md', `persona ${['7', '654', '321'].join('.')}-3`);
     expect(p).toEqual(['1 patrón(es) de RUT']);
   });
+  test('una versión de paquete o de action no es un correo', () => {
+    expect(revisar('ci.yml', 'uses: actions/setup-node@v7.1.0')).toEqual([]);
+    expect(revisar('index.ts', "import x from 'npm:@supabase/supabase-js@2.118.0';")).toEqual([]);
+    expect(revisar('a.js', 'react@18.3.1 y lodash@4')).toEqual([]);
+  });
+
   test('un correo fuera de @vonraab.com falla', () => {
     expect(revisar('a.js', `x@${'gmail'}.com y y@${'hotmail'}.cl`)).toEqual(['2 correo(s) fuera de @vonraab.com y de los dominios de ejemplo']);
   });
