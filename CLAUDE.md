@@ -410,7 +410,8 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - Antes de abrir el PR: `npm test`, `npm run lint` y `npx vitest run` en verde, y la consola del navegador sin
   errores al recorrer las 8 vistas. La CI (`.github/workflows/ci.yml`) corre lo mismo en cada PR y en `main`, y
   tiene que quedar en verde para mergear.
-- **Plan vigente:** `docs/PRD-v3-tipo-lefty.md` (S53–S58, lo que faltaba frente a Lefty). Antes: `docs/PRD-v2-1-opcion-b.md` (S40–S52, mejoras de B) y `docs/PRD-v2-opcion-b.md`, con los slices S30–S39 (la v2 del Radar, solo en la versión B de la
+- **Plan vigente:** `docs/PRD-v4-entrega.md` (S60–S74, la entrega a la agencia: bugs de la auditoría, seguridad,
+  operación y documentación). Antes: `docs/PRD-v3-tipo-lefty.md` (S53–S59, lo que faltaba frente a Lefty), `docs/PRD-v2-1-opcion-b.md` (S40–S52, mejoras de B) y `docs/PRD-v2-opcion-b.md`, con los slices S30–S39 (la v2 del Radar, solo en la versión B de la
   prueba A/B). Cerrados: fase 1 (`docs/PRD-correccion-bugs.md`, S0–S8) y fase 2
   (`docs/PRD-fase2-solido-seguro-supabase.md`, S9–S24).
 - Desde S12 la estructura cambia (Vite, `src/`). Cada slice de la ola B actualiza este archivo.

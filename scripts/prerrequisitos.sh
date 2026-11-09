@@ -45,6 +45,11 @@ hecho() {
     S49)  existe '^\.github/workflows/supabase-sin-pausas\.yml$' ;;
     # v3 (docs/PRD-v3-tipo-lefty.md): cada slice deja su E2E
     S53|S54|S55|S56|S57|S58|S59) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    # v4 (docs/PRD-v4-entrega.md): la entrega. Casi todos dejan su E2E; S69, S70 y S74 dejan archivos o contenido
+    S60|S61|S62|S63|S64|S65|S66|S67|S68|S71|S72|S73) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    S69)  contiene 'schema=auth' .github/workflows/respaldo-semanal.yml ;;
+    S70)  contiene 'immutable' vercel.json ;;
+    S74)  existe '^docs/manual-del-radar\.md$' && existe '^docs/runbook\.md$' ;;
     S50)  existe '^\.github/workflows/respaldo-semanal\.yml$' ;;
     S51)  existe '^\.github/workflows/vigilancia-produccion\.yml$' ;;
     S52)  existe '^\.github/workflows/merge-automatico\.yml$' ;;
@@ -81,6 +86,11 @@ requiere() {
     S53|S56|S58|S59) echo "S30" ;;
     S54|S55) echo "S53" ;;
     S57)  echo "S53 S56" ;;
+    S60|S61|S62|S63|S64|S65|S66|S67|S69|S70) echo "S59" ;;
+    S68|S72) echo "S60" ;;
+    S71)  echo "S65" ;;
+    S73)  echo "S61 confirmacion-s73" ;;
+    S74)  echo "S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72" ;;
     S9|S10|S11) echo "" ;;
     *)    echo "?" ;;
   esac
@@ -92,6 +102,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
     case "$r" in
       config-supabase) config_ok || f="$f proyecto-Supabase+variable-VITE_SUPABASE_URL-en-GitHub(ver-docs/supabase.md)" ;;
       aprobacion) : ;;
+      confirmacion-s73) f="$f eleccion-(a)-o-(b)-del-usuario-(docs/PRD-v4-entrega.md-§4.3)" ;;
       ab-mergeado) existe '^src/estilos/b/indice\.css$' || f="$f PR-#35-(prueba-A/B)-mergeado-en-main" ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
       \?)         f="$f slice-desconocido" ;;
       *)          hecho "$r" || f="$f $r" ;;
@@ -100,7 +111,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59 S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72 S73 S74"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"
