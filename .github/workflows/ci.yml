@@ -25,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
       - run: node scripts/chequeo-datos.js
@@ -37,10 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -94,11 +94,11 @@ jobs:
           # "ok" solo si responde la función misma (su 401 dice "Falta la sesión"), no un 401 o 404 del gateway.
           responde() { curl -s -X POST -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' \
             -d '{"accion":"listar"}' "$url" | grep -q 'Falta la sesi' && echo ok || echo no; }
-          for i in $(seq 1 30); do c="$(responde)"; [ "$c" = "ok" ] && break; sleep 2; done
+          for _ in $(seq 1 30); do c="$(responde)"; [ "$c" = "ok" ] && break; sleep 2; done
           if [ "$c" != "ok" ]; then
             echo "supabase start no la sirve: la levanto con supabase functions serve"
             nohup npx supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
-            for i in $(seq 1 60); do c="$(responde)"; [ "$c" = "ok" ] && break; sleep 2; done
+            for _ in $(seq 1 60); do c="$(responde)"; [ "$c" = "ok" ] && break; sleep 2; done
           fi
           echo "admin-usuarios responde sin sesión con su 401: $c"
           test "$c" = "ok"

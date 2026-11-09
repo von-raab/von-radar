@@ -1,7 +1,9 @@
 // S51 · La lógica de la vigilancia de producción (scripts/vigia.js): qué pedidos se cortan para no escribir nada,
 // cómo se limpia un mensaje antes de que salga del navegador y el texto del issue. Todo sintético.
 import { describe, expect, test } from 'vitest';
-import { esEscritura, limpiarTexto, resumenIssue, secretosFaltantes } from './vigia.js';
+import {
+  UMBRAL_ERRORES, contarErrores, cuerpoErrores, esEscritura, hayQueAvisar, limpiarTexto, resumenIssue, secretosFaltantes,
+} from './vigia.js';
 
 const SB = 'https://abc.supabase.co';
 
@@ -93,5 +95,61 @@ describe('secretosFaltantes', () => {
   test('devuelve los nombres vacíos o ausentes, en orden', () => {
     expect(secretosFaltantes({ A: 'x', B: '', D: '  ' }, ['A', 'B', 'C', 'D'])).toEqual(['B', 'C', 'D']);
     expect(secretosFaltantes({ A: 'x' }, ['A'])).toEqual([]);
+  });
+});
+
+// S69 · errores_cliente desde la vigía: entra con el usuario vigía y pide solo el conteo de las últimas 24 h.
+describe('contarErrores', () => {
+  const respuesta = (status, cuerpo) => ({ ok: status < 300, status, json: async () => cuerpo });
+
+  test('entra con la sesión del usuario vigía y pide solo el conteo por la RPC errores_recientes', async () => {
+    const pedidos = [];
+    const fetch = async (url, opciones) => {
+      pedidos.push({ url, opciones });
+      return pedidos.length === 1 ? respuesta(200, { access_token: 'tok-sintetico' }) : respuesta(200, 23);
+    };
+    const n = await contarErrores({ url: `${SB}/`, clave: 'pub', usuario: 'vigia@example.com', contrasena: 'x', fetch });
+    expect(n).toBe(23);
+    expect(pedidos[0].url).toBe(`${SB}/auth/v1/token?grant_type=password`);
+    expect(pedidos[0].opciones.method).toBe('POST');
+    expect(pedidos[1].url).toBe(`${SB}/rest/v1/rpc/errores_recientes`);
+    expect(pedidos[1].opciones.method).toBe('POST');
+    expect(pedidos[1].opciones.headers.Authorization).toBe('Bearer tok-sintetico');
+    expect(pedidos[1].opciones.headers.apikey).toBe('pub');
+  });
+
+  test('si no entra o la RPC falla, lanza un error sin la respuesta ni la clave', async () => {
+    const noEntra = async () => respuesta(400, { error: 'invalid_grant', msg: 'vigia@example.com' });
+    await expect(contarErrores({ url: SB, clave: 'pub', usuario: 'u', contrasena: 'secreta', fetch: noEntra }))
+      .rejects.toThrow(/HTTP 400/);
+    let i = 0;
+    const rpcFalla = async () => (i++ === 0 ? respuesta(200, { access_token: 't' }) : respuesta(404, { message: 'x' }));
+    const error = await contarErrores({ url: SB, clave: 'pub', usuario: 'u', contrasena: 'secreta', fetch: rpcFalla })
+      .catch((e) => e);
+    expect(error.message).toMatch(/errores_recientes.*HTTP 404/);
+    expect(error.message).not.toMatch(/secreta|pub/);
+  });
+
+  test('una respuesta que no es un número es un error', async () => {
+    let i = 0;
+    const raro = async () => (i++ === 0 ? respuesta(200, { access_token: 't' }) : respuesta(200, [{ n: 1 }]));
+    await expect(contarErrores({ url: SB, clave: 'p', usuario: 'u', contrasena: 'c', fetch: raro })).rejects.toThrow();
+  });
+});
+
+describe('hayQueAvisar y cuerpoErrores', () => {
+  test('avisa con más de 20 en 24 h, no con 20', () => {
+    expect(UMBRAL_ERRORES).toBe(20);
+    expect(hayQueAvisar(20)).toBe(false);
+    expect(hayQueAvisar(21)).toBe(true);
+  });
+
+  test('el cuerpo trae el número, el umbral, dónde mirar y el enlace; nada más', () => {
+    const c = cuerpoErrores({ n: 57, enlace: 'https://x/runs/3', fecha: '2026-11-09' });
+    expect(c).toContain('57');
+    expect(c).toContain('20');
+    expect(c).toContain('Eficiencia');
+    expect(c).toContain('https://x/runs/3');
+    expect(c).toContain('2026-11-09');
   });
 });
