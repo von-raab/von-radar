@@ -830,8 +830,8 @@
 @media (max-width:700px){
   :root[data-diseno="b"] #vBusca .lotebar .n{flex-basis:100%}
   :root[data-diseno="b"] #vBusca .lotebar .pbtn{min-height:40px;flex:1 1 calc(50% - 4px);padding:0 8px;font-size:13px;white-space:nowrap}
-  /* sobre el selector A | B, que va abajo a la izquierda */
-  :root[data-diseno="b"] #vBusca :is(.lotebar.on,.loteaviso:not([hidden])){bottom:64px}
+  /* sobre la barra de secciones del celular (S72), que va fija abajo */
+  :root[data-diseno="b"] #vBusca :is(.armarbar.on,.lotebar.on,.loteaviso:not([hidden])){bottom:calc(var(--b-barra,0px) + 12px)}
   :root[data-diseno="b"] #vBusca .lotecombo .cbx-in{height:44px;font-size:16px}
   :root[data-diseno="b"] #vBusca table.lst .lsel input{width:22px;height:22px}
 }
