@@ -6,7 +6,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  PRODUCCION, PREVIEWS, SUPABASE, leerVercel, cabecerasPara, cspConSupabase, cabecerasDePreview, directivas,
+  PRODUCCION, PREVIEWS, SUPABASE, TURNSTILE, leerVercel, cabecerasPara, cspConSupabase, cspConCaptcha,
+  cabecerasDePreview, directivas,
 } from './cabeceras-vercel.js';
 
 const VERCEL = leerVercel();
@@ -25,11 +26,13 @@ describe('vercel.json', () => {
     const c = cabecerasPara(VERCEL, PRODUCCION);
     expect(directivas(c['Content-Security-Policy'])).toEqual({
       'default-src': ["'self'"],
-      'script-src': ["'self'"],
+      // S71: el script y el iframe de Cloudflare Turnstile (el CAPTCHA del login), solo esos dos
+      'script-src': ["'self'", TURNSTILE],
       'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       'font-src': ['https://fonts.gstatic.com'],
       'img-src': ["'self'", 'data:', 'blob:', SUPABASE],
       'connect-src': ["'self'", SUPABASE, WSS],
+      'frame-src': [TURNSTILE],
       'frame-ancestors': ["'none'"],
       'base-uri': ["'none'"],
       'form-action': ["'none'"],
@@ -162,21 +165,49 @@ describe('las páginas públicas (S53)', () => {
   });
 });
 
+describe('cspConCaptcha (S71)', () => {
+  const csp = `default-src 'self'; script-src 'self' ${TURNSTILE}; connect-src 'self'; frame-src ${TURNSTILE}; object-src 'none'`;
+
+  test('Turnstile es el origen de Cloudflare que pide su doc (script-src y frame-src)', () => {
+    expect(TURNSTILE).toBe('https://challenges.cloudflare.com');
+  });
+
+  test('con la clave del sitio, la CSP queda igual', () => {
+    expect(cspConCaptcha(csp, '1x00000000000000000000AA')).toBe(csp);
+  });
+
+  test('sin la clave, saca Cloudflare y la directiva que queda vacía: la CSP de antes de S71', () => {
+    for (const sitio of [undefined, '', '   ']) {
+      expect(cspConCaptcha(csp, sitio)).toBe("default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'");
+    }
+  });
+});
+
 describe('cabecerasDePreview', () => {
   test('son las de producción, con la CSP apuntando al Supabase con que se armó el build', () => {
     const prod = cabecerasPara(VERCEL, PRODUCCION);
-    const local = cabecerasDePreview(VERCEL, 'http://127.0.0.1:54321');
+    const local = cabecerasDePreview(VERCEL, 'http://127.0.0.1:54321', 'x');
     expect(Object.keys(local).sort()).toEqual(Object.keys(prod).sort());
     for (const k of S22A) expect(local[k]).toBe(prod[k]);
     expect(local['Content-Security-Policy']).toBe(cspConSupabase(prod['Content-Security-Policy'], 'http://127.0.0.1:54321'));
     expect(local['Content-Security-Policy']).not.toContain(SUPABASE);
   });
 
+  test('S71 · sin VITE_TURNSTILE_SITE_KEY la CSP del preview no nombra a Cloudflare; con ella, sí', () => {
+    const sin = cabecerasDePreview(VERCEL, 'http://127.0.0.1:54321');
+    expect(sin['Content-Security-Policy']).not.toContain('cloudflare');
+    expect(directivas(sin['Content-Security-Policy'])['frame-src']).toBeUndefined();
+    const con = directivas(cabecerasDePreview(VERCEL, 'http://127.0.0.1:54321', '1x00000000000000000000AA')['Content-Security-Policy']);
+    expect(con['script-src']).toEqual(["'self'", TURNSTILE]);
+    expect(con['frame-src']).toEqual([TURNSTILE]);
+  });
+
   test('vite preview las usa con el build de producción, y no con el de test (su puente necesita eval)', async () => {
     const { default: viteConfig } = await import('../vite.config.js');
     const prod = viteConfig({ mode: 'production', command: 'serve' });
+    const env = loadEnv('production', process.cwd(), 'VITE_');
     expect(prod.preview.headers).toEqual(
-      cabecerasDePreview(VERCEL, loadEnv('production', process.cwd(), 'VITE_').VITE_SUPABASE_URL));
+      cabecerasDePreview(VERCEL, env.VITE_SUPABASE_URL, env.VITE_TURNSTILE_SITE_KEY));
     expect(viteConfig({ mode: 'test', command: 'serve' }).preview?.headers).toBeUndefined();
   });
 });
