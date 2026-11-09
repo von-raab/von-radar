@@ -113,17 +113,17 @@ select is(
 );
 select is(
   (select array(select jsonb_object_keys(public.lista_publica(current_setting('prueba.lista'))->'creadores'->0) order by 1)),
-  array['audiencia', 'comentario', 'decision', 'er', 'foto', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario'],
-  'cada creador trae solo las columnas permitidas'
+  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario'],
+  'cada creador trae solo las columnas permitidas (S64: sin foto)'
 );
 select is(
   (public.lista_publica(current_setting('prueba.lista'))->'creadores'->0) - 'decision' - 'comentario',
-  '{"id":"prueba54:p1","usuario":"sintetica_541","foto":null,"red":"INSTA","seguidores":12500,"er":0.034,"tramo":"Micro",
+  '{"id":"prueba54:p1","usuario":"sintetica_541","red":"INSTA","seguidores":12500,"er":0.034,"tramo":"Micro",
     "audiencia":{"mujeres":0.64,"pais":"Chile","pais_pct":0.82,"edad":"18-24"},"porque":"Su audiencia calza con la marca."}'::jsonb,
-  'el primero: red principal, resumen de audiencia y el porqué; la foto del bucket privado no sale'
+  'el primero: red principal, resumen de audiencia y el porqué; sin foto'
 );
-select is(public.lista_publica(current_setting('prueba.lista'))->'creadores'->1->>'foto', 'https://example.com/foto-542.webp',
-  'una foto con URL pública sí sale');
+select is(public.lista_publica(current_setting('prueba.lista'))->'creadores'->1->'foto', null,
+  'S64: tampoco sale una foto con URL pública (la lista muestra iniciales)');
 select is(public.lista_publica(current_setting('prueba.lista'))->'creadores'->1->'porque', 'null'::jsonb, 'sin porqué: null');
 select is(
   (select bool_and(position(v in public.lista_publica(current_setting('prueba.lista'))::text) = 0)
