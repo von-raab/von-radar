@@ -292,7 +292,7 @@ export const aInforme = () => {
 
   <div class="bloque ancho">
     <h4>Completar la ficha de audiencia</h4>
-    <div class="de">Se guarda en este navegador, por cuenta. Los porcentajes van como número:
+    <div class="de">Se guarda en la base del equipo, por cuenta, y lo ve todo el equipo. Los porcentajes van como número:
       <code>Fitness &amp; Yoga, 28</code></div>
     <div class="falta">
       <span class="eyebrow">Cifras</span>

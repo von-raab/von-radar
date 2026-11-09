@@ -500,7 +500,9 @@ export const gloPintar = () => {
 };
 
 
-/* ================= EXPORTAR MIS DATOS =================
+/* ================= EXPORTAR DE ESTE NAVEGADOR (migración) =================
+   S66: en el menú está bajo "Migración desde la versión sin login" y solo lo ve un admin (data-solo-admin).
+   Los textos lo dicen así: no es una función de todos los días, es para rescatar lo que quedó de antes de S18.
    Hasta S18 todo lo que el equipo trabajaba —ediciones de la plantilla, altas a mano, campañas,
    propuestas de scouting, análisis de audiencia— vivía en el almacenamiento del navegador, atado al
    dominio desde el que se abría el Radar. Acá sale en un JSON versionado, y "Importar mis datos" (S19,
@@ -553,15 +555,16 @@ const EXP_FILAS = [
 
 export const abrirExportar = () => {
   const R = expResumen();
-  $('cmpbox').innerHTML = `${cabeceraModal('Exportar mis datos',
-      'Lo que guardaste en este navegador, en un archivo', {ancho: false})}
+  $('cmpbox').innerHTML = `${cabeceraModal('Exportar de este navegador',
+      'Migración desde la versión sin login', {ancho: false})}
     <div class="nfobody">
-      <p class="nota">Tu trabajo se guarda en este navegador y en esta dirección: no está en un
-        servidor. Si el Radar cambia de dirección, o si cambias de computador, no viaja solo.
-        Bájalo acá y lo volvemos a entrar del otro lado.</p>
+      <p class="nota">Antes de que el Radar pidiera usuario y contraseña, lo que hacía cada persona
+        quedaba solo en su navegador. Si en este computador quedó algo de esa época, bájalo acá y
+        súbelo con <b>Importar un archivo</b>. Lo de hoy ya está en la base del equipo: no hace falta
+        exportarlo.</p>
       ${R.claves === 0
-        ? `<p class="nota" style="margin-top:14px"><b>No hay nada guardado en este navegador
-             todavía.</b> El archivo se genera igual, pero sale vacío.</p>`
+        ? `<p class="nota" style="margin-top:14px"><b>No hay nada guardado de la versión sin login en
+             este navegador.</b> El archivo se genera igual, pero sale vacío.</p>`
         : `<div class="params">${EXP_FILAS.map(([k, lbl]) =>
              `<div class="pr"><b>${nf(R[k])}</b><span>${esc(lbl)}</span></div>`).join('')}</div>
            <p class="nota" id="expMas" style="margin-top:10px">Van también los
@@ -596,7 +599,7 @@ export const abrirExportar = () => {
   $('expCopiar').onclick = ev => copiarBtn(ev.target, expTexto, {vuelta: 'Copiar al portapapeles'});
 };
 
-/* ================= IMPORTAR MIS DATOS (S19) =================
+/* ================= IMPORTAR UN ARCHIVO (S19; migración, solo admin desde S66) =================
    El archivo de "Exportar mis datos" (S11) → la base del equipo. Primero una vista previa (qué entra, qué
    ya estaba y qué no tiene a quién aplicarse) y recién con "Importar" se guarda: una operación por tipo.
    Lo que ya está igual no se vuelve a guardar, así que importar dos veces no duplica nada. La lógica de
@@ -667,12 +670,12 @@ const impConfirmar = async () => {
 };
 
 export const abrirImportar = () => {
-  $('cmpbox').innerHTML = `${cabeceraModal('Importar mis datos',
-      'Subir a la base del equipo lo que exportaste de un navegador', {ancho: false})}
+  $('cmpbox').innerHTML = `${cabeceraModal('Importar un archivo',
+      'Migración desde la versión sin login', {ancho: false})}
     <div class="nfobody">
-      <p class="nota">Elige el archivo que bajaste con <b>Exportar mis datos</b>
-        (<code>radar-mis-datos-….json</code>) o pega su contenido. Antes de guardar nada te mostramos
-        qué entra y qué ya estaba. Queda todo a tu nombre.</p>
+      <p class="nota">Sube a la base del equipo lo que alguien bajó con <b>Exportar de este
+        navegador</b> (<code>radar-mis-datos-….json</code>): elige el archivo o pega su contenido.
+        Antes de guardar nada te mostramos qué entra y qué ya estaba. Queda todo a tu nombre.</p>
       <input type="file" id="impArchivo" accept="application/json,.json" style="margin-top:10px">
       <textarea id="impTexto" class="impcaja" placeholder="…o pega acá el contenido del archivo"></textarea>
       <div class="fbtns" style="margin-top:12px">
