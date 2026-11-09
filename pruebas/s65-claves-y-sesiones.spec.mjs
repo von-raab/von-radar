@@ -157,7 +157,7 @@ test('cuando el admin le cambia la clave a alguien, su sesión abierta en otra p
   const errores2 = await abrirConSesion(p2, vieja, 'a');
 
   // el admin le cambia la clave en Ajustes → Usuarios (B)
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   const fila = page.locator(`#cfgUsuarios tr[data-usuario="${usuario}"]`);
