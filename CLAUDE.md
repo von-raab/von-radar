@@ -425,6 +425,13 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   `vigilancia-produccion.yml` (diaria; abre un issue `vigia` si producción falla). Los secretos que necesitan y cómo
   correrlos a mano: `docs/operacion.md`. La vigía es `pruebas/vigia/` con su propio config: `playwright.config.mjs`
   la ignora, no la corre `npm test`. Su lógica está en `scripts/vigia.js`.
+- **Operación sin mentiras (S69):** sin un secreto o variable, esos workflows terminan en **rojo** (`::error`, exit
+  1), nunca en verde con un aviso. Sin-pausas corre lunes y jueves. El respaldo es `scripts/respaldo.sh`
+  (`volcar` con `--schema=auth`, `verificar`, `contar`) y se restaura con `scripts/restaurar-respaldo.sh`; el job
+  "Respaldo y restauración" de `supabase.yml` prueba los dos contra el Supabase local en cada cambio. La vigía cuenta
+  `errores_cliente` de 24 h con la RPC `errores_recientes()` (solo un número, para miembros) y avisa con más de 20;
+  `pg_cron` borra los de más de 90 días. `scripts/workflows.test.js` fija todo eso; antes de tocar un workflow,
+  `actionlint`. Todas las actions van por SHA.
 - Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
 
 ## Publicar
