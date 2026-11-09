@@ -37,3 +37,31 @@
 - [ ] Unitarios de `estado.js` (`fundirPorId`, `reemplazarDatos`) y `calculo/vivo.js` que fallan antes y pasan después.
 - [ ] E2E de H2 y H8 como se describen; `pruebas/s47-*.spec.mjs` y `s45-*` siguen en verde.
 - [ ] La evidencia de HECHO es `pruebas/s62-*.spec.mjs` en `main`. CI en verde. `CLAUDE.md` al día.
+
+## Notas de ejecución
+
+- **H-bug 2, camino elegido: que cada guardado actualice `filasActuales()`** (el preferido). Es el único que deja
+  también la copia local al día y no obliga al camino de vivo a saber qué partes del estado son "propias". Cada
+  función de `datos/trabajo.js` pide de vuelta las filas con las columnas de la carga (`COLUMNAS_CARGA`) y las anota
+  con `anotarFilas` (`datos/memoria.js`), que las junta por clave con `fundirFilas` (`calculo/vivo.js`; una RPC que
+  devuelve solo `extra` se junta con la fila que ya estaba). Lo que esas funciones devuelven a las vistas no cambia
+  (`crearCampanas` y `crearCampanaCreadores` recortan a las columnas de antes). La copia de B se agenda con
+  `avisoFilas`, que registra `vistas/vivo.js`.
+- Dos carreras que el arreglo dejaba abiertas y quedaron cerradas: el rearmado en vivo armaba los datos antes de
+  esperar los guardados pendientes (ahora espera primero), y la carga real de `refrescar` podía leer una tabla antes
+  de que terminara un guardado propio (ahora un diario, `empezarCarga`/`terminarCarga`, lo vuelve a aplicar sin
+  retroceder una `version` más nueva, y `aplicarDatos` recibe una función que arma los datos después de esperar).
+- **H-bug 3:** `configGuardar` anota `{...cambios, version}` sobre la fila de `config_equipo` (clave vacía: es una
+  sola fila), solo si la fila existe.
+- **H-bug 8:** `fundirPorId` saca lo que la carga no trae; conserva lo sin id, lo de `conservar` (la propuesta
+  abierta, también en `scFundir`) y las campañas de `cpsAgregar` que se están guardando (`CPS_GUARDANDO`).
+- **H-bug 12:** `autorDe(fila, tipo)` en un UPDATE mira solo `updated_by`; `quienCambio` arma el nombre del aviso.
+  Además un UPDATE así sobre algo propio ahora es ajeno (antes no avisaba nada). La parte de la base es de S64.
+- **H-bug 13:** sale `HOY` de `estado.js`; en B, el inicio del brief que se puso solo pasa a hoy si la vista sigue
+  abierta tras la medianoche y nadie lo tocó (sin test unitario: es DOM; lo cubre la lógica de `pintarBrief`).
+- **H-bug 14:** `CFG_DEF` se rearma por dentro en `reemplazarDatos`.
+- Tests: `src/estado.test.js` (nuevo, con `datos/trabajo.js`, `datos/config.js` y `ui/guardado.js` simulados),
+  `src/datos/trabajo.test.js` (nuevo, supabase-js simulado), `src/datos/memoria.test.js` (nuevo) y casos nuevos en
+  `src/calculo/vivo.test.js`. E2E: `pruebas/s62-vivo-sin-pisar.spec.mjs` (corre en la CI; sin Docker local).
+- Fuera: la relectura tras un corte (`alVolver`) no usa el diario: relee solo las tablas escuchadas y lo propio
+  llega igual por Realtime. Los pasos (`campana_pasos`) y las piezas no están en la carga inicial, así que no se anotan.
