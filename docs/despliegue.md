@@ -59,15 +59,23 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 
 ## Checklist para el usuario
 
-| # | Qué | Dueño | Estado |
+| # | Qué | Dueño | Estado (S74, 2026-11-09) |
 |---|---|---|---|
-| 1 | Variables de entorno en Vercel | quien administra Vercel | pendiente |
-| 2 | URLs de Auth en Supabase | quien administra Supabase | pendiente |
-| 3 | Abrir producción (protección de Vercel) | quien administra Vercel | pendiente, después de 1, 2 y 3a |
-| 4a | Protección de `main` | quien administra GitHub (cuenta `von-raab`) | pendiente: necesita GitHub Pro |
-| 4b | Dependabot (alertas y arreglos) | quien administra GitHub | pendiente |
-| 4c | Secret scanning | quien administra GitHub | pendiente: no disponible en el plan actual |
-| 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | apagado: el repo lo deja listo |
+| 1 | Variables de entorno en Vercel | quien administra Vercel | **[confirmar]**: producción carga con datos, así que `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` existen; falta confirmar que no haya otras (secretas) |
+| 2 | URLs de Auth en Supabase | quien administra Supabase | **pendiente**: borrar la Redirect URL con comodín de previews **[confirmar]** |
+| 3 | Abrir producción (protección de Vercel) | quien administra Vercel | **pendiente**: `curl -sI https://von-radar.vercel.app` responde `302` (sigue pidiendo sesión de Vercel; los enlaces `/p/…` no abren para un cliente) |
+| 4a | Protección de `main` | quien administra GitHub (cuenta `von-raab`) | **pendiente**: la API responde "Upgrade to GitHub Pro" (cuenta personal en plan gratis) |
+| 4b | Dependabot (alertas y arreglos) | quien administra GitHub | **pendiente**: alertas y arreglos automáticos apagados (la API de `vulnerability-alerts` responde 404) |
+| 4c | Secret scanning | quien administra GitHub | **pendiente**: no disponible en el plan actual |
+| 5 | Secretos de operación (respaldo, vigía) | quien administra GitHub | **pendiente**: falta `SUPABASE_DB_URL` (y `VERCEL_BYPASS` mientras no se haga el 3); el resto está cargado (`docs/operacion.md`) |
+| 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | **apagado**: el repo lo deja listo; decidir antes por la vigía (paso 6) |
+| 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: falta aplicar `enlaces_solo_por_rpc` y desplegar `admin-usuarios` (la publicada es la de S59): `docs/runbook.md`, anexo A, pasos 1 y 2 |
+| 8 | Supabase Pro, plan de Vercel comercial, dominio propio | quien paga | **[confirmar]**: `docs/runbook.md`, §11 |
+
+Cómo se comprobó (S74): con `curl` a producción y con `gh` (nombres de secretos y variables, rulesets, Dependabot,
+colaboradores), sin leer ningún valor. Lo de los paneles de Vercel y Supabase no se puede ver desde el repo y queda
+**[confirmar]**. El orden recomendado para cerrarlo todo está en el anexo "Día 1 de la entrega" de
+`docs/runbook.md`.
 
 ### 1. Vercel → variables de entorno
 
