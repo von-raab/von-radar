@@ -33,6 +33,8 @@ if [ -z "${RESPALDO_CLAVE:-}" ]; then
 fi
 [ -r "$archivo" ] || { echo "No encuentro el respaldo: $archivo" >&2; exit 2; }
 
+# pg_restore puede cerrar la tubería antes del final (ya leyó lo que necesitaba): gpg recibe SIGPIPE. Por eso su
+# salida no cuenta; un archivo que no se descifra llega vacío y el que falla es pg_restore.
 descifrar() {
   gpg --batch --quiet --pinentry-mode loopback --decrypt \
     --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") "$archivo"
@@ -50,7 +52,7 @@ fi
 umask 077
 lista="$(mktemp)"
 trap 'rm -f "$lista"' EXIT
-descifrar | pg pg_restore --list \
+(descifrar 2> /dev/null || true) | pg pg_restore --list \
   | grep -E '^[0-9]+; [0-9]+ [0-9]+ (TABLE DATA|SEQUENCE SET) ' \
   | grep -v -E ' (TABLE DATA|SEQUENCE SET) auth schema_migrations ' > "$lista" || true
 tablas="$(awk '/ TABLE DATA /{for (i = 1; i <= NF; i++) if ($i == "DATA") { printf "%s\"%s\".\"%s\"", sep, $(i+1), $(i+2); sep = ", " }}' "$lista")"
@@ -63,7 +65,7 @@ echo "Cargando $(grep -c ' TABLE DATA ' "$lista") tablas…"
 {
   echo "set session_replication_role = replica;"
   echo "truncate table $tablas;"
-  descifrar | pg pg_restore --data-only --no-owner --use-list="$lista" --file=-
+  (descifrar 2> /dev/null || true) | pg pg_restore --data-only --no-owner --use-list="$lista" --file=-
 } | pg psql --dbname="$url" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse --single-transaction --file=- > /dev/null
 
 # 3. Conteos.

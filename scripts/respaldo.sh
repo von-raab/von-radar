@@ -35,6 +35,8 @@ clave() {
   fi
 }
 
+# pg_restore --list lee solo el índice y cierra la tubería: gpg recibe SIGPIPE. Por eso su salida no cuenta acá; un
+# archivo que no se descifra (otra frase, roto) llega vacío y el que falla es pg_restore.
 descifrar() {
   gpg --batch --quiet --pinentry-mode loopback --decrypt \
     --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") "$1"
@@ -57,7 +59,10 @@ verificar() {
   [ $# -eq 1 ] || uso
   clave
   local archivo="$1" lista entradas tablas usuarios
-  lista="$(descifrar "$archivo" | pg pg_restore --list)"
+  lista="$( (descifrar "$archivo" 2> /dev/null || true) | pg pg_restore --list)" || {
+    echo "::error title=Respaldo::No se pudo abrir el respaldo: ¿es la frase (RESPALDO_CLAVE) correcta?"
+    exit 1
+  }
   entradas="$(printf '%s\n' "$lista" | grep -c -v '^;' || true)"
   tablas="$(printf '%s\n' "$lista" | grep -c ' TABLE DATA ' || true)"
   usuarios="$(printf '%s\n' "$lista" | grep -c ' TABLE DATA auth users ' || true)"
