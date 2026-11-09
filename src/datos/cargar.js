@@ -19,7 +19,7 @@ const TABLAS = [
   ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, foto, extra, updated_at', 'id'],
   ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'],
   ['contactos', 'persona_id, rut, telefono, direccion, email, tarifa, extra', 'persona_id'],
-  ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by', 'id'],
+  ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by, archivada_en', 'id'],
   ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra', 'campana_id,persona_id'],
   ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
   ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, telefono, comuna, producto, bultos, extra', 'id'],

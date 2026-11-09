@@ -78,6 +78,8 @@ const campanaDe = c => ({
   redes: c.redes ?? null, influencers: num(c.influencers), perfiles: num(c.perfiles), activos: num(c.activos),
   piezas: num(c.piezas), impresiones: num(c.impresiones), emv: num(c.emv), archivo: c.archivo ?? null,
   carga: c.carga ?? null,
+  // S68: la versión (para editar y archivar con la leída) y si está archivada
+  version: c.version ?? undefined, archivada_en: c.archivada_en ?? null,
 });
 
 /* ---------- despachos ---------- */

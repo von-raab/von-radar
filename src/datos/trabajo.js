@@ -233,6 +233,34 @@ export const crearCampanas = async lista => {
 };
 
 /**
+ * Edita o archiva una campaña (S68, solo en B) solo si nadie la guardó desde que se leyó (`version`), como las
+ * propuestas: si alguien guardó antes, la base no cambia nada y se lanza un conflicto. `cambios.extra` se junta con
+ * el `extra` que tiene la base (no se pierden las llaves que la pantalla no edita, como `objetivo`); para eso se lee
+ * antes. Archivar es `{archivada_en: <cualquier valor>}` (la fecha la pone la base) y desarchivar, `{archivada_en:
+ * null}`. La RLS de UPDATE es la de siempre (miembros). Devuelve la fila con las columnas de la carga, que queda en
+ * filasActuales() (S62).
+ * @param {string} id
+ * @param {{nombre?: string, cliente?: string | null, desde?: string, hasta?: string, redes?: string | null,
+ *   extra?: Record<string, any>, archivada_en?: string | null}} cambios
+ * @param {number} version la leída
+ * @returns {Promise<any>}
+ */
+export const editarCampana = async (id, cambios, version) => {
+  const conflicto = () => new ErrorGuardado('Alguien más editó esta campaña. Vuelve a abrirla para ver lo suyo.', 'conflicto');
+  let fila = cambios;
+  if (cambios.extra) {
+    const [hoy] = await pedir(supabase.from('campanas').select('extra, version').eq('id', id));
+    if (!hoy) throw new ErrorGuardado('Esa campaña ya no está en la base.', 'base');
+    if (hoy.version !== version) throw conflicto();
+    fila = { ...cambios, extra: { ...(hoy.extra || {}), ...cambios.extra } };
+  }
+  const filas = await pedir(supabase.from('campanas').update(fila).eq('id', id).eq('version', version)
+    .select(COLUMNAS_CARGA.campanas));
+  if (!filas.length) throw conflicto();
+  return alDia('campanas', filas)[0];
+};
+
+/**
  * Los invitados de una campaña armada en el Radar (S37, solo en B): una fila por persona en
  * campana_creadores, con las piezas comprometidas y, en `extra`, las redes a seguir, las piezas por
  * formato y el canje (calculo/invitados.js, extraInvitado). Se llama después de que la campaña quedó
