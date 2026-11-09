@@ -116,9 +116,10 @@ test('53.2 · revocado desde el Radar: la página dice "no válido"; inventado, 
     await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
-    // dos toques: "Revocar" → "¿Seguro?" → revocado
+    // dos toques: "Revocar" → "Sí, desactivar el enlace", con la consecuencia al lado (S66) → revocado
     await comp.locator('[data-accion="enlace-revocar"]').click();
-    await expect(comp.locator('[data-accion="enlace-revocar"]')).toHaveText('¿Seguro?');
+    await expect(comp.locator('[data-accion="enlace-revocar"]')).toHaveText('Sí, desactivar el enlace');
+    await expect(comp.locator('.ep-consecuencia')).toHaveText('El cliente ya no podrá abrirlo; no se puede deshacer.');
     await comp.locator('[data-accion="enlace-revocar"]').click();
     await expect(comp.locator('.ep-item.inactivo .ep-estado')).toHaveText('Desactivado');
     await expect(comp.locator('[data-accion="enlace-revocar"]')).toHaveCount(0);

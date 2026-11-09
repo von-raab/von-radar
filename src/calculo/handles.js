@@ -6,7 +6,7 @@
 import { normU0 } from './personas.js';
 
 /** @typedef {import('./personas.js').Persona} Persona */
-/** @typedef {{crudo: string, handle: string, red: string | null}} HandlePegado */
+/** @typedef {{crudo: string, handle: string, red: string | null, corto?: true}} HandlePegado */
 /**
  * @typedef {{estado: 'encontrado', persona: Persona}
  *   | {estado: 'ambiguo', candidatos: Persona[]}
@@ -30,15 +30,26 @@ const X_SIN_USUARIO = new Set(['i', 'home', 'search', 'explore', 'hashtag', 'int
 // Un handle válido en cualquiera de las cuatro redes: letras, números, punto, guion bajo y guion.
 const HANDLE = /^[a-z0-9][a-z0-9._-]{0,59}$/;
 
+// S67: los links cortos de TikTok (vm.tiktok.com/ZM…, vt.tiktok.com/…, tiktok.com/t/…) redirigen a un video y no
+// traen el usuario: leídos como perfil daban el handle "zmabc" o "t", y "A quién invitamos" ofrecía crear un
+// creador falso con ese nombre.
+const CORTO = /^(https?:\/\/)?((vm|vt)\.tiktok\.com\/|((www|m)\.)?tiktok\.com\/t\/)/i;
+/**
+ * Si lo pegado es un link corto de TikTok, que no trae el usuario.
+ * @param {unknown} texto
+ * @returns {boolean}
+ */
+export const esLinkCorto = texto => CORTO.test(String(texto ?? '').trim());
+
 /**
  * El usuario y la red que hay en un link de Instagram, TikTok, YouTube o X; null si no es un link
- * de esas redes o no apunta a un perfil (una publicación, por ejemplo).
+ * de esas redes, no apunta a un perfil (una publicación, por ejemplo) o es un link corto de TikTok.
  * @param {string} texto
  * @returns {{handle: string, red: string} | null}
  */
 export const handleDeUrl = texto => {
   let t = String(texto ?? '').trim();
-  if (!t) return null;
+  if (!t || esLinkCorto(t)) return null;
   if (!/^https?:\/\//i.test(t)) {
     if (!/^(www\.|m\.|vm\.)?(instagram|tiktok|youtube|x|twitter)\.com\/|^youtu\.be\//i.test(t)) return null;
     t = 'https://' + t;
@@ -67,7 +78,8 @@ export const handleDeUrl = texto => {
  * Lo pegado → una lista de handles, en el orden en que venían y sin repetir: separados por líneas,
  * comas, puntos y comas o espacios; con o sin @; o links de las cuatro redes (de ahí sale también la
  * red). Lo que no se entiende como handle (texto con tildes, espacios o símbolos) queda igual en la
- * lista, para que la vista lo muestre como "no está en la base" y no desaparezca en silencio.
+ * lista, para que la vista lo muestre como "no está en la base" y no desaparezca en silencio. Un link
+ * corto de TikTok va con `corto: true` y sin handle (S67): no hay usuario que buscar.
  * @param {unknown} texto
  * @returns {HandlePegado[]}
  */
@@ -79,6 +91,10 @@ export const parsearHandles = texto => {
     // lo que envuelve al handle al copiarlo de un chat o una planilla: paréntesis, comillas, dos puntos
     const crudo = crudo0.replace(/^[("'“‘<[]+/, '').replace(/[)"'”’>\]:!?]+$/, '');
     if (!crudo) continue;
+    if (esLinkCorto(crudo)) {
+      if (!vistos.has(crudo)) { vistos.add(crudo); lista.push({ crudo, handle: '', red: 'TIK_TOK', corto: true }); }
+      continue;
+    }
     const url = handleDeUrl(crudo);
     const handle = url ? url.handle : normU0(crudo);
     if (!handle || vistos.has(handle)) continue;     // "@ana" y el link de ana son el mismo handle
@@ -149,19 +165,21 @@ export const buscarHandle = (handle, indice, { red = null, max = 8 } = {}) => {
 
 /**
  * Lo pegado, resuelto contra la base: los encontrados (una persona por handle, sin repetir
- * personas), los ambiguos con sus candidatas y los que no están. Es lo que la vista pinta.
+ * personas), los ambiguos con sus candidatas, los que no están y los links cortos de TikTok, que no traen
+ * el usuario (S67: no se buscan ni se ofrecen para el alta). Es lo que la vista pinta.
  * @param {unknown} texto
  * @param {readonly Persona[]} personas
  * @returns {{encontrados: {handle: string, red: string | null, persona: Persona}[],
  *   ambiguos: {handle: string, red: string | null, candidatos: Persona[]}[],
- *   no: {handle: string, crudo: string, red: string | null}[], total: number}}
+ *   no: {handle: string, crudo: string, red: string | null}[], cortos: {crudo: string}[], total: number}}
  */
 export const resolverHandles = (texto, personas) => {
   const lista = parsearHandles(texto);
   const indice = indexarHandles(personas);
-  const salida = { encontrados: [], ambiguos: [], no: [], total: lista.length };
+  const salida = { encontrados: [], ambiguos: [], no: [], cortos: [], total: lista.length };
   const yaEncontradas = new Set();
-  for (const { crudo, handle, red } of lista) {
+  for (const { crudo, handle, red, corto } of lista) {
+    if (corto) { salida.cortos.push({ crudo }); continue; }
     const r = buscarHandle(handle, indice, { red });
     if (r.estado === 'encontrado') {
       if (yaEncontradas.has(r.persona.id)) continue;   // su usuario de Instagram y el de TikTok: una persona

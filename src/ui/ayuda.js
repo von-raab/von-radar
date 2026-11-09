@@ -1,0 +1,44 @@
+// "Atajos y ayuda" (S66, solo en B): el botón "?" de la barra, o la tecla ? fuera de un campo, abre un <dialog> modal
+// con los atajos del teclado, el enlace al manual (docs/manual-del-radar.md en GitHub) y "Ver el tutorial guiado".
+// Es un <dialog> como la paleta: atrapa el foco, Escape lo cierra y el foco vuelve adonde estaba. En A no se abre.
+import { esB } from './version.js';
+
+/** El manual del Radar, en el repo (privado: lo abre quien tenga acceso al GitHub de la agencia). */
+export const MANUAL_URL = 'https://github.com/von-raab/von-radar/blob/main/docs/manual-del-radar.md';
+
+const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const escribiendo = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
+
+/** @param {{abrirTutorial: () => unknown}} o qué hace "Ver el tutorial guiado" (main.js abre Kal.AI en recorrido) */
+export const montarAyuda = ({ abrirTutorial }) => {
+  const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('ayuda'));
+  if (!dlg) return;
+  const mod = esMac() ? '⌘' : 'Ctrl';
+  dlg.querySelectorAll('[data-atajo-mod]').forEach(k => { k.textContent = mod; });
+  dlg.querySelectorAll('[data-manual]').forEach(a => a.setAttribute('href', MANUAL_URL));
+
+  /** @type {Element | null} */ let volver = null;
+  const abrir = () => {
+    if (!esB() || dlg.open) return;
+    volver = document.activeElement;
+    dlg.showModal();
+  };
+  const cerrar = () => { if (dlg.open) dlg.close(); };
+  dlg.addEventListener('close', () => {
+    if (volver instanceof HTMLElement && volver.isConnected) volver.focus();
+    volver = null;
+  });
+  document.getElementById('bAyuda')?.addEventListener('click', e => { e.stopPropagation(); abrir(); });
+  document.getElementById('ayudaX')?.addEventListener('click', cerrar);
+  // el contenido va en una caja interna: un clic con el dialog de destino es el velo
+  dlg.addEventListener('click', e => { if (e.target === dlg) cerrar(); });
+  document.getElementById('ayudaTutorial')?.addEventListener('click', () => { cerrar(); abrirTutorial(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || !esB() || escribiendo(e.target)) return;
+    // con otra cosa encima (la paleta, Kal.AI, una ficha) la tecla no abre nada
+    if (document.querySelector('dialog[open]') || document.getElementById('tutw')?.classList.contains('on')) return;
+    e.preventDefault();
+    abrir();
+  });
+  document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
+};

@@ -49,6 +49,18 @@ describe('números', () => {
   });
 });
 
+describe('S67 · H-bug 18: redondear antes de elegir la unidad, y NaN es una raya', () => {
+  test('kf: lo que redondea a mil pasa a la unidad de arriba', () => {
+    expect([kf(999950), kf(999.6), kf(9960), kf(999499)]).toEqual(['1M', '1K', '10K', '999K']);
+  });
+  test('clpk usa el mismo criterio que kf: un decimal en miles y punto de miles', () => {
+    expect([clpk(1500), clpk(999.6), clpk(999950), clpk(12345)]).toEqual(['$1,5K', '$1K', '$1M', '$12K']);
+  });
+  test('NaN no se pinta como "NaN"', () => {
+    expect([nf(NaN), kf(NaN), pf(NaN), p0(NaN), clp(NaN), clpk(NaN)]).toEqual(Array(6).fill('—'));
+  });
+});
+
 describe('miles de millones (S40: en B, legibles)', () => {
   const version = diseno => vi.stubGlobal('document', { documentElement: { dataset: diseno ? { diseno } : {} } });
   afterEach(() => vi.unstubAllGlobals());
@@ -56,6 +68,10 @@ describe('miles de millones (S40: en B, legibles)', () => {
     version('b');
     expect([clpk(2085.5e6), clpk(1e9), clpk(999.9e6), kf(1234.5e6), kf(3e9)])
       .toEqual(['$2,1 mil M', '$1 mil M', '$999,9M', '1,2 mil M', '3 mil M']);
+  });
+  test('en B, lo que redondea a mil millones ya es "1 mil M" (S67)', () => {
+    version('b');
+    expect([kf(999.96e6), clpk(999.96e6)]).toEqual(['1 mil M', '$1 mil M']);
   });
   test('en A no cambia nada', () => {
     version('');
@@ -71,5 +87,20 @@ describe('numCL', () => {
   test('ignora los espacios y no inventa un número donde no hay', () => {
     expect(numCL(' 12 500 ')).toBe(12500);
     expect([numCL(''), numCL(null), numCL('abc')].every(Number.isNaN)).toBe(true);
+  });
+});
+
+describe('numCL en un campo de fracción o porcentaje (S67 · H-bug 16)', () => {
+  const dec = { decimal: true };
+  test('un único punto con 1 a 3 dígitos es la coma decimal, no el punto de miles', () => {
+    expect([numCL('0.230', dec), numCL('12.345', dec), numCL('23.5', dec), numCL('-0.5', dec)])
+      .toEqual([0.23, 12.345, 23.5, -0.5]);
+  });
+  test('la coma y los números sin punto se leen igual que siempre', () => {
+    expect([numCL('0,23', dec), numCL('1.234,5', dec), numCL('23', dec)]).toEqual([0.23, 1234.5, 23]);
+    expect(Number.isNaN(numCL('', dec))).toBe(true);
+  });
+  test('sin la opción, "150.000" sigue siendo ciento cincuenta mil', () => {
+    expect([numCL('150.000'), numCL('0.230')]).toEqual([150000, 230]);
   });
 });

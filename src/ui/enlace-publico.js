@@ -5,7 +5,8 @@
 //   montarEnlacePublico(el, {tipo: 'lista', propuestaId: 12})
 //
 // Pinta "Crear enlace"; al crearlo muestra el link UNA vez (la base guarda solo el hash) con "Copiar" y cuándo
-// vence. Debajo, los enlaces de ese recurso: los activos con "Revocar" (dos toques: "Revocar" → "¿Seguro?"), los
+// vence. Debajo, los enlaces de ese recurso: los activos con "Revocar" (dos toques: "Revocar" → "Sí, desactivar el
+// enlace", con la consecuencia al lado, S66), los
 // demás con por qué ya no sirven. La RLS deja revocar solo a quien lo creó o a un admin: si no, el aviso lo dice.
 // Los clics van por data-accion (ui/acciones.js); el estado de cada contenedor, en ESTADO.
 import { acciones } from './acciones.js';
@@ -14,7 +15,7 @@ import { copiarBtn } from './copiar.js';
 import { guardando } from './guardado.js';
 import { avisar } from './avisos.js';
 import { esB } from './version.js';
-import { urlEnlace, filasEnlaces, venceTexto } from '../calculo/enlaces.js';
+import { urlEnlace, filasEnlaces, venceTexto, confirmarRevocar } from '../calculo/enlaces.js';
 import { crearEnlace, listarEnlaces, revocarEnlace } from '../datos/enlaces.js';
 
 /** @typedef {{tipo: 'lista'|'formulario'|'reporte', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
@@ -30,6 +31,7 @@ const pintar = el => {
   const s = ESTADO.get(el);
   if (!s) return;
   const filas = filasEnlaces(s.enlaces, new Date());
+  const confirma = confirmarRevocar(s.recurso.tipo);
   el.innerHTML = `
     <div class="ep-cab">
       <h3 class="ep-tit">Enlace para compartir</h3>
@@ -48,7 +50,9 @@ const pintar = el => {
       <li class="ep-item${f.activo ? '' : ' inactivo'}" data-enlace-id="${f.id}">
         <span>Creado el ${esc(fechaCorta(f.creado))}</span>
         <span class="ep-estado">${esc(f.estado)}</span>
-        ${f.activo ? `<button type="button" class="pbtn sec chico" data-accion="enlace-revocar" data-id="${f.id}">${s.confirmar === f.id ? '¿Seguro?' : 'Revocar'}</button>` : ''}
+        ${f.activo ? `<button type="button" class="pbtn sec chico${s.confirmar === f.id ? ' peligro' : ''}" data-accion="enlace-revocar" data-id="${f.id}"${
+          s.confirmar === f.id ? ` aria-describedby="epRevocar${f.id}"` : ''}>${s.confirmar === f.id ? esc(confirma.boton) : 'Revocar'}</button>` : ''}
+        ${s.confirmar === f.id ? `<p class="ep-consecuencia" id="epRevocar${f.id}" role="status">${esc(confirma.consecuencia)}</p>` : ''}
       </li>`).join('')}</ul>` : ''}`;
 };
 
@@ -84,10 +88,10 @@ const registrarAcciones = () => {
       const el = contenedor(btn); const s = el && ESTADO.get(el);
       if (!s) return;
       const id = Number(btn.dataset.id);
-      // Primer toque: pide confirmación por 4 s. Segundo: revoca.
+      // Primer toque: pide confirmación por 6 s (hay que alcanzar a leer la consecuencia). Segundo: revoca.
       if (s.confirmar !== id) {
         s.confirmar = id; pintar(el);
-        setTimeout(() => { if (s.confirmar === id) { s.confirmar = null; pintar(el); } }, 4000);
+        setTimeout(() => { if (s.confirmar === id) { s.confirmar = null; pintar(el); } }, 6000);
         return;
       }
       s.confirmar = null;

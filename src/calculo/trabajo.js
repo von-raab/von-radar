@@ -64,7 +64,7 @@ export const leerPaquete = texto => {
   let p;
   try { p = JSON.parse(texto); } catch { p = null; }
   if (!esObjeto(p) || p.formato !== FORMATO || !esObjeto(p.claves))
-    throw new Error('Ese no es un archivo de "Exportar mis datos" del Radar.');
+    throw new Error('Ese no es un archivo de "Exportar de este navegador" del Radar.');
   if (p.version !== VERSION) throw new Error(`El archivo es de otra versión (${p.version}); esta importa la ${VERSION}.`);
 
   const errores = [];

@@ -87,3 +87,17 @@ export const filasEnlaces = (enlaces, ahora) => {
   });
   return [...filas.filter(f => f.activo), ...filas.filter(f => !f.activo)];
 };
+
+/** Quién deja de poder abrir el enlace de cada tipo, dicho para la persona (S66). */
+const QUIEN_LO_ABRE = Object.freeze({ lista: 'El cliente', reporte: 'El cliente', formulario: 'El creador' });
+
+/**
+ * S66 (U20): lo que dice el segundo toque de "Revocar": la acción en el botón y, al lado, la consecuencia. Desactivar
+ * no tiene vuelta atrás (la base pone `revocado_en` y no lo deja quitar).
+ * @param {string} tipo 'lista', 'formulario' o 'reporte'
+ * @returns {{boton: string, consecuencia: string}}
+ */
+export const confirmarRevocar = tipo => ({
+  boton: 'Sí, desactivar el enlace',
+  consecuencia: `${QUIEN_LO_ABRE[tipo] || 'Quien lo tenga'} ya no podrá abrirlo; no se puede deshacer.`,
+});

@@ -41,6 +41,15 @@ describe('crearIndicador', () => {
     expect(p.ultimo()).toEqual(['error', 'No se guardó la campaña: La base no aceptó el cambio.']);
   });
 
+  test('S66: el error genérico dice qué no se guardó, qué hacer y el código', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    const e = Object.assign(falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código 23514).', 'base'), { generico: true });
+    await ind.seguir(Promise.reject(e), 'la propuesta');
+    expect(p.ultimo()).toEqual(['error',
+      'No se guardó la propuesta. Vuelve a intentar; si sigue pasando, avísale a un admin (código 23514).']);
+  });
+
   test('sin red dice "Sin conexión"', async () => {
     const p = pantalla();
     const ind = crearIndicador(p);
