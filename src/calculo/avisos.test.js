@@ -113,12 +113,13 @@ describe('crearColaAvisos', () => {
 
 describe('admiteDeshacer', () => {
   test('lo que se revierte limpio con la misma función de guardado', () => {
-    for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad'])
+    for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad',
+      'archivar-campana', 'desarchivar-campana'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(5);
+    expect(ACCIONES_DESHACER.size).toBe(7);
   });
   test('crear una campaña, importar o una acción desconocida no se deshacen', () => {
-    for (const a of ['crear-campana', 'importar', 'agregar-a-campana', 'guardar-filtro', '', undefined])
+    for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'guardar-filtro', '', undefined])
       expect(admiteDeshacer(/** @type {any} */ (a))).toBe(false);
   });
 });
@@ -130,6 +131,10 @@ describe('textoAviso', () => {
     expect(textoAviso('agregar-a-campana')).toBe('Agregado a la campaña');
     expect(textoAviso('borrar-filtro', 'Mis nanos')).toBe('Filtro borrado: Mis nanos');
     expect(textoAviso('desconocida')).toBe('Guardado');
+    // S68: editar y archivar una campaña
+    expect(textoAviso('editar-campana', 'Verano')).toBe('Campaña guardada: Verano');
+    expect(textoAviso('archivar-campana', 'Verano')).toBe('Campaña archivada: Verano');
+    expect(textoAviso('desarchivar-campana', 'Verano')).toBe('Campaña de vuelta: Verano');
   });
 });
 
