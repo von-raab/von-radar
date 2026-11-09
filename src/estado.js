@@ -16,7 +16,7 @@
 //   datos/memoria.js y recién ahí importa main.js (y con él este módulo). Por eso acá ya están.
 //   Lo que pinta o engancha listeners va en el montar…() de cada vista, y main.js los llama en
 //   el orden en que corría ese código cuando todo estaba en main.js.
-import { datosCargados, miembroActual, filasActuales } from './datos/memoria.js';
+import { datosCargados, miembroActual, filasActuales, anotarFilas } from './datos/memoria.js';
 import { crearCampanas } from './datos/trabajo.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
@@ -57,8 +57,7 @@ export const configGuardar = (cambios, que = 'la configuración') => {
       CONF.version = f.version; Object.assign(CONF, cambios);
       // S62: la fila cruda también (config_equipo no se escucha en vivo): si un cambio ajeno rearma el estado desde
       // las filas, sigue lo guardado con su versión y el próximo guardado no choca consigo mismo.
-      const fila = filasActuales()?.config_equipo?.[0];
-      if (fila) Object.assign(fila, cambios, { version: f.version });
+      if (filasActuales()?.config_equipo?.length) anotarFilas('config_equipo', [{ ...cambios, version: f.version }], []);
       return f;
     });
   confCola = p.catch(() => {});

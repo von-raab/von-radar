@@ -1,6 +1,7 @@
 // Dónde quedan los datos ya cargados (S18) hasta que estado.js los toma. arranque.js los deja acá con
 // fijarDatos() y recién después importa el Radar (main.js → estado.js), que los lee con datosCargados()
 // al armar D, M, B y P. Este módulo no importa supabase-js ni nada de la página.
+import { fundirFilas } from '../calculo/vivo.js';
 
 /** @type {{meta: any, personas: any[], trabajo?: any, config?: any} | null} */
 let DATOS = null;
@@ -48,3 +49,39 @@ let FILAS = null;
 export const fijarFilas = filas => { FILAS = filas; };
 /** Las filas en memoria, o null si todavía no hay. */
 export const filasActuales = () => FILAS;
+// S62: lo propio que se guarda (datos/trabajo.js, la configuración) vuelve de la base como filas, con las columnas de
+// la carga, y se junta con las de memoria (anotarFilas): los cambios en vivo de otra persona y la vuelta tras un corte
+// rearman el estado desde acá, y así no deshacen lo recién guardado. El Radar (B) se anota con avisoFilas para dejar
+// también la copia local al día; así datos/ no importa nada de las vistas.
+// Si mientras tanto corre una carga completa (la real después de la copia, la relectura al volver), lo que se guarde
+// se anota también en su diario y se vuelve a aplicar sobre las filas que traiga: pudo leer esa tabla antes.
+/** @type {() => unknown} */
+let alCambiarFilas = () => {};
+/** @param {() => unknown} f */
+export const avisoFilas = f => { alCambiarFilas = f; };
+/** @type {Set<[string, any[], string[] | undefined][]>} */
+const DIARIOS = new Set();
+/**
+ * Junta en memoria las filas que devolvió un guardado propio.
+ * @param {string} tabla @param {any[]} filas @param {string[]} [claves] las columnas de la clave (por defecto `id`)
+ */
+export const anotarFilas = (tabla, filas, claves) => {
+  if (!filas?.length) return;
+  DIARIOS.forEach(d => d.push([tabla, filas, claves]));
+  if (!FILAS) return;
+  FILAS[tabla] = fundirFilas(FILAS[tabla], filas, claves);
+  try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
+};
+/** Empieza una carga completa. @returns {[string, any[], string[] | undefined][]} su diario */
+export const empezarCarga = () => { const d = []; DIARIOS.add(d); return d; };
+/**
+ * Termina la carga: lo propio guardado mientras corría vuelve a aplicarse sobre las filas que trajo (solo en las
+ * tablas que trae y sin volver atrás una versión más nueva). Devuelve las mismas filas.
+ * @template {Record<string, any[]>} F @param {[string, any[], string[] | undefined][]} diario @param {F} filas @returns {F}
+ */
+export const terminarCarga = (diario, filas) => {
+  DIARIOS.delete(diario);
+  for (const [tabla, nuevas, claves] of diario)
+    if (Array.isArray(filas[tabla])) /** @type {any} */ (filas)[tabla] = fundirFilas(filas[tabla], nuevas, claves, { noRetroceder: true });
+  return filas;
+};

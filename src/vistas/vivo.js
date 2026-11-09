@@ -12,7 +12,8 @@
 import { esB } from '../ui/version.js';
 import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
-import { filasActuales } from '../datos/memoria.js';
+import { filasActuales, avisoFilas } from '../datos/memoria.js';
+import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
@@ -94,6 +95,9 @@ const alSalirDelCampo = () => setTimeout(() => {
   rearmar(true);
 }, 0);
 const rearmar = async repintar => {
+  // S62: primero lo propio que se está guardando, que deja sus filas al día (datos/trabajo.js): si se rearmara antes,
+  // lo recién editado volvería al valor viejo.
+  await guardadosPendientes();
   const filas = filasActuales();
   if (!filas) return;
   const ahora = repintar && !escribiendo();
@@ -214,6 +218,8 @@ export const vivoPendiente = () => hayPisada;
  */
 export const montarVivo = aplicarDatos => {
   aplicar = aplicarDatos;
+  // S62: un guardado propio dejó las filas al día; la copia local también (solo B la tiene).
+  avisoFilas(() => { if (esB()) guardarCopiaPronto(); });
   document.addEventListener('radar:diseno', sincronizarVivo);
   document.addEventListener('focusout', alSalirDelCampo);
   window.addEventListener('pagehide', parar);

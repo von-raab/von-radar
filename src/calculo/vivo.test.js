@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TABLAS_VIVO, CLAVES_VIVO, normalizarCambio, autorDe, claveDe, esAjeno, aplicarCambio, campanaDe,
-  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio } from './vivo.js';
+  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio, fundirFilas } from './vivo.js';
 
 // Todo sintético: ids y nombres inventados, sin datos de creadores.
 const YO = 'u-yo', OTRO = 'u-otro';
@@ -201,5 +201,29 @@ describe('resumirAvisos', () => {
 describe('columnasDeSelect', () => {
   it('lee la lista de columnas de un select de la carga', () => {
     expect(columnasDeSelect('id, nombre,  tipo')).toEqual(['id', 'nombre', 'tipo']);
+  });
+});
+
+describe('fundirFilas', () => {
+  const lista = [{ id: 1, a: 1, b: 1 }, { id: 2, a: 2, b: 2 }];
+  it('junta cada fila nueva con la de la misma clave (lo que no trae se queda) y agrega las que no están', () => {
+    const out = fundirFilas(lista, [{ id: 2, a: 20 }, { id: 3, a: 3 }]);
+    expect(out).toEqual([{ id: 1, a: 1, b: 1 }, { id: 2, a: 20, b: 2 }, { id: 3, a: 3 }]);
+    expect(lista[1]).toEqual({ id: 2, a: 2, b: 2 });   // no cambia lo que recibe
+  });
+  it('con una clave de varias columnas', () => {
+    const cc = [{ campana_id: 'c1', persona_id: 'p1', extra: {} }, { campana_id: 'c1', persona_id: 'p2', extra: {} }];
+    const out = fundirFilas(cc, [{ campana_id: 'c1', persona_id: 'p2', extra: { estado: 'acepto' } }], ['campana_id', 'persona_id']);
+    expect(out[1]).toEqual({ campana_id: 'c1', persona_id: 'p2', extra: { estado: 'acepto' } });
+    expect(out).toHaveLength(2);
+  });
+  it('con `noRetroceder`, una fila con versión no pisa a la que ya tiene una más nueva', () => {
+    const props = [{ id: 9, version: 3, nombre: 'de otro' }];
+    expect(fundirFilas(props, [{ id: 9, version: 2, nombre: 'mía' }], ['id'], { noRetroceder: true })).toEqual(props);
+    expect(fundirFilas(props, [{ id: 9, version: 4, nombre: 'mía' }], ['id'], { noRetroceder: true })[0].nombre).toBe('mía');
+    expect(fundirFilas(props, [{ id: 9, version: 2, nombre: 'mía' }])[0].nombre).toBe('mía');
+  });
+  it('sin lista, arma una', () => {
+    expect(fundirFilas(undefined, [{ persona_id: 'p1' }], ['persona_id'])).toEqual([{ persona_id: 'p1' }]);
   });
 });

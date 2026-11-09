@@ -92,6 +92,28 @@ export const aplicarCambio = (lista, cambio, columnas) => {
   return out;
 };
 
+/**
+ * S62: las filas que devolvió un guardado propio, juntas con las que hay en memoria (una lista nueva; la que recibe
+ * no cambia). Cada una se junta con la de la misma clave (lo que no trae, como en una RPC que devuelve solo algunas
+ * columnas, se queda como estaba) o se agrega al final. Con `noRetroceder`, una fila con `version` no reemplaza a
+ * la que ya tiene una más nueva (otra persona guardó después).
+ * @param {any[] | undefined} lista @param {any[]} nuevas @param {string[]} [claves] las columnas de la clave
+ * @param {{noRetroceder?: boolean}} [opciones]
+ * @returns {any[]}
+ */
+export const fundirFilas = (lista, nuevas, claves = ['id'], { noRetroceder = false } = {}) => {
+  const clave = f => claves.map(c => String(f?.[c] ?? '')).join('|');
+  const out = Array.isArray(lista) ? [...lista] : [];
+  const pos = new Map(out.map((f, i) => [clave(f), i]));
+  for (const f of nuevas || []) {
+    const i = pos.get(clave(f));
+    if (i === undefined) { pos.set(clave(f), out.length); out.push({ ...f }); continue; }
+    if (noRetroceder && f.version != null && out[i].version != null && Number(out[i].version) > Number(f.version)) continue;
+    out[i] = { ...out[i], ...f };
+  }
+  return out;
+};
+
 /** El id de la campaña a la que toca el cambio, o null. @param {Cambio} c @returns {string | null} */
 export const campanaDe = c => {
   const f = filaDe(c);

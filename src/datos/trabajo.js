@@ -13,6 +13,8 @@ import { supabase } from './cliente.js';
 import { filaPersona, filasCuentas, filaContacto, filaCampana } from '../../importador/mapeo.js';
 import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
 import { olvidarUrl } from './fotos.js';
+import { COLUMNAS_CARGA } from './cargar.js';
+import { anotarFilas } from './memoria.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -44,6 +46,16 @@ export const alMenosUna = filas => {
   return filas;
 };
 
+/* ---------- las filas en memoria (S62) ---------- */
+// Cada guardado pide de vuelta las filas con las mismas columnas que la carga (COLUMNAS_CARGA) y las anota en memoria
+// (anotarFilas, datos/memoria.js): los cambios en vivo de otra persona rearman el estado desde ahí, y así lo propio
+// recién guardado no vuelve al valor viejo y la copia local de S45 queda al día.
+const CLAVES_FILAS = { contactos: ['persona_id'], campana_creadores: ['campana_id', 'persona_id'] };
+/** @param {string} tabla @param {any[]} filas @returns {any[]} las mismas filas */
+const alDia = (tabla, filas) => { anotarFilas(tabla, filas, CLAVES_FILAS[tabla]); return filas; };
+/** Solo esas columnas de cada fila (lo que devolvía el guardado antes de S62). */
+const soloColumnas = (filas, columnas) => filas.map(f => Object.fromEntries(columnas.split(',').map(c => c.trim()).map(c => [c, f[c]])));
+
 /* ---------- altas manuales ---------- */
 
 /**
@@ -64,15 +76,18 @@ export const filasAlta = p => ({
 export const guardarAltas = async altas => {
   if (!altas.length) return 0;
   const personas = altas.map(a => a.persona);
-  await pedir(supabase.from('personas').insert(personas));
+  const filasP = await pedir(supabase.from('personas').insert(personas).select(COLUMNAS_CARGA.personas));
+  let filasC, filasK = [];
   try {
-    await pedir(supabase.from('cuentas').insert(altas.flatMap(a => a.cuentas)));
+    filasC = await pedir(supabase.from('cuentas').insert(altas.flatMap(a => a.cuentas)).select(COLUMNAS_CARGA.cuentas));
     const contactos = altas.map(a => a.contacto).filter(Boolean);
-    if (contactos.length) await pedir(supabase.from('contactos').insert(contactos));
+    if (contactos.length) filasK = await pedir(supabase.from('contactos').insert(contactos).select(COLUMNAS_CARGA.contactos));
   } catch (e) {
     await supabase.from('personas').delete().in('id', personas.map(f => f.id)).then(() => {}, () => {});
     throw e;
   }
+  // Recién cuando entró todo: un alta a medias no aparece en memoria.
+  alDia('personas', filasP); alDia('cuentas', filasC); alDia('contactos', filasK);
   return altas.length;
 };
 
@@ -84,17 +99,17 @@ export const guardarAltas = async altas => {
  */
 export const guardarEdiciones = async filas => {
   if (!filas.length) return [];
-  return pedir(supabase.from('ediciones').insert(filas).select('id, persona_id, campo, autor, creado'));
+  return alDia('ediciones', await pedir(supabase.from('ediciones').insert(filas).select(COLUMNAS_CARGA.ediciones)));
 };
 
 /** @param {string} id @param {string[]} lista */
-export const guardarPersonalidad = async (id, lista) =>
-  alMenosUna(await pedir(supabase.from('personas').update({ personalidad: lista }).eq('id', id).select('id')));
+export const guardarPersonalidad = async (id, lista) => alDia('personas',
+  alMenosUna(await pedir(supabase.from('personas').update({ personalidad: lista }).eq('id', id).select(COLUMNAS_CARGA.personas))));
 
 /** @param {string} personaId @param {string} red @param {Record<string, any>} datos */
-export const guardarAudiencia = async (personaId, red, datos) =>
+export const guardarAudiencia = async (personaId, red, datos) => alDia('cuentas',
   alMenosUna(await pedir(supabase.from('cuentas').update({ audiencia_manual: datos })
-    .eq('persona_id', personaId).eq('red', red).select('id')));
+    .eq('persona_id', personaId).eq('red', red).select(COLUMNAS_CARGA.cuentas))));
 
 /* ---------- las redes del creador (S35, solo en B) ---------- */
 
@@ -111,12 +126,12 @@ export const guardarAudiencia = async (personaId, red, datos) =>
  */
 export const guardarCuentas = async (personaId, { cambios = [], nuevas = [] }) => {
   for (const c of cambios)
-    alMenosUna(await pedir(supabase.from('cuentas')
+    alDia('cuentas', alMenosUna(await pedir(supabase.from('cuentas')
       .update({ usuario: c.usuario, link: c.link })
-      .eq('persona_id', personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select('id')));
+      .eq('persona_id', personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select(COLUMNAS_CARGA.cuentas))));
   if (nuevas.length)
-    await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({
-      persona_id: personaId, red: c.red, usuario: c.usuario, link: c.link }))));
+    alDia('cuentas', await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({
+      persona_id: personaId, red: c.red, usuario: c.usuario, link: c.link }))).select(COLUMNAS_CARGA.cuentas)));
   return cambios.length + nuevas.length;
 };
 
@@ -142,8 +157,8 @@ const pedirStorage = async operacion => {
 };
 
 /** Pone o quita la ruta de la foto en la persona. @param {string} id @param {string | null} ruta */
-export const guardarFoto = async (id, ruta) =>
-  alMenosUna(await pedir(supabase.from('personas').update({ foto: ruta }).eq('id', id).select('id')));
+export const guardarFoto = async (id, ruta) => alDia('personas',
+  alMenosUna(await pedir(supabase.from('personas').update({ foto: ruta }).eq('id', id).select(COLUMNAS_CARGA.personas))));
 
 /**
  * Sube la foto de una persona a `fotos/personas/<id>.webp` (reemplaza la anterior) y guarda la ruta en
@@ -213,7 +228,8 @@ export const filasCampanas = lista => lista.map(c => ({ ...filaCampana(c), orige
 /** @param {any[]} lista campañas con la forma de las de cpsLeer */
 export const crearCampanas = async lista => {
   if (!lista.length) return [];
-  return pedir(supabase.from('campanas').insert(filasCampanas(lista)).select(COLUMNAS_CAMPANA));
+  const filas = alDia('campanas', await pedir(supabase.from('campanas').insert(filasCampanas(lista)).select(COLUMNAS_CARGA.campanas)));
+  return soloColumnas(filas, COLUMNAS_CAMPANA);
 };
 
 /**
@@ -227,9 +243,10 @@ export const crearCampanas = async lista => {
  */
 export const crearCampanaCreadores = async filas => {
   if (!filas.length) return [];
-  return pedir(supabase.from('campana_creadores').insert(filas.map(f => ({
+  const creadas = alDia('campana_creadores', await pedir(supabase.from('campana_creadores').insert(filas.map(f => ({
     campana_id: f.campana_id, persona_id: f.persona_id, piezas: f.piezas, activado: false, publico: false, extra: f.extra,
-  }))).select('campana_id, persona_id'));
+  }))).select(COLUMNAS_CARGA.campana_creadores)));
+  return soloColumnas(creadas, 'campana_id, persona_id');
 };
 
 /**
@@ -256,7 +273,7 @@ export const leerCampanaCreadores = async campanaId =>
 export const guardarEstadoCreador = async (campanaId, personaIds, estado) => {
   const filas = alMenosUna(await pedir(supabase.rpc('guardar_estado_creador',
     { p_campana_id: campanaId, p_persona_ids: personaIds, p_estado: estado })));
-  return filas[0];
+  return alDia('campana_creadores', filas)[0];
 };
 
 /* ---------- propuestas ---------- */
@@ -266,7 +283,7 @@ const COLUMNAS_PROPUESTA = 'id, owner, nombre, estado, brief, seleccion, version
 /** @param {{nombre: string, brief: any, seleccion: string[]}[]} lista */
 export const crearPropuestas = async lista => {
   if (!lista.length) return [];
-  return pedir(supabase.from('propuestas').insert(lista).select(COLUMNAS_PROPUESTA));
+  return alDia('propuestas', await pedir(supabase.from('propuestas').insert(lista).select(COLUMNAS_PROPUESTA)));
 };
 
 /**
@@ -279,7 +296,7 @@ export const guardarPropuesta = async (id, version, cambios) => {
   const filas = await pedir(supabase.from('propuestas').update(cambios)
     .eq('id', id).eq('version', version).select(COLUMNAS_PROPUESTA));
   if (!filas.length) throw new ErrorGuardado('Alguien más editó esta propuesta.', 'conflicto');
-  return filas[0];
+  return alDia('propuestas', filas)[0];
 };
 
 /** La propuesta tal como está ahora en la base. @param {number} id */
