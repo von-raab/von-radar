@@ -36,7 +36,10 @@ export const crearIndicador = ({ pintar }) => {
         e => {
           error = e?.tipo === 'red'
             ? ['sin-conexion', `Sin conexión: no se guardó ${que}`]
-            : ['error', `No se guardó ${que}: ${e?.message || 'algo falló'}`];
+            : e?.generico
+              // S66: el genérico ya dice qué hacer ("Vuelve a intentar…"): va como frase aparte, no como el porqué
+              ? ['error', `No se guardó ${que}. ${e.message}`]
+              : ['error', `No se guardó ${que}: ${e?.message || 'algo falló'}`];
           return { ok: /** @type {false} */ (false), error: e };
         });
       enCurso.add(p);
