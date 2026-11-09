@@ -1,5 +1,5 @@
-// La entrada del Radar desde S18: el login, la revisión de la membresía y la carga de datos. El Radar
-// (main.js, con sus vistas) se importa recién cuando los datos están en memoria; hasta entonces la
+// La entrada del Radar desde S18: el login (desde S65 sin recuperación por correo), la revisión de la membresía y la
+// carga de datos. El Radar (main.js, con sus vistas) se importa recién cuando los datos están en memoria; hasta entonces la
 // página solo muestra la pantalla de acceso (#acceso) y el resto queda oculto (body.bloqueado).
 //
 // - Sin sesión no se pide ningún dato: solo la pantalla de entrar.
@@ -15,8 +15,7 @@
 // No usa ui/ ni estado.js a propósito: lo que se importa acá queda en el archivo de entrada, separado del
 // Radar (ver "Puente de pruebas" en CLAUDE.md).
 import { configurado } from './datos/cliente.js';
-import { sesionActual, entrar, pedirRestablecer, cambiarClave, alRecuperarClave, alSalir, salir, miMembresia,
-  faltaEnClave } from './datos/sesion.js';
+import { sesionActual, entrar, alSalir, salir, miMembresia } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
 import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga } from './datos/memoria.js';
@@ -37,7 +36,8 @@ aplicarDiseno(disenoGuardado());
 montarSelectorDiseno();
 
 const el = id => document.getElementById(id);
-const PANTALLAS = ['accConfig', 'accEntrar', 'accOlvido', 'accNueva', 'accSinAcceso', 'accCarga'];
+// S65: sin "¿Olvidaste tu contraseña?" ni "Contraseña nueva": la clave olvidada la cambia un admin.
+const PANTALLAS = ['accConfig', 'accEntrar', 'accSinAcceso', 'accCarga'];
 const mostrar = id => {
   PANTALLAS.forEach(p => { el(p).hidden = p !== id; });
   const foco = el(id).querySelector('input, button');
@@ -55,9 +55,6 @@ const ocupado = async (boton, trabajo) => {
   try { return await trabajo(); } finally { boton.disabled = false; }
 };
 
-// El enlace de recuperación de contraseña llega con la sesión en el hash (#…type=recovery). Se mira antes
-// de que supabase-js lo procese y lo borre de la URL; el evento PASSWORD_RECOVERY es el respaldo.
-const RECUPERANDO = /(^|[#&])type=recovery(&|$)/.test(location.hash);
 let radarAbierto = false;
 
 /* ---------- la carga ---------- */
@@ -199,37 +196,6 @@ el('accEntrar').addEventListener('submit', async e => {
   await abrirConSesion(r.sesion);
 });
 
-el('accIrOlvido').addEventListener('click', () => {
-  el('accOlvidoEmail').value = el('accEmail').value;
-  aviso('accOlvidoMsg', '');
-  mostrar('accOlvido');
-});
-el('accVolver').addEventListener('click', () => { aviso('accEntrarMsg', ''); mostrar('accEntrar'); });
-
-el('accOlvido').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = el('accOlvidoEmail').value;
-  if (!email.trim()) return aviso('accOlvidoMsg', 'Escribe tu usuario o el correo de tu cuenta.');
-  const r = await ocupado(el('accOlvidoBtn'), () => pedirRestablecer(email));
-  if (!r.ok) return aviso('accOlvidoMsg', r.mensaje);
-  // Siempre la misma respuesta: no decimos si el correo tiene cuenta.
-  aviso('accOlvidoMsg', 'Listo. Si ese correo tiene cuenta en el Radar, te llegará un enlace para elegir una contraseña nueva.', 'ok');
-});
-
-el('accNueva').addEventListener('submit', async e => {
-  e.preventDefault();
-  const clave = el('accNuevaClave').value, otra = el('accNuevaRepite').value;
-  const falta = faltaEnClave(clave);
-  if (falta) return aviso('accNuevaMsg', falta);
-  if (clave !== otra) return aviso('accNuevaMsg', 'Las dos contraseñas no coinciden.');
-  const r = await ocupado(el('accNuevaBtn'), () => cambiarClave(clave));
-  if (!r.ok) return aviso('accNuevaMsg', r.mensaje);
-  el('accNuevaClave').value = el('accNuevaRepite').value = '';
-  history.replaceState(null, '', location.pathname + location.search);
-  const s = await sesionActual();
-  if (s) await abrirConSesion(s); else mostrar('accEntrar');
-});
-
 el('accReintentar').addEventListener('click', async () => {
   const s = await sesionActual();
   if (s) await abrirConSesion(s); else mostrar('accEntrar');
@@ -251,8 +217,7 @@ el('bSalir').addEventListener('click', e => { e.stopPropagation(); salirYRecarga
   // Si la sesión se cierra en otra pestaña, esta tampoco se queda con los datos.
   // S45: la copia local tampoco (sesión vencida o cerrada en otra pestaña).
   alSalir(() => { dejarDeEscuchar(); borrarCopia().finally(() => { if (radarAbierto) location.reload(); }); });
-  if (RECUPERANDO) return mostrar('accNueva');
-  alRecuperarClave(() => { if (!radarAbierto) mostrar('accNueva'); });
+  // S65: sesionActual le pregunta a Auth si la sesión sigue viva (un admin pudo cambiarle la clave y cerrarla).
   const s = await sesionActual();
   if (!s) { descartarCopia(); return mostrar('accEntrar'); }   // S45: la sesión venció: la copia no sirve
   await abrirConSesion(s);
