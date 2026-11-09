@@ -147,6 +147,10 @@
     <button class="tbtn" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="quien" id="quien" type="button" aria-haspopup="menu" aria-controls="menuMas"
       title="Sesión iniciada"><span class="qini" id="quienIni"></span><span class="qtxt"><b id="quienNom"></b><small id="quienRol"></small></span></button>
+    <!-- Solo en B (S66): los atajos del teclado y el manual (ui/ayuda.js). Atajo: ? fuera de un campo -->
+    <button class="bayuda" id="bAyuda" type="button" hidden aria-haspopup="dialog" aria-controls="ayuda"
+      aria-keyshortcuts="?" title="Atajos y ayuda (?)"><span class="ayq" aria-hidden="true">?</span><span
+      class="lbl">Atajos y ayuda</span></button>
     <button class="pbtn tut" id="bTut" title="Pregúntale a Kal.AI">
       <span class="pt"></span> Kal.AI</button>
   </div>
@@ -815,6 +819,28 @@
   </div>
 </dialog>
 
+<!-- Solo en B (S66): "Atajos y ayuda". Lo abre ui/ayuda.js con el botón "?" o la tecla ?; en A nunca se abre. -->
+<dialog class="ayuda" id="ayuda" aria-labelledby="ayudaTit">
+  <div class="ay-caja">
+    <div class="ay-cab">
+      <h2 id="ayudaTit">Atajos y ayuda</h2>
+      <button type="button" class="ay-x" id="ayudaX" aria-label="Cerrar">✕</button>
+    </div>
+    <dl class="ay-atajos">
+      <div><dt><kbd data-atajo-paleta>Ctrl K</kbd></dt><dd>Buscar en todo el Radar: creadores, campañas, propuestas y vistas</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Ir al buscador de Creadores</dd></div>
+      <div><dt><kbd><span data-atajo-mod>Ctrl</span> \</kbd></dt><dd>Ocultar o mostrar el menú</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Esta ayuda</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Cerrar lo que esté abierto</dd></div>
+    </dl>
+    <p class="ay-nota">Las teclas / y ? no hacen nada mientras escribes en un campo.</p>
+    <div class="ay-pie">
+      <a class="ay-manual" data-manual href="https://github.com/von-raab/von-radar/blob/main/docs/manual-del-radar.md"
+        target="_blank" rel="noopener">Manual del Radar <span aria-hidden="true">↗</span></a>
+      <button type="button" class="pbtn sec" id="ayudaTutorial">Ver el tutorial guiado</button>
+    </div>
+  </div>
+</dialog>
 
 <div class="intro" id="intro" role="dialog" aria-label="Bienvenida">
   <div class="ibox">
