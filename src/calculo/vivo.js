@@ -43,8 +43,14 @@ export const normalizarCambio = payload => {
   return { tabla: payload.table, tipo, nueva, vieja };
 };
 
-/** Quién hizo el cambio: `updated_by`, si no `created_by`, si no `owner`. @param {any} fila @returns {string | null} */
-export const autorDe = fila => (fila && (fila.updated_by || fila.created_by || fila.owner)) || null;
+/**
+ * Quién hizo el cambio: `updated_by`, si no `created_by`, si no `owner`. En un UPDATE solo `updated_by` (S62): si
+ * viene null lo cambió alguien sin sesión (el cliente con `confirmar_lista`, el importador), no el dueño.
+ * @param {any} fila @param {'INSERT' | 'UPDATE' | 'DELETE'} [tipo]
+ * @returns {string | null}
+ */
+export const autorDe = (fila, tipo) => (fila && (tipo === 'UPDATE' ? fila.updated_by
+  : (fila.updated_by || fila.created_by || fila.owner))) || null;
 
 /** La clave de una fila de esa tabla, como texto. @param {string} tabla @param {any} fila */
 export const claveDe = (tabla, fila) => (CLAVES_VIVO[tabla] || ['id']).map(c => String(fila?.[c] ?? '')).join('|');
@@ -64,7 +70,7 @@ export const esAjeno = (cambio, yo, filas) => {
     const k = claveDe(cambio.tabla, cambio.vieja);
     return (filas || []).some(f => claveDe(cambio.tabla, f) === k);
   }
-  return autorDe(cambio.nueva) !== yo;
+  return autorDe(cambio.nueva, cambio.tipo) !== yo;
 };
 
 /**
@@ -83,6 +89,28 @@ export const aplicarCambio = (lista, cambio, columnas) => {
   if (i < 0) return [...base, fila];
   const out = [...base];
   out[i] = fila;
+  return out;
+};
+
+/**
+ * S62: las filas que devolvió un guardado propio, juntas con las que hay en memoria (una lista nueva; la que recibe
+ * no cambia). Cada una se junta con la de la misma clave (lo que no trae, como en una RPC que devuelve solo algunas
+ * columnas, se queda como estaba) o se agrega al final. Con `noRetroceder`, una fila con `version` no reemplaza a
+ * la que ya tiene una más nueva (otra persona guardó después).
+ * @param {any[] | undefined} lista @param {any[]} nuevas @param {string[]} [claves] las columnas de la clave
+ * @param {{noRetroceder?: boolean}} [opciones]
+ * @returns {any[]}
+ */
+export const fundirFilas = (lista, nuevas, claves = ['id'], { noRetroceder = false } = {}) => {
+  const clave = f => claves.map(c => String(f?.[c] ?? '')).join('|');
+  const out = Array.isArray(lista) ? [...lista] : [];
+  const pos = new Map(out.map((f, i) => [clave(f), i]));
+  for (const f of nuevas || []) {
+    const i = pos.get(clave(f));
+    if (i === undefined) { pos.set(clave(f), out.length); out.push({ ...f }); continue; }
+    if (noRetroceder && f.version != null && out[i].version != null && Number(out[i].version) > Number(f.version)) continue;
+    out[i] = { ...out[i], ...f };
+  }
   return out;
 };
 
@@ -117,6 +145,18 @@ export const pisaEdicion = (c, edicion) => {
 export const nombreDeMiembro = (miembros, id) => {
   const m = id ? (miembros || []).find(x => x.user_id === id) : null;
   return (m?.nombre || '').trim() || ALGUIEN;
+};
+
+/**
+ * Cómo se nombra en el aviso a quien hizo el cambio. Un UPDATE sin `updated_by` no lo hizo nadie del equipo con
+ * sesión: en una propuesta es el cliente (confirmó su lista), en lo demás "Alguien".
+ * @param {Cambio} c @param {{user_id: string, nombre?: string | null}[]} miembros
+ * @returns {string}
+ */
+export const quienCambio = (c, miembros) => {
+  const autor = autorDe(c.nueva, c.tipo);
+  if (!autor && c.tipo === 'UPDATE') return c.tabla === 'propuestas' ? 'El cliente' : 'Alguien';
+  return nombreDeMiembro(miembros, autor);
 };
 
 /**

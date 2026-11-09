@@ -400,6 +400,10 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
 - **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, `piezas.campana_id`,
   `despachos.fecha`, `config_equipo.cfg/formulas/noticias/equipo`, ni las tablas `ediciones`, `propuestas`, `actividad` y
   `miembros`. Tampoco las personas ni las campañas manuales del equipo, ni las filas de `despachos` sin `extra.fila`.
+- **Las llaves del equipo en `extra` (S61):** al actualizar `campana_creadores` o `piezas`, `extra` es el de la base con
+  lo del JSON encima, y las llaves que escribe el Radar quedan siempre como están (`extraDelEquipo` en
+  `importador/tablas.js`: `estado`, `piezas_por_formato`, `redes_seguir`, `canje` y `formulario`; en piezas, `origen` e
+  `id_red`). Una fila cuyo único cambio sería pisarlas cuenta como igual.
 - **Choque:** si una fila del JSON pisaría algo del equipo (una persona o campaña manual con el mismo id, una cuenta que ya
   es de otra persona), no escribe **nada**, dice cuántas son y sale con error. Se revisan a mano.
 - **No borra.** Lo que desaparezca del JSON se queda en la base (puede tener ediciones encima). Si un creador cambia de

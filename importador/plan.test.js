@@ -94,4 +94,40 @@ describe('las especificaciones de tabla', () => {
       personas: 'id', cuentas: 'red,usuario_norm', contactos: 'persona_id', campanas: 'id',
       campana_creadores: 'campana_id,persona_id', piezas: 'persona_id,link', despachos: null, config_equipo: 'id' });
   });
+
+  test('las llaves de extra que son del equipo (S61): lista explícita en campana_creadores y piezas, y solo ahí', () => {
+    expect(Object.fromEntries(Object.entries(TABLAS).filter(([, s]) => s.extraDelEquipo).map(([n, s]) => [n, s.extraDelEquipo])))
+      .toEqual({
+        campana_creadores: ['estado', 'piezas_por_formato', 'redes_seguir', 'canje', 'formulario'],
+        piezas: ['origen', 'id_red'],
+      });
+  });
+});
+
+describe('planear con llaves del equipo en extra (S61)', () => {
+  const cc = (extra = {}, mas = {}) => ({ campana_id: 'c1', persona_id: 'p1', piezas: 1, activado: true, publico: true,
+    impresiones: 100, emv: 10, extra: { redes: ['INSTA'], ...extra }, ...mas });
+
+  test('si lo único distinto es lo del equipo, la fila queda igual', () => {
+    const enBase = cc({ estado: 'acepto', canje: 5000 });
+    expect(planear(TABLAS.campana_creadores, [cc()], [enBase])).toMatchObject({ actualizar: [], igual: 1 });
+  });
+
+  test('al actualizar, la fila nueva mezcla los extras y conserva las llaves del equipo aunque el JSON las traiga', () => {
+    const enBase = cc({ estado: 'publico', vieja: 1 });
+    const { actualizar } = planear(TABLAS.campana_creadores, [cc({ estado: 'invitado', nueva: 2 }, { impresiones: 200 })], [enBase]);
+    expect(actualizar).toHaveLength(1);
+    expect(actualizar[0].fila).toMatchObject({ impresiones: 200,
+      extra: { redes: ['INSTA'], estado: 'publico', vieja: 1, nueva: 2 } });
+  });
+
+  test('una fila nueva se crea con su extra tal cual', () => {
+    expect(planear(TABLAS.campana_creadores, [cc({ nota: 'x' })], []).crear[0].extra).toEqual({ redes: ['INSTA'], nota: 'x' });
+  });
+
+  test('las demás tablas siguen comparando extra entero', () => {
+    const p = (extra) => ({ id: 'p1', usuario: 'ana', usuario_norm: 'ana', nombre: 'A', tramo: 'Micro', seg: 1, er: null,
+      comuna: null, nicho: null, origen: 'import', extra });
+    expect(planear(TABLAS.personas, [p({})], [p({ estado: 'acepto' })]).actualizar).toHaveLength(1);
+  });
 });

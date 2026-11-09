@@ -19,7 +19,7 @@ import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, 
 import { resolverHandles } from '../calculo/handles.js';
 import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas,
   extraInvitado } from '../calculo/invitados.js';
-import { M, B, P, PID, CFG, HOY, T, erRank, cpsAgregar, estadoCamp,
+import { M, B, P, PID, CFG, T, erRank, cpsAgregar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos } from '../datos/trabajo.js';
@@ -87,7 +87,7 @@ const avisarBrief = (texto, campo) => {
 };
 // Las fechas de la campaña: en B, las del brief (validadas); en A, hoy y hoy + 30 días como siempre.
 const fechasBrief = () => esB() ? validarFechas($('cDesde').value, $('cHasta').value)
-  : { ok: true, desde: HOY, hasta: isoMas(30) };
+  : { ok: true, desde: hoyISO(), hasta: isoMas(30) };
 
 const pintarChips = (cont, lista, set, nombre) => {
   cont.innerHTML = lista.map(v => `<button type="button" class="tag" data-chip="${esc(v)}"
@@ -133,8 +133,13 @@ const ejemplosBrief = () => Object.entries(EJEMPLOS_BRIEF).forEach(([id, ej]) =>
 // filtro): en B arma las chips y los desplegables una sola vez por versión (rearmarlos en cada
 // pasada les quitaría el foco) y en A no pinta nada. Al cambiar A ↔ B se vuelve a armar con el
 // mismo estado (BRIEF, el select de ciudad y las fechas, que quedan en sus inputs ocultos).
+// El inicio que se puso solo (S62): si la vista sigue abierta pasada la medianoche y nadie lo cambió, pasa a hoy.
+let desdeSolo = '';
 export const pintarBrief = () => {
   const v = esB() ? 'b' : 'a';
+  if (desdeSolo && $('cDesde').value === desdeSolo && desdeSolo !== hoyISO()) {
+    $('cDesde').value = desdeSolo = hoyISO(); $('cHasta').min = desdeSolo;
+  }
   $('briefH').textContent = esB() ? 'Define qué campaña es: plataformas, formatos, fechas y keywords'
     : 'Define qué campaña es y en qué red';
   $('fCiudadLbl').htmlFor = esB() ? 'fCiudadIn' : 'fCiudad';
@@ -148,7 +153,7 @@ export const pintarBrief = () => {
   pintarChips($('cPlat'), PLATAFORMAS, BRIEF.plataformas, r => RED[r]);
   pintarChips($('cFmt'), FORMATOS, BRIEF.formatos, f => f);
   // el inicio parte en hoy (el de ahora, no el de cuando se abrió la pestaña); el término lo pone el equipo
-  if (!$('cDesde').value) $('cDesde').value = hoyISO();
+  if (!$('cDesde').value) $('cDesde').value = desdeSolo = hoyISO();
   $('cHasta').min = $('cDesde').value;
   kwCombo = combobox($('cKwCombo'), { id: 'cKwIn', opciones: opcionesKw(), libre: true,
     placeholder: 'Escribe una keyword', nada: 'Ninguna campaña usó keywords todavía',
@@ -761,7 +766,7 @@ export const montarCampanas = () => {
         desde, hasta,
         redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
         perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
-        carga: HOY, ...(extra || {})}).then(g => {
+        carga: hoyISO(), ...(extra || {})}).then(g => {
         if (g.ok && filasInv) guardando(crearCampanaCreadores(filasInv), 'los invitados');
         if (g.ok || !$('flujo')) return;
         $('flujo').insertAdjacentHTML('afterbegin', `<p class="nota aviso-guardado" role="alert">

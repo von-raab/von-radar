@@ -115,7 +115,7 @@ export const scAbrirPropuesta = x => {
 // S45: la propuesta abierta (no se pisa al llegar la carga fresca) y la lista al día con T.propuestas.
 export const scActual = () => SC_ACTUAL;
 export const scFundir = () => {
-  fundirPorId(SC_LISTA, T.propuestas);
+  fundirPorId(SC_LISTA, T.propuestas, new Set(SC_ACTUAL ? [SC_ACTUAL] : []));
   SC_LISTA.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 };
 // S43: "Agregar a propuesta…" de Creadores guardó una selección nueva en `x`; si es la que está abierta acá,

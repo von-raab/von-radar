@@ -16,7 +16,7 @@
 //   datos/memoria.js y recién ahí importa main.js (y con él este módulo). Por eso acá ya están.
 //   Lo que pinta o engancha listeners va en el montar…() de cada vista, y main.js los llama en
 //   el orden en que corría ese código cuando todo estaba en main.js.
-import { datosCargados, miembroActual } from './datos/memoria.js';
+import { datosCargados, miembroActual, filasActuales, anotarFilas } from './datos/memoria.js';
 import { crearCampanas } from './datos/trabajo.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
@@ -53,7 +53,13 @@ let confCola = Promise.resolve();
  */
 export const configGuardar = (cambios, que = 'la configuración') => {
   const p = confCola.then(() => guardarConfig(cambios, CONF.version))
-    .then(f => { CONF.version = f.version; Object.assign(CONF, cambios); return f; });
+    .then(f => {
+      CONF.version = f.version; Object.assign(CONF, cambios);
+      // S62: la fila cruda también (config_equipo no se escucha en vivo): si un cambio ajeno rearma el estado desde
+      // las filas, sigue lo guardado con su versión y el próximo guardado no choca consigo mismo.
+      if (filasActuales()?.config_equipo?.length) anotarFilas('config_equipo', [{ ...cambios, version: f.version }], []);
+      return f;
+    });
   confCola = p.catch(() => {});
   return guardando(p, que);
 };
@@ -75,7 +81,8 @@ const pctPais = (p,iso) => { if (!(p.paises||[]).length) return null;
   const h = p.paises.find(x => x && x[0] === iso); return h ? (h[1]||0) : 0; };
 
 /* ---------- configuración de valores (la del equipo: config_equipo, la cambia un admin) ---------- */
-export const CFG_DEF = {
+// Los valores medidos salen del benchmark de la carga: cuando llega una carga nueva (S45, S47) se rearman por dentro.
+const cfgMedida = () => ({
   emv_imp:        B.emv_imp,
   imp_seg_INSTA:  B.imp_seg_INSTA,
   imp_seg_TIK_TOK:B.imp_seg_TIK_TOK,
@@ -83,7 +90,8 @@ export const CFG_DEF = {
   costo_creador:  0,
   costo_producto: 0,
   er_tope:        0.25,
-};
+});
+export const CFG_DEF = cfgMedida();
 // Se guarda solo lo que difiere del valor medido: si una carga nueva cambia el medido, lo que nadie tocó lo sigue.
 const cfgCambios = () => Object.fromEntries(Object.keys(CFG_DEF)
   .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
@@ -180,8 +188,8 @@ export const quitarPersona = p => {
   personasCambiaron();
 };
 /**
- * S47: una campaña o propuesta que otra persona borró sale de las listas del trabajo (fundirPorId solo agrega y
- * actualiza). No toca las listas propias de cada vista: la de Scouting la limpia quien llama.
+ * S47: una campaña o propuesta que otra persona borró sale de las listas del trabajo al tiro, sin esperar la próxima
+ * carga completa (fundirPorId). No toca las listas propias de cada vista: la de Scouting la limpia quien llama.
  * @param {'campanas' | 'propuestas'} tabla @param {any} id
  */
 export const quitarDelTrabajo = (tabla, id) => {
@@ -201,18 +209,21 @@ export const cpsLeer = () => CPS;
  * la acepta, sale de la lista y el indicador de guardado dice por qué.
  * @returns {Promise<import('./ui/guardado.js').Resultado>}
  */
+// Las que se están guardando recién (S62): una carga completa que llegue mientras tanto no las trae, y no se sacan.
+const CPS_GUARDANDO = new Set();
 export const cpsAgregar = async c => {
   CPS.unshift(c);
+  CPS_GUARDANDO.add(c);
   const r = await guardando(crearCampanas([c]), 'la campaña');
+  CPS_GUARDANDO.delete(c);
   if (r.ok) Object.assign(c, r.valor[0]);
   else { const i = CPS.indexOf(c); if (i >= 0) CPS.splice(i, 1); }
   return r;
 };
-// La fecha de hoy real: las campañas que se arman en el Radar nacen hoy y pasan a finalizadas
-// cuando corresponde. M.generado queda solo para el texto "última carga".
-export const HOY = hoyISO();
+// La fecha de hoy real, la de cada llamada (S62: con el Radar abierto pasada la medianoche, la que terminó ayer ya
+// es finalizada). M.generado queda solo para el texto "última carga".
 export const estadoCamp = c => c.tipo === 'pool_scouting' ? 'pool'
-  : (c.hasta && c.hasta < HOY) ? 'fin' : 'activa';
+  : (c.hasta && c.hasta < hoyISO()) ? 'fin' : 'activa';
 export const todasCampanas = () => [
   ...M.campanas.map(c => ({...c, origen:'base'})),
   ...cpsLeer().map(c => ({...c, origen:'radar'})),
@@ -224,16 +235,19 @@ export const todasCampanas = () => [
 // T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
 // (main.js, con aplicarEdit), igual que al arrancar.
 const vaciarEn = (o, nuevo) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, nuevo || {}); };
-// Las campañas armadas acá y las propuestas: lo de la base pisa lo que había con el mismo id, entra lo nuevo y
-// se conserva lo que solo está en esta sesión (puede estar guardándose recién).
-// `conservar`: lo que no se pisa (la propuesta abierta, que puede tener cambios sin guardar: si quedó vieja, al
-// guardar sale el aviso de "Alguien más editó esta propuesta" de siempre).
+// Las campañas armadas acá y las propuestas, con una carga completa: lo de la base pisa lo que había con el mismo
+// id, entra lo nuevo y sale lo que la base ya no trae (S62: otra persona lo borró). Se conserva lo que todavía no
+// tiene id (se está creando en esta sesión) y lo de `conservar`, que además no se pisa: la propuesta abierta, que
+// puede tener cambios sin guardar (si quedó vieja, al guardar sale el aviso de "Alguien más editó esta propuesta"
+// de siempre), y lo que se está guardando recién.
 /** @param {any[]} lista @param {any[]} frescas @param {Set<any>} [conservar] */
 export const fundirPorId = (lista, frescas, conservar = new Set()) => {
   const por = new Map(lista.filter(x => x?.id != null).map(x => [x.id, x]));
+  const vienen = new Set((frescas || []).map(f => f.id));
   const nuevas = [];
   (frescas || []).forEach(f => { const x = por.get(f.id); if (!x) nuevas.push(f); else if (!conservar.has(x)) Object.assign(x, f); });
-  lista.push(...nuevas);
+  const quedan = lista.filter(x => x?.id == null || vienen.has(x.id) || conservar.has(x));
+  lista.splice(0, lista.length, ...quedan, ...nuevas);
   return lista;
 };
 /** @param {{meta: any, personas: any[], trabajo?: any, config?: any}} nuevos @param {Set<any>} [conservar] */
@@ -247,13 +261,14 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   fundirPorId(T.propuestas, t.propuestas, conservar);
   Object.assign(CONF, nuevos.config || {});
   D.personas = nuevos.personas; D.meta = M; D.trabajo = T; D.config = CONF;
+  Object.assign(CFG_DEF, cfgMedida());
   CFG = cfgDe(CONF.cfg);
   const nuevasP = agrupar(D.personas);
   completar(nuevasP);
   P.splice(0, P.length, ...nuevasP);
   PID.clear();
   P.forEach(p => PID.set(p.id, p));
-  fundirPorId(CPS, t.campanas);
+  fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
   CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   invalidarFitER();
   recalcER();

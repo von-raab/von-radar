@@ -608,6 +608,8 @@
   font-variant-numeric:tabular-nums;color:var(--b-text);white-space:nowrap}
 :root[data-diseno="b"] #vCampana .cv-cifra small{font-family:var(--b-letra);font-size:13px;font-weight:400;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .cv-raya{font-style:normal;font-size:18px;color:var(--b-faint)}
+/* S61: la nota corta bajo las cifras cuando hay publicaciones que no se suman (el export ya las midió) */
+:root[data-diseno="b"] #vCampana .cv-cifras-nota{margin:-24px 0 32px;font-size:12.5px;line-height:1.5;color:var(--b-muted)}
 @media (max-width:900px){:root[data-diseno="b"] #vCampana .cv-cifras{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:420px){:root[data-diseno="b"] #vCampana .cv-cifras{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

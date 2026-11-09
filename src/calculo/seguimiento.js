@@ -101,8 +101,19 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
  * @param {readonly {u?: unknown, hist?: any[]}[]} personas
  * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
  */
-export const cifrasDeCampana = (personas, camp) => cifrasConPiezas(
-  cifrasCampana(creadoresDeCampana(personas, camp).map(f => f.h)), piezasRegistradas(personas, camp.id));
+export const cifrasDeCampana = (personas, camp) => {
+  const filas = creadoresDeCampana(personas, camp);
+  return cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(personas, camp.id), medidosDe(filas));
+};
+
+/**
+ * S61 (H-bug 10): los creadores de la campaña cuya fila del export ya trae piezas publicadas medidas (`pub` > 0, sin
+ * `piezas_por_formato`: piezasDe). Sus piezas registradas en el Radar no se suman encima (cifrasConPiezas), porque
+ * las cifras del export ya las cuentan.
+ * @param {readonly {p: {id?: unknown}, h: any}[]} filas las de creadoresDeCampana
+ * @returns {Set<string>}
+ */
+export const medidosDe = filas => new Set(filas.filter(f => (piezasDe(f.h).publicadas || 0) > 0).map(f => String(f.p.id)));
 
 /**
  * S56: las piezas registradas en el Radar ("Publicaciones" de la campaña) que están en memoria: las de `p.top_posts`
