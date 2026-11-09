@@ -6,8 +6,14 @@
 # Si falla, abre un issue con la etiqueta `vigia` (o comenta el que ya esté abierto) con un resumen sin datos
 # personales y sin capturas (scripts/vigia.js). No sube artefactos: ni trazas, ni capturas, ni reportes.
 #
+# S69 · Además cuenta los errores de la app (errores_cliente) de las últimas 24 h con la sesión del usuario vigía
+# (RPC errores_recientes(): solo un número). Con más de 20, comenta el issue `vigia` abierto o abre uno `errores`.
+# Usa las variables VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY (las mismas de supabase-sin-pausas.yml).
+# Entrar y consultar la base cada día también cuenta como actividad para que Supabase no pause el proyecto.
+#
 # Secretos: RADAR_PROD_URL, VIGIA_USUARIO, VIGIA_CLAVE y VERCEL_BYPASS (mientras producción esté detrás de la
-# protección de Vercel). Si falta alguno de los tres primeros, termina en verde con un aviso.
+# protección de Vercel). S69: si falta alguno de los tres primeros, termina en ROJO (antes, verde con un aviso: una
+# vigía que no vigila no puede verse como un día sin problemas).
 # A mano: Actions → "Vigilancia de producción" → Run workflow.
 name: Vigilancia de producción
 
@@ -34,47 +40,42 @@ jobs:
     # dependencias no los ven).
     steps:
       - name: ¿Están los secretos?
-        id: secretos
         env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
           VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
           VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
         run: |
           faltan=""
-          for n in RADAR_PROD_URL VIGIA_USUARIO VIGIA_CLAVE; do
+          for n in RADAR_PROD_URL VIGIA_USUARIO VIGIA_CLAVE VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
             [ -n "${!n:-}" ] || faltan="$faltan $n"
           done
           if [ -n "$faltan" ]; then
-            echo "::warning title=Vigilancia de producción::Faltan los secretos:$faltan (Settings → Secrets and variables → Actions). No se vigiló producción; ver docs/operacion.md."
-            echo "listo=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "listo=si" >> "$GITHUB_OUTPUT"
-            if [ -z "${VERCEL_BYPASS:-}" ]; then
-              echo "::notice::Sin VERCEL_BYPASS: sirve solo si producción ya no está detrás de la protección de Vercel."
-            fi
+            echo "::error title=Vigilancia de producción::Faltan los secretos o variables:$faltan (Settings → Secrets and variables → Actions). No se vigiló producción; ver docs/operacion.md."
+            exit 1
+          fi
+          if [ -z "${VERCEL_BYPASS:-}" ]; then
+            echo "::notice::Sin VERCEL_BYPASS: sirve solo si producción ya no está detrás de la protección de Vercel."
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.secretos.outputs.listo == 'si'
         with:
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.secretos.outputs.listo == 'si'
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Instalar dependencias y Chromium
-        if: steps.secretos.outputs.listo == 'si'
         run: |
           npm ci
           npx playwright install --with-deps chromium
 
       - name: Recorrer producción (versión B, sin escribir nada)
         id: vigia
-        if: steps.secretos.outputs.listo == 'si'
         env:
           RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
@@ -100,4 +101,30 @@ jobs:
             echo "Comentado el issue #$abierto"
           else
             gh issue create --title "Vigilancia de producción: algo falla en la versión B" --label vigia --body-file "$cuerpo"
+          fi
+
+      # S69 · Corre aunque el recorrido haya fallado (son cosas distintas), pero no si ni siquiera empezó.
+      - name: Contar los errores de la app de las últimas 24 h
+        if: ${{ !cancelled() && steps.vigia.conclusion != 'skipped' }}
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
+          VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
+          ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          aviso="$RUNNER_TEMP/errores.md"
+          node scripts/vigia.js errores "$aviso" "$ENLACE"
+          if [ ! -s "$aviso" ]; then exit 0; fi
+          abierto="$(gh issue list --label vigia --state open --limit 1 --json number --jq '.[0].number // empty')"
+          test -n "$abierto" || abierto="$(gh issue list --label errores --state open --limit 1 --json number --jq '.[0].number // empty')"
+          if [ -n "$abierto" ]; then
+            gh issue comment "$abierto" --body-file "$aviso"
+            echo "Comentado el issue #$abierto"
+          else
+            gh label create errores --color d93f0b --description "Muchos errores de la app en 24 h (vigilancia diaria)" 2>/dev/null || true
+            gh issue create --title "Muchos errores de la app en las últimas 24 h" --label errores --body-file "$aviso"
           fi

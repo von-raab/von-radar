@@ -49,6 +49,14 @@ describe('reporteFinal', () => {
     expect(r.kpis).toMatchObject({ emv: 715000, impresiones: 30000, piezas: 5, comprometidas: 3, activos: 2, invitados: 3, aceptaron: 3 });
   });
 
+  it('S61 (H-bug 10): la pieza registrada de un creador que el export ya midió no se suma a las cifras', () => {
+    const P = personas();
+    P[0].top_posts = [pieza({ link: 'https://x.test/medida', impresiones: 7000, emv_clp: 50000 })];
+    const r = armar(P);
+    expect(r.kpis).toMatchObject({ emv: 715000, impresiones: 30000, piezas: 5 });
+    expect(r.creadores.find(c => c.id === 'p1')).toMatchObject({ piezas: 2, impresiones: 5000, emv: 100000 });
+  });
+
   it('alcance: la suma de las piezas medidas; ER: el promedio de las piezas con ER', () => {
     const r = armar();
     expect(r.kpis.alcance).toBe(15800);

@@ -166,6 +166,12 @@ describe('cambiar_rol', () => {
     const r = await json(await pedir({ accion: 'cambiar_rol', usuario: 'ficticio.equipo', rol: 'equipo' }));
     expect(r).toMatchObject({ status: 400, error: expect.stringMatching(/al menos un admin/) });
   });
+  test('si la base lo frena (S64: trigger VR001, otro admin se bajó a la vez), el mismo mensaje claro', async () => {
+    repo.miembros.get('ficticio.equipo@vonraab.com').rol = 'admin';
+    repo.cambiarRol = async () => ({ error: { code: 'VR001' } });
+    const r = await json(await pedir({ accion: 'cambiar_rol', usuario: 'ficticio.equipo', rol: 'equipo' }));
+    expect(r).toMatchObject({ status: 400, error: 'Tiene que quedar al menos un admin.' });
+  });
 });
 
 describe('eliminar', () => {
@@ -183,6 +189,19 @@ describe('eliminar', () => {
     repo.miembros.get('ficticio.equipo@vonraab.com').rol = 'admin';
     repo.contarAdmins = async () => 1;
     expect((await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' })).status).toBe(400);
+  });
+  test('a un admin primero lo baja de rol: si la base lo frena (S64, VR001), no borra la cuenta', async () => {
+    repo.miembros.get('ficticio.equipo@vonraab.com').rol = 'admin';
+    repo.cambiarRol = async () => ({ error: { code: 'VR001' } });
+    const r = await json(await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' }));
+    expect(r).toMatchObject({ status: 400, error: 'Tiene que quedar al menos un admin.' });
+    expect(repo.cuentas.has('u-eq')).toBe(true);
+    expect(repo.miembros.has('ficticio.equipo@vonraab.com')).toBe(true);
+  });
+  test('si la base frena el borrado de la fila (VR001), el mismo mensaje claro', async () => {
+    repo.borrarMiembro = async () => ({ error: { code: 'VR001' } });
+    const r = await json(await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' }));
+    expect(r).toMatchObject({ status: 400, error: 'Tiene que quedar al menos un admin.' });
   });
   test('un miembro sin cuenta todavía: borra solo la fila', async () => {
     repo.miembros.set('pendiente@vonraab.com', { email: 'pendiente@vonraab.com', rol: 'equipo', user_id: null });

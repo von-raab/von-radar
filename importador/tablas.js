@@ -11,13 +11,16 @@
 //   orden      cómo se lee la tabla completa, de a 1.000 filas: tiene que ser estable.
 //   suya       (opcional) qué filas de la base son del importador. Las demás ni se comparan ni cuentan.
 //   choque     (opcional) la fila existe pero es de otro dueño: no se pisa y el importador se detiene.
+//   extraDelEquipo (opcional, S61) llaves de `extra` que escribe el equipo desde el Radar. Al actualizar una fila,
+//              su `extra` es el de la base con lo del JSON encima, y estas llaves quedan siempre como están en la
+//              base (plan.js, mezclarExtra): reimportar no borra el estado de un creador ni el origen de una pieza.
 //
 // El orden de este archivo es el orden de carga: respeta las claves foráneas.
 const unir = (...partes) => partes.map(p => (p === null || p === undefined ? '' : String(p))).join('\u001f');
 
 /** @type {Record<string, {columnas: string[], numericas?: string[], jsonb?: string[], clave: (f: any) => string,
  *   conflicto?: string, orden: string[], conId?: boolean, suya?: (f: any) => boolean,
- *   choque?: (nueva: any, existente: any) => boolean}>} */
+ *   choque?: (nueva: any, existente: any) => boolean, extraDelEquipo?: string[]}>} */
 export const TABLAS = {
   personas: {
     columnas: ['id', 'usuario', 'usuario_norm', 'nombre', 'tramo', 'seg', 'er', 'comuna', 'nicho', 'origen', 'extra'],
@@ -65,6 +68,9 @@ export const TABLAS = {
     clave: f => unir(f.campana_id, f.persona_id),
     conflicto: 'campana_id,persona_id',
     orden: ['campana_id', 'persona_id'],
+    // El estado del creador (S38, RPC guardar_estado_creador), la invitación (S37, extraInvitado) y la respuesta
+    // del formulario (S55, enviar_formulario).
+    extraDelEquipo: ['estado', 'piezas_por_formato', 'redes_seguir', 'canje', 'formulario'],
   },
   piezas: {
     columnas: ['persona_id', 'red', 'tipo', 'fecha', 'link', 'impresiones', 'alcance', 'likes', 'comentarios',
@@ -74,6 +80,8 @@ export const TABLAS = {
     clave: f => unir(f.persona_id, f.link),
     conflicto: 'persona_id,link',
     orden: ['id'],
+    // Una pieza registrada en el Radar (S56, calculo/piezas.js filaNueva).
+    extraDelEquipo: ['origen', 'id_red'],
   },
   despachos: {
     columnas: ['persona_id', 'archivo', 'hoja', 'lote', 'nombre', 'rut', 'telefono', 'comuna', 'producto', 'bultos', 'extra'],

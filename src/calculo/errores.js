@@ -1,8 +1,9 @@
 // El registro de errores de la app (S48), lo puro: limpiar lo que se manda a `errores_cliente` y agrupar lo que lee
-// Eficiencia. Nunca sale un dato personal: el mensaje se recorta y se le quitan correos, RUT, números de 6 dígitos o
-// más, los parámetros de las URLs (donde viajan tokens y filtros) y los valores que
-// Postgres repite en sus errores (`Key (col)=(valor)`). El archivo queda solo con su ruta. Lo que no tiene
-// la forma esperada (vista, versión, línea) se manda como null en vez de mandarlo raro: la base lo rechazaría.
+// Eficiencia. Nunca sale un dato personal: el mensaje se recorta y se le quitan correos, RUT, teléfonos con
+// separadores, tokens de enlaces públicos, números de 6 dígitos o más, los parámetros de las URLs (donde viajan
+// tokens y filtros) y los valores que Postgres repite en sus errores (`Key (col)=(valor)`). El archivo queda solo
+// con su ruta. Lo que no tiene la forma esperada (vista, versión, línea) se manda como null en vez de mandarlo
+// raro: la base lo rechazaría.
 
 /** El largo máximo del mensaje (la base lo exige con un check). */
 export const MENSAJE_MAX = 500;
@@ -15,12 +16,26 @@ const URL_RE = /\bhttps?:\/\/[^\s"'<>()]+/gi;
 const CORREO_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const RUT_RE = /\b\d{1,2}(?:\.?\d{3}){2}-[\dkK]\b/g;
 const NUMERO_RE = /\d{6,}/g;
+// S64: teléfonos con separadores (+56 9 1234 5678, (2) 2345 6789, 9-8765-4321): grupos de dígitos con espacio, punto,
+// guion o paréntesis. Cuenta como teléfono si junta de 8 a 15 dígitos y no es una fecha ISO.
+const TELEFONO_RE = /(?<![\w+(])\+?(?:\(\d{1,4}\)|\d{1,4})(?:[ .-]?(?:\(\d{1,4}\)|\d{1,5})){2,}(?![\w:])/g;
+const FECHA_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+// S64: un token de enlace público (32 bytes en base64url = 43 caracteres), suelto o en la ruta de una URL.
+const TOKEN_RE = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g;
 const VALOR_BASE_RE = /\)=\([^)]*\)/g;            // "Key (usuario_norm)=(alguien)" de los errores de Postgres
 
 /** @param {unknown} v @returns {string} */
 const texto = v => {
   if (v == null) return '';
   try { return String(v); } catch { return ''; }
+};
+
+/** Un grupo de dígitos con separadores que parece teléfono → [teléfono]. @param {string} t */
+const telefono = t => {
+  const digitos = t.replace(/\D/g, '').length;
+  // sin separadores lo cubre NUMERO_RE (6 dígitos o más), igual que antes
+  const separado = /\d[ .()-]+\d/.test(t);
+  return separado && digitos >= 8 && digitos <= 15 && !FECHA_ISO_RE.test(t) ? '[teléfono]' : t;
 };
 
 /** A una URL le quita lo que va desde `?` o `#`, y lo marca. @param {string} u */
@@ -30,7 +45,8 @@ const sinParametros = u => {
 };
 
 /**
- * Limpia el mensaje de un error antes de mandarlo: URLs sin parámetros, sin correos, RUT ni números largos, los
+ * Limpia el mensaje de un error antes de mandarlo: URLs sin parámetros, sin correos, tokens, RUT, teléfonos ni
+ * números largos, los
  * espacios juntos y cortado en MENSAJE_MAX.
  * @param {unknown} mensaje
  * @param {number} [max]
@@ -41,7 +57,9 @@ export const limpiarMensaje = (mensaje, max = MENSAJE_MAX) => {
     .replace(URL_RE, sinParametros)
     .replace(VALOR_BASE_RE, ')=(…)')
     .replace(CORREO_RE, '[correo]')
+    .replace(TOKEN_RE, '[token]')
     .replace(RUT_RE, '[rut]')
+    .replace(TELEFONO_RE, telefono)
     .replace(NUMERO_RE, '[número]')
     .replace(/\s+/g, ' ')
     .trim();

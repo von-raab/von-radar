@@ -1,0 +1,84 @@
+// S69 · Los workflows de operación no mienten: si falta un secreto terminan en ROJO (no en verde con un aviso), el
+// respaldo trae `auth` y se restaura con el mismo script que prueba la CI, y las actions van fijadas por SHA.
+// Se leen como texto (sin dependencias); actionlint revisa la sintaxis aparte (ver docs/operacion.md).
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+
+const wf = (n) => readFileSync(new URL(`../.github/workflows/${n}`, import.meta.url), 'utf8');
+const script = (n) => readFileSync(new URL(`./${n}`, import.meta.url), 'utf8');
+// Solo las líneas que no son comentario.
+const codigo = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+
+describe('sin secretos, en rojo', () => {
+  for (const n of ['respaldo-semanal.yml', 'vigilancia-produccion.yml', 'supabase-sin-pausas.yml']) {
+    test(`${n}: la falta de un secreto es ::error y exit 1, nunca un ::warning`, () => {
+      const t = codigo(wf(n));
+      expect(t).not.toMatch(/::warning[^\n]*Falta/);
+      expect(t).toMatch(/::error title=[^\n]*Falta/);
+      const bloque = t.slice(t.search(/::error title=[^\n]*Falta/));
+      expect(bloque.split('\n').slice(0, 3).join('\n')).toMatch(/exit 1/);
+    });
+
+    test(`${n}: se sigue pudiendo correr a mano`, () => {
+      expect(wf(n)).toMatch(/^\s+workflow_dispatch:/m);
+    });
+  }
+});
+
+describe('respaldo con auth y restauración probada', () => {
+  test('el workflow usa el script de respaldo para volcar y verificar', () => {
+    const t = codigo(wf('respaldo-semanal.yml'));
+    expect(t).toMatch(/bash scripts\/respaldo\.sh volcar /);
+    expect(t).toMatch(/bash scripts\/respaldo\.sh verificar /);
+  });
+
+  test('el volcado trae public, private y auth (sin storage)', () => {
+    const t = codigo(script('respaldo.sh'));
+    expect(t).toMatch(/--schema=public/);
+    expect(t).toMatch(/--schema=private/);
+    expect(t).toMatch(/--schema=auth/);
+    expect(t).not.toMatch(/--schema=storage/);
+  });
+
+  test('respaldo-semanal.yml declara schema=auth (la evidencia de S69)', () => {
+    expect(wf('respaldo-semanal.yml')).toMatch(/schema=auth/);
+  });
+
+  test('supabase.yml respalda, cifra, restaura en una base limpia y compara conteos con los mismos scripts', () => {
+    const t = codigo(wf('supabase.yml'));
+    expect(t).toMatch(/bash scripts\/respaldo\.sh volcar /);
+    expect(t).toMatch(/bash scripts\/respaldo\.sh verificar /);
+    expect(t).toMatch(/supabase db reset --no-seed/);
+    expect(t).toMatch(/bash scripts\/restaurar-respaldo\.sh /);
+    expect(t).toMatch(/bash scripts\/respaldo\.sh contar /);
+  });
+});
+
+describe('supabase-sin-pausas', () => {
+  test('corre lunes y jueves (la pausa llega a los 7 días y GitHub atrasa o salta crons)', () => {
+    expect(wf('supabase-sin-pausas.yml')).toMatch(/cron: '0 12 \* \* 1,4'/);
+  });
+});
+
+describe('errores_cliente desde la vigía', () => {
+  test('la vigía cuenta los errores de las últimas 24 h y avisa', () => {
+    const t = codigo(wf('vigilancia-produccion.yml'));
+    expect(t).toMatch(/node scripts\/vigia\.js errores/);
+  });
+});
+
+describe('actions fijadas', () => {
+  for (const n of ['ci.yml', 'supabase.yml', 'respaldo-semanal.yml', 'vigilancia-produccion.yml']) {
+    test(`${n}: toda action va por SHA de 40 caracteres`, () => {
+      const usos = [...codigo(wf(n)).matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);
+      expect(usos.length).toBeGreaterThan(0);
+      for (const u of usos) expect(u).toMatch(/@[0-9a-f]{40}$/);
+    });
+  }
+
+  test('supabase.yml toma la versión de Node de .nvmrc', () => {
+    const t = codigo(wf('supabase.yml'));
+    expect(t).not.toMatch(/node-version:\s*\d/);
+    expect(t).toMatch(/node-version-file: \.nvmrc/);
+  });
+});

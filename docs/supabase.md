@@ -71,7 +71,7 @@ esquema que no se expone en la Data API.
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
 | `filtros_guardados` (S42: los filtros de Creadores de cada uno) | nada | lee, crea, renombra y borra **solo los suyos** (`owner` lo pone la base) | igual que equipo: tampoco ve los de otros |
 | `errores_cliente` (S48: errores de la app, ya limpios) | nada | registra los suyos (solo las columnas del error; `user_id` y `creado` los pone la base); no lee | registra y lee todo; nadie edita ni borra. Tope de 100 por persona y hora |
-| `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base) |
+| `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base); desde S64 la base no deja bajar ni borrar al último admin (trigger `miembros_siempre_un_admin`, SQLSTATE `VR001`) |
 | Storage `fotos` (privado, ≤ 512 KB, webp/jpeg) | nada | ve, sube, reemplaza y borra en `personas/` | igual que equipo |
 
 Reglas que siguen los próximos slices:
@@ -88,6 +88,9 @@ Reglas que siguen los próximos slices:
   reemplazar y borrar. Importar mis datos sube las fotos en base64 a Storage y no pisa a quien ya tiene foto.
 - **Concurrencia (S19):** `personas`, `campanas`, `propuestas` y `config_equipo` tienen `version`. Cada cambio real la
   sube sola; guardar con `… where id = X and version = <la leída>` y 0 filas afectadas = alguien guardó antes.
+  Única excepción (S64): cuando el cliente confirma su lista (`confirmar_lista`), la propuesta pasa a `aprobada` sin
+  subir la versión (la RPC marca `radar.cambio_del_cliente` y `tocar_version` lo respeta si solo cambió el estado), y
+  solo desde `borrador` o `enviada`.
 - **Autor y fecha (S19):** los pone siempre la base. `propuestas.updated_by`, y `created_by`/`updated_by` en `campanas`,
   `personas` y `cuentas`, los fija el trigger `private.firmar_cambio()` con `auth.uid()` (el cliente no puede guardar a
   nombre de otro ni cambiar quién creó algo; lo del importador queda sin autor). En `ediciones` la RLS exige
@@ -100,6 +103,11 @@ Reglas que siguen los próximos slices:
   carga reescriba `extra`. El alias lo pone solo la base: si el navegador lo manda al crear una cuenta, se descarta.
 - **Columnas nuevas que edita el equipo:** en `personas`, `cuentas`, `propuestas`, `config_equipo` y `miembros` el
   UPDATE está dado por columna. Una columna editable nueva necesita su `grant update (columna)` en la migración.
+- **Valores cerrados (S64):** `cuentas.red` solo acepta `INSTA`, `TIK_TOK`, `YOUTUBE` y `TWEET` (check
+  `cuentas_red_valida`, las llaves de `RED` en `src/ui/redes.js`). Una red nueva se agrega en los dos lados.
+- **Enlaces públicos (S53, S64):** `authenticated` no inserta en `enlaces_publicos`; se crean solo con
+  `crear_enlace_publico` (security definer, `search_path = ''`): exige ser miembro, un tipo conocido y una fecha
+  futura, y deja la vigencia en 90 días como máximo. `lista_publica` no entrega fotos: la página muestra iniciales.
 - **Tablas nuevas:** en la misma migración, `enable row level security`, los GRANT explícitos y las políticas `to
   authenticated`. Nada se expone solo.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
@@ -250,7 +258,8 @@ fila, pero mientras tanto ve "No tienes acceso").
 la versión B: **Ajustes → Usuarios**. Por detrás llama a la Edge Function `admin-usuarios`
 (`supabase/functions/admin-usuarios/`), que exige la sesión de un admin y usa la clave secreta que Supabase le inyecta.
 Se despliega una vez con `npx supabase functions deploy admin-usuarios --project-ref <ref>` (toma `verify_jwt = false`
-de `config.toml`: la función valida la sesión ella misma).
+de `config.toml`: la función valida la sesión ella misma). **Desde S64** la función traduce el freno de la base (`VR001`, "tiene que quedar al menos un
+admin") y a un admin lo baja de rol antes de eliminarlo: hay que volver a desplegarla después de mergear S64.
 
 Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.
@@ -391,6 +400,10 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
 - **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, `piezas.campana_id`,
   `despachos.fecha`, `config_equipo.cfg/formulas/noticias/equipo`, ni las tablas `ediciones`, `propuestas`, `actividad` y
   `miembros`. Tampoco las personas ni las campañas manuales del equipo, ni las filas de `despachos` sin `extra.fila`.
+- **Las llaves del equipo en `extra` (S61):** al actualizar `campana_creadores` o `piezas`, `extra` es el de la base con
+  lo del JSON encima, y las llaves que escribe el Radar quedan siempre como están (`extraDelEquipo` en
+  `importador/tablas.js`: `estado`, `piezas_por_formato`, `redes_seguir`, `canje` y `formulario`; en piezas, `origen` e
+  `id_red`). Una fila cuyo único cambio sería pisarlas cuenta como igual.
 - **Choque:** si una fila del JSON pisaría algo del equipo (una persona o campaña manual con el mismo id, una cuenta que ya
   es de otra persona), no escribe **nada**, dice cuántas son y sale con error. Se revisan a mano.
 - **No borra.** Lo que desaparezca del JSON se queda en la base (puede tener ediciones encima). Si un creador cambia de

@@ -1,0 +1,110 @@
+// S62: el estado compartido cuando llega una carga completa (la real después de la copia local, el rearmado de los
+// cambios en vivo, la vuelta tras un corte). Sin red ni DOM: el guardado y la base son de mentira, y los datos,
+// filas sintéticas que pasan por el adaptador de verdad.
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+
+// Lo que va a la base, controlado desde el test.
+const base = vi.hoisted(() => ({ crearCampanas: null, guardarConfig: null }));
+vi.mock('./datos/trabajo.js', () => ({ crearCampanas: (...a) => base.crearCampanas(...a) }));
+vi.mock('./datos/config.js', () => ({ guardarConfig: (...a) => base.guardarConfig(...a) }));
+vi.mock('./ui/guardado.js', () => ({
+  guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
+}));
+
+import { fijarDatos, fijarFilas, filasActuales } from './datos/memoria.js';
+import { adaptar } from './datos/adaptador.js';
+
+const BENCH = { emv_imp: 10, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 };
+const campana = (id, extra = {}) => ({ id, nombre: `Campaña ${id}`, tipo: 'campana', origen: 'radar', version: 1,
+  updated_at: '2026-11-01T00:00:00Z', created_by: 'u-otro', updated_by: 'u-otro', ...extra });
+const propuesta = id => ({ id, owner: 'u-otro', nombre: `Propuesta ${id}`, estado: 'borrador', brief: {}, seleccion: [],
+  version: 1, created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z', updated_by: 'u-otro' });
+/** Las filas de una carga, con lo que se le pase encima. */
+const filas = (o = {}) => ({
+  personas: [{ id: 'p1', usuario: 'ficticia_1', nombre: null, tramo: 'Nano', seg: 1000, er: 0.05, origen: 'import',
+    personalidad: [], extra: {}, updated_at: '2026-11-01' }],
+  cuentas: [{ id: 1, persona_id: 'p1', red: 'INSTA', usuario: 'ficticia_1', seg: 1000, extra: {} }],
+  contactos: [], campana_creadores: [], piezas: [], despachos: [], ediciones: [],
+  campanas: [campana('c1'), campana('c2')],
+  propuestas: [propuesta(1), propuesta(2)],
+  config_equipo: [{ bench: BENCH, cfg: {}, formulas: {}, noticias: [], equipo: [], version: 3 }],
+  ...o,
+});
+
+let E;
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-09T12:00:00'));
+  const f = filas();
+  fijarDatos(adaptar(f), { email: 'equipo@vonraab.com', rol: 'admin', nombre: null, id: 'u-yo' });
+  fijarFilas(f);
+  E = await import('./estado.js');
+});
+afterAll(() => { vi.useRealTimers(); });
+
+describe('fundirPorId', () => {
+  it('pisa lo que tiene el mismo id, agrega lo nuevo y saca lo que la carga ya no trae', () => {
+    const lista = [{ id: 1, n: 'a' }, { id: 2, n: 'b' }];
+    E.fundirPorId(lista, [{ id: 1, n: 'a2' }, { id: 3, n: 'c' }]);
+    expect(lista).toEqual([{ id: 1, n: 'a2' }, { id: 3, n: 'c' }]);
+  });
+  it('conserva lo que no tiene id todavía (se está creando) y lo de `conservar`', () => {
+    const sinId = { n: 'nueva' }, abierta = { id: 2, n: 'abierta' };
+    const lista = [{ id: 1 }, abierta, sinId];
+    E.fundirPorId(lista, [{ id: 1 }], new Set([abierta]));
+    expect(lista).toContain(sinId);
+    expect(lista).toContain(abierta);
+    expect(abierta.n).toBe('abierta');
+  });
+});
+
+describe('reemplazarDatos', () => {
+  it('H-bug 8: una campaña y una propuesta que otro borró salen de las listas', () => {
+    expect(E.cpsLeer().map(c => c.id).sort()).toEqual(['c1', 'c2']);
+    E.reemplazarDatos(adaptar(filas({ campanas: [campana('c1')], propuestas: [propuesta(1)] })));
+    expect(E.cpsLeer().map(c => c.id)).toEqual(['c1']);
+    expect(E.T.campanas.map(c => c.id)).toEqual(['c1']);
+    expect(E.T.propuestas.map(x => x.id)).toEqual([1]);
+    expect(E.todasCampanas().some(c => c.id === 'c2')).toBe(false);
+  });
+  it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
+    let soltar;
+    base.crearCampanas = () => new Promise(ok => { soltar = ok; });
+    const nueva = { id: 'c-nueva', nombre: 'Nueva', tipo: 'campana' };
+    const guardado = E.cpsAgregar(nueva);
+    E.reemplazarDatos(adaptar(filas({ campanas: [campana('c1')] })));
+    expect(E.cpsLeer()).toContain(nueva);
+    soltar([{ id: 'c-nueva', version: 1 }]);
+    expect((await guardado).ok).toBe(true);
+  });
+  it('H-bug 14: los valores por defecto (CFG_DEF) salen de la carga nueva, no de la copia', () => {
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: { ...BENCH, emv_imp: 20 }, cfg: {}, version: 3 }] })));
+    expect(E.CFG_DEF.emv_imp).toBe(20);
+    expect(E.CFG.emv_imp).toBe(20);
+    E.cfgRestablecer();
+    expect(E.CFG.emv_imp).toBe(20);
+  });
+});
+
+describe('configGuardar', () => {
+  it('H-bug 3: deja la fila cruda de config_equipo al día, así un rearmado no vuelve a la versión vieja', async () => {
+    base.guardarConfig = async () => ({ version: 4 });
+    const r = await E.configGuardar({ cfg: { er_tope: 0.3 } });
+    expect(r.ok).toBe(true);
+    expect(filasActuales().config_equipo[0].version).toBe(4);
+    expect(filasActuales().config_equipo[0].cfg).toEqual({ er_tope: 0.3 });
+    // Un cambio en vivo de otra persona rearma desde las filas: la versión y lo guardado siguen.
+    E.reemplazarDatos(adaptar(filasActuales()));
+    expect(E.CONF.version).toBe(4);
+    expect(E.CFG.er_tope).toBe(0.3);
+  });
+});
+
+describe('estadoCamp', () => {
+  it('H-bug 13: "hoy" es el de cada llamada: pasada la medianoche, la que terminó ayer ya es finalizada', () => {
+    const c = { tipo: 'campana', hasta: '2026-11-09' };
+    expect(E.estadoCamp(c)).toBe('activa');
+    vi.setSystemTime(new Date('2026-11-10T00:30:00'));
+    expect(E.estadoCamp(c)).toBe('fin');
+  });
+});

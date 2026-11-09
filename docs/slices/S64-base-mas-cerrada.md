@@ -36,3 +36,37 @@
 - [ ] Unitarios de `redes`, `errores`. E2E de S53/S54 en verde con los cambios.
 - [ ] La evidencia de HECHO es `pruebas/s64-*.spec.mjs` en `main` (un E2E corto: el enlace creado por la RPC abre, y la
   lista pública muestra iniciales). CI en verde. `CLAUDE.md` y `docs/supabase.md` al día.
+
+## Notas de ejecución
+
+- **Migraciones (una por tema):** `cuentas_red_valida`, `confirmar_lista_solo_abierta`, `enlaces_solo_por_rpc`,
+  `siempre_un_admin` y `lista_publica_sin_foto`, cada una con su pgTAP `10_*.test.sql`. Se ajustaron
+  `08_enlaces_publicos` (`crear_enlace_publico` ahora es definer), `09_listas_cliente` (sin `foto`) y el comentario de
+  `01_estructura` (que ya cubre a `crear_enlace_publico` con su revisión de `search_path` y EXECUTE). No hay Docker
+  local: los pgTAP y los E2E se vieron fallar/pasar solo en la CI.
+- **H-seg 6:** `usoRed(red)` en `ui/redes.js` (lo usan `logo` y la grilla de Creadores) escapa la red. El test de
+  `redes` además revisa que `vistas/creadores.js` no vuelva a armar `#l-${…}` a mano.
+- **H-seg 8 + H-bug 12:** se eligió la condición en el trigger en vez de una columna aparte. `confirmar_lista` pone la
+  variable de transacción `radar.cambio_del_cliente` alrededor de su UPDATE y `private.tocar_version`, solo en
+  `propuestas` y solo si lo único que cambió es el estado (más la firma y la fecha), no sube la versión. `updated_by`
+  sigue quedando null (el cambio no fue del equipo). Por la Data API no se pueden fijar variables de sesión, así que
+  nadie más activa esa excepción. Confirmar una propuesta `descartada` no falla para el cliente: la confirmación
+  queda registrada y la propuesta sigue descartada.
+- **H-seg 9:** la vigencia máxima de 90 días se **recorta** en vez de rechazar (una fecha más lejana queda en 90 días
+  y la respuesta trae la fecha real): así una diferencia de reloj del navegador no hace fallar el enlace. Una fecha
+  pasada sí se rechaza (22023), igual que un tipo desconocido; sin membresía, 42501. `venceFormulario` bajó su tope de
+  365 a 90 días para que el texto "Vence el…" coincida. Los enlaces que ya existen no se tocan. `datos/enlaces.js` no
+  insertaba directo (crea por la RPC y solo hace UPDATE de `revocado_en` para revocar): no cambió.
+- **H-seg 10:** el trigger toma `pg_advisory_xact_lock` antes de contar, para la carrera de dos admins. El error es
+  SQLSTATE `VR001`; la Edge Function lo traduce a "Tiene que quedar al menos un admin." y, al eliminar a un admin,
+  primero le quita el rol (si la base lo frena, no se borró la cuenta). **La función hay que volver a desplegarla**
+  (`npx supabase functions deploy admin-usuarios`): lo hace el usuario, no el slice.
+- **H-seg 11:** `inicialesDe` en `calculo/listas.js`; la página pública ya no tiene `fotoSegura` ni la regla CSS de la
+  imagen.
+- **H-seg 12:** teléfonos = grupos de dígitos con espacio, punto, guion o paréntesis que suman 8 a 15 dígitos (sin
+  separadores ya los tapaba la regla de 6+ dígitos; las fechas ISO no cuentan). Tokens = 43 caracteres base64url
+  exactos, sueltos o en la ruta de una URL.
+- **E2E:** `pruebas/s64-base-mas-cerrada.spec.mjs` (INSERT directo rechazado, enlace por RPC que abre con iniciales y
+  sin `<img>`, confirmar sin subir la versión); `s54` sin `foto` en las llaves.
+- **Fuera:** advisors de Supabase no se corrieron (sin base local ni remota, por regla); las funciones nuevas siguen el
+  patrón que ya revisan las pruebas de `01_estructura`.

@@ -19,7 +19,7 @@ import { sesionActual, entrar, pedirRestablecer, cambiarClave, alRecuperarClave,
   faltaEnClave } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
-import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas } from './datos/memoria.js';
+import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga } from './datos/memoria.js';
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
@@ -120,15 +120,18 @@ const refrescar = async (userId, edad) => {
   if (refrescando) return;
   refrescando = true;
   avisoCopia(`Datos de ${edad} · actualizando…`);
+  // S62: lo que se guarde mientras carga vuelve a aplicarse sobre lo que traiga (pudo leer esa tabla antes), y el
+  // Radar arma sus datos recién después de esperar lo que se esté guardando (por eso se le pasa una función).
+  const diario = empezarCarga();
   try {
-    const filas = await cargarFilas();
+    const filas = terminarCarga(diario, await cargarFilas());
     fijarFilas(filas);
-    await actualizarDatos(adaptar(filas));
-    dejarCopia(filas, userId);
+    await actualizarDatos(() => adaptar(filasActuales()));
+    dejarCopia(filasActuales(), userId);
     avisoCopia('');
   } catch {
     avisoCopia(`Datos de ${edad} · no se pudieron actualizar`, true);
-  } finally { refrescando = false; }
+  } finally { terminarCarga(diario, {}); refrescando = false; }
 };
 
 const abrirConSesion = async sesion => {

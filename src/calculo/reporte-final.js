@@ -14,7 +14,7 @@
 //   * Una fila por creador (sus cifras suman las de la campaña) y el brief (objetivo, fechas, cliente…).
 //   * Formatos de texto propios (sin ui/), para que el Radar y la página pública escriban lo mismo, y el Doc de
 //     calculo/exportar-reporte.js para Excel, Google Sheets y Google Slides.
-import { cifrasCampana, estadoDe, ESTADO_LBL } from './seguimiento.js';
+import { cifrasCampana, estadoDe, ESTADO_LBL, medidosDe } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
 
 /**
@@ -88,7 +88,8 @@ const desc = (a, b) => (b ?? -Infinity) - (a ?? -Infinity);
  * @param {{campana: CampanaReporte, creadores: readonly CreadorReporte[], piezas: readonly PiezaReporte[]}} o
  */
 export const reporteFinal = ({ campana, creadores, piezas }) => {
-  const k = cifrasConPiezas(cifrasCampana(creadores.map(f => f.h)), registradas(piezas));
+  const medidos = medidosDe(creadores);   // S61: lo que el export ya midió no se suma dos veces
+  const k = cifrasConPiezas(cifrasCampana(creadores.map(f => f.h)), registradas(piezas), medidos);
   const usuario = new Map(creadores.map(({ p }) => [String(p.id), p.u == null ? '' : String(p.u)]));
   const conDato = piezas.filter(x => num(x.emv) != null || num(x.er) != null);
 
@@ -116,7 +117,7 @@ export const reporteFinal = ({ campana, creadores, piezas }) => {
   const porCreador = creadores.map(({ p, h }) => {
     const id = String(p.id);
     const mias = piezas.filter(x => x.persona_id === id);
-    const kc = cifrasConPiezas(cifrasCampana([h]), registradas(mias));
+    const kc = cifrasConPiezas(cifrasCampana([h]), registradas(mias), medidos);
     return {
       id, u: p.u == null ? '' : String(p.u), redes: [...new Set(lista(p.redes))].sort(), seg: num(p.seg), estado: estadoDe(h),
       piezas: kc.piezas, comprometidas: kc.comprometidas, impresiones: kc.alcance, emv: kc.emv,
