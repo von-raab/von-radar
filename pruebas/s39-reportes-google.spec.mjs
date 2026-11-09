@@ -15,7 +15,7 @@ const CAMPANA = 'Campaña Sintética Uno';   // la del fixture sintético (impor
 // Semilla Uno", así que el test la elige explícitamente en vez de suponer cuál viene por defecto.
 const CAMPANA_ID = 'camp-sintetica-uno';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 const irAReportes = async page => {
   await page.click('#navRep');

@@ -16,7 +16,7 @@ const q = encodeURIComponent;
 const es = n => Math.round(n).toLocaleString('es-CL');
 
 const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page);
 };
 const cifraVista = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
@@ -192,7 +192,7 @@ test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores c
 });
 
 test('57.2 · en A no aparece nada nuevo: ni el botón ni la vista del reporte', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'a'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
   const errores = await abrirRadar(page);
   await page.click('#navCamps');
   await expect(page.locator('#vCamps')).toBeVisible();

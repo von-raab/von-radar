@@ -13,7 +13,7 @@ import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe } from './sesiones.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const crearPropuesta = async (rol = 'equipo') => {
@@ -218,7 +218,7 @@ test('53.5 · equipo no revoca el enlace que creó un admin; en A el componente 
 
     // en A no se pinta nada (otra pestaña, sin el addInitScript que pone B)
     const enA = await page.context().newPage();
-    await enA.addInitScript(() => localStorage.setItem('radar_diseno', 'a'));
+    await enA.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
     await abrirRadar(enA);
     await montarComponente(enA, { tipo: 'lista', propuestaId: pid });
     await expect(enA.locator('#pruebaEnlace')).toBeEmpty();

@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S47 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 // Una página por rol, cada una en su propio contexto (su propia sesión y su propio localStorage).

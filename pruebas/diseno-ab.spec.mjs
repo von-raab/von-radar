@@ -17,7 +17,7 @@ const desborde = page => page.evaluate(() => document.documentElement.scrollWidt
 test('el interruptor "Diseño clásico" de Ajustes (admin) pasa a A sin recargar, y A se recuerda', async ({ page }) => {
   // S60: B es la versión por defecto y el selector A | B ya no está a la vista. Este test arranca en B, como una
   // visita nueva (la visita nueva de verdad, sin nada guardado, la prueba s60-b-por-defecto.spec.mjs).
-  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno')) localStorage.setItem('radar_diseno', 'b'); });
+  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
   const errores = await abrirRadar(page, { rol: 'admin' });
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-diseno', 'b');
@@ -34,12 +34,12 @@ test('el interruptor "Diseño clásico" de Ajustes (admin) pasa a A sin recargar
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
   await expect(html).not.toHaveAttribute('data-diseno', /./);
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno'))).toBe('a');
+  expect(await page.evaluate(() => localStorage.getItem('radar_diseno_clasico'))).toBe('1');
   expect(errores).toEqual([]);
 });
 
 test('en B se abren todas las vistas sin errores y sin desbordar la página, en escritorio y en celular', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page);
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 800 });
@@ -59,7 +59,7 @@ test('en B se abren todas las vistas sin errores y sin desbordar la página, en 
 });
 
 test('en B la barra lateral se pliega con el botón o con Ctrl + \\, se recuerda, y "/" lleva al buscador', async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno')) localStorage.setItem('radar_diseno', 'b'); });
+  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
   await page.setViewportSize({ width: 1280, height: 800 });
   const errores = await abrirRadar(page);
   const html = page.locator('html');

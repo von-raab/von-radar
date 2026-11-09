@@ -32,7 +32,7 @@ const abrir = async (page, diseno) => {
   await ponerSesion(page);
   await page.addInitScript((d) => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno', d);
+    localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
   }, diseno);
   await page.goto(base + '/');
   await page.waitForSelector('#hKpis .hk');

@@ -14,7 +14,7 @@ const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page, opciones);
 };
 // Crea una campaña en B con las fechas dadas y devuelve su código.

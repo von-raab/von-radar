@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const irACreadores = async page => {
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto)');

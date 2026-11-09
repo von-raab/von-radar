@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 import { leerBase, idDe } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const RINDE = 'Dónde rinde mejor cada seguidor';
 

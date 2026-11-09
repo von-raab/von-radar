@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, idDe, leerBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 // Lo que hay en la copia, dicho en conteos. null si no hay base o no hay copia.
 const copiaLocal = page => page.evaluate(() => new Promise(ok => {

@@ -10,7 +10,7 @@ import { abrirRadar, bloquearRedExterna } from './radar.mjs';
 import { supabaseLocal, sesionDe, entrarPorApi } from './sesiones.mjs';
 
 const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page, opciones);
 };
 const irAAjustes = async (page) => {

@@ -11,7 +11,7 @@ const q = encodeURIComponent;
 
 // Los E2E de la v2 corren en B: la preferencia va antes de abrir (src/diseno.js la lee antes del login).
 const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page, opciones);
 };
 const aCrearCampana = async page => {

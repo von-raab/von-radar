@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => { if (!localStorage.getItem('radar_diseno')) localStorage.setItem('radar_diseno', 'b'); });
+const enB = page => page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
 
 test('Crear campaña en B: nombre y cliente vacíos con un ejemplo gris y el título visible; en A, como siempre', async ({ page }) => {
   await enB(page);

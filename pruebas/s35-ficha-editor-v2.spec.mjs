@@ -8,7 +8,7 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
 const q = v => encodeURIComponent(v);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const guardado = page => enRadar(page, () => guardadosPendientes());
 const abrirFicha = async (page, id) => {
   await enRadar(page, x => abrir(x), id);

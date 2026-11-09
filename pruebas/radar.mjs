@@ -51,14 +51,15 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
   // alta manual + recargar). No hace falta limpiar: cada test arranca con un contexto
   // nuevo. Y radar_intro_modo solo se fija si el test no eligió otro valor.
-  // S60: B es la versión por defecto, pero los E2E de siempre corren en A: si el test no fijó radar_diseno
-  // (los de B ponen 'b' antes de llamar a abrirRadar), acá queda en 'a', igual que radar_intro_modo.
+  // S60: B es la versión por defecto, pero los E2E de siempre corren en A: si el test no fijó
+  // radar_diseno_clasico (los de B ponen '0' antes de llamar a abrirRadar), acá queda en '1' (A), igual que
+  // radar_intro_modo.
   await page.addInitScript(() => {
     if (localStorage.getItem('radar_intro_modo') === null) {
       localStorage.setItem('radar_intro_modo', 'nunca');
     }
-    if (localStorage.getItem('radar_diseno') === null) {
-      localStorage.setItem('radar_diseno', 'a');
+    if (localStorage.getItem('radar_diseno_clasico') === null) {
+      localStorage.setItem('radar_diseno_clasico', '1');
     }
   });
 

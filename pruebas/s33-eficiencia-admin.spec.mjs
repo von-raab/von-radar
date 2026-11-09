@@ -8,7 +8,7 @@ import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 import { leerBase, idDe } from './sesiones.mjs';
 
 const nf = n => n.toLocaleString('es-CL');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const kpi = (page, texto) => page.locator('#efKpis .kpi', { hasText: texto }).locator('b');
 
 test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras suman lo que hay en la base', async ({ page }) => {
