@@ -72,8 +72,12 @@ test.describe('en el celular (390 px, táctil)', () => {
     expect(cerrado.length).toBe(5);
     await page.tap('#navMas');
     await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
-    // el menú entra con una transición de opacidad: se mide cuando ya se ve
-    await expect.poll(async () => (await medidas(page)).length).toBeGreaterThan(9);
+    // el menú entra con una transición (opacidad y escala .98): se mide cuando terminó de entrar
+    await expect.poll(() => page.evaluate(() => {
+      const c = getComputedStyle(document.getElementById('menuMas'));
+      return c.opacity === '1' && c.transform === 'none';
+    })).toBe(true);
+    expect((await medidas(page)).length).toBeGreaterThan(9);
     const abierto = await medidas(page);
     for (const m of [...cerrado, ...abierto]) {
       expect(m.alto, `alto de ${m.id}`).toBeGreaterThanOrEqual(44);
