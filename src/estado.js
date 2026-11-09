@@ -75,7 +75,8 @@ const pctPais = (p,iso) => { if (!(p.paises||[]).length) return null;
   const h = p.paises.find(x => x && x[0] === iso); return h ? (h[1]||0) : 0; };
 
 /* ---------- configuración de valores (la del equipo: config_equipo, la cambia un admin) ---------- */
-export const CFG_DEF = {
+// Los valores medidos salen del benchmark de la carga: cuando llega una carga nueva (S45, S47) se rearman por dentro.
+const cfgMedida = () => ({
   emv_imp:        B.emv_imp,
   imp_seg_INSTA:  B.imp_seg_INSTA,
   imp_seg_TIK_TOK:B.imp_seg_TIK_TOK,
@@ -83,7 +84,8 @@ export const CFG_DEF = {
   costo_creador:  0,
   costo_producto: 0,
   er_tope:        0.25,
-};
+});
+export const CFG_DEF = cfgMedida();
 // Se guarda solo lo que difiere del valor medido: si una carga nueva cambia el medido, lo que nadie tocó lo sigue.
 const cfgCambios = () => Object.fromEntries(Object.keys(CFG_DEF)
   .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
@@ -254,6 +256,7 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   fundirPorId(T.propuestas, t.propuestas, conservar);
   Object.assign(CONF, nuevos.config || {});
   D.personas = nuevos.personas; D.meta = M; D.trabajo = T; D.config = CONF;
+  Object.assign(CFG_DEF, cfgMedida());
   CFG = cfgDe(CONF.cfg);
   const nuevasP = agrupar(D.personas);
   completar(nuevasP);
