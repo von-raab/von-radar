@@ -42,8 +42,9 @@ export const crearIndicador = ({ pintar }) => {
       enCurso.add(p);
       repintar();
       return p.then(r => {
-        if (r.ok && !enCurso.size) error = error && error[0] === 'sin-conexion' ? null : error;
+        // Primero se saca de los en curso: si no, enCurso nunca está vacío acá y "Sin conexión" no se borra.
         enCurso.delete(p);
+        if (r.ok && !enCurso.size) error = error && error[0] === 'sin-conexion' ? null : error;
         repintar();
         return r;
       });

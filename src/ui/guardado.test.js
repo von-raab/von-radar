@@ -58,6 +58,27 @@ describe('crearIndicador', () => {
     expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
   });
 
+  test('"Sin conexión: no se guardó…" se borra cuando el siguiente guardado sale bien (S63, H-bug 11)', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    expect(p.ultimo()[0]).toBe('sin-conexion');
+    await ind.seguir(Promise.resolve(), 'la propuesta');
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('"Sin conexión" no se borra mientras otro guardado sigue en curso', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    let otro;
+    const ro = ind.seguir(new Promise(res => { otro = res; }), 'la campaña');
+    await ind.seguir(Promise.resolve(), 'la edición');
+    expect(p.ultimo()[0]).toBe('guardando');
+    otro(); await ro;
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
   test('pendientes() espera a todo lo que está guardándose', async () => {
     const ind = crearIndicador(pantalla());
     let fin = false;
