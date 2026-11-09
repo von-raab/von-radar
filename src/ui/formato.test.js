@@ -89,3 +89,18 @@ describe('numCL', () => {
     expect([numCL(''), numCL(null), numCL('abc')].every(Number.isNaN)).toBe(true);
   });
 });
+
+describe('numCL en un campo de fracción o porcentaje (S67 · H-bug 16)', () => {
+  const dec = { decimal: true };
+  test('un único punto con 1 a 3 dígitos es la coma decimal, no el punto de miles', () => {
+    expect([numCL('0.230', dec), numCL('12.345', dec), numCL('23.5', dec), numCL('-0.5', dec)])
+      .toEqual([0.23, 12.345, 23.5, -0.5]);
+  });
+  test('la coma y los números sin punto se leen igual que siempre', () => {
+    expect([numCL('0,23', dec), numCL('1.234,5', dec), numCL('23', dec)]).toEqual([0.23, 1234.5, 23]);
+    expect(Number.isNaN(numCL('', dec))).toBe(true);
+  });
+  test('sin la opción, "150.000" sigue siendo ciento cincuenta mil', () => {
+    expect([numCL('150.000'), numCL('0.230')]).toEqual([150000, 230]);
+  });
+});

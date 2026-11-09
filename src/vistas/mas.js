@@ -129,20 +129,34 @@ export const pintarCfg = () => {
     formGuardar(); sfx('click'); pintarCfg();
   };
   $('cfgSave').onclick = async () => {
+    // S67, en B: un campo de porcentaje lee "0.230" como 0,23 (numCL decimal), no como 230, y lo que no es un
+    // número o queda fuera de rango se avisa en su campo y no se guarda nada, en vez de descartarlo en silencio.
+    const b = esB(), nuevos = {}, malos = [];
     $('cfgSalida').querySelectorAll('[data-cfg]').forEach(el => {
       const k = el.dataset.cfg;
+      if (b) avisoCfg(el, '');
       // Un campo que nadie tocó no cambia: lo que muestra va redondeado y guardarlo pisaría el valor medido.
       if (el.value === el.defaultValue) return;
-      let v = numCL(el.value);
-      if (!isFinite(v)) return;
+      let v = numCL(el.value, {decimal: b && CFG_PCT.has(k)});
+      if (!isFinite(v)) { malos.push([el, 'No es un número.']); return; }
       v = CFG_PCT.has(k) ? v/100 : v;
-      if (!cfgEnRango(k, v)) return;            // un valor absurdo no se guarda
-      CFG[k] = v;
+      if (!cfgEnRango(k, v)) { malos.push([el, 'Fuera de rango: no se guardó.']); return; }   // un valor absurdo no se guarda
+      nuevos[k] = v;
     });
+    if (b && malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
+    Object.assign(CFG, nuevos);
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
   };
   $('cfgReset').onclick = () => { cfgRestablecer(); cfgAplicar(); cfgGuardarYa(); };
+};
+// El aviso de un campo de Ajustes que no se pudo guardar (S67, B); con texto vacío lo saca.
+const avisoCfg = (el, txt) => {
+  const item = el.closest('.cfitem'); if (!item) return;
+  item.classList.toggle('malo', !!txt);
+  el.setAttribute('aria-invalid', txt ? 'true' : 'false');
+  item.querySelector('.ferr.cfgaviso')?.remove();
+  if (txt) el.closest('.fila').insertAdjacentHTML('afterend', `<div class="ferr cfgaviso" role="alert">${esc(txt)}</div>`);
 };
 // Lo nuevo se aplica al tiro en esta sesión y se guarda para todo el equipo (lo ven al recargar). Si la base no
 // lo acepta, vuelve lo último guardado.

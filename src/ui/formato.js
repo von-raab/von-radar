@@ -84,14 +84,17 @@ export const clp = n => !n || nada(n) ? '—' : '$'+Math.round(n).toLocaleString
 export const clpk = n => !n || nada(n) ? '—' : '$'+kf(n);
 /**
  * Lee un número escrito a la chilena (1.234,5), a la inglesa (1234.5) o con un solo punto de
- * miles (150.000). Un punto seguido de exactamente tres dígitos y sin coma es separador de miles.
+ * miles (150.000). Un punto seguido de exactamente tres dígitos y sin coma es separador de miles,
+ * salvo en un campo de fracción o porcentaje (`decimal`, S67): ahí "0.230" es 0,23 y no 230.
  * @param {unknown} s
+ * @param {{decimal?: boolean}} [o] decimal: un único punto (sin coma) es la coma decimal
  * @returns {number} NaN si no hay nada que leer
  */
-export const numCL = s => {
+export const numCL = (s, { decimal = false } = {}) => {
   s = String(s ?? '').trim().replace(/\s/g, '');
   if (!s) return NaN;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (decimal && /^-?\d*\.\d+$/.test(s)) return parseFloat(s);
   else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return parseFloat(s);
 };

@@ -353,6 +353,7 @@
 :root[data-diseno="b"] #cfgSalida .cfitem.malo{border-color:var(--b-rule);box-shadow:none}
 :root[data-diseno="b"] #cfgSalida .cfitem.malo input{border-color:var(--b-neg)}
 :root[data-diseno="b"] #cfgSalida .ferr{color:var(--b-neg-ink);font-weight:600}
+:root[data-diseno="b"] #cfgSalida .cfgaviso{margin-top:6px;font-size:13px}
 /* sin permiso de admin: el campo se lee igual, no se apaga */
 :root[data-diseno="b"] #cfgSalida .cfitem input:disabled{background:var(--b-raised);border-color:var(--b-border);
   color:var(--b-text);-webkit-text-fill-color:var(--b-text);opacity:1;cursor:not-allowed}
