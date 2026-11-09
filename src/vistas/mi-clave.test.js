@@ -23,4 +23,16 @@ describe('enviarMiClave', () => {
     const r = await enviarMiClave({ actual: 'a', nueva: 'b' }, async () => { throw new Error('fetch failed: detalle'); });
     expect(r).toMatchObject({ tipo: 'error', limpiar: false, mensaje: 'No se pudo cambiar. Revisa tu conexión y vuelve a intentar.' });
   });
+
+  test('S71 · con el CAPTCHA encendido le pasa el token de Turnstile como tercer argumento', async () => {
+    const cambiar = vi.fn().mockResolvedValue({ ok: true });
+    await enviarMiClave({ actual: 'a1', nueva: 'b1', token: 'tok' }, cambiar);
+    expect(cambiar).toHaveBeenCalledWith('a1', 'b1', 'tok');
+  });
+  test('S71 · si falta la verificación no llama a cambiarMiClave y dice qué falta', async () => {
+    const cambiar = vi.fn();
+    const r = await enviarMiClave({ actual: 'a1', nueva: 'b1', token: '', falta: 'La verificación venció. Márcala otra vez.' }, cambiar);
+    expect(cambiar).not.toHaveBeenCalled();
+    expect(r).toEqual({ mensaje: 'La verificación venció. Márcala otra vez.', tipo: 'error', campo: '', limpiar: false });
+  });
 });

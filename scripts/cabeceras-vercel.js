@@ -5,6 +5,12 @@
 // dominio propio la reciben igual, sin tocar vercel.json. Los previews y la URL propia de cada despliegue (todo lo
 // que protege Vercel) la reciben en Report-Only: así la barra de Vercel de los previews sigue funcionando y lo que la
 // CSP bloquearía queda a la vista en la consola. Ver docs/despliegue.md.
+//
+// S71: la CSP de vercel.json deja cargar Cloudflare Turnstile (el CAPTCHA del login: su script en `script-src` y su
+// iframe en `frame-src`, lo que pide la doc de Cloudflare; `connect-src` no hace falta fuera del modo pre-clearance).
+// vercel.json no puede depender de una variable de build, así que en Vercel ese permiso está siempre. `vite preview`
+// (y los E2E) lo sacan cuando el build se armó sin VITE_TURNSTILE_SITE_KEY (`cspConCaptcha`): sin la clave, la CSP
+// del build no nombra a Cloudflare.
 import { readFileSync } from 'node:fs';
 
 /** El dominio de producción en Vercel (un dominio propio recibe lo mismo). */
@@ -13,6 +19,9 @@ export const PRODUCCION = 'von-radar.vercel.app';
 export const PREVIEWS = 'von-radar-.*-vonraab\\.vercel\\.app';
 /** El Supabase del proyecto real, el que nombra la CSP de vercel.json. */
 export const SUPABASE = 'https://fxnohhtyhchxvjhpedzd.supabase.co';
+
+/** El origen de Cloudflare Turnstile (S71): de ahí vienen su script y su iframe. */
+export const TURNSTILE = 'https://challenges.cloudflare.com';
 
 /** @returns {any} vercel.json, tal cual */
 export const leerVercel = () => JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
@@ -75,12 +84,27 @@ export const cspConSupabase = (csp, url) => {
 };
 
 /**
- * Las cabeceras de `vite preview`: las de producción, con la CSP apuntando al Supabase con que se armó el build.
- * @param {{headers: any[]}} config @param {string | undefined} urlSupabase
+ * S71 · La CSP según el build: con la clave del sitio de Turnstile queda igual; sin ella se saca Cloudflare (y la
+ * directiva que quede vacía), y queda la CSP de antes del CAPTCHA.
+ * @param {string} csp @param {string | undefined} sitioTurnstile
  */
-export const cabecerasDePreview = (config, urlSupabase) => {
+export const cspConCaptcha = (csp, sitioTurnstile) => {
+  if (String(sitioTurnstile || '').trim()) return csp;
+  return String(csp).split(';').map(d => d.trim()).filter(Boolean)
+    .map(d => d.split(/\s+/).filter(f => f !== TURNSTILE))
+    .filter(partes => partes.length > 1)
+    .map(partes => partes.join(' ')).join('; ');
+};
+
+/**
+ * Las cabeceras de `vite preview`: las de producción, con la CSP apuntando al Supabase con que se armó el build y,
+ * desde S71, con Cloudflare solo si el build trae la clave del sitio de Turnstile.
+ * @param {{headers: any[]}} config @param {string | undefined} urlSupabase @param {string} [sitioTurnstile]
+ */
+export const cabecerasDePreview = (config, urlSupabase, sitioTurnstile) => {
   const c = cabecerasPara(config, PRODUCCION);
-  return { ...c, 'Content-Security-Policy': cspConSupabase(c['Content-Security-Policy'], urlSupabase) };
+  return { ...c, 'Content-Security-Policy':
+    cspConCaptcha(cspConSupabase(c['Content-Security-Policy'], urlSupabase), sitioTurnstile) };
 };
 
 /**

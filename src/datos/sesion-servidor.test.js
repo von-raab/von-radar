@@ -105,3 +105,38 @@ describe('sin recuperación por correo (S65 · H-seg 4)', () => {
     expect(sesion.alRecuperarClave).toBeUndefined();
   });
 });
+
+// S71: con el CAPTCHA encendido, el token de Turnstile va en signInWithPassword (al entrar y al verificar la clave
+// actual en "Cambiar mi contraseña"); sin token el pedido es el de siempre.
+describe('S71 · captcha', () => {
+  const OK = { data: { session: SESION, user: SESION.user }, error: null };
+  test('entrar sin token: signInWithPassword con email y clave, nada más', async () => {
+    auth.signInWithPassword.mockResolvedValue(OK);
+    expect((await sesion.entrar('ficticio.equipo', 'clave-1')).ok).toBe(true);
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'ficticio.equipo@vonraab.com', password: 'clave-1' });
+  });
+  test('entrar con token: lo manda en options.captchaToken', async () => {
+    auth.signInWithPassword.mockResolvedValue(OK);
+    await sesion.entrar('ficticio.equipo', 'clave-1', 'tok-1');
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'ficticio.equipo@vonraab.com', password: 'clave-1',
+      options: { captchaToken: 'tok-1' } });
+  });
+  test('si Auth rechaza el CAPTCHA (captcha_failed, 400) no dice que la clave está mal', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: {}, error: errorAuth(400, 'captcha_failed') });
+    const r = await sesion.entrar('ficticio.equipo', 'clave-1', 'tok-1');
+    expect(r).toEqual({ ok: false, mensaje: 'No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.' });
+  });
+  test('cambiarMiClave manda el token al verificar la actual, y un captcha_failed no marca la actual', async () => {
+    auth.signInWithPassword.mockResolvedValue(OK);
+    auth.updateUser.mockResolvedValue({ data: {}, error: null });
+    expect(await sesion.cambiarMiClave('actual-1', 'nueva-1', 'tok-2')).toEqual({ ok: true });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: SESION.user.email, password: 'actual-1',
+      options: { captchaToken: 'tok-2' } });
+    auth.signInWithPassword.mockResolvedValue({ data: {}, error: errorAuth(400, 'captcha_failed') });
+    const r = await sesion.cambiarMiClave('actual-1', 'nueva-1', 'tok-3');
+    expect(r.ok).toBe(false);
+    expect(r.campo).toBeUndefined();
+    expect(r.mensaje).toBe('No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.');
+    expect(auth.updateUser).toHaveBeenCalledTimes(1);
+  });
+});

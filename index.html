@@ -28,6 +28,8 @@
       <p>Entra con el usuario (o el correo) y la contraseña que te dio el admin.</p>
       <label>Usuario o correo<input id="accEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
+      <!-- S71: el CAPTCHA (Cloudflare Turnstile), solo si el build trae VITE_TURNSTILE_SITE_KEY (src/captcha.js) -->
+      <div class="acccaptcha" id="accCaptcha" hidden></div>
       <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
       <button class="pbtn" id="accEntrarBtn" type="submit">Entrar</button>
       <!-- S65: sin recuperación por correo (las cuentas @vonraab.com no tienen buzón): la cambia un admin -->
@@ -810,6 +812,8 @@
     <label class="mc-campo"><span>Contraseña nueva</span>
       <span class="mc-clave"><input id="mcNueva" type="password" autocomplete="new-password" minlength="6" aria-describedby="mcDe mcMsg"><button
         type="button" class="mc-ver" data-mc-ver aria-controls="mcNueva" aria-pressed="false">Mostrar</button></span></label>
+    <!-- S71: el CAPTCHA, también acá: la actual se verifica volviendo a entrar (vistas/mi-clave.js) -->
+    <div class="mc-captcha" id="mcCaptcha" hidden></div>
     <p class="mc-msg" id="mcMsg" role="status" aria-live="polite" hidden></p>
     <div class="mc-botones">
       <button class="pbtn" id="mcGuardar" type="submit">Guardar</button>

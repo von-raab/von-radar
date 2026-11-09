@@ -66,8 +66,9 @@ export default defineConfig(({ mode }) => ({
   // S22: npm run preview sirve dist/ con las cabeceras de producción de vercel.json (la CSP en modo enforce,
   // apuntando al Supabase con que se armó el build), para ver el build tal como se publica. El build de test no:
   // su puente de pruebas es un eval, justo lo que la CSP prohíbe. El E2E de la CSP es pruebas/s22-csp.spec.mjs.
-  preview: mode === 'test' ? {}
-    : { headers: cabecerasDePreview(leerVercel(), loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL) },
+  // S71: con Cloudflare Turnstile en la CSP solo si el build trae VITE_TURNSTILE_SITE_KEY.
+  preview: mode === 'test' ? {} : { headers: ((env) => cabecerasDePreview(leerVercel(), env.VITE_SUPABASE_URL,
+    env.VITE_TURNSTILE_SITE_KEY))(loadEnv(mode, process.cwd(), 'VITE_')) },
   // Vitest: los tests unitarios de src/, los del importador (S17), los de scripts/ (S22) y los de las Edge Functions (S59). Los E2E de pruebas/ son de Playwright.
   test: { include: ['src/**/*.test.js', 'importador/**/*.test.js', 'scripts/**/*.test.js', 'supabase/functions/**/*.test.js'] },
 }));
