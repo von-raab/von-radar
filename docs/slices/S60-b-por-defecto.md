@@ -44,7 +44,9 @@ persona nueva ve el Radar viejo sin campañas, publicaciones, Clientes, listas, 
   prefijo, como iba el selector, porque se ve en las dos versiones; `admin.css` lo pasa a los tokens de B. En A solo lo
   ve un admin, en Ajustes: es la única forma de volver.
 - **E2E en A:** `abrirRadar` fija `radar_diseno = 'a'` si el test no lo fijó. Helper nuevo `cambiarDiseno(page, d)`
-  (llama a `elegirDiseno` por el puente; `main.js` lo importa y lo nombra en el `void [...]`).
+  (aprieta por el DOM el mismo interruptor `#cfgClasico`, que está en la página para todos los roles y el CSS esconde a
+  quien no es admin; por el puente no se podía: `elegirDiseno` vive en el archivo de entrada y `main.js` no lo usa, y el
+  `void [...]` de `main.js` no sobrevive al build, así que el nombre no llega al eval).
 - **Specs tocados más allá de los dos del selector:** once specs de B (S31–S40, S56) hacían clic en
   `[data-diseno-btn]` para comprobar que "en A nada cambia". El botón ya no existe: esos clics pasan a
   `cambiarDiseno(page, d)`, sin cambiar lo que comprueban. El test de S40 que revisaba dónde iba el selector a 390 px

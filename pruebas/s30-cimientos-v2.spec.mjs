@@ -1,7 +1,7 @@
 // S30, cimientos de la v2: al cambiar A ↔ B (src/diseno.js despacha `radar:diseno`) main.js vuelve a
 // pintar la vista visible sin recargar, sin errores de consola, con la ficha abierta reabierta para el
 // mismo creador y el scroll de la página donde estaba. Desde S60 el selector A | B no está a la vista: los tests
-// cambian de versión con cambiarDiseno (radar.mjs), que llama a lo mismo que el interruptor "Diseño clásico" de Ajustes.
+// cambian de versión con cambiarDiseno (radar.mjs), que aprieta el mismo interruptor "Diseño clásico" de Ajustes.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, cambiarDiseno } from './radar.mjs';
 

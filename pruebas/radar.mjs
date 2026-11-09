@@ -74,10 +74,14 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   return errores;
 };
 
-// S60: el selector A | B ya no está a la vista (solo el interruptor de Ajustes, para admin). Los E2E que cambian
-// de versión a mitad de camino llaman a lo mismo que el interruptor: guarda la versión en el navegador y la aplica
-// (la vista visible se vuelve a pintar con `radar:diseno`, sin recargar).
-export const cambiarDiseno = (page, d) => enRadar(page, v => elegirDiseno(v), d);
+// S60: el selector A | B ya no está a la vista (solo el interruptor "Diseño clásico" de Ajustes, para admin). Los E2E
+// que cambian de versión a mitad de camino aprietan ese mismo interruptor por el DOM (está en la página para todos los
+// roles; el CSS lo esconde a quien no es admin): guarda la versión en el navegador y la aplica sin recargar.
+export const cambiarDiseno = (page, d) => page.evaluate(v => {
+  const b = document.getElementById('cfgClasico');
+  if (!b) throw new Error('no está el interruptor #cfgClasico');
+  if ((b.getAttribute('aria-checked') === 'true') !== (v === 'a')) b.click();
+}, d);
 
 // S45: en B, recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
 // guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va). En A no hay aviso.

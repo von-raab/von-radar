@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { montarAtajosB, montarBarraB, elegirDiseno } from './diseno.js';
+import { montarAtajosB, montarBarraB } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
@@ -458,5 +458,5 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, clp, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, suscripcionVivo, vivoPendiente,
-  avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace, elegirDiseno];
+  avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

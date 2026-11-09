@@ -139,7 +139,7 @@ comentario de sección**, nunca solo por número de línea.
   - Cada slice de la v2 agrega sus E2E en `pruebas/` corriendo en B (`localStorage.radar_diseno = 'b'` antes de
     `abrirRadar`), y los E2E existentes, que corren en A, siguen en verde: desde S60 `abrirRadar` fija
     `radar_diseno = 'a'` si el test no lo fijó. Para cambiar de versión a mitad de un test, `cambiarDiseno(page, d)`
-    (`radar.mjs`, llama a `elegirDiseno` como el interruptor). `pruebas/s30-cimientos-v2.spec.mjs` prueba el cambio A ↔ B.
+    (`radar.mjs`, aprieta por el DOM el interruptor `#cfgClasico`, que está en la página para todos los roles). `pruebas/s30-cimientos-v2.spec.mjs` prueba el cambio A ↔ B.
   - Ojo con `[hidden]`: `radar.css` lo pone en `display:none!important`, así que el CSS de B que muestra HTML fijo
     de B lo pisa también con `!important` (`#hMas[hidden]`, `.preg[hidden]`, como ya hacía `#bSecciones`).
   - **Home en B (S31):** el título "Home" y "Versión 1.0" (`VERSION`), sin flechas de demostración, "Tus campañas"
