@@ -50,6 +50,24 @@ export const crearRepo = (admin) => ({
     const { error } = await admin.auth.admin.updateUserById(id, { password: clave });
     return error ? { error: { code: error.code, status: error.status } } : {};
   },
+  // S65: borra todas las sesiones de la cuenta (y sus refresh tokens, en cascada) con la RPC public.cerrar_sesiones,
+  // que solo ejecuta service_role y llama a private.cerrar_sesiones (migración cerrar_sesiones).
+  cerrarSesiones: async (id) => {
+    const { error } = await admin.rpc('cerrar_sesiones', { p_user_id: id });
+    return error ? { error: { code: error.code } } : {};
+  },
+  // S65: el id de la cuenta de Auth con ese correo, o null (para una cuenta sin fila en miembros).
+  cuentaPorEmail: async (email) => {
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error('lectura de cuentas');
+      const users = data?.users || [];
+      const u = users.find(x => String(x.email || '').toLowerCase() === email);
+      if (u) return u.id;
+      if (users.length < 1000) break;
+    }
+    return null;
+  },
   cambiarRol: async (email, rol) => {
     const { error } = await admin.from('miembros').update({ rol }).eq('email', email);
     return error ? { error: { code: error.code } } : {};

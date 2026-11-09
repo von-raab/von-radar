@@ -39,6 +39,7 @@ import { pintarHome, montarHome } from './vistas/home.js';
 import { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PEREZOSAS } from './vistas/perezosas.js';
 import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
 import { KAL_CARA } from './ui/kal-cara.js';
+import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
@@ -298,6 +299,9 @@ $('navAud').onclick   = navSfx(() => irA('aud'));
 const cerrarMas = () => { $('menuMas').classList.remove('on');
   $('navMas').setAttribute('aria-expanded','false'); };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirExportar()); };
+// S65: "Cambiar mi contraseña" (en A y en B)
+montarMiClave();
+$('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
 $('quien').onclick = e => { e.stopPropagation(); if (!$('menuMas').classList.contains('on')) $('navMas').click(); };
 $('navMas').onclick = e => { e.stopPropagation();

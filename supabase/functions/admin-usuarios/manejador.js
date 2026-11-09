@@ -4,6 +4,9 @@
 // Seguridad: exige el JWT de una sesión (Authorization: Bearer), se lo valida a Auth y comprueba en `miembros` (por
 // user_id) que quien llama es admin. La UI de B esconde la sección a quien no es admin, pero la barrera es esta.
 // Un admin no puede quitarse el rol ni eliminarse, y nunca se baja ni se borra al último admin.
+// S65: cambiar la clave de alguien cierra todas sus sesiones abiertas (repo.cerrarSesiones, la RPC cerrar_sesiones);
+// la propia se cambia desde "Cambiar mi contraseña" (conserva la sesión en uso). Crear un usuario cuya cuenta de Auth
+// ya existe sin fila en `miembros` le crea la fila con el rol pedido y le pone la clave escrita.
 // Nunca se escribe una clave en los logs ni en una respuesta: los logs solo llevan la acción y el código.
 import { cabecerasCors, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre } from './reglas.js';
 
@@ -13,10 +16,12 @@ class ErrorPedido extends Error {
 }
 const falla = (status, mensaje) => { throw new ErrorPedido(status, mensaje); };
 
+const yaExiste = (error) => ['email_exists', 'user_already_exists'].includes(String(error?.code || ''));
+
 // Los errores de Auth (al crear la cuenta o cambiar la clave), dichos para el equipo.
 const errorDeAuth = (error) => {
   const codigo = String(error?.code || '');
-  if (codigo === 'email_exists' || codigo === 'user_already_exists') return new ErrorPedido(409, 'Ese usuario ya existe.');
+  if (yaExiste(error)) return new ErrorPedido(409, 'Ese usuario ya existe.');
   if (codigo === 'weak_password') return new ErrorPedido(400, 'La clave es muy corta: tiene que tener al menos 6 caracteres.');
   if (codigo === 'same_password') return new ErrorPedido(400, 'La clave nueva es igual a la que tenía.');
   return new ErrorPedido(500, 'Auth no aceptó el cambio. Vuelve a intentar en un momento.');
@@ -73,6 +78,7 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
       if (m.rol === 'admin' && (await repo.contarAdmins()) <= 1) falla(400, SIN_ADMIN);
     };
     // S64: la base también lo exige (trigger de miembros, SQLSTATE VR001; cubre dos admins que se bajan a la vez).
+    const SIN_CERRAR = 'La clave se cambió, pero no se pudieron cerrar sus sesiones abiertas. Ponle otra clave en un momento para cerrarlas.';
     const sinError = (r, mensaje) => {
       if (r?.error?.code === 'VR001') falla(400, SIN_ADMIN);
       if (r?.error) falla(500, mensaje);
@@ -91,9 +97,23 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         const email = emailDeUsuario(cuerpo.usuario);
         const previo = await repo.miembroPorEmail(email);
         if (previo?.user_id) falla(409, 'Ese usuario ya existe.');
+        const nombre = limpiarNombre(cuerpo.nombre);
         const cuenta = await repo.crearCuenta(email, cuerpo.clave);
-        if (cuenta?.error) throw errorDeAuth(cuenta.error);
-        const m = { email, rol: cuerpo.rol, nombre: limpiarNombre(cuerpo.nombre), user_id: cuenta.id };
+        if (cuenta?.error && !yaExiste(cuenta.error)) throw errorDeAuth(cuenta.error);
+        if (cuenta?.error) {
+          // S65 · H-bug 19: la cuenta de Auth existe pero no tiene fila en miembros (no salía en la lista y crearla
+          // decía "ya existe"). Se le pone la clave escrita, se le crea la fila y se cierran sus sesiones viejas.
+          const id = await repo.cuentaPorEmail(email);
+          if (!id) throw errorDeAuth(cuenta.error);
+          const c = await repo.cambiarClave(id, cuerpo.clave);
+          if (c?.error && c.error.code !== 'same_password') throw errorDeAuth(c.error);
+          const m = { email, rol: cuerpo.rol, nombre, user_id: id };
+          // No se borra la cuenta si esto falla: no la creó este pedido.
+          sinError(await repo.guardarMiembro(m), 'No se pudo guardar el usuario. Vuelve a intentar.');
+          sinError(await repo.cerrarSesiones(id), SIN_CERRAR);
+          return responder(201, { usuario: fila({ ...m, created_at: new Date().toISOString() }, null, usuario.id) });
+        }
+        const m = { email, rol: cuerpo.rol, nombre, user_id: cuenta.id };
         const g = await repo.guardarMiembro(m);
         if (g?.error) {
           await repo.borrarCuenta(cuenta.id);   // sin fila en miembros la cuenta no serviría: se deshace
@@ -106,8 +126,12 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         const problema = validarClave(cuerpo.clave);
         if (problema) falla(400, problema);
         if (!m.user_id) falla(404, 'Ese usuario todavía no tiene cuenta.');
+        // S65: cerrar todas las sesiones también cerraría la que está usando quien llama.
+        if (m.user_id === usuario.id) falla(400, 'Tu propia clave se cambia en «Cambiar mi contraseña», en el menú Más.');
         const r = await repo.cambiarClave(m.user_id, cuerpo.clave);
         if (r?.error) throw errorDeAuth(r.error);
+        // S65 · H-seg 1: con la clave nueva, nadie sigue adentro con la vieja (se borran sus sesiones y refresh tokens).
+        sinError(await repo.cerrarSesiones(m.user_id), SIN_CERRAR);
         return responder(200, { ok: true });
       }
       case 'cambiar_rol': {
