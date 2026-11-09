@@ -9,7 +9,11 @@
 //
 // No importa nada a propósito: arranque.js lo usa antes del login, y lo que se importa allá queda en el
 // archivo de entrada (ver el comentario de arriba de arranque.js).
-const CLAVE = 'radar_diseno';
+// S60: el interruptor "Diseño clásico" guarda acá '1' (A) o '0' (B). La clave del selector A | B de antes
+// (radar_diseno) ya no cuenta y se borra al abrir: un miembro del equipo que alguna vez apretó "A" quedaría atrapado
+// en A, porque el interruptor nuevo es solo de admin.
+const CLAVE = 'radar_diseno_clasico';
+const CLAVE_VIEJA = 'radar_diseno';
 
 /** El tema guardado en este navegador ('light' o 'dark'), o null si sigue al sistema. */
 export const temaGuardado = () => {
@@ -23,9 +27,13 @@ export const aplicarTema = t => {
   if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
 };
 
-/** La versión guardada en este navegador: 'a' solo si alguien eligió el diseño clásico; si no, 'b' (S60). */
+/**
+ * La versión guardada en este navegador: 'a' solo si un admin encendió el diseño clásico; si no, 'b' (S60).
+ * De paso borra la elección vieja del selector A | B, que ya no cuenta.
+ */
 export const disenoGuardado = () => {
-  try { return localStorage.getItem(CLAVE) === 'a' ? 'a' : 'b'; } catch { return 'b'; }
+  try { localStorage.removeItem(CLAVE_VIEJA); } catch { /* sin almacenamiento: no hay nada que borrar */ }
+  try { return localStorage.getItem(CLAVE) === '1' ? 'a' : 'b'; } catch { return 'b'; }
 };
 
 /**
@@ -47,7 +55,7 @@ export const aplicarDiseno = d => {
  */
 export const elegirDiseno = d => {
   const v = d === 'a' ? 'a' : 'b';
-  try { localStorage.setItem(CLAVE, v); } catch { /* sin almacenamiento: dura hasta recargar */ }
+  try { localStorage.setItem(CLAVE, v === 'a' ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
   aplicarDiseno(v);
 };
 
