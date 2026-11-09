@@ -6,12 +6,14 @@
 // funciona con las claves nuevas y las de firma asimétrica. Después exige rol 'admin' en `miembros`.
 //
 // La clave secreta la inyecta Supabase (SUPABASE_SECRET_KEYS o, la de antes, SUPABASE_SERVICE_ROLE_KEY): nunca está en
-// el repo ni en el frontend. RADAR_ORIGENES (opcional, separados por coma) suma orígenes CORS a los de reglas.js.
+// el repo ni en el frontend. RADAR_ORIGENES (secreto opcional, separados por coma) suma orígenes CORS a los de reglas.js:
+// el dominio propio del Radar (S70, ver docs/despliegue.md → "Agregar un dominio propio").
 //
 // Desplegar (lo hace quien administra Supabase): npx supabase functions deploy admin-usuarios --project-ref <ref>
 // Versión ~2.117 (la del frontend); con "~" y no la exacta para que scripts/chequeo-datos.js no la lea como un correo.
 import { createClient } from 'npm:@supabase/supabase-js@~2.117.2';
 import { crearManejador } from './manejador.js';
+import { origenesDeEntorno } from './reglas.js';
 import { crearRepo } from './repo.js';
 
 const secretaNueva = (): string | undefined => {
@@ -22,6 +24,6 @@ const secreta = secretaNueva() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '
 if (!url || !secreta) console.error('admin-usuarios: faltan SUPABASE_URL o la clave secreta en el entorno');
 
 const admin = createClient(url, secreta, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-const origenesExtra = (Deno.env.get('RADAR_ORIGENES') || '').split(',').map((o) => o.trim()).filter(Boolean);
+const origenesExtra = origenesDeEntorno(Deno.env.get('RADAR_ORIGENES'));
 
 Deno.serve(crearManejador({ repo: crearRepo(admin), origenesExtra }));
