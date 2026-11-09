@@ -50,6 +50,8 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   await expect(yo).toContainText('tú');
   await expect(yo.getByRole('button', { name: 'Eliminar' })).toBeDisabled();
   await expect(yo.getByRole('button', { name: 'Pasar a equipo' })).toBeDisabled();
+  // S65: ni cambiarse la clave acá (cerraría su sesión): para eso está "Cambiar mi contraseña"
+  await expect(yo.getByRole('button', { name: 'Cambiar clave' })).toBeDisabled();
 
   // la validación de la pantalla: 5 caracteres no alcanzan, y no se llama a la función
   await page.fill('#usrUsuario', USUARIO);
