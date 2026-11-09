@@ -31,3 +31,25 @@ persona nueva ve el Radar viejo sin campañas, publicaciones, Clientes, listas, 
 - [ ] Todos los E2E que corren en A siguen en verde sin tocarlos (salvo los dos del selector).
 - [ ] La evidencia de HECHO es `pruebas/s60-*.spec.mjs` en `main`. CI en verde. `CLAUDE.md` actualizado (sección de
   la prueba A/B: "B es la versión por defecto desde S60").
+
+## Notas de ejecución
+
+- **B por defecto (U1):** `disenoGuardado()` devuelve `'a'` solo con `radar_diseno === 'a'`; sin nada guardado, con
+  otro valor o sin `localStorage`, `'b'`. Test unitario nuevo `src/diseno.test.js` (también `elegirDiseno`).
+- **Selector fuera (U2):** se quitaron `.abtest` (barra), `#abMenu` (menú Más), `ubicarSelectorDiseno`,
+  `montarSelectorDiseno` y su CSS en `src/estilos/b/`. En su lugar, en Ajustes (`#vCfg`, HTML fijo en `index.html`),
+  la sección `#cfgDiseno` con `data-solo-admin` y el interruptor `#cfgClasico` (`role="switch"`, `aria-checked`,
+  encendido = A). Lo engancha `montarInterruptorDiseno` desde `arranque.js` (tiene que quedar en `diseno.js`: el E2E
+  de S19 exige que `localStorage` solo aparezca ahí y en `ui/store.js`). Su CSS va en `src/estilos/b/indice.css` sin
+  prefijo, como iba el selector, porque se ve en las dos versiones; `admin.css` lo pasa a los tokens de B. En A solo lo
+  ve un admin, en Ajustes: es la única forma de volver.
+- **E2E en A:** `abrirRadar` fija `radar_diseno = 'a'` si el test no lo fijó. Helper nuevo `cambiarDiseno(page, d)`
+  (llama a `elegirDiseno` por el puente; `main.js` lo importa y lo nombra en el `void [...]`).
+- **Specs tocados más allá de los dos del selector:** once specs de B (S31–S40, S56) hacían clic en
+  `[data-diseno-btn]` para comprobar que "en A nada cambia". El botón ya no existe: esos clics pasan a
+  `cambiarDiseno(page, d)`, sin cambiar lo que comprueban. El test de S40 que revisaba dónde iba el selector a 390 px
+  pasa a comprobar que ya no está ni en el menú ni en la barra. Los specs que abren sin `abrirRadar` (`ponerSesion` +
+  `page.goto`: S9, S18, S22, S46, humo) ahora abren B, que es lo que ve una persona nueva; no se tocaron.
+- Texto de Eficiencia en A para admin: "elige B en el selector A | B" pasa a "apaga Diseño clásico en Ajustes".
+- **U21** queda cubierto por abrir B; el CSS de A (`radar.css`) no se tocó.
+- Sin Docker local: los E2E se validan en la CI. `lint.mjs --app` sin FAIL (los WARN son de antes: sombras, eyebrows).
