@@ -15,6 +15,22 @@ const igualColumna = (spec, columna, a, b) => {
   return x === y;
 };
 
+const esObjeto = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * (S61) El `extra` con que se actualiza una fila que ya está: el de la base con lo del JSON encima, y las llaves
+ * del equipo (`spec.extraDelEquipo`) como están en la base. Sin llaves del equipo en la tabla, el del JSON tal cual.
+ * @param {{extraDelEquipo?: string[]}} spec @param {any} delJson @param {any} enBase
+ */
+export const mezclarExtra = (spec, delJson, enBase) => {
+  if (!spec.extraDelEquipo || !esObjeto(enBase)) return delJson;
+  const mezcla = { ...enBase, ...(esObjeto(delJson) ? delJson : {}) };
+  for (const k of spec.extraDelEquipo) {
+    if (Object.prototype.hasOwnProperty.call(enBase, k)) mezcla[k] = enBase[k];
+  }
+  return mezcla;
+};
+
 /**
  * @param {import('./tablas.js').TABLAS[string]} spec
  * @param {any[]} deseadas filas que salen del JSON
@@ -27,13 +43,14 @@ export const planear = (spec, deseadas, existentes) => {
 
   const plan = { crear: [], actualizar: [], igual: 0, choques: 0 };
   const vistas = new Set();
-  for (const fila of deseadas) {
+  for (let fila of deseadas) {
     const clave = spec.clave(fila);
     // El mapeo ya garantiza claves únicas; si llegara una repetida, un upsert en lote fallaría a medias.
     if (vistas.has(clave)) throw new Error('planear: clave repetida en las filas del JSON');
     vistas.add(clave);
 
     const existente = suyas.get(clave);
+    if (existente && spec.extraDelEquipo) fila = { ...fila, extra: mezclarExtra(spec, fila.extra, existente.extra) };
     if (!existente) plan.crear.push(fila);
     else if (spec.choque?.(fila, existente)) plan.choques += 1;
     else if (spec.columnas.every(c => igualColumna(spec, c, fila[c], existente[c]))) plan.igual += 1;
