@@ -559,3 +559,14 @@
 :root[data-diseno="b"] .copia-aviso button{border:0;background:none;padding:0;color:var(--b-text);font:inherit;
   font-weight:600;text-decoration:underline;cursor:pointer}
 
+
+/* S65: "Cambiar mi contraseña" (el <dialog> de radar.css) con la forma de B */
+:root[data-diseno="b"] .miclave{border-color:var(--b-border);border-radius:var(--b-r-card);background:var(--b-surface);
+  color:var(--b-text);box-shadow:var(--b-flota);font-family:var(--b-letra)} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .miclave::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .miclave h2{font-family:var(--b-titular);font-size:var(--b-fs-seccion);text-transform:none;letter-spacing:0}
+:root[data-diseno="b"] .miclave input{border-color:var(--b-control);border-radius:var(--b-r-control);font-size:14px;
+  background:var(--b-surface);color:var(--b-text)}
+:root[data-diseno="b"] .miclave input[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .miclave .mc-ver{border-radius:var(--b-r-chip);color:var(--b-text);text-decoration-color:var(--b-control)}
+:root[data-diseno="b"] .miclave .mc-msg{border-radius:var(--b-r-control)}

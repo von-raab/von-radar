@@ -1,5 +1,9 @@
-// La sesión del Radar (S18): entrar con email y contraseña, recuperar la contraseña, salir y saber
-// quién es y qué rol tiene. No hay registro: las cuentas las crea un admin (docs/supabase.md).
+// La sesión del Radar (S18): entrar con email y contraseña, salir y saber quién es y qué rol tiene. No hay registro:
+// las cuentas las crea un admin (docs/supabase.md).
+//
+// S65: ya no hay "¿Olvidaste tu contraseña?" por correo (las cuentas @vonraab.com no tienen buzón): si alguien la
+// olvida, un admin se la cambia en Ajustes → Usuarios, y eso cierra sus sesiones abiertas. Cada uno cambia la suya
+// con cambiarMiClave ("Cambiar mi contraseña", en el menú Más).
 //
 // El rol se lee de `miembros` (nunca de user_metadata, que el propio usuario puede cambiar). La UI lo
 // usa solo para ocultar lo que el rol no permite; la seguridad de verdad la pone la RLS de la base.
@@ -36,10 +40,28 @@ const mensajeDe = (error, contexto) => {
   return 'No se pudo completar. Vuelve a intentar en un momento.';
 };
 
-/** La sesión guardada en este navegador, o null. */
+// S65: Auth ya no tiene esa sesión (la cerró un cambio de clave), la cuenta no existe o el token no sirve. Un error de
+// red (status 0) no cuenta: sin conexión no se bota a nadie.
+const sesionMuerta = error => {
+  if (!error) return false;
+  if (error.name === 'AuthSessionMissingError' || error.code === 'session_not_found') return true;
+  return error.status === 401 || error.status === 403;
+};
+
+/**
+ * La sesión guardada en este navegador, o null. Desde S65 le pregunta a Auth si sigue viva (getUser): si un admin le
+ * cambió la clave, sus sesiones se borraron y acá se vuelve a pedir entrar (y se borra de este navegador).
+ */
 export const sesionActual = async () => {
   const { data } = await supabase.auth.getSession();
-  return data.session || null;
+  const s = data.session || null;
+  if (!s) return null;
+  const { error } = await supabase.auth.getUser();
+  if (sesionMuerta(error)) {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => null);
+    return null;
+  }
+  return s;
 };
 
 /**
@@ -55,19 +77,7 @@ export const entrar = async (email, clave) => {
 };
 
 /**
- * Manda el correo de "¿Olvidaste tu contraseña?". El enlace vuelve a esta misma página. Por seguridad,
- * la respuesta no dice si el correo tiene cuenta.
- * @param {string} email
- */
-export const pedirRestablecer = async email => {
-  const { error } = await supabase.auth.resetPasswordForEmail(emailDeUsuario(email), {
-    redirectTo: location.origin + location.pathname,
-  });
-  return error ? { ok: false, mensaje: mensajeDe(error, 'restablecer') } : { ok: true };
-};
-
-/**
- * Guarda una contraseña nueva para quien tiene la sesión (la del enlace de recuperación).
+ * Guarda una contraseña nueva para quien tiene la sesión. Auth conserva esta sesión y cierra las otras de la cuenta.
  * @param {string} clave
  */
 export const cambiarClave = async clave => {
@@ -75,10 +85,31 @@ export const cambiarClave = async clave => {
   return error ? { ok: false, mensaje: mensajeDe(error, 'cambiar') } : { ok: true };
 };
 
-/** Avisa cuando la página se abrió desde el enlace de recuperación de contraseña. */
-export const alRecuperarClave = f => supabase.auth.onAuthStateChange(evento => {
-  if (evento === 'PASSWORD_RECOVERY') f();
-});
+/**
+ * S65 · "Cambiar mi contraseña": verifica la actual volviendo a entrar (signInWithPassword, con el correo de la
+ * sesión) y recién entonces guarda la nueva con cambiarClave. La política es la de siempre: 6 o más, sin caracteres
+ * obligatorios. `campo` dice qué campo marcar. Nunca se loguea ninguna de las dos.
+ * @param {string} actual
+ * @param {string} nueva
+ * @returns {Promise<{ok: true} | {ok: false, mensaje: string, campo?: 'actual' | 'nueva'}>}
+ */
+export const cambiarMiClave = async (actual, nueva) => {
+  if (!actual) return { ok: false, campo: 'actual', mensaje: 'Escribe tu contraseña actual.' };
+  const falta = faltaEnClave(nueva);
+  if (falta) return { ok: false, campo: 'nueva', mensaje: falta };
+  if (actual === nueva) return { ok: false, campo: 'nueva', mensaje: 'La contraseña nueva tiene que ser distinta de la actual.' };
+  const { data } = await supabase.auth.getSession();
+  const email = data.session?.user?.email;
+  if (!email) return { ok: false, mensaje: 'Tu sesión se cerró. Vuelve a entrar y prueba otra vez.' };
+  const { error } = await supabase.auth.signInWithPassword({ email, password: actual });
+  if (error) {
+    const malActual = error.code === 'invalid_credentials' || error.status === 400;
+    return { ok: false, campo: malActual ? 'actual' : undefined,
+      mensaje: malActual ? 'La contraseña actual no es esa.' : mensajeDe(error, 'entrar') };
+  }
+  const r = await cambiarClave(nueva);
+  return r.ok ? r : { ...r, campo: 'nueva' };
+};
 
 /** Avisa cuando la sesión se cierra (también si se cerró en otra pestaña). */
 export const alSalir = f => supabase.auth.onAuthStateChange(evento => {

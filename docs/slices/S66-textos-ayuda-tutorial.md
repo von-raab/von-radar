@@ -48,7 +48,7 @@
   etiquetas) contra una lista de frases que mienten. Lo que sigue diciendo "este navegador" es cierto (preferencias,
   diseño clásico, la exportación de la versión sin login).
 - **U16:** grupo propio del menú con `data-solo-admin` (en A y en B: el menú es el mismo). "Tus datos" pasó a "Tu
-  sesión" (solo queda Salir). Los E2E de S11 (11.3) y S19 que pasan por el menú ahora entran como admin.
+  sesión" (quedan "Cambiar mi contraseña", de S65, y Salir). Los E2E de S11 (11.3) y S19 que pasan por el menú ahora entran como admin.
 - **U13:** `TUT_B` con 8 pasos. Los de formulario, publicaciones y reporte final señalan la lista de campañas en vez
   de abrir una (puede no haber ninguna); el texto dice dónde está cada cosa. No menciona "qué sí / qué no" del brief
   porque eso lo trae S68.

@@ -83,8 +83,8 @@ En el dashboard del proyecto `von-radar` → **Authentication → URL Configurat
   comodines**: `https://von-radar-*-vonraab.vercel.app/**` se borra (S70). Cualquiera puede crear en Vercel un proyecto
   cuyo host calce con el comodín y recibir ahí los enlaces de Auth; y desde S65 el Radar ya no manda enlaces de
   recuperación por correo, así que los previews no lo necesitan.
-- [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local. Lo
-  único que deja de andar es "¿Olvidaste tu contraseña?" desde `npm run dev` contra el proyecto real.
+- [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local. Desde
+  S65 no hay "¿Olvidaste tu contraseña?" (la clave olvidada la cambia un admin en Usuarios), así que no se pierde nada.
 
 ### 3. Abrir producción
 

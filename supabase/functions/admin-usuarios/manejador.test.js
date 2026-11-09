@@ -16,8 +16,9 @@ const repoFalso = () => {
   ]);
   const tokens = new Map([['tok-admin', ADMIN.id], ['tok-equipo', 'u-eq'], ['tok-sinmiembro', 'u-nadie']]);
   let n = 0;
+  const sesiones = new Map([[ADMIN.id, 1], ['u-eq', 2]]);   // cuántas sesiones abiertas tiene cada cuenta
   return {
-    cuentas, miembros, tokens,
+    cuentas, miembros, tokens, sesiones,
     usuarioDeToken: async t => (tokens.has(t) ? { id: tokens.get(t) } : null),
     miembroPorUserId: async id => [...miembros.values()].find(m => m.user_id === id) || null,
     miembroPorEmail: async e => miembros.get(e) || null,
@@ -30,6 +31,8 @@ const repoFalso = () => {
     },
     guardarMiembro: async m => { miembros.set(m.email, { created_at: '2026-11-05', ...m }); return {}; },
     cambiarClave: async (id, clave) => { cuentas.get(id).clave = clave; return {}; },
+    cerrarSesiones: async id => { sesiones.set(id, 0); return {}; },
+    cuentaPorEmail: async email => [...cuentas.values()].find(c => c.email === email)?.id || null,
     cambiarRol: async (email, rol) => { miembros.get(email).rol = rol; return {}; },
     borrarCuenta: async id => { cuentas.delete(id); for (const m of miembros.values()) if (m.user_id === id) m.user_id = null; return {}; },
     borrarMiembro: async email => { miembros.delete(email); return {}; },
@@ -113,6 +116,25 @@ describe('crear', () => {
     const r = await json(await pedir({ accion: 'crear', usuario: 'ficticio.equipo', clave: 'abcdef', rol: 'equipo' }));
     expect(r).toMatchObject({ status: 409, error: 'Ese usuario ya existe.' });
   });
+  test('S65 · H-bug 19: una cuenta de Auth sin fila en miembros se recupera: fila con el rol pedido y la clave escrita', async () => {
+    repo.cuentas.set('u-huerfana', { id: 'u-huerfana', email: 'prueba.huerfana@vonraab.com', clave: 'vieja1', ultimo: null });
+    repo.sesiones.set('u-huerfana', 3);
+    const r = await json(await pedir({ accion: 'crear', usuario: 'prueba.huerfana', clave: 'nueva1', nombre: 'Huérfana', rol: 'admin' }));
+    expect(r.status).toBe(201);
+    expect(r.usuario).toMatchObject({ usuario: 'prueba.huerfana', rol: 'admin', nombre: 'Huérfana', con_cuenta: true });
+    expect(repo.miembros.get('prueba.huerfana@vonraab.com')).toMatchObject({ rol: 'admin', user_id: 'u-huerfana' });
+    expect(repo.cuentas.get('u-huerfana').clave).toBe('nueva1');
+    expect(repo.sesiones.get('u-huerfana')).toBe(0);
+    // y no creó otra cuenta
+    expect([...repo.cuentas.values()].filter(c => c.email === 'prueba.huerfana@vonraab.com')).toHaveLength(1);
+  });
+  test('S65: si no puede guardar la fila de una cuenta recuperada, no borra esa cuenta (no la creó)', async () => {
+    repo.cuentas.set('u-huerfana', { id: 'u-huerfana', email: 'prueba.huerfana@vonraab.com', clave: 'vieja1', ultimo: null });
+    repo.guardarMiembro = async () => ({ error: { message: 'x' } });
+    const r = await pedir({ accion: 'crear', usuario: 'prueba.huerfana', clave: 'nueva1', rol: 'equipo' });
+    expect(r.status).toBe(500);
+    expect(repo.cuentas.has('u-huerfana')).toBe(true);
+  });
   test('si la fila de miembros falla, borra la cuenta recién creada', async () => {
     repo.guardarMiembro = async () => ({ error: { message: 'x' } });
     const r = await pedir({ accion: 'crear', usuario: 'prueba.r', clave: 'abcdef', rol: 'equipo' });
@@ -142,6 +164,27 @@ describe('cambiar_clave', () => {
   });
   test('clave corta: 400', async () => {
     expect((await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'abc' })).status).toBe(400);
+  });
+  test('S65 · H-seg 1: cierra todas las sesiones abiertas de esa cuenta', async () => {
+    expect((await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'nueva1' })).status).toBe(200);
+    expect(repo.sesiones.get('u-eq')).toBe(0);
+  });
+  test('S65: si Auth no acepta la clave, no cierra sesiones', async () => {
+    repo.cambiarClave = async () => ({ error: { code: 'weak_password', status: 422 } });
+    expect((await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'nueva1' })).status).toBe(400);
+    expect(repo.sesiones.get('u-eq')).toBe(2);
+  });
+  test('S65: si no puede cerrar las sesiones, lo dice (la clave ya cambió)', async () => {
+    repo.cerrarSesiones = async () => ({ error: { code: '42501' } });
+    const r = await json(await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'nueva1' }));
+    expect(r).toMatchObject({ status: 500, error: expect.stringMatching(/sesiones/) });
+    expect(repo.cuentas.get('u-eq').clave).toBe('nueva1');
+  });
+  test('S65: la propia clave no se cambia acá (cerraría la sesión en uso): se hace con "Cambiar mi contraseña"', async () => {
+    const r = await json(await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.admin', clave: 'nueva1' }));
+    expect(r).toMatchObject({ status: 400, error: expect.stringMatching(/Cambiar mi contraseña/) });
+    expect(repo.cuentas.get(ADMIN.id).clave).toBe('xxxxxx');
+    expect(repo.sesiones.get(ADMIN.id)).toBe(1);
   });
   test('usuario que no existe: 404', async () => {
     expect((await pedir({ accion: 'cambiar_clave', usuario: 'nadie', clave: 'abcdef' })).status).toBe(404);
