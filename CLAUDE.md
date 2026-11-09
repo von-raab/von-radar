@@ -179,6 +179,15 @@ comentario de sección**, nunca solo por número de línea.
     `main.js`, que también decide qué abre cada resultado). Lo puro (`indicePaleta`, `buscarPaleta`, `resaltar`,
     `TOPES` por grupo) está en `calculo/paleta.js`; la normalización (`sinAc`) llega por parámetro. En A el atajo
     no hace nada. E2E: `pruebas/s41-buscador-global.spec.mjs`.
+  - **Ayuda, tutorial y textos (S66):** en B, `#bAyuda` ("Atajos y ayuda", en el pie de la barra; oculto bajo 700 px)
+    o la tecla `?` fuera de un campo abren `#ayuda`, un `<dialog>` modal (`ui/ayuda.js`, `montarAyuda`, `MANUAL_URL`):
+    los atajos (Ctrl/⌘ K, `/`, Ctrl/⌘ \\, `?`, Esc), el enlace a `docs/manual-del-radar.md` en GitHub y "Ver el
+    tutorial guiado". El recorrido de Kal.AI en B es `TUT_B` (8 pasos, `kalai.js` elige con `esB()` al pintar); en A
+    sigue `TUT`. Importar/Exportar del menú van bajo "Migración desde la versión sin login", solo admin. Un error de
+    guardado sin causa conocida es `errorGenerico(codigo)` de `datos/trabajo.js` (`generico: true`): "No se guardó X.
+    Vuelve a intentar; si sigue pasando, avísale a un admin (código N)". Revocar un enlace confirma con
+    `confirmarRevocar(tipo)` (`calculo/enlaces.js`). `src/textos.test.js` falla si un texto de pantalla vuelve a decir
+    que el trabajo se guarda en el navegador. E2E: `pruebas/s66-textos-ayuda-tutorial.spec.mjs`.
   - **Acciones en lote en B (S43):** en la vista de lista de Creadores, `td.lsel` (casilla por fila) y `#loteTodos`
     (la página; su `th.lsel` va `hidden` en A). Con alguien elegido, `#loteBarra`: Agregar a campaña… (lee
     `leerCampanaCreadores` y agrega solo los nuevos con `crearCampanaCreadores`), Agregar a propuesta… (`leerPropuesta`
@@ -354,7 +363,7 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   con `await enRadar(page, () => vaciarActividad())`.
 
 - Abrir localmente: `npm run dev`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (sin ellas la
-  app muestra "Falta la configuración"). Para mirar el build tal como se publica: `npm run build && npm run preview`
+  app muestra "El Radar no está bien instalado"). Para mirar el build tal como se publica: `npm run build && npm run preview`
   (con las cabeceras de producción, CSP incluida).
 - **La CSP (S22):** `pruebas/s22-csp.spec.mjs` no usa el puente. Levanta su propio `vite preview` del build de
   producción (`dist/`) con la CSP en modo enforce y recorre la app con clics, mirando el evento
