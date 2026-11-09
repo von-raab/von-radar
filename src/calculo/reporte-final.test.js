@@ -5,6 +5,7 @@ import {
 } from './reporte-final.js';
 import { cifrasDeCampana, creadoresDeCampana } from './seguimiento.js';
 import { filasSheet, laminas } from './exportar-reporte.js';
+import { agruparPersonas } from './personas.js';
 
 // Todo sintético.
 const CAMP = { id: 'c1', nombre: 'Campaña Prueba', cliente: 'Marca X', desde: '2026-10-01', hasta: '2026-10-31',
@@ -178,5 +179,39 @@ describe('entradaPublica (lo que manda la RPC reporte_publico)', () => {
   });
   it('tolera una respuesta vacía', () => {
     expect(reporteFinal(entradaPublica(null)).kpis.invitados).toBe(0);
+  });
+
+  it('S63 (H-bug 6): una persona con una fila por red es un solo creador, como en el Radar', () => {
+    // dos plantillas del mismo usuario (Instagram y TikTok), cada una con su fila de la campaña importada
+    const plantillas = [
+      { id: 'f1', u: 'Dani_Sint', sc: 0, seg: 8000, cuentas: [{ red: 'INSTA', u: 'dani_sint', seg: 8000 }],
+        hist: [{ cid: 'c1', c: 'Campaña Prueba', act: 1, pub: 2, imp: 3000, emv: 40000 }] },
+      { id: 'f2', u: '@dani_sint', sc: 0, seg: 2000, cuentas: [{ red: 'TIK_TOK', u: 'dani_sint', seg: 2000 }],
+        hist: [{ cid: 'c1', c: 'Campaña Prueba', act: 0, pub: 1, imp: 500, emv: 6000 }],
+        top_posts: [pieza({ link: 'https://x.test/d', impresiones: 900, reach: 700, er: 0.04, emv_clp: 9000, network: 'TIK_TOK' })] },
+      { id: 'g1', u: 'eli_sint', sc: 0, seg: 1000, redes: ['INSTA'], cuentas: [{ red: 'INSTA', u: 'eli_sint', seg: 1000 }],
+        hist: [{ cid: 'c1', c: 'Campaña Prueba', act: 0, pub: 0, imp: 0, emv: 0 }] },
+    ];
+    const P = agruparPersonas(plantillas);
+    const radar = armar(P);
+    expect(radar.kpis.invitados).toBe(2);
+    // lo que mandaba la RPC antes de S63: una fila por persona de la base
+    const rpc = {
+      campana: { nombre: CAMP.nombre, cliente: CAMP.cliente, desde: CAMP.desde, hasta: CAMP.hasta, objetivo: CAMP.objetivo,
+        plataformas: CAMP.plataformas, formatos: CAMP.formatos, keywords: CAMP.keywords },
+      creadores: [
+        { n: 1, usuario: '@dani_sint', seg: 2000, redes: ['TIK_TOK'], activado: false, piezas: 1, impresiones: 500, emv: 6000, estado: null, piezas_por_formato: null },
+        { n: 2, usuario: 'Dani_Sint', seg: 8000, redes: ['INSTA'], activado: true, piezas: 2, impresiones: 3000, emv: 40000, estado: null, piezas_por_formato: null },
+        { n: 3, usuario: 'eli_sint', seg: 1000, redes: ['INSTA'], activado: false, piezas: 0, impresiones: 0, emv: 0, estado: null, piezas_por_formato: null },
+      ],
+      piezas: [
+        { n: 1, usuario: '@dani_sint', red: 'TIK_TOK', tipo: 'reel', fecha: '2026-10-10', link: 'https://x.test/d', impresiones: 900, alcance: 700, er: 0.04, emv: 9000, origen: 'radar' },
+      ],
+    };
+    const pub = reporteFinal(entradaPublica(rpc));
+    expect(pub.kpis).toEqual(radar.kpis);
+    const sin = (o, k) => { const c = { ...o }; delete c[k]; return c; };
+    expect(pub.creadores.map(c => sin(c, 'id'))).toEqual(radar.creadores.map(c => sin(c, 'id')));
+    expect(pub.mejores.map(m => sin(m, 'persona_id'))).toEqual(radar.mejores.map(m => sin(m, 'persona_id')));
   });
 });
