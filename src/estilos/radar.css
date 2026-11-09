@@ -1380,7 +1380,7 @@ tr[data-id]{transition:background-color .16s}
 @media (min-width:720px){.tutcard:has(.tutin.ancho){width:min(680px,calc(100vw - 24px))}}
 
 
-/* ---------------- acceso (S18): entrar, recuperar la contraseña y cargar los datos ----------------
+/* ---------------- acceso (S18): entrar y cargar los datos (S65: sin recuperar por correo) ----------------
    Hasta que los datos están en memoria, body.bloqueado deja ver solo #acceso. Ni la intro ni las
    vistas (vacías hasta entonces) se asoman detrás del login. */
 body.bloqueado > :not(#acceso):not(svg){display:none!important}
@@ -1402,5 +1402,27 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso .accmsg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
 .acceso .lbar{width:100%}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
+.acceso .accnota{font-size:13px;color:var(--ink3);text-align:center}
 /* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
 .copia-aviso{display:none}
+
+/* ---------------- "Cambiar mi contraseña" (S65), en A y en B ----------------
+   Un <dialog> modal (showModal: atrapa el foco, Esc lo cierra). Los tokens de A; B los remapea a los suyos. */
+.miclave{width:min(400px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:22px;box-sizing:border-box;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);overflow:auto}
+.miclave::backdrop{background:rgba(10,12,14,.45)}
+.miclave form{display:flex;flex-direction:column;gap:12px}
+.miclave h2{margin:0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;text-transform:uppercase}
+.miclave .mc-de{margin:0;font-size:13px;line-height:1.45;color:var(--ink2)}
+.miclave .mc-campo{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.miclave .mc-clave{position:relative;display:flex;align-items:center}
+.miclave input{width:100%;min-width:0;box-sizing:border-box;padding:11px 82px 11px 12px;font-size:15px;
+  border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink)}
+.miclave input[aria-invalid="true"]{border-color:var(--bad)}
+.miclave .mc-ver{position:absolute;right:4px;min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;
+  color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.miclave .mc-ver:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.miclave .mc-msg{margin:0;font-size:13px;padding:9px 11px;border-radius:8px;background:var(--bad-bg);color:var(--bad)}
+.miclave .mc-msg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
+.miclave .mc-botones{display:flex;gap:8px;flex-wrap:wrap}
+.miclave .mc-botones .pbtn:disabled{opacity:.6;cursor:progress}
