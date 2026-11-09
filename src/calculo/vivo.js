@@ -43,8 +43,14 @@ export const normalizarCambio = payload => {
   return { tabla: payload.table, tipo, nueva, vieja };
 };
 
-/** Quién hizo el cambio: `updated_by`, si no `created_by`, si no `owner`. @param {any} fila @returns {string | null} */
-export const autorDe = fila => (fila && (fila.updated_by || fila.created_by || fila.owner)) || null;
+/**
+ * Quién hizo el cambio: `updated_by`, si no `created_by`, si no `owner`. En un UPDATE solo `updated_by` (S62): si
+ * viene null lo cambió alguien sin sesión (el cliente con `confirmar_lista`, el importador), no el dueño.
+ * @param {any} fila @param {'INSERT' | 'UPDATE' | 'DELETE'} [tipo]
+ * @returns {string | null}
+ */
+export const autorDe = (fila, tipo) => (fila && (tipo === 'UPDATE' ? fila.updated_by
+  : (fila.updated_by || fila.created_by || fila.owner))) || null;
 
 /** La clave de una fila de esa tabla, como texto. @param {string} tabla @param {any} fila */
 export const claveDe = (tabla, fila) => (CLAVES_VIVO[tabla] || ['id']).map(c => String(fila?.[c] ?? '')).join('|');
@@ -64,7 +70,7 @@ export const esAjeno = (cambio, yo, filas) => {
     const k = claveDe(cambio.tabla, cambio.vieja);
     return (filas || []).some(f => claveDe(cambio.tabla, f) === k);
   }
-  return autorDe(cambio.nueva) !== yo;
+  return autorDe(cambio.nueva, cambio.tipo) !== yo;
 };
 
 /**
@@ -117,6 +123,18 @@ export const pisaEdicion = (c, edicion) => {
 export const nombreDeMiembro = (miembros, id) => {
   const m = id ? (miembros || []).find(x => x.user_id === id) : null;
   return (m?.nombre || '').trim() || ALGUIEN;
+};
+
+/**
+ * Cómo se nombra en el aviso a quien hizo el cambio. Un UPDATE sin `updated_by` no lo hizo nadie del equipo con
+ * sesión: en una propuesta es el cliente (confirmó su lista), en lo demás "Alguien".
+ * @param {Cambio} c @param {{user_id: string, nombre?: string | null}[]} miembros
+ * @returns {string}
+ */
+export const quienCambio = (c, miembros) => {
+  const autor = autorDe(c.nueva, c.tipo);
+  if (!autor && c.tipo === 'UPDATE') return c.tabla === 'propuestas' ? 'El cliente' : 'Alguien';
+  return nombreDeMiembro(miembros, autor);
 };
 
 /**

@@ -18,7 +18,7 @@ import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
-import { esAjeno, aplicarCambio, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect,
+import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
   autorDe, campanaDe } from '../calculo/vivo.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
@@ -77,7 +77,7 @@ const nombres = {
   campana: id => enFilas('campanas', id) || todasCampanas().find(c => String(c.id) === String(id))?.nombre || null,
   propuesta: id => scPropuestas().find(x => String(x.id) === String(id))?.nombre || null,
 };
-const quien = id => nombreDeMiembro(equipo, id);
+const quien = cambio => quienCambio(cambio, equipo);
 
 /* ---------- aplicar ---------- */
 // Con un campo en foco (escribiendo en un buscador, eligiendo en un select…) no se repinta: se pierde lo que se
@@ -138,14 +138,14 @@ const alCambio = cambio => {
   }
   if (!filas) return;
   const ajeno = esAjeno(cambio, YO.id, filas[cambio.tabla]);
-  const texto = ajeno ? textoAviso(cambio, quien(autorDe(cambio.nueva)), nombres) : '';
+  const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
   filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]));
   if (ajeno) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
-const encolar = (cambio, texto = textoAviso(cambio, quien(autorDe(cambio.nueva)), nombres)) => {
+const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => {
   // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
-  const autor = autorDe(cambio.nueva);
+  const autor = autorDe(cambio.nueva, cambio.tipo);
   if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
   lote.push({ cambio, texto });
   HISTORIAL.push(texto);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TABLAS_VIVO, CLAVES_VIVO, normalizarCambio, autorDe, claveDe, esAjeno, aplicarCambio, campanaDe,
-  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect } from './vivo.js';
+  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio } from './vivo.js';
 
 // Todo sintético: ids y nombres inventados, sin datos de creadores.
 const YO = 'u-yo', OTRO = 'u-otro';
@@ -37,6 +37,13 @@ describe('autorDe y claveDe', () => {
     expect(autorDe({})).toBeNull();
     expect(autorDe(null)).toBeNull();
   });
+  it('S62: en un UPDATE el autor es solo updated_by (sin él no se sabe quién fue, no es el dueño)', () => {
+    // confirmar_lista (el cliente, sin sesión) cambia la propuesta con updated_by null: no la cambió su dueño.
+    expect(autorDe({ owner: 'c', updated_by: null }, 'UPDATE')).toBeNull();
+    expect(autorDe({ created_by: 'b', updated_by: null }, 'UPDATE')).toBeNull();
+    expect(autorDe({ updated_by: 'a', owner: 'c' }, 'UPDATE')).toBe('a');
+    expect(autorDe({ owner: 'c' }, 'INSERT')).toBe('c');
+  });
   it('la clave junta las columnas de la clave primaria', () => {
     expect(claveDe('campanas', { id: 'c1' })).toBe('c1');
     expect(claveDe('campana_creadores', { campana_id: 'c1', persona_id: 'p1' })).toBe('c1|p1');
@@ -60,6 +67,10 @@ describe('esAjeno', () => {
   });
   it('sin saber quién está conectado, todo es ajeno', () => {
     expect(esAjeno({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', updated_by: YO }, vieja: null }, '', filas)).toBe(true);
+  });
+  it('S62: un UPDATE sin updated_by sobre algo propio es ajeno (lo cambió el cliente o alguien sin sesión)', () => {
+    expect(esAjeno({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 2, owner: YO, updated_by: null }, vieja: null }, YO, [])).toBe(true);
+    expect(esAjeno({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', created_by: YO, updated_by: null }, vieja: null }, YO, [])).toBe(true);
   });
 });
 
@@ -129,6 +140,18 @@ describe('nombreDeMiembro', () => {
     expect(nombreDeMiembro(miembros, 'u-3')).toBe('Alguien del equipo');
     expect(nombreDeMiembro(miembros, 'u-x')).toBe('Alguien del equipo');
     expect(nombreDeMiembro(miembros, null)).toBe('Alguien del equipo');
+  });
+});
+
+describe('quienCambio', () => {
+  const miembros = [{ user_id: OTRO, nombre: 'Ana' }];
+  it('con autor, su nombre (o "Alguien del equipo" si no se ve)', () => {
+    expect(quienCambio({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', updated_by: OTRO }, vieja: null }, miembros)).toBe('Ana');
+    expect(quienCambio({ tabla: 'propuestas', tipo: 'INSERT', nueva: { id: 2, owner: 'u-x' }, vieja: null }, miembros)).toBe('Alguien del equipo');
+  });
+  it('S62: un UPDATE sin updated_by no se atribuye al dueño: "El cliente" en propuestas, "Alguien" en lo demás', () => {
+    expect(quienCambio({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 2, owner: OTRO, updated_by: null }, vieja: null }, miembros)).toBe('El cliente');
+    expect(quienCambio({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', created_by: OTRO, updated_by: null }, vieja: null }, miembros)).toBe('Alguien');
   });
 });
 
