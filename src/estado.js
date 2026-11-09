@@ -221,11 +221,10 @@ export const cpsAgregar = async c => {
   else { const i = CPS.indexOf(c); if (i >= 0) CPS.splice(i, 1); }
   return r;
 };
-// La fecha de hoy real: las campañas que se arman en el Radar nacen hoy y pasan a finalizadas
-// cuando corresponde. M.generado queda solo para el texto "última carga".
-export const HOY = hoyISO();
+// La fecha de hoy real, la de cada llamada (S62: con el Radar abierto pasada la medianoche, la que terminó ayer ya
+// es finalizada). M.generado queda solo para el texto "última carga".
 export const estadoCamp = c => c.tipo === 'pool_scouting' ? 'pool'
-  : (c.hasta && c.hasta < HOY) ? 'fin' : 'activa';
+  : (c.hasta && c.hasta < hoyISO()) ? 'fin' : 'activa';
 export const todasCampanas = () => [
   ...M.campanas.map(c => ({...c, origen:'base'})),
   ...cpsLeer().map(c => ({...c, origen:'radar'})),
