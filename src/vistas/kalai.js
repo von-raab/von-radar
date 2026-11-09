@@ -101,13 +101,14 @@ export const PREG = [
      plantillas abiertas— y la lista de quién tiene acceso.`},
 
   {q:'¿Se guarda lo que hago acá?', t:'uso', pose:'piensa', ir:'cfg',
-   r: () => `Depende de qué. Los <b>datos de la base</b> —creadores, campañas, despachos— vienen
-     dentro de esta página: son fijos hasta que se regenere con una carga nueva.
-     <br><br>Lo que <b>tú</b> agregas —fotos, datos editados, creadores nuevos, propuestas de
-     scouting, noticias, cambios de fórmulas— se guarda en <b>este navegador</b>, en este computador.
-     No viaja: si tu compañera abre el mismo link, no ve tus ediciones.
-     <br><br>Por eso conviene que una sola persona haga la limpieza de datos, o que cada uno
-     complete su parte y después se consolide. Cuando exista login, esto se comparte de verdad.`},
+   r: () => `Sí, y lo ve todo el equipo. Lo que <b>tú</b> agregas —fotos, datos editados, creadores
+     nuevos, campañas, propuestas de scouting— se guarda en la <b>base del equipo</b> apenas lo
+     haces: arriba dice <b>Guardando…</b> y después <b>Guardado</b>. Si algo no se pudo guardar,
+     ahí mismo lo dice.
+     <br><br>Tu compañera ve lo mismo que tú, desde cualquier computador, con su propio usuario.
+     Las noticias, los valores y las fórmulas también son del equipo; esos los cambia un admin.
+     <br><br>Lo único que queda solo en este computador son tus <b>preferencias</b>: el tema, el
+     sonido y la entrada. Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
 
   {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar',
    r: () => `En el menú <b>Más</b>, arriba a la derecha. Ahí está <b>Tema</b> —claro, oscuro o el
@@ -115,8 +116,8 @@ export const PREG = [
      entrada</b>, por si quieres verla otra vez o apagarla.
      <br><br>Si lo dejas en "del sistema", sigo lo que tenga configurado tu computador y cambio solo
      cuando anochece.
-     <br><br>Tu elección queda guardada en este navegador, así que la próxima vez abre como la
-     dejaste.`},
+     <br><br>Es una preferencia tuya: se recuerda en este computador, así que la próxima vez abre
+     como la dejaste.`},
 
   {q:'¿Qué significan Nano, Micro, Macro y Celebrity?', t:'uso', pose:'dato', ir:'cfg',
    r: () => { const c = {};
@@ -234,7 +235,7 @@ export const PREG = [
   {q:'¿Cómo agrego un creador que no está?', t:'uso', pose:'senala', ir:'busca',
    r: () => `En <b>Creadores</b>, arriba a la derecha, está <b>＋ Agregar creador</b>. Con el usuario
      y los seguidores basta para que exista; el resto se completa después.
-     <br><br>Queda guardado en este navegador y aparece marcado como <b>solo ficha</b>, igual que
+     <br><br>Queda en la base del equipo, a tu nombre, y aparece marcado como <b>solo ficha</b>, igual que
      los de scouting: sirve para buscarlo, proponerlo y despacharle, pero no entra en la
      estadística hasta que tengamos una medición suya.
      <br><br>Si la persona ya existe, no la dupliques: búscala y usa

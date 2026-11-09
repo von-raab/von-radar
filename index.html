@@ -19,10 +19,8 @@
     <div class="lvr" aria-hidden="true">VR</div>
 
     <div class="accp" id="accConfig" hidden>
-      <h1>Falta la configuración</h1>
-      <p>Este despliegue no trae la URL ni la clave pública de Supabase
-        (<code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>). Avísale a quien
-        administra el Radar.</p>
+      <h1>El Radar no está bien instalado</h1>
+      <p>Avísale a quien lo administra.</p>
     </div>
 
     <form id="accEntrar" class="accp" novalidate hidden>
@@ -170,10 +168,14 @@
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>
+  <!-- S66: solo admin. Rescata lo que quedó en un navegador de antes del login (S18) y lo sube a la base. -->
+  <div class="mgrupo" data-solo-admin>
+    <span class="eyebrow">Migración desde la versión sin login</span>
+    <button class="mit fila" id="bImportar"><b>Importar un archivo</b><span class="val">a la base del equipo</span></button>
+    <button class="mit fila" id="bExportar"><b>Exportar de este navegador</b><span class="val">lo de antes del login</span></button>
+  </div>
   <div class="mgrupo">
-    <span class="eyebrow">Tus datos</span>
-    <button class="mit fila" id="bImportar"><b>Importar mis datos</b><span class="val">subir a la base lo que exportaste</span></button>
-    <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">lo que quedó en este navegador</span></button>
+    <span class="eyebrow">Tu sesión</span>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
 </div>
@@ -732,6 +734,7 @@
       <div class="chead"><h4>Errores de la app</h4></div>
       <div class="de">Lo que falló en el navegador del equipo en los últimos 7 días, agrupado por mensaje: cuántas
         veces, en qué vista y en qué versión. Los mensajes llegan limpios, sin datos de personas.</div>
+      <div class="de"><b>Si un error se repite, copia la fila y mándala a quien dé soporte.</b></div>
       <div id="efErrores"></div>
     </div>
   </div>
