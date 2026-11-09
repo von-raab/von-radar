@@ -23,18 +23,18 @@ import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas } from './datos
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
-import { aplicarDiseno, disenoGuardado, montarSelectorDiseno, aplicarTema, temaGuardado } from './diseno.js';
+import { aplicarDiseno, disenoGuardado, montarInterruptorDiseno, aplicarTema, temaGuardado } from './diseno.js';
 import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
 capturarErrores();
 
-// El tema y la versión del diseño (prueba A/B) se aplican antes que nada, para que la pantalla de acceso ya
+// El tema y la versión del diseño (desde S60, B salvo que se haya elegido el clásico) se aplican antes que nada, para que la pantalla de acceso ya
 // salga como la eligió quien usa este aparato.
 aplicarTema(temaGuardado());
 aplicarDiseno(disenoGuardado());
-montarSelectorDiseno();
+montarInterruptorDiseno();
 
 const el = id => document.getElementById(id);
 const PANTALLAS = ['accConfig', 'accEntrar', 'accOlvido', 'accNueva', 'accSinAcceso', 'accCarga'];
