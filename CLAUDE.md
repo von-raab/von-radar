@@ -30,13 +30,14 @@ todas ahí:
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
 | `src/estilos/b/` | **La versión B de la prueba A/B del diseño** (el rediseño). Solo CSS, todo bajo `:root[data-diseno="b"]`: sin ese atributo no aplica nada. `indice.css` importa un archivo por área (`base.css` con los tokens `--b-*`, la barra lateral y los componentes comunes; `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`) y trae el interruptor "Diseño clásico" de Ajustes (S60; antes, el selector A \| B) |
 | `src/diseno.js` | La prueba A/B: `aplicarDiseno` (pone el atributo y despacha `radar:diseno`, S30), `disenoGuardado` (en `localStorage`, del aparato como el tema; **desde S60 devuelve `'b'` salvo `radar_diseno_clasico === '1'`**, y borra la clave vieja `radar_diseno` del selector A \| B, que ya no cuenta), `elegirDiseno` (guarda y aplica), `montarInterruptorDiseno` (el interruptor "Diseño clásico" de Ajustes, `#cfgClasico`, solo admin, visible en A y en B) y `montarAtajosB` (Despacho, Auditoría y Ajustes a la vista en la barra lateral de B). No importa nada: `arranque.js` lo aplica antes del login |
+| `src/captcha.js` | S71: el widget de Cloudflare Turnstile (`crearCaptcha(contenedor, alCambiar)` → `token`, `estado`, `reiniciar`; el script con `render=explicit`, una vez, tope 20 s). Lo piden con `import()` la pantalla de acceso (`#accCaptcha`, al mostrar `accEntrar`) y "Cambiar mi contraseña" (`#mcCaptcha`), **solo si el build trae `VITE_TURNSTILE_SITE_KEY`**: la condición va escrita `import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import(…) : null` para que sin la clave Vite la vuelva falsa y el archivo ni entre al build. Qué falta y los textos: `calculo/captcha.js` (`captchaActivo`, `faltaCaptcha`, `opcionesCaptcha`, `CAPTCHA_SIN_CARGAR`). El token va en `options.captchaToken` de `signInWithPassword` (`entrar` y `cambiarMiClave`, que siguen verificando la actual así: `updateUser({currentPassword})` solo se revisa si el proyecto tiene "Require current password") y es de un solo uso: se reinicia tras cada intento. Activarlo: `docs/despliegue.md`, paso 6 |
 | *(sin datos en el repo, S23)* | `src/datos/datos.json` se borró: los datos reales viven en Supabase y la fuente del importador, **fuera del repo** (ruta en `IMPORTADOR_ARCHIVO` del `.env`). Los tests usan el fixture sintético `importador/fixtures/sintetico.js`. El job `datos-personales` de la CI (`scripts/chequeo-datos.js`) falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~750 KB), una por línea; `cara` sale de `kal-cara.js`. Desde S46 llega solo al abrir Kal.AI |
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
 | `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
 | `vite.config.js` | Build normal de Vite (`index.html` + `assets/`; desde S18 sin `vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`); config de Vitest. Desde S46: en modo test, el alias que cambia `vistas/cargadores.js` por `cargadores-test.js`; en producción, `codeSplitting.groups` deja pptxgenjs y los ayudantes de Vite (`\0vite/…`) en sus archivos, para que `main` no importe el de pptxgenjs. Desde S22, `vite preview` del build de producción sirve las cabeceras de producción de `vercel.json` (el de test no: su puente es un eval) |
 | `vercel.json` | Build y salida para Vercel, `ignoreCommand` (S70: contra `VERCEL_GIT_PREVIOUS_SHA`, respaldo `HEAD^`) y las cabeceras: las de S22a en todo, y la CSP (S22) en modo enforce en todo host salvo los previews (`von-radar-.*-vonraab\.vercel\.app`, S70: un dominio propio la recibe sin tocar nada), que la reciben en Report-Only. S70: `Cache-Control` inmutable en `/assets/*` y `no-cache` en `/`, los dos HTML y `/p/…`. Detalle, checklist de cuentas y "Agregar un dominio propio" en `docs/despliegue.md` |
-| `scripts/cabeceras-vercel.js` | S22: lee `vercel.json` y da las cabeceras que Vercel le manda a un host (`cabecerasPara(config, host, ruta?)`: sin ruta, solo las reglas `/(.*)`; con ruta, también las de `/assets/(.*)` y demás, S70) y las de `vite preview`, con la CSP apuntando al Supabase del build (`cabecerasDePreview`). Con su test de Vitest al lado (que también corre el `ignoreCommand` en un repo git temporal) |
+| `scripts/cabeceras-vercel.js` | S22: lee `vercel.json` y da las cabeceras que Vercel le manda a un host (`cabecerasPara(config, host, ruta?)`: sin ruta, solo las reglas `/(.*)`; con ruta, también las de `/assets/(.*)` y demás, S70) y las de `vite preview`, con la CSP apuntando al Supabase del build (`cabecerasDePreview(config, url, sitioTurnstile)`; S71: sin la clave del sitio, `cspConCaptcha` saca `TURNSTILE` de la CSP). Con su test de Vitest al lado (que también corre el `ignoreCommand` en un repo git temporal) |
 | `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/`, solo `datos/cliente.js` puede importar `@supabase/*`. En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
 | `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers; `sesiones.mjs` y `global-setup.mjs`, las sesiones de prueba por rol contra el Supabase local). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
 | `supabase/` | Migraciones (`migrations/`, con `npx supabase migration new <nombre>`), `seed.sql` sintético y pruebas pgTAP (`tests/database/`; corren en la CI, `.github/workflows/supabase.yml`). S32 agrega `campana_pasos` (los pasos manuales de cada campaña, con RLS para miembros y la firma de "hecho" puesta por la base) y su prueba `05_campana_pasos.test.sql` |
@@ -50,7 +51,7 @@ comentario de sección**, nunca solo por número de línea.
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo de Vite, en http://localhost:5173 (en Conductor, el run script lo levanta en `$CONDUCTOR_PORT`) |
-| `npm run build` | `dist/` (`index.html` + `assets/`): lo que publica Vercel. Toma `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` del entorno |
+| `npm run build` | `dist/` (`index.html` + `assets/`): lo que publica Vercel. Toma `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` del entorno, y `VITE_TURNSTILE_SITE_KEY` si está (S71: vacía = sin CAPTCHA) |
 | `npm run build:test` | `dist-test/`: igual, con el puente de pruebas |
 | `npm test` | Arma los dos builds y corre los E2E de Playwright contra el de test. **Necesita un Supabase local** con seed y fixture (ver "Cómo probar"); sin Docker, corre en la CI |
 | `npm run lint` | ESLint. Tiene que quedar en 0 errores; los avisos los atacan S13–S15 |
@@ -114,7 +115,8 @@ comentario de sección**, nunca solo por número de línea.
   prohíbe.
 - **La CSP de producción (S22)** solo deja cargar scripts propios (sin `eval`, `new Function` ni JS en línea), estilos
   propios o en línea y los de Google Fonts, imágenes propias, `data:`, `blob:` y de Supabase, y conexiones al propio
-  origen y a Supabase. Un recurso de otro dominio no carga: si de verdad hace falta, va en `vercel.json` y en
+  origen y a Supabase; desde S71 también el script y el iframe de Cloudflare Turnstile (`https://challenges.cloudflare.com`,
+  el CAPTCHA del login, que solo se pide con `VITE_TURNSTILE_SITE_KEY`). Un recurso de otro dominio no carga: si de verdad hace falta, va en `vercel.json` y en
   `scripts/cabeceras-vercel.test.js` (ver `docs/despliegue.md`).
 - **Descargas (S39):** un archivo que se arma en el navegador (.pptx, .xlsx) se descarga con un `<a download>` a un
   `blob:` URL (`descargar` de `ui/exportar-google.js`); la CSP lo permite. Las librerías que lo arman (`pptxgenjs`,
@@ -369,7 +371,11 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   (con las cabeceras de producción, CSP incluida).
 - **La CSP (S22):** `pruebas/s22-csp.spec.mjs` no usa el puente. Levanta su propio `vite preview` del build de
   producción (`dist/`) con la CSP en modo enforce y recorre la app con clics, mirando el evento
-  `securitypolicyviolation`.
+  `securitypolicyviolation`. Desde S71 pasa también con un `dist/` armado con `VITE_TURNSTILE_SITE_KEY` (usa el
+  Turnstile falso `simularTurnstile` de `radar.mjs`). `pruebas/s71-captcha-login.spec.mjs` prueba los dos modos: sin
+  la clave (el `dist/` de la CI: sin Cloudflare en el build ni en la CSP), y con la clave de prueba de Cloudflare en
+  un build propio que arma en una carpeta temporal. El Supabase local no tiene el CAPTCHA encendido: se prueba que el
+  token viaja, no que Auth lo exija.
 - Para saltarte la intro de ~5 s: en la consola del navegador, `localStorage.setItem('radar_intro_modo','nunca')`.
 - Tests automáticos: `npm test`, con Playwright sobre Chromium headless. Primero arma `dist/` y `dist-test/`;
   después Playwright levanta `vite preview --mode test` (que sirve `dist-test/`) en `$CONDUCTOR_PORT+1`, o en un

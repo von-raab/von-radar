@@ -19,11 +19,18 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 - **CSP (S22):**
 
   ```
-  default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co;
   connect-src 'self' https://fxnohhtyhchxvjhpedzd.supabase.co wss://fxnohhtyhchxvjhpedzd.supabase.co;
+  frame-src https://challenges.cloudflare.com;
   frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
   ```
+
+  - **S71:** `https://challenges.cloudflare.com` en `script-src` y `frame-src` es Cloudflare Turnstile, el CAPTCHA del
+    login (lo que pide su doc; `connect-src` no hace falta). `vercel.json` no puede depender de una variable de
+    build, así que en Vercel ese permiso está siempre; el script solo se pide si el build trae
+    `VITE_TURNSTILE_SITE_KEY` (paso 6). `npm run preview` y los E2E lo sacan de la CSP cuando el build no la trae.
 
   - En **`von-radar.vercel.app` y en cualquier dominio propio** va como `Content-Security-Policy` (enforce): lo que no
     esté permitido, no se carga. Desde S70 es la regla por defecto: un dominio nuevo no necesita tocar `vercel.json`.
@@ -60,6 +67,7 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 | 4a | Protección de `main` | quien administra GitHub (cuenta `von-raab`) | pendiente: necesita GitHub Pro |
 | 4b | Dependabot (alertas y arreglos) | quien administra GitHub | pendiente |
 | 4c | Secret scanning | quien administra GitHub | pendiente: no disponible en el plan actual |
+| 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | apagado: el repo lo deja listo |
 
 ### 1. Vercel → variables de entorno
 
@@ -68,6 +76,8 @@ En Vercel → el proyecto `von-radar` → **Settings → Environment Variables**
 - [ ] `VITE_SUPABASE_URL` = `https://fxnohhtyhchxvjhpedzd.supabase.co`, marcada para **Production** y **Preview**.
 - [ ] `VITE_SUPABASE_PUBLISHABLE_KEY` = la publishable key del proyecto (Supabase → **Settings → API Keys →
   Publishable key**, empieza con `sb_publishable_`), para **Production** y **Preview**.
+- [ ] `VITE_TURNSTILE_SITE_KEY`: **solo al activar el CAPTCHA** (paso 6). Es la clave *del sitio* de Turnstile
+  (pública por diseño); la *secreta* va en Supabase, nunca acá.
 - [ ] **Ninguna otra variable.** Borra cualquier `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
   `SUPABASE_JWT_SECRET`, `POSTGRES_*` o parecida: todo lo que llega al build puede terminar en el navegador. Si en
   **Settings → Integrations** está la integración de Supabase del Marketplace, desconéctala: carga esas claves sola.
@@ -202,6 +212,39 @@ Los workflows programados (Supabase sin pausas, respaldo cifrado, vigilancia de 
 por etiqueta, con los secretos que hay que crear y cómo correrlos a mano: `docs/operacion.md`. Ojo con el paso 3b:
 mientras producción siga detrás de la protección de Vercel, la vigilancia necesita un **Protection Bypass for
 Automation** (`VERCEL_BYPASS`); al abrir producción, revócalo y borra ese secreto.
+
+### 6. Activar el CAPTCHA (S71)
+
+El login solo tiene el límite de intentos por IP de Supabase (30 cada 5 min); el CAPTCHA (Cloudflare Turnstile) frena
+los intentos masivos. **No cambia la política de claves** (6 o más, sin reglas). Mientras el build no traiga
+`VITE_TURNSTILE_SITE_KEY`, el Radar no carga nada de Cloudflare y el login es el de siempre. Con la clave, la pantalla
+de entrar y "Cambiar mi contraseña" (que verifica la actual volviendo a entrar) muestran el widget y mandan su token
+a Supabase Auth.
+
+**El orden importa:** primero la clave del sitio en Vercel (el widget aparece y el token viaja, aunque Supabase
+todavía no lo pida); recién después el CAPTCHA en Supabase. Al revés, nadie puede entrar hasta el próximo deploy.
+
+1. [ ] **Cloudflare** → Turnstile → **Add widget**: nombre `Radar Von-Raab`, hostnames `von-radar.vercel.app` (y el
+   dominio propio, si lo hay), modo **Managed**. Copia la **Site Key** y la **Secret Key**.
+2. [ ] **Vercel** → Settings → Environment Variables: `VITE_TURNSTILE_SITE_KEY` = la Site Key, para **Production**
+   (y **Preview** solo si el hostname de los previews está en el widget; si no, el widget de los previews falla con
+   el error 110200). **Redeploy** de producción.
+3. [ ] Abre producción en una ventana privada: debajo de la contraseña aparece la verificación, y se entra igual que
+   antes. Si dice "No se pudo cargar la verificación. Recarga la página.", revisa la consola (CSP, hostname del
+   widget) antes de seguir.
+4. [ ] **Supabase** → Authentication → **Attack Protection** (Bot and Abuse Protection) → **Enable CAPTCHA
+   protection**: proveedor **Turnstile by Cloudflare**, la **Secret Key** del paso 1. Save.
+5. [ ] Prueba otra vez en una ventana privada: entrar, y Más → "Cambiar mi contraseña" con una actual equivocada (debe
+   decir "La contraseña actual no es esa.", no un error de verificación).
+
+**Lo que deja de andar con el CAPTCHA encendido:** todo login que no pase por el widget. Eso incluye la **vigilancia
+de producción** (`vigilancia-produccion.yml`): es un robot que entra por la pantalla (Turnstile puede frenarlo) y
+`scripts/vigia.js errores` entra por la API sin token, así que la vigía queda en rojo. Supabase no tiene una forma de
+eximir a un usuario del CAPTCHA. Decide antes de activarlo: aceptar que la vigía falle en el login (y desactivar su
+cron en Actions) o dejar el CAPTCHA apagado. La recuperación de claves no cambia (la hace un admin desde Usuarios,
+con la función `admin-usuarios`, que no pasa por el CAPTCHA), ni el refresco de sesiones.
+
+**Para apagarlo:** primero Supabase (paso 4, desactivar), después borrar la variable de Vercel y redeploy.
 
 ### Pendiente de S22a
 
