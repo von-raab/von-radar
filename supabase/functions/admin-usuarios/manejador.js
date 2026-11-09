@@ -68,10 +68,15 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
       return m;
     };
     // Bajar o borrar a un admin solo si queda otro.
+    const SIN_ADMIN = 'Tiene que quedar al menos un admin.';
     const quedaOtroAdmin = async (m) => {
-      if (m.rol === 'admin' && (await repo.contarAdmins()) <= 1) falla(400, 'Tiene que quedar al menos un admin.');
+      if (m.rol === 'admin' && (await repo.contarAdmins()) <= 1) falla(400, SIN_ADMIN);
     };
-    const sinError = (r, mensaje) => { if (r?.error) falla(500, mensaje); };
+    // S64: la base también lo exige (trigger de miembros, SQLSTATE VR001; cubre dos admins que se bajan a la vez).
+    const sinError = (r, mensaje) => {
+      if (r?.error?.code === 'VR001') falla(400, SIN_ADMIN);
+      if (r?.error) falla(500, mensaje);
+    };
 
     switch (accion) {
       case 'listar': {
@@ -119,7 +124,9 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         const m = await objetivo();
         if (m.user_id === usuario.id) falla(400, 'No puedes eliminar tu propia cuenta. Pídeselo a otro admin.');
         await quedaOtroAdmin(m);
-        // Primero la cuenta (si falla, no cambió nada); después la fila de miembros.
+        // A un admin primero se le quita el rol: si la base lo frena (era el último), no se borró nada.
+        if (m.rol === 'admin') sinError(await repo.cambiarRol(m.email, 'equipo'), 'No se pudo eliminar. Vuelve a intentar.');
+        // Primero la cuenta (si falla, no cambió nada más); después la fila de miembros.
         if (m.user_id) sinError(await repo.borrarCuenta(m.user_id), 'No se pudo eliminar la cuenta. Vuelve a intentar.');
         sinError(await repo.borrarMiembro(m.email), 'Se borró la cuenta, pero no su fila de miembros. Vuelve a intentar.');
         return responder(200, { ok: true });
