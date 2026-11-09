@@ -34,3 +34,25 @@
 - [ ] Unitarios (`guardado`, `personas`, `reporte-final`) que fallan antes y pasan después; pgTAP de la RPC.
 - [ ] E2E de H4 y H6. Los E2E de S54, S57 y Scouting siguen en verde.
 - [ ] La evidencia de HECHO es `pruebas/s63-*.spec.mjs` en `main`. CI en verde. `CLAUDE.md` al día.
+
+## Notas de ejecución
+- **H-bug 4 y 20 (`scGuardarActual`):** un solo cambio: `scCambios()` se lee al llamar (antes de cualquier `await`) y
+  el guardado se encadena tras `scEnCurso`, leyendo `x.version` adentro. Así cada guardado espera al anterior y la
+  pantalla de otra propuesta abierta mientras tanto no se guarda en la anterior. Un commit para los dos: es la misma
+  función. E2E en `pruebas/s63-scouting-guardado.spec.mjs` (en A: Scouting es igual en A y B y el arreglo no
+  depende del diseño), con `page.route` demorando el PATCH (H4) y el POST (H20) 2 s.
+- **H-bug 11:** el `delete` va antes de la condición en `crearIndicador.seguir` (`crearGuardado` no existe; el
+  slice se refiere a esa función). Test unitario en `ui/guardado.test.js`.
+- **H-bug 5:** `fundirPersonas` deja todas las piezas, ordenadas por impresiones. Ninguna vista corta a 8: la ficha
+  ya mostraba todas las piezas de un creador sin fundir, y ahora pasa lo mismo con los fundidos. El importador, que
+  también usa `agruparPersonas`, ahora carga todas las piezas de un fundido (antes podía perder las que pasaban de 8).
+- **H-bug 15:** `fundirPersonas(g, erTope)` y `agruparPersonas(plantillas, erTope)` con 0.25 por defecto (el
+  importador no tiene `CFG` y sigue con ese). `estado.js` arma `P` después de `CFG` y le pasa `CFG.er_tope`; además
+  `recalcER` (lo llama Ajustes al cambiar la configuración) recalcula `er_dudoso` de las fundidas con sus plantillas
+  de `D.personas` (`erDudosoDe`), para que el cambio aplique sin recargar.
+- **H-bug 6:** la RPC agrupa por `private.clave_usuario(usuario, id)` (normU0, o `#id` sin usuario) sobre todas las
+  personas con esa clave; la base de la fusión es la medida con más seguidores (desempate por id), igual que
+  `fundirPersonas`: su usuario se muestra y su fila manda el estado y las piezas por formato; activado = alguna;
+  piezas, impresiones y EMV se suman; fundido, los seguidores son la suma de sus cuentas y las redes, las de sus
+  cuentas. `entradaPublica` hace lo mismo con lo que llegue (por si una respuesta trae al mismo usuario dos veces).
+- No pude correr los E2E ni pgTAP localmente (sin Docker): corren en la CI.

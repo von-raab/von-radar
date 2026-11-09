@@ -49,16 +49,21 @@ let scEnCurso = null;
 const scGuardarActual = () => {
   const x = SC_ACTUAL;
   if (!x || x._conflicto) return Promise.resolve({ ok: true, valor: null });
-  scEnCurso = (async () => {
+  // S63: lo de la pantalla se toma ahora, antes de esperar nada: mientras se crea o se guarda lo anterior la
+  // persona puede abrir otra propuesta, y esa pantalla no es de esta (H-bug 20).
+  const c = scCambios();
+  // Los guardados van en fila: cada uno espera al anterior y usa la versión que ese dejó. Si salieran a la vez,
+  // con red lenta el segundo llevaría la versión vieja y la base diría "Alguien más editó" sin que nadie lo hiciera
+  // (H-bug 4).
+  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
     if (x._creando) await x._creando;           // recién guardada: primero tiene que existir
     if (!x.id || x._conflicto) return { ok: true, valor: null };
-    const c = scCambios();
     if (scIgualA(x, c)) return { ok: true, valor: x };
     const r = await guardando(guardarPropuesta(x.id, x.version, c), 'la propuesta');
     if (r.ok) Object.assign(x, r.valor);
     else if (r.error?.tipo === 'conflicto') { x._conflicto = true; scAvisoConflicto(x); }
     return r;
-  })();
+  });
   return scEnCurso;
 };
 const scAutoguardado = conPausa(scGuardarActual, 1000);

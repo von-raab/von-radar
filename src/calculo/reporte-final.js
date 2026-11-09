@@ -16,6 +16,7 @@
 //     calculo/exportar-reporte.js para Excel, Google Sheets y Google Slides.
 import { cifrasCampana, estadoDe, ESTADO_LBL, medidosDe } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
+import { normU0 } from './personas.js';
 
 /**
  * Una pieza de la campaña, igual venga de la memoria del Radar (p.top_posts) o de la RPC pública.
@@ -228,6 +229,35 @@ export const docReporte = r => {
 export const tituloArchivo = (nombre, hoy) => `Reporte final ${String(nombre || 'campaña').trim()} ${hoy}`;
 
 /**
+ * S63 (H-bug 6): los creadores de la RPC con el mismo usuario (normU0, el criterio de fundirPersonas) son una sola
+ * persona para el Radar, que la funde al cargar. Desde S63 la RPC ya los manda juntos; esto es por si llega una
+ * respuesta de antes. La base es la de más seguidores (su usuario, su estado, sus piezas por formato); activado si
+ * alguna, piezas, impresiones, EMV y seguidores se suman y las redes se juntan, como en fundirPersonas.
+ * @param {CreadorReporte[]} filas
+ * @returns {{creadores: CreadorReporte[], idDe: Map<string, string>}} idDe: el id de cada fila → el de su creador
+ */
+const fundirCreadores = filas => {
+  const grupos = new Map();
+  for (const f of filas) {
+    const clave = normU0(f.p.u) || '#' + f.p.id;
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push(f);
+  }
+  /** @type {Map<string, string>} */
+  const idDe = new Map();
+  const creadores = [...grupos.values()].map(g => {
+    if (g.length === 1) return g[0];
+    const or = [...g].sort((a, b) => (num(b.p.seg) ?? 0) - (num(a.p.seg) ?? 0));
+    const base = or[0];
+    or.forEach(f => idDe.set(String(f.p.id), String(base.p.id)));
+    const h = { ...base.h, act: Math.max(...or.map(f => f.h.act || 0)) };
+    for (const k of ['pub', 'imp', 'emv']) h[k] = or.reduce((a, f) => a + (f.h[k] || 0), 0);
+    return { p: { ...base.p, seg: suma(or.map(f => f.p.seg)), redes: [...new Set(or.flatMap(f => lista(f.p.redes)))] }, h };
+  }).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
+  return { creadores, idDe };
+};
+
+/**
  * Lo que devuelve la RPC pública reporte_publico → la entrada de reporteFinal. La RPC no manda ids de la base:
  * cada creador lleva un número (`n`) y cada pieza el número de su creador (o null si no es de la campaña).
  * @param {any} d
@@ -235,7 +265,7 @@ export const tituloArchivo = (nombre, hoy) => `Reporte final ${String(nombre || 
  */
 export const entradaPublica = d => {
   const c = d?.campana || {};
-  const creadores = (Array.isArray(d?.creadores) ? d.creadores : []).map(x => {
+  const filas = (Array.isArray(d?.creadores) ? d.creadores : []).map(x => {
     const extra = {
       ...(x.estado != null ? { estado: x.estado } : {}),
       ...(x.piezas_por_formato && typeof x.piezas_por_formato === 'object' ? { piezas_por_formato: x.piezas_por_formato } : {}),
@@ -243,9 +273,10 @@ export const entradaPublica = d => {
     // igual que histDe del adaptador (datos/adaptador.js)
     const h = { ...extra, act: x.activado ? 1 : 0, pub: num(x.piezas) ?? 0, imp: num(x.impresiones) ?? 0, emv: num(x.emv) ?? 0 };
     return { p: { id: 'c' + x.n, u: x.usuario ?? '', seg: num(x.seg), redes: lista(x.redes) }, h };
-  }).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
+  });
+  const { creadores, idDe } = fundirCreadores(filas);
   const piezas = (Array.isArray(d?.piezas) ? d.piezas : []).map((x, i) => ({
-    persona_id: x.n != null ? 'c' + x.n : 'x' + i, u: x.usuario ?? null, red: x.red ?? null, tipo: x.tipo ?? null,
+    persona_id: x.n != null ? idDe.get('c' + x.n) ?? 'c' + x.n : 'x' + i, u: x.usuario ?? null, red: x.red ?? null, tipo: x.tipo ?? null,
     fecha: x.fecha ?? null, link: x.link ?? null, impresiones: num(x.impresiones), alcance: num(x.alcance), er: num(x.er),
     emv: num(x.emv), origen: x.origen ?? null,
   }));

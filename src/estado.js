@@ -21,7 +21,7 @@ import { crearCampanas } from './datos/trabajo.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
 import { hoyISO } from './ui/fechas.js';
-import { agruparPersonas, TIER } from './calculo/personas.js';
+import { agruparPersonas, erDudosoDe, TIER } from './calculo/personas.js';
 import { erOkDe } from './calculo/engagement.js';
 // fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
 import { fitER as fitERde } from './calculo/estadistica.js';
@@ -68,14 +68,14 @@ export const configGuardar = (cambios, que = 'la configuración') => {
    Las plantillas de un mismo usuario se juntan al cargar (agruparPersonas, en
    calculo/personas.js) antes de que el resto del código las vea. */
 const agrupar = personas => {
-  const out = agruparPersonas(personas);
+  // Con el tope de engagement del equipo (S63): una fundida con una pieza viral queda "a revisar" con el de CFG.
+  const out = agruparPersonas(personas, CFG.er_tope);
   M.n_personas = out.length;
   M.n_cuentas = out.reduce((a, p) => a + p.cuentas.length, 0);
   M.n_medidos = out.filter(p => !p.sc).length;
   M.n_scouting = out.filter(p => p.sc).length;
   return out;
 };
-export const P = agrupar(D.personas);
 // Sin datos de audiencia devuelve null (la carta muestra "—"); 0 solo cuando hay países y Chile no está.
 const pctPais = (p,iso) => { if (!(p.paises||[]).length) return null;
   const h = p.paises.find(x => x && x[0] === iso); return h ? (h[1]||0) : 0; };
@@ -109,6 +109,8 @@ const cfgDe = guardado => {
   return c;
 };
 export let CFG = cfgDe(CONF.cfg);
+// Las personas se arman después de CFG: la fusión usa su er_tope (S63).
+export const P = agrupar(D.personas);
 // Solo un admin persiste la corrección; un miembro `equipo` no puede escribir config_equipo y el intento solo
 // ensuciaría la consola.
 if (esAdmin() && Object.keys(CFG_DEF).some(k => CONF.cfg?.[k] !== undefined && !cfgEnRango(k, CONF.cfg[k])))
@@ -118,7 +120,17 @@ if (esAdmin() && Object.keys(CFG_DEF).some(k => CONF.cfg?.[k] !== undefined && !
 export const cfgRestablecer = () => { CFG = Object.assign({}, CFG_DEF); };
 export const cfgVolverAGuardada = () => { CFG = cfgDe(CONF.cfg); };
 // La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
-export const recalcER = () => P.forEach(p => { p.erOk = erOkDe(p, CFG); });
+// S63: si un admin cambia el tope, las fundidas vuelven a decidir si quedan "a revisar" con sus plantillas (D.personas).
+export const recalcER = () => {
+  const crudas = new Map((D.personas || []).map(x => [x.id, x]));
+  P.forEach(p => {
+    if (p.fundida > 1 && Array.isArray(p.ids)) {
+      const g = p.ids.map(id => crudas.get(id));
+      if (g.every(Boolean)) p.er_dudoso = erDudosoDe(g, CFG.er_tope);
+    }
+    p.erOk = erOkDe(p, CFG);
+  });
+};
 // Los perfiles de scouting vienen sin los campos vacíos para que el archivo no pese de más:
 // acá se rellenan una sola vez, y el resto del código no se entera.
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],

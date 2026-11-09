@@ -65,12 +65,28 @@ export const rangoTramo = t => t === 'Celebrity' ? {desde: 1e6, hasta: null}
    misma regla que ya usaba la plantilla— y engagement, likes, comentarios y audiencia
    se ponderan por seguidores. Si una de las dos está medida y la otra es solo ficha,
    manda la medida: la ficha aporta contacto y seguidores, no métricas declaradas. */
+/** El tope de engagement confiable de siempre (`CFG.er_tope` antes de que un admin lo cambie). */
+const ER_TOPE_DEF = 0.25;
+
+/**
+ * Si la persona fundida queda "a revisar": alguna de sus plantillas (las medidas, si hay; si no, todas) trae un
+ * engagement sobre el tope de confiabilidad (una pieza viral). El promedio no la vuelve confiable.
+ * @param {Persona[]} g las plantillas de la persona
+ * @param {number} [erTope] el tope (`CFG.er_tope`)
+ * @returns {0 | 1}
+ */
+export const erDudosoDe = (g, erTope = ER_TOPE_DEF) => {
+  const med = g.filter(x => !x.sc);
+  return (med.length ? med : g).some(x => x.er != null && x.er > erTope) ? 1 : 0;
+};
+
 /**
  * Junta en una persona las plantillas de un mismo usuario. No modifica las que recibe.
  * @param {Persona[]} g dos o más plantillas del mismo usuario
+ * @param {number} [erTope] el tope de engagement confiable (`CFG.er_tope`, S63)
  * @returns {Persona}
  */
-export function fundirPersonas(g) {
+export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
   // La plantilla base es la medida con más seguidores: su id y su foto mandan.
   const or = [...g].sort((a, b) => ((a.sc ? 1 : 0) - (b.sc ? 1 : 0)) || ((b.seg || 0) - (a.seg || 0)));
   const base = or[0];
@@ -102,9 +118,7 @@ export function fundirPersonas(g) {
   // Los seguidores de las cuentas de donde salen likes y comentarios (sin las fichas de scouting):
   // la base de Eng/100 cuando no hay engagement (calculo/plantilla.js). `seg` suma todas.
   p.seg_med = fu.filter(x => x.likes != null || x.coms != null).reduce((a, x) => a + (x.seg || 0), 0) || null;
-  // Si alguna de las plantillas traía un engagement sobre el tope de confiabilidad (una pieza
-  // viral), la persona fusionada queda marcada "a revisar": el promedio no la vuelve confiable.
-  p.er_dudoso = fu.some(x => x.er != null && x.er > 0.25) ? 1 : 0;
+  p.er_dudoso = erDudosoDe(or, erTope);
 
   const ed = [0,0,0,0,0,0]; let we = 0;
   fu.forEach(x => { const a = x.edades, ww = x.seg || 0;
@@ -148,8 +162,10 @@ export function fundirPersonas(g) {
     mm.set(b.marca, e); }));
   p.marcas = [...mm.values()].sort((a, b) => (b.emv || 0) - (a.emv || 0));
   p.clientes = [...new Set(or.flatMap(x => x.clientes || []))];
+  // Todas las piezas, sin cortar (S63): las registradas en el Radar (`origen: 'radar'`) llegan sin impresiones y un
+  // corte acá las botaba, y la campaña, Clientes y el reporte final contaban menos. Quien muestra, corta.
   p.top_posts = or.flatMap(x => x.top_posts || [])
-    .sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0)).slice(0, 8);
+    .sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0));
 
   p.contacto = Object.assign({}, ...[...or].reverse().map(x => x.contacto || {}));
   ['nom','ini','comuna','fee','labels','d_seg','d_er'].forEach(k => {
@@ -162,14 +178,15 @@ export function fundirPersonas(g) {
  * (por normU0 del usuario, o por '#'+id si no tiene), en el orden de la primera aparición. Es la
  * única versión: la usan estado.js para armar `P` y el importador para repartir las filas.
  * @param {Persona[]} plantillas `personas` del JSON
+ * @param {number} [erTope] el tope de engagement confiable (`CFG.er_tope`), para `er_dudoso` de las fundidas
  * @returns {Persona[]} una por usuario
  */
-export const agruparPersonas = plantillas => {
+export const agruparPersonas = (plantillas, erTope = ER_TOPE_DEF) => {
   const grupos = new Map();
   for (const p of plantillas) {
     const clave = normU0(p.u) || ('#' + p.id);
     if (!grupos.has(clave)) grupos.set(clave, []);
     grupos.get(clave).push(p);
   }
-  return [...grupos.values()].map(g => (g.length === 1 ? g[0] : fundirPersonas(g)));
+  return [...grupos.values()].map(g => (g.length === 1 ? g[0] : fundirPersonas(g, erTope)));
 };

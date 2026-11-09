@@ -1,7 +1,8 @@
 // Personas: tramos y la fusión de plantillas de una misma persona. Las personas de acá son
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
-import { normU0, tramoDe, rangoTramo, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas } from './personas.js';
+import { normU0, tramoDe, rangoTramo, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
+  erDudosoDe } from './personas.js';
 
 describe('normU0', () => {
   test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
@@ -161,6 +162,27 @@ describe('fundirPersonas', () => {
     expect(p.invitada).toBe(1);
   });
 
+  test('S63 (H-bug 5): no corta las piezas; las del Radar (`origen: radar`, sin impresiones) no se pierden', () => {
+    const delExport = n => Array.from({ length: n }, (_, i) => ({ impresiones: 1000 + i, cid: 'k1' }));
+    const delRadar = [{ origen: 'radar', cid: 'k1', link: 'https://ejemplo.cl/p/1' },
+      { origen: 'radar', cid: 'k1', link: 'https://ejemplo.cl/p/2' }];
+    const p = fundirPersonas([{ ...insta(), top_posts: delExport(6) }, { ...tiktok(), top_posts: [...delExport(5), ...delRadar] }]);
+    expect(p.top_posts).toHaveLength(13);
+    expect(p.top_posts.filter(t => t.origen === 'radar')).toHaveLength(2);
+    // siguen ordenadas por impresiones: las del Radar, sin impresiones, al final
+    expect(p.top_posts[0].impresiones).toBe(1005);
+    expect(p.top_posts.slice(-2).every(t => t.origen === 'radar')).toBe(true);
+  });
+
+  test('S63 (H-bug 15): el tope de engagement dudoso es el que llega por parámetro (CFG.er_tope)', () => {
+    const viral = () => [insta(), { ...tiktok(), er: 0.3 }];
+    expect(fundirPersonas(viral(), 0.5).er_dudoso).toBe(0);
+    expect(fundirPersonas(viral(), 0.2).er_dudoso).toBe(1);
+    expect(fundirPersonas([insta(), { ...tiktok(), er: 0.22 }], 0.2).er_dudoso).toBe(1);
+    // sin tope, el de siempre: 25 %
+    expect(fundirPersonas(viral()).er_dudoso).toBe(1);
+  });
+
   test('no toca las plantillas que recibe', () => {
     const a = insta(), b = tiktok();
     fundirPersonas([a, b]);
@@ -187,8 +209,22 @@ describe('agruparPersonas', () => {
   test('el orden es el de la primera aparición de cada usuario', () => {
     expect(agruparPersonas([sola, tiktok(), insta()]).map(p => p.id)).toEqual(['c1', 'a1']);
   });
+  test('S63: le pasa el tope de engagement a la fusión', () => {
+    const [p] = agruparPersonas([insta(), { ...tiktok(), er: 0.3 }], 0.5);
+    expect(p.er_dudoso).toBe(0);
+    expect(agruparPersonas([insta(), { ...tiktok(), er: 0.3 }], 0.2)[0].er_dudoso).toBe(1);
+  });
   test('sin usuario no se juntan: cada plantilla es su propia persona, por su id', () => {
     expect(agruparPersonas([sinUsuario1, sinUsuario2])).toEqual([sinUsuario1, sinUsuario2]);
+  });
+});
+
+describe('erDudosoDe', () => {
+  test('S63: con alguna plantilla medida sobre el tope, a revisar; las fichas de scouting no cuentan si hay medidas', () => {
+    expect(erDudosoDe([insta(), { ...tiktok(), er: 0.3 }], 0.25)).toBe(1);
+    expect(erDudosoDe([insta(), { ...tiktok(), er: 0.3 }], 0.35)).toBe(0);
+    expect(erDudosoDe([insta(), { ...tiktok(), sc: 1, er: 0.9 }], 0.25)).toBe(0);
+    expect(erDudosoDe([{ ...insta(), sc: 1, er: 0.9 }, { ...tiktok(), sc: 1 }], 0.25)).toBe(1);
   });
 });
 
