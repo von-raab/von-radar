@@ -201,6 +201,16 @@ comentario de sección**, nunca solo por número de línea.
     Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona", fijo, con el botón `.aviso-accion` "Actualizar". Lo puro en
     `calculo/vivo.js`. `campana_creadores` y `campana_pasos` suman `updated_by` (firmado por la base). E2E:
     `pruebas/s47-cambios-en-vivo.spec.mjs` (la CI levanta Realtime en el Supabase local).
+  - **Lo propio no se pisa (S62):** cada guardado de `datos/trabajo.js` (y `configGuardar`) pide de vuelta sus filas
+    con las columnas de la carga (`COLUMNAS_CARGA`) y las junta con las de memoria (`anotarFilas` de `memoria.js`,
+    `fundirFilas` de `calculo/vivo.js`); así un rearmado por un cambio ajeno no deshace ediciones, altas, personalidad,
+    audiencia ni la configuración, y la copia local se pone al día (`avisoFilas`). Una función que guarde algo nuevo
+    en la base hace lo mismo (`alDia`). `refrescar` (`arranque.js`) vuelve a aplicar lo guardado mientras cargaba
+    (`empezarCarga`/`terminarCarga`) y le pasa al Radar una función que arma los datos después de esperar los
+    guardados. Una carga completa saca las campañas y propuestas que la base ya no trae (`fundirPorId`), salvo las
+    sin id, la propuesta abierta y las campañas guardándose. `CFG_DEF` se rearma con cada carga; "hoy" es `hoyISO()`
+    al momento (ya no hay `HOY`). Un UPDATE sin `updated_by` es ajeno y el aviso dice "El cliente" (propuestas) o
+    "Alguien" (`quienCambio`). E2E: `pruebas/s62-vivo-sin-pisar.spec.mjs`.
   - **Panel por cliente en B (S58):** `#navClientes` ("Clientes", en la barra lateral solo en B; en A `hidden` y
     `irA('clientes')` manda al Home) y en la paleta. `#vClientes` lo pinta `vistas/clientes.js` (carga aparte, clave
     `clientes` en `cargadores.js`): la lista de clientes del período y, al abrir uno, seis cifras con el cambio frente

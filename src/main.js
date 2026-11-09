@@ -227,10 +227,12 @@ document.addEventListener('radar:diseno', repintarVista);
 // vuelve a pintar igual que al cambiar A ↔ B, sin perder el lugar. `radar:datos` avisa que ya están al día.
 // S47: los cambios en vivo de otra persona (solo en B) pasan por el mismo camino, sin contar la vista como abierta
 // y, si hay un campo de esa campaña en foco, sin repintar (vistas/vivo.js).
+// `nuevos` puede ser una función que los arma (S62): se llama recién después de esperar lo que se está guardando,
+// que deja sus filas al día (datos/memoria.js, anotarFilas).
 const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } = {}) => {
   await guardadosPendientes();
   const abierta = scActual();
-  reemplazarDatos(nuevos, new Set(abierta ? [abierta] : []));
+  reemplazarDatos(typeof nuevos === 'function' ? nuevos() : nuevos, new Set(abierta ? [abierta] : []));
   P.forEach(aplicarEdit);
   scFundir();
   // S46: los cachés de Audiencia solo existen si ya se abrió; los de Estadística se botan solos (versionP).

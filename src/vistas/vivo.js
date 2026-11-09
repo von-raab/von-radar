@@ -12,13 +12,14 @@
 import { esB } from '../ui/version.js';
 import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
-import { filasActuales } from '../datos/memoria.js';
+import { filasActuales, avisoFilas } from '../datos/memoria.js';
+import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
-import { esAjeno, aplicarCambio, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect,
+import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
   autorDe, campanaDe } from '../calculo/vivo.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
@@ -77,7 +78,7 @@ const nombres = {
   campana: id => enFilas('campanas', id) || todasCampanas().find(c => String(c.id) === String(id))?.nombre || null,
   propuesta: id => scPropuestas().find(x => String(x.id) === String(id))?.nombre || null,
 };
-const quien = id => nombreDeMiembro(equipo, id);
+const quien = cambio => quienCambio(cambio, equipo);
 
 /* ---------- aplicar ---------- */
 // Con un campo en foco (escribiendo en un buscador, eligiendo en un select…) no se repinta: se pierde lo que se
@@ -94,6 +95,9 @@ const alSalirDelCampo = () => setTimeout(() => {
   rearmar(true);
 }, 0);
 const rearmar = async repintar => {
+  // S62: primero lo propio que se está guardando, que deja sus filas al día (datos/trabajo.js): si se rearmara antes,
+  // lo recién editado volvería al valor viejo.
+  await guardadosPendientes();
   const filas = filasActuales();
   if (!filas) return;
   const ahora = repintar && !escribiendo();
@@ -138,14 +142,14 @@ const alCambio = cambio => {
   }
   if (!filas) return;
   const ajeno = esAjeno(cambio, YO.id, filas[cambio.tabla]);
-  const texto = ajeno ? textoAviso(cambio, quien(autorDe(cambio.nueva)), nombres) : '';
+  const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
   filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]));
   if (ajeno) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
-const encolar = (cambio, texto = textoAviso(cambio, quien(autorDe(cambio.nueva)), nombres)) => {
+const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => {
   // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
-  const autor = autorDe(cambio.nueva);
+  const autor = autorDe(cambio.nueva, cambio.tipo);
   if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
   lote.push({ cambio, texto });
   HISTORIAL.push(texto);
@@ -214,6 +218,8 @@ export const vivoPendiente = () => hayPisada;
  */
 export const montarVivo = aplicarDatos => {
   aplicar = aplicarDatos;
+  // S62: un guardado propio dejó las filas al día; la copia local también (solo B la tiene).
+  avisoFilas(() => { if (esB()) guardarCopiaPronto(); });
   document.addEventListener('radar:diseno', sincronizarVivo);
   document.addEventListener('focusout', alSalirDelCampo);
   window.addEventListener('pagehide', parar);

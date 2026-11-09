@@ -1,6 +1,7 @@
 // Dónde quedan los datos ya cargados (S18) hasta que estado.js los toma. arranque.js los deja acá con
 // fijarDatos() y recién después importa el Radar (main.js → estado.js), que los lee con datosCargados()
 // al armar D, M, B y P. Este módulo no importa supabase-js ni nada de la página.
+import { fundirFilas } from '../calculo/vivo.js';
 
 /** @type {{meta: any, personas: any[], trabajo?: any, config?: any} | null} */
 let DATOS = null;
@@ -30,14 +31,16 @@ export const prepararSalida = () => Promise.resolve().then(() => antes()).catch(
 // S45 (solo en B): el Radar pudo abrir con la copia local de la última carga. Cuando llega la carga real,
 // arranque.js se la pasa con actualizarDatos() y el Radar (main.js, que se anotó con alActualizarDatos)
 // reemplaza lo que tiene en memoria y vuelve a pintar la vista. Así arranque.js no importa nada del Radar.
-/** @type {((datos: any) => unknown) | null} */
+// `datos` puede ser una función que los arma (S62): el Radar la llama después de esperar lo que se esté guardando.
+/** @typedef {{meta: any, personas: any[], trabajo?: any, config?: any}} Datos */
+/** @type {((datos: Datos | (() => Datos)) => unknown) | null} */
 let alActualizar = null;
-/** @param {(datos: {meta: any, personas: any[], trabajo?: any, config?: any}) => unknown} f */
+/** @param {(datos: Datos | (() => Datos)) => unknown} f */
 export const alActualizarDatos = f => { alActualizar = f; };
-/** Los datos frescos reemplazan a los de la copia. @param {{meta: any, personas: any[], trabajo?: any, config?: any}} datos */
+/** Los datos frescos reemplazan a los de la copia. @param {Datos | (() => Datos)} datos */
 export const actualizarDatos = async datos => {
   if (alActualizar) await alActualizar(datos);
-  else DATOS = datos;
+  else DATOS = typeof datos === 'function' ? datos() : datos;
 };
 
 // S47 (solo en B): las filas crudas de la última carga (o de la copia local, sin contactos), tal como llegaron de la
@@ -48,3 +51,39 @@ let FILAS = null;
 export const fijarFilas = filas => { FILAS = filas; };
 /** Las filas en memoria, o null si todavía no hay. */
 export const filasActuales = () => FILAS;
+// S62: lo propio que se guarda (datos/trabajo.js, la configuración) vuelve de la base como filas, con las columnas de
+// la carga, y se junta con las de memoria (anotarFilas): los cambios en vivo de otra persona y la vuelta tras un corte
+// rearman el estado desde acá, y así no deshacen lo recién guardado. El Radar (B) se anota con avisoFilas para dejar
+// también la copia local al día; así datos/ no importa nada de las vistas.
+// Si mientras tanto corre una carga completa (la real después de la copia, la relectura al volver), lo que se guarde
+// se anota también en su diario y se vuelve a aplicar sobre las filas que traiga: pudo leer esa tabla antes.
+/** @type {() => unknown} */
+let alCambiarFilas = () => {};
+/** @param {() => unknown} f */
+export const avisoFilas = f => { alCambiarFilas = f; };
+/** @type {Set<[string, any[], string[] | undefined][]>} */
+const DIARIOS = new Set();
+/**
+ * Junta en memoria las filas que devolvió un guardado propio.
+ * @param {string} tabla @param {any[]} filas @param {string[]} [claves] las columnas de la clave (por defecto `id`)
+ */
+export const anotarFilas = (tabla, filas, claves) => {
+  if (!filas?.length) return;
+  DIARIOS.forEach(d => d.push([tabla, filas, claves]));
+  if (!FILAS) return;
+  FILAS[tabla] = fundirFilas(FILAS[tabla], filas, claves);
+  try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
+};
+/** Empieza una carga completa. @returns {[string, any[], string[] | undefined][]} su diario */
+export const empezarCarga = () => { const d = []; DIARIOS.add(d); return d; };
+/**
+ * Termina la carga: lo propio guardado mientras corría vuelve a aplicarse sobre las filas que trajo (solo en las
+ * tablas que trae y sin volver atrás una versión más nueva). Devuelve las mismas filas.
+ * @template {Record<string, any[]>} F @param {[string, any[], string[] | undefined][]} diario @param {F} filas @returns {F}
+ */
+export const terminarCarga = (diario, filas) => {
+  DIARIOS.delete(diario);
+  for (const [tabla, nuevas, claves] of diario)
+    if (Array.isArray(filas[tabla])) /** @type {any} */ (filas)[tabla] = fundirFilas(filas[tabla], nuevas, claves, { noRetroceder: true });
+  return filas;
+};
