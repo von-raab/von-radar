@@ -4,7 +4,7 @@ import { describe, test, expect } from 'vitest';
 import { reconocerLink } from './links.js';
 import {
   candidatosPieza, numeroCifra, leerCsv, filasImportacion, cruzarImportacion, derivadas, totalesPiezas,
-  cifrasConPiezas, filaNueva, CAMPOS_CIFRA, linkGuardado,
+  cifrasConPiezas, filaNueva, CAMPOS_CIFRA, linkGuardado, repartirExistentes,
 } from './piezas.js';
 
 const persona = (id, u, cuentas) => ({ id, u, cuentas: cuentas.map(([red, cu, seg = 1000]) => ({ red, u: cu, seg })) });
@@ -151,5 +151,34 @@ describe('linkGuardado', () => {
     expect(linkGuardado('instagram.com/reel/R1?igsh=1')).toBe('https://www.instagram.com/reel/R1/');
     expect(linkGuardado('https://www.instagram.com/perfil/?utm_source=x')).toBe('https://www.instagram.com/perfil/');
     expect(linkGuardado('nada')).toBeNull();
+  });
+});
+
+describe('repartirExistentes (S61, H-bug 9)', () => {
+  const pedida = (persona_id, link, extra = { origen: 'radar' }) => ({ persona_id, campana_id: 'c-1', red: 'INSTA', tipo: 'post',
+    fecha: '2026-11-09', link, extra });
+  const enBase = (id, persona_id, link, campana_id, extra = {}) => ({ id, persona_id, link, campana_id, extra });
+
+  test('un link que ya existía sin campaña (lo trajo el importador) se asigna a esta campaña, conservando su extra', () => {
+    const r = repartirExistentes([pedida('p-ana', 'https://x/1', { origen: 'radar', id_red: '1' })],
+      [enBase(7, 'p-ana', 'https://x/1', null, { nota: 'del export' })], 'c-1');
+    expect(r).toEqual({
+      asignar: [{ id: 7, cambios: { campana_id: 'c-1', extra: { nota: 'del export', origen: 'radar', id_red: '1' } } }],
+      enOtra: [], yaAqui: 0 });
+  });
+
+  test('uno que ya está en otra campaña no se mueve: se dice en cuál', () => {
+    const r = repartirExistentes([pedida('p-ana', 'https://x/2')], [enBase(8, 'p-ana', 'https://x/2', 'c-otra')], 'c-1');
+    expect(r).toEqual({ asignar: [], enOtra: [{ persona_id: 'p-ana', link: 'https://x/2', campana_id: 'c-otra' }], yaAqui: 0 });
+  });
+
+  test('uno que ya está en esta campaña se cuenta como ya registrado', () => {
+    expect(repartirExistentes([pedida('p-ana', 'https://x/3')], [enBase(9, 'p-ana', 'https://x/3', 'c-1')], 'c-1'))
+      .toEqual({ asignar: [], enOtra: [], yaAqui: 1 });
+  });
+
+  test('el mismo link de otro creador no cuenta: la clave es creador y link', () => {
+    expect(repartirExistentes([pedida('p-ana', 'https://x/4')], [enBase(10, 'p-beto', 'https://x/4', null)], 'c-1'))
+      .toEqual({ asignar: [], enOtra: [], yaAqui: 0 });
   });
 });

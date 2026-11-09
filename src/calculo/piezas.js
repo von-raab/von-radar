@@ -235,6 +235,34 @@ export const cifrasConPiezas = (k, piezas) => {
 };
 
 /**
+ * (S61) Qué hacer con los links que se pidió registrar y que ya existían en `piezas` (mismo creador y link: el
+ * upsert los saltó). Sin campaña (los trajo el importador): se asignan a esta campaña y quedan registrados en el
+ * Radar (su extra, con `origen` e `id_red` de la fila pedida encima). En otra campaña: no se mueven, se dice en cuál.
+ * En esta: ya estaban.
+ * @param {readonly {persona_id: string, link: string, extra?: Record<string, any>}[]} pedidas
+ * @param {readonly {id: number, persona_id: string, link: string, campana_id: string | null, extra?: any}[]} existentes
+ * @param {string} campanaId
+ * @returns {{asignar: {id: number, cambios: {campana_id: string, extra: Record<string, any>}}[],
+ *   enOtra: {persona_id: string, link: string, campana_id: string}[], yaAqui: number}}
+ */
+export const repartirExistentes = (pedidas, existentes, campanaId) => {
+  const clave = (/** @type {{persona_id: string, link: string}} */ f) => `${f.persona_id}\u001f${f.link}`;
+  const porClave = new Map(existentes.map(e => [clave(e), e]));
+  /** @type {ReturnType<typeof repartirExistentes>} */
+  const r = { asignar: [], enOtra: [], yaAqui: 0 };
+  for (const f of pedidas) {
+    const e = porClave.get(clave(f));
+    if (!e) continue;
+    if (e.campana_id == null) {
+      const base = e.extra && typeof e.extra === 'object' && !Array.isArray(e.extra) ? e.extra : {};
+      r.asignar.push({ id: e.id, cambios: { campana_id: campanaId, extra: { ...base, ...(f.extra || {}) } } });
+    } else if (e.campana_id === campanaId) r.yaAqui += 1;
+    else r.enOtra.push({ persona_id: f.persona_id, link: f.link, campana_id: e.campana_id });
+  }
+  return r;
+};
+
+/**
  * La fila de `piezas` que se inserta al registrar un link para un creador de la campaña.
  * @param {LinkPieza} link
  * @param {string} personaId

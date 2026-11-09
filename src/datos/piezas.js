@@ -3,6 +3,7 @@
 // editar y borrar. Las fallas se lanzan como ErrorGuardado (datos/trabajo.js), igual que el resto del trabajo.
 import { supabase } from './cliente.js';
 import { pedir, alMenosUna } from './trabajo.js';
+import { repartirExistentes } from '../calculo/piezas.js';
 
 export const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra';
 
@@ -21,6 +22,48 @@ export const crearPiezas = async filas => {
   return pedir(supabase.from('piezas')
     .upsert(filas, { onConflict: 'persona_id,link', ignoreDuplicates: true })
     .select(COLUMNAS_PIEZA));
+};
+
+/**
+ * Registra en una campaña los links pegados (S61). Crea los que no existían (crearPiezas); de los que ya estaban
+ * (mismo creador y link), a los que no tenían campaña —los trajo el importador— les asigna esta, y de los que son
+ * de otra campaña devuelve cuál, sin moverlos (calculo/piezas.js: repartirExistentes). La asignación solo toca
+ * filas que siguen sin campaña: si otro miembro la asignó entre medio, esa no cambia.
+ * @param {any[]} filas las de calculo/piezas.js: filaNueva, todas de `campanaId`
+ * @param {string} campanaId
+ * @returns {Promise<{creadas: any[], asignadas: any[], previas: {id: number, extra: any}[],
+ *   enOtra: {persona_id: string, link: string, campana_id: string}[], yaAqui: number}>} `previas`: el extra que tenían
+ *   las asignadas, para deshacer con soltarPiezas
+ */
+export const registrarPiezas = async (filas, campanaId) => {
+  const creadas = await crearPiezas(filas);
+  const nuevas = new Set(creadas.map(f => `${f.persona_id}\u001f${f.link}`));
+  const saltadas = filas.filter(f => !nuevas.has(`${f.persona_id}\u001f${f.link}`));
+  if (!saltadas.length) return { creadas, asignadas: [], previas: [], enOtra: [], yaAqui: 0 };
+  const existentes = await pedir(supabase.from('piezas').select('id, persona_id, link, campana_id, extra')
+    .in('persona_id', [...new Set(saltadas.map(f => f.persona_id))])
+    .in('link', [...new Set(saltadas.map(f => f.link))]));
+  const r = repartirExistentes(saltadas, existentes, campanaId);
+  const extraDe = new Map(existentes.map(e => [e.id, e.extra ?? {}]));
+  const asignadas = [];
+  for (const { id, cambios } of r.asignar) {
+    asignadas.push(...await pedir(supabase.from('piezas').update(cambios).eq('id', id).is('campana_id', null)
+      .select(COLUMNAS_PIEZA)));
+  }
+  const previas = asignadas.map(f => ({ id: f.id, extra: extraDe.get(f.id) }));
+  return { creadas, asignadas, previas, enOtra: r.enOtra, yaAqui: r.yaAqui };
+};
+
+/**
+ * Deshace una asignación de registrarPiezas: las piezas vuelven a no tener campaña, con el extra que tenían. Solo
+ * las que siguen en `campanaId`.
+ * @param {{id: number, extra: any}[]} previas @param {string} campanaId
+ */
+export const soltarPiezas = async (previas, campanaId) => {
+  for (const { id, extra } of previas) {
+    await pedir(supabase.from('piezas').update({ campana_id: null, extra }).eq('id', id).eq('campana_id', campanaId).select('id'));
+  }
+  return previas.length;
 };
 
 /**
