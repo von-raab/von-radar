@@ -8,7 +8,7 @@
 # No imprime el cuerpo de la respuesta: solo el status y el código.
 #
 # Usa las variables de repo VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY (o un secreto con ese nombre). Si
-# faltan, termina en verde con un aviso. A mano: Actions → "Supabase sin pausas" → Run workflow.
+# faltan, termina en ROJO (S69; antes, verde con un aviso). A mano: Actions → "Supabase sin pausas" → Run workflow.
 name: Supabase sin pausas
 
 on:
@@ -34,8 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${URL_SUPABASE:-}" ] || [ -z "${CLAVE_PUBLICA:-}" ]; then
-            echo "::warning title=Supabase sin pausas::Falta la variable VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY (Settings → Secrets and variables → Actions → Variables). No se hizo la consulta; ver docs/operacion.md."
-            exit 0
+            echo "::error title=Supabase sin pausas::Falta la variable VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY (Settings → Secrets and variables → Actions → Variables). No se hizo la consulta; ver docs/operacion.md."
+            exit 1
           fi
           echo "::add-mask::$CLAVE_PUBLICA"
           cuerpo="$RUNNER_TEMP/respuesta.json"
@@ -54,4 +54,4 @@ jobs:
             echo "::error title=Supabase sin pausas::La base no contestó como se espera (HTTP $status). ¿Proyecto pausado o caído? Revisa el panel de Supabase."
             exit 1
           fi
-          echo "La consulta llegó a la base: el proyecto cuenta como activo esta semana."
+          echo "La consulta llegó a la base: el proyecto cuenta como activo."

@@ -7,7 +7,8 @@
 # personales y sin capturas (scripts/vigia.js). No sube artefactos: ni trazas, ni capturas, ni reportes.
 #
 # Secretos: RADAR_PROD_URL, VIGIA_USUARIO, VIGIA_CLAVE y VERCEL_BYPASS (mientras producción esté detrás de la
-# protección de Vercel). Si falta alguno de los tres primeros, termina en verde con un aviso.
+# protección de Vercel). S69: si falta alguno de los tres primeros, termina en ROJO (antes, verde con un aviso: una
+# vigía que no vigila no puede verse como un día sin problemas).
 # A mano: Actions → "Vigilancia de producción" → Run workflow.
 name: Vigilancia de producción
 
@@ -34,7 +35,6 @@ jobs:
     # dependencias no los ven).
     steps:
       - name: ¿Están los secretos?
-        id: secretos
         env:
           RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
@@ -46,35 +46,29 @@ jobs:
             [ -n "${!n:-}" ] || faltan="$faltan $n"
           done
           if [ -n "$faltan" ]; then
-            echo "::warning title=Vigilancia de producción::Faltan los secretos:$faltan (Settings → Secrets and variables → Actions). No se vigiló producción; ver docs/operacion.md."
-            echo "listo=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "listo=si" >> "$GITHUB_OUTPUT"
-            if [ -z "${VERCEL_BYPASS:-}" ]; then
-              echo "::notice::Sin VERCEL_BYPASS: sirve solo si producción ya no está detrás de la protección de Vercel."
-            fi
+            echo "::error title=Vigilancia de producción::Faltan los secretos:$faltan (Settings → Secrets and variables → Actions). No se vigiló producción; ver docs/operacion.md."
+            exit 1
+          fi
+          if [ -z "${VERCEL_BYPASS:-}" ]; then
+            echo "::notice::Sin VERCEL_BYPASS: sirve solo si producción ya no está detrás de la protección de Vercel."
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.secretos.outputs.listo == 'si'
         with:
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.secretos.outputs.listo == 'si'
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Instalar dependencias y Chromium
-        if: steps.secretos.outputs.listo == 'si'
         run: |
           npm ci
           npx playwright install --with-deps chromium
 
       - name: Recorrer producción (versión B, sin escribir nada)
         id: vigia
-        if: steps.secretos.outputs.listo == 'si'
         env:
           RADAR_PROD_URL: ${{ secrets.RADAR_PROD_URL }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
