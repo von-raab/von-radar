@@ -50,7 +50,8 @@ const abrirConSesion = async (page, sesion, diseno) => {
   await page.addInitScript(([k, s, d]) => {
     if (!sessionStorage.getItem('s65-puesta')) { localStorage.setItem(k, s); sessionStorage.setItem('s65-puesta', '1'); }
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno', d);
+    // desde S60 la versión se elige con radar_diseno_clasico ('1' = A); radar_diseno ya no cuenta
+    localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
   }, [CLAVE_SESION, JSON.stringify(sesion), diseno]);
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');
@@ -157,7 +158,7 @@ test('cuando el admin le cambia la clave a alguien, su sesión abierta en otra p
   const errores2 = await abrirConSesion(p2, vieja, 'a');
 
   // el admin le cambia la clave en Ajustes → Usuarios (B)
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   const fila = page.locator(`#cfgUsuarios tr[data-usuario="${usuario}"]`);
