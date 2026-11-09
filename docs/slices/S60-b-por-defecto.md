@@ -34,8 +34,12 @@ persona nueva ve el Radar viejo sin campañas, publicaciones, Clientes, listas, 
 
 ## Notas de ejecución
 
-- **B por defecto (U1):** `disenoGuardado()` devuelve `'a'` solo con `radar_diseno === 'a'`; sin nada guardado, con
-  otro valor o sin `localStorage`, `'b'`. Test unitario nuevo `src/diseno.test.js` (también `elegirDiseno`).
+- **B por defecto (U1):** `disenoGuardado()` devuelve `'a'` solo con `radar_diseno_clasico === '1'`; sin nada guardado,
+  con otro valor o sin `localStorage`, `'b'`. **Clave nueva** (pedido del coordinador al revisar el PR): la elección
+  vieja del selector A | B (`radar_diseno`) ya no cuenta y `disenoGuardado` la borra. Si no, alguien del equipo que
+  alguna vez apretó "A" quedaba atrapado en A, porque el interruptor nuevo es solo de admin. El interruptor guarda
+  `'1'` (A) o `'0'` (B). Por eso el punto 1 y los criterios de arriba, que hablan de `radar_diseno = 'a'`, se leen
+  como `radar_diseno_clasico = '1'`. Test unitario nuevo `src/diseno.test.js` (también `elegirDiseno`).
 - **Selector fuera (U2):** se quitaron `.abtest` (barra), `#abMenu` (menú Más), `ubicarSelectorDiseno`,
   `montarSelectorDiseno` y su CSS en `src/estilos/b/`. En su lugar, en Ajustes (`#vCfg`, HTML fijo en `index.html`),
   la sección `#cfgDiseno` con `data-solo-admin` y el interruptor `#cfgClasico` (`role="switch"`, `aria-checked`,
@@ -43,7 +47,9 @@ persona nueva ve el Radar viejo sin campañas, publicaciones, Clientes, listas, 
   de S19 exige que `localStorage` solo aparezca ahí y en `ui/store.js`). Su CSS va en `src/estilos/b/indice.css` sin
   prefijo, como iba el selector, porque se ve en las dos versiones; `admin.css` lo pasa a los tokens de B. En A solo lo
   ve un admin, en Ajustes: es la única forma de volver.
-- **E2E en A:** `abrirRadar` fija `radar_diseno = 'a'` si el test no lo fijó. Helper nuevo `cambiarDiseno(page, d)`
+- **E2E en A:** `abrirRadar` fija `radar_diseno_clasico = '1'` si el test no lo fijó; los specs de B pasan de
+  `radar_diseno = 'b'` a `radar_diseno_clasico = '0'` (y los que abrían A, a `'1'`). La vigía (`pruebas/vigia/`) no se
+  tocó: corre contra producción y su `radar_diseno = 'b'` abre B con el código de antes y con el de ahora. Helper nuevo `cambiarDiseno(page, d)`
   (aprieta por el DOM el mismo interruptor `#cfgClasico`, que está en la página para todos los roles y el CSS esconde a
   quien no es admin; por el puente no se podía: `elegirDiseno` vive en el archivo de entrada y `main.js` no lo usa, y el
   `void [...]` de `main.js` no sobrevive al build, así que el nombre no llega al eval).

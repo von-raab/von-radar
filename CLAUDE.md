@@ -29,7 +29,7 @@ todas ahí:
 | `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`; desde S20 solo preferencias del aparato), `guardado.js` (S19: el indicador "Guardando… / Guardado / Sin conexión" de la barra, `guardando(promesa, 'qué')`, `guardadosPendientes()` y `conPausa`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`), `version.js` (S30: `VERSION` y `esB()`, la prueba A/B desde el JS), `combobox.js` (S36: `combobox(cont, {id, opciones, libre…})`, el desplegable buscable y accesible, con `filtrarOpciones` y `teclaCombobox` puras y con test; en modo `libre` es el campo de las keywords), `exportar-google.js` (S39: `leerDoc`, `exportarSheets`, `exportarSlides`, `dibujarLaminas`, `botonesGoogle`: los reportes a Google Slides y Sheets como descarga de .pptx y .xlsx; carga con Reportes), `descargar.js` (S46: `descargar`, el `<a download>` a un `blob:`; lo usan Reportes y Creadores), `kal-cara.js` (S46: `KAL_CARA`, la carita del botón de Kal.AI, que se ve al entrar) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
 | `src/estilos/b/` | **La versión B de la prueba A/B del diseño** (el rediseño). Solo CSS, todo bajo `:root[data-diseno="b"]`: sin ese atributo no aplica nada. `indice.css` importa un archivo por área (`base.css` con los tokens `--b-*`, la barra lateral y los componentes comunes; `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`) y trae el interruptor "Diseño clásico" de Ajustes (S60; antes, el selector A \| B) |
-| `src/diseno.js` | La prueba A/B: `aplicarDiseno` (pone el atributo y despacha `radar:diseno`, S30), `disenoGuardado` (en `localStorage`, `radar_diseno`, del aparato como el tema; **desde S60 devuelve `'b'` salvo `radar_diseno === 'a'`**), `elegirDiseno` (guarda y aplica), `montarInterruptorDiseno` (el interruptor "Diseño clásico" de Ajustes, `#cfgClasico`, solo admin, visible en A y en B) y `montarAtajosB` (Despacho, Auditoría y Ajustes a la vista en la barra lateral de B). No importa nada: `arranque.js` lo aplica antes del login |
+| `src/diseno.js` | La prueba A/B: `aplicarDiseno` (pone el atributo y despacha `radar:diseno`, S30), `disenoGuardado` (en `localStorage`, del aparato como el tema; **desde S60 devuelve `'b'` salvo `radar_diseno_clasico === '1'`**, y borra la clave vieja `radar_diseno` del selector A \| B, que ya no cuenta), `elegirDiseno` (guarda y aplica), `montarInterruptorDiseno` (el interruptor "Diseño clásico" de Ajustes, `#cfgClasico`, solo admin, visible en A y en B) y `montarAtajosB` (Despacho, Auditoría y Ajustes a la vista en la barra lateral de B). No importa nada: `arranque.js` lo aplica antes del login |
 | *(sin datos en el repo, S23)* | `src/datos/datos.json` se borró: los datos reales viven en Supabase y la fuente del importador, **fuera del repo** (ruta en `IMPORTADOR_ARCHIVO` del `.env`). Los tests usan el fixture sintético `importador/fixtures/sintetico.js`. El job `datos-personales` de la CI (`scripts/chequeo-datos.js`) falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `src/ui/kal.js` | `KAL`: las 13 poses de Kal.AI en base64 (~750 KB), una por línea; `cara` sale de `kal-cara.js`. Desde S46 llega solo al abrir Kal.AI |
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
@@ -125,7 +125,7 @@ comentario de sección**, nunca solo por número de línea.
 - **Prueba A/B del diseño:** A es el Radar de siempre y no se toca para la prueba (`docs/PRD-v2-opcion-b.md` §2). B
   vive en `src/estilos/b/`, con cada selector bajo `:root[data-diseno="b"]` y los tokens `--b-*`. Lo que se agregue al
   HTML o al JS se tiene que ver bien en las dos versiones. **B es la versión por defecto desde S60** (decisión P1 del
-  PRD v4): una visita nueva abre B; A ("Diseño clásico") solo con `radar_diseno = 'a'`, que pone el interruptor de
+  PRD v4): una visita nueva abre B; A ("Diseño clásico") solo con `radar_diseno_clasico = '1'`, que pone el interruptor de
   Ajustes (solo admin, `data-solo-admin`, visible también en A para volver). El selector A | B de la barra y del menú
   Más ya no existe. `pruebas/diseno-ab.spec.mjs` revisa el interruptor y que ninguna vista de B se desborde;
   `pruebas/s60-b-por-defecto.spec.mjs`, que una visita nueva abre B. **Cómo se agrega algo solo para B (desde S30):**
@@ -136,9 +136,9 @@ comentario de sección**, nunca solo por número de línea.
     visible con `irA(vistaActual)` (Creadores con `render()`), reabre la ficha con el mismo creador
     (`abrir(id, {repintar: true})`) y conserva el scroll. Lo que decida `esB()` en un `montar…()` o se guarde en el
     DOM una sola vez no cambia al cambiar de versión. `VERSION` ('1.0') es lo que se muestra en la app.
-  - Cada slice de la v2 agrega sus E2E en `pruebas/` corriendo en B (`localStorage.radar_diseno = 'b'` antes de
+  - Cada slice de la v2 agrega sus E2E en `pruebas/` corriendo en B (`localStorage.radar_diseno_clasico = '0'` antes de
     `abrirRadar`), y los E2E existentes, que corren en A, siguen en verde: desde S60 `abrirRadar` fija
-    `radar_diseno = 'a'` si el test no lo fijó. Para cambiar de versión a mitad de un test, `cambiarDiseno(page, d)`
+    `radar_diseno_clasico = '1'` si el test no lo fijó. Para cambiar de versión a mitad de un test, `cambiarDiseno(page, d)`
     (`radar.mjs`, aprieta por el DOM el interruptor `#cfgClasico`, que está en la página para todos los roles). `pruebas/s30-cimientos-v2.spec.mjs` prueba el cambio A ↔ B.
   - Ojo con `[hidden]`: `radar.css` lo pone en `display:none!important`, así que el CSS de B que muestra HTML fijo
     de B lo pisa también con `!important` (`#hMas[hidden]`, `.preg[hidden]`, como ya hacía `#bSecciones`).
@@ -381,9 +381,9 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   importes desde `arranque.js` cosas de `ui/` o `vistas/`.
 - **`abrirRadar` no borra `localStorage`:** cada test arranca con un contexto nuevo, así que ya está
   vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de configuración y de
-  preferencias). Lo único que fija es `radar_intro_modo = 'nunca'` y, desde S60, `radar_diseno = 'a'`, cada uno
+  preferencias). Lo único que fija es `radar_intro_modo = 'nunca'` y, desde S60, `radar_diseno_clasico = '1'` (A), cada uno
   solo si el test no le dio otro valor antes. Un test que abre con `ponerSesion` + `page.goto` sin fijar
-  `radar_diseno` corre en B, la versión por defecto.
+  `radar_diseno_clasico` corre en B, la versión por defecto.
 - **Recargar en B (S45):** B abre con la copia local y la carga real llega detrás. Un test en B que recarga para
   leer lo que guardó usa `recargarAlDia(page)` (`radar.mjs`), que espera a que se vaya el aviso "actualizando…".
 - **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S12):
