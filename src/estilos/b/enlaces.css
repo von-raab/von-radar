@@ -26,6 +26,10 @@
 :root[data-diseno="b"] .enlace-pub .ep-estado{color:var(--b-muted);font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] .enlace-pub .ep-item .pbtn{margin-left:auto}
 :root[data-diseno="b"] .enlace-pub .ep-item.inactivo{color:var(--b-faint)}
+:root[data-diseno="b"] .enlace-pub .ep-item .pbtn.peligro{color:var(--b-neg-ink);border-color:currentColor}
+/* S66: al pedir confirmación, la consecuencia va en su propia línea bajo el botón, alineada a la derecha */
+:root[data-diseno="b"] .enlace-pub .ep-consecuencia{flex-basis:100%;margin:0 0 10px;text-align:right;color:var(--b-neg-ink);
+  font-size:var(--b-fs-chico)}
 
 @keyframes b-ep-entra{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){:root[data-diseno="b"] .enlace-pub .ep-nuevo{animation:none}}

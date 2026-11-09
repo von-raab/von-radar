@@ -294,14 +294,14 @@ export const NFO = {
       <div class="paso2"><span class="n">1</span><p>Hay cosas que deciden una campaña y no están en
         ningún dato: que a alguien lo estén funando, que cambió de agencia, que se le viralizó algo
         la semana pasada. Eso vive acá.</p></div>
-      <div class="paso2"><span class="n">2</span><p>Las escribe el equipo. Se elige el tipo
+      <div class="paso2"><span class="n">2</span><p>Las publica un admin. Se elige el tipo
         —<b>funa</b>, <b>la está rompiendo</b>, <b>ojo con esto</b> o <b>dato</b>— y se puede
         enlazar al creador para saltar a su plantilla.</p></div>
       <div class="paso2"><span class="n">3</span><p>Las primeras tres salen solas de la base: un
         engagement fuera de rango, quién más EMV generó y cuánta gente activada no tiene ficha de
         envío. Esas no se pueden borrar porque se recalculan.</p></div>
-      <div class="paso2"><span class="n">4</span><p>Por ahora quedan guardadas en este navegador.
-        Cuando haya backend, las ve todo el equipo.</p></div>`
+      <div class="paso2"><span class="n">4</span><p>Quedan en la base del equipo: las ve todo el
+        equipo, en cualquier computador.</p></div>`
   }),
   inventario: () => ({
     tit: 'De dónde sale el inventario',

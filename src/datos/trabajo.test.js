@@ -137,3 +137,35 @@ describe('cada guardado deja al día filasActuales()', () => {
     expect(avisos).toBe(0);
   });
 });
+
+// S66 (U18): el error que no es de red, permiso ni repetido ya no dice "La base no aceptó el cambio." (no sirve para
+// nada): dice qué hacer y lleva el código de la base, para que un admin lo encuentre.
+describe('el error genérico de guardado', () => {
+  const falla = error => { red.respuestas.push({ data: null, error }); };
+  // en Node no hay navigator: sin esto todo se leería como "sin conexión"
+  beforeEach(() => { vi.stubGlobal('navigator', { onLine: true }); return () => vi.unstubAllGlobals(); });
+  it('dice qué hacer y lleva el código', async () => {
+    falla({ code: '23514', message: 'new row violates check constraint' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }]).catch(x => x);
+    expect(e.name).toBe('ErrorGuardado');
+    expect(e.tipo).toBe('base');
+    expect(e.generico).toBe(true);
+    expect(e.message).toBe('Vuelve a intentar; si sigue pasando, avísale a un admin (código 23514).');
+  });
+  it('sin código no deja un paréntesis vacío', async () => {
+    falla({ message: 'algo raro' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }]).catch(x => x);
+    expect(e.message).toBe('Vuelve a intentar; si sigue pasando, avísale a un admin.');
+  });
+  it('un código con forma rara no se muestra (nunca texto de la base)', async () => {
+    falla({ code: 'duplicate key <x@y>', message: 'z' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }]).catch(x => x);
+    expect(e.message).toBe('Vuelve a intentar; si sigue pasando, avísale a un admin.');
+  });
+  it('los errores con causa conocida siguen con su mensaje', async () => {
+    falla({ code: '42501', message: 'permission denied' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }]).catch(x => x);
+    expect(e.tipo).toBe('permiso');
+    expect(e.generico).toBeFalsy();
+  });
+});

@@ -18,8 +18,22 @@ import { anotarFilas } from './memoria.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
-  constructor(mensaje, tipo) { super(mensaje); this.name = 'ErrorGuardado'; this.tipo = tipo; }
+  constructor(mensaje, tipo) { super(mensaje); this.name = 'ErrorGuardado'; this.tipo = tipo; this.generico = false; }
 }
+
+/**
+ * S66: el error sin causa conocida. Dice qué hacer y, si la base dio un código con forma de código (23514,
+ * PGRST204…), lo lleva para que un admin lo encuentre. Nunca el mensaje técnico: puede traer datos de la fila.
+ * `generico` le dice a ui/guardado.js que el mensaje ya es una instrucción, no un porqué.
+ * @param {unknown} codigo
+ */
+export const errorGenerico = codigo => {
+  const c = String(codigo ?? '').trim();
+  const visible = /^[A-Z0-9]{2,10}$/i.test(c) ? ` (código ${c})` : '';
+  const e = new ErrorGuardado(`Vuelve a intentar; si sigue pasando, avísale a un admin${visible}.`, 'base');
+  e.generico = true;
+  return e;
+};
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
 const traducir = error => {
@@ -30,7 +44,7 @@ const traducir = error => {
   if (codigo === '42501' || codigo === 'PGRST301' || /row-level security|permission denied/i.test(texto))
     return new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   if (codigo === '23505') return new ErrorGuardado('Ya existe uno igual en la base.', 'repetido');
-  return new ErrorGuardado('La base no aceptó el cambio.', 'base');
+  return errorGenerico(codigo);
 };
 
 /** Corre una consulta y devuelve sus filas; si falla, lanza un ErrorGuardado. */

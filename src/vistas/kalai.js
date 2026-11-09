@@ -5,6 +5,7 @@ import { esc, sinAc, nf, kf, pf, p0, clp } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
+import { esB } from '../ui/version.js';
 import { KAL } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
@@ -101,13 +102,14 @@ export const PREG = [
      plantillas abiertas— y la lista de quién tiene acceso.`},
 
   {q:'¿Se guarda lo que hago acá?', t:'uso', pose:'piensa', ir:'cfg',
-   r: () => `Depende de qué. Los <b>datos de la base</b> —creadores, campañas, despachos— vienen
-     dentro de esta página: son fijos hasta que se regenere con una carga nueva.
-     <br><br>Lo que <b>tú</b> agregas —fotos, datos editados, creadores nuevos, propuestas de
-     scouting, noticias, cambios de fórmulas— se guarda en <b>este navegador</b>, en este computador.
-     No viaja: si tu compañera abre el mismo link, no ve tus ediciones.
-     <br><br>Por eso conviene que una sola persona haga la limpieza de datos, o que cada uno
-     complete su parte y después se consolide. Cuando exista login, esto se comparte de verdad.`},
+   r: () => `Sí, y lo ve todo el equipo. Lo que <b>tú</b> agregas —fotos, datos editados, creadores
+     nuevos, campañas, propuestas de scouting— se guarda en la <b>base del equipo</b> apenas lo
+     haces: arriba dice <b>Guardando…</b> y después <b>Guardado</b>. Si algo no se pudo guardar,
+     ahí mismo lo dice.
+     <br><br>Tu compañera ve lo mismo que tú, desde cualquier computador, con su propio usuario.
+     Las noticias, los valores y las fórmulas también son del equipo; esos los cambia un admin.
+     <br><br>Lo único que queda solo en este computador son tus <b>preferencias</b>: el tema, el
+     sonido y la entrada. Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
 
   {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar',
    r: () => `En el menú <b>Más</b>, arriba a la derecha. Ahí está <b>Tema</b> —claro, oscuro o el
@@ -115,8 +117,8 @@ export const PREG = [
      entrada</b>, por si quieres verla otra vez o apagarla.
      <br><br>Si lo dejas en "del sistema", sigo lo que tenga configurado tu computador y cambio solo
      cuando anochece.
-     <br><br>Tu elección queda guardada en este navegador, así que la próxima vez abre como la
-     dejaste.`},
+     <br><br>Es una preferencia tuya: se recuerda en este computador, así que la próxima vez abre
+     como la dejaste.`},
 
   {q:'¿Qué significan Nano, Micro, Macro y Celebrity?', t:'uso', pose:'dato', ir:'cfg',
    r: () => { const c = {};
@@ -234,7 +236,7 @@ export const PREG = [
   {q:'¿Cómo agrego un creador que no está?', t:'uso', pose:'senala', ir:'busca',
    r: () => `En <b>Creadores</b>, arriba a la derecha, está <b>＋ Agregar creador</b>. Con el usuario
      y los seguidores basta para que exista; el resto se completa después.
-     <br><br>Queda guardado en este navegador y aparece marcado como <b>solo ficha</b>, igual que
+     <br><br>Queda en la base del equipo, a tu nombre, y aparece marcado como <b>solo ficha</b>, igual que
      los de scouting: sirve para buscarlo, proponerlo y despacharle, pero no entra en la
      estadística hasta que tengamos una medición suya.
      <br><br>Si la persona ya existe, no la dupliques: búscala y usa
@@ -316,6 +318,40 @@ export const TUT = [
    txt:`Scouting, despacho, auditoría, ajustes, el tema claro/oscuro y los sonidos. Vuelve a
         abrirme cuando quieras con el botón <b>Tutorial</b>. ¡A trabajar!`},
 ];
+// S66 (U13): el recorrido de B. El de arriba (TUT) es el de A y sigue igual; este muestra el camino de trabajo de hoy:
+// Home → buscar → propuesta y compartir → campaña e invitados → formulario → publicaciones → reporte final → Clientes.
+// Los pasos de una campaña señalan la lista (no se abre ninguna: puede no haber) y lo cuentan.
+export const TUT_B = [
+  {pose:'saluda', ir:'home', sel:'#hMas', tit:'Hola, soy Kal.AI: este es tu Home',
+   txt:`Acá ves <b>tus campañas</b> y las alertas de lo que vence. Con <b>Nuevo</b> armas una campaña,
+        una propuesta o agregas un creador sin moverte de acá.`},
+  {pose:'lupa', ir:'home', sel:'#bPaleta', tit:'Busca lo que sea con {ATAJO}',
+   txt:`Creadores, campañas, propuestas o una vista: escribe y elige con Enter. La tecla <b>/</b> te
+        lleva al buscador de Creadores y <b>?</b> te muestra todos los atajos.`},
+  {pose:'pantalla', ir:'scout', sel:'#vScout .titfila', tit:'Una propuesta para el cliente',
+   txt:`En <b>Scouting</b> llenas el brief y te propongo creadores que calzan con el presupuesto.
+        Después, <b>Compartir con el cliente</b> le manda un enlace donde marca sí, no o duda por cada
+        uno, y lo ves acá apenas responde.`},
+  {pose:'senala', ir:'camps', sel:'#bNueva', tit:'Crea la campaña e invita',
+   txt:`Con <b>+ Crear campaña</b> armas el brief —fechas, redes y formatos— y eliges a quién
+        invitamos: desde la búsqueda o pegando una lista de cuentas.`},
+  {pose:'explica', ir:'camps', sel:'#cpsLista', tit:'El formulario para creadores',
+   txt:`Abre una campaña y, en la columna <b>Formulario</b>, saca el enlace de cada creador: ahí
+        acepta y deja sus datos de envío. Su respuesta aparece sola en la campaña.`},
+  {pose:'dato', ir:'camps', sel:'#cpsLista', tit:'Las publicaciones',
+   txt:`Cuando publican, pega los links en <b>Publicaciones</b>, dentro de la campaña. Reconozco de
+        quién es cada uno, lo marco como «Publicó» y sumo sus cifras.`},
+  {pose:'pulgar', ir:'camps', sel:'#cpsLista', tit:'El reporte final',
+   txt:`Al cerrar, <b>Reporte final</b> arma el informe para el cliente: imprímelo a PDF, bájalo en
+        Excel o Google Slides, o compártelo con un enlace.`},
+  {pose:'celebra', ir:'clientes', sel:'#navClientes', tit:'Clientes, y listo',
+   txt:`Acá ves cada cliente con sus campañas, el EMV por mes y sus mejores creadores. Vuelve a
+        abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`},
+];
+// Los pasos de la versión que se ve. Se decide al pintar (esB), no al cargar el módulo.
+const pasos = () => (esB() ? TUT_B : TUT);
+// "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
+const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
 let TUT_I = 0, TUT_MODO = 'recorrido';
 const tutTabs = () => `<div class="tuttabs">
   <button class="ttab${TUT_MODO==='recorrido'?' on':''}" data-tutmodo="recorrido">Tutorial</button>
@@ -323,29 +359,29 @@ const tutTabs = () => `<div class="tuttabs">
   <button class="tutcerrar" id="tutX" aria-label="Cerrar">✕</button></div>`;
 const tutPintar = () => {
   if (TUT_MODO === 'pregunta') return pregPintar();
-  const p = TUT[TUT_I];
+  const TUT_V = pasos(), p = TUT_V[TUT_I];
   $('tutCard').innerHTML = `
-    <div class="tutprog"><i style="width:${(TUT_I+1)/TUT.length*100}%"></i></div>
+    <div class="tutprog"><i style="width:${(TUT_I+1)/TUT_V.length*100}%"></i></div>
     <div class="tutin">
       <div class="tutkal"><img src="${KAL[p.pose] || KAL.saluda}" alt="Kal.AI" class="kalimg"></div>
       <div class="tutcont">
         ${tutTabs()}
-        <span class="eyebrow" style="display:block;margin:2px 0 6px">Paso ${TUT_I+1} de ${TUT.length}</span>
-        <h3>${p.tit}</h3>
+        <span class="eyebrow" style="display:block;margin:2px 0 6px">Paso ${TUT_I+1} de ${TUT_V.length}</span>
+        <h3>${p.tit.replace('{ATAJO}', esc(atajoBuscar()))}</h3>
         <p>${p.txt.replace('{N}', nf(P.length))}</p>
         <div class="tutpies">
-          <div class="tutpts">${TUT.map((_,i) =>
+          <div class="tutpts">${TUT_V.map((_,i) =>
             `<button class="pt${i===TUT_I?' on':''}${i<TUT_I?' hecho':''}" data-tutir="${i}"
               aria-label="Paso ${i+1}"></button>`).join('')}</div>
           <div class="tutbtns">
             ${TUT_I > 0 ? '<button class="pbtn sec" id="tutAtras">Atrás</button>' : ''}
-            <button class="pbtn" id="tutSig">${TUT_I === TUT.length-1 ? 'Listo' : 'Siguiente'}</button>
+            <button class="pbtn" id="tutSig">${TUT_I === TUT_V.length-1 ? 'Listo' : 'Siguiente'}</button>
           </div>
         </div>
       </div>
     </div>`;
   $('tutX').onclick = tutCerrar;
-  $('tutSig').onclick = () => { if (TUT_I === TUT.length-1) { tutCerrar(); sfx('listo'); }
+  $('tutSig').onclick = () => { if (TUT_I === TUT_V.length-1) { tutCerrar(); sfx('listo'); }
                                 else tutIr(TUT_I+1); };
   const a = $('tutAtras'); if (a) a.onclick = () => tutIr(TUT_I-1);
 };
@@ -407,7 +443,7 @@ const pregPintar = (filtro = '') => {
 };
 // coloca el foco y la tarjeta: la tarjeta va debajo del elemento y, si no cabe, arriba
 const tutUbicar = () => {
-  const p = TUT[TUT_I], dim = $('tutDim'), ring = $('tutRing'), card = $('tutCard');
+  const p = pasos()[TUT_I], dim = $('tutDim'), ring = $('tutRing'), card = $('tutCard');
   const el = p.sel ? document.querySelector(p.sel) : null;
   if (!el || !el.getClientRects().length) {
     dim.removeAttribute('style'); dim.classList.add('full'); ring.style.opacity = '0';
@@ -441,8 +477,8 @@ const tutUbicar = () => {
   card.style.left = left + 'px'; card.style.top = top + 'px';
 };
 const tutIr = async i => {
-  TUT_I = Math.max(0, Math.min(TUT.length-1, i));
-  const p = TUT[TUT_I];
+  TUT_I = Math.max(0, Math.min(pasos().length-1, i));
+  const p = pasos()[TUT_I];
   tutPintar(); sfx('tick');
   if (p.ir) {
     const yaEsta = !document.getElementById('v' + p.ir[0].toUpperCase() + p.ir.slice(1))

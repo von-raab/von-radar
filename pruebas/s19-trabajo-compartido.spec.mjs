@@ -135,21 +135,22 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
     await page.click('#impRevisar');
   };
 
-  const errores = await abrirRadar(page);
+  // S66: "Importar un archivo" está bajo "Migración desde la versión sin login", solo para admin
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await importar();
   await expect(page.locator('#impResumen')).toContainText('1 edición, 1 alta, 1 campaña, 1 propuesta');
   await page.click('#impConfirmar');
   await expect(page.locator('#impResultado')).toContainText('Listo');
 
   const [alta] = await leerBase(`personas?select=origen,er,created_by&id=eq.${q('man:' + u)}`);
-  expect(alta).toEqual({ origen: 'manual', er: 0.05, created_by: idDe('equipo') });
+  expect(alta).toEqual({ origen: 'manual', er: 0.05, created_by: idDe('admin') });
   expect(await leerBase(`cuentas?select=id&persona_id=eq.${q('man:' + u)}`, { contar: true })).toBe(1);
   const [ed] = await leerBase(`ediciones?select=valor,autor&persona_id=eq.${q(x.id)}&campo=eq.nota&order=id.desc&limit=1`);
-  expect(ed).toEqual({ valor: nota, autor: idDe('equipo') });
+  expect(ed).toEqual({ valor: nota, autor: idDe('admin') });
   const [c] = await leerBase(`campanas?select=origen,created_by&id=eq.${q(camp)}`);
-  expect(c).toEqual({ origen: 'radar', created_by: idDe('equipo') });
+  expect(c).toEqual({ origen: 'radar', created_by: idDe('admin') });
   const [pr] = await leerBase(`propuestas?select=seleccion,owner&nombre=eq.${q(cli)}`);
-  expect(pr).toEqual({ seleccion: [x.id], owner: idDe('equipo') });
+  expect(pr).toEqual({ seleccion: [x.id], owner: idDe('admin') });
   const [py] = await leerBase(`personas?select=personalidad&id=eq.${q(y.id)}`);
   expect(py.personalidad).toContain('Cercano');
   const [cy] = await leerBase(`cuentas?select=audiencia_manual&persona_id=eq.${q(y.id)}&red=eq.${q(red)}`);

@@ -125,7 +125,8 @@ test('11.3 · con localStorage vacío el panel lo dice', async ({ page }) => {
 });
 
 test('11.3 · el panel muestra el resumen y el aviso de datos de contacto', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  // S66: en el menú está bajo "Migración desde la versión sin login", solo para admin
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await sembrar(page, TODO);
 
   await page.click('#navMas');

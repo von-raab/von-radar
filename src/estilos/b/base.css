@@ -442,6 +442,61 @@
 @keyframes bPalEntra{from{opacity:0;transform:translateY(-6px) scale(.985)}}
 @keyframes bPalVelo{from{opacity:0}}
 
+/* ---------- "Atajos y ayuda" (S66): el botón "?" del pie de la barra y su <dialog> ----------
+   El botón sigue al de Kal.AI (mismo alto, borde de control); en tablet, celular y con la barra plegada queda en
+   el "?" solo. El dialog es el mismo marco de la paleta: lo único que flota, con sombra y velo. */
+:root[data-diseno="b"] .bayuda[hidden]{display:flex!important}
+:root[data-diseno="b"] .bayuda{align-items:center;justify-content:center;gap:8px;height:34px;padding:0 10px;
+  box-sizing:border-box;border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);
+  color:var(--b-muted);font:500 13.5px/1 var(--b-letra);cursor:pointer}
+:root[data-diseno="b"] .bayuda .ayq{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  border:1.5px solid currentColor;font-size:11.5px;font-weight:700;line-height:1}
+:root[data-diseno="b"] .bayuda:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .bayuda:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bayuda:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .bayuda{width:34px;padding:0}
+  :root[data-diseno="b"] .bayuda .lbl{display:none}
+}
+/* en el celular no hay teclado: sin atajos que mostrar, el botón no ocupa la barra */
+@media (max-width:700px){
+  :root[data-diseno="b"] .bayuda[hidden]{display:none!important}
+}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .hcta .bayuda{order:2}
+  :root[data-diseno="b"][data-menu="plegado"] .bayuda{width:40px;height:40px;padding:0}
+  :root[data-diseno="b"][data-menu="plegado"] .bayuda .lbl{display:none}
+}
+:root[data-diseno="b"] .ayuda{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(520px,calc(100% - 32px));
+  max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:auto} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .ayuda::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .ay-caja{padding:18px 20px 20px}
+:root[data-diseno="b"] .ay-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+:root[data-diseno="b"] .ay-cab h2{margin:0;font:600 var(--b-fs-seccion)/1.25 var(--b-letra)}
+:root[data-diseno="b"] .ay-x{width:44px;height:44px;margin:-10px -12px -10px 0;border:0;border-radius:var(--b-r-control);
+  background:transparent;color:var(--b-muted);font-size:16px;cursor:pointer}
+:root[data-diseno="b"] .ay-x:hover{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] .ay-x:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] .ay-atajos{margin:0;display:grid}
+:root[data-diseno="b"] .ay-atajos div{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:baseline;
+  padding:9px 0;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] .ay-atajos dt{margin:0}
+:root[data-diseno="b"] .ay-atajos dd{margin:0;font-size:var(--b-fs-cuerpo);line-height:1.45}
+:root[data-diseno="b"] .ay-atajos kbd{display:inline-grid;place-items:center;min-width:20px;height:22px;padding:0 6px;
+  box-sizing:border-box;border-radius:4px;background:var(--b-raised);color:var(--b-text);font:500 12px/1 var(--b-letra);
+  white-space:nowrap}
+:root[data-diseno="b"] .ay-nota{margin:10px 0 0;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .ay-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] .ay-manual{color:var(--b-text);font-weight:600;text-underline-offset:3px}
+:root[data-diseno="b"] .ay-manual:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .ayuda[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] .ayuda[open]::backdrop{animation:bPalVelo .14s ease-out}
+  :root[data-diseno="b"] .bayuda{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+
 /* ---------- S44: esqueletos de carga, errores dentro del bloque y avisos breves ----------
    Mientras un panel lee aparte (tareas a mano, Eficiencia, Auditoría, filtros guardados), su diseño final con
    barras grises planas del tamaño de cada valor: sin brillo, sin degradado, y nada se corre al llegar el dato.
