@@ -144,12 +144,6 @@
     <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
   </div>
   <div class="hcta">
-    <div class="abtest" role="group" aria-label="Versión del diseño (prueba A/B)"
-      title="A: el diseño de siempre · B: el rediseño en prueba">
-      <span class="ablbl">Diseño</span>
-      <button type="button" data-diseno-btn="a" aria-pressed="true">A</button>
-      <button type="button" data-diseno-btn="b" aria-pressed="false">B</button>
-    </div>
     <button class="guardado" id="guardado" role="status" aria-live="polite" data-estado=""
       title="Estado del guardado en la base del equipo"></button>
     <button class="tbtn" id="bLista" aria-pressed="false">Vista lista</button>
@@ -170,8 +164,6 @@
   </div>
   <div class="mgrupo">
     <span class="eyebrow">Preferencias</span>
-    <!-- Solo en B bajo 1100 px (S40): diseno.js trae acá el selector A | B, para que no flote sobre el contenido -->
-    <div class="mit fila" id="abMenu" hidden><b>Diseño</b></div>
     <button class="mit fila" id="bTema"><b>Tema</b><span class="val" id="temaVal">Automático</span></button>
     <button class="mit fila" id="bSon" aria-pressed="false"><b>Efectos de sonido</b><span class="val" id="sonVal">Apagados</span></button>
     <button class="mit fila" id="bTutM"><b>Tutorial guiado</b><span class="val">Kal.AI te muestra</span></button>
@@ -755,6 +747,19 @@
   <div id="cfgSalida"></div>
   <!-- Solo en B y solo para un admin (S59): crear usuarios, cambiar su clave o su rol y eliminarlos (vistas/usuarios.js). -->
   <section class="campana usr" id="cfgUsuarios" aria-labelledby="usrTit" hidden></section>
+  <!-- S60: B es la versión por defecto. Solo un admin puede pasar este navegador al diseño clásico (A), y el
+    interruptor se ve también en A, que es la única forma de volver. Lo engancha montarInterruptorDiseno (diseno.js). -->
+  <section class="campana cfgdiseno" id="cfgDiseno" data-solo-admin aria-labelledby="cfgDisenoTit">
+    <div class="cfgdiseno-fila">
+      <div class="cfgdiseno-txt">
+        <h4 id="cfgDisenoTit">Diseño clásico (la versión anterior)</h4>
+        <p class="de" id="cfgDisenoDe">El Radar como era antes, sin campañas nuevas, publicaciones, Clientes, listas,
+          formularios ni Usuarios. Cambia solo en este navegador.</p>
+      </div>
+      <button type="button" class="interruptor" id="cfgClasico" data-diseno-clasico role="switch" aria-checked="false"
+        aria-labelledby="cfgDisenoTit" aria-describedby="cfgDisenoDe"><span class="perilla" aria-hidden="true"></span></button>
+    </div>
+  </section>
 
   <div class="campana" style="margin-top:26px">
     <div class="chead"><h4>Glosario: cómo se calcula cada métrica</h4></div>

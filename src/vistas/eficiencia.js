@@ -193,7 +193,7 @@ export const pintarEficiencia = () => {
   delete v.dataset.estado;
   if (!activa) {
     $('efKpis').innerHTML = `<p class="nota">${esAdmin()
-      ? 'Eficiencia es parte de la <b>versión B</b> del diseño: elige B en el selector A | B para verla.'
+      ? 'Eficiencia es parte de la <b>versión B</b> del diseño: apaga <b>Diseño clásico</b> en Ajustes para verla.'
       : 'Eficiencia es solo para quien administra el Radar.'}</p>`;
     $('pieEfic').innerHTML = '';
     return;

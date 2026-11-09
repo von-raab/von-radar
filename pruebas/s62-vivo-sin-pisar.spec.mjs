@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const q = encodeURIComponent;
 

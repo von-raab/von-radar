@@ -13,7 +13,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `Prueba S54 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
 const RPC_PUBLICAS = ['/rest/v1/rpc/enlace_publico_estado', '/rest/v1/rpc/lista_publica', '/rest/v1/rpc/responder_lista',
@@ -224,7 +224,7 @@ test('54.2 · un enlace revocado no deja responder; por la API, persona ajena re
 test('54.3 · en A no aparece el panel; a 1440 px la página pública no se desborda', async ({ page, browser }) => {
   const pid = await crearPropuesta();
   try {
-    await page.addInitScript(() => localStorage.setItem('radar_diseno', 'a'));
+    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
     const errores = await abrirRadar(page);
     await abrirPropuesta(page, pid);
     await expect(page.locator('#scActual')).toBeVisible();

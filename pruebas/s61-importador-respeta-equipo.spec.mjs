@@ -9,7 +9,7 @@ const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 
 const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page);
 };
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');

@@ -4,7 +4,7 @@
 // recalculan) o se importan de un CSV, y las cifras de la campaña las suman. En A no aparece nada nuevo.
 // Todos los links son sintéticos y llevan un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -12,7 +12,7 @@ const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).pad
 const q = encodeURIComponent;
 
 const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page);
 };
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
@@ -102,7 +102,7 @@ test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la
   await expect(likes).toHaveAttribute('aria-invalid', 'true');
 
   // en A no hay vista de campaña ni Publicaciones: vuelve a la lista de siempre
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await page.waitForSelector('#vCamps:not(.oculto)');
   await expect(page.locator('#vCampana')).toBeHidden();
   await expect(page.locator('#cvLinks')).toHaveCount(0);

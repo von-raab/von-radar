@@ -7,7 +7,7 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
 const q = v => encodeURIComponent(v);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const guardado = page => enRadar(page, () => guardadosPendientes());
 
 test('B · equipo: el usuario de una red existente es de solo lectura y la base no lo deja cambiar', async ({ page }) => {

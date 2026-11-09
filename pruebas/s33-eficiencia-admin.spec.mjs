@@ -4,11 +4,11 @@
 // se comparan por rango (lo que había antes ≤ lo pintado ≤ lo que hay después), y las cargas contra la bitácora
 // `importaciones`, que en la corrida de la CI tiene la fila que dejó el importador al cargar el fixture.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
 import { leerBase, idDe } from './sesiones.mjs';
 
 const nf = n => n.toLocaleString('es-CL');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const kpi = (page, texto) => page.locator('#efKpis .kpi', { hasText: texto }).locator('b');
 
 test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras suman lo que hay en la base', async ({ page }) => {
@@ -79,13 +79,13 @@ test('33.3 · en A nada cambia: el atajo no existe y la vista solo avisa; al pas
   await expect(page.locator('#efSecciones')).toBeHidden();
   await expect(page.locator('#vEfic')).not.toHaveAttribute('data-estado', /./);
 
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
   await expect(page.locator('#vEfic')).toHaveAttribute('data-estado', 'listo');
   await expect(page.locator('#efSecciones')).toBeVisible();
   await expect(page.locator('#efKpis .kpi')).toHaveCount(4);
 
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await expect(page.locator('#efKpis .nota')).toContainText('versión B');
   expect(errores).toEqual([]);

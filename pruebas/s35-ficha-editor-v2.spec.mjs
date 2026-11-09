@@ -3,12 +3,12 @@
 // con la lista de redes (crea `cuentas`) y sin seguidores ni engagement. En A nada cambia. Fixture sintético:
 // solo ids, conteos y usuarios públicos del seed; nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
 const q = v => encodeURIComponent(v);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const guardado = page => enRadar(page, () => guardadosPendientes());
 const abrirFicha = async (page, id) => {
   await enRadar(page, x => abrir(x), id);
@@ -57,8 +57,8 @@ test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una et
   await expect(page.locator('#ficha [data-accion="copiar-contacto"]')).toBeVisible();
 
   // en A nada cambia: la ficha se vuelve a abrir con la tarifa, de dónde salió y publicaciones, y sin el "+".
-  // Con la ficha abierta el velo (#ovl) tapa la barra: el clic en el selector va directo al botón (como en S30)
-  await page.$eval('[data-diseno-btn="a"]', b => b.click());
+  // S60: sin selector A | B a la vista, se cambia con cambiarDiseno (radar.mjs), como en S30
+  await cambiarDiseno(page, 'a');
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await expect(page.locator('#ficha.on')).toBeVisible();
   const enA = await page.$$eval('#ficha .st span', els => els.map(e => e.textContent.trim().toLowerCase()));
@@ -120,7 +120,7 @@ test('35.2 · en B el editor no tiene seguidores ni engagement, agregar TikTok l
   expect(await enRadar(page, x => [PID.get(x).cuentas.length, PID.get(x).seg], id)).toEqual([antes + 1, 12345]);
 
   // en A el editor es el de siempre: con seguidores y engagement, sin la lista de redes
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await enRadar(page, x => abrirEditor(x), id);
   await expect(page.locator('#ed_seg')).toBeVisible();
   await expect(page.locator('#ed_erpct')).toBeVisible();

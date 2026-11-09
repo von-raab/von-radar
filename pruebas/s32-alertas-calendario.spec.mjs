@@ -4,7 +4,7 @@
 // campana_pasos (RLS para miembros). En A nada cambia. Todo lo que se escribe es sintético, con sufijo de esta
 // corrida, y la base es compartida: se cuenta lo de la campaña propia, no el total.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -14,7 +14,7 @@ const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page, opciones);
 };
 // Crea una campaña en B con las fechas dadas y devuelve su código.
@@ -165,7 +165,7 @@ test('el calendario: una barra por campaña del mes, hoy marcado, la campaña co
   // de vuelta en A (sin recargar) las pestañas y el calendario desaparecen y la lista sigue
   await page.click('#cpsPestanas [data-modo="calendario"]');
   await expect(page.locator('#cpsCalendario')).toBeVisible();
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(pest).toBeHidden();
   await expect(page.locator('#cpsCalendario')).toBeHidden();
   await expect(page.locator('#cpsLista')).toBeVisible();

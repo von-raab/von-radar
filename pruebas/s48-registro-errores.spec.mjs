@@ -8,7 +8,7 @@ import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const marca = () => 'sxlviii' + Array.from({ length: 10 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const errorForzado = m => `Falla forzada ${m} para ficticio.uno@example.com rut 12.345.678-5 tel 987654321 `
   + `en https://radar.example.com/rest/v1/personas?usuario=eq.alguien`;
 

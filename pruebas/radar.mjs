@@ -51,9 +51,15 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
   // alta manual + recargar). No hace falta limpiar: cada test arranca con un contexto
   // nuevo. Y radar_intro_modo solo se fija si el test no eligió otro valor.
+  // S60: B es la versión por defecto, pero los E2E de siempre corren en A: si el test no fijó
+  // radar_diseno_clasico (los de B ponen '0' antes de llamar a abrirRadar), acá queda en '1' (A), igual que
+  // radar_intro_modo.
   await page.addInitScript(() => {
     if (localStorage.getItem('radar_intro_modo') === null) {
       localStorage.setItem('radar_intro_modo', 'nunca');
+    }
+    if (localStorage.getItem('radar_diseno_clasico') === null) {
+      localStorage.setItem('radar_diseno_clasico', '1');
     }
   });
 
@@ -68,6 +74,15 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
 
   return errores;
 };
+
+// S60: el selector A | B ya no está a la vista (solo el interruptor "Diseño clásico" de Ajustes, para admin). Los E2E
+// que cambian de versión a mitad de camino aprietan ese mismo interruptor por el DOM (está en la página para todos los
+// roles; el CSS lo esconde a quien no es admin): guarda la versión en el navegador y la aplica sin recargar.
+export const cambiarDiseno = (page, d) => page.evaluate(v => {
+  const b = document.getElementById('cfgClasico');
+  if (!b) throw new Error('no está el interruptor #cfgClasico');
+  if ((b.getAttribute('aria-checked') === 'true') !== (v === 'a')) b.click();
+}, d);
 
 // S45: en B, recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
 // guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va). En A no hay aviso.

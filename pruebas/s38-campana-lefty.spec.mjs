@@ -4,14 +4,14 @@
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas. En A sigue el
 // tablero de pasos de siempre. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 
 const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page, opciones);
 };
 const aCrearCampana = async page => {
@@ -102,7 +102,7 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   await expect.poll(async () => (await leerBase(`campana_pasos?select=id&hecho_at=not.is.null&campana_id=eq.${q(cod)}`)).length).toBe(1);
 
   // cambiar a A estando en la vista de campaña vuelve a la lista de siempre (A no tiene esta vista)
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await page.waitForSelector('#vCamps:not(.oculto)');
   await expect(page.locator('#vCampana')).toBeHidden();
   expect(errores).toEqual([]);

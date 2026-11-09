@@ -1,5 +1,6 @@
 // Prueba A/B del diseño. "a" es el Radar de siempre; "b", el rediseño que vive en src/estilos/b/.
-// La elección es del aparato, como el tema, y se cambia con el selector "A | B" de la barra.
+// La elección es del aparato, como el tema. Desde S60 B es la versión por defecto: A (el "diseño clásico") solo
+// se abre si en este navegador alguien la eligió con el interruptor de Ajustes, que ve solo un admin.
 // También aplica el tema guardado antes del login (temaGuardado/aplicarTema): hasta ahora la pantalla de
 // acceso solo seguía al sistema, porque el tema lo ponía main.js después de entrar.
 // El CSS de B va bajo :root[data-diseno="b"]. Desde S30 el JS también puede pintar distinto en B
@@ -8,7 +9,11 @@
 //
 // No importa nada a propósito: arranque.js lo usa antes del login, y lo que se importa allá queda en el
 // archivo de entrada (ver el comentario de arriba de arranque.js).
-const CLAVE = 'radar_diseno';
+// S60: el interruptor "Diseño clásico" guarda acá '1' (A) o '0' (B). La clave del selector A | B de antes
+// (radar_diseno) ya no cuenta y se borra al abrir: un miembro del equipo que alguna vez apretó "A" quedaría atrapado
+// en A, porque el interruptor nuevo es solo de admin.
+const CLAVE = 'radar_diseno_clasico';
+const CLAVE_VIEJA = 'radar_diseno';
 
 /** El tema guardado en este navegador ('light' o 'dark'), o null si sigue al sistema. */
 export const temaGuardado = () => {
@@ -22,54 +27,47 @@ export const aplicarTema = t => {
   if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
 };
 
-/** La versión guardada en este navegador: 'b' si alguien la eligió, 'a' en cualquier otro caso. */
+/**
+ * La versión guardada en este navegador: 'a' solo si un admin encendió el diseño clásico; si no, 'b' (S60).
+ * De paso borra la elección vieja del selector A | B, que ya no cuenta.
+ */
 export const disenoGuardado = () => {
-  try { return localStorage.getItem(CLAVE) === 'b' ? 'b' : 'a'; } catch { return 'a'; }
+  try { localStorage.removeItem(CLAVE_VIEJA); } catch { /* sin almacenamiento: no hay nada que borrar */ }
+  try { return localStorage.getItem(CLAVE) === '1' ? 'a' : 'b'; } catch { return 'b'; }
 };
 
 /**
- * Pone la versión `d` en la página, marca el botón que corresponde en el selector y avisa con el
- * evento `radar:diseno` (detail: 'a' | 'b') para que main.js vuelva a pintar la vista visible.
+ * Pone la versión `d` en la página, deja el interruptor "Diseño clásico" de Ajustes como corresponde y avisa
+ * con el evento `radar:diseno` (detail: 'a' | 'b') para que main.js vuelva a pintar la vista visible.
  * @param {'a'|'b'} d
  */
 export const aplicarDiseno = d => {
   const r = document.documentElement;
   if (d === 'b') r.dataset.diseno = 'b'; else delete r.dataset.diseno;
-  document.querySelectorAll('[data-diseno-btn]').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.disenoBtn === d)));
+  document.querySelectorAll('[data-diseno-clasico]').forEach(b => b.setAttribute('aria-checked', String(d === 'a')));
   document.dispatchEvent(new CustomEvent('radar:diseno', { detail: d }));
 };
 
 /**
- * S40: en B, bajo 1100 px, el selector A | B va dentro del menú Más (#abMenu) en vez de flotar abajo a la izquierda,
- * donde tapaba botones. En A, y en B de escritorio, vuelve a su lugar en la barra (antes de #guardado). Es el mismo
- * elemento: se mueve, no se copia.
+ * Guarda la versión `d` en este navegador y la aplica. Es lo que hace el interruptor de Ajustes (y lo que
+ * usan los E2E para cambiar de versión sin pasar por la pantalla).
+ * @param {'a'|'b'} d
  */
-export const ubicarSelectorDiseno = () => {
-  const sel = document.querySelector('.abtest'), fila = document.getElementById('abMenu'),
-    casa = document.getElementById('guardado');
-  if (!sel || !fila || !casa || typeof matchMedia !== 'function') return;
-  const angosta = matchMedia('(max-width:1099.98px)');
-  const poner = () => {
-    const enMenu = document.documentElement.dataset.diseno === 'b' && angosta.matches;
-    if (enMenu && sel.parentElement !== fila) fila.append(sel);
-    else if (!enMenu && sel.parentElement === fila) casa.before(sel);
-    fila.hidden = !enMenu;
-  };
-  angosta.addEventListener('change', poner);
-  document.addEventListener('radar:diseno', poner);
-  poner();
+export const elegirDiseno = d => {
+  const v = d === 'a' ? 'a' : 'b';
+  try { localStorage.setItem(CLAVE, v === 'a' ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
+  aplicarDiseno(v);
 };
 
-/** Engancha el selector A | B: cada botón aplica su versión y la deja guardada en este navegador. */
-export const montarSelectorDiseno = () => {
-  ubicarSelectorDiseno();
-  document.querySelectorAll('[data-diseno-btn]').forEach(b => {
+/**
+ * S60: el interruptor "Diseño clásico (la versión anterior)" de Ajustes, solo para admin (data-solo-admin). Se ve en
+ * A y en B: en A es la única forma de volver. Encendido = A.
+ */
+export const montarInterruptorDiseno = () => {
+  document.querySelectorAll('[data-diseno-clasico]').forEach(b => {
     b.addEventListener('click', e => {
       e.stopPropagation();
-      const d = b.dataset.disenoBtn === 'b' ? 'b' : 'a';
-      try { localStorage.setItem(CLAVE, d); } catch { /* sin almacenamiento: dura hasta recargar */ }
-      aplicarDiseno(d);
+      elegirDiseno(b.getAttribute('aria-checked') === 'true' ? 'b' : 'a');
     });
   });
 };

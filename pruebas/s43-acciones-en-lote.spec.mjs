@@ -8,7 +8,7 @@ import readXlsxFile from 'read-excel-file/node';
 import { abrirRadar } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const q = s => encodeURIComponent(s);
 const irALista = async page => {
   await page.click('#navBusca');

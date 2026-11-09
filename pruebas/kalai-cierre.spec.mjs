@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => { if (!localStorage.getItem('radar_diseno')) localStorage.setItem('radar_diseno', 'b'); });
+const enB = page => page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
 
 // Marca el elemento de la página que queda debajo del centro de la tarjeta (sin contar Kal.AI) y le cuenta los
 // clics. Devuelve el punto, relativo a ese elemento, donde hay que hacer clic.

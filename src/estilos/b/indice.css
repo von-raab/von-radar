@@ -34,18 +34,19 @@
 @import "./listas.css";
 @import "./formulario.css";
 
-/* ---------- el selector A | B: se ve en las dos versiones ----------
-   En A flota abajo a la izquierda, para no mover nada de la barra de siempre; en B va en la barra
-   lateral (base.css). */
-.abtest{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line2);border-radius:7px;
-  padding:2px;background:var(--surface);flex:none;position:fixed;left:12px;bottom:12px;z-index:55;
-  box-shadow:0 2px 10px rgba(10,12,14,.14)}
-@media print{.abtest{display:none!important}}
-/* en tablet y celular la pastilla va compacta, para tapar lo menos posible */
-@media (max-width:1099.98px){.abtest .ablbl{display:none}}
-.abtest .ablbl{font-size:11.5px;color:var(--ink2);padding:0 6px 0 5px}
-.abtest button{border:0;background:transparent;border-radius:5px;min-width:26px;height:24px;padding:0 6px;
-  font-weight:600;font-size:12px;line-height:1;color:var(--ink2);cursor:pointer}
-.abtest button:hover{color:var(--ink)}
-.abtest button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
-.abtest button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+/* ---------- "Diseño clásico" en Ajustes (S60): se ve en las dos versiones, solo para admin ----------
+   B es la versión por defecto; el interruptor pasa este navegador a A y, desde A, vuelve a B. Con los tokens de A
+   (los de B los pisa admin.css). Encendido = el diseño clásico. */
+.cfgdiseno{margin-top:26px}
+.cfgdiseno-fila{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.cfgdiseno-txt{min-width:0}
+.cfgdiseno h4{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:17px;margin:0 0 3px}
+.cfgdiseno .de{font-size:13px;line-height:1.5;color:var(--ink2);margin:0;max-width:60ch}
+.interruptor{flex:none;position:relative;width:44px;height:26px;padding:0;border:0;border-radius:13px;
+  background:var(--ink3);cursor:pointer;transition:background-color .15s}
+.interruptor .perilla{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:var(--surface);transition:transform .15s}
+.interruptor[aria-checked="true"]{background:var(--ink)}
+.interruptor[aria-checked="true"] .perilla{transform:translateX(18px)}
+.interruptor:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.interruptor,.interruptor .perilla{transition:none}}

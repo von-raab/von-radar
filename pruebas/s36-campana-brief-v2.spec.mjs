@@ -3,7 +3,7 @@
 // ciudad y los nombres sin cortar. Todo se guarda en campanas.desde/hasta y campanas.extra y sale en el brief
 // copiable. En A nada cambia. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -11,7 +11,7 @@ const q = encodeURIComponent;
 
 // Los E2E de la v2 corren en B: la preferencia va antes de abrir (src/diseno.js la lee antes del login).
 const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno', 'b'));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   return abrirRadar(page, opciones);
 };
 const aCrearCampana = async page => {
@@ -209,16 +209,16 @@ test('en A el brief es el de siempre, y lo elegido en B sigue ahí al volver de 
   await expect(page.locator('#fCiudadB')).toBeHidden();
   await expect(page.locator('#briefH')).toHaveText('Define qué campaña es y en qué red');
 
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(page.locator('#briefB')).toBeVisible();
   await page.click('#cPlat [data-chip="YOUTUBE"]');
   await page.click('#cKwIn');
   await page.keyboard.type('playa');
   await page.keyboard.press('Enter');
-  await page.click('[data-diseno-btn="a"]');
+  await cambiarDiseno(page, 'a');
   await expect(page.locator('#briefB')).toBeHidden();
   await expect(page.locator('#cRedCampo')).toBeVisible();
-  await page.click('[data-diseno-btn="b"]');
+  await cambiarDiseno(page, 'b');
   await expect(page.locator('#briefB')).toBeVisible();
   expect(await chips(page, '#cPlat')).toEqual(['INSTA', 'TIK_TOK', 'YOUTUBE']);
   expect(await keywords(page)).toEqual(['playa']);
