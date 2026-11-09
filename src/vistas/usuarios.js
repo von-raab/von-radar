@@ -31,7 +31,8 @@ const verClave = (btn) => {
 const formulario = () => `
   <div class="chead"><h4 id="usrTit">Usuarios</h4></div>
   <p class="de">Quién puede entrar al Radar y con qué rol. La clave es básica: ${CLAVE_MINIMA} caracteres o más, sin otras
-    reglas. Pásala por un canal privado; la persona entra con su usuario y esa clave.</p>
+    reglas. Pásala por un canal privado; la persona entra con su usuario y esa clave. Cambiarle la clave a alguien
+    cierra sus sesiones abiertas: tendrá que volver a entrar con la nueva.</p>
   <form id="usrForm" class="usr-alta" novalidate aria-labelledby="usrTit">
     <label class="usr-campo"><span>Usuario</span>
       <span class="usr-con-sufijo"><input id="usrUsuario" type="text" autocomplete="off" autocapitalize="none"
@@ -62,7 +63,8 @@ const fila = (u, ahora) => {
     const otroRol = u.rol === 'admin' ? 'equipo' : 'admin';
     const tituloYo = u.yo ? ' title="No puedes cambiar tu propio rol ni eliminar tu cuenta: pídeselo a otro admin."' : '';
     acciones = `<button type="button" class="pbtn chico sec" data-usr="clave" data-email="${esc(u.email)}"${ocup}
-        ${u.con_cuenta ? '' : ' disabled title="Todavía no tiene cuenta."'}>Cambiar clave</button>
+        ${u.yo ? ' disabled title="Tu propia clave se cambia en «Cambiar mi contraseña», en el menú Más."'
+          : u.con_cuenta ? '' : ' disabled title="Todavía no tiene cuenta."'}>Cambiar clave</button>
       <button type="button" class="pbtn chico sec" data-usr="rol" data-rol="${otroRol}" data-email="${esc(u.email)}"
         ${u.yo ? ' disabled' : ocup}${tituloYo}>${otroRol === 'admin' ? 'Hacer admin' : 'Pasar a equipo'}</button>
       <button type="button" class="pbtn chico sec" data-usr="eliminar" data-email="${esc(u.email)}"

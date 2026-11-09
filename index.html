@@ -32,25 +32,8 @@
       <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
       <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
       <button class="pbtn" id="accEntrarBtn" type="submit">Entrar</button>
-      <button class="enlace" id="accIrOlvido" type="button">¿Olvidaste tu contraseña?</button>
-    </form>
-
-    <form id="accOlvido" class="accp" novalidate hidden>
-      <h1>Recuperar la contraseña</h1>
-      <p>Te mandamos un enlace para elegir una contraseña nueva.</p>
-      <label>Usuario o correo<input id="accOlvidoEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-      <p class="accmsg" id="accOlvidoMsg" role="status" hidden></p>
-      <button class="pbtn" id="accOlvidoBtn" type="submit">Enviar el enlace</button>
-      <button class="enlace" id="accVolver" type="button">Volver a entrar</button>
-    </form>
-
-    <form id="accNueva" class="accp" novalidate hidden>
-      <h1>Contraseña nueva</h1>
-      <p>6 caracteres o más.</p>
-      <label>Contraseña nueva<input id="accNuevaClave" type="password" autocomplete="new-password" minlength="6" required></label>
-      <label>Repítela<input id="accNuevaRepite" type="password" autocomplete="new-password" minlength="6" required></label>
-      <p class="accmsg" id="accNuevaMsg" role="alert" hidden></p>
-      <button class="pbtn" id="accNuevaBtn" type="submit">Guardar y entrar</button>
+      <!-- S65: sin recuperación por correo (las cuentas @vonraab.com no tienen buzón): la cambia un admin -->
+      <p class="accnota">¿Olvidaste tu contraseña? Pídele a un admin del equipo que te la cambie (Ajustes → Usuarios).</p>
     </form>
 
     <div class="accp" id="accSinAcceso" hidden>
@@ -174,6 +157,7 @@
     <span class="eyebrow">Tus datos</span>
     <button class="mit fila" id="bImportar"><b>Importar mis datos</b><span class="val">subir a la base lo que exportaste</span></button>
     <button class="mit fila" id="bExportar"><b>Exportar mis datos</b><span class="val">lo que quedó en este navegador</span></button>
+    <button class="mit fila" id="bClave" aria-haspopup="dialog" aria-controls="dClave"><b>Cambiar mi contraseña</b><span class="val">pide la actual</span></button>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
 </div>
@@ -795,6 +779,24 @@
 <div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
 <div class="ovl" id="ovl"></div>
 <div class="ficha" id="ficha" role="dialog" aria-label="Plantilla del creador"></div>
+<!-- S65: "Cambiar mi contraseña" (menú Más, en A y en B). Lo maneja vistas/mi-clave.js. -->
+<dialog class="miclave" id="dClave" aria-labelledby="mcTit">
+  <form id="mcForm" novalidate>
+    <h2 id="mcTit">Cambiar mi contraseña</h2>
+    <p class="mc-de" id="mcDe">Escribe la que usas hoy y la nueva: 6 caracteres o más. Sigues adentro en este aparato.</p>
+    <label class="mc-campo"><span>Contraseña actual</span>
+      <span class="mc-clave"><input id="mcActual" type="password" autocomplete="current-password" aria-describedby="mcMsg"><button
+        type="button" class="mc-ver" data-mc-ver aria-controls="mcActual" aria-pressed="false">Mostrar</button></span></label>
+    <label class="mc-campo"><span>Contraseña nueva</span>
+      <span class="mc-clave"><input id="mcNueva" type="password" autocomplete="new-password" minlength="6" aria-describedby="mcDe mcMsg"><button
+        type="button" class="mc-ver" data-mc-ver aria-controls="mcNueva" aria-pressed="false">Mostrar</button></span></label>
+    <p class="mc-msg" id="mcMsg" role="status" aria-live="polite" hidden></p>
+    <div class="mc-botones">
+      <button class="pbtn" id="mcGuardar" type="submit">Guardar</button>
+      <button class="pbtn sec" id="mcCerrar" type="button">Cerrar</button>
+    </div>
+  </form>
+</dialog>
 <!-- Solo en B (S41): el buscador global. Lo abre ui/paleta.js con Ctrl o ⌘ + K o con "Buscar…"; en A nunca se abre. -->
 <dialog class="paleta" id="paleta" aria-labelledby="palTit">
   <div class="pal-caja">
