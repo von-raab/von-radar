@@ -34,3 +34,38 @@
 - [ ] Unitarios del manejador y de la pantalla; pgTAP de `private.cerrar_sesiones`; E2E de los puntos 2 y 3.
 - [ ] `pruebas/s18-*` y `s59-*` ajustados (la recuperación por correo ya no existe) y en verde.
 - [ ] La evidencia de HECHO es `pruebas/s65-*.spec.mjs` en `main`. Ninguna clave en logs. CI en verde. `CLAUDE.md` al día.
+
+## Notas de ejecución
+
+- **Cerrar sesiones (H-seg 1):** `private.cerrar_sesiones(uuid)` es como pedía el slice (security definer,
+  `search_path = ''`, EXECUTE solo `service_role`, `delete from auth.sessions where user_id = $1`; devuelve cuántas
+  borró). Como `private` no está expuesto en la Data API (y no debe estarlo), la Edge Function no la puede llamar por
+  RPC directo: la puerta es `public.cerrar_sesiones(uuid)`, security invoker y también solo para `service_role`
+  (la migración da `usage` en `private` a `service_role`). pgTAP: `11_cerrar_sesiones.test.sql` (permisos de anon,
+  authenticated —aunque sea admin— y PUBLIC; borra solo las sesiones de esa cuenta y sus refresh tokens en cascada).
+- **El access token ya emitido sigue firmado hasta que vence** (`jwt_expiry`, 1 h): ninguna función lo corta. Por eso
+  `sesionActual` (al abrir o recargar) le pregunta a Auth con `getUser`; Auth responde `session_not_found` y la app
+  borra la sesión del navegador y pide entrar. Una pestaña que sigue abierta sin recargar pierde el acceso cuando
+  intenta renovar el token (como mucho, en una hora). Sin red no se bota a nadie (solo 401/403 o sesión inexistente).
+- **La propia clave no se cambia desde Usuarios:** cerrar todas las sesiones cerraría también la del admin que la
+  cambia. La función responde 400 ("se cambia en «Cambiar mi contraseña»") y el botón de la fila "tú" queda
+  deshabilitado. "Cambiar mi contraseña" usa `updateUser`, que conserva la sesión en uso.
+- **"Cambiar mi contraseña"** va en el menú Más (grupo "Tus datos", antes de Salir), en A y en B, como `<dialog>`
+  modal (`showModal`: foco atrapado, Esc cierra). Verificar la actual con `signInWithPassword` reemplaza la sesión
+  del navegador por una nueva de la misma cuenta (es transparente); además pide que la nueva sea distinta de la
+  actual. La política no cambió: 6 o más, sin caracteres obligatorios. Ojo para **S71 (CAPTCHA)**: con Turnstile
+  activo, ese `signInWithPassword` también necesitará el token del CAPTCHA.
+- **Sin recuperación por correo:** además de las pantallas y funciones, `detectSessionInUrl` quedó en `false` (un
+  enlace con tokens en el hash ya no inicia sesión). Los dos tests de recuperación de `s18-login-datos` se retiraron
+  y los reemplazan los de s65. `docs/supabase.md` dice que las Redirect URLs y el SMTP ya no hacen falta.
+  `docs/despliegue.md` todavía menciona "¿Olvidaste tu contraseña?" en dos líneas: no lo toqué porque S70 lo está
+  editando en paralelo; lo cierra S74 (documentación de entrega).
+- **Cuenta sin fila en `miembros` (H-bug 19):** `crear` ante `email_exists` busca el id con `repo.cuentaPorEmail`
+  (paginando `listUsers`), le pone la clave escrita (`same_password` no es error acá), crea la fila con el rol pedido
+  y cierra sus sesiones. Si la fila falla, no borra la cuenta: no la creó ese pedido.
+- **E2E:** el slice nombraba la cuenta `pruebavonraab`, que no existe en el seed. Cambiarle la clave a un usuario del
+  seed rompería los demás tests (todos comparten sus sesiones del globalSetup), así que el test crea cuentas
+  sintéticas `e2e.s65.*` por la función y las elimina al final.
+- **Despliegue (lo hace quien administra Supabase, no el slice):** aplicar la migración `cerrar_sesiones` y volver a
+  desplegar la función con `npx supabase functions deploy admin-usuarios`. Hasta desplegarla, la función vieja no
+  cierra sesiones ni recupera cuentas sin fila (el resto del slice funciona igual).

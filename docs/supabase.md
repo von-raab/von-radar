@@ -228,10 +228,10 @@ cuentas las crea un admin. En el dashboard del proyecto `von-radar`:
    el registro se reabriera por error). **Ojo:** la API admin (lo que usa **Add user**) no pasa por este hook; ahí la
    barrera es la RLS: una cuenta sin fila en `miembros` entra pero ve "No tienes acceso" y la base no le da filas.
 5. **Authentication → URL Configuration:**
-   - **Site URL:** la URL de producción del Radar en Vercel. El enlace de "¿Olvidaste tu contraseña?" vuelve ahí.
-   - **Redirect URLs:** la de producción y la de los previews de Vercel con comodín, por ejemplo
-     `https://von-radar-*-von-raab.vercel.app/**` (la forma exacta está en Vercel → Deployments), y
-     `http://localhost:5173/**` para desarrollo.
+   - **Site URL:** la URL de producción del Radar en Vercel.
+   - **Redirect URLs:** desde S65 **ya no hacen falta** para el Radar: no hay recuperación de contraseña por correo
+     (las cuentas `@vonraab.com` no tienen buzón real, y quien creara ese buzón en Workspace tomaría la cuenta), así
+     que ningún enlace de Auth vuelve a la app. Las que estén cargadas se pueden borrar.
 6. **Integrations → Data API → Settings:** los esquemas expuestos deben ser solo `public` y `graphql_public`. `private`
    nunca se expone.
 
@@ -251,8 +251,8 @@ fila, pero mientras tanto ve "No tienes acceso").
 2. **Authentication → Users → Add user → Create new user:** el mismo correo y una **contraseña temporal** (6 o más),
    con **Auto Confirm User** marcado. Pásale la contraseña por un canal
    privado (nunca por un issue, un PR ni un chat compartido).
-3. La persona entra al Radar y cambia la contraseña con **¿Olvidaste tu contraseña?** (le llega un enlace por correo y
-   elige una nueva). Desde ahí el admin repite los pasos 1 y 2 para el resto del equipo.
+3. La persona entra al Radar y cambia la contraseña en **Más → Cambiar mi contraseña** (S65: pide la actual y una
+   nueva de 6 o más). Desde ahí el admin repite los pasos 1 y 2 para el resto del equipo.
 
 **Desde S59** un admin hace los pasos 1 y 2 (y cambiar la clave o el rol, o eliminar a alguien) desde el Radar, en
 la versión B: **Ajustes → Usuarios**. Por detrás llama a la Edge Function `admin-usuarios`
@@ -260,12 +260,19 @@ la versión B: **Ajustes → Usuarios**. Por detrás llama a la Edge Function `a
 Se despliega una vez con `npx supabase functions deploy admin-usuarios --project-ref <ref>` (toma `verify_jwt = false`
 de `config.toml`: la función valida la sesión ella misma). **Desde S64** la función traduce el freno de la base (`VR001`, "tiene que quedar al menos un
 admin") y a un admin lo baja de rol antes de eliminarlo: hay que volver a desplegarla después de mergear S64.
+**Desde S65**, cambiarle la clave a alguien **cierra todas sus sesiones abiertas** (la RPC `cerrar_sesiones` de la
+migración `cerrar_sesiones`, solo para la clave secreta): al recargar, tiene que volver a entrar con la nueva. Crear
+un usuario cuya cuenta de Auth ya existía sin fila en `miembros` le crea la fila con el rol pedido y le pone la clave
+escrita. La propia clave no se cambia en Usuarios sino en **Más → Cambiar mi contraseña** (en A y en B). Hay que
+aplicar la migración y **volver a desplegar la función** después de mergear S65.
+
+**Si alguien olvida su contraseña** (S65): no hay correo de recuperación. Un admin se la cambia en **Ajustes →
+Usuarios → Cambiar clave** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
 
 Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.
 
-El correo de recuperación sale del SMTP de Supabase, que en el plan Free manda pocos correos por hora; para el equipo
-alcanza, y si no, se configura un SMTP propio en **Authentication → Emails → SMTP Settings**.
+El Radar ya no manda correos de Auth (S65): no hace falta SMTP.
 
 ### 6. Variables en Vercel (S18)
 
