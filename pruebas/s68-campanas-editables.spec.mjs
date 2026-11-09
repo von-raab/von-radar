@@ -159,7 +159,8 @@ test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archi
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toHaveCount(0);
     await page.keyboard.press('Control+k');
     await page.fill('#palQ', nom);
-    await expect(page.locator('#palLista')).not.toContainText(nom);
+    await expect(page.locator('#palLista')).toContainText('Nada calza');   // ningún resultado: ni la campaña
+    await expect(page.locator('#palLista [role="option"]', { hasText: nom })).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     // sigue fuera después de recargar
