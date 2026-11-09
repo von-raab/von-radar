@@ -4,7 +4,7 @@
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { imgFoto } from '../ui/fotos.js';
-import { RED, logo } from '../ui/redes.js';
+import { RED, logo, usoRed } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
@@ -77,8 +77,8 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
           <div class="credes">${p.cuentas.map(c => c.link
             ? `<a href="${esc(urlSegura(c.link))}" target="_blank" rel="noopener" title="${esc(RED[c.red]||c.red)}"
                  data-accion="red" aria-label="Abrir ${esc(RED[c.red]||c.red)}">
-                 <svg viewBox="0 0 24 24"><use href="#l-${c.red}"/></svg></a>`
-            : `<span title="${esc(RED[c.red]||c.red)}"><svg viewBox="0 0 24 24"><use href="#l-${c.red}"/></svg></span>`
+                 <svg viewBox="0 0 24 24">${usoRed(c.red)}</svg></a>`
+            : `<span title="${esc(RED[c.red]||c.red)}"><svg viewBox="0 0 24 24">${usoRed(c.red)}</svg></span>`
             ).join('')}</div>
           <span class="cdiv"></span>
           <span class="cseg">${kf(p.seg)}</span>
