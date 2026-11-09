@@ -7,9 +7,12 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 
 ## Qué hace ya el repo (S22a y S22)
 
-- **`vercel.json`:** arma con `npm run build` y publica `dist/`. Sin rewrites: el Radar es una sola página en `/` y el
-  enlace de "¿Olvidaste tu contraseña?" vuelve a `/`. `ignoreCommand`: no despliega si el commit solo cambia `docs/` o
-  archivos `*.md`.
+- **`vercel.json`:** arma con `npm run build` y publica `dist/`. El Radar es una sola página en `/`; el único rewrite
+  manda `/p/…` a `publico.html` (las páginas públicas, S53). `ignoreCommand` (S70): no despliega si desde el último
+  despliegue (`VERCEL_GIT_PREVIOUS_SHA`; si no lo hay, `HEAD^`) solo cambiaron `docs/` o archivos `*.md`. Si ese commit
+  no está en el clon de Vercel, `git diff` falla y Vercel arma igual: nunca se salta un deploy a ciegas.
+- **Caché (S70):** `/assets/*` (nombres con hash) va con `Cache-Control: public, max-age=31536000, immutable`;
+  `/`, `/index.html`, `/publico.html` y `/p/…` con `no-cache`, para que un deploy nuevo se vea al recargar.
 - **Cabeceras en todas las rutas (S22a):** `X-Robots-Tag: noindex, nofollow, noarchive`, `Strict-Transport-Security`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` y `Permissions-Policy`
   mínima.
@@ -22,9 +25,11 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
   frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
   ```
 
-  - En **`von-radar.vercel.app`** va como `Content-Security-Policy` (enforce): lo que no esté permitido, no se carga.
-  - En **los previews y en la URL propia de cada despliegue** (`von-radar-…-vonraab.vercel.app`, todo lo que protege
-    Vercel) va la misma política como `Content-Security-Policy-Report-Only`: no bloquea, solo avisa en la consola.
+  - En **`von-radar.vercel.app` y en cualquier dominio propio** va como `Content-Security-Policy` (enforce): lo que no
+    esté permitido, no se carga. Desde S70 es la regla por defecto: un dominio nuevo no necesita tocar `vercel.json`.
+  - En **los previews y en la URL propia de cada despliegue** (los hosts `von-radar-…-vonraab.vercel.app`, la
+    condición `has` de `vercel.json`; todo lo que protege Vercel) va la misma política como
+    `Content-Security-Policy-Report-Only`: no bloquea, solo avisa en la consola.
     Así la barra de Vercel de los previews (que se carga de `vercel.live`) sigue funcionando. En un preview, los
     avisos `[Report Only]` de `vercel.live` se ignoran; **cualquier otro aviso es algo que en producción se
     rompería**: se revisa antes de mergear.
@@ -32,9 +37,10 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
     puente de pruebas solo existe en el build de test). Los estilos en línea sí se permiten.
   - Fotos: la URL firmada se pide a Supabase (`connect-src`) y la imagen viene de Storage, en el mismo host
     (`img-src`).
-- **Si cambia el proyecto de Supabase o se agrega un dominio propio:** hay que cambiar `vercel.json` (las dos reglas
-  de la CSP; con un dominio propio, la condición `has` de la regla enforce) y las constantes `SUPABASE` y
-  `PRODUCCION` de `scripts/cabeceras-vercel.js`. Si no, un dominio propio recibiría la CSP solo en Report-Only.
+- **Si cambia el proyecto de Supabase:** hay que cambiar `vercel.json` (las dos reglas de la CSP) y la constante
+  `SUPABASE` de `scripts/cabeceras-vercel.js`. **Si cambia el equipo de Vercel** (hoy `vonraab`, sin guion): el patrón
+  de preview de las dos reglas y la constante `PREVIEWS`; si no, los previews recibirían la CSP en enforce. Un dominio
+  propio no cambia nada del repo: ver "Agregar un dominio propio" abajo.
 - **Cómo se prueba:** `scripts/cabeceras-vercel.test.js` (Vitest) revisa las reglas de `vercel.json` y
   `pruebas/s22-csp.spec.mjs` (E2E, en la CI) sirve el build de producción con `vite preview` y la misma CSP (con el
   Supabase local en lugar del real): la CSP bloquea scripts en línea, `onclick`, `eval` y otros dominios, y la
@@ -73,12 +79,12 @@ En Vercel → el proyecto `von-radar` → **Settings → Environment Variables**
 En el dashboard del proyecto `von-radar` → **Authentication → URL Configuration**:
 
 - [ ] **Site URL:** `https://von-radar.vercel.app`
-- [ ] **Redirect URLs:** exactamente estas dos, y ninguna más:
-  - `https://von-radar.vercel.app/**`
-  - `https://von-radar-*-vonraab.vercel.app/**` (los previews: `von-radar-<id>-vonraab.vercel.app` y
-    `von-radar-git-<rama>-vonraab.vercel.app`; el equipo de Vercel es `vonraab`, sin guion)
-- [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local. Lo
-  único que deja de andar es "¿Olvidaste tu contraseña?" desde `npm run dev` contra el proyecto real.
+- [ ] **Redirect URLs:** solo `https://von-radar.vercel.app/**` (y, si lo hay, el dominio propio: ver abajo). **Sin
+  comodines**: `https://von-radar-*-vonraab.vercel.app/**` se borra (S70). Cualquiera puede crear en Vercel un proyecto
+  cuyo host calce con el comodín y recibir ahí los enlaces de Auth; y desde S65 el Radar ya no manda enlaces de
+  recuperación por correo, así que los previews no lo necesitan.
+- [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local. Desde
+  S65 no hay "¿Olvidaste tu contraseña?" (la clave olvidada la cambia un admin en Usuarios), así que no se pierde nada.
 
 ### 3. Abrir producción
 
@@ -109,13 +115,40 @@ curl -sI https://von-radar.vercel.app
 ```
 
 - [ ] `HTTP/2 200` y las 7 cabeceras: `content-security-policy`, `x-robots-tag`, `strict-transport-security`,
-  `x-content-type-options`, `referrer-policy`, `x-frame-options` y `permissions-policy`.
+  `x-content-type-options`, `referrer-policy`, `x-frame-options` y `permissions-policy`; además
+  `cache-control: no-cache` (S70). Un `/assets/….js` (sale en el HTML) responde
+  `cache-control: public, max-age=31536000, immutable`.
 - [ ] En la ventana privada, producción muestra solo la pantalla de entrar.
 - [ ] `curl -sI <url de un preview>` y `curl -sI <url propia del último despliegue de producción>` (la de
   **Deployments**, `von-radar-<id>-vonraab.vercel.app`) responden `302` hacia `vercel.com/sso-api`: siguen protegidas.
 - [ ] `curl -s https://von-radar.vercel.app/robots.txt` devuelve `Disallow: /`.
 
 **Si algo falla:** vuelve **Vercel Authentication** a **All Deployments** (o a la protección que tenías) y avisa.
+
+### Agregar un dominio propio (S70)
+
+Todo en un solo lugar. Ejemplo: `radar.example.com` (cámbialo por el real). El dueño es quien administra Vercel y
+Supabase; del repo no hay que tocar nada.
+
+- [ ] **Vercel → el proyecto → Settings → Domains → Add:** el dominio, asignado a **Production** (rama `main`). Crea
+  en el DNS el registro que pide Vercel (`CNAME` o `A`) y espera **Valid Configuration** y el certificado.
+- [ ] **CSP:** nada. Desde S70 todo host que no sea un preview (`von-radar-…-vonraab.vercel.app`) recibe la CSP en
+  enforce. Verifica con `curl -sI https://radar.example.com`: debe estar `content-security-policy` (sin
+  `-report-only`).
+- [ ] **CORS de la Edge Function `admin-usuarios`** (la pantalla Usuarios): Supabase → **Edge Functions → Secrets**
+  (o `npx supabase secrets set RADAR_ORIGENES=https://radar.example.com --project-ref <ref>`): el secreto
+  `RADAR_ORIGENES` con el origen del dominio, `https://` y sin `/` al final (si son varios, separados por coma). La
+  función lo lee de `Deno.env` en cada arranque (`origenesDeEntorno`, `supabase/functions/admin-usuarios/reglas.js`):
+  no hay que volver a desplegarla. `von-radar.vercel.app`, sus previews y `localhost` ya están permitidos.
+- [ ] **Supabase → Authentication → URL Configuration:** **Site URL** = `https://radar.example.com`; en **Redirect
+  URLs** agrega `https://radar.example.com/**` (y deja `https://von-radar.vercel.app/**` mientras se siga usando). Sin
+  comodines.
+- [ ] **Vigilancia de producción:** GitHub → **Settings → Secrets and variables → Actions** → `RADAR_PROD_URL` =
+  `https://radar.example.com` (sin `/` al final). Ver `docs/operacion.md`.
+- [ ] **Probar:** entra en `https://radar.example.com`, recorre las vistas con la consola abierta (ningún `Refused to
+  …`), y como admin abre **Ajustes → Usuarios**: si la lista carga, el CORS está bien.
+- [ ] Opcional: en **Domains**, redirige `von-radar.vercel.app` al dominio nuevo (**Edit → Redirect to**), y entonces
+  sácalo de las Redirect URLs.
 
 ### 4. GitHub
 

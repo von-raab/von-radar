@@ -1,13 +1,16 @@
 // S22 · Las cabeceras de vercel.json, para reproducirlas fuera de Vercel: `npm run preview` (vite.config.js) y el
 // E2E de la CSP (pruebas/s22-csp.spec.mjs). vercel.json es la única fuente: acá solo se lee.
 //
-// La CSP va en modo enforce solo en el dominio de producción. Los previews y la URL propia de cada despliegue
-// (todo lo que protege Vercel) la reciben igual pero en Report-Only: así la barra de Vercel de los previews sigue
-// funcionando y lo que la CSP bloquearía queda a la vista en la consola. Ver docs/despliegue.md.
+// S70: la CSP va en modo enforce en todo host salvo los de preview del equipo (`PREVIEWS`): producción y cualquier
+// dominio propio la reciben igual, sin tocar vercel.json. Los previews y la URL propia de cada despliegue (todo lo
+// que protege Vercel) la reciben en Report-Only: así la barra de Vercel de los previews sigue funcionando y lo que la
+// CSP bloquearía queda a la vista en la consola. Ver docs/despliegue.md.
 import { readFileSync } from 'node:fs';
 
-/** El dominio de producción: el único que recibe la CSP en modo enforce. */
+/** El dominio de producción en Vercel (un dominio propio recibe lo mismo). */
 export const PRODUCCION = 'von-radar.vercel.app';
+/** Los hosts de preview del equipo `vonraab` de Vercel (la condición `has` de vercel.json): los únicos en Report-Only. */
+export const PREVIEWS = 'von-radar-.*-vonraab\\.vercel\\.app';
 /** El Supabase del proyecto real, el que nombra la CSP de vercel.json. */
 export const SUPABASE = 'https://fxnohhtyhchxvjhpedzd.supabase.co';
 
@@ -20,16 +23,34 @@ const calza = (cond, host) => {
   return new RegExp(`^(?:${cond.value})$`).test(host);
 };
 
+/** Todas las rutas: la regla que vale para cualquier pedido. */
+const TODAS = '/(.*)';
+
 /**
- * Las cabeceras que Vercel le manda a `host` en cualquier ruta, según los `headers` de vercel.json. Solo entiende
- * la regla `/(.*)` con condiciones de host: si aparece otra cosa falla, para que nadie crea que se reproduce.
- * @param {{headers: any[]}} config @param {string} host
+ * El `source` de una regla como regex de la ruta entera. Solo entiende texto literal y grupos `(.*)` (S70: `/`,
+ * `/assets/(.*)`, `/p/(.*)`…); con `:param`, comodines u otros grupos falla, para que nadie crea que se reproduce.
+ * @param {string} source
+ */
+const rutaDe = (source) => {
+  const partes = String(source).split('(.*)');
+  if (!source.startsWith('/') || partes.some(p => /[():*+?{}[\]\\|^$]/.test(p))) {
+    throw new Error(`cabecerasPara solo entiende source con texto y (.*), no "${source}"`);
+  }
+  return new RegExp(`^${partes.map(p => p.replace(/[.]/g, '\\.')).join('(.*)')}$`);
+};
+
+/**
+ * Las cabeceras que Vercel le manda a `host` según los `headers` de vercel.json. Con `ruta`, las de las reglas cuyo
+ * `source` calza con ella; sin `ruta`, solo las de `/(.*)`, las que valen en cualquier ruta (lo que sirve `vite
+ * preview`). Solo entiende condiciones de host: si aparece otra cosa falla.
+ * @param {{headers: any[]}} config @param {string} host @param {string} [ruta]
  * @returns {Record<string, string>}
  */
-export const cabecerasPara = (config, host) => {
+export const cabecerasPara = (config, host, ruta) => {
   const fuera = {};
   for (const regla of config.headers) {
-    if (regla.source !== '/(.*)') throw new Error(`cabecerasPara solo entiende source "/(.*)", no "${regla.source}"`);
+    const calzaRuta = ruta === undefined ? regla.source === TODAS : rutaDe(regla.source).test(ruta);
+    if (!calzaRuta) continue;
     const tiene = (regla.has || []).every(c => calza(c, host));
     const falta = (regla.missing || []).every(c => !calza(c, host));
     if (!tiene || !falta) continue;

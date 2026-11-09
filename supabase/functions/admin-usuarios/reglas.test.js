@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import { emailDeUsuario as emailDelLogin } from '../../../src/calculo/usuario.js';
 import { CLAVE_MINIMA, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre,
-  origenPermitido, cabecerasCors } from './reglas.js';
+  origenPermitido, cabecerasCors, origenesDeEntorno } from './reglas.js';
 
 describe('emailDeUsuario', () => {
   test('sin @ agrega @vonraab.com, en minúsculas y sin espacios', () => {
@@ -75,7 +75,7 @@ describe('validarRol y limpiarNombre', () => {
 describe('CORS', () => {
   test('el Radar de producción, sus previews y local están permitidos', () => {
     expect(origenPermitido('https://von-radar.vercel.app')).toBe(true);
-    expect(origenPermitido('https://von-radar-git-s59-von-raab.vercel.app')).toBe(true);
+    expect(origenPermitido('https://von-radar-git-s59-vonraab.vercel.app')).toBe(true);
     expect(origenPermitido('http://127.0.0.1:4173')).toBe(true);
     expect(origenPermitido('http://localhost:5173')).toBe(true);
   });
@@ -87,6 +87,14 @@ describe('CORS', () => {
   });
   test('se pueden sumar orígenes por configuración', () => {
     expect(origenPermitido('https://radar.vonraab.com', ['https://radar.vonraab.com'])).toBe(true);
+  });
+  test('S70 · RADAR_ORIGENES (el secreto de la función) se lee como orígenes exactos, aunque traiga / o rutas', () => {
+    expect(origenesDeEntorno(' https://radar.example.com/ ,https://otro.example.com/app,, ')).toEqual(
+      ['https://radar.example.com', 'https://otro.example.com']);
+    expect(origenesDeEntorno('no es una url, https://radar.example.com')).toEqual(['https://radar.example.com']);
+    expect(origenesDeEntorno('')).toEqual([]);
+    expect(origenesDeEntorno(undefined)).toEqual([]);
+    expect(origenPermitido('https://radar.example.com', origenesDeEntorno('https://radar.example.com/'))).toBe(true);
   });
   test('las cabeceras devuelven el origen solo si está permitido', () => {
     expect(cabecerasCors('https://von-radar.vercel.app')['Access-Control-Allow-Origin']).toBe('https://von-radar.vercel.app');

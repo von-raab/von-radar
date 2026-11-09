@@ -229,9 +229,12 @@ cuentas las crea un admin. En el dashboard del proyecto `von-radar`:
    barrera es la RLS: una cuenta sin fila en `miembros` entra pero ve "No tienes acceso" y la base no le da filas.
 5. **Authentication → URL Configuration:**
    - **Site URL:** la URL de producción del Radar en Vercel.
-   - **Redirect URLs:** desde S65 **ya no hacen falta** para el Radar: no hay recuperación de contraseña por correo
-     (las cuentas `@vonraab.com` no tienen buzón real, y quien creara ese buzón en Workspace tomaría la cuenta), así
-     que ningún enlace de Auth vuelve a la app. Las que estén cargadas se pueden borrar.
+   - **Redirect URLs:** solo la de producción, `https://von-radar.vercel.app/**` (y el dominio propio, si lo hay), sin
+     comodines (S70): un comodín de previews deja que cualquiera con un proyecto de Vercel cuyo host calce reciba los
+     enlaces de Auth. Ni previews ni `localhost`: en local se usa el Supabase local. Ver `docs/despliegue.md`, paso 2 y
+     "Agregar un dominio propio". Desde S65 el Radar **no usa ningún enlace de Auth**: no hay recuperación de
+     contraseña por correo (las cuentas `@vonraab.com` no tienen buzón real, y quien creara ese buzón en Workspace
+     tomaría la cuenta), así que el Redirect URL de recuperación ya no hace falta.
 6. **Integrations → Data API → Settings:** los esquemas expuestos deben ser solo `public` y `graphql_public`. `private`
    nunca se expone.
 

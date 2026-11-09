@@ -58,8 +58,8 @@
 - **Sin recuperación por correo:** además de las pantallas y funciones, `detectSessionInUrl` quedó en `false` (un
   enlace con tokens en el hash ya no inicia sesión). Los dos tests de recuperación de `s18-login-datos` se retiraron
   y los reemplazan los de s65. `docs/supabase.md` dice que las Redirect URLs y el SMTP ya no hacen falta.
-  `docs/despliegue.md` todavía menciona "¿Olvidaste tu contraseña?" en dos líneas: no lo toqué porque S70 lo está
-  editando en paralelo; lo cierra S74 (documentación de entrega).
+  Al mergear `main` con S70 se ajustó también la línea de `docs/despliegue.md` que aún hablaba de "¿Olvidaste tu
+  contraseña?".
 - **Cuenta sin fila en `miembros` (H-bug 19):** `crear` ante `email_exists` busca el id con `repo.cuentaPorEmail`
   (paginando `listUsers`), le pone la clave escrita (`same_password` no es error acá), crea la fila con el rol pedido
   y cierra sus sesiones. Si la fila falla, no borra la cuenta: no la creó ese pedido.

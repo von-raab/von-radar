@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs' ':(exclude)*.md'",
+  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ':(exclude)docs' ':(exclude)*.md'",
   "rewrites": [
     { "source": "/p/(.*)", "destination": "/publico.html" }
   ],
@@ -19,17 +19,25 @@
     },
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "von-radar.vercel.app" }],
+      "missing": [{ "type": "host", "value": "von-radar-.*-vonraab\\.vercel\\.app" }],
       "headers": [
         { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co; connect-src 'self' https://fxnohhtyhchxvjhpedzd.supabase.co wss://fxnohhtyhchxvjhpedzd.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'" }
       ]
     },
     {
       "source": "/(.*)",
-      "missing": [{ "type": "host", "value": "von-radar.vercel.app" }],
+      "has": [{ "type": "host", "value": "von-radar-.*-vonraab\\.vercel\\.app" }],
       "headers": [
         { "key": "Content-Security-Policy-Report-Only", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co; connect-src 'self' https://fxnohhtyhchxvjhpedzd.supabase.co wss://fxnohhtyhchxvjhpedzd.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'" }
       ]
-    }
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/publico.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/p/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }
