@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import { loadEnv } from 'vite';
 import {
-  PRODUCCION, SUPABASE, leerVercel, cabecerasPara, cspConSupabase, cabecerasDePreview, directivas,
+  PRODUCCION, PREVIEWS, SUPABASE, leerVercel, cabecerasPara, cspConSupabase, cabecerasDePreview, directivas,
 } from './cabeceras-vercel.js';
 
 const VERCEL = leerVercel();
@@ -11,6 +11,8 @@ const WSS = SUPABASE.replace('https://', 'wss://');
 // producción, todos detrás de la protección de Vercel.
 const OTROS = ['von-radar-git-s22-vercel-seguridad-vonraab.vercel.app', 'von-radar-imlwb5hcx-vonraab.vercel.app',
   'von-radar-30b31km9u-vonraab.vercel.app'];
+// S70: un dominio propio (cualquiera que no sea un preview) recibe la CSP en enforce, igual que producción.
+const PROPIOS = ['radar.example.com', 'von-radar.example.cl'];
 const S22A = ['X-Robots-Tag', 'Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy',
   'X-Frame-Options', 'Permissions-Policy'];
 
@@ -42,8 +44,28 @@ describe('vercel.json', () => {
     }
   });
 
-  test('las cabeceras de S22a siguen llegando a producción y a los previews', () => {
-    for (const host of [PRODUCCION, ...OTROS]) {
+  test('S70 · un dominio propio recibe la CSP en enforce, sin tocar vercel.json', () => {
+    const csp = cabecerasPara(VERCEL, PRODUCCION)['Content-Security-Policy'];
+    for (const host of PROPIOS) {
+      const c = cabecerasPara(VERCEL, host);
+      expect(c['Content-Security-Policy'], host).toBe(csp);
+      expect(c['Content-Security-Policy-Report-Only'], host).toBeUndefined();
+    }
+  });
+
+  test('S70 · solo los hosts de preview del equipo vonraab van en Report-Only', () => {
+    // otro equipo de Vercel, o un host que solo contiene el patrón, no es un preview nuestro: enforce
+    for (const host of ['von-radar-x-otroequipo.vercel.app', 'von-radar-x-vonraab.vercel.app.example.com',
+      'evil-von-radar-x-vonraab.vercel.app']) {
+      expect(cabecerasPara(VERCEL, host)['Content-Security-Policy'], host).toBeTruthy();
+    }
+    // las dos reglas de la CSP se separan por el mismo patrón, el que documenta cabeceras-vercel.js
+    const conds = VERCEL.headers.flatMap(r => [...(r.has || []), ...(r.missing || [])]);
+    expect(conds).toEqual([{ type: 'host', value: PREVIEWS }, { type: 'host', value: PREVIEWS }]);
+  });
+
+  test('las cabeceras de S22a siguen llegando a producción, al dominio propio y a los previews', () => {
+    for (const host of [PRODUCCION, ...PROPIOS, ...OTROS]) {
       const c = cabecerasPara(VERCEL, host);
       for (const k of S22A) expect(c[k], `${k} en ${host}`).toBeTruthy();
     }
@@ -75,10 +97,25 @@ describe('cabecerasPara', () => {
     expect(() => cabecerasPara(config, 'prod.example')).toThrow(/A/);
   });
 
-  test('una regla con otra ruta u otra condición que el host falla: no se sabría reproducir', () => {
-    expect(() => cabecerasPara({ headers: [regla([h('A')], { source: '/assets/(.*)' })] }, 'x')).toThrow(/source/);
+  test('una regla con otra condición que el host, o con una ruta que no sabe leer, falla: no se sabría reproducir', () => {
+    expect(() => cabecerasPara({ headers: [regla([h('A')], { source: '/:ruta*' })] }, 'x', '/a')).toThrow(/source/);
     expect(() => cabecerasPara({ headers: [regla([h('A')], { has: [{ type: 'header', key: 'k' }] })] }, 'x'))
       .toThrow(/header/);
+  });
+
+  test('S70 · con una ruta, suma las reglas cuyo source calza entero con ella; sin ruta, solo las de /(.*)', () => {
+    const config = { headers: [
+      regla([h('A', '1')]),
+      regla([h('B', '2')], { source: '/assets/(.*)' }),
+      regla([h('C', '3')], { source: '/' }),
+      regla([h('C', '4')], { source: '/p/(.*)' }),
+    ] };
+    expect(cabecerasPara(config, 'x', '/assets/index-abc.js')).toEqual({ A: '1', B: '2' });
+    expect(cabecerasPara(config, 'x', '/')).toEqual({ A: '1', C: '3' });
+    expect(cabecerasPara(config, 'x', '/p/lista/abc')).toEqual({ A: '1', C: '4' });
+    expect(cabecerasPara(config, 'x', '/assetsx/a.js')).toEqual({ A: '1' });
+    expect(cabecerasPara(config, 'x', '/x/assets/a.js')).toEqual({ A: '1' });
+    expect(cabecerasPara(config, 'x')).toEqual({ A: '1' });
   });
 });
 
@@ -105,7 +142,11 @@ describe('cspConSupabase', () => {
 describe('las páginas públicas (S53)', () => {
   test('vercel.json manda /p/… a publico.html, y las cabeceras (CSP incluida) siguen valiendo en todo', () => {
     expect(VERCEL.rewrites).toEqual([{ source: '/p/(.*)', destination: '/publico.html' }]);
-    expect(VERCEL.headers.every(r => r.source === '/(.*)')).toBe(true);
+    for (const ruta of ['/p/lista/abc', '/publico.html']) {
+      const c = cabecerasPara(VERCEL, PRODUCCION, ruta);
+      expect(c['Content-Security-Policy'], ruta).toBeTruthy();
+      for (const k of S22A) expect(c[k], `${k} en ${ruta}`).toBeTruthy();
+    }
   });
   test('vite (dev y preview) reescribe solo las rutas /p/…, como Vercel', async () => {
     const { RUTA_PUBLICA } = await import('../vite.config.js');
