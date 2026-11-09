@@ -420,6 +420,7 @@ const pintarPegaRes = (r, nuevos, yaEstaban) => {
   if (yaEstaban) partes.push(`${yaEstaban} ya ${yaEstaban === 1 ? 'estaba' : 'estaban'}`);
   if (r.ambiguos.length) partes.push(`${r.ambiguos.length} por confirmar`);
   if (r.no.length) partes.push(`${r.no.length} no ${r.no.length === 1 ? 'está' : 'están'} en la base`);
+  if (r.cortos.length) partes.push(`${r.cortos.length} ${r.cortos.length === 1 ? 'link corto' : 'links cortos'} sin usuario`);
   $('pegaRes').innerHTML = `<p class="pegasum">${r.total
     ? `De ${r.total} ${r.total === 1 ? 'cuenta' : 'cuentas'}: ${partes.join(' · ')}.`
     : 'No se entendió ninguna cuenta en lo pegado: una por línea, coma o espacio, con o sin @.'}</p>
@@ -427,7 +428,9 @@ const pintarPegaRes = (r, nuevos, yaEstaban) => {
       <span class="ph"><b>@${esc(a.handle)}</b> puede ser más de una persona. ¿Cuál es?</span>
       <div class="cands">${a.candidatos.map(p => `<button type="button" class="tag" data-cand="${esc(p.id)}">${personaTxt(p)}</button>`).join('')}
         <button type="button" class="tag" data-ninguna="${esc(a.handle)}" data-red="${esc(a.red || '')}">Ninguna de estas</button></div></div>`).join('')}
-    ${r.no.map(n => filaNo(n.handle, n.red)).join('')}`;
+    ${r.no.map(n => filaNo(n.handle, n.red)).join('')}
+    ${r.cortos.map(c => `<div class="pegaq corto"><span class="ph"><b>${esc(c.crudo)}</b>: ese link corto no trae el usuario.
+      Ábrelo y pega el link del perfil, o escribe el @.</span></div>`).join('')}`;
 };
 const pegarHandles = () => {
   const texto = $('pegaIn').value;

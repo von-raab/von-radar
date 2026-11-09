@@ -570,3 +570,57 @@
 :root[data-diseno="b"] .miclave input[aria-invalid="true"]{border-color:var(--b-neg)}
 :root[data-diseno="b"] .miclave .mc-ver{border-radius:var(--b-r-chip);color:var(--b-text);text-decoration-color:var(--b-control)}
 :root[data-diseno="b"] .miclave .mc-msg{border-radius:var(--b-r-control)}
+/* ---------- S72: la navegación en el celular y la tablet ----------
+   Bajo 700 px las secciones bajan a una barra fija al pie, al alcance del pulgar: Home, Creadores, Campañas,
+   Scouting y "Más". "Más" despliega encima una fila con el resto de las secciones (Clientes, Audiencia,
+   Estadística, Reportes) y el menú de siempre (Despacho, Ajustes, preferencias, Salir): toda vista queda a dos
+   toques. Entre 700 y 1100 px sigue la fila que se desliza de lado, con un degradado en el borde derecho que avisa
+   que hay más y scroll-snap. En pantallas táctiles nada de la navegación mide menos de 44 px. Sobre 1100 px, con
+   ratón, y en A, nada cambia. */
+@media (min-width:700px) and (max-width:1099.98px){
+  /* el relleno de la derecha es tan ancho como el degradado: al final de la fila "Más" queda entero */
+  :root[data-diseno="b"] header nav{scroll-snap-type:x proximity;scroll-padding-inline:16px;padding-right:56px;
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);  /* taste-skill-ignore: degradado del borde (S72) */
+    mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}  /* taste-skill-ignore: degradado del borde (S72) */
+  :root[data-diseno="b"] header nav button{scroll-snap-align:start}
+}
+@media (max-width:699.98px){
+  :root[data-diseno="b"]{--b-tab:52px;--b-barra:calc(var(--b-tab) + 9px + env(safe-area-inset-bottom))}
+  :root[data-diseno="b"] header{padding-bottom:10px}
+  /* 20 columnas: las 5 de la barra ocupan 4 cada una; las 4 que despliega "Más", 5 cada una */
+  :root[data-diseno="b"] header nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
+    grid-template-columns:repeat(20,minmax(0,1fr));gap:4px 0;margin:0;overflow:visible;
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--b-surface);
+    border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] header nav button{grid-row:2;grid-column:span 4;flex-direction:column;justify-content:center;
+    align-items:center;gap:4px;height:var(--b-tab);min-width:44px;padding:0 2px;font-size:11.5px;line-height:1.1;
+    border-radius:var(--b-r-control)}
+  :root[data-diseno="b"] header nav button .lbl{display:block!important;max-width:100%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  :root[data-diseno="b"] header nav button svg{width:20px;height:20px}
+  :root[data-diseno="b"] header nav :is(#navClientes,#navAud,#navEst,#navRep){grid-row:1;grid-column:span 5}
+  :root[data-diseno="b"] header nav:not(:has(#navMas[aria-expanded="true"])) :is(#navClientes,#navAud,#navEst,#navRep){
+    display:none!important}
+  :root[data-diseno="b"] header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
+  /* una sección de las que guarda "Más" está abierta: "Más" se marca, para saber dónde se está */
+  :root[data-diseno="b"] header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-selected="true"]) #navMas{
+    background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  /* el menú sube desde la barra abierta y, si no cabe, se desliza por dentro */
+  :root[data-diseno="b"] .menuw{top:auto;left:8px;right:8px;width:auto;
+    bottom:calc(var(--b-barra) + var(--b-tab) + 12px);max-height:calc(100dvh - var(--b-barra) - var(--b-tab) - 24px);
+    overflow-y:auto;overscroll-behavior:contain}
+  :root[data-diseno="b"] .mit{min-height:44px}
+  :root[data-diseno="b"] .mit.fila{align-items:center}
+  /* nada queda debajo de la barra: el final de cada vista, los avisos, el dock de comparar */
+  :root[data-diseno="b"] main{padding-bottom:calc(var(--b-barra) + 32px)}
+  :root[data-diseno="b"] .avisos{bottom:calc(var(--b-barra) + 12px)}
+  :root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:calc(var(--b-barra) + 60px)}
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos{bottom:calc(var(--b-barra) + 96px)}
+  :root[data-diseno="b"] .copia-aviso:not([hidden]){bottom:calc(var(--b-barra) + 12px)}
+  :root[data-diseno="b"] .cmpdock{bottom:calc(var(--b-barra) + 12px)}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] :is(header nav button,.bsecciones button,.mit,.bbuscar){min-height:44px}
+  :root[data-diseno="b"] :is(header nav button,.bbuscar){min-width:44px}
+  :root[data-diseno="b"] .mit.fila{align-items:center}
+}

@@ -24,3 +24,24 @@
 - [ ] E2E corto en B: en "A quién invitamos" pegar `https://vm.tiktok.com/ZMabc/` no ofrece crear un creador; en Ajustes
   escribir `0.230` en un campo de fracción guarda 0,23.
 - [ ] La evidencia de HECHO es `pruebas/s67-*.spec.mjs` en `main`. CI en verde.
+
+## Notas de ejecución
+
+- **H-bug 18.** `kf` redondea a la precisión de cada unidad antes de elegirla (999.950 → "1M", 999,6 → "1K", y en B
+  999,96 millones → "1 mil M"). `clpk` ahora es `'$' + kf(n)`: mismo criterio (un decimal bajo 10 mil, punto de
+  miles), así que `clpk(1500)` da "$1,5K" y `clpk(999.6)` da "$1K" (redondeado antes de elegir la unidad, no "$1.000").
+  `nf`, `kf`, `pf`, `p0`, `clp` y `clpk` con NaN dan "—". Es un helper compartido: el cambio se ve también en A (los
+  tests de Node cuentan como A); ningún E2E de A dependía de los textos viejos.
+- **H-bug 16.** `numCL(s, {decimal: true})`: un único punto sin coma es la coma decimal. Sin la opción, nada cambia
+  ("150.000" sigue siendo 150 mil; lo usan Audiencia y otros). En Ajustes solo los cuatro campos de porcentaje
+  (`CFG_PCT`) leen así, y solo en B (`esB()`), igual que el aviso: un valor que no es número o queda fuera de rango
+  marca su campo ("Fuera de rango: no se guardó." / "No es un número.", `role="alert"`) y **no se guarda nada** hasta
+  corregirlo, para no aplicar media configuración. En A se comporta como antes (descarta en silencio), por la regla de
+  no tocar A. El campo es en %: "0.230" es 0,23 % (0,0023 en `CFG`), y el campo vuelve a mostrar "0,23".
+- **H-bug 17.** `esLinkCorto` reconoce `vm.`/`vt.tiktok.com/…` y `tiktok.com/t/…` (con o sin https://, www. o m.);
+  `handleDeUrl` da null y `parsearHandles` los marca `corto: true` sin handle. `resolverHandles` devuelve una lista
+  nueva `cortos` (aparte de `no`), y la vista pinta "ese link corto no trae el usuario. Ábrelo y pega el link del
+  perfil, o escribe el @." sin el botón "Agregar a mano". No se resuelve el redireccionamiento (sería red externa).
+- E2E: `pruebas/s67-formatos-y-handles.spec.mjs` (B). El de Ajustes contesta el PATCH de `config_equipo` sin tocar la
+  base y mira lo que se mandó. Cambios en `mas.js` limitados a la lectura de los campos numéricos de `cfgSave` y su
+  aviso (S66 toca textos de ese archivo).
