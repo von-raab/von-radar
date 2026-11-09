@@ -165,6 +165,7 @@ test.describe('con la clave de prueba de Turnstile', () => {
     // el token es de un solo uso: el widget se reinició para el próximo intento
     await expect.poll(() => page.evaluate(() => window.__turnstile.reinicios)).toBe(1);
     expect(await violaciones()).toEqual([]);
-    expect(errores).toEqual([]);
+    // el único error de consola es el 400 con que Auth rechaza la actual equivocada (el navegador lo anota solo)
+    expect(errores).toEqual(['Failed to load resource: the server responded with a status of 400 (Bad Request)']);
   });
 });
