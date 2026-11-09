@@ -168,6 +168,12 @@ describe('panelClientes', () => {
     expect(l[0].r.emv).toBe(4000);
     expect(l[0].antes.emv).toBe(1000);
   });
+  test('S68: las campañas archivadas no cuentan (y un cliente con solo archivadas no aparece)', () => {
+    const conArch = [...campanas.slice(0, 2), { ...campanas[2], archivada_en: '2026-10-01T00:00:00Z' },
+      { ...camp('a2', 'Alfa', '2026-10-02'), archivada_en: '2026-10-03T00:00:00Z' }];
+    const l = panelClientes({ campanas: conArch, personas, periodo: 'todo', hoy: '2026-11-05' });
+    expect(l.map(x => [x.clave, x.todas, x.r.campanas])).toEqual([['alfa', 2, 2]]);
+  });
   test('un cliente sin campañas en el período no aparece', () => {
     const l = panelClientes({ campanas, personas, periodo: '90d', hoy: '2026-11-05' });
     expect(l.map(x => x.clave)).toEqual(['alfa', 'beta']);

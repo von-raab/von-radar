@@ -2,7 +2,7 @@
 // alertas y la fecha de hoy llegan por parámetro; el mes se nombra como {anio, mes} con el mes de 1 a 12.
 // Las fechas son texto ISO (AAAA-MM-DD) y el día de la semana se calcula en UTC: así el cambio de hora de
 // Chile no corre ningún día.
-import { estadoPropio } from './campanas.js';
+import { estadoPropio, estaArchivada } from './campanas.js';
 
 /** @typedef {{anio: number, mes: number}} Mes */
 /** @typedef {{dia: number, iso: string, finde: boolean, dow: number}} DiaCal dow: 0 = domingo */
@@ -60,7 +60,7 @@ export const filasCalendario = ({ campanas, alertas = [], mes, hoy }) => {
   const diaDe = iso => Number(iso.slice(8, 10));
   const enMes = iso => iso >= primero && iso <= ultimo;
   return campanas
-    .filter(c => c.tipo !== 'pool_scouting' && c.desde)
+    .filter(c => c.tipo !== 'pool_scouting' && c.desde && !estaArchivada(c))   // S68: sin las archivadas
     .filter(c => c.desde <= ultimo && (!c.hasta || c.hasta >= primero))
     .sort((a, b) => a.desde.localeCompare(b.desde) || String(a.nombre || '').localeCompare(String(b.nombre || '')))
     .map(c => {

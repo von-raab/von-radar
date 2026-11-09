@@ -45,6 +45,10 @@ describe('filasCalendario', () => {
       camp('p', '2026-10-01', '2026-10-31', { tipo: 'pool_scouting' }), camp('s', null, '2026-10-31')];
     expect(filasCalendario({ campanas: L, mes: OCT, hoy: HOY })).toEqual([]);
   });
+  test('S68: una campaña archivada no sale en el calendario', () => {
+    const L = [camp('a', '2026-10-01', '2026-10-15'), camp('x', '2026-10-01', '2026-10-15', { archivada_en: '2026-10-16T10:00:00Z' })];
+    expect(filasCalendario({ campanas: L, mes: OCT, hoy: HOY }).map(x => x.id)).toEqual(['a']);
+  });
   test('ordena por inicio y trae el estado de cada una', () => {
     const L = [camp('b', '2026-10-30', '2026-11-30'), camp('a', '2026-10-01', '2026-10-15'), camp('c', '2026-10-20', '2026-11-05')];
     const f = filasCalendario({ campanas: L, mes: OCT, hoy: HOY });

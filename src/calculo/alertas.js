@@ -3,6 +3,7 @@
 // parámetro. "Hoy" es la fecha local de Chile (hoyISO() de ui/fechas.js, AAAA-MM-DD); las fechas se
 // comparan como texto ISO y los días se cuentan en calendario (los fines de semana cuentan), en UTC para
 // que el cambio de hora no sume ni reste un día.
+import { estaArchivada } from './campanas.js';
 
 /**
  * @typedef {{id: string, nombre?: string | null, tipo?: string | null, desde?: string | null, hasta?: string | null,
@@ -67,7 +68,7 @@ export const alertasDe = ({ campanas, pasos = [], hoy }) => {
   for (const p of pasos) {
     if (!p.vence || p.hecho_at) continue;
     const c = porId.get(p.campana_id);
-    if (c && estaCerrada(c)) continue;            // una campaña cerrada ya no pide sus pasos
+    if (c && (estaCerrada(c) || estaArchivada(c))) continue;   // cerrada o archivada (S68): ya no pide sus pasos
     const dias = diasEntre(hoy, p.vence);
     if (dias >= 0) continue;
     out.push({ tipo: 'paso', campanaId: p.campana_id, nombre: nombreDe(p.campana_id), fecha: p.vence, dias,
@@ -75,7 +76,7 @@ export const alertasDe = ({ campanas, pasos = [], hoy }) => {
       texto: `"${p.paso}" de ${nombreDe(p.campana_id)} venció ${enDias(dias)}` });
   }
   for (const c of campanas) {
-    if (c.tipo === 'pool_scouting') continue;
+    if (c.tipo === 'pool_scouting' || estaArchivada(c)) continue;   // S68: una archivada no avisa
     const nombre = c.nombre || c.id;
     if (c.hasta) {
       const dias = diasEntre(hoy, c.hasta);

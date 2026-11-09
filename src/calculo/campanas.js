@@ -24,7 +24,7 @@ export const estadoPropio = (c, hoy) => {
 
 /**
  * Las campañas que creó una persona, la más nueva primero (por updated_at). Sin `quien` no hay ninguna:
- * una campaña sin autor (las cargadas por el importador) no es de nadie.
+ * una campaña sin autor (las cargadas por el importador) no es de nadie. Desde S68, sin las archivadas.
  * @template {{created_by?: string | null, updated_at?: string | null}} C
  * @param {C[]} campanas
  * @param {string | null | undefined} quien el id de auth.uid() de quien entró
@@ -32,6 +32,38 @@ export const estadoPropio = (c, hoy) => {
  */
 export const campanasDe = (campanas, quien) => {
   if (!quien) return [];
-  return campanas.filter(c => c.created_by === quien)
+  return campanas.filter(c => c.created_by === quien && !estaArchivada(c))
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 };
+
+/* ---------- archivadas (S68) ----------
+   Una campaña archivada (campanas.archivada_en, la fecha la pone la base) no sale en el Home, las alertas, el
+   calendario, Clientes ni el buscador; la lista de Campañas la muestra con el filtro "Archivadas". */
+
+/** @param {any} c una campaña (con `archivada_en` si está archivada) @returns {boolean} */
+export const estaArchivada = c => !!c?.archivada_en;
+
+/**
+ * Las campañas que no están archivadas, en el mismo orden (una lista nueva).
+ * @template C
+ * @param {readonly C[]} campanas
+ * @returns {C[]}
+ */
+export const sinArchivadas = campanas => campanas.filter(c => !estaArchivada(c));
+
+/** Los filtros de la lista de Campañas en B: [valor, etiqueta]. '' es "Todas" (sin las archivadas). */
+export const FILTROS_LISTA = Object.freeze([['', 'Todas'], ['activa', 'Activas'], ['fin', 'Finalizadas'],
+  ['pool', 'Pools'], ['archivada', 'Archivadas']]);
+
+/**
+ * Las campañas que muestra la lista con un filtro: "Archivadas" trae solo esas (de cualquier estado); los demás
+ * filtros, solo las que no están archivadas.
+ * @template C
+ * @param {readonly C[]} campanas
+ * @param {string} filtro '' | 'activa' | 'fin' | 'pool' | 'archivada'
+ * @param {(c: C) => string} estado el estado de cada una ('activa', 'fin' o 'pool': estadoCamp de estado.js)
+ * @returns {C[]}
+ */
+export const filtrarLista = (campanas, filtro, estado) => filtro === 'archivada'
+  ? campanas.filter(estaArchivada)
+  : campanas.filter(c => !estaArchivada(c) && (!filtro || estado(c) === filtro));

@@ -54,6 +54,11 @@ describe('indicePaleta', () => {
     const ix = indicePaleta({ creadores: [persona('q', 'Mario_Houses', 'mario_houses')] }, sinAc);
     expect(ix[0]).toMatchObject({ titulo: '@Mario_Houses', sub: '' });
   });
+  it('S68: deja fuera las campañas archivadas', () => {
+    const ix = indicePaleta({ campanas: [{ id: 'x', nombre: 'Vieja', tipo: 'campana', archivada_en: '2026-11-01T00:00:00Z' },
+      { id: 'y', nombre: 'Viva', tipo: 'campana', archivada_en: null }] }, sinAc);
+    expect(ix.map(e => e.id)).toEqual(['y']);
+  });
   it('deja fuera las campañas que no son campañas (los pools de scouting)', () => {
     const ix = indicePaleta({ campanas: [{ id: 'x', nombre: 'Pool', tipo: 'pool_scouting' }] }, sinAc);
     expect(ix).toHaveLength(0);
