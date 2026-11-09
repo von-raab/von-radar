@@ -105,3 +105,37 @@ export const configSinGuardar = page => page.route(/\/rest\/v1\/config_equipo/, 
   if (route.request().method() !== 'PATCH') return route.fallback();
   return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 1 }]) });
 });
+
+// S71 · Un Cloudflare Turnstile falso, sin internet: responde el script (https://challenges.cloudflare.com/turnstile/
+// v0/api.js) con uno que dibuja un iframe del mismo dominio (así la CSP mira script-src y frame-src de verdad) y
+// entrega el token de las claves de prueba de Cloudflare, el que da la clave "always passes" del sitio. Se registra
+// después de bloquearRedExterna (Playwright usa la ruta más nueva). Con `{falla: true}` el script no carga.
+// window.__turnstile anota con qué se dibujó el widget y cuántas veces se reinició.
+export const TOKEN_TURNSTILE = 'XXXX.DUMMY.TOKEN.XXXX';
+export const simularTurnstile = (page, { falla = false } = {}) => page.route('https://challenges.cloudflare.com/**', (route) => {
+  const url = new URL(route.request().url());
+  if (falla) return route.abort('connectionfailed');
+  if (url.pathname === '/turnstile/v0/api.js') {
+    return route.fulfill({ contentType: 'text/javascript', body: `(() => {
+      const anotado = window.__turnstile = { render: [], reinicios: 0, script: ${JSON.stringify(url.search)} };
+      let opciones;
+      const resolver = () => setTimeout(() => opciones.callback(${JSON.stringify(TOKEN_TURNSTILE)}), 30);
+      window.turnstile = {
+        render(el, o) {
+          opciones = o;
+          anotado.render.push({ sitekey: o.sitekey, language: o.language });
+          const f = document.createElement('iframe');
+          f.src = 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/prueba';
+          f.title = 'Verificación de prueba';
+          f.width = '300'; f.height = '65';
+          el.append(f);
+          resolver();
+          return 'w1';
+        },
+        reset() { anotado.reinicios += 1; resolver(); },
+        remove() {}, getResponse() { return ''; },
+      };
+    })();` });
+  }
+  return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>prueba</title><p>ok</p>' });
+});

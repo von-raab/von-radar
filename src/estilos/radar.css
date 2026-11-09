@@ -1400,6 +1400,8 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
   cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:center}
 .acceso .accmsg{font-size:13px;padding:9px 11px;border-radius:8px;background:var(--bad-bg);color:var(--bad)}
 .acceso .accmsg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
+/* S71: el widget de Turnstile mide 300×65; se reserva el alto para que el formulario no salte al aparecer */
+.acccaptcha,.mc-captcha{min-height:65px;max-width:100%;overflow:hidden}
 .acceso .lbar{width:100%}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
 .acceso .accnota{font-size:13px;color:var(--ink3);text-align:center}

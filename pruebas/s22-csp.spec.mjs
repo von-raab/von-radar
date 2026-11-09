@@ -6,14 +6,17 @@
 // justo lo que la CSP prohíbe. Por eso acá todo se hace con clics, como lo haría una persona.
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
-import { preview } from 'vite';
-import { bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { loadEnv, preview } from 'vite';
+import { bloquearRedExterna, ponerSesion, simularTurnstile } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { PRODUCCION, cabecerasDePreview, cabecerasPara, leerVercel } from '../scripts/cabeceras-vercel.js';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const VERCEL = leerVercel();
+// S71: la clave del sitio de Turnstile con que se armó dist/ (vacía en la CI). Con ella la CSP suma Cloudflare y la
+// pantalla de entrar dibuja el widget (acá, el falso de simularTurnstile): estos tests pasan en los dos modos.
+const SITIO_TURNSTILE = process.env.VITE_TURNSTILE_SITE_KEY || loadEnv('production', RAIZ, 'VITE_').VITE_TURNSTILE_SITE_KEY || '';
 
 // Cada worker levanta su propio vite preview en un puerto libre.
 let servidor;
@@ -53,7 +56,7 @@ const VISTAS = [
 
 test('22.1 · vite preview sirve el build de producción con las cabeceras de producción y la CSP en el Supabase local', async ({ request }) => {
   const { url } = supabaseLocal();
-  const esperadas = cabecerasDePreview(VERCEL, url);
+  const esperadas = cabecerasDePreview(VERCEL, url, SITIO_TURNSTILE);
   // las mismas cabeceras que Vercel le manda a producción, salvo el origen de Supabase
   expect(Object.keys(esperadas).sort()).toEqual(Object.keys(cabecerasPara(VERCEL, PRODUCCION)).sort());
   expect(esperadas['Content-Security-Policy']).toContain(`connect-src 'self' ${url} ${url.replace(/^http/, 'ws')}`);
@@ -105,9 +108,11 @@ test('22.2 · la CSP se cumple: script en línea, onclick, eval, imagen y pedido
 
 test('22.3 · la pantalla de entrar y el login por la pantalla, sin violaciones', async ({ page }) => {
   const { errores, violaciones } = await vigilar(page);
+  if (SITIO_TURNSTILE) await simularTurnstile(page);
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await page.goto(base + '/');
   await expect(page.locator('#accEntrar')).toBeVisible();
+  if (SITIO_TURNSTILE) await expect(page.locator('#accCaptcha iframe')).toBeVisible();
   await page.fill('#accEmail', USUARIOS.equipo);
   await page.fill('#accClave', CLAVE_SEMILLA);
   await page.click('#accEntrarBtn');

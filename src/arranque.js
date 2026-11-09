@@ -24,6 +24,7 @@ import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/ca
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
 import { aplicarDiseno, disenoGuardado, montarInterruptorDiseno, aplicarTema, temaGuardado } from './diseno.js';
 import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
+import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
@@ -40,6 +41,7 @@ const el = id => document.getElementById(id);
 const PANTALLAS = ['accConfig', 'accEntrar', 'accSinAcceso', 'accCarga'];
 const mostrar = id => {
   PANTALLAS.forEach(p => { el(p).hidden = p !== id; });
+  if (id === 'accEntrar') prepararCaptcha();
   const foco = el(id).querySelector('input, button');
   if (foco && id !== 'accCarga') foco.focus();
 };
@@ -56,6 +58,31 @@ const ocupado = async (boton, trabajo) => {
 };
 
 let radarAbierto = false;
+
+/* ---------- S71: el CAPTCHA del login (Cloudflare Turnstile) ---------- */
+// Solo si el build trae VITE_TURNSTILE_SITE_KEY: sin la clave no se pide nada a Cloudflare y el login es el de
+// siempre. Con ella, el widget (src/captcha.js, que se pide recién acá) va dentro del formulario y su token viaja en
+// signInWithPassword. Si no carga, "Entrar" lo explica: "No se pudo cargar la verificación. Recarga la página.".
+const SITIO_CAPTCHA = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
+// Con la condición escrita así (la variable tal cual), sin la clave Vite la vuelve falsa al armar y captcha.js ni
+// siquiera entra al build.
+const pedirCaptcha = import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import('./captcha.js') : null;
+let captcha = null;
+let captchaPedido = false;
+const prepararCaptcha = () => {
+  if (captchaPedido || !pedirCaptcha || !captchaActivo(SITIO_CAPTCHA)) return;
+  captchaPedido = true;
+  const enError = () => aviso('accEntrarMsg', faltaCaptcha('error', ''));
+  pedirCaptcha().then(({ crearCaptcha }) => {
+    captcha = crearCaptcha(el('accCaptcha'), (estado) => { if (estado === 'error') enError(); });
+  }, () => { captchaPedido = false; enError(); });
+};
+/** Qué falta de la verificación ('' si está apagada o resuelta) y el token. */
+const verificacion = () => {
+  if (!captchaActivo(SITIO_CAPTCHA)) return { token: '', falta: '' };
+  const token = captcha?.token() || '';
+  return { token, falta: faltaCaptcha(captcha?.estado() || 'cargando', token) };
+};
 
 /* ---------- la carga ---------- */
 const NOMBRE_TABLA = {
@@ -190,7 +217,10 @@ el('accEntrar').addEventListener('submit', async e => {
   aviso('accEntrarMsg', '');
   const email = el('accEmail').value, clave = el('accClave').value;
   if (!email.trim() || !clave) return aviso('accEntrarMsg', 'Escribe tu usuario y tu contraseña.');
-  const r = await ocupado(el('accEntrarBtn'), () => entrar(email, clave));
+  const { token, falta } = verificacion();
+  if (falta) return aviso('accEntrarMsg', falta);
+  const r = await ocupado(el('accEntrarBtn'), () => (token ? entrar(email, clave, token) : entrar(email, clave)));
+  if (token) captcha?.reiniciar();   // el token es de un solo uso
   if (!r.ok) return aviso('accEntrarMsg', r.mensaje);
   el('accClave').value = '';
   await abrirConSesion(r.sesion);
