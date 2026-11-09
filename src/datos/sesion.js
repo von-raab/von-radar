@@ -9,6 +9,7 @@
 // usa solo para ocultar lo que el rol no permite; la seguridad de verdad la pone la RLS de la base.
 import { supabase } from './cliente.js';
 import { emailDeUsuario } from '../calculo/usuario.js';
+import { opcionesCaptcha } from '../calculo/captcha.js';
 
 /**
  * Lo mismo que exige Supabase Auth (config.toml y dashboard): 6 caracteres o más, el mínimo que permite Supabase, sin
@@ -28,6 +29,8 @@ export const faltaEnClave = clave =>
 const mensajeDe = (error, contexto) => {
   const codigo = error?.code || '';
   const estado = error?.status || 0;
+  // S71: Auth rechazó el token de Turnstile (vencido, ya usado o falso). También es un 400: va antes.
+  if (codigo === 'captcha_failed') return 'No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.';
   if (codigo === 'invalid_credentials' || (contexto === 'entrar' && estado === 400))
     return 'El correo o la contraseña no coinciden.';
   if (codigo === 'email_not_confirmed') return 'Esta cuenta todavía no está confirmada. Pídele al admin que la revise.';
@@ -65,13 +68,16 @@ export const sesionActual = async () => {
 };
 
 /**
- * Entra con email y contraseña.
+ * Entra con email y contraseña. S71: con el CAPTCHA encendido, `captchaToken` es el token de Turnstile (de un solo
+ * uso: después de cada intento el widget se reinicia).
  * @param {string} email
  * @param {string} clave
+ * @param {string} [captchaToken]
  * @returns {Promise<{ok: true, sesion: any} | {ok: false, mensaje: string}>}
  */
-export const entrar = async (email, clave) => {
-  const { data, error } = await supabase.auth.signInWithPassword({ email: emailDeUsuario(email), password: clave });
+export const entrar = async (email, clave, captchaToken) => {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: emailDeUsuario(email), password: clave, ...opcionesCaptcha(captchaToken) });
   if (error || !data.session) return { ok: false, mensaje: mensajeDe(error, 'entrar') };
   return { ok: true, sesion: data.session };
 };
@@ -89,11 +95,15 @@ export const cambiarClave = async clave => {
  * S65 · "Cambiar mi contraseña": verifica la actual volviendo a entrar (signInWithPassword, con el correo de la
  * sesión) y recién entonces guarda la nueva con cambiarClave. La política es la de siempre: 6 o más, sin caracteres
  * obligatorios. `campo` dice qué campo marcar. Nunca se loguea ninguna de las dos.
+ * S71: esa verificación es un signInWithPassword, así que con el CAPTCHA encendido en Auth también lleva el token
+ * de Turnstile (`captchaToken`, del widget del diálogo). No se usa `updateUser({currentPassword})`: Auth solo lo
+ * revisa si el proyecto tiene encendido "Require current password", y si no, lo ignora en silencio.
  * @param {string} actual
  * @param {string} nueva
+ * @param {string} [captchaToken]
  * @returns {Promise<{ok: true} | {ok: false, mensaje: string, campo?: 'actual' | 'nueva'}>}
  */
-export const cambiarMiClave = async (actual, nueva) => {
+export const cambiarMiClave = async (actual, nueva, captchaToken) => {
   if (!actual) return { ok: false, campo: 'actual', mensaje: 'Escribe tu contraseña actual.' };
   const falta = faltaEnClave(nueva);
   if (falta) return { ok: false, campo: 'nueva', mensaje: falta };
@@ -101,9 +111,9 @@ export const cambiarMiClave = async (actual, nueva) => {
   const { data } = await supabase.auth.getSession();
   const email = data.session?.user?.email;
   if (!email) return { ok: false, mensaje: 'Tu sesión se cerró. Vuelve a entrar y prueba otra vez.' };
-  const { error } = await supabase.auth.signInWithPassword({ email, password: actual });
+  const { error } = await supabase.auth.signInWithPassword({ email, password: actual, ...opcionesCaptcha(captchaToken) });
   if (error) {
-    const malActual = error.code === 'invalid_credentials' || error.status === 400;
+    const malActual = error.code === 'invalid_credentials' || (error.status === 400 && error.code !== 'captcha_failed');
     return { ok: false, campo: malActual ? 'actual' : undefined,
       mensaje: malActual ? 'La contraseña actual no es esa.' : mensajeDe(error, 'entrar') };
   }
