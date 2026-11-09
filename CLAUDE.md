@@ -35,8 +35,8 @@ todas ahí:
 | `src/**/*.test.js` | Tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js` |
 | `public/robots.txt` | `Disallow: /`; Vite lo copia a `dist/` |
 | `vite.config.js` | Build normal de Vite (`index.html` + `assets/`; desde S18 sin `vite-plugin-singlefile`), sin minificar, con los `const` de primer nivel intactos (`topLevelVar: false`); config de Vitest. Desde S46: en modo test, el alias que cambia `vistas/cargadores.js` por `cargadores-test.js`; en producción, `codeSplitting.groups` deja pptxgenjs y los ayudantes de Vite (`\0vite/…`) en sus archivos, para que `main` no importe el de pptxgenjs. Desde S22, `vite preview` del build de producción sirve las cabeceras de producción de `vercel.json` (el de test no: su puente es un eval) |
-| `vercel.json` | Build y salida para Vercel, `ignoreCommand` y las cabeceras: las de S22a en todo, y la CSP (S22) en modo enforce solo en `von-radar.vercel.app`; en previews, la misma en Report-Only. Detalle y checklist de cuentas en `docs/despliegue.md` |
-| `scripts/cabeceras-vercel.js` | S22: lee `vercel.json` y da las cabeceras que Vercel le manda a un host (`cabecerasPara`) y las de `vite preview`, con la CSP apuntando al Supabase del build (`cabecerasDePreview`). Con su test de Vitest al lado |
+| `vercel.json` | Build y salida para Vercel, `ignoreCommand` (S70: contra `VERCEL_GIT_PREVIOUS_SHA`, respaldo `HEAD^`) y las cabeceras: las de S22a en todo, y la CSP (S22) en modo enforce en todo host salvo los previews (`von-radar-.*-vonraab\.vercel\.app`, S70: un dominio propio la recibe sin tocar nada), que la reciben en Report-Only. S70: `Cache-Control` inmutable en `/assets/*` y `no-cache` en `/`, los dos HTML y `/p/…`. Detalle, checklist de cuentas y "Agregar un dominio propio" en `docs/despliegue.md` |
+| `scripts/cabeceras-vercel.js` | S22: lee `vercel.json` y da las cabeceras que Vercel le manda a un host (`cabecerasPara(config, host, ruta?)`: sin ruta, solo las reglas `/(.*)`; con ruta, también las de `/assets/(.*)` y demás, S70) y las de `vite preview`, con la CSP apuntando al Supabase del build (`cabecerasDePreview`). Con su test de Vitest al lado (que también corre el `ignoreCommand` en un repo git temporal) |
 | `eslint.config.js` | Recomendadas + `no-undef` (error) + `no-unused-vars` (aviso). En `src/`, solo `datos/cliente.js` puede importar `@supabase/*`. En `src/calculo/`, `no-restricted-imports` (nada de `ui/`, `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…) |
 | `pruebas/` | E2E de Playwright (`radar.mjs` tiene los helpers; `sesiones.mjs` y `global-setup.mjs`, las sesiones de prueba por rol contra el Supabase local). `formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13, solo como referencia para `src/calculo/formulas.test.js` |
 | `supabase/` | Migraciones (`migrations/`, con `npx supabase migration new <nombre>`), `seed.sql` sintético y pruebas pgTAP (`tests/database/`; corren en la CI, `.github/workflows/supabase.yml`). S32 agrega `campana_pasos` (los pasos manuales de cada campaña, con RLS para miembros y la firma de "hecho" puesta por la base) y su prueba `05_campana_pasos.test.sql` |
@@ -248,7 +248,8 @@ comentario de sección**, nunca solo por número de línea.
     `repo.js`, y las reglas en `reglas.js` (las reexporta `calculo/usuarios.js`; Vitest las prueba ahí mismo).
     `verify_jwt = false` en `config.toml` (la función valida el JWT con Auth). **Clave básica** por decisión del equipo:
     6 o más, sin caracteres obligatorios (`config.toml`, dashboard, `CLAVE_MINIMA` de `datos/sesion.js`). La CI levanta
-    el edge runtime para los E2E. Se despliega con `npx supabase functions deploy admin-usuarios`. E2E:
+    el edge runtime para los E2E. Se despliega con `npx supabase functions deploy admin-usuarios`. CORS: producción,
+    previews y local en `reglas.js`; un dominio propio va en el secreto `RADAR_ORIGENES` (`origenesDeEntorno`, S70). E2E:
     `pruebas/s59-usuarios-admin.spec.mjs`.
 
 ## Vistas que cargan aparte (S46)

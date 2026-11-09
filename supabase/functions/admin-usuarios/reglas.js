@@ -82,6 +82,16 @@ export const origenPermitido = (origen, extra = []) =>
   typeof origen === 'string' && (extra.includes(origen) || ORIGENES.some(r => r.test(origen)));
 
 /**
+ * S70: los orígenes extra del secreto RADAR_ORIGENES (separados por coma; p. ej. el dominio propio del Radar), como
+ * los manda el navegador en Origin: esquema + host + puerto, sin `/` ni ruta. Lo que no es una URL se ignora.
+ * @param {string | null | undefined} texto
+ * @returns {string[]}
+ */
+export const origenesDeEntorno = (texto) => String(texto ?? '').split(',').map(o => o.trim()).filter(Boolean)
+  .flatMap(o => { try { return [new URL(o).origin]; } catch { return []; } })
+  .filter(o => o !== 'null');
+
+/**
  * Las cabeceras CORS de una respuesta. Allow-Origin solo si el origen está permitido: si no, el navegador corta.
  * @param {string | null | undefined} origen
  * @param {string[]} [extra]
