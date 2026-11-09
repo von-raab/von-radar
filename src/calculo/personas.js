@@ -148,8 +148,10 @@ export function fundirPersonas(g) {
     mm.set(b.marca, e); }));
   p.marcas = [...mm.values()].sort((a, b) => (b.emv || 0) - (a.emv || 0));
   p.clientes = [...new Set(or.flatMap(x => x.clientes || []))];
+  // Todas las piezas, sin cortar (S63): las registradas en el Radar (`origen: 'radar'`) llegan sin impresiones y un
+  // corte acá las botaba, y la campaña, Clientes y el reporte final contaban menos. Quien muestra, corta.
   p.top_posts = or.flatMap(x => x.top_posts || [])
-    .sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0)).slice(0, 8);
+    .sort((a, b) => (b.impresiones || 0) - (a.impresiones || 0));
 
   p.contacto = Object.assign({}, ...[...or].reverse().map(x => x.contacto || {}));
   ['nom','ini','comuna','fee','labels','d_seg','d_er'].forEach(k => {

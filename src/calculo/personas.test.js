@@ -161,6 +161,18 @@ describe('fundirPersonas', () => {
     expect(p.invitada).toBe(1);
   });
 
+  test('S63 (H-bug 5): no corta las piezas; las del Radar (`origen: radar`, sin impresiones) no se pierden', () => {
+    const delExport = n => Array.from({ length: n }, (_, i) => ({ impresiones: 1000 + i, cid: 'k1' }));
+    const delRadar = [{ origen: 'radar', cid: 'k1', link: 'https://ejemplo.cl/p/1' },
+      { origen: 'radar', cid: 'k1', link: 'https://ejemplo.cl/p/2' }];
+    const p = fundirPersonas([{ ...insta(), top_posts: delExport(6) }, { ...tiktok(), top_posts: [...delExport(5), ...delRadar] }]);
+    expect(p.top_posts).toHaveLength(13);
+    expect(p.top_posts.filter(t => t.origen === 'radar')).toHaveLength(2);
+    // siguen ordenadas por impresiones: las del Radar, sin impresiones, al final
+    expect(p.top_posts[0].impresiones).toBe(1005);
+    expect(p.top_posts.slice(-2).every(t => t.origen === 'radar')).toBe(true);
+  });
+
   test('no toca las plantillas que recibe', () => {
     const a = insta(), b = tiktok();
     fundirPersonas([a, b]);
