@@ -34,7 +34,9 @@ export const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowe
  * @param {number|null|undefined} n
  * @returns {string}
  */
-export const nf = n => n == null ? '—' : Math.round(n).toLocaleString('es-CL');
+// Nada o algo que no es número (NaN) es una raya: nunca se pinta "NaN" (S67).
+const nada = n => n == null || Number.isNaN(Number(n));
+export const nf = n => nada(n) ? '—' : Math.round(n).toLocaleString('es-CL');
 /**
  * Número compacto: 1,6M · 13K · 1,5K · 716. En B, desde mil millones: 1,2 mil M.
  * @param {number|null|undefined} n
@@ -42,15 +44,17 @@ export const nf = n => n == null ? '—' : Math.round(n).toLocaleString('es-CL')
  */
 // Desde mil millones, en B (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones. En A sigue
 // igual. Sin documento (Node, los tests de calculo/) cuenta como A.
-const milM = n => (typeof document !== 'undefined' && esB() && n >= 1e9)
-  ? (n/1e9).toLocaleString('es-CL',{maximumFractionDigits:1})+' mil M' : null;
+// S67: se redondea antes de elegir la unidad. 999.950 redondeado a miles da 1.000K: eso ya es "1M" (y 999,6 es "1K").
+const enB = () => typeof document !== 'undefined' && esB();
+const un1 = x => x.toLocaleString('es-CL', {maximumFractionDigits:1});
 export const kf = n => {
-  if (n == null) return '—';
-  if (milM(n)) return milM(n);
-  if (n >= 1e6) return (n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M';
-  if (n >= 1e4) return Math.round(n/1e3).toLocaleString('es-CL')+'K';
-  if (n >= 1e3) return (n/1e3).toLocaleString('es-CL',{maximumFractionDigits:1})+'K';
-  return Math.round(n).toLocaleString('es-CL');
+  if (nada(n)) return '—';
+  if (n < 1e3 && Math.round(n) < 1e3) return Math.round(n).toLocaleString('es-CL');
+  if (n < 1e4 && Math.round(n/100) < 100) return un1(Math.round(n/100)/10)+'K';
+  if (n < 1e6 && Math.round(n/1e3) < 1e3) return Math.round(n/1e3).toLocaleString('es-CL')+'K';
+  const m = Math.round(n/1e5)/10;                // millones con un decimal
+  if (enB() && m >= 1e3) return un1(Math.round(n/1e8)/10)+' mil M';
+  return un1(m)+'M';
 };
 /**
  * Fracción como porcentaje con d decimales: 0,05 → 5,0%.
@@ -58,27 +62,26 @@ export const kf = n => {
  * @param {number} [d]
  * @returns {string}
  */
-export const pf = (n,d=1) => n == null ? '—' : (n*100).toLocaleString('es-CL',
+export const pf = (n,d=1) => nada(n) ? '—' : (n*100).toLocaleString('es-CL',
   {minimumFractionDigits:d, maximumFractionDigits:d})+'%';
 /**
  * Fracción como porcentaje entero: 0,456 → 46%.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-export const p0 = n => n == null ? '—' : Math.round(n*100)+'%';
+export const p0 = n => nada(n) ? '—' : Math.round(n*100)+'%';
 /**
  * Pesos con punto de miles; cero o nada es una raya.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-export const clp = n => !n ? '—' : '$'+Math.round(n).toLocaleString('es-CL');
+export const clp = n => !n || nada(n) ? '—' : '$'+Math.round(n).toLocaleString('es-CL');
 /**
- * Pesos compactos: $2,5M · $15K · $999; cero o nada es una raya. En B, desde mil millones: $2,1 mil M.
+ * Pesos compactos, con el mismo criterio que kf: $2,5M · $15K · $1,5K · $999; cero o nada es una raya. En B, desde mil millones: $2,1 mil M.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-export const clpk = n => !n ? '—' : milM(n) ? '$'+milM(n) : n >= 1e6 ? '$'+(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+'M'
-  : n >= 1e3 ? '$'+Math.round(n/1e3).toLocaleString('es-CL')+'K' : '$'+Math.round(n);
+export const clpk = n => !n || nada(n) ? '—' : '$'+kf(n);
 /**
  * Lee un número escrito a la chilena (1.234,5), a la inglesa (1234.5) o con un solo punto de
  * miles (150.000). Un punto seguido de exactamente tres dígitos y sin coma es separador de miles.
