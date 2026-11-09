@@ -50,6 +50,7 @@ const abrirConSesion = async (page, sesion, diseno) => {
   await page.addInitScript(([k, s, d]) => {
     if (!sessionStorage.getItem('s65-puesta')) { localStorage.setItem(k, s); sessionStorage.setItem('s65-puesta', '1'); }
     localStorage.setItem('radar_intro_modo', 'nunca');
+    // desde S60 la versión se elige con radar_diseno_clasico ('1' = A); radar_diseno ya no cuenta
     localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
   }, [CLAVE_SESION, JSON.stringify(sesion), diseno]);
   await page.goto('/');

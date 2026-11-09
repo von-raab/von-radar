@@ -6,7 +6,7 @@
 //   conflicto. Nunca se pisa en silencio.
 // - Quién guardó lo pone la base (updated_by), igual que la versión nueva.
 import { supabase } from './cliente.js';
-import { ErrorGuardado } from './trabajo.js';
+import { ErrorGuardado, errorGenerico } from './trabajo.js';
 
 /**
  * @param {{cfg?: any, formulas?: any, noticias?: any[], equipo?: any[]}} cambios solo las columnas que cambian
@@ -23,7 +23,7 @@ export const guardarConfig = async (cambios, version) => {
     if (!navigator.onLine || /fetch|network|abort/i.test(texto)) throw new ErrorGuardado('No hay conexión con la base.', 'red');
     if (String(r.error.code) === '42501' || /row-level security|permission denied/i.test(texto))
       throw new ErrorGuardado('Solo un admin puede cambiar la configuración del equipo.', 'permiso');
-    throw new ErrorGuardado('La base no aceptó el cambio.', 'base');
+    throw errorGenerico(r.error.code);
   }
   // Un admin que no cambió ninguna fila es porque otro guardó antes (la versión ya no es la leída).
   if (!r.data?.length) throw new ErrorGuardado('Alguien más guardó la configuración. Recarga para ver la última.', 'conflicto');

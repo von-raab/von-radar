@@ -2,6 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import {
   TIPOS_ENLACE, RUTA_DE_TIPO, leerRutaPublica, urlEnlace, estadoPublico, venceTexto, esTokenValido, filasEnlaces,
+  confirmarRevocar,
 } from './enlaces.js';
 
 // Un token sintético con la forma real: 32 bytes en base64url = 43 caracteres.
@@ -112,5 +113,21 @@ describe('filasEnlaces', () => {
   test('sin enlaces, lista vacía', () => {
     expect(filasEnlaces([], AHORA)).toEqual([]);
     expect(filasEnlaces(null, AHORA)).toEqual([]);
+  });
+});
+
+// S66 (U20): desactivar un enlace no tiene vuelta atrás. El segundo toque dice qué hace y la consecuencia, con quién
+// deja de poder abrirlo según el tipo.
+describe('confirmarRevocar', () => {
+  test('el botón dice la acción y la consecuencia nombra a quien lo recibió', () => {
+    expect(confirmarRevocar('lista')).toEqual({
+      boton: 'Sí, desactivar el enlace',
+      consecuencia: 'El cliente ya no podrá abrirlo; no se puede deshacer.',
+    });
+    expect(confirmarRevocar('reporte').consecuencia).toBe('El cliente ya no podrá abrirlo; no se puede deshacer.');
+    expect(confirmarRevocar('formulario').consecuencia).toBe('El creador ya no podrá abrirlo; no se puede deshacer.');
+  });
+  test('un tipo desconocido no deja la frase a medias', () => {
+    expect(confirmarRevocar('otro').consecuencia).toBe('Quien lo tenga ya no podrá abrirlo; no se puede deshacer.');
   });
 });
