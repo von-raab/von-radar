@@ -88,7 +88,7 @@ const desfaseChile = instante => {
 
 /**
  * Cuándo vence el enlace del formulario de una campaña: al terminar el día de fin (hora de Chile). Sin fecha de
- * fin, o si ya pasó, a los 30 días. Nunca más de 365 días (la base acepta hasta 366).
+ * fin, o si ya pasó, a los 30 días. Nunca más de 90 días (S64: crear_enlace_publico no da más).
  * @param {string|null|undefined} hasta fecha ISO (AAAA-MM-DD) del fin de la campaña
  * @param {Date} ahora
  * @returns {string} fecha ISO
@@ -101,7 +101,7 @@ export const venceFormulario = (hasta, ahora) => {
   if (Number.isNaN(medianocheUTC)) return treinta.toISOString();
   const fin = new Date(medianocheUTC + desfaseChile(new Date(medianocheUTC)) * 60000);
   if (fin.getTime() <= ahora.getTime()) return treinta.toISOString();
-  const tope = ahora.getTime() + 365 * DIA;
+  const tope = ahora.getTime() + 90 * DIA;
   return new Date(Math.min(fin.getTime(), tope)).toISOString();
 };
 

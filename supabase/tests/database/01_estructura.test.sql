@@ -68,8 +68,8 @@ select is_empty($$
          or has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES'))
 $$, 'anon no tiene ningún privilegio sobre las tablas de public');
 
--- S53: las únicas security definer de public son las RPC de las páginas públicas (enlace_publico_estado y las de
--- S54, S55 y S57). Cada una fija search_path = '' y no la ejecuta PUBLIC: el EXECUTE va escrito a anon y authenticated.
+-- S53: las security definer de public son las RPC de las páginas públicas (enlace_publico_estado y las de S54, S55 y
+-- S57) y, desde S64, crear_enlace_publico (valida que quien llama es miembro). Cada una fija search_path = '' y no la ejecuta PUBLIC: el EXECUTE va escrito a anon y authenticated.
 select is_empty($$
   select p.proname from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname <> 'rls_auto_enable'

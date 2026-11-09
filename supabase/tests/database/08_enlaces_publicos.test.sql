@@ -1,7 +1,7 @@
 -- S53 · enlaces_publicos: la base de las páginas públicas (docs/PRD-v3-tipo-lefty.md §2 fila 0 y §3).
 --
 --   * Estructura: la tabla, el hash único, la coherencia tipo ↔ recurso, el vencimiento de 30 días por defecto.
---   * crear_enlace_publico (security invoker): solo miembros; devuelve el token una vez; la base guarda el sha256.
+--   * crear_enlace_publico (security definer desde S64, ver 10_crear_enlace_publico): solo miembros; devuelve el token una vez; la base guarda el sha256.
 --   * private.validar_enlace: token válido, vencido, revocado, agotado, de otro tipo, mal formado o inventado.
 --   * enlace_publico_estado (la RPC pública de ejemplo): anon la ejecuta y recibe {tipo, valido, vence, motivo},
 --     sin datos del recurso.
@@ -39,8 +39,8 @@ select col_is_fk('public', 'enlaces_publicos', 'campana_id', 'campana_id apunta 
 select col_is_fk('public', 'enlaces_publicos', 'persona_id', 'persona_id apunta a personas');
 select has_function('public', 'crear_enlace_publico',
   array['text', 'bigint', 'text', 'text', 'timestamp with time zone', 'integer'], 'existe crear_enlace_publico');
-select isnt_definer('public', 'crear_enlace_publico',
-  array['text', 'bigint', 'text', 'text', 'timestamp with time zone', 'integer'], 'crear_enlace_publico es security invoker');
+select is_definer('public', 'crear_enlace_publico',
+  array['text', 'bigint', 'text', 'text', 'timestamp with time zone', 'integer'], 'crear_enlace_publico es security definer (S64)');
 select is_definer('public', 'enlace_publico_estado', array['text', 'text'], 'enlace_publico_estado es security definer');
 select is_definer('private', 'validar_enlace', array['text', 'text'], 'validar_enlace es security definer');
 
@@ -135,7 +135,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.enlaces_publicos (tipo, token_hash, propuesta_id, created_by)
     values ('lista', '\x07', 990053, 'e0000000-0000-4000-8000-000000000002')$$,
-  '42501', null::text, 'A no crea enlaces a nombre de otro'
+  '42501', null::text, 'A no inserta enlaces directo, tampoco a nombre de otro (S64: solo por la RPC)'
 );
 select throws_ok(
   $$update public.enlaces_publicos set usos = 99$$,
