@@ -207,7 +207,7 @@ test('54.2 · un enlace revocado no deja responder; por la API, persona ajena re
     const lista = await (await rpc('lista_publica', { p_token: otro })).json();
     expect(Object.keys(lista).sort()).toEqual(['confirmada_en', 'creadores', 'fecha', 'nombre']);
     expect(Object.keys(lista.creadores[0]).sort()).toEqual(
-      ['audiencia', 'comentario', 'decision', 'er', 'foto', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario']);
+      ['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario']);
     expect(JSON.stringify(lista)).not.toMatch(/FICTICIO-|@example\.com|Calle Ficticia|tarifa|rut|telefono/i);
 
     // anon no lee las tablas

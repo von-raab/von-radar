@@ -48,7 +48,6 @@
 .pl-quien{display:flex;align-items:center;gap:12px;min-width:0}
 .pl-foto{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
   background:var(--p-raised);font-family:var(--p-titular);font-weight:700;font-size:20px;color:var(--p-muted)}
-.pl-foto img{width:100%;height:100%;object-fit:cover}
 .pl-id{min-width:0}
 .pl-usuario{margin:0;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .pl-red{margin:2px 0 0;font-size:14px;color:var(--p-muted)}

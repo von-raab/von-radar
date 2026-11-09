@@ -71,6 +71,15 @@ export const cifraCorta = n => {
   return n.toLocaleString('es-CL');
 };
 
+/**
+ * Las iniciales de un creador en la lista pública (S64: ahí no va foto). Las dos primeras letras del usuario, sin @,
+ * en mayúscula; sin usuario, "?".
+ * @param {unknown} usuario
+ * @returns {string}
+ */
+export const inicialesDe = usuario => (typeof usuario === 'string' ? usuario.replace(/^@+/, '') : '')
+  .slice(0, 2).toUpperCase() || '?';
+
 /** El engagement (fracción) como "3,5 %". @param {unknown} er */
 export const erTexto = er => (typeof er === 'number' && Number.isFinite(er)
   ? `${(er * 100).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` : '—');
