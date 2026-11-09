@@ -81,3 +81,75 @@ export const extraBrief = ({ plataformas = [], formatos = [], keywords = [] }) =
     keywords: [...keywords].reduce(agregarKeyword, /** @type {string[]} */ ([])),
   };
 };
+
+/* ---------- Qué sí / Qué no y el porqué de cada creador (S68) ----------
+   "Qué sí" y "Qué no" se escriben en el brief de B, una línea por ítem, y van a campanas.extra.dos / donts (los
+   muestra el formulario público de S55). El porqué de cada creador se escribe en Scouting y va a
+   propuestas.brief.porque[<persona_id>] (lo muestra la lista pública de S54). */
+
+/** Cuántos ítems puede tener cada lista, y cuántos caracteres cada ítem. */
+export const QUE_MAX = 10;
+export const QUE_LARGO = 120;
+/** Cuántos caracteres puede tener el porqué de un creador. */
+export const PORQUE_MAX = 300;
+
+/**
+ * Lo escrito en "Qué sí" o "Qué no", una línea por ítem: sin espacios de más, sin viñetas pegadas al principio
+ * (-, •, *) y sin líneas vacías.
+ * @param {unknown} texto
+ * @returns {string[]}
+ */
+export const listaQue = texto => String(texto ?? '').split(/\r?\n/)
+  .map(l => l.replace(/^\s*[-•*]\s*/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+/**
+ * Una lista guardada vuelta texto, una línea por ítem (para llenar el campo al editar). Solo los textos.
+ * @param {unknown} lista
+ * @returns {string}
+ */
+export const textoQue = lista => (Array.isArray(lista) ? lista : []).filter(x => typeof x === 'string' && x).join('\n');
+
+/** @param {string[]} items @param {'dos' | 'donts'} campo */
+const revisarQue = (items, campo) => {
+  const nombre = campo === 'dos' ? '«Qué sí»' : '«Qué no»';
+  if (items.length > QUE_MAX) return { ok: false, campo, error: `${nombre} admite hasta ${QUE_MAX} líneas: tiene ${items.length}.` };
+  const i = items.findIndex(x => x.length > QUE_LARGO);
+  if (i >= 0) return { ok: false, campo, error: `La línea ${i + 1} de ${nombre} pasa de ${QUE_LARGO} caracteres: acórtala o pártela en dos.` };
+  return null;
+};
+
+/**
+ * "Qué sí" y "Qué no" del brief: hasta QUE_MAX ítems de hasta QUE_LARGO caracteres cada uno.
+ * @param {unknown} dos lo escrito en "Qué sí"
+ * @param {unknown} donts lo escrito en "Qué no"
+ * @returns {{ok: true, dos: string[], donts: string[]} | {ok: false, campo: 'dos' | 'donts', error: string}}
+ */
+export const validarQue = (dos, donts) => {
+  const si = listaQue(dos), no = listaQue(donts);
+  const mal = revisarQue(si, 'dos') || revisarQue(no, 'donts');
+  return mal ? /** @type {{ok: false, campo: 'dos' | 'donts', error: string}} */ (mal) : { ok: true, dos: si, donts: no };
+};
+
+/**
+ * El porqué de un creador tal como se guarda: sin espacios de más y hasta PORQUE_MAX caracteres.
+ * @param {unknown} texto
+ * @returns {string}
+ */
+export const limpiarPorque = texto => String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, PORQUE_MAX);
+
+/**
+ * El `brief.porque` que se guarda: lo que ya tenía la propuesta con lo escrito ahora encima (un texto vacío lo
+ * borra). Solo textos, limpios. No cambia lo que recibe.
+ * @param {Record<string, unknown> | null | undefined} base
+ * @param {Record<string, unknown> | null | undefined} cambios
+ * @returns {Record<string, string>}
+ */
+export const juntarPorque = (base, cambios) => {
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const [id, v] of Object.entries({ ...(base || {}), ...(cambios || {}) })) {
+    const t = typeof v === 'string' ? limpiarPorque(v) : '';
+    if (t) out[id] = t;
+  }
+  return out;
+};
