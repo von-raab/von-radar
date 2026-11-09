@@ -1,6 +1,10 @@
 // S22 · Las cabeceras de vercel.json y cómo se reproducen fuera de Vercel (vite preview y los E2E).
 import { describe, test, expect } from 'vitest';
 import { loadEnv } from 'vite';
+import { execSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   PRODUCCION, PREVIEWS, SUPABASE, leerVercel, cabecerasPara, cspConSupabase, cabecerasDePreview, directivas,
 } from './cabeceras-vercel.js';
@@ -196,5 +200,67 @@ describe('Cache-Control (S70)', () => {
   });
   test('lo demás (robots.txt, favicon) queda con lo que decida Vercel', () => {
     expect(cabecerasPara(VERCEL, PRODUCCION, '/robots.txt')['Cache-Control']).toBeUndefined();
+  });
+});
+
+// S70 · P19: ignoreCommand compara contra el último commit desplegado (VERCEL_GIT_PREVIOUS_SHA), no contra HEAD^:
+// con varios commits seguidos a main y el último solo de docs, el código de los anteriores igual se despliega.
+// Exit 0 = Vercel se salta el build; cualquier otro = arma.
+describe('ignoreCommand (S70)', () => {
+  const sh = (cmd, cwd, env = {}) => execSync(cmd, { cwd, env: { ...process.env, ...env }, stdio: 'pipe' }).toString().trim();
+  const correr = (cwd, env) => {
+    try { execSync(VERCEL.ignoreCommand, { cwd, env: { ...process.env, ...env }, stdio: 'pipe', shell: '/bin/sh' }); return 0; }
+    catch (e) { return e.status; }
+  };
+  const repo = () => {
+    const dir = mkdtempSync(join(tmpdir(), 's70-ignore-'));
+    sh('git init -q && git config user.email ficticio@example.com && git config user.name ficticio', dir);
+    const commit = (archivo, texto) => {
+      mkdirSync(join(dir, archivo, '..'), { recursive: true });
+      writeFileSync(join(dir, archivo), texto);
+      sh(`git add -A && git commit -qm "${archivo}"`, dir);
+      return sh('git rev-parse HEAD', dir);
+    };
+    return { dir, commit };
+  };
+
+  test('código y después solo docs, desde el último deploy: arma', () => {
+    const { dir, commit } = repo();
+    try {
+      const desplegado = commit('src/a.js', '1');
+      commit('src/a.js', '2');
+      commit('docs/nota.md', 'x');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: desplegado })).not.toBe(0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('solo docs o markdown desde el último deploy: se salta', () => {
+    const { dir, commit } = repo();
+    try {
+      const desplegado = commit('src/a.js', '1');
+      commit('docs/nota.md', 'x');
+      commit('LEEME.md', 'y');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: desplegado })).toBe(0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('sin VERCEL_GIT_PREVIOUS_SHA (primer deploy de la rama) compara con HEAD^', () => {
+    const { dir, commit } = repo();
+    try {
+      commit('src/a.js', '1');
+      commit('docs/nota.md', 'x');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: '' })).toBe(0);
+      commit('src/a.js', '2');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: '' })).not.toBe(0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('si el commit desplegado no está en el clon, arma (no se salta a ciegas)', () => {
+    const { dir, commit } = repo();
+    try {
+      commit('src/a.js', '1');
+      commit('docs/nota.md', 'x');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: 'f'.repeat(40) })).not.toBe(0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
