@@ -176,3 +176,25 @@ describe('cabecerasDePreview', () => {
     expect(viteConfig({ mode: 'test', command: 'serve' }).preview?.headers).toBeUndefined();
   });
 });
+
+// S70 · P20: los assets llevan hash en el nombre (assets/index-<hash>.js): se cachean un año y no se revalidan.
+// Los HTML (y las rutas que caen en ellos) se revalidan siempre, para que un deploy nuevo se vea al recargar.
+describe('Cache-Control (S70)', () => {
+  const INMUTABLE = 'public, max-age=31536000, immutable';
+  test('/assets/* va inmutable por un año, en producción, en el dominio propio y en los previews', () => {
+    for (const host of [PRODUCCION, ...PROPIOS, ...OTROS]) {
+      for (const ruta of ['/assets/index-AbC123.js', '/assets/main-x9.css']) {
+        expect(cabecerasPara(VERCEL, host, ruta)['Cache-Control'], `${host}${ruta}`).toBe(INMUTABLE);
+      }
+    }
+    expect(JSON.stringify(VERCEL)).toContain('immutable');
+  });
+  test('index.html, publico.html y las rutas que caen en ellos van con no-cache', () => {
+    for (const ruta of ['/', '/index.html', '/publico.html', '/p/lista/abc', '/p/form/xyz']) {
+      expect(cabecerasPara(VERCEL, PRODUCCION, ruta)['Cache-Control'], ruta).toBe('no-cache');
+    }
+  });
+  test('lo demás (robots.txt, favicon) queda con lo que decida Vercel', () => {
+    expect(cabecerasPara(VERCEL, PRODUCCION, '/robots.txt')['Cache-Control']).toBeUndefined();
+  });
+});
