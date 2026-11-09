@@ -211,6 +211,15 @@ comentario de sección**, nunca solo por número de línea.
     sin id, la propuesta abierta y las campañas guardándose. `CFG_DEF` se rearma con cada carga; "hoy" es `hoyISO()`
     al momento (ya no hay `HOY`). Un UPDATE sin `updated_by` es ajeno y el aviso dice "El cliente" (propuestas) o
     "Alguien" (`quienCambio`). E2E: `pruebas/s62-vivo-sin-pisar.spec.mjs`.
+  - **Scouting, guardado y fundidos (S63):** el autoguardado de la propuesta (`scGuardarActual`) toma la pantalla
+    antes de esperar y va en fila tras `scEnCurso` (cada guardado usa la versión del anterior: con red lenta ya no
+    sale "Alguien más editó"). "Sin conexión" se borra con el siguiente guardado bueno (`crearIndicador`).
+    `fundirPersonas` ya no corta `top_posts` (las piezas `origen: 'radar'` no se pierden; quien muestra, corta) y
+    recibe el tope de ER (`agruparPersonas(plantillas, CFG.er_tope)`, `erDudosoDe`; `recalcER` lo vuelve a aplicar a
+    las fundidas si un admin lo cambia). La RPC `reporte_publico` (migración `reporte_publico_fundidos`,
+    `private.clave_usuario` = normU0) y `entradaPublica` juntan a la persona con una fila por red en un solo creador,
+    como el Radar. pgTAP `11_reporte_publico_fundido.test.sql`; E2E `pruebas/s63-scouting-guardado.spec.mjs` y
+    `pruebas/s63-reporte-fusionados.spec.mjs`.
   - **Panel por cliente en B (S58):** `#navClientes` ("Clientes", en la barra lateral solo en B; en A `hidden` y
     `irA('clientes')` manda al Home) y en la paleta. `#vClientes` lo pinta `vistas/clientes.js` (carga aparte, clave
     `clientes` en `cargadores.js`): la lista de clientes del período y, al abrir uno, seis cifras con el cambio frente
