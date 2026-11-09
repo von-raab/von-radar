@@ -1,7 +1,7 @@
 // Pegar handles en Crear campaña v2 (S37): separadores, @, links, repetidos, ambiguos y no
 // encontrados. Las personas son inventadas ("ana", "beto"…): nada sale de la base.
 import { describe, test, expect } from 'vitest';
-import { handleDeUrl, parsearHandles, indexarHandles, buscarHandle, resolverHandles } from './handles.js';
+import { handleDeUrl, esLinkCorto, parsearHandles, indexarHandles, buscarHandle, resolverHandles } from './handles.js';
 
 // `cuentas` en extra es el usuario por red cuando difiere del de la persona (como en la base real).
 const persona = (id, u, redes = ['INSTA'], { seg = 1000, cuentas = {} } = {}) => ({
@@ -51,6 +51,29 @@ describe('handleDeUrl', () => {
     expect(handleDeUrl('instagram.com/%E0')).toBeNull();
     expect(handleDeUrl('https://www.tiktok.com/@ana%')).toBeNull();
     expect(parsearHandles('beto instagram.com/%E0').map(h => h.handle)).toEqual(['beto', 'instagram.com/%e0']);
+  });
+});
+
+describe('links cortos de TikTok (S67 · H-bug 17)', () => {
+  test('vm., vt. y /t/ no traen el usuario: null, no "zmabc" ni "t"', () => {
+    expect(handleDeUrl('https://vm.tiktok.com/ZMabc/')).toBeNull();
+    expect(handleDeUrl('vm.tiktok.com/ZMabc/')).toBeNull();
+    expect(handleDeUrl('https://vt.tiktok.com/ZSxyz/')).toBeNull();
+    expect(handleDeUrl('https://www.tiktok.com/t/XYZ/')).toBeNull();
+    expect(handleDeUrl('tiktok.com/t/XYZ')).toBeNull();
+  });
+  test('esLinkCorto los reconoce, con o sin https://; un perfil no lo es', () => {
+    expect(['https://vm.tiktok.com/ZMabc/', 'vt.tiktok.com/ZSxyz', 'https://www.tiktok.com/t/XYZ/', 'm.tiktok.com/t/XYZ']
+      .every(esLinkCorto)).toBe(true);
+    expect(['https://www.tiktok.com/@beto', 'https://www.tiktok.com/@t', '@t', 'vm', 'https://example.com/t/x']
+      .some(esLinkCorto)).toBe(false);
+  });
+  test('pegados, quedan aparte como "cortos": no son un handle que buscar ni que crear', () => {
+    const r = resolverHandles('@beto https://vm.tiktok.com/ZMabc/ tiktok.com/t/XYZ', BASE);
+    expect(r.encontrados.map(e => e.persona.id)).toEqual(['p-beto']);
+    expect(r.no).toEqual([]);
+    expect(r.cortos).toEqual([{ crudo: 'https://vm.tiktok.com/ZMabc/' }, { crudo: 'tiktok.com/t/XYZ' }]);
+    expect(r.total).toBe(3);
   });
 });
 
@@ -133,6 +156,6 @@ describe('resolverHandles', () => {
     expect(r.total).toBe(2);
   });
   test('sin texto, nada', () => {
-    expect(resolverHandles('', BASE)).toEqual({ encontrados: [], ambiguos: [], no: [], total: 0 });
+    expect(resolverHandles('', BASE)).toEqual({ encontrados: [], ambiguos: [], no: [], cortos: [], total: 0 });
   });
 });
