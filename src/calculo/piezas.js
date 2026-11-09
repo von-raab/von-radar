@@ -217,13 +217,16 @@ export const totalesPiezas = piezas => ({
 /**
  * Las cifras de la campaña (las de calculo/seguimiento.js: cifrasCampana) con las piezas registradas en el Radar
  * sumadas: piezas publicadas, alcance (impresiones) y EMV. El importador no les pone campaña a las piezas, así que
- * no se cuentan dos veces.
+ * no se cuentan dos veces. S61: tampoco las de un creador cuya fila del export ya trae sus piezas medidas (`medidos`,
+ * de calculo/seguimiento.js: medidosDe): sus cifras ya están en `k`.
  * @template {{piezas: number | null, alcance: number | null, emv: number | null}} K
  * @param {K} k
- * @param {readonly PiezaFila[]} piezas
+ * @param {readonly PiezaFila[]} todas
+ * @param {ReadonlySet<string>} [medidos] ids de los creadores ya medidos por el export
  * @returns {K}
  */
-export const cifrasConPiezas = (k, piezas) => {
+export const cifrasConPiezas = (k, todas, medidos) => {
+  const piezas = medidos?.size ? todas.filter(p => !medidos.has(String(p.persona_id))) : todas;
   if (!piezas.length) return k;
   const t = totalesPiezas(piezas);
   return {

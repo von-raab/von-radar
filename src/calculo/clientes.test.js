@@ -129,18 +129,23 @@ describe('resumenCliente', () => {
     expect(r.mejores.map(m => [m.p.id, m.emv, m.impresiones, m.piezas, m.campanas])).toEqual([
       ['p1', 10000, 3500, 4, 2], ['p2', 2000, 1000, 1, 1]]);
   });
-  // S56: las piezas registradas en el Radar (top_posts con origen radar) suman como en la lista y la vista
+  // S56: las piezas registradas en el Radar (top_posts con origen radar) suman como en la lista y la vista. S61: las de
+  // un creador que el export ya trae medido (pub > 0) no se suman encima, tampoco a sus mejores creadores
   test('suma las piezas registradas en el Radar, igual que cifrasDeCampana, también a sus mejores creadores', () => {
-    const conReg = personas.map(p => p.id !== 'p2' ? p : { ...p, top_posts: [
-      { cid: 'c1', origen: 'radar', impresiones: 400, emv_clp: 600, link: 'https://x.example/r1' }] });
+    const conReg = personas.map(p => p.id === 'p3' ? { ...p, top_posts: [
+      { cid: 'c2', origen: 'radar', impresiones: 400, emv_clp: 600, link: 'https://x.example/r1' }] }
+      : p.id === 'p2' ? { ...p, top_posts: [
+        { cid: 'c1', origen: 'radar', impresiones: 700, emv_clp: 900, link: 'https://x.example/r2' }] } : p);
     const r = resumenCliente({ campanas: [c1, c2], personas: conReg });
     const k1 = cifrasDeCampana(conReg, c1), k2 = cifrasDeCampana(conReg, c2);
-    expect(k1.emv).toBe(11600);
+    expect(k1).toEqual(cifrasDeCampana(personas, c1));   // p2 ya está medido: su pieza no suma
+    expect(k2.emv).toBe(cifrasDeCampana(personas, c2).emv + 600);
     expect(r.emv).toBe(k1.emv + k2.emv);
     expect(r.impresiones).toBe(k1.alcance + k2.alcance);
     expect(r.piezas).toBe(k1.piezas + k2.piezas);
     expect(r.filas.find(f => f.c.id === 'c1').k).toEqual(k1);
-    expect(r.mejores.find(m => m.p.id === 'p2')).toMatchObject({ emv: 2600, impresiones: 1400, piezas: 2 });
+    expect(r.mejores.find(m => m.p.id === 'p2')).toMatchObject({ emv: 2000, impresiones: 1000, piezas: 1 });
+    expect(r.mejores.find(m => m.p.id === 'p3')).toMatchObject({ emv: 600, impresiones: 400, piezas: 1 });
   });
   test('los mejores son a lo más MAX_MEJORES', () => {
     const muchos = Array.from({ length: MAX_MEJORES + 3 }, (_, i) => persona('m' + i, [h('c1', { emv: 100 + i })]));

@@ -132,6 +132,11 @@ describe('totales', () => {
     expect(cifrasConPiezas({ ...k, piezas: 2, alcance: 10, emv: 5 }, piezas)).toMatchObject({ piezas: 5, alcance: 1510, emv: 3005 });
     expect(cifrasConPiezas(k, [])).toEqual(k);
   });
+  test('S61 (H-bug 10): no suma las piezas de los creadores que el export ya trae medidos', () => {
+    const k = { invitados: 2, aceptaron: 2, publicaron: 2, piezas: 2, comprometidas: 0, alcance: 900, emv: 4000 };
+    expect(cifrasConPiezas(k, piezas, new Set(['a']))).toEqual({ ...k, piezas: 3, alcance: 1400, emv: 5000 });
+    expect(cifrasConPiezas(k, piezas, new Set(['a', 'b']))).toEqual(k);
+  });
 });
 
 describe('filaNueva', () => {
