@@ -18,7 +18,7 @@ import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas } from '../calculo/seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, todasCampanas } from '../estado.js';
@@ -57,12 +57,23 @@ const cuentasLefty = c => creadoresDe(c).flatMap(({ p, h }) => {
 });
 
 /* ---------- pintar ---------- */
+/** S61 (H-bug 10): cuántos creadores tienen publicaciones registradas que no se suman porque el export ya los midió. */
+const sinSumarDe = filas => {
+  const medidos = medidosDe(filas);
+  return new Set(piezasRegistradas(P, CV).map(t => t.persona_id).filter(id => medidos.has(id))).size;
+};
+const notaCifras = filas => {
+  const n = sinSumarDe(filas);
+  return n ? `Las publicaciones registradas de ${n === 1 ? '1 creador no se suman' : `${n} creadores no se suman`}: el export ya trae sus piezas medidas.` : '';
+};
+
 const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(x)}</span>`).join('') : `<span class="cv-nada">${vacio}</span>`;
 
 // S56: con las piezas registradas en "Publicaciones" sumadas (piezas, alcance y EMV), igual que cifrasDeCampana: la
 // lista de Campañas y el panel de Clientes dicen lo mismo (publicaciones.js deja las piezas en p.top_posts)
+// S61: sin las de un creador que el export ya trae medido (medidosDe); la nota de abajo lo dice
 const cifrasHTML = filas => {
-  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(P, CV));
+  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(P, CV), medidosDe(filas));
   const celda = (lbl, val, extra = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b></div>`;
   const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
   return celda('Invitados', nf(k.invitados))
@@ -161,6 +172,7 @@ export const pintarCampana = () => {
       </div>
     </div>
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
+    <p class="cv-cifras-nota" id="cvCifrasNota"${notaCifras(filas) ? '' : ' hidden'}>${notaCifras(filas)}</p>
     <section class="cv-bloque" aria-labelledby="cvCreTit">
       <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${filas.length} ${filas.length === 1 ? 'invitado' : 'invitados'}</span></div>
       ${filas.length ? `<div class="cv-tabla"><table class="htab cvt">
@@ -201,7 +213,10 @@ export const abrirSiTieneVista = async id => {
 // Se ve al tiro (la casilla, las cifras) y se guarda; si la base no lo acepta, vuelve a como estaba.
 const repintarCifras = () => {
   const c = campanaActual(); if (!c || !$('cvCifras')) return;
-  $('cvCifras').innerHTML = cifrasHTML(creadoresDe(c));
+  const filas = creadoresDe(c);
+  $('cvCifras').innerHTML = cifrasHTML(filas);
+  const nota = $('cvCifrasNota');
+  if (nota) { const t = notaCifras(filas); nota.textContent = t; nota.hidden = !t; }
 };
 // Mientras se guarda, la casilla de esa fila queda deshabilitada (también si la vista se repinta). Cada cambio
 // lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).

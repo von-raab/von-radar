@@ -22,10 +22,10 @@ import {
   CAMPOS_CIFRA, candidatosPieza, numeroCifra, leerCsv, filasImportacion, cruzarImportacion, derivadas,
   totalesPiezas, filaNueva,
 } from '../calculo/piezas.js';
-import { leerPiezas, crearPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
+import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { fuenteActiva } from '../datos/fuentes/fuente.js';
 import { formCalc } from './formulas.js';
-import { CFG, P, PID } from '../estado.js';
+import { CFG, P, PID, todasCampanas } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { piezaDe } from '../datos/adaptador.js';
 
@@ -231,28 +231,30 @@ const guardarPegado = async () => {
   if (!listos.length) return;
   const btn = $('cvPzGuardar'); if (btn) { btn.setAttribute('disabled', ''); btn.textContent = 'Guardando…'; }
   const hoy = hoyISO();
-  const r = await guardando(crearPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy))), 'las publicaciones');
+  // S61: un link que ya estaba sin campaña (lo trajo el importador) se asigna a esta; uno de otra campaña, no.
+  const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones');
   if (!r.ok) { $('cvPrev').innerHTML = prevHTML(); return; }
-  const nuevas = r.valor || [];
+  const { creadas, asignadas, previas, enOtra, yaAqui } = r.valor;
+  const nuevas = [...creadas, ...asignadas];
   const est = PZ.get(c.id) || { estado: 'ok', filas: [] };
-  est.filas = [...est.filas, ...nuevas];
+  est.filas = [...est.filas, ...nuevas].sort((a, b) => a.id - b.id);
   PZ.set(c.id, est);
   PEGADO.delete(c.id);
   if ($('cvLinks')) /** @type {HTMLTextAreaElement} */ ($('cvLinks')).value = '';
   $('cvPrev').innerHTML = '';
   repintarTabla(); alCambiar();
-  sfx('listo');
+  sfx(nuevas.length ? 'listo' : 'tick');
   // la primera pieza de un creador lo deja en "Publicó"
   const cambiados = [];
   for (const pid of new Set(nuevas.map(f => f.persona_id))) {
     const e = await CTX.marcarPublico(pid);
     if (e?.ok && e.antes && e.antes !== 'publico') cambiados.push([pid, e.antes]);
   }
-  const saltadas = listos.length - nuevas.length;
-  const texto = `${nuevas.length} ${nuevas.length === 1 ? 'publicación guardada' : 'publicaciones guardadas'}`
-    + (saltadas ? ` (${saltadas} ya ${saltadas === 1 ? 'estaba registrada' : 'estaban registradas'})` : '');
-  avisar(texto, { deshacer: nuevas.length ? async () => {
-    const r2 = await guardando(borrarPiezas(nuevas.map(f => f.id)), 'las publicaciones');
+  avisar(textoRegistro(nuevas.length, yaAqui, enOtra), { deshacer: nuevas.length ? async () => {
+    const r2 = await guardando((async () => {
+      await borrarPiezas(creadas.map(f => f.id));
+      await soltarPiezas(previas, c.id);
+    })(), 'las publicaciones');
     if (!r2.ok) return false;
     const ids = new Set(nuevas.map(f => f.id));
     const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
@@ -261,6 +263,22 @@ const guardarPegado = async () => {
     if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
     return true;
   } : null });
+};
+
+/**
+ * Lo que dice el aviso al guardar: cuántas quedaron en la campaña, cuántas ya estaban y (S61) en qué otra campaña
+ * está un link que no se movió.
+ * @param {number} guardadas @param {number} yaAqui @param {{campana_id: string}[]} enOtra
+ */
+const textoRegistro = (guardadas, yaAqui, enOtra) => {
+  let t = `${guardadas} ${guardadas === 1 ? 'publicación guardada' : 'publicaciones guardadas'}`;
+  if (yaAqui) t += ` (${yaAqui} ya ${yaAqui === 1 ? 'estaba registrada' : 'estaban registradas'})`;
+  if (enOtra.length) {
+    const nombre = id => todasCampanas().find(x => String(x.id) === String(id))?.nombre || id;
+    const nombres = [...new Set(enOtra.map(x => x.campana_id))].map(id => `«${nombre(id)}»`).join(', ');
+    t += `. ${enOtra.length} ${enOtra.length === 1 ? 'ya está' : 'ya están'} en otra campaña: ${nombres}`;
+  }
+  return t;
 };
 
 /* ---------- editar una cifra ---------- */

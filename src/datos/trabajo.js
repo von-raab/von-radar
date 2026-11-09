@@ -247,7 +247,7 @@ export const leerCampanaCreadores = async campanaId =>
  * `campana_creadores.extra.estado`. Lo cambia la base en un solo paso (RPC `guardar_estado_creador`,
  * `extra || {estado}`), sin tocar lo demás de `extra` (redes a seguir, piezas por formato, canje) ni pisar lo que
  * otro guardó entre medio. `personaIds` son los ids de la persona (una persona fundida tiene más de una
- * plantilla): se cambia la fila del primero que esté en la campaña. Devuelve la fila.
+ * plantilla): desde S61 se cambian las filas de todos sus ids en la campaña. Devuelve la primera.
  * @param {string} campanaId
  * @param {string[]} personaIds
  * @param {'invitado' | 'acepto' | 'publico'} estado

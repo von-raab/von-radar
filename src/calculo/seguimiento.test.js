@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
-  cifrasDeCampana, piezasRegistradas } from './seguimiento.js';
+  cifrasDeCampana, piezasRegistradas, medidosDe } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -146,6 +146,17 @@ describe('cifrasDeCampana (S40: la lista de Campañas y la vista cuentan lo mism
     expect(piezasRegistradas(P, 'c-1')).toEqual([]);
   });
   test('cifrasDeCampana suma las piezas registradas en el Radar (y no las del export)', () => {
-    expect(cifrasDeCampana(conPiezas, camp)).toMatchObject({ invitados: 3, piezas: 5, alcance: 1800, emv: 5700 });
+    // S61: p1 ya trae del export 2 piezas medidas (pub > 0): su pieza registrada no se suma encima; la de p2 sí
+    expect(cifrasDeCampana(conPiezas, camp)).toMatchObject({ invitados: 3, piezas: 4, alcance: 1500, emv: 5000 });
+  });
+  test('S61 (H-bug 10): medidosDe son los creadores cuya fila del export ya trae piezas publicadas medidas', () => {
+    const filas = creadoresDeCampana(conPiezas, camp);
+    expect([...medidosDe(filas)].sort()).toEqual(['p1', 'p4']);
+    // una invitación del Radar (con piezas_por_formato) dice lo comprometido, no lo medido
+    expect([...medidosDe([{ p: { id: 'px' }, h: { pub: 3, piezas_por_formato: { reel: 3 } } }])]).toEqual([]);
+  });
+  test('S61: sin nada medido en el export, las piezas registradas suman todas', () => {
+    const sinMedir = conPiezas.map(p => p.id === 'p1' ? { ...p, hist: [{ cid: 'c-1', act: 1, pub: 0 }] } : p);
+    expect(cifrasDeCampana(sinMedir, camp)).toMatchObject({ piezas: 3, alcance: 800, emv: 700 });
   });
 });

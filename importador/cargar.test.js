@@ -176,6 +176,79 @@ describe('el trabajo del equipo', () => {
   });
 });
 
+describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
+  // El estado, el formulario y la invitación de un creador viven en campana_creadores.extra; el origen de una pieza
+  // registrada en el Radar, en piezas.extra. Una reimportación no los borra.
+  const DEL_EQUIPO_CC = { estado: 'acepto', piezas_por_formato: { reel: 2 }, redes_seguir: ['INSTA'], canje: 30000,
+    formulario: { respuesta: 'si', en: '2026-11-01T10:00:00Z' } };
+  const DEL_EQUIPO_PIEZA = { origen: 'radar', id_red: 'ABC123' };
+
+  test('reimportar el mismo JSON no pisa lo del equipo en campana_creadores.extra ni cuenta como actualiza', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const fila = base.tablas.campana_creadores[0];
+    const delJson = { ...fila.extra };
+    Object.assign(fila.extra, DEL_EQUIPO_CC);
+
+    const r = await importar({ datos: crearFixture(), base });
+
+    expect(r.ok).toBe(true);
+    expect(r.plan.campana_creadores.actualiza).toBe(0);
+    expect(fila.extra).toEqual({ ...delJson, ...DEL_EQUIPO_CC });
+  });
+
+  test('si el JSON cambia la fila, se actualiza lo del JSON y lo del equipo sigue ahí', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const fila = base.tablas.campana_creadores[0];
+    Object.assign(fila.extra, DEL_EQUIPO_CC);
+    const datos = crearFixture();
+    const persona = datos.personas.find(p => p.id === fila.persona_id);
+    persona.hist[0].imp = 987654;
+    persona.hist[0].nota = 'del export';
+
+    const r = await importar({ datos, base });
+
+    expect(r.ok).toBe(true);
+    expect(r.plan.campana_creadores.actualiza).toBe(1);
+    expect(Number(fila.impresiones)).toBe(987654);
+    expect(fila.extra).toMatchObject({ ...DEL_EQUIPO_CC, nota: 'del export' });
+  });
+
+  test('una llave del equipo que el JSON también trae no se pisa', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const fila = base.tablas.campana_creadores[0];
+    fila.extra.estado = 'publico';
+    const datos = crearFixture();
+    datos.personas.find(p => p.id === fila.persona_id).hist[0].estado = 'invitado';
+
+    await importar({ datos, base });
+
+    expect(fila.extra.estado).toBe('publico');
+  });
+
+  test('reimportar no pisa origen ni id_red de una pieza que el equipo registró con el mismo link', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const pieza = base.tablas.piezas[0];
+    Object.assign(pieza.extra, DEL_EQUIPO_PIEZA);
+
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.plan.piezas.actualiza).toBe(0);
+    expect(pieza.extra).toMatchObject(DEL_EQUIPO_PIEZA);
+
+    const datos = crearFixture();
+    const post = datos.personas.find(p => p.id === pieza.persona_id).top_posts.find(t => t.link === pieza.link);
+    post.likes = 4321;
+    const r2 = await importar({ datos, base });
+    expect(r2.plan.piezas.actualiza).toBe(1);
+    expect(Number(pieza.likes)).toBe(4321);
+    expect(pieza.extra).toMatchObject(DEL_EQUIPO_PIEZA);
+  });
+});
+
 describe('los choques con trabajo del equipo', () => {
   test('una persona manual con el mismo id detiene la carga antes de escribir nada', async () => {
     const base = crearBaseMemoria();

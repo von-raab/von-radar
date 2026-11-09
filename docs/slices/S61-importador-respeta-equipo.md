@@ -32,3 +32,28 @@
   `piezas`. `node importador/prueba-ci.mjs` sigue en verde.
 - [ ] pgTAP de la RPC con una persona fundida de dos ids. E2E en B: registrar un link que existía sin campaña lo suma.
 - [ ] La evidencia de HECHO es `pruebas/s61-*.spec.mjs` en `main`. Sin datos personales. CI en verde.
+
+## Notas de ejecución
+- **H-bug 1.** `importador/tablas.js` tiene `extraDelEquipo` en `campana_creadores` (`estado`, `piezas_por_formato`,
+  `redes_seguir`, `canje`, `formulario`) y `piezas` (`origen`, `id_red`), con test que fija la lista. La mezcla vive en
+  `planear` (`mezclarExtra`): la fila que va al plan ya trae `{...base, ...json}` con las llaves del equipo de la base,
+  así que `escribir` y la verificación usan la misma fila sin cambios propios. Una fila donde solo cambiarían esas
+  llaves cuenta como igual. Una llave que el JSON dejó de traer y no es del equipo se queda en la base (no se borra,
+  como el resto del importador). Queda una ventana chica: si alguien cambia el estado entre la lectura y el upsert de
+  la misma corrida, gana lo leído (el upsert de PostgREST no puede hacer `extra || excluded.extra`); el importador se
+  corre a mano y en minutos, se aceptó.
+- **H-bug 7.** Migración `20261109165449_estado_creador_todos_los_ids.sql`: misma firma y permisos, security invoker,
+  el UPDATE va sobre `persona_id = any(p_persona_ids)` en la campaña y devuelve todas las filas;
+  `guardarEstadoCreador` sigue devolviendo la primera. pgTAP en `10_estado_creador_fundido.test.sql`. `npx supabase
+  migration new` lee el SQL de stdin si no hay terminal: hay que pasarle `< /dev/null` o queda esperando.
+- **H-bug 9.** `registrarPiezas(filas, campanaId)` en `datos/piezas.js`: crea lo nuevo y, para lo saltado, lee las
+  filas existentes y decide con `repartirExistentes` (puro, en `calculo/piezas.js`). Una pieza sin campaña se asigna
+  (`update … is campana_id null`) y queda con `origen: 'radar'` sobre su extra, para que sume; una de otra campaña no
+  se mueve y el aviso dice `ya está en otra campaña: «nombre»`. Deshacer la vuelve a dejar sin campaña con su extra
+  anterior (`soltarPiezas`). E2E en `pruebas/s61-importador-respeta-equipo.spec.mjs`.
+- **H-bug 10.** `medidosDe(filas)` (en `calculo/seguimiento.js`): creadores cuya fila trae piezas publicadas medidas
+  (`piezasDe(h).publicadas > 0`; una invitación del Radar no cuenta). `cifrasConPiezas(k, piezas, medidos)` no suma sus
+  piezas registradas; lo usan `cifrasDeCampana`, la vista de la campaña, el panel de Clientes (también en sus mejores
+  creadores) y el reporte final. La vista muestra una nota corta bajo las cifras (`#cvCifrasNota`). El test de Clientes
+  de S56 sumaba justo el caso del bug y se reescribió.
+- Sin Docker local: pgTAP y E2E corren solo en la CI.
