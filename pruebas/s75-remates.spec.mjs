@@ -5,6 +5,8 @@
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
 //   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
 //   * Campaña importada: la vista dice en una línea por qué no se edita.
+//   * Propuesta descartada: su /p/lista/<token> dice "Esta selección ya no está disponible", sin la selección, y si
+//     la descartan con la página abierta, el próximo toque no se guarda y lo dice.
 //   * Manual dentro del Radar: /manual.html (docs/manual-del-radar.md convertido en el build), sin scripts, noindex
 //     y sin violar la CSP de producción (contra su propio vite preview de dist/, como s22-csp); el "?" lo enlaza.
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
@@ -12,6 +14,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
@@ -164,4 +167,69 @@ test('75.8 · B: una campaña importada explica por qué no se edita; una del Ra
   await expect(page.locator('#cvImportada')).toHaveCount(0);
   await enRadar(page, () => { cpsLeer().splice(cpsLeer().findIndex(c => c.id === 'S75-RADAR'), 1); });
   expect(errores).toEqual([]);
+});
+
+// ---------- 75.10 · la lista de una propuesta descartada ----------
+const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
+const crearPropuesta = async () => {
+  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
+    nombre: `Prueba S75 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, estado: 'enviada',
+    seleccion: SELECCION, brief: { cli: 'Cliente Ficticio S75' } } });
+  expect(status).toBe(201);
+  return filas[0].id;
+};
+const descartar = async id => {
+  const r = await escribirBase(`propuestas?id=eq.${id}&select=id`, { metodo: 'PATCH', cuerpo: { estado: 'descartada' } });
+  expect(r.status).toBe(200);
+};
+const crearEnlace = async propuestaId => {
+  const { url, clave } = supabaseLocal();
+  const r = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, { method: 'POST',
+    headers: { apikey: clave, 'Content-Type': 'application/json', Authorization: `Bearer ${sesionDe('equipo').access_token}` },
+    body: JSON.stringify({ p_tipo: 'lista', p_propuesta_id: propuestaId }) });
+  expect(r.status).toBe(200);
+  return (await r.json()).token;
+};
+const abrirLista = async (page, token) => {
+  const errores = [];
+  await bloquearRedExterna(page, errores);
+  page.on('pageerror', e => errores.push(String(e)));
+  await page.goto(`/p/lista/${token}`);
+  await expect(page.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
+  return errores;
+};
+
+test.describe('75.10 · la lista de una propuesta descartada (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('abierta después de descartar: "Esta selección ya no está disponible", sin la selección', async ({ page }) => {
+    const pid = await crearPropuesta();
+    try {
+      const token = await crearEnlace(pid);
+      await descartar(pid);
+      const errores = await abrirLista(page, token);
+      await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'no_disponible');
+      await expect(page.locator('#pub h1')).toHaveText('Esta selección ya no está disponible');
+      await expect(page.locator('.pl-tarjeta')).toHaveCount(0);
+      await expect(page.locator('#pub')).not.toContainText('Cliente Ficticio S75');
+      await expect(page.locator('#pub')).not.toContainText('sintetica_01');
+      expect(errores).toEqual([]);
+    } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
+  });
+
+  test('descartada con la página abierta: el próximo toque no se guarda y la página lo dice', async ({ page }) => {
+    const pid = await crearPropuesta();
+    try {
+      const token = await crearEnlace(pid);
+      const errores = await abrirLista(page, token);
+      await expect(page.locator('.pl-tarjeta')).toHaveCount(2);
+      await descartar(pid);
+      await page.locator('.pl-tarjeta[data-creador="ig:sintetica_01"] [data-decision="si"]').click();
+      await expect(page.locator('#plBloqueo')).toContainText('Esta selección ya no está disponible');
+      await expect(page.locator('.pl-tarjeta[data-creador="ig:sintetica_02"] [data-decision="no"]')).toBeDisabled();
+      await expect(page.locator('[data-pl="confirmar"]')).toHaveCount(0);
+      expect(await leerBase(`respuestas_cliente?select=id&propuesta_id=eq.${pid}`)).toEqual([]);
+      expect(errores).toEqual([]);
+    } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
+  });
 });

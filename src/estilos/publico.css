@@ -58,7 +58,8 @@ button{font:inherit}
 @keyframes pub-late{50%{opacity:.55}}
 
 /* los estados malos: el título en la tinta apagada, para que no parezca un error del teléfono */
-.pub-main:is([data-estado="vencido"],[data-estado="revocado"],[data-estado="agotado"],[data-estado="no_valido"]) .pub-tit{color:var(--p-muted)}
+.pub-main:is([data-estado="vencido"],[data-estado="revocado"],[data-estado="agotado"],[data-estado="no_valido"],
+  [data-estado="no_disponible"]) .pub-tit{color:var(--p-muted)}
 
 /* entrada: el título y el texto suben apenas al llegar */
 .pub-main:not([data-estado="cargando"]) > *{animation:pub-entra .32s cubic-bezier(.2,.7,.2,1) both}

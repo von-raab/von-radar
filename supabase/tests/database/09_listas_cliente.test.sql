@@ -102,7 +102,8 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   (select array(select jsonb_object_keys(public.lista_publica(current_setting('prueba.lista'))) order by 1)),
-  array['confirmada_en', 'creadores', 'fecha', 'nombre'], 'lista válida: nombre, fecha, confirmación y creadores'
+  -- S75: más `disponible` (false, y nada más, si la propuesta está descartada: 13_propuesta_descartada)
+  array['confirmada_en', 'creadores', 'disponible', 'fecha', 'nombre'], 'lista válida: nombre, fecha, confirmación y creadores'
 );
 select is(public.lista_publica(current_setting('prueba.lista'))->>'nombre', 'Cliente Ficticio · Prueba 54', 'trae el nombre de la propuesta');
 select is(jsonb_array_length(public.lista_publica(current_setting('prueba.lista'))->'creadores'), 2,

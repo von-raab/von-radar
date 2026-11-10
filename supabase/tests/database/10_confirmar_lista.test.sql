@@ -1,7 +1,7 @@
 -- S64 · H-seg 8 + H-bug 12 (base): confirmar_lista (migración confirmar_lista_solo_abierta).
 --
---   * El cliente aprueba solo una propuesta abierta (borrador o enviada): una descartada sigue descartada aunque
---     confirme su lista (la confirmación queda registrada, la propuesta no cambia).
+--   * El cliente aprueba solo una propuesta abierta (borrador o enviada): una descartada sigue descartada. Desde S75
+--     confirmar una descartada falla con 'lista_no_disponible' y no queda registrada (13_propuesta_descartada).
 --   * El cambio de estado que hace el cliente no sube `version`: el autoguardado del dueño, que guarda con la
 --     versión que leyó, sigue funcionando después de la confirmación.
 --   * Un cambio normal del equipo sigue subiendo la versión (y también un cambio de estado hecho por el equipo).
@@ -39,16 +39,16 @@ select is((select version from public.propuestas where id = 990641), 2, 'antes d
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select isnt(public.confirmar_lista(current_setting('prueba.enviada'))->>'confirmada_en', null, 'confirma la enviada');
-select isnt(public.confirmar_lista(current_setting('prueba.descartada'))->>'confirmada_en', null,
-  'confirmar una descartada no falla para el cliente');
+select throws_ok($$select public.confirmar_lista(current_setting('prueba.descartada'))$$, 'P0001', 'lista_no_disponible',
+  'S75: confirmar una descartada se rechaza (su lista está cerrada)');
 select isnt(public.confirmar_lista(current_setting('prueba.borrador'))->>'confirmada_en', null, 'confirma el borrador');
 reset role;
 
 select is((select estado from public.propuestas where id = 990641), 'aprobada', 'la enviada queda aprobada');
 select is((select estado from public.propuestas where id = 990643), 'aprobada', 'el borrador queda aprobado');
 select is((select estado from public.propuestas where id = 990642), 'descartada', 'la descartada sigue descartada');
-select is((select count(*)::int from public.confirmaciones_cliente where propuesta_id = 990642), 1,
-  'la confirmación de la descartada queda registrada');
+select is((select count(*)::int from public.confirmaciones_cliente where propuesta_id = 990642), 0,
+  'S75: la confirmación de la descartada no queda registrada');
 
 select is((select version from public.propuestas where id = 990641), 2, 'la confirmación del cliente no sube la versión');
 select is((select version from public.propuestas where id = 990643), 1, 'tampoco en el borrador');
