@@ -11,7 +11,9 @@
 # al PR. workflow_run y check_suite solo corren con el workflow que está en `main`.
 # Seguridad: nunca hace checkout ni corre código del PR; solo usa la API con GITHUB_TOKEN.
 # Ojo: un merge hecho con GITHUB_TOKEN no dispara otros workflows (el push a main no corre ci.yml); Vercel sí
-# despliega, porque escucha a GitHub por su cuenta.
+# despliega, porque escucha a GitHub por su cuenta. Por eso (S75), si mergeó algo, al final pide `ci.yml` y
+# `supabase.yml` en `main` con `gh workflow run` (un workflow_dispatch con GITHUB_TOKEN sí crea corridas; necesita
+# `actions: write`, que solo tiene este job).
 name: Merge automático
 
 on:
@@ -23,10 +25,7 @@ on:
   pull_request:
     types: [labeled]
 
-permissions:
-  contents: write
-  pull-requests: write
-  checks: read
+permissions: {}
 
 concurrency:
   group: merge-automatico-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
@@ -38,6 +37,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.event_name != 'pull_request' || github.event.label.name == 'automerge'
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -47,6 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SHA"
+          mergeados=0
           prs="$(gh pr list --state open --label automerge --base main --json number,headRefOid \
             --jq ".[] | select(.headRefOid == \"$SHA\") | .number")"
           if [ -z "$prs" ]; then echo "Ningún PR abierto con automerge hacia main en este commit."; exit 0; fi
@@ -54,7 +59,7 @@ jobs:
           for pr in $prs; do
             echo "PR #$pr"
             # mergeable tarda en calcularse: UNKNOWN hasta que GitHub lo resuelve
-            for i in 1 2 3 4 5 6; do
+            for _ in 1 2 3 4 5 6; do
               datos="$(gh pr view "$pr" --json isDraft,baseRefName,state,mergeable,headRefOid,labels)"
               mergeable="$(jq -r .mergeable <<<"$datos")"
               [ "$mergeable" != UNKNOWN ] && break
@@ -87,4 +92,12 @@ jobs:
 
             gh pr merge "$pr" --merge --match-head-commit "$SHA"
             echo "  mergeado."
+            mergeados=$((mergeados + 1))
           done
+
+          # S75: el push del merge (con GITHUB_TOKEN) no corre la CI en main; se pide a mano.
+          if [ "$mergeados" -gt 0 ]; then
+            gh workflow run ci.yml --ref main
+            gh workflow run supabase.yml --ref main
+            echo "CI y supabase pedidos en main."
+          fi

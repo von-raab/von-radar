@@ -82,3 +82,27 @@ describe('actions fijadas', () => {
     expect(t).toMatch(/node-version-file: \.nvmrc/);
   });
 });
+
+// S75 · El merge automático usa GITHUB_TOKEN y su push a main no dispara ci.yml ni supabase.yml: las pide él.
+describe('CI en main después del merge automático', () => {
+  test('ci.yml se puede pedir con workflow_dispatch', () => {
+    expect(wf('ci.yml')).toMatch(/^\s+workflow_dispatch:/m);
+  });
+
+  test('después de mergear pide ci.yml y supabase.yml en main', () => {
+    const t = codigo(wf('merge-automatico.yml'));
+    const merge = t.search(/gh pr merge /);
+    expect(merge).toBeGreaterThan(-1);
+    for (const n of ['ci.yml', 'supabase.yml']) {
+      const i = t.search(new RegExp(`gh workflow run ${n.replace('.', '\\.')} --ref main`));
+      expect(i).toBeGreaterThan(merge);
+    }
+  });
+
+  test('actions: write solo en el job de merge, no en todo el workflow', () => {
+    const t = codigo(wf('merge-automatico.yml'));
+    const [arriba, jobs] = t.split(/^jobs:/m);
+    expect(arriba).not.toMatch(/actions:\s*write/);
+    expect(jobs).toMatch(/^ {4}permissions:\n(?: {6}[\w-]+: \w+\n)*? {6}actions: write$/m);
+  });
+});

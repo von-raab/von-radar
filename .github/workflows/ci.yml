@@ -10,6 +10,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # S75: el merge automático lo pide en main (su push con GITHUB_TOKEN no dispara este workflow)
+  workflow_dispatch:
 
 permissions:
   contents: read
