@@ -3,6 +3,11 @@
 //
 //   node scripts/vigia.js resumen <resultado.json> <enlace a la corrida>   imprime el cuerpo del issue
 //   node scripts/vigia.js errores <salida.md> <enlace a la corrida>        (S69) cuenta errores_cliente de 24 h
+//   node scripts/vigia.js aviso <resultado.json>                           (S75) la ::notice si el CAPTCHA está activo
+//
+// S75 · Con el CAPTCHA de Supabase encendido la vigía no puede entrar con sesión (Supabase no exime a ningún usuario):
+// el recorrido comprueba sin sesión que la página carga y que la API responde, y `errores` se salta, en verde y con
+// una ::notice (AVISO_CAPTCHA).
 //
 // `errores` entra a Supabase con el usuario vigía (VIGIA_USUARIO, VIGIA_CLAVE; URL y clave pública en
 // VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY) y llama a la RPC errores_recientes(), que devuelve solo un
@@ -60,6 +65,41 @@ export const secretosFaltantes = (env, nombres) => nombres.filter((n) => !String
 export const UMBRAL_ERRORES = 20;
 export const hayQueAvisar = (n) => n > UMBRAL_ERRORES;
 
+// S75 · El CAPTCHA activo no es un fallo de producción.
+export const AVISO_CAPTCHA = 'CAPTCHA activo: la vigía no entra con sesión';
+/** Auth pidió el CAPTCHA al entrar: la vigía no puede usar la sesión. */
+export class CaptchaActivo extends Error {
+  constructor() { super(AVISO_CAPTCHA); this.name = 'CaptchaActivo'; }
+}
+/** true si la respuesta de Auth es la del CAPTCHA (error_code captcha_failed). */
+const pideCaptcha = (cuerpo) => cuerpo?.error_code === 'captcha_failed' || /captcha/i.test(String(cuerpo?.msg ?? ''));
+
+/**
+ * La ::notice para el log de Actions si el recorrido encontró el CAPTCHA activo ('' si no).
+ * @param {{captcha?: boolean} | null} resultado lo que dejó el recorrido en $VIGIA_RESULTADO
+ */
+export const avisoCaptcha = (resultado) => (resultado?.captcha
+  ? `::notice title=Vigilancia de producción::${AVISO_CAPTCHA}: comprobó sin sesión que la página carga y que la API `
+    + 'responde. Las vistas y los errores de la app no se revisaron (docs/despliegue.md, paso 6).'
+  : '');
+
+/** La API contesta como en supabase-sin-pausas.yml: 200, o 401 con 42501 (anon sin permisos sobre la tabla). */
+export const apiResponde = (status, codigo) => status === 200 || (status === 401 && codigo === '42501');
+
+/** La consulta liviana de supabase-sin-pausas, sin sesión. Nunca lanza: {ok, status} (status 0 si no hubo respuesta). */
+export const comprobarApi = async ({ url, clave, fetch = globalThis.fetch }) => {
+  try {
+    const r = await fetch(`${String(url).replace(/\/+$/, '')}/rest/v1/miembros?select=email&limit=1`, {
+      headers: { apikey: clave, Accept: 'application/json' }, signal: AbortSignal.timeout(30_000),
+    });
+    const cuerpo = await r.json().catch(() => null);
+    const codigo = cuerpo && typeof cuerpo === 'object' && !Array.isArray(cuerpo) ? String(cuerpo.code ?? '') : '';
+    return { ok: apiResponde(r.status, codigo), status: r.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+};
+
 /**
  * Cuántos errores_cliente llegaron en las últimas 24 h, con la sesión del usuario vigía (rol `equipo`). Los errores
  * que lanza no traen la respuesta ni las claves: solo qué paso falló y el status.
@@ -71,7 +111,10 @@ export const contarErrores = async ({ url, clave, usuario, contrasena, fetch = g
     method: 'POST', headers: json, body: JSON.stringify({ email: usuario, password: contrasena }),
     signal: AbortSignal.timeout(30_000),
   });
-  if (!login.ok) throw new Error(`El usuario vigía no pudo entrar a Supabase (HTTP ${login.status}).`);
+  if (!login.ok) {
+    if (pideCaptcha(await login.json().catch(() => null))) throw new CaptchaActivo();
+    throw new Error(`El usuario vigía no pudo entrar a Supabase (HTTP ${login.status}).`);
+  }
   const { access_token: token } = await login.json();
   if (!token) throw new Error('Supabase no devolvió la sesión del usuario vigía.');
   const rpc = await fetch(`${base}/rest/v1/rpc/errores_recientes`, {
@@ -107,13 +150,24 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
       console.log(`Errores de la app en las últimas 24 h: ${n} (aviso con más de ${UMBRAL_ERRORES}).`);
       if (hayQueAvisar(n)) writeFileSync(archivo, cuerpoErrores({ n, enlace, fecha }));
     } catch (e) {
+      if (e instanceof CaptchaActivo) {
+        console.log(`::notice title=Vigilancia de producción::${AVISO_CAPTCHA}: no se contaron los errores de la app.`);
+        process.exit(0);
+      }
       console.log(`::error title=Vigilancia de producción::${limpiarTexto(e.message)}`);
       process.exit(1);
     }
     process.exit(0);
   }
+  if (orden === 'aviso') {
+    let resultado = null;
+    try { resultado = JSON.parse(readFileSync(archivo, 'utf8')); } catch { /* sin resultado: nada que avisar */ }
+    const aviso = avisoCaptcha(resultado);
+    if (aviso) console.log(aviso);
+    process.exit(0);
+  }
   if (orden !== 'resumen') {
-    console.error('uso: node scripts/vigia.js resumen <resultado.json> <enlace> | errores <salida.md> <enlace>');
+    console.error('uso: node scripts/vigia.js resumen <resultado.json> <enlace> | errores <salida.md> <enlace> | aviso <resultado.json>');
     process.exit(2);
   }
   let fallos = null;

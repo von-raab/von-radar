@@ -180,7 +180,7 @@ tiene los mismos valores.
 | **URL Configuration** | Site URL | `https://von-radar.vercel.app` (o el dominio propio) |
 | **URL Configuration** | Redirect URLs | Solo `https://von-radar.vercel.app/**` (y el dominio propio). **Sin comodines** y sin `localhost` |
 | **Hooks** | Before User Created | Postgres, esquema `private`, función `antes_de_crear_usuario` |
-| **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile, con la vigía desactivada o aceptada en rojo) |
+| **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile; la vigía revisa sin sesión y lo avisa, S75) |
 | **Rate Limits** | Todo | Los valores por defecto |
 | **Emails / SMTP** | SMTP propio | No hace falta: el Radar no manda correos |
 

@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   UMBRAL_ERRORES, contarErrores, cuerpoErrores, esEscritura, hayQueAvisar, limpiarTexto, resumenIssue, secretosFaltantes,
+  CaptchaActivo, AVISO_CAPTCHA, apiResponde, comprobarApi, avisoCaptcha,
 } from './vigia.js';
 
 const SB = 'https://abc.supabase.co';
@@ -151,5 +152,51 @@ describe('hayQueAvisar y cuerpoErrores', () => {
     expect(c).toContain('Eficiencia');
     expect(c).toContain('https://x/runs/3');
     expect(c).toContain('2026-11-09');
+  });
+});
+
+// S75 · Con el CAPTCHA de Supabase encendido la vigía no puede entrar con sesión (Supabase no exime a nadie). No es
+// un fallo de producción: comprueba lo que sí puede (que la página carga y la API responde) y lo deja dicho.
+describe('la vigía con el CAPTCHA activo', () => {
+  const respuesta = (status, cuerpo) => ({ ok: status < 300, status, json: async () => cuerpo });
+
+  test('si Auth pide el CAPTCHA, contarErrores lanza CaptchaActivo (no un error común)', async () => {
+    const conCaptcha = async () => respuesta(400, { code: 400, error_code: 'captcha_failed',
+      msg: 'captcha protection: request disallowed (no captcha response)' });
+    const e = await contarErrores({ url: SB, clave: 'pub', usuario: 'u', contrasena: 'c', fetch: conCaptcha }).catch((x) => x);
+    expect(e).toBeInstanceOf(CaptchaActivo);
+  });
+
+  test('otro 400 sigue siendo un error de la vigía', async () => {
+    const mala = async () => respuesta(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    const e = await contarErrores({ url: SB, clave: 'pub', usuario: 'u', contrasena: 'c', fetch: mala }).catch((x) => x);
+    expect(e).not.toBeInstanceOf(CaptchaActivo);
+    expect(e.message).toMatch(/HTTP 400/);
+  });
+
+  test('el aviso es una ::notice con el texto del slice', () => {
+    expect(AVISO_CAPTCHA).toBe('CAPTCHA activo: la vigía no entra con sesión');
+    expect(avisoCaptcha({ captcha: true })).toMatch(/^::notice title=Vigilancia de producción::CAPTCHA activo: la vigía no entra con sesión/);
+    expect(avisoCaptcha({ captcha: false })).toBe('');
+    expect(avisoCaptcha(null)).toBe('');
+  });
+
+  test('la API responde como en supabase-sin-pausas: 200, o 401 con el código 42501 (anon sin permisos)', () => {
+    expect(apiResponde(200, '')).toBe(true);
+    expect(apiResponde(401, '42501')).toBe(true);
+    expect(apiResponde(401, 'PGRST301')).toBe(false);
+    expect(apiResponde(540, '')).toBe(false);
+    expect(apiResponde(0, '')).toBe(false);
+  });
+
+  test('comprobarApi pide la consulta liviana con la clave pública, sin sesión', async () => {
+    const pedidos = [];
+    const fetch = async (url, opciones) => { pedidos.push({ url, opciones }); return respuesta(401, { code: '42501' }); };
+    expect(await comprobarApi({ url: `${SB}/`, clave: 'pub', fetch })).toEqual({ ok: true, status: 401 });
+    expect(pedidos[0].url).toBe(`${SB}/rest/v1/miembros?select=email&limit=1`);
+    expect(pedidos[0].opciones.headers.apikey).toBe('pub');
+    expect(pedidos[0].opciones.headers.Authorization).toBeUndefined();
+    const caida = async () => { throw new TypeError('fetch failed'); };
+    expect(await comprobarApi({ url: SB, clave: 'pub', fetch: caida })).toEqual({ ok: false, status: 0 });
   });
 });

@@ -274,10 +274,10 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 Protection** ya no), más las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
 `VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
 
-**Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot) y queda en rojo todos los días. Supabase no deja
-eximir a un usuario. Hay que decidirlo antes de activarlo: o se acepta y se desactiva el cron de la vigía (GitHub →
-**Actions → Vigilancia de producción → ⋯ → Disable workflow**), o se deja el CAPTCHA apagado. Ver
-`docs/despliegue.md`, paso 6.
+**Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot y Supabase no deja eximir a un usuario). Desde S75
+no queda en rojo por eso: revisa sin sesión que la página carga y que la base responde, y la corrida lo dice con el
+aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
+app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
 
 ## 8. Revocar enlaces y "el cliente dice que el link no abre"
 
