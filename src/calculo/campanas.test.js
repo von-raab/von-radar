@@ -1,6 +1,6 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA } from './campanas.js';
+import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -78,5 +78,20 @@ describe('filtrarLista (la lista de Campañas en B)', () => {
   });
   test('los filtros de B terminan en Archivadas', () => {
     expect(FILTROS_LISTA.map(([v]) => v)).toEqual(['', 'activa', 'fin', 'pool', 'archivada']);
+  });
+});
+
+describe('kpisCampanas (los KPI del Home, S75)', () => {
+  const estado = c => c.estado;
+  test('cuenta activas y finalizadas sin las archivadas', () => {
+    const cs = [
+      { estado: 'activa' }, { estado: 'activa', archivada_en: '2026-11-01T00:00:00Z' },
+      { estado: 'fin' }, { estado: 'fin' }, { estado: 'fin', archivada_en: '2026-10-01T00:00:00Z' },
+      { estado: 'pool' },
+    ];
+    expect(kpisCampanas(cs, estado)).toEqual({ activas: 1, finalizadas: 2 });
+  });
+  test('sin campañas, ceros', () => {
+    expect(kpisCampanas([], estado)).toEqual({ activas: 0, finalizadas: 0 });
   });
 });
