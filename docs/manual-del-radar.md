@@ -103,8 +103,7 @@ flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 
 **El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador), la tecla **?** o **Más → Atajos y ayuda**
 (la forma de abrirlo en el celular) abre la lista de atajos,
-el enlace a este manual (**Manual del Radar**, solo para quien tiene acceso al repositorio) y el botón **Ver el
-tutorial guiado**.
+el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**.
 
 | Atajo | Qué hace |
 |---|---|

@@ -229,6 +229,17 @@ describe('Cache-Control (S70)', () => {
       expect(cabecerasPara(VERCEL, PRODUCCION, ruta)['Cache-Control'], ruta).toBe('no-cache');
     }
   });
+  test('S75 · manual.html va con no-cache, la CSP en enforce y las cabeceras de S22a (noindex incluido)', () => {
+    const c = cabecerasPara(VERCEL, PRODUCCION, '/manual.html');
+    expect(c['Cache-Control']).toBe('no-cache');
+    expect(c['Content-Security-Policy']).toBe(cabecerasPara(VERCEL, PRODUCCION)['Content-Security-Policy']);
+    expect(c['X-Robots-Tag']).toMatch(/noindex/);
+  });
+  test('S75 · ningún rewrite se traga /manual.html', () => {
+    for (const r of VERCEL.rewrites ?? []) {
+      expect(new RegExp(`^${r.source.replace(/\(\.\*\)/g, '.*')}$`).test('/manual.html'), r.source).toBe(false);
+    }
+  });
   test('lo demás (robots.txt, favicon) queda con lo que decida Vercel', () => {
     expect(cabecerasPara(VERCEL, PRODUCCION, '/robots.txt')['Cache-Control']).toBeUndefined();
   });
@@ -272,6 +283,15 @@ describe('ignoreCommand (S70)', () => {
       commit('docs/nota.md', 'x');
       commit('LEEME.md', 'y');
       expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: desplegado })).toBe(0);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('S75 · un cambio solo en docs/manual-del-radar.md arma: manual.html sale de ahí', () => {
+    const { dir, commit } = repo();
+    try {
+      const desplegado = commit('src/a.js', '1');
+      commit('docs/manual-del-radar.md', 'x');
+      expect(correr(dir, { VERCEL_GIT_PREVIOUS_SHA: desplegado })).not.toBe(0);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

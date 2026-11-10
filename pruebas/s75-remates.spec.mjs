@@ -4,8 +4,12 @@
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
 //   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
+//   * Manual dentro del Radar: /manual.html (docs/manual-del-radar.md convertido en el build), sin scripts, noindex
+//     y sin violar la CSP de producción (contra su propio vite preview de dist/, como s22-csp); el "?" lo enlaza.
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
 import { test, expect } from '@playwright/test';
+import path from 'node:path';
+import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
@@ -89,4 +93,54 @@ test('75.5 · A: el menú Más no trae "Atajos y ayuda"', async ({ page }) => {
   await expect(page.locator('#bTutM')).toBeVisible();
   await expect(page.locator('#bAyudaM')).toBeHidden();
   expect(errores).toEqual([]);
+});
+
+test('75.6 · el "?" de B enlaza /manual.html, que trae el manual entero', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await page.click('#bAyuda');
+  const enlace = page.locator('#ayuda a[data-manual]');
+  await expect(enlace).toHaveAttribute('href', '/manual.html');
+  await expect(enlace).toHaveAttribute('target', '_blank');
+  const [manual] = await Promise.all([page.context().waitForEvent('page'), enlace.click()]);
+  await manual.waitForLoadState();
+  expect(new URL(manual.url()).pathname).toBe('/manual.html');
+  await expect(manual.locator('h1')).toHaveText('Manual del Radar');
+  await expect(manual.locator('main h2')).toHaveCount(12);
+  await expect(manual.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(manual.locator('script')).toHaveCount(0);
+  await expect(manual.locator('a.man-volver')).toHaveAttribute('href', '/');
+  expect(errores).toEqual([]);
+});
+
+test.describe('75.6 · /manual.html con la CSP de producción', () => {
+  let servidor;
+  let base;
+  test.beforeAll(async () => {
+    servidor = await preview({ root: path.resolve(import.meta.dirname, '..'), logLevel: 'silent',
+      preview: { host: '127.0.0.1', port: 0, strictPort: true } });
+    base = servidor.resolvedUrls.local[0].replace(/\/$/, '');
+  });
+  test.afterAll(() => servidor?.close());
+
+  test('carga sin violaciones ni errores, con noindex (no-cache lo prueba cabeceras-vercel.test.js)', async ({ page }) => {
+    const errores = [];
+    await bloquearRedExterna(page, errores);
+    page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(String(e)));
+    await page.addInitScript(() => {
+      window.__violaciones = [];
+      document.addEventListener('securitypolicyviolation',
+        (e) => window.__violaciones.push(`${e.effectiveDirective} ${e.blockedURI}`), true);
+    });
+    const resp = await page.goto(`${base}/manual.html`);
+    expect(resp.status()).toBe(200);
+    expect(resp.headers()['content-security-policy']).toBeTruthy();
+    expect(resp.headers()['x-robots-tag']).toMatch(/noindex/);
+    await expect(page.locator('main h2')).toHaveCount(12);
+    // el CSS del manual cargó (la columna de lectura no ocupa toda la pantalla)
+    expect(await page.locator('main').evaluate(m => getComputedStyle(m).maxWidth)).toBe('760px');
+    expect(await page.evaluate(() => window.__violaciones)).toEqual([]);
+    expect(errores).toEqual([]);
+  });
 });
