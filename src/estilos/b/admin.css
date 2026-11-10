@@ -684,3 +684,30 @@
 :root[data-diseno="b"] .interruptor .perilla{background:var(--b-surface)}
 :root[data-diseno="b"] .interruptor[aria-checked="true"]{background:var(--b-text)}
 :root[data-diseno="b"] .interruptor:focus-visible{outline-color:var(--b-text)}
+
+/* ---------- Seguridad (S76, solo admin): "Exigir código a los admins" y las horas de inactividad ----------
+   La fila del interruptor como "Diseño clásico" y, debajo, el campo de horas con su botón. */
+#cfgSeguridad[hidden]{display:none}
+:root[data-diseno="b"] #cfgSeguridad{margin-top:var(--b-gap)}
+:root[data-diseno="b"] #cfgSeguridad .seg-fila h4{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSeguridad .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);max-width:70ch}
+:root[data-diseno="b"] #cfgSeguridad .seg-inact{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px;margin-top:20px}
+:root[data-diseno="b"] #cfgSeguridad .usr-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSeguridad .seg-horas{display:flex;align-items:center;gap:8px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSeguridad .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgSeguridad [aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cfgSeguridad .pbtn:disabled,
+:root[data-diseno="b"] #cfgSeguridad .interruptor:disabled{opacity:.55;cursor:progress}
+:root[data-diseno="b"] #cfgSeguridad .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
+  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgSeguridad .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+/* S76: en Usuarios, quién tiene el código activo */
+:root[data-diseno="b"] #cfgUsuarios .usr-codigo{display:block;font-size:12.5px;color:var(--b-muted)}
+/* S76: en Auditoría, las acciones de admin de la persona elegida (crear, cambiar clave o rol, eliminar, quitar código) */
+:root[data-diseno="b"] .aud-admin{margin-top:20px;padding-top:16px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] .aud-admin h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] .aud-admin ul{list-style:none;margin:10px 0 0;padding:0}
+:root[data-diseno="b"] .aud-admin li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;
+  border-bottom:1px solid var(--b-rule);font-size:13.5px;color:var(--b-text)}
+:root[data-diseno="b"] .aud-admin time{flex:none;color:var(--b-muted);font-variant-numeric:tabular-nums}
+@media (max-width:560px){ :root[data-diseno="b"] .aud-admin li{flex-direction:column;gap:2px} }

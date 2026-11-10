@@ -17,7 +17,7 @@ import { normU0 } from '../calculo/personas.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
-import { resumirActividad, rangoPeriodo, PERIODOS } from '../calculo/actividad.js';
+import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calculo/actividad.js';
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
   cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
 import { invalidarCachesER } from './audiencia.js';
@@ -27,6 +27,7 @@ import { pintarHome } from './home.js';
 import { manAPersona } from './alta-editor.js';
 import { scPropuestas } from './scouting.js';
 import { pintarUsuarios } from './usuarios.js';
+import { pintarSeguridad } from './seguridad.js';
 
 // Cómo se muestra cada valor en Configuración. CFG y sus valores medidos están en estado.js.
 const CFG_META = {
@@ -52,6 +53,7 @@ const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>So
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
 export const pintarCfg = () => {
   pintarUsuarios();   // S59: la sección Usuarios (solo en B y solo admin; si no, queda oculta)
+  pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo en B y solo admin)
   const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
     ${Object.keys(CFG_DEF).map(k => {
@@ -365,10 +367,12 @@ const pintarUso = async () => {
   // S44 (B): las ocho cifras con su etiqueta y una barra gris en el lugar del número; en A, el texto de siempre
   caja.innerHTML = esB() ? esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 })
     : '<p class="nota">Leyendo la actividad…</p>';
-  let r;
+  let r, adm;
   try {
     await vaciarActividad();               // lo de esta sesión también cuenta
-    r = resumirActividad(await leerActividad(quien, rangoPeriodo(periodo).desde));
+    const filas = await leerActividad(quien, rangoPeriodo(periodo).desde);
+    r = resumirActividad(filas);
+    adm = esB() ? accionesAdmin(filas) : [];   // S76: lo que hizo como admin en Usuarios (solo en B)
   } catch {
     if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML = esB()
       ? errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' })
@@ -393,7 +397,11 @@ const pintarUso = async () => {
     </div>
     ${vistas.length ? vistas.map(([k,n2]) => bar(VISTA_LBL[k] || k, n2, maxV)).join('')
       : '<p class="nota">Sin navegación registrada en este período.</p>'}
-    ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}`;
+    ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}
+    ${adm.length ? `<div class="aud-admin" id="audAdmin"><h4>Acciones de admin</h4>
+      <p class="nota">Lo que hizo en Ajustes → Usuarios: crear, cambiar claves o roles, eliminar y quitar códigos.</p>
+      <ul>${adm.slice(0, 100).map(a => `<li data-tipo="${esc(a.tipo)}"><span>${esc(a.texto)}</span>
+        <time datetime="${esc(a.creado)}">${esc(new Date(a.creado).toLocaleString('es-CL'))}</time></li>`).join('')}</ul></div>` : ''}`;
   $('audCifras').dataset.quien = quien;
 };
 const AUD_ETIQUETAS = ['sesiones', 'tiempo de uso', 'plantillas abiertas', 'búsquedas', 'duelos comparados',

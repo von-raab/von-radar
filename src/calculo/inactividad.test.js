@@ -1,6 +1,6 @@
 // S76: el cierre por inactividad — cuántas horas valen y cuándo una sesión ya venció.
 import { describe, test, expect } from 'vitest';
-import { HORAS_INACTIVIDAD, horasInactividad, vencioInactividad, AVISO_INACTIVIDAD } from './inactividad.js';
+import { HORAS_INACTIVIDAD, horasInactividad, vencioInactividad, AVISO_INACTIVIDAD, validarHoras } from './inactividad.js';
 
 const H = 3600 * 1000;
 
@@ -40,4 +40,18 @@ describe('vencioInactividad', () => {
 
 test('el aviso', () => {
   expect(AVISO_INACTIVIDAD).toBe('Cerramos tu sesión por inactividad. Vuelve a entrar para seguir.');
+});
+
+describe('validarHoras (Ajustes → Seguridad)', () => {
+  test('un número entero entre 1 y 72', () => {
+    expect(validarHoras('8')).toEqual({ ok: true, horas: 8 });
+    expect(validarHoras(' 72 ')).toEqual({ ok: true, horas: 72 });
+  });
+  test('vacío, con decimales o fuera de rango: el mensaje, sin sanear en silencio', () => {
+    expect(validarHoras('')).toEqual({ ok: false, mensaje: 'Escribe cuántas horas: entre 1 y 72.' });
+    expect(validarHoras('0')).toEqual({ ok: false, mensaje: 'Tiene que ser entre 1 y 72 horas.' });
+    expect(validarHoras('100')).toEqual({ ok: false, mensaje: 'Tiene que ser entre 1 y 72 horas.' });
+    expect(validarHoras('1,5')).toEqual({ ok: false, mensaje: 'Escribe horas enteras, sin decimales.' });
+    expect(validarHoras('doce')).toEqual({ ok: false, mensaje: 'Escribe cuántas horas: entre 1 y 72.' });
+  });
 });

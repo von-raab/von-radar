@@ -32,3 +32,17 @@ export const vencioInactividad = (ultima, ahora, horas) => {
   if (ultima === null || !Number.isFinite(ultima) || ultima > ahora) return false;
   return ahora - ultima > horasInactividad(horas) * 3600 * 1000;
 };
+
+/**
+ * Lo que escribe un admin en Ajustes → Seguridad: horas enteras entre 1 y 72. Lo que no sirve se dice, no se sanea.
+ * @param {string} texto
+ * @returns {{ok: true, horas: number} | {ok: false, mensaje: string}}
+ */
+export const validarHoras = (texto) => {
+  const t = String(texto ?? '').trim();
+  if (/^\d+[.,]\d+$/.test(t)) return { ok: false, mensaje: 'Escribe horas enteras, sin decimales.' };
+  if (!/^\d+$/.test(t)) return { ok: false, mensaje: `Escribe cuántas horas: entre ${HORAS_MIN} y ${HORAS_MAX}.` };
+  const n = Number(t);
+  if (n < HORAS_MIN || n > HORAS_MAX) return { ok: false, mensaje: `Tiene que ser entre ${HORAS_MIN} y ${HORAS_MAX} horas.` };
+  return { ok: true, horas: n };
+};
