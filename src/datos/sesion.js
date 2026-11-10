@@ -121,6 +121,16 @@ export const cambiarMiClave = async (actual, nueva, captchaToken) => {
   return r.ok ? r : { ...r, campo: 'nueva' };
 };
 
+/**
+ * S76 · "Cerrar mis otras sesiones" (Mi cuenta): cierra la sesión de la cuenta en los otros computadores y teléfonos
+ * (Auth revoca sus refresh tokens; al renovar o recargar vuelven a pedir entrar) y conserva la de este aparato.
+ * @returns {Promise<{ok: true} | {ok: false, mensaje: string}>}
+ */
+export const cerrarOtrasSesiones = async () => {
+  const { error } = await supabase.auth.signOut({ scope: 'others' });
+  return error ? { ok: false, mensaje: mensajeDe(error, 'cerrar') } : { ok: true };
+};
+
 /** Avisa cuando la sesión se cierra (también si se cerró en otra pestaña). */
 export const alSalir = f => supabase.auth.onAuthStateChange(evento => {
   if (evento === 'SIGNED_OUT') f();

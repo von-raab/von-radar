@@ -1405,6 +1405,15 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso .lbar{width:100%}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
 .acceso .accnota{font-size:13px;color:var(--ink3);text-align:center}
+/* S76: el aviso de cierre por inactividad (informativo, no error) y el QR para activar el código */
+.acceso .accmsg[data-tipo="info"]{background:var(--surface2,#f1efe9);color:var(--ink2)}
+.acceso .accqr{display:grid;place-items:center;align-self:center;width:192px;height:192px;padding:8px;box-sizing:border-box;
+  border:1px solid var(--line2);border-radius:12px;background:#fff}
+.acceso .accqr[aria-busy="true"]{background:var(--line)}
+.acceso .accqr img{display:block;width:176px;height:176px}
+.acceso .accclave{font-size:13px}
+.acceso .accclave code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);
+  font-size:13px;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
 /* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
 .copia-aviso{display:none}
 
@@ -1428,3 +1437,15 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .miclave .mc-msg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
 .miclave .mc-botones{display:flex;gap:8px;flex-wrap:wrap}
 .miclave .mc-botones .pbtn:disabled{opacity:.6;cursor:progress}
+/* S76: "Mi cuenta" usa la misma caja que "Cambiar mi contraseña", con dos secciones */
+.micuenta .cu-caja{display:flex;flex-direction:column;gap:12px}
+.micuenta .cu-sec{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.micuenta h3{margin:0;font-size:14px;font-weight:700}
+.micuenta .cu-sec>.pbtn{align-self:flex-start}
+.micuenta .cu-activar{display:flex;flex-direction:column;gap:10px}
+.micuenta .cu-qr{align-self:center;padding:8px;border:1px solid var(--line2);border-radius:12px;background:#fff}
+.micuenta .cu-qr img{display:block;width:176px;height:176px}
+.micuenta code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);font-size:13px;
+  letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
+.micuenta input{padding:11px 12px}
+.micuenta #cuCodEstado[data-activo="true"]{color:var(--good)}

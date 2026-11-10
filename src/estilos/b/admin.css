@@ -34,6 +34,11 @@
 :root[data-diseno="b"] #acceso .accmsg{padding:10px 12px;border-radius:var(--b-r-control);font-size:13.5px;
   line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
 :root[data-diseno="b"] #acceso .accmsg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+/* S76: el aviso de inactividad es informativo; el QR va sobre blanco para que la cámara lo lea en el tema oscuro */
+:root[data-diseno="b"] #acceso .accmsg[data-tipo="info"]{background:var(--b-active);color:var(--b-text)}
+:root[data-diseno="b"] #acceso .accqr{border-color:var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #acceso .accqr[aria-busy="true"]{background:var(--b-active)}
+:root[data-diseno="b"] #acceso .accclave code{border-radius:var(--b-r-control);background:var(--b-active);color:var(--b-text)}
 /* la carga de los datos: el estado en una línea, la barra de avance y las filas que van */
 :root[data-diseno="b"] #accCarga{gap:10px}
 :root[data-diseno="b"] #acceso .lmsg{min-height:0;font-family:var(--b-letra);font-size:16px;font-weight:600;
