@@ -313,7 +313,7 @@ las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/mi
 
 1. Aplica las migraciones a producción: `npx supabase db push --dry-run` y después `npx supabase db push`.
 2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
-3. Recién entonces mergea (o ponle `automerge`).
+3. Recién entonces mergea (o ponle `automerge`) y ponle la etiqueta `migraciones-aplicadas`: sin ella el merge automático no mergea un PR que toca `supabase/migrations/` o `supabase/functions/` (S75).
 
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes

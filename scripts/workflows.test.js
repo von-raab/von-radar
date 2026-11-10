@@ -106,3 +106,27 @@ describe('CI en main después del merge automático', () => {
     expect(jobs).toMatch(/^ {4}permissions:\n(?: {6}[\w-]+: \w+\n)*? {6}actions: write$/m);
   });
 });
+
+// S75 · Un PR que toca la base o la Edge Function solo entra con `migraciones-aplicadas` (runbook §9).
+describe('PR con migraciones solo con migraciones-aplicadas', () => {
+  const t = codigo(wf('merge-automatico.yml'));
+
+  test('mira los archivos del PR en supabase/migrations/ y supabase/functions/', () => {
+    expect(t).toMatch(/pulls\/\$pr\/files/);
+    expect(t).toMatch(/supabase\/\(migrations\|functions\)\//);
+  });
+
+  test('sin la etiqueta no mergea y comenta una sola vez qué hacer', () => {
+    const corte = t.search(/migraciones-aplicadas/);
+    expect(corte).toBeGreaterThan(-1);
+    expect(corte).toBeLessThan(t.search(/gh pr merge /));
+    expect(t).toMatch(/gh pr comment "\$pr"/);
+    expect(t).toMatch(/npx supabase db push/);
+    // marca escondida: si ya está en un comentario, no vuelve a comentar
+    expect(t).toMatch(/<!-- s75-migraciones-aplicadas -->/);
+  });
+
+  test('poner la etiqueta migraciones-aplicadas también dispara el merge', () => {
+    expect(t).toMatch(/github\.event\.label\.name == 'migraciones-aplicadas'/);
+  });
+});
