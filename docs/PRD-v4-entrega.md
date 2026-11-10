@@ -104,3 +104,14 @@ importa el JSON. Mientras tanto, S74 documenta la importación por terminal paso
   `ux-heuristics`, `design:ux-copy` y `microinteractions` en lo de pantalla; `engineering:documentation` en S74;
   `vercel:deployments-cicd` en S70; `engineering:deploy-checklist` y `release-it` en S69; `security-review` o sus
   criterios en S64, S65 y S71.
+
+## 6. Seguridad extra (pedida el 2026-11-10, "avanza con S76")
+
+| Slice | Qué |
+|---|---|
+| S76 | Código de 6 dígitos (TOTP) obligatorio para admins (se puede apagar en Ajustes), cierre por inactividad, "Cerrar mis otras sesiones", registro de acciones de admin en Auditoría |
+| S77 | Páginas públicas: límite de llamadas, enlaces de 14 días por defecto, `max_usos` en el reporte, "Vence pronto" |
+| S78 | Alerta de logins fallidos (si hay vía sin secretos nuevos) y detector de claves (gitleaks) en la CI |
+
+Ya estaban: `Permissions-Policy` (S22a). La política de claves sigue siendo la del usuario. Se trabajan con GitHub
+Actions en pausa (cuota del mes agotada): los PR esperan la CI hasta que vuelva.
