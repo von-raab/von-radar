@@ -95,8 +95,24 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 - **Cambiar la clave de alguien:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
 - **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato.
+- **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
+  código**). Se borran sus códigos y se cierran sus sesiones; entra con su clave y, si es admin, activa uno nuevo con
+  el QR. El propio código no se quita desde acá: lo hace otro admin.
 
 Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
+
+**Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal), un
+admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión (`aal2`)
+administra: la función `admin-usuarios` responde 403 "Confirma tu código de verificación…" a una sesión sin código, y
+la base cuenta a ese admin como `equipo` (no cambia la configuración, no lee la actividad ni a los demás miembros).
+Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
+admin**, con quién la hizo y a qué usuario. Para que nadie quede afuera conviene tener **siempre dos admins con su
+código activado**.
+Al desplegar S76, **cada admin entra y activa su código ese mismo día**: hasta que lo activa, cualquiera con su
+contraseña podría activar uno propio en su lugar (así funciona la primera activación de cualquier app de códigos).
+Con un código ya activo, Auth no deja agregar otro sin el código.
+La cuenta de la vigía (`VIGIA_USUARIO`, §7) tiene que ser `equipo` y sin código: un admin, con la exigencia
+encendida, se queda en la pantalla del código.
 
 Si la pantalla **Usuarios** dice que no puede leer la lista, la función `admin-usuarios` no está desplegada o no
 está al día: anexo A, paso 2.
@@ -123,6 +139,39 @@ está al día: anexo A, paso 2.
 
 Para dar de baja a mano: borra su fila de `miembros` (deja de ver datos al instante) y después su usuario en
 **Authentication → Users**. Más detalle: `docs/supabase.md`, paso 5.
+
+### El único admin perdió el teléfono con su código (S76)
+
+Si no hay otro admin con código que pueda apretar **Quitar código**, quien administra Supabase lo hace en el **SQL
+Editor** (corre como dueño de la base, así que no le pide código):
+
+```sql
+-- 1. Quitarle los códigos (la próxima vez que entre activa uno nuevo con el QR)
+delete from auth.mfa_factors
+ where user_id = (select id from auth.users where email = 'nombre.apellido@vonraab.com');
+-- 2. Cerrar las sesiones que le queden abiertas
+select public.cerrar_sesiones((select id from auth.users where email = 'nombre.apellido@vonraab.com'));
+```
+
+Si hace falta entrar sin código mientras tanto (por ejemplo, nadie tiene el teléfono a mano), apaga la exigencia y
+vuelve a encenderla apenas se arregle, desde **Ajustes → Seguridad** o acá:
+
+```sql
+update public.config_equipo set exigir_codigo_admins = false where id;   -- apagar
+update public.config_equipo set exigir_codigo_admins = true where id;    -- volver a encender
+```
+
+Si los códigos no se pueden activar ("Los códigos de verificación no están activados en Supabase"): **Authentication
+→ Multi-Factor** (o **Sign In / Providers → Multi-Factor**) → **TOTP (App Authenticator)** habilitado para
+inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase.
+
+### Sesiones e inactividad (S76)
+
+- Cada sesión sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por defecto, de 1 a 72) se
+  cierra en ese aparato con "Cerramos tu sesión por inactividad". Lo hace el Radar en el navegador; no depende del
+  plan de Supabase.
+- **Más → Mi cuenta → Cerrar mis otras sesiones** cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
+  un computador prestado). Cambiarle la clave desde Usuarios cierra **todas** sus sesiones.
 
 ## 3. Nadie puede entrar: diagnóstico en 5 minutos
 

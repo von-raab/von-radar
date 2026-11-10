@@ -36,9 +36,28 @@ compartida: lo que guardas tú lo ve el resto del equipo.
    creó el admin (algo como `nombre.apellido`).
 3. Si debajo de la contraseña aparece un cuadro de verificación, márcalo (es el CAPTCHA; solo aparece si la agencia
    lo activó).
-4. Aprieta **Entrar**. Verás una barra de carga ("Revisando tu acceso") y después el Home.
+4. Aprieta **Entrar**. Si tienes el código de verificación activado, aparece **Tu código de verificación**: abre la
+   app de códigos de tu teléfono, escribe los 6 números de «Radar Von-Raab» y aprieta **Confirmar**.
+5. Verás una barra de carga ("Revisando tu acceso") y después el Home.
 
 **La primera vez:** cambia la contraseña que te dio el admin por una tuya (capítulo 2, "Cambiar mi contraseña").
+
+**El código de verificación (de 6 números).** Además de la contraseña, puedes entrar con un código que cambia cada 30
+segundos y que da una app del teléfono (Google Authenticator, Microsoft Authenticator, 1Password u otra). Así, aunque
+alguien sepa tu contraseña, sin tu teléfono no entra. **Para los admins es obligatorio** (lo puede apagar un admin,
+capítulo 12); para el resto del equipo es opcional.
+
+- **Admins, la primera vez:** después de la contraseña aparece **Activa tu código de verificación** con un QR.
+  1. Instala una app de códigos en tu teléfono y elige agregar una cuenta (**+** o "Escanear un código QR").
+  2. Escanea el QR. Si no puedes, elige "Ingresar una clave" y escribe la clave que sale debajo del QR.
+  3. Escribe el código de 6 números que muestra la app y aprieta **Activar y entrar**. Sin este paso no se entra.
+- **Equipo (opcional):** menú **Más → Mi cuenta → Activar código**, con los mismos pasos (al final, **Confirmar y
+  activar**).
+- **Perdí o cambié el teléfono:** pídele a un admin que te quite el código (capítulo 12). Al volver a entrar, si eres
+  admin lo activas de nuevo con un QR nuevo.
+
+**Si no usas el Radar por un rato largo** (12 horas por defecto, sin clics ni teclas), se cierra tu sesión en ese
+aparato y al volver ves "Cerramos tu sesión por inactividad". Entra de nuevo y listo: no se pierde nada.
 
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
 **Campañas**, **Scouting** y **Más**. **Más** despliega **Clientes**, **Audiencia**, **Estadística** y **Reportes**,
@@ -51,10 +70,13 @@ y el menú con el resto.
 | "El correo o la contraseña no coinciden." | Usuario o clave mal escritos | Revísalos; si no la recuerdas, capítulo 2 |
 | "Demasiados intentos seguidos…" | Muchos intentos fallidos desde tu conexión | Espera unos minutos |
 | "No tienes acceso" | Tu cuenta existe pero no está en el equipo del Radar | Pídele a un admin que te agregue |
+| "Ese código no sirve…" | El código de 6 números está mal escrito o ya cambió | Escribe el que muestra la app ahora; si sigue, revisa que la hora del teléfono sea automática |
+| "Cerramos tu sesión por inactividad…" | Pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
 | "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
 
-Para cerrar tu sesión: menú **Más → Salir**.
+Para cerrar tu sesión: menú **Más → Salir**. Para cerrarla en **otros** computadores o teléfonos (por ejemplo, uno
+prestado): menú **Más → Mi cuenta → Cerrar mis otras sesiones**; en el que estás sigues adentro.
 
 ## 2. Olvidé mi contraseña
 
@@ -78,6 +100,12 @@ tendrás que volver a entrar con la nueva.
 4. Aprieta **Guardar**. Sigues adentro en ese aparato.
 
 Si dice "La contraseña actual no es esa.", la actual está mal escrita.
+
+**Mi cuenta** (menú **Más → Mi cuenta**) junta lo de tu sesión: el **Código de verificación** (si está activado o
+**Activar código**), **Cerrar mis otras sesiones** y **Cambiar mi contraseña**.
+
+**Si perdiste el teléfono con el código:** la contraseña no basta para entrar. Pídele a un admin que te quite el código
+(**Ajustes y fórmulas → Usuarios → Quitar código**) y vuelve a entrar.
 
 ## 3. La pantalla: menú, buscador, atajos y el "?"
 
@@ -395,11 +423,26 @@ fórmulas** (en el computador, también en la barra lateral, bajo el menú princ
    sus sesiones abiertas.
 3. **Cambiar rol:** **Hacer admin** o **Pasar a equipo** (con **Deshacer**).
 4. **Eliminar:** **Eliminar → Sí, eliminar**.
-5. Tu propia fila (marcada **tú**) no se puede cambiar desde acá: tu clave se cambia en **Más → Cambiar mi
-   contraseña**, y tu rol o tu cuenta, otro admin. **Siempre tiene que quedar al menos un admin**: el Radar no deja
-   quitar el último.
+5. **Quitar código:** si alguien perdió o cambió el teléfono con su código de verificación, en su fila (dice **Con
+   código** bajo el rol) aprieta **Quitar código → Sí, quitar**. Se cierran sus sesiones; al volver a entrar, si es
+   admin, activa uno nuevo con el QR. Así nadie se queda afuera: siempre hay otro admin que puede hacerlo. Si eres el
+   único admin y perdiste el teléfono, quien administra Supabase lo resuelve (runbook §2).
+6. Tu propia fila (marcada **tú**) no se puede cambiar desde acá: tu clave se cambia en **Más → Cambiar mi
+   contraseña**, y tu rol, tu cuenta o tu código, otro admin. **Siempre tiene que quedar al menos un admin**: el Radar
+   no deja quitar el último.
 
 La columna **Último acceso** sirve para ver quién dejó de usar el Radar.
+
+Para administrar usuarios hay que haber entrado **con el código** (si no: "Confirma tu código de verificación para
+administrar usuarios").
+
+**Seguridad** (**Ajustes y fórmulas → Seguridad**):
+
+- **Exigir código a los admins** (encendido por defecto): cada admin entra con su contraseña y su código de 6 números,
+  y solo así puede administrar usuarios y la configuración. Apágalo solo si la agencia lo decide; para volver a
+  encenderlo, el interruptor de nuevo (los admins sin código lo activan la próxima vez que entren).
+- **Cerrar la sesión después de estas horas sin uso** (12 por defecto, entre 1 y 72): escribe las horas y aprieta
+  **Guardar**. Vale para todo el equipo, en cada aparato.
 
 **Ajustes y fórmulas** (la pantalla se titula "Configuración de valores"): las constantes con las que se calcula todo
 (proyecciones, reportes, estadística). Cambiar un valor cambia los números de todo el equipo al instante.
@@ -417,7 +460,9 @@ de la versión vieja, y vuelve a apagarlo.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
-lo que se escribió.
+lo que se escribió. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
+creó, a quién le cambió la clave o el rol, a quién eliminó y a quién le quitó el código (solo el nombre de usuario;
+nunca una clave).
 
 **Eficiencia:** el uso del equipo semana a semana (**Uso por persona y semana**), las **Cargas hechas** (cada corrida
 del importador, con sus conteos), **Recursos** y **Errores de la app** de los últimos 7 días, agrupados por mensaje.
