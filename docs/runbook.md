@@ -305,7 +305,7 @@ Recuerda: el enlace se muestra una sola vez. Si nadie lo copió, no se puede rec
 
 **Cómo se despliega:** cada cambio que entra a la rama `main` de GitHub se publica solo en producción (Vercel). Los
 cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde, se mergean. Un cambio que solo toca
-documentos no genera un despliegue nuevo.
+documentos no genera un despliegue nuevo, salvo el manual (`docs/manual-del-radar.md`, que se publica en `/manual.html`).
 
 **Regla de oro: base y función antes que el merge.** Vercel publica `main` al instante, pero **no toca la base ni
 las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia la función
