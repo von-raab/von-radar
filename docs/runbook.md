@@ -279,6 +279,26 @@ no queda en rojo por eso: revisa sin sesión que la página carga y que la base 
 aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
 app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
 
+### Logins fallidos: se miran a mano (S78)
+
+La vigía **no** cuenta los intentos de entrar con una clave equivocada, y no hay alerta automática. Se investigó en
+S78 (2026-11-10) y no hay una vía sin un secreto nuevo: Supabase no anota los logins fallidos en la tabla
+`auth.audit_log_entries` (solo eventos como `login`, `logout` o `user_modified`; no existe una acción de "login
+fallido"), y además en este proyecto esa tabla está vacía (Auth guarda su auditoría fuera de la base). Los fallidos
+quedan solo en los logs de Auth, que se leen con el panel o con la API de gestión de Supabase, y eso pediría guardar un
+token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
+
+**Cómo mirarlo (una vez por semana, o si alguien avisa que no puede entrar o que le cambiaron la clave):**
+
+1. Supabase → el proyecto → **Logs & Analytics** (o **Logs**) → fuente **Auth**, últimas 24 horas (en Free no hay más).
+2. Busca `invalid_credentials` (clave equivocada) y `over_request_rate_limit` (Supabase frenó por demasiados intentos).
+   O en el **Logs Explorer**, con SQL:
+   `select count() from logs where source = 'auth_logs' and event_message ilike '%invalid_credentials%'`.
+3. Unos pocos al día son normales (alguien se equivocó de clave). **Más de 30 en 24 horas**, o muchos seguidos contra
+   la misma cuenta, es alguien probando claves: cambia la clave de esa cuenta (§2), revisa en **Auditoría** qué hizo
+   la cuenta, y considera activar el CAPTCHA (`docs/despliegue.md`, paso 6).
+4. No copies correos ni IP de los logs a issues, PRs ni chats: anota solo el conteo y la hora.
+
 ## 8. Revocar enlaces y "el cliente dice que el link no abre"
 
 **Revocar un enlace** (un cliente que ya no corresponde, un link reenviado a quien no debía):

@@ -1,4 +1,4 @@
-# Operación del Radar: workflows programados, merge automático y valores esperados (S49–S52, S69, S74)
+# Operación del Radar: workflows programados, merge automático y valores esperados (S49–S52, S69, S74, S78)
 
 Cuatro workflows de GitHub Actions que cuidan el Radar solos. Ninguno sube datos personales sin cifrar, ni trazas, ni
 capturas. **Si falta un secreto o una variable, el workflow termina en ROJO** (S69) con un `::error` que dice cuáles
@@ -145,10 +145,44 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 (corren con `npx vitest run`) fijan lo que no puede volver atrás: rojo si falta un secreto, `--schema=auth`, el job de
 restauración, el cron de lunes y jueves y las actions fijadas por SHA (Dependabot las actualiza).
 
+## Detector de claves (S78)
+
+El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitleaks) en cada PR y en `main`:
+
+- **Qué busca:** las reglas por defecto de gitleaks (claves de AWS, GitHub, Stripe, JWT, claves genéricas, etc.) más
+  las de `.gitleaks.toml`: claves nuevas de Supabase (`sb_secret_` y `sb_publishable_` con el largo real) y URLs de
+  Postgres con contraseña (como `SUPABASE_DB_URL`). Los ejemplos de la doc (`[YOUR-PASSWORD]`, `<clave>`, `$VAR`) y la
+  base local de `supabase start` no cuentan.
+- **Dónde:** todos los archivos del commit y, en un PR, cada commit del PR (una clave que se subió y se borró en el
+  commit siguiente igual lo pone en rojo, porque queda en la historia). En `main`, los commits del push. La historia
+  vieja completa no se revisa en cada corrida (tarda ~8 minutos por los `index.html` de la fase 1); se revisó a mano
+  en S78 y solo trae los valores inventados de los tests.
+- **Cómo:** baja el binario oficial de gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo.
+  No usa `gitleaks-action`: pide una licencia si el repo pasa a una organización (runbook §1) y por defecto sube un
+  reporte SARIF y comenta el PR. Este job no sube reportes ni artefactos (pueden traer la clave) y usa `--redact`,
+  así que el log dice archivo, línea y regla, sin el valor. El merge automático exige `secretos` en verde.
+- **Actualizarlo:** cambia `GITLEAKS_VERSION` y `GITLEAKS_SHA256` juntos, con el valor de `gitleaks_<versión>_checksums.txt`
+  de la release (Dependabot no lo ve: no es una action).
+- **Probarlo en local:** `brew install gitleaks` y `gitleaks dir . --config .gitleaks.toml --redact` (en una copia
+  sin `node_modules`), o `gitleaks git . --config .gitleaks.toml --redact --log-opts="origin/main..HEAD"` para los
+  commits de tu rama.
+
+**Si el job `secretos` sale en rojo:**
+
+1. Mira en el log la regla (`RuleID`), el archivo y la línea. El valor no aparece.
+2. **Si es una clave de verdad:** date por filtrada aunque el PR no se mergee (el commit ya está en GitHub).
+   **Rótala primero** (runbook, anexo B: Supabase → Settings → API Keys para `sb_secret_`; la contraseña de la base en
+   Database → Settings), después sácala del código (variable de entorno o secreto de GitHub) y reescribe la rama sin
+   ese commit antes de mergear. Si ya llegó a `main`, la rotación es lo que importa: reescribir `main` no la borra de
+   los clones ni de las cachés.
+3. **Si es un valor inventado de un test:** agrega `gitleaks:allow` en un comentario en esa misma línea. Si no se puede
+   (por ejemplo dentro de un bloque de shell), una entrada en `[[allowlists]]` de `.gitleaks.toml` acotada a esa
+   regla y ese valor, con un comentario que diga por qué. Nunca apagues una regla entera.
+
 ## Merge automático (S52)
 
 - Ponle la etiqueta `automerge` al PR (`gh pr edit <n> --add-label automerge`). Se mergea solo (merge commit) cuando:
-  apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci` y `datos-personales` están en verde, y
+  apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci`, `datos-personales` y `secretos` (S78) están en verde, y
   también `Migraciones, seed y RLS` e `Importador (fixture sintético)` si corrieron, sin ningún otro check pendiente
   ni en rojo.
 - Si llega un commit nuevo, espera a la CI de ese commit (`--match-head-commit`). Para que no se mergee, sácale la
