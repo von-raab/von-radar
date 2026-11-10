@@ -285,7 +285,8 @@ contarlas dos veces); una nota bajo las cifras lo dice.
 
 **Editar una campaña:** **Editar campaña** reabre el brief (nombre, cliente, plataformas, formatos, fechas, keywords,
 qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden editar las campañas **armadas en el
-Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar. **Agregar creadores**
+Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar (la vista lo dice:
+"Viene del export de Lefty: se actualiza al importar."). **Agregar creadores**
 abre la búsqueda para sumar invitados a la campaña.
 
 **Archivar:** **Archivar → Archivar** (pide confirmación). La campaña deja de salir en el Home, las alertas, el

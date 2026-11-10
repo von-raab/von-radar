@@ -4,6 +4,7 @@
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
 //   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
+//   * Campaña importada: la vista dice en una línea por qué no se edita.
 //   * Manual dentro del Radar: /manual.html (docs/manual-del-radar.md convertido en el build), sin scripts, noindex
 //     y sin violar la CSP de producción (contra su propio vite preview de dist/, como s22-csp); el "?" lo enlaza.
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
@@ -143,4 +144,24 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
     expect(await page.evaluate(() => window.__violaciones)).toEqual([]);
     expect(errores).toEqual([]);
   });
+});
+
+test('75.8 · B: una campaña importada explica por qué no se edita; una del Radar no', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page);
+  const importada = await enRadar(page, () => todasCampanas().find(c => c.origen !== 'radar' && c.tipo !== 'pool_scouting')?.id);
+  expect(importada, 'el fixture sintético trae campañas importadas').toBeTruthy();
+  await enRadar(page, id => abrirCampanaVista(id), importada);
+  await expect(page.locator('#cvEditar')).toHaveCount(0);
+  await expect(page.locator('#cvImportada')).toHaveText('Viene del export de Lefty: se actualiza al importar.');
+
+  // una armada en el Radar (en memoria, sin tocar la base) sí se edita y no trae la línea
+  await enRadar(page, () => {
+    cpsLeer().push({ id: 'S75-RADAR', nombre: 'S75 del Radar', tipo: 'campana', desde: '2026-12-01', hasta: '2026-12-20' });
+    return abrirCampanaVista('S75-RADAR');
+  });
+  await expect(page.locator('#cvEditar')).toBeVisible();
+  await expect(page.locator('#cvImportada')).toHaveCount(0);
+  await enRadar(page, () => { cpsLeer().splice(cpsLeer().findIndex(c => c.id === 'S75-RADAR'), 1); });
+  expect(errores).toEqual([]);
 });
