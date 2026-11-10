@@ -50,6 +50,7 @@ con el id original: **P** producción, **U** uso, **H-seg** seguridad, **H-bug**
 | S71 | CAPTCHA en el login | H-seg 2 | S65 | `src/arranque.js`, `src/datos/sesion.js`, `index.html`, `vercel.json` (CSP), `scripts/cabeceras-vercel.js`, `docs/despliegue.md` |
 | S72 | Navegación en celular | U15 | S60 | `src/estilos/b/base.css`, `index.html` si hace falta, E2E a 390 px |
 | S73 | Importar desde el Radar (solo admin) | U8 P9 | S61 + confirmación del usuario | `supabase/functions/importar-datos/` (nueva, reusa `importador/`), `src/vistas/mas.js`, `src/datos/importar.js` (nuevo) |
+| S75 | Remates de la verificación del 2026-11-10 (CI en `main` tras el merge automático, PR con migraciones solo con etiqueta `migraciones-aplicadas`, KPI del Home sin archivadas, mensaje de base en pausa, ayuda y manual dentro del Radar, propuesta descartada cierra su lista, vigía compatible con el CAPTCHA) | verificación | S74 | ver el doc del slice |
 | S74 | Documentación de entrega | U9 U10 U12 U17; P6 P7 P11 P12 P15 P16; H-seg 14, 17 | S60–S72 | `README.md`, `docs/manual-del-radar.md` (nuevo), `docs/runbook.md` (nuevo), `docs/operacion.md`, `docs/despliegue.md` |
 
 **Olas:** 1 = S60, S61, S62, S64, S69 (en paralelo). 2 = S63, S65, S66, S67, S70. 3 = S68, S71, S72. 4 = S74 (y S73
@@ -69,7 +70,9 @@ Nada de esto lo hace un slice; S74 lo deja escrito como "Día 1 de la entrega":
 4. Cuentas a nombre de la agencia (org de GitHub, team de Vercel, org de Supabase), dos dueños cada una, 2FA, y rotar
    todo lo que fue del usuario (secret key, clave de la base, tokens, su usuario admin).
 5. Supabase → Auth: activar CAPTCHA Turnstile y cargar `VITE_TURNSTILE_SITE_KEY` (S71 lo deja apagado hasta entonces).
-6. Supabase → Realtime: "Private channels only" (H-seg 17).
+   Ojo: con el CAPTCHA encendido la vigía no puede entrar con sesión (S75 la deja comprobando sin sesión).
+6. Supabase → Realtime: "Private channels only" (H-seg 17). **Todavía no:** el Radar usa canales públicos; activarlo
+   apaga los cambios en vivo. Hace falta antes un slice con canales privados y políticas en `realtime.messages`.
 
 ### 4.2 Lo que no cambia
 
