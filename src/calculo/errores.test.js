@@ -48,7 +48,7 @@ describe('limpiarMensaje', () => {
   });
 
   it('quita los tokens base64url de 43 caracteres, también dentro de la ruta de una URL', () => {
-    const token = 'Ab3_dE-fGh1jKlMnOpQrStUvWxYz0123456789abcde';
+    const token = 'Ab3_dE-fGh1jKlMnOpQrStUvWxYz0123456789abcde'; // inventado (gitleaks:allow)
     expect(token).toHaveLength(43);
     expect(limpiarMensaje(`falló https://radar.example.com/p/lista/${token} con 404`))
       .toBe('falló https://radar.example.com/p/lista/[token] con 404');

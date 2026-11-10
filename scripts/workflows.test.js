@@ -143,3 +143,82 @@ describe('PR con migraciones solo con migraciones-aplicadas', () => {
     expect(t).toMatch(/github\.event\.label\.name == 'migraciones-aplicadas'/);
   });
 });
+
+// S78 · Detector de claves: gitleaks en la CI, fijado por versión y SHA-256, sin reportes ni artefactos (pueden traer la
+// clave), con reglas propias para las claves de Supabase y las URLs de Postgres con contraseña. El merge automático lo
+// exige. Las claves de prueba se arman por partes: así este archivo no las contiene y gitleaks no lo marca.
+describe('detector de claves (gitleaks)', () => {
+  const t = codigo(wf('ci.yml'));
+  const job = t.slice(t.search(/^ {2}secretos:$/m), t.search(/^ {2}ci:$/m));
+
+  test('ci.yml tiene el job secretos', () => {
+    expect(t).toMatch(/^ {2}secretos:$/m);
+  });
+
+  test('baja gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo', () => {
+    expect(job).toMatch(/GITLEAKS_VERSION: \d+\.\d+\.\d+/);
+    expect(job).toMatch(/GITLEAKS_SHA256: [0-9a-f]{64}/);
+    expect(job).toMatch(/sha256sum -c/);
+    expect(job.search(/sha256sum -c/)).toBeLessThan(job.search(/gitleaks" (git|dir) /));
+  });
+
+  test('usa la configuración del repo y tapa la clave en el log', () => {
+    expect(job).toMatch(/--config \.gitleaks\.toml/);
+    expect(job).toMatch(/--redact/);
+  });
+
+  test('no sube reportes ni artefactos ni comenta el PR', () => {
+    expect(job).not.toMatch(/upload-artifact|--report-path|-r |GITHUB_STEP_SUMMARY|gh pr comment/);
+    expect(job).not.toMatch(/gitleaks-action/);
+  });
+
+  test('revisa el árbol y, en un PR, cada commit del PR (historia completa en el checkout)', () => {
+    expect(job).toMatch(/fetch-depth: 0/);
+    expect(job).toMatch(/gitleaks" dir /);
+    expect(job).toMatch(/gitleaks" git [^\n]*--log-opts/);
+  });
+
+  test('el merge automático exige el check secretos', () => {
+    expect(codigo(wf('merge-automatico.yml'))).toMatch(/\["ci", "datos-personales", "secretos"\]/);
+  });
+});
+
+describe('reglas propias de .gitleaks.toml', () => {
+  const toml = readFileSync(new URL('../.gitleaks.toml', import.meta.url), 'utf8');
+  // gitleaks usa RE2 (Go); estas reglas usan solo lo que JS entiende igual.
+  const reglas = Object.fromEntries([...toml.matchAll(/\[\[rules\]\]\s*\nid = "([^"]+)"[\s\S]*?\nregex = '''(.+?)'''/g)]
+    .map(([, id, re]) => [id, new RegExp(re)]));
+  const permitidas = [...toml.matchAll(/^\s*'''(.+?)''',?$/gm)].map(([, re]) => new RegExp(re));
+  const detecta = (id, s) => reglas[id].test(s) && !permitidas.some((re) => re.test(s));
+  const azar = 'Q7vXk2LmP9sTn4WbR8yZc1Hd5Fg3Jq6';
+
+  test('extiende las reglas por defecto de gitleaks', () => {
+    expect(toml).toMatch(/\[extend\]\s*\nuseDefault = true/);
+  });
+
+  test('detecta una clave secreta y una publishable de Supabase con el formato real', () => {
+    expect(detecta('supabase-clave-secreta', `KEY=${'sb_' + 'secret_'}${azar}`)).toBe(true);
+    expect(detecta('supabase-clave-publishable', `KEY=${'sb_' + 'publishable_'}${azar}`)).toBe(true);
+  });
+
+  test('no marca las claves cortas de los tests ni los ejemplos tapados', () => {
+    for (const s of ['sb_secret_FALSA_01', 'sb_publishable_ABC123', 'sb_publishable_clave_de_prueba', 'sb_secret_***']) { // gitleaks:allow
+      expect(detecta('supabase-clave-secreta', s) || detecta('supabase-clave-publishable', s)).toBe(false);
+    }
+  });
+
+  test('detecta una URL de Postgres con contraseña', () => {
+    const url = `${'postgres'}ql://postgres.abcdefghijkl:${azar}@aws-0-sa-east-1.pooler.supabase.com:5432/postgres`;
+    expect(detecta('postgres-url-con-clave', url)).toBe(true);
+    expect(detecta('postgres-url-con-clave', url.replace('postgresql', 'postgres'))).toBe(true);
+  });
+
+  test('no marca el ejemplo de la doc ni la base local de Supabase', () => {
+    for (const s of [
+      'postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-0-<región>.pooler.supabase.com:5432/postgres',
+      'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+      'postgres://usuario:$CLAVE@localhost/db',
+      'postgresql://postgres.ref:<clave>@host/postgres',
+    ]) expect(detecta('postgres-url-con-clave', s)).toBe(false);
+  });
+});

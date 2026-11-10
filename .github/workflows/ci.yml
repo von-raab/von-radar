@@ -35,6 +35,48 @@ jobs:
           node-version-file: .nvmrc
       - run: node scripts/chequeo-datos.js
 
+  # S78: detector de claves. gitleaks (reglas por defecto + las de .gitleaks.toml: sb_secret_, sb_publishable_ y URLs
+  # de Postgres con contraseña) revisa el árbol y, en un PR, cada commit del PR; en main, lo que trajo el push.
+  # Binario oficial fijado por versión y SHA-256 (no gitleaks-action: pide licencia si el repo pasa a una organización
+  # y por defecto sube un reporte SARIF y comenta el PR). Sin reportes ni artefactos: pueden traer la clave. --redact
+  # la tapa en el log. Si salta: docs/operacion.md, "Detector de claves".
+  secretos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar gitleaks (versión fija, verificada con SHA-256)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archivo" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archivo"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" gitleaks
+      - name: Buscar claves
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gitleaks" dir . --config .gitleaks.toml --redact --no-banner
+          rango=""
+          if [ "$EVENTO" = pull_request ]; then rango="$BASE..$HEAD"
+          elif [ "$EVENTO" = push ] && [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]] \
+              && git cat-file -e "$ANTES^{commit}" 2>/dev/null; then rango="$ANTES..$GITHUB_SHA"
+          fi
+          if [ -n "$rango" ]; then
+            "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner --log-opts="$rango"
+          fi
+
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 30

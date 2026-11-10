@@ -3,7 +3,7 @@
 # cuando toda la CI está en verde.
 #
 # Condiciones: PR abierto, con `automerge`, no draft, hacia `main`, mergeable, y en el último commit los checks
-# `ci` y `datos-personales` en success, y `Migraciones, seed y RLS` e `Importador (fixture sintético)` en success
+# `ci`, `datos-personales` y `secretos` (S78) en success, y `Migraciones, seed y RLS` e `Importador (fixture sintético)` en success
 # si existen (solo corren cuando el PR toca la base). Ningún otro check puede estar pendiente ni en rojo.
 # Mergea con `gh pr merge --merge --match-head-commit <sha>`: si llegó un commit nuevo entre medio, no mergea.
 # S75: si el PR toca `supabase/migrations/` o `supabase/functions/`, además tiene que tener la etiqueta
@@ -85,7 +85,7 @@ jobs:
             if ! jq -e '
                 def estado(n): (map(select(.name == n)) | first);
                 def verde(c): c.status == "completed" and (c.conclusion == "success");
-                (["ci", "datos-personales"] | all(. as $n | ($checks | estado($n)) as $c | $c != null and verde($c)))
+                (["ci", "datos-personales", "secretos"] | all(. as $n | ($checks | estado($n)) as $c | $c != null and verde($c)))
                 and (["Migraciones, seed y RLS", "Importador (fixture sintético)"]
                      | all(. as $n | ($checks | estado($n)) as $c | $c == null or verde($c)))
                 and ($checks | all(.status == "completed"
