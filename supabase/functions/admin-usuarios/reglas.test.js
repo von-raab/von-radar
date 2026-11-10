@@ -105,7 +105,8 @@ describe('CORS', () => {
 
 // S76: el nivel de la sesión (aal1 = solo la clave, aal2 = clave + código) sale del JWT que la función ya validó con
 // Auth (getUser). Se lee el payload sin volver a verificar la firma: getUser ya lo hizo.
-const jwt = (payload) => ['e30', Buffer.from(JSON.stringify(payload)).toString('base64url'), 'firma'].join('.');
+const b64url = (texto) => btoa(String.fromCharCode(...new TextEncoder().encode(texto))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const jwt = (payload) => ['e30', b64url(JSON.stringify(payload)), 'firma'].join('.');
 
 describe('aalDelToken (S76)', () => {
   test('lee el aal del payload del JWT', () => {
