@@ -1,0 +1,472 @@
+# Runbook del Radar
+
+Qué hacer cuando algo falla y cómo mantener el Radar andando sin la persona que lo construyó. Para quien administra
+las cuentas de la agencia (GitHub, Vercel, Supabase). Algunos pasos necesitan una terminal: están escritos para
+copiarlos tal cual, y cada uno dice qué debería salir.
+
+**Reglas que valen para todo el documento:**
+
+- Ninguna clave va a un chat, un correo, un issue, un PR ni un commit. Las claves viven en el gestor de contraseñas
+  de la agencia y en los paneles de cada servicio.
+- Lo marcado **[confirmar]** no se pudo comprobar desde el repositorio: revísalo en el panel correspondiente.
+- Los detalles técnicos están en `docs/operacion.md`, `docs/despliegue.md` y `docs/supabase.md`; acá va el paso a
+  paso y se enlaza el resto.
+
+**Índice**
+
+1. Cuentas y dueños
+2. Crear, cambiar o dar de baja un usuario
+3. Nadie puede entrar: diagnóstico en 5 minutos
+4. Supabase pausado
+5. Cargar datos nuevos
+6. Respaldos
+7. La vigía y los issues automáticos
+8. Revocar enlaces y "el cliente dice que el link no abre"
+9. Desplegar, volver atrás y el merge automático
+10. Cambiar el dominio
+11. Costos mensuales y límites del plan gratis
+12. Soporte y cómo escalar
+
+Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va**
+
+---
+
+## 1. Cuentas y dueños
+
+El Radar depende de tres servicios. Cada uno tiene que quedar **a nombre de la agencia**, con **dos dueños** (para
+que la salida de una persona no deje la cuenta sin acceso) y con **verificación en dos pasos (2FA)** en las dos
+cuentas personales.
+
+Llena esta tabla el día de la entrega y guárdala junto a las claves (no en el repo si trae correos personales):
+
+| Servicio | Para qué | Titular | Suplente | Qué paga | Dónde llegan las alertas |
+|---|---|---|---|---|---|
+| GitHub (repositorio `von-radar`) | El código, la CI, los respaldos y la vigía | | | | |
+| Vercel (proyecto `von-radar`) | Publica el Radar en internet | | | | |
+| Supabase (proyecto `von-radar`) | La base de datos y los usuarios | | | | |
+| Cloudflare (solo si se activa el CAPTCHA) | El CAPTCHA del login | | | | |
+| Dominio (solo si se compra) | La dirección propia | | | | |
+| Gestor de contraseñas | Las claves de todo lo anterior | | | | |
+
+**Estado al 2026-11-09:** el repositorio es de una **cuenta personal** de GitHub en plan gratis, con un solo
+colaborador. Vercel y Supabase: **[confirmar]** a nombre de quién están.
+
+### Transferir GitHub a una organización de la agencia
+
+1. Crea la organización: github.com → tu foto → **Your organizations → New organization** (plan Free o Team; Team
+   permite proteger `main`, ver §11).
+2. En la organización: **Settings → Authentication security → Require two-factor authentication**.
+3. Invita al segundo dueño: **People → Invite member**, rol **Owner**.
+4. En el repositorio: **Settings → General → Danger Zone → Transfer ownership**, elige la organización y confirma
+   escribiendo el nombre del repo. **El repo sigue privado.**
+5. Revisa después de transferir:
+   - **Settings → Secrets and variables → Actions:** los secretos y variables viajan con el repo, pero confírmalo.
+   - Las etiquetas `automerge` y `vigia` siguen ahí.
+   - Vercel sigue conectado al repo (Vercel → el proyecto → **Settings → Git**). Si no, reconéctalo.
+   - Cambia en `CLAUDE.md` y en `index.html` (el enlace "Manual del Radar" del panel "?") el nombre `von-raab` por el
+     de la organización, en un PR.
+
+### Transferir Vercel a un team de la agencia
+
+1. Crea el team (Vercel → selector de cuenta → **Create Team**) y agrega al segundo dueño como **Owner**.
+2. En el proyecto: **Settings → General → Transfer Project** → elige el team. **[confirmar]** que el plan del team
+   permite uso comercial (§11).
+3. **Ojo:** si el nombre del team cambia, cambian las direcciones de los previews y hay que actualizar
+   `vercel.json` y `scripts/cabeceras-vercel.js` (ver `docs/despliegue.md`, "Si cambia el equipo de Vercel"). La
+   dirección de producción `von-radar.vercel.app` no cambia.
+4. Revisa que las variables de entorno sigan (**Settings → Environment Variables**) y haz un **Redeploy**.
+
+### Transferir Supabase a una organización de la agencia
+
+1. Crea la organización (supabase.com/dashboard → **New organization**) y agrega al segundo dueño como **Owner**.
+2. En el proyecto: **Project Settings → General → Transfer project** → elige la organización. El proyecto, sus datos,
+   su dirección y sus claves no cambian. **[confirmar]** el plan de destino antes de transferir (§11).
+3. Activa 2FA en las dos cuentas personales (**Account → Security**).
+
+Después de transferir todo: anexo B, "Qué rotar cuando alguien se va", para la persona que entregó.
+
+## 2. Crear, cambiar o dar de baja un usuario
+
+### Desde el Radar (lo normal)
+
+Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el manual, capítulo 12:
+
+- **Crear:** usuario, clave (6 o más), nombre y rol → **Crear usuario**.
+- **Cambiar la clave de alguien:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
+- **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
+- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato.
+
+Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
+
+Si la pantalla **Usuarios** dice que no puede leer la lista, la función `admin-usuarios` no está desplegada o no
+está al día: anexo A, paso 2.
+
+### Desde Supabase (si no queda ningún admin que pueda entrar)
+
+1. Supabase → el proyecto → **SQL Editor**. Para darle rol admin a alguien que ya está en el equipo:
+
+   ```sql
+   update public.miembros set rol = 'admin' where email = 'nombre.apellido@vonraab.com';
+   ```
+
+   Para agregar a alguien nuevo como admin (el correo tiene que ser del dominio de la agencia):
+
+   ```sql
+   insert into public.miembros (email, rol, nombre) values ('nombre.apellido@vonraab.com', 'admin', 'Nombre');
+   ```
+
+2. Si esa persona todavía no tiene cuenta: **Authentication → Users → Add user → Create new user**, el mismo correo,
+   una contraseña temporal de 6 o más y **Auto Confirm User** marcado.
+3. Si tiene cuenta pero olvidó la clave: en **Authentication → Users**, la fila → menú **⋯** → cambiar la contraseña
+   **[confirmar el nombre exacto de la opción en el panel]**.
+4. La persona entra al Radar y cambia la clave en **Más → Cambiar mi contraseña**.
+
+Para dar de baja a mano: borra su fila de `miembros` (deja de ver datos al instante) y después su usuario en
+**Authentication → Users**. Más detalle: `docs/supabase.md`, paso 5.
+
+## 3. Nadie puede entrar: diagnóstico en 5 minutos
+
+Primero, ¿es una persona o son todos? Si es una sola, casi siempre es la clave (§2) o que no está en el equipo
+("No tienes acceso"). Si son todos, sigue en orden:
+
+| # | Qué revisar | Síntoma | Arreglo |
+|---|---|---|---|
+| 1 | **Vercel caído o protegido.** Abre la dirección del Radar en una ventana privada | No carga, error de Vercel, o pide iniciar sesión **en Vercel** (no en el Radar) | Vercel → el proyecto → **Deployments**: ¿el último de producción está **Ready**? Si falló, §9 (volver atrás). Si pide sesión de Vercel: **Settings → Deployment Protection** → **Standard Protection** (`docs/despliegue.md`, paso 3) |
+| 2 | **Supabase pausado o caído.** Supabase → el proyecto | El Radar dice "No pudimos conectar con el servidor…" o "No pudimos revisar tu acceso…"; el panel dice **Paused** | §4 |
+| 3 | **Una variable borrada.** | El Radar dice **"El Radar no está bien instalado"** | Vercel → **Settings → Environment Variables**: tienen que estar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (y `VITE_TURNSTILE_SITE_KEY` solo si el CAPTCHA está activo). Corrígelas y haz **Redeploy** (`docs/despliegue.md`, paso 1) |
+| 4 | **El CAPTCHA.** | La verificación no aparece ("No se pudo cargar la verificación…") o "No pudimos completar la verificación" | Si se activó hace poco, probablemente el orden quedó al revés: apágalo en Supabase (**Authentication → Attack Protection**) y revisa `docs/despliegue.md`, paso 6 |
+| 5 | **Sin ningún admin.** | Todos entran pero nadie puede crear usuarios ni cambiar claves | §2, "Desde Supabase" |
+| 6 | **Supabase con problemas generales.** | Nada de lo anterior | Mira status.supabase.com y vercel-status.com; si hay un incidente, espera y avisa al equipo |
+
+Si nada calza: §12.
+
+## 4. Supabase pausado
+
+**Por qué pasa:** en el plan gratis, Supabase pausa un proyecto que pasa unos días sin actividad **[confirmar el
+plazo vigente; hoy son 7 días]**. Con el proyecto pausado, nadie entra al Radar y los enlaces públicos no abren.
+
+**Lo que ya lo evita:** el workflow **Supabase sin pausas** consulta la base los lunes y jueves, y la vigía entra
+todos los días (`docs/operacion.md`). Si esos workflows están en rojo (por ejemplo, porque faltan variables), no
+están evitando la pausa.
+
+**Reactivarlo:**
+
+1. Supabase → el proyecto. Si dice **Paused**, aprieta **Restore project** (o **Resume**).
+2. Espera a que termine (unos minutos). Entra al Radar para comprobar.
+3. Revisa en GitHub → **Actions** por qué no corrió **Supabase sin pausas** y arréglalo (`docs/operacion.md`).
+
+**Evitarlo para siempre:** pasar el proyecto al plan **Pro** (§11). En Pro no se pausa.
+
+## 5. Cargar datos nuevos
+
+**Hoy la carga de datos de creadores se hace solo por terminal**, con el importador del repositorio
+(`npm run importar`). No hay una pantalla de importar en el Radar para esto (el botón **Importar un archivo** del menú
+Más es otra cosa: la migración desde la versión sin login).
+
+**Qué lee el importador:** un archivo **JSON con la forma de los datos del Radar** (`{meta, personas}`). Ese archivo
+hoy lo produce quien entregó el proyecto, fuera del repositorio. **Leer directo un export completo de Lefty no está
+implementado:** `--fuente lefty` se detiene con un aviso. Las únicas fuentes que funcionan son `json` (la de siempre)
+y `lefty-fotos` (solo las fotos de perfil, desde un export de Lefty). Si la agencia necesita cargar exports de Lefty
+directo, hace falta desarrollo (está planificado como S73 y necesita un export de ejemplo).
+
+**Qué necesitas:** un computador con Mac o Linux, acceso al repositorio, **Node 24**, la clave secreta de Supabase
+y el archivo JSON.
+
+1. **Node 24.** En la terminal, `node --version` tiene que decir `v24…`. Si no: instálalo desde nodejs.org (versión
+   24) o con `nvm install 24`.
+2. **El repositorio.** `git clone` del repo (necesitas acceso de GitHub) y, dentro de la carpeta, `npm ci`.
+3. **La clave secreta.** Supabase → **Project Settings → API Keys → Secret keys → Create new secret key**, nombre
+   `importador`. Empieza con `sb_secret_`. **Salta todos los permisos:** no la pegues en ningún lado más que en el
+   `.env`, y bórrala en el panel cuando termines si no se usará pronto.
+4. **Un `.env` nuevo** en la raíz del repo: `cp .env.example .env` y completa solo estas líneas (el `.env` no se
+   sube nunca al repo):
+
+   ```bash
+   SUPABASE_URL=https://<ref>.supabase.co
+   SUPABASE_SECRET_KEY=sb_secret_…
+   IMPORTADOR_ARCHIVO=/ruta/fuera/del/repo/datos.json
+   ```
+
+   El archivo JSON va **fuera de la carpeta del repo** (por ejemplo en Documentos), nunca adentro.
+5. **Mira qué haría, sin escribir nada:**
+
+   ```bash
+   npm run importar -- --dry-run
+   ```
+
+   Imprime por tabla cuántas filas crearía, actualizaría y dejaría igual.
+6. **Cárgalo:**
+
+   ```bash
+   npm run importar
+   ```
+
+   Tiene que terminar con `Listo: la base coincide con el JSON en las 8 tablas.` Si se corta, vuelve a correrlo: no
+   duplica nada. El importador nunca pisa el trabajo del equipo (estados, ediciones, propuestas, campañas armadas en
+   el Radar) y no borra lo que el JSON dejó de traer. Si una fila del JSON chocaría con algo del equipo, no escribe
+   nada y sale con error: hay que revisarlo a mano.
+7. **Fotos de perfil (opcional):** exporta desde Lefty las cuentas con su foto (xlsx o csv), pon la ruta en
+   `LEFTY_EXPORT=` del `.env` y corre `npm run importar -- --fuente lefty-fotos --dry-run` y luego sin `--dry-run`.
+   Las URLs de foto de Lefty vencen en horas: exporta justo antes.
+8. Comprueba en el Radar, como admin, **Eficiencia → Cargas hechas**: la corrida aparece con sus conteos.
+
+Detalle de opciones y códigos de salida: `docs/supabase.md`, "Cargar los datos: el importador".
+
+## 6. Respaldos
+
+**Dónde están:** el workflow **Respaldo semanal** corre cada domingo a las 06:00 UTC, saca una copia de la base y de
+los usuarios, la **cifra** con la frase `RESPALDO_CLAVE` y la guarda como archivo privado de la corrida en GitHub →
+**Actions → Respaldo semanal**, por **90 días**. No incluye las fotos (se vuelven a cargar con `lefty-fotos`, §5).
+
+**Para que funcione** necesita los secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE`. Sin ellos termina en **rojo** a
+propósito. **Estado al 2026-11-09:** `RESPALDO_CLAVE` está cargado; **`SUPABASE_DB_URL` falta**, así que **todavía
+no hay respaldos reales** (anexo A, paso 5). La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin
+ella los respaldos no se pueden abrir.
+
+**Bajar uno:**
+
+1. GitHub → **Actions → Respaldo semanal** → la corrida (en verde) → abajo, **Artifacts** → `respaldo-<n>`.
+2. Se baja un `.zip` con el archivo `.gpg`. Guárdalo **fuera** de la carpeta del repo.
+
+**Restaurar:** se restaura sobre un proyecto de Supabase **nuevo y vacío**, nunca encima del que está en uso (el script
+se niega). El paso a paso completo, con los comandos, está en `docs/operacion.md`, "Restaurar un respaldo". En
+resumen:
+
+1. Instala el cliente de Postgres 17 y `gpg`.
+2. Crea un proyecto nuevo en Supabase, misma región.
+3. Aplica el esquema del Radar en ese proyecto (`npx supabase link` y `npx supabase db push`).
+4. Corre `bash scripts/restaurar-respaldo.sh <archivo .gpg> '<dirección de la base nueva>'` con la frase en la
+   variable `RESPALDO_CLAVE`.
+5. Compara los conteos que imprime con los del respaldo y entra al Radar apuntando al proyecto nuevo.
+6. Si se adopta el proyecto nuevo: cambia las variables de Vercel y de GitHub, las URLs de Auth y vuelve a desplegar
+   la función `admin-usuarios`.
+
+**Simulacro trimestral** (una vez cada tres meses, una hora):
+
+- [ ] Baja el último respaldo y ábrelo sin restaurar:
+  `RESPALDO_CLAVE=… bash scripts/respaldo.sh verificar <archivo .gpg>` (muestra solo conteos). Si la frase no abre el
+  archivo, se descubre hoy y no el día de la emergencia.
+- [ ] Una vez al año, restaura completo en un proyecto de prueba (y bórralo después).
+- [ ] Anota la fecha y el resultado en la tabla del §1.
+
+Además, en el plan **Pro**, Supabase guarda respaldos diarios propios (**Database → Backups**) **[confirmar al
+contratar]**.
+
+## 7. La vigía y los issues automáticos
+
+**Qué es:** el workflow **Vigilancia de producción** entra todos los días (11:00 UTC) al Radar de producción con un
+usuario de prueba, recorre 6 pantallas sin escribir nada y cuenta los errores de la app de las últimas 24 horas.
+
+**Qué hace si algo falla:** abre un **issue** en GitHub con la etiqueta `vigia` (o comenta el que ya está abierto)
+con la pantalla, el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,
+avisa con la etiqueta `errores`. Una corrida en rojo llega por correo a quien tenga activadas las notificaciones de
+Actions en GitHub (cada dueño: github.com → **Settings → Notifications → Actions**).
+
+**Qué hacer con un issue `vigia`:**
+
+1. Léelo: dice qué pantalla y qué falló.
+2. Abre el Radar y repite el recorrido. Si también falla para ti, sigue el §3.
+3. Si es un error de la app, un admin ve el detalle en **Eficiencia → Errores de la app**.
+4. Cuando quede arreglado, **cierra el issue**. La próxima falla abre otro.
+
+**Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados al 2026-11-09) y
+`VERCEL_BYPASS` (**falta**; solo hace falta mientras producción esté protegida por Vercel: con **Standard
+Protection** ya no), más las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
+`VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
+
+**Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot) y queda en rojo todos los días. Supabase no deja
+eximir a un usuario. Hay que decidirlo antes de activarlo: o se acepta y se desactiva el cron de la vigía (GitHub →
+**Actions → Vigilancia de producción → ⋯ → Disable workflow**), o se deja el CAPTCHA apagado. Ver
+`docs/despliegue.md`, paso 6.
+
+## 8. Revocar enlaces y "el cliente dice que el link no abre"
+
+**Revocar un enlace** (un cliente que ya no corresponde, un link reenviado a quien no debía):
+
+1. En el Radar, abre donde se creó: Scouting → la propuesta → **Compartir con el cliente**; la campaña → **Enviar
+   formulario** del creador; o **Reporte final → Compartir reporte**.
+2. En la lista de enlaces, **Revocar → Sí, desactivar el enlace**. Deja de abrir al instante y no se puede deshacer.
+3. Solo quien lo creó o un admin puede revocarlo.
+
+**"El cliente dice que el link no abre":** pregúntale qué ve.
+
+| Lo que ve | Causa | Qué hacer |
+|---|---|---|
+| "Este enlace venció" | Pasaron sus días (30 en listas y reportes; el fin de la campaña en formularios) | Crea uno nuevo y mándalo |
+| "Enlace no válido" … "se desactivó" | Alguien lo revocó | Si corresponde, crea uno nuevo |
+| "Enlace no válido" … "Revisa que lo hayas copiado completo" | El link llegó cortado (pasa en algunos correos y chats) | Mándalo de nuevo, como texto plano |
+| "Este enlace ya se usó" | El formulario ya recibió sus 3 envíos | Revisa la respuesta en la campaña; si hace falta, crea otro |
+| "No pudimos abrir el enlace" | Conexión, o Supabase pausado | Que reintente; si a todos les pasa, §3 y §4 |
+| Le pide iniciar sesión en Vercel | Producción sigue detrás de la protección de Vercel | Anexo A, paso 3 (Standard Protection) |
+
+Recuerda: el enlace se muestra una sola vez. Si nadie lo copió, no se puede recuperar: se crea otro.
+
+## 9. Desplegar, volver atrás y el merge automático
+
+**Cómo se despliega:** cada cambio que entra a la rama `main` de GitHub se publica solo en producción (Vercel). Los
+cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde, se mergean. Un cambio que solo toca
+documentos no genera un despliegue nuevo.
+
+**Regla de oro: base y función antes que el merge.** Vercel publica `main` al instante, pero **no toca la base ni
+las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia la función
+`admin-usuarios` (`supabase/functions/`), **antes de mergearlo**:
+
+1. Aplica las migraciones a producción: `npx supabase db push --dry-run` y después `npx supabase db push`.
+2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
+3. Recién entonces mergea (o ponle `automerge`).
+
+Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
+algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
+de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo
+que la versión publicada todavía usa (una columna, un permiso), pide a quien la escribió el orden correcto antes de
+aplicarla.
+
+**El merge automático:** a un PR con la CI en verde se le pone la etiqueta `automerge` y se mergea solo
+(`docs/operacion.md`, "Merge automático"). Para frenarlo, se le saca la etiqueta.
+
+**Volver atrás (Instant Rollback de Vercel)** si un despliegue rompió producción:
+
+1. Vercel → el proyecto → **Deployments**.
+2. Busca el último despliegue de **Production** que andaba bien (el anterior al problemático).
+3. Su menú **⋯ → Instant Rollback** (o **Promote**, según el plan) **[confirmar el nombre en el panel]** y confirma.
+   En segundos producción vuelve a esa versión.
+4. Comprueba en una ventana privada.
+5. Vercel deja de publicar solo los despliegues nuevos mientras dure la vuelta atrás **[confirmar]**: cuando el
+   arreglo esté en `main`, promuévelo a producción desde **Deployments** (o deshaz la vuelta atrás).
+6. El arreglo de fondo: un PR que revierta el cambio que rompió (`git revert` del merge) o que lo corrija.
+
+Si lo que rompió fue una **migración de la base**, volver atrás en Vercel no deshace la base: hace falta una migración
+nueva que lo corrija, o restaurar un respaldo (§6). Por eso las migraciones se aplican con `--dry-run` primero.
+
+## 10. Cambiar el dominio
+
+Todo el paso a paso está en `docs/despliegue.md`, "Agregar un dominio propio". En resumen, sin tocar código:
+
+1. Vercel → **Settings → Domains → Add**, asignado a Production, y el registro DNS que pida Vercel.
+2. Supabase → **Edge Functions → Secrets**: `RADAR_ORIGENES` con la dirección nueva (para que funcione **Usuarios**).
+3. Supabase → **Authentication → URL Configuration**: **Site URL** y **Redirect URLs** con la dirección nueva, sin
+   comodines.
+4. GitHub → secreto `RADAR_PROD_URL` con la dirección nueva (la vigía).
+5. Si el CAPTCHA está activo: agrega el dominio al widget de Cloudflare.
+6. Prueba: entra, recorre las pantallas y, como admin, abre **Ajustes y fórmulas → Usuarios**.
+7. Los enlaces públicos que ya se mandaron con la dirección vieja siguen funcionando mientras esa dirección exista.
+
+## 11. Costos mensuales y límites del plan gratis
+
+Valores de referencia del 2026-11; **confirmar al contratar** (los precios cambian).
+
+| Servicio | Plan recomendado | Costo de referencia | Qué aporta |
+|---|---|---|---|
+| Supabase | Pro | USD 25/mes por organización (incluye créditos de cómputo para un proyecto chico) | Sin pausas, respaldos diarios propios, logs de 7 días, protección contra contraseñas filtradas |
+| Vercel | Pro | USD 20/mes por asiento (persona con acceso al panel) | Uso comercial permitido, más logs, protección de previews |
+| GitHub | Pro (cuenta) u organización Team | USD 4/mes (Pro) o USD 4/mes por usuario (Team) | Proteger la rama `main` (que nadie mergee con la CI en rojo) |
+| Dominio propio | — | ~USD 1/mes (pago anual) | Una dirección propia de la agencia |
+| Correo (SMTP) | No hace falta | 0 | El Radar no manda correos |
+| Cloudflare Turnstile | Gratis | 0 | El CAPTCHA, si se activa |
+
+**Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio.
+
+**Límites del plan gratis y qué pasa al superarlos** **[confirmar los números vigentes en cada sitio]**:
+
+| Servicio | Límite gratis (referencia) | Qué pasa |
+|---|---|---|
+| Supabase Free | Pausa tras ~7 días sin actividad; 500 MB de base; 1 GB de archivos; 5 GB de transferencia/mes; respaldos no incluidos | Pausado: nadie entra (§4). Al pasarse de tamaño o transferencia, Supabase avisa y puede restringir el proyecto |
+| Vercel Hobby | Solo uso **no comercial**; ~100 GB de transferencia/mes | El uso de una agencia es comercial: corresponde Pro. Al pasarse, Vercel puede pausar el proyecto |
+| GitHub Free (repo privado) | ~2.000 minutos de Actions al mes; sin protección de ramas | Al acabarse los minutos, la CI, el respaldo y la vigía dejan de correr hasta el mes siguiente |
+
+## 12. Soporte y cómo escalar
+
+**Dentro de la agencia** (llenar el día de la entrega):
+
+| Nivel | Quién | Cuándo |
+|---|---|---|
+| 1 | Un admin del Radar: | Claves, usuarios, enlaces, dudas de uso (manual) |
+| 2 | Quien administra las cuentas (titular del §1): | Nadie entra, Supabase pausado, despliegues, respaldos (este runbook) |
+| 3 | Desarrollador externo (si se contrata): | Errores del código, cambios, cargas de Lefty, migraciones |
+
+**Qué mandar al escalar** (sin claves ni datos de personas): qué pantalla, qué se apretó, qué mensaje salió (texto
+exacto), desde cuándo, si les pasa a todos; y si es un error de la app, la fila copiada de **Eficiencia → Errores de
+la app**.
+
+**Soporte de los servicios:**
+
+- Supabase: supabase.com/dashboard → **Support** (en Pro, soporte por correo). Estado: status.supabase.com.
+- Vercel: vercel.com/help. Estado: vercel-status.com.
+- GitHub: support.github.com. Estado: githubstatus.com.
+
+**Para un desarrollador nuevo:** `CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar; los
+`docs/slices/` cuentan qué se hizo en cada etapa y por qué.
+
+---
+
+## Anexo A. Día 1 de la entrega
+
+Checklist para el día que la agencia toma el Radar. Hazlo en este orden; marca cada casilla. Lo que dice "hoy" es el
+estado comprobado el 2026-11-09.
+
+1. [ ] **Aplicar la migración que falta en producción.** El 2026-11-09 se aplicaron 9 de las 10 migraciones de ese
+   día; falta `20261109170140_enlaces_solo_por_rpc` (quita permisos: los enlaces públicos solo se crean por la función
+   de la base), y el historial ya está reparado, así que `db push` aplica solo esa. Con el token y la clave de la base
+   (`docs/supabase.md`, paso 3):
+
+   ```bash
+   npx supabase link --project-ref <ref>
+   npx supabase migration list          # debe faltar solo enlaces_solo_por_rpc
+   npx supabase db push --dry-run       # qué aplicaría
+   npx supabase db push
+   ```
+
+   Nunca `db push --include-seed` ni `db reset --linked`. Prueba: en el Radar, crea un enlace de una propuesta
+   (**Compartir con el cliente → Crear enlace**) y ábrelo en una ventana privada.
+2. [ ] **Volver a desplegar la función de Usuarios.** La publicada es la de S59; la de `main` trae los cambios de S64
+   (al menos un admin), S65 (cambiar la clave cierra sesiones) y S70 (dominio propio):
+   `npx supabase functions deploy admin-usuarios --project-ref <ref>`. Prueba: como admin, **Ajustes y fórmulas →
+   Usuarios** carga la lista.
+3. [ ] **Abrir producción en Vercel:** **Settings → Deployment Protection → Standard Protection** (hoy producción
+   todavía pide sesión de Vercel: ningún enlace `/p/…` abre para un cliente). Antes, revisa las variables (paso 1 de
+   `docs/despliegue.md`) y sigue los pasos 3a–3c de ese documento.
+4. [ ] **Supabase → Authentication:** borra la Redirect URL con comodín (`https://von-radar-*-vonraab.vercel.app/**`)
+   y revisa que todo coincida con los "Valores esperados del panel de Auth" de `docs/operacion.md`.
+5. [ ] **Secretos y variables de GitHub** (**Settings → Secrets and variables → Actions**):
+   - [ ] `SUPABASE_DB_URL` (**falta hoy**: sin él no hay respaldos). Cómo sacarlo: `docs/operacion.md`.
+   - [ ] `RESPALDO_CLAVE` (cargado): confirma que la frase está en el gestor de contraseñas de la agencia.
+   - [ ] `VIGIA_USUARIO`, `VIGIA_CLAVE`, `RADAR_PROD_URL` (cargados).
+   - [ ] `VERCEL_BYPASS`: no hace falta después del paso 3.
+   - [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
+   - [ ] Corre a mano **Respaldo semanal**, **Vigilancia de producción** y **Supabase sin pausas** (GitHub → Actions →
+     el workflow → **Run workflow**) y verifica que terminen en verde.
+6. [ ] **Supabase → Realtime, "Private channels only":** **no lo actives todavía**: con el código de hoy apagaría las
+   actualizaciones en vivo. Ver `docs/operacion.md`, "Realtime".
+7. [ ] **Planes:** Supabase **Pro**; plan de Vercel acorde a uso comercial; GitHub Pro u organización con Team, y
+   después la protección de `main` (`docs/despliegue.md`, paso 4a). Activa también Dependabot (paso 4b; hoy está
+   apagado).
+8. [ ] **Cuentas a nombre de la agencia:** organización de GitHub con 2FA obligatorio, team de Vercel, organización de
+   Supabase, **dos dueños en cada una** (§1). Llena la tabla del §1.
+9. [ ] **Decidir el CAPTCHA y el dominio:** CAPTCHA (`docs/despliegue.md`, paso 6: Vercel primero, Supabase después;
+   ojo con la vigía, §7) y dominio propio si se quiere (`docs/despliegue.md`, "Agregar un dominio propio").
+10. [ ] **Rotar todo lo del dueño actual** (anexo B) y comprobar que los dos dueños nuevos entran a cada servicio y que
+    hay al menos dos admins en el Radar.
+
+## Anexo B. Qué rotar cuando alguien se va
+
+Cuando una persona con acceso técnico deja la agencia (o el día de la entrega, para el dueño anterior). Hazlo el
+mismo día.
+
+- [ ] **Su usuario del Radar:** **Ajustes y fórmulas → Usuarios → Eliminar** (si era admin, primero confirma que
+  quedan otros dos).
+- [ ] **Su acceso a los servicios:** sácalo de la organización de GitHub, del team de Vercel y de la organización de
+  Supabase (y de Cloudflare, si aplica).
+- [ ] **Secret key de Supabase** (la del importador u otras): **Project Settings → API Keys → Secret keys**, crea una
+  nueva si hace falta y **borra** las que conocía.
+- [ ] **Clave de la base de datos:** **Project Settings → Database → Reset database password**. Después actualiza el
+  secreto **`SUPABASE_DB_URL`** de GitHub con la clave nueva (si no, el respaldo queda en rojo).
+- [ ] **`RESPALDO_CLAVE`:** crea una frase nueva, guárdala en el gestor y cámbiala en GitHub. Los respaldos viejos
+  siguen abriéndose solo con la frase vieja: guárdala también, marcada con la fecha, mientras existan (90 días).
+- [ ] **`VIGIA_CLAVE`:** cámbiale la clave al usuario vigía en **Usuarios → Cambiar clave** y actualiza el secreto.
+- [ ] **Tokens de la CLI y del MCP de Supabase:** **Account → Access Tokens**: revoca los suyos (los tokens son
+  personales: si la cuenta se va de la organización, igual revócalos).
+- [ ] **Tokens de GitHub y Vercel** que haya creado para automatizaciones: revócalos.
+- [ ] **`VERCEL_BYPASS`**, si todavía existe: revócalo en Vercel y bórralo de GitHub.
+- [ ] **Turnstile** (si está activo): rota la Secret Key en Cloudflare y cárgala en Supabase.
+- [ ] **Su `.env` local:** pídele que lo borre (trae la clave secreta).
+- [ ] Anota la fecha de la rotación en la tabla del §1.

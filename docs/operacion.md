@@ -1,4 +1,4 @@
-# Operación del Radar: workflows programados y merge automático (S49–S52, S69)
+# Operación del Radar: workflows programados, merge automático y valores esperados (S49–S52, S69, S74)
 
 Cuatro workflows de GitHub Actions que cuidan el Radar solos. Ninguno sube datos personales sin cifrar, ni trazas, ni
 capturas. **Si falta un secreto o una variable, el workflow termina en ROJO** (S69) con un `::error` que dice cuáles
@@ -14,6 +14,12 @@ las notificaciones de Actions en GitHub.
 | `merge-automatico.yml` (S52) | al terminar la CI, o al poner la etiqueta | Mergea a `main` los PR con la etiqueta `automerge` cuando toda la CI está en verde | nada (usa `GITHUB_TOKEN`) |
 
 ## Lo que tiene que crear el usuario
+
+**Estado al 2026-11-09** (comprobado con `gh secret list` y `gh variable list`, que muestran solo los nombres):
+secretos `RADAR_PROD_URL`, `RESPALDO_CLAVE`, `VIGIA_USUARIO` y `VIGIA_CLAVE` cargados; **faltan `SUPABASE_DB_URL`**
+(sin él no hay respaldos) y `VERCEL_BYPASS` (solo hace falta mientras producción siga protegida); variables
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` cargadas. Lo que falta está en el anexo "Día 1 de la entrega"
+de `docs/runbook.md`.
 
 Todo en GitHub → el repo → **Settings → Secrets and variables → Actions**. Las **variables** (pestaña *Variables*) se
 pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después de guardarlos.
@@ -151,3 +157,86 @@ restauración, el cron de lunes y jueves y las actions fijadas por SHA (Dependab
   solo funcionan con el workflow que está en `main`.
 - Un merge hecho por este workflow no dispara la CI del push a `main` (GitHub no encadena workflows con
   `GITHUB_TOKEN`); la del PR ya corrió sobre el mismo código. Vercel sí despliega.
+
+## Valores esperados del panel de Auth (S74)
+
+Supabase → el proyecto → **Authentication**. Si algo no coincide, corrígelo; si no sabes por qué está distinto,
+pregunta antes (puede haber una decisión que no quedó escrita). El Supabase local de la CI (`supabase/config.toml`)
+tiene los mismos valores.
+
+| Dónde | Qué | Valor esperado |
+|---|---|---|
+| **Sign In / Providers** | Email | Activado (es el login con contraseña) |
+| **Sign In / Providers** | Allow new users to sign up | **Desactivado** (las cuentas las crea un admin) |
+| **Sign In / Providers** | Anonymous sign-ins, Google y demás proveedores | Desactivados |
+| **Email** o **Password security** | Minimum password length | **6** |
+| **Email** o **Password security** | Password requirements | **No required characters** (decisión del equipo: 6 o más, sin reglas) |
+| **Email** o **Password security** | Prevent use of leaked passwords | Activado si el plan es Pro (en Free no está) |
+| **Sessions** o **JWT** | Duración del token (JWT expiry) | **3600 s (1 h)**: una sesión cerrada por un cambio de clave deja de servir a más tardar en una hora en una pestaña que no se recarga |
+| **URL Configuration** | Site URL | `https://von-radar.vercel.app` (o el dominio propio) |
+| **URL Configuration** | Redirect URLs | Solo `https://von-radar.vercel.app/**` (y el dominio propio). **Sin comodines** y sin `localhost` |
+| **Hooks** | Before User Created | Postgres, esquema `private`, función `antes_de_crear_usuario` |
+| **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile, con la vigía desactivada o aceptada en rojo) |
+| **Rate Limits** | Todo | Los valores por defecto |
+| **Emails / SMTP** | SMTP propio | No hace falta: el Radar no manda correos |
+
+Estado real del proyecto: **[confirmar]** (no hay acceso al panel desde el repo). Al 2026-11-09 queda pendiente
+borrar la Redirect URL con comodín de previews (`docs/despliegue.md`, paso 2) **[confirmar]** que ya no esté.
+
+## Si producción se rompe (S74)
+
+1. **¿Qué se rompió?** Abre el Radar en una ventana privada. Si nadie entra: `docs/runbook.md`, §3. Si entra pero
+   algo falla: como admin, **Eficiencia → Errores de la app**.
+2. **¿Coincide con un despliegue?** Vercel → **Deployments**: si el problema empezó con el último despliegue de
+   producción, **vuelve atrás** con Instant Rollback (`docs/runbook.md`, §9) y después arregla con calma por PR.
+3. **¿Coincide con un PR que traía migraciones?** Revisa que estén aplicadas (`npx supabase migration list`). Vercel
+   publica `main` al instante pero no toca la base: un frontend que pide una columna nueva falla para todos hasta
+   aplicar la migración (pasó el 2026-11-09). La regla: migraciones y Edge Function **antes** del merge.
+4. **¿Es Supabase?** Panel del proyecto: pausado, en mantenimiento o con un incidente (status.supabase.com).
+5. **Avisa al equipo** qué pasa y qué se está haciendo; cuando se arregle, cierra el issue `vigia` si lo había.
+6. Si se perdieron datos: restaurar un respaldo (arriba) en un proyecto nuevo.
+
+## Dónde mirar los logs y cuánto duran (S74)
+
+Los plazos dependen del plan; **[confirmar]** los vigentes en cada servicio.
+
+| Qué | Dónde | Cuánto duran (referencia) |
+|---|---|---|
+| Errores de la app en el navegador del equipo | Radar → **Eficiencia → Errores de la app** (últimos 7 días); tabla `errores_cliente` | 90 días (los borra `pg_cron`) |
+| Uso del Radar por persona | Radar → **Auditoría** y **Eficiencia** | Mientras exista la base |
+| Auth (logins, errores de clave), base de datos, API y Edge Functions | Supabase → **Logs & Analytics** (o **Logs**), y **Edge Functions → admin-usuarios → Logs** | Free: 1 día · Pro: 7 días |
+| Despliegues (build) | Vercel → **Deployments** → el despliegue → **Build Logs** | Mientras exista el despliegue |
+| Pedidos a producción | Vercel → **Logs** | Hobby: ~1 hora · Pro: ~1 día |
+| CI, respaldo, vigía, sin pausas | GitHub → **Actions** → la corrida | 90 días (los artefactos del respaldo también) |
+| Fallas de la vigía | GitHub → **Issues** con etiqueta `vigia` o `errores` | Hasta que se cierran (y quedan cerrados) |
+
+Si algo pasó hace más de un día y el proyecto está en Free, los logs de Supabase ya no están: por eso Pro.
+
+## Realtime: "Private channels only" (S74, H-seg 17)
+
+Supabase → el proyecto → **Realtime → Settings** tiene un interruptor de acceso público a los canales ("Allow public
+access"; desactivarlo es lo que el PRD llama "Private channels only").
+
+**No lo desactives todavía.** El Radar se suscribe a los cambios en vivo (S47: "Hay cambios nuevos de otra persona" y
+las respuestas del cliente en Scouting, `src/datos/vivo.js` y `src/datos/respuestas.js`) con canales **públicos**
+(`supabase.channel(…)` sin `private: true`) y la base no tiene políticas en `realtime.messages`. Con el interruptor
+apagado esos canales dejan de funcionar y el Radar deja de actualizarse solo (lo demás anda, pero cada uno ve lo de
+otros recién al recargar).
+
+Qué tan expuesto está hoy: los cambios de las tablas (`postgres_changes`) se mandan solo a quien la RLS deja leer
+esas filas, así que nadie de afuera recibe datos del equipo por Realtime. Lo que queda abierto es que cualquiera con la
+clave pública podría usar un canal de broadcast o presencia para mandar mensajes propios. Para cerrarlo hace falta un
+slice: canales con `private: true` y políticas en `realtime.messages` para miembros; recién después, apagar el
+interruptor. **[confirmar]** el estado actual del interruptor en el panel.
+
+## Colaboradores y 2FA (S74, H-seg 14)
+
+- **Mínimo dos dueños** en cada servicio (GitHub, Vercel, Supabase, y Cloudflare si se usa), para que la salida de
+  una persona no deje la cuenta sin acceso. Al 2026-11-09 el repositorio tiene **un solo colaborador** y es de una
+  cuenta personal: `docs/runbook.md`, §1, explica cómo pasarlo a una organización.
+- **Nadie más que esos dueños** con rol de dueño o admin. Quien solo usa el Radar no necesita acceso a GitHub, Vercel
+  ni Supabase: entra con su usuario del Radar.
+- **2FA obligatorio:** en la organización de GitHub (**Settings → Authentication security → Require two-factor
+  authentication**) y activado en las cuentas personales de Vercel, Supabase y Cloudflare de cada dueño.
+- **En el Radar, al menos dos admins** (la base ya impide quedarse sin ninguno).
+- Cuando alguien se va: `docs/runbook.md`, anexo B.
