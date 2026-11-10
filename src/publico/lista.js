@@ -26,9 +26,23 @@ const ESPERA_COMENTARIO = 700;
  *   tramo: string|null, audiencia: any, porque: string|null, decision: string|null, comentario: string|null}} Creador
  */
 
+/** S75: lo que dice la página si el equipo descartó la propuesta. */
+export const NO_DISPONIBLE = 'Esta selección ya no está disponible. Si la necesitas, pídesela a tu contacto en Von Raab.';
+
+// Abierta con la propuesta ya descartada: la página queda como los demás estados malos del enlace (título apagado).
+const noDisponible = el => {
+  const pub = /** @type {HTMLElement|null} */ (el.closest('#pub'));
+  const tit = pub?.querySelector('.pub-tit'); const txt = pub?.querySelector('.pub-txt');
+  if (pub) pub.dataset.estado = 'no_disponible';
+  if (tit) tit.textContent = 'Esta selección ya no está disponible';
+  if (txt) txt.textContent = 'Si la necesitas, pídesela a tu contacto en Von Raab.';
+  document.title = 'Esta selección ya no está disponible · Von Raab';
+  el.innerHTML = '';
+};
+
 /** @param {HTMLElement} el @param {{token: string}} d */
 export const pintar = async (el, { token }) => {
-  /** @type {{nombre: string, fecha: string|null, confirmada_en: string|null, creadores: Creador[]}} */
+  /** @type {{disponible?: boolean, nombre: string, fecha: string|null, confirmada_en: string|null, creadores: Creador[]}} */
   let lista;
   el.innerHTML = '<div class="pl-cargando" aria-hidden="true"><span></span><span></span></div>';
   try {
@@ -37,6 +51,12 @@ export const pintar = async (el, { token }) => {
     el.innerHTML = `<p class="pl-aviso" role="alert">No pudimos cargar la lista. Vuelve a intentarlo en un momento.</p>
       <button type="button" class="pub-btn" id="plReintentar">Reintentar</button>`;
     el.querySelector('#plReintentar')?.addEventListener('click', () => { void pintar(el, { token }); });
+    return;
+  }
+
+  // S75: la propuesta se descartó: la RPC no trae la selección y la página lo dice
+  if (lista?.disponible === false) {
+    noDisponible(el);
     return;
   }
 
@@ -130,6 +150,7 @@ export const pintar = async (el, { token }) => {
       const e = await rpcPublica('enlace_publico_estado', { p_token: token, p_tipo: 'lista' });
       if (!e?.valido) { bloquear('Este enlace ya no está activo, así que no podemos guardar más respuestas. Pídele uno nuevo a tu contacto en Von Raab.'); return; }
       const fresca = await rpcPublica('lista_publica', { p_token: token });
+      if (fresca?.disponible === false) { bloquear(NO_DISPONIBLE); return; }
       if (fresca?.confirmada_en) { lista.confirmada_en = fresca.confirmada_en; bloquear('Esta selección ya se confirmó.'); }
     } catch { /* sin red: queda el "No se guardó · Reintentar" de la tarjeta */ }
   };

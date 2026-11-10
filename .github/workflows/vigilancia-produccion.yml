@@ -11,6 +11,9 @@
 # Usa las variables VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY (las mismas de supabase-sin-pausas.yml).
 # Entrar y consultar la base cada día también cuenta como actividad para que Supabase no pause el proyecto.
 #
+# S75 · Con el CAPTCHA del login activo no entra con sesión: comprueba que la página carga y que la API responde, y
+# lo dice con una ::notice "CAPTCHA activo: la vigía no entra con sesión" (también el conteo de errores, en verde).
+#
 # Secretos: RADAR_PROD_URL, VIGIA_USUARIO, VIGIA_CLAVE y VERCEL_BYPASS (mientras producción esté detrás de la
 # protección de Vercel). S69: si falta alguno de los tres primeros, termina en ROJO (antes, verde con un aviso: una
 # vigía que no vigila no puede verse como un día sin problemas).
@@ -82,7 +85,15 @@ jobs:
           VIGIA_USUARIO: ${{ secrets.VIGIA_USUARIO }}
           VIGIA_CLAVE: ${{ secrets.VIGIA_CLAVE }}
           VIGIA_RESULTADO: ${{ runner.temp }}/vigia.json
+          # S75: con el CAPTCHA activo, para revisar la API sin sesión
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npx playwright test -c pruebas/vigia/playwright.vigia.config.mjs
+
+      # S75: con el CAPTCHA activo la vigía no entra con sesión; queda dicho en la corrida (no es un fallo)
+      - name: ¿CAPTCHA activo?
+        if: ${{ !cancelled() && steps.vigia.conclusion != 'skipped' }}
+        run: node scripts/vigia.js aviso "$RUNNER_TEMP/vigia.json"
 
       - name: Abrir o comentar el issue `vigia`
         if: failure() && steps.vigia.conclusion == 'failure'

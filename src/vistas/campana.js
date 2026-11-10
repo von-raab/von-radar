@@ -185,6 +185,8 @@ export const pintarCampana = () => {
         ? '<button type="button" class="pbtn sec chico" id="cvDesarchivar" data-accion="cv-desarchivar">Desarchivar</button>'
         : `<button type="button" class="pbtn sec chico" id="cvArchivar" data-accion="cv-archivar" aria-expanded="${CONFIRMAR}"
             aria-controls="cvArchivarConf">Archivar</button>`}
+      ${editable ? '' // S75: por qué no se edita (el importador la volvería a pisar)
+        : '<span class="cv-gnota" id="cvImportada">Viene del export de Lefty: se actualiza al importar.</span>'}
       ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>' : ''}
     </div>
     <div class="cv-confirmar" id="cvArchivarConf" role="alertdialog" aria-labelledby="cvArchivarTxt"${CONFIRMAR && !archivada ? '' : ' hidden'}>

@@ -13,7 +13,7 @@ import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js'
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
+import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
 import { esB, VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
@@ -98,9 +98,12 @@ export const pintarHome = () => {
     : DEMO_TR === false && !M.historia ? 'apagadas' : 'real';
   $('hBanner').classList.toggle('oculto', b && !M.historia);
 
+  // en B, sin las archivadas (S75), como Tus campañas, las alertas y el calendario; A cuenta todas, como siempre
   const todasC = todasCampanas();
-  const cAct = todasC.filter(c => estadoCamp(c) === 'activa').length;
-  const cFin = todasC.filter(c => estadoCamp(c) === 'fin').length;
+  const { activas: cAct, finalizadas: cFin } = b ? kpisCampanas(todasC, estadoCamp) : {
+    activas: todasC.filter(c => estadoCamp(c) === 'activa').length,
+    finalizadas: todasC.filter(c => estadoCamp(c) === 'fin').length,
+  };
   $('hKpis').innerHTML = [
     ['Creadores en la base', nf(M.n_personas), dg('a'), M.n_personas],
     ['Cuentas perfiladas',   nf(M.n_cuentas),  dg('b'), M.n_cuentas],

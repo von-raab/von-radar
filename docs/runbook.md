@@ -274,10 +274,10 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 Protection** ya no), más las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
 `VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
 
-**Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot) y queda en rojo todos los días. Supabase no deja
-eximir a un usuario. Hay que decidirlo antes de activarlo: o se acepta y se desactiva el cron de la vigía (GitHub →
-**Actions → Vigilancia de producción → ⋯ → Disable workflow**), o se deja el CAPTCHA apagado. Ver
-`docs/despliegue.md`, paso 6.
+**Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot y Supabase no deja eximir a un usuario). Desde S75
+no queda en rojo por eso: revisa sin sesión que la página carga y que la base responde, y la corrida lo dice con el
+aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
+app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
 
 ## 8. Revocar enlaces y "el cliente dice que el link no abre"
 
@@ -305,7 +305,7 @@ Recuerda: el enlace se muestra una sola vez. Si nadie lo copió, no se puede rec
 
 **Cómo se despliega:** cada cambio que entra a la rama `main` de GitHub se publica solo en producción (Vercel). Los
 cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde, se mergean. Un cambio que solo toca
-documentos no genera un despliegue nuevo.
+documentos no genera un despliegue nuevo, salvo el manual (`docs/manual-del-radar.md`, que se publica en `/manual.html`).
 
 **Regla de oro: base y función antes que el merge.** Vercel publica `main` al instante, pero **no toca la base ni
 las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia la función
@@ -313,7 +313,7 @@ las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/mi
 
 1. Aplica las migraciones a producción: `npx supabase db push --dry-run` y después `npx supabase db push`.
 2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
-3. Recién entonces mergea (o ponle `automerge`).
+3. Recién entonces mergea (o ponle `automerge`) y ponle la etiqueta `migraciones-aplicadas`: sin ella el merge automático no mergea un PR que toca `supabase/migrations/` o `supabase/functions/` (S75).
 
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes

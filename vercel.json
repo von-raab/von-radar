@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ':(exclude)docs' ':(exclude)*.md'",
+  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ':(exclude)docs' ':(exclude)*.md' && git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- docs/manual-del-radar.md",
   "rewrites": [
     { "source": "/p/(.*)", "destination": "/publico.html" }
   ],
@@ -38,6 +38,7 @@
     { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/publico.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/manual.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/p/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }

@@ -92,6 +92,11 @@ describe('copiaValida', () => {
     expect(copiaValida({ ...buena(), esquema: ESQUEMA_COPIA + 1 }, 'u-1', T0 + HORA)).toBe(false);
   });
 
+  it('S75: descarta la del esquema 1, de antes de campanas.archivada_en (S68)', () => {
+    expect(ESQUEMA_COPIA).toBe(2);
+    expect(copiaValida({ ...buena(), esquema: 1 }, 'u-1', T0 + HORA)).toBe(false);
+  });
+
   it('descarta la que viene del futuro, la mal formada y la que no existe', () => {
     expect(copiaValida(buena(), 'u-1', T0 - HORA)).toBe(false);
     expect(copiaValida(null, 'u-1', T0)).toBe(false);

@@ -2,13 +2,16 @@
 // Home, Creadores, Campañas, Scouting, Estadística y Reportes SIN ESCRIBIR NADA: todo pedido que no sea leer (salvo
 // entrar y firmar las URLs de las fotos) se contesta acá y nunca llega a la base (scripts/vigia.js: esEscritura).
 // Falla ante errores de consola o de página, violaciones de la CSP o vistas que no cargan.
+// S75: si la pantalla de entrar muestra el CAPTCHA (#accCaptcha), no intenta entrar (Supabase no exime a nadie):
+// comprueba que la página cargó sin errores y que la API responde (como supabase-sin-pausas) y deja `captcha: true`
+// en el resultado; el workflow lo dice con una ::notice (scripts/vigia.js aviso).
 //
 // Corre solo con su config (pruebas/vigia/playwright.vigia.config.mjs), desde .github/workflows/vigilancia-produccion.yml.
 // Deja el resultado (ya limpio de datos personales) en $VIGIA_RESULTADO para que el workflow arme el issue.
 // Producción tiene datos reales: no se imprime nada de la pantalla, solo vistas, tipos de fallo y mensajes limpios.
 import { test, expect } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { esEscritura, limpiarTexto, secretosFaltantes } from '../../scripts/vigia.js';
+import { AVISO_CAPTCHA, comprobarApi, esEscritura, limpiarTexto, secretosFaltantes } from '../../scripts/vigia.js';
 
 const NECESARIOS = ['RADAR_PROD_URL', 'VIGIA_USUARIO', 'VIGIA_CLAVE'];
 const RESULTADO = process.env.VIGIA_RESULTADO || '';
@@ -32,6 +35,7 @@ test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de
   const fallos = [];
   let vista = 'Entrar';
   let cortadas = 0;
+  let captcha = false;
   const fallo = (tipo, detalle) => fallos.push({ tipo, vista, detalle: limpiarTexto(detalle) });
 
   // Un solo punto por donde pasa todo: corta las escrituras y le pone la cabecera de Vercel solo a producción
@@ -48,7 +52,9 @@ test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de
     }
     return route.continue();
   });
-  page.on('console', (m) => { if (m.type() === 'error') fallo('consola', m.text()); });
+  // S75: lo que anota el propio widget de Cloudflare (sus pedidos internos) no es un error del Radar
+  const deCloudflare = (m) => /^https:\/\/challenges\.cloudflare\.com\//.test(m.location()?.url || '');
+  page.on('console', (m) => { if (m.type() === 'error' && !deCloudflare(m)) fallo('consola', m.text()); });
   page.on('pageerror', (e) => fallo('consola', String(e)));
   await page.addInitScript(() => {
     localStorage.setItem('radar_diseno', 'b');
@@ -71,6 +77,22 @@ test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de
     if (new URL(page.url()).origin !== origen) {
       fallo('vista', `producción mandó a ${new URL(page.url()).hostname} (¿la protección de Vercel? revisa VERCEL_BYPASS)`);
     } else if (await esperar('#accEmail', 30, 'no apareció la pantalla de entrar en 30 s')) {
+      // S75: con la clave del sitio de Turnstile en el build, el widget aparece debajo de la contraseña
+      captcha = await page.locator('#accCaptcha').waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
+    }
+    if (captcha) {
+      // con el CAPTCHA no se entra (Supabase no exime a nadie): lo que sí se puede ver sin sesión
+      await page.waitForTimeout(3000);
+      await violaciones();
+      const url = process.env.VITE_SUPABASE_URL || '';
+      const clave = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+      if (!url || !clave) fallo('vista', 'con el CAPTCHA activo hacen falta VITE_SUPABASE_URL y la clave pública para revisar la API');
+      else {
+        const api = await comprobarApi({ url, clave });
+        if (!api.ok) fallo('vista', `la API de Supabase no respondió como se espera (HTTP ${api.status}): ¿pausada o caída?`);
+      }
+      console.log(`vigía: ${AVISO_CAPTCHA}`);
+    } else if (await page.locator('#accEmail').isVisible()) {
       await page.fill('#accEmail', process.env.VIGIA_USUARIO);
       await page.fill('#accClave', process.env.VIGIA_CLAVE);
       await page.click('#accEntrarBtn');
@@ -92,7 +114,7 @@ test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de
       }
     }
   } finally {
-    if (RESULTADO) writeFileSync(RESULTADO, JSON.stringify({ fallos, cortadas }));
+    if (RESULTADO) writeFileSync(RESULTADO, JSON.stringify({ fallos, cortadas, captcha }));
   }
 
   console.log(`vigía: ${fallos.length} fallo(s), ${cortadas} escritura(s) cortada(s) sin llegar a la base`);

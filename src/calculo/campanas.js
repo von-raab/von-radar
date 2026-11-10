@@ -51,6 +51,21 @@ export const estaArchivada = c => !!c?.archivada_en;
  */
 export const sinArchivadas = campanas => campanas.filter(c => !estaArchivada(c));
 
+/**
+ * Los KPI "Campañas activas" y "Campañas finalizadas" del Home (S75): sin las archivadas, como el resto.
+ * @template C
+ * @param {readonly C[]} campanas
+ * @param {(c: C) => string} estadoDe el estado de la campaña ('activa', 'fin', 'pool'…)
+ * @returns {{activas: number, finalizadas: number}}
+ */
+export const kpisCampanas = (campanas, estadoDe) => {
+  const vivas = sinArchivadas(campanas);
+  return {
+    activas: vivas.filter(c => estadoDe(c) === 'activa').length,
+    finalizadas: vivas.filter(c => estadoDe(c) === 'fin').length,
+  };
+};
+
 /** Los filtros de la lista de Campañas en B: [valor, etiqueta]. '' es "Todas" (sin las archivadas). */
 export const FILTROS_LISTA = Object.freeze([['', 'Todas'], ['activa', 'Activas'], ['fin', 'Finalizadas'],
   ['pool', 'Pools'], ['archivada', 'Archivadas']]);

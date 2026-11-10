@@ -9,6 +9,7 @@
 // - Tope de 15 s para la carga entera.
 import { supabase } from './cliente.js';
 import { adaptar } from './adaptador.js';
+import { errorDeCarga } from '../calculo/carga.js';
 
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
@@ -35,7 +36,7 @@ export const COLUMNAS_CARGA = Object.fromEntries(TABLAS.map(([t, columnas]) => [
 
 /** Un error de carga con un mensaje para la persona (nunca datos de filas). */
 export class ErrorCarga extends Error {
-  /** @param {string} mensaje @param {'red' | 'tiempo' | 'base'} tipo */
+  /** @param {string} mensaje @param {'red' | 'tiempo' | 'sin-respuesta' | 'base'} tipo */
   constructor(mensaje, tipo) { super(mensaje); this.name = 'ErrorCarga'; this.tipo = tipo; }
 }
 
@@ -65,8 +66,8 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
       const q = conOrden(supabase.from(tabla).select(columnas, desde === 0 ? { count: 'exact' } : undefined), orden)
         .range(desde, desde + POR_PAGINA - 1)
         .abortSignal(control.signal);
-      const { data, error, count } = await q;
-      if (error) throw error;
+      const { data, error, count, status } = await q;
+      if (error) throw Object.assign(error, { status }); // S75: un 5xx es la base sin responder (errorDeCarga)
       if (desde === 0) totales.set(tabla, count ?? data.length);
       filas.push(...data);
       recibidas.set(tabla, filas.length);
@@ -79,11 +80,8 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
     const leidas = await Promise.all(TABLAS.map(t => leerTabla(t).catch(e => { control.abort(); throw e; })));
     return /** @type {any} */ (Object.fromEntries(leidas));
   } catch (e) {
-    if (porTiempo) throw new ErrorCarga('La base tardó más de 15 segundos en responder.', 'tiempo');
-    const sinRed = !navigator.onLine || /fetch|network|abort/i.test(String(e?.message || e?.name || ''));
-    throw sinRed
-      ? new ErrorCarga('No pudimos conectar con la base. Revisa tu conexión.', 'red')
-      : new ErrorCarga('La base respondió con un error al cargar los datos.', 'base');
+    const { tipo, mensaje } = errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e });
+    throw new ErrorCarga(mensaje, tipo);
   } finally {
     clearTimeout(reloj);
   }

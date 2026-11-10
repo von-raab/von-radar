@@ -60,6 +60,19 @@ describe('supabase-sin-pausas', () => {
   });
 });
 
+// S75 · Con el CAPTCHA activo la vigía comprueba sin sesión y lo deja dicho, sin quedar en rojo.
+describe('la vigía con CAPTCHA', () => {
+  test('el recorrido recibe la URL y la clave pública (para comprobar la API sin sesión)', () => {
+    const t = codigo(wf('vigilancia-produccion.yml'));
+    const paso = t.slice(t.indexOf('Recorrer producción'), t.indexOf('npx playwright test -c pruebas/vigia/'));
+    expect(paso).toMatch(/VITE_SUPABASE_URL: \$\{\{ vars\.VITE_SUPABASE_URL \}\}/);
+    expect(paso).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY:/);
+  });
+  test('después del recorrido, la ::notice si el CAPTCHA está activo', () => {
+    expect(codigo(wf('vigilancia-produccion.yml'))).toMatch(/node scripts\/vigia\.js aviso "\$RUNNER_TEMP\/vigia\.json"/);
+  });
+});
+
 describe('errores_cliente desde la vigía', () => {
   test('la vigía cuenta los errores de las últimas 24 h y avisa', () => {
     const t = codigo(wf('vigilancia-produccion.yml'));
@@ -80,5 +93,53 @@ describe('actions fijadas', () => {
     const t = codigo(wf('supabase.yml'));
     expect(t).not.toMatch(/node-version:\s*\d/);
     expect(t).toMatch(/node-version-file: \.nvmrc/);
+  });
+});
+
+// S75 · El merge automático usa GITHUB_TOKEN y su push a main no dispara ci.yml ni supabase.yml: las pide él.
+describe('CI en main después del merge automático', () => {
+  test('ci.yml se puede pedir con workflow_dispatch', () => {
+    expect(wf('ci.yml')).toMatch(/^\s+workflow_dispatch:/m);
+  });
+
+  test('después de mergear pide ci.yml y supabase.yml en main', () => {
+    const t = codigo(wf('merge-automatico.yml'));
+    const merge = t.search(/gh pr merge /);
+    expect(merge).toBeGreaterThan(-1);
+    for (const n of ['ci.yml', 'supabase.yml']) {
+      const i = t.search(new RegExp(`gh workflow run ${n.replace('.', '\\.')} --ref main`));
+      expect(i).toBeGreaterThan(merge);
+    }
+  });
+
+  test('actions: write solo en el job de merge, no en todo el workflow', () => {
+    const t = codigo(wf('merge-automatico.yml'));
+    const [arriba, jobs] = t.split(/^jobs:/m);
+    expect(arriba).not.toMatch(/actions:\s*write/);
+    expect(jobs).toMatch(/^ {4}permissions:\n(?: {6}[\w-]+: \w+\n)*? {6}actions: write$/m);
+  });
+});
+
+// S75 · Un PR que toca la base o la Edge Function solo entra con `migraciones-aplicadas` (runbook §9).
+describe('PR con migraciones solo con migraciones-aplicadas', () => {
+  const t = codigo(wf('merge-automatico.yml'));
+
+  test('mira los archivos del PR en supabase/migrations/ y supabase/functions/', () => {
+    expect(t).toMatch(/pulls\/\$pr\/files/);
+    expect(t).toMatch(/supabase\/\(migrations\|functions\)\//);
+  });
+
+  test('sin la etiqueta no mergea y comenta una sola vez qué hacer', () => {
+    const corte = t.search(/migraciones-aplicadas/);
+    expect(corte).toBeGreaterThan(-1);
+    expect(corte).toBeLessThan(t.search(/gh pr merge /));
+    expect(t).toMatch(/gh pr comment "\$pr"/);
+    expect(t).toMatch(/npx supabase db push/);
+    // marca escondida: si ya está en un comentario, no vuelve a comentar
+    expect(t).toMatch(/<!-- s75-migraciones-aplicadas -->/);
+  });
+
+  test('poner la etiqueta migraciones-aplicadas también dispara el merge', () => {
+    expect(t).toMatch(/github\.event\.label\.name == 'migraciones-aplicadas'/);
   });
 });

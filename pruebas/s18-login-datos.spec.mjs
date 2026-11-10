@@ -153,7 +153,8 @@ test('si la red falla a mitad de la carga: mensaje, "Reintentar" y nada a medias
   // supabase-js reintenta solo un GET que falla por la red (1 + 2 + 4 s) antes de rendirse
   await expect(page.locator('#accReintentar')).toBeVisible({ timeout: 14000 });
   await expect(page.locator('#accCargaMsg')).toHaveText('No se pudieron cargar los datos');
-  await expect(page.locator('#accCargaSub')).toContainText('No pudimos conectar con la base');
+  // S75: el aparato tiene red, así que es Supabase el que no contesta
+  await expect(page.locator('#accCargaSub')).toContainText('El Radar no está respondiendo');
   await expect(page.locator('header')).toBeHidden();
   expect(await page.evaluate(() => typeof window.__radar)).toBe('undefined');
 

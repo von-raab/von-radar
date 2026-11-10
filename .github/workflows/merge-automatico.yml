@@ -6,12 +6,17 @@
 # `ci` y `datos-personales` en success, y `Migraciones, seed y RLS` e `Importador (fixture sintético)` en success
 # si existen (solo corren cuando el PR toca la base). Ningún otro check puede estar pendiente ni en rojo.
 # Mergea con `gh pr merge --merge --match-head-commit <sha>`: si llegó un commit nuevo entre medio, no mergea.
+# S75: si el PR toca `supabase/migrations/` o `supabase/functions/`, además tiene que tener la etiqueta
+# `migraciones-aplicadas` (la pone quien aplicó `npx supabase db push` y, si cambió, desplegó la función: runbook §9).
+# Sin ella no lo mergea y deja un comentario, una sola vez, con lo que hay que hacer.
 #
 # Disparadores: al terminar CI o supabase (workflow_run), al completarse un check suite y al ponerle la etiqueta
 # al PR. workflow_run y check_suite solo corren con el workflow que está en `main`.
 # Seguridad: nunca hace checkout ni corre código del PR; solo usa la API con GITHUB_TOKEN.
 # Ojo: un merge hecho con GITHUB_TOKEN no dispara otros workflows (el push a main no corre ci.yml); Vercel sí
-# despliega, porque escucha a GitHub por su cuenta.
+# despliega, porque escucha a GitHub por su cuenta. Por eso (S75), si mergeó algo, al final pide `ci.yml` y
+# `supabase.yml` en `main` con `gh workflow run` (un workflow_dispatch con GITHUB_TOKEN sí crea corridas; necesita
+# `actions: write`, que solo tiene este job).
 name: Merge automático
 
 on:
@@ -23,10 +28,7 @@ on:
   pull_request:
     types: [labeled]
 
-permissions:
-  contents: write
-  pull-requests: write
-  checks: read
+permissions: {}
 
 concurrency:
   group: merge-automatico-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.check_suite.head_sha }}
@@ -37,7 +39,14 @@ jobs:
     name: automerge
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event_name != 'pull_request' || github.event.label.name == 'automerge'
+    if: >-
+      github.event_name != 'pull_request' || github.event.label.name == 'automerge'
+      || github.event.label.name == 'migraciones-aplicadas'
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -47,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SHA"
+          mergeados=0
           prs="$(gh pr list --state open --label automerge --base main --json number,headRefOid \
             --jq ".[] | select(.headRefOid == \"$SHA\") | .number")"
           if [ -z "$prs" ]; then echo "Ningún PR abierto con automerge hacia main en este commit."; exit 0; fi
@@ -54,7 +64,7 @@ jobs:
           for pr in $prs; do
             echo "PR #$pr"
             # mergeable tarda en calcularse: UNKNOWN hasta que GitHub lo resuelve
-            for i in 1 2 3 4 5 6; do
+            for _ in 1 2 3 4 5 6; do
               datos="$(gh pr view "$pr" --json isDraft,baseRefName,state,mergeable,headRefOid,labels)"
               mergeable="$(jq -r .mergeable <<<"$datos")"
               [ "$mergeable" != UNKNOWN ] && break
@@ -85,6 +95,35 @@ jobs:
               continue
             fi
 
+            # S75: lo de la base y la Edge Function se aplica a producción antes del merge (runbook §9)
+            archivos="$(gh api --paginate "repos/$GH_REPO/pulls/$pr/files?per_page=100" --jq '.[].filename')"
+            if grep -Eq '^supabase/(migrations|functions)/' <<<"$archivos" \
+                && ! jq -e 'any(.labels[]; .name == "migraciones-aplicadas")' <<<"$datos" >/dev/null; then
+              echo "  toca supabase/migrations/ o supabase/functions/ y no tiene migraciones-aplicadas: no se mergea."
+              marca='<!-- s75-migraciones-aplicadas -->'
+              previos="$(gh api --paginate "repos/$GH_REPO/issues/$pr/comments?per_page=100" --jq '.[].body')"
+              if ! grep -qF "$marca" <<<"$previos"; then
+                gh pr comment "$pr" --body-file - <<EOF
+          $marca
+          Este PR cambia la base o la Edge Function (\`supabase/migrations/\` o \`supabase/functions/\`), así que el merge
+          automático lo espera. Antes de mergear, aplícalo a producción (runbook §9):
+
+          1. \`npx supabase db push --dry-run\` y después \`npx supabase db push\`.
+          2. Si cambió la función: \`npx supabase functions deploy admin-usuarios --project-ref <ref>\`.
+          3. Ponle la etiqueta \`migraciones-aplicadas\` a este PR: con eso se mergea solo.
+          EOF
+              fi
+              continue
+            fi
+
             gh pr merge "$pr" --merge --match-head-commit "$SHA"
             echo "  mergeado."
+            mergeados=$((mergeados + 1))
           done
+
+          # S75: el push del merge (con GITHUB_TOKEN) no corre la CI en main; se pide a mano.
+          if [ "$mergeados" -gt 0 ]; then
+            gh workflow run ci.yml --ref main
+            gh workflow run supabase.yml --ref main
+            echo "CI y supabase pedidos en main."
+          fi

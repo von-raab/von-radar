@@ -5,8 +5,11 @@
 // Por eso quedan vacías `contactos` y `despachos` (que trae RUT, teléfono y nombre de quien recibe), y se sacan
 // las ediciones del equipo sobre esos mismos campos.
 
-/** La versión de la forma de la copia: si cambia, la copia vieja se descarta. */
-export const ESQUEMA_COPIA = 1;
+/**
+ * La versión de la forma de la copia: si cambia, la copia vieja se descarta. 2 desde S75: las copias 1 son de antes
+ * de `campanas.archivada_en` (S68) y abrían con las archivadas como si no lo estuvieran.
+ */
+export const ESQUEMA_COPIA = 2;
 /** Hasta qué edad sirve una copia: 7 días. */
 export const EDAD_MAX_MS = 7 * 24 * 3600 * 1000;
 /** Las tablas que nunca van a la copia. */

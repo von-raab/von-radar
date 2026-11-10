@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
+import { readFileSync } from 'node:fs';
 import { cabecerasDePreview, leerVercel } from './scripts/cabeceras-vercel.js';
+import { conManual } from './scripts/manual.js';
 
 // npm run build       → dist/: lo que publica Vercel (index.html + assets/).
 // npm run build:test  → dist-test/: igual, con el puente de pruebas (ver main.js).
@@ -26,8 +28,23 @@ const rutasPublicas = () => {
   };
 };
 
+// S75: el manual dentro del Radar. manual.html (otra entrada, sin scripts) trae una marca que este plugin cambia por
+// docs/manual-del-radar.md convertido (scripts/manual.js), en el build y en `npm run dev`.
+const MANUAL_MD = fileURLToPath(new URL('./docs/manual-del-radar.md', import.meta.url));
+const manualDelRadar = () => ({
+  name: 'manual-del-radar',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html, ctx) => {
+      if (!/(^|[\\/])manual\.html$/.test(ctx.filename || ctx.path)) return html;
+      if (ctx.server) ctx.server.watcher.add(MANUAL_MD);
+      return conManual(html, readFileSync(MANUAL_MD, 'utf8'));
+    },
+  },
+});
+
 export default defineConfig(({ mode }) => ({
-  plugins: [rutasPublicas()],
+  plugins: [rutasPublicas(), manualDelRadar()],
   // S46: en producción las vistas que no necesita el Home (vistas/cargadores.js) van cada una en su archivo y se
   // piden con import() al abrirlas. En el build de test, cargadores-test.js las importa de forma estática: quedan en
   // el archivo de main.js y el eval del puente de pruebas sigue viendo sus nombres. La CSP no cambia.
@@ -41,10 +58,12 @@ export default defineConfig(({ mode }) => ({
     // pruebas es un eval directo y necesita los nombres de siempre (P, tramoDe…).
     minify: false,
     rollupOptions: {
-      // S53: dos páginas. index.html es el Radar; publico.html, las páginas públicas (src/publico/).
+      // S53: dos páginas. index.html es el Radar; publico.html, las páginas públicas (src/publico/). S75: y manual.html.
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         publico: fileURLToPath(new URL('./publico.html', import.meta.url)),
+        // S75: el manual (docs/manual-del-radar.md), estático
+        manual: fileURLToPath(new URL('./manual.html', import.meta.url)),
       },
       // Vite 8 convierte los const/let de primer nivel en var. Se dejan como están: un const
       // usado antes de tiempo tiene que seguir fallando con ReferenceError, como antes.

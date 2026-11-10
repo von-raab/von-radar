@@ -68,7 +68,7 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 | 4b | Dependabot (alertas y arreglos) | quien administra GitHub | **pendiente**: alertas y arreglos automáticos apagados (la API de `vulnerability-alerts` responde 404) |
 | 4c | Secret scanning | quien administra GitHub | **pendiente**: no disponible en el plan actual |
 | 5 | Secretos de operación (respaldo, vigía) | quien administra GitHub | **pendiente**: falta `SUPABASE_DB_URL` (y `VERCEL_BYPASS` mientras no se haga el 3); el resto está cargado (`docs/operacion.md`) |
-| 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | **apagado**: el repo lo deja listo; decidir antes por la vigía (paso 6) |
+| 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | **apagado**: el repo lo deja listo; con él la vigía revisa sin sesión (paso 6) |
 | 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: falta aplicar `enlaces_solo_por_rpc` y desplegar `admin-usuarios` (la publicada es la de S59): `docs/runbook.md`, anexo A, pasos 1 y 2 |
 | 8 | Supabase Pro, plan de Vercel comercial, dominio propio | quien paga | **[confirmar]**: `docs/runbook.md`, §11 |
 
@@ -245,12 +245,15 @@ todavía no lo pida); recién después el CAPTCHA en Supabase. Al revés, nadie 
 5. [ ] Prueba otra vez en una ventana privada: entrar, y Más → "Cambiar mi contraseña" con una actual equivocada (debe
    decir "La contraseña actual no es esa.", no un error de verificación).
 
-**Lo que deja de andar con el CAPTCHA encendido:** todo login que no pase por el widget. Eso incluye la **vigilancia
-de producción** (`vigilancia-produccion.yml`): es un robot que entra por la pantalla (Turnstile puede frenarlo) y
-`scripts/vigia.js errores` entra por la API sin token, así que la vigía queda en rojo. Supabase no tiene una forma de
-eximir a un usuario del CAPTCHA. Decide antes de activarlo: aceptar que la vigía falle en el login (y desactivar su
-cron en Actions) o dejar el CAPTCHA apagado. La recuperación de claves no cambia (la hace un admin desde Usuarios,
-con la función `admin-usuarios`, que no pasa por el CAPTCHA), ni el refresco de sesiones.
+**Lo que deja de andar con el CAPTCHA encendido:** todo login que no pase por el widget. Supabase no tiene una forma
+de eximir a un usuario del CAPTCHA, así que la **vigilancia de producción** (`vigilancia-produccion.yml`) ya no entra
+con sesión. Desde S75 no queda en rojo por eso: si la pantalla de entrar muestra el CAPTCHA, la vigía no intenta
+entrar, comprueba que la página carga sin errores ni violaciones de la CSP y que la API responde (la misma consulta de
+`supabase-sin-pausas`), y deja una `::notice` "CAPTCHA activo: la vigía no entra con sesión" en la corrida;
+`scripts/vigia.js errores` se salta igual, en verde. Lo que deja de revisar: las 6 vistas con sesión y el conteo de
+errores de la app (míralos a mano en Eficiencia de vez en cuando). Sigue en rojo si la página o la API fallan. La
+recuperación de claves no cambia (la hace un admin desde Usuarios, con la función `admin-usuarios`, que no pasa por el
+CAPTCHA), ni el refresco de sesiones.
 
 **Para apagarlo:** primero Supabase (paso 4, desactivar), después borrar la variable de Vercel y redeploy.
 

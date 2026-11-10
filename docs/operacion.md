@@ -58,8 +58,8 @@ pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después
 
 ### Etiquetas
 
-`automerge` y `vigia` ya están creadas en el repo. Si se borran, el workflow de la vigía vuelve a crear la suya; la
-etiqueta `errores` (S69) la crea la vigía la primera vez que avisa.
+`automerge`, `migraciones-aplicadas` (S75) y `vigia` ya están creadas en el repo. Si se borran, el workflow de la
+vigía vuelve a crear la suya; la etiqueta `errores` (S69) la crea la vigía la primera vez que avisa.
 
 ## Correr cada workflow a mano
 
@@ -156,7 +156,11 @@ restauración, el cron de lunes y jueves y las actions fijadas por SHA (Dependab
 - Se dispara al terminar los workflows `CI` y `supabase` y al poner la etiqueta. Los disparadores de "CI terminada"
   solo funcionan con el workflow que está en `main`.
 - Un merge hecho por este workflow no dispara la CI del push a `main` (GitHub no encadena workflows con
-  `GITHUB_TOKEN`); la del PR ya corrió sobre el mismo código. Vercel sí despliega.
+  `GITHUB_TOKEN`), así que desde S75 el mismo job pide `CI` y `supabase` en `main` con `gh workflow run` (permiso
+  `actions: write`, solo en ese job). Vercel despliega por su cuenta.
+- **PR con migraciones (S75):** si toca `supabase/migrations/` o `supabase/functions/`, además necesita la etiqueta
+  `migraciones-aplicadas`, que pone quien ya aplicó `npx supabase db push` (y desplegó la función si cambió). Sin
+  ella no se mergea y el workflow comenta una vez en el PR qué hacer (runbook §9).
 
 ## Valores esperados del panel de Auth (S74)
 
@@ -176,7 +180,7 @@ tiene los mismos valores.
 | **URL Configuration** | Site URL | `https://von-radar.vercel.app` (o el dominio propio) |
 | **URL Configuration** | Redirect URLs | Solo `https://von-radar.vercel.app/**` (y el dominio propio). **Sin comodines** y sin `localhost` |
 | **Hooks** | Before User Created | Postgres, esquema `private`, función `antes_de_crear_usuario` |
-| **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile, con la vigía desactivada o aceptada en rojo) |
+| **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile; la vigía revisa sin sesión y lo avisa, S75) |
 | **Rate Limits** | Todo | Los valores por defecto |
 | **Emails / SMTP** | SMTP propio | No hace falta: el Radar no manda correos |
 

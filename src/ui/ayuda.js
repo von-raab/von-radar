@@ -1,18 +1,21 @@
 // "Atajos y ayuda" (S66, solo en B): el botón "?" de la barra, o la tecla ? fuera de un campo, abre un <dialog> modal
-// con los atajos del teclado, el enlace al manual (docs/manual-del-radar.md en GitHub) y "Ver el tutorial guiado".
+// con los atajos del teclado, el enlace al manual (/manual.html, desde S75) y "Ver el tutorial guiado".
 // Es un <dialog> como la paleta: atrapa el foco, Escape lo cierra y el foco vuelve adonde estaba. En A no se abre.
 import { esB } from './version.js';
 
-/** El manual del Radar, en el repo (privado: lo abre quien tenga acceso al GitHub de la agencia). */
-export const MANUAL_URL = 'https://github.com/von-raab/von-radar/blob/main/docs/manual-del-radar.md';
+/** El manual del Radar, dentro del Radar (S75): el build lo arma desde docs/manual-del-radar.md. */
+export const MANUAL_URL = '/manual.html';
 
 const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const escribiendo = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
 
-/** @param {{abrirTutorial: () => unknown}} o qué hace "Ver el tutorial guiado" (main.js abre Kal.AI en recorrido) */
+/**
+ * @param {{abrirTutorial: () => unknown}} o qué hace "Ver el tutorial guiado" (main.js abre Kal.AI en recorrido)
+ * @returns {() => void} abre la ayuda (en B); la usa "Atajos y ayuda" del menú Más (S75)
+ */
 export const montarAyuda = ({ abrirTutorial }) => {
   const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('ayuda'));
-  if (!dlg) return;
+  if (!dlg) return () => {};
   const mod = esMac() ? '⌘' : 'Ctrl';
   dlg.querySelectorAll('[data-atajo-mod]').forEach(k => { k.textContent = mod; });
   dlg.querySelectorAll('[data-manual]').forEach(a => a.setAttribute('href', MANUAL_URL));
@@ -41,4 +44,5 @@ export const montarAyuda = ({ abrirTutorial }) => {
     abrir();
   });
   document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
+  return abrir;
 };

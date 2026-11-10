@@ -92,7 +92,7 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 - **Estadística:** tres preguntas comerciales sobre toda la cartera, más **Rendimiento**.
 - **Reportes:** reportes armados con lo que hay en la base, para copiar o imprimir.
 - **Más:** el menú con **Seguimiento de despacho**, **Ajustes y fórmulas**, las preferencias (**Tema**, **Efectos de
-  sonido**, **Tutorial guiado**, **Entrada al abrir**) y **Tu sesión** (**Cambiar mi contraseña**, **Salir**). Los
+  sonido**, **Tutorial guiado**, **Atajos y ayuda**, **Entrada al abrir**) y **Tu sesión** (**Cambiar mi contraseña**, **Salir**). Los
   admins ven además **Auditoría**, **Eficiencia** y la migración desde la versión sin login.
 
 En el computador, el botón **Ocultar el menú** (arriba) pliega la barra lateral a una franja de íconos.
@@ -101,9 +101,9 @@ En el computador, el botón **Ocultar el menú** (arriba) pliega la barra latera
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
 flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 
-**El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador) o la tecla **?** abre la lista de atajos,
-el enlace a este manual (**Manual del Radar**, solo para quien tiene acceso al repositorio) y el botón **Ver el
-tutorial guiado**.
+**El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador), la tecla **?** o **Más → Atajos y ayuda**
+(la forma de abrirlo en el celular) abre la lista de atajos,
+el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**.
 
 | Atajo | Qué hace |
 |---|---|
@@ -216,7 +216,9 @@ tarifas. Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario
 en vivo (o con **Actualizar**). Cuando confirma, dice "El cliente confirmó la selección" y la propuesta queda
 **Aprobada por el cliente**.
 
-**Cuánto dura y cómo cortarlo:** el enlace vence a los 30 días. Para cortarlo antes, ver capítulo 10.
+**Cuánto dura y cómo cortarlo:** el enlace vence a los 30 días. Para cortarlo antes, ver capítulo 10. Si la
+propuesta queda **Descartada**, su enlace deja de mostrar la selección: el cliente ve "Esta selección ya no está
+disponible" y ya no puede responder ni confirmar.
 
 ## 7. Crear una campaña
 
@@ -285,7 +287,8 @@ contarlas dos veces); una nota bajo las cifras lo dice.
 
 **Editar una campaña:** **Editar campaña** reabre el brief (nombre, cliente, plataformas, formatos, fechas, keywords,
 qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden editar las campañas **armadas en el
-Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar. **Agregar creadores**
+Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar (la vista lo dice:
+"Viene del export de Lefty: se actualiza al importar."). **Agregar creadores**
 abre la búsqueda para sumar invitados a la campaña.
 
 **Archivar:** **Archivar → Archivar** (pide confirmación). La campaña deja de salir en el Home, las alertas, el

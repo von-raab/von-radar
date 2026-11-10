@@ -154,6 +154,8 @@
     <button class="mit fila" id="bTema"><b>Tema</b><span class="val" id="temaVal">Automático</span></button>
     <button class="mit fila" id="bSon" aria-pressed="false"><b>Efectos de sonido</b><span class="val" id="sonVal">Apagados</span></button>
     <button class="mit fila" id="bTutM"><b>Tutorial guiado</b><span class="val">Kal.AI te muestra</span></button>
+    <!-- Solo en B (S75): la ayuda también desde acá; en el celular #bAyuda no se ve -->
+    <button class="mit fila" id="bAyudaM" hidden aria-haspopup="dialog" aria-controls="ayuda"><b>Atajos y ayuda</b><span class="val">y el manual</span></button>
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>
@@ -854,8 +856,7 @@
     </dl>
     <p class="ay-nota">Las teclas / y ? no hacen nada mientras escribes en un campo.</p>
     <div class="ay-pie">
-      <a class="ay-manual" data-manual href="https://github.com/von-raab/von-radar/blob/main/docs/manual-del-radar.md"
-        target="_blank" rel="noopener">Manual del Radar <span aria-hidden="true">↗</span></a>
+      <a class="ay-manual" data-manual href="/manual.html" target="_blank" rel="noopener">Manual del Radar <span aria-hidden="true">↗</span></a>
       <button type="button" class="pbtn sec" id="ayudaTutorial">Ver el tutorial guiado</button>
     </div>
   </div>

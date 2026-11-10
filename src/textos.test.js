@@ -1,6 +1,7 @@
 // S66 (U3, U22): los textos de la pantalla no pueden contradecir cómo funciona el Radar. Desde S19/S20 el trabajo se
 // guarda en la base del equipo (Supabase) y lo ve todo el equipo: nada de "se guarda en este navegador", "cuando exista
-// login" ni "cuando haya backend". Se revisa el HTML y el JS de las vistas y de ui/, sin los comentarios de código.
+// login" ni "cuando haya backend". Se revisa el HTML y el JS de las vistas y de ui/ (desde S75 también la entrada, las
+// páginas públicas y datos/), sin los comentarios de código.
 import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +10,8 @@ const raiz = join(import.meta.dirname, '..');
 const deCarpeta = c => readdirSync(join(raiz, c))
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));
-const ARCHIVOS = ['index.html', 'src/main.js', ...deCarpeta('src/vistas'), ...deCarpeta('src/ui')];
+const ARCHIVOS = ['index.html', 'publico.html', 'src/main.js', 'src/arranque.js', ...deCarpeta('src/vistas'),
+  ...deCarpeta('src/ui'), ...deCarpeta('src/publico'), ...deCarpeta('src/datos'), ...deCarpeta('src/datos/fuentes')];
 
 // Sin comentarios (/* */, // al comienzo o después de un espacio, <!-- -->) y con los espacios juntados: una frase
 // partida en dos líneas de un template string se lee entera.
@@ -53,5 +55,16 @@ describe('Eficiencia: el panel de errores dice qué hacer (U19)', () => {
     const html = readFileSync(join(raiz, 'index.html'), 'utf8').replace(/\s+/g, ' ');
     const bloque = html.match(/<h4>Errores de la app<\/h4>.*?<div id="efErrores">/)[0];
     expect(bloque).toContain('Si un error se repite, copia la fila y mándala a quien dé soporte.');
+  });
+});
+
+// S75: también los mensajes que ve la persona fuera de las vistas: la entrada, las páginas públicas y la capa de datos.
+describe('qué archivos se revisan', () => {
+  test('la entrada, src/publico/ y src/datos/ también', () => {
+    expect(ARCHIVOS).toContain('src/arranque.js');
+    expect(ARCHIVOS).toContain('publico.html');
+    expect(ARCHIVOS).toContain(join('src/publico', 'main.js'));
+    expect(ARCHIVOS).toContain(join('src/datos', 'cargar.js'));
+    expect(ARCHIVOS).toContain(join('src/datos', 'trabajo.js'));
   });
 });

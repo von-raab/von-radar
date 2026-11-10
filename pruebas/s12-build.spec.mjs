@@ -15,8 +15,12 @@ const archivosDe = (dir) => readdirSync(path.join(RAIZ, dir), { recursive: true 
 
 test('npm run build deja index.html, sus assets locales y robots.txt al lado', () => {
   const raiz = readdirSync(path.join(RAIZ, 'dist')).sort();
-  // S53: publico.html es la entrada de las páginas públicas (/p/<tipo>/<token>)
-  expect(raiz).toEqual(['assets', 'index.html', 'publico.html', 'robots.txt']);
+  // S53: publico.html es la entrada de las páginas públicas (/p/<tipo>/<token>); S75: manual.html, el manual (sin scripts)
+  expect(raiz).toEqual(['assets', 'index.html', 'manual.html', 'publico.html', 'robots.txt']);
+  const manual = leer('dist', 'manual.html');
+  expect(manual).not.toMatch(/<script/);
+  expect([...manual.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1])
+    .filter((h) => !h.startsWith('/assets/') && !h.startsWith('https://fonts.googleapis.com/'))).toEqual([]);
   for (const pagina of ['index.html', 'publico.html']) {
     const html = leer('dist', pagina);
     // scripts y hojas de estilo: solo los de /assets/ (y las fuentes de Google)

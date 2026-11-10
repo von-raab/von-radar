@@ -11,7 +11,7 @@ import { abrirRadar, enRadar } from './radar.mjs';
 const enB = page => page.addInitScript(() => {
   if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0');
 });
-const MANUAL = 'https://github.com/von-raab/von-radar/blob/main/docs/manual-del-radar.md';
+const MANUAL = '/manual.html';   // S75: el manual dentro del Radar
 
 test('66.1 · B: el tutorial recorre sus pasos de B y al cerrar devuelve el foco', async ({ page }) => {
   await enB(page);

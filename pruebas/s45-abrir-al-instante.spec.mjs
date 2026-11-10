@@ -48,7 +48,7 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   // la copia queda guardada, del usuario que entró y sin ningún dato de contacto
   await expect.poll(() => copiaLocal(page).then(c => c?.filas.personas || 0)).toBeGreaterThan(0);
   const copia = await copiaLocal(page);
-  expect(copia.esquema).toBe(1);
+  expect(copia.esquema).toBe(2);   // S75: ESQUEMA_COPIA 2 (con archivada_en)
   expect(copia.user_id).toBe(idDe('equipo'));
   expect(copia.filas.contactos).toBe(0);
   expect(copia.filas.despachos).toBe(0);
