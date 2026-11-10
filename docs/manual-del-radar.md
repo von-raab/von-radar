@@ -327,20 +327,29 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
 
 | Enlace | Se crea en | Quién lo abre | Cuánto dura |
 |---|---|---|---|
-| Lista para el cliente | Scouting → **Compartir con el cliente** | El cliente | 30 días |
+| Lista para el cliente | Scouting → **Compartir con el cliente** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90) |
 | Formulario de campaña | Campaña → columna **Formulario** → **Enviar formulario** | El creador | Hasta el fin de la campaña (máximo 90 días), 3 envíos |
-| Reporte de campaña | Reporte final → **Compartir reporte** | El cliente | 30 días |
+| Reporte de campaña | Reporte final → **Compartir reporte** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90), 200 visitas |
 
 **Reglas que valen para los tres:**
 
 - El enlace se muestra **una sola vez**, al crearlo. Cópialo en ese momento. Si se pierde, **Crear otro**.
+- En la lista y el reporte, junto a **Crear enlace** está **Vence en**: elige 7, 14, 30 o 90 días antes de crearlo
+  (viene marcado 14). Mientras más corto, menos tiempo sirve si llega a quien no corresponde.
 - Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Venció", "Ya se usó" o
   "Desactivado".
+- Si a un enlace activo le quedan menos de 3 días, dice **Vence pronto** con el botón **Renovar**: crea uno nuevo
+  (que se muestra una vez, para copiarlo y mandarlo) y desactiva el anterior.
 - **Revocar** (dos toques: **Revocar** y después **Sí, desactivar el enlace**) lo corta al instante: quien lo tenga
   ya no podrá abrirlo. **No se puede deshacer**: si hace falta, se crea otro. Solo quien lo creó o un admin puede
   revocarlo.
 - Si alguien abre un enlace que ya no sirve, ve "Este enlace venció", "Enlace no válido" o "Este enlace ya se usó",
   con la indicación de pedirle uno nuevo a su contacto en Von Raab.
+
+- Las visitas del reporte se cuentan una vez cada 30 segundos: recargar la página no gasta visitas. Con 200
+  visitas se agota y hay que crear otro.
+- En la lista, si alguien marca más de 60 respuestas en un minuto, la tarjeta dice "Vas muy rápido: espera un
+  momento" y no guarda ese toque. Basta esperar unos segundos y tocar **Reintentar**.
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 
