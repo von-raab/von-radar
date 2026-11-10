@@ -205,7 +205,7 @@ test('54.2 · un enlace revocado no deja responder; por la API, persona ajena re
     expect(Object.keys(await ok.json()).sort()).toEqual(['comentario', 'decision', 'persona_id', 'updated_at']);
     // lo que devuelve la lista no trae contacto ni tarifa
     const lista = await (await rpc('lista_publica', { p_token: otro })).json();
-    expect(Object.keys(lista).sort()).toEqual(['confirmada_en', 'creadores', 'fecha', 'nombre']);
+    expect(Object.keys(lista).sort()).toEqual(['confirmada_en', 'creadores', 'disponible', 'fecha', 'nombre']);   // S75: disponible
     expect(Object.keys(lista.creadores[0]).sort()).toEqual(
       ['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario']);
     expect(JSON.stringify(lista)).not.toMatch(/FICTICIO-|@example\.com|Calle Ficticia|tarifa|rut|telefono/i);
