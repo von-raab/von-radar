@@ -4,6 +4,7 @@
 //
 // Una lectura de la base que falla lanza (el manejador responde 500 sin detalles); lo que cambia algo devuelve
 // {error} para que el manejador decida el mensaje.
+import { aalDelToken } from './reglas.js';
 
 const COLUMNAS = 'email, rol, nombre, user_id, created_at';
 
@@ -15,23 +16,52 @@ const leer = async (consulta) => {
 
 /** @param {any} admin cliente de supabase-js con la clave secreta, sin sesión persistida */
 export const crearRepo = (admin) => ({
+  // S76: Auth valida el token (firma, vencimiento, sesión viva); recién entonces se lee su aal (aal2 = con código).
   usuarioDeToken: async (token) => {
     const { data, error } = await admin.auth.getUser(token);
-    return error ? null : (data?.user || null);
+    if (error || !data?.user) return null;
+    return { ...data.user, aal: aalDelToken(token) };
+  },
+  // S76: "Exigir código a los admins" (config_equipo). Si no se puede leer, se exige: nunca se abre por un error.
+  exigirCodigo: async () => {
+    const { data, error } = await admin.from('config_equipo').select('exigir_codigo_admins').eq('id', true).maybeSingle();
+    if (error || !data) return true;
+    return data.exigir_codigo_admins !== false;
   },
   miembroPorUserId: (id) => leer(admin.from('miembros').select(COLUMNAS).eq('user_id', id).maybeSingle()),
   miembroPorEmail: (email) => leer(admin.from('miembros').select(COLUMNAS).eq('email', email).maybeSingle()),
   listarMiembros: () => leer(admin.from('miembros').select(COLUMNAS).order('email')),
-  ultimosAccesos: async () => {
-    const accesos = new Map();
+  // Por cuenta de Auth: el último acceso y (S76) si tiene un código de verificación activo (un factor verificado).
+  datosDeCuentas: async () => {
+    const cuentas = new Map();
     for (let page = 1; page <= 50; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) throw new Error('lectura de cuentas');
       const users = data?.users || [];
-      for (const u of users) accesos.set(u.id, u.last_sign_in_at || null);
+      for (const u of users) cuentas.set(u.id, { ultimo: u.last_sign_in_at || null,
+        codigo: (u.factors || []).some(f => f.status === 'verified') });
       if (users.length < 1000) break;
     }
-    return accesos;
+    return cuentas;
+  },
+  // S76: borra todos los factores (códigos) de la cuenta con la API admin de MFA. Si alguno estaba verificado, Auth
+  // cierra todas sus sesiones. Devuelve {n} (cuántos verificados borró) o {error}.
+  quitarFactores: async (userId) => {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+    if (error) return { error: { code: error.code, status: error.status } };
+    let n = 0;
+    for (const f of data?.factors || []) {
+      const r = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+      if (r.error) return { error: { code: r.error.code, status: r.error.status } };
+      if (f.status === 'verified') n++;
+    }
+    return { n };
+  },
+  // S76: la fila de Auditoría de una acción de admin (la clave secreta salta la RLS de actividad, que a los demás no
+  // les deja escribir tipos admin_*).
+  registrar: async (userId, tipo, detalle) => {
+    const { error } = await admin.from('actividad').insert({ user_id: userId, tipo, detalle });
+    return error ? { error: { code: error.code } } : {};
   },
   contarAdmins: async () => {
     const { count, error } = await admin.from('miembros').select('email', { count: 'exact', head: true }).eq('rol', 'admin');

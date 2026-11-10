@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import { emailDeUsuario as emailDelLogin } from '../../../src/calculo/usuario.js';
 import { CLAVE_MINIMA, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre,
-  origenPermitido, cabecerasCors, origenesDeEntorno } from './reglas.js';
+  origenPermitido, cabecerasCors, origenesDeEntorno, aalDelToken, TIPOS_REGISTRO } from './reglas.js';
 
 describe('emailDeUsuario', () => {
   test('sin @ agrega @vonraab.com, en minúsculas y sin espacios', () => {
@@ -100,5 +100,35 @@ describe('CORS', () => {
     expect(cabecerasCors('https://von-radar.vercel.app')['Access-Control-Allow-Origin']).toBe('https://von-radar.vercel.app');
     expect(cabecerasCors('https://evil.example.com')['Access-Control-Allow-Origin']).toBeUndefined();
     expect(cabecerasCors('https://von-radar.vercel.app')['Access-Control-Allow-Headers']).toMatch(/authorization/);
+  });
+});
+
+// S76: el nivel de la sesión (aal1 = solo la clave, aal2 = clave + código) sale del JWT que la función ya validó con
+// Auth (getUser). Se lee el payload sin volver a verificar la firma: getUser ya lo hizo.
+const jwt = (payload) => ['e30', Buffer.from(JSON.stringify(payload)).toString('base64url'), 'firma'].join('.');
+
+describe('aalDelToken (S76)', () => {
+  test('lee el aal del payload del JWT', () => {
+    expect(aalDelToken(jwt({ sub: 'x', aal: 'aal2' }))).toBe('aal2');
+    expect(aalDelToken(jwt({ sub: 'x', aal: 'aal1' }))).toBe('aal1');
+  });
+  test('sin aal, o un token que no es JWT, da aal1 (nunca más de lo que se probó)', () => {
+    expect(aalDelToken(jwt({ sub: 'x' }))).toBe('aal1');
+    expect(aalDelToken('no-es-un-jwt')).toBe('aal1');
+    expect(aalDelToken('a.%%%.c')).toBe('aal1');
+    expect(aalDelToken(jwt({ aal: 'aal3' }))).toBe('aal1');
+    expect(aalDelToken('')).toBe('aal1');
+  });
+  test('acepta base64url con caracteres - y _ y sin relleno', () => {
+    const t = jwt({ aal: 'aal2', nombre: '???>>>' });
+    expect(t.split('.')[1]).toMatch(/[-_]/);
+    expect(aalDelToken(t)).toBe('aal2');
+  });
+});
+
+describe('TIPOS_REGISTRO (S76)', () => {
+  test('cada acción que cambia algo deja su tipo admin_*; listar no', () => {
+    expect(TIPOS_REGISTRO).toEqual({ crear: 'admin_crear', cambiar_clave: 'admin_cambiar_clave',
+      cambiar_rol: 'admin_cambiar_rol', eliminar: 'admin_eliminar', quitar_factor: 'admin_quitar_factor' });
   });
 });
