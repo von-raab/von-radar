@@ -9,10 +9,13 @@ export const MANUAL_URL = 'https://github.com/von-raab/von-radar/blob/main/docs/
 const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const escribiendo = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
 
-/** @param {{abrirTutorial: () => unknown}} o qué hace "Ver el tutorial guiado" (main.js abre Kal.AI en recorrido) */
+/**
+ * @param {{abrirTutorial: () => unknown}} o qué hace "Ver el tutorial guiado" (main.js abre Kal.AI en recorrido)
+ * @returns {() => void} abre la ayuda (en B); la usa "Atajos y ayuda" del menú Más (S75)
+ */
 export const montarAyuda = ({ abrirTutorial }) => {
   const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('ayuda'));
-  if (!dlg) return;
+  if (!dlg) return () => {};
   const mod = esMac() ? '⌘' : 'Ctrl';
   dlg.querySelectorAll('[data-atajo-mod]').forEach(k => { k.textContent = mod; });
   dlg.querySelectorAll('[data-manual]').forEach(a => a.setAttribute('href', MANUAL_URL));
@@ -41,4 +44,5 @@ export const montarAyuda = ({ abrirTutorial }) => {
     abrir();
   });
   document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
+  return abrir;
 };

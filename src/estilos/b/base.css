@@ -458,6 +458,8 @@
   :root[data-diseno="b"] .bayuda{width:34px;padding:0}
   :root[data-diseno="b"] .bayuda .lbl{display:none}
 }
+/* S75: "Atajos y ayuda" también en el menú Más (en el celular es la única entrada) */
+:root[data-diseno="b"] .menuw #bAyudaM[hidden]{display:flex!important}
 /* en el celular no hay teclado: sin atajos que mostrar, el botón no ocupa la barra */
 @media (max-width:700px){
   :root[data-diseno="b"] .bayuda[hidden]{display:none!important}

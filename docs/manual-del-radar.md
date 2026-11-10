@@ -92,7 +92,7 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 - **Estadística:** tres preguntas comerciales sobre toda la cartera, más **Rendimiento**.
 - **Reportes:** reportes armados con lo que hay en la base, para copiar o imprimir.
 - **Más:** el menú con **Seguimiento de despacho**, **Ajustes y fórmulas**, las preferencias (**Tema**, **Efectos de
-  sonido**, **Tutorial guiado**, **Entrada al abrir**) y **Tu sesión** (**Cambiar mi contraseña**, **Salir**). Los
+  sonido**, **Tutorial guiado**, **Atajos y ayuda**, **Entrada al abrir**) y **Tu sesión** (**Cambiar mi contraseña**, **Salir**). Los
   admins ven además **Auditoría**, **Eficiencia** y la migración desde la versión sin login.
 
 En el computador, el botón **Ocultar el menú** (arriba) pliega la barra lateral a una franja de íconos.
@@ -101,7 +101,8 @@ En el computador, el botón **Ocultar el menú** (arriba) pliega la barra latera
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
 flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 
-**El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador) o la tecla **?** abre la lista de atajos,
+**El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador), la tecla **?** o **Más → Atajos y ayuda**
+(la forma de abrirlo en el celular) abre la lista de atajos,
 el enlace a este manual (**Manual del Radar**, solo para quien tiene acceso al repositorio) y el botón **Ver el
 tutorial guiado**.
 

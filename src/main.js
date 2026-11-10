@@ -354,7 +354,9 @@ $('bTut').querySelector('.pt').style.backgroundImage = `url("${KAL_CARA}")`;
 $('bTut').querySelector('.pt').style.backgroundPosition = '50% 46%';
 $('bTut').querySelector('.pt').style.backgroundSize = '100%';
 $('bTutM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirKal('recorrido'); };
-montarAyuda({ abrirTutorial: () => abrirKal('recorrido') });   // S66: el "?" de B, con su "Ver el tutorial guiado"
+const abrirAyuda = montarAyuda({ abrirTutorial: () => abrirKal('recorrido') });   // S66: el "?" de B, con su "Ver el tutorial guiado"
+// S75: y desde el menú Más (en el celular, la única forma de abrirla)
+$('bAyudaM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirAyuda(); };
 $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); };
 $('bIntroModo').onclick = e => {
   e.stopPropagation();

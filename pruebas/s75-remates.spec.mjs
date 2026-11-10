@@ -3,6 +3,7 @@
 //   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas en B (A no cambia).
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
+//   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
@@ -58,5 +59,34 @@ test('75.4 · si el aparato no tiene red, la carga dice "Revisa tu conexión"', 
   await expect(page.locator('#accReintentar')).toBeVisible({ timeout: 14000 });
   await expect(page.locator('#accCargaSub')).toContainText('Revisa tu conexión');
   await expect(page.locator('#accCargaSub')).not.toContainText('no está respondiendo');
+  expect(errores).toEqual([]);
+});
+
+test.describe('75.5 · en el celular (390 px, táctil)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('B: "Atajos y ayuda" y el tutorial están en el menú Más', async ({ page }) => {
+    await enB(page);
+    const errores = await abrirRadar(page);
+    await expect(page.locator('#bAyuda')).toBeHidden();
+    await page.tap('#navMas');
+    await expect(page.locator('#bAyudaM')).toBeVisible();
+    await expect(page.locator('#bTutM')).toBeVisible();
+    await page.tap('#bAyudaM');
+    await expect(page.locator('#ayuda')).toBeVisible();
+    await expect(page.locator('#menuMas')).not.toHaveClass(/\bon\b/);
+    await expect(page.locator('#ayuda [data-manual]')).toBeVisible();
+    await page.tap('#ayudaTutorial');
+    await expect(page.locator('#ayuda')).toBeHidden();
+    await expect(page.locator('#tutw.on #tutCard .eyebrow')).toHaveText(/^Paso 1 de \d$/);
+    expect(errores).toEqual([]);
+  });
+});
+
+test('75.5 · A: el menú Más no trae "Atajos y ayuda"', async ({ page }) => {
+  const errores = await abrirRadar(page);
+  await page.click('#navMas');
+  await expect(page.locator('#bTutM')).toBeVisible();
+  await expect(page.locator('#bAyudaM')).toBeHidden();
   expect(errores).toEqual([]);
 });
