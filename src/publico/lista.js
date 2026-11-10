@@ -26,6 +26,9 @@ const ESPERA_COMENTARIO = 700;
  *   tramo: string|null, audiencia: any, porque: string|null, decision: string|null, comentario: string|null}} Creador
  */
 
+/** S77: lo que dice la tarjeta si la base frena las respuestas (más de 60 por minuto en este enlace). */
+export const VAS_MUY_RAPIDO = 'Vas muy rápido: espera un momento';
+
 /** S75: lo que dice la página si el equipo descartó la propuesta. */
 export const NO_DISPONIBLE = 'Esta selección ya no está disponible. Si la necesitas, pídesela a tu contacto en Von Raab.';
 
@@ -61,7 +64,7 @@ export const pintar = async (el, { token }) => {
   }
 
   const creadores = lista.creadores || [];
-  /** @type {Map<string, {estado: ''|'guardando'|'guardado'|'error', cadena: Promise<unknown>, reloj: any}>} */
+  /** @type {Map<string, {estado: ''|'guardando'|'guardado'|'error'|'rapido', cadena: Promise<unknown>, reloj: any}>} */
   const guardado = new Map(creadores.map(c => [c.id, { estado: '', cadena: Promise.resolve(), reloj: null }]));
   let cerrado = !!lista.confirmada_en;   // confirmada o enlace inactivo: ya no se cambia nada
   let confirmando = false;
@@ -127,6 +130,7 @@ export const pintar = async (el, { token }) => {
     s.innerHTML = g.estado === 'guardando' ? 'Guardando…'
       : g.estado === 'guardado' ? 'Guardado'
       : g.estado === 'error' ? 'No se guardó · <button type="button" class="pl-link" data-pl="reintentar">Reintentar</button>'
+      : g.estado === 'rapido' ? `${VAS_MUY_RAPIDO} · <button type="button" class="pl-link" data-pl="reintentar">Reintentar</button>`
       : '';
   };
 
@@ -168,9 +172,10 @@ export const pintar = async (el, { token }) => {
         });
         g.estado = 'guardado';
         if (r && typeof r === 'object') { c.decision = r.decision ?? c.decision; }
-      } catch {
-        g.estado = 'error';
-        void revisarEnlace();
+      } catch (e) {
+        // S77: la base frena más de 60 respuestas por minuto: el enlace sigue sirviendo, solo hay que esperar
+        if (/** @type {any} */ (e)?.codigo === 'demasiadas_respuestas') g.estado = 'rapido';
+        else { g.estado = 'error'; void revisarEnlace(); }
       }
       pintarEstado(id);
     });

@@ -86,7 +86,7 @@
 .pl-estado{margin:-6px 0 0;min-height:20px;font-size:13px;color:var(--p-muted)}
 .pl-estado[data-estado="guardado"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;
   border-radius:50%;background:var(--pl-si-ink);vertical-align:1px}
-.pl-estado[data-estado="error"]{color:var(--pl-error)}
+.pl-estado[data-estado="error"],.pl-estado[data-estado="rapido"]{color:var(--pl-error)}
 .pl-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 
 /* ---------- confirmar ---------- */

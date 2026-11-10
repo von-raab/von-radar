@@ -6,6 +6,7 @@
 // otra clave de almacenamiento: solo la publishable key, que habla como `anon`. anon no lee ninguna tabla; solo
 // ejecuta las RPC públicas (security definer), que validan el token.
 import { createClient } from '@supabase/supabase-js';
+import { codigoError } from '../calculo/enlaces.js';
 
 const URL_SUPABASE = import.meta.env.VITE_SUPABASE_URL || '';
 const CLAVE_PUBLICA = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
@@ -23,12 +24,13 @@ export const supabasePublico = URL_SUPABASE && CLAVE_PUBLICA
   : null;
 
 /**
- * Llama a una RPC pública y devuelve sus datos; lanza si falla (red o base), sin el mensaje técnico.
+ * Llama a una RPC pública y devuelve sus datos; lanza si falla (red o base), sin el mensaje técnico. Si la RPC lanzó
+ * uno de sus códigos (S77: 'demasiadas_respuestas', 'lista_no_disponible'…), el error lo trae en `codigo`.
  * @param {string} nombre @param {Record<string, unknown>} args
  */
 export const rpcPublica = async (nombre, args) => {
   if (!supabasePublico) throw new Error('sin configuración');
   const { data, error } = await supabasePublico.rpc(nombre, args);
-  if (error) throw new Error('la base no respondió');
+  if (error) throw Object.assign(new Error('la base no respondió'), { codigo: codigoError(error) });
   return data;
 };
