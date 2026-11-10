@@ -1,9 +1,11 @@
 // S75 · Remates de la verificación del 2026-11-10 (docs/slices/S75-remates-de-la-verificacion.md).
 //
 //   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas en B (A no cambia).
+//   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
+//     respondiendo…" (ese caso lo prueba s18-login-datos).
 // Todo sintético: lo que se crea lleva un nombre único por corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
@@ -38,5 +40,23 @@ test('75.3 · en A, los KPI siguen contando todas (A no cambia)', async ({ page 
   const errores = await abrirRadar(page);
   const { antes, despues } = await kpisAntesYDespues(page);
   expect(despues).toEqual(antes.map(n => n + 1));
+  expect(errores).toEqual([]);
+});
+
+test('75.4 · si el aparato no tiene red, la carga dice "Revisa tu conexión"', async ({ page }) => {
+  const errores = [];
+  await ponerSesion(page);
+  await bloquearRedExterna(page, errores);
+  page.on('pageerror', (err) => errores.push(String(err)));
+  await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
+  // el aparato se queda sin red justo cuando se piden los contactos
+  await page.route('**/rest/v1/contactos*', async (route) => {
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
+    return route.abort('internetdisconnected');
+  });
+  await page.goto('/');
+  await expect(page.locator('#accReintentar')).toBeVisible({ timeout: 14000 });
+  await expect(page.locator('#accCargaSub')).toContainText('Revisa tu conexión');
+  await expect(page.locator('#accCargaSub')).not.toContainText('no está respondiendo');
   expect(errores).toEqual([]);
 });
