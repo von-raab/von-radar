@@ -26,6 +26,20 @@ export const CLAVE_SESION = 'radar-sesion';
 const conKeepalive = (url, opciones) => fetch(url,
   /\/rest\/v1\/(actividad|errores_cliente)(\?|$)/.test(String(url)) ? { ...opciones, keepalive: true } : opciones);
 
+/**
+ * S76: un cliente aparte, sin persistencia ni renovación, para verificar la clave actual en "Cambiar mi contraseña"
+ * (datos/sesion.js, cambiarMiClave). Si esa verificación (un signInWithPassword) se hiciera en `supabase`, supabase-js
+ * guardaría la sesión nueva (aal1, solo la clave) en lugar de la que está en uso, y a quien tiene código Auth le
+ * rechazaría el cambio (insufficient_aal) y la pestaña perdería lo de admin hasta volver a entrar. Otra storageKey:
+ * no comparte el candado ni el canal entre pestañas con la sesión del Radar. Null sin configuración.
+ * @returns {import('@supabase/supabase-js').SupabaseClient | null}
+ */
+export const clienteDesechable = () => configurado
+  ? createClient(URL_SUPABASE, CLAVE_PUBLICA, {
+    auth: { storageKey: `${CLAVE_SESION}-verificacion`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+  : null;
+
 /** El cliente, o null si el build no trae la configuración. */
 export const supabase = configurado
   ? createClient(URL_SUPABASE, CLAVE_PUBLICA, {

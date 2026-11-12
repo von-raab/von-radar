@@ -10,7 +10,9 @@
 //   3. La próxima vez, después de la clave se le pide el código.
 //   4. Nadie se queda afuera: otro admin (aal2) le quita el código a quien perdió el teléfono (quitar_factor), lo que
 //      cierra sus sesiones; el propio no se quita.
-//   5. El interruptor "Exigir código a los admins" lo apaga un admin con código; un admin aal1 no puede apagarlo.
+//   5. Un admin con código cambia su propia contraseña (Más → Cambiar mi contraseña) y sigue en aal2: la clave actual
+//      se verifica en un cliente aparte, no en la sesión de la pestaña.
+//   6. El interruptor "Exigir código a los admins" lo apaga un admin con código; un admin aal1 no puede apagarlo.
 //
 // Cuentas sintéticas (e2e.s76.*). El código lo calcula el test con la clave que muestra la pantalla (scripts/totp.js).
 import { test, expect } from '@playwright/test';
@@ -161,6 +163,48 @@ test('nadie se queda afuera: otro admin con código le quita el suyo a quien per
   // y quedó en Auditoría a nombre de quien lo hizo
   const filas = (await api(`actividad?select=tipo,detalle&tipo=eq.admin_quitar_factor&order=id.desc&limit=5`, tokenAal2)).filas;
   expect(filas.some(f => f.detalle?.usuario === otro.usuario)).toBe(true);
+});
+
+test('un admin con código cambia su propia contraseña y sigue en aal2 (sin perder lo de admin)', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errores = await entrarPorPantalla(page, admin.usuario);
+  await expect(page.locator('#accCodigo')).toBeVisible();
+  usado = await codigoNuevo(secreto, usado);
+  await page.fill('#accCodigoIn', usado);
+  await page.click('#accCodigoBtn');
+  await page.waitForSelector('#hKpis .hk');
+  const antes = await sesionDeLaPagina(page);
+  expect(aalDe(antes.access_token)).toBe('aal2');
+
+  await page.click('#navMas');
+  await page.click('#bClave');
+  await expect(page.locator('#dClave')).toBeVisible();
+  // la actual equivocada: nada cambia y la sesión de la pestaña sigue siendo la misma (aal2)
+  await page.fill('#mcActual', 'equivocada-1');
+  await page.fill('#mcNueva', 'clave-s76-nueva');
+  await page.click('#mcGuardar');
+  await expect(page.locator('#mcMsg')).toHaveText('La contraseña actual no es esa.');
+  expect((await sesionDeLaPagina(page)).access_token).toBe(antes.access_token);
+  // bien: cambia, y la sesión en uso sigue en aal2 (sin signInWithPassword en la pestaña: Auth la habría bajado a aal1)
+  await page.fill('#mcActual', CLAVE_PRUEBA);
+  await page.fill('#mcNueva', 'clave-s76-nueva');
+  await page.click('#mcGuardar');
+  await expect(page.locator('#mcMsg')).toHaveText('Listo: tu contraseña cambió. La próxima vez entra con la nueva.');
+  const despues = await sesionDeLaPagina(page);
+  expect(aalDe(despues.access_token)).toBe('aal2');
+  expect((await funcion(despues.access_token, { accion: 'listar' })).status).toBe(200);
+  // y la vuelve a dejar como estaba, para los tests que siguen
+  await page.fill('#mcActual', 'clave-s76-nueva');
+  await page.fill('#mcNueva', CLAVE_PRUEBA);
+  await page.click('#mcGuardar');
+  await expect(page.locator('#mcMsg')).toHaveText('Listo: tu contraseña cambió. La próxima vez entra con la nueva.');
+  await page.click('#mcCerrar');
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  tokenAal2 = (await sesionDeLaPagina(page)).access_token;
+  expect(aalDe(tokenAal2)).toBe('aal2');
+  // Auth anota en la consola el 400 de la clave actual equivocada: es el esperado
+  expect(errores.filter((e) => !/status of 400/.test(e))).toEqual([]);
 });
 
 test('Ajustes → Seguridad: un admin con código apaga la exigencia y cambia las horas de inactividad', async ({ page }) => {
