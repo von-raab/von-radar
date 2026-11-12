@@ -92,6 +92,13 @@ jobs:
                      and (.conclusion | IN("success", "skipped", "neutral"))))
               ' --argjson checks "$checks" <<<'null' >/dev/null; then
               echo "  la CI no está toda en verde (o falta un check requerido): no se mergea todavía."
+              # S78: una CI que corrió con el ci.yml de antes no tiene `secretos`, y un Re-run tampoco lo agrega
+              # (reusa el mismo commit): hace falta un push nuevo (por ejemplo un merge de main) en el PR.
+              faltan="$(jq -rn --argjson checks "$checks" \
+                '["ci", "datos-personales", "secretos"] - ($checks | map(.name)) | join(", ")')"
+              if [ -n "$faltan" ]; then
+                echo "  faltan checks exigidos en este commit: $faltan. Si la CI corrió antes de que existieran, hace falta un push nuevo al PR (un Re-run no los agrega)."
+              fi
               continue
             fi
 

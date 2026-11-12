@@ -1,7 +1,10 @@
 # S78 · Configuración del detector de claves (job `secretos` de ci.yml). Suma a las reglas por defecto de gitleaks
-# tres propias: las claves nuevas de Supabase (sb_secret_ y sb_publishable_ con el largo real) y las URLs de Postgres
-# con contraseña. Los tests de scripts/workflows.test.js prueban estas expresiones (usan solo lo que JS y RE2 leen
-# igual). Si un falso positivo bloquea un PR: no lo tapes aquí sin mirar qué es (docs/operacion.md, "Detector de claves").
+# seis propias: las claves nuevas de Supabase (sb_secret_ y sb_publishable_ con el largo real), el token de acceso a la
+# cuenta de Supabase (sbp_), las URLs de Postgres con contraseña, los secretos propios del Radar (RESPALDO_CLAVE,
+# VIGIA_CLAVE, VERCEL_BYPASS y la cabecera x-vercel-protection-bypass, que la regla genérica no ve porque sus nombres no
+# son en inglés) y un JWT pegado en una URL. Los tests de scripts/workflows.test.js prueban estas expresiones, su
+# entropía mínima y sus excepciones (usan solo lo que JS y RE2 leen igual). Si un falso positivo bloquea un PR: no lo
+# tapes aquí sin mirar qué es (docs/operacion.md, "Detector de claves").
 title = "Radar Von-Raab"
 
 [extend]
@@ -20,21 +23,54 @@ regex = '''sb_publishable_[A-Za-z0-9_-]{20,}'''
 keywords = ["sb_publishable_"]
 
 [[rules]]
+id = "supabase-token-de-acceso"
+description = "Token de acceso a la cuenta de Supabase (sbp_, el de `supabase login`): maneja todos los proyectos de la cuenta"
+regex = '''sbp_(?:oauth_)?[a-f0-9]{40}'''
+keywords = ["sbp_"]
+
+[[rules]]
 id = "postgres-url-con-clave"
 description = "URL de Postgres con contraseña (la de la base de producción o la del respaldo)"
 regex = '''postgres(?:ql)?://[^\s:/@]+:[^\s/@]{3,}@[^\s/]+'''
 keywords = ["postgres://", "postgresql://"]
 
-# Ejemplos de la doc y la base local de Supabase (la de siempre de `supabase start`), no claves.
+# Ejemplos de la doc y la base local de Supabase (la de siempre de `supabase start`), no claves. Solo marcadores:
+# [YOUR-PASSWORD] (mayúsculas), <clave>, $VARIABLE o ${variable}, ***. Una contraseña real entre corchetes o que
+# empieza con $ y sigue con minúsculas o dígitos no entra aquí.
 [[rules.allowlists]]
 regexTarget = "match"
 regexes = [
-  ''':\[[^\]]*\]@''',
+  ''':\[[A-Z_-]+\]@''',
   ''':<[^>]*>@''',
-  ''':\$\{?[A-Za-z_][A-Za-z0-9_]*\}?@''',
+  ''':\$(?:[A-Z_][A-Z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})@''',
   ''':\*+@''',
   '''//postgres:postgres@(?:127\.0\.0\.1|localhost)[:/]''',
 ]
+
+# Valor de un secreto propio del Radar escrito tal cual: `NOMBRE=valor`, `NOMBRE: valor`, `export NOMBRE='frase con
+# espacios'` o la cabecera `x-vercel-protection-bypass: valor`. No cuentan `${{ secrets.X }}`, `$VAR`, `${X:-}`, `…`,
+# `<archivo>`, `***` ni valores de menos de 8 caracteres o de poca entropía (nombres de variables, palabras sueltas).
+[[rules]]
+id = "secreto-propio-del-radar"
+description = "RESPALDO_CLAVE, VIGIA_CLAVE, VERCEL_BYPASS o la cabecera x-vercel-protection-bypass con su valor escrito en el repo"
+regex = '''(?:RESPALDO_CLAVE|VIGIA_CLAVE|VERCEL_BYPASS|[Xx]-[Vv]ercel-[Pp]rotection-[Bb]ypass)['"]?[ \t]*[:=][ \t]*(?:'([^'\n]{8,})'|"([^"\n]{8,})"|([^\s'"$`{<*-][^\s'"`]{7,}))'''
+entropy = 3
+keywords = ["respaldo_clave", "vigia_clave", "vercel_bypass", "x-vercel-protection-bypass"]
+
+# La frase equivocada con la que supabase.yml prueba que el respaldo no se abre.
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''^otra-frase$''']
+
+# La regla `jwt` por defecto exige que después del token venga una comilla, un espacio, `;` o el fin de línea: un JWT
+# (clave legacy anon o service_role de Supabase) pegado en una URL (`?apikey=…&select=*`), seguido de `)`, `,` o un
+# punto, se le escapa. Esta regla toma los demás casos; los que la regla por defecto ya cubre, se los deja.
+[[rules]]
+id = "jwt-sin-terminador"
+description = "JWT (clave legacy de Supabase) pegado en una URL o seguido de un signo, donde la regla jwt por defecto no llega"
+regex = '''\b(eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{20,})[^'"\s\x60;A-Za-z0-9_/\\=-]'''
+entropy = 3
+keywords = ["eyj"]
 
 # La clave sintética de los usuarios del seed (pruebas/sesiones.mjs): solo existe en el Supabase local de la CI.
 [[allowlists]]
