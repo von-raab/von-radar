@@ -4,11 +4,15 @@
 -- falla (SQLSTATE VR001) si el cambio deja la tabla sin ningún admin: bajar de rol o borrar al último, también en
 -- un solo UPDATE que baja a varios y entre dos admins que se bajan a la vez (el trigger toma un candado).
 --
--- Todo sintético: crea sus admins y baja los del seed solo dentro de esta transacción.
+-- Todo sintético: crea sus admins y baja los del seed solo dentro de esta transacción. Desde el cierre de H-seg 10
+-- (migración admin_con_cuenta) solo cuenta un admin con cuenta: por eso los de la prueba tienen la suya.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+insert into auth.users (id, email, aud, role) values
+  ('a6400000-0000-4000-8000-000000000001', 'prueba64.admin.a@vonraab.com', 'authenticated', 'authenticated'),
+  ('a6400000-0000-4000-8000-000000000002', 'prueba64.admin.b@vonraab.com', 'authenticated', 'authenticated');
 insert into public.miembros (email, rol) values
   ('prueba64.admin.a@vonraab.com', 'admin'),
   ('prueba64.admin.b@vonraab.com', 'admin'),
