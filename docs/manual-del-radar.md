@@ -338,18 +338,23 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
   (viene marcado 14). Mientras más corto, menos tiempo sirve si llega a quien no corresponde.
 - Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Venció", "Ya se usó" o
   "Desactivado".
-- Si a un enlace activo le quedan menos de 3 días, dice **Vence pronto** con el botón **Renovar**: crea uno nuevo
-  (que se muestra una vez, para copiarlo y mandarlo) y desactiva el anterior.
+- Si a un enlace activo de lista o reporte le quedan menos de 3 días, dice **Vence pronto** con el botón
+  **Renovar**: corre la fecha del mismo enlace con los días marcados en **Vence en** (hasta 90). El link que ya
+  tiene el cliente sigue sirviendo y conserva sus respuestas: no hay que mandar nada de nuevo. Solo quien lo creó o
+  un admin puede renovarlo. El formulario no se renueva: vence con la campaña (si hace falta, se crea otro).
 - **Revocar** (dos toques: **Revocar** y después **Sí, desactivar el enlace**) lo corta al instante: quien lo tenga
   ya no podrá abrirlo. **No se puede deshacer**: si hace falta, se crea otro. Solo quien lo creó o un admin puede
   revocarlo.
-- Si alguien abre un enlace que ya no sirve, ve "Este enlace venció", "Enlace no válido" o "Este enlace ya se usó",
-  con la indicación de pedirle uno nuevo a su contacto en Von Raab.
+- Si alguien abre un enlace que ya no sirve, ve "Este enlace venció", "Enlace no válido", "Este enlace ya se usó"
+  (el formulario) o "Este reporte ya no está disponible" (el reporte con sus 200 visitas gastadas), con la
+  indicación de pedirle uno nuevo a su contacto en Von Raab.
 
 - Las visitas del reporte se cuentan una vez cada 30 segundos: recargar la página no gasta visitas. Con 200
   visitas se agota y hay que crear otro.
 - En la lista, si alguien marca más de 60 respuestas en un minuto, la tarjeta dice "Vas muy rápido: espera un
-  momento" y no guarda ese toque. Basta esperar unos segundos y tocar **Reintentar**.
+  momento" y no guarda ese toque: vuelve a la respuesta que sí estaba guardada. Basta esperar unos segundos y tocar
+  **Reintentar**, que vuelve a mandar lo que se tocó. Mientras quede una tarjeta así (o en "No se guardó"), la
+  selección no se puede confirmar: la página dice "Hay respuestas sin guardar".
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 

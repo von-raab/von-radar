@@ -28,7 +28,7 @@
 
 ## Notas de ejecución
 
-- **Migración** `20261112145825_paginas_publicas_acotadas.sql`: agrega `ultimo_uso`, `respuestas_desde` y
+- **Migraciones** `20261112145825_paginas_publicas_acotadas.sql` y `20261112150107_renovar_enlace.sql`. La primera agrega `ultimo_uso`, `respuestas_desde` y
   `respuestas_en_minuto` a `enlaces_publicos` y reemplaza `private.usar_enlace`, `responder_lista` (desde la versión
   de S75, con el chequeo de descartada) y `crear_enlace_publico` (desde la de S64). Sin grants ni políticas nuevas:
   authenticated tiene grants por columna, así que las columnas nuevas no las lee nadie fuera de la base.
@@ -41,11 +41,31 @@
 - **El reporte con 200 usos lo pone la base** (`coalesce(p_max_usos, 200)` si el tipo es reporte) y también el
   Radar (`pedidoEnlace`). El 14 por defecto vale en la RPC; el default de la columna `expira_en` (30 días) no se tocó
   porque nadie inserta directo desde S64 (y `08_enlaces_publicos` lo prueba así).
-- **Renovar** no pide doble toque: crea primero y revoca después; si revocar falla (no es quien lo creó ni admin), el
-  nuevo queda creado y el aviso lo dice.
+- **Renovar corre la fecha del mismo enlace** (corrección de la revisión del PR). La primera versión creaba un
+  enlace nuevo y revocaba el viejo, y eso rompía dos cosas: las respuestas y la confirmación del cliente van por
+  `enlace_id` (la lista "renovada" le salía vacía y sin confirmar), y en el formulario, que vence con la campaña, el
+  "nuevo" vencía el mismo día y el del creador quedaba desactivado. Ahora la RPC `renovar_enlace(id, dias)`
+  (migración `renovar_enlace`, pgTAP 15, 27 pruebas) mueve `expira_en` del enlace que ya existe, con los días del
+  selector: mismo token, mismas respuestas, nada que reenviar. Solo quien lo creó o un admin (como revocar), solo
+  lista y reporte, no un desactivado; tope de 90 días y nunca más allá de los 366 días desde `created_at` que exige
+  la tabla (si eso ya no da un día más, 22023: hay que crear otro). El formulario no muestra "Vence pronto" ni
+  "Renovar" (`filasEnlaces` mira `tipo`). Si renovar falla, el error se pinta sin recargar: antes `recargar` lo
+  borraba antes de verse.
+- **La lista no confirma con respuestas sin guardar** (corrección de la revisión): una respuesta frenada por
+  `demasiadas_respuestas` quedaba marcada en pantalla, contaba como respondida y la confirmación pasaba sin ella.
+  Ahora la tarjeta vuelve a lo guardado, "Reintentar" vuelve a mandar lo que se tocó y "Sí, confirmar" no llama a
+  `confirmar_lista` mientras haya tarjetas en "Vas muy rápido" o "No se guardó".
+- **Reporte agotado:** `contenidoEstado` recibe el tipo de la ruta; con 200 visitas el reporte dice "Este reporte ya
+  no está disponible · Se abrió el máximo de veces", no el texto del formulario.
+- **Fecha de la migración:** `paginas_publicas_acotadas` pasó de `20261110153825` a `20261112145825` para quedar
+  después de `20261110154349_segundo_factor_admins` (S76, PR #94): si S76 se aplica primero, `db push` se negaba a
+  insertar una migración anterior a la última aplicada. Las dos migraciones de S77 se aplican con `db push`
+  normal, en cualquier orden respecto de S76.
+- **Menores de la revisión:** el selector de días recupera el foco después de repintar; `.ep-pronto` usa
+  `--b-am-tinta` (`--b-am-ink` no existía) y `src/estilos/tokens.test.js` lo vigila desde ahora.
 - **Verificación local:** sin Docker, armé un Postgres 17 de Homebrew con un stub mínimo de Supabase (roles, `auth`,
   `storage`, sin pg_cron) en el scratchpad y apliqué todas las migraciones: los pgTAP 08–14 pasan (14: 48 pruebas;
   sin la migración nueva, 14 falla). Los que dependen de Supabase de verdad (03 storage, 10_errores_recientes
   pg_cron, 11_cerrar_sesiones auth) no se pueden correr con ese stub. Los E2E no se corrieron (sin Supabase local):
   quedan para la CI.
-- **Antes del merge:** quien administra aplica la migración a producción (runbook §9) y pone `migraciones-aplicadas`.
+- **Antes del merge:** quien administra aplica las dos migraciones a producción (runbook §9) y pone `migraciones-aplicadas`.
