@@ -17,8 +17,10 @@ const CORREO_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const RUT_RE = /\b\d{1,2}(?:\.?\d{3}){2}-[\dkK]\b/g;
 const NUMERO_RE = /\d{6,}/g;
 // S64: teléfonos con separadores (+56 9 1234 5678, (2) 2345 6789, 9-8765-4321): grupos de dígitos con espacio, punto,
-// guion o paréntesis. Cuenta como teléfono si junta de 8 a 15 dígitos y no es una fecha ISO.
-const TELEFONO_RE = /(?<![\w+(])\+?(?:\(\d{1,4}\)|\d{1,4})(?:[ .-]?(?:\(\d{1,4}\)|\d{1,5})){2,}(?![\w:])/g;
+// guion o paréntesis. Cuenta como teléfono si junta de 8 a 15 dígitos y no es una fecha ISO. Termina donde deja de
+// haber dígitos: lo puede seguir ':' o una letra ("…5678: duplicado"), pero no ':' y un dígito, que es una hora
+// ("2026-11-09 12:30" sigue siendo una fecha). Los espacios ya vienen normalizados (tab, no separable, fino…).
+const TELEFONO_RE = /(?<![\w+(])\+?(?:\(\d{1,4}\)|\d{1,4})(?:[ .-]?(?:\(\d{1,4}\)|\d{1,5})){2,}(?!\d|:\d)/g;
 const FECHA_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 // S64: un token de enlace público (32 bytes en base64url = 43 caracteres), suelto o en la ruta de una URL.
 const TOKEN_RE = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g;
@@ -45,15 +47,16 @@ const sinParametros = u => {
 };
 
 /**
- * Limpia el mensaje de un error antes de mandarlo: URLs sin parámetros, sin correos, tokens, RUT, teléfonos ni
- * números largos, los
- * espacios juntos y cortado en MENSAJE_MAX.
+ * Limpia el mensaje de un error antes de mandarlo: los espacios juntos (primero, para que un teléfono con tab o
+ * espacio no separable se vea como uno normal), URLs sin parámetros, sin correos, tokens, RUT, teléfonos ni
+ * números largos, y cortado en MENSAJE_MAX.
  * @param {unknown} mensaje
  * @param {number} [max]
  * @returns {string}
  */
 export const limpiarMensaje = (mensaje, max = MENSAJE_MAX) => {
   const t = texto(mensaje)
+    .replace(/\s+/g, ' ')
     .replace(URL_RE, sinParametros)
     .replace(VALOR_BASE_RE, ')=(…)')
     .replace(CORREO_RE, '[correo]')
@@ -61,7 +64,6 @@ export const limpiarMensaje = (mensaje, max = MENSAJE_MAX) => {
     .replace(RUT_RE, '[rut]')
     .replace(TELEFONO_RE, telefono)
     .replace(NUMERO_RE, '[número]')
-    .replace(/\s+/g, ' ')
     .trim();
   return t.length > max ? t.slice(0, max - 1) + '…' : t;
 };
