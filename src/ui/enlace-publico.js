@@ -100,7 +100,9 @@ const escucharDias = el => {
     const s = ESTADO.get(el);
     if (!s || !sel.matches?.('[data-enlace-dias]')) return;
     s.dias = Number(sel.value) || DIAS_POR_DEFECTO;
-    if (!s.nuevo) pintar(el);
+    // repintar cambia la nota ("Vence a los N días") y reemplaza el select: el foco vuelve a él, para que con
+    // teclado la siguiente flecha siga cambiando los días y no mueva la página
+    if (!s.nuevo) { pintar(el); el.querySelector('[data-enlace-dias]')?.focus(); }
   });
 };
 

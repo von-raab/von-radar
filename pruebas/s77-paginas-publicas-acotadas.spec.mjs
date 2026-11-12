@@ -73,8 +73,10 @@ test('77.2 · lista: el selector trae 7, 14, 30 y 90 días con 14 marcado, y el 
     await comp.locator('[data-accion="enlace-crear"]').click();
     await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 14 días');
 
-    // eligiendo 7
+    // eligiendo 7: la nota cambia y el selector no pierde el foco (con teclado, la flecha sigue cambiando los días)
     await sel.selectOption('7');
+    await expect(comp.locator('.ep-nota')).toContainText('Vence a los 7 días');
+    await expect(sel).toBeFocused();
     await comp.locator('[data-accion="enlace-crear"]').click();
     await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 7 días');
     await expect(comp.locator('.ep-item')).toHaveCount(2);
