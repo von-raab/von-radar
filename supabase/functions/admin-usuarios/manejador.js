@@ -10,8 +10,9 @@
 // Nunca se escribe una clave en los logs ni en una respuesta: los logs solo llevan la acción y el código.
 // S76: con "Exigir código a los admins" encendido (config_equipo.exigir_codigo_admins, por defecto sí) la sesión de
 // quien llama tiene que ser aal2 (entró con la clave y el código de 6 dígitos); si no, 403. `quitar_factor` le quita
-// el código a otra persona que perdió el teléfono (nadie se queda afuera: lo hace otro admin). Cada acción que cambia
-// algo deja una fila `admin_*` en `actividad` a nombre de quien la hizo, con el usuario afectado (nunca la clave).
+// el código a otra persona que perdió el teléfono (nadie se queda afuera: lo hace otro admin) y cierra sus sesiones
+// (Auth solo las baja a aal1: el teléfono perdido seguiría adentro). Cada acción que cambia algo deja una fila
+// `admin_*` en `actividad` a nombre de quien la hizo, con el usuario afectado (nunca la clave).
 import { cabecerasCors, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre,
   TIPOS_REGISTRO } from './reglas.js';
 
@@ -104,7 +105,8 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
 
     switch (accion) {
       case 'listar': {
-        const [miembros, cuentas] = await Promise.all([repo.listarMiembros(), repo.datosDeCuentas()]);
+        const miembros = await repo.listarMiembros();
+        const cuentas = await repo.datosDeCuentas(miembros.map(m => m.user_id).filter(Boolean));
         const usuarios = miembros.map(m => fila(m, cuentas, usuario.id))
           .sort((a, b) => a.usuario.localeCompare(b.usuario, 'es'));
         return responder(200, { usuarios });
@@ -179,13 +181,16 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         return responder(200, { ok: true });
       }
       case 'quitar_factor': {
-        // S76: alguien perdió el teléfono. Se le borran sus códigos (Auth cierra sus sesiones si estaba verificado) y
-        // la próxima vez que entre, si es admin y se exige, vuelve a activarlo con un QR nuevo.
+        // S76: alguien perdió el teléfono. Se le borran sus códigos y se cierran todas sus sesiones (Auth solo las
+        // baja a aal1 al borrar el factor: el teléfono perdido con el Radar abierto seguiría renovando su token). La
+        // próxima vez que entre, si es admin y se exige, vuelve a activarlo con un QR nuevo.
         const m = await objetivo();
         if (!m.user_id) falla(404, 'Ese usuario todavía no tiene cuenta.');
         if (m.user_id === usuario.id) falla(400, 'Tu propio código no se quita desde acá. Pídeselo a otro admin.');
         const r = await repo.quitarFactores(m.user_id);
         if (r?.error) falla(500, 'No se pudo quitar el código. Vuelve a intentar en un momento.');
+        sinError(await repo.cerrarSesiones(m.user_id),
+          'El código se quitó, pero no se pudieron cerrar sus sesiones abiertas. Cámbiale la clave en un momento para cerrarlas.');
         await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true, quitados: r?.n ?? 0 });
       }

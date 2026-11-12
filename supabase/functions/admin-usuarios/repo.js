@@ -32,20 +32,29 @@ export const crearRepo = (admin) => ({
   miembroPorEmail: (email) => leer(admin.from('miembros').select(COLUMNAS).eq('email', email).maybeSingle()),
   listarMiembros: () => leer(admin.from('miembros').select(COLUMNAS).order('email')),
   // Por cuenta de Auth: el último acceso y (S76) si tiene un código de verificación activo (un factor verificado).
-  datosDeCuentas: async () => {
+  // GET /admin/users (listUsers) NO trae los factores (GoTrue no los carga en la lista), así que se preguntan por
+  // cuenta con auth.admin.mfa.listFactors (GET /admin/users/{id}/factors, que sí los carga), solo para `ids` (los
+  // miembros con cuenta), en paralelo.
+  datosDeCuentas: async (ids = []) => {
     const cuentas = new Map();
     for (let page = 1; page <= 50; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) throw new Error('lectura de cuentas');
       const users = data?.users || [];
-      for (const u of users) cuentas.set(u.id, { ultimo: u.last_sign_in_at || null,
-        codigo: (u.factors || []).some(f => f.status === 'verified') });
+      for (const u of users) cuentas.set(u.id, { ultimo: u.last_sign_in_at || null, codigo: false });
       if (users.length < 1000) break;
     }
+    await Promise.all([...new Set(ids)].filter(Boolean).map(async (id) => {
+      const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+      if (error) throw new Error('lectura de factores');
+      const c = cuentas.get(id) || { ultimo: null, codigo: false };
+      cuentas.set(id, { ...c, codigo: (data?.factors || []).some(f => f.status === 'verified') });
+    }));
     return cuentas;
   },
-  // S76: borra todos los factores (códigos) de la cuenta con la API admin de MFA. Si alguno estaba verificado, Auth
-  // cierra todas sus sesiones. Devuelve {n} (cuántos verificados borró) o {error}.
+  // S76: borra todos los factores (códigos) de la cuenta con la API admin de MFA. Auth solo baja sus sesiones a aal1
+  // (no las cierra): el manejador las cierra después con cerrarSesiones. Devuelve {n} (cuántos verificados borró)
+  // o {error}.
   quitarFactores: async (userId) => {
     const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
     if (error) return { error: { code: error.code, status: error.status } };

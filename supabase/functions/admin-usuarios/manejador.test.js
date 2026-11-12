@@ -30,7 +30,8 @@ const repoFalso = () => {
     miembroPorEmail: async e => miembros.get(e) || null,
     listarMiembros: async () => [...miembros.values()],
     datosDeCuentas: async () => new Map([...cuentas.values()].map(c => [c.id, { ultimo: c.ultimo, codigo: (factores.get(c.id) || 0) > 0 }])),
-    quitarFactores: async id => { const n = factores.get(id) || 0; factores.set(id, 0); if (n) sesiones.set(id, 0); return { n }; },
+    // Como GoTrue (adminUserDeleteFactor): borra el factor y baja las sesiones a aal1, pero NO las cierra.
+    quitarFactores: async id => { const n = factores.get(id) || 0; factores.set(id, 0); return { n }; },
     registrar: async (userId, tipo, detalle) => { registro.push({ userId, tipo, detalle }); return {}; },
     contarAdmins: async () => [...miembros.values()].filter(m => m.rol === 'admin').length,
     crearCuenta: async (email, clave) => {
@@ -305,9 +306,17 @@ describe('S76 · quitar_factor', () => {
     expect(repo.factores.get('u-eq')).toBe(0);
     expect(repo.sesiones.get('u-eq')).toBe(0);
   });
-  test('sin código activo: 200 con quitados 0', async () => {
+  test('sin código activo: 200 con quitados 0, y sus sesiones se cierran igual (es lo que pidió el admin)', async () => {
     expect(await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' })))
       .toMatchObject({ status: 200, quitados: 0 });
+    expect(repo.sesiones.get('u-eq')).toBe(0);
+  });
+  test('si el código se quitó pero las sesiones no se pudieron cerrar: 500 que lo dice', async () => {
+    repo.factores.set('u-eq', 1);
+    repo.cerrarSesiones = async () => ({ error: { code: 'x' } });
+    expect(await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' })))
+      .toMatchObject({ status: 500, error: expect.stringMatching(/se quitó.*sesiones/) });
+    expect(repo.factores.get('u-eq')).toBe(0);
   });
   test('el propio no se quita acá: se lo pide a otro admin', async () => {
     const r = await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.admin' }));
