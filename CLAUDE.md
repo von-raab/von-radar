@@ -526,13 +526,19 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   `pg_cron` borra los de más de 90 días. `scripts/workflows.test.js` fija todo eso; antes de tocar un workflow,
   `actionlint`. Todas las actions van por SHA.
 - **Detector de claves (S78):** el job `secretos` de `ci.yml` corre gitleaks (binario oficial fijado por versión y
-  SHA-256, no `gitleaks-action`) con `.gitleaks.toml`: reglas por defecto + `sb_secret_`, `sb_publishable_` (20+
-  caracteres) y URLs de Postgres con contraseña. Revisa el árbol y los commits del PR (o del push a `main`), con
-  `--redact` y sin reportes ni artefactos. Un valor inventado en un test que la regla genérica marque lleva
-  `gitleaks:allow` en esa línea; las claves de prueba cortas (`sb_secret_FALSA_01`) no las marcan las reglas propias.
-  En tests que necesiten una clave con el formato real, ármala por partes (`'sb_' + 'secret_' + …`), como
-  `scripts/workflows.test.js`. Si salta: `docs/operacion.md`, "Detector de claves". **Logins fallidos:** no hay
-  alerta (Supabase no los anota en `auth.audit_log_entries`); se miran a mano, runbook §7.
+  SHA-256, no `gitleaks-action`) con `.gitleaks.toml`: reglas por defecto + seis propias: `sb_secret_`,
+  `sb_publishable_` (20+ caracteres), el token `sbp_` de la cuenta, URLs de Postgres con contraseña, los secretos
+  propios del Radar con su valor (`RESPALDO_CLAVE`, `VIGIA_CLAVE`, `VERCEL_BYPASS`, `x-vercel-protection-bypass`;
+  la regla genérica no los ve porque no son nombres en inglés) y un JWT pegado en una URL. Revisa el árbol y los
+  commits del PR (o del push a `main`), con `--redact -v` (regla, archivo, línea y commit en el log, sin el valor) y
+  sin artefactos; si el rango de commits no se resuelve, falla. Un valor inventado en un test lleva `gitleaks:allow`
+  en esa línea: el escaneo de commits ignora un hallazgo viejo cuya línea sigue igual en el árbol final con ese
+  comentario (si la línea cambió, hay que meter el comentario en el commit original). Las claves de prueba cortas
+  (`sb_secret_FALSA_01`) no las marcan las reglas propias. En tests que necesiten una clave con el formato real,
+  ármala por partes (`'sb_' + 'secret_' + …`), como `scripts/workflows.test.js`, que también prueba cada regla con su
+  entropía y sus excepciones. Un PR cuya CI corrió antes de S78 no tiene el check `secretos` y un Re-run no lo agrega:
+  necesita un push nuevo. Si salta: `docs/operacion.md`, "Detector de claves". **Logins fallidos:** no hay alerta
+  (Supabase no los anota en `auth.audit_log_entries`); se miran a mano, runbook §7.
 - Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
 
 ## Publicar

@@ -149,35 +149,48 @@ restauración, el cron de lunes y jueves y las actions fijadas por SHA (Dependab
 
 El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitleaks) en cada PR y en `main`:
 
-- **Qué busca:** las reglas por defecto de gitleaks (claves de AWS, GitHub, Stripe, JWT, claves genéricas, etc.) más
-  las de `.gitleaks.toml`: claves nuevas de Supabase (`sb_secret_` y `sb_publishable_` con el largo real) y URLs de
-  Postgres con contraseña (como `SUPABASE_DB_URL`). Los ejemplos de la doc (`[YOUR-PASSWORD]`, `<clave>`, `$VAR`) y la
-  base local de `supabase start` no cuentan.
-- **Dónde:** todos los archivos del commit y, en un PR, cada commit del PR (una clave que se subió y se borró en el
-  commit siguiente igual lo pone en rojo, porque queda en la historia). En `main`, los commits del push. La historia
-  vieja completa no se revisa en cada corrida (tarda ~8 minutos por los `index.html` de la fase 1); se revisó a mano
-  en S78 y solo trae los valores inventados de los tests.
+- **Qué busca:** las reglas por defecto de gitleaks (claves de AWS, GitHub, Stripe, un JWT entre comillas o solo en
+  su línea, etc.; la regla "genérica" solo se activa con nombres en inglés como `key`, `secret` o `token`) más las de
+  `.gitleaks.toml`: claves nuevas de Supabase (`sb_secret_` y `sb_publishable_` con el largo real), el token de acceso
+  a la cuenta de Supabase (`sbp_…`, el de `supabase login`), URLs de Postgres con contraseña (como `SUPABASE_DB_URL`),
+  los secretos propios del Radar escritos con su valor (`RESPALDO_CLAVE=…`, `VIGIA_CLAVE=…`, `VERCEL_BYPASS=…`, la
+  cabecera `x-vercel-protection-bypass: …`, también entre comillas y con espacios) y un JWT pegado en una URL
+  (`?apikey=eyJ…&`, donde la regla por defecto no llega). Los marcadores de la doc (`[YOUR-PASSWORD]`, `<clave>`,
+  `$VAR`, `${{ secrets.X }}`, `…`, `***`) y la base local de `supabase start` no cuentan; una contraseña real dejada
+  entre los corchetes de la plantilla, sí.
+- **Dónde:** todos los archivos del commit y, en un PR, cada commit del PR. En `main`, los commits del push. Una clave
+  que se subió y se borró en el commit siguiente igual lo pone en rojo: queda en la historia (ver abajo). Si el rango
+  de commits no se puede resolver (por ejemplo, la rama base se reescribió), el job falla con un `::error` en vez de
+  pasar en verde sin revisar. La historia vieja completa no se revisa en cada corrida (tarda ~8 minutos por los
+  `index.html` de la fase 1); se revisó a mano en S78 y solo trae los valores inventados de los tests.
 - **Cómo:** baja el binario oficial de gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo.
   No usa `gitleaks-action`: pide una licencia si el repo pasa a una organización (runbook §1) y por defecto sube un
-  reporte SARIF y comenta el PR. Este job no sube reportes ni artefactos (pueden traer la clave) y usa `--redact`,
-  así que el log dice archivo, línea y regla, sin el valor. El merge automático exige `secretos` en verde.
+  reporte SARIF y comenta el PR. Este job no sube artefactos ni reportes que salgan del runner (pueden traer la
+  clave) y corre con `--redact -v`: el log dice la regla, el archivo, la línea y, en los commits, el commit y el
+  autor, sin el valor (`Secret: REDACTED`). El merge automático exige `secretos` en verde.
 - **Actualizarlo:** cambia `GITLEAKS_VERSION` y `GITLEAKS_SHA256` juntos, con el valor de `gitleaks_<versión>_checksums.txt`
   de la release (Dependabot no lo ve: no es una action).
-- **Probarlo en local:** `brew install gitleaks` y `gitleaks dir . --config .gitleaks.toml --redact` (en una copia
-  sin `node_modules`), o `gitleaks git . --config .gitleaks.toml --redact --log-opts="origin/main..HEAD"` para los
-  commits de tu rama.
+- **Probarlo en local:** `brew install gitleaks` y `gitleaks dir . --config .gitleaks.toml --redact -v` (en una copia
+  sin `node_modules`), o `gitleaks git . --config .gitleaks.toml --redact -v --log-opts="origin/main..HEAD"` para los
+  commits de tu rama (sin `-v` solo dice cuántos hallazgos hay).
 
 **Si el job `secretos` sale en rojo:**
 
-1. Mira en el log la regla (`RuleID`), el archivo y la línea. El valor no aparece.
+1. Mira en el log la regla (`RuleID`), el archivo y la línea (`File`, `Line`); en el escaneo de commits, también el
+   commit. El valor no aparece.
 2. **Si es una clave de verdad:** date por filtrada aunque el PR no se mergee (el commit ya está en GitHub).
    **Rótala primero** (runbook, anexo B: Supabase → Settings → API Keys para `sb_secret_`; la contraseña de la base en
    Database → Settings), después sácala del código (variable de entorno o secreto de GitHub) y reescribe la rama sin
-   ese commit antes de mergear. Si ya llegó a `main`, la rotación es lo que importa: reescribir `main` no la borra de
-   los clones ni de las cachés.
-3. **Si es un valor inventado de un test:** agrega `gitleaks:allow` en un comentario en esa misma línea. Si no se puede
-   (por ejemplo dentro de un bloque de shell), una entrada en `[[allowlists]]` de `.gitleaks.toml` acotada a esa
-   regla y ese valor, con un comentario que diga por qué. Nunca apagues una regla entera.
+   ese commit antes de mergear (`git rebase -i` o `git commit --amend`, y `git push --force-with-lease`). No la tapes
+   con `gitleaks:allow`: el job lo aceptaría, pero la clave seguiría activa y en la historia. Si ya llegó a `main`, la
+   rotación es lo que importa: reescribir `main` no la borra de los clones ni de las cachés.
+3. **Si es un valor inventado de un test:** agrega `gitleaks:allow` en un comentario en esa misma línea y súbelo en
+   un commit más. El escaneo de commits sigue viendo el commit viejo, pero ignora un hallazgo cuya línea sigue
+   **exactamente igual** en el árbol final, ya con `gitleaks:allow`; si además cambiaste la línea (otro nombre, otro
+   formato), queda en rojo: entonces mete el comentario en el mismo commit que trajo la línea (`git commit --fixup`
+   o `--amend`, y `git push --force-with-lease`). Si no se puede comentar (por ejemplo dentro de un bloque de shell),
+   una entrada en `[[allowlists]]` de `.gitleaks.toml` acotada a esa regla y ese valor (`regexTarget = "secret"`),
+   con un comentario que diga por qué: vale para el árbol y para los commits. Nunca apagues una regla entera.
 
 ## Merge automático (S52)
 
@@ -187,6 +200,12 @@ El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitle
   ni en rojo.
 - Si llega un commit nuevo, espera a la CI de ese commit (`--match-head-commit`). Para que no se mergee, sácale la
   etiqueta o pásalo a draft.
+- **Un PR abierto antes de que existiera un check exigido (S78: `secretos`)** no se mergea solo hasta que tenga un
+  **push nuevo** (lo más simple: `git merge origin/main` en la rama y `git push`; también sirve cerrar y reabrir el
+  PR). Un **Re-run** de su CI no sirve: GitHub reusa el mismo commit, con el `ci.yml` de entonces, y el check no
+  aparece. El log del merge automático lo dice ("faltan checks exigidos en este commit: secretos"). Se decidió así, y
+  no que el check se exija "solo si existe en ese commit", para que un PR no pueda saltarse el detector borrando el
+  job de su `ci.yml`.
 - Se dispara al terminar los workflows `CI` y `supabase` y al poner la etiqueta. Los disparadores de "CI terminada"
   solo funcionan con el workflow que está en `main`.
 - Un merge hecho por este workflow no dispara la CI del push a `main` (GitHub no encadena workflows con

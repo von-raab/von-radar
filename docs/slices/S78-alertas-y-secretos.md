@@ -63,3 +63,32 @@
   la base local y `sb_secret_FALSA_01` → 0, exit 0; y en un repo temporal, una clave agregada y borrada en el commit
   siguiente → el árbol limpio pero `gitleaks git --log-opts=base..head` la encuentra, exit 1.
 - La CI del PR no corrió (Actions en pausa): la evidencia de HECHO (el job verde en `main`) queda pendiente.
+
+**Revisión del PR #92 (2026-11-12): 7 hallazgos, todos confirmados en local y corregidos.**
+- Cada hallazgo se reprodujo primero con gitleaks 8.30.1 fuera del repo (claves falsas del formato real, archivos
+  borrados después) y quedó fijado en `scripts/workflows.test.js` antes del arreglo (RED → GREEN).
+- **Log sin detalle:** las dos llamadas llevan `-v` (con `--redact`: `Secret: REDACTED` más `RuleID`, `File`, `Line`,
+  `Commit`, `Author`). Sin `-v` el log solo decía `leaks found: 1`.
+- **Rango que no se resuelve:** con un rango inválido gitleaks imprime `ERR … Invalid revision range`, "0 commits
+  scanned", "no leaks found" y sale con 0. Ahora `git rev-list --count "$rango"` va antes: si falla, `::error` y exit 1.
+- **`gitleaks:allow` en un commit posterior:** el escaneo de commits seguía en rojo por el commit viejo. Ahora el
+  escaneo de commits escribe un JSON tapado en `$RUNNER_TEMP` (con `--exit-code 0`; sin artefactos) y el paso recorre
+  los hallazgos: si la línea del commit (sacada con `git show`, nunca impresa) sigue exactamente igual en el árbol
+  final y esa línea lleva `gitleaks:allow`, se anota como permitida; cualquier otro es `::error` y el paso falla.
+  Simulado con el script del paso extraído del YAML: allow posterior → verde; clave borrada en el commit siguiente →
+  rojo; rango inválido → rojo; limpio → verde. Documentado el camino en `operacion.md` (fixup/amend si la línea
+  cambió; rotar y reescribir si es real).
+- **Re-run sin `secretos`:** confirmado en #93 y #94 (sus commits no tienen el check). Se eligió exigir el check
+  siempre y pedir un push nuevo (no "exigirlo solo si el job existe en ese commit": un PR podría saltarse el detector
+  borrando el job de su `ci.yml`). El merge automático ahora nombra los checks exigidos que faltan. Anotado en
+  "Merge automático". Los árboles de S76 y S77 traen 3 `generic-api-key` en líneas de tests que S78 ya marca con
+  `gitleaks:allow`: con el merge de `main` (el push nuevo) quedan en verde.
+- **Reglas nuevas en `.gitleaks.toml`:** `supabase-token-de-acceso` (`sbp_` + 40 hex), `secreto-propio-del-radar`
+  (`RESPALDO_CLAVE`, `VIGIA_CLAVE`, `VERCEL_BYPASS`, `x-vercel-protection-bypass` con `=`/`:`, entre comillas o no,
+  8+ caracteres y entropía ≥ 3; excepción explícita para `otra-frase` de `supabase.yml`) y `jwt-sin-terminador` (JWT
+  seguido de algo que no sea comilla, espacio, `;` ni fin de línea: `?apikey=…&`). El allowlist de URLs de Postgres
+  quedó acotado a marcadores (`[MAYÚSCULAS]`, `$MAYÚSCULAS`, `${var}`). El test lee cada regla con su entropía y sus
+  `[[rules.allowlists]]` (por `match` o por `secret`) y los `[[allowlists]]` globales por `targetRules`.
+- Verificación de falsos positivos con la config nueva: 0 hallazgos en el árbol de S78, en los árboles de S76 y S77
+  (aparte de los 3 `generic-api-key` de arriba, que no son de las reglas nuevas), en los rangos `main..` de las tres
+  ramas y en toda la historia (`--log-opts=--all`), que sigue trayendo solo los hallazgos conocidos de `db293ba`.
