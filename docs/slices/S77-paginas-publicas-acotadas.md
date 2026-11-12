@@ -28,7 +28,7 @@
 
 ## Notas de ejecución
 
-- **Migración** `20261110153825_paginas_publicas_acotadas.sql`: agrega `ultimo_uso`, `respuestas_desde` y
+- **Migración** `20261112145825_paginas_publicas_acotadas.sql`: agrega `ultimo_uso`, `respuestas_desde` y
   `respuestas_en_minuto` a `enlaces_publicos` y reemplaza `private.usar_enlace`, `responder_lista` (desde la versión
   de S75, con el chequeo de descartada) y `crear_enlace_publico` (desde la de S64). Sin grants ni políticas nuevas:
   authenticated tiene grants por columna, así que las columnas nuevas no las lee nadie fuera de la base.
