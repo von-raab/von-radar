@@ -218,8 +218,8 @@ test('Ajustes → Seguridad: un admin con código apaga la exigencia y cambia la
   tokenAal2 = (await sesionDeLaPagina(page)).access_token;
   await enRadar(page, () => irA('cfg'));
 
-  // horas fuera de rango: se dice, no se guarda
-  await page.fill('#cfgInactividad', '100');
+  // horas fuera de rango: se dice, no se guarda (el campo tiene maxlength=2: '100' quedaría en '10', que es válido)
+  await page.fill('#cfgInactividad', '99');
   await page.click('#segGuardar');
   await expect(page.locator('#segMsg')).toHaveText('Tiene que ser entre 1 y 72 horas.');
   await page.fill('#cfgInactividad', '8');

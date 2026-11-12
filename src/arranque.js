@@ -229,10 +229,8 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   const conCopia = disenoGuardado() === 'b';
   const userId = sesion.user.id;
   const copiaP = conCopia ? leerCopia() : Promise.resolve(null);
-  let miembro, seguridad;
-  try {
-    [miembro, seguridad] = await Promise.all([miMembresia(userId), leerSeguridad()]);
-  } catch {
+  let miembro;
+  try { miembro = await miMembresia(userId); } catch {
     return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
   }
   if (!miembro) {
@@ -240,15 +238,17 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
     el('accSinAccesoQuien').textContent = sesion.user?.email || '';
     return mostrar('accSinAcceso');
   }
+  // S76: la seguridad del equipo y el estado del código, juntos y recién con la membresía confirmada: quien no es
+  // miembro no pide nada más que su fila de miembros (S18).
+  let seguridad, codigo;
+  try { [seguridad, codigo] = await Promise.all([leerSeguridad(), estadoCodigo()]); } catch {
+    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
+  }
   // S76: una sesión que quedó sin uso más de las horas del equipo se cierra acá (pestaña cerrada y vuelta a abrir).
   const vigia = vigiaInactividad({ horas: seguridad.horas, alVencer: cerrarPorInactividad });
   if (recienEntrado) vigia.marcarAhora();
   if (!vigia.arrancar()) return;
   // S76: el código de verificación, antes de cargar nada.
-  let codigo;
-  try { codigo = await estadoCodigo(); } catch {
-    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
-  }
   const paso = pasoDeCodigo({ rol: miembro.rol, exigir: seguridad.exigir, actual: codigo.actual, siguiente: codigo.siguiente });
   if (paso !== 'listo') return pedirCodigo(paso);
 
