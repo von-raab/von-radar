@@ -7,6 +7,13 @@
 --                                       nada hasta que confirme su código. Con la exigencia apagada, como antes.
 --   actividad                           nadie escribe tipos admin_* desde la API: solo la Edge Function admin-usuarios
 --                                       (clave secreta), así Auditoría no muestra acciones de admin inventadas.
+--   private.es_miembro()                quien tiene un código activo (un factor verificado en auth.mfa_factors) es
+--                                       miembro solo con una sesión aal2: con la clave sola (aal1) no es miembro para
+--                                       ninguna política (contactos, campañas, Storage, Realtime, RPC). Sin código,
+--                                       como siempre. rol_actual() sigue a es_miembro(): null si no es miembro.
+--   La fila existente de config_equipo queda con la exigencia APAGADA: la enciende un admin en Ajustes → Seguridad
+--   cuando todos los admins tengan su código (si la migración la encendiera, entre el db push y el deploy ningún
+--   admin podría administrar).
 --
 -- Todo sintético: crea su admin y su equipo y fija la exigencia solo dentro de esta transacción.
 begin;
@@ -26,6 +33,9 @@ insert into public.miembros (email, rol) values
 select has_column('public', 'config_equipo', 'exigir_codigo_admins', 'config_equipo tiene exigir_codigo_admins');
 select col_not_null('public', 'config_equipo', 'exigir_codigo_admins', 'exigir_codigo_admins no es null');
 select col_default_is('public', 'config_equipo', 'exigir_codigo_admins', 'true', 'por defecto se exige el código');
+-- La fila existente queda apagada (el seed local también la deja así): se enciende desde Ajustes → Seguridad.
+select is((select c.exigir_codigo_admins from public.config_equipo c where c.id), false,
+  'la migración deja la exigencia apagada en la fila existente: la enciende un admin cuando todos tengan su código');
 select has_column('public', 'config_equipo', 'inactividad_horas', 'config_equipo tiene inactividad_horas');
 select col_not_null('public', 'config_equipo', 'inactividad_horas', 'inactividad_horas no es null');
 select col_default_is('public', 'config_equipo', 'inactividad_horas', '12', 'por defecto, 12 horas');
@@ -125,6 +135,79 @@ select lives_ok(
   $$insert into public.actividad (user_id, tipo, detalle) values ('c7600000-0000-4000-8000-000000000001', 'admin_crear', '{"usuario":"x","rol":"equipo"}')$$,
   'service_role (la Edge Function) sí registra acciones de admin'
 );
+reset role;
+
+-- ---------------------------------------------------------------------------------------
+-- 5. Quien tiene un código activo es miembro solo con aal2 (es_miembro mira auth.mfa_factors)
+-- ---------------------------------------------------------------------------------------
+update public.config_equipo set exigir_codigo_admins = false where id;
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at) values
+  ('c7600000-0000-4000-8000-0000000000f2', 'c7600000-0000-4000-8000-000000000002', 'Radar Von-Raab', 'totp', 'verified', now(), now()),
+  ('c7600000-0000-4000-8000-0000000000f1', 'c7600000-0000-4000-8000-000000000001', 'Radar Von-Raab', 'totp', 'unverified', now(), now());
+insert into public.personas (id, usuario, usuario_norm, origen) values ('prueba-s76:persona', 'persona.s76', 'persona.s76', 'import');
+insert into public.contactos (persona_id, email, telefono) values ('prueba-s76:persona', 'persona.s76@example.com', '+00 0 0000 0000');
+
+select volatility_is('private', 'es_miembro', array[]::text[], 'stable', 'es_miembro sigue stable: una vez por consulta');
+select is_definer('private', 'es_miembro', array[]::text[], 'es_miembro sigue siendo security definer (lee auth.mfa_factors)');
+
+-- 5a. equipo con código activo, sesión aal1 (solo la clave): no es miembro para nada
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}';
+select is(private.es_miembro(), false, 'equipo con código + aal1: no es miembro');
+select is(private.rol_actual(), null::text, 'equipo con código + aal1: rol_actual es null');
+select is((select count(*)::int from public.contactos), 0, 'equipo con código + aal1: no ve contactos');
+select is((select count(*)::int from public.campanas), 0, 'equipo con código + aal1: no ve campañas');
+select is((select count(*)::int from public.config_equipo), 0, 'equipo con código + aal1: no lee la configuración');
+select is((select count(*)::int from public.miembros), 1, 'equipo con código + aal1: ve solo su fila de miembros (la app la necesita para pedir el código)');
+select throws_ok(
+  $$insert into public.campanas (id, nombre, origen) values ('prueba-s76:camp', 'No debe entrar', 'radar')$$,
+  '42501', null::text, 'equipo con código + aal1: no escribe'
+);
+select throws_ok($$select public.errores_recientes()$$, '42501', null::text, 'equipo con código + aal1: tampoco las RPC de miembros');
+reset role;
+
+-- 5b. un JWT sin aal con código activo cuenta como aal1
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated"}';
+select is(private.es_miembro(), false, 'equipo con código y JWT sin aal: no es miembro');
+reset role;
+
+-- 5c. el mismo equipo con el código confirmado (aal2): miembro como siempre
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
+select is(private.es_miembro(), true, 'equipo con código + aal2: miembro');
+select is(private.rol_actual(), 'equipo', 'equipo con código + aal2: equipo');
+select is((select count(*)::int from public.contactos), 1, 'equipo con código + aal2: ve los contactos');
+reset role;
+
+-- 5d. un factor sin verificar (un QR que nadie confirmó) no cuenta: el admin sigue entrando solo con la clave
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+select is(private.es_miembro(), true, 'admin con un factor sin verificar + aal1: miembro');
+select is(private.rol_actual(), 'admin', 'admin con un factor sin verificar + aal1 + exigencia apagada: admin');
+reset role;
+
+-- 5e. con el código activado, la clave sola de un admin no es nada, aunque la exigencia esté apagada
+update auth.mfa_factors set status = 'verified' where id = 'c7600000-0000-4000-8000-0000000000f1';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+select is(private.es_miembro(), false, 'admin con código + aal1 + exigencia apagada: no es miembro');
+select is(private.rol_actual(), null::text, 'admin con código + aal1 + exigencia apagada: rol_actual es null (ni admin ni equipo)');
+select is((select count(*)::int from public.miembros), 1, 'admin con código + aal1: ve solo su fila de miembros');
+select is_empty($$update public.config_equipo set exigir_codigo_admins = true where id returning 1$$,
+  'admin con código + aal1: no toca la configuración');
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+select is(private.rol_actual(), 'admin', 'admin con código + aal2 + exigencia apagada: admin');
+select ok((select count(*)::int from public.miembros) >= 2, 'admin con código + aal2: ve a todos los miembros');
+reset role;
+
+-- 5f. quitado el código (Quitar código en Usuarios), la clave sola vuelve a servir
+delete from auth.mfa_factors where user_id = 'c7600000-0000-4000-8000-000000000002';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}';
+select is(private.es_miembro(), true, 'equipo sin código + aal1: miembro otra vez');
 reset role;
 
 select * from finish();
