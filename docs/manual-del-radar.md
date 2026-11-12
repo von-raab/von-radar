@@ -44,8 +44,10 @@ compartida: lo que guardas tú lo ve el resto del equipo.
 
 **El código de verificación (de 6 números).** Además de la contraseña, puedes entrar con un código que cambia cada 30
 segundos y que da una app del teléfono (Google Authenticator, Microsoft Authenticator, 1Password u otra). Así, aunque
-alguien sepa tu contraseña, sin tu teléfono no entra. **Para los admins es obligatorio** (lo puede apagar un admin,
-capítulo 12); para el resto del equipo es opcional.
+alguien sepa tu contraseña, sin tu teléfono no entra: con el código activado, la contraseña sola no sirve para nada.
+**Para los admins es obligatorio** cuando está encendido **Exigir código a los admins** (lo enciende y lo apaga un
+admin, capítulo 12); para el resto del equipo es opcional. Actívalo apenas puedas: hasta que lo hagas, alguien con tu
+contraseña podría activar uno en tu lugar.
 
 - **Admins, la primera vez:** después de la contraseña aparece **Activa tu código de verificación** con un QR.
   1. Instala una app de códigos en tu teléfono y elige agregar una cuenta (**+** o "Escanear un código QR").
@@ -54,7 +56,9 @@ capítulo 12); para el resto del equipo es opcional.
 - **Equipo (opcional):** menú **Más → Mi cuenta → Activar código**, con los mismos pasos (al final, **Confirmar y
   activar**).
 - **Perdí o cambié el teléfono:** pídele a un admin que te quite el código (capítulo 12). Al volver a entrar, si eres
-  admin lo activas de nuevo con un QR nuevo.
+  admin lo activas de nuevo con un QR nuevo (y si no, actívalo igual en **Mi cuenta** apenas entres).
+- **Te pide un código que nunca activaste:** avísale a un admin de inmediato: alguien con tu contraseña pudo activarlo.
+  Te cambia la clave y te quita el código (capítulo 12), y tú activas el tuyo al entrar.
 
 **Si no usas el Radar por un rato largo** (12 horas por defecto, sin clics ni teclas), se cierra tu sesión en ese
 aparato y al volver ves "Cerramos tu sesión por inactividad". Entra de nuevo y listo: no se pierde nada.
@@ -424,9 +428,13 @@ fórmulas** (en el computador, también en la barra lateral, bajo el menú princ
 3. **Cambiar rol:** **Hacer admin** o **Pasar a equipo** (con **Deshacer**).
 4. **Eliminar:** **Eliminar → Sí, eliminar**.
 5. **Quitar código:** si alguien perdió o cambió el teléfono con su código de verificación, en su fila (dice **Con
-   código** bajo el rol) aprieta **Quitar código → Sí, quitar**. Se cierran sus sesiones; al volver a entrar, si es
-   admin, activa uno nuevo con el QR. Así nadie se queda afuera: siempre hay otro admin que puede hacerlo. Si eres el
-   único admin y perdiste el teléfono, quien administra Supabase lo resuelve (runbook §2).
+   código** bajo el rol) aprieta **Quitar código → Sí, quitar**. Se cierran todas sus sesiones (el teléfono perdido
+   queda afuera); al volver a entrar, si es admin, activa uno nuevo con el QR, y si no, que lo active en **Mi cuenta**
+   apenas entre. Así nadie se queda afuera: siempre hay otro admin que puede hacerlo. Si eres el único admin y perdiste
+   el teléfono, quien administra Supabase lo resuelve (runbook §2).
+   **Si la persona dice que nunca activó ese código** (o no está segura): primero **Cambiar clave** (cierra todas sus
+   sesiones, también la de quien lo activó), después **Quitar código**, y que entre con la clave nueva y active el
+   suyo al tiro. Solo quitar el código no alcanza: con la contraseña de siempre volverían a activar otro.
 6. Tu propia fila (marcada **tú**) no se puede cambiar desde acá: tu clave se cambia en **Más → Cambiar mi
    contraseña**, y tu rol, tu cuenta o tu código, otro admin. **Siempre tiene que quedar al menos un admin**: el Radar
    no deja quitar el último.
@@ -438,9 +446,10 @@ administrar usuarios").
 
 **Seguridad** (**Ajustes y fórmulas → Seguridad**):
 
-- **Exigir código a los admins** (encendido por defecto): cada admin entra con su contraseña y su código de 6 números,
-  y solo así puede administrar usuarios y la configuración. Apágalo solo si la agencia lo decide; para volver a
-  encenderlo, el interruptor de nuevo (los admins sin código lo activan la próxima vez que entren).
+- **Exigir código a los admins**: cada admin entra con su contraseña y su código de 6 números, y solo así puede
+  administrar usuarios y la configuración. Al estrenar esta versión viene **apagado**: cada admin activa su código en
+  **Más → Mi cuenta** y, cuando todos lo tengan, un admin lo enciende. Apágalo solo si la agencia lo decide; para
+  volver a encenderlo, el interruptor de nuevo (los admins sin código lo activan la próxima vez que entren).
 - **Cerrar la sesión después de estas horas sin uso** (12 por defecto, entre 1 y 72): escribe las horas y aprieta
   **Guardar**. Vale para todo el equipo, en cada aparato.
 
