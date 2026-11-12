@@ -13,7 +13,7 @@ import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js'
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
+import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
 import { esB, VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
@@ -26,10 +26,11 @@ import { abrirSiTieneVista } from './campana.js';
 
 /* ================= SEGUIR DONDE QUEDÉ (S19) =================
    Al entrar, lo último que esta persona guardó en la base: una propuesta de scouting o una campaña
-   armada en el Radar (la más reciente de las dos por updated_at, firmada con su id). */
+   armada en el Radar (la más reciente de las dos por updated_at, firmada con su id). Una campaña
+   archivada no cuenta (U4): archivar también la firma, y "deja de salir en el Home". */
 const ultimoMio = () => {
   const prop = scUltimaMia();
-  const camp = cpsLeer().find(c => c.updated_by && c.updated_by === YO.id) || null;
+  const camp = ultimaCampanaDe(cpsLeer(), YO.id);
   const cuando = x => String(x?.updated_at || '');
   if (!prop && !camp) return null;
   return cuando(prop) >= cuando(camp)

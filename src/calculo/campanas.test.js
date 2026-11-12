@@ -1,6 +1,6 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
-import { estadoPropio, campanasDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas } from './campanas.js';
+import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -61,6 +61,27 @@ describe('estaArchivada y sinArchivadas', () => {
     const copia = L.map(c => ({ ...c }));
     expect(sinArchivadas(L).map(c => c.id)).toEqual(['a', 'c']);
     expect(L).toEqual(copia);
+  });
+});
+
+describe('ultimaCampanaDe ("Seguir donde quedaste" del Home)', () => {
+  const L = [
+    { id: 'arch', updated_by: 'yo', updated_at: '2026-11-11T10:00:00Z', archivada_en: '2026-11-11T10:00:00Z' },
+    { id: 'ajena', updated_by: 'otra', updated_at: '2026-11-10T10:00:00Z' },
+    { id: 'mia', updated_by: 'yo', updated_at: '2026-11-09T10:00:00Z' },
+    { id: 'vieja', updated_by: 'yo', updated_at: '2026-11-01T10:00:00Z' },
+    { id: 'sin', updated_at: '2026-11-12T10:00:00Z' },
+  ];
+  test('la última que guardó esta persona, sin las archivadas (U4)', () => {
+    expect(ultimaCampanaDe(L, 'yo')?.id).toBe('mia');
+  });
+  test('no importa el orden en que lleguen', () => {
+    expect(ultimaCampanaDe([...L].reverse(), 'yo')?.id).toBe('mia');
+  });
+  test('sin nada suyo, o sin quién: null', () => {
+    expect(ultimaCampanaDe(L, 'nadie')).toBeNull();
+    expect(ultimaCampanaDe(L, null)).toBeNull();
+    expect(ultimaCampanaDe([L[0]], 'yo')).toBeNull();
   });
 });
 

@@ -36,6 +36,25 @@ export const campanasDe = (campanas, quien) => {
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 };
 
+/**
+ * La última campaña que guardó una persona (por updated_at, firmada con su id en `updated_by`), para "Seguir
+ * donde quedaste" del Home. Sin las archivadas: archivar también firma `updated_by` y sube `updated_at`, y una
+ * archivada "deja de salir en el Home" (U4). Sin nada suyo, o sin `quien`, null.
+ * @template {{updated_by?: string | null, updated_at?: string | null}} C
+ * @param {readonly C[]} campanas
+ * @param {string | null | undefined} quien el id de auth.uid() de quien entró
+ * @returns {C | null}
+ */
+export const ultimaCampanaDe = (campanas, quien) => {
+  if (!quien) return null;
+  let mejor = null;
+  for (const c of campanas) {
+    if (c.updated_by !== quien || estaArchivada(c)) continue;
+    if (!mejor || String(c.updated_at || '') > String(mejor.updated_at || '')) mejor = c;
+  }
+  return mejor;
+};
+
 /* ---------- archivadas (S68) ----------
    Una campaña archivada (campanas.archivada_en, la fecha la pone la base) no sale en el Home, las alertas, el
    calendario, Clientes ni el buscador; la lista de Campañas la muestra con el filtro "Archivadas". */
