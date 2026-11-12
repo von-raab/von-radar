@@ -262,4 +262,56 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
       expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
     } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
   });
+
+  test('una respuesta que no entró vuelve a lo guardado y no se puede confirmar con respuestas sin guardar', async ({ page }) => {
+    const pid = await crearPropuesta();
+    try {
+      const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
+      const errores = [];
+      await bloquearRedExterna(page, errores);
+      page.on('pageerror', e => errores.push(String(e)));
+      await page.goto(`/p/lista/${token}`);
+      const t1 = page.locator('.pl-tarjeta[data-creador="ig:sintetica_01"]');
+      const t2 = page.locator('.pl-tarjeta[data-creador="ig:sintetica_02"]');
+      await expect(page.locator('.pl-tarjeta')).toHaveCount(2);
+
+      // con calma: las dos respuestas entran y se puede confirmar
+      await t1.locator('[data-decision="si"]').click();
+      await expect(t1.locator('.pl-estado')).toHaveAttribute('data-estado', 'guardado');
+      await t2.locator('[data-decision="no"]').click();
+      await expect(t2.locator('.pl-estado')).toHaveAttribute('data-estado', 'guardado');
+      await expect(page.locator('[data-pl="confirmar"]')).toBeEnabled();
+
+      // se agota el minuto por la API (como otra persona con el mismo enlace): las 2 de la página ya cuentan
+      for (let i = 0; i < 58; i++) {
+        const r = await rpc('responder_lista', { p_token: token, p_persona_id: 'ig:sintetica_02', p_decision: 'no', p_comentario: null });
+        expect(r.status).toBe(200);
+      }
+      expect((await rpc('responder_lista', { p_token: token, p_persona_id: 'ig:sintetica_02', p_decision: 'no', p_comentario: null })).status).toBe(400);
+
+      // el cambio de "sí" a "no" no entra: la tarjeta vuelve a "sí" (lo guardado) y lo dice
+      await t1.locator('[data-decision="no"]').click();
+      await expect(t1.locator('.pl-estado')).toHaveAttribute('data-estado', 'rapido');
+      await expect(t1).toHaveAttribute('data-decision', 'si');
+      await expect(t1.locator('[data-decision="si"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(t1.locator('[data-decision="no"]')).toHaveAttribute('aria-pressed', 'false');
+
+      // confirmar no pasa mientras haya una respuesta sin guardar
+      await page.locator('[data-pl="confirmar"]').click();
+      await page.locator('[data-pl="confirmar-si"]').click();
+      await expect(page.locator('#plPie .pl-aviso')).toContainText('Hay respuestas sin guardar');
+      await expect(page.locator('[data-pl="confirmar"]')).toBeVisible();
+      await expect(page.locator('.pl-confirmada')).toHaveCount(0);
+      await expect(t1.locator('.pl-estado')).toHaveAttribute('data-estado', 'rapido');
+      expect(await leerBase(`confirmaciones_cliente?select=enlace_id&propuesta_id=eq.${pid}`)).toEqual([]);
+      const [r1] = await leerBase(`respuestas_cliente?select=decision&propuesta_id=eq.${pid}&persona_id=eq.ig:sintetica_01`);
+      expect(r1.decision).toBe('si');
+
+      // "Reintentar" vuelve a mandar lo que se tocó ("no"): sigue dentro del minuto, así que vuelve a "sí"
+      await t1.locator('[data-pl="reintentar"]').click();
+      await expect(t1.locator('.pl-estado')).toHaveAttribute('data-estado', 'rapido');
+      await expect(t1).toHaveAttribute('data-decision', 'si');
+      expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+    } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
+  });
 });

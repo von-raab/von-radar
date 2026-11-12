@@ -6,6 +6,8 @@
 // (responder_lista) y la tarjeta dice "Guardando…", "Guardado" o "No se guardó · Reintentar". Arriba, el resumen; abajo,
 // "Confirmar selección" (confirmar_lista) cuando ya respondió a todos. Si el enlace deja de servir mientras está
 // abierto (lo revocaron, venció), la página lo dice y deja de aceptar cambios.
+// S77: si la base frena una respuesta (demasiadas_respuestas, "Vas muy rápido"), la tarjeta vuelve a lo que sí está
+// guardado y "Reintentar" vuelve a mandar lo que se tocó; con una respuesta sin guardar no se confirma.
 import '../estilos/publico-lista.css';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import {
@@ -28,6 +30,9 @@ const ESPERA_COMENTARIO = 700;
 
 /** S77: lo que dice la tarjeta si la base frena las respuestas (más de 60 por minuto en este enlace). */
 export const VAS_MUY_RAPIDO = 'Vas muy rápido: espera un momento';
+
+/** S77: lo que dice el pie si alguna respuesta quedó sin guardar ("Vas muy rápido" o "No se guardó"). */
+export const SIN_GUARDAR = 'Hay respuestas sin guardar: espera un momento y vuelve a intentarlo antes de confirmar.';
 
 /** S75: lo que dice la página si el equipo descartó la propuesta. */
 export const NO_DISPONIBLE = 'Esta selección ya no está disponible. Si la necesitas, pídesela a tu contacto en Von Raab.';
@@ -64,10 +69,17 @@ export const pintar = async (el, { token }) => {
   }
 
   const creadores = lista.creadores || [];
-  /** @type {Map<string, {estado: ''|'guardando'|'guardado'|'error'|'rapido', cadena: Promise<unknown>, reloj: any}>} */
-  const guardado = new Map(creadores.map(c => [c.id, { estado: '', cadena: Promise.resolve(), reloj: null }]));
+  /**
+   * Por creador: el estado de su guardado, la fila de guardados, el reloj del comentario, la decisión que la base
+   * tiene guardada y, si una respuesta no entró, la decisión que se quiso mandar (S77).
+   * @type {Map<string, {estado: ''|'guardando'|'guardado'|'error'|'rapido', cadena: Promise<unknown>, reloj: any, guardada: string|null, pendiente: string|null}>}
+   */
+  const guardado = new Map(creadores.map(c => [c.id, { estado: '', cadena: Promise.resolve(), reloj: null, guardada: c.decision, pendiente: null }]));
   let cerrado = !!lista.confirmada_en;   // confirmada o enlace inactivo: ya no se cambia nada
-  let confirmando = false;
+  let confirmando = false;               // se está mostrando "¿Confirmas la selección?"
+  let enviando = false;                  // S77: se está confirmando en la base (el botón queda quieto mientras tanto)
+  // S77: alguna tarjeta quedó sin guardar ("Vas muy rápido" o "No se guardó")
+  const sinGuardar = () => [...guardado.values()].some(g => g.estado === 'rapido' || g.estado === 'error');
 
   el.innerHTML = `
     <div class="pl-cab">
@@ -110,16 +122,24 @@ export const pintar = async (el, { token }) => {
     if (cerrado) { pie.innerHTML = ''; return; }
     const r = resumenLista(creadores);
     if (!r.total) { pie.innerHTML = '<p class="pl-nota">Esta propuesta todavía no tiene creadores. Te avisaremos cuando esté lista.</p>'; return; }
-    const listo = puedeConfirmar(r);
+    const pendientes = sinGuardar();
+    const listo = puedeConfirmar(r) && !pendientes;
     pie.innerHTML = confirmando
       ? `<p class="pl-pregunta">¿Confirmas la selección? Después ya no se pueden cambiar las respuestas.</p>
          <div class="pl-botones">
-           <button type="button" class="pub-btn" data-pl="confirmar-si">Sí, confirmar</button>
-           <button type="button" class="pl-sec" data-pl="confirmar-no">Volver</button>
+           <button type="button" class="pub-btn" data-pl="confirmar-si" ${enviando ? 'disabled' : ''}>${enviando ? 'Confirmando…' : 'Sí, confirmar'}</button>
+           <button type="button" class="pl-sec" data-pl="confirmar-no" ${enviando ? 'disabled' : ''}>Volver</button>
          </div>`
       : `<button type="button" class="pub-btn pl-confirmar" data-pl="confirmar" ${listo ? '' : 'disabled'}>Confirmar selección</button>
          <p class="pl-nota">${listo ? 'Le avisamos al equipo apenas confirmes.'
+           : pendientes ? SIN_GUARDAR
            : `Responde a todos para confirmar (${r.pendientes === 1 ? 'falta 1' : `faltan ${r.pendientes}`}).`}</p>`;
+  };
+  // Un aviso encima del pie (no se pudo confirmar, hay respuestas sin guardar)
+  const avisoPie = texto => {
+    const n = document.createElement('p'); n.className = 'pl-aviso'; n.setAttribute('role', 'alert');
+    n.textContent = texto;
+    $('#plPie').prepend(n);
   };
 
   const pintarEstado = id => {
@@ -166,16 +186,23 @@ export const pintar = async (el, { token }) => {
     clearTimeout(g.reloj); g.reloj = null;
     g.estado = 'guardando'; pintarEstado(id);
     g.cadena = g.cadena.then(async () => {
+      const enviada = c.decision;
       try {
         const r = await rpcPublica('responder_lista', {
-          p_token: token, p_persona_id: id, p_decision: c.decision, p_comentario: normalizarComentario(c.comentario),
+          p_token: token, p_persona_id: id, p_decision: enviada, p_comentario: normalizarComentario(c.comentario),
         });
-        g.estado = 'guardado';
+        g.estado = 'guardado'; g.pendiente = null;
         if (r && typeof r === 'object') { c.decision = r.decision ?? c.decision; }
+        g.guardada = c.decision;
       } catch (e) {
-        // S77: la base frena más de 60 respuestas por minuto: el enlace sigue sirviendo, solo hay que esperar
-        if (/** @type {any} */ (e)?.codigo === 'demasiadas_respuestas') g.estado = 'rapido';
-        else { g.estado = 'error'; void revisarEnlace(); }
+        // S77: la base frena más de 60 respuestas por minuto: el enlace sigue sirviendo, solo hay que esperar. Lo que
+        // se tocó no quedó guardado: la tarjeta vuelve a lo guardado (y así no cuenta como respondida) y "Reintentar"
+        // lo vuelve a mandar.
+        if (/** @type {any} */ (e)?.codigo === 'demasiadas_respuestas') {
+          g.estado = 'rapido';
+          g.pendiente = enviada;
+          if (c.decision === enviada && enviada !== g.guardada) { c.decision = g.guardada; pintarDecision(id); pintarResumen(); }
+        } else { g.estado = 'error'; void revisarEnlace(); }
       }
       pintarEstado(id);
     });
@@ -192,24 +219,33 @@ export const pintar = async (el, { token }) => {
       return;
     }
     const accion = b.dataset.pl;
-    if (accion === 'reintentar' && id) { guardar(id); return; }
+    if (accion === 'reintentar' && id) {
+      // S77: si lo que se tocó no entró, se vuelve a mandar eso (la tarjeta había vuelto a lo guardado)
+      const g = guardado.get(id); const c = porId(id);
+      if (g?.pendiente != null && c && !cerrado && c.decision !== g.pendiente) { c.decision = g.pendiente; pintarDecision(id); pintarResumen(); }
+      guardar(id); return;
+    }
     if (accion === 'confirmar') { confirmando = true; pintarPie(); $('[data-pl="confirmar-si"]')?.focus(); return; }
     if (accion === 'confirmar-no') { confirmando = false; pintarPie(); return; }
     if (accion === 'confirmar-si') {
-      /** @type {HTMLButtonElement} */ (b).disabled = true; b.textContent = 'Confirmando…';
+      enviando = true; pintarPie();
       // primero, que no quede nada guardándose
       await Promise.all([...guardado.entries()].map(([pid, g]) => { if (g.reloj) guardar(pid); return g.cadena; }));
+      // S77: con una respuesta sin guardar no se confirma: la base no la tiene y después de confirmar ya no entra
+      if (sinGuardar()) {
+        enviando = false; confirmando = false; pintarPie();
+        avisoPie(`${SIN_GUARDAR} Toca Reintentar en cada tarjeta que lo diga.`);
+        return;
+      }
       try {
         const r = await rpcPublica('confirmar_lista', { p_token: token });
         lista.confirmada_en = r?.confirmada_en || new Date().toISOString();
-        confirmando = false;
+        enviando = false; confirmando = false;
         bloquear('');
         $('#plPie').scrollIntoView({ block: 'center', behavior: 'smooth' });
       } catch {
-        confirmando = false; pintarPie();
-        const n = document.createElement('p'); n.className = 'pl-aviso'; n.setAttribute('role', 'alert');
-        n.textContent = 'No se pudo confirmar. Revisa la conexión y vuelve a intentarlo.';
-        $('#plPie').prepend(n);
+        enviando = false; confirmando = false; pintarPie();
+        avisoPie('No se pudo confirmar. Revisa la conexión y vuelve a intentarlo.');
         void revisarEnlace();
       }
     }
