@@ -209,6 +209,22 @@ test('77.1 · recargar el reporte dentro de 30 s no cuenta otra visita', async (
   } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
 });
 
+test('77.1 · un reporte agotado dice que ya no está disponible y que pidan otro (no "ya recibimos lo que había que mandar")', async ({ page }) => {
+  const cod = await crearCampana();
+  try {
+    const { token } = await crearEnlaceApi({ p_tipo: 'reporte', p_campana_id: cod, p_max_usos: 1 });
+    expect((await rpc('reporte_publico', { p_token: token })).status).toBe(200);   // la única visita
+    const errores = [];
+    await bloquearRedExterna(page, errores);
+    page.on('pageerror', e => errores.push(String(e)));
+    await page.goto(`/p/reporte/${token}`);
+    await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'agotado');
+    await expect(page.locator('.pub-tit')).toHaveText('Este reporte ya no está disponible');
+    await expect(page.locator('.pub-txt')).toHaveText('Se abrió el máximo de veces. Pídele uno nuevo a tu contacto en Von Raab.');
+    expect(errores).toEqual([]);
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+});
+
 test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
