@@ -2,7 +2,9 @@
 //
 //   * "Copiar enlace" (B): la lista y el reporte eligen 7, 14, 30 o 90 días (14 marcado); el reporte nace con 200
 //     usos; el formulario no tiene selector (vence con la campaña).
-//   * "Vence pronto": un enlace activo con menos de 3 días lo dice, con "Renovar" (crea uno nuevo y revoca el viejo).
+//   * "Vence pronto": un enlace activo de lista o reporte con menos de 3 días lo dice, con "Renovar", que corre la
+//     fecha del mismo enlace (renovar_enlace): el link sigue sirviendo y el cliente conserva sus respuestas. El
+//     formulario no lo muestra (vence con la campaña) y solo quien lo creó o un admin renueva.
 //   * La base: recargar el reporte dentro de 30 s no cuenta otra visita; la lista acepta 60 respuestas por minuto y
 //     la 61 lanza demasiadas_respuestas, y la página dice "Vas muy rápido: espera un momento".
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (los enlaces caen en cascada).
@@ -37,8 +39,8 @@ const rpc = async (nombre, cuerpo, { rol = null } = {}) => {
       ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
     body: JSON.stringify(cuerpo) });
 };
-const crearEnlaceApi = async cuerpo => {
-  const r = await rpc('crear_enlace_publico', cuerpo, { rol: 'equipo' });
+const crearEnlaceApi = async (cuerpo, rol = 'equipo') => {
+  const r = await rpc('crear_enlace_publico', cuerpo, { rol });
   expect(r.status).toBe(200);
   return r.json();
 };
@@ -113,12 +115,16 @@ test('77.2 · el formulario no tiene selector: vence con la campaña', async ({ 
   expect(errores).toEqual([]);
 });
 
-test('77.3 · un enlace con menos de 3 días dice "Vence pronto"; "Renovar" crea otro y revoca el viejo', async ({ page }) => {
+test('77.3 · un enlace con menos de 3 días dice "Vence pronto"; "Renovar" corre la fecha del mismo enlace y el cliente conserva sus respuestas', async ({ page }) => {
   const pid = await crearPropuesta();
   try {
     const viejo = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid,
       p_expira_en: new Date(Date.now() + 2 * DIA).toISOString() });
     await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });   // uno de 14 días: no está "pronto"
+    // el cliente ya respondió por el enlace que vence pronto
+    const resp = await rpc('responder_lista', { p_token: viejo.token, p_persona_id: 'ig:sintetica_01', p_decision: 'si', p_comentario: 'antes de renovar' });
+    expect(resp.status).toBe(200);
+
     await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
@@ -128,19 +134,68 @@ test('77.3 · un enlace con menos de 3 días dice "Vence pronto"; "Renovar" crea
     await expect(item.locator('[data-vence-pronto]')).toHaveText('Vence pronto');
     await expect(comp.locator('[data-vence-pronto]')).toHaveCount(1);
 
+    // Renovar con 30 días elegidos: el mismo enlace, ahora a 30 días; no se crea otro ni se muestra link nuevo
+    await comp.locator('[data-enlace-dias]').selectOption('30');
     await item.locator('[data-accion="enlace-renovar"]').click();
-    const url = await comp.locator('[data-enlace-url]').inputValue();
-    expect(url).toMatch(/\/p\/lista\/[A-Za-z0-9_-]{43}$/);
-    await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 14 días');
-    await expect(comp.locator('.ep-item')).toHaveCount(3);
-    await expect(comp.locator(`.ep-item[data-enlace-id="${viejo.id}"] .ep-estado`)).toHaveText('Desactivado');
+    await expect(item.locator('.ep-estado')).toHaveText('Vence en 30 días');
+    await expect(comp.locator('.ep-item')).toHaveCount(2);
+    await expect(comp.locator('[data-enlace-nuevo]')).toHaveCount(0);
     await expect(comp.locator('[data-vence-pronto]')).toHaveCount(0);
+    await expect(comp.locator('.ep-error')).toHaveCount(0);
+    await enRadar(page, () => guardadosPendientes());
 
-    const [fila] = await leerBase(`enlaces_publicos?select=revocado_en&id=eq.${viejo.id}`);
-    expect(fila.revocado_en).not.toBeNull();
+    const [fila] = await leerBase(`enlaces_publicos?select=expira_en,revocado_en&id=eq.${viejo.id}`);
+    expect(fila.revocado_en).toBeNull();
+    expect(diasHasta(fila.expira_en)).toBe(30);
+    expect(await leerBase(`enlaces_publicos?select=id&propuesta_id=eq.${pid}`)).toHaveLength(2);
+    // el link que tiene el cliente sigue abriendo, con su respuesta
     const estado = await (await rpc('enlace_publico_estado', { p_token: viejo.token, p_tipo: 'lista' })).json();
-    expect(estado.motivo).toBe('revocado');
+    expect(estado.valido).toBe(true);
+    const lista = await (await rpc('lista_publica', { p_token: viejo.token })).json();
+    expect(lista.creadores.find(c => c.id === 'ig:sintetica_01')).toMatchObject({ decision: 'si', comentario: 'antes de renovar' });
     expect(errores).toEqual([]);
+  } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
+});
+
+test('77.3 · el formulario no dice "Vence pronto" ni ofrece "Renovar": vence con la campaña', async ({ page }) => {
+  const cod = await crearCampana();
+  try {
+    const vence = new Date(Date.now() + 2 * DIA).toISOString();
+    const { id } = await crearEnlaceApi({ p_tipo: 'formulario', p_campana_id: cod, p_persona_id: 'ig:sintetica_01',
+      p_expira_en: vence, p_max_usos: 3 });
+    await enB(page);
+    const errores = await abrirRadar(page);
+    await montarComponente(page, { tipo: 'formulario', campanaId: cod, personaId: 'ig:sintetica_01', expiraEn: vence, maxUsos: 3 });
+    const comp = page.locator('#pruebaEnlace');
+    const item = comp.locator(`.ep-item[data-enlace-id="${id}"]`);
+    await expect(item.locator('.ep-estado')).toHaveText('Vence en 2 días');
+    await expect(item.locator('[data-accion="enlace-revocar"]')).toBeVisible();
+    await expect(comp.locator('[data-vence-pronto]')).toHaveCount(0);
+    await expect(comp.locator('[data-accion="enlace-renovar"]')).toHaveCount(0);
+    expect(errores).toEqual([]);
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+});
+
+test('77.3 · equipo no renueva el enlace que creó un admin: el panel lo dice y la fecha no cambia', async ({ page }) => {
+  const pid = await crearPropuesta();
+  try {
+    const ajeno = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid,
+      p_expira_en: new Date(Date.now() + 2 * DIA).toISOString() }, 'admin');
+    await enB(page);
+    const errores = await abrirRadar(page);
+    await montarComponente(page, { tipo: 'lista', propuestaId: pid });
+    const comp = page.locator('#pruebaEnlace');
+    const item = comp.locator(`.ep-item[data-enlace-id="${ajeno.id}"]`);
+    await item.locator('[data-accion="enlace-renovar"]').click();
+    await expect(comp.locator('.ep-error')).toHaveText('Solo quien lo creó o un admin puede renovarlo.');
+    await expect(item.locator('[data-vence-pronto]')).toHaveText('Vence pronto');
+    await expect(comp.locator('.ep-item')).toHaveCount(1);
+    await enRadar(page, () => guardadosPendientes());
+    const [fila] = await leerBase(`enlaces_publicos?select=expira_en,revocado_en&id=eq.${ajeno.id}`);
+    expect(fila.revocado_en).toBeNull();
+    expect(diasHasta(fila.expira_en)).toBe(2);
+    // el 403 de la RPC lo anota la consola como recurso fallido: es el camino que se prueba
+    expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
   } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
 });
 
@@ -187,7 +242,8 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
       await expect(page.locator('#plBloqueo')).toBeHidden();
       await expect(page.locator('.pl-tarjeta[data-creador="ig:sintetica_01"] [data-decision="no"]')).toBeEnabled();
       expect(await leerBase(`respuestas_cliente?select=id&propuesta_id=eq.${pid}&persona_id=eq.ig:sintetica_01`)).toEqual([]);
-      expect(errores).toEqual([]);
+      // el 400 de demasiadas_respuestas lo anota la consola como recurso fallido: es lo que se prueba
+      expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
     } finally { await escribirBase(`propuestas?id=eq.${pid}`, { metodo: 'DELETE' }); }
   });
 });

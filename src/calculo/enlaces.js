@@ -76,7 +76,7 @@ export const VENCE_PRONTO_MS = 3 * 86400000;
  * Los enlaces de un recurso tal como los lista el componente "Copiar enlace" (ui/enlace-publico.js): los activos
  * primero (con cuánto les queda) y después los que ya no sirven, con el porqué. Dentro de cada grupo, el orden
  * que traen (el más nuevo primero).
- * @param {Array<{id: number, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string}> | null | undefined} enlaces
+ * @param {Array<{id: number, tipo?: string, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string}> | null | undefined} enlaces
  * @param {Date} ahora
  * @returns {Array<{id: number, activo: boolean, estado: string, creado: string, pronto: boolean}>}
  */
@@ -86,8 +86,9 @@ export const filasEnlaces = (enlaces, ahora) => {
     const agotado = e.max_usos != null && e.usos >= e.max_usos;
     const activo = !e.revocado_en && !vencido && !agotado;
     const estado = e.revocado_en ? 'Desactivado' : vencido ? 'Venció' : agotado ? 'Ya se usó' : venceTexto(e.expira_en, ahora);
-    // S77: activo y con menos de 3 días: "Vence pronto" con "Renovar"
-    const pronto = activo && Date.parse(e.expira_en) - ahora.getTime() < VENCE_PRONTO_MS;
+    // S77: activo y con menos de 3 días: "Vence pronto" con "Renovar". El formulario no: vence con la campaña y
+    // renovar_enlace no lo acepta.
+    const pronto = activo && e.tipo !== 'formulario' && Date.parse(e.expira_en) - ahora.getTime() < VENCE_PRONTO_MS;
     return { id: e.id, activo, estado, creado: e.created_at, pronto };
   });
   return [...filas.filter(f => f.activo), ...filas.filter(f => !f.activo)];

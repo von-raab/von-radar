@@ -186,6 +186,14 @@ describe('filasEnlaces · vence pronto', () => {
     ], AHORA);
     expect(filas.map(f => f.pronto)).toEqual([false, false, false]);
   });
+  test('el formulario nunca está "pronto": vence con la campaña y no se renueva', () => {
+    const filas = filasEnlaces([
+      e(1, '2026-11-11T12:00:00Z', { tipo: 'formulario', max_usos: 3 }),
+      e(2, '2026-11-11T12:00:00Z', { tipo: 'lista' }),
+      e(3, '2026-11-11T12:00:00Z', { tipo: 'reporte', max_usos: 200 }),
+    ], AHORA);
+    expect(filas.map(f => [f.id, f.activo, f.pronto])).toEqual([[1, true, false], [2, true, true], [3, true, true]]);
+  });
 });
 
 // S77: el código que lanza una RPC pública (raise exception '<código>'), sin el resto del mensaje técnico.

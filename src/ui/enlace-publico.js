@@ -9,8 +9,10 @@
 // enlace", con la consecuencia al lado, S66), los
 // demás con por qué ya no sirven. La RLS deja revocar solo a quien lo creó o a un admin: si no, el aviso lo dice.
 // S77: la lista y el reporte eligen cuánto dura el enlace (7, 14, 30 o 90 días; 14 marcado) y el reporte nace con 200
-// usos (pedidoEnlace); el formulario sigue con la fecha de la campaña. Un enlace activo al que le quedan menos de 3
-// días dice "Vence pronto" con "Renovar": crea uno nuevo (con los días elegidos) y revoca el viejo.
+// usos (pedidoEnlace); el formulario sigue con la fecha de la campaña. Un enlace activo de lista o reporte al que le
+// quedan menos de 3 días dice "Vence pronto" con "Renovar": corre la fecha del MISMO enlace (renovar_enlace, con los
+// días elegidos): el link que ya tiene el cliente sigue sirviendo y conserva sus respuestas. El formulario no se
+// renueva: vence con la campaña.
 // Los clics van por data-accion (ui/acciones.js); el estado de cada contenedor, en ESTADO.
 import { acciones } from './acciones.js';
 import { esc } from './formato.js';
@@ -21,7 +23,7 @@ import { esB } from './version.js';
 import {
   urlEnlace, filasEnlaces, venceTexto, confirmarRevocar, pedidoEnlace, DIAS_ENLACE, DIAS_POR_DEFECTO,
 } from '../calculo/enlaces.js';
-import { crearEnlace, listarEnlaces, revocarEnlace } from '../datos/enlaces.js';
+import { crearEnlace, listarEnlaces, revocarEnlace, renovarEnlace } from '../datos/enlaces.js';
 
 /** @typedef {{tipo: 'lista'|'formulario'|'reporte', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
 
@@ -115,21 +117,20 @@ const registrarAcciones = () => {
       await recargar(el);
       el.querySelector('[data-enlace-url]')?.select();
     },
-    // S77: "Renovar" un enlace que vence pronto: crea uno nuevo (se ve una vez, como al crear) y revoca el viejo
+    // S77: "Renovar" un enlace que vence pronto: la base corre la fecha del mismo enlace (con los días elegidos).
+    // Nada que copiar ni reenviar. Si falla, el error se pinta sin recargar (recargar lo borraría).
     'enlace-renovar': async btn => {
       const el = contenedor(btn); const s = el && ESTADO.get(el);
       if (!s) return;
       const id = Number(btn.dataset.id);
       btn.disabled = true;
-      if (!(await crearNuevo(el, s))) return;
-      const r = await guardando(revocarEnlace(id), 'la revocación');
+      const r = await guardando(renovarEnlace(id, s.dias), 'la renovación');
       if (!r.ok) {
-        s.error = r.error?.tipo === 'permiso'
-          ? 'Se creó el enlace nuevo, pero el anterior sigue activo: solo quien lo creó o un admin puede revocarlo.'
-          : 'Se creó el enlace nuevo, pero no se pudo revocar el anterior. Revócalo a mano.';
-      } else avisar('Enlace renovado: comparte el nuevo; el anterior ya no abre');
+        s.error = r.error?.tipo === 'permiso' ? 'Solo quien lo creó o un admin puede renovarlo.' : 'No se pudo renovar el enlace.';
+        pintar(el); return;
+      }
+      avisar(`Enlace renovado: el mismo link sigue sirviendo. ${venceTexto(r.valor.expira_en, new Date())}`);
       await recargar(el);
-      el.querySelector('[data-enlace-url]')?.select();
     },
     'enlace-copiar': btn => {
       const s = ESTADO.get(contenedor(btn));

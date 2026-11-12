@@ -1,4 +1,4 @@
-// Los enlaces públicos desde el Radar (S53): crear, listar y revocar. Los usan S54 (lista para el cliente), S55
+// Los enlaces públicos desde el Radar (S53): crear, listar, revocar y, desde S77, renovar. Los usan S54 (lista para el cliente), S55
 // (formulario para creadores) y S57 (reporte final) con el componente "Copiar enlace" de ui/enlace-publico.js.
 //
 // El token sale UNA vez, en la respuesta de crear_enlace_publico (la base guarda solo su sha256): no se puede volver
@@ -44,6 +44,14 @@ export const listarEnlaces = async ({ tipo, propuestaId, campanaId, personaId })
   if (personaId != null) q = q.eq('persona_id', personaId);
   return (await pedir(q.order('created_at', { ascending: false }).order('id', { ascending: false }))) || [];
 };
+
+/**
+ * S77: renueva un enlace en el mismo enlace (renovar_enlace): corre expira_en a `dias` desde ahora (máximo 90). Mismo
+ * token, mismas respuestas del cliente. Solo quien lo creó o un admin (si no, ErrorGuardado 'permiso').
+ * @param {number} id @param {number} dias @returns {Promise<{id: number, expira_en: string}>}
+ */
+export const renovarEnlace = async (id, dias) =>
+  pedir(supabase.rpc('renovar_enlace', { p_id: id, p_dias: dias }));
 
 /** Revoca un enlace (sin vuelta atrás). @param {number} id @returns {Promise<EnlacePublico>} */
 export const revocarEnlace = async id =>
