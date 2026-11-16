@@ -59,7 +59,8 @@ const abrir = async () => {
   } catch {
     return pintar('error', contenidoEstado({ estado: 'error' }));
   }
-  pintar(e.estado, contenidoEstado(e, e.estado === 'valido' ? venceTexto(e.vence, new Date()) : ''));
+  // S77: el tipo va aparte: en los estados malos la RPC no lo devuelve, y "agotado" se dice distinto en el reporte
+  pintar(e.estado, contenidoEstado(e, e.estado === 'valido' ? venceTexto(e.vence, new Date()) : '', ruta.tipo));
   const pagina = e.estado === 'valido' ? PAGINAS[ruta.tipo] : null;
   if (pagina) {
     const mod = await pagina();

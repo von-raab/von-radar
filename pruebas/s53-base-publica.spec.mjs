@@ -69,13 +69,13 @@ test('53.1 · desde B se crea el enlace de una propuesta; sin sesión, /p/lista/
     await comp.locator('[data-accion="enlace-crear"]').click();
     const url = await comp.locator('[data-enlace-url]').inputValue();
     expect(url).toMatch(/\/p\/lista\/[A-Za-z0-9_-]{43}$/);
-    await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 30 días');
+    await expect(comp.locator('[data-enlace-nuevo]')).toContainText('Vence en 14 días');
     await expect(comp.locator('[data-enlace-nuevo]')).toContainText('no se vuelve a mostrar');
     await comp.locator('[data-accion="enlace-copiar"]').click();
     await expect(comp.locator('[data-accion="enlace-copiar"]')).toHaveText('✓ Copiado');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
     await expect(comp.locator('.ep-item')).toHaveCount(1);
-    await expect(comp.locator('.ep-item .ep-estado')).toHaveText('Vence en 30 días');
+    await expect(comp.locator('.ep-item .ep-estado')).toHaveText('Vence en 14 días');
     expect(errores).toEqual([]);
 
     // en la base: a nombre de quien lo creó, sin token legible
@@ -89,7 +89,7 @@ test('53.1 · desde B se crea el enlace de una propuesta; sin sesión, /p/lista/
     const { errores: e2, pedidos } = await abrirPublica(anon, ruta);
     await expect(anon.locator('#pub')).toHaveAttribute('data-estado', 'valido');
     await expect(anon.locator('h1')).toHaveText('Selección de creadores');
-    await expect(anon.locator('#pub')).toContainText('Vence en 30 días');
+    await expect(anon.locator('#pub')).toContainText('Vence en 14 días');
     await expect(anon.locator('.pub-marca')).toHaveText('Von Raab');
     expect(await anon.title()).toBe('Selección de creadores · Von Raab');
     // es publico.html: sin el Radar (ni su acceso, ni el puente, ni main.js)

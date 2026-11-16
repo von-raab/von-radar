@@ -64,9 +64,9 @@ select results_eq(
   'el enlace queda a nombre de quien lo pidió'
 );
 select ok(
-  (select expira_en between now() + interval '30 days' - interval '1 minute' and now() + interval '30 days'
+  (select expira_en between now() + interval '14 days' - interval '1 minute' and now() + interval '14 days'
      from public.enlaces_publicos where propuesta_id = 990644),
-  'sin fecha, vence a los 30 días'
+  'sin fecha, vence a los 14 días (S77)'
 );
 select ok(
   ((public.crear_enlace_publico('reporte', p_campana_id => 'prueba64:camp', p_expira_en => now() + interval '60 days')

@@ -69,13 +69,16 @@ export const venceTexto = (vence, ahora, { revocado = false } = {}) => {
   return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;
 };
 
+/** S77: un enlace activo al que le queda menos que esto se marca "Vence pronto" (3 días). */
+export const VENCE_PRONTO_MS = 3 * 86400000;
+
 /**
  * Los enlaces de un recurso tal como los lista el componente "Copiar enlace" (ui/enlace-publico.js): los activos
  * primero (con cuánto les queda) y después los que ya no sirven, con el porqué. Dentro de cada grupo, el orden
  * que traen (el más nuevo primero).
- * @param {Array<{id: number, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string}> | null | undefined} enlaces
+ * @param {Array<{id: number, tipo?: string, expira_en: string, revocado_en: string|null, usos: number, max_usos: number|null, created_at: string}> | null | undefined} enlaces
  * @param {Date} ahora
- * @returns {Array<{id: number, activo: boolean, estado: string, creado: string}>}
+ * @returns {Array<{id: number, activo: boolean, estado: string, creado: string, pronto: boolean}>}
  */
 export const filasEnlaces = (enlaces, ahora) => {
   const filas = (enlaces || []).map(e => {
@@ -83,7 +86,10 @@ export const filasEnlaces = (enlaces, ahora) => {
     const agotado = e.max_usos != null && e.usos >= e.max_usos;
     const activo = !e.revocado_en && !vencido && !agotado;
     const estado = e.revocado_en ? 'Desactivado' : vencido ? 'Venció' : agotado ? 'Ya se usó' : venceTexto(e.expira_en, ahora);
-    return { id: e.id, activo, estado, creado: e.created_at };
+    // S77: activo y con menos de 3 días: "Vence pronto" con "Renovar". El formulario no: vence con la campaña y
+    // renovar_enlace no lo acepta.
+    const pronto = activo && e.tipo !== 'formulario' && Date.parse(e.expira_en) - ahora.getTime() < VENCE_PRONTO_MS;
+    return { id: e.id, activo, estado, creado: e.created_at, pronto };
   });
   return [...filas.filter(f => f.activo), ...filas.filter(f => !f.activo)];
 };
@@ -101,3 +107,39 @@ export const confirmarRevocar = tipo => ({
   boton: 'Sí, desactivar el enlace',
   consecuencia: `${QUIEN_LO_ABRE[tipo] || 'Quien lo tenga'} ya no podrá abrirlo; no se puede deshacer.`,
 });
+
+/** S77: los días que se pueden elegir en "Copiar enlace" para la lista y el reporte, y el que viene marcado. */
+export const DIAS_ENLACE = Object.freeze([7, 14, 30, 90]);
+export const DIAS_POR_DEFECTO = 14;
+/** S77: los usos con que nace el enlace de un reporte (una recarga dentro de 30 s no cuenta otro). */
+export const MAX_USOS_REPORTE = 200;
+
+/**
+ * S77: lo que se le pide a crear_enlace_publico desde "Copiar enlace". La lista y el reporte vencen a los `dias`
+ * elegidos (7, 14, 30 o 90; otro valor, 14) y el reporte lleva 200 usos si no trae otro tope. El formulario no
+ * cambia: trae su fecha (la de la campaña) y sus usos.
+ * @template {{tipo: string, expiraEn?: string, maxUsos?: number}} R
+ * @param {R} recurso @param {unknown} dias @param {Date} ahora
+ * @returns {R}
+ */
+export const pedidoEnlace = (recurso, dias, ahora) => {
+  if (recurso.tipo === 'formulario') return recurso;
+  const n = Number(dias);
+  const d = DIAS_ENLACE.includes(n) ? n : DIAS_POR_DEFECTO;
+  const pedido = { ...recurso, expiraEn: new Date(ahora.getTime() + d * 86400000).toISOString() };
+  if (recurso.tipo === 'reporte') pedido.maxUsos = recurso.maxUsos ?? MAX_USOS_REPORTE;
+  return pedido;
+};
+
+/** Los códigos que lanzan las RPC públicas (raise exception '<código>'). */
+const CODIGOS_RPC = new Set(['enlace_no_valido', 'lista_no_disponible', 'lista_confirmada', 'persona_ajena',
+  'demasiadas_respuestas']);
+
+/**
+ * S77: el código de una RPC pública que falló, o null (un error técnico no se muestra ni se guarda).
+ * @param {{message?: unknown} | null | undefined} error @returns {string|null}
+ */
+export const codigoError = error => {
+  const m = error?.message;
+  return typeof m === 'string' && CODIGOS_RPC.has(m) ? m : null;
+};
