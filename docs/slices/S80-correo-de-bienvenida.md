@@ -82,4 +82,6 @@ no pida CAPTCHA (Auth lo omite para pedidos de admin), y el tope diario vigente 
 
 La skill `diseno-vonraab` pide leer el espacio de la marca con la herramienta `Projects`, que no estaba disponible en
 esta sesión: el diseño usa la línea de la versión B del Radar (`publico.css`: hueso, tinta casi negra, amarillo solo en
-la marca y el botón, esquinas redondas). Falta la aprobación de la pieza y su registro en el banco de aciertos.
+la marca y el botón, esquinas redondas). **Pieza aprobada el 2026-11-16** (correo de bienvenida y de reenvío, tal como
+están en `supabase/templates/`), sin correcciones. Falta su registro en el banco de aciertos del proyecto Design
+(`diseno/03-banco-de-aciertos.md`, paso 6 de la skill `diseno-vonraab`), que necesita la herramienta `Projects` de claude.ai.
