@@ -2,6 +2,7 @@
 // código a los admins" y las horas sin uso antes de cerrar la sesión de un aparato. Las dos van a config_equipo
 // (configGuardar, con la versión leída); la RLS solo deja guardarlas a un admin con su código confirmado (o a
 // cualquier admin si la exigencia está apagada). pintarCfg() (mas.js) la llama al abrir Ajustes y al cambiar A ↔ B.
+// S82: suma los días que dura la sesión de quien entra con "Mantener mi sesión iniciada" (sesion_dias, 1 a 90).
 import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
@@ -10,6 +11,7 @@ import { seguridadActual, anotarSeguridad } from '../datos/seguridad.js';
 import { estadoCodigo } from '../datos/codigo.js';
 import { cambiarHorasInactividad } from '../inactividad.js';
 import { validarHoras, HORAS_MIN, HORAS_MAX } from '../calculo/inactividad.js';
+import { validarDias, DIAS_MIN, DIAS_MAX } from '../calculo/sesion.js';
 
 const caja = () => $('cfgSeguridad');
 
@@ -31,18 +33,30 @@ const contenido = () => `
     <button class="pbtn chico" id="segGuardar" type="submit">Guardar</button>
   </form>
   <p class="de" id="segInactDe">Sin clics ni teclas en el Radar durante ese tiempo, se cierra la sesión de ese
-    computador o teléfono. Entre ${HORAS_MIN} y ${HORAS_MAX} horas.</p>
-  <p class="usr-msg" id="segMsg" role="status" aria-live="polite" hidden></p>`;
+    computador o teléfono. Entre ${HORAS_MIN} y ${HORAS_MAX} horas. Vale para quien entra sin marcar «Mantener mi
+    sesión iniciada».</p>
+  <p class="usr-msg" id="segMsg" role="status" aria-live="polite" hidden></p>
+  <form id="segDiasForm" class="seg-inact" novalidate>
+    <label class="usr-campo" for="cfgSesionDias"><span>Pedir la contraseña de nuevo después de estos días</span>
+      <span class="seg-horas"><input id="cfgSesionDias" type="text" inputmode="numeric" maxlength="2" aria-describedby="segDiasDe segDiasMsg"><span>días</span></span></label>
+    <button class="pbtn chico" id="segDiasGuardar" type="submit">Guardar</button>
+  </form>
+  <p class="de" id="segDiasDe">Quien entra con «Mantener mi sesión iniciada en este equipo» marcada no vuelve a
+    escribir su contraseña en ese computador o teléfono hasta que pasen estos días. Entre ${DIAS_MIN} y ${DIAS_MAX} días.</p>
+  <p class="usr-msg" id="segDiasMsg" role="status" aria-live="polite" hidden></p>`;
 
-const mensaje = (texto, tipo = 'error') => {
-  const m = $('segMsg'); if (!m) return;
+const mensajeEn = (id) => (texto, tipo = 'error') => {
+  const m = $(id); if (!m) return;
   m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
 };
+const mensaje = mensajeEn('segMsg');
+const mensajeDias = mensajeEn('segDiasMsg');
 
 const pintarValores = () => {
   const s = seguridadActual();
   $('cfgExigirCodigo').setAttribute('aria-checked', String(s.exigir));
   /** @type {HTMLInputElement} */ ($('cfgInactividad')).value = String(s.horas);
+  /** @type {HTMLInputElement} */ ($('cfgSesionDias')).value = String(s.dias);
 };
 
 const cambiarExigir = async () => {
@@ -78,6 +92,24 @@ const guardarHoras = async (ev) => {
   mensaje(`Listo: una sesión sin uso se cierra a las ${v.horas} horas.`, 'ok');
 };
 
+// S82: vale desde la próxima vez que cada uno abra el Radar (los días se leen al entrar).
+const guardarDias = async (ev) => {
+  ev.preventDefault();
+  const v = validarDias(/** @type {HTMLInputElement} */ ($('cfgSesionDias')).value);
+  if (!v.ok) { $('cfgSesionDias').setAttribute('aria-invalid', 'true'); $('cfgSesionDias').focus(); return mensajeDias(v.mensaje); }
+  $('cfgSesionDias').removeAttribute('aria-invalid');
+  if (v.dias === seguridadActual().dias) return mensajeDias('');
+  const b = /** @type {HTMLButtonElement} */ ($('segDiasGuardar'));
+  b.disabled = true; mensajeDias('');
+  const r = await configGuardar({ sesion_dias: v.dias }, 'la seguridad');
+  b.disabled = false;
+  if (!r.ok) { pintarValores(); return mensajeDias(r.error?.message || 'No se guardó. Vuelve a intentar.'); }
+  anotarSeguridad({ sesion_dias: v.dias });
+  mensajeDias(v.dias === 1
+    ? 'Listo: una sesión mantenida pide la contraseña de nuevo después de 1 día.'
+    : `Listo: una sesión mantenida pide la contraseña de nuevo a los ${v.dias} días.`, 'ok');
+};
+
 /** Pinta la sección (o la oculta en A y para quien no es admin). */
 export const pintarSeguridad = () => {
   const c = caja(); if (!c) return;
@@ -88,6 +120,7 @@ export const pintarSeguridad = () => {
     c.innerHTML = contenido();
     $('cfgExigirCodigo').addEventListener('click', cambiarExigir);
     $('segInactForm').addEventListener('submit', guardarHoras);
+    $('segDiasForm').addEventListener('submit', guardarDias);
   }
   pintarValores();
 };
