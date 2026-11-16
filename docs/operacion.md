@@ -143,6 +143,9 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 - **Limpieza (S69).** `errores_cliente` ya no crece sin fin: `pg_cron` corre `private.limpiar_errores_cliente()` todos
   los días a las 03:30 UTC y borra los de más de 90 días (migración `errores_recientes_y_limpieza`). Se ve en Supabase
   → **Integrations → Cron** (job `limpiar-errores-cliente`).
+- **Sesiones viejas (S82).** A las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()` (job
+  `limpiar-sesiones-viejas`, migración `mantener_sesion`): borra de `auth.sessions` las sesiones sin uso hace más de 30
+  días (o de `config_equipo.sesion_dias`, si es mayor). Detalle en el runbook §2, "Sesiones e inactividad".
 - El test es `pruebas/vigia/vigia.spec.mjs`, con su propio config (`pruebas/vigia/playwright.vigia.config.mjs`); la CI
   normal no lo corre (`playwright.config.mjs` lo ignora). La lógica (qué es una escritura, cómo se limpia un mensaje,
   el texto del issue) está en `scripts/vigia.js`, con sus tests en `scripts/vigia.test.js`.

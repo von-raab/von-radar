@@ -1405,6 +1405,12 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso .lbar{width:100%}
 .acceso #accCarga[data-estado="error"] .lvr{animation:none}
 .acceso .accnota{font-size:13px;color:var(--ink3);text-align:center}
+/* S82: la casilla "Mantener mi sesión iniciada" y su ayuda, alineada con el texto de la casilla */
+.acceso .accmantener{display:flex;flex-direction:column;gap:2px}
+.acceso .accmantener label{flex-direction:row;align-items:center;gap:10px;min-height:32px;font-size:14px;font-weight:500;
+  color:var(--ink);cursor:pointer}
+.acceso .accmantener input{flex:none;width:18px;height:18px;margin:0;padding:0;accent-color:var(--ink);cursor:pointer}
+.acceso .accmantener p{margin:0 0 0 28px;font-size:13px;line-height:1.4;color:var(--ink2)}
 /* S76: el aviso de cierre por inactividad (informativo, no error) y el QR para activar el código */
 .acceso .accmsg[data-tipo="info"]{background:var(--surface2,#f1efe9);color:var(--ink2)}
 .acceso .accqr{display:grid;place-items:center;align-self:center;width:192px;height:192px;padding:8px;box-sizing:border-box;

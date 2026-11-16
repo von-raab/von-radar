@@ -3,16 +3,24 @@
 // los datos, para saber si pedir el código), y Ajustes → Seguridad (solo admin, en B) los muestra y los guarda con
 // configGuardar. Se leen aparte de la carga: si la base todavía no tiene las columnas, el Radar igual abre (exige el
 // código y usa 12 horas, lo mismo que la migración deja por defecto).
+// S82: suma los días que dura una sesión mantenida (sesion_dias, 30 por defecto). Si la base todavía no tiene esa
+// columna (el frontend llegó antes que la migración), se leen las dos de S76 y valen 30 días: la exigencia del código
+// no puede cambiar por eso.
 import { supabase } from './cliente.js';
 import { horasInactividad } from '../calculo/inactividad.js';
+import { diasSesion } from '../calculo/sesion.js';
+
+const COLUMNAS_S76 = 'exigir_codigo_admins, inactividad_horas';
+const COLUMNAS = `${COLUMNAS_S76}, sesion_dias`;
 
 /**
- * @param {{exigir_codigo_admins?: boolean, inactividad_horas?: number} | null | undefined} fila
- * @returns {{exigir: boolean, horas: number}}
+ * @param {{exigir_codigo_admins?: boolean, inactividad_horas?: number, sesion_dias?: number} | null | undefined} fila
+ * @returns {{exigir: boolean, horas: number, dias: number}}
  */
 export const seguridadDe = (fila) => ({
   exigir: fila?.exigir_codigo_admins !== false,
   horas: horasInactividad(fila?.inactividad_horas),
+  dias: diasSesion(fila?.sesion_dias),
 });
 
 let SEGURIDAD = seguridadDe(null);
@@ -20,8 +28,9 @@ let SEGURIDAD = seguridadDe(null);
 /** Lee la fila única de config_equipo. Nunca lanza: si falla, queda lo de por defecto. */
 export const leerSeguridad = async () => {
   try {
-    const { data, error } = await supabase.from('config_equipo')
-      .select('exigir_codigo_admins, inactividad_horas').eq('id', true).maybeSingle();
+    const leer = columnas => supabase.from('config_equipo').select(columnas).eq('id', true).maybeSingle();
+    let { data, error } = await leer(COLUMNAS);
+    if (error) ({ data, error } = await leer(COLUMNAS_S76));
     SEGURIDAD = seguridadDe(error ? null : data);
   } catch { SEGURIDAD = seguridadDe(null); }
   return SEGURIDAD;
@@ -30,8 +39,9 @@ export const leerSeguridad = async () => {
 /** Lo último leído o guardado. */
 export const seguridadActual = () => SEGURIDAD;
 
-/** Después de guardar en Ajustes. @param {{exigir_codigo_admins?: boolean, inactividad_horas?: number}} cambios */
+/** Después de guardar en Ajustes. @param {{exigir_codigo_admins?: boolean, inactividad_horas?: number, sesion_dias?: number}} cambios */
 export const anotarSeguridad = (cambios) => {
-  SEGURIDAD = seguridadDe({ exigir_codigo_admins: SEGURIDAD.exigir, inactividad_horas: SEGURIDAD.horas, ...cambios });
+  SEGURIDAD = seguridadDe({ exigir_codigo_admins: SEGURIDAD.exigir, inactividad_horas: SEGURIDAD.horas,
+    sesion_dias: SEGURIDAD.dias, ...cambios });
   return SEGURIDAD;
 };

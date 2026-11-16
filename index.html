@@ -28,6 +28,11 @@
       <p>Entra con el usuario (o el correo) y la contraseña que te dio el admin.</p>
       <label>Usuario o correo<input id="accEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
+      <!-- S82: marcada, la sesión queda en este aparato (hasta 30 días); sin marcar, se va al cerrar el navegador -->
+      <div class="accmantener">
+        <label for="accMantener"><input id="accMantener" type="checkbox" checked aria-describedby="accMantenerDe">Mantener mi sesión iniciada en este equipo</label>
+        <p id="accMantenerDe">Desmárcala en un computador compartido.</p>
+      </div>
       <!-- S71: el CAPTCHA (Cloudflare Turnstile), solo si el build trae VITE_TURNSTILE_SITE_KEY (src/captcha.js) -->
       <div class="acccaptcha" id="accCaptcha" hidden></div>
       <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
