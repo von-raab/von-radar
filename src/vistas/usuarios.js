@@ -1,5 +1,6 @@
-// S59: la sección "Usuarios" de Ajustes, solo en B y solo para un admin. Crear un usuario (usuario, clave básica de 6
-// o más, nombre y rol), y en la lista: cambiarle la clave, cambiarle el rol o eliminarlo (con confirmación en la
+// S59: la sección "Usuarios" de Ajustes, solo en B y solo para un admin. Crear un usuario (S80: usuario, nombre y
+// rol; la persona recibe un correo y crea su contraseña. "Sin correo: definir una clave ahora" es la alternativa por
+// si el correo falla), y en la lista: enviarle el enlace para crear contraseña (sirve de "olvidé mi clave"), cambiarle la clave, cambiarle el rol o eliminarlo (con confirmación en la
 // misma fila). Todo pasa por la Edge Function admin-usuarios (datos/usuarios.js), que es la barrera real: esconder
 // la sección a quien no es admin es solo comodidad. pintarCfg() (mas.js) la llama cada vez que se abre Ajustes y al
 // cambiar A ↔ B: en A o sin rol admin la sección queda oculta.
@@ -8,7 +9,7 @@ import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin } from '../estado.js';
-import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe } from '../datos/usuarios.js';
+import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe, enviarEnlaceA } from '../datos/usuarios.js';
 import { validarAlta, validarClave, ultimoAccesoTxt, CLAVE_MINIMA, DOMINIO } from '../calculo/usuarios.js';
 
 /** @type {{lista: import('../datos/usuarios.js').Usuario[] | null, error: string, editando: string, borrando: string,
@@ -28,25 +29,40 @@ const verClave = (btn) => {
   btn.textContent = ver ? 'Ocultar' : 'Mostrar';
 };
 
+const CREAR_CORREO = 'Crear y enviar correo', CREAR_CLAVE = 'Crear usuario';
+
+// S80: "Sin correo: definir una clave ahora" muestra el campo de la clave y cambia lo que hace el botón.
+const sinCorreo = () => /** @type {HTMLInputElement} */ ($('usrSinCorreo')).checked;
+const alCambiarModo = () => {
+  const manual = sinCorreo();
+  $('usrClaveCaja').hidden = !manual;
+  $('usrCrear').textContent = manual ? CREAR_CLAVE : CREAR_CORREO;
+  if (!manual) { /** @type {HTMLInputElement} */ ($('usrClave')).value = ''; $('usrClave').removeAttribute('aria-invalid'); }
+};
+
 const formulario = () => `
   <div class="chead"><h4 id="usrTit">Usuarios</h4></div>
-  <p class="de">Quién puede entrar al Radar y con qué rol. La clave es básica: ${CLAVE_MINIMA} caracteres o más, sin otras
-    reglas. Pásala por un canal privado; la persona entra con su usuario y esa clave. Cambiarle la clave a alguien
-    cierra sus sesiones abiertas: tendrá que volver a entrar con la nueva. Si alguien perdió el teléfono con su código
-    de verificación, «Quitar código» se lo quita: al volver a entrar lo activa de nuevo.</p>
+  <p class="de">Quién puede entrar al Radar y con qué rol. Al crear un usuario le llega un correo a su casilla
+    @${DOMINIO} con un enlace para crear su contraseña (dura 24 horas). Si la olvida o el enlace venció, «Enviar
+    enlace» le manda otro. Sin correo, puedes definirle una clave tú (${CLAVE_MINIMA} caracteres o más) y pasársela por
+    un canal privado. Cambiarle la clave a alguien cierra sus sesiones abiertas. Si perdió el teléfono con su código de
+    verificación, «Quitar código» se lo quita: al volver a entrar lo activa de nuevo.</p>
   <form id="usrForm" class="usr-alta" novalidate aria-labelledby="usrTit">
     <label class="usr-campo"><span>Usuario</span>
       <span class="usr-con-sufijo"><input id="usrUsuario" type="text" autocomplete="off" autocapitalize="none"
         spellcheck="false" placeholder="nombre.apellido" aria-describedby="usrMsg"><span class="usr-sufijo">@${DOMINIO}</span></span></label>
-    <label class="usr-campo"><span>Clave</span>
-      <span class="usr-clave"><input id="usrClave" type="password" autocomplete="new-password" minlength="${CLAVE_MINIMA}"
-        aria-describedby="usrMsg"><button type="button" class="usr-ver" data-usr-ver aria-controls="usrClave"
-        aria-pressed="false">Mostrar</button></span></label>
     <label class="usr-campo"><span>Nombre</span>
       <input id="usrNombre" type="text" autocomplete="off" placeholder="Opcional" maxlength="80"></label>
     <label class="usr-campo"><span>Rol</span>
       <select id="usrRol"><option value="equipo">Equipo</option><option value="admin">Admin</option></select></label>
-    <button class="pbtn" id="usrCrear" type="submit">Crear usuario</button>
+    <button class="pbtn" id="usrCrear" type="submit">${CREAR_CORREO}</button>
+    <div class="usr-sin-correo">
+      <label class="usr-check"><input id="usrSinCorreo" type="checkbox" aria-controls="usrClaveCaja"> Sin correo: definir una clave ahora</label>
+      <label class="usr-campo" id="usrClaveCaja" hidden><span>Clave</span>
+        <span class="usr-clave"><input id="usrClave" type="password" autocomplete="new-password" minlength="${CLAVE_MINIMA}"
+          aria-describedby="usrMsg"><button type="button" class="usr-ver" data-usr-ver aria-controls="usrClave"
+          aria-pressed="false">Mostrar</button></span></label>
+    </div>
   </form>
   <p class="usr-msg" id="usrMsg" role="alert" hidden></p>
   <div id="usrLista" aria-live="polite"></div>`;
@@ -67,7 +83,10 @@ const fila = (u, ahora) => {
   } else {
     const otroRol = u.rol === 'admin' ? 'equipo' : 'admin';
     const tituloYo = u.yo ? ' title="No puedes cambiar tu propio rol ni eliminar tu cuenta: pídeselo a otro admin."' : '';
-    acciones = `<button type="button" class="pbtn chico sec" data-usr="clave" data-email="${esc(u.email)}"${ocup}
+    acciones = `<button type="button" class="pbtn chico sec" data-usr="enlace" data-email="${esc(u.email)}"
+        aria-label="Enviar enlace para crear contraseña a ${e}"${u.con_cuenta ? ocup : ' disabled'}
+        title="${u.con_cuenta ? 'Le manda un correo con un enlace para crear una contraseña nueva. Dura 24 horas.' : 'Todavía no tiene cuenta.'}">Enviar enlace</button>
+      <button type="button" class="pbtn chico sec" data-usr="clave" data-email="${esc(u.email)}"${ocup}
         ${u.yo ? ' disabled title="Tu propia clave se cambia en «Cambiar mi contraseña», en el menú Más."'
           : u.con_cuenta ? '' : ' disabled title="Todavía no tiene cuenta."'}>Cambiar clave</button>
       <button type="button" class="pbtn chico sec" data-usr="rol" data-rol="${otroRol}" data-email="${esc(u.email)}"
@@ -133,7 +152,9 @@ const marcarCampo = (campo) => {
 
 const crear = async (ev) => {
   ev.preventDefault();
-  const alta = { usuario: $('usrUsuario').value, clave: $('usrClave').value, nombre: $('usrNombre').value, rol: $('usrRol').value };
+  const conClave = sinCorreo();
+  const alta = { usuario: $('usrUsuario').value, clave: conClave ? $('usrClave').value : '', nombre: $('usrNombre').value,
+    rol: $('usrRol').value, conClave };
   const problema = validarAlta(alta);
   if (problema) { marcarCampo(problema.campo); return mensaje(problema.mensaje); }
   marcarCampo('');
@@ -142,16 +163,21 @@ const crear = async (ev) => {
   try {
     const u = await crearUsuario(alta);
     $('usrUsuario').value = ''; $('usrClave').value = ''; $('usrNombre').value = '';
-    mensaje(`Listo: ${u?.usuario || alta.usuario} ya puede entrar con su usuario y la clave que escribiste.`, 'ok');
+    mensaje(conClave ? `Listo: ${u?.usuario || alta.usuario} ya puede entrar con su usuario y la clave que escribiste.`
+      : `Listo: a ${u?.email || alta.usuario} le llega un correo para crear su contraseña. El enlace dura 24 horas.`, 'ok');
     avisar(`Usuario ${u?.usuario || alta.usuario} creado`);
+    /** @type {HTMLInputElement} */ ($('usrSinCorreo')).checked = false; alCambiarModo();
     await cargarLista();
     $('usrUsuario').focus();
   } catch (err) {
-    if (/usuario/i.test(err.message)) marcarCampo('usuario');
-    else if (/clave/i.test(err.message)) marcarCampo('clave');
     mensaje(err.message);
+    if (String(err.codigo || '').startsWith('correo_')) {
+      // S80: el correo no salió (no se creó nada): queda abierta la alternativa de la clave a mano.
+      /** @type {HTMLInputElement} */ ($('usrSinCorreo')).checked = true; alCambiarModo(); $('usrClave').focus();
+    } else if (/ese usuario|el usuario/i.test(err.message)) marcarCampo('usuario');
+    else if (/clave/i.test(err.message) && conClave) marcarCampo('clave');
   } finally {
-    btn.disabled = false; btn.textContent = 'Crear usuario';
+    btn.disabled = false; btn.textContent = sinCorreo() ? CREAR_CLAVE : CREAR_CORREO;
   }
 };
 
@@ -183,6 +209,8 @@ const alClic = (ev) => {
     case 'reintentar': U.error = ''; pintarLista(); cargarLista(); break;
     case 'cancelar': U.editando = ''; U.borrando = ''; U.quitando = ''; pintarLista(); break;
     case 'clave': U.editando = email; U.borrando = ''; U.quitando = ''; mensaje(''); pintarLista(); $('usrNueva')?.focus(); break;
+    case 'enlace':
+      sobre(email, u => enviarEnlaceA(u.usuario), u => `Enlace enviado a ${u.email}`); break;
     case 'quitar': U.quitando = email; U.editando = ''; U.borrando = ''; pintarLista();
       /** @type {HTMLElement | null} */ (caja().querySelector('[data-usr="cancelar"]'))?.focus(); break;
     case 'quitar-si':
@@ -227,6 +255,7 @@ export const pintarUsuarios = () => {
     c.addEventListener('click', alClic);
     c.addEventListener('submit', alEnviar);
     c.addEventListener('keydown', alTeclear);
+    $('usrSinCorreo').addEventListener('change', alCambiarModo);
   }
   pintarLista();
   cargarLista();

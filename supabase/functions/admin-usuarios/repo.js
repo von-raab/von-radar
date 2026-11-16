@@ -4,7 +4,7 @@
 //
 // Una lectura de la base que falla lanza (el manejador responde 500 sin detalles); lo que cambia algo devuelve
 // {error} para que el manejador decida el mensaje.
-import { aalDelToken } from './reglas.js';
+import { aalDelToken, TIPOS_REGISTRO } from './reglas.js';
 
 const COLUMNAS = 'email, rol, nombre, user_id, created_at';
 
@@ -81,12 +81,40 @@ export const crearRepo = (admin) => ({
     const { data, error } = await admin.auth.admin.createUser({ email, password: clave, email_confirm: true });
     return error ? { error: { code: error.code, status: error.status } } : { id: data.user.id };
   },
+  // S80: Auth crea la cuenta (sin clave, sin confirmar) y manda la invitación con la plantilla del proyecto
+  // (supabase/templates/invitacion.html), por su SMTP. A una cuenta que existe sin confirmar se la reenvía; a una
+  // confirmada responde email_exists. Devuelve {id} o {error}.
+  invitar: async (email) => {
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
+    if (error || !data?.user?.id) return { error: { code: error?.code, status: error?.status } };
+    return { id: data.user.id };
+  },
+  // S80: Auth manda el correo de recuperación (plantilla recuperacion.html). Con la clave secreta, Auth no pide CAPTCHA.
+  enviarRecuperacion: async (email) => {
+    const { error } = await admin.auth.resetPasswordForEmail(email);
+    return error ? { error: { code: error.code, status: error.status } } : {};
+  },
+  // S80: si la cuenta ya está confirmada (usó su invitación o un admin le puso clave). Sin confirmar: nunca entró.
+  cuentaConfirmada: async (id) => {
+    const { data, error } = await admin.auth.admin.getUserById(id);
+    if (error || !data?.user) throw new Error('lectura de la cuenta');
+    return Boolean(data.user.email_confirmed_at);
+  },
+  // S80: cuántos correos con enlace se le mandaron a ese usuario desde `desde` (ISO): las filas admin_enviar_enlace
+  // de `actividad`. De acá sale el tope por hora.
+  contarEnlaces: async (usuario, desde) => {
+    const { count, error } = await admin.from('actividad').select('id', { count: 'exact', head: true })
+      .eq('tipo', TIPOS_REGISTRO.enviar_enlace).eq('detalle->>usuario', usuario).gte('creado', desde);
+    if (error) throw new Error('conteo de enlaces');
+    return count ?? 0;
+  },
   guardarMiembro: async (m) => {
     const { error } = await admin.from('miembros').upsert(m, { onConflict: 'email' });
     return error ? { error: { code: error.code } } : {};
   },
   cambiarClave: async (id, clave) => {
-    const { error } = await admin.auth.admin.updateUserById(id, { password: clave });
+    // S80: además confirma la cuenta: una invitada que nunca abrió su correo puede entrar con la clave a mano.
+    const { error } = await admin.auth.admin.updateUserById(id, { password: clave, email_confirm: true });
     return error ? { error: { code: error.code, status: error.status } } : {};
   },
   // S65: borra todas las sesiones de la cuenta (y sus refresh tokens, en cascada) con la RPC public.cerrar_sesiones,

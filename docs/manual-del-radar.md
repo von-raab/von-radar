@@ -29,6 +29,12 @@ El Radar reúne a los creadores con los que trabaja la agencia (sus cuentas, sus
 nosotros), las campañas, las propuestas de scouting y los reportes. Todo lo que hace el equipo se guarda en una base
 compartida: lo que guardas tú lo ve el resto del equipo.
 
+**La primera vez (crear tu contraseña):** cuando un admin te crea el usuario, te llega a tu casilla de la agencia un
+correo de Von Raab con el asunto "Crea tu contraseña del Radar Von Raab". Aprieta **Crear mi contraseña**, escribe la
+contraseña que quieras (6 caracteres o más) dos veces y aprieta **Crear contraseña**. Después, **Entrar al Radar**. El
+enlace dura 24 horas y sirve una sola vez: si venció o dice **Este enlace ya no sirve**, pídele a un admin que te lo
+reenvíe. Si no ves el correo, revisa la carpeta de spam.
+
 **Para entrar:**
 
 1. Abre la dirección del Radar en el navegador (Chrome, Safari, Edge o Firefox). La dirección te la da un admin.
@@ -100,16 +106,24 @@ otras sesiones**; en el que estás sigues adentro.
 
 ## 2. Olvidé mi contraseña
 
-El Radar **no manda correos** para recuperar la contraseña. Hay dos casos:
+La pantalla de acceso no tiene un botón para recuperarla: el enlace lo manda un admin. Hay dos casos:
 
 **Si la olvidaste:**
 
-1. Pídele a un admin del equipo que te la cambie. Lo hace en **Ajustes y fórmulas → Usuarios → Cambiar clave**.
-2. El admin te pasa la clave nueva por un canal privado (nunca por un grupo).
-3. Entra con esa clave y cámbiala por una tuya (abajo).
+1. Pídele a un admin del equipo que te reenvíe el enlace. Lo hace en **Ajustes y fórmulas → Usuarios → Enviar
+   enlace**, en tu fila.
+2. Te llega un correo con el asunto "Tu enlace para crear una contraseña nueva del Radar Von Raab". Aprieta **Crear mi
+   contraseña**, escribe la nueva dos veces y aprieta **Crear contraseña**.
+3. Entra con tu usuario y la contraseña nueva.
 
-Cuando un admin te cambia la clave, **se cierran todas tus sesiones abiertas** (en el computador y en el celular),
-también las que tenías con **Mantener mi sesión iniciada**: tendrás que volver a entrar con la nueva.
+El enlace dura 24 horas y sirve una sola vez. Mientras no crees la nueva, la contraseña anterior sigue sirviendo. Al
+crearla **se cierran todas tus sesiones abiertas** (en el computador y en el celular), también las que tenías con
+**Mantener mi sesión iniciada**. Si tienes el código de verificación activado, la página te lo pide antes de cambiar
+la contraseña: el enlace solo no alcanza.
+
+**Si el correo no llega** (o el Radar le dice al admin que no pudo enviarlo), el admin te puede poner una clave a mano
+(**Usuarios → Cambiar clave**) y pasártela por un canal privado, nunca por un grupo. Entra con ella y cámbiala por una
+tuya (abajo). Eso también cierra tus sesiones abiertas.
 
 **Si la recuerdas y la quieres cambiar:**
 
@@ -473,9 +487,16 @@ base, para copiar, imprimir o bajar. **Seguimiento de despacho** (en **Más**) m
 
 **Usuarios** (**Ajustes y fórmulas → Usuarios**):
 
-1. **Crear:** escribe el **Usuario** (por ejemplo `nombre.apellido`; el dominio de la agencia se agrega solo), una
-   **Clave** de 6 o más caracteres, el **Nombre** (opcional) y el **Rol** (**Equipo** o **Admin**). Aprieta **Crear
-   usuario**. Pásale la clave por un canal privado.
+1. **Crear:** escribe el **Usuario** (por ejemplo `nombre.apellido`; el dominio de la agencia se agrega solo: es su
+   correo), el **Nombre** (opcional) y el **Rol** (**Equipo** o **Admin**). Aprieta **Crear y enviar correo**. A la
+   persona le llega un correo con un enlace para crear su contraseña (dura 24 horas); hasta que lo use, su fila dice
+   **Nunca entró**. No hay que escribirle ni pasarle ninguna clave.
+   - **Sin correo:** si el Radar avisa que no pudo enviar el correo (o la persona no lo recibe), marca **Sin correo:
+     definir una clave ahora**, escribe una **Clave** de 6 o más caracteres y aprieta **Crear usuario**. Pásale la
+     clave por un canal privado.
+   - **Enviar enlace:** en la fila de la persona, le manda de nuevo el correo para crear su contraseña. Sirve cuando el
+     enlace venció y cuando alguien olvidó su contraseña. Se pueden mandar hasta 5 por persona por hora, y cada enlace
+     nuevo deja sin efecto el anterior.
 2. **Cambiar clave:** en la fila de la persona, **Cambiar clave**, escribe la nueva y **Guardar clave**. Cierra todas
    sus sesiones abiertas.
 3. **Cambiar rol:** **Hacer admin** o **Pasar a equipo** (con **Deshacer**).

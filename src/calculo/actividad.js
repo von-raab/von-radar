@@ -68,6 +68,7 @@ export const accionesAdmin = filas => (filas || [])
       admin_cambiar_rol: `Cambió el rol de ${quien}${rol ? ` a ${rol}` : ''}`,
       admin_eliminar: `Eliminó a ${quien}`,
       admin_quitar_factor: `Quitó el código de verificación de ${quien}`,
+      admin_enviar_enlace: `Le envió a ${quien} el enlace para crear su contraseña`,   // S80
     }[f.tipo] || `Acción de admin (${f.tipo})`;
     return { tipo: f.tipo, texto, creado: f.creado };
   })

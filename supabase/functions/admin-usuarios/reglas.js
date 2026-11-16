@@ -127,5 +127,11 @@ export const aalDelToken = (token) => {
  */
 export const TIPOS_REGISTRO = Object.freeze({
   crear: 'admin_crear', cambiar_clave: 'admin_cambiar_clave', cambiar_rol: 'admin_cambiar_rol',
-  eliminar: 'admin_eliminar', quitar_factor: 'admin_quitar_factor',
+  eliminar: 'admin_eliminar', quitar_factor: 'admin_quitar_factor', enviar_enlace: 'admin_enviar_enlace',
 });
+
+/**
+ * S80: cuántos correos con el enlace para crear la contraseña se le mandan a un mismo usuario en una hora, como
+ * mucho (la invitación del alta cuenta). Se cuentan las filas `admin_enviar_enlace` de `actividad`.
+ */
+export const ENLACES_POR_HORA = 5;

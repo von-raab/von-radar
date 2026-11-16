@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import { emailDeUsuario as emailDelLogin } from '../../../src/calculo/usuario.js';
 import { CLAVE_MINIMA, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre,
-  origenPermitido, cabecerasCors, origenesDeEntorno, aalDelToken, TIPOS_REGISTRO } from './reglas.js';
+  origenPermitido, cabecerasCors, origenesDeEntorno, aalDelToken, TIPOS_REGISTRO, ENLACES_POR_HORA } from './reglas.js';
 
 describe('emailDeUsuario', () => {
   test('sin @ agrega @vonraab.com, en minúsculas y sin espacios', () => {
@@ -130,6 +130,10 @@ describe('aalDelToken (S76)', () => {
 describe('TIPOS_REGISTRO (S76)', () => {
   test('cada acción que cambia algo deja su tipo admin_*; listar no', () => {
     expect(TIPOS_REGISTRO).toEqual({ crear: 'admin_crear', cambiar_clave: 'admin_cambiar_clave',
-      cambiar_rol: 'admin_cambiar_rol', eliminar: 'admin_eliminar', quitar_factor: 'admin_quitar_factor' });
+      cambiar_rol: 'admin_cambiar_rol', eliminar: 'admin_eliminar', quitar_factor: 'admin_quitar_factor',
+      enviar_enlace: 'admin_enviar_enlace' });
+  });
+  test('S80 · el tope de correos con enlace por usuario es 5 por hora', () => {
+    expect(ENLACES_POR_HORA).toBe(5);
   });
 });

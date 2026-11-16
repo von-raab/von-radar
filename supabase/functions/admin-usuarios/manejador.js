@@ -13,14 +13,21 @@
 // el código a otra persona que perdió el teléfono (nadie se queda afuera: lo hace otro admin) y cierra sus sesiones
 // (Auth solo las baja a aal1: el teléfono perdido seguiría adentro). Cada acción que cambia algo deja una fila
 // `admin_*` en `actividad` a nombre de quien la hizo, con el usuario afectado (nunca la clave).
+// S80: `crear` sin clave invita: Supabase Auth crea la cuenta sin clave utilizable y le manda a la persona el correo
+// con un enlace de un solo uso para que la cree ella en /crear-clave (el correo sale por el SMTP del proyecto, con las
+// plantillas de supabase/templates/; la función no arma ni ve el enlace). Si el correo no sale, no queda nada a
+// medias: se deshace el alta. `enviar_enlace` lo reenvía (sirve de "olvidé mi clave": no toca la clave ni las
+// sesiones hasta que la persona crea la nueva): invitación de nuevo si nunca la usó, recuperación si ya tiene
+// cuenta. Tope: ENLACES_POR_HORA por usuario, contado en `actividad`. Con clave, `crear` sigue como antes (la
+// alternativa sin correo).
 import { cabecerasCors, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre,
-  TIPOS_REGISTRO } from './reglas.js';
+  ENLACES_POR_HORA, TIPOS_REGISTRO } from './reglas.js';
 
 class ErrorPedido extends Error {
-  /** @param {number} status @param {string} mensaje */
-  constructor(status, mensaje) { super(mensaje); this.status = status; }
+  /** @param {number} status @param {string} mensaje @param {string} [codigo] para que la pantalla sepa qué ofrecer */
+  constructor(status, mensaje, codigo = '') { super(mensaje); this.status = status; this.codigo = codigo; }
 }
-const falla = (status, mensaje) => { throw new ErrorPedido(status, mensaje); };
+const falla = (status, mensaje, codigo = '') => { throw new ErrorPedido(status, mensaje, codigo); };
 
 const yaExiste = (error) => ['email_exists', 'user_already_exists'].includes(String(error?.code || ''));
 
@@ -52,10 +59,28 @@ const fila = (m, cuentas, yo) => {
 const SIN_CODIGO = 'Confirma tu código de verificación para administrar usuarios.';
 
 /**
- * @param {{repo: any, origenesExtra?: string[]}} opciones
+ * S80: Auth no mandó el correo. `sigue`: qué pasó con lo pedido ("No se creó el usuario…").
+ *  - email_address_not_authorized: el proyecto no tiene SMTP propio (el remitente por defecto de Supabase solo le
+ *    escribe a los miembros de la organización) → 503 "El correo no está configurado".
+ *  - over_email_send_rate_limit (429): el tope de correos por hora de Auth, o el minuto entre dos correos a la misma
+ *    persona.
+ *  - lo demás (SMTP caído, clave de aplicación vencida, Gmail rechazó): 502.
+ * @param {{code?: string, status?: number} | undefined} error @param {string} sigue
+ */
+const errorDeCorreo = (error, sigue) => {
+  const codigo = String(error?.code || '');
+  if (codigo === 'email_address_not_authorized')
+    return new ErrorPedido(503, `El correo no está configurado en Supabase (falta el SMTP). ${sigue}`, 'correo_sin_configurar');
+  if (codigo === 'over_email_send_rate_limit' || error?.status === 429)
+    return new ErrorPedido(429, `Supabase no deja mandar más correos por ahora (tope de envíos). ${sigue}`, 'correo_no_enviado');
+  return new ErrorPedido(502, `No se pudo enviar el correo. ${sigue}`, 'correo_no_enviado');
+};
+
+/**
+ * @param {{repo: any, origenesExtra?: string[], ahora?: () => Date}} opciones
  * @returns {(req: Request) => Promise<Response>}
  */
-export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
+export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Date() }) => async (req) => {
   const cors = cabecerasCors(req.headers.get('Origin'), origenesExtra);
   const responder = (status, cuerpo) => new Response(cuerpo == null ? null : JSON.stringify(cuerpo),
     { status, headers: { ...cors, ...(cuerpo == null ? {} : { 'Content-Type': 'application/json; charset=utf-8' }) } });
@@ -98,9 +123,16 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
       if (r?.error) falla(500, mensaje);
     };
     // S76: la fila de Auditoría. Si no se puede escribir, la acción ya está hecha: se avisa en el log (sin datos).
-    const registrar = async (detalle) => {
-      const r = await repo.registrar(usuario.id, TIPOS_REGISTRO[accion], detalle).catch(() => ({ error: {} }));
+    const registrar = async (detalle, tipo = TIPOS_REGISTRO[accion]) => {
+      const r = await repo.registrar(usuario.id, tipo, detalle).catch(() => ({ error: {} }));
       if (r?.error) console.error(`admin-usuarios: ${accion} → registro no guardado (${r.error.code || '-'})`);
+      return r;
+    };
+    // S80: el tope de correos con enlace a una misma persona en la última hora.
+    const bajoElTope = async (nombreUsuario) => {
+      const desde = new Date(ahora().getTime() - 60 * 60 * 1000).toISOString();
+      if ((await repo.contarEnlaces(nombreUsuario, desde)) >= ENLACES_POR_HORA)
+        falla(429, `Ya se enviaron ${ENLACES_POR_HORA} enlaces a ${nombreUsuario} en la última hora. Espera un rato o cámbiale la clave a mano.`, 'tope_de_enlaces');
     };
 
     switch (accion) {
@@ -112,12 +144,51 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         return responder(200, { usuarios });
       }
       case 'crear': {
-        const problema = validarUsuario(cuerpo.usuario) || validarClave(cuerpo.clave) || validarRol(cuerpo.rol);
+        // S80: sin clave, la persona la crea con el enlace del correo; con clave, como siempre (sin correo).
+        const porCorreo = cuerpo.clave == null || cuerpo.clave === '';
+        const problema = validarUsuario(cuerpo.usuario) || (porCorreo ? '' : validarClave(cuerpo.clave)) || validarRol(cuerpo.rol);
         if (problema) falla(400, problema);
         const email = emailDeUsuario(cuerpo.usuario);
         const previo = await repo.miembroPorEmail(email);
         if (previo?.user_id) falla(409, 'Ese usuario ya existe.');
         const nombre = limpiarNombre(cuerpo.nombre);
+        if (porCorreo) {
+          const nombreUsuario = usuarioDeEmail(email);
+          await bajoElTope(nombreUsuario);
+          const SIGUE = 'No se creó el usuario: vuelve a intentar o define una clave ahora.';
+          const NO_GUARDADO = 'No se pudo guardar el usuario. Vuelve a intentar.';
+          // Como estaba antes de este pedido: sin fila, o con la fila sin cuenta que ya tenía.
+          const restaurar = () => (previo
+            ? repo.guardarMiembro({ email, rol: previo.rol, nombre: previo.nombre ?? null, user_id: null })
+            : repo.borrarMiembro(email));
+          // La fila de miembros va primero: el hook de Auth (before_user_created) solo deja crear cuentas de miembros.
+          sinError(await repo.guardarMiembro({ email, rol: cuerpo.rol, nombre, user_id: null }), NO_GUARDADO);
+          let inv = await repo.invitar(email).catch(() => ({ error: {} }));
+          let id = inv?.id || null;
+          if (inv?.error && yaExiste(inv.error)) {
+            // S65 · H-bug 19: la cuenta de Auth ya existía (confirmada) sin fila en miembros. No se le toca la clave:
+            // se le manda la recuperación para que cree una nueva.
+            id = await repo.cuentaPorEmail(email);
+            inv = id ? await repo.enviarRecuperacion(email).catch(() => ({ error: {} })) : inv;
+            if (inv?.error) { await restaurar(); throw id ? errorDeCorreo(inv.error, SIGUE) : errorDeAuth(inv.error); }
+          } else if (inv?.error || !id) {
+            // Si Auth alcanzó a crear la cuenta antes de fallar el envío, se borra (solo una sin confirmar: nadie la usó).
+            const resto = await repo.cuentaPorEmail(email).catch(() => null);
+            if (resto && !(await repo.cuentaConfirmada(resto).catch(() => true))) await repo.borrarCuenta(resto);
+            await restaurar();
+            throw errorDeCorreo(inv?.error, SIGUE);
+          }
+          const m = { email, rol: cuerpo.rol, nombre, user_id: id };
+          const g = await repo.guardarMiembro(m);
+          if (g?.error) {
+            if (inv?.id) await repo.borrarCuenta(id);   // la creó este pedido: sin fila en miembros no serviría
+            await restaurar();
+            sinError(g, NO_GUARDADO);
+          }
+          await registrar({ usuario: nombreUsuario, rol: cuerpo.rol });
+          await registrar({ usuario: nombreUsuario }, TIPOS_REGISTRO.enviar_enlace);
+          return responder(201, { usuario: fila({ ...m, created_at: new Date().toISOString() }, null, usuario.id), correo: 'enviado' });
+        }
         const cuenta = await repo.crearCuenta(email, cuerpo.clave);
         if (cuenta?.error && !yaExiste(cuenta.error)) throw errorDeAuth(cuenta.error);
         if (cuenta?.error) {
@@ -180,6 +251,23 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true });
       }
+      case 'enviar_enlace': {
+        // S80: reenviar el enlace para crear la contraseña (también es el "olvidé mi clave": lo pide la persona a un
+        // admin). No cambia la clave ni cierra sesiones: eso pasa cuando la persona crea la nueva en /crear-clave.
+        const m = await objetivo();
+        if (!m.user_id) falla(404, 'Ese usuario todavía no tiene cuenta.');
+        const nombreUsuario = usuarioDeEmail(m.email);
+        await bajoElTope(nombreUsuario);
+        // Primero se anota (de esa fila sale el tope): si no se puede anotar, no se manda.
+        const r = await registrar({ usuario: nombreUsuario });
+        if (r?.error) falla(500, 'No se pudo enviar el enlace. Vuelve a intentar en un momento.');
+        // Quien nunca usó su invitación no tiene la cuenta confirmada: se le invita de nuevo. Al resto, recuperación.
+        const e = (await repo.cuentaConfirmada(m.user_id))
+          ? await repo.enviarRecuperacion(m.email).catch(() => ({ error: {} }))
+          : await repo.invitar(m.email).catch(() => ({ error: {} }));
+        if (e?.error) throw errorDeCorreo(e.error, 'Su contraseña sigue igual: vuelve a intentar o cámbiale la clave a mano.');
+        return responder(200, { ok: true, correo: 'enviado' });
+      }
       case 'quitar_factor': {
         // S76: alguien perdió el teléfono. Se le borran sus códigos y se cierran todas sus sesiones (Auth solo las
         // baja a aal1 al borrar el factor: el teléfono perdido con el Radar abierto seguiría renovando su token). La
@@ -200,7 +288,7 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
   } catch (e) {
     if (e instanceof ErrorPedido) {
       if (e.status >= 500) console.error(`admin-usuarios: ${accion || '-'} → ${e.status}`);
-      return responder(e.status, { error: e.message });
+      return responder(e.status, { error: e.message, ...(e.codigo ? { codigo: e.codigo } : {}) });
     }
     // Solo el nombre del error: el mensaje podría traer datos del pedido.
     console.error(`admin-usuarios: ${accion || '-'} → 500 (${e?.name || 'Error'})`);

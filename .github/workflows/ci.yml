@@ -119,10 +119,13 @@ jobs:
       # `supabase start` aplica las migraciones y el seed. Imprime las claves del stack local (las de
       # siempre de todo Supabase local): igual se tapan en el log. S47: con Realtime (los cambios en vivo de B).
       # S59: con el edge runtime, que sirve las Edge Functions de supabase/functions (admin-usuarios).
+      # S80: con el buzón de pruebas (Mailpit, puerto 54324): ahí caen los correos de Auth (la invitación y la
+      # recuperación, con las plantillas de supabase/templates/) y de ahí lee el enlace pruebas/s80-*.spec.mjs. Ningún
+      # correo sale del runner.
       - name: Levantar Supabase local (migraciones y seed sintético)
         shell: bash
         run: |
-          npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,postgres-meta 2>&1 \
+          npx supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta 2>&1 \
             | sed -E 's/(sb_(secret|publishable)_)[A-Za-z0-9_-]+/\1***/g; s/(│ (Access Key|Secret Key) +│ )[0-9a-f]+/\1***/g'
 
       # La URL y la publishable key van al build (como en Vercel); la clave secreta del stack local, solo al

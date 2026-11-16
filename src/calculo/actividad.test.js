@@ -81,8 +81,10 @@ describe('accionesAdmin (S76)', () => {
       { tipo: 'admin_cambiar_clave', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:02:00Z' },
       { tipo: 'admin_quitar_factor', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:04:00Z' },
       { tipo: 'admin_eliminar', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:05:00Z' },
+      { tipo: 'admin_enviar_enlace', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:06:00Z' },
     ];
     expect(accionesAdmin(filas)).toEqual([
+      { tipo: 'admin_enviar_enlace', texto: 'Le envió a ana.prueba el enlace para crear su contraseña', creado: '2026-11-10T10:06:00Z' },
       { tipo: 'admin_eliminar', texto: 'Eliminó a ana.prueba', creado: '2026-11-10T10:05:00Z' },
       { tipo: 'admin_quitar_factor', texto: 'Quitó el código de verificación de ana.prueba', creado: '2026-11-10T10:04:00Z' },
       { tipo: 'admin_cambiar_rol', texto: 'Cambió el rol de ana.prueba a admin', creado: '2026-11-10T10:03:00Z' },

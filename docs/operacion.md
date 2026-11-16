@@ -255,8 +255,10 @@ tiene los mismos valores.
 | **Attack Protection** | CAPTCHA | Apagado, salvo que se haya activado siguiendo `docs/despliegue.md`, paso 6 (entonces: Turnstile; la vigía revisa sin sesión y lo avisa, S75) |
 | **Multi-Factor** | TOTP (App Authenticator) | **Activado** para inscribir y verificar (S76: el código de 6 números de los admins; viene activado por defecto). Phone MFA, apagado |
 | **Sessions** | Inactivity timeout / Time-box | Sin tocar (son de Pro): el cierre por inactividad lo hace el Radar con **Ajustes → Seguridad** (S76) |
-| **Rate Limits** | Todo | Los valores por defecto |
-| **Emails / SMTP** | SMTP propio | No hace falta: el Radar no manda correos |
+| **Sign In / Providers → Email** | Email OTP Expiration | **86400 s (24 h)**: lo que dura el enlace para crear la contraseña (S80) |
+| **Rate Limits** | Todo | Los valores por defecto (con SMTP propio, 30 correos por hora) |
+| **Emails / SMTP Settings** | SMTP propio | **Activado** (S80): `smtp.gmail.com`, el buzón de la agencia y una contraseña de aplicación (`docs/despliegue.md`, paso 7) |
+| **Emails / Templates** | Invite user y Reset password | El contenido de `supabase/templates/invitacion.html` y `recuperacion.html`, con sus asuntos (`docs/despliegue.md`, paso 7) |
 
 Estado real del proyecto: **[confirmar]** (no hay acceso al panel desde el repo). Al 2026-11-09 queda pendiente
 borrar la Redirect URL con comodín de previews (`docs/despliegue.md`, paso 2) **[confirmar]** que ya no esté.

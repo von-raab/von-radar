@@ -71,6 +71,7 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 | 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | **apagado**: el repo lo deja listo; con él la vigía revisa sin sesión (paso 6) |
 | 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: falta aplicar `enlaces_solo_por_rpc` y desplegar `admin-usuarios` (la publicada es la de S59): `docs/runbook.md`, anexo A, pasos 1 y 2 |
 | 8 | Supabase Pro, plan de Vercel comercial, dominio propio | quien paga | **[confirmar]**: `docs/runbook.md`, §11 |
+| 9 | Correo de bienvenida (S80): SMTP de Auth, plantillas, duración del enlace, desplegar `admin-usuarios` | quien administra Supabase y el buzón de la agencia | **pendiente**: paso 7 |
 
 Cómo se comprobó (S74): con `curl` a producción y con `gh` (nombres de secretos y variables, rulesets, Dependabot,
 colaboradores), sin leer ningún valor. Lo de los paneles de Vercel y Supabase no se puede ver desde el repo y queda
@@ -102,7 +103,10 @@ En el dashboard del proyecto `von-radar` → **Authentication → URL Configurat
   cuyo host calce con el comodín y recibir ahí los enlaces de Auth; y desde S65 el Radar ya no manda enlaces de
   recuperación por correo, así que los previews no lo necesitan.
 - [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local. Desde
-  S65 no hay "¿Olvidaste tu contraseña?" (la clave olvidada la cambia un admin en Usuarios), así que no se pierde nada.
+  S65 no hay "¿Olvidaste tu contraseña?" en la pantalla de acceso, así que no se pierde nada.
+- [ ] **S80: el Site URL sin barra al final** y con la dirección real del Radar (el dominio propio, si lo hay). Los
+  correos para crear la contraseña arman su enlace con él (`<Site URL>/crear-clave?…`): si está mal, el enlace del
+  correo no abre. Ese enlace no usa las Redirect URLs.
 
 ### 3. Abrir producción
 
@@ -256,6 +260,79 @@ recuperación de claves no cambia (la hace un admin desde Usuarios, con la funci
 CAPTCHA), ni el refresco de sesiones.
 
 **Para apagarlo:** primero Supabase (paso 4, desactivar), después borrar la variable de Vercel y redeploy.
+
+### 7. Correo de bienvenida para crear la contraseña (S80)
+
+Desde S80, al crear un usuario el Radar ya no pide escribirle una clave: **Supabase Auth** le manda a la persona un
+correo con un enlace de un solo uso para que la cree en `/crear-clave`, y **Enviar enlace** (Usuarios) manda otro
+cuando alguien la olvida. Los correos salen por el **SMTP del proyecto**, desde el buzón de la agencia en Google
+Workspace. El repo no llama a ninguna API de correo ni guarda ninguna credencial: todo lo de acá se hace en los
+paneles. Sin este paso, crear por correo responde "El correo no está configurado en Supabase (falta el SMTP)" y queda
+la alternativa **Sin correo: definir una clave ahora**.
+
+**a. En la cuenta de Google del buzón remitente** (el buzón compartido de la agencia):
+
+- [ ] Verificación en dos pasos activada (sin ella Google no deja crear contraseñas de aplicación).
+- [ ] **Cuenta de Google → Seguridad → Contraseñas de aplicaciones** → crea una llamada "Radar Supabase" y copia las
+  16 letras. Va solo al panel de Supabase y al gestor de contraseñas: nunca al repo, a un chat ni a un correo. Si el
+  administrador de Workspace desactivó las contraseñas de aplicación, tiene que permitirlas para ese buzón
+  **[confirmar]**.
+- [ ] En la consola de administración de Workspace, que el dominio tenga **SPF y DKIM** (Aplicaciones → Google
+  Workspace → Gmail → Autenticar el correo). Sin eso los correos pueden caer en spam.
+
+**b. Supabase → Authentication → Emails → SMTP Settings:**
+
+- [ ] **Enable custom SMTP**: activado.
+- [ ] **Sender email address:** la dirección del buzón remitente. **Sender name:** `Radar Von Raab`.
+- [ ] **Host:** `smtp.gmail.com` · **Port:** `465` (o `587`) · **Username:** la dirección del buzón · **Password:** la
+  contraseña de aplicación.
+- [ ] **Minimum interval per user:** 60 segundos (el valor por defecto).
+
+**c. Supabase → Authentication → Emails → Templates.** Las plantillas de marca están en el repo
+(`supabase/templates/`); `supabase/config.toml` las usa solo en local y en la CI, así que en el proyecto real se pegan a
+mano:
+
+| Plantilla del panel | Subject | Contenido (pegar el archivo entero en "Source") |
+|---|---|---|
+| **Invite user** | `Crea tu contraseña del Radar Von Raab` | `supabase/templates/invitacion.html` |
+| **Reset password** | `Tu enlace para crear una contraseña nueva del Radar Von Raab` | `supabase/templates/recuperacion.html` |
+
+- [ ] Pegadas las dos, sin tocar las llaves dobles (`{{ .SiteURL }}`, `{{ .TokenHash }}`, `{{ .Email }}`): son
+  variables de Auth. El enlace tiene que quedar `{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=invite`
+  (o `recovery`), **no** `{{ .ConfirmationURL }}`: así abre la página del Radar, que verifica el enlace recién cuando la
+  persona aprieta el botón (un antivirus o el visor del correo que lo abre no lo gasta).
+- Cada vez que cambie una plantilla en el repo hay que volver a pegarla. `npx supabase config push` también las
+  sube, pero **no lo uses contra producción tal como está el repo**: empuja todo `config.toml`, que trae valores del
+  Supabase local (Site URL `127.0.0.1`, sin SMTP, sin CAPTCHA) y los pisaría.
+
+**d. Supabase → Authentication → Sign In / Providers → Email:**
+
+- [ ] **Email OTP Expiration:** `86400` segundos (24 horas, el máximo). Es lo que dicen los correos; con el valor por
+  defecto (3600) el enlace vencería en una hora.
+
+**e. Supabase → Authentication → URL Configuration:** el Site URL, como en el paso 2 (sin barra final).
+
+**f. Desplegar la función** (trae `enviar_enlace` y el alta por invitación; no necesita secretos nuevos ni
+migraciones):
+
+```bash
+npx supabase functions deploy admin-usuarios --project-ref <ref>
+```
+
+**g. Probar** (con un usuario de prueba cuyo buzón puedas abrir): **Ajustes → Usuarios → Crear y enviar correo**; que
+llegue el correo con la marca, que **Crear mi contraseña** abra `/crear-clave` en la dirección del Radar, crear la
+contraseña y entrar. Después **Enviar enlace** en esa fila y repetir. Si el CAPTCHA está activo (paso 6), prueba
+**Enviar enlace** igual: la función lo pide con la clave secreta, y Auth no exige CAPTCHA a esos pedidos; si
+respondiera "No se pudo enviar el correo", mira **Authentication → Logs** **[confirmar el día del despliegue]**.
+
+**Límites de envío:**
+
+| Dónde | Límite | Cómo se cambia |
+|---|---|---|
+| Radar (función `admin-usuarios`) | 5 correos por usuario por hora | `ENLACES_POR_HORA` en `reglas.js` |
+| Supabase Auth, sin SMTP propio | 2 correos por hora en todo el proyecto, y solo a miembros de la organización de Supabase | No sirve para el equipo: configura el SMTP |
+| Supabase Auth, con SMTP propio | 30 correos por hora en todo el proyecto (valor por defecto); 60 segundos entre dos correos a la misma persona | **Authentication → Rate Limits → Rate limit for sending emails**, y el intervalo en SMTP Settings |
+| Gmail (el buzón remitente) | Tope diario de envíos por buzón (del orden de 2.000 en Workspace **[confirmar el vigente]**) | No se cambia; sobra para el equipo |
 
 ### Pendiente de S22a
 

@@ -7,13 +7,15 @@ export { CLAVE_MINIMA, DOMINIO, ROLES, emailDeUsuario, usuarioDeEmail, validarUs
   from '../../supabase/functions/admin-usuarios/reglas.js';
 
 /**
- * El primer problema del alta, en el orden del formulario, o null si se puede crear.
- * @param {{usuario: string, clave: string, rol: string}} alta
+ * El primer problema del alta, en el orden del formulario, o null si se puede crear. S80: lo normal es crear por
+ * correo (la persona crea su contraseña con el enlace); la clave solo se valida con "Sin correo: definir una clave
+ * ahora" (`conClave`).
+ * @param {{usuario: string, clave: string, rol: string, conClave: boolean}} alta
  * @returns {{campo: 'usuario' | 'clave' | 'rol', mensaje: string} | null}
  */
-export const validarAlta = ({ usuario, clave, rol }) => {
+export const validarAlta = ({ usuario, clave, rol, conClave }) => {
   const u = validarUsuario(usuario); if (u) return { campo: 'usuario', mensaje: u };
-  const c = validarClave(clave); if (c) return { campo: 'clave', mensaje: c };
+  const c = conClave ? validarClave(clave) : ''; if (c) return { campo: 'clave', mensaje: c };
   const r = validarRol(rol); if (r) return { campo: 'rol', mensaje: r };
   return null;
 };

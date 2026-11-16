@@ -148,7 +148,7 @@ describe('cspConSupabase', () => {
 
 describe('las páginas públicas (S53)', () => {
   test('vercel.json manda /p/… a publico.html, y las cabeceras (CSP incluida) siguen valiendo en todo', () => {
-    expect(VERCEL.rewrites).toEqual([{ source: '/p/(.*)', destination: '/publico.html' }]);
+    expect(VERCEL.rewrites).toContainEqual({ source: '/p/(.*)', destination: '/publico.html' });
     for (const ruta of ['/p/lista/abc', '/publico.html']) {
       const c = cabecerasPara(VERCEL, PRODUCCION, ruta);
       expect(c['Content-Security-Policy'], ruta).toBeTruthy();
@@ -162,6 +162,40 @@ describe('las páginas públicas (S53)', () => {
     expect(RUTA_PUBLICA.test('/')).toBe(false);
     expect(RUTA_PUBLICA.test('/publico.html')).toBe(false);
     expect(RUTA_PUBLICA.test('/assets/p/x.js')).toBe(false);
+  });
+});
+
+describe('la página para crear la contraseña (S80)', () => {
+  test('vercel.json manda /crear-clave a crear-clave.html (y nada más: los rewrites son esos dos)', () => {
+    expect(VERCEL.rewrites).toEqual([{ source: '/p/(.*)', destination: '/publico.html' },
+      { source: '/crear-clave', destination: '/crear-clave.html' }]);
+  });
+  test('va con no-cache, la CSP en enforce y las cabeceras de S22a: noindex y sin Referer (el token va en la URL)', () => {
+    for (const ruta of ['/crear-clave', '/crear-clave.html']) {
+      const c = cabecerasPara(VERCEL, PRODUCCION, ruta);
+      expect(c['Cache-Control'], ruta).toBe('no-cache');
+      expect(c['Content-Security-Policy'], ruta).toBe(cabecerasPara(VERCEL, PRODUCCION)['Content-Security-Policy']);
+      for (const k of S22A) expect(c[k], `${k} en ${ruta}`).toBeTruthy();
+      expect(c['Referrer-Policy']).toBe('no-referrer');
+      expect(c['X-Robots-Tag']).toMatch(/noindex/);
+    }
+  });
+  test('vite (dev y preview) reescribe /crear-clave (con su query), y solo eso', async () => {
+    const { RUTA_CREAR_CLAVE } = await import('../vite.config.js');
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave')).toBe(true);
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave?token_hash=abc&type=invite')).toBe(true);
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave.html')).toBe(false);
+    expect(RUTA_CREAR_CLAVE.test('/crear-clave/otra')).toBe(false);
+    expect(RUTA_CREAR_CLAVE.test('/crear-claves')).toBe(false);
+    expect(RUTA_CREAR_CLAVE.test('/')).toBe(false);
+  });
+  test('crear-clave.html: noindex, sin Referer, y es una entrada del build', async () => {
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(new URL('../crear-clave.html', import.meta.url), 'utf8');
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow, noarchive">');
+    expect(html).toContain('<meta name="referrer" content="no-referrer">');
+    expect(html).toContain('src="/src/crear-clave/main.js"');
+    expect(readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')).toContain("new URL('./crear-clave.html', import.meta.url)");
   });
 });
 

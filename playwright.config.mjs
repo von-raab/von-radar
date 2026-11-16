@@ -52,7 +52,7 @@ const masNuevo = (ruta) => {
 if (!fs.existsSync(BUILD_TEST)) {
   throw new Error('falta dist-test/index.html: corre npm test (o npm run build:test antes de playwright test)');
 }
-const fuentes = ['index.html', 'publico.html', 'src', 'vite.config.js'].map((f) => path.resolve(import.meta.dirname, f));
+const fuentes = ['index.html', 'publico.html', 'crear-clave.html', 'src', 'vite.config.js'].map((f) => path.resolve(import.meta.dirname, f));
 if (Math.max(...fuentes.map(masNuevo)) > fs.statSync(BUILD_TEST).mtimeMs) {
   throw new Error('dist-test/index.html es más viejo que el código: corre npm test (o npm run build:test)');
 }
