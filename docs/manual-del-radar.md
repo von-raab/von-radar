@@ -79,7 +79,7 @@ dejaste la última vez.
   usa para abrir rápido.
 
 En los dos casos, **Salir** (en tu menú: el botón **Mi cuenta**, o **Más** si eres admin) cierra la sesión al tiro,
-y no se pierde nada: todo está guardado en la base. El código de verificación no cambia: quien lo tiene activado lo
+también sin internet, y no se pierde nada: todo está guardado en la base. El código de verificación no cambia: quien lo tiene activado lo
 escribe cada vez que entra con su contraseña.
 
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
@@ -538,7 +538,8 @@ responsable.
 2. **Cambiar clave:** en la fila de la persona, **Cambiar clave**, escribe la nueva y **Guardar clave**. Cierra todas
    sus sesiones abiertas.
 3. **Cambiar rol:** **Hacer admin** o **Pasar a equipo** (con **Deshacer**).
-4. **Eliminar:** **Eliminar → Sí, eliminar**.
+4. **Eliminar:** **Eliminar → Sí, eliminar**. Lo que la persona creó o marcó (campañas, propuestas, creadores,
+   tareas, enlaces) se queda, sin su nombre. Antes, pásale a otra persona lo que tenía a cargo (**Equipo**, más arriba).
 5. **Quitar código:** si alguien perdió o cambió el teléfono con su código de verificación, en su fila (dice **Con
    código** bajo el rol) aprieta **Quitar código → Sí, quitar**. Se cierran todas sus sesiones (el teléfono perdido
    queda afuera); al volver a entrar, si es admin, activa uno nuevo con el QR, y si no, que lo active en **Mi cuenta**
