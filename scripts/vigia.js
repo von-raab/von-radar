@@ -58,6 +58,17 @@ export const resumenIssue = ({ fallos, enlace, fecha }) => {
   return `${cab}\n\n${lineas.slice(0, MAX).join('\n')}${resto}\n\n${pie}`;
 };
 
+// Salida v4 · Lo que recorre la vigía (pruebas/vigia/vigia.spec.mjs), en este orden. El usuario vigía es `equipo`: desde
+// S79, en B el equipo no ve Estadística, Reportes, Audiencia ni lo de Más (calculo/permisos.js), así que la vigía recorre
+// lo que sí ve. `id` es la vista de irA; scripts/vigia.test.js revisa que el rol equipo la vea.
+export const VISTAS_VIGIA = Object.freeze([
+  { id: 'busca', nombre: 'Creadores', boton: '#navBusca', visible: '#vBusca:not(.oculto)', listo: '#grid .carta' },
+  { id: 'camps', nombre: 'Campañas', boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
+  { id: 'clientes', nombre: 'Clientes', boton: '#navClientes', visible: '#vClientes:not(.oculto)' },
+  { id: 'scout', nombre: 'Scouting', boton: '#navScout', visible: '#vScout:not(.oculto)' },
+  { id: 'home', nombre: 'Home', boton: '#navHome', visible: '#vHome:not(.oculto)', listo: '#hKpis .hk' },
+]);
+
 /** Los nombres de `nombres` que no están en `env` o están vacíos. */
 export const secretosFaltantes = (env, nombres) => nombres.filter((n) => !String(env[n] ?? '').trim());
 

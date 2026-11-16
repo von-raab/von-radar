@@ -1,5 +1,6 @@
 # S51 · Vigilancia diaria de producción. Entra a producción con un usuario de prueba de rol `equipo`, en la
-# versión B, recorre Home, Creadores, Campañas, Scouting, Estadística y Reportes SIN ESCRIBIR NADA y falla ante
+# versión B, recorre lo que ve el equipo (VISTAS_VIGIA de scripts/vigia.js: Creadores, Campañas, Clientes, Scouting y
+# Home; desde S79 Estadística y Reportes son solo de admin) SIN ESCRIBIR NADA y falla ante
 # errores de consola, violaciones de la CSP o vistas que no cargan (pruebas/vigia/vigia.spec.mjs, con su propio
 # config: la CI normal no lo corre).
 #

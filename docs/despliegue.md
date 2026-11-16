@@ -254,7 +254,7 @@ de eximir a un usuario del CAPTCHA, así que la **vigilancia de producción** (`
 con sesión. Desde S75 no queda en rojo por eso: si la pantalla de entrar muestra el CAPTCHA, la vigía no intenta
 entrar, comprueba que la página carga sin errores ni violaciones de la CSP y que la API responde (la misma consulta de
 `supabase-sin-pausas`), y deja una `::notice` "CAPTCHA activo: la vigía no entra con sesión" en la corrida;
-`scripts/vigia.js errores` se salta igual, en verde. Lo que deja de revisar: las 6 vistas con sesión y el conteo de
+`scripts/vigia.js errores` se salta igual, en verde. Lo que deja de revisar: las vistas con sesión y el conteo de
 errores de la app (míralos a mano en Eficiencia de vez en cuando). Sigue en rojo si la página o la API fallan. La
 recuperación de claves no cambia (la hace un admin desde Usuarios, con la función `admin-usuarios`, que no pasa por el
 CAPTCHA), ni el refresco de sesiones.

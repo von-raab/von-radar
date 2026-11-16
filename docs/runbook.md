@@ -380,7 +380,9 @@ contratar]**.
 ## 7. La vigía y los issues automáticos
 
 **Qué es:** el workflow **Vigilancia de producción** entra todos los días (11:00 UTC) al Radar de producción con un
-usuario de prueba, recorre 6 pantallas sin escribir nada y cuenta los errores de la app de las últimas 24 horas.
+usuario de prueba de rol `equipo`, recorre las 5 pantallas que ve el equipo (Creadores, Campañas, Clientes, Scouting y
+Home; desde S79 Estadística y Reportes son solo de admin) sin escribir nada y cuenta los errores de la app de las
+últimas 24 horas.
 
 **Qué hace si algo falla:** abre un **issue** en GitHub con la etiqueta `vigia` (o comenta el que ya está abierto)
 con la pantalla, el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,

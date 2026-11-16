@@ -1,5 +1,6 @@
 // S51 · Vigilancia diaria de producción. Entra con el usuario de prueba (rol `equipo`), en la versión B, y recorre
-// Home, Creadores, Campañas, Scouting, Estadística y Reportes SIN ESCRIBIR NADA: todo pedido que no sea leer (salvo
+// lo que el equipo ve (VISTAS_VIGIA de scripts/vigia.js: Creadores, Campañas, Clientes, Scouting y Home; desde S79
+// Estadística y Reportes son solo de admin) SIN ESCRIBIR NADA: todo pedido que no sea leer (salvo
 // entrar y firmar las URLs de las fotos) se contesta acá y nunca llega a la base (scripts/vigia.js: esEscritura).
 // Falla ante errores de consola o de página, violaciones de la CSP o vistas que no cargan.
 // S75: si la pantalla de entrar muestra el CAPTCHA (#accCaptcha), no intenta entrar (Supabase no exime a nadie):
@@ -11,21 +12,12 @@
 // Producción tiene datos reales: no se imprime nada de la pantalla, solo vistas, tipos de fallo y mensajes limpios.
 import { test, expect } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { AVISO_CAPTCHA, comprobarApi, esEscritura, limpiarTexto, secretosFaltantes } from '../../scripts/vigia.js';
+import { AVISO_CAPTCHA, VISTAS_VIGIA, comprobarApi, esEscritura, limpiarTexto, secretosFaltantes } from '../../scripts/vigia.js';
 
 const NECESARIOS = ['RADAR_PROD_URL', 'VIGIA_USUARIO', 'VIGIA_CLAVE'];
 const RESULTADO = process.env.VIGIA_RESULTADO || '';
 
-const VISTAS = [
-  { nombre: 'Creadores', boton: '#navBusca', visible: '#vBusca:not(.oculto)', listo: '#grid .carta' },
-  { nombre: 'Campañas', boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
-  { nombre: 'Scouting', boton: '#navScout', visible: '#vScout:not(.oculto)' },
-  { nombre: 'Estadística', boton: '#navEst', visible: '#vEst:not(.oculto)' },
-  { nombre: 'Reportes', boton: '#navRep', visible: '#vRep:not(.oculto)' },
-  { nombre: 'Home', boton: '#navHome', visible: '#vHome:not(.oculto)', listo: '#hKpis .hk' },
-];
-
-test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de la CSP', async ({ page }) => {
+test('producción, versión B: las vistas del equipo cargan sin errores ni violaciones de la CSP', async ({ page }) => {
   const faltan = secretosFaltantes(process.env, NECESARIOS);
   test.skip(faltan.length > 0, `faltan ${faltan.join(', ')}`);
 
@@ -100,7 +92,7 @@ test('producción, versión B: las 6 vistas cargan sin errores ni violaciones de
       if (await esperar('#hKpis .hk', 90, 'no se pudo entrar o el Home no cargó en 90 s')) {
         if (await page.locator('html').getAttribute('data-diseno') !== 'b') fallo('vista', 'no quedó en la versión B');
         await violaciones();
-        for (const v of VISTAS) {
+        for (const v of VISTAS_VIGIA) {
           vista = v.nombre;
           try { await page.click(v.boton, { timeout: 15_000 }); }
           catch { fallo('vista', 'no se pudo abrir desde el menú'); continue; }
