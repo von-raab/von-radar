@@ -143,3 +143,213 @@ describe('PR con migraciones solo con migraciones-aplicadas', () => {
     expect(t).toMatch(/github\.event\.label\.name == 'migraciones-aplicadas'/);
   });
 });
+
+// S78 · Detector de claves: gitleaks en la CI, fijado por versión y SHA-256, sin artefactos ni reportes que salgan del
+// runner (pueden traer la clave), con reglas propias para las claves de Supabase, las URLs de Postgres con contraseña
+// y los secretos propios del Radar. El merge automático lo exige. Las claves de prueba se arman por partes: así este
+// archivo no las contiene y gitleaks no lo marca.
+describe('detector de claves (gitleaks)', () => {
+  const t = codigo(wf('ci.yml'));
+  const job = t.slice(t.search(/^ {2}secretos:$/m), t.search(/^ {2}ci:$/m));
+  // las líneas partidas con `\` se juntan: así cada llamada a gitleaks se lee entera
+  const llamadas = [...job.replace(/\\\n\s*/g, ' ').matchAll(/gitleaks" (dir|git) [^\n]*/g)].map((m) => m[0]);
+
+  test('ci.yml tiene el job secretos', () => {
+    expect(t).toMatch(/^ {2}secretos:$/m);
+  });
+
+  test('baja gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo', () => {
+    expect(job).toMatch(/GITLEAKS_VERSION: \d+\.\d+\.\d+/);
+    expect(job).toMatch(/GITLEAKS_SHA256: [0-9a-f]{64}/);
+    expect(job).toMatch(/sha256sum -c/);
+    expect(job.search(/sha256sum -c/)).toBeLessThan(job.search(/gitleaks" (git|dir) /));
+  });
+
+  test('las dos llamadas usan la configuración del repo, tapan la clave y dicen regla, archivo y línea (-v)', () => {
+    expect(llamadas.map((l) => l.split(' ')[1])).toEqual(['dir', 'git']);
+    for (const l of llamadas) {
+      expect(l).toMatch(/--config \.gitleaks\.toml/);
+      expect(l).toMatch(/--redact/);
+      expect(l).toMatch(/ (-v|--verbose)( |$)/);
+    }
+  });
+
+  test('no sube artefactos ni comenta el PR; el único reporte es el JSON tapado, en el runner', () => {
+    expect(job).not.toMatch(/upload-artifact|GITHUB_STEP_SUMMARY|gh pr comment|gitleaks-action/);
+    const reportes = llamadas.flatMap((l) => [...l.matchAll(/ (?:-r|--report-path) "?([^\s"]+)/g)].map((m) => m[1]));
+    expect(reportes).toEqual(['$RUNNER_TEMP/secretos-commits.json']);
+    expect(llamadas[1]).toMatch(/--redact/);
+    expect(llamadas[1]).toMatch(/-r "\$RUNNER_TEMP\/secretos-commits\.json"/);
+  });
+
+  test('revisa el árbol y, en un PR, cada commit del PR (historia completa en el checkout)', () => {
+    expect(job).toMatch(/fetch-depth: 0/);
+    expect(job).toMatch(/gitleaks" dir /);
+    expect(job).toMatch(/gitleaks" git [^\n]*--log-opts/);
+  });
+
+  test('si el rango de commits no se resuelve, falla con ::error antes de llamar a gitleaks (no pasa en verde con 0 commits)', () => {
+    const comprobacion = job.search(/git rev-list --count "\$rango"/);
+    expect(comprobacion).toBeGreaterThan(-1);
+    expect(comprobacion).toBeLessThan(job.search(/gitleaks" git /));
+    const bloque = job.slice(comprobacion, job.search(/gitleaks" git /));
+    expect(bloque).toMatch(/::error[^\n]*rango/);
+    expect(bloque).toMatch(/exit 1/);
+  });
+
+  test('un hallazgo en un commit cuya línea sigue igual en el árbol final, ya con gitleaks:allow, no pone el job en rojo', () => {
+    // la línea sale del commit (nunca se imprime) y se busca tal cual en el archivo del árbol final
+    expect(job).toMatch(/git show "\$commit:\$archivo"/);
+    expect(job).toMatch(/grep -F -- "\$linea" "\$archivo"[^\n]*grep -q 'gitleaks:allow'/);
+    // cualquier otro hallazgo en los commits es ::error y el paso termina en rojo
+    expect(job).toMatch(/::error title=Clave en un commit::/);
+    expect(job).toMatch(/test "\$pendientes" -eq 0/);
+    // el código de salida de gitleaks no decide: decide la lista filtrada
+    expect(llamadas[1]).toMatch(/--exit-code 0/);
+    expect(llamadas[0]).not.toMatch(/--exit-code/);
+  });
+
+  test('el merge automático exige el check secretos', () => {
+    expect(codigo(wf('merge-automatico.yml'))).toMatch(/\["ci", "datos-personales", "secretos"\]/);
+  });
+
+  test('el merge automático nombra el check exigido que falta (una CI de antes de S78 no lo tiene: hace falta un push)', () => {
+    const m = codigo(wf('merge-automatico.yml'));
+    expect(m).toMatch(/faltan checks exigidos[^\n]*\$faltan/);
+    expect(m).toMatch(/push nuevo/);
+  });
+});
+
+// Entropía de Shannon en bits por carácter, como la calcula gitleaks para `entropy`.
+const entropia = (s) => {
+  const n = {};
+  for (const c of s) n[c] = (n[c] || 0) + 1;
+  return -Object.values(n).reduce((h, k) => h + (k / s.length) * Math.log2(k / s.length), 0);
+};
+
+describe('reglas propias de .gitleaks.toml', () => {
+  const toml = readFileSync(new URL('../.gitleaks.toml', import.meta.url), 'utf8');
+  // gitleaks usa RE2 (Go); estas reglas usan solo lo que JS entiende igual. Se lee cada [[rules]] con su regex, su
+  // entropía mínima y sus [[rules.allowlists]] (por match o por secret), y los [[allowlists]] globales con targetRules.
+  const campo = (b, k) => b.match(new RegExp(`^${k} = (.+)$`, 'm'))?.[1];
+  const lista = (b) => [...b.matchAll(/^\s*'''(.+?)''',?$/gm)].map(([, re]) => new RegExp(re));
+  const permitidos = (b) => b.split(/^\[\[(?:rules\.)?allowlists\]\]$/m).slice(1).map((a) => ({
+    objetivo: campo(a, 'regexTarget')?.replace(/"/g, '') ?? 'match',
+    reglas: campo(a, 'targetRules') ? JSON.parse(campo(a, 'targetRules')) : null,
+    regexes: lista(a),
+  }));
+  const reglas = {};
+  const globales = [];
+  for (const b of toml.split(/^(?=\[\[(?:rules|allowlists)\]\]$)/m)) {
+    if (b.startsWith('[[rules]]')) {
+      const [propio] = b.split(/^\[\[rules\.allowlists\]\]$/m);
+      reglas[JSON.parse(campo(propio, 'id'))] = {
+        regex: new RegExp(propio.match(/^regex = '''(.+?)'''$/m)[1]),
+        entropia: Number(campo(propio, 'entropy') ?? 0),
+        permitidos: permitidos(b),
+      };
+    } else if (b.startsWith('[[allowlists]]')) globales.push(...permitidos(b));
+  }
+  const detecta = (id, s) => {
+    const r = reglas[id];
+    const m = r.regex.exec(s);
+    if (!m) return false;
+    const secret = m.slice(1).find((g) => g !== undefined) ?? m[0];
+    if (entropia(secret) < r.entropia) return false;
+    const objetivos = { match: m[0], secret, line: s };
+    return ![...r.permitidos, ...globales.filter((g) => g.reglas?.includes(id))]
+      .some((p) => p.regexes.some((re) => re.test(objetivos[p.objetivo])));
+  };
+  const azar = 'Q7vXk2LmP9sTn4WbR8yZc1Hd5Fg3Jq6W';
+  const hex = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+  const ids = ['supabase-clave-secreta', 'supabase-clave-publishable', 'postgres-url-con-clave',
+    'supabase-token-de-acceso', 'secreto-propio-del-radar', 'jwt-sin-terminador'];
+
+  test('extiende las reglas por defecto de gitleaks y define las seis reglas propias', () => {
+    expect(toml).toMatch(/\[extend\]\s*\nuseDefault = true/);
+    expect(Object.keys(reglas).sort()).toEqual([...ids].sort());
+  });
+
+  test('detecta una clave secreta y una publishable de Supabase con el formato real', () => {
+    expect(detecta('supabase-clave-secreta', `KEY=${'sb_' + 'secret_'}${azar}`)).toBe(true);
+    expect(detecta('supabase-clave-publishable', `KEY=${'sb_' + 'publishable_'}${azar}`)).toBe(true);
+  });
+
+  test('no marca las claves cortas de los tests ni los ejemplos tapados', () => {
+    for (const s of ['sb_secret_FALSA_01', 'sb_publishable_ABC123', 'sb_publishable_clave_de_prueba', 'sb_secret_***']) { // gitleaks:allow
+      expect(detecta('supabase-clave-secreta', s) || detecta('supabase-clave-publishable', s)).toBe(false);
+    }
+  });
+
+  test('detecta el token de acceso a la cuenta de Supabase (sbp_) como lo enseña la doc del login', () => {
+    expect(detecta('supabase-token-de-acceso', `npx supabase login --token ${'sbp' + '_'}${hex}`)).toBe(true);
+    expect(detecta('supabase-token-de-acceso', `export SUPABASE_ACCESS_TOKEN='${'sbp' + '_'}${hex}'`)).toBe(true);
+    expect(detecta('supabase-token-de-acceso', "export SUPABASE_ACCESS_TOKEN='sbp_…'")).toBe(false);
+  });
+
+  test('detecta una URL de Postgres con contraseña', () => {
+    const url = `${'postgres'}ql://postgres.abcdefghijkl:${azar}@aws-0-sa-east-1.pooler.supabase.com:5432/postgres`;
+    expect(detecta('postgres-url-con-clave', url)).toBe(true);
+    expect(detecta('postgres-url-con-clave', url.replace('postgresql', 'postgres'))).toBe(true);
+    // la plantilla [YOUR-PASSWORD] rellenada sin quitar los corchetes, y una contraseña real que empieza con $
+    expect(detecta('postgres-url-con-clave', url.replace(azar, `[${azar}]`))).toBe(true);
+    expect(detecta('postgres-url-con-clave', url.replace(azar, `$${azar}`))).toBe(true);
+  });
+
+  test('no marca el ejemplo de la doc ni la base local de Supabase', () => {
+    for (const s of [
+      'postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-0-<región>.pooler.supabase.com:5432/postgres',
+      'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+      'postgres://usuario:$CLAVE@localhost/db',
+      'postgres://usuario:${DB_CLAVE}@localhost/db',
+      'postgresql://postgres.ref:<clave>@host/postgres',
+      'postgresql://postgres.ref:***@host/postgres',
+    ]) expect(detecta('postgres-url-con-clave', s), s).toBe(false);
+  });
+
+  test('detecta RESPALDO_CLAVE, VIGIA_CLAVE y VERCEL_BYPASS escritos como en un .env, un export o una cabecera', () => {
+    for (const s of [
+      `RESPALDO_CLAVE=${azar.slice(0, 24)}`,
+      `export RESPALDO_CLAVE='${'seis palabras al azar como frase'}'`,
+      `VIGIA_CLAVE=${azar.slice(0, 16)}`,
+      `VERCEL_BYPASS=${azar}`,
+      `          VERCEL_BYPASS: "${azar}"`,
+      `x-vercel-protection-bypass: ${azar}`,
+      `headers: { 'x-vercel-protection-bypass': '${azar}' }`,
+    ]) expect(detecta('secreto-propio-del-radar', s), s).toBe(true);
+  });
+
+  test('no marca cómo aparecen esos nombres hoy en workflows, scripts, tests y docs', () => {
+    for (const s of [
+      '          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}',
+      '          VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}',
+      "   export RESPALDO_CLAVE='…'          # la frase; mejor pegarla con read -s RESPALDO_CLAVE",
+      'RESPALDO_CLAVE=… bash scripts/respaldo.sh verificar <archivo>',
+      '[ -n "${RESPALDO_CLAVE:-}" ] || faltan="$faltan RESPALDO_CLAVE"',
+      'if [ -z "${VERCEL_BYPASS:-}" ]; then',
+      'echo "::notice::Sin VERCEL_BYPASS: sirve solo si producción ya no está detrás de la protección de Vercel."',
+      '{ echo "DB_URL=$base"; echo "RESPALDO_CLAVE=$clave"; }',
+      'if RESPALDO_CLAVE=otra-frase bash scripts/respaldo.sh verificar "$RUNNER_TEMP/respaldo/radar-prueba.dump.gpg"; then',
+      "        'x-vercel-protection-bypass': bypass, 'x-vercel-set-bypass-cookie': 'true' } });",
+      'RADAR_PROD_URL=… VIGIA_USUARIO=… VIGIA_CLAVE=… VERCEL_BYPASS=… npx playwright test -c',
+      '- [ ] `RESPALDO_CLAVE`: una frase larga que inventes tú (por ejemplo 6 palabras al azar).',
+      'for n in RADAR_PROD_URL VIGIA_USUARIO VIGIA_CLAVE VITE_SUPABASE_URL; do',
+    ]) expect(detecta('secreto-propio-del-radar', s), s).toBe(false);
+  });
+
+  test('detecta un JWT (clave legacy de Supabase) dentro de una URL, donde la regla jwt por defecto no llega', () => {
+    const jwt = `${'ey' + 'J'}hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${'ey' + 'J'}pc3MiOiJzdXBhYmFzZSIsInJvbGUiOiJzZXJ2aWNlX3JvbGUifQ.${azar}ab`;
+    for (const s of [
+      `https://abcdefghijkl.supabase.co/rest/v1/personas?apikey=${jwt}&select=*`,
+      `wss://abcdefghijkl.supabase.co/realtime/v1/websocket?apikey=${jwt}&vsn=1.0.0`,
+      `la clave es ${jwt}.`,
+    ]) expect(detecta('jwt-sin-terminador', s), s).toBe(true);
+  });
+
+  test('deja a la regla jwt por defecto los casos que ya cubre y no marca el JWT falso corto de vigia.test.js', () => {
+    const jwt = `${'ey' + 'J'}hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${'ey' + 'J'}pc3MiOiJzdXBhYmFzZSIsInJvbGUiOiJzZXJ2aWNlX3JvbGUifQ.${azar}ab`;
+    expect(detecta('jwt-sin-terminador', `Authorization: Bearer ${jwt}`)).toBe(false);
+    expect(detecta('jwt-sin-terminador', `const clave = '${jwt}';`)).toBe(false);
+    expect(detecta('jwt-sin-terminador', `${'ey' + 'J'}hbGciOiJIUzI1NiJ9.${'ey' + 'J'}zdWIiOiJ4In0.firma sb_publishable_abcDEF123`)).toBe(false);
+  });
+});
