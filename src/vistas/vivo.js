@@ -4,7 +4,9 @@
 // S45), repintar la vista sin perder el lugar y avisar.
 //
 // - En A no se abre ninguna suscripción; al pasar de A a B se abre y al volver a A se cierra.
-// - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve.
+// - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve. Salvo que traiga algo que memoria no tiene
+//   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si toca lo que se está
+//   editando, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
 // - Lo ajeno se junta un momento (varios cambios seguidos = un solo repintado y un solo aviso).
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
@@ -20,7 +22,7 @@ import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
-  autorDe, campanaDe, fundirFilas } from '../calculo/vivo.js';
+  autorDe, campanaDe, fundirFilas, traeAlgoNuevo } from '../calculo/vivo.js';
 import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
@@ -29,10 +31,12 @@ import { cargarPasos, pasosLeidos } from './alertas.js';
 const JUNTAR_MS = 300;          // cuánto se esperan otros cambios antes de repintar
 const AVISO_MS = 8000;          // cuánto queda a la vista el aviso informativo
 export const TXT_PISADA = 'Hay cambios nuevos de otra persona';
+export const TXT_PISADA_PROPIA = 'Hay cambios tuyos de otra pestaña o aparato';
 
 /** @type {(datos: any, o?: {repintar?: boolean}) => Promise<void>} */
 let aplicar = async () => {};
-/** @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
+/** Cada cambio con su aviso; `texto` vacío: es propio (de otra pestaña u otro aparato) y no se avisa.
+ * @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
 let lote = [];
 /** @type {ReturnType<typeof setTimeout> | null} */
 let relojLote = null, relojCopia = null;
@@ -130,8 +134,9 @@ const procesarLote = async () => {
     guardarCopiaPronto();
   }
   if (cambios.some(({ cambio }) => cambio.tabla === 'campana_pasos')) cargarPasos();
-  if (pisadas.length) { hayPisada = true; mostrarAviso(TXT_PISADA, true); }
-  else if (!hayPisada) mostrarAviso(resumirAvisos(cambios.map(x => x.texto)), false);
+  const textos = cambios.map(x => x.texto).filter(Boolean);
+  if (pisadas.length) { hayPisada = true; mostrarAviso(pisadas.some(x => x.texto) ? TXT_PISADA : TXT_PISADA_PROPIA, true); }
+  else if (!hayPisada && textos.length) mostrarAviso(resumirAvisos(textos), false);
 };
 
 /* ---------- S81: responsables ----------
@@ -183,20 +188,25 @@ const alCambio = cambio => {
     return;
   }
   if (!filas) return;
+  const columnas = columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]);
   const ajeno = esAjeno(cambio, YO.id, filas[cambio.tabla]);
+  // Bug #8: lo propio que trae algo que memoria no tiene viene de otra pestaña u otro aparato (el eco de un guardado
+  // de esta pestaña ya está en memoria con su versión): se rearma igual que lo ajeno, pero sin aviso.
+  const deOtraPestana = !ajeno && traeAlgoNuevo(cambio, filas[cambio.tabla], columnas);
   const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
-  filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]));
-  if (ajeno) encolar(cambio, texto);
+  filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnas);
+  if (ajeno || deOtraPestana) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
 const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => {
+  lote.push({ cambio, texto });
+  if (!relojLote) relojLote = setTimeout(procesarLote, JUNTAR_MS);
+  if (!texto) return;   // propio, de otra pestaña: sin aviso
   // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
   const autor = autorDe(cambio.nueva, cambio.tipo);
   if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
-  lote.push({ cambio, texto });
   HISTORIAL.push(texto);
   if (HISTORIAL.length > 50) HISTORIAL.shift();
-  if (!relojLote) relojLote = setTimeout(procesarLote, JUNTAR_MS);
 };
 
 // Después de un corte: lo que cambió mientras tanto se relee entero (sin aviso).

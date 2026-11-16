@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TABLAS_VIVO, CLAVES_VIVO, normalizarCambio, autorDe, claveDe, esAjeno, aplicarCambio, campanaDe,
-  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio, fundirFilas } from './vivo.js';
+  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio, fundirFilas,
+  traeAlgoNuevo } from './vivo.js';
 
 // Todo sintético: ids y nombres inventados, sin datos de creadores.
 const YO = 'u-yo', OTRO = 'u-otro';
@@ -71,6 +72,28 @@ describe('esAjeno', () => {
   it('S62: un UPDATE sin updated_by sobre algo propio es ajeno (lo cambió el cliente o alguien sin sesión)', () => {
     expect(esAjeno({ tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 2, owner: YO, updated_by: null }, vieja: null }, YO, [])).toBe(true);
     expect(esAjeno({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', created_by: YO, updated_by: null }, vieja: null }, YO, [])).toBe(true);
+  });
+});
+
+describe('traeAlgoNuevo (bug #8: lo propio desde otra pestaña u otro aparato)', () => {
+  const camp = (version, o = {}) => ({ id: 'c1', nombre: 'Uno', version, updated_by: YO, ...o });
+  const cambio = (tabla, nueva, tipo = 'UPDATE') => ({ tabla, tipo, nueva, vieja: null });
+  it('una versión más nueva que la de memoria es nueva; la misma (el eco de este guardado) o una vieja, no', () => {
+    expect(traeAlgoNuevo(cambio('campanas', camp(2, { nombre: 'Uno bis' })), [camp(1)])).toBe(true);
+    expect(traeAlgoNuevo(cambio('campanas', camp(2)), [camp(2)])).toBe(false);
+    expect(traeAlgoNuevo(cambio('campanas', camp(1)), [camp(2)])).toBe(false);
+  });
+  it('una fila que memoria no tiene es nueva (se creó en la otra pestaña)', () => {
+    expect(traeAlgoNuevo(cambio('propuestas', { id: 9, version: 1, owner: YO }, 'INSERT'), [])).toBe(true);
+  });
+  it('sin versión (campana_creadores), compara las columnas de la carga: sin cambios no es nueva', () => {
+    const cc = { campana_id: 'c1', persona_id: 'p1', piezas: 1, extra: { estado: 'acepto', b: 1 } };
+    const cols = ['campana_id', 'persona_id', 'piezas', 'extra'];
+    expect(traeAlgoNuevo(cambio('campana_creadores', { ...cc, extra: { b: 1, estado: 'acepto' }, updated_by: YO }), [cc], cols)).toBe(false);
+    expect(traeAlgoNuevo(cambio('campana_creadores', { ...cc, extra: { estado: 'publico', b: 1 }, updated_by: YO }), [cc], cols)).toBe(true);
+  });
+  it('un DELETE no (lo propio borrado ya salió de memoria; lo ajeno lo decide esAjeno)', () => {
+    expect(traeAlgoNuevo({ tabla: 'campanas', tipo: 'DELETE', nueva: null, vieja: { id: 'c1' } }, [camp(1)])).toBe(false);
   });
 });
 
