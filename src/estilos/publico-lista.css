@@ -43,6 +43,9 @@
 .pl-tarjeta[data-decision="si"]{border-color:var(--pl-si-ink)}
 .pl-tarjeta[data-decision="no"]{border-color:var(--pl-borde)}
 .pl-tarjeta[data-decision="no"] .pl-quien,.pl-tarjeta[data-decision="no"] .pl-datos{opacity:.62}
+/* el equipo lo sacó de la propuesta con la lista abierta: queda apagada y sin borde de decisión */
+.pl-tarjeta[data-fuera]{border-style:dashed;border-color:var(--pl-borde)}
+.pl-tarjeta[data-fuera]>:not(.pl-estado){opacity:.5}
 @keyframes pl-entra{from{opacity:0;transform:translateY(8px)}}
 
 .pl-quien{display:flex;align-items:center;gap:12px;min-width:0}

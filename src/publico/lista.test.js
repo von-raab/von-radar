@@ -2,20 +2,21 @@
 //
 // Vitest corre sin DOM. lista.js arma su HTML con texto, así que alcanza con nodos que guardan lo que se les escribe,
 // un querySelector que devuelve siempre el mismo nodo por selector y los oyentes de eventos de la página. La red es
-// rpcPublica simulada: cada llamada queda esperando hasta que el test la contesta.
+// rpcPublica simulada: cada llamada queda anotada y esperando hasta que el test la contesta (o se contesta sola si
+// el test le dio una respuesta en `automaticas`).
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const llamadas = [];
 let automaticas = {};
 vi.mock('../datos/cliente-publico.js', () => ({
-  rpcPublica: (nombre, args) => {
-    if (automaticas[nombre]) return Promise.resolve().then(() => automaticas[nombre](args));
-    return new Promise((resolver, rechazar) => { llamadas.push({ nombre, args, resolver, rechazar }); });
-  },
+  rpcPublica: (nombre, args) => new Promise((resolver, rechazar) => {
+    llamadas.push({ nombre, args, resolver, rechazar });
+    if (automaticas[nombre]) void Promise.resolve().then(() => resolver(automaticas[nombre](args)));
+  }),
 }));
 vi.mock('../estilos/publico-lista.css', () => ({}));
 
-const { pintar } = await import('./lista.js');
+const { pintar, SIN_GUARDAR, FUERA_DE_LA_SELECCION } = await import('./lista.js');
 
 const nodo = () => {
   const hijos = new Map();
@@ -107,5 +108,39 @@ describe('guardar: la base queda con lo que se ve', () => {
     segunda.resolver({ persona_id: 'p1', decision: 'si', comentario: 'Me gusta su tono', updated_at: 't2' });
     await esperar();
     expect(tarjetaDe(el, 'p1').dataset.decision).toBe('si');
+  });
+});
+
+describe('errores al guardar', () => {
+  test('sin red, el pie deja de ofrecer confirmar y dice que hay respuestas sin guardar', async () => {
+    const el = await abrir([{ id: 'p1' }]);
+    await tocar(el, 'p1', { decision: 'si' });
+    await esperar();
+    pendientes('responder_lista')[0].rechazar(Object.assign(new Error('la base no respondió'), { codigo: null }));
+    automaticas.lista_publica = () => ({ disponible: true, confirmada_en: null, creadores: [] });
+    await esperar();
+    expect(estadoDe(el, 'p1').dataset.estado).toBe('error');
+    const pie = el.querySelector('#plPie').innerHTML;
+    expect(pie).toContain(SIN_GUARDAR);
+    expect(pie).toMatch(/data-pl="confirmar" disabled/);
+  });
+
+  test('un creador que el equipo sacó de la propuesta no deja la lista sin poder confirmarse', async () => {
+    const el = await abrir([{ id: 'p1', decision: 'si' }, { id: 'p2' }]);
+    await tocar(el, 'p2', { decision: 'no' });
+    await esperar();
+    pendientes('responder_lista')[0].rechazar(Object.assign(new Error('la base no respondió'), { codigo: 'persona_ajena' }));
+    await esperar();
+
+    expect(estadoDe(el, 'p2').innerHTML).toBe(FUERA_DE_LA_SELECCION);
+    expect(tarjetaDe(el, 'p2').dataset.fuera).toBe('1');
+    expect(el.querySelector('#plPie').innerHTML).not.toMatch(/data-pl="confirmar" disabled/);
+    expect(el.querySelector('#plResumen').dataset.resumen).toBe('1 sí · 0 no · 0 duda');
+
+    automaticas.confirmar_lista = () => ({ confirmada_en: '2026-11-16T15:00:00Z' });
+    await tocar(el, null, { pl: 'confirmar' });
+    await tocar(el, null, { pl: 'confirmar-si' });
+    await esperar();
+    expect(pendientes('confirmar_lista')).toHaveLength(1);
   });
 });

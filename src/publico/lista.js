@@ -8,6 +8,8 @@
 // abierto (lo revocaron, venció), la página lo dice y deja de aceptar cambios.
 // S77: si la base frena una respuesta (demasiadas_respuestas, "Vas muy rápido"), la tarjeta vuelve a lo que sí está
 // guardado y "Reintentar" vuelve a mandar lo que se tocó; con una respuesta sin guardar no se confirma.
+// Si el equipo saca a un creador de la propuesta con la lista abierta (persona_ajena), su tarjeta lo dice, se apaga y
+// deja de contar para confirmar. El pie se vuelve a pintar después de cada guardado.
 import '../estilos/publico-lista.css';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import {
@@ -33,6 +35,9 @@ export const VAS_MUY_RAPIDO = 'Vas muy rápido: espera un momento';
 
 /** S77: lo que dice el pie si alguna respuesta quedó sin guardar ("Vas muy rápido" o "No se guardó"). */
 export const SIN_GUARDAR = 'Hay respuestas sin guardar: espera un momento y vuelve a intentarlo antes de confirmar.';
+
+/** Lo que dice la tarjeta de un creador que el equipo sacó de la propuesta con la lista abierta (persona_ajena). */
+export const FUERA_DE_LA_SELECCION = 'Este creador ya no está en la selección: no hace falta responder.';
 
 /** S75: lo que dice la página si el equipo descartó la propuesta. */
 export const NO_DISPONIBLE = 'Esta selección ya no está disponible. Si la necesitas, pídesela a tu contacto en Von Raab.';
@@ -71,8 +76,9 @@ export const pintar = async (el, { token }) => {
   const creadores = lista.creadores || [];
   /**
    * Por creador: el estado de su guardado, la fila de guardados, el reloj del comentario, la decisión que la base
-   * tiene guardada y, si una respuesta no entró, la decisión que se quiso mandar (S77).
-   * @type {Map<string, {estado: ''|'guardando'|'guardado'|'error'|'rapido', cadena: Promise<unknown>, reloj: any, guardada: string|null, pendiente: string|null}>}
+   * tiene guardada y, si una respuesta no entró, la decisión que se quiso mandar (S77). 'fuera': el equipo lo sacó
+   * de la propuesta con la lista abierta; ya no se guarda ni cuenta para confirmar.
+   * @type {Map<string, {estado: ''|'guardando'|'guardado'|'error'|'rapido'|'fuera', cadena: Promise<unknown>, reloj: any, guardada: string|null, pendiente: string|null}>}
    */
   const guardado = new Map(creadores.map(c => [c.id, { estado: '', cadena: Promise.resolve(), reloj: null, guardada: c.decision, pendiente: null }]));
   let cerrado = !!lista.confirmada_en;   // confirmada o enlace inactivo: ya no se cambia nada
@@ -80,6 +86,8 @@ export const pintar = async (el, { token }) => {
   let enviando = false;                  // S77: se está confirmando en la base (el botón queda quieto mientras tanto)
   // S77: alguna tarjeta quedó sin guardar ("Vas muy rápido" o "No se guardó")
   const sinGuardar = () => [...guardado.values()].some(g => g.estado === 'rapido' || g.estado === 'error');
+  // Los que siguen en la selección: el resumen y "Confirmar" no cuentan a los que el equipo sacó
+  const vigentes = () => creadores.filter(c => guardado.get(c.id)?.estado !== 'fuera');
 
   el.innerHTML = `
     <div class="pl-cab">
@@ -97,7 +105,7 @@ export const pintar = async (el, { token }) => {
   const tarjetaDe = id => /** @type {HTMLElement|null} */ (el.querySelector(`[data-creador="${CSS.escape(id)}"]`));
 
   const pintarResumen = () => {
-    const r = resumenLista(creadores);
+    const r = resumenLista(vigentes());
     const hechos = r.total - r.pendientes;
     $('#plResumen').innerHTML = `
       <div class="pl-cifras">
@@ -120,7 +128,7 @@ export const pintar = async (el, { token }) => {
       return;
     }
     if (cerrado) { pie.innerHTML = ''; return; }
-    const r = resumenLista(creadores);
+    const r = resumenLista(vigentes());
     if (!r.total) { pie.innerHTML = '<p class="pl-nota">Esta propuesta todavía no tiene creadores. Te avisaremos cuando esté lista.</p>'; return; }
     const pendientes = sinGuardar();
     const listo = puedeConfirmar(r) && !pendientes;
@@ -151,6 +159,7 @@ export const pintar = async (el, { token }) => {
       : g.estado === 'guardado' ? 'Guardado'
       : g.estado === 'error' ? 'No se guardó · <button type="button" class="pl-link" data-pl="reintentar">Reintentar</button>'
       : g.estado === 'rapido' ? `${VAS_MUY_RAPIDO} · <button type="button" class="pl-link" data-pl="reintentar">Reintentar</button>`
+      : g.estado === 'fuera' ? FUERA_DE_LA_SELECCION
       : '';
   };
 
@@ -179,13 +188,28 @@ export const pintar = async (el, { token }) => {
     } catch { /* sin red: queda el "No se guardó · Reintentar" de la tarjeta */ }
   };
 
+  // El equipo sacó a este creador de la propuesta mientras el cliente tenía la lista abierta: la tarjeta lo dice, deja
+  // de aceptar cambios y ya no cuenta para confirmar (si no, "Reintentar" fallaría siempre y no se podría confirmar).
+  const sacar = id => {
+    const t = tarjetaDe(id); const g = guardado.get(id);
+    if (!g) return;
+    clearTimeout(g.reloj); g.reloj = null;
+    g.estado = 'fuera'; g.pendiente = null;
+    if (t) {
+      t.dataset.fuera = '1';
+      t.querySelectorAll('button, textarea').forEach(x => { /** @type {any} */ (x).disabled = true; });
+    }
+    pintarResumen();
+  };
+
   // Guarda lo que está en pantalla para ese creador. En fila por creador: dos toques seguidos no se cruzan.
   const guardar = id => {
     const g = guardado.get(id); const c = porId(id);
-    if (!g || !c || cerrado) return;
+    if (!g || !c || cerrado || g.estado === 'fuera') return;
     clearTimeout(g.reloj); g.reloj = null;
     g.estado = 'guardando'; pintarEstado(id);
     g.cadena = g.cadena.then(async () => {
+      if (g.estado === 'fuera') return;
       const enviada = c.decision;
       try {
         const r = await rpcPublica('responder_lista', {
@@ -204,9 +228,12 @@ export const pintar = async (el, { token }) => {
           g.estado = 'rapido';
           g.pendiente = enviada;
           if (c.decision === enviada && enviada !== g.guardada) { c.decision = g.guardada; pintarDecision(id); pintarResumen(); }
-        } else { g.estado = 'error'; void revisarEnlace(); }
+        } else if (/** @type {any} */ (e)?.codigo === 'persona_ajena') { sacar(id); }
+        else { g.estado = 'error'; void revisarEnlace(); }
       }
       pintarEstado(id);
+      // el pie depende de si quedó algo sin guardar (con la pregunta de confirmar abierta, la decide "Sí, confirmar")
+      if (!confirmando) pintarPie();
     });
   };
 
@@ -215,7 +242,7 @@ export const pintar = async (el, { token }) => {
     if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
     const id = /** @type {HTMLElement|null} */ (b.closest('[data-creador]'))?.dataset.creador;
     if (b.dataset.decision && id) {
-      const c = porId(id); if (!c || cerrado) return;
+      const c = porId(id); if (!c || cerrado || guardado.get(id)?.estado === 'fuera') return;
       c.decision = b.dataset.decision;
       pintarDecision(id); pintarResumen(); guardar(id);
       return;
@@ -258,7 +285,7 @@ export const pintar = async (el, { token }) => {
     if (!t.matches('textarea[data-comentario]')) return;
     const id = /** @type {HTMLElement} */ (t.closest('[data-creador]')).dataset.creador || '';
     const c = porId(id); const g = guardado.get(id);
-    if (!c || !g || cerrado) return;
+    if (!c || !g || cerrado || g.estado === 'fuera') return;
     c.comentario = t.value;
     const cuenta = /** @type {HTMLElement|null} */ (t.parentElement?.querySelector('.pl-cuenta'));
     if (cuenta) cuenta.textContent = `${t.value.length}/${COMENTARIO_MAX}`;
