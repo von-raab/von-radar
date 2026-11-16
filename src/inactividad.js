@@ -24,7 +24,13 @@ export const crearVigiaInactividad = ({ almacen, doc, ahora = Date.now, horas, a
     try { const n = Number(almacen.getItem(CLAVE_ULTIMA)); return n > 0 ? n : null; } catch { return null; }
   };
   const escribir = (t) => { escrita = t; try { almacen.setItem(CLAVE_ULTIMA, String(t)); } catch { /* sin almacenamiento */ } };
-  const alUsar = () => { const t = ahora(); if (t - escrita >= ESCRIBIR_CADA_MS) escribir(t); };
+  // Antes de renovar la marca, se revisa si ya venció: al despertar de una suspensión (sin visibilitychange), el
+  // primer clic llega antes que el control de cada minuto y la renovaría.
+  const alUsar = () => {
+    const t = ahora();
+    if (t - escrita < ESCRIBIR_CADA_MS || revisar()) return;
+    escribir(t);
+  };
   const revisar = () => {
     if (vencida) return true;
     if (!vencioInactividad(leer(), ahora(), h)) return false;

@@ -63,6 +63,25 @@ describe('mientras está abierto', () => {
     doc.dispatchEvent(new Event('visibilitychange'));
     expect(vencio).toBe(1);
   });
+  test('después de suspender el equipo, el primer clic no revive la sesión: la cierra (bug #18)', () => {
+    vigia.arrancar();
+    const marca = reloj;
+    // la tapa estuvo cerrada 14 h: ni el control de cada minuto ni visibilitychange alcanzaron a correr
+    reloj += 14 * H;
+    doc.dispatchEvent(new Event('click'));
+    expect(vencio).toBe(1);
+    expect(Number(almacen.getItem(CLAVE_ULTIMA))).toBe(marca);   // la marca vieja no se renovó
+    vi.advanceTimersByTime(60_000);
+    doc.dispatchEvent(new Event('keydown'));
+    expect(vencio).toBe(1);
+  });
+  test('un clic dentro del plazo renueva la marca como siempre', () => {
+    vigia.arrancar();
+    reloj += 11 * H;
+    doc.dispatchEvent(new Event('pointerdown'));
+    expect(vencio).toBe(0);
+    expect(Number(almacen.getItem(CLAVE_ULTIMA))).toBe(reloj);
+  });
   test('cambiarHoras vale desde el próximo control', () => {
     vigia.arrancar();
     reloj += 2 * H;
