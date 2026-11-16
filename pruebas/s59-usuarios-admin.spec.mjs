@@ -53,6 +53,12 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   // S65: ni cambiarse la clave acá (cerraría su sesión): para eso está "Cambiar mi contraseña"
   await expect(yo.getByRole('button', { name: 'Cambiar clave' })).toBeDisabled();
 
+  // S80: lo normal es crear por correo; acá se prueba la alternativa "Sin correo: definir una clave ahora"
+  await expect(page.locator('#usrClave')).toBeHidden();
+  await expect(page.locator('#usrCrear')).toHaveText('Crear y enviar correo');
+  await page.getByLabel('Sin correo: definir una clave ahora').check();
+  await expect(page.locator('#usrClave')).toBeVisible();
+  await expect(page.locator('#usrCrear')).toHaveText('Crear usuario');
   // la validación de la pantalla: 5 caracteres no alcanzan, y no se llama a la función
   await page.fill('#usrUsuario', USUARIO);
   await page.fill('#usrClave', 'abc12');
@@ -76,6 +82,9 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   await expect(fila).toContainText('Nunca entró');
   await expect(page.locator('#usrUsuario')).toHaveValue('');
   expect(await puedeEntrar(EMAIL, 'abc123')).toBe(true);
+  // S80: después de crear, el formulario vuelve a lo normal (por correo)
+  await expect(page.locator('#usrClave')).toBeHidden();
+  await page.getByLabel('Sin correo: definir una clave ahora').check();
 
   // crear el mismo otra vez: la función dice que ya existe
   await page.fill('#usrUsuario', USUARIO);
@@ -83,7 +92,8 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   await page.click('#usrCrear');
   await expect(page.locator('#usrMsg')).toHaveText('Ese usuario ya existe.');
   await page.fill('#usrUsuario', '');
-  await page.fill('#usrClave', '');
+  await page.getByLabel('Sin correo: definir una clave ahora').uncheck();
+  await expect(page.locator('#usrClave')).toBeHidden();
 
   // cambiar la clave, en la misma fila
   await fila.getByRole('button', { name: 'Cambiar clave' }).click();
