@@ -14,7 +14,8 @@ const TRACKING = new Set(['fbclid', 'gclid', 'dclid', 'msclkid', 'igsh', 'igshid
   'mc_cid', 'mc_eid', 'is_from_webapp', 'sender_device', 'share_app_id', 'share_link_id']);
 
 const ID = /^[A-Za-z0-9_-]+$/;
-const USUARIO = /^[a-z0-9][a-z0-9._-]{0,59}$/;
+// Un usuario puede empezar con "_" en Instagram, TikTok y X (revisión 2026-11-16, #5); con punto o guion, no.
+const USUARIO = /^[a-z0-9_][a-z0-9._-]{0,59}$/;
 const IG_TIPO = /** @type {Record<string, string>} */ ({ p: 'post', reel: 'reel', reels: 'reel', tv: 'igtv' });
 const IG_SEG = /** @type {Record<string, string>} */ ({ p: 'p', reel: 'reel', reels: 'reel', tv: 'tv' });
 

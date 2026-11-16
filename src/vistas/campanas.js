@@ -421,6 +421,7 @@ const pintarPegaRes = (r, nuevos, yaEstaban) => {
   if (r.ambiguos.length) partes.push(`${r.ambiguos.length} por confirmar`);
   if (r.no.length) partes.push(`${r.no.length} no ${r.no.length === 1 ? 'está' : 'están'} en la base`);
   if (r.cortos.length) partes.push(`${r.cortos.length} ${r.cortos.length === 1 ? 'link corto' : 'links cortos'} sin usuario`);
+  if (r.sinPerfil.length) partes.push(`${r.sinPerfil.length} ${r.sinPerfil.length === 1 ? 'link' : 'links'} que no ${r.sinPerfil.length === 1 ? 'es' : 'son'} de un perfil`);
   $('pegaRes').innerHTML = `<p class="pegasum">${r.total
     ? `De ${r.total} ${r.total === 1 ? 'cuenta' : 'cuentas'}: ${partes.join(' · ')}.`
     : 'No se entendió ninguna cuenta en lo pegado: una por línea, coma o espacio, con o sin @.'}</p>
@@ -430,7 +431,9 @@ const pintarPegaRes = (r, nuevos, yaEstaban) => {
         <button type="button" class="tag" data-ninguna="${esc(a.handle)}" data-red="${esc(a.red || '')}">Ninguna de estas</button></div></div>`).join('')}
     ${r.no.map(n => filaNo(n.handle, n.red)).join('')}
     ${r.cortos.map(c => `<div class="pegaq corto"><span class="ph"><b>${esc(c.crudo)}</b>: ese link corto no trae el usuario.
-      Ábrelo y pega el link del perfil, o escribe el @.</span></div>`).join('')}`;
+      Ábrelo y pega el link del perfil, o escribe el @.</span></div>`).join('')}
+    ${r.sinPerfil.map(c => `<div class="pegaq sinperfil"><span class="ph"><b>${esc(c.crudo)}</b>: ese link no es de un perfil.
+      Pega el link del perfil o escribe el @.</span></div>`).join('')}`;
 };
 const pegarHandles = () => {
   const texto = $('pegaIn').value;

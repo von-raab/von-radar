@@ -131,3 +131,27 @@ describe('partirLinks', () => {
     expect(partirLinks(/** @type {any} */ (null))).toEqual({ links: [], ignorados: [], repetidos: 0 });
   });
 });
+
+// Revisión de código 2026-11-16, #5: los usuarios que empiezan con "_" son válidos en Instagram, TikTok y X. Antes el
+// link caía en "ignorados" y la pieza no se podía registrar.
+describe('usuarios que empiezan con "_" (#5)', () => {
+  test('TikTok, una historia de Instagram, el formato /usuario/reel/ y X traen el usuario', () => {
+    expect(reconocerLink('https://www.tiktok.com/@_ana.paz/video/7300000000000000003')).toEqual({
+      red: 'TIK_TOK', tipo: 'video', usuario: '_ana.paz', id: '7300000000000000003',
+      linkNormalizado: 'https://www.tiktok.com/@_ana.paz/video/7300000000000000003' });
+    expect(reconocerLink('https://www.instagram.com/stories/_ana/3141592653589794/')).toMatchObject({
+      red: 'INSTA', tipo: 'story', usuario: '_ana', linkNormalizado: 'https://www.instagram.com/stories/_ana/3141592653589794/' });
+    expect(reconocerLink('https://www.instagram.com/__ana_/reel/Abc2/')).toMatchObject({ tipo: 'reel', usuario: '__ana_' });
+    expect(reconocerLink('https://x.com/_Ana/status/1700000000000000001')).toMatchObject({
+      red: 'TWEET', usuario: '_ana', linkNormalizado: 'https://x.com/_ana/status/1700000000000000001' });
+  });
+  test('pegados en Publicaciones, ya no quedan en ignorados', () => {
+    const r = partirLinks('https://www.tiktok.com/@_ana.paz/video/7300000000000000003 https://x.com/_ana/status/17');
+    expect(r.links.map(l => l.usuario)).toEqual(['_ana.paz', '_ana']);
+    expect(r.ignorados).toEqual([]);
+  });
+  test('un usuario que empieza con punto o guion sigue sin ser un usuario', () => {
+    expect(reconocerLink('https://www.tiktok.com/@.ana/video/7300000000000000004')).toBeNull();
+    expect(reconocerLink('https://x.com/-ana/status/17')).toBeNull();
+  });
+});
