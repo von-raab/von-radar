@@ -236,9 +236,11 @@ comentario de sección**, nunca solo por número de línea.
     `memoria.js`), rearma el estado con `aplicarDatos` de `main.js` (el camino de S45) y deja la copia local al día.
     Lo propio (`updated_by`/`created_by`/`owner` = `YO.id`) no repinta ni avisa, salvo que traiga algo que memoria no
     tiene (bug #8, `traeAlgoNuevo`: una fila que no está, una `version` más nueva o, sin versión, otro contenido; es la
-    misma persona en otra pestaña u otro aparato): se rearma sin aviso y, si toca lo que se está editando,
-    `TXT_PISADA_PROPIA` ("Hay cambios tuyos de otra pestaña o aparato · Actualizar"); el eco del guardado de esta pestaña
-    llega con la versión que `anotarFilas` ya dejó y no rearma. Lo ajeno muestra un aviso de S44
+    misma persona en otra pestaña u otro aparato): se rearma sin aviso (con un campo de esa campaña en foco, se repinta
+    al salir) y, si es la propuesta abierta y esta pestaña no tiene esa versión (`yaLaTiene`), `TXT_PISADA_PROPIA` ("Hay
+    cambios tuyos de otra pestaña o aparato · Actualizar"). El eco del guardado de esta pestaña llega con la versión que
+    `anotarFilas` ya dejó y no rearma; si llega antes que la respuesta, `procesarLote` espera los guardados y la
+    propuesta abierta ya la tiene. Lo ajeno muestra un aviso de S44
     (`avisar` con clave `'vivo'`: `#avisos [data-aviso-clave="vivo"]`; "Ana cambió la campaña «X»", con el nombre de `miembros`: un `equipo` solo ve el suyo, así que dice "Alguien
     del equipo"). Con un campo en foco no se repinta hasta salir de él; si el cambio toca la propuesta abierta en
     Scouting o la campaña con un campo en foco: "Hay cambios nuevos de otra persona", fijo, con el botón `.aviso-accion` "Actualizar". Lo puro en
