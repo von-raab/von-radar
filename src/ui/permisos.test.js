@@ -6,7 +6,7 @@ const fijarMiembro = m => fijarDatos({ meta: {}, personas: [] }, m);
 import { ve, vistaQueAbre, vistasQueVe, modulosQueVe, preguntaQueVe, pasosQueVe, marcarPermisos, rotularMenu } from './permisos.js';
 
 const entra = (rol, diseno = 'b') => {
-  fijarMiembro({ email: 'sintetico@prueba.test', rol, nombre: null });
+  fijarMiembro({ email: 'sintetico@example.com', rol, nombre: null });
   vi.stubGlobal('document', { documentElement: { dataset: diseno === 'b' ? { diseno: 'b' } : {} } });
 };
 afterEach(() => vi.unstubAllGlobals());
@@ -63,7 +63,7 @@ const elemento = (attrs = {}, hijos = []) => ({
   querySelectorAll(s) { return s === '.mit' ? this.hijos.filter(h => h.attrs.class === 'mit') : []; },
 });
 const pagina = (rol, diseno = 'b') => {
-  fijarMiembro({ email: 'sintetico@prueba.test', rol, nombre: null });
+  fijarMiembro({ email: 'sintetico@example.com', rol, nombre: null });
   const nav = Object.fromEntries(['navHome', 'navAud', 'navEst', 'navRep', 'navClientes'].map(id => [id, elemento({ id })]));
   const lbl = elemento({ class: 'lbl', texto: 'Más' });
   const navMas = elemento({ id: 'navMas' }, [lbl]);
