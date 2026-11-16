@@ -46,7 +46,7 @@ hecho() {
     # v3 (docs/PRD-v3-tipo-lefty.md): cada slice deja su E2E
     S53|S54|S55|S56|S57|S58|S59) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     # v4 (docs/PRD-v4-entrega.md): la entrega. Casi todos dejan su E2E; S69, S70 y S74 dejan archivos o contenido
-    S60|S61|S62|S63|S64|S65|S66|S67|S68|S71|S72|S73|S75|S76|S77|S79|S80|S81) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    S60|S61|S62|S63|S64|S65|S66|S67|S68|S71|S72|S73|S75|S76|S77|S79|S80|S81|S82) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     S69)  contiene 'schema=auth' .github/workflows/respaldo-semanal.yml ;;
     S70)  contiene 'immutable' vercel.json ;;
     S78)  contiene 'secretos:' .github/workflows/ci.yml ;;
@@ -94,7 +94,7 @@ requiere() {
     S74)  echo "S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72" ;;
     S75)  echo "S74" ;;
     S76|S77|S78) echo "S75" ;;
-    S79|S80|S81) echo "S76" ;;
+    S79|S80|S81|S82) echo "S76" ;;
     S9|S10|S11) echo "" ;;
     *)    echo "?" ;;
   esac
@@ -115,7 +115,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59 S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72 S73 S74 S75 S76 S77 S78 S79 S80 S81"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59 S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72 S73 S74 S75 S76 S77 S78 S79 S80 S81 S82"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"
