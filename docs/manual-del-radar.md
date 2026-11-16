@@ -53,8 +53,8 @@ contraseña podría activar uno en tu lugar.
   1. Instala una app de códigos en tu teléfono y elige agregar una cuenta (**+** o "Escanear un código QR").
   2. Escanea el QR. Si no puedes, elige "Ingresar una clave" y escribe la clave que sale debajo del QR.
   3. Escribe el código de 6 números que muestra la app y aprieta **Activar y entrar**. Sin este paso no se entra.
-- **Equipo (opcional):** menú **Más → Mi cuenta → Activar código**, con los mismos pasos (al final, **Confirmar y
-  activar**).
+- **Equipo (opcional):** en tu menú (el botón **Mi cuenta**), **Mi cuenta → Activar código**, con los mismos pasos (al
+  final, **Confirmar y activar**).
 - **Perdí o cambié el teléfono:** pídele a un admin que te quite el código (capítulo 12). Al volver a entrar, si eres
   admin lo activas de nuevo con un QR nuevo (y si no, actívalo igual en **Mi cuenta** apenas entres).
 - **Te pide un código que nunca activaste:** avísale a un admin de inmediato: alguien con tu contraseña pudo activarlo.
@@ -64,8 +64,9 @@ contraseña podría activar uno en tu lugar.
 aparato y al volver ves "Cerramos tu sesión por inactividad". Entra de nuevo y listo: no se pierde nada.
 
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
-**Campañas**, **Scouting** y **Más**. **Más** despliega **Clientes**, **Audiencia**, **Estadística** y **Reportes**,
-y el menú con el resto.
+**Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú). A un admin la barra le muestra **Home**,
+**Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
+**Reportes**, y el menú con el resto.
 
 **Mensajes que puedes ver al entrar:**
 
@@ -79,8 +80,9 @@ y el menú con el resto.
 | "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
 
-Para cerrar tu sesión: menú **Más → Salir**. Para cerrarla en **otros** computadores o teléfonos (por ejemplo, uno
-prestado): menú **Más → Mi cuenta → Cerrar mis otras sesiones**; en el que estás sigues adentro.
+Para cerrar tu sesión: abre tu menú (el botón **Mi cuenta**; para un admin se llama **Más**) y aprieta **Salir**. Para
+cerrarla en **otros** computadores o teléfonos (por ejemplo, uno prestado): en el mismo menú, **Mi cuenta → Cerrar mis
+otras sesiones**; en el que estás sigues adentro.
 
 ## 2. Olvidé mi contraseña
 
@@ -97,7 +99,7 @@ tendrás que volver a entrar con la nueva.
 
 **Si la recuerdas y la quieres cambiar:**
 
-1. Abre el menú **Más** (o aprieta tu nombre arriba a la derecha).
+1. Abre tu menú: el botón **Mi cuenta** (**Más** si eres admin), o aprieta tu nombre.
 2. En el grupo **Tu sesión**, aprieta **Cambiar mi contraseña**.
 3. Escribe la **Contraseña actual** y la **Contraseña nueva** (6 caracteres o más, distinta de la actual). El botón
    **Mostrar** deja ver lo que escribiste.
@@ -105,7 +107,7 @@ tendrás que volver a entrar con la nueva.
 
 Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 
-**Mi cuenta** (menú **Más → Mi cuenta**) junta lo de tu sesión: el **Código de verificación** (si está activado o
+**Mi cuenta** (la entrada **Mi cuenta** de ese menú) junta lo de tu sesión: el **Código de verificación** (si está activado o
 **Activar código**), **Cerrar mis otras sesiones** y **Cambiar mi contraseña**.
 
 **Si perdiste el teléfono con el código:** la contraseña no basta para entrar. Pídele a un admin que te quite el código
@@ -120,12 +122,18 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 - **Campañas:** la lista de campañas, con pestañas **Lista** y **Calendario** (capítulos 7 y 8).
 - **Clientes:** el panel por cliente o marca (capítulo 9).
 - **Scouting:** las propuestas para clientes (capítulo 6).
+- **Mi cuenta:** tu menú. Trae **Tutorial guiado**, **Atajos y ayuda**, **Manual del Radar** (se abre en otra
+  pestaña) y, en **Tu sesión**, **Mi cuenta** (código y sesiones), **Cambiar mi contraseña** y **Salir**. También se
+  abre apretando tu nombre.
+
+**Solo para admins** (un miembro del equipo no las ve en el menú ni en el buscador; capítulo 12):
+
 - **Audiencia:** el análisis de audiencia de un creador (**Elegir creador…** y **Generar informe**).
 - **Estadística:** tres preguntas comerciales sobre toda la cartera, más **Rendimiento**.
 - **Reportes:** reportes armados con lo que hay en la base, para copiar o imprimir.
-- **Más:** el menú con **Seguimiento de despacho**, **Ajustes y fórmulas**, las preferencias (**Tema**, **Efectos de
-  sonido**, **Tutorial guiado**, **Atajos y ayuda**, **Entrada al abrir**) y **Tu sesión** (**Cambiar mi contraseña**, **Salir**). Los
-  admins ven además **Auditoría**, **Eficiencia** y la migración desde la versión sin login.
+- **Más:** para un admin, el botón del menú se llama **Más** y trae, además de lo de **Mi cuenta**, **Seguimiento de
+  despacho**, **Auditoría**, **Eficiencia**, **Ajustes y fórmulas**, las preferencias (**Tema**, **Efectos de
+  sonido**, **Entrada al abrir**) y la migración desde la versión sin login.
 
 En el computador, el botón **Ocultar el menú** (arriba) pliega la barra lateral a una franja de íconos.
 
@@ -133,9 +141,10 @@ En el computador, el botón **Ocultar el menú** (arriba) pliega la barra latera
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
 flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 
-**El "?" (Atajos y ayuda):** el botón **?** de arriba (en el computador), la tecla **?** o **Más → Atajos y ayuda**
+**El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?** o **Atajos y ayuda** en tu menú
 (la forma de abrirlo en el celular) abre la lista de atajos,
-el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**.
+el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El
+manual también está directo en tu menú: **Manual del Radar**.
 
 | Atajo | Qué hace |
 |---|---|
@@ -150,7 +159,7 @@ Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
 **Kal.AI:** el botón **Kal.AI** (arriba a la derecha) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
 publicaciones, el reporte final y Clientes) y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con
-**Más → Tutorial guiado**.
+**Tutorial guiado**, en tu menú.
 
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
 "No se guardó …" con el motivo. Ver capítulo 11.
@@ -186,7 +195,7 @@ Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** 
 
 **Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
 micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Las
-plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y en
+plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y, para un admin, en
 **Ajustes y fórmulas → Glosario**.
 
 ## 5. Agregar o corregir un creador
@@ -396,7 +405,8 @@ Si un cliente dice que el enlace no abre, ver runbook §8.
 estados, publicaciones, tareas, propuestas, creadores agregados o editados, análisis de audiencia, filtros
 guardados, enlaces y las respuestas de clientes y creadores.
 
-**Qué queda solo en tu navegador:** las preferencias (**Tema**, **Efectos de sonido**, **Entrada al abrir**) y, para
+**Qué queda solo en tu navegador:** las preferencias (**Tema**, **Efectos de sonido**, **Entrada al abrir**; las elige
+un admin, en **Más**) y, para
 abrir más rápido, una copia de la última carga sin datos de contacto. Esa copia se borra al **Salir**. Mientras el
 Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo que corresponda); si no se pudo actualizar, aparece **Reintentar**.
 
@@ -408,10 +418,13 @@ motivo si la base lo rechazó.
 
 | | Equipo | Admin |
 |---|---|---|
-| Creadores, campañas, propuestas, reportes, Clientes, Estadística, Audiencia | Ve y edita | Ve y edita |
+| Creadores, campañas (con su reporte final), propuestas, Clientes | Ve y edita | Ve y edita |
 | Datos de contacto (sección Contacto de la plantilla) | Sí | Sí |
-| Ajustes y fórmulas | Ve, no cambia | Ve y cambia |
+| Tutorial guiado, Atajos y ayuda, el manual, Mi cuenta, Cambiar mi contraseña, Salir | Sí | Sí |
+| Audiencia, Estadística, Reportes, Seguimiento de despacho | No | Sí |
+| Ajustes y fórmulas (con el Glosario) | No | Ve y cambia |
 | Usuarios, Auditoría, Eficiencia, Diseño clásico, migración | No | Sí |
+| Preferencias del menú (Tema, Efectos de sonido, Entrada al abrir) | No | Sí |
 | Corregir el usuario de una red | No | Sí |
 | Revocar un enlace | Los que creó | Todos |
 
@@ -429,8 +442,19 @@ quién los hizo ("Alguien del equipo", o "El cliente" cuando respondió una list
 
 ## 12. Para admins
 
-Un admin ve todo lo del equipo más lo de este capítulo. En el menú: **Auditoría**, **Eficiencia** y **Ajustes y
-fórmulas** (en el computador, también en la barra lateral, bajo el menú principal).
+Un admin ve todo lo del equipo más lo de este capítulo. En la barra: **Audiencia**, **Estadística** y **Reportes**. Y
+su menú se llama **Más**: además de lo de **Mi cuenta**, trae **Seguimiento de despacho**, **Auditoría**,
+**Eficiencia** y **Ajustes y fórmulas** (en el computador, también en la barra lateral, bajo el menú principal), las
+preferencias y la migración. El buscador (Ctrl K) le ofrece también esas vistas.
+
+Un miembro del equipo no ve nada de eso: ni en el menú, ni en el buscador, ni en el tutorial. Es una regla de lo que
+se muestra: los datos de creadores y campañas son los mismos para todos. Si alguien del equipo necesita un reporte o
+una cifra de Estadística, se la pide a un admin (o un admin le cambia el rol en **Usuarios**).
+
+**Audiencia, Estadística y Reportes:** en la plantilla de un creador, **Analizar audiencia** abre su informe en
+**Audiencia** (o **Elegir creador…** y **Generar informe**). **Estadística** responde tres preguntas comerciales sobre
+toda la cartera, más **Rendimiento**; cada **?** explica la fórmula. **Reportes** arma reportes con lo que hay en la
+base, para copiar, imprimir o bajar. **Seguimiento de despacho** (en **Más**) muestra qué se envió, a quién y a dónde.
 
 **Usuarios** (**Ajustes y fórmulas → Usuarios**):
 

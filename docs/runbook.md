@@ -106,6 +106,15 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 
 Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
 
+**Qué ve cada rol (S79).** El rol decide también las pantallas: **Audiencia**, **Estadística**, **Reportes** y todo lo
+del menú **Más** (Seguimiento de despacho, Auditoría, Eficiencia, Ajustes y fórmulas, las preferencias y la migración)
+son solo de **admin**. Un `equipo` trabaja con Home, Creadores, Campañas, Clientes y Scouting, y su menú se llama **Mi
+cuenta** (tutorial, ayuda, manual, su cuenta, su contraseña y Salir). Si alguien del equipo dice "no encuentro
+Reportes" o "no me aparece Ajustes", no es una falla: o se lo pide a un admin, o un admin le cambia el rol con **Hacer
+admin** (y vuelve a **Pasar a equipo** cuando termine); el cambio se ve al recargar. Es una regla de lo que se muestra,
+no de los datos: creadores y campañas los lee cualquier miembro, y lo que sí es solo de admin en la base (actividad,
+errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`.
+
 **Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal una vez
 desplegado), un admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión
 (`aal2`) administra: la función `admin-usuarios` responde 403 "Confirma tu código de verificación…" a una sesión sin
@@ -144,7 +153,7 @@ está al día: anexo A, paso 2.
    una contraseña temporal de 6 o más y **Auto Confirm User** marcado.
 3. Si tiene cuenta pero olvidó la clave: en **Authentication → Users**, la fila → menú **⋯** → cambiar la contraseña
    **[confirmar el nombre exacto de la opción en el panel]**.
-4. La persona entra al Radar y cambia la clave en **Más → Cambiar mi contraseña**.
+4. La persona entra al Radar y cambia la clave en su menú (**Más**, por ser admin) **→ Cambiar mi contraseña**.
 
 Para dar de baja a mano: borra su fila de `miembros` (deja de ver datos al instante) y después su usuario en
 **Authentication → Users**. Más detalle: `docs/supabase.md`, paso 5.
@@ -179,7 +188,8 @@ inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase
 - Cada sesión sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por defecto, de 1 a 72) se
   cierra en ese aparato con "Cerramos tu sesión por inactividad". Lo hace el Radar en el navegador; no depende del
   plan de Supabase.
-- **Más → Mi cuenta → Cerrar mis otras sesiones** cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
+- **Mi cuenta → Cerrar mis otras sesiones** (en el menú de cada persona: el botón **Mi cuenta**, o **Más** para un
+  admin) cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
   un computador prestado). Cambiarle la clave desde Usuarios cierra **todas** sus sesiones.
 
 ## 3. Nadie puede entrar: diagnóstico en 5 minutos
