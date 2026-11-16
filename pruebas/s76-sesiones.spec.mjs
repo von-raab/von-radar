@@ -1,6 +1,7 @@
 // S76 — Segundo factor y sesiones (docs/slices/S76-segundo-factor-y-sesiones.md), lo que corre con la exigencia del
 // código para admins APAGADA (como la deja el seed local para las sesiones aal1 de los E2E):
 //   2. Cierre por inactividad: al abrir con una sesión sin uso por más de 12 horas, y con el Radar abierto.
+//      Desde S82 vale solo para quien entra sin "Mantener mi sesión iniciada" (`mantener: false`).
 //   3. "Cerrar mis otras sesiones" en Mi cuenta: la otra sesión de la cuenta muere, esta sigue.
 //   1. Un `equipo` activa su código en Mi cuenta (QR + clave) y desde entonces, después de la clave, se le pide.
 //      Un admin se lo quita en Ajustes → Usuarios ("Quitar código").
@@ -24,7 +25,7 @@ test.afterAll(() => cuentas.eliminar());
 test('al abrir con una sesión sin uso por más de 12 horas, la cierra y lo dice', async ({ page }) => {
   const c = await cuentas.nueva('inact1');
   const sesion = await c.entrar();
-  const errores = await abrirConSesion(page, sesion, { esperarHome: false, ultimaActividad: Date.now() - 13 * H });
+  const errores = await abrirConSesion(page, sesion, { esperarHome: false, ultimaActividad: Date.now() - 13 * H, mantener: false });
   await expect(page.locator('#accEntrar')).toBeVisible();
   await expect(page.locator('#accEntrarMsg')).toHaveText(AVISO);
   await expect(page.locator('#accEntrarMsg')).toHaveAttribute('data-tipo', 'info');
@@ -41,7 +42,7 @@ test('al abrir con una sesión sin uso por más de 12 horas, la cierra y lo dice
 test('con una marca de hace menos de 12 horas, entra como siempre y la renueva', async ({ page }) => {
   const c = await cuentas.nueva('inact2');
   const antes = Date.now() - 11 * H;
-  const errores = await abrirConSesion(page, await c.entrar(), { ultimaActividad: antes });
+  const errores = await abrirConSesion(page, await c.entrar(), { ultimaActividad: antes, mantener: false });
   const marca = await page.evaluate(() => Number(localStorage.getItem('radar_ultima_actividad')));
   expect(marca).toBeGreaterThan(antes + 10 * H);
   expect(errores).toEqual([]);
@@ -49,7 +50,7 @@ test('con una marca de hace menos de 12 horas, entra como siempre y la renueva',
 
 test('con el Radar abierto: sin clics ni teclas por más de las horas del equipo, cierra la sesión de este aparato', async ({ page }) => {
   const c = await cuentas.nueva('inact3');
-  const errores = await abrirConSesion(page, await c.entrar());
+  const errores = await abrirConSesion(page, await c.entrar(), { mantener: false });
   // un clic renueva la marca
   await page.evaluate(() => localStorage.setItem('radar_ultima_actividad', String(Date.now() - 60 * 60 * 1000)));
   await page.waitForTimeout(16_000);   // la marca se escribe cada 15 s como mucho

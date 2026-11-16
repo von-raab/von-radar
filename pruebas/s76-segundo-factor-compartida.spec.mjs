@@ -237,4 +237,15 @@ test('Ajustes → Seguridad: un admin con código apaga la exigencia y cambia la
   await page.fill('#cfgInactividad', '12');
   await page.click('#segGuardar');
   await expect.poll(async () => (await api('config_equipo?select=inactividad_horas', tokenAal2)).filas?.[0]?.inactividad_horas).toBe(12);
+
+  // S82: los días de la sesión mantenida se guardan en config_equipo, y vuelven a 30 (los del seed)
+  const dias = async () => (await api('config_equipo?select=sesion_dias', tokenAal2)).filas?.[0]?.sesion_dias;
+  expect(await dias()).toBe(30);
+  await page.fill('#cfgSesionDias', '45');
+  await page.click('#segDiasGuardar');
+  await expect(page.locator('#segDiasMsg')).toHaveText('Listo: una sesión mantenida pide la contraseña de nuevo a los 45 días.');
+  await expect.poll(dias).toBe(45);
+  await page.fill('#cfgSesionDias', '30');
+  await page.click('#segDiasGuardar');
+  await expect.poll(dias).toBe(30);
 });

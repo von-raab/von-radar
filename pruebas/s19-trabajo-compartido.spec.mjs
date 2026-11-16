@@ -218,8 +218,9 @@ test('en src/, localStorage solo aparece en el store de las preferencias del dis
   });
   recorrer(raiz);
   const con = archivos.filter(a => readFileSync(a, 'utf8').includes('localStorage')).map(a => path.relative(raiz, a));
-  // diseno.js (la prueba A/B del diseño) e inactividad.js (S76, la marca de la última actividad) son las dos
-  // excepciones: corren en arranque.js antes del login, que no importa ui/, y solo guardan estado del aparato (la
-  // versión A|B, el menú plegado, el tema, la marca de inactividad), siempre con try/catch.
-  expect(con.sort()).toEqual(['diseno.js', 'inactividad.js', path.join('ui', 'store.js')].sort());
+  // diseno.js (la prueba A/B del diseño), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
+  // (S82: dónde queda la sesión y la casilla "Mantener mi sesión iniciada") son las excepciones: corren en arranque.js
+  // antes del login, que no importa ui/, y solo guardan estado del aparato, siempre con try/catch. Lo mismo, y
+  // sessionStorage, lo revisa src/almacenamiento.test.js sin Supabase local.
+  expect(con.sort()).toEqual([path.join('datos', 'cliente.js'), 'diseno.js', 'inactividad.js', path.join('ui', 'store.js')].sort());
 });

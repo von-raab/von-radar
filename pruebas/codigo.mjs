@@ -102,27 +102,32 @@ export const crearCuentas = (prefijo) => {
 /**
  * Abre el Radar con una sesión cualquiera (no la del globalSetup). La sesión se pone una sola vez por pestaña
  * (sessionStorage): un reload no la vuelve a poner si la app la borró. `ultimaActividad`: la marca de inactividad.
+ * S82: `mantener: false` la deja como quien entró sin "Mantener mi sesión iniciada" (la sesión en sessionStorage y
+ * `radar_mantener_sesion = '0'`): solo así corre el cierre por inactividad. `desde`: la marca de cuándo se entró
+ * (`radar_sesion_desde`), para una sesión mantenida.
  */
-export const abrirConSesion = async (page, sesion, { diseno = 'b', esperarHome = true, ultimaActividad = null } = {}) => {
+export const abrirConSesion = async (page, sesion, { diseno = 'b', esperarHome = true, ultimaActividad = null, mantener = true, desde = null } = {}) => {
   const errores = [];
   await bloquearRedExterna(page, errores);
   page.on('pageerror', (err) => errores.push(String(err)));
-  await page.addInitScript(([k, s, d, ultima]) => {
+  await page.addInitScript(([k, s, d, ultima, mantener, desde]) => {
     if (!sessionStorage.getItem('s76-puesta')) {
-      localStorage.setItem(k, s);
+      (mantener ? localStorage : sessionStorage).setItem(k, s);
+      if (!mantener) localStorage.setItem('radar_mantener_sesion', '0');
       if (ultima) localStorage.setItem('radar_ultima_actividad', String(ultima));
+      if (desde) localStorage.setItem('radar_sesion_desde', String(desde));
       sessionStorage.setItem('s76-puesta', '1');
     }
     localStorage.setItem('radar_intro_modo', 'nunca');
     localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
-  }, [CLAVE_SESION, JSON.stringify(sesion), diseno, ultimaActividad]);
+  }, [CLAVE_SESION, JSON.stringify(sesion), diseno, ultimaActividad, mantener, desde]);
   await page.goto('/');
   if (esperarHome) await page.waitForSelector('#hKpis .hk');
   return errores;
 };
 
-/** Entra por la pantalla de acceso con usuario y clave (sin sesión previa). */
-export const entrarPorPantalla = async (page, usuario, { diseno = 'b' } = {}) => {
+/** Entra por la pantalla de acceso con usuario y clave (sin sesión previa). S82: `mantener: false` desmarca la casilla. */
+export const entrarPorPantalla = async (page, usuario, { diseno = 'b', mantener = true } = {}) => {
   const errores = [];
   await bloquearRedExterna(page, errores);
   page.on('pageerror', (err) => errores.push(String(err)));
@@ -133,9 +138,17 @@ export const entrarPorPantalla = async (page, usuario, { diseno = 'b' } = {}) =>
   await page.goto('/');
   await page.fill('#accEmail', usuario);
   await page.fill('#accClave', CLAVE_PRUEBA);
+  if (!mantener) await page.uncheck('#accMantener');
   await page.click('#accEntrarBtn');
   return errores;
 };
 
-/** La sesión que supabase-js dejó en la página. */
-export const sesionDeLaPagina = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), CLAVE_SESION);
+/** La sesión que supabase-js dejó en la página (S82: en localStorage manteniéndola; si no, en sessionStorage). */
+export const sesionDeLaPagina = (page) => page.evaluate(
+  (k) => JSON.parse(localStorage.getItem(k) || sessionStorage.getItem(k) || 'null'), CLAVE_SESION);
+
+/** S82: en cuál de los dos almacenamientos quedó la sesión: 'local', 'pestana', 'los dos' o null. */
+export const dondeQuedoLaSesion = (page) => page.evaluate((k) => {
+  const l = localStorage.getItem(k) !== null, p = sessionStorage.getItem(k) !== null;
+  return l && p ? 'los dos' : l ? 'local' : p ? 'pestana' : null;
+}, CLAVE_SESION);
