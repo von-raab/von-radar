@@ -28,6 +28,36 @@ describe('salirYRecargar', () => {
   });
 });
 
+// Desde supabase-js 2.119, signOut({scope: 'local'}) borra la sesión y avisa SIGNED_OUT ANTES de pedir `/logout` (el
+// que revoca el refresh token en Auth). Si el aviso recargara la página, la recarga cortaría ese pedido.
+describe('saliendo desde esta pestaña con el Radar abierto', () => {
+  const comoSupabase2119 = (salida) => async () => {
+    salida.alCerrarse();                  // SIGNED_OUT: la sesión ya no está en el navegador
+    pasos.push('logout: pedido');
+    await esperar(30);                    // `/logout` todavía viajando
+    pasos.push('logout: respondido');
+  };
+
+  test('el aviso SIGNED_OUT que llega antes de /logout no recarga: la recarga espera a que salir termine', async () => {
+    pasos = [];
+    let salida;
+    salida = armar({ salir: () => comoSupabase2119(salida)() });
+    await salida.salirYRecargar();
+    await esperar(10);
+    expect(pasos).toEqual(['limpia', 'logout: pedido', 'logout: respondido', 'recarga']);
+  });
+
+  test('con el orden de supabase-js 2.118 (SIGNED_OUT después de /logout), recarga una sola vez', async () => {
+    pasos = [];
+    let salida;
+    salida = armar({ salir: async () => { pasos.push('logout: respondido'); salida.alCerrarse(); } });
+    await salida.salirYRecargar();
+    await esperar(10);
+    expect(pasos.filter(p => p === 'recarga')).toHaveLength(1);
+    expect(pasos.at(-1)).toBe('recarga');
+  });
+});
+
 describe('el aviso de sesión cerrada sin salir desde esta pestaña (otra pestaña, otro aparato, la sesión vencida)', () => {
   test('con el Radar abierto: suelta lo de la sesión y recién después recarga', async () => {
     pasos = [];

@@ -6,6 +6,7 @@
 // Con el supabase-js de verdad (el de package.json) y una red de mentira. La sesión es sintética; desde S82 vive en
 // localStorage ("Mantener mi sesión iniciada") o en sessionStorage (sin mantener): salir la borra de los dos.
 import { describe, test, expect, vi, afterEach } from 'vitest';
+import { crearSalida } from '../salida.js';
 
 const memoria = () => {
   const m = new Map();
@@ -114,5 +115,31 @@ describe('lo pendiente antes de salir', () => {
       () => Promise.reject(new Error('si uno falla, se sale igual')),
     ]);
     expect(hechos.sort()).toEqual(['actividad', 'errores']);
+  });
+});
+
+// "Salir" con el Radar abierto (src/salida.js, como lo arma arranque.js): el aviso SIGNED_OUT recarga la página para
+// cuando la sesión se cierra en otra pestaña. Desde supabase-js 2.119 ese aviso llega ANTES de `/logout`: si recargara,
+// cortaría el pedido y el refresh token quedaría vivo en Auth. Con el supabase-js de package.json, sea cual sea.
+describe('salir con el Radar abierto', () => {
+  test('avisa a Auth (/logout) y recién después recarga, una sola vez', async () => {
+    const pasos = [];
+    const red = vi.fn(async (url) => {
+      if (/\/auth\/v1\/logout/.test(String(url))) {
+        pasos.push('logout: pedido');
+        await new Promise(listo => setTimeout(listo, 50));
+        pasos.push('logout: respondido');
+      }
+      return new Response(null, { status: 204 });
+    });
+    const { salir, alSalir } = await cargar({ enLinea: true, red });
+    const salida = crearSalida({
+      salir, limpiar: async () => {}, radarAbierto: () => true, recargar: () => { pasos.push('recarga'); },
+    });
+    alSalir(salida.alCerrarse);
+    await salida.salirYRecargar();
+    await new Promise(listo => setTimeout(listo, 20));   // lo que el aviso haya dejado pendiente
+    expect(pasos).toEqual(['logout: pedido', 'logout: respondido', 'recarga']);
+    expect(local.getItem('radar-sesion')).toBeNull();
   });
 });

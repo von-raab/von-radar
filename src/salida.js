@@ -5,6 +5,11 @@
 //   Sale y recarga la página al terminar, pase lo que pase, para que no quede nada en memoria.
 // - alCerrarse: lo que hace el aviso SIGNED_OUT (también cuando la sesión se cierra en otra pestaña u otro aparato):
 //   suelta lo de la sesión y, con el Radar abierto, recarga.
+//
+// Mientras esta pestaña está saliendo, el aviso no recarga: lo hace salirYRecargar al terminar. Desde supabase-js
+// 2.119, signOut({scope: 'local'}) borra la sesión y avisa SIGNED_OUT ANTES de pedir `/logout` (el que revoca el
+// refresh token en Auth); si el aviso recargara, la recarga cortaría ese pedido y la sesión quedaría viva en el
+// servidor. Con 2.118 el aviso llegaba después de `/logout` y solo recargaba dos veces.
 
 /**
  * @param {{
@@ -14,9 +19,13 @@
  *   recargar: () => void,
  * }} d
  */
-export const crearSalida = ({ salir, limpiar, radarAbierto, recargar }) => ({
-  salirYRecargar: async () => {
-    try { await salir(); } finally { recargar(); }
-  },
-  alCerrarse: () => limpiar().finally(() => { if (radarAbierto()) recargar(); }),
-});
+export const crearSalida = ({ salir, limpiar, radarAbierto, recargar }) => {
+  let saliendo = false;   // no vuelve a false: al terminar, la página se recarga
+  return {
+    salirYRecargar: async () => {
+      saliendo = true;
+      try { await salir(); } finally { recargar(); }
+    },
+    alCerrarse: () => limpiar().finally(() => { if (radarAbierto() && !saliendo) recargar(); }),
+  };
+};
