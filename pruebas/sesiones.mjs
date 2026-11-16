@@ -3,7 +3,8 @@
 // Los E2E corren contra el Supabase LOCAL (supabase start + seed.sql sintético + el fixture sintético del
 // importador; ver .github/workflows/ci.yml). El seed trae cuatro usuarios con la misma contraseña sintética,
 // que solo existe en ese Supabase local: uno `equipo`, uno `admin`, uno sin membresía y, desde S20, uno
-// `equipo` para un solo test de actividad (`actividad`).
+// `equipo` para un solo test de actividad (`actividad`). Desde S81 hay otro `equipo` (`equipo2`): la persona ajena o
+// la asignada en las pruebas de responsables.
 //
 // Para no entrar por la pantalla en cada test (y no gastar el límite de inicios de sesión de Auth), el
 // globalSetup entra una vez por rol por la API de Auth y deja las sesiones en una variable de entorno que
@@ -16,6 +17,8 @@ export const USUARIOS = Object.freeze({
   sinacceso: 'ficticio.sinacceso@vonraab.com',
   // S20: un miembro `equipo` que usa un solo test, para contar su actividad sin que otros le sumen.
   actividad: 'ficticio.actividad@vonraab.com',
+  // S81: un segundo miembro `equipo`, para probar quién ve qué (el ajeno, el asignado).
+  equipo2: 'ficticio.equipo2@vonraab.com',
 });
 // La de supabase/seed.sql. Sintética, solo del Supabase local.
 export const CLAVE_SEMILLA = 'Semilla-Radar-2026';
@@ -95,3 +98,16 @@ export const escribirBase = async (ruta, { rol = 'equipo', metodo = 'POST', cuer
 
 /** El id de usuario (auth.uid()) de la sesión de prueba de un rol. */
 export const idDe = rol => sesionDe(rol).user.id;
+
+/**
+ * S81: deja a alguien a cargo de una campaña o de una propuesta (una fila en `responsables`), por la Data API. Desde
+ * S81 un miembro `equipo` solo ve lo que creó o donde es responsable: un test en que una persona crea y otra mira
+ * necesita esto. Por defecto asigna el admin (también puede quien creó el recurso).
+ * @param {{campana_id?: string, propuesta_id?: number}} recurso @param {string} rol a quién se asigna
+ * @param {{por?: string}} [opciones] con la sesión de quién
+ */
+export const asignar = async (recurso, rol, { por = 'admin' } = {}) => {
+  const r = await escribirBase('responsables', { rol: por, cuerpo: { ...recurso, user_id: idDe(rol) } });
+  if (r.status !== 201) throw new Error(`no pude asignar a ${rol} (status ${r.status})`);
+  return r.filas[0];
+};
