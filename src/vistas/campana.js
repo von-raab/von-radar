@@ -33,6 +33,7 @@ import { respuestaFormulario, textoRespuesta } from '../calculo/formulario.js';
 import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreador } from './formulario-creador.js';
 import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
+import { responsablesHTML } from './responsables.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -197,6 +198,8 @@ export const pintarCampana = () => {
         <button type="button" class="pbtn sec" data-accion="cv-archivar-no">Cancelar</button>
       </div>
     </div>
+    <div class="resp" id="cvResp" role="group" aria-label="Responsables de la campaña" data-resp-tipo="campana"
+      data-resp-id="${esc(c.id)}">${responsablesHTML('campana', c.id)}</div>
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
     <p class="cv-cifras-nota" id="cvCifrasNota"${notaCifras(filas) ? '' : ' hidden'}>${notaCifras(filas)}</p>
     <section class="cv-bloque" aria-labelledby="cvCreTit">

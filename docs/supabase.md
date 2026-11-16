@@ -164,7 +164,8 @@ firma. Se aplica con el paso 3 de abajo (`npx supabase db push`); no toca filas 
 - **El `radar_uso` de un archivo de S11 no se importa:** medía un navegador, no a una persona, y no se puede atribuir a
   nadie con certeza.
 - S20 no tiene migración: `config_equipo` y `actividad` ya venían con sus columnas y su RLS desde S16. El seed suma un
-  cuarto usuario sintético (`ficticio.actividad@vonraab.com`, `equipo`) para el E2E de Auditoría.
+  cuarto usuario sintético (`ficticio.actividad@vonraab.com`, `equipo`) para el E2E de Auditoría. Desde S81 hay un quinto
+  (`ficticio.equipo2@vonraab.com`, `equipo`, rol de prueba `equipo2`): la persona ajena o asignada en los E2E de responsables.
 
 ## Pasos para el usuario: conectar el proyecto real
 

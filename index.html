@@ -161,6 +161,8 @@
     <button type="button" data-ir-b="desp">Seguimiento de despacho</button>
     <button type="button" data-ir-b="audit" data-solo-admin>Auditoría</button>
     <button type="button" data-ir-b="efic" data-solo-admin>Eficiencia</button>
+    <!-- S81: las responsabilidades de cada persona (vistas/equipo.js, carga aparte). Solo admin. -->
+    <button type="button" data-ir-b="equipo" data-solo-admin>Equipo</button>
     <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
   </div>
   <div class="hcta">
@@ -184,6 +186,8 @@
     <button class="mit" data-ir="audit" data-solo-admin><b>Auditoría</b><span>Quién usa la plataforma y cómo</span></button>
     <!-- Solo en B (S40): Eficiencia también desde aquí, para la barra plegada y el celular. En A no existe. -->
     <button class="mit" data-ir="efic" data-solo-admin hidden><b>Eficiencia</b><span>Cuánto usa el equipo el Radar</span></button>
+    <!-- Solo en B y solo admin (S81): qué tiene a cargo cada persona. En A no existe. -->
+    <button class="mit" data-ir="equipo" data-solo-admin hidden><b>Equipo</b><span>Qué tiene a cargo cada persona</span></button>
     <button class="mit" data-ir="cfg"><b>Ajustes y fórmulas</b><span>Las constantes con las que se calcula todo</span></button>
   </div>
   <div class="mgrupo">
@@ -660,6 +664,8 @@
     </div>
     <p class="nota" id="scNota" style="margin:14px 0 0"></p>
     <p class="nota oculto" id="scActual" style="margin:10px 0 0"></p>
+    <!-- S81 (solo B): quién está a cargo de la propuesta abierta (vistas/responsables.js) -->
+    <div class="oculto" id="scResp"></div>
     <div class="scconflicto oculto" id="scConflicto" role="alert"></div>
   </section>
 
@@ -747,6 +753,16 @@
     <div id="audUso"></div>
   </div>
   <div class="pie" id="pieAudit"></div>
+</main></div>
+
+<!-- ============ VISTA EQUIPO (S81: solo admin, solo en B; la pinta pintarEquipo() de vistas/equipo.js, carga aparte) ============ -->
+<div id="vEquipo" class="oculto" data-solo-admin><main>
+  <div class="titfila"><div>
+    <h1 class="tit1">Equipo</h1>
+    <p class="tit2">Qué tiene a cargo cada persona: sus campañas activas, sus propuestas abiertas y sus tareas
+      pendientes. Solo lo ve quien administra.</p>
+  </div></div>
+  <div id="eqCuerpo"></div>
 </main></div>
 
 <!-- ============ VISTA EFICIENCIA (S33: solo admin, solo en B; en A solo muestra el aviso) ============ -->

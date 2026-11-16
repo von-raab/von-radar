@@ -26,6 +26,15 @@ insert into public.propuestas (id, nombre) overriding system value values (99005
 insert into public.campanas (id, nombre, origen) values ('prueba53:camp', 'Campaña 53', 'radar');
 insert into public.personas (id, usuario, usuario_norm) values ('prueba53:p1', 'sintetica_53', 'sintetica_53');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba53:%' and m.email like 'prueba53.%' and m.user_id is not null;
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, m.user_id from public.propuestas p cross join public.miembros m
+   where p.id in (990053) and m.email like 'prueba53.%' and m.user_id is not null;
+
 -- =======================================================================================
 -- 1. Estructura
 -- =======================================================================================

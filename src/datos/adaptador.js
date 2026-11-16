@@ -12,7 +12,8 @@ import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
 
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
- *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[]}} Filas
+ *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[],
+ *   responsables?: any[]}} Filas
  */
 
 /* ---------- helpers ---------- */
@@ -127,7 +128,8 @@ const despachosDe = filas => {
 // Lo que antes vivía en el almacenamiento de cada navegador, ahora leído de la base con la forma que usan
 // las vistas: las ediciones vigentes por persona (la última de cada campo; un valor null es "lo borró"),
 // quién tocó cada plantilla por última vez, la personalidad, la audiencia manual por cuenta
-// (`<persona>|<red>`), las campañas armadas en el Radar y las propuestas de scouting con su versión.
+// (`<persona>|<red>`), las campañas armadas en el Radar, las propuestas de scouting con su versión y, desde S81,
+// los responsables de cada una.
 const trabajoDe = filas => {
   const ediciones = {}, firmas = {};
   [...(filas.ediciones || [])].sort((a, b) => a.id - b.id).forEach(e => {
@@ -145,7 +147,9 @@ const trabajoDe = filas => {
   });
   const campanas = (filas.campanas || []).filter(c => c.origen === 'radar').map(campanaDeFila);
   const propuestas = (filas.propuestas || []).map(x => ({ ...x }));
-  return { ediciones, firmas, pers, aud, campanas, propuestas };
+  // S81: quién está a cargo de cada campaña y propuesta (calculo/responsables.js las lee).
+  const responsables = (filas.responsables || []).map(x => ({ ...x }));
+  return { ediciones, firmas, pers, aud, campanas, propuestas, responsables };
 };
 
 /**

@@ -74,6 +74,19 @@ export const anotarFilas = (tabla, filas, claves) => {
   FILAS[tabla] = fundirFilas(FILAS[tabla], filas, claves);
   try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
 };
+/**
+ * S81: saca de memoria las filas que un guardado propio borró en la base (quitar a un responsable), por su `id`.
+ * Si quedaran, el próximo rearmado (un cambio en vivo, la copia local) las traería de vuelta.
+ * @param {string} tabla @param {any[]} ids
+ */
+export const quitarFilas = (tabla, ids) => {
+  if (!ids?.length) return;
+  const fuera = new Set(ids.map(String));
+  DIARIOS.forEach(d => d.push([tabla, [], undefined, fuera]));
+  if (!FILAS || !Array.isArray(FILAS[tabla])) return;
+  FILAS[tabla] = FILAS[tabla].filter(f => !fuera.has(String(f?.id)));
+  try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
+};
 /** Empieza una carga completa. @returns {[string, any[], string[] | undefined][]} su diario */
 export const empezarCarga = () => { const d = []; DIARIOS.add(d); return d; };
 /**
@@ -83,7 +96,11 @@ export const empezarCarga = () => { const d = []; DIARIOS.add(d); return d; };
  */
 export const terminarCarga = (diario, filas) => {
   DIARIOS.delete(diario);
-  for (const [tabla, nuevas, claves] of diario)
-    if (Array.isArray(filas[tabla])) /** @type {any} */ (filas)[tabla] = fundirFilas(filas[tabla], nuevas, claves, { noRetroceder: true });
+  for (const [tabla, nuevas, claves, fuera] of /** @type {any[]} */ (diario)) {
+    if (!Array.isArray(filas[tabla])) continue;
+    /** @type {any} */ (filas)[tabla] = fuera
+      ? filas[tabla].filter(f => !fuera.has(String(f?.id)))
+      : fundirFilas(filas[tabla], nuevas, claves, { noRetroceder: true });
+  }
   return filas;
 };

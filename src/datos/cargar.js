@@ -9,7 +9,7 @@
 // - Tope de 15 s para la carga entera.
 import { supabase } from './cliente.js';
 import { adaptar } from './adaptador.js';
-import { errorDeCarga } from '../calculo/carga.js';
+import { errorDeCarga, faltaLaTabla } from '../calculo/carga.js';
 
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
@@ -29,7 +29,13 @@ const TABLAS = [
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).
   ['propuestas', 'id, owner, nombre, estado, brief, seleccion, version, created_at, updated_at, updated_by', 'id'],
   ['ediciones', 'id, persona_id, campo, valor, autor, creado', 'id'],
+  // S81: quién está a cargo de cada campaña y propuesta (las filas que la RLS deja ver: las propias y las de lo
+  // que uno ve; un admin, todas). Lo que se ve de campanas, propuestas y lo que cuelga ya viene filtrado por la base.
+  ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],
 ];
+// S81: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables']);
+const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */
 export const COLUMNAS_CARGA = Object.fromEntries(TABLAS.map(([t, columnas]) => [t, columnas]));
@@ -67,6 +73,7 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
         .range(desde, desde + POR_PAGINA - 1)
         .abortSignal(control.signal);
       const { data, error, count, status } = await q;
+      if (error && sinTabla(tabla, error)) return [tabla, []];
       if (error) throw Object.assign(error, { status }); // S75: un 5xx es la base sin responder (errorDeCarga)
       if (desde === 0) totales.set(tabla, count ?? data.length);
       filas.push(...data);
@@ -98,6 +105,7 @@ export const leerTablas = async nombres => {
     const filas = [];
     for (let desde = 0; ; desde += POR_PAGINA) {
       const { data, error } = await conOrden(supabase.from(tabla).select(columnas), orden).range(desde, desde + POR_PAGINA - 1);
+      if (error && sinTabla(tabla, error)) return [tabla, []];
       if (error) throw error;
       filas.push(...data);
       if (data.length < POR_PAGINA) return [tabla, filas];

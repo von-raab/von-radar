@@ -4,7 +4,7 @@ import { describe, test, expect } from 'vitest';
 import { reconocerLink } from './links.js';
 import {
   candidatosPieza, numeroCifra, leerCsv, filasImportacion, cruzarImportacion, derivadas, totalesPiezas,
-  cifrasConPiezas, filaNueva, CAMPOS_CIFRA, linkGuardado, repartirExistentes,
+  cifrasConPiezas, filaNueva, CAMPOS_CIFRA, linkGuardado, repartirExistentes, sinVer,
 } from './piezas.js';
 
 const persona = (id, u, cuentas) => ({ id, u, cuentas: cuentas.map(([red, cu, seg = 1000]) => ({ red, u: cu, seg })) });
@@ -180,6 +180,13 @@ describe('repartirExistentes (S61, H-bug 9)', () => {
   test('uno que ya está en esta campaña se cuenta como ya registrado', () => {
     expect(repartirExistentes([pedida('p-ana', 'https://x/3')], [enBase(9, 'p-ana', 'https://x/3', 'c-1')], 'c-1'))
       .toEqual({ asignar: [], enOtra: [], yaAqui: 1 });
+  });
+
+  test('S81: los que el upsert saltó y la base no deja ver (están en una campaña de otra persona) se cuentan', () => {
+    const pedidas = [pedida('p-ana', 'https://x/5'), pedida('p-ana', 'https://x/6'), pedida('p-beto', 'https://x/5')];
+    expect(sinVer(pedidas, [enBase(11, 'p-ana', 'https://x/5', 'c-1')])).toBe(2);
+    expect(sinVer(pedidas, [])).toBe(3);
+    expect(sinVer([], [])).toBe(0);
   });
 
   test('el mismo link de otro creador no cuenta: la clave es creador y link', () => {

@@ -7,7 +7,7 @@
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
-import { escribirBase, leerBase } from './sesiones.mjs';
+import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -41,6 +41,7 @@ test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno ac
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
   const cid = r.filas[0].id;
+  await asignar({ campana_id: cid }, 'equipo');   // S81: el equipo solo ve la campaña del admin si está a cargo
 
   const { contexto, page, errores } = await abrirComo(browser, 'equipo');
   await suscrita(page);
@@ -79,6 +80,7 @@ test('en B, una campaña que otro borró con el Radar cerrado no vuelve con la c
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);
   const cid = r.filas[0].id;
+  await asignar({ campana_id: cid }, 'equipo');   // S81: el equipo solo ve la campaña del admin si está a cargo
 
   // Primera entrada: la carga de siempre, que deja la copia local con la campaña.
   const { contexto, page, errores } = await abrirComo(browser, 'equipo');

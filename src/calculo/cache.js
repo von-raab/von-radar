@@ -7,9 +7,10 @@
 
 /**
  * La versión de la forma de la copia: si cambia, la copia vieja se descarta. 2 desde S75: las copias 1 son de antes
- * de `campanas.archivada_en` (S68) y abrían con las archivadas como si no lo estuvieran.
+ * de `campanas.archivada_en` (S68) y abrían con las archivadas como si no lo estuvieran. 3 desde S81: las copias 2 son
+ * de cuando todo el equipo veía todas las campañas y propuestas (ahora cada quien, las suyas) y no traen `responsables`.
  */
-export const ESQUEMA_COPIA = 2;
+export const ESQUEMA_COPIA = 3;
 /** Hasta qué edad sirve una copia: 7 días. */
 export const EDAD_MAX_MS = 7 * 24 * 3600 * 1000;
 /** Las tablas que nunca van a la copia. */

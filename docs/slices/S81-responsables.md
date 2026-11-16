@@ -29,3 +29,64 @@
   intactas (el cliente sigue abriendo su lista aunque el equipo no la vea), Realtime.
 - [ ] Unitarios y E2E `pruebas/s81-*.spec.mjs` con dos usuarios `equipo` y un admin.
 - [ ] Manual cap. 7, 8 y 12 y runbook al día. La migración se aplica antes del merge (runbook §9).
+
+## Notas de ejecución
+
+**Qué quedó** (rama `s81-responsables`, sobre `integracion-v4`):
+
+- **Base** (migración `20261116124433_responsables.sql`, pgTAP `16_responsables.test.sql`): tabla `responsables`
+  (`campana_id` o `propuesta_id` con FK y `on delete cascade`, `user_id`, `agregado_por` firmado por la base), quien
+  crea queda a cargo (trigger), lo existente quedó con su creador (al final de la migración, repetible). RLS nueva en
+  `campanas`, `propuestas`, `campana_creadores`, `campana_pasos`, `piezas`, `respuestas_formulario`,
+  `enlaces_publicos`, `respuestas_cliente` y `confirmaciones_cliente`. `crear_enlace_publico` y `renovar_enlace`
+  (security definer) ahora piden ver el recurso. RPC `equipo_asignable()` para el selector. Realtime publica
+  `responsables`.
+- **Radar (solo B):** selector "Responsables" en la vista de campaña y en Scouting; vista **Equipo** (solo admin);
+  "Tus campañas" con "Te asignaron"; aviso en vivo "Te asignaron a «X»" / "Ya no eres responsable de «X»".
+  `ESQUEMA_COPIA` 3.
+
+**Supuestos tomados (a confirmar con el usuario):**
+
+1. **Las importadas (`origen = 'import'`) quedan como estaban: a la vista y editables para todo el equipo** (estado
+   de los creadores, publicaciones, tareas, enlaces de reporte, archivar). El pedido habla de "seguir visibles"; se
+   dejó también la escritura para no romper el seguimiento de las campañas de Lefty. Lo mismo las piezas sin campaña.
+2. **Editar = ver:** creador, responsable y admin editan todo lo de la campaña o propuesta (incluido borrarla por la
+   API, como antes: la UI nunca borra campañas). Solo los responsables están restringidos a creador o admin.
+3. Un admin también puede asignar gente a una importada (sirve para que aparezca en su ficha de Equipo y en sus
+   "Tus campañas"); no cambia quién la ve.
+4. Un admin sin `aal2` con "Exigir código" encendido cuenta como `equipo` (S76): ve lo suyo, no lo de todos.
+5. El selector lista a quienes ya entraron alguna vez (tienen `user_id` en `miembros`): a un usuario recién creado
+   que nunca entró no se le puede asignar todavía. Muestra el nombre o, si no tiene, el usuario sin el dominio.
+6. "Tareas pendientes" de la vista Equipo: los pasos con `responsable` van a esa persona; los que no tienen, a todos
+   los que están a cargo de esa campaña. Solo campañas activas (ni terminadas ni archivadas).
+7. Una campaña del Radar sin autor (quien la creó fue eliminado) queda solo para admins hasta que asignen a alguien.
+
+**Consecuencias que conviene saber:**
+
+- Las cifras de un creador (historial, piezas) y el panel de Clientes muestran a cada `equipo` solo lo de las campañas
+  que ve: dos personas pueden ver totales distintos para el mismo creador o cliente. Un admin ve todo.
+- Registrar en una campaña un link que ya está en una campaña de otra persona: no se mueve y el aviso lo dice ("ya
+  está registrada en una campaña de otra persona"), sin decir en cuál.
+- Si a alguien le quitan una propuesta que tiene abierta en Scouting, sigue en pantalla hasta que la cierre; su
+  próximo guardado falla con "La base no te dejó guardar".
+- Realtime no aplica la RLS a los DELETE: llegan a todos, solo con la clave (como desde S47).
+
+**Para S79 (navegación y permisos):** la vista se llama `equipo` y es solo admin. Está registrada en
+`VISTA_EQUIPO = {vista: 'equipo', soloAdmin: true}` (`src/calculo/responsables.js`) y hoy se protege a mano: el botón
+`[data-ir-b="equipo"]` de la barra, `.mit[data-ir="equipo"]` del menú Más (los dos `data-solo-admin`), la entrada de
+⌘K (`esAdmin()` en `vistasPaleta`) y `irA` (`main.js`: un `equipo`, o A, va al Home). Al integrar, sumar `'equipo'`
+a `VISTAS_SOLO_ADMIN` de `src/calculo/permisos.js` y quitar la línea propia de `irA`.
+
+**Lo que no se hizo:** correr los E2E (sin Docker en esta máquina; GitHub Actions en pausa). Quedaron escritos
+(`pruebas/s81-responsables.spec.mjs`) y adaptados `s47` y `s62` (el admin deja al equipo a cargo de lo que crea).
+
+**Encontrado de paso (no es de este slice):**
+
+- **Eliminar a un usuario que creó algo falla en la base.** `auth.users` → `campanas.created_by` (y `personas`,
+  `cuentas`, `campana_pasos.hecho_por`) es `on delete set null`, pero los triggers de firma (`private.firmar_cambio`,
+  `firmar_paso_hecho`) devuelven el valor anterior y la FK revienta (`violates foreign key constraint
+  "…_created_by_fkey"`). Es anterior a S81 (S19/S32) y afecta a **Usuarios → Eliminar** para cualquiera que haya
+  creado una campaña, un alta manual o marcado una tarea. Necesita su propio arreglo (que la firma respete el
+  `set null` cuando el usuario ya no existe).
+- `14_segundo_factor.test.sql` contaba todos los contactos y fallaba con el seed cargado (como corre en la CI): se
+  corrigió acá, en un commit aparte.

@@ -45,6 +45,8 @@ import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
 import { montarMiCuenta, abrirMiCuenta } from './vistas/mi-cuenta.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
+import { montarResponsables } from './vistas/responsables.js';
+import { VISTA_EQUIPO } from './calculo/responsables.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
 import { crearEnlace, listarEnlaces, revocarEnlace } from './datos/enlaces.js';
@@ -69,6 +71,7 @@ montarAltaEditor();
 /* ================= CAMPAÑAS ================= */
 montarCampanas();
 montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
+montarResponsables(); // S81: el selector "Responsables" de la campaña y de la propuesta (solo en B)
 
 /* ================= HOME ================= */
 montarHome();
@@ -124,6 +127,7 @@ const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
   ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
   ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
   ['efic','navMas','vEfic'],    // S33: Eficiencia (solo admin, solo en B)
+  ['equipo','navMas','vEquipo'],    // S81: las responsabilidades de cada persona (solo admin, solo en B)
   ['clientes','navClientes','vClientes'],    // S58: el panel por cliente (solo en B)
   ['repfinal','navCamps','vRepFinal']];      // S57: el reporte final de una campaña (solo en B)
 const mostrarVista = v => {
@@ -137,7 +141,7 @@ const mostrarVista = v => {
   window.scrollTo({top:0, behavior:'instant'});
 };
 // S46: qué módulo de vistas/cargadores.js necesita cada vista. Las que no están vienen con este archivo.
-const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', clientes: 'clientes',
+const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
   repfinal: 'repfinal' };   // S57
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
 // (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
@@ -170,6 +174,7 @@ let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cam
 const irA = async (v, quien) => {
   if (navegando) return;
   if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
+  if (v === VISTA_EQUIPO.vista && !(esB() && esAdmin())) v = 'home';   // S81: Equipo, solo admin y solo en B
   if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
   v = vistaQueAbre(v);                          // S79: en B, una vista de admin manda al equipo al Home
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
@@ -195,6 +200,7 @@ const irA = async (v, quien) => {
   if (v === 'desp')  mod.pintarDesp();
   if (v === 'audit') mod.pintarAudit();
   if (v === 'efic')  mod.pintarEficiencia();
+  if (v === 'equipo') mod.pintarEquipo();
   if (v === 'clientes') mod.pintarClientes(quien);
   if (v === 'repfinal') mod.pintarReporteFinal();
   if (v === 'scout') pintarScout();
@@ -275,7 +281,8 @@ const vistasPaleta = () => vistasQueVe([
   { id: 'cfg', titulo: 'Ajustes y fórmulas', sub: 'Las constantes del cálculo', claves: 'configuracion' },
   ...(esAdmin() ? [
     { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
-    { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
+    { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' },
+    ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : [])] : []),
 ]);
 montarPaleta({
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),

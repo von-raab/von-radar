@@ -7,7 +7,7 @@ const YO = 'u-yo', OTRO = 'u-otro';
 
 describe('TABLAS_VIVO y CLAVES_VIVO', () => {
   it('escucha las cuatro tablas del trabajo compartido, con su clave', () => {
-    expect(TABLAS_VIVO).toEqual(['campanas', 'campana_creadores', 'campana_pasos', 'propuestas']);
+    expect(TABLAS_VIVO).toEqual(['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables']);
     expect(CLAVES_VIVO.campana_creadores).toEqual(['campana_id', 'persona_id']);
     TABLAS_VIVO.forEach(t => expect(CLAVES_VIVO[t].length).toBeGreaterThan(0));
   });

@@ -1,5 +1,5 @@
-// S47, cambios en vivo (solo en B): la suscripción a Supabase Realtime ("Postgres Changes") de las cuatro tablas
-// del trabajo compartido. Lo que llega pasa por calculo/vivo.js (normalizarCambio) y se lo entrega a quien escucha
+// S47, cambios en vivo (solo en B): la suscripción a Supabase Realtime ("Postgres Changes") de las tablas del
+// trabajo compartido (campañas, participaciones, tareas, propuestas y, desde S81, responsables). Lo que llega pasa por calculo/vivo.js (normalizarCambio) y se lo entrega a quien escucha
 // (vistas/vivo.js); acá no se decide nada de la pantalla.
 //
 // - Un solo canal para las cuatro tablas, con la sesión de quien entró: Realtime aplica la RLS de SELECT de cada
@@ -10,7 +10,7 @@
 //   para releer lo que pudo cambiar mientras tanto.
 // - `dejarDeEscuchar` cierra el canal (al salir, o al pasar a A) y no deja nada programado.
 import { supabase } from './cliente.js';
-import { leerTablas } from './cargar.js';
+import { leerTablas, COLUMNAS_CARGA } from './cargar.js';
 import { TABLAS_VIVO, normalizarCambio } from '../calculo/vivo.js';
 
 const CANAL = 'radar-vivo';
@@ -104,7 +104,7 @@ export const dejarDeEscuchar = () => {
 /** Cómo está la suscripción (lo usan los E2E): 'cerrado', 'conectando', 'suscrito' o 'cortado'. */
 export const estadoVivo = () => estado;
 
-/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas), tras un corte. */
+/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas, responsables), tras un corte. */
 export const releerTablasVivo = () => leerTablas(TABLAS_VIVO.filter(t => t !== 'campana_pasos'));
 
 /**
@@ -116,4 +116,17 @@ export const leerNombresEquipo = async () => {
   if (!supabase) return [];
   const { data, error } = await supabase.from('miembros').select('user_id, nombre');
   return error ? [] : (data || []);
+};
+
+/**
+ * S81: las piezas de una campaña, con las columnas de la carga. Cuando a alguien lo asignan a una campaña que no
+ * veía, sus publicaciones tampoco estaban en memoria (la RLS no se las daba). Lanza si falla.
+ * @param {string} campanaId @returns {Promise<any[]>}
+ */
+export const leerPiezasDe = async campanaId => {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('piezas').select(COLUMNAS_CARGA.piezas)
+    .eq('campana_id', campanaId).order('id', { ascending: true }).limit(1000);
+  if (error) throw error;
+  return data || [];
 };

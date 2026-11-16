@@ -35,6 +35,10 @@ insert into public.campanas (id, nombre, origen) values ('prueba:camp', 'Campañ
 insert into public.campana_creadores (campana_id, persona_id, piezas) values ('prueba:camp', 'prueba:importada', 2);
 insert into public.piezas (persona_id, campana_id, link) values ('prueba:importada', 'prueba:camp', 'https://example.com/prueba/1');
 insert into public.propuestas (owner, nombre) values ('a0000000-0000-4000-8000-000000000002', 'Propuesta de prueba');
+-- S81: el equipo ve y edita las propuestas donde es responsable (la campaña de esta prueba es importada: esas las
+-- ve todo el equipo). Quién ve qué, caso por caso: 16_responsables.test.sql.
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, 'a0000000-0000-4000-8000-000000000001' from public.propuestas p where p.nombre = 'Propuesta de prueba';
 insert into public.ediciones (persona_id, campo, valor, autor) values
   ('prueba:importada', 'nombre', '"Nombre editado"', 'a0000000-0000-4000-8000-000000000001');
 insert into public.despachos (persona_id, producto) values ('prueba:importada', 'Producto de prueba');
@@ -60,6 +64,15 @@ begin
   ] loop
     execute format('insert into pruebas.esperado select %L, count(*) from public.%I', t, t);
   end loop;
+  -- S81: lo que ve un miembro equipo que no creó nada ni está a cargo de ninguna campaña: las importadas, lo que
+  -- cuelga de ellas y las piezas sin campaña. De las propuestas, solo aquella donde es responsable (la de arriba).
+  insert into pruebas.esperado values
+    ('equipo:campanas', (select count(*) from public.campanas c where c.origen = 'import')),
+    ('equipo:campana_creadores', (select count(*) from public.campana_creadores cc
+       join public.campanas c on c.id = cc.campana_id where c.origen = 'import')),
+    ('equipo:piezas', (select count(*) from public.piezas z where z.campana_id is null
+       or exists (select 1 from public.campanas c where c.id = z.campana_id and c.origen = 'import'))),
+    ('equipo:propuestas', 1);
 end;
 $$;
 call pruebas.recontar();
@@ -184,8 +197,10 @@ select is(private.rol_actual(), 'equipo', 'equipo: rol_actual() es equipo');
 
 select results_eq(
   format('select count(*) from public.%I', t),
-  format('select n from pruebas.esperado where tabla = %L', t),
-  'equipo: ve todas las filas de ' || t
+  format('select n from pruebas.esperado where tabla = %L',
+    case when t in ('campanas', 'campana_creadores', 'piezas', 'propuestas') then 'equipo:' || t else t end),
+  'equipo: ve ' || case when t in ('campanas', 'campana_creadores', 'piezas', 'propuestas')
+    then 'lo que le toca de ' || t || ' (S81: las importadas y lo que tiene a cargo)' else 'todas las filas de ' || t end
 )
 from unnest(array[
   'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
@@ -236,7 +251,7 @@ from (values
   ('editar campañas', $$update public.campanas set nombre = 'Campaña renombrada' where id = 'prueba:camp' returning 1$$),
   ('editar creadores de campañas', $$update public.campana_creadores set piezas = 3 where campana_id = 'prueba:camp' returning 1$$),
   ('editar piezas', $$update public.piezas set likes = 10 where link = 'https://example.com/prueba/1' returning 1$$),
-  ('editar propuestas de otros', $$update public.propuestas set estado = 'enviada' where nombre = 'Propuesta de prueba' returning 1$$),
+  ('editar propuestas de otros donde es responsable (S81)', $$update public.propuestas set estado = 'enviada' where nombre = 'Propuesta de prueba' returning 1$$),
   ('editar despachos', $$update public.despachos set producto = 'Producto cambiado' where producto = 'Producto de prueba' returning 1$$)
 ) as v(que, sql);
 

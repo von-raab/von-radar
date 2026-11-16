@@ -29,6 +29,12 @@ insert into public.campana_creadores (campana_id, persona_id, extra) values
 -- un contacto que ya existía: el formulario no lo pisa
 insert into public.contactos (persona_id, telefono) values ('prueba55:p2', '+56 9 5555 0000');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba55:%' and m.email like 'prueba55.%' and m.user_id is not null;
+
 -- =======================================================================================
 -- 1. Estructura y permisos
 -- =======================================================================================

@@ -23,16 +23,18 @@ export const estadoPropio = (c, hoy) => {
 };
 
 /**
- * Las campañas que creó una persona, la más nueva primero (por updated_at). Sin `quien` no hay ninguna:
- * una campaña sin autor (las cargadas por el importador) no es de nadie. Desde S68, sin las archivadas.
- * @template {{created_by?: string | null, updated_at?: string | null}} C
+ * Las campañas de una persona, la más nueva primero (por updated_at): las que creó y, desde S81, las que tiene a
+ * cargo (`aCargo`: los ids, como texto, donde figura como responsable). Sin `quien` no hay ninguna: una campaña
+ * sin autor (las cargadas por el importador) no es de nadie. Desde S68, sin las archivadas.
+ * @template {{id?: any, created_by?: string | null, updated_at?: string | null}} C
  * @param {C[]} campanas
  * @param {string | null | undefined} quien el id de auth.uid() de quien entró
+ * @param {ReadonlySet<string>} [aCargo] ids de las campañas donde es responsable (idsACargo de responsables.js)
  * @returns {C[]}
  */
-export const campanasDe = (campanas, quien) => {
+export const campanasDe = (campanas, quien, aCargo) => {
   if (!quien) return [];
-  return campanas.filter(c => c.created_by === quien && !estaArchivada(c))
+  return campanas.filter(c => (c.created_by === quien || !!aCargo?.has(String(c.id))) && !estaArchivada(c))
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 };
 
