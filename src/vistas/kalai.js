@@ -6,7 +6,7 @@ import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
-import { ve, preguntaQueVe, pasosQueVe } from '../ui/permisos.js';
+import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
 import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
@@ -112,11 +112,12 @@ export const PREG = [
      <br><br>Lo único que queda solo en este computador son tus <b>preferencias</b>: el tema, el
      sonido y la entrada. Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
 
-  {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar', de:'preferencias',
-   r: () => `En el menú <b>Más</b>, arriba a la derecha. Ahí está <b>Tema</b> —claro, oscuro o el
-     del sistema—, el <b>sonido</b> de la interfaz, este <b>tutorial</b> y la <b>animación de
-     entrada</b>, por si quieres verla otra vez o apagarla.
-     <br><br>Si lo dejas en "del sistema", sigo lo que tenga configurado tu computador y cambio solo
+  // 2026-11-16: el equipo también elige el tema (en su menú, "Mi cuenta"); el sonido y la entrada siguen siendo del admin
+  {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar',
+   r: () => `En tu menú, <b>${nombreMenu()}</b>: ahí está <b>Tema</b> —Claro, Oscuro o Automático—${ve('preferencias')
+     ? `, el <b>sonido</b> de la interfaz, este <b>tutorial</b> y la <b>animación de entrada</b>, por si
+     quieres verla otra vez o apagarla` : ''}.
+     <br><br>Si lo dejas en "Automático", sigo lo que tenga configurado tu computador y cambio solo
      cuando anochece.
      <br><br>Es una preferencia tuya: se recuerda en este computador, así que la próxima vez abre
      como la dejaste.`},

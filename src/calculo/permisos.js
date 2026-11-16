@@ -25,8 +25,11 @@ export const ZONAS_SOLO_ADMIN = Object.freeze(['preferencias', 'migracion']);
 /** Los módulos de vistas/cargadores.js que solo traen vistas de admin (mas: Ajustes, Despacho, Auditoría, glosario). */
 export const MODULOS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'mas', 'efic', 'equipo']);
 
-/** Las entradas del menú (por id) que tiene cualquiera: el menú de sesión del equipo, en este orden. */
-export const ENTRADAS_DE_SESION = Object.freeze(['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);
+/**
+ * Las entradas del menú (por id) que tiene cualquiera: el menú de sesión del equipo, en este orden. Tema, desde el
+ * 2026-11-16 (decisión del usuario); Efectos de sonido y Entrada al abrir siguen siendo del admin.
+ */
+export const ENTRADAS_DE_SESION = Object.freeze(['bTema', 'bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);
 
 const deAdmin = (/** @type {Rol} */ rol) => rol === 'admin';
 

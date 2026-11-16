@@ -151,9 +151,10 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 - **Campañas:** la lista de campañas, con pestañas **Lista** y **Calendario** (capítulos 7 y 8).
 - **Clientes:** el panel por cliente o marca (capítulo 9).
 - **Scouting:** las propuestas para clientes (capítulo 6).
-- **Mi cuenta:** tu menú. Trae **Tutorial guiado**, **Atajos y ayuda**, **Manual del Radar** (se abre en otra
-  pestaña) y, en **Tu sesión**, **Mi cuenta** (código y sesiones), **Cambiar mi contraseña** y **Salir**. También se
-  abre apretando tu nombre.
+- **Mi cuenta:** tu menú. Trae **Tema** (**Automático**, **Claro** u **Oscuro**: cada vez que lo aprietas pasa al
+  siguiente), **Tutorial guiado**, **Atajos y ayuda**, **Manual del Radar** (se abre en otra pestaña) y, en **Tu
+  sesión**, **Mi cuenta** (código y sesiones), **Cambiar mi contraseña** y **Salir**. También se abre apretando tu
+  nombre.
 
 **Audiencia** (el análisis de audiencia de un creador) no está en tu menú: se abre desde la plantilla del creador con
 **Analizar audiencia** (capítulo 4) o buscándola con **Ctrl K**. Un admin la tiene también en el menú.
@@ -473,8 +474,8 @@ publicaciones, tareas, propuestas, responsables, creadores agregados o editados,
 guardados, enlaces y las respuestas de clientes y creadores. Los creadores, sus datos y las campañas que vienen de
 Lefty los ve todo el equipo; las campañas y propuestas creadas en el Radar, solo sus responsables y los admins.
 
-**Qué queda solo en tu navegador:** las preferencias (**Tema**, **Efectos de sonido**, **Entrada al abrir**; las elige
-un admin, en **Más**) y, para
+**Qué queda solo en tu navegador:** las preferencias (el **Tema**, que cada uno elige en su menú, y **Efectos de
+sonido** y **Entrada al abrir**, que elige un admin en **Más**) y, para
 abrir más rápido, una copia de la última carga sin datos de contacto. Esa copia se borra al **Salir**. Mientras el
 Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo que corresponda); si no se pudo actualizar, aparece **Reintentar**.
 
@@ -496,7 +497,8 @@ motivo si la base lo rechazó.
 | Ajustes y fórmulas (con el Glosario) | No | Ve y cambia |
 | Usuarios, Auditoría, Eficiencia, migración | No | Sí |
 | Vista **Equipo** (qué tiene a cargo cada persona) | No | Sí |
-| Preferencias del menú (Tema, Efectos de sonido, Entrada al abrir) | No | Sí |
+| Tema (claro u oscuro), en el menú | Sí | Sí |
+| Efectos de sonido y Entrada al abrir, en el menú | No | Sí |
 | Corregir el usuario de una red | No | Sí |
 | Revocar un enlace | Los que creó (si sigue viendo esa campaña o propuesta) | Todos |
 

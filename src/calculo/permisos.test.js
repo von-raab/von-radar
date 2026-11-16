@@ -93,10 +93,12 @@ describe('modulosPermitidos (S79): lo que se precarga', () => {
 });
 
 describe('el menú de sesión (S79)', () => {
-  it('el equipo tiene solo su cuenta, la ayuda, el manual, el tutorial y Salir', () => {
-    expect(ENTRADAS_DE_SESION).toEqual(['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);
+  it('el equipo tiene el tema (2026-11-16), su cuenta, la ayuda, el manual, el tutorial y Salir', () => {
+    expect(ENTRADAS_DE_SESION).toEqual(['bTema', 'bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);
     ENTRADAS_DE_SESION.forEach(id => expect(entradaVisible(id, 'equipo'), id).toBe(true));
-    ['bTema', 'bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar', '', undefined].forEach(id =>
+  });
+  it('los efectos de sonido, la entrada al abrir y la migración siguen siendo del admin', () => {
+    ['bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar', '', undefined].forEach(id =>
       expect(entradaVisible(id, 'equipo'), String(id)).toBe(false));
   });
   it('el admin las tiene todas', () => {

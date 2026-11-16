@@ -58,9 +58,12 @@ export const marcarPermisos = () => {
   if (algo) document.body.dataset.menuSesion = '1'; else delete document.body.dataset.menuSesion;
 };
 
-/** El nombre del botón del menú: "Mi cuenta" para el equipo en B, "Más" para el resto. Se llama al cambiar A ↔ B. */
+/** Cómo se llama el botón del menú de quien entró: "Mi cuenta" para el equipo en B, "Más" para el resto. */
+export const nombreMenu = () => (esB() ? rotuloMenu(rol()) : 'Más');
+
+/** Le pone su nombre al botón del menú (nombreMenu). Se llama al arrancar y al cambiar A ↔ B. */
 export const rotularMenu = () => {
-  const texto = esB() ? rotuloMenu(rol()) : 'Más';
+  const texto = nombreMenu();
   const boton = document.getElementById('navMas');
   const lbl = boton?.querySelector('.lbl');
   if (lbl) lbl.textContent = texto;

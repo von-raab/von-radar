@@ -41,3 +41,29 @@ describe('¿Cómo veo la audiencia de alguien? (2026-11-16: el equipo también u
     expect(r).not.toMatch(/barra/i);
   });
 });
+
+describe('¿Cómo cambio a modo claro u oscuro? (2026-11-16: el equipo también elige el tema)', () => {
+  const Q = '¿Cómo cambio a modo claro u oscuro?';
+  test('se le ofrece al equipo en B, y al admin', () => {
+    entra('equipo');
+    expect(preguntaQueVe(pregunta(Q))).toBe(true);
+    entra('admin');
+    expect(preguntaQueVe(pregunta(Q))).toBe(true);
+  });
+  test('al equipo lo manda a Tema en su menú, "Mi cuenta", sin hablarle de lo que no tiene', () => {
+    entra('equipo');
+    const r = texto(pregunta(Q).r());
+    expect(r).toContain('Mi cuenta');
+    expect(r).toContain('Tema');
+    expect(r).not.toMatch(/sonido|entrada|Más/);
+  });
+  test('al admin, a su menú "Más", que trae además el sonido y la entrada', () => {
+    entra('admin');
+    const r = texto(pregunta(Q).r());
+    expect(r).toContain('Más');
+    expect(r).toContain('Tema');
+    expect(r).toMatch(/sonido/);
+    expect(r).toMatch(/entrada/);
+    expect(r).not.toContain('Mi cuenta');
+  });
+});

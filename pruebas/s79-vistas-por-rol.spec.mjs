@@ -20,8 +20,9 @@ const abrirEnB = async (page, opciones) => {
 // S81: la vista Equipo también es de admin (calculo/permisos.js). Audiencia dejó de serlo el 2026-11-16.
 const SOLO_ADMIN = ['est', 'rep', 'cfg', 'desp', 'audit', 'efic', 'equipo'];
 const VISTA = { est: '#vEst', rep: '#vRep', aud: '#vAud', cfg: '#vCfg', desp: '#vDesp', audit: '#vAudit', efic: '#vEfic', equipo: '#vEquipo' };
-const SESION = ['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir'];
-const DE_ADMIN = ['bTema', 'bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar'];
+// 2026-11-16: el equipo también elige el tema (Tema, en su menú); sonido y entrada siguen siendo del admin.
+const SESION = ['bTema', 'bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir'];
+const DE_ADMIN = ['bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar'];
 
 // Los ids de lo que se ve de verdad (con caja y sin visibility:hidden) entre lo que calza con el selector.
 const aLaVista = (page, selector) => page.evaluate(s => [...document.querySelectorAll(s)]
@@ -56,10 +57,19 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     expect(errores).toEqual([]);
   });
 
-  test('su menú de sesión trae el tutorial, la ayuda, el manual, Mi cuenta, la contraseña y Salir, y nada más', async ({ page }) => {
+  test('su menú de sesión trae el tema, el tutorial, la ayuda, el manual, Mi cuenta, la contraseña y Salir, y nada más', async ({ page }) => {
     const errores = await abrirEnB(page);
     await abrirMenu(page);
     expect(await aLaVista(page, '#menuMas .mit')).toEqual(SESION);
+    // el tema cambia de verdad: Automático → Claro → Oscuro, y se recuerda en el aparato
+    await expect(page.locator('#temaVal')).toHaveText('Automático');
+    await page.click('#bTema');
+    await expect(page.locator('#temaVal')).toHaveText('Claro');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.click('#bTema');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('radar_tema'))).toBe('dark');
+    await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);   // el menú sigue abierto para seguir cambiando
     await expect(page.locator('#menuMas')).toHaveAttribute('aria-label', 'Mi cuenta');
     for (const id of DE_ADMIN) await expect(page.locator('#' + id)).toBeHidden();
     await expect(page.locator('#menuMas')).not.toContainText('Preferencias', { useInnerText: true });
@@ -144,14 +154,18 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     await expect(page.locator('#aInf')).not.toBeEmpty();
     await expect(page.locator('#navAud')).toBeHidden();   // en su barra sigue sin estar
 
-    // Pregúntame: sin las preguntas sobre pantallas de admin; la de la audiencia vuelve y lleva a Audiencia
+    // Pregúntame: sin las preguntas sobre pantallas de admin; vuelven la de la audiencia (lleva a Audiencia) y la del
+    // tema (lo manda a su menú, "Mi cuenta")
     await page.click('#bTut');
     await expect(page.locator('#tutw.on #pregQ')).toBeVisible();
     const preguntas = await page.locator('#tutw .pregq').allTextContents();
     for (const q of ['¿Cómo saco un reporte para el cliente?', '¿Dónde está el seguimiento de los despachos?',
-      '¿Dónde veo qué datos nos faltan?', '¿Cómo cambio a modo claro u oscuro?',
-      '¿Puedo cambiar las fórmulas?']) expect(preguntas, q).not.toContain(q);
+      '¿Dónde veo qué datos nos faltan?', '¿Puedo cambiar las fórmulas?']) expect(preguntas, q).not.toContain(q);
     expect(preguntas).toContain('¿Cómo creo una campaña?');
+    await page.locator('#tutw .pregq', { hasText: '¿Cómo cambio a modo claro u oscuro?' }).click();
+    await expect(page.locator('#tutCard .pregr')).toContainText('Mi cuenta');
+    await expect(page.locator('#tutCard .pregr')).not.toContainText('sonido');
+    await page.click('#pregVolver');
     await page.locator('#tutw .pregq', { hasText: '¿Cómo veo la audiencia de alguien?' }).click();
     await expect(page.locator('#tutCard .pregr')).toContainText('Analizar audiencia');
     await expect(page.locator('#pregIr')).toBeVisible();
@@ -219,7 +233,7 @@ test.describe('equipo, en el celular (390 px, táctil)', () => {
     await page.waitForSelector('#vClientes:not(.oculto)');
     await expect(page.locator('#navClientes')).toHaveAttribute('aria-selected', 'true');
 
-    // "Mi cuenta": el menú sube desde la barra, sin la fila de secciones, con sus seis entradas de 44 px o más
+    // "Mi cuenta": el menú sube desde la barra, sin la fila de secciones, con sus siete entradas de 44 px o más
     await page.tap('#navMas');
     await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
     await expect.poll(() => page.evaluate(() => { const c = getComputedStyle(document.getElementById('menuMas')); return c.opacity === '1' && c.transform === 'none'; })).toBe(true);

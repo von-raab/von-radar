@@ -96,7 +96,7 @@ describe('marcarPermisos: lo que el CSS de B esconde', () => {
     expect(p.atajos.map(marcado)).toEqual([true, true, true, true]);
     expect(p.body.dataset.menuSesion).toBe('1');
   });
-  test('del menú le deja el tutorial, la ayuda, el manual y su sesión', () => {
+  test('del menú le deja el tema (2026-11-16), el tutorial, la ayuda, el manual y su sesión', () => {
     const p = pagina('equipo');
     marcarPermisos();
     const [secciones, prefs, migra, sesion] = p.grupos;
@@ -104,7 +104,8 @@ describe('marcarPermisos: lo que el CSS de B esconde', () => {
     expect(marcado(migra)).toBe(true);
     expect(marcado(sesion)).toBe(false);
     expect(marcado(prefs)).toBe(false);
-    expect(prefs.hijos.filter(h => !marcado(h)).map(h => h.id)).toEqual(['bTutM', 'bAyudaM', 'bManualM']);
+    expect(prefs.hijos.filter(h => !marcado(h)).map(h => h.id)).toEqual(['bTema', 'bTutM', 'bAyudaM', 'bManualM']);
+    expect(prefs.hijos.filter(marcado).map(h => h.id)).toEqual(['bSon', 'bIntro']);
     expect(prefs.hasAttribute('data-menu-parcial')).toBe(true);
     expect(sesion.hasAttribute('data-menu-parcial')).toBe(false);
     expect(sesion.hijos.map(marcado)).toEqual([false, false, false]);
