@@ -20,7 +20,7 @@ vi.mock('../datos/vivo.js', () => ({
 }));
 vi.mock('./scouting.js', () => ({ scActual: () => h.abierta, scPropuestas: () => [], scAbrirPropuesta: () => {},
   scGuardarYa: async () => {} }));
-vi.mock('./campana.js', () => ({ campanaVista: () => null }));
+vi.mock('./campana.js', () => ({ campanaVista: () => h.campanaVista ?? null }));
 vi.mock('./alertas.js', () => ({ cargarPasos: () => {}, pasosLeidos: () => [] }));
 
 import { fijarFilas, filasActuales, empezarCarga, terminarCarga } from '../datos/memoria.js';
@@ -71,6 +71,25 @@ describe('lo propio hecho en otra pestaña u otro aparato (bug #8)', () => {
     expect(h.avisos[0].o.accion.texto).toBe('Actualizar');
     expect(V.vivoPendiente()).toBe(true);
     h.avisos[0].o.alCerrar();
+  });
+  it('el eco del autoguardado de esta pestaña que llega antes que su respuesta no pide "Actualizar"', async () => {
+    h.abierta = { id: 5, version: 2 };          // la respuesta del guardado ya dejó la versión 2 en la propuesta abierta
+    h.oyentes.alCambio(update('propuestas', propuesta(2, { seleccion: ['p1'] })));   // memoria todavía en la 1
+    await esperar();
+    expect(h.avisos).toEqual([]);
+    expect(V.vivoPendiente()).toBe(false);
+  });
+  it('lo propio de otra pestaña en la campaña con un campo en foco no pide "Actualizar"', async () => {
+    const campo = { closest: s => (s === '#vCampana' ? {} : null), matches: () => true };
+    vi.stubGlobal('document', { activeElement: campo, body: {}, addEventListener: () => {} });
+    h.campanaVista = 'c1';
+    h.oyentes.alCambio(update('campanas', campana(2, { nombre: 'Desde el teléfono' })));
+    await esperar();
+    expect(h.avisos).toEqual([]);
+    expect(V.vivoPendiente()).toBe(false);
+    expect(h.aplicados.at(-1).trabajo.campanas[0].nombre).toBe('Desde el teléfono');
+    vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+    h.campanaVista = null;
   });
   it('lo de otra persona sigue avisando con su nombre', async () => {
     h.oyentes.alCambio(update('campanas', campana(2, { updated_by: 'u-otra' })));

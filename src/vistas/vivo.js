@@ -110,13 +110,23 @@ const rearmar = async repintar => {
   await aplicar(adaptar(/** @type {any} */ (filas)), { repintar: ahora });
 };
 
+// Bug #8: si esta pestaña ya tiene esa versión de la propuesta abierta, el cambio era el eco de su propio guardado
+// (llegó antes que la respuesta): no hay nada nuevo que ofrecer.
+const yaLaTiene = (x, cambio) => x?.version != null && cambio.nueva?.version != null
+  && Number(x.version) >= Number(cambio.nueva.version);
 const procesarLote = async () => {
   relojLote = null;
   const cambios = lote;
   lote = [];
   if (!cambios.length || !escuchando) return;
+  // Lo que esta pestaña está guardando deja al día sus filas y la propuesta abierta: se espera antes de decidir.
+  await guardadosPendientes();
+  if (!escuchando) return;
   const ed = edicion();
-  const pisadas = cambios.filter(({ cambio }) => pisaEdicion(cambio, ed));
+  // Lo propio de otra pestaña (sin texto) no pide "Actualizar", salvo la propuesta abierta si esta pestaña no la tiene:
+  // el rearmado no la toca y el autoguardado chocaría. Una campaña con un campo en foco se repinta al salir del campo.
+  const pisadas = cambios.filter(({ cambio, texto }) => pisaEdicion(cambio, ed)
+    && (texto || (cambio.tabla === 'propuestas' && !yaLaTiene(scActual(), cambio))));
   // Lo que otra persona borró sale de las listas (salvo la propuesta abierta: se avisa y se decide al actualizar).
   cambios.forEach(({ cambio: c }) => {
     if (c.tipo !== 'DELETE' || (c.tabla !== 'campanas' && c.tabla !== 'propuestas')) return;
