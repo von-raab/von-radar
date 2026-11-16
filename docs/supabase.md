@@ -232,9 +232,11 @@ cuentas las crea un admin. En el dashboard del proyecto `von-radar`:
    - **Redirect URLs:** solo la de producción, `https://von-radar.vercel.app/**` (y el dominio propio, si lo hay), sin
      comodines (S70): un comodín de previews deja que cualquiera con un proyecto de Vercel cuyo host calce reciba los
      enlaces de Auth. Ni previews ni `localhost`: en local se usa el Supabase local. Ver `docs/despliegue.md`, paso 2 y
-     "Agregar un dominio propio". Desde S65 el Radar **no usa ningún enlace de Auth**: no hay recuperación de
-     contraseña por correo (las cuentas `@vonraab.com` no tienen buzón real, y quien creara ese buzón en Workspace
-     tomaría la cuenta), así que el Redirect URL de recuperación ya no hace falta.
+     "Agregar un dominio propio". Desde S80 los buzones `@vonraab.com` son reales y Auth manda
+     dos correos (la invitación al crear un usuario y la recuperación de **Enviar enlace**), pero su enlace se arma con
+     el **Site URL** (`<Site URL>/crear-clave?…`), no con un Redirect URL: sigue sin hacer falta ninguno más. Nadie
+     puede pedir ese correo por su cuenta (la pantalla de acceso no lo ofrece): solo lo manda un admin, así que tener
+     el buzón de alguien no alcanza para tomar su cuenta.
 6. **Integrations → Data API → Settings:** los esquemas expuestos deben ser solo `public` y `graphql_public`. `private`
    nunca se expone.
 
@@ -275,7 +277,9 @@ Usuarios → Cambiar clave** y se la pasa por un canal privado; la persona entra
 Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.
 
-El Radar ya no manda correos de Auth (S65): no hace falta SMTP.
+Desde S80 Auth manda los correos para crear la contraseña por el SMTP del proyecto (el buzón de la agencia en Google
+Workspace), con las plantillas de `supabase/templates/`: `docs/despliegue.md`, paso 7. En local y en la CI caen en el
+buzón de pruebas del Supabase local (Mailpit, `http://127.0.0.1:54324`): ninguno sale de la máquina.
 
 ### 6. Variables en Vercel (S18)
 

@@ -91,8 +91,11 @@ Después de transferir todo: anexo B, "Qué rotar cuando alguien se va", para la
 
 Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el manual, capítulo 12:
 
-- **Crear:** usuario, clave (6 o más), nombre y rol → **Crear usuario**.
-- **Cambiar la clave de alguien:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
+- **Crear:** usuario (su correo de la agencia), nombre y rol → **Crear y enviar correo**. A la persona le llega un
+  correo con un enlace para crear su contraseña (24 horas, un solo uso). Sin correo: **Sin correo: definir una clave
+  ahora** → clave (6 o más) → **Crear usuario**.
+- **Alguien olvidó su contraseña, o su enlace venció:** **Enviar enlace** en su fila. Hasta 5 por persona por hora.
+- **Cambiar la clave de alguien a mano:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
 - **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato.
 - **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
@@ -125,6 +128,28 @@ encendida, se queda en la pantalla del código.
 
 Si la pantalla **Usuarios** dice que no puede leer la lista, la función `admin-usuarios` no está desplegada o no
 está al día: anexo A, paso 2.
+
+### El correo de bienvenida (S80)
+
+Los correos **no los manda el Radar ni la función: los manda Supabase Auth** por el SMTP del proyecto, desde el buzón de
+la agencia (Google Workspace). La función `admin-usuarios` solo le pide a Auth la invitación (al crear) o la
+recuperación (**Enviar enlace** a quien ya tiene cuenta; a quien nunca usó su invitación se la manda de nuevo). El
+enlace del correo abre `/crear-clave` del Radar, que verifica el token recién cuando la persona aprieta **Crear
+contraseña** (un antivirus que abre el enlace no lo gasta). Cómo se configura: `docs/despliegue.md`, paso 7.
+
+| Lo que dice el Radar al admin | Qué pasa | Qué hacer |
+|---|---|---|
+| "El correo no está configurado en Supabase (falta el SMTP)" | El proyecto no tiene SMTP propio: el remitente por defecto de Supabase solo le escribe a los miembros de la organización | `docs/despliegue.md`, paso 7. Mientras tanto: **Sin correo: definir una clave ahora** |
+| "Supabase no deja mandar más correos por ahora (tope de envíos)" | Se llegó al tope de correos por hora de Auth (30 con SMTP propio; **Authentication → Rate Limits**), o pasó menos de un minuto desde el correo anterior a esa persona | Espera y reintenta; si pasa seguido, sube el tope en Rate Limits |
+| "Ya se enviaron 5 enlaces a … en la última hora" | El tope propio del Radar por persona | Espera, o **Cambiar clave** |
+| "No se pudo enviar el correo" | El SMTP rechazó el envío: contraseña de aplicación revocada o cambiada, Gmail llegó a su límite diario, o el buzón está bloqueado | Revisa **Authentication → Logs** en Supabase (busca `mail` o `smtp`) y el buzón remitente; renueva la contraseña de aplicación (paso 7). Mientras tanto, clave a mano |
+| La persona dice que no le llegó | Spam, o el dominio no tiene SPF/DKIM | Que revise spam; **Enviar enlace** de nuevo; revisa SPF y DKIM del dominio en Google Workspace |
+| "Este enlace ya no sirve" | Venció (24 h), ya se usó, o se pidió otro después (solo sirve el último) | **Enviar enlace** de nuevo |
+
+Si al crear un usuario el correo falla, **no queda nada creado** (ni la cuenta ni su fila). Cada envío queda en
+**Auditoría → Acciones de admin** ("Le envió a … el enlace para crear su contraseña"). El enlace nunca pasa por la
+función ni queda en sus logs. Quien tiene código de verificación lo necesita igual para cambiar la contraseña con el
+enlace; si además perdió el teléfono: **Quitar código** y después **Enviar enlace**.
 
 ### Desde Supabase (si no queda ningún admin que pueda entrar)
 
@@ -459,7 +484,7 @@ Valores de referencia del 2026-11; **confirmar al contratar** (los precios cambi
 | Vercel | Pro | USD 20/mes por asiento (persona con acceso al panel) | Uso comercial permitido, más logs, protección de previews |
 | GitHub | Pro (cuenta) u organización Team | USD 4/mes (Pro) o USD 4/mes por usuario (Team) | Proteger la rama `main` (que nadie mergee con la CI en rojo) |
 | Dominio propio | — | ~USD 1/mes (pago anual) | Una dirección propia de la agencia |
-| Correo (SMTP) | No hace falta | 0 | El Radar no manda correos |
+| Correo (SMTP) | El buzón de la agencia en Google Workspace (S80) | 0 extra | Los correos para crear la contraseña salen por Supabase Auth con ese buzón (`docs/despliegue.md`, paso 7). Google limita los envíos por día de cada buzón (del orden de 2.000 en Workspace **[confirmar el vigente]**): sobra para el equipo |
 | Cloudflare Turnstile | Gratis | 0 | El CAPTCHA, si se activa |
 
 **Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio.
@@ -560,6 +585,9 @@ mismo día.
   secreto **`SUPABASE_DB_URL`** de GitHub con la clave nueva (si no, el respaldo queda en rojo).
 - [ ] **`RESPALDO_CLAVE`:** crea una frase nueva, guárdala en el gestor y cámbiala en GitHub. Los respaldos viejos
   siguen abriéndose solo con la frase vieja: guárdala también, marcada con la fecha, mientras existan (90 días).
+- [ ] **Contraseña de aplicación del buzón que manda los correos (S80):** si la persona la conocía o tenía acceso a ese
+  buzón, revócala en la cuenta de Google (Seguridad → Contraseñas de aplicaciones), crea otra y cárgala en Supabase →
+  **Authentication → Emails → SMTP Settings**. Prueba con **Usuarios → Enviar enlace** a tu propio usuario.
 - [ ] **`VIGIA_CLAVE`:** cámbiale la clave al usuario vigía en **Usuarios → Cambiar clave** y actualiza el secreto.
 - [ ] **Tokens de la CLI y del MCP de Supabase:** **Account → Access Tokens**: revoca los suyos (los tokens son
   personales: si la cuenta se va de la organización, igual revócalos).
