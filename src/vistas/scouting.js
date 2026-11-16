@@ -73,6 +73,21 @@ const scGuardarActual = () => {
   return scEnCurso;
 };
 const scAutoguardado = conPausa(scGuardarActual, 1000);
+// "Deshacer" de sacar a alguien de una propuesta que ya no está abierta: se guarda directo en esa (en la fila de
+// guardados, con la versión que dejó el anterior), sin tocar la pantalla. Sin id o si la base no lo acepta, no se
+// deshace (devuelve false y el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
+const scDevolverA = (x, id, pos) => {
+  if (!x) return Promise.resolve(false);
+  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
+    if (x._creando) await x._creando;
+    if (!x.id || x._conflicto) return { ok: false };
+    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: reinsertar(x.seleccion || [], id, pos) }),
+      'la propuesta');
+    if (r.ok) Object.assign(x, r.valor);
+    return r;
+  });
+  return scEnCurso.then(r => !!r?.ok);
+};
 const scProgramarGuardado = () => { if (SC_ACTUAL && !SC_ACTUAL._conflicto) scAutoguardado.programar(); };
 /** Guarda ya lo que esté esperando (lo usan abrir otra propuesta, limpiar y los E2E). */
 export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.resolve({ ok: true, valor: null });
@@ -490,11 +505,13 @@ export const montarScouting = () => {
       SC_TRAMOS.has(v) ? SC_TRAMOS.delete(v) : SC_TRAMOS.add(v);
       t.setAttribute('aria-pressed', String(SC_TRAMOS.has(v))); sfx('tick'); scProgramarGuardado(); return; }
     const q = e.target.closest('[data-scq]');
-    if (q) { const id = q.dataset.scq, pos = SC_SEL.indexOf(id);
-      SC_SEL = SC_SEL.filter(x => x !== id); sfx('menos'); scPintar();
-      // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo
+    if (q) { const id = q.dataset.scq, pos = SC_SEL.indexOf(id), x = SC_ACTUAL;
+      SC_SEL = SC_SEL.filter(y => y !== id); sfx('menos'); scPintar();
+      // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo.
+      // Si mientras tanto se abrió otra propuesta, vuelve a la de origen (x), no a la que está a la vista.
       avisar(textoAviso('sacar-de-propuesta', PID.get(id)?.u || ''), { deshacer: () => {
-        SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); } });
+        if (SC_ACTUAL !== x) return scDevolverA(x, id, pos);
+        SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); return true; } });
       return; }
     const a = e.target.closest('[data-scabrir]');
     if (a) { const x = SC_LISTA[+a.dataset.scabrir]; if (!x) return;

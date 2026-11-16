@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TABLAS_VIVO, CLAVES_VIVO, normalizarCambio, autorDe, claveDe, esAjeno, aplicarCambio, campanaDe,
-  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio, fundirFilas } from './vivo.js';
+  propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio, fundirFilas,
+  traeAlgoNuevo, mismasFilas } from './vivo.js';
 
 // Todo sintético: ids y nombres inventados, sin datos de creadores.
 const YO = 'u-yo', OTRO = 'u-otro';
@@ -74,6 +75,28 @@ describe('esAjeno', () => {
   });
 });
 
+describe('traeAlgoNuevo (bug #8: lo propio desde otra pestaña u otro aparato)', () => {
+  const camp = (version, o = {}) => ({ id: 'c1', nombre: 'Uno', version, updated_by: YO, ...o });
+  const cambio = (tabla, nueva, tipo = 'UPDATE') => ({ tabla, tipo, nueva, vieja: null });
+  it('una versión más nueva que la de memoria es nueva; la misma (el eco de este guardado) o una vieja, no', () => {
+    expect(traeAlgoNuevo(cambio('campanas', camp(2, { nombre: 'Uno bis' })), [camp(1)])).toBe(true);
+    expect(traeAlgoNuevo(cambio('campanas', camp(2)), [camp(2)])).toBe(false);
+    expect(traeAlgoNuevo(cambio('campanas', camp(1)), [camp(2)])).toBe(false);
+  });
+  it('una fila que memoria no tiene es nueva (se creó en la otra pestaña)', () => {
+    expect(traeAlgoNuevo(cambio('propuestas', { id: 9, version: 1, owner: YO }, 'INSERT'), [])).toBe(true);
+  });
+  it('sin versión (campana_creadores), compara las columnas de la carga: sin cambios no es nueva', () => {
+    const cc = { campana_id: 'c1', persona_id: 'p1', piezas: 1, extra: { estado: 'acepto', b: 1 } };
+    const cols = ['campana_id', 'persona_id', 'piezas', 'extra'];
+    expect(traeAlgoNuevo(cambio('campana_creadores', { ...cc, extra: { b: 1, estado: 'acepto' }, updated_by: YO }), [cc], cols)).toBe(false);
+    expect(traeAlgoNuevo(cambio('campana_creadores', { ...cc, extra: { estado: 'publico', b: 1 }, updated_by: YO }), [cc], cols)).toBe(true);
+  });
+  it('un DELETE no (lo propio borrado ya salió de memoria; lo ajeno lo decide esAjeno)', () => {
+    expect(traeAlgoNuevo({ tabla: 'campanas', tipo: 'DELETE', nueva: null, vieja: { id: 'c1' } }, [camp(1)])).toBe(false);
+  });
+});
+
 describe('aplicarCambio', () => {
   const lista = [{ id: 'c1', nombre: 'Uno' }, { id: 'c2', nombre: 'Dos' }];
   it('un UPDATE reemplaza la fila en su lugar, sin cambiar la lista que recibe', () => {
@@ -102,6 +125,21 @@ describe('aplicarCambio', () => {
   });
   it('acepta una lista que no existe', () => {
     expect(aplicarCambio(undefined, { tabla: 'propuestas', tipo: 'INSERT', nueva: { id: 1 }, vieja: null })).toEqual([{ id: 1 }]);
+  });
+  it('bug #17: con noRetroceder no pisa una fila con una versión más nueva (la carga la leyó después)', () => {
+    const c = { tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', version: 2 }, vieja: null };
+    expect(aplicarCambio([{ id: 'c1', version: 3 }], c, undefined, { noRetroceder: true })).toEqual([{ id: 'c1', version: 3 }]);
+    expect(aplicarCambio([{ id: 'c1', version: 1 }], c, undefined, { noRetroceder: true })).toEqual([{ id: 'c1', version: 2 }]);
+    expect(aplicarCambio([{ id: 'c1', version: 3 }], c)).toEqual([{ id: 'c1', version: 2 }]);
+  });
+});
+
+describe('mismasFilas (bug #17: la relectura al suscribirse solo rearma si trae algo)', () => {
+  it('compara el contenido, sin importar el orden de las llaves de un objeto', () => {
+    expect(mismasFilas([{ id: 1, extra: { a: 1, b: 2 } }], [{ extra: { b: 2, a: 1 }, id: 1 }])).toBe(true);
+    expect(mismasFilas([{ id: 1, extra: { a: 1 } }], [{ id: 1, extra: { a: 2 } }])).toBe(false);
+    expect(mismasFilas([{ id: 1 }], [{ id: 1 }, { id: 2 }])).toBe(false);
+    expect(mismasFilas(undefined, [])).toBe(false);
   });
 });
 

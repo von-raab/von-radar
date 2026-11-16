@@ -44,7 +44,8 @@ const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 
 // Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
 const creadoresDe = c => creadoresDeCampana(P, c);
-const campanaActual = () => todasCampanas().find(x => x.id === CV) || null;
+const campanaPorId = id => todasCampanas().find(x => x.id === id) || null;
+const campanaActual = () => campanaPorId(CV);
 /** Las filas con su estado guardándose (`campaña|persona`) y cuántos cambios lleva cada una. */
 const GUARDANDO = new Set(), VERSIONES = new Map();
 const claveFila = (cid, pid) => `${cid}|${pid}`;
@@ -296,12 +297,17 @@ const ponerEstado = async (c, pid, estado) => {
    y el aviso trae "Deshacer". Una archivada no sale en el Home, las alertas, el calendario, Clientes ni el buscador;
    la lista de Campañas la muestra con el filtro "Archivadas", y desde su vista se desarchiva. Nunca se borra. */
 const enfocar = id => requestAnimationFrame(() => $(id)?.focus({ preventScroll: true }));
+// Las campañas que se están archivando o desarchivando. Un segundo toque mientras se guarda no hace nada: saldría con
+// la misma versión y la base diría "Alguien más editó esta campaña" (la confirmación sigue a la vista hasta repintar).
+const ARCHIVANDO = new Set();
 /** @param {string} id @param {boolean} archivar */
 const ponerArchivada = async (id, archivar) => {
   const c = todasCampanas().find(x => x.id === id); if (!c) return false;
   if (estaArchivada(c) === archivar) return true;
+  if (ARCHIVANDO.has(id)) return false;
+  ARCHIVANDO.add(id);
   const r = await guardando(editarCampana(id, { archivada_en: archivar ? new Date().toISOString() : null }, c.version),
-    'la campaña');
+    'la campaña').finally(() => ARCHIVANDO.delete(id));
   if (!r.ok) { sfx('nada'); return false; }
   cpsCambiar(r.valor);
   sfx(archivar ? 'menos' : 'mas');
@@ -396,8 +402,9 @@ export const montarCampana = () => {
   montarPublicaciones({
     campana: campanaActual,
     creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
-    marcarPublico: async pid => { const c = campanaActual(); return c ? ponerEstado(c, pid, 'publico') : null; },
-    volverEstado: async (pid, estado) => { const c = campanaActual(); return c ? ponerEstado(c, pid, estado) : null; },
+    // la campaña donde se guardaron las piezas, que puede no ser la que está a la vista cuando contesta la base
+    marcarPublico: async (cid, pid) => { const c = campanaPorId(cid); return c ? ponerEstado(c, pid, 'publico') : null; },
+    volverEstado: async (cid, pid, estado) => { const c = campanaPorId(cid); return c ? ponerEstado(c, pid, estado) : null; },
     repintarCifras,
   });
   montarFormularioCreador();

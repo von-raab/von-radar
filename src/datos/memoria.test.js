@@ -1,7 +1,8 @@
 // S62: las filas en memoria con lo propio recién guardado (anotarFilas) y las cargas completas que corren mientras
 // tanto (empezarCarga / terminarCarga). Filas sintéticas.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { fijarFilas, filasActuales, anotarFilas, quitarFilas, avisoFilas, empezarCarga, terminarCarga } from './memoria.js';
+import { fijarFilas, filasActuales, anotarFilas, quitarFilas, avisoFilas, empezarCarga, terminarCarga, anotarCambio,
+  releerComoCarga } from './memoria.js';
 
 let avisos;
 beforeEach(() => {
@@ -77,5 +78,57 @@ describe('quitarFilas', () => {
     quitarFilas('responsables', [2]);
     const frescas = terminarCarga(diario, { responsables: [{ id: 1 }, { id: 2 }] });
     expect(frescas.responsables).toEqual([{ id: 1 }]);
+  });
+});
+
+// Bug #17: lo que llega en vivo mientras corre una carga completa (la real después de la copia local, una relectura).
+describe('anotarCambio', () => {
+  const cc = estado => ({ campana_id: 'c1', persona_id: 'p1', piezas: 1, extra: { estado } });
+  const cambio = (nueva, tipo = 'UPDATE') => ({ tabla: 'campana_creadores', tipo, nueva, vieja: tipo === 'DELETE' ? nueva : null });
+  it('un cambio en vivo que llega mientras corre la carga vuelve a aplicarse sobre lo que trajo (la leyó antes)', () => {
+    const diario = empezarCarga();
+    anotarCambio(cambio({ ...cc('publico'), updated_by: 'u-otra' }), ['campana_id', 'persona_id', 'piezas', 'extra']);
+    const frescas = terminarCarga(diario, { campana_creadores: [cc('invitado')] });
+    expect(frescas.campana_creadores).toEqual([cc('publico')]);
+  });
+  it('un DELETE en vivo también, y sin una carga corriendo no anota nada', () => {
+    anotarCambio(cambio(cc('x'), 'DELETE'));
+    const diario = empezarCarga();
+    anotarCambio(cambio({ campana_id: 'c1', persona_id: 'p1' }, 'DELETE'));
+    expect(terminarCarga(diario, { campana_creadores: [cc('invitado')] }).campana_creadores).toEqual([]);
+  });
+  it('no vuelve atrás una versión más nueva que ya trae la carga', () => {
+    const diario = empezarCarga();
+    anotarCambio({ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', nombre: 'vieja', version: 2 }, vieja: null });
+    const frescas = terminarCarga(diario, { campanas: [{ id: 'c1', nombre: 'nueva', version: 3 }] });
+    expect(frescas.campanas).toEqual([{ id: 'c1', nombre: 'nueva', version: 3 }]);
+  });
+});
+
+describe('releerComoCarga', () => {
+  const camp = (version, nombre = `v${version}`) => ({ id: 'c1', nombre, version });
+  it('lo releído reemplaza esas tablas en la carga que corre, y lo que llega después vuelve a aplicarse encima', async () => {
+    const carga = empezarCarga();
+    let leer;
+    const relectura = releerComoCarga(['campanas'], () => new Promise(r => { leer = r; }));
+    leer({ campanas: [camp(2)] });
+    expect(await relectura).toEqual({ campanas: [camp(2)] });
+    anotarCambio({ tabla: 'campanas', tipo: 'UPDATE', nueva: camp(3), vieja: null });
+    // la carga real había leído campanas antes de todo eso
+    const frescas = terminarCarga(carga, { campanas: [camp(1)], personas: [{ id: 'p1' }] });
+    expect(frescas).toEqual({ campanas: [camp(3)], personas: [{ id: 'p1' }] });
+  });
+  it('lo propio guardado y lo que llega en vivo mientras se relee vuelve a aplicarse sobre lo releído', async () => {
+    let leer;
+    const relectura = releerComoCarga(['campanas', 'propuestas'], () => new Promise(r => { leer = r; }));
+    anotarFilas('propuestas', [{ id: 9, version: 2, nombre: 'mía' }]);
+    anotarCambio({ tabla: 'campanas', tipo: 'INSERT', nueva: camp(1, 'de otra'), vieja: null });
+    leer({ campanas: [], propuestas: [{ id: 9, version: 1, nombre: 'antes' }] });
+    expect(await relectura).toEqual({ campanas: [camp(1, 'de otra')], propuestas: [{ id: 9, version: 2, nombre: 'mía' }] });
+  });
+  it('si la relectura falla, lanza y la carga que corre queda como estaba', async () => {
+    const carga = empezarCarga();
+    await expect(releerComoCarga(['campanas'], async () => { throw new Error('sin red'); })).rejects.toThrow('sin red');
+    expect(terminarCarga(carga, { campanas: [camp(1)] })).toEqual({ campanas: [camp(1)] });
   });
 });

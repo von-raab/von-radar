@@ -116,6 +116,16 @@ export const guardarEdiciones = async filas => {
   return alDia('ediciones', await pedir(supabase.from('ediciones').insert(filas).select(COLUMNAS_CARGA.ediciones)));
 };
 
+/**
+ * Bug #16: pone o quita UNA etiqueta de personalidad. La RPC `cambiar_personalidad` la agrega o la saca de la lista
+ * que hay en la base en ese momento (atómico): lo que otro miembro etiquetó después de cargar no se borra. Devuelve
+ * la fila con la lista que quedó (y la deja en memoria).
+ * @param {string} id @param {string} etiqueta @param {boolean} poner
+ */
+export const cambiarPersonalidad = async (id, etiqueta, poner) => alDia('personas',
+  alMenosUna(await pedir(supabase.rpc('cambiar_personalidad', { p_persona_id: id, p_etiqueta: etiqueta, p_poner: poner })
+    .select(COLUMNAS_CARGA.personas))));
+
 /** @param {string} id @param {string[]} lista */
 export const guardarPersonalidad = async (id, lista) => alDia('personas',
   alMenosUna(await pedir(supabase.from('personas').update({ personalidad: lista }).eq('id', id).select(COLUMNAS_CARGA.personas))));

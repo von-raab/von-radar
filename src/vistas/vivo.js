@@ -4,7 +4,9 @@
 // S45), repintar la vista sin perder el lugar y avisar.
 //
 // - En A no se abre ninguna suscripción; al pasar de A a B se abre y al volver a A se cierra.
-// - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve.
+// - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve. Salvo que traiga algo que memoria no tiene
+//   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si es la propuesta
+//   abierta y esta pestaña no tiene esa versión, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
 // - Lo ajeno se junta un momento (varios cambios seguidos = un solo repintado y un solo aviso).
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
@@ -12,7 +14,7 @@
 import { esB } from '../ui/version.js';
 import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
-import { filasActuales, avisoFilas } from '../datos/memoria.js';
+import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
 import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
@@ -20,7 +22,7 @@ import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
-  autorDe, campanaDe, fundirFilas } from '../calculo/vivo.js';
+  autorDe, campanaDe, traeAlgoNuevo, mismasFilas, TABLAS_VIVO } from '../calculo/vivo.js';
 import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
@@ -29,10 +31,12 @@ import { cargarPasos, pasosLeidos } from './alertas.js';
 const JUNTAR_MS = 300;          // cuánto se esperan otros cambios antes de repintar
 const AVISO_MS = 8000;          // cuánto queda a la vista el aviso informativo
 export const TXT_PISADA = 'Hay cambios nuevos de otra persona';
+export const TXT_PISADA_PROPIA = 'Hay cambios tuyos de otra pestaña o aparato';
 
 /** @type {(datos: any, o?: {repintar?: boolean}) => Promise<void>} */
 let aplicar = async () => {};
-/** @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
+/** Cada cambio con su aviso; `texto` vacío: es propio (de otra pestaña u otro aparato) y no se avisa.
+ * @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
 let lote = [];
 /** @type {ReturnType<typeof setTimeout> | null} */
 let relojLote = null, relojCopia = null;
@@ -106,13 +110,23 @@ const rearmar = async repintar => {
   await aplicar(adaptar(/** @type {any} */ (filas)), { repintar: ahora });
 };
 
+// Bug #8: si esta pestaña ya tiene esa versión de la propuesta abierta, el cambio era el eco de su propio guardado
+// (llegó antes que la respuesta): no hay nada nuevo que ofrecer.
+const yaLaTiene = (x, cambio) => x?.version != null && cambio.nueva?.version != null
+  && Number(x.version) >= Number(cambio.nueva.version);
 const procesarLote = async () => {
   relojLote = null;
   const cambios = lote;
   lote = [];
   if (!cambios.length || !escuchando) return;
+  // Lo que esta pestaña está guardando deja al día sus filas y la propuesta abierta: se espera antes de decidir.
+  await guardadosPendientes();
+  if (!escuchando) return;
   const ed = edicion();
-  const pisadas = cambios.filter(({ cambio }) => pisaEdicion(cambio, ed));
+  // Lo propio de otra pestaña (sin texto) no pide "Actualizar", salvo la propuesta abierta si esta pestaña no la tiene:
+  // el rearmado no la toca y el autoguardado chocaría. Una campaña con un campo en foco se repinta al salir del campo.
+  const pisadas = cambios.filter(({ cambio, texto }) => pisaEdicion(cambio, ed)
+    && (texto || (cambio.tabla === 'propuestas' && !yaLaTiene(scActual(), cambio))));
   // Lo que otra persona borró sale de las listas (salvo la propuesta abierta: se avisa y se decide al actualizar).
   cambios.forEach(({ cambio: c }) => {
     if (c.tipo !== 'DELETE' || (c.tabla !== 'campanas' && c.tabla !== 'propuestas')) return;
@@ -130,8 +144,25 @@ const procesarLote = async () => {
     guardarCopiaPronto();
   }
   if (cambios.some(({ cambio }) => cambio.tabla === 'campana_pasos')) cargarPasos();
-  if (pisadas.length) { hayPisada = true; mostrarAviso(TXT_PISADA, true); }
-  else if (!hayPisada) mostrarAviso(resumirAvisos(cambios.map(x => x.texto)), false);
+  const textos = cambios.map(x => x.texto).filter(Boolean);
+  if (pisadas.length) { hayPisada = true; mostrarAviso(pisadas.some(x => x.texto) ? TXT_PISADA : TXT_PISADA_PROPIA, true); }
+  else if (!hayPisada && textos.length) mostrarAviso(resumirAvisos(textos), false);
+};
+
+/* ---------- releer (bug #17) ----------
+   Al quedar suscrito (la primera vez y al volver tras un corte) se releen las tablas en vivo: lo que cambió entre la
+   lectura de la carga y la suscripción no llega por el canal. Se relee como una carga más (datos/memoria.js,
+   releerComoCarga: lo propio y lo que llega en vivo mientras tanto no se pierde, y si la carga real termina después,
+   no lo pisa) y se deja en las filas que haya al terminar, que pueden ser otras si mientras tanto terminó la carga
+   real. Devuelve si trajo algo distinto de lo que había. Lanza si falla. */
+const TABLAS_RELEER = TABLAS_VIVO.filter(t => t !== 'campana_pasos');
+const releerVivo = async () => {
+  const releidas = await releerComoCarga(TABLAS_RELEER, releerTablasVivo);
+  const filas = filasActuales();
+  if (!filas) return false;
+  const distinto = Object.keys(releidas).some(t => !mismasFilas(filas[t], releidas[t]));
+  Object.assign(filas, releidas);
+  return distinto;
 };
 
 /* ---------- S81: responsables ----------
@@ -152,15 +183,17 @@ const alCambioResponsables = async cambio => {
     ? (filas.responsables || []).find(f => String(f.id) === String(cambio.vieja?.id)) : cambio.nueva;
   const recurso = recursoDe(fila);
   const antes = nombreRecurso(recurso);     // antes de releer: si la quitaron, después ya no está
-  filas.responsables = aplicarCambio(filas.responsables, cambio, columnasDeSelect(COLUMNAS_CARGA.responsables));
+  const columnas = columnasDeSelect(COLUMNAS_CARGA.responsables);
+  filas.responsables = aplicarCambio(filas.responsables, cambio, columnas);
+  anotarCambio(cambio, columnas);   // bug #17: si corre la carga real, que no lo pise
   if (efecto === 'nada') return;
   if (efecto === 'propio') { guardarCopiaPronto(); return; }
   const meToca = efecto === 'asignado' || efecto === 'quitado';
   if (meToca) {
     try {
-      Object.assign(filas, await releerTablasVivo());
-      if (efecto === 'asignado' && recurso?.tipo === 'campana')
-        filas.piezas = fundirFilas(filas.piezas, await leerPiezasDe(String(recurso.id)));
+      await releerVivo();
+      // las piezas de la campaña, juntas con las de memoria (y con las de una carga que esté corriendo)
+      if (efecto === 'asignado' && recurso?.tipo === 'campana') anotarFilas('piezas', await leerPiezasDe(String(recurso.id)));
     } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
     if (!escuchando) return;
     cargarPasos();
@@ -183,30 +216,36 @@ const alCambio = cambio => {
     return;
   }
   if (!filas) return;
+  const columnas = columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]);
   const ajeno = esAjeno(cambio, YO.id, filas[cambio.tabla]);
+  // Bug #8: lo propio que trae algo que memoria no tiene viene de otra pestaña u otro aparato (el eco de un guardado
+  // de esta pestaña ya está en memoria con su versión): se rearma igual que lo ajeno, pero sin aviso.
+  const deOtraPestana = !ajeno && traeAlgoNuevo(cambio, filas[cambio.tabla], columnas);
   const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
-  filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnasDeSelect(COLUMNAS_CARGA[cambio.tabla]));
-  if (ajeno) encolar(cambio, texto);
+  filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnas);
+  anotarCambio(cambio, columnas);   // bug #17: si corre una carga completa (pudo leer la tabla antes), que no lo pise
+  if (ajeno || deOtraPestana) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
 const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => {
+  lote.push({ cambio, texto });
+  if (!relojLote) relojLote = setTimeout(procesarLote, JUNTAR_MS);
+  if (!texto) return;   // propio, de otra pestaña: sin aviso
   // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
   const autor = autorDe(cambio.nueva, cambio.tipo);
   if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
-  lote.push({ cambio, texto });
   HISTORIAL.push(texto);
   if (HISTORIAL.length > 50) HISTORIAL.shift();
-  if (!relojLote) relojLote = setTimeout(procesarLote, JUNTAR_MS);
 };
 
-// Después de un corte: lo que cambió mientras tanto se relee entero (sin aviso).
+// Al quedar suscrito (la primera vez o después de un corte): lo que cambió mientras tanto se relee entero (sin
+// aviso) y, si trajo algo, se rearma (bug #17).
 const alVolver = async () => {
-  const filas = filasActuales();
-  if (!filas || !escuchando) return;
+  if (!filasActuales() || !escuchando) return;
   try {
-    Object.assign(filas, await releerTablasVivo());
-    await rearmar(true);
-    guardarCopiaPronto();
+    const distinto = await releerVivo();
+    if (!escuchando) return;
+    if (distinto) { await rearmar(true); guardarCopiaPronto(); }
   } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
   cargarPasos();
 };

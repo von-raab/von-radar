@@ -1,0 +1,151 @@
+// Los cambios en vivo (S47, vistas/vivo.js) sin navegador ni Supabase: la suscripción es de mentira (el test entrega
+// los cambios con alCambio y avisa la reconexión con alVolver) y las filas pasan por memoria.js de verdad. Todo
+// sintético: ids, nombres y campañas inventados.
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+
+const h = vi.hoisted(() => ({
+  oyentes: null, aplicados: [], avisos: [], abierta: null, releer: async () => ({}), releidas: 0,
+}));
+vi.mock('../datos/cliente.js', () => ({ supabase: null }));
+vi.mock('../ui/version.js', () => ({ esB: () => true }));
+vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); }, quitarAvisos: () => {} }));
+vi.mock('../ui/guardado.js', () => ({ guardadosPendientes: async () => {} }));
+vi.mock('../estado.js', () => ({ YO: { id: 'u-yo' }, todasCampanas: () => [], quitarDelTrabajo: () => {} }));
+vi.mock('../datos/cache.js', () => ({ guardarCopia: () => {} }));
+vi.mock('../datos/vivo.js', () => ({
+  escucharCambios: o => { h.oyentes = o; },
+  dejarDeEscuchar: () => {},
+  releerTablasVivo: async () => { h.releidas++; return h.releer(); },
+  leerNombresEquipo: async () => [], estadoVivo: () => 'suscrito', leerPiezasDe: async () => [],
+}));
+vi.mock('./scouting.js', () => ({ scActual: () => h.abierta, scPropuestas: () => [], scAbrirPropuesta: () => {},
+  scGuardarYa: async () => {} }));
+vi.mock('./campana.js', () => ({ campanaVista: () => h.campanaVista ?? null }));
+vi.mock('./alertas.js', () => ({ cargarPasos: () => {}, pasosLeidos: () => [] }));
+
+import { fijarFilas, filasActuales, empezarCarga, terminarCarga } from '../datos/memoria.js';
+
+const campana = (version, o = {}) => ({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version,
+  extra: {}, updated_by: 'u-yo', ...o });
+const propuesta = (version, o = {}) => ({ id: 5, owner: 'u-yo', nombre: 'Propuesta sintética', estado: 'borrador', brief: {},
+  seleccion: [], version, updated_by: 'u-yo', ...o });
+const filasBase = () => ({ campanas: [campana(1)], campana_creadores: [], propuestas: [propuesta(1)], responsables: [],
+  personas: [], cuentas: [], piezas: [], config_equipo: [] });
+const update = (tabla, nueva) => ({ tabla, tipo: 'UPDATE', nueva, vieja: null });
+const esperar = () => new Promise(r => setTimeout(r, 400));   // más que lo que se juntan los cambios (300 ms)
+
+let V;
+beforeAll(async () => {
+  vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+  vi.stubGlobal('window', { addEventListener: () => {} });
+  fijarFilas(filasBase());
+  V = await import('./vivo.js');
+  V.montarVivo(async datos => { h.aplicados.push(datos); });
+});
+beforeEach(() => {
+  fijarFilas(filasBase());
+  h.aplicados.length = 0; h.avisos.length = 0; h.abierta = null; h.releidas = 0; h.releer = async () => ({});
+});
+
+describe('lo propio hecho en otra pestaña u otro aparato (bug #8)', () => {
+  it('una campaña con una versión más nueva se rearma, sin aviso', async () => {
+    h.oyentes.alCambio(update('campanas', campana(2, { nombre: 'Nombre nuevo' })));
+    await esperar();
+    expect(filasActuales().campanas[0].version).toBe(2);
+    expect(h.aplicados).toHaveLength(1);
+    expect(h.aplicados[0].trabajo.campanas[0].nombre).toBe('Nombre nuevo');
+    expect(h.avisos).toEqual([]);
+  });
+  it('el eco de un guardado de esta pestaña (la misma versión que ya está en memoria) no rearma', async () => {
+    h.oyentes.alCambio(update('campanas', campana(1)));
+    await esperar();
+    expect(h.aplicados).toHaveLength(0);
+    expect(h.avisos).toEqual([]);
+  });
+  it('si cambia la propuesta abierta, ofrece "Actualizar" (sin decir que fue otra persona)', async () => {
+    h.abierta = { id: 5 };
+    h.oyentes.alCambio(update('propuestas', propuesta(2, { seleccion: ['p1'] })));
+    await esperar();
+    expect(h.avisos).toHaveLength(1);
+    expect(h.avisos[0].t).toBe(V.TXT_PISADA_PROPIA);
+    expect(h.avisos[0].o.accion.texto).toBe('Actualizar');
+    expect(V.vivoPendiente()).toBe(true);
+    h.avisos[0].o.alCerrar();
+  });
+  it('el eco del autoguardado de esta pestaña que llega antes que su respuesta no pide "Actualizar"', async () => {
+    h.abierta = { id: 5, version: 2 };          // la respuesta del guardado ya dejó la versión 2 en la propuesta abierta
+    h.oyentes.alCambio(update('propuestas', propuesta(2, { seleccion: ['p1'] })));   // memoria todavía en la 1
+    await esperar();
+    expect(h.avisos).toEqual([]);
+    expect(V.vivoPendiente()).toBe(false);
+  });
+  it('lo propio de otra pestaña en la campaña con un campo en foco no pide "Actualizar"', async () => {
+    const campo = { closest: s => (s === '#vCampana' ? {} : null), matches: () => true };
+    vi.stubGlobal('document', { activeElement: campo, body: {}, addEventListener: () => {} });
+    h.campanaVista = 'c1';
+    h.oyentes.alCambio(update('campanas', campana(2, { nombre: 'Desde el teléfono' })));
+    await esperar();
+    expect(h.avisos).toEqual([]);
+    expect(V.vivoPendiente()).toBe(false);
+    expect(h.aplicados.at(-1).trabajo.campanas[0].nombre).toBe('Desde el teléfono');
+    vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+    h.campanaVista = null;
+  });
+  it('lo de otra persona sigue avisando con su nombre', async () => {
+    h.oyentes.alCambio(update('campanas', campana(2, { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.aplicados).toHaveLength(1);
+    expect(h.avisos.map(a => a.t)).toEqual(['Alguien del equipo cambió la campaña «Campaña sintética»']);
+  });
+});
+
+describe('lo ajeno que cae durante la carga real o antes de la primera suscripción (bug #17)', () => {
+  const cc = (estado, o = {}) => ({ campana_id: 'c1', persona_id: 'p1', piezas: 1, activado: false, publico: false,
+    extra: { estado }, ...o });
+  it('un cambio que llega mientras corre la carga real no se pierde cuando la carga termina', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    const diario = empezarCarga();                             // refrescar (arranque.js) empieza
+    h.oyentes.alCambio(update('campana_creadores', cc('publico', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(filasActuales().campana_creadores[0].extra.estado).toBe('publico');
+    // la carga había leído campana_creadores antes del cambio; así termina refrescar:
+    fijarFilas(terminarCarga(diario, { ...filasBase(), campana_creadores: [cc('invitado')] }));
+    expect(filasActuales().campana_creadores[0].extra.estado).toBe('publico');
+  });
+  it('al quedar suscrito la primera vez relee las tablas en vivo y, si traen algo nuevo, rearma sin aviso', async () => {
+    h.releer = async () => ({ campanas: [campana(2, { nombre: 'Cambiada antes de suscribir', updated_by: 'u-otra' })],
+      campana_creadores: [], propuestas: [propuesta(1)], responsables: [] });
+    await h.oyentes.alVolver({ primera: true });
+    expect(h.releidas).toBe(1);
+    expect(filasActuales().campanas[0].nombre).toBe('Cambiada antes de suscribir');
+    expect(h.aplicados).toHaveLength(1);
+    expect(h.avisos).toEqual([]);
+  });
+  it('si lo releído es lo mismo que hay en memoria, no rearma', async () => {
+    h.releer = async () => ({ campanas: [campana(1)], campana_creadores: [], propuestas: [propuesta(1)], responsables: [] });
+    await h.oyentes.alVolver({ primera: true });
+    expect(h.releidas).toBe(1);
+    expect(h.aplicados).toHaveLength(0);
+  });
+  it('si la carga real termina mientras se relee, lo releído queda en las filas nuevas (no en las de antes)', async () => {
+    const carga = empezarCarga();
+    let leer;
+    h.releer = () => new Promise(r => { leer = r; });
+    const relectura = h.oyentes.alVolver({ primera: true });
+    // termina refrescar con lo que leyó antes de la suscripción
+    fijarFilas(terminarCarga(carga, filasBase()));
+    leer({ campanas: [campana(2, { nombre: 'Nueva', updated_by: 'u-otra' })], campana_creadores: [], propuestas: [propuesta(1)],
+      responsables: [] });
+    await relectura;
+    expect(filasActuales().campanas[0].nombre).toBe('Nueva');
+    expect(h.aplicados.at(-1).trabajo.campanas[0].nombre).toBe('Nueva');
+  });
+  it('si la relectura termina antes que la carga real, la carga no la pisa', async () => {
+    const carga = empezarCarga();
+    h.releer = async () => ({ campanas: [campana(2, { nombre: 'Nueva', updated_by: 'u-otra' })], campana_creadores: [],
+      propuestas: [propuesta(1)], responsables: [] });
+    await h.oyentes.alVolver({ primera: true });
+    fijarFilas(terminarCarga(carga, filasBase()));            // la carga había leído campanas antes
+    expect(filasActuales().campanas[0].nombre).toBe('Nueva');
+  });
+});

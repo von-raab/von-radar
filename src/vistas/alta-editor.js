@@ -6,7 +6,7 @@
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 import { esc, pf } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
-import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad, guardarCuentas, subirFoto, borrarFoto } from '../datos/trabajo.js';
+import { filasAlta, guardarAltas, guardarEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto, borrarFoto } from '../datos/trabajo.js';
 import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
@@ -35,25 +35,31 @@ const PERS_OPC = ['Carismático','Serio','Gracioso','Elegante','Cercano','Provoc
 const PERS = T.pers;
 export const persDe = id => PERS[id] || [];
 const persPoner = (id, l) => { if (l.length) PERS[id] = l; else delete PERS[id]; };
-// Cambia en pantalla al tiro y se guarda; si la base no lo acepta, vuelve a como estaba y el indicador
-// de guardado dice por qué. Devuelve el resultado del guardado.
-export const persToggle = (id, v) => {
+// Pone o quita UNA etiqueta. Cambia en pantalla al tiro y se guarda solo esa (bug #16: la base la agrega o la saca
+// de la lista que tiene ahora, así no se borra lo que otro miembro etiquetó después de que esta pestaña cargó); al
+// volver, la lista queda como quedó en la base, con lo de los demás. Si la base no lo acepta, vuelve a como estaba y
+// el indicador de guardado dice por qué. Si mientras tanto hubo otro cambio en esta pestaña, ese manda. Devuelve el
+// resultado del guardado.
+const persCambiar = (id, v, poner) => {
   const antes = persDe(id);
-  const l = antes.includes(v) ? antes.filter(x => x !== v) : [...antes, v];
+  const l = poner ? (antes.includes(v) ? antes : [...antes, v]) : antes.filter(x => x !== v);
   persPoner(id, l);
-  return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
-    if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
+  return guardando(cambiarPersonalidad(id, v, poner), 'la personalidad').then(r => {
+    if (persDe(id) !== l) return r;
+    if (!r.ok) { persPoner(id, antes); render(); return r; }
+    const enBase = r.valor?.[0]?.personalidad;
+    if (Array.isArray(enBase) && (enBase.length !== l.length || enBase.some((x, i) => x !== l[i]))) {
+      persPoner(id, [...enBase]); persRepintar(id);
+    }
     return r;
   });
 };
-// S44 (B): "Deshacer" de quitar una etiqueta deja la lista como estaba, con el mismo guardado.
-const persRestaurar = (id, lista) => {
-  const antes = persDe(id);
-  persPoner(id, lista); persRepintar(id);
-  return guardando(guardarPersonalidad(id, lista), 'la personalidad').then(r => {
-    if (!r.ok && persDe(id) === lista) { persPoner(id, antes); persRepintar(id); }
-    return r.ok;
-  });
+export const persToggle = (id, v) => persCambiar(id, v, !persDe(id).includes(v));
+// S44 (B): "Deshacer" de quitar una etiqueta la vuelve a poner (solo esa: lo que cambió mientras tanto se queda).
+const persRestaurar = (id, v) => {
+  const r = persCambiar(id, v, true);
+  persRepintar(id);
+  return r.then(x => { if (!x.ok) persRepintar(id); return x.ok; });
 };
 // Las casillas a la vista (la ficha abierta se vuelve a pintar: una etiqueta propia quitada ya no tenía casilla).
 const persRepintar = id => {
@@ -71,12 +77,7 @@ export const persAgregar = (id, texto) => {
   const v = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, PERS_LARGO);
   const antes = persDe(id);
   if (!v || antes.some(x => x.toLowerCase() === v.toLowerCase())) return Promise.resolve({ ok: true, valor: antes, igual: true });
-  const l = [...antes, v];
-  persPoner(id, l);
-  return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
-    if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
-    return r;
-  });
+  return persCambiar(id, v, true);
 };
 // Las etiquetas de una persona. Editables: las de la lista fija y, con `propias` (B, S35), también las que el
 // equipo le puso a mano, más el "+" que abre el campo para otra. No editables: solo las que tiene.
@@ -304,11 +305,13 @@ const redesDelEditor = (p, lista) => {
   if (ajena) return { error: `<i>${esc(ajena.usuario)}</i> en ${esc(RED[ajena.red] || ajena.red)} ya es de otro creador de la base.` };
   return { cambios, nuevas };
 };
-// Lo guardado en `cuentas` se refleja en la persona en memoria (la ficha lo muestra al tiro).
+// Lo guardado en `cuentas` se refleja en la persona en memoria (la ficha lo muestra al tiro). Una red que ya está
+// no se repite: si un cambio en vivo rearmó a la persona después de guardar, ya viene con ella (de las filas).
 const aplicarRedes = (p, { cambios, nuevas }) => {
   cambios.forEach(c => { const x = p.cuentas.find(y => y.red === c.red && normU0(y.u) === c.normAntes);
     if (x) { x.u = c.usuario; x.link = c.link; } });
-  nuevas.forEach(c => p.cuentas.push({ red: c.red, u: c.usuario, link: c.link, seg: 0, er: null, tramo: null,
+  nuevas.filter(c => !p.cuentas.some(y => y.red === c.red && normU0(y.u) === c.usuario_norm))
+    .forEach(c => p.cuentas.push({ red: c.red, u: c.usuario, link: c.link, seg: 0, er: null, tramo: null,
     posts: null, likes: null, coms: null, score: null, muj: null,
     edades: [null,null,null,null,null,null], paises: [], ciudades: [] }));
   p.redes = [...new Set(p.cuentas.map(c => c.red))];
@@ -499,6 +502,9 @@ export const abrirEditor = id => {
     sfx('menos'); cerrarDuelo();
     location.reload();   // lo más honesto: los derivados vuelven a su valor original
   };
+  // Mientras el editor está abierto (y mientras se guarda) un cambio en vivo o la carga real arman personas nuevas en
+  // P y PID (aplicarDatos): lo guardado va a la que está ahora, la que pintan la grilla y la ficha, no a la de al abrir.
+  const actual = () => PID.get(id) || p;
   $('edGuardar').onclick = async () => {
     const nuevo = {};
     ED_CAMPOS.forEach(([k]) => { const el = $('ed_'+k);
@@ -525,19 +531,19 @@ export const abrirEditor = id => {
       const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u);
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudieron guardar las redes.</b> ${esc(r.error?.message || '')}`; return; }
-      aplicarRedes(p, redes);
-      $('edRedLista').innerHTML = p.cuentas.map(filaRed).join('');   // por si la foto falla y se vuelve a guardar
+      aplicarRedes(actual(), redes);
+      $('edRedLista').innerHTML = actual().cuentas.map(filaRed).join('');   // por si la foto falla y se vuelve a guardar
     }
     // La foto va a Storage (y su ruta a personas.foto), no al historial de ediciones. Primero ella: si el
     // almacenamiento no la acepta, el editor sigue abierto y dice por qué. Una foto de antes de S21 (base64
     // en las ediciones) se queda como está salvo que se la reemplace o se la borre.
     if (fotoNueva || quitarFoto) {
       $('edGuardar').disabled = true;
-      const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, p.foto) : borrarFoto(id, p.foto),
+      const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, actual().foto) : borrarFoto(id, actual().foto),
         'la foto de ' + p.u);
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo guardar la foto.</b> ${esc(r.error?.message || '')}`; return; }
-      if (fotoNueva) p.foto = r.valor; else delete p.foto;
+      if (fotoNueva) actual().foto = r.valor; else delete actual().foto;
       if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
     } else if (e.foto) nuevo.foto = e.foto;
     const antes = EDITS[id];
@@ -553,9 +559,9 @@ export const abrirEditor = id => {
         avisar(textoAviso('guardar')); return; }
       if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
       if (antes) EDITS[id] = antes; else delete EDITS[id];
-      aplicarEdit(p); render();
+      aplicarEdit(actual()); render();
     });
-    aplicarEdit(p);
+    aplicarEdit(actual());
     registrar('edicion', {persona_id: id});
     cerrarDuelo(); sfx('listo');
     render();
@@ -579,7 +585,7 @@ export const montarAltaEditor = () => {
       const id = el.dataset.pers, v = el.dataset.v, antes = persDe(id), quita = antes.includes(v);
       persToggle(id, v).then(r => {
         if (!r.ok) { pinta(); return; }
-        if (quita) avisar(textoAviso('quitar-personalidad', v), { deshacer: () => persRestaurar(id, antes) });
+        if (quita) avisar(textoAviso('quitar-personalidad', v), { deshacer: () => persRestaurar(id, v) });
       });
       pinta(); sfx('tick'); render(); },
   });

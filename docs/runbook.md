@@ -502,6 +502,12 @@ frontend: se aplica antes del merge, como siempre, y desde ese momento **Usuario
 campañas, dio de alta creadores o marcó tareas. Comprobación después del push, en el SQL Editor (tiene que dar 0):
 `select count(*) from public.campanas c where c.created_by is not null and not exists (select 1 from auth.users u where u.id = c.created_by);`.
 
+**Personalidad de a una etiqueta (bug #16):** la migración `cambiar_personalidad` solo agrega la función
+`public.cambiar_personalidad` (no cambia tablas ni permisos), así que aplicarla antes no afecta al Radar publicado. Va
+**antes** del merge, como siempre: el Radar nuevo marca y quita etiquetas con ella, y sin la función esas etiquetas no
+se guardan ("No se guardó la personalidad… código PGRST202"). Comprobación después del push, en el SQL Editor:
+`select proname, prosecdef from pg_proc where proname = 'cambiar_personalidad';` (una fila, `prosecdef` en false).
+
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
 de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo

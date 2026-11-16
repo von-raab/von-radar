@@ -74,20 +74,50 @@ export const esAjeno = (cambio, yo, filas) => {
   return autorDe(cambio.nueva, cambio.tipo) !== yo;
 };
 
+/** La fila con solo esas columnas (las que lee la carga), o una copia entera sin columnas. */
+const soloColumnas = (fila, columnas) => (columnas
+  ? Object.fromEntries(columnas.filter(c => c in fila).map(c => [c, fila[c]])) : { ...fila });
+/** Un valor como texto, con las llaves de los objetos ordenadas (un jsonb puede llegar con otro orden). */
+const textoEstable = v => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x));
+
+/**
+ * Bug #8: si un INSERT o UPDATE trae algo que memoria no tiene: la fila no está, trae una `version` más nueva o, en
+ * una tabla sin versión (`campana_creadores`), otro contenido en las columnas de la carga. Así lo propio hecho en otra
+ * pestaña u otro aparato se rearma, y el eco de un guardado de esta misma pestaña (que ya dejó su fila en memoria con
+ * anotarFilas, con la misma versión) no.
+ * @param {Cambio} cambio @param {any[] | undefined} filas las de esa tabla en memoria, antes de aplicar el cambio
+ * @param {string[]} [columnas] las que lee la carga
+ * @returns {boolean}
+ */
+export const traeAlgoNuevo = (cambio, filas, columnas) => {
+  if (cambio.tipo === 'DELETE' || !cambio.nueva) return false;
+  const k = claveDe(cambio.tabla, cambio.nueva);
+  const actual = (filas || []).find(f => claveDe(cambio.tabla, f) === k);
+  if (!actual) return true;
+  if (cambio.nueva.version != null && actual.version != null) return Number(cambio.nueva.version) > Number(actual.version);
+  const fila = soloColumnas(cambio.nueva, columnas);
+  return Object.keys(fila).some(c => textoEstable(fila[c]) !== textoEstable(actual[c]));
+};
+
 /**
  * La lista de filas con el cambio aplicado (una lista nueva; la que recibe no cambia). INSERT y UPDATE reemplazan
  * la fila con la misma clave o la agregan al final; DELETE la saca. Con `columnas`, deja solo esas (las que lee la
- * carga), para que la fila tenga la misma forma que las demás.
+ * carga), para que la fila tenga la misma forma que las demás. Con `noRetroceder` (bug #17: el cambio vuelve a
+ * aplicarse sobre una carga que pudo leer la fila después), no reemplaza una fila con una `version` más nueva.
  * @param {any[] | undefined} lista @param {Cambio} cambio @param {string[]} [columnas]
+ * @param {{noRetroceder?: boolean}} [opciones]
  * @returns {any[]}
  */
-export const aplicarCambio = (lista, cambio, columnas) => {
+export const aplicarCambio = (lista, cambio, columnas, { noRetroceder = false } = {}) => {
   const base = Array.isArray(lista) ? lista : [];
   const k = claveDe(cambio.tabla, filaDe(cambio));
   if (cambio.tipo === 'DELETE') return base.filter(f => claveDe(cambio.tabla, f) !== k);
-  const fila = columnas ? Object.fromEntries(columnas.filter(c => c in cambio.nueva).map(c => [c, cambio.nueva[c]])) : { ...cambio.nueva };
+  const fila = soloColumnas(cambio.nueva, columnas);
   const i = base.findIndex(f => claveDe(cambio.tabla, f) === k);
   if (i < 0) return [...base, fila];
+  if (noRetroceder && fila.version != null && base[i].version != null && Number(base[i].version) > Number(fila.version))
+    return [...base];
   const out = [...base];
   out[i] = fila;
   return out;
@@ -114,6 +144,14 @@ export const fundirFilas = (lista, nuevas, claves = ['id'], { noRetroceder = fal
   }
   return out;
 };
+
+/**
+ * Si dos listas de filas tienen lo mismo (en el mismo orden; las llaves de un objeto, en cualquiera). Bug #17: la
+ * relectura al quedar suscrito solo rearma si trae algo distinto de lo que hay en memoria.
+ * @param {any[] | undefined} a @param {any[] | undefined} b
+ * @returns {boolean}
+ */
+export const mismasFilas = (a, b) => Array.isArray(a) && Array.isArray(b) && textoEstable(a) === textoEstable(b);
 
 /** El id de la campaña a la que toca el cambio, o null. @param {Cambio} c @returns {string | null} */
 export const campanaDe = c => {
