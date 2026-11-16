@@ -126,3 +126,8 @@ Actions en pausa (cuota del mes agotada): los PR esperan la CI hasta que vuelva.
 
 Se construyen sobre la rama `integracion-v4` (main + #95 #93 #94 #92), porque GitHub Actions sigue en pausa y esos PR
 no han podido entrar. Orden de merge cuando vuelva: #95, #93, #94, #92, S79, S80, S81.
+
+**Cómo sale a producción:** `docs/salida-v4.md`. Toda la rama `integracion-v4` (con S82 y los arreglos del 2026-11-16)
+entra a `main` en un solo PR con merge commit, que deja mergeados solos a #92–#95; antes, respaldo, las 10 migraciones y
+`admin-usuarios`; después, el correo de Auth (`scripts/configurar-correo-produccion.sh`), la prueba de humo y los códigos
+de los admins.

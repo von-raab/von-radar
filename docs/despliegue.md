@@ -69,9 +69,9 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 | 4c | Secret scanning | quien administra GitHub | **pendiente**: no disponible en el plan actual |
 | 5 | Secretos de operación (respaldo, vigía) | quien administra GitHub | **hecho**: `SUPABASE_DB_URL` cargado el 2026-11-10; `VERCEL_BYPASS` ya no hace falta (3 hecho). Pendiente aparte: GitHub Actions en pausa por cuota desde el 2026-11-09, así que el respaldo y la vigía no han corrido (`docs/operacion.md`) |
 | 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | **apagado**: el repo lo deja listo; con él la vigía revisa sin sesión (paso 6) |
-| 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: falta aplicar `enlaces_solo_por_rpc` y desplegar `admin-usuarios` (la publicada es la de S59): `docs/runbook.md`, anexo A, pasos 1 y 2 |
+| 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: las 27 migraciones de `main` ya están (prevuelo del 2026-11-16); faltan las 10 de la v4 y desplegar `admin-usuarios`: `docs/salida-v4.md`, pasos 8 y 9 |
 | 8 | Supabase Pro, plan de Vercel comercial, dominio propio | quien paga | **[confirmar]**: `docs/runbook.md`, §11 |
-| 9 | Correo de bienvenida (S80): SMTP de Auth, plantillas, duración del enlace, desplegar `admin-usuarios` | quien administra Supabase y el buzón de la agencia | **pendiente**: paso 7 |
+| 9 | Correo de bienvenida (S80): SMTP de Auth, plantillas, duración del enlace, desplegar `admin-usuarios` | quien administra Supabase y el buzón de la agencia | **pendiente**: paso 7 (o `docs/salida-v4.md`, paso 11) |
 
 Cómo se comprobó (S74): con `curl` a producción y con `gh` (nombres de secretos y variables, rulesets, Dependabot,
 colaboradores), sin leer ningún valor. Lo de los paneles de Vercel y Supabase no se puede ver desde el repo y queda
@@ -279,6 +279,12 @@ la alternativa **Sin correo: definir una clave ahora**.
   **[confirmar]**.
 - [ ] En la consola de administración de Workspace, que el dominio tenga **SPF y DKIM** (Aplicaciones → Google
   Workspace → Gmail → Autenticar el correo). Sin eso los correos pueden caer en spam.
+
+**b, c y d se pueden hacer con un script** en vez de a mano (desde la salida de la v4): `bash
+scripts/configurar-correo-produccion.sh --remitente <casilla>` muestra lo que cambiaría, y con `--aplicar` lo aplica
+por la Management API, guarda una copia sin secretos para volver atrás (`--restaurar`) y verifica campo por campo. Pide
+un token de Supabase con Auth Config y Project Settings en lectura y escritura, y la contraseña de aplicación sin
+mostrarla. Paso a paso: `docs/salida-v4.md`, paso 11.
 
 **b. Supabase → Authentication → Emails → SMTP Settings:**
 

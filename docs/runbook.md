@@ -458,6 +458,11 @@ lo copió, no se puede recuperar: se crea otro.
 
 ## 9. Desplegar, volver atrás y el merge automático
 
+> **La salida de la v4 (`integracion-v4` → `main`) tiene su propio paso a paso: `docs/salida-v4.md`.** Ahí está, en
+> orden, todo lo de esta sección aplicado a la v4 (respaldo antes de migrar, las 10 migraciones, la función, el merge,
+> el correo de Auth con `scripts/configurar-correo-produccion.sh`, la prueba de humo, los códigos y la vuelta atrás).
+> Úsalo ese día en vez de juntar los pasos de acá.
+
 **Cómo se despliega:** cada cambio que entra a la rama `main` de GitHub se publica solo en producción (Vercel). Los
 cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde, se mergean. Un cambio que solo toca
 documentos no genera un despliegue nuevo, salvo el manual (`docs/manual-del-radar.md`, que se publica en `/manual.html`).
@@ -599,8 +604,10 @@ la app**.
 Checklist para el día que la agencia toma el Radar. Hazlo en este orden; marca cada casilla. Lo que dice "hoy" es el
 estado comprobado el 2026-11-09.
 
-1. [ ] **Aplicar la migración que falta en producción.** El 2026-11-09 se aplicaron 9 de las 10 migraciones de ese
-   día; falta `20261109170140_enlaces_solo_por_rpc` (quita permisos: los enlaces públicos solo se crean por la función
+1. [ ] **Aplicar la migración que falta en producción.** **Al 2026-11-16 ya no falta** (el prevuelo de la v4 vio en
+   producción las 27 migraciones de `main`, la última `20261110140035`); las 10 de la v4 y la función van con
+   `docs/salida-v4.md`. Lo de abajo queda como estaba: el 2026-11-09 se aplicaron 9 de las 10 migraciones de ese
+   día; faltaba `20261109170140_enlaces_solo_por_rpc` (quita permisos: los enlaces públicos solo se crean por la función
    de la base), y el historial ya está reparado, así que `db push` aplica solo esa. Con el token y la clave de la base
    (`docs/supabase.md`, paso 3):
 
