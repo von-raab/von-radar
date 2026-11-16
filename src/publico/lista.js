@@ -192,8 +192,10 @@ export const pintar = async (el, { token }) => {
           p_token: token, p_persona_id: id, p_decision: enviada, p_comentario: normalizarComentario(c.comentario),
         });
         g.estado = 'guardado'; g.pendiente = null;
-        if (r && typeof r === 'object') { c.decision = r.decision ?? c.decision; }
-        g.guardada = c.decision;
+        // Lo que quedó en la base es lo que se mandó (la respuesta lo confirma). Si mientras viajaba el cliente tocó
+        // otra cosa, la pantalla no vuelve atrás: el guardado que sigue en la fila lee c.decision y manda lo nuevo.
+        g.guardada = r && typeof r === 'object' && r.decision !== undefined ? r.decision : enviada;
+        if (c.decision === enviada) c.decision = g.guardada;
       } catch (e) {
         // S77: la base frena más de 60 respuestas por minuto: el enlace sigue sirviendo, solo hay que esperar. Lo que
         // se tocó no quedó guardado: la tarjeta vuelve a lo guardado (y así no cuenta como respondida) y "Reintentar"
