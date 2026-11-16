@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest';
+import { VISTAS_SOLO_ADMIN, ZONAS_SOLO_ADMIN, MODULOS_SOLO_ADMIN, ENTRADAS_DE_SESION, puedeVer, vistaPermitida,
+  filtrarVistas, modulosPermitidos, entradaVisible, rotuloMenu, preguntaVisible, pasosPermitidos } from './permisos.js';
+
+describe('puedeVer (S79)', () => {
+  it('Estadística, Reportes y lo que cuelga de Más son solo de admin', () => {
+    expect([...VISTAS_SOLO_ADMIN].sort()).toEqual(['aud', 'audit', 'cfg', 'desp', 'efic', 'est', 'rep']);
+    VISTAS_SOLO_ADMIN.forEach(v => {
+      expect(puedeVer(v, 'equipo'), v).toBe(false);
+      expect(puedeVer(v, 'admin'), v).toBe(true);
+    });
+  });
+  it('el trabajo de todos los días lo ve cualquiera', () => {
+    ['home', 'busca', 'camps', 'camp', 'campana', 'scout', 'clientes', 'repfinal'].forEach(v => {
+      expect(puedeVer(v, 'equipo'), v).toBe(true);
+      expect(puedeVer(v, 'admin'), v).toBe(true);
+    });
+  });
+  it('las preferencias y la migración del menú también son zonas de admin', () => {
+    expect(ZONAS_SOLO_ADMIN).toEqual(['preferencias', 'migracion']);
+    expect(puedeVer('preferencias', 'equipo')).toBe(false);
+    expect(puedeVer('migracion', 'equipo')).toBe(false);
+    expect(puedeVer('migracion', 'admin')).toBe(true);
+  });
+  it('un rol que no se conoce (o ninguno) cuenta como equipo', () => {
+    expect(puedeVer('est', undefined)).toBe(false);
+    expect(puedeVer('est', null)).toBe(false);
+    expect(puedeVer('est', 'Admin')).toBe(false);
+    expect(puedeVer('home', undefined)).toBe(true);
+  });
+});
+
+describe('vistaPermitida (S79)', () => {
+  it('a quien no puede ver la vista lo manda al Home', () => {
+    expect(vistaPermitida('est', 'equipo')).toBe('home');
+    expect(vistaPermitida('cfg', 'equipo')).toBe('home');
+    expect(vistaPermitida('est', 'admin')).toBe('est');
+    expect(vistaPermitida('scout', 'equipo')).toBe('scout');
+  });
+});
+
+describe('filtrarVistas (S79): lo que ofrece ⌘K', () => {
+  const lista = [{ id: 'home' }, { id: 'est' }, { id: 'nueva-propuesta' }, { id: 'cfg' }, { id: 'alta' }, { id: 'clientes' }];
+  it('al equipo le saca las vistas de admin y le deja las acciones', () => {
+    expect(filtrarVistas(lista, 'equipo').map(x => x.id)).toEqual(['home', 'nueva-propuesta', 'alta', 'clientes']);
+  });
+  it('al admin no le saca nada, y no cambia la lista que recibe', () => {
+    expect(filtrarVistas(lista, 'admin')).toEqual(lista);
+    expect(lista).toHaveLength(6);
+  });
+});
+
+describe('modulosPermitidos (S79): lo que se precarga', () => {
+  it('al equipo no se le precarga el código de las vistas de admin', () => {
+    expect(modulosPermitidos(['est', 'aud', 'mas'], 'equipo')).toEqual([]);
+    expect(modulosPermitidos(['est', 'clientes', 'kalai', 'repfinal', 'rep', 'efic'], 'equipo')).toEqual(['clientes', 'kalai', 'repfinal']);
+  });
+  it('al admin, todo, en el mismo orden', () => {
+    expect(modulosPermitidos(['est', 'aud', 'mas'], 'admin')).toEqual(['est', 'aud', 'mas']);
+  });
+  it('cada módulo de admin corresponde a vistas de admin', () => {
+    expect([...MODULOS_SOLO_ADMIN].sort()).toEqual(['aud', 'efic', 'est', 'mas', 'rep']);
+  });
+});
+
+describe('el menú de sesión (S79)', () => {
+  it('el equipo tiene solo su cuenta, la ayuda, el manual, el tutorial y Salir', () => {
+    expect(ENTRADAS_DE_SESION).toEqual(['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);
+    ENTRADAS_DE_SESION.forEach(id => expect(entradaVisible(id, 'equipo'), id).toBe(true));
+    ['bTema', 'bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar', '', undefined].forEach(id =>
+      expect(entradaVisible(id, 'equipo'), String(id)).toBe(false));
+  });
+  it('el admin las tiene todas', () => {
+    ['bTema', 'bSon', 'bImportar', 'bCuenta', 'bSalir', ''].forEach(id => expect(entradaVisible(id, 'admin')).toBe(true));
+  });
+  it('para el equipo el botón se llama "Mi cuenta"; para el admin, "Más"', () => {
+    expect(rotuloMenu('equipo')).toBe('Mi cuenta');
+    expect(rotuloMenu(undefined)).toBe('Mi cuenta');
+    expect(rotuloMenu('admin')).toBe('Más');
+  });
+});
+
+describe('Kal.AI (S79)', () => {
+  it('una pregunta sobre una pantalla de admin no se le ofrece al equipo', () => {
+    expect(preguntaVisible({ q: 'x', de: 'rep' }, 'equipo')).toBe(false);
+    expect(preguntaVisible({ q: 'x', de: 'preferencias' }, 'equipo')).toBe(false);
+    expect(preguntaVisible({ q: 'x', de: 'rep' }, 'admin')).toBe(true);
+  });
+  it('una que solo ofrece ir a una pantalla de admin sí: la respuesta le sirve igual', () => {
+    expect(preguntaVisible({ q: 'x', ir: 'cfg' }, 'equipo')).toBe(true);
+    expect(preguntaVisible({ q: 'x' }, 'equipo')).toBe(true);
+  });
+  it('el recorrido se salta los pasos de vistas que no tiene', () => {
+    const pasos = [{ ir: 'home' }, { ir: 'est' }, { ir: 'clientes' }, { tit: 'sin vista' }];
+    expect(pasosPermitidos(pasos, 'equipo')).toEqual([{ ir: 'home' }, { ir: 'clientes' }, { tit: 'sin vista' }]);
+    expect(pasosPermitidos(pasos, 'admin')).toEqual(pasos);
+  });
+});

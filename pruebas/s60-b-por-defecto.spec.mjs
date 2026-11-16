@@ -4,7 +4,7 @@
 // Ojo: abrirRadar fija radar_diseno_clasico = '1' (A) si el test no lo fijó (así los E2E viejos siguen en A); el primer
 // test abre a su manera, con ponerSesion + page.goto, justamente para no pasar por eso.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente } from './radar.mjs';
+import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, enRadar } from './radar.mjs';
 
 const html = page => page.locator('html');
 const enB = page => page.addInitScript(() => {
@@ -62,11 +62,13 @@ test('abrirRadar sin radar_diseno_clasico sigue abriendo A, como los E2E de siem
   expect(errores).toEqual([]);
 });
 
-test('equipo no ve el interruptor "Diseño clásico" en Ajustes', async ({ page }) => {
+test('equipo no ve el interruptor "Diseño clásico": en B ni siquiera tiene Ajustes (S79)', async ({ page }) => {
   await enB(page);
   const errores = await abrirRadar(page);
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
-  await page.waitForSelector('#vCfg:not(.oculto)');
+  await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
+  await enRadar(page, () => irA('cfg'));
+  await expect(page.locator('#vHome')).toBeVisible();
+  await expect(page.locator('#vCfg')).toBeHidden();
   await expect(page.locator('#cfgClasico')).toBeHidden();
   await expect(page.locator('#cfgDiseno')).toBeHidden();
   expect(errores).toEqual([]);

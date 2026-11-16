@@ -192,6 +192,20 @@
 :root[data-diseno="b"] .mit:hover{background:var(--b-raised);transform:none}
 :root[data-diseno="b"] .mit b{font-size:13.5px;font-weight:600}
 :root[data-diseno="b"] .mit span{font-size:12.5px;color:var(--b-muted)}
+/* ---------- S79: vistas por rol ----------
+   Lo que quien entró no tiene (ui/permisos.js lo marca con data-sin-permiso según calculo/permisos.js) no se ve:
+   Audiencia, Estadística y Reportes en la barra, los atajos de Más y, del menú, todo menos la sesión, la ayuda, el
+   manual y el tutorial. Para el equipo ese menú es el de su sesión (body[data-menu-sesion]): el botón se llama
+   "Mi cuenta" y lleva el ícono de persona. En A nada de esto aplica. */
+:root[data-diseno="b"] :is(#navPrincipal,#bSecciones,#menuMas) [data-sin-permiso]{display:none!important}
+:root[data-diseno="b"] #menuMas .mgrupo[data-menu-parcial] > .eyebrow{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #menuMas .mgrupo[data-menu-parcial]{border-top:0;margin-top:0}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-mas{display:none}
+:root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-sesion[hidden]{display:block!important}
+/* el manual, también desde el menú: es un enlace con la forma de las demás entradas */
+:root[data-diseno="b"] .menuw #bManualM[hidden]{display:flex!important}
+:root[data-diseno="b"] .menuw a.mit{text-decoration:none;color:var(--b-text)}
+:root[data-diseno="b"] .menuw a.mit:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 
 /* ---------- botones ----------
    Uno solo lleno por pantalla: el amarillo. Los demás, blancos con borde o de texto. Esquinas de 6 px. */
@@ -601,12 +615,20 @@
     text-overflow:ellipsis;white-space:nowrap}
   :root[data-diseno="b"] header nav button svg{width:20px;height:20px}
   :root[data-diseno="b"] header nav :is(#navClientes,#navAud,#navEst,#navRep){grid-row:1;grid-column:span 5}
-  :root[data-diseno="b"] header nav:not(:has(#navMas[aria-expanded="true"])) :is(#navClientes,#navAud,#navEst,#navRep){
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:not(:has(#navMas[aria-expanded="true"])) :is(#navClientes,#navAud,#navEst,#navRep){
     display:none!important}
-  :root[data-diseno="b"] header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
   /* una sección de las que guarda "Más" está abierta: "Más" se marca, para saber dónde se está */
-  :root[data-diseno="b"] header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-selected="true"]) #navMas{
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-selected="true"]) #navMas{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  /* S79: el equipo no tiene esa fila (Audiencia, Estadística y Reportes son de admin). Clientes baja a la barra,
+     que queda de seis: Home, Creadores, Campañas, Clientes, Scouting y "Mi cuenta"; todo a un toque. El menú de
+     sesión sube desde la barra, sin dejar el hueco de la fila. */
+  :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-template-columns:repeat(24,minmax(0,1fr))}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav #navClientes{grid-row:2;grid-column:span 4}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav button{font-size:11px;padding:0 1px}
+  :root[data-diseno="b"] body[data-menu-sesion] .menuw{bottom:calc(var(--b-barra) + 12px);
+    max-height:calc(100dvh - var(--b-barra) - 24px)}
   /* el menú sube desde la barra abierta y, si no cabe, se desliza por dentro */
   :root[data-diseno="b"] .menuw{top:auto;left:8px;right:8px;width:auto;
     bottom:calc(var(--b-barra) + var(--b-tab) + 12px);max-height:calc(100dvh - var(--b-barra) - var(--b-tab) - 24px);

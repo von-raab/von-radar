@@ -6,7 +6,7 @@
 // Corre contra el Supabase local de la CI, con la función servida por el edge runtime (ver .github/workflows/ci.yml).
 // El usuario es sintético (e2e.s59.<azar>@vonraab.com) y se borra al final aunque el test falle.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
 import { supabaseLocal, sesionDe, entrarPorApi } from './sesiones.mjs';
 
 const abrirEnB = async (page, opciones) => {
@@ -135,10 +135,13 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   expect(errores.filter(e => !/status of 409/.test(e))).toEqual([]);
 });
 
-test('un miembro equipo no ve Usuarios en B, y la función le responde 403', async ({ page }) => {
+test('un miembro equipo no llega a Ajustes ni a Usuarios en B, y la función le responde 403', async ({ page }) => {
   const errores = await abrirEnB(page, { rol: 'equipo' });
-  await irAAjustes(page);
-  await expect(page.locator('#cfgSalida .cfgrid').first()).toBeVisible();
+  // S79: Ajustes es solo de admin; ni el atajo de la barra ni irA lo llevan
+  await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
+  await enRadar(page, () => irA('cfg'));
+  await expect(page.locator('#vHome')).toBeVisible();
+  await expect(page.locator('#vCfg')).toBeHidden();
   await expect(page.locator('#cfgUsuarios')).toBeHidden();
   await expect(page.locator('#usrForm')).toHaveCount(0);
   const r = await funcion('equipo', { accion: 'crear', usuario: 'e2e.s59.nopuede', clave: 'abcdef', rol: 'admin' });
