@@ -37,9 +37,11 @@ const CAMPO_LBL = { impresiones: 'Impresiones', alcance: 'Alcance', likes: 'Like
 const TIPO_LBL = { post: 'Publicación', reel: 'Reel', igtv: 'IGTV', story: 'Historia', video: 'Video', foto: 'Fotos', short: 'Short', link: 'Link' };
 
 /**
- * Lo que la vista de la campaña le pasa a esta sección.
- * @type {{campana: () => any, creadores: () => {p: any, h: any}[], marcarPublico: (pid: string) => Promise<{ok: boolean, antes?: string} | null>,
- *   volverEstado: (pid: string, estado: string) => Promise<unknown>, repintarCifras: () => void}}
+ * Lo que la vista de la campaña le pasa a esta sección. `marcarPublico` y `volverEstado` reciben la campaña: lo que
+ * llega tarde (la respuesta del guardado, "Deshacer") va a la campaña donde se guardó, no a la que está a la vista.
+ * @type {{campana: () => any, creadores: () => {p: any, h: any}[],
+ *   marcarPublico: (cid: string, pid: string) => Promise<{ok: boolean, antes?: string} | null>,
+ *   volverEstado: (cid: string, pid: string, estado: string) => Promise<unknown>, repintarCifras: () => void}}
  */
 let CTX;
 
@@ -244,21 +246,26 @@ const guardarPegado = async () => {
   const hoy = hoyISO();
   // S61: un link que ya estaba sin campaña (lo trajo el importador) se asigna a esta; uno de otra campaña, no.
   const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones');
-  if (!r.ok) { $('cvPrev').innerHTML = prevHTML(); return; }
+  // Mientras la red contesta se pudo abrir otra campaña: la pantalla se toca solo si sigue siendo esta.
+  const aLaVista = () => CTX.campana()?.id === c.id;
+  if (!r.ok) { if (aLaVista()) $('cvPrev').innerHTML = prevHTML(); return; }
   const { creadas, asignadas, previas, enOtra, yaAqui, ocultas } = r.valor;
   const nuevas = [...creadas, ...asignadas];
   const est = PZ.get(c.id) || { estado: 'ok', filas: [] };
   est.filas = [...est.filas, ...nuevas].sort((a, b) => a.id - b.id);
   PZ.set(c.id, est);
   PEGADO.delete(c.id);
-  if ($('cvLinks')) /** @type {HTMLTextAreaElement} */ ($('cvLinks')).value = '';
-  $('cvPrev').innerHTML = '';
-  repintarTabla(); alCambiar();
+  if (aLaVista()) {
+    if ($('cvLinks')) /** @type {HTMLTextAreaElement} */ ($('cvLinks')).value = '';
+    $('cvPrev').innerHTML = '';
+    repintarTabla();
+  }
+  alCambiar(c.id);
   sfx(nuevas.length ? 'listo' : 'tick');
-  // la primera pieza de un creador lo deja en "Publicó"
+  // la primera pieza de un creador lo deja en "Publicó" (en esta campaña, aunque ya no esté a la vista)
   const cambiados = [];
   for (const pid of new Set(nuevas.map(f => f.persona_id))) {
-    const e = await CTX.marcarPublico(pid);
+    const e = await CTX.marcarPublico(c.id, pid);
     if (e?.ok && e.antes && e.antes !== 'publico') cambiados.push([pid, e.antes]);
   }
   avisar(textoRegistro(nuevas.length, yaAqui, enOtra, ocultas), { deshacer: nuevas.length ? async () => {
@@ -269,7 +276,7 @@ const guardarPegado = async () => {
     if (!r2.ok) return false;
     const ids = new Set(nuevas.map(f => f.id));
     const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
-    for (const [pid, antes] of cambiados) await CTX.volverEstado(pid, antes);
+    for (const [pid, antes] of cambiados) await CTX.volverEstado(c.id, pid, antes);
     // las asignadas vuelven a memoria sin campaña y con el extra que tenían, como quedaron en la base
     const extraDe = new Map(previas.map(x => [x.id, x.extra]));
     sincronizar(c.id, asignadas.map(f => ({ ...f, campana_id: null, extra: extraDe.get(f.id) ?? f.extra })));

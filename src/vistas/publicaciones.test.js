@@ -102,3 +102,27 @@ describe('una pieza que venía sin campaña (bug #14)', () => {
     expect(vecesEnTop().map(t => t.cid)).toEqual([null]);
   });
 });
+
+describe('lo que llega tarde va a la campaña donde se guardó (bug #15)', () => {
+  it('si mientras se guarda se abre otra campaña, "Publicó" se marca en la de origen y lo pegado en la otra queda', async () => {
+    h.campana = { id: 'cA' };
+    V.publicacionesHTML();
+    await espera(0);
+    await pegar(LINK);
+    let responder;
+    h.registrar = () => new Promise(r => { responder = r; });
+    const guardado = h.acciones['cv-pz-guardar']();
+    // la red está lenta: se abre la campaña B y se pega algo ahí
+    h.campana = { id: 'cB' };
+    nodo('cvLinks').value = 'https://www.tiktok.com/@otra_cuenta/video/7300000000000000002';
+    responder({ creadas: [pieza('cA', { extra: { origen: 'radar' } })], asignadas: [], previas: [], enOtra: [],
+      yaAqui: 0, ocultas: 0 });
+    await guardado;
+    expect(h.marcados).toEqual([['cA', 'p1']]);
+    expect(nodo('cvLinks').value).toContain('otra_cuenta');
+    expect(V.piezasDeCampana('cA').map(f => f.id)).toEqual([7]);
+    // "Deshacer" con la campaña B a la vista vuelve el estado en la de origen
+    await h.avisos.at(-1).o.deshacer();
+    expect(h.vueltas).toEqual([['cA', 'p1', 'invitado']]);
+  });
+});

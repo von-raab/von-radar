@@ -44,7 +44,8 @@ const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' 
 
 // Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
 const creadoresDe = c => creadoresDeCampana(P, c);
-const campanaActual = () => todasCampanas().find(x => x.id === CV) || null;
+const campanaPorId = id => todasCampanas().find(x => x.id === id) || null;
+const campanaActual = () => campanaPorId(CV);
 /** Las filas con su estado guardándose (`campaña|persona`) y cuántos cambios lleva cada una. */
 const GUARDANDO = new Set(), VERSIONES = new Map();
 const claveFila = (cid, pid) => `${cid}|${pid}`;
@@ -401,8 +402,9 @@ export const montarCampana = () => {
   montarPublicaciones({
     campana: campanaActual,
     creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
-    marcarPublico: async pid => { const c = campanaActual(); return c ? ponerEstado(c, pid, 'publico') : null; },
-    volverEstado: async (pid, estado) => { const c = campanaActual(); return c ? ponerEstado(c, pid, estado) : null; },
+    // la campaña donde se guardaron las piezas, que puede no ser la que está a la vista cuando contesta la base
+    marcarPublico: async (cid, pid) => { const c = campanaPorId(cid); return c ? ponerEstado(c, pid, 'publico') : null; },
+    volverEstado: async (cid, pid, estado) => { const c = campanaPorId(cid); return c ? ponerEstado(c, pid, estado) : null; },
     repintarCifras,
   });
   montarFormularioCreador();
