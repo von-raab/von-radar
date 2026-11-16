@@ -10,6 +10,7 @@ import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
 import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum } from '../ui/campos-num.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
@@ -823,7 +824,8 @@ export const montarCreadores = () => {
   $('bArmarCamp').onclick = armarToggle;
   // El rango de seguidores (S34, B): desde / hasta, con los atajos Nano, Micro, Macro y Celebrity.
   const leerRango = () => {
-    const n = el => { const v = parseInt(el.value, 10); return Number.isFinite(v) && v >= 0 ? v : null; };
+    // en B "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6); en A, como siempre
+    const n = el => { const v = Math.floor(leerCampoNum(el)); return Number.isFinite(v) && v >= 0 ? v : null; };
     F.segDesde = n($('fSegDesde')); F.segHasta = n($('fSegHasta'));
     PAG = 1; pintarAtajos(); render();
   };

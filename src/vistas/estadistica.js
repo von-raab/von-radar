@@ -13,6 +13,7 @@ import { Phi, mediana, logStats, ajusteLineal, porSeguidor } from '../calculo/es
 import { B, M, P, CFG, versionP } from '../estado.js';
 import { inventarioHTML, rendimientoHTML } from './home.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum, prepararCamposNum } from '../ui/campos-num.js';
 import { grafico, engancharGraficos } from '../ui/graficos.js';
 
 /* ================= MATEMÁTICA ================= */
@@ -117,11 +118,11 @@ const CTRL_HTML = `
   <div class="campo" data-para="reparto promesa"><label for="eTramo">Categoría</label>
     <select id="eTramo"></select></div>
   <div class="campo" data-para="promesa precio"><label for="eSeg">Seguidores del creador</label>
-    <input id="eSeg" type="number" min="0" step="1000" value="50000"></div>
+    <input id="eSeg" type="number" data-num="cantidad" min="0" step="1000" value="50000"></div>
   <div class="campo" data-para="precio"><label for="ePz">Piezas que publicaría</label>
     <input id="ePz" type="number" min="1" max="20" value="1"></div>
   <div class="campo" data-para="precio"><label for="eCosto">Lo que pide cobrar (CLP)</label>
-    <input id="eCosto" type="number" min="0" step="10000" value="300000"></div>
+    <input id="eCosto" type="number" data-num="monto" min="0" step="10000" value="300000"></div>
   <div class="campo" data-para="promesa"><label for="eConf">Qué tan seguro quieres estar</label>
     <select id="eConf">
       <option value="0.6">60% de las veces</option>
@@ -394,9 +395,9 @@ export const pintarEst = () => {
   const red = $('eRed').value, tramo = aplicaAlModo('eTramo') ? $('eTramo').value : '';
   // Ningún control que el modo no muestra puede pesar en lo que se pinta: igual que el filtro
   // de categoría, cada uno vuelve a su valor neutro cuando no se ve.
-  const seg = aplicaAlModo('eSeg') ? (+$('eSeg').value || 0) : 0;
+  const seg = aplicaAlModo('eSeg') ? (leerCampoNum($('eSeg')) || 0) : 0;
   const pz = aplicaAlModo('ePz') ? Math.max(1, +$('ePz').value || 1) : 1;
-  const costo = aplicaAlModo('eCosto') ? (+$('eCosto').value || 0) : 0;
+  const costo = aplicaAlModo('eCosto') ? (leerCampoNum($('eCosto')) || 0) : 0;
   const conf = aplicaAlModo('eConf') ? (+$('eConf').value || 0.75) : 0.75;
   const fmt = V.fmt;
 
@@ -637,6 +638,7 @@ const pintarEstPronto = () => { clearTimeout(estPintar); estPintar = setTimeout(
 // Los controles y listeners de la vista. main.js lo llama donde estaba este código.
 export const montarEstadistica = () => {
   $('eCtrl').innerHTML = CTRL_HTML;
+  prepararCamposNum($('eCtrl'));   // seguidores y costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
   $('eTramo').innerHTML = '<option value="">Todas las categorías</option>' +
     TRAMO_ORDEN.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
   $('ePreg').addEventListener('click', e => {

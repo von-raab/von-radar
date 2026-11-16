@@ -9,6 +9,7 @@ import { RED, logo } from '../ui/redes.js';
 import { SON, sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum } from '../ui/campos-num.js';
 import { combobox } from '../ui/combobox.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
@@ -205,7 +206,9 @@ const pintarFiltrosB = () => {
 };
 // Los filtros nuevos tal como los lee calculo/invitados.js (las ciudades las mira candidatos()).
 const numOpc = id => { const v = $(id).value.trim(); return v === '' ? null : +v; };
-const filtrosB = () => ({ canjeMin: numOpc('fCanjeMin'), canjeMax: numOpc('fCanjeMax'), genero: $('fGenero').value,
+// Los canjes son montos: "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6).
+const montoOpc = id => { const v = leerCampoNum($(id)); return Number.isFinite(v) ? v : null; };
+const filtrosB = () => ({ canjeMin: montoOpc('fCanjeMin'), canjeMax: montoOpc('fCanjeMax'), genero: $('fGenero').value,
   edadMin: numOpc('fEdadMin'), edadMax: numOpc('fEdadMax'), pers: FIL.pers, busca: $('fBusca').value });
 
 const candidatos = () => {
@@ -374,7 +377,7 @@ const pintarSelB = ids => {
       <td><div class="pzs">${fmts.length ? fmts.map(f => `<label class="pz"><input class="piezas" type="number" min="0" max="20"
           value="${inv.piezas_por_formato[f] || 0}" data-pzf="${esc(id)}" data-f="${esc(f)}" aria-label="${esc(f)} de ${esc(p.u)}"><span>${esc(f)}</span></label>`).join('')
         : `<input class="piezas" type="number" min="1" max="10" value="${SEL.get(id)}" data-pz="${esc(id)}" aria-label="Piezas de ${esc(p.u)}">`}</div></td>
-      <td class="r"><input class="canje" type="number" min="0" step="10000" value="${inv.canje ?? ''}" placeholder="—"
+      <td class="r"><input class="canje" type="text" inputmode="numeric" autocomplete="off" data-num="monto" value="${inv.canje ?? ''}" placeholder="—"
           data-canje="${esc(id)}" aria-label="Canje de ${esc(p.u)}"></td>
       <td class="r"><div class="acc">
         <button class="addb lapiz" data-edit="${esc(id)}" title="Editar la plantilla" aria-label="Editar la plantilla de ${esc(p.u)}">${LAPIZ}</button>
@@ -396,7 +399,7 @@ const pintarSelB = ids => {
   cuerpo.querySelectorAll('[data-pz]').forEach(i => i.onchange = () => {
     SEL.set(i.dataset.pz, Math.max(1, +i.value || 1)); });
   cuerpo.querySelectorAll('[data-canje]').forEach(i => i.onchange = () => {
-    const v = +i.value; INV.get(i.dataset.canje).canje = v > 0 ? v : null; });
+    const v = leerCampoNum(i); INV.get(i.dataset.canje).canje = v > 0 ? v : null; });
 };
 // Una línea por invitado para el brief copiable (solo en B): qué se sigue y cuántas piezas por formato.
 const detalleInvitado = id => {
@@ -479,7 +482,7 @@ const clicEnPegaRes = e => {
 // Los números de la campaña que se está armando: los creadores elegidos, las plataformas (en A, la
 // red) y el costo del paso 1, la configuración y las fórmulas vigentes.
 export const proyectar = () => proyectarCon(SEL, PID,
-  {redes: redesBrief(), costo: +$('cCosto').value || 0}, CFG, formCalc);
+  {redes: redesBrief(), costo: leerCampoNum($('cCosto')) || 0}, CFG, formCalc);
 const MSGS = [
   ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
   ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
