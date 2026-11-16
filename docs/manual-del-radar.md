@@ -34,11 +34,12 @@ compartida: lo que guardas tú lo ve el resto del equipo.
 1. Abre la dirección del Radar en el navegador (Chrome, Safari, Edge o Firefox). La dirección te la da un admin.
 2. En la pantalla **Radar Von-Raab**, escribe tu **Usuario o correo** y tu **Contraseña**. El usuario es el que te
    creó el admin (algo como `nombre.apellido`).
-3. Si debajo de la contraseña aparece un cuadro de verificación, márcalo (es el CAPTCHA; solo aparece si la agencia
-   lo activó).
-4. Aprieta **Entrar**. Si tienes el código de verificación activado, aparece **Tu código de verificación**: abre la
+3. Deja marcada **Mantener mi sesión iniciada en este equipo** si el computador o el teléfono es tuyo; **desmárcala
+   en un computador compartido** (más abajo, "Mantener mi sesión iniciada").
+4. Si debajo aparece un cuadro de verificación, márcalo (es el CAPTCHA; solo aparece si la agencia lo activó).
+5. Aprieta **Entrar**. Si tienes el código de verificación activado, aparece **Tu código de verificación**: abre la
    app de códigos de tu teléfono, escribe los 6 números de «Radar Von-Raab» y aprieta **Confirmar**.
-5. Verás una barra de carga ("Revisando tu acceso") y después el Home.
+6. Verás una barra de carga ("Revisando tu acceso") y después el Home.
 
 **La primera vez:** cambia la contraseña que te dio el admin por una tuya (capítulo 2, "Cambiar mi contraseña").
 
@@ -60,8 +61,19 @@ contraseña podría activar uno en tu lugar.
 - **Te pide un código que nunca activaste:** avísale a un admin de inmediato: alguien con tu contraseña pudo activarlo.
   Te cambia la clave y te quita el código (capítulo 12), y tú activas el tuyo al entrar.
 
-**Si no usas el Radar por un rato largo** (12 horas por defecto, sin clics ni teclas), se cierra tu sesión en ese
-aparato y al volver ves "Cerramos tu sesión por inactividad". Entra de nuevo y listo: no se pierde nada.
+**Mantener mi sesión iniciada.** La casilla de la pantalla de entrar viene marcada, y el aparato recuerda cómo la
+dejaste la última vez.
+
+- **Marcada** (tu computador o tu teléfono): no vuelves a escribir la contraseña en ese aparato aunque cierres el
+  navegador, hasta que pasen **30 días** desde que entraste (los días los elige un admin, capítulo 12). Ese día ves
+  "Pasaron 30 días: vuelve a entrar." y entras de nuevo. Tampoco se cierra por no usarlo.
+- **Sin marcar** (un computador compartido o prestado): la sesión se va al cerrar el navegador o la pestaña, otra
+  pestaña nueva pide entrar de nuevo, y si pasan 12 horas (por defecto) sin clics ni teclas se cierra sola y al
+  volver ves "Cerramos tu sesión por inactividad". En ese aparato tampoco queda la copia de los datos que el Radar
+  usa para abrir rápido.
+
+En los dos casos, **Más → Salir** cierra la sesión al tiro, y no se pierde nada: todo está guardado en la base. El
+código de verificación no cambia: quien lo tiene activado lo escribe cada vez que entra con su contraseña.
 
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
 **Campañas**, **Scouting** y **Más**. **Más** despliega **Clientes**, **Audiencia**, **Estadística** y **Reportes**,
@@ -75,7 +87,8 @@ y el menú con el resto.
 | "Demasiados intentos seguidos…" | Muchos intentos fallidos desde tu conexión | Espera unos minutos |
 | "No tienes acceso" | Tu cuenta existe pero no está en el equipo del Radar | Pídele a un admin que te agregue |
 | "Ese código no sirve…" | El código de 6 números está mal escrito o ya cambió | Escribe el que muestra la app ahora; si sigue, revisa que la hora del teléfono sea automática |
-| "Cerramos tu sesión por inactividad…" | Pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
+| "Cerramos tu sesión por inactividad…" | Entraste sin mantener la sesión y pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
+| "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
 | "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
 
@@ -92,8 +105,8 @@ El Radar **no manda correos** para recuperar la contraseña. Hay dos casos:
 2. El admin te pasa la clave nueva por un canal privado (nunca por un grupo).
 3. Entra con esa clave y cámbiala por una tuya (abajo).
 
-Cuando un admin te cambia la clave, **se cierran todas tus sesiones abiertas** (en el computador y en el celular):
-tendrás que volver a entrar con la nueva.
+Cuando un admin te cambia la clave, **se cierran todas tus sesiones abiertas** (en el computador y en el celular),
+también las que tenías con **Mantener mi sesión iniciada**: tendrás que volver a entrar con la nueva.
 
 **Si la recuerdas y la quieres cambiar:**
 
@@ -101,7 +114,8 @@ tendrás que volver a entrar con la nueva.
 2. En el grupo **Tu sesión**, aprieta **Cambiar mi contraseña**.
 3. Escribe la **Contraseña actual** y la **Contraseña nueva** (6 caracteres o más, distinta de la actual). El botón
    **Mostrar** deja ver lo que escribiste.
-4. Aprieta **Guardar**. Sigues adentro en ese aparato.
+4. Aprieta **Guardar**. Sigues adentro en ese aparato; en los demás, aunque mantuvieras la sesión iniciada, hay que
+   entrar de nuevo con la clave nueva.
 
 Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 
@@ -465,7 +479,10 @@ administrar usuarios").
   **Más → Mi cuenta** y, cuando todos lo tengan, un admin lo enciende. Apágalo solo si la agencia lo decide; para
   volver a encenderlo, el interruptor de nuevo (los admins sin código lo activan la próxima vez que entren).
 - **Cerrar la sesión después de estas horas sin uso** (12 por defecto, entre 1 y 72): escribe las horas y aprieta
-  **Guardar**. Vale para todo el equipo, en cada aparato.
+  **Guardar**. Vale para quien entra **sin** marcar "Mantener mi sesión iniciada", en cada aparato.
+- **Pedir la contraseña de nuevo después de estos días** (30 por defecto, entre 1 y 90): cuánto dura la sesión de
+  quien entra con "Mantener mi sesión iniciada en este equipo" marcada. Escribe los días y aprieta **Guardar**. Vale
+  desde la próxima vez que cada persona abra el Radar. Bajarlo cierra antes las sesiones que ya estaban abiertas.
 
 **Ajustes y fórmulas** (la pantalla se titula "Configuración de valores"): las constantes con las que se calcula todo
 (proyecciones, reportes, estadística). Cambiar un valor cambia los números de todo el equipo al instante.

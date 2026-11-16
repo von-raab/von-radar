@@ -174,11 +174,25 @@ Si los códigos no se pueden activar ("Los códigos de verificación no están a
 → Multi-Factor** (o **Sign In / Providers → Multi-Factor**) → **TOTP (App Authenticator)** habilitado para
 inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase.
 
-### Sesiones e inactividad (S76)
+### Sesiones e inactividad (S76, S82)
 
-- Cada sesión sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por defecto, de 1 a 72) se
-  cierra en ese aparato con "Cerramos tu sesión por inactividad". Lo hace el Radar en el navegador; no depende del
-  plan de Supabase.
+- **"Mantener mi sesión iniciada en este equipo" (S82)**, la casilla de la pantalla de entrar, viene marcada y cada
+  aparato recuerda cómo se dejó.
+  - **Marcada:** la sesión queda guardada en el navegador, no se cierra por inactividad y dura **Ajustes → Seguridad
+    → Pedir la contraseña de nuevo después de estos días** (30 por defecto, de 1 a 90) desde que se entró con la
+    clave; después se cierra en ese aparato con "Pasaron 30 días: vuelve a entrar.".
+  - **Sin marcar:** la sesión vive solo en esa pestaña (se va al cerrar el navegador) y corre el cierre por
+    inactividad de abajo. Tampoco deja la copia local de los datos.
+  - Lo hace el Radar en el navegador de cada aparato; no depende del plan de Supabase. Si alguien dice "me pide la
+    clave cada vez que abro el Radar": tiene la casilla desmarcada, o su navegador borra los datos del sitio al
+    cerrarse (modo privado, o "borrar cookies al salir").
+- Cada sesión **sin mantener**, sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por
+  defecto, de 1 a 72), se cierra en ese aparato con "Cerramos tu sesión por inactividad".
+- **Limpieza en la base (S82):** cada día a las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()`, que
+  borra de Auth las sesiones que nadie usa hace más de 30 días (o más de los días de arriba, si son más de 30), para
+  que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí. Se ve en Supabase →
+  **Integrations → Cron** (job `limpiar-sesiones-viejas`). Para correrla a mano o ver cuántas borraría, en el SQL
+  Editor: `select private.limpiar_sesiones_viejas();` (devuelve cuántas borró).
 - **Más → Mi cuenta → Cerrar mis otras sesiones** cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
   un computador prestado). Cambiarle la clave desde Usuarios cierra **todas** sus sesiones.
 
@@ -412,6 +426,13 @@ admin podría administrar (las sesiones son solo con clave y el Radar viejo no t
 El orden es: (1) `db push` y `functions deploy admin-usuarios`, (2) merge y deploy, (3) cada admin entra, abre **Más →
 Mi cuenta → Activar código** y lo activa, (4) con todos listos, un admin enciende **Ajustes → Seguridad → Exigir
 código a los admins** (§2). Entre (1) y (2) nada cambia para nadie.
+
+**S82 ("Mantener mi sesión iniciada"):** la migración `mantener_sesion` agrega `config_equipo.sesion_dias` (30) y el
+job diario `limpiar-sesiones-viejas`. Se aplica **antes** del merge, como siempre; si el frontend llegara primero, el
+Radar igual abre (usa 30 días y lee la seguridad de S76 como antes), pero **Ajustes → Seguridad** no podría guardar
+los días. La primera corrida del job borra las sesiones de Auth sin uso hace más de 30 días: quien no abría el Radar
+hace más de un mes tendrá que entrar de nuevo. Después del `db push`, revisa en Supabase → **Integrations → Cron**
+que estén los dos jobs (`limpiar-errores-cliente` y `limpiar-sesiones-viejas`).
 
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
