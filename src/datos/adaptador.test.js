@@ -187,7 +187,14 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
     expect(r.personas.find(p => p.id === 'man:alta_ficticia')).toEqual(expect.objectContaining({ manual: 1 }));
   });
   test('sin las tablas de trabajo el adaptador no falla', () => {
-    expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [] });
+    expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [],
+      responsables: [] });
+  });
+  test('S81: los responsables llegan como filas (copias), para saber quién está a cargo de qué', () => {
+    const fila = { id: 5, campana_id: 'radar-camp', propuesta_id: null, user_id: B, agregado_por: A, created_at: '2026-11-16T10:00:00+00:00' };
+    const t = adaptar({ ...filas, responsables: [fila] }).trabajo;
+    expect(t.responsables).toEqual([fila]);
+    expect(t.responsables[0]).not.toBe(fila);
   });
 });
 

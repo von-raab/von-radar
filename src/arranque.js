@@ -98,7 +98,7 @@ const verificacion = () => {
 const NOMBRE_TABLA = {
   personas: 'creadores', cuentas: 'cuentas', contactos: 'contactos', campanas: 'campañas',
   campana_creadores: 'participaciones', piezas: 'publicaciones', despachos: 'despachos', config_equipo: 'configuración',
-  propuestas: 'propuestas', ediciones: 'ediciones',
+  propuestas: 'propuestas', ediciones: 'ediciones', responsables: 'responsables',
 };
 const nf = n => Number(n || 0).toLocaleString('es-CL');
 const progreso = (fraccion, texto, sub = '') => {

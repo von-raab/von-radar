@@ -8,14 +8,15 @@
 //   aplica la RLS a los DELETE), así que no se sabe quién borró: es ajeno si la fila sigue en memoria.
 // - El aviso nombra a la persona (de `miembros`) y la campaña o propuesta, nunca datos de creadores.
 
-/** Las tablas que se escuchan. */
-export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas'];
+/** Las tablas que se escuchan. `responsables` desde S81 (quién está a cargo: "Te asignaron a «X»"). */
+export const TABLAS_VIVO = ['campanas', 'campana_creadores', 'campana_pasos', 'propuestas', 'responsables'];
 /** La clave primaria de cada una. @type {Record<string, string[]>} */
 export const CLAVES_VIVO = {
   campanas: ['id'],
   campana_creadores: ['campana_id', 'persona_id'],
   campana_pasos: ['id'],
   propuestas: ['id'],
+  responsables: ['id'],
 };
 const TIPOS = ['INSERT', 'UPDATE', 'DELETE'];
 /** Cuando no se puede leer el nombre (la RLS de `miembros` solo deja ver la propia fila a quien no es admin). */

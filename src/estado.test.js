@@ -67,6 +67,17 @@ describe('reemplazarDatos', () => {
     expect(E.T.propuestas.map(x => x.id)).toEqual([1]);
     expect(E.todasCampanas().some(c => c.id === 'c2')).toBe(false);
   });
+  it('S81: los responsables se reemplazan con cada carga (lo que la base ya no trae, sale)', () => {
+    const r = (id, campana_id, user_id) => ({ id, campana_id, propuesta_id: null, user_id, agregado_por: 'u-otro' });
+    E.reemplazarDatos(adaptar(filas({ responsables: [r(1, 'c1', 'u-yo'), r(2, 'c1', 'u-otro')] })));
+    expect(E.T.responsables.map(x => x.id)).toEqual([1, 2]);
+    const lista = E.T.responsables;
+    E.reemplazarDatos(adaptar(filas({ responsables: [r(2, 'c1', 'u-otro'), r(3, 'c2', 'u-yo')] })));
+    expect(E.T.responsables).toBe(lista);
+    expect(E.T.responsables.map(x => x.id)).toEqual([2, 3]);
+    E.reemplazarDatos(adaptar(filas({ campanas: [campana('c1')], propuestas: [propuesta(1)] })));
+    expect(E.T.responsables).toEqual([]);
+  });
   it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
     let soltar;
     base.crearCampanas = () => new Promise(ok => { soltar = ok; });

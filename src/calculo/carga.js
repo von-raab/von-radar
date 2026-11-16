@@ -19,3 +19,10 @@ export const errorDeCarga = ({ porTiempo, enLinea, error }) => {
   if (sinLlegar || Number(error?.status) >= 500) return { tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA };
   return { tipo: 'base', mensaje: 'La base respondió con un error al cargar los datos.' };
 };
+
+/**
+ * S81: si el error de una lectura es "esa tabla no existe" (Postgres 42P01; PostgREST PGRST205 cuando no la tiene
+ * en su esquema). Una tabla opcional de la carga (`responsables`) se da entonces por vacía.
+ * @param {any} error @returns {boolean}
+ */
+export const faltaLaTabla = error => ['42P01', 'PGRST205'].includes(String(error?.code || ''));
