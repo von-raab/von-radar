@@ -6,7 +6,7 @@
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 import { esc, pf } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
-import { filasAlta, guardarAltas, guardarEdiciones, guardarPersonalidad, guardarCuentas, subirFoto, borrarFoto } from '../datos/trabajo.js';
+import { filasAlta, guardarAltas, guardarEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto, borrarFoto } from '../datos/trabajo.js';
 import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
@@ -35,25 +35,31 @@ const PERS_OPC = ['Carismático','Serio','Gracioso','Elegante','Cercano','Provoc
 const PERS = T.pers;
 export const persDe = id => PERS[id] || [];
 const persPoner = (id, l) => { if (l.length) PERS[id] = l; else delete PERS[id]; };
-// Cambia en pantalla al tiro y se guarda; si la base no lo acepta, vuelve a como estaba y el indicador
-// de guardado dice por qué. Devuelve el resultado del guardado.
-export const persToggle = (id, v) => {
+// Pone o quita UNA etiqueta. Cambia en pantalla al tiro y se guarda solo esa (bug #16: la base la agrega o la saca
+// de la lista que tiene ahora, así no se borra lo que otro miembro etiquetó después de que esta pestaña cargó); al
+// volver, la lista queda como quedó en la base, con lo de los demás. Si la base no lo acepta, vuelve a como estaba y
+// el indicador de guardado dice por qué. Si mientras tanto hubo otro cambio en esta pestaña, ese manda. Devuelve el
+// resultado del guardado.
+const persCambiar = (id, v, poner) => {
   const antes = persDe(id);
-  const l = antes.includes(v) ? antes.filter(x => x !== v) : [...antes, v];
+  const l = poner ? (antes.includes(v) ? antes : [...antes, v]) : antes.filter(x => x !== v);
   persPoner(id, l);
-  return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
-    if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
+  return guardando(cambiarPersonalidad(id, v, poner), 'la personalidad').then(r => {
+    if (persDe(id) !== l) return r;
+    if (!r.ok) { persPoner(id, antes); render(); return r; }
+    const enBase = r.valor?.[0]?.personalidad;
+    if (Array.isArray(enBase) && (enBase.length !== l.length || enBase.some((x, i) => x !== l[i]))) {
+      persPoner(id, [...enBase]); persRepintar(id);
+    }
     return r;
   });
 };
-// S44 (B): "Deshacer" de quitar una etiqueta deja la lista como estaba, con el mismo guardado.
-const persRestaurar = (id, lista) => {
-  const antes = persDe(id);
-  persPoner(id, lista); persRepintar(id);
-  return guardando(guardarPersonalidad(id, lista), 'la personalidad').then(r => {
-    if (!r.ok && persDe(id) === lista) { persPoner(id, antes); persRepintar(id); }
-    return r.ok;
-  });
+export const persToggle = (id, v) => persCambiar(id, v, !persDe(id).includes(v));
+// S44 (B): "Deshacer" de quitar una etiqueta la vuelve a poner (solo esa: lo que cambió mientras tanto se queda).
+const persRestaurar = (id, v) => {
+  const r = persCambiar(id, v, true);
+  persRepintar(id);
+  return r.then(x => { if (!x.ok) persRepintar(id); return x.ok; });
 };
 // Las casillas a la vista (la ficha abierta se vuelve a pintar: una etiqueta propia quitada ya no tenía casilla).
 const persRepintar = id => {
@@ -71,12 +77,7 @@ export const persAgregar = (id, texto) => {
   const v = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, PERS_LARGO);
   const antes = persDe(id);
   if (!v || antes.some(x => x.toLowerCase() === v.toLowerCase())) return Promise.resolve({ ok: true, valor: antes, igual: true });
-  const l = [...antes, v];
-  persPoner(id, l);
-  return guardando(guardarPersonalidad(id, l), 'la personalidad').then(r => {
-    if (!r.ok && persDe(id) === l) { persPoner(id, antes); render(); }
-    return r;
-  });
+  return persCambiar(id, v, true);
 };
 // Las etiquetas de una persona. Editables: las de la lista fija y, con `propias` (B, S35), también las que el
 // equipo le puso a mano, más el "+" que abre el campo para otra. No editables: solo las que tiene.
@@ -581,7 +582,7 @@ export const montarAltaEditor = () => {
       const id = el.dataset.pers, v = el.dataset.v, antes = persDe(id), quita = antes.includes(v);
       persToggle(id, v).then(r => {
         if (!r.ok) { pinta(); return; }
-        if (quita) avisar(textoAviso('quitar-personalidad', v), { deshacer: () => persRestaurar(id, antes) });
+        if (quita) avisar(textoAviso('quitar-personalidad', v), { deshacer: () => persRestaurar(id, v) });
       });
       pinta(); sfx('tick'); render(); },
   });
