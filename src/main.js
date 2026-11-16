@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0, clp } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { montarAtajosB, montarBarraB } from './diseno.js';
+import { montarAtajosB, montarBarraB, elegirDiseno } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
@@ -494,3 +494,8 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, suscripcionVivo, vivoPendiente,
   avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
+// 2026-11-16: sin el interruptor "Diseño clásico" de Ajustes, cambiarDiseno (pruebas/radar.mjs) cambia A ↔ B a mitad de
+// un test con elegirDiseno, que vive en el archivo de entrada (con arranque.js). Nombrarla en el void de arriba no
+// alcanza: el bundler no trae de otro archivo lo que nadie usa. Por eso va pegada al puente, también solo en el build
+// de test (en producción la línea desaparece, como la de arriba).
+if (import.meta.env.MODE === 'test') window.__radar.elegirDiseno = elegirDiseno;

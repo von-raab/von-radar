@@ -87,7 +87,7 @@ export const pintarEquipo = () => {
   const el = $('eqCuerpo'); if (!el) return;
   if (!esB() || !esAdmin()) {
     el.innerHTML = `<p class="nota">${esAdmin()
-      ? 'Equipo es parte de la <b>versión B</b> del diseño: apaga <b>Diseño clásico</b> en Ajustes para verla.'
+      ? 'Equipo es parte de la <b>versión B</b> del diseño.'
       : 'Equipo es solo para quien administra el Radar.'}</p>`;
     return;
   }

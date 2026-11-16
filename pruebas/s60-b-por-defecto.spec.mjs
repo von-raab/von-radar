@@ -1,6 +1,6 @@
 // S60: B es la versión por defecto (decisión P1 del PRD v4). Una visita nueva, sin nada guardado en el
-// navegador, abre B. El selector A | B ya no está en la barra ni en el menú Más: queda el interruptor
-// "Diseño clásico (la versión anterior)" en Ajustes, solo para admin, visible también en A para poder volver.
+// navegador, abre B. El selector A | B ya no está en la barra ni en el menú Más. El interruptor "Diseño clásico (la
+// versión anterior)" que S60 había dejado en Ajustes para admin se fue el 2026-11-16 (ver abajo).
 // Ojo: abrirRadar fija radar_diseno_clasico = '1' (A) si el test no lo fijó (así los E2E viejos siguen en A); el primer
 // test abre a su manera, con ponerSesion + page.goto, justamente para no pasar por eso.
 // 2026-11-16 (decisión del usuario): para las personas solo existe B. Lo que se publica (dist/, npm run build) abre
@@ -9,7 +9,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { loadEnv, preview } from 'vite';
-import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, enRadar, simularTurnstile } from './radar.mjs';
+import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, cambiarDiseno, simularTurnstile } from './radar.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 
@@ -69,50 +69,24 @@ test('abrirRadar sin radar_diseno_clasico sigue abriendo A, como los E2E de siem
   expect(errores).toEqual([]);
 });
 
-test('equipo no ve el interruptor "Diseño clásico": en B ni siquiera tiene Ajustes (S79)', async ({ page }) => {
-  await enB(page);
-  const errores = await abrirRadar(page);
-  await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
-  await enRadar(page, () => irA('cfg'));
-  await expect(page.locator('#vHome')).toBeVisible();
-  await expect(page.locator('#vCfg')).toBeHidden();
-  await expect(page.locator('#cfgClasico')).toBeHidden();
-  await expect(page.locator('#cfgDiseno')).toBeHidden();
-  expect(errores).toEqual([]);
-});
-
-test('admin ve el interruptor: pasa a A, A se recuerda al recargar, y desde A vuelve a B', async ({ page }) => {
+test('Ajustes ya no trae el interruptor "Diseño clásico", tampoco para un admin (ni en B ni en A)', async ({ page }) => {
+  // 2026-11-16: era solo de admin; ahora no existe. En A (que existe solo en el build de pruebas) tampoco aparece.
   await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
+  const sinInterruptor = async () => {
+    await expect(page.locator('#vCfg')).toBeVisible();
+    await expect(page.locator('#cfgClasico, #cfgDiseno, [data-diseno-clasico]')).toHaveCount(0);
+    await expect(page.locator('#vCfg')).not.toContainText('Diseño clásico');
+  };
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   await page.waitForSelector('#vCfg:not(.oculto)');
-  const interruptor = page.locator('#cfgClasico');
-  await expect(interruptor).toBeVisible();
-  await expect(interruptor).toHaveAttribute('role', 'switch');
-  await expect(interruptor).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('#cfgDiseno')).toContainText('Diseño clásico (la versión anterior)');
-
-  await interruptor.click();
+  await sinInterruptor();
+  // Seguridad (S76) sigue con su interruptor: la fila no se quedó sin estilos
+  await expect(page.locator('#cfgExigirCodigo')).toHaveAttribute('role', 'switch');
+  expect(await page.locator('#cfgExigirCodigo').evaluate(b => [b.offsetWidth, b.offsetHeight])).toEqual([44, 26]);
+  await cambiarDiseno(page, 'a');
   await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
-  await expect(interruptor).toHaveAttribute('aria-checked', 'true');
-  // sigue en Ajustes: la vista visible se vuelve a pintar, no se va al Home
-  await expect(page.locator('#vCfg')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno_clasico'))).toBe('1');
-
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
-  await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
-
-  // en A, Ajustes está en el menú Más, y el interruptor sigue ahí para volver
-  await page.click('#navMas');
-  await page.locator('#menuMas [data-ir="cfg"]').click();
-  await page.waitForSelector('#vCfg:not(.oculto)');
-  await expect(interruptor).toBeVisible();
-  await expect(interruptor).toHaveAttribute('aria-checked', 'true');
-  await interruptor.click();
-  await expect(html(page)).toHaveAttribute('data-diseno', 'b');
-  await expect(interruptor).toHaveAttribute('aria-checked', 'false');
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno_clasico'))).toBe('0');
+  await sinInterruptor();
   expect(errores).toEqual([]);
 });
 

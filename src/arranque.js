@@ -36,7 +36,7 @@ import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales,
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
-import { aplicarDiseno, disenoGuardado, montarInterruptorDiseno, aplicarTema, temaGuardado } from './diseno.js';
+import { aplicarDiseno, disenoGuardado, aplicarTema, temaGuardado } from './diseno.js';
 import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
 import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from './datos/codigo.js';
@@ -51,11 +51,10 @@ import { crearSalida } from './salida.js';
 // sesión y membresía (activarErrores, abajo).
 capturarErrores();
 
-// El tema y la versión del diseño (desde S60, B salvo que se haya elegido el clásico) se aplican antes que nada, para que la pantalla de acceso ya
-// salga como la eligió quien usa este aparato.
+// El tema y la versión del diseño (B; el clásico solo en el build de pruebas, desde el 2026-11-16) se aplican antes que
+// nada, para que la pantalla de acceso ya salga como la eligió quien usa este aparato.
 aplicarTema(temaGuardado());
 aplicarDiseno(disenoGuardado());
-montarInterruptorDiseno();
 
 const el = id => document.getElementById(id);
 // S65: sin "¿Olvidaste tu contraseña?" ni "Contraseña nueva": la clave olvidada la cambia un admin.

@@ -1,6 +1,6 @@
 // Prueba A/B del diseño. "a" es el Radar de siempre; "b", el rediseño que vive en src/estilos/b/.
-// La elección es del aparato, como el tema. Desde S60 B es la versión por defecto: A (el "diseño clásico") solo
-// se abre si en este navegador alguien la eligió con el interruptor de Ajustes, que ve solo un admin.
+// La elección es del aparato, como el tema. Desde S60 B es la versión por defecto y desde el 2026-11-16 la única para
+// las personas: A (el "diseño clásico") se abre solo en el build de pruebas, donde corren los E2E de siempre.
 // También aplica el tema guardado antes del login (temaGuardado/aplicarTema): hasta ahora la pantalla de
 // acceso solo seguía al sistema, porque el tema lo ponía main.js después de entrar.
 // El CSS de B va bajo :root[data-diseno="b"]. Desde S30 el JS también puede pintar distinto en B
@@ -9,14 +9,13 @@
 //
 // No importa nada a propósito: arranque.js lo usa antes del login, y lo que se importa allá queda en el
 // archivo de entrada (ver el comentario de arriba de arranque.js).
-// S60: el interruptor "Diseño clásico" guarda acá '1' (A) o '0' (B). La clave del selector A | B de antes
-// (radar_diseno) ya no cuenta y se borra al abrir: un miembro del equipo que alguna vez apretó "A" quedaría atrapado
-// en A, porque el interruptor nuevo es solo de admin.
-// 2026-11-16 (decisión del usuario): para las personas solo existe B. El diseño clásico se abre solo en el build de
-// pruebas (vite build --mode test, el dist-test/ de los E2E, que siguen corriendo en A; Vitest también corre en modo
-// test). En producción (npm run build, lo que publica Vercel) y en `npm run dev`, radar_diseno_clasico no cuenta y se
-// borra al abrir: un navegador que había quedado en A vuelve solo a B. El modo lo fija Vite al armar, como el puente
-// de pruebas de main.js.
+// S60: radar_diseno_clasico guarda '1' (A) o '0' (B); la clave del selector A | B de antes (radar_diseno) ya no cuenta y
+// se borra al abrir. 2026-11-16 (decisión del usuario): para las personas solo existe B. El interruptor "Diseño clásico"
+// de Ajustes se fue y la clave cuenta solo en el build de pruebas (vite build --mode test: el dist-test/ de los E2E,
+// que siguen corriendo en A; Vitest también corre en modo test), donde la escriben los E2E con elegirDiseno (por el
+// puente: cambiarDiseno de pruebas/radar.mjs). En producción (npm run build, lo que publica Vercel) y en `npm run dev`
+// no cuenta y se borra al abrir: un navegador que había quedado en A vuelve solo a B. El modo lo fija Vite al armar,
+// como el puente de pruebas de main.js.
 const CLAVE = 'radar_diseno_clasico';
 const CLAVE_VIEJA = 'radar_diseno';
 const hayClasico = () => import.meta.env.MODE === 'test';
@@ -47,22 +46,21 @@ export const disenoGuardado = () => {
 };
 
 /**
- * Pone la versión `d` en la página (A solo en el build de pruebas; si no, B), deja el interruptor "Diseño clásico" de
- * Ajustes como corresponde y avisa con el evento `radar:diseno` (detail: 'a' | 'b') para que main.js vuelva a pintar
- * la vista visible.
+ * Pone la versión `d` en la página (A solo en el build de pruebas; si no, B) y avisa con el evento `radar:diseno`
+ * (detail: 'a' | 'b') para que main.js vuelva a pintar la vista visible.
  * @param {'a'|'b'} d
  */
 export const aplicarDiseno = d => {
   const v = d === 'a' && hayClasico() ? 'a' : 'b';
   const r = document.documentElement;
   if (v === 'b') r.dataset.diseno = 'b'; else delete r.dataset.diseno;
-  document.querySelectorAll('[data-diseno-clasico]').forEach(b => b.setAttribute('aria-checked', String(v === 'a')));
   document.dispatchEvent(new CustomEvent('radar:diseno', { detail: v }));
 };
 
 /**
- * Guarda la versión `d` en este navegador y la aplica. Es lo que hace el interruptor de Ajustes (y lo que
- * usan los E2E para cambiar de versión sin pasar por la pantalla).
+ * Guarda la versión `d` en este navegador y la aplica. Solo la usan los E2E para cambiar de versión a mitad de un test
+ * (cambiarDiseno de pruebas/radar.mjs, por el puente): main.js la importa únicamente en el build de pruebas. Fuera de
+ * él no abre A ni guarda nada.
  * @param {'a'|'b'} d
  */
 export const elegirDiseno = d => {
@@ -71,19 +69,6 @@ export const elegirDiseno = d => {
     try { localStorage.setItem(CLAVE, v === 'a' ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
   }
   aplicarDiseno(v);
-};
-
-/**
- * S60: el interruptor "Diseño clásico (la versión anterior)" de Ajustes, solo para admin (data-solo-admin). Se ve en
- * A y en B: en A es la única forma de volver. Encendido = A.
- */
-export const montarInterruptorDiseno = () => {
-  document.querySelectorAll('[data-diseno-clasico]').forEach(b => {
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      elegirDiseno(b.getAttribute('aria-checked') === 'true' ? 'b' : 'a');
-    });
-  });
 };
 
 /**

@@ -17,8 +17,8 @@ const caja = () => $('cfgSeguridad');
 
 const contenido = () => `
   <div class="chead"><h4 id="segTit">Seguridad</h4></div>
-  <div class="cfgdiseno-fila seg-fila">
-    <div class="cfgdiseno-txt">
+  <div class="seg-fila">
+    <div class="seg-txt">
       <h4 id="segExigirTit">Exigir código a los admins</h4>
       <p class="de" id="segExigirDe">Encendido, cada admin entra con su contraseña y un código de 6 números de una app
         de su teléfono, y solo así puede administrar usuarios y la configuración. Si alguien pierde el teléfono, otro

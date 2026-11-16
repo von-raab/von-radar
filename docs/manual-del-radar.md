@@ -3,8 +3,8 @@
 Para todo el equipo de Von Raab. No hace falta saber de programación. Cada capítulo dice **dónde está** cada cosa y
 **qué apretar**, con los nombres de los botones tal como salen en pantalla (en **negrita**).
 
-Este manual describe la versión que abre el Radar por defecto. Existe un "Diseño clásico" anterior que solo un admin
-puede encender (capítulo 12); si ves una pantalla distinta a la de este manual, probablemente estás en ese modo.
+Este manual describe el Radar tal como lo ve todo el equipo. El "Diseño clásico" de antes ya no existe: si un
+navegador lo tenía encendido, vuelve solo a esta versión.
 
 **Índice**
 
@@ -486,7 +486,7 @@ motivo si la base lo rechazó.
 | Tutorial guiado, Atajos y ayuda, el manual, Mi cuenta, Cambiar mi contraseña, Salir | Sí | Sí |
 | Audiencia, Estadística, Reportes, Seguimiento de despacho | No | Sí |
 | Ajustes y fórmulas (con el Glosario) | No | Ve y cambia |
-| Usuarios, Auditoría, Eficiencia, Diseño clásico, migración | No | Sí |
+| Usuarios, Auditoría, Eficiencia, migración | No | Sí |
 | Vista **Equipo** (qué tiene a cargo cada persona) | No | Sí |
 | Preferencias del menú (Tema, Efectos de sonido, Entrada al abrir) | No | Sí |
 | Corregir el usuario de una red | No | Sí |
@@ -595,10 +595,6 @@ administrar usuarios").
 3. En **Fórmulas** se editan las fórmulas (**Guardar fórmulas** / **Volver a las fórmulas originales**). Una fórmula
    mal escrita se marca en rojo y el Radar sigue usando la original hasta que la corrijas.
 4. El **Glosario** explica cómo se calcula cada métrica.
-
-**Diseño clásico (la versión anterior):** el interruptor de Ajustes pasa **solo ese navegador** al Radar de antes,
-sin campañas nuevas, publicaciones, Clientes, listas, formularios ni Usuarios. Úsalo solo si hace falta revisar algo
-de la versión vieja, y vuelve a apagarlo.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca

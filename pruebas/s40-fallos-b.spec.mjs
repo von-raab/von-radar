@@ -100,7 +100,7 @@ test('en B, un miembro del equipo no ve Eficiencia en su menú; en A nadie la ve
   await expect(page.locator('#bSalir')).toBeVisible();
   await expect(page.locator('#menuMas .mit[data-ir="desp"]')).toBeHidden();
   await expect(page.locator('#menuMas .mit[data-ir="efic"]')).toBeHidden();
-  // S60: el selector A | B ya no está en el menú; se pasa a A como lo hace el interruptor de Ajustes
+  // S60: el selector A | B ya no está en el menú; se pasa a A con cambiarDiseno (radar.mjs), solo en el build de pruebas
   await cambiarDiseno(page, 'a');
   await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
   await page.keyboard.press('Escape');
