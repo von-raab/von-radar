@@ -64,6 +64,15 @@ begin
   ] loop
     execute format('insert into pruebas.esperado select %L, count(*) from public.%I', t, t);
   end loop;
+  -- S81: lo que ve un miembro equipo que no creó nada ni está a cargo de ninguna campaña: las importadas, lo que
+  -- cuelga de ellas y las piezas sin campaña. De las propuestas, solo aquella donde es responsable (la de arriba).
+  insert into pruebas.esperado values
+    ('equipo:campanas', (select count(*) from public.campanas c where c.origen = 'import')),
+    ('equipo:campana_creadores', (select count(*) from public.campana_creadores cc
+       join public.campanas c on c.id = cc.campana_id where c.origen = 'import')),
+    ('equipo:piezas', (select count(*) from public.piezas z where z.campana_id is null
+       or exists (select 1 from public.campanas c where c.id = z.campana_id and c.origen = 'import'))),
+    ('equipo:propuestas', 1);
 end;
 $$;
 call pruebas.recontar();
@@ -188,8 +197,10 @@ select is(private.rol_actual(), 'equipo', 'equipo: rol_actual() es equipo');
 
 select results_eq(
   format('select count(*) from public.%I', t),
-  format('select n from pruebas.esperado where tabla = %L', t),
-  'equipo: ve todas las filas de ' || t || ' (S81: campañas importadas y propuestas a su cargo)'
+  format('select n from pruebas.esperado where tabla = %L',
+    case when t in ('campanas', 'campana_creadores', 'piezas', 'propuestas') then 'equipo:' || t else t end),
+  'equipo: ve ' || case when t in ('campanas', 'campana_creadores', 'piezas', 'propuestas')
+    then 'lo que le toca de ' || t || ' (S81: las importadas y lo que tiene a cargo)' else 'todas las filas de ' || t end
 )
 from unnest(array[
   'personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas',
