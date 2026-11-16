@@ -29,9 +29,9 @@
 -- =====================================================================================
 -- 1. ¿La cuenta de esta firma ya no existe?
 -- =====================================================================================
--- security definer: un trigger corre con el rol de quien escribe (authenticated, service_role o, en el borrado en
--- cascada, el dueño de la tabla) y solo el dueño lee auth.users. Solo dice si un id existe; no se expone en la Data API
--- (private) y anon no la ejecuta.
+-- security definer: un trigger corre con el rol de quien escribe (authenticated desde el Radar, service_role desde el
+-- importador; en el `set null` de un borrado, Postgres corre el UPDATE como el dueño de la tabla) y esos roles no leen
+-- auth.users. Solo dice si un id existe; no se expone en la Data API (private) y anon no la ejecuta.
 create or replace function private.cuenta_borrada(p_user_id uuid)
 returns boolean
 language sql
@@ -45,7 +45,7 @@ $$;
 comment on function private.cuenta_borrada(uuid) is
   'true si p_user_id no es null y ya no está en auth.users. Para que las firmas dejen pasar el on delete set null.';
 revoke execute on function private.cuenta_borrada(uuid) from public, anon;
-grant execute on function private.cuenta_borrada(uuid) to authenticated, service_role, supabase_auth_admin;
+grant execute on function private.cuenta_borrada(uuid) to authenticated, service_role;
 
 -- =====================================================================================
 -- 2. firmar_cambio: created_by se repone, salvo el null de una cuenta borrada
