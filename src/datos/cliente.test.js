@@ -65,6 +65,18 @@ describe('el almacenamiento de la sesión', () => {
     expect(local.getItem('radar_mantener_sesion')).toBe('1');
     expect(c.mantenerSesion()).toBe(true);
   });
+  test('olvidarSesion borra la sesión de los dos almacenamientos, con lo que supabase-js guarda al lado', async () => {
+    const c = await cargar({ 'radar-sesion': 's', 'radar-sesion-user': 'u', radar_mantener_sesion: '1' });
+    pestana.setItem('radar-sesion', 'vieja');
+    pestana.setItem('radar-sesion-code-verifier', 'v');
+    c.olvidarSesion();
+    for (const k of ['radar-sesion', 'radar-sesion-user', 'radar-sesion-code-verifier']) {
+      expect(local.getItem(k)).toBeNull();
+      expect(pestana.getItem(k)).toBeNull();
+    }
+    expect(c.almacenSesion.getItem('radar-sesion')).toBeNull();
+    expect(local.getItem('radar_mantener_sesion')).toBe('1');   // la casilla del aparato se queda
+  });
   test('el cliente desechable (verificar la clave actual) sigue sin persistencia', async () => {
     const c = await cargar();
     c.clienteDesechable();
@@ -101,7 +113,7 @@ describe('si el navegador no deja usar el almacenamiento', () => {
   test('nada lanza: mantiene por defecto, sin marcas ni avisos', async () => {
     const c = await cargar({}, { sinAlmacen: true });
     expect(c.mantenerSesion()).toBe(true);
-    expect(() => { c.elegirMantener(false); c.anotarInicio(1); c.olvidarInicio(); c.anotarSesionVencida(30); }).not.toThrow();
+    expect(() => { c.elegirMantener(false); c.anotarInicio(1); c.olvidarInicio(); c.anotarSesionVencida(30); c.olvidarSesion(); }).not.toThrow();
     expect(c.mantenerSesion()).toBe(false);   // vale para esta página, aunque no se pueda recordar
     expect(c.inicioGuardado()).toBeNull();
     expect(c.tomarAvisoVencida()).toBeNull();

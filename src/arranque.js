@@ -29,7 +29,7 @@ import {
   configurado, mantenerSesion, elegirMantener, inicioGuardado, anotarInicio, olvidarInicio, anotarSesionVencida,
   tomarAvisoVencida,
 } from './datos/cliente.js';
-import { sesionActual, entrar, alSalir, salir, miMembresia } from './datos/sesion.js';
+import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
 import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga } from './datos/memoria.js';
@@ -345,11 +345,12 @@ el('accReintentar').addEventListener('click', async () => {
 });
 
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
-// Antes de salir se manda la actividad pendiente (S20): después ya no hay sesión con que registrarla.
+// Antes de salir se manda la actividad pendiente (S20) y los errores (S48): después ya no hay sesión con que
+// registrarlos. Sin red no se espera, y la sesión se borra de este navegador aunque Auth no conteste (datos/sesion.js).
 const salirYRecargar = async () => {
   dejarDeEscuchar();   // S47: sin cambios en vivo después de salir
   olvidarInicio();     // S82: la próxima sesión cuenta sus días desde que se entre
-  try { await prepararSalida(); await vaciarErrores(); await borrarCopia(); await salir(); } finally { location.reload(); }
+  try { await mandarPendiente([prepararSalida, vaciarErrores]); await borrarCopia(); await salir(); } finally { location.reload(); }
 };
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
 el('accSalirCarga').addEventListener('click', salirYRecargar);
