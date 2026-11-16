@@ -41,6 +41,15 @@ insert into public.propuestas (id, nombre, estado, brief, seleccion) overriding 
   (990055, 'Otra propuesta 54', 'borrador', '{}', '["prueba54:p3"]');
 insert into public.campanas (id, nombre, origen) values ('prueba54:camp', 'Campaña 54', 'radar');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba54:%' and m.email like 'prueba54.%' and m.user_id is not null;
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, m.user_id from public.propuestas p cross join public.miembros m
+   where p.id in (990054, 990055) and m.email like 'prueba54.%' and m.user_id is not null;
+
 -- =======================================================================================
 -- 1. Estructura
 -- =======================================================================================

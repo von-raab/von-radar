@@ -36,6 +36,15 @@ insert into public.piezas (persona_id, campana_id, red, tipo, fecha, link, impre
    2000, 1500, 0.05, 30000, '{"origen": "radar", "id_red": "5757"}'),
   ('prueba57:p1', 'prueba57:otra', 'INSTA', 'reel', '2026-10-11', 'https://www.instagram.com/reel/OTRA57/', 9, 9, 0.9, 9, '{"origen": "radar"}');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba57:%' and m.email like 'prueba57.%' and m.user_id is not null;
+insert into public.responsables (propuesta_id, user_id)
+  select p.id, m.user_id from public.propuestas p cross join public.miembros m
+   where p.id in (990057) and m.email like 'prueba57.%' and m.user_id is not null;
+
 -- =======================================================================================
 -- 1. Estructura y permisos
 -- =======================================================================================

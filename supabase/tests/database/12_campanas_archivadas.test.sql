@@ -18,6 +18,12 @@ insert into public.miembros (email, rol) values ('prueba68.a@vonraab.com', 'equi
 insert into public.campanas (id, nombre, origen, desde, hasta) values
   ('prueba68:camp', 'Campaña 68', 'radar', '2026-10-01', '2026-10-30');
 
+-- S81: un miembro equipo ve y edita solo donde es responsable (quién ve qué: 16_responsables.test.sql). Acá se
+-- prueba otra cosa, así que el equipo de esta prueba queda a cargo de sus campañas y propuestas.
+insert into public.responsables (campana_id, user_id)
+  select c.id, m.user_id from public.campanas c cross join public.miembros m
+   where c.id like 'prueba68:%' and m.email like 'prueba68.%' and m.user_id is not null;
+
 -- =======================================================================================
 -- 1. Estructura
 -- =======================================================================================
