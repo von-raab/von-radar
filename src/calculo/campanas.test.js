@@ -42,6 +42,11 @@ describe('campanasDe', () => {
     campanasDe(L, 'u1');
     expect(L).toEqual(copia);
   });
+  test('S81: con las que tiene a cargo, entran también las que no creó', () => {
+    expect(campanasDe(L, 'u1', new Set(['b', 'x'])).map(c => c.id)).toEqual(['c', 'b', 'a']);
+    expect(campanasDe(L, 'u3', new Set(['d'])).map(c => c.id)).toEqual(['d']);
+    expect(campanasDe(L, null, new Set(['d']))).toEqual([]);
+  });
   test('S68: una archivada no está entre "Tus campañas"', () => {
     const conArch = [...L, { id: 'e', created_by: 'u1', updated_at: '2026-10-10T10:00:00Z', archivada_en: '2026-10-11T10:00:00Z' }];
     expect(campanasDe(conArch, 'u1').map(c => c.id)).toEqual(['c', 'a']);
