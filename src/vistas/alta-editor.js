@@ -16,7 +16,7 @@ import { sfx } from '../ui/sonido.js';
 import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
-import { normU0, tramoDe, TIER } from '../calculo/personas.js';
+import { normU0, tramoDe, TIER, personaDeCuenta } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
   personasCambiaron, esAdmin } from '../estado.js';
@@ -286,7 +286,10 @@ const redesDelEditor = (p, lista) => {
       if (!esAdmin() || !u || u === fila.dataset.antes) continue;   // corregir el usuario: solo admin
       if (enForm.has(red + '|' + norm)) return { error: `<i>${esc(u)}</i> está dos veces en ${esc(RED[red] || red)}.` };
       enForm.add(red + '|' + norm);
-      cambios.push({ red, normAntes: normU0(fila.dataset.antes), usuario: u, usuario_norm: norm, link: link(red, u) });
+      // en un creador fundido la cuenta puede ser de otra fila de personas que la base (revisión 2026-11-16, #3)
+      const normAntes = normU0(fila.dataset.antes);
+      const persona_id = personaDeCuenta(p, p.cuentas.find(c => c.red === red && normU0(c.u) === normAntes));
+      cambios.push({ red, normAntes, usuario: u, usuario_norm: norm, link: link(red, u), persona_id });
     } else {
       if (!u) continue;
       if (enForm.has(red + '|' + norm) || p.cuentas.some(c => c.red === red && normU0(c.u) === norm))

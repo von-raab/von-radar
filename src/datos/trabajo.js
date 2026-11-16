@@ -130,11 +130,12 @@ export const guardarAudiencia = async (personaId, red, datos) => alDia('cuentas'
 /**
  * Lo que el editor de B cambia en `cuentas`: agrega las redes nuevas (sin seguidores ni cifras: eso lo trae el
  * importador) y, solo un admin, corrige el usuario de una red que ya tiene (se busca por red y usuario
- * normalizado de antes). `usuario_norm` no se manda: lo calcula la base (trigger `cuentas_normalizar`), que
+ * normalizado de antes, en la fila de personas de esa cuenta: en un creador fundido puede no ser `personaId`,
+ * revisión 2026-11-16 #3). `usuario_norm` no se manda: lo calcula la base (trigger `cuentas_normalizar`), que
  * además guarda el usuario anterior como alias para el importador. La RLS rechaza que un `equipo` cambie el
  * usuario aunque lo intente. Primero las correcciones, después las altas; si una falla, lanza y lo anterior queda.
  * @param {string} personaId
- * @param {{cambios?: {red: string, normAntes: string, usuario: string, link: string | null}[],
+ * @param {{cambios?: {red: string, normAntes: string, usuario: string, link: string | null, persona_id?: string}[],
  *   nuevas?: {red: string, usuario: string, link: string | null}[]}} redes
  * @returns {Promise<number>} cuántas cuentas tocó
  */
@@ -142,7 +143,7 @@ export const guardarCuentas = async (personaId, { cambios = [], nuevas = [] }) =
   for (const c of cambios)
     alDia('cuentas', alMenosUna(await pedir(supabase.from('cuentas')
       .update({ usuario: c.usuario, link: c.link })
-      .eq('persona_id', personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select(COLUMNAS_CARGA.cuentas))));
+      .eq('persona_id', c.persona_id || personaId).eq('red', c.red).eq('usuario_norm', c.normAntes).select(COLUMNAS_CARGA.cuentas))));
   if (nuevas.length)
     alDia('cuentas', await pedir(supabase.from('cuentas').insert(nuevas.map(c => ({
       persona_id: personaId, red: c.red, usuario: c.usuario, link: c.link }))).select(COLUMNAS_CARGA.cuentas)));

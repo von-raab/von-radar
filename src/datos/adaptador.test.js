@@ -4,7 +4,7 @@
 import { describe, test, expect } from 'vitest';
 import { crearFixture } from '../../importador/fixtures/sintetico.js';
 import { mapear } from '../../importador/mapeo.js';
-import { agruparPersonas } from '../calculo/personas.js';
+import { agruparPersonas, personaDeCuenta } from '../calculo/personas.js';
 import { campanaDeFila, adaptar } from './adaptador.js';
 
 // Lo que la base no distingue: null y "no está" son lo mismo, y hist/top_posts vacíos también.
@@ -15,6 +15,7 @@ const normal = v => {
     for (const [k, x] of Object.entries(v)) {
       if (x === null || x === undefined) continue;
       if (k === 'cid') continue;   // el id de la campaña en `hist`: el JSON no lo traía
+      if (k === 'persona_id') continue;   // la fila de cada cuenta (revisión 2026-11-16, #3): el JSON no lo traía
       if ((k === 'hist' || k === 'top_posts') && Array.isArray(x) && !x.length) continue;
       o[k] = normal(x);
     }
@@ -248,5 +249,33 @@ describe('campanaDeFila', () => {
   });
   test('sin archivar ni versión: null y 1', () => {
     expect(campanaDeFila({ id: 'x', nombre: 'X', tipo: 'campana', extra: {} })).toMatchObject({ archivada_en: null, version: 1 });
+  });
+});
+
+// Revisión de código 2026-11-16, #3: la audiencia manual y la corrección del usuario de la red que no es de la plantilla
+// base de un creador fundido fallaban con "La base no te dejó guardar" (se buscaba la cuenta con el id de la base) y el
+// análisis que ya existía para esa cuenta no se veía. Cada cuenta trae su `persona_id`.
+describe('creador fundido: cada cuenta sabe de qué fila de personas es', () => {
+  const persona = (id, usuario, seg) => ({ id, usuario, nombre: null, tramo: null, seg, er: null, comuna: null, nicho: null,
+    origen: 'import', extra: {} });
+  const cuenta = (persona_id, red, seg, audiencia_manual = {}) => ({ persona_id, red, usuario: 'ana_fundida', link: null,
+    seg, er: null, tramo: null, audiencia: {}, audiencia_manual, extra: {} });
+  const filas = {
+    personas: [persona('m1', 'ana_fundida', 150000), persona('m2', 'Ana_Fundida', 900000)],
+    cuentas: [cuenta('m1', 'INSTA', 150000, { mujeres: '60' }), cuenta('m2', 'TIK_TOK', 900000)],
+    contactos: [], campanas: [], campana_creadores: [], piezas: [], despachos: [], config_equipo: [],
+  };
+  test('cuentaDe conserva la persona_id de la fila', () => {
+    const { personas } = adaptar(filas);
+    expect(personas.map(p => p.cuentas.map(c => c.persona_id))).toEqual([['m1'], ['m2']]);
+  });
+  test('ya fundido, el análisis de la cuenta de Instagram se busca y se guarda en la fila m1, donde está', () => {
+    const { personas, trabajo } = adaptar(filas);
+    const [p] = agruparPersonas(personas);
+    expect(p.id).toBe('m2');
+    const ig = p.cuentas.find(c => c.red === 'INSTA');
+    const clave = personaDeCuenta(p, ig) + '|' + ig.red;
+    expect(clave).toBe('m1|INSTA');
+    expect(trabajo.aud[clave]).toEqual({ mujeres: '60' });
   });
 });

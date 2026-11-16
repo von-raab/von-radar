@@ -82,6 +82,22 @@ describe('cada guardado deja al día filasActuales()', () => {
     expect(filasActuales().cuentas.map(c => c.id)).toEqual([1, 2]);
   });
 
+  // Revisión de código 2026-11-16, #3: en un creador fundido la cuenta que se corrige puede ser de otra fila de personas
+  // que la base: el UPDATE va con la persona_id de esa cuenta (antes iba con la de la base, cambiaba 0 filas y
+  // alMenosUna decía "La base no te dejó guardar").
+  it('redes de un fundido: cada corrección va a la fila de su cuenta; las nuevas, a la persona', async () => {
+    contesta([cuenta(5, 'm1', { usuario: 'ana_nueva' })], [cuenta(6, 'm2', { red: 'TIK_TOK' })], [cuenta(7, 'm2', { red: 'YOUTUBE' })]);
+    const n = await guardarCuentas('m2', {
+      cambios: [{ red: 'INSTA', normAntes: 'ana', usuario: 'ana_nueva', link: null, persona_id: 'm1' },
+        { red: 'TIK_TOK', normAntes: 'ana', usuario: 'ana_tk', link: null }],
+      nuevas: [{ red: 'YOUTUBE', usuario: 'ana_yt', link: null }] });
+    expect(n).toBe(3);
+    const eqPersona = q => q.pasos.find(([k, a]) => k === 'eq' && a[0] === 'persona_id')?.[1][1];
+    expect(red.llamadas.slice(0, 2).map(eqPersona)).toEqual(['m1', 'm2']);
+    expect(red.llamadas[2].pasos.find(([k]) => k === 'insert')[1][0]).toEqual([
+      { persona_id: 'm2', red: 'YOUTUBE', usuario: 'ana_yt', link: null }]);
+  });
+
   it('un alta: la persona, sus cuentas y su contacto entran a las filas (y el rearmado la tiene)', async () => {
     contesta([persona('m1', { origen: 'manual' })], [cuenta(9, 'm1')], [{ persona_id: 'm1', telefono: 'S62-tel', extra: {} }]);
     const n = await guardarAltas([{ persona: { id: 'm1' }, cuentas: [{ persona_id: 'm1' }], contacto: { persona_id: 'm1' } }]);
