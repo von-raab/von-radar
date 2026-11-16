@@ -7,7 +7,8 @@
 //   renueva solo).
 // - Se reconecta solo tras un corte (error del canal, tiempo agotado o cierre que no pedimos), con espera creciente
 //   de 1 s a 30 s, y al volver la red. Cuando vuelve a quedar suscrito después de un corte avisa con `alVolver`,
-//   para releer lo que pudo cambiar mientras tanto.
+//   para releer lo que pudo cambiar mientras tanto. Bug #17: también la primera vez (`{primera: true}`): lo que
+//   cambió entre la lectura de la carga y la suscripción no llega por el canal.
 // - `dejarDeEscuchar` cierra el canal (al salir, o al pasar a A) y no deja nada programado.
 import { supabase } from './cliente.js';
 import { leerTablas, COLUMNAS_CARGA } from './cargar.js';
@@ -25,7 +26,7 @@ let reloj = null;
 let activo = false;
 let suscritoAntes = false;
 let estado = 'cerrado';   // 'conectando' | 'suscrito' | 'cortado' | 'cerrado'
-/** @type {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver: () => void}} */
+/** @type {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver: (o: {primera: boolean}) => void}} */
 let oyentes = { alCambio: () => {}, alVolver: () => {} };
 
 const quitarCanal = () => {
@@ -62,8 +63,9 @@ const abrirCanal = () => {
     if (status === 'SUBSCRIBED') {
       estado = 'suscrito';
       espera = ESPERA_MIN;
-      if (suscritoAntes) oyentes.alVolver();
+      const primera = !suscritoAntes;
       suscritoAntes = true;
+      oyentes.alVolver({ primera });
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
       reintentar();
     }
@@ -78,8 +80,9 @@ const alVolverRed = () => {
 };
 
 /**
- * Empieza a escuchar los cambios (si ya escuchaba, solo cambia a quién avisa).
- * @param {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver?: () => void}} o
+ * Empieza a escuchar los cambios (si ya escuchaba, solo cambia a quién avisa). `alVolver` corre cada vez que queda
+ * suscrito: la primera y al volver tras un corte.
+ * @param {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver?: (o: {primera: boolean}) => void}} o
  */
 export const escucharCambios = ({ alCambio, alVolver = () => {} }) => {
   oyentes = { alCambio, alVolver };
@@ -104,7 +107,7 @@ export const dejarDeEscuchar = () => {
 /** Cómo está la suscripción (lo usan los E2E): 'cerrado', 'conectando', 'suscrito' o 'cortado'. */
 export const estadoVivo = () => estado;
 
-/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas, responsables), tras un corte. */
+/** Relee las tablas de la carga que escucha esto (campanas, campana_creadores, propuestas, responsables), al quedar suscrito. */
 export const releerTablasVivo = () => leerTablas(TABLAS_VIVO.filter(t => t !== 'campana_pasos'));
 
 /**

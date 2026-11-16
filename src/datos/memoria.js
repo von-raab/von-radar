@@ -1,7 +1,7 @@
 // Dónde quedan los datos ya cargados (S18) hasta que estado.js los toma. arranque.js los deja acá con
 // fijarDatos() y recién después importa el Radar (main.js → estado.js), que los lee con datosCargados()
 // al armar D, M, B y P. Este módulo no importa supabase-js ni nada de la página.
-import { fundirFilas } from '../calculo/vivo.js';
+import { fundirFilas, aplicarCambio } from '../calculo/vivo.js';
 
 /** @type {{meta: any, personas: any[], trabajo?: any, config?: any} | null} */
 let DATOS = null;
@@ -57,19 +57,23 @@ export const filasActuales = () => FILAS;
 // también la copia local al día; así datos/ no importa nada de las vistas.
 // Si mientras tanto corre una carga completa (la real después de la copia, la relectura al volver), lo que se guarde
 // se anota también en su diario y se vuelve a aplicar sobre las filas que traiga: pudo leer esa tabla antes.
+// Bug #17: lo mismo con lo que llega en vivo (anotarCambio) y con lo que relee vivo (releerComoCarga).
 /** @type {() => unknown} */
 let alCambiarFilas = () => {};
 /** @param {() => unknown} f */
 export const avisoFilas = f => { alCambiarFilas = f; };
-/** @type {Set<[string, any[], string[] | undefined][]>} */
+/** Cada entrada de un diario: la tabla y cómo se vuelve a aplicar sobre sus filas. @typedef {[string, (l: any[]) => any[]]} Entrada */
+/** @type {Set<Entrada[]>} */
 const DIARIOS = new Set();
+/** @param {string} tabla @param {(l: any[]) => any[]} aplicar */
+const alDiario = (tabla, aplicar) => DIARIOS.forEach(d => d.push([tabla, aplicar]));
 /**
  * Junta en memoria las filas que devolvió un guardado propio.
  * @param {string} tabla @param {any[]} filas @param {string[]} [claves] las columnas de la clave (por defecto `id`)
  */
 export const anotarFilas = (tabla, filas, claves) => {
   if (!filas?.length) return;
-  DIARIOS.forEach(d => d.push([tabla, filas, claves]));
+  alDiario(tabla, l => fundirFilas(l, filas, claves, { noRetroceder: true }));
   if (!FILAS) return;
   FILAS[tabla] = fundirFilas(FILAS[tabla], filas, claves);
   try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
@@ -82,25 +86,49 @@ export const anotarFilas = (tabla, filas, claves) => {
 export const quitarFilas = (tabla, ids) => {
   if (!ids?.length) return;
   const fuera = new Set(ids.map(String));
-  DIARIOS.forEach(d => d.push([tabla, [], undefined, fuera]));
+  const sin = l => l.filter(f => !fuera.has(String(f?.id)));
+  alDiario(tabla, sin);
   if (!FILAS || !Array.isArray(FILAS[tabla])) return;
-  FILAS[tabla] = FILAS[tabla].filter(f => !fuera.has(String(f?.id)));
+  FILAS[tabla] = sin(FILAS[tabla]);
   try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
 };
-/** Empieza una carga completa. @returns {[string, any[], string[] | undefined][]} su diario */
-export const empezarCarga = () => { const d = []; DIARIOS.add(d); return d; };
 /**
- * Termina la carga: lo propio guardado mientras corría vuelve a aplicarse sobre las filas que trajo (solo en las
- * tablas que trae y sin volver atrás una versión más nueva). Devuelve las mismas filas.
- * @template {Record<string, any[]>} F @param {[string, any[], string[] | undefined][]} diario @param {F} filas @returns {F}
+ * Bug #17: un cambio que llegó en vivo (vistas/vivo.js ya lo aplicó a las filas en memoria) se anota en el diario de
+ * las cargas que corren: la carga pudo leer esa tabla antes y, si no, lo pisaría al terminar. Se vuelve a aplicar
+ * en orden y sin volver atrás una versión más nueva que ya traiga la carga.
+ * @param {import('../calculo/vivo.js').Cambio} cambio @param {string[]} [columnas] las que lee la carga
+ */
+export const anotarCambio = (cambio, columnas) =>
+  alDiario(cambio.tabla, l => aplicarCambio(l, cambio, columnas, { noRetroceder: true }));
+/** Empieza una carga completa. @returns {Entrada[]} su diario */
+export const empezarCarga = () => { /** @type {Entrada[]} */ const d = []; DIARIOS.add(d); return d; };
+/**
+ * Termina la carga: lo propio guardado y lo que llegó en vivo mientras corría vuelve a aplicarse sobre las filas que
+ * trajo (solo en las tablas que trae y sin volver atrás una versión más nueva). Devuelve las mismas filas.
+ * @template {Record<string, any[]>} F @param {Entrada[]} diario @param {F} filas @returns {F}
  */
 export const terminarCarga = (diario, filas) => {
   DIARIOS.delete(diario);
-  for (const [tabla, nuevas, claves, fuera] of /** @type {any[]} */ (diario)) {
-    if (!Array.isArray(filas[tabla])) continue;
-    /** @type {any} */ (filas)[tabla] = fuera
-      ? filas[tabla].filter(f => !fuera.has(String(f?.id)))
-      : fundirFilas(filas[tabla], nuevas, claves, { noRetroceder: true });
+  for (const [tabla, aplicar] of diario) {
+    if (Array.isArray(filas[tabla])) /** @type {any} */ (filas)[tabla] = aplicar(filas[tabla]);
   }
   return filas;
+};
+/**
+ * Bug #17: relee algunas tablas (vivo, al quedar suscrito o al volver tras un corte) como una carga más: lo propio y
+ * lo que llega en vivo mientras tanto vuelve a aplicarse sobre lo releído. Y si corre otra carga (la real, después de
+ * la copia local), lo releído reemplaza esas tablas en lo que ella traiga, en el lugar en que empezó la relectura: lo
+ * que llegue después se vuelve a aplicar encima. Si `leer` falla, lanza y las otras cargas quedan como estaban.
+ * @param {string[]} tablas @param {() => Promise<Record<string, any[]>>} leer
+ * @returns {Promise<Record<string, any[]>>}
+ */
+export const releerComoCarga = async (tablas, leer) => {
+  /** @type {Record<string, any[]> | null} */
+  let releidas = null;
+  tablas.forEach(t => alDiario(t, l => releidas?.[t] ?? l));
+  const diario = empezarCarga();
+  try {
+    releidas = terminarCarga(diario, await leer());
+    return releidas;
+  } finally { terminarCarga(diario, {}); }
 };

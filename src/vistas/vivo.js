@@ -14,7 +14,7 @@
 import { esB } from '../ui/version.js';
 import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
-import { filasActuales, avisoFilas } from '../datos/memoria.js';
+import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
 import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
@@ -22,7 +22,7 @@ import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
-  autorDe, campanaDe, fundirFilas, traeAlgoNuevo } from '../calculo/vivo.js';
+  autorDe, campanaDe, traeAlgoNuevo, mismasFilas, TABLAS_VIVO } from '../calculo/vivo.js';
 import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
@@ -139,6 +139,22 @@ const procesarLote = async () => {
   else if (!hayPisada && textos.length) mostrarAviso(resumirAvisos(textos), false);
 };
 
+/* ---------- releer (bug #17) ----------
+   Al quedar suscrito (la primera vez y al volver tras un corte) se releen las tablas en vivo: lo que cambió entre la
+   lectura de la carga y la suscripción no llega por el canal. Se relee como una carga más (datos/memoria.js,
+   releerComoCarga: lo propio y lo que llega en vivo mientras tanto no se pierde, y si la carga real termina después,
+   no lo pisa) y se deja en las filas que haya al terminar, que pueden ser otras si mientras tanto terminó la carga
+   real. Devuelve si trajo algo distinto de lo que había. Lanza si falla. */
+const TABLAS_RELEER = TABLAS_VIVO.filter(t => t !== 'campana_pasos');
+const releerVivo = async () => {
+  const releidas = await releerComoCarga(TABLAS_RELEER, releerTablasVivo);
+  const filas = filasActuales();
+  if (!filas) return false;
+  const distinto = Object.keys(releidas).some(t => !mismasFilas(filas[t], releidas[t]));
+  Object.assign(filas, releidas);
+  return distinto;
+};
+
 /* ---------- S81: responsables ----------
    Cuando a esta persona la asignan a una campaña o propuesta que no veía, ese recurso y lo que cuelga no están en
    memoria (la RLS no se los daba): se releen las tablas en vivo y las piezas de esa campaña, y se avisa "Te
@@ -157,15 +173,17 @@ const alCambioResponsables = async cambio => {
     ? (filas.responsables || []).find(f => String(f.id) === String(cambio.vieja?.id)) : cambio.nueva;
   const recurso = recursoDe(fila);
   const antes = nombreRecurso(recurso);     // antes de releer: si la quitaron, después ya no está
-  filas.responsables = aplicarCambio(filas.responsables, cambio, columnasDeSelect(COLUMNAS_CARGA.responsables));
+  const columnas = columnasDeSelect(COLUMNAS_CARGA.responsables);
+  filas.responsables = aplicarCambio(filas.responsables, cambio, columnas);
+  anotarCambio(cambio, columnas);   // bug #17: si corre la carga real, que no lo pise
   if (efecto === 'nada') return;
   if (efecto === 'propio') { guardarCopiaPronto(); return; }
   const meToca = efecto === 'asignado' || efecto === 'quitado';
   if (meToca) {
     try {
-      Object.assign(filas, await releerTablasVivo());
-      if (efecto === 'asignado' && recurso?.tipo === 'campana')
-        filas.piezas = fundirFilas(filas.piezas, await leerPiezasDe(String(recurso.id)));
+      await releerVivo();
+      // las piezas de la campaña, juntas con las de memoria (y con las de una carga que esté corriendo)
+      if (efecto === 'asignado' && recurso?.tipo === 'campana') anotarFilas('piezas', await leerPiezasDe(String(recurso.id)));
     } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
     if (!escuchando) return;
     cargarPasos();
@@ -195,6 +213,7 @@ const alCambio = cambio => {
   const deOtraPestana = !ajeno && traeAlgoNuevo(cambio, filas[cambio.tabla], columnas);
   const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
   filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnas);
+  anotarCambio(cambio, columnas);   // bug #17: si corre una carga completa (pudo leer la tabla antes), que no lo pise
   if (ajeno || deOtraPestana) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
@@ -209,14 +228,14 @@ const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => 
   if (HISTORIAL.length > 50) HISTORIAL.shift();
 };
 
-// Después de un corte: lo que cambió mientras tanto se relee entero (sin aviso).
+// Al quedar suscrito (la primera vez o después de un corte): lo que cambió mientras tanto se relee entero (sin
+// aviso) y, si trajo algo, se rearma (bug #17).
 const alVolver = async () => {
-  const filas = filasActuales();
-  if (!filas || !escuchando) return;
+  if (!filasActuales() || !escuchando) return;
   try {
-    Object.assign(filas, await releerTablasVivo());
-    await rearmar(true);
-    guardarCopiaPronto();
+    const distinto = await releerVivo();
+    if (!escuchando) return;
+    if (distinto) { await rearmar(true); guardarCopiaPronto(); }
   } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
   cargarPasos();
 };

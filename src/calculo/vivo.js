@@ -103,17 +103,21 @@ export const traeAlgoNuevo = (cambio, filas, columnas) => {
 /**
  * La lista de filas con el cambio aplicado (una lista nueva; la que recibe no cambia). INSERT y UPDATE reemplazan
  * la fila con la misma clave o la agregan al final; DELETE la saca. Con `columnas`, deja solo esas (las que lee la
- * carga), para que la fila tenga la misma forma que las demás.
+ * carga), para que la fila tenga la misma forma que las demás. Con `noRetroceder` (bug #17: el cambio vuelve a
+ * aplicarse sobre una carga que pudo leer la fila después), no reemplaza una fila con una `version` más nueva.
  * @param {any[] | undefined} lista @param {Cambio} cambio @param {string[]} [columnas]
+ * @param {{noRetroceder?: boolean}} [opciones]
  * @returns {any[]}
  */
-export const aplicarCambio = (lista, cambio, columnas) => {
+export const aplicarCambio = (lista, cambio, columnas, { noRetroceder = false } = {}) => {
   const base = Array.isArray(lista) ? lista : [];
   const k = claveDe(cambio.tabla, filaDe(cambio));
   if (cambio.tipo === 'DELETE') return base.filter(f => claveDe(cambio.tabla, f) !== k);
   const fila = proyectar(cambio.nueva, columnas);
   const i = base.findIndex(f => claveDe(cambio.tabla, f) === k);
   if (i < 0) return [...base, fila];
+  if (noRetroceder && fila.version != null && base[i].version != null && Number(base[i].version) > Number(fila.version))
+    return [...base];
   const out = [...base];
   out[i] = fila;
   return out;
@@ -140,6 +144,14 @@ export const fundirFilas = (lista, nuevas, claves = ['id'], { noRetroceder = fal
   }
   return out;
 };
+
+/**
+ * Si dos listas de filas tienen lo mismo (en el mismo orden; las llaves de un objeto, en cualquiera). Bug #17: la
+ * relectura al quedar suscrito solo rearma si trae algo distinto de lo que hay en memoria.
+ * @param {any[] | undefined} a @param {any[] | undefined} b
+ * @returns {boolean}
+ */
+export const mismasFilas = (a, b) => Array.isArray(a) && Array.isArray(b) && comoTexto(a) === comoTexto(b);
 
 /** El id de la campaña a la que toca el cambio, o null. @param {Cambio} c @returns {string | null} */
 export const campanaDe = c => {
