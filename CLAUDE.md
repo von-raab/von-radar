@@ -39,8 +39,8 @@ todas ahí:
 | `src/calculo/` | **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro. `permisos.js` (S79: qué ve cada rol en B, ver "Vistas por rol"), `personas.js` (`agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`; `personaDeCuenta`: la fila de `personas` de una cuenta, que en un creador fundido no es la de la base), `engagement.js` (`erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`), `estadistica.js` (`logStats`, que ignora lo que no es finito, `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`, `porSeguidor`: una cifra por pieza sobre los seguidores de su cuenta, sin las de 0 seguidores), `scouting.js` (`seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`), `trabajo.js` (S19: leer el archivo de "Exportar mis datos", la regla `radar_er_v2` y el plan de "Importar mis datos" sin duplicados), `campanas.js` (S31: `estadoPropio` y `campanasDe`, para "Tus campañas"), `alertas.js` (S32: `alertasDe`, `resumenAlertas`, `diasEntre`, `enDias`, `estaCerrada`, `DIAS_AVISO`; "hoy" llega por parámetro, de `hoyISO`), `calendario.js` (S32: `diasDelMes`, `filasCalendario`, `mesDe`, `mesMas`, `nombreMes`), `seguimiento.js` (S38: `estadoDe`, `cifrasCampana`, `piezasTxt`, `pasosIniciales`: el estado de cada creador y las cifras de la campaña tipo Lefty; `piezasDelReporte`: las piezas del "Reporte de campaña" de Reportes, las de esa campaña y las sin campaña de su período, nunca las de otra), `actividad.js` (S20: `resumirActividad`, `rangoPeriodo`, `PERIODOS`), `eficiencia.js` (S33: `semanasDe`, `usoPorPersona`, `resumirCargas`, `fmtDuracion`, `METRICAS`), `proyeccion.js` (`proyectar`, `alcanceEsperado`, `segFactor`; desde S36 acepta `redes[]`), `formulas.js` (`FORMULAS`, `evaluar`), `rut.js` (`rutValido`), `brief.js` (S36: `PLATAFORMAS`, `FORMATOS`, `validarFechas`, `normKeyword`, `agregarKeyword`, `keywordsUsadas`, `extraBrief`: el brief de Crear campaña en B), `handles.js` (S37: `parsearHandles`, `handleDeUrl`, `buscarHandle`, `resolverHandles`: pegar una lista de cuentas en B; desde S67, `esLinkCorto`: un link corto de TikTok —`vm.`/`vt.tiktok.com`, `/t/`— no trae el usuario, queda en `cortos` y la vista lo dice sin ofrecer el alta; desde la revisión del 2026-11-16, un usuario puede empezar con `_` —también en `links.js`— y un link que no es de un perfil queda en `sinPerfil`, sin handle: una URL nunca termina como usuario de un alta), `invitados.js` (S37: los filtros de "A quién invitamos" en B, `pasaFiltrosB`, y lo que va a `campana_creadores.extra`, `extraInvitado`), `exportar-reporte.js` (S39: `filasSheet`, `columnasSheet`, `laminas`, `celda`, `nombreArchivo`: un reporte leído como datos, vuelto filas de .xlsx y láminas de .pptx) `links.js` (S56: `reconocerLink`, `partirLinks`, `limpiarLink`: red, tipo, usuario, id y link sin tracking de Instagram, TikTok, YouTube, X y otros), `piezas.js` (S56: `candidatosPieza`, `numeroCifra`, `leerCsv`, `filasImportacion`, `cruzarImportacion`, `derivadas`, `totalesPiezas`, `cifrasConPiezas`, `filaNueva`), `errores.js` (S48: `limpiarMensaje`, `limpiarArchivo`, `armarError`, `crearTope`, `agruparErrores`: sin correos, RUT, teléfonos con separadores (S64), tokens base64url de 43 caracteres (S64), números de 6+ dígitos ni parámetros de URL) y `plantilla.js` (S34: `engPor100`, `engPor1000`, `ultimasPiezas`, `promedioUltimas`, las medidas de la plantilla en B; el rango de cada tramo es `rangoTramo` en `personas.js`). Con tipos JSDoc y `checkJs` (`jsconfig.json`) |
 | `src/ui/` | Helpers compartidos: `formato.js` (`esc`, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`; desde S67 `kf` y `clpk` redondean antes de elegir la unidad y comparten criterio, NaN da "—", y `numCL(s, {decimal: true})` lee un único punto como coma decimal: lo usan los campos de porcentaje de Ajustes en B, que avisan "Fuera de rango" en vez de descartar; `TIPOS_NUM`, `leerNumero(texto, tipo)` y `avisoNumero`: un campo `monto` o `cantidad` lleva punto de miles, uno `fraccion` punto decimal), `campos-num.js` (revisión del 2026-11-16, solo en B: cada `input[data-num]` dice su tipo; `prepararCamposNum` lo deja de texto con teclado numérico —en A sigue `type="number"`—, `leerCampoNum` lo lee y `revisarCampoNum` pone `.numaviso` debajo si no es un número; `montarCamposNum` en `main.js`. **Un campo nuevo de monto o cantidad lleva `data-num` y se lee con `leerCampoNum`**), `fechas.js` (`hoyISO`, `diaMas`, `isoMas`), `store.js` (`store`: todo `localStorage`; desde S20 solo preferencias del aparato), `guardado.js` (S19: el indicador "Guardando… / Guardado / Sin conexión" de la barra, `guardando(promesa, 'qué')`, `guardadosPendientes()` y `conPausa`), `copiar.js` (`copiarBtn`), `modal.js` (`cabeceraModal`), `dom.js` (`$`), `redes.js` (`RED`, `logo`, `usoRed`: el `<use href="#l-…">` con la red escapada, S64; la base solo acepta esas cuatro llaves en `cuentas.red`), `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `cargar.js` (`cargar`), `navegacion.js` (el `irA` de las vistas), `acciones.js` (el despachador de clics por `data-accion`), `version.js` (S30: `VERSION` y `esB()`, la prueba A/B desde el JS), `combobox.js` (S36: `combobox(cont, {id, opciones, libre…})`, el desplegable buscable y accesible, con `filtrarOpciones` y `teclaCombobox` puras y con test; en modo `libre` es el campo de las keywords), `exportar-google.js` (S39: `leerDoc`, `exportarSheets`, `exportarSlides`, `dibujarLaminas`, `botonesGoogle`: los reportes a Google Slides y Sheets como descarga de .pptx y .xlsx; carga con Reportes), `descargar.js` (S46: `descargar`, el `<a download>` a un `blob:`; lo usan Reportes y Creadores), `kal-cara.js` (S46: `KAL_CARA`, la carita del botón de Kal.AI, que se ve al entrar) y `kal.js`, `graficos.js` (`grafico`, `engancharGraficos`, `ejeX`) |
 | `src/estilos/radar.css` | El CSS: tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base que antes ponía el esqueleto del artifact |
-| `src/estilos/b/` | **La versión B de la prueba A/B del diseño** (el rediseño). Solo CSS, todo bajo `:root[data-diseno="b"]`: sin ese atributo no aplica nada. `indice.css` importa un archivo por área (`base.css` con los tokens `--b-*`, la barra lateral y los componentes comunes; `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`) y trae el interruptor "Diseño clásico" de Ajustes (S60; antes, el selector A \| B) |
-| `src/diseno.js` | La prueba A/B: `aplicarDiseno` (pone el atributo y despacha `radar:diseno`, S30), `disenoGuardado` (en `localStorage`, del aparato como el tema; **desde S60 devuelve `'b'` salvo `radar_diseno_clasico === '1'`**, y borra la clave vieja `radar_diseno` del selector A \| B, que ya no cuenta), `elegirDiseno` (guarda y aplica), `montarInterruptorDiseno` (el interruptor "Diseño clásico" de Ajustes, `#cfgClasico`, solo admin, visible en A y en B) y `montarAtajosB` (Despacho, Auditoría y Ajustes a la vista en la barra lateral de B). No importa nada: `arranque.js` lo aplica antes del login |
+| `src/estilos/b/` | **La versión B de la prueba A/B del diseño** (el rediseño). Solo CSS, todo bajo `:root[data-diseno="b"]`: sin ese atributo no aplica nada. `indice.css` importa un archivo por área (`base.css` con los tokens `--b-*`, la barra lateral y los componentes comunes; `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`). El interruptor "Diseño clásico" de Ajustes (S60) se fue el 2026-11-16; el `.interruptor` (role="switch") que queda es el de Ajustes → Seguridad (S76), en `admin.css` |
+| `src/diseno.js` | La prueba A/B: `aplicarDiseno` (pone el atributo y despacha `radar:diseno`, S30), `disenoGuardado` (en `localStorage`, del aparato como el tema; borra siempre la clave vieja `radar_diseno` del selector A \| B). **Desde el 2026-11-16 solo existe B para las personas** (`hayClasico()` = `import.meta.env.MODE === 'test'`, que Vite fija al armar: en `dist/` queda `() => false`): en producción y en `npm run dev`, `disenoGuardado` devuelve `'b'` y borra `radar_diseno_clasico`, y `aplicarDiseno`/`elegirDiseno` no ponen A; solo el build de pruebas abre A con `radar_diseno_clasico === '1'` (S60). `elegirDiseno` (guarda y aplica) la usan solo los E2E: `main.js` la cuelga del puente (`window.__radar.elegirDiseno`) solo en el build de test. `montarAtajosB` (Despacho, Auditoría y Ajustes a la vista en la barra lateral de B) y `montarBarraB`. No importa nada: `arranque.js` lo aplica antes del login. Test: `src/diseno.test.js` (los dos modos; producción con `vi.stubEnv('MODE', 'production')`) |
 | `src/captcha.js` | S71: el widget de Cloudflare Turnstile (`crearCaptcha(contenedor, alCambiar)` → `token`, `estado`, `reiniciar`; el script con `render=explicit`, una vez, tope 20 s). Lo piden con `import()` la pantalla de acceso (`#accCaptcha`, al mostrar `accEntrar`) y "Cambiar mi contraseña" (`#mcCaptcha`), **solo si el build trae `VITE_TURNSTILE_SITE_KEY`**: la condición va escrita `import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import(…) : null` para que sin la clave Vite la vuelva falsa y el archivo ni entre al build. Qué falta y los textos: `calculo/captcha.js` (`captchaActivo`, `faltaCaptcha`, `opcionesCaptcha`, `CAPTCHA_SIN_CARGAR`). El token va en `options.captchaToken` de `signInWithPassword` (`entrar` y `cambiarMiClave`, que siguen verificando la actual así: `updateUser({currentPassword})` solo se revisa si el proyecto tiene "Require current password") y es de un solo uso: se reinicia tras cada intento. Activarlo: `docs/despliegue.md`, paso 6 |
 | *(sin datos en el repo, S23)* | `src/datos/datos.json` se borró: los datos reales viven en Supabase y la fuente del importador, **fuera del repo** (ruta en `IMPORTADOR_ARCHIVO` del `.env`). Los tests usan el fixture sintético `importador/fixtures/sintetico.js`. El job `datos-personales` de la CI (`scripts/chequeo-datos.js`) falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `src/ui/kal.js`, `src/ui/kal/` | `KAL`: las 12 poses de Kal.AI y `cara`. **Desde el 2026-11-16 las poses son archivos aparte** (`ui/kal/<pose>.webp`, con `new URL('./kal/<pose>.webp', import.meta.url)`): Vite los publica en `assets/` con hash (`vercel.json` los deja en caché un año, inmutables; la CSP ya permite `img-src 'self'`) y el navegador los pide recién al abrir Kal.AI; antes eran ~750 KB de base64 en el chunk de Kal.AI, que se volvía a bajar con casi cada deploy. `cara` sigue en base64 en `kal-cara.js` (se ve al entrar). `tutAbrir` (`vistas/kalai.js`) espera solo la pose de su primer cuadro con `poseLista(pose)` (la de "Pregúntame", `piensa`, o la del primer paso del recorrido; nunca falla: con error o pasados 4 s abre igual), así que Kal.AI abre rápido y con esa pose completa; recién ahí `precargarPoses()` pide las otras 11 detrás, sin esperarlas. Cada pose se pide una vez y queda referenciada. Si alguien avanza antes de que llegue la siguiente, aparece un instante tarde (el recuadro no cambia de tamaño): decisión del 2026-11-16. Una pose nueva: su `.webp` en `ui/kal/` y su línea en `KAL` (`src/humo.test.js` revisa que cada una sea un webp válido; `ui/kal.test.js`, la precarga; `vistas/kalai.test.js`, que `tutAbrir` no espere las 12; el E2E de S46, el primer cuadro con las otras retenidas) |
@@ -115,7 +115,10 @@ comentario de sección**, nunca solo por número de línea.
   revisarlo a mano: `npx -p typescript tsc -p src/calculo/jsconfig.json`.
 - Lo que los E2E usan por `enRadar` y vive fuera de `main.js` (`estado.js`, `vistas/`, `calculo/` o `ui/`) se
   importa en `main.js` **con su mismo nombre** (sin `as`): ver "Puente de pruebas". Si `main.js` no lo usa, va
-  además en la línea `void [...]` del final, para que ESLint no lo cuente como sin usar. Cuando hay otra versión
+  además en la línea `void [...]` del final, para que ESLint no lo cuente como sin usar. **Ojo:** el `void` no trae
+  nada del archivo de entrada (lo que importa `arranque.js`, como `diseno.js`): el bundler descarta el `void` y no
+  importa de otro archivo lo que nadie usa. Por eso `elegirDiseno` va colgado del puente
+  (`window.__radar.elegirDiseno = elegirDiseno`, también solo en el build de test). Cuando hay otra versión
   con el mismo nombre (por ejemplo `fitER()` con caché o `proyectar()` que lee la pantalla), la de `calculo/` se
   importa con `as` donde se use, y la que ven los E2E es la que importa o declara `main.js`.
 - Estado compartido (en `src/estado.js`, exportado con su nombre; **no** son globales de `window`): `D` (JSON crudo),
@@ -144,10 +147,13 @@ comentario de sección**, nunca solo por número de línea.
 - **Prueba A/B del diseño:** A es el Radar de siempre y no se toca para la prueba (`docs/PRD-v2-opcion-b.md` §2). B
   vive en `src/estilos/b/`, con cada selector bajo `:root[data-diseno="b"]` y los tokens `--b-*`. Lo que se agregue al
   HTML o al JS se tiene que ver bien en las dos versiones. **B es la versión por defecto desde S60** (decisión P1 del
-  PRD v4): una visita nueva abre B; A ("Diseño clásico") solo con `radar_diseno_clasico = '1'`, que pone el interruptor de
-  Ajustes (solo admin, `data-solo-admin`, visible también en A para volver). El selector A | B de la barra y del menú
-  Más ya no existe. `pruebas/diseno-ab.spec.mjs` revisa el interruptor y que ninguna vista de B se desborde;
-  `pruebas/s60-b-por-defecto.spec.mjs`, que una visita nueva abre B. **Cómo se agrega algo solo para B (desde S30):**
+  PRD v4) **y, desde el 2026-11-16, la única para las personas** (decisión del usuario): lo que se publica abre siempre
+  B y borra `radar_diseno_clasico` (un navegador que había quedado en A vuelve solo); A ("Diseño clásico") existe solo en
+  el build de pruebas, con `radar_diseno_clasico = '1'`, para los E2E de siempre. Ya no hay selector A | B ni el
+  interruptor "Diseño clásico" de Ajustes. El código de A (su CSS y las ramas `esB()`) sigue: borrarlo es otro trabajo.
+  `pruebas/diseno-ab.spec.mjs` revisa que no haya interruptor y que ninguna vista de B se desborde;
+  `pruebas/s60-b-por-defecto.spec.mjs`, que una visita nueva abre B y, contra `dist/` con `vite preview`, que lo
+  publicado abre B aunque el navegador tenga guardado `'1'` (y la borra). **Cómo se agrega algo solo para B (desde S30):**
   - En CSS, bajo `:root[data-diseno="b"]` en el archivo de su área en `src/estilos/b/`. HTML fijo que es solo de B va
     con `hidden` en `index.html` y lo muestra ese CSS (como `#bSecciones`).
   - En JS, con `esB()` de `src/ui/version.js` en la función que **pinta** (`pintarHome`, `render`, `abrir`…), no en el
@@ -157,8 +163,10 @@ comentario de sección**, nunca solo por número de línea.
     DOM una sola vez no cambia al cambiar de versión. `VERSION` ('1.0') es lo que se muestra en la app.
   - Cada slice de la v2 agrega sus E2E en `pruebas/` corriendo en B (`localStorage.radar_diseno_clasico = '0'` antes de
     `abrirRadar`), y los E2E existentes, que corren en A, siguen en verde: desde S60 `abrirRadar` fija
-    `radar_diseno_clasico = '1'` si el test no lo fijó. Para cambiar de versión a mitad de un test, `cambiarDiseno(page, d)`
-    (`radar.mjs`, aprieta por el DOM el interruptor `#cfgClasico`, que está en la página para todos los roles). `pruebas/s30-cimientos-v2.spec.mjs` prueba el cambio A ↔ B.
+    `radar_diseno_clasico = '1'` si el test no lo fijó (la respeta solo el build de pruebas, `dist-test/`, que es el que
+    sirve el webServer; un spec que levanta su propio `vite preview` de `dist/` corre siempre en B). Para cambiar de
+    versión a mitad de un test, `cambiarDiseno(page, d)` (`radar.mjs`, llama a `window.__radar.elegirDiseno`; si ya está
+    en esa versión no hace nada). `pruebas/s30-cimientos-v2.spec.mjs` prueba el cambio A ↔ B.
   - Ojo con `[hidden]`: `radar.css` lo pone en `display:none!important`, así que el CSS de B que muestra HTML fijo
     de B lo pisa también con `!important` (`#hMas[hidden]`, `.preg[hidden]`, como ya hacía `#bSecciones`).
   - **Home en B (S31):** el título "Home" y "Versión 1.0" (`VERSION`), sin flechas de demostración, "Tus campañas"
@@ -364,7 +372,8 @@ comentario de sección**, nunca solo por número de línea.
     (`estadoCodigo`: aal actual/siguiente y el factor verificado; `empezarActivacion`: borra los factores sin verificar
     y `mfa.enroll` con `NOMBRE_FACTOR`; `confirmarCodigo`: `challengeAndVerify`) y lo puro en `calculo/codigo.js`
     (`pasoDeCodigo` → `listo`/`pedir`/`activar`, `limpiarCodigo`, `mensajeDeCodigo`). En A y en B: la pantalla de acceso y
-    **Más → Mi cuenta** (`#bCuenta`, `<dialog id="dCuenta">`, `vistas/mi-cuenta.js`: estado del código, "Activar código"
+    **Código y sesiones** en el menú (hasta el 2026-11-16 "Mi cuenta", el mismo nombre que el botón del menú del equipo;
+    `#bCuenta`, `<dialog id="dCuenta">` titulado igual, `vistas/mi-cuenta.js`: estado del código, "Activar código"
     para cualquiera, "Cerrar mis otras sesiones" = `cerrarOtrasSesiones` de `datos/sesion.js`, `signOut({scope:
     'others'})`). Solo en B y solo admin: **Ajustes → Seguridad** (`#cfgSeguridad`, `vistas/seguridad.js`: interruptor
     `#cfgExigirCodigo` y `#cfgInactividad`, guardan con `configGuardar`), **Quitar código** en Usuarios y **Acciones de
@@ -383,27 +392,34 @@ comentario de sección**, nunca solo por número de línea.
     (las sesiones del globalSetup son aal1); `pruebas/s76-sesiones.spec.mjs` corre con eso y
     `pruebas/s76-segundo-factor-compartida.spec.mjs` la enciende en su propio proyecto (`segundo-factor`, después de
     `config-compartida`, en serie). Los códigos los calcula `scripts/totp.js`; ayudas en `pruebas/codigo.mjs`.
-  - **Vistas por rol (S79, solo en B):** Estadística, Reportes, lo que cuelga de Más (Audiencia, Ajustes con el
-    glosario, Despacho, Auditoría, Eficiencia, las preferencias y la migración) y Equipo (S81) son **solo de admin**. La regla vive en
+  - **Vistas por rol (S79, solo en B):** Estadística, Reportes, lo que cuelga de Más (Ajustes con el glosario,
+    Despacho, Auditoría, Eficiencia, Efectos de sonido, Entrada al abrir y la migración) y Equipo (S81) son **solo de
+    admin**. **Decisiones del usuario del 2026-11-16:** **Audiencia** la abre también el equipo (la ficha le ofrece
+    "Analizar audiencia", ⌘K la trae, Kal.AI responde "¿Cómo veo la audiencia de alguien?" y se le precarga), pero no va
+    en su barra (`BARRA_SOLO_ADMIN`, `enLaBarra`: su barra de seis no cambia, tampoco en el celular); y el equipo elige
+    el **Tema** (`bTema` en `ENTRADAS_DE_SESION`). Los datos de Audiencia ya le llegaban (la carga lee `cuentas` con
+    `audiencia` y `audiencia_manual` para cualquier miembro, y la RLS le deja editar `audiencia_manual`). La regla vive en
     un solo módulo puro, `calculo/permisos.js` (`VISTAS_SOLO_ADMIN`, `ZONAS_SOLO_ADMIN`, `MODULOS_SOLO_ADMIN`,
-    `ENTRADAS_DE_SESION`, `puedeVer(vista, rol)`, `vistaPermitida`, `filtrarVistas`, `modulosPermitidos`,
-    `entradaVisible`, `rotuloMenu`, `preguntaVisible`, `pasosPermitidos`), y `ui/permisos.js` le suma quién entró
-    (`miembroActual()`) y que **en A no aplica** (`ve`, `vistaQueAbre`, `vistasQueVe`, `modulosQueVe`, `preguntaQueVe`,
-    `pasosQueVe`). La usan `irA` (una vista de admin manda al `equipo` al Home), `vistasPaleta` (⌘K), la precarga
-    (`precargarEnReposo(modulosQueVe([...]))`), Kal.AI (el recorrido sin pasos de vistas ajenas; las preguntas con
-    `de: '<vista o zona>'` no se ofrecen y "Llévame ahí" solo si `ve(ir)`) y la ficha (`#fanal` va `hidden`).
-    `marcarPermisos()` (al arrancar, en `main.js`) deja `data-sin-permiso` en `#navAud`/`#navEst`/`#navRep`, en los
-    atajos `[data-ir-b]` y en las entradas del menú, y `body[data-menu-sesion]`; **lo esconde el CSS de B**
-    (`b/base.css`, "S79"), así que al cambiar A ↔ B no hay nada que volver a marcar. `rotularMenu()` (también en
-    `radar:diseno`) llama al botón `#navMas` "Mi cuenta" para el `equipo` en B (con el ícono `.ico-sesion`) y "Más" para
-    el resto. El menú de sesión del `equipo`: `#bTutM`, `#bAyudaM`, `#bManualM` (S79: el manual, un `<a>` solo en B),
-    `#bCuenta`, `#bClave`, `#bSalir`. En el celular su barra es de seis (Clientes baja a la barra; sin la fila de
+    `BARRA_SOLO_ADMIN`, `ENTRADAS_DE_SESION`, `puedeVer(vista, rol)`, `vistaPermitida`, `filtrarVistas`,
+    `modulosPermitidos`, `enLaBarra`, `entradaVisible`, `rotuloMenu`, `preguntaVisible`, `pasosPermitidos`), y
+    `ui/permisos.js` le suma quién entró (`miembroActual()`) y que **en A no aplica** (`ve`, `vistaQueAbre`,
+    `vistasQueVe`, `modulosQueVe`, `preguntaQueVe`, `pasosQueVe`, `nombreMenu`). La usan `irA` (una vista de admin
+    manda al `equipo` al Home), `vistasPaleta` (⌘K), la precarga (`precargarEnReposo(modulosQueVe([...]))`), Kal.AI (el
+    recorrido sin pasos de vistas ajenas; las preguntas con `de: '<vista o zona>'` no se ofrecen y "Llévame ahí" solo si
+    `ve(ir)`; la del tema le dice a cada uno el nombre de su menú con `nombreMenu()`) y la ficha (`#fanal` según
+    `ve('aud')`). `marcarPermisos()` (al arrancar, en `main.js`) deja `data-sin-permiso` en `#navAud`/`#navEst`/`#navRep`
+    (con `enLaBarra`), en los atajos `[data-ir-b]` y en las entradas del menú, y `body[data-menu-sesion]`; **lo esconde
+    el CSS de B** (`b/base.css`, "S79"), así que al cambiar A ↔ B no hay nada que volver a marcar. `rotularMenu()`
+    (también en `radar:diseno`) llama al botón `#navMas` con `nombreMenu()`: "Mi cuenta" para el `equipo` en B (con el
+    ícono `.ico-sesion`) y "Más" para el resto. El menú de sesión del `equipo`: `#bTema`, `#bTutM`, `#bAyudaM`,
+    `#bManualM` (S79: el manual, un `<a>` solo en B), `#bCuenta` ("Código y sesiones"), `#bClave`, `#bSalir`. En el celular su barra es de seis (Clientes baja a la barra; sin la fila de
     "Más"). **Una vista, un atajo o una entrada nueva del menú que sea de admin se agrega en `calculo/permisos.js`**
     (el test `ui/permisos.test.js` falla si `index.html` trae un `data-ir` que no está en la regla); una entrada para
     todos, en `ENTRADAS_DE_SESION`. **Es una regla de pantalla, no de seguridad:** los datos los carga cualquier
-    miembro; lo de admin en la base lo cierra la RLS. **E2E:** un test que en B abre Audiencia, Estadística, Reportes,
-    Ajustes, Despacho, Auditoría, Eficiencia o las preferencias entra con `{ rol: 'admin' }` (`abrirRadar(page)` sin
-    rol es `equipo`; en A no hace falta). `pruebas/s79-vistas-por-rol.spec.mjs`; la precarga, contra `dist/`, en
+    miembro; lo de admin en la base lo cierra la RLS. **E2E:** un test que en B abre Estadística, Reportes, Ajustes,
+    Despacho, Auditoría, Eficiencia, el sonido o la entrada, o que aprieta `#navAud` (Audiencia la abre el equipo, pero
+    desde la ficha o ⌘K: su barra no la trae), entra con `{ rol: 'admin' }` (`abrirRadar(page)` sin rol es `equipo`; en
+    A no hace falta). `pruebas/s79-vistas-por-rol.spec.mjs`; la precarga, contra `dist/`, en
     `s46-cargar-por-vista.spec.mjs`.
   - **Mantener mi sesión iniciada (S82, en A y en B):** la casilla `#accMantener` de la pantalla de acceso (marcada
     por defecto; el aparato la recuerda en `radar_mantener_sesion`, `'0'` = sin mantener). `datos/cliente.js` le pasa a
@@ -450,7 +466,8 @@ Más (Ajustes, Despacho, Auditoría, glosario, exportar/importar), Eficiencia, C
   guarda; si falla, se vuelve a pedir la próxima vez. `vistaCargada(nombre)` lo da sin pedirlo (o `null`): así
   `aplicarDatos` bota los cachés de Audiencia solo si ya se abrió.
 - Con el Home pintado, `precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']))` pide esas en `requestIdleCallback`, de a
-  una (S79: en B, a un `equipo` ninguna: son vistas de admin). Kal.AI y Reportes, nunca solas.
+  una (S79: en B, a un `equipo` solo Audiencia desde el 2026-11-16, que trae consigo el código de Estadística porque lo
+  importa; las otras son vistas de admin). Kal.AI y Reportes, nunca solas.
 - Lo de esas vistas que se usa desde el resto va por `cargarVista(…).then(m => m.algo())`: el "?" (`[data-nfo]`, en
   `main.js` → `abrirNfo`), Kal.AI (`#bTut`, `#bTutM`), Exportar e Importar del menú, y el reporte de una campaña desde
   la lista en A (`campanas.js`). Lo que el Home necesita de ellas se sacó a un módulo propio que sí viene al entrar
@@ -583,7 +600,9 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   vacío, y lo que el test guarde sobrevive a `page.reload()` (lo necesitan los tests de configuración y de
   preferencias). Lo único que fija es `radar_intro_modo = 'nunca'` y, desde S60, `radar_diseno_clasico = '1'` (A), cada uno
   solo si el test no le dio otro valor antes. Un test que abre con `ponerSesion` + `page.goto` sin fijar
-  `radar_diseno_clasico` corre en B, la versión por defecto.
+  `radar_diseno_clasico` corre en B, la versión por defecto. Desde el 2026-11-16 esa clave solo cuenta en el build de
+  pruebas (`dist-test/`): contra `dist/` (los specs que levantan su `vite preview`, como s22, s39.4, s46 y s60) todo
+  corre en B.
 - **Recargar en B (S45):** B abre con la copia local y la carga real llega detrás. Un test en B que recarga para
   leer lo que guardó usa `recargarAlDia(page)` (`radar.mjs`), que espera a que se vaya el aviso "actualizando…".
 - **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S12):
@@ -617,7 +636,9 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   errores al recorrer las 8 vistas. La CI (`.github/workflows/ci.yml`) corre lo mismo en cada PR y en `main`, y
   tiene que quedar en verde para mergear.
 - **Plan vigente:** `docs/PRD-v4-entrega.md` (S60–S74, la entrega a la agencia: bugs de la auditoría, seguridad,
-  operación y documentación; §6 y §7: S76–S82). **Estado (2026-11-16):** S76–S82 y los arreglos están en la rama
+  operación y documentación; §6 y §7: S76–S82). **Decisiones del usuario del 2026-11-16, ya en `integracion-v4`:**
+  solo B para las personas (sin interruptor "Diseño clásico"; A solo en el build de pruebas), Audiencia y Tema para el
+  equipo, y la entrada "Mi cuenta" de S76 renombrada "Código y sesiones" (notas de S60 y S79). **Estado (2026-11-16):** S76–S82 y los arreglos están en la rama
   `integracion-v4`, que **todavía no está en `main` ni en producción** (GitHub Actions en pausa: sin CI no se mergea).
   El día que vuelva Actions se lleva a producción **siguiendo `docs/salida-v4.md`** paso a paso (respaldo, las 10
   migraciones, `admin-usuarios`, merge commit a mano, correo de Auth, prueba de humo, códigos y vuelta atrás a la

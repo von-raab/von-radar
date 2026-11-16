@@ -87,3 +87,29 @@ Auth mínimo y la Data API de solo lectura sirviendo el fixture sintético del i
 necesita el seed, Storage o la Edge Function no puede pasar ahí y lo confirma la CI cuando vuelva: `s41` (busca la
 campaña del seed), `s22-csp` 22.4 (recorre las 8 vistas en verde y se cae recién en la foto de Storage) y `s59` (la
 parte nueva, que el equipo no llega a Ajustes, pasa; se cae en el 403 de la función, que ahí no existe).
+
+### 2026-11-16 · Los supuestos, resueltos por el usuario
+
+- **Audiencia:** también la usa el equipo. Sale de `VISTAS_SOLO_ADMIN` y de `MODULOS_SOLO_ADMIN`: la ficha le ofrece
+  "Analizar audiencia", `irA('aud')` la abre, ⌘K la trae y se le precarga en reposo (con el código de Estadística, que
+  Audiencia importa). Kal.AI le vuelve a ofrecer "¿Cómo veo la audiencia de alguien?", con la respuesta corregida:
+  apunta a "Analizar audiencia" en la plantilla, no a la barra. **No va en su barra**, ni en el escritorio ni en el
+  celular (el usuario dijo que basta la entrada desde la ficha): regla nueva `enLaBarra` con
+  `BARRA_SOLO_ADMIN = ['aud']`, y su barra de seis queda igual. En ⌘K sí aparece: la paleta ofrece todo lo que el rol
+  puede abrir y no le quita lugar a nada. Los datos ya le llegaban: `cuentas` (con `audiencia` y `audiencia_manual`) la
+  lee cualquier miembro y la RLS le deja editar `audiencia_manual` (pgTAP `03_acceso`, "equipo: puede editar la
+  audiencia manual"); no hubo cambios de base.
+- **Tema:** el equipo lo tiene en su menú (`bTema` en `ENTRADAS_DE_SESION`); Efectos de sonido y Entrada al abrir
+  siguen siendo del admin, y el grupo sigue sin el título "Preferencias" para el equipo (es parcial). La pregunta de
+  Kal.AI sobre el modo claro u oscuro vuelve, con la respuesta según el rol (al equipo lo manda a "Mi cuenta", con
+  `nombreMenu()` de `ui/permisos.js`; al admin, a "Más", con el sonido y la entrada).
+- **El rótulo:** la entrada de S76 se llama "Código y sesiones" (con la pista "verificación y otros aparatos") y el
+  diálogo que abre, igual; el botón del menú del equipo sigue siendo "Mi cuenta".
+- **"En A la regla no se aplica"** sigue así en el código, pero A ya no existe para las personas: solo en el build de
+  pruebas (notas de S60 del 2026-11-16).
+- **E2E que cambiaron:** `s79-vistas-por-rol` (la ficha del equipo abre el informe de ese creador; irA, ⌘K y Kal.AI
+  llegan a Audiencia; la barra sigue sin ella; Tema en su menú, en escritorio y en el celular; las preguntas del tema y
+  de la audiencia vuelven; "Código y sesiones" por su nombre), `s46-cargar-por-vista` (al equipo se le precarga
+  Audiencia y no Ajustes, Reportes ni Eficiencia) y `s76-sesiones` (el diálogo por su nombre). Contra el Supabase de
+  mentira pasan `s79` (11 de 11), `s46`, `s72`, `kalai-preg`, `kalai-cierre`, `s66` y `humo`; `s76-sesiones` crea
+  cuentas con la Edge Function y queda para la CI.

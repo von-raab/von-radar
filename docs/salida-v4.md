@@ -182,9 +182,9 @@ gh run watch <id> -R von-raab/von-radar --exit-status
 > que creó otra persona, pídele a un admin que te agregue como responsable (vista **Equipo** o el bloque
 > **Responsables** de la campaña). También: Estadística, Reportes y el menú Más quedan solo para admins (el equipo
 > tiene "Mi cuenta", con el tema claro u oscuro; la audiencia de un creador la abre desde su plantilla, con "Analizar
-> audiencia"); en la pantalla de entrar aparece "Mantener mi sesión iniciada en este equipo"; y los aparatos que
-> entraron hace más de 30 días tendrán que volver a iniciar sesión (cada noche, a las 03:40 UTC, se borran las
-> sesiones sin uso).
+> audiencia"); en la pantalla de entrar aparece "Mantener mi sesión iniciada en este equipo"; el "Diseño clásico" deja
+> de existir (si un navegador lo tenía encendido, abre solo la versión de todos); y los aparatos que entraron hace más
+> de 30 días tendrán que volver a iniciar sesión (cada noche, a las 03:40 UTC, se borran las sesiones sin uso).
 
 **Justo antes del paso 8:** "Empezamos: no editen nada hasta el próximo aviso." **En el paso 12:** "Listo, recarguen."
 
@@ -517,7 +517,7 @@ aplica y vuelve a leer.
 1. **La pantalla de entrar** muestra la casilla **Mantener mi sesión iniciada en este equipo**, marcada.
 2. **Admin:** entra. La barra tiene **Estadística** y **Reportes**, y el menú se llama **Más** (Ajustes, Auditoría,
    Eficiencia…). En **Ajustes y fórmulas → Seguridad**: "Exigir código a los admins" apagado y "Pedir la contraseña de
-   nuevo después de estos días" en 30.
+   nuevo después de estos días" en 30. **Ajustes y fórmulas** ya no trae el interruptor **Diseño clásico**.
 3. **Crear el usuario de prueba:** **Ajustes y fórmulas → Usuarios** → usuario = la casilla del paso 3, un nombre, rol
    **equipo** → **Crear y enviar correo**. Llega "Crea tu contraseña del Radar Von Raab" de **Radar Von Raab** (revisa
    spam). **Crear mi contraseña** abre `https://von-radar.vercel.app/crear-clave?…`; crea una contraseña (6 o más) →
