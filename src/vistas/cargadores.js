@@ -3,7 +3,7 @@
 // cargadores-test.js, que las importa de forma estática: así quedan en el mismo archivo que main.js y el puente de
 // pruebas (el eval del final de main.js) sigue viendo sus nombres. Una vista nueva va en los dos archivos.
 export const CARGADORES = {
-  kalai: () => import('./kalai.js'),             // Kal.AI, con las poses de ui/kal.js (~750 KB)
+  kalai: () => import('./kalai.js'),             // Kal.AI (sus poses, ui/kal/*.webp, se piden al abrirlo)
   est: () => import('./estadistica.js'),         // Estadística (y ui/graficos.js)
   aud: () => import('./audiencia.js'),           // Audiencia
   rep: () => import('./reportes.js'),            // Reportes (y ui/exportar-google.js; pptxgenjs y write-excel-file, al exportar)

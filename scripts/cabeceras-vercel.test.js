@@ -252,7 +252,8 @@ describe('Cache-Control (S70)', () => {
   const INMUTABLE = 'public, max-age=31536000, immutable';
   test('/assets/* va inmutable por un año, en producción, en el dominio propio y en los previews', () => {
     for (const host of [PRODUCCION, ...PROPIOS, ...OTROS]) {
-      for (const ruta of ['/assets/index-AbC123.js', '/assets/main-x9.css']) {
+      // 2026-11-16: también las poses de Kal.AI, que Vite publica en assets/ con hash (ui/kal/*.webp)
+      for (const ruta of ['/assets/index-AbC123.js', '/assets/main-x9.css', '/assets/piensa-XuotHRId.webp']) {
         expect(cabecerasPara(VERCEL, host, ruta)['Cache-Control'], `${host}${ruta}`).toBe(INMUTABLE);
       }
     }
