@@ -5,7 +5,8 @@
 //   montarEnlacePublico(el, {tipo: 'lista', propuestaId: 12})
 //
 // Pinta "Crear enlace"; al crearlo muestra el link UNA vez (la base guarda solo el hash) con "Copiar" y cuándo
-// vence. Debajo, los enlaces de ese recurso: los activos con "Revocar" (dos toques: "Revocar" → "Sí, desactivar el
+// vence. Mientras la página siga abierta, el link sigue a la vista aunque el componente se vuelva a montar (RECIENTES):
+// el reporte final se repinta con cada cambio en vivo y antes lo perdía antes de copiarlo. Debajo, los enlaces de ese recurso: los activos con "Revocar" (dos toques: "Revocar" → "Sí, desactivar el
 // enlace", con la consecuencia al lado, S66), los
 // demás con por qué ya no sirven. La RLS deja revocar solo a quien lo creó o a un admin: si no, el aviso lo dice.
 // S77: la lista y el reporte eligen cuánto dura el enlace (7, 14, 30 o 90 días; 14 marcado) y el reporte nace con 200
@@ -29,6 +30,16 @@ import { crearEnlace, listarEnlaces, revocarEnlace, renovarEnlace } from '../dat
 
 /** @type {WeakMap<HTMLElement, {recurso: Recurso, nuevo: {id: number, url: string, vence: string} | null, enlaces: any[], error: string, confirmar: number|null, origen: string, dias: number}>} */
 const ESTADO = new WeakMap();
+
+// El link recién creado de cada recurso, mientras la página siga abierta. Si la vista que lo muestra se vuelve a pintar
+// (el reporte final se repinta con cada cambio en vivo de un compañero y monta el componente en un contenedor nuevo),
+// el link sigue a la vista en vez de perderse antes de copiarlo. Solo en memoria: al recargar ya no está (la base
+// guarda solo el hash). Se olvida al crear otro, al revocarlo o si la lista dice que ya no está activo.
+/** @type {Map<string, {id: number, url: string, vence: string}>} */
+const RECIENTES = new Map();
+/** @param {Recurso} r */
+const claveRecurso = r => [r.tipo, r.propuestaId ?? '', r.campanaId ?? '', r.personaId ?? ''].join('|');
+const olvidarNuevo = s => { s.nuevo = null; RECIENTES.delete(claveRecurso(s.recurso)); };
 
 const contenedor = el => /** @type {HTMLElement|null} */ (el.closest('[data-enlace-pub]'));
 
@@ -75,8 +86,11 @@ const pintar = el => {
 
 const recargar = async el => {
   const s = ESTADO.get(el);
-  try { s.enlaces = await listarEnlaces(s.recurso); s.error = ''; }
-  catch { s.error = 'No se pudieron leer los enlaces. Revisa la conexión.'; }
+  try {
+    s.enlaces = await listarEnlaces(s.recurso); s.error = '';
+    // el link que se está mostrando ya no sirve (lo revocó otra persona, venció): no se ofrece para copiar
+    if (s.nuevo && !filasEnlaces(s.enlaces, new Date()).some(f => f.id === s.nuevo?.id && f.activo)) olvidarNuevo(s);
+  } catch { s.error = 'No se pudieron leer los enlaces. Revisa la conexión.'; }
   pintar(el);
 };
 
@@ -86,6 +100,7 @@ const crearNuevo = async (el, s) => {
   if (!r.ok) { s.error = 'No se pudo crear el enlace.'; pintar(el); return false; }
   const { id, token, expira_en } = r.valor;
   s.nuevo = { id, url: urlEnlace(s.origen, s.recurso.tipo, token), vence: venceTexto(expira_en, new Date()) };
+  RECIENTES.set(claveRecurso(s.recurso), s.nuevo);
   s.error = '';
   return true;
 };
@@ -155,7 +170,7 @@ const registrarAcciones = () => {
         s.error = r.error?.tipo === 'permiso' ? 'Solo quien lo creó o un admin puede revocarlo.' : 'No se pudo revocar el enlace.';
         pintar(el); return;
       }
-      if (s.nuevo?.id === id) s.nuevo = null;
+      if (s.nuevo?.id === id) olvidarNuevo(s);
       avisar('Enlace revocado: ya no abre');
       await recargar(el);
     },
@@ -173,7 +188,8 @@ export const montarEnlacePublico = async (el, recurso, { origen = location.origi
   registrarAcciones();
   el.dataset.enlacePub = recurso.tipo;
   el.classList.add('enlace-pub');
-  ESTADO.set(el, { recurso, nuevo: null, enlaces: [], error: '', confirmar: null, origen, dias: DIAS_POR_DEFECTO });
+  ESTADO.set(el, { recurso, nuevo: RECIENTES.get(claveRecurso(recurso)) ?? null, enlaces: [], error: '', confirmar: null,
+    origen, dias: DIAS_POR_DEFECTO });
   escucharDias(el);
   pintar(el);
   await recargar(el);

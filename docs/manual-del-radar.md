@@ -422,11 +422,14 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
 
 **Reglas que valen para los tres:**
 
-- El enlace se muestra **una sola vez**, al crearlo. Cópialo en ese momento. Si se pierde, **Crear otro**.
+- El enlace se muestra **una sola vez**, al crearlo. Cópialo en ese momento. Mientras no recargues la página, sigue a
+  la vista aunque la pantalla se actualice con cambios de otros (por ejemplo, en el reporte final); al recargar o
+  cerrar, ya no se puede ver. Si se pierde, **Crear otro**.
 - En la lista y el reporte, junto a **Crear enlace** está **Vence en**: elige 7, 14, 30 o 90 días antes de crearlo
   (viene marcado 14). Mientras más corto, menos tiempo sirve si llega a quien no corresponde.
-- Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Venció", "Ya se usó" o
-  "Desactivado".
+- Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Vence mañana", "Vence hoy",
+  "Venció", "Ya se usó" o "Desactivado". Los días son de calendario: "Vence hoy" quiere decir que deja de servir
+  durante el día de hoy (un formulario que vence con la campaña sirve hasta la medianoche del último día).
 - Si a un enlace activo de lista o reporte le quedan menos de 3 días, dice **Vence pronto** con el botón
   **Renovar**: corre la fecha del mismo enlace con los días marcados en **Vence en** (hasta 90). El link que ya
   tiene el cliente sigue sirviendo y conserva sus respuestas: no hay que mandar nada de nuevo. Solo quien lo creó o
@@ -444,6 +447,12 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
   momento" y no guarda ese toque: vuelve a la respuesta que sí estaba guardada. Basta esperar unos segundos y tocar
   **Reintentar**, que vuelve a mandar lo que se tocó. Mientras quede una tarjeta así (o en "No se guardó"), la
   selección no se puede confirmar: la página dice "Hay respuestas sin guardar".
+- En la lista, un creador que tiene una cuenta por red (por ejemplo, Instagram y TikTok cargadas por separado) se ve
+  igual que en el Radar: un solo creador, con los seguidores sumados, su tramo y todas sus redes.
+- Si el equipo saca a un creador de la propuesta mientras el cliente tiene la lista abierta, al tocarlo su tarjeta
+  dice "Este creador ya no está en la selección: no hace falta responder." y deja de contar para confirmar.
+- Si la página no termina de abrir (mala conexión en el celular), dice "No pudimos abrir el enlace" con
+  **Reintentar**, que la vuelve a cargar.
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 

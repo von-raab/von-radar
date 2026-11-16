@@ -52,8 +52,16 @@ export const estadoPublico = r => {
   return { estado: typeof motivo === 'string' && MOTIVOS.has(motivo) ? /** @type {'vencido'|'revocado'|'agotado'} */ (motivo) : 'no_valido' };
 };
 
+// El día de calendario de un instante en la hora local de quien mira, contado en días desde 1970 (sin horas ni
+// cambios de hora: la fecha local se lleva a UTC).
+/** @param {number} ms */
+const diaLocal = ms => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; };
+
 /**
- * "Vence en 30 días", "Vence mañana", "Vence hoy", "Venció" o "Desactivado".
+ * "Vence en 30 días", "Vence mañana", "Vence hoy", "Venció" o "Desactivado". Cuenta días de calendario en la hora
+ * local, hasta el último momento en que el enlace sirve: uno que vence a las 00:00 del 21 "vence hoy" todo el 20 y
+ * "mañana" todo el 19 (antes se redondeaban bloques de 24 horas y el 20 a las 10:00 decía "mañana"). Un enlace
+ * recién creado de 30 días dice 30.
  * @param {string|null|undefined} vence fecha ISO @param {Date} ahora
  * @param {{revocado?: boolean}} [opciones]
  * @returns {string}
@@ -62,10 +70,8 @@ export const venceTexto = (vence, ahora, { revocado = false } = {}) => {
   if (revocado) return 'Desactivado';
   const t = vence ? Date.parse(vence) : NaN;
   if (Number.isNaN(t)) return '';
-  const dif = t - ahora.getTime();
-  if (dif <= 0) return 'Venció';
-  // redondeado: un enlace recién creado (30 días menos unos segundos) dice 30, no 29
-  const dias = Math.round(dif / 86400000);
+  if (t <= ahora.getTime()) return 'Venció';
+  const dias = diaLocal(t - 1) - diaLocal(ahora.getTime());
   return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;
 };
 

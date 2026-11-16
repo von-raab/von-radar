@@ -1,9 +1,15 @@
 // S53 · Enlaces públicos: la ruta /p/<tipo>/<token>, el link que se comparte y el estado que ve quien lo abre.
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import {
   TIPOS_ENLACE, RUTA_DE_TIPO, leerRutaPublica, urlEnlace, estadoPublico, venceTexto, esTokenValido, filasEnlaces,
   confirmarRevocar, DIAS_ENLACE, DIAS_POR_DEFECTO, MAX_USOS_REPORTE, pedidoEnlace, codigoError,
 } from './enlaces.js';
+
+// venceTexto cuenta días de calendario en la hora local: las fechas de este archivo se leen en hora de Chile, la de
+// quien usa el Radar (y no la de la máquina que corre los tests).
+const TZ = process.env.TZ;
+beforeAll(() => { process.env.TZ = 'America/Santiago'; });
+afterAll(() => { if (TZ === undefined) delete process.env.TZ; else process.env.TZ = TZ; });
 
 // Un token sintético con la forma real: 32 bytes en base64url = 43 caracteres.
 const TOKEN = 'A'.repeat(21) + '-_' + 'z9'.repeat(10);
@@ -90,6 +96,33 @@ describe('venceTexto', () => {
     expect(venceTexto('2026-12-05T12:00:00Z', AHORA, { revocado: true })).toBe('Desactivado');
     expect(venceTexto(null, AHORA)).toBe('');
     expect(venceTexto('no es fecha', AHORA)).toBe('');
+  });
+
+  // Días de calendario en la hora de quien mira, no bloques de 24 horas redondeados: "mañana" es el día siguiente.
+  describe('en Chile', () => {
+    // el formulario de una campaña que termina el 20 vence a las 00:00 del 21 (hora de Chile, UTC-3 en noviembre)
+    const FIN_DEL_20 = '2026-11-21T03:00:00Z';
+
+    test('el día que vence dice "Vence hoy", también en la mañana', () => {
+      expect(venceTexto(FIN_DEL_20, new Date('2026-11-20T13:00:00Z'))).toBe('Vence hoy');      // 10:00 del 20
+      expect(venceTexto(FIN_DEL_20, new Date('2026-11-20T16:00:00Z'))).toBe('Vence hoy');      // 13:00 del 20
+      expect(venceTexto(FIN_DEL_20, new Date('2026-11-21T02:59:00Z'))).toBe('Vence hoy');      // 23:59 del 20
+    });
+    test('el día anterior dice "Vence mañana", no "en 2 días"', () => {
+      expect(venceTexto(FIN_DEL_20, new Date('2026-11-19T13:00:00Z'))).toBe('Vence mañana');   // 10:00 del 19
+      expect(venceTexto(FIN_DEL_20, new Date('2026-11-18T13:00:00Z'))).toBe('Vence en 2 días');
+    });
+    test('una lista creada a las 22:00 dice "Vence hoy" la mañana del día en que vence', () => {
+      const vence = '2026-11-14T01:00:00Z';                                                    // 22:00 del 13
+      expect(venceTexto(vence, new Date('2026-11-13T12:00:00Z'))).toBe('Vence hoy');           // 09:00 del 13
+      expect(venceTexto(vence, new Date('2026-11-12T12:00:00Z'))).toBe('Vence mañana');
+    });
+    test('recién creado con 30 días sigue diciendo 30, a cualquier hora', () => {
+      const creado = new Date('2026-11-06T01:30:00Z');                                         // 22:30 del 5
+      const vence = new Date(creado.getTime() + 30 * 86400000 - 3000).toISOString();
+      expect(venceTexto(vence, creado)).toBe('Vence en 30 días');
+      expect(venceTexto('2026-12-05T11:59:57Z', new Date('2026-11-05T12:00:00Z'))).toBe('Vence en 30 días');
+    });
   });
 });
 

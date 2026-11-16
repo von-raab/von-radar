@@ -438,10 +438,12 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 | "Enlace no válido" … "se desactivó" | Alguien lo revocó | Si corresponde, crea uno nuevo |
 | "Enlace no válido" … "Revisa que lo hayas copiado completo" | El link llegó cortado (pasa en algunos correos y chats) | Mándalo de nuevo, como texto plano |
 | "Este enlace ya se usó" | El formulario ya recibió sus 3 envíos | Revisa la respuesta en la campaña; si hace falta, crea otro |
-| "No pudimos abrir el enlace" | Conexión, o Supabase pausado | Que reintente; si a todos les pasa, §3 y §4 |
+| "No pudimos abrir el enlace" | Conexión (también si la página no terminó de bajar en el celular), o Supabase pausado | Que toque **Reintentar** (vuelve a cargar la página); si a todos les pasa, §3 y §4 |
+| En la lista, una tarjeta dice "Este creador ya no está en la selección" | El equipo lo sacó de la propuesta con la lista abierta | Nada: no cuenta para confirmar. Si debía estar, vuelve a agregarlo en Scouting y que el cliente recargue |
 | Le pide iniciar sesión en Vercel | Producción sigue detrás de la protección de Vercel | Anexo A, paso 3 (Standard Protection) |
 
-Recuerda: el enlace se muestra una sola vez. Si nadie lo copió, no se puede recuperar: se crea otro.
+Recuerda: el enlace se muestra una sola vez (sigue a la vista mientras no se recargue la página del Radar). Si nadie
+lo copió, no se puede recuperar: se crea otro.
 
 ## 9. Desplegar, volver atrás y el merge automático
 

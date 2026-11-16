@@ -63,12 +63,29 @@ export const textoAudiencia = a => {
 
 const dec1 = v => v.toLocaleString('es-CL', { maximumFractionDigits: 1 });
 
-/** Seguidores en corto: "950", "12,5 mil", "1,3 M". @param {unknown} n */
+/**
+ * Seguidores en corto: "950", "12,5 mil", "1,3 M". Como kf (S67), redondea antes de elegir la unidad: 999.950 son
+ * "1 M", no "1.000 mil".
+ * @param {unknown} n
+ */
 export const cifraCorta = n => {
   if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
-  if (n >= 1e6) return `${dec1(n / 1e6)} M`;
-  if (n >= 1e4) return `${dec1(n / 1e3)} mil`;
-  return n.toLocaleString('es-CL');
+  if (n < 1e4) return n.toLocaleString('es-CL');
+  const miles = Math.round(n / 100) / 10;            // miles con un decimal
+  if (miles < 1e3) return `${dec1(miles)} mil`;
+  return `${dec1(Math.round(n / 1e5) / 10)} M`;
+};
+
+/**
+ * Las redes de un creador de la lista pública, la principal primero. lista_publica trae `redes` (una persona fundida,
+ * con una fila por red, tiene varias); una respuesta sin `redes` trae solo `red`.
+ * @param {{red?: unknown, redes?: unknown} | null | undefined} c
+ * @returns {string[]}
+ */
+export const redesDe = c => {
+  const redes = Array.isArray(c?.redes) ? c.redes.filter(r => typeof r === 'string' && r) : [];
+  if (redes.length) return [...new Set(redes)];
+  return typeof c?.red === 'string' && c.red ? [c.red] : [];
 };
 
 /**
