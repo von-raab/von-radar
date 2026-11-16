@@ -177,7 +177,9 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"c7600000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
 select is(private.es_miembro(), true, 'equipo con código + aal2: miembro');
 select is(private.rol_actual(), 'equipo', 'equipo con código + aal2: equipo');
-select is((select count(*)::int from public.contactos), 1, 'equipo con código + aal2: ve los contactos');
+-- (se cuenta el de esta prueba: con el seed cargado, como en la CI, hay más contactos)
+select is((select count(*)::int from public.contactos where persona_id = 'prueba-s76:persona'), 1,
+  'equipo con código + aal2: ve los contactos');
 reset role;
 
 -- 5d. un factor sin verificar (un QR que nadie confirmó) no cuenta: el admin sigue entrando solo con la clave
