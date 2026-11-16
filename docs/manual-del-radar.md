@@ -226,8 +226,13 @@ Una propuesta es la lista de creadores que se le presenta a un cliente, con el a
    abre la versión para imprimir a PDF (una lámina por creador) y **Copiar para PPT** deja el texto listo para la
    plantilla de PowerPoint.
 
-**Abrir una guardada:** **Propuestas guardadas** (arriba a la derecha) muestra las de todo el equipo, la más nueva
-primero.
+**Abrir una guardada:** **Propuestas guardadas** (arriba a la derecha) muestra las tuyas y las que te asignaron, la
+más nueva primero (un admin ve las de todos).
+
+**Responsables de la propuesta:** con una propuesta guardada abierta, bajo el brief aparece **Responsables**: quién
+la tiene a cargo. Quien la creó queda primero ("la creó"). Solo esas personas y los admins la ven y la editan. Si la
+creaste tú (o eres admin), suma a alguien con **Agregar a alguien…** y sácalo con la **×** junto a su nombre (hay
+**Deshacer**). A quien agregas le llega el aviso "Te asignaron a «…»".
 
 Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Alguien más editó esta propuesta" y tus
 últimos cambios no se guardan (para no pisar los suyos): aprieta **Recargar la propuesta** y vuelve a hacerlos.
@@ -275,6 +280,10 @@ disponible" y ya no puede responder ni confirmar.
 5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
    abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
 
+**La campaña que creas es tuya:** quedas como su **responsable** y, hasta que sumes a alguien, solo tú y los admins
+la ven. Para compartirla con otra persona del equipo, agrégala en **Responsables** (capítulo 8). Las campañas que
+vienen del export de Lefty las sigue viendo todo el equipo.
+
 **El formulario para creadores:** dentro de la campaña, en la tabla **Creadores**, columna **Formulario**:
 
 1. Aprieta **Enviar formulario** en la fila del creador.
@@ -294,6 +303,12 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
   plataformas, formatos, keywords y el **Qué sí / Qué no**. A la derecha: **Copiar las N cuentas para Lefty**,
   **Copiar el brief** y **Reporte final**.
 - **Gestionar:** **Editar campaña**, **Agregar creadores** y **Archivar** (o **Desarchivar**).
+- **Responsables:** las personas que tienen la campaña a cargo; quien la creó va primero ("la creó"). Solo ellas y
+  los admins ven y editan la campaña, sus creadores, publicaciones, tareas, enlaces y respuestas. Quien la creó (o un
+  admin) suma a alguien con **Agregar a alguien…** y lo saca con la **×** junto a su nombre (hay **Deshacer**); el
+  resto solo ve la lista. A quien agregas le llega "Te asignaron a «…»" y la campaña le aparece en **Tus campañas**
+  del Home con la marca **Te asignaron**. En una campaña que viene de Lefty dice "la ve todo el equipo": ahí solo un
+  admin asigna, y sirve para que aparezca entre las campañas de esa persona.
 - **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
   significa "sin medir".
 - **Creadores:** cada invitado con su **Estado** (**Invitado**, **Aceptó**, **Publicó**), piezas, redes seguidas,
@@ -392,9 +407,10 @@ Si un cliente dice que el enlace no abre, ver runbook §8.
 
 ## 11. Qué se guarda, quién lo ve y cómo deshacer
 
-**Qué se guarda en la base del equipo** (lo ve todo el equipo, a nombre de quien lo hizo): campañas, invitados y sus
-estados, publicaciones, tareas, propuestas, creadores agregados o editados, análisis de audiencia, filtros
-guardados, enlaces y las respuestas de clientes y creadores.
+**Qué se guarda en la base del equipo** (a nombre de quien lo hizo): campañas, invitados y sus estados,
+publicaciones, tareas, propuestas, responsables, creadores agregados o editados, análisis de audiencia, filtros
+guardados, enlaces y las respuestas de clientes y creadores. Los creadores, sus datos y las campañas que vienen de
+Lefty los ve todo el equipo; las campañas y propuestas creadas en el Radar, solo sus responsables y los admins.
 
 **Qué queda solo en tu navegador:** las preferencias (**Tema**, **Efectos de sonido**, **Entrada al abrir**) y, para
 abrir más rápido, una copia de la última carga sin datos de contacto. Esa copia se borra al **Salir**. Mientras el
@@ -408,29 +424,48 @@ motivo si la base lo rechazó.
 
 | | Equipo | Admin |
 |---|---|---|
-| Creadores, campañas, propuestas, reportes, Clientes, Estadística, Audiencia | Ve y edita | Ve y edita |
+| Creadores, campañas de Lefty, reportes, Clientes, Estadística, Audiencia | Ve y edita | Ve y edita |
+| Campañas y propuestas creadas en el Radar (y sus creadores, publicaciones, tareas, enlaces y respuestas) | Las que creó o donde es responsable | Todas |
+| Cambiar los responsables | En lo que creó | En todo |
+| Vista **Equipo** (qué tiene a cargo cada persona) | No | Sí |
 | Datos de contacto (sección Contacto de la plantilla) | Sí | Sí |
 | Ajustes y fórmulas | Ve, no cambia | Ve y cambia |
 | Usuarios, Auditoría, Eficiencia, Diseño clásico, migración | No | Sí |
 | Corregir el usuario de una red | No | Sí |
-| Revocar un enlace | Los que creó | Todos |
+| Revocar un enlace | Los que creó (si sigue viendo esa campaña o propuesta) | Todos |
 
-Los clientes y creadores, por los enlaces, nunca ven datos de contacto, tarifas ni nada fuera de su enlace.
+Los clientes y creadores, por los enlaces, nunca ven datos de contacto, tarifas ni nada fuera de su enlace. Un
+enlace sigue abriendo aunque dentro del equipo solo una persona vea esa propuesta o campaña.
+
+Por eso Clientes, las alertas, el calendario, el buscador y las cifras de un creador pueden mostrar menos a un
+miembro del equipo que a un admin: cada quien ve lo que le toca. Si te falta una campaña que deberías ver, pídele a
+quien la creó (o a un admin) que te agregue en **Responsables**.
 
 **Deshacer:** después de algunas acciones sale un aviso abajo con **Deshacer** por unos segundos: sacar a alguien de
 una propuesta o campaña, cambiar el estado de un creador, registrar publicaciones, borrar un filtro guardado, quitar
-una etiqueta de personalidad, cambiar el rol de un usuario, y archivar o desarchivar una campaña. Crear o editar una
+una etiqueta de personalidad, cambiar el rol de un usuario, quitar a un responsable, y archivar o desarchivar una campaña. Crear o editar una
 campaña no se deshace así: se vuelve a editar.
 
 **"Hay cambios nuevos de otra persona":** el Radar se actualiza solo cuando alguien del equipo cambia algo. Si ese
 cambio toca lo que tú estás editando en ese momento, en vez de pisarte sale este aviso con **Actualizar**: termina lo
 tuyo y apriétalo cuando quieras ver lo nuevo. Los cambios que no te afectan aparecen solos, con un aviso breve de
-quién los hizo ("Alguien del equipo", o "El cliente" cuando respondió una lista).
+quién los hizo ("Alguien del equipo", o "El cliente" cuando respondió una lista). Cuando te dejan a cargo de una
+campaña o propuesta sale "Te asignaron a «…»" y aparece al tiro; si te sacan, "Ya no eres responsable de «…»" y deja
+de verse.
 
 ## 12. Para admins
 
-Un admin ve todo lo del equipo más lo de este capítulo. En el menú: **Auditoría**, **Eficiencia** y **Ajustes y
-fórmulas** (en el computador, también en la barra lateral, bajo el menú principal).
+Un admin ve todo lo del equipo (todas las campañas y propuestas, tenga o no responsables) más lo de este capítulo.
+En el menú: **Auditoría**, **Eficiencia**, **Equipo** y **Ajustes y fórmulas** (en el computador, también en la barra
+lateral, bajo el menú principal).
+
+**Equipo** (las responsabilidades de todas las personas): una ficha por persona con sus **Campañas activas** (sin
+las terminadas ni las archivadas; dice si la creó o se la asignaron), sus **Propuestas abiertas** (en borrador o
+enviadas) y sus **Tareas pendientes** (las vencidas en rojo; una tarea sin persona asignada cuenta para todos los
+responsables de esa campaña). Cada nombre abre esa campaña o esa propuesta, y desde ahí puedes cambiar sus
+**Responsables**: un admin lo puede hacer en cualquiera. Úsala para repartir carga, y **antes de eliminar a alguien**:
+lo que esa persona creó y no tiene otro responsable queda visible solo para los admins, así que primero agrégale otro
+responsable.
 
 **Usuarios** (**Ajustes y fórmulas → Usuarios**):
 

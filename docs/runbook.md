@@ -94,7 +94,9 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 - **Crear:** usuario, clave (6 o más), nombre y rol → **Crear usuario**.
 - **Cambiar la clave de alguien:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
-- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato.
+- **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato. **Antes** (S81): abre **Equipo**, mira
+  qué tiene a cargo y, en cada campaña y propuesta que deba seguir alguien, agrégale otro responsable. Lo que esa
+  persona creó y queda sin responsables no se pierde, pero lo ven solo los admins hasta que asignen a alguien.
 - **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
   código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
   clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
@@ -413,6 +415,19 @@ El orden es: (1) `db push` y `functions deploy admin-usuarios`, (2) merge y depl
 Mi cuenta → Activar código** y lo activa, (4) con todos listos, un admin enciende **Ajustes → Seguridad → Exigir
 código a los admins** (§2). Entre (1) y (2) nada cambia para nadie.
 
+**S81 (responsables):** la migración `responsables` cambia **quién ve qué** apenas se aplica, también para el Radar
+ya publicado: desde el `db push`, un miembro `equipo` ve solo las campañas y propuestas que creó (la migración deja a
+cada creador como responsable de lo suyo), las que le asignen y las importadas de Lefty; un admin, todo. Con el Radar
+anterior todavía publicado no hay dónde asignar a nadie (el selector llega con el deploy), así que: (1) avísale al
+equipo, (2) `npx supabase db push --dry-run` y `npx supabase db push`, (3) merge y deploy al tiro, (4) un admin abre
+**Equipo** y reparte lo que haga falta (por ejemplo, las campañas que varias personas trabajaban juntas). Lo que no
+tiene autor en la base (campañas del Radar creadas por alguien ya eliminado) queda solo para admins: se asigna desde
+su vista. Si hubiera que volver atrás, no basta el rollback de Vercel: hace falta una migración que reponga las
+políticas "miembros leen / editan" de antes (están en las migraciones de S16, S32, S53, S54 y S55). Comprobación
+después del push, en el SQL Editor: `select count(*) from public.responsables;` (una fila por campaña o propuesta con
+autor) y `select tablename, policyname from pg_policies where tablename in ('campanas','propuestas') order by 1, 2;`.
+En **Database → Publications**, `supabase_realtime` tiene que incluir `responsables` (la migración la agrega).
+
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
 de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo
@@ -550,6 +565,8 @@ estado comprobado el 2026-11-09.
 Cuando una persona con acceso técnico deja la agencia (o el día de la entrega, para el dueño anterior). Hazlo el
 mismo día.
 
+- [ ] **Lo que tenía a cargo en el Radar** (S81): **Equipo** → su ficha → en cada campaña activa y propuesta abierta,
+  agrega a quien la va a seguir en **Responsables**. Hazlo antes de eliminarlo.
 - [ ] **Su usuario del Radar:** **Ajustes y fórmulas → Usuarios → Eliminar** (si era admin, primero confirma que
   quedan otros dos).
 - [ ] **Su acceso a los servicios:** sácalo de la organización de GitHub, del team de Vercel y de la organización de

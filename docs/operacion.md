@@ -304,6 +304,13 @@ clave pública podría usar un canal de broadcast o presencia para mandar mensaj
 slice: canales con `private: true` y políticas en `realtime.messages` para miembros; recién después, apagar el
 interruptor. **[confirmar]** el estado actual del interruptor en el panel.
 
+**Desde S81** la RLS de lectura ya no es "todo miembro": un cambio en una campaña o propuesta (y en sus creadores,
+tareas y respuestas) le llega por Realtime solo a sus responsables, a quien la creó y a los admins; y la tabla
+`responsables` también se publica (así llega "Te asignaron a «X»"). Lo único que Realtime no filtra son los DELETE,
+que por eso viajan solo con la clave (ninguna de estas tablas tiene `replica identity full`: no la pongas). Si alguien
+dice "no me aparece la campaña que me asignaron": que recargue; si tampoco, revisa en **Database → Publications** que
+`supabase_realtime` tenga `responsables` y, en el SQL Editor, que exista su fila en `public.responsables`.
+
 ## Colaboradores y 2FA (S74, H-seg 14)
 
 - **Mínimo dos dueños** en cada servicio (GitHub, Vercel, Supabase, y Cloudflare si se usa), para que la salida de

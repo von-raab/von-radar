@@ -40,8 +40,8 @@ const eqLista = (titulo, filas, vacio) => `<div class="eq-col"><h3>${titulo}</h3
 const eqPersonaHTML = x => {
   const libre = !x.totales.campanas && !x.totales.propuestas && !x.totales.tareas;
   return `<section class="eq-persona" data-eq-persona="${esc(x.user_id)}" aria-label="${esc(x.nombre)}">
-    <header class="eq-cab"><h2>${esc(x.nombre)}</h2>
-      <p class="eq-res">${libre ? 'Sin nada a cargo por ahora.' : esc(eqResumen(x.totales))}</p></header>
+    <div class="eq-cab"><h2>${esc(x.nombre)}</h2>
+      <p class="eq-res">${libre ? 'Sin nada a cargo por ahora.' : esc(eqResumen(x.totales))}</p></div>
     ${libre ? '' : `<div class="eq-cols">
       ${eqLista('Campañas activas', x.campanas.map(c => `<li>
         <button type="button" class="lnk" data-accion="eq-campana" data-id="${esc(c.id)}">${esc(c.nombre || 'Sin nombre')}</button>
