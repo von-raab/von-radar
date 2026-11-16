@@ -7,14 +7,14 @@
 
 /** @typedef {'admin' | 'equipo' | string | null | undefined} Rol */
 
-/** Las vistas de irA que solo abre un admin: Estadística, Reportes y lo que cuelga de Más. */
-export const VISTAS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic']);
+/** Las vistas de irA que solo abre un admin: Estadística, Reportes, lo que cuelga de Más y Equipo (S81). */
+export const VISTAS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic', 'equipo']);
 
 /** Lo del menú que no es una vista y también es solo de admin. */
 export const ZONAS_SOLO_ADMIN = Object.freeze(['preferencias', 'migracion']);
 
 /** Los módulos de vistas/cargadores.js que solo traen vistas de admin (mas: Ajustes, Despacho, Auditoría, glosario). */
-export const MODULOS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'aud', 'mas', 'efic']);
+export const MODULOS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'aud', 'mas', 'efic', 'equipo']);
 
 /** Las entradas del menú (por id) que tiene cualquiera: el menú de sesión del equipo, en este orden. */
 export const ENTRADAS_DE_SESION = Object.freeze(['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);

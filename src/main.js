@@ -174,7 +174,7 @@ let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cam
 const irA = async (v, quien) => {
   if (navegando) return;
   if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
-  if (v === VISTA_EQUIPO.vista && !(esB() && esAdmin())) v = 'home';   // S81: Equipo, solo admin y solo en B
+  if (v === VISTA_EQUIPO.vista && !esB()) v = 'home';   // S81: Equipo solo existe en B (que sea de admin: permisos.js)
   if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
   v = vistaQueAbre(v);                          // S79: en B, una vista de admin manda al equipo al Home
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
@@ -281,8 +281,8 @@ const vistasPaleta = () => vistasQueVe([
   { id: 'cfg', titulo: 'Ajustes y fórmulas', sub: 'Las constantes del cálculo', claves: 'configuracion' },
   ...(esAdmin() ? [
     { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
-    { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' },
-    ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : [])] : []),
+    { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
+  ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : []),
 ]);
 montarPaleta({
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),

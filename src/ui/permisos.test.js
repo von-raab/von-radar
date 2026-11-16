@@ -165,6 +165,9 @@ describe('quién usa la regla', async () => {
   test('irA pasa por vistaQueAbre, ⌘K por vistasQueVe y la precarga por modulosQueVe', () => {
     const main = leer('../main.js');
     expect(main).toMatch(/v = vistaQueAbre\(v\);/);
+    // S81: Equipo solo existe en B, pero quién la abre lo decide la regla, no una condición propia con esAdmin()
+    expect(main).toMatch(/if \(v === VISTA_EQUIPO\.vista && !esB\(\)\) v = 'home';/);
+    expect(main).not.toMatch(/VISTA_EQUIPO\.vista && !\(esB\(\) && esAdmin\(\)\)/);
     expect(main).toMatch(/const vistasPaleta = \(\) => vistasQueVe\(\[/);
     expect(main).toMatch(/precargarEnReposo\(modulosQueVe\(\['est', 'aud', 'mas'\]\)\)/);
     expect(main).toMatch(/marcarPermisos\(\);/);

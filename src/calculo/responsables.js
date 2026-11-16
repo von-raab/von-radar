@@ -12,7 +12,7 @@ import { estaArchivada } from './campanas.js';
 /** Cuando no se sabe el nombre (alguien que ya no está en el equipo, o la lista no llegó). */
 export const ALGUIEN_EQUIPO = 'Alguien del equipo';
 
-/** La vista "Equipo": solo admin. S79 la suma a `VISTAS_SOLO_ADMIN` de calculo/permisos.js. */
+/** La vista "Equipo": solo admin. La regla es `VISTAS_SOLO_ADMIN` de calculo/permisos.js (S79). */
 export const VISTA_EQUIPO = Object.freeze({ vista: 'equipo', soloAdmin: true });
 
 const comoTexto = v => (v === null || v === undefined ? '' : String(v));

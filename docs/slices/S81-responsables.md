@@ -75,7 +75,9 @@
 `VISTA_EQUIPO = {vista: 'equipo', soloAdmin: true}` (`src/calculo/responsables.js`) y hoy se protege a mano: el botón
 `[data-ir-b="equipo"]` de la barra, `.mit[data-ir="equipo"]` del menú Más (los dos `data-solo-admin`), la entrada de
 ⌘K (`esAdmin()` en `vistasPaleta`) y `irA` (`main.js`: un `equipo`, o A, va al Home). Al integrar, sumar `'equipo'`
-a `VISTAS_SOLO_ADMIN` de `src/calculo/permisos.js` y quitar la línea propia de `irA`.
+a `VISTAS_SOLO_ADMIN` de `src/calculo/permisos.js` y quitar la línea propia de `irA`. **Hecho al integrar en
+`integracion-v4`:** `'equipo'` está en `VISTAS_SOLO_ADMIN` (y su módulo en `MODULOS_SOLO_ADMIN`), ⌘K la filtra con
+`vistasQueVe` como al resto, y en `irA` solo queda que la vista existe en B (como Clientes).
 
 **Lo que no se hizo:** correr los E2E (sin Docker en esta máquina; GitHub Actions en pausa). Quedaron escritos
 (`pruebas/s81-responsables.spec.mjs`) y adaptados `s47` y `s62` (el admin deja al equipo a cargo de lo que crea).

@@ -15,8 +15,9 @@ const abrirEnB = async (page, opciones) => {
   return abrirRadar(page, opciones);
 };
 
-const SOLO_ADMIN = ['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic'];
-const VISTA = { est: '#vEst', rep: '#vRep', aud: '#vAud', cfg: '#vCfg', desp: '#vDesp', audit: '#vAudit', efic: '#vEfic' };
+// S81: la vista Equipo también es de admin (calculo/permisos.js)
+const SOLO_ADMIN = ['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic', 'equipo'];
+const VISTA = { est: '#vEst', rep: '#vRep', aud: '#vAud', cfg: '#vCfg', desp: '#vDesp', audit: '#vAudit', efic: '#vEfic', equipo: '#vEquipo' };
 const SESION = ['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir'];
 const DE_ADMIN = ['bTema', 'bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar'];
 
@@ -46,7 +47,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     await expect(page.locator('#navMas .lbl')).toHaveText('Mi cuenta');
     await expect(page.locator('#navMas .ico-sesion')).toBeVisible();
     await expect(page.locator('#navMas .ico-mas')).toBeHidden();
-    // los atajos de Más en la barra (Despacho, Auditoría, Eficiencia, Ajustes): ninguno
+    // los atajos de Más en la barra (Despacho, Auditoría, Eficiencia, Equipo, Ajustes): ninguno
     expect(await aLaVista(page, '#bSecciones button')).toEqual([]);
     for (const b of ['#navAud', '#navEst', '#navRep']) await expect(page.locator(b)).toBeHidden();
     expect(await desborde(page)).toBeLessThanOrEqual(1);
@@ -104,7 +105,8 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     await abrirPaleta(page);
     const opciones = page.locator('#palLista [role="option"]');
     for (const [texto, titulo] of [['estadistica', 'Estadística'], ['reportes', 'Reportes'], ['configuracion', 'Ajustes y fórmulas'],
-      ['despacho', 'Seguimiento de despacho'], ['audiencia', 'Audiencia'], ['auditoria', 'Auditoría'], ['eficiencia', 'Eficiencia']]) {
+      ['despacho', 'Seguimiento de despacho'], ['audiencia', 'Audiencia'], ['auditoria', 'Auditoría'], ['eficiencia', 'Eficiencia'],
+      ['responsables', 'Equipo']]) {
       await page.locator('#palQ').fill(texto);
       await expect(page.locator('#palEstado')).toHaveText(/resultado/);
       await expect(opciones.filter({ has: page.locator('b', { hasText: new RegExp(`^${titulo}$`) }) }), titulo).toHaveCount(0);
@@ -235,7 +237,7 @@ test.describe('admin, en escritorio (1440 px)', () => {
     await expect(page.locator('#navMas .lbl')).toHaveText('Más');
     await expect(page.locator('#navMas .ico-mas')).toBeVisible();
     await expect(page.locator('#navMas .ico-sesion')).toBeHidden();
-    expect(await aLaVista(page, '#bSecciones button')).toEqual(['desp', 'audit', 'efic', 'cfg']);
+    expect(await aLaVista(page, '#bSecciones button')).toEqual(['desp', 'audit', 'efic', 'equipo', 'cfg']);
     await abrirMenu(page);
     await expect(page.locator('#menuMas')).toHaveAttribute('aria-label', 'Más secciones');
     const menu = await aLaVista(page, '#menuMas .mit');
@@ -271,7 +273,7 @@ test.describe('admin, en el celular (390 px, táctil)', () => {
     await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
     for (const b of ['#navClientes', '#navAud', '#navEst', '#navRep']) await expect(page.locator(b)).toBeVisible();
     const menu = await aLaVista(page, '#menuMas .mit');
-    for (const id of ['desp', 'audit', 'efic', 'cfg', ...SESION, ...DE_ADMIN]) expect(menu, id).toContain(id);
+    for (const id of ['desp', 'audit', 'efic', 'equipo', 'cfg', ...SESION, ...DE_ADMIN]) expect(menu, id).toContain(id);
     await page.tap('#navEst');
     await page.waitForSelector('#vEst:not(.oculto)');
     expect(await desborde(page)).toBeLessThanOrEqual(1);

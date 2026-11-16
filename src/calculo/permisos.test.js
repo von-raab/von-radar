@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
+import { VISTA_EQUIPO } from './responsables.js';
 import { VISTAS_SOLO_ADMIN, ZONAS_SOLO_ADMIN, MODULOS_SOLO_ADMIN, ENTRADAS_DE_SESION, puedeVer, vistaPermitida,
   filtrarVistas, modulosPermitidos, entradaVisible, rotuloMenu, preguntaVisible, pasosPermitidos } from './permisos.js';
 
 describe('puedeVer (S79)', () => {
-  it('Estadística, Reportes y lo que cuelga de Más son solo de admin', () => {
-    expect([...VISTAS_SOLO_ADMIN].sort()).toEqual(['aud', 'audit', 'cfg', 'desp', 'efic', 'est', 'rep']);
+  it('Estadística, Reportes, lo que cuelga de Más y Equipo (S81) son solo de admin', () => {
+    expect([...VISTAS_SOLO_ADMIN].sort()).toEqual(['aud', 'audit', 'cfg', 'desp', 'efic', 'equipo', 'est', 'rep']);
     VISTAS_SOLO_ADMIN.forEach(v => {
       expect(puedeVer(v, 'equipo'), v).toBe(false);
       expect(puedeVer(v, 'admin'), v).toBe(true);
@@ -15,6 +16,13 @@ describe('puedeVer (S79)', () => {
       expect(puedeVer(v, 'equipo'), v).toBe(true);
       expect(puedeVer(v, 'admin'), v).toBe(true);
     });
+  });
+  it('la vista Equipo de S81 la cierra esta regla, no una propia', () => {
+    expect(VISTA_EQUIPO.soloAdmin).toBe(true);
+    expect(VISTAS_SOLO_ADMIN).toContain(VISTA_EQUIPO.vista);
+    expect(vistaPermitida(VISTA_EQUIPO.vista, 'equipo')).toBe('home');
+    expect(vistaPermitida(VISTA_EQUIPO.vista, 'admin')).toBe('equipo');
+    expect(filtrarVistas([{ id: 'home' }, { id: VISTA_EQUIPO.vista }], 'equipo')).toEqual([{ id: 'home' }]);
   });
   it('las preferencias y la migración del menú también son zonas de admin', () => {
     expect(ZONAS_SOLO_ADMIN).toEqual(['preferencias', 'migracion']);
@@ -59,7 +67,7 @@ describe('modulosPermitidos (S79): lo que se precarga', () => {
     expect(modulosPermitidos(['est', 'aud', 'mas'], 'admin')).toEqual(['est', 'aud', 'mas']);
   });
   it('cada módulo de admin corresponde a vistas de admin', () => {
-    expect([...MODULOS_SOLO_ADMIN].sort()).toEqual(['aud', 'efic', 'est', 'mas', 'rep']);
+    expect([...MODULOS_SOLO_ADMIN].sort()).toEqual(['aud', 'efic', 'equipo', 'est', 'mas', 'rep']);
   });
 });
 
