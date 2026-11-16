@@ -255,7 +255,9 @@ Una propuesta es la lista de creadores que se le presenta a un cliente, con el a
 
 1. Entra a **Scouting** (o **Home → Nuevo → Nueva propuesta**).
 2. Paso 1, **El brief:** cliente, campaña o producto, comuna, tipo de contenido, red, seguidores mínimos, presupuesto
-   total y piezas por creador. Puedes marcar **solo los que se pueden despachar hoy**.
+   total y piezas por creador. Puedes marcar **solo los que se pueden despachar hoy**. Los montos y los seguidores se
+   escriben como siempre, con punto de miles: `3.000.000` son tres millones. Si lo escrito no es un número, el campo
+   lo dice debajo.
 3. Aprieta **Proponer creadores**. El Radar llena el paso 2, **La propuesta**, con los que calzan y caben en el
    presupuesto. Puedes sacar a alguien (botón de quitar en su fila, con **Deshacer**) o agregar a mano por su @.
 4. Bajo cada creador está **¿Por qué …?**: escribe en una o dos líneas por qué calza con la marca. **Esto lo ve el
@@ -306,12 +308,14 @@ disponible" y ya no puede responder ni confirmar.
    - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas.
    - **Qué sí** y **Qué no:** una cosa por línea, hasta 10 en cada lista y 120 caracteres cada una. **El creador las
      ve en su formulario.**
-   - **Piezas por creador** y **Costo por creador (CLP)**, para la proyección.
+   - **Piezas por creador** y **Costo por creador (CLP)**, para la proyección. Los montos van con punto de miles
+     (`50.000`), también el **canje** de cada invitado.
 3. **Paso 2, A quién invitamos:** dos caminos que se pueden combinar.
    - **Pega una lista de cuentas** (@usuarios o links de Instagram y TikTok, separados por línea, coma o espacio) y
      aprieta **Agregar a la campaña**. Los que están en la base entran al tiro; si hay dudas, el Radar pregunta; los
      que no están se pueden dar de alta con **Agregar a mano**. Un link corto de TikTok (`vm.tiktok.com/…`) no trae
-     el usuario: abre el link y pega el del perfil.
+     el usuario: abre el link y pega el del perfil. Lo mismo con un link que no es de un perfil (una publicación,
+     otra página): el Radar dice "ese link no es de un perfil" y no ofrece darlo de alta.
    - **Busca** con los filtros (categoría, ciudad, engagement, estado, canje, género y edad de la audiencia,
      personalidad) y agrega con el botón **+** de cada fila.
 4. **Paso 3, La campaña armada:** aprieta **Calcular proyección** para ver la proyección estimada.
@@ -402,8 +406,8 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
 
 1. Entra a **Clientes**. Ves cada cliente del período con sus cifras y cuánto cambió su EMV frente al período
    anterior. Elige el período: **Todo**, **Últimos 12 meses**, **Este año** o **Últimos 90 días**.
-2. Aprieta un cliente: seis cifras, **EMV por mes**, **Mejores creadores** (abren la ficha) y **Campañas** (abren la
-   campaña). **Exportar a Excel** baja todo eso.
+2. Aprieta un cliente: seis cifras, **EMV por mes**, **Mejores creadores** (abren la ficha; sus piezas son las
+   publicadas, no las comprometidas) y **Campañas** (abren la campaña). **Exportar a Excel** baja todo eso.
 3. Las campañas archivadas no se cuentan.
 
 ## 10. Los enlaces públicos
