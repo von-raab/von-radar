@@ -14,11 +14,11 @@ import '../estilos/publico-lista.css';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import {
   DECISIONES, DECISION_TXT, COMENTARIO_MAX, normalizarComentario, resumenLista, puedeConfirmar, textoResumen,
-  textoAudiencia, cifraCorta, erTexto, inicialesDe,
+  textoAudiencia, cifraCorta, erTexto, inicialesDe, redesDe,
 } from '../calculo/listas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube' };
+const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' };
 const TRAMO = { Nano: 'Nano', Micro: 'Micro', Macro: 'Macro', Celebrity: 'Celebrity' };
 // una fecha sola ('2026-11-05') se lee a mediodía local: a medianoche UTC, en Chile caería el día anterior
 const fechaLarga = iso => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso)
@@ -26,7 +26,7 @@ const fechaLarga = iso => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:
 const ESPERA_COMENTARIO = 700;
 
 /**
- * @typedef {{id: string, usuario: string, red: string|null, seguidores: number|null, er: number|null,
+ * @typedef {{id: string, usuario: string, red: string|null, redes?: string[], seguidores: number|null, er: number|null,
  *   tramo: string|null, audiencia: any, porque: string|null, decision: string|null, comentario: string|null}} Creador
  */
 
@@ -310,7 +310,8 @@ const tarjeta = (c, i) => {
   // S64: sin foto (lista_publica no la entrega): siempre las iniciales.
   const ini = esc(inicialesDe(c.usuario));
   const aud = textoAudiencia(c.audiencia);
-  const red = c.red ? (RED[c.red] || c.red) : '';
+  // todas sus redes (una persona fundida, con una fila por red, trae varias), la principal primero
+  const red = redesDe(c).map(r => RED[r] || r).join(', ');
   return `<li class="pl-tarjeta" data-creador="${esc(c.id)}" style="--i:${Math.min(i, 8)}">
     <div class="pl-quien">
       <span class="pl-foto"><span aria-hidden="true">${ini}</span></span>

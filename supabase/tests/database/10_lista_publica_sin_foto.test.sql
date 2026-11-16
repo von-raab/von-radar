@@ -35,7 +35,8 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   (select array(select jsonb_object_keys(public.lista_publica(current_setting('prueba.lista'))->'creadores'->0) order by 1)),
-  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'seguidores', 'tramo', 'usuario'],
+  -- 2026-11-16 (lista_publica_fundidos): más `redes`
+  array['audiencia', 'comentario', 'decision', 'er', 'id', 'porque', 'red', 'redes', 'seguidores', 'tramo', 'usuario'],
   'cada creador trae lo de siempre, sin foto'
 );
 select is(

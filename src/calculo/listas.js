@@ -77,6 +77,18 @@ export const cifraCorta = n => {
 };
 
 /**
+ * Las redes de un creador de la lista pública, la principal primero. lista_publica trae `redes` (una persona fundida,
+ * con una fila por red, tiene varias); una respuesta sin `redes` trae solo `red`.
+ * @param {{red?: unknown, redes?: unknown} | null | undefined} c
+ * @returns {string[]}
+ */
+export const redesDe = c => {
+  const redes = Array.isArray(c?.redes) ? c.redes.filter(r => typeof r === 'string' && r) : [];
+  if (redes.length) return [...new Set(redes)];
+  return typeof c?.red === 'string' && c.red ? [c.red] : [];
+};
+
+/**
  * Las iniciales de un creador en la lista pública (S64: ahí no va foto). Las dos primeras letras del usuario, sin @,
  * en mayúscula; sin usuario, "?".
  * @param {unknown} usuario

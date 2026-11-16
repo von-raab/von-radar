@@ -70,6 +70,19 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
+describe('la tarjeta', () => {
+  test('una persona fundida muestra todas sus redes y las cifras sumadas que trae lista_publica', async () => {
+    const el = await abrir([{ id: 'p1', usuario: 'ana', red: 'TIK_TOK', redes: ['TIK_TOK', 'INSTA'], seguidores: 1050000,
+      tramo: 'Celebrity' }]);
+    expect(el.innerHTML).toContain('TikTok, Instagram · <span class="pl-tramo">Celebrity</span>');
+    expect(el.innerHTML).toContain('<dd>1,1 M</dd>');
+  });
+  test('una respuesta sin `redes` muestra la red principal', async () => {
+    const el = await abrir([{ id: 'p1', usuario: 'bea', red: 'INSTA' }]);
+    expect(el.innerHTML).toContain('<p class="pl-red">Instagram</p>');
+  });
+});
+
 describe('guardar: la base queda con lo que se ve', () => {
   test('Sí y enseguida No, con la primera respuesta todavía en viaje: el segundo guardado manda No', async () => {
     const el = await abrir([{ id: 'p1' }]);

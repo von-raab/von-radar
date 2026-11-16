@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import {
   DECISIONES, COMENTARIO_MAX, normalizarComentario, resumenLista, puedeConfirmar, textoAudiencia,
-  textoResumen, respuestasPorCreador, cifraCorta, erTexto, inicialesDe,
+  textoResumen, respuestasPorCreador, cifraCorta, erTexto, inicialesDe, redesDe,
 } from './listas.js';
 
 describe('DECISIONES', () => {
@@ -118,5 +118,18 @@ describe('inicialesDe (S64: la lista pública muestra iniciales, nunca foto)', (
     expect(inicialesDe('')).toBe('?');
     expect(inicialesDe(null)).toBe('?');
     expect(inicialesDe(undefined)).toBe('?');
+  });
+});
+
+describe('redesDe', () => {
+  test('todas las redes del creador (una persona fundida trae varias), sin repetir y en su orden', () => {
+    expect(redesDe({ red: 'TIK_TOK', redes: ['TIK_TOK', 'INSTA'] })).toEqual(['TIK_TOK', 'INSTA']);
+    expect(redesDe({ red: 'INSTA', redes: ['INSTA', 'INSTA', '', null] })).toEqual(['INSTA']);
+  });
+  test('una lista vieja sin `redes` usa la red principal; sin nada, ninguna', () => {
+    expect(redesDe({ red: 'YOUTUBE' })).toEqual(['YOUTUBE']);
+    expect(redesDe({ red: 'INSTA', redes: [] })).toEqual(['INSTA']);
+    expect(redesDe({ red: null })).toEqual([]);
+    expect(redesDe(null)).toEqual([]);
   });
 });
