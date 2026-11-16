@@ -75,6 +75,14 @@ describe('cifraCorta y erTexto', () => {
     expect(cifraCorta(1250000)).toBe('1,3 M');
     expect(cifraCorta(null)).toBe('—');
   });
+  test('redondea antes de elegir la unidad (como kf desde S67): nunca "1.000 mil"', () => {
+    expect(cifraCorta(999950)).toBe('1 M');
+    expect(cifraCorta(999999)).toBe('1 M');
+    expect(cifraCorta(999949)).toBe('999,9 mil');
+    expect(cifraCorta(1000000)).toBe('1 M');
+    expect(cifraCorta(10000)).toBe('10 mil');
+    expect(cifraCorta(9999)).toBe('9.999');
+  });
   test('engagement como porcentaje con un decimal', () => {
     expect(erTexto(0.0345)).toBe('3,5 %');
     expect(erTexto(null)).toBe('—');
