@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
-  cifrasDeCampana, piezasRegistradas, medidosDe } from './seguimiento.js';
+  cifrasDeCampana, piezasRegistradas, medidosDe, piezasDelReporte } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -158,5 +158,33 @@ describe('cifrasDeCampana (S40: la lista de Campañas y la vista cuentan lo mism
   test('S61: sin nada medido en el export, las piezas registradas suman todas', () => {
     const sinMedir = conPiezas.map(p => p.id === 'p1' ? { ...p, hist: [{ cid: 'c-1', act: 1, pub: 0 }] } : p);
     expect(cifrasDeCampana(sinMedir, camp)).toMatchObject({ piezas: 3, alcance: 800, emv: 700 });
+  });
+});
+
+// Revisión de código 2026-11-16, #13: Reportes → "Reporte de campaña" emparejaba a los creadores por el nombre de la
+// campaña y tomaba todas sus piezas del período: si un creador estuvo en la campaña A (Marca A) y en la B (Marca B) el
+// mismo mes, el reporte de A mostraba su pieza de B, de otro cliente.
+describe('piezasDelReporte', () => {
+  const campA = { id: 'c-a', nombre: 'Verano', cliente: 'Marca A', desde: '2026-10-01', hasta: '2026-10-31' };
+  const campB = { id: 'c-b', nombre: 'Verano', cliente: 'Marca B', desde: '2026-10-01', hasta: '2026-10-31' };
+  const pieza = (link, cid, fecha, emv_clp = 1000) => ({ link, cid, fecha, emv_clp });
+  const ana = { id: 'p-ana', u: 'ana', hist: [{ cid: 'c-a', c: 'Verano', cli: 'Marca A', act: 1 }, { cid: 'c-b', c: 'Verano', cli: 'Marca B', act: 1 }],
+    top_posts: [pieza('a1', 'c-a', '2026-10-05'), pieza('b1', 'c-b', '2026-10-06', 900000), pieza('x1', null, '2026-10-07'),
+      pieza('x2', null, '2026-09-20'), pieza('a2', 'c-a', '2026-11-02')] };
+  const beto = { id: 'p-beto', u: 'beto', hist: [{ cid: 'c-b', c: 'Verano', cli: 'Marca B', act: 1 }],
+    top_posts: [pieza('b2', 'c-b', '2026-10-08')] };
+  test('las de esta campaña (aunque salgan después del término), las sin campaña dentro del período y nunca las de otra', () => {
+    const filas = creadoresDeCampana([ana, beto], campA);
+    expect(filas.map(f => f.p.id)).toEqual(['p-ana']);   // dos campañas con el mismo nombre: manda el id
+    const l = piezasDelReporte(filas, campA);
+    expect(l.map(t => t.link)).toEqual(['a1', 'x1', 'a2']);
+    expect(l.every(t => t.u === 'ana')).toBe(true);
+  });
+  test('la otra campaña homónima, de otro cliente, tiene sus propias piezas', () => {
+    expect(piezasDelReporte(creadoresDeCampana([ana, beto], campB), campB).map(t => t.link).sort()).toEqual(['b1', 'b2', 'x1']);
+  });
+  test('una campaña sin período: las suyas y las sin campaña, en cualquier fecha', () => {
+    const sinFechas = { ...campA, desde: null, hasta: null };
+    expect(piezasDelReporte(creadoresDeCampana([ana], sinFechas), sinFechas).map(t => t.link)).toEqual(['a1', 'x1', 'x2', 'a2']);
   });
 });

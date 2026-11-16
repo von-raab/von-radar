@@ -128,6 +128,25 @@ export const piezasRegistradas = (personas, campId) => personas.flatMap(p => (p.
   .map(t => ({ persona_id: String(p.id), link: t.link ?? null, impresiones: t.impresiones ?? null, emv: t.emv_clp ?? null })));
 
 /**
+ * Las piezas que muestra Reportes → "Reporte de campaña" (revisión 2026-11-16, #13), de quienes participaron (las filas
+ * de creadoresDeCampana): las de esta campaña (`cid`, S58), las sin campaña (las del export) publicadas dentro de su
+ * período si lo declara (inclusive), y nunca las de otra campaña, aunque sean del mismo mes o de una homónima de otro
+ * cliente. Cada pieza va con el usuario (`u`) de quien la publicó.
+ * @template {{u?: unknown, top_posts?: any[]}} T
+ * @param {readonly {p: T}[]} filas
+ * @param {{id: string, desde?: string | null, hasta?: string | null}} camp
+ * @returns {any[]}
+ */
+export const piezasDelReporte = (filas, camp) => {
+  /** @param {any} t */
+  const enPeriodo = t => { const f = String(t.fecha || '').slice(0, 10);
+    return (!camp.desde || f >= camp.desde) && (!camp.hasta || f <= camp.hasta); };
+  return filas.flatMap(({ p }) => (p.top_posts || [])
+    .filter(t => t && (t.cid != null ? t.cid === camp.id : enPeriodo(t)))
+    .map(t => ({ ...t, u: p.u })));
+};
+
+/**
  * Las piezas de un creador, dichas en corto: "1 Reel · 2 Story" con las piezas por formato (S37), o "3 piezas".
  * Sin piezas, "—".
  * @param {FilaCreador} h
