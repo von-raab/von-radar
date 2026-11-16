@@ -10,7 +10,7 @@
 //
 // Cuentas sintéticas (e2e.s76.s82.*), creadas por la función y eliminadas al final aunque falle.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, configSinGuardar } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, configSinGuardar, cambiarDiseno } from './radar.mjs';
 import { refrescar, crearCuentas, abrirConSesion, entrarPorPantalla, sesionDeLaPagina, dondeQuedoLaSesion } from './codigo.mjs';
 
 const DIA = 24 * 3600 * 1000;
@@ -200,10 +200,34 @@ test('Ajustes → Seguridad: un admin elige los días de la sesión mantenida, e
   expect(errores).toEqual([]);
 });
 
-test('en A y para quien no es admin, Ajustes no muestra los días de la sesión', async ({ page }) => {
+// Antes había un solo test, como `equipo` en B: desde S79 irA('cfg') lo deja en el Home, así que nunca llegaba a
+// Ajustes y pasaba sin probar nada. Ahora: un admin en A (que sí abre Ajustes) y un `equipo` en B.
+test('en A, un admin abre Ajustes y no ve los días de la sesión (en B, sí)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+  const errores = await abrirRadar(page, { rol: 'admin' });
+  await enRadar(page, () => irA('cfg'));
+  await expect(page.locator('#vCfg')).toBeVisible();
+  await expect(page.locator('#cfgSesionDias')).toBeVisible();
+  // a A sin recargar: Ajustes se vuelve a pintar (radar:diseno) y la sección Seguridad, solo de B, se esconde
+  await cambiarDiseno(page, 'a');
+  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
+  await expect(page.locator('#vCfg')).toBeVisible();
+  await expect(page.locator('#cfgSalida .cfgrid').first()).toBeVisible();
+  await expect(page.locator('#cfgSeguridad')).toBeHidden();
+  await expect(page.locator('#cfgSesionDias')).toBeHidden();
+  expect(errores).toEqual([]);
+});
+
+test('en B, a un equipo Ajustes no se le abre y la sección Seguridad no le pinta los días', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page);   // equipo, en B
+  // S79: Ajustes es de admin; irA lo deja en el Home
   await enRadar(page, () => irA('cfg'));
+  await expect(page.locator('#vHome')).toBeVisible();
+  await expect(page.locator('#vCfg')).toBeHidden();
+  // y si la sección se pintara igual (pintarCfg la pinta al abrir Ajustes), para un equipo queda oculta y vacía
+  await enRadar(page, () => pintarSeguridad());
+  await expect(page.locator('#cfgSeguridad')).toHaveAttribute('hidden', '');
   await expect(page.locator('#cfgSesionDias')).toHaveCount(0);
   expect(errores).toEqual([]);
 });
