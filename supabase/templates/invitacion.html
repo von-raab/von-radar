@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Crea tu contraseña del Radar Von Raab</title>
+<!-- S80 · Plantilla de Supabase Auth (invitación: al crear un usuario). La referencia supabase/config.toml; en el proyecto real se carga en
+     Auth → Emails (docs/despliegue.md). Las llaves dobles son variables de Auth: no se tocan. El enlace va al Radar
+     (/crear-clave), no a Supabase: abrirlo no gasta el token; lo verifica el botón de esa página.
+     Correo de verdad: tablas, estilos en línea, sin imágenes ni fuentes web. El <style> es solo un refuerzo. -->
+<style>
+:root{color-scheme:light dark}
+@media (max-width:480px){.vr-tarjeta{padding:28px 20px!important}.vr-titulo{font-size:26px!important} }
+@media (prefers-color-scheme:dark){
+.vr-fondo{background:#0E0E0D!important}
+.vr-tarjeta{background:#171716!important;border-color:#2A2A27!important}
+.vr-tinta{color:#F4F4F1!important}
+.vr-apagado{color:#B5B5AF!important}
+.vr-linea{border-color:#2A2A27!important}
+.vr-enlace{color:#F3DA28!important}
+}
+</style>
+</head>
+<body class="vr-fondo" style="margin:0;padding:0;background:#F8F8F5;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Tu cuenta del Radar ya está lista. Solo falta que elijas tu contraseña.</div>
+<table role="presentation" class="vr-fondo" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F8F8F5" style="background:#F8F8F5;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+<tr><td style="padding:0 4px 20px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="14" height="14" bgcolor="#F3DA28" style="width:14px;height:14px;line-height:14px;font-size:0;background:#F3DA28;border-radius:4px;">&nbsp;</td>
+<td class="vr-tinta" style="padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:1;font-weight:700;letter-spacing:.01em;color:#141413;">Von Raab</td>
+</tr></table>
+</td></tr>
+<tr><td class="vr-tarjeta" bgcolor="#FFFFFF" style="padding:40px 36px;background:#FFFFFF;border:1px solid #E6E6E0;border-radius:16px;">
+<p class="vr-apagado" style="margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#5A5D59;">Hola</p>
+<h1 class="vr-tinta vr-titulo" style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.01em;color:#141413;">Crea tu contraseña</h1>
+<p class="vr-tinta" style="margin:0 0 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.55;color:#141413;">Te damos la bienvenida al Radar Von Raab, la plataforma del equipo para buscar creadores y armar campañas. Tu cuenta es <strong>{{ .Email }}</strong>. Solo falta que elijas tu contraseña.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#F3DA28" style="background:#F3DA28;border-radius:12px;">
+<a href="{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=invite" target="_blank" style="display:inline-block;padding:15px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.2;font-weight:700;color:#141413;text-decoration:none;border-radius:12px;">Crear mi contraseña</a>
+</td></tr></table>
+<p class="vr-apagado" style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#5A5D59;">El enlace dura 24 horas y sirve una sola vez. Si pides otro, este deja de servir. La contraseña necesita 6 caracteres o más.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="vr-linea" style="padding-top:24px;border-bottom:1px solid #E6E6E0;font-size:0;line-height:0;">&nbsp;</td></tr></table>
+<p class="vr-apagado" style="margin:24px 0 6px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5A5D59;">Si el botón no funciona, copia este enlace en tu navegador:</p>
+<p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;word-break:break-all;"><a class="vr-enlace" href="{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=invite" target="_blank" style="color:#141413;text-decoration:underline;">{{ .SiteURL }}/crear-clave?token_hash={{ .TokenHash }}&type=invite</a></p>
+</td></tr>
+<tr><td style="padding:20px 4px 0;">
+<p class="vr-apagado" style="margin:0 0 10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:#5A5D59;">¿Venció el enlace o no esperabas este correo? Avísale a un admin del equipo Von Raab: te puede enviar uno nuevo desde Ajustes → Usuarios del Radar.</p>
+<p class="vr-apagado" style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#5A5D59;">Von Raab · Correo automático del Radar.</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
