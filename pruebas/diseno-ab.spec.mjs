@@ -40,7 +40,7 @@ test('el interruptor "Diseño clásico" de Ajustes (admin) pasa a A sin recargar
 
 test('en B se abren todas las vistas sin errores y sin desbordar la página, en escritorio y en celular', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: todas las vistas las tiene solo un admin
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 800 });
     for (const [boton, vista] of VISTAS) {

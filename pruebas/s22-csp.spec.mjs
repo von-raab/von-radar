@@ -142,7 +142,7 @@ test('22.4 · con sesión, las 8 vistas y una foto firmada de Storage, sin viola
   expect((await escribirBase(fila, { metodo: 'PATCH', cuerpo: { foto: ruta } })).status).toBe(200);
   try {
     const { errores, violaciones } = await vigilar(page);
-    await ponerSesion(page);
+    await ponerSesion(page, 'admin');   // S79: Audiencia, Estadística y Reportes son solo de admin en B
     await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
     await page.goto(base + '/');
     await page.waitForSelector('#hKpis .hk');

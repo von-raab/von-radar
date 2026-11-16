@@ -19,7 +19,8 @@ test.beforeAll(async () => {
 test.afterAll(() => servidor?.close());
 
 // Los archivos .js que pide la página, por nombre (kalai-XXXX.js → kalai), y los errores de consola y de página.
-const abrir = async (page, diseno) => {
+// S79: en B, Estadística, Audiencia, Reportes y Ajustes son solo de admin, así que el recorrido entra como admin.
+const abrir = async (page, diseno, rol = 'admin') => {
   const errores = [];
   const pedidos = [];
   await bloquearRedExterna(page, errores);
@@ -29,7 +30,7 @@ const abrir = async (page, diseno) => {
     const m = /\/assets\/([a-z-]+?)-[\w-]{8}\.js$/i.exec(new URL(r.url()).pathname);
     if (m) pedidos.push(m[1]);
   });
-  await ponerSesion(page);
+  await ponerSesion(page, rol);
   await page.addInitScript((d) => {
     localStorage.setItem('radar_intro_modo', 'nunca');
     localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
@@ -97,5 +98,32 @@ test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunqu
   await page.click('#navAud');
   await expect(page.locator('#vAud:not(.oculto) #pieAud')).not.toBeEmpty();
   await expect(page.locator('.vista-cargando')).toHaveCount(0);
+  expect(errores).toEqual([]);
+});
+
+// S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. En A nada cambia.
+test('S79 · en B, a un miembro del equipo no se le bajan Estadística, Audiencia, Reportes ni Ajustes', async ({ page }) => {
+  const { errores, pedidos } = await abrir(page, 'b', 'equipo');
+  expect(pedidos).toContain('main');
+  // se deja pasar el reposo del navegador (la precarga de un admin sale ahí) y se abre algo que sí carga aparte
+  await page.evaluate(() => new Promise(r => requestIdleCallback(() => requestIdleCallback(() => requestIdleCallback(r)))));
+  await page.click('#navClientes');
+  await page.waitForSelector('#vClientes:not(.oculto)');
+  await expect.poll(() => pedidos.includes('clientes')).toBe(true);
+  await page.waitForTimeout(1500);
+  for (const m of ['estadistica', 'audiencia', 'mas', 'reportes', 'eficiencia']) expect(pedidos, m).not.toContain(m);
+  // y lo suyo sigue funcionando: Kal.AI se baja al abrirlo
+  await page.click('#bTut');
+  await expect(page.locator('#tutw.on .kalimg')).toHaveAttribute('src', /^data:image\/webp;base64,/);
+  expect(pedidos).toContain('kalai');
+  expect(errores).toEqual([]);
+});
+
+test('S79 · en A, un miembro del equipo sigue recibiendo y abriendo todo', async ({ page }) => {
+  const { errores, pedidos } = await abrir(page, 'a', 'equipo');
+  await expect.poll(() => pedidos.includes('estadistica') && pedidos.includes('audiencia') && pedidos.includes('mas'),
+    { timeout: 15000 }).toBe(true);
+  await page.click('#navEst');
+  await page.waitForSelector('#vEst:not(.oculto)');
   expect(errores).toEqual([]);
 });

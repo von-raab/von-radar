@@ -145,7 +145,7 @@ test('el "+" abre las tres acciones y cada una lleva a su vista', async ({ page 
 
 test('"Dónde rinde mejor cada seguidor" no está en el Home de B y sí en Estadística → Rendimiento', async ({ page }) => {
   await enB(page);
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
   await expect(page.locator('#vHome')).not.toContainText(RINDE);
 
   await page.click('#navEst');

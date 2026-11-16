@@ -97,7 +97,7 @@ test('en B, el botón "Buscar…" de la barra abre la paleta con el atajo a la v
 });
 
 test('en B, la paleta abre una campaña en su vista, una propuesta en Scouting y las vistas y acciones', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirEnB(page, { rol: 'admin' });   // S79: Ajustes es solo de admin en B
   const elegir = async (texto, titulo) => {
     await abrirPaleta(page);
     await page.locator('#palQ').fill(texto);
@@ -129,7 +129,7 @@ test('en B, la paleta abre una campaña en su vista, una propuesta en Scouting y
 });
 
 test('en B, cada tecla busca en menos de 50 ms y con un clic se elige un resultado', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirEnB(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
   await abrirPaleta(page);
   const tiempos = await page.evaluate(() => {
     const q = /** @type {HTMLInputElement} */ (document.getElementById('palQ'));
