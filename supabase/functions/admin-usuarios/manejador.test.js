@@ -21,9 +21,11 @@ const repoFalso = () => {
   const registro = [];                         // S76: las filas que la función deja en `actividad`
   const config = { exigir: true };             // S76: config_equipo.exigir_codigo_admins
   let n = 0;
+  const reloj = { ahora: new Date('2026-11-16T12:00:00Z') };   // S80: la hora de las filas del registro
+  const correos = { enviados: [], falla: '' };
   const sesiones = new Map([[ADMIN.id, 1], ['u-eq', 2]]);   // cuántas sesiones abiertas tiene cada cuenta
   return {
-    cuentas, miembros, tokens, sesiones, factores, registro, config,
+    cuentas, miembros, tokens, sesiones, factores, registro, config, reloj, correos,
     usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
     exigirCodigo: async () => config.exigir,
     miembroPorUserId: async id => [...miembros.values()].find(m => m.user_id === id) || null,
@@ -32,14 +34,33 @@ const repoFalso = () => {
     datosDeCuentas: async () => new Map([...cuentas.values()].map(c => [c.id, { ultimo: c.ultimo, codigo: (factores.get(c.id) || 0) > 0 }])),
     // Como GoTrue (adminUserDeleteFactor): borra el factor y baja las sesiones a aal1, pero NO las cierra.
     quitarFactores: async id => { const n = factores.get(id) || 0; factores.set(id, 0); return { n }; },
-    registrar: async (userId, tipo, detalle) => { registro.push({ userId, tipo, detalle }); return {}; },
+    registrar: async (userId, tipo, detalle) => { registro.push({ userId, tipo, detalle, creado: reloj.ahora.toISOString() }); return {}; },
+    // S80: los correos los manda Auth (invitación o recuperación). `correos.falla`: el código de error de Auth.
+    // Como GoTrue: invitar a un correo sin cuenta la crea sin confirmar; a una sin confirmar, reenvía; a una
+    // confirmada, email_exists. Si el envío falla, la invitación no deja la cuenta creada.
+    invitar: async (email) => {
+      const c = [...cuentas.values()].find(x => x.email === email);
+      if (c && c.confirmada !== false) return { error: { code: 'email_exists', status: 422 } };
+      if (correos.falla) return { error: { code: correos.falla, status: correos.falla === 'over_email_send_rate_limit' ? 429 : 500 } };
+      const id = c?.id || `u-${++n}`;
+      if (!c) cuentas.set(id, { id, email, clave: null, ultimo: null, confirmada: false });
+      correos.enviados.push({ tipo: 'invite', email });
+      return { id };
+    },
+    enviarRecuperacion: async (email) => {
+      if (correos.falla) return { error: { code: correos.falla, status: 500 } };
+      correos.enviados.push({ tipo: 'recovery', email });
+      return {};
+    },
+    cuentaConfirmada: async id => cuentas.get(id)?.confirmada !== false,
+    contarEnlaces: async (usuario, desde) => registro.filter(f => f.tipo === 'admin_enviar_enlace' && f.detalle?.usuario === usuario && f.creado >= desde).length,
     contarAdmins: async () => [...miembros.values()].filter(m => m.rol === 'admin').length,
     crearCuenta: async (email, clave) => {
       if ([...cuentas.values()].some(c => c.email === email)) return { error: { code: 'email_exists', status: 422 } };
       const id = `u-${++n}`; cuentas.set(id, { id, email, clave, ultimo: null }); return { id };
     },
     guardarMiembro: async m => { miembros.set(m.email, { created_at: '2026-11-05', ...m }); return {}; },
-    cambiarClave: async (id, clave) => { cuentas.get(id).clave = clave; return {}; },
+    cambiarClave: async (id, clave) => { Object.assign(cuentas.get(id), { clave, confirmada: true }); return {}; },
     cerrarSesiones: async id => { sesiones.set(id, 0); return {}; },
     cuentaPorEmail: async email => [...cuentas.values()].find(c => c.email === email)?.id || null,
     cambiarRol: async (email, rol) => { miembros.get(email).rol = rol; return {}; },
@@ -49,7 +70,7 @@ const repoFalso = () => {
 };
 
 let repo, manejar;
-beforeEach(() => { repo = repoFalso(); manejar = crearManejador({ repo }); });
+beforeEach(() => { repo = repoFalso(); manejar = crearManejador({ repo, ahora: () => repo.reloj.ahora }); });
 
 const pedir = (cuerpo, { token = 'tok-admin', origen = ORIGEN, metodo = 'POST' } = {}) =>
   manejar(new Request('http://x/functions/v1/admin-usuarios', {
@@ -341,7 +362,7 @@ describe('S76 · quitar_factor', () => {
 });
 
 describe('S76 · registro de acciones de admin en actividad', () => {
-  const ultimo = () => repo.registro.at(-1);
+  const ultimo = () => { const f = repo.registro.at(-1); return { userId: f.userId, tipo: f.tipo, detalle: f.detalle }; };
   test('crear deja admin_crear con el usuario y el rol, a nombre de quien llamó, sin la clave', async () => {
     await pedir({ accion: 'crear', usuario: 'prueba.reg', clave: 'clave-que-no-va', rol: 'equipo' });
     expect(ultimo()).toEqual({ userId: ADMIN.id, tipo: 'admin_crear', detalle: { usuario: 'prueba.reg', rol: 'equipo' } });
@@ -375,5 +396,178 @@ describe('S76 · registro de acciones de admin en actividad', () => {
     expect(JSON.stringify(espia.mock.calls)).not.toContain('clave-ok-12');
     expect(JSON.stringify(espia.mock.calls)).toContain('registro');
     espia.mockRestore();
+  });
+});
+
+/* ---------------- S80: correo de bienvenida con el enlace para crear la contraseña ---------------- */
+// Los correos los manda Supabase Auth (SMTP del proyecto) con las plantillas de supabase/templates/: la función solo
+// le pide a Auth la invitación o la recuperación. Acá, con el repositorio en memoria, no sale ningún correo.
+
+describe('S80 · crear con correo (sin clave)', () => {
+  test('invita: Auth crea la cuenta sin clave y manda el correo; queda la fila de miembros', async () => {
+    const r = await json(await pedir({ accion: 'crear', usuario: 'Prueba.Correo', nombre: 'Prueba Correo', rol: 'equipo' }));
+    expect(r.status).toBe(201);
+    expect(r.usuario).toMatchObject({ usuario: 'prueba.correo', rol: 'equipo', nombre: 'Prueba Correo', con_cuenta: true });
+    expect(r.correo).toBe('enviado');
+    const m = repo.miembros.get('prueba.correo@vonraab.com');
+    expect(repo.cuentas.get(m.user_id)).toMatchObject({ clave: null, confirmada: false });
+    expect(repo.correos.enviados).toEqual([{ tipo: 'invite', email: 'prueba.correo@vonraab.com' }]);
+  });
+  test('la respuesta nunca trae un enlace ni un token', async () => {
+    const texto = await (await pedir({ accion: 'crear', usuario: 'prueba.limpia', rol: 'equipo' })).text();
+    expect(texto).not.toMatch(/token|enlace|crear-clave/);
+  });
+  test('sin SMTP (Auth responde email_address_not_authorized): 503 claro con su código, sin crear nada', async () => {
+    repo.correos.falla = 'email_address_not_authorized';
+    const antes = repo.cuentas.size;
+    const r = await json(await pedir({ accion: 'crear', usuario: 'prueba.sinsmtp', rol: 'equipo' }));
+    expect(r).toMatchObject({ status: 503, codigo: 'correo_sin_configurar', error: expect.stringMatching(/^El correo no está configurado/) });
+    expect(repo.cuentas.size).toBe(antes);
+    expect(repo.miembros.has('prueba.sinsmtp@vonraab.com')).toBe(false);
+    expect(repo.registro).toEqual([]);
+  });
+  test('si el envío falla, la cuenta no queda a medias: 502 con su código, sin fila ni registro', async () => {
+    repo.correos.falla = 'unexpected_failure';
+    const antes = repo.cuentas.size;
+    const r = await json(await pedir({ accion: 'crear', usuario: 'prueba.falla', rol: 'equipo' }));
+    expect(r).toMatchObject({ status: 502, codigo: 'correo_no_enviado', error: expect.stringMatching(/No se creó el usuario/) });
+    expect(repo.cuentas.size).toBe(antes);
+    expect(repo.miembros.has('prueba.falla@vonraab.com')).toBe(false);
+    expect(repo.registro).toEqual([]);
+  });
+  test('si Auth dejó la cuenta creada aunque el correo falló, se borra', async () => {
+    const invitar = repo.invitar;
+    repo.invitar = async (email) => { await invitar(email); repo.correos.enviados.pop(); return { error: { code: 'unexpected_failure', status: 500 } }; };
+    const antes = repo.cuentas.size;
+    expect((await pedir({ accion: 'crear', usuario: 'prueba.resto', rol: 'equipo' })).status).toBe(502);
+    expect(repo.cuentas.size).toBe(antes);
+  });
+  test('el tope de correos de Auth (over_email_send_rate_limit): 429, sin crear nada', async () => {
+    repo.correos.falla = 'over_email_send_rate_limit';
+    const r = await json(await pedir({ accion: 'crear', usuario: 'prueba.tope', rol: 'equipo' }));
+    expect(r).toMatchObject({ status: 429, codigo: 'correo_no_enviado', error: expect.stringMatching(/tope de envíos/) });
+    expect(repo.miembros.has('prueba.tope@vonraab.com')).toBe(false);
+  });
+  test('si el correo falla, la clave a mano sigue sirviendo', async () => {
+    repo.correos.falla = 'email_address_not_authorized';
+    const r = await json(await pedir({ accion: 'crear', usuario: 'prueba.amano', clave: 'abc123', rol: 'equipo' }));
+    expect(r.status).toBe(201);
+    expect(r.correo).toBeUndefined();
+    expect(repo.cuentas.get(repo.miembros.get('prueba.amano@vonraab.com').user_id).clave).toBe('abc123');
+  });
+  test('si la fila de miembros no se puede guardar, se borra la cuenta recién invitada', async () => {
+    repo.guardarMiembro = async () => ({ error: { code: '23514' } });
+    const antes = repo.cuentas.size;
+    expect((await pedir({ accion: 'crear', usuario: 'prueba.sinfila', rol: 'equipo' })).status).toBe(500);
+    expect(repo.cuentas.size).toBe(antes);
+  });
+  test('una cuenta de Auth confirmada que no tenía fila en miembros: se le crea la fila y se le manda la recuperación, sin tocarle la clave', async () => {
+    repo.cuentas.set('u-huerfana', { id: 'u-huerfana', email: 'prueba.huerfana@vonraab.com', clave: 'vieja1', ultimo: null });
+    const r = await json(await pedir({ accion: 'crear', usuario: 'prueba.huerfana', rol: 'admin' }));
+    expect(r.status).toBe(201);
+    expect(repo.miembros.get('prueba.huerfana@vonraab.com')).toMatchObject({ rol: 'admin', user_id: 'u-huerfana' });
+    expect(repo.cuentas.get('u-huerfana').clave).toBe('vieja1');
+    expect(repo.correos.enviados).toEqual([{ tipo: 'recovery', email: 'prueba.huerfana@vonraab.com' }]);
+  });
+  test('esa misma cuenta, si el correo falla: se quita la fila y la cuenta no se borra', async () => {
+    repo.cuentas.set('u-huerfana', { id: 'u-huerfana', email: 'prueba.huerfana@vonraab.com', clave: 'vieja1', ultimo: null });
+    const enviar = repo.enviarRecuperacion;
+    repo.enviarRecuperacion = async () => ({ error: { code: 'unexpected_failure', status: 500 } });
+    expect((await pedir({ accion: 'crear', usuario: 'prueba.huerfana', rol: 'equipo' })).status).toBe(502);
+    repo.enviarRecuperacion = enviar;
+    expect(repo.cuentas.get('u-huerfana')).toMatchObject({ clave: 'vieja1' });
+    expect(repo.miembros.has('prueba.huerfana@vonraab.com')).toBe(false);
+  });
+  test('deja en Auditoría el alta y el correo (que cuenta para el tope)', async () => {
+    await pedir({ accion: 'crear', usuario: 'prueba.registro', rol: 'equipo' });
+    expect(repo.registro.map(f => f.tipo)).toEqual(['admin_crear', 'admin_enviar_enlace']);
+    expect(repo.registro[1].detalle).toEqual({ usuario: 'prueba.registro' });
+  });
+  test('los logs no nombran a la persona, tampoco cuando algo falla', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    repo.correos.falla = 'unexpected_failure';
+    await pedir({ accion: 'crear', usuario: 'prueba.log', nombre: 'Nombre Secreto', rol: 'equipo' });
+    await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' });
+    expect(espia).toHaveBeenCalled();
+    expect(JSON.stringify([...espia.mock.calls, ...log.mock.calls])).not.toMatch(/prueba\.log|Nombre Secreto|ficticio\.equipo|vonraab/);
+    espia.mockRestore(); log.mockRestore();
+  });
+});
+
+describe('S80 · cambiar_clave a quien todavía no usó su invitación', () => {
+  test('la clave a mano además confirma la cuenta: puede entrar sin el correo', async () => {
+    await pedir({ accion: 'crear', usuario: 'prueba.invitada', rol: 'equipo' });
+    const id = repo.miembros.get('prueba.invitada@vonraab.com').user_id;
+    expect(repo.cuentas.get(id).confirmada).toBe(false);
+    expect((await pedir({ accion: 'cambiar_clave', usuario: 'prueba.invitada', clave: 'abc123' })).status).toBe(200);
+    expect(repo.cuentas.get(id)).toMatchObject({ clave: 'abc123', confirmada: true });
+  });
+});
+
+describe('S80 · enviar_enlace (reenviar, o "olvidé mi clave")', () => {
+  test('a quien ya tiene cuenta confirmada le manda la recuperación, sin tocar su clave ni sus sesiones', async () => {
+    const r = await json(await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' }));
+    expect(r).toEqual({ status: 200, ok: true, correo: 'enviado' });
+    expect(repo.correos.enviados).toEqual([{ tipo: 'recovery', email: 'ficticio.equipo@vonraab.com' }]);
+    expect(repo.cuentas.get('u-eq').clave).toBe('yyyyyy');
+    expect(repo.sesiones.get('u-eq')).toBe(2);
+    expect(repo.registro.at(-1)).toMatchObject({ userId: ADMIN.id, tipo: 'admin_enviar_enlace', detalle: { usuario: 'ficticio.equipo' } });
+  });
+  test('a quien nunca usó su invitación (cuenta sin confirmar) se la manda de nuevo', async () => {
+    await pedir({ accion: 'crear', usuario: 'prueba.pendiente', rol: 'equipo' });
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'prueba.pendiente' })).status).toBe(200);
+    expect(repo.correos.enviados.map(c => c.tipo)).toEqual(['invite', 'invite']);
+  });
+  test('un admin se lo puede mandar a sí mismo', async () => {
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.admin' })).status).toBe(200);
+  });
+  test('tope: 5 correos por usuario por hora; el sexto es 429 y no se manda', async () => {
+    for (let i = 0; i < 5; i++) expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' })).status).toBe(200);
+    const r = await json(await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' }));
+    expect(r).toMatchObject({ status: 429, codigo: 'tope_de_enlaces', error: expect.stringMatching(/5 enlaces .* última hora/) });
+    expect(repo.correos.enviados).toHaveLength(5);
+    // el tope es por usuario: a otra persona sí
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.admin' })).status).toBe(200);
+  });
+  test('pasada la hora, se puede de nuevo', async () => {
+    for (let i = 0; i < 5; i++) await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' });
+    repo.reloj.ahora = new Date('2026-11-16T13:00:01Z');
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' })).status).toBe(200);
+  });
+  test('el correo del alta cuenta para el tope', async () => {
+    await pedir({ accion: 'crear', usuario: 'prueba.tope', rol: 'equipo' });
+    for (let i = 0; i < 4; i++) expect((await pedir({ accion: 'enviar_enlace', usuario: 'prueba.tope' })).status).toBe(200);
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'prueba.tope' })).status).toBe(429);
+  });
+  test('si no se puede anotar el envío (el tope depende de eso), no se manda', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    repo.registrar = async () => ({ error: { code: '42501' } });
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' })).status).toBe(500);
+    expect(repo.correos.enviados).toEqual([]);
+    espia.mockRestore();
+  });
+  test('sin SMTP: 503 con su código; si falla el envío: 502; la clave de la persona sigue igual', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    repo.correos.falla = 'email_address_not_authorized';
+    expect(await json(await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' }))).toMatchObject({ status: 503, codigo: 'correo_sin_configurar' });
+    repo.correos.falla = 'unexpected_failure';
+    expect(await json(await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' })))
+      .toMatchObject({ status: 502, codigo: 'correo_no_enviado', error: expect.stringMatching(/Su contraseña sigue igual/) });
+    expect(repo.cuentas.get('u-eq').clave).toBe('yyyyyy');
+    espia.mockRestore();
+  });
+  test('un usuario que no existe: 404; uno sin cuenta: 404', async () => {
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'no.existe' })).status).toBe(404);
+    repo.miembros.set('prueba.sincuenta@vonraab.com', { email: 'prueba.sincuenta@vonraab.com', rol: 'equipo', nombre: null, user_id: null });
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'prueba.sincuenta' })).status).toBe(404);
+  });
+  test('un miembro equipo no puede: 403', async () => {
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.admin' }, { token: 'tok-equipo' })).status).toBe(403);
+    expect(repo.correos.enviados).toEqual([]);
+  });
+  test('S76: con la exigencia encendida, un admin sin el código confirmado (aal1) tampoco', async () => {
+    expect((await pedir({ accion: 'enviar_enlace', usuario: 'ficticio.equipo' }, { token: 'tok-admin-aal1' })).status).toBe(403);
+    expect(repo.correos.enviados).toEqual([]);
   });
 });

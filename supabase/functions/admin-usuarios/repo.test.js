@@ -46,3 +46,42 @@ describe('datosDeCuentas', () => {
     await expect(crearRepo(adminFalso({ fallaFactores: true })).datosDeCuentas(['u-a'])).rejects.toThrow();
   });
 });
+
+// S80: los correos los manda Auth. La forma real de las respuestas de supabase-js (auth.admin.inviteUserByEmail,
+// auth.admin.getUserById, auth.resetPasswordForEmail, auth.admin.updateUserById).
+describe('S80 · invitar, recuperación y cuenta confirmada', () => {
+  const admin = ({ error = null, confirmada = true } = {}) => {
+    const llamadas = [];
+    return { llamadas, auth: {
+      resetPasswordForEmail: async (...a) => { llamadas.push(['resetPasswordForEmail', ...a]); return { data: error ? null : {}, error }; },
+      admin: {
+        inviteUserByEmail: async (...a) => { llamadas.push(['inviteUserByEmail', ...a]); return error ? { data: { user: null }, error } : { data: { user: { id: 'u-nueva' } }, error: null }; },
+        getUserById: async (id) => (error ? { data: { user: null }, error }
+          : { data: { user: { id, email_confirmed_at: confirmada ? '2026-11-01T10:00:00Z' : null } }, error: null }),
+        updateUserById: async (...a) => { llamadas.push(['updateUserById', ...a]); return { data: {}, error: null }; },
+      } } };
+  };
+  const FALLA = { code: 'over_email_send_rate_limit', status: 429 };
+  test('invitar le pide a Auth la invitación (Auth crea la cuenta y manda el correo) y devuelve el id', async () => {
+    const a = admin();
+    expect(await crearRepo(a).invitar('ficticio.n@vonraab.com')).toEqual({ id: 'u-nueva' });
+    expect(a.llamadas).toEqual([['inviteUserByEmail', 'ficticio.n@vonraab.com']]);
+    expect(await crearRepo(admin({ error: FALLA })).invitar('x@vonraab.com')).toEqual({ error: FALLA });
+  });
+  test('enviarRecuperacion le pide a Auth el correo de recuperación', async () => {
+    const a = admin();
+    expect(await crearRepo(a).enviarRecuperacion('ficticio.a@vonraab.com')).toEqual({});
+    expect(a.llamadas).toEqual([['resetPasswordForEmail', 'ficticio.a@vonraab.com']]);
+    expect(await crearRepo(admin({ error: FALLA })).enviarRecuperacion('x@vonraab.com')).toEqual({ error: FALLA });
+  });
+  test('cuentaConfirmada: si ya usó un enlace o tiene clave puesta por un admin; si Auth no responde, lanza', async () => {
+    expect(await crearRepo(admin()).cuentaConfirmada('u-a')).toBe(true);
+    expect(await crearRepo(admin({ confirmada: false })).cuentaConfirmada('u-a')).toBe(false);
+    await expect(crearRepo(admin({ error: { code: 'x' } })).cuentaConfirmada('u-a')).rejects.toThrow();
+  });
+  test('cambiarClave además confirma la cuenta (una invitada sin usar puede entrar con la clave a mano)', async () => {
+    const a = admin();
+    await crearRepo(a).cambiarClave('u-a', 'abc123');
+    expect(a.llamadas).toEqual([['updateUserById', 'u-a', { password: 'abc123', email_confirm: true }]]);
+  });
+});
