@@ -63,61 +63,61 @@ const primerCuadro = async (page) => {
   return page.evaluate(() => window.primerCuadro);
 };
 
-for (const diseno of ['a', 'b']) {
-  test(`46.1 · en ${diseno.toUpperCase()}, al entrar no se bajan Kal.AI ni Reportes; al abrirlas se bajan y funcionan`, async ({ page }) => {
-    const { errores, pedidos, poses } = await abrir(page, diseno);
-    // El Home y lo que necesita llegan al entrar; Estadística, Audiencia y Ajustes, cuando el navegador queda libre.
-    expect(pedidos).toContain('main');
-    await expect.poll(() => pedidos.includes('estadistica') && pedidos.includes('audiencia') && pedidos.includes('mas'),
-      { timeout: 15000 }).toBe(true);
-    expect(pedidos).not.toContain('kalai');
-    expect(pedidos).not.toContain('reportes');
-    expect(pedidos).not.toContain('pptxgen');
-    // La carita de Kal en el botón ya está (ui/kal-cara.js viene con el Radar).
-    await expect(page.locator('#bTut .pt')).toHaveAttribute('style', /data:image\/webp;base64/);
+// 2026-11-16: lo que se publica ya no tiene diseño clásico (solo B; s60-b-por-defecto lo prueba contra dist/): 46.1
+// corría también en A y ahora corre solo en B.
+test('46.1 · en B, al entrar no se bajan Kal.AI ni Reportes; al abrirlas se bajan y funcionan', async ({ page }) => {
+  const { errores, pedidos, poses } = await abrir(page, 'b');
+  // El Home y lo que necesita llegan al entrar; Estadística, Audiencia y Ajustes, cuando el navegador queda libre.
+  expect(pedidos).toContain('main');
+  await expect.poll(() => pedidos.includes('estadistica') && pedidos.includes('audiencia') && pedidos.includes('mas'),
+    { timeout: 15000 }).toBe(true);
+  expect(pedidos).not.toContain('kalai');
+  expect(pedidos).not.toContain('reportes');
+  expect(pedidos).not.toContain('pptxgen');
+  // La carita de Kal en el botón ya está (ui/kal-cara.js viene con el Radar).
+  await expect(page.locator('#bTut .pt')).toHaveAttribute('style', /data:image\/webp;base64/);
 
-    // Reportes: se baja al abrirlo, y el reporte de cartera se arma.
-    await page.click('#navRep');
-    await expect.poll(() => pedidos.includes('reportes')).toBe(true);
-    await page.click('#repCards [data-rep="car"]');
-    await expect(page.locator('#repSalida .doc')).toBeVisible();
-    // en B, los botones de Google (S39); pptxgenjs sigue esperando a que alguien los apriete
-    if (diseno === 'b') await expect(page.locator('#repSalida [data-accion="google-slides"]')).toBeVisible();
-    expect(pedidos).not.toContain('pptxgen');
-    expect(pedidos).not.toContain('kalai');
+  // Reportes: se baja al abrirlo, y el reporte de cartera se arma.
+  await page.click('#navRep');
+  await expect.poll(() => pedidos.includes('reportes')).toBe(true);
+  await page.click('#repCards [data-rep="car"]');
+  await expect(page.locator('#repSalida .doc')).toBeVisible();
+  // en B, los botones de Google (S39); pptxgenjs sigue esperando a que alguien los apriete
+  await expect(page.locator('#repSalida [data-accion="google-slides"]')).toBeVisible();
+  expect(pedidos).not.toContain('pptxgen');
+  expect(pedidos).not.toContain('kalai');
 
-    // Kal.AI: se baja al abrirlo, con sus poses (archivos aparte, que antes de abrirlo no se piden). Abre con la pose de
-    // su primer cuadro ya cargada aunque las otras 11 no lleguen (acá se retienen a propósito), y las pide detrás.
-    expect(poses).toEqual([]);
-    const retenidas = [];
-    const POSE = /\/assets\/[a-z]+-[\w-]{8}\.webp$/;
-    await page.route(POSE, (ruta) => (/\/piensa-/.test(ruta.request().url()) ? ruta.fallback() : retenidas.push(ruta)));
-    await mirarPrimerCuadro(page);
-    await page.click('#bTut');
-    const cuadro = await primerCuadro(page);
-    expect(cuadro.src).toMatch(/\/assets\/piensa-[\w-]{8}\.webp$/);
-    expect(cuadro.completa).toBe(true);
-    expect(cuadro.ancho).toBeGreaterThan(0);
-    await expect.poll(() => retenidas.length).toBe(11);
-    await Promise.all(retenidas.map((r) => r.fallback()));
-    await page.unroute(POSE);
-    expect(new Set(poses).size).toBe(12);
-    expect(pedidos).toContain('kalai');
-    await page.locator('#tutw [data-preg]').first().click();
-    await expect(page.locator('#tutw.on .kalimg')).toBeVisible();
+  // Kal.AI: se baja al abrirlo, con sus poses (archivos aparte, que antes de abrirlo no se piden). Abre con la pose de
+  // su primer cuadro ya cargada aunque las otras 11 no lleguen (acá se retienen a propósito), y las pide detrás.
+  expect(poses).toEqual([]);
+  const retenidas = [];
+  const POSE = /\/assets\/[a-z]+-[\w-]{8}\.webp$/;
+  await page.route(POSE, (ruta) => (/\/piensa-/.test(ruta.request().url()) ? ruta.fallback() : retenidas.push(ruta)));
+  await mirarPrimerCuadro(page);
+  await page.click('#bTut');
+  const cuadro = await primerCuadro(page);
+  expect(cuadro.src).toMatch(/\/assets\/piensa-[\w-]{8}\.webp$/);
+  expect(cuadro.completa).toBe(true);
+  expect(cuadro.ancho).toBeGreaterThan(0);
+  await expect.poll(() => retenidas.length).toBe(11);
+  await Promise.all(retenidas.map((r) => r.fallback()));
+  await page.unroute(POSE);
+  expect(new Set(poses).size).toBe(12);
+  expect(pedidos).toContain('kalai');
+  await page.locator('#tutw [data-preg]').first().click();
+  await expect(page.locator('#tutw.on .kalimg')).toBeVisible();
 
-    // Abrir de nuevo no vuelve a pedir nada.
-    const veces = pedidos.filter((x) => x === 'kalai' || x === 'reportes').length;
-    await page.click('#tutX');
-    await expect(page.locator('#tutw')).not.toHaveClass(/\bon\b/);
-    await page.click('#navEst');
-    await page.waitForSelector('#vEst:not(.oculto)');
-    await page.click('#navRep');
-    await page.waitForSelector('#vRep:not(.oculto) #repSalida .doc');
-    expect(pedidos.filter((x) => x === 'kalai' || x === 'reportes').length).toBe(veces);
-    expect(errores).toEqual([]);
-  });
-}
+  // Abrir de nuevo no vuelve a pedir nada.
+  const veces = pedidos.filter((x) => x === 'kalai' || x === 'reportes').length;
+  await page.click('#tutX');
+  await expect(page.locator('#tutw')).not.toHaveClass(/\bon\b/);
+  await page.click('#navEst');
+  await page.waitForSelector('#vEst:not(.oculto)');
+  await page.click('#navRep');
+  await page.waitForSelector('#vRep:not(.oculto) #repSalida .doc');
+  expect(pedidos.filter((x) => x === 'kalai' || x === 'reportes').length).toBe(veces);
+  expect(errores).toEqual([]);
+});
 
 test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunque su código llegue después', async ({ page }) => {
   // Sin esperar la precarga: se abren al tiro, con el código todavía en camino si hace falta.
@@ -137,7 +137,8 @@ test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunqu
   expect(errores).toEqual([]);
 });
 
-// S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. En A nada cambia.
+// S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. (El caso "en A" se fue el
+// 2026-11-16: lo que se publica abre siempre B, aunque el navegador tenga guardado el diseño clásico.)
 test('S79 · en B, a un miembro del equipo no se le bajan Estadística, Audiencia, Reportes ni Ajustes', async ({ page }) => {
   const { errores, pedidos } = await abrir(page, 'b', 'equipo');
   expect(pedidos).toContain('main');
@@ -152,14 +153,5 @@ test('S79 · en B, a un miembro del equipo no se le bajan Estadística, Audienci
   await page.click('#bTut');
   await expect(page.locator('#tutw.on .kalimg')).toHaveAttribute('src', /\/assets\/piensa-[\w-]{8}\.webp$/);
   expect(pedidos).toContain('kalai');
-  expect(errores).toEqual([]);
-});
-
-test('S79 · en A, un miembro del equipo sigue recibiendo y abriendo todo', async ({ page }) => {
-  const { errores, pedidos } = await abrir(page, 'a', 'equipo');
-  await expect.poll(() => pedidos.includes('estadistica') && pedidos.includes('audiencia') && pedidos.includes('mas'),
-    { timeout: 15000 }).toBe(true);
-  await page.click('#navEst');
-  await page.waitForSelector('#vEst:not(.oculto)');
   expect(errores).toEqual([]);
 });

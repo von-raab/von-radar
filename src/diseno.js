@@ -12,8 +12,14 @@
 // S60: el interruptor "Diseño clásico" guarda acá '1' (A) o '0' (B). La clave del selector A | B de antes
 // (radar_diseno) ya no cuenta y se borra al abrir: un miembro del equipo que alguna vez apretó "A" quedaría atrapado
 // en A, porque el interruptor nuevo es solo de admin.
+// 2026-11-16 (decisión del usuario): para las personas solo existe B. El diseño clásico se abre solo en el build de
+// pruebas (vite build --mode test, el dist-test/ de los E2E, que siguen corriendo en A; Vitest también corre en modo
+// test). En producción (npm run build, lo que publica Vercel) y en `npm run dev`, radar_diseno_clasico no cuenta y se
+// borra al abrir: un navegador que había quedado en A vuelve solo a B. El modo lo fija Vite al armar, como el puente
+// de pruebas de main.js.
 const CLAVE = 'radar_diseno_clasico';
 const CLAVE_VIEJA = 'radar_diseno';
+const hayClasico = () => import.meta.env.MODE === 'test';
 
 /** El tema guardado en este navegador ('light' o 'dark'), o null si sigue al sistema. */
 export const temaGuardado = () => {
@@ -28,24 +34,30 @@ export const aplicarTema = t => {
 };
 
 /**
- * La versión guardada en este navegador: 'a' solo si un admin encendió el diseño clásico; si no, 'b' (S60).
- * De paso borra la elección vieja del selector A | B, que ya no cuenta.
+ * La versión que abre este navegador: 'b'. Solo en el build de pruebas, 'a' si se guardó el diseño clásico (S60).
+ * De paso borra la elección vieja del selector A | B y, fuera del build de pruebas, la del diseño clásico.
  */
 export const disenoGuardado = () => {
   try { localStorage.removeItem(CLAVE_VIEJA); } catch { /* sin almacenamiento: no hay nada que borrar */ }
+  if (!hayClasico()) {
+    try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento: no hay nada que borrar */ }
+    return 'b';
+  }
   try { return localStorage.getItem(CLAVE) === '1' ? 'a' : 'b'; } catch { return 'b'; }
 };
 
 /**
- * Pone la versión `d` en la página, deja el interruptor "Diseño clásico" de Ajustes como corresponde y avisa
- * con el evento `radar:diseno` (detail: 'a' | 'b') para que main.js vuelva a pintar la vista visible.
+ * Pone la versión `d` en la página (A solo en el build de pruebas; si no, B), deja el interruptor "Diseño clásico" de
+ * Ajustes como corresponde y avisa con el evento `radar:diseno` (detail: 'a' | 'b') para que main.js vuelva a pintar
+ * la vista visible.
  * @param {'a'|'b'} d
  */
 export const aplicarDiseno = d => {
+  const v = d === 'a' && hayClasico() ? 'a' : 'b';
   const r = document.documentElement;
-  if (d === 'b') r.dataset.diseno = 'b'; else delete r.dataset.diseno;
-  document.querySelectorAll('[data-diseno-clasico]').forEach(b => b.setAttribute('aria-checked', String(d === 'a')));
-  document.dispatchEvent(new CustomEvent('radar:diseno', { detail: d }));
+  if (v === 'b') r.dataset.diseno = 'b'; else delete r.dataset.diseno;
+  document.querySelectorAll('[data-diseno-clasico]').forEach(b => b.setAttribute('aria-checked', String(v === 'a')));
+  document.dispatchEvent(new CustomEvent('radar:diseno', { detail: v }));
 };
 
 /**
@@ -54,8 +66,10 @@ export const aplicarDiseno = d => {
  * @param {'a'|'b'} d
  */
 export const elegirDiseno = d => {
-  const v = d === 'a' ? 'a' : 'b';
-  try { localStorage.setItem(CLAVE, v === 'a' ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
+  const v = d === 'a' && hayClasico() ? 'a' : 'b';
+  if (hayClasico()) {
+    try { localStorage.setItem(CLAVE, v === 'a' ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
+  }
   aplicarDiseno(v);
 };
 

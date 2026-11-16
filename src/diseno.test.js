@@ -2,8 +2,12 @@
 // el diseño clásico (radar_diseno_clasico = '1'); elegirDiseno() lo guarda y lo aplica, que es lo que hace el
 // interruptor "Diseño clásico" de Ajustes. La clave vieja del selector A | B (radar_diseno) ya no cuenta y se borra:
 // quien apretó "A" alguna vez no queda atrapado en A sin el interruptor, que es solo de admin. Sin DOM en Vitest: localStorage y document son de mentira.
+// 2026-11-16 (decisión del usuario): para las personas solo existe B. El build de producción (npm run build, el que
+// publica Vercel) abre siempre B y borra radar_diseno_clasico: un navegador que había quedado en A vuelve solo a B.
+// Solo el build de pruebas (vite build --mode test: los E2E de siempre corren en A) la sigue respetando. Vitest corre
+// en modo test; los casos de producción cambian el modo con vi.stubEnv('MODE', 'production').
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { disenoGuardado, elegirDiseno } from './diseno.js';
+import { disenoGuardado, elegirDiseno, aplicarDiseno } from './diseno.js';
 
 const guardado = valores => {
   const datos = { ...valores };
@@ -29,7 +33,7 @@ const documento = () => {
   });
   return { dataset, eventos, interruptor };
 };
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('disenoGuardado', () => {
   test('sin nada guardado abre B', () => {
@@ -81,5 +85,61 @@ describe('elegirDiseno', () => {
     const { dataset } = documento();
     elegirDiseno('b');
     expect(dataset.diseno).toBe('b');
+  });
+});
+
+describe('en producción (el build que publica Vercel) solo existe B', () => {
+  const enProduccion = () => vi.stubEnv('MODE', 'production');
+  test('con el diseño clásico guardado ("1") abre B y borra la clave: nadie queda atrapado en A', () => {
+    enProduccion();
+    const datos = guardado({ radar_diseno_clasico: '1' });
+    expect(disenoGuardado()).toBe('b');
+    expect('radar_diseno_clasico' in datos).toBe(false);
+  });
+  test('sin nada guardado, o con "0", abre B y no deja la clave', () => {
+    enProduccion();
+    guardado({});
+    expect(disenoGuardado()).toBe('b');
+    const datos = guardado({ radar_diseno_clasico: '0' });
+    expect(disenoGuardado()).toBe('b');
+    expect('radar_diseno_clasico' in datos).toBe(false);
+  });
+  test('la clave vieja del selector A | B también se borra', () => {
+    enProduccion();
+    const datos = guardado({ radar_diseno: 'a', radar_diseno_clasico: '1' });
+    expect(disenoGuardado()).toBe('b');
+    expect(datos).toEqual({});
+  });
+  test('si el navegador no deja leer ni borrar, abre B', () => {
+    enProduccion();
+    sinAlmacenamiento();
+    expect(disenoGuardado()).toBe('b');
+  });
+  test('elegirDiseno("a") no abre A ni guarda el diseño clásico', () => {
+    enProduccion();
+    const datos = guardado({});
+    const { dataset, eventos } = documento();
+    elegirDiseno('a');
+    expect(dataset.diseno).toBe('b');
+    expect(datos.radar_diseno_clasico).toBeUndefined();
+    expect(eventos.map(e => e.detail)).toEqual(['b']);
+  });
+  test('aplicarDiseno("a") tampoco: la página queda en B', () => {
+    enProduccion();
+    const { dataset, eventos } = documento();
+    aplicarDiseno('a');
+    expect(dataset.diseno).toBe('b');
+    expect(eventos.map(e => e.detail)).toEqual(['b']);
+  });
+});
+
+describe('en el build de pruebas el diseño clásico sigue (los E2E de siempre corren en A)', () => {
+  test('Vitest corre en modo test, como dist-test', () => {
+    expect(import.meta.env.MODE).toBe('test');
+  });
+  test('"1" abre A y la clave se queda', () => {
+    const datos = guardado({ radar_diseno_clasico: '1' });
+    expect(disenoGuardado()).toBe('a');
+    expect(datos.radar_diseno_clasico).toBe('1');
   });
 });
