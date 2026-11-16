@@ -216,12 +216,19 @@ Detalle de opciones y códigos de salida: `docs/supabase.md`, "Cargar los datos:
 
 **Dónde están:** el workflow **Respaldo semanal** corre cada domingo a las 06:00 UTC, saca una copia de la base y de
 los usuarios, la **cifra** con la frase `RESPALDO_CLAVE` y la guarda como archivo privado de la corrida en GitHub →
-**Actions → Respaldo semanal**, por **90 días**. No incluye las fotos (se vuelven a cargar con `lefty-fotos`, §5).
+**Actions → Respaldo semanal**, por **90 días**. **No incluye las fotos** (Storage): después de restaurar, los
+creadores salen con sus iniciales. Las que vinieron de Lefty se vuelven a subir desde un export nuevo con
+`npm run importar -- --fuente lefty-fotos --reemplazar` (§5, paso 7; **con `--reemplazar`**, si no el importador no
+sube ninguna porque todas "ya tienen foto"); las que el equipo subió a mano desde el editor no están en ningún
+export y se pierden. Si esas fotos importan, hay que bajarlas aparte del bucket `fotos` (Supabase → **Storage**) de
+vez en cuando.
 
 **Para que funcione** necesita los secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE`. Sin ellos termina en **rojo** a
-propósito. **Estado al 2026-11-09:** `RESPALDO_CLAVE` está cargado; **`SUPABASE_DB_URL` falta**, así que **todavía
-no hay respaldos reales** (anexo A, paso 5). La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin
-ella los respaldos no se pueden abrir.
+propósito. **Estado al 2026-11-12:** los dos están cargados (`SUPABASE_DB_URL` desde el 2026-11-10), pero **todavía
+no hay un respaldo real**: la corrida del 2026-11-10 no llegó a partir porque GitHub Actions está en pausa (cuota del
+mes; ver §7 y `docs/operacion.md`). Cuando Actions vuelva, corre **Respaldo semanal** a mano y revisa que termine en
+verde. La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin ella los respaldos no se pueden
+abrir.
 
 **Bajar uno:**
 
@@ -269,10 +276,16 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 3. Si es un error de la app, un admin ve el detalle en **Eficiencia → Errores de la app**.
 4. Cuando quede arreglado, **cierra el issue**. La próxima falla abre otro.
 
-**Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados al 2026-11-09) y
-`VERCEL_BYPASS` (**falta**; solo hace falta mientras producción esté protegida por Vercel: con **Standard
-Protection** ya no), más las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
-`VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
+**Pendiente al 2026-11-12:** el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B") está
+abierto desde el 2026-11-09 **porque GitHub Actions está en pausa** (cuota del mes agotada: las corridas terminan en
+rojo sin llegar a partir, con el mensaje "The job was not started because recent account payments have failed or
+your spending limit needs to be increased"), no porque el Radar falle. Cuando Actions vuelva (GitHub → **Settings →
+Billing**, o el mes nuevo), corre **Vigilancia de producción** a mano y, si termina en verde, **cierra el #89**.
+
+**Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados), más las variables
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas). `VERCEL_BYPASS` es **opcional** y hoy no hace
+falta: producción está abierta con **Standard Protection** (responde `200` sin sesión de Vercel); el workflow sin él
+solo avisa y sigue. `VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo para esto.
 
 **Si se activa el CAPTCHA, la vigía no puede entrar** (es un robot y Supabase no deja eximir a un usuario). Desde S75
 no queda en rojo por eso: revisa sin sesión que la página carga y que la base responde, y la corrida lo dice con el
@@ -422,16 +435,16 @@ estado comprobado el 2026-11-09.
    (al menos un admin), S65 (cambiar la clave cierra sesiones) y S70 (dominio propio):
    `npx supabase functions deploy admin-usuarios --project-ref <ref>`. Prueba: como admin, **Ajustes y fórmulas →
    Usuarios** carga la lista.
-3. [ ] **Abrir producción en Vercel:** **Settings → Deployment Protection → Standard Protection** (hoy producción
-   todavía pide sesión de Vercel: ningún enlace `/p/…` abre para un cliente). Antes, revisa las variables (paso 1 de
-   `docs/despliegue.md`) y sigue los pasos 3a–3c de ese documento.
+3. [x] **Abrir producción en Vercel:** **Settings → Deployment Protection → Standard Protection**. **Hecho** (al
+   2026-11-12 producción responde `200` sin sesión de Vercel; los enlaces `/p/…` abren). Si alguna vez vuelve a pedir
+   sesión de Vercel: revisa las variables (paso 1 de `docs/despliegue.md`) y sigue los pasos 3a–3c de ese documento.
 4. [ ] **Supabase → Authentication:** borra la Redirect URL con comodín (`https://von-radar-*-vonraab.vercel.app/**`)
    y revisa que todo coincida con los "Valores esperados del panel de Auth" de `docs/operacion.md`.
 5. [ ] **Secretos y variables de GitHub** (**Settings → Secrets and variables → Actions**):
-   - [ ] `SUPABASE_DB_URL` (**falta hoy**: sin él no hay respaldos). Cómo sacarlo: `docs/operacion.md`.
+   - [ ] `SUPABASE_DB_URL` (cargado el 2026-11-10). Si hay que sacarlo de nuevo: `docs/operacion.md`.
    - [ ] `RESPALDO_CLAVE` (cargado): confirma que la frase está en el gestor de contraseñas de la agencia.
    - [ ] `VIGIA_USUARIO`, `VIGIA_CLAVE`, `RADAR_PROD_URL` (cargados).
-   - [ ] `VERCEL_BYPASS`: no hace falta después del paso 3.
+   - [ ] `VERCEL_BYPASS`: no está y no hace falta (paso 3 hecho: producción responde `200`).
    - [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
    - [ ] Corre a mano **Respaldo semanal**, **Vigilancia de producción** y **Supabase sin pausas** (GitHub → Actions →
      el workflow → **Run workflow**) y verifica que terminen en verde.

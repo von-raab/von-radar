@@ -41,6 +41,18 @@ describe('limpiarMensaje', () => {
     expect(limpiarMensaje('cel 9 8765 4321')).toBe('cel [teléfono]');
   });
 
+  it('también tapa el teléfono seguido de dos puntos, de una letra, o separado con otros espacios (H-seg 12)', () => {
+    expect(limpiarMensaje('Error +56 9 1234 5678: duplicado')).toBe('Error [teléfono]: duplicado');
+    expect(limpiarMensaje('Error 9 1234 5678: duplicado')).toBe('Error [teléfono]: duplicado');
+    expect(limpiarMensaje('fono +56-9-8765-4321: ocupado')).toBe('fono [teléfono]: ocupado');
+    expect(limpiarMensaje('fijo 2 2345 6789: ocupado')).toBe('fijo [teléfono]: ocupado');
+    expect(limpiarMensaje('tel +56 9 1234 5678abc')).toBe('tel [teléfono]abc');
+    expect(limpiarMensaje('tel +56\u00a09\u00a01234\u00a05678 hoy')).toBe('tel [teléfono] hoy');   // espacio no separable
+    expect(limpiarMensaje('tel +56\u202f9\u202f1234\u202f5678 hoy')).toBe('tel [teléfono] hoy');   // espacio fino
+    expect(limpiarMensaje('tel +56\t9\t1234\t5678 hoy')).toBe('tel [teléfono] hoy');
+    expect(limpiarMensaje('tel +56  9  1234  5678 hoy')).toBe('tel [teléfono] hoy');
+  });
+
   it('no confunde con teléfonos las fechas, horas, versiones ni los números cortos', () => {
     expect(limpiarMensaje('vence el 2026-11-09 a las 12:30')).toBe('vence el 2026-11-09 a las 12:30');
     expect(limpiarMensaje('versión 1.2.3, línea 120 col 45')).toBe('versión 1.2.3, línea 120 col 45');

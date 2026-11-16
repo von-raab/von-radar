@@ -9,17 +9,21 @@ las notificaciones de Actions en GitHub.
 | Workflow | Cuándo | Qué hace | Qué necesita |
 |---|---|---|---|
 | `supabase-sin-pausas.yml` (S49) | lunes y jueves 12:00 UTC (S69) | Una consulta liviana a la base con la clave pública, para que Supabase no pause el proyecto por inactividad | variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` |
-| `respaldo-semanal.yml` (S50) | domingo 06:00 UTC | `pg_dump` (Postgres 17) de los esquemas `public`, `private` y `auth` (S69: los usuarios), cifrado con AES256, como artefacto privado de 90 días. El comando es `scripts/respaldo.sh`, el mismo que la CI respalda y restaura en cada cambio | secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE` |
-| `vigilancia-produccion.yml` (S51) | todos los días 11:00 UTC | Entra a producción con un usuario de prueba, en la versión B, recorre 6 vistas sin escribir nada y abre un issue `vigia` si algo falla. S69: además cuenta los errores de la app de las últimas 24 h y avisa si pasan de 20 | secretos `RADAR_PROD_URL`, `VERCEL_BYPASS`, `VIGIA_USUARIO`, `VIGIA_CLAVE`; variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| `respaldo-semanal.yml` (S50) | domingo 06:00 UTC | `pg_dump` (Postgres 17) de los esquemas `public`, `private` y `auth` (S69: los usuarios, con sus sesiones), cifrado con AES256, como artefacto privado de 90 días. **No incluye Storage** (las fotos; ver "Restaurar un respaldo"). El comando es `scripts/respaldo.sh`, el mismo que la CI respalda y restaura en cada cambio | secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE` |
+| `vigilancia-produccion.yml` (S51) | todos los días 11:00 UTC | Entra a producción con un usuario de prueba, en la versión B, recorre 6 vistas sin escribir nada y abre un issue `vigia` si algo falla. S69: además cuenta los errores de la app de las últimas 24 h y avisa si pasan de 20 | secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE`; variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. `VERCEL_BYPASS` es opcional: solo mientras producción esté protegida por Vercel (hoy no lo está) |
 | `merge-automatico.yml` (S52) | al terminar la CI, o al poner la etiqueta | Mergea a `main` los PR con la etiqueta `automerge` cuando toda la CI está en verde | nada (usa `GITHUB_TOKEN`) |
 
 ## Lo que tiene que crear el usuario
 
-**Estado al 2026-11-09** (comprobado con `gh secret list` y `gh variable list`, que muestran solo los nombres):
-secretos `RADAR_PROD_URL`, `RESPALDO_CLAVE`, `VIGIA_USUARIO` y `VIGIA_CLAVE` cargados; **faltan `SUPABASE_DB_URL`**
-(sin él no hay respaldos) y `VERCEL_BYPASS` (solo hace falta mientras producción siga protegida); variables
-`VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` cargadas. Lo que falta está en el anexo "Día 1 de la entrega"
-de `docs/runbook.md`.
+**Estado al 2026-11-12** (comprobado con `gh secret list` y `gh variable list`, que muestran solo los nombres):
+secretos `RADAR_PROD_URL`, `RESPALDO_CLAVE`, `VIGIA_USUARIO`, `VIGIA_CLAVE` y `SUPABASE_DB_URL` (cargado el
+2026-11-10) listos; `VERCEL_BYPASS` no está y no hace falta (producción ya responde `200` sin sesión de Vercel:
+Standard Protection); variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` cargadas. **Ojo:** desde el
+2026-11-09 GitHub Actions está en pausa (cuota del mes agotada: "The job was not started because recent account
+payments have failed or your spending limit needs to be increased"), así que el respaldo y la vigía terminan en
+rojo sin correr; vuelven solos cuando se renueve la cuota o se suba el límite (GitHub → **Settings → Billing**).
+Al volver, corre a mano **Respaldo semanal** y **Vigilancia de producción** y cierra el issue `vigia` abierto
+(`docs/runbook.md`, §7).
 
 Todo en GitHub → el repo → **Settings → Secrets and variables → Actions**. Las **variables** (pestaña *Variables*) se
 pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después de guardarlos.
@@ -46,11 +50,12 @@ pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después
 ### Secretos de la vigilancia (S51)
 
 - [ ] `RADAR_PROD_URL`: `https://von-radar.vercel.app` (la URL de producción, sin `/` al final).
-- [ ] `VERCEL_BYPASS`: mientras producción siga detrás de la protección de Vercel (hoy redirige a `vercel.com/sso-api`).
+- [ ] `VERCEL_BYPASS` (**opcional**, hoy no hace falta: producción está abierta con Standard Protection y responde
+  `200`). Solo si un día producción vuelve a quedar detrás de la protección de Vercel (redirige a `vercel.com/sso-api`):
   Vercel → el proyecto → **Settings → Deployment Protection → Protection Bypass for Automation → Add Secret** → copia
-  el valor. Va como cabecera `x-vercel-protection-bypass` solo en los pedidos a producción, nunca a Supabase. Si un día
-  abres producción (paso 3b de `docs/despliegue.md`), borra este secreto y revoca el bypass en Vercel: la vigía sigue
-  funcionando sin él.
+  el valor. Va como cabecera `x-vercel-protection-bypass` solo en los pedidos a producción, nunca a Supabase. El
+  workflow lo trata como opcional: sin él solo avisa y sigue. Cuando producción esté abierta, borra el secreto y
+  revoca el bypass en Vercel.
 - [ ] `VIGIA_USUARIO` y `VIGIA_CLAVE`: un usuario **de rol `equipo`** creado por el admin **solo para esto** (por
   ejemplo `vigia@vonraab.com`), con una contraseña larga que no se use en otro lado. Créalo como cualquier cuenta del
   equipo (ver `docs/supabase.md`). La vigía no escribe nada: todo lo que no sea leer (la actividad, guardados) se
@@ -78,9 +83,16 @@ el workflow está en `main`.
 
 ## Restaurar un respaldo (S50, S69)
 
-El respaldo trae las tablas del Radar (`public` y `private`) y los usuarios (`auth`: cuentas, contraseñas cifradas,
-sesiones). No trae Storage: las fotos se vuelven a cargar con `npm run importar -- --fuente lefty-fotos`
-(`docs/supabase.md`). Se restaura con **`scripts/restaurar-respaldo.sh`**, el mismo script que la CI prueba en cada
+El respaldo trae las tablas del Radar (`public` y `private`) y el esquema `auth` entero (cuentas, contraseñas
+cifradas, y también `sessions` y `refresh_tokens`: al restaurar, las sesiones abiertas viajan al proyecto nuevo; si
+no las quieres, cámbiale la clave a cada cuenta después, que las cierra). **No trae Storage:** el bucket `fotos`
+(las fotos de perfil) no está en el respaldo y hoy no hay otra copia. Al restaurar, `personas.foto` vuelve con la
+ruta de siempre (`personas/<id>.webp`) pero el archivo no existe en el proyecto nuevo: el Radar muestra las
+iniciales, sin error. Para recuperarlas (paso 7): las que vinieron de Lefty se vuelven a subir desde un export
+nuevo con `npm run importar -- --fuente lefty-fotos --reemplazar` (**con `--reemplazar`**: sin él el importador se
+salta a toda persona que ya tiene una ruta en `foto`, o sea a todas, y no sube ninguna); las que el equipo subió a
+mano desde el editor del creador no están en ningún export y **se pierden**: hay que volver a subirlas una por una.
+Se restaura con **`scripts/restaurar-respaldo.sh`**, el mismo script que la CI prueba en cada
 cambio de la base (`supabase.yml`, job "Respaldo y restauración": respalda el Supabase local, lo restaura en una base
 limpia y compara los conteos de todas las tablas).
 
@@ -110,8 +122,12 @@ la Supabase CLI del repo (`npm ci`) y la frase `RESPALDO_CLAVE` de tu gestor de 
 6. **Revisa:** los conteos que imprime contra el log del respaldo (el paso "Verificar" dice cuántas entradas traía);
    entra al Radar apuntando al proyecto nuevo con tu usuario de siempre (la contraseña viajó en `auth`).
 7. **Apunta todo al proyecto nuevo:** Vercel (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`), las variables y
-   secretos de GitHub de este documento, Auth → URL Configuration y el hook de registro como en `docs/supabase.md`, y
-   las fotos con `lefty-fotos`. Las Edge Functions se despliegan de nuevo (`docs/supabase.md`).
+   secretos de GitHub de este documento, Auth → URL Configuration y el hook de registro como en `docs/supabase.md`.
+   Las Edge Functions se despliegan de nuevo (`docs/supabase.md`). **Las fotos:** exporta de Lefty las cuentas con su
+   foto (las URLs vencen en horas), pon la ruta en `LEFTY_EXPORT=` del `.env` apuntando al proyecto nuevo y corre
+   `npm run importar -- --fuente lefty-fotos --reemplazar --dry-run` y después sin `--dry-run` (`--reemplazar` es
+   obligatorio acá: las personas ya traen la ruta vieja en `foto`). Las fotos subidas a mano desde el editor no
+   vuelven: se suben de nuevo desde la ficha de cada creador.
 
 Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash scripts/respaldo.sh verificar <archivo>`
 (solo conteos).

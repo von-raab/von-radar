@@ -8,8 +8,13 @@
 #   bash scripts/respaldo.sh contar <url de la base>
 #
 # volcar     pg_dump (formato custom) de los esquemas public, private y auth (los usuarios: 19 FK de public apuntan a
-#            auth.users) directo a gpg (AES256). El volcado sin cifrar nunca toca el disco. Storage no va: las fotos
-#            se recuperan con `npm run importar -- --fuente lefty-fotos`.
+#            auth.users; también sessions y refresh_tokens) directo a gpg (AES256). El volcado sin cifrar nunca toca
+#            el disco. Storage NO va: el bucket `fotos` (las fotos de perfil) no está en el respaldo. Al restaurar,
+#            personas.foto vuelve con la ruta de antes pero el archivo no existe en el proyecto nuevo (el Radar
+#            muestra iniciales). Las que vinieron de Lefty se vuelven a subir con
+#            `npm run importar -- --fuente lefty-fotos --reemplazar` (sin --reemplazar se salta a quien ya tiene
+#            ruta: no sube ninguna); las que el equipo subió a mano desde el editor no están en ningún export y se
+#            pierden. Ver docs/operacion.md, "Restaurar un respaldo".
 # verificar  descifra a una tubería y solo cuenta entradas: que se abre con la frase, que no está casi vacío y que
 #            trae los datos de auth.users.
 # contar     una línea "esquema.tabla filas" por tabla de public, private y auth. Solo conteos, nunca filas.
