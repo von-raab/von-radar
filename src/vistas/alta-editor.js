@@ -301,11 +301,13 @@ const redesDelEditor = (p, lista) => {
   if (ajena) return { error: `<i>${esc(ajena.usuario)}</i> en ${esc(RED[ajena.red] || ajena.red)} ya es de otro creador de la base.` };
   return { cambios, nuevas };
 };
-// Lo guardado en `cuentas` se refleja en la persona en memoria (la ficha lo muestra al tiro).
+// Lo guardado en `cuentas` se refleja en la persona en memoria (la ficha lo muestra al tiro). Una red que ya está
+// no se repite: si un cambio en vivo rearmó a la persona después de guardar, ya viene con ella (de las filas).
 const aplicarRedes = (p, { cambios, nuevas }) => {
   cambios.forEach(c => { const x = p.cuentas.find(y => y.red === c.red && normU0(y.u) === c.normAntes);
     if (x) { x.u = c.usuario; x.link = c.link; } });
-  nuevas.forEach(c => p.cuentas.push({ red: c.red, u: c.usuario, link: c.link, seg: 0, er: null, tramo: null,
+  nuevas.filter(c => !p.cuentas.some(y => y.red === c.red && normU0(y.u) === c.usuario_norm))
+    .forEach(c => p.cuentas.push({ red: c.red, u: c.usuario, link: c.link, seg: 0, er: null, tramo: null,
     posts: null, likes: null, coms: null, score: null, muj: null,
     edades: [null,null,null,null,null,null], paises: [], ciudades: [] }));
   p.redes = [...new Set(p.cuentas.map(c => c.red))];
@@ -496,6 +498,9 @@ export const abrirEditor = id => {
     sfx('menos'); cerrarDuelo();
     location.reload();   // lo más honesto: los derivados vuelven a su valor original
   };
+  // Mientras el editor está abierto (y mientras se guarda) un cambio en vivo o la carga real arman personas nuevas en
+  // P y PID (aplicarDatos): lo guardado va a la que está ahora, la que pintan la grilla y la ficha, no a la de al abrir.
+  const actual = () => PID.get(id) || p;
   $('edGuardar').onclick = async () => {
     const nuevo = {};
     ED_CAMPOS.forEach(([k]) => { const el = $('ed_'+k);
@@ -522,19 +527,19 @@ export const abrirEditor = id => {
       const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u);
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudieron guardar las redes.</b> ${esc(r.error?.message || '')}`; return; }
-      aplicarRedes(p, redes);
-      $('edRedLista').innerHTML = p.cuentas.map(filaRed).join('');   // por si la foto falla y se vuelve a guardar
+      aplicarRedes(actual(), redes);
+      $('edRedLista').innerHTML = actual().cuentas.map(filaRed).join('');   // por si la foto falla y se vuelve a guardar
     }
     // La foto va a Storage (y su ruta a personas.foto), no al historial de ediciones. Primero ella: si el
     // almacenamiento no la acepta, el editor sigue abierto y dice por qué. Una foto de antes de S21 (base64
     // en las ediciones) se queda como está salvo que se la reemplace o se la borre.
     if (fotoNueva || quitarFoto) {
       $('edGuardar').disabled = true;
-      const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, p.foto) : borrarFoto(id, p.foto),
+      const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, actual().foto) : borrarFoto(id, actual().foto),
         'la foto de ' + p.u);
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo guardar la foto.</b> ${esc(r.error?.message || '')}`; return; }
-      if (fotoNueva) p.foto = r.valor; else delete p.foto;
+      if (fotoNueva) actual().foto = r.valor; else delete actual().foto;
       if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
     } else if (e.foto) nuevo.foto = e.foto;
     const antes = EDITS[id];
@@ -550,9 +555,9 @@ export const abrirEditor = id => {
         avisar(textoAviso('guardar')); return; }
       if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
       if (antes) EDITS[id] = antes; else delete EDITS[id];
-      aplicarEdit(p); render();
+      aplicarEdit(actual()); render();
     });
-    aplicarEdit(p);
+    aplicarEdit(actual());
     registrar('edicion', {persona_id: id});
     cerrarDuelo(); sfx('listo');
     render();
