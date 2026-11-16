@@ -155,9 +155,11 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
   pestaña) y, en **Tu sesión**, **Mi cuenta** (código y sesiones), **Cambiar mi contraseña** y **Salir**. También se
   abre apretando tu nombre.
 
+**Audiencia** (el análisis de audiencia de un creador) no está en tu menú: se abre desde la plantilla del creador con
+**Analizar audiencia** (capítulo 4) o buscándola con **Ctrl K**. Un admin la tiene también en el menú.
+
 **Solo para admins** (un miembro del equipo no las ve en el menú ni en el buscador; capítulo 12):
 
-- **Audiencia:** el análisis de audiencia de un creador (**Elegir creador…** y **Generar informe**).
 - **Estadística:** tres preguntas comerciales sobre toda la cartera, más **Rendimiento**.
 - **Reportes:** reportes armados con lo que hay en la base, para copiar o imprimir.
 - **Más:** para un admin, el botón del menú se llama **Más** y trae, además de lo de **Mi cuenta**, **Seguimiento de
@@ -222,6 +224,11 @@ Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** 
 2. Elige al segundo (y al tercero, si quieres).
 3. Aprieta **Ver el duelo**: compara fila por fila con medidas reales, y el veredicto sale de los indicadores por
    seguidor, no de quién tiene más audiencia. **Limpiar** empieza de nuevo.
+
+**Ver su audiencia:** en la plantilla, aprieta **Analizar audiencia**. Se abre **Audiencia** con el informe de ese
+creador: lo medido (género, edad, países y ciudades de su público) sale solo, y lo que falta se completa a mano y queda
+guardado para todo el equipo con **Guardar y actualizar**. En **Cuenta** eliges la red, **Copiar informe** lo copia y
+**Elegir creador…** cambia de creador.
 
 **Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
 micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Las
@@ -484,7 +491,8 @@ motivo si la base lo rechazó.
 | Cambiar los responsables | En lo que creó | En todo |
 | Datos de contacto (sección Contacto de la plantilla) | Sí | Sí |
 | Tutorial guiado, Atajos y ayuda, el manual, Mi cuenta, Cambiar mi contraseña, Salir | Sí | Sí |
-| Audiencia, Estadística, Reportes, Seguimiento de despacho | No | Sí |
+| Audiencia (desde la plantilla de un creador o Ctrl K; en el menú, solo un admin) | Sí | Sí |
+| Estadística, Reportes, Seguimiento de despacho | No | Sí |
 | Ajustes y fórmulas (con el Glosario) | No | Ve y cambia |
 | Usuarios, Auditoría, Eficiencia, migración | No | Sí |
 | Vista **Equipo** (qué tiene a cargo cada persona) | No | Sí |
@@ -521,13 +529,13 @@ cuenta**, trae **Seguimiento de despacho**, **Auditoría**, **Eficiencia**, **Eq
 computador, también en la barra lateral, bajo el menú principal), las preferencias y la migración. El buscador (Ctrl
 K) le ofrece también esas vistas.
 
-Un miembro del equipo no ve nada de eso: ni en el menú, ni en el buscador, ni en el tutorial. Es una regla de lo que
-se muestra; qué campañas y propuestas le llegan a cada quien lo deciden los responsables (capítulo 11). Si alguien
+Un miembro del equipo no ve nada de eso (ni en el menú, ni en el buscador, ni en el tutorial), salvo **Audiencia**, que
+abre desde la plantilla de un creador o con el buscador. Es una regla de lo que se muestra; qué campañas y propuestas le llegan a cada quien lo deciden los responsables (capítulo 11). Si alguien
 del equipo necesita un reporte o una cifra de Estadística, se la pide a un admin (o un admin le cambia el rol en
 **Usuarios**).
 
 **Audiencia, Estadística y Reportes:** en la plantilla de un creador, **Analizar audiencia** abre su informe en
-**Audiencia** (o **Elegir creador…** y **Generar informe**). **Estadística** responde tres preguntas comerciales sobre
+**Audiencia** (o **Elegir creador…** y **Generar informe**); eso lo hace también el equipo (capítulo 4). **Estadística** responde tres preguntas comerciales sobre
 toda la cartera, más **Rendimiento**; cada **?** explica la fórmula. **Reportes** arma reportes con lo que hay en la
 base, para copiar, imprimir o bajar. **Seguimiento de despacho** (en **Más**) muestra qué se envió, a quién y a dónde.
 

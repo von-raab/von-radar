@@ -115,10 +115,11 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 
 Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
 
-**Qué ve cada rol (S79).** El rol decide también las pantallas: **Audiencia**, **Estadística**, **Reportes** y todo lo
-del menú **Más** (Seguimiento de despacho, Auditoría, Eficiencia, Ajustes y fórmulas, las preferencias y la migración)
-son solo de **admin**. Un `equipo` trabaja con Home, Creadores, Campañas, Clientes y Scouting, y su menú se llama **Mi
-cuenta** (tutorial, ayuda, manual, su cuenta, su contraseña y Salir). Si alguien del equipo dice "no encuentro
+**Qué ve cada rol (S79).** El rol decide también las pantallas: **Estadística**, **Reportes** y todo lo del menú
+**Más** (Seguimiento de despacho, Auditoría, Eficiencia, Ajustes y fórmulas, las preferencias y la migración) son solo
+de **admin**. Un `equipo` trabaja con Home, Creadores, Campañas, Clientes y Scouting, y su menú se llama **Mi cuenta**
+(tutorial, ayuda, manual, su cuenta, su contraseña y Salir). **Audiencia** la usa también el equipo (decisión del
+2026-11-16): no está en su barra, se abre desde la plantilla de un creador (**Analizar audiencia**) o con Ctrl K. Si alguien del equipo dice "no encuentro
 Reportes" o "no me aparece Ajustes", no es una falla: o se lo pide a un admin, o un admin le cambia el rol con **Hacer
 admin** (y vuelve a **Pasar a equipo** cuando termine); el cambio se ve al recargar. Es una regla de lo que se muestra,
 no de los datos: creadores y campañas los lee cualquier miembro, y lo que sí es solo de admin en la base (actividad,

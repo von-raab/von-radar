@@ -138,17 +138,20 @@ test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunqu
 });
 
 // S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. (El caso "en A" se fue el
-// 2026-11-16: lo que se publica abre siempre B, aunque el navegador tenga guardado el diseño clásico.)
-test('S79 · en B, a un miembro del equipo no se le bajan Estadística, Audiencia, Reportes ni Ajustes', async ({ page }) => {
+// 2026-11-16: lo que se publica abre siempre B, aunque el navegador tenga guardado el diseño clásico.) Desde el
+// 2026-11-16 el equipo también abre Audiencia (desde la plantilla de un creador): esa sí se le precarga, y con ella
+// llega el código de Estadística que Audiencia importa (invalidarUniversos), aunque la vista Estadística no la tiene.
+test('S79 · en B, a un miembro del equipo se le precarga Audiencia y no Ajustes, Reportes ni Eficiencia', async ({ page }) => {
   const { errores, pedidos } = await abrir(page, 'b', 'equipo');
   expect(pedidos).toContain('main');
+  await expect.poll(() => pedidos.includes('audiencia'), { timeout: 15000 }).toBe(true);
   // se deja pasar el reposo del navegador (la precarga de un admin sale ahí) y se abre algo que sí carga aparte
   await page.evaluate(() => new Promise(r => requestIdleCallback(() => requestIdleCallback(() => requestIdleCallback(r)))));
   await page.click('#navClientes');
   await page.waitForSelector('#vClientes:not(.oculto)');
   await expect.poll(() => pedidos.includes('clientes')).toBe(true);
   await page.waitForTimeout(1500);
-  for (const m of ['estadistica', 'audiencia', 'mas', 'reportes', 'eficiencia']) expect(pedidos, m).not.toContain(m);
+  for (const m of ['mas', 'reportes', 'eficiencia']) expect(pedidos, m).not.toContain(m);
   // y lo suyo sigue funcionando: Kal.AI se baja al abrirlo, con sus poses
   await page.click('#bTut');
   await expect(page.locator('#tutw.on .kalimg')).toHaveAttribute('src', /\/assets\/piensa-[\w-]{8}\.webp$/);

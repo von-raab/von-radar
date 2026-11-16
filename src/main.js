@@ -476,7 +476,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 // no: esperan a que alguien las abra). En el build de test ya vienen en este archivo (cargadores-test.js) y se
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
-else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, ninguna de esas
+else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
 // directo, así que ve las variables de este módulo y lo que importa de estado.js, vistas/,

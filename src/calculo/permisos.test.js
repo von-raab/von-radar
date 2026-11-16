@@ -1,15 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { VISTA_EQUIPO } from './responsables.js';
-import { VISTAS_SOLO_ADMIN, ZONAS_SOLO_ADMIN, MODULOS_SOLO_ADMIN, ENTRADAS_DE_SESION, puedeVer, vistaPermitida,
-  filtrarVistas, modulosPermitidos, entradaVisible, rotuloMenu, preguntaVisible, pasosPermitidos } from './permisos.js';
+import { VISTAS_SOLO_ADMIN, ZONAS_SOLO_ADMIN, MODULOS_SOLO_ADMIN, BARRA_SOLO_ADMIN, ENTRADAS_DE_SESION, puedeVer,
+  vistaPermitida, filtrarVistas, modulosPermitidos, enLaBarra, entradaVisible, rotuloMenu, preguntaVisible,
+  pasosPermitidos } from './permisos.js';
 
 describe('puedeVer (S79)', () => {
-  it('Estadística, Reportes, lo que cuelga de Más y Equipo (S81) son solo de admin', () => {
-    expect([...VISTAS_SOLO_ADMIN].sort()).toEqual(['aud', 'audit', 'cfg', 'desp', 'efic', 'equipo', 'est', 'rep']);
+  it('Estadística, Reportes, lo que cuelga de Más (salvo Audiencia) y Equipo (S81) son solo de admin', () => {
+    expect([...VISTAS_SOLO_ADMIN].sort()).toEqual(['audit', 'cfg', 'desp', 'efic', 'equipo', 'est', 'rep']);
     VISTAS_SOLO_ADMIN.forEach(v => {
       expect(puedeVer(v, 'equipo'), v).toBe(false);
       expect(puedeVer(v, 'admin'), v).toBe(true);
     });
+  });
+  it('Audiencia la abre también el equipo (decisión del usuario, 2026-11-16)', () => {
+    expect(puedeVer('aud', 'equipo')).toBe(true);
+    expect(puedeVer('aud', 'admin')).toBe(true);
+    expect(vistaPermitida('aud', 'equipo')).toBe('aud');
   });
   it('el trabajo de todos los días lo ve cualquiera', () => {
     ['home', 'busca', 'camps', 'camp', 'campana', 'scout', 'clientes', 'repfinal'].forEach(v => {
@@ -48,26 +54,41 @@ describe('vistaPermitida (S79)', () => {
 });
 
 describe('filtrarVistas (S79): lo que ofrece ⌘K', () => {
-  const lista = [{ id: 'home' }, { id: 'est' }, { id: 'nueva-propuesta' }, { id: 'cfg' }, { id: 'alta' }, { id: 'clientes' }];
-  it('al equipo le saca las vistas de admin y le deja las acciones', () => {
-    expect(filtrarVistas(lista, 'equipo').map(x => x.id)).toEqual(['home', 'nueva-propuesta', 'alta', 'clientes']);
+  const lista = [{ id: 'home' }, { id: 'est' }, { id: 'nueva-propuesta' }, { id: 'cfg' }, { id: 'aud' }, { id: 'alta' }, { id: 'clientes' }];
+  it('al equipo le saca las vistas de admin y le deja las acciones y Audiencia', () => {
+    expect(filtrarVistas(lista, 'equipo').map(x => x.id)).toEqual(['home', 'nueva-propuesta', 'aud', 'alta', 'clientes']);
   });
   it('al admin no le saca nada, y no cambia la lista que recibe', () => {
     expect(filtrarVistas(lista, 'admin')).toEqual(lista);
-    expect(lista).toHaveLength(6);
+    expect(lista).toHaveLength(7);
+  });
+});
+
+describe('enLaBarra (2026-11-16): lo que la barra le muestra', () => {
+  it('Audiencia no va en la barra del equipo: la abre desde la plantilla de un creador', () => {
+    expect(BARRA_SOLO_ADMIN).toEqual(['aud']);
+    expect(enLaBarra('aud', 'equipo')).toBe(false);
+    expect(enLaBarra('aud', undefined)).toBe(false);
+    expect(enLaBarra('aud', 'admin')).toBe(true);
+  });
+  it('lo que no puede abrir tampoco, y lo de todos los días sí', () => {
+    expect(enLaBarra('est', 'equipo')).toBe(false);
+    expect(enLaBarra('rep', 'equipo')).toBe(false);
+    expect(enLaBarra('est', 'admin')).toBe(true);
+    ['home', 'busca', 'camps', 'clientes', 'scout'].forEach(v => expect(enLaBarra(v, 'equipo'), v).toBe(true));
   });
 });
 
 describe('modulosPermitidos (S79): lo que se precarga', () => {
-  it('al equipo no se le precarga el código de las vistas de admin', () => {
-    expect(modulosPermitidos(['est', 'aud', 'mas'], 'equipo')).toEqual([]);
+  it('al equipo no se le precarga el código de las vistas de admin; Audiencia sí (la abre desde la plantilla)', () => {
+    expect(modulosPermitidos(['est', 'aud', 'mas'], 'equipo')).toEqual(['aud']);
     expect(modulosPermitidos(['est', 'clientes', 'kalai', 'repfinal', 'rep', 'efic'], 'equipo')).toEqual(['clientes', 'kalai', 'repfinal']);
   });
   it('al admin, todo, en el mismo orden', () => {
     expect(modulosPermitidos(['est', 'aud', 'mas'], 'admin')).toEqual(['est', 'aud', 'mas']);
   });
   it('cada módulo de admin corresponde a vistas de admin', () => {
-    expect([...MODULOS_SOLO_ADMIN].sort()).toEqual(['aud', 'efic', 'equipo', 'est', 'mas', 'rep']);
+    expect([...MODULOS_SOLO_ADMIN].sort()).toEqual(['efic', 'equipo', 'est', 'mas', 'rep']);
   });
 });
 
@@ -89,8 +110,9 @@ describe('el menú de sesión (S79)', () => {
 });
 
 describe('Kal.AI (S79)', () => {
-  it('una pregunta sobre una pantalla de admin no se le ofrece al equipo', () => {
+  it('una pregunta sobre una pantalla de admin no se le ofrece al equipo; una de Audiencia, sí', () => {
     expect(preguntaVisible({ q: 'x', de: 'rep' }, 'equipo')).toBe(false);
+    expect(preguntaVisible({ q: 'x', de: 'aud' }, 'equipo')).toBe(true);
     expect(preguntaVisible({ q: 'x', de: 'preferencias' }, 'equipo')).toBe(false);
     expect(preguntaVisible({ q: 'x', de: 'rep' }, 'admin')).toBe(true);
   });

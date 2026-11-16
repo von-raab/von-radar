@@ -2,8 +2,9 @@
 // (Home, Creadores, Campañas, Scouting y "Más", que despliega el resto); entre 700 y 1100 px siguen en una fila que
 // se desliza de lado, con un degradado en el borde que avisa que sigue y scroll-snap; en pantallas táctiles, ningún
 // botón de navegación mide menos de 44 px. En A y sobre 1100 px nada cambia.
-// S79: esa barra completa es la del admin (Audiencia, Estadística, Reportes y lo de Más son solo suyos). La del
-// equipo, de seis botones y sin la fila de "Más", está en s79-vistas-por-rol.spec.mjs.
+// S79: esa barra completa es la del admin (Estadística, Reportes y lo de Más son solo suyos; Audiencia la abre también
+// el equipo, pero desde la plantilla de un creador, no desde su barra). La del equipo, de seis botones y sin la fila de
+// "Más", está en s79-vistas-por-rol.spec.mjs.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 

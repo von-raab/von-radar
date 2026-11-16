@@ -1,9 +1,11 @@
 // S79 · Vistas por rol (solo en B). Ver docs/slices/S79-vistas-por-rol.md.
 //
-// Estadística, Reportes y lo que cuelga de Más (Audiencia, Ajustes, Despacho, Auditoría, Eficiencia, las preferencias
-// y la migración) son solo de admin: un miembro `equipo` no las ve en la barra, ni en ⌘K, ni en los atajos de la
-// barra, ni llega con irA (queda en el Home). Lo que sigue siendo de todos (Tutorial guiado, Atajos y ayuda, el
-// manual, Mi cuenta, Cambiar mi contraseña y Salir) está en su menú de sesión: el mismo botón, rotulado "Mi cuenta".
+// Estadística, Reportes y lo que cuelga de Más (Ajustes, Despacho, Auditoría, Eficiencia, las preferencias y la
+// migración) son solo de admin: un miembro `equipo` no las ve en la barra, ni en ⌘K, ni en los atajos de la barra, ni
+// llega con irA (queda en el Home). Lo que sigue siendo de todos (Tutorial guiado, Atajos y ayuda, el manual, Mi
+// cuenta, Cambiar mi contraseña y Salir) está en su menú de sesión: el mismo botón, rotulado "Mi cuenta".
+// 2026-11-16 (decisión del usuario): Audiencia también la usa el equipo. La abre desde la plantilla de un creador
+// ("Analizar audiencia"), desde ⌘K y desde Kal.AI; en su barra no está (la barra sigue con lo de todos los días).
 // La regla es de pantalla (src/calculo/permisos.js); la precarga se prueba contra dist/ en s46-cargar-por-vista.
 // En A (Diseño clásico) nada cambia.
 import { test, expect } from '@playwright/test';
@@ -15,8 +17,8 @@ const abrirEnB = async (page, opciones) => {
   return abrirRadar(page, opciones);
 };
 
-// S81: la vista Equipo también es de admin (calculo/permisos.js)
-const SOLO_ADMIN = ['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic', 'equipo'];
+// S81: la vista Equipo también es de admin (calculo/permisos.js). Audiencia dejó de serlo el 2026-11-16.
+const SOLO_ADMIN = ['est', 'rep', 'cfg', 'desp', 'audit', 'efic', 'equipo'];
 const VISTA = { est: '#vEst', rep: '#vRep', aud: '#vAud', cfg: '#vCfg', desp: '#vDesp', audit: '#vAudit', efic: '#vEfic', equipo: '#vEquipo' };
 const SESION = ['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir'];
 const DE_ADMIN = ['bTema', 'bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar'];
@@ -94,18 +96,20 @@ test.describe('equipo, en escritorio (1440 px)', () => {
       expect(await vistaVisible(page), v).toEqual(['#vHome']);
       await expect(page.locator(VISTA[v])).toBeHidden();
     }
-    // y lo suyo abre como siempre
+    // y lo suyo abre como siempre, también Audiencia (2026-11-16)
     await enRadar(page, () => irA('clientes', 'lista'));
     await expect(page.locator('#vClientes')).toBeVisible();
+    await enRadar(page, () => irA('aud'));
+    expect(await vistaVisible(page)).toEqual(['#vAud']);
     expect(errores).toEqual([]);
   });
 
-  test('⌘K no ofrece las vistas de admin y sí las demás', async ({ page }) => {
+  test('⌘K no ofrece las vistas de admin y sí las demás, Audiencia incluida', async ({ page }) => {
     const errores = await abrirEnB(page);
     await abrirPaleta(page);
     const opciones = page.locator('#palLista [role="option"]');
     for (const [texto, titulo] of [['estadistica', 'Estadística'], ['reportes', 'Reportes'], ['configuracion', 'Ajustes y fórmulas'],
-      ['despacho', 'Seguimiento de despacho'], ['audiencia', 'Audiencia'], ['auditoria', 'Auditoría'], ['eficiencia', 'Eficiencia'],
+      ['despacho', 'Seguimiento de despacho'], ['auditoria', 'Auditoría'], ['eficiencia', 'Eficiencia'],
       ['responsables', 'Equipo']]) {
       await page.locator('#palQ').fill(texto);
       await expect(page.locator('#palEstado')).toHaveText(/resultado/);
@@ -116,26 +120,42 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     await page.locator('#palQ').fill('scouting');
     await opciones.filter({ has: page.locator('b', { hasText: /^Scouting$/ }) }).click();
     await expect(page.locator('#vScout')).toBeVisible();
+    // 2026-11-16: Audiencia no está en su barra, pero ⌘K (que ofrece todo lo que puede abrir) la trae y la abre
+    await abrirPaleta(page);
+    await page.locator('#palQ').fill('audiencia');
+    await opciones.filter({ has: page.locator('b', { hasText: /^Audiencia$/ }) }).click();
+    await expect(page.locator('#vAud')).toBeVisible();
     expect(errores).toEqual([]);
   });
 
-  test('la ficha no ofrece "Analizar audiencia" y Kal.AI no lo manda adonde no puede ir', async ({ page }) => {
+  test('la ficha ofrece "Analizar audiencia" y abre ese informe; Kal.AI no lo manda adonde no puede ir', async ({ page }) => {
     const errores = await abrirEnB(page);
     await page.click('#navBusca');
     await page.click('#grid .carta >> nth=0');
     await page.waitForSelector('#ficha.on');
-    await expect(page.locator('#fanal')).toBeHidden();
     await expect(page.locator('#fedit')).toBeVisible();
-    await page.click('#fc');
+    // 2026-11-16: el equipo también analiza audiencias, desde la plantilla del creador
+    const usuario = (await page.locator('#ficha h2').textContent()).trim();
+    await expect(page.locator('#fanal')).toBeVisible();
+    await page.click('#fanal');
+    await expect(page.locator('#ficha')).not.toHaveClass(/\bon\b/);
+    expect(await vistaVisible(page)).toEqual(['#vAud']);
+    await expect(page.locator('#aPkLbl')).toContainText(usuario);
+    await expect(page.locator('#aInf')).not.toBeEmpty();
+    await expect(page.locator('#navAud')).toBeHidden();   // en su barra sigue sin estar
 
-    // Pregúntame: sin las preguntas sobre pantallas de admin
+    // Pregúntame: sin las preguntas sobre pantallas de admin; la de la audiencia vuelve y lleva a Audiencia
     await page.click('#bTut');
     await expect(page.locator('#tutw.on #pregQ')).toBeVisible();
     const preguntas = await page.locator('#tutw .pregq').allTextContents();
     for (const q of ['¿Cómo saco un reporte para el cliente?', '¿Dónde está el seguimiento de los despachos?',
-      '¿Cómo veo la audiencia de alguien?', '¿Dónde veo qué datos nos faltan?', '¿Cómo cambio a modo claro u oscuro?',
+      '¿Dónde veo qué datos nos faltan?', '¿Cómo cambio a modo claro u oscuro?',
       '¿Puedo cambiar las fórmulas?']) expect(preguntas, q).not.toContain(q);
     expect(preguntas).toContain('¿Cómo creo una campaña?');
+    await page.locator('#tutw .pregq', { hasText: '¿Cómo veo la audiencia de alguien?' }).click();
+    await expect(page.locator('#tutCard .pregr')).toContainText('Analizar audiencia');
+    await expect(page.locator('#pregIr')).toBeVisible();
+    await page.click('#pregVolver');
     // una que sirve igual se responde, sin "Llévame ahí" (llevaría a Ajustes)
     await page.locator('#tutw .pregq', { hasText: '¿Qué es exactamente el EMV?' }).click();
     await expect(page.locator('#tutCard .pregr')).toContainText('Earned Media Value');
@@ -151,7 +171,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     for (let i = 0; i < total; i++) {
       await expect(page.locator('#tutCard .eyebrow')).toHaveText(`Paso ${i + 1} de ${total}`);
       await expect(page.locator('#tutw')).not.toHaveClass(/esperando/);
-      for (const v of Object.values(VISTA)) expect(await vistaVisible(page), `paso ${i + 1}`).not.toContain(v);
+      for (const v of SOLO_ADMIN.map(x => VISTA[x])) expect(await vistaVisible(page), `paso ${i + 1}`).not.toContain(v);
       await page.click('#tutSig');
     }
     await expect(page.locator('#tutw')).not.toHaveClass(/\bon\b/);

@@ -181,7 +181,8 @@ gh run watch <id> -R von-raab/von-radar --exit-status
 > propuestas que creó, las que le asignen y las importadas de Lefty**; los admins ven todo. Si trabajas en una campaña
 > que creó otra persona, pídele a un admin que te agregue como responsable (vista **Equipo** o el bloque
 > **Responsables** de la campaña). También: Estadística, Reportes y el menú Más quedan solo para admins (el equipo
-> tiene "Mi cuenta"); en la pantalla de entrar aparece "Mantener mi sesión iniciada en este equipo"; y los aparatos
+> tiene "Mi cuenta"; la audiencia de un creador la abre desde su plantilla, con "Analizar audiencia"); en la pantalla
+> de entrar aparece "Mantener mi sesión iniciada en este equipo"; y los aparatos
 > que entraron hace más de 30 días tendrán que volver a iniciar sesión (cada noche, a las 03:40 UTC, se borran las
 > sesiones sin uso).
 
@@ -522,7 +523,8 @@ aplica y vuelve a leer.
    spam). **Crear mi contraseña** abre `https://von-radar.vercel.app/crear-clave?…`; crea una contraseña (6 o más) →
    **Entrar al Radar** → entra.
 4. **El equipo no ve lo de admin:** con el usuario de prueba (en otra ventana privada), la barra **no** tiene
-   Estadística, Reportes ni Audiencia, y el menú se llama **Mi cuenta**.
+   Estadística, Reportes ni Audiencia, y el menú se llama **Mi cuenta**. En **Creadores**, la plantilla de cualquier
+   creador sí trae **Analizar audiencia** y abre su informe.
 5. **Responsabilidades:** el admin abre una campaña → bloque **Responsables** → agrega al usuario de prueba. Al usuario
    de prueba le aparece "Te asignaron a «…»" y la campaña en "Tus campañas". El admin lo quita → "Ya no eres
    responsable de «…»". Pídele también a una persona real del equipo que recargue y confirme que ve sus campañas.

@@ -7,14 +7,23 @@
 
 /** @typedef {'admin' | 'equipo' | string | null | undefined} Rol */
 
-/** Las vistas de irA que solo abre un admin: Estadística, Reportes, lo que cuelga de Más y Equipo (S81). */
-export const VISTAS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic', 'equipo']);
+/**
+ * Las vistas de irA que solo abre un admin: Estadística, Reportes, lo que cuelga de Más y Equipo (S81). Audiencia no:
+ * desde el 2026-11-16 (decisión del usuario) la abre también el equipo.
+ */
+export const VISTAS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'cfg', 'desp', 'audit', 'efic', 'equipo']);
+
+/**
+ * Lo que el equipo puede abrir pero no lleva en su barra: Audiencia (2026-11-16) se abre desde la plantilla de un
+ * creador ("Analizar audiencia"), ⌘K o Kal.AI, y su barra sigue con lo de todos los días (S79, también en el celular).
+ */
+export const BARRA_SOLO_ADMIN = Object.freeze(['aud']);
 
 /** Lo del menú que no es una vista y también es solo de admin. */
 export const ZONAS_SOLO_ADMIN = Object.freeze(['preferencias', 'migracion']);
 
 /** Los módulos de vistas/cargadores.js que solo traen vistas de admin (mas: Ajustes, Despacho, Auditoría, glosario). */
-export const MODULOS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'aud', 'mas', 'efic', 'equipo']);
+export const MODULOS_SOLO_ADMIN = Object.freeze(['est', 'rep', 'mas', 'efic', 'equipo']);
 
 /** Las entradas del menú (por id) que tiene cualquiera: el menú de sesión del equipo, en este orden. */
 export const ENTRADAS_DE_SESION = Object.freeze(['bTutM', 'bAyudaM', 'bManualM', 'bCuenta', 'bClave', 'bSalir']);
@@ -52,6 +61,13 @@ export const filtrarVistas = (lista, rol) => lista.filter(x => puedeVer(x.id, ro
  */
 export const modulosPermitidos = (modulos, rol) =>
   (deAdmin(rol) ? [...modulos] : modulos.filter(m => !MODULOS_SOLO_ADMIN.includes(m)));
+
+/**
+ * ¿La barra le muestra esta sección? Lo que no puede abrir, no; y Audiencia, al equipo tampoco (BARRA_SOLO_ADMIN).
+ * @param {string} vista
+ * @param {Rol} rol
+ */
+export const enLaBarra = (vista, rol) => puedeVer(vista, rol) && (deAdmin(rol) || !BARRA_SOLO_ADMIN.includes(vista));
 
 /**
  * ¿Esta entrada del menú (por su id) se le muestra a este rol?

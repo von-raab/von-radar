@@ -86,7 +86,7 @@ export const PREG = [
        lo tiene el courier; cuando llegue en la planilla, lo muestro acá.`; }},
 
   {q:'¿Cómo veo la audiencia de alguien?', t:'uso', pose:'explica', ir:'aud', de:'aud',
-   r: () => `En <b>Audiencia</b>, en la barra de arriba. Buscas la persona y te muestro lo que
+   r: () => `Abre la plantilla del creador y aprieta <b>Analizar audiencia</b>. Te muestro lo que
      tenemos de <b>su público</b>: reparto por género, por edad y las ciudades donde está.
      <br><br>Es el dato que decide si calza con el brief. Un creador de 300K con audiencia fuera de
      Chile sirve menos que uno de 40K con el 80% en Santiago, si la campaña es de retail local.

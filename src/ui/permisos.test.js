@@ -12,24 +12,26 @@ const entra = (rol, diseno = 'b') => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('en B', () => {
-  test('el equipo no ve Estadística, Reportes ni lo de Más; el admin sí', () => {
+  test('el equipo no ve Estadística, Reportes ni lo de Más; el admin sí. Audiencia, los dos (2026-11-16)', () => {
     entra('equipo');
-    expect(['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic'].map(ve)).toEqual(Array(7).fill(false));
-    expect(['home', 'busca', 'camps', 'scout', 'clientes'].map(ve)).toEqual(Array(5).fill(true));
+    expect(['est', 'rep', 'cfg', 'desp', 'audit', 'efic'].map(ve)).toEqual(Array(6).fill(false));
+    expect(['home', 'busca', 'camps', 'scout', 'clientes', 'aud'].map(ve)).toEqual(Array(6).fill(true));
     entra('admin');
     expect(['est', 'rep', 'aud', 'cfg', 'desp', 'audit', 'efic'].map(ve)).toEqual(Array(7).fill(true));
   });
-  test('irA a una vista que no tiene lo deja en el Home', () => {
+  test('irA a una vista que no tiene lo deja en el Home; a Audiencia llega', () => {
     entra('equipo');
     expect(vistaQueAbre('rep')).toBe('home');
     expect(vistaQueAbre('camps')).toBe('camps');
+    expect(vistaQueAbre('aud')).toBe('aud');
     entra('admin');
     expect(vistaQueAbre('rep')).toBe('rep');
   });
   test('⌘K, la precarga, las preguntas y el recorrido salen filtrados', () => {
     entra('equipo');
-    expect(vistasQueVe([{ id: 'home' }, { id: 'est' }, { id: 'alta' }]).map(x => x.id)).toEqual(['home', 'alta']);
-    expect(modulosQueVe(['est', 'aud', 'mas'])).toEqual([]);
+    expect(vistasQueVe([{ id: 'home' }, { id: 'est' }, { id: 'aud' }, { id: 'alta' }]).map(x => x.id)).toEqual(['home', 'aud', 'alta']);
+    expect(modulosQueVe(['est', 'aud', 'mas'])).toEqual(['aud']);
+    expect(preguntaQueVe({ de: 'aud' })).toBe(true);
     expect(preguntaQueVe({ de: 'desp' })).toBe(false);
     expect(preguntaQueVe({ ir: 'cfg' })).toBe(true);
     expect(pasosQueVe([{ ir: 'home' }, { ir: 'est' }])).toEqual([{ ir: 'home' }]);
@@ -86,7 +88,7 @@ const pagina = (rol, diseno = 'b') => {
 const marcado = e => e.hasAttribute('data-sin-permiso');
 
 describe('marcarPermisos: lo que el CSS de B esconde', () => {
-  test('al equipo le marca Audiencia, Estadística y Reportes de la barra y los atajos de Más', () => {
+  test('al equipo le marca Audiencia (la abre desde la plantilla), Estadística y Reportes de la barra y los atajos de Más', () => {
     const p = pagina('equipo');
     marcarPermisos();
     expect(['navAud', 'navEst', 'navRep'].map(id => marcado(p.nav[id]))).toEqual([true, true, true]);
@@ -179,7 +181,10 @@ describe('quién usa la regla', async () => {
     expect(kal).toMatch(/\.filter\(preguntaQueVe\)/);
     expect(kal).toMatch(/el\.ir && ve\(el\.ir\)/);
   });
-  test('la ficha no ofrece "Analizar audiencia" a quien no tiene Audiencia', () => {
+  test('la ficha ofrece "Analizar audiencia" a quien tiene Audiencia (desde el 2026-11-16, también el equipo)', () => {
     expect(leer('../vistas/ficha.js')).toMatch(/id="fanal"\$\{ve\('aud'\) \? '' : ' hidden'\}/);
+  });
+  test('la barra se marca con enLaBarra: Audiencia, que el equipo abre, no va en la suya', () => {
+    expect(leer('./permisos.js')).toMatch(/sinPermiso\(document\.getElementById\(id\), !enLaBarra\(vista, r\)\)/);
   });
 });

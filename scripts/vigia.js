@@ -59,8 +59,9 @@ export const resumenIssue = ({ fallos, enlace, fecha }) => {
 };
 
 // Salida v4 · Lo que recorre la vigía (pruebas/vigia/vigia.spec.mjs), en este orden. El usuario vigía es `equipo`: desde
-// S79, en B el equipo no ve Estadística, Reportes, Audiencia ni lo de Más (calculo/permisos.js), así que la vigía recorre
-// lo que sí ve. `id` es la vista de irA; scripts/vigia.test.js revisa que el rol equipo la vea.
+// S79, en B el equipo no ve Estadística, Reportes ni lo de Más (calculo/permisos.js), y Audiencia la abre desde la
+// plantilla de un creador, no desde su barra (2026-11-16), así que la vigía recorre los botones de su barra. `id` es
+// la vista de irA; scripts/vigia.test.js revisa que el rol equipo la vea.
 export const VISTAS_VIGIA = Object.freeze([
   { id: 'busca', nombre: 'Creadores', boton: '#navBusca', visible: '#vBusca:not(.oculto)', listo: '#grid .carta' },
   { id: 'camps', nombre: 'Campañas', boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
