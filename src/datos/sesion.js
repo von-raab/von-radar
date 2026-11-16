@@ -1,8 +1,9 @@
 // La sesión del Radar (S18): entrar con email y contraseña, salir y saber quién es y qué rol tiene. No hay registro:
 // las cuentas las crea un admin (docs/supabase.md).
 //
-// S65: ya no hay "¿Olvidaste tu contraseña?" por correo (las cuentas @vonraab.com no tienen buzón): si alguien la
-// olvida, un admin se la cambia en Ajustes → Usuarios, y eso cierra sus sesiones abiertas. Cada uno cambia la suya
+// S65: la pantalla de acceso no tiene "¿Olvidaste tu contraseña?". S80: si alguien la olvida, un admin le manda el
+// enlace para crear una nueva (Ajustes → Usuarios → Enviar enlace; la página es /crear-clave, datos/crear-clave.js) o
+// se la cambia a mano, y eso cierra sus sesiones abiertas. Cada uno cambia la suya
 // con cambiarMiClave ("Cambiar mi contraseña", en el menú Más).
 //
 // El rol se lee de `miembros` (nunca de user_metadata, que el propio usuario puede cambiar). La UI lo
@@ -33,7 +34,7 @@ const mensajeDe = (error, contexto) => {
   if (codigo === 'captcha_failed') return 'No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.';
   if (codigo === 'invalid_credentials' || (contexto === 'entrar' && estado === 400))
     return 'El correo o la contraseña no coinciden.';
-  if (codigo === 'email_not_confirmed') return 'Esta cuenta todavía no está confirmada. Pídele al admin que la revise.';
+  if (codigo === 'email_not_confirmed') return 'Todavía no creaste tu contraseña. Abre el enlace del correo de bienvenida, o pídele a un admin que te lo reenvíe.';
   if (codigo === 'weak_password') return `Esa contraseña no cumple la política: ${CLAVE_MINIMA} caracteres o más.`;
   if (codigo === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
   if (estado === 429 || codigo === 'over_request_rate_limit' || codigo === 'over_email_send_rate_limit')
