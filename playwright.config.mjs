@@ -73,11 +73,15 @@ export default defineConfig({
   },
   projects: [
     // S51: pruebas/vigia/ es la vigilancia de producción, con su propio config: la CI normal no la corre.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/s20-config-compartida/, /vigia\//] },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/s20-config-compartida/, /-compartida\.spec/, /vigia\//] },
     // S20: el test que cambia de verdad la configuración del equipo (una sola fila) corre al final, solo: si corriera
     // en paralelo, los demás cargarían su valor de prueba.
     { name: 'config-compartida', use: { ...devices['Desktop Chrome'] }, testMatch: /s20-config-compartida/,
       dependencies: ['chromium'] },
+    // S76: enciende "Exigir código a los admins" (config_equipo) y lo vuelve a apagar: con eso encendido, las sesiones
+    // aal1 del admin del seed no administran nada. Corre al final de todo, solo y en serie.
+    { name: 'segundo-factor', use: { ...devices['Desktop Chrome'] }, testMatch: /s76-segundo-factor-compartida/,
+      dependencies: ['config-compartida'] },
   ],
   webServer: {
     // vite preview con --mode test sirve dist-test/ (ver vite.config.js).

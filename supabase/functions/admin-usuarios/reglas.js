@@ -104,3 +104,28 @@ export const cabecerasCors = (origen, extra = []) => ({
   'Access-Control-Max-Age': '600',
   Vary: 'Origin',
 });
+
+/**
+ * S76: el nivel de la sesión del JWT (`aal1`: solo la clave; `aal2`: clave + código de verificación). Se lee el
+ * payload sin verificar la firma: la función lo usa recién después de que Auth validó el token (getUser). Cualquier
+ * cosa rara cuenta como aal1: nunca se da por probado más de lo que el token dice.
+ * @param {string} token
+ * @returns {'aal1' | 'aal2'}
+ */
+export const aalDelToken = (token) => {
+  try {
+    const parte = String(token || '').split('.')[1] || '';
+    const b64 = parte.replace(/-/g, '+').replace(/_/g, '/');
+    const texto = new TextDecoder().decode(Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), c => c.charCodeAt(0)));
+    return JSON.parse(texto)?.aal === 'aal2' ? 'aal2' : 'aal1';
+  } catch { return 'aal1'; }
+};
+
+/**
+ * S76: el tipo de la fila de `actividad` que deja cada acción de un admin (se ve en Auditoría). `listar` no deja nada.
+ * El detalle lleva solo el nombre de usuario (y el rol nuevo): nunca una clave.
+ */
+export const TIPOS_REGISTRO = Object.freeze({
+  crear: 'admin_crear', cambiar_clave: 'admin_cambiar_clave', cambiar_rol: 'admin_cambiar_rol',
+  eliminar: 'admin_eliminar', quitar_factor: 'admin_quitar_factor',
+});

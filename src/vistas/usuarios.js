@@ -8,12 +8,12 @@ import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin } from '../estado.js';
-import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario } from '../datos/usuarios.js';
+import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe } from '../datos/usuarios.js';
 import { validarAlta, validarClave, ultimoAccesoTxt, CLAVE_MINIMA, DOMINIO } from '../calculo/usuarios.js';
 
 /** @type {{lista: import('../datos/usuarios.js').Usuario[] | null, error: string, editando: string, borrando: string,
- *   ocupado: string, pedido: number}} */
-const U = { lista: null, error: '', editando: '', borrando: '', ocupado: '', pedido: 0 };
+ *   quitando: string, ocupado: string, pedido: number}} */
+const U = { lista: null, error: '', editando: '', borrando: '', quitando: '', ocupado: '', pedido: 0 };
 
 const caja = () => $('cfgUsuarios');
 
@@ -32,7 +32,8 @@ const formulario = () => `
   <div class="chead"><h4 id="usrTit">Usuarios</h4></div>
   <p class="de">Quién puede entrar al Radar y con qué rol. La clave es básica: ${CLAVE_MINIMA} caracteres o más, sin otras
     reglas. Pásala por un canal privado; la persona entra con su usuario y esa clave. Cambiarle la clave a alguien
-    cierra sus sesiones abiertas: tendrá que volver a entrar con la nueva.</p>
+    cierra sus sesiones abiertas: tendrá que volver a entrar con la nueva. Si alguien perdió el teléfono con su código
+    de verificación, «Quitar código» se lo quita: al volver a entrar lo activa de nuevo.</p>
   <form id="usrForm" class="usr-alta" novalidate aria-labelledby="usrTit">
     <label class="usr-campo"><span>Usuario</span>
       <span class="usr-con-sufijo"><input id="usrUsuario" type="text" autocomplete="off" autocapitalize="none"
@@ -55,7 +56,11 @@ const fila = (u, ahora) => {
   const nombre = u.nombre ? `<b>${esc(u.nombre)}</b><small>${e}</small>` : `<b>${e}</b>`;
   const yo = u.yo ? ' <span class="usr-yo">tú</span>' : '';
   let acciones;
-  if (U.borrando === u.email) {
+  if (U.quitando === u.email) {
+    acciones = `<span class="usr-confirma" role="group" aria-label="Confirmar quitar código">¿Quitar el código de ${e}? Se cierran sus sesiones.
+      <button type="button" class="pbtn chico usr-peligro" data-usr="quitar-si" data-email="${esc(u.email)}"${ocup}>Sí, quitar</button>
+      <button type="button" class="pbtn chico sec" data-usr="cancelar"${ocup}>Cancelar</button></span>`;
+  } else if (U.borrando === u.email) {
     acciones = `<span class="usr-confirma" role="group" aria-label="Confirmar eliminar">¿Eliminar a ${e}?
       <button type="button" class="pbtn chico usr-peligro" data-usr="eliminar-si" data-email="${esc(u.email)}"${ocup}>Sí, eliminar</button>
       <button type="button" class="pbtn chico sec" data-usr="cancelar"${ocup}>Cancelar</button></span>`;
@@ -68,7 +73,8 @@ const fila = (u, ahora) => {
       <button type="button" class="pbtn chico sec" data-usr="rol" data-rol="${otroRol}" data-email="${esc(u.email)}"
         ${u.yo ? ' disabled' : ocup}${tituloYo}>${otroRol === 'admin' ? 'Hacer admin' : 'Pasar a equipo'}</button>
       <button type="button" class="pbtn chico sec" data-usr="eliminar" data-email="${esc(u.email)}"
-        ${u.yo ? ' disabled' : ocup}${tituloYo}>Eliminar</button>`;
+        ${u.yo ? ' disabled' : ocup}${tituloYo}>Eliminar</button>${u.con_codigo && !u.yo ? `
+      <button type="button" class="pbtn chico sec" data-usr="quitar" data-email="${esc(u.email)}"${ocup}>Quitar código</button>` : ''}`;
   }
   const editor = U.editando === u.email ? `<tr class="usr-editor"><td colspan="4">
       <form class="usr-nueva" data-usr-form="clave" data-email="${esc(u.email)}" novalidate>
@@ -80,7 +86,8 @@ const fila = (u, ahora) => {
       </form></td></tr>` : '';
   return `<tr data-usuario="${e}">
       <td class="usr-quien">${nombre}${yo}</td>
-      <td><span class="usr-rol" data-rol="${esc(u.rol)}">${ROL_TXT[u.rol] || esc(u.rol)}</span></td>
+      <td><span class="usr-rol" data-rol="${esc(u.rol)}">${ROL_TXT[u.rol] || esc(u.rol)}</span>${u.con_codigo
+        ? '<span class="usr-codigo">Con código</span>' : ''}</td>
       <td class="usr-acceso">${esc(u.con_cuenta ? ultimoAccesoTxt(u.ultimo_acceso, ahora) : 'Sin cuenta')}</td>
       <td class="usr-acciones">${acciones}</td></tr>${editor}`;
 };
@@ -154,7 +161,7 @@ const sobre = async (email, hacer, listo, deshacer = null) => {
   U.ocupado = email; pintarLista();
   try {
     await hacer(u);
-    U.editando = ''; U.borrando = '';
+    U.editando = ''; U.borrando = ''; U.quitando = '';
     avisar(listo(u), deshacer ? { deshacer: () => deshacer(u) } : {});
     await cargarLista();
   } catch (err) {
@@ -174,9 +181,13 @@ const alClic = (ev) => {
   const email = b.dataset.email || '';
   switch (b.dataset.usr) {
     case 'reintentar': U.error = ''; pintarLista(); cargarLista(); break;
-    case 'cancelar': U.editando = ''; U.borrando = ''; pintarLista(); break;
-    case 'clave': U.editando = email; U.borrando = ''; mensaje(''); pintarLista(); $('usrNueva')?.focus(); break;
-    case 'eliminar': U.borrando = email; U.editando = ''; pintarLista();
+    case 'cancelar': U.editando = ''; U.borrando = ''; U.quitando = ''; pintarLista(); break;
+    case 'clave': U.editando = email; U.borrando = ''; U.quitando = ''; mensaje(''); pintarLista(); $('usrNueva')?.focus(); break;
+    case 'quitar': U.quitando = email; U.editando = ''; U.borrando = ''; pintarLista();
+      /** @type {HTMLElement | null} */ (caja().querySelector('[data-usr="cancelar"]'))?.focus(); break;
+    case 'quitar-si':
+      sobre(email, u => quitarCodigoDe(u.usuario), u => `Código de ${u.usuario} quitado`); break;
+    case 'eliminar': U.borrando = email; U.editando = ''; U.quitando = ''; pintarLista();
       /** @type {HTMLElement | null} */ (caja().querySelector('[data-usr="cancelar"]'))?.focus(); break;
     case 'eliminar-si':
       sobre(email, u => eliminarUsuario(u.usuario), u => `Usuario ${u.usuario} eliminado`); break;
@@ -202,7 +213,7 @@ const alEnviar = (ev) => {
 };
 
 const alTeclear = (ev) => {
-  if (ev.key === 'Escape' && (U.editando || U.borrando)) { U.editando = ''; U.borrando = ''; pintarLista(); }
+  if (ev.key === 'Escape' && (U.editando || U.borrando || U.quitando)) { U.editando = ''; U.borrando = ''; U.quitando = ''; pintarLista(); }
 };
 
 /** Pinta la sección (o la oculta en A y para quien no es admin) y relee la lista. */

@@ -36,7 +36,7 @@ const llamar = async (cuerpo) => {
 
 /**
  * @typedef {{email: string, usuario: string, nombre: string | null, rol: 'equipo' | 'admin', con_cuenta: boolean,
- *   ultimo_acceso: string | null, creado: string | null, yo: boolean}} Usuario
+ *   ultimo_acceso: string | null, con_codigo?: boolean, creado: string | null, yo: boolean}} Usuario
  */
 
 /** @returns {Promise<Usuario[]>} */
@@ -54,3 +54,6 @@ export const cambiarRolDe = (usuario, rol) => llamar({ accion: 'cambiar_rol', us
 
 /** @param {string} usuario */
 export const eliminarUsuario = (usuario) => llamar({ accion: 'eliminar', usuario });
+
+/** S76: le quita el código de verificación a alguien que perdió el teléfono (cierra sus sesiones). @param {string} usuario */
+export const quitarCodigoDe = (usuario) => llamar({ accion: 'quitar_factor', usuario });

@@ -36,6 +36,9 @@ const DISPOSITIVO = {
   radar_son: '1',
   radar_intro: '2026-10-14',
   radar_intro_modo: 'nunca',
+  // S76: la marca de inactividad (siempre está: se escribe al entrar) y el aviso de cierre, de src/inactividad.js
+  radar_ultima_actividad: '1760000000000',
+  radar_cierre_inactividad: '1',
 };
 
 // Deja el localStorage exactamente con las claves dadas (y nada más), después de que el Radar

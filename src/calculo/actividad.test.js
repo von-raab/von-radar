@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { resumirActividad, rangoPeriodo, PERIODOS } from './actividad.js';
+import { describe, it, test, expect } from 'vitest';
+import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from './actividad.js';
 
 const fila = (tipo, detalle = {}) => ({ tipo, detalle, creado: '2026-10-10T12:00:00Z' });
 
@@ -68,5 +68,36 @@ describe('rangoPeriodo', () => {
   it('cada período de la lista tiene su etiqueta', () => {
     expect(PERIODOS.map(p => p[0])).toEqual(['hoy', '7', '30', '90', 'todo']);
     PERIODOS.forEach(([, lbl]) => expect(lbl).toBeTruthy());
+  });
+});
+
+// S76: las acciones de admin (las deja la Edge Function admin-usuarios en actividad, tipo admin_*).
+describe('accionesAdmin (S76)', () => {
+  test('solo las admin_*, la más nueva primero, con el texto de cada una', () => {
+    const filas = [
+      { tipo: 'vista', detalle: { vista: 'home' }, creado: '2026-11-10T10:00:00Z' },
+      { tipo: 'admin_crear', detalle: { usuario: 'ana.prueba', rol: 'equipo' }, creado: '2026-11-10T10:01:00Z' },
+      { tipo: 'admin_cambiar_rol', detalle: { usuario: 'ana.prueba', rol: 'admin' }, creado: '2026-11-10T10:03:00Z' },
+      { tipo: 'admin_cambiar_clave', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:02:00Z' },
+      { tipo: 'admin_quitar_factor', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:04:00Z' },
+      { tipo: 'admin_eliminar', detalle: { usuario: 'ana.prueba' }, creado: '2026-11-10T10:05:00Z' },
+    ];
+    expect(accionesAdmin(filas)).toEqual([
+      { tipo: 'admin_eliminar', texto: 'Eliminó a ana.prueba', creado: '2026-11-10T10:05:00Z' },
+      { tipo: 'admin_quitar_factor', texto: 'Quitó el código de verificación de ana.prueba', creado: '2026-11-10T10:04:00Z' },
+      { tipo: 'admin_cambiar_rol', texto: 'Cambió el rol de ana.prueba a admin', creado: '2026-11-10T10:03:00Z' },
+      { tipo: 'admin_cambiar_clave', texto: 'Cambió la clave de ana.prueba', creado: '2026-11-10T10:02:00Z' },
+      { tipo: 'admin_crear', texto: 'Creó a ana.prueba (equipo)', creado: '2026-11-10T10:01:00Z' },
+    ]);
+  });
+  test('un tipo admin_ desconocido o sin detalle se muestra igual, sin romper', () => {
+    expect(accionesAdmin([{ tipo: 'admin_otra', detalle: null, creado: 'x' }]))
+      .toEqual([{ tipo: 'admin_otra', texto: 'Acción de admin (admin_otra)', creado: 'x' }]);
+    expect(accionesAdmin([{ tipo: 'admin_crear', detalle: {}, creado: 'x' }])[0].texto).toBe('Creó a alguien');
+    expect(accionesAdmin(null)).toEqual([]);
+  });
+  test('las admin_* no cuentan en el resumen de uso', () => {
+    const r = resumirActividad([{ tipo: 'admin_crear', detalle: { usuario: 'a' }, creado: '2026-11-10T10:00:00Z' }]);
+    expect(r.sesiones + r.fichas + r.busquedas + r.campanas + r.altas + r.ediciones).toBe(0);
   });
 });

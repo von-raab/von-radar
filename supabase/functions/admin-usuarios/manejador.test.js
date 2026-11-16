@@ -14,16 +14,25 @@ const repoFalso = () => {
     [ADMIN.email, { email: ADMIN.email, rol: 'admin', nombre: 'Admin Ficticio', user_id: ADMIN.id, created_at: '2026-10-01' }],
     ['ficticio.equipo@vonraab.com', { email: 'ficticio.equipo@vonraab.com', rol: 'equipo', nombre: null, user_id: 'u-eq', created_at: '2026-10-02' }],
   ]);
-  const tokens = new Map([['tok-admin', ADMIN.id], ['tok-equipo', 'u-eq'], ['tok-sinmiembro', 'u-nadie']]);
+  // S76: cada token con su nivel (aal2 = entró con clave y código). El admin de siempre ya confirmó su código.
+  const tokens = new Map([['tok-admin', { id: ADMIN.id, aal: 'aal2' }], ['tok-admin-aal1', { id: ADMIN.id, aal: 'aal1' }],
+    ['tok-equipo', { id: 'u-eq', aal: 'aal1' }], ['tok-sinmiembro', { id: 'u-nadie', aal: 'aal1' }]]);
+  const factores = new Map([[ADMIN.id, 1]]);   // S76: cuántos códigos verificados tiene cada cuenta
+  const registro = [];                         // S76: las filas que la función deja en `actividad`
+  const config = { exigir: true };             // S76: config_equipo.exigir_codigo_admins
   let n = 0;
   const sesiones = new Map([[ADMIN.id, 1], ['u-eq', 2]]);   // cuántas sesiones abiertas tiene cada cuenta
   return {
-    cuentas, miembros, tokens, sesiones,
-    usuarioDeToken: async t => (tokens.has(t) ? { id: tokens.get(t) } : null),
+    cuentas, miembros, tokens, sesiones, factores, registro, config,
+    usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
+    exigirCodigo: async () => config.exigir,
     miembroPorUserId: async id => [...miembros.values()].find(m => m.user_id === id) || null,
     miembroPorEmail: async e => miembros.get(e) || null,
     listarMiembros: async () => [...miembros.values()],
-    ultimosAccesos: async () => new Map([...cuentas.values()].map(c => [c.id, c.ultimo])),
+    datosDeCuentas: async () => new Map([...cuentas.values()].map(c => [c.id, { ultimo: c.ultimo, codigo: (factores.get(c.id) || 0) > 0 }])),
+    // Como GoTrue (adminUserDeleteFactor): borra el factor y baja las sesiones a aal1, pero NO las cierra.
+    quitarFactores: async id => { const n = factores.get(id) || 0; factores.set(id, 0); return { n }; },
+    registrar: async (userId, tipo, detalle) => { registro.push({ userId, tipo, detalle }); return {}; },
     contarAdmins: async () => [...miembros.values()].filter(m => m.rol === 'admin').length,
     crearCuenta: async (email, clave) => {
       if ([...cuentas.values()].some(c => c.email === email)) return { error: { code: 'email_exists', status: 422 } };
@@ -253,5 +262,118 @@ describe('eliminar', () => {
   });
   test('usuario que no existe: 404', async () => {
     expect((await pedir({ accion: 'eliminar', usuario: 'nadie' })).status).toBe(404);
+  });
+});
+
+/* ---------------- S76: código de verificación, quitar factor y registro ---------------- */
+
+describe('S76 · aal2 para administrar usuarios', () => {
+  test('un admin que entró solo con la clave (aal1): 403 con el mensaje del código', async () => {
+    const r = await json(await pedir({ accion: 'listar' }, { token: 'tok-admin-aal1' }));
+    expect(r).toMatchObject({ status: 403, error: 'Confirma tu código de verificación para administrar usuarios.' });
+  });
+  test('aal1 tampoco puede cambiar nada (crear no crea)', async () => {
+    const r = await pedir({ accion: 'crear', usuario: 'prueba.aal', clave: 'abcdef', rol: 'equipo' }, { token: 'tok-admin-aal1' });
+    expect(r.status).toBe(403);
+    expect(repo.miembros.has('prueba.aal@vonraab.com')).toBe(false);
+  });
+  test('con el código confirmado (aal2): pasa', async () => {
+    expect((await pedir({ accion: 'listar' })).status).toBe(200);
+  });
+  test('con "Exigir código a los admins" apagado, aal1 basta', async () => {
+    repo.config.exigir = false;
+    expect((await pedir({ accion: 'listar' }, { token: 'tok-admin-aal1' })).status).toBe(200);
+  });
+  test('un equipo sigue recibiendo "Solo un admin" (primero el rol, después el código)', async () => {
+    expect(await json(await pedir({ accion: 'listar' }, { token: 'tok-equipo' })))
+      .toMatchObject({ status: 403, error: expect.stringMatching(/Solo un admin/) });
+  });
+});
+
+describe('S76 · listar dice quién tiene código', () => {
+  test('con_codigo: true solo para quien tiene un factor verificado', async () => {
+    const r = await json(await pedir({ accion: 'listar' }));
+    expect(r.usuarios.find(u => u.usuario === 'ficticio.admin').con_codigo).toBe(true);
+    expect(r.usuarios.find(u => u.usuario === 'ficticio.equipo').con_codigo).toBe(false);
+  });
+});
+
+describe('S76 · quitar_factor', () => {
+  test('quita el código de otra persona (perdió el teléfono) y cierra sus sesiones', async () => {
+    repo.factores.set('u-eq', 1);
+    const r = await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' }));
+    expect(r).toMatchObject({ status: 200, ok: true, quitados: 1 });
+    expect(repo.factores.get('u-eq')).toBe(0);
+    expect(repo.sesiones.get('u-eq')).toBe(0);
+  });
+  test('sin código activo: 200 con quitados 0, y sus sesiones se cierran igual (es lo que pidió el admin)', async () => {
+    expect(await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' })))
+      .toMatchObject({ status: 200, quitados: 0 });
+    expect(repo.sesiones.get('u-eq')).toBe(0);
+  });
+  test('si el código se quitó pero las sesiones no se pudieron cerrar: 500 que lo dice', async () => {
+    repo.factores.set('u-eq', 1);
+    repo.cerrarSesiones = async () => ({ error: { code: 'x' } });
+    expect(await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' })))
+      .toMatchObject({ status: 500, error: expect.stringMatching(/se quitó.*sesiones/) });
+    expect(repo.factores.get('u-eq')).toBe(0);
+  });
+  test('el propio no se quita acá: se lo pide a otro admin', async () => {
+    const r = await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.admin' }));
+    expect(r).toMatchObject({ status: 400, error: expect.stringMatching(/otro admin/) });
+    expect(repo.factores.get(ADMIN.id)).toBe(1);
+  });
+  test('usuario que no existe: 404; sin cuenta: 404', async () => {
+    expect((await pedir({ accion: 'quitar_factor', usuario: 'nadie' })).status).toBe(404);
+    repo.miembros.set('pendiente@vonraab.com', { email: 'pendiente@vonraab.com', rol: 'equipo', user_id: null });
+    expect((await pedir({ accion: 'quitar_factor', usuario: 'pendiente' })).status).toBe(404);
+  });
+  test('si Auth falla: 500 sin detalles', async () => {
+    repo.quitarFactores = async () => ({ error: { code: 'unexpected_failure' } });
+    expect(await json(await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' })))
+      .toMatchObject({ status: 500, error: expect.stringMatching(/código/) });
+  });
+  test('también exige aal2', async () => {
+    repo.factores.set('u-eq', 1);
+    expect((await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' }, { token: 'tok-admin-aal1' })).status).toBe(403);
+    expect(repo.factores.get('u-eq')).toBe(1);
+  });
+});
+
+describe('S76 · registro de acciones de admin en actividad', () => {
+  const ultimo = () => repo.registro.at(-1);
+  test('crear deja admin_crear con el usuario y el rol, a nombre de quien llamó, sin la clave', async () => {
+    await pedir({ accion: 'crear', usuario: 'prueba.reg', clave: 'clave-que-no-va', rol: 'equipo' });
+    expect(ultimo()).toEqual({ userId: ADMIN.id, tipo: 'admin_crear', detalle: { usuario: 'prueba.reg', rol: 'equipo' } });
+    expect(JSON.stringify(repo.registro)).not.toContain('clave-que-no-va');
+  });
+  test('cambiar_clave, cambiar_rol, eliminar y quitar_factor dejan su fila', async () => {
+    await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'otra-clave-1' });
+    expect(ultimo()).toEqual({ userId: ADMIN.id, tipo: 'admin_cambiar_clave', detalle: { usuario: 'ficticio.equipo' } });
+    await pedir({ accion: 'cambiar_rol', usuario: 'ficticio.equipo', rol: 'admin' });
+    expect(ultimo()).toEqual({ userId: ADMIN.id, tipo: 'admin_cambiar_rol', detalle: { usuario: 'ficticio.equipo', rol: 'admin' } });
+    repo.factores.set('u-eq', 1);
+    await pedir({ accion: 'quitar_factor', usuario: 'ficticio.equipo' });
+    expect(ultimo()).toEqual({ userId: ADMIN.id, tipo: 'admin_quitar_factor', detalle: { usuario: 'ficticio.equipo' } });
+    await pedir({ accion: 'eliminar', usuario: 'ficticio.equipo' });
+    expect(ultimo()).toEqual({ userId: ADMIN.id, tipo: 'admin_eliminar', detalle: { usuario: 'ficticio.equipo' } });
+    expect(JSON.stringify(repo.registro)).not.toContain('otra-clave-1');
+  });
+  test('listar, una acción que falla o un rol que no cambia no dejan fila', async () => {
+    await pedir({ accion: 'listar' });
+    await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'abc' });
+    await pedir({ accion: 'cambiar_rol', usuario: 'ficticio.equipo', rol: 'equipo' });
+    await pedir({ accion: 'eliminar', usuario: 'ficticio.admin' });
+    expect(repo.registro).toEqual([]);
+  });
+  test('si el registro falla, la acción igual queda hecha y no se loguea nada sensible', async () => {
+    const espia = vi.spyOn(console, 'error').mockImplementation(() => {});
+    repo.registrar = async () => ({ error: { code: '42501' } });
+    const r = await pedir({ accion: 'cambiar_clave', usuario: 'ficticio.equipo', clave: 'clave-ok-12' });
+    expect(r.status).toBe(200);
+    expect(repo.cuentas.get('u-eq').clave).toBe('clave-ok-12');
+    expect(JSON.stringify(espia.mock.calls)).not.toContain('clave-ok-12');
+    expect(JSON.stringify(espia.mock.calls)).toContain('registro');
+    espia.mockRestore();
   });
 });

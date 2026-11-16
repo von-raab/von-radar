@@ -36,6 +36,35 @@
       <p class="accnota">¿Olvidaste tu contraseña? Pídele a un admin del equipo que te la cambie (Ajustes → Usuarios).</p>
     </form>
 
+    <!-- S76: el código de verificación (TOTP). Con un código activo, después de la clave se pide el de 6 números. -->
+    <form id="accCodigo" class="accp" novalidate hidden>
+      <h1>Tu código de verificación</h1>
+      <p>Abre la app de códigos de tu teléfono (Google Authenticator, 1Password u otra) y escribe el código de
+        6 números de «Radar Von-Raab».</p>
+      <label>Código de 6 números<input id="accCodigoIn" type="text" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="7" spellcheck="false" aria-describedby="accCodigoMsg" required></label>
+      <p class="accmsg" id="accCodigoMsg" role="alert" hidden></p>
+      <button class="pbtn" id="accCodigoBtn" type="submit">Confirmar</button>
+      <p class="accnota">¿Perdiste el teléfono? Pídele a un admin que te quite el código (Ajustes → Usuarios) y vuelve
+        a entrar.</p>
+      <button class="enlace" id="accSalirCodigo" type="button">Salir</button>
+    </form>
+
+    <!-- S76: un admin sin código, con "Exigir código a los admins" encendido, lo activa antes de entrar. -->
+    <form id="accActivar" class="accp" novalidate hidden>
+      <h1>Activa tu código de verificación</h1>
+      <p>Como admin, entras con tu contraseña y un código de 6 números que cambia cada 30 segundos. Escanea este QR
+        con una app de códigos (Google Authenticator, 1Password u otra) y escribe el código que te muestre.</p>
+      <div class="accqr" id="accActivarQrCaja" aria-busy="true"><img id="accActivarQr" alt="Código QR para agregar el Radar a tu app de códigos" width="176" height="176" hidden></div>
+      <p class="accclave">¿No puedes escanear? En la app, elige «Ingresar una clave» y escribe:
+        <code id="accActivarClave"></code></p>
+      <label>Código de 6 números<input id="accActivarIn" type="text" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="7" spellcheck="false" aria-describedby="accActivarMsg" required></label>
+      <p class="accmsg" id="accActivarMsg" role="alert" hidden></p>
+      <button class="pbtn" id="accActivarBtn" type="submit">Activar y entrar</button>
+      <button class="enlace" id="accSalirActivar" type="button">Salir</button>
+    </form>
+
     <div class="accp" id="accSinAcceso" hidden>
       <h1>No tienes acceso</h1>
       <p>La cuenta <b id="accSinAccesoQuien"></b> no está en el equipo del Radar. Si crees que es un
@@ -167,6 +196,8 @@
   </div>
   <div class="mgrupo">
     <span class="eyebrow">Tu sesión</span>
+    <!-- S76: "Mi cuenta" (código de verificación y "Cerrar mis otras sesiones"), en A y en B. vistas/mi-cuenta.js -->
+    <button class="mit fila" id="bCuenta" aria-haspopup="dialog" aria-controls="dCuenta"><b>Mi cuenta</b><span class="val">código y sesiones</span></button>
     <button class="mit fila" id="bClave" aria-haspopup="dialog" aria-controls="dClave"><b>Cambiar mi contraseña</b><span class="val">pide la actual</span></button>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
@@ -755,6 +786,8 @@
   <div id="cfgSalida"></div>
   <!-- Solo en B y solo para un admin (S59): crear usuarios, cambiar su clave o su rol y eliminarlos (vistas/usuarios.js). -->
   <section class="campana usr" id="cfgUsuarios" aria-labelledby="usrTit" hidden></section>
+  <!-- Solo en B y solo para un admin (S76): "Exigir código a los admins" y las horas de inactividad (vistas/seguridad.js). -->
+  <section class="campana cfgseg" id="cfgSeguridad" aria-labelledby="segTit" hidden></section>
   <!-- S60: B es la versión por defecto. Solo un admin puede pasar este navegador al diseño clásico (A), y el
     interruptor se ve también en A, que es la única forma de volver. Lo engancha montarInterruptorDiseno (diseno.js). -->
   <section class="campana cfgdiseno" id="cfgDiseno" data-solo-admin aria-labelledby="cfgDisenoTit">
@@ -822,6 +855,38 @@
       <button class="pbtn sec" id="mcCerrar" type="button">Cerrar</button>
     </div>
   </form>
+</dialog>
+<!-- S76: "Mi cuenta" (menú Más, en A y en B). Lo maneja vistas/mi-cuenta.js. -->
+<dialog class="miclave micuenta" id="dCuenta" aria-labelledby="cuTit">
+  <div class="cu-caja">
+    <h2 id="cuTit">Mi cuenta</h2>
+    <p class="mc-de" id="cuQuien"></p>
+    <section class="cu-sec" aria-labelledby="cuCodTit">
+      <h3 id="cuCodTit">Código de verificación</h3>
+      <p class="mc-de" id="cuCodEstado" aria-live="polite"></p>
+      <button class="pbtn sec" id="cuActivar" type="button" hidden>Activar código</button>
+      <form id="cuActivarForm" class="cu-activar" novalidate hidden>
+        <p class="mc-de">Escanea el QR con una app de códigos (Google Authenticator, 1Password u otra) y escribe el código
+          de 6 números que te muestre.</p>
+        <div class="cu-qr"><img id="cuQr" alt="Código QR para agregar el Radar a tu app de códigos" width="176" height="176"></div>
+        <p class="mc-de">¿No puedes escanear? Escribe esta clave en la app: <code id="cuClave"></code></p>
+        <label class="mc-campo"><span>Código de 6 números</span>
+          <input id="cuCodigoIn" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label>
+        <button class="pbtn" id="cuConfirmar" type="submit">Confirmar y activar</button>
+      </form>
+    </section>
+    <section class="cu-sec" aria-labelledby="cuSesTit">
+      <h3 id="cuSesTit">Sesiones</h3>
+      <p class="mc-de">¿Entraste en otro computador o teléfono y no saliste? Ciérralo desde acá. En este aparato sigues
+        adentro.</p>
+      <button class="pbtn sec" id="cuOtras" type="button">Cerrar mis otras sesiones</button>
+    </section>
+    <p class="mc-msg" id="cuMsg" role="status" aria-live="polite" hidden></p>
+    <div class="mc-botones">
+      <button class="pbtn sec" id="cuClaveBtn" type="button">Cambiar mi contraseña</button>
+      <button class="pbtn sec" id="cuCerrar" type="button">Cerrar</button>
+    </div>
+  </div>
 </dialog>
 <!-- Solo en B (S41): el buscador global. Lo abre ui/paleta.js con Ctrl o ⌘ + K o con "Buscar…"; en A nunca se abre. -->
 <dialog class="paleta" id="paleta" aria-labelledby="palTit">

@@ -8,7 +8,13 @@
 // la propia se cambia desde "Cambiar mi contraseña" (conserva la sesión en uso). Crear un usuario cuya cuenta de Auth
 // ya existe sin fila en `miembros` le crea la fila con el rol pedido y le pone la clave escrita.
 // Nunca se escribe una clave en los logs ni en una respuesta: los logs solo llevan la acción y el código.
-import { cabecerasCors, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre } from './reglas.js';
+// S76: con "Exigir código a los admins" encendido (config_equipo.exigir_codigo_admins, por defecto sí) la sesión de
+// quien llama tiene que ser aal2 (entró con la clave y el código de 6 dígitos); si no, 403. `quitar_factor` le quita
+// el código a otra persona que perdió el teléfono (nadie se queda afuera: lo hace otro admin) y cierra sus sesiones
+// (Auth solo las baja a aal1: el teléfono perdido seguiría adentro). Cada acción que cambia algo deja una fila
+// `admin_*` en `actividad` a nombre de quien la hizo, con el usuario afectado (nunca la clave).
+import { cabecerasCors, emailDeUsuario, usuarioDeEmail, validarUsuario, validarClave, validarRol, limpiarNombre,
+  TIPOS_REGISTRO } from './reglas.js';
 
 class ErrorPedido extends Error {
   /** @param {number} status @param {string} mensaje */
@@ -27,17 +33,23 @@ const errorDeAuth = (error) => {
   return new ErrorPedido(500, 'Auth no aceptó el cambio. Vuelve a intentar en un momento.');
 };
 
-/** Lo que se muestra de un miembro. */
-const fila = (m, accesos, yo) => ({
-  email: m.email,
-  usuario: usuarioDeEmail(m.email),
-  nombre: m.nombre ?? null,
-  rol: m.rol,
-  con_cuenta: Boolean(m.user_id),
-  ultimo_acceso: (m.user_id && accesos?.get(m.user_id)) || null,
-  creado: m.created_at ?? null,
-  yo: Boolean(yo && m.user_id === yo),
-});
+/** Lo que se muestra de un miembro. `cuentas`: id → {ultimo, codigo} (de repo.datosDeCuentas). */
+const fila = (m, cuentas, yo) => {
+  const c = (m.user_id && cuentas?.get(m.user_id)) || null;
+  return {
+    email: m.email,
+    usuario: usuarioDeEmail(m.email),
+    nombre: m.nombre ?? null,
+    rol: m.rol,
+    con_cuenta: Boolean(m.user_id),
+    ultimo_acceso: c?.ultimo || null,
+    con_codigo: Boolean(c?.codigo),   // S76: tiene un código de verificación activo
+    creado: m.created_at ?? null,
+    yo: Boolean(yo && m.user_id === yo),
+  };
+};
+
+const SIN_CODIGO = 'Confirma tu código de verificación para administrar usuarios.';
 
 /**
  * @param {{repo: any, origenesExtra?: string[]}} opciones
@@ -59,6 +71,8 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
     if (!usuario?.id) falla(401, 'La sesión venció. Vuelve a entrar.');
     const yo = await repo.miembroPorUserId(usuario.id);
     if (yo?.rol !== 'admin') falla(403, 'Solo un admin puede administrar usuarios.');
+    // S76: sin el código confirmado en esta sesión, nada (salvo que un admin haya apagado la exigencia).
+    if (usuario.aal !== 'aal2' && (await repo.exigirCodigo())) falla(403, SIN_CODIGO);
 
     let cuerpo;
     try { cuerpo = await req.json(); } catch { falla(400, 'El pedido no es JSON.'); }
@@ -83,11 +97,17 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
       if (r?.error?.code === 'VR001') falla(400, SIN_ADMIN);
       if (r?.error) falla(500, mensaje);
     };
+    // S76: la fila de Auditoría. Si no se puede escribir, la acción ya está hecha: se avisa en el log (sin datos).
+    const registrar = async (detalle) => {
+      const r = await repo.registrar(usuario.id, TIPOS_REGISTRO[accion], detalle).catch(() => ({ error: {} }));
+      if (r?.error) console.error(`admin-usuarios: ${accion} → registro no guardado (${r.error.code || '-'})`);
+    };
 
     switch (accion) {
       case 'listar': {
-        const [miembros, accesos] = await Promise.all([repo.listarMiembros(), repo.ultimosAccesos()]);
-        const usuarios = miembros.map(m => fila(m, accesos, usuario.id))
+        const miembros = await repo.listarMiembros();
+        const cuentas = await repo.datosDeCuentas(miembros.map(m => m.user_id).filter(Boolean));
+        const usuarios = miembros.map(m => fila(m, cuentas, usuario.id))
           .sort((a, b) => a.usuario.localeCompare(b.usuario, 'es'));
         return responder(200, { usuarios });
       }
@@ -111,6 +131,7 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
           // No se borra la cuenta si esto falla: no la creó este pedido.
           sinError(await repo.guardarMiembro(m), 'No se pudo guardar el usuario. Vuelve a intentar.');
           sinError(await repo.cerrarSesiones(id), SIN_CERRAR);
+          await registrar({ usuario: usuarioDeEmail(email), rol: cuerpo.rol });
           return responder(201, { usuario: fila({ ...m, created_at: new Date().toISOString() }, null, usuario.id) });
         }
         const m = { email, rol: cuerpo.rol, nombre, user_id: cuenta.id };
@@ -119,6 +140,7 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
           await repo.borrarCuenta(cuenta.id);   // sin fila en miembros la cuenta no serviría: se deshace
           falla(500, 'No se pudo guardar el usuario. Vuelve a intentar.');
         }
+        await registrar({ usuario: usuarioDeEmail(email), rol: cuerpo.rol });
         return responder(201, { usuario: fila({ ...m, created_at: new Date().toISOString() }, null, usuario.id) });
       }
       case 'cambiar_clave': {
@@ -132,6 +154,7 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         if (r?.error) throw errorDeAuth(r.error);
         // S65 · H-seg 1: con la clave nueva, nadie sigue adentro con la vieja (se borran sus sesiones y refresh tokens).
         sinError(await repo.cerrarSesiones(m.user_id), SIN_CERRAR);
+        await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true });
       }
       case 'cambiar_rol': {
@@ -142,6 +165,7 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         if (m.user_id === usuario.id) falla(400, 'No puedes quitarte el rol de admin a ti mismo. Pídeselo a otro admin.');
         await quedaOtroAdmin(m);
         sinError(await repo.cambiarRol(m.email, cuerpo.rol), 'No se pudo cambiar el rol. Vuelve a intentar.');
+        await registrar({ usuario: usuarioDeEmail(m.email), rol: cuerpo.rol });
         return responder(200, { ok: true });
       }
       case 'eliminar': {
@@ -153,7 +177,22 @@ export const crearManejador = ({ repo, origenesExtra = [] }) => async (req) => {
         // Primero la cuenta (si falla, no cambió nada más); después la fila de miembros.
         if (m.user_id) sinError(await repo.borrarCuenta(m.user_id), 'No se pudo eliminar la cuenta. Vuelve a intentar.');
         sinError(await repo.borrarMiembro(m.email), 'Se borró la cuenta, pero no su fila de miembros. Vuelve a intentar.');
+        await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true });
+      }
+      case 'quitar_factor': {
+        // S76: alguien perdió el teléfono. Se le borran sus códigos y se cierran todas sus sesiones (Auth solo las
+        // baja a aal1 al borrar el factor: el teléfono perdido con el Radar abierto seguiría renovando su token). La
+        // próxima vez que entre, si es admin y se exige, vuelve a activarlo con un QR nuevo.
+        const m = await objetivo();
+        if (!m.user_id) falla(404, 'Ese usuario todavía no tiene cuenta.');
+        if (m.user_id === usuario.id) falla(400, 'Tu propio código no se quita desde acá. Pídeselo a otro admin.');
+        const r = await repo.quitarFactores(m.user_id);
+        if (r?.error) falla(500, 'No se pudo quitar el código. Vuelve a intentar en un momento.');
+        sinError(await repo.cerrarSesiones(m.user_id),
+          'El código se quitó, pero no se pudieron cerrar sus sesiones abiertas. Cámbiale la clave en un momento para cerrarlas.');
+        await registrar({ usuario: usuarioDeEmail(m.email) });
+        return responder(200, { ok: true, quitados: r?.n ?? 0 });
       }
       default:
         falla(400, 'Acción desconocida.');

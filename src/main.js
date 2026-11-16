@@ -26,7 +26,7 @@ import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.j
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, invalidarFitER } from './estado.js';
+  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, invalidarFitER, YO } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos } from './datos/memoria.js';
@@ -41,6 +41,7 @@ import { cargarVista, vistaCargada, vistasPedidas, precargarEnReposo, VISTAS_PER
 import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
 import { KAL_CARA } from './ui/kal-cara.js';
 import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
+import { montarMiCuenta, abrirMiCuenta } from './vistas/mi-cuenta.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llegan para el puente de pruebas.
@@ -303,6 +304,9 @@ $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('m
 // S65: "Cambiar mi contraseña" (en A y en B)
 montarMiClave();
 $('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); };
+// S76: "Mi cuenta" (código de verificación y "Cerrar mis otras sesiones"), en A y en B
+montarMiCuenta();
+$('bCuenta').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiCuenta(YO.email); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
 $('quien').onclick = e => { e.stopPropagation(); if (!$('menuMas').classList.contains('on')) $('navMas').click(); };
 $('navMas').onclick = e => { e.stopPropagation();

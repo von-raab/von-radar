@@ -4,6 +4,9 @@
 //     no se bota a nadie: la sesión guardada se conserva.
 //   - cambiarMiClave verifica la clave actual volviendo a entrar (signInWithPassword) y recién ahí guarda la nueva
 //     con cambiarClave (updateUser). La política no cambia: 6 o más, sin caracteres obligatorios.
+//     S76: esa verificación va en un cliente aparte sin persistencia (clienteDesechable de cliente.js): si fuera en
+//     el cliente principal, supabase-js guardaría la sesión nueva (aal1) en lugar de la aal2 de quien tiene código,
+//     y Auth rechazaría updateUser con insufficient_aal; además la pestaña perdería lo de admin.
 //   - Ya no hay recuperación por correo (pedirRestablecer, alRecuperarClave).
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
@@ -11,7 +14,9 @@ const auth = {
   getSession: vi.fn(), getUser: vi.fn(), signOut: vi.fn(), signInWithPassword: vi.fn(), updateUser: vi.fn(),
   onAuthStateChange: vi.fn(),
 };
-vi.mock('./cliente.js', () => ({ supabase: { auth } }));
+// S76: el cliente desechable con que se verifica la clave actual (sin persistencia).
+const verificador = { signInWithPassword: vi.fn(), signOut: vi.fn() };
+vi.mock('./cliente.js', () => ({ supabase: { auth }, clienteDesechable: () => ({ auth: verificador }) }));
 const sesion = await import('./sesion.js');
 
 const SESION = { access_token: 't', user: { id: 'u-1', email: 'ficticio.equipo@vonraab.com' } };
@@ -19,8 +24,10 @@ const errorAuth = (status, code, name = 'AuthApiError') => ({ status, code, name
 
 beforeEach(() => {
   Object.values(auth).forEach(f => f.mockReset());
+  Object.values(verificador).forEach(f => f.mockReset());
   auth.getSession.mockResolvedValue({ data: { session: SESION }, error: null });
   auth.signOut.mockResolvedValue({ error: null });
+  verificador.signOut.mockResolvedValue({ error: null });
 });
 
 describe('sesionActual', () => {
@@ -69,26 +76,42 @@ describe('cambiarMiClave', () => {
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
   test('verifica la clave actual entrando con el correo de la sesión y después guarda la nueva', async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: { session: SESION }, error: null });
+    verificador.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 'v' } }, error: null });
     auth.updateUser.mockResolvedValue({ data: {}, error: null });
     expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toEqual({ ok: true });
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'ficticio.equipo@vonraab.com', password: 'actual1' });
+    expect(verificador.signInWithPassword).toHaveBeenCalledWith({ email: 'ficticio.equipo@vonraab.com', password: 'actual1' });
     expect(auth.updateUser).toHaveBeenCalledWith({ password: 'nueva1' });
-    expect(auth.signInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(auth.updateUser.mock.invocationCallOrder[0]);
+    expect(verificador.signInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(auth.updateUser.mock.invocationCallOrder[0]);
+  });
+  test('S76: la verificación va en el cliente desechable, nunca en el de la pestaña (quien tiene código sigue en aal2)', async () => {
+    verificador.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 'v' } }, error: null });
+    auth.updateUser.mockResolvedValue({ data: {}, error: null });
+    expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toEqual({ ok: true });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    // y la sesión de verificación se cierra en Auth (solo esa: scope local), antes de guardar la nueva
+    expect(verificador.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(verificador.signOut.mock.invocationCallOrder[0]).toBeLessThan(auth.updateUser.mock.invocationCallOrder[0]);
+  });
+  test('S76: si la sesión de verificación no se pudo cerrar, igual cambia la clave (Auth la cierra al cambiarla)', async () => {
+    verificador.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 'v' } }, error: null });
+    verificador.signOut.mockRejectedValue(new Error('sin red'));
+    auth.updateUser.mockResolvedValue({ data: {}, error: null });
+    expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toEqual({ ok: true });
   });
   test('6 caracteres cualquiera alcanzan (la política no cambia)', async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: { session: SESION }, error: null });
+    verificador.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 'v' } }, error: null });
     auth.updateUser.mockResolvedValue({ data: {}, error: null });
     expect(await sesion.cambiarMiClave('actual1', 'aaaaaa')).toEqual({ ok: true });
   });
   test('clave actual equivocada: no cambia nada y lo dice', async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: errorAuth(400, 'invalid_credentials') });
+    verificador.signInWithPassword.mockResolvedValue({ data: { session: null }, error: errorAuth(400, 'invalid_credentials') });
     const r = await sesion.cambiarMiClave('mala11', 'nueva1');
     expect(r).toEqual({ ok: false, campo: 'actual', mensaje: 'La contraseña actual no es esa.' });
     expect(auth.updateUser).not.toHaveBeenCalled();
+    expect(verificador.signOut).not.toHaveBeenCalled();
   });
   test('si Auth no acepta la nueva: el mensaje claro de siempre', async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: { session: SESION }, error: null });
+    verificador.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 'v' } }, error: null });
     auth.updateUser.mockResolvedValue({ data: {}, error: errorAuth(422, 'weak_password') });
     expect(await sesion.cambiarMiClave('actual1', 'nueva1')).toMatchObject({ ok: false, campo: 'nueva', mensaje: expect.stringMatching(/6 caracteres o más/) });
   });
@@ -126,13 +149,13 @@ describe('S71 · captcha', () => {
     const r = await sesion.entrar('ficticio.equipo', 'clave-1', 'tok-1');
     expect(r).toEqual({ ok: false, mensaje: 'No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.' });
   });
-  test('cambiarMiClave manda el token al verificar la actual, y un captcha_failed no marca la actual', async () => {
-    auth.signInWithPassword.mockResolvedValue(OK);
+  test('cambiarMiClave manda el token al verificar la actual (en el cliente desechable), y un captcha_failed no marca la actual', async () => {
+    verificador.signInWithPassword.mockResolvedValue(OK);
     auth.updateUser.mockResolvedValue({ data: {}, error: null });
     expect(await sesion.cambiarMiClave('actual-1', 'nueva-1', 'tok-2')).toEqual({ ok: true });
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: SESION.user.email, password: 'actual-1',
+    expect(verificador.signInWithPassword).toHaveBeenCalledWith({ email: SESION.user.email, password: 'actual-1',
       options: { captchaToken: 'tok-2' } });
-    auth.signInWithPassword.mockResolvedValue({ data: {}, error: errorAuth(400, 'captcha_failed') });
+    verificador.signInWithPassword.mockResolvedValue({ data: {}, error: errorAuth(400, 'captcha_failed') });
     const r = await sesion.cambiarMiClave('actual-1', 'nueva-1', 'tok-3');
     expect(r.ok).toBe(false);
     expect(r.campo).toBeUndefined();

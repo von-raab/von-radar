@@ -12,6 +12,11 @@
 //   carga real corre detrás; al llegar reemplaza los datos y deja la copia al día. En A la carga es la de siempre.
 //   La copia se borra al salir, con la sesión vencida y en "No tienes acceso".
 //
+// - S76: después de la membresía, el código de verificación (TOTP): con un código activo se pide el de 6 números
+//   (#accCodigo); un admin sin código, con "Exigir código a los admins" encendido, lo activa con un QR (#accActivar).
+//   Hasta que la sesión es aal2 no se carga nada. Y el cierre por inactividad (src/inactividad.js): una sesión sin
+//   uso por más de las horas de config_equipo se cierra con "Cerramos tu sesión por inactividad".
+//
 // No usa ui/ ni estado.js a propósito: lo que se importa acá queda en el archivo de entrada, separado del
 // Radar (ver "Puente de pruebas" en CLAUDE.md).
 import { configurado } from './datos/cliente.js';
@@ -25,6 +30,11 @@ import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.j
 import { aplicarDiseno, disenoGuardado, montarInterruptorDiseno, aplicarTema, temaGuardado } from './diseno.js';
 import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
 import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
+import { estadoCodigo, empezarActivacion, confirmarCodigo } from './datos/codigo.js';
+import { leerSeguridad } from './datos/seguridad.js';
+import { pasoDeCodigo } from './calculo/codigo.js';
+import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
+import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
@@ -38,7 +48,7 @@ montarInterruptorDiseno();
 
 const el = id => document.getElementById(id);
 // S65: sin "¿Olvidaste tu contraseña?" ni "Contraseña nueva": la clave olvidada la cambia un admin.
-const PANTALLAS = ['accConfig', 'accEntrar', 'accSinAcceso', 'accCarga'];
+const PANTALLAS = ['accConfig', 'accEntrar', 'accCodigo', 'accActivar', 'accSinAcceso', 'accCarga'];
 const mostrar = id => {
   PANTALLAS.forEach(p => { el(p).hidden = p !== id; });
   if (id === 'accEntrar') prepararCaptcha();
@@ -158,7 +168,58 @@ const refrescar = async (userId, edad) => {
   } finally { terminarCarga(diario, {}); refrescando = false; }
 };
 
-const abrirConSesion = async sesion => {
+/* ---------- S76: el código de verificación ---------- */
+let factorNuevo = null;   // el factor que se está activando (sin verificar todavía)
+const pedirCodigo = async (paso) => {
+  if (paso === 'pedir') {
+    el('accCodigoIn').value = '';
+    aviso('accCodigoMsg', '');
+    return mostrar('accCodigo');
+  }
+  factorNuevo = null;
+  el('accActivarIn').value = '';
+  el('accActivarClave').textContent = '';
+  el('accActivarQr').hidden = true;
+  el('accActivarQrCaja').setAttribute('aria-busy', 'true');
+  aviso('accActivarMsg', '');
+  mostrar('accActivar');
+  const r = await empezarActivacion();
+  if (!r.ok) return aviso('accActivarMsg', r.mensaje);
+  factorNuevo = r.factorId;
+  el('accActivarQr').src = r.qr;
+  el('accActivarQr').hidden = false;
+  el('accActivarQrCaja').setAttribute('aria-busy', 'false');
+  el('accActivarClave').textContent = r.secreto;
+};
+// Con el código confirmado la sesión ya es aal2 (supabase-js la renovó): se sigue con la carga.
+const conCodigoConfirmado = async () => {
+  const s = await sesionActual();
+  if (s) await abrirConSesion(s); else mostrar('accEntrar');
+};
+el('accCodigo').addEventListener('submit', async e => {
+  e.preventDefault();
+  aviso('accCodigoMsg', '');
+  const r = await ocupado(el('accCodigoBtn'), () => confirmarCodigo(null, el('accCodigoIn').value));
+  if (!r.ok) { el('accCodigoIn').select(); return aviso('accCodigoMsg', r.mensaje); }
+  el('accCodigoIn').value = '';
+  await conCodigoConfirmado();
+});
+el('accActivar').addEventListener('submit', async e => {
+  e.preventDefault();
+  aviso('accActivarMsg', '');
+  if (!factorNuevo) return aviso('accActivarMsg', 'Todavía no aparece el QR. Espera un momento o sal y vuelve a entrar.');
+  const r = await ocupado(el('accActivarBtn'), () => confirmarCodigo(factorNuevo, el('accActivarIn').value));
+  if (!r.ok) { el('accActivarIn').select(); return aviso('accActivarMsg', r.mensaje); }
+  factorNuevo = null;
+  el('accActivarIn').value = '';
+  el('accActivarClave').textContent = '';
+  await conCodigoConfirmado();
+});
+
+/* ---------- S76: cierre por inactividad ---------- */
+const cerrarPorInactividad = () => { anotarCierrePorInactividad(); salirYRecargar(); };
+
+const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   mostrar('accCarga');
   el('accCarga').dataset.estado = 'cargando';
   el('accReintentar').hidden = true;
@@ -169,9 +230,7 @@ const abrirConSesion = async sesion => {
   const userId = sesion.user.id;
   const copiaP = conCopia ? leerCopia() : Promise.resolve(null);
   let miembro;
-  try {
-    miembro = await miMembresia(userId);
-  } catch {
+  try { miembro = await miMembresia(userId); } catch {
     return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
   }
   if (!miembro) {
@@ -179,6 +238,19 @@ const abrirConSesion = async sesion => {
     el('accSinAccesoQuien').textContent = sesion.user?.email || '';
     return mostrar('accSinAcceso');
   }
+  // S76: la seguridad del equipo y el estado del código, juntos y recién con la membresía confirmada: quien no es
+  // miembro no pide nada más que su fila de miembros (S18).
+  let seguridad, codigo;
+  try { [seguridad, codigo] = await Promise.all([leerSeguridad(), estadoCodigo()]); } catch {
+    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
+  }
+  // S76: una sesión que quedó sin uso más de las horas del equipo se cierra acá (pestaña cerrada y vuelta a abrir).
+  const vigia = vigiaInactividad({ horas: seguridad.horas, alVencer: cerrarPorInactividad });
+  if (recienEntrado) vigia.marcarAhora();
+  if (!vigia.arrancar()) return;
+  // S76: el código de verificación, antes de cargar nada.
+  const paso = pasoDeCodigo({ rol: miembro.rol, exigir: seguridad.exigir, actual: codigo.actual, siguiente: codigo.siguiente });
+  if (paso !== 'listo') return pedirCodigo(paso);
 
   const copia = await copiaP;
   if (copia) {
@@ -223,7 +295,7 @@ el('accEntrar').addEventListener('submit', async e => {
   if (token) captcha?.reiniciar();   // el token es de un solo uso
   if (!r.ok) return aviso('accEntrarMsg', r.mensaje);
   el('accClave').value = '';
-  await abrirConSesion(r.sesion);
+  await abrirConSesion(r.sesion, { recienEntrado: true });
 });
 
 el('accReintentar').addEventListener('click', async () => {
@@ -240,6 +312,8 @@ const salirYRecargar = async () => {
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
 el('accSalirCarga').addEventListener('click', salirYRecargar);
 el('bSalir').addEventListener('click', e => { e.stopPropagation(); salirYRecargar(); });
+el('accSalirCodigo').addEventListener('click', salirYRecargar);
+el('accSalirActivar').addEventListener('click', salirYRecargar);
 
 /* ---------- arranque ---------- */
 (async () => {
@@ -249,6 +323,11 @@ el('bSalir').addEventListener('click', e => { e.stopPropagation(); salirYRecarga
   alSalir(() => { dejarDeEscuchar(); borrarCopia().finally(() => { if (radarAbierto) location.reload(); }); });
   // S65: sesionActual le pregunta a Auth si la sesión sigue viva (un admin pudo cambiarle la clave y cerrarla).
   const s = await sesionActual();
-  if (!s) { descartarCopia(); return mostrar('accEntrar'); }   // S45: la sesión venció: la copia no sirve
+  if (!s) {
+    descartarCopia();   // S45: la sesión venció: la copia no sirve
+    mostrar('accEntrar');
+    if (tomarAvisoInactividad()) aviso('accEntrarMsg', AVISO_INACTIVIDAD, 'info');   // S76
+    return;
+  }
   await abrirConSesion(s);
 })();

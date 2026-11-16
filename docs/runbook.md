@@ -95,8 +95,33 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 - **Cambiar la clave de alguien:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
 - **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato.
+- **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
+  código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
+  clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
+  activar uno en su lugar). El propio código no se quita desde acá: lo hace otro admin.
+- **Alguien ve "Tu código de verificación" sin haberlo activado, o no está seguro de haberlo hecho:** alguien con su
+  clave pudo activar un código en su lugar. Primero **Cambiar clave** (cierra todas sus sesiones y deja afuera al
+  intruso), después **Quitar código**, y la persona entra con la clave nueva y activa el suyo al tiro. Solo "Quitar
+  código" no basta: el intruso volvería a entrar con la clave de siempre y activaría otro.
 
 Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
+
+**Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal una vez
+desplegado), un admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión
+(`aal2`) administra: la función `admin-usuarios` responde 403 "Confirma tu código de verificación…" a una sesión sin
+código, y la base cuenta a ese admin como `equipo` (no cambia la configuración, no lee la actividad ni a los demás
+miembros). Y para cualquiera que tenga su código activado (admin o equipo), **la clave sola no sirve para nada**: la
+base no lo cuenta como miembro (ni contactos, ni campañas, ni propuestas, ni fotos) hasta que confirma el código.
+Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
+admin**, con quién la hizo y a qué usuario. Para que nadie quede afuera conviene tener **siempre dos admins con su
+código activado**.
+**Al desplegar S76 la exigencia queda apagada** (la migración la deja así): ese mismo día **cada admin entra y activa su
+código en Más → Mi cuenta**, y cuando todos lo tengan, un admin enciende **Ajustes → Seguridad → Exigir código a los
+admins** (§9). Hasta que cada uno activa el suyo, cualquiera con su contraseña podría activar uno propio en su lugar (así
+funciona la primera activación de cualquier app de códigos); lo mismo pasa al crear un admin nuevo o al quitarle el
+código a alguien: que lo active apenas entre. Con un código ya activo, Auth no deja agregar otro sin el código.
+La cuenta de la vigía (`VIGIA_USUARIO`, §7) tiene que ser `equipo` y sin código: un admin, con la exigencia
+encendida, se queda en la pantalla del código.
 
 Si la pantalla **Usuarios** dice que no puede leer la lista, la función `admin-usuarios` no está desplegada o no
 está al día: anexo A, paso 2.
@@ -123,6 +148,39 @@ está al día: anexo A, paso 2.
 
 Para dar de baja a mano: borra su fila de `miembros` (deja de ver datos al instante) y después su usuario en
 **Authentication → Users**. Más detalle: `docs/supabase.md`, paso 5.
+
+### El único admin perdió el teléfono con su código (S76)
+
+Si no hay otro admin con código que pueda apretar **Quitar código**, quien administra Supabase lo hace en el **SQL
+Editor** (corre como dueño de la base, así que no le pide código):
+
+```sql
+-- 1. Quitarle los códigos (la próxima vez que entre activa uno nuevo con el QR)
+delete from auth.mfa_factors
+ where user_id = (select id from auth.users where email = 'nombre.apellido@vonraab.com');
+-- 2. Cerrar las sesiones que le queden abiertas
+select public.cerrar_sesiones((select id from auth.users where email = 'nombre.apellido@vonraab.com'));
+```
+
+Si hace falta entrar sin código mientras tanto (por ejemplo, nadie tiene el teléfono a mano), apaga la exigencia y
+vuelve a encenderla apenas se arregle, desde **Ajustes → Seguridad** o acá:
+
+```sql
+update public.config_equipo set exigir_codigo_admins = false where id;   -- apagar
+update public.config_equipo set exigir_codigo_admins = true where id;    -- volver a encender
+```
+
+Si los códigos no se pueden activar ("Los códigos de verificación no están activados en Supabase"): **Authentication
+→ Multi-Factor** (o **Sign In / Providers → Multi-Factor**) → **TOTP (App Authenticator)** habilitado para
+inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase.
+
+### Sesiones e inactividad (S76)
+
+- Cada sesión sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por defecto, de 1 a 72) se
+  cierra en ese aparato con "Cerramos tu sesión por inactividad". Lo hace el Radar en el navegador; no depende del
+  plan de Supabase.
+- **Más → Mi cuenta → Cerrar mis otras sesiones** cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
+  un computador prestado). Cambiarle la clave desde Usuarios cierra **todas** sus sesiones.
 
 ## 3. Nadie puede entrar: diagnóstico en 5 minutos
 
@@ -327,6 +385,13 @@ las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/mi
 1. Aplica las migraciones a producción: `npx supabase db push --dry-run` y después `npx supabase db push`.
 2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
 3. Recién entonces mergea (o ponle `automerge`) y ponle la etiqueta `migraciones-aplicadas`: sin ella el merge automático no mergea un PR que toca `supabase/migrations/` o `supabase/functions/` (S75).
+
+**S76 (el código de verificación):** la migración `segundo_factor_admins` deja **Exigir código a los admins apagado**
+en la fila existente, a propósito: si se encendiera al aplicarla, entre el `db push` y el deploy del frontend ningún
+admin podría administrar (las sesiones son solo con clave y el Radar viejo no tiene pantalla para activar el código).
+El orden es: (1) `db push` y `functions deploy admin-usuarios`, (2) merge y deploy, (3) cada admin entra, abre **Más →
+Mi cuenta → Activar código** y lo activa, (4) con todos listos, un admin enciende **Ajustes → Seguridad → Exigir
+código a los admins** (§2). Entre (1) y (2) nada cambia para nadie.
 
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes

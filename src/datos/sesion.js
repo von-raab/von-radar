@@ -7,7 +7,7 @@
 //
 // El rol se lee de `miembros` (nunca de user_metadata, que el propio usuario puede cambiar). La UI lo
 // usa solo para ocultar lo que el rol no permite; la seguridad de verdad la pone la RLS de la base.
-import { supabase } from './cliente.js';
+import { supabase, clienteDesechable } from './cliente.js';
 import { emailDeUsuario } from '../calculo/usuario.js';
 import { opcionesCaptcha } from '../calculo/captcha.js';
 
@@ -98,6 +98,11 @@ export const cambiarClave = async clave => {
  * S71: esa verificación es un signInWithPassword, así que con el CAPTCHA encendido en Auth también lleva el token
  * de Turnstile (`captchaToken`, del widget del diálogo). No se usa `updateUser({currentPassword})`: Auth solo lo
  * revisa si el proyecto tiene encendido "Require current password", y si no, lo ignora en silencio.
+ * S76: la verificación va en un cliente desechable (clienteDesechable, sin persistencia), no en el de la pestaña:
+ * así la sesión en uso no se reemplaza por una aal1 (a quien tiene código Auth le rechazaría updateUser con
+ * insufficient_aal, y un admin perdería lo de admin hasta volver a entrar). La sesión de verificación se cierra al
+ * tiro (signOut local: solo esa); si no se pudo, Auth igual la cierra al cambiar la clave (cierra todas menos la de
+ * updateUser).
  * @param {string} actual
  * @param {string} nueva
  * @param {string} [captchaToken]
@@ -111,14 +116,26 @@ export const cambiarMiClave = async (actual, nueva, captchaToken) => {
   const { data } = await supabase.auth.getSession();
   const email = data.session?.user?.email;
   if (!email) return { ok: false, mensaje: 'Tu sesión se cerró. Vuelve a entrar y prueba otra vez.' };
-  const { error } = await supabase.auth.signInWithPassword({ email, password: actual, ...opcionesCaptcha(captchaToken) });
+  const verificador = clienteDesechable().auth;
+  const { error } = await verificador.signInWithPassword({ email, password: actual, ...opcionesCaptcha(captchaToken) });
   if (error) {
     const malActual = error.code === 'invalid_credentials' || (error.status === 400 && error.code !== 'captcha_failed');
     return { ok: false, campo: malActual ? 'actual' : undefined,
       mensaje: malActual ? 'La contraseña actual no es esa.' : mensajeDe(error, 'entrar') };
   }
+  await verificador.signOut({ scope: 'local' }).catch(() => null);
   const r = await cambiarClave(nueva);
   return r.ok ? r : { ...r, campo: 'nueva' };
+};
+
+/**
+ * S76 · "Cerrar mis otras sesiones" (Mi cuenta): cierra la sesión de la cuenta en los otros computadores y teléfonos
+ * (Auth revoca sus refresh tokens; al renovar o recargar vuelven a pedir entrar) y conserva la de este aparato.
+ * @returns {Promise<{ok: true} | {ok: false, mensaje: string}>}
+ */
+export const cerrarOtrasSesiones = async () => {
+  const { error } = await supabase.auth.signOut({ scope: 'others' });
+  return error ? { ok: false, mensaje: mensajeDe(error, 'cerrar') } : { ok: true };
 };
 
 /** Avisa cuando la sesión se cierra (también si se cerró en otra pestaña). */
