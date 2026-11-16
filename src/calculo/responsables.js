@@ -15,8 +15,8 @@ export const ALGUIEN_EQUIPO = 'Alguien del equipo';
 /** La vista "Equipo": solo admin. S79 la suma a `VISTAS_SOLO_ADMIN` de calculo/permisos.js. */
 export const VISTA_EQUIPO = Object.freeze({ vista: 'equipo', soloAdmin: true });
 
-const txt = v => (v === null || v === undefined ? '' : String(v));
-const porNombre = (a, b) => txt(a.nombre).localeCompare(txt(b.nombre), 'es') || txt(a.user_id).localeCompare(txt(b.user_id));
+const comoTexto = v => (v === null || v === undefined ? '' : String(v));
+const porNombre = (a, b) => comoTexto(a.nombre).localeCompare(comoTexto(b.nombre), 'es') || comoTexto(a.user_id).localeCompare(comoTexto(b.user_id));
 
 /**
  * Las filas de un recurso. Los ids se comparan como texto (el de la propuesta llega como número o como texto).
@@ -24,8 +24,8 @@ const porNombre = (a, b) => txt(a.nombre).localeCompare(txt(b.nombre), 'es') || 
  * @returns {Responsable[]}
  */
 export const responsablesDe = (filas, { campana, propuesta } = {}) => {
-  if (campana != null) return (filas || []).filter(f => f.campana_id != null && txt(f.campana_id) === txt(campana));
-  if (propuesta != null) return (filas || []).filter(f => f.propuesta_id != null && txt(f.propuesta_id) === txt(propuesta));
+  if (campana != null) return (filas || []).filter(f => f.campana_id != null && comoTexto(f.campana_id) === comoTexto(campana));
+  if (propuesta != null) return (filas || []).filter(f => f.propuesta_id != null && comoTexto(f.propuesta_id) === comoTexto(propuesta));
   return [];
 };
 
@@ -38,8 +38,8 @@ export const idsACargo = (filas, quien) => {
   const campanas = new Set(), propuestas = new Set();
   if (quien) (filas || []).forEach(f => {
     if (f.user_id !== quien) return;
-    if (f.campana_id != null) campanas.add(txt(f.campana_id));
-    else if (f.propuesta_id != null) propuestas.add(txt(f.propuesta_id));
+    if (f.campana_id != null) campanas.add(comoTexto(f.campana_id));
+    else if (f.propuesta_id != null) propuestas.add(comoTexto(f.propuesta_id));
   });
   return { campanas, propuestas };
 };
@@ -60,7 +60,7 @@ export const puedeCambiarResponsables = (recurso, yo) => {
 
 /** El nombre de alguien del equipo. @param {readonly Miembro[] | undefined} equipo @param {string | null | undefined} userId */
 export const nombreDe = (equipo, userId) =>
-  txt((equipo || []).find(m => m.user_id === userId)?.nombre).trim() || ALGUIEN_EQUIPO;
+  comoTexto((equipo || []).find(m => m.user_id === userId)?.nombre).trim() || ALGUIEN_EQUIPO;
 
 /**
  * Las personas a cargo de un recurso, para pintar: quien lo creó primero (marcado), el resto por nombre.
@@ -77,7 +77,7 @@ export const personasACargo = (filas, equipo, creador) =>
  * @param {readonly Miembro[] | undefined} equipo @param {readonly Responsable[]} filas las de ese recurso
  * @returns {{user_id: string, nombre: string}[]}
  */
-export const candidatos = (equipo, filas) => {
+export const porAsignar = (equipo, filas) => {
   const ya = new Set((filas || []).map(f => f.user_id));
   return (equipo || []).filter(m => m.user_id && !ya.has(m.user_id))
     .map(m => ({ user_id: m.user_id, nombre: nombreDe(equipo, m.user_id) })).sort(porNombre);
@@ -104,7 +104,7 @@ export const recursoDe = f => {
  */
 export const efectoAsignacion = (cambio, yo, filas) => {
   if (cambio.tipo === 'DELETE') {
-    const f = (filas || []).find(x => txt(x.id) === txt(cambio.vieja?.id));
+    const f = (filas || []).find(x => comoTexto(x.id) === comoTexto(cambio.vieja?.id));
     if (!f) return 'nada';
     return yo && f.user_id === yo ? 'quitado' : 'otro';
   }
@@ -119,7 +119,7 @@ export const efectoAsignacion = (cambio, yo, filas) => {
  * @returns {string}
  */
 export const textoAsignacion = (efecto, tipo, nombre) => {
-  const que = txt(nombre).trim() ? `«${txt(nombre).trim()}»` : (tipo === 'propuesta' ? 'una propuesta' : 'una campaña');
+  const que = comoTexto(nombre).trim() ? `«${comoTexto(nombre).trim()}»` : (tipo === 'propuesta' ? 'una propuesta' : 'una campaña');
   if (efecto === 'asignado') return `Te asignaron a ${que}`;
   if (efecto === 'quitado') return `Ya no eres responsable de ${que}`;
   return '';
@@ -139,25 +139,25 @@ const ABIERTAS = new Set(['borrador', 'enviada']);
  */
 export const panelEquipo = ({ equipo = [], responsables = [], campanas = [], propuestas = [], pasos = [], hoy }) => {
   const activas = campanas.filter(c => !estaArchivada(c) && !(c.hasta && c.hasta < hoy));
-  const porCampana = new Map(activas.map(c => [txt(c.id), c]));
+  const porCampana = new Map(activas.map(c => [comoTexto(c.id), c]));
   const abiertas = propuestas.filter(x => x?.id != null && ABIERTAS.has(x.estado));
-  const pendientes = pasos.filter(t => !t.hecho_at && porCampana.has(txt(t.campana_id)));
-  const porFecha = (a, b) => txt(a.vence || '9999').localeCompare(txt(b.vence || '9999')) || Number(a.id) - Number(b.id);
+  const pendientes = pasos.filter(t => !t.hecho_at && porCampana.has(comoTexto(t.campana_id)));
+  const porFecha = (a, b) => comoTexto(a.vence || '9999').localeCompare(comoTexto(b.vence || '9999')) || Number(a.id) - Number(b.id);
 
   return [...equipo].filter(m => m?.user_id).sort(porNombre).map(m => {
     const mio = idsACargo(responsables, m.user_id);
-    const deCampana = c => mio.campanas.has(txt(c.id)) || c.created_by === m.user_id;
+    const deCampana = c => mio.campanas.has(comoTexto(c.id)) || c.created_by === m.user_id;
     const cs = activas.filter(deCampana).map(c => ({
       id: c.id, nombre: c.nombre ?? null, cliente: c.cliente ?? null, hasta: c.hasta ?? null,
       asignada: c.created_by !== m.user_id,
     }));
-    const ps = abiertas.filter(x => mio.propuestas.has(txt(x.id)) || x.owner === m.user_id)
+    const ps = abiertas.filter(x => mio.propuestas.has(comoTexto(x.id)) || x.owner === m.user_id)
       .map(x => ({ id: x.id, nombre: x.nombre ?? null, estado: x.estado, asignada: x.owner !== m.user_id }));
-    const misCampanas = new Set(cs.map(c => txt(c.id)));
-    const ts = pendientes.filter(t => t.responsable ? t.responsable === m.user_id : misCampanas.has(txt(t.campana_id)))
+    const misCampanas = new Set(cs.map(c => comoTexto(c.id)));
+    const ts = pendientes.filter(t => t.responsable ? t.responsable === m.user_id : misCampanas.has(comoTexto(t.campana_id)))
       .sort(porFecha).map(t => ({
         id: t.id, paso: t.paso, vence: t.vence ?? null, vencida: !!t.vence && t.vence < hoy,
-        campana_id: t.campana_id, campana: porCampana.get(txt(t.campana_id))?.nombre ?? null,
+        campana_id: t.campana_id, campana: porCampana.get(comoTexto(t.campana_id))?.nombre ?? null,
       }));
     return {
       user_id: m.user_id, nombre: nombreDe(equipo, m.user_id), campanas: cs, propuestas: ps, tareas: ts,

@@ -21,6 +21,7 @@ import { P, PID, CFG, T, YO, alcEsp, fundirPorId } from '../estado.js';
 import { cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
+import { pintarResponsables } from './responsables.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
@@ -100,6 +101,8 @@ const scPintarActual = () => {
   el.innerHTML = x ? `Abierta: <b>${esc(x.nombre || 'Sin cliente')}</b>. Los cambios se guardan solos en la
     base del equipo; <b>Limpiar</b> para empezar otra.` : '';  // S54 (B): la lista para el cliente de la propuesta abierta (compartir y ver lo que respondió)
   pintarListaCliente($('scCliente'), x);
+  // S81 (B): quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
+  pintarResponsables($('scResp'), x && x.id != null ? { tipo: 'propuesta', id: x.id } : null);
 };
 // Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
 export const scAbrirPropuesta = x => {

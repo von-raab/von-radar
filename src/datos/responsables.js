@@ -14,7 +14,7 @@ import { anotarFilas, quitarFilas } from './memoria.js';
 /** @typedef {import('../calculo/responsables.js').Responsable} Responsable */
 
 /** @type {Promise<{user_id: string, nombre: string}[]> | null} */
-let equipo = null;
+let equipoPedido = null;
 
 /**
  * Las personas del equipo que se pueden asignar: `{user_id, nombre}`. Se recuerda; si falla, lanza (ErrorGuardado)
@@ -22,14 +22,14 @@ let equipo = null;
  * @returns {Promise<{user_id: string, nombre: string}[]>}
  */
 export const leerEquipo = () => {
-  if (!equipo) {
-    equipo = pedir(supabase.rpc('equipo_asignable')).then(l => l || []);
-    equipo.catch(() => { equipo = null; });
+  if (!equipoPedido) {
+    equipoPedido = pedir(supabase.rpc('equipo_asignable')).then(l => l || []);
+    equipoPedido.catch(() => { equipoPedido = null; });
   }
-  return equipo;
+  return equipoPedido;
 };
 /** Olvida la lista del equipo (alguien nuevo que no estaba: se vuelve a pedir). */
-export const olvidarEquipo = () => { equipo = null; };
+export const olvidarEquipo = () => { equipoPedido = null; };
 
 /**
  * Deja a alguien a cargo de una campaña o de una propuesta. Devuelve la fila como quedó.

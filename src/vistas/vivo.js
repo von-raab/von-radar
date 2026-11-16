@@ -17,10 +17,11 @@ import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
-import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo } from '../datos/vivo.js';
+import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
-  autorDe, campanaDe } from '../calculo/vivo.js';
+  autorDe, campanaDe, fundirFilas } from '../calculo/vivo.js';
+import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
 import { cargarPasos, pasosLeidos } from './alertas.js';
@@ -133,8 +134,49 @@ const procesarLote = async () => {
   else if (!hayPisada) mostrarAviso(resumirAvisos(cambios.map(x => x.texto)), false);
 };
 
+/* ---------- S81: responsables ----------
+   Cuando a esta persona la asignan a una campaña o propuesta que no veía, ese recurso y lo que cuelga no están en
+   memoria (la RLS no se los daba): se releen las tablas en vivo y las piezas de esa campaña, y se avisa "Te
+   asignaron a «X»". Si la quitan, lo mismo al revés: lo que ya no ve sale con la relectura. Que cambie la lista de
+   algo que ya ve solo repinta (el bloque "Responsables"). Lo propio ya está en memoria (datos/responsables.js). */
+const nombreRecurso = r => {
+  if (!r) return null;
+  const tabla = r.tipo === 'campana' ? 'campanas' : 'propuestas';
+  return (filasActuales()?.[tabla] || []).find(f => String(f.id) === String(r.id))?.nombre || nombres[r.tipo](r.id);
+};
+const alCambioResponsables = async cambio => {
+  const filas = filasActuales();
+  if (!filas) return;
+  const efecto = efectoAsignacion(cambio, YO.id, filas.responsables);
+  const fila = cambio.tipo === 'DELETE'
+    ? (filas.responsables || []).find(f => String(f.id) === String(cambio.vieja?.id)) : cambio.nueva;
+  const recurso = recursoDe(fila);
+  const antes = nombreRecurso(recurso);     // antes de releer: si la quitaron, después ya no está
+  filas.responsables = aplicarCambio(filas.responsables, cambio, columnasDeSelect(COLUMNAS_CARGA.responsables));
+  if (efecto === 'nada') return;
+  if (efecto === 'propio') { guardarCopiaPronto(); return; }
+  const meToca = efecto === 'asignado' || efecto === 'quitado';
+  if (meToca) {
+    try {
+      Object.assign(filas, await releerTablasVivo());
+      if (efecto === 'asignado' && recurso?.tipo === 'campana')
+        filas.piezas = fundirFilas(filas.piezas, await leerPiezasDe(String(recurso.id)));
+    } catch { /* sin red todavía: lo trae la próxima reconexión o la próxima carga */ }
+    if (!escuchando) return;
+    cargarPasos();
+  }
+  await rearmar(true);
+  guardarCopiaPronto();
+  if (!meToca || !recurso) return;
+  const texto = textoAsignacion(efecto, recurso.tipo, antes || nombreRecurso(recurso));
+  HISTORIAL.push(texto);
+  if (HISTORIAL.length > 50) HISTORIAL.shift();
+  avisar(texto, { clave: 'asignacion', duracion: AVISO_MS });
+};
+
 const alCambio = cambio => {
   if (!escuchando) return;
+  if (cambio.tabla === 'responsables') { void alCambioResponsables(cambio); return; }
   const filas = filasActuales();
   if (cambio.tabla === 'campana_pasos') {
     if (esAjeno(cambio, YO.id, pasosLeidos())) encolar(cambio);
@@ -201,6 +243,7 @@ const parar = () => {
   repintarAlSalir = false;
   if (relojLote) { clearTimeout(relojLote); relojLote = null; }
   ocultarAviso();
+  quitarAvisos('asignacion');
 };
 /** Abre o cierra la suscripción según la versión (solo en B). */
 export const sincronizarVivo = () => (esB() ? empezar() : parar());

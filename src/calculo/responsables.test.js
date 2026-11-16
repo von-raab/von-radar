@@ -1,6 +1,6 @@
 // S81: lo puro de los responsables de campañas y propuestas.
 import { describe, test, expect } from 'vitest';
-import { responsablesDe, idsACargo, puedeCambiarResponsables, personasACargo, candidatos, nombreDe,
+import { responsablesDe, idsACargo, puedeCambiarResponsables, personasACargo, porAsignar, nombreDe,
   efectoAsignacion, textoAsignacion, recursoDe, panelEquipo, ALGUIEN_EQUIPO, VISTA_EQUIPO } from './responsables.js';
 
 const EQUIPO = [
@@ -52,7 +52,7 @@ describe('puedeCambiarResponsables', () => {
   });
 });
 
-describe('personasACargo y candidatos', () => {
+describe('personasACargo y porAsignar', () => {
   test('quien la creó va primero y marcado; el resto por nombre', () => {
     const filas = [...responsablesDe(FILAS, { campana: 'c1' }), { id: 9, campana_id: 'c1', user_id: 'u-caro' }];
     expect(personasACargo(filas, EQUIPO, 'u-beto')).toEqual([
@@ -68,9 +68,9 @@ describe('personasACargo y candidatos', () => {
     expect(nombreDe(EQUIPO, 'u-ana')).toBe('Ana');
   });
   test('candidatos: el equipo que todavía no está a cargo, por nombre', () => {
-    expect(candidatos(EQUIPO, responsablesDe(FILAS, { campana: 'c1' }))).toEqual([{ user_id: 'u-caro', nombre: 'Caro' }]);
-    expect(candidatos(EQUIPO, []).map(m => m.nombre)).toEqual(['Ana', 'Beto', 'Caro']);
-    expect(candidatos(undefined, [])).toEqual([]);
+    expect(porAsignar(EQUIPO, responsablesDe(FILAS, { campana: 'c1' }))).toEqual([{ user_id: 'u-caro', nombre: 'Caro' }]);
+    expect(porAsignar(EQUIPO, []).map(m => m.nombre)).toEqual(['Ana', 'Beto', 'Caro']);
+    expect(porAsignar(undefined, [])).toEqual([]);
   });
 });
 

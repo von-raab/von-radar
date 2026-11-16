@@ -13,10 +13,11 @@ import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js'
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
+import { idsACargo } from '../calculo/responsables.js';
 import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
 import { esB, VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
-import { P, M, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
@@ -194,24 +195,30 @@ const fechaCorta = iso => iso
 const pintarMias = () => {
   const el = $('hMias');
   if (!esB()) { el.classList.add('oculto'); el.innerHTML = ''; return; }
-  const mias = campanasDe(cpsLeer(), YO.id);
+  // S81: las que creó y las que tiene a cargo (también una importada, si un admin lo asignó)
+  const aCargo = idsACargo(T.responsables, YO.id).campanas;
+  const mias = campanasDe([...cpsLeer(), ...M.campanas.filter(c => aCargo.has(String(c.id)))], YO.id, aCargo);
+  const asignada = c => c.created_by !== YO.id;
+  const nAsig = mias.filter(asignada).length;
   const n = mias.length, hoy = hoyISO();   // la fecha de ahora, no la de cuando se abrió la pestaña
   el.classList.remove('oculto');
   el.innerHTML = `
     <div class="hmias-cab">
       <h2 id="hMiasTit">Tus campañas</h2>
-      <span class="c">${n ? `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar` : 'Las que creas en el Radar quedan acá'}</span>
+      <span class="c">${n ? (nAsig ? `${nf(n)} entre las que creaste y las que te asignaron`
+        : `${nf(n)} ${n === 1 ? 'creada' : 'creadas'} por ti en el Radar`) : 'Las que creas en el Radar o te asignan quedan acá'}</span>
       ${n ? '<button type="button" class="pbtn sec chico" data-accion="mas-campana">+ Nueva campaña</button>' : ''}
     </div>
     ${n ? `<div class="hmias-lista">${mias.map((c, i) => { const e = estadoPropio(c, hoy);
       return `<div class="hmia" data-accion="mias-abrir" data-id="${esc(c.id)}" role="link" tabindex="0"
         style="--i:${i}" aria-label="Abrir la campaña ${esc(c.nombre)}">
         <span class="est ${e}">${esc(ESTADO_PROPIO_LBL[e])}</span>
-        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}</span>
+        <span class="nm"><b>${esc(c.nombre)}</b>${c.cliente ? `<span>${esc(c.cliente)}</span>` : ''}${
+          asignada(c) ? '<span class="asig">Te asignaron</span>' : ''}</span>
         <span class="fe">${c.desde ? `${esc(fechaCorta(c.desde))} – ${esc(fechaCorta(c.hasta) || 'sin término')}` : 'Sin fechas todavía'}</span>
         <span class="ir">Abrir</span>
       </div>`; }).join('')}</div>`
-    : `<div class="hmias-vacia"><span>Todavía no has creado ninguna campaña en el Radar.</span>
+    : `<div class="hmias-vacia"><span>Todavía no tienes campañas: ni creadas por ti ni asignadas.</span>
         <button type="button" class="pbtn sec" data-accion="mas-campana">Crear la primera</button></div>`}`;
 };
 
