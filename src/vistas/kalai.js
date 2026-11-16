@@ -6,6 +6,7 @@ import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
+import { ve, preguntaQueVe, pasosQueVe } from '../ui/permisos.js';
 import { KAL } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
@@ -62,7 +63,7 @@ export const PREG = [
      macro caro.
      <br><br>Para salir del duelo, aprieta la ✕ del panel de abajo.`},
 
-  {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep',
+  {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep', de:'rep',
    r: () => `En <b>Reportes</b>. Eliges el tipo y lo armo con lo que hay en la base <b>en ese
      momento</b>.
      <br><br>Sale en pantalla listo para <b>copiar y pegar</b> en un correo o una presentación, o
@@ -71,7 +72,7 @@ export const PREG = [
      revisa que no vaya nada que el cliente no deba ver —tarifas de otros, contactos, notas del
      equipo.`},
 
-  {q:'¿Dónde está el seguimiento de los despachos?', t:'uso', pose:'dato', ir:'desp',
+  {q:'¿Dónde está el seguimiento de los despachos?', t:'uso', pose:'dato', ir:'desp', de:'desp',
    r: () => { const d = M.despachos || {};
      const nc = (d.por_comuna || []).length;
      return `En el menú <b>Más</b> → <b>Seguimiento de despacho</b>. Ahí cargué las planillas que le
@@ -84,7 +85,7 @@ export const PREG = [
        <br><br>Lo que todavía no tengo es el <b>estado</b> del envío ni el número de seguimiento. Eso
        lo tiene el courier; cuando llegue en la planilla, lo muestro acá.`; }},
 
-  {q:'¿Cómo veo la audiencia de alguien?', t:'uso', pose:'explica', ir:'aud',
+  {q:'¿Cómo veo la audiencia de alguien?', t:'uso', pose:'explica', ir:'aud', de:'aud',
    r: () => `En <b>Audiencia</b>, en la barra de arriba. Buscas la persona y te muestro lo que
      tenemos de <b>su público</b>: reparto por género, por edad y las ciudades donde está.
      <br><br>Es el dato que decide si calza con el brief. Un creador de 300K con audiencia fuera de
@@ -92,7 +93,7 @@ export const PREG = [
      <br><br>Esto solo existe para quien tenga un <b>informe de audiencia cargado</b>. Si no
      aparece, es que todavía no lo tenemos: hay que pedírselo o sacarlo de Lefty.`},
 
-  {q:'¿Dónde veo qué datos nos faltan?', t:'uso', pose:'alerta', ir:'audit',
+  {q:'¿Dónde veo qué datos nos faltan?', t:'uso', pose:'alerta', ir:'audit', de:'audit',
    r: () => `En el menú <b>Más</b> → <b>Auditoría</b>. Te muestro campo por campo qué porcentaje de
      la base está completo: email, teléfono, RUT, dirección, comuna, tarifa, informe de audiencia.
      <br><br>Sirve para saber en qué vale la pena que el equipo invierta media hora. Hoy lo más
@@ -111,7 +112,7 @@ export const PREG = [
      <br><br>Lo único que queda solo en este computador son tus <b>preferencias</b>: el tema, el
      sonido y la entrada. Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
 
-  {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar',
+  {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar', de:'preferencias',
    r: () => `En el menú <b>Más</b>, arriba a la derecha. Ahí está <b>Tema</b> —claro, oscuro o el
      del sistema—, el <b>sonido</b> de la interfaz, este <b>tutorial</b> y la <b>animación de
      entrada</b>, por si quieres verla otra vez o apagarla.
@@ -261,7 +262,7 @@ export const PREG = [
        <br><br>Son los primeros nombres que hay que poner sobre la mesa cuando el brief calza con
        su audiencia: ya sabemos que responden.`; }},
 
-  {q:'¿Puedo cambiar las fórmulas?', t:'uso', pose:'explica', ir:'cfg',
+  {q:'¿Puedo cambiar las fórmulas?', t:'uso', pose:'explica', ir:'cfg', de:'cfg',
    r: () => `Sí, en <b>Ajustes y fórmulas</b>. Ahí viven las constantes con las que calculo todo:
      el EMV por impresión, el alcance por pieza de cada red, la tasa de activación, el costo por
      creador y el tope de engagement confiable.
@@ -349,7 +350,8 @@ export const TUT_B = [
         abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`},
 ];
 // Los pasos de la versión que se ve. Se decide al pintar (esB), no al cargar el módulo.
-const pasos = () => (esB() ? TUT_B : TUT);
+// S79: sin los pasos de vistas que quien entró no tiene.
+const pasos = () => pasosQueVe(esB() ? TUT_B : TUT);
 // "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
 const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
 let TUT_I = 0, TUT_MODO = 'recorrido';
@@ -390,7 +392,8 @@ const tutPintar = () => {
 // Antes se repintaba el panel completo y el cursor volvía al inicio: "campa" quedaba "apmac".
 const pregListaHTML = (filtro = '') => {
   const q = sinAc(String(filtro).trim());
-  const lista = PREG.map((x,i) => ({...x, i}))
+  // S79: fuera las que tratan de una pantalla que quien entró no tiene (`de`).
+  const lista = PREG.map((x,i) => ({...x, i})).filter(preguntaQueVe)
     .filter(x => !q || sinAc(x.q).includes(q));
   return lista.length ? `<div class="preglw">${
     [['uso','Cómo se usa la plataforma'],['datos','Preguntas sobre los datos']]
@@ -399,7 +402,7 @@ const pregListaHTML = (filtro = '') => {
         <div class="pregl">${g.map(x =>
           `<button class="pregq" data-preg="${x.i}">${esc(x.q)}</button>`).join('')}</div>` : ''; }).join('')
     }</div>`
-    : '<p class="nota" style="margin:0">No tengo una respuesta armada para eso. Prueba con otras palabras, o mira el glosario en Ajustes.</p>';
+    : `<p class="nota" style="margin:0">No tengo una respuesta armada para eso. Prueba con otras palabras${ve('cfg') ? ', o mira el glosario en Ajustes' : ''}.</p>`;
 };
 const pregPintar = (filtro = '') => {
   const el = PREG_I >= 0 ? PREG[PREG_I] : null;
@@ -414,7 +417,7 @@ const pregPintar = (filtro = '') => {
           <div class="pregr">${el.r()}</div>
           <div class="tutpies">
             <button class="pbtn sec" id="pregVolver">← Otras preguntas</button>
-            ${el.ir ? `<button class="pbtn" id="pregIr">Llévame ahí</button>` : ''}
+            ${el.ir && ve(el.ir) ? `<button class="pbtn" id="pregIr">Llévame ahí</button>` : ''}
           </div>`
         : `<h3>¿Qué quieres saber?</h3>
           <p>Las de <b>plataforma</b> te explico cómo funciona y te llevo ahí. Las de <b>datos</b>

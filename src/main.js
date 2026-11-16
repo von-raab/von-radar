@@ -17,6 +17,7 @@ import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { montarAyuda } from './ui/ayuda.js';
+import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
 import { montarAvisos, avisar, duracionAvisos } from './ui/avisos.js';
@@ -170,6 +171,7 @@ const irA = async (v, quien) => {
   if (navegando) return;
   if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
   if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
+  v = vistaQueAbre(v);                          // S79: en B, una vista de admin manda al equipo al Home
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
   // ir a otra: si cuando llega ya se está en otra vista, no se pinta. Con el código ya cargado, todo sigue igual
   // que antes, sin esperar nada.
@@ -210,6 +212,11 @@ const irA = async (v, quien) => {
 fijarIrA(irA);
 // S48: cada error que se registre lleva la vista que se veía y la versión (1.0-a o 1.0-b).
 contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-${esB() ? 'b' : 'a'}` }));
+// S79: lo que este rol no tiene queda marcado (el CSS de B lo esconde) y el botón del menú toma su nombre: "Más" o,
+// para el equipo en B, "Mi cuenta". Antes de montarBarraB, que copia el nombre de cada sección a su título.
+marcarPermisos();
+rotularMenu();
+document.addEventListener('radar:diseno', rotularMenu);
 montarAtajosB(irA);
 montarBarraB(irA);
 
@@ -250,8 +257,9 @@ montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: fals
 /* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
    ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las
    vistas y acciones son las secciones de la barra y los atajos del "+" del Home (Auditoría y Eficiencia,
-   solo para admin). `claves`: otras palabras con que alguien las buscaría. */
-const vistasPaleta = () => [
+   solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: en B, cada quien ve las que su rol
+   puede abrir (vistasQueVe). */
+const vistasPaleta = () => vistasQueVe([
   { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
   { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
   { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario' },
@@ -268,7 +276,7 @@ const vistasPaleta = () => [
   ...(esAdmin() ? [
     { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
     { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
-];
+]);
 montarPaleta({
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),
   alElegir: async e => {
@@ -361,6 +369,8 @@ $('bTutM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirKal('recorrid
 const abrirAyuda = montarAyuda({ abrirTutorial: () => abrirKal('recorrido') });   // S66: el "?" de B, con su "Ver el tutorial guiado"
 // S75: y desde el menú Más (en el celular, la única forma de abrirla)
 $('bAyudaM').onclick = e => { e.stopPropagation(); cerrarMas(); abrirAyuda(); };
+// S79: el manual también desde el menú (un enlace: se abre aparte y el menú se cierra)
+$('bManualM').addEventListener('click', () => cerrarMas());
 $('bIntro').onclick = e => { e.stopPropagation(); cerrarMas(); repetirIntro(); };
 $('bIntroModo').onclick = e => {
   e.stopPropagation();
@@ -457,7 +467,7 @@ const salirIntro = (() => { let hecho = false; return () => {
 // no: esperan a que alguien las abra). En el build de test ya vienen en este archivo (cargadores-test.js) y se
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
-else precargarEnReposo(['est', 'aud', 'mas']);
+else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, ninguna de esas
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
 // directo, así que ve las variables de este módulo y lo que importa de estado.js, vistas/,

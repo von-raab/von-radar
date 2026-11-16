@@ -144,8 +144,11 @@
     <button id="navRep" role="tab" aria-selected="false">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
       <span class="lbl">Reportes</span></button>
+    <!-- S79: en B, para quien no es admin, este botón es su menú de sesión: se rotula "Mi cuenta" (ui/permisos.js,
+         rotularMenu) y lleva el segundo ícono, que el CSS de B muestra con body[data-menu-sesion]. -->
     <button id="navMas" aria-expanded="false" aria-haspopup="true">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="ico-mas" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="ico-sesion" hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
       <span class="lbl">Más</span></button>
   </nav>
   <!-- Solo en la versión B: Despacho, Auditoría y Ajustes a la vista en la barra lateral (en A están en "Más"). -->
@@ -185,6 +188,8 @@
     <button class="mit fila" id="bTutM"><b>Tutorial guiado</b><span class="val">Kal.AI te muestra</span></button>
     <!-- Solo en B (S75): la ayuda también desde acá; en el celular #bAyuda no se ve -->
     <button class="mit fila" id="bAyudaM" hidden aria-haspopup="dialog" aria-controls="ayuda"><b>Atajos y ayuda</b><span class="val">y el manual</span></button>
+    <!-- Solo en B (S79): el manual, directo desde el menú (para el equipo es su menú de sesión) -->
+    <a class="mit fila" id="bManualM" hidden data-manual href="/manual.html" target="_blank" rel="noopener"><b>Manual del Radar</b><span class="val">en otra pestaña</span></a>
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>

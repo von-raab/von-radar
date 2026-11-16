@@ -5,6 +5,7 @@
 // muestra nombre, celular, mail, Instagram y TikTok, con copiar. A no cambia.
 import { esc, urlSegura, nf, pf, p0, clp, clpk } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
+import { ve } from '../ui/permisos.js';
 import { engPor100, engPor1000 } from '../calculo/plantilla.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { RED, logo } from '../ui/redes.js';
@@ -211,7 +212,7 @@ export const abrir = (id, { repintar = false } = {}) => {
           target="_blank" rel="noopener">${logo(c.red)} ${esc(RED[c.red]||c.red)} ↗</a>`).join('')}
         <button class="pbtn sec" id="fedit"><span class="gl">✎</span> Editar plantilla</button>
         <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}"><span class="gl">⇄</span> Comparar con otro</button>
-        <button class="pbtn sec" id="fanal">Analizar audiencia</button>
+        <button class="pbtn sec" id="fanal"${ve('aud') ? '' : ' hidden'}>Analizar audiencia</button>
         <button class="pbtn sec" id="fcopy">Copiar ficha</button>
       </div>
       ${p.sc ? `<p class="aviso" style="margin:0 0 14px">
