@@ -1,4 +1,5 @@
-// S76: "Mi cuenta", en el menú Más (en A y en B: es de todos). Un <dialog> modal (#dCuenta, index.html) con:
+// S76: "Código y sesiones" (hasta el 2026-11-16, "Mi cuenta", el mismo nombre que el botón del menú del equipo), en el
+// menú (en A y en B: es de todos). Un <dialog> modal (#dCuenta, index.html) con:
 //   - Código de verificación: si está activo, lo dice; si no, "Activar código" muestra el QR y la clave para la app
 //     del teléfono y pide el primer código (datos/codigo.js). A un admin, con "Exigir código a los admins", ya se lo
 //     pidió la pantalla de acceso; acá lo activa quien quiera (equipo), sin que se le exija.
@@ -18,7 +19,7 @@ export const CU_OTRAS_LISTO = 'Listo: cerramos tu sesión en los otros computado
  * @returns {{texto: string, activar: boolean}}
  */
 export const textoCodigo = (estado) => {
-  if (!estado) return { texto: 'No pudimos revisar tu código. Cierra y vuelve a abrir Mi cuenta.', activar: false };
+  if (!estado) return { texto: 'No pudimos revisar tu código. Cierra esta ventana y ábrela de nuevo.', activar: false };
   if (estado.factorId) return {
     texto: 'Activado. Te lo pedimos cada vez que entras con tu contraseña. Si pierdes el teléfono, pídele a un admin que te lo quite.',
     activar: false,
@@ -64,7 +65,7 @@ const pintarCodigo = async () => {
   $('cuActivar').hidden = !t.activar;
 };
 
-/** Abre "Mi cuenta" y revisa el estado del código. @param {string} [email] de quien entró */
+/** Abre "Código y sesiones" y revisa el estado del código. @param {string} [email] de quien entró */
 export const abrirMiCuenta = (email = '') => {
   const d = /** @type {HTMLDialogElement} */ ($('dCuenta'));
   limpiarActivacion(); mensaje('');

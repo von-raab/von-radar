@@ -130,7 +130,7 @@ export const cambiarMiClave = async (actual, nueva, captchaToken) => {
 };
 
 /**
- * S76 · "Cerrar mis otras sesiones" (Mi cuenta): cierra la sesión de la cuenta en los otros computadores y teléfonos
+ * S76 · "Cerrar mis otras sesiones" (Código y sesiones): cierra la sesión de la cuenta en los otros computadores y teléfonos
  * (Auth revoca sus refresh tokens; al renovar o recargar vuelven a pedir entrar) y conserva la de este aparato.
  * @returns {Promise<{ok: true} | {ok: false, mensaje: string}>}
  */

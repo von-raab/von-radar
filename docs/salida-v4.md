@@ -548,7 +548,7 @@ aplica y vuelve a leer.
 **Quién:** cada admin, con su teléfono, **el mismo día**. Hasta que cada uno active el suyo, cualquiera con su
 contraseña podría activar uno en su lugar (`docs/runbook.md` §2).
 
-1. Cada admin: **Más → Mi cuenta → Activar código** → escanea el QR con una app de códigos (Google Authenticator,
+1. Cada admin: **Más → Código y sesiones → Activar código** → escanea el QR con una app de códigos (Google Authenticator,
    1Password, Authy…) → escribe el código de 6 números.
    - Verificar: en **Usuarios**, su fila dice **Con código**.
 2. Cuando **todos** los admins lo tengan: un admin → **Ajustes y fórmulas → Seguridad → Exigir código a los admins** →

@@ -2,8 +2,9 @@
 // código para admins APAGADA (como la deja el seed local para las sesiones aal1 de los E2E):
 //   2. Cierre por inactividad: al abrir con una sesión sin uso por más de 12 horas, y con el Radar abierto.
 //      Desde S82 vale solo para quien entra sin "Mantener mi sesión iniciada" (`mantener: false`).
-//   3. "Cerrar mis otras sesiones" en Mi cuenta: la otra sesión de la cuenta muere, esta sigue.
-//   1. Un `equipo` activa su código en Mi cuenta (QR + clave) y desde entonces, después de la clave, se le pide.
+//   3. "Cerrar mis otras sesiones" en Código y sesiones (hasta el 2026-11-16 se llamaba "Mi cuenta"): la otra sesión
+//      de la cuenta muere, esta sigue.
+//   1. Un `equipo` activa su código en Código y sesiones (QR + clave) y desde entonces, después de la clave, se le pide.
 //      Un admin se lo quita en Ajustes → Usuarios ("Quitar código").
 //   4. Cada acción de admin-usuarios deja su fila admin_* y se ve en Auditoría.
 // Lo de la exigencia encendida (admins con aal2, la función con 403) está en s76-segundo-factor-compartida.spec.mjs,
@@ -68,7 +69,7 @@ test('con el Radar abierto: sin clics ni teclas por más de las horas del equipo
 
 /* ---------- 3. Cerrar mis otras sesiones ---------- */
 
-test('Mi cuenta → "Cerrar mis otras sesiones": la del otro aparato muere y esta sigue (en A también)', async ({ page }) => {
+test('Código y sesiones → "Cerrar mis otras sesiones": la del otro aparato muere y esta sigue (en A también)', async ({ page }) => {
   const c = await cuentas.nueva('otras');
   const otra = await c.entrar();                       // "el otro computador"
   const r = await refrescar(otra.refresh_token);       // sigue viva (y el refresh token rota: se usa el nuevo)
@@ -76,8 +77,9 @@ test('Mi cuenta → "Cerrar mis otras sesiones": la del otro aparato muere y est
   const otraViva = r.sesion;
   const errores = await abrirConSesion(page, await c.entrar(), { diseno: 'a' });
   await page.click('#navMas');
+  await expect(page.locator('#bCuenta b')).toHaveText('Código y sesiones');
   await page.click('#bCuenta');
-  await expect(page.locator('#dCuenta')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Código y sesiones' })).toBeVisible();
   await expect(page.locator('#cuQuien')).toHaveText(`Entraste como ${c.email}.`);
   await page.click('#cuOtras');
   await expect(page.locator('#cuMsg')).toHaveText('Listo: cerramos tu sesión en los otros computadores y teléfonos. En este sigues adentro.');
@@ -92,7 +94,7 @@ test('Mi cuenta → "Cerrar mis otras sesiones": la del otro aparato muere y est
 
 /* ---------- 1. un equipo activa su código; un admin se lo quita ---------- */
 
-test('un equipo activa su código en Mi cuenta, se le pide al entrar y un admin se lo quita en Usuarios', async ({ page, browser }) => {
+test('un equipo activa su código en Código y sesiones, se le pide al entrar y un admin se lo quita en Usuarios', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const c = await cuentas.nueva('codigo');
   const errores = await abrirConSesion(page, await c.entrar());

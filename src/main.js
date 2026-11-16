@@ -321,7 +321,7 @@ $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('m
 // S65: "Cambiar mi contraseña" (en A y en B)
 montarMiClave();
 $('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); };
-// S76: "Mi cuenta" (código de verificación y "Cerrar mis otras sesiones"), en A y en B
+// S76: "Código y sesiones" (código de verificación y "Cerrar mis otras sesiones"), en A y en B
 montarMiCuenta();
 $('bCuenta').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiCuenta(YO.email); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };

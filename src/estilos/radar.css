@@ -1443,7 +1443,7 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .miclave .mc-msg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
 .miclave .mc-botones{display:flex;gap:8px;flex-wrap:wrap}
 .miclave .mc-botones .pbtn:disabled{opacity:.6;cursor:progress}
-/* S76: "Mi cuenta" usa la misma caja que "Cambiar mi contraseña", con dos secciones */
+/* S76: "Código y sesiones" usa la misma caja que "Cambiar mi contraseña", con dos secciones */
 .micuenta .cu-caja{display:flex;flex-direction:column;gap:12px}
 .micuenta .cu-sec{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .micuenta h3{margin:0;font-size:14px;font-weight:700}

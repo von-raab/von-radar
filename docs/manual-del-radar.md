@@ -60,10 +60,10 @@ contraseña podría activar uno en tu lugar.
   1. Instala una app de códigos en tu teléfono y elige agregar una cuenta (**+** o "Escanear un código QR").
   2. Escanea el QR. Si no puedes, elige "Ingresar una clave" y escribe la clave que sale debajo del QR.
   3. Escribe el código de 6 números que muestra la app y aprieta **Activar y entrar**. Sin este paso no se entra.
-- **Equipo (opcional):** en tu menú (el botón **Mi cuenta**), **Mi cuenta → Activar código**, con los mismos pasos (al
-  final, **Confirmar y activar**).
+- **Equipo (opcional):** en tu menú (el botón **Mi cuenta**), **Código y sesiones → Activar código**, con los mismos
+  pasos (al final, **Confirmar y activar**).
 - **Perdí o cambié el teléfono:** pídele a un admin que te quite el código (capítulo 12). Al volver a entrar, si eres
-  admin lo activas de nuevo con un QR nuevo (y si no, actívalo igual en **Mi cuenta** apenas entres).
+  admin lo activas de nuevo con un QR nuevo (y si no, actívalo igual en **Código y sesiones** apenas entres).
 - **Te pide un código que nunca activaste:** avísale a un admin de inmediato: alguien con tu contraseña pudo activarlo.
   Te cambia la clave y te quita el código (capítulo 12), y tú activas el tuyo al entrar.
 
@@ -101,8 +101,8 @@ escribe cada vez que entra con su contraseña.
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
 
 Para cerrar tu sesión: abre tu menú (el botón **Mi cuenta**; para un admin se llama **Más**) y aprieta **Salir**. Para
-cerrarla en **otros** computadores o teléfonos (por ejemplo, uno prestado): en el mismo menú, **Mi cuenta → Cerrar mis
-otras sesiones**; en el que estás sigues adentro.
+cerrarla en **otros** computadores o teléfonos (por ejemplo, uno prestado): en el mismo menú, **Código y sesiones →
+Cerrar mis otras sesiones**; en el que estás sigues adentro.
 
 ## 2. Olvidé mi contraseña
 
@@ -136,7 +136,7 @@ tuya (abajo). Eso también cierra tus sesiones abiertas.
 
 Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 
-**Mi cuenta** (la entrada **Mi cuenta** de ese menú) junta lo de tu sesión: el **Código de verificación** (si está activado o
+**Código y sesiones** (en el mismo menú) junta lo de tu sesión: el **Código de verificación** (si está activado o
 **Activar código**), **Cerrar mis otras sesiones** y **Cambiar mi contraseña**.
 
 **Si perdiste el teléfono con el código:** la contraseña no basta para entrar. Pídele a un admin que te quite el código
@@ -153,8 +153,8 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 - **Scouting:** las propuestas para clientes (capítulo 6).
 - **Mi cuenta:** tu menú. Trae **Tema** (**Automático**, **Claro** u **Oscuro**: cada vez que lo aprietas pasa al
   siguiente), **Tutorial guiado**, **Atajos y ayuda**, **Manual del Radar** (se abre en otra pestaña) y, en **Tu
-  sesión**, **Mi cuenta** (código y sesiones), **Cambiar mi contraseña** y **Salir**. También se abre apretando tu
-  nombre.
+  sesión**, **Código y sesiones** (tu código de verificación y tus otras sesiones), **Cambiar mi contraseña** y
+  **Salir**. También se abre apretando tu nombre.
 
 **Audiencia** (el análisis de audiencia de un creador) no está en tu menú: se abre desde la plantilla del creador con
 **Analizar audiencia** (capítulo 4) o buscándola con **Ctrl K**. Un admin la tiene también en el menú.
@@ -491,7 +491,7 @@ motivo si la base lo rechazó.
 | Campañas y propuestas creadas en el Radar (y sus creadores, publicaciones, tareas, reporte final, enlaces y respuestas) | Las que creó o donde es responsable | Todas |
 | Cambiar los responsables | En lo que creó | En todo |
 | Datos de contacto (sección Contacto de la plantilla) | Sí | Sí |
-| Tutorial guiado, Atajos y ayuda, el manual, Mi cuenta, Cambiar mi contraseña, Salir | Sí | Sí |
+| Tutorial guiado, Atajos y ayuda, el manual, Código y sesiones, Cambiar mi contraseña, Salir | Sí | Sí |
 | Audiencia (desde la plantilla de un creador o Ctrl K; en el menú, solo un admin) | Sí | Sí |
 | Estadística, Reportes, Seguimiento de despacho | No | Sí |
 | Ajustes y fórmulas (con el Glosario) | No | Ve y cambia |
@@ -569,8 +569,8 @@ responsable.
    tareas, enlaces) se queda, sin su nombre. Antes, pásale a otra persona lo que tenía a cargo (**Equipo**, más arriba).
 5. **Quitar código:** si alguien perdió o cambió el teléfono con su código de verificación, en su fila (dice **Con
    código** bajo el rol) aprieta **Quitar código → Sí, quitar**. Se cierran todas sus sesiones (el teléfono perdido
-   queda afuera); al volver a entrar, si es admin, activa uno nuevo con el QR, y si no, que lo active en **Mi cuenta**
-   apenas entre. Así nadie se queda afuera: siempre hay otro admin que puede hacerlo. Si eres el único admin y perdiste
+   queda afuera); al volver a entrar, si es admin, activa uno nuevo con el QR, y si no, que lo active en **Código y
+   sesiones** apenas entre. Así nadie se queda afuera: siempre hay otro admin que puede hacerlo. Si eres el único admin y perdiste
    el teléfono, quien administra Supabase lo resuelve (runbook §2).
    **Si la persona dice que nunca activó ese código** (o no está segura): primero **Cambiar clave** (cierra todas sus
    sesiones, también la de quien lo activó), después **Quitar código**, y que entre con la clave nueva y active el
@@ -588,7 +588,7 @@ administrar usuarios").
 
 - **Exigir código a los admins**: cada admin entra con su contraseña y su código de 6 números, y solo así puede
   administrar usuarios y la configuración. Al estrenar esta versión viene **apagado**: cada admin activa su código en
-  **Más → Mi cuenta** y, cuando todos lo tengan, un admin lo enciende. Apágalo solo si la agencia lo decide; para
+  **Más → Código y sesiones** y, cuando todos lo tengan, un admin lo enciende. Apágalo solo si la agencia lo decide; para
   volver a encenderlo, el interruptor de nuevo (los admins sin código lo activan la próxima vez que entren).
 - **Cerrar la sesión después de estas horas sin uso** (12 por defecto, entre 1 y 72): escribe las horas y aprieta
   **Guardar**. Vale para quien entra **sin** marcar "Mantener mi sesión iniciada", en cada aparato.

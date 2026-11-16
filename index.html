@@ -210,8 +210,9 @@
   </div>
   <div class="mgrupo">
     <span class="eyebrow">Tu sesión</span>
-    <!-- S76: "Mi cuenta" (código de verificación y "Cerrar mis otras sesiones"), en A y en B. vistas/mi-cuenta.js -->
-    <button class="mit fila" id="bCuenta" aria-haspopup="dialog" aria-controls="dCuenta"><b>Mi cuenta</b><span class="val">código y sesiones</span></button>
+    <!-- S76: "Código y sesiones" (el código de verificación y "Cerrar mis otras sesiones"), en A y en B. Hasta el
+         2026-11-16 se llamaba "Mi cuenta", como el botón del menú del equipo. vistas/mi-cuenta.js -->
+    <button class="mit fila" id="bCuenta" aria-haspopup="dialog" aria-controls="dCuenta"><b>Código y sesiones</b><span class="val">verificación y otros aparatos</span></button>
     <button class="mit fila" id="bClave" aria-haspopup="dialog" aria-controls="dClave"><b>Cambiar mi contraseña</b><span class="val">pide la actual</span></button>
     <button class="mit fila" id="bSalir"><b>Salir</b><span class="val" id="salirVal"></span></button>
   </div>
@@ -869,10 +870,10 @@
     </div>
   </form>
 </dialog>
-<!-- S76: "Mi cuenta" (menú Más, en A y en B). Lo maneja vistas/mi-cuenta.js. -->
+<!-- S76: "Código y sesiones" (en el menú, en A y en B; hasta el 2026-11-16, "Mi cuenta"). Lo maneja vistas/mi-cuenta.js. -->
 <dialog class="miclave micuenta" id="dCuenta" aria-labelledby="cuTit">
   <div class="cu-caja">
-    <h2 id="cuTit">Mi cuenta</h2>
+    <h2 id="cuTit">Código y sesiones</h2>
     <p class="mc-de" id="cuQuien"></p>
     <section class="cu-sec" aria-labelledby="cuCodTit">
       <h3 id="cuCodTit">Código de verificación</h3>

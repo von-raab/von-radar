@@ -118,7 +118,7 @@ Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
 **Qué ve cada rol (S79).** El rol decide también las pantallas: **Estadística**, **Reportes** y todo lo del menú
 **Más** (Seguimiento de despacho, Auditoría, Eficiencia, Ajustes y fórmulas, los efectos de sonido, la entrada al
 abrir y la migración) son solo de **admin**. Un `equipo` trabaja con Home, Creadores, Campañas, Clientes y Scouting, y
-su menú se llama **Mi cuenta** (tema, tutorial, ayuda, manual, su cuenta, su contraseña y Salir). **Audiencia** la usa
+su menú se llama **Mi cuenta** (tema, tutorial, ayuda, manual, **Código y sesiones**, su contraseña y Salir). **Audiencia** la usa
 también el equipo (decisión del 2026-11-16, como el tema): no está en su barra, se abre desde la plantilla de un
 creador (**Analizar audiencia**) o con Ctrl K. Si alguien del equipo dice "no encuentro
 Reportes" o "no me aparece Ajustes", no es una falla: o se lo pide a un admin, o un admin le cambia el rol con **Hacer
@@ -136,7 +136,7 @@ Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) 
 admin**, con quién la hizo y a qué usuario. Para que nadie quede afuera conviene tener **siempre dos admins con su
 código activado**.
 **Al desplegar S76 la exigencia queda apagada** (la migración la deja así): ese mismo día **cada admin entra y activa su
-código en Más → Mi cuenta**, y cuando todos lo tengan, un admin enciende **Ajustes → Seguridad → Exigir código a los
+código en Más → Código y sesiones**, y cuando todos lo tengan, un admin enciende **Ajustes → Seguridad → Exigir código a los
 admins** (§9). Hasta que cada uno activa el suyo, cualquiera con su contraseña podría activar uno propio en su lugar (así
 funciona la primera activación de cualquier app de códigos); lo mismo pasa al crear un admin nuevo o al quitarle el
 código a alguien: que lo active apenas entre. Con un código ya activo, Auth no deja agregar otro sin el código.
@@ -233,15 +233,15 @@ inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase
   estuvo suspendido más que eso: el primer clic al volver cierra la sesión, no la renueva.
 - **Salir sin internet:** **Salir** borra la sesión de ese navegador aunque no haya red o Supabase no conteste (espera
   unos segundos como mucho). En ese caso la sesión sigue viva en el servidor hasta que vence o la borra la limpieza de
-  abajo, pero en ese aparato ya no está: nadie entra sin la clave. Para cortarla también en el servidor, **Mi cuenta →
-  Cerrar mis otras sesiones** desde otro aparato, o un admin le cambia la clave.
+  abajo, pero en ese aparato ya no está: nadie entra sin la clave. Para cortarla también en el servidor, **Código y
+  sesiones → Cerrar mis otras sesiones** desde otro aparato, o un admin le cambia la clave.
 - **Limpieza en la base (S82):** cada día a las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()`, que
   borra de Auth las sesiones que nadie usa hace más de 30 días (o más de los días de arriba, si son más de 30), para
   que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí. Se ve en Supabase →
   **Integrations → Cron** (job `limpiar-sesiones-viejas`). Para correrla a mano o ver cuántas borraría, en el SQL
   Editor: `select private.limpiar_sesiones_viejas();` (devuelve cuántas borró).
-- **Mi cuenta → Cerrar mis otras sesiones** (en el menú de cada persona: el botón **Mi cuenta**, o **Más** para un
-  admin) cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
+- **Código y sesiones → Cerrar mis otras sesiones** (en el menú de cada persona: el botón **Mi cuenta**, o **Más**
+  para un admin) cierra la cuenta en los otros aparatos de esa persona (por ejemplo,
   un computador prestado). Cambiarle la clave desde Usuarios cierra **todas** sus sesiones.
 
 ## 3. Nadie puede entrar: diagnóstico en 5 minutos
@@ -481,7 +481,7 @@ las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/mi
 en la fila existente, a propósito: si se encendiera al aplicarla, entre el `db push` y el deploy del frontend ningún
 admin podría administrar (las sesiones son solo con clave y el Radar viejo no tiene pantalla para activar el código).
 El orden es: (1) `db push` y `functions deploy admin-usuarios`, (2) merge y deploy, (3) cada admin entra, abre **Más →
-Mi cuenta → Activar código** y lo activa, (4) con todos listos, un admin enciende **Ajustes → Seguridad → Exigir
+Código y sesiones → Activar código** y lo activa, (4) con todos listos, un admin enciende **Ajustes → Seguridad → Exigir
 código a los admins** (§2). Entre (1) y (2) nada cambia para nadie.
 
 **S82 ("Mantener mi sesión iniciada"):** la migración `mantener_sesion` agrega `config_equipo.sesion_dias` (30) y el

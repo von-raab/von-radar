@@ -1,5 +1,5 @@
 // S76: el código de verificación de 6 dígitos (TOTP) con Supabase Auth MFA. Lo usan la pantalla de acceso
-// (arranque.js: pedir el código después de la clave, o activarlo si un admin todavía no tiene) y "Mi cuenta"
+// (arranque.js: pedir el código después de la clave, o activarlo si un admin todavía no tiene) y "Código y sesiones"
 // (vistas/mi-cuenta.js: activarlo por gusto). La clave del QR nunca se guarda ni se loguea: solo se muestra.
 //
 //   estado()               nivel de la sesión (aal1/aal2), el siguiente posible y el código activo (factor TOTP

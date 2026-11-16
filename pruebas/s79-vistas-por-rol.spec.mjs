@@ -2,8 +2,9 @@
 //
 // Estadística, Reportes y lo que cuelga de Más (Ajustes, Despacho, Auditoría, Eficiencia, las preferencias y la
 // migración) son solo de admin: un miembro `equipo` no las ve en la barra, ni en ⌘K, ni en los atajos de la barra, ni
-// llega con irA (queda en el Home). Lo que sigue siendo de todos (Tutorial guiado, Atajos y ayuda, el manual, Mi
-// cuenta, Cambiar mi contraseña y Salir) está en su menú de sesión: el mismo botón, rotulado "Mi cuenta".
+// llega con irA (queda en el Home). Lo que sigue siendo de todos (Tutorial guiado, Atajos y ayuda, el manual, Código y
+// sesiones —la entrada de S76, hasta el 2026-11-16 "Mi cuenta"—, Cambiar mi contraseña y Salir; y desde el 2026-11-16,
+// Tema) está en su menú de sesión: el mismo botón, rotulado "Mi cuenta".
 // 2026-11-16 (decisión del usuario): Audiencia también la usa el equipo. La abre desde la plantilla de un creador
 // ("Analizar audiencia"), desde ⌘K y desde Kal.AI; en su barra no está (la barra sigue con lo de todos los días).
 // La regla es de pantalla (src/calculo/permisos.js); la precarga se prueba contra dist/ en s46-cargar-por-vista.
@@ -57,7 +58,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     expect(errores).toEqual([]);
   });
 
-  test('su menú de sesión trae el tema, el tutorial, la ayuda, el manual, Mi cuenta, la contraseña y Salir, y nada más', async ({ page }) => {
+  test('su menú de sesión trae el tema, el tutorial, la ayuda, el manual, Código y sesiones, la contraseña y Salir, y nada más', async ({ page }) => {
     const errores = await abrirEnB(page);
     await abrirMenu(page);
     expect(await aLaVista(page, '#menuMas .mit')).toEqual(SESION);
@@ -83,7 +84,10 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     await expect(page.locator('#menuMas')).not.toHaveClass(/\bon\b/);
     await page.keyboard.press('Escape');
     await abrirMenu(page);
+    // 2026-11-16: la entrada de S76 ya no se llama como el botón del menú ("Mi cuenta"): es "Código y sesiones"
+    await expect(page.locator('#bCuenta b')).toHaveText('Código y sesiones');
     await page.click('#bCuenta');
+    await expect(page.getByRole('dialog', { name: 'Código y sesiones' })).toBeVisible();
     await expect(page.locator('#dCuenta')).toHaveAttribute('open', '');
     await page.keyboard.press('Escape');
     await abrirMenu(page);
