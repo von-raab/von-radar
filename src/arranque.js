@@ -45,6 +45,7 @@ import { pasoDeCodigo } from './calculo/codigo.js';
 import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
 import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
 import { inicioSesion, vencioSesion, avisoVencida } from './calculo/sesion.js';
+import { crearSalida } from './salida.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
@@ -347,11 +348,19 @@ el('accReintentar').addEventListener('click', async () => {
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
 // Antes de salir se manda la actividad pendiente (S20) y los errores (S48): después ya no hay sesión con que
 // registrarlos. Sin red no se espera, y la sesión se borra de este navegador aunque Auth no conteste (datos/sesion.js).
-const salirYRecargar = async () => {
-  dejarDeEscuchar();   // S47: sin cambios en vivo después de salir
-  olvidarInicio();     // S82: la próxima sesión cuenta sus días desde que se entre
-  try { await mandarPendiente([prepararSalida, vaciarErrores]); await borrarCopia(); await salir(); } finally { location.reload(); }
-};
+// Lo que hace el aviso de sesión cerrada (alSalir, abajo) está en salida.js, junto con esto.
+const salida = crearSalida({
+  salir: async () => {
+    dejarDeEscuchar();   // S47: sin cambios en vivo después de salir
+    olvidarInicio();     // S82: la próxima sesión cuenta sus días desde que se entre
+    await mandarPendiente([prepararSalida, vaciarErrores]); await borrarCopia(); await salir();
+  },
+  // La sesión se cerró (también en otra pestaña): sin cambios en vivo y, S45, sin la copia local.
+  limpiar: () => { dejarDeEscuchar(); return borrarCopia(); },
+  radarAbierto: () => radarAbierto,
+  recargar: () => location.reload(),
+});
+const { salirYRecargar } = salida;
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
 el('accSalirCarga').addEventListener('click', salirYRecargar);
 el('bSalir').addEventListener('click', e => { e.stopPropagation(); salirYRecargar(); });
@@ -364,7 +373,7 @@ el('accSalirActivar').addEventListener('click', salirYRecargar);
   el('accMantener').checked = mantenerSesion();   // S82: como se dejó la última vez en este aparato
   // Si la sesión se cierra en otra pestaña, esta tampoco se queda con los datos.
   // S45: la copia local tampoco (sesión vencida o cerrada en otra pestaña).
-  alSalir(() => { dejarDeEscuchar(); borrarCopia().finally(() => { if (radarAbierto) location.reload(); }); });
+  alSalir(salida.alCerrarse);
   // S65: sesionActual le pregunta a Auth si la sesión sigue viva (un admin pudo cambiarle la clave y cerrarla).
   const s = await sesionActual();
   if (!s) {
