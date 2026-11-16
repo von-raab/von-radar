@@ -26,3 +26,73 @@ export const errorDeCarga = ({ porTiempo, enLinea, error }) => {
  * @param {any} error @returns {boolean}
  */
 export const faltaLaTabla = error => ['42P01', 'PGRST205'].includes(String(error?.code || ''));
+
+/* ---------- Rendimiento (2026-11-16): las páginas de una tabla en paralelo ----------
+   La carga pide la primera página de cada tabla con count=exact y, con ese total, las demás juntas. Las páginas van
+   por posición (offset), así que una fila que entra o sale antes de un corte mientras se piden corre las siguientes:
+   la última de una página se repetiría en la otra o la primera de la otra no llegaría nunca. Para notarlo, cada página
+   después de la primera empieza en la última fila de la anterior (una de solape) y tiene que empezar justo con ella. */
+
+/**
+ * Dónde empieza la página k (0 es la primera): cada una después de la primera empieza en la última fila de la anterior.
+ * @param {number} k @param {number} porPagina
+ * @returns {number}
+ */
+export const desdeDePagina = (k, porPagina) => k * (porPagina - 1);
+
+/**
+ * Dónde empieza cada página después de la primera, con el total de la tabla (el count=exact de la primera). La
+ * página k empieza en k·(porPagina − 1): la primera fila de cada una es la última de la anterior. Se piden las
+ * necesarias para que la última venga incompleta (si llega llena, entraron filas: juntarPaginas dice 'sigue'). Con
+ * `total` ≤ `porPagina` la primera ya trajo la tabla entera, sin otra.
+ * @param {number} total @param {number} porPagina
+ * @returns {number[]}
+ */
+export const desdesDePaginas = (total, porPagina) => {
+  if (!(total > porPagina)) return [];
+  const paso = porPagina - 1;
+  return Array.from({ length: Math.floor((total - 1) / paso) }, (_, i) => desdeDePagina(i + 1, porPagina));
+};
+
+/**
+ * La clave de una fila según las columnas por las que se ordena la carga (`'id'`, `'campana_id,persona_id'`): la
+ * clave primaria de cada tabla. El separador es el carácter nulo, que un texto de Postgres no puede tener.
+ * @param {string} orden
+ * @returns {(fila: Record<string, any>) => string}
+ */
+export const claveDeOrden = orden => {
+  const columnas = orden.split(',').map(c => c.trim());
+  return fila => columnas.map(c => String(fila[c])).join('\u0000');
+};
+
+/**
+ * Junta las páginas de una tabla en su orden, sin repetir la fila de solape, y dice si calzan:
+ * - `completa`: cada página empieza con la última fila de la anterior y la última vino incompleta;
+ * - `sigue`: todas vinieron llenas (entraron filas después del conteo): falta pedir la siguiente;
+ * - `descalce`: una no empieza donde terminó la anterior (o trae filas después de la que cerró la tabla): entraron o
+ *   salieron filas antes de ese corte mientras se pedían y hay que volver a leer la tabla.
+ * Con `descalce` las filas igual salen, sin repetir ninguna (por clave) y en el orden en que llegaron, por si ya no
+ * quedan intentos.
+ * @param {Record<string, any>[][]} paginas @param {(fila: Record<string, any>) => string} clave @param {number} porPagina
+ * @returns {{estado: 'completa' | 'sigue' | 'descalce', filas: Record<string, any>[]}}
+ */
+export const juntarPaginas = (paginas, clave, porPagina) => {
+  /** @type {Record<string, any>[]} */
+  const filas = [];
+  const vistas = new Set();
+  let calzan = true;
+  let cerrada = false;
+  paginas.forEach((pagina, k) => {
+    if (cerrada) { if (pagina.length) calzan = false; return; }
+    if (k > 0) {
+      const anterior = paginas[k - 1];
+      if (!pagina.length || clave(pagina[0]) !== clave(anterior[anterior.length - 1])) calzan = false;
+    }
+    for (const fila of pagina) {
+      const c = clave(fila);
+      if (!vistas.has(c)) { vistas.add(c); filas.push(fila); }
+    }
+    if (pagina.length < porPagina) cerrada = true;
+  });
+  return { estado: !calzan ? 'descalce' : cerrada ? 'completa' : 'sigue', filas };
+};

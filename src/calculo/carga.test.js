@@ -1,6 +1,6 @@
 // S75 · Qué mensaje ve la persona cuando la carga de los datos falla.
 import { describe, test, expect } from 'vitest';
-import { errorDeCarga, MSJ_SIN_RESPUESTA, faltaLaTabla } from './carga.js';
+import { errorDeCarga, MSJ_SIN_RESPUESTA, faltaLaTabla, desdesDePaginas, claveDeOrden, juntarPaginas } from './carga.js';
 
 describe('errorDeCarga', () => {
   test('por tiempo: la base tardó', () => {
@@ -44,5 +44,95 @@ describe('faltaLaTabla', () => {
     expect(faltaLaTabla({ message: 'Failed to fetch' })).toBe(false);
     expect(faltaLaTabla({ status: 503 })).toBe(false);
     expect(faltaLaTabla(null)).toBe(false);
+  });
+});
+
+// Rendimiento (2026-11-16): con el total de la primera página (count=exact), las demás se piden en paralelo. Cada una
+// empieza en la última fila de la anterior (una fila de solape) para poder revisar que calcen, y la última pedida
+// debería venir incompleta: si viene llena, entraron filas después del conteo y hay que seguir.
+describe('desdesDePaginas', () => {
+  test('una tabla que cabe en la primera página no pide más (tampoco con justo 1.000 filas: ya vinieron todas)', () => {
+    expect(desdesDePaginas(0, 1000)).toEqual([]);
+    expect(desdesDePaginas(999, 1000)).toEqual([]);
+    expect(desdesDePaginas(1000, 1000)).toEqual([]);
+  });
+
+  test('6.504 filas: seis páginas más, cada una desde la última fila de la anterior', () => {
+    expect(desdesDePaginas(6504, 1000)).toEqual([999, 1998, 2997, 3996, 4995, 5994]);
+  });
+
+  test('la última página pedida queda incompleta aunque el total calce justo con las páginas', () => {
+    expect(desdesDePaginas(1001, 1000)).toEqual([999]);          // 999–1000: 2 filas
+    expect(desdesDePaginas(1998, 1000)).toEqual([999]);          // 999–1997: 999 filas
+    expect(desdesDePaginas(1999, 1000)).toEqual([999, 1998]);    // 999–1998 llena; 1998: 1 fila
+  });
+
+  test('con páginas chicas, la misma regla', () => {
+    expect(desdesDePaginas(10, 4)).toEqual([3, 6, 9]);   // 0–3, 3–6, 6–9, 9: la última con 1 fila
+  });
+});
+
+describe('claveDeOrden', () => {
+  test('la clave de una fila son sus columnas de orden: dos filas de la misma campaña con otro creador no son la misma', () => {
+    const clave = claveDeOrden('campana_id,persona_id');
+    expect(clave({ campana_id: 'c1', persona_id: 'p1', piezas: 2 })).toBe(clave({ campana_id: 'c1', persona_id: 'p1', piezas: 5 }));
+    expect(clave({ campana_id: 'c1', persona_id: 'p1' })).not.toBe(clave({ campana_id: 'c1', persona_id: 'p2' }));
+    expect(clave({ campana_id: 'c1', persona_id: 'p2' })).not.toBe(clave({ campana_id: 'c2', persona_id: 'p1' }));
+  });
+
+  test('con una sola columna, su valor', () => {
+    const clave = claveDeOrden('id');
+    expect(clave({ id: 7 })).toBe(clave({ id: 7, extra: {} }));
+    expect(clave({ id: 7 })).not.toBe(clave({ id: 8 }));
+  });
+});
+
+describe('juntarPaginas', () => {
+  const f = id => ({ id });
+  const clave = claveDeOrden('id');
+  const ids = r => r.filas.map(x => x.id);
+
+  test('páginas que calzan: junta en orden, sin repetir la fila de solape, y la incompleta cierra la tabla', () => {
+    const r = juntarPaginas([[f('a'), f('b'), f('c'), f('d')], [f('d'), f('e'), f('f'), f('g')], [f('g'), f('h')]], clave, 4);
+    expect(r.estado).toBe('completa');
+    expect(ids(r)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+  });
+
+  test('una página que trae solo la fila de solape: la tabla terminó justo ahí', () => {
+    const r = juntarPaginas([[f('a'), f('b'), f('c'), f('d')], [f('d')]], clave, 4);
+    expect(r.estado).toBe('completa');
+    expect(ids(r)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('tabla vacía o de una página incompleta', () => {
+    expect(juntarPaginas([[]], clave, 4)).toEqual({ estado: 'completa', filas: [] });
+    expect(ids(juntarPaginas([[f('a'), f('b')]], clave, 4))).toEqual(['a', 'b']);
+  });
+
+  test('todas llenas: entraron filas después del conteo y falta pedir la siguiente', () => {
+    const r = juntarPaginas([[f('a'), f('b'), f('c'), f('d')], [f('d'), f('e'), f('f'), f('g')]], clave, 4);
+    expect(r.estado).toBe('sigue');
+    expect(ids(r)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  });
+
+  test('salieron filas antes del corte: la siguiente página empieza más adelante y una fila no llegaría nunca', () => {
+    // se leyó a–d; después se borraron b y c: la segunda página (desde la posición 3) trae f, g, h y la e se pierde
+    const r = juntarPaginas([[f('a'), f('b'), f('c'), f('d')], [f('f'), f('g'), f('h')]], clave, 4);
+    expect(r.estado).toBe('descalce');
+  });
+
+  test('entró una fila antes del corte: la siguiente empieza una antes (se repetiría), tampoco calza', () => {
+    const r = juntarPaginas([[f('a'), f('b'), f('c'), f('d')], [f('c'), f('d'), f('e'), f('f')], [f('f')]], clave, 4);
+    expect(r.estado).toBe('descalce');
+    // igual sale sin filas repetidas, en el orden en que llegaron (por si ya no quedan intentos)
+    expect(ids(r)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+  });
+
+  test('una página vacía después de una llena tampoco calza (la tabla se achicó mientras tanto)', () => {
+    expect(juntarPaginas([[f('a'), f('b'), f('c'), f('d')], []], clave, 4).estado).toBe('descalce');
+  });
+
+  test('una página con filas después de la que cerró la tabla tampoco calza', () => {
+    expect(juntarPaginas([[f('a'), f('b')], [f('c')]], clave, 4).estado).toBe('descalce');
   });
 });
