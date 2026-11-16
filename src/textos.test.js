@@ -10,7 +10,7 @@ const raiz = join(import.meta.dirname, '..');
 const deCarpeta = c => readdirSync(join(raiz, c))
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));
-const ARCHIVOS = ['index.html', 'publico.html', 'src/main.js', 'src/arranque.js', ...deCarpeta('src/vistas'),
+const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/main.js', 'src/arranque.js', ...deCarpeta('src/vistas'),
   ...deCarpeta('src/ui'), ...deCarpeta('src/publico'), ...deCarpeta('src/datos'), ...deCarpeta('src/datos/fuentes')];
 
 // Sin comentarios (/* */, // al comienzo o después de un espacio, <!-- -->) y con los espacios juntados: una frase
