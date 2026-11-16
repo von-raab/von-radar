@@ -234,7 +234,7 @@ const guardarPegado = async () => {
   // S61: un link que ya estaba sin campaña (lo trajo el importador) se asigna a esta; uno de otra campaña, no.
   const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones');
   if (!r.ok) { $('cvPrev').innerHTML = prevHTML(); return; }
-  const { creadas, asignadas, previas, enOtra, yaAqui } = r.valor;
+  const { creadas, asignadas, previas, enOtra, yaAqui, ocultas } = r.valor;
   const nuevas = [...creadas, ...asignadas];
   const est = PZ.get(c.id) || { estado: 'ok', filas: [] };
   est.filas = [...est.filas, ...nuevas].sort((a, b) => a.id - b.id);
@@ -250,7 +250,7 @@ const guardarPegado = async () => {
     const e = await CTX.marcarPublico(pid);
     if (e?.ok && e.antes && e.antes !== 'publico') cambiados.push([pid, e.antes]);
   }
-  avisar(textoRegistro(nuevas.length, yaAqui, enOtra), { deshacer: nuevas.length ? async () => {
+  avisar(textoRegistro(nuevas.length, yaAqui, enOtra, ocultas), { deshacer: nuevas.length ? async () => {
     const r2 = await guardando((async () => {
       await borrarPiezas(creadas.map(f => f.id));
       await soltarPiezas(previas, c.id);
@@ -269,8 +269,9 @@ const guardarPegado = async () => {
  * Lo que dice el aviso al guardar: cuántas quedaron en la campaña, cuántas ya estaban y (S61) en qué otra campaña
  * está un link que no se movió.
  * @param {number} guardadas @param {number} yaAqui @param {{campana_id: string}[]} enOtra
+ * @param {number} [ocultas] S81: las que ya están en una campaña que esta persona no ve
  */
-const textoRegistro = (guardadas, yaAqui, enOtra) => {
+const textoRegistro = (guardadas, yaAqui, enOtra, ocultas = 0) => {
   let t = `${guardadas} ${guardadas === 1 ? 'publicación guardada' : 'publicaciones guardadas'}`;
   if (yaAqui) t += ` (${yaAqui} ya ${yaAqui === 1 ? 'estaba registrada' : 'estaban registradas'})`;
   if (enOtra.length) {
@@ -278,6 +279,7 @@ const textoRegistro = (guardadas, yaAqui, enOtra) => {
     const nombres = [...new Set(enOtra.map(x => x.campana_id))].map(id => `«${nombre(id)}»`).join(', ');
     t += `. ${enOtra.length} ${enOtra.length === 1 ? 'ya está' : 'ya están'} en otra campaña: ${nombres}`;
   }
+  if (ocultas) t += `. ${ocultas} ${ocultas === 1 ? 'ya está registrada' : 'ya están registradas'} en una campaña de otra persona`;
   return t;
 };
 

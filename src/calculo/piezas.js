@@ -266,6 +266,19 @@ export const repartirExistentes = (pedidas, existentes, campanaId) => {
 };
 
 /**
+ * (S81) Cuántos de los links que el upsert saltó no aparecen entre los existentes que la base dejó leer: ya están
+ * registrados (mismo creador y link) en una campaña que esta persona no ve. No se mueven ni se dice en cuál.
+ * @param {readonly {persona_id: string, link: string}[]} pedidas
+ * @param {readonly {persona_id: string, link: string}[]} existentes
+ * @returns {number}
+ */
+export const sinVer = (pedidas, existentes) => {
+  const clave = (/** @type {{persona_id: string, link: string}} */ f) => `${f.persona_id}\u001f${f.link}`;
+  const vistos = new Set(existentes.map(clave));
+  return pedidas.filter(f => !vistos.has(clave(f))).length;
+};
+
+/**
  * La fila de `piezas` que se inserta al registrar un link para un creador de la campaña.
  * @param {LinkPieza} link
  * @param {string} personaId
