@@ -1,7 +1,7 @@
 // Estadística: la normal, la mediana, el ajuste log-normal y la recta de tamaño contra
 // engagement. Los números esperados están sacados a mano; las cuentas son inventadas.
 import { describe, test, expect } from 'vitest';
-import { erf, Phi, mediana, logStats, ajusteLineal, fitER } from './estadistica.js';
+import { erf, Phi, mediana, logStats, ajusteLineal, fitER, porSeguidor } from './estadistica.js';
 
 describe('erf y Phi', () => {
   test('erf es impar y da los valores de tabla', () => {
@@ -69,6 +69,17 @@ describe('logStats', () => {
     expect(s.asimCru).toBeCloseTo(Math.SQRT1_2, 9);
   });
 
+  // Revisión de código 2026-11-16, #21: una pieza de una cuenta con 0 seguidores daba Infinity, que pasaba el filtro
+  // de positivos y dejaba la media, la geométrica y las bandas en Infinity.
+  test('Infinity (y NaN) no entran al ajuste: la media queda finita', () => {
+    const s = logStats([0.5, 1.2, 2, 0.8, Infinity, NaN, -Infinity]);
+    expect(s.n).toBe(4);
+    expect(Number.isFinite(s.mu)).toBe(true);
+    expect(Number.isFinite(s.gm)).toBe(true);
+    expect(s.datos).toEqual([0.5, 0.8, 1.2, 2]);
+    expect(logStats([1, 2, Infinity])).toEqual({ n: 2, corto: true, datos: [1, 2] });
+  });
+
   test('con todos los valores iguales no da NaN', () => {
     const s = logStats([2, 2, 2]);
     expect(s.sg).toBe(1e-6);
@@ -133,5 +144,27 @@ describe('fitER', () => {
   test('con menos de 6 puntos no hay ajuste', () => {
     expect(fitER([medida(100, 400), medida(2500, 10000, 40000)], { er_tope: 0.25 })).toBeNull();
     expect(fitER([], { er_tope: 0.25 })).toBeNull();
+  });
+});
+
+// Revisión de código 2026-11-16, #21: "Alcance por pieza, sobre sus seguidores" y "EMV por seguidor" dividen por los
+// seguidores de la cuenta que publicó. Desde S56 cualquiera registra piezas: una de una cuenta con 0 seguidores (o sin el
+// dato) no tiene razón que medir y queda fuera, en vez de entrar como Infinity.
+describe('porSeguidor', () => {
+  const pz = (impresiones, emv_clp, followers, red = 'INSTA') => ({ impresiones, emv_clp, followers, red });
+  test('la cifra de cada pieza sobre los seguidores de su cuenta, con su red', () => {
+    expect(porSeguidor([pz(500, 2000, 1000), pz(300, 900, 3000, 'TIK_TOK')], 'impresiones'))
+      .toEqual([{ v: 0.5, red: 'INSTA', seg: 1000 }, { v: 0.1, red: 'TIK_TOK', seg: 3000 }]);
+    expect(porSeguidor([pz(500, 2000, 1000)], 'emv_clp')).toEqual([{ v: 2, red: 'INSTA', seg: 1000 }]);
+  });
+  test('una cuenta con 0 seguidores, sin el dato o con seguidores raros queda fuera', () => {
+    const r = porSeguidor([pz(500, 2000, 0), pz(500, 2000, null), pz(500, 2000, -10), pz(500, 2000, NaN),
+      pz(800, 1000, 2000)], 'impresiones');
+    expect(r).toEqual([{ v: 0.4, red: 'INSTA', seg: 2000 }]);
+    expect(r.every(x => Number.isFinite(x.v))).toBe(true);
+  });
+  test('sin piezas, nada', () => {
+    expect(porSeguidor([], 'impresiones')).toEqual([]);
+    expect(porSeguidor(/** @type {any} */ (null), 'impresiones')).toEqual([]);
   });
 });

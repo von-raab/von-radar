@@ -44,13 +44,14 @@ export const mediana = arr => {
   return o.length % 2 ? o[(o.length-1)/2] : (o[m-1] + o[m])/2;
 };
 /**
- * Ajuste log-normal de los valores positivos (los nulos, ceros y negativos se ignoran). Con
+ * Ajuste log-normal de los valores positivos y finitos (los nulos, ceros, negativos, NaN e Infinity se
+ * ignoran: un Infinity dejaba la media y las bandas en Infinity, revisión 2026-11-16 #21). Con
  * menos de 3 no ajusta y devuelve {n, corto: true, datos}.
  * @param {Array<number|null|undefined>} vals
  * @returns {LogStats}
  */
 export const logStats = vals => {
-  const v = /** @type {number[]} */ (vals.filter(x => x != null && x > 0));
+  const v = /** @type {number[]} */ (vals.filter(x => x != null && x > 0 && Number.isFinite(x)));
   if (v.length < 3) return {n: v.length, corto: true, datos: v};
   const n = v.length;                      // acá n siempre es 3 o más: n-1 nunca es cero
   const lg = v.map(Math.log);
@@ -73,6 +74,20 @@ export const logStats = vals => {
   return {n, mu, sg, gm:Math.exp(mu), gsd:Math.exp(sg), asim, asimCru,
           media:cru, sd:sdc, datos:v.slice().sort((a,b)=>a-b)};
 };
+
+/**
+ * Una cifra de cada pieza medida dividida por los seguidores de la cuenta que la publicó: "Alcance por pieza, sobre sus
+ * seguidores" (`impresiones`) y "EMV por seguidor" (`emv_clp`) de Estadística. Una pieza de una cuenta con 0 seguidores,
+ * sin el dato o con un número raro queda fuera (revisión 2026-11-16, #21): la razón sería Infinity o NaN.
+ * @param {readonly {red?: string, followers?: number | null, [campo: string]: unknown}[] | null | undefined} piezas
+ *   las de `M.universo` (datos/adaptador.js)
+ * @param {string} campo
+ * @returns {{v: number, red: string | undefined, seg: number}[]}
+ */
+export const porSeguidor = (piezas, campo) => (piezas || []).flatMap(x => {
+  const seg = Number(x.followers), v = Number(x[campo]) / seg;
+  return x.followers != null && seg > 0 && Number.isFinite(v) ? [{ v, red: x.red, seg }] : [];
+});
 
 // ---- dispersión: tamaño contra engagement, con la línea de tendencia
 // Aquí el dato útil no es la distribución sino la RELACIÓN: cuánto engagement cabe esperar

@@ -9,7 +9,7 @@ import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { percentilEmp } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { Phi, mediana, logStats, ajusteLineal } from '../calculo/estadistica.js';
+import { Phi, mediana, logStats, ajusteLineal, porSeguidor } from '../calculo/estadistica.js';
 import { B, M, P, CFG, versionP } from '../estado.js';
 import { inventarioHTML, rendimientoHTML } from './home.js';
 import { esB } from '../ui/version.js';
@@ -58,15 +58,14 @@ export const VARS = {
             f: () => filasBase(c => pctCL(c))},
   },
   piezas: {
+    // Las dos razones por seguidor dejan fuera las piezas de cuentas con 0 seguidores (porSeguidor): daban Infinity.
     imp_seg:  {lbl:'Alcance por pieza, sobre sus seguidores', fmt:fmtRazon, un:'de sus seguidores',
-               f: () => (M.universo||[]).map(x => ({v: x.impresiones/x.followers, red:x.red,
-                 tramo: tramoDe(x.followers), seg:x.followers}))},
+               f: () => porSeguidor(M.universo, 'impresiones').map(x => ({...x, tramo: tramoDe(x.seg)}))},
     emv_pieza:{lbl:'EMV por pieza', fmt:clpk, un:'de EMV',
                f: () => (M.universo||[]).map(x => ({v: x.emv_clp, red:x.red,
                  tramo: tramoDe(x.followers), seg:x.followers}))},
     emv_seg:  {lbl:'EMV por seguidor, por pieza', fmt:v => '$'+fmtNum(v), un:'por seguidor',
-               f: () => (M.universo||[]).map(x => ({v: x.emv_clp/x.followers, red:x.red,
-                 tramo: tramoDe(x.followers), seg:x.followers}))},
+               f: () => porSeguidor(M.universo, 'emv_clp').map(x => ({...x, tramo: tramoDe(x.seg)}))},
     er_pieza: {lbl:'Engagement de la pieza publicada', fmt:fmtPct, un:'de engagement',
                f: () => (M.universo||[]).filter(x => x.er > 0).map(x => ({v: x.er, red:x.red,
                  tramo: tramoDe(x.followers), seg:x.followers}))},
