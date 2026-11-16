@@ -72,8 +72,9 @@ dejaste la última vez.
   volver ves "Cerramos tu sesión por inactividad". En ese aparato tampoco queda la copia de los datos que el Radar
   usa para abrir rápido.
 
-En los dos casos, **Más → Salir** cierra la sesión al tiro, y no se pierde nada: todo está guardado en la base. El
-código de verificación no cambia: quien lo tiene activado lo escribe cada vez que entra con su contraseña.
+En los dos casos, **Salir** (en tu menú: el botón **Mi cuenta**, o **Más** si eres admin) cierra la sesión al tiro,
+y no se pierde nada: todo está guardado en la base. El código de verificación no cambia: quien lo tiene activado lo
+escribe cada vez que entra con su contraseña.
 
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
 **Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú). A un admin la barra le muestra **Home**,
