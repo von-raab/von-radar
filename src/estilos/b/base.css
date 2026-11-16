@@ -248,6 +248,12 @@
   text-transform:none;color:var(--b-muted)}
 :root[data-diseno="b"] .campos{gap:16px}
 :root[data-diseno="b"] input[type=checkbox]{accent-color:var(--b-text)}
+/* Revisión 2026-11-16 #6: un campo de monto o cantidad (ui/campos-num.js) que no se entiende lo dice debajo, como
+   los de Ajustes (S67); las cifras van con números tabulares. */
+:root[data-diseno="b"] input[data-num]{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] input[data-num][aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .numaviso{display:block;flex-basis:100%;margin-top:4px;font-size:12.5px;font-weight:600;
+  line-height:1.35;color:var(--b-neg-ink);text-align:left;white-space:normal}
 
 /* ---------- los pasos (Crear campaña, Scouting, Audiencia) ----------
    El orden lo dan la posición y el título: sin el número en el cuadrado negro. */

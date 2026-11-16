@@ -3,7 +3,7 @@
 // de cifrasDeCampana (calculo/seguimiento.js), la misma fuente que la lista de Campañas en B y la vista de la
 // campaña: así un cliente suma exactamente lo que se ve campaña por campaña. Lógica pura: campañas, personas y
 // "hoy" llegan por parámetro.
-import { creadoresDeCampana, cifrasCampana, piezasRegistradas, medidosDe } from './seguimiento.js';
+import { creadoresDeCampana, cifrasCampana, piezasRegistradas, medidosDe, piezasDe } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
 import { sinArchivadas } from './campanas.js';
 
@@ -159,7 +159,8 @@ export const resumenCliente = ({ campanas, personas, desde = null, hasta = null,
       creadores.add(p.id ?? p);
       let m = porCreador.get(p.id ?? p);
       if (!m) { m = { p, emv: 0, impresiones: 0, piezas: 0, campanas: 0 }; porCreador.set(p.id ?? p, m); }
-      m.emv += nCli(h.emv); m.impresiones += nCli(h.imp); m.piezas += Math.floor(nCli(h.pub)); m.campanas++;
+      // las publicadas (piezasDe): en una invitación del Radar `pub` son las comprometidas (revisión 2026-11-16, #12)
+      m.emv += nCli(h.emv); m.impresiones += nCli(h.imp); m.piezas += nCli(piezasDe(h).publicadas); m.campanas++;
       if (!medidos.has(String(p.id))) for (const t of reg) if (t.persona_id === String(p.id)) { m.emv += nCli(t.emv); m.impresiones += nCli(t.impresiones); m.piezas++; }
     }
     const f = fechaCampana(c);

@@ -9,7 +9,7 @@ import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
-import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
+import { EDADES, TRAMO_LBL, personaDeCuenta } from '../calculo/personas.js';
 import { ER_BINS, erBin, percentilEmp } from '../calculo/engagement.js';
 import { P, PID, CFG, T, invalidarFitER } from '../estado.js';
 import { invalidarUniversos } from './estadistica.js';
@@ -39,7 +39,8 @@ const A_LIS = [
   ['paisesX',  'Países (lista completa)','Argentina, 45\nEspaña, 11\nChile, 9'],
   ['ciudadesX','Ciudades (lista completa)','Buenos Aires, 14\nSantiago, 4\nRosario, 2'],
 ];
-// La clave es `<persona>|<red>`: el análisis es de una cuenta, no de la persona.
+// La clave es `<persona>|<red>`: el análisis es de una cuenta, no de la persona. En un creador fundido, la persona es la
+// fila de esa cuenta (personaDeCuenta), no la de la base: ahí está guardado y ahí se guarda (revisión 2026-11-16, #3).
 const aLeer = k => T.aud[k] || {};
 // Se ve al tiro y se guarda en la base; si no se puede, vuelve lo de antes y el indicador dice por qué.
 const aGuardar = (k, d) => {
@@ -130,7 +131,7 @@ export const aInforme = () => {
   if (!$('aRed').options.length || !p.cuentas[+$('aRed').value]) aRellenarRedes(p);
   const ci = Math.min(p.cuentas.length-1, Math.max(0, +$('aRed').value || 0));
   const c = p.cuentas[ci];
-  const clave = p.id + '|' + c.red;
+  const clave = personaDeCuenta(p, c) + '|' + c.red;
   A_ACT = {p, c, clave};
   const G = aLeer(clave);
   const pctN = k => { const v = numCL(String(G[k]??'').replace('%','')); return isFinite(v) ? v/100 : null; };

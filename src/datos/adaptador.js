@@ -45,6 +45,8 @@ const contar = (lista, clave) => {
 const cuentaDe = c => ({
   ...(c.extra || {}),
   red: c.red, u: c.usuario, link: c.link ?? null, seg: num(c.seg) ?? 0, er: num(c.er), tramo: c.tramo ?? null,
+  // la fila de personas de esta cuenta: en un creador fundido no es la de la base (personaDeCuenta, revisión #3)
+  persona_id: c.persona_id ?? null,
   // la audiencia que trajo la exportación: edades, países, ciudades y % de mujeres (solo lo que hay)
   ...(c.audiencia || {}),
 });

@@ -50,7 +50,9 @@ describe('handleDeUrl', () => {
   test('un link con un escape mal formado (%E0) no rompe: null', () => {
     expect(handleDeUrl('instagram.com/%E0')).toBeNull();
     expect(handleDeUrl('https://www.tiktok.com/@ana%')).toBeNull();
-    expect(parsearHandles('beto instagram.com/%E0').map(h => h.handle)).toEqual(['beto', 'instagram.com/%e0']);
+    // #5: un link que no se entiende tampoco se vuelve handle (antes quedaba "instagram.com/%e0")
+    expect(parsearHandles('beto instagram.com/%E0')).toEqual([{ crudo: 'beto', handle: 'beto', red: null },
+      { crudo: 'instagram.com/%E0', handle: '', red: null, sinPerfil: true }]);
   });
 });
 
@@ -156,6 +158,42 @@ describe('resolverHandles', () => {
     expect(r.total).toBe(2);
   });
   test('sin texto, nada', () => {
-    expect(resolverHandles('', BASE)).toEqual({ encontrados: [], ambiguos: [], no: [], cortos: [], total: 0 });
+    expect(resolverHandles('', BASE)).toEqual({ encontrados: [], ambiguos: [], no: [], cortos: [], sinPerfil: [], total: 0 });
+  });
+});
+
+// Revisión de código 2026-11-16, #5: un usuario que empieza con "_" es válido en las cuatro redes, y un link que no se
+// entiende como perfil nunca termina como handle (antes salía "@https://www.instagram.com/_ana no está en la base" con
+// "Agregar a mano", que creaba un creador duplicado con id "man:https://…").
+describe('usuarios con "_" inicial y links que no son un perfil (#5)', () => {
+  const CON_GUION = [...BASE, persona('p-guion', '_ana', ['INSTA', 'TIK_TOK'])];
+  test('handleDeUrl entiende el perfil de un usuario que empieza con "_"', () => {
+    expect(handleDeUrl('https://www.instagram.com/_ana/')).toEqual({ handle: '_ana', red: 'INSTA' });
+    expect(handleDeUrl('https://www.tiktok.com/@_Ana.Paz')).toEqual({ handle: '_ana.paz', red: 'TIK_TOK' });
+    expect(handleDeUrl('https://x.com/_ana')).toEqual({ handle: '_ana', red: 'TWEET' });
+    expect(handleDeUrl('https://www.instagram.com/stories/_ana/123/')).toEqual({ handle: '_ana', red: 'INSTA' });
+  });
+  test('pegado como link o como @, encuentra a la persona', () => {
+    const r = resolverHandles('https://www.instagram.com/_ana/ @_ana', CON_GUION);
+    expect(r.encontrados.map(e => e.persona.id)).toEqual(['p-guion']);
+    expect(r.no).toEqual([]);
+  });
+  test('un link que no apunta a un perfil no es un handle: queda aparte, sin handle que buscar ni crear', () => {
+    const pegado = 'https://www.instagram.com/p/ABC123/ https://example.com/ana instagram.com/reel/R1 www.youtube.com/watch?v=x';
+    const l = parsearHandles(pegado);
+    expect(l).toHaveLength(4);
+    expect(l.every(h => h.handle === '' && h.sinPerfil === true)).toBe(true);
+    const r = resolverHandles(pegado + ' zoe', BASE);
+    expect(r.no).toEqual([{ handle: 'zoe', crudo: 'zoe', red: null }]);
+    expect(r.sinPerfil.map(x => x.crudo)).toEqual(pegado.split(' '));
+    expect(r.total).toBe(5);
+  });
+  test('ninguna URL termina como handle, entienda o no el perfil', () => {
+    const l = parsearHandles('https://www.instagram.com/_ana/ http://example.org/x www.ejemplo.cl/perfil ana.perez/ @beto');
+    expect(l.map(h => h.handle)).toEqual(['_ana', '', '', 'ana.perez', 'beto']);
+    expect(l.some(h => /[/:]/.test(h.handle))).toBe(false);
+  });
+  test('el mismo link pegado dos veces cuenta una vez', () => {
+    expect(parsearHandles('https://example.com/ana https://example.com/ana')).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL } from './formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -102,5 +102,45 @@ describe('numCL en un campo de fracción o porcentaje (S67 · H-bug 16)', () => 
   });
   test('sin la opción, "150.000" sigue siendo ciento cincuenta mil', () => {
     expect([numCL('150.000'), numCL('0.230')]).toEqual([150000, 230]);
+  });
+});
+
+// Revisión de código 2026-11-16, #6: en Chile un monto se escribe "50.000". Un campo de número del navegador toma el punto
+// como decimal y el canje quedaba en 50, el presupuesto "3.000.000" en 3. Cada campo dice su tipo (data-num) y se lee
+// con él: un monto o una cantidad lleva punto de miles; una fracción o un porcentaje, punto decimal (S67).
+describe('leerNumero: cada campo se lee según su tipo', () => {
+  test('los tipos', () => { expect(TIPOS_NUM).toEqual(['monto', 'cantidad', 'fraccion']); });
+  test('un monto o una cantidad: el punto es de miles', () => {
+    for (const tipo of ['monto', 'cantidad']) {
+      expect([leerNumero('50.000', tipo), leerNumero('3.000.000', tipo), leerNumero('1.500.000', tipo),
+        leerNumero('300000', tipo), leerNumero(' 120 000 ', tipo), leerNumero('10.000', tipo)])
+        .toEqual([50000, 3000000, 1500000, 300000, 120000, 10000]);
+    }
+  });
+  test('un monto acepta el signo $ adelante', () => {
+    expect([leerNumero('$50.000', 'monto'), leerNumero('$ 1.200', 'monto')]).toEqual([50000, 1200]);
+  });
+  test('una fracción: un único punto es la coma decimal (S67)', () => {
+    expect([leerNumero('0.230', 'fraccion'), leerNumero('0,23', 'fraccion'), leerNumero('23%', 'fraccion')])
+      .toEqual([0.23, 0.23, 23]);
+  });
+  test('vacío, letras o un número con algo pegado: NaN (el campo avisa, no adivina)', () => {
+    for (const t of ['', '   ', null, 'abc', '50.000abc', '50 mil', '1-2', '$', '%'])
+      expect(Number.isNaN(leerNumero(t, 'monto')), String(t)).toBe(true);
+  });
+});
+
+describe('avisoNumero: lo que dice el campo cuando no se entiende (#6)', () => {
+  test('vacío o un número de 0 o más: nada que decir', () => {
+    for (const t of ['', '  ', '0', '50.000', '3.000.000', '$50.000']) expect(avisoNumero(t, 'monto'), t).toBeNull();
+    expect(avisoNumero('0.23', 'fraccion')).toBeNull();
+  });
+  test('lo que no se entiende dice cómo escribirlo, con un ejemplo de su tipo', () => {
+    expect(avisoNumero('abc', 'monto')).toBe('No es un número: escríbelo como 50.000.');
+    expect(avisoNumero('50 mil', 'cantidad')).toBe('No es un número: escríbelo como 10.000.');
+    expect(avisoNumero('x', 'fraccion')).toBe('No es un número: escríbelo como 0,5.');
+  });
+  test('un negativo no sirve', () => {
+    expect(avisoNumero('-5.000', 'monto')).toBe('Tiene que ser 0 o más.');
   });
 });

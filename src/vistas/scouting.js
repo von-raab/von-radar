@@ -10,6 +10,7 @@ import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { esB } from '../ui/version.js';
+import { leerCampoNum } from '../ui/campos-num.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
@@ -142,7 +143,7 @@ const scQuien = x => x.updated_by && x.updated_by === YO.id ? 'tuya' : 'de otra 
 export const scBrief = () => ({
   cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
   comuna: $('scComuna').value, nicho: $('scNicho').value, red: $('scRed').value,
-  min: +$('scMin').value || 0, pres: +$('scPres').value || 0,
+  min: leerCampoNum($('scMin')) || 0, pres: leerCampoNum($('scPres')) || 0,
   pz: Math.max(1, +$('scPz').value || 1), soloDesp: $('scSoloDesp').checked,
   tramos: [...SC_TRAMOS],
 });

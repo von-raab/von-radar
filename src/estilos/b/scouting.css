@@ -37,7 +37,7 @@
 /* en el HTML la etiqueta de cada campo lleva la clase .eyebrow: acá vuelve a ser una etiqueta común */
 :root[data-diseno="b"] #vScout .campos label > .eyebrow{font-size:13px;font-weight:500;line-height:1.3;color:var(--b-muted)} /* taste-skill-ignore */
 :root[data-diseno="b"] #vScout .campos :is(input,select){width:100%;min-height:38px;padding:0 10px}
-:root[data-diseno="b"] #vScout .campos input[type=number]{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vScout .campos :is(input[type=number],input[data-num]){font-variant-numeric:tabular-nums}
 /* las categorías: la etiqueta arriba, como en los campos, y las cuatro opciones en fila */
 :root[data-diseno="b"] #vScout #scTramos{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0!important}
 /* la etiqueta "Categorías" (también .eyebrow en el JS) va arriba, como la de un campo */

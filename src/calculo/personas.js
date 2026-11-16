@@ -174,6 +174,17 @@ export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
 }
 
 /**
+ * De qué fila de `personas` es una cuenta de la persona (revisión 2026-11-16, #3). En un creador fundido las cuentas
+ * vienen de varias plantillas y el id de la persona es el de la base: lo que se guarda de una cuenta (la audiencia
+ * manual, la corrección del usuario) va a la fila de esa cuenta (`persona_id`, que deja el adaptador). Sin él (una red
+ * recién agregada en memoria, un alta), es la persona misma.
+ * @param {{id: string}} p
+ * @param {{persona_id?: string | null} | null | undefined} c
+ * @returns {string}
+ */
+export const personaDeCuenta = (p, c) => (c && c.persona_id) || p.id;
+
+/**
  * Agrupa las plantillas del JSON por persona: junta con fundirPersonas las de un mismo usuario
  * (por normU0 del usuario, o por '#'+id si no tiene), en el orden de la primera aparición. Es la
  * única versión: la usan estado.js para armar `P` y el importador para repartir las filas.

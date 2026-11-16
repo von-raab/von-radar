@@ -272,9 +272,9 @@
   <div class="fseg" id="fSeg" hidden>
     <span class="lbl">Seguidores</span>
     <label class="fcampo"><span>desde</span>
-      <input id="fSegDesde" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Seguidores desde"></label>
+      <input id="fSegDesde" type="number" data-num="cantidad" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Seguidores desde"></label>
     <label class="fcampo"><span>hasta</span>
-      <input id="fSegHasta" type="number" min="0" step="1" inputmode="numeric" placeholder="sin tope" aria-label="Seguidores hasta"></label>
+      <input id="fSegHasta" type="number" data-num="cantidad" min="0" step="1" inputmode="numeric" placeholder="sin tope" aria-label="Seguidores hasta"></label>
     <span class="tsep"></span>
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Nano" aria-pressed="false">Nano</button>
     <button class="tag" type="button" data-accion="segAtajo" data-tramo="Micro" aria-pressed="false">Micro</button>
@@ -429,7 +429,7 @@
       <div class="campo"><label for="cPiezas">Piezas por creador</label>
         <input id="cPiezas" type="number" min="1" max="10" value="1"></div>
       <div class="campo"><label for="cCosto">Costo por creador (CLP)</label>
-        <input id="cCosto" type="number" min="0" step="10000" value="0"></div>
+        <input id="cCosto" type="number" data-num="monto" min="0" step="10000" value="0"></div>
     </div>
     <!-- S36, solo en B (hidden en A; lo muestra b/campanas.css): plataformas, formatos, fechas y keywords.
          Las chips y el campo de keywords los pinta pintarBrief() (vistas/campanas.js) con esB().
@@ -507,9 +507,9 @@
       <!-- S37, solo en B (hidden en A; lo muestra b/campanas.css): canje, género y edad de la audiencia,
            personalidad. Definiciones en docs/PRD-v2-opcion-b.md §5; la lógica en calculo/invitados.js. -->
       <div class="campo s37" hidden><label for="fCanjeMin">Canje mínimo (CLP)</label>
-        <input id="fCanjeMin" type="number" min="0" step="10000" placeholder="Sin mínimo"></div>
+        <input id="fCanjeMin" type="number" data-num="monto" min="0" step="10000" placeholder="Sin mínimo"></div>
       <div class="campo s37" hidden><label for="fCanjeMax">Canje máximo (CLP)</label>
-        <input id="fCanjeMax" type="number" min="0" step="10000" placeholder="Sin máximo"></div>
+        <input id="fCanjeMax" type="number" data-num="monto" min="0" step="10000" placeholder="Sin máximo"></div>
       <div class="campo s37" hidden><label for="fGenero">Género de la audiencia</label>
         <select id="fGenero"><option value="">Cualquiera</option>
           <option value="muj">Mayoría mujeres</option>
@@ -649,9 +649,9 @@
         <option value="">Cualquiera</option><option value="INSTA">Instagram</option>
         <option value="TIK_TOK">TikTok</option></select></label>
       <label><span class="eyebrow">Seguidores mínimos</span>
-        <input id="scMin" type="number" min="0" step="1000" value="5000"></label>
+        <input id="scMin" type="number" data-num="cantidad" min="0" step="1000" value="5000"></label>
       <label><span class="eyebrow">Presupuesto total (CLP)</span>
-        <input id="scPres" type="number" min="0" step="100000" value="3000000"></label>
+        <input id="scPres" type="number" data-num="monto" min="0" step="100000" value="3000000"></label>
       <label><span class="eyebrow">Piezas por creador</span>
         <input id="scPz" type="number" min="1" max="10" value="1"></label>
     </div>

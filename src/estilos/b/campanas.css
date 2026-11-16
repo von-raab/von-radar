@@ -502,7 +502,7 @@
 :root[data-diseno="b"] #vCamp .pegaq .cands{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
 :root[data-diseno="b"] #vCamp .pegaq .cands .tag{min-height:30px;white-space:normal;text-align:left}
 :root[data-diseno="b"] #vCamp .pegaq .pbtn.chico{min-height:30px}
-:root[data-diseno="b"] #vCamp .pegaq.corto b{overflow-wrap:anywhere}
+:root[data-diseno="b"] #vCamp .pegaq:is(.corto,.sinperfil) b{overflow-wrap:anywhere}
 
 /* los filtros nuevos (hidden en A); el buscador va primero y el de mujeres se esconde */
 :root[data-diseno="b"] #vCamp .campo.s37[hidden]{display:flex!important}

@@ -2,7 +2,7 @@
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
 import { normU0, tramoDe, rangoTramo, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
-  erDudosoDe } from './personas.js';
+  erDudosoDe, personaDeCuenta } from './personas.js';
 
 describe('normU0', () => {
   test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
@@ -243,5 +243,23 @@ describe('rangoTramo', () => {
     expect(rangoTramo('Micro')).toEqual({ desde: 10000, hasta: 99999 });
     expect(rangoTramo('Macro')).toEqual({ desde: 100000, hasta: 999999 });
     expect(rangoTramo('Celebrity')).toEqual({ desde: 1000000, hasta: null });
+  });
+});
+
+// Revisión de código 2026-11-16, #3: en un creador fundido (Instagram en la plantilla m1, TikTok en m2, base m2) las
+// cuentas de las dos plantillas quedan en `p.cuentas`, pero el id de la persona es el de la base. Lo que se guarda de una
+// cuenta (la audiencia manual, la corrección del usuario) va a la fila de esa cuenta, no a la de la base.
+describe('personaDeCuenta', () => {
+  const m1 = { id: 'm1', u: 'ana', seg: 150000, cuentas: [{ red: 'INSTA', u: 'ana', seg: 150000, persona_id: 'm1' }] };
+  const m2 = { id: 'm2', u: 'Ana', seg: 900000, cuentas: [{ red: 'TIK_TOK', u: 'ana', seg: 900000, persona_id: 'm2' }] };
+  test('en un fundido, cada cuenta es de su plantilla aunque la persona tenga el id de la base', () => {
+    const [p] = agruparPersonas([m1, m2]);
+    expect(p.id).toBe('m2');
+    expect(personaDeCuenta(p, p.cuentas.find(c => c.red === 'INSTA'))).toBe('m1');
+    expect(personaDeCuenta(p, p.cuentas.find(c => c.red === 'TIK_TOK'))).toBe('m2');
+  });
+  test('una cuenta sin persona_id (recién agregada en memoria, un alta) es de la persona misma', () => {
+    expect(personaDeCuenta({ id: 'man:ana' }, { red: 'INSTA', u: 'ana' })).toBe('man:ana');
+    expect(personaDeCuenta({ id: 'man:ana' }, undefined)).toBe('man:ana');
   });
 });

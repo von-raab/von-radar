@@ -21,6 +21,7 @@ import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } 
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
 import { montarAvisos, avisar, duracionAvisos } from './ui/avisos.js';
+import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
@@ -64,6 +65,7 @@ montarGuardado();
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
+montarCamposNum();     // revisión 2026-11-16 #6: en B, los montos y cantidades se leen con punto de miles
 montarFicha();
 montarDuelo();
 montarAltaEditor();
