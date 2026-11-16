@@ -296,12 +296,17 @@ const ponerEstado = async (c, pid, estado) => {
    y el aviso trae "Deshacer". Una archivada no sale en el Home, las alertas, el calendario, Clientes ni el buscador;
    la lista de Campañas la muestra con el filtro "Archivadas", y desde su vista se desarchiva. Nunca se borra. */
 const enfocar = id => requestAnimationFrame(() => $(id)?.focus({ preventScroll: true }));
+// Las campañas que se están archivando o desarchivando. Un segundo toque mientras se guarda no hace nada: saldría con
+// la misma versión y la base diría "Alguien más editó esta campaña" (la confirmación sigue a la vista hasta repintar).
+const ARCHIVANDO = new Set();
 /** @param {string} id @param {boolean} archivar */
 const ponerArchivada = async (id, archivar) => {
   const c = todasCampanas().find(x => x.id === id); if (!c) return false;
   if (estaArchivada(c) === archivar) return true;
+  if (ARCHIVANDO.has(id)) return false;
+  ARCHIVANDO.add(id);
   const r = await guardando(editarCampana(id, { archivada_en: archivar ? new Date().toISOString() : null }, c.version),
-    'la campaña');
+    'la campaña').finally(() => ARCHIVANDO.delete(id));
   if (!r.ok) { sfx('nada'); return false; }
   cpsCambiar(r.valor);
   sfx(archivar ? 'menos' : 'mas');
