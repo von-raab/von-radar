@@ -5,8 +5,8 @@
 //
 // - En A no se abre ninguna suscripción; al pasar de A a B se abre y al volver a A se cierra.
 // - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve. Salvo que traiga algo que memoria no tiene
-//   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si toca lo que se está
-//   editando, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
+//   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si es la propuesta
+//   abierta y esta pestaña no tiene esa versión, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
 // - Lo ajeno se junta un momento (varios cambios seguidos = un solo repintado y un solo aviso).
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
