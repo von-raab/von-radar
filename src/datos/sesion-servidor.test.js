@@ -16,7 +16,7 @@ const auth = {
 };
 // S76: el cliente desechable con que se verifica la clave actual (sin persistencia).
 const verificador = { signInWithPassword: vi.fn(), signOut: vi.fn() };
-vi.mock('./cliente.js', () => ({ supabase: { auth }, clienteDesechable: () => ({ auth: verificador }) }));
+vi.mock('./cliente.js', () => ({ supabase: { auth }, clienteDesechable: () => ({ auth: verificador }), olvidarSesion: vi.fn() }));
 const sesion = await import('./sesion.js');
 
 const SESION = { access_token: 't', user: { id: 'u-1', email: 'ficticio.equipo@vonraab.com' } };

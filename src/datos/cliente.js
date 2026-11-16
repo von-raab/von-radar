@@ -40,6 +40,12 @@ const quitarLocal = (k) => { try { local().removeItem(k); } catch { /* sin almac
 /** El `storage` de la sesión para supabase-js: localStorage manteniendo, sessionStorage sin mantener. */
 export const almacenSesion = crearAlmacenSesion({ local, pestana, mantener: mantenerDe(leerLocal(CLAVE_MANTENER)) });
 
+/**
+ * Borra la sesión de este navegador sin pasar por Auth, de los dos almacenamientos (S82) y con lo que supabase-js
+ * guarda al lado. Para "Salir" cuando no se puede avisar a Auth (datos/sesion.js, salir).
+ */
+export const olvidarSesion = () => ['', '-user', '-code-verifier'].forEach(s => almacenSesion.removeItem(CLAVE_SESION + s));
+
 /** ¿En este aparato se mantiene la sesión iniciada? (lo último elegido en la casilla; por defecto, sí) */
 export const mantenerSesion = () => almacenSesion.mantener();
 

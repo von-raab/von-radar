@@ -55,8 +55,11 @@
 3. Un admin también puede asignar gente a una importada (sirve para que aparezca en su ficha de Equipo y en sus
    "Tus campañas"); no cambia quién la ve.
 4. Un admin sin `aal2` con "Exigir código" encendido cuenta como `equipo` (S76): ve lo suyo, no lo de todos.
-5. El selector lista a quienes ya entraron alguna vez (tienen `user_id` en `miembros`): a un usuario recién creado
-   que nunca entró no se le puede asignar todavía. Muestra el nombre o, si no tiene, el usuario sin el dominio.
+5. El selector lista a quienes tienen cuenta (`user_id` en `miembros`). **Corregido al integrar (rama
+   `bugs-sesion`):** con el correo de bienvenida de S80, crear un usuario ya le crea la cuenta (la invitación), así que
+   aparece en el selector antes de crear su contraseña ("Nunca entró" en Usuarios) y se le puede asignar desde ya; es
+   lo que se quiere. Solo queda fuera una fila de `miembros` sin cuenta (agregada a mano en la base). Muestra el nombre
+   o, si no tiene, el usuario sin el dominio.
 6. "Tareas pendientes" de la vista Equipo: los pasos con `responsable` van a esa persona; los que no tienen, a todos
    los que están a cargo de esa campaña. Solo campañas activas (ni terminadas ni archivadas).
 7. Una campaña del Radar sin autor (quien la creó fue eliminado) queda solo para admins hasta que asignen a alguien.

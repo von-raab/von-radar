@@ -100,6 +100,10 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
 - **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato. **Antes** (S81): abre **Equipo**, mira
   qué tiene a cargo y, en cada campaña y propuesta que deba seguir alguien, agrégale otro responsable. Lo que esa
   persona creó y queda sin responsables no se pierde, pero lo ven solo los admins hasta que asignen a alguien.
+  Todo lo que creó, editó o marcó (campañas, propuestas, creadores, tareas, enlaces) se queda, sin su nombre: la base
+  borra su firma (migración `firmas_de_cuentas_borradas`; antes de ella, eliminar a quien había creado algo fallaba con
+  "No se pudo eliminar la cuenta"). Quien tenga el Radar abierto en ese momento puede ver avisos "Alguien cambió…" por
+  esas campañas y propuestas, y si alguien estaba editando una de ellas, su próximo guardado le pide recargar.
 - **Alguien perdió el teléfono con su código de verificación:** **Quitar código → Sí, quitar** en su fila (dice **Con
   código**). Se borran sus códigos y se cierran todas sus sesiones (el teléfono perdido queda afuera); entra con su
   clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
@@ -223,7 +227,12 @@ inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase
     clave cada vez que abro el Radar": tiene la casilla desmarcada, o su navegador borra los datos del sitio al
     cerrarse (modo privado, o "borrar cookies al salir").
 - Cada sesión **sin mantener**, sin clics ni teclas por más de **Ajustes → Seguridad → horas sin uso** (12 por
-  defecto, de 1 a 72), se cierra en ese aparato con "Cerramos tu sesión por inactividad".
+  defecto, de 1 a 72), se cierra en ese aparato con "Cerramos tu sesión por inactividad". También si el computador
+  estuvo suspendido más que eso: el primer clic al volver cierra la sesión, no la renueva.
+- **Salir sin internet:** **Salir** borra la sesión de ese navegador aunque no haya red o Supabase no conteste (espera
+  unos segundos como mucho). En ese caso la sesión sigue viva en el servidor hasta que vence o la borra la limpieza de
+  abajo, pero en ese aparato ya no está: nadie entra sin la clave. Para cortarla también en el servidor, **Mi cuenta →
+  Cerrar mis otras sesiones** desde otro aparato, o un admin le cambia la clave.
 - **Limpieza en la base (S82):** cada día a las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()`, que
   borra de Auth las sesiones que nadie usa hace más de 30 días (o más de los días de arriba, si son más de 30), para
   que no se acumulen. Una sesión en uso renueva su token cada hora y nunca cae ahí. Se ve en Supabase →
@@ -485,6 +494,13 @@ políticas "miembros leen / editan" de antes (están en las migraciones de S16, 
 después del push, en el SQL Editor: `select count(*) from public.responsables;` (una fila por campaña o propuesta con
 autor) y `select tablename, policyname from pg_policies where tablename in ('campanas','propuestas') order by 1, 2;`.
 En **Database → Publications**, `supabase_realtime` tiene que incluir `responsables` (la migración la agrega).
+
+**Eliminar a quien firmó cosas (rama `bugs-sesion`):** la migración `firmas_de_cuentas_borradas` solo cambia dos
+triggers de la base (`private.firmar_cambio`, `private.firmar_paso_hecho`) y agrega `private.cuenta_borrada`; no toca
+datos salvo las firmas que hubieran quedado apuntando a una cuenta ya borrada (las deja en null). No depende del
+frontend: se aplica antes del merge, como siempre, y desde ese momento **Usuarios → Eliminar** funciona para quien creó
+campañas, dio de alta creadores o marcó tareas. Comprobación después del push, en el SQL Editor (tiene que dar 0):
+`select count(*) from public.campanas c where c.created_by is not null and not exists (select 1 from auth.users u where u.id = c.created_by);`.
 
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes

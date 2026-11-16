@@ -8,7 +8,7 @@
 //
 // El rol se lee de `miembros` (nunca de user_metadata, que el propio usuario puede cambiar). La UI lo
 // usa solo para ocultar lo que el rol no permite; la seguridad de verdad la pone la RLS de la base.
-import { supabase, clienteDesechable } from './cliente.js';
+import { supabase, clienteDesechable, olvidarSesion } from './cliente.js';
 import { emailDeUsuario } from '../calculo/usuario.js';
 import { opcionesCaptcha } from '../calculo/captcha.js';
 
@@ -144,9 +144,36 @@ export const alSalir = f => supabase.auth.onAuthStateChange(evento => {
   if (evento === 'SIGNED_OUT') f();
 });
 
-/** Cierra la sesión de este navegador (y la invalida en el servidor). */
+// Cuánto se espera a Auth al salir. Con red, cerrar la sesión tarda menos de un segundo.
+const TOPE_SALIR_MS = 3000;
+const conTope = (promesa, ms) => Promise.race([promesa, new Promise(listo => setTimeout(() => listo({ error: 'tope' }), ms))]);
+const sinRed = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/**
+ * Antes de salir: manda lo pendiente (la actividad de S20, los errores de S48) mientras todavía hay sesión, y espera
+ * a que termine. Sin red no se intenta (con el token vencido, cada envío pasaría por unos 25 s de reintentos de la
+ * renovación); si el navegador cree que hay red pero no llega nada, se espera unos segundos como mucho. Si algo falla,
+ * se sale igual. @param {Array<() => Promise<unknown>>} tareas
+ */
+export const mandarPendiente = async (tareas) => {
+  if (sinRed()) return;
+  await conTope(Promise.all(tareas.map(t => Promise.resolve().then(t).catch(() => null))), TOPE_SALIR_MS);
+};
+
+/**
+ * Cierra la sesión de este navegador (y la invalida en el servidor). Si no se puede avisar a Auth, la borra igual de
+ * este navegador: sin red y con el token vencido (el computador estuvo suspendido), supabase-js intenta renovarlo
+ * unos 25 s y devuelve el error sin borrar nada, y la próxima persona que abriera el Radar en este aparato entraría
+ * sola con esta cuenta. Sin red no se espera; si el navegador cree que hay pero Auth no contesta, unos segundos.
+ */
 export const salir = async () => {
-  await supabase.auth.signOut({ scope: 'local' });
+  if (!sinRed()) {
+    const r = await conTope(supabase.auth.signOut({ scope: 'local' }).catch(error => ({ error })), TOPE_SALIR_MS);
+    if (!r?.error) return;
+  }
+  olvidarSesion();
+  // Ya sin sesión guardada, signOut no va a la red: solo avisa SIGNED_OUT (a esta pestaña y a las otras).
+  await conTope(supabase.auth.signOut({ scope: 'local' }).catch(() => null), TOPE_SALIR_MS);
 };
 
 /**
