@@ -17,9 +17,18 @@
 //   Hasta que la sesión es aal2 no se carga nada. Y el cierre por inactividad (src/inactividad.js): una sesión sin
 //   uso por más de las horas de config_equipo se cierra con "Cerramos tu sesión por inactividad".
 //
+// - S82: la casilla "Mantener mi sesión iniciada en este equipo" (#accMantener, marcada por defecto; el aparato la
+//   recuerda). Marcada, la sesión queda guardada en el navegador, no se cierra por inactividad y dura los días de
+//   config_equipo.sesion_dias (30) desde que se entró: después se cierra con "Pasaron 30 días: vuelve a entrar.".
+//   Sin marcar, vive solo en la pestaña (lo decide datos/cliente.js), se cierra por inactividad y no deja copia
+//   local (S45).
+//
 // No usa ui/ ni estado.js a propósito: lo que se importa acá queda en el archivo de entrada, separado del
 // Radar (ver "Puente de pruebas" en CLAUDE.md).
-import { configurado } from './datos/cliente.js';
+import {
+  configurado, mantenerSesion, elegirMantener, inicioGuardado, anotarInicio, olvidarInicio, anotarSesionVencida,
+  tomarAvisoVencida,
+} from './datos/cliente.js';
 import { sesionActual, entrar, alSalir, salir, miMembresia } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
@@ -35,6 +44,7 @@ import { leerSeguridad } from './datos/seguridad.js';
 import { pasoDeCodigo } from './calculo/codigo.js';
 import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
 import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
+import { inicioSesion, vencioSesion, avisoVencida } from './calculo/sesion.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
@@ -219,6 +229,27 @@ el('accActivar').addEventListener('submit', async e => {
 /* ---------- S76: cierre por inactividad ---------- */
 const cerrarPorInactividad = () => { anotarCierrePorInactividad(); salirYRecargar(); };
 
+/* ---------- S82: una sesión mantenida dura los días del equipo ---------- */
+const REVISAR_VENCIDA_MS = 10 * 60_000;
+let relojVencida = null;
+// Anota desde cuándo corre (al entrar con la clave, o lo que ya había) y la cierra si pasó sus días; con el Radar
+// abierto se vuelve a mirar cada 10 minutos. false si ya venció.
+const vigilarVencimiento = (sesion, dias, recienEntrado) => {
+  const inicio = inicioSesion({ recienEntrado, marca: inicioGuardado(), token: sesion.access_token, ahora: Date.now() });
+  anotarInicio(inicio);
+  const revisar = () => {
+    if (!vencioSesion(inicio, Date.now(), dias)) return false;
+    clearInterval(relojVencida);
+    anotarSesionVencida(dias);
+    salirYRecargar();
+    return true;
+  };
+  if (revisar()) return false;
+  clearInterval(relojVencida);
+  relojVencida = setInterval(revisar, REVISAR_VENCIDA_MS);
+  return true;
+};
+
 const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   mostrar('accCarga');
   el('accCarga').dataset.estado = 'cargando';
@@ -226,7 +257,10 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   progreso(0.02, 'Revisando tu acceso', sesion.user?.email || '');
 
   // La copia se lee mientras se revisa el acceso, pero se usa solo si hay membresía.
-  const conCopia = disenoGuardado() === 'b';
+  // S82: sin mantener la sesión (un computador compartido) no queda copia de los datos en el aparato.
+  const mantener = mantenerSesion();
+  const conCopia = disenoGuardado() === 'b' && mantener;
+  if (!mantener) borrarCopia();
   const userId = sesion.user.id;
   const copiaP = conCopia ? leerCopia() : Promise.resolve(null);
   let miembro;
@@ -244,10 +278,16 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   try { [seguridad, codigo] = await Promise.all([leerSeguridad(), estadoCodigo()]); } catch {
     return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
   }
-  // S76: una sesión que quedó sin uso más de las horas del equipo se cierra acá (pestaña cerrada y vuelta a abrir).
-  const vigia = vigiaInactividad({ horas: seguridad.horas, alVencer: cerrarPorInactividad });
-  if (recienEntrado) vigia.marcarAhora();
-  if (!vigia.arrancar()) return;
+  if (mantener) {
+    // S82: manteniendo la sesión no hay cierre por inactividad; sí un máximo de días desde que se entró.
+    if (!vigilarVencimiento(sesion, seguridad.dias, recienEntrado)) return;
+  } else {
+    olvidarInicio();
+    // S76: una sesión que quedó sin uso más de las horas del equipo se cierra acá (pestaña cerrada y vuelta a abrir).
+    const vigia = vigiaInactividad({ horas: seguridad.horas, alVencer: cerrarPorInactividad });
+    if (recienEntrado) vigia.marcarAhora();
+    if (!vigia.arrancar()) return;
+  }
   // S76: el código de verificación, antes de cargar nada.
   const paso = pasoDeCodigo({ rol: miembro.rol, exigir: seguridad.exigir, actual: codigo.actual, siguiente: codigo.siguiente });
   if (paso !== 'listo') return pedirCodigo(paso);
@@ -291,6 +331,7 @@ el('accEntrar').addEventListener('submit', async e => {
   if (!email.trim() || !clave) return aviso('accEntrarMsg', 'Escribe tu usuario y tu contraseña.');
   const { token, falta } = verificacion();
   if (falta) return aviso('accEntrarMsg', falta);
+  elegirMantener(el('accMantener').checked);   // S82: antes de entrar, para que la sesión quede donde corresponde
   const r = await ocupado(el('accEntrarBtn'), () => (token ? entrar(email, clave, token) : entrar(email, clave)));
   if (token) captcha?.reiniciar();   // el token es de un solo uso
   if (!r.ok) return aviso('accEntrarMsg', r.mensaje);
@@ -307,6 +348,7 @@ el('accReintentar').addEventListener('click', async () => {
 // Antes de salir se manda la actividad pendiente (S20): después ya no hay sesión con que registrarla.
 const salirYRecargar = async () => {
   dejarDeEscuchar();   // S47: sin cambios en vivo después de salir
+  olvidarInicio();     // S82: la próxima sesión cuenta sus días desde que se entre
   try { await prepararSalida(); await vaciarErrores(); await borrarCopia(); await salir(); } finally { location.reload(); }
 };
 el('accSalirSinAcceso').addEventListener('click', salirYRecargar);
@@ -318,6 +360,7 @@ el('accSalirActivar').addEventListener('click', salirYRecargar);
 /* ---------- arranque ---------- */
 (async () => {
   if (!configurado) return mostrar('accConfig');
+  el('accMantener').checked = mantenerSesion();   // S82: como se dejó la última vez en este aparato
   // Si la sesión se cierra en otra pestaña, esta tampoco se queda con los datos.
   // S45: la copia local tampoco (sesión vencida o cerrada en otra pestaña).
   alSalir(() => { dejarDeEscuchar(); borrarCopia().finally(() => { if (radarAbierto) location.reload(); }); });
@@ -327,6 +370,8 @@ el('accSalirActivar').addEventListener('click', salirYRecargar);
     descartarCopia();   // S45: la sesión venció: la copia no sirve
     mostrar('accEntrar');
     if (tomarAvisoInactividad()) aviso('accEntrarMsg', AVISO_INACTIVIDAD, 'info');   // S76
+    const vencida = tomarAvisoVencida();                                              // S82
+    if (vencida) aviso('accEntrarMsg', avisoVencida(vencida), 'info');
     return;
   }
   await abrirConSesion(s);

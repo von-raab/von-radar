@@ -520,7 +520,9 @@ const EXP_VERSION = 1;
 // Lo único que no viaja: las preferencias de este aparato. El tema, el sonido y la entrada son de
 // quien está sentado acá, no del trabajo, y cada navegador las vuelve a elegir.
 // S76: la marca de inactividad y el aviso de cierre (src/inactividad.js) también son del aparato: no se exportan.
-const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_modo', 'radar_ultima_actividad', 'radar_cierre_inactividad'];
+// S82: la casilla "Mantener mi sesión iniciada", desde cuándo corre esa sesión y su aviso de cierre (datos/cliente.js), también.
+const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_modo', 'radar_ultima_actividad', 'radar_cierre_inactividad',
+  'radar_mantener_sesion', 'radar_sesion_desde', 'radar_cierre_vencida'];
 
 // Las claves de trabajo que hay guardadas ahora mismo. La regla es el prefijo y no una lista
 // escrita a mano: así entran solas las dinámicas (radar_aud_<id>|<red>) y las que se agreguen
