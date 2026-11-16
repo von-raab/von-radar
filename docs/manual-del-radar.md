@@ -344,8 +344,9 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 - **Responsables:** las personas que tienen la campaña a cargo; quien la creó va primero ("la creó"). Solo ellas y
   los admins ven y editan la campaña, sus creadores, publicaciones, tareas, enlaces y respuestas. Quien la creó (o un
   admin) suma a alguien con **Agregar a alguien…** y lo saca con la **×** junto a su nombre (hay **Deshacer**); el
-  resto solo ve la lista. A quien agregas le llega "Te asignaron a «…»" y la campaña le aparece en **Tus campañas**
-  del Home con la marca **Te asignaron**. En una campaña que viene de Lefty dice "la ve todo el equipo": ahí solo un
+  resto solo ve la lista. En **Agregar a alguien…** está todo el equipo, también quien todavía no crea su contraseña:
+  se le puede asignar antes de que entre. A quien agregas le llega "Te asignaron a «…»" y la campaña le aparece en
+  **Tus campañas** del Home con la marca **Te asignaron**. En una campaña que viene de Lefty dice "la ve todo el equipo": ahí solo un
   admin asigna, y sirve para que aparezca entre las campañas de esa persona.
 - **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
   significa "sin medir".
@@ -526,7 +527,8 @@ responsable.
 1. **Crear:** escribe el **Usuario** (por ejemplo `nombre.apellido`; el dominio de la agencia se agrega solo: es su
    correo), el **Nombre** (opcional) y el **Rol** (**Equipo** o **Admin**). Aprieta **Crear y enviar correo**. A la
    persona le llega un correo con un enlace para crear su contraseña (dura 24 horas); hasta que lo use, su fila dice
-   **Nunca entró**. No hay que escribirle ni pasarle ninguna clave.
+   **Nunca entró**. No hay que escribirle ni pasarle ninguna clave. Desde ya se le puede dejar a cargo de campañas y
+   propuestas (**Responsables**): las ve apenas entre.
    - **Sin correo:** si el Radar avisa que no pudo enviar el correo (o la persona no lo recibe), marca **Sin correo:
      definir una clave ahora**, escribe una **Clave** de 6 o más caracteres y aprieta **Crear usuario**. Pásale la
      clave por un canal privado.
