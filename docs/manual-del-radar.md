@@ -180,6 +180,7 @@ manual también está directo en tu menú: **Manual del Radar**.
 | Ctrl K (⌘ K) | Buscar en todo el Radar |
 | / | Ir al buscador de Creadores |
 | Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
+| Ctrl Z (⌘ Z) | Deshacer lo último, mientras se ve su aviso (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
 | Esc | Cerrar lo que esté abierto |
 
@@ -486,7 +487,9 @@ quien la creó (o a un admin) que te agregue en **Responsables**.
 **Deshacer:** después de algunas acciones sale un aviso abajo con **Deshacer** por unos segundos: sacar a alguien de
 una propuesta o campaña, cambiar el estado de un creador, registrar publicaciones, borrar un filtro guardado, quitar
 una etiqueta de personalidad, cambiar el rol de un usuario, quitar a un responsable, y archivar o desarchivar una campaña. Crear o editar una
-campaña no se deshace así: se vuelve a editar.
+campaña no se deshace así: se vuelve a editar. Con el teclado no hace falta llegar al aviso: **Ctrl Z** (en Mac,
+**⌘ Z**), fuera de un campo de texto, deshace lo último mientras se ve su aviso. Después de deshacer, el cursor vuelve
+a donde estabas.
 
 **"Hay cambios nuevos de otra persona":** el Radar se actualiza solo cuando alguien del equipo cambia algo. Si ese
 cambio toca lo que tú estás editando en ese momento, en vez de pisarte sale este aviso con **Actualizar**: termina lo

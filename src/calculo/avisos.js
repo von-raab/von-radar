@@ -138,3 +138,27 @@ export const reinsertar = (lista, id, pos) => {
   l.splice(Math.min(Math.max(0, pos), l.length), 0, id);
   return l;
 };
+
+/**
+ * Bug #24: cómo volver a encontrar el elemento desde donde se hizo la acción, después de "Deshacer" (si la vista se
+ * repintó, es otro nodo con el mismo id o los mismos data-*: la fila que volvió, la casilla del mismo creador). El
+ * selector con la etiqueta y el id, o la etiqueta y todos sus data-*; null si no tiene ni uno ni otro.
+ * @param {{etiqueta: string, id?: string, datos?: Record<string, string | undefined>} | null} huella
+ * @returns {string | null}
+ */
+export const selectorDeHuella = huella => {
+  if (!huella?.etiqueta) return null;
+  const valor = v => `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  const etiqueta = huella.etiqueta.toLowerCase();
+  if (huella.id) return `${etiqueta}[id=${valor(huella.id)}]`;
+  const datos = Object.entries(huella.datos || {}).filter(([, v]) => v != null);
+  if (!datos.length) return null;
+  const guiones = k => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+  return etiqueta + datos.map(([k, v]) => `[data-${guiones(k)}=${valor(v)}]`).join('');
+};
+
+/**
+ * Bug #24: el aviso que deshace Ctrl/⌘ Z: el más nuevo de los que traen "Deshacer"; null si no hay.
+ * @param {Aviso[]} avisos @returns {Aviso | null}
+ */
+export const ultimoConDeshacer = avisos => [...avisos].reverse().find(a => a.deshacer) || null;
