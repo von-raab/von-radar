@@ -75,10 +75,10 @@ export const esAjeno = (cambio, yo, filas) => {
 };
 
 /** La fila con solo esas columnas (las que lee la carga), o una copia entera sin columnas. */
-const proyectar = (fila, columnas) => (columnas
+const soloColumnas = (fila, columnas) => (columnas
   ? Object.fromEntries(columnas.filter(c => c in fila).map(c => [c, fila[c]])) : { ...fila });
 /** Un valor como texto, con las llaves de los objetos ordenadas (un jsonb puede llegar con otro orden). */
-const comoTexto = v => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+const textoEstable = v => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x));
 
 /**
@@ -96,8 +96,8 @@ export const traeAlgoNuevo = (cambio, filas, columnas) => {
   const actual = (filas || []).find(f => claveDe(cambio.tabla, f) === k);
   if (!actual) return true;
   if (cambio.nueva.version != null && actual.version != null) return Number(cambio.nueva.version) > Number(actual.version);
-  const fila = proyectar(cambio.nueva, columnas);
-  return Object.keys(fila).some(c => comoTexto(fila[c]) !== comoTexto(actual[c]));
+  const fila = soloColumnas(cambio.nueva, columnas);
+  return Object.keys(fila).some(c => textoEstable(fila[c]) !== textoEstable(actual[c]));
 };
 
 /**
@@ -113,7 +113,7 @@ export const aplicarCambio = (lista, cambio, columnas, { noRetroceder = false } 
   const base = Array.isArray(lista) ? lista : [];
   const k = claveDe(cambio.tabla, filaDe(cambio));
   if (cambio.tipo === 'DELETE') return base.filter(f => claveDe(cambio.tabla, f) !== k);
-  const fila = proyectar(cambio.nueva, columnas);
+  const fila = soloColumnas(cambio.nueva, columnas);
   const i = base.findIndex(f => claveDe(cambio.tabla, f) === k);
   if (i < 0) return [...base, fila];
   if (noRetroceder && fila.version != null && base[i].version != null && Number(base[i].version) > Number(fila.version))
@@ -151,7 +151,7 @@ export const fundirFilas = (lista, nuevas, claves = ['id'], { noRetroceder = fal
  * @param {any[] | undefined} a @param {any[] | undefined} b
  * @returns {boolean}
  */
-export const mismasFilas = (a, b) => Array.isArray(a) && Array.isArray(b) && comoTexto(a) === comoTexto(b);
+export const mismasFilas = (a, b) => Array.isArray(a) && Array.isArray(b) && textoEstable(a) === textoEstable(b);
 
 /** El id de la campaña a la que toca el cambio, o null. @param {Cambio} c @returns {string | null} */
 export const campanaDe = c => {

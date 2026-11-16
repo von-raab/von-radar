@@ -31,13 +31,13 @@ const sacarNodo = id => {
 /* ---------- bug #24: a dónde vuelve el foco ----------
    La huella de un elemento: él mismo, cómo reconocer al que lo reemplace si la vista se repinta (su id o sus data-*)
    y los ids de los contenedores donde estaba (de más cerca a más lejos), tomados cuando todavía estaba en la página.
-   `ultimo` es la del último elemento fuera de los avisos que tuvo el foco: cuando se avisa, la acción ya pudo
+   `focoAnterior` es la del último elemento fuera de los avisos que tuvo el foco: cuando se avisa, la acción ya pudo
    repintar el botón que la hizo y dejar el foco en el body. */
 const ENFOCABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), '
   + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 /** @typedef {{el: Element, selector: string | null, contenedores: string[]}} Huella */
 /** @type {Huella | null} */
-let ultimo = null;
+let focoAnterior = null;
 /** Lo que tenía el foco al avisar, por aviso. @type {Map<number, Huella | null>} */
 const ORIGEN = new Map();
 /** @param {Element} el @returns {Huella} */
@@ -50,19 +50,19 @@ const huellaDe = el => {
 const sinFoco = () => !document.activeElement || document.activeElement === document.body;
 const enAviso = () => !!caja && caja.contains(document.activeElement);
 /** @param {Element | null} el */
-const enfocar = el => {
+const ponerFoco = el => {
   if (!(el instanceof HTMLElement) || !el.isConnected || !el.getClientRects().length) return false;
   el.focus({ preventScroll: true });
   return document.activeElement === el;
 };
 /** @param {Huella | null | undefined} h */
 const volverAlOrigen = h => {
-  if (!h || enfocar(h.el)) return;
-  if (h.selector) { try { if (enfocar(document.querySelector(h.selector))) return; } catch { /* sigue con los contenedores */ } }
+  if (!h || ponerFoco(h.el)) return;
+  if (h.selector) { try { if (ponerFoco(document.querySelector(h.selector))) return; } catch { /* sigue con los contenedores */ } }
   for (const id of h.contenedores) {
     const c = document.getElementById(id); if (!c) continue;
-    if (c.matches(ENFOCABLE) && enfocar(c)) return;
-    for (const f of c.querySelectorAll(ENFOCABLE)) if (enfocar(f)) return;
+    if (c.matches(ENFOCABLE) && ponerFoco(c)) return;
+    for (const f of c.querySelectorAll(ENFOCABLE)) if (ponerFoco(f)) return;
   }
 };
 
@@ -136,7 +136,7 @@ export const avisar = (texto, { deshacer = null, accion = null, clave = null, fi
   const a = cola.agregar({ texto, deshacer, accion, clave, fijo, ...(duracion ? { duracion } : {}) }, ahora());
   if (alCerrar) CERRAR.set(a.id, alCerrar);
   const foco = document.activeElement;
-  ORIGEN.set(a.id, foco && foco !== document.body && !c.contains(foco) ? huellaDe(foco) : ultimo);
+  ORIGEN.set(a.id, foco && foco !== document.body && !c.contains(foco) ? huellaDe(foco) : focoAnterior);
   // la cola ya sacó al más viejo si había de más
   const vivos = new Set(cola.lista().map(x => String(x.id)));
   c.querySelectorAll('[data-aviso]').forEach(el => { if (!vivos.has(/** @type {HTMLElement} */ (el).dataset.aviso || '')) el.remove(); });
@@ -144,7 +144,7 @@ export const avisar = (texto, { deshacer = null, accion = null, clave = null, fi
   c.insertAdjacentHTML('beforeend', `<div class="aviso-b" data-aviso="${a.id}"${clave ? ` data-aviso-clave="${esc(clave)}"` : ''}>
     <span class="aviso-txt">${esc(texto)}</span>
     ${deshacer ? `<button type="button" class="aviso-deshacer" data-aviso-btn="deshacer" aria-keyshortcuts="Control+Z Meta+Z"
-      title="También con ${esMac() ? '⌘' : 'Ctrl'} Z">Deshacer</button>` : ''}
+      title="También con ${esMacAvisos() ? '⌘' : 'Ctrl'} Z">Deshacer</button>` : ''}
     ${accion ? `<button type="button" class="aviso-accion" data-aviso-btn="accion">${esc(accion.texto)}</button>` : ''}
     <button type="button" class="aviso-x" data-aviso-btn="cerrar" aria-label="Cerrar aviso">×</button></div>`);
   programar();
@@ -169,21 +169,21 @@ export const vaciarAvisos = () => {
 /** Cambia lo que dura cada aviso (solo los E2E, por el puente). @param {number} ms */
 export const duracionAvisos = ms => { DUR = ms; vaciarAvisos(); };
 
-const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-const editable = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
+const esMacAvisos = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+const enCampoDeTexto = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
 
 /** main.js lo llama al arrancar: al pasar a A no queda ningún aviso de B. */
 export const montarAvisos = () => {
   document.addEventListener('radar:diseno', () => { if (!esB()) vaciarAvisos(); });
   // bug #24: dónde estaba el foco antes de la acción (fuera de los avisos)
   document.addEventListener('focusin', e => {
-    if (e.target instanceof Element && e.target !== document.body && !caja?.contains(e.target)) ultimo = huellaDe(e.target);
+    if (e.target instanceof Element && e.target !== document.body && !caja?.contains(e.target)) focoAnterior = huellaDe(e.target);
   });
   // bug #24: Ctrl/⌘ Z deshace lo último que se puede deshacer. En un campo de texto es el deshacer del campo, y con
   // un diálogo abierto (la paleta, la ayuda) no hace nada.
   document.addEventListener('keydown', e => {
     if (!esB() || e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-    if (editable(e.target) || document.querySelector('dialog[open]')) return;
+    if (enCampoDeTexto(e.target) || document.querySelector('dialog[open]')) return;
     const a = ultimoConDeshacer(cola.lista()); if (!a) return;
     e.preventDefault();
     usar(a.id, 'deshacer', true);
