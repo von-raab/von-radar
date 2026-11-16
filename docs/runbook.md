@@ -443,7 +443,7 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 
 | Lo que ve | Causa | Qué hacer |
 |---|---|---|
-| "Este enlace venció" | Pasaron sus días (30 en listas y reportes; el fin de la campaña en formularios) | Crea uno nuevo y mándalo |
+| "Este enlace venció" | Pasaron sus días (en listas y reportes, los que se eligieron en **Vence en** al crearlo: 14 si no se cambió, de 7 a 90, más lo que haya sumado **Renovar**; en formularios, el fin de la campaña o, sin fecha de fin, 30 días) | Crea uno nuevo y mándalo (**Renovar** solo aparece mientras el enlace sirve) |
 | "Enlace no válido" … "se desactivó" | Alguien lo revocó | Si corresponde, crea uno nuevo |
 | "Enlace no válido" … "Revisa que lo hayas copiado completo" | El link llegó cortado (pasa en algunos correos y chats) | Mándalo de nuevo, como texto plano |
 | "Este enlace ya se usó" | El formulario ya recibió sus 3 envíos | Revisa la respuesta en la campaña; si hace falta, crea otro |

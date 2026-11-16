@@ -294,7 +294,8 @@ tarifas. Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario
 en vivo (o con **Actualizar**). Cuando confirma, dice "El cliente confirmó la selección" y la propuesta queda
 **Aprobada por el cliente**.
 
-**Cuánto dura y cómo cortarlo:** el enlace vence a los 30 días. Para cortarlo antes, ver capítulo 10. Si la
+**Cuánto dura y cómo cortarlo:** el enlace vence a los días que marcaste en **Vence en** (14 si no lo cambiaste; se
+puede **Renovar** antes de que venza). Para cortarlo antes, ver capítulo 10. Si la
 propuesta queda **Descartada**, su enlace deja de mostrar la selección: el cliente ve "Esta selección ya no está
 disponible" y ya no puede responder ni confirmar.
 
