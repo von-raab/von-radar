@@ -50,20 +50,31 @@ export const piezasDeCampana = cid => (PZ.get(cid)?.estado === 'ok' ? PZ.get(cid
  * Deja en memoria las piezas de la campaña tal como están en la base: en `p.top_posts` de cada creador (de ahí salen
  * las cifras de la lista de Campañas, de la vista y del panel de Clientes: cifrasDeCampana) y en las filas crudas de
  * la carga (S47: si el estado se rearma desde ellas, las piezas siguen ahí). Así nada pide recargar.
- * @param {string} cid
+ * Una pieza que el importador trajo sin campaña y que se le asignó (S61) ya estaba en memoria con `campana_id` null:
+ * sale de ahí (en las filas, por id; en `top_posts`, por el link, único por creador en la base) para no quedar doble.
+ * `sueltas`: las que "Deshacer" devolvió a sin campaña, que vuelven a memoria así.
+ * @param {string} cid @param {any[]} [sueltas]
  */
-const sincronizar = cid => {
+const sincronizar = (cid, sueltas = []) => {
   if (PZ.get(cid)?.estado !== 'ok') return;
-  const filas = PZ.get(cid).filas;
+  const filas = [...PZ.get(cid).filas, ...sueltas];
+  const ids = new Set(filas.map(f => f.id));
   const crudas = filasActuales();
-  if (crudas?.piezas) crudas.piezas = [...crudas.piezas.filter(f => f.campana_id !== cid), ...filas];
+  if (crudas?.piezas) crudas.piezas = [...crudas.piezas.filter(f => f.campana_id !== cid && !ids.has(f.id)), ...filas];
+  const personaDeFila = f => PID.get(f.persona_id) || P.find(x => Array.isArray(x.ids) && x.ids.includes(f.persona_id));
+  const links = new Map();   // persona → los links que vuelven abajo
+  for (const f of filas) {
+    const p = personaDeFila(f);
+    if (p) links.set(p, (links.get(p) || new Set()).add(f.link));
+  }
   for (const p of P) {
-    if (!p.top_posts?.some(t => t.cid === cid)) continue;
-    p.top_posts = p.top_posts.filter(t => t.cid !== cid);   // vuelven abajo, como están en la base
+    const suyos = links.get(p);
+    if (!p.top_posts?.some(t => t.cid === cid || suyos?.has(t.link))) continue;
+    p.top_posts = p.top_posts.filter(t => t.cid !== cid && !suyos?.has(t.link));   // vuelven abajo, como están en la base
     if (!p.top_posts.length) delete p.top_posts;
   }
   for (const f of filas) {
-    const p = PID.get(f.persona_id) || P.find(x => Array.isArray(x.ids) && x.ids.includes(f.persona_id));
+    const p = personaDeFila(f);
     if (p) (p.top_posts ||= []).push(piezaDe(f));
   }
 };
@@ -259,7 +270,9 @@ const guardarPegado = async () => {
     const ids = new Set(nuevas.map(f => f.id));
     const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
     for (const [pid, antes] of cambiados) await CTX.volverEstado(pid, antes);
-    sincronizar(c.id);
+    // las asignadas vuelven a memoria sin campaña y con el extra que tenían, como quedaron en la base
+    const extraDe = new Map(previas.map(x => [x.id, x.extra]));
+    sincronizar(c.id, asignadas.map(f => ({ ...f, campana_id: null, extra: extraDe.get(f.id) ?? f.extra })));
     if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
     return true;
   } : null });
