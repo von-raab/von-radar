@@ -115,3 +115,14 @@ importa el JSON. Mientras tanto, S74 documenta la importación por terminal paso
 
 Ya estaban: `Permissions-Policy` (S22a). La política de claves sigue siendo la del usuario. Se trabajan con GitHub
 Actions en pausa (cuota del mes agotada): los PR esperan la CI hasta que vuelva.
+
+## 7. Roles, correo de bienvenida y responsables (pedido el 2026-11-16)
+
+| Slice | Qué |
+|---|---|
+| S79 | Estadística, Reportes y Más solo para admin; contraseña, Mi cuenta y ayuda visibles para todos |
+| S80 | Al crear un usuario le llega un correo HTML para crear su contraseña (Resend + página `/crear-clave`). Reemplaza la decisión P2 (§2): los buzones `@vonraab.com` ahora son reales |
+| S81 | Responsables de campañas y propuestas: el admin ve todo; el equipo, lo suyo o donde está asignado (RLS) |
+
+Se construyen sobre la rama `integracion-v4` (main + #95 #93 #94 #92), porque GitHub Actions sigue en pausa y esos PR
+no han podido entrar. Orden de merge cuando vuelva: #95, #93, #94, #92, S79, S80, S81.
