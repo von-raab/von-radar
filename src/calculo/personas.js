@@ -57,6 +57,18 @@ export const rangoTramo = t => t === 'Celebrity' ? {desde: 1e6, hasta: null}
   : t === 'Macro' ? {desde: 1e5, hasta: 1e6 - 1}
   : t === 'Micro' ? {desde: 1e4, hasta: 1e5 - 1}
   : {desde: 0, hasta: 1e4 - 1};
+/**
+ * El rango de seguidores que cubre unos tramos, del menor al mayor (con salteados, también los del medio), o null si
+ * no viene ninguno conocido. En B la categoría de Creadores es solo el rango (2026-11-17): un tramo que llega de otro
+ * lado (un filtro guardado de antes, el inventario de Estadística) se vuelve esto.
+ * @param {Iterable<string>} tramos
+ * @returns {{desde: number, hasta: number|null} | null}
+ */
+export const rangoDeTramos = tramos => {
+  const hay = new Set(tramos);
+  const t = TRAMO_ORDEN.filter(k => hay.has(k));
+  return t.length ? {desde: rangoTramo(t[0]).desde, hasta: rangoTramo(t[t.length - 1]).hasta} : null;
+};
 
 /* Una persona, una plantilla.
    Lefty entrega un MetaId distinto por red, así que alguien con Instagram y TikTok

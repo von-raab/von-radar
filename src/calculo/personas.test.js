@@ -1,7 +1,7 @@
 // Personas: tramos y la fusión de plantillas de una misma persona. Las personas de acá son
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
-import { normU0, tramoDe, rangoTramo, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
+import { normU0, tramoDe, rangoTramo, rangoDeTramos, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
   erDudosoDe, personaDeCuenta } from './personas.js';
 
 describe('normU0', () => {
@@ -243,6 +243,25 @@ describe('rangoTramo', () => {
     expect(rangoTramo('Micro')).toEqual({ desde: 10000, hasta: 99999 });
     expect(rangoTramo('Macro')).toEqual({ desde: 100000, hasta: 999999 });
     expect(rangoTramo('Celebrity')).toEqual({ desde: 1000000, hasta: null });
+  });
+});
+
+// 2026-11-17: en B la categoría de Creadores es solo el rango de seguidores (los atajos Nano, Micro, Macro y Celebrity).
+// Un tramo que llega de otro lado (un filtro guardado de antes, el inventario de Estadística) se vuelve su rango.
+describe('rangoDeTramos', () => {
+  test('un tramo da su mismo rango', () => {
+    for (const t of TRAMO_ORDEN) expect(rangoDeTramos([t])).toEqual(rangoTramo(t));
+  });
+  test('varios tramos seguidos dan el rango que los cubre, en cualquier orden', () => {
+    expect(rangoDeTramos(['Macro', 'Micro'])).toEqual({ desde: 10000, hasta: 999999 });
+    expect(rangoDeTramos(new Set(['Celebrity', 'Macro']))).toEqual({ desde: 100000, hasta: null });
+  });
+  test('tramos salteados dan el rango de punta a punta (incluye los del medio)', () => {
+    expect(rangoDeTramos(['Nano', 'Macro'])).toEqual({ desde: 0, hasta: 999999 });
+  });
+  test('sin tramos conocidos no hay rango', () => {
+    expect(rangoDeTramos([])).toBeNull();
+    expect(rangoDeTramos(['Giga'])).toBeNull();
   });
 });
 

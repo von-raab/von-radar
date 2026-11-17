@@ -1,7 +1,7 @@
 // Los filtros guardados de Creadores (S42): qué se guarda de F, cómo se vuelve a poner y el nombre. Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { serializarFiltros, leerFiltros, aplicarFiltros, hayFiltros, mismosFiltros, normalizarNombre,
-  validarNombre, resumenFiltros, ordenarGuardados } from './filtros.js';
+  validarNombre, resumenFiltros, ordenarGuardados, categoriaComoRango } from './filtros.js';
 
 // un F como el de estado.js
 const nuevoF = () => ({ q: '', red: new Set(), tramo: new Set(), flag: new Set(), orden: 'seg',
@@ -99,6 +99,27 @@ describe('hayFiltros y mismosFiltros', () => {
     expect(mismosFiltros(F, { red: ['INSTA'] })).toBe(false);
     expect(mismosFiltros(nuevoF(), {})).toBe(true);
     expect(mismosFiltros(nuevoF(), { orden: 'seg' })).toBe(true);
+  });
+});
+
+// 2026-11-17: en B la categoría es el rango de seguidores (los atajos), ya no las etiquetas de tramo. Un filtro guardado
+// con tramos (de cuando B tenía esas etiquetas) se lee como su rango: se aplica igual y se reconoce como el activo.
+describe('categoriaComoRango', () => {
+  test('los tramos guardados pasan a ser el rango que los cubre', () => {
+    expect(categoriaComoRango({ red: ['INSTA'], tramo: ['Micro'] })).toEqual({ q: '', red: ['INSTA'], tramo: [],
+      comuna: '', nicho: '', orden: 'seg', segDesde: 10000, segHasta: 99999 });
+    expect(categoriaComoRango({ tramo: ['Celebrity', 'Macro'] })).toMatchObject({ tramo: [], segDesde: 100000, segHasta: null });
+  });
+  test('si ya había un rango, manda el rango (el que se ve) y el tramo se suelta', () => {
+    expect(categoriaComoRango({ tramo: ['Nano'], segDesde: 50000 })).toMatchObject({ tramo: [], segDesde: 50000, segHasta: null });
+  });
+  test('sin tramos queda como lo lee leerFiltros', () => {
+    expect(categoriaComoRango({ q: 'ana', segHasta: 10 })).toEqual(leerFiltros({ q: 'ana', segHasta: 10 }));
+    expect(categoriaComoRango(null)).toEqual(leerFiltros({}));
+  });
+  test('un filtro de tramo guardado antes se reconoce como el activo con su rango puesto', () => {
+    const F = Object.assign(nuevoF(), { segDesde: 10000, segHasta: 99999 });
+    expect(mismosFiltros(F, categoriaComoRango({ tramo: ['Micro'] }))).toBe(true);
   });
 });
 

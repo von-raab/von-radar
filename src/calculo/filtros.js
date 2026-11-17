@@ -4,6 +4,7 @@
 // Lo guardado es un objeto chico y estable, el que va a `filtros_guardados.filtros`:
 //   {q, red[], tramo[], comuna, nicho, orden, segDesde, segHasta}
 // con solo lo que filtra (sin filtros = {}). Los flags de A no se guardan: B no los muestra.
+import { rangoDeTramos } from './personas.js';
 
 /** Los órdenes del selector de Creadores (`#orden`), con cómo se dicen en el resumen. */
 export const ORDENES = { seg: 'por seguidores', er: 'por engagement', emv: 'por EMV', muj: 'por audiencia femenina',
@@ -91,6 +92,20 @@ export const aplicarFiltros = (F, guardados, op) => {
   F.segDesde = g.segDesde;
   F.segHasta = g.segHasta;
   return F;
+};
+
+/**
+ * Lo guardado con la categoría como rango de seguidores (2026-11-17: en B ya no hay etiquetas de tramo; la categoría son
+ * los atajos del rango). Un filtro guardado con tramos pasa a su rango, salvo que ya trajera un rango: ese manda.
+ * @param {unknown} guardados
+ * @param {Opciones} [op]
+ * @returns {Guardados}
+ */
+export const categoriaComoRango = (guardados, op) => {
+  const g = leerFiltros(guardados, op);
+  if (!g.tramo.length) return g;
+  const r = g.segDesde == null && g.segHasta == null ? rangoDeTramos(g.tramo) : null;
+  return { ...g, tramo: [], ...(r ? { segDesde: r.desde, segHasta: r.hasta } : {}) };
 };
 
 /** Si F tiene algo que valga la pena guardar (el orden solo ya cuenta). @param {Filtros} F */

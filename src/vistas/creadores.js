@@ -12,9 +12,9 @@ import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
 import { leerCampoNum } from '../ui/campos-num.js';
 import { irA } from '../ui/navegacion.js';
-import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo } from '../calculo/personas.js';
+import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo, rangoDeTramos } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
-import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros,
+import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros, categoriaComoRango,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
 import { P, PID, F, erRank, todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -139,11 +139,13 @@ const ETQ = [
   {t:'flag', v:'ficha', l:'Listos para despachar'},
 ];
 // En B (S34) no están las tres etiquetas de flag: el equipo no las usa acá (los mismos filtros siguen en
-// Campañas y Despacho). Las etiquetas se pintan en cada render, pero solo se reescriben si la versión
+// Campañas y Despacho). Desde el 2026-11-17 tampoco las de tramo: la categoría en B es una sola fila, los atajos
+// del rango de seguidores (Nano, Micro, Macro, Celebrity), con los mismos cortes de tramoDe; antes las dos filas
+// filtraban a la vez y se contradecían. Las etiquetas se pintan en cada render, pero solo se reescriben si la versión
 // (A o B) cambió desde la última vez: así el cambio A ↔ B las actualiza y una tecla no las toca.
 const etiquetas = () => {
   const b = esB();
-  const lista = b ? ETQ.filter(e => e.t !== 'flag') : ETQ;
+  const lista = b ? ETQ.filter(e => e.t !== 'flag' && e.t !== 'tramo') : ETQ;
   // sin separador colgando al final
   return lista.filter((e, i) => !(e.sep && (i === lista.length - 1 || lista[i + 1]?.sep)));
 };
@@ -176,6 +178,17 @@ const pintarAtajos = () => document.querySelectorAll('#fSeg [data-tramo]').forEa
   const r = rangoTramo(/** @type {any} */ (b.dataset.tramo));
   b.setAttribute('aria-pressed', String(F.segDesde === r.desde && F.segHasta === r.hasta));
 });
+// En B la categoría es el rango (2026-11-17): un tramo que llegó a F por otro lado (el inventario de Estadística, una
+// etiqueta apretada en A antes de pasar a B) se vuelve su rango, con los campos y el atajo a la vista. Si ya había un
+// rango, manda ese. Nunca queda un tramo filtrando sin su botón.
+const tramoComoRango = () => {
+  if (!esB() || !F.tramo.size) return;
+  const r = F.segDesde == null && F.segHasta == null ? rangoDeTramos(F.tramo) : null;
+  F.tramo.clear();
+  if (r) { F.segDesde = r.desde; F.segHasta = r.hasta; }
+  $('fSegDesde').value = F.segDesde ?? ''; $('fSegHasta').value = F.segHasta ?? '';
+  pintarAtajos();
+};
 // El texto donde busca el buscador se arma UNA vez por persona y queda guardado en p._txt:
 // normalizar las 6.504 en cada tecla costaba más que pintar los resultados. Se borra cuando la
 // plantilla cambia (el editor) y se vuelve a armar en la búsqueda siguiente.
@@ -570,7 +583,9 @@ const fgOpciones = () => {
     comunas: vals('fComuna'), nichos: vals('fNicho') };
 };
 const fgEtiquetas = { red: RED, tramo: TRAMO_LBL };
-const fgActivo = () => (FG.lista || []).find(f => mismosFiltros(F, f.filtros));
+// lo guardado con la categoría como rango: un filtro de antes con tramos se aplica y se reconoce con su rango (2026-11-17)
+const fgFiltros = f => categoriaComoRango(f.filtros);
+const fgActivo = () => (FG.lista || []).find(f => mismosFiltros(F, fgFiltros(f)));
 const fgCampo = (valor, etiqueta) => `<form class="fgform" data-fg-form novalidate>
     <input class="fginput" type="text" maxlength="${NOMBRE_MAX}" value="${esc(valor)}" aria-label="${esc(etiqueta)}"
       placeholder="Por ejemplo: Micro de Providencia" autocomplete="off" ${FG.error ? 'aria-invalid="true"' : ''}>
@@ -587,7 +602,7 @@ const fgFila = f => {
       filtro, no los creadores.</span>
       <button class="pbtn peligro" type="button" data-accion="fg-borrar-si" data-id="${f.id}">Borrar</button>
       <button class="pbtn sec" type="button" data-accion="fg-cancelar">Cancelar</button></li>`;
-  const activo = mismosFiltros(F, f.filtros);
+  const activo = mismosFiltros(F, fgFiltros(f));
   return `<li class="fgfila" data-id="${f.id}">
     <button class="fgaplicar" type="button" data-accion="fg-aplicar" data-id="${f.id}" aria-current="${activo}">
       <b>${esc(f.nombre)}</b><span>${esc(resumenFiltros(f.filtros, fgEtiquetas))}</span></button>
@@ -640,7 +655,7 @@ const fgIdDe = el => Number(el.dataset.id);
 // aplicar uno: F queda como lo guardado y los controles de la barra también; la búsqueda se pinta al tiro
 const fgAplicar = id => {
   const f = FG.lista?.find(x => x.id === id); if (!f) return;
-  aplicarFiltros(F, f.filtros, fgOpciones());
+  aplicarFiltros(F, categoriaComoRango(f.filtros, fgOpciones()));
   q.value = F.q;
   sincronizarTags();
   $('fComuna').value = F.comunaSel; $('fNicho').value = F.nichoSel; $('orden').value = F.orden;
@@ -738,6 +753,7 @@ const montarGuardados = () => {
 
 export const render = () => {
   pintarTags();
+  tramoComoRango();
   let r = filtrar();
   const hay = F.q || F.red.size || F.tramo.size || F.flag.size || F.comunaSel || F.nichoSel
     || F.segDesde != null || F.segHasta != null;
