@@ -6,6 +6,8 @@
 //   * "Quitar" (para quien se agregó por error): confirmación debajo de la fila, sale de la tabla, de las cifras y de la
 //     base; "Deshacer" vuelve a crear la fila tal como estaba (estado, piezas por formato, redes, fecha de creación).
 //   * Con publicaciones en la campaña no se puede quitar: la confirmación dice por qué y ofrece "Cambiar a «No aceptó»".
+//   * El botón Deshacer de la barra nombra cada cosa ("Deshacer: estado de @ana a No aceptó", "quitar a @ana de la
+//     campaña") y marcar una tarea como hecha en la vista de la campaña también se deshace (si nadie la cambió).
 // Todo sintético: campañas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
@@ -61,13 +63,14 @@ test('"No aceptó": sale de Invitados y de las comprometidas, se dice aparte y D
     await expect(fila).toHaveClass(/\brechazo\b/);          // sigue en la tabla, en gris
     await expect(sel).toHaveClass(/\brechazo\b/);
     await expect(page.locator('#vCampana .cvt tbody tr[data-pid]')).toHaveCount(3);
+    await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', /^Deshacer: estado de @.+ a No aceptó · /);
     await enRadar(page, () => guardadosPendientes());
     await expect.poll(async () => (await filasEnBase(cod)).find(f => f.persona_id === pids[0]).extra.estado).toBe('rechazo');
 
     // Deshacer: vuelve a "Invitado" y las cifras a como estaban
     const aviso = page.locator('#avisos .aviso-b', { hasText: 'Estado cambiado' });
     await aviso.locator('.aviso-deshacer').click();
-    await expect(page.locator('#avisos .aviso-b', { hasText: 'Deshecho' })).toBeVisible();
+    await expect(page.locator('#avisos .aviso-b', { hasText: /Deshecho: estado de @.+ a No aceptó/ })).toBeVisible();
     await expect(sel).toHaveValue('invitado');
     await expect(cifra(page, 'Invitados')).toHaveText('3');
     await expect(page.locator('#cvCifras .cv-rech')).toHaveCount(0);
@@ -121,6 +124,7 @@ test('"Quitar" a un creador sin publicaciones: confirmación, sale de la tabla, 
     await expect(page.locator(`#vCampana tr[data-pid="${quien}"]`)).toHaveCount(0);
     await expect(cifra(page, 'Invitados')).toHaveText('2');
     await expect(cifra(page, 'Piezas')).toHaveText('— de 2');
+    await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', /^Deshacer: quitar a @.+ de la campaña · /);
     await expect.poll(async () => (await filasEnBase(cod)).map(f => f.persona_id)).toEqual(antes.map(f => f.persona_id).filter(id => id !== quien));
 
     // Deshacer: la fila vuelve, a la tabla, a las cifras y a la base, tal como estaba
@@ -181,6 +185,39 @@ test('con publicaciones en la campaña no se puede quitar: lo dice y ofrece "No 
   } finally {
     // la pieza no cae con la campaña (queda sin campaña): se borra antes
     await escribirBase(`piezas?link=eq.${q(link)}`, { metodo: 'DELETE' });
+    await borrarCampana(cod);
+  }
+});
+
+test('marcar una tarea como hecha en la vista de la campaña se deshace con el botón de la barra; desmarcarla no trae Deshacer',
+  async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => duracionAvisos(60000));
+  const { cod } = await crearCampana(page, `Tarea deshacer ${SUF}`);
+  try {
+    const caja = page.locator('#vCampana [data-paso-cv]').first();
+    const id = Number(await caja.getAttribute('data-paso-cv'));
+    const hecho = async () => (await leerBase(`campana_pasos?select=hecho_at&id=eq.${id}`))[0].hecho_at;
+    await caja.check();
+    await enRadar(page, () => guardadosPendientes());
+    await expect.poll(hecho).not.toBeNull();
+    const boton = page.locator('#bDeshacer');
+    await expect(boton).toHaveAttribute('aria-label', /^Deshacer: tarea «.+» marcada como hecha · /);
+    await boton.click();
+    await expect(page.locator('#avisos .aviso-b', { hasText: /Deshecho: tarea «.+» marcada como hecha/ })).toBeVisible();
+    await expect.poll(hecho).toBeNull();
+    await expect(page.locator('#vCampana [data-paso-cv]').first()).not.toBeChecked();
+
+    // desmarcar no se deshace (volver a marcarla la firmaría otra persona a otra hora): no entra al historial
+    await page.locator('#vCampana [data-paso-cv]').first().check();
+    await enRadar(page, () => guardadosPendientes());
+    await page.locator('#vCampana [data-paso-cv]').first().uncheck();
+    await enRadar(page, () => guardadosPendientes());
+    await expect.poll(hecho).toBeNull();
+    await expect(boton).toHaveAttribute('aria-label', /^Deshacer: tarea «.+» marcada como hecha · /);   // lo último deshacible sigue siendo marcarla
+    expect(errores).toEqual([]);
+  } finally {
     await borrarCampana(cod);
   }
 });

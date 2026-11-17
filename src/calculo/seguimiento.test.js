@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
-  cifrasDeCampana, piezasRegistradas, medidosDe, piezasDelReporte, noAcepto, rechazosTxt, motivoNoQuitar } from './seguimiento.js';
+  cifrasDeCampana, piezasRegistradas, medidosDe, piezasDelReporte, noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado,
+  queQuitarCreador } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -244,5 +245,20 @@ describe('piezasDelReporte', () => {
   test('una campaña sin período: las suyas y las sin campaña, en cualquier fecha', () => {
     const sinFechas = { ...campA, desde: null, hasta: null };
     expect(piezasDelReporte(creadoresDeCampana([ana], sinFechas), sinFechas).map(t => t.link)).toEqual(['a1', 'x1', 'x2', 'a2']);
+  });
+});
+
+// 2026-11-17: el nombre de cada cosa en el historial de Deshacer ("Deshacer: <que> · ⌘Z")
+describe('queCambioEstado y queQuitarCreador', () => {
+  test('dicen a quién y a qué estado, con el usuario con una sola @', () => {
+    expect(queCambioEstado('ana', 'acepto')).toBe('estado de @ana a Aceptó');
+    expect(queCambioEstado('@beto', 'rechazo')).toBe('estado de @beto a No aceptó');
+    expect(queCambioEstado('carla', 'invitado')).toBe('estado de @carla a Invitado');
+    expect(queQuitarCreador('ana')).toBe('quitar a @ana de la campaña');
+    expect(queQuitarCreador('@@dani')).toBe('quitar a @dani de la campaña');
+  });
+  test('sin usuario no queda una @ suelta', () => {
+    expect(queCambioEstado('', 'publico')).toBe('estado de un creador a Publicó');
+    expect(queQuitarCreador(null)).toBe('quitar a un creador de la campaña');
   });
 });

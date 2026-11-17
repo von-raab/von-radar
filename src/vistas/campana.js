@@ -21,12 +21,13 @@ import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe,
-  noAcepto, rechazosTxt, motivoNoQuitar } from '../calculo/seguimiento.js';
-import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada } from '../calculo/campanas.js';
+  noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador } from '../calculo/seguimiento.js';
+import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar } from '../calculo/campanas.js';
+import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, PID, todasCampanas, cpsCambiar } from '../estado.js';
 import { guardarEstadoCreador, marcarPaso, editarCampana, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
-import { pasosLeidos, repintarAlertas, estadoPasos } from './alertas.js';
+import { pasosLeidos, repintarAlertas, estadoPasos, desmarcarTarea } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
@@ -309,14 +310,18 @@ const cambiarEstado = async (sel) => {
 const estadoConAviso = async (c, pid, estado) => {
   const r = await ponerEstado(c, pid, estado);
   if (!r?.ok || r.igual) return r;
-  avisar(textoAviso('estado-creador'), { deshacer: async () => {
+  const u = creadoresDe(c).find(x => x.p.id === r.pid)?.p.u;
+  // 2026-11-17: en el historial de Deshacer, "estado de @ana a No aceptó"
+  avisar(textoAviso('estado-creador'), { que: queCambioEstado(u, estado), deshacer: async () => {
     const f = creadoresDe(c).find(x => x.p.id === r.pid);
-    if (!f || estadoDe(f.h) !== estado) return false;   // otro lo cambió después: ese manda
+    if (!f) return { ok: false, motivo: 'Ya no está en la campaña.' };
+    if (estadoDe(f.h) !== estado) return { ok: false, motivo: MOTIVO_ESTADO_CAMBIADO };   // otro lo cambió después: ese manda
     const r2 = await ponerEstado(c, r.pid, r.antes);
-    return !!r2?.ok;
+    return r2?.ok ? true : { ok: false, motivo: null };
   } });
   return r;
 };
+const MOTIVO_ESTADO_CAMBIADO = 'Alguien le cambió el estado después: queda como esa persona lo dejó.';
 /**
  * @param {any} c la campaña
  * @param {string} pid
@@ -394,7 +399,8 @@ const quitarDeCampana = async (c, pid) => {
   if (k >= 0) p.hist.splice(k, 1);
   sfx('menos');
   if (c.id === CV && esB() && !$('vCampana').classList.contains('oculto')) { pintarCampana(); enfocarTrasQuitar(i); }
-  avisar(textoAviso('quitar-de-campana', String(p.u ?? '')), { deshacer: () => devolverACampana(c.id, p.id, h, k, r.valor) });
+  avisar(textoAviso('quitar-de-campana', String(p.u ?? '')),
+    { que: queQuitarCreador(p.u), deshacer: () => devolverACampana(c.id, p.id, h, k, r.valor) });
 };
 /**
  * Deshacer "Quitar": vuelve a crear sus filas tal como estaban y lo pone de nuevo en el historial de la persona (la
@@ -403,7 +409,7 @@ const quitarDeCampana = async (c, pid) => {
  */
 const devolverACampana = async (cid, pid, h, k, filas) => {
   const r = await guardando(restaurarCreadores(filas), 'el cambio');
-  if (!r.ok) return false;
+  if (!r.ok) return r.error?.tipo === 'repetido' ? { ok: false, motivo: 'Ya está de vuelta: alguien lo volvió a agregar.' } : r;
   const p = PID.get(pid);   // la persona de ahora: un cambio en vivo pudo rearmarla
   if (p && !(p.hist || []).some(x => x.cid === cid)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, h);
   if (cid === CV && esB() && !$('vCampana').classList.contains('oculto')) pintarCampana();
@@ -440,7 +446,7 @@ const archivarConAviso = async (id, archivar) => {
   const c = todasCampanas().find(x => x.id === id);
   if (!await ponerArchivada(id, archivar)) return;
   avisar(textoAviso(archivar ? 'archivar-campana' : 'desarchivar-campana', c?.nombre || ''),
-    { deshacer: () => ponerArchivada(id, !archivar) });
+    { que: queArchivar(c?.nombre, archivar), deshacer: () => ponerArchivada(id, !archivar) });
 };
 const mostrarConfirmar = on => {
   CONFIRMAR = on;
@@ -451,7 +457,10 @@ const mostrarConfirmar = on => {
   else btn?.focus();
 };
 
-/* ---------- marcar una tarea ---------- */
+/* ---------- marcar una tarea ----------
+   2026-11-17: marcarla como hecha trae "Deshacer" (el mismo del banner del Home: desmarcarTarea, que la vuelve a
+   pendiente solo si sigue con la marca que puso la base). Desmarcarla no: volver a marcarla la firmaría quien deshace,
+   a esa hora (la base pone hecho_por y hecho_at al marcar), y no quedaría como estaba (calculo/avisos.js). */
 const marcarTarea = async (caja) => {
   const id = Number(caja.dataset.pasoCv);
   const x = pasosLeidos().find(f => f.id === id); if (!x) return;
@@ -463,6 +472,8 @@ const marcarTarea = async (caja) => {
   if (r.ok) Object.assign(x, r.valor);
   else x.hecho_at = antes;
   repintarAlertas();
+  const hechoEn = r.ok && hecho ? r.valor?.hecho_at : null;
+  if (hechoEn) avisar(textoAviso('tarea-hecha', x.paso || ''), { que: queTareaHecha(x.paso), deshacer: () => desmarcarTarea(id, hechoEn) });
 };
 
 /* ---------- "Armando tu campaña…" ----------

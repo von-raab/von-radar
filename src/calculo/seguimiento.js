@@ -38,6 +38,16 @@ export const estadoDe = h => {
 /** ¿Quedó en "No aceptó"? Esa fila es historial: no cuenta como invitado. @param {FilaCreador} h */
 export const noAcepto = h => estadoDe(h) === 'rechazo';
 
+/** El usuario con una sola @ adelante, o "un creador" si no hay. @param {unknown} u */
+const arroba = u => { const x = String(u ?? '').trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };
+/**
+ * 2026-11-17: cómo se nombra un cambio de estado en el historial de Deshacer ("Deshacer: estado de @ana a Aceptó").
+ * @param {unknown} u el usuario @param {EstadoCreador} estado el estado al que pasó
+ */
+export const queCambioEstado = (u, estado) => `estado de ${arroba(u)} a ${ESTADO_LBL[estado] ?? estado}`;
+/** 2026-11-17: cómo se nombra "Quitar de la campaña" en el historial de Deshacer. @param {unknown} u */
+export const queQuitarCreador = u => `quitar a ${arroba(u)} de la campaña`;
+
 /**
  * Cuántos no aceptaron, dicho en corto ("1 no aceptó", "2 no aceptaron"); con cero, nada.
  * @param {number} n

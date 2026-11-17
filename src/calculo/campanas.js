@@ -73,6 +73,15 @@ export const estaArchivada = c => !!c?.archivada_en;
 export const sinArchivadas = campanas => campanas.filter(c => !estaArchivada(c));
 
 /**
+ * 2026-11-17: cómo se nombra archivar o desarchivar en el historial de Deshacer ("Deshacer: archivar «Navidad»").
+ * @param {unknown} nombre @param {boolean} archivar
+ */
+export const queArchivar = (nombre, archivar) => {
+  const n = String(nombre ?? '').trim();
+  return `${archivar ? 'archivar' : 'desarchivar'} ${n ? `«${n}»` : 'la campaña'}`;
+};
+
+/**
  * Los KPI "Campañas activas" y "Campañas finalizadas" del Home (S75): sin las archivadas, como el resto.
  * @template C
  * @param {readonly C[]} campanas

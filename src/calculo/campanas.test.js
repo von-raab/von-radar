@@ -1,6 +1,7 @@
 // estadoPropio y campanasDe (S31): el estado de una campaña propia por sus fechas, y cuáles son de quien entró.
 import { describe, test, expect } from 'vitest';
-import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas } from './campanas.js';
+import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, estaArchivada, sinArchivadas, filtrarLista, FILTROS_LISTA, kpisCampanas,
+  queArchivar } from './campanas.js';
 
 const HOY = '2026-10-29';
 
@@ -119,5 +120,14 @@ describe('kpisCampanas (los KPI del Home, S75)', () => {
   });
   test('sin campañas, ceros', () => {
     expect(kpisCampanas([], estado)).toEqual({ activas: 0, finalizadas: 0 });
+  });
+});
+
+// 2026-11-17: el nombre de archivar y desarchivar en el historial de Deshacer
+describe('queArchivar', () => {
+  test('dice qué se hizo y con qué campaña', () => {
+    expect(queArchivar('Navidad', true)).toBe('archivar «Navidad»');
+    expect(queArchivar('Navidad', false)).toBe('desarchivar «Navidad»');
+    expect(queArchivar('', true)).toBe('archivar la campaña');
   });
 });

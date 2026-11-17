@@ -17,7 +17,7 @@ import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
 import { barra, esqueleto, marcarBien, ultimaBien } from '../ui/esqueleto.js';
-import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt } from '../calculo/alertas.js';
+import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt, queTareaHecha, MOTIVO_TAREA_CAMBIADA } from '../calculo/alertas.js';
 import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { todasCampanas } from '../estado.js';
@@ -194,11 +194,15 @@ const abrirCampana = async id => {
   if (tarjeta) { tarjeta.scrollIntoView({ block: 'center', behavior: 'instant' }); tarjeta.focus(); }
 };
 
-/** Deshacer "Marcar como hecho": la vuelve a pendiente si sigue como quedó. @param {number} id @param {string} hechoEn */
-const desmarcar = async (id, hechoEn) => {
+/**
+ * Deshacer "Marcar como hecho": la vuelve a pendiente si sigue como quedó. Desde el 2026-11-17 también lo usa la vista
+ * de la campaña (vistas/campana.js), con el mismo nombre en el historial (queTareaHecha).
+ * @param {number} id @param {string} hechoEn
+ */
+export const desmarcarTarea = async (id, hechoEn) => {
   const r = await guardando(desmarcarPaso(id, hechoEn), 'la tarea');
   if (!r.ok) return false;
-  if (!r.valor) return { ok: false, motivo: 'Alguien la cambió después: queda como esa persona la dejó.' };
+  if (!r.valor) return { ok: false, motivo: MOTIVO_TAREA_CAMBIADA };
   const p = PASOS.find(x => x.id === id); if (p) Object.assign(p, r.valor);
   repintar();
   return true;
@@ -230,7 +234,7 @@ export const montarAlertas = () => {
       // 2026-11-17: con "Deshacer", que la vuelve a pendiente solo si sigue con esta marca (nadie la cambió después)
       const hechoEn = r.valor?.hecho_at;
       if (hechoEn) avisar(textoAviso('tarea-hecha', p.paso || ''),
-        { que: `tarea «${p.paso || 'sin nombre'}» marcada como hecha`, deshacer: () => desmarcar(id, hechoEn) });
+        { que: queTareaHecha(p.paso), deshacer: () => desmarcarTarea(id, hechoEn) });
     },
     // las pestañas de Campañas y el mes del calendario
     'cps-modo': el => { cpsModo = el.dataset.modo === 'calendario' ? 'calendario' : 'lista'; sfx('tick'); pintarCalendarioCamps(); },
