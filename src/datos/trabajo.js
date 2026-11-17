@@ -478,6 +478,19 @@ export const marcarPaso = async (id, hecho = true) => {
 };
 
 /**
+ * Deshacer "Marcar como hecho" (2026-11-17): vuelve el paso a pendiente solo si sigue con la misma marca de hecho que
+ * puso la base (`hecho_at`, la versión del paso). Si otro lo desmarcó o lo volvió a marcar después, no toca nada y
+ * devuelve null (no lanza: quien deshace dice por qué).
+ * @param {number} id
+ * @param {string} hechoEn el `hecho_at` que devolvió marcarPaso
+ */
+export const desmarcarPaso = async (id, hechoEn) => {
+  const filas = await pedir(supabase.from('campana_pasos').update({ hecho_at: null }).eq('id', id).eq('hecho_at', hechoEn)
+    .select(COLUMNAS_PASO));
+  return filas[0] ?? null;
+};
+
+/**
  * Crea los pasos manuales de una campaña (los usa S38 al ponerla en marcha). Cada paso lleva su texto y,
  * si tiene fecha límite, `vence` en AAAA-MM-DD; `responsable` es el id de auth.uid() de a quién le toca
  * (opcional). Nacen pendientes. Devuelve las filas creadas, con su `id`.

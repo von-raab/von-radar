@@ -30,7 +30,7 @@ import { SEL } from './campanas.js';
 import { combobox } from '../ui/combobox.js';
 import { descargar } from '../ui/descargar.js';
 import { hoyISO } from '../ui/fechas.js';
-import { repartir, sumarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
+import { repartir, sumarSeleccion, restarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
   nombreExcel } from '../calculo/lote.js';
 import { extraInvitado } from '../calculo/invitados.js';
 import { crearCampanaCreadores, leerCampanaCreadores, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
@@ -469,7 +469,25 @@ const loteAPropuesta = async (id, gente) => {
     Object.assign(x, g.valor);
   } else Object.assign(x, lei.valor);
   scSiAbiertaRecargar(x);
-  return { ok: true, agregados: n.agregados, texto: `${x.nombre || 'La propuesta'}: ${textoResultado(n)}` };
+  return { ok: true, agregados: n.agregados, texto: `${x.nombre || 'La propuesta'}: ${textoResultado(n)}`,
+    propuesta: x, ids: s.agregados };
+};
+// 2026-11-17: "Deshacer" de "Agregar a propuesta…": la lee como está en la base y saca solo los que se agregaron,
+// guardando con esa versión (la misma verificación que al agregar: lo que otro sumó o cambió después se queda).
+const quitarDePropuesta = async (x, ids) => {
+  await scGuardarYa();
+  const lei = await guardando(leerPropuesta(x.id), 'la propuesta');
+  if (!lei.ok) return false;
+  const s = restarSeleccion(lei.valor.seleccion, ids);
+  if (!s.sacados.length) {
+    Object.assign(x, lei.valor); scSiAbiertaRecargar(x);
+    return { ok: false, motivo: 'Ya no estaban en la propuesta: alguien los sacó antes.' };
+  }
+  const g = await guardando(guardarPropuesta(x.id, lei.valor.version, { seleccion: s.seleccion }), 'la propuesta');
+  if (!g.ok) return false;
+  Object.assign(x, g.valor);
+  scSiAbiertaRecargar(x);
+  return true;
 };
 const loteAgregar = async () => {
   const destino = loteCombo?.valor(); if (!destino || loteOcupado || !LOTE.size) return;
@@ -479,7 +497,13 @@ const loteAgregar = async () => {
   const r = aCampana ? await loteACampana(destino, gente) : await loteAPropuesta(destino, gente);
   loteOcupado = false;
   if (r.ok) { loteCerrarPanel(); sfx(r.agregados ? 'listo' : 'nada');
-    if (r.agregados) avisar(textoAviso(aCampana ? 'agregar-a-campana' : 'agregar-a-propuesta')); }
+    // a una propuesta se deshace (2026-11-17); a una campaña no: sacar las filas de campana_creadores borraría lo que
+    // se les haya puesto después (estado, formulario, piezas)
+    const x = r.propuesta, ids = r.ids;
+    if (r.agregados) avisar(textoAviso(aCampana ? 'agregar-a-campana' : 'agregar-a-propuesta'), !aCampana && x && ids?.length
+      ? { que: `${ids.length === 1 ? '1 creador agregado' : `${ids.length} creadores agregados`} a «${x.nombre || 'la propuesta'}»`,
+        deshacer: () => quitarDePropuesta(x, ids) }
+      : {}); }
   else { pintarLote(); sfx('nada'); }
   loteMsg(r.texto, r.ok ? 'ok' : 'error');
 };
@@ -642,7 +666,15 @@ const fgEnviar = async nombre => {
     FG.modo = null; FG.error = ''; FG.borrador = null; sfx('mas');
     pintarGuardados();
     $('fGuardBtn').focus();
-    avisar(textoAviso('guardar-filtro', v.nombre));
+    // 2026-11-17: "Deshacer" lo borra (los filtros guardados son de cada uno: nadie más los toca)
+    const nuevo = r.valor;
+    avisar(textoAviso('guardar-filtro', v.nombre), { deshacer: async () => {
+      const g = await guardando(borrarFiltro(nuevo.id), 'el borrado del filtro');
+      if (!g.ok) return false;
+      FG.lista = (FG.lista || []).filter(x => x.id !== nuevo.id);
+      pintarGuardados();
+      return true;
+    } });
   } else if (m.que === 'renombrar') {
     // se ve al tiro; si la base no lo acepta, vuelve el nombre de antes
     const f = lista.find(x => x.id === m.id); if (!f) return;
@@ -651,7 +683,13 @@ const fgEnviar = async nombre => {
     pintarGuardados();
     const r = await guardando(renombrarFiltro(f.id, v.nombre), 'el nombre del filtro');
     if (!r.ok) { f.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
-    else avisar(textoAviso('renombrar-filtro'));
+    else avisar(textoAviso('renombrar-filtro'), { que: `filtro «${antes}» renombrado a «${v.nombre}»`, deshacer: async () => {
+      const g = await guardando(renombrarFiltro(f.id, antes), 'el nombre del filtro');
+      if (!g.ok) return false;
+      const x = (FG.lista || []).find(y => y.id === f.id);
+      if (x) { x.nombre = antes; FG.lista = ordenarGuardados(FG.lista || []); pintarGuardados(); }
+      return true;
+    } });
   }
 };
 const fgBorrar = async id => {

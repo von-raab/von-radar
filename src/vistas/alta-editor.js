@@ -57,11 +57,22 @@ const persCambiar = (id, v, poner) => {
   });
 };
 export const persToggle = (id, v) => persCambiar(id, v, !persDe(id).includes(v));
-// S44 (B): "Deshacer" de quitar una etiqueta la vuelve a poner (solo esa: lo que cambió mientras tanto se queda).
-const persRestaurar = (id, v) => {
-  const r = persCambiar(id, v, true);
+// S44 (B): "Deshacer" de quitar una etiqueta la vuelve a poner (solo esa: lo que cambió mientras tanto se queda); desde
+// el 2026-11-17 también al revés, el de ponerla la saca.
+const persVolver = (id, v, poner) => {
+  const r = persCambiar(id, v, poner);
   persRepintar(id);
   return r.then(x => { if (!x.ok) persRepintar(id); return x.ok; });
+};
+// El aviso de poner o quitar una etiqueta, con su "Deshacer". Los de una misma persona se reemplazan (clave): tocar
+// varias etiquetas seguidas no apila avisos, y cada una igual queda en el historial de la barra.
+export const persAvisar = (id, v, puso) => {
+  const u = PID.get(id)?.u || '';
+  avisar(textoAviso(puso ? 'poner-personalidad' : 'quitar-personalidad', v), {
+    clave: 'personalidad-' + id,
+    que: `etiqueta «${v}» ${puso ? 'puesta a' : 'quitada a'} @${u}`,
+    deshacer: () => persVolver(id, v, !puso),
+  });
 };
 // Las casillas a la vista (la ficha abierta se vuelve a pintar: una etiqueta propia quitada ya no tenía casilla).
 const persRepintar = id => {
@@ -79,7 +90,7 @@ export const persAgregar = (id, texto) => {
   const v = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, PERS_LARGO);
   const antes = persDe(id);
   if (!v || antes.some(x => x.toLowerCase() === v.toLowerCase())) return Promise.resolve({ ok: true, valor: antes, igual: true });
-  return persCambiar(id, v, true);
+  return persCambiar(id, v, true).then(r => { if (r.ok) persAvisar(id, v, true); return r; });
 };
 // Las etiquetas de una persona. Editables: las de la lista fija y, con `propias` (B, S35), también las que el
 // equipo le puso a mano, más el "+" que abre el campo para otra. No editables: solo las que tiene.
@@ -671,7 +682,7 @@ export const montarAltaEditor = () => {
       const id = el.dataset.pers, v = el.dataset.v, antes = persDe(id), quita = antes.includes(v);
       persToggle(id, v).then(r => {
         if (!r.ok) { pinta(); return; }
-        if (quita) avisar(textoAviso('quitar-personalidad', v), { deshacer: () => persRestaurar(id, v) });
+        persAvisar(id, v, !quita);
       });
       pinta(); sfx('tick'); render(); },
   });

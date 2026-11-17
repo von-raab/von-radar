@@ -21,7 +21,9 @@ import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt }
 import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
 import { todasCampanas } from '../estado.js';
-import { leerPasos, marcarPaso } from '../datos/trabajo.js';
+import { leerPasos, marcarPaso, desmarcarPaso } from '../datos/trabajo.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso } from '../calculo/avisos.js';
 import { abrirSiTieneVista } from './campana.js';
 
 /** Los pasos manuales leídos de la base (vacío hasta que llegan, o si la lectura falló). */
@@ -192,6 +194,16 @@ const abrirCampana = async id => {
   if (tarjeta) { tarjeta.scrollIntoView({ block: 'center', behavior: 'instant' }); tarjeta.focus(); }
 };
 
+/** Deshacer "Marcar como hecho": la vuelve a pendiente si sigue como quedó. @param {number} id @param {string} hechoEn */
+const desmarcar = async (id, hechoEn) => {
+  const r = await guardando(desmarcarPaso(id, hechoEn), 'la tarea');
+  if (!r.ok) return false;
+  if (!r.valor) return { ok: false, motivo: 'Alguien la cambió después: queda como esa persona la dejó.' };
+  const p = PASOS.find(x => x.id === id); if (p) Object.assign(p, r.valor);
+  repintar();
+  return true;
+};
+
 /** Los clics del banner y del calendario, y la primera lectura de los pasos. montarHome lo llama al arrancar. */
 export const montarAlertas = () => {
   acciones({
@@ -213,8 +225,12 @@ export const montarAlertas = () => {
       p.hecho_at = new Date().toISOString();
       sfx('listo'); repintar();
       const r = await guardando(marcarPaso(id, true), 'el paso');
-      if (r.ok) Object.assign(p, r.valor);
-      else { p.hecho_at = antes; repintar(); }
+      if (!r.ok) { p.hecho_at = antes; repintar(); return; }
+      Object.assign(p, r.valor);
+      // 2026-11-17: con "Deshacer", que la vuelve a pendiente solo si sigue con esta marca (nadie la cambió después)
+      const hechoEn = r.valor?.hecho_at;
+      if (hechoEn) avisar(textoAviso('tarea-hecha', p.paso || ''),
+        { que: `tarea «${p.paso || 'sin nombre'}» marcada como hecha`, deshacer: () => desmarcar(id, hechoEn) });
     },
     // las pestañas de Campañas y el mes del calendario
     'cps-modo': el => { cpsModo = el.dataset.modo === 'calendario' ? 'calendario' : 'lista'; sfx('tick'); pintarCalendarioCamps(); },

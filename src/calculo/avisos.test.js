@@ -116,10 +116,17 @@ describe('admiteDeshacer', () => {
     for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad',
       'archivar-campana', 'desarchivar-campana', 'quitar-de-campana'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(8);
   });
-  test('crear una campaña, importar o una acción desconocida no se deshacen', () => {
-    for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'guardar-filtro', '', undefined])
+  test('2026-11-17: también lo del día a día que se sumó al historial de "Deshacer"', () => {
+    for (const a of ['poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro',
+      'renombrar-filtro', 'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol',
+      'registrar-piezas', 'editar-cifra', 'borrar-pieza'])
+      expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(21);
+  });
+  test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
+    for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'importar-cifras', 'revocar-enlace',
+      '', undefined])
       expect(admiteDeshacer(/** @type {any} */ (a))).toBe(false);
   });
 });

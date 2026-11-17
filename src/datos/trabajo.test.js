@@ -29,7 +29,7 @@ import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
-  restaurarCreadores, leerEdiciones } from './trabajo.js';
+  restaurarCreadores, leerEdiciones, desmarcarPaso } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -301,5 +301,22 @@ describe('leerEdiciones (2026-11-17: antes de deshacer una edición se mira cóm
     expect(q.pasos).toContainEqual(['order', ['id', { ascending: true }]]);
     expect(filasActuales().ediciones).toEqual([]);
     expect(avisos).toBe(0);
+  });
+});
+
+describe('desmarcarPaso (2026-11-17: Deshacer "Marcar como hecho")', () => {
+  it('vuelve a pendiente solo el paso que sigue con esa misma marca de hecho', async () => {
+    contesta([{ id: 9, campana_id: 'c1', paso: 'Despacho', hecho_at: null, hecho_por: null }]);
+    const fila = await desmarcarPaso(9, '2026-11-17T10:00:00.123456+00:00');
+    expect(fila).toMatchObject({ id: 9, hecho_at: null });
+    const q = red.llamadas[0];
+    expect(q.destino).toBe('campana_pasos');
+    expect(q.pasos).toContainEqual(['update', [{ hecho_at: null }]]);
+    expect(q.pasos).toContainEqual(['eq', ['id', 9]]);
+    expect(q.pasos).toContainEqual(['eq', ['hecho_at', '2026-11-17T10:00:00.123456+00:00']]);
+  });
+  it('si otro lo desmarcó o lo volvió a marcar después (0 filas), devuelve null y no lanza', async () => {
+    contesta([]);
+    expect(await desmarcarPaso(9, '2026-11-17T10:00:00Z')).toBeNull();
   });
 });

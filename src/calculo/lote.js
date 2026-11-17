@@ -37,6 +37,18 @@ export const sumarSeleccion = (seleccion, elegidos) => {
 };
 
 /**
+ * Lo contrario (2026-11-17, Deshacer "Agregar a propuesta…"): la selección sin los que se agregaron, en el mismo orden
+ * y con lo que otro sumó después. `sacados`: los que de verdad estaban. No cambia la que recibe.
+ * @param {readonly string[] | null | undefined} seleccion
+ * @param {readonly string[]} agregados
+ */
+export const restarSeleccion = (seleccion, agregados) => {
+  const antes = Array.isArray(seleccion) ? seleccion : [];
+  const fuera = new Set(agregados);
+  return { seleccion: antes.filter(x => !fuera.has(x)), sacados: antes.filter(x => fuera.has(x)) };
+};
+
+/**
  * "Agregados 3, ya estaban 0."
  * @param {{agregados: number, yaEstaban: number}} n
  */

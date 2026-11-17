@@ -108,16 +108,18 @@ const respAgregar = async (clave, userId) => {
   repintarResponsables();
   return r;
 };
-const respQuitar = async id => {
+const respQuitar = async (id, { conAviso = true } = {}) => {
   const fila = T.responsables.find(f => String(f.id) === String(id));
-  if (!fila) return;
+  if (!fila) return false;
   const r = await guardando(quitarResponsable(fila.id), 'los responsables');
   if (r.ok) { const i = T.responsables.indexOf(fila); if (i >= 0) T.responsables.splice(i, 1); }
   repintarResponsables();
-  if (!r.ok) return;
+  if (!r.ok || !conAviso) return r.ok;
   const clave = fila.campana_id != null ? { campanaId: fila.campana_id } : { propuestaId: fila.propuesta_id };
-  avisar(`${nombreDe(RESP_GENTE || [], fila.user_id)} ya no es responsable`,
-    { deshacer: async () => (await respAgregar(clave, fila.user_id)).ok });
+  const nombre = nombreDe(RESP_GENTE || [], fila.user_id);
+  avisar(`${nombre} ya no es responsable`,
+    { que: `quitar a ${nombre} de responsables`, deshacer: async () => (await respAgregar(clave, fila.user_id)).ok });
+  return true;
 };
 
 /** Los clics y el selector. main.js lo llama una vez al arrancar. */
@@ -133,6 +135,13 @@ export const montarResponsables = () => {
     if (!r) return;
     sfx('click');
     t.disabled = true;
-    void respAgregar(r.clave, t.value);
+    const userId = t.value;
+    // 2026-11-17: con "Deshacer", que lo vuelve a quitar (como "Quitar")
+    void respAgregar(r.clave, userId).then(x => {
+      if (!x.ok || !x.valor?.id) return;
+      const nombre = nombreDe(RESP_GENTE || [], userId);
+      avisar(`${nombre} es responsable`, { que: `${nombre} como responsable`,
+        deshacer: () => respQuitar(x.valor.id, { conAviso: false }) });
+    });
   });
 };

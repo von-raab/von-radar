@@ -203,3 +203,25 @@ test('Editar un creador · "Deshacer" vuelve los campos, salvo que alguien los h
     await escribirBase('ediciones', { cuerpo: { persona_id: id, campo: 'nota', valor: null } });
   }
 });
+
+test('Personalidad · poner una etiqueta también se deshace, desde la barra, cuando el aviso ya se fue', async ({ page }) => {
+  // una del seed que ningún otro test toca
+  const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_38');
+  const etiquetas = async () => (await leerBase(`personas?select=personalidad&id=eq.${q(id)}`))[0].personalidad || [];
+  const antes = await etiquetas();
+  const v = ['Carismático', 'Serio', 'Gracioso', 'Elegante'].find(x => !antes.includes(x));
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => duracionAvisos(1500));
+  await enRadar(page, x => abrir(x), id);
+  await page.click(`#ficha .pchip2[data-v="${v}"]`);
+  await expect.poll(etiquetas).toContain(v);
+  await expect(aviso(page, `Etiqueta puesta: ${v}`)).toBeVisible();
+  await expect(aviso(page, 'Etiqueta puesta')).toHaveCount(0, { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', new RegExp(`^Deshacer: etiqueta «${v}» puesta a @sintetica_38 · `));
+  await page.click('#bDeshacer');
+  await expect(aviso(page, `Deshecho: etiqueta «${v}» puesta a @sintetica_38`)).toBeVisible();
+  await expect.poll(etiquetas).toEqual(antes);
+  expect(errores).toEqual([]);
+});

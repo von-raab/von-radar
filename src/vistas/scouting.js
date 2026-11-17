@@ -88,6 +88,20 @@ const scDevolverA = (x, id, pos) => {
   });
   return scEnCurso.then(r => !!r?.ok);
 };
+// 2026-11-17: lo mismo para "Deshacer" de agregar a alguien: lo saca directo de la propuesta de origen si ya no está
+// abierta, con la versión que dejó el guardado anterior.
+const scSacarDe = (x, id) => {
+  if (!x) return Promise.resolve(false);
+  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
+    if (x._creando) await x._creando;
+    if (!x.id || x._conflicto) return { ok: false };
+    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: (x.seleccion || []).filter(y => y !== id) }),
+      'la propuesta');
+    if (r.ok) Object.assign(x, r.valor);
+    return r;
+  });
+  return scEnCurso.then(r => !!r?.ok);
+};
 const scProgramarGuardado = () => { if (SC_ACTUAL && !SC_ACTUAL._conflicto) scAutoguardado.programar(); };
 /** Guarda ya lo que esté esperando (lo usan abrir otra propuesta, limpiar y los E2E). */
 export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.resolve({ ok: true, valor: null });
@@ -325,7 +339,13 @@ export const scPintar = () => {
     const p = hall[0];
     inp.value = '';
     if (SC_SEL.includes(p.id)) { aviso(`<b>${esc(p.u)}</b> ya estaba en la propuesta.`); return; }
+    const x = SC_ACTUAL;
     SC_SEL.push(p.id); sfx('mas'); scPintar();
+    // 2026-11-17 (B): con "Deshacer", que lo saca de la propuesta donde se agregó (aunque ya se haya abierto otra)
+    avisar(textoAviso('agregar-a-propuesta', p.u), { que: `@${p.u} agregado a la propuesta`, deshacer: () => {
+      if (SC_ACTUAL !== x) return scSacarDe(x, p.id);
+      if (!SC_SEL.includes(p.id)) return { ok: false, motivo: 'Ya no estaba en la lista.' };
+      SC_SEL = SC_SEL.filter(y => y !== p.id); sfx('menos'); scPintar(); return true; } });
   };
   // change también salta al salir del campo, y eso no es confirmar: el clic afuera metería lo
   // que iba escrito, y el repintado se comería el clic en el "−" de una fila. Al elegir del
