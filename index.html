@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="/src/estilos/b/indice.css">
 </head>
 <body class="bloqueado">
+<!-- 2026-11-17, solo en B: el primer Tab de la página; se ve con el foco y lleva al título de la vista que se ve
+     (main.js, saltarAlContenido). Con body.bloqueado no se ve, como el resto. -->
+<a class="saltar" id="saltar" href="#contenido" hidden>Saltar al contenido</a>
 <!-- ============ ACCESO (S18) ============
      Lo único visible hasta que hay sesión, membresía y datos (body.bloqueado). Lo maneja src/arranque.js. -->
 <div class="acceso" id="acceso">
@@ -130,30 +133,30 @@
     aria-label="Deshacer: nada por ahora" title="Nada que deshacer por ahora" data-estado="vacio"><svg width="16" height="16"
     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
     aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-  <nav role="tablist" id="navPrincipal">
-    <button id="navHome" role="tab" aria-selected="true">
+  <nav id="navPrincipal" aria-label="Secciones">
+    <button id="navHome" aria-current="page">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
       <span class="lbl">Home</span></button>
-    <button id="navBusca" role="tab" aria-selected="false">
+    <button id="navBusca">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
       <span class="lbl">Creadores</span></button>
-    <button id="navCamps" role="tab" aria-selected="false">
+    <button id="navCamps">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h13l5 4v10H3z"/><path d="M3 10h18"/></svg>
       <span class="lbl">Campañas</span></button>
     <!-- Solo en la versión B (S58): el panel por cliente o marca (vistas/clientes.js, carga aparte). En A no se ve. -->
-    <button id="navClientes" role="tab" aria-selected="false" hidden>
+    <button id="navClientes" hidden>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>
       <span class="lbl">Clientes</span></button>
-    <button id="navScout" role="tab" aria-selected="false">
+    <button id="navScout">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="9"/></svg>
       <span class="lbl">Scouting</span></button>
-    <button id="navAud" role="tab" aria-selected="false">
+    <button id="navAud">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 3.7"/></svg>
       <span class="lbl">Audiencia</span></button>
-    <button id="navEst" role="tab" aria-selected="false">
+    <button id="navEst">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17c3.5 0 4-11 9-11s5.5 11 9 11"/><path d="M2 20h20"/></svg>
       <span class="lbl">Estadística</span></button>
-    <button id="navRep" role="tab" aria-selected="false">
+    <button id="navRep">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
       <span class="lbl">Reportes</span></button>
     <!-- S79: en B, para quien no es admin, este botón es su menú de sesión: se rotula "Mi cuenta" (ui/permisos.js,

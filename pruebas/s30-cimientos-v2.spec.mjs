@@ -22,7 +22,7 @@ test('con Campañas abierta, pasar a B y volver a A no da errores y la vista sig
   await expect(html(page)).not.toHaveAttribute('data-diseno', /./);
   await expect(page.locator('#vCamps')).toBeVisible();
   await expect(page.locator('#vHome')).toBeHidden();
-  await expect(page.locator('#navCamps')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#navCamps')).toHaveAttribute('aria-current', 'page');   // 2026-11-17: navegación, no pestañas
   expect(errores).toEqual([]);
 });
 

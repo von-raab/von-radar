@@ -115,7 +115,7 @@
   :root[data-diseno="b"]:has(#vCfg:not(.oculto)) .bsecciones [data-ir-b="cfg"]{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
   /* el "Más" solo abre preferencias y datos: no se marca como sección activa */
-  :root[data-diseno="b"] #navMas[aria-selected="true"]{background:transparent;color:var(--b-muted);font-weight:500}
+  :root[data-diseno="b"] #navMas[data-actual]{background:transparent;color:var(--b-muted);font-weight:500}
   :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
   :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
   /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión (el selector A | B se fue en S60) */
@@ -160,7 +160,7 @@
   text-transform:none;color:var(--b-muted);margin-top:2px}
 :root[data-diseno="b"] header nav button svg{width:16px;height:16px;stroke-width:1.8;flex:none}
 :root[data-diseno="b"] header nav button:hover{background:var(--b-raised);color:var(--b-text)}
-:root[data-diseno="b"] header nav button[aria-selected="true"]{background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] header nav button:is([aria-current="page"],[data-actual]){background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
 :root[data-diseno="b"] header nav button:focus-visible,
 :root[data-diseno="b"] .bsecciones button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 
@@ -210,6 +210,15 @@
 :root[data-diseno="b"] .menuw #bManualM[hidden]{display:flex!important}
 :root[data-diseno="b"] .menuw a.mit{text-decoration:none;color:var(--b-text)}
 :root[data-diseno="b"] .menuw a.mit:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+
+/* ---------- "Saltar al contenido" (2026-11-17) ----------
+   El primer Tab de la página: arriba a la izquierda, sobre todo, y solo mientras tiene el foco (fuera de la pantalla
+   hacia arriba, sin ensanchar la página). Lleva al título de la vista que se ve (main.js, saltarAlContenido). */
+:root[data-diseno="b"] .saltar[hidden]{display:block!important}
+:root[data-diseno="b"] .saltar{position:fixed;top:8px;left:8px;z-index:130;padding:10px 14px;border:1px solid var(--b-text);
+  border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font-size:14px;font-weight:600;
+  text-decoration:none;transform:translateY(calc(-100% - 16px))}
+:root[data-diseno="b"] .saltar:focus{transform:none;outline:2px solid var(--b-text);outline-offset:2px}
 
 /* ---------- botones ----------
    Uno solo lleno por pantalla: el amarillo. Los demás, blancos con borde o de texto. Esquinas de 6 px. */
@@ -689,7 +698,7 @@
     display:none!important}
   :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(#navMas[aria-expanded="true"]){padding-top:8px}
   /* una sección de las que guarda "Más" está abierta: "Más" se marca, para saber dónde se está */
-  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-selected="true"]) #navMas{
+  :root[data-diseno="b"] body:not([data-menu-sesion]) header nav:has(:is(#navClientes,#navAud,#navEst,#navRep)[aria-current="page"]) #navMas{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
   /* S79: el equipo no tiene esa fila (Audiencia, Estadística y Reportes son de admin). Clientes baja a la barra,
      que queda de seis: Home, Creadores, Campañas, Clientes, Scouting y "Mi cuenta"; todo a un toque. El menú de

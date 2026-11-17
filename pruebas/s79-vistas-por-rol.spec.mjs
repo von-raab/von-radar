@@ -235,7 +235,7 @@ test.describe('equipo, en el celular (390 px, táctil)', () => {
     // Clientes, a un toque
     await page.tap('#navClientes');
     await page.waitForSelector('#vClientes:not(.oculto)');
-    await expect(page.locator('#navClientes')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#navClientes')).toHaveAttribute('aria-current', 'page');   // 2026-11-17
 
     // "Mi cuenta": el menú sube desde la barra, sin la fila de secciones, con sus siete entradas de 44 px o más
     await page.tap('#navMas');

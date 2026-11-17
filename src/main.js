@@ -140,9 +140,16 @@ const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
   ['repfinal','navCamps','vRepFinal']];      // S57: el reporte final de una campaña (solo en B)
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
+  // 2026-11-17: la barra es navegación (no pestañas): la sección que se ve lleva aria-current="page". "Más" no es una
+  // sección: con una de las suyas abierta lleva data-actual (A lo marca; en B se marca el atajo de la barra)
   ['navHome','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
-    $(nb).setAttribute('aria-selected', String(mio));
+    if (nb === 'navMas') $(nb).toggleAttribute('data-actual', mio);
+    else if (mio) $(nb).setAttribute('aria-current', 'page');
+    else $(nb).removeAttribute('aria-current');
+  });
+  document.querySelectorAll('[data-ir-b]').forEach(b => {
+    if (b.dataset.irB === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   $('bLista').classList.toggle('oculto', v !== 'busca');
   $('masw').classList.toggle('oculto', v !== 'busca');
@@ -224,6 +231,16 @@ const irA = async (v, quien) => {
 // Las vistas de vistas/ no importan main.js: cambian de vista con el irA de ui/navegacion.js,
 // que llama a este.
 fijarIrA(irA);
+// 2026-11-17 (B): "Saltar al contenido", el primer Tab de la página, deja el foco en el título de la vista que se ve
+// (o en su <main>): sin pasar por la barra lateral. Las vistas no se envuelven en nada (los E2E las buscan en el body).
+const saltarAlContenido = () => {
+  const vista = $(VISTAS.find(x => x[0] === vistaActual)?.[2] || 'vHome');
+  const visible = el => el.getClientRects().length > 0;
+  const destino = [...vista.querySelectorAll('h1, h2')].find(visible) || vista.querySelector('main') || vista;
+  if (!destino.hasAttribute('tabindex')) destino.setAttribute('tabindex', '-1');
+  destino.focus();
+};
+$('saltar').addEventListener('click', e => { e.preventDefault(); saltarAlContenido(); });
 // S48: cada error que se registre lleva la vista que se veía y la versión (1.0-a o 1.0-b).
 contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-${esB() ? 'b' : 'a'}` }));
 // S79: lo que este rol no tiene queda marcado (el CSS de B lo esconde) y el botón del menú toma su nombre: "Más" o,
