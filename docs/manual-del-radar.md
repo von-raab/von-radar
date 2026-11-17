@@ -555,7 +555,7 @@ qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
 **Qué se deshace:** sacar a alguien de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
 propuesta…** o por su @ en Scouting), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
 una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
-alertas del Home), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
+alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
 usuario, y archivar o desarchivar una campaña.
 

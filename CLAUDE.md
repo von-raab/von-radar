@@ -262,8 +262,11 @@ comentario de sección**, nunca solo por número de línea.
     cambiar, se revisa** con la misma verificación que al guardar: la versión de la propuesta (`quitarDePropuesta` de
     `creadores.js` con `restarSeleccion`; `scSacarDe`/`scDevolverA` de Scouting), el historial de ediciones
     (`volverEdicion` de `alta-editor.js`: `leerEdiciones` + `vigentesDe`/`cambiadosDesde` de `calculo/ediciones.js`) o la
-    marca de hecho de una tarea (`desmarcarPaso(id, hecho_at)`). Lo que se deshace y lo que no está en
-    `ACCIONES_DESHACER`. **"Borrar todo lo editado" en B** (`#edBorrar`): abre en el editor `#edBorrarConf`
+    marca de hecho de una tarea (`desmarcarPaso(id, hecho_at)`; `desmarcarTarea` de `vistas/alertas.js`, la usan el
+    banner y, desde el 2026-11-17, las tareas de la vista de campaña; desmarcar no se deshace). Lo que se deshace y lo que no está en
+    `ACCIONES_DESHACER`. Los nombres de la vista de campaña son puros y con test: `queCambioEstado` ("estado de @ana a
+    No aceptó") y `queQuitarCreador` (`calculo/seguimiento.js`), `queArchivar` (`calculo/campanas.js`) y
+    `queTareaHecha` (`calculo/alertas.js`, también la del banner). **"Borrar todo lo editado" en B** (`#edBorrar`): abre en el editor `#edBorrarConf`
     (`role="alertdialog"`, `textoBorrarCorrecciones`: cuántas y cuáles, "Borrar N correcciones" / "Cancelar"), ya no
     recarga (`ponerEdicion`: `aplicarEdit` vuelve a la base, la foto de antes de S21 sale y vuelve con las ediciones,
     `invalidarFitER` si cambió seg o ER) y su aviso se deshace; en A sigue como antes. Al guardar una edición, el
