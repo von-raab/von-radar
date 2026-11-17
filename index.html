@@ -837,9 +837,10 @@
   <div class="pie" id="pieCfg"></div>
 </main></div>
 
-<div class="nfow" id="nfow"><div class="nfobox" id="nfobox" role="dialog"
+<!-- Las capas que no son <dialog>: cerradas van inert (nada de adentro se alcanza); ui/capa.js las abre y las cierra -->
+<div class="nfow" id="nfow" inert><div class="nfobox" id="nfobox" role="dialog"
   aria-label="La lógica detrás del gráfico"></div></div>
-<div class="propw" id="propw" role="dialog" aria-label="Propuesta para el cliente">
+<div class="propw" id="propw" role="dialog" aria-label="Propuesta para el cliente" inert>
   <div class="propbox" id="propBox"></div>
 </div>
 <div class="tutw" id="tutw" role="dialog" aria-label="Tutorial con Kal.AI" inert>
@@ -847,7 +848,7 @@
   <div class="tutring" id="tutRing"></div>
   <div class="tutcard" id="tutCard"></div>
 </div>
-<div class="nfow" id="cmpw"><div class="nfobox" id="cmpbox" role="dialog"
+<div class="nfow" id="cmpw" inert><div class="nfobox" id="cmpbox" role="dialog"
   aria-label="Comparación entre creadores"></div></div>
 <div class="cmpdock" id="cmpdock">
   <div class="sel" id="cmpsel"></div>
@@ -857,7 +858,7 @@
 </div>
 <div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
 <div class="ovl" id="ovl"></div>
-<div class="ficha" id="ficha" role="dialog" aria-label="Plantilla del creador"></div>
+<div class="ficha" id="ficha" role="dialog" aria-label="Plantilla del creador" inert></div>
 <!-- S65: "Cambiar mi contraseña" (menú Más, en A y en B). Lo maneja vistas/mi-clave.js. -->
 <dialog class="miclave" id="dClave" aria-labelledby="mcTit">
   <form id="mcForm" novalidate>

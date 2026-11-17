@@ -27,7 +27,7 @@ import { render, primeraPagina } from './creadores.js';
 import { abrir, fichaAbierta } from './ficha.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
-import { cerrarDuelo } from './duelo.js';
+import { abrirModal, cerrarDuelo } from './duelo.js';
 
 /* ================= PERSONALIDAD Y ALTA MANUAL ================= */
 // La personalidad no viene en ningún export: la pone el equipo, que es quien conoce al creador.
@@ -196,7 +196,7 @@ export const abrirAlta = () => {
         <button class="pbtn sec" id="maCancelar">Cancelar</button>
       </div>
     </div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal({ foco: $('ma_u') });
   $('cmpX').onclick = $('maCancelar').onclick = cerrarDuelo;
   $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };
   const elegidas = new Set();
@@ -528,7 +528,7 @@ export const abrirEditor = id => {
       <p class="nota" style="margin:14px 0 0">Se guarda en la base del equipo, a tu nombre y con la
         fecha: lo ve el resto al recargar. ${editFirma(id)}</p>
     </div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal();
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
   if ($('ed_erpct')) $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
   if (b) {

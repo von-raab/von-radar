@@ -5,7 +5,7 @@
 // El veredicto NO usa un puntaje inventado: cuenta cuántos indicadores POR SEGUIDOR gana cada
 // uno. El tamaño se muestra como contexto, porque tener más seguidores no es rendir mejor.
 // El modal (#cmpw) es también el del alta, el editor, las noticias, exportar y las propuestas
-// guardadas: cerrarDuelo lo cierra para todos.
+// guardadas: abrirModal lo abre y cerrarDuelo lo cierra para todos.
 import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
 import { leerCampoNum, prepararCamposNum, revisarCampoNum } from '../ui/campos-num.js';
 import { cabeceraModal } from '../ui/modal.js';
@@ -13,6 +13,7 @@ import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
+import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
 import { B, CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -215,10 +216,20 @@ export const abrirDuelo = () => {
         dato; el veredicto se decide con los indicadores por seguidor.`)}
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
   prepararCamposNum($('cmpbody'));   // el costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal();
   $('cmpX').onclick = cerrarDuelo;
 };
-export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); };
+/**
+ * Abre el modal general (#cmpw) con lo que ya se pintó en #cmpbox. Desde el 2026-11-17 es una capa modal (ui/capa.js):
+ * en B el foco entra (a `foco`, el primer campo de un formulario, o al título), Tab no sale, Escape lo cierra y el foco
+ * vuelve al botón que lo abrió.
+ * @param {{foco?: HTMLElement | null}} [o]
+ */
+export const abrirModal = ({ foco = null } = {}) => {
+  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirCapa($('cmpw'), { dialogo: $('cmpbox'), cerrar: cerrarDuelo, foco });
+};
+export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('cmpw')); };
 
 // El dock, el modal y sus botones. main.js lo monta al arrancar.
 export const montarDuelo = () => {
@@ -230,9 +241,7 @@ export const montarDuelo = () => {
     CMP_COSTO[i.dataset.cmpc] = leerCampoNum(i) || 0;
     cmpRedibujar(); sfx('tick');
   });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && $('cmpw').classList.contains('on')) cerrarDuelo();
-  });
+  // Escape lo cierra desde ui/capa.js (abrirModal le pasa cerrarDuelo)
   $('bCmp').onclick = () => {
     if (CMP.length >= 2) abrirDuelo();
     else { $('cmpdock').classList.add('on');

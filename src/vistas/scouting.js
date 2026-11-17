@@ -20,10 +20,11 @@ import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
 import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
-import { cerrarDuelo } from './duelo.js';
+import { abrirModal, cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
+import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
@@ -445,9 +446,13 @@ export const scVerPropuesta = () => {
       </div>`).join('')}
     </div>`;
   $('propw').classList.add('on'); sfx('abrir');
-  $('propX').onclick = () => { $('propw').classList.remove('on'); sfx('cerrar'); };
+  // 2026-11-17: capa modal en B (ui/capa.js): el foco entra al título, Tab no sale y "Volver" o Escape (S40, solo en B)
+  // devuelven el foco a "Ver la propuesta"
+  abrirCapa($('propw'), { cerrar: esB() ? cerrarPropuesta : undefined });
+  $('propX').onclick = cerrarPropuesta;
   $('propImp').onclick = () => window.print();
 };
+const cerrarPropuesta = () => { $('propw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('propw')); };
 const scPintarBrief = () => {
   const cuenta = campo => {
     const t = {};
@@ -490,11 +495,7 @@ export const montarScouting = () => {
     document.querySelectorAll('[data-sctramo]').forEach(b => b.setAttribute('aria-pressed','false'));
     $('scNota').innerHTML = ''; scPintar(); sfx('menos'); };
   $('scVer').onclick = scVerPropuesta;
-  // S40 (B): "Ver la propuesta" se cierra con Escape, como los demás diálogos
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !esB() || !$('propw').classList.contains('on')) return;
-    $('propw').classList.remove('on'); sfx('cerrar'); $('scVer').focus();
-  });
+  // S40 (B): "Ver la propuesta" se cierra con Escape, como los demás diálogos (desde el 2026-11-17, en ui/capa.js)
   $('scCopiar').onclick = async e => {
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     await copiarBtn(e.target, scTexto, {vuelta: 'Copiar para PPT', ms: 1800});
@@ -529,7 +530,7 @@ export const montarScouting = () => {
               ${esc(new Date(x.updated_at || Date.now()).toLocaleDateString('es-CL'))}</span></span>
           <span class="val"><b>${clpk((x.brief || {}).pres)}</b></span></div>`).join('')
         : '<p class="nota">Todavía no hay ninguna guardada.</p>'}</div>`;
-    $('cmpw').classList.add('on'); sfx('abrir');
+    abrirModal();
     $('cmpX').onclick = cerrarDuelo;
   };
   document.body.addEventListener('click', e => {

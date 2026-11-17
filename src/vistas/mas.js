@@ -22,7 +22,7 @@ import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar,
   cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
 import { invalidarCachesER } from './audiencia.js';
 import { render } from './creadores.js';
-import { cerrarDuelo } from './duelo.js';
+import { abrirModal, cerrarDuelo } from './duelo.js';
 import { pintarHome } from './home.js';
 import { manAPersona } from './alta-editor.js';
 import { scPropuestas } from './scouting.js';
@@ -590,7 +590,7 @@ export const abrirExportar = () => {
       <p class="nota" style="margin-top:10px">Si la descarga no llega —hay lugares donde está
         bloqueada— copia el contenido y pégalo en un archivo de texto con ese mismo nombre.</p>
     </div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal();
   $('cmpbox').scrollTop = 0;
   $('cmpX').onclick = cerrarDuelo;
   $('expBajar').onclick = ev => {
@@ -697,7 +697,7 @@ export const abrirImportar = () => {
       <p class="nota" id="impResultado" role="status" style="margin-top:12px"></p>
       ${IMP_HECHO ? '<p class="nota"><b>Ya importaste en esta sesión.</b> Recarga antes de importar otra vez.</p>' : ''}
     </div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal();
   $('cmpbox').scrollTop = 0;
   $('cmpX').onclick = cerrarDuelo;
   $('impArchivo').onchange = async ev => {

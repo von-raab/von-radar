@@ -17,6 +17,7 @@ import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { montarAyuda } from './ui/ayuda.js';
+import { montarCapas } from './ui/capa.js';
 import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
@@ -70,6 +71,7 @@ montarAvisos();        // S44: los avisos breves de B
 montarBotonDeshacer(); // 2026-11-17: "Deshacer" siempre a la vista en la barra de B (el historial de la sesión)
 montarCamposNum();     // revisión 2026-11-16 #6: en B, los montos y cantidades se leen con punto de miles
 montarFicha();
+montarCapas();        // 2026-11-17: Escape y Tab de la ficha, #cmpw, #nfow y #propw (ui/capa.js)
 montarDuelo();
 montarAltaEditor();
 

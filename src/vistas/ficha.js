@@ -14,6 +14,7 @@ import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
+import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { PID } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -266,6 +267,8 @@ export const abrir = (id, { repintar = false } = {}) => {
     </div>
   </div>`;
   ficha.classList.add('on'); ovl.classList.add('on');
+  // 2026-11-17: en B, modal de verdad (ui/capa.js): el foco entra al nombre, Tab no sale y al cerrar vuelve a la carta
+  abrirCapa(ficha, { cerrar });
   if (repintar) ficha.scrollTop = scroll;
   else { ficha.scrollTop = 0; sfx('abrir'); registrar('ficha', {persona_id: p.id}); }
   ficha.querySelector('#fc').onclick = cerrar;
@@ -287,14 +290,14 @@ export const abrir = (id, { repintar = false } = {}) => {
   };
 };
 const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
-  ficha.classList.remove('on'); ovl.classList.remove('on'); };
+  ficha.classList.remove('on'); ovl.classList.remove('on'); cerrarCapa(ficha); };
 /** Cierra la ficha si está abierta (S41: el buscador global la cierra antes de ir a otra vista). */
 export const cerrarFicha = () => cerrar();
 
 // Abrir y cerrar la ficha con el mouse y el teclado. main.js lo monta al arrancar.
 export const montarFicha = () => {
   ovl.onclick = cerrar;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+  // Escape la cierra desde ui/capa.js (solo a la de más arriba: con el duelo encima, cierra el duelo)
   acciones({
     // data-accion="ficha" va en la plantilla, en las filas con data-id (lista, Home, campaña) y en
     // los botones con el nombre ("clic en el nombre para ver su plantilla"). En una plantilla o una

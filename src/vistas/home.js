@@ -19,7 +19,7 @@ import { esB, VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
-import { cerrarDuelo } from './duelo.js';
+import { abrirModal, cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';
 import { abrirAlta } from './alta-editor.js';
 import { pintarAlertas, montarAlertas } from './alertas.js';
@@ -343,7 +343,7 @@ const abrirNoti = () => {
         <button class="pbtn sec" id="ntCancelar">Cancelar</button>
       </div>
     </div>`;
-  $('cmpw').classList.add('on'); sfx('abrir');
+  abrirModal({ foco: $('nt_tipo') });
   $('cmpX').onclick = $('ntCancelar').onclick = cerrarDuelo;
   $('ntGuardar').onclick = () => {
     const tit = $('nt_tit').value.trim();

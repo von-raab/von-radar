@@ -15,6 +15,7 @@ import { inventarioHTML, rendimientoHTML } from './home.js';
 import { esB } from '../ui/version.js';
 import { leerCampoNum, prepararCamposNum } from '../ui/campos-num.js';
 import { grafico, engancharGraficos } from '../ui/graficos.js';
+import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 
 /* ================= MATEMÁTICA ================= */
 // La normal (erf, Phi), la mediana y logStats (el ajuste log-normal) viven en calculo/estadistica.js.
@@ -372,13 +373,15 @@ export const abrirNfo = tipo => {
   $('nfobox').innerHTML = `${cabeceraModal(esc(D.tit), esc(D.de), {idCerrar: 'nfoX', ancho: false})}
     <div class="nfobody">${D.body}</div>`;
   $('nfow').classList.add('on'); sfx('abrir');
+  // 2026-11-17: capa modal en B (ui/capa.js): el foco entra al título, Tab no sale y al cerrar vuelve al «?»
+  abrirCapa($('nfow'), { dialogo: $('nfobox'), cerrar: cerrarNfo });
   $('nfobox').scrollTop = 0;
   $('nfobox').querySelector('#nfoX').onclick = cerrarNfo;
   const bc = $('nfobox').querySelector('#nfoCopiar');
   if (bc && D.copiar) bc.onclick = () =>
     copiarBtn(bc, () => D.copiar(), {ok: '✓ Copiadas', vuelta: 'Copiar las filas'});
 };
-const cerrarNfo = () => { $('nfow').classList.remove('on'); sfx('cerrar'); };
+const cerrarNfo = () => { $('nfow').classList.remove('on'); sfx('cerrar'); cerrarCapa($('nfow')); };
 
 /* ================= LA VISTA ================= */
 export const pintarEst = () => {
@@ -650,7 +653,7 @@ export const montarEstadistica = () => {
     pintarEst();
   });
   $('nfow').addEventListener('click', e => { if (e.target.id === 'nfow') cerrarNfo(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('nfow').classList.contains('on')) cerrarNfo(); });
+  // Escape lo cierra desde ui/capa.js
   // S46: el clic en un "?" ([data-nfo], también en el Home) lo escucha main.js, que carga este módulo y llama a abrirNfo.
   ['eVar','eRed','eTramo','eSeg','ePz','eCosto','eConf'].forEach(id =>
     $(id).addEventListener('input', pintarEstPronto));
