@@ -1,6 +1,7 @@
-// Las poses de Kal.AI son archivos aparte desde el 2026-11-16 (antes, base64 dentro del JS). Para que Kal.AI se siga
-// abriendo con su pose en el primer cuadro, posesListas las pide y decodifica todas al abrirlo, y recién entonces se
-// pinta (vistas/kalai.js, tutAbrir). Sin navegador: las imágenes son de mentira y dicen cuándo terminan.
+// Las poses de Kal.AI son archivos aparte desde el 2026-11-16 (antes, base64 dentro del JS). Para que Kal.AI abra
+// rápido, espera solo la pose de su primer cuadro (poseLista) y pide las otras 11 detrás, sin esperarlas
+// (precargarPoses); si alguien avanza antes de que lleguen, la pose aparece un instante tarde. Sin navegador: las
+// imágenes son de mentira y dicen cuándo terminan.
 import { describe, test, expect, vi, afterEach } from 'vitest';
 
 const POSES = ['saluda', 'senala', 'idea', 'pulgar', 'piensa', 'explica', 'pantalla', 'celebra', 'dato', 'sorpresa',
@@ -23,47 +24,59 @@ const vaciar = () => new Promise(ok => setTimeout(ok, 0));
 
 afterEach(() => { vi.useRealTimers(); });
 
-describe('posesListas', () => {
-  test('pide las 12 poses juntas y resuelve recién cuando todas están decodificadas', async () => {
-    const { posesListas, KAL } = await cargar();
+describe('poseLista: la pose del primer cuadro', () => {
+  test('pide solo esa pose y resuelve cuando está decodificada', async () => {
+    const { poseLista, KAL } = await cargar();
     const { creadas, crear } = imagenes();
-    const e = estado(posesListas({ crear }));
-    expect(creadas.map(i => i.src).sort()).toEqual(POSES.map(p => KAL[p]).sort());
-    creadas.slice(0, 11).forEach(i => i.ok());
+    const e = estado(poseLista('piensa', { crear }));
+    expect(creadas.map(i => i.src)).toEqual([KAL.piensa]);
     await vaciar();
     expect(e.listo).toBe(false);
-    creadas[11].ok();
+    creadas[0].ok();
     await vaciar();
     expect(e.listo).toBe(true);
   });
 
-  test('si una pose no se puede decodificar, igual resuelve (Kal.AI se abre y esa queda como esté)', async () => {
-    const { posesListas } = await cargar();
+  test('si no se puede decodificar, igual resuelve (Kal.AI abre y la pose queda como esté)', async () => {
+    const { poseLista } = await cargar();
     const { creadas, crear } = imagenes();
-    const p = posesListas({ crear });
-    creadas.forEach((i, n) => (n === 3 ? i.mal(new Error('EncodingError')) : i.ok()));
+    const p = poseLista('saluda', { crear });
+    creadas[0].mal(new Error('EncodingError'));
     await expect(p).resolves.toBeUndefined();
   });
 
-  test('si una pose no llega, a los `tope` ms resuelve igual', async () => {
+  test('si no llega, a los `tope` ms resuelve igual', async () => {
     vi.useFakeTimers();
-    const { posesListas } = await cargar();
-    const { creadas, crear } = imagenes();
-    const e = estado(posesListas({ crear, tope: 4000 }));
-    creadas.slice(1).forEach(i => i.ok());
+    const { poseLista } = await cargar();
+    const { crear } = imagenes();
+    const e = estado(poseLista('piensa', { crear, tope: 4000 }));
     await vi.advanceTimersByTimeAsync(3999);
     expect(e.listo).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(e.listo).toBe(true);
   });
 
-  test('la segunda vez no pide nada de nuevo: ya están (y quedan guardadas para que el navegador no las suelte)', async () => {
-    const { posesListas } = await cargar();
+  test('una pose ya pedida no se vuelve a pedir: la segunda vez espera la misma', async () => {
+    const { poseLista } = await cargar();
     const { creadas, crear } = imagenes();
-    const primera = posesListas({ crear });
-    creadas.forEach(i => i.ok());
+    const primera = poseLista('piensa', { crear });
+    creadas[0].ok();
     await primera;
-    await posesListas({ crear });
+    await poseLista('piensa', { crear });
+    expect(creadas).toHaveLength(1);
+  });
+});
+
+describe('precargarPoses: las otras, detrás', () => {
+  test('pide las que faltan sin repetir la que ya se pidió, y no espera a ninguna', async () => {
+    const { poseLista, precargarPoses, KAL } = await cargar();
+    const { creadas, crear } = imagenes();
+    poseLista('piensa', { crear });
+    expect(precargarPoses({ crear })).toBeUndefined();
+    expect(creadas).toHaveLength(12);
+    expect(creadas.map(i => i.src).sort()).toEqual(POSES.map(p => KAL[p]).sort());
+    // otra vez: ya están todas pedidas (y referenciadas: el navegador no las suelta)
+    precargarPoses({ crear });
     expect(creadas).toHaveLength(12);
   });
 });

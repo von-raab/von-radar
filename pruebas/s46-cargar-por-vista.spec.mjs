@@ -46,8 +46,8 @@ const abrir = async (page, diseno, rol = 'admin') => {
 };
 
 // Cómo está la pose de Kal.AI en el primer cuadro: se anota en el mismo momento en que aparece la tarjeta (un
-// MutationObserver corre antes de pintar). Con las poses en archivos aparte, Kal.AI tiene que abrir con la suya ya
-// cargada, como cuando venían en base64 dentro del JS.
+// MutationObserver corre antes de pintar). Con las poses en archivos aparte, Kal.AI abre con la de su primer cuadro ya
+// cargada y sin esperar las otras 11, que pide detrás (2026-11-16).
 const mirarPrimerCuadro = (page) => page.evaluate(() => {
   window.primerCuadro = null;
   const obs = new MutationObserver(() => {
@@ -86,15 +86,21 @@ for (const diseno of ['a', 'b']) {
     expect(pedidos).not.toContain('pptxgen');
     expect(pedidos).not.toContain('kalai');
 
-    // Kal.AI: se baja al abrirlo, con sus poses (archivos aparte, que antes de abrirlo no se piden), y abre con la pose
-    // ya cargada en el primer cuadro.
+    // Kal.AI: se baja al abrirlo, con sus poses (archivos aparte, que antes de abrirlo no se piden). Abre con la pose de
+    // su primer cuadro ya cargada aunque las otras 11 no lleguen (acá se retienen a propósito), y las pide detrás.
     expect(poses).toEqual([]);
+    const retenidas = [];
+    const POSE = /\/assets\/[a-z]+-[\w-]{8}\.webp$/;
+    await page.route(POSE, (ruta) => (/\/piensa-/.test(ruta.request().url()) ? ruta.fallback() : retenidas.push(ruta)));
     await mirarPrimerCuadro(page);
     await page.click('#bTut');
     const cuadro = await primerCuadro(page);
     expect(cuadro.src).toMatch(/\/assets\/piensa-[\w-]{8}\.webp$/);
     expect(cuadro.completa).toBe(true);
     expect(cuadro.ancho).toBeGreaterThan(0);
+    await expect.poll(() => retenidas.length).toBe(11);
+    await Promise.all(retenidas.map((r) => r.fallback()));
+    await page.unroute(POSE);
     expect(new Set(poses).size).toBe(12);
     expect(pedidos).toContain('kalai');
     await page.locator('#tutw [data-preg]').first().click();

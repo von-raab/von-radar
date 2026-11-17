@@ -7,7 +7,7 @@ import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { esB } from '../ui/version.js';
 import { ve, preguntaQueVe, pasosQueVe } from '../ui/permisos.js';
-import { KAL, posesListas } from '../ui/kal.js';
+import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
 import { M, B, P, CFG, F, fitER, erEsperado } from '../estado.js';
@@ -498,8 +498,10 @@ const tutIr = async i => {
 // lo que hay detrás (y sus botones seguían al alcance del Tab). Al cerrar, el foco vuelve a quien lo abrió.
 let tutDesde = null;
 export const tutAbrir = async (modo) => {
-  // Las poses son archivos aparte (2026-11-16): Kal.AI se pinta con ellas ya listas, como cuando venían en el JS.
-  await posesListas();
+  // Las poses son archivos aparte (2026-11-16): Kal.AI espera solo la de su primer cuadro (la de "Pregúntame" o la del
+  // primer paso del recorrido) y abre con ella completa; las otras se piden recién ahora, detrás, sin esperarlas.
+  await poseLista(modo === 'recorrido' ? pasos()[0]?.pose || 'saluda' : 'piensa');
+  precargarPoses();
   TUT_MODO = modo || 'pregunta'; PREG_I = -1;
   if (!$('tutw').classList.contains('on')) tutDesde = document.activeElement;
   $('tutw').inert = false; $('tutw').classList.add('on'); sfx('abrir');
