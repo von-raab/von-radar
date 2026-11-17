@@ -40,6 +40,21 @@ describe('los textos no mienten sobre dónde se guarda el trabajo', () => {
   });
 });
 
+// 2026-11-16/17: para las personas solo existe B (el diseño clásico ya no se abre): ningún texto de la pantalla puede
+// mandarlas a la versión A ni al "Diseño clásico" (la ficha de B decía que el RUT y la dirección "se ven en la versión A").
+const MANDAN_A_A = [/versi[oó]n A\b/i, /dise[ñn]o cl[aá]sico/i, /prueba A\/B/i, /selector A \| B/i];
+describe('ningún texto manda a la versión A', () => {
+  test.each(ARCHIVOS)('%s', ruta => {
+    const t = textoDe(ruta);
+    expect(MANDAN_A_A.filter(r => r.test(t)).map(String)).toEqual([]);
+  });
+  test('el manual tampoco (se publica en /manual.html)', () => {
+    const t = readFileSync(join(raiz, 'docs/manual-del-radar.md'), 'utf8').replace(/\s+/g, ' ');
+    expect(t).not.toMatch(/versi[oó]n A\b/i);
+    expect(t).not.toMatch(/interruptor[^.]*Dise[ñn]o cl[aá]sico/i);
+  });
+});
+
 describe('la pantalla de configuración faltante', () => {
   test('no muestra nombres de variables: dice qué hacer', () => {
     const html = readFileSync(join(raiz, 'index.html'), 'utf8');

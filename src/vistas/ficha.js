@@ -113,8 +113,7 @@ const contactoBHTML = p => {
     ${hay ? `<div class="fbtns" style="margin:12px 0 0">
       <button class="pbtn sec" data-accion="copiar-contacto" data-copcont="${esc(p.id)}">Copiar los datos de contacto</button>
     </div>` : ''}
-    <p class="nota" style="margin:12px 0 0">Son datos personales: esta página se comparte solo dentro de la agencia.
-      El resto de la ficha de envío (RUT, dirección) está en la base y se ve en la versión A.</p>`;
+    <p class="nota" style="margin:12px 0 0">Son datos personales: esta página se comparte solo dentro de la agencia.</p>`;
 };
 // El texto de "Copiar los datos de contacto" en B: solo los cinco, y solo los que hay.
 const contactoBTexto = p => {
