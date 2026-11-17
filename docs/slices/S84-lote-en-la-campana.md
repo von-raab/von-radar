@@ -1,0 +1,70 @@
+# S84 — Acciones en lote en la campaña y responsable por creador
+
+**Rama:** `s84-lote-campana` · **Base:** `v5` · **Requiere:** S83 · **Tamaño:** M · **Toca la base:** sí
+
+> **Prompt para Conductor:**
+> **Paso 0 (obligatorio):** corre `bash scripts/prerrequisitos.sh S84`. Si no dice `LISTO`, detente y reporta el mensaje.
+> Lee `CLAUDE.md` (Responsables S81, "No aceptó" y "Quitar"), `docs/PRD-v5-trabajo-diario.md` y este archivo, y ejecuta
+> el slice S84. Todo lo visible va solo en B.
+> Skills: `superpowers:test-driven-development`, `supabase`, `supabase-postgres-best-practices`, `design-taste-frontend`,
+> `ux-heuristics`, `design:ux-copy`.
+
+## Por qué
+Decisión U2. En la vista de una campaña (`src/vistas/campana.js`) el estado se cambia creador por creador con su
+selector y no hay a quién asignarle cada creador. **Supuesto del PRD (§4.2, pregunta 3):** "asignar responsable" es el
+responsable de **cada creador dentro de la campaña** (quién le escribe y lo sigue), además de los responsables de la
+campaña de S81. Lo usan "Mi día" (S88), los avisos (S92) y la tarjeta del tablero (S93).
+
+## Qué hacer
+
+### 1. La base (pgTAP primero)
+Migración `lote_en_campana`:
+- `campana_creadores.responsable uuid references auth.users (id) on delete set null` + índice
+  `(campana_id, responsable)`. Trigger `private.validar_responsable_creador()` (before insert or update of
+  `responsable`): null o `private.es_del_equipo(new.responsable)`; si no, `VR004` "esa persona no es del equipo". Si la
+  firma tuviera que reponerse alguna vez, respeta `private.cuenta_borrada` (regla de CLAUDE.md).
+- `grant update (responsable)` a `authenticated`: la RLS de S81 sobre `campana_creadores` decide quién (admin; el
+  `equipo` en lo que ve).
+- RPC `public.guardar_estado_creadores(p_campana text, p_grupos jsonb, p_estado text) returns jsonb` (security
+  invoker): `p_grupos` es `[[ids de una persona fundida], …]` (≤ 500 grupos); por grupo hace lo mismo que
+  `guardar_estado_creador` (todas las filas de la persona o ninguna, acepta `rechazo`) y devuelve
+  `[{ids, antes}]` para el Deshacer. Atómica: si un grupo falla, ninguno cambia.
+- RPC `public.asignar_creadores(p_campana text, p_personas text[], p_user uuid) returns table (persona_id text, antes
+  uuid)` (security invoker; `p_user` null = "sin responsable").
+- El importador no toca `responsable` (no está en `importador/tablas.js` → `campana_creadores.columnas`): un test en
+  `importador/cargar.test.js` lo fija.
+- pgTAP `NN_lote_en_campana.test.sql`: admin, creador, responsable y ajeno (modelo S81); asignar a alguien que no es
+  del equipo falla; estado en lote con fundidos; atomicidad; `on delete set null` al eliminar a la persona asignada
+  (pgTAP `17_eliminar_usuario` sigue verde).
+
+### 2. Lo puro
+- `src/calculo/seguimiento.js`: `gruposDeLote(creadores, idsElegidos)` (los ids de cada persona fundida) y
+  `textoLoteEstado(n, estado)` ("5 pasaron a «Aceptó»"). `src/calculo/responsables.js`: `responsableDeCreador(h)`,
+  `soloMios(creadores, yo)`. Tests.
+
+### 3. El Radar (solo B)
+- La tabla de creadores de la campaña lleva casillas y la selección de `ui/seleccion.js` (S83). La barra: **Cambiar
+  estado a…** (Invitado, Aceptó, Publicó, No aceptó), **Asignar a…** (combobox con `equipo_asignable()` + "Sin
+  responsable"), **Quitar de la campaña** (solo campañas del Radar; uno por uno con `quitarCreador`: el aviso dice
+  cuántos salieron y cuántos no y por qué —"2 tienen publicaciones: cámbialos a «No aceptó»"—, con un botón que lo
+  hace) y **Copiar cuentas**.
+- Columna **Responsable** (iniciales + nombre en el `title`) con su selector por fila, y el filtro **Solo los míos**.
+- **Deshacer** de cada acción en lote (estado: vuelve cada grupo a su `antes`; asignación: vuelve cada `antes`;
+  quitar: `restaurarCreadores`). Antes de revertir, se revisa que nadie lo haya cambiado después (como `desmarcarPaso`):
+  lo que cambió otra persona no se pisa y el aviso lo dice.
+- "Agregar creadores" a la campaña (pegar cuentas de S37 y "armar campaña" desde Creadores): la casilla **"Ocultar los
+  que ya están en esta campaña"**, marcada por defecto (usa `F.ocultarEn` de S83).
+- `vistas/vivo.js`: si a mí me asignan creadores en una campaña, el aviso breve "Te asignaron 3 creadores en «X»"
+  (S92 lo suma a la bandeja).
+- Si la copia local guarda las filas de `campana_creadores` tal cual, sube `ESQUEMA_COPIA`.
+- Manual cap. 8 (seguir la campaña) y cap. 11 (Deshacer).
+
+## Criterios de aceptación
+- [ ] Elegir 10 creadores y pasarlos a Aceptó, asignarlos a una persona y deshacer cada cosa (también con ⌘Z).
+- [ ] Quitar en lote con 2 que tienen publicaciones: salen los demás y el aviso ofrece "Cambiar a «No aceptó»".
+- [ ] "Solo los míos" muestra solo los creadores asignados a quien mira.
+- [ ] Unitarios y pgTAP en verde; E2E `pruebas/s84-*.spec.mjs` escrito con `equipo`, `equipo2` y `admin`.
+- [ ] La evidencia de HECHO es `pruebas/s84-*.spec.mjs` en `origin/v5`.
+
+## Notas de ejecución
+(Las escribe quien ejecuta el slice.)
