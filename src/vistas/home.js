@@ -313,7 +313,8 @@ const pintarNoti = () => {
       <b>${esc(n.tit)}</b>
       <p>${esc(n.txt)}</p>
     </div>`; }).join('')
-    : '<p class="nota" style="margin:0">Todavía no hay noticias. Publica la primera.</p>';
+    // el equipo no tiene "Publicar una noticia" (data-solo-admin): la invitación es solo para un admin
+    : '<p class="nota" style="margin:0">Todavía no hay noticias.<span data-solo-admin> Publica la primera.</span></p>';
 };
 const abrirNoti = () => {
   $('cmpbox').innerHTML = `

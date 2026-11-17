@@ -14,7 +14,7 @@ import { combobox } from '../ui/combobox.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
+import { proyectar as proyectarCon, hayBench } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
   extraBrief, validarQue, textoQue } from '../calculo/brief.js';
 import { resolverHandles } from '../calculo/handles.js';
@@ -249,6 +249,7 @@ const pintarFlujoVacio = () => {
 export const pintarSug = () => {
   pintarBrief();     // el paso 1 según la versión (S36); antes de candidatos, que lee sus campos
   pintarFlujoVacio(); // S38
+  pintarPieCamp();    // con el benchmark de la última carga (S45: la copia local y la carga real pueden traer otro)
   const c = candidatos();
   // S37 (B): quien ya está invitado sigue a la vista con el botón en "Agregado"; en A sale de la lista
   const ver = (esB() ? c : c.filter(p => !SEL.has(p.id))).slice(0,12);
@@ -1005,11 +1006,18 @@ export const montarCampanas = () => {
   $('bGuardarCamp').onclick = guardarEdicion;
   $('bCancelarEd').onclick = () => { const id = EDITANDO?.id; terminarEdicion(); sfx('menos'); if (id) abrirCampanaVista(id); else irA('camps'); };
   $('bVolverCamps').onclick = () => { const id = EDITANDO?.id; terminarEdicion(); if (id) abrirCampanaVista(id); else irA('camps'); };
-  $('pieCamp').innerHTML = `<b>Esto es un ejemplo funcional, no una maqueta.</b> Los creadores que
-    sugiere salen de la base real y la proyección usa los números medidos en
-    ${esc(B.campana_base)}: ${B.n_posts} publicaciones, alcance por pieza de
+  pintarPieCamp();
+};
+
+// El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
+// medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
+// el "ejemplo funcional, no una maqueta" del prototipo.
+const pintarPieCamp = () => {
+  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${hayBench(B)
+    ? `La proyección usa lo medido en ${esc(B.campana_base)}: ${nf(B.n_posts)} publicaciones, alcance por pieza de
     ${p0(B.imp_seg_INSTA)} de los seguidores en Instagram y ${p0(B.imp_seg_TIK_TOK)} en TikTok,
-    ${clp(B.emv_imp)} de EMV por impresión y una tasa de activación de ${p0(B.activacion)}.
-    <br>Con más campañas cargadas, estos benchmarks se afinan solos: cada medición que
-    entre a la base recalcula las medianas.`;
+    ${clp(B.emv_imp)} de EMV por impresión y una tasa de activación de ${p0(B.activacion)}.`
+    : 'La proyección usa los valores de Ajustes mientras no haya una campaña medida en la base.'}
+    <br>Con más campañas cargadas, estos números se afinan solos: cada medición que entra a la base
+    recalcula las medianas.`;
 };

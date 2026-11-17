@@ -66,8 +66,9 @@ export const PREG = [
   {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep', de:'rep',
    r: () => `En <b>Reportes</b>. Eliges el tipo y lo armo con lo que hay en la base <b>en ese
      momento</b>.
-     <br><br>Sale en pantalla listo para <b>copiar y pegar</b> en un correo o una presentación, o
-     para <b>imprimir a PDF</b> desde el navegador (Ctrl+P / Cmd+P). No hay que maquetar nada.
+     <br><br>Sale en pantalla listo para <b>copiar y pegar</b> en un correo o una presentación,
+     para <b>imprimir a PDF</b> desde el navegador (Ctrl+P / Cmd+P) o para bajarlo con
+     <b>Google Slides</b> (.pptx) o <b>Google Sheets</b> (.xlsx). No hay que maquetar nada.
      <br><br>Un aviso: los reportes de cartera traen nombres y cifras internas. Antes de mandarlo,
      revisa que no vaya nada que el cliente no deba ver —tarifas de otros, contactos, notas del
      equipo.`},
@@ -103,14 +104,15 @@ export const PREG = [
      plantillas abiertas— y la lista de quién tiene acceso.`},
 
   {q:'¿Se guarda lo que hago acá?', t:'uso', pose:'piensa', ir:'cfg',
-   r: () => `Sí, y lo ve todo el equipo. Lo que <b>tú</b> agregas —fotos, datos editados, creadores
-     nuevos, campañas, propuestas de scouting— se guarda en la <b>base del equipo</b> apenas lo
-     haces: arriba dice <b>Guardando…</b> y después <b>Guardado</b>. Si algo no se pudo guardar,
-     ahí mismo lo dice.
-     <br><br>Tu compañera ve lo mismo que tú, desde cualquier computador, con su propio usuario.
-     Las noticias, los valores y las fórmulas también son del equipo; esos los cambia un admin.
-     <br><br>Lo único que queda solo en este computador son tus <b>preferencias</b>: el tema, el
-     sonido y la entrada. Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
+   r: () => `Sí. Lo que <b>tú</b> agregas —fotos, datos editados, creadores nuevos, campañas, propuestas
+     de scouting— se guarda en la <b>base del equipo</b> apenas lo haces: arriba dice
+     <b>Guardando…</b> y después <b>Guardado</b>. Si algo no se pudo guardar, ahí mismo lo dice.
+     <br><br>Los creadores, sus fotos y sus datos los ve todo el equipo, desde cualquier
+     computador, cada uno con su usuario. Tus <b>campañas y propuestas</b> las ves tú, quienes
+     estén a cargo y los admins. Las noticias, los valores y las fórmulas son del equipo; esos los
+     cambia un admin.
+     <br><br>Lo único que queda solo en este aparato son tus <b>preferencias</b>, como el tema.
+     Los datos que vienen de Lefty entran a la base con cada carga nueva.`},
 
   // 2026-11-16: el equipo también elige el tema (en su menú, "Mi cuenta"); el sonido y la entrada siguen siendo del admin
   {q:'¿Cómo cambio a modo claro u oscuro?', t:'uso', pose:'pulgar',

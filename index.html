@@ -25,7 +25,7 @@
 
     <form id="accEntrar" class="accp" novalidate hidden>
       <h1>Radar Von-Raab</h1>
-      <p>Entra con el usuario (o el correo) y la contraseña que te dio el admin.</p>
+      <p>Entra con tu usuario (o tu correo) y tu contraseña.</p>
       <label>Usuario o correo<input id="accEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label>Contraseña<input id="accClave" type="password" autocomplete="current-password" required></label>
       <!-- S82: marcada, la sesión queda en este aparato (hasta 30 días); sin marcar, se va al cerrar el navegador -->
@@ -337,7 +337,7 @@
   </div>
   <div class="masw" id="masw"></div>
   <div class="nores oculto" id="nores"><b>Sin resultados</b>
-    Prueba con otro nombre o suelta una etiqueta.</div>
+    Prueba con otro nombre o quita un filtro.</div>
   <!-- la barra del modo "armar campaña" (S34, B): cuántos van y el botón para crearla -->
   <div class="armarbar" id="armarBarra" hidden role="region" aria-label="Armar campaña"></div>
   <!-- acciones en lote de la vista de lista (S43, B): el aviso de selección quitada y la barra de los elegidos -->
@@ -694,8 +694,7 @@
     </div>
     <p class="nota" style="margin:14px 0 0">La vista de propuesta está armada para
       <b>imprimir a PDF</b> —una lámina por creador— y el botón de copiar deja el texto listo para
-      pegarlo en la plantilla de PowerPoint de la agencia. La generación directa del
-      <b>.pptx</b> es el paso que sigue.</p>
+      pegarlo en la plantilla de PowerPoint de la agencia.</p>
     <!-- S54 (solo B): compartir la propuesta con el cliente y ver lo que respondió (vistas/lista-cliente.js) -->
     <div class="lcliente oculto" id="scCliente"></div>
   </section>
@@ -795,8 +794,8 @@
     </div>
     <div class="campana">
       <div class="chead"><h4>Recursos</h4></div>
-      <div class="de">Lo que costó cargar la base en el período. El costo del scraping se registra cuando exista
-        (fase 4).</div>
+      <div class="de">Lo que costó cargar la base en el período. El costo del scraping aparece acá cuando el Radar
+        capture las publicaciones solo; hoy se cargan a mano.</div>
       <div id="efRecursos"></div>
     </div>
     <div class="campana">

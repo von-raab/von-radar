@@ -18,7 +18,7 @@ import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
-import { P, PID, CFG, T, YO, alcEsp, fundirPorId } from '../estado.js';
+import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin } from '../estado.js';
 import { cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
@@ -168,6 +168,8 @@ export const scPropuestas = () => SC_LISTA;
 // "Seguir donde quedé" (Home): la última propuesta que esta persona guardó.
 export const scUltimaMia = () => SC_LISTA.find(x => x.id && x.updated_by && x.updated_by === YO.id) || null;
 const scQuien = x => x.updated_by && x.updated_by === YO.id ? 'tuya' : 'de otra persona del equipo';
+// Cuáles trae "Propuestas guardadas": desde S81 el equipo ve las suyas y las que tiene a cargo; un admin, todas.
+const GUARDADAS_DE = () => esAdmin() ? 'Todas las del equipo' : 'Las tuyas y las que te asignaron';
 
 export const scBrief = () => ({
   cli: $('scCli').value.trim(), camp: $('scCamp').value.trim(),
@@ -462,7 +464,7 @@ const scPintarBrief = () => {
     <b>costo por creador</b> de Ajustes (${clp(CFG.costo_creador) === '—' ? 'hoy en cero' : clp(CFG.costo_creador)}).
     Por eso vale la pena cargar tarifas: sin ellas la propuesta no puede optimizar por plata.
     <br>La propuesta se imprime a PDF o se copia como texto para pegarla en la plantilla de la
-    agencia. Generar el <b>.pptx</b> directamente es lo que sigue.`;
+    agencia.`;
 };
 
 // Lo que se pinta al entrar a Scouting (irA).
@@ -503,13 +505,13 @@ export const montarScouting = () => {
       return r;
     });
     sfx('listo');
-    $('scNota').innerHTML = `<b>Guardada</b> en la base del equipo, a tu nombre. Desde ahora los cambios
-      se guardan solos. Hay ${SC_LISTA.length} ${SC_LISTA.length === 1 ? 'propuesta' : 'propuestas'} del equipo.`;
+    $('scNota').innerHTML = `<b>Guardada</b> a tu nombre. Desde ahora los cambios se guardan solos y la
+      encuentras en <b>Propuestas guardadas</b>.`;
   };
   $('scGuardadas').onclick = () => {
     const l = SC_LISTA;
     $('cmpbox').innerHTML = `
-      ${cabeceraModal('Propuestas guardadas', 'Las de todo el equipo, la más nueva primero. Al abrir una se vuelve a cargar el brief.')}
+      ${cabeceraModal('Propuestas guardadas', `${GUARDADAS_DE()}, la más nueva primero. Al abrir una se vuelve a cargar el brief.`)}
       <div class="nfobody">${l.length ? l.map((x,i) => `<div class="hfila" data-scabrir="${i}" role="button" tabindex="0">
           <span class="nm"><b>${esc(x.nombre || 'Sin cliente')}</b>
             <span>${(x.seleccion || []).length} creadores · ${scQuien(x)} ·

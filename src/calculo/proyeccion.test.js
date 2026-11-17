@@ -1,7 +1,7 @@
 // Proyección de una campaña: alcance esperado por persona y los números del paso 3 de "Crear
 // campaña". Personas y benchmarks inventados.
 import { describe, test, expect } from 'vitest';
-import { segFactor, alcanceEsperado, proyectar } from './proyeccion.js';
+import { segFactor, alcanceEsperado, proyectar, hayBench } from './proyeccion.js';
 
 const cfg = { imp_seg_INSTA: 0.2, imp_seg_TIK_TOK: 0.1, emv_imp: 50, activacion: 0.5,
   costo_creador: 1000, costo_producto: 500 };
@@ -102,5 +102,20 @@ describe('proyectar', () => {
   test('sin tasa de activación se supone que publican todos', () => {
     const r = proyectar(sel, pid, { red: '', costo: 0 }, { ...cfg, activacion: 0 }, calc);
     expect([r.act, r.impR]).toEqual([1, 9000]);
+  });
+});
+
+// 2026-11-17: el pie de Crear campaña cita la campaña medida de la que salen los benchmarks; sin ella decía
+// "undefined publicaciones". hayBench dice si hay con qué citarla.
+describe('hayBench', () => {
+  test('con la campaña base y publicaciones medidas, sí', () => {
+    expect(hayBench({ campana_base: 'Campaña Ficticia', n_posts: 12 })).toBe(true);
+  });
+  test('vacío, sin campaña o sin publicaciones, no', () => {
+    expect(hayBench({})).toBe(false);
+    expect(hayBench(null)).toBe(false);
+    expect(hayBench({ campana_base: '', n_posts: 12 })).toBe(false);
+    expect(hayBench({ campana_base: 'Campaña Ficticia', n_posts: 0 })).toBe(false);
+    expect(hayBench({ campana_base: 'Campaña Ficticia' })).toBe(false);
   });
 });

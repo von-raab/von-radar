@@ -55,6 +55,29 @@ describe('ningún texto manda a la versión A', () => {
   });
 });
 
+// 2026-11-17: textos viejos o de prototipo en pantallas de uso diario. Cada uno dice algo que ya no es cierto.
+const VIEJOS = [
+  /\bmid\b[^.]*\bmega\b/i,          // Creadores: las categorías son Nano, Micro, Macro y Celebrity
+  /(es lo|es el paso) que sigue/i,    // Scouting: "generar el .pptx es lo que sigue" (no hay .pptx de la propuesta)
+  /ejemplo funcional/i, /no una maqueta/i,   // el pie de Crear campaña
+  /las de todo el equipo/i,           // Propuestas guardadas: desde S81 el equipo ve las suyas y las que le asignaron
+  /\bfase \d\b/i,                     // Eficiencia: jerga del plan
+  /que te dio el admin/i,             // el login: desde S80 cada uno crea su contraseña con el enlace del correo
+  /ve lo mismo que t[uú]/i,           // Kal.AI: desde S81 las campañas y propuestas no las ve todo el equipo
+];
+describe('ningún texto viejo o de prototipo', () => {
+  test.each(ARCHIVOS)('%s', ruta => {
+    const t = textoDe(ruta);
+    expect(VIEJOS.filter(r => r.test(t)).map(String)).toEqual([]);
+  });
+  test('"Publica la primera" (noticia) solo lo ve un admin: el equipo no tiene el botón', () => {
+    const js = readFileSync(join(raiz, 'src/vistas/home.js'), 'utf8');
+    const frases = [...js.matchAll(/Publica la primera/g)];
+    expect(frases.length).toBeGreaterThan(0);
+    for (const m of frases) expect(js.slice(Math.max(0, m.index - 80), m.index)).toMatch(/data-solo-admin[^<]*$/);
+  });
+});
+
 describe('la pantalla de configuración faltante', () => {
   test('no muestra nombres de variables: dice qué hacer', () => {
     const html = readFileSync(join(raiz, 'index.html'), 'utf8');

@@ -100,3 +100,39 @@ test('Scouting (B): "Compartir con el cliente" se ve antes de guardar, desactiva
     if (id) await escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
   }
 });
+
+// Sin noticias publicadas (la lectura de config_equipo vuelve sin ninguna) y sin creadores (sin las tres automáticas).
+const sinNoticias = page => page.route(/\/rest\/v1\/config_equipo/, async route => {
+  if (route.request().method() !== 'GET') return route.fallback();
+  const r = await route.fetch();
+  const d = await r.json();
+  return route.fulfill({ response: r, json: Array.isArray(d) ? d.map(f => ({ ...f, noticias: [] })) : { ...d, noticias: [] } });
+});
+for (const rol of ['equipo', 'admin']) {
+  test(`Textos (B, ${rol}): sin noticias, solo un admin ve "Publica la primera"; Propuestas guardadas dice cuáles trae`, async ({ page }) => {
+    await enB(page);
+    await sinNoticias(page);
+    const errores = await abrirRadar(page, { rol });
+    await enRadar(page, () => { P.splice(0); pintarHome(); });
+    await expect(page.locator('#hNoti')).toHaveText(rol === 'admin' ? 'Todavía no hay noticias. Publica la primera.'
+      : 'Todavía no hay noticias.', { useInnerText: true });
+
+    await enRadar(page, () => irA('scout'));
+    await page.click('#scGuardadas');
+    await expect(page.locator('#cmpbox')).toContainText(rol === 'admin' ? 'Todas las del equipo, la más nueva primero'
+      : 'Las tuyas y las que te asignaron, la más nueva primero');
+    await expect(page.locator('#cmpbox')).not.toContainText('todo el equipo');
+    expect(errores).toEqual([]);
+  });
+}
+
+test('Textos (B): Crear campaña y Scouting sin frases de prototipo', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await enRadar(page, () => irA('camp'));
+  await expect(page.locator('#pieCamp')).toContainText('Los creadores que sugiere salen de la base.');
+  for (const viejo of ['ejemplo funcional', 'maqueta', 'undefined']) await expect(page.locator('#pieCamp')).not.toContainText(viejo);
+  await enRadar(page, () => irA('scout'));
+  for (const sel of ['#scPaso3', '#pieScout']) await expect(page.locator(sel)).not.toContainText('que sigue');
+  expect(errores).toEqual([]);
+});
