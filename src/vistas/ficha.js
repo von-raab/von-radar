@@ -253,7 +253,8 @@ export const abrir = (id, { repintar = false } = {}) => {
         ${(p.hist||[]).length ? `<table class="htab"><thead><tr><th>Campaña</th><th>Estado</th>
           <th class="r">Piezas</th><th class="r">Impresiones</th><th class="r">EMV</th></tr></thead><tbody>
           ${p.hist.map(h => `<tr><td>${esc(h.c)}${h.tipo === 'pool_scouting' ? ' <span class="e">pool</span>':''}</td>
-            <td>${h.act ? '<span class="e g">publicó</span>' : '<span class="e w">no publicó</span>'}</td>
+            <td>${h.act ? '<span class="e g">publicó</span>' : b && h.estado === 'rechazo' ? '<span class="e">no aceptó</span>'
+              : '<span class="e w">no publicó</span>'}</td>
             <td class="r">${nf(h.pub)}</td><td class="r">${nf(h.imp)}</td>
             <td class="r">${clp(h.emv)}</td></tr>`).join('')}</tbody></table>`
           : '<p class="nota" style="margin:0">Todavía no la hemos invitado a ninguna campaña.</p>'}

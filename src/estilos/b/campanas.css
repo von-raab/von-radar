@@ -684,12 +684,29 @@
   background-color:var(--b-active);color:var(--b-text)}
 :root[data-diseno="b"] #vCampana .cv-estado.acepto{background-color:var(--b-am-100);color:var(--b-am-tinta)}
 :root[data-diseno="b"] #vCampana .cv-estado.publico{background-color:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] #vCampana .cv-estado.rechazo{background-color:var(--b-neg-bg);color:var(--b-neg-ink)}
 :root[data-diseno="b"] #vCampana .cv-estado:hover{border-color:var(--b-control)}
 :root[data-diseno="b"] #vCampana .cv-estado:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
 :root[data-diseno="b"] #vCampana .cv-estado:disabled{opacity:.6;cursor:progress}   /* se está guardando */
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vCampana .cv-estado{transition:background-color .16s ease,color .16s ease}
 }
+
+/* 2026-11-17: quien no aceptó queda en la tabla como historial, en gris; "Quitar" es un botón de texto al final de la
+   fila (solo en las campañas armadas en el Radar) y su confirmación va en una fila debajo, con los botones de siempre */
+:root[data-diseno="b"] #vCampana .cvt tr.rechazo .abrir,
+:root[data-diseno="b"] #vCampana .cvt tr.rechazo td:nth-child(n+3){color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-cifra .cv-rech{display:block;margin-top:2px;font-size:12.5px;white-space:normal}
+:root[data-diseno="b"] #vCampana .cvt td.cv-quitar{width:1%;white-space:nowrap;text-align:right}
+:root[data-diseno="b"] #vCampana .cv-qbtn{min-height:30px;padding:0 8px;border:0;border-radius:var(--b-r-control);background:transparent;
+  font:inherit;font-size:13px;color:var(--b-muted);cursor:pointer}
+:root[data-diseno="b"] #vCampana .cv-qbtn:hover,
+:root[data-diseno="b"] #vCampana .cv-qbtn[aria-expanded="true"]{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-qbtn:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+@media (pointer:coarse){:root[data-diseno="b"] #vCampana .cv-qbtn{min-height:44px;padding:0 12px}}
+:root[data-diseno="b"] #vCampana .cvt tr.cv-qconf td{padding:0 16px 12px}
+:root[data-diseno="b"] #vCampana .cvt .cv-confirmar{margin:0;max-width:none}
+:root[data-diseno="b"] #vCampana .cv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* las tareas a mano: la casilla y el texto a la izquierda, la fecha a la derecha; la vencida, en rojo */
 :root[data-diseno="b"] #vCampana .cv-tareas{margin:0;padding:0;list-style:none;background:var(--b-surface);
@@ -718,6 +735,9 @@
   :root[data-diseno="b"] #vCampana .cvt td:nth-child(n+3){font-size:12.5px;color:var(--b-muted)}
   :root[data-diseno="b"] #vCampana .cvt td:nth-child(5)::before{content:"Impresiones "}
   :root[data-diseno="b"] #vCampana .cvt td:nth-child(6)::before{content:"EMV "}
+  :root[data-diseno="b"] #vCampana .cvt td.cv-quitar{width:auto;justify-self:end}
+  :root[data-diseno="b"] #vCampana .cvt tr.cv-qconf{display:block;padding:0 16px 12px}
+  :root[data-diseno="b"] #vCampana .cvt tr.cv-qconf td{padding:0!important}
 }
 
 /* ---------- "Armando tu campaña…" (S38) ----------

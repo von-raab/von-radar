@@ -24,7 +24,7 @@ import { M, B, P, PID, CFG, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos, editarCampana } from '../datos/trabajo.js';
-import { pasosIniciales, cifrasDeCampana, creadoresDeCampana, piezasDe } from '../calculo/seguimiento.js';
+import { pasosIniciales, cifrasDeCampana, creadoresDeCampana, piezasDe, noAcepto } from '../calculo/seguimiento.js';
 import { FILTROS_LISTA, filtrarLista, estaArchivada } from '../calculo/campanas.js';
 import { guardando, conPausa } from '../ui/guardado.js';
 import { ciudadesTop } from './creadores.js';
@@ -572,9 +572,9 @@ const detalleDe = h => {
   return `${x.redes_seguir.length ? ` · sigue ${x.redes_seguir.map(r => RED[r] || r).join(' y ')}` : ''}` +
     `${pz ? ` · ${pz}` : ''}${x.canje ? ` · canje ${clp(x.canje)}` : ''}`;
 };
-/** El texto de "Copiar el brief" de una campaña. @param {any} c */
+/** El texto de "Copiar el brief" de una campaña (2026-11-17: sin quienes no aceptaron). @param {any} c */
 export const briefDeCampana = c => {
-  const filas = creadoresDeCampana(P, c);
+  const filas = creadoresDeCampana(P, c).filter(f => !noAcepto(f.h));
   const gente = filas.map(f => f.p);
   const piezas = new Map(filas.map(({ p, h }) => [p.id, piezasDe(h).comprometidas ?? Math.floor(+h.pub || 0)]));
   const detalles = new Map(filas.map(({ p, h }) => [p.id, detalleDe(h)]));

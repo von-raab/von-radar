@@ -4,8 +4,10 @@
 //   * también se abre desde la lista de Campañas (abrirCampanaVista).
 // Arriba la cabecera (nombre, cliente, fechas, plataformas, formatos, keywords), las cifras (invitados,
 // aceptaron, publicaron, piezas, alcance, EMV), la tabla de creadores con su estado editable (invitado, aceptó,
-// publicó: campana_creadores.extra.estado, guardado con datos/trabajo.js) y las tareas a mano con fecha
-// (campana_pasos, las mismas que alerta S32). Los creadores salen del historial de cada persona (p.hist, como lo
+// publicó y, desde el 2026-11-17, no aceptó: campana_creadores.extra.estado, guardado con datos/trabajo.js) y las
+// tareas a mano con fecha (campana_pasos, las mismas que alerta S32). Quien no aceptó queda en la tabla como
+// historial pero no cuenta como invitado (las cifras dicen "N no aceptaron"); en una campaña armada en el Radar, cada
+// fila trae "Quitar" (para quien se agregó por error: confirmación en la tabla y Deshacer). Los creadores salen del historial de cada persona (p.hist, como lo
 // deja el adaptador); lo puro está en calculo/seguimiento.js. En A esta vista no existe: si se cambia a A
 // estando acá, vuelve a la lista de Campañas.
 import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
@@ -18,11 +20,12 @@ import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
-import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe } from '../calculo/seguimiento.js';
+import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe,
+  noAcepto, rechazosTxt, motivoNoQuitar } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada } from '../calculo/campanas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
-import { P, todasCampanas, cpsCambiar } from '../estado.js';
-import { guardarEstadoCreador, marcarPaso, editarCampana } from '../datos/trabajo.js';
+import { P, PID, todasCampanas, cpsCambiar } from '../estado.js';
+import { guardarEstadoCreador, marcarPaso, editarCampana, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
 import { pasosLeidos, repintarAlertas, estadoPasos } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { avisar } from '../ui/avisos.js';
@@ -38,6 +41,8 @@ import { responsablesHTML } from './responsables.js';
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
 let CONFIRMAR = false;  // S68: la confirmación de "Archivar" está abierta
+let QUITAR = null;      // 2026-11-17: el id del creador con la confirmación de "Quitar" abierta
+let QUITAR_MOTIVO = null; // y por qué la base no lo dejó quitar ('publicaciones'), si ya lo intentó
 
 const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
@@ -53,8 +58,8 @@ const plataformasDe = c => Array.isArray(c.plataformas) && c.plataformas.length 
 const plataformasTxt = c => plataformasDe(c) ? listaY(plataformasDe(c).map(r => RED[r] || r)) : (c.redes || '');
 
 // Las cuentas para pegar al crear la campaña en Lefty: las que se siguen de cada invitado (S37) o, si no se
-// eligieron, sus cuentas en las plataformas de la campaña.
-const cuentasLefty = c => creadoresDe(c).flatMap(({ p, h }) => {
+// eligieron, sus cuentas en las plataformas de la campaña. Quien no aceptó no va: no hay nada que seguirle.
+const cuentasLefty = c => creadoresDe(c).filter(({ h }) => !noAcepto(h)).flatMap(({ p, h }) => {
   const redes = Array.isArray(h.redes_seguir) && h.redes_seguir.length ? h.redes_seguir : plataformasDe(c);
   return p.cuentas.filter(k => !redes || redes.includes(k.red)).map(k => '@' + (k.u || '') + '  ' + (RED[k.red] || k.red));
 });
@@ -82,7 +87,8 @@ const cifrasHTML = filas => {
   const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(P, CV), medidosDe(filas));
   const celda = (lbl, val, extra = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b></div>`;
   const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
-  return celda('Invitados', nf(k.invitados))
+  // 2026-11-17: quien no aceptó no es invitado; se dice aparte, bajo la cifra
+  return celda('Invitados', nf(k.invitados), k.rechazaron ? `<small class="cv-rech">${rechazosTxt(k.rechazaron)}</small>` : '')
     + celda('Aceptaron', nf(k.aceptaron))
     + celda('Publicaron', nf(k.publicaron))
     // publicadas (medidas por el export; "—" sin medir) de comprometidas (las de la invitación)
@@ -100,10 +106,41 @@ const formularioCelda = (p, h) => {
       aria-label="${r ? 'Ver la respuesta' : 'Enviar formulario'} de ${esc(p.u)}">${r ? 'Ver respuesta' : 'Enviar formulario'}</button>`;
 };
 
-const filaHTML = ({ p, h }) => {
+// La cuenta de la tabla: "8 invitados" y, si hay, "· 2 no aceptaron".
+const creadoresN = filas => {
+  const k = cifrasCampana(filas.map(f => f.h));
+  return `${nf(k.invitados)} ${k.invitados === 1 ? 'invitado' : 'invitados'}${k.rechazaron ? ' · ' + rechazosTxt(k.rechazaron) : ''}`;
+};
+
+// 2026-11-17: "Quitar" de una fila (solo en una campaña armada en el Radar: la importación pisaría lo de una del
+// export). Abre, debajo de la fila, la confirmación o, si tiene publicaciones, por qué no se puede y la salida.
+const quitarCelda = (c, p) => c.origen !== 'radar' ? '' : `<td class="cv-quitar">
+    <button type="button" class="cv-qbtn" data-accion="cv-quitar" data-id="${esc(p.id)}" aria-expanded="${QUITAR === p.id}"
+      aria-controls="cvQuitar" aria-label="Quitar a ${esc(p.u)} de la campaña">Quitar</button></td>`;
+const quitarConfHTML = (c, { p, h }) => {
+  const u = `<b>${esc(p.u)}</b>`;
+  const motivo = motivoNoQuitar(c, { p, h }) || QUITAR_MOTIVO;
+  const cuerpo = motivo === 'publicaciones'
+    ? `<p id="cvQuitarTxt">${u} tiene publicaciones en esta campaña: no se puede quitar. Si no va a participar, cambia su
+        estado a «No aceptó»; si las publicaciones están mal, bórralas antes en Publicaciones.</p>
+      <div class="cv-confirmar-acc">
+        ${noAcepto(h) ? '' : '<button type="button" class="pbtn" data-accion="cv-quitar-rechazo">Cambiar a «No aceptó»</button>'}
+        <button type="button" class="pbtn sec" data-accion="cv-quitar-no">Cerrar</button>
+      </div>`
+    : `<p id="cvQuitarTxt">¿Quitar a ${u} de esta campaña? Sale de la tabla y de las cifras. Es para quien se agregó por
+        error: si te dijo que no, mejor cambia su estado a «No aceptó» y queda en el historial.</p>
+      <div class="cv-confirmar-acc">
+        <button type="button" class="pbtn" data-accion="cv-quitar-si">Quitar de la campaña</button>
+        <button type="button" class="pbtn sec" data-accion="cv-quitar-no">Cancelar</button>
+      </div>`;
+  return `<tr class="cv-qconf"><td colspan="8">
+    <div class="cv-confirmar" id="cvQuitar" role="alertdialog" aria-labelledby="cvQuitarTxt" data-id="${esc(p.id)}">${cuerpo}</div></td></tr>`;
+};
+
+const filaHTML = ({ p, h }, c) => {
   const e = estadoDe(h);
   const redes = Array.isArray(h.redes_seguir) ? h.redes_seguir : [];
-  return `<tr data-pid="${esc(p.id)}">
+  return `<tr data-pid="${esc(p.id)}"${e === 'rechazo' ? ' class="rechazo"' : ''}>
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
       <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${pf(p.er)} ER` : ''}</span></td>
     <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
@@ -115,7 +152,8 @@ const filaHTML = ({ p, h }) => {
     <td class="r">${h.imp ? nf(h.imp) : '<span class="cv-nada">—</span>'}</td>
     <td class="r">${h.emv ? clp(h.emv) : '<span class="cv-nada">—</span>'}</td>
     <td class="cv-form">${formularioCelda(p, h)}</td>
-  </tr>`;
+    ${quitarCelda(c, p)}
+  </tr>${QUITAR === p.id && c.origen === 'radar' ? quitarConfHTML(c, { p, h }) : ''}`;
 };
 
 const tareasHTML = () => {
@@ -155,6 +193,7 @@ export const pintarCampana = () => {
   const est = estadoPropio(c, hoyISO());
   const archivada = estaArchivada(c);
   const nCuentas = cuentasLefty(c).length;
+  if (QUITAR && !filas.some(f => f.p.id === QUITAR)) QUITAR = null;   // ya no está (otro lo quitó)
   // S68: se edita lo armado en el Radar (lo cargado por el importador lo volvería a pisar en la próxima carga)
   const editable = c.origen === 'radar';
   cuerpo.innerHTML = `
@@ -175,7 +214,7 @@ export const pintarCampana = () => {
       </div>
       <div class="cv-acc">
         <span class="cod" id="cvCod">${esc(c.id)}</span>
-        ${nCuentas ? `<button type="button" class="pbtn sec" id="cvCuentas" data-accion="cv-cuentas">Copiar las ${nCuentas} cuentas para Lefty</button>` : ''}
+        <button type="button" class="pbtn sec" id="cvCuentas" data-accion="cv-cuentas"${nCuentas ? '' : ' hidden'}>${cuentasTxt(nCuentas)}</button>
         <button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>
         <button type="button" class="pbtn" id="cvReporte" data-accion="cv-reporte">Reporte final</button>
       </div>
@@ -204,11 +243,12 @@ export const pintarCampana = () => {
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
     <p class="cv-cifras-nota" id="cvCifrasNota"${notaCifras(filas) ? '' : ' hidden'}>${notaCifras(filas)}</p>
     <section class="cv-bloque" aria-labelledby="cvCreTit">
-      <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${filas.length} ${filas.length === 1 ? 'invitado' : 'invitados'}</span></div>
+      <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${creadoresN(filas)}</span></div>
       ${filas.length ? `<div class="cv-tabla"><table class="htab cvt">
         <thead><tr><th>Creador</th><th>Estado</th><th>Piezas</th><th>Redes seguidas</th>
-          <th class="r">Impresiones</th><th class="r">EMV</th><th>Formulario</th></tr></thead>
-        <tbody>${filas.map(filaHTML).join('')}</tbody></table></div>`
+          <th class="r">Impresiones</th><th class="r">EMV</th><th>Formulario</th>${
+          editable ? '<th><span class="cv-sr">Quitar</span></th>' : ''}</tr></thead>
+        <tbody>${filas.map(f => filaHTML(f, c)).join('')}</tbody></table></div>`
       : `<div class="cv-vacia cv-sin">Esta campaña todavía no tiene creadores invitados.
           <button type="button" class="pbtn chico" data-accion="cv-agregar">Agregar creadores</button></div>`}
     </section>
@@ -221,7 +261,7 @@ export const campanaVista = () => CV;
 
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
-  CV = id; AVISO = aviso; CONFIRMAR = false;
+  CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
   await irA('campana');
   $('cvTit')?.focus({ preventScroll: true });
@@ -242,32 +282,45 @@ export const abrirSiTieneVista = async id => {
 
 /* ---------- cambiar el estado de un creador ---------- */
 // Se ve al tiro (la casilla, las cifras) y se guarda; si la base no lo acepta, vuelve a como estaba.
+const cuentasTxt = n => `Copiar las ${n} cuentas para Lefty`;
 const repintarCifras = () => {
   const c = campanaActual(); if (!c || !$('cvCifras')) return;
   const filas = creadoresDe(c);
   $('cvCifras').innerHTML = cifrasHTML(filas);
   const nota = $('cvCifrasNota');
   if (nota) { const t = notaCifras(filas); nota.textContent = t; nota.hidden = !t; }
+  // 2026-11-17: "No aceptó" cambia también la cuenta de la tabla y las cuentas para Lefty
+  if ($('cvCreN')) $('cvCreN').textContent = creadoresN(filas);
+  const cuentas = $('cvCuentas'), n = cuentasLefty(c).length;
+  if (cuentas) { cuentas.textContent = cuentasTxt(n); cuentas.hidden = !n; }
 };
 // Mientras se guarda, la casilla de esa fila queda deshabilitada (también si la vista se repinta). Cada cambio
 // lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).
 const casillaDe = pid => /** @type {HTMLSelectElement | null} */ (
   $('vCampana').querySelector(`select[data-estado="${CSS.escape(pid)}"]`));
 // S44 (B): si se guardó, el aviso "Estado cambiado" con "Deshacer", que vuelve al estado de antes con el mismo
-// guardado. Deshacer no deja otro "Deshacer".
+// guardado. Deshacer no deja otro "Deshacer". Desde el 2026-11-17, si después alguien (otra persona, en vivo, o el
+// creador desde el formulario) le cambió el estado, Deshacer no lo pisa: devuelve false.
 const cambiarEstado = async (sel) => {
   const c = campanaActual(); if (!c) return;
-  const r = await ponerEstado(c, sel.dataset.estado, /** @type {'invitado' | 'acepto' | 'publico'} */ (sel.value));
-  if (!r?.ok || r.igual) return;
+  await estadoConAviso(c, sel.dataset.estado, /** @type {import('../calculo/seguimiento.js').EstadoCreador} */ (sel.value));
+};
+/** @param {any} c la campaña @param {string} pid @param {import('../calculo/seguimiento.js').EstadoCreador} estado */
+const estadoConAviso = async (c, pid, estado) => {
+  const r = await ponerEstado(c, pid, estado);
+  if (!r?.ok || r.igual) return r;
   avisar(textoAviso('estado-creador'), { deshacer: async () => {
+    const f = creadoresDe(c).find(x => x.p.id === r.pid);
+    if (!f || estadoDe(f.h) !== estado) return false;   // otro lo cambió después: ese manda
     const r2 = await ponerEstado(c, r.pid, r.antes);
     return !!r2?.ok;
   } });
+  return r;
 };
 /**
  * @param {any} c la campaña
  * @param {string} pid
- * @param {'invitado' | 'acepto' | 'publico'} estado
+ * @param {import('../calculo/seguimiento.js').EstadoCreador} estado
  */
 const ponerEstado = async (c, pid, estado) => {
   const fila = creadoresDe(c).find(f => f.p.id === pid); if (!fila) return null;
@@ -280,6 +333,7 @@ const ponerEstado = async (c, pid, estado) => {
   const poner = v => {
     const s = c.id === CV ? casillaDe(p.id) : null; if (!s) return;
     s.className = `cv-estado ${estadoDe(h)}`; s.value = v; s.disabled = GUARDANDO.has(clave);
+    s.closest('tr')?.classList.toggle('rechazo', estadoDe(h) === 'rechazo');   // 2026-11-17: la fila, en gris
   };
   h.estado = estado;
   poner(estado); repintarCifras();
@@ -290,6 +344,70 @@ const ponerEstado = async (c, pid, estado) => {
   if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
   poner(estadoDe(h)); repintarCifras();
   return { ok: r.ok, pid, antes: antesVisto };
+};
+
+/* ---------- quitar de la campaña (2026-11-17) ----------
+   Para quien se agregó por error, en una campaña armada en el Radar. "Quitar" abre una confirmación debajo de su fila
+   (o, si tiene publicaciones en la campaña, por qué no se puede y "Cambiar a «No aceptó»"). Al confirmar se borra su
+   fila en la base (RPC quitar_creador, que lo vuelve a revisar) y sale de la tabla y de las cifras; el aviso trae
+   "Deshacer", que vuelve a crear la fila tal como estaba (estado, piezas, redes, canje, formulario). Sus respuestas
+   del formulario y sus enlaces no se tocan. Si alguien lo volvió a agregar entre medio, Deshacer no puede: false. */
+const QUITANDO = new Set();
+const filaQuitar = () => /** @type {HTMLElement | null} */ ($('vCampana').querySelector('#cvQuitar'));
+/** @param {string | null} pid */
+const mostrarQuitar = pid => {
+  const antes = QUITAR;
+  QUITAR = pid; QUITAR_MOTIVO = null;
+  pintarCampana();
+  if (pid) /** @type {HTMLElement | null} */ (filaQuitar()?.querySelector('.pbtn'))?.focus();
+  else if (antes) /** @type {HTMLElement | null} */ ($('vCampana').querySelector(`[data-accion="cv-quitar"][data-id="${CSS.escape(antes)}"]`))?.focus();
+};
+// Después de quitar, el foco va al estado de la fila que quedó en su lugar (o a la anterior, o a "Agregar creadores").
+const enfocarTrasQuitar = i => {
+  const sels = $('vCampana').querySelectorAll('select[data-estado]');
+  const sel = /** @type {HTMLElement | undefined} */ (sels[i] || sels[i - 1]);
+  (sel || $('cvAgregar'))?.focus({ preventScroll: true });
+};
+/** @param {any} c @param {string} pid */
+const quitarDeCampana = async (c, pid) => {
+  const filas = creadoresDe(c);
+  const i = filas.findIndex(f => f.p.id === pid); if (i < 0) return;
+  const { p, h } = filas[i];
+  const clave = claveFila(c.id, p.id);
+  if (motivoNoQuitar(c, { p, h }) || QUITANDO.has(clave)) return;
+  QUITANDO.add(clave);
+  const boton = /** @type {HTMLButtonElement | null} */ (filaQuitar()?.querySelector('[data-accion="cv-quitar-si"]'));
+  if (boton) { boton.disabled = true; boton.textContent = 'Quitando…'; }
+  const r = await guardando(quitarCreador(c.id, p.ids?.length ? p.ids : [p.id]), 'el cambio').finally(() => QUITANDO.delete(clave));
+  if (!r.ok) {
+    sfx('nada');
+    // la base vio publicaciones que acá no estaban: la confirmación pasa a decir por qué no y qué hacer; lo demás
+    // (sin red, sin permiso) lo dice la barra de guardado
+    if (QUITAR === pid && r.error?.motivo === 'publicaciones') QUITAR_MOTIVO = 'publicaciones';
+    if (c.id === CV && esB() && !$('vCampana').classList.contains('oculto')) {
+      pintarCampana(); /** @type {HTMLElement | null} */ (filaQuitar()?.querySelector('.pbtn'))?.focus();
+    }
+    return;
+  }
+  QUITAR = null;
+  const k = p.hist?.indexOf(h) ?? -1;
+  if (k >= 0) p.hist.splice(k, 1);
+  sfx('menos');
+  if (c.id === CV && esB() && !$('vCampana').classList.contains('oculto')) { pintarCampana(); enfocarTrasQuitar(i); }
+  avisar(textoAviso('quitar-de-campana', String(p.u ?? '')), { deshacer: () => devolverACampana(c.id, p.id, h, k, r.valor) });
+};
+/**
+ * Deshacer "Quitar": vuelve a crear sus filas tal como estaban y lo pone de nuevo en el historial de la persona (la
+ * misma participación, en el mismo lugar). false si no se pudo (alguien ya lo volvió a agregar, o sin red).
+ * @param {string} cid @param {string} pid @param {any} h @param {number} k @param {Record<string, any>[]} filas
+ */
+const devolverACampana = async (cid, pid, h, k, filas) => {
+  const r = await guardando(restaurarCreadores(filas), 'el cambio');
+  if (!r.ok) return false;
+  const p = PID.get(pid);   // la persona de ahora: un cambio en vivo pudo rearmarla
+  if (p && !(p.hist || []).some(x => x.cid === cid)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, h);
+  if (cid === CV && esB() && !$('vCampana').classList.contains('oculto')) pintarCampana();
+  return true;
 };
 
 /* ---------- archivar (S68, U4) ----------
@@ -424,9 +542,22 @@ export const montarCampana = () => {
     'cv-archivar-no': () => { sfx('menos'); mostrarConfirmar(false); },
     'cv-archivar-si': () => { CONFIRMAR = false; if (CV) void archivarConAviso(CV, true); },
     'cv-desarchivar': () => { if (CV) void archivarConAviso(CV, false); },
+    // 2026-11-17: quitar de la campaña
+    'cv-quitar': el => { sfx('click'); mostrarQuitar(QUITAR === el.dataset.id ? null : el.dataset.id || null); },
+    'cv-quitar-no': () => { sfx('menos'); mostrarQuitar(null); },
+    'cv-quitar-si': () => { const c = campanaActual(); if (c && QUITAR) void quitarDeCampana(c, QUITAR); },
+    'cv-quitar-rechazo': () => {
+      const c = campanaActual(), pid = QUITAR; if (!c || !pid) return;
+      mostrarQuitar(null);
+      void estadoConAviso(c, pid, 'rechazo');
+    },
   });
-  // Escape cierra la confirmación de Archivar
-  $('vCampana').addEventListener('keydown', e => { if (e.key === 'Escape' && CONFIRMAR) { e.preventDefault(); mostrarConfirmar(false); } });
+  // Escape cierra la confirmación de Archivar o la de Quitar
+  $('vCampana').addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (QUITAR) { e.preventDefault(); mostrarQuitar(null); }
+    else if (CONFIRMAR) { e.preventDefault(); mostrarConfirmar(false); }
+  });
   $('vCampana').addEventListener('change', e => {
     const t = e.target;
     if (!(t instanceof HTMLElement)) return;
