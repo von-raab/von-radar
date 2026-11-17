@@ -85,10 +85,10 @@ const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(
 // S61: sin las de un creador que el export ya trae medido (medidosDe); la nota de abajo lo dice
 const cifrasHTML = filas => {
   const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(P, CV), medidosDe(filas));
-  const celda = (lbl, val, extra = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b></div>`;
+  const celda = (lbl, val, extra = '', nota = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b>${nota}</div>`;
   const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
   // 2026-11-17: quien no aceptó no es invitado; se dice aparte, bajo la cifra
-  return celda('Invitados', nf(k.invitados), k.rechazaron ? `<small class="cv-rech">${rechazosTxt(k.rechazaron)}</small>` : '')
+  return celda('Invitados', nf(k.invitados), '', k.rechazaron ? `<small class="cv-rech">${rechazosTxt(k.rechazaron)}</small>` : '')
     + celda('Aceptaron', nf(k.aceptaron))
     + celda('Publicaron', nf(k.publicaron))
     // publicadas (medidas por el export; "—" sin medir) de comprometidas (las de la invitación)

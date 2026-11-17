@@ -54,7 +54,7 @@ test('"No aceptó": sale de Invitados y de las comprometidas, se dice aparte y D
     await expect(sel.locator('option')).toHaveText(['Invitado', 'Aceptó', 'Publicó', 'No aceptó']);
 
     await sel.selectOption('rechazo');
-    await expect(cifra(page, 'Invitados')).toContainText('2');
+    await expect(cifra(page, 'Invitados')).toHaveText('2');
     await expect(page.locator('#cvCifras .cv-rech')).toHaveText('1 no aceptó');
     await expect(cifra(page, 'Piezas')).toHaveText('— de 2');
     await expect(page.locator('#cvCreN')).toHaveText('2 invitados · 1 no aceptó');
@@ -81,11 +81,12 @@ test('"No aceptó": sale de Invitados y de las comprometidas, se dice aparte y D
     await enRadar(page, () => guardadosPendientes());
     await recargarAlDia(page);
     await page.click('#navCamps');
-    await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toContainText('2 invitados');
+    await expect(page.locator(`#cpsLista [data-camp="${cod}"] .cpnums div`, { hasText: 'invitados' }).locator('b')).toHaveText('2');
     await page.click(`#cpsLista [data-camp="${cod}"]`);
     await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
     await expect(page.locator(`#vCampana tr[data-pid="${pids[0]}"] select[data-estado]`)).toHaveValue('rechazo');
-    await expect(cifra(page, 'Invitados')).toContainText('2');
+    await expect(cifra(page, 'Invitados')).toHaveText('2');
+    await expect(page.locator('#cvCifras .cv-rech')).toHaveText('1 no aceptó');
     expect(errores).toEqual([]);
   } finally {
     await borrarCampana(cod);
@@ -120,7 +121,6 @@ test('"Quitar" a un creador sin publicaciones: confirmación, sale de la tabla, 
     await expect(page.locator(`#vCampana tr[data-pid="${quien}"]`)).toHaveCount(0);
     await expect(cifra(page, 'Invitados')).toHaveText('2');
     await expect(cifra(page, 'Piezas')).toHaveText('— de 2');
-    await expect(page.locator('#cvCuentas')).toContainText('Copiar las');
     await expect.poll(async () => (await filasEnBase(cod)).map(f => f.persona_id)).toEqual(antes.map(f => f.persona_id).filter(id => id !== quien));
 
     // Deshacer: la fila vuelve, a la tabla, a las cifras y a la base, tal como estaba

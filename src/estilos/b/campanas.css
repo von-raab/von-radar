@@ -696,7 +696,7 @@
    fila (solo en las campañas armadas en el Radar) y su confirmación va en una fila debajo, con los botones de siempre */
 :root[data-diseno="b"] #vCampana .cvt tr.rechazo .abrir,
 :root[data-diseno="b"] #vCampana .cvt tr.rechazo td:nth-child(n+3){color:var(--b-muted)}
-:root[data-diseno="b"] #vCampana .cv-cifra .cv-rech{display:block;margin-top:2px;font-size:12.5px;white-space:normal}
+:root[data-diseno="b"] #vCampana .cv-cifra .cv-rech{font-size:12.5px;line-height:1.4;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .cvt td.cv-quitar{width:1%;white-space:nowrap;text-align:right}
 :root[data-diseno="b"] #vCampana .cv-qbtn{min-height:30px;padding:0 8px;border:0;border-radius:var(--b-r-control);background:transparent;
   font:inherit;font-size:13px;color:var(--b-muted);cursor:pointer}
