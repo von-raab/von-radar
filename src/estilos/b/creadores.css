@@ -671,8 +671,13 @@
 }
 
 /* ---------- Contacto: cinco filas, lo que falta es una raya gris ---------- */
-:root[data-diseno="b"] .ficha .contb .cfil{grid-template-columns:96px 1fr}
+/* 2026-11-17: debajo van la ficha de envío y los demás datos (lo que antes mostraba solo A), con rótulos más largos y
+   la grilla de siempre de .cfil (158 px; apilada bajo 520 px). Los cinco de arriba usan la misma columna para que los
+   valores queden alineados, y en el celular siguen en una fila de 96 px. */
+@media (max-width:519px){ :root[data-diseno="b"] .ficha .contb .cfil{grid-template-columns:96px 1fr} }
 :root[data-diseno="b"] .ficha .contb .svacio{color:var(--b-faint)}
+:root[data-diseno="b"] .ficha :is(.contenvio,.contmas) .svacio{color:var(--b-faint)}
+:root[data-diseno="b"] .ficha .conttit{display:block;margin:18px 0 8px}
 
 /* ---------- el editor: la lista de redes (red + usuario) y "+ otra red" ---------- */
 :root[data-diseno="b"] #cmpbox .edredes{margin-top:18px}

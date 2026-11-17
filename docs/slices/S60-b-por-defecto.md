@@ -91,3 +91,12 @@ persona nueva ve el Radar viejo sin campañas, publicaciones, Clientes, listas, 
   specs que cambian de versión a mitad de camino y además escriben en la base (crear campañas, piezas, cuentas por la
   Edge Function) se caen ahí en las mismas líneas que en la rama base, antes de llegar a `cambiarDiseno`: quedan para
   la CI.
+- **2026-11-17 (auditoría, con solo B):** ningún texto de la pantalla manda a A (la ficha de B decía que el RUT y la
+  dirección "se ven en la versión A"; `src/textos.test.js` lo vigila). Y como A ya no se abre, la sección Contacto de la
+  ficha de B suma lo que solo mostraba A: la **Ficha de envío** (RUT con su dígito verificador, dirección, comuna,
+  ciudad y, si están, depto, región, código postal y país, con lo que falta para enviar) y **Más datos** (tarifa
+  declarada, agente, nota del equipo…). Mismo permiso que en A: todo miembro que abre la ficha, sin otro clic ni otro
+  registro; sin cambios de RLS. "Copiar los datos de contacto" copia todo, como en A. Con la copia local abierta (S45,
+  sin contactos) dice que llegan con la actualización (`contactosPendientes` de `datos/memoria.js`, que marca
+  `arranque.js`) y la ficha se completa sola. Lo puro en `calculo/contacto.js`, el HTML en `ui/contacto.js`; tests
+  `calculo/contacto.test.js`, `ui/contacto.test.js`, `datos/memoria.test.js` y E2E `pruebas/solo-b-contacto.spec.mjs`.

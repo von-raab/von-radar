@@ -32,7 +32,8 @@ import {
 import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
-import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga } from './datos/memoria.js';
+import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga,
+  marcarContactosPendientes } from './datos/memoria.js';
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
@@ -170,6 +171,7 @@ const refrescar = async (userId, edad) => {
   try {
     const filas = terminarCarga(diario, await cargarFilas());
     fijarFilas(filas);
+    marcarContactosPendientes(false);   // los contactos llegaron con la carga: la ficha se repinta con ellos
     await actualizarDatos(() => adaptar(filasActuales()));
     dejarCopia(filasActuales(), userId);
     avisoCopia('');
@@ -299,6 +301,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
     if (copiaValida(copia, userId, ahora)) { try { datos = adaptar(copia.filas); } catch { datos = null; } }
     if (datos) {
       fijarFilas(copia.filas);
+      marcarContactosPendientes(true);   // la copia nunca trae contactos: llegan con la carga de fondo
       const edad = textoEdad(edadCopia(copia, ahora));
       avisoCopia(`Datos de ${edad} · actualizando…`);
       if (!(await abrirRadar(datos, miembro, sesion))) return avisoCopia('');

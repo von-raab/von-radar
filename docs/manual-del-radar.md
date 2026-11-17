@@ -254,7 +254,15 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
 
 Solo un admin puede corregir el **usuario** de una red (para que la próxima carga de datos no lo duplique).
 
-**Copiar datos:** en la plantilla, **Copiar los datos de contacto** o **Copiar ficha**.
+**Sus datos de contacto:** la sección **Contacto** de la plantilla (la ve todo el equipo) trae arriba **Nombre**,
+**Celular**, **Mail**, **Instagram** y **TikTok**; debajo, la **Ficha de envío** (**RUT**, que dice si el dígito
+verificador calza, **Dirección**, **Comuna**, **Ciudad** y, si están, depto, región, código postal y país) con lo que
+falta para enviar producto, y **Más datos** (tarifa declarada, agente, nota del equipo y lo demás que haya). Lo que
+falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. Si el Radar
+recién se abrió con la copia guardada en tu aparato (abajo dice "Datos de hace… · actualizando…"), los datos de
+contacto aparecen apenas termina la actualización: no se guardan en el aparato.
+
+**Copiar datos:** en la plantilla, **Copiar los datos de contacto** (todo lo de Contacto que haya) o **Copiar ficha**.
 
 ## 6. Propuesta de scouting y compartirla con el cliente
 

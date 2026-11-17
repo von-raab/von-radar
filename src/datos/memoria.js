@@ -20,6 +20,15 @@ export const datosCargados = () => {
 /** Quién usa el Radar, con qué rol (de `miembros`) y su id de usuario (`id`, el de auth.uid()). */
 export const miembroActual = () => MIEMBRO;
 
+// 2026-11-17: con la copia local abierta (S45) no hay contactos —nunca se guardan en el aparato— hasta que llega la
+// carga de fondo. arranque.js lo marca al abrir con la copia y lo saca con las filas nuevas, antes de rearmar el Radar
+// (que repinta la ficha con ellas). La ficha de B lo dice en vez de mostrar rayas.
+let CONTACTOS_PENDIENTES = false;
+/** @param {boolean} si */
+export const marcarContactosPendientes = si => { CONTACTOS_PENDIENTES = Boolean(si); };
+/** ¿Los datos de contacto todavía no llegaron (se abrió con la copia local)? */
+export const contactosPendientes = () => CONTACTOS_PENDIENTES;
+
 // Lo que el Radar necesita hacer antes de "Salir" (S20: mandar la actividad pendiente mientras todavía hay sesión).
 // arranque.js lo llama sin importar nada del Radar: así lo de la actividad queda en el archivo del Radar.
 let antes = () => Promise.resolve();

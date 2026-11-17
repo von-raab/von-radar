@@ -2,7 +2,8 @@
 // números, su audiencia, sus publicaciones, su historial con nosotros y su contacto.
 // En B (S35): la personalidad va al comienzo con un "+" para una etiqueta propia, las cifras son las de la
 // plantilla v2 (sin publicaciones, tarifa declarada ni de dónde salió: el dato sigue en la base) y Contacto
-// muestra nombre, celular, mail, Instagram y TikTok, con copiar. A no cambia.
+// muestra nombre, celular, mail, Instagram y TikTok, con copiar. 2026-11-17: con solo B, Contacto suma lo que antes
+// mostraba solo A (ficha de envío con RUT y dirección, y los demás datos): ui/contacto.js. A no cambia.
 import { esc, urlSegura, nf, pf, p0, clp, clpk } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { ve } from '../ui/permisos.js';
@@ -16,38 +17,15 @@ import { acciones } from '../ui/acciones.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { PID } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
+import { contactosPendientes } from '../datos/memoria.js';
+import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
+import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
 import { carta, render } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
 import { persChips, persAgregar, PERS_LARGO, abrirEditor } from './alta-editor.js';
 
 /* ================= FICHA ================= */
-export const CONT_CAMPOS = [
-  ['nombre_ficha','Nombre para la ficha', 't'],
-  ['rut',         'RUT',                  'rut'],
-  ['telefono',    'Teléfono',             'tel'],
-  ['email',       'Email',                'mail'],
-  ['direccion',   'Dirección',            't'],
-  ['depto',       'Depto / casa',         't'],
-  ['comuna',      'Comuna',               't'],
-  ['ciudad',      'Ciudad',               't'],
-  ['region',      'Región',               't'],
-  ['cp',          'Código postal',        't'],
-  ['pais',        'País',                 't'],
-  ['website',     'Sitio o link extra',   'url'],
-  ['nicho',       'Nicho declarado',      't'],
-  ['tarifa',      'Tarifa base declarada','clp'],
-  ['agente',      'Agente',               't'],
-  ['agente_email','Email del agente',     'mail'],
-  ['agente_tel',  'Teléfono del agente',  'tel'],
-  ['origen',      'De qué lista salió',   't'],
-  ['nota_equipo', 'Nota del equipo',      't'],
-  ['filtrado',    'Filtro de la agencia',  't'],
-  ['quiere_regalo','Quiere regalo',        't'],
-  ['cumple_requisitos','Cumple requisitos de envío', 't'],
-  ['estado',      'Estado de la automatización', 't'],
-  ['comentario',  'Comentario del scouting','t'],
-];
-const CONT_ENVIO = ['nombre_ficha','rut','telefono','direccion','comuna','ciudad'];
+// Los campos (CONT_CAMPOS) y lo que hace falta para enviar (CONT_ENVIO) están en calculo/contacto.js, compartidos con B.
 const contactoHTML = p => {
   const c = p.contacto || {};
   const hay = CONT_CAMPOS.filter(([k]) => c[k] != null && c[k] !== '');
@@ -87,41 +65,7 @@ const contactoHTML = p => {
 };
 
 /* ---------- lo que B pinta distinto (S35) ---------- */
-// Contacto en B: los cinco datos para escribirle. Instagram y TikTok salen de sus cuentas. Lo que falta es una raya.
-const CONT_B = [['nombre','Nombre'], ['telefono','Celular'], ['email','Mail'], ['INSTA','Instagram'], ['TIK_TOK','TikTok']];
-const contactoBValores = p => {
-  const c = p.contacto || {};
-  const cuenta = red => p.cuentas.find(x => x.red === red && x.u);
-  return { nombre: p.nom || c.nombre_ficha || null, telefono: c.telefono || null, email: c.email || null,
-    INSTA: cuenta('INSTA') || null, TIK_TOK: cuenta('TIK_TOK') || null };
-};
-const contactoBHTML = p => {
-  const v = contactoBValores(p);
-  const pinta = (k, x) => {
-    if (!x) return '<span class="svacio">—</span>';
-    if (k === 'email') return `<a href="mailto:${esc(x)}">${esc(x)}</a>`;
-    if (k === 'telefono') return `<a href="tel:${esc(String(x).replace(/[^0-9+]/g,''))}">${esc(x)}</a>`;
-    if (k === 'INSTA' || k === 'TIK_TOK') return x.link
-      ? `<a href="${esc(urlSegura(x.link))}" target="_blank" rel="noopener">@${esc(x.u)}</a>` : '@' + esc(x.u);
-    return esc(x);
-  };
-  const hay = Object.values(v).some(Boolean);
-  return `
-    <div class="cont contb">
-      ${CONT_B.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}
-    </div>
-    ${hay ? `<div class="fbtns" style="margin:12px 0 0">
-      <button class="pbtn sec" data-accion="copiar-contacto" data-copcont="${esc(p.id)}">Copiar los datos de contacto</button>
-    </div>` : ''}
-    <p class="nota" style="margin:12px 0 0">Son datos personales: esta página se comparte solo dentro de la agencia.</p>`;
-};
-// El texto de "Copiar los datos de contacto" en B: solo los cinco, y solo los que hay.
-const contactoBTexto = p => {
-  const v = contactoBValores(p);
-  return [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
-    .concat(CONT_B.filter(([k]) => v[k]).map(([k,lbl]) =>
-      `${lbl}: ${k === 'INSTA' || k === 'TIK_TOK' ? '@' + v[k].u + (v[k].link ? ' · ' + v[k].link : '') : v[k]}`)).join('\n');
-};
+// Contacto en B (los cinco, la ficha de envío y los demás datos, y su texto para copiar): ui/contacto.js.
 const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
 // Las cifras de A: las seis medidas y las seis de contexto (con tarifa declarada y de dónde salió).
 const cifrasA = p => `
@@ -316,7 +260,7 @@ export const abrir = (id, { repintar = false } = {}) => {
             </div></details>
 
       <details class="sec" open><summary>Contacto</summary><div class="secbody">
-        ${b ? contactoBHTML(p) : contactoHTML(p)}
+        ${b ? contactoBHTML(p, { pendientes: contactosPendientes() }) : contactoHTML(p)}
       </div></details>
     </div>
   </div>`;

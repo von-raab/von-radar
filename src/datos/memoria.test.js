@@ -2,7 +2,8 @@
 // tanto (empezarCarga / terminarCarga). Filas sintéticas.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fijarFilas, filasActuales, anotarFilas, quitarFilas, avisoFilas, empezarCarga, terminarCarga, anotarCambio,
-  releerComoCarga } from './memoria.js';
+  releerComoCarga, marcarContactosPendientes, contactosPendientes } from './memoria.js';
+import { readFileSync } from 'node:fs';
 
 let avisos;
 beforeEach(() => {
@@ -130,5 +131,22 @@ describe('releerComoCarga', () => {
     const carga = empezarCarga();
     await expect(releerComoCarga(['campanas'], async () => { throw new Error('sin red'); })).rejects.toThrow('sin red');
     expect(terminarCarga(carga, { campanas: [camp(1)] })).toEqual({ campanas: [camp(1)] });
+  });
+});
+
+// 2026-11-17: con la copia local abierta (S45) no hay contactos hasta que llega la carga de fondo. arranque.js lo marca
+// al abrir con la copia y lo saca con las filas nuevas, ANTES de rearmar el Radar (que repinta la ficha con ellas).
+describe('contactosPendientes', () => {
+  it('por defecto no hay nada pendiente; se marca y se desmarca', () => {
+    expect(contactosPendientes()).toBe(false);
+    marcarContactosPendientes(true);
+    expect(contactosPendientes()).toBe(true);
+    marcarContactosPendientes(false);
+    expect(contactosPendientes()).toBe(false);
+  });
+  it('arranque.js lo marca al abrir con la copia y lo saca con la carga real, antes de actualizar los datos', () => {
+    const a = readFileSync(new URL('../arranque.js', import.meta.url), 'utf8');
+    expect(a).toMatch(/fijarFilas\(copia\.filas\);\s*marcarContactosPendientes\(true\);/);
+    expect(a).toMatch(/fijarFilas\(filas\);\s*marcarContactosPendientes\(false\);[^\n]*\n\s*await actualizarDatos\(/);
   });
 });
