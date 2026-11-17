@@ -182,7 +182,7 @@ gh run watch <id> -R von-raab/von-radar --exit-status
 > que creó otra persona, pídele a un admin que te agregue como responsable (vista **Equipo** o el bloque
 > **Responsables** de la campaña). También: Estadística, Reportes y el menú Más quedan solo para admins (el equipo
 > tiene "Mi cuenta", con el tema claro u oscuro; la audiencia de un creador la abre desde su plantilla, con "Analizar
-> audiencia"); en la pantalla de entrar aparece "Mantener mi sesión iniciada en este equipo"; el "Diseño clásico" deja
+> audiencia"); en la pantalla de entrar aparece "Mantener mi sesión iniciada en este aparato"; el "Diseño clásico" deja
 > de existir (si un navegador lo tenía encendido, abre solo la versión de todos); y los aparatos que entraron hace más
 > de 30 días tendrán que volver a iniciar sesión (cada noche, a las 03:40 UTC, se borran las sesiones sin uso).
 
@@ -523,8 +523,8 @@ aplica y vuelve a leer.
 - **Si falla:** 401 → el token venció o está mal copiado; 403 → al token le faltan los permisos del paso 0.5; un
   `DISTINTO` → vuelve atrás con `bash scripts/configurar-correo-produccion.sh --restaurar <ruta de la copia>` (no toca
   la contraseña SMTP) y revisa en el panel. Si el script no se puede usar, se hace a mano en el panel
-  (`docs/despliegue.md`, paso 7 b–d). Mientras tanto, crear usuarios funciona con **Sin correo: definir una clave
-  ahora**.
+  (`docs/despliegue.md`, paso 7 b–d). Mientras tanto, crear usuarios funciona con **Sin correo: definir una
+  contraseña ahora**.
 
 ### 12. Fin de la ventana
 
@@ -538,7 +538,7 @@ aplica y vuelve a leer.
 
 **Quién:** admin del Radar, con el dev al lado. En una **ventana privada** del navegador:
 
-1. **La pantalla de entrar** muestra la casilla **Mantener mi sesión iniciada en este equipo**, marcada.
+1. **La pantalla de entrar** muestra la casilla **Mantener mi sesión iniciada en este aparato**, marcada.
 2. **Admin:** entra. La barra tiene **Estadística** y **Reportes**, y el menú se llama **Más** (Ajustes, Auditoría,
    Eficiencia…). En **Ajustes y fórmulas → Seguridad**: "Exigir código a los admins" apagado y "Pedir la contraseña de
    nuevo después de estos días" en 30. **Ajustes y fórmulas** ya no trae el interruptor **Diseño clásico**.
@@ -657,7 +657,7 @@ Decídelo antes de empezar, no durante. Vuelve atrás (o detente) si:
 | Después del paso 10, el Radar no carga para nadie (pantalla en blanco, "El Radar no está respondiendo") y no se arregla en 10 minutos | "El frontend", abajo |
 | Nadie puede entrar o **Usuarios** no carga después del paso 10 | `docs/runbook.md` §3; si es la v4, "El frontend" y "La función" |
 | El equipo ve campañas ajenas o no ve las suyas (no por asignar) | "La base": es la RLS de `responsables` |
-| Los correos no salen o salen mal | No es motivo para volver atrás el Radar: `--restaurar` del paso 11 o arreglarlo en el panel; mientras, "Sin correo: definir una clave ahora" |
+| Los correos no salen o salen mal | No es motivo para volver atrás el Radar: `--restaurar` del paso 11 o arreglarlo en el panel; mientras, "Sin correo: definir una contraseña ahora" |
 | Un admin quedó afuera por el código | Paso 14, "Si falla" |
 
 ## Vuelta atrás general

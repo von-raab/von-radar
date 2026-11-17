@@ -210,9 +210,10 @@ capítulo 11.
 **Buscar:**
 
 1. Entra a **Creadores** (o aprieta **/**).
-2. Escribe en el campo "Nombre, @usuario o ciudad…" y aprieta **Buscar**, o usa las etiquetas de debajo.
-3. Afina con **Seguidores desde / hasta** (o los atajos **Nano**, **Micro**, **Macro**, **Celebrity**; **Cualquiera**
-   quita el rango), **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
+2. Escribe en el campo "Nombre, @usuario o ciudad…" y aprieta **Buscar**, o usa las etiquetas de las redes de debajo.
+3. Afina con **Seguidores desde / hasta**. La categoría son los atajos de esa misma fila: **Nano** (hasta 9.999),
+   **Micro** (10 mil a 99.999), **Macro** (100 mil a 999.999) y **Celebrity** (un millón o más); **Cualquiera** quita
+   el rango. Después, **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
    más audiencia femenina, usuario A–Z).
 4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
    agencia y la sección **Contacto**.
@@ -222,7 +223,7 @@ Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** 
 
 **Ver como lista y trabajar con varios a la vez:**
 
-1. Aprieta **Vista lista** (arriba).
+1. Aprieta **Vista lista** (arriba; aparece solo en Creadores).
 2. Marca las casillas de los creadores que quieras (la casilla de la cabecera marca toda la página).
 3. En la barra de abajo: **Agregar a campaña…**, **Agregar a propuesta…**, **Exportar a Excel** (sin datos de
    contacto) o **Quitar selección**.
@@ -307,7 +308,9 @@ Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Algui
 
 **Compartirla con el cliente** (solo con una propuesta guardada):
 
-1. En el paso 3, en el recuadro **Lista para el cliente**, aprieta **Compartir con el cliente**.
+1. En el paso 3, en el recuadro **Lista para el cliente**, aprieta **Compartir con el cliente**. Mientras la propuesta
+   no está guardada, el recuadro dice **Sin guardar**, el botón está desactivado y debajo dice "Guarda la propuesta
+   para compartirla con el cliente.": aprieta **Guardar propuesta** y se activa.
 2. Aprieta **Crear enlace** y después **Copiar**. **Cópialo en ese momento: por seguridad no se vuelve a mostrar.**
    Si lo pierdes, crea otro.
 3. Mándaselo al cliente por el canal de siempre.
@@ -318,7 +321,7 @@ tarifas. Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario
 **Confirmar selección**.
 
 **Ver lo que respondió:** el mismo recuadro **Lista para el cliente** muestra por creador su respuesta y comentario,
-en vivo (o con **Actualizar**). Cuando confirma, dice "El cliente confirmó la selección" y la propuesta queda
+en vivo (o con **Actualizar respuestas**). Cuando confirma, dice "El cliente confirmó la selección" y la propuesta queda
 **Aprobada por el cliente**.
 
 **Cuánto dura y cómo cortarlo:** el enlace vence a los días que marcaste en **Vence en** (14 si no lo cambiaste; se

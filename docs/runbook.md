@@ -92,10 +92,11 @@ Después de transferir todo: anexo B, "Qué rotar cuando alguien se va", para la
 Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el manual, capítulo 12:
 
 - **Crear:** usuario (su correo de la agencia), nombre y rol → **Crear y enviar correo**. A la persona le llega un
-  correo con un enlace para crear su contraseña (24 horas, un solo uso). Sin correo: **Sin correo: definir una clave
-  ahora** → clave (6 o más) → **Crear usuario**.
+  correo con un enlace para crear su contraseña (24 horas, un solo uso). Sin correo: **Sin correo: definir una
+  contraseña ahora** → contraseña (6 o más) → **Crear usuario**.
 - **Alguien olvidó su contraseña, o su enlace venció:** **Enviar enlace** en su fila. Hasta 5 por persona por hora.
-- **Cambiar la clave de alguien a mano:** **Cambiar clave** → **Guardar clave**. Cierra todas sus sesiones.
+- **Cambiar la contraseña de alguien a mano:** **Cambiar contraseña** → **Guardar contraseña**. Cierra todas sus
+  sesiones.
 - **Cambiar rol:** **Hacer admin** / **Pasar a equipo**.
 - **Dar de baja:** **Eliminar → Sí, eliminar**. Pierde el acceso de inmediato. **Antes** (S81): abre **Equipo**, mira
   qué tiene a cargo y, en cada campaña y propuesta que deba seguir alguien, agrégale otro responsable. Lo que esa
@@ -109,9 +110,9 @@ Lo hace un admin en **Ajustes y fórmulas → Usuarios**. Está explicado en el 
   clave y, si es admin, activa uno nuevo con el QR **en ese momento** (hasta que lo haga, cualquiera con su clave podría
   activar uno en su lugar). El propio código no se quita desde acá: lo hace otro admin.
 - **Alguien ve "Tu código de verificación" sin haberlo activado, o no está seguro de haberlo hecho:** alguien con su
-  clave pudo activar un código en su lugar. Primero **Cambiar clave** (cierra todas sus sesiones y deja afuera al
-  intruso), después **Quitar código**, y la persona entra con la clave nueva y activa el suyo al tiro. Solo "Quitar
-  código" no basta: el intruso volvería a entrar con la clave de siempre y activaría otro.
+  contraseña pudo activar un código en su lugar. Primero **Cambiar contraseña** (cierra todas sus sesiones y deja
+  afuera al intruso), después **Quitar código**, y la persona entra con la contraseña nueva y activa el suyo al tiro.
+  Solo "Quitar código" no basta: el intruso volvería a entrar con la contraseña de siempre y activaría otro.
 
 Siempre tiene que quedar al menos un admin: la base no deja quitar el último.
 
@@ -156,9 +157,9 @@ contraseña** (un antivirus que abre el enlace no lo gasta). Cómo se configura:
 
 | Lo que dice el Radar al admin | Qué pasa | Qué hacer |
 |---|---|---|
-| "El correo no está configurado en Supabase (falta el SMTP)" | El proyecto no tiene SMTP propio: el remitente por defecto de Supabase solo le escribe a los miembros de la organización | `docs/despliegue.md`, paso 7. Mientras tanto: **Sin correo: definir una clave ahora** |
+| "El correo no está configurado en Supabase (falta el SMTP)" | El proyecto no tiene SMTP propio: el remitente por defecto de Supabase solo le escribe a los miembros de la organización | `docs/despliegue.md`, paso 7. Mientras tanto: **Sin correo: definir una contraseña ahora** |
 | "Supabase no deja mandar más correos por ahora (tope de envíos)" | Se llegó al tope de correos por hora de Auth (30 con SMTP propio; **Authentication → Rate Limits**), o pasó menos de un minuto desde el correo anterior a esa persona | Espera y reintenta; si pasa seguido, sube el tope en Rate Limits |
-| "Ya se enviaron 5 enlaces a … en la última hora" | El tope propio del Radar por persona | Espera, o **Cambiar clave** |
+| "Ya se enviaron 5 enlaces a … en la última hora" | El tope propio del Radar por persona | Espera, o **Cambiar contraseña** |
 | "No se pudo enviar el correo" | El SMTP rechazó el envío: contraseña de aplicación revocada o cambiada, Gmail llegó a su límite diario, o el buzón está bloqueado | Revisa **Authentication → Logs** en Supabase (busca `mail` o `smtp`) y el buzón remitente; renueva la contraseña de aplicación (paso 7). Mientras tanto, clave a mano |
 | La persona dice que no le llegó | Spam, o el dominio no tiene SPF/DKIM | Que revise spam; **Enviar enlace** de nuevo; revisa SPF y DKIM del dominio en Google Workspace |
 | "Este enlace ya no sirve" | Venció (24 h), ya se usó, o se pidió otro después (solo sirve el último) | **Enviar enlace** de nuevo |
@@ -218,7 +219,7 @@ inscribir y verificar. Viene habilitado por defecto en los proyectos de Supabase
 
 ### Sesiones e inactividad (S76, S82)
 
-- **"Mantener mi sesión iniciada en este equipo" (S82)**, la casilla de la pantalla de entrar, viene marcada y cada
+- **"Mantener mi sesión iniciada en este aparato" (S82)**, la casilla de la pantalla de entrar, viene marcada y cada
   aparato recuerda cómo se dejó.
   - **Marcada:** la sesión queda guardada en el navegador, no se cierra por inactividad y dura **Ajustes → Seguridad
     → Pedir la contraseña de nuevo después de estos días** (30 por defecto, de 1 a 90) desde que se entró con la
@@ -671,7 +672,8 @@ mismo día.
 - [ ] **Contraseña de aplicación del buzón que manda los correos (S80):** si la persona la conocía o tenía acceso a ese
   buzón, revócala en la cuenta de Google (Seguridad → Contraseñas de aplicaciones), crea otra y cárgala en Supabase →
   **Authentication → Emails → SMTP Settings**. Prueba con **Usuarios → Enviar enlace** a tu propio usuario.
-- [ ] **`VIGIA_CLAVE`:** cámbiale la clave al usuario vigía en **Usuarios → Cambiar clave** y actualiza el secreto.
+- [ ] **`VIGIA_CLAVE`:** cámbiale la contraseña al usuario vigía en **Usuarios → Cambiar contraseña** y actualiza el
+  secreto.
 - [ ] **Tokens de la CLI y del MCP de Supabase:** **Account → Access Tokens**: revoca los suyos (los tokens son
   personales: si la cuenta se va de la organización, igual revócalos).
 - [ ] **Tokens de GitHub y Vercel** que haya creado para automatizaciones: revócalos.

@@ -314,7 +314,7 @@ escrita. La propia clave no se cambia en Usuarios sino en **Más → Cambiar mi 
 aplicar la migración y **volver a desplegar la función** después de mergear S65.
 
 **Si alguien olvida su contraseña** (S65): no hay correo de recuperación. Un admin se la cambia en **Ajustes →
-Usuarios → Cambiar clave** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
+Usuarios → Cambiar contraseña** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
 
 Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.

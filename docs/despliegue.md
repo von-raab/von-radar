@@ -268,7 +268,7 @@ correo con un enlace de un solo uso para que la cree en `/crear-clave`, y **Envi
 cuando alguien la olvida. Los correos salen por el **SMTP del proyecto**, desde el buzón de la agencia en Google
 Workspace. El repo no llama a ninguna API de correo ni guarda ninguna credencial: todo lo de acá se hace en los
 paneles. Sin este paso, crear por correo responde "El correo no está configurado en Supabase (falta el SMTP)" y queda
-la alternativa **Sin correo: definir una clave ahora**.
+la alternativa **Sin correo: definir una contraseña ahora**.
 
 **a. En la cuenta de Google del buzón remitente** (el buzón compartido de la agencia):
 
