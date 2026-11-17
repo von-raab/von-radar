@@ -5,7 +5,9 @@
 //     /p/lista/<token>, lo copia y lo revoca.
 //   * "Respuestas del cliente": por cada creador de la selección, la última respuesta (Sí / No / Duda y el
 //     comentario) de cualquiera de sus enlaces, y si el cliente ya confirmó (la propuesta queda 'aprobada').
-//     Se lee al abrir la propuesta, con "Actualizar" y en vivo por Realtime (datos/respuestas.js).
+//     Se lee al abrir la propuesta, con "Actualizar respuestas" y en vivo por Realtime (datos/respuestas.js).
+//   * 2026-11-17: el recuadro se ve también antes de guardar la propuesta, con "Compartir con el cliente" desactivado y
+//     la razón a la vista (estadoCompartir de calculo/listas.js): antes no aparecía y nada decía que había que guardar.
 //
 // La propuesta abierta toma el estado nuevo; si en la base solo cambió eso (lo hizo el cliente), también la
 // versión, para que el autoguardado de Scouting no lo tome como un choque con otra persona del equipo.
@@ -13,15 +15,33 @@ import { esc } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { mismoBrief } from '../calculo/trabajo.js';
-import { DECISION_TXT, resumenLista, respuestasPorCreador, textoResumen } from '../calculo/listas.js';
+import { DECISION_TXT, resumenLista, respuestasPorCreador, textoResumen, estadoCompartir } from '../calculo/listas.js';
 import { leerRespuestasLista, escucharRespuestasLista } from '../datos/respuestas.js';
 import { PID } from '../estado.js';
 
-const ESTADO_TXT = { borrador: 'Borrador', enviada: 'Enviada', aprobada: 'Aprobada por el cliente', descartada: 'Descartada' };
+const ESTADO_TXT = { borrador: 'Borrador', enviada: 'Enviada', aprobada: 'Aprobada por el cliente', descartada: 'Descartada',
+  nueva: 'Sin guardar' };
 const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** @type {{x: any, el: HTMLElement | null, filas: any[], confirmada_en: string | null, error: string, cargando: boolean, compartir: boolean, apagar: () => void, pedido: number}} */
 const S = { x: null, el: null, filas: [], confirmada_en: null, error: '', cargando: false, compartir: false, apagar: () => {}, pedido: 0 };
+
+// El estado, "Compartir con el cliente" (desactivado sin propuesta guardada, con la razón al lado) y "Actualizar
+// respuestas" (solo con la propuesta guardada: antes no hay nada que leer).
+const pintarCabecera = (el, x) => {
+  const { puede, falta } = estadoCompartir(x);
+  const estado = puede ? x.estado || 'borrador' : 'nueva';
+  const chip = /** @type {HTMLElement} */ (el.querySelector('[data-lc-estado]'));
+  chip.textContent = ESTADO_TXT[estado] || estado;
+  chip.dataset.estado = estado;
+  const btn = /** @type {HTMLButtonElement} */ (el.querySelector('[data-lc="compartir"]'));
+  btn.disabled = !puede;
+  btn.setAttribute('aria-expanded', String(puede && S.compartir));
+  /** @type {HTMLElement} */ (el.querySelector('[data-lc="actualizar"]')).hidden = !puede;
+  const nota = /** @type {HTMLElement} */ (el.querySelector('[data-lc-falta]'));
+  nota.textContent = falta;
+  nota.hidden = !falta;
+};
 
 const pintar = () => {
   const { el, x } = S;
@@ -30,12 +50,8 @@ const pintar = () => {
   const filas = respuestasPorCreador(seleccion, S.filas);
   const r = resumenLista(filas);
   const hay = S.filas.length > 0 || S.confirmada_en;
-  const estado = x.estado || 'borrador';
   const cont = /** @type {HTMLElement} */ (el.querySelector('[data-lc-cuerpo]'));
-  el.querySelector('[data-lc-estado]')?.replaceChildren(document.createTextNode(ESTADO_TXT[estado] || estado));
-  /** @type {HTMLElement} */ (el.querySelector('[data-lc-estado]')).dataset.estado = estado;
-  const btn = /** @type {HTMLButtonElement} */ (el.querySelector('[data-lc="compartir"]'));
-  btn.setAttribute('aria-expanded', String(S.compartir));
+  pintarCabecera(el, x);
   /** @type {HTMLElement} */ (el.querySelector('[data-lc-enlace]')).hidden = !S.compartir;
   cont.innerHTML = `
     ${S.confirmada_en ? `<p class="lc-confirmada" role="status"><b>El cliente confirmó la selección</b> el ${esc(fechaHora(S.confirmada_en))}.</p>` : ''}
@@ -71,7 +87,7 @@ const recargar = async () => {
     }
   } catch {
     if (mio !== S.pedido) return;
-    S.error = 'No se pudieron leer las respuestas. Revisa la conexión y aprieta Actualizar.';
+    S.error = 'No se pudieron leer las respuestas. Revisa la conexión y aprieta Actualizar respuestas.';
   } finally {
     if (mio === S.pedido) { S.cargando = false; pintar(); }
   }
@@ -84,10 +100,12 @@ const armar = el => {
     <div class="lc-cab">
       <div class="lc-tit"><h3>Lista para el cliente</h3><span class="lc-estado" data-lc-estado></span></div>
       <div class="lc-botones">
-        <button type="button" class="pbtn sec chico" data-lc="actualizar">Actualizar</button>
-        <button type="button" class="pbtn chico" data-lc="compartir" aria-expanded="false" aria-controls="scClienteEnlace">Compartir con el cliente</button>
+        <button type="button" class="pbtn sec chico" data-lc="actualizar">Actualizar respuestas</button>
+        <button type="button" class="pbtn chico" data-lc="compartir" aria-expanded="false" aria-controls="scClienteEnlace"
+          aria-describedby="scClienteFalta">Compartir con el cliente</button>
       </div>
     </div>
+    <p class="lc-falta" id="scClienteFalta" data-lc-falta hidden></p>
     <p class="lc-ayuda">El cliente abre el enlace en el celular, sin entrar al Radar: ve a los creadores sin contactos ni tarifas,
       marca Sí, No o Duda y confirma. Al confirmar, la propuesta queda aprobada.</p>
     <div id="scClienteEnlace" data-lc-enlace hidden></div>
@@ -107,16 +125,24 @@ const armar = el => {
 };
 
 /**
- * Pinta (o esconde) el panel para la propuesta abierta. En A, o sin propuesta guardada, queda escondido y sin
- * escuchar nada. Volver a llamarlo con la misma propuesta no vuelve a suscribir.
+ * Pinta (o esconde) el panel para la propuesta abierta. En A queda escondido. En B se ve siempre: sin propuesta
+ * guardada, con "Compartir con el cliente" desactivado y la razón, sin escuchar nada (2026-11-17). Volver a llamarlo
+ * con la misma propuesta no vuelve a suscribir.
  * @param {HTMLElement | null} el @param {any} x la propuesta abierta (SC_ACTUAL) o null
  */
 export const pintarListaCliente = (el, x) => {
   if (!el) return;
-  const ver = esB() && !!x?.id;
-  el.classList.toggle('oculto', !ver);
-  if (!ver) {
+  const b = esB();
+  el.classList.toggle('oculto', !b);
+  if (!b || x?.id == null) {
     if (S.x) { S.apagar(); S.apagar = () => {}; S.x = null; S.pedido++; }
+    if (!b) return;
+    armar(el);
+    S.el = el; S.compartir = false; S.filas = []; S.confirmada_en = null; S.error = '';
+    const caja = /** @type {HTMLElement} */ (el.querySelector('[data-lc-enlace]'));
+    caja.innerHTML = ''; caja.hidden = true; delete caja.dataset.propuesta;
+    pintarCabecera(el, x);
+    /** @type {HTMLElement} */ (el.querySelector('[data-lc-cuerpo]')).innerHTML = '';
     return;
   }
   armar(el);

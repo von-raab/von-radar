@@ -2,7 +2,7 @@
 import { describe, test, expect } from 'vitest';
 import {
   DECISIONES, COMENTARIO_MAX, normalizarComentario, resumenLista, puedeConfirmar, textoAudiencia,
-  textoResumen, respuestasPorCreador, cifraCorta, erTexto, inicialesDe, redesDe,
+  textoResumen, respuestasPorCreador, cifraCorta, erTexto, inicialesDe, redesDe, estadoCompartir, FALTA_GUARDAR,
 } from './listas.js';
 
 describe('DECISIONES', () => {
@@ -131,5 +131,21 @@ describe('redesDe', () => {
     expect(redesDe({ red: 'INSTA', redes: [] })).toEqual(['INSTA']);
     expect(redesDe({ red: null })).toEqual([]);
     expect(redesDe(null)).toEqual([]);
+  });
+});
+
+// 2026-11-17: el recuadro "Lista para el cliente" de Scouting se ve desde antes de guardar, con "Compartir con el
+// cliente" desactivado y la razón a la vista (antes no aparecía hasta guardar y nada lo decía).
+describe('estadoCompartir', () => {
+  test('sin propuesta guardada: no se puede, y dice qué hacer', () => {
+    expect(estadoCompartir(null)).toEqual({ puede: false, falta: FALTA_GUARDAR });
+    expect(FALTA_GUARDAR).toBe('Guarda la propuesta para compartirla con el cliente.');
+  });
+  test('recién apretado Guardar (todavía sin id): espera', () => {
+    expect(estadoCompartir({ nombre: 'Cliente', seleccion: ['a'] })).toEqual({ puede: false, falta: 'Guardando la propuesta…' });
+  });
+  test('guardada (con id): se puede compartir', () => {
+    expect(estadoCompartir({ id: 7 })).toEqual({ puede: true, falta: '' });
+    expect(estadoCompartir({ id: 0 })).toMatchObject({ puede: true });
   });
 });

@@ -17,6 +17,8 @@
 :root[data-diseno="b"] .lcliente .enlace-pub{background:var(--b-ground)}
 
 :root[data-diseno="b"] .lcliente .lc-vacio{margin:0;color:var(--b-muted);font-size:13px}
+/* 2026-11-17: sin propuesta guardada, por qué "Compartir con el cliente" está desactivado */
+:root[data-diseno="b"] .lcliente .lc-falta{margin:0;color:var(--b-text);font-size:13px;font-weight:500}
 :root[data-diseno="b"] .lcliente .lc-error{margin:0;padding:8px 10px;border-radius:var(--b-r-control);background:var(--b-neg-bg);
   color:var(--b-neg-ink);font-size:var(--b-fs-chico)}
 :root[data-diseno="b"] .lcliente .lc-confirmada{margin:0;padding:10px 12px;border-radius:var(--b-r-control);background:var(--b-pos-bg);

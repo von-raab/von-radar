@@ -123,3 +123,18 @@ export const respuestasPorCreador = (seleccion, filas) => {
       : { persona_id: id, decision: null, comentario: null, updated_at: null };
   });
 };
+
+/** Lo que dice el recuadro "Lista para el cliente" de Scouting mientras la propuesta no está guardada. */
+export const FALTA_GUARDAR = 'Guarda la propuesta para compartirla con el cliente.';
+
+/**
+ * Si la propuesta abierta en Scouting se puede compartir con el cliente (2026-11-17). El enlace va a la propuesta
+ * guardada (necesita su id): sin propuesta, o recién apretado Guardar y todavía sin id, el recuadro se ve igual, con
+ * "Compartir con el cliente" desactivado y `falta` a la vista.
+ * @param {{id?: unknown} | null | undefined} x la propuesta abierta (SC_ACTUAL) o null
+ * @returns {{puede: boolean, falta: string}}
+ */
+export const estadoCompartir = x => {
+  if (x && x.id != null) return { puede: true, falta: '' };
+  return { puede: false, falta: x ? 'Guardando la propuesta…' : FALTA_GUARDAR };
+};
