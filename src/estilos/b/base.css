@@ -666,6 +666,12 @@
 }
 @media (max-width:699.98px){
   :root[data-diseno="b"]{--b-tab:52px;--b-barra:calc(var(--b-tab) + 9px + env(safe-area-inset-bottom))}
+  /* 2026-11-17 (WCAG 2.4.11): lo que recibe el foco con Tab no queda detrás de la barra de abajo (tampoco con el
+     zoom al 200 %, que en una laptop deja menos de 700 px); con las barras que flotan encima, tampoco detrás de ellas */
+  :root[data-diseno="b"]{scroll-padding-bottom:calc(var(--b-barra) + 8px)}
+  :root[data-diseno="b"]:has(.cmpdock.on){scroll-padding-bottom:calc(var(--b-barra) + 88px)}
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) :is(#loteBarra,#armarBarra).on:not([hidden])){
+    scroll-padding-bottom:calc(var(--b-barra) + 96px)}
   :root[data-diseno="b"] header{padding-bottom:10px}
   /* 20 columnas: las 5 de la barra ocupan 4 cada una; las 4 que despliega "Más", 5 cada una */
   :root[data-diseno="b"] header nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
