@@ -2,7 +2,7 @@
 // inventadas (usuarios "ana", "beto"…, correos de ejemplo.cl): ningún dato sale de la base.
 import { describe, test, expect } from 'vitest';
 import { normU0, tramoDe, rangoTramo, rangoDeTramos, TRAMO_ORDEN, TRAMO_LBL, TIER, EDADES, fundirPersonas, agruparPersonas,
-  erDudosoDe, personaDeCuenta } from './personas.js';
+  erDudosoDe, personaDeCuenta, fundirHist } from './personas.js';
 
 describe('normU0', () => {
   test('deja el usuario en minúsculas, sin @ adelante, sin / al final y sin espacios', () => {
@@ -193,6 +193,21 @@ describe('fundirPersonas', () => {
 
 test('EDADES son los seis rangos de la audiencia, de menor a mayor', () => {
   expect(EDADES).toEqual(['13-17', '18-24', '25-34', '35-44', '45-64', '65+']);
+});
+
+describe('fundirHist (2026-11-17: el historial de una fundida, sin volver a fundirla entera)', () => {
+  test('da el mismo historial y la misma cuenta de campañas que fundirPersonas, en el orden de `ids`', () => {
+    const p = fundirPersonas([tiktok(), insta()]);
+    const porId = new Map([insta(), tiktok()].map(x => [x.id, x]));
+    expect(fundirHist(p.ids.map(id => porId.get(id)))).toEqual({ hist: p.hist, n_camp: p.n_camp });
+  });
+  test('no cambia lo que recibe y sin historial queda vacío', () => {
+    const a = insta(), b = { ...tiktok(), hist: undefined };
+    const antes = JSON.stringify([a, b]);
+    expect(fundirHist([a, b]).hist).toHaveLength(1);
+    expect(JSON.stringify([a, b])).toBe(antes);
+    expect(fundirHist([{ ...a, hist: undefined }, b])).toEqual({ hist: [], n_camp: 0 });
+  });
 });
 
 describe('agruparPersonas', () => {

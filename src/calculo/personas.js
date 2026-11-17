@@ -93,6 +93,31 @@ export const erDudosoDe = (g, erTope = ER_TOPE_DEF) => {
 };
 
 /**
+ * El historial de campañas de una persona fundida y en cuántas se activó (`n_camp`), juntando el de sus plantillas en
+ * ese orden (el de `p.ids`: la base primero). Lo usa fundirPersonas y, desde el 2026-11-17, un cambio en vivo de
+ * campañas o participaciones, que rehace solo el historial de las personas tocadas (estado.js, actualizarVivo).
+ * No modifica las que recibe.
+ * @param {Persona[]} or las plantillas, la base primero
+ * @returns {{hist: any[], n_camp: number}}
+ */
+export const fundirHist = or => {
+  const hh = new Map();
+  // por el id de la campaña (`cid`, desde el adaptador) o, en datos viejos sin id, por su nombre
+  or.forEach(x => (x.hist || []).forEach(h => {
+    const k = h.cid ?? h.c;
+    const e = hh.get(k);
+    if (!e) { hh.set(k, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
+    e.act = Math.max(e.act || 0, h.act || 0);
+    e.pub = (e.pub || 0) + (h.pub || 0);
+    e.imp = (e.imp || 0) + (h.imp || 0);
+    e.emv = (e.emv || 0) + (h.emv || 0);
+    (h.redes || []).forEach(r => { if (!e.redes.includes(r)) e.redes.push(r); });
+  }));
+  const hist = [...hh.values()];
+  return { hist, n_camp: hist.filter(h => h.act).length };
+};
+
+/**
  * Junta en una persona las plantillas de un mismo usuario. No modifica las que recibe.
  * @param {Persona[]} g dos o más plantillas del mismo usuario
  * @param {number} [erTope] el tope de engagement confiable (`CFG.er_tope`, S63)
@@ -151,20 +176,7 @@ export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
   ['activado','invitada','tiene_email','ficha_envio','tiene_agente'].forEach(k =>
     p[k] = or.reduce((a, x) => Math.max(a, x[k] || 0), 0));
 
-  const hh = new Map();
-  // por el id de la campaña (`cid`, desde el adaptador) o, en datos viejos sin id, por su nombre
-  or.forEach(x => (x.hist || []).forEach(h => {
-    const k = h.cid ?? h.c;
-    const e = hh.get(k);
-    if (!e) { hh.set(k, Object.assign({}, h, {redes: [...(h.redes || [])]})); return; }
-    e.act = Math.max(e.act || 0, h.act || 0);
-    e.pub = (e.pub || 0) + (h.pub || 0);
-    e.imp = (e.imp || 0) + (h.imp || 0);
-    e.emv = (e.emv || 0) + (h.emv || 0);
-    (h.redes || []).forEach(r => { if (!e.redes.includes(r)) e.redes.push(r); });
-  }));
-  p.hist = [...hh.values()];
-  p.n_camp = p.hist.filter(h => h.act).length;
+  Object.assign(p, fundirHist(or));
 
   const mm = new Map();
   or.forEach(x => (x.marcas || []).forEach(b => {
