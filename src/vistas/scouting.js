@@ -18,7 +18,8 @@ import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
-import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin } from '../estado.js';
+import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
+import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { cerrarDuelo } from './duelo.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
@@ -153,6 +154,16 @@ export const scAbrirPropuesta = x => {
   const B2 = scBrief(); SC_BRIEF = scClave(B2); scNotaDe(B2);
   scPintarActual();
   scPintar();
+};
+// 2026-11-17: los usuarios normalizados para "Agregar a mano" (#scAdd), en el orden de P: se arman una vez y se
+// rearman si cambian las personas (versionP), no en cada tecla (calculo/buscador.js).
+let scIndice = null, scIndiceVersion = -1, scIndiceLargo = -1;
+const indiceUsuarios = () => {
+  if (!scIndice || scIndiceVersion !== versionP() || scIndiceLargo !== P.length) {
+    scIndice = armarIndice(P, p => sinAc(p.u));
+    scIndiceVersion = versionP(); scIndiceLargo = P.length;
+  }
+  return scIndice;
 };
 // S45: la propuesta abierta (no se pisa al llegar la carga fresca) y la lista al día con T.propuestas.
 export const scActual = () => SC_ACTUAL;
@@ -323,7 +334,7 @@ export const scPintar = () => {
     const t = inp.value.trim();
     if (opciones.has(t)) return;   // acaba de elegir una opción: no se le deshace la lista
     const q = sinAc(t.replace(/^@/,''));
-    pintarLista(!q ? [] : P.filter(p => sinAc(p.u).includes(q)).slice(0,20));
+    pintarLista(!q ? [] : buscarEnIndice(indiceUsuarios(), q, 20));
   });
   // se agrega al confirmar: con Enter, o con el change que dispara elegir del datalist
   const agregar = () => {

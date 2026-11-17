@@ -5,13 +5,14 @@ import { esc, sinAc, nf, kf, pf, p0, clp, numCL } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
 import { guardarAudiencia } from '../datos/trabajo.js';
 import { copiarBtn } from '../ui/copiar.js';
-import { $ } from '../ui/dom.js';
+import { $, ponerHTML } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { EDADES, TRAMO_LBL, personaDeCuenta } from '../calculo/personas.js';
 import { ER_BINS, erBin, percentilEmp } from '../calculo/engagement.js';
-import { P, PID, CFG, T, invalidarFitER } from '../estado.js';
+import { P, PID, CFG, T, invalidarFitER, versionP } from '../estado.js';
+import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { invalidarUniversos } from './estadistica.js';
 
 const bandera = iso => !iso || iso.length !== 2 ? '' :
@@ -95,18 +96,31 @@ export const pkPintarBtn = () => {
     ? `${esc(p.u)}<small>${esc(TRAMO_LBL[p.tramo]||'')} · ${kf(p.seg)} seguidores</small>`
     : 'Elegir creador…';
 };
+// 2026-11-17: el selector buscaba normalizando, filtrando y ordenando las 6.504 personas en cada tecla. Ahora el
+// texto normalizado y el orden por seguidores se arman una vez (calculo/buscador.js) y se rearman solo si cambian las
+// personas (versionP: una carga, una edición, un alta; `P.length` por si acaso); cada tecla recorre el índice hasta
+// juntar 60. Lo que se escribe rápido se pinta una vez, al parar (PK_ESPERA); Enter no espera.
+const PK_TOPE = 60, PK_ESPERA = 90;
+let pkIndice = null, pkVersion = -1, pkLargo = -1, pkReloj = 0;
+const pkBuscar = t => {
+  if (!pkIndice || pkVersion !== versionP() || pkLargo !== P.length) {
+    pkIndice = armarIndice(P, p => sinAc([p.u, p.nom, p.cuentas.map(c=>c.u).join(' '), p.ciudades?.[0]?.[0]].join(' ')),
+      (a, b) => (b.seg||0)-(a.seg||0));
+    pkVersion = versionP(); pkLargo = P.length;
+  }
+  return buscarEnIndice(pkIndice, t, PK_TOPE);
+};
 const pkPintarLista = () => {
-  const t = sinAc($('aPkQ').value.trim());
-  const ver = (t ? P.filter(p => sinAc([p.u, p.nom, p.cuentas.map(c=>c.u).join(' '),
-      p.ciudades?.[0]?.[0]].join(' ')).includes(t)) : P)
-    .slice().sort((a,b) => (b.seg||0)-(a.seg||0)).slice(0,60);
-  $('aPkList').innerHTML = ver.length ? ver.map(p => `<div class="pkrow" role="option"
+  clearTimeout(pkReloj); pkReloj = 0;
+  const ver = pkBuscar(sinAc($('aPkQ').value.trim()));
+  // con la misma lista (otra letra que sigue sin calzar con nadie) no se rearman las filas
+  if (!ponerHTML($('aPkList'), ver.length ? ver.map(p => `<div class="pkrow" role="option"
       aria-selected="${p.id === A_ID}" data-pk="${esc(p.id)}">
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b>${esc(p.u)}</b><span>${p.cuentas.map(c=>RED[c.red]).join(' + ')}${
         p.ciudades?.[0]?.[0] ? ' · '+esc(p.ciudades[0][0]) : ''}</span></span>
       <span class="sg">${kf(p.seg)}</span></div>`).join('')
-    : '<div class="vacia" style="padding:22px">Nadie calza con eso.</div>';
+    : '<div class="vacia" style="padding:22px">Nadie calza con eso.</div>')) return;
   $('aPkList').querySelectorAll('[data-pk]').forEach(el => el.onclick = () => {
     A_ID = el.dataset.pk; sfx('click');
     const p = aBuscarPersona();
@@ -337,10 +351,11 @@ export const pintarPieAud = () => { $('pieAud').innerHTML = `<b>Qué está medid
 export const montarAudiencia = () => {
   $('aPickBtn').onclick = e => { e.stopPropagation();
     pkAbrir($('aPkDrop').classList.contains('oculto')); };
-  $('aPkQ').addEventListener('input', pkPintarLista);
+  $('aPkQ').addEventListener('input', () => { clearTimeout(pkReloj); pkReloj = window.setTimeout(pkPintarLista, PK_ESPERA); });
   $('aPkQ').addEventListener('keydown', e => {
-    if (e.key === 'Escape') pkAbrir(false);
-    if (e.key === 'Enter') { const f = $('aPkList').querySelector('[data-pk]'); if (f) f.click(); }
+    if (e.key === 'Escape') { clearTimeout(pkReloj); pkAbrir(false); }
+    // Enter elige la primera de lo escrito, aunque la lista todavía no se haya pintado
+    if (e.key === 'Enter') { if (pkReloj) pkPintarLista(); const f = $('aPkList').querySelector('[data-pk]'); if (f) f.click(); }
   });
   document.addEventListener('click', e => {
     if (!e.target.closest('.picker')) pkAbrir(false);
