@@ -6,7 +6,7 @@
 // pestaña Rendimiento de Estadística (rendimientoHTML). Lo decide esB() al pintar, nunca al montar.
 import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
 import { cabeceraModal } from '../ui/modal.js';
-import { $ } from '../ui/dom.js';
+import { $, ponerHTML } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { DEMO_TR, demoD, tend, flecha, alternarDemo } from '../ui/tendencias.js';
@@ -119,14 +119,15 @@ export const pintarHome = () => {
   const porEr  = [...P].filter(p => p.erOk && !p.er_decl).sort((a,b) => (b.er||0)-(a.er||0)).slice(0,6);
   const porEmv = [...P].filter(p => p.emv_hist).sort((a,b) => b.emv_hist-a.emv_hist).slice(0,6);
 
-  $('hTops').innerHTML = `
+  // 2026-11-17: con lo mismo no se reemplazan los nodos (ui/dom.js)
+  ponerHTML($('hTops'), `
     <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
       ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tendH(p,'seg')))).join('')}</div>
     <div class="hcard"><h4>Mejor engagement</h4><div class="de">Solo cuentas con engagement confiable</div>
       ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tendH(p,'er')))).join('')}</div>
     <div class="hcard"><h4>Más EMV con nosotros</h4><div class="de">Generado en campañas reales</div>
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
-        : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`;
+        : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`);
 
   // ---- bloque estratégico: dónde está la plata. En B vive en Estadística → Rendimiento (S31) ----
   $('hDist').innerHTML = `
@@ -254,8 +255,8 @@ const pintarHCards = () => {
   $('hCardsOrd').querySelectorAll('[data-ho]').forEach(b => b.onclick = () => {
     hOrd = b.dataset.ho; pintarHCards(); });
   const dest = [...P].sort(O[3]).slice(0,6);
-  $('hCards').innerHTML = dest.map((p,i) =>
-    `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join('');
+  ponerHTML($('hCards'), dest.map((p,i) =>
+    `<div class="item" style="--i:${i}">${carta(p)}${badges(p)}</div>`).join(''));
 };
 
 /* ================= NOTICIAS DE INFLUENCERS ================= */

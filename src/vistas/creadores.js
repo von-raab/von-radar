@@ -2,7 +2,7 @@
 // paginador. La plantilla (carta) y sus insignias (badges) viven acá y las usan también el Home y
 // la ficha.
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
-import { $ } from '../ui/dom.js';
+import { $, ponerHTML, olvidarHTML } from '../ui/dom.js';
 import { imgFoto } from '../ui/fotos.js';
 import { RED, logo, usoRed } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -271,6 +271,7 @@ const elegir = id => {
   if (ELEGIDOS.has(id)) ELEGIDOS.delete(id); else ELEGIDOS.add(id);
   sfx('tick');
   const on = ELEGIDOS.has(id);
+  olvidarHTML(grid);   // la grilla cambia acá sin render: el próximo render la vuelve a poner
   grid.querySelectorAll(`.item[data-id="${CSS.escape(id)}"]`).forEach(it => {
     it.classList.toggle('elegido', on);
     it.querySelector('.celegir')?.setAttribute('aria-checked', String(on));
@@ -388,6 +389,7 @@ const pintarLote = () => {
 };
 const loteMarcar = (id, on) => {
   if (on) LOTE.add(id); else LOTE.delete(id);
+  olvidarHTML(lbody);   // las filas cambian acá sin render
   lbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`)?.classList.toggle('elegida', on);
 };
 const loteTrasElegir = on => {
@@ -401,6 +403,7 @@ const loteTodaPagina = on => {
 };
 const loteQuitar = () => {
   LOTE.clear(); loteMsg('');
+  olvidarHTML(lbody);
   loteInputs().forEach(el => { el.checked = false; el.closest('tr')?.classList.remove('elegida'); });
   sfx('menos');
   pintarLote();
@@ -781,7 +784,8 @@ export const render = () => {
   loteRevisarFiltros();
   const conLote = lista && esB();
   if (lista) {
-    lbody.innerHTML = mostrar.map(p => {
+    // 2026-11-17: con los mismos resultados (un repintado por un cambio en vivo) no se reemplazan las filas
+    ponerHTML(lbody, mostrar.map(p => {
       const ci = p.ciudades?.[0];
       return `<tr data-accion="ficha" data-id="${esc(p.id)}"${conLote && LOTE.has(p.id) ? ' class="elegida"' : ''}>${
         conLote ? loteCasilla(p) : ''}
@@ -795,12 +799,13 @@ export const render = () => {
         <td class="r">${clp(p.emv_hist)}</td>
         <td>${p.activado ? '<span class="e g">activada</span>':''}
             ${p.ficha_envio ? '<span class="e k">ficha</span>':''}</td></tr>`;
-    }).join('');
+    }).join(''));
   } else {
     const arm = armando();
-    grid.innerHTML = mostrar.map((p,i) =>
+    // con las mismas cartas no se reemplazan los nodos: las fotos cargadas y el foco se quedan (ui/dom.js)
+    ponerHTML(grid, mostrar.map((p,i) =>
       `<div class="item${arm && ELEGIDOS.has(p.id) ? ' elegido' : ''}" style="--i:${i}" data-id="${esc(p.id)}">${
-        arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join('');
+        arm ? casilla(p) : ''}${carta(p, {accion: arm ? 'elegir' : 'ficha'})}${badges(p)}</div>`).join(''));
   }
   pintarArmar();
   pintarLote();

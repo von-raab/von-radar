@@ -5,3 +5,22 @@
  * @returns {any} el elemento, o null si no está
  */
 export const $ = id => document.getElementById(id);
+
+// 2026-11-17: el último HTML que ponerHTML puso en cada elemento.
+const PUESTO = new WeakMap();
+/**
+ * Pone ese HTML en el elemento solo si cambió desde la última vez que se puso con ponerHTML. Repintar con lo mismo
+ * (un cambio en vivo que no toca lo que se ve, los mismos resultados) no reemplaza los nodos: las fotos ya cargadas,
+ * el foco y el hover se quedan, y el navegador no vuelve a calcular estilos ni posiciones. Quien cambie esos nodos por
+ * su cuenta (marcar una casilla) llama a olvidarHTML, y el próximo se asigna igual.
+ * @param {{innerHTML: string}} el @param {string} html
+ * @returns {boolean} si lo puso
+ */
+export const ponerHTML = (el, html) => {
+  if (PUESTO.get(el) === html) return false;
+  el.innerHTML = html;
+  PUESTO.set(el, html);
+  return true;
+};
+/** Olvida lo que ponerHTML puso en el elemento. @param {object} el */
+export const olvidarHTML = el => { PUESTO.delete(el); };
