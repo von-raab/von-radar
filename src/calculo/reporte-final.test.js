@@ -147,6 +147,13 @@ describe('formatos', () => {
     expect(t.find(c => c.clave === 'piezas')).toMatchObject({ valor: '5', nota: 'de 3 comprometidas' });
     expect(t.find(c => c.clave === 'creadores')).toMatchObject({ valor: '2', nota: 'de 3 invitados' });
   });
+  // Auditoría (hueco-entregables-al-cliente-4): el alcance es la suma del de cada pieza (quien vio dos piezas cuenta
+  // dos veces). La nota sale en pantalla, en /p/reporte, en el PDF, el .xlsx y el .pptx: no puede prometer personas únicas.
+  it('kpisTexto: la nota del alcance dice que es una suma por pieza, no personas únicas', () => {
+    const nota = kpisTexto(armar().kpis).find(c => c.clave === 'alcance')?.nota;
+    expect(nota).toContain('no son personas únicas');
+    expect(nota).not.toContain('cuentas únicas');
+  });
   it('avance: la parte cumplida, con tope', () => {
     expect(avance(2, 4)).toBe(0.5);
     expect(avance(9, 4)).toBe(1);

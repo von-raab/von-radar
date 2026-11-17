@@ -173,7 +173,7 @@ export const redesTxt = redes => redes.map(r => RED_LBL[/** @type {keyof typeof 
 export const kpisTexto = k => [
   { clave: 'emv', etiqueta: 'EMV', valor: fmtPesos(k.emv), nota: 'valor de medios equivalente' },
   { clave: 'impresiones', etiqueta: 'Impresiones', valor: fmtNum(k.impresiones), nota: 'vistas de las piezas' },
-  { clave: 'alcance', etiqueta: 'Alcance', valor: fmtNum(k.alcance), nota: 'cuentas únicas de las piezas medidas' },
+  { clave: 'alcance', etiqueta: 'Alcance', valor: fmtNum(k.alcance), nota: 'suma del alcance de cada pieza (no son personas únicas)' },
   { clave: 'er', etiqueta: 'ER', valor: fmtPct(k.er), nota: 'promedio de las piezas medidas' },
   { clave: 'piezas', etiqueta: 'Piezas publicadas', valor: fmtNum(k.piezas),
     nota: k.comprometidas ? `de ${fmtNum(k.comprometidas)} comprometidas` : 'sin piezas comprometidas' },

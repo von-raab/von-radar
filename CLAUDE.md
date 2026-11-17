@@ -418,7 +418,9 @@ comentario de sección**, nunca solo por número de línea.
     puro en `calculo/reporte-final.js` (`reporteFinal`, `piezasDeCampanaEnMemoria`, `kpisTexto`, `docReporte`,
     `entradaPublica` y formatos propios): EMV, impresiones, piezas y creadores salen de `cifrasCampana` +
     `cifrasConPiezas` igual que `cifrasDeCampana` (ojo: lo que la vista llama "Alcance" son impresiones; en el reporte
-    "Alcance" es el de las piezas y el ER, el promedio de las piezas), los 6 mejores contenidos por EMV y luego ER, la
+    "Alcance" es la **suma** del alcance de cada pieza —quien vio dos piezas cuenta dos; su nota dice "no son personas
+    únicas"— y el ER, el promedio **simple** de las piezas, no ponderado: difiere unas décimas), los 6 mejores
+    contenidos por EMV y luego ER, la
     tabla por creador (desde el 2026-11-17 sin quien no aceptó y no tiene nada medido; `reporte_publico` tampoco lo
     manda) y el brief (`objetivo` sale de `campanas.extra.objetivo` si existe). El HTML es
     `ui/reporte-final.js` (`reporteHTML`), el mismo en el Radar y en la página pública; estilos compartidos en

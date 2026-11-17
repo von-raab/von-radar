@@ -452,7 +452,9 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
 
 1. En la vista de la campaña, aprieta **Reporte final**.
 2. Se arma con las cifras de la campaña (EMV, impresiones, alcance, ER, piezas, creadores activos), el brief, los
-   mejores contenidos con su link, el EMV por creador y la tabla por creador.
+   mejores contenidos con su link, el EMV por creador y la tabla por creador. El **alcance** es la suma del de cada
+   pieza: quien vio dos piezas cuenta dos veces, así que no son personas únicas. El **ER** es el promedio de las
+   piezas medidas.
 3. Para entregarlo:
    - **Imprimir / PDF:** la impresión del navegador; elige "Guardar como PDF".
    - **Excel:** baja un archivo que también abre Google Sheets (**Archivo → Abrir**).
