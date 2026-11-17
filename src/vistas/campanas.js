@@ -1011,7 +1011,7 @@ export const montarCampanas = () => {
 
 // El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
 // medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
-// el "ejemplo funcional, no una maqueta" del prototipo.
+// el lema del prototipo (src/textos.test.js lo vigila).
 const pintarPieCamp = () => {
   $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${hayBench(B)
     ? `La proyección usa lo medido en ${esc(B.campana_base)}: ${nf(B.n_posts)} publicaciones, alcance por pieza de

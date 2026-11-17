@@ -35,7 +35,8 @@ export let SC_TRAMOS = new Set();
 let SC_BRIEF = null;
 
 /* ---------- las propuestas guardadas (S19: en la base del equipo) ----------
-   SC_LISTA son las propuestas de todo el equipo, la más nueva primero, como llegaron de la base más las
+   SC_LISTA son las propuestas que esta persona puede ver (desde S81, las suyas y las que tiene a cargo; un
+   admin, todas), la más nueva primero, como llegaron de la base más las
    que se guardaron en esta sesión. SC_ACTUAL es la que está abierta: desde que se guarda (o se abre), cada
    cambio al brief o a la selección se guarda solo, 1 s después del último. El guardado exige la versión
    que se leyó: si alguien guardó antes, la base no cambia nada y se avisa "Alguien más editó esta
