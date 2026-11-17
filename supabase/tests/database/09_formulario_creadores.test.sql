@@ -4,8 +4,8 @@
 --     formatos, keywords, do/don'ts) y el usuario del creador; nunca datos de contacto. Vencido, revocado,
 --     agotado, de otro tipo o inventado: null.
 --   * enviar_formulario(token, acepta, datos): valida largo y forma de cada campo y el consentimiento; guarda en
---     respuestas_formulario, completa contactos sin pisar lo que ya había, pasa al creador a 'acepto' (o registra
---     el rechazo) y cuenta un uso: máximo 3 envíos.
+--     respuestas_formulario, completa contactos sin pisar lo que ya había, pasa al creador a 'acepto' (o, desde el
+--     2026-11-17, a 'rechazo' si dice que no; nunca si ya publicó) y cuenta un uso: máximo 3 envíos.
 --   * anon no lee tablas; los miembros leen las respuestas (como contactos); sin membresía, nada.
 --
 -- Todo sintético, con sus propios usuarios: no depende del seed.
@@ -224,8 +224,10 @@ reset role;
 select is((select count(*)::int from public.respuestas_formulario where persona_id = 'prueba55:p1'), 3, 'quedan las 3 respuestas');
 select is((select extra->'formulario'->>'respuesta' from public.campana_creadores where persona_id = 'prueba55:p1'), 'no',
   'la última respuesta (no) queda registrada');
-select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba55:p1'), 'acepto',
-  'un "no" no le cambia el estado: lo decide el equipo');
+-- 2026-11-17 (migración no_acepto_y_quitar): con "No aceptó" en el Radar, la última palabra del creador manda; antes un
+-- "no" no cambiaba el estado porque no había a dónde pasarlo. Publicó no se pisa (18_no_acepto_y_quitar).
+select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba55:p1'), 'rechazo',
+  'un "no" después de aceptar lo deja en No aceptó (rechazo)');
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p1'$$,
   $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Comuna Inventada')$$,
