@@ -89,13 +89,16 @@ export const anotarFilas = (tabla, filas, claves) => {
 };
 /**
  * S81: saca de memoria las filas que un guardado propio borró en la base (quitar a un responsable), por su `id`.
- * Si quedaran, el próximo rearmado (un cambio en vivo, la copia local) las traería de vuelta.
- * @param {string} tabla @param {any[]} ids
+ * Si quedaran, el próximo rearmado (un cambio en vivo, la copia local) las traería de vuelta. Desde el 2026-11-17
+ * (quitar a un creador de una campaña), con `claves` las filas se reconocen por esas columnas y `ids` son las filas
+ * borradas (o cualquier objeto con esas columnas).
+ * @param {string} tabla @param {any[]} ids @param {string[]} [claves] las columnas de la clave (por defecto `id`)
  */
-export const quitarFilas = (tabla, ids) => {
+export const quitarFilas = (tabla, ids, claves) => {
   if (!ids?.length) return;
-  const fuera = new Set(ids.map(String));
-  const sin = l => l.filter(f => !fuera.has(String(f?.id)));
+  const claveDe = f => (claves || ['id']).map(c => String(f?.[c] ?? '')).join('\u001f');
+  const fuera = new Set(ids.map(x => (claves ? claveDe(x) : String(x))));
+  const sin = l => l.filter(f => !fuera.has(claveDe(f)));
   alDiario(tabla, sin);
   if (!FILAS || !Array.isArray(FILAS[tabla])) return;
   FILAS[tabla] = sin(FILAS[tabla]);

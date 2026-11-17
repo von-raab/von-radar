@@ -28,7 +28,8 @@ import { fijarFilas, filasActuales, avisoFilas } from './memoria.js';
 import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
-  crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana } from './trabajo.js';
+  crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
+  restaurarCreadores } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -197,6 +198,62 @@ describe('editarCampana', () => {
     contesta([]);
     await expect(editarCampana('c68', { nombre: 'x' }, 3)).rejects.toMatchObject({ tipo: 'conflicto' });
     expect(avisos).toBe(0);
+  });
+});
+
+// 2026-11-17: "Quitar de la campaña" (RPC quitar_creador, que borra y devuelve las filas enteras) y su Deshacer
+// (restaurarCreadores, que las vuelve a crear tal como estaban).
+describe('quitarCreador y restaurarCreadores', () => {
+  const entera = { campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, impresiones: null,
+    emv: null, extra: { estado: 'invitado', piezas_por_formato: { Reel: 2 } }, created_at: '2026-11-10T10:00:00Z',
+    updated_at: '2026-11-11T10:00:00Z', updated_by: 'u-otro' };
+  const falla = error => { red.respuestas.push({ data: null, error }); };
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    fijarFilas({ ...filasBase(), campana_creadores: [
+      { campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, extra: entera.extra },
+      { campana_id: 'c9', persona_id: 'p2', piezas: 1, activado: false, publico: false, extra: {} }] });
+    return () => vi.unstubAllGlobals();
+  });
+  it('quitar pide la RPC con todos los ids de la persona, saca sus filas de memoria y devuelve las filas enteras', async () => {
+    contesta([entera]);
+    const filas = await quitarCreador('c9', ['p1', 'p1b']);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_creador');
+    expect(filas).toEqual([entera]);
+    expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p2']);
+  });
+  it('si la base no borró nada (sin permiso o ya no estaba), es una falla de permiso y memoria no cambia', async () => {
+    contesta([]);
+    const e = await quitarCreador('c9', ['p1']).catch(x => x);
+    expect(e.tipo).toBe('permiso');
+    expect(filasActuales().campana_creadores).toHaveLength(2);
+  });
+  it('si tiene publicaciones o la campaña es del export, la base dice por qué (sin el texto de la base)', async () => {
+    falla({ code: 'VR002', message: 'tiene_publicaciones' });
+    const e = await quitarCreador('c9', ['p1']).catch(x => x);
+    expect(e).toMatchObject({ name: 'ErrorGuardado', tipo: 'conflicto', motivo: 'publicaciones' });
+    expect(e.message).toBe('Tiene publicaciones en esta campaña: no se puede quitar.');
+    falla({ code: 'VR003', message: 'campana_importada' });
+    const e2 = await quitarCreador('c9', ['p1']).catch(x => x);
+    expect(e2).toMatchObject({ tipo: 'conflicto', motivo: 'importada' });
+    expect(e2.message).toBe('La campaña viene del export de Lefty: se actualiza al importar.');
+  });
+  it('Deshacer vuelve a crear las filas con todo lo que tenían (menos quién la cambió: eso lo firma la base)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [] });
+    contesta([{ campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, impresiones: null, emv: null,
+      extra: entera.extra }]);
+    await restaurarCreadores([entera]);
+    const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
+    const { updated_by, ...sinFirma } = entera;
+    void updated_by;
+    expect(insert).toEqual([sinFirma]);
+    expect(select(red.llamadas[0])).toBe(COLUMNAS_CARGA.campana_creadores);
+    expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
+  });
+  it('si alguien ya lo volvió a agregar, Deshacer falla como repetido (y quien deshace devuelve false)', async () => {
+    falla({ code: '23505', message: 'duplicate key' });
+    const e = await restaurarCreadores([entera]).catch(x => x);
+    expect(e.tipo).toBe('repetido');
   });
 });
 

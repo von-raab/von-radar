@@ -84,11 +84,12 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
 /**
  * Las acciones que se revierten limpio con la misma función con que se guardaron: sacar a alguien de una campaña
  * (al armarla) o de una propuesta, borrar un filtro guardado, cambiar el estado de un creador en una campaña y
- * quitar una etiqueta de personalidad; desde S68, archivar y desarchivar una campaña. Crear o editar una campaña o
+ * quitar una etiqueta de personalidad; desde S68, archivar y desarchivar una campaña; desde el 2026-11-17, quitar a
+ * un creador de una campaña ya creada (Deshacer vuelve a crear su fila tal como estaba). Crear o editar una campaña o
  * importar no: dejan filas, pasos y avisos que no se deshacen con un guardado.
  */
 export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador',
-  'quitar-personalidad', 'archivar-campana', 'desarchivar-campana']);
+  'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -102,6 +103,7 @@ const TEXTOS = {
   'agregar-a-propuesta': 'Agregado a la propuesta',
   'sacar-de-campana': 'Sacado de la campaña',
   'sacar-de-propuesta': 'Sacado de la propuesta',
+  'quitar-de-campana': 'Quitado de la campaña',
   'quitar-personalidad': 'Etiqueta quitada',
   'tarea-hecha': 'Tarea marcada',
   'editar-campana': 'Campaña guardada',

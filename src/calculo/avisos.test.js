@@ -114,9 +114,9 @@ describe('crearColaAvisos', () => {
 describe('admiteDeshacer', () => {
   test('lo que se revierte limpio con la misma función de guardado', () => {
     for (const a of ['sacar-de-campana', 'sacar-de-propuesta', 'borrar-filtro', 'estado-creador', 'quitar-personalidad',
-      'archivar-campana', 'desarchivar-campana'])
+      'archivar-campana', 'desarchivar-campana', 'quitar-de-campana'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(7);
+    expect(ACCIONES_DESHACER.size).toBe(8);
   });
   test('crear una campaña, importar o una acción desconocida no se deshacen', () => {
     for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'guardar-filtro', '', undefined])
@@ -128,6 +128,7 @@ describe('textoAviso', () => {
   test('la frase de cada acción', () => {
     expect(textoAviso('guardar-filtro')).toBe('Filtro guardado');
     expect(textoAviso('estado-creador')).toBe('Estado cambiado');
+    expect(textoAviso('quitar-de-campana', 'ana')).toBe('Quitado de la campaña: ana');
     expect(textoAviso('agregar-a-campana')).toBe('Agregado a la campaña');
     expect(textoAviso('borrar-filtro', 'Mis nanos')).toBe('Filtro borrado: Mis nanos');
     expect(textoAviso('desconocida')).toBe('Guardado');

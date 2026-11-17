@@ -73,6 +73,13 @@ describe('quitarFilas', () => {
     fijarFilas(null);
     expect(() => quitarFilas('responsables', [1])).not.toThrow();
   });
+  it('2026-11-17: con las columnas de la clave (campana_creadores), saca solo esas filas', () => {
+    fijarFilas({ campana_creadores: [{ campana_id: 'c1', persona_id: 'p1' }, { campana_id: 'c1', persona_id: 'p2' },
+      { campana_id: 'c2', persona_id: 'p1' }] });
+    quitarFilas('campana_creadores', [{ campana_id: 'c1', persona_id: 'p1', extra: {} }], ['campana_id', 'persona_id']);
+    expect(filasActuales().campana_creadores).toEqual([{ campana_id: 'c1', persona_id: 'p2' }, { campana_id: 'c2', persona_id: 'p1' }]);
+    expect(avisos).toBe(1);
+  });
   it('una carga completa que corre mientras tanto tampoco la trae de vuelta', () => {
     fijarFilas({ responsables: [{ id: 1 }, { id: 2 }] });
     const diario = empezarCarga();
