@@ -137,7 +137,7 @@ test('Textos (B): Crear campaña y Scouting sin frases de prototipo', async ({ p
   expect(errores).toEqual([]);
 });
 
-test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px el logo se lee entero', async ({ page }) => {
+test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px tampoco ocupa la fila de arriba del Home', async ({ page }) => {
   await enB(page);
   const errores = await abrirRadar(page);
   await expect(page.locator('#bLista')).toBeHidden();
@@ -150,13 +150,9 @@ test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px el log
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
+  // (bajo 700 px la marca queda en el sello "VR": decisión de "Deshacer siempre a la vista", b/base.css)
   await expect(page.locator('#bLista')).toBeHidden();
-  const caben = await page.evaluate(() => {
-    const m = document.querySelector('header .marca'), h = document.querySelector('header .hcta');
-    return { entera: m.scrollWidth <= m.clientWidth + 1, sinPisar: m.getBoundingClientRect().right <= h.getBoundingClientRect().left + 1 };
-  });
-  expect(caben).toEqual({ entera: true, sinPisar: true });
-  await expect(page.locator('header .marca')).toHaveText(/Radar\s*Von-Raab/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errores).toEqual([]);
 });
 
