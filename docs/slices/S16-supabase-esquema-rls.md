@@ -71,7 +71,8 @@
 ## Criterios de aceptación
 - [ ] El workflow `supabase.yml` en verde en el PR: `supabase db reset` aplica migraciones + seed sin errores.
 - [ ] `supabase test db`: todas las pruebas de RLS en verde, cubriendo las 4 identidades × todas las tablas.
-- [ ] Advisors sin alertas de seguridad. En `public` no hay ninguna función `security definer`.
+- [ ] Advisors sin alertas de seguridad. En `public` no hay ninguna función `security definer`. **Superado desde S53:**
+  las RPC públicas son `security definer` a propósito; los avisos esperados están en `docs/runbook.md` §9.
 - [ ] Ninguna clave ni dato real en el repo. La CI corre las pruebas de RLS.
 
 ## Riesgo de conflicto

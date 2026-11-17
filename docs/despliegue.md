@@ -67,9 +67,9 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 | 4a | Protección de `main` | quien administra GitHub (cuenta `von-raab`) | **pendiente**: la API responde "Upgrade to GitHub Pro" (cuenta personal en plan gratis) |
 | 4b | Dependabot (alertas y arreglos) | quien administra GitHub | **pendiente**: alertas y arreglos automáticos apagados (la API de `vulnerability-alerts` responde 404) |
 | 4c | Secret scanning | quien administra GitHub | **pendiente**: no disponible en el plan actual |
-| 5 | Secretos de operación (respaldo, vigía) | quien administra GitHub | **hecho**: `SUPABASE_DB_URL` cargado el 2026-11-10; `VERCEL_BYPASS` ya no hace falta (3 hecho). Pendiente aparte: GitHub Actions en pausa por cuota desde el 2026-11-09, así que el respaldo y la vigía no han corrido (`docs/operacion.md`) |
+| 5 | Secretos de operación (respaldo, vigía) | quien administra GitHub | **hecho**: `SUPABASE_DB_URL` cargado el 2026-11-10; `VERCEL_BYPASS` ya no hace falta (3 hecho). Pendiente aparte: GitHub Actions en pausa por cuota desde el 2026-11-10 (tarde), así que el respaldo y la vigía no han corrido (`docs/operacion.md`) |
 | 6 | Activar el CAPTCHA del login (S71) | quien administra Cloudflare, Vercel y Supabase | **apagado**: el repo lo deja listo; con él la vigía revisa sin sesión (paso 6) |
-| 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: las 27 migraciones de `main` ya están (prevuelo del 2026-11-16); faltan las 10 de la v4 y desplegar `admin-usuarios`: `docs/salida-v4.md`, pasos 8 y 9 |
+| 7 | Migraciones y Edge Function al día en producción | quien administra Supabase | **pendiente**: las 27 migraciones de `main` ya están (prevuelo del 2026-11-16); faltan las 11 de la v4 y desplegar `admin-usuarios`: `docs/salida-v4.md`, pasos 8 y 9 |
 | 8 | Supabase Pro, plan de Vercel comercial, dominio propio | quien paga | **[confirmar]**: `docs/runbook.md`, §11 |
 | 9 | Correo de bienvenida (S80): SMTP de Auth, plantillas, duración del enlace, desplegar `admin-usuarios` | quien administra Supabase y el buzón de la agencia | **pendiente**: paso 7 (o `docs/salida-v4.md`, paso 11) |
 
@@ -100,10 +100,9 @@ En el dashboard del proyecto `von-radar` → **Authentication → URL Configurat
 - [ ] **Site URL:** `https://von-radar.vercel.app`
 - [ ] **Redirect URLs:** solo `https://von-radar.vercel.app/**` (y, si lo hay, el dominio propio: ver abajo). **Sin
   comodines**: `https://von-radar-*-vonraab.vercel.app/**` se borra (S70). Cualquiera puede crear en Vercel un proyecto
-  cuyo host calce con el comodín y recibir ahí los enlaces de Auth; y desde S65 el Radar ya no manda enlaces de
-  recuperación por correo, así que los previews no lo necesitan.
-- [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local. Desde
-  S65 no hay "¿Olvidaste tu contraseña?" en la pantalla de acceso, así que no se pierde nada.
+  cuyo host calce con el comodín y recibir ahí los enlaces de Auth. Los correos de S80 (la invitación y **Enviar
+  enlace**) arman su enlace con el **Site URL**, no con las Redirect URLs, así que los previews no lo necesitan.
+- [ ] Borra las demás, incluida `http://localhost:5173/**` si la agregaste: en local se usa el Supabase local.
 - [ ] **S80: el Site URL sin barra al final** y con la dirección real del Radar (el dominio propio, si lo hay). Los
   correos para crear la contraseña arman su enlace con él (`<Site URL>/crear-clave?…`): si está mal, el enlace del
   correo no abre. Ese enlace no usa las Redirect URLs.
@@ -256,7 +255,7 @@ entrar, comprueba que la página carga sin errores ni violaciones de la CSP y qu
 `supabase-sin-pausas`), y deja una `::notice` "CAPTCHA activo: la vigía no entra con sesión" en la corrida;
 `scripts/vigia.js errores` se salta igual, en verde. Lo que deja de revisar: las vistas con sesión y el conteo de
 errores de la app (míralos a mano en Eficiencia de vez en cuando). Sigue en rojo si la página o la API fallan. La
-recuperación de claves no cambia (la hace un admin desde Usuarios, con la función `admin-usuarios`, que no pasa por el
+recuperación de claves no cambia (**Enviar enlace** en Usuarios, con la función `admin-usuarios`, que no pasa por el
 CAPTCHA), ni el refresco de sesiones.
 
 **Para apagarlo:** primero Supabase (paso 4, desactivar), después borrar la variable de Vercel y redeploy.

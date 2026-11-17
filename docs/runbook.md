@@ -49,7 +49,8 @@ Llena esta tabla el día de la entrega y guárdala junto a las claves (no en el 
 | Gestor de contraseñas | Las claves de todo lo anterior | | | | |
 
 **Estado al 2026-11-09:** el repositorio es de una **cuenta personal** de GitHub en plan gratis, con un solo
-colaborador. Vercel y Supabase: **[confirmar]** a nombre de quién están.
+colaborador. Vercel y Supabase: **[confirmar con el usuario]** a nombre de quién están (no se ha verificado). En los
+tres servicios **falta un segundo dueño** (`docs/operacion.md`, "Colaboradores y 2FA").
 
 ### Transferir GitHub a una organización de la agencia
 
@@ -399,11 +400,15 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 3. Si es un error de la app, un admin ve el detalle en **Eficiencia → Errores de la app**.
 4. Cuando quede arreglado, **cierra el issue**. La próxima falla abre otro.
 
-**Pendiente al 2026-11-12:** el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B") está
-abierto desde el 2026-11-09 **porque GitHub Actions está en pausa** (cuota del mes agotada: las corridas terminan en
-rojo sin llegar a partir, con el mensaje "The job was not started because recent account payments have failed or
-your spending limit needs to be increased"), no porque el Radar falle. Cuando Actions vuelva (GitHub → **Settings →
-Billing**, o el mes nuevo), corre **Vigilancia de producción** a mano y, si termina en verde, **cierra el #89**.
+**Pendiente al 2026-11-17:** el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B") lo
+abrió la corrida `42701609557` del **2026-11-09**: al entrar, **producción mandaba a vercel.com** (la protección de
+Vercel; el workflow no tenía `VERCEL_BYPASS`). Eso se resolvió el **2026-11-12** al pasar Vercel a **Standard
+Protection** (anexo A, paso 3: producción responde `200` sin sesión de Vercel). El issue sigue abierto porque desde
+el **2026-11-10** GitHub Actions está en pausa (cuota del mes agotada: las corridas terminan en rojo en segundos, sin
+llegar a partir, con el mensaje "The job was not started because recent account payments have failed or your
+spending limit needs to be increased"), así que la vigía no ha vuelto a correr. Cuando Actions vuelva (GitHub →
+**Settings → Billing**, o el mes nuevo), corre **Vigilancia de producción** a mano y, si termina en verde, **cierra
+el #89**.
 
 **Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados), más las variables
 `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas). `VERCEL_BYPASS` es **opcional** y hoy no hace
@@ -523,6 +528,23 @@ algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que ped�
 de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo
 que la versión publicada todavía usa (una columna, un permiso), pide a quien la escribió el orden correcto antes de
 aplicarla.
+
+**Los avisos esperados del Security Advisor.** Después de un `db push`, Supabase → **Advisors → Security Advisor**
+(o `npx supabase db advisors --linked --type security`) **no** dice "No issues found": hay avisos esperados. Al
+2026-11-17 producción muestra **17** (todas las filas menos la de `renovar_enlace` y `equipo_asignable`); con las
+migraciones de la v4 son **19**. Lo que hay que mirar es si aparece uno que **no** esté acá.
+
+| Aviso | Funciones | Por qué está bien |
+|---|---|---|
+| `anon_security_definer_function_executable` (7) y `authenticated_security_definer_function_executable` (las mismas 7) | `confirmar_lista`, `enlace_publico_estado`, `enviar_formulario`, `formulario_publico`, `lista_publica`, `reporte_publico`, `responder_lista` | Son las RPC de las páginas públicas (`/p/…`): las abre un cliente o un creador sin cuenta. Cada una busca el token por su hash (la base no guarda el token) y revisa vigencia y usos (`private.validar_enlace`; `enlace_publico_estado` solo dice si el enlace sirve, sin datos del recurso). Todas con `search_path = ''` |
+| `authenticated_security_definer_function_executable` (2 antes de la v4) | `crear_enlace_publico`, `errores_recientes` | Solo `authenticated`; validan que quien llama sea miembro (`es_miembro`) o su rol antes de hacer nada |
+| `authenticated_security_definer_function_executable` (2 que suma la v4) | `renovar_enlace`, `equipo_asignable` | Solo `authenticated`; `renovar_enlace` acepta solo a quien creó el enlace o a un admin, y `equipo_asignable` solo responde a miembros (id y nombre, sin correos ni roles) |
+| `auth_leaked_password_protection` (1) | Auth | Pendiente: la protección contra contraseñas filtradas requiere el plan **Pro** de Supabase (§11) |
+
+**Ojo:** revocar `EXECUTE` a `anon` en esas funciones (lo que sugiere el aviso) **rompe la lista para el cliente, el
+formulario de creadores y el reporte público**. No lo hagas. Esto deja atrás la regla de S16 ("nada de `SECURITY
+DEFINER` en `public`"): desde S53 las páginas públicas necesitan funciones `security definer`. En la CI (`db advisors --local`, workflow
+`supabase`) estos avisos no salen y se sigue exigiendo cero.
 
 **El merge automático:** a un PR con la CI en verde se le pone la etiqueta `automerge` y se mergea solo
 (`docs/operacion.md`, "Merge automático"). Para frenarlo, se le saca la etiqueta.

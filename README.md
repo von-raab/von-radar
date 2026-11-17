@@ -6,8 +6,8 @@ solo el equipo de la agencia, cada persona con su usuario y su contraseña.
 
 - **Dónde está:** `https://von-radar.vercel.app` (producción). Si la agencia agrega un dominio propio, ese pasa a ser
   la dirección: ver `docs/despliegue.md`, "Agregar un dominio propio".
-- **Quién entra:** las personas que un admin crea en **Ajustes y fórmulas → Usuarios**. No hay registro abierto ni
-  recuperación por correo: si alguien olvida su contraseña, un admin se la cambia.
+- **Quién entra:** las personas que un admin crea en **Ajustes y fórmulas → Usuarios**. No hay registro abierto. Si
+  alguien olvida su contraseña, un admin le manda un enlace con **Enviar enlace** (Usuarios) para que cree una nueva.
 - **El código:** este repositorio, que es **privado y tiene que seguir privado**.
 
 ## Los tres documentos

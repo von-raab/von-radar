@@ -19,7 +19,7 @@ las notificaciones de Actions en GitHub.
 secretos `RADAR_PROD_URL`, `RESPALDO_CLAVE`, `VIGIA_USUARIO`, `VIGIA_CLAVE` y `SUPABASE_DB_URL` (cargado el
 2026-11-10) listos; `VERCEL_BYPASS` no está y no hace falta (producción ya responde `200` sin sesión de Vercel:
 Standard Protection); variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` cargadas. **Ojo:** desde el
-2026-11-09 GitHub Actions está en pausa (cuota del mes agotada: "The job was not started because recent account
+2026-11-10 GitHub Actions está en pausa (cuota del mes agotada: "The job was not started because recent account
 payments have failed or your spending limit needs to be increased"), así que el respaldo y la vigía terminan en
 rojo sin correr; vuelven solos cuando se renueve la cuota o se suba el límite (GitHub → **Settings → Billing**).
 Al volver, corre a mano **Respaldo semanal** y **Vigilancia de producción** y cierra el issue `vigia` abierto
@@ -320,7 +320,8 @@ dice "no me aparece la campaña que me asignaron": que recargue; si tampoco, rev
 
 - **Mínimo dos dueños** en cada servicio (GitHub, Vercel, Supabase, y Cloudflare si se usa), para que la salida de
   una persona no deje la cuenta sin acceso. Al 2026-11-09 el repositorio tiene **un solo colaborador** y es de una
-  cuenta personal: `docs/runbook.md`, §1, explica cómo pasarlo a una organización.
+  cuenta personal: `docs/runbook.md`, §1, explica cómo pasarlo a una organización. Los titulares de Vercel y Supabase
+  están **[confirmar con el usuario]**; en los tres servicios falta un segundo dueño.
 - **Nadie más que esos dueños** con rol de dueño o admin. Quien solo usa el Radar no necesita acceso a GitHub, Vercel
   ni Supabase: entra con su usuario del Radar.
 - **2FA obligatorio:** en la organización de GitHub (**Settings → Authentication security → Require two-factor

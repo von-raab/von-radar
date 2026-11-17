@@ -245,7 +245,11 @@ Es una *variable*, no un *secret*: la URL es pública por diseño. La clave secr
    npx supabase db advisors --linked --type security
    ```
 
-   Los advisors deben decir `No issues found` (también se ven en el dashboard, **Advisors → Security Advisor**).
+   Los advisors (también en el dashboard, **Advisors → Security Advisor**) **no** dicen `No issues found`: en
+   producción hay avisos esperados, cada uno con su motivo. La tabla está en `docs/runbook.md` §9, "Los avisos
+   esperados del Security Advisor" (17 antes de la v4, 19 con ella). Lo que hay que mirar es si aparece uno que **no**
+   esté en esa tabla. En la CI (`db advisors --local`, workflow `supabase`) estos avisos no salen y se sigue exigiendo
+   cero.
 3. **Nunca** uses `db push --include-seed` ni `db reset --linked`: el primero carga los datos sintéticos en
    producción; el segundo borra la base real.
 
@@ -313,8 +317,9 @@ un usuario cuya cuenta de Auth ya existía sin fila en `miembros` le crea la fil
 escrita. La propia clave no se cambia en Usuarios sino en **Más → Cambiar mi contraseña** (en A y en B). Hay que
 aplicar la migración y **volver a desplegar la función** después de mergear S65.
 
-**Si alguien olvida su contraseña** (S65): no hay correo de recuperación. Un admin se la cambia en **Ajustes →
-Usuarios → Cambiar contraseña** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
+**Si alguien olvida su contraseña** (S80): un admin le manda un enlace con **Ajustes → Usuarios → Enviar enlace**
+(un correo de Auth con el enlace a `/crear-clave`, que dura 24 horas). Sin SMTP configurado, el admin se la cambia en
+**Cambiar contraseña** y se la pasa por un canal privado; la persona entra y la cambia en **Cambiar mi contraseña**.
 
 Para sacar a alguien a mano: borra su fila de `miembros` (deja de ver datos al instante, con la misma sesión) y después su
 usuario en **Authentication → Users**.

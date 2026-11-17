@@ -177,7 +177,9 @@ pueden lanzar hoy; la ola C, cuando esté respondida la §9.
   - autorización por rol en `miembros`, nunca por `user_metadata`;
   - políticas de UPDATE con `USING` + `WITH CHECK`;
   - vistas con `security_invoker`;
-  - nada de `SECURITY DEFINER` en `public`.
+  - nada de `SECURITY DEFINER` en `public`. **Superado (S53 en adelante):** las RPC de las páginas públicas y unas
+    pocas de miembros son `security definer` con `search_path = ''` y validan token o rol; los avisos del advisor que
+    eso deja son esperados (`docs/runbook.md` §9, "Los avisos esperados del Security Advisor").
 - **UI:** en español, mismo tono; se conserva el estilo actual (JS vanilla, template strings). Todo dato que se
   inyecta en HTML pasa por `esc`, y todo `href` por `esc(urlSegura())`.
 - **Git:** los commits van como `von-raab <digital@vonraab.com>`, que ya es la configuración global.

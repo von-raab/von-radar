@@ -25,7 +25,7 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
 | Migraciones nuevas | 11 (lista en el paso 8) |
 | Edge Function que cambia | `admin-usuarios` |
 | CLI de Supabase | la del repo, **2.120.0**, siempre con `npx supabase` (nunca una instalada aparte) |
-| Issue que se cierra | #89 (la vigía en rojo porque Actions estaba en pausa) |
+| Issue que se cierra | #89 (lo abrió la vigía del 2026-11-09: producción mandaba a vercel.com por la protección de Vercel; resuelto el 2026-11-12 con Standard Protection. Sigue abierto porque desde el 2026-11-10 Actions está en pausa y la vigía no ha vuelto a correr) |
 
 > **Ojo con la CLI de Supabase 3.0 (PR #98 de Dependabot).** Todos los comandos de este documento son para la CLI 2.x que fija
 > el repo (`db push --linked`, `functions deploy … --project-ref <ref>`). **No mergees #98 antes de la v4.** Si alguien
