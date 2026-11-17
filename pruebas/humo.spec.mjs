@@ -40,6 +40,7 @@ test('el Radar carga a todas las personas de la base, ya fusionadas', async ({ p
 
 test('se navega por las 8 vistas del menú sin errores de consola', async ({ page }) => {
   const errores = await abrirRadar(page);
+  expect(await page.getAttribute('html', 'lang')).toBe('es');   // 2026-11-17: el lector de pantalla lee en español
   for (const { boton, visible } of VISTAS) {
     await page.click(boton);
     await page.waitForSelector(visible);
