@@ -350,7 +350,8 @@ vienen del export de Lefty las sigue viendo todo el equipo.
 2. Aprieta **Crear enlace** y **Copiar**, y mándaselo al creador.
 3. El creador ve la marca, la campaña, las fechas, las plataformas, los formatos, las keywords y el **Qué sí / Qué
    no**, y responde si acepta. Si acepta, deja sus datos de envío.
-4. Su respuesta aparece sola en la columna (el botón pasa a **Ver respuesta**).
+4. Su respuesta aparece sola en la columna (el botón pasa a **Ver respuesta**). Si acepta, queda en **Aceptó**; si
+   dice que no, en **No aceptó**. Si ya está en **Publicó**, su estado no cambia.
 
 El enlace del formulario sirve para 3 envíos y vence el día que termina la campaña (si no tiene fecha de término, a
 los 30 días; nunca más de 90).
@@ -371,10 +372,22 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
   **Tus campañas** del Home con la marca **Te asignaron**. En una campaña que viene de Lefty dice "la ve todo el equipo": ahí solo un
   admin asigna, y sirve para que aparezca entre las campañas de esa persona.
 - **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
-  significa "sin medir".
-- **Creadores:** cada invitado con su **Estado** (**Invitado**, **Aceptó**, **Publicó**), piezas, redes seguidas,
-  impresiones, EMV y **Formulario**. Cambia el estado con el selector de la fila; sale "Estado cambiado" con
-  **Deshacer**.
+  significa "sin medir". Quien no aceptó no cuenta en Invitados ni en las piezas comprometidas: bajo Invitados dice
+  aparte cuántos no aceptaron (por ejemplo, "2 no aceptaron").
+- **Creadores:** cada invitado con su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**), piezas,
+  redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la fila; sale "Estado
+  cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
+
+**Si un creador dijo que no:** cambia su estado a **No aceptó**. Queda en la tabla, en gris, como historial (sigue en
+su ficha y en la campaña), pero sale de Invitados, de las piezas comprometidas, de las cuentas para Lefty, del brief y
+del reporte final. Si responde el formulario diciendo que no, el Radar lo marca solo. **Deshacer** lo devuelve.
+
+**Si agregaste a alguien por error:** **Quitar** en su fila → **Quitar de la campaña** (pide confirmación). Sale de la
+tabla, de las cifras y de la campaña; hay **Deshacer**, que lo vuelve a poner tal como estaba (estado, piezas,
+redes, canje y la respuesta del formulario, si tenía). No se puede quitar a quien ya tiene publicaciones en la campaña:
+el Radar lo dice y ofrece **Cambiar a «No aceptó»** (o borra antes sus publicaciones en **Publicaciones**). Las
+campañas que vienen del export de Lefty no traen **Quitar**: la próxima carga lo volvería a poner. Quitar no borra
+las respuestas del formulario ni sus enlaces.
 - **Publicaciones:** donde se registra lo que publicó cada creador (abajo).
 - **Tareas a mano:** las tareas con fecha (por ejemplo, dejarla bajo seguimiento en Lefty y despachar los productos).
   Márcalas con la casilla cuando estén hechas. Las vencidas salen también en las alertas del Home.
@@ -518,7 +531,8 @@ miembro del equipo que a un admin: cada quien ve lo que le toca. Si te falta una
 quien la creó (o a un admin) que te agregue en **Responsables**.
 
 **Deshacer:** después de algunas acciones sale un aviso abajo con **Deshacer** por unos segundos: sacar a alguien de
-una propuesta o campaña, cambiar el estado de un creador, registrar publicaciones, borrar un filtro guardado, quitar
+una propuesta o campaña, cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de una
+campaña, registrar publicaciones, borrar un filtro guardado, quitar
 una etiqueta de personalidad, cambiar el rol de un usuario, quitar a un responsable, y archivar o desarchivar una campaña. Crear o editar una
 campaña no se deshace así: se vuelve a editar. Con el teclado no hace falta llegar al aviso: **Ctrl Z** (en Mac,
 **⌘ Z**), fuera de un campo de texto, deshace lo último mientras se ve su aviso. Después de deshacer, el cursor vuelve

@@ -128,6 +128,25 @@ Se construyen sobre la rama `integracion-v4` (main + #95 #93 #94 #92), porque Gi
 no han podido entrar. Orden de merge cuando vuelva: #95, #93, #94, #92, S79, S80, S81.
 
 **Cómo sale a producción:** `docs/salida-v4.md`. Toda la rama `integracion-v4` (con S82 y los arreglos del 2026-11-16)
-entra a `main` en un solo PR con merge commit, que deja mergeados solos a #92–#95; antes, respaldo, las 10 migraciones y
+entra a `main` en un solo PR con merge commit, que deja mergeados solos a #92–#95; antes, respaldo, las 11 migraciones y
 `admin-usuarios`; después, el correo de Auth (`scripts/configurar-correo-produccion.sh`), la prueba de humo y los códigos
 de los admins.
+
+**"No aceptó" y "Quitar de la campaña" (aprobado el 2026-11-17, directo en `integracion-v4`, migración
+`no_acepto_y_quitar`).** Quien rechaza ya no infla Invitados ni las piezas comprometidas:
+
+- **No aceptó** (`extra.estado = 'rechazo'`): cuarto estado del selector. Queda en la tabla como historial, en gris, y
+  se cuenta aparte ("2 no aceptaron"); no entra en Invitados, Aceptaron ni comprometidas (vista, lista de Campañas,
+  Clientes, reporte final y su Excel/Slides), ni en las cuentas para Lefty ni en el brief copiable. Lo medido de su fila
+  sí suma. El reporte público no manda a quien no aceptó y no tiene nada medido. Home, alertas y calendario no cuentan
+  creadores: no cambian.
+- **Formulario:** la última palabra del creador manda: "no" → No aceptó (desde Invitado o Aceptó), "sí" → Aceptó (desde
+  Invitado o No aceptó). Si ya publicó (o el export dice que publicó), el estado no cambia. En una persona fundida
+  cambian todas sus filas o ninguna.
+- **Quitar** (para quien se agregó por error), solo en campañas armadas en el Radar: confirmación y Deshacer, que vuelve
+  a crear la fila tal como estaba. Con publicaciones en la campaña no se puede: el Radar ofrece "Cambiar a «No
+  aceptó»". Las respuestas del formulario, los enlaces y las piezas no se tocan. Borrar en `campana_creadores` queda
+  como el modelo de S81: admin todo; equipo, lo que creó o tiene a cargo.
+- Tests: Vitest (`seguimiento`, `reporte-final`, `clientes`, `avisos`, `datos/trabajo`, `datos/memoria`), pgTAP
+  `18_no_acepto_y_quitar` (y `09_formulario_creadores` ajustado) y E2E `pruebas/no-acepto-y-quitar.spec.mjs` (más
+  `s55` 55.2 ajustado), estos para la CI.

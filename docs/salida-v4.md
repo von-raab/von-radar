@@ -18,11 +18,11 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
 | Qué | Valor |
 |---|---|
 | Repositorio | `von-raab/von-radar` (privado) |
-| Rama que se lleva a producción | `integracion-v4` (= `main` + PR #95, #93, #94, #92 + S79, S80, S81, S82 + los arreglos de bugs del 2026-11-16) |
+| Rama que se lleva a producción | `integracion-v4` (= `main` + PR #95, #93, #94, #92 + S79, S80, S81, S82 + los arreglos de bugs del 2026-11-16 + "No aceptó" y "Quitar de la campaña" del 2026-11-17) |
 | Etiqueta de vuelta atrás | `antes-de-v4` → commit `308f418` (el `main` de antes de la v4) |
 | Proyecto de Supabase | `fxnohhtyhchxvjhpedzd` (Site URL `https://von-radar.vercel.app`) |
 | Proyecto de Vercel | `von-radar` (producción: https://von-radar.vercel.app) |
-| Migraciones nuevas | 10 (lista en el paso 8) |
+| Migraciones nuevas | 11 (lista en el paso 8) |
 | Edge Function que cambia | `admin-usuarios` |
 | CLI de Supabase | la del repo, **2.120.0**, siempre con `npx supabase` (nunca una instalada aparte) |
 | Issue que se cierra | #89 (la vigía en rojo porque Actions estaba en pausa) |
@@ -45,7 +45,7 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
 | 5 | La CI del PR, toda en verde (también los E2E) | dev | antes |
 | 6 | Respaldo de la base **antes** de migrar | dev | antes, el mismo día |
 | 7 | Riesgos por migración (prevuelo) | dev | antes |
-| 8 | **Ventana:** aplicar las 10 migraciones y verificar | dev | ventana |
+| 8 | **Ventana:** aplicar las 11 migraciones y verificar | dev | ventana |
 | 9 | **Ventana:** desplegar `admin-usuarios` (**nunca antes del 8**) | dev | ventana |
 | 10 | **Ventana:** mergear **de inmediato y a mano** (merge commit) y esperar a Vercel | dev | ventana |
 | 11 | **Ventana:** configurar el correo de Auth | dev | ventana |
@@ -91,7 +91,7 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
 
    Pide la **contraseña de la base de datos**: está en el gestor de claves de la agencia. Pégala cuando la pida (no la
    pongas en la línea de comandos con `-p`: queda en el historial). Si alguna vez la pide de nuevo, es la misma.
-   - Verificar: `npx supabase migration list --linked` muestra una tabla con columnas Local y Remote; las 10
+   - Verificar: `npx supabase migration list --linked` muestra una tabla con columnas Local y Remote; las 11
      migraciones del paso 8 tienen la columna Remote vacía y todas las demás tienen las dos.
    - Si falla: "Invalid access token" → `npx supabase login` de nuevo; "password authentication failed" → la clave del
      gestor no es la vigente (la cambió alguien: **Project Settings → Database → Reset database password**, y entonces
@@ -223,8 +223,8 @@ gh pr list -R von-raab/von-radar --head integracion-v4 --base main --state open
   ```bash
   gh pr create -R von-raab/von-radar --base main --head integracion-v4 \
     --title "v4: entrega a la agencia (S76–S82, #92–#95 y arreglos)" --body-file - <<'EOF'
-  Lleva integracion-v4 a main: los PR #95, #93, #94 y #92, S79–S82 y los arreglos del 2026-11-16.
-  Trae 10 migraciones y cambios en admin-usuarios: se aplican a producción ANTES del merge.
+  Lleva integracion-v4 a main: los PR #95, #93, #94 y #92, S79–S82, los arreglos del 2026-11-16 y "No aceptó" / "Quitar" (2026-11-17).
+  Trae 11 migraciones y cambios en admin-usuarios: se aplican a producción ANTES del merge.
   Paso a paso, verificación y vuelta atrás: docs/salida-v4.md.
   EOF
   ```
@@ -292,9 +292,10 @@ gh api repos/von-raab/von-radar/actions/runs/<id>/artifacts --jq '.artifacts[] |
 
 ### 7. Riesgos por migración (prevuelo)
 
-**Quién:** dev, leerlo entero antes del paso 8. Es el resultado del prevuelo de las 10 migraciones (2026-11-16).
+**Quién:** dev, leerlo entero antes del paso 8. Es el resultado del prevuelo de las 10 primeras migraciones (2026-11-16)
+y del de la 11.ª, `no_acepto_y_quitar` (2026-11-17, más abajo).
 
-**Resultado: las 10 aplican sin errores sobre el esquema real y los datos actuales de producción.** Cómo se comprobó:
+**Resultado: las 10 primeras aplican sin errores sobre el esquema real y los datos actuales de producción.** Cómo se comprobó:
 
 - **Deriva:** el catálogo de producción contra `main`, unos 640 objetos: idéntico, salvo diferencias inocuas de
   comentarios y espacios, y `rls_auto_enable` de Supabase.
@@ -302,10 +303,25 @@ gh api repos/von-raab/von-radar/actions/runs/<id>/artifacts --jq '.artifacts[] |
 - **pgTAP** de `integracion-v4` en verde con la base local (`bash scripts/base-local.sh todo`: Postgres 17 con pgTAP y
   la imitación mínima de Supabase de `supabase/tests/imitacion.sql`; ver `docs/supabase.md`, "Probar la base"). Las 2
   aserciones de `pg_cron` instalada quedan ahí en skip porque ese Postgres no trae `pg_cron`; en la CI se comprueban.
-- Producción tiene `pg_cron` 1.6.4. Las 10 tienen versión posterior a `20261110140035` (la última aplicada): `db push`
+- Producción tiene `pg_cron` 1.6.4. Las 11 tienen versión posterior a `20261110140035` (la última aplicada): `db push`
   **no** necesita `--include-all`.
 
-**Orden obligatorio:** (1) respaldo, paso 6; (2) `db push`, primero en seco (exactamente las 10) y después de verdad;
+**Prevuelo de `no_acepto_y_quitar` (2026-11-17, solo lectura contra producción, solo conteos):**
+
+- `campana_creadores` hoy: **32 filas, todas de campañas del export (`origen = 'import'`) y todas sin `extra.estado`**
+  (27 con `activado`); **0 con `extra.formulario`**. Ninguna queda en "No aceptó" al aplicarla: la migración no toca
+  datos, solo funciones y una política.
+- `respuestas_formulario`: **0** (ninguna con "no"); enlaces de formulario: **0**; de reporte: **1**; campañas: **3**
+  (1 armada en el Radar, sin creadores); piezas con campaña: **0**.
+- Lo que la migración reemplaza existe tal cual en producción: el cuerpo de `guardar_estado_creador` es el de
+  `20261109165449` (md5 igual), el de `reporte_publico` el de `20261109172821` y el de `enviar_formulario` el de S55
+  (`20261105183001`; antes de esta va `formulario_todos_los_ids`, de la misma lista). La política de borrar que cambia
+  la crea `responsables` en el mismo `db push` (hoy está la de antes, "miembros borran", que `responsables` saca por
+  nombre). `quitar_creador` y `private.campanas_propias` no existen todavía (sin choque de nombres).
+- Ensayo: las 11 en orden sobre la imitación local, con el pgTAP `18_no_acepto_y_quitar` (ver la nota de esa migración
+  en `docs/PRD-v4-entrega.md` §7 si el ensayo quedó pendiente).
+
+**Orden obligatorio:** (1) respaldo, paso 6; (2) `db push`, primero en seco (exactamente las 11) y después de verdad;
 (3) verificar; (4) `functions deploy admin-usuarios`, **nunca antes del `db push`**: si la función va primero, no
 encuentra la columna nueva de `config_equipo`, se cierra por seguridad y todo admin recibe 403 en Usuarios; (5) mergear
 `integracion-v4` a `main` **de inmediato y a mano** (`gh pr merge <n> --merge`), sin esperar el merge automático; (6) lo
@@ -319,6 +335,7 @@ demás (correo de Auth, prueba de humo, códigos…).
 | `paginas_publicas_acotadas` | El Radar viejo dice "Vence a los 30 días" antes de crear una lista o un reporte, pero la base pone 14. Riesgo bajo: no crear enlaces durante la ventana |
 | `segundo_factor_admins` | Sin riesgo: nadie tiene código y la exigencia queda apagada |
 | `renovar_enlace`, `formulario_todos_los_ids`, `admin_con_cuenta` (3 admins con cuenta), `mantener_sesion`, `firmas_de_cuentas_borradas` (0 huérfanas), `lista_publica_fundidos`, `cambiar_personalidad` | Sin riesgo |
+| `no_acepto_y_quitar` | Sin riesgo. El Radar viejo nunca manda "No aceptó" y no borra filas de `campana_creadores`; si en la ventana un creador responde "no" en un formulario (hoy hay 0 enlaces de formulario), queda en "No aceptó" y el Radar viejo lo muestra como "Invitado", como hasta hoy. Un `equipo` ya no puede borrar creadores de una campaña del export que no tiene a cargo (nadie lo hace desde la app). El reporte público deja de listar a quien no aceptó y no tiene nada medido (hoy hay 0) |
 
 La función nueva contra el Radar viejo es compatible, siempre que vaya después del push.
 
@@ -351,7 +368,7 @@ Manda el mensaje "Empezamos" del paso 2. Desde el paso 8 hasta el 10, el Radar p
 **nueva**: está pensado para que funcione (por eso la base va antes que el merge, `docs/runbook.md` §9), pero no se
 crean usuarios ni se edita, y el merge se hace apenas termine el paso 9.
 
-### 8. Aplicar las 10 migraciones
+### 8. Aplicar las 11 migraciones
 
 **Quién:** dev.
 
@@ -359,7 +376,7 @@ crean usuarios ni se edita, y el merge se hace apenas termine el paso 9.
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente estas 10, en este orden** (y ninguna otra):
+**Tiene que listar exactamente estas 11, en este orden** (y ninguna otra):
 
 ```
 20261110154349_segundo_factor_admins.sql
@@ -372,6 +389,7 @@ npx supabase db push --linked --dry-run
 20261116170054_firmas_de_cuentas_borradas.sql
 20261116170103_lista_publica_fundidos.sql
 20261116170452_cambiar_personalidad.sql
+20261117130347_no_acepto_y_quitar.sql
 ```
 
 - Si lista **alguna más**, si lista **menos**, o si la CLI dice *"Found local migration files to be inserted before
@@ -387,18 +405,21 @@ npx supabase db push --linked          # confirma si lo pregunta; si pide la cla
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las 10 tienen Local y Remote.
+1. `npx supabase migration list --linked`: las 11 tienen Local y Remote.
 2. Supabase → **SQL Editor**, una por una:
 
    | Consulta | Tiene que dar |
    |---|---|
-   | `select count(*) from supabase_migrations.schema_migrations;` | `37` |
+   | `select count(*) from supabase_migrations.schema_migrations;` | `38` |
    | `select count(*) from public.responsables;` | `1` hoy (el relleno: una fila por campaña o propuesta creada en el Radar con autor; hoy hay una) |
    | `select jobname, schedule from cron.job order by 1;` | 2 jobs: `limpiar-errores-cliente` (`30 3 * * *`) y `limpiar-sesiones-viejas` (`40 3 * * *`) |
    | `select exigir_codigo_admins, inactividad_horas, sesion_dias from public.config_equipo;` | `false`, `12` y `30` (S76 deja la exigencia apagada a propósito) |
    | `select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'responsables';` | una fila |
    | `select tablename, policyname from pg_policies where tablename in ('campanas','propuestas') order by 1, 2;` | las políticas de S81 (`responsables`), sin las de "miembros leen/editan" de antes |
    | `select proname, prosecdef from pg_proc where proname = 'cambiar_personalidad';` | una fila, `prosecdef` = `false` |
+   | `select proname, prosecdef from pg_proc where proname = 'quitar_creador';` | una fila, `prosecdef` = `false` |
+   | `select policyname from pg_policies where tablename = 'campana_creadores' and cmd = 'DELETE';` | una fila: `campana_creadores: quien la creó o la tiene a cargo (borrar)` |
+   | `select count(*) from public.campana_creadores where extra ->> 'estado' = 'rechazo';` | `0` (la migración no cambia datos) |
 
    Si después el Radar muestra un error con **PGRST202** (no encuentra una función de la base), en el SQL Editor:
    `notify pgrst, 'reload schema';` y recarga.
