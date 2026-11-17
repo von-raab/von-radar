@@ -123,6 +123,12 @@
     aria-keyshortcuts="Control+K Meta+K" title="Buscar en todo el Radar (Ctrl + K)"><svg width="16" height="16" viewBox="0 0 24 24"
     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg><span
     class="lbl">Buscar…</span><kbd class="atajo" data-atajo-paleta aria-hidden="true">Ctrl K</kbd></button>
+  <!-- Solo en B (2026-11-17): deshace lo último de la sesión aunque su aviso ya se haya ido (ui/deshacer.js). Sin nada
+       que deshacer queda aria-disabled; su nombre dice qué deshace. Atajo: Ctrl o ⌘ + Z fuera de un campo de texto -->
+  <button class="bdeshacer" id="bDeshacer" type="button" hidden aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z"
+    aria-label="Deshacer: nada por ahora" title="Nada que deshacer por ahora" data-estado="vacio"><svg width="16" height="16"
+    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <nav role="tablist" id="navPrincipal">
     <button id="navHome" role="tab" aria-selected="true">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
@@ -930,7 +936,7 @@
       <div><dt><kbd data-atajo-paleta>Ctrl K</kbd></dt><dd>Buscar en todo el Radar: creadores, campañas, propuestas y vistas</dd></div>
       <div><dt><kbd>/</kbd></dt><dd>Ir al buscador de Creadores</dd></div>
       <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>\</kbd></dt><dd>Ocultar o mostrar el menú</dd></div>
-      <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer lo último, mientras se ve su aviso (fuera de un campo de texto)</dd></div>
+      <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto). También con el botón de la flecha que está junto al buscador</dd></div>
       <div><dt><kbd>?</kbd></dt><dd>Esta ayuda</dd></div>
       <div><dt><kbd>Esc</kbd></dt><dd>Cerrar lo que esté abierto</dd></div>
     </dl>

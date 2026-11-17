@@ -8,10 +8,16 @@
 // Bug #24 (teclado): Ctrl/⌘ Z fuera de un campo de texto deshace lo último que se puede deshacer (el aviso está al
 // final de la página y dura 5 s: con Tab casi no se llega), y después de apretar un botón del aviso (que se va con
 // él) el foco vuelve a donde se hizo la acción, o a lo más cercano que siga en la página, no al body.
-// Lo puro (la cola, los tiempos) está en calculo/avisos.js; acá el DOM y el reloj.
+// 2026-11-17, "Deshacer" siempre a la vista: todo avisar(…, {deshacer}) entra además al historial de la sesión
+// (calculo/deshacer.js, 20 como mucho, en memoria de esta pestaña). Ctrl/⌘ Z y el botón de la barra (ui/deshacer.js)
+// deshacen la más nueva aunque su aviso ya se haya ido; el resultado se dice en otro aviso ("Deshecho: …" o "No se
+// pudo deshacer: …" con el motivo), que el lector de pantalla lee porque la caja es role="status".
+// Lo puro (la cola, los tiempos, el historial) está en calculo/; acá el DOM y el reloj.
 import { esc } from './formato.js';
 import { esB } from './version.js';
-import { crearColaAvisos, DURACION_AVISO, selectorDeHuella, ultimoConDeshacer } from '../calculo/avisos.js';
+import { fallasDeGuardado } from './guardado.js';
+import { crearColaAvisos, DURACION_AVISO, selectorDeHuella } from '../calculo/avisos.js';
+import { crearDeshacedor, queDeAviso, esAtajoDeshacer } from '../calculo/deshacer.js';
 
 let DUR = DURACION_AVISO;
 let cola = crearColaAvisos();
@@ -66,25 +72,73 @@ const volverAlOrigen = h => {
   }
 };
 
+/* ---------- el historial de "Deshacer" (2026-11-17) ----------
+   Una entrada por cada aviso con "Deshacer": qué se deshace, la función, el aviso y de dónde vino el foco. Se deshace
+   una a la vez (calculo/deshacer.js, crearDeshacedor): mientras una corre, el botón de la barra dice "Deshaciendo…" y
+   Ctrl/⌘ Z no hace nada. La entrada sale del historial al empezar (salga bien o no) y su aviso, si sigue a la vista,
+   se va. */
+const deshacedor = crearDeshacedor({ avisar: (texto, o) => avisar(texto, o), fallas: () => fallasDeGuardado() });
+/** Lo último que se puede deshacer y lo que se está deshaciendo. */
+export const estadoDeshacer = deshacedor.estado;
+/** Quien quiere saber cuando cambia el historial (el botón de la barra). Devuelve cómo dejar de escuchar. */
+export const alCambiarDeshacer = deshacedor.alCambiar;
+/** Lo que hay en el historial, de la más vieja a la más nueva (para los E2E, por el puente). */
+export const entradasDeshacer = () => deshacedor.lista().map(({ id, que }) => ({ id, que }));
+/** Olvida todo lo que se podía deshacer (al pasar a A). */
+export const vaciarDeshacer = deshacedor.vaciar;
+
 /**
- * Lo que hace un botón del aviso (o Ctrl/⌘ Z, `atajo`). Con el foco en el aviso (o en el body), vuelve al origen al
- * tiro; y si lo que corre después (Deshacer, que repinta) se lo lleva, lo busca de nuevo. Con el atajo, el foco solo
- * se mueve si quedó en el body: si la persona está en otra parte, ahí se queda.
- * @param {number} id @param {string | undefined} que 'deshacer' | 'accion' | 'cerrar' @param {boolean} [atajo]
+ * Deshace una entrada del historial. `atajo`: vino de Ctrl/⌘ Z; `desdeAviso`: del botón de su aviso. El foco vuelve al
+ * origen como en el bug #24: desde el aviso, si estaba en él (o en el body); con el atajo, solo si estaba en el body;
+ * desde el botón de la barra, se queda en el botón. Devuelve si se deshizo.
+ * @param {import('../calculo/deshacer.js').EntradaDeshacer} e
+ * @param {{atajo?: boolean, desdeAviso?: boolean}} [como]
+ * @returns {Promise<boolean>}
  */
-const usar = (id, que, atajo = false) => {
-  const conFoco = atajo ? sinFoco() : enAviso() || sinFoco();
+const deshacerEntrada = async (e, { atajo = false, desdeAviso = false } = {}) => {
+  if (deshacedor.estado().ocupado) return false;
+  const conFoco = desdeAviso ? (atajo ? sinFoco() : enAviso() || sinFoco()) : atajo && sinFoco();
+  const r = await deshacedor.deshacer(e, {
+    antes: () => {
+      if (e.aviso != null) {
+        ORIGEN.delete(e.aviso); CERRAR.delete(e.aviso);
+        if (cola.quitar(e.aviso)) { sacarNodo(e.aviso); programar(); }
+      }
+      if (conFoco) volverAlOrigen(e.origen);
+    },
+    despues: () => { if ((conFoco || atajo) && (sinFoco() || enAviso())) volverAlOrigen(e.origen); },
+  });
+  return r === true;
+};
+
+/** Deshace lo último que se puede deshacer (el botón de la barra). Devuelve si se deshizo. */
+export const deshacerUltimo = () => {
+  const e = deshacedor.ultima();
+  return e && esB() ? deshacerEntrada(e) : Promise.resolve(false);
+};
+
+/**
+ * Lo que hace un botón del aviso. "Deshacer" deshace su entrada del historial (si ya no estaba, la de ese aviso:
+ * con más de 20 en el historial pudo haberse olvidado). Con el foco en el aviso (o en el body), vuelve al origen al
+ * tiro; y si lo que corre después (Deshacer, que repinta) se lo lleva, lo busca de nuevo.
+ * @param {number} id @param {string | undefined} que 'deshacer' | 'accion' | 'cerrar'
+ */
+const usar = (id, que) => {
+  if (que === 'deshacer') {
+    const e = deshacedor.buscar(x => x.aviso === id) || (() => {
+      const a = cola.lista().find(x => x.id === id);
+      return a?.deshacer ? { id: -1, que: queDeAviso(a.texto), deshacer: a.deshacer, aviso: id, origen: ORIGEN.get(id) } : null;
+    })();
+    if (e) void deshacerEntrada(e, { desdeAviso: true });
+    return;
+  }
+  const conFoco = enAviso() || sinFoco();
   const origen = ORIGEN.get(id);
   ORIGEN.delete(id);
   const a = cola.quitar(id);
   sacarNodo(id);
   if (conFoco) volverAlOrigen(origen);
-  if (a && que === 'deshacer' && a.deshacer) {
-    Promise.resolve(a.deshacer()).then(r => {
-      if ((conFoco || atajo) && (sinFoco() || enAviso())) volverAlOrigen(origen);
-      if (r !== false) avisar('Deshecho');
-    });
-  } else if (a && que === 'accion' && a.accion) a.accion.hacer();
+  if (a && que === 'accion' && a.accion) a.accion.hacer();
   else if (a) CERRAR.get(a.id)?.();
   CERRAR.delete(id);
   programar();
@@ -122,14 +176,17 @@ const montar = () => {
 const CERRAR = new Map();
 
 /**
- * Muestra un aviso (solo en B). `deshacer`: lo que revierte la acción; devuelve false (o una promesa de false)
- * si no se pudo, y entonces no se dice "Deshecho". `accion`: otro botón ("Actualizar") en vez de Deshacer.
- * `clave`: reemplaza al aviso anterior con la misma clave. `fijo`: no se va solo. `alCerrar`: al apretar la ✕.
+ * Muestra un aviso (solo en B). `deshacer`: lo que revierte la acción; devuelve false (o una promesa de false, o
+ * `{ok: false, motivo}`) si no se pudo, y entonces se dice "No se pudo deshacer: …" en vez de "Deshecho: …". Con
+ * `deshacer` el aviso entra al historial de la sesión: se puede deshacer con el botón de la barra o Ctrl/⌘ Z aunque
+ * el aviso ya se haya ido. `que`: cómo se nombra en el botón ("estado de @ana a Aceptó"); sin él, el texto del aviso
+ * (`queDeAviso`). `accion`: otro botón ("Actualizar") en vez de Deshacer. `clave`: reemplaza al aviso anterior con la
+ * misma clave (el historial no se toca). `fijo`: no se va solo. `alCerrar`: al apretar la ✕.
  * @param {string} texto
- * @param {{deshacer?: (() => unknown) | null, accion?: {texto: string, hacer: () => unknown} | null, clave?: string | null,
- *   fijo?: boolean, duracion?: number, alCerrar?: (() => unknown) | null}} [opciones]
+ * @param {{deshacer?: (() => unknown) | null, que?: string | null, accion?: {texto: string, hacer: () => unknown} | null,
+ *   clave?: string | null, fijo?: boolean, duracion?: number, alCerrar?: (() => unknown) | null}} [opciones]
  */
-export const avisar = (texto, { deshacer = null, accion = null, clave = null, fijo = false, duracion, alCerrar = null } = {}) => {
+export const avisar = (texto, { deshacer = null, que = null, accion = null, clave = null, fijo = false, duracion, alCerrar = null } = {}) => {
   if (!esB()) return null;
   const c = montar();
   if (clave) quitarAvisos(clave);
@@ -148,6 +205,9 @@ export const avisar = (texto, { deshacer = null, accion = null, clave = null, fi
     ${accion ? `<button type="button" class="aviso-accion" data-aviso-btn="accion">${esc(accion.texto)}</button>` : ''}
     <button type="button" class="aviso-x" data-aviso-btn="cerrar" aria-label="Cerrar aviso">×</button></div>`);
   programar();
+  if (deshacer) {
+    deshacedor.agregar({ que: que || queDeAviso(texto), deshacer, aviso: a.id, origen: ORIGEN.get(a.id) ?? null });
+  }
   return a.id;
 };
 
@@ -174,18 +234,17 @@ const enCampoDeTexto = t => t instanceof Element && !!t.closest('input, textarea
 
 /** main.js lo llama al arrancar: al pasar a A no queda ningún aviso de B. */
 export const montarAvisos = () => {
-  document.addEventListener('radar:diseno', () => { if (!esB()) vaciarAvisos(); });
+  document.addEventListener('radar:diseno', () => { if (!esB()) { vaciarAvisos(); vaciarDeshacer(); } });
   // bug #24: dónde estaba el foco antes de la acción (fuera de los avisos)
   document.addEventListener('focusin', e => {
     if (e.target instanceof Element && e.target !== document.body && !caja?.contains(e.target)) focoAnterior = huellaDe(e.target);
   });
-  // bug #24: Ctrl/⌘ Z deshace lo último que se puede deshacer. En un campo de texto es el deshacer del campo, y con
-  // un diálogo abierto (la paleta, la ayuda) no hace nada.
+  // bug #24 y 2026-11-17: Ctrl/⌘ Z deshace lo último del historial, aunque su aviso ya se haya ido. En un campo de
+  // texto es el deshacer del campo, y con un diálogo abierto (la paleta, la ayuda) no hace nada.
   document.addEventListener('keydown', e => {
-    if (!esB() || e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-    if (enCampoDeTexto(e.target) || document.querySelector('dialog[open]')) return;
-    const a = ultimoConDeshacer(cola.lista()); if (!a) return;
+    if (!esB() || !esAtajoDeshacer(e, { enCampo: enCampoDeTexto(e.target), conDialogo: !!document.querySelector('dialog[open]') })) return;
+    const u = deshacedor.ultima(); if (!u) return;
     e.preventDefault();
-    usar(a.id, 'deshacer', true);
+    void deshacerEntrada(u, { atajo: true });
   });
 };

@@ -20,7 +20,8 @@ import { montarAyuda } from './ui/ayuda.js';
 import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
 import { buscarPaleta } from './calculo/paleta.js';
 import { montarSinDato } from './ui/sindato.js';
-import { montarAvisos, avisar, duracionAvisos } from './ui/avisos.js';
+import { montarAvisos, avisar, duracionAvisos, entradasDeshacer, deshacerUltimo } from './ui/avisos.js';
+import { montarBotonDeshacer } from './ui/deshacer.js';
 import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { tramoDe } from './calculo/personas.js';
@@ -65,6 +66,7 @@ montarGuardado();
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
+montarBotonDeshacer(); // 2026-11-17: "Deshacer" siempre a la vista en la barra de B (el historial de la sesión)
 montarCamposNum();     // revisión 2026-11-16 #6: en B, los montos y cantidades se leen con punto de miles
 montarFicha();
 montarDuelo();
@@ -491,7 +493,7 @@ if (import.meta.env.MODE === 'test') void [D, T, vaciarActividad, vaciarErrores,
   aplicarEdit, abrirEditor, erDesdePct, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance,
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, clp, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
-  cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, suscripcionVivo, vivoPendiente,
+  cargar, abrirCampanaVista, buscarPaleta, avisar, duracionAvisos, entradasDeshacer, deshacerUltimo, suscripcionVivo, vivoPendiente,
   avisosRecientes, vistasPedidas, montarEnlacePublico, crearEnlace, listarEnlaces, revocarEnlace];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
 // 2026-11-16: sin el interruptor "Diseño clásico" de Ajustes, cambiarDiseno (pruebas/radar.mjs) cambia A ↔ B a mitad de

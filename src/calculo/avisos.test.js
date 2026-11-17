@@ -2,7 +2,7 @@
 // qué acción admite "Deshacer" y la frase de error de un bloque. Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { crearColaAvisos, DURACION_AVISO, MAX_AVISOS, admiteDeshacer, ACCIONES_DESHACER, textoAviso,
-  fraseError, horaCorta, reinsertar, selectorDeHuella, ultimoConDeshacer } from './avisos.js';
+  fraseError, horaCorta, reinsertar, selectorDeHuella } from './avisos.js';
 
 describe('crearColaAvisos', () => {
   test('un aviso nuevo vence a los 5 s', () => {
@@ -183,20 +183,5 @@ describe('selectorDeHuella (bug #24: a qué volver con el foco después de "Desh
   test('sin id ni data-* no hay cómo reconocerlo: null', () => {
     expect(selectorDeHuella({ etiqueta: 'button', datos: {} })).toBeNull();
     expect(selectorDeHuella(null)).toBeNull();
-  });
-});
-
-describe('ultimoConDeshacer (bug #24: Ctrl/⌘ Z deshace lo último que se puede deshacer)', () => {
-  test('el aviso más nuevo que trae "Deshacer"', () => {
-    const cola = crearColaAvisos();
-    const a = cola.agregar({ texto: 'Filtro borrado', deshacer: () => {} }, 0);
-    cola.agregar({ texto: 'Guardado' }, 10);
-    expect(ultimoConDeshacer(cola.lista())?.id).toBe(a.id);
-    const b = cola.agregar({ texto: 'Estado cambiado', deshacer: () => {} }, 20);
-    expect(ultimoConDeshacer(cola.lista())?.id).toBe(b.id);
-  });
-  test('sin ninguno, null', () => {
-    expect(ultimoConDeshacer([])).toBeNull();
-    expect(ultimoConDeshacer(crearColaAvisos().lista())).toBeNull();
   });
 });

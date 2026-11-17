@@ -159,8 +159,3 @@ export const selectorDeHuella = huella => {
   return etiqueta + datos.map(([k, v]) => `[data-${guiones(k)}=${valor(v)}]`).join('');
 };
 
-/**
- * Bug #24: el aviso que deshace Ctrl/⌘ Z: el más nuevo de los que traen "Deshacer"; null si no hay.
- * @param {Aviso[]} avisos @returns {Aviso | null}
- */
-export const ultimoConDeshacer = avisos => [...avisos].reverse().find(a => a.deshacer) || null;

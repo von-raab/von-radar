@@ -19,6 +19,8 @@ export const crearIndicador = ({ pintar }) => {
   const enCurso = new Set();
   /** @type {[Estado, string] | null} */
   let error = null;
+  // Cuántos guardados fallaron y el último error: "No se pudo deshacer" (ui/avisos.js) dice el motivo con él.
+  let nFallas = 0, ultimaFalla = null;
   const repintar = () => {
     if (enCurso.size) return pintar('guardando', 'Guardando…');
     if (error) return pintar(...error);
@@ -34,6 +36,7 @@ export const crearIndicador = ({ pintar }) => {
       const p = Promise.resolve(promesa).then(
         valor => ({ ok: /** @type {true} */ (true), valor }),
         e => {
+          nFallas++; ultimaFalla = e;
           error = e?.tipo === 'red'
             ? ['sin-conexion', `Sin conexión: no se guardó ${que}`]
             : e?.generico
@@ -52,6 +55,8 @@ export const crearIndicador = ({ pintar }) => {
         return r;
       });
     },
+    /** Cuántos guardados fallaron hasta ahora y el último error. @returns {{n: number, error: any}} */
+    fallas: () => ({ n: nFallas, error: ultimaFalla }),
     /** Espera a que termine todo lo que se está guardando (antes de recargar, y en los E2E). */
     pendientes: async () => { while (enCurso.size) await Promise.all([...enCurso]); },
     /** Cuando la persona ya vio el error (lo cerró o lo resolvió). */
@@ -91,6 +96,7 @@ const indicador = crearIndicador({
 export const guardando = indicador.seguir;
 export const guardadosPendientes = indicador.pendientes;
 export const olvidarErrorDeGuardado = indicador.olvidarError;
+export const fallasDeGuardado = indicador.fallas;
 
 /** Escucha la conexión del navegador. main.js lo llama al arrancar. */
 export const montarGuardado = () => {

@@ -413,6 +413,60 @@
   :root[data-diseno="b"] header .hcta{grid-column:4}
 }
 
+/* ---------- "Deshacer" siempre a la vista (2026-11-17) ----------
+   Un cuadrado del mismo alto y borde que "Buscar…", pegado a su derecha: arriba de la barra lateral en escritorio y,
+   bajo 1100 px, en la fila de la marca junto a la lupa (también en el celular, donde no hay teclado y es la única
+   forma de deshacer cuando el aviso ya se fue). Sin nada que deshacer se apaga (aria-disabled: sigue enfocable y su
+   nombre dice por qué); con algo, la flecha toma el color del texto. Qué va a deshacer lo dicen el tooltip y el nombre. */
+:root[data-diseno="b"] .bdeshacer[hidden]{display:grid!important}
+:root[data-diseno="b"] .bdeshacer{place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  cursor:pointer}
+:root[data-diseno="b"] .bdeshacer:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .bdeshacer:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bdeshacer:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] .bdeshacer[aria-disabled="true"]{border-color:var(--b-border);background:transparent;color:var(--b-control);
+  cursor:default}
+:root[data-diseno="b"] .bdeshacer[aria-busy="true"]{color:var(--b-muted);cursor:progress}
+@media (min-width:1100px){
+  /* la fila de "Buscar…": el buscador hasta la segunda columna y "Deshacer" en la tercera, alineado con "Ocultar el menú" */
+  :root[data-diseno="b"] header{grid-template-columns:28px minmax(0,1fr) 34px}
+  :root[data-diseno="b"] .bplegar{justify-self:end}
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / 3}
+  :root[data-diseno="b"] .bdeshacer{grid-column:3;grid-row:2;margin-top:22px}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer{width:40px;height:40px;margin-top:6px;flex:none}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer svg{width:18px;height:18px}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+  :root[data-diseno="b"] .bdeshacer{grid-column:4;grid-row:1}
+  :root[data-diseno="b"] header .hcta{grid-column:5}
+}
+/* en el celular la fila de arriba no alcanza para el nombre, la lupa, "Deshacer", el guardado, la sesión y Kal.AI: la
+   marca queda en el sello "VR", como con la barra plegada (el nombre ya está en la pestaña y en la entrada) */
+@media (max-width:699.98px){
+  :root[data-diseno="b"] header .marca{display:none}
+  /* y Kal.AI queda en su carita (su nombre sigue para los lectores de pantalla y en el título) */
+  :root[data-diseno="b"] .hcta .tut{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:0;gap:0;
+    justify-content:center}
+  :root[data-diseno="b"] .hcta .tut .pt{width:24px;height:24px}
+  /* "Guardando…" y "Guardado" quedan en un punto, como con la barra plegada (el texto sigue para el lector de
+     pantalla); "Sin conexión" y los errores siguen con su frase, que hay que leer */
+  :root[data-diseno="b"] .hcta .guardado:is([data-estado="guardado"],[data-estado="guardando"]){font-size:0;width:10px;
+    height:10px;padding:0;border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  :root[data-diseno="b"] header{column-gap:8px}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .bdeshacer{min-height:44px}
+}
+@media (pointer:coarse) and (max-width:1099.98px){
+  :root[data-diseno="b"] .bdeshacer{min-width:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .bdeshacer{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+
 /* la paleta */
 :root[data-diseno="b"] .paleta{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(640px,calc(100% - 32px));
   max-width:none;max-height:none;padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
