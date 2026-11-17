@@ -6,7 +6,9 @@
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 import { esc, pf } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
-import { filasAlta, guardarAltas, guardarEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto, borrarFoto } from '../datos/trabajo.js';
+import { filasAlta, guardarAltas, guardarEdiciones, leerEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto,
+  borrarFoto } from '../datos/trabajo.js';
+import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones } from '../calculo/ediciones.js';
 import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
@@ -19,7 +21,7 @@ import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER, personaDeCuenta } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
-  personasCambiaron, esAdmin } from '../estado.js';
+  personasCambiaron, esAdmin, invalidarFitER } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir, fichaAbierta } from './ficha.js';
@@ -232,10 +234,8 @@ export const abrirAlta = () => {
 // la última edición de cada campo, por persona.
 export const EDITS = T.ediciones;
 export const editLeer = () => EDITS;
-// Lo que cambió entre dos versiones de lo editado: una fila por campo, null = "volver a lo de la base".
-const editFilas = (id, antes = {}, nuevo = {}) => [...new Set([...Object.keys(antes), ...Object.keys(nuevo)])]
-  .filter(k => String(antes[k] ?? '') !== String(nuevo[k] ?? ''))
-  .map(campo => ({ persona_id: id, campo, valor: nuevo[campo] ?? null }));
+// Lo que cambió entre dos versiones de lo editado (una fila por campo, null = "volver a lo de la base") es
+// filasEdicion de calculo/ediciones.js.
 // Quién tocó la plantilla por última vez y cuándo, dicho para la pantalla.
 const editFirma = id => {
   const f = T.firmas[id]; if (!f) return '';
@@ -401,6 +401,59 @@ const fotoABlob = archivo => new Promise((res, rej) => {
   im.src = url;
 });
 
+/* ---------- deshacer lo editado (2026-11-17, B) ----------
+   Deshacer una edición de la plantilla o "Borrar todo lo editado" escribe de nuevo, en el historial de ediciones,
+   cómo estaban los campos que tocó la acción. Antes mira la base (leerEdiciones): si alguien volvió a editar esos
+   campos después, no se pisa y "No se pudo deshacer" dice por qué. La foto y las redes no van acá (Storage y
+   `cuentas`): un guardado que las tocó no ofrece "Deshacer". */
+const fotoLegada = v => typeof v === 'string' && v.startsWith('data:');
+// Lo editado de una persona pasa a ser `nuevo` (lo que quedó en la base), en memoria y en pantalla, sin recargar:
+// aplicarEdit vuelve cada dato a lo que trae la base y pone encima lo editado.
+const ponerEdicion = (id, nuevo, guardadas) => {
+  const antes = EDITS[id] || {};
+  if (Object.keys(nuevo).length) EDITS[id] = nuevo; else delete EDITS[id];
+  const f = guardadas?.[guardadas.length - 1];
+  T.firmas[id] = { autor: f?.autor ?? YO.id ?? null, fecha: f?.creado || new Date().toISOString() };
+  const p = PID.get(id);
+  if (p) {
+    // la foto de antes de S21 (un data URL en las ediciones, adaptador.js) sale y vuelve con ellas
+    if (fotoLegada(antes.foto) && p.foto === antes.foto && !fotoLegada(nuevo.foto)) delete p.foto;
+    if (fotoLegada(nuevo.foto) && !p.foto) p.foto = nuevo.foto;
+    aplicarEdit(p);
+  }
+  if (['seg', 'erpct'].some(k => String(antes[k] ?? '') !== String(nuevo[k] ?? ''))) invalidarFitER();
+  render();
+  if (fichaAbierta() === id) abrir(id, { repintar: true });
+};
+// Vuelve los campos que una acción cambió de `de` (cómo los dejó) a `a` (cómo estaban). Devuelve true, false (falló
+// el guardado: el motivo lo da el indicador) o {ok: false, motivo}.
+const volverEdicion = async (id, de, a) => {
+  const filas = filasEdicion(id, de, a);
+  if (!filas.length) return true;
+  const u = PID.get(id)?.u || '';
+  const lei = await guardando(leerEdiciones(id), 'la plantilla de ' + u);
+  if (!lei.ok) return false;
+  const base = vigentesDe(lei.valor);
+  if (cambiadosDesde(base, de, filas.map(f => f.campo)).length)
+    return { ok: false, motivo: `La plantilla de @${u} se volvió a editar después de este cambio.` };
+  const r = await guardando(guardarEdiciones(filas), 'la plantilla de ' + u);
+  if (!r.ok) return false;
+  const nuevo = { ...base };
+  filas.forEach(f => { if (f.valor == null) delete nuevo[f.campo]; else nuevo[f.campo] = f.valor; });
+  ponerEdicion(id, nuevo, r.valor);
+  return true;
+};
+// La confirmación de "Borrar todo lo editado" en B: cuántas correcciones, cuáles y que se puede deshacer.
+const etiquetaCampo = k => ED_CAMPOS.find(c => c[0] === k)?.[1] || (k === 'foto' ? 'La foto de antes' : k);
+const confirmacionBorrado = (p, e) => {
+  const t = textoBorrarCorrecciones(correccionesDe(e).map(etiquetaCampo), p.u);
+  return `<div class="edconf" id="edBorrarConf" role="alertdialog" aria-labelledby="edBorrarPreg" aria-describedby="edBorrarDet" hidden>
+      <p><b id="edBorrarPreg">${esc(t.pregunta)}</b> <span id="edBorrarDet">${esc(t.detalle)}</span></p>
+      <div class="fbtns"><button class="pbtn" id="edBorrarSi" type="button">${esc(t.boton)}</button>
+        <button class="pbtn sec" id="edBorrarNo" type="button">Cancelar</button></div>
+    </div>`;
+};
+
 export const abrirEditor = id => {
   const p = PID.get(id); if (!p) return;
   const e = EDITS[id] || {};
@@ -456,8 +509,11 @@ export const abrirEditor = id => {
       <div class="fbtns" style="margin-top:16px">
         <button class="pbtn" id="edGuardar">Guardar cambios</button>
         <button class="pbtn sec" id="edCancelar">Cancelar</button>
-        ${Object.keys(e).length ? '<button class="pbtn sec" id="edBorrar">Borrar todo lo editado</button>' : ''}
+        ${b ? (correccionesDe(e).length
+          ? '<button class="pbtn sec" id="edBorrar" aria-expanded="false" aria-controls="edBorrarConf">Borrar todo lo editado</button>' : '')
+          : Object.keys(e).length ? '<button class="pbtn sec" id="edBorrar">Borrar todo lo editado</button>' : ''}
       </div>
+      ${b && correccionesDe(e).length ? confirmacionBorrado(p, e) : ''}
       <p class="nota" style="margin:14px 0 0">Se guarda en la base del equipo, a tu nombre y con la
         fecha: lo ve el resto al recargar. ${editFirma(id)}</p>
     </div>`;
@@ -494,9 +550,34 @@ export const abrirEditor = id => {
     $('edPrev').innerHTML = `<span class="ini">${esc(p.ini)}</span>`;
     msgFoto('La foto se borra al apretar Guardar cambios.'); sfx('menos'); };
   const bb = $('edBorrar');
-  if (bb) bb.onclick = async () => {
+  // B (2026-11-17): pide confirmación (cuántas y cuáles), no recarga y se puede deshacer. En A, como siempre.
+  if (bb && b) {
+    const conf = $('edBorrarConf'), si = $('edBorrarSi');
+    const mostrar = on => { conf.hidden = !on; bb.setAttribute('aria-expanded', String(on)); (on ? si : bb).focus(); };
+    bb.onclick = () => { sfx('click'); mostrar(conf.hidden); };
+    $('edBorrarNo').onclick = () => { sfx('menos'); mostrar(false); };
+    si.onclick = async () => {
+      if (si.getAttribute('aria-busy') === 'true') return;
+      const antes = { ...(EDITS[id] || {}) }, n = correccionesDe(antes).length, texto = si.textContent;
+      si.setAttribute('aria-busy', 'true'); si.textContent = 'Borrando…';
+      const r = await guardando(guardarEdiciones(filasEdicion(id, antes, {})), 'lo editado');
+      if (!r.ok) {
+        si.removeAttribute('aria-busy'); si.textContent = texto;
+        $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`;
+        return;
+      }
+      // Sin recargar: cada dato vuelve a lo que trae la base en memoria (aplicarEdit, como al vaciar todos los campos
+      // y guardar), y el deshacer guarda lo borrado para escribirlo de nuevo.
+      ponerEdicion(id, {}, r.valor);
+      cerrarDuelo(); sfx('menos');
+      setTimeout(() => abrir(id), 200);
+      const borradas = n === 1 ? 'corrección borrada' : `${n} correcciones borradas`;
+      avisar(`${borradas[0].toUpperCase()}${borradas.slice(1)}: @${p.u}`,
+        { que: `${borradas} de @${p.u}`, deshacer: () => volverEdicion(id, {}, antes) });
+    };
+  } else if (bb) bb.onclick = async () => {
     bb.disabled = true;
-    const r = await guardando(guardarEdiciones(editFilas(id, e, {})), 'lo editado');
+    const r = await guardando(guardarEdiciones(filasEdicion(id, e, {})), 'lo editado');
     if (!r.ok) { bb.disabled = false;
       $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`; return; }
     sfx('menos'); cerrarDuelo();
@@ -547,16 +628,21 @@ export const abrirEditor = id => {
       if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
     } else if (e.foto) nuevo.foto = e.foto;
     const antes = EDITS[id];
+    // 2026-11-17 (B): la edición se deshace si este guardado tocó solo campos de la plantilla (la foto y las redes se
+    // guardan aparte, en Storage y en `cuentas`, y no se deshacen)
+    const tocoAparte = !!(fotoNueva || quitarFoto || (redes && (redes.cambios.length || redes.nuevas.length)));
     // Si no quedó ningún campo, no hay nada editado: se borra la edición (cada campo vuelve a lo de la
     // base) en vez de dejar a la persona contada como editada y con "Borrar todo lo editado".
     if (Object.keys(nuevo).length) EDITS[id] = nuevo;
     else delete EDITS[id];
     // Se ve al tiro y se guarda en la base: una fila por campo que cambió. Si la base no lo acepta,
     // vuelve lo de antes y el indicador de guardado dice por qué.
-    const filas = editFilas(id, antes, nuevo);
+    const filas = filasEdicion(id, antes, nuevo);
     if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u).then(r => {
       if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() };
-        avisar(textoAviso('guardar')); return; }
+        avisar(textoAviso('guardar'), b && !tocoAparte
+          ? { que: `edición de @${p.u}`, deshacer: () => volverEdicion(id, nuevo, antes || {}) } : {});
+        return; }
       if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
       if (antes) EDITS[id] = antes; else delete EDITS[id];
       aplicarEdit(actual()); render();

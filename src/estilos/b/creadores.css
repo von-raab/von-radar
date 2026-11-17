@@ -478,6 +478,16 @@
 :root[data-diseno="b"] #cmpbox .edprev .ini{font-family:var(--b-letra);font-weight:600;font-size:28px;letter-spacing:0;
   color:var(--b-am-tinta)}
 :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar) .fbtns{gap:8px}
+/* 2026-11-17: la confirmación de "Borrar todo lo editado", en el mismo editor (no otro diálogo), como la de Archivar
+   una campaña: cuántas y cuáles vuelven a la base, y que se puede deshacer */
+:root[data-diseno="b"] #cmpbox .edconf{margin:12px 0 0;padding:14px 16px;background:var(--b-raised);border-radius:var(--b-r-card);
+  max-width:640px}
+:root[data-diseno="b"] #cmpbox .edconf p{margin:0 0 12px;font-size:14px;line-height:1.55;color:var(--b-text)}
+:root[data-diseno="b"] #cmpbox .edconf p b{font-weight:600}
+:root[data-diseno="b"] #cmpbox .edconf .fbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] #cmpbox .edconf:not([hidden]){animation:cv-aparece .16s ease-out}
+}
 
 /* ---------- movimiento: solo respuesta a lo que se toca ---------- */
 @media (prefers-reduced-motion:no-preference){

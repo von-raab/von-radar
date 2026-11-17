@@ -29,7 +29,7 @@ import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
-  restaurarCreadores } from './trabajo.js';
+  restaurarCreadores, leerEdiciones } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -286,5 +286,20 @@ describe('el error genérico de guardado', () => {
     const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nota', valor: 'x' }]).catch(x => x);
     expect(e.tipo).toBe('permiso');
     expect(e.generico).toBeFalsy();
+  });
+});
+
+describe('leerEdiciones (2026-11-17: antes de deshacer una edición se mira cómo está en la base)', () => {
+  it('pide el historial de esa persona, en orden, y no toca lo que hay en memoria', async () => {
+    contesta([{ id: 2, campo: 'nota', valor: 'b' }, { id: 1, campo: 'nota', valor: 'a' }]);
+    const filas = await leerEdiciones('p1');
+    expect(filas).toEqual([{ id: 2, campo: 'nota', valor: 'b' }, { id: 1, campo: 'nota', valor: 'a' }]);
+    const q = red.llamadas[0];
+    expect(q.destino).toBe('ediciones');
+    expect(select(q)).toBe('id, campo, valor');
+    expect(q.pasos).toContainEqual(['eq', ['persona_id', 'p1']]);
+    expect(q.pasos).toContainEqual(['order', ['id', { ascending: true }]]);
+    expect(filasActuales().ediciones).toEqual([]);
+    expect(avisos).toBe(0);
   });
 });

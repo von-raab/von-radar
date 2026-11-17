@@ -101,3 +101,105 @@ test('Deshacer · si no se puede, el aviso dice "No se pudo deshacer" con el mot
     await escribirBase(`filtros_guardados?nombre=eq.${q(nombre)}`, { metodo: 'DELETE' });
   }
 });
+
+// Lo editado de una persona como está en la base: la última fila de cada campo (null = lo borró).
+const vigentes = async id => {
+  const v = {};
+  for (const f of await leerBase(`ediciones?select=id,campo,valor&persona_id=eq.${q(id)}&order=id`)) {
+    if (f.valor === null) delete v[f.campo]; else v[f.campo] = f.valor;
+  }
+  return v;
+};
+
+test('Borrar todo lo editado · pide confirmación con cuántas, no recarga la app y se deshace desde la barra',
+  async ({ page }) => {
+  // una del seed que ningún otro test toca, con dos correcciones del equipo puestas por la API
+  const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_49');
+  const EDITADO = { nota: `Nota de prueba ${SUF}`, comuna: 'Comuna Ficticia' };
+  for (const [campo, valor] of Object.entries(EDITADO))
+    expect((await escribirBase('ediciones', { cuerpo: { persona_id: id, campo, valor } })).status).toBe(201);
+  try {
+    await enB(page);
+    const errores = await abrirRadar(page);
+    await enRadar(page, () => duracionAvisos(1500));
+    expect(await enRadar(page, x => EDITS[x], id)).toEqual(EDITADO);
+    await page.evaluate(() => { window.__sinRecargar = 'sí'; });
+    await enRadar(page, x => abrirEditor(x), id);
+
+    // la confirmación dice cuántas y cuáles; Cancelar no borra nada
+    await page.click('#edBorrar');
+    const conf = page.locator('#edBorrarConf');
+    await expect(conf).toBeVisible();
+    await expect(page.locator('#edBorrar')).toHaveAttribute('aria-expanded', 'true');
+    await expect(conf).toContainText('¿Borrar las 2 correcciones del equipo sobre @sintetica_49?');
+    await expect(conf).toContainText('Nota del equipo y Comuna donde vive vuelven a lo que trae la base. Puedes deshacerlo.');
+    await expect(page.locator('#edBorrarSi')).toHaveText('Borrar 2 correcciones');
+    await expect(page.locator('#edBorrarSi')).toBeFocused();
+    await page.click('#edBorrarNo');
+    await expect(conf).toBeHidden();
+    expect(await vigentes(id)).toEqual(EDITADO);
+
+    // confirmar: se borra en la base y en pantalla, sin recargar
+    await page.click('#edBorrar');
+    await page.click('#edBorrarSi');
+    await expect(aviso(page, '2 correcciones borradas: @sintetica_49')).toBeVisible();
+    await expect.poll(() => vigentes(id)).toEqual({});
+    expect(await page.evaluate(() => window.__sinRecargar)).toBe('sí');
+    expect(await enRadar(page, x => x in EDITS, id)).toBe(false);
+    expect(await enRadar(page, x => PID.get(x).contacto.nota_equipo ?? null, id)).toBeNull();
+
+    // cuando el aviso ya se fue, "Deshacer" de la barra (con la ficha cerrada: su velo tapa la página) lo devuelve
+    await expect(aviso(page, 'correcciones borradas')).toHaveCount(0, { timeout: 8000 });
+    await page.keyboard.press('Escape');
+    const boton = page.locator('#bDeshacer');
+    await expect(boton).toHaveAttribute('aria-label', /^Deshacer: 2 correcciones borradas de @sintetica_49 · /);
+    await boton.click();
+    await expect(aviso(page, 'Deshecho: 2 correcciones borradas de @sintetica_49')).toBeVisible();
+    await expect.poll(() => vigentes(id)).toEqual(EDITADO);
+    expect(await enRadar(page, x => EDITS[x], id)).toEqual(EDITADO);
+    expect(await enRadar(page, x => PID.get(x).contacto.nota_equipo, id)).toBe(EDITADO.nota);
+    expect(await page.evaluate(() => window.__sinRecargar)).toBe('sí');
+    expect(errores).toEqual([]);
+  } finally {
+    // la deja sin correcciones, como venía en el seed
+    for (const campo of Object.keys(EDITADO)) await escribirBase('ediciones', { cuerpo: { persona_id: id, campo, valor: null } });
+  }
+});
+
+test('Editar un creador · "Deshacer" vuelve los campos, salvo que alguien los haya editado después', async ({ page }) => {
+  const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_50');
+  try {
+    await enB(page);
+    const errores = await abrirRadar(page);
+    await enRadar(page, () => duracionAvisos(1500));
+    const editar = async valor => {
+      await enRadar(page, x => abrirEditor(x), id);
+      await page.fill('#ed_nota', valor);
+      await page.click('#edGuardar');
+      await enRadar(page, () => guardadosPendientes());
+      await expect.poll(() => vigentes(id).then(v => v.nota ?? null)).toBe(valor || null);
+    };
+
+    // 1. editar y deshacer desde la barra cuando el aviso ya se fue
+    await editar(`Primera ${SUF}`);
+    await expect(aviso(page, 'Guardado')).toHaveCount(0, { timeout: 8000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', /^Deshacer: edición de @sintetica_50 · /);
+    await page.click('#bDeshacer');
+    await expect(aviso(page, 'Deshecho: edición de @sintetica_50')).toBeVisible();
+    await expect.poll(() => vigentes(id).then(v => v.nota ?? null)).toBeNull();
+
+    // 2. editar; otra persona edita la misma nota después; Ctrl/⌘ Z no la pisa y dice por qué
+    await editar(`Segunda ${SUF}`);
+    await page.keyboard.press('Escape');
+    expect((await escribirBase('ediciones', { rol: 'equipo2', cuerpo: { persona_id: id, campo: 'nota', valor: `De otra ${SUF}` } })).status).toBe(201);
+    await page.evaluate(() => /** @type {HTMLElement | null} */ (document.activeElement)?.blur());
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(aviso(page, 'No se pudo deshacer: edición de @sintetica_50. La plantilla de @sintetica_50 se volvió a editar después de este cambio.')).toBeVisible();
+    expect((await vigentes(id)).nota).toBe(`De otra ${SUF}`);
+    expect(await enRadar(page, () => entradasDeshacer().length)).toBe(0);
+    expect(errores).toEqual([]);
+  } finally {
+    await escribirBase('ediciones', { cuerpo: { persona_id: id, campo: 'nota', valor: null } });
+  }
+});

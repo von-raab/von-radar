@@ -126,6 +126,16 @@ export const guardarEdiciones = async filas => {
 };
 
 /**
+ * El historial de ediciones de una persona como está ahora en la base (2026-11-17): antes de deshacer una edición
+ * o "Borrar todo lo editado" se mira si alguien editó esos campos después (calculo/ediciones.js, vigentesDe). Solo
+ * lee: no toca lo que hay en memoria.
+ * @param {string} personaId
+ * @returns {Promise<{id: number, campo: string, valor: any}[]>}
+ */
+export const leerEdiciones = async personaId =>
+  pedir(supabase.from('ediciones').select('id, campo, valor').eq('persona_id', personaId).order('id', { ascending: true }));
+
+/**
  * Bug #16: pone o quita UNA etiqueta de personalidad. La RPC `cambiar_personalidad` la agrega o la saca de la lista
  * que hay en la base en ese momento (atómico): lo que otro miembro etiquetó después de cargar no se borra. Devuelve
  * la fila con la lista que quedó (y la deja en memoria).
