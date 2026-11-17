@@ -299,7 +299,9 @@ gh api repos/von-raab/von-radar/actions/runs/<id>/artifacts --jq '.artifacts[] |
 - **Deriva:** el catálogo de producción contra `main`, unos 640 objetos: idéntico, salvo diferencias inocuas de
   comentarios y espacios, y `rls_auto_enable` de Supabase.
 - **Ensayo:** las 10, una por una, sobre datos parecidos a los de producción creados con las funciones viejas.
-- **pgTAP** de `integracion-v4` en verde, salvo 2 aserciones de `pg_cron` que solo fallan en la imitación local.
+- **pgTAP** de `integracion-v4` en verde con la base local (`bash scripts/base-local.sh todo`: Postgres 17 con pgTAP y
+  la imitación mínima de Supabase de `supabase/tests/imitacion.sql`; ver `docs/supabase.md`, "Probar la base"). Las 2
+  aserciones de `pg_cron` instalada quedan ahí en skip porque ese Postgres no trae `pg_cron`; en la CI se comprueban.
 - Producción tiene `pg_cron` 1.6.4. Las 10 tienen versión posterior a `20261110140035` (la última aplicada): `db push`
   **no** necesita `--include-all`.
 

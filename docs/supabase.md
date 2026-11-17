@@ -12,6 +12,7 @@ S19 llevó el trabajo del equipo a la base, firmado con autor y fecha ("El traba
 | `supabase/migrations/` | El esquema: tablas, índices, GRANT, RLS, login solo para miembros y bucket `fotos`. Se crean con `npx supabase migration new <nombre>` |
 | `supabase/seed.sql` | Datos **sintéticos** para local y CI, con tres usuarios de prueba (equipo, admin y sin membresía) y su contraseña sintética. Nunca se aplica al proyecto real |
 | `supabase/tests/database/` | Pruebas pgTAP de estructura, login y acceso por identidad (`npx supabase test db`) |
+| `scripts/base-local.sh`, `supabase/tests/imitacion.sql` | La base sin Docker ni GitHub Actions: un Postgres 17 temporal con pgTAP, la imitación mínima de Supabase, las migraciones, el seed y los pgTAP (ver "Probar la base") |
 | `scripts/supabase-acceso-api.mjs` | Pruebas de punta a punta contra la API local: hook de registro, Data API y Storage |
 | `importador/` | El importador de datos (S17): `npm run importar` carga el JSON actual a Supabase con la clave secreta. Ver "Cargar los datos" |
 | `.github/workflows/supabase.yml` | Corre todo lo anterior en GitHub Actions en cada push que toque la base o el importador (job `base` y job `importador`) |
@@ -20,11 +21,51 @@ La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase �
 
 ### Probar la base
 
-Este Mac no tiene Docker, así que la base se prueba en GitHub Actions: haz push a tu rama y mira el workflow
-`supabase` (`gh run watch`). Levanta un Supabase local, aplica migraciones y seed desde cero (`db reset`), corre pgTAP,
-los advisors de seguridad y las pruebas de API.
+**Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Este Mac no tiene Docker y Actions puede estar en
+pausa, así que las migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
+(`/opt/homebrew/opt/postgresql@17/bin`; otro, con `PG_BIN=…`). El script no instala nada: si falta Postgres o pgTAP,
+dice qué falta y termina. `todo` levanta una base temporal fuera del repo, solo en `127.0.0.1` y en un puerto libre, le
+pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y
+`seed.sql`, corre todos los `supabase/tests/database/*.sql` con psql y la borra, aunque algo falle (también con Ctrl-C).
+Muestra cada archivo con sus aserciones, un resumen (`Resultado: 35 archivos, 35 pasan, 0 fallan · … aserciones, 2
+skip`) y termina con error si algo falla. Tarda unos 10 s (más si el equipo está cargado).
 
-Con Docker instalado, lo mismo en local:
+Por partes, por ejemplo para iterar una migración nueva:
+
+```bash
+bash scripts/base-local.sh iniciar [--puerto N]   # dice la carpeta y el puerto
+bash scripts/base-local.sh migrar --seed          # imitación + migraciones en orden (+ seed.sql)
+bash scripts/base-local.sh probar                 # todos los pgTAP, o solo algunos: probar supabase/tests/database/16_*.sql
+bash scripts/base-local.sh psql                   # psql contra esa base, para mirar
+bash scripts/base-local.sh parar                  # detiene Postgres y borra la carpeta
+```
+
+- **La imitación NO es Supabase.** Trae lo mínimo que piden las migraciones y los tests, copiado de cómo lo deja
+  Supabase: los roles (`anon`, `authenticated`, `service_role`, `authenticator`, `supabase_admin`,
+  `supabase_auth_admin`…), los esquemas `auth`, `storage` y `extensions` (con `pgcrypto` y `pgtap`), `auth.uid()`,
+  `auth.role()` y `auth.jwt()` leyendo `request.jwt.claims`, las tablas de `auth` (`users`, `sessions`,
+  `refresh_tokens`, `mfa_factors`, `identities`) y de `storage` (con RLS), la publicación `supabase_realtime` y los
+  privilegios por defecto de `public` con `auto_expose_new_tables = false`. No hay Auth, Storage, Realtime ni Data API:
+  el hook de registro, los advisors y las pruebas de API siguen siendo de la CI. Si una migración nueva usa algo de
+  Supabase que la imitación no tiene, falla en `migrar`: se agrega a la imitación copiando la definición de Supabase,
+  no se cambia la migración.
+- **pg_cron** no viene con Homebrew. `migrar` salta la línea `create extension if not exists pg_cron` de esas
+  migraciones (sin tocar el archivo, y lo avisa) y `cron.schedule(...)` cae en el `cron.job` de mentira de la
+  imitación, así que lo programado se revisa igual. Las dos aserciones "pg_cron está instalada"
+  (`10_errores_recientes` y `16_mantener_sesion`) quedan en skip solo si `pg_cron` no está en
+  `pg_available_extensions`: en la CI se comprueban.
+- `npx supabase test db` corre todo `supabase/tests`, también `imitacion.sql`: en un Supabase de verdad (ya tiene
+  `auth`) no toca nada y sale como archivo saltado.
+- Cada copia del repo (cada worktree) tiene su carpeta (`<TMPDIR>/radar-base-local-<id>`, u otra con
+  `BASE_LOCAL_DIR`); `todo` usa una propia, así que corre aunque haya otra base levantada.
+- `npx vitest run` incluye `scripts/base-local.test.js`: revisa el script y, si encuentra Postgres con pgTAP, corre un
+  `todo` entero.
+
+La CI (workflow `supabase`) sigue siendo la que confirma: haz push a tu rama y mira el workflow (`gh run watch`).
+Levanta un Supabase local de verdad, aplica migraciones y seed desde cero (`db reset`), corre pgTAP, los advisors de
+seguridad y las pruebas de API.
+
+Con Docker instalado, lo mismo que la CI en local:
 
 ```bash
 npx supabase start
