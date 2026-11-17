@@ -312,12 +312,13 @@
     <!-- armar una campaña desde la búsqueda (S34): solo en B -->
     <button class="pbtn sec" id="bArmarCamp" hidden aria-pressed="false"
       title="Marca creadores en la grilla y crea una campaña con ellos">Crear campaña</button>
+    <!-- 2026-11-17: cada rótulo es el <label> de su selector (antes un <span> suelto: el lector de pantalla no decía qué filtra) -->
     <div class="ord">
-      <span class="eyebrow">Comuna</span>
+      <label class="eyebrow" for="fComuna">Comuna</label>
       <select id="fComuna"><option value="">Todas</option></select>
-      <span class="eyebrow">Contenido</span>
+      <label class="eyebrow" for="fNicho">Contenido</label>
       <select id="fNicho"><option value="">Todo</option></select>
-      <span class="eyebrow">Ordenar</span>
+      <label class="eyebrow" for="orden">Ordenar</label>
       <select id="orden">
         <option value="seg">Más seguidores</option>
         <option value="er">Mejor engagement</option>

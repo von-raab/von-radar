@@ -204,7 +204,7 @@ export const montarReportes = () => {
   });
   $('repCards').innerHTML = REPS.map(([k,t,d]) => `<div class="repcard">
     <h4>${esc(t)}</h4><p>${esc(d)}</p>
-    ${k === 'cli' ? `<select id="repSel" style="margin-bottom:8px">${
+    ${k === 'cli' ? `<select id="repSel" aria-label="Campaña del reporte" style="margin-bottom:8px">${
         M.campanas.filter(c => c.tipo === 'campana' && c.piezas)
           .map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')
         || '<option value="">sin campañas con resultados</option>'}</select>` : ''}

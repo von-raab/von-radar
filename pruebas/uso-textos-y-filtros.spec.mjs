@@ -193,3 +193,22 @@ test('Usuarios (B, admin): "contraseña" en los botones y la ayuda, nunca "clave
   expect(await sec.innerText()).not.toMatch(/\bclaves?\b/i);
   expect(errores).toEqual([]);
 });
+
+test('Creadores y Reportes (B): los selectores sin rótulo ahora tienen nombre', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
+  await irACreadores(page);
+  // Scouting y Despacho también tienen un "Comuna" (otras vistas): se busca dentro de Creadores
+  const vista = page.locator('#vBusca');
+  for (const [rotulo, id] of [['Comuna', 'fComuna'], ['Contenido', 'fNicho'], ['Ordenar', 'orden']]) {
+    await expect(vista.getByLabel(rotulo, { exact: true }), rotulo).toHaveAttribute('id', id);
+    await expect(vista.getByRole('combobox', { name: rotulo, exact: true })).toBeVisible();
+  }
+  // apretar el rótulo lleva al selector
+  await page.locator('label[for="orden"]').click();
+  await expect(page.locator('#orden')).toBeFocused();
+
+  await enRadar(page, () => irA('rep'));
+  await expect(page.getByRole('combobox', { name: 'Campaña del reporte' })).toBeVisible();
+  expect(errores).toEqual([]);
+});

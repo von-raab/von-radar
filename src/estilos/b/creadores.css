@@ -50,7 +50,7 @@
   grid-template-columns:repeat(3,auto minmax(140px,220px));justify-content:start;align-items:center;gap:8px 10px;
   margin:4px 0 0}
 :root[data-diseno="b"] #vBusca .rbar .ord select{width:100%;min-height:36px;padding:0 30px 0 10px;font-size:13.5px}
-:root[data-diseno="b"] #vBusca .rbar .ord select + span{margin-left:8px}
+:root[data-diseno="b"] #vBusca .rbar .ord select + label{margin-left:8px}
 /* sin espacio para todo en una fila (tableta): la cuenta baja a su propia línea, bajo el título y los botones */
 @media (min-width:701px) and (max-width:900px){
   :root[data-diseno="b"] #vBusca .rbar .c{order:1;flex-basis:100%;margin-top:-4px}
@@ -527,7 +527,7 @@
   :root[data-diseno="b"] #vBusca .rbar #bAlta{margin-left:0}
   :root[data-diseno="b"] #vBusca .rbar .ord{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;width:100%}
   :root[data-diseno="b"] #vBusca .rbar .ord select{min-height:40px;width:100%}
-  :root[data-diseno="b"] #vBusca .rbar .ord select + span{margin-left:0}
+  :root[data-diseno="b"] #vBusca .rbar .ord select + label{margin-left:0}
   :root[data-diseno="b"] #vBusca .grid{grid-template-columns:minmax(0,1fr);gap:12px}
   :root[data-diseno="b"] .carta .credes :is(a,span){width:40px;height:40px;margin:-6px 0}
   :root[data-diseno="b"] .cmpchip{min-height:40px;padding:0 14px;font-size:13px}
