@@ -135,8 +135,8 @@ export const PREG = [
        <br><b>Celebrity</b> — 1M o más · ${nf(c.Celebrity||0)}
        <br><br>El corte importa porque el <b>engagement baja con el tamaño</b>: un 6% en un nano es
        normal y en un macro es excelente. Cada vez que comparo, comparo dentro del tramo.
-       <br><br>Están definidos en <b>Ajustes y fórmulas</b>, junto al glosario con el cálculo de
-       cada métrica.`; }},
+       <br><br>${ve('cfg') ? `Están definidos en <b>Ajustes y fórmulas</b>, junto al glosario con el cálculo de
+       cada métrica.` : 'Los cortes los fija la agencia: si crees que hay que moverlos, pídeselo a un admin.'}`; }},
 
   {q:'¿A quién le puedo mandar producto hoy?', pose:'pantalla', ir:'busca', accion:'ficha',
    r: () => { const l = P.filter(p => p.ficha_envio);
@@ -193,7 +193,8 @@ export const PREG = [
    r: () => `<b>Earned Media Value</b>: cuánto habría costado comprar en publicidad el alcance que
      un creador consiguió gratis. Se calcula <code>impresiones × ${clp(CFG.emv_imp)}</code>.
      <br><br>Ese valor por impresión no lo inventé: salió <b>constante</b> en las ${B.n_posts}
-     piezas que tenemos medidas, y se puede cambiar en Ajustes si la agencia decide otra tarifa.
+     piezas que tenemos medidas${ve('cfg') ? ', y se puede cambiar en Ajustes si la agencia decide otra tarifa'
+       : '. Si la agencia decide otra tarifa, pídele a un admin que la cambie'}.
      <br><br><b>Cuidado con una cosa:</b> el EMV no es plata que entra a la caja. Sirve para
      comparar creadores y campañas entre sí, y para justificarle a un cliente el valor de lo que
      recibió. No para facturar.`},
@@ -211,8 +212,9 @@ export const PREG = [
    r: () => `De las campañas cargadas, <b>${nf(M.sin_publicar||0)}</b> personas fueron invitadas y
      no publicaron. La tasa de activación real es <b>${p0(CFG.activacion)}</b>: de cada diez
      invitados, ${Math.round((1-CFG.activacion)*10)} no publican.
-     <br><br>Si a cada uno se le mandó producto, esa plata salió y no volvió. Pon el
-     <b>costo del producto</b> en Ajustes y te lo muestro en pesos.
+     <br><br>Si a cada uno se le mandó producto, esa plata salió y no volvió. ${ve('cfg')
+       ? 'Pon el <b>costo del producto</b> en Ajustes y te lo muestro en pesos.'
+       : 'Para ponerle un monto en pesos falta el <b>costo del producto</b>: pídeselo a un admin.'}
      <br><br>Subir la activación no cuesta plata: cuesta elegir mejor a quién invitar y hacer
      seguimiento. Es la palanca más barata que tiene la agencia.`},
 

@@ -67,3 +67,27 @@ describe('¿Cómo cambio a modo claro u oscuro? (2026-11-16: el equipo también 
     expect(r).not.toContain('Mi cuenta');
   });
 });
+
+// Auditoría (hueco-rol-equipo-y-celular-5): Ajustes es solo de admin desde S79, así que Kal.AI no puede mandar ahí al
+// equipo. Las tres respuestas que lo hacían (los tramos, el EMV y los que no publicaron) se arman con ve('cfg'), como
+// pregListaHTML: el admin sigue leyendo "Ajustes"; el equipo, que se lo pida a un admin.
+describe('Kal.AI no manda al equipo a Ajustes, que no tiene (S79)', () => {
+  const TRES = [
+    '¿Qué significan Nano, Micro, Macro y Celebrity?',
+    '¿Qué es exactamente el EMV?',
+    '¿A quién le mandamos producto y no publicó?',
+  ];
+  test('ninguna respuesta que se le ofrece al equipo en B nombra Ajustes', () => {
+    entra('equipo');
+    const conAjustes = PREG.filter(preguntaQueVe).filter(x => texto(x.r()).includes('Ajustes')).map(x => x.q);
+    expect(conAjustes).toEqual([]);
+  });
+  test.each(TRES)('al equipo, «%s» le dice que se lo pida a un admin', q => {
+    entra('equipo');
+    expect(texto(pregunta(q).r())).toMatch(/pídeselo a un admin|pídele a un admin/);
+  });
+  test.each(TRES)('al admin, «%s» lo sigue mandando a Ajustes', q => {
+    entra('admin');
+    expect(texto(pregunta(q).r())).toContain('Ajustes');
+  });
+});

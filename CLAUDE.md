@@ -498,7 +498,9 @@ comentario de sección**, nunca solo por número de línea.
     `vistasQueVe`, `modulosQueVe`, `preguntaQueVe`, `pasosQueVe`, `nombreMenu`). La usan `irA` (una vista de admin
     manda al `equipo` al Home), `vistasPaleta` (⌘K), la precarga (`precargarEnReposo(modulosQueVe([...]))`), Kal.AI (el
     recorrido sin pasos de vistas ajenas; las preguntas con `de: '<vista o zona>'` no se ofrecen y "Llévame ahí" solo si
-    `ve(ir)`; la del tema le dice a cada uno el nombre de su menú con `nombreMenu()`) y la ficha (`#fanal` según
+    `ve(ir)`; la del tema le dice a cada uno el nombre de su menú con `nombreMenu()`; **una respuesta que se le ofrece
+    al equipo no nombra Ajustes**: las de los tramos, el EMV y los que no publicaron se arman con `ve('cfg')` y al
+    equipo le dicen que se lo pida a un admin, `vistas/kalai-preguntas.test.js`) y la ficha (`#fanal` según
     `ve('aud')`). `marcarPermisos()` (al arrancar, en `main.js`) deja `data-sin-permiso` en `#navAud`/`#navEst`/`#navRep`
     (con `enLaBarra`), en los atajos `[data-ir-b]` y en las entradas del menú, y `body[data-menu-sesion]`; **lo esconde
     el CSS de B** (`b/base.css`, "S79"), así que al cambiar A ↔ B no hay nada que volver a marcar. `rotularMenu()`
