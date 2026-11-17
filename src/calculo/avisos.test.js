@@ -125,8 +125,9 @@ describe('admiteDeshacer', () => {
     expect(ACCIONES_DESHACER.size).toBe(21);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
+    // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora
     for (const a of ['crear-campana', 'editar-campana', 'importar', 'agregar-a-campana', 'importar-cifras', 'revocar-enlace',
-      '', undefined])
+      'desmarcar-tarea', '', undefined])
       expect(admiteDeshacer(/** @type {any} */ (a))).toBe(false);
   });
 });
