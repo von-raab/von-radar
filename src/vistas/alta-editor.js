@@ -12,6 +12,7 @@ import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCo
 import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
+import { avisarCampo } from '../ui/aviso-campo.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -180,17 +181,17 @@ export const abrirAlta = () => {
           <span class="eyebrow">${esc(l)}${req ? ' *' : ''}</span>
           ${opts ? `<select id="ma_${k}">${opts.map(o =>
               `<option value="${o}">${esc(RED[o]||o)}</option>`).join('')}</select>`
-            : `<input id="ma_${k}" type="${tipo||'text'}" placeholder="${esc(ph||'')}">`}
+            : `<input id="ma_${k}" type="${tipo||'text'}" placeholder="${esc(ph||'')}"${req ? ' aria-required="true"' : ''}>`}
           ${k === 'er' ? '<em class="edorig" id="maErLee"></em>' : ''}
         </label>`).join('')}
       </div>
       <div style="margin-top:18px">
         <span class="eyebrow" style="display:block;margin-bottom:8px">Personalidad</span>
         <div class="perschips" id="maPers">
-          ${PERS_OPC.map(v => `<button class="pchip2" data-mapers="${esc(v)}">${esc(v)}</button>`).join('')}
+          ${PERS_OPC.map(v => `<button type="button" class="pchip2" data-mapers="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}
         </div>
       </div>
-      <p class="nota" id="maAviso" style="margin:16px 0 0"></p>
+      <p class="nota" id="maAviso" role="alert" style="margin:16px 0 0"></p>
       <div class="fbtns" style="margin-top:16px">
         <button class="pbtn" id="maGuardar">Guardar creador</button>
         <button class="pbtn sec" id="maCancelar">Cancelar</button>
@@ -204,22 +205,25 @@ export const abrirAlta = () => {
     const b = e.target.closest('[data-mapers]'); if (!b) return;
     const v = b.dataset.mapers;
     elegidas.has(v) ? elegidas.delete(v) : elegidas.add(v);
-    b.classList.toggle('on', elegidas.has(v)); sfx('tick');
+    b.classList.toggle('on', elegidas.has(v)); b.setAttribute('aria-pressed', String(elegidas.has(v))); sfx('tick');
   };
+  // 2026-11-17: el error se anuncia (role="alert"), queda en el campo que falla (aria-invalid) y el foco va ahí
+  const errorAlta = (html, campo) => avisarCampo({ aviso: $('maAviso'), html, campo, en: $('cmpbox') });
   $('maGuardar').onclick = () => {
     const m = {};
     MAN_CAMPOS.forEach(([k]) => { const e = $('ma_'+k); if (e && e.value.trim()) m[k] = e.value.trim(); });
-    if (!m.u || !m.seg) { $('maAviso').innerHTML =
-      '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.'; return; }
-    if (m.er && erDesdePct(m.er) == null) { $('maAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (!m.u || !m.seg) { errorAlta(
+      '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.',
+      $(m.u ? 'ma_seg' : 'ma_u')); return; }
+    if (m.er && erDesdePct(m.er) == null) { errorAlta(ER_NO_SE_ENTIENDE, $('ma_er')); return; }
     if (m.er) m.er = erGuardable(m.er);
     const u = m.u.replace(/^@/,'');
     // Se compara normalizado (igual que la fusión) y contra todas las redes: "Foo" ya está si
     // la base tiene "foo", y también si ese usuario solo aparece en otra de sus cuentas.
     const nu = normU0(u);
     if (P.some(p => normU0(p.u) === nu || (p.cuentas || []).some(c => normU0(c.u) === nu))) {
-      $('maAviso').innerHTML =
-      `<b style="color:var(--bad)">Ya existe <i>${esc(u)}</i> en la base.</b> Búscalo en Creadores y complétalo ahí.`; return; }
+      errorAlta(`<b style="color:var(--bad)">Ya existe <i>${esc(u)}</i> en la base.</b> Búscalo en Creadores y complétalo ahí.`,
+        $('ma_u')); return; }
     // Las filas salen antes de preparar a la persona (prepararPersona le suma derivados que no se guardan).
     const p = manAPersona(m);
     const filas = filasAlta(p);
@@ -288,32 +292,36 @@ const filaRed = c => c
 // Lo que la lista de redes cambia en `cuentas`: el usuario corregido de una red que ya tiene, y las redes
 // nuevas con usuario. Una fila nueva vacía se ignora. Devuelve también la primera falla para avisarla.
 const redesDelEditor = (p, lista) => {
-  const cambios = [], nuevas = [], enForm = new Set();
+  const cambios = [], nuevas = [], enForm = new Set(), campoDe = new Map();   // campo: el usuario que falla
   const link = (red, u) => (LINK_RED[red] || LINK_RED.TIK_TOK)(u);
   for (const fila of lista.querySelectorAll('.edred')) {
-    const u = fila.querySelector('.edredu').value.replace(/^@/, '').trim();
+    const campo = fila.querySelector('.edredu');
+    const u = campo.value.replace(/^@/, '').trim();
     const red = fila.dataset.red || fila.querySelector('.edredsel').value;
     const norm = normU0(u);
     if (fila.dataset.red) {
       if (!esAdmin() || !u || u === fila.dataset.antes) continue;   // corregir el usuario: solo admin
-      if (enForm.has(red + '|' + norm)) return { error: `<i>${esc(u)}</i> está dos veces en ${esc(RED[red] || red)}.` };
+      if (enForm.has(red + '|' + norm)) return { error: `<i>${esc(u)}</i> está dos veces en ${esc(RED[red] || red)}.`, campo };
       enForm.add(red + '|' + norm);
       // en un creador fundido la cuenta puede ser de otra fila de personas que la base (revisión 2026-11-16, #3)
       const normAntes = normU0(fila.dataset.antes);
       const persona_id = personaDeCuenta(p, p.cuentas.find(c => c.red === red && normU0(c.u) === normAntes));
       cambios.push({ red, normAntes, usuario: u, usuario_norm: norm, link: link(red, u), persona_id });
+      campoDe.set(cambios[cambios.length - 1], campo);
     } else {
       if (!u) continue;
       if (enForm.has(red + '|' + norm) || p.cuentas.some(c => c.red === red && normU0(c.u) === norm))
-        return { error: `<i>${esc(u)}</i> ya está entre sus redes de ${esc(RED[red] || red)}.` };
+        return { error: `<i>${esc(u)}</i> ya está entre sus redes de ${esc(RED[red] || red)}.`, campo };
       enForm.add(red + '|' + norm);
       nuevas.push({ red, usuario: u, usuario_norm: norm, link: link(red, u) });
+      campoDe.set(nuevas[nuevas.length - 1], campo);
     }
   }
   // la clave de una cuenta es red + usuario: si ya es de otra persona, se avisa en vez de chocar en la base
   const ajena = [...cambios, ...nuevas].find(c => P.some(q => q.id !== p.id
     && (q.cuentas || []).some(x => x.red === c.red && normU0(x.u) === c.usuario_norm)));
-  if (ajena) return { error: `<i>${esc(ajena.usuario)}</i> en ${esc(RED[ajena.red] || ajena.red)} ya es de otro creador de la base.` };
+  if (ajena) return { error: `<i>${esc(ajena.usuario)}</i> en ${esc(RED[ajena.red] || ajena.red)} ya es de otro creador de la base.`,
+    campo: campoDe.get(ajena) };
   return { cambios, nuevas };
 };
 // Lo guardado en `cuentas` se refleja en la persona en memoria (la ficha lo muestra al tiro). Una red que ya está
@@ -516,7 +524,7 @@ export const abrirEditor = id => {
       <label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
         <textarea id="ed_nota" rows="3" style="width:100%;margin-top:4px"
           placeholder="Lo que hay que saber antes de escribirle">${esc(val('nota'))}</textarea></label>
-      <p class="nota" id="edAviso" style="margin:14px 0 0"></p>
+      <p class="nota" id="edAviso" role="alert" style="margin:14px 0 0"></p>
       <div class="fbtns" style="margin-top:16px">
         <button class="pbtn" id="edGuardar">Guardar cambios</button>
         <button class="pbtn sec" id="edCancelar">Cancelar</button>
@@ -603,18 +611,20 @@ export const abrirEditor = id => {
       if (el && el.value.trim()) nuevo[k] = el.value.trim(); });
     // en B esos campos no están en pantalla: lo editado antes se conserva tal cual
     if (b) ED_SOLO_A.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
+    // 2026-11-17: el error se anuncia (role="alert"), queda en el campo que falla (aria-invalid) y el foco va ahí
+    const errorEd = (html, campo) => avisarCampo({ aviso: $('edAviso'), html, campo, en: $('cmpbox') });
     const redes = b ? redesDelEditor(p, $('edRedLista')) : null;
-    if (redes?.error) { $('edAviso').innerHTML = `<b style="color:var(--bad)">${redes.error}</b>`; return; }
+    if (redes?.error) { errorEd(`<b style="color:var(--bad)">${redes.error}</b>`, redes.campo); return; }
     if (nuevo.rut && !rutValido(nuevo.rut)) {
-      $('edAviso').innerHTML = `<b style="color:var(--bad)">El RUT no valida.</b>
-        El dígito verificador no calza con el número. Revísalo antes de guardar.`;
+      errorEd(`<b style="color:var(--bad)">El RUT no valida.</b>
+        El dígito verificador no calza con el número. Revísalo antes de guardar.`, $('ed_rut'));
       return;
     }
     if (!b && nuevo.seg && +nuevo.seg <= 0) {
-      $('edAviso').innerHTML = '<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>';
+      errorEd('<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>', $('ed_seg'));
       return;
     }
-    if (!b && nuevo.erpct && erDesdePct(nuevo.erpct) == null) { $('edAviso').innerHTML = ER_NO_SE_ENTIENDE; return; }
+    if (!b && nuevo.erpct && erDesdePct(nuevo.erpct) == null) { errorEd(ER_NO_SE_ENTIENDE, $('ed_erpct')); return; }
     if (!b && nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
     // Las redes van a `cuentas` (S35, B), no al historial de ediciones. Si la base no las acepta, el editor
     // sigue abierto y dice por qué; lo demás no se guarda hasta que eso pase.
