@@ -192,9 +192,20 @@ manual también está directo en tu menú: **Manual del Radar**.
 | Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
 | Ctrl Z (⌘ Z) | Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
-| Esc | Cerrar lo que esté abierto |
+| Esc | Cerrar lo que esté abierto (lo de más arriba) y volver a donde estabas |
 
 Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
+
+**Con el teclado** (**Tab** avanza, **Shift + Tab** retrocede, **Enter** aprieta):
+
+- El primer **Tab** de cada pantalla es **Saltar al contenido**: lleva al título de la pantalla sin recorrer el menú.
+- La plantilla de un creador, **Agregar creador**, **Editar plantilla**, el duelo, el **?** de un gráfico y la propuesta
+  para el cliente, mientras están abiertos, se quedan con el teclado: **Tab** da la vuelta adentro y lo de atrás no se
+  alcanza. **Esc** los cierra y vuelves a lo que los abrió (por ejemplo, a la misma carta).
+- Tu menú (**Mi cuenta** o **Más**): **Enter** lo abre con la primera opción elegida, las flechas **↑ ↓** recorren las
+  opciones y **Esc** lo cierra y vuelve al botón del menú.
+- En el celular o con el navegador agrandado (zoom), lo que eliges con **Tab** nunca queda escondido detrás de la barra
+  de abajo.
 
 **Kal.AI:** el botón **Kal.AI** (arriba a la derecha; en el celular, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
@@ -252,7 +263,8 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
 1. En **Creadores**, aprieta **＋ Agregar creador** (o, en el Home, **Nuevo → Agregar creador**).
 2. Llena lo que sepas: usuario de cada red (sin el @; **+ otra red** agrega otra), nombre, datos de contacto,
    etiquetas.
-3. Aprieta **Guardar creador**. Queda en la base del equipo, a tu nombre.
+3. Aprieta **Guardar creador**. Queda en la base del equipo, a tu nombre. Si falta el usuario o los seguidores (los
+   dos obligatorios, que llevan un asterisco), lo dice bajo el formulario y te deja en el campo que falta.
 
 **Corregir uno que ya existe:**
 
