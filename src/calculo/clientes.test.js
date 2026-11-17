@@ -99,6 +99,12 @@ describe('resumenCliente', () => {
   test('los creadores se cuentan una vez aunque estén en dos campañas', () => {
     expect(resumenCliente({ campanas: [c1, c2], personas }).creadores).toBe(3);
   });
+  test('2026-11-17: quien no aceptó no cuenta como creador del cliente ni como invitado de su campaña', () => {
+    const conRechazo = [...personas, persona('p5', [h('c2', { act: 0, pub: 0, imp: 0, emv: 0, estado: 'rechazo' })])];
+    const r = resumenCliente({ campanas: [c1, c2], personas: conRechazo });
+    expect(r.creadores).toBe(3);
+    expect(r.filas.find(f => f.c.id === 'c2').k).toMatchObject({ invitados: 2, rechazaron: 1 });
+  });
   test('el ER medio es el promedio de las piezas con ER de sus campañas', () => {
     expect(resumenCliente({ campanas: [c1, c2], personas }).er).toBeCloseTo(0.05);
   });

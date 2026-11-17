@@ -3,7 +3,7 @@
 // de cifrasDeCampana (calculo/seguimiento.js), la misma fuente que la lista de Campañas en B y la vista de la
 // campaña: así un cliente suma exactamente lo que se ve campaña por campaña. Lógica pura: campañas, personas y
 // "hoy" llegan por parámetro.
-import { creadoresDeCampana, cifrasCampana, piezasRegistradas, medidosDe, piezasDe } from './seguimiento.js';
+import { creadoresDeCampana, cifrasCampana, piezasRegistradas, medidosDe, piezasDe, noAcepto } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
 import { sinArchivadas } from './campanas.js';
 
@@ -126,7 +126,8 @@ const mesesEntre = (a, b) => {
 };
 
 /**
- * Las cifras de un cliente en un período: cuántas campañas, creadores únicos (invitados a alguna de ellas),
+ * Las cifras de un cliente en un período: cuántas campañas, creadores únicos (invitados a alguna de ellas; desde el
+ * 2026-11-17 sin quien no aceptó y no tiene nada medido),
  * piezas, impresiones y EMV (la suma de cifrasDeCampana de cada una; null si nada está medido), el ER medio (el
  * promedio de las piezas con ER de esas campañas), la evolución por mes (cada campaña en el mes de su fecha), los
  * mejores creadores por EMV y una fila por campaña (de la más nueva a la más vieja).
@@ -156,6 +157,7 @@ export const resumenCliente = ({ campanas, personas, desde = null, hasta = null,
     if (k.alcance != null) impresiones = (impresiones || 0) + k.alcance;
     if (k.emv != null) emv = (emv || 0) + k.emv;
     for (const { p, h } of gente) {
+      if (noAcepto(h) && !nCli(h.emv) && !nCli(h.imp) && !nCli(piezasDe(h).publicadas)) continue;   // 2026-11-17: historial
       creadores.add(p.id ?? p);
       let m = porCreador.get(p.id ?? p);
       if (!m) { m = { p, emv: 0, impresiones: 0, piezas: 0, campanas: 0 }; porCreador.set(p.id ?? p, m); }

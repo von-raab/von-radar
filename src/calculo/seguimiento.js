@@ -1,23 +1,28 @@
 // La campaña en marcha, tipo Lefty (S38, solo en B): en qué estado va cada creador invitado (invitado, aceptó,
-// publicó), las cifras de la campaña que salen de esos estados y las tareas a mano que nacen al ponerla en
-// marcha. Lógica pura: los creadores, las fechas y "hoy" llegan por parámetro.
+// publicó y, desde el 2026-11-17, no aceptó), las cifras de la campaña que salen de esos estados y las tareas a mano
+// que nacen al ponerla en marcha. Lógica pura: los creadores, las fechas y "hoy" llegan por parámetro.
+//
+// "No aceptó" (`rechazo`): quien dijo que no queda en la campaña como historial, pero no cuenta en Invitados, Aceptaron
+// ni en las piezas comprometidas (se cuenta aparte, `rechazaron`). Lo que se midió de esa fila (piezas publicadas,
+// impresiones, EMV) se suma igual: si se midió, pasó. Lo pone el equipo en el selector o el formulario público cuando
+// el creador responde que no (migración `no_acepto_y_quitar`).
 import { cifrasConPiezas } from './piezas.js';
 //
 // Cada creador de la campaña es una fila de campana_creadores; el adaptador la deja en p.hist con `act` (publicó,
 // según el export), `pub` (piezas), `imp`, `emv` y lo de `extra` (S37: redes_seguir, piezas_por_formato, canje;
 // S38: estado). El estado que pone el equipo manda; sin él, publicó si el export dice que publicó.
 
-/** @typedef {'invitado' | 'acepto' | 'publico'} EstadoCreador */
+/** @typedef {'invitado' | 'acepto' | 'publico' | 'rechazo'} EstadoCreador */
 /**
  * @typedef {{estado?: unknown, act?: number | boolean | null, pub?: number | null, imp?: number | null,
  *   emv?: number | null, piezas_por_formato?: Record<string, unknown> | null}} FilaCreador
  */
 
-/** Los estados, en el orden en que avanza un creador. */
-export const ESTADOS = /** @type {const} */ (['invitado', 'acepto', 'publico']);
+/** Los estados, en el orden en que avanza un creador; "No aceptó" (rechazo), que no avanza, al final. */
+export const ESTADOS = /** @type {const} */ (['invitado', 'acepto', 'publico', 'rechazo']);
 
 /** Cómo se muestra cada estado. */
-export const ESTADO_LBL = Object.freeze({ invitado: 'Invitado', acepto: 'Aceptó', publico: 'Publicó' });
+export const ESTADO_LBL = Object.freeze({ invitado: 'Invitado', acepto: 'Aceptó', publico: 'Publicó', rechazo: 'No aceptó' });
 
 /**
  * El estado de un creador en la campaña: el que guardó el equipo (`extra.estado`) si es uno válido; si no,
@@ -29,6 +34,15 @@ export const estadoDe = h => {
   if (ESTADOS.includes(/** @type {any} */ (h?.estado))) return /** @type {EstadoCreador} */ (h.estado);
   return h?.act ? 'publico' : 'invitado';
 };
+
+/** ¿Quedó en "No aceptó"? Esa fila es historial: no cuenta como invitado. @param {FilaCreador} h */
+export const noAcepto = h => estadoDe(h) === 'rechazo';
+
+/**
+ * Cuántos no aceptaron, dicho en corto ("1 no aceptó", "2 no aceptaron"); con cero, nada.
+ * @param {number} n
+ */
+export const rechazosTxt = n => !n ? '' : `${n.toLocaleString('es-CL')} ${n === 1 ? 'no aceptó' : 'no aceptaron'}`;
 
 /** @param {unknown} v */
 const n = v => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
@@ -55,25 +69,46 @@ export const piezasDe = h => {
  * Las cifras de la campaña: cuántos invitados, cuántos aceptaron (aceptó o ya publicó) y cuántos publicaron
  * (según el estado), las piezas publicadas medidas (null si no hay ninguna fila medida: se muestra "—"), las
  * comprometidas y el alcance (impresiones) y EMV medidos. Sin nada medido, `alcance` y `emv` son null (se
- * muestran como "—", no como cero).
+ * muestran como "—", no como cero). Desde el 2026-11-17, quien no aceptó no cuenta en invitados, aceptaron ni
+ * comprometidas: va en `rechazaron`. Lo medido de su fila sí se suma.
  * @param {readonly FilaCreador[]} filas
- * @returns {{invitados: number, aceptaron: number, publicaron: number, piezas: number | null, comprometidas: number,
- *   alcance: number | null, emv: number | null}}
+ * @returns {{invitados: number, rechazaron: number, aceptaron: number, publicaron: number, piezas: number | null,
+ *   comprometidas: number, alcance: number | null, emv: number | null}}
  */
 export const cifrasCampana = filas => {
-  let aceptaron = 0, publicaron = 0, piezas = null, comprometidas = 0, alcance = 0, emv = 0;
+  let rechazaron = 0, aceptaron = 0, publicaron = 0, piezas = null, comprometidas = 0, alcance = 0, emv = 0;
   for (const h of filas) {
     const e = estadoDe(h);
-    if (e !== 'invitado') aceptaron++;
+    if (e === 'rechazo') rechazaron++;
+    else if (e !== 'invitado') aceptaron++;
     if (e === 'publico') publicaron++;
     const pz = piezasDe(h);
     if (pz.publicadas != null) piezas = (piezas || 0) + pz.publicadas;
-    comprometidas += pz.comprometidas || 0;
+    if (e !== 'rechazo') comprometidas += pz.comprometidas || 0;
     alcance += n(h.imp);
     emv += n(h.emv);
   }
-  return { invitados: filas.length, aceptaron, publicaron, piezas, comprometidas,
+  return { invitados: filas.length - rechazaron, rechazaron, aceptaron, publicaron, piezas, comprometidas,
     alcance: alcance || null, emv: emv || null };
+};
+
+/**
+ * 2026-11-17, "Quitar de la campaña" (para quien se agregó por error): por qué NO se puede quitar a un creador, o null
+ * si se puede. Solo en una campaña armada en el Radar ('importada': la próxima importación lo volvería a poner) y sin
+ * publicaciones de esta campaña ('publicaciones': piezas en `p.top_posts` con esta campaña, o algo medido en su fila:
+ * publicó, impresiones o EMV), porque se perderían. Lo comprometido, el estado y el formulario respondido no lo impiden: Deshacer vuelve a
+ * crear la fila tal como estaba y las respuestas del formulario no se borran. La base lo vuelve a revisar
+ * (RPC `quitar_creador`).
+ * @param {{id: string, origen?: string | null}} camp
+ * @param {{p: {top_posts?: any[]}, h: FilaCreador & {cid?: unknown}}} fila
+ * @returns {'importada' | 'publicaciones' | null}
+ */
+export const motivoNoQuitar = (camp, { p, h }) => {
+  if (camp?.origen !== 'radar') return 'importada';
+  if ((p?.top_posts || []).some(t => t?.cid === camp.id)) return 'publicaciones';
+  // en una campaña del Radar las piezas de la fila (`pub`) son lo comprometido: lo medido es act, imp y emv
+  if (h?.act || n(h?.imp) || n(h?.emv)) return 'publicaciones';
+  return null;
 };
 
 /**
