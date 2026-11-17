@@ -169,6 +169,11 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 
 En el computador, el botón **Ocultar el menú** (arriba) pliega la barra lateral a una franja de íconos.
 
+**Deshacer (la flecha ↶ junto al buscador):** siempre a la vista, arriba de la barra en el computador y en la fila de
+arriba en la tablet y el celular. Deshace lo último que hiciste en esta sesión, aunque su aviso ya se haya ido; al
+pasar el cursor dice qué va a deshacer (por ejemplo "Deshacer: etiqueta «Serio» puesta a @ana · ⌘Z"). Apagado, no
+hay nada que deshacer. Capítulo 11.
+
 **El buscador (Ctrl K):** el botón **Buscar…** de arriba, o las teclas **Ctrl + K** (en Mac, **⌘ + K**), abre
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
 flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
@@ -183,19 +188,20 @@ manual también está directo en tu menú: **Manual del Radar**.
 | Ctrl K (⌘ K) | Buscar en todo el Radar |
 | / | Ir al buscador de Creadores |
 | Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
-| Ctrl Z (⌘ Z) | Deshacer lo último, mientras se ve su aviso (fuera de un campo de texto) |
+| Ctrl Z (⌘ Z) | Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
 | Esc | Cerrar lo que esté abierto |
 
 Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
 
-**Kal.AI:** el botón **Kal.AI** (arriba a la derecha) abre al asistente. Tiene dos pestañas: **Tutorial** (un
+**Kal.AI:** el botón **Kal.AI** (arriba a la derecha; en el celular, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
 publicaciones, el reporte final y Clientes) y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con
 **Tutorial guiado**, en tu menú.
 
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
-"No se guardó …" con el motivo. Ver capítulo 11.
+"No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Ver
+capítulo 11.
 
 ## 4. Buscar y comparar creadores
 
@@ -248,8 +254,11 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
 **Corregir uno que ya existe:**
 
 1. Abre su plantilla y aprieta **Editar plantilla**.
-2. Cambia lo que haga falta y aprieta **Guardar cambios**. **Borrar todo lo editado** vuelve a los datos originales
-   de la carga.
+2. Cambia lo que haga falta y aprieta **Guardar cambios**. El aviso **Guardado** trae **Deshacer** (si cambiaste la
+   foto o las redes, esas no se deshacen: se vuelven a editar).
+   **Borrar todo lo editado** vuelve a los datos originales de la carga: primero pregunta cuántas correcciones y
+   cuáles ("¿Borrar las 3 correcciones del equipo sobre @ana?"), con **Borrar 3 correcciones** o **Cancelar**. Se
+   puede deshacer: vuelven todas tal como estaban.
 3. Una plantilla con ediciones queda marcada; al pasar el cursor se ve qué campos se editaron.
 
 Solo un admin puede corregir el **usuario** de una red (para que la próxima carga de datos no lo duplique).
@@ -530,13 +539,29 @@ Por eso Clientes, las alertas, el calendario, el buscador y las cifras de un cre
 miembro del equipo que a un admin: cada quien ve lo que le toca. Si te falta una campaña que deberías ver, pídele a
 quien la creó (o a un admin) que te agregue en **Responsables**.
 
-**Deshacer:** después de algunas acciones sale un aviso abajo con **Deshacer** por unos segundos: sacar a alguien de
-una propuesta o campaña, cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de una
-campaña, registrar publicaciones, borrar un filtro guardado, quitar
-una etiqueta de personalidad, cambiar el rol de un usuario, quitar a un responsable, y archivar o desarchivar una campaña. Crear o editar una
-campaña no se deshace así: se vuelve a editar. Con el teclado no hace falta llegar al aviso: **Ctrl Z** (en Mac,
-**⌘ Z**), fuera de un campo de texto, deshace lo último mientras se ve su aviso. Después de deshacer, el cursor vuelve
-a donde estabas.
+**Deshacer:** después de muchas acciones sale un aviso abajo con **Deshacer** por unos segundos. Cuando el aviso ya se
+fue, se puede deshacer igual, de tres formas:
+
+- la flecha **↶ (Deshacer)** junto al buscador, siempre a la vista (también en el celular). Al pasar el cursor dice
+  qué va a deshacer; apagada, no hay nada que deshacer;
+- **Ctrl Z** (en Mac, **⌘ Z**) fuera de un campo de texto (dentro de un campo, Ctrl Z deshace lo que escribiste en él);
+- el botón **Deshacer** del aviso, mientras se ve.
+
+Cada vez deshace lo último; si la aprietas de nuevo, lo anterior (recuerda hasta 20 cosas de esta sesión, en esta
+pestaña; al salir, al vencer la sesión o al recargar se olvida). Sale un aviso **Deshecho: …**. Si no se puede (por
+ejemplo, otra persona lo cambió después y el Radar no pisa lo suyo), el aviso dice **No se pudo deshacer: …** y por
+qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
+
+**Qué se deshace:** sacar a alguien de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
+propuesta…** o por su @ en Scouting), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
+una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
+alertas del Home), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
+editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
+usuario, y archivar o desarchivar una campaña.
+
+**Qué no se deshace así:** crear o editar una campaña y **Agregar a campaña…** (se vuelve a editar o se saca a mano
+con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.
+Después de deshacer, el cursor vuelve a donde estabas.
 
 **"Hay cambios nuevos de otra persona":** el Radar se actualiza solo cuando alguien del equipo cambia algo. Si ese
 cambio toca lo que tú estás editando en ese momento, en vez de pisarte sale este aviso con **Actualizar**: termina lo
