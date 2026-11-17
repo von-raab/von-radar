@@ -52,9 +52,9 @@ export const validarUsuario = (texto) => {
  */
 export const validarClave = (clave) => {
   const c = typeof clave === 'string' ? clave : '';
-  if (!c) return 'Escribe la clave.';
-  if (c.length < CLAVE_MINIMA) return `La clave tiene que tener al menos ${CLAVE_MINIMA} caracteres.`;
-  if (c.length > CLAVE_MAXIMA) return `La clave puede tener hasta ${CLAVE_MAXIMA} caracteres.`;
+  if (!c) return 'Escribe la contraseña.';
+  if (c.length < CLAVE_MINIMA) return `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.`;
+  if (c.length > CLAVE_MAXIMA) return `La contraseña puede tener hasta ${CLAVE_MAXIMA} caracteres.`;
   return '';
 };
 

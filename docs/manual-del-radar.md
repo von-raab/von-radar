@@ -27,7 +27,8 @@ navegador lo tenía encendido, vuelve solo a esta versión.
 
 El Radar reúne a los creadores con los que trabaja la agencia (sus cuentas, sus números medidos y su historial con
 nosotros), las campañas, las propuestas de scouting y los reportes. Todo lo que hace el equipo se guarda en una base
-compartida: lo que guardas tú lo ve el resto del equipo.
+compartida: los creadores los ve todo el equipo, y cada campaña o propuesta, quien la creó, quienes están a cargo y los
+admins (capítulo 11).
 
 **La primera vez (crear tu contraseña):** cuando un admin te crea el usuario, te llega a tu casilla de la agencia un
 correo de Von Raab con el asunto "Crea tu contraseña del Radar Von Raab". Aprieta **Crear mi contraseña**, escribe la
@@ -40,14 +41,15 @@ reenvíe. Si no ves el correo, revisa la carpeta de spam.
 1. Abre la dirección del Radar en el navegador (Chrome, Safari, Edge o Firefox). La dirección te la da un admin.
 2. En la pantalla **Radar Von-Raab**, escribe tu **Usuario o correo** y tu **Contraseña**. El usuario es el que te
    creó el admin (algo como `nombre.apellido`).
-3. Deja marcada **Mantener mi sesión iniciada en este equipo** si el computador o el teléfono es tuyo; **desmárcala
+3. Deja marcada **Mantener mi sesión iniciada en este aparato** si el computador o el teléfono es tuyo; **desmárcala
    en un computador compartido** (más abajo, "Mantener mi sesión iniciada").
 4. Si debajo aparece un cuadro de verificación, márcalo (es el CAPTCHA; solo aparece si la agencia lo activó).
 5. Aprieta **Entrar**. Si tienes el código de verificación activado, aparece **Tu código de verificación**: abre la
    app de códigos de tu teléfono, escribe los 6 números de «Radar Von-Raab» y aprieta **Confirmar**.
 6. Verás una barra de carga ("Revisando tu acceso") y después el Home.
 
-**La primera vez:** cambia la contraseña que te dio el admin por una tuya (capítulo 2, "Cambiar mi contraseña").
+**Si un admin te definió la contraseña a mano** (cuando el correo no llega), cámbiala por una tuya apenas entres
+(capítulo 2, "Cambiar mi contraseña").
 
 **El código de verificación (de 6 números).** Además de la contraseña, puedes entrar con un código que cambia cada 30
 segundos y que da una app del teléfono (Google Authenticator, Microsoft Authenticator, 1Password u otra). Así, aunque
@@ -58,14 +60,14 @@ contraseña podría activar uno en tu lugar.
 
 - **Admins, la primera vez:** después de la contraseña aparece **Activa tu código de verificación** con un QR.
   1. Instala una app de códigos en tu teléfono y elige agregar una cuenta (**+** o "Escanear un código QR").
-  2. Escanea el QR. Si no puedes, elige "Ingresar una clave" y escribe la clave que sale debajo del QR.
+  2. Escanea el QR. Si no puedes, elige "Ingresar una clave de configuración" y escribe la que sale debajo del QR.
   3. Escribe el código de 6 números que muestra la app y aprieta **Activar y entrar**. Sin este paso no se entra.
 - **Equipo (opcional):** en tu menú (el botón **Mi cuenta**), **Código y sesiones → Activar código**, con los mismos
   pasos (al final, **Confirmar y activar**).
 - **Perdí o cambié el teléfono:** pídele a un admin que te quite el código (capítulo 12). Al volver a entrar, si eres
   admin lo activas de nuevo con un QR nuevo (y si no, actívalo igual en **Código y sesiones** apenas entres).
 - **Te pide un código que nunca activaste:** avísale a un admin de inmediato: alguien con tu contraseña pudo activarlo.
-  Te cambia la clave y te quita el código (capítulo 12), y tú activas el tuyo al entrar.
+  Te cambia la contraseña y te quita el código (capítulo 12), y tú activas el tuyo al entrar.
 
 **Mantener mi sesión iniciada.** La casilla de la pantalla de entrar viene marcada, y el aparato recuerda cómo la
 dejaste la última vez.
@@ -91,7 +93,7 @@ escribe cada vez que entra con su contraseña.
 
 | Mensaje | Qué significa | Qué hacer |
 |---|---|---|
-| "El correo o la contraseña no coinciden." | Usuario o clave mal escritos | Revísalos; si no la recuerdas, capítulo 2 |
+| "El usuario o la contraseña no coinciden." | El usuario (o el correo) o la contraseña están mal escritos | Revísalos; si no recuerdas la contraseña, capítulo 2 |
 | "Demasiados intentos seguidos…" | Muchos intentos fallidos desde tu conexión | Espera unos minutos |
 | "No tienes acceso" | Tu cuenta existe pero no está en el equipo del Radar | Pídele a un admin que te agregue |
 | "Ese código no sirve…" | El código de 6 números está mal escrito o ya cambió | Escribe el que muestra la app ahora; si sigue, revisa que la hora del teléfono sea automática |
@@ -121,8 +123,8 @@ crearla **se cierran todas tus sesiones abiertas** (en el computador y en el cel
 **Mantener mi sesión iniciada**. Si tienes el código de verificación activado, la página te lo pide antes de cambiar
 la contraseña: el enlace solo no alcanza.
 
-**Si el correo no llega** (o el Radar le dice al admin que no pudo enviarlo), el admin te puede poner una clave a mano
-(**Usuarios → Cambiar clave**) y pasártela por un canal privado, nunca por un grupo. Entra con ella y cámbiala por una
+**Si el correo no llega** (o el Radar le dice al admin que no pudo enviarlo), el admin te puede poner una contraseña a
+mano (**Usuarios → Cambiar contraseña**) y pasártela por un canal privado, nunca por un grupo. Entra con ella y cámbiala por una
 tuya (abajo). Eso también cierra tus sesiones abiertas.
 
 **Si la recuerdas y la quieres cambiar:**
@@ -132,7 +134,7 @@ tuya (abajo). Eso también cierra tus sesiones abiertas.
 3. Escribe la **Contraseña actual** y la **Contraseña nueva** (6 caracteres o más, distinta de la actual). El botón
    **Mostrar** deja ver lo que escribiste.
 4. Aprieta **Guardar**. Sigues adentro en ese aparato; en los demás, aunque mantuvieras la sesión iniciada, hay que
-   entrar de nuevo con la clave nueva.
+   entrar de nuevo con la contraseña nueva.
 
 Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 
@@ -601,16 +603,16 @@ responsable.
 1. **Crear:** escribe el **Usuario** (por ejemplo `nombre.apellido`; el dominio de la agencia se agrega solo: es su
    correo), el **Nombre** (opcional) y el **Rol** (**Equipo** o **Admin**). Aprieta **Crear y enviar correo**. A la
    persona le llega un correo con un enlace para crear su contraseña (dura 24 horas); hasta que lo use, su fila dice
-   **Nunca entró**. No hay que escribirle ni pasarle ninguna clave. Desde ya se le puede dejar a cargo de campañas y
+   **Nunca entró**. No hay que escribirle ni pasarle ninguna contraseña. Desde ya se le puede dejar a cargo de campañas y
    propuestas (**Responsables**): las ve apenas entre.
    - **Sin correo:** si el Radar avisa que no pudo enviar el correo (o la persona no lo recibe), marca **Sin correo:
-     definir una clave ahora**, escribe una **Clave** de 6 o más caracteres y aprieta **Crear usuario**. Pásale la
-     clave por un canal privado.
+     definir una contraseña ahora**, escribe una **Contraseña** de 6 o más caracteres y aprieta **Crear usuario**.
+     Pásale la contraseña por un canal privado.
    - **Enviar enlace:** en la fila de la persona, le manda de nuevo el correo para crear su contraseña. Sirve cuando el
      enlace venció y cuando alguien olvidó su contraseña. Se pueden mandar hasta 5 por persona por hora, y cada enlace
      nuevo deja sin efecto el anterior.
-2. **Cambiar clave:** en la fila de la persona, **Cambiar clave**, escribe la nueva y **Guardar clave**. Cierra todas
-   sus sesiones abiertas.
+2. **Cambiar contraseña:** en la fila de la persona, **Cambiar contraseña**, escribe la nueva y **Guardar
+   contraseña**. Cierra todas sus sesiones abiertas.
 3. **Cambiar rol:** **Hacer admin** o **Pasar a equipo** (con **Deshacer**).
 4. **Eliminar:** **Eliminar → Sí, eliminar**. Lo que la persona creó o marcó (campañas, propuestas, creadores,
    tareas, enlaces) se queda, sin su nombre. Antes, pásale a otra persona lo que tenía a cargo (**Equipo**, más arriba).
@@ -619,10 +621,10 @@ responsable.
    queda afuera); al volver a entrar, si es admin, activa uno nuevo con el QR, y si no, que lo active en **Código y
    sesiones** apenas entre. Así nadie se queda afuera: siempre hay otro admin que puede hacerlo. Si eres el único admin y perdiste
    el teléfono, quien administra Supabase lo resuelve (runbook §2).
-   **Si la persona dice que nunca activó ese código** (o no está segura): primero **Cambiar clave** (cierra todas sus
-   sesiones, también la de quien lo activó), después **Quitar código**, y que entre con la clave nueva y active el
-   suyo al tiro. Solo quitar el código no alcanza: con la contraseña de siempre volverían a activar otro.
-6. Tu propia fila (marcada **tú**) no se puede cambiar desde acá: tu clave se cambia en **Más → Cambiar mi
+   **Si la persona dice que nunca activó ese código** (o no está segura): primero **Cambiar contraseña** (cierra todas
+   sus sesiones, también la de quien lo activó), después **Quitar código**, y que entre con la contraseña nueva y active
+   el suyo al tiro. Solo quitar el código no alcanza: con la contraseña de siempre volverían a activar otro.
+6. Tu propia fila (marcada **tú**) no se puede cambiar desde acá: tu contraseña se cambia en **Más → Cambiar mi
    contraseña**, y tu rol, tu cuenta o tu código, otro admin. **Siempre tiene que quedar al menos un admin**: el Radar
    no deja quitar el último.
 
@@ -640,7 +642,7 @@ administrar usuarios").
 - **Cerrar la sesión después de estas horas sin uso** (12 por defecto, entre 1 y 72): escribe las horas y aprieta
   **Guardar**. Vale para quien entra **sin** marcar "Mantener mi sesión iniciada", en cada aparato.
 - **Pedir la contraseña de nuevo después de estos días** (30 por defecto, entre 1 y 90): cuánto dura la sesión de
-  quien entra con "Mantener mi sesión iniciada en este equipo" marcada. Escribe los días y aprieta **Guardar**. Vale
+  quien entra con "Mantener mi sesión iniciada en este aparato" marcada. Escribe los días y aprieta **Guardar**. Vale
   desde la próxima vez que cada persona abra el Radar. Bajarlo cierra antes las sesiones que ya estaban abiertas.
 
 **Ajustes y fórmulas** (la pantalla se titula "Configuración de valores"): las constantes con las que se calcula todo
@@ -656,8 +658,8 @@ administrar usuarios").
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
 lo que se escribió. Si la persona elegida es admin, debajo aparecen sus **Acciones de admin** del período: a quién
-creó, a quién le cambió la clave o el rol, a quién eliminó y a quién le quitó el código (solo el nombre de usuario;
-nunca una clave).
+creó, a quién le cambió la contraseña o el rol, a quién eliminó y a quién le quitó el código (solo el nombre de
+usuario; nunca una contraseña).
 
 **Eficiencia:** el uso del equipo semana a semana (**Uso por persona y semana**), las **Cargas hechas** (cada corrida
 del importador, con sus conteos), **Recursos** y **Errores de la app** de los últimos 7 días, agrupados por mensaje.

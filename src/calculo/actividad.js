@@ -64,7 +64,7 @@ export const accionesAdmin = filas => (filas || [])
     const rol = typeof d.rol === 'string' && d.rol ? d.rol : '';
     const texto = {
       admin_crear: `Creó a ${quien}${rol ? ` (${rol})` : ''}`,
-      admin_cambiar_clave: `Cambió la clave de ${quien}`,
+      admin_cambiar_clave: `Cambió la contraseña de ${quien}`,
       admin_cambiar_rol: `Cambió el rol de ${quien}${rol ? ` a ${rol}` : ''}`,
       admin_eliminar: `Eliminó a ${quien}`,
       admin_quitar_factor: `Quitó el código de verificación de ${quien}`,

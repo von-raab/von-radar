@@ -122,6 +122,15 @@ describe('cambiarMiClave', () => {
   });
 });
 
+// 2026-11-17: el campo dice "Usuario o correo" y la persona casi siempre escribe el usuario: el error habla del usuario
+// (que incluye el correo), no solo del correo.
+describe('entrar', () => {
+  test('usuario o contraseña equivocados: lo dice con las palabras del campo', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: errorAuth(400, 'invalid_credentials') });
+    expect(await sesion.entrar('ficticio.equipo', 'mala11')).toEqual({ ok: false, mensaje: 'El usuario o la contraseña no coinciden.' });
+  });
+});
+
 describe('sin recuperación por correo (S65 · H-seg 4)', () => {
   test('sesion.js ya no ofrece pedir el correo ni escuchar el enlace de recuperación', () => {
     expect(sesion.pedirRestablecer).toBeUndefined();

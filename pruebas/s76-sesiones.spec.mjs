@@ -184,7 +184,7 @@ test('cada acción de admin-usuarios deja su fila admin_* (sin la clave) y se ve
   await enRadar(page, () => irA('audit'));
   await expect(page.locator('#audAdmin')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#audAdmin')).toContainText(`Creó a ${c.usuario} (equipo)`);
-  await expect(page.locator('#audAdmin')).toContainText(`Cambió la clave de ${c.usuario}`);
+  await expect(page.locator('#audAdmin')).toContainText(`Cambió la contraseña de ${c.usuario}`);
   await expect(page.locator('#audAdmin')).toContainText(`Cambió el rol de ${c.usuario} a admin`);
   await expect(page.locator('#audAdmin')).toContainText(`Quitó el código de verificación de ${c.usuario}`);
   expect(errores).toEqual([]);

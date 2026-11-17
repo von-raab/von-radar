@@ -17,7 +17,7 @@
 //   Hasta que la sesión es aal2 no se carga nada. Y el cierre por inactividad (src/inactividad.js): una sesión sin
 //   uso por más de las horas de config_equipo se cierra con "Cerramos tu sesión por inactividad".
 //
-// - S82: la casilla "Mantener mi sesión iniciada en este equipo" (#accMantener, marcada por defecto; el aparato la
+// - S82: la casilla "Mantener mi sesión iniciada en este aparato" (#accMantener, marcada por defecto; el aparato la
 //   recuerda). Marcada, la sesión queda guardada en el navegador, no se cierra por inactividad y dura los días de
 //   config_equipo.sesion_dias (30) desde que se entró: después se cierra con "Pasaron 30 días: vuelve a entrar.".
 //   Sin marcar, vive solo en la pestaña (lo decide datos/cliente.js), se cierra por inactividad y no deja copia

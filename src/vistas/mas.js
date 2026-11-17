@@ -399,7 +399,7 @@ const pintarUso = async () => {
       : '<p class="nota">Sin navegación registrada en este período.</p>'}
     ${r.ultima ? `<p class="nota" style="margin:12px 0 0">Último movimiento: ${esc(new Date(r.ultima).toLocaleString('es-CL'))}.</p>` : ''}
     ${adm.length ? `<div class="aud-admin" id="audAdmin"><h4>Acciones de admin</h4>
-      <p class="nota">Lo que hizo en Ajustes → Usuarios: crear, cambiar claves o roles, eliminar y quitar códigos.</p>
+      <p class="nota">Lo que hizo en Ajustes → Usuarios: crear, cambiar contraseñas o roles, eliminar y quitar códigos.</p>
       <ul>${adm.slice(0, 100).map(a => `<li data-tipo="${esc(a.tipo)}"><span>${esc(a.texto)}</span>
         <time datetime="${esc(a.creado)}">${esc(new Date(a.creado).toLocaleString('es-CL'))}</time></li>`).join('')}</ul></div>` : ''}`;
   $('audCifras').dataset.quien = quien;

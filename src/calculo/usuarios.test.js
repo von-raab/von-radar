@@ -7,8 +7,8 @@ describe('validarAlta (S80: la clave solo si se define a mano)', () => {
     expect(validarAlta({ usuario: 'prueba.nueva', clave: '', rol: 'equipo', conClave: false })).toBeNull();
     expect(validarAlta({ usuario: '', clave: '', rol: 'equipo', conClave: false })?.campo).toBe('usuario');
   });
-  test('"Sin correo: definir una clave ahora" la exige, con la regla de siempre', () => {
-    expect(validarAlta({ usuario: 'prueba.nueva', clave: '', rol: 'equipo', conClave: true })).toEqual({ campo: 'clave', mensaje: 'Escribe la clave.' });
+  test('"Sin correo: definir una contraseña ahora" la exige, con la regla de siempre', () => {
+    expect(validarAlta({ usuario: 'prueba.nueva', clave: '', rol: 'equipo', conClave: true })).toEqual({ campo: 'clave', mensaje: 'Escribe la contraseña.' });
     expect(validarAlta({ usuario: 'prueba.nueva', clave: 'abc12', rol: 'equipo', conClave: true })?.campo).toBe('clave');
     expect(validarAlta({ usuario: 'prueba.nueva', clave: 'abc123', rol: 'equipo', conClave: true })).toBeNull();
   });
@@ -21,7 +21,7 @@ describe('validarAlta', () => {
   test('dice qué campo falla primero, en el orden del formulario', () => {
     expect(validarAlta({ usuario: '', clave: '', rol: 'equipo', conClave: true })).toEqual({ campo: 'usuario', mensaje: 'Escribe el usuario.' });
     expect(validarAlta({ usuario: 'ana', clave: 'abc', rol: 'equipo', conClave: true }))
-      .toEqual({ campo: 'clave', mensaje: `La clave tiene que tener al menos ${CLAVE_MINIMA} caracteres.` });
+      .toEqual({ campo: 'clave', mensaje: `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.` });
     expect(validarAlta({ usuario: 'ana', clave: 'abcdef', rol: 'x', conClave: true })?.campo).toBe('rol');
   });
 });

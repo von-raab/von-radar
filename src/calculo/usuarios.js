@@ -8,8 +8,8 @@ export { CLAVE_MINIMA, DOMINIO, ROLES, emailDeUsuario, usuarioDeEmail, validarUs
 
 /**
  * El primer problema del alta, en el orden del formulario, o null si se puede crear. S80: lo normal es crear por
- * correo (la persona crea su contraseña con el enlace); la clave solo se valida con "Sin correo: definir una clave
- * ahora" (`conClave`).
+ * correo (la persona crea su contraseña con el enlace); la contraseña solo se valida con "Sin correo: definir una
+ * contraseña ahora" (`conClave`).
  * @param {{usuario: string, clave: string, rol: string, conClave: boolean}} alta
  * @returns {{campo: 'usuario' | 'clave' | 'rol', mensaje: string} | null}
  */

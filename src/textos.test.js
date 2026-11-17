@@ -78,6 +78,40 @@ describe('ningún texto viejo o de prototipo', () => {
   });
 });
 
+// 2026-11-17: una palabra por concepto en el acceso y las cuentas, en todo lo que ve la persona (B, las páginas de
+// acceso, los mensajes de la función admin-usuarios que muestra Usuarios) y en el manual:
+//   - la que se escribe para entrar es la "contraseña", nunca la "clave" (quedan "palabras clave" y la "clave de
+//     configuración" de la app de códigos, que es otra cosa);
+//   - el aparato donde queda la sesión es el "aparato": "este equipo" se confundía con el rol y el grupo de trabajo;
+//   - el error del login habla del usuario (el campo es "Usuario o correo"), no solo del correo.
+const ARCHIVOS_CUENTAS = [...ARCHIVOS, 'src/salida.js', 'src/inactividad.js', ...deCarpeta('src/calculo'),
+  'supabase/functions/admin-usuarios/reglas.js', 'supabase/functions/admin-usuarios/manejador.js'];
+const MEZCLADAS = [
+  /\b(la|las|una|tu|su|sus|mi|otra|esa|nueva|propia|ninguna) claves?\b(?! de configuraci)/i,
+  /\bclaves? (nueva|actual|temporal)\b/i,
+  /\b(cambiar|guardar|definir|crear|escribe|cambiarle|c[aá]mbiale|ponle|p[aá]sale) (la |una |tu |su |mi |otra )?claves?\b/i,
+  /\b(usuario|correo) o (la )?clave\b/i,
+  /(^|[\s«"“(*])Claves?(?=[\s»"”.,:)*]|$)/,
+  /\b(este|ese) equipo\b/i,
+  /el correo o la contrase[ñn]a/i,
+];
+describe('una palabra por concepto en el acceso y las cuentas', () => {
+  test.each(ARCHIVOS_CUENTAS)('%s', ruta => {
+    const t = textoDe(ruta);
+    expect(MEZCLADAS.filter(r => r.test(t)).map(r => `${r} → «${t.match(r)?.[0]}»`)).toEqual([]);
+  });
+  test('el manual también', () => {
+    const t = readFileSync(join(raiz, 'docs/manual-del-radar.md'), 'utf8').replace(/\*\*/g, '').replace(/\s+/g, ' ');
+    expect(MEZCLADAS.filter(r => r.test(t)).map(r => `${r} → «${t.match(r)?.[0]}»`)).toEqual([]);
+  });
+  test('quedan las palabras de siempre: contraseña, usuario y aparato', () => {
+    const html = textoDe('index.html');
+    expect(html).toContain('Usuario o correo');
+    expect(html).toContain('Mantener mi sesión iniciada en este aparato');
+    expect(html).toContain('Cambiar mi contraseña');
+  });
+});
+
 describe('la pantalla de configuración faltante', () => {
   test('no muestra nombres de variables: dice qué hacer', () => {
     const html = readFileSync(join(raiz, 'index.html'), 'utf8');

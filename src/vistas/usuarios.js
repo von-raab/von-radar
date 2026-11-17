@@ -1,5 +1,5 @@
 // S59: la sección "Usuarios" de Ajustes, solo en B y solo para un admin. Crear un usuario (S80: usuario, nombre y
-// rol; la persona recibe un correo y crea su contraseña. "Sin correo: definir una clave ahora" es la alternativa por
+// rol; la persona recibe un correo y crea su contraseña. "Sin correo: definir una contraseña ahora" es la alternativa por
 // si el correo falla), y en la lista: enviarle el enlace para crear contraseña (sirve de "olvidé mi clave"), cambiarle la clave, cambiarle el rol o eliminarlo (con confirmación en la
 // misma fila). Todo pasa por la Edge Function admin-usuarios (datos/usuarios.js), que es la barrera real: esconder
 // la sección a quien no es admin es solo comodidad. pintarCfg() (mas.js) la llama cada vez que se abre Ajustes y al
@@ -31,7 +31,8 @@ const verClave = (btn) => {
 
 const CREAR_CORREO = 'Crear y enviar correo', CREAR_CLAVE = 'Crear usuario';
 
-// S80: "Sin correo: definir una clave ahora" muestra el campo de la clave y cambia lo que hace el botón.
+// S80: "Sin correo: definir una contraseña ahora" muestra el campo de la contraseña y cambia lo que hace el botón.
+// 2026-11-17: en todo lo que se ve dice "contraseña", como el resto del Radar (antes decía "clave" acá).
 const sinCorreo = () => /** @type {HTMLInputElement} */ ($('usrSinCorreo')).checked;
 const alCambiarModo = () => {
   const manual = sinCorreo();
@@ -44,8 +45,8 @@ const formulario = () => `
   <div class="chead"><h4 id="usrTit">Usuarios</h4></div>
   <p class="de">Quién puede entrar al Radar y con qué rol. Al crear un usuario le llega un correo a su casilla
     @${DOMINIO} con un enlace para crear su contraseña (dura 24 horas). Si la olvida o el enlace venció, «Enviar
-    enlace» le manda otro. Sin correo, puedes definirle una clave tú (${CLAVE_MINIMA} caracteres o más) y pasársela por
-    un canal privado. Cambiarle la clave a alguien cierra sus sesiones abiertas. Si perdió el teléfono con su código de
+    enlace» le manda otro. Sin correo, puedes definirle una contraseña tú (${CLAVE_MINIMA} caracteres o más) y pasársela
+    por un canal privado. Cambiarle la contraseña a alguien cierra sus sesiones abiertas. Si perdió el teléfono con su código de
     verificación, «Quitar código» se lo quita: al volver a entrar lo activa de nuevo.</p>
   <form id="usrForm" class="usr-alta" novalidate aria-labelledby="usrTit">
     <label class="usr-campo"><span>Usuario</span>
@@ -57,8 +58,8 @@ const formulario = () => `
       <select id="usrRol"><option value="equipo">Equipo</option><option value="admin">Admin</option></select></label>
     <button class="pbtn" id="usrCrear" type="submit">${CREAR_CORREO}</button>
     <div class="usr-sin-correo">
-      <label class="usr-check"><input id="usrSinCorreo" type="checkbox" aria-controls="usrClaveCaja"> Sin correo: definir una clave ahora</label>
-      <label class="usr-campo" id="usrClaveCaja" hidden><span>Clave</span>
+      <label class="usr-check"><input id="usrSinCorreo" type="checkbox" aria-controls="usrClaveCaja"> Sin correo: definir una contraseña ahora</label>
+      <label class="usr-campo" id="usrClaveCaja" hidden><span>Contraseña</span>
         <span class="usr-clave"><input id="usrClave" type="password" autocomplete="new-password" minlength="${CLAVE_MINIMA}"
           aria-describedby="usrMsg"><button type="button" class="usr-ver" data-usr-ver aria-controls="usrClave"
           aria-pressed="false">Mostrar</button></span></label>
@@ -87,8 +88,8 @@ const fila = (u, ahora) => {
         aria-label="Enviar enlace para crear contraseña a ${e}"${u.con_cuenta ? ocup : ' disabled'}
         title="${u.con_cuenta ? 'Le manda un correo con un enlace para crear una contraseña nueva. Dura 24 horas.' : 'Todavía no tiene cuenta.'}">Enviar enlace</button>
       <button type="button" class="pbtn chico sec" data-usr="clave" data-email="${esc(u.email)}"${ocup}
-        ${u.yo ? ' disabled title="Tu propia clave se cambia en «Cambiar mi contraseña», en el menú Más."'
-          : u.con_cuenta ? '' : ' disabled title="Todavía no tiene cuenta."'}>Cambiar clave</button>
+        ${u.yo ? ' disabled title="Tu propia contraseña se cambia en «Cambiar mi contraseña», en el menú Más."'
+          : u.con_cuenta ? '' : ' disabled title="Todavía no tiene cuenta."'}>Cambiar contraseña</button>
       <button type="button" class="pbtn chico sec" data-usr="rol" data-rol="${otroRol}" data-email="${esc(u.email)}"
         ${u.yo ? ' disabled' : ocup}${tituloYo}>${otroRol === 'admin' ? 'Hacer admin' : 'Pasar a equipo'}</button>
       <button type="button" class="pbtn chico sec" data-usr="eliminar" data-email="${esc(u.email)}"
@@ -97,10 +98,10 @@ const fila = (u, ahora) => {
   }
   const editor = U.editando === u.email ? `<tr class="usr-editor"><td colspan="4">
       <form class="usr-nueva" data-usr-form="clave" data-email="${esc(u.email)}" novalidate>
-        <label class="usr-campo"><span>Clave nueva para ${e}</span>
+        <label class="usr-campo"><span>Contraseña nueva para ${e}</span>
           <span class="usr-clave"><input id="usrNueva" type="password" autocomplete="new-password" minlength="${CLAVE_MINIMA}"><button
             type="button" class="usr-ver" data-usr-ver aria-controls="usrNueva" aria-pressed="false">Mostrar</button></span></label>
-        <button class="pbtn chico" type="submit"${ocup}>Guardar clave</button>
+        <button class="pbtn chico" type="submit"${ocup}>Guardar contraseña</button>
         <button class="pbtn chico sec" type="button" data-usr="cancelar"${ocup}>Cancelar</button>
       </form></td></tr>` : '';
   return `<tr data-usuario="${e}">
@@ -163,7 +164,7 @@ const crear = async (ev) => {
   try {
     const u = await crearUsuario(alta);
     $('usrUsuario').value = ''; $('usrClave').value = ''; $('usrNombre').value = '';
-    mensaje(conClave ? `Listo: ${u?.usuario || alta.usuario} ya puede entrar con su usuario y la clave que escribiste.`
+    mensaje(conClave ? `Listo: ${u?.usuario || alta.usuario} ya puede entrar con su usuario y la contraseña que escribiste.`
       : `Listo: a ${u?.email || alta.usuario} le llega un correo para crear su contraseña. El enlace dura 24 horas.`, 'ok');
     avisar(`Usuario ${u?.usuario || alta.usuario} creado`);
     /** @type {HTMLInputElement} */ ($('usrSinCorreo')).checked = false; alCambiarModo();
@@ -172,10 +173,10 @@ const crear = async (ev) => {
   } catch (err) {
     mensaje(err.message);
     if (String(err.codigo || '').startsWith('correo_')) {
-      // S80: el correo no salió (no se creó nada): queda abierta la alternativa de la clave a mano.
+      // S80: el correo no salió (no se creó nada): queda abierta la alternativa de la contraseña a mano.
       /** @type {HTMLInputElement} */ ($('usrSinCorreo')).checked = true; alCambiarModo(); $('usrClave').focus();
     } else if (/ese usuario|el usuario/i.test(err.message)) marcarCampo('usuario');
-    else if (/clave/i.test(err.message) && conClave) marcarCampo('clave');
+    else if (/contraseña/i.test(err.message) && conClave) marcarCampo('clave');
   } finally {
     btn.disabled = false; btn.textContent = sinCorreo() ? CREAR_CLAVE : CREAR_CORREO;
   }
@@ -237,7 +238,7 @@ const alEnviar = (ev) => {
   const problema = validarClave(clave);
   if (problema) { $('usrNueva').setAttribute('aria-invalid', 'true'); $('usrNueva').focus(); return mensaje(problema); }
   mensaje('');
-  sobre(f.dataset.email || '', u => cambiarClaveDe(u.usuario, clave), u => `Clave de ${u.usuario} cambiada`);
+  sobre(f.dataset.email || '', u => cambiarClaveDe(u.usuario, clave), u => `Contraseña de ${u.usuario} cambiada`);
 };
 
 const alTeclear = (ev) => {

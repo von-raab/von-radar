@@ -35,8 +35,8 @@ const yaExiste = (error) => ['email_exists', 'user_already_exists'].includes(Str
 const errorDeAuth = (error) => {
   const codigo = String(error?.code || '');
   if (yaExiste(error)) return new ErrorPedido(409, 'Ese usuario ya existe.');
-  if (codigo === 'weak_password') return new ErrorPedido(400, 'La clave es muy corta: tiene que tener al menos 6 caracteres.');
-  if (codigo === 'same_password') return new ErrorPedido(400, 'La clave nueva es igual a la que tenía.');
+  if (codigo === 'weak_password') return new ErrorPedido(400, 'La contraseña es muy corta: tiene que tener al menos 6 caracteres.');
+  if (codigo === 'same_password') return new ErrorPedido(400, 'La contraseña nueva es igual a la que tenía.');
   return new ErrorPedido(500, 'Auth no aceptó el cambio. Vuelve a intentar en un momento.');
 };
 
@@ -117,7 +117,7 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
       if (m.rol === 'admin' && (await repo.contarAdmins()) <= 1) falla(400, SIN_ADMIN);
     };
     // S64: la base también lo exige (trigger de miembros, SQLSTATE VR001; cubre dos admins que se bajan a la vez).
-    const SIN_CERRAR = 'La clave se cambió, pero no se pudieron cerrar sus sesiones abiertas. Ponle otra clave en un momento para cerrarlas.';
+    const SIN_CERRAR = 'La contraseña se cambió, pero no se pudieron cerrar sus sesiones abiertas. Ponle otra contraseña en un momento para cerrarlas.';
     const sinError = (r, mensaje) => {
       if (r?.error?.code === 'VR001') falla(400, SIN_ADMIN);
       if (r?.error) falla(500, mensaje);
@@ -132,7 +132,7 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
     const bajoElTope = async (nombreUsuario) => {
       const desde = new Date(ahora().getTime() - 60 * 60 * 1000).toISOString();
       if ((await repo.contarEnlaces(nombreUsuario, desde)) >= ENLACES_POR_HORA)
-        falla(429, `Ya se enviaron ${ENLACES_POR_HORA} enlaces a ${nombreUsuario} en la última hora. Espera un rato o cámbiale la clave a mano.`, 'tope_de_enlaces');
+        falla(429, `Ya se enviaron ${ENLACES_POR_HORA} enlaces a ${nombreUsuario} en la última hora. Espera un rato o cámbiale la contraseña a mano.`, 'tope_de_enlaces');
     };
 
     switch (accion) {
@@ -155,7 +155,7 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
         if (porCorreo) {
           const nombreUsuario = usuarioDeEmail(email);
           await bajoElTope(nombreUsuario);
-          const SIGUE = 'No se creó el usuario: vuelve a intentar o define una clave ahora.';
+          const SIGUE = 'No se creó el usuario: vuelve a intentar o define una contraseña ahora.';
           const NO_GUARDADO = 'No se pudo guardar el usuario. Vuelve a intentar.';
           // Como estaba antes de este pedido: sin fila, o con la fila sin cuenta que ya tenía.
           const restaurar = () => (previo
@@ -220,7 +220,7 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
         if (problema) falla(400, problema);
         if (!m.user_id) falla(404, 'Ese usuario todavía no tiene cuenta.');
         // S65: cerrar todas las sesiones también cerraría la que está usando quien llama.
-        if (m.user_id === usuario.id) falla(400, 'Tu propia clave se cambia en «Cambiar mi contraseña», en el menú Más.');
+        if (m.user_id === usuario.id) falla(400, 'Tu propia contraseña se cambia en «Cambiar mi contraseña», en el menú Más.');
         const r = await repo.cambiarClave(m.user_id, cuerpo.clave);
         if (r?.error) throw errorDeAuth(r.error);
         // S65 · H-seg 1: con la clave nueva, nadie sigue adentro con la vieja (se borran sus sesiones y refresh tokens).
@@ -265,7 +265,7 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
         const e = (await repo.cuentaConfirmada(m.user_id))
           ? await repo.enviarRecuperacion(m.email).catch(() => ({ error: {} }))
           : await repo.invitar(m.email).catch(() => ({ error: {} }));
-        if (e?.error) throw errorDeCorreo(e.error, 'Su contraseña sigue igual: vuelve a intentar o cámbiale la clave a mano.');
+        if (e?.error) throw errorDeCorreo(e.error, 'Su contraseña sigue igual: vuelve a intentar o cámbiasela a mano.');
         return responder(200, { ok: true, correo: 'enviado' });
       }
       case 'quitar_factor': {
@@ -278,7 +278,7 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
         const r = await repo.quitarFactores(m.user_id);
         if (r?.error) falla(500, 'No se pudo quitar el código. Vuelve a intentar en un momento.');
         sinError(await repo.cerrarSesiones(m.user_id),
-          'El código se quitó, pero no se pudieron cerrar sus sesiones abiertas. Cámbiale la clave en un momento para cerrarlas.');
+          'El código se quitó, pero no se pudieron cerrar sus sesiones abiertas. Cámbiale la contraseña en un momento para cerrarlas.');
         await registrar({ usuario: usuarioDeEmail(m.email) });
         return responder(200, { ok: true, quitados: r?.n ?? 0 });
       }

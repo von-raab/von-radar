@@ -30,7 +30,7 @@ for (const diseno of ['a', 'b']) {
     await page.addInitScript((d) => localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0'), diseno);
     await page.goto('/');
     await expect(page.locator('#accEntrar')).toBeVisible();
-    const casilla = page.getByRole('checkbox', { name: 'Mantener mi sesión iniciada en este equipo' });
+    const casilla = page.getByRole('checkbox', { name: 'Mantener mi sesión iniciada en este aparato' });
     await expect(casilla).toBeVisible();
     await expect(casilla).toBeChecked();
     await expect(casilla).toHaveAccessibleDescription('Desmárcala en un computador compartido.');
@@ -39,7 +39,7 @@ for (const diseno of ['a', 'b']) {
     await casilla.focus();
     await page.keyboard.press('Space');
     await expect(casilla).not.toBeChecked();
-    await page.getByText('Mantener mi sesión iniciada en este equipo').click();
+    await page.getByText('Mantener mi sesión iniciada en este aparato').click();
     await expect(casilla).toBeChecked();
     // sin entrar, nada queda anotado en el aparato
     expect(await guardado(page, 'radar_mantener_sesion')).toBeNull();

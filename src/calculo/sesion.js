@@ -1,5 +1,6 @@
-// S82: "Mantener mi sesión iniciada en este equipo". Lo puro: la preferencia del aparato (marcada por defecto), los
-// días que dura una sesión mantenida (config_equipo.sesion_dias, entre 1 y 90), cuándo venció y el almacenamiento
+// S82: "Mantener mi sesión iniciada en este aparato" (hasta el 2026-11-17, "en este equipo"). Lo puro: la
+// preferencia del aparato (marcada por defecto), los días que dura una sesión mantenida (config_equipo.sesion_dias,
+// entre 1 y 90), cuándo venció y el almacenamiento
 // de la sesión que usa supabase-js. El reloj, lo guardado y los almacenamientos del navegador llegan por parámetro
 // (datos/cliente.js es quien toca los del navegador).
 //

@@ -53,8 +53,8 @@ describe('validarClave: solo el largo (decisión del equipo)', () => {
     expect(validarClave('a'.repeat(73))).toMatch(/hasta 72/);
   });
   test('vacía o sin clave pide escribirla', () => {
-    expect(validarClave('')).toMatch(/Escribe la clave/);
-    expect(validarClave(undefined)).toMatch(/Escribe la clave/);
+    expect(validarClave('')).toMatch(/Escribe la contraseña/);
+    expect(validarClave(undefined)).toMatch(/Escribe la contraseña/);
   });
 });
 

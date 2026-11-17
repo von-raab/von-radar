@@ -52,19 +52,19 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   await expect(yo.getByRole('button', { name: 'Eliminar' })).toBeDisabled();
   await expect(yo.getByRole('button', { name: 'Pasar a equipo' })).toBeDisabled();
   // S65: ni cambiarse la clave acá (cerraría su sesión): para eso está "Cambiar mi contraseña"
-  await expect(yo.getByRole('button', { name: 'Cambiar clave' })).toBeDisabled();
+  await expect(yo.getByRole('button', { name: 'Cambiar contraseña' })).toBeDisabled();
 
-  // S80: lo normal es crear por correo; acá se prueba la alternativa "Sin correo: definir una clave ahora"
+  // S80: lo normal es crear por correo; acá se prueba la alternativa "Sin correo: definir una contraseña ahora"
   await expect(page.locator('#usrClave')).toBeHidden();
   await expect(page.locator('#usrCrear')).toHaveText('Crear y enviar correo');
-  await page.getByLabel('Sin correo: definir una clave ahora').check();
+  await page.getByLabel('Sin correo: definir una contraseña ahora').check();
   await expect(page.locator('#usrClave')).toBeVisible();
   await expect(page.locator('#usrCrear')).toHaveText('Crear usuario');
   // la validación de la pantalla: 5 caracteres no alcanzan, y no se llama a la función
   await page.fill('#usrUsuario', USUARIO);
   await page.fill('#usrClave', 'abc12');
   await page.click('#usrCrear');
-  await expect(page.locator('#usrMsg')).toHaveText('La clave tiene que tener al menos 6 caracteres.');
+  await expect(page.locator('#usrMsg')).toHaveText('La contraseña tiene que tener al menos 6 caracteres.');
   await expect(page.locator('#usrClave')).toHaveAttribute('aria-invalid', 'true');
 
   // "Mostrar" deja ver la clave mientras se escribe
@@ -85,7 +85,7 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   expect(await puedeEntrar(EMAIL, 'abc123')).toBe(true);
   // S80: después de crear, el formulario vuelve a lo normal (por correo)
   await expect(page.locator('#usrClave')).toBeHidden();
-  await page.getByLabel('Sin correo: definir una clave ahora').check();
+  await page.getByLabel('Sin correo: definir una contraseña ahora').check();
 
   // crear el mismo otra vez: la función dice que ya existe
   await page.fill('#usrUsuario', USUARIO);
@@ -93,17 +93,17 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   await page.click('#usrCrear');
   await expect(page.locator('#usrMsg')).toHaveText('Ese usuario ya existe.');
   await page.fill('#usrUsuario', '');
-  await page.getByLabel('Sin correo: definir una clave ahora').uncheck();
+  await page.getByLabel('Sin correo: definir una contraseña ahora').uncheck();
   await expect(page.locator('#usrClave')).toBeHidden();
 
   // cambiar la clave, en la misma fila
-  await fila.getByRole('button', { name: 'Cambiar clave' }).click();
+  await fila.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await expect(page.locator('#usrNueva')).toBeFocused();
   await page.fill('#usrNueva', 'nueva6');
   await page.locator('tr.usr-editor [data-usr-ver]').click();
   await expect(page.locator('#usrNueva')).toHaveAttribute('type', 'text');
-  await page.locator('tr.usr-editor').getByRole('button', { name: 'Guardar clave' }).click();
-  await expect(page.locator('#avisos')).toContainText(`Clave de ${USUARIO} cambiada`);
+  await page.locator('tr.usr-editor').getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page.locator('#avisos')).toContainText(`Contraseña de ${USUARIO} cambiada`);
   await expect(page.locator('tr.usr-editor')).toHaveCount(0);
   expect(await puedeEntrar(EMAIL, 'abc123')).toBe(false);
 

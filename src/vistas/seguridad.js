@@ -41,7 +41,7 @@ const contenido = () => `
       <span class="seg-horas"><input id="cfgSesionDias" type="text" inputmode="numeric" maxlength="2" aria-describedby="segDiasDe segDiasMsg"><span>días</span></span></label>
     <button class="pbtn chico" id="segDiasGuardar" type="submit">Guardar</button>
   </form>
-  <p class="de" id="segDiasDe">Quien entra con «Mantener mi sesión iniciada en este equipo» marcada no vuelve a
+  <p class="de" id="segDiasDe">Quien entra con «Mantener mi sesión iniciada en este aparato» marcada no vuelve a
     escribir su contraseña en ese computador o teléfono hasta que pasen estos días. Entre ${DIAS_MIN} y ${DIAS_MAX} días.</p>
   <p class="usr-msg" id="segDiasMsg" role="status" aria-live="polite" hidden></p>`;
 

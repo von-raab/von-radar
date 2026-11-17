@@ -4,7 +4,7 @@
 // src/calculo/personas.test.js (rangoDeTramos), filtros.test.js (categoriaComoRango), listas.test.js (estadoCompartir)
 // y src/textos.test.js. Fixture y seed sintéticos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
 const enB = page => page.addInitScript(() => {
@@ -157,5 +157,39 @@ test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px el log
   });
   expect(caben).toEqual({ entera: true, sinPisar: true });
   await expect(page.locator('header .marca')).toHaveText(/Radar\s*Von-Raab/);
+  expect(errores).toEqual([]);
+});
+
+test('Acceso (B): una palabra por concepto: usuario, contraseña y aparato', async ({ page }) => {
+  const errores = [];
+  await bloquearRedExterna(page, errores);
+  page.on('pageerror', e => errores.push(String(e)));
+  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+  await page.goto('/');
+  const form = page.locator('#accEntrar');
+  await expect(form).toBeVisible();
+  await expect(form.locator('p').first()).toHaveText('Entra con tu usuario (o tu correo) y tu contraseña.');
+  await expect(page.getByLabel('Usuario o correo')).toBeVisible();
+  await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Mantener mi sesión iniciada en este aparato' })).toBeChecked();
+  // un usuario que no existe: el error habla del usuario, como el campo
+  await page.fill('#accEmail', 'nadie.inventado');
+  await page.fill('#accClave', 'no-es-esta-1');
+  await page.click('#accEntrarBtn');
+  await expect(page.locator('#accEntrarMsg')).toHaveText('El usuario o la contraseña no coinciden.');
+  await expect(form).not.toContainText(/\bclave\b|este equipo/i);
+  expect(errores).toEqual([]);
+});
+
+test('Usuarios (B, admin): "contraseña" en los botones y la ayuda, nunca "clave"', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
+  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  const sec = page.locator('#cfgUsuarios');
+  await expect(sec.locator('tr[data-usuario="ficticio.admin"]')).toBeVisible();
+  await expect(sec.locator('tr[data-usuario="ficticio.admin"]').getByRole('button', { name: 'Cambiar contraseña' })).toBeDisabled();
+  await page.getByLabel('Sin correo: definir una contraseña ahora').check();
+  await expect(page.locator('#usrClaveCaja')).toContainText('Contraseña');
+  expect(await sec.innerText()).not.toMatch(/\bclaves?\b/i);
   expect(errores).toEqual([]);
 });

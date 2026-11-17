@@ -88,7 +88,7 @@ describe('accionesAdmin (S76)', () => {
       { tipo: 'admin_eliminar', texto: 'Eliminó a ana.prueba', creado: '2026-11-10T10:05:00Z' },
       { tipo: 'admin_quitar_factor', texto: 'Quitó el código de verificación de ana.prueba', creado: '2026-11-10T10:04:00Z' },
       { tipo: 'admin_cambiar_rol', texto: 'Cambió el rol de ana.prueba a admin', creado: '2026-11-10T10:03:00Z' },
-      { tipo: 'admin_cambiar_clave', texto: 'Cambió la clave de ana.prueba', creado: '2026-11-10T10:02:00Z' },
+      { tipo: 'admin_cambiar_clave', texto: 'Cambió la contraseña de ana.prueba', creado: '2026-11-10T10:02:00Z' },
       { tipo: 'admin_crear', texto: 'Creó a ana.prueba (equipo)', creado: '2026-11-10T10:01:00Z' },
     ]);
   });

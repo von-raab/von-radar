@@ -33,7 +33,7 @@ const mensajeDe = (error, contexto) => {
   // S71: Auth rechazó el token de Turnstile (vencido, ya usado o falso). También es un 400: va antes.
   if (codigo === 'captcha_failed') return 'No pudimos completar la verificación. Márcala otra vez y vuelve a entrar.';
   if (codigo === 'invalid_credentials' || (contexto === 'entrar' && estado === 400))
-    return 'El correo o la contraseña no coinciden.';
+    return 'El usuario o la contraseña no coinciden.';   // el campo dice "Usuario o correo" (2026-11-17)
   if (codigo === 'email_not_confirmed') return 'Todavía no creaste tu contraseña. Abre el enlace del correo de bienvenida, o pídele a un admin que te lo reenvíe.';
   if (codigo === 'weak_password') return `Esa contraseña no cumple la política: ${CLAVE_MINIMA} caracteres o más.`;
   if (codigo === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
