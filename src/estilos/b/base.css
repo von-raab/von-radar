@@ -187,6 +187,10 @@
 :root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="efic"][hidden]{display:block!important}
 :root[data-diseno="b"] .menuw{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
   box-shadow:var(--b-flota);padding:6px}
+/* 2026-11-17: cerrado, además de inert (ui/menu.js), se oculta cuando termina de salir: así no queda en el orden de Tab
+   ni lo lee un lector de pantalla. Al abrir se ve al tiro (como #propw y la ficha). */
+:root[data-diseno="b"] .menuw:not(.on){visibility:hidden;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1),
+  visibility 0s linear .22s}
 :root[data-diseno="b"] .mgrupo .eyebrow{margin:6px 8px 4px;font-size:12px}
 :root[data-diseno="b"] .mit{border-radius:var(--b-r-control);padding:8px 10px}
 :root[data-diseno="b"] .mit:hover{background:var(--b-raised);transform:none}

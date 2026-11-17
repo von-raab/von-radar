@@ -17,6 +17,7 @@ import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { montarAyuda } from './ui/ayuda.js';
+import { crearMenu } from './ui/menu.js';
 import { montarCapas } from './ui/capa.js';
 import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
 import { buscarPaleta } from './calculo/paleta.js';
@@ -337,9 +338,11 @@ $('navRep').onclick   = navSfx(() => irA('rep'));
 $('navEst').onclick   = navSfx(() => irA('est'));
 $('navScout').onclick = navSfx(() => irA('scout'));
 $('navAud').onclick   = navSfx(() => irA('aud'));
-// el menú "Más" agrupa lo secundario y las preferencias
-const cerrarMas = () => { $('menuMas').classList.remove('on');
-  $('navMas').setAttribute('aria-expanded','false'); };
+// el menú "Más" agrupa lo secundario y las preferencias. Desde el 2026-11-17, con el teclado (ui/menu.js): cerrado es
+// inert, al abrirlo el foco entra, Escape lo cierra y el foco vuelve a #navMas o a #quien (al que lo abrió). Una entrada
+// que lo cierra con el foco adentro deja el foco en ese botón antes de abrir su diálogo: al cerrarlo, vuelve ahí.
+const MENU = crearMenu({ doc: document, menu: $('menuMas'), botones: [$('navMas'), $('quien')], junto: [$('navPrincipal')] });
+const cerrarMas = () => { if (MENU.abierto()) MENU.cerrar(); };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirExportar()); };
 // S65: "Cambiar mi contraseña" (en A y en B)
 montarMiClave();
@@ -348,15 +351,14 @@ $('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); }
 montarMiCuenta();
 $('bCuenta').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiCuenta(YO.email); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
-$('quien').onclick = e => { e.stopPropagation(); if (!$('menuMas').classList.contains('on')) $('navMas').click(); };
+$('quien').onclick = e => { e.stopPropagation(); if (!MENU.abierto()) { MENU.abrir($('quien')); sfx('nav'); } };
 $('navMas').onclick = e => { e.stopPropagation();
-  const on = !$('menuMas').classList.contains('on');
-  $('menuMas').classList.toggle('on', on);
-  $('navMas').setAttribute('aria-expanded', String(on));
-  sfx(on ? 'nav' : 'click'); };
+  MENU.alternar($('navMas'));
+  sfx(MENU.abierto() ? 'nav' : 'click'); };
 document.addEventListener('click', e => {
   if (!e.target.closest('#menuMas') && !e.target.closest('#navMas') && !e.target.closest('#quien')) cerrarMas(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMas(); });
+document.addEventListener('keydown', MENU.tecla);
+$('menuMas').addEventListener('focusout', MENU.salida);
 $('menuMas').addEventListener('click', e => {
   const b = e.target.closest('[data-ir]');
   if (!b) return;
