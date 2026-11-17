@@ -147,6 +147,6 @@ de los admins.
   a crear la fila tal como estaba. Con publicaciones en la campaña no se puede: el Radar ofrece "Cambiar a «No
   aceptó»". Las respuestas del formulario, los enlaces y las piezas no se tocan. Borrar en `campana_creadores` queda
   como el modelo de S81: admin todo; equipo, lo que creó o tiene a cargo.
-- Tests: Vitest (`seguimiento`, `reporte-final`, `clientes`, `avisos`, `datos/trabajo`, `datos/memoria`), pgTAP
-  `18_no_acepto_y_quitar` (y `09_formulario_creadores` ajustado) y E2E `pruebas/no-acepto-y-quitar.spec.mjs` (más
-  `s55` 55.2 ajustado), estos para la CI.
+- Tests: Vitest (`seguimiento`, `reporte-final`, `clientes`, `avisos`, `datos/trabajo`, `datos/memoria`) y pgTAP
+  `18_no_acepto_y_quitar` (y `09_formulario_creadores` ajustado), en verde con `bash scripts/base-local.sh todo`. Los
+  E2E `pruebas/no-acepto-y-quitar.spec.mjs` (y `s55` 55.2 ajustado) quedan para la CI.

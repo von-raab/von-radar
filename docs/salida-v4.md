@@ -318,8 +318,9 @@ y del de la 11.ª, `no_acepto_y_quitar` (2026-11-17, más abajo).
   (`20261105183001`; antes de esta va `formulario_todos_los_ids`, de la misma lista). La política de borrar que cambia
   la crea `responsables` en el mismo `db push` (hoy está la de antes, "miembros borran", que `responsables` saca por
   nombre). `quitar_creador` y `private.campanas_propias` no existen todavía (sin choque de nombres).
-- Ensayo: las 11 en orden sobre la imitación local, con el pgTAP `18_no_acepto_y_quitar` (ver la nota de esa migración
-  en `docs/PRD-v4-entrega.md` §7 si el ensayo quedó pendiente).
+- Ensayo (2026-11-17): las 11 en orden con `bash scripts/base-local.sh todo`: 36 archivos de pgTAP, 1245 aserciones,
+  0 fallan (2 skip de `pg_cron`), incluido el nuevo `18_no_acepto_y_quitar`. Sin la migración, ese archivo y una
+  aserción de `09_formulario_creadores` fallan (lo que confirma que miden el cambio).
 
 **Orden obligatorio:** (1) respaldo, paso 6; (2) `db push`, primero en seco (exactamente las 11) y después de verdad;
 (3) verificar; (4) `functions deploy admin-usuarios`, **nunca antes del `db push`**: si la función va primero, no
