@@ -230,3 +230,57 @@ export const resumirAvisos = textos => {
 
 /** Las columnas de un select de PostgREST simple ("id, nombre, …"). @param {string} select @returns {string[]} */
 export const columnasDeSelect = select => select.split(',').map(s => s.trim()).filter(Boolean);
+
+/**
+ * 2026-11-17: qué tablas de las que llegan en vivo muestra cada vista. Un cambio ajeno solo repinta la vista abierta
+ * si le toca: así Creadores (que no muestra participaciones ni propuestas) no rearma su grilla cada vez que alguien
+ * cambia el estado de un creador en una campaña. Lo que no se repinta queda al día igual: cada vista se pinta entera
+ * al abrirla. `campana_pasos` no está: sus tareas las vuelve a leer y pintar `cargarPasos` (vistas/alertas.js).
+ * Una vista nueva que muestre algo de estas tablas se suma acá; la que no está se repinta siempre.
+ * @type {Record<string, string[]>}
+ */
+export const TABLAS_DE_VISTA = {
+  home: ['campanas', 'propuestas', 'responsables'],   // KPIs, "Tus campañas", alertas y "Seguir donde quedaste"
+  busca: ['campanas'],                                 // la barra de "Agregar creadores" a una campaña (S68)
+  camps: ['campanas', 'campana_creadores'],            // la lista (con las cifras de sus creadores) y el calendario
+  camp: ['campanas', 'campana_creadores'],             // Crear campaña: keywords usadas y a quién invitar
+  campana: ['campanas', 'campana_creadores', 'responsables'],
+  clientes: ['campanas', 'campana_creadores'],
+  repfinal: ['campanas', 'campana_creadores'],
+  rep: ['campanas', 'campana_creadores'],
+  est: ['campanas', 'campana_creadores'],              // Rendimiento sale de la campaña base
+  cfg: ['campanas'],                                   // las fuentes cargadas
+  scout: ['propuestas', 'responsables'],
+  equipo: ['campanas', 'propuestas', 'responsables'],
+  aud: [], desp: [], audit: [], efic: [],
+};
+
+/**
+ * Si la vista muestra algo de esas tablas (una vista que no está en TABLAS_DE_VISTA, siempre).
+ * @param {string} vista @param {Iterable<string>} tablas
+ * @returns {boolean}
+ */
+export const vistaAfectada = (vista, tablas) => {
+  const suyas = TABLAS_DE_VISTA[vista];
+  if (!suyas) return true;
+  return [...tablas].some(t => suyas.includes(t));
+};
+
+/**
+ * Las personas (`persona_id`, como texto) a las que un lote de cambios les cambia el historial de campañas (`hist`):
+ * las de cada participación y, por una campaña, todas las que están en ella (su nombre, cliente y tipo van en el
+ * historial de cada una). Propuestas y responsables no tocan a nadie.
+ * @param {Cambio[]} cambios
+ * @param {{campana_id: any, persona_id: any}[]} [campanaCreadores] las filas en memoria, ya con los cambios
+ * @returns {Set<string>}
+ */
+export const personasDeCambios = (cambios, campanaCreadores = []) => {
+  const ids = new Set(), campanas = new Set();
+  cambios.forEach(c => {
+    const f = filaDe(c);
+    if (c.tabla === 'campana_creadores' && f.persona_id != null) ids.add(String(f.persona_id));
+    if (c.tabla === 'campanas' && f.id != null) campanas.add(String(f.id));
+  });
+  if (campanas.size) (campanaCreadores || []).forEach(f => { if (campanas.has(String(f.campana_id))) ids.add(String(f.persona_id)); });
+  return ids;
+};

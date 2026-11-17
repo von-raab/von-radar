@@ -7,7 +7,9 @@
 // - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve. Salvo que traiga algo que memoria no tiene
 //   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si es la propuesta
 //   abierta y esta pestaña no tiene esa versión, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
-// - Lo ajeno se junta un momento (varios cambios seguidos = un solo repintado y un solo aviso).
+// - Lo ajeno se junta un momento (varios cambios seguidos = un solo repintado y un solo aviso). Desde el 2026-11-17
+//   no rearma las 6.504 personas: se aplica solo lo que cambió (adaptarVivo: el historial de las personas tocadas,
+//   meta y el trabajo) y main.js repinta la vista abierta solo si muestra esas tablas (vistaAfectada).
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
 // - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
@@ -16,13 +18,13 @@ import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
 import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
 import { guardadosPendientes } from '../ui/guardado.js';
-import { adaptar } from '../datos/adaptador.js';
+import { adaptar, adaptarVivo } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
 import { armarCopia } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
-  autorDe, campanaDe, traeAlgoNuevo, mismasFilas, TABLAS_VIVO } from '../calculo/vivo.js';
+  autorDe, campanaDe, traeAlgoNuevo, mismasFilas, personasDeCambios, TABLAS_VIVO } from '../calculo/vivo.js';
 import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
@@ -92,22 +94,32 @@ const escribiendo = () => {
   const a = document.activeElement;
   return !!a && a !== document.body && !!a.matches?.('input, textarea, select, [contenteditable="true"]');
 };
-let repintarAlSalir = false;
+/** @typedef {{tablas: string[], ids: Set<string>}} Alcance lo que cambió: las tablas y las personas tocadas */
+/** Lo que queda por repintar al salir del campo: nada (null), todo ('todo') o lo de estas tablas y personas.
+ * @type {null | 'todo' | Alcance} */
+let alSalir = null;
+/** @param {null | 'todo' | Alcance} a @param {Alcance | null} b */
+const juntarAlcance = (a, b) => (a === 'todo' || !b ? 'todo' : !a ? b
+  : { tablas: [...new Set([...a.tablas, ...b.tablas])], ids: new Set([...a.ids, ...b.ids]) });
 const alSalirDelCampo = () => setTimeout(() => {
-  if (!repintarAlSalir || !escuchando) return;
+  if (!alSalir || !escuchando) return;
   if (escribiendo()) return;
-  repintarAlSalir = false;
-  rearmar(true);
+  const alcance = alSalir;
+  alSalir = null;
+  rearmar(true, alcance === 'todo' ? null : alcance);
 }, 0);
-const rearmar = async repintar => {
+// Sin `alcance`, se rearma todo desde las filas (la relectura de bug #17, "Actualizar", una asignación de S81); con
+// él, solo lo que cambió (adaptarVivo) y la vista se repinta solo si lo muestra (main.js, vistaAfectada).
+/** @param {boolean} repintar @param {Alcance | null} [alcance] */
+const rearmar = async (repintar, alcance = null) => {
   // S62: primero lo propio que se está guardando, que deja sus filas al día (datos/trabajo.js): si se rearmara antes,
   // lo recién editado volvería al valor viejo.
   await guardadosPendientes();
-  const filas = filasActuales();
+  const filas = /** @type {any} */ (filasActuales());
   if (!filas) return;
   const ahora = repintar && !escribiendo();
-  if (repintar && !ahora) repintarAlSalir = true;
-  await aplicar(adaptar(/** @type {any} */ (filas)), { repintar: ahora });
+  if (repintar && !ahora) alSalir = juntarAlcance(alSalir, alcance);
+  await aplicar(alcance ? adaptarVivo(filas, alcance) : adaptar(filas), { repintar: ahora });
 };
 
 // Bug #8: si esta pestaña ya tiene esa versión de la propuesta abierta, el cambio era el eco de su propio guardado
@@ -138,9 +150,13 @@ const procesarLote = async () => {
       if (i >= 0) l.splice(i, 1);
     }
   });
-  if (cambios.some(({ cambio }) => cambio.tabla !== 'campana_pasos')) {
+  const delTrabajo = cambios.map(x => x.cambio).filter(c => c.tabla !== 'campana_pasos');
+  if (delTrabajo.length) {
+    const alcance = { tablas: [...new Set(delTrabajo.map(c => c.tabla))],
+      ids: personasDeCambios(delTrabajo, filasActuales()?.campana_creadores) };
     // Si hay un campo de la campaña en foco, no se repinta (se perdería lo que se está eligiendo).
-    await rearmar(!pisadas.some(({ cambio }) => campanaDe(cambio) != null && String(campanaDe(cambio)) === String(ed.campana)));
+    await rearmar(!pisadas.some(({ cambio }) => campanaDe(cambio) != null && String(campanaDe(cambio)) === String(ed.campana)),
+      alcance);
     guardarCopiaPronto();
   }
   if (cambios.some(({ cambio }) => cambio.tabla === 'campana_pasos')) cargarPasos();
@@ -198,7 +214,8 @@ const alCambioResponsables = async cambio => {
     if (!escuchando) return;
     cargarPasos();
   }
-  await rearmar(true);
+  // A quien asignan o quitan se le releyeron las tablas (y las piezas): se rearma todo. Si no, cambió solo la lista.
+  await rearmar(true, meToca ? null : { tablas: ['responsables'], ids: new Set() });
   guardarCopiaPronto();
   if (!meToca || !recurso) return;
   const texto = textoAsignacion(efecto, recurso.tipo, antes || nombreRecurso(recurso));
@@ -279,7 +296,7 @@ const parar = () => {
   dejarDeEscuchar();
   lote = [];
   hayPisada = false;
-  repintarAlSalir = false;
+  alSalir = null;
   if (relojLote) { clearTimeout(relojLote); relojLote = null; }
   ocultarAviso();
   quitarAvisos('asignacion');

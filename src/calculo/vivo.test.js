@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TABLAS_VIVO, CLAVES_VIVO, normalizarCambio, autorDe, claveDe, esAjeno, aplicarCambio, campanaDe,
   propuestaDe, pisaEdicion, nombreDeMiembro, textoAviso, resumirAvisos, columnasDeSelect, quienCambio, fundirFilas,
-  traeAlgoNuevo, mismasFilas } from './vivo.js';
+  traeAlgoNuevo, mismasFilas, TABLAS_DE_VISTA, vistaAfectada, personasDeCambios } from './vivo.js';
 
 // Todo sintético: ids y nombres inventados, sin datos de creadores.
 const YO = 'u-yo', OTRO = 'u-otro';
@@ -263,5 +263,70 @@ describe('fundirFilas', () => {
   });
   it('sin lista, arma una', () => {
     expect(fundirFilas(undefined, [{ persona_id: 'p1' }], ['persona_id'])).toEqual([{ persona_id: 'p1' }]);
+  });
+});
+
+describe('vistaAfectada (2026-11-17: solo se repinta lo que muestra lo que cambió)', () => {
+  it('Creadores no muestra participaciones ni propuestas: un cambio ahí no la repinta', () => {
+    expect(vistaAfectada('busca', ['campana_creadores'])).toBe(false);
+    expect(vistaAfectada('busca', ['propuestas', 'responsables'])).toBe(false);
+  });
+  it('Creadores sí con una campaña: la barra de "Agregar creadores" a una campaña lleva su nombre', () => {
+    expect(vistaAfectada('busca', ['campanas'])).toBe(true);
+  });
+  it('la vista de una campaña muestra campañas, creadores y responsables', () => {
+    ['campanas', 'campana_creadores', 'responsables'].forEach(t => expect(vistaAfectada('campana', [t])).toBe(true));
+    expect(vistaAfectada('campana', ['propuestas'])).toBe(false);
+  });
+  it('el Home muestra campañas, propuestas ("Seguir donde quedaste") y responsables ("Tus campañas"), no participaciones', () => {
+    ['campanas', 'propuestas', 'responsables'].forEach(t => expect(vistaAfectada('home', [t])).toBe(true));
+    expect(vistaAfectada('home', ['campana_creadores'])).toBe(false);
+  });
+  it('Scouting muestra propuestas y responsables', () => {
+    expect(vistaAfectada('scout', ['propuestas'])).toBe(true);
+    expect(vistaAfectada('scout', ['responsables'])).toBe(true);
+    expect(vistaAfectada('scout', ['campana_creadores', 'campanas'])).toBe(false);
+  });
+  it('Audiencia, Despacho, Auditoría y Eficiencia no muestran nada de lo que llega en vivo', () => {
+    ['aud', 'desp', 'audit', 'efic'].forEach(v => expect(vistaAfectada(v, TABLAS_VIVO)).toBe(false));
+  });
+  it('una vista que no está en la lista se repinta siempre (mejor de más que de menos)', () => {
+    expect(vistaAfectada('una-vista-nueva', ['propuestas'])).toBe(true);
+  });
+  it('basta con que una de las tablas le toque', () => {
+    expect(vistaAfectada('busca', ['campana_creadores', 'campanas'])).toBe(true);
+    expect(vistaAfectada('busca', [])).toBe(false);
+  });
+  it('cada vista nombra solo tablas que se escuchan', () => {
+    Object.values(TABLAS_DE_VISTA).flat().forEach(t => expect(TABLAS_VIVO).toContain(t));
+  });
+});
+
+describe('personasDeCambios (2026-11-17: a quién le cambia el historial)', () => {
+  const cc = [{ campana_id: 'c1', persona_id: 'p1' }, { campana_id: 'c1', persona_id: 'p2' }, { campana_id: 'c2', persona_id: 'p3' }];
+  it('una participación toca a su creador, también al borrarse (el DELETE trae la clave)', () => {
+    const ids = personasDeCambios([
+      { tabla: 'campana_creadores', tipo: 'UPDATE', nueva: { campana_id: 'c2', persona_id: 'p3' }, vieja: null },
+      { tabla: 'campana_creadores', tipo: 'DELETE', nueva: null, vieja: { campana_id: 'c9', persona_id: 'p9' } },
+    ], cc);
+    expect([...ids].sort()).toEqual(['p3', 'p9']);
+  });
+  it('una campaña toca a todos sus creadores (el nombre y el cliente van en el historial de cada uno)', () => {
+    const ids = personasDeCambios([{ tabla: 'campanas', tipo: 'UPDATE', nueva: { id: 'c1', nombre: 'Otro' }, vieja: null }], cc);
+    expect([...ids].sort()).toEqual(['p1', 'p2']);
+  });
+  it('también al borrarla', () => {
+    const ids = personasDeCambios([{ tabla: 'campanas', tipo: 'DELETE', nueva: null, vieja: { id: 'c2' } }], cc);
+    expect([...ids]).toEqual(['p3']);
+  });
+  it('propuestas y responsables no tocan a ninguna persona', () => {
+    expect(personasDeCambios([
+      { tabla: 'propuestas', tipo: 'UPDATE', nueva: { id: 5, seleccion: ['p1'] }, vieja: null },
+      { tabla: 'responsables', tipo: 'INSERT', nueva: { id: 1, campana_id: 'c1', user_id: 'u' }, vieja: null },
+    ], cc).size).toBe(0);
+  });
+  it('los ids quedan como texto y sin filas no falla', () => {
+    expect([...personasDeCambios([{ tabla: 'campana_creadores', tipo: 'INSERT', nueva: { campana_id: 1, persona_id: 7 }, vieja: null }])])
+      .toEqual(['7']);
   });
 });

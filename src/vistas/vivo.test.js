@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  oyentes: null, aplicados: [], avisos: [], abierta: null, releer: async () => ({}), releidas: 0,
+  oyentes: null, aplicados: [], opciones: [], avisos: [], abierta: null, releer: async () => ({}), releidas: 0, doc: {},
 }));
 vi.mock('../datos/cliente.js', () => ({ supabase: null }));
 vi.mock('../ui/version.js', () => ({ esB: () => true }));
@@ -36,15 +36,16 @@ const esperar = () => new Promise(r => setTimeout(r, 400));   // más que lo que
 
 let V;
 beforeAll(async () => {
-  vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+  vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: (t, f) => { h.doc[t] = f; } });
   vi.stubGlobal('window', { addEventListener: () => {} });
   fijarFilas(filasBase());
   V = await import('./vivo.js');
-  V.montarVivo(async datos => { h.aplicados.push(datos); });
+  V.montarVivo(async (datos, o) => { h.aplicados.push(datos); h.opciones.push(o); });
 });
 beforeEach(() => {
   fijarFilas(filasBase());
-  h.aplicados.length = 0; h.avisos.length = 0; h.abierta = null; h.releidas = 0; h.releer = async () => ({});
+  h.aplicados.length = 0; h.opciones.length = 0; h.avisos.length = 0; h.abierta = null; h.releidas = 0;
+  h.releer = async () => ({});
 });
 
 describe('lo propio hecho en otra pestaña u otro aparato (bug #8)', () => {
@@ -147,5 +148,71 @@ describe('lo ajeno que cae durante la carga real o antes de la primera suscripci
     await h.oyentes.alVolver({ primera: true });
     fijarFilas(terminarCarga(carga, filasBase()));            // la carga había leído campanas antes
     expect(filasActuales().campanas[0].nombre).toBe('Nueva');
+  });
+});
+
+// 2026-11-17: un cambio ajeno ya no rearma las 6.504 personas: se aplica solo lo que cambió (adaptarVivo) y main.js
+// repinta la vista abierta solo si muestra esas tablas.
+describe('lo que se rearma con un cambio en vivo', () => {
+  const cc = (estado, o = {}) => ({ campana_id: 'c1', persona_id: 'p1', piezas: 1, activado: false, publico: false,
+    extra: { estado }, ...o });
+  it('el estado de un creador en una campaña trae solo el historial de esa persona, no todas las personas', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.aplicados).toHaveLength(1);
+    const d = h.aplicados[0];
+    expect(d.vivo).toBe(true);
+    expect(d.personas).toBeUndefined();
+    expect(d.tablas).toEqual(['campana_creadores']);
+    expect([...d.hist.keys()]).toEqual(['p1']);
+    expect(d.hist.get('p1')[0].estado).toBe('acepto');
+    expect(h.opciones[0].repintar).toBe(true);
+  });
+  it('una propuesta no toca a ninguna persona ni a meta', async () => {
+    h.oyentes.alCambio(update('propuestas', propuesta(2, { updated_by: 'u-otra', nombre: 'Otra' })));
+    await esperar();
+    const d = h.aplicados[0];
+    expect(d.vivo).toBe(true);
+    expect(d.hist.size).toBe(0);
+    expect(d.meta).toBeNull();
+    expect(d.trabajo.propuestas[0].nombre).toBe('Otra');
+  });
+  it('varios cambios seguidos van juntos, con todas sus tablas', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.oyentes.alCambio(update('campanas', campana(2, { updated_by: 'u-otra', nombre: 'Renombrada' })));
+    h.oyentes.alCambio(update('propuestas', propuesta(2, { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.aplicados).toHaveLength(1);
+    expect(h.aplicados[0].tablas.sort()).toEqual(['campanas', 'propuestas']);
+    expect([...h.aplicados[0].hist.keys()]).toEqual(['p1']);   // está en la campaña que cambió de nombre
+    expect(h.aplicados[0].hist.get('p1')[0].c).toBe('Renombrada');
+  });
+  it('la relectura al quedar suscrito sigue rearmando todo (bug #17)', async () => {
+    h.releer = async () => ({ campanas: [campana(2, { nombre: 'Releída', updated_by: 'u-otra' })], campana_creadores: [],
+      propuestas: [propuesta(1)], responsables: [] });
+    await h.oyentes.alVolver({ primera: true });
+    expect(h.aplicados).toHaveLength(1);
+    expect(h.aplicados[0].vivo).toBeUndefined();
+    expect(Array.isArray(h.aplicados[0].personas)).toBe(true);
+  });
+  it('con un campo en foco no se repinta; al salir, se aplica lo mismo y ahí sí se repinta', async () => {
+    h.doc.focusout();   // lo que dejó pendiente otro test (un campo que nunca se soltó)
+    await esperar();
+    h.aplicados.length = 0; h.opciones.length = 0;
+    const campo = { closest: () => null, matches: () => true };
+    vi.stubGlobal('document', { activeElement: campo, body: {}, addEventListener: () => {} });
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.opciones.at(-1).repintar).toBe(false);
+    vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+    h.doc.focusout();
+    await esperar();
+    expect(h.aplicados).toHaveLength(2);
+    expect(h.opciones.at(-1).repintar).toBe(true);
+    expect(h.aplicados.at(-1).vivo).toBe(true);
+    expect(h.aplicados.at(-1).tablas).toEqual(['campana_creadores']);
+    expect([...h.aplicados.at(-1).hist.keys()]).toEqual(['p1']);
   });
 });

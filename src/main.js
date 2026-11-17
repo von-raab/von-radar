@@ -28,8 +28,9 @@ import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
+import { vistaAfectada } from './calculo/vivo.js';
 import { D, M, B, P, PID, CFG, F, T, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, invalidarFitER, YO } from './estado.js';
+  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos } from './datos/memoria.js';
@@ -250,10 +251,22 @@ document.addEventListener('radar:diseno', repintarVista);
 // y, si hay un campo de esa campaña en foco, sin repintar (vistas/vivo.js).
 // `nuevos` puede ser una función que los arma (S62): se llama recién después de esperar lo que se está guardando,
 // que deja sus filas al día (datos/memoria.js, anotarFilas).
+// 2026-11-17: un cambio en vivo de otra persona trae solo lo que cambió (`vivo`, adaptarVivo): se aplica sobre las
+// mismas personas (actualizarVivo) y la vista abierta se repinta solo si muestra esas tablas (vistaAfectada); si no,
+// queda como está (se pinta entera al volver a abrirla), salvo la ficha abierta de una persona a la que le cambió el
+// historial.
 const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } = {}) => {
   await guardadosPendientes();
   const abierta = scActual();
-  reemplazarDatos(typeof nuevos === 'function' ? nuevos() : nuevos, new Set(abierta ? [abierta] : []));
+  const datos = typeof nuevos === 'function' ? nuevos() : nuevos;
+  if (datos.vivo) {
+    const tocadas = actualizarVivo(datos, new Set(abierta ? [abierta] : []));
+    scFundir();
+    if (repintar) await repintarSiToca(datos.tablas, tocadas);
+    document.dispatchEvent(new CustomEvent('radar:datos'));
+    return;
+  }
+  reemplazarDatos(datos, new Set(abierta ? [abierta] : []));
   P.forEach(aplicarEdit);
   scFundir();
   // S46: los cachés de Audiencia solo existen si ya se abrió; los de Estadística se botan solos (versionP).
@@ -261,6 +274,12 @@ const aplicarDatos = async (nuevos, { repintar = true, registrarVista = true } =
   vistaCargada('aud')?.invalidarCachesER();
   if (repintar) await repintarVista({ registrarVista });
   document.dispatchEvent(new CustomEvent('radar:datos'));
+};
+/** @param {string[]} tablas @param {Set<string>} tocadas */
+const repintarSiToca = async (tablas, tocadas) => {
+  if (vistaAfectada(vistaActual, tablas)) { await repintarVista({ registrarVista: false }); return; }
+  const ficha = fichaAbierta();
+  if (ficha && tocadas.has(ficha) && PID.has(ficha)) abrir(ficha, { repintar: true });
 };
 alActualizarDatos(nuevos => aplicarDatos(nuevos));
 montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: false }));
