@@ -136,3 +136,26 @@ test('Textos (B): Crear campaña y Scouting sin frases de prototipo', async ({ p
   for (const sel of ['#scPaso3', '#pieScout']) await expect(page.locator(sel)).not.toContainText('que sigue');
   expect(errores).toEqual([]);
 });
+
+test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px el logo se lee entero', async ({ page }) => {
+  await enB(page);
+  const errores = await abrirRadar(page);
+  await expect(page.locator('#bLista')).toBeHidden();
+  await irACreadores(page);
+  await expect(page.locator('#bLista')).toBeVisible();
+  await page.click('#navHome');
+  await page.waitForSelector('#vHome:not(.oculto)');
+  await expect(page.locator('#bLista')).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await expect(page.locator('#bLista')).toBeHidden();
+  const caben = await page.evaluate(() => {
+    const m = document.querySelector('header .marca'), h = document.querySelector('header .hcta');
+    return { entera: m.scrollWidth <= m.clientWidth + 1, sinPisar: m.getBoundingClientRect().right <= h.getBoundingClientRect().left + 1 };
+  });
+  expect(caben).toEqual({ entera: true, sinPisar: true });
+  await expect(page.locator('header .marca')).toHaveText(/Radar\s*Von-Raab/);
+  expect(errores).toEqual([]);
+});
