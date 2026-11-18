@@ -31,7 +31,7 @@ import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
-  restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores } from './trabajo.js';
+  restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -338,6 +338,27 @@ describe('desmarcarPaso (2026-11-17: Deshacer "Marcar como hecho")', () => {
   it('si otro lo desmarcó o lo volvió a marcar después (0 filas), devuelve null y no lanza', async () => {
     contesta([]);
     expect(await desmarcarPaso(9, '2026-11-17T10:00:00Z')).toBeNull();
+  });
+});
+
+// S88: Deshacer "¿Qué sigue?" de Mi día borra el paso recién creado; y Mi día lee las propuestas que esperan al cliente.
+describe('S88: borrarPaso y leerEsperando', () => {
+  it('borrarPaso borra ese paso y, si la base no borra nada (sin permiso), lanza', async () => {
+    contesta([{ id: 12 }]);
+    await borrarPaso(12);
+    const q = red.llamadas[0];
+    expect(q.destino).toBe('campana_pasos');
+    expect(q.pasos).toContainEqual(['delete', []]);
+    expect(q.pasos).toContainEqual(['eq', ['id', 12]]);
+    contesta([]);
+    await expect(borrarPaso(12)).rejects.toMatchObject({ name: 'ErrorGuardado', tipo: 'permiso' });
+  });
+  it('leerEsperando llama a esperando_cliente y devuelve sus filas (vacío si no trae nada)', async () => {
+    contesta([{ propuesta_id: 3, enviada_en: '2026-11-10T12:00:00Z', ultima_respuesta: null, confirmada: false }]);
+    expect(await leerEsperando()).toEqual([{ propuesta_id: 3, enviada_en: '2026-11-10T12:00:00Z', ultima_respuesta: null, confirmada: false }]);
+    expect(red.llamadas[0].destino).toBe('rpc:esperando_cliente');
+    contesta(null);
+    expect(await leerEsperando()).toEqual([]);
   });
 });
 

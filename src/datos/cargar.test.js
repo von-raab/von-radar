@@ -320,6 +320,11 @@ describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
     for (const p of de('despachos')) expect(p.select.split(',')).not.toContain('telefono');
     expect(COLUMNAS_CARGA.despachos).not.toMatch(/telefono/);
   });
+
+  test('S88: con la fecha del despacho (Mi día estima cuándo llegó)', async () => {
+    const { COLUMNAS_CARGA } = await cargarModulo();
+    expect(COLUMNAS_CARGA.despachos.split(',').map(c => c.trim())).toContain('fecha');
+  });
 });
 
 // Mejoras (contactos a pedido): la carga ya no baja de `contactos` el RUT, el teléfono, la dirección, el correo ni

@@ -28,6 +28,7 @@ import { erOkDe } from './calculo/engagement.js';
 import { fitER as fitERde } from './calculo/estadistica.js';
 import { alcanceEsperado } from './calculo/proyeccion.js';
 import { refTramoDe } from './calculo/referencia.js';
+import { DIAS_MIDIA_DEF, DIAS_MIDIA_RANGO } from './calculo/midia.js';
 
 // D son los datos tal como los armó la capa de datos (datos/adaptador.js), con la forma del JSON de
 // antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
@@ -95,6 +96,8 @@ const cfgMedida = () => ({
   costo_creador:  0,
   costo_producto: 0,
   er_tope:        0.25,
+  // S88: los días de "Mi día" (calculo/midia.js): sin respuesta del cliente, entrega estimada y espera de publicación
+  ...DIAS_MIDIA_DEF,
 });
 export const CFG_DEF = cfgMedida();
 // Se guarda solo lo que difiere del valor medido: si una carga nueva cambia el medido, lo que nadie tocó lo sigue.
@@ -112,8 +115,12 @@ export const cfgGuardar = () => configGuardar({ cfg: cfgCambios() }, 'la configu
 // Rangos plausibles por constante. Fuera de ellos el valor no se guarda, y si ya estaba guardado
 // (hubo un parser que convertía 48,4867 en 484.867) vuelve al medido.
 const CFG_RANGO = { emv_imp:[0.5, 5000], imp_seg_INSTA:[0.001, 5], imp_seg_TIK_TOK:[0.001, 5],
-  activacion:[0.01, 1], costo_creador:[0, 1e8], costo_producto:[0, 1e8], er_tope:[0.01, 5] };
-export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k]; return isFinite(v) && (!r || (v >= r[0] && v <= r[1])); };
+  activacion:[0.01, 1], costo_creador:[0, 1e8], costo_producto:[0, 1e8], er_tope:[0.01, 5],
+  ...Object.fromEntries(Object.keys(DIAS_MIDIA_DEF).map(k => [k, DIAS_MIDIA_RANGO])) };
+// S88: los días de Mi día son enteros
+const CFG_ENTEROS = new Set(Object.keys(DIAS_MIDIA_DEF));
+export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k];
+  return isFinite(v) && (!CFG_ENTEROS.has(k) || Number.isInteger(v)) && (!r || (v >= r[0] && v <= r[1])); };
 // Lo guardado sobre los valores medidos. El saneo es en memoria: lo fuera de rango vuelve al medido.
 const cfgDe = guardado => {
   const c = Object.assign({}, CFG_DEF);

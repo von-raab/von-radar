@@ -110,6 +110,8 @@ const despachosDe = filas => {
       // validan (con `rut_ok`, del importador).
       rut: d.rut ?? null, comuna: d.comuna ?? null, producto: d.producto ?? null,
       bultos: num(d.bultos),
+      // S88: la fecha del despacho, si la tiene (Mi día da por entregado el envío unos días después)
+      ...(d.fecha ? { fecha: d.fecha } : {}),
       // Con qué persona se cruzó. Lo que cargó el importador trae su metaid o su handle; lo que se cruzó en la
       // base (persona_id) sin ninguno de los dos se muestra como cruzado igual.
       metaid: x.metaid ?? (d.persona_id && !x.handle ? d.persona_id : null),

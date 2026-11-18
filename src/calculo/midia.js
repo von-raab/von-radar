@@ -1,0 +1,238 @@
+// "Mi día" (S88, solo en B): lo que le toca a cada persona, en un lugar, sin recorrer campañas. Lógica pura: las
+// campañas, los responsables, los creadores de cada campaña, los pasos, las piezas comprometidas, las propuestas, lo
+// que devuelve la RPC esperando_cliente, los despachos y la fecha de hoy llegan por parámetro ("hoy" es la fecha local
+// de Chile, AAAA-MM-DD, como en calculo/alertas.js). Los días se cuentan en calendario (diasEntre, en UTC).
+//
+// De quién es cada cosa ("lo mío"):
+//   * Una campaña es mía si la creé (`created_by`) o soy responsable (S81); una propuesta, si soy su dueña (`owner`) o
+//     responsable.
+//   * Dentro de una campaña, un creador con responsable (S84) es SOLO de esa persona; sin responsable, de quienes
+//     tienen la campaña.
+//   * Un paso (campana_pasos) con responsable es de esa persona; sin responsable, de quienes tienen la campaña (la regla
+//     de la vista Equipo de S81).
+// Lo que cuenta: campañas que no están archivadas, cerradas (a mano o con resultados) ni son un pool de scouting (como
+// las alertas: una campaña que terminó y sigue sin cerrar todavía pide lo suyo).
+import { diasEntre } from './alertas.js';
+import { moverFecha } from './plan.js';
+
+/**
+ * @typedef {{id: string, nombre?: string | null, tipo?: string | null, desde?: string | null, hasta?: string | null,
+ *   created_by?: string | null, archivada_en?: string | null, cerrada?: boolean, piezas?: number | null}} CampanaMiDia
+ * @typedef {{id?: number, campana_id?: string | null, propuesta_id?: number | string | null, user_id: string}} RespMiDia
+ * @typedef {{campana_id: string, persona_id: string, ids?: readonly string[] | null, usuario?: string | null,
+ *   estado?: string | null, responsable?: string | null}} CreadorMiDia
+ * @typedef {{id: number, campana_id: string, paso: string, vence?: string | null, hecho_at?: string | null,
+ *   responsable?: string | null}} PasoMiDia
+ * @typedef {{id: number, campana_id: string, persona_id: string, formato?: string | null, fecha?: string | null,
+ *   estado?: string | null, pieza_id?: number | null}} PlanMiDia
+ * @typedef {{id: number | string, owner?: string | null, nombre?: string | null, estado?: string | null}} PropuestaMiDia
+ * @typedef {{propuesta_id: number | string, enviada_en?: string | null, ultima_respuesta?: string | null,
+ *   confirmada?: boolean | null}} EsperandoMiDia
+ * @typedef {{id: number | string, persona_id?: string | null, fecha?: string | null}} DespachoMiDia
+ * @typedef {{id: number | string, texto?: string | null, fecha?: string | null}} RecordatorioMiDia
+ * @typedef {{dias_sin_respuesta: number, dias_entrega: number, dias_publicar: number}} CfgMiDia
+ * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio'} TipoItem
+ * @typedef {{tipo: TipoItem, id: string, titulo: string, donde: string, fecha: string, dias: number,
+ *   accion: 'hecho' | 'mover' | 'copiar' | 'abrir' | null, campanaId?: string, pasoId?: number, planId?: number,
+ *   personaId?: string, propuestaId?: number | string, recordatorioId?: number | string}} ItemMiDia
+ * @typedef {{vencido: ItemMiDia[], hoy: ItemMiDia[], proximos: ItemMiDia[], esperando: ItemMiDia[],
+ *   recordatorios: ItemMiDia[]}} ItemsMiDia
+ */
+
+/** Los días de Ajustes (config_equipo.cfg), con su valor por defecto: sin respuesta, entrega y publicación. */
+export const DIAS_MIDIA_DEF = Object.freeze({ dias_sin_respuesta: 3, dias_entrega: 5, dias_publicar: 7 });
+/** El rango que acepta Ajustes para cada uno (días enteros). */
+export const DIAS_MIDIA_RANGO = Object.freeze([0, 90]);
+/** Hasta cuántos días adelante entra en "Próximos". */
+export const DIAS_PROXIMOS = 7;
+/** Cuántos días antes del inicio de la campaña puede ser un despacho suyo. */
+export const DIAS_ANTES_DESPACHO = 15;
+
+/** Un resultado vacío (no se usa como valor: itemsMiDia devuelve uno nuevo). */
+export const ITEMS_VACIOS = Object.freeze({ vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [] });
+
+const enRango = v => Number.isInteger(v) && v >= DIAS_MIDIA_RANGO[0] && v <= DIAS_MIDIA_RANGO[1];
+
+/**
+ * Los días de Mi día a partir de lo guardado en Ajustes: lo que no es un entero en rango queda en su valor por defecto.
+ * @param {Partial<Record<keyof CfgMiDia, unknown>> | null | undefined} cfg
+ * @returns {CfgMiDia}
+ */
+export const cfgMiDia = cfg => /** @type {CfgMiDia} */ (Object.fromEntries(Object.entries(DIAS_MIDIA_DEF)
+  .map(([k, def]) => [k, enRango(cfg?.[k]) ? cfg?.[k] : def])));
+
+const FECHA_CHILE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' });
+/**
+ * La fecha de Chile (AAAA-MM-DD) de un instante (un timestamptz de la base). Sin instante, null.
+ * @param {string | null | undefined} iso
+ * @returns {string | null}
+ */
+export const diaDeChile = iso => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : FECHA_CHILE.format(d);
+};
+
+const txt = v => (v === null || v === undefined ? '' : String(v));
+const arroba = u => { const x = txt(u).trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };
+/** @param {CampanaMiDia | undefined} c @returns {c is CampanaMiDia} */
+const cuenta = c => !!c && c.tipo !== 'pool_scouting' && !c.archivada_en && c.cerrada !== true && c.piezas == null;
+const ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4 };
+/** @param {ItemMiDia} a @param {ItemMiDia} b */
+const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || ORDEN[a.tipo] - ORDEN[b.tipo]
+  || a.titulo.localeCompare(b.titulo, 'es') || a.id.localeCompare(b.id);
+
+/**
+ * Lo que le toca a `yo` hoy, por grupo, cada uno ordenado del más atrasado al más lejano:
+ *   vencido    pasos y piezas comprometidas con fecha anterior a hoy;
+ *   hoy        los que vencen hoy;
+ *   proximos   los de los próximos 7 días;
+ *   esperando  propuestas enviadas sin respuesta del cliente hace `dias_sin_respuesta` o más, y despachos que se
+ *              dan por entregados (fecha + `dias_entrega`) y siguen sin publicación a los `dias_publicar` días;
+ *   recordatorios  los de la persona (S89), por fecha.
+ * @param {{yo: string | null | undefined, hoy: string, campanas?: readonly CampanaMiDia[], responsables?: readonly RespMiDia[],
+ *   creadores?: readonly CreadorMiDia[], pasos?: readonly PasoMiDia[], plan?: readonly PlanMiDia[],
+ *   piezas?: readonly {campana_id?: string | null, persona_id?: string | null}[], propuestas?: readonly PropuestaMiDia[],
+ *   esperando?: readonly EsperandoMiDia[], despachos?: readonly DespachoMiDia[], recordatorios?: readonly RecordatorioMiDia[],
+ *   cfg?: Partial<Record<keyof CfgMiDia, unknown>> | null}} entrada
+ * @returns {ItemsMiDia}
+ */
+export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadores = [], pasos = [], plan = [], piezas = [],
+  propuestas = [], esperando = [], despachos = [], recordatorios = [], cfg = null }) => {
+  /** @type {ItemsMiDia} */
+  const out = { vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [] };
+  if (!yo) return out;
+  const dias = cfgMiDia(cfg);
+  const camp = new Map(campanas.map(c => [txt(c.id), c]));
+  const aCargo = new Set(), propACargo = new Set();
+  responsables.forEach(r => {
+    if (r.user_id !== yo) return;
+    if (r.campana_id != null) aCargo.add(txt(r.campana_id));
+    else if (r.propuesta_id != null) propACargo.add(txt(r.propuesta_id));
+  });
+  /** @param {CampanaMiDia} c */
+  const campanaMia = c => c.created_by === yo || aCargo.has(txt(c.id));
+  const nombre = c => txt(c?.nombre).trim() || 'Campaña sin nombre';
+  // los creadores de cada campaña, por cualquiera de sus ids (una fundida tiene varios)
+  /** @type {Map<string, CreadorMiDia>} */
+  const creadorPor = new Map();
+  creadores.forEach(k => (k.ids?.length ? k.ids : [k.persona_id]).forEach(id => creadorPor.set(`${txt(k.campana_id)}|${txt(id)}`, k)));
+  /** ¿Lo de este creador en esta campaña es mío? (con responsable, solo de esa persona) */
+  const creadorMio = (k, c) => (k?.responsable ? k.responsable === yo : campanaMia(c));
+
+  /** @param {ItemMiDia} it */
+  const porDia = it => {
+    if (it.dias < 0) out.vencido.push(it);
+    else if (it.dias === 0) out.hoy.push(it);
+    else if (it.dias <= DIAS_PROXIMOS) out.proximos.push(it);
+  };
+
+  for (const p of pasos) {
+    if (!p.vence || p.hecho_at) continue;
+    const c = camp.get(txt(p.campana_id));
+    if (!cuenta(c)) continue;
+    if (p.responsable ? p.responsable !== yo : !campanaMia(c)) continue;
+    porDia({ tipo: 'paso', id: `paso:${p.id}`, titulo: txt(p.paso).trim() || 'Tarea sin nombre', donde: nombre(c),
+      fecha: p.vence, dias: diasEntre(hoy, p.vence), accion: 'hecho', campanaId: c.id, pasoId: p.id });
+  }
+
+  for (const f of plan) {
+    if (!f.fecha || f.estado === 'publicada' || f.pieza_id != null) continue;
+    const c = camp.get(txt(f.campana_id));
+    if (!cuenta(c)) continue;
+    const k = creadorPor.get(`${txt(f.campana_id)}|${txt(f.persona_id)}`);
+    if (k?.estado === 'rechazo' || !creadorMio(k, c)) continue;
+    porDia({ tipo: 'pieza', id: `pieza:${f.id}`, titulo: `${txt(f.formato).trim() || 'Pieza'} de ${arroba(k?.usuario)}`,
+      donde: nombre(c), fecha: f.fecha, dias: diasEntre(hoy, f.fecha), accion: 'mover', campanaId: c.id, planId: f.id,
+      personaId: txt(k?.persona_id ?? f.persona_id) });
+  }
+
+  // Esperando: las propuestas enviadas sin respuesta
+  const espPor = new Map(esperando.map(e => [txt(e.propuesta_id), e]));
+  for (const x of propuestas) {
+    if (x.estado !== 'enviada' || !(x.owner === yo || propACargo.has(txt(x.id)))) continue;
+    const e = espPor.get(txt(x.id));
+    const fecha = diaDeChile(e?.enviada_en);
+    if (!e || !fecha || e.confirmada || e.ultima_respuesta) continue;
+    const d = diasEntre(hoy, fecha);
+    if (-d < dias.dias_sin_respuesta) continue;
+    out.esperando.push({ tipo: 'propuesta', id: `propuesta:${x.id}`, titulo: txt(x.nombre).trim() || 'Propuesta sin nombre',
+      donde: 'Propuesta enviada', fecha, dias: d, accion: 'copiar', propuestaId: x.id });
+  }
+
+  // Esperando: despachos que se dan por entregados y siguen sin publicación (supuesto del PRD §4.3)
+  const publicados = new Set();
+  piezas.forEach(t => { if (t.campana_id && t.persona_id) publicados.add(`${t.campana_id}|${t.persona_id}`); });
+  plan.forEach(f => { if (f.estado === 'publicada' || f.pieza_id != null) publicados.add(`${f.campana_id}|${f.persona_id}`); });
+  /** @type {Map<string, {k: CreadorMiDia, c: CampanaMiDia, fecha: string}>} el despacho más nuevo por campaña y creador */
+  const ultimo = new Map();
+  for (const d of despachos) {
+    if (!d.persona_id || !d.fecha) continue;
+    for (const k of creadores) {
+      const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(txt);
+      if (!suyos.includes(txt(d.persona_id))) continue;
+      const c = camp.get(txt(k.campana_id));
+      if (!cuenta(c) || !c.desde || !c.hasta) continue;
+      if (d.fecha < (moverFecha(c.desde, -DIAS_ANTES_DESPACHO) || c.desde) || d.fecha > c.hasta) continue;
+      const clave = `${c.id}|${k.persona_id}`;
+      const ya = ultimo.get(clave);
+      if (!ya || d.fecha > ya.fecha) ultimo.set(clave, { k, c, fecha: d.fecha });
+    }
+  }
+  for (const { k, c, fecha } of ultimo.values()) {
+    if (k.estado === 'rechazo' || k.estado === 'publico' || !creadorMio(k, c)) continue;
+    const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(txt);
+    if (suyos.some(id => publicados.has(`${c.id}|${id}`))) continue;
+    const entregado = moverFecha(fecha, dias.dias_entrega);
+    if (!entregado) continue;
+    const d = diasEntre(hoy, entregado);
+    if (-d < dias.dias_publicar) continue;
+    out.esperando.push({ tipo: 'despacho', id: `despacho:${c.id}:${k.persona_id}`, titulo: `${arroba(k.usuario)} sin publicar`,
+      donde: nombre(c), fecha: entregado, dias: d, accion: 'abrir', campanaId: c.id, personaId: txt(k.persona_id) });
+  }
+
+  for (const r of recordatorios) {
+    if (!r.fecha) continue;
+    out.recordatorios.push({ tipo: 'recordatorio', id: `recordatorio:${r.id}`, titulo: txt(r.texto).trim() || 'Recordatorio',
+      donde: '', fecha: r.fecha, dias: diasEntre(hoy, r.fecha), accion: null, recordatorioId: r.id });
+  }
+
+  Object.values(out).forEach(l => l.sort(porFecha));
+  return out;
+};
+
+/** Cuántos vencidos hay (el número de la barra). @param {ItemsMiDia} items */
+export const contarVencidos = items => items.vencido.length;
+
+/**
+ * La línea del banner del Home: "Mi día: 3 vencidos · 2 para hoy"; sin vencidos ni nada para hoy, null.
+ * @param {ItemsMiDia} items
+ * @returns {string | null}
+ */
+export const resumenMiDia = items => {
+  const v = items.vencido.length, h = items.hoy.length;
+  if (!v && !h) return null;
+  return 'Mi día: ' + [v ? `${v} ${v === 1 ? 'vencido' : 'vencidos'}` : '', h ? `${h} para hoy` : ''].filter(Boolean).join(' · ');
+};
+
+/** "3 vencidos", para el lector de pantalla en la barra. @param {number} n */
+export const vencidosTxt = n => `${n} ${n === 1 ? 'vencido' : 'vencidos'}`;
+
+const hace = d => (d === 1 ? 'ayer' : `hace ${d} días`);
+/**
+ * Cuándo, en palabras: "Venció hace 3 días", "Vence hoy", "Enviada hace 4 días, sin respuesta"…
+ * @param {{tipo: TipoItem, dias: number}} item
+ */
+export const cuandoItem = ({ tipo, dias }) => {
+  if (tipo === 'propuesta') return `Enviada ${-dias === 1 ? 'ayer' : `hace ${-dias} días`}, sin respuesta`;
+  if (tipo === 'despacho') return `Entregado ${-dias === 1 ? 'ayer' : `hace ${-dias} días`} (estimado), sin publicar`;
+  if (tipo === 'recordatorio') return dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : dias > 0 ? `En ${dias} días` : `Era para ${hace(-dias)}`;
+  if (dias < 0) return `Venció ${hace(-dias)}`;
+  return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;
+};
+
+/**
+ * Cómo se nombra "¿Qué sigue?" en el historial de Deshacer ("Deshacer: paso «Mandar el brief» agregado").
+ * @param {unknown} paso
+ */
+export const queProximoPaso = paso => `paso «${txt(paso).trim() || 'sin nombre'}» agregado`;

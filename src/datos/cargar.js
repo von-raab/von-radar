@@ -44,7 +44,8 @@ const TABLAS = [
   // S84: `responsable`, quién del equipo sigue a ese creador en esa campaña
   ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra, responsable', 'campana_id,persona_id'],
   ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
-  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, extra', 'id'],
+  // S88: con la fecha del despacho (Mi día estima cuándo llegó)
+  ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, fecha, extra', 'id'],
   // S20: la configuración del equipo (valores, fórmulas, noticias, la lista del equipo) con su versión.
   ['config_equipo', 'bench, cfg, formulas, noticias, equipo, version', 'id'],
   // S19: el trabajo del equipo. Las ediciones son el historial entero (la vigente de cada campo es la última).

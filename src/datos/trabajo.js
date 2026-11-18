@@ -564,6 +564,22 @@ export const desmarcarPaso = async (id, hechoEn) => {
 };
 
 /**
+ * S88: borra un paso (Deshacer "¿Qué sigue?" de Mi día, que lo acaba de crear). La RLS de S81 deja borrar a quien ve la
+ * campaña; si no borra ninguno, es una falla de permiso (ErrorGuardado).
+ * @param {number} id
+ */
+export const borrarPaso = async id => {
+  alMenosUna(await pedir(supabase.from('campana_pasos').delete().eq('id', id).select('id')));
+};
+
+/**
+ * S88: las propuestas enviadas que la persona ve, con cuándo se envió su lista (el enlace activo más viejo), la última
+ * respuesta del cliente y si confirmó (RPC esperando_cliente, security invoker). Lanza ErrorGuardado si falla.
+ * @returns {Promise<{propuesta_id: number, enviada_en: string | null, ultima_respuesta: string | null, confirmada: boolean}[]>}
+ */
+export const leerEsperando = async () => (await pedir(supabase.rpc('esperando_cliente'))) || [];
+
+/**
  * Crea los pasos manuales de una campaña (los usa S38 al ponerla en marcha). Cada paso lleva su texto y,
  * si tiene fecha límite, `vence` en AAAA-MM-DD; `responsable` es el id de auth.uid() de a quién le toca
  * (opcional). Nacen pendientes. Devuelve las filas creadas, con su `id`.

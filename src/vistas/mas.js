@@ -42,7 +42,13 @@ const CFG_META = {
   costo_creador:  ['Costo por creador', 'CLP', 'lo que se paga en promedio por creador. En cero si es canje puro.'],
   costo_producto: ['Costo del producto enviado', 'CLP', 'lo que cuesta el producto + envío. Se usa para calcular lo que se pierde con quien no publica.'],
   er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
+  // S88 (solo en B): los días de Mi día
+  dias_sin_respuesta: ['Mi día: días sin respuesta del cliente', 'días', 'una propuesta enviada pasa a "Esperando al cliente" si nadie responde su lista en estos días.'],
+  dias_entrega:   ['Mi día: días que tarda un despacho', 'días', 'el Radar no sabe cuándo llega un envío: lo da por entregado estos días después de despacharlo.'],
+  dias_publicar:  ['Mi día: días para publicar', 'días', 'un despacho entregado pasa a "Esperando" si el creador no publica en estos días.'],
 };
+// S88: los días de Mi día existen solo en B (A no cambia)
+const CFG_SOLO_B = new Set(['dias_sin_respuesta', 'dias_entrega', 'dias_publicar']);
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
 
 /* ================= FÓRMULAS EDITABLES =================
@@ -87,7 +93,7 @@ export const pintarCfg = () => {
   pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo en B y solo admin)
   const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
-    ${Object.keys(CFG_DEF).map(k => {
+    ${Object.keys(CFG_DEF).filter(k => esB() || !CFG_SOLO_B.has(k)).map(k => {
       const [lbl, un, de] = CFG_META[k];
       const pct = CFG_PCT.has(k);
       const val = pct ? (CFG[k]*100).toLocaleString('es-CL',{maximumFractionDigits:2})

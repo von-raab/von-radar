@@ -109,6 +109,14 @@ describe('adaptar: las personas', () => {
 });
 
 describe('adaptar: meta', () => {
+  test('S88: un despacho con fecha la conserva (Mi día); sin fecha, no agrega la llave', () => {
+    const d = adaptar({ ...comoBase(tablas), despachos: [
+      { id: 1, persona_id: 'x1', archivo: 'a.xlsx', hoja: 'H', fecha: '2026-11-03', extra: {} },
+      { id: 2, persona_id: 'x2', archivo: 'a.xlsx', hoja: 'H', fecha: null, extra: {} }] }).meta.despachos.filas;
+    expect(d[0].fecha).toBe('2026-11-03');
+    expect('fecha' in d[1]).toBe(false);
+  });
+
   test('las campañas y el benchmark vuelven tal cual', () => {
     expect(normal(meta.campanas)).toEqual(normal(fixture.meta.campanas));
     expect(meta.bench).toEqual(fixture.meta.bench);

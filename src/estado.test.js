@@ -146,6 +146,26 @@ describe('la referencia por tamaño (cfg.ref_tramo)', () => {
   });
 });
 
+// S88: los tres días de "Mi día" son ajustes del equipo, con su valor por defecto en CFG_DEF.
+describe('los días de Mi día (cfg)', () => {
+  it('tienen su valor por defecto y lo guardado los cambia; un decimal o algo fuera de rango no entra', () => {
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 8,
+      cfg: { dias_entrega: 4, dias_publicar: 2.5, dias_sin_respuesta: 400 } }] })));
+    expect([E.CFG_DEF.dias_sin_respuesta, E.CFG_DEF.dias_entrega, E.CFG_DEF.dias_publicar]).toEqual([3, 5, 7]);
+    expect([E.CFG.dias_sin_respuesta, E.CFG.dias_entrega, E.CFG.dias_publicar]).toEqual([3, 4, 7]);
+    expect(E.cfgEnRango('dias_publicar', 0)).toBe(true);
+    expect(E.cfgEnRango('dias_publicar', 1.5)).toBe(false);
+  });
+  it('se guarda solo el que cambió', async () => {
+    let guardado;
+    base.guardarConfig = async c => { guardado = c; return { version: 10 }; };
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 9, cfg: {} }] })));
+    E.CFG.dias_entrega = 6;
+    await E.cfgGuardar();
+    expect(guardado.cfg).toEqual({ dias_entrega: 6 });
+  });
+});
+
 describe('estadoCamp', () => {
   it('H-bug 13: "hoy" es el de cada llamada: pasada la medianoche, la que terminó ayer ya es finalizada', () => {
     const c = { tipo: 'campana', hasta: '2026-11-09' };
