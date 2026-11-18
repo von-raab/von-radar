@@ -6,6 +6,7 @@
 //     ve la lista.
 //   * Para el asignado: aviso en vivo "Te asignaron a «X»" y la marca "Te asignaron" en Tus campañas (Home).
 //   * La vista Equipo, solo admin: por persona, lo que tiene a cargo.
+//   * El enlace público que creó otra persona: el responsable no ve "Renovar" ni "Revocar" (81.7).
 // Tres sesiones: `equipo` (crea), `equipo2` (ajeno / asignado) y `admin`. Todo sintético, con nombre único por
 // corrida, y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
@@ -233,3 +234,39 @@ test('81.6 · en A no hay bloque de responsables ni vista Equipo', async ({ page
   await enRadar(page, () => scGuardarYa());
   await borrarPropuesta(pid, 'admin');
 });
+
+// 2026-11-18: la base deja renovar y revocar un enlace público solo a quien lo creó o a un admin. El responsable
+// asignado ve el enlace de la lista que creó otra persona, sin "Renovar" ni "Revocar" (la base se lo rechazaría), y
+// una nota dice quién lo creó y quién puede.
+test('81.7 · el responsable ve el enlace de la lista que creó otra persona sin "Renovar" ni "Revocar", y quién puede',
+  async ({ browser }) => {
+    const nombre = unico();
+    const pid = await crearPropuesta(nombre);
+    // un enlace de la lista que vence en 2 días (se ofrecería "Renovar"), creado por `equipo`
+    const r = await escribirBase('rpc/crear_enlace_publico', { cuerpo: { p_tipo: 'lista', p_propuesta_id: pid,
+      p_expira_en: new Date(Date.now() + 2 * 86400000).toISOString() } });
+    expect(r.status).toBe(200);
+    const [enlace] = await leerBase(`enlaces_publicos?select=id,created_by&propuesta_id=eq.${pid}`);
+    expect(enlace.created_by).toBe(idDe('equipo'));
+    await asignar({ propuesta_id: pid }, 'equipo2', { por: 'equipo' });
+
+    const asignado = await abrirComo(browser, 'equipo2');
+    const page = asignado.page;
+    await enRadar(page, async id => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === id)); }, pid);
+    // con la lista del equipo ya leída (el bloque Responsables dice los nombres), la nota puede decir quién lo creó
+    await expect(page.locator(`#scResp .resp-chip[data-resp-user="${idDe('equipo')}"]`)).toContainText('Equipo Ficticio');
+
+    const panel = page.locator('#scCliente');
+    await panel.locator('[data-lc="compartir"]').click();
+    const item = panel.locator(`#scClienteEnlace .ep-item[data-enlace-id="${enlace.id}"]`);
+    await expect(item.locator('[data-vence-pronto]')).toHaveText('Vence pronto');
+    await expect(item.locator('[data-enlace-otro]'))
+      .toHaveText('Lo creó Equipo Ficticio: solo Equipo Ficticio o un admin puede renovarlo o desactivarlo.');
+    await expect(item.locator('[data-accion="enlace-renovar"]')).toHaveCount(0);
+    await expect(item.locator('[data-accion="enlace-revocar"]')).toHaveCount(0);
+    await expect(panel.locator('.ep-error')).toHaveCount(0);
+
+    expect(asignado.errores).toEqual([]);
+    await asignado.contexto.close();
+    await borrarPropuesta(pid);
+  });
