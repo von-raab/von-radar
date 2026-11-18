@@ -4,7 +4,7 @@
 // Desde S35, en B: la ficha deja agregar una etiqueta propia de personalidad, y el editor cambia
 // "Usuario que se muestra" por la lista de redes (crea o corrige `cuentas`) y ya no edita los
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
-import { esc, pf } from '../ui/formato.js';
+import { esc, pf, avisoNumero } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
 import { filasAlta, guardarAltas, guardarEdiciones, leerEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto,
   borrarFoto } from '../datos/trabajo.js';
@@ -13,6 +13,7 @@ import { imgFoto, montarFotos } from '../ui/fotos.js';
 import { FOTO_LADO, validarEntrada, validarSalida } from '../calculo/fotos.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { avisarCampo } from '../ui/aviso-campo.js';
+import { prepararCamposNum, leerCampoNum, revisarCampoNum } from '../ui/campos-num.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -111,15 +112,17 @@ export const persChips = (p, editable, { propias = false } = {}) => {
 };
 
 /* ---------------- alta manual ---------------- */
+// [campo, rótulo, ejemplo, obligatorio, opciones, tipo de input, data-num]. Los seguidores y la tarifa dicen su tipo
+// (data-num, ui/campos-num.js): en B son de texto y "150.000" es ciento cincuenta mil (paquete alta-y-editor, 2026-11-18).
 const MAN_CAMPOS = [
   ['u','Usuario', '@usuario', 1], ['nom','Nombre real','Nombre y apellido'],
   ['red','Red','', 0, ['TIK_TOK','INSTA','YOUTUBE','TWEET']],
-  ['seg','Seguidores','12000', 1, null, 'number'],
+  ['seg','Seguidores','12000', 1, null, 'number', 'cantidad'],
   ['er','Engagement %','4,5'],
   ['comuna','Comuna','Las Condes'], ['nicho','Tipo de contenido','Belleza, humor, deporte…'],
   ['telefono','Teléfono','56912345678'], ['email','Email','hola@correo.cl'],
   ['rut','RUT','12.345.678-9'], ['direccion','Dirección','Calle 123, depto 45'],
-  ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number'],
+  ['tarifa','Tarifa base (CLP)','300000', 0, null, 'number', 'monto'],
 ];
 const LINK_RED = {TIK_TOK: u => `https://www.tiktok.com/@${u}`,
                   INSTA: u => `https://www.instagram.com/${u}/`,
@@ -177,11 +180,11 @@ export const abrirAlta = () => {
         resto al recargar.`)}
     <div class="nfobody">
       <div class="campos alta">
-        ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo]) => `<label>
+        ${MAN_CAMPOS.map(([k,l,ph,req,opts,tipo,num]) => `<label>
           <span class="eyebrow">${esc(l)}${req ? ' *' : ''}</span>
           ${opts ? `<select id="ma_${k}">${opts.map(o =>
               `<option value="${o}">${esc(RED[o]||o)}</option>`).join('')}</select>`
-            : `<input id="ma_${k}" type="${tipo||'text'}" placeholder="${esc(ph||'')}"${req ? ' aria-required="true"' : ''}>`}
+            : `<input id="ma_${k}" type="${tipo||'text'}"${num ? ` data-num="${num}"` : ''} placeholder="${esc(ph||'')}"${req ? ' aria-required="true"' : ''}>`}
           ${k === 'er' ? '<em class="edorig" id="maErLee"></em>' : ''}
         </label>`).join('')}
       </div>
@@ -197,6 +200,7 @@ export const abrirAlta = () => {
         <button class="pbtn sec" id="maCancelar">Cancelar</button>
       </div>
     </div>`;
+  prepararCamposNum($('cmpbox'));   // los seguidores y la tarifa: en B, de texto con punto de miles
   abrirModal({ foco: $('ma_u') });
   $('cmpX').onclick = $('maCancelar').onclick = cerrarDuelo;
   $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };
@@ -215,6 +219,19 @@ export const abrirAlta = () => {
     if (!m.u || !m.seg) { errorAlta(
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.',
       $(m.u ? 'ma_seg' : 'ma_u')); return; }
+    // Los seguidores y la tarifa se leen con su tipo (leerCampoNum): en B "150.000" es ciento cincuenta mil, y lo que no
+    // se entiende (o unos seguidores en cero) no se guarda. Va ya leído a manAPersona, que en A y en B lee lo mismo.
+    for (const [k, minimo] of [['seg', 1], ['tarifa', 0]]) {
+      if (!m[k]) continue;
+      const el = $('ma_' + k), v = leerCampoNum(el);
+      if (esB() && !(v >= minimo)) {
+        revisarCampoNum(el);
+        errorAlta(`<b style="color:var(--bad)">${k === 'seg' ? 'Los seguidores no se entienden.' : 'La tarifa no se entiende.'}</b> ` +
+          esc(avisoNumero(el.value, el.dataset.num) || 'Tienen que ser más que cero.'), el);
+        return;
+      }
+      m[k] = String(v);
+    }
     if (m.er && erDesdePct(m.er) == null) { errorAlta(ER_NO_SE_ENTIENDE, $('ma_er')); return; }
     if (m.er) m.er = erGuardable(m.er);
     const u = m.u.replace(/^@/,'');
@@ -271,6 +288,8 @@ const ED_CAMPOS = [
   ['direccion', 'Dirección',              'texto',  'Calle 123, depto 45'],
   ['nota',      'Nota del equipo',        'area',   'Lo que hay que saber antes de escribirle'],
 ];
+// El tipo de los campos de número del editor (data-num, ui/campos-num.js; paquete alta-y-editor, 2026-11-18).
+const ED_NUM = /** @type {Record<string, string>} */ ({ seg: 'cantidad', tarifa: 'monto' });
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
 // Lo que B ya no edita (S35): el usuario pasa a la lista de redes, y los seguidores y el engagement los trae el
 // importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar en B.
@@ -501,7 +520,7 @@ export const abrirEditor = id => {
       <div class="campos alta" style="margin-top:20px">
         ${campos.filter(c => c[2] !== 'area').map(([k,l,t,ph]) => `<label>
           <span class="eyebrow">${esc(l)}</span>
-          <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"
+          <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"${ED_NUM[k] ? ` data-num="${ED_NUM[k]}"` : ''}
             value="${esc(val(k))}" placeholder="${esc(ph)}">
           <em class="edorig">${orig(k) != null && orig(k) !== ''
             ? 'en la base: ' + esc(String(orig(k)))
@@ -536,6 +555,7 @@ export const abrirEditor = id => {
       <p class="nota" style="margin:14px 0 0">Se guarda en la base del equipo, a tu nombre y con la
         fecha: lo ve el resto al recargar. ${editFirma(id)}</p>
     </div>`;
+  prepararCamposNum($('cmpbox'));   // la tarifa: en B, de texto con punto de miles
   abrirModal();
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
   if ($('ed_erpct')) $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
@@ -619,6 +639,17 @@ export const abrirEditor = id => {
       errorEd(`<b style="color:var(--bad)">El RUT no valida.</b>
         El dígito verificador no calza con el número. Revísalo antes de guardar.`, $('ed_rut'));
       return;
+    }
+    // En B la tarifa se guarda ya leída ("150.000" → "150000"): aplicarEdit (+e.tarifa), una pestaña con la versión
+    // anterior y la copia local leen lo mismo. Lo que no se entiende no se guarda. En A, como siempre.
+    if (b && nuevo.tarifa) {
+      const el = $('ed_tarifa'), v = leerCampoNum(el);
+      if (!(v >= 0)) {
+        revisarCampoNum(el);
+        errorEd(`<b style="color:var(--bad)">La tarifa no se entiende.</b> ${esc(avisoNumero(el.value, el.dataset.num) || '')}`, el);
+        return;
+      }
+      nuevo.tarifa = String(v);
     }
     if (!b && nuevo.seg && +nuevo.seg <= 0) {
       errorEd('<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>', $('ed_seg'));

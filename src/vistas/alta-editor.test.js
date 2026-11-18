@@ -6,12 +6,14 @@ const h = vi.hoisted(() => ({
   P: [], PID: new Map(), T: { pers: {}, ediciones: {}, firmas: {} }, dom: new Map(), b: true,
   ediciones: [], cuentas: [], alGuardarCuentas: null, alSubirFoto: null,
   // bug #16: la personalidad en la "base" (cambiar_personalidad pone o quita una sobre esta lista) y lo que se mandó
-  enBase: {}, enviadas: [], acciones: {}, avisos: [],
+  enBase: {}, enviadas: [], acciones: {}, avisos: [], agregadas: [], foco: null,
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', disabled: false, onclick: null, onchange: null,
     oninput: null, classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [],
-    querySelector: () => null, insertAdjacentHTML() {}, focus() {} });
+    querySelector: () => null, insertAdjacentHTML() {}, insertAdjacentElement() {}, focus() { h.foco = id; },
+    dataset: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; },
+    removeAttribute(k) { delete this.attrs[k]; } });
   return h.dom.get(id);
 };
 vi.mock('../ui/dom.js', () => ({ $: id => nodo(id) }));
@@ -41,7 +43,7 @@ vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {}, abrirModal: () => {} }));
 vi.mock('../estado.js', () => ({
   get P() { return h.P; }, get PID() { return h.PID; }, CFG: { er_tope: 0.25 }, F: {}, get T() { return h.T; },
-  YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => x, quitarPersona: () => {},
+  YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => { h.agregadas.push(x); return x; }, quitarPersona: () => {},
   personasCambiaron: () => {}, esAdmin: () => false,
 }));
 
@@ -58,7 +60,7 @@ const rearmar = (o = {}) => {
 let E;
 const globales = () => {
   vi.stubGlobal('window', { setTimeout });
-  vi.stubGlobal('document', { querySelectorAll: () => [] });
+  vi.stubGlobal('document', { querySelectorAll: () => [], createElement: () => ({ classList: {}, setAttribute() {} }) });
   vi.stubGlobal('CSS', { escape: x => x });
 };
 beforeAll(async () => {
@@ -68,7 +70,7 @@ beforeAll(async () => {
   E = await import('./alta-editor.js');
 });
 beforeEach(() => {
-  h.dom.clear(); h.ediciones.length = 0; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
+  h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.b = true; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
   Object.keys(h.T.ediciones).forEach(k => delete h.T.ediciones[k]);
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
 });
@@ -153,5 +155,88 @@ describe('la personalidad (bug #16)', () => {
     expect(r.ok).toBe(true);
     expect(h.enviadas).toEqual([['Muy divertido', true]]);
     expect(E.persDe('p1')).toEqual(['Gracioso', 'Muy divertido']);
+  });
+});
+
+// Paquete alta-y-editor-de-creador (2026-11-18): en "Agregar creador" y en "Editar plantilla" los seguidores y la tarifa
+// eran <input type="number"> leídos con +valor, así que "150.000" quedaba en 150 y "12.000" en 12, sin aviso. Ahora
+// cada campo dice su tipo (data-num) y se lee con él (leerCampoNum); en B, lo que no se entiende no se guarda.
+// El DOM de mentira no lee el HTML: `desdePlantilla` le pasa a cada campo el data-num que trae la plantilla pintada.
+const desdePlantilla = () => {
+  for (const [, id, num] of nodo('cmpbox').innerHTML.matchAll(/<input id="([^"]+)"[^>]*?data-num="([^"]+)"/g))
+    nodo(id).dataset = { num };
+};
+const llenar = campos => { for (const [id, v] of Object.entries(campos)) nodo(id).value = v; };
+
+describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () => {
+  it('en B, "12.000" seguidores y "150.000" de tarifa son doce mil y ciento cincuenta mil', () => {
+    const box = nodo('cmpbox'); box.querySelectorAll = vi.fn(() => []);
+    E.abrirAlta();
+    expect(box.innerHTML).toMatch(/<input id="ma_seg"[^>]*data-num="cantidad"/);
+    expect(box.innerHTML).toMatch(/<input id="ma_tarifa"[^>]*data-num="monto"/);
+    expect(box.querySelectorAll).toHaveBeenCalledWith('input[data-num]');   // prepararCamposNum: en B, de texto
+    desdePlantilla();
+    llenar({ ma_u: 'ficticia_alta', ma_seg: '12.000', ma_tarifa: '150.000' });
+    nodo('maGuardar').onclick();
+    expect(h.agregadas).toHaveLength(1);
+    const [p] = h.agregadas;
+    expect([p.seg, p.cuentas[0].seg, p.tramo, p.contacto.tarifa]).toEqual([12000, 12000, 'Micro', 150000]);
+  });
+  it('en B, "150,000" de tarifa no se guarda: el aviso pregunta, y el campo queda marcado y con el foco', () => {
+    E.abrirAlta(); desdePlantilla();
+    llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '150,000' });
+    nodo('maGuardar').onclick();
+    expect(h.agregadas).toHaveLength(0);
+    expect(nodo('maAviso').innerHTML).toContain('¿Son miles? Escríbelos con punto: 150.000.');
+    expect(h.foco).toBe('ma_tarifa');
+    expect(nodo('ma_tarifa').getAttribute('aria-invalid')).toBe('true');
+  });
+  it('en B, unos seguidores que no se entienden o en cero no se guardan y el foco va a los seguidores', () => {
+    for (const seg of ['doce mil', '0']) {
+      h.dom.clear(); h.foco = null;
+      E.abrirAlta(); desdePlantilla();
+      llenar({ ma_u: 'ficticia_alta', ma_seg: seg });
+      nodo('maGuardar').onclick();
+      expect(h.agregadas, seg).toHaveLength(0);
+      expect(h.foco, seg).toBe('ma_seg');
+      expect(nodo('ma_seg').getAttribute('aria-invalid'), seg).toBe('true');
+    }
+  });
+  it('en A, como siempre: "12000" son doce mil', () => {
+    h.b = false;
+    E.abrirAlta(); desdePlantilla();
+    llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '300000' });
+    nodo('maGuardar').onclick();
+    expect([h.agregadas[0].seg, h.agregadas[0].contacto.tarifa]).toEqual([12000, 300000]);
+  });
+});
+
+describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída', () => {
+  it('en B, "150.000" se guarda como 150000 y la ficha la muestra así', async () => {
+    E.abrirEditor('p1');
+    expect(nodo('cmpbox').innerHTML).toMatch(/<input id="ed_tarifa"[^>]*data-num="monto"/);
+    desdePlantilla();
+    nodo('ed_tarifa').value = '150.000';
+    await nodo('edGuardar').onclick();
+    await new Promise(r => setTimeout(r, 0));
+    expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['150000']);
+    expect(h.PID.get('p1').contacto.tarifa).toBe(150000);
+  });
+  it('en B, "150,000" no se guarda: el aviso pregunta y el foco va a la tarifa', async () => {
+    E.abrirEditor('p1'); desdePlantilla();
+    nodo('ed_tarifa').value = '150,000';
+    await nodo('edGuardar').onclick();
+    expect(h.ediciones).toHaveLength(0);
+    expect(nodo('edAviso').innerHTML).toContain('¿Son miles? Escríbelos con punto: 150.000.');
+    expect(h.foco).toBe('ed_tarifa');
+    expect(nodo('ed_tarifa').getAttribute('aria-invalid')).toBe('true');
+  });
+  it('en A, lo escrito se guarda como siempre', async () => {
+    h.b = false;
+    E.abrirEditor('p1'); desdePlantilla();
+    nodo('ed_tarifa').value = '300000';
+    await nodo('edGuardar').onclick();
+    await new Promise(r => setTimeout(r, 0));
+    expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['300000']);
   });
 });
