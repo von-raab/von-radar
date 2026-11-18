@@ -33,6 +33,8 @@ const INTENTOS = 3;
 // pruebas), con `contactosCompletos: true`, se carga entera como antes. `despachos`, desde el 2026-11-18, solo si
 // quien llama lo pide (`despachos: true`: quien puede abrir Despacho, cargaDespachos de calculo/permisos.js) y sin el
 // teléfono, que no se muestra en ninguna parte (el RUT sí: Despacho cuenta los que no validan).
+/** S89: hasta cuándo atrás trae la carga los recordatorios ya hechos (7 días). */
+export const RECORDATORIOS_HECHOS_MS = 7 * 86400000;
 /** Las columnas de la fila completa de `contactos` (la ficha, el editor, el alta y A). */
 export const COLUMNAS_CONTACTO = 'persona_id, rut, telefono, direccion, email, tarifa, extra';
 const CONTACTOS_COMPLETOS = ['contactos', COLUMNAS_CONTACTO, 'persona_id'];
@@ -56,9 +58,13 @@ const TABLAS = [
   ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],
   // S87: las piezas comprometidas con fecha de las campañas que se ven (la RLS de S81 filtra). Pocas por campaña.
   ['piezas_plan', 'id, campana_id, persona_id, red, formato, fecha, estado, pieza_id, orden, created_by, updated_by, updated_at', 'id'],
+  // S89: los recordatorios de quien entra (la RLS deja ver solo los propios): los sin hacer y los hechos de la última
+  // semana (Deshacer y "hecho hace poco"); los más viejos se quedan en la base.
+  ['recordatorios', 'id, owner, persona_id, campana_id, propuesta_id, texto, para, pospuesto, hecho_en, updated_at', 'id',
+    q => q.or(`hecho_en.is.null,hecho_en.gte.${new Date(Date.now() - RECORDATORIOS_HECHOS_MS).toISOString()}`)],
 ];
-// S81, S87: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
-const OPCIONALES = new Set(['responsables', 'piezas_plan']);
+// S81, S87, S89: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables', 'piezas_plan', 'recordatorios']);
 const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */

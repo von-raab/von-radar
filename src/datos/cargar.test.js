@@ -12,13 +12,13 @@ const MAX_FILAS = 1000;   // max_rows de PostgREST
 
 const TAMANOS = {
   personas: 6504, cuentas: 6551, contactos: 6504, campanas: 40, campana_creadores: 2500, piezas: 1200, despachos: 300,
-  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60,
+  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60, recordatorios: 12,
 };
 // El orden que pide la carga en cada tabla (su clave primaria), como lo arma postgrest-js.
 const ORDEN = {
   personas: 'id.asc', cuentas: 'id.asc', contactos: 'persona_id.asc', campanas: 'id.asc',
   campana_creadores: 'campana_id.asc,persona_id.asc', piezas: 'id.asc', despachos: 'id.asc', config_equipo: 'id.asc',
-  propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc', piezas_plan: 'id.asc',
+  propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc', piezas_plan: 'id.asc', recordatorios: 'id.asc',
 };
 
 const id5 = (letra, i) => letra + String(i).padStart(5, '0');
@@ -88,6 +88,9 @@ const crearBase = (tamanos = TAMANOS) => {
     } else {
       const pasa = f => filtros.every(([k, v]) => {
         if (v === 'not.is.null') return f[k] !== null && f[k] !== undefined;
+        // S89: los recordatorios sin hacer o hechos desde una fecha (`or=(hecho_en.is.null,hecho_en.gte.<instante>)`)
+        const o = k === 'or' && /^\(hecho_en\.is\.null,hecho_en\.gte\.(.+)\)$/.exec(v);
+        if (o) return f.hecho_en == null || f.hecho_en >= o[1];
         throw new Error(`filtro sin imitar: ${k}=${v}`);
       });
       const todas = [...tablas[tabla]].filter(pasa).sort(comparar(p.order.split(',').map(o => o.split('.')[0])));
@@ -219,6 +222,22 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
     const filas = await cargarFilas();
     expect(filas.responsables).toEqual([]);
     expect(filas.personas).toHaveLength(6504);
+  });
+
+  test('S89: recordatorios trae los sin hacer y los hechos de los últimos 7 días; sin la tabla, vacía', async () => {
+    const b = crearBase();
+    const hace = d => new Date(Date.now() - d * 86400000).toISOString();
+    b.ordenadas('recordatorios').forEach((f, i) => { f.hecho_en = i < 6 ? null : i < 9 ? hace(2) : hace(30); });
+    const { cargarFilas } = await cargarModulo(b);
+    expect((await cargarFilas()).recordatorios).toHaveLength(9);
+    const p = b.pedidos.find(x => x.tabla === 'recordatorios');
+    expect(p?.filtros.or).toMatch(/^\(hecho_en\.is\.null,hecho_en\.gte\./);
+    const desde = Date.parse(/gte\.(.+)\)$/.exec(p?.filtros.or || '')?.[1] || '');
+    expect(Math.abs(Date.now() - 7 * 86400000 - desde)).toBeLessThan(60000);
+    const sin = crearBase();
+    sin.faltan.add('recordatorios');
+    const { cargarFilas: otra } = await cargarModulo(sin);
+    expect((await otra()).recordatorios).toEqual([]);
   });
 
   test('S87: piezas_plan se carga entera y, si la base todavía no la tiene, vacía', async () => {

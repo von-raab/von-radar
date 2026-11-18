@@ -218,7 +218,7 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
   });
   test('sin las tablas de trabajo el adaptador no falla', () => {
     expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [],
-      responsables: [], plan: [] });
+      responsables: [], plan: [], recordatorios: [] });
   });
   test('S81: los responsables llegan como filas (copias), para saber quién está a cargo de qué', () => {
     const fila = { id: 5, campana_id: 'radar-camp', propuesta_id: null, user_id: B, agregado_por: A, created_at: '2026-11-16T10:00:00+00:00' };
@@ -232,6 +232,13 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
     const t = adaptar({ ...filas, piezas_plan: [fila] }).trabajo;
     expect(t.plan).toEqual([fila]);
     expect(t.plan[0]).not.toBe(fila);
+  });
+  test('S89: los recordatorios llegan como filas (copias) en trabajo.recordatorios', () => {
+    const fila = { id: 3, owner: A, persona_id: id, campana_id: null, propuesta_id: null, texto: 'Escribirle',
+      para: '2026-11-19T12:00:00+00:00', pospuesto: 1, hecho_en: null, updated_at: '2026-11-18T10:00:00+00:00' };
+    const t = adaptar({ ...filas, recordatorios: [fila] }).trabajo;
+    expect(t.recordatorios).toEqual([fila]);
+    expect(t.recordatorios[0]).not.toBe(fila);
   });
 });
 

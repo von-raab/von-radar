@@ -87,6 +87,15 @@ describe('reemplazarDatos', () => {
     expect(E.T.plan).toBe(lista);
     expect(E.T.plan.map(x => [x.id, x.fecha])).toEqual([[2, '2027-03-05'], [3, null]]);
   });
+  it('S89: los recordatorios se reemplazan con cada carga, en la misma lista (T.recordatorios)', () => {
+    const r = (id, para) => ({ id, persona_id: 'p1', para, pospuesto: 0, hecho_en: null });
+    E.reemplazarDatos(adaptar(filas({ recordatorios: [r(1, '2026-11-19T12:00:00Z')] })));
+    const lista = E.T.recordatorios;
+    expect(lista.map(x => x.id)).toEqual([1]);
+    E.reemplazarDatos(adaptar(filas({ recordatorios: [r(1, '2026-11-20T12:00:00Z'), r(2, '2026-11-21T12:00:00Z')] })));
+    expect(E.T.recordatorios).toBe(lista);
+    expect(E.T.recordatorios.map(x => [x.id, x.para])).toEqual([[1, '2026-11-20T12:00:00Z'], [2, '2026-11-21T12:00:00Z']]);
+  });
   it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
     let soltar;
     base.crearCampanas = () => new Promise(ok => { soltar = ok; });

@@ -47,6 +47,8 @@ const RAZONES = {
   VR004: ['no-equipo', 'Esa persona ya no es del equipo: elige a otra.'],
   // S84: guardar_estado_creadores con alguien que ya no está en la campaña (otra persona lo quitó)
   VR011: ['no-esta', 'Alguno ya no está en la campaña: actualiza la página y vuelve a intentarlo.'],
+  // S89: el tope de recordatorios sin hacer por persona (trigger de la migración recordatorios)
+  VR012: ['tope-recordatorios', 'Tienes 200 recordatorios sin hacer: marca alguno como hecho antes de crear otro.'],
 };
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
