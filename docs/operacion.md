@@ -213,6 +213,13 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 
 ## La vigilancia (S51)
 
+- **Páginas públicas y manual (mejoras, operacion-4).** Antes de entrar, y sin sesión, la vigía abre
+  `PAGINAS_SIN_SESION` de `scripts/vigia.js`: `/p/lista/<TOKEN_INVENTADO>` (un enlace que no existe; tiene que terminar
+  en `#pub[data-estado="no_valido"]` con el título "Enlace no válido", así que prueba el `rewrites` de Vercel, el JS de
+  `publico.html` y la RPC `enlace_publico_estado` como anon) y `/manual.html` (tiene que mostrar un capítulo en
+  `#manual`). Sin errores de consola ni de la CSP. La RPC es `stable` (solo lee) y es el único POST a `/rest/v1/rpc/`
+  que `esEscritura` deja pasar. Se revisan también con el CAPTCHA activo. El monitor externo gratuito (portada y la
+  misma URL inventada) está en el runbook §7.
 - **Errores de la app (S69).** Después del recorrido, `node scripts/vigia.js errores` entra a Supabase con el usuario
   vigía y llama a la RPC `errores_recientes()`, que devuelve **solo un número**: cuántos errores mandó el navegador
   del equipo en las últimas 24 h (`errores_cliente`). Con **más de 20**, comenta el issue `vigia` abierto o, si no

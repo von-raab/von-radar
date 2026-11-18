@@ -824,7 +824,12 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   Estadística ni Reportes; `scripts/vigia.test.js` revisa con `calculo/permisos.js` que el equipo vea cada una. **S75:** si la pantalla de entrar muestra
   el CAPTCHA (`#accCaptcha`), no entra: revisa la página sin sesión y la API (`comprobarApi`), deja `captcha: true` y la
   `::notice` "CAPTCHA activo: la vigía no entra con sesión" (`vigia.js aviso`); `vigia.js errores` ante `captcha_failed`
-  se salta en verde.
+  se salta en verde. **Mejoras (operacion-4):** antes de entrar, sin sesión (también con el CAPTCHA), abre
+  `PAGINAS_SIN_SESION`: `/p/lista/<TOKEN_INVENTADO>` tiene que decir "Enlace no válido" (`#pub[data-estado="no_valido"]`;
+  `esEscritura` deja pasar el POST a la RPC `enlace_publico_estado`, que solo lee) y `/manual.html` tiene que mostrar
+  `#manual h2`; `vigia.test.js` ata el título a `src/publico/estados.js` y el selector a `scripts/manual.js`. El issue
+  dice "encontró problemas en producción" (ya no "en la versión B"). Runbook §7: la vigía aún no tuvo una corrida verde
+  real (la primera va a mano) y el monitor externo gratuito (UptimeRobot o Better Stack).
 - **Operación sin mentiras (S69):** sin un secreto o variable, esos workflows terminan en **rojo** (`::error`, exit
   1), nunca en verde con un aviso. Sin-pausas corre lunes y jueves. El respaldo es `scripts/respaldo.sh`
   (`volcar` con `--schema=auth`, `verificar`, `contar`) y se restaura con `scripts/restaurar-respaldo.sh`; el job

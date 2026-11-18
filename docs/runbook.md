@@ -46,6 +46,7 @@ Llena esta tabla el día de la entrega y guárdala junto a las claves (no en el 
 | Supabase (proyecto `von-radar`) | La base de datos y los usuarios | | | | |
 | Cloudflare (solo si se activa el CAPTCHA) | El CAPTCHA del login | | | | |
 | Dominio (solo si se compra) | La dirección propia | | | | |
+| Monitor externo (UptimeRobot o Better Stack, §7) | Avisar si el Radar o las páginas de clientes no abren | | | | |
 | Gestor de contraseñas | Las claves de todo lo anterior | | | | |
 
 **Estado al 2026-11-09:** el repositorio es de una **cuenta personal** de GitHub en plan gratis, con un solo
@@ -392,13 +393,15 @@ contratar]**.
 
 ## 7. La vigía y los issues automáticos
 
-**Qué es:** el workflow **Vigilancia de producción** entra todos los días (11:00 UTC) al Radar de producción con un
-usuario de prueba de rol `equipo`, recorre las 5 pantallas que ve el equipo (Creadores, Campañas, Clientes, Scouting y
-Home; desde S79 Estadística y Reportes son solo de admin) sin escribir nada y cuenta los errores de la app de las
-últimas 24 horas.
+**Qué es:** el workflow **Vigilancia de producción** corre todos los días (11:00 UTC). Primero, **sin sesión**, abre
+lo que abren los clientes: una página pública con un enlace inventado (tiene que decir **"Enlace no válido"**, lo que
+prueba que Vercel sirve la página y que la base contesta) y el **manual** (`/manual.html`, que tiene que cargar), las
+dos sin errores. Después entra al Radar de producción con un usuario de prueba de rol `equipo`, recorre las 5
+pantallas que ve el equipo (Creadores, Campañas, Clientes, Scouting y Home; desde S79 Estadística y Reportes son solo
+de admin) sin escribir nada y cuenta los errores de la app de las últimas 24 horas.
 
 **Qué hace si algo falla:** abre un **issue** en GitHub con la etiqueta `vigia` (o comenta el que ya está abierto)
-con la pantalla, el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,
+con la pantalla (o **Página pública** / **Manual**), el tipo de falla y el mensaje, sin datos personales. Si los errores de la app pasan de 20 en un día,
 avisa con la etiqueta `errores`. Una corrida en rojo llega por correo a quien tenga activadas las notificaciones de
 Actions en GitHub (cada dueño: github.com → **Settings → Notifications → Actions**).
 
@@ -409,15 +412,22 @@ Actions en GitHub (cada dueño: github.com → **Settings → Notifications → 
 3. Si es un error de la app, un admin ve el detalle en **Eficiencia → Errores de la app**.
 4. Cuando quede arreglado, **cierra el issue**. La próxima falla abre otro.
 
-**Pendiente al 2026-11-17:** el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B") lo
-abrió la corrida `42701609557` del **2026-11-09**: al entrar, **producción mandaba a vercel.com** (la protección de
-Vercel; el workflow no tenía `VERCEL_BYPASS`). Eso se resolvió el **2026-11-12** al pasar Vercel a **Standard
-Protection** (anexo A, paso 3: producción responde `200` sin sesión de Vercel). El issue sigue abierto porque desde
-el **2026-11-10** GitHub Actions está en pausa (cuota del mes agotada: las corridas terminan en rojo en segundos, sin
-llegar a partir, con el mensaje "The job was not started because recent account payments have failed or your
-spending limit needs to be increased"), así que la vigía no ha vuelto a correr. Cuando Actions vuelva (GitHub →
-**Settings → Billing**, o el mes nuevo), corre **Vigilancia de producción** a mano y, si termina en verde, **cierra
-el #89**.
+**La vigía todavía no ha tenido una corrida verde de verdad (al 2026-11-18).** En la lista de Actions se ven corridas
+verdes del 4 al 8 de noviembre, pero **ninguna vigiló nada**: faltaban los secretos (`RADAR_PROD_URL`,
+`VIGIA_USUARIO`, `VIGIA_CLAVE`) y el workflow de entonces terminaba en verde con el aviso "Faltan los secretos… No se
+vigiló producción" (desde S69 eso es rojo). La **única corrida real**, la `42701609557` del **2026-11-09**, **falló**:
+al entrar, **producción mandaba a vercel.com** (la protección de Vercel; el workflow no tenía `VERCEL_BYPASS`) y abrió
+el issue `vigia` **#89** ("Vigilancia de producción: algo falla en la versión B"). La protección se resolvió el
+**2026-11-12** al pasar Vercel a **Standard Protection** (anexo A, paso 3: producción responde `200` sin sesión de
+Vercel), pero desde el **2026-11-10** GitHub Actions está en pausa (cuota del mes agotada: las corridas terminan en
+rojo en segundos, sin llegar a partir, con el mensaje "The job was not started because recent account payments have
+failed or your spending limit needs to be increased"), así que la vigía no ha vuelto a correr.
+
+**La primera corrida verde hay que lanzarla a mano** cuando Actions vuelva (GitHub → **Settings → Billing**, o el mes
+nuevo): GitHub → **Actions → Vigilancia de producción → Run workflow**. No esperes a la corrida de las 11:00 UTC: si
+algo falla, mejor saberlo con alguien mirando. Abre la corrida y revisa que diga `vigía: 0 fallo(s)` en el paso
+"Recorrer producción" (un verde con el aviso del CAPTCHA no recorrió las pantallas con sesión: ver más abajo). Si
+termina en verde, **cierra el #89** y anota la fecha y el número de la corrida acá, en lugar de este párrafo.
 
 **Lo que necesita:** secretos `RADAR_PROD_URL`, `VIGIA_USUARIO`, `VIGIA_CLAVE` (cargados), más las variables
 `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas). `VERCEL_BYPASS` es **opcional** y hoy no hace
@@ -428,6 +438,42 @@ solo avisa y sigue. `VIGIA_USUARIO` es una cuenta de rol **equipo** creada solo 
 no queda en rojo por eso: revisa sin sesión que la página carga y que la base responde, y la corrida lo dice con el
 aviso "CAPTCHA activo: la vigía no entra con sesión". Lo que ya no revisa (las vistas con sesión y los errores de la
 app) míralo a mano en **Eficiencia** de vez en cuando. Ver `docs/despliegue.md`, paso 6.
+
+### Un monitor externo (gratis): que alguien avise aunque GitHub esté en pausa
+
+La vigía corre en GitHub Actions: si Actions se queda sin minutos (como desde el 2026-11-10), **nadie vigila**. Un
+monitor externo gratuito revisa desde afuera, cada pocos minutos, que el Radar y las páginas de los clientes
+respondan, y avisa por correo. No reemplaza a la vigía (no entra con sesión ni ve errores de la app): avisa si el sitio
+se cae. **La cuenta la crea el titular de las cuentas (§1), a nombre de la agencia**: nadie la ha creado todavía.
+
+1. Crea una cuenta gratis en **UptimeRobot** (uptimerobot.com) o en **Better Stack** (betterstack.com, producto
+   *Uptime*). Usa la casilla de la agencia donde llegan las alertas (columna "Dónde llegan las alertas" del §1), no un correo
+   personal.
+2. Crea **dos monitores de tipo HTTP(S)** (en Better Stack, "URL becomes unavailable"):
+
+   | Nombre | URL | Qué revisa |
+   |---|---|---|
+   | Radar: portada | `https://von-radar.vercel.app/` | Que Vercel sirva el Radar (pantalla de entrar) |
+   | Radar: enlace de cliente | `https://von-radar.vercel.app/p/lista/vigia-enlace-inventado-no-existe-en-la-base` | Que Vercel sirva las páginas `/p/…` que abren los clientes |
+
+   El enlace es **inventado a propósito** (el mismo que usa la vigía, `TOKEN_INVENTADO` de `scripts/vigia.js`): no
+   abre nada de ningún cliente. Si cambia la dirección del Radar (dominio propio, §10), cambia también estas dos URL.
+3. **Cada cuánto:** cada **5 minutos** (el mínimo del plan gratis de UptimeRobot; en Better Stack, 3 minutos)
+   **[confirmar el vigente en cada sitio]**. Que avise después de **2 fallos seguidos** si el sitio lo permite, para
+   no despertar a nadie por un tropiezo de un minuto.
+4. **Qué cuenta como caído:** cualquier respuesta que no sea `200`, o no responder en 30 s. No uses la opción de
+   "palabra clave" con "Enlace no válido": ese texto lo pinta el navegador después de preguntarle a la base, y el
+   monitor solo lee el HTML inicial (que dice "Abriendo el enlace…"). Si quieres palabra clave, usa `Von Raab`, que
+   está en el HTML de las dos páginas.
+5. **A quién avisa:** a la casilla de alertas de la agencia y a los **dos dueños** de las cuentas (§1). Si el plan
+   gratis deja una sola casilla, que sea la de alertas y que reenvíe a los dos.
+6. Prueba el aviso: en el monitor, usa **"Test notification"** (o pausa y reanuda) y confirma que el correo llega.
+7. Llena la fila **Monitor externo** de la tabla del §1: quién la administra y la casilla de aviso.
+
+**Qué hacer si avisa:** abre la URL que falló. Si la portada no abre, sigue el §3. Si la portada abre y el enlace de
+cliente no, revisa en Vercel que el `rewrites` de `/p/(.*)` siga en `vercel.json` y que el último despliegue esté en
+verde. El monitor **no** sabe si la base está en pausa (las dos URL responden `200` igual): eso lo avisa la vigía
+("Página pública: mostró "No pudimos abrir el enlace"…") y lo evita **Supabase sin pausas** (§4).
 
 ### Logins fallidos: se miran a mano (S78)
 
@@ -680,7 +726,9 @@ estado comprobado el 2026-11-09.
    - [ ] `VERCEL_BYPASS`: no está y no hace falta (paso 3 hecho: producción responde `200`).
    - [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (cargadas).
    - [ ] Corre a mano **Respaldo semanal**, **Vigilancia de producción** y **Supabase sin pausas** (GitHub → Actions →
-     el workflow → **Run workflow**) y verifica que terminen en verde.
+     el workflow → **Run workflow**) y verifica que terminen en verde. La vigía nunca ha tenido una corrida verde
+     real (§7): esa primera corrida a mano es la que cuenta; si termina en verde, cierra el issue #89.
+   - [ ] **Monitor externo** (§7, "Un monitor externo"): créalo, con la portada y el enlace inventado, y prueba el aviso.
 6. [ ] **Supabase → Realtime, "Private channels only":** **no lo actives todavía**: con el código de hoy apagaría las
    actualizaciones en vivo. Ver `docs/operacion.md`, "Realtime".
 7. [ ] **Planes:** Supabase **Pro**; plan de Vercel acorde a uso comercial; GitHub Pro u organización con Team, y
