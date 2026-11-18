@@ -2,7 +2,7 @@
 // mentira con versión, como la de verdad. Creadores y propuestas sintéticos.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0 }));
+const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [] }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
@@ -11,6 +11,7 @@ vi.mock('../ui/copiar.js', () => ({ copiarBtn: async () => {} }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '' }));
 vi.mock('../ui/guardado.js', () => ({
   guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
+  yaNoFaltaGuardar: que => { h.yaNoFalta.push(que); },
   conPausa: (f, ms) => {
     let reloj = null, args = null;
     const correr = () => { reloj = null; const a = args; args = null; return f(...a); };
@@ -27,11 +28,13 @@ vi.mock('../datos/trabajo.js', () => ({
   crearPropuestas: async () => [],
   leerPropuesta: async id => { h.lecturas++; const x = h.base.get(id); return { ...x, seleccion: [...x.seleccion] }; },
   // Como la base: exige la versión leída y devuelve la fila con la versión siguiente. Con h.cortar, la red se corta
-  // 'antes' de que el PATCH llegue o 'despues' de que la base lo guardó (la respuesta no vuelve).
+  // 'antes' de que el PATCH llegue o 'despues' de que la base lo guardó (la respuesta no vuelve), o la base contesta
+  // un 5xx ('500': el error genérico, sin guardar nada).
   guardarPropuesta: async (id, version, cambios) => {
     h.guardados.push({ id, version, cambios });
     const sinRed = () => Object.assign(new Error('No hay conexión.'), { tipo: 'red' });
     if (h.cortar === 'antes') throw sinRed();
+    if (h.cortar === '500') throw Object.assign(new Error('Vuelve a intentar.'), { tipo: 'base', generico: true });
     const x = h.base.get(id);
     if (x.version !== version) throw Object.assign(new Error('Alguien más editó esta propuesta.'), { tipo: 'conflicto' });
     Object.assign(x, cambios, { version: version + 1 });
@@ -65,7 +68,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await V.scGuardarYa();                       // lo que quedó programado del test anterior
-  h.avisos.length = 0; h.guardados.length = 0; h.base.clear(); h.cortar = null; h.lecturas = 0;
+  h.avisos.length = 0; h.guardados.length = 0; h.base.clear(); h.cortar = null; h.lecturas = 0; h.yaNoFalta.length = 0;
   h.P = ['p1', 'p2', 'p3'].map(persona); h.PID = new Map(h.P.map(p => [p.id, p]));
 });
 
@@ -165,5 +168,70 @@ describe('la propuesta abierta y la red', () => {
     await V.scGuardarYa();
     V.scPintar();
     expect(V.scGuardadoProgramado()).toBe(false);
+  });
+});
+
+// Mejoras (2026-11-18): un autoguardado que falla deja el cambio en la pantalla sin guardar y sin nada programado. El
+// aviso al cerrar la pestaña (main.js, ui/guardado.js) pregunta con scSinGuardar() mientras siga así.
+describe('la propuesta abierta con un cambio que no se pudo guardar (el aviso al cerrar)', () => {
+  it('un 5xx deja el cambio sin guardar aunque no haya nada programado; el reintento que sale bien lo deja al día', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();
+    expect(V.scSinGuardar()).toBe(false);
+    h.cortar = '500';
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(V.scGuardadoProgramado()).toBe(false);
+    expect(V.scSinGuardar()).toBe(true);
+    h.cortar = null;
+    sacar('p2');                               // la persona sigue: el autoguardado vuelve a mandar todo
+    await V.scGuardarYa();
+    expect(h.base.get(1).seleccion).toEqual([]);
+    expect(V.scSinGuardar()).toBe(false);
+  });
+
+  it('sin red también; al volver la red se guarda solo y deja de estar sin guardar', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = 'antes';
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(V.scSinGuardar()).toBe(true);
+    h.cortar = null;
+    h.online();
+    await V.scGuardarYa();
+    expect(V.scSinGuardar()).toBe(false);
+  });
+
+  it('si la persona lo deshace (vuelve a estar como en la base), deja de estar sin guardar sin otro PATCH', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();                     // la base queda igual que la pantalla (el brief de mentira)
+    h.cortar = '500';
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(V.scSinGuardar()).toBe(true);
+    h.cortar = null;
+    const n = h.guardados.length;
+    expect(await h.avisos.at(-1).o.deshacer()).not.toBe(false);
+    await V.scGuardarYa();
+    expect(h.guardados.length).toBe(n);
+    expect(V.scSinGuardar()).toBe(false);
+    expect(h.yaNoFalta).toEqual(['la propuesta']);   // la barra deja de decir "No se guardó la propuesta"
+  });
+
+  it('una propuesta sin fallas que queda igual no le dice nada al indicador', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();
+    V.scPintar();
+    await V.scGuardarYa();
+    expect(h.yaNoFalta).toEqual([]);
+  });
+
+  it('un conflicto no cuenta: "Recargar la propuesta" es lo que lo resuelve', async () => {
+    const x = abrir(propuesta(1, ['p1', 'p2']));
+    h.base.get(1).version = 5;                 // otra persona guardó entretanto
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(x._conflicto).toBe(true);
+    expect(V.scSinGuardar()).toBe(false);
   });
 });

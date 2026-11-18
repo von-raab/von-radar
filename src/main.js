@@ -56,7 +56,7 @@ import { VISTA_EQUIPO } from './calculo/responsables.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
-  scVerPropuesta, scGuardarYa, scGuardadoProgramado, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
+  scVerPropuesta, scGuardarYa, scGuardadoProgramado, scSinGuardar, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
 
 /* ================= LAS VISTAS DE vistas/ =================
    Cada una engancha sus listeners y pinta lo fijo en su montar…(), igual que el sonido (en
@@ -65,9 +65,9 @@ import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidato
    que Crear campaña llene sus selectores, y el Home y Creadores se montan más abajo, donde
    estaban. */
 montarSonido();
-// El aviso al cerrar la pestaña (solo en B) pregunta también con un guardado de Scouting programado, y no cuando
-// recarga el propio Radar.
-montarGuardado({ programado: scGuardadoProgramado, aProposito: recargaAProposito, activo: esB });
+// El aviso al cerrar la pestaña (solo en B) pregunta también con un guardado de Scouting programado o con un cambio de
+// la propuesta abierta que no se pudo guardar (mejoras, 2026-11-18), y no cuando recarga el propio Radar.
+montarGuardado({ programado: scGuardadoProgramado, sinGuardar: scSinGuardar, aProposito: recargaAProposito, activo: esB });
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B

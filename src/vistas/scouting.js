@@ -4,7 +4,7 @@
 import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { imgFoto } from '../ui/fotos.js';
-import { guardando, conPausa } from '../ui/guardado.js';
+import { guardando, conPausa, yaNoFaltaGuardar } from '../ui/guardado.js';
 import { cabeceraModal } from '../ui/modal.js';
 import { $ } from '../ui/dom.js';
 import { RED } from '../ui/redes.js';
@@ -69,8 +69,15 @@ const scGuardarActual = () => {
   scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
     if (x._creando) await x._creando;           // recién guardada: primero tiene que existir
     if (!x.id || x._conflicto) return { ok: true, valor: null };
-    if (scIgualA(x, c) && !x._cortado) return { ok: true, valor: x };
+    if (scIgualA(x, c) && !x._cortado) {
+      // Mejoras (2026-11-18): lo que no se pudo guardar volvió a estar como en la base (la persona lo deshizo): la
+      // barra deja de decir "No se guardó la propuesta" y cerrar la pestaña deja de preguntar.
+      if (x._fallo) { x._fallo = false; yaNoFaltaGuardar('la propuesta'); }
+      return { ok: true, valor: x };
+    }
     const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta');
+    // _fallo: el último guardado de esta propuesta no salió y el cambio sigue en la pantalla (scSinGuardar)
+    x._fallo = !r.ok && r.error?.tipo !== 'conflicto';
     if (r.ok) { Object.assign(x, r.valor); x._cortado = null; }
     else if (r.error?.tipo === 'red') x._cortado = x._cortado || c;
     else if (r.error?.tipo === 'conflicto') { x._cortado = null; x._conflicto = true; scAvisoConflicto(x); }
@@ -134,6 +141,17 @@ export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.res
 export const scGuardadoProgramado = () => {
   const x = SC_ACTUAL;
   if (!scAutoguardado.programado() || !x || x._conflicto) return false;
+  return Boolean(x._cortado) || !scIgualA(x, scCambios());
+};
+/**
+ * Mejoras (2026-11-18): ¿la propuesta abierta tiene un cambio que no se pudo guardar (sin red, el tope de tiempo, un
+ * 5xx) y sigue en la pantalla, sin nada programado ni en curso? Lo usa el aviso al cerrar la pestaña (main.js), aunque
+ * la persona haya cerrado el error de la barra. Deja de contar cuando se guarda bien, cuando la pantalla vuelve a estar
+ * como en la base, con Limpiar o al abrir otra. Un conflicto no cuenta: lo resuelve "Recargar la propuesta".
+ */
+export const scSinGuardar = () => {
+  const x = SC_ACTUAL;
+  if (!x || !x._fallo || x._conflicto) return false;
   return Boolean(x._cortado) || !scIgualA(x, scCambios());
 };
 
