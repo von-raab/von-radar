@@ -304,6 +304,11 @@
     <span class="fgactivo" id="fGuardActivo" aria-live="polite"></span>
     <div class="fguardmenu" id="fGuardMenu" role="dialog" aria-labelledby="fGuardTit" hidden></div>
   </div>
+  <!-- S83 (solo B): "Ocultar los que ya están en «X»" de la barra de los elegidos, como filtro de la sesión -->
+  <div class="focultar" id="fOcultar" hidden>
+    <button class="tag" type="button" data-accion="quitar-ocultar"><span class="n"></span>
+      <span class="x" aria-hidden="true">✕</span></button>
+  </div>
 </section>
 
 <main>
@@ -347,8 +352,7 @@
     Prueba con otro nombre o quita un filtro.</div>
   <!-- la barra del modo "armar campaña" (S34, B): cuántos van y el botón para crearla -->
   <div class="armarbar" id="armarBarra" hidden role="region" aria-label="Armar campaña"></div>
-  <!-- acciones en lote de la vista de lista (S43, B): el aviso de selección quitada y la barra de los elegidos -->
-  <p class="loteaviso" id="loteAviso" role="status" hidden></p>
+  <!-- la barra de los elegidos (S43 → S83, B): la arma vistas/lote.js -->
   <div class="lotebar" id="loteBarra" hidden role="region" aria-label="Acciones con los elegidos"></div>
 
   <div class="pie">
@@ -689,6 +693,10 @@
     <div class="hgrid oculto" id="scKpis"></div>
     <div id="scSalida"><div class="vacia">Llena el brief y aprieta
       <b>Proponer creadores</b>.</div></div>
+    <!-- S83 (solo B): la barra de los elegidos de la propuesta, las sugerencias y su barra (vistas/scouting.js y lote.js) -->
+    <div class="lotebar" id="scLoteBarra" hidden role="region" aria-label="Acciones con los elegidos de la propuesta"></div>
+    <div class="scsug oculto" id="scSug"></div>
+    <div class="lotebar" id="scSugBarra" hidden role="region" aria-label="Acciones con las sugerencias elegidas"></div>
   </section>
 
   <section class="paso" id="scPaso3">

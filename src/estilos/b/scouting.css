@@ -424,10 +424,22 @@
 
 /* ---------- lo que pintan los cambios de JS del bloque final ---------- */
 /* la persona en la lista: iniciales (o la foto) en un círculo pálido, a la izquierda del usuario y el nombre */
-:root[data-diseno="b"] #scSalida table.lst .av{float:left;display:grid;place-items:center;width:32px;height:32px;
+:root[data-diseno="b"] :is(#scSalida,#scSug) table.lst .av{float:left;display:grid;place-items:center;width:32px;height:32px;
   margin:0 10px 0 0;border-radius:50%;background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600;
   font-size:12px;overflow:hidden}
-:root[data-diseno="b"] #scSalida table.lst .av img{width:100%;height:100%;object-fit:cover}
+:root[data-diseno="b"] :is(#scSalida,#scSug) table.lst .av img{width:100%;height:100%;object-fit:cover}
 /* un dato que falta ("—", marcado por ui/sindato.js) es una raya gris, no una cifra */
 :root[data-diseno="b"] :is(#vScout .kpi,.propw .pd) b.nd{font-family:var(--b-letra);font-weight:400;font-size:16px;
   color:var(--b-faint)}
+
+/* ---------- S83: las sugerencias bajo la propuesta y lo elegido ----------
+   Las casillas y la barra de los elegidos comparten estilo con Creadores (creadores.css, "S83"). */
+:root[data-diseno="b"] #vScout .scsug:not(.oculto){margin:28px 0 0}
+:root[data-diseno="b"] #vScout .scsug-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px}
+:root[data-diseno="b"] #vScout .scsug-cab h3{margin:0;font-family:var(--b-letra);font-weight:600;font-size:16px;
+  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vScout .scsug-cab span{font-size:13px;color:var(--b-muted);max-width:68ch}
+:root[data-diseno="b"] #vScout table.lst tbody tr.elegida,
+:root[data-diseno="b"] #vScout table.lst tbody tr.elegida:hover{background:var(--b-am-50)}
+:root[data-diseno="b"] #vScout table.lst :is(td,th):first-child > input.selcas{float:left;margin:7px 12px 0 0}
+:root[data-diseno="b"] #vScout table.lst th:first-child > input.selcas{margin-top:0}

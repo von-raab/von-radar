@@ -163,7 +163,9 @@ export const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
 // Los filtros de la búsqueda (Creadores). Los cambian también el alta, el inventario y Kal.AI.
 export const F = {q:'', red:new Set(), tramo:new Set(), flag:new Set(), orden:'seg',
            comunaSel:'', nichoSel:'',
-           segDesde:null, segHasta:null};   // el rango de seguidores (S34, solo lo pone B; null = sin tope)
+           segDesde:null, segHasta:null,    // el rango de seguidores (S34, solo lo pone B; null = sin tope)
+           // S83 (B): "Ocultar los que ya están en «X»", filtro de la sesión: {tipo, id, nombre} o null. No se guarda.
+           /** @type {{tipo: 'propuesta' | 'campana', id: string, nombre: string} | null} */ ocultarEn: null};
 
 // ajuste tamaño→engagement de toda la base: se calcula a pedido y depende de CFG.er_tope, así
 // que invalidarCachesER lo bota al guardar o restablecer la configuración

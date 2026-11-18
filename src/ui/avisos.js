@@ -230,7 +230,10 @@ export const vaciarAvisos = () => {
 export const duracionAvisos = ms => { DUR = ms; vaciarAvisos(); };
 
 const esMacAvisos = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-const enCampoDeTexto = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
+// S83: una casilla o un botón no son campos de texto (no tienen deshacer propio): con el foco en la casilla de un
+// elegido, Ctrl/⌘ Z deshace lo último del Radar
+const enCampoDeTexto = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]')
+  && !(t instanceof HTMLInputElement && ['checkbox', 'radio', 'button', 'submit', 'reset'].includes(t.type));
 
 /** main.js lo llama al arrancar: al pasar a A no queda ningún aviso de B. */
 export const montarAvisos = () => {

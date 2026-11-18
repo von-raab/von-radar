@@ -41,6 +41,11 @@ const PERS_OPC = ['Carismático','Serio','Gracioso','Elegante','Cercano','Provoc
 const PERS = T.pers;
 export const persDe = id => PERS[id] || [];
 const persPoner = (id, l) => { if (l.length) PERS[id] = l; else delete PERS[id]; };
+// S83 ("Etiquetar…" de la barra de los elegidos): las etiquetas que existen, las fijas y las que el equipo puso a mano,
+// y fijar la lista de un creador como quedó en la base tras el lote.
+export const persTodas = () => [...new Set([...PERS_OPC, ...Object.values(PERS).flat()])];
+/** @param {string} id @param {readonly string[]} lista */
+export const persFijar = (id, lista) => persPoner(id, [...lista]);
 // Pone o quita UNA etiqueta. Cambia en pantalla al tiro y se guarda solo esa (bug #16: la base la agrega o la saca
 // de la lista que tiene ahora, así no se borra lo que otro miembro etiquetó después de que esta pestaña cargó); al
 // volver, la lista queda como quedó en la base, con lo de los demás. Si la base no lo acepta, vuelve a como estaba y

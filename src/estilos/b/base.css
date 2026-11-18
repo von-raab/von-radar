@@ -631,8 +631,12 @@
 @media (min-width:1100px){
   :root[data-diseno="b"] .avisos{left:calc(var(--b-lateral) + 24px)}
 }
-/* en Creadores, con elegidos, la barra de lote está abajo: el aviso sube sobre ella */
-:root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos{bottom:96px}
+/* en Creadores y Scouting (S83), con elegidos, la barra de lote está abajo: el aviso sube sobre ella. Su alto
+   (--b-lote-alto) lo pone vistas/lote.js en el elemento raíz cada vez que la pinta; acá, el de una fila */
+:root[data-diseno="b"]{--b-lote-alto:80px}
+:root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos,
+:root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos{
+  bottom:calc(var(--b-lote-alto) + 28px)}  /* S83: el alto de la barra lo mide vistas/lote.js */
 /* S45: con "Datos de hace X min · actualizando…" abajo al centro, el aviso sube sobre él */
 :root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:64px}
 :root[data-diseno="b"] .aviso-b{display:flex;align-items:center;gap:4px;min-height:44px;box-sizing:border-box;
@@ -695,8 +699,12 @@
      zoom al 200 %, que en una laptop deja menos de 700 px); con las barras que flotan encima, tampoco detrás de ellas */
   :root[data-diseno="b"]{scroll-padding-bottom:calc(var(--b-barra) + 8px)}
   :root[data-diseno="b"]:has(.cmpdock.on){scroll-padding-bottom:calc(var(--b-barra) + 88px)}
-  :root[data-diseno="b"]:has(#vBusca:not(.oculto) :is(#loteBarra,#armarBarra).on:not([hidden])){
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #armarBarra.on:not([hidden])){
     scroll-padding-bottom:calc(var(--b-barra) + 96px)}
+  /* S83: con la barra de los elegidos, lo que se enfoca o se busca queda sobre ella (su alto lo mide vistas/lote.js) */
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])),
+  :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])){
+    scroll-padding-bottom:calc(var(--b-barra) + var(--b-lote-alto) + 24px)}
   :root[data-diseno="b"] header{padding-bottom:10px}
   /* 20 columnas: las 5 de la barra ocupan 4 cada una; las 4 que despliega "Más", 5 cada una */
   :root[data-diseno="b"] header nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
@@ -734,7 +742,9 @@
   :root[data-diseno="b"] main{padding-bottom:calc(var(--b-barra) + 32px)}
   :root[data-diseno="b"] .avisos{bottom:calc(var(--b-barra) + 12px)}
   :root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:calc(var(--b-barra) + 60px)}
-  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos{bottom:calc(var(--b-barra) + 96px)}
+  :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos,
+  :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos{
+    bottom:calc(var(--b-barra) + var(--b-lote-alto) + 24px)}
   :root[data-diseno="b"] .copia-aviso:not([hidden]){bottom:calc(var(--b-barra) + 12px)}
   :root[data-diseno="b"] .cmpdock{bottom:calc(var(--b-barra) + 12px)}
 }

@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [],
-  creadas: [], opciones: [], fijos: new Map(), b: true }));
+  creadas: [], opciones: [], fijos: new Map(), b: true, barras: {}, limpiadas: 0 }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
@@ -58,6 +58,10 @@ vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {} }));
 vi.mock('./alta-editor.js', () => ({ persDe: () => [] }));
 vi.mock('./lista-cliente.js', () => ({ pintarListaCliente: () => {} }));
 vi.mock('./responsables.js', () => ({ pintarResponsables: () => {} }));
+// S83: la selección y la barra de los elegidos tienen su DOM; acá se guarda lo que la vista les pasa (las acciones)
+vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
+  montarSeleccion: () => ({ tiene: () => false, n: () => 0, sel: () => new Set(), todo() {}, limpiar() { h.limpiadas++; } }) }));
+vi.mock('./lote.js', () => ({ montarBarraLote: (el, o) => { h.barras[o.pre] = o; return { pintar() {} }; } }));
 
 const persona = id => ({ id, u: `ficticia_${id}`, ini: 'FI', seg: 1000, tramo: 'Nano', tier: 'bronce', redes: ['INSTA'] });
 const propuesta = (id, seleccion) => ({ id, version: 1, nombre: `Cliente ${id}`, brief: { cli: `Cliente ${id}` }, seleccion });
@@ -361,5 +365,47 @@ describe('"Guardar propuesta" con una propuesta abierta', () => {
     await guardar();
     expect(h.creadas).toHaveLength(1);
     expect(nota()).toContain('<b>Guardada</b> a tu nombre.');
+  });
+});
+
+describe('S83: el lote en Scouting', () => {
+  const quitarLote = ids => h.barras.scLote.propias.sacar.hacer(ids);
+  const sumarLote = ids => h.barras.scSugLote.propias.sumar.hacer(ids);
+  it('la barra de la propuesta trae Quitar, Agregar a campaña, Etiquetar y Excel; la de sugerencias, Agregar', () => {
+    expect(h.barras.scLote.acciones).toEqual(['sacar', 'campana', 'etiqueta', 'excel']);
+    expect(h.barras.scLote.propias.sacar.texto).toBe('Quitar de la propuesta');
+    expect(h.barras.scSugLote.acciones).toEqual(['sumar']);
+    expect(h.barras.scSugLote.propias.sumar.texto).toBe('Agregar a la propuesta');
+  });
+  it('quitar varios de la propuesta dice cuántos, y Deshacer los vuelve a poner donde estaban', async () => {
+    abrir(propuesta(1, ['p1', 'p2', 'p3']));
+    const r = await quitarLote(['p1', 'p3']);
+    expect(V.SC_SEL).toEqual(['p2']);
+    expect(r).toMatchObject({ ok: true, n: 2, accion: 'quitar-de-propuesta', texto: '2 quitados de «Cliente 1»' });
+    expect(await r.deshacer()).toBe(true);
+    expect(V.SC_SEL).toEqual(['p1', 'p2', 'p3']);
+  });
+  it('Deshacer con otra propuesta abierta vuelve a la de origen, con su versión', async () => {
+    abrir(propuesta(1, ['p1', 'p2', 'p3']));
+    const r = await quitarLote(['p2']);
+    abrir(propuesta(2, ['p3']));
+    await V.scGuardarYa();
+    expect(h.base.get(1).seleccion).toEqual(['p1', 'p3']);
+    expect(await r.deshacer()).toBe(true);
+    expect(h.base.get(1).seleccion).toEqual(['p1', 'p2', 'p3']);
+    expect(V.SC_SEL).toEqual(['p3']);
+  });
+  it('agregar desde las sugerencias suma al final solo a los nuevos; Deshacer saca solo a esos', async () => {
+    abrir(propuesta(1, ['p1']));
+    const r = await sumarLote(['p1', 'p2', 'p3']);
+    expect(V.SC_SEL).toEqual(['p1', 'p2', 'p3']);
+    expect(r).toMatchObject({ ok: true, n: 2, texto: '2 agregados a «Cliente 1»; 1 ya estaba' });
+    expect(await r.deshacer()).toBe(true);
+    expect(V.SC_SEL).toEqual(['p1']);
+  });
+  it('abrir otra propuesta suelta lo elegido', () => {
+    const antes = h.limpiadas;
+    abrir(propuesta(3, ['p1']));
+    expect(h.limpiadas).toBeGreaterThan(antes);
   });
 });
