@@ -1,6 +1,6 @@
 // El indicador de guardado (S19): "Guardando…", "Guardado", "Sin conexión" o el error, siempre a la vista.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { crearIndicador, conPausa } from './guardado.js';
+import { crearIndicador, conPausa, avisoAlCerrar } from './guardado.js';
 
 const pantalla = () => {
   const visto = [];
@@ -110,6 +110,93 @@ describe('crearIndicador', () => {
   });
 });
 
+// Auditoría de fiabilidad (2026-11-18): al volver la red, la barra decía "Guardado" aunque lo que falló no se guardó.
+describe('al volver la red (evento online)', () => {
+  test('un guardado que falló sin red no pasa a "Guardado": dice qué quedó sin guardar', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    ind.sinRed();
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    ind.alVolverRed();
+    expect(p.ultimo()).toEqual(['error', 'Sin guardar: la propuesta. Vuelve a intentarlo']);
+  });
+
+  test('sin nada perdido, "Sin conexión" se va y queda "Guardado"', () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    ind.sinRed();
+    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión']);
+    ind.alVolverRed();
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('"Sin guardar" se borra cuando el siguiente guardado sale bien (como S63)', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    ind.alVolverRed();
+    await ind.seguir(Promise.resolve(), 'la propuesta');
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('un guardado que falla sin red mientras el navegador dice "Sin conexión" muestra qué no se guardó', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    ind.sinRed();
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la edición');
+    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición']);
+  });
+
+  test('un error de la base sigue a la vista al volver la red', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña');
+    ind.sinRed();
+    ind.alVolverRed();
+    expect(p.ultimo()).toEqual(['error', 'No se guardó la campaña: La base no aceptó el cambio.']);
+  });
+});
+
+describe('hayPendientes', () => {
+  test('dice, sin esperar, si hay algún guardado en curso', async () => {
+    const ind = crearIndicador(pantalla());
+    expect(ind.hayPendientes()).toBe(false);
+    let listo;
+    const r = ind.seguir(new Promise(res => { listo = res; }), 'x');
+    expect(ind.hayPendientes()).toBe(true);
+    listo(); await r;
+    expect(ind.hayPendientes()).toBe(false);
+  });
+});
+
+describe('avisoAlCerrar (beforeunload)', () => {
+  const evento = () => ({ prevented: false, returnValue: undefined, preventDefault() { this.prevented = true; } });
+  test('pide confirmación mientras hay un guardado en curso o uno programado', () => {
+    for (const [pendientes, programado] of [[true, false], [false, true]]) {
+      const e = evento();
+      avisoAlCerrar({ hayPendientes: () => pendientes, programado: () => programado })(e);
+      expect(e.prevented).toBe(true);
+      expect(e.returnValue).toBe('');
+    }
+  });
+  test('sin nada por guardar, deja cerrar sin preguntar', () => {
+    const e = evento();
+    avisoAlCerrar({ hayPendientes: () => false, programado: () => false })(e);
+    expect(e.prevented).toBe(false);
+    expect(e.returnValue).toBeUndefined();
+  });
+  test('solo en B: en el diseño clásico (que solo abre el build de pruebas) no pregunta', () => {
+    const e = evento();
+    avisoAlCerrar({ hayPendientes: () => true, activo: () => false })(e);
+    expect(e.prevented).toBe(false);
+  });
+  test('si el Radar recarga a propósito (Salir, la sesión cerrada), no pregunta', () => {
+    const e = evento();
+    avisoAlCerrar({ hayPendientes: () => true, programado: () => true, aProposito: () => true })(e);
+    expect(e.prevented).toBe(false);
+  });
+});
+
 describe('conPausa', () => {
   afterEach(() => { vi.useRealTimers(); });
 
@@ -134,5 +221,14 @@ describe('conPausa', () => {
     g.programar('b'); g.cancelar(); vi.advanceTimersByTime(2000);
     expect(f).toHaveBeenCalledTimes(1);
     expect(g.ya()).toBeUndefined();
+  });
+
+  test('programado() dice si hay algo esperando', () => {
+    vi.useFakeTimers();
+    const g = conPausa(() => {}, 1000);
+    expect(g.programado()).toBe(false);
+    g.programar(); expect(g.programado()).toBe(true);
+    vi.advanceTimersByTime(1000); expect(g.programado()).toBe(false);
+    g.programar(); g.ya(); expect(g.programado()).toBe(false);
   });
 });
