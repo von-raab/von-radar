@@ -103,7 +103,8 @@ esquema que no se expone en la Data API.
 |---|---|---|---|
 | `personas` | nada | lee; da de alta y borra **manuales**; edita `personalidad` y `foto` | igual que equipo |
 | `cuentas` | nada | lee; agrega una red a cualquier persona (S35) **sin cifras** (`seg`, `er`, `tramo`, `audiencia`, `extra` en sus valores por defecto; en sus altas manuales sí las escribe) y borra las de personas manuales; edita `audiencia_manual` y `link`; **no** cambia `usuario` | además corrige `usuario` (la base guarda el anterior en `extra.alias`) |
-| `contactos`, `despachos` (datos personales) | nada | lee y escribe | igual que equipo |
+| `contactos` (datos personales) | nada | lee y agrega (el contacto de un alta manual); no edita ni borra (migración `permisos_minimos`). Al borrar una persona manual, su contacto se va en cascada | igual que equipo |
+| `despachos` (datos personales) | nada | solo lee (los escribe el importador); al borrar una persona manual, sus despachos quedan con `persona_id` en null | igual que equipo |
 | `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
@@ -139,7 +140,8 @@ Reglas que siguen los próximos slices:
 - **Usuario de una cuenta (revisión de B, migración `cuentas_del_equipo_v2`):** `cuentas.usuario_norm` lo calcula siempre
   la base (trigger `private.normalizar_cuenta`, la misma regla que `normU0`); lo que mande el cliente se sobrescribe.
   Corregir `usuario` es solo de un admin: el mismo trigger lo frena con 42501 si quien escribe es `authenticated` y no es
-  admin (una política no ve la fila anterior). Al
+  admin (una política no ve la fila anterior). **Es el único freno**: desde `permisos_minimos` no hay política "solo
+  admin" (se sumaba con OR a la de miembros y no frenaba nada) y `cuentas` tiene una política por comando. Al
   cambiarlo, el trigger guarda el handle anterior en `extra.alias` (lista, sin repetidos) y lo conserva aunque una
   carga reescriba `extra`. El alias lo pone solo la base: si el navegador lo manda al crear una cuenta, se descarta.
 - **Columnas nuevas que edita el equipo:** en `personas`, `cuentas`, `propuestas`, `config_equipo` y `miembros` el
@@ -150,7 +152,12 @@ Reglas que siguen los próximos slices:
   `crear_enlace_publico` (security definer, `search_path = ''`): exige ser miembro, un tipo conocido y una fecha
   futura, y deja la vigencia en 90 días como máximo. `lista_publica` no entrega fotos: la página muestra iniciales.
 - **Tablas nuevas:** en la misma migración, `enable row level security`, los GRANT explícitos y las políticas `to
-  authenticated`. Nada se expone solo.
+  authenticated`. Nada se expone solo. Con columna `generated … as identity`, no `serial`: las secuencias no dan nada
+  a `anon` ni a `authenticated`.
+- **Funciones nuevas (migración `permisos_minimos`):** nacen sin EXECUTE para nadie salvo su dueño (revocación global a
+  PUBLIC y, en `public`, a `anon` y `authenticated`). Cada una lleva su `grant execute … to …` en la misma migración; un
+  helper de `private` que use una política RLS necesita `grant execute … to authenticated` o la política falla con
+  42501. pgTAP `19_privilegios_por_defecto`: una función nueva no queda para anon y las 7 RPC públicas siguen.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador

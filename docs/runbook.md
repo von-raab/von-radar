@@ -524,6 +524,15 @@ campañas, dio de alta creadores o marcó tareas. Comprobación después del pus
 se guardan ("No se guardó la personalidad… código PGRST202"). Comprobación después del push, en el SQL Editor:
 `select proname, prosecdef from pg_proc where proname = 'cambiar_personalidad';` (una fila, `prosecdef` en false).
 
+**Permisos mínimos (mejoras, después de la v4):** la migración `permisos_minimos` solo quita permisos que ninguna
+pantalla usa: el equipo deja de poder editar y borrar `contactos` y `despachos` (y de agregar despachos; agregar el
+contacto de un alta sigue), `cuentas` queda con una política por comando y las funciones, tablas y secuencias nuevas
+ya no nacen abiertas a `anon` ni a `authenticated`. Se aplica antes del merge, como siempre; el paso a paso, el
+prevuelo y las comprobaciones están en `docs/salida-mejoras.md`. **Desde ella, quien escriba una función nueva le
+pone su `grant execute … to …`**, y un helper nuevo de `private` que use una política RLS necesita
+`grant execute … to authenticated`: si falta, la pantalla que lo usa falla con "permission denied for function"
+(42501) y el arreglo es una migración con ese GRANT, no un rollback.
+
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
 de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo
