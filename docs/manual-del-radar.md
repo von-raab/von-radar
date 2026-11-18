@@ -87,7 +87,9 @@ escribe cada vez que entra con su contraseña.
 **En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
 **Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú). A un admin la barra le muestra **Home**,
 **Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
-**Reportes**, y el menú con el resto.
+**Reportes**, y el menú con el resto. Los botones, el estado de cada creador, su nombre y los filtros tienen el
+tamaño de un dedo. Las tablas de **Clientes** se deslizan de lado con el nombre del cliente siempre a la vista; una
+sombra en el borde derecho avisa que hay más columnas.
 
 **Mensajes que puedes ver al entrar:**
 

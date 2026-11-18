@@ -413,6 +413,13 @@ comentario de sección**, nunca solo por número de línea.
     del admin; la del `equipo` es de seis, sin fila (`body[data-menu-sesion]`). E2E `pruebas/s72-navegacion-celular.spec.mjs`.
     Desde el 2026-11-17 la fila de arriba del celular lleva también "Deshacer": la marca queda en el sello "VR", Kal.AI
     en su carita y el guardado bueno en un punto (ver "Deshacer siempre a la vista").
+    Mejoras (celular-tactil-y-tablas, solo CSS): con `pointer: coarse` también miden 44 px todos los `.pbtn` (chico y
+    grande incluidos; una regla más específica de una pantalla manda, como `.ficha .fbtns .pbtn` de 40), y en la
+    campaña `.cv-volver`, `.cv-estado`, el nombre del creador (`.cvt .abrir`, `inline-flex`), las tareas (la etiqueta)
+    y las filas de la tarjeta a 10 px; en Clientes el período y `.cl-volver`; en Creadores los campos y atajos de
+    `.fseg`; en la ficha "abrir ↗" (`.ficha .htab .pbtn`). Bajo 700 px y solo en pantalla, las tablas `.clt` de
+    Clientes dejan fija la primera columna (`box-shadow` como línea; al señalar la fila se pinta con ella) con el
+    degradado del Reporte final en el borde derecho. En escritorio nada cambia. E2E en el mismo s72 (`mejoras: …`).
   - **Panel por cliente en B (S58):** `#navClientes` ("Clientes", en la barra lateral solo en B; en A `hidden` y
     `irA('clientes')` manda al Home) y en la paleta. `#vClientes` lo pinta `vistas/clientes.js` (carga aparte, clave
     `clientes` en `cargadores.js`): la lista de clientes del período y, al abrir uno, seis cifras con el cambio frente
