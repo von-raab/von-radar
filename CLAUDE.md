@@ -222,6 +222,18 @@ comentario de sección**, nunca solo por número de línea.
     Vuelve a intentar; si sigue pasando, avísale a un admin (código N)". Revocar un enlace confirma con
     `confirmarRevocar(tipo)` (`calculo/enlaces.js`). `src/textos.test.js` falla si un texto de pantalla vuelve a decir
     que el trabajo se guarda en el navegador (desde S75 revisa también `arranque.js`, `src/publico/` y `src/datos/`). E2E: `pruebas/s66-textos-ayuda-tutorial.spec.mjs`.
+  - **Kal.AI y el duelo, en B y en el celular (2026-11-18):** las respuestas de uso de Kal.AI (`PREG`, `t:'uso'`)
+    salen del manual: el menú está a la izquierda (abajo en el celular; Despacho y Auditoría, en Más), "Vista lista",
+    el duelo decide por seguidor y se limpia con "Limpiar", Crear campaña tiene sus cuatro pasos reales y los
+    resultados entran por Publicaciones. `src/textos.test.js` falla si vuelven "barra de arriba", "Ver como lista" o
+    "panel de abajo" (`VIEJOS`); `vistas/kalai-preguntas.test.js` revisa cada respuesta. **En táctil**
+    (`(hover:none) and (pointer:coarse)`, decidido en JS al pintar) el recorrido usa `titTactil`/`txtTactil` de cada
+    paso (`textoPaso`, pura: el paso del buscador habla de "la lupa de arriba", sin ⌘ K, `/` ni `?`) y `#ayuda` suma
+    arriba de `.ay-atajos` una `p.ay-nota[data-nota-tactil]` ("Los atajos son para el teclado; en el celular usa la
+    lupa de arriba y el menú Más/Mi cuenta", con `nombreMenu()`); la lista no se esconde (un iPad con teclado también
+    da hover:none). El veredicto del duelo es `veredictoDuelo` (pura, `vistas/duelo.test.js`): "los dos" o "los tres"
+    según cuántos son, "No hay indicadores de rendimiento con dato para comparar" si ninguno tiene ganador, y el
+    "×N más alcance por cada mil seguidores" solo cuando es más. E2E: `pruebas/kalai-celular.spec.mjs`.
   - **Textos y palabras (2026-11-17):** **una palabra por concepto** en lo que ve la persona: "contraseña" (nunca
     "clave" por la contraseña; la "clave de configuración" de la app de códigos es otra cosa), "usuario" (el error del
     login es "El usuario o la contraseña no coinciden.", como el campo "Usuario o correo") y "aparato" para el

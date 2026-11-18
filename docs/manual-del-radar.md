@@ -187,7 +187,8 @@ flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 **El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?** o **Atajos y ayuda** en tu menú
 (la forma de abrirlo en el celular) abre la lista de atajos,
 el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El
-manual también está directo en tu menú: **Manual del Radar**.
+manual también está directo en tu menú: **Manual del Radar**. En el celular, arriba de la lista dice que los atajos
+son para el teclado: ahí se busca con la lupa de arriba y lo demás está en tu menú.
 
 | Atajo | Qué hace |
 |---|---|
@@ -213,8 +214,8 @@ Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
 
 **Kal.AI:** el botón **Kal.AI** (arriba a la derecha; en el celular, solo su carita) abre al asistente. Tiene dos pestañas: **Tutorial** (un
 recorrido de 8 pasos por el Home, el buscador, Scouting, crear campaña, el formulario para creadores, las
-publicaciones, el reporte final y Clientes) y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con
-**Tutorial guiado**, en tu menú.
+publicaciones, el reporte final y Clientes; en el celular, el paso del buscador habla de la lupa en vez de los atajos)
+y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tutorial guiado**, en tu menú.
 
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
 "No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Si la
@@ -249,7 +250,8 @@ Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** 
 1. En la plantilla de un creador, aprieta **Comparar con otro** (o el botón **⇄ Comparar** de Creadores).
 2. Elige al segundo (y al tercero, si quieres).
 3. Aprieta **Ver el duelo**: compara fila por fila con medidas reales, y el veredicto sale de los indicadores por
-   seguidor, no de quién tiene más audiencia. **Limpiar** empieza de nuevo.
+   seguidor, no de quién tiene más audiencia. Con tres creadores, el veredicto habla de los tres; si ninguna fila
+   por seguidor tiene dato para comparar, lo dice en vez de dar un empate. **Limpiar** empieza de nuevo.
 
 **Ver su audiencia:** en la plantilla, aprieta **Analizar audiencia**. Se abre **Audiencia** con el informe de ese
 creador: lo medido (género, edad, países y ciudades de su público) sale solo, y lo que falta se completa a mano y queda
