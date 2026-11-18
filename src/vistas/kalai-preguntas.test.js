@@ -12,10 +12,10 @@ const entra = (rol, diseno = 'b') => {
   fijarDatos(DATOS, { email: 'sintetico@example.com', rol, nombre: null });
   vi.stubGlobal('document', { documentElement: { dataset: diseno === 'b' ? { diseno: 'b' } : {} } });
 };
-let PREG;
+let PREG, TUT_B, textoPaso;
 beforeAll(async () => {
   entra('equipo');
-  ({ PREG } = await import('./kalai.js'));
+  ({ PREG, TUT_B, textoPaso } = await import('./kalai.js'));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -139,3 +139,34 @@ describe('Kal.AI describe B, como el manual', () => {
   });
 });
 
+// Auditoría 2026-11-17 (hueco-rol-equipo-y-celular-6): en el celular no hay teclado. El paso del buscador decía
+// "Busca lo que sea con ⌘ K" (esMac() incluye el iPhone) y enseñaba / y ?; el último, "con ?". En táctil
+// ((hover:none) and (pointer:coarse)) habla de la lupa de arriba y no nombra teclas; en el computador, igual que antes.
+describe('el recorrido de B en el celular no enseña atajos de teclado', () => {
+  const buscar = () => TUT_B.find(p => p.sel === '#bPaleta');
+  test('en el computador, el paso del buscador sigue con el atajo, / y ?', () => {
+    const { tit, txt } = textoPaso(buscar(), { tactil: false, atajo: '⌘ K', n: 10 });
+    expect(tit).toBe('Busca lo que sea con ⌘ K');
+    expect(texto(txt)).toMatch(/La tecla \/ te lleva al buscador de Creadores y \? te muestra todos los atajos/);
+  });
+  test('en táctil, el paso del buscador habla de la lupa y no nombra ⌘, Ctrl, / ni ?', () => {
+    const { tit, txt } = textoPaso(buscar(), { tactil: true, atajo: '⌘ K', n: 10 });
+    expect(tit).toBe('Busca lo que sea con la lupa de arriba');
+    expect(tit + texto(txt)).not.toMatch(/⌘|Ctrl|tecla|\/|\?|atajo/);
+    expect(texto(txt)).toMatch(/escribe y toca/);
+  });
+  test('ningún paso de B en táctil nombra teclas', () => {
+    for (const p of TUT_B) {
+      const { tit, txt } = textoPaso(p, { tactil: true, atajo: 'Ctrl K', n: 10 });
+      expect(tit + ' ' + texto(txt)).not.toMatch(/⌘|Ctrl|\btecla|con \?|\bEnter\b/);
+    }
+  });
+  test('el último paso, en el computador, sigue ofreciendo el ?', () => {
+    const { txt } = textoPaso(TUT_B[TUT_B.length - 1], { tactil: false, atajo: 'Ctrl K', n: 10 });
+    expect(texto(txt)).toContain('con ?');
+  });
+  test('el {N} del buscador de A se sigue llenando', () => {
+    const { txt } = textoPaso({ tit: 'x', txt: 'Tengo {N} creadores' }, { tactil: false, atajo: 'Ctrl K', n: 1234 });
+    expect(txt).toBe('Tengo 1.234 creadores');
+  });
+});

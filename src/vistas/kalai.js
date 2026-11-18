@@ -343,7 +343,10 @@ export const TUT_B = [
         una propuesta o agregas un creador sin moverte de acá.`},
   {pose:'lupa', ir:'home', sel:'#bPaleta', tit:'Busca lo que sea con {ATAJO}',
    txt:`Creadores, campañas, propuestas o una vista: escribe y elige con Enter. La tecla <b>/</b> te
-        lleva al buscador de Creadores y <b>?</b> te muestra todos los atajos.`},
+        lleva al buscador de Creadores y <b>?</b> te muestra todos los atajos.`,
+   // en el celular no hay teclado (textoPaso): la lupa es lo que se ve arriba
+   titTactil:'Busca lo que sea con la lupa de arriba',
+   txtTactil:`Creadores, campañas, propuestas o una vista: escribe y toca el que buscas.`},
   {pose:'pantalla', ir:'scout', sel:'#vScout .titfila', tit:'Una propuesta para el cliente',
    txt:`En <b>Scouting</b> llenas el brief y te propongo creadores que calzan con el presupuesto.
         Después, <b>Compartir con el cliente</b> le manda un enlace donde marca sí, no o duda por cada
@@ -362,13 +365,28 @@ export const TUT_B = [
         Excel o Google Slides, o compártelo con un enlace.`},
   {pose:'celebra', ir:'clientes', sel:'#navClientes', tit:'Clientes, y listo',
    txt:`Acá ves cada cliente con sus campañas, el EMV por mes y sus mejores creadores. Vuelve a
-        abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`},
+        abrirme con <b>Kal.AI</b> o con <b>?</b> cuando quieras. ¡A trabajar!`,
+   txtTactil:`Acá ves cada cliente con sus campañas, el EMV por mes y sus mejores creadores. Vuelve a
+        abrirme con mi carita de arriba cuando quieras. ¡A trabajar!`},
 ];
 // Los pasos de la versión que se ve. Se decide al pintar (esB), no al cargar el módulo.
 // S79: sin los pasos de vistas que quien entró no tiene.
 const pasos = () => pasosQueVe(esB() ? TUT_B : TUT);
 // "Ctrl K" o "⌘ K", lo mismo que muestra el botón Buscar… (ui/paleta.js lo escribe al montar).
 const atajoBuscar = () => document.querySelector('[data-atajo-paleta]')?.textContent?.trim() || 'Ctrl K';
+// Auditoría 2026-11-17 (hueco-rol-equipo-y-celular-6): una pantalla táctil sin mouse (el celular) no tiene teclado
+// para los atajos. Un iPad con teclado también da hover:none: ahí el recorrido habla de la lupa, que también tiene.
+const esTactil = () => typeof matchMedia === 'function' && matchMedia('(hover:none) and (pointer:coarse)').matches;
+/**
+ * El título y el texto de un paso del recorrido, listos para pintar: en táctil, su versión sin teclas (titTactil,
+ * txtTactil) si la tiene; {ATAJO} es el atajo del buscador (escapado acá) y {N}, cuántos creadores hay.
+ * @param {{tit: string, txt: string, titTactil?: string, txtTactil?: string}} p
+ * @param {{tactil: boolean, atajo: string, n: number}} o
+ */
+export const textoPaso = (p, { tactil, atajo, n }) => ({
+  tit: ((tactil && p.titTactil) || p.tit).replace('{ATAJO}', esc(atajo)),
+  txt: ((tactil && p.txtTactil) || p.txt).replace('{N}', nf(n)),
+});
 let TUT_I = 0, TUT_MODO = 'recorrido';
 const tutTabs = () => `<div class="tuttabs">
   <button class="ttab${TUT_MODO==='recorrido'?' on':''}" data-tutmodo="recorrido">Tutorial</button>
@@ -377,6 +395,7 @@ const tutTabs = () => `<div class="tuttabs">
 const tutPintar = () => {
   if (TUT_MODO === 'pregunta') return pregPintar();
   const TUT_V = pasos(), p = TUT_V[TUT_I];
+  const { tit, txt } = textoPaso(p, { tactil: esTactil(), atajo: atajoBuscar(), n: P.length });
   $('tutCard').innerHTML = `
     <div class="tutprog"><i style="width:${(TUT_I+1)/TUT_V.length*100}%"></i></div>
     <div class="tutin">
@@ -384,8 +403,8 @@ const tutPintar = () => {
       <div class="tutcont">
         ${tutTabs()}
         <span class="eyebrow" style="display:block;margin:2px 0 6px">Paso ${TUT_I+1} de ${TUT_V.length}</span>
-        <h3>${p.tit.replace('{ATAJO}', esc(atajoBuscar()))}</h3>
-        <p>${p.txt.replace('{N}', nf(P.length))}</p>
+        <h3>${tit}</h3>
+        <p>${txt}</p>
         <div class="tutpies">
           <div class="tutpts">${TUT_V.map((_,i) =>
             `<button class="pt${i===TUT_I?' on':''}${i<TUT_I?' hecho':''}" data-tutir="${i}"
