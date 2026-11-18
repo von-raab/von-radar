@@ -104,3 +104,32 @@ pública de lista (marca `radar.cambio_del_cliente`), `'creador'` desde `enviar_
 
 ## Notas de ejecución
 (Las escribe quien ejecuta el slice.)
+
+**2026-11-18, en `v5` (sin PR: la CI está en pausa).** Migración `20261118191946_historial.sql`, pgTAP
+`22_historial.test.sql` (123 aserciones; primero en rojo, después la migración) y `01_estructura` con las dos tablas
+nuevas. `bash scripts/base-local.sh todo` en verde (40 archivos), con `17_eliminar_usuario` sin cambios. Salida:
+`docs/salida-v5.md` (creado), sección "Historial y notas (S85)".
+
+Decisiones:
+- **Una función por tabla** (`private.historial_<tabla>()`, security definer, sin EXECUTE) que llama a `private.anotar`.
+  Los triggers también son definer: si no, quien escribe necesitaría EXECUTE sobre `anotar`, que el slice pide cerrado.
+- **Origen:** `cliente` si `radar.cambio_del_cliente = 'si'` (ya lo marcaba `confirmar_lista`) o la tabla es del cliente;
+  `creador` en `respuestas_formulario` y, sin sesión, cuando el JWT es `anon` (lo único que escribe `enviar_formulario`
+  fuera de su tabla es el estado en `campana_creadores`). Así no hubo que reescribir `enviar_formulario` (S95 lo hará).
+- **`fuente`** (columna nueva, única parcial, fuera de la API): la fila de origen de lo que la migración recupera
+  (`ediciones:<id>`, `campanas:<id>`, …). El trigger en vivo pone la misma, así `recuperar_historial()` se puede volver a
+  correr (después del merge, por las notas escritas en la ventana) sin duplicar nada.
+- **Lo que se borra en cascada no deja fila:** `anotar` descarta si la persona, campaña o propuesta ya no existe (si no,
+  borrar una persona con cuentas o una campaña con creadores fallaba por la FK de `historial`). También descarta un
+  `actor` que ya no está en `auth.users`.
+- **Nota migrada:** la última fila `nota` de cada persona; si quedó vacía (la borraron), no hay nota.
+- **Acciones y detalles:** `personas`/`campanas` `edito {campo, antes, despues}` (texto cortado a 200), personalidad
+  `{puestas, quitadas}`, foto `{campo}`; archivar = `estado {campo: archivada}`; selección de propuesta `agrego`/`quito`
+  con `{agregados, quitados, n_*}`; pasos `paso {paso_id, paso, cambio}`; piezas `pieza {cambio: registrada | asignada}`;
+  enlaces `enlace {tipo, cambio: creado | renovado | revocado}`. Un detalle > 2 KB pierde antes/después/listas.
+- No se anota el alta de una persona ni el "se sumó" del creador como responsable (ya lo dice el alta).
+- **S84 y S87 no estaban en `v5`:** el responsable por creador se lee con `to_jsonb(...) -> 'responsable'` (cuando S84
+  agregue la columna, se anota sin tocar esto); `piezas_plan` lo agrega S87.
+- `linea_de_tiempo` devuelve además `borrada_en`: la nota borrada vuelve solo a su autor, para el Deshacer de S86.
+- Prevuelo (producción, solo lectura): sin choques de nombres, pg_cron instalado, 0 "Notas del equipo" y 0 ediciones;
+  1 campaña del Radar. No cambia nada visible: el manual no cambia (S86 trae la pantalla).

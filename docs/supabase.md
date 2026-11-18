@@ -108,6 +108,8 @@ esquema que no se expone en la Data API.
 | `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
+| `historial` (S85: los cambios de cada ficha) | nada | lee lo de las fichas que ve: lo de un creador fuera de campañas y propuestas, todo; lo de una campaña o propuesta (también en la ficha del creador), solo si la ve (S81). **Nadie escribe**: solo los triggers | lee todo |
+| `notas` (S85: las notas del equipo) | nada | lee las de cualquier creador y las de las campañas y propuestas que ve; agrega a su nombre en una ficha que ve; edita y borra (suave, `borrada_en`) solo las suyas; no hay DELETE | además borra (suave) o devuelve las de otros, sin cambiar su texto |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
@@ -158,6 +160,20 @@ Reglas que siguen los próximos slices:
   PUBLIC y, en `public`, a `anon` y `authenticated`). Cada una lleva su `grant execute … to …` en la misma migración; un
   helper de `private` que use una política RLS necesita `grant execute … to authenticated` o la política falla con
   42501. pgTAP `19_privilegios_por_defecto`: una función nueva no queda para anon y las 7 RPC públicas siguen.
+- **Historial y notas (S85, migración `historial`):** cada cambio de una ficha (creador, campaña, propuesta) lo anota
+  un trigger `after … for each row` (casi todos con `when`, así una importación que solo mueve seguidores, ER, tramo,
+  `extra` o cifras no anota nada) que llama a `private.anotar` (security definer, sin EXECUTE para nadie): `actor =
+  auth.uid()` (null = sistema), `origen` `equipo` / `sistema` / `cliente` (las RPC de la lista; `confirmar_lista` marca
+  `radar.cambio_del_cliente`) / `creador` (el formulario), `accion` (código corto) y `detalle` (objeto ≤ 2 KB, **nunca** el
+  valor de un RUT, teléfono, dirección, correo, depto, código postal ni contacto del agente: `private.campo_sensible`). Lo
+  que se borra en cascada no deja fila. `notas`: exactamente una ficha, 1–4.000 caracteres, ≤ 20 menciones (el trigger
+  `private.limpiar_menciones` deja solo a quien es del equipo y puede ver la ficha, `private.puede_ver`), en Realtime.
+  La RPC `linea_de_tiempo(tipo, id, antes, límite, sistema)` (security invoker) las junta, más nuevas primero, sin lo
+  del sistema por defecto y sin las notas borradas de otros. `private.recuperar_historial()` (repetible: no duplica,
+  por `historial.fuente`) migró la "Nota del equipo" del editor a `notas` y los eventos que ya se conocían
+  (`recuperado = true`); `contactos.extra.nota_equipo` (la de la planilla) se queda donde está. pg_cron
+  `limpiar-historial` (domingos 04:15 UTC): lo del sistema a los 180 días y las notas borradas a los 30. **Una tabla
+  nueva que la ficha deba contar suma su trigger que llama a `private.anotar`.** pgTAP `22_historial.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador

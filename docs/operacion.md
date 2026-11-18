@@ -232,6 +232,10 @@ Solo para mirar qué trae un respaldo, sin restaurar: `RESPALDO_CLAVE=… bash s
 - **Sesiones viejas (S82).** A las 03:40 UTC, `pg_cron` corre `private.limpiar_sesiones_viejas()` (job
   `limpiar-sesiones-viejas`, migración `mantener_sesion`): borra de `auth.sessions` las sesiones sin uso hace más de 30
   días (o de `config_equipo.sesion_dias`, si es mayor). Detalle en el runbook §2, "Sesiones e inactividad".
+- **Historial (S85).** Los domingos a las 04:15 UTC, `pg_cron` corre `private.limpiar_historial()` (job
+  `limpiar-historial`, migración `historial`): borra de `historial` lo del sistema (importador, cron) de más de 180 días
+  y de `notas` las borradas hace más de 30. Lo del equipo, el cliente y el creador se queda. A mano, en el SQL Editor:
+  `select private.limpiar_historial();` (devuelve cuántas filas borró).
 - El test es `pruebas/vigia/vigia.spec.mjs`, con su propio config (`pruebas/vigia/playwright.vigia.config.mjs`); la CI
   normal no lo corre (`playwright.config.mjs` lo ignora). La lógica (qué es una escritura, cómo se limpia un mensaje,
   el texto del issue) está en `scripts/vigia.js`, con sus tests en `scripts/vigia.test.js`.

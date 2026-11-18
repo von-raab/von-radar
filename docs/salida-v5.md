@@ -1,0 +1,166 @@
+# Salida de la v5 a producción (tercer despliegue)
+
+El paso a paso para llevar la rama `v5` a producción. Va **después** de `mejoras` (`docs/salida-mejoras.md`), que va
+después de la v4 (`docs/salida-v4.md`): no se empieza hasta que `mejoras` esté mergeada en `main`, con su prueba de humo
+hecha. Mismas reglas: lo hace el **dev** (quien tiene la terminal y las cuentas de la agencia), con la CLI del repo
+(`npx supabase`, 2.120.0), las migraciones **antes** del merge y siempre con `--dry-run` primero. Ninguna clave va a un
+chat, un PR ni un commit. Se hace **en orden**; si un paso falla y su "Si falla" no lo resuelve, **detente**: el Radar
+sigue con `mejoras` mientras no hayas mergeado.
+
+> **Este documento crece con la v5.** Cada slice con migración agrega su sección en "Detalle de lo que cambia la base";
+> la revisión final de la ola completa los pasos generales (etiqueta, PR, CI, respaldo, ventana, merge, prueba de humo),
+> que siguen el mismo molde que `docs/salida-mejoras.md`, pasos 0 a 11.
+
+- **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
+- **Admin del Radar:** una persona con rol admin dentro del Radar.
+
+## Datos fijos
+
+| Qué | Valor |
+|---|---|
+| Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
+| Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85). Las de los demás slices se suman acá, en su orden |
+| Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
+
+## Pasos (resumen; los completa la revisión final de la ola)
+
+| # | Paso | Quién | Cuándo |
+|---|---|---|---|
+| 0 | Requisitos y chequeo previo (solo lectura): 41 migraciones, la última `20261118133549` | dev | antes |
+| 1 | La etiqueta `antes-de-v5` y el PR `v5` → `main` (merge commit) | dev | antes |
+| 2 | La CI del PR, toda en verde (incluido `Migraciones, seed y RLS` con los pgTAP nuevos) | dev | antes |
+| 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
+| 4 | Prevuelo de cada migración (secciones de abajo) | dev | antes |
+| 5 | **Ventana:** `npx supabase db push --linked --dry-run`, que liste exactamente las migraciones de "Datos fijos"; después `db push` y la "Verificación" de cada sección | dev | ventana |
+| 6 | **Ventana:** mergear a mano y esperar a Vercel | dev | ventana |
+| 7 | Después del merge: lo que pida cada sección (por ejemplo, volver a correr `private.recuperar_historial()`) | dev | después |
+| 8 | Prueba de humo | admin del Radar + dev | después |
+
+---
+
+# Detalle de lo que cambia la base
+
+## Historial y notas (S85)
+
+**Migración:** `supabase/migrations/20261118191946_historial.sql`. Crea dos tablas, una RPC, triggers en 13 tablas, un
+job de pg_cron, y migra lo que hay. No cambia ni borra ninguna fila existente.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `historial` | no existe | una fila por cambio de una ficha (creador, campaña, propuesta). La escriben solo los triggers (`private.anotar`); `authenticated` solo lee lo de las fichas que ve (S81); `service_role` solo lee. Sin datos de contacto |
+| `notas` | no existe ("Nota del equipo" era una fila de `ediciones` con `campo = 'nota'`) | las notas del equipo, con autor, menciones y borrado suave. En Realtime |
+| Triggers `after` | — | en `personas`, `ediciones`, `cuentas`, `campanas`, `campana_creadores`, `campana_pasos`, `piezas`, `propuestas`, `responsables`, `enlaces_publicos`, `respuestas_cliente`, `confirmaciones_cliente` y `respuestas_formulario` |
+| RPC | — | `linea_de_tiempo(text, text, timestamptz, integer, boolean)`, security invoker, solo `authenticated` |
+| pg_cron | — | `limpiar-historial`, domingos 04:15 UTC: lo del sistema de más de 180 días y las notas borradas hace más de 30 |
+| Lo que hay | — | `private.recuperar_historial()`: la última "Nota del equipo" de cada creador pasa a `notas`; los eventos conocidos entran con `recuperado = true`. `contactos.extra.nota_equipo` no se mueve |
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos: ninguna fila de personas.
+
+```sql
+select
+ (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname in ('historial', 'notas')) as choque_tablas,          -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and p.proname in ('linea_de_tiempo', 'anotar', 'puede_ver',
+     'recuperar_historial', 'limpiar_historial', 'limpiar_menciones', 'firmar_nota', 'campo_sensible', 'recortar',
+     'detalle_edicion')) as choque_funciones,                                                       -- 0
+ (select count(*) from pg_extension where extname = 'pg_cron') as pg_cron,                           -- 1
+ (select count(*) from cron.job where jobname = 'limpiar-historial') as job,                          -- 0
+ (select count(*) from public.ediciones where campo = 'nota') as ediciones_nota,
+ (select count(distinct persona_id) from public.ediciones where campo = 'nota') as personas_con_nota,
+ (select count(*) from public.ediciones where campo <> 'nota') as ediciones_otras,
+ (select count(*) from public.campanas where origen <> 'import') as campanas_radar,
+ (select count(*) from public.propuestas) as propuestas,
+ (select count(*) from public.campana_pasos where hecho_at is not null) as pasos_hechos,
+ (select count(*) from public.respuestas_cliente) as respuestas_cliente,
+ (select count(*) from public.respuestas_formulario) as respuestas_formulario,
+ (select count(*) from public.piezas where extra ->> 'origen' = 'radar') as piezas_radar;
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4 y de `mejoras`): `choque_tablas` 0,
+`choque_funciones` 0, `pg_cron` 1, `job` 0; `ediciones_nota` 0 (ninguna "Nota del equipo" escrita en el editor),
+`ediciones_otras` 0, `campanas_radar` 1, `propuestas` 0, `pasos_hechos` 0, `respuestas_cliente` 0,
+`respuestas_formulario` 0, `piezas_radar` 0. Con eso, la migración crearía **0 notas y unas pocas filas recuperadas**
+(el alta de esa campaña). La consulta de responsables no se corrió: la tabla llega con la v4. Si el día del despliegue
+los conteos son mucho mayores (miles de ediciones), la migración igual es un `insert … select` por fuente; no hace falta
+nada distinto.
+
+### Riesgo en la ventana
+
+**Bajo.** Crear los triggers toma un bloqueo corto en cada una de las 13 tablas (las escrituras que coincidan esperan
+milisegundos) y `alter publication supabase_realtime add table notas` es instantáneo. Entre el `db push` y el merge, la
+versión publicada (`mejoras`) sigue igual: los triggers solo agregan filas a `historial` y nada de esa versión lee
+`historial` ni `notas`. Lo único que se puede perder es **una "Nota del equipo" escrita en el editor dentro de la
+ventana**: la versión vieja la guarda en `ediciones` y la migración ya corrió. Por eso, después del merge (paso 7):
+
+```sql
+select private.recuperar_historial();   -- repetible: no duplica lo que ya migró
+```
+
+No corras el importador durante la ventana (no rompe nada, pero sus altas se anotan como `sistema` y es más fácil
+revisar con la ventana tranquila).
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261118191946_historial.sql (junto con las demás de la v5, en orden)
+npx supabase db push --linked
+```
+
+### Verificación
+
+1. Las tablas, la RPC y el job:
+   ```sql
+   select (select count(*) from pg_class where relname in ('historial', 'notas') and relnamespace = 'public'::regnamespace) tablas,   -- 2
+          (select bool_and(relrowsecurity) from pg_class where relname in ('historial', 'notas') and relnamespace = 'public'::regnamespace) rls,  -- true
+          has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') anon_rpc,  -- false
+          (select schedule from cron.job where jobname = 'limpiar-historial') cron,   -- 15 4 * * 0
+          (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'notas') realtime,  -- 1
+          (select count(*) from pg_trigger where not tgisinternal and tgname like '%historial%') triggers;   -- 21
+   ```
+2. Lo migrado (conteos, sin leer textos): `select count(*) from public.notas;` = `personas_con_nota` del prevuelo menos
+   las que quedaron vacías; `select origen, count(*) from public.historial where recuperado group by 1;`.
+3. Ningún detalle con datos de contacto (tiene que dar 0):
+   ```sql
+   select count(*) from public.historial
+    where detalle ? 'despues' and detalle ->> 'campo' in ('rut', 'telefono', 'email', 'direccion', 'depto', 'cp',
+      'nombre_ficha', 'agente', 'agente_email', 'agente_tel', 'foto');
+   ```
+4. Prueba de humo (paso 8), con una cuenta `equipo`: cambiar la comuna de un creador de prueba en el editor y
+   comprobar en el SQL Editor que hay una fila nueva: `select accion, origen, detalle ->> 'campo' from public.historial
+   order by id desc limit 1;` → `edito`, `equipo`, `comuna`. La pantalla del historial llega con S86.
+5. **Advisors:** el Security Advisor no suma avisos nuevos de `historial` ni `notas` (RLS activa, funciones con
+   `search_path` fijo). `private.puede_ver` es security definer en `private` (no se expone en la Data API).
+
+### Vuelta atrás
+
+La app de `mejoras` no usa nada de esto: si algo anda mal, se puede sacar sin tocar la app. **Se pierde lo anotado y
+las notas escritas después del despliegue** (las "Notas del equipo" de antes siguen en `ediciones`). Antes, si hay notas
+nuevas, respáldalas (paso 3 de `docs/salida-mejoras.md`, el respaldo semanal). En el SQL Editor:
+
+```sql
+select cron.unschedule('limpiar-historial');
+do $$
+declare r record;
+begin
+  for r in select tgname, tgrelid::regclass t from pg_trigger
+            where not tgisinternal and tgname like '%historial%' and tgrelid::regclass::text not in ('historial') loop
+    execute format('drop trigger %I on %s', r.tgname, r.t);
+  end loop;
+end $$;
+drop function public.linea_de_tiempo(text, text, timestamptz, integer, boolean);
+drop table public.notas, public.historial;
+drop function private.anotar(text, jsonb, text, text, bigint, text, text), private.recuperar_historial(),
+  private.limpiar_historial(), private.limpiar_menciones(), private.firmar_nota(), private.puede_ver(uuid, text, text, bigint),
+  private.detalle_edicion(text, jsonb), private.recortar(jsonb), private.campo_sensible(text),
+  private.historial_personas(), private.historial_ediciones(), private.historial_cuentas(), private.historial_campanas(),
+  private.historial_campana_creadores(), private.historial_campana_pasos(), private.historial_piezas(),
+  private.historial_propuestas(), private.historial_responsables(), private.historial_enlaces(), private.historial_publico();
+delete from supabase_migrations.schema_migrations where version = '20261118191946';
+```
+
+Con la app de la v5 ya mergeada (S86 en adelante lee `notas` y `linea_de_tiempo`), volver atrás la base exige volver
+atrás también la app (la etiqueta `antes-de-v5`).
