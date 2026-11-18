@@ -10,7 +10,9 @@ import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
 import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
-import { M, B, P, CFG, F, fitER, erEsperado } from '../estado.js';
+import { M, B, P, CFG, F, T, fitER, erEsperado } from '../estado.js';
+import { contarConDato } from '../datos/contactos.js';
+import { editadosCon } from '../calculo/contacto.js';
 import { universo, Z } from './estadistica.js';
 import { render, primeraPagina, sincronizarTags } from './creadores.js';
 
@@ -19,6 +21,24 @@ import { render, primeraPagina, sincronizarTags } from './creadores.js';
 /* ---------- Kal.AI también responde preguntas ---------- */
 // No es un chat: son las preguntas que el equipo hace de verdad, respondidas con los datos que
 // hay cargados en este momento. Cada respuesta se calcula al abrirla, así que nunca queda vieja.
+// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// "¿Qué me falta para poder despachar?" los cuenta con la base al mostrarse (contarConDato: count=exact, sin filas;
+// lo editado por el equipo se suma una vez, editadosCon): "…" y después el número, o una raya si no contesta. En A,
+// como siempre, de lo que hay en memoria. Devuelve, por campo, la cifra en negrita.
+const CAMPOS_DESPACHO = ['telefono', 'rut', 'direccion'];
+let KAL_CONTEO = 0;
+const cuentaContactos = () => {
+  if (!esB()) return k => `<b>${nf(P.filter(p => p.contacto?.[k]).length)}</b>`;
+  const yo = ++KAL_CONTEO;
+  const llenar = n => {
+    if (yo !== KAL_CONTEO) return;   // otra respuesta ya pidió la suya
+    $('tutCard')?.querySelectorAll('[data-kalcont]')
+      .forEach(el => { el.textContent = n ? nf(n[el.dataset.kalcont] ?? 0) : '—'; });
+  };
+  contarConDato(CAMPOS_DESPACHO, editadosCon(P, T.ediciones, CAMPOS_DESPACHO)).then(llenar, () => llenar(null));
+  return k => `<b data-kalcont="${k}">…</b>`;
+};
+
 export const PREG = [
 
   // ---------- cómo se usa la plataforma ----------
@@ -229,10 +249,10 @@ export const PREG = [
      seguimiento. Es la palanca más barata que tiene la agencia.`},
 
   {q:'¿Qué me falta para poder despachar?', pose:'piensa', ir:'audit',
-   r: () => { const T = P.length || 1;
-     const c = k => P.filter(p => p.contacto?.[k]).length;
-     return `Sobre ${nf(T)} creadores: <b>${nf(c('telefono'))}</b> con teléfono,
-       <b>${nf(c('rut'))}</b> con RUT y <b>${nf(c('direccion'))}</b> con dirección. Con los tres
+   r: () => { const total = P.length || 1;
+     const c = cuentaContactos();
+     return `Sobre ${nf(total)} creadores: ${c('telefono')} con teléfono,
+       ${c('rut')} con RUT y ${c('direccion')} con dirección. Con los tres
        juntos quedan <b>${nf(P.filter(p=>p.ficha_envio).length)}</b> despachables.
        <br><br>El trabajo con mejor retorno son los <b>${nf(P.filter(p=>p.activado).length)}</b>
        que ya trabajaron con nosotros: gente que ya dijo que sí y a la que hoy no le podemos

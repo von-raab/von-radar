@@ -2,7 +2,7 @@
 // campos de `contactos`). Lo puro: qué va en "Ficha de envío", qué en "Más datos", qué falta para enviar y el RUT.
 // Datos sintéticos.
 import { describe, test, expect } from 'vitest';
-import { CONT_CAMPOS, CONT_ENVIO, fichaContacto, estadoRut, faltaTexto } from './contacto.js';
+import { CONT_CAMPOS, CONT_ENVIO, fichaContacto, estadoRut, faltaTexto, editadosCon } from './contacto.js';
 
 const COMPLETO = { nombre_ficha: 'Ficha Sintética', rut: '11.111.111-1', telefono: '+00 0 0000 0001',
   email: 'sintetica@example.com', direccion: 'Calle Ficticia 1', comuna: 'Comuna de Prueba', ciudad: 'Ciudad de Prueba' };
@@ -80,5 +80,23 @@ describe('faltaTexto', () => {
     expect(faltaTexto(['rut', 'telefono', 'direccion'])).toBe('RUT, celular y dirección');
     expect(faltaTexto(['nombre_ficha'])).toBe('nombre para la ficha');
     expect(faltaTexto([])).toBe('');
+  });
+});
+
+// Mejoras (contactos a pedido): Auditoría y Kal.AI cuentan cuántos tienen teléfono, RUT o dirección con la base
+// (count=exact, sin bajar filas). Lo que el equipo editó no está en `contactos`: esas personas no las cuenta la base
+// (`fuera`, con todos sus ids si es fundida) y se suman aparte, una vez cada una.
+describe('editadosCon', () => {
+  const P = [{ id: 'a' }, { id: 'b', fundida: 2, ids: ['b', 'b2'] }, { id: 'c' }];
+  test('por campo: los ids de quien lo tiene editado (todos los de una fundida) y cuántas personas son', () => {
+    const ed = { a: { telefono: '1', nota: 'x' }, b: { telefono: '2', rut: '3' }, z: { telefono: '9' } };
+    expect(editadosCon(P, ed, ['telefono', 'rut', 'direccion'])).toEqual({
+      telefono: { fuera: ['a', 'b', 'b2'], suman: 2 },
+      rut: { fuera: ['b', 'b2'], suman: 1 },
+      direccion: { fuera: [], suman: 0 },
+    });
+  });
+  test('un campo editado vacío no cuenta', () => {
+    expect(editadosCon(P, { a: { telefono: '' }, c: { telefono: null } }, ['telefono'])).toEqual({ telefono: { fuera: [], suman: 0 } });
   });
 });

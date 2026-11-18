@@ -4,6 +4,13 @@
 import { describe, test, expect, vi, beforeAll, afterEach } from 'vitest';
 vi.mock('./creadores.js', () => ({ render: () => {}, primeraPagina: () => {}, sincronizarTags: () => {} }));
 vi.mock('./estadistica.js', () => ({ universo: () => [], Z: 1.96 }));
+// contactos a pedido: los conteos de "¿Qué me falta para poder despachar?" salen de la base (de mentira)
+const k = vi.hoisted(() => ({ llamadas: [], responder: () => Promise.resolve({}), celdas: [] }));
+vi.mock('../datos/contactos.js', () => ({
+  contarConDato: (campos, editados) => { k.llamadas.push({ campos, editados }); return k.responder(); },
+}));
+vi.mock('../ui/dom.js', () => ({ $: id => (id === 'tutCard'
+  ? { querySelectorAll: sel => (sel === '[data-kalcont]' ? k.celdas : []) } : null) }));
 import { fijarDatos } from '../datos/memoria.js';
 import { preguntaQueVe } from '../ui/permisos.js';
 
@@ -168,5 +175,34 @@ describe('el recorrido de B en el celular no enseña atajos de teclado', () => {
   test('el {N} del buscador de A se sigue llenando', () => {
     const { txt } = textoPaso({ tit: 'x', txt: 'Tengo {N} creadores' }, { tactil: false, atajo: 'Ctrl K', n: 1234 });
     expect(txt).toBe('Tengo 1.234 creadores');
+  });
+});
+
+// Mejoras (contactos a pedido): en B la carga ya no trae el teléfono, el RUT ni la dirección de nadie, así que la
+// respuesta los cuenta con la base (contarConDato, count=exact sin filas) al mostrarse: primero "…" y después el número.
+describe('¿Qué me falta para poder despachar? cuenta con la base', () => {
+  const Q = '¿Qué me falta para poder despachar?';
+  const celda = campo => ({ dataset: { kalcont: campo }, textContent: '…' });
+  test('en B: "…" en las tres cifras, un conteo por campo y, al llegar, los números', async () => {
+    entra('equipo');
+    k.llamadas.length = 0;
+    let soltar;
+    k.responder = () => new Promise(ok => { soltar = ok; });
+    k.celdas = ['telefono', 'rut', 'direccion'].map(celda);
+    const html = pregunta(Q).r();
+    for (const c of ['telefono', 'rut', 'direccion']) expect(html).toContain(`data-kalcont="${c}"`);
+    expect(k.llamadas).toHaveLength(1);
+    expect(k.llamadas[0].campos).toEqual(['telefono', 'rut', 'direccion']);
+    soltar({ telefono: 1234, rut: 56, direccion: 7 });
+    await new Promise(ok => setTimeout(ok, 0));
+    expect(k.celdas.map(c => c.textContent)).toEqual(['1.234', '56', '7']);
+  });
+  test('en B, si la base no contesta, las cifras dicen que no se pudieron contar', async () => {
+    entra('equipo');
+    k.responder = () => Promise.reject(new Error('sin red'));
+    k.celdas = [celda('telefono')];
+    pregunta(Q).r();
+    await new Promise(ok => setTimeout(ok, 0));
+    expect(k.celdas[0].textContent).toBe('—');   // como cualquier cifra que no hay
   });
 });

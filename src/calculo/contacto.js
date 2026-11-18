@@ -88,3 +88,18 @@ export const faltaTexto = faltan => {
   const t = faltan.map(k => FALTA[/** @type {keyof typeof FALTA} */ (k)] || k);
   return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : (t[0] || '');
 };
+
+/**
+ * Mejoras después de la v4 (contactos a pedido): Auditoría y Kal.AI cuentan con la base cuántos tienen un dato de
+ * contacto (datos/contactos.js, contarConDato), pero lo que el equipo editó vive en `ediciones`, no en `contactos`.
+ * Por cada campo: los ids de las personas que lo tienen editado (todos los de una fundida), que la base no cuenta, y
+ * cuántas son, que se suman. Una edición de alguien que no está en P no cuenta.
+ * @param {{id: string, fundida?: number, ids?: string[]}[]} personas P
+ * @param {Record<string, Record<string, any>>} ediciones las vigentes, por id de persona (T.ediciones)
+ * @param {string[]} campos
+ * @returns {Record<string, {fuera: string[], suman: number}>}
+ */
+export const editadosCon = (personas, ediciones, campos) => Object.fromEntries(campos.map(campo => {
+  const con = personas.filter(p => { const v = ediciones?.[p.id]?.[campo]; return v !== null && v !== undefined && v !== ''; });
+  return [campo, { fuera: con.flatMap(p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id])), suman: con.length }];
+}));

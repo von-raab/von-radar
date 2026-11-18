@@ -18,6 +18,8 @@ import { REF_REDES, ajusteDeTramo, origenReferencia, tramosMedidos, refDeCampos 
 import { referenciaDe } from './referencia.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
+import { contarConDato } from '../datos/contactos.js';
+import { editadosCon } from '../calculo/contacto.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calculo/actividad.js';
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
@@ -324,11 +326,44 @@ const audKpis = () => {
   ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
       ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
 };
-export const pintarAudit = () => {
+// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// La salud de la base los cuenta con la base al pintarse (contarConDato: count=exact, sin filas; lo editado por el
+// equipo se suma una vez, editadosCon): "Contando…" mientras tanto y, si no contesta, lo dice (no pone ceros). En A,
+// como siempre, de lo que hay en memoria.
+const CAMPOS_SALUD = ['telefono', 'rut', 'direccion'];
+let AUD_CONTEO = 0;
+const barEspera = (lbl, txt) => `<div class="barfila"><span>${esc(lbl)}</span><span class="via"><i style="--w:0%"></i></span>
+  <span class="n">${esc(txt)}</span></div>`;
+const saludHTML = cont => {
+  const total = P.length || 1;
   const conFicha = P.filter(p => p.ficha_envio).length;
-  const conTel = P.filter(p => p.contacto?.telefono).length;
   const conMet = M.n_medidos || 0;
   const act = P.filter(p => p.activado).length;
+  const conDato = (lbl, k, flojo) => (cont && typeof cont === 'object' ? bar(lbl, cont[k] ?? 0, total, flojo(cont[k] ?? 0))
+    : barEspera(lbl, cont === 'error' ? 'No se pudo contar' : 'Contando…'));
+  return bar('Con métricas medidas', conMet, total, conMet/total < .3) +
+    conDato('Con teléfono', 'telefono', n => n/total < .3) +
+    conDato('Con RUT', 'rut', () => true) +
+    conDato('Con dirección', 'direccion', () => true) +
+    bar('Ficha de envío completa', conFicha, total, conFicha/total < .3) +
+    bar('Ya trabajó con nosotros', act, total) +
+    bar('Con nicho declarado', P.filter(p => p.contacto?.nicho).length, total) +
+    `<p class="nota" style="margin:14px 0 0"><b>Lo que hay que atacar.</b> La base tiene
+     ${nf(P.length)} creadores pero solo <b>${nf(conFicha)}</b> se pueden despachar hoy. Completar
+     RUT, teléfono y dirección de los que ya trabajaron con nosotros es el trabajo con mejor
+     retorno: son gente que ya dijo que sí.</p>`;
+};
+const pintarSalud = () => {
+  if (!esB()) {
+    $('audSalud').innerHTML = saludHTML(Object.fromEntries(CAMPOS_SALUD.map(k => [k, P.filter(p => p.contacto?.[k]).length])));
+    return;
+  }
+  const yo = ++AUD_CONTEO;
+  $('audSalud').innerHTML = saludHTML(null);
+  const pintar = cont => { if (yo === AUD_CONTEO && $('audSalud')) $('audSalud').innerHTML = saludHTML(cont); };
+  contarConDato(CAMPOS_SALUD, editadosCon(P, T.ediciones, CAMPOS_SALUD)).then(pintar, () => pintar('error'));
+};
+export const pintarAudit = () => {
   $('audKpis').innerHTML = audKpis();
 
   $('audCols').innerHTML = `
@@ -357,19 +392,7 @@ export const pintarAudit = () => {
         <td style="font-size:12px;color:var(--ink3)">${esc(f.fecha_carga||'')}</td></tr>`).join('')}
       </tbody></table></div>`;
 
-  const T = P.length || 1;
-  $('audSalud').innerHTML =
-    bar('Con métricas medidas', conMet, T, conMet/T < .3) +
-    bar('Con teléfono', conTel, T, conTel/T < .3) +
-    bar('Con RUT', P.filter(p => p.contacto?.rut).length, T, true) +
-    bar('Con dirección', P.filter(p => p.contacto?.direccion).length, T, true) +
-    bar('Ficha de envío completa', conFicha, T, conFicha/T < .3) +
-    bar('Ya trabajó con nosotros', act, T) +
-    bar('Con nicho declarado', P.filter(p => p.contacto?.nicho).length, T) +
-    `<p class="nota" style="margin:14px 0 0"><b>Lo que hay que atacar.</b> La base tiene
-     ${nf(P.length)} creadores pero solo <b>${nf(conFicha)}</b> se pueden despachar hoy. Completar
-     RUT, teléfono y dirección de los que ya trabajaron con nosotros es el trabajo con mejor
-     retorno: son gente que ya dijo que sí.</p>`;
+  pintarSalud();
 
   $('audUso').innerHTML = `
     <div class="campos" style="margin-bottom:6px">
