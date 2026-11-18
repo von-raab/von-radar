@@ -509,6 +509,9 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
 - **Revocar** (dos toques: **Revocar** y después **Sí, desactivar el enlace**) lo corta al instante: quien lo tenga
   ya no podrá abrirlo. **No se puede deshacer**: si hace falta, se crea otro. Solo quien lo creó o un admin puede
   revocarlo.
+- Si el enlace lo creó otra persona (pasa cuando te dejan a cargo de una propuesta de otra persona), no ves
+  **Renovar** ni **Revocar**: en su lugar dice quién lo creó y que solo esa persona o un admin puede renovarlo o
+  desactivarlo. Pídeselo a ella o a un admin, o crea un enlace tuyo con **Crear enlace**.
 - Si alguien abre un enlace que ya no sirve, ve "Este enlace venció", "Enlace no válido", "Este enlace ya se usó"
   (el formulario) o "Este reporte ya no está disponible" (el reporte con sus 200 visitas gastadas), con la
   indicación de pedirle uno nuevo a su contacto en Von Raab.

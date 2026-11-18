@@ -448,7 +448,8 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 1. En el Radar, abre donde se creó: Scouting → la propuesta → **Compartir con el cliente**; la campaña → **Enviar
    formulario** del creador; o **Reporte final → Compartir reporte**.
 2. En la lista de enlaces, **Revocar → Sí, desactivar el enlace**. Deja de abrir al instante y no se puede deshacer.
-3. Solo quien lo creó o un admin puede revocarlo.
+3. Solo quien lo creó o un admin puede revocarlo. A cualquier otra persona del equipo el Radar no le muestra el
+   botón: ve "Lo creó …: solo … o un admin puede desactivarlo". Si quien lo creó no está, que lo haga un admin.
 
 **"El cliente dice que el link no abre":** pregúntale qué ve.
 
