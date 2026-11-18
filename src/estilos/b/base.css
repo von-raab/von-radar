@@ -563,10 +563,13 @@
   :root[data-diseno="b"][data-menu="plegado"] .bayuda{width:40px;height:40px;padding:0}
   :root[data-diseno="b"][data-menu="plegado"] .bayuda .lbl{display:none}
 }
-:root[data-diseno="b"] .ayuda{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(520px,calc(100% - 32px));
+/* El diálogo de "Atajos y ayuda" (dialog#ayuda). Solo el dialog: el brief de Crear campaña (#briefB) y la barra de
+   "Crear campaña" en Creadores (.armarbar) tienen textos con la clase .ayuda que con esta regla quedaban fijos,
+   flotando sobre la pantalla (2026-11-18). */
+:root[data-diseno="b"] dialog.ayuda{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(520px,calc(100% - 32px));
   max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
   background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:auto} /* taste-skill-ignore: flota */
-:root[data-diseno="b"] .ayuda::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] dialog.ayuda::backdrop{background:rgba(20,20,19,.32)}
 :root[data-diseno="b"] .ay-caja{padding:18px 20px 20px}
 :root[data-diseno="b"] .ay-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 :root[data-diseno="b"] .ay-cab h2{margin:0;font:600 var(--b-fs-seccion)/1.25 var(--b-letra)}
@@ -588,8 +591,8 @@
 :root[data-diseno="b"] .ay-manual{color:var(--b-text);font-weight:600;text-underline-offset:3px}
 :root[data-diseno="b"] .ay-manual:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
 @media (prefers-reduced-motion:no-preference){
-  :root[data-diseno="b"] .ayuda[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
-  :root[data-diseno="b"] .ayuda[open]::backdrop{animation:bPalVelo .14s ease-out}
+  :root[data-diseno="b"] dialog.ayuda[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] dialog.ayuda[open]::backdrop{animation:bPalVelo .14s ease-out}
   :root[data-diseno="b"] .bayuda{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
 }
 
