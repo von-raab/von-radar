@@ -26,6 +26,7 @@ import { montarBotonDeshacer } from './ui/deshacer.js';
 import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { recargaAProposito } from './salida.js';
+import { reintentarVista, vistaTrasRecarga } from './ui/recarga-vista.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
@@ -163,7 +164,8 @@ const mostrarVista = v => {
 const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
   repfinal: 'repfinal' };   // S57
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
-// (S44). Si no llega (sin conexión), en B lo dice ahí mismo con "Reintentar". Devuelve false si no se pudo.
+// (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo), en B lo dice ahí mismo con
+// "Reintentar": con red recarga la página y vuelve a esta vista (ui/recarga-vista.js). Devuelve false si no se pudo.
 const traerVista = async v => {
   const nombre = VISTA_MODULO[v];
   if (!nombre || vistaCargada(nombre)) return true;
@@ -186,7 +188,7 @@ const traerVista = async v => {
     return false;
   }
 };
-acciones({ 'vista-reintentar': () => irA(vistaActual) });
+acciones({ 'vista-reintentar': () => reintentarVista(vistaActual, { irA }) });
 let navegando = false;
 let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
 let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
@@ -523,6 +525,9 @@ const salirIntro = (() => { let hecho = false; return () => {
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
 else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
+// "Reintentar" de una vista que no llegó recargó la página (ui/recarga-vista.js): se vuelve a esa vista.
+const volverA = vistaTrasRecarga({ validas: Object.keys(VISTA_MODULO) });
+if (volverA) void irA(volverA.vista, volverA.quien);
 
 // Puente de pruebas: solo existe en el build de test (vite build --mode test). Es un eval
 // directo, así que ve las variables de este módulo y lo que importa de estado.js, vistas/,
