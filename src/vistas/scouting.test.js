@@ -2,7 +2,7 @@
 // mentira con versión, como la de verdad. Creadores y propuestas sintéticos.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map() }));
+const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0 }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
@@ -15,7 +15,8 @@ vi.mock('../ui/guardado.js', () => ({
     let reloj = null, args = null;
     const correr = () => { reloj = null; const a = args; args = null; return f(...a); };
     return { programar: (...a) => { args = a; clearTimeout(reloj); reloj = setTimeout(correr, ms); },
-      ya: () => { if (!reloj) return undefined; clearTimeout(reloj); return correr(); } };
+      ya: () => { if (!reloj) return undefined; clearTimeout(reloj); return correr(); },
+      programado: () => reloj !== null };
   },
 }));
 vi.mock('../ui/modal.js', () => ({ cabeceraModal: () => '' }));
@@ -23,13 +24,18 @@ vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../datos/trabajo.js', () => ({
-  crearPropuestas: async () => [], leerPropuesta: async () => ({}),
-  // Como la base: exige la versión leída y devuelve la fila con la versión siguiente.
+  crearPropuestas: async () => [],
+  leerPropuesta: async id => { h.lecturas++; const x = h.base.get(id); return { ...x, seleccion: [...x.seleccion] }; },
+  // Como la base: exige la versión leída y devuelve la fila con la versión siguiente. Con h.cortar, la red se corta
+  // 'antes' de que el PATCH llegue o 'despues' de que la base lo guardó (la respuesta no vuelve).
   guardarPropuesta: async (id, version, cambios) => {
     h.guardados.push({ id, version, cambios });
+    const sinRed = () => Object.assign(new Error('No hay conexión.'), { tipo: 'red' });
+    if (h.cortar === 'antes') throw sinRed();
     const x = h.base.get(id);
     if (x.version !== version) throw Object.assign(new Error('Alguien más editó esta propuesta.'), { tipo: 'conflicto' });
     Object.assign(x, cambios, { version: version + 1 });
+    if (h.cortar === 'despues') throw sinRed();
     return { ...x };
   },
 }));
@@ -53,13 +59,13 @@ beforeAll(async () => {
     addEventListener() {}, querySelectorAll: () => [],
     body: { addEventListener: (tipo, f) => { if (tipo === 'click') h.clic = f; } },
   });
-  vi.stubGlobal('window', { print() {} });
+  vi.stubGlobal('window', { print() {}, addEventListener: (tipo, f) => { if (tipo === 'online') h.online = f; } });
   V = await import('./scouting.js');
   V.montarScouting();
 });
 beforeEach(async () => {
   await V.scGuardarYa();                       // lo que quedó programado del test anterior
-  h.avisos.length = 0; h.guardados.length = 0; h.base.clear();
+  h.avisos.length = 0; h.guardados.length = 0; h.base.clear(); h.cortar = null; h.lecturas = 0;
   h.P = ['p1', 'p2', 'p3'].map(persona); h.PID = new Map(h.P.map(p => [p.id, p]));
 });
 
@@ -85,5 +91,79 @@ describe('"Deshacer" de sacar de la propuesta (bug #15)', () => {
     expect(h.base.get(1).seleccion).toEqual(['p1', 'p2']);
     expect(a.seleccion).toEqual(['p1', 'p2']);   // la de memoria queda con la versión nueva, sin chocar después
     expect(a.version).toBe(h.base.get(1).version);
+  });
+});
+
+// Auditoría de fiabilidad (2026-11-18): un guardado que falló sin red quedaba solo en la pantalla.
+describe('la propuesta abierta y la red', () => {
+  it('al volver la red se vuelve a guardar lo que no se guardó', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = 'antes';
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(h.base.get(1).seleccion).toEqual(['p1', 'p2']);
+    h.cortar = null;
+    h.online();
+    expect(V.scGuardadoProgramado()).toBe(true);
+    await V.scGuardarYa();
+    expect(h.base.get(1).seleccion).toEqual(['p2']);
+  });
+
+  it('si el PATCH cortado sí entró, relee la versión y el siguiente guardado no choca', async () => {
+    const x = abrir(propuesta(1, ['p1', 'p2', 'p3']));
+    h.cortar = 'despues';
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(h.base.get(1)).toMatchObject({ version: 2, seleccion: ['p2', 'p3'] });
+    h.cortar = null;
+    sacar('p2');
+    await V.scGuardarYa();
+    expect(x._conflicto).toBeFalsy();
+    expect(h.lecturas).toBe(1);
+    expect(h.base.get(1)).toMatchObject({ version: 3, seleccion: ['p3'] });
+  });
+
+  it('si el PATCH cortado sí entró y no hay nada más, toma lo releído como guardado sin otro PATCH', async () => {
+    const x = abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = 'despues';
+    sacar('p1');
+    await V.scGuardarYa();
+    h.cortar = null;
+    const n = h.guardados.length;
+    h.online();
+    await V.scGuardarYa();
+    expect(h.guardados.length).toBe(n);
+    expect(x).toMatchObject({ version: 2, seleccion: ['p2'] });
+    expect(x._conflicto).toBeFalsy();
+  });
+
+  it('si después del corte otra persona la cambió, avisa el conflicto y no pisa lo suyo', async () => {
+    const x = abrir(propuesta(1, ['p1', 'p2', 'p3']));
+    h.cortar = 'antes';
+    sacar('p1');
+    await V.scGuardarYa();
+    h.cortar = null;
+    Object.assign(h.base.get(1), { version: 2, seleccion: ['p3'] });   // otra persona guardó entretanto
+    h.online();
+    await V.scGuardarYa();
+    expect(x._conflicto).toBe(true);
+    expect(h.base.get(1).seleccion).toEqual(['p3']);
+  });
+
+  it('dice si hay un guardado automático programado', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();                     // lo que programa pintar la propuesta recién abierta
+    expect(V.scGuardadoProgramado()).toBe(false);
+    sacar('p1');
+    expect(V.scGuardadoProgramado()).toBe(true);
+    await V.scGuardarYa();
+    expect(V.scGuardadoProgramado()).toBe(false);
+  });
+
+  it('un repintado sin cambios programa el guardado, pero no cuenta como pendiente (no hace preguntar al cerrar)', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();
+    V.scPintar();
+    expect(V.scGuardadoProgramado()).toBe(false);
   });
 });

@@ -67,13 +67,29 @@ const scGuardarActual = () => {
   scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
     if (x._creando) await x._creando;           // recién guardada: primero tiene que existir
     if (!x.id || x._conflicto) return { ok: true, valor: null };
-    if (scIgualA(x, c)) return { ok: true, valor: x };
-    const r = await guardando(guardarPropuesta(x.id, x.version, c), 'la propuesta');
-    if (r.ok) Object.assign(x, r.valor);
-    else if (r.error?.tipo === 'conflicto') { x._conflicto = true; scAvisoConflicto(x); }
+    if (scIgualA(x, c) && !x._cortado) return { ok: true, valor: x };
+    const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta');
+    if (r.ok) { Object.assign(x, r.valor); x._cortado = null; }
+    else if (r.error?.tipo === 'red') x._cortado = x._cortado || c;
+    else if (r.error?.tipo === 'conflicto') { x._cortado = null; x._conflicto = true; scAvisoConflicto(x); }
     return r;
   });
   return scEnCurso;
+};
+// Auditoría de fiabilidad (2026-11-18): un PATCH que se cortó por la red (o por el tope de tiempo de cliente.js) pudo
+// entrar igual en la base, y entonces la versión ya avanzó. Antes del siguiente se relee la propuesta: si avanzó y
+// tiene justo lo que se mandó, era el propio cambio y se toma como guardado (no es "Alguien más editó"). Si tiene otra
+// cosa, otra persona la cambió: el PATCH va con la versión vieja y la base lo rechaza como conflicto, sin pisar nada.
+// Si la relectura también falla, se intenta el PATCH igual (dirá de nuevo "Sin conexión").
+const scGuardarTrasCorte = async (x, c) => {
+  const enviado = x._cortado;
+  if (enviado) {
+    const fila = await leerPropuesta(x.id).catch(() => null);
+    if (fila && fila.version > x.version && scIgualA(fila, enviado)) Object.assign(x, fila);
+    if (fila) x._cortado = null;
+    if (scIgualA(x, c)) return x;
+  }
+  return guardarPropuesta(x.id, x.version, c);
 };
 const scAutoguardado = conPausa(scGuardarActual, 1000);
 // "Deshacer" de sacar a alguien de una propuesta que ya no está abierta: se guarda directo en esa (en la fila de
@@ -108,6 +124,16 @@ const scSacarDe = (x, id) => {
 const scProgramarGuardado = () => { if (SC_ACTUAL && !SC_ACTUAL._conflicto) scAutoguardado.programar(); };
 /** Guarda ya lo que esté esperando (lo usan abrir otra propuesta, limpiar y los E2E). */
 export const scGuardarYa = () => scAutoguardado.ya() || scEnCurso || Promise.resolve({ ok: true, valor: null });
+/**
+ * ¿Hay un cambio de la propuesta abierta esperando el segundo del autoguardado? Lo usa el aviso al cerrar la pestaña
+ * (main.js). Repintar Scouting programa el guardado aunque nada haya cambiado: eso no cuenta, o el navegador
+ * preguntaría al cerrar sin que haya nada que perder.
+ */
+export const scGuardadoProgramado = () => {
+  const x = SC_ACTUAL;
+  if (!scAutoguardado.programado() || !x || x._conflicto) return false;
+  return Boolean(x._cortado) || !scIgualA(x, scCambios());
+};
 
 const scAvisoConflicto = x => {
   $('scConflicto').innerHTML = `<b>Alguien más editó esta propuesta</b> («${esc(x.nombre || 'sin nombre')}»)
@@ -564,4 +590,7 @@ export const montarScouting = () => {
   // Un cambio en el brief de una propuesta abierta también se guarda solo.
   ['scCli','scCamp','scComuna','scNicho','scRed','scMin','scPres','scPz','scSoloDesp'].forEach(id =>
     $(id).addEventListener('input', scProgramarGuardado));
+  // Auditoría de fiabilidad (2026-11-18): al volver la red, lo que no se guardó de la propuesta abierta se guarda solo.
+  // Es seguro: va en la fila, manda la versión (un cambio de otra persona es conflicto) y si nada cambió no manda nada.
+  window.addEventListener('online', scProgramarGuardado);
 };
