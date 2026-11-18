@@ -11,6 +11,12 @@ import { $ } from './dom.js';
  * @typedef {{ok: true, valor: any} | {ok: false, error: any}} Resultado
  */
 
+// Lo que la base rechazó por una razón que no cambia al reintentar: alguien más editó (conflicto), no te deja
+// (permiso) o ya existe (repetido). Sin red, el tope de tiempo, un 5xx o un error sin tipo sí pueden salir al reintentar.
+const DEFINITIVOS = new Set(['conflicto', 'permiso', 'repetido']);
+/** ¿Volver a intentar este guardado podría salir bien? @param {any} e el error del guardado */
+const sePuedeReintentar = e => !DEFINITIVOS.has(e?.tipo);
+
 /**
  * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra.
  * @param {{pintar: (estado: Estado, texto: string) => void}} opciones
@@ -18,18 +24,23 @@ import { $ } from './dom.js';
 export const crearIndicador = ({ pintar }) => {
   const enCurso = new Set();
   // Dos cosas distintas (auditoría de fiabilidad, 2026-11-18):
-  // - `error`: un guardado que falló, con qué no se guardó. `deRed` si fue por falta de red: ese lo borra el siguiente
-  //   guardado que sale bien (S63), no la vuelta de la red, porque lo que falló sigue sin guardar.
+  // - `errores`: lo que no se guardó, por `que` (lo que lee la persona: "la propuesta", "el estado"…), del más viejo al
+  //   más nuevo; la barra dice el más nuevo. `deRed` si fue por falta de red: ese lo borra el siguiente guardado que
+  //   sale bien (S63), no la vuelta de la red, porque lo que falló sigue sin guardar. Desde las mejoras (2026-11-18)
+  //   cada uno sale también cuando eso mismo se guarda bien (el reintento, a mano o solo), con yaNoFalta(que) y al
+  //   cerrarlo en la barra; mientras quede uno que se pueda reintentar, cerrar la pestaña pregunta (haySinGuardar).
   // - `faltaRed`: el navegador dijo que no hay red ('offline'), sin que se haya perdido nada.
-  /** @type {{estado: Estado, texto: string, deRed: boolean, que: string} | null} */
-  let error = null;
+  /** @type {Map<string, {estado: Estado, texto: string, deRed: boolean, que: string, reintentable: boolean}>} */
+  const errores = new Map();
   let faltaRed = false;
   // Cuántos guardados fallaron y el último error: "No se pudo deshacer" (ui/avisos.js) dice el motivo con él.
   let nFallas = 0, ultimaFalla = null;
+  const ultimo = () => [...errores.values()].pop();
   const repintar = () => {
     if (enCurso.size) return pintar('guardando', 'Guardando…');
     // Sin red, un error de la base de antes queda debajo: "Sin conexión" es lo que importa ahora. Un guardado que
     // falló por la red dice más ("…no se guardó la propuesta") y va primero.
+    const error = ultimo();
     if (error && (error.deRed || !faltaRed)) return pintar(error.estado, error.texto);
     if (faltaRed) return pintar('sin-conexion', 'Sin conexión');
     pintar('guardado', 'Guardado');
@@ -45,12 +56,17 @@ export const crearIndicador = ({ pintar }) => {
         valor => ({ ok: /** @type {true} */ (true), valor }),
         e => {
           nFallas++; ultimaFalla = e;
-          error = e?.tipo === 'red'
-            ? { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}`, deRed: true, que }
+          const reintentable = sePuedeReintentar(e);
+          errores.delete(que);   // la falla nueva va al final: es la que dice la barra
+          errores.set(que, e?.tipo === 'red'
+            // mejoras (2026-11-18): dice también qué hacer, como el genérico
+            ? { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}. Vuelve a intentarlo`, deRed: true, que,
+              reintentable }
             : e?.generico
               // S66: el genérico ya dice qué hacer ("Vuelve a intentar…"): va como frase aparte, no como el porqué
-              ? { estado: 'error', texto: `No se guardó ${que}. ${e.message}`, deRed: false, que }
-              : { estado: 'error', texto: `No se guardó ${que}: ${e?.message || 'algo falló'}`, deRed: false, que };
+              ? { estado: 'error', texto: `No se guardó ${que}. ${e.message}`, deRed: false, que, reintentable }
+              : { estado: 'error', texto: `No se guardó ${que}: ${e?.message || 'algo falló'}`, deRed: false, que,
+                reintentable });
           return { ok: /** @type {false} */ (false), error: e };
         });
       enCurso.add(p);
@@ -58,7 +74,10 @@ export const crearIndicador = ({ pintar }) => {
       return p.then(r => {
         // Primero se saca de los en curso: si no, enCurso nunca está vacío acá y "Sin conexión" no se borra.
         enCurso.delete(p);
-        if (r.ok && !enCurso.size && error?.deRed) error = null;
+        if (r.ok) {
+          errores.delete(que);
+          if (!enCurso.size) for (const [k, x] of errores) if (x.deRed) errores.delete(k);
+        }
         repintar();
         return r;
       });
@@ -69,8 +88,15 @@ export const crearIndicador = ({ pintar }) => {
     pendientes: async () => { while (enCurso.size) await Promise.all([...enCurso]); },
     /** ¿Hay algún guardado en curso ahora? Sin esperar: lo usa el aviso al cerrar la pestaña. */
     hayPendientes: () => enCurso.size > 0,
-    /** Cuando la persona ya vio el error (lo cerró o lo resolvió). */
-    olvidarError: () => { error = null; faltaRed = false; repintar(); },
+    /**
+     * ¿Quedó algo que falló y que volver a intentar podría guardar? Sin esperar: lo usa el aviso al cerrar la pestaña.
+     * Un conflicto, la falta de permiso o un repetido se ven en la barra, pero no cuentan: quedarse no los guarda.
+     */
+    haySinGuardar: () => [...errores.values()].some(x => x.reintentable),
+    /** Lo que falló de `que` ya está como en la base (la persona lo deshizo): deja de estar sin guardar. */
+    yaNoFalta: que => { if (errores.delete(que)) repintar(); },
+    /** Cuando la persona ya vio el error (lo cerró o lo resolvió): lo descarta. */
+    olvidarError: () => { errores.clear(); faltaRed = false; repintar(); },
     /** Lo que hay que decir sin red, aunque no se esté guardando nada. */
     sinRed: () => { faltaRed = true; repintar(); },
     /**
@@ -79,21 +105,26 @@ export const crearIndicador = ({ pintar }) => {
      */
     alVolverRed: () => {
       faltaRed = false;
-      if (error?.deRed) error = { ...error, estado: 'error', texto: `Sin guardar: ${error.que}. Vuelve a intentarlo` };
+      for (const [k, x] of errores) {
+        if (x.deRed) errores.set(k, { ...x, estado: 'error', texto: `Sin guardar: ${x.que}. Vuelve a intentarlo` });
+      }
       repintar();
     },
   };
 };
 
 /**
- * El aviso del navegador al cerrar o recargar la pestaña (beforeunload): solo mientras algo se está guardando o hay
- * un guardado automático programado, y nunca cuando es el propio Radar el que recarga (Salir, la sesión cerrada).
+ * El aviso del navegador al cerrar o recargar la pestaña (beforeunload): solo mientras algo se está guardando, hay
+ * un guardado automático programado o quedó un cambio que no se pudo guardar (`sinGuardar`, desde las mejoras del
+ * 2026-11-18), y nunca cuando es el propio Radar el que recarga (Salir, la sesión cerrada).
  * Solo en B (`activo`): el diseño clásico existe únicamente en el build de pruebas, y sus E2E recargan a menudo.
- * @param {{hayPendientes: () => boolean, programado?: () => boolean, aProposito?: () => boolean, activo?: () => boolean}} d
+ * @param {{hayPendientes: () => boolean, programado?: () => boolean, sinGuardar?: () => boolean,
+ *   aProposito?: () => boolean, activo?: () => boolean}} d
  * @returns {(e: {preventDefault: () => void, returnValue?: any}) => void}
  */
-export const avisoAlCerrar = ({ hayPendientes, programado = () => false, aProposito = () => false, activo = () => true }) => e => {
-  if (!activo() || aProposito() || !(hayPendientes() || programado())) return;
+export const avisoAlCerrar = ({ hayPendientes, programado = () => false, sinGuardar = () => false,
+  aProposito = () => false, activo = () => true }) => e => {
+  if (!activo() || aProposito() || !(hayPendientes() || programado() || sinGuardar())) return;
   e.preventDefault();
   e.returnValue = '';   // Chrome y Safari todavía lo piden para mostrar el diálogo
 };
@@ -132,15 +163,18 @@ export const guardadosPendientes = indicador.pendientes;
 export const olvidarErrorDeGuardado = indicador.olvidarError;
 export const fallasDeGuardado = indicador.fallas;
 export const hayGuardadosPendientes = indicador.hayPendientes;
+export const yaNoFaltaGuardar = indicador.yaNoFalta;
 
 /**
  * Escucha la conexión del navegador y el cierre de la pestaña. main.js lo llama al arrancar, con lo que el indicador
- * no sabe: si Scouting tiene un guardado automático programado y si es el Radar el que recarga (salida.js).
- * @param {{programado?: () => boolean, aProposito?: () => boolean, activo?: () => boolean}} [d]
+ * no sabe: si Scouting tiene un guardado automático programado o un cambio que no se pudo guardar en la propuesta
+ * abierta, y si es el Radar el que recarga (salida.js).
+ * @param {{programado?: () => boolean, sinGuardar?: () => boolean, aProposito?: () => boolean, activo?: () => boolean}} [d]
  */
-export const montarGuardado = ({ programado, aProposito, activo } = {}) => {
+export const montarGuardado = ({ programado, sinGuardar = () => false, aProposito, activo } = {}) => {
   addEventListener('offline', indicador.sinRed);
   addEventListener('online', indicador.alVolverRed);
-  addEventListener('beforeunload', avisoAlCerrar({ hayPendientes: indicador.hayPendientes, programado, aProposito, activo }));
+  addEventListener('beforeunload', avisoAlCerrar({ hayPendientes: indicador.hayPendientes, programado,
+    sinGuardar: () => indicador.haySinGuardar() || sinGuardar(), aProposito, activo }));
   $('guardado').addEventListener('click', indicador.olvidarError);
 };

@@ -1,6 +1,6 @@
 // El indicador de guardado (S19): "Guardando…", "Guardado", "Sin conexión" o el error, siempre a la vista.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { crearIndicador, conPausa, avisoAlCerrar } from './guardado.js';
+import { crearIndicador, conPausa, avisoAlCerrar, montarGuardado, guardando } from './guardado.js';
 
 const pantalla = () => {
   const visto = [];
@@ -50,11 +50,11 @@ describe('crearIndicador', () => {
       'No se guardó la propuesta. Vuelve a intentar; si sigue pasando, avísale a un admin (código 23514).']);
   });
 
-  test('sin red dice "Sin conexión"', async () => {
+  test('sin red dice "Sin conexión", qué no se guardó y que hay que volver a intentarlo', async () => {
     const p = pantalla();
     const ind = crearIndicador(p);
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la edición');
-    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición']);
+    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición. Vuelve a intentarlo']);
   });
 
   test('el error queda a la vista aunque después se guarde otra cosa bien', async () => {
@@ -144,7 +144,7 @@ describe('al volver la red (evento online)', () => {
     const ind = crearIndicador(p);
     ind.sinRed();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la edición');
-    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición']);
+    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición. Vuelve a intentarlo']);
   });
 
   test('un error de la base sigue a la vista al volver la red', async () => {
@@ -194,6 +194,159 @@ describe('avisoAlCerrar (beforeunload)', () => {
     const e = evento();
     avisoAlCerrar({ hayPendientes: () => true, programado: () => true, aProposito: () => true })(e);
     expect(e.prevented).toBe(false);
+  });
+  // Mejoras (2026-11-18): un guardado que falló deja el cambio sin guardar y ya no hay nada en curso ni programado.
+  test('pide confirmación con un cambio que no se pudo guardar, aunque no haya nada en curso ni programado', () => {
+    const e = evento();
+    avisoAlCerrar({ hayPendientes: () => false, programado: () => false, sinGuardar: () => true })(e);
+    expect(e.prevented).toBe(true);
+    expect(e.returnValue).toBe('');
+  });
+  test('con algo sin guardar, tampoco pregunta en el diseño clásico ni cuando el Radar recarga a propósito', () => {
+    for (const d of [{ activo: () => false }, { aProposito: () => true }]) {
+      const e = evento();
+      avisoAlCerrar({ hayPendientes: () => false, sinGuardar: () => true, ...d })(e);
+      expect(e.prevented).toBe(false);
+    }
+  });
+  test('con el indicador: un guardado que falló pide confirmar; reintentado con éxito, ya no (sin bandera pegada)', async () => {
+    const ind = crearIndicador(pantalla());
+    const aviso = avisoAlCerrar({ hayPendientes: ind.hayPendientes, sinGuardar: ind.haySinGuardar });
+    const pregunta = () => { const e = evento(); aviso(e); return e.prevented; };
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    expect(pregunta()).toBe(true);
+    let listo;
+    const reintento = ind.seguir(new Promise(res => { listo = res; }), 'la propuesta');
+    expect(pregunta()).toBe(true);
+    listo(); await reintento;
+    expect(pregunta()).toBe(false);
+  });
+});
+
+// Mejoras (2026-11-18): lo que falló y todavía no se guardó bien ni se descartó. Es lo que la barra dice ("No se
+// guardó…", "Sin conexión: no se guardó…", "Sin guardar: …") y lo que hace preguntar al cerrar la pestaña en B.
+describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
+  const generico = () => Object.assign(
+    falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });
+
+  test('sin fallas, no hay nada sin guardar', async () => {
+    const ind = crearIndicador(pantalla());
+    expect(ind.haySinGuardar()).toBe(false);
+    await ind.seguir(Promise.resolve(1), 'la propuesta');
+    expect(ind.haySinGuardar()).toBe(false);
+  });
+
+  test('sin red, por el tope de tiempo, por un 5xx o por un error sin tipo, queda sin guardar', async () => {
+    for (const e of [falla('No hay conexión.', 'red'), generico(), new Error('esas publicaciones ya no están')]) {
+      const ind = crearIndicador(pantalla());
+      await ind.seguir(Promise.reject(e), 'la propuesta');
+      expect(ind.haySinGuardar()).toBe(true);
+    }
+  });
+
+  test('cuando eso mismo se guarda bien (el reintento), deja de estar sin guardar y la barra dice "Guardado"', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(generico()), 'la propuesta');
+    expect(p.ultimo()[0]).toBe('error');
+    await ind.seguir(Promise.resolve({ version: 3 }), 'la propuesta');
+    expect(ind.haySinGuardar()).toBe(false);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('si el reintento también falla, sigue sin guardar', async () => {
+    const ind = crearIndicador(pantalla());
+    await ind.seguir(Promise.reject(generico()), 'la propuesta');
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    expect(ind.haySinGuardar()).toBe(true);
+  });
+
+  test('otra cosa que se guarda bien no lo borra: sigue sin guardar y la barra lo sigue diciendo', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(generico()), 'la propuesta');
+    await ind.seguir(Promise.resolve(), 'la tarea');
+    expect(ind.haySinGuardar()).toBe(true);
+    expect(p.ultimo()[1]).toMatch(/^No se guardó la propuesta\./);
+  });
+
+  test('con dos cosas sin guardar, guardar bien la última deja a la vista la otra', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(generico()), 'la propuesta');
+    await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña');
+    expect(p.ultimo()).toEqual(['error', 'No se guardó la campaña: La base no aceptó el cambio.']);
+    await ind.seguir(Promise.resolve(), 'la campaña');
+    expect(ind.haySinGuardar()).toBe(true);
+    expect(p.ultimo()[1]).toMatch(/^No se guardó la propuesta\./);
+    await ind.seguir(Promise.resolve(), 'la propuesta');
+    expect(ind.haySinGuardar()).toBe(false);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('cerrar el error de la barra lo descarta: ya no queda nada sin guardar', async () => {
+    const ind = crearIndicador(pantalla());
+    await ind.seguir(Promise.reject(generico()), 'la propuesta');
+    ind.olvidarError();
+    expect(ind.haySinGuardar()).toBe(false);
+  });
+
+  test('yaNoFalta(que): quedó igual que en la base (la persona lo deshizo) y la barra vuelve a "Guardado"', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(generico()), 'la propuesta');
+    ind.yaNoFalta('la propuesta');
+    expect(ind.haySinGuardar()).toBe(false);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+    ind.yaNoFalta('nada que ver');   // sin falla de eso, no hace nada
+    expect(p.visto.filter(([e]) => e === 'guardado')).toHaveLength(1);
+  });
+
+  test('sin red, al volver la red y con el guardado que sale bien después (S63): igual que la barra', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    ind.sinRed();
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    ind.alVolverRed();
+    expect(ind.haySinGuardar()).toBe(true);
+    await ind.seguir(Promise.resolve(), 'la propuesta');
+    expect(ind.haySinGuardar()).toBe(false);
+  });
+
+  test('un conflicto, la falta de permiso o un repetido se ven en la barra pero no cuentan: reintentar no los guarda', async () => {
+    for (const tipo of ['conflicto', 'permiso', 'repetido']) {
+      const p = pantalla();
+      const ind = crearIndicador(p);
+      await ind.seguir(Promise.reject(falla('No se pudo.', tipo)), 'la propuesta');
+      expect(p.ultimo()).toEqual(['error', 'No se guardó la propuesta: No se pudo.']);
+      expect(ind.haySinGuardar()).toBe(false);
+    }
+  });
+});
+
+// El de la página: montarGuardado engancha el aviso al cierre con lo que no se guardó del indicador y con lo que la
+// vista sabe (la propuesta abierta de Scouting).
+describe('montarGuardado (el aviso de la página)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  test('pregunta con un guardado de la página que falló, o con lo que diga la vista; reintentado bien, ya no', async () => {
+    const oyentes = {};
+    const barra = { dataset: {}, textContent: '', title: '', addEventListener: () => {} };
+    vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
+    vi.stubGlobal('addEventListener', (tipo, f) => { oyentes[tipo] = f; });
+    let vista = false;
+    montarGuardado({ sinGuardar: () => vista, activo: () => true });
+    const pregunta = () => { const e = { prevented: false, preventDefault() { this.prevented = true; } }; oyentes.beforeunload(e); return e.prevented; };
+
+    expect(pregunta()).toBe(false);
+    await guardando(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
+    expect(barra.textContent).toBe('Sin conexión: no se guardó la propuesta. Vuelve a intentarlo');
+    expect(pregunta()).toBe(true);
+    await guardando(Promise.resolve(), 'la propuesta');
+    expect(barra.dataset.estado).toBe('guardado');
+    expect(pregunta()).toBe(false);
+    vista = true;
+    expect(pregunta()).toBe(true);
   });
 });
 
