@@ -4,21 +4,15 @@ import { CLAVE_SESION, sesionDe } from './sesiones.mjs';
 // Desde S18 el Radar pide login y lee sus datos del Supabase local (127.0.0.1): esas peticiones son
 // locales y pasan. La sesión de cada rol la deja el globalSetup (pruebas/sesiones.mjs).
 
-// Los tests no dependen de internet. La página pide a propósito un solo recurso externo: las
-// fuentes de Google. Acá se responden vacías (la página cae a sus fuentes de respaldo), así un
-// corte de red no ensucia la consola ni rompe un E2E. Cualquier otro dominio externo se
-// bloquea y queda anotado en `errores`, así que todo test que exige errores == [] lo atrapa.
-const FUENTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+// Los tests no dependen de internet. Desde 2026-11-18 la página no pide nada fuera de su propio origen: las
+// fuentes se sirven desde el sitio (src/estilos/fuentes.css), ya no desde Google. Toda petición a un dominio
+// externo se bloquea y queda anotada en `errores`, así que todo test que exige errores == [] la atrapa.
 const LOCALES = ['127.0.0.1', 'localhost'];
 
 export const bloquearRedExterna = (page, errores) => page.route(
   (url) => /^https?:$/.test(url.protocol) && !LOCALES.includes(url.hostname),
   (route) => {
     const { hostname } = new URL(route.request().url());
-    if (FUENTES.includes(hostname)) {
-      const contentType = hostname === 'fonts.googleapis.com' ? 'text/css' : 'font/woff2';
-      return route.fulfill({ status: 200, contentType, body: '' });
-    }
     errores.push(`petición a un dominio externo no previsto: ${hostname}`);
     return route.abort('blockedbyclient');
   },
