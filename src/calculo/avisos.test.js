@@ -135,7 +135,10 @@ describe('admiteDeshacer', () => {
     expect(textoAviso('escribir-nota')).toBe('Nota guardada');
     expect(textoAviso('editar-nota')).toBe('Nota editada');
     expect(textoAviso('borrar-nota')).toBe('Nota borrada');
-    expect(ACCIONES_DESHACER.size).toBe(37);
+    // S84: el lote de la vista de la campaña y el responsable de cada creador
+    for (const a of ['lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador'])
+      expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(41);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

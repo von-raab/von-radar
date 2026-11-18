@@ -231,3 +231,12 @@ export const textoCreadoresAsignados = (n, nombre) => {
   const c = comoTexto(nombre).trim();
   return `Te asignaron ${n.toLocaleString('es-CL')} ${n === 1 ? 'creador' : 'creadores'} en ${c ? `«${c}»` : 'una campaña'}`;
 };
+
+/**
+ * El aviso del selector de una fila: "@ana: a cargo de Beto" o "@ana: sin responsable".
+ * @param {unknown} u el usuario del creador @param {string | null} nombre
+ */
+export const textoAsignarUno = (u, nombre) => {
+  const x = comoTexto(u).trim().replace(/^@+/, '');
+  return `${x ? '@' + x : 'Un creador'}: ${nombre ? `a cargo de ${nombre}` : 'sin responsable'}`;
+};

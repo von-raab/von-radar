@@ -242,3 +242,12 @@ describe('creadorAsignado y textoCreadoresAsignados (S84, en vivo)', () => {
     expect(textoCreadoresAsignados(2, '')).toBe('Te asignaron 2 creadores en una campaña');
   });
 });
+
+import { textoAsignarUno } from './responsables.js';
+describe('textoAsignarUno (S84, el selector de la fila)', () => {
+  test('a quién quedó o que quedó sin nadie', () => {
+    expect(textoAsignarUno('ana', 'Beto Soto')).toBe('@ana: a cargo de Beto Soto');
+    expect(textoAsignarUno('@ana', null)).toBe('@ana: sin responsable');
+    expect(textoAsignarUno('', 'Beto')).toBe('Un creador: a cargo de Beto');
+  });
+});
