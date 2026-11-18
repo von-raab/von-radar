@@ -87,6 +87,12 @@ describe('cifraCorta y erTexto', () => {
     expect(erTexto(0.0345)).toBe('3,5 %');
     expect(erTexto(null)).toBe('—');
   });
+  test('un engagement de 100 % o más no se le muestra al cliente: «—» (er-imposible-a-revisar)', () => {
+    // la base nueva ya no lo manda, pero la página tampoco lo escribe si llega (una base todavía sin la migración)
+    expect(erTexto(30.75)).toBe('—');
+    expect(erTexto(1)).toBe('—');
+    expect(erTexto(0.62)).toBe('62,0 %');
+  });
 });
 
 describe('respuestasPorCreador', () => {

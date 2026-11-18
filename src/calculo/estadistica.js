@@ -2,6 +2,8 @@
 // Estadística: la normal, la mediana, el ajuste log-normal y la recta de tamaño contra
 // engagement. Todo recibe sus datos por parámetro: nada lee la base ni la configuración.
 
+import { erConfiable } from './engagement.js';
+
 /** @typedef {import('./personas.js').Persona} Persona */
 /** @typedef {{lx: number, ly: number}} Punto */
 /** @typedef {{a: number, b: number, sr: number, r2: number, n: number}} Ajuste */
@@ -111,7 +113,8 @@ export const ajusteLineal = pts => {
 
 /**
  * Ajuste tamaño→engagement de toda la base, en logaritmos: solo cuentas medidas (no fichas de
- * scouting), con seguidores y engagement, y engagement bajo el tope. Con menos de 6 puntos no hay.
+ * scouting), con seguidores y engagement, y engagement confiable (bajo el tope y bajo 100 %, erConfiable). Con menos
+ * de 6 puntos no hay.
  * @param {Persona[]} personas
  * @param {{er_tope: number}} cfg
  * @returns {Ajuste|null}
@@ -120,7 +123,7 @@ export const fitER = (personas, cfg) => {
   /** @type {Punto[]} */
   const pts = [];
   personas.filter(p => !p.sc).forEach(pp => pp.cuentas.forEach(c => {
-    if (c.seg && c.er && c.er <= cfg.er_tope) pts.push({lx: Math.log(c.seg), ly: Math.log(c.er)});
+    if (c.seg && c.er && erConfiable(c.er, cfg.er_tope)) pts.push({lx: Math.log(c.seg), ly: Math.log(c.er)});
   }));
   return pts.length >= 6 ? ajusteLineal(pts) : null;
 };

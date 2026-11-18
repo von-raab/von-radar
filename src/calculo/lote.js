@@ -5,6 +5,7 @@
 //
 // El Excel lleva solo las columnas que se ven en la lista: nunca lee `p.contacto` (RUT, teléfono, dirección,
 // correo). Sus filas son las que recibe write-excel-file.
+import { erParaCliente } from './engagement.js';
 
 /**
  * Separa los elegidos en los que hay que agregar y los que ya estaban, sin repetir y en el orden en que se
@@ -88,7 +89,8 @@ export const COLUMNAS_EXCEL = [
   { titulo: 'Redes', celda: (p, n) => txt((p.cuentas || []).map(c => n.red[c.red] || c.red).join(', ')) },
   { titulo: 'Seguidores', celda: p => num(p.seg, '#,##0') },
   { titulo: 'Categoría', celda: (p, n) => txt(n.tramo[p.tramo] || p.tramo) },
-  { titulo: 'ER', celda: p => num(p.er, '0.0%') },
+  // un engagement imposible (100 % o más) queda vacío, como sin dato y sin marca: el Excel puede ir al cliente
+  { titulo: 'ER', celda: p => num(erParaCliente(p.er), '0.0%') },
   { titulo: 'Audiencia mujeres', celda: p => num(p.muj, '0%') },
   { titulo: 'Edad principal', celda: p => txt(p.edad_top) },
   { titulo: 'Dónde', celda: p => txt(p.ciudades?.[0]?.[0]) },

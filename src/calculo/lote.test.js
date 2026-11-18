@@ -114,6 +114,14 @@ describe('filasExcel', () => {
     expect(f['EMV']).toMatchObject({ value: 150000, type: Number });
     expect(f['Etiquetas'].value).toBe('activada');
   });
+  test('un engagement de 100 % o más queda vacío, como sin dato, y sin marca: es un Excel para el cliente (er-imposible-a-revisar)', () => {
+    const filas = filasExcel([{ ...persona, er: 30.75 }, { ...persona, er: 1 }, { ...persona, er: 0.62 }], { red, tramo });
+    const er = COLUMNAS_EXCEL.findIndex(c => c.titulo === 'ER');
+    expect(filas[1][er]).toEqual({});
+    expect(filas[2][er]).toEqual({});
+    expect(filas[3][er]).toMatchObject({ value: 0.62, type: Number, format: '0.0%' });
+    expect(COLUMNAS_EXCEL.map(c => c.titulo.toLowerCase()).join(' ')).not.toContain('revisar');
+  });
   test('sin dato, la celda queda vacía (no una raya ni un cero)', () => {
     const filas = filasExcel([{ id: 'x', u: 'sin_datos', cuentas: [], redes: [] }], { red, tramo });
     const vacias = filas[1].filter(c => c.value == null).length;
