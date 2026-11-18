@@ -41,6 +41,8 @@ export const errorGenerico = codigo => {
 const RAZONES = {
   VR002: ['publicaciones', 'Tiene publicaciones en esta campaña: no se puede quitar.'],
   VR003: ['importada', 'La campaña viene del export de Lefty: se actualiza al importar.'],
+  // S83: cambiar_personalidad_lote con más de 500 ids (la barra no lo ofrece)
+  VR010: ['demasiados', 'Son demasiados: elige 500 o menos.'],
 };
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
@@ -146,6 +148,25 @@ export const leerEdiciones = async personaId =>
 export const cambiarPersonalidad = async (id, etiqueta, poner) => alDia('personas',
   alMenosUna(await pedir(supabase.rpc('cambiar_personalidad', { p_persona_id: id, p_etiqueta: etiqueta, p_poner: poner })
     .select(COLUMNAS_CARGA.personas))));
+
+/**
+ * S83: pone o quita UNA etiqueta a varios creadores (la barra de los elegidos, hasta 500). La RPC
+ * `cambiar_personalidad_lote` lo hace en un paso sobre lo que hay en la base y devuelve solo los ids que cambiaron:
+ * "Deshacer" vuelve atrás con esos. Después relee esas filas (de a 100, para no alargar la URL) y las deja en memoria;
+ * si la relectura falla, el cambio ya está hecho y vuelve sin filas (quien llama arma la lista en memoria).
+ * @param {string[]} ids @param {string} etiqueta @param {boolean} poner
+ * @returns {Promise<{cambiados: string[], filas: any[]}>}
+ */
+export const cambiarPersonalidadLote = async (ids, etiqueta, poner) => {
+  const r = await pedir(supabase.rpc('cambiar_personalidad_lote', { p_ids: ids, p_etiqueta: etiqueta, p_poner: poner }));
+  const cambiados = Array.isArray(r) ? r.map(String) : [];
+  const filas = [];
+  try {
+    for (let i = 0; i < cambiados.length; i += 100)
+      filas.push(...await pedir(supabase.from('personas').select(COLUMNAS_CARGA.personas).in('id', cambiados.slice(i, i + 100))));
+  } catch { return { cambiados, filas: [] }; }
+  return { cambiados, filas: alDia('personas', filas) };
+};
 
 /** @param {string} id @param {string[]} lista */
 export const guardarPersonalidad = async (id, lista) => alDia('personas',

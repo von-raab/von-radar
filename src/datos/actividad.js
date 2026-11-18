@@ -18,6 +18,9 @@ const DETALLE = {
   vista: v => typeof v === 'string' && /^[a-z]{1,20}$/.test(v),
   personas: v => Array.isArray(v) && v.length <= 10 && v.every(x => typeof x === 'string'),
   seg: v => typeof v === 'number' && Number.isFinite(v) && v >= 0,
+  // S83: un lote (`registrar('lote', {accion, n})`): qué acción, como clave en minúscula, y a cuántos creadores
+  accion: v => typeof v === 'string' && /^[a-z-]{1,30}$/.test(v),
+  n: v => Number.isInteger(v) && v >= 0,
 };
 const limpiar = detalle => Object.fromEntries(Object.entries(detalle || {})
   .filter(([k, v]) => DETALLE[k] && DETALLE[k](v)));
