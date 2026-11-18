@@ -135,12 +135,15 @@ const TEXTOS = {
 export const textoAviso = (accion, detalle = '') => (TEXTOS[accion] || 'Guardado') + (detalle ? `: ${detalle}` : '');
 
 /**
- * La frase de un bloque que no se pudo leer: qué falló y, si alguna vez se leyó bien, a qué hora.
- * @param {string} que "las campañas"
+ * La frase de un bloque que no se pudo leer: qué falló y, si alguna vez se leyó bien, a qué hora. El verbo concuerda
+ * con `que` por su primera palabra, el determinante: los plurales (las, los, tus, sus, estas…) terminan en "s"; "esta
+ * pantalla" o "el equipo" van en singular (auditoría de fiabilidad, 2026-11-18).
+ * @param {string} que "las campañas", "esta pantalla"
  * @param {string | null} ultimaBien "10:42"
  */
 export const fraseError = (que, ultimaBien) =>
-  `No se pudieron cargar ${que}.` + (ultimaBien ? ` Última vez bien: ${ultimaBien}.` : '');
+  (/^\S*s\s/i.test(que) ? 'No se pudieron cargar ' : 'No se pudo cargar ') + que + '.' +
+  (ultimaBien ? ` Última vez bien: ${ultimaBien}.` : '');
 
 /** "09:05" de una fecha (null sin fecha). @param {Date | null | undefined} d */
 export const horaCorta = d => d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : null;

@@ -158,6 +158,18 @@ describe('fraseError', () => {
   test('sin una lectura buena antes, solo qué falló', () => {
     expect(fraseError('los errores de la app', null)).toBe('No se pudieron cargar los errores de la app.');
   });
+  // Auditoría de fiabilidad (2026-11-18): el error de una vista que carga aparte decía "No se pudieron cargar esta
+  // pantalla". El verbo concuerda con lo que falló: singular o plural según el determinante.
+  test('en singular cuando lo que falló es una sola cosa', () => {
+    expect(fraseError('esta pantalla', null)).toBe('No se pudo cargar esta pantalla.');
+    expect(fraseError('el equipo', '09:05')).toBe('No se pudo cargar el equipo. Última vez bien: 09:05.');
+    expect(fraseError('la actividad del equipo', null)).toBe('No se pudo cargar la actividad del equipo.');
+    expect(fraseError('la respuesta', null)).toBe('No se pudo cargar la respuesta.');
+  });
+  test('en plural cuando son varias, aunque después venga un singular', () => {
+    expect(fraseError('tus filtros', null)).toBe('No se pudieron cargar tus filtros.');
+    expect(fraseError('las tareas a mano', null)).toBe('No se pudieron cargar las tareas a mano.');
+  });
 });
 
 describe('horaCorta', () => {
