@@ -439,6 +439,15 @@ comentario de sección**, nunca solo por número de línea.
     foco), el usuario y los seguidores del alta llevan `aria-required` y las etiquetas del alta `aria-pressed`. Tests:
     `ui/capa.test.js`, `ui/menu.test.js`, `ui/aviso-campo.test.js` y `src/accesibilidad.test.js` (lo que tiene que traer
     el HTML y el CSS); E2E `pruebas/teclado-accesibilidad.spec.mjs` (Tab, Shift+Tab, Enter, flechas y Escape de verdad).
+  - **Bordes de los controles a 3:1 (2026-11-18, hallazgo accesibilidad-8, WCAG 1.4.11):** en B el borde de los
+    campos, los selects, los chips para filtrar y las casillas propias es `--b-control-borde` (claro `#8A8A83`, oscuro
+    `#6C6C66`: 3,1 a 3,5:1 contra `--b-surface`, `--b-ground` y `--b-raised`; antes `--b-control`, 1,46:1) y el del
+    chip elegido o el campo de Ajustes cambiado es el dorado `--b-am-borde` (claro `#A08A00`, oscuro `#7A6C10`; antes
+    `--b-am-200`, 1,2:1). `--b-control` (`#D0D0C8`/`#40403C`) queda para el trazo suave: botones secundarios, vacíos
+    punteados, subrayados y barras. **Un campo, select o chip nuevo en B pinta su borde con `--b-control-borde`.**
+    `src/estilos/contraste-b.test.js` calcula el contraste de WCAG sobre los tokens de `b/base.css` (claro, oscuro y
+    oscuro del sistema) y falla si una regla de `src/estilos/b/` de esos controles usa `--b-control` o `--b-am-200`
+    en el borde (la lista `CONTROLES` del test). A no cambia.
   - **Navegación en el celular (S72):** solo CSS, al final de `b/base.css`. Bajo 700 px `header nav` es una barra
     fija al pie (`--b-barra`, con el `safe-area`): Home, Creadores, Campañas, Scouting y "Más"; con "Más" abierto
     (`#navMas[aria-expanded="true"]`, por `:has`) sube una fila con Clientes, Audiencia, Estadística y Reportes y el
