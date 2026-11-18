@@ -3,7 +3,7 @@
 // carga aparte): arma lo de cada persona con lo que ya hay en memoria (itemsDe), sin pedir nada a la base. Los
 // vencidos son pasos y piezas comprometidas: no dependen de esperando_cliente, que pide solo la vista.
 // Se pone al día con los cambios en vivo (`radar:datos`), las tareas (`radar:pasos`), las fechas de las piezas
-// (`radar:plan`) y al volver a la pestaña (puede haber cambiado el día).
+// (`radar:plan`), los recordatorios (`radar:recordatorios`, S89) y al volver a la pestaña (puede haber cambiado el día).
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { esB } from '../ui/version.js';
@@ -15,6 +15,7 @@ import { T, P, D, YO, CFG, todasCampanas } from '../estado.js';
 import { estadoDe } from '../calculo/seguimiento.js';
 import { itemsMiDia, contarVencidos, resumenMiDia, vencidosTxt } from '../calculo/midia.js';
 import { pasosLeidos } from './alertas.js';
+import { recordatoriosParaMiDia } from './recordatorios.js';
 
 /**
  * Los creadores de cada campaña (de `hist`, con su estado y su responsable de S84) y las piezas publicadas que hay en
@@ -43,7 +44,8 @@ export const creadoresEnMemoria = () => {
 export const itemsDe = (yo = YO.id, esperando = []) => itemsMiDia({
   yo, hoy: hoyISO(), campanas: todasCampanas(), responsables: T.responsables, ...creadoresEnMemoria(),
   pasos: pasosLeidos(), plan: T.plan, propuestas: T.propuestas, esperando,
-  despachos: D.meta?.despachos?.filas || [], recordatorios: [], cfg: CFG,
+  // S89: los recordatorios son de cada uno: en el día de otra persona (un admin que mira) no hay
+  despachos: D.meta?.despachos?.filas || [], recordatorios: yo && yo === YO.id ? recordatoriosParaMiDia() : [], cfg: CFG,
 });
 
 /** La línea del banner del Home (solo en B): un botón que lleva a Mi día, o nada si no hay vencidos ni algo para hoy. */
@@ -75,7 +77,7 @@ export const pintarCuentaMiDia = () => {
 /** Se llama una vez, al arrancar (main.js). */
 export const montarResumenMiDia = () => {
   acciones({ 'midia-ir': () => { sfx('nav'); void irA('midia'); } });
-  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:diseno'].forEach(ev => document.addEventListener(ev, pintarCuentaMiDia));
+  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:diseno', 'radar:recordatorios'].forEach(ev => document.addEventListener(ev, pintarCuentaMiDia));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarCuentaMiDia(); });
   pintarCuentaMiDia();
 };

@@ -50,7 +50,8 @@ import { KAL_CARA } from './ui/kal-cara.js';
 import { montarMiClave, abrirMiClave } from './vistas/mi-clave.js';
 import { montarMiCuenta, abrirMiCuenta } from './vistas/mi-cuenta.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
-import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
+import { pintarCampana, montarCampana, abrirCampanaVista, campanaVista } from './vistas/campana.js';
+import { montarRecordatorios, abrirRecordar, fichaParaRecordar, nombreFicha } from './vistas/recordatorios.js';
 import { montarResponsables } from './vistas/responsables.js';
 import { montarHistoriales } from './vistas/historial.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
@@ -85,6 +86,17 @@ montarCampanas();
 montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
 montarResponsables(); // S81: el selector "Responsables" de la campaña y de la propuesta (solo en B)
 montarHistoriales();  // S86: los clics del Historial (notas y cambios) de cada ficha (solo en B)
+
+/* ================= RECORDATORIOS (S89, solo en B) =================
+   La ficha abierta, para la tecla H y "Recordarme sobre…" de ⌘K: la del creador (encima de todo), la campaña a la
+   vista o la propuesta abierta en Scouting (ya guardada). */
+montarRecordatorios({ fichaActual: () => {
+  const p = fichaAbierta();
+  if (p) return { tipo: 'persona', id: p };
+  if (vistaActual === 'campana' && campanaVista()) return { tipo: 'campana', id: String(campanaVista()) };
+  const x = vistaActual === 'scout' ? scActual() : null;
+  return x && x.id != null ? { tipo: 'propuesta', id: x.id } : null;
+} });
 
 /* ================= HOME ================= */
 montarHome();
@@ -322,6 +334,9 @@ montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: fals
    solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: en B, cada quien ve las que su rol
    puede abrir (vistasQueVe). */
 const vistasPaleta = () => vistasQueVe([
+  // S89: con una ficha abierta, "Recordarme sobre…" esa ficha (va primero: es lo que se busca con ella a la vista)
+  ...(fichaParaRecordar() ? [{ id: 'recordar', titulo: 'Recordarme sobre…', sub: nombreFicha(/** @type {any} */ (fichaParaRecordar())),
+    claves: 'recordatorio recordar recuerdame despues luego mas tarde avisar' }] : []),
   { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
   ...(esB() ? [{ id: 'midia', titulo: 'Mi día', sub: 'Lo que te toca hoy', claves: 'mio tareas vencidas pendientes hoy semana' }] : []),
   { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
@@ -344,6 +359,7 @@ const vistasPaleta = () => vistasQueVe([
 montarPaleta({
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),
   alElegir: async e => {
+    if (e.id === 'recordar') { const f = fichaParaRecordar(); if (f) abrirRecordar(f); return; }
     sfx('nav');
     if (e.tipo === 'creador') { abrir(String(e.id)); return; }
     cerrarFicha();

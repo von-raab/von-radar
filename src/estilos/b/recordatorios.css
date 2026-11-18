@@ -1,0 +1,93 @@
+/* ============================================================================================
+   S89 · Recordatorios (solo en B)
+     .rec-boton      "Recordarme" (campanita y texto) en la ficha del creador, la campaña y la propuesta
+     .rec-lineas     "Recordatorio: mañana 9:00 · Posponer · Hecho", mis recordatorios sin hacer de esa ficha
+     #recDlg         el diálogo chico de "Recordarme" y "Posponer": junto al botón; en el celular, abajo
+     #vMiDia .md-chip  "N pospuestos" en Mi día (filtra los que se pospusieron)
+   Todo bajo :root[data-diseno="b"]: en A no aplica nada (y en A no se pinta nada de esto).
+   ============================================================================================ */
+
+/* ---------- el botón ---------- */
+:root[data-diseno="b"] .rec-boton{display:inline-flex;align-items:center;gap:6px}
+:root[data-diseno="b"] .rec-boton .rec-ic{flex:none}
+
+/* ---------- las líneas de la ficha ---------- */
+:root[data-diseno="b"] .rec-lineas:empty{display:none}
+:root[data-diseno="b"] .rec-lineas ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+:root[data-diseno="b"] .rec-linea{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 12px;
+  border:1px solid var(--b-am-200);border-radius:var(--b-r-control);background:var(--b-am-100);color:var(--b-text);
+  font-size:13.5px;line-height:1.4}
+:root[data-diseno="b"] .rec-linea .rec-ic{flex:none;color:var(--b-am-tinta)}
+:root[data-diseno="b"] .rec-linea .rec-txt{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+:root[data-diseno="b"] .rec-linea .rec-txt b{font-weight:600}
+:root[data-diseno="b"] .rec-linea :is(.rec-que,.rec-posp){color:var(--b-muted)}
+:root[data-diseno="b"] .rec-linea.vencido{border-color:var(--b-neg-bg);background:var(--b-neg-bg)}
+:root[data-diseno="b"] .rec-linea.vencido .rec-ic{color:var(--b-neg-ink)}
+:root[data-diseno="b"] .rec-acc{display:inline-flex;align-items:center;gap:8px;color:var(--b-muted)}
+:root[data-diseno="b"] .rec-acc .lnk{font-size:13px;font-weight:600;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] .rec-acc .lnk:hover{text-decoration:underline;text-underline-offset:2px}
+:root[data-diseno="b"] .rec-acc .lnk:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+/* dónde va en cada ficha */
+:root[data-diseno="b"] #ficha .rec-lineas{margin:0 0 14px}
+:root[data-diseno="b"] #vCampana .rec-lineas{margin:0 0 var(--b-gap)}
+:root[data-diseno="b"] #scRec:not(.oculto){display:grid;gap:8px;justify-items:start;margin:12px 0 0}
+:root[data-diseno="b"] #scRec .rec-lineas{justify-self:stretch}
+
+/* ---------- el diálogo ---------- */
+:root[data-diseno="b"] dialog.rec-dlg{position:fixed;inset:14vh 0 auto;margin:0 auto;width:min(340px,calc(100% - 32px));
+  max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:auto} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] dialog.rec-dlg.anclado{inset:auto;margin:0}
+:root[data-diseno="b"] dialog.rec-dlg::backdrop{background:rgba(20,20,19,.12)}
+:root[data-diseno="b"] .rec-form{display:grid;gap:12px;padding:16px}
+:root[data-diseno="b"] .rec-form h2{margin:0;font:600 15px/1.3 var(--b-letra);overflow-wrap:anywhere}
+:root[data-diseno="b"] .rec-form .rec-era{margin:-6px 0 0;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] .rec-texto{display:grid;gap:5px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .rec-texto i{font-style:normal}
+:root[data-diseno="b"] .rec-form input{height:var(--b-control-h);padding:0 10px;box-sizing:border-box;width:100%;
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  font:inherit;font-size:14px}
+:root[data-diseno="b"] .rec-form input[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .rec-ops{display:grid;gap:2px}
+:root[data-diseno="b"] .rec-cuando{margin:0 0 4px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .rec-op{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;
+  padding:0 10px;border:0;border-radius:var(--b-r-control);background:transparent;color:var(--b-text);font:inherit;
+  font-size:14px;text-align:left;cursor:pointer}
+:root[data-diseno="b"] .rec-op:hover{background:var(--b-raised)}
+:root[data-diseno="b"] .rec-op:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] .rec-op-cuando{color:var(--b-muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] .rec-op-elegir{border-top:1px solid var(--b-rule);border-radius:0 0 var(--b-r-control) var(--b-r-control)}
+:root[data-diseno="b"] .rec-op-elegir[aria-expanded="true"]{background:var(--b-raised)}
+:root[data-diseno="b"] .rec-elegir:not([hidden]){display:grid;grid-template-columns:1fr 110px;gap:8px 10px;align-items:end}
+:root[data-diseno="b"] .rec-elegir label{display:grid;gap:4px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] .rec-elegir .pbtn{grid-column:1 / -1;justify-self:start}
+:root[data-diseno="b"] .rec-err{grid-column:1 / -1;margin:0;font-size:13px;color:var(--b-neg-ink)}
+:root[data-diseno="b"] .rec-pie{margin:0;font-size:12px;color:var(--b-muted)}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] dialog.rec-dlg[open]{animation:bPalEntra .12s cubic-bezier(.2,.8,.2,1)}
+}
+@media (max-width:699.98px){
+  /* en el celular, una hoja abajo, con el ancho de la pantalla */
+  :root[data-diseno="b"] dialog.rec-dlg{inset:auto 0 0;width:100%;max-height:85dvh;border-radius:var(--b-r-card) var(--b-r-card) 0 0;
+    border-bottom:0}
+  :root[data-diseno="b"] .rec-form{padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+  :root[data-diseno="b"] .rec-op{min-height:44px}
+  :root[data-diseno="b"] .rec-form input{height:44px}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .rec-acc .lnk{min-height:44px}
+}
+
+/* ---------- Mi día: el chip de los pospuestos ---------- */
+:root[data-diseno="b"] #vMiDia .md-filtros{display:flex;align-items:center;gap:12px}
+:root[data-diseno="b"] #vMiDia .md-chip{height:30px;padding:0 12px;border:1px solid var(--b-control-borde);
+  border-radius:var(--b-r-chip);background:var(--b-surface);color:var(--b-text);font:inherit;font-size:13px;font-weight:600;
+  font-variant-numeric:tabular-nums;cursor:pointer}
+:root[data-diseno="b"] #vMiDia .md-chip:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #vMiDia .md-chip[aria-pressed="true"]{background:var(--b-am-100);border-color:var(--b-am-tinta);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vMiDia .md-chip:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] #vMiDia .md-filtros .lnk{font-size:13px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vMiDia .md-posp{color:var(--b-am-tinta);font-weight:500}
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vMiDia .md-chip{height:44px}
+}

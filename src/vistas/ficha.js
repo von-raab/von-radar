@@ -22,6 +22,7 @@ import { registrar } from '../datos/actividad.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
 import { montarHistorial, soltarHistorial, enfocarNota } from './historial.js';
+import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { carta, render } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
 import { persChips, persAgregar, PERS_LARGO, abrirEditor, pedirContacto, estadoContacto } from './alta-editor.js';
@@ -168,7 +169,9 @@ export const abrir = (id, { repintar = false } = {}) => {
         <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}"><span class="gl">⇄</span> Comparar con otro</button>
         <button class="pbtn sec" id="fanal"${ve('aud') ? '' : ' hidden'}>Analizar audiencia</button>
         <button class="pbtn sec" id="fcopy">Copiar ficha</button>
+        ${b ? botonRecordar({ tipo: 'persona', id: p.id }) : ''}
       </div>
+      ${b ? lineasRecordatorios({ tipo: 'persona', id: p.id }) : ''}
       ${p.sc ? `<p class="aviso" style="margin:0 0 14px">
         <b>Perfil de la planilla de scouting.</b> Tiene ficha y contacto, pero todavía no hay
         medición nuestra para él: no hay engagement medido, ni composición de audiencia, ni

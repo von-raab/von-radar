@@ -690,6 +690,8 @@
     <p class="nota oculto" id="scActual" style="margin:10px 0 0"></p>
     <!-- S81 (solo B): quién está a cargo de la propuesta abierta (vistas/responsables.js) -->
     <div class="oculto" id="scResp"></div>
+    <!-- S89 (solo B): "Recordarme" y mis recordatorios de la propuesta abierta (vistas/recordatorios.js) -->
+    <div class="oculto rec-ficha" id="scRec"></div>
     <!-- S86 (solo B): el Historial de la propuesta abierta, con sus notas (vistas/historial.js) -->
     <div class="oculto" id="scHist"></div>
     <div class="scconflicto oculto" id="scConflicto" role="alert"></div>
@@ -976,8 +978,10 @@
       <div><dt><kbd>Shift</kbd> + clic</dt><dd>Elegir todos desde la última casilla que marcaste</dd></div>
       <div><dt><kbd data-atajo-mod>Ctrl</kbd> <kbd>A</kbd></dt><dd>Con el cursor en la lista: elegir todos los del filtro</dd></div>
       <div><dt><kbd>Esc</kbd></dt><dd>Con el cursor en la lista: quitar la selección</dd></div>
+      <!-- S89: los recordatorios -->
+      <div><dt><kbd>H</kbd></dt><dd>Con un creador, una campaña o una propuesta abierta: recordarme sobre eso</dd></div>
     </dl>
-    <p class="ay-nota">Las teclas /, ?, X y <span data-atajo-mod>Ctrl</span> A no hacen nada del Radar mientras escribes en un campo.</p>
+    <p class="ay-nota">Las teclas /, ?, X, H y <span data-atajo-mod>Ctrl</span> A no hacen nada del Radar mientras escribes en un campo.</p>
     <div class="ay-pie">
       <a class="ay-manual" data-manual href="/manual.html" target="_blank" rel="noopener">Manual del Radar <span aria-hidden="true">↗</span></a>
       <button type="button" class="pbtn sec" id="ayudaTutorial">Ver el tutorial guiado</button>

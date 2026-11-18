@@ -19,6 +19,7 @@
      listas.css     La lista para el cliente en Scouting (S54)
      formulario.css El formulario para creadores en la campaña (S55)
      historial.css  Historial (S86): las notas y los cambios de cada ficha
+     recordatorios.css  Recordatorios (S89): "Recordarme", las líneas de la ficha, su diálogo y el chip de Mi día
 
    Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
    "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin
@@ -40,3 +41,4 @@
 @import "./plan.css";
 @import "./historial.css";
 @import "./midia.css";
+@import "./recordatorios.css";

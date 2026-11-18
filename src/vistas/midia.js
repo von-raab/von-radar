@@ -4,6 +4,8 @@
 // "¿Qué sigue?" para dejar el próximo con fecha (se puede omitir); una pieza se cambia de fecha o abre su campaña; una
 // propuesta copia su enlace (si se creó en esta sesión: la base guarda solo el hash) o se abre; un despacho abre su
 // campaña. Lo que abre una campaña la deja con la fila marcada.
+// S89: los recordatorios propios van en Vencido y Hoy (los de días anteriores y los de hoy) y en Recordatorios (los que
+// vienen), con Hecho, Posponer y abrir su ficha; el chip "N pospuestos" deja ver solo los que se pospusieron.
 // Un admin elige de quién ver el día ("Ver el día de", de equipo_asignable): la misma regla con otra persona (la RLS le
 // deja ver todo).
 // Lo puro es calculo/midia.js; lo que hay en memoria lo junta itemsDe (vistas/midia-resumen.js, que también pinta el
@@ -31,6 +33,8 @@ import { pasosLeidos, estadoPasos, cargarPasos, marcarTareaHecha, sumarPasos, qu
 import { abrirCampanaVista } from './campana.js';
 import { moverFechaPieza } from './plan.js';
 import { scPropuestas, scAbrirPropuesta } from './scouting.js';
+import { abrir as abrirFicha } from './ficha.js';
+import { contarPospuestos, pospuestoTxt, pospuestosTxt } from '../calculo/recordatorios.js';
 
 const CADA_MS = 10 * 60 * 1000;   // esperando_cliente, con la vista abierta
 
@@ -43,6 +47,7 @@ let espEstado = 'sin-leer';       // 'sin-leer' | 'leyendo' | 'ok' | 'error'
 let SIGUE = null;
 let SIGUE_ERROR = '';
 /** La pieza con "Mover fecha" abierto. @type {number | null} */ let MOVER = null;
+/** S89: solo los recordatorios pospuestos (el chip de la cabecera). */ let SOLO_POSP = false;
 
 const visible = () => !!$('vMiDia') && !$('vMiDia').classList.contains('oculto');
 const mdQuienEs = () => QUIEN || YO.id || null;
@@ -87,14 +92,22 @@ const accionesDe = it => {
       <button type="button" class="lnk" data-accion="md-prop" data-prop="${esc(it.propuestaId)}">Abrir propuesta</button>`;
   }
   if (it.tipo === 'despacho') return abrir('creador', it.personaId);
+  // S89: Hecho y Posponer (vistas/recordatorios.js) y abrir su ficha
+  if (it.tipo === 'recordatorio') return `<button type="button" class="pbtn sec chico" data-accion="rec-hecho"
+      data-rec="${esc(it.recordatorioId)}" aria-label="Marcar como hecho: ${esc(it.titulo)}">Hecho</button>
+    <button type="button" class="pbtn sec chico" data-accion="rec-posponer" data-rec="${esc(it.recordatorioId)}" aria-haspopup="dialog"
+      aria-label="Posponer: ${esc(it.titulo)}">Posponer <span aria-hidden="true">▾</span></button>
+    <button type="button" class="lnk" data-accion="md-ficha" data-tipo="${esc(it.ficha?.tipo)}" data-id="${esc(it.ficha?.id)}">${
+      it.ficha?.tipo === 'persona' ? 'Abrir ficha' : it.ficha?.tipo === 'campana' ? 'Abrir campaña' : 'Abrir propuesta'}</button>`;
   return '';
 };
 
-const itemHTML = it => `<li class="md-it md-${it.tipo}${it.dias < 0 && (it.tipo === 'paso' || it.tipo === 'pieza') ? ' vencido' : ''}"
+const itemHTML = it => `<li class="md-it md-${it.tipo}${it.dias < 0 && (it.tipo === 'paso' || it.tipo === 'pieza' || it.tipo === 'recordatorio') ? ' vencido' : ''}"
     data-md-item="${esc(it.id)}">
     <span class="md-tipo">${MD_TIPO[it.tipo] || ''}</span>
     <div class="md-txt"><span class="md-tit">${esc(it.titulo)}</span>
-      <span class="md-det">${it.donde ? `${esc(it.donde)} · ` : ''}<span class="md-cuando" title="${esc(fechaTxt(it.fecha))}">${esc(cuandoItem(it))}</span></span></div>
+      <span class="md-det">${it.donde ? `${esc(it.donde)} · ` : ''}<span class="md-cuando" title="${esc(fechaTxt(it.fecha))}">${esc(cuandoItem(it))}</span>${
+        it.pospuesto ? ` · <span class="md-posp">${esc(pospuestoTxt(it.pospuesto))}</span>` : ''}</span></div>
     <div class="md-acc">${accionesDe(it)}</div>
   </li>`;
 
@@ -144,7 +157,20 @@ const mdPintar = (foco = null) => {
     ? `<p class="md-aviso" role="alert">No se pudo ver qué propuestas esperan al cliente. <button type="button" class="lnk" data-accion="md-esp-reintentar">Reintentar</button></p>`
     : espEstado !== 'ok' ? '<p class="md-aviso">Revisando las propuestas enviadas…</p>' : '';
   const nada = !r.vencido.length && !r.hoy.length;
-  el.innerHTML = `${sigueHTML()}${avisoPasos}
+  // S89: el chip "N pospuestos" (solo en mi día: los recordatorios son de cada uno) y su filtro
+  const recs = [...r.vencido, ...r.hoy, ...r.recordatorios].filter(x => x.tipo === 'recordatorio');
+  const nPosp = deOtra() ? 0 : contarPospuestos(T.recordatorios || []);
+  if (!nPosp) SOLO_POSP = false;
+  const chip = nPosp ? `<div class="md-filtros"><button type="button" class="md-chip" data-accion="md-pospuestos" id="mdPospuestos"
+      aria-pressed="${SOLO_POSP}">${esc(pospuestosTxt(nPosp))}</button>${SOLO_POSP
+      ? '<button type="button" class="lnk" data-accion="md-pospuestos-no">Ver todo</button>' : ''}</div>` : '';
+  if (SOLO_POSP) {
+    const posp = recs.filter(x => (x.pospuesto || 0) >= 1);
+    el.innerHTML = `${chip}${mdGrupoHTML('pospuestos', 'Recordatorios pospuestos', posp, 'Ninguno pospuesto.')}`;
+    if (volver) /** @type {HTMLElement | null} */ (el.querySelector(volver) || $('mdPospuestos') || $('mdTit'))?.focus({ preventScroll: true });
+    return;
+  }
+  el.innerHTML = `${chip}${sigueHTML()}${avisoPasos}
     ${nada ? `<p class="md-vacio" role="status">Nada vencido ni para hoy.${r.proximos.length ? ' Esto es lo que viene:' : ''}</p>` : `
       ${mdGrupoHTML('vencido', 'Vencido', r.vencido, '')}
       ${mdGrupoHTML('hoy', 'Hoy', r.hoy, 'Nada para hoy.')}`}
@@ -157,8 +183,8 @@ const mdPintar = (foco = null) => {
 const mdSelectorDe = a => {
   if (a.id) return `#${CSS.escape(a.id)}`;
   const d = /** @type {HTMLElement} */ (a).dataset;
-  if (d.accion && (d.paso || d.plan || d.prop || d.id)) {
-    const [k, v] = d.paso ? ['paso', d.paso] : d.plan ? ['plan', d.plan] : d.prop ? ['prop', d.prop] : ['id', d.id];
+  if (d.accion && (d.paso || d.plan || d.prop || d.id || d.rec)) {
+    const [k, v] = d.paso ? ['paso', d.paso] : d.plan ? ['plan', d.plan] : d.prop ? ['prop', d.prop] : d.rec ? ['rec', d.rec] : ['id', d.id];
     return `[data-accion="${d.accion}"][data-${k}="${CSS.escape(v || '')}"]`;
   }
   if (d.mdFecha) return `[data-md-fecha="${CSS.escape(d.mdFecha)}"]`;
@@ -261,6 +287,18 @@ export const montarMiDia = () => {
       const url = enlaceReciente({ tipo: 'lista', propuestaId: Number(el.dataset.prop) });
       if (url) void copiarBtn(el, url);
     },
+    // S89: el chip de los pospuestos y abrir la ficha de un recordatorio
+    'md-pospuestos': () => { sfx('tick'); SOLO_POSP = !SOLO_POSP; mdPintar('#mdPospuestos'); },
+    'md-pospuestos-no': () => { sfx('tick'); SOLO_POSP = false; mdPintar('#mdPospuestos'); },
+    'md-ficha': async el => {
+      const { tipo, id = '' } = el.dataset;
+      sfx('nav');
+      if (tipo === 'persona') { abrirFicha(id); return; }
+      if (tipo === 'campana') { await abrirCampanaVista(id); return; }
+      const x = scPropuestas().find(y => String(y.id) === String(id));
+      await irA('scout');
+      if (x) scAbrirPropuesta(x);
+    },
     'md-esp-reintentar': () => { sfx('click'); espEstado = 'sin-leer'; void leerEsp(); mdPintar(); },
   });
   const vista = $('vMiDia');
@@ -289,7 +327,7 @@ export const montarMiDia = () => {
     else if (SIGUE) { e.preventDefault(); SIGUE = null; SIGUE_ERROR = ''; mdPintar('#mdTit'); }
   });
   // lo que cambia por fuera (cambios en vivo, tareas, fechas de piezas) y al volver a la pestaña (puede ser otro día)
-  ['radar:datos', 'radar:pasos', 'radar:plan'].forEach(ev => document.addEventListener(ev, () => { if (esB()) mdPintar(); }));
+  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:recordatorios'].forEach(ev => document.addEventListener(ev, () => { if (esB()) mdPintar(); }));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !esB() || !visible()) return;
     mdPintar(); void leerEsp(); pintarCuentaMiDia();

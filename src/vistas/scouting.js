@@ -30,6 +30,7 @@ import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
 import { montarHistorial } from './historial.js';
+import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
@@ -229,6 +230,13 @@ const scPintarActual = () => {
   pintarListaCliente($('scCliente'), x);
   // S81 (B): quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
   pintarResponsables($('scResp'), x && x.id != null ? { tipo: 'propuesta', id: x.id } : null);
+  // S89 (B): "Recordarme" y mis recordatorios de la propuesta abierta (recién guardada: tiene id)
+  const rec = $('scRec');
+  if (rec) {
+    const f = esB() && x && x.id != null ? { tipo: /** @type {const} */ ('propuesta'), id: x.id } : null;
+    rec.classList.toggle('oculto', !f);
+    rec.innerHTML = f ? `${botonRecordar(f, 'pbtn sec chico')}${lineasRecordatorios(f)}` : '';
+  }
   // S86 (B): las notas y los cambios de la propuesta abierta (vistas/historial.js)
   montarHistorial($('scHist'), x && x.id != null ? { tipo: 'propuesta', id: x.id, titulo: 3 } : null);
 };

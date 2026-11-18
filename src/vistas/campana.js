@@ -43,6 +43,7 @@ import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
 import { planHTML, montarPlan, releerPlan, cerrarPlan } from './plan.js';
 import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
+import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { montarLoteCampana, filasVisibles, soloMiosOn, celdaSel, celdaResp, herramientasHTML, sinMiosHTML, pintarLote,
   limpiarLote } from './campana-lote.js';
 
@@ -229,9 +230,11 @@ export const pintarCampana = () => {
         <button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>
         <button type="button" class="pbtn sec" id="cvHistIr" data-accion="cv-historial" aria-controls="cvHist">Historial<span
           id="cvHistN">${cuentaDe('campana', c.id) ? ` (${cuentaDe('campana', c.id)})` : ''}</span></button>
+        ${botonRecordar({ tipo: 'campana', id: c.id })}
         <button type="button" class="pbtn" id="cvReporte" data-accion="cv-reporte">Reporte final</button>
       </div>
     </div>
+    ${lineasRecordatorios({ tipo: 'campana', id: c.id })}
     <div class="cv-gestion" role="group" aria-label="Gestionar la campaña">
       ${editable ? '<button type="button" class="pbtn sec chico" id="cvEditar" data-accion="cv-editar">Editar campaña</button>' : ''}
       <button type="button" class="pbtn sec chico" id="cvAgregar" data-accion="cv-agregar">Agregar creadores</button>
