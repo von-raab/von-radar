@@ -7,9 +7,13 @@
 
 /**
  * @typedef {{valor: string, etiqueta: string}} Cifra
- * @typedef {{cols: string[], filas: string[][], der: boolean[]}} Tabla  der: columna numérica (alineada a la derecha)
+ * @typedef {{cols: string[], filas: string[][], der: boolean[], anchos?: number[], vinculos?: boolean[]}} Tabla
+ *   der: columna numérica (alineada a la derecha). Opcionales, solo para las láminas (el reporte final los pasa):
+ *   anchos, la fracción del ancho de la lámina de cada columna (sin ellos, la primera lleva el 30 %); vinculos, las
+ *   columnas cuyas celdas son links: en la lámina van como un vínculo corto, en la planilla completas.
  * @typedef {{titulo: string, tabla?: Tabla, parrafos: string[]}} Seccion
- * @typedef {{titulo: string, sub: string, cifras: Cifra[], secciones: Seccion[]}} Doc
+ * @typedef {{titulo: string, sub: string, cifras: Cifra[], secciones: Seccion[], archivo?: string}} Doc
+ *   archivo: el nombre del archivo que se descarga, si no es el título (el reporte final le suma la fecha)
  */
 
 const SIN_DATO = /^[—–-]?$/;
@@ -104,6 +108,14 @@ export const columnasSheet = doc => {
 
 /** Cuántas filas de tabla caben en una lámina antes de pasar a la siguiente. */
 export const FILAS_POR_LAMINA = 12;
+/**
+ * Lo mismo para una tabla de 8 columnas o más (la de "Por creador" del reporte final): sus textos van en columnas
+ * angostas y alguna fila se parte en dos líneas. La lámina deja 3,7 in para la tabla (de 1,3 in al pie, en 5,625);
+ * con filas de hasta 0,37 in son 10, la cabecera y 9.
+ */
+export const FILAS_POR_LAMINA_ANCHA = 9;
+/** @param {Tabla} t */
+const filasPorLamina = t => (t.cols.length >= 8 ? FILAS_POR_LAMINA_ANCHA : FILAS_POR_LAMINA);
 
 /**
  * Las láminas: portada, "En cifras" (si hay), y cada sección en la suya; una tabla larga se parte en varias
@@ -111,7 +123,7 @@ export const FILAS_POR_LAMINA = 12;
  * @param {Doc} doc
  * @returns {({tipo: 'portada', titulo: string, sub: string}
  *   | {tipo: 'cifras', titulo: string, cifras: Cifra[]}
- *   | {tipo: 'tabla', titulo: string, cols: string[], filas: string[][], der: boolean[]}
+ *   | {tipo: 'tabla', titulo: string, cols: string[], filas: string[][], der: boolean[], anchos?: number[], vinculos?: boolean[]}
  *   | {tipo: 'texto', titulo: string, parrafos: string[]})[]}
  */
 export const laminas = doc => {
@@ -119,11 +131,13 @@ export const laminas = doc => {
   if (doc.cifras.length) out.push({ tipo: 'cifras', titulo: 'En cifras', cifras: doc.cifras });
   for (const s of doc.secciones) {
     if (s.tabla && s.tabla.filas.length) {
-      const partes = Math.max(1, Math.ceil(s.tabla.filas.length / FILAS_POR_LAMINA));
+      const por = filasPorLamina(s.tabla);
+      const { anchos, vinculos } = s.tabla;
+      const partes = Math.max(1, Math.ceil(s.tabla.filas.length / por));
       for (let i = 0; i < partes; i++) {
         out.push({ tipo: 'tabla', titulo: partes > 1 ? `${s.titulo} (${i + 1} de ${partes})` : s.titulo,
-          cols: s.tabla.cols, der: s.tabla.der,
-          filas: s.tabla.filas.slice(i * FILAS_POR_LAMINA, (i + 1) * FILAS_POR_LAMINA) });
+          cols: s.tabla.cols, der: s.tabla.der, ...(anchos ? { anchos } : {}), ...(vinculos ? { vinculos } : {}),
+          filas: s.tabla.filas.slice(i * por, (i + 1) * por) });
       }
     }
     if (s.parrafos.length) out.push({ tipo: 'texto', titulo: s.titulo || doc.titulo, parrafos: s.parrafos });

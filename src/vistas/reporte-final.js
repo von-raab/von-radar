@@ -70,7 +70,8 @@ const exportarReporteFinal = async (btn, que) => {
   btn.disabled = true;
   mensajeRf(que === 'xlsx' ? 'Armando el Excel…' : 'Armando la presentación…');
   try {
-    const doc = { ...docReporte(reporteDeCampana(c)), titulo: tituloArchivo(c.nombre, hoyISO()) };
+    // el documento dice "Reporte final · <campaña>" (portada y pie); la fecha va solo en el nombre del archivo
+    const doc = { ...docReporte(reporteDeCampana(c)), archivo: tituloArchivo(c.nombre, hoyISO()) };
     await (que === 'xlsx' ? exportarSheets(doc) : exportarSlides(doc));
     sfx('listo');
     mensajeRf(que === 'xlsx' ? 'Se descargó el Excel. En Google Sheets: Archivo → Abrir.'

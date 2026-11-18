@@ -80,7 +80,8 @@ export default defineConfig(({ mode }) => ({
         // \0rolldown/runtime.js) en el archivo de pptxgenjs, y main.js terminaba importando esos 540 KB al entrar.
         // Solo en producción: el build de test queda como antes (todo en index y main, para el puente de pruebas).
         ...(mode === 'test' ? {} : { codeSplitting: { groups: [
-          { name: 'pptxgen', test: /node_modules[\\/]pptxgenjs[\\/]/ },
+          // 2026-11-18: con ui/pptx-libs.js, que suma la jszip de pptxgenjs para comprimir el .pptx
+          { name: 'pptxgen', test: /node_modules[\\/]pptxgenjs[\\/]|src[\\/]ui[\\/]pptx-libs\.js$/ },
           // S53: supabase-js lo usan las dos páginas (el Radar y las públicas): va en su archivo, con nombre.
           { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
           { name: 'ayudantes', test: /^\0vite\//, priority: 10 },

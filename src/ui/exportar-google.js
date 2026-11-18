@@ -60,7 +60,7 @@ export const leerDoc = doc => {
 export const exportarSheets = async doc => {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const blob = await writeXlsxFile(filasSheet(doc), { columns: columnasSheet(doc), sheet: 'Reporte' }).toBlob();
-  descargar(blob, nombreArchivo(doc.titulo, 'xlsx'));
+  descargar(blob, nombreArchivo(doc.archivo ?? doc.titulo, 'xlsx'));
 };
 
 // La paleta de B (src/estilos/b/base.css), en hex sin # como pide pptxgenjs.
@@ -91,28 +91,36 @@ export const dibujarLaminas = (pres, ls, nombre) => {
       slide.addText(l.titulo, { ...cuerpo, x: MARGEN, y: 1.6, w: ANCHO - 2 * MARGEN, h: 1.6, fontFace: TITULAR, fontSize: 40,
         bold: true, valign: 'bottom', fit: 'shrink' });
       if (l.sub) slide.addText(l.sub, { ...cuerpo, x: MARGEN, y: 3.3, w: ANCHO - 2 * MARGEN, h: 0.6, fontSize: 14, color: GRIS, valign: 'top' });
-      slide.addText('Radar Von-Raab', { ...cuerpo, x: MARGEN, y: ALTO - 0.45, w: 4, h: 0.3, fontSize: 9, color: GRIS });
+      slide.addText('Von Raab', { ...cuerpo, x: MARGEN, y: ALTO - 0.45, w: 4, h: 0.3, fontSize: 9, color: GRIS });
       return;
     }
     titulo(slide, l.titulo);
     pie(slide, i + 1);
     if (l.tipo === 'cifras') {
+      // la altura sale del espacio que hay: 8 cifras son 3 filas y la tercera tiene que terminar antes del pie
       const cols = l.cifras.length > 4 ? 3 : Math.min(l.cifras.length, 4) || 1;
-      const w = (ANCHO - 2 * MARGEN) / cols, h = 1.5;
+      const filas = Math.ceil(l.cifras.length / cols) || 1;
+      const w = (ANCHO - 2 * MARGEN) / cols, h = Math.min(1.5, (ALTO - 0.7 - 1.3 - 0.2 * (filas - 1)) / filas);
       l.cifras.forEach((c, k) => {
         const x = MARGEN + (k % cols) * w, y = 1.3 + Math.floor(k / cols) * (h + 0.2);
         slide.addShape(pres.ShapeType.rect, { x, y, w: w - 0.15, h, fill: { color: CLARO }, line: { color: CLARO } });
-        slide.addText(c.etiqueta, { ...cuerpo, x: x + 0.2, y: y + 0.15, w: w - 0.55, h: 0.4, fontSize: 11, color: GRIS, valign: 'top' });
-        slide.addText(c.valor, { ...cuerpo, x: x + 0.2, y: y + 0.55, w: w - 0.55, h: 0.8, fontFace: TITULAR, fontSize: 30,
+        slide.addText(c.etiqueta, { ...cuerpo, x: x + 0.2, y: y + 0.12, w: w - 0.55, h: 0.35, fontSize: 11, color: GRIS, valign: 'top' });
+        slide.addText(c.valor, { ...cuerpo, x: x + 0.2, y: y + 0.47, w: w - 0.55, h: h - 0.6, fontFace: TITULAR, fontSize: 30,
           bold: true, valign: 'bottom', fit: 'shrink' });
       });
     } else if (l.tipo === 'tabla') {
       const n = l.cols.length, ancho = ANCHO - 2 * MARGEN;
-      const colW = l.cols.map((_, k) => k === 0 && n > 2 ? ancho * 0.3 : (ancho - (n > 2 ? ancho * 0.3 : 0)) / (n > 2 ? n - 1 : n));
-      const celda = (t, k, cab) => ({ text: t, options: { align: l.der[k] ? 'right' : 'left', bold: cab,
-        fill: { color: cab ? CLARO : 'FFFFFF' }, color: cab ? GRIS : TINTA } });
+      // con `anchos` (el reporte final), cada columna lleva su fracción; sin ellos, la primera el 30 % (Reportes, S39)
+      const colW = l.anchos ? l.anchos.map(f => ancho * f)
+        : l.cols.map((_, k) => k === 0 && n > 2 ? ancho * 0.3 : (ancho - (n > 2 ? ancho * 0.3 : 0)) / (n > 2 ? n - 1 : n));
+      const celda = (t, k, cab) => {
+        const options = { align: l.der[k] ? 'right' : 'left', bold: cab, fill: { color: cab ? CLARO : 'FFFFFF' }, color: cab ? GRIS : TINTA };
+        // un link completo no cabe en la columna: va un vínculo corto, como en el reporte en pantalla
+        if (!cab && l.vinculos?.[k] && /^https?:\/\//i.test(t)) return { text: 'Ver publicación', options: { ...options, hyperlink: { url: t } } };
+        return { text: t, options };
+      };
       slide.addTable([l.cols.map((c, k) => celda(c, k, true)), ...l.filas.map(f => f.map((v, k) => celda(v, k, false)))],
-        { x: MARGEN, y: 1.3, w: ancho, colW, fontFace: LETRA, fontSize: 11, color: TINTA, valign: 'middle',
+        { x: MARGEN, y: 1.3, w: ancho, colW, fontFace: LETRA, fontSize: n >= 8 ? 10 : 11, color: TINTA, valign: 'middle',
           border: { type: 'solid', pt: 0.5, color: LINEA }, margin: 0.06, rowH: 0.3, autoPage: false });
     } else if (l.tipo === 'texto') {
       slide.addText(l.parrafos.map((p, k) => ({ text: p, options: { breakLine: k < l.parrafos.length - 1, paraSpaceAfter: 8 } })),
@@ -121,12 +129,24 @@ export const dibujarLaminas = (pres, ls, nombre) => {
   });
 };
 
-/** El .pptx del reporte (Google Slides lo abre tal cual). */
-export const exportarSlides = async doc => {
-  const { default: PptxGenJS } = await import('pptxgenjs');
+const MIME_PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
+/**
+ * El .pptx del reporte, comprimido. pptxgenjs 4.0.1 escribe el zip sin comprimir (STORE: unos 800 KB para un reporte
+ * de 40 creadores) y su write() no pasa `compression` cuando se le da outputType; así que se vuelve a escribir con
+ * JSZip (la misma que usa pptxgenjs) en DEFLATE: unos 50 KB. Aparte de exportarSlides para armarlo en los tests.
+ * @param {{PptxGenJS: typeof import('pptxgenjs').default, JSZip: typeof import('jszip')}} libs  las de ui/pptx-libs.js
+ * @param {import('../calculo/exportar-reporte.js').Doc} doc
+ */
+export const pptxDe = async ({ PptxGenJS, JSZip }, doc) => {
   const pres = new PptxGenJS();
   pres.title = doc.titulo;
   dibujarLaminas(pres, laminas(doc), doc.titulo);
-  const blob = await pres.write({ outputType: 'blob' });
-  descargar(blob, nombreArchivo(doc.titulo, 'pptx'));
+  const zip = await JSZip.loadAsync(/** @type {ArrayBuffer} */ (await pres.write({ outputType: 'arraybuffer' })));
+  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, mimeType: MIME_PPTX });
+};
+
+/** El .pptx del reporte (Google Slides lo abre tal cual). */
+export const exportarSlides = async doc => {
+  descargar(await pptxDe(await import('./pptx-libs.js'), doc), nombreArchivo(doc.archivo ?? doc.titulo, 'pptx'));
 };
