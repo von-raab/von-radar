@@ -15,16 +15,17 @@ export default [
     },
   },
   {
-    // S18: datos/cliente.js es el único lugar del frontend que habla con supabase-js (PRD fase 2, §4); desde S53, también
-    // datos/cliente-publico.js, el cliente anónimo de las páginas públicas.
+    // S18: datos/cliente.js es el único lugar del frontend que habla con supabase-js (PRD fase 2, §4); también
+    // datos/cliente-auth-publico.js, el cliente anónimo con Auth de crear-clave.html. Las páginas de /p/ hablan
+    // con la base por datos/cliente-publico.js, con fetch: la regla impide que supabase-js vuelva a su bundle.
     // El resto pide los datos a datos/ (sesion.js, cargar.js). La regla de calculo/, más abajo, la
     // reemplaza en esa carpeta (calculo/ tampoco puede importar datos/).
     files: ['src/**/*.js'],
-    ignores: ['src/datos/cliente.js', 'src/datos/cliente-publico.js'],
+    ignores: ['src/datos/cliente.js', 'src/datos/cliente-auth-publico.js'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{
         group: ['@supabase/*', '@supabase/**'],
-        message: 'Solo src/datos/cliente.js importa supabase-js: usa las funciones de src/datos/.',
+        message: 'Solo src/datos/cliente.js (y cliente-auth-publico.js, de crear-clave) importa supabase-js: usa las funciones de src/datos/.',
       }] }],
     },
   },
