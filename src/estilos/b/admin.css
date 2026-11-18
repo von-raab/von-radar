@@ -746,7 +746,7 @@
 :root[data-diseno="b"] #cfgSalida .cfref input{width:6.5rem;min-height:44px;padding:0 12px;font-family:var(--b-letra);
   font-size:15px;font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #cfgSalida .cfref .un{font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] #cfgSalida .cfref.cambiado input{background:var(--b-am-50);border-color:var(--b-am-200)}
+:root[data-diseno="b"] #cfgSalida .cfref.cambiado input{background:var(--b-am-50);border-color:var(--b-am-borde)}
 :root[data-diseno="b"] #cfgSalida .cfref.malo input{border-color:var(--b-neg)}
 :root[data-diseno="b"] #cfgSalida .cfref input:disabled{background:var(--b-raised);border-color:var(--b-border);
   color:var(--b-text);-webkit-text-fill-color:var(--b-text);opacity:1;cursor:not-allowed}
