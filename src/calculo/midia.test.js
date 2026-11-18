@@ -221,6 +221,9 @@ describe('orden, recordatorios y resumen', () => {
     expect(cuandoItem({ tipo: 'pieza', dias: 5 })).toBe('Vence en 5 días');
     expect(cuandoItem({ tipo: 'propuesta', dias: -4 })).toBe('Enviada hace 4 días, sin respuesta');
     expect(cuandoItem({ tipo: 'despacho', dias: -9 })).toBe('Entregado hace 9 días (estimado), sin publicar');
+    expect(cuandoItem({ tipo: 'propuesta', dias: 0 })).toBe('Enviada hoy, sin respuesta');
+    expect(cuandoItem({ tipo: 'propuesta', dias: -1 })).toBe('Enviada ayer, sin respuesta');
+    expect(cuandoItem({ tipo: 'despacho', dias: 0 })).toBe('Entregado hoy (estimado), sin publicar');
     expect(cuandoItem({ tipo: 'recordatorio', dias: 0 })).toBe('Hoy');
     expect(cuandoItem({ tipo: 'recordatorio', dias: 2 })).toBe('En 2 días');
   });

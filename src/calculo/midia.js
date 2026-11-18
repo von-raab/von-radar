@@ -225,8 +225,9 @@ const hace = d => (d === 1 ? 'ayer' : `hace ${d} días`);
  * @param {{tipo: TipoItem, dias: number}} item
  */
 export const cuandoItem = ({ tipo, dias }) => {
-  if (tipo === 'propuesta') return `Enviada ${-dias === 1 ? 'ayer' : `hace ${-dias} días`}, sin respuesta`;
-  if (tipo === 'despacho') return `Entregado ${-dias === 1 ? 'ayer' : `hace ${-dias} días`} (estimado), sin publicar`;
+  const cuando = d => (d <= 0 ? 'hoy' : hace(d));
+  if (tipo === 'propuesta') return `Enviada ${cuando(-dias)}, sin respuesta`;
+  if (tipo === 'despacho') return `Entregado ${cuando(-dias)} (estimado), sin publicar`;
   if (tipo === 'recordatorio') return dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : dias > 0 ? `En ${dias} días` : `Era para ${hace(-dias)}`;
   if (dias < 0) return `Venció ${hace(-dias)}`;
   return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;

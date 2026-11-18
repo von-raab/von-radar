@@ -39,7 +39,7 @@ let espEstado = 'sin-leer';       // 'sin-leer' | 'leyendo' | 'ok' | 'error'
 /** @type {ReturnType<typeof setInterval> | null} */ let mdReloj = null;
 /** De quién es el día que se ve (un admin puede elegir a otra persona). @type {string | null} */ let QUIEN = null;
 /** @type {{user_id: string, nombre: string}[] | null} */ let GENTE = null;
-/** El paso recién hecho, para "¿Qué sigue?". @type {{campanaId: string, paso: string, responsable: string | null} | null} */
+/** El paso recién hecho, para "¿Qué sigue?". @type {{pasoId: number, campanaId: string, paso: string, responsable: string | null} | null} */
 let SIGUE = null;
 let SIGUE_ERROR = '';
 /** La pieza con "Mover fecha" abierto. @type {number | null} */ let MOVER = null;
@@ -133,6 +133,8 @@ const mdPintar = (foco = null) => {
   const sub = $('mdSub');
   if (sub) sub.textContent = deOtra() ? `Lo que le toca a ${mdNombre(QUIEN)}: lo vencido, lo de hoy, lo de esta semana y lo que espera respuesta.`
     : 'Lo que te toca: lo vencido, lo de hoy, lo de esta semana y lo que espera respuesta.';
+  // si deshicieron el "Hecho" (o alguien lo desmarcó), ya no hay qué seguir
+  if (SIGUE && !pasosLeidos().find(x => x.id === SIGUE?.pasoId)?.hecho_at) { SIGUE = null; SIGUE_ERROR = ''; }
   const r = itemsDe(mdQuienEs(), ESP);
   const est = estadoPasos();
   const avisoPasos = est === 'error'
@@ -243,7 +245,7 @@ export const montarMiDia = () => {
       const p = pasosLeidos().find(x => x.id === id); if (!p) return;
       const hecho = await marcarTareaHecha(id);
       if (!hecho) return;
-      SIGUE = { campanaId: p.campana_id, paso: p.paso, responsable: p.responsable ?? null }; SIGUE_ERROR = '';
+      SIGUE = { pasoId: id, campanaId: p.campana_id, paso: p.paso, responsable: p.responsable ?? null }; SIGUE_ERROR = '';
       mdPintar('#mdSiguePaso');
     },
     'md-sigue-no': () => { sfx('menos'); SIGUE = null; SIGUE_ERROR = ''; mdPintar('#mdTit'); },
