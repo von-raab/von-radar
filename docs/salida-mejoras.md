@@ -18,7 +18,7 @@ mergeado.
 |---|---|
 | Rama que se lleva a producción | `mejoras` (= `integracion-v4` + los paquetes de mejoras del 2026-11-18) |
 | Etiqueta de vuelta atrás | `antes-de-mejoras` → el commit de `main` con la v4 ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **1**: `20261118121443_permisos_minimos.sql` |
+| Migraciones nuevas | **2**, en este orden: `20261118121443_permisos_minimos.sql` y `20261118122449_lista_publica_fecha_chile.sql` |
 | Edge Functions | `admin-usuarios`: solo cambió un comentario de `reglas.js` (JSDoc). **No hace falta desplegarla** (paso 6) |
 | Vercel | cambia la CSP de `vercel.json` (fuentes propias: `font-src 'self'`, sin Google Fonts); llega sola con el merge |
 | GitHub Actions | `ci.yml` junta `datos-personales` y `secretos` en un solo check, **`chequeos`**, y suma `npm run typecheck` y el chequeo del puente de pruebas; `supabase.yml` pasa a un solo job, **`Migraciones, seed y RLS`**; `merge-automatico.yml` exige `ci` y `chequeos`; Dependabot pasa a mensual |
@@ -32,8 +32,8 @@ mergeado.
 | 1 | La etiqueta `antes-de-mejoras` y el PR `mejoras` → `main` | dev | antes |
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
-| 4 | Prevuelo de la migración | dev | antes |
-| 5 | **Ventana:** aplicar la migración y verificar | dev | ventana |
+| 4 | Prevuelo de las migraciones | dev | antes |
+| 5 | **Ventana:** aplicar las migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** Edge Functions (no se despliega nada) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit) y esperar a Vercel | dev | ventana |
 | 8 | Prueba de humo | admin del Radar + dev | después |
@@ -72,7 +72,7 @@ mergeado.
    ```
 
    Tiene que dar `38` y `20261117130347` (la v4 entera, nada más). Si no, **detente**: la base no es la que se ensayó.
-   `npx supabase migration list --linked` tiene que mostrar solo `20261118121443` con la columna Remote vacía.
+   `npx supabase migration list --linked` tiene que mostrar solo `20261118121443` y `20261118122449` con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-mejoras` y el PR `mejoras` → `main`
 
@@ -130,20 +130,22 @@ verde, anotar el id del artefacto `respaldo-<id>`). Es el respaldo de antes de l
 - **Si falla: no sigas** (las causas y arreglos, en ese mismo paso de la v4). El cambio a un rol propio para el
   respaldo (paso 10) se hace **después**, nunca en este día antes de migrar.
 
-### 4. Prevuelo de la migración
+### 4. Prevuelo de las migraciones
 
 **Quién:** dev. Corre las tres consultas del prevuelo de [Permisos mínimos en la base](#permisos-mínimos-en-la-base)
 (solo catálogos) y compáralas con "Lo que se vio el 2026-11-18" de esa sección. Además, con la v4 ya aplicada, la
-consulta 1 tiene que listar **14** secuencias (se suma `responsables_id_seq`), todas `i`. Si algo difiere, **detente**.
+consulta 1 tiene que listar **14** secuencias (se suma `responsables_id_seq`), todas `i`. Corre también el prevuelo de
+[Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile): con la v4 aplicada, `version_fundidos` da
+`true` y `usa_utc` da `true`. Si algo difiere, **detente**.
 
 ---
 
 ## La ventana
 
-No hace falta avisar al equipo ni parar el trabajo (ver "Riesgo en la ventana" de la sección de la migración). Igual
+No hace falta avisar al equipo ni parar el trabajo (ver "Riesgo en la ventana" de las secciones de las dos migraciones). Igual
 hazla en un horario tranquilo y sin crear usuarios mientras dura.
 
-### 5. Aplicar la migración
+### 5. Aplicar las migraciones
 
 **Quién:** dev.
 
@@ -151,10 +153,11 @@ hazla en un horario tranquilo y sin crear usuarios mientras dura.
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente una** (y ninguna otra):
+**Tiene que listar exactamente dos, en este orden** (y ninguna otra):
 
 ```
 20261118121443_permisos_minimos.sql
+20261118122449_lista_publica_fecha_chile.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -166,12 +169,14 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: `20261118121443` con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `39`.
+1. `npx supabase migration list --linked`: `20261118121443` y `20261118122449` con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `40`.
 2. La "Verificación" de [Permisos mínimos en la base](#permisos-mínimos-en-la-base), puntos 1 a 3 (el 4 va en la prueba
    de humo, paso 8).
+3. La "Verificación" de [Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile), puntos 1 y 2 (el 3
+   va en la prueba de humo, paso 8).
 
-**Si falla:** la salida dice el error. `npx supabase migration list --linked` dice si quedó aplicada (columna Remote);
+**Si falla:** la salida dice el error. `npx supabase migration list --linked` dice cuáles quedaron aplicadas (columna Remote);
 no la vuelvas a correr a ciegas ni edites el historial. Lo más probable es que una política que borra no exista con ese
 nombre (el prevuelo 2 lo revisa). No mergees: la v4 sigue andando. Corrige con una migración nueva por PR hacia
 `mejoras`, CI, y vuelve a este paso.
@@ -250,7 +255,8 @@ log y corrige con un PR, o deja la v4 (no hay nada que deshacer en la base).
    **Deshacer** (vuelve a abierta). No cierres campañas reales que el equipo siga usando.
 8. **Páginas públicas:** abre en otra ventana privada un enlace público vigente (lista o reporte): abre igual que antes,
    y en Red no baja ningún `supabase-*.js`. `https://von-radar.vercel.app/p/lista/<un texto inventado>` dice "Enlace no
-   válido".
+   válido". Si hay un enlace de lista, "Propuesta del" muestra el día de Chile (punto 3 de la verificación de
+   [Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile)).
 9. **Reporte final:** de una campaña con resultados, **Imprimir / PDF** muestra la vista previa sin media página en blanco y el
    **.pptx** se descarga y abre.
 10. **Celular:** con el teléfono o la vista móvil del navegador (390 px), Clientes con la columna del nombre fija y los
@@ -399,7 +405,7 @@ merge sin avisar al equipo.
 ### Aplicar
 
 ```bash
-npx supabase db push --linked --dry-run   # tiene que listar 20261118121443_permisos_minimos.sql (y las otras de mejoras)
+npx supabase db push --linked --dry-run   # tiene que listar 20261118121443_permisos_minimos.sql y 20261118122449_lista_publica_fecha_chile.sql
 npx supabase db push --linked
 ```
 
@@ -489,3 +495,53 @@ La checklist de `docs/operacion.md`, "Un rol propio para el respaldo": el rol co
 solo `pg_read_all_data`; los mismos conteos con `respaldo` y con `postgres`; `delete … where false` y `create table x
 ()` con permiso denegado; **Respaldo semanal** en verde con `auth.users: 1` y las mismas entradas que la última
 corrida con `postgres`.
+
+## Lista pública con la fecha de Chile
+
+**Migración:** `supabase/migrations/20261118122449_lista_publica_fecha_chile.sql`. Un `create or replace` de
+`public.lista_publica(text)` igual a la de la v4 (`20261116170103_lista_publica_fundidos.sql`) salvo una línea: la fecha
+de la propuesta pasa de `pr.created_at::date` a `(pr.created_at at time zone 'America/Santiago')::date`. Supabase corre
+en UTC, así que hoy una propuesta creada después de las 21:00 (verano) o de las 20:00 (invierno) dice "Propuesta del"
+el día siguiente en la página del cliente. Misma firma, mismas claves, security definer, `search_path = ''`; se vuelven
+a fijar el mismo `revoke`, `grant` (execute solo a `anon` y `authenticated`) y `comment`. No toca datos.
+
+Tiene que ir **después** de `20261116170103_lista_publica_fundidos.sql` (v4): si se aplicara sobre la versión de `main`,
+la reemplaza por la de fundidos completa, que es lo que se quiere igual, pero el orden normal es v4 primero.
+
+### Prevuelo (solo lectura)
+
+```sql
+select current_setting('TimeZone') as zona,                                                   -- UTC
+  (select count(*) from pg_timezone_names where name = 'America/Santiago') as tz_santiago,      -- 1
+  (select prosrc like '%clave_usuario%' from pg_proc
+    where oid = to_regprocedure('public.lista_publica(text)')) as version_fundidos,             -- true (ya está la v4)
+  (select prosrc like '%pr.created_at::date%' from pg_proc
+    where oid = to_regprocedure('public.lista_publica(text)')) as usa_utc,                      -- true (lo que se arregla)
+  has_function_privilege('anon', 'public.lista_publica(text)', 'EXECUTE') as anon_exec;          -- true
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4): zona `UTC`, `America/Santiago` existe (hoy
+UTC-3), `lista_publica` existe con `usa_utc = true` y `anon` la ejecuta; `version_fundidos` todavía `false`, como se
+espera antes de la v4 (después de la v4 tiene que dar `true`). 0 propuestas y 0 enlaces de lista: no hay ninguna
+propuesta cuya fecha cambie.
+
+### Riesgo en la ventana
+
+**Muy bajo.** La respuesta tiene las mismas claves y el mismo formato (`fecha` sigue siendo `AAAA-MM-DD`); solo cambia
+el día en las propuestas creadas de noche. La página publicada (v4) y la de `mejoras` la leen igual (`fechaLarga` la
+lee a mediodía local). `create or replace` toma un bloqueo de un instante sobre la función: un cliente que abre su
+lista en ese momento espera milisegundos. Se puede aplicar antes del merge sin avisar al equipo.
+
+### Verificación
+
+1. Repite el prevuelo: `usa_utc` da `false`, `version_fundidos` y `anon_exec` siguen en `true`, y
+   `select prosrc like '%America/Santiago%' from pg_proc where oid = 'public.lista_publica(text)'::regprocedure` da `true`.
+2. `select p.oid::regprocedure, p.proacl from pg_proc p where p.oid = 'public.lista_publica(text)'::regprocedure;`
+   muestra `anon=X` y `authenticated=X` (más `postgres`), y nada para PUBLIC ni `service_role`.
+3. Un enlace de lista abre y dice "Propuesta del" con el día en que se creó la propuesta en Chile. Si se puede, crea
+   una propuesta de prueba después de las 21:00 y comprueba que su enlace dice ese mismo día.
+
+### Vuelta atrás
+
+No hace falta: si algo fallara, una migración nueva con la función de `20261116170103_lista_publica_fundidos.sql` deja
+la fecha en UTC como antes.
