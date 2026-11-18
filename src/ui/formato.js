@@ -2,14 +2,8 @@
 // chilena (punto de miles, coma decimal).
 import { esB } from './version.js';
 
-// Escapa también la comilla simple: hay atributos armados entre comillas simples (data-graf,
-// data-pto), y un apóstrofe en el texto los cortaba y dejaba colar otros atributos.
-/**
- * Escapa un texto para meterlo en HTML, también entre comillas de un atributo.
- * @param {unknown} s
- * @returns {string}
- */
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// esc vive en ui/escape.js (sin imports, para que lo usen también las páginas públicas); acá se reexporta.
+export { esc } from './escape.js';
 // esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
 // ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
 // campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro

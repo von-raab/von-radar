@@ -10,8 +10,7 @@
 import { rpcPublica } from '../datos/cliente-publico.js';
 import { CAMPOS_ENVIO, LIMITES, validarCampo, validarEnvio, motivoEnvio, periodoTexto } from '../calculo/formulario.js';
 import '../estilos/formulario-publico.css';
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+import { esc } from '../ui/escape.js';
 
 const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' };
 

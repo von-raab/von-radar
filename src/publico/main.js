@@ -9,6 +9,8 @@
 import { leerRutaPublica, estadoPublico, venceTexto } from '../calculo/enlaces.js';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import { contenidoEstado } from './estados.js';
+// Lo que se escribe en la página sale de textos propios (estados.js) y de fechas: igual se escapa.
+import { esc } from '../ui/escape.js';
 
 /**
  * La página de cada tipo: una función que devuelve el módulo con `pintar(contenedor, {token, vence})`, o null
@@ -27,9 +29,6 @@ PAGINAS.reporte = () => import('./reporte.js');
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
 // S55: el formulario para creadores (/p/form/<token>).
 PAGINAS.formulario = () => import('./formulario.js');
-
-// Lo que se escribe en la página sale de textos propios (estados.js) y de fechas: igual se escapa.
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
  * @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c
