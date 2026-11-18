@@ -43,3 +43,6 @@
 :root[data-diseno="b"] .enlace-pub .ep-pronto{color:var(--b-am-tinta);background:var(--b-am-50);padding:2px 8px;
   border-radius:999px;font-weight:600}
 :root[data-diseno="b"] .enlace-pub .ep-item [data-accion="enlace-renovar"] + .pbtn{margin-left:0}
+/* 2026-11-18: en el enlace que creó otra persona, en lugar de "Renovar" y "Revocar", quién lo creó y quién puede */
+:root[data-diseno="b"] .enlace-pub .ep-otro{flex:1 1 220px;margin:0;text-align:right;color:var(--b-muted);
+  font-size:var(--b-fs-chico)}

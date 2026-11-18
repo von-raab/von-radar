@@ -14,6 +14,10 @@
 // quedan menos de 3 días dice "Vence pronto" con "Renovar": corre la fecha del MISMO enlace (renovar_enlace, con los
 // días elegidos): el link que ya tiene el cliente sigue sirviendo y conserva sus respuestas. El formulario no se
 // renueva: vence con la campaña.
+// 2026-11-18: "Renovar" y "Revocar" se ofrecen solo a quien creó el enlace o a un admin (puedeGestionarEnlace): desde
+// S81 el responsable de una propuesta no suele ser su creador, y la base se lo rechazaría con dos avisos a la vez. Al
+// resto, una nota dice quién lo creó (su nombre, si la lista del equipo ya se leyó: no se pide solo para esto) y quién
+// puede. Los avisos de permiso de renovar y revocar quedan de respaldo.
 // Los clics van por data-accion (ui/acciones.js); el estado de cada contenedor, en ESTADO.
 import { acciones } from './acciones.js';
 import { esc } from './formato.js';
@@ -23,8 +27,11 @@ import { avisar } from './avisos.js';
 import { esB } from './version.js';
 import {
   urlEnlace, filasEnlaces, venceTexto, confirmarRevocar, pedidoEnlace, DIAS_ENLACE, DIAS_POR_DEFECTO,
+  puedeGestionarEnlace, notaEnlaceAjeno,
 } from '../calculo/enlaces.js';
 import { crearEnlace, listarEnlaces, revocarEnlace, renovarEnlace } from '../datos/enlaces.js';
+import { miembroActual } from '../datos/memoria.js';
+import { equipoYaLeido } from '../datos/responsables.js';
 
 /** @typedef {{tipo: 'lista'|'formulario'|'reporte', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
 
@@ -48,11 +55,15 @@ const eligeDias = recurso => recurso.tipo !== 'formulario';
 
 const fechaCorta = iso => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 
+// El nombre de quien creó un enlace, si la lista del equipo ya llegó (equipo_asignable); si no, null.
+const nombreCreador = id => (id && equipoYaLeido()?.find(m => m.user_id === id)?.nombre) || null;
+
 const pintar = el => {
   const s = ESTADO.get(el);
   if (!s) return;
   const filas = filasEnlaces(s.enlaces, new Date());
   const confirma = confirmarRevocar(s.recurso.tipo);
+  const yo = miembroActual();
   el.innerHTML = `
     <div class="ep-cab">
       <h3 class="ep-tit">Enlace para compartir</h3>
@@ -72,16 +83,20 @@ const pintar = el => {
     </div>` : `<p class="ep-nota">Quien lo abra ve solo esto, sin entrar al Radar. ${s.recurso.expiraEn
       ? `Vence el ${esc(fechaCorta(s.recurso.expiraEn))}` : `Vence a los ${s.dias} días`} y se puede revocar.</p>`}
     ${s.error ? `<p class="ep-error" role="alert">${esc(s.error)}</p>` : ''}
-    ${filas.length ? `<ul class="ep-lista">${filas.map(f => `
+    ${filas.length ? `<ul class="ep-lista">${filas.map(f => {
+      const puede = puedeGestionarEnlace(f, yo);
+      return `
       <li class="ep-item${f.activo ? '' : ' inactivo'}" data-enlace-id="${f.id}">
         <span>Creado el ${esc(fechaCorta(f.creado))}</span>
         <span class="ep-estado">${esc(f.estado)}</span>
-        ${f.pronto ? `<span class="ep-pronto" data-vence-pronto>Vence pronto</span>
-          <button type="button" class="pbtn chico" data-accion="enlace-renovar" data-id="${f.id}">Renovar</button>` : ''}
-        ${f.activo ? `<button type="button" class="pbtn sec chico${s.confirmar === f.id ? ' peligro' : ''}" data-accion="enlace-revocar" data-id="${f.id}"${
+        ${f.pronto ? '<span class="ep-pronto" data-vence-pronto>Vence pronto</span>' : ''}
+        ${f.pronto && puede ? `<button type="button" class="pbtn chico" data-accion="enlace-renovar" data-id="${f.id}">Renovar</button>` : ''}
+        ${f.activo && !puede ? `<p class="ep-otro" data-enlace-otro>${esc(notaEnlaceAjeno(nombreCreador(f.creadoPor), f.pronto))}</p>` : ''}
+        ${f.activo && puede ? `<button type="button" class="pbtn sec chico${s.confirmar === f.id ? ' peligro' : ''}" data-accion="enlace-revocar" data-id="${f.id}"${
           s.confirmar === f.id ? ` aria-describedby="epRevocar${f.id}"` : ''}>${s.confirmar === f.id ? esc(confirma.boton) : 'Revocar'}</button>` : ''}
         ${s.confirmar === f.id ? `<p class="ep-consecuencia" id="epRevocar${f.id}" role="status">${esc(confirma.consecuencia)}</p>` : ''}
-      </li>`).join('')}</ul>` : ''}`;
+      </li>`;
+    }).join('')}</ul>` : ''}`;
 };
 
 const recargar = async el => {
