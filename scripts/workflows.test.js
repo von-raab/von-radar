@@ -685,3 +685,26 @@ describe('reglas propias de .gitleaks.toml', () => {
     expect(detecta('jwt-sin-terminador', `${'ey' + 'J'}hbGciOiJIUzI1NiJ9.${'ey' + 'J'}zdWIiOiJ4In0.firma sb_publishable_abcDEF123`)).toBe(false);
   });
 });
+
+// 2026-11-18 · Puente de pruebas chequeado: los nombres que los E2E usan por enRadar se revisan contra el build de test
+// (scripts/puente-libres.mjs) antes de gastar minutos en instalar Chromium, levantar Supabase y correr Playwright.
+describe('puente de pruebas chequeado en ci.yml', () => {
+  const t = codigo(wf('ci.yml'));
+  const job = t.slice(t.search(/^ {2}ci:$/m));
+  const chequeo = job.indexOf('node scripts/puente-libres.mjs');
+
+  test('el job ci corre scripts/puente-libres.mjs después de los tests unitarios', () => {
+    expect(chequeo).toBeGreaterThan(job.indexOf('npx vitest run'));
+  });
+  test('justo después de armar el build de test, en el mismo paso', () => {
+    expect(job.slice(job.lastIndexOf('run:', chequeo), chequeo)).toMatch(/npm run build:test && $/);
+  });
+  test('antes de instalar Chromium, de levantar Supabase y de Playwright', () => {
+    for (const despues of ['npx playwright install', 'npx supabase start', 'npx playwright test']) {
+      expect(job.indexOf(despues), despues).toBeGreaterThan(chequeo);
+    }
+  });
+  test('el build de test para Playwright se sigue armando después, con la URL del Supabase local', () => {
+    expect(job.indexOf('npm run build && npm run build:test')).toBeGreaterThan(job.indexOf('VITE_SUPABASE_URL='));
+  });
+});

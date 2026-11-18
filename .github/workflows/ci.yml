@@ -109,6 +109,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx vitest run
+      # Los E2E le pasan funciones a enRadar que usan por nombre lo que ve main.js (P, CFG, tramoDe…): ESLint no lo
+      # revisa. Este chequeo (segundos, sin navegador ni Supabase) mira que el build de test los declare con ese nombre
+      # exacto, y si falta alguno falla con el nombre y el spec antes de Chromium, Supabase y Playwright. Ver "Puente de
+      # pruebas" en CLAUDE.md. El build de test para los E2E se vuelve a armar más abajo, con la URL del Supabase local.
+      - name: Puente de pruebas (nombres que usan los E2E)
+        run: npm run build:test && node scripts/puente-libres.mjs
       - run: npx playwright install --with-deps chromium
 
       # `supabase start` aplica las migraciones y el seed. Imprime las claves del stack local (las de
