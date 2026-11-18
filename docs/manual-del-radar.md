@@ -379,6 +379,11 @@ disponible" y ya no puede responder ni confirmar.
 4. **Paso 3, La campaña armada:** aprieta **Calcular proyección** para ver la proyección estimada.
    La nota **Cómo se calcula** y el pie de la pantalla citan los valores con que se calculó (los de Ajustes). Si un
    admin cambió alguno, lo dice al lado: "(ajustado por el equipo; medido: …)".
+   Debajo, **Referencia de alcance** dice de dónde sale el alcance por pieza para los creadores elegidos: medido (con
+   cuántas piezas y de qué tamaño: hasta hoy, solo Nano y Micro), prestado a los tamaños que no tienen medición propia
+   (por ejemplo, "Macro no tiene medición propia: usa la de Nano y Micro"), o ajustado por un admin. La misma línea va
+   en el pie, en el brief copiable, en la nota de **Comparar** y en la propuesta de scouting (ahí, para el cliente,
+   dice "ajustada por la agencia").
 5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
    abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
 
@@ -710,7 +715,12 @@ administrar usuarios").
 2. **Guardar y aplicar**. **Volver a los valores medidos** restablece los de referencia.
 3. En **Fórmulas** se editan las fórmulas (**Guardar fórmulas** / **Volver a las fórmulas originales**). Una fórmula
    mal escrita se marca en rojo y el Radar sigue usando la original hasta que la corrijas.
-4. El **Glosario** explica cómo se calcula cada métrica.
+4. **Alcance por pieza según tamaño**: el alcance de Instagram y de TikTok se midió con piezas de creadores Nano y
+   Micro, y sin ajuste vale para todos los tamaños. Escribe un porcentaje en la fila de un tamaño (Nano, Micro, Macro,
+   Celebrity) para que ese tamaño use el suyo; deja el campo vacío para que use el alcance general de arriba. Se guarda
+   con el mismo **Guardar y aplicar**, y **Volver a los valores medidos** también lo vacía. Solo el admin lo cambia;
+   el equipo lo lee en Crear campaña ("Referencia de alcance").
+5. El **Glosario** explica cómo se calcula cada métrica.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío) y **Uso de la plataforma** por persona y período. Solo guarda ids y tipos de acción, nunca
