@@ -23,8 +23,10 @@ import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER, personaDeCuenta } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
-  personasCambiaron, esAdmin, invalidarFitER } from '../estado.js';
+  personasCambiaron, esAdmin, invalidarFitER, ponerContactos } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
+import { leerContactos } from '../datos/contactos.js';
+import { anotarContactos, contactoLeido } from '../datos/memoria.js';
 import { render, primeraPagina } from './creadores.js';
 import { abrir, fichaAbierta } from './ficha.js';
 import { avisar } from '../ui/avisos.js';
@@ -418,6 +420,42 @@ export const aplicarEdit = p => {
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
 };
+/* ---------- los contactos a pedido (mejoras después de la v4) ----------
+   La carga de B ya no trae de `contactos` el celular, el mail, el RUT, la dirección ni `extra` de nadie: solo la
+   tarifa. La ficha y el editor piden la fila de la persona al abrirse (datos/contactos.js, un pedido; los ids de una
+   fundida, juntos). Llega a las filas en memoria (anotarContactos) y a la persona (ponerContactos de estado.js), y
+   aplicarEdit vuelve a poner encima lo que el equipo editó. Dos pedidos a la vez de la misma persona comparten uno. */
+const CONT_PEDIDOS = new Map();   // los ids (juntos) → el pedido en vuelo
+const CONT_FALLO = new Set();     // las personas cuya última lectura falló
+const idsContacto = p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id]).map(String);
+/**
+ * 'listo' (ya está la fila de la persona), 'cargando' o 'error' (la última lectura falló).
+ * @param {any} p @returns {'listo' | 'cargando' | 'error'}
+ */
+export const estadoContacto = p => (idsContacto(p).every(contactoLeido) ? 'listo'
+  : CONT_FALLO.has(String(p.id)) ? 'error' : 'cargando');
+/**
+ * Lee la fila de contactos del creador `id` y la pone en la persona. true si llegó; false si falló (queda en 'error').
+ * @param {string} id @returns {Promise<boolean>}
+ */
+export const pedirContacto = id => {
+  const p = PID.get(id); if (!p) return Promise.resolve(false);
+  const ids = idsContacto(p), clave = ids.join('\u001f');
+  if (CONT_PEDIDOS.has(clave)) return CONT_PEDIDOS.get(clave);
+  CONT_FALLO.delete(String(p.id));
+  const pedido = leerContactos(ids).then(filas => {
+    anotarContactos(ids, filas);
+    ponerContactos(ids).forEach(aplicarEdit);
+    return true;
+  }, () => { CONT_FALLO.add(String(p.id)); return false; })
+    .finally(() => CONT_PEDIDOS.delete(clave));
+  CONT_PEDIDOS.set(clave, pedido);
+  return pedido;
+};
+// Los campos del editor que salen de la fila de `contactos` (la comuna, el nicho y la tarifa vienen con la carga).
+const ED_DE_CONTACTOS = new Set(['telefono', 'email', 'rut', 'direccion']);
+let ED_ABIERTO = 0;   // cuál editor está abierto: lo que llega tarde no pinta en otro
+
 // ---------- redimensionar la foto en el navegador ----------
 // Una foto de teléfono son 3 MB. Se recorta a cuadrado y se baja a 256 px antes de subirla a Storage (S21):
 // quedan unos 10 KB por creador. Sale como WebP; si el navegador no sabe escribirlo, como JPG.
@@ -496,8 +534,11 @@ export const abrirEditor = id => {
   const p = PID.get(id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
-  const orig = k => edOrig(p, k);
   const b = esB();
+  // "en la base:" de un campo de contactos, mientras se lee la fila de la persona (solo en B: A los carga enteros)
+  const buscando = b && estadoContacto(p) !== 'listo';
+  const enLaBase = (x, k) => { const v = edOrig(x, k); return v != null && v !== '' ? 'en la base: ' + esc(String(v)) : 'la base no lo tiene'; };
+  const yo = ++ED_ABIERTO;
   const campos = b ? ED_CAMPOS.filter(([k]) => !ED_SOLO_A.has(k)) : ED_CAMPOS;
   $('cmpbox').innerHTML = `
     ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
@@ -522,9 +563,9 @@ export const abrirEditor = id => {
           <span class="eyebrow">${esc(l)}</span>
           <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"${ED_NUM[k] ? ` data-num="${ED_NUM[k]}"` : ''}
             value="${esc(val(k))}" placeholder="${esc(ph)}">
-          <em class="edorig">${orig(k) != null && orig(k) !== ''
-            ? 'en la base: ' + esc(String(orig(k)))
-            : 'la base no lo tiene'}</em>
+          ${buscando && ED_DE_CONTACTOS.has(k)
+            ? `<em class="edorig" id="edo_${k}" aria-live="polite">Buscando lo que tiene la base…</em>`
+            : `<em class="edorig">${enLaBase(p, k)}</em>`}
           ${k === 'seg' && p.cuentas.length > 1
             ? `<em class="edorig">Son ${p.cuentas.length} redes sumadas: lo que escribas
                  reemplaza el total y no cambia los seguidores de cada red.</em>`
@@ -557,6 +598,12 @@ export const abrirEditor = id => {
     </div>`;
   prepararCamposNum($('cmpbox'));   // la tarifa: en B, de texto con punto de miles
   abrirModal();
+  if (buscando) pedirContacto(id).then(ok => {
+    if (ED_ABIERTO !== yo) return;   // se abrió otro editor mientras tanto
+    const x = PID.get(id) || p;
+    ED_DE_CONTACTOS.forEach(k => { const em = $('edo_' + k);
+      if (em) em.innerHTML = ok ? enLaBase(x, k) : 'No se pudo leer lo que tiene la base'; });
+  });
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
   if ($('ed_erpct')) $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
   if (b) {

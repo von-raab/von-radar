@@ -2,7 +2,7 @@
 // tanto (empezarCarga / terminarCarga). Filas sintéticas.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fijarFilas, filasActuales, anotarFilas, quitarFilas, avisoFilas, empezarCarga, terminarCarga, anotarCambio,
-  releerComoCarga, marcarContactosPendientes, contactosPendientes } from './memoria.js';
+  releerComoCarga, anotarContactos, contactoLeido } from './memoria.js';
 import { readFileSync } from 'node:fs';
 
 let avisos;
@@ -141,19 +141,48 @@ describe('releerComoCarga', () => {
   });
 });
 
-// 2026-11-17: con la copia local abierta (S45) no hay contactos hasta que llega la carga de fondo. arranque.js lo marca
-// al abrir con la copia y lo saca con las filas nuevas, ANTES de rearmar el Radar (que repinta la ficha con ellas).
-describe('contactosPendientes', () => {
-  it('por defecto no hay nada pendiente; se marca y se desmarca', () => {
-    expect(contactosPendientes()).toBe(false);
-    marcarContactosPendientes(true);
-    expect(contactosPendientes()).toBe(true);
-    marcarContactosPendientes(false);
-    expect(contactosPendientes()).toBe(false);
+// Mejoras (contactos a pedido): la carga trae de `contactos` solo la tarifa; la fila completa de un creador llega al
+// abrir su ficha o su editor (anotarContactos). Queda en las filas en memoria, sin avisar a la copia local (no la
+// cambia: calculo/cache.js deja fuera contactos), y sobrevive a la carga siguiente (fijarFilas la vuelve a juntar).
+describe('anotarContactos y contactoLeido', () => {
+  const completa = (id, o = {}) => ({ persona_id: id, rut: null, telefono: null, direccion: null, email: null, tarifa: null,
+    extra: {}, ...o });
+  it('cada id pedido queda leído, tenga o no fila; uno que no se pidió, no', () => {
+    fijarFilas({ contactos: [{ persona_id: 'k1', tarifa: 5 }] });
+    expect(contactoLeido('k1')).toBe(false);
+    anotarContactos(['k1', 'k2'], [completa('k1', { tarifa: 5, telefono: 'x' })]);
+    expect(contactoLeido('k1')).toBe(true);
+    expect(contactoLeido('k2')).toBe(true);    // no tiene fila: igual está leído (no hay nada que esperar)
+    expect(contactoLeido('k3')).toBe(false);
   });
-  it('arranque.js lo marca al abrir con la copia y lo saca con la carga real, antes de actualizar los datos', () => {
+  it('la fila completa se junta con la de memoria (la de la tarifa) y no avisa a la copia', () => {
+    fijarFilas({ contactos: [{ persona_id: 'k1', tarifa: 5 }, { persona_id: 'k9', tarifa: 7 }] });
+    avisos = 0;
+    anotarContactos(['k4'], [completa('k4', { email: 'y' })]);
+    anotarContactos(['k1'], [completa('k1', { tarifa: 5, telefono: 'x' })]);
+    const c = filasActuales().contactos;
+    expect(c).toHaveLength(3);
+    expect(c.find(f => f.persona_id === 'k1')).toMatchObject({ tarifa: 5, telefono: 'x', extra: {} });
+    expect(c.find(f => f.persona_id === 'k9')).toEqual({ persona_id: 'k9', tarifa: 7 });
+    expect(avisos).toBe(0);
+  });
+  it('una carga nueva (solo tarifas) no pierde las filas completas ya leídas', () => {
+    anotarContactos(['k5'], [completa('k5', { rut: 'r' })]);
+    fijarFilas({ personas: [], contactos: [{ persona_id: 'k6', tarifa: 1 }] });
+    const c = filasActuales().contactos;
+    expect(c.find(f => f.persona_id === 'k5')).toMatchObject({ rut: 'r' });
+    expect(c.find(f => f.persona_id === 'k6')).toEqual({ persona_id: 'k6', tarifa: 1 });
+    expect(contactoLeido('k5')).toBe(true);
+  });
+  it('sin filas en memoria todavía, igual queda leída y entra con la carga', () => {
+    fijarFilas(null);
+    anotarContactos(['k7'], [completa('k7', { direccion: 'd' })]);
+    expect(contactoLeido('k7')).toBe(true);
+    fijarFilas({ contactos: [] });
+    expect(filasActuales().contactos.find(f => f.persona_id === 'k7')).toMatchObject({ direccion: 'd' });
+  });
+  it('arranque.js ya no marca contactos pendientes: la ficha los pide sola', () => {
     const a = readFileSync(new URL('../arranque.js', import.meta.url), 'utf8');
-    expect(a).toMatch(/fijarFilas\(copia\.filas\);\s*marcarContactosPendientes\(true\);/);
-    expect(a).toMatch(/fijarFilas\(filas\);\s*marcarContactosPendientes\(false\);[^\n]*\n\s*await actualizarDatos\(/);
+    expect(a).not.toMatch(/ContactosPendientes/);
   });
 });

@@ -18,7 +18,7 @@
 //   el orden en que corría ese código cuando todo estaba en main.js.
 import { datosCargados, miembroActual, filasActuales, anotarFilas } from './datos/memoria.js';
 import { crearCampanas } from './datos/trabajo.js';
-import { campanaDeFila } from './datos/adaptador.js';
+import { campanaDeFila, contactoDe } from './datos/adaptador.js';
 import { guardarConfig } from './datos/config.js';
 import { guardando } from './ui/guardado.js';
 import { hoyISO } from './ui/fechas.js';
@@ -315,6 +315,35 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   invalidarFitER();
   recalcER();
   personasCambiaron();
+};
+
+/**
+ * Mejoras después de la v4 (contactos a pedido): la fila completa de `contactos` de unos ids llegó (la ficha o el
+ * editor la pidieron; ya está en las filas en memoria, anotarContactos de datos/memoria.js). Se pone en las personas de
+ * P que la usan, sin rearmar a nadie más: el contacto de cada una sale como en la carga (contactoDe de
+ * datos/adaptador.js) y, en una fundida, juntando el de sus plantillas con la base primero (como fundirPersonas). Si
+ * la persona tiene algo editado, lo de la base va a la copia de lo original (`_orig`) y quien llama corre aplicarEdit
+ * (vistas/alta-editor.js), que vuelve a poner lo editado encima. Devuelve las personas tocadas.
+ * @param {string[]} ids
+ * @returns {any[]}
+ */
+export const ponerContactos = ids => {
+  const filas = filasActuales();
+  if (!filas) return [];
+  const idsDe = p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id]).map(String);
+  const quiere = new Set((ids || []).map(String));
+  const tocadas = P.filter(p => idsDe(p).some(id => quiere.has(id)));
+  if (!tocadas.length) return [];
+  const necesito = new Set(tocadas.flatMap(idsDe));
+  const personaPor = new Map((filas.personas || []).filter(f => necesito.has(String(f.id))).map(f => [String(f.id), f]));
+  const contactoPor = new Map((filas.contactos || []).filter(k => necesito.has(String(k.persona_id)))
+    .map(k => [String(k.persona_id), k]));
+  tocadas.forEach(p => {
+    const base = Object.assign({}, ...idsDe(p).reverse().map(id => contactoDe(contactoPor.get(id), personaPor.get(id))));
+    if (p._orig) p._orig.contacto = base; else p.contacto = base;
+  });
+  personasCambiaron();
+  return tocadas;
 };
 
 /**

@@ -7,6 +7,8 @@ const h = vi.hoisted(() => ({
   ediciones: [], cuentas: [], alGuardarCuentas: null, alSubirFoto: null,
   // bug #16: la personalidad en la "base" (cambiar_personalidad pone o quita una sobre esta lista) y lo que se mandó
   enBase: {}, enviadas: [], acciones: {}, avisos: [], agregadas: [], foco: null,
+  // contactos a pedido: los ids ya leídos (datos/memoria.js de mentira), los pedidos y qué contesta la base
+  leidos: new Set(), pedidosContacto: [], leerContactos: null, contactoBase: {},
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', disabled: false, onclick: null, onchange: null,
@@ -30,6 +32,13 @@ vi.mock('../datos/trabajo.js', () => ({
   guardarCuentas: async (id, redes) => { h.cuentas.push(redes); await h.alGuardarCuentas?.(); return 1; },
   subirFoto: async id => { await h.alSubirFoto?.(); return `personas/${id}.webp`; }, borrarFoto: async () => {},
 }));
+vi.mock('../datos/contactos.js', () => ({
+  leerContactos: async ids => { h.pedidosContacto.push(ids); return h.leerContactos ? h.leerContactos(ids) : []; },
+}));
+vi.mock('../datos/memoria.js', () => ({
+  anotarContactos: ids => ids.forEach(id => h.leidos.add(String(id))),
+  contactoLeido: id => h.leidos.has(String(id)),
+}));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '', montarFotos: () => {} }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
@@ -45,6 +54,11 @@ vi.mock('../estado.js', () => ({
   get P() { return h.P; }, get PID() { return h.PID; }, CFG: { er_tope: 0.25 }, F: {}, get T() { return h.T; },
   YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => { h.agregadas.push(x); return x; }, quitarPersona: () => {},
   personasCambiaron: () => {}, esAdmin: () => false,
+  // lo de la base va a `_orig` si hay algo editado (como estado.js): aplicarEdit pone lo editado encima
+  ponerContactos: ids => h.P.filter(p => (p.ids || [p.id]).some(id => ids.includes(id))).map(p => {
+    if (p._orig) p._orig.contacto = { ...h.contactoBase }; else p.contacto = { ...h.contactoBase };
+    return p;
+  }),
 }));
 
 const persona = () => ({ id: 'p1', u: 'ficticia_1', ini: 'FI', nom: null, seg: 1000, tramo: 'Nano', er: 0.05,
@@ -70,6 +84,7 @@ beforeAll(async () => {
   E = await import('./alta-editor.js');
 });
 beforeEach(() => {
+  h.leidos.clear(); h.pedidosContacto.length = 0; h.leerContactos = null; h.contactoBase = {};
   h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.b = true; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
   Object.keys(h.T.ediciones).forEach(k => delete h.T.ediciones[k]);
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
@@ -238,5 +253,80 @@ describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída',
     await nodo('edGuardar').onclick();
     await new Promise(r => setTimeout(r, 0));
     expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['300000']);
+  });
+});
+
+// Mejoras (contactos a pedido): la carga ya no trae el celular, el mail, el RUT ni la dirección de nadie. La ficha y el
+// editor piden la fila de la persona al abrirse (pedirContacto): un pedido por persona (los de una fundida juntos),
+// compartido si se pide dos veces a la vez, y lo editado por el equipo sigue encima de lo que llega.
+describe('pedirContacto y estadoContacto', () => {
+  it('antes de leerla está "cargando"; un pedido para las dos llamadas juntas, y queda "listo" con lo de la base', async () => {
+    h.contactoBase = { telefono: 'tel-base', rut: 'rut-base' };
+    h.leerContactos = async () => [{ persona_id: 'p1', telefono: 'tel-base' }];
+    const p = h.PID.get('p1');
+    expect(E.estadoContacto(p)).toBe('cargando');
+    const [a, b] = await Promise.all([E.pedirContacto('p1'), E.pedirContacto('p1')]);
+    expect([a, b]).toEqual([true, true]);
+    expect(h.pedidosContacto).toEqual([['p1']]);
+    expect(E.estadoContacto(p)).toBe('listo');
+    expect(p.contacto).toEqual({ telefono: 'tel-base', rut: 'rut-base' });
+  });
+
+  it('lo editado por el equipo queda encima de lo que llega de la base', async () => {
+    h.T.ediciones.p1 = { telefono: 'tel-editado' };
+    const p = h.PID.get('p1');
+    E.aplicarEdit(p);
+    h.contactoBase = { telefono: 'tel-base', direccion: 'dir-base' };
+    await E.pedirContacto('p1');
+    expect(p.contacto.telefono).toBe('tel-editado');
+    expect(p.contacto.direccion).toBe('dir-base');
+  });
+
+  it('una persona fundida pide los ids de sus plantillas juntos', async () => {
+    Object.assign(h.PID.get('p1'), { fundida: 2, ids: ['p1', 'p1b'] });
+    await E.pedirContacto('p1');
+    expect(h.pedidosContacto).toEqual([['p1', 'p1b']]);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
+  });
+
+  it('si la base falla queda en "error", y reintentar la vuelve a pedir', async () => {
+    h.leerContactos = async () => { throw new Error('sin red'); };
+    expect(await E.pedirContacto('p1')).toBe(false);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('error');
+    h.leerContactos = null;
+    expect(await E.pedirContacto('p1')).toBe(true);
+    expect(h.pedidosContacto).toHaveLength(2);
+    expect(E.estadoContacto(h.PID.get('p1'))).toBe('listo');
+  });
+});
+
+describe('Editar plantilla con los contactos a pedido', () => {
+  it('en B, sin la fila leída, "en la base" dice que la busca y se completa al llegar', async () => {
+    h.contactoBase = { telefono: 'tel-base' };
+    E.abrirEditor('p1');
+    expect(h.pedidosContacto).toEqual([['p1']]);
+    const html = nodo('cmpbox').innerHTML;
+    for (const k of ['telefono', 'email', 'rut', 'direccion']) expect(html).toContain(`id="edo_${k}"`);
+    expect(html).toContain('Buscando lo que tiene la base');
+    await E.pedirContacto('p1');
+    expect(nodo('edo_telefono').innerHTML).toBe('en la base: tel-base');
+    expect(nodo('edo_rut').innerHTML).toBe('la base no lo tiene');
+  });
+
+  it('en B, si no se pudo leer, lo dice en vez de "la base no lo tiene"', async () => {
+    h.leerContactos = async () => { throw new Error('sin red'); };
+    E.abrirEditor('p1');
+    await E.pedirContacto('p1');
+    expect(nodo('edo_telefono').innerHTML).toBe('No se pudo leer lo que tiene la base');
+  });
+
+  it('con la fila ya leída no la vuelve a pedir, y en A nunca la pide (carga los contactos enteros)', () => {
+    h.leidos.add('p1');
+    E.abrirEditor('p1');
+    expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
+    h.leidos.clear(); h.b = false;
+    E.abrirEditor('p1');
+    expect(h.pedidosContacto).toEqual([]);
+    expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
   });
 });

@@ -18,12 +18,11 @@ import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
 import { PID } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
-import { contactosPendientes } from '../datos/memoria.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
 import { carta, render } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
-import { persChips, persAgregar, PERS_LARGO, abrirEditor } from './alta-editor.js';
+import { persChips, persAgregar, PERS_LARGO, abrirEditor, pedirContacto, estadoContacto } from './alta-editor.js';
 
 /* ================= FICHA ================= */
 // Los campos (CONT_CAMPOS) y lo que hace falta para enviar (CONT_ENVIO) están en calculo/contacto.js, compartidos con B.
@@ -139,6 +138,9 @@ export const abrir = (id, { repintar = false } = {}) => {
   const p = PID.get(id); if (!p) return;
   ABIERTA = p.id;
   const b = esB();
+  // En B la carga no trae los datos de contacto: se pide la fila de esta persona al abrir (y se vuelve a leer cada vez
+  // que se abre, por si cambió); al repintar, solo si todavía no llegó. Antes de pintar: si falta, dice "Cargando…".
+  if (b && (!repintar || estadoContacto(p) === 'cargando')) leerContactoDe(p.id);
   const scroll = ficha.scrollTop;
   const e = p.edades || [], mx = Math.max(...e.map(v=>v||0), 0);
   const f = p.muj != null ? Math.round(p.muj*100) : null;
@@ -261,8 +263,8 @@ export const abrir = (id, { repintar = false } = {}) => {
           : '<p class="nota" style="margin:0">Todavía no la hemos invitado a ninguna campaña.</p>'}
             </div></details>
 
-      <details class="sec" open><summary>Contacto</summary><div class="secbody">
-        ${b ? contactoBHTML(p, { pendientes: contactosPendientes() }) : contactoHTML(p)}
+      <details class="sec" open><summary>Contacto</summary><div class="secbody" id="fcontacto" tabindex="-1">
+        ${b ? contactoBHTML(p, { estado: estadoContacto(p) }) : contactoHTML(p)}
       </div></details>
     </div>
   </div>`;
@@ -288,6 +290,19 @@ export const abrir = (id, { repintar = false } = {}) => {
       ...p.cuentas.map(c => `${RED[c.red]||c.red}: ${c.link||'—'}`)].join('\n');
     await copiarBtn(ev.target, t, {ok: '✓ Copiada', vuelta: 'Copiar ficha'});
   };
+};
+// La sección Contacto de la ficha abierta, sin repintar lo demás (el foco y el scroll quedan donde estaban).
+const pintarContacto = id => {
+  const p = PID.get(id), s = ficha.querySelector('#fcontacto');
+  if (p && s && fichaAbierta() === id) s.innerHTML = contactoBHTML(p, { estado: estadoContacto(p) });
+};
+// Mejoras después de la v4 (contactos a pedido): pide la fila de contactos de la persona y, al llegar, repinta su
+// sección Contacto si la ficha sigue en ella y algo cambió (lo que se pintó con lo que ya había no se toca).
+const leerContactoDe = id => {
+  const firma = () => { const p = PID.get(id); return p ? estadoContacto(p) + JSON.stringify(p.contacto) : ''; };
+  const pedido = pedirContacto(id);
+  const antes = firma();   // después de pedir: ya dice "cargando" si no estaba
+  return pedido.then(() => { if (firma() !== antes) pintarContacto(id); });
 };
 const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
   ficha.classList.remove('on'); ovl.classList.remove('on'); cerrarCapa(ficha); };
@@ -317,6 +332,16 @@ export const montarFicha = () => {
             .map(([k,lbl]) => `${lbl}: ${k === 'tarifa' ? clp(c[k]) : c[k]}`)).join('\n');
         await copiarBtn(el, t, {vuelta: 'Copiar los datos de contacto'});
         sfx('tick'); }
+    },
+    // "Reintentar" cuando no se pudieron leer los datos de contacto: vuelve a "Cargando…" y el foco queda en la sección
+    'contacto-reintentar': (el, e) => {
+      e.stopPropagation();
+      const id = el.dataset.id;
+      const pedido = leerContactoDe(id);
+      pintarContacto(id);
+      ficha.querySelector('#fcontacto')?.focus();
+      sfx('tick');
+      return pedido;
     },
     // S35 (B): el "+" de la personalidad abre el campo para una etiqueta propia; Cancelar lo cierra
     'personalidad-mas': (el, e) => {

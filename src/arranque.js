@@ -32,8 +32,8 @@ import {
 import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from './datos/sesion.js';
 import { cargarFilas } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
-import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga,
-  marcarContactosPendientes } from './datos/memoria.js';
+import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga }
+  from './datos/memoria.js';
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
@@ -179,8 +179,8 @@ const avisoCopia = (texto, conReintentar = false) => {
 };
 // Guarda lo recién cargado como la copia de este usuario (sin datos de contacto: calculo/cache.js). Sin espera.
 const dejarCopia = (filas, userId) => { guardarCopia(armarCopia(filas, userId, Date.now())); };
-// La carga real, detrás del Radar ya abierto con la copia. Los contactos llegan con ella (y los despachos, si
-// `despachos`: solo quien abre Despacho, ver abrirConSesion).
+// La carga real, detrás del Radar ya abierto con la copia (y los despachos, si `despachos`: solo quien abre Despacho,
+// ver abrirConSesion). Solo en B: de contactos trae la tarifa; la ficha y el editor piden la fila completa al abrir.
 let refrescando = false;
 const refrescar = async (userId, edad, despachos) => {
   if (refrescando) return;
@@ -192,7 +192,6 @@ const refrescar = async (userId, edad, despachos) => {
   try {
     const filas = terminarCarga(diario, await cargarFilas({ despachos }));
     fijarFilas(filas);
-    marcarContactosPendientes(false);   // los contactos llegaron con la carga: la ficha se repinta con ellos
     await actualizarDatos(() => adaptar(filasActuales()));
     dejarCopia(filasActuales(), userId);
     avisoCopia('');
@@ -315,7 +314,11 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
 
   // 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los baja quien puede abrir Despacho: en B,
   // un admin; en A (build de pruebas), cualquiera. El diseño ya está puesto (aplicarDiseno, antes de entrar).
-  const despachos = cargaDespachos(miembro.rol, document.documentElement.dataset.diseno === 'b');
+  const enB = document.documentElement.dataset.diseno === 'b';
+  const despachos = cargaDespachos(miembro.rol, enB);
+  // Mejoras después de la v4: en B, de `contactos` solo la tarifa (la ficha y el editor piden la fila completa de quien
+  // abren: datos/contactos.js); en A (build de pruebas), enteros como siempre.
+  const contactosCompletos = !enB;
   const copia = await copiaP;
   if (copia) {
     const ahora = Date.now();
@@ -323,7 +326,6 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
     if (copiaValida(copia, userId, ahora)) { try { datos = adaptar(copia.filas); } catch { datos = null; } }
     if (datos) {
       fijarFilas(copia.filas);
-      marcarContactosPendientes(true);   // la copia nunca trae contactos: llegan con la carga de fondo
       const edad = textoEdad(edadCopia(copia, ahora));
       avisoCopia(`Datos de ${edad} · actualizando…`);
       if (!(await abrirRadar(datos, miembro, sesion))) return avisoCopia('');
@@ -338,6 +340,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   try {
     filas = await cargarFilas({
       despachos,
+      contactosCompletos,
       alProgreso: (hecho, total, tabla) => progreso(total ? hecho / total : 0, 'Cargando los datos del equipo',
         `${nf(hecho)} de ${nf(total)} filas · ${NOMBRE_TABLA[tabla] || tabla}`),
     });

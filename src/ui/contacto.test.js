@@ -1,6 +1,6 @@
 // 2026-11-17: la sección Contacto de la ficha en B. Desde que solo existe B, trae también lo que antes mostraba solo
-// A (RUT, dirección y el resto de `contactos`), para todos los que ven la ficha, como en A. Con la copia local
-// abierta (S45, sin contactos) lo dice en vez de mostrar rayas. Sin DOM: es HTML armado. Datos sintéticos.
+// A (RUT, dirección y el resto de `contactos`), para todos los que ven la ficha, como en A. Mientras llega la fila de
+// la persona (se pide al abrir la ficha) lo dice en vez de mostrar rayas. Sin DOM: es HTML armado. Datos sintéticos.
 import { describe, test, expect } from 'vitest';
 import { contactoBHTML, contactoBTexto } from './contacto.js';
 
@@ -60,16 +60,39 @@ describe('contactoBHTML', () => {
     expect(h).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(h).not.toContain('<b>x</b>');
   });
-  test('con la copia local abierta (los contactos todavía no llegan) lo dice, sin ficha de envío ni "falta"', () => {
-    const h = contactoBHTML(persona({}), { pendientes: true });
+  // Mejoras (contactos a pedido): la carga ya no trae el celular, el mail, el RUT ni la dirección de nadie; la ficha
+  // pide la fila de la persona al abrirse. Mientras llega lo dice (sin rayas que parezcan "no tiene"), y si falla,
+  // lo dice con "Reintentar".
+  test('mientras llega la fila (estado "cargando") lo dice, sin ficha de envío, sin "falta" y sin copiar', () => {
+    const h = contactoBHTML(persona({}), { estado: 'cargando' });
     expect(filas(h, 'contb')).toHaveLength(5);
     expect(filas(h, 'contenvio')).toBeNull();
     expect(texto(h)).not.toContain('Para enviar producto falta');
-    expect(texto(h)).toContain('aparecen apenas termine la actualización');
+    expect(h).toContain('class="nota contpend"');
+    expect(h).toContain('role="status"');
+    expect(texto(h)).toContain('Cargando el celular, el mail, el RUT y la dirección');
+    expect(h).not.toContain('copiar-contacto');
+    // el celular y el mail no son una raya: todavía no se sabe
+    const celular = h.slice(h.indexOf('>Celular<'), h.indexOf('>Mail<'));
+    expect(celular).not.toContain('—');
+  });
+  test('si no se pudo leer (estado "error") lo dice y ofrece reintentar', () => {
+    const h = contactoBHTML(persona({}), { estado: 'error' });
+    expect(filas(h, 'contenvio')).toBeNull();
+    expect(texto(h)).toContain('No se pudieron cargar el celular, el mail, el RUT y la dirección');
+    expect(h).toContain('data-accion="contacto-reintentar"');
+    expect(h).toContain('data-id="p-sint-1"');
+    expect(h).not.toContain('copiar-contacto');
+  });
+  test('con la fila leída (estado "listo", el de siempre) no hay aviso de carga', () => {
+    const h = contactoBHTML(persona(COMPLETO), { estado: 'listo' });
+    expect(h).not.toContain('contpend');
+    expect(filas(h, 'contenvio')).toEqual(['RUT', 'Dirección', 'Comuna', 'Ciudad']);
   });
   test('siempre recuerda que son datos personales', () => {
     expect(texto(contactoBHTML(persona(COMPLETO)))).toContain('Son datos personales');
-    expect(texto(contactoBHTML(persona({}), { pendientes: true }))).toContain('Son datos personales');
+    expect(texto(contactoBHTML(persona({}), { estado: 'cargando' }))).toContain('Son datos personales');
+    expect(texto(contactoBHTML(persona({}), { estado: 'error' }))).toContain('Son datos personales');
   });
 });
 

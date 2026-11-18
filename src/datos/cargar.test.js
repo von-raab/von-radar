@@ -25,7 +25,8 @@ const id5 = (letra, i) => letra + String(i).padStart(5, '0');
 // Filas sintéticas con las columnas de orden de cada tabla (lo que mira la carga) y `n` para seguirlas.
 const generar = (tabla, cuantas) => Array.from({ length: cuantas }, (_, i) => {
   if (tabla === 'personas') return { id: id5('p', i), n: i };
-  if (tabla === 'contactos') return { persona_id: id5('p', i), n: i };
+  // contactos: una de cada 100 con tarifa declarada (66 de 6.504, como las 45 de producción)
+  if (tabla === 'contactos') return { persona_id: id5('p', i), n: i, tarifa: i % 100 ? null : 100000 + i };
   if (tabla === 'campanas') return { id: id5('c', i), n: i };
   if (tabla === 'campana_creadores') return { campana_id: id5('c', Math.floor(i / 100)), persona_id: id5('p', i % 100), n: i };
   if (tabla === 'config_equipo') return { id: true, n: i };
@@ -56,9 +57,12 @@ const crearBase = (tamanos = TAMANOS) => {
     const u = new URL(String(url));
     const tabla = /\/rest\/v1\/([a-z_]+)$/.exec(u.pathname)?.[1];
     const prefer = new Headers(opciones.headers).get('prefer') || '';
+    // los filtros de columna (`tarifa=not.is.null`), como PostgREST
+    const filtros = [...u.searchParams].filter(([k]) => !['select', 'order', 'offset', 'limit'].includes(k));
     const p = {
       tabla, desde: Number(u.searchParams.get('offset') || 0), limite: Number(u.searchParams.get('limit') || MAX_FILAS),
       contar: /count=exact/.test(prefer), select: u.searchParams.get('select'), order: u.searchParams.get('order'),
+      filtros: Object.fromEntries(filtros),
       salio: ++base.reloj, termino: null, respondio: null, abortado: false, status: null,
     };
     base.pedidos.push(p);
@@ -82,7 +86,11 @@ const crearBase = (tamanos = TAMANOS) => {
       res = new Response(JSON.stringify(falla.cuerpo), { status: falla.status, headers: { 'content-type': 'application/json' } });
       p.status = falla.status;
     } else {
-      const todas = [...tablas[tabla]].sort(comparar(p.order.split(',').map(o => o.split('.')[0])));
+      const pasa = f => filtros.every(([k, v]) => {
+        if (v === 'not.is.null') return f[k] !== null && f[k] !== undefined;
+        throw new Error(`filtro sin imitar: ${k}=${v}`);
+      });
+      const todas = [...tablas[tabla]].filter(pasa).sort(comparar(p.order.split(',').map(o => o.split('.')[0])));
       const filas = todas.slice(p.desde, p.desde + Math.min(p.limite, MAX_FILAS));
       const rango = `${filas.length ? `${p.desde}-${p.desde + filas.length - 1}` : '*'}/${p.contar ? todas.length : '*'}`;
       p.status = p.contar && filas.length < todas.length ? 206 : 200;
@@ -136,7 +144,7 @@ const suma = Object.values(TAMANOS).reduce((a, b) => a + b, 0);
 describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
   test('una tabla de 6.504 filas llega en 2 idas y vueltas (antes 7): la primera página y las otras seis juntas', async () => {
     const { cargarFilas } = await cargarModulo();
-    await cargarFilas({ despachos: true });
+    await cargarFilas({ despachos: true, contactosCompletos: true });
     expect(idas('personas')).toBe(2);
     expect(idas('cuentas')).toBe(2);
     expect(idas('contactos')).toBe(2);
@@ -150,16 +158,17 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
 
   test('las filas llegan completas, sin repetir ninguna y en el orden de la base', async () => {
     const { cargarFilas } = await cargarModulo();
-    const filas = await cargarFilas({ despachos: true });
+    const filas = await cargarFilas({ despachos: true, contactosCompletos: true });
     expect(Object.keys(filas).sort()).toEqual(Object.keys(TAMANOS).sort());
     for (const tabla of Object.keys(TAMANOS)) expect(filas[tabla], tabla).toEqual(base.ordenadas(tabla));
   });
 
   test('cada página pide las mismas columnas y el mismo orden que la primera', async () => {
-    const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
-    await cargarFilas({ despachos: true });
+    const { cargarFilas, COLUMNAS_CARGA, COLUMNAS_CONTACTO } = await cargarModulo();
+    await cargarFilas({ despachos: true, contactosCompletos: true });
     for (const p of base.pedidos) {
-      expect(p.select, p.tabla).toBe(COLUMNAS_CARGA[p.tabla].replace(/\s/g, ''));
+      const columnas = p.tabla === 'contactos' ? COLUMNAS_CONTACTO : COLUMNAS_CARGA[p.tabla];
+      expect(p.select, p.tabla).toBe(columnas.replace(/\s/g, ''));
       expect(p.order, p.tabla).toBe(ORDEN[p.tabla]);
     }
   });
@@ -167,7 +176,7 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
   test('el progreso es real: filas recibidas sobre el total, sin pasarse ni retroceder, hasta el 100%', async () => {
     const { cargarFilas } = await cargarModulo();
     const avisos = [];
-    await cargarFilas({ despachos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    await cargarFilas({ despachos: true, contactosCompletos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
     expect(avisos.length).toBeGreaterThanOrEqual(base.pedidos.length);   // al menos uno por página
     avisos.forEach((a, i) => {
       expect(a.hecho).toBeLessThanOrEqual(a.total);
@@ -287,7 +296,7 @@ describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
   test('el progreso no cuenta las filas de despachos que no se piden', async () => {
     const { cargarFilas } = await cargarModulo();
     const avisos = [];
-    await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    await cargarFilas({ contactosCompletos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
     expect(avisos.some(a => a.tabla === 'despachos')).toBe(false);
     expect(avisos.at(-1)).toMatchObject({ hecho: suma - TAMANOS.despachos, total: suma - TAMANOS.despachos });
   });
@@ -299,6 +308,54 @@ describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
     expect(de('despachos').length).toBeGreaterThan(0);
     for (const p of de('despachos')) expect(p.select.split(',')).not.toContain('telefono');
     expect(COLUMNAS_CARGA.despachos).not.toMatch(/telefono/);
+  });
+});
+
+// Mejoras (contactos a pedido): la carga ya no baja de `contactos` el RUT, el teléfono, la dirección, el correo ni
+// `extra` de todos (6.504 filas, 7 páginas, 1,29 MB en producción): solo la tarifa de los que la declararon, que es lo
+// único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila completa de
+// un creador se pide al abrir su ficha o su editor (datos/contactos.js). En A (build de pruebas), como siempre.
+describe('cargarFilas: de contactos, solo la tarifa de quien la tiene', () => {
+  const conTarifa = () => base.ordenadas('contactos').filter(f => f.tarifa !== null)
+    .map(f => ({ persona_id: f.persona_id, tarifa: f.tarifa }));
+
+  test('un solo pedido chico: persona_id y tarifa, con la tarifa no nula', async () => {
+    const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
+    await cargarFilas();
+    expect(de('contactos')).toHaveLength(1);
+    const [p] = de('contactos');
+    expect(p.select.split(',')).toEqual(['persona_id', 'tarifa']);
+    expect(p.filtros).toEqual({ tarifa: 'not.is.null' });
+    expect(COLUMNAS_CARGA.contactos.replace(/\s/g, '')).toBe('persona_id,tarifa');
+    for (const c of ['rut', 'telefono', 'direccion', 'email', 'extra']) expect(p.select).not.toContain(c);
+  });
+
+  test('llegan solo las filas con tarifa (66 de 6.504), en orden', async () => {
+    const { cargarFilas } = await cargarModulo();
+    const filas = await cargarFilas();
+    expect(filas.contactos).toHaveLength(66);
+    expect(filas.contactos.map(f => f.persona_id)).toEqual(conTarifa().map(f => f.persona_id));
+    expect(filas.contactos.every(f => f.tarifa !== null)).toBe(true);
+  });
+
+  test('el progreso cuenta solo esas filas', async () => {
+    const { cargarFilas } = await cargarModulo();
+    const avisos = [];
+    await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    const total = suma - TAMANOS.despachos - TAMANOS.contactos + 66;
+    expect(avisos.at(-1)).toMatchObject({ hecho: total, total });
+  });
+
+  test('con `contactosCompletos` (A, el build de pruebas) se piden enteros, como siempre', async () => {
+    const { cargarFilas, COLUMNAS_CONTACTO } = await cargarModulo();
+    const filas = await cargarFilas({ contactosCompletos: true });
+    expect(filas.contactos).toEqual(base.ordenadas('contactos'));
+    for (const p of de('contactos')) {
+      expect(p.select).toBe(COLUMNAS_CONTACTO.replace(/\s/g, ''));
+      expect(p.filtros).toEqual({});
+    }
+    expect(COLUMNAS_CONTACTO.replace(/\s/g, '').split(',')).toEqual(
+      ['persona_id', 'rut', 'telefono', 'direccion', 'email', 'tarifa', 'extra']);
   });
 });
 
