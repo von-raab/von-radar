@@ -2,8 +2,9 @@
 // puede tardar y puede fallar. Este módulo lo dice siempre en pantalla ("Guardando…", "Guardado",
 // "Sin conexión" o qué no se guardó y por qué): ninguna falla queda en silencio.
 //
-// Quien guarda llama a guardando(promesa, 'la propuesta') y recibe {ok, valor} o {ok: false, error}: así
-// decide qué deshacer en memoria si no se pudo. guardando() nunca lanza.
+// Quien guarda llama a guardando(promesa, 'la propuesta', {id, reintentar}) y recibe {ok, valor} o {ok: false, error}:
+// así decide qué deshacer en memoria si no se pudo. guardando() nunca lanza. `id` (el registro) y `reintentar` (cómo
+// volver a guardarlo desde la barra) son opcionales.
 import { $ } from './dom.js';
 
 /**
@@ -16,6 +17,30 @@ import { $ } from './dom.js';
 const DEFINITIVOS = new Set(['conflicto', 'permiso', 'repetido']);
 /** ¿Volver a intentar este guardado podría salir bien? @param {any} e el error del guardado */
 const sePuedeReintentar = e => !DEFINITIVOS.has(e?.tipo);
+
+// Qué hacer con lo que no se guardó. Si quien guarda le dio a la barra cómo reintentarlo (`reintentar`), el clic en la
+// barra lo hace y el texto lo dice; si no, "Vuelve a intentarlo" (lo siguiente que la persona guarde lo reintenta).
+const COMO_REINTENTAR = 'Haz clic aquí para reintentar';
+const hacer = clic => (clic ? COMO_REINTENTAR : 'Vuelve a intentarlo');
+/**
+ * El estado y el texto de la barra para un guardado que falló.
+ * @param {any} e el error @param {string} que @param {boolean} clic ¿la barra puede reintentarlo?
+ * @returns {{estado: Estado, texto: string}}
+ */
+const textoFalla = (e, que, clic) => {
+  if (e?.tipo === 'red') return { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}. ${hacer(clic)}` };
+  // S66: el genérico ya dice qué hacer ("Vuelve a intentar; si sigue pasando…"): va como frase aparte, no como el
+  // porqué. Con el clic, el "Vuelve a intentar" pasa a decir cómo.
+  if (e?.generico) {
+    const m = String(e.message);
+    const texto = !clic ? m : /^Vuelve a intentar\b/.test(m) ? m.replace(/^Vuelve a intentar\b/, COMO_REINTENTAR)
+      : `${m.replace(/\.$/, '')}. ${COMO_REINTENTAR}`;
+    return { estado: 'error', texto: `No se guardó ${que}. ${texto}` };
+  }
+  const porque = e?.message || 'algo falló';
+  return { estado: 'error', texto: clic ? `No se guardó ${que}: ${porque.replace(/\.$/, '')}. ${COMO_REINTENTAR}`
+    : `No se guardó ${que}: ${porque}` };
+};
 
 /**
  * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra.
@@ -31,7 +56,9 @@ export const crearIndicador = ({ pintar }) => {
   //   y el mismo `id`) se guarda bien —el reintento, a mano o solo—, con yaNoFalta(que, id) y al cerrarlo en la barra;
   //   mientras quede uno que se pueda reintentar, cerrar la pestaña pregunta (haySinGuardar).
   // - `faltaRed`: el navegador dijo que no hay red ('offline'), sin que se haya perdido nada.
-  /** @type {Map<string, {estado: Estado, texto: string, deRed: boolean, que: string, reintentable: boolean}>} */
+  // `reintentar`: cómo volver a intentarlo desde la barra (solo si reintentar podría guardarlo).
+  /** @type {Map<string, {estado: Estado, texto: string, deRed: boolean, que: string, reintentable: boolean,
+   *   reintentar: (() => any) | null}>} */
   const errores = new Map();
   // `que` solo, o `que` con el registro: la llave de cada falla en `errores`.
   const llave = (que, id) => JSON.stringify(id == null ? [que] : [que, String(id)]);
@@ -51,31 +78,32 @@ export const crearIndicador = ({ pintar }) => {
     if (faltaRed) return pintar('sin-conexion', 'Sin conexión');
     pintar('guardado', 'Guardado');
   };
+  const olvidarError = () => {
+    const [k] = aLaVista() || [];
+    if (k) errores.delete(k); else faltaRed = false;
+    repintar();
+  };
   return {
     /**
      * @param {Promise<any>} promesa el guardado
      * @param {string} que qué se guarda, dicho para la persona ("la propuesta")
-     * @param {{id?: string | number}} [o] `id`: el registro (la propuesta, la campaña, "campaña/creador"…), si quien
-     *   guarda lo tiene a mano. Con él, la falla de un registro y la de otro cuentan aparte.
+     * @param {{id?: string | number, reintentar?: () => any}} [o] `id`: el registro (la propuesta, la campaña,
+     *   "campaña|creador"…), si quien guarda lo tiene a mano. Con él, la falla de un registro y la de otro cuentan
+     *   aparte. `reintentar`: cómo volver a guardar eso mismo; si falla por algo que reintentar podría arreglar, la
+     *   barra lo ofrece ("Haz clic aquí para reintentar") y el clic lo llama.
      * @returns {Promise<Resultado>}
      */
-    seguir: (promesa, que, { id } = {}) => {
+    seguir: (promesa, que, { id, reintentar } = {}) => {
       const k = llave(que, id);
       const p = Promise.resolve(promesa).then(
         valor => ({ ok: /** @type {true} */ (true), valor }),
         e => {
           nFallas++; ultimaFalla = e;
           const reintentable = sePuedeReintentar(e);
+          const clic = reintentable && typeof reintentar === 'function' ? reintentar : null;
           errores.delete(k);   // la falla nueva va al final: es la que dice la barra
-          errores.set(k, e?.tipo === 'red'
-            // mejoras (2026-11-18): dice también qué hacer, como el genérico
-            ? { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}. Vuelve a intentarlo`, deRed: true, que,
-              reintentable }
-            : e?.generico
-              // S66: el genérico ya dice qué hacer ("Vuelve a intentar…"): va como frase aparte, no como el porqué
-              ? { estado: 'error', texto: `No se guardó ${que}. ${e.message}`, deRed: false, que, reintentable }
-              : { estado: 'error', texto: `No se guardó ${que}: ${e?.message || 'algo falló'}`, deRed: false, que,
-                reintentable });
+          errores.set(k, { ...textoFalla(e, que, Boolean(clic)), deRed: e?.tipo === 'red', que, reintentable,
+            reintentar: clic });
           return { ok: /** @type {false} */ (false), error: e };
         });
       enCurso.add(p);
@@ -112,10 +140,17 @@ export const crearIndicador = ({ pintar }) => {
      * La persona cerró el error de la barra: descarta ese, el que se ve (o "Sin conexión", si es lo que dice). Si
      * quedan otros, la barra pasa al anterior.
      */
-    olvidarError: () => {
-      const [k] = aLaVista() || [];
-      if (k) errores.delete(k); else faltaRed = false;
-      repintar();
+    olvidarError,
+    /**
+     * El clic en la barra: si el error que se ve se puede reintentar desde ahí, lo reintenta (sigue sin guardar hasta
+     * que salga bien); si no, lo descarta. Mientras dice "Guardando…" no hay error a la vista: no hace nada.
+     */
+    alClic: () => {
+      if (enCurso.size) return undefined;
+      const [, error] = aLaVista() || [];
+      if (error?.reintentar) return error.reintentar();
+      olvidarError();
+      return undefined;
     },
     /** Lo que hay que decir sin red, aunque no se esté guardando nada. */
     sinRed: () => { faltaRed = true; repintar(); },
@@ -126,7 +161,7 @@ export const crearIndicador = ({ pintar }) => {
     alVolverRed: () => {
       faltaRed = false;
       for (const [k, x] of errores) {
-        if (x.deRed) errores.set(k, { ...x, estado: 'error', texto: `Sin guardar: ${x.que}. Vuelve a intentarlo` });
+        if (x.deRed) errores.set(k, { ...x, estado: 'error', texto: `Sin guardar: ${x.que}. ${hacer(Boolean(x.reintentar))}` });
       }
       repintar();
     },
@@ -196,5 +231,6 @@ export const montarGuardado = ({ programado, sinGuardar = () => false, aProposit
   addEventListener('online', indicador.alVolverRed);
   addEventListener('beforeunload', avisoAlCerrar({ hayPendientes: indicador.hayPendientes, programado,
     sinGuardar: () => indicador.haySinGuardar() || sinGuardar(), aProposito, activo }));
-  $('guardado').addEventListener('click', indicador.olvidarError);
+  // el clic en la barra reintenta lo que se puede reintentar desde ahí (la propuesta de Scouting); si no, lo descarta
+  $('guardado').addEventListener('click', indicador.alClic);
 };

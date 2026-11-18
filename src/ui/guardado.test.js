@@ -387,6 +387,88 @@ describe('cada falla, por qué y por registro', () => {
   });
 });
 
+// Quien guarda puede darle a la barra cómo reintentar eso mismo (`reintentar`; hoy, la propuesta de Scouting). Entonces
+// el error dice cómo ("Haz clic aquí para reintentar") y el clic lo reintenta en vez de descartarlo.
+describe('reintentar desde la barra', () => {
+  const generico = () => Object.assign(
+    falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });
+
+  test('con reintentar, el error dice cómo: por la base, sin red, al volver la red o sin tipo', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    const reintentar = () => {};
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar });
+    expect(p.ultimo()).toEqual(['error',
+      'No se guardó la propuesta. Haz clic aquí para reintentar; si sigue pasando, avísale a un admin (código XX000).']);
+    await ind.seguir(Promise.reject(new Error('algo raro.')), 'la propuesta', { id: 1, reintentar });
+    expect(p.ultimo()).toEqual(['error', 'No se guardó la propuesta: algo raro. Haz clic aquí para reintentar']);
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta', { id: 1, reintentar });
+    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la propuesta. Haz clic aquí para reintentar']);
+    ind.alVolverRed();
+    expect(p.ultimo()).toEqual(['error', 'Sin guardar: la propuesta. Haz clic aquí para reintentar']);
+  });
+
+  test('el clic en la barra lo reintenta (no lo descarta); cuando sale bien, "Guardado"', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    let veces = 0;
+    const reintentar = () => { veces++; return ind.seguir(Promise.resolve(), 'la propuesta', { id: 1, reintentar }); };
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar });
+    const r = ind.alClic();
+    expect(veces).toBe(1);
+    expect(ind.haySinGuardar()).toBe(true);     // sigue sin guardar hasta que el reintento sale bien
+    await r;
+    expect(ind.haySinGuardar()).toBe(false);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('sin reintentar, el error dice "Vuelve a intentar…" como siempre y el clic lo descarta', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(generico()), 'la campaña', { id: 'c1' });
+    expect(p.ultimo()[1]).toBe('No se guardó la campaña. Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).');
+    ind.alClic();
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('lo que reintentar no arregla (un conflicto) no lo ofrece: no dice "Haz clic…" y el clic lo descarta', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    let veces = 0;
+    await ind.seguir(Promise.reject(falla('Alguien más editó esta propuesta.', 'conflicto')), 'la propuesta',
+      { id: 1, reintentar: () => { veces++; } });
+    expect(p.ultimo()).toEqual(['error', 'No se guardó la propuesta: Alguien más editó esta propuesta.']);
+    ind.alClic();
+    expect(veces).toBe(0);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('el clic es para el error que se ve: descarta el más nuevo y, con el siguiente clic, reintenta el de antes', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    let veces = 0;
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar: () => { veces++; } });
+    await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 7 });
+    ind.alClic();
+    expect(veces).toBe(0);
+    expect(p.ultimo()[1]).toMatch(/^No se guardó la propuesta\. Haz clic aquí para reintentar/);
+    ind.alClic();
+    expect(veces).toBe(1);
+  });
+
+  test('mientras dice "Guardando…" el clic no hace nada (no hay error a la vista)', async () => {
+    const ind = crearIndicador(pantalla());
+    let veces = 0;
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar: () => { veces++; } });
+    let listo;
+    const otro = ind.seguir(new Promise(res => { listo = res; }), 'la tarea', { id: 7 });
+    ind.alClic();
+    expect(veces).toBe(0);
+    expect(ind.haySinGuardar()).toBe(true);
+    listo(); await otro;
+  });
+});
+
 // El de la página: montarGuardado engancha el aviso al cierre con lo que no se guardó del indicador y con lo que la
 // vista sabe (la propuesta abierta de Scouting).
 describe('montarGuardado (el aviso de la página)', () => {
@@ -410,6 +492,27 @@ describe('montarGuardado (el aviso de la página)', () => {
     expect(pregunta()).toBe(false);
     vista = true;
     expect(pregunta()).toBe(true);
+  });
+
+  test('el clic en la barra reintenta lo que se puede reintentar; si no, descarta el error', async () => {
+    const clics = [];
+    const barra = { dataset: {}, textContent: '', title: '', addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
+    vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
+    vi.stubGlobal('addEventListener', () => {});
+    montarGuardado({ activo: () => true });
+    const clic = clics.at(-1);
+    let veces = 0;
+    await guardando(Promise.reject(Object.assign(falla('Vuelve a intentar.', 'base'), { generico: true })), 'la propuesta',
+      { id: 1, reintentar: () => { veces++; } });
+    expect(barra.textContent).toBe('No se guardó la propuesta. Haz clic aquí para reintentar.');
+    clic();
+    expect(veces).toBe(1);
+    await guardando(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 7 });
+    clic();
+    expect(veces).toBe(1);
+    expect(barra.textContent).toBe('No se guardó la propuesta. Haz clic aquí para reintentar.');
+    await guardando(Promise.resolve(), 'la propuesta', { id: 1 });
+    expect(barra.dataset.estado).toBe('guardado');
   });
 });
 
