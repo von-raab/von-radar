@@ -265,6 +265,8 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
    etiquetas.
 3. Aprieta **Guardar creador**. Queda en la base del equipo, a tu nombre. Si falta el usuario o los seguidores (los
    dos obligatorios, que llevan un asterisco), lo dice bajo el formulario y te deja en el campo que falta.
+   Los seguidores y la tarifa van con punto de miles (`12.000`, `150.000`), igual en **Editar plantilla**. Si
+   escribes `150,000`, el Radar pregunta (**¿Son miles? Escríbelos con punto: 150.000.**) en vez de guardar 150.
 
 **Corregir uno que ya existe:**
 
