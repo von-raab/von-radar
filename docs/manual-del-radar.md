@@ -463,7 +463,9 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
    - En el celular, la tabla por creador se desliza hacia el costado: el nombre del creador queda fijo y una sombra
      en el borde derecho avisa que hay más columnas.
    - **Excel:** baja un archivo que también abre Google Sheets (**Archivo → Abrir**).
-   - **Google Slides:** baja una presentación que se abre en Google Slides (**Archivo → Abrir**).
+   - **Google Slides:** baja una presentación que se abre en Google Slides (**Archivo → Abrir**). La portada dice
+     "Reporte final · (campaña)"; la tabla por creador va de a 9 por lámina y, en los mejores contenidos, el link
+     es **Ver publicación** (en el Excel va completo).
    - **Compartir reporte → Crear enlace → Copiar:** un enlace de solo lectura para el cliente (capítulo 10).
 4. **← (nombre de la campaña)** vuelve a la campaña.
 
