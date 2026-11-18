@@ -178,13 +178,15 @@ export const salir = async () => {
 
 /**
  * La fila de `miembros` de quien tiene la sesión, o null si no es miembro. La RLS solo le deja ver la
- * suya, así que alguien sin membresía recibe 0 filas.
+ * suya, así que alguien sin membresía recibe 0 filas. Si la base falla, lanza un Error con `status` (0 sin respuesta).
  * @param {string} userId
  * @returns {Promise<{email: string, rol: 'equipo' | 'admin', nombre: string | null} | null>}
  */
 export const miMembresia = async userId => {
-  const { data, error } = await supabase.from('miembros')
+  const { data, error, status } = await supabase.from('miembros')
     .select('email, rol, nombre').eq('user_id', userId).maybeSingle();
-  if (error) throw new Error('No se pudo leer la membresía');
+  // Con el estado HTTP y el mensaje de supabase-js (como cargar.js): el arranque distingue con errorDeAcceso la base
+  // en pausa o caída (5xx, sin respuesta) de un error propio de la base. El mensaje no se muestra nunca.
+  if (error) throw Object.assign(new Error(error.message || 'No se pudo leer la membresía'), { status, code: error.code });
   return data || null;
 };

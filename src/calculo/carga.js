@@ -20,6 +20,41 @@ export const errorDeCarga = ({ porTiempo, enLinea, error }) => {
   return { tipo: 'base', mensaje: 'La base respondió con un error al cargar los datos.' };
 };
 
+/* ---------- Revisar el acceso al entrar (auditoría de fiabilidad, 2026-11-18) ----------
+   La membresía, la seguridad del equipo y el estado del código son lo primero que el arranque le pide a la base: con
+   la base en pausa o caída, el arranque se corta ahí. Antes decía siempre "Revisa tu conexión"; ahora dice lo mismo
+   que la carga (sin red, base que no responde o que tardó), y "No pudimos revisar tu acceso" queda para cuando la base
+   contestó con un error propio (por ejemplo, un permiso). */
+
+/** Cuánto espera el arranque cada paso de revisar el acceso antes de mostrar el error con "Reintentar". */
+export const TOPE_ACCESO_MS = 15_000;
+
+/** La base contestó con un error propio al revisar el acceso. */
+export const MSJ_ACCESO = 'No pudimos revisar tu acceso. Vuelve a intentar y, si sigue, avísale a un admin.';
+
+/**
+ * El tipo y el mensaje de una falla al revisar el acceso: los de errorDeCarga, salvo el error propio de la base.
+ * @param {{porTiempo: boolean, enLinea: boolean, error: any}} falla
+ * @returns {{tipo: 'tiempo' | 'red' | 'sin-respuesta' | 'base', mensaje: string}}
+ */
+export const errorDeAcceso = (falla) => {
+  const r = errorDeCarga(falla);
+  return r.tipo === 'base' ? { tipo: 'base', mensaje: MSJ_ACCESO } : r;
+};
+
+/**
+ * Espera la promesa como mucho `ms`: si no termina antes, rechaza con un Error de nombre 'TopeDeTiempo'. No cancela
+ * nada (lo que siga en vuelo termina solo, o lo corta el tope de datos/cliente.js).
+ * @template T @param {Promise<T>} promesa @param {number} ms
+ * @returns {Promise<T>}
+ */
+export const limitarTiempo = (promesa, ms) => new Promise((resolver, rechazar) => {
+  const reloj = setTimeout(() => rechazar(Object.assign(new Error(`Pasaron ${ms} ms sin respuesta`), { name: 'TopeDeTiempo' })), ms);
+  Promise.resolve(promesa).then(
+    v => { clearTimeout(reloj); resolver(v); },
+    e => { clearTimeout(reloj); rechazar(e); });
+});
+
 /**
  * S81: si el error de una lectura es "esa tabla no existe" (Postgres 42P01; PostgREST PGRST205 cuando no la tiene
  * en su esquema). Una tabla opcional de la carga (`responsables`) se da entonces por vacía.

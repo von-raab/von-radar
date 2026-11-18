@@ -47,6 +47,7 @@ import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
 import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
 import { inicioSesion, vencioSesion, avisoVencida } from './calculo/sesion.js';
 import { crearSalida } from './salida.js';
+import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from './calculo/carga.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).
@@ -123,6 +124,24 @@ const fallaCarga = (texto) => {
   progreso(0, 'No se pudieron cargar los datos', texto);
   el('accReintentar').hidden = false;
   el('accReintentar').focus();
+};
+
+// Auditoría de fiabilidad (2026-11-18): revisar el acceso (la sesión, la membresía, la seguridad y el código) espera
+// cada paso como mucho TOPE_ACCESO_MS y, si falla, dice por qué: sin red, la base que no responde (en pausa o caída),
+// que tardó o, si la base contestó con un error propio, "No pudimos revisar tu acceso". Antes decía siempre "Revisa tu
+// conexión", y con Auth o la base sin contestar la pantalla quedaba en blanco o en "Revisando tu acceso" sin botón.
+const conTopeDeAcceso = promesa => limitarTiempo(promesa, TOPE_ACCESO_MS);
+const fallaAcceso = (e) => fallaCarga(errorDeAcceso({
+  porTiempo: e?.name === 'TopeDeTiempo', enLinea: navigator.onLine !== false, error: e,
+}).mensaje);
+// La sesión guardada (sesionActual le pregunta a Auth si sigue viva), con tope: si Auth no contesta, la pantalla de
+// carga con el error y "Reintentar". {s} con la sesión o null; undefined si falló (ya está el error en pantalla).
+const sesionConTope = async () => {
+  try { return { s: await conTopeDeAcceso(sesionActual()) }; } catch (e) {
+    mostrar('accCarga');
+    fallaAcceso(e);
+    return undefined;
+  }
 };
 
 // Lo de quien entró en la barra y el Radar en pantalla (main.js), con los datos ya en memoria.
@@ -266,9 +285,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   const userId = sesion.user.id;
   const copiaP = conCopia ? leerCopia() : Promise.resolve(null);
   let miembro;
-  try { miembro = await miMembresia(userId); } catch {
-    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
-  }
+  try { miembro = await conTopeDeAcceso(miMembresia(userId)); } catch (e) { return fallaAcceso(e); }
   if (!miembro) {
     borrarCopia();
     el('accSinAccesoQuien').textContent = sesion.user?.email || '';
@@ -277,8 +294,8 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   // S76: la seguridad del equipo y el estado del código, juntos y recién con la membresía confirmada: quien no es
   // miembro no pide nada más que su fila de miembros (S18).
   let seguridad, codigo;
-  try { [seguridad, codigo] = await Promise.all([leerSeguridad(), estadoCodigo()]); } catch {
-    return fallaCarga('No pudimos revisar tu acceso. Revisa tu conexión y vuelve a intentar.');
+  try { [seguridad, codigo] = await conTopeDeAcceso(Promise.all([leerSeguridad(), estadoCodigo()])); } catch (e) {
+    return fallaAcceso(e);
   }
   if (mantener) {
     // S82: manteniendo la sesión no hay cierre por inactividad; sí un máximo de días desde que se entró.
@@ -343,8 +360,13 @@ el('accEntrar').addEventListener('submit', async e => {
 });
 
 el('accReintentar').addEventListener('click', async () => {
-  const s = await sesionActual();
-  if (s) await abrirConSesion(s); else mostrar('accEntrar');
+  // Mientras se revisa la sesión, la pantalla vuelve a "Revisando tu acceso" (sin el botón: un solo intento a la vez).
+  el('accCarga').dataset.estado = 'cargando';
+  el('accReintentar').hidden = true;
+  progreso(0.02, 'Revisando tu acceso', '');
+  const r = await sesionConTope();
+  if (!r) return;
+  if (r.s) await abrirConSesion(r.s); else mostrar('accEntrar');
 });
 
 // "Salir": en la pantalla de acceso y en el menú Más. Se recarga la página para que no quede nada en memoria.
@@ -377,7 +399,9 @@ el('accSalirActivar').addEventListener('click', salirYRecargar);
   // S45: la copia local tampoco (sesión vencida o cerrada en otra pestaña).
   alSalir(salida.alCerrarse);
   // S65: sesionActual le pregunta a Auth si la sesión sigue viva (un admin pudo cambiarle la clave y cerrarla).
-  const s = await sesionActual();
+  const r = await sesionConTope();
+  if (!r) return;
+  const { s } = r;
   if (!s) {
     descartarCopia();   // S45: la sesión venció: la copia no sirve
     mostrar('accEntrar');
