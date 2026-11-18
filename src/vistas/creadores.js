@@ -237,6 +237,9 @@ const ELEGIDOS = new Set();
 // la barra dice a cuál van y el botón los agrega ahí (como "Agregar a campaña…" del lote de S43) y vuelve a la campaña.
 let DESTINO = null;
 let armarMsg = '';
+// S84: al agregar a una campaña, "Ocultar los que ya están en esta campaña" viene marcado (F.ocultarEn de S83); al
+// salir vuelve el filtro que había antes.
+/** @type {typeof F.ocultarEn | undefined} */ let OCULTAR_ANTES;
 const destinoCamp = () => DESTINO ? todasCampanas().find(c => String(c.id) === DESTINO) || null : null;
 const armando = () => ARMANDO && esB();
 const casilla = p => `<button class="celegir" type="button" role="checkbox" data-accion="elegir" data-id="${esc(p.id)}"
@@ -254,6 +257,8 @@ const pintarArmar = () => {
   if (dest) {
     barra.innerHTML = `<span class="n"><b>${n}</b> ${n === 1 ? 'elegido' : 'elegidos'}</span>
       <span class="ayuda">${armarMsg ? esc(armarMsg) : `Para «${esc(dest.nombre || 'la campaña')}». Los que ya están no se repiten.`}</span>
+      <label class="armar-ocultar"><input type="checkbox" class="selcas" data-armar-ocultar${
+        F.ocultarEn?.tipo === 'campana' && String(F.ocultarEn.id) === String(dest.id) ? ' checked' : ''}> Ocultar los que ya están en esta campaña</label>
       <button class="pbtn sec" type="button" data-accion="armarCancelar">Volver a la campaña</button>
       <button class="pbtn" type="button" data-accion="armarCrear" ${n ? '' : 'disabled'}>Agregar${n ? ` ${n}` : ''} a la campaña</button>`;
     return;
@@ -265,7 +270,10 @@ const pintarArmar = () => {
 };
 const armarToggle = () => {
   ARMANDO = !ARMANDO;
-  if (!ARMANDO) { ELEGIDOS.clear(); DESTINO = null; armarMsg = ''; }
+  if (!ARMANDO) {
+    ELEGIDOS.clear(); DESTINO = null; armarMsg = '';
+    if (OCULTAR_ANTES !== undefined) { F.ocultarEn = OCULTAR_ANTES; OCULTAR_ANTES = undefined; }
+  }
   sfx(ARMANDO ? 'mas' : 'menos');
   render();
 };
@@ -298,13 +306,21 @@ const armarCrear = async () => {
 export const armarEnCampana = async id => {
   if (!esB()) return;
   ARMANDO = true; DESTINO = String(id); armarMsg = ''; ELEGIDOS.clear();
+  if (OCULTAR_ANTES === undefined) OCULTAR_ANTES = F.ocultarEn;
+  const dest = destinoCamp();
+  F.ocultarEn = dest ? { tipo: 'campana', id: String(dest.id), nombre: dest.nombre || '' } : F.ocultarEn;
+  PAG = 1;
   const bl = $('bLista');
   if (bl.getAttribute('aria-pressed') === 'true') { bl.setAttribute('aria-pressed', 'false'); bl.textContent = 'Vista lista'; }
   await irA('busca');
   render();
   /** @type {HTMLElement | null} */ ($('armarBarra').querySelector('[data-accion="armarCancelar"]'))?.focus({ preventScroll: true });
 };
-const armarSalir = () => { const id = DESTINO; ARMANDO = false; DESTINO = null; armarMsg = ''; ELEGIDOS.clear(); render(); return id; };
+const armarSalir = () => {
+  const id = DESTINO; ARMANDO = false; DESTINO = null; armarMsg = ''; ELEGIDOS.clear();
+  if (OCULTAR_ANTES !== undefined) { F.ocultarEn = OCULTAR_ANTES; OCULTAR_ANTES = undefined; }
+  render(); return id;
+};
 const armarAgregar = async () => {
   const dest = destinoCamp();
   if (!dest) { armarSalir(); return; }
@@ -740,6 +756,15 @@ export const montarCreadores = () => {
   pintarTags();
   montarGuardados();
   montarLote();
+  // S84: "Ocultar los que ya están en esta campaña" al agregar creadores a una campaña
+  $('armarBarra').addEventListener('change', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !t.hasAttribute('data-armar-ocultar')) return;
+    const dest = destinoCamp();
+    F.ocultarEn = t.checked && dest ? { tipo: 'campana', id: String(dest.id), nombre: dest.nombre || '' } : null;
+    PAG = 1; sfx(t.checked ? 'tick' : 'menos'); render();
+    /** @type {HTMLElement | null} */ ($('armarBarra').querySelector('[data-armar-ocultar]'))?.focus({ preventScroll: true });
+  });
   // Al cambiar A ↔ B main.js vuelve a pintar Creadores solo si está a la vista; si no, se pinta acá, para
   // que al entrar después las plantillas y las etiquetas ya sean las de la versión elegida.
   document.addEventListener('radar:diseno', () => { if ($('vBusca').classList.contains('oculto')) render(); });

@@ -11,6 +11,8 @@
 // deja el adaptador); lo puro está en calculo/seguimiento.js. Desde S87, entre los creadores y las publicaciones,
 // "Piezas comprometidas" (vistas/plan.js). En A esta vista no existe: si se cambia a A estando acá, vuelve a la
 // lista de Campañas.
+// S84: la tabla lleva casillas y la barra de los elegidos (Cambiar estado a…, Asignar a…, Quitar de la campaña, Copiar
+// cuentas), la columna Responsable con su selector por fila y "Solo los míos": todo eso está en campana-lote.js.
 import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erHtml } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -41,6 +43,8 @@ import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
 import { planHTML, montarPlan, releerPlan, cerrarPlan } from './plan.js';
 import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
+import { montarLoteCampana, filasVisibles, soloMiosOn, celdaSel, celdaResp, herramientasHTML, sinMiosHTML, pintarLote,
+  limpiarLote } from './campana-lote.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -136,24 +140,26 @@ const quitarConfHTML = (c, { p, h }) => {
         <button type="button" class="pbtn" data-accion="cv-quitar-si">Quitar de la campaña</button>
         <button type="button" class="pbtn sec" data-accion="cv-quitar-no">Cancelar</button>
       </div>`;
-  return `<tr class="cv-qconf"><td colspan="8">
+  return `<tr class="cv-qconf"><td colspan="10">
     <div class="cv-confirmar" id="cvQuitar" role="alertdialog" aria-labelledby="cvQuitarTxt" data-id="${esc(p.id)}">${cuerpo}</div></td></tr>`;
 };
 
 const filaHTML = ({ p, h }, c) => {
   const e = estadoDe(h);
   const redes = Array.isArray(h.redes_seguir) ? h.redes_seguir : [];
-  return `<tr data-pid="${esc(p.id)}"${e === 'rechazo' ? ' class="rechazo"' : ''}>
+  return `<tr data-pid="${esc(p.id)}" data-sel-id="${esc(p.id)}"${e === 'rechazo' ? ' class="rechazo"' : ''}>
+    ${celdaSel(p)}
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
       <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${erHtml(p.er)} ER` : ''}</span></td>
-    <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
+    <td class="cv-estcel"><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
       GUARDANDO.has(claveFila(CV, p.id)) ? ' disabled' : ''}>
       ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>
+    ${celdaResp(p, h)}
     <td class="cv-pz">${esc(piezasTxt(h))}</td>
-    <td>${redes.length ? `<span class="cv-redes">${redes.map(r => `<span class="cv-red">${logo(r)}${esc(RED[r] || r)}</span>`).join('')}</span>`
+    <td class="cv-rd">${redes.length ? `<span class="cv-redes">${redes.map(r => `<span class="cv-red">${logo(r)}${esc(RED[r] || r)}</span>`).join('')}</span>`
       : '<span class="cv-nada">—</span>'}</td>
-    <td class="r">${h.imp ? nf(h.imp) : '<span class="cv-nada">—</span>'}</td>
-    <td class="r">${h.emv ? clp(h.emv) : '<span class="cv-nada">—</span>'}</td>
+    <td class="r cv-imp">${h.imp ? nf(h.imp) : '<span class="cv-nada">—</span>'}</td>
+    <td class="r cv-emv">${h.emv ? clp(h.emv) : '<span class="cv-nada">—</span>'}</td>
     <td class="cv-form">${formularioCelda(p, h)}</td>
     ${quitarCelda(c, p)}
   </tr>${QUITAR === p.id && c.origen === 'radar' ? quitarConfHTML(c, { p, h }) : ''}`;
@@ -193,6 +199,7 @@ export const pintarCampana = () => {
     return;
   }
   const filas = creadoresDe(c);
+  const vistas = filasVisibles(c);   // S84: con "Solo los míos", los asignados a quien mira
   const est = estadoPropio(c, hoyISO());
   const archivada = estaArchivada(c);
   const nCuentas = cuentasLefty(c).length;
@@ -252,13 +259,15 @@ export const pintarCampana = () => {
       data-resp-id="${esc(c.id)}">${responsablesHTML('campana', c.id)}</div>
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
     <p class="cv-cifras-nota" id="cvCifrasNota"${notaCifras(filas) ? '' : ' hidden'}>${notaCifras(filas)}</p>
-    <section class="cv-bloque" aria-labelledby="cvCreTit">
-      <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${creadoresN(filas)}</span></div>
-      ${filas.length ? `<div class="cv-tabla"><table class="htab cvt">
-        <thead><tr><th>Creador</th><th>Estado</th><th>Piezas</th><th>Redes seguidas</th>
+    <section class="cv-bloque" id="cvCreadores" aria-labelledby="cvCreTit">
+      <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${creadoresN(filas)}</span>
+        ${filas.length ? herramientasHTML(filas) : ''}</div>
+      ${filas.length && !vistas.length && soloMiosOn() ? sinMiosHTML() : filas.length ? `<div class="cv-tabla"><table class="htab cvt">
+        <thead><tr><th class="cv-sel"><span class="cv-sr">Elegir</span></th><th>Creador</th><th>Estado</th><th>Responsable</th>
+          <th>Piezas</th><th>Redes seguidas</th>
           <th class="r">Impresiones</th><th class="r">EMV</th><th>Formulario</th>${
           editable ? '<th><span class="cv-sr">Quitar</span></th>' : ''}</tr></thead>
-        <tbody>${filas.map(f => filaHTML(f, c)).join('')}</tbody></table></div>`
+        <tbody>${vistas.map(f => filaHTML(f, c)).join('')}</tbody></table></div>`
       : `<div class="cv-vacia cv-sin">Esta campaña todavía no tiene creadores invitados.
           <button type="button" class="pbtn chico" data-accion="cv-agregar">Agregar creadores</button></div>`}
     </section>
@@ -269,6 +278,7 @@ export const pintarCampana = () => {
   // S86: las notas y los cambios de la campaña, al final (vistas/historial.js); el botón de la cabecera lleva acá
   montarHistorial($('cvHist'), { tipo: 'campana', id: c.id, titulo: true,
     alContar: t => { const n = $('cvHistN'); if (n) n.textContent = t ? ` (${t})` : ''; } });
+  pintarLote();
 };
 
 /** S47: el id de la campaña a la vista (o null). */
@@ -276,7 +286,7 @@ export const campanaVista = () => CV;
 
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
-  if (CV !== id) cerrarPlan();
+  if (CV !== id) { cerrarPlan(); limpiarLote(); }   // S84: otra campaña, sin elegidos ni "Solo los míos"
   CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
   await irA('campana');
@@ -598,7 +608,14 @@ export const montarCampana = () => {
     repintarCifras,
   });
   montarFormularioCreador();
+  // S84: las casillas, la barra de los elegidos, el responsable de cada fila y "Solo los míos"
+  const enVista = () => esB() && !$('vCampana').classList.contains('oculto');
+  const lote = montarLoteCampana({
+    campana: campanaActual, creadores: creadoresDe, visible: enVista,
+    repintar: () => { if (enVista()) pintarCampana(); },
+  }, { contenedor: $('cvCuerpo'), barra: $('cvLoteBarra') });
   acciones({
+    'cv-ver-todos': () => { sfx('click'); lote.verTodos(); },
     'cv-form': el => {
       const c = campanaActual(); const f = c && creadoresDe(c).find(x => x.p.id === el.dataset.id);
       if (f) void abrirFormularioCreador(c, f.p);

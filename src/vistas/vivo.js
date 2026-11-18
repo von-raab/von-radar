@@ -25,7 +25,7 @@ import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, 
 import { armarCopia } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
   autorDe, campanaDe, traeAlgoNuevo, mismasFilas, personasDeCambios, TABLAS_VIVO } from '../calculo/vivo.js';
-import { efectoAsignacion, textoAsignacion, recursoDe } from '../calculo/responsables.js';
+import { efectoAsignacion, textoAsignacion, recursoDe, creadorAsignado, textoCreadoresAsignados } from '../calculo/responsables.js';
 import { scActual, scPropuestas, scAbrirPropuesta, scGuardarYa } from './scouting.js';
 import { campanaVista } from './campana.js';
 import { cargarPasos, pasosLeidos } from './alertas.js';
@@ -48,6 +48,10 @@ let hayPisada = false;
 let equipo = [];
 // Los últimos avisos, uno por cambio (sin resumir): los miran los E2E, que corren junto a otros que también cambian cosas.
 const HISTORIAL = [];
+// S84: los creadores que otra persona me dejó a cargo en este lote de cambios, por campaña: un solo aviso por campaña
+// ("Te asignaron 3 creadores en «X»") en vez del genérico "Ana cambió los creadores de «X»".
+/** @type {Map<string, number>} */
+const ASIGNADOS = new Map();
 
 /* ---------- el aviso ----------
    Los avisos breves de S44 (ui/avisos.js), con la clave 'vivo': uno a la vez (el nuevo reemplaza al anterior).
@@ -163,6 +167,18 @@ const procesarLote = async () => {
   const textos = cambios.map(x => x.texto).filter(Boolean);
   if (pisadas.length) { hayPisada = true; mostrarAviso(pisadas.some(x => x.texto) ? TXT_PISADA : TXT_PISADA_PROPIA, true); }
   else if (!hayPisada && textos.length) mostrarAviso(resumirAvisos(textos), false);
+  avisarAsignados();
+};
+/** S84: "Te asignaron 3 creadores en «X»", uno por campaña (S92 lo suma a la bandeja). */
+const avisarAsignados = () => {
+  const lista = [...ASIGNADOS];
+  ASIGNADOS.clear();
+  lista.forEach(([cid, n]) => {
+    const texto = textoCreadoresAsignados(n, nombres.campana(cid));
+    HISTORIAL.push(texto);
+    if (HISTORIAL.length > 50) HISTORIAL.shift();
+    avisar(texto, { clave: `asignados:${cid}`, duracion: AVISO_MS });
+  });
 };
 
 /* ---------- releer (bug #17) ----------
@@ -238,10 +254,15 @@ const alCambio = cambio => {
   // Bug #8: lo propio que trae algo que memoria no tiene viene de otra pestaña u otro aparato (el eco de un guardado
   // de esta pestaña ya está en memoria con su versión): se rearma igual que lo ajeno, pero sin aviso.
   const deOtraPestana = !ajeno && traeAlgoNuevo(cambio, filas[cambio.tabla], columnas);
-  const texto = ajeno ? textoAviso(cambio, quien(cambio), nombres) : '';
+  // S84: si otra persona me dejó a cargo de un creador, el aviso es ese (se juntan por campaña al procesar el lote)
+  const antes = cambio.tabla === 'campana_creadores' ? (filas.campana_creadores || []).find(f =>
+    f.campana_id === cambio.nueva?.campana_id && f.persona_id === cambio.nueva?.persona_id) : null;
+  const meAsignaron = creadorAsignado(cambio, YO.id, antes);
+  if (meAsignaron) ASIGNADOS.set(String(cambio.nueva.campana_id), (ASIGNADOS.get(String(cambio.nueva.campana_id)) || 0) + 1);
+  const texto = ajeno && !meAsignaron ? textoAviso(cambio, quien(cambio), nombres) : '';
   filas[cambio.tabla] = aplicarCambio(filas[cambio.tabla], cambio, columnas);
   anotarCambio(cambio, columnas);   // bug #17: si corre una carga completa (pudo leer la tabla antes), que no lo pise
-  if (ajeno || deOtraPestana) encolar(cambio, texto);
+  if (ajeno || deOtraPestana || meAsignaron) encolar(cambio, texto);
   else guardarCopiaPronto();
 };
 const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => {

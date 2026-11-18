@@ -635,7 +635,8 @@
    (--b-lote-alto) lo pone vistas/lote.js en el elemento raíz cada vez que la pinta; acá, el de una fila */
 :root[data-diseno="b"]{--b-lote-alto:80px}
 :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos,
-:root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos{
+:root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos,
+:root[data-diseno="b"]:has(#vCampana:not(.oculto) #cvLoteBarra.on:not([hidden])) .avisos{
   bottom:calc(var(--b-lote-alto) + 28px)}  /* S83: el alto de la barra lo mide vistas/lote.js */
 /* S45: con "Datos de hace X min · actualizando…" abajo al centro, el aviso sube sobre él */
 :root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:64px}
@@ -743,7 +744,8 @@
   :root[data-diseno="b"] .avisos{bottom:calc(var(--b-barra) + 12px)}
   :root[data-diseno="b"]:has(.copia-aviso:not([hidden])) .avisos{bottom:calc(var(--b-barra) + 60px)}
   :root[data-diseno="b"]:has(#vBusca:not(.oculto) #loteBarra.on:not([hidden])) .avisos,
-  :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos{
+  :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])) .avisos,
+:root[data-diseno="b"]:has(#vCampana:not(.oculto) #cvLoteBarra.on:not([hidden])) .avisos{
     bottom:calc(var(--b-barra) + var(--b-lote-alto) + 24px)}
   :root[data-diseno="b"] .copia-aviso:not([hidden]){bottom:calc(var(--b-barra) + 12px)}
   :root[data-diseno="b"] .cmpdock{bottom:calc(var(--b-barra) + 12px)}

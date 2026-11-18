@@ -650,6 +650,10 @@
   margin-right:4px;font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #vBusca .armarbar .ayuda{color:var(--b-muted);font-size:13px;margin-right:auto}
 :root[data-diseno="b"] #vBusca .armarbar .pbtn{min-height:36px}
+/* S84: al agregar a una campaña, "Ocultar los que ya están en esta campaña" (marcado al entrar) */
+:root[data-diseno="b"] #vBusca .armarbar .armar-ocultar{display:inline-flex;align-items:center;gap:8px;min-height:36px;
+  font-size:13px;color:var(--b-text);cursor:pointer}
+@media (pointer:coarse){ :root[data-diseno="b"] #vBusca .armarbar .armar-ocultar{min-height:44px} }
 @media (max-width:700px){
   :root[data-diseno="b"] #vBusca .armarbar .ayuda{flex-basis:100%;margin-right:0}
 }
@@ -818,43 +822,45 @@
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst tbody tr.elegida:hover{background:var(--b-am-50)}
 
 /* la barra de los elegidos flota sobre la lista, abajo (S83: también en Scouting) */
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar[hidden]{display:none!important}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar.on{display:block!important;position:sticky;bottom:16px;z-index:6;margin:20px 0 0;
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar[hidden]{display:none!important}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar.on{display:block!important;position:sticky;bottom:16px;z-index:6;margin:20px 0 0;
   padding:12px 16px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
   box-shadow:var(--b-flota);animation:loteSube .18s ease-out}  /* taste-skill-ignore: flota sobre la lista */
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotefila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .n{margin-right:auto;font-size:14px;color:var(--b-text)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .n b{font-family:var(--b-titular);font-weight:600;font-size:22px;line-height:1;
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotefila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .n{margin-right:auto;font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .n b{font-family:var(--b-titular);font-weight:600;font-size:22px;line-height:1;
   margin-right:2px;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .pbtn{min-height:34px}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .pbtn[aria-expanded="true"]{background:var(--b-am-100);border-color:var(--b-am-200);
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .pbtn{min-height:34px}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .pbtn[aria-expanded="true"]{background:var(--b-am-100);border-color:var(--b-am-200);
   color:var(--b-am-tinta);font-weight:600}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .lotequitar{border-color:transparent;color:var(--b-muted)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .lotequitar:hover{border-color:var(--b-control);color:var(--b-text)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotepanel{margin-top:12px;padding-top:12px;border-top:1px solid var(--b-rule)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotepanel[hidden]{display:none!important}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotetit{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotecampo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotecombo{flex:1 1 280px;min-width:0}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotecombo .cbx-in{height:34px}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotequitar{border-color:transparent;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotequitar:hover{border-color:var(--b-control);color:var(--b-text)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotepanel{margin-top:12px;padding-top:12px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotepanel[hidden]{display:none!important}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotetit{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecampo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecombo{flex:1 1 280px;min-width:0}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecombo .cbx-in{height:34px}
+/* S84: un panel de pocas opciones (Cambiar estado a…) es una fila de botones: un clic y listo */
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteops{display:flex;flex-wrap:wrap;gap:8px}
 /* pegada abajo de la pantalla: la lista se abre hacia arriba */
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotecombo .cbx-lista{top:auto;bottom:calc(100% + 4px)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotemsg{margin:0;font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotemsg:not(:empty){margin-top:8px}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotemsg[data-tipo="ok"]{color:var(--b-pos)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotemsg[data-tipo="error"]{color:var(--b-neg)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecombo .cbx-lista{top:auto;bottom:calc(100% + 4px)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotemsg{margin:0;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotemsg:not(:empty){margin-top:8px}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotemsg[data-tipo="ok"]{color:var(--b-pos)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotemsg[data-tipo="error"]{color:var(--b-neg)}
 @keyframes loteSube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 @media (max-width:700px){
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .n{flex-basis:100%}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .pbtn{min-height:40px;flex:1 1 calc(50% - 4px);padding:0 8px;font-size:13px;white-space:nowrap}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .n{flex-basis:100%}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .pbtn{min-height:40px;flex:1 1 calc(50% - 4px);padding:0 8px;font-size:13px;white-space:nowrap}
   /* sobre la barra de secciones del celular (S72), que va fija abajo */
-  :root[data-diseno="b"] :is(#vBusca,#vScout) :is(.armarbar.on,.lotebar.on){bottom:calc(var(--b-barra,0px) + 12px)}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotecombo .cbx-in{height:44px;font-size:16px}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) :is(.armarbar.on,.lotebar.on){bottom:calc(var(--b-barra,0px) + 12px)}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecombo .cbx-in{height:44px;font-size:16px}
   :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input{width:22px;height:22px}
 }
 @media (prefers-reduced-motion:reduce){
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar{animation:none}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar{animation:none}
   :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input{transition:none}
 }
 
@@ -879,18 +885,18 @@
 @media (hover:none){ :root[data-diseno="b"] #grid .item > .carta-sel{opacity:1} }
 :root[data-diseno="b"] #grid .item.elegida:has(> .carta){background:var(--b-am-50);border-color:var(--b-am-200)}
 
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar p.n{margin:0 auto 0 0}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotefuera{display:block;font-size:12.5px;color:var(--b-muted)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotefuera:empty{display:none}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .loteacc{display:flex;flex-wrap:wrap;gap:8px}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .lotetodo{border-style:dashed}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .lotemas{display:none}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar [hidden]{display:none!important}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .lotetope{margin:8px 0 0;font-size:13px;color:var(--b-warn-ink)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .loteelegida{margin:8px 0 0;font-size:13px;color:var(--b-text)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .loteocultar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar p.n{margin:0 auto 0 0}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotefuera{display:block;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotefuera:empty{display:none}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteacc{display:flex;flex-wrap:wrap;gap:8px}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotetodo{border-style:dashed}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotemas{display:none}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar [hidden]{display:none!important}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotetope{margin:8px 0 0;font-size:13px;color:var(--b-warn-ink)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteelegida{margin:8px 0 0;font-size:13px;color:var(--b-text)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteocultar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;
   color:var(--b-text);cursor:pointer}
-:root[data-diseno="b"] :is(#vBusca,#vScout) .loteocultar input{width:18px;height:18px;margin:0;accent-color:var(--b-am)}
+:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteocultar input{width:18px;height:18px;margin:0;accent-color:var(--b-am)}
 :root[data-diseno="b"] #vBusca .focultar[hidden]{display:none!important}
 :root[data-diseno="b"] #vBusca .focultar{display:flex;margin:10px 0 0}
 :root[data-diseno="b"] #vBusca .focultar .tag{display:inline-flex;align-items:center;gap:8px;background:var(--b-am-100);
@@ -898,12 +904,12 @@
 :root[data-diseno="b"] #vBusca .focultar .x{font-size:11px;opacity:.8}
 @media (max-width:700px){
   /* en el celular: la primera acción a la vista y el resto en "Más acciones" */
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .lotemas{display:inline-flex}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar:not(.mas) .loteacc > button:not(:first-child){display:none}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .loteacc{flex:1 1 100%;order:1}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar.mas .loteacc{order:3}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar .loteacc .pbtn{flex:1 1 calc(50% - 4px)}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) .lotebar :is(.lotemas,.lotequitar,.lotetodo){order:2}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotemas{display:inline-flex}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar:not(.mas) .loteacc > button:not(:first-child){display:none}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteacc{flex:1 1 100%;order:1}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar.mas .loteacc{order:3}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .loteacc .pbtn{flex:1 1 calc(50% - 4px)}
+  :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar :is(.lotemas,.lotequitar,.lotetodo){order:2}
   :root[data-diseno="b"] input.selcas{width:22px;height:22px}
 }
 @media (prefers-reduced-motion:reduce){

@@ -8,6 +8,10 @@
 // entrada: agregar a una campaña se deshace quitando solo las filas que creó; etiquetar, con la RPC al revés solo para
 // los que cambiaron. La propuesta (leer, sumar y la versión) la pone Creadores, que conoce Scouting. Lo puro está en
 // calculo/lote.js y calculo/seleccion.js; la selección, en ui/seleccion.js.
+//
+// S84: la vista de una campaña monta la suya con paneles propios (`paneles`: Cambiar estado a…, Asignar a…, cada uno
+// con su lista, su botón y su `hacer(valor, ids)`), acciones propias que se esconden según la campaña (`oculta`) y un
+// resultado que puede traer un botón en su aviso (`boton`: "Cambiar a «No aceptó»" tras quitar en lote).
 import { esc, nf } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { acciones } from '../ui/acciones.js';
@@ -28,9 +32,15 @@ import { PID, todasCampanas } from '../estado.js';
 import { persDe, persTodas, persFijar } from './alta-editor.js';
 
 /**
- * @typedef {{ok: true, n: number, texto: string, accion: string, que?: string, deshacer?: () => unknown}
- *   | {ok: false, texto: string}} Resultado lo que devuelve cada acción. `accion` va a la actividad (`lote`).
+ * @typedef {{ok: true, n: number, texto: string, accion: string, que?: string, deshacer?: () => unknown,
+ *   boton?: {texto: string, hacer: () => unknown}}
+ *   | {ok: false, texto: string}} Resultado lo que devuelve cada acción. `accion` va a la actividad (`lote`); `boton`,
+ *   S84: una acción que ofrece el aviso del resultado (también sin "Deshacer").
  * @typedef {{v: string, l: string}} Opcion
+ * @typedef {{texto: string, titulo: string, opciones: () => Opcion[], placeholder?: string, nada?: string,
+ *   boton?: (n: number, ocupado: boolean) => string, vacio?: string, botones?: boolean,
+ *   hacer: (valor: string, ids: string[]) => Promise<Resultado>}} Panel con `botones`, pocas opciones: un botón por
+ *   cada una, que hace la acción con un clic (Cambiar estado a…); sin él, una lista que se busca y un botón al lado.
  * @typedef {{tipo: 'propuesta' | 'campana', id: string, nombre: string}} Destino
  * @typedef {object} OpcionesBarra
  * @property {string} pre el prefijo de los ids de la barra (`${pre}Panel`, `${pre}Destino`) y su nombre en data-barra
@@ -41,7 +51,9 @@ import { persDe, persTodas, persFijar } from './alta-editor.js';
  * @property {(() => readonly string[]) | null} [pagina] los de la página, para ofrecer "Elegir los N del filtro"
  * @property {('propuesta' | 'campana' | 'etiqueta' | 'excel' | string)[]} acciones en orden; las propias, por su
  *   nombre en `propias`
- * @property {Record<string, {texto: string, hacer: (ids: string[]) => Promise<Resultado>}>} [propias]
+ * @property {Record<string, {texto: string, hacer: (ids: string[]) => Promise<Resultado>, oculta?: () => boolean}>} [propias]
+ *   `oculta` (S84): si esa acción no va ahora (Quitar de la campaña, en una del export)
+ * @property {Record<string, Panel>} [paneles] S84: acciones con una lista para elegir (Cambiar estado a…, Asignar a…)
  * @property {{opciones: () => Opcion[], agregar: (id: string, ids: string[]) => Promise<Resultado>,
  *   destinoDe?: (id: string) => Destino | null}} [propuesta]
  * @property {((d: Destino | null) => void) | null} [alOcultar] "Ocultar los que ya están en «X»" (Creadores)
@@ -158,14 +170,18 @@ export const exportarLote = async gente => {
 /** @param {HTMLElement} barra @param {OpcionesBarra} o */
 const crearBarra = (barra, o) => {
   const pre = o.pre;
-  /** @type {null | 'campana' | 'propuesta' | 'etiqueta'} */ let panel = null;
+  /** @type {null | string} 'campana', 'propuesta', 'etiqueta' o uno de `o.paneles` */ let panel = null;
   /** @type {ReturnType<typeof combobox> | null} */ let combo = null;
   let ocupado = false, etiqueta = '', masAbierto = false;
   const q = s => /** @type {HTMLElement} */ (barra.querySelector(s));
-  const msg = (texto, tipo = '') => { const m = q('.lotemsg'); if (m) { m.textContent = texto; m.dataset.tipo = tipo; } };
+  // S84: el mensaje puede sumar una línea a la barra: se vuelve a medir, para que los avisos no queden encima
+  const msg = (texto, tipo = '') => { const m = q('.lotemsg'); if (m) { m.textContent = texto; m.dataset.tipo = tipo; medir(); } };
   const ids = () => [...o.sel.sel()];
   const gente = () => ids().map(id => PID.get(id)).filter(Boolean);
+  const propioPanel = () => (panel && o.paneles?.[panel]) || null;
   const botonAccion = a => {
+    if (o.paneles?.[a]) return `<button class="pbtn sec" type="button" data-accion="lote-panel" data-barra="${pre}" data-panel="${esc(a)}"
+        aria-expanded="false" aria-controls="${pre}Panel">${esc(o.paneles[a].texto)}</button>`;
     if (a === 'propuesta' || a === 'campana' || a === 'etiqueta')
       return `<button class="pbtn sec" type="button" data-accion="lote-panel" data-barra="${pre}" data-panel="${a}"
         aria-expanded="false" aria-controls="${pre}Panel">${TEXTOS_LOTE[a]}</button>`;
@@ -251,12 +267,17 @@ const crearBarra = (barra, o) => {
     });
     barra.querySelectorAll('[data-panel]').forEach(b =>
       b.setAttribute('aria-expanded', String(panel === /** @type {HTMLElement} */ (b).dataset.panel)));
+    // S84: las propias que no van ahora (Quitar de la campaña en una del export)
+    barra.querySelectorAll('[data-propia]').forEach(b => {
+      /** @type {HTMLElement} */ (b).hidden = !!o.propias?.[/** @type {HTMLElement} */ (b).dataset.propia || '']?.oculta?.(); });
     if (!panel) return;
     const n = est.n;
     const agregar = /** @type {HTMLButtonElement} */ (q('[data-accion="lote-agregar"]'));
-    agregar.hidden = panel === 'etiqueta';
+    agregar.hidden = panel === 'etiqueta' || !!propioPanel()?.botones;
+    barra.querySelectorAll('[data-accion="lote-opcion"]').forEach(b => { /** @type {HTMLButtonElement} */ (b).disabled = ocupado || tope; });
     agregar.disabled = ocupado || tope || !combo?.valor();
-    agregar.textContent = ocupado ? 'Agregando…' : `Agregar ${n === 1 ? '1 creador' : `los ${nf(n)}`}`;
+    const pp = propioPanel();
+    agregar.textContent = pp?.boton ? pp.boton(n, ocupado) : ocupado ? 'Agregando…' : `Agregar ${n === 1 ? '1 creador' : `los ${nf(n)}`}`;
     barra.querySelectorAll('[data-accion="lote-etiquetar"]').forEach(b => {
       const el = /** @type {HTMLButtonElement} */ (b), poner = el.dataset.poner === '1';
       el.hidden = panel !== 'etiqueta';
@@ -281,7 +302,25 @@ const crearBarra = (barra, o) => {
     const p = /** @type {HTMLElement} */ ($(`${pre}Panel`));
     p.hidden = false;
     const tit = q('.lotetit');
-    if (que === 'etiqueta') {
+    const pp = o.paneles?.[que];
+    if (pp?.botones) {
+      tit.textContent = pp.titulo;
+      combo = null;
+      const caja = /** @type {HTMLElement} */ ($(`${pre}Combo`));
+      caja.innerHTML = `<div class="loteops" role="group" aria-label="${esc(pp.titulo)}">${pp.opciones().map(x =>
+        `<button class="pbtn sec" type="button" data-accion="lote-opcion" data-barra="${pre}" data-v="${esc(x.v)}">${esc(x.l)}</button>`).join('')}</div>`;
+      sfx('click');
+      pintar();
+      /** @type {HTMLElement | null} */ (caja.querySelector('button'))?.focus();
+      return;
+    }
+    if (pp) {
+      tit.textContent = pp.titulo;
+      const opciones = pp.opciones();
+      combo = combobox(/** @type {HTMLElement} */ ($(`${pre}Combo`)), { id: `${pre}Destino`, opciones, valor: '',
+        placeholder: pp.placeholder, nada: pp.nada, alElegir: () => { sfx('tick'); pintar(); } });
+      if (!opciones.length && pp.vacio) msg(pp.vacio);
+    } else if (que === 'etiqueta') {
       tit.textContent = 'Etiqueta de personalidad';
       combo = combobox(/** @type {HTMLElement} */ ($(`${pre}Combo`)), { id: `${pre}Destino`, libre: true,
         opciones: persTodas().map(v => ({ v, l: v })),
@@ -320,19 +359,23 @@ const crearBarra = (barra, o) => {
     registrar('lote', { accion: r.accion, n: r.n });
     if (r.n && r.deshacer) {
       const deshacer = r.deshacer;
-      avisar(r.texto, { que: r.que || r.texto, deshacer: async () => { const x = await deshacer(); o.alTerminar?.(); pintar(); return x; } });
-    }
+      avisar(r.texto, { que: r.que || r.texto, accion: r.boton || null, ...(r.boton ? { duracion: 12000 } : {}),
+        deshacer: async () => { const x = await deshacer(); o.alTerminar?.(); pintar(); return x; } });
+    } else if (r.boton) avisar(r.texto, { accion: r.boton, fijo: true });   // S84: sin nada que deshacer, el aviso espera el botón
     o.alTerminar?.();
     pintar();
     msg(r.texto, 'ok');
   };
   const agregar = () => {
     const v = combo?.valor(); if (!v) return;
+    const pp = propioPanel();
+    if (pp) return correr(() => pp.hacer(v, ids()));
     if (panel === 'campana') return correr(() => loteACampana(v, gente()));
     if (panel === 'propuesta' && o.propuesta) return correr(() => /** @type {any} */ (o.propuesta).agregar(v, ids()));
   };
   const b = {
     o, pintar, abrirPanel, cerrarPanel, agregar,
+    opcion: (/** @type {string} */ v) => { const pp = propioPanel(); if (pp && v) return correr(() => pp.hacer(v, ids())); },
     etiquetar: (/** @type {boolean} */ poner) => { if (etiqueta) return correr(() => etiquetarLote(ids(), etiqueta, poner)); },
     excel: () => correr(() => exportarLote(gente()), { cerrar: false }),
     propia: nombre => { const p = o.propias?.[nombre]; if (p) return correr(() => p.hacer(ids()), { cerrar: false }); },
@@ -358,6 +401,7 @@ export const montarBarraLote = (barra, o) => {
       'lote-panel': el => barraDe(el)?.abrirPanel(/** @type {any} */ (el.dataset.panel)),
       'lote-cerrar': el => { sfx('menos'); barraDe(el)?.cerrarPanel(); },
       'lote-agregar': el => barraDe(el)?.agregar(),
+      'lote-opcion': el => barraDe(el)?.opcion(el.dataset.v || ''),
       'lote-etiquetar': el => barraDe(el)?.etiquetar(el.dataset.poner === '1'),
       'lote-excel': el => barraDe(el)?.excel(),
       'lote-propia': el => barraDe(el)?.propia(el.dataset.propia || ''),

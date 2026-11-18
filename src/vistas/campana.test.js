@@ -42,6 +42,10 @@ vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: asyn
 vi.mock('./creadores.js', () => ({ armarEnCampana: async () => {} }));
 vi.mock('./responsables.js', () => ({ responsablesHTML: () => '' }));
 vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPlan: async () => {}, cerrarPlan: () => {} }));
+// S84: el lote de la campaña tiene su propio módulo (con la barra de S83, que trae la ficha): acá no se prueba
+vi.mock('./campana-lote.js', () => ({ montarLoteCampana: () => ({ verTodos() {} }), filasVisibles: () => [],
+  soloMiosOn: () => false, celdaSel: () => '', celdaResp: () => '', herramientasHTML: () => '', sinMiosHTML: () => '',
+  pintarLote: () => {}, limpiarLote: () => {} }));
 
 let V;
 beforeAll(async () => {

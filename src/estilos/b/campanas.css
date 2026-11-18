@@ -670,7 +670,7 @@
 :root[data-diseno="b"] #vCampana .cv-tabla{overflow-x:auto;background:var(--b-surface);border:1px solid var(--b-border);
   border-radius:var(--b-r-card)}
 :root[data-diseno="b"] #vCampana .cvt{width:100%;min-width:720px}
-:root[data-diseno="b"] #vCampana .cvt th:first-child{width:30%}
+:root[data-diseno="b"] #vCampana .cvt th:nth-child(2){width:26%}
 :root[data-diseno="b"] #vCampana .cvt :is(th,td):first-child{padding-left:16px}
 :root[data-diseno="b"] #vCampana .cvt :is(th,td):last-child{padding-right:16px}
 :root[data-diseno="b"] #vCampana .cvt td{vertical-align:middle;padding-top:8px;padding-bottom:8px}
@@ -699,7 +699,7 @@
 /* 2026-11-17: quien no aceptó queda en la tabla como historial, en gris; "Quitar" es un botón de texto al final de la
    fila (solo en las campañas armadas en el Radar) y su confirmación va en una fila debajo, con los botones de siempre */
 :root[data-diseno="b"] #vCampana .cvt tr.rechazo .abrir,
-:root[data-diseno="b"] #vCampana .cvt tr.rechazo td:nth-child(n+3){color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cvt tr.rechazo td:is(.cv-pz,.cv-rd,.cv-imp,.cv-emv,.cv-form){color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .cv-cifra .cv-rech{font-size:12.5px;line-height:1.4;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .cvt td.cv-quitar{width:1%;white-space:nowrap;text-align:right}
 :root[data-diseno="b"] #vCampana .cv-qbtn{min-height:30px;padding:0 8px;border:0;border-radius:var(--b-r-control);background:transparent;
@@ -742,10 +742,16 @@
     border-bottom:1px solid var(--b-rule)}
   :root[data-diseno="b"] #vCampana .cvt tr:last-child{border-bottom:0}
   :root[data-diseno="b"] #vCampana .cvt td{display:block;padding:0!important;border:0;text-align:left}
-  :root[data-diseno="b"] #vCampana .cvt td:nth-child(2){justify-self:end}
-  :root[data-diseno="b"] #vCampana .cvt td:nth-child(n+3){font-size:12.5px;color:var(--b-muted)}
-  :root[data-diseno="b"] #vCampana .cvt td:nth-child(5)::before{content:"Impresiones "}
-  :root[data-diseno="b"] #vCampana .cvt td:nth-child(6)::before{content:"EMV "}
+  :root[data-diseno="b"] #vCampana .cvt td.cv-estcel{justify-self:end}
+  :root[data-diseno="b"] #vCampana .cvt td:not(.cv-sel,.nombre,.cv-estcel,.cv-respcel){font-size:12.5px;color:var(--b-muted)}
+  :root[data-diseno="b"] #vCampana .cvt td.cv-imp::before{content:"Impresiones "}
+  :root[data-diseno="b"] #vCampana .cvt td.cv-emv::before{content:"EMV "}
+  /* S84: la casilla, a la izquierda de la tarjeta, a lo alto de la primera fila */
+  :root[data-diseno="b"] #vCampana .cvt tr[data-sel-id]{position:relative;padding-left:66px}
+  :root[data-diseno="b"] #vCampana .cvt td.cv-sel{position:absolute;left:8px;top:12px}
+  /* y el responsable debajo, en la misma columna: la tarjeta sigue con sus pares de siempre */
+  :root[data-diseno="b"] #vCampana .cvt td.cv-respcel{position:absolute;left:8px;top:68px;width:auto}
+  :root[data-diseno="b"] #vCampana .cv-herr{flex-basis:100%;margin-left:0}
   :root[data-diseno="b"] #vCampana .cvt td.cv-quitar{width:auto;justify-self:end}
   :root[data-diseno="b"] #vCampana .cvt tr.cv-qconf{display:block;padding:0 16px 12px}
   :root[data-diseno="b"] #vCampana .cvt tr.cv-qconf td{padding:0!important}
@@ -985,4 +991,39 @@
 :root[data-diseno="b"] #vCampana .cv-pz-x:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vCampana .cv-pz-in{transition:border-color .12s ease,background-color .12s ease}
+}
+
+/* ============================================================================================
+   S84 · El lote en la campaña: la casilla de cada fila (la de S83), "Elegir todos" y "Solo los míos" sobre la tabla y
+   la columna Responsable: las iniciales en un círculo con el selector de verdad encima (transparente), así se elige
+   con el mouse, el teclado o el lector de pantalla y se ve solo lo corto. La barra de los elegidos es la de S83
+   (creadores.css, también para #vCampana).
+   ============================================================================================ */
+:root[data-diseno="b"] #vCampana .cv-bcab{flex-wrap:wrap}
+:root[data-diseno="b"] #vCampana .cv-herr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-left:auto}
+:root[data-diseno="b"] #vCampana .cv-herrop{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:13px;
+  color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] #vCampana .cv-herrn{min-width:20px;padding:0 6px;border-radius:999px;background:var(--b-active);
+  font-size:12px;line-height:20px;text-align:center;color:var(--b-muted);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCampana .cvt :is(th,td).cv-sel{width:1%;padding-right:4px}
+:root[data-diseno="b"] #vCampana .cv-selbox{display:inline-flex;align-items:center;justify-content:center;min-width:24px;
+  min-height:24px;cursor:pointer}
+:root[data-diseno="b"] #vCampana .cvt tbody tr.elegida{background:var(--b-am-50)}
+:root[data-diseno="b"] #vCampana .cvt td.cv-respcel{width:1%}
+:root[data-diseno="b"] #vCampana .cv-respsel{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  flex:none;box-sizing:border-box;width:32px;min-width:32px;height:32px;padding:0;border:1px solid var(--b-control-borde);border-radius:50%;
+  background:var(--b-active);color:var(--b-text);font:600 12px/1 var(--b-letra);letter-spacing:.02em;cursor:pointer}
+:root[data-diseno="b"] #vCampana .cv-respsel.nadie{border-style:dashed;background:transparent;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-respsel:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-respsel:focus-within{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] #vCampana .cv-respsel select{position:absolute;inset:-1px;margin:0;padding:0;border:0;border-radius:50%;
+  opacity:0;cursor:pointer;font-size:16px}
+:root[data-diseno="b"] #vCampana .cv-respsel select:disabled{cursor:progress}
+:root[data-diseno="b"] #vCampana .cv-sinmios .lnk{margin-left:4px}
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vCampana :is(.cv-herrop,.cv-selbox){min-height:44px}
+  :root[data-diseno="b"] #vCampana .cv-selbox{min-width:44px}
+  :root[data-diseno="b"] #vCampana .cv-respsel{width:44px;min-width:44px;height:44px}
+  /* la barra de los elegidos, en la vista de la campaña, también a 44 px al tacto */
+  :root[data-diseno="b"] #vCampana .lotebar .pbtn{min-height:44px}
 }
