@@ -124,9 +124,12 @@ const conTopeYKeepalive = (entrada, opciones = {}) => {
   if (externa?.aborted) control.abort();
   else externa?.addEventListener('abort', cortar, { once: true });
   const reloj = setTimeout(cortar, ms);
+  // La señal de quien llama sigue enganchada después de las cabeceras: fetch se resuelve con ellas y el cuerpo se lee
+  // después con la señal propia. Si se soltara acá, la carga de 15 s de cargar.js no cortaría un cuerpo que quedó a
+  // medias (revisión integral de mejoras). El listener es `once` y se va con la señal.
   return Promise.resolve()
     .then(() => fetch(entrada, { ...opciones, signal: control.signal }))
-    .finally(() => { clearTimeout(reloj); externa?.removeEventListener('abort', cortar); });
+    .finally(() => { clearTimeout(reloj); });
 };
 
 /**

@@ -234,6 +234,22 @@ describe('el tope de tiempo de cada pedido', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  // Revisión integral de mejoras: fetch se resuelve con las cabeceras y el cuerpo se lee después. La carga de cargar.js
+  // corta a los 15 s abortando su señal; antes de los topes esa señal iba directo a fetch y cortaba también un cuerpo
+  // que se quedó a medias. Tiene que seguir cortándolo: la señal propia se aborta aunque las cabeceras ya llegaron.
+  test('abortar la señal del pedido después de las cabeceras corta también la lectura del cuerpo', async () => {
+    const f = await fetchDelCliente();
+    /** @type {AbortSignal | undefined} */
+    let propia;
+    vi.stubGlobal('fetch', vi.fn(async (_url, op) => { propia = op.signal; return new Response('[]', { status: 200 }); }));
+    const externa = new AbortController();
+    await f(`${URL_BASE}/rest/v1/personas?select=id`, { method: 'GET', signal: externa.signal });
+    expect(propia?.aborted).toBe(false);
+    externa.abort();
+    expect(propia?.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   test('con una señal ya abortada, el pedido sale abortado', async () => {
     const f = await fetchDelCliente();
     vi.stubGlobal('fetch', colgado);
