@@ -329,6 +329,10 @@
 /* ---------- avisos ---------- */
 :root[data-diseno="b"] .aviso{background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);color:var(--b-warn-ink);
   border-radius:var(--b-r-card);font-size:13.5px;line-height:1.5}
+/* mejoras (er-imposible-a-revisar): un engagement de 100 % o más no es una cifra: "a revisar" (ui/formato.js, erHtml),
+   en el tono de aviso y con el subrayado punteado de lo que tiene un porqué al pasar el mouse (el title) */
+:root[data-diseno="b"] .er-revisar{font-family:var(--b-letra);font-size:.8em;font-weight:600;color:var(--b-warn-ink);
+  text-decoration:underline dotted;text-underline-offset:2px;cursor:help;white-space:nowrap}
 
 /* ============================================================================================
    Versión 2 · la barra lateral plegable (escritorio, desde 1100 px)

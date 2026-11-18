@@ -1,7 +1,7 @@
 // Creadores: el buscador, las etiquetas y los filtros, la grilla de plantillas (o la lista) y el
 // paginador. La plantilla (carta) y sus insignias (badges) viven acá y las usan también el Home y
 // la ficha.
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, erHtml } from '../ui/formato.js';
 import { $, ponerHTML, olvidarHTML } from '../ui/dom.js';
 import { imgFoto } from '../ui/fotos.js';
 import { RED, logo, usoRed } from '../ui/redes.js';
@@ -14,6 +14,7 @@ import { leerCampoNum } from '../ui/campos-num.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo, rangoDeTramos } from '../calculo/personas.js';
 import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js';
+import { erImposible, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros, categoriaComoRango,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
 import { P, PID, F, erRank, todasCampanas } from '../estado.js';
@@ -55,8 +56,12 @@ const statsB = (p, s) => {
   const decl = p.er_decl ? ' (declarado)' : '';
   // el mismo asterisco de A: un engagement sobre el tope de confiabilidad se mira con lupa
   const lupa = p.er != null && !p.erOk ? '*' : '';
-  return `<ul>${s(d1(engPor100(p)) + lupa, 'Eng/100', `interacciones por cada 100 seguidores${decl}${lupa ? ' · sobre el tope: mirar con lupa' : ''}`)}${
-    s(d1(engPor1000(p)) + lupa, 'Eng/1000', `interacciones por cada 1.000 seguidores${decl}`)}${
+  // mejoras (er-imposible-a-revisar): uno de 100 % o más no es una cifra: "a revisar", y el porqué al pasar el mouse
+  const raro = erImposible(p.er);
+  const revisar = `<span class="er-revisar">${ER_A_REVISAR}</span>`, porque = raro ? porQueErImposible(pf(p.er)) : '';
+  return `<ul>${s(raro ? revisar : d1(engPor100(p)) + lupa, 'Eng/100',
+    raro ? porque : `interacciones por cada 100 seguidores${decl}${lupa ? ' · sobre el tope: mirar con lupa' : ''}`)}${
+    s(raro ? revisar : d1(engPor1000(p)) + lupa, 'Eng/1000', raro ? porque : `interacciones por cada 1.000 seguidores${decl}`)}${
     s(kf(u.likes), 'Likes collab', `likes promedio de ${con}`)}${s(kf(u.coms), 'Coment. collab', `comentarios promedio de ${con}`)}</ul>
         <span class="vsep"></span>
         <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
@@ -793,7 +798,7 @@ export const render = () => {
         <td>${p.cuentas.map(c => logo(c.red)).join(' ')}</td>
         <td class="r">${nf(p.seg)}</td>
         <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
-        <td class="r">${pf(p.er)}</td>
+        <td class="r">${erHtml(p.er)}</td>
         <td style="font-size:12px;color:var(--ink2)">${p0(p.muj)} muj · ${esc(p.edad_top||'—')}</td>
         <td style="font-size:12px;color:var(--ink2)">${ci && ci[0] ? esc(ci[0]) : '—'}</td>
         <td class="r">${clp(p.emv_hist)}</td>

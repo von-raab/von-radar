@@ -1,8 +1,8 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora }
-  from './formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
+  erHtml, erCopia } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -47,6 +47,28 @@ describe('números', () => {
     expect([clp(1234.4), clp(0), clp(null)]).toEqual(['$1.234', '—', '—']);
     expect([clpk(2500000), clpk(15400), clpk(999), clpk(0), clpk(null)])
       .toEqual(['$2,5M', '$15K', '$999', '—', '—']);
+  });
+});
+
+// Mejoras (er-imposible-a-revisar): dentro del Radar, el engagement de una persona o una cuenta que es imposible (100 % o
+// más) no se escribe como cifra: dice "a revisar" y el title explica por qué.
+describe('erHtml y erCopia: el engagement en el Radar y en lo que sale de él', () => {
+  test('uno posible se escribe como siempre, también sobre el tope del Radar', () => {
+    expect([erHtml(0.0345), erHtml(0.62), erHtml(0.12345, 2), erHtml(null)]).toEqual(['3,5%', '62,0%', '12,35%', '—']);
+    expect([erCopia(0.0345), erCopia(0.62), erCopia(null)]).toEqual(['3,5%', '62,0%', '—']);
+  });
+  test('uno imposible dice "a revisar", con el porqué y lo guardado en el title', () => {
+    // Vitest corre sin DOM: se lee el HTML con una expresión
+    const m = /^<span class="er-revisar" title="([^"]*)">a revisar<\/span>$/.exec(erHtml(30.75));
+    expect(m).not.toBeNull();
+    const title = m?.[1] ?? '';
+    expect(title).toContain('Guardado: 3.075,0%');
+    expect(title).toContain('100 % o más no es posible');
+    expect(title).toContain('el cliente ve «—»');
+    expect(erHtml(1)).toMatch(/>a revisar<\/span>$/);
+  });
+  test('lo que sale del Radar (copiar, imprimir) puede llegar al cliente: uno imposible es «—», sin marca', () => {
+    expect([erCopia(30.75), erCopia(1)]).toEqual(['—', '—']);
   });
 });
 

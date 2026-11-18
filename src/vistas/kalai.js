@@ -216,8 +216,9 @@ export const PREG = [
        <br><br>Por eso los perfiles de scouting <b>no entran en ninguna estadística</b> y su
        engagement aparece marcado como declarado. El que sí medimos nosotros lleva un asterisco
        cuando pasa de ${pf(CFG.er_tope,0)}, que es el punto donde una viralización lo distorsiona.
-       <br><br>Si ves uno absurdo, edita la plantilla y corrígelo: queda marcado como dato del
-       equipo.`; }},
+       <br><br>Desde 100 % ya no es posible: el Radar no lo muestra como cifra sino como <b>a revisar</b>
+       (el porqué aparece al pasar el mouse y en su ficha), no entra en promedios ni rankings, y el
+       cliente ve «—» en su lista, el Excel y la propuesta. Se corrige en la fuente de donde vino.`; }},
 
   {q:'¿Qué es exactamente el EMV?', t:'uso', pose:'explica', ir:'cfg',
    r: () => `<b>Earned Media Value</b>: cuánto habría costado comprar en publicidad el alcance que

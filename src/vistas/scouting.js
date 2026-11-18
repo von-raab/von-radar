@@ -1,7 +1,7 @@
 // Scouting: el brief del cliente, la propuesta de creadores que arma la plataforma (quiénes entran
 // y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
 // Todo el cálculo usa nuestros propios benchmarks.
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { imgFoto } from '../ui/fotos.js';
 import { guardando, conPausa } from '../ui/guardado.js';
@@ -15,6 +15,7 @@ import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { costoDe, seleccionar, SC_TOPE_CANJE } from '../calculo/scouting.js';
+import { erParaCliente } from '../calculo/engagement.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
@@ -406,7 +407,8 @@ const scTexto = () => {
     ...ps.map((p,i) => [
       `${i+1}. @${p.u}${p.nom ? ' — '+p.nom : ''}`,
       `   ${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seguidores · ${p.redes.map(r=>RED[r]).join(' + ')}`,
-      `   Engagement ${pf(p.er)}${p.er_decl ? ' (declarado)' : ''}${p.muj != null ? ' · '+p0(p.muj)+' mujeres' : ''}${p.comuna ? ' · '+p.comuna : ''}`,
+      // mejoras (er-imposible-a-revisar): la propuesta va al cliente, así que un engagement imposible es «—», sin marca
+      `   Engagement ${erCopia(p.er)}${p.er_decl && erParaCliente(p.er) != null ? ' (declarado)' : ''}${p.muj != null ? ' · '+p0(p.muj)+' mujeres' : ''}${p.comuna ? ' · '+p.comuna : ''}`,
       `   Alcance esperado ${kf(scAlcance(p)*B2.pz)} · EMV esperado ${clp(scEmv(p, B2.pz))}`,
       p.contacto?.nicho ? `   Contenido: ${p.contacto.nicho}` : '',
       persDe(p.id).length ? `   Personalidad: ${persDe(p.id).join(', ')}` : '',
@@ -456,7 +458,7 @@ export const scVerPropuesta = () => {
             : `<span class="ini">${esc(p.ini)}</span>`}</div>
           <div class="propdatos">
             <div class="pd"><b>${nf(p.seg)}</b><span>seguidores</span></div>
-            <div class="pd"><b>${pf(p.er)}${p.er_decl?'*':''}</b><span>engagement</span></div>
+            <div class="pd"><b>${erCopia(p.er)}${p.er_decl && erParaCliente(p.er) != null ? '*' : ''}</b><span>engagement</span></div>
             <div class="pd"><b>${p.muj != null ? p0(p.muj) : '—'}</b><span>mujeres</span></div>
             <div class="pd"><b>${p.edad_top ? esc(p.edad_top) : '—'}</b><span>edad principal</span></div>
             <div class="pd"><b>${kf(scAlcance(p)*B2.pz)}</b><span>alcance esperado</span></div>

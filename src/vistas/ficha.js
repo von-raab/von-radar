@@ -4,10 +4,11 @@
 // plantilla v2 (sin publicaciones, tarifa declarada ni de dónde salió: el dato sigue en la base) y Contacto
 // muestra nombre, celular, mail, Instagram y TikTok, con copiar. 2026-11-17: con solo B, Contacto suma lo que antes
 // mostraba solo A (ficha de envío con RUT y dirección, y los demás datos): ui/contacto.js. A no cambia.
-import { esc, urlSegura, nf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, urlSegura, nf, pf, p0, clp, clpk, erHtml, erCopia } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { ve } from '../ui/permisos.js';
 import { engPor100, engPor1000 } from '../calculo/plantilla.js';
+import { erImposible, porQueErImposible } from '../calculo/engagement.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -90,11 +91,13 @@ const cifrasA = p => `
 // de "engagement" y "publicaciones", y abajo cuatro de contexto: sin tarifa declarada ni de dónde salió.
 const cifrasB = p => {
   const lupa = p.er != null && !p.erOk ? '*' : '';
+  // mejoras (er-imposible-a-revisar): un engagement de 100 % o más no es una cifra; el porqué va arriba (avisoErB)
+  const eng = f => erImposible(p.er) ? erHtml(p.er) : `${d1(f(p))}${lupa}`;
   return `
       <div class="stgrid">
         <div class="st"><b>${nf(p.seg)}</b><span>seguidores ${flecha(tend(p,'seg'))}</span></div>
-        <div class="st"><b>${d1(engPor100(p))}${lupa}</b><span>Eng/100${p.er_decl ? ' declarado' : ''} ${flecha(tend(p,'er'))}</span></div>
-        <div class="st"><b>${d1(engPor1000(p))}${lupa}</b><span>Eng/1000</span></div>
+        <div class="st"><b>${eng(engPor100)}</b><span>Eng/100${p.er_decl ? ' declarado' : ''} ${flecha(tend(p,'er'))}</span></div>
+        <div class="st"><b>${eng(engPor1000)}</b><span>Eng/1000</span></div>
         <div class="st"><b>${nf(p.likes)}</b><span>likes prom.</span></div>
         <div class="st"><b>${nf(p.coms)}</b><span>coment. prom.</span></div>
         <div class="st"><b>${clp(p.emv_hist)}</b><span>EMV con nosotros</span></div>
@@ -107,6 +110,10 @@ const cifrasB = p => {
         <div class="st"><b>${(p.ciudades?.[0]?.[0]) ? esc(p.ciudades[0][0]) : '—'}</b><span>audiencia principal</span></div>
       </div>`;
 };
+// Mejoras (er-imposible-a-revisar), en B: un engagement de 100 % o más se explica a la vista en la ficha (en la
+// plantilla y en las tablas el porqué va en el title, que en el celular no se ve).
+const avisoErB = p => erImposible(p.er)
+  ? `<p class="aviso er-aviso" style="margin:0 0 14px"><b>Engagement a revisar.</b> ${esc(porQueErImposible(pf(p.er)))}</p>` : '';
 // La personalidad en B (S35): va al comienzo (el CSS de B la ordena), con el "+" y el campo para una etiqueta propia.
 const persB = p => `
       <div class="perswrap persb">
@@ -167,6 +174,7 @@ export const abrir = (id, { repintar = false } = {}) => {
         historial. Los seguidores y el engagement que se ven acá son los <b>declarados</b> en la
         planilla${!b && p.contacto?.origen ? ' ('+esc(p.contacto.origen)+')' : ''}. Por eso no entra en
         la estadística interna, que solo usa datos medidos.</p>` : ''}
+      ${b ? avisoErB(p) : ''}
       <div class="etq">
         ${p.activado ? `<span class="e g">${p.n_camp > 1 ? p.n_camp+' campañas con nosotros' : 'ya trabajó con nosotros'}</span>`
           : p.invitada ? '<span class="e w">invitada, no publicó</span>'
@@ -192,7 +200,7 @@ export const abrir = (id, { repintar = false } = {}) => {
         <table class="htab"><thead><tr><th>Red</th><th>Usuario</th><th class="r">Seguidores</th>
           <th class="r">ER</th><th class="r">Likes</th><th></th></tr></thead><tbody>
         ${p.cuentas.map(c => `<tr><td>${logo(c.red)} ${esc(RED[c.red]||c.red)}</td>
-          <td>${esc(c.u||'—')}</td><td class="r">${nf(c.seg)}</td><td class="r">${pf(c.er)}</td>
+          <td>${esc(c.u||'—')}</td><td class="r">${nf(c.seg)}</td><td class="r">${erHtml(c.er)}</td>
           <td class="r">${nf(c.likes)}</td>
           <td class="r">${c.link ? `<a class="pbtn sec" style="padding:3px 9px;font-size:11.5px"
             href="${esc(urlSegura(c.link))}" target="_blank" rel="noopener">abrir ↗</a>`:''}</td></tr>`).join('')}
@@ -283,7 +291,7 @@ export const abrir = (id, { repintar = false } = {}) => {
   ficha.querySelector('#fcopy').onclick = async ev => {
     const t = [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`,
       `${TRAMO_LBL[p.tramo]} · ${nf(p.seg)} seguidores`,
-      `Engagement ${pf(p.er)} · ${nf(p.likes)} likes prom · ${nf(p.coms)} comentarios prom`,
+      `Engagement ${erCopia(p.er)} · ${nf(p.likes)} likes prom · ${nf(p.coms)} comentarios prom`,
       `Audiencia ${p0(p.muj)} mujeres · ${p0(p.chl)} Chile · ${p.edad_top||''}`,
       `Ciudad ${p.ciudades?.[0]?.[0] || '—'}`,
       p.activado ? `Ya trabajó con nosotros (${p.n_camp}) · EMV ${clp(p.emv_hist)}` : 'Sin historial',

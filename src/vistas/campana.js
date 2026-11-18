@@ -10,7 +10,7 @@
 // fila trae "Quitar" (para quien se agregó por error: confirmación en la tabla y Deshacer). Los creadores salen del historial de cada persona (p.hist, como lo
 // deja el adaptador); lo puro está en calculo/seguimiento.js. En A esta vista no existe: si se cambia a A
 // estando acá, vuelve a la lista de Campañas.
-import { esc, nf, kf, pf, clp, clpk, fechaTxt, listaY } from '../ui/formato.js';
+import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erHtml } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -140,7 +140,7 @@ const filaHTML = ({ p, h }, c) => {
   const redes = Array.isArray(h.redes_seguir) ? h.redes_seguir : [];
   return `<tr data-pid="${esc(p.id)}"${e === 'rechazo' ? ' class="rechazo"' : ''}>
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
-      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${pf(p.er)} ER` : ''}</span></td>
+      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${erHtml(p.er)} ER` : ''}</span></td>
     <td><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
       GUARDANDO.has(claveFila(CV, p.id)) ? ' disabled' : ''}>
       ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>

@@ -1,7 +1,7 @@
 // Análisis de audiencia: el informe de una cuenta (medido y lo que se completa a mano), el
 // selector de creador y el histograma de engagement contra la base. Lo medido sale de P; lo que se
 // completa a mano se guarda por cuenta en la base del equipo (cuentas.audiencia_manual, S19).
-import { esc, sinAc, nf, kf, pf, p0, clp, numCL } from '../ui/formato.js';
+import { esc, sinAc, nf, kf, pf, p0, clp, numCL, erHtml, erCopia } from '../ui/formato.js';
 import { guardando } from '../ui/guardado.js';
 import { guardarAudiencia } from '../datos/trabajo.js';
 import { copiarBtn } from '../ui/copiar.js';
@@ -10,7 +10,7 @@ import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { EDADES, TRAMO_LBL, personaDeCuenta } from '../calculo/personas.js';
-import { ER_BINS, erBin, percentilEmp } from '../calculo/engagement.js';
+import { ER_BINS, erBin, percentilEmp, erConfiable as erConfiableCon } from '../calculo/engagement.js';
 import { P, PID, CFG, T, invalidarFitER, versionP } from '../estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { invalidarUniversos } from './estadistica.js';
@@ -59,10 +59,10 @@ const aParse = txt => (txt||'').split('\n').map(l => {
     const t = l.trim(); return t ? [t, null] : null;
   }).filter(Boolean).sort((a,b) => (b[1]??-1)-(a[1]??-1));
 
-// Qué engagement entra a la base: medido, no negativo (un negativo no cae en ninguna barra) y
-// bajo el tope vigente. Lo usan el histograma y el informe: una cuenta se compara contra la
-// base solo si estaría en ella.
-const erConfiable = er => er != null && er >= 0 && er <= CFG.er_tope;
+// Qué engagement entra a la base: medido, no negativo (un negativo no cae en ninguna barra),
+// bajo el tope vigente y bajo 100 % (calculo/engagement.js). Lo usan el histograma y el informe: una cuenta se
+// compara contra la base solo si estaría en ella.
+const erConfiable = er => erConfiableCon(er, CFG.er_tope);
 // Las cuentas del histograma dependen de CFG.er_tope, así que se calculan a pedido y el
 // caché se bota al guardar la configuración (invalidarCachesER).
 export let ER_BASE;
@@ -181,7 +181,7 @@ export const aInforme = () => {
         ${esc(TRAMO_LBL[p.tramo]||'')}${p.cuentas.length > 1 ? ' · '+p.cuentas.length+' cuentas en total' : ''}</div></div>
     <div class="cifras">
       <div><b>${kf(c.seg)}</b><span>seguidores ${flecha(tend(p,'seg'))}</span></div>
-      <div><b>${pf(c.er)}</b><span>engagement</span></div>
+      <div><b>${erHtml(c.er)}</b><span>engagement</span></div>
       <div><b>${nf(c.posts)}</b><span>publicaciones</span></div>
     </div>
   </div>
@@ -191,7 +191,7 @@ export const aInforme = () => {
     <div class="de">Medido</div>
     <div class="duo tres">
       <div class="st"><b>${nf(c.seg)}</b><span>seguidores</span></div>
-      <div class="st"><b>${pf(c.er)}</b><span>engagement</span></div>
+      <div class="st"><b>${erHtml(c.er)}</b><span>engagement</span></div>
       <div class="st"><b>${nf(c.posts)}</b><span>publicaciones</span></div>
       <div class="st"><b>${nf(c.likes||null)}</b><span>likes prom.</span></div>
       <div class="st"><b>${nf(c.coms||null)}</b><span>coment. prom.</span></div>
@@ -368,7 +368,7 @@ export const montarAudiencia = () => {
     const L = k => aParse(G[k]).map(d => `  ${d[0]}${d[1] != null ? ' '+Math.round(d[1]*100)+'%' : ''}`).join('\n');
     const t = [
       `INFORME DE AUDIENCIA · ${c.u || p.u} · ${RED[c.red]||c.red}`,
-      `${TRAMO_LBL[p.tramo]} · ${nf(c.seg)} seguidores · engagement ${pf(c.er)}`,
+      `${TRAMO_LBL[p.tramo]} · ${nf(c.seg)} seguidores · engagement ${erCopia(c.er)}`,
       `Likes prom ${nf(c.likes||null)} · Comentarios prom ${nf(c.coms||null)} · Publicaciones ${nf(c.posts)}`,
       `Audience score ${c.score != null ? pf(c.score,1) : '—'}`,
       `Género: ${c.muj != null ? Math.round(c.muj*100)+'% mujeres' : '—'}`,

@@ -1,9 +1,11 @@
 // Formato y escape de lo que se pinta: texto seguro para HTML, links seguros y números a la
 // chilena (punto de miles, coma decimal).
 import { esB } from './version.js';
+import { esc } from './escape.js';
+import { erImposible, erParaCliente, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 
 // esc vive en ui/escape.js (sin imports, para que lo usen también las páginas públicas); acá se reexporta.
-export { esc } from './escape.js';
+export { esc };
 // esc() cuida las comillas de un atributo, no el esquema del link: un href="javascript:…" se
 // ejecuta al hacer clic aunque esté bien escapado. Un link que viene de los datos (planillas,
 // campos que alguien pegó a mano) solo se pinta si es http, https o mailto; con cualquier otro
@@ -58,6 +60,24 @@ export const kf = n => {
  */
 export const pf = (n,d=1) => nada(n) ? '—' : (n*100).toLocaleString('es-CL',
   {minimumFractionDigits:d, maximumFractionDigits:d})+'%';
+/**
+ * El engagement de una persona o una cuenta dentro del Radar, en HTML: como pf y, si es imposible (100 % o más,
+ * mejoras er-imposible-a-revisar), "a revisar" con el porqué en el title. Lo que ve el cliente va con erParaCliente
+ * (calculo/engagement.js): «—», sin marca.
+ * @param {number|null|undefined} n
+ * @param {number} [d]
+ * @returns {string}
+ */
+export const erHtml = (n, d = 1) => erImposible(n)
+  ? `<span class="er-revisar" title="${esc(porQueErImposible(pf(n, d)))}">${ER_A_REVISAR}</span>` : pf(n, d);
+/**
+ * El engagement en lo que sale del Radar como texto (copiar una ficha, un informe o un brief; imprimir la propuesta),
+ * que puede terminar en manos del cliente: como pf y, si es imposible, «—» sin marca (erParaCliente).
+ * @param {number|null|undefined} n
+ * @param {number} [d]
+ * @returns {string}
+ */
+export const erCopia = (n, d = 1) => pf(erParaCliente(n), d);
 /**
  * Fracción como porcentaje entero: 0,456 → 46%.
  * @param {number|null|undefined} n
