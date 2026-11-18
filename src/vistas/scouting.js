@@ -21,6 +21,7 @@ import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/traba
 import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
+import { referenciaDe } from './referencia.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
@@ -411,7 +412,9 @@ const scTexto = () => {
       persDe(p.id).length ? `   Personalidad: ${persDe(p.id).join(', ')}` : '',
       p.cuentas.filter(c=>c.link).map(c=>'   '+c.link).join('\n'),
     ].filter(Boolean).join('\n')),
-    '', `Alcance y EMV proyectados con los benchmarks medidos por la agencia: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram, ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`,
+    // 2026-11-18, en B: de dónde sale la referencia de alcance de estos creadores, dicho para el cliente
+    '', esB() ? `${referenciaDe(ps, { paraCliente: true })} EMV: ${clp(CFG.emv_imp)} por impresión.`
+      : `Alcance y EMV proyectados con los benchmarks medidos por la agencia: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram, ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`,
   ].join('\n');
 };
 export const scVerPropuesta = () => {
@@ -436,9 +439,10 @@ export const scVerPropuesta = () => {
           <div><b>${kf(alc)}</b><span>alcance esperado</span></div>
           <div><b>${clpk(emv)}</b><span>EMV esperado</span></div>
         </div>
-        <p class="propnota">Alcance y EMV proyectados con los números que la agencia midió en sus
+        <p class="propnota">${esB() ? `${esc(referenciaDe(ps, { paraCliente: true }))} EMV: ${clp(CFG.emv_imp)} por
+          impresión.` : `Alcance y EMV proyectados con los números que la agencia midió en sus
           propias campañas: ${p0(CFG.imp_seg_INSTA)} de los seguidores por pieza en Instagram,
-          ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.
+          ${p0(CFG.imp_seg_TIK_TOK)} en TikTok, y ${clp(CFG.emv_imp)} de EMV por impresión.`}
           ${B2.pz} ${B2.pz===1?'pieza':'piezas'} por creador.</p>
         <p class="propfecha">${new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})}</p>
       </div>

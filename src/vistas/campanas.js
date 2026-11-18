@@ -21,6 +21,7 @@ import { resolverHandles } from '../calculo/handles.js';
 import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas,
   extraInvitado } from '../calculo/invitados.js';
 import { notaComoSeCalcula, msgsProyectar, pieProyeccion } from './proyeccion-textos.js';
+import { referenciaDe, notaReferencia } from './referencia.js';
 import { M, B, P, PID, CFG, CFG_DEF, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
@@ -547,7 +548,8 @@ const textoBrief = ({ nom, cli, cod, desde, hasta, extra, enRedes, gente, r, pzI
           `${pzIgual != null ? '' : ` · ${piezasDeId(p.id)} ${piezasDeId(p.id) === 1 ? 'pieza' : 'piezas'}`}` +
           detalle(p.id)),   // S37 (B): qué se sigue y las piezas por formato
         ...(extra ? [...lineasQue('QUÉ SÍ', extra.dos), ...lineasQue('QUÉ NO', extra.donts)] : []),
-        '', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')',
+        // 2026-11-18, en B: de dónde sale la referencia de alcance para estos invitados (vistas/referencia.js)
+        ...(extra ? ['', 'PROYECCIÓN', '  ' + referenciaDe(gente)] : ['', 'PROYECCIÓN (benchmarks de ' + B.campana_base + ')']),
         `  Alcance sumado: ${nf(r.seg)} seguidores (con superposición)`,
         `  Impresiones esperadas: ${nf(r.impR)}`,
         `  EMV esperado: ${clp(r.emvR)}`,
@@ -797,8 +799,10 @@ export const montarCampanas = () => {
       ${r.costoTot ? `<div class="kpi"><b>${clpk(r.costoTot)}</b><span>costo total</span></div>
         <div class="kpi"><b>${r.roi ? r.roi.toLocaleString('es-CL',{maximumFractionDigits:1})+'x' : '—'}</b>
         <span>retorno en EMV</span></div>` : ''}`;
-    // Con los valores que usó el cálculo (CFG); si alguno es de Ajustes, lo dice con el medido al lado.
-    $('proyNota').innerHTML = notaComoSeCalcula(B, CFG, CFG_DEF, r, { kf, clpk });
+    // Con los valores que usó el cálculo (CFG); si alguno es de Ajustes, lo dice con el medido al lado. En B, debajo, de
+    // dónde sale la referencia de alcance para estos creadores (hallazgo datos-y-calculos-4, 2026-11-18).
+    const gente = [...SEL.keys()].map(id => PID.get(id)).filter(Boolean);
+    $('proyNota').innerHTML = notaComoSeCalcula(B, CFG, CFG_DEF, r, { kf, clpk }) + (esB() ? notaReferencia(gente) : '');
   };
   ['cRed','cPiezas','fTramo','fCiudad','fMuj','fEr','fEstado'].forEach(id =>
     $(id).addEventListener('change', pintarSug));
@@ -997,9 +1001,11 @@ export const montarCampanas = () => {
 // El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
 // medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
 // el lema del prototipo (src/textos.test.js lo vigila). 2026-11-18: los valores son los de Ajustes (CFG), los que usa
-// el cálculo, con el medido al lado si un admin cambió alguno (vistas/proyeccion-textos.js).
+// el cálculo, con el medido al lado si un admin cambió alguno (vistas/proyeccion-textos.js); en B, también de dónde
+// sale la referencia de alcance de cada tamaño (vistas/referencia.js).
 const pintarPieCamp = () => {
   $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${pieProyeccion(B, CFG, CFG_DEF)}
+    ${esB() ? `<br><span data-ref-alcance>${esc(referenciaDe([]))}</span>` : ''}
     <br>Con más campañas cargadas, estos números se afinan solos: cada medición que entra a la base
     recalcula las medianas.`;
 };

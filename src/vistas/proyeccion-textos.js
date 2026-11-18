@@ -146,11 +146,13 @@ const valoresDe = (cfg, tramo) => `Instagram ${pct1(alcancePorPieza('INSTA', tra
 /**
  * La línea "Referencia de alcance: …" de una proyección (texto plano, sin escapar).
  * @param {{tramos: readonly string[], b: Bench, cfg: Valores & {ref_tramo?: any}, def: Valores,
- *   medidos: readonly string[]}} o `tramos`: los de las personas proyectadas (vacío = todos); `medidos`: los que
- *   tuvieron piezas en la campaña medida (tramosMedidos de M.eficiencia)
+ *   medidos: readonly string[], paraCliente?: boolean}} o `tramos`: los de las personas proyectadas (vacío = todos);
+ *   `medidos`: los que tuvieron piezas en la campaña medida (tramosMedidos de M.eficiencia); `paraCliente`: lo que lee
+ *   el cliente (la propuesta de scouting) dice "la agencia" en vez de "un admin" y no manda a Ajustes
  * @returns {string}
  */
-export const lineaReferencia = ({ tramos, b, cfg, def, medidos }) => {
+export const lineaReferencia = ({ tramos, b, cfg, def, medidos, paraCliente = false }) => {
+  const quien = paraCliente ? 'la agencia' : 'un admin';
   const enJuego = TRAMO_ORDEN.filter(t => !tramos.length || tramos.includes(t));
   const origen = new Map(enJuego.map(t => [t, origenReferencia(t, cfg, def, medidos)]));
   const de = (/** @type {string} */ o) => enJuego.filter(t => origen.get(t) === o);
@@ -162,15 +164,15 @@ export const lineaReferencia = ({ tramos, b, cfg, def, medidos }) => {
   /** @type {string[]} */
   const partes = [];
   if (generales.length) {
-    if (ajustesGeneral) partes.push(`ajustada por un admin para ${conAjuste.length ? 'los demás' : 'todos los'} tamaños: `
+    if (ajustesGeneral) partes.push(`ajustada por ${quien} para ${conAjuste.length ? 'los demás' : 'todos los'} tamaños: `
       + valoresDe(cfg, ''));
     else partes.push(bench ? `medida con ${medida}` : 'los valores de Ajustes, porque todavía no hay una campaña medida');
   }
-  conAjuste.forEach(t => partes.push(`en ${t}, ajustada por un admin: ${valoresDe(cfg, t)}`));
+  conAjuste.forEach(t => partes.push(`en ${t}, ajustada por ${quien}: ${valoresDe(cfg, t)}`));
   if (prestadas.length) {
     const una = prestadas.length === 1;
     partes.push(`${lista(prestadas)} no ${una ? 'tiene' : 'tienen'} medición propia: ${una ? 'usa' : 'usan'} la de `
-      + `${lista(medidos)}. Un admin la puede ajustar por tamaño en Ajustes y fórmulas`);
+      + `${lista(medidos)}${paraCliente ? '' : '. Un admin la puede ajustar por tamaño en Ajustes y fórmulas'}`);
   }
   if (bench && (ajustesGeneral || !generales.length)) partes.push(`lo medido sale de ${medida}`);
   return `Referencia de alcance: ${partes.map((p, i) => i ? mayuscula(p) : p).join('. ')}.`;

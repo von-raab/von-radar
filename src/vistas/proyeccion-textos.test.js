@@ -141,6 +141,13 @@ describe('lineaReferencia', () => {
     expect(lineaReferencia({ tramos: ['Celebrity'], b: B, cfg: { ...DEF }, def: DEF, medidos: [] }))
       .toBe('Referencia de alcance: medida con 40 piezas en Campaña Ficticia.');
   });
+  it('para el cliente (la propuesta de scouting): "la agencia" en vez de "un admin", y sin mandar a Ajustes', () => {
+    const cfg = { ...DEF, ref_tramo: { Celebrity: { imp_seg_INSTA: 0.03 } } };
+    const t = lineaReferencia({ tramos: ['Macro', 'Celebrity'], b: B, cfg, def: DEF, medidos, paraCliente: true });
+    expect(t).toBe('Referencia de alcance: medida con 40 piezas de creadores Nano y Micro en Campaña Ficticia. En '
+      + 'Celebrity, ajustada por la agencia: Instagram 3% y TikTok 8% de los seguidores por pieza. Macro no tiene '
+      + 'medición propia: usa la de Nano y Micro.');
+  });
   it('sin tamaños (nadie elegido todavía), habla de todos', () => {
     expect(l([])).toContain('Macro y Celebrity no tienen medición propia');
   });
