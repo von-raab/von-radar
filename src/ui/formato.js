@@ -105,6 +105,7 @@ export const numCL = (s, { decimal = false } = {}) => {
  * porcentaje o una fracción, S67) lleva punto decimal, "0.230" es 0,23.
  */
 export const TIPOS_NUM = /** @type {const} */ (['monto', 'cantidad', 'fraccion']);
+const MILES_COMA = /^-?\d{1,3}(,\d{3}){2,}$/, MILES_COMA_DUDA = /^-?\d{1,3},\d{3}$/;
 /**
  * Lo escrito en un campo numérico, leído según su tipo (TIPOS_NUM). Un monto puede traer "$" adelante y una fracción
  * "%" al final; fuera de eso, solo dígitos, puntos, comas, espacios y el signo. NaN si está vacío o no se entiende
@@ -117,6 +118,12 @@ export const leerNumero = (texto, tipo) => {
   let t = String(texto ?? '').replace(/\s/g, '');
   if (tipo === 'monto') t = t.replace(/^\$/, '');
   if (tipo === 'fraccion') t = t.replace(/%$/, '');
+  if (tipo === 'monto' || tipo === 'cantidad') {
+    // la coma de miles a la inglesa: con dos grupos o más no hay duda ("3,000,000"); con uno solo ("150,000") podría
+    // ser 150 con decimales, y el campo pregunta (avisoNumero) en vez de adivinar. numCL no cambia (S67).
+    if (MILES_COMA.test(t)) return parseFloat(t.replace(/,/g, ''));
+    if (MILES_COMA_DUDA.test(t)) return NaN;
+  }
   return /^-?[\d.,]*\d[\d.,]*$/.test(t) ? numCL(t, { decimal: tipo === 'fraccion' }) : NaN;
 };
 const EJEMPLO_NUM = /** @type {Record<string, string>} */ ({ monto: '50.000', cantidad: '10.000', fraccion: '0,5' });
@@ -129,6 +136,9 @@ const EJEMPLO_NUM = /** @type {Record<string, string>} */ ({ monto: '50.000', ca
  */
 export const avisoNumero = (texto, tipo) => {
   if (!String(texto ?? '').trim()) return null;
+  const t = String(texto).replace(/\s/g, '').replace(/^\$/, '');
+  if ((tipo === 'monto' || tipo === 'cantidad') && MILES_COMA_DUDA.test(t))
+    return `¿Son miles? Escríbelos con punto: ${t.replace(',', '.')}.`;
   const v = leerNumero(texto, tipo);
   if (Number.isNaN(v)) return `No es un número: escríbelo como ${EJEMPLO_NUM[tipo || ''] || EJEMPLO_NUM.monto}.`;
   return v < 0 ? 'Tiene que ser 0 o más.' : null;

@@ -144,3 +144,28 @@ describe('avisoNumero: lo que dice el campo cuando no se entiende (#6)', () => {
     expect(avisoNumero('-5.000', 'monto')).toBe('Tiene que ser 0 o más.');
   });
 });
+
+// Paquete alta-y-editor-de-creador (2026-11-18): la tarifa y los seguidores del alta y del editor se leen con su tipo.
+// La coma de miles a la inglesa solo se acepta cuando no hay duda ("3,000,000": dos grupos o más); con un solo grupo
+// ("150,000") podría ser 150 con decimales, y el campo pregunta en vez de adivinar. numCL no cambia: "0,230" en una
+// fracción de Ajustes (S67) sigue siendo 0,23.
+describe('leerNumero: la coma de miles a la inglesa en un monto o una cantidad', () => {
+  test('con dos grupos o más es de miles: "3,000,000" son tres millones', () => {
+    for (const tipo of ['monto', 'cantidad'])
+      expect([leerNumero('3,000,000', tipo), leerNumero('1,500,000', tipo), leerNumero('12,000,000', tipo)])
+        .toEqual([3000000, 1500000, 12000000]);
+    expect(leerNumero('$3,000,000', 'monto')).toBe(3000000);
+  });
+  test('con un solo grupo ("150,000") no se adivina: NaN y el campo pregunta cómo escribirlo', () => {
+    for (const tipo of ['monto', 'cantidad']) {
+      expect(Number.isNaN(leerNumero('150,000', tipo)), tipo).toBe(true);
+      expect(avisoNumero('150,000', tipo)).toBe('¿Son miles? Escríbelos con punto: 150.000.');
+    }
+  });
+  test('una coma decimal de verdad se sigue leyendo: "150,5" y "1.234,5"', () => {
+    expect([leerNumero('150,5', 'monto'), leerNumero('1.234,5', 'cantidad')]).toEqual([150.5, 1234.5]);
+  });
+  test('en una fracción nada cambia, y numCL tampoco', () => {
+    expect([leerNumero('0,230', 'fraccion'), numCL('0,230', { decimal: true }), numCL('4,500')]).toEqual([0.23, 0.23, 4.5]);
+  });
+});
