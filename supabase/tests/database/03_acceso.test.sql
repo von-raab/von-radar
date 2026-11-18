@@ -3,6 +3,8 @@
 --   anon                    → nada (ni siquiera ve las tablas: no tiene GRANT).
 --   autenticado sin miembro → nada (ve 0 filas, no puede escribir). Sobre todo contactos y despachos.
 --   equipo                  → lee todo menos la actividad; guarda su trabajo; no toca miembros ni la configuración.
+--                             Contactos: lee y agrega (el alta); despachos: solo lee. Ninguna pantalla los edita ni
+--                             los borra, y un borrado en masa de lo que vino del formulario no se puede reimportar.
 --   admin                   → todo lo de equipo, más miembros, configuración, actividad, limpiar ediciones y
 --                             corregir el usuario de una cuenta.
 --   service_role            → el importador de S17: lee y escribe saltándose RLS.
@@ -42,6 +44,9 @@ insert into public.responsables (propuesta_id, user_id)
 insert into public.ediciones (persona_id, campo, valor, autor) values
   ('prueba:importada', 'nombre', '"Nombre editado"', 'a0000000-0000-4000-8000-000000000001');
 insert into public.despachos (persona_id, producto) values ('prueba:importada', 'Producto de prueba');
+-- Lo de una persona manual: al borrarla, su contacto se va en cascada y el despacho queda sin persona.
+insert into public.contactos (persona_id, telefono) values ('prueba:manual', '+00 0 0000 0002');
+insert into public.despachos (persona_id, producto) values ('prueba:manual', 'Despacho de la manual');
 insert into public.actividad (user_id, tipo) values
   ('a0000000-0000-4000-8000-000000000001', 'ficha'),
   ('a0000000-0000-4000-8000-000000000002', 'sesion');
@@ -76,6 +81,12 @@ begin
 end;
 $$;
 call pruebas.recontar();
+
+-- Contactos y despachos: solo las políticas que la app usa (permisos mínimos).
+select policies_are('public', 'contactos', array['contactos: miembros leen', 'contactos: miembros agregan'],
+  'contactos: miembros leen y agregan; no hay políticas de editar ni de borrar');
+select policies_are('public', 'despachos', array['despachos: miembros leen'],
+  'despachos: miembros solo leen (los escribe el importador)');
 
 -- =======================================================================================
 -- 1. anon: sin GRANT, no ve ni escribe nada
@@ -226,7 +237,6 @@ from (values
   ('agregar piezas', $$insert into public.piezas (persona_id, campana_id, link) values ('prueba:alta', 'prueba:camp2', 'https://example.com/prueba/2')$$),
   ('crear propuestas', $$insert into public.propuestas (nombre) values ('Propuesta del equipo')$$),
   ('agregar ediciones', $$insert into public.ediciones (persona_id, campo, valor) values ('prueba:importada', 'nicho', '"moda"')$$),
-  ('agregar despachos', $$insert into public.despachos (persona_id, producto) values ('prueba:alta', 'Despacho del equipo')$$),
   ('registrar su actividad', $$insert into public.actividad (tipo) values ('ficha')$$)
 ) as v(que, sql);
 
@@ -247,12 +257,10 @@ from (values
   ('poner la foto', $$update public.personas set foto = 'personas/prueba-importada.webp' where id = 'prueba:importada' returning 1$$),
   ('editar la audiencia manual', $$update public.cuentas set audiencia_manual = '{"muj":"60"}' where persona_id = 'prueba:importada' returning 1$$),
   ('editar el link de una red (S35)', $$update public.cuentas set link = 'https://example.com/prueba/otra2' where persona_id = 'prueba:importada' and red = 'TIK_TOK' returning 1$$),
-  ('editar contactos', $$update public.contactos set telefono = '+00 0 0000 0001' where persona_id = 'prueba:importada' returning 1$$),
   ('editar campañas', $$update public.campanas set nombre = 'Campaña renombrada' where id = 'prueba:camp' returning 1$$),
   ('editar creadores de campañas', $$update public.campana_creadores set piezas = 3 where campana_id = 'prueba:camp' returning 1$$),
   ('editar piezas', $$update public.piezas set likes = 10 where link = 'https://example.com/prueba/1' returning 1$$),
-  ('editar propuestas de otros donde es responsable (S81)', $$update public.propuestas set estado = 'enviada' where nombre = 'Propuesta de prueba' returning 1$$),
-  ('editar despachos', $$update public.despachos set producto = 'Producto cambiado' where producto = 'Producto de prueba' returning 1$$)
+  ('editar propuestas de otros donde es responsable (S81)', $$update public.propuestas set estado = 'enviada' where nombre = 'Propuesta de prueba' returning 1$$)
 ) as v(que, sql);
 
 -- Concurrencia (S19): cada cambio sube la versión; guardar con una versión vieja no pisa.
@@ -293,7 +301,8 @@ from (values
   ('fijar la versión a mano', $$update public.propuestas set version = 99$$),
   ('reescribir ediciones', $$update public.ediciones set valor = '"x"'$$),
   ('vincularse a mano en miembros', $$update public.miembros set user_id = 'a0000000-0000-4000-8000-000000000002'$$),
-  ('crear otra configuración', $$insert into public.config_equipo (id) values (true)$$)
+  ('crear otra configuración', $$insert into public.config_equipo (id) values (true)$$),
+  ('agregar despachos (llegan del importador)', $$insert into public.despachos (persona_id, producto) values ('prueba:alta', 'Despacho del equipo')$$)
 ) as v(que, sql);
 
 select is_empty(sql, 'equipo: no puede ' || que)
@@ -303,20 +312,44 @@ from (values
   ('borrarse de miembros', $$delete from public.miembros returning 1$$),
   ('borrar personas importadas', $$delete from public.personas where id = 'prueba:importada' returning 1$$),
   ('borrar cuentas de personas importadas', $$delete from public.cuentas where persona_id = 'prueba:importada' returning 1$$),
-  ('borrar el historial de ediciones', $$delete from public.ediciones returning 1$$)
+  ('borrar el historial de ediciones', $$delete from public.ediciones returning 1$$),
+  ('editar contactos', $$update public.contactos set telefono = '+00 0 0000 0001' where persona_id = 'prueba:importada' returning 1$$),
+  ('editar despachos', $$update public.despachos set producto = 'Producto cambiado' where producto = 'Producto de prueba' returning 1$$),
+  ('borrar contactos (ni el de su alta)', $$delete from public.contactos where persona_id = 'prueba:alta' returning 1$$),
+  ('borrar contactos en masa', $$delete from public.contactos returning 1$$),
+  ('borrar despachos en masa', $$delete from public.despachos returning 1$$)
 ) as v(que, sql);
+select results_eq(
+  'select (select count(*) from public.contactos), (select count(*) from public.despachos)',
+  $$select (select n from pruebas.esperado where tabla = 'contactos') + 1, (select n from pruebas.esperado where tabla = 'despachos')$$,
+  'equipo: los contactos y despachos siguen todos (más el contacto de su alta)'
+);
+select is(
+  (select telefono from public.contactos where persona_id = 'prueba:importada'), '+00 0 0000 0000',
+  'equipo: el teléfono sigue como estaba'
+);
 
 select isnt_empty(sql, 'equipo: puede ' || que)
 from (values
   ('borrar una cuenta de su alta manual', $$delete from public.cuentas where persona_id = 'prueba:alta' returning 1$$),
-  ('borrar contactos', $$delete from public.contactos where persona_id = 'prueba:alta' returning 1$$),
   ('sacar creadores de una campaña', $$delete from public.campana_creadores where campana_id = 'prueba:camp2' returning 1$$),
   ('borrar piezas', $$delete from public.piezas where link = 'https://example.com/prueba/2' returning 1$$),
   ('borrar propuestas', $$delete from public.propuestas where nombre = 'Propuesta del equipo' returning 1$$),
-  ('borrar despachos', $$delete from public.despachos where producto = 'Despacho del equipo' returning 1$$),
   ('borrar campañas', $$delete from public.campanas where id = 'prueba:camp2' returning 1$$),
-  ('borrar una persona manual', $$delete from public.personas where id = 'prueba:alta' returning 1$$)
+  ('borrar una persona manual', $$delete from public.personas where id = 'prueba:alta' returning 1$$),
+  ('borrar otra persona manual, con contacto y despacho', $$delete from public.personas where id = 'prueba:manual' returning 1$$)
 ) as v(que, sql);
+
+-- Las FK no pasan por los permisos de quien borra: el contacto se va en cascada y el despacho queda sin persona.
+select is_empty(
+  $$select 1 from public.contactos where persona_id in ('prueba:alta', 'prueba:manual')$$,
+  'equipo: al borrar una persona manual, su contacto se borra en cascada'
+);
+select results_eq(
+  $$select persona_id from public.despachos where producto = 'Despacho de la manual'$$,
+  array[null::text],
+  'equipo: al borrar una persona manual, su despacho queda con persona_id en null'
+);
 
 -- Fotos: ve, sube y reemplaza (upsert = INSERT + SELECT + UPDATE), solo en personas/.
 select isnt_empty($$select 1 from storage.objects where bucket_id = 'fotos'$$, 'equipo: ve las fotos');
