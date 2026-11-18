@@ -227,6 +227,11 @@ sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** si
 de Scouting se vuelve a guardar sola. Si cierras o recargas la pestaña mientras algo se está guardando, el navegador
 te pregunta antes de salir, y **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
 
+**"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
+primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
+salir este aviso con **Reintentar**. Con internet, **Reintentar** recarga la página (si algo se está guardando, el
+navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vuelve a pedir sin recargar.
+
 ## 4. Buscar y comparar creadores
 
 **Buscar:**
