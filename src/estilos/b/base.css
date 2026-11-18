@@ -333,6 +333,12 @@
    en el tono de aviso y con el subrayado punteado de lo que tiene un porqué al pasar el mouse (el title) */
 :root[data-diseno="b"] .er-revisar{font-family:var(--b-letra);font-size:.8em;font-weight:600;color:var(--b-warn-ink);
   text-decoration:underline dotted;text-underline-offset:2px;cursor:help;white-space:nowrap}
+/* Dentro del valor (el b) de la plantilla, las cifras de la ficha y Audiencia, las reglas de sus etiquetas (span) le
+   ponían el gris, el tamaño y la mayúscula de una etiqueta (y en la plantilla la subían de línea): acá sigue siendo la
+   marca de arriba. El :is() lleva un id para ganarle a #vAud .tapa .cifras span. */
+:root[data-diseno="b"] :is(.carta .cstats li, .ficha .st, #vAud .st, #vAud .tapa .cifras) b .er-revisar{display:inline;
+  order:0;min-width:0;margin:0;overflow:visible;opacity:1;font-family:var(--b-letra);font-size:.8em;font-weight:600;
+  line-height:inherit;letter-spacing:normal;text-transform:none;color:var(--b-warn-ink)}
 
 /* ============================================================================================
    Versión 2 · la barra lateral plegable (escritorio, desde 1100 px)
