@@ -356,6 +356,11 @@ mes; ver §7 y `docs/operacion.md`). Cuando Actions vuelva, corre **Respaldo sem
 verde. La frase `RESPALDO_CLAVE` tiene que estar en el gestor de contraseñas: sin ella los respaldos no se pueden
 abrir.
 
+**Con qué usuario lee** (segundo despliegue, `docs/salida-mejoras.md`): `SUPABASE_DB_URL` debe tener el rol propio
+`respaldo` (usuario `respaldo.<ref>`), que solo lee, y no `postgres`, que lo puede todo. Cómo crearlo y verificarlo:
+`docs/operacion.md`, "Un rol propio para el respaldo". Ese rol igual lee todos los datos personales: el secreto se
+cuida igual. Para restaurar se usa la URI de `postgres` del proyecto nuevo, nunca la del respaldo.
+
 **Bajar uno:**
 
 1. GitHub → **Actions → Respaldo semanal** → la corrida (en verde) → abajo, **Artifacts** → `respaldo-<n>`.
@@ -701,8 +706,15 @@ mismo día.
   Supabase (y de Cloudflare, si aplica).
 - [ ] **Secret key de Supabase** (la del importador u otras): **Project Settings → API Keys → Secret keys**, crea una
   nueva si hace falta y **borra** las que conocía.
-- [ ] **Clave de la base de datos:** **Project Settings → Database → Reset database password**. Después actualiza el
-  secreto **`SUPABASE_DB_URL`** de GitHub con la clave nueva (si no, el respaldo queda en rojo).
+- [ ] **Clave de la base de datos** (la de `postgres`): **Project Settings → Database → Reset database password**.
+  Si `SUPABASE_DB_URL` todavía tiene el usuario `postgres.<ref>`, actualiza ese secreto con la clave nueva (si no, el
+  respaldo queda en rojo). Si ya usa el rol propio (`respaldo.<ref>`; `docs/operacion.md`,
+  "Un rol propio para el respaldo"), el respaldo no se entera: no hay que tocarlo.
+- [ ] **Clave del rol `respaldo`** (si existe; es la que va en `SUPABASE_DB_URL`): desde tu terminal, conectado como
+  `postgres`, `\password respaldo` con una clave nueva del gestor, y actualiza `SUPABASE_DB_URL` con
+  `gh secret set SUPABASE_DB_URL -R von-raab/von-radar` (misma URI con usuario `respaldo.<ref>`, solo cambia la clave).
+  Después corre **Respaldo semanal** a mano y revisa que termine en verde. El rol solo lee, pero lee todo (datos
+  personales y sesiones abiertas): su clave se rota igual que las demás.
 - [ ] **`RESPALDO_CLAVE`:** crea una frase nueva, guárdala en el gestor y cámbiala en GitHub. Los respaldos viejos
   siguen abriéndose solo con la frase vieja: guárdala también, marcada con la fecha, mientras existan (90 días).
 - [ ] **Contraseña de aplicación del buzón que manda los correos (S80):** si la persona la conocía o tenía acceso a ese

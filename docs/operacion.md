@@ -43,9 +43,88 @@ pueden leer; los **secretos** (pestaña *Secrets*) no se ven nunca más después
   necesita). Se ve así: `postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-0-<región>.pooler.supabase.com:5432/postgres`.
   Cambia `[YOUR-PASSWORD]` por la contraseña de la base (si no la tienes: **Project Settings → Database → Reset
   database password**; ojo, cambia la de todo lo que la use). Si la contraseña tiene `@`, `:` o `/`, ponla
-  codificada (`%40`, `%3A`, `%2F`).
+  codificada (`%40`, `%3A`, `%2F`). **Mejor con el rol `respaldo`** (siguiente sección): la misma URI, con el
+  usuario `respaldo.<ref>` y su clave en vez de los de `postgres`.
 - [ ] `RESPALDO_CLAVE`: una frase larga que inventes tú (por ejemplo 6 palabras al azar). **Guárdala también en tu
   gestor de contraseñas**: sin ella los respaldos no se pueden abrir, y GitHub no te la vuelve a mostrar.
+
+### Un rol propio para el respaldo
+
+**Por qué.** Con la URI de `postgres` en `SUPABASE_DB_URL`, el secreto da control total de la base: borrar tablas,
+crearse admin, tocar Auth. En un repo privado de GitHub Free cualquier workflow de cualquier rama empujada lo puede
+leer (no hay *environments*), así que basta un token de GitHub o una dependencia comprometida. El respaldo solo
+necesita **leer**: con un rol `respaldo` que solo lee, ese secreto ya no sirve para borrar ni para crear nada. El
+workflow no cambia: sigue leyendo `SUPABASE_DB_URL`. Lo corre quien administra Supabase y GitHub, una sola vez; no va
+atado a ningún despliegue (cualquier día, mejor con Actions andando para verificarlo al tiro). Detalle y prevuelo:
+`docs/salida-mejoras.md`, "Respaldo con rol propio".
+
+**No reduce la exposición de lectura**: el rol lee todo lo que vuelca el respaldo, o sea todos los datos personales
+(contactos con RUT y teléfono, despachos) y el esquema `auth` entero, con las sesiones abiertas (`auth.refresh_tokens`):
+quien tenga el secreto todavía puede entrar como alguien que tenga una sesión abierta, admin incluido, hasta que esa
+sesión se cierre. El secreto se sigue cuidando igual que hoy. También queda lo que Supabase abre a todos los roles y
+no se cambia como `postgres` (prevuelo del 2026-11-18): el rol puede borrar el historial de corridas de `pg_cron`
+(`cron.job_run_details`) y llamar a `cron.schedule`; un trabajo suyo correría con sus mismos permisos (solo leer).
+
+**1. Crear el rol** (Supabase → **SQL Editor**, que corre como `postgres`). Sin contraseña todavía: lo que se escribe en
+el SQL Editor queda en su historial.
+
+```sql
+create role respaldo with login bypassrls;
+grant pg_read_all_data to respaldo;
+```
+
+Nada más: ni `create`, ni otros grants, ni `createrole`. `pg_read_all_data` lee todas las tablas, vistas y secuencias de
+todos los esquemas; `bypassrls` hace falta porque `pg_dump` se niega a volcar una tabla si la RLS le filtraría filas
+(el pgTAP `20_rol_respaldo` lo muestra: sin él, falla con 42501 en `campanas` y `contactos`).
+
+**2. Ponerle la clave**, desde tu terminal con el cliente de Postgres 17 (el mismo de "Restaurar un respaldo"),
+conectado como `postgres` por el Session pooler. `\password` pide la clave dos veces y manda a la base solo su hash:
+la clave no queda en el historial del SQL Editor ni en los logs.
+
+```
+psql 'postgresql://postgres.<ref>@aws-0-<región>.pooler.supabase.com:5432/postgres?sslmode=require'
+\password respaldo
+\q
+```
+
+La clave: larga (32 o más caracteres), generada por el gestor de contraseñas, **solo letras y números** (así no hay que
+codificarla en la URI). Guárdala en el gestor como "Radar · rol respaldo".
+
+**3. Cambiar el secreto.** GitHub → **Settings → Secrets and variables → Actions** → `SUPABASE_DB_URL` → **Update**, o
+`gh secret set SUPABASE_DB_URL -R von-raab/von-radar` (lo pide sin mostrarlo). Es la misma URI del Session pooler, con
+el usuario `respaldo.<ref>` en vez de `postgres.<ref>` (Supavisor reconoce los roles propios con el sufijo del proyecto):
+`postgresql://respaldo.<ref>:<clave de respaldo>@aws-0-<región>.pooler.supabase.com:5432/postgres`.
+
+**Rotar** (anexo B del runbook): desde ahora, la clave que se rota para el respaldo es la de `respaldo` (paso 2 otra vez y
+paso 3 con la nueva), no la de `postgres`. **Restaurar sigue necesitando la URI de `postgres`** del proyecto de destino
+("Restaurar un respaldo", paso 4): el rol `respaldo` no escribe. Cambiar la clave de `postgres` ya no rompe el respaldo.
+
+**Vuelta atrás:** vuelve a poner en `SUPABASE_DB_URL` la URI de `postgres` y, en el SQL Editor,
+`revoke pg_read_all_data from respaldo; drop role respaldo;`.
+
+**Verificación** (marca cada una):
+
+- [ ] En el SQL Editor, el rol quedó como debe: `select rolsuper, rolcreaterole, rolcreatedb, rolbypassrls, rolcanlogin
+  from pg_roles where rolname = 'respaldo';` da `false, false, false, true, true`, y
+  `select roleid::regrole from pg_auth_members where member = 'respaldo'::regrole;` da solo `pg_read_all_data`.
+- [ ] Desde tu terminal, los conteos son los mismos con los dos roles (solo conteos, nunca filas). Con la clave en
+  `PGPASSWORD` (`read -rs PGPASSWORD; export PGPASSWORD`), primero la de `respaldo` y después la de `postgres`:
+  `bash scripts/respaldo.sh contar '<URI de respaldo sin clave>' > /tmp/c-respaldo.txt`, lo mismo con la de `postgres`
+  a `/tmp/c-postgres.txt`, y `diff /tmp/c-respaldo.txt /tmp/c-postgres.txt` no muestra nada. Al final,
+  `unset PGPASSWORD` y borra los dos archivos.
+- [ ] Con la URI de `respaldo`, escribir y crear dan permiso denegado (las dos órdenes no harían nada aunque pasaran:
+  `where false` y `rollback`):
+  `psql '<URI de respaldo sin clave>' -c 'delete from public.campanas where false'` → `ERROR:  permission denied for
+  table campanas`, y `psql '<URI de respaldo sin clave>' -c 'begin' -c 'create table x ()' -c 'rollback'` →
+  `ERROR:  permission denied for schema public`.
+- [ ] GitHub → **Actions → Respaldo semanal → Run workflow** (o `gh workflow run respaldo-semanal.yml`): termina en
+  verde y el paso "Verificar que se descifra" dice `El respaldo trae N entradas, M con datos de tablas (auth.users: 1)`,
+  con los mismos N y M que la última corrida con `postgres` (si no hubo ninguna, los de un `verificar` local con la URI
+  de `postgres`).
+- [ ] El job **Respaldo y restauración** de `supabase.yml` sigue en verde en el próximo PR que toque la base (no usa
+  este secreto; trae el pgTAP `20_rol_respaldo`).
+- [ ] Si quieres que la URI vieja deje de servir para todo, resetea la clave de `postgres` (**Project Settings →
+  Database → Reset database password**): ya no hay que tocar `SUPABASE_DB_URL`.
 
 ### Secretos de la vigilancia (S51)
 

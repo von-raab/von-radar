@@ -54,6 +54,65 @@ describe('respaldo con auth y restauración probada', () => {
   });
 });
 
+// Mejoras · respaldo con rol propio: SUPABASE_DB_URL deja de ser la URI de postgres (control total). El procedimiento
+// lo corre el usuario; acá se cuida que el texto diga lo mismo que prueba supabase/tests/database/20_rol_respaldo.
+describe('respaldo con rol propio', () => {
+  const doc = (n) => readFileSync(new URL(`../docs/${n}`, import.meta.url), 'utf8');
+  const pgtap = () => readFileSync(new URL('../supabase/tests/database/20_rol_respaldo.test.sql', import.meta.url), 'utf8');
+  const seccion = (t, titulo) => {
+    const i = t.indexOf(titulo);
+    expect(i, `falta la sección "${titulo}"`).toBeGreaterThan(-1);
+    const fin = t.slice(i + titulo.length).search(/\n#{2,3} /);
+    return fin < 0 ? t.slice(i) : t.slice(i, i + titulo.length + fin);
+  };
+  const op = () => seccion(doc('operacion.md'), '### Un rol propio para el respaldo');
+
+  test('operacion.md crea el rol con login y bypassrls, y le da pg_read_all_data y nada más', () => {
+    const t = op();
+    expect(t).toMatch(/create role respaldo with login bypassrls;/);
+    expect(t).toMatch(/grant pg_read_all_data to respaldo;/);
+    // ningún otro grant al rol, ni atributos de más
+    expect(t.match(/grant [^\n;]* to respaldo\b/g)).toEqual(['grant pg_read_all_data to respaldo']);
+    expect(t).not.toMatch(/create role respaldo[^\n]*(superuser|createrole|createdb|replication)/i);
+    // la contraseña no se escribe en el SQL Editor (queda en su historial): se pone desde psql con \password
+    expect(t).toMatch(/\\password respaldo/);
+    expect(t).not.toMatch(/password\s+'/i);
+  });
+
+  test('el pgTAP prueba el mismo rol que documenta operacion.md', () => {
+    expect(pgtap()).toMatch(/create role respaldo_prueba nologin bypassrls;/);
+    expect(pgtap()).toMatch(/grant pg_read_all_data to respaldo_prueba;/);
+  });
+
+  test('operacion.md: el usuario del secreto pasa a respaldo.<ref>, restaurar sigue con postgres y la lectura no baja', () => {
+    const t = op();
+    expect(t).toMatch(/`respaldo\.<ref>`/);
+    expect(t).toMatch(/`SUPABASE_DB_URL`/);
+    expect(t).toMatch(/[Rr]estaurar sigue necesitando [^\n]*postgres/);
+    expect(t).toMatch(/\*\*No reduce la exposición de lectura\*\*/);
+  });
+
+  test('operacion.md trae la checklist: respaldo en verde, auth.users: 1, delete y create table denegados', () => {
+    const t = op();
+    expect(t).toMatch(/- \[ \] [^\n]*Run workflow/);
+    expect(t).toMatch(/auth\.users: 1/);
+    expect(t).toMatch(/delete from public\.campanas/);
+    expect(t).toMatch(/create table x \(\)/);
+    expect(t).toMatch(/permission denied/);
+  });
+
+  test('el anexo B del runbook rota la clave de respaldo, no la de postgres, para el secreto del respaldo', () => {
+    const b = seccion(doc('runbook.md'), '## Anexo B.');
+    expect(b).toMatch(/\\password respaldo/);
+    expect(b).toMatch(/`respaldo\.<ref>`/);
+    expect(b).toMatch(/Un rol propio para el respaldo/);
+  });
+
+  test('el workflow del respaldo no cambia: sigue leyendo SUPABASE_DB_URL', () => {
+    expect(codigo(wf('respaldo-semanal.yml'))).toMatch(/secrets\.SUPABASE_DB_URL/);
+  });
+});
+
 describe('supabase-sin-pausas', () => {
   test('corre lunes y jueves (la pausa llega a los 7 días y GitHub atrasa o salta crons)', () => {
     expect(wf('supabase-sin-pausas.yml')).toMatch(/cron: '0 12 \* \* 1,4'/);
