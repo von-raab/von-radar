@@ -609,6 +609,12 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 
 - Reutiliza `fundirPersonas` y `normU0` de `src/calculo/personas.js`: no dupliques esa lógica. Es idempotente y no toca
   lo que crea el equipo (ver el mapeo y las claves naturales en `docs/supabase.md`).
+- **El id de una persona fundida es estable (2026-11-18):** `importar()` (`cargar.js`) lee la base antes de mapear y
+  `mapear(datos, {existentes})` resuelve el id de cada persona con `idsEstables` (`mapeo.js`) ANTES de repartir filas:
+  si una de sus `p.ids` ya es persona `import`, ese id; con varias, la dueña de sus cuentas (también por `extra.alias`);
+  con las cuentas repartidas no elige (sigue el choque de `tablas.js` y `avisos.fusiones_repartidas` lo cuenta). No
+  cambies el `choque` de cuentas en `tablas.js`: es la barrera de las cuentas manuales. El error de choque dice en qué
+  tablas están, solo con conteos.
 - **S61:** en `campana_creadores.extra` y `piezas.extra` mezcla lo del JSON sobre lo de la base y conserva las llaves
   del equipo (`extraDelEquipo` en `tablas.js`, `mezclarExtra` en `plan.js`). Una llave nueva que el Radar escriba en
   esos `extra` va a esa lista.

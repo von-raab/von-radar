@@ -466,7 +466,15 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
   `importador/tablas.js`: `estado`, `piezas_por_formato`, `redes_seguir`, `canje` y `formulario`; en piezas, `origen` e
   `id_red`). Una fila cuyo único cambio sería pisarlas cuenta como igual.
 - **Choque:** si una fila del JSON pisaría algo del equipo (una persona o campaña manual con el mismo id, una cuenta que ya
-  es de otra persona), no escribe **nada**, dice cuántas son y sale con error. Se revisan a mano.
+  es de otra persona), no escribe **nada**, dice cuántas son y en qué tablas (`personas 1, cuentas 2`: solo conteos) y
+  sale con error. Se revisan a mano.
+- **El id de una persona fundida no cambia entre exports (2026-11-18):** `fundirPersonas` toma como base la plantilla
+  con más seguidores, y su id es `personas.id`. Si en el export siguiente otra plantilla de la misma persona la supera,
+  antes de repartir filas el importador mira cuáles de sus ids (`p.ids`) ya son personas con `origen='import'`
+  (`idsEstables` en `importador/mapeo.js`): si es una, la persona y todas sus filas (cuentas, contacto, campañas, piezas
+  y despachos) siguen con ese id; si son varias, manda la dueña de sus cuentas en la base. Si sus cuentas están
+  repartidas entre varias, no elige ninguna: esas cuentas siguen contando como choque y el resumen lo avisa con un
+  conteo. Una persona manual nunca se adopta.
 - **No borra.** Lo que desaparezca del JSON se queda en la base (puede tener ediciones encima). Si un creador cambia de
   usuario en una exportación, `cuentas` (red + usuario) crea la cuenta nueva y la vieja queda: se arregla a mano.
 - **Usuarios corregidos por un admin:** antes de planear, una fila del JSON cuyo `(red, usuario_norm)` no está en la

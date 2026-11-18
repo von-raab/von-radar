@@ -326,7 +326,8 @@ y el archivo JSON.
    Tiene que terminar con `Listo: la base coincide con el JSON en las 8 tablas.` Si se corta, vuelve a correrlo: no
    duplica nada. El importador nunca pisa el trabajo del equipo (estados, ediciones, propuestas, campañas armadas en
    el Radar) y no borra lo que el JSON dejó de traer. Si una fila del JSON chocaría con algo del equipo, no escribe
-   nada y sale con error: hay que revisarlo a mano.
+   nada y sale con error, con cuántas filas chocan en cada tabla: hay que revisarlo a mano. Que en el export nuevo
+   cambie cuál de las cuentas de un creador tiene más seguidores ya no es un choque: el creador sigue siendo el mismo.
 7. **Fotos de perfil (opcional):** exporta desde Lefty las cuentas con su foto (xlsx o csv), pon la ruta en
    `LEFTY_EXPORT=` del `.env` y corre `npm run importar -- --fuente lefty-fotos --dry-run` y luego sin `--dry-run`.
    Las URLs de foto de Lefty vencen en horas: exporta justo antes.
