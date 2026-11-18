@@ -101,7 +101,9 @@ const ESTADO_PROPUESTA = /** @type {Record<string, string>} */ ({ borrador: 'Bor
   descartada: 'Descartada', confirmada: 'Confirmada' });
 
 const comillas = (/** @type {any} */ v) => `«${String(v ?? '').trim()}»`;
-const listaY = (/** @type {string[]} */ l) => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+// "«A» y «B»", "«A», «B» y «C»" (calculo/ no importa ui/formato.js)
+const Y = new Intl.ListFormat('es', { type: 'conjunction' });
+const listaY = (/** @type {string[]} */ l) => Y.format(l);
 const plural = (/** @type {number} */ n, /** @type {string} */ uno, /** @type {string} */ varios) => `${n} ${n === 1 ? uno : varios}`;
 const hayValor = (/** @type {any} */ v) => v !== null && v !== undefined && String(v).trim() !== '';
 
