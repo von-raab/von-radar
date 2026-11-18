@@ -101,9 +101,10 @@ export const enRadar = (page, fn, ...args) =>
 // Antes de recargar o de ir a otra página, que no quede nada por guardar: el autoguardado de Scouting que esperaba su
 // segundo sale ya (como al apretar "Salir") y se espera todo lo que va en camino. Es lo que hace una persona (mira que
 // diga "Guardado") y lo que el test quiere probar: que quedó en la base. En B, además, el Radar pide confirmar la salida
-// mientras algo se guarda (beforeunload, ui/guardado.js): sin oyente de 'dialog', Playwright acepta solo ese aviso y la
-// recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado para otro diálogo), la recarga se
-// queda esperando hasta el tope del test. No usa timers: sirve también con page.clock.install.
+// mientras algo se guarda o quedó algo que no se pudo guardar (beforeunload, ui/guardado.js): sin oyente de 'dialog',
+// Playwright acepta solo ese aviso y la recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado
+// para otro diálogo), la recarga se queda esperando hasta el tope del test. No usa timers: sirve también con
+// page.clock.install.
 export const esperarGuardados = (page) => enRadar(page, async () => { await scGuardarYa(); await guardadosPendientes(); });
 
 // S20: la configuración es del equipo (config_equipo, una sola fila) y solo un admin la guarda. Un test que prueba

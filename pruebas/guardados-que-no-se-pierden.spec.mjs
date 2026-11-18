@@ -5,6 +5,9 @@
 //   Ahora el PATCH sale antes de /auth/v1/logout.
 // - E4b: cerrar la pestaña con un guardado programado o en curso no preguntaba. Ahora el navegador pide confirmar
 //   (solo en B), y sin nada pendiente cierra sin preguntar.
+// - E4c (mejoras, 2026-11-18): con un guardado que falló (500, sin red, tope de tiempo) ya no hay nada en curso ni
+//   programado y recargar no preguntaba: el cambio se perdía sin aviso. Ahora pregunta (solo en B) hasta que se guarda
+//   bien; reintentado con éxito, la barra dice "Guardado" y recarga sin preguntar.
 // Todo sintético, con un sufijo de esta corrida. E4 sale de Auth: usa una cuenta propia (e2e.s76.guardados.*), no la
 // sesión del globalSetup que comparten los demás tests.
 import { test, expect } from '@playwright/test';
@@ -50,7 +53,8 @@ test('E3: al volver la red, la propuesta que no se guardó se guarda sola, y rec
 
   await context.setOffline(true);
   await page.fill('#scCamp', 'Cambio sin red');
-  await expect(page.locator('#guardado')).toHaveText('Sin conexión: no se guardó la propuesta', { timeout: 10_000 });
+  await expect(page.locator('#guardado')).toHaveText('Sin conexión: no se guardó la propuesta. Vuelve a intentarlo',
+    { timeout: 10_000 });
 
   await context.setOffline(false);
   // lo que falló sigue sin guardar: no dice "Guardado" mientras no salga el guardado nuevo
@@ -125,5 +129,53 @@ test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => page.isClosed()).toBe(true);
     expect(preguntó).toBe(false);
+  });
+});
+
+test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
+  test('con un 500 al guardar, recargar pide confirmar; reintentado con éxito, recarga sin preguntar', async ({ page }) => {
+    await enB(page);
+    const errores = await abrirRadar(page);
+    const id = await guardarPropuesta(page, `Cliente guardados ${SUF} falla`);
+
+    // la base contesta 500 al guardar la propuesta
+    const PROPUESTAS = /\/rest\/v1\/propuestas/;
+    await page.route(PROPUESTAS, route => (route.request().method() === 'PATCH'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'falla de prueba', code: 'XX000' }) })
+      : route.fallback()));
+    await page.click('#scCamp');               // un gesto de la persona: sin él, el navegador no muestra el aviso
+    await page.keyboard.type('Cambio que falla');
+    const barra = page.locator('#guardado');
+    await expect(barra).toHaveText(/^No se guardó la propuesta\. Vuelve a intentar/, { timeout: 10_000 });
+    // ya no hay nada en curso ni programado: lo que hace preguntar es el cambio que no se guardó
+    expect(await enRadar(page, () => [scGuardadoProgramado(), scSinGuardar()])).toEqual([false, true]);
+
+    // recargar pregunta; "Quedarse" deja la pestaña como estaba, con el cambio en la pantalla
+    const dialogo = page.waitForEvent('dialog');
+    const recarga = page.reload({ timeout: 3_000 }).catch(() => null);   // con "Quedarse" la recarga nunca llega
+    const d = await dialogo;
+    expect(d.type()).toBe('beforeunload');
+    await d.dismiss();
+    await recarga;
+    await expect(page.locator('#scCamp')).toHaveValue('Cambio que falla');
+
+    // el reintento: la base vuelve a aceptar y seguir escribiendo guarda la propuesta entera
+    await page.unroute(PROPUESTAS);
+    await page.fill('#scCamp', 'Cambio que sí se guardó');
+    await enRadar(page, () => scGuardarYa());
+    await enRadar(page, () => guardadosPendientes());
+    await expect(barra).toHaveText('Guardado');
+    expect(await enRadar(page, () => scSinGuardar())).toBe(false);
+
+    // ya no queda nada sin guardar: recarga sin preguntar
+    let preguntó = false;
+    page.on('dialog', x => { preguntó = true; x.accept(); });
+    await page.reload();
+    await page.waitForSelector('#hKpis .hk');
+    expect(preguntó).toBe(false);
+    const [fila] = await leerBase(`propuestas?select=brief&id=eq.${id}`);
+    expect(fila.brief.camp).toBe('Cambio que sí se guardó');
+    // el navegador anota en la consola la respuesta 500: es la falla simulada
+    expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
   });
 });
