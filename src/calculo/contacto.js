@@ -101,5 +101,5 @@ export const faltaTexto = faltan => {
  */
 export const editadosCon = (personas, ediciones, campos) => Object.fromEntries(campos.map(campo => {
   const con = personas.filter(p => { const v = ediciones?.[p.id]?.[campo]; return v !== null && v !== undefined && v !== ''; });
-  return [campo, { fuera: con.flatMap(p => (p.fundida > 1 && Array.isArray(p.ids) ? p.ids : [p.id])), suman: con.length }];
+  return [campo, { fuera: con.flatMap(p => ((p.fundida ?? 0) > 1 && Array.isArray(p.ids) ? p.ids : [p.id])), suman: con.length }];
 }));
