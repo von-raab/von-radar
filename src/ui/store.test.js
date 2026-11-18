@@ -2,19 +2,21 @@
 // de mentira que se comporta como localStorage, y con uno que falla en todo (modo privado,
 // datos del sitio bloqueados o cuota llena).
 import { describe, test, expect } from 'vitest';
-import { crearStore } from './store.js';
+import { crearStore, storePestana } from './store.js';
 
 const memoria = (inicial = {}) => {
   const m = new Map(Object.entries(inicial));
   return {
     getItem: (k) => (m.has(k) ? m.get(k) : null),
     setItem: (k, v) => { m.set(k, String(v)); },
+    removeItem: (k) => { m.delete(k); },
     key: (i) => [...m.keys()][i] ?? null,
     get length() { return m.size; },
     datos: m,
   };
 };
-const roto = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceededError'); } };
+const roto = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceededError'); },
+  removeItem: () => { throw new Error('SecurityError'); } };
 
 describe('get y set guardan JSON', () => {
   test('lo guardado vuelve igual', () => {
@@ -47,6 +49,29 @@ describe('getTexto y setTexto guardan el texto tal cual', () => {
   });
   test('sin nada guardado da null', () => {
     expect(crearStore(() => memoria()).getTexto('no_hay')).toBeNull();
+  });
+});
+
+describe('quitar', () => {
+  test('borra la clave', () => {
+    const mem = memoria({ radar_x: '1', otra: '2' });
+    expect(crearStore(() => mem).quitar('radar_x')).toBe(true);
+    expect([...mem.datos.keys()]).toEqual(['otra']);
+  });
+  test('si el navegador no deja, devuelve false sin lanzar', () => {
+    expect(crearStore(() => roto).quitar('k')).toBe(false);
+  });
+});
+
+describe('storePestana', () => {
+  test('es el sessionStorage de esta pestaña', () => {
+    const mem = memoria();
+    const antes = globalThis.sessionStorage;
+    globalThis.sessionStorage = mem;
+    try {
+      expect(storePestana.setTexto('radar_x', 'a')).toBe(true);
+      expect(mem.datos.get('radar_x')).toBe('a');
+    } finally { globalThis.sessionStorage = antes; }
   });
 });
 
