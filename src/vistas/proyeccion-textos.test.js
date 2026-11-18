@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { valorUsado, notaComoSeCalcula, msgsProyectar, pieProyeccion } from './proyeccion-textos.js';
+import { valorUsado, notaComoSeCalcula, msgsProyectar, pieProyeccion, lineaReferencia } from './proyeccion-textos.js';
 
 const B = { campana_base: 'Campaña Ficticia', n_posts: 40,
   emv_imp: 30, imp_seg_INSTA: 0.12, imp_seg_TIK_TOK: 0.08, activacion: 0.6 };
@@ -100,6 +100,49 @@ describe('pieProyeccion', () => {
   it('sin benchmark, los valores de Ajustes', () => {
     expect(sinTags(pieProyeccion({}, { ...DEF }, DEF)))
       .toBe('La proyección usa los valores de Ajustes mientras no haya una campaña medida en la base.');
+  });
+});
+
+// Hallazgo datos-y-calculos-4 (2026-11-18): la línea que dice de dónde sale la referencia de alcance, con cuántas
+// piezas y de qué tamaño, y si un admin la ajustó (en general o para un tamaño).
+describe('lineaReferencia', () => {
+  const medidos = ['Nano', 'Micro'];
+  const l = (tramos, cfg = { ...DEF }, b = B) => lineaReferencia({ tramos, b, cfg, def: DEF, medidos });
+  it('solo tamaños medidos, sin ajustes: medida, con cuántas piezas y de qué tamaño', () => {
+    expect(l(['Nano', 'Micro']))
+      .toBe('Referencia de alcance: medida con 40 piezas de creadores Nano y Micro en Campaña Ficticia.');
+  });
+  it('un tamaño que no se midió lo dice, y que un admin la puede ajustar por tamaño', () => {
+    expect(l(['Micro', 'Macro'])).toBe('Referencia de alcance: medida con 40 piezas de creadores Nano y Micro en '
+      + 'Campaña Ficticia. Macro no tiene medición propia: usa la de Nano y Micro. Un admin la puede ajustar por tamaño '
+      + 'en Ajustes y fórmulas.');
+    expect(l(['Macro', 'Celebrity'])).toContain('Macro y Celebrity no tienen medición propia: usan la de Nano y Micro.');
+  });
+  it('un tamaño ajustado por un admin dice con qué valores', () => {
+    const cfg = { ...DEF, ref_tramo: { Macro: { imp_seg_INSTA: 0.05 } } };
+    expect(l(['Micro', 'Macro'], cfg)).toBe('Referencia de alcance: medida con 40 piezas de creadores Nano y Micro en '
+      + 'Campaña Ficticia. En Macro, ajustada por un admin: Instagram 5% y TikTok 8% de los seguidores por pieza.');
+  });
+  it('solo tamaños ajustados: lo medido va aparte', () => {
+    const cfg = { ...DEF, ref_tramo: { Macro: { imp_seg_TIK_TOK: 0.035 } } };
+    expect(l(['Macro'], cfg)).toBe('Referencia de alcance: en Macro, ajustada por un admin: Instagram 12% y TikTok 3,5% '
+      + 'de los seguidores por pieza. Lo medido sale de 40 piezas de creadores Nano y Micro en Campaña Ficticia.');
+  });
+  it('con el alcance general cambiado en Ajustes: ajustada para todos los tamaños, con lo medido aparte', () => {
+    expect(l(['Nano', 'Macro'], { ...DEF, imp_seg_INSTA: 0.15 })).toBe('Referencia de alcance: ajustada por un admin '
+      + 'para todos los tamaños: Instagram 15% y TikTok 8% de los seguidores por pieza. Lo medido sale de 40 piezas de '
+      + 'creadores Nano y Micro en Campaña Ficticia.');
+  });
+  it('sin campaña medida, los valores de Ajustes y sin "undefined"', () => {
+    const t = lineaReferencia({ tramos: ['Nano'], b: {}, cfg: { ...DEF }, def: DEF, medidos: [] });
+    expect(t).toBe('Referencia de alcance: los valores de Ajustes, porque todavía no hay una campaña medida.');
+  });
+  it('sin saber los tamaños medidos, no inventa cuáles', () => {
+    expect(lineaReferencia({ tramos: ['Celebrity'], b: B, cfg: { ...DEF }, def: DEF, medidos: [] }))
+      .toBe('Referencia de alcance: medida con 40 piezas en Campaña Ficticia.');
+  });
+  it('sin tamaños (nadie elegido todavía), habla de todos', () => {
+    expect(l([])).toContain('Macro y Celebrity no tienen medición propia');
   });
 });
 

@@ -6,6 +6,8 @@
 // quedar pegadas a un valor que no salió de ellas (2026-11-18).
 import { esc, nf, p0, pf, clp } from '../ui/formato.js';
 import { hayBench } from '../calculo/proyeccion.js';
+import { TRAMO_ORDEN } from '../calculo/personas.js';
+import { alcancePorPieza, origenReferencia } from '../calculo/referencia.js';
 
 /** @typedef {{[k: string]: number|undefined}} Valores */
 /** @typedef {{campana_base?: unknown, n_posts?: unknown}} Bench */
@@ -126,4 +128,50 @@ export const pieProyeccion = (b, cfg, def) => {
     return `La proyección usa lo medido en ${esc(b.campana_base)}: ${nf(Number(b.n_posts))} publicaciones, ${valores}`;
   return `La proyección usa los valores de Ajustes: ${valores} Lo medido sale de ${nf(Number(b.n_posts))} publicaciones en
     ${esc(b.campana_base)}.`;
+};
+
+/* ---------- de dónde sale la referencia de alcance (hallazgo datos-y-calculos-4, 2026-11-18) ----------
+   El alcance por pieza se midió con las piezas de una campaña (hasta hoy, solo de creadores Nano y Micro) y la
+   proyección lo usaba para todos los tamaños sin decirlo. Esta línea lo dice para los tamaños que importan en esa
+   proyección: medida (con cuántas piezas y de qué tamaño), prestada de otros tamaños, o ajustada por un admin, en
+   general (Ajustes) o para ese tamaño (calculo/referencia.js). Es texto plano: la vista lo escapa. */
+const pct1 = (/** @type {number|undefined} */ v) => finito(v)
+  ? (/** @type {number} */ (v) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + '%' : '—';
+const lista = (/** @type {readonly string[]} */ l) => l.length < 2 ? (l[0] || '') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`;
+const mayuscula = (/** @type {string} */ t) => t.charAt(0).toUpperCase() + t.slice(1);
+/** @param {Valores} cfg @param {string} tramo */
+const valoresDe = (cfg, tramo) => `Instagram ${pct1(alcancePorPieza('INSTA', tramo, cfg))} y TikTok `
+  + `${pct1(alcancePorPieza('TIK_TOK', tramo, cfg))} de los seguidores por pieza`;
+
+/**
+ * La línea "Referencia de alcance: …" de una proyección (texto plano, sin escapar).
+ * @param {{tramos: readonly string[], b: Bench, cfg: Valores & {ref_tramo?: any}, def: Valores,
+ *   medidos: readonly string[]}} o `tramos`: los de las personas proyectadas (vacío = todos); `medidos`: los que
+ *   tuvieron piezas en la campaña medida (tramosMedidos de M.eficiencia)
+ * @returns {string}
+ */
+export const lineaReferencia = ({ tramos, b, cfg, def, medidos }) => {
+  const enJuego = TRAMO_ORDEN.filter(t => !tramos.length || tramos.includes(t));
+  const origen = new Map(enJuego.map(t => [t, origenReferencia(t, cfg, def, medidos)]));
+  const de = (/** @type {string} */ o) => enJuego.filter(t => origen.get(t) === o);
+  const conAjuste = de('tramo'), prestadas = de('prestada'), generales = enJuego.filter(t => origen.get(t) !== 'tramo');
+  const bench = hayBench(b);
+  const medida = bench ? `${nf(Number(b.n_posts))} piezas${medidos.length ? ` de creadores ${lista(medidos)}` : ''} en `
+    + String(b.campana_base) : '';
+  const ajustesGeneral = generales.some(t => origen.get(t) === 'ajustes');
+  /** @type {string[]} */
+  const partes = [];
+  if (generales.length) {
+    if (ajustesGeneral) partes.push(`ajustada por un admin para ${conAjuste.length ? 'los demás' : 'todos los'} tamaños: `
+      + valoresDe(cfg, ''));
+    else partes.push(bench ? `medida con ${medida}` : 'los valores de Ajustes, porque todavía no hay una campaña medida');
+  }
+  conAjuste.forEach(t => partes.push(`en ${t}, ajustada por un admin: ${valoresDe(cfg, t)}`));
+  if (prestadas.length) {
+    const una = prestadas.length === 1;
+    partes.push(`${lista(prestadas)} no ${una ? 'tiene' : 'tienen'} medición propia: ${una ? 'usa' : 'usan'} la de `
+      + `${lista(medidos)}. Un admin la puede ajustar por tamaño en Ajustes y fórmulas`);
+  }
+  if (bench && (ajustesGeneral || !generales.length)) partes.push(`lo medido sale de ${medida}`);
+  return `Referencia de alcance: ${partes.map((p, i) => i ? mayuscula(p) : p).join('. ')}.`;
 };
