@@ -60,11 +60,12 @@
 /* el celular: cada pieza en dos líneas (formato y red; fecha, estado y Quitar) */
 @media (max-width:640px){
   :root[data-diseno="b"] #vCampana .pl-creador{padding:10px 12px}
-  :root[data-diseno="b"] #vCampana .pl-pieza{grid-template-columns:1fr 1fr auto;padding:6px 0}
+  :root[data-diseno="b"] #vCampana .pl-pieza{grid-template-columns:auto minmax(0,1fr) auto;padding:6px 0}
+  :root[data-diseno="b"] #vCampana .pl-estado{white-space:nowrap}
   :root[data-diseno="b"] #vCampana .pl-pieza + .pl-pieza{border-top:1px solid var(--b-rule)}
   :root[data-diseno="b"] #vCampana .pl-pieza .cv-red,
   :root[data-diseno="b"] #vCampana .pl-pieza .pl-sinred{grid-column:2 / 4}
-  :root[data-diseno="b"] #vCampana .pl-fecha{grid-column:1}
+  :root[data-diseno="b"] #vCampana .pl-fecha{grid-column:1;width:136px}
   :root[data-diseno="b"] #vCampana .pl-agregar-acc{margin-left:0;width:100%}
 }
 @media (prefers-reduced-motion:no-preference){

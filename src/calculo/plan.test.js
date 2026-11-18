@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fechasRepartidas, planDesdeInvitacion, estadoPlan, vencidasDe, textoEstadoPlan, planDeCampana, planDeCreador,
-  resumenPlan, redDeFormato, moverFecha, piezasPlanDelMes, queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza,
+  cuentasDelPlan, redDeFormato, moverFecha, piezasPlanDelMes, queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza,
   ordenarPlan } from './plan.js';
 import { FORMATOS } from './brief.js';
 
@@ -126,7 +126,7 @@ describe('estadoPlan y vencidasDe', () => {
   });
 });
 
-describe('planDeCampana, planDeCreador y resumenPlan', () => {
+describe('planDeCampana, planDeCreador y cuentasDelPlan', () => {
   const plan = [
     { id: 3, campana_id: 'c1', persona_id: 'a', formato: 'Story', fecha: '2027-03-20', orden: 2, estado: 'pendiente' },
     { id: 1, campana_id: 'c1', persona_id: 'a', formato: 'Reel', fecha: '2027-03-05', orden: 0, estado: 'publicada', pieza_id: 7 },
@@ -145,7 +145,7 @@ describe('planDeCampana, planDeCreador y resumenPlan', () => {
       .map(f => f.id)).toEqual([5, 1, 2]);
   });
   test('cuántas, publicadas y vencidas', () => {
-    expect(resumenPlan(planDeCampana(plan, 'c1'), '2027-03-25')).toEqual({ total: 3, publicadas: 1, vencidas: 1 });
+    expect(cuentasDelPlan(planDeCampana(plan, 'c1'), '2027-03-25')).toEqual({ total: 3, publicadas: 1, vencidas: 1 });
   });
 });
 

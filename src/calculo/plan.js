@@ -140,7 +140,7 @@ export const planDeCreador = (plan, p, cid) => {
 };
 
 /** Cuántas hay, cuántas se publicaron y cuántas vencieron. @param {readonly FilaPlan[]} filas @param {string} hoy */
-export const resumenPlan = (filas, hoy) => ({
+export const cuentasDelPlan = (filas, hoy) => ({
   total: filas.length,
   publicadas: filas.filter(publicada).length,
   vencidas: vencidasDe(filas, hoy).length,
