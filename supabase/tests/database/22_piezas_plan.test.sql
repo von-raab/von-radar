@@ -273,7 +273,36 @@ select throws_ok(
   '23514', null::text, 'no se vincula una publicación de otra campaña');
 
 -- =======================================================================================
--- 5. Lo que se borra arrastra
+-- 5. El historial (S85): alta, fecha y estado de cada pieza comprometida, en la campaña y en su creador
+-- =======================================================================================
+select is_empty($$
+  select p.proname from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname = 'historial_piezas_plan'
+    and not (p.prosecdef and 'search_path=""' = any(p.proconfig))
+$$, 'el trigger de historial es security definer (escribe en historial, que nadie más escribe) y con search_path vacío');
+select ok(not has_function_privilege('authenticated', 'private.historial_piezas_plan()', 'EXECUTE'),
+  'authenticated no ejecuta el trigger de historial');
+select results_eq(
+  $$select h.campana_id, h.persona_id, h.actor, h.detalle ->> 'cambio', h.detalle ->> 'formato'
+      from public.historial h
+     where h.accion = 'pieza' and (h.detalle ->> 'plan_id')::bigint = (select valor::bigint from pruebas.fichas where clave = 'reel_03')
+     order by h.id$$,
+  $$values ('prueba87:camp'::text, 'prueba87:p1'::text, 'c8700000-0000-4000-8000-00000000000c'::uuid, 'comprometida'::text, 'Reel'::text),
+           ('prueba87:camp', 'prueba87:p1', 'c8700000-0000-4000-8000-00000000000c'::uuid, 'publicada', 'Reel'),
+           ('prueba87:camp', 'prueba87:p1', 'c8700000-0000-4000-8000-00000000000c'::uuid, 'pendiente', 'Reel')$$,
+  'el historial cuenta que se comprometió, que se publicó y que volvió a pendiente, con quién lo hizo');
+select results_eq(
+  $$select h.detalle ->> 'antes', h.detalle ->> 'despues', h.actor from public.historial h
+     where h.accion = 'pieza' and h.detalle ->> 'cambio' = 'fecha'
+       and (h.detalle ->> 'plan_id')::bigint = (select valor::bigint from pruebas.fichas where clave = 'p2_reel') order by h.id$$,
+  $$values ('2027-03-08'::text, '2027-03-11'::text, 'c8700000-0000-4000-8000-00000000000a'::uuid),
+           ('2027-03-11', '2027-03-08', 'c8700000-0000-4000-8000-00000000000a'::uuid)$$,
+  'cambiar la fecha queda en el historial con la de antes, la nueva y quién');
+select is((select count(*)::int from public.historial h where h.accion = 'pieza' and h.detalle ? 'plan_id'
+             and h.detalle ->> 'cambio' not in ('comprometida', 'fecha', 'publicada', 'pendiente')), 0,
+  'solo alta, fecha y estado: nada más de piezas_plan llega al historial');
+
+-- =======================================================================================
+-- 6. Lo que se borra arrastra
 -- =======================================================================================
 delete from public.personas where id = 'prueba87:p3';
 select is((select count(*)::int from public.piezas_plan where persona_id = 'prueba87:p3'), 0,

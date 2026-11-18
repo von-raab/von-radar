@@ -26,6 +26,8 @@
 --   * Firmas: created_by y updated_by con la misma `private.firmar_cambio()` de siempre (respeta
 --     `private.cuenta_borrada`).
 --   * Realtime: en la publicación, sin `replica identity full` (un DELETE trae solo el id, como en S47).
+--   * Historial (S85): el alta, la fecha y el estado de cada pieza comprometida quedan en la campaña y en su creador
+--     (accion 'pieza', con `plan_id`), por private.anotar, como las piezas publicadas.
 --
 -- Lo existente no cambia: ninguna campaña tiene piezas comprometidas hasta que alguien las arma en el Radar.
 
@@ -259,3 +261,50 @@ begin
   end if;
 end;
 $$;
+
+-- =====================================================================================
+-- 7. Historial (S85): alta, fecha y estado
+-- =====================================================================================
+-- Como los demás triggers de historial: security definer (escribe en historial, que nadie más escribe), con
+-- search_path vacío, y solo con lo que importa (el `when`): editar el orden o la red no se anota.
+create or replace function private.historial_piezas_plan()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_base jsonb := jsonb_build_object('plan_id', new.id, 'formato', new.formato, 'red', new.red);
+begin
+  if tg_op = 'INSERT' then
+    perform private.anotar('pieza', v_base || jsonb_build_object('cambio', 'comprometida', 'fecha', new.fecha),
+      new.persona_id, new.campana_id, null);
+    if new.estado = 'publicada' then
+      perform private.anotar('pieza', v_base || jsonb_build_object('cambio', 'publicada', 'pieza_id', new.pieza_id),
+        new.persona_id, new.campana_id, null);
+    end if;
+    return null;
+  end if;
+  if old.fecha is distinct from new.fecha then
+    perform private.anotar('pieza', v_base || jsonb_build_object('cambio', 'fecha', 'antes', old.fecha, 'despues', new.fecha),
+      new.persona_id, new.campana_id, null);
+  end if;
+  if old.estado is distinct from new.estado then
+    perform private.anotar('pieza', v_base || jsonb_build_object('cambio', new.estado, 'pieza_id', coalesce(new.pieza_id, old.pieza_id)),
+      new.persona_id, new.campana_id, null);
+  end if;
+  return null;
+end;
+$$;
+revoke execute on function private.historial_piezas_plan() from public, anon, authenticated, service_role;
+comment on function private.historial_piezas_plan() is
+  'S87: trigger de historial de piezas_plan (alta, fecha y estado), con private.anotar de S85.';
+
+create trigger piezas_plan_historial_alta
+  after insert on public.piezas_plan
+  for each row execute function private.historial_piezas_plan();
+create trigger piezas_plan_historial
+  after update on public.piezas_plan
+  for each row
+  when (old.fecha is distinct from new.fecha or old.estado is distinct from new.estado)
+  execute function private.historial_piezas_plan();
