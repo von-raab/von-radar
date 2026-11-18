@@ -80,24 +80,27 @@ export const piezasDe = h => {
  * (según el estado), las piezas publicadas medidas (null si no hay ninguna fila medida: se muestra "—"), las
  * comprometidas y el alcance (impresiones) y EMV medidos. Sin nada medido, `alcance` y `emv` son null (se
  * muestran como "—", no como cero). Desde el 2026-11-17, quien no aceptó no cuenta en invitados, aceptaron ni
- * comprometidas: va en `rechazaron`. Lo medido de su fila sí se suma.
+ * comprometidas: va en `rechazaron`. Lo medido de su fila sí se suma. Desde S87, un creador con piezas comprometidas
+ * (`piezas_plan`) compromete esas: `delPlan[i]` es cuántas tiene la fila `i` (comprometidasPorPlan); sin plan (null
+ * o 0), lo de su invitación, como siempre.
  * @param {readonly FilaCreador[]} filas
+ * @param {readonly (number | null | undefined)[]} [delPlan]
  * @returns {{invitados: number, rechazaron: number, aceptaron: number, publicaron: number, piezas: number | null,
  *   comprometidas: number, alcance: number | null, emv: number | null}}
  */
-export const cifrasCampana = filas => {
+export const cifrasCampana = (filas, delPlan = []) => {
   let rechazaron = 0, aceptaron = 0, publicaron = 0, piezas = null, comprometidas = 0, alcance = 0, emv = 0;
-  for (const h of filas) {
+  filas.forEach((h, i) => {
     const e = estadoDe(h);
     if (e === 'rechazo') rechazaron++;
     else if (e !== 'invitado') aceptaron++;
     if (e === 'publico') publicaron++;
     const pz = piezasDe(h);
     if (pz.publicadas != null) piezas = (piezas || 0) + pz.publicadas;
-    if (e !== 'rechazo') comprometidas += pz.comprometidas || 0;
+    if (e !== 'rechazo') comprometidas += Math.floor(n(delPlan[i])) || pz.comprometidas || 0;
     alcance += n(h.imp);
     emv += n(h.emv);
-  }
+  });
   return { invitados: filas.length - rechazaron, rechazaron, aceptaron, publicaron, piezas, comprometidas,
     alcance: alcance || null, emv: emv || null };
 };
@@ -142,13 +145,34 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
  * una sola fuente, los creadores de la campaña (campana_creadores en p.hist) con el estado que les puso el equipo.
  * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
  * se entera de los estados que se cambian a mano. Desde S56 suma las piezas registradas en el Radar (piezasRegistradas),
- * así la lista, la vista y el panel de Clientes (S58) dicen lo mismo.
+ * así la lista, la vista y el panel de Clientes (S58) dicen lo mismo. Desde S87, con `plan` (las filas de `piezas_plan`
+ * en memoria), las comprometidas de quien tiene piezas comprometidas son esas (comprometidasPorPlan).
  * @param {readonly {id?: unknown, u?: unknown, hist?: any[], top_posts?: any[]}[]} personas
  * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
+ * @param {readonly {campana_id: string, persona_id: string}[]} [plan]
  */
-export const cifrasDeCampana = (personas, camp) => {
+export const cifrasDeCampana = (personas, camp, plan = []) => {
   const filas = creadoresDeCampana(personas, camp);
-  return cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(personas, camp.id), medidosDe(filas));
+  return cifrasConPiezas(cifrasCampana(filas.map(f => f.h), comprometidasPorPlan(filas, plan, camp.id)),
+    piezasRegistradas(personas, camp.id), medidosDe(filas));
+};
+
+/**
+ * S87: cuántas piezas comprometidas (`piezas_plan`) tiene en la campaña cada creador de `filas` (con cualquiera de sus
+ * ids, si es una fundida), en el mismo orden; null si no tiene ninguna. Es el segundo argumento de cifrasCampana.
+ * @param {readonly {p: {id?: unknown, ids?: readonly unknown[]}}[]} filas
+ * @param {readonly {campana_id: string, persona_id: string}[] | null | undefined} plan
+ * @param {string} campId
+ * @returns {(number | null)[]}
+ */
+export const comprometidasPorPlan = (filas, plan, campId) => {
+  /** @type {Map<string, number>} */
+  const por = new Map();
+  (plan || []).forEach(f => { if (f.campana_id === campId) por.set(String(f.persona_id), (por.get(String(f.persona_id)) || 0) + 1); });
+  return filas.map(({ p }) => {
+    const ids = Array.isArray(p.ids) && p.ids.length ? p.ids : [p.id];
+    return ids.reduce((/** @type {number} */ a, id) => a + (por.get(String(id)) || 0), 0) || null;
+  });
 };
 
 /**

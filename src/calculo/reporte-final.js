@@ -15,7 +15,7 @@
 //     2026-11-17, sin quienes no aceptaron (estado `rechazo`) y no tienen nada medido; tampoco cuentan como invitados.
 //   * Formatos de texto propios (sin ui/), para que el Radar y la página pública escriban lo mismo, y el Doc de
 //     calculo/exportar-reporte.js para Excel, Google Sheets y Google Slides.
-import { cifrasCampana, estadoDe, ESTADO_LBL, medidosDe } from './seguimiento.js';
+import { cifrasCampana, estadoDe, ESTADO_LBL, medidosDe, comprometidasPorPlan } from './seguimiento.js';
 import { cifrasConPiezas } from './piezas.js';
 import { normU0 } from './personas.js';
 
@@ -86,12 +86,15 @@ const registradas = piezas => piezas.filter(x => x.origen === 'radar')
 const desc = (a, b) => (b ?? -Infinity) - (a ?? -Infinity);
 
 /**
- * El reporte final de una campaña.
- * @param {{campana: CampanaReporte, creadores: readonly CreadorReporte[], piezas: readonly PiezaReporte[]}} o
+ * El reporte final de una campaña. `plan` (S87): las piezas comprometidas en memoria; quien las tiene compromete esas
+ * (como en la vista de la campaña).
+ * @param {{campana: CampanaReporte, creadores: readonly CreadorReporte[], piezas: readonly PiezaReporte[],
+ *   plan?: readonly {campana_id: string, persona_id: string}[]}} o
  */
-export const reporteFinal = ({ campana, creadores, piezas }) => {
+export const reporteFinal = ({ campana, creadores, piezas, plan = [] }) => {
   const medidos = medidosDe(creadores);   // S61: lo que el export ya midió no se suma dos veces
-  const k = cifrasConPiezas(cifrasCampana(creadores.map(f => f.h)), registradas(piezas), medidos);
+  const delPlan = comprometidasPorPlan(creadores, plan, String(campana.id ?? ''));
+  const k = cifrasConPiezas(cifrasCampana(creadores.map(f => f.h), delPlan), registradas(piezas), medidos);
   const usuario = new Map(creadores.map(({ p }) => [String(p.id), p.u == null ? '' : String(p.u)]));
   const conDato = piezas.filter(x => num(x.emv) != null || num(x.er) != null);
 
@@ -116,10 +119,10 @@ export const reporteFinal = ({ campana, creadores, piezas }) => {
       fecha: x.fecha ?? null, link: x.link ?? null, impresiones: num(x.impresiones), er: num(x.er), emv: num(x.emv),
     }));
 
-  const porCreador = creadores.map(({ p, h }) => {
+  const porCreador = creadores.map(({ p, h }, i) => {
     const id = String(p.id);
     const mias = piezas.filter(x => x.persona_id === id);
-    const kc = cifrasConPiezas(cifrasCampana([h]), registradas(mias), medidos);
+    const kc = cifrasConPiezas(cifrasCampana([h], [delPlan[i]]), registradas(mias), medidos);
     return {
       id, u: p.u == null ? '' : String(p.u), redes: [...new Set(lista(p.redes))].sort(), seg: num(p.seg), estado: estadoDe(h),
       piezas: kc.piezas, comprometidas: kc.comprometidas, impresiones: kc.alcance, emv: kc.emv,

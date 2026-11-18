@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasDe, piezasTxt, pasosIniciales, creadoresDeCampana,
   cifrasDeCampana, piezasRegistradas, medidosDe, piezasDelReporte, noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado,
-  queQuitarCreador } from './seguimiento.js';
+  queQuitarCreador, comprometidasPorPlan } from './seguimiento.js';
 
 describe('estadoDe', () => {
   test('manda el estado que guardó el equipo', () => {
@@ -260,5 +260,43 @@ describe('queCambioEstado y queQuitarCreador', () => {
   test('sin usuario no queda una @ suelta', () => {
     expect(queCambioEstado('', 'publico')).toBe('estado de un creador a Publicó');
     expect(queQuitarCreador(null)).toBe('quitar a un creador de la campaña');
+  });
+});
+
+describe('S87: las comprometidas de un creador con piezas comprometidas son las de su plan', () => {
+  const filas = [
+    { estado: 'acepto', piezas_por_formato: { Reel: 2 }, pub: 2 },
+    { estado: 'acepto', piezas_por_formato: { Reel: 1 }, pub: 1 },
+    { estado: 'rechazo', piezas_por_formato: { Reel: 4 }, pub: 4 },
+  ];
+  test('con plan, cuenta sus filas; sin plan, lo de la invitación', () => {
+    expect(cifrasCampana(filas, [3, null, null]).comprometidas).toBe(4);
+    expect(cifrasCampana(filas, [0, null, null]).comprometidas).toBe(3);
+  });
+  test('quien no aceptó sigue sin contar, tenga o no plan', () => {
+    expect(cifrasCampana(filas, [null, null, 5]).comprometidas).toBe(3);
+  });
+  test('sin plan, las cifras son exactamente las de siempre', () => {
+    expect(cifrasCampana(filas, [])).toEqual(cifrasCampana(filas));
+    expect(cifrasCampana(filas, [null, null, null])).toEqual(cifrasCampana(filas));
+  });
+  test('comprometidasPorPlan: cuántas filas del plan tiene cada creador en esa campaña (null si ninguna)', () => {
+    const gente = [{ p: { id: 'a' } }, { p: { id: 'b1', ids: ['b1', 'b2'] } }, { p: { id: 'c' } }];
+    const plan = [
+      { campana_id: 'k', persona_id: 'a', formato: 'Reel' }, { campana_id: 'k', persona_id: 'a', formato: 'Story' },
+      { campana_id: 'k', persona_id: 'b2', formato: 'Reel' }, { campana_id: 'otra', persona_id: 'c', formato: 'Reel' },
+    ];
+    expect(comprometidasPorPlan(gente, plan, 'k')).toEqual([2, 1, null]);
+    expect(comprometidasPorPlan(gente, [], 'k')).toEqual([null, null, null]);
+  });
+  test('cifrasDeCampana con el plan; sin plan de esa campaña, igual que antes', () => {
+    const camp = { id: 'k1', nombre: 'K1' };
+    const P = [
+      { id: 'a', u: 'a', hist: [{ cid: 'k1', estado: 'acepto', piezas_por_formato: { Reel: 1 }, pub: 1 }] },
+      { id: 'b', u: 'b', hist: [{ cid: 'k1', estado: 'acepto', piezas_por_formato: { Reel: 2 }, pub: 2 }] },
+    ];
+    const plan = [{ campana_id: 'k1', persona_id: 'a', formato: 'Reel' }, { campana_id: 'k1', persona_id: 'a', formato: 'Post' }];
+    expect(cifrasDeCampana(P, camp, plan).comprometidas).toBe(4);
+    expect(cifrasDeCampana(P, camp, [{ campana_id: 'otra', persona_id: 'a', formato: 'Reel' }])).toEqual(cifrasDeCampana(P, camp));
   });
 });
