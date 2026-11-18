@@ -100,6 +100,10 @@ escribe cada vez que entra con su contraseña.
 | "Cerramos tu sesión por inactividad…" | Entraste sin mantener la sesión y pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
 | "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
 | "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
+| "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa) | Toca **Reintentar** en un rato; si sigue, avísale a un admin (runbook §4) |
+| "La base tardó más de 15 segundos en responder." | La base o tu conexión están muy lentas | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
+| "No pudimos revisar tu acceso…" | La base contestó con un error al revisar tu cuenta | Toca **Reintentar**; si sigue, avísale a un admin |
+| "No pudimos conectar con la base. Revisa tu conexión." | Tu aparato está sin internet | Conéctate y toca **Reintentar** |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
 
 Para cerrar tu sesión: abre tu menú (el botón **Mi cuenta**; para un admin se llama **Más**) y aprieta **Salir**. Para
@@ -213,8 +217,9 @@ publicaciones, el reporte final y Clientes) y **Pregúntame** (respuestas a preg
 **Tutorial guiado**, en tu menú.
 
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
-"No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Ver
-capítulo 11.
+"No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Si la
+base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó …**; lo siguiente
+que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Ver capítulo 11.
 
 ## 4. Buscar y comparar creadores
 
