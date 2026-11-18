@@ -150,7 +150,7 @@ describe('mencionesDe', () => {
     ]);
   });
   it('no confunde un correo ni un nombre que sigue con letras', () => {
-    expect(mencionesDe('escribe a hola@Beto.cl', EQUIPO).ids).toEqual([]);
+    expect(mencionesDe('escribe a hola@Beto ahora', EQUIPO).ids).toEqual([]);
     expect(mencionesDe('@Betoven', EQUIPO).ids).toEqual([]);
   });
   it('sin acentos ni mayúsculas, y sin repetir', () => {
