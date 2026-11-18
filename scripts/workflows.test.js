@@ -150,12 +150,14 @@ describe('PR con migraciones solo con migraciones-aplicadas', () => {
 // archivo no las contiene y gitleaks no lo marca.
 describe('detector de claves (gitleaks)', () => {
   const t = codigo(wf('ci.yml'));
-  const job = t.slice(t.search(/^ {2}secretos:$/m), t.search(/^ {2}ci:$/m));
+  // desde «actions sin minutos perdidos» el detector es la segunda mitad del job chequeos (después de chequeo-datos.js)
+  const job = t.slice(t.search(/^ {2}chequeos:$/m), t.search(/^ {2}ci:$/m));
   // las líneas partidas con `\` se juntan: así cada llamada a gitleaks se lee entera
   const llamadas = [...job.replace(/\\\n\s*/g, ' ').matchAll(/gitleaks" (dir|git) [^\n]*/g)].map((m) => m[0]);
 
-  test('ci.yml tiene el job secretos', () => {
-    expect(t).toMatch(/^ {2}secretos:$/m);
+  test('ci.yml tiene el job chequeos con la instalación de gitleaks', () => {
+    expect(t).toMatch(/^ {2}chequeos:$/m);
+    expect(job).toMatch(/Instalar gitleaks/);
   });
 
   test('baja gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo', () => {
@@ -209,14 +211,97 @@ describe('detector de claves (gitleaks)', () => {
     expect(llamadas[0]).not.toMatch(/--exit-code/);
   });
 
-  test('el merge automático exige el check secretos', () => {
-    expect(codigo(wf('merge-automatico.yml'))).toMatch(/\["ci", "datos-personales", "secretos"\]/);
+  test('el merge automático exige el check chequeos (que trae el detector)', () => {
+    expect(codigo(wf('merge-automatico.yml'))).toMatch(/\["ci", "chequeos"\]/);
   });
 
   test('el merge automático nombra el check exigido que falta (una CI de antes de S78 no lo tiene: hace falta un push)', () => {
     const m = codigo(wf('merge-automatico.yml'));
     expect(m).toMatch(/faltan checks exigidos[^\n]*\$faltan/);
     expect(m).toMatch(/push nuevo/);
+  });
+});
+
+// Mejoras · Actions sin minutos perdidos. GitHub cobra cada job redondeado al minuto, y un job que no pasa su `if`
+// no arranca runner ni se cobra. El merge automático filtraba adentro del script (1 min por evento sin nada que
+// hacer); datos-personales y secretos eran dos jobs de ~10 s (1 min cada uno); Dependabot abría PR sueltos cada semana.
+describe('Actions sin minutos perdidos', () => {
+  const merge = codigo(wf('merge-automatico.yml'));
+  // El `if:` del job, plegado (>-) en una sola expresión. Se evalúa con un contexto `github` de prueba: las rutas
+  // github.… que no existen valen null, como en GitHub; los literales van entre comillas simples, como en JS.
+  const expresion = merge.match(/^ {4}if: >-\n((?: {6}[^\n]*\n)+)/m)?.[1].replace(/\s+/g, ' ').trim();
+  const corre = (github) => {
+    const leer = (ruta) => ruta.replace(/^github/, '').match(/[\w-]+/g)
+      .reduce((v, k) => (v == null ? null : (v[k] ?? null)), github);
+    const js = expresion.replace(/github(?:\.[A-Za-z_][\w-]*|\[\d+\])+/g, (r) => `leer(${JSON.stringify(r)})`);
+    return Boolean(new Function('leer', `return (${js});`)(leer));
+  };
+  const wr = (cambios = {}) => ({ event_name: 'workflow_run', event: { workflow_run: {
+    conclusion: 'success', head_branch: 's99-algo', event: 'pull_request', head_sha: 'abc', ...cambios } } });
+  const cs = (cambios = {}) => ({ event_name: 'check_suite', event: { check_suite: {
+    conclusion: 'success', head_branch: 's99-algo', pull_requests: [{ number: 7 }], app: { slug: 'vercel' },
+    head_sha: 'abc', ...cambios } } });
+  const etiqueta = (name) => ({ event_name: 'pull_request', event: { action: 'labeled', label: { name } } });
+
+  test('el job tiene un if plegado que el test puede leer', () => {
+    expect(expresion).toBeTruthy();
+  });
+
+  test('mantiene los tres disparadores: workflow_run (CI y supabase), check_suite y la etiqueta', () => {
+    const on = merge.slice(merge.search(/^on:$/m), merge.search(/^permissions:/m));
+    expect(on).toMatch(/workflow_run:\n\s+workflows: \[CI, supabase\]\n\s+types: \[completed\]/);
+    expect(on).toMatch(/check_suite:\n\s+types: \[completed\]/);
+    expect(on).toMatch(/pull_request:\n\s+types: \[labeled\]/);
+  });
+
+  test('workflow_run: corre con CI o supabase en verde en la rama de un PR, por pull_request o por push', () => {
+    expect(corre(wr())).toBe(true);
+    // supabase.yml se dispara con push en las ramas de los PR: si solo aceptara pull_request, un PR que toca la base
+    // y cuyo supabase termina después de la CI no se mergearía nunca
+    expect(corre(wr({ event: 'push' }))).toBe(true);
+  });
+
+  test('workflow_run: no arranca con la corrida en rojo, cancelada, en main o pedida a mano', () => {
+    expect(corre(wr({ conclusion: 'failure' }))).toBe(false);
+    expect(corre(wr({ conclusion: 'cancelled' }))).toBe(false);
+    expect(corre(wr({ head_branch: 'main', event: 'push' }))).toBe(false);
+    expect(corre(wr({ event: 'workflow_dispatch' }))).toBe(false);
+  });
+
+  test('check_suite: corre con un suite en verde de un PR (Vercel puede terminar después de la CI)', () => {
+    expect(corre(cs())).toBe(true);
+  });
+
+  test('check_suite: no arranca sin PR, de Dependabot, en rojo ni en main', () => {
+    expect(corre(cs({ pull_requests: [] }))).toBe(false);
+    expect(corre(cs({ app: { slug: 'dependabot' } }))).toBe(false);
+    expect(corre(cs({ conclusion: 'failure' }))).toBe(false);
+    expect(corre(cs({ head_branch: 'main' }))).toBe(false);
+  });
+
+  test('pull_request: solo las etiquetas automerge y migraciones-aplicadas', () => {
+    expect(corre(etiqueta('automerge'))).toBe(true);
+    expect(corre(etiqueta('migraciones-aplicadas'))).toBe(true);
+    expect(corre(etiqueta('documentación'))).toBe(false);
+  });
+
+  test('la lista de checks exigidos es ["ci", "chequeos"] en sus dos apariciones (checks en verde y "faltan")', () => {
+    expect(merge.match(/\["ci", "chequeos"\]/g)).toHaveLength(2);
+    expect(merge).not.toMatch(/datos-personales|"secretos"/);
+  });
+
+  test('ci.yml: un solo job chequeos con chequeo-datos.js y después gitleaks; ya no hay datos-personales ni secretos', () => {
+    const ci = codigo(wf('ci.yml'));
+    expect(ci).not.toMatch(/^ {2}datos-personales:$/m);
+    expect(ci).not.toMatch(/^ {2}secretos:$/m);
+    const job = ci.slice(ci.search(/^ {2}chequeos:$/m), ci.search(/^ {2}ci:$/m));
+    expect(job).toMatch(/fetch-depth: 0/);
+    expect(job).toMatch(/persist-credentials: false/);
+    expect(job).toMatch(/node-version-file: \.nvmrc/);
+    const datos = job.search(/node scripts\/chequeo-datos\.js/);
+    expect(datos).toBeGreaterThan(-1);
+    expect(datos).toBeLessThan(job.search(/Instalar gitleaks/));
+    expect(job.search(/Instalar gitleaks/)).toBeLessThan(job.search(/Buscar claves/));
   });
 });
 
