@@ -305,6 +305,32 @@ describe('Actions sin minutos perdidos', () => {
   });
 });
 
+describe('Dependabot una vez al mes y agrupado', () => {
+  const t = codigo(readFileSync(new URL('../.github/dependabot.yml', import.meta.url), 'utf8'));
+  const bloque = (eco) => {
+    const i = t.search(new RegExp(`- package-ecosystem: ${eco}$`, 'm'));
+    const resto = t.slice(i + 1);
+    const fin = resto.search(/^ {2}- package-ecosystem:/m);
+    return fin === -1 ? t.slice(i) : t.slice(i, i + 1 + fin);
+  };
+
+  test('npm: mensual, menores y parches de todo (producción y desarrollo) en un grupo; las mayores, aparte', () => {
+    const npm = bloque('npm');
+    expect(npm).toMatch(/interval: monthly/);
+    expect(npm).not.toMatch(/desarrollo:/);
+    expect(npm).toMatch(/menores:\n\s+patterns: \['\*'\]\n\s+update-types: \[minor, patch\]/);
+    expect(npm).toMatch(/cooldown:\n\s+default-days: 7/);
+    expect(npm).toMatch(/open-pull-requests-limit: 5/);
+  });
+
+  test('github-actions: mensual y todo en un grupo', () => {
+    const acciones = bloque('github-actions');
+    expect(acciones).toMatch(/interval: monthly/);
+    expect(acciones).toMatch(/acciones:\n\s+patterns: \['\*'\]/);
+    expect(acciones).toMatch(/cooldown:\n\s+default-days: 7/);
+  });
+});
+
 // Entropía de Shannon en bits por carácter, como la calcula gitleaks para `entropy`.
 const entropia = (s) => {
   const n = {};
