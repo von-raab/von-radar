@@ -36,7 +36,7 @@ vi.mock('../datos/enlaces.js', () => ({
   renovarEnlace: async () => ({}),
 }));
 
-const { montarEnlacePublico } = await import('./enlace-publico.js');
+const { montarEnlacePublico, enlaceReciente } = await import('./enlace-publico.js');
 
 const ORIGEN = 'https://radar.example';
 const REPORTE = { tipo: 'reporte', campanaId: 'c1' };
@@ -54,6 +54,12 @@ beforeEach(() => {
 });
 
 describe('el link recién creado sobrevive a que la vista se vuelva a pintar', () => {
+  test('S88: Mi día lo pide para "Copiar enlace": el de ese recurso mientras siga activo; si no, null', async () => {
+    const id = await crear(await montar({ tipo: 'reporte', campanaId: 'c88' }));
+    expect(enlaceReciente({ tipo: 'reporte', campanaId: 'c88' })).toBe(linkDe(id));
+    expect(enlaceReciente({ tipo: 'reporte', campanaId: 'c89' })).toBe(null);
+  });
+
   test('montado de nuevo sobre otro contenedor (el reporte final repintado), el link sigue a la vista', async () => {
     const id = await crear(await montar());
     const despues = await montar();

@@ -13,6 +13,7 @@ const MONTAR = {
   rep: m => m.montarReportes(),
   mas: m => m.montarMas(),
   equipo: m => m.montarEquipo(),
+  midia: m => m.montarMiDia(),
   clientes: m => m.montarClientes(),
   repfinal: m => m.montarReporteFinal(),
 };

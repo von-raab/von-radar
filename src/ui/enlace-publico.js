@@ -46,6 +46,13 @@ const ESTADO = new WeakMap();
 const RECIENTES = new Map();
 /** @param {Recurso} r */
 const claveRecurso = r => [r.tipo, r.propuestaId ?? '', r.campanaId ?? '', r.personaId ?? ''].join('|');
+/**
+ * S88: el link recién creado de un recurso en esta sesión (Mi día lo ofrece con "Copiar enlace"), o null. La base
+ * guarda solo el hash: un link de antes de recargar no se puede volver a mostrar.
+ * @param {Recurso} recurso
+ * @returns {string | null}
+ */
+export const enlaceReciente = recurso => RECIENTES.get(claveRecurso(recurso))?.url ?? null;
 const olvidarNuevo = s => { s.nuevo = null; RECIENTES.delete(claveRecurso(s.recurso)); };
 
 const contenedor = el => /** @type {HTMLElement|null} */ (el.closest('[data-enlace-pub]'));

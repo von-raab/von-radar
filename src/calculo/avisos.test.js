@@ -138,7 +138,10 @@ describe('admiteDeshacer', () => {
     // S84: el lote de la vista de la campaña y el responsable de cada creador
     for (const a of ['lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(41);
+    // S88: "¿Qué sigue?" de Mi día crea el próximo paso, y Deshacer lo borra
+    expect(admiteDeshacer('proximo-paso')).toBe(true);
+    expect(textoAviso('proximo-paso', 'Mandar el brief')).toBe('Paso agregado: Mandar el brief');
+    expect(ACCIONES_DESHACER.size).toBe(42);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

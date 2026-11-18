@@ -137,6 +137,11 @@
     <button id="navHome" aria-current="page">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
       <span class="lbl">Home</span></button>
+    <!-- Solo en B (S88): Mi día, lo que le toca a quien entró (vistas/midia.js, carga aparte). El número son sus
+         vencidos (vistas/midia-resumen.js). En A no se ve. -->
+    <button id="navMiDia" data-accion="midia-ir" hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17M8.5 15l2.2 2.2L15.5 13"/></svg>
+      <span class="lbl">Mi día</span><span class="cuenta" hidden></span></button>
     <button id="navBusca">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
       <span class="lbl">Creadores</span></button>
@@ -777,6 +782,15 @@
     <div id="audUso"></div>
   </div>
   <div class="pie" id="pieAudit"></div>
+</main></div>
+
+<!-- ============ VISTA MI DÍA (S88: solo en B, para todos; la pinta pintarMiDia() de vistas/midia.js, carga aparte) ============ -->
+<div id="vMiDia" class="oculto"><main>
+  <div class="titfila"><div>
+    <h1 class="tit1" id="mdTit" tabindex="-1">Mi día</h1>
+    <p class="tit2" id="mdSub">Lo que te toca: lo vencido, lo de hoy, lo de esta semana y lo que espera respuesta.</p>
+  </div><div id="mdQuien"></div></div>
+  <div id="mdCuerpo"></div>
 </main></div>
 
 <!-- ============ VISTA EQUIPO (S81: solo admin, solo en B; la pinta pintarEquipo() de vistas/equipo.js, carga aparte) ============ -->

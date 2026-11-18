@@ -8,6 +8,7 @@ import * as rep from './reportes.js';
 import * as mas from './mas.js';
 import * as efic from './eficiencia.js';
 import * as equipo from './equipo.js';
+import * as midia from './midia.js';
 import * as clientes from './clientes.js';
 import * as repfinal from './reporte-final.js';
 
@@ -19,6 +20,7 @@ export const CARGADORES = {
   mas: () => Promise.resolve(mas),
   efic: () => Promise.resolve(efic),
   equipo: () => Promise.resolve(equipo),
+  midia: () => Promise.resolve(midia),
   clientes: () => Promise.resolve(clientes),
   repfinal: () => Promise.resolve(repfinal),
 };

@@ -54,6 +54,7 @@ import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campan
 import { montarResponsables } from './vistas/responsables.js';
 import { montarHistoriales } from './vistas/historial.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
+import { montarResumenMiDia } from './vistas/midia-resumen.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
@@ -87,6 +88,7 @@ montarHistoriales();  // S86: los clics del Historial (notas y cambios) de cada 
 
 /* ================= HOME ================= */
 montarHome();
+montarResumenMiDia();   // S88: el número de vencidos en la barra y la línea de Mi día del Home (solo en B)
 
 
 /* ================= SCOUTING ================= */
@@ -137,7 +139,7 @@ const animarNumeros = cont => {
 /* ================= NAVEGACIÓN ================= */
 // Cambiar de pestaña no carga nada: el dato ya está en memoria. Antes había un loader de 0,9 a
 // 1,5 s por cambio, y con cinco personas navegando todo el día eran minutos de espera diarios.
-const VISTAS = [['home','navHome','vHome'],['camps','navCamps','vCamps'],
+const VISTAS = [['home','navHome','vHome'],['midia','navMiDia','vMiDia'],['camps','navCamps','vCamps'],
   ['camp','navCamps','vCamp'],['campana','navCamps','vCampana'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
   ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
   ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
@@ -149,7 +151,7 @@ const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   // 2026-11-17: la barra es navegación (no pestañas): la sección que se ve lleva aria-current="page". "Más" no es una
   // sección: con una de las suyas abierta lleva data-actual (A lo marca; en B se marca el atajo de la barra)
-  ['navHome','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
+  ['navHome','navMiDia','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
     if (nb === 'navMas') $(nb).toggleAttribute('data-actual', mio);
     else if (mio) $(nb).setAttribute('aria-current', 'page');
@@ -164,6 +166,7 @@ const mostrarVista = v => {
 };
 // S46: qué módulo de vistas/cargadores.js necesita cada vista. Las que no están vienen con este archivo.
 const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
+  midia: 'midia',   // S88
   repfinal: 'repfinal' };   // S57
 // La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
 // (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo), en B lo dice ahí mismo con
@@ -198,6 +201,7 @@ const irA = async (v, quien) => {
   if (navegando) return;
   if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
   if (v === VISTA_EQUIPO.vista && !esB()) v = 'home';   // S81: Equipo solo existe en B (que sea de admin: permisos.js)
+  if (v === 'midia' && !esB()) v = 'home';      // S88: Mi día solo existe en B
   if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
   v = vistaQueAbre(v);                          // S79: en B, una vista de admin manda al equipo al Home
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
@@ -224,6 +228,7 @@ const irA = async (v, quien) => {
   if (v === 'audit') mod.pintarAudit();
   if (v === 'efic')  mod.pintarEficiencia();
   if (v === 'equipo') mod.pintarEquipo();
+  if (v === 'midia') mod.pintarMiDia();
   if (v === 'clientes') mod.pintarClientes(quien);
   if (v === 'repfinal') mod.pintarReporteFinal();
   if (v === 'scout') pintarScout();
@@ -318,6 +323,7 @@ montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: fals
    puede abrir (vistasQueVe). */
 const vistasPaleta = () => vistasQueVe([
   { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
+  ...(esB() ? [{ id: 'midia', titulo: 'Mi día', sub: 'Lo que te toca hoy', claves: 'mio tareas vencidas pendientes hoy semana' }] : []),
   { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
   { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario' },
   ...(esB() ? [{ id: 'clientes', titulo: 'Clientes', sub: 'Resultados por cliente o marca', claves: 'marcas marca cliente panel' }] : []),
@@ -526,7 +532,10 @@ const salirIntro = (() => { let hecho = false; return () => {
 // no: esperan a que alguien las abra). En el build de test ya vienen en este archivo (cargadores-test.js) y se
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
-else precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
+else {
+  precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
+  if (esB()) precargarEnReposo(['midia']);                 // S88: Mi día es de todos los días
+}
 // "Reintentar" de una vista que no llegó recargó la página (ui/recarga-vista.js): se vuelve a esa vista.
 const volverA = vistaTrasRecarga({ validas: Object.keys(VISTA_MODULO) });
 if (volverA) void irA(volverA.vista, volverA.quien);

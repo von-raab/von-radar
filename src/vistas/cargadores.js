@@ -10,6 +10,7 @@ export const CARGADORES = {
   mas: () => import('./mas.js'),                 // Ajustes, Despacho, Auditoría, glosario, exportar e importar
   efic: () => import('./eficiencia.js'),         // Eficiencia (solo admin, solo en B)
   equipo: () => import('./equipo.js'),           // S81: las responsabilidades de cada persona (solo admin, solo en B)
+  midia: () => import('./midia.js'),             // S88: Mi día, lo que le toca a cada persona (todos, solo en B)
   clientes: () => import('./clientes.js'),       // S58: el panel por cliente o marca (solo en B)
   repfinal: () => import('./reporte-final.js'),  // S57: el reporte final de una campaña (solo en B)
 };

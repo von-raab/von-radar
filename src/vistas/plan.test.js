@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], plan: [], creados: [], borrados: [], editados: [],
-  fallar: false, oyentes: {}, sig: 100, html: '', dias: '' }));
+  fallar: false, oyentes: {}, sig: 100, html: '', dias: '', eventos: [] }));
 // el campo de días de "Mover fechas…" es lo único que la sección busca adentro
 const el = () => ({ get innerHTML() { return h.html; }, set innerHTML(v) { h.html = v; }, contains: () => false,
   addEventListener: (t, f) => { h.oyentes[t] = f; }, querySelectorAll: () => [], focus() {},
@@ -48,7 +48,9 @@ const CRE = [
 ];
 let V;
 beforeAll(async () => {
-  vi.stubGlobal('document', { activeElement: null });
+  // S88: cada cambio de fecha avisa `radar:plan` (Mi día y el número de la barra se ponen al día)
+  vi.stubGlobal('document', { activeElement: null, dispatchEvent: e => { h.eventos.push(e.type); return true; } });
+  vi.stubGlobal('CustomEvent', class { constructor(type) { this.type = type; } });
   vi.stubGlobal('CSS', { escape: s => s });
   vi.stubGlobal('HTMLInputElement', class {});
   vi.stubGlobal('HTMLSelectElement', class {});
@@ -105,6 +107,14 @@ describe('La fecha de una pieza', () => {
     expect(h.avisos[0].o.que).toBe('fecha del Reel de @ana_sint');
     expect(await h.avisos[0].o.deshacer()).toBe(true);
     expect(h.editados[1]).toEqual({ id: 7, cambios: { fecha: '2027-03-09' } });
+    expect(h.eventos).toContain('radar:plan');
+  });
+  it('S88: moverFechaPieza (Mi día) hace lo mismo desde afuera, con el usuario que le pasan', async () => {
+    h.plan.push({ id: 17, campana_id: 'c9', persona_id: 'p9', formato: 'Story', fecha: '2027-03-09', estado: 'pendiente' });
+    expect(await V.moverFechaPieza(17, '2027-03-15', 'otra_sint')).toBe(true);
+    expect(h.plan[0].fecha).toBe('2027-03-15');
+    expect(h.avisos[0].o.que).toBe('fecha del Story de @otra_sint');
+    expect(await V.moverFechaPieza(99, '2027-03-15', 'x')).toBe(false);
   });
   it('si falla, la fecha vuelve a la de antes', async () => {
     h.plan.push({ id: 8, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-09', estado: 'pendiente' });

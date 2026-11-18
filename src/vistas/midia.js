@@ -1,0 +1,295 @@
+// S88 · "Mi día" (solo en B, para todos los roles; carga aparte): lo que le toca a cada persona en un lugar, sin
+// recorrer campañas. Vencido, Hoy, Próximos 7 días y Esperando a otros (propuestas sin respuesta del cliente y despachos
+// entregados sin publicación). Cada ítem trae su acción ahí mismo: un paso se marca Hecho (con Deshacer) y ofrece
+// "¿Qué sigue?" para dejar el próximo con fecha (se puede omitir); una pieza se cambia de fecha o abre su campaña; una
+// propuesta copia su enlace (si se creó en esta sesión: la base guarda solo el hash) o se abre; un despacho abre su
+// campaña. Lo que abre una campaña la deja con la fila marcada.
+// Un admin elige de quién ver el día ("Ver el día de", de equipo_asignable): la misma regla con otra persona (la RLS le
+// deja ver todo).
+// Lo puro es calculo/midia.js; lo que hay en memoria lo junta itemsDe (vistas/midia-resumen.js, que también pinta el
+// número de la barra y la línea del Home). Lo único que se pide es esperando_cliente: al abrir la vista y cada 10
+// minutos mientras está abierta. Los cambios en vivo, las tareas y las fechas repintan solos.
+import { esc, fechaTxt } from '../ui/formato.js';
+import { $ } from '../ui/dom.js';
+import { esB } from '../ui/version.js';
+import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
+import { irA } from '../ui/navegacion.js';
+import { isoMas } from '../ui/fechas.js';
+import { guardando } from '../ui/guardado.js';
+import { avisar } from '../ui/avisos.js';
+import { copiarBtn } from '../ui/copiar.js';
+import { enlaceReciente } from '../ui/enlace-publico.js';
+import { esqLineas } from '../ui/esqueleto.js';
+import { YO, T, esAdmin } from '../estado.js';
+import { cuandoItem, queProximoPaso } from '../calculo/midia.js';
+import { textoAviso } from '../calculo/avisos.js';
+import { leerEsperando, crearPasos, borrarPaso } from '../datos/trabajo.js';
+import { leerEquipo } from '../datos/responsables.js';
+import { itemsDe, pintarCuentaMiDia } from './midia-resumen.js';
+import { pasosLeidos, estadoPasos, cargarPasos, marcarTareaHecha, sumarPasos, quitarPasos } from './alertas.js';
+import { abrirCampanaVista } from './campana.js';
+import { moverFechaPieza } from './plan.js';
+import { scPropuestas, scAbrirPropuesta } from './scouting.js';
+
+const CADA_MS = 10 * 60 * 1000;   // esperando_cliente, con la vista abierta
+
+/** @type {any[]} */ let ESP = [];
+let espEstado = 'sin-leer';       // 'sin-leer' | 'leyendo' | 'ok' | 'error'
+/** @type {ReturnType<typeof setInterval> | null} */ let mdReloj = null;
+/** De quién es el día que se ve (un admin puede elegir a otra persona). @type {string | null} */ let QUIEN = null;
+/** @type {{user_id: string, nombre: string}[] | null} */ let GENTE = null;
+/** El paso recién hecho, para "¿Qué sigue?". @type {{campanaId: string, paso: string, responsable: string | null} | null} */
+let SIGUE = null;
+let SIGUE_ERROR = '';
+/** La pieza con "Mover fecha" abierto. @type {number | null} */ let MOVER = null;
+
+const visible = () => !!$('vMiDia') && !$('vMiDia').classList.contains('oculto');
+const mdQuienEs = () => QUIEN || YO.id || null;
+const deOtra = () => !!QUIEN && QUIEN !== YO.id;
+const mdNombre = id => GENTE?.find(m => m.user_id === id)?.nombre || 'otra persona';
+
+const MD_TIPO = { paso: 'Tarea', pieza: 'Pieza', propuesta: 'Propuesta', despacho: 'Despacho', recordatorio: 'Recordatorio' };
+
+/* ---------- esperando_cliente ---------- */
+const leerEsp = async () => {
+  if (espEstado === 'leyendo') return;
+  espEstado = 'leyendo';
+  try { ESP = await leerEsperando(); espEstado = 'ok'; }
+  catch { espEstado = 'error'; }
+  if (visible()) mdPintar();
+};
+const mdProgramar = () => {
+  if (mdReloj) return;
+  mdReloj = setInterval(() => {
+    if (!visible()) { if (mdReloj) clearInterval(mdReloj); mdReloj = null; return; }
+    void leerEsp();
+  }, CADA_MS);
+};
+
+/* ---------- el HTML ---------- */
+const accionesDe = it => {
+  const abrir = (sel, id) => `<button type="button" class="lnk" data-accion="md-abrir" data-camp="${esc(it.campanaId)}"
+    data-marca="${sel}" data-id="${esc(id)}">Abrir campaña</button>`;
+  if (it.tipo === 'paso') return `<button type="button" class="pbtn sec chico" data-accion="md-hecho" data-paso="${it.pasoId}"
+    aria-label="Marcar como hecha: ${esc(it.titulo)}">Hecho</button>${abrir('paso', it.pasoId)}`;
+  if (it.tipo === 'pieza') {
+    const f = T.plan.find(x => x.id === it.planId);
+    const abierto = MOVER === it.planId;
+    return `${abierto ? `<label class="md-fecha"><span>Nueva fecha</span><input type="date" data-md-fecha="${it.planId}"
+        value="${esc(f?.fecha || '')}" aria-label="Nueva fecha de ${esc(it.titulo)}"></label>`
+      : `<button type="button" class="pbtn sec chico" data-accion="md-mover" data-plan="${it.planId}"
+        aria-label="Mover la fecha de ${esc(it.titulo)}">Mover fecha</button>`}${abrir('plan', it.planId)}`;
+  }
+  if (it.tipo === 'propuesta') {
+    const url = enlaceReciente({ tipo: 'lista', propuestaId: Number(it.propuestaId) });
+    return `${url ? `<button type="button" class="pbtn sec chico" data-accion="md-copiar" data-prop="${esc(it.propuestaId)}">Copiar enlace</button>` : ''}
+      <button type="button" class="lnk" data-accion="md-prop" data-prop="${esc(it.propuestaId)}">Abrir propuesta</button>`;
+  }
+  if (it.tipo === 'despacho') return abrir('creador', it.personaId);
+  return '';
+};
+
+const itemHTML = it => `<li class="md-it md-${it.tipo}${it.dias < 0 && (it.tipo === 'paso' || it.tipo === 'pieza') ? ' vencido' : ''}"
+    data-md-item="${esc(it.id)}">
+    <span class="md-tipo">${MD_TIPO[it.tipo] || ''}</span>
+    <div class="md-txt"><span class="md-tit">${esc(it.titulo)}</span>
+      <span class="md-det">${it.donde ? `${esc(it.donde)} · ` : ''}<span class="md-cuando" title="${esc(fechaTxt(it.fecha))}">${esc(cuandoItem(it))}</span></span></div>
+    <div class="md-acc">${accionesDe(it)}</div>
+  </li>`;
+
+const mdGrupoHTML = (clave, titulo, items, vacio, extra = '') => `<section class="md-grupo md-g-${clave}" aria-labelledby="mdTit-${clave}">
+    <div class="md-cab"><h2 id="mdTit-${clave}">${titulo}</h2>${items.length ? `<span class="md-n">${items.length}</span>` : ''}</div>
+    ${extra}
+    ${items.length ? `<ul class="md-lista">${items.map(itemHTML).join('')}</ul>` : (vacio ? `<p class="md-nada">${vacio}</p>` : '')}
+  </section>`;
+
+const sigueHTML = () => !SIGUE ? '' : `<form class="md-sigue" id="mdSigue" aria-labelledby="mdSigueTit">
+    <p class="md-sigue-tit" id="mdSigueTit">Listo: <b>${esc(SIGUE.paso)}</b>. ¿Qué sigue? <span>(opcional)</span></p>
+    <div class="md-sigue-campos">
+      <label class="md-sigue-paso"><span>Próximo paso</span><input name="paso" id="mdSiguePaso" maxlength="200" autocomplete="off"
+        placeholder="Por ejemplo, revisar el borrador"${SIGUE_ERROR ? ' aria-invalid="true" aria-describedby="mdSigueErr"' : ''}></label>
+      <label class="md-sigue-vence"><span>Para cuándo</span><input type="date" name="vence" value="${isoMas(1)}"></label>
+      <button type="submit" class="pbtn chico">Agregar paso</button>
+      <button type="button" class="lnk" data-accion="md-sigue-no">Omitir</button>
+    </div>
+    ${SIGUE_ERROR ? `<p class="md-sigue-err" id="mdSigueErr" role="alert">${esc(SIGUE_ERROR)}</p>` : ''}
+  </form>`;
+
+const quienHTML = () => {
+  if (!esAdmin()) return '';
+  const gente = (GENTE || []).filter(m => m.user_id !== YO.id);
+  return `<label class="md-quien"><span>Ver el día de</span><select id="mdQuienSel" data-md-quien>
+      <option value="">${esc(YO.nombre ? `${YO.nombre} (tú)` : 'Tú')}</option>
+      ${gente.map(m => `<option value="${esc(m.user_id)}"${m.user_id === QUIEN ? ' selected' : ''}>${esc(m.nombre)}</option>`).join('')}
+    </select></label>`;
+};
+
+const mdPintar = (foco = null) => {
+  const el = $('mdCuerpo'); if (!el || !visible()) return;
+  const a = document.activeElement;
+  const volver = foco || (a instanceof HTMLElement && el.contains(a) ? mdSelectorDe(a) : null);
+  const q = $('mdQuien'); if (q && esAdmin() && !q.querySelector('select')) q.innerHTML = quienHTML();
+  const sub = $('mdSub');
+  if (sub) sub.textContent = deOtra() ? `Lo que le toca a ${mdNombre(QUIEN)}: lo vencido, lo de hoy, lo de esta semana y lo que espera respuesta.`
+    : 'Lo que te toca: lo vencido, lo de hoy, lo de esta semana y lo que espera respuesta.';
+  const r = itemsDe(mdQuienEs(), ESP);
+  const est = estadoPasos();
+  const avisoPasos = est === 'error'
+    ? `<p class="md-aviso" role="alert">No se pudieron leer las tareas a mano. <button type="button" class="lnk" data-accion="alertas-reintentar">Reintentar</button></p>`
+    : est !== 'ok' ? '<p class="md-aviso">Leyendo las tareas a mano…</p>' : '';
+  const avisoEsp = espEstado === 'error'
+    ? `<p class="md-aviso" role="alert">No se pudo ver qué propuestas esperan al cliente. <button type="button" class="lnk" data-accion="md-esp-reintentar">Reintentar</button></p>`
+    : espEstado !== 'ok' ? '<p class="md-aviso">Revisando las propuestas enviadas…</p>' : '';
+  const nada = !r.vencido.length && !r.hoy.length;
+  el.innerHTML = `${sigueHTML()}${avisoPasos}
+    ${nada ? `<p class="md-vacio" role="status">Nada vencido ni para hoy.${r.proximos.length ? ' Esto es lo que viene:' : ''}</p>` : `
+      ${mdGrupoHTML('vencido', 'Vencido', r.vencido, '')}
+      ${mdGrupoHTML('hoy', 'Hoy', r.hoy, 'Nada para hoy.')}`}
+    ${mdGrupoHTML('proximos', 'Próximos 7 días', r.proximos, 'Nada en los próximos 7 días.')}
+    ${mdGrupoHTML('esperando', 'Esperando a otros', r.esperando, espEstado === 'ok' ? (deOtra() ? 'Nadie le debe una respuesta.' : 'Nadie te debe una respuesta.') : '', avisoEsp)}
+    ${r.recordatorios.length ? mdGrupoHTML('recordatorios', 'Recordatorios', r.recordatorios, '') : ''}`;
+  if (volver) /** @type {HTMLElement | null} */ (el.querySelector(volver) || $('mdTit'))?.focus({ preventScroll: true });
+};
+// para devolver el foco al mismo control después de repintar
+const mdSelectorDe = a => {
+  if (a.id) return `#${CSS.escape(a.id)}`;
+  const d = /** @type {HTMLElement} */ (a).dataset;
+  if (d.accion && (d.paso || d.plan || d.prop || d.id)) {
+    const [k, v] = d.paso ? ['paso', d.paso] : d.plan ? ['plan', d.plan] : d.prop ? ['prop', d.prop] : ['id', d.id];
+    return `[data-accion="${d.accion}"][data-${k}="${CSS.escape(v || '')}"]`;
+  }
+  if (d.mdFecha) return `[data-md-fecha="${CSS.escape(d.mdFecha)}"]`;
+  return null;
+};
+
+/** Pinta la vista (main.js la llama al entrar y al cambiar A ↔ B). */
+export const pintarMiDia = () => {
+  const el = $('mdCuerpo'); if (!el) return;
+  if (!esB()) { el.innerHTML = '<p class="nota">Mi día es parte de la <b>versión B</b> del diseño.</p>'; return; }
+  if (!YO.id) { el.innerHTML = esqLineas({ que: 'Leyendo tu día…', lineas: 4 }); return; }
+  if (esAdmin() && !GENTE) leerEquipo().then(l => { GENTE = l; const q = $('mdQuien'); if (q) q.innerHTML = quienHTML(); }, () => {});
+  if (estadoPasos() === 'sin-leer') void cargarPasos();
+  mdPintar();
+  void leerEsp();     // al abrir, siempre al día (y después cada 10 minutos)
+  mdProgramar();
+};
+
+/* ---------- abrir en contexto ---------- */
+const MARCAS = {
+  paso: id => `#cvTareas input[data-paso-cv="${CSS.escape(id)}"]`,
+  plan: id => `#cvPlan [data-plan="${CSS.escape(id)}"]`,
+  creador: id => `#vCampana tr[data-pid="${CSS.escape(id)}"]`,
+};
+/**
+ * Abre la campaña y deja a la vista, marcada, la fila de la tarea, la pieza o el creador. La vista de la campaña se
+ * vuelve a pintar sola cuando llegan sus publicaciones o sus tareas: si la fila marcada se reemplazó, se vuelve a
+ * marcar (unas veces, durante el primer segundo) y el foco va a ella si nadie lo movió.
+ */
+const abrirEnCampana = async (cid, marca, id) => {
+  sfx('nav');
+  await abrirCampanaVista(cid);
+  const sel = MARCAS[marca]?.(id);
+  if (!sel) return;
+  const marcar = primera => {
+    if (document.querySelector('#vCampana .md-marcada')) return;
+    const nodo = /** @type {HTMLElement | null} */ (document.querySelector(sel));
+    const fila = /** @type {HTMLElement | null} */ (nodo?.closest('li, tr') || nodo);
+    if (!fila) return;
+    fila.classList.add('md-marcada');
+    const a = document.activeElement;
+    if (primera) fila.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (primera || !a || a === document.body || a.id === 'cvTit') {
+      const foco = /** @type {HTMLElement} */ (fila.querySelector('input, button') || fila);
+      if (foco === fila && !fila.hasAttribute('tabindex')) fila.setAttribute('tabindex', '-1');
+      foco.focus({ preventScroll: !primera });
+    }
+    setTimeout(() => fila.classList.remove('md-marcada'), 4000);
+  };
+  marcar(true);
+  [150, 400, 900].forEach(ms => setTimeout(() => marcar(false), ms));
+};
+
+/* ---------- ¿Qué sigue? ---------- */
+const agregarSiguiente = async form => {
+  if (!SIGUE) return;
+  const datos = new FormData(form);
+  const texto = String(datos.get('paso') || '').trim();
+  const vence = String(datos.get('vence') || '') || null;
+  if (!texto) { SIGUE_ERROR = 'Escribe qué sigue, u omítelo.'; mdPintar('#mdSiguePaso'); return; }
+  const { campanaId, responsable } = SIGUE;
+  const boton = /** @type {HTMLButtonElement | null} */ (form.querySelector('button[type="submit"]'));
+  if (boton) { boton.disabled = true; boton.textContent = 'Agregando…'; }
+  const r = await guardando(crearPasos(campanaId, [{ paso: texto, vence, responsable }]), 'el paso', { id: campanaId });
+  if (!r.ok) { sfx('nada'); if (boton) { boton.disabled = false; boton.textContent = 'Agregar paso'; } return; }
+  SIGUE = null; SIGUE_ERROR = '';
+  sumarPasos(r.valor);
+  sfx('mas');
+  const nuevo = r.valor[0];
+  avisar(textoAviso('proximo-paso', texto), { que: queProximoPaso(texto), deshacer: async () => {
+    const r2 = await guardando(borrarPaso(nuevo.id), 'el paso', { id: nuevo.id });
+    if (!r2.ok) return false;
+    quitarPasos([nuevo.id]);
+    return true;
+  } });
+  mdPintar('#mdTit');
+};
+
+/** Los clics y cambios de la vista. Se llama una vez, al llegar el código de la vista. */
+export const montarMiDia = () => {
+  acciones({
+    'md-hecho': async el => {
+      const id = Number(el.dataset.paso);
+      const p = pasosLeidos().find(x => x.id === id); if (!p) return;
+      const hecho = await marcarTareaHecha(id);
+      if (!hecho) return;
+      SIGUE = { campanaId: p.campana_id, paso: p.paso, responsable: p.responsable ?? null }; SIGUE_ERROR = '';
+      mdPintar('#mdSiguePaso');
+    },
+    'md-sigue-no': () => { sfx('menos'); SIGUE = null; SIGUE_ERROR = ''; mdPintar('#mdTit'); },
+    'md-mover': el => { sfx('click'); MOVER = Number(el.dataset.plan); mdPintar(`[data-md-fecha="${CSS.escape(el.dataset.plan || '')}"]`); },
+    'md-abrir': el => abrirEnCampana(el.dataset.camp || '', el.dataset.marca || '', el.dataset.id || ''),
+    'md-prop': async el => {
+      sfx('nav');
+      const x = scPropuestas().find(y => String(y.id) === String(el.dataset.prop));
+      await irA('scout');
+      if (x) scAbrirPropuesta(x);
+    },
+    'md-copiar': el => {
+      const url = enlaceReciente({ tipo: 'lista', propuestaId: Number(el.dataset.prop) });
+      if (url) void copiarBtn(el, url);
+    },
+    'md-esp-reintentar': () => { sfx('click'); espEstado = 'sin-leer'; void leerEsp(); mdPintar(); },
+  });
+  const vista = $('vMiDia');
+  vista.addEventListener('change', e => {
+    const t = e.target;
+    if (t instanceof HTMLSelectElement && t.matches('[data-md-quien]')) {
+      QUIEN = t.value || null; MOVER = null; SIGUE = null; sfx('tick'); mdPintar('#mdQuienSel');
+    } else if (t instanceof HTMLInputElement && t.matches('[data-md-fecha]')) {
+      const id = Number(t.dataset.mdFecha), f = T.plan.find(x => x.id === id);
+      const r = itemsDe(mdQuienEs(), ESP);   // el creador, para nombrar el Deshacer
+      const it = [...r.vencido, ...r.hoy, ...r.proximos].find(x => x.planId === id);
+      MOVER = null;
+      if (f && t.value && t.value !== f.fecha) void moverFechaPieza(id, t.value, it?.usuario);
+      else mdPintar(`[data-accion="md-mover"][data-plan="${id}"]`);
+    }
+  });
+  vista.addEventListener('submit', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLFormElement) || t.id !== 'mdSigue') return;
+    e.preventDefault();
+    void agregarSiguiente(t);
+  });
+  vista.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (MOVER != null) { e.preventDefault(); const id = MOVER; MOVER = null; mdPintar(`[data-accion="md-mover"][data-plan="${id}"]`); }
+    else if (SIGUE) { e.preventDefault(); SIGUE = null; SIGUE_ERROR = ''; mdPintar('#mdTit'); }
+  });
+  // lo que cambia por fuera (cambios en vivo, tareas, fechas de piezas) y al volver a la pestaña (puede ser otro día)
+  ['radar:datos', 'radar:pasos', 'radar:plan'].forEach(ev => document.addEventListener(ev, () => { if (esB()) mdPintar(); }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !esB() || !visible()) return;
+    mdPintar(); void leerEsp(); pintarCuentaMiDia();
+  });
+};

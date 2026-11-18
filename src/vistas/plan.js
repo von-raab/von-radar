@@ -318,28 +318,41 @@ const ponerFecha = async (id, fecha) => {
   FECHAS_GUARDANDO.set(id, v);
   f.fecha = fecha;
   if (aLaVista(cid)) repintarPlan();
+  avisarPlan();
   const r = await guardando(editarPlan(id, { fecha }), 'la fecha', { id, reintentar: () => { void ponerFecha(id, fecha); } });
   if (FECHAS_GUARDANDO.get(id) !== v) return { ok: false, antes };
   FECHAS_GUARDANDO.delete(id);
   if (r.ok) Object.assign(f, r.valor); else f.fecha = antes;
   if (aLaVista(cid)) repintarPlan();
+  avisarPlan();
   return { ok: r.ok, antes };
 };
-/** @param {HTMLInputElement} inp */
-const cambiarFecha = async inp => {
-  const id = Number(inp.dataset.planFecha);
-  const fecha = inp.value || null;
-  const f = filaPorId(id); if (!f) return;
-  const p = personaDeFila(f), formato = f.formato;
+// S88: Mi día (y el número de vencidos de la barra) se ponen al día cuando cambia la fecha de una pieza
+const avisarPlan = () => document.dispatchEvent(new CustomEvent('radar:plan'));
+/**
+ * Cambia la fecha de una pieza comprometida, con su aviso y Deshacer (que no pisa lo que otra persona cambió después).
+ * La usan el campo de fecha de la sección y, desde S88, "Mover fecha" de Mi día. Devuelve si se guardó.
+ * @param {number} id @param {string | null} fecha @param {unknown} [usuario] el del creador, para el historial de Deshacer
+ */
+export const moverFechaPieza = async (id, fecha, usuario) => {
+  const f = filaPorId(id); if (!f) return false;
+  const formato = f.formato;
   const r = await ponerFecha(id, fecha);
-  if (!r.ok || r.igual) { if (!r.ok) sfx('nada'); return; }
+  if (!r.ok || r.igual) { if (!r.ok) sfx('nada'); return r.ok; }
   sfx('tick');
-  avisar(textoAviso('fecha-plan', fecha ? fechaTxt(fecha) : 'sin fecha'), { que: queFechaPlan(p?.u, formato), deshacer: async () => {
+  avisar(textoAviso('fecha-plan', fecha ? fechaTxt(fecha) : 'sin fecha'), { que: queFechaPlan(usuario, formato), deshacer: async () => {
     const x = filaPorId(id);
     if (!x) return { ok: false, motivo: 'Esa pieza ya no está.' };
     if ((x.fecha ?? null) !== fecha) return { ok: false, motivo: 'Alguien le cambió la fecha después: queda como esa persona la dejó.' };
     return (await ponerFecha(id, r.antes)).ok;
   } });
+  return true;
+};
+/** @param {HTMLInputElement} inp */
+const cambiarFecha = async inp => {
+  const id = Number(inp.dataset.planFecha);
+  const f = filaPorId(id); if (!f) return;
+  await moverFechaPieza(id, inp.value || null, personaDeFila(f)?.u);
 };
 
 /* ---------- quitar y agregar ---------- */

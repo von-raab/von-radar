@@ -34,7 +34,7 @@ import { moverFecha } from './plan.js';
  * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio'} TipoItem
  * @typedef {{tipo: TipoItem, id: string, titulo: string, donde: string, fecha: string, dias: number,
  *   accion: 'hecho' | 'mover' | 'copiar' | 'abrir' | null, campanaId?: string, pasoId?: number, planId?: number,
- *   personaId?: string, propuestaId?: number | string, recordatorioId?: number | string}} ItemMiDia
+ *   personaId?: string, usuario?: string | null, propuestaId?: number | string, recordatorioId?: number | string}} ItemMiDia
  * @typedef {{vencido: ItemMiDia[], hoy: ItemMiDia[], proximos: ItemMiDia[], esperando: ItemMiDia[],
  *   recordatorios: ItemMiDia[]}} ItemsMiDia
  */
@@ -73,13 +73,13 @@ export const diaDeChile = iso => {
   return Number.isNaN(d.getTime()) ? null : FECHA_CHILE.format(d);
 };
 
-const txt = v => (v === null || v === undefined ? '' : String(v));
-const arroba = u => { const x = txt(u).trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };
+const mdTxt = v => (v === null || v === undefined ? '' : String(v));
+const mdArroba = u => { const x = mdTxt(u).trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };
 /** @param {CampanaMiDia | undefined} c @returns {c is CampanaMiDia} */
 const cuenta = c => !!c && c.tipo !== 'pool_scouting' && !c.archivada_en && c.cerrada !== true && c.piezas == null;
-const ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4 };
+const MD_ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4 };
 /** @param {ItemMiDia} a @param {ItemMiDia} b */
-const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || ORDEN[a.tipo] - ORDEN[b.tipo]
+const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - MD_ORDEN[b.tipo]
   || a.titulo.localeCompare(b.titulo, 'es') || a.id.localeCompare(b.id);
 
 /**
@@ -103,20 +103,20 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
   const out = { vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [] };
   if (!yo) return out;
   const dias = cfgMiDia(cfg);
-  const camp = new Map(campanas.map(c => [txt(c.id), c]));
+  const camp = new Map(campanas.map(c => [mdTxt(c.id), c]));
   const aCargo = new Set(), propACargo = new Set();
   responsables.forEach(r => {
     if (r.user_id !== yo) return;
-    if (r.campana_id != null) aCargo.add(txt(r.campana_id));
-    else if (r.propuesta_id != null) propACargo.add(txt(r.propuesta_id));
+    if (r.campana_id != null) aCargo.add(mdTxt(r.campana_id));
+    else if (r.propuesta_id != null) propACargo.add(mdTxt(r.propuesta_id));
   });
   /** @param {CampanaMiDia} c */
-  const campanaMia = c => c.created_by === yo || aCargo.has(txt(c.id));
-  const nombre = c => txt(c?.nombre).trim() || 'Campaña sin nombre';
+  const campanaMia = c => c.created_by === yo || aCargo.has(mdTxt(c.id));
+  const nombre = c => mdTxt(c?.nombre).trim() || 'Campaña sin nombre';
   // los creadores de cada campaña, por cualquiera de sus ids (una fundida tiene varios)
   /** @type {Map<string, CreadorMiDia>} */
   const creadorPor = new Map();
-  creadores.forEach(k => (k.ids?.length ? k.ids : [k.persona_id]).forEach(id => creadorPor.set(`${txt(k.campana_id)}|${txt(id)}`, k)));
+  creadores.forEach(k => (k.ids?.length ? k.ids : [k.persona_id]).forEach(id => creadorPor.set(`${mdTxt(k.campana_id)}|${mdTxt(id)}`, k)));
   /** ¿Lo de este creador en esta campaña es mío? (con responsable, solo de esa persona) */
   const creadorMio = (k, c) => (k?.responsable ? k.responsable === yo : campanaMia(c));
 
@@ -129,34 +129,34 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
 
   for (const p of pasos) {
     if (!p.vence || p.hecho_at) continue;
-    const c = camp.get(txt(p.campana_id));
+    const c = camp.get(mdTxt(p.campana_id));
     if (!cuenta(c)) continue;
     if (p.responsable ? p.responsable !== yo : !campanaMia(c)) continue;
-    porDia({ tipo: 'paso', id: `paso:${p.id}`, titulo: txt(p.paso).trim() || 'Tarea sin nombre', donde: nombre(c),
+    porDia({ tipo: 'paso', id: `paso:${p.id}`, titulo: mdTxt(p.paso).trim() || 'Tarea sin nombre', donde: nombre(c),
       fecha: p.vence, dias: diasEntre(hoy, p.vence), accion: 'hecho', campanaId: c.id, pasoId: p.id });
   }
 
   for (const f of plan) {
     if (!f.fecha || f.estado === 'publicada' || f.pieza_id != null) continue;
-    const c = camp.get(txt(f.campana_id));
+    const c = camp.get(mdTxt(f.campana_id));
     if (!cuenta(c)) continue;
-    const k = creadorPor.get(`${txt(f.campana_id)}|${txt(f.persona_id)}`);
+    const k = creadorPor.get(`${mdTxt(f.campana_id)}|${mdTxt(f.persona_id)}`);
     if (k?.estado === 'rechazo' || !creadorMio(k, c)) continue;
-    porDia({ tipo: 'pieza', id: `pieza:${f.id}`, titulo: `${txt(f.formato).trim() || 'Pieza'} de ${arroba(k?.usuario)}`,
+    porDia({ tipo: 'pieza', id: `pieza:${f.id}`, titulo: `${mdTxt(f.formato).trim() || 'Pieza'} de ${mdArroba(k?.usuario)}`,
       donde: nombre(c), fecha: f.fecha, dias: diasEntre(hoy, f.fecha), accion: 'mover', campanaId: c.id, planId: f.id,
-      personaId: txt(k?.persona_id ?? f.persona_id) });
+      personaId: mdTxt(k?.persona_id ?? f.persona_id), usuario: k?.usuario ?? null });
   }
 
   // Esperando: las propuestas enviadas sin respuesta
-  const espPor = new Map(esperando.map(e => [txt(e.propuesta_id), e]));
+  const espPor = new Map(esperando.map(e => [mdTxt(e.propuesta_id), e]));
   for (const x of propuestas) {
-    if (x.estado !== 'enviada' || !(x.owner === yo || propACargo.has(txt(x.id)))) continue;
-    const e = espPor.get(txt(x.id));
+    if (x.estado !== 'enviada' || !(x.owner === yo || propACargo.has(mdTxt(x.id)))) continue;
+    const e = espPor.get(mdTxt(x.id));
     const fecha = diaDeChile(e?.enviada_en);
     if (!e || !fecha || e.confirmada || e.ultima_respuesta) continue;
     const d = diasEntre(hoy, fecha);
     if (-d < dias.dias_sin_respuesta) continue;
-    out.esperando.push({ tipo: 'propuesta', id: `propuesta:${x.id}`, titulo: txt(x.nombre).trim() || 'Propuesta sin nombre',
+    out.esperando.push({ tipo: 'propuesta', id: `propuesta:${x.id}`, titulo: mdTxt(x.nombre).trim() || 'Propuesta sin nombre',
       donde: 'Propuesta enviada', fecha, dias: d, accion: 'copiar', propuestaId: x.id });
   }
 
@@ -169,9 +169,9 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
   for (const d of despachos) {
     if (!d.persona_id || !d.fecha) continue;
     for (const k of creadores) {
-      const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(txt);
-      if (!suyos.includes(txt(d.persona_id))) continue;
-      const c = camp.get(txt(k.campana_id));
+      const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(mdTxt);
+      if (!suyos.includes(mdTxt(d.persona_id))) continue;
+      const c = camp.get(mdTxt(k.campana_id));
       if (!cuenta(c) || !c.desde || !c.hasta) continue;
       if (d.fecha < (moverFecha(c.desde, -DIAS_ANTES_DESPACHO) || c.desde) || d.fecha > c.hasta) continue;
       const clave = `${c.id}|${k.persona_id}`;
@@ -181,19 +181,20 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
   }
   for (const { k, c, fecha } of ultimo.values()) {
     if (k.estado === 'rechazo' || k.estado === 'publico' || !creadorMio(k, c)) continue;
-    const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(txt);
+    const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(mdTxt);
     if (suyos.some(id => publicados.has(`${c.id}|${id}`))) continue;
     const entregado = moverFecha(fecha, dias.dias_entrega);
     if (!entregado) continue;
     const d = diasEntre(hoy, entregado);
     if (-d < dias.dias_publicar) continue;
-    out.esperando.push({ tipo: 'despacho', id: `despacho:${c.id}:${k.persona_id}`, titulo: `${arroba(k.usuario)} sin publicar`,
-      donde: nombre(c), fecha: entregado, dias: d, accion: 'abrir', campanaId: c.id, personaId: txt(k.persona_id) });
+    out.esperando.push({ tipo: 'despacho', id: `despacho:${c.id}:${k.persona_id}`, titulo: `${mdArroba(k.usuario)} sin publicar`,
+      donde: nombre(c), fecha: entregado, dias: d, accion: 'abrir', campanaId: c.id, personaId: mdTxt(k.persona_id),
+      usuario: k.usuario ?? null });
   }
 
   for (const r of recordatorios) {
     if (!r.fecha) continue;
-    out.recordatorios.push({ tipo: 'recordatorio', id: `recordatorio:${r.id}`, titulo: txt(r.texto).trim() || 'Recordatorio',
+    out.recordatorios.push({ tipo: 'recordatorio', id: `recordatorio:${r.id}`, titulo: mdTxt(r.texto).trim() || 'Recordatorio',
       donde: '', fecha: r.fecha, dias: diasEntre(hoy, r.fecha), accion: null, recordatorioId: r.id });
   }
 
@@ -235,4 +236,4 @@ export const cuandoItem = ({ tipo, dias }) => {
  * Cómo se nombra "¿Qué sigue?" en el historial de Deshacer ("Deshacer: paso «Mandar el brief» agregado").
  * @param {unknown} paso
  */
-export const queProximoPaso = paso => `paso «${txt(paso).trim() || 'sin nombre'}» agregado`;
+export const queProximoPaso = paso => `paso «${mdTxt(paso).trim() || 'sin nombre'}» agregado`;

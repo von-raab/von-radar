@@ -114,7 +114,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'escribir-nota', 'editar-nota', 'borrar-nota',
   // S84: el lote de la vista de la campaña (estado, responsable, quitar) y el responsable de una fila. Deshacer no
   // pisa lo que otra persona cambió después (la base lo revisa) y lo dice.
-  'lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador']);
+  'lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador',
+  // S88: "¿Qué sigue?" de Mi día (crear el próximo paso; Deshacer lo borra)
+  'proximo-paso']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -145,6 +147,7 @@ const TEXTOS = {
   'escribir-nota': 'Nota guardada',
   'editar-nota': 'Nota editada',
   'borrar-nota': 'Nota borrada',
+  'proximo-paso': 'Paso agregado',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

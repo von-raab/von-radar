@@ -297,6 +297,10 @@ describe('vistaAfectada (2026-11-17: solo se repinta lo que muestra lo que cambi
     expect(vistaAfectada('busca', ['campana_creadores', 'campanas'])).toBe(true);
     expect(vistaAfectada('busca', [])).toBe(false);
   });
+  it('S88: Mi día se repinta con lo que cambia lo de cada persona (la línea del Home y el número de la barra se ponen al día solos, con radar:datos)', () => {
+    ['campanas', 'campana_creadores', 'propuestas', 'responsables', 'piezas_plan']
+      .forEach(t => expect(vistaAfectada('midia', [t])).toBe(true));
+  });
   it('cada vista nombra solo tablas que se escuchan', () => {
     Object.values(TABLAS_DE_VISTA).flat().forEach(t => expect(TABLAS_VIVO).toContain(t));
   });

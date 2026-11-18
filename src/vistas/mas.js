@@ -43,7 +43,7 @@ const CFG_META = {
   costo_producto: ['Costo del producto enviado', 'CLP', 'lo que cuesta el producto + envío. Se usa para calcular lo que se pierde con quien no publica.'],
   er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
   // S88 (solo en B): los días de Mi día
-  dias_sin_respuesta: ['Mi día: días sin respuesta del cliente', 'días', 'una propuesta enviada pasa a "Esperando al cliente" si nadie responde su lista en estos días.'],
+  dias_sin_respuesta: ['Mi día: días sin respuesta del cliente', 'días', 'una propuesta enviada pasa a "Esperando a otros" si nadie responde su lista en estos días.'],
   dias_entrega:   ['Mi día: días que tarda un despacho', 'días', 'el Radar no sabe cuándo llega un envío: lo da por entregado estos días después de despacharlo.'],
   dias_publicar:  ['Mi día: días para publicar', 'días', 'un despacho entregado pasa a "Esperando" si el creador no publica en estos días.'],
 };

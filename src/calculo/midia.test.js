@@ -88,7 +88,7 @@ describe('las piezas comprometidas', () => {
     expect(ids(r.hoy)).toEqual(['pieza:2']);
     expect(ids(r.proximos)).toEqual(['pieza:3']);
     expect(r.vencido[0]).toMatchObject({ tipo: 'pieza', titulo: 'Reel de @sint_p1', donde: 'Campaña c1', dias: -6,
-      accion: 'mover', campanaId: 'c1', planId: 1, personaId: 'p1' });
+      accion: 'mover', campanaId: 'c1', planId: 1, personaId: 'p1', usuario: 'sint_p1' });
   });
   test('un creador con responsable: lo suyo es solo de esa persona (no le llega al resto de la campaña)', () => {
     const datos = { creadores: [cre('c1', 'p1', { responsable: OTRA }), cre('c1', 'p2')],

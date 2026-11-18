@@ -255,6 +255,7 @@ export const TABLAS_DE_VISTA = {
   cfg: ['campanas'],                                   // las fuentes cargadas
   scout: ['propuestas', 'responsables'],
   equipo: ['campanas', 'propuestas', 'responsables'],
+  midia: ['campanas', 'campana_creadores', 'propuestas', 'responsables', 'piezas_plan'],   // S88: Mi día
   aud: [], desp: [], audit: [], efic: [],
 };
 

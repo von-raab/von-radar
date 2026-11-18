@@ -1,0 +1,81 @@
+// S88 · Lo de "Mi día" que se ve fuera de su vista (solo en B): el número de vencidos en la barra (#navMiDia) y la
+// línea "Mi día: 3 vencidos · 2 para hoy →" del banner de alertas del Home. Viene al entrar (la vista, vistas/midia.js,
+// carga aparte): arma lo de cada persona con lo que ya hay en memoria (itemsDe), sin pedir nada a la base. Los
+// vencidos son pasos y piezas comprometidas: no dependen de esperando_cliente, que pide solo la vista.
+// Se pone al día con los cambios en vivo (`radar:datos`), las tareas (`radar:pasos`), las fechas de las piezas
+// (`radar:plan`) y al volver a la pestaña (puede haber cambiado el día).
+import { esc } from '../ui/formato.js';
+import { $ } from '../ui/dom.js';
+import { esB } from '../ui/version.js';
+import { hoyISO } from '../ui/fechas.js';
+import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
+import { irA } from '../ui/navegacion.js';
+import { T, P, D, YO, CFG, todasCampanas } from '../estado.js';
+import { estadoDe } from '../calculo/seguimiento.js';
+import { itemsMiDia, contarVencidos, resumenMiDia, vencidosTxt } from '../calculo/midia.js';
+import { pasosLeidos } from './alertas.js';
+
+/**
+ * Los creadores de cada campaña (de `hist`, con su estado y su responsable de S84) y las piezas publicadas que hay en
+ * memoria (`top_posts` con su campaña), con la forma que pide itemsMiDia.
+ */
+export const creadoresEnMemoria = () => {
+  /** @type {any[]} */ const creadores = [];
+  /** @type {any[]} */ const piezas = [];
+  for (const p of P) {
+    const ids = Array.isArray(p.ids) && p.ids.length ? p.ids.map(String) : null;
+    for (const h of p.hist || []) {
+      if (h?.cid == null) continue;
+      creadores.push({ campana_id: h.cid, persona_id: String(p.id), ids, usuario: p.u ?? null, estado: estadoDe(h),
+        responsable: typeof h.resp === 'string' ? h.resp : null });
+    }
+    for (const t of p.top_posts || []) if (t?.cid) piezas.push({ campana_id: t.cid, persona_id: String(p.id) });
+  }
+  return { creadores, piezas };
+};
+
+/**
+ * Lo de "Mi día" de una persona (por defecto, quien entró) con lo que hay en memoria. `esperando`: las filas de la RPC
+ * esperando_cliente, si ya se leyeron. Los despachos solo están si la carga los trajo (un admin, en B).
+ * @param {string | null | undefined} [yo] @param {any[]} [esperando]
+ */
+export const itemsDe = (yo = YO.id, esperando = []) => itemsMiDia({
+  yo, hoy: hoyISO(), campanas: todasCampanas(), responsables: T.responsables, ...creadoresEnMemoria(),
+  pasos: pasosLeidos(), plan: T.plan, propuestas: T.propuestas, esperando,
+  despachos: D.meta?.despachos?.filas || [], recordatorios: [], cfg: CFG,
+});
+
+/** La línea del banner del Home (solo en B): un botón que lleva a Mi día, o nada si no hay vencidos ni algo para hoy. */
+export const lineaMiDia = () => {
+  if (!esB() || !YO.id) return '';
+  const t = resumenMiDia(itemsDe());
+  return t ? `<button type="button" class="hal-midia" data-accion="midia-ir"><span class="hal-midia-txt">${esc(t)}</span><span
+    class="hal-midia-ir" aria-hidden="true">→</span></button>` : '';
+};
+
+/** El número de vencidos en la entrada de la barra (y la línea del Home, si está a la vista). */
+export const pintarCuentaMiDia = () => {
+  const c = $('navMiDia')?.querySelector('.cuenta');
+  if (c) {
+    const n = esB() && YO.id ? contarVencidos(itemsDe()) : 0;
+    c.hidden = !n;
+    c.innerHTML = n ? `<span aria-hidden="true">${n}</span><span class="md-sr">${esc(vencidosTxt(n))}</span>` : '';
+  }
+  // la línea del Home: se cambia solo su texto (si tiene el foco, no lo pierde)
+  const banner = $('hAlertas');
+  if (!banner || !esB()) return;
+  const linea = banner.querySelector('.hal-midia'), html = lineaMiDia();
+  if (!html) { linea?.remove(); return; }
+  const t = /** @type {HTMLElement | null} */ (linea?.querySelector('.hal-midia-txt'));
+  if (t) { t.textContent = resumenMiDia(itemsDe()) || ''; return; }
+  banner.insertAdjacentHTML('afterbegin', html);
+};
+
+/** Se llama una vez, al arrancar (main.js). */
+export const montarResumenMiDia = () => {
+  acciones({ 'midia-ir': () => { sfx('nav'); void irA('midia'); } });
+  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:diseno'].forEach(ev => document.addEventListener(ev, pintarCuentaMiDia));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarCuentaMiDia(); });
+  pintarCuentaMiDia();
+};
