@@ -237,6 +237,18 @@ en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
     rechaza), no hay reintento genérico para la ficha, el estado ni las cifras (deshacen en memoria al fallar), y el
     "Deshacer" de una propuesta cerrada (`scDevolverA`, `scSacarDe`) no relee tras un corte. Tests:
     `ui/guardado.test.js`, `vistas/scouting.test.js`, `salida.test.js`; E2E `pruebas/guardados-que-no-se-pierden.spec.mjs`.
+  - **Aviso con un guardado que falló (mejoras, 2026-11-18):** un guardado que fallaba dejaba el cambio sin guardar sin
+    nada en curso ni programado, y el `beforeunload` no preguntaba. `crearIndicador` lleva ahora un `Map` de fallas por
+    `que` (la barra dice la más nueva): una sale cuando eso mismo se guarda bien (el reintento, a mano o solo), con
+    `yaNoFaltaGuardar(que)` o al cerrar el error de la barra (`olvidarError`: la persona lo descarta); las de red se
+    siguen borrando con cualquier guardado bueno (S63). `haySinGuardar()` dice si queda una que reintentar podría
+    guardar (sin red, tope, 5xx o sin tipo; no un conflicto, permiso o repetido). `avisoAlCerrar` suma `sinGuardar`, y
+    `montarGuardado({sinGuardar})` lo arma con `haySinGuardar()` y `scSinGuardar()` de Scouting: la propuesta abierta
+    con `x._fallo` (su último guardado no salió, salvo conflicto) que sigue distinta en la pantalla, aunque se haya
+    cerrado el error de la barra; si la pantalla vuelve a estar como en la base (Deshacer), el autoguardado no manda
+    nada y llama a `yaNoFaltaGuardar('la propuesta')`. Sin red, la barra dice "Sin conexión: no se guardó <qué>.
+    Vuelve a intentarlo". Tests: `ui/guardado.test.js`, `vistas/scouting.test.js`; E2E E4c en
+    `pruebas/guardados-que-no-se-pierden.spec.mjs`.
     `fundirPersonas` ya no corta `top_posts` (las piezas `origen: 'radar'` no se pierden; quien muestra, corta) y
     recibe el tope de ER (`agruparPersonas(plantillas, CFG.er_tope)`, `erDudosoDe`; `recalcER` lo vuelve a aplicar a
     las fundidas si un admin lo cambia). La RPC `reporte_publico` (migración `reporte_publico_fundidos`,

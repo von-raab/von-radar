@@ -125,7 +125,9 @@ una rama desde `mejoras` y se vuelve a este paso. **No se mergea con nada en roj
 **Si un E2E se cuelga en un `reload`/`goto`:** ningún spec necesitó cambio propio; `recargarAlDia` (`pruebas/radar.mjs`,
 la usan cerrar-campana, no-acepto-y-quitar, s32, s35, s36, s38, s55 y s68) ahora espera los guardados
 (`esperarGuardados`) antes de recargar. Mira si el test navega tras editar sin esperarlos con un oyente de `dialog`
-activo que no acepta el `beforeunload` de B (sin oyente Playwright lo acepta solo; E4b lo maneja a propósito).
+activo que no acepta el `beforeunload` de B (sin oyente Playwright lo acepta solo; E4b y E4c lo manejan a propósito).
+Desde el aviso con un guardado que falló, B también pregunta después de un guardado fallido (un `page.route` con 500 o
+un abort) hasta que se guarda bien: de los specs que provocan fallas, solo E4c tiene un oyente de `dialog`.
 
 > El merge automático que está en `main` (el de la v4) exige `datos-personales` y `secretos`, que este PR ya no tiene:
 > **nunca va a mergear este PR solo**. Por eso el paso 7 es a mano. No le pongas `automerge`.
@@ -277,6 +279,14 @@ log y corrige con un PR, o deja la v4 (no hay nada que deshacer en la base).
     botones de la campaña cómodos al tacto.
 11. **Salir:** con una propuesta de Scouting recién editada, **Salir** guarda antes de salir (al volver a entrar, la
     propuesta tiene el último cambio).
+12. **Cerrar con un cambio que no se guardó:** abre (o guarda) una propuesta de Scouting de prueba, no la de un cliente.
+    En las herramientas del navegador, pestaña Red, cambia "Sin limitación" por **Sin conexión**. Cambia el nombre de
+    la campaña en el brief: al segundo la barra de guardado dice "Sin conexión: no se guardó la propuesta. Vuelve a
+    intentarlo". Intenta recargar (F5) o cerrar la pestaña: el navegador pregunta si quieres salir → elige
+    **quedarte** (sin red, la página no volvería a cargar). Vuelve a **Sin limitación**: la barra dice "Sin guardar: la
+    propuesta. Vuelve a intentarlo" y, al rato, **Guardado** (Scouting vuelve a guardar solo). Recarga: **ya no
+    pregunta**, y la propuesta tiene el cambio. Antes de las mejoras, con el guardado fallido no preguntaba y el cambio
+    se perdía.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   paquete se corrige con un PR, sin volver atrás todo.

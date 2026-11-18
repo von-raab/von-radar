@@ -221,11 +221,14 @@ y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tu
 
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
 "No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Si la
-base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó …**; lo siguiente
-que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve internet, si algo quedó
-sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo guardado); la propuesta abierta
-de Scouting se vuelve a guardar sola. Si cierras o recargas la pestaña mientras algo se está guardando, el navegador
-te pregunta antes de salir, y **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
+base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó … Vuelve a
+intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
+internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
+guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Cuando lo que falló se guarda bien, vuelve a
+decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está guardando **o mientras la barra dice que
+algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve a intentarlo. Si ya lo viste y no lo
+vas a guardar, haz clic en el aviso de la barra para descartarlo. **Salir** espera a que se guarde lo último que
+escribiste. Ver capítulo 11.
 
 **"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
 primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
@@ -585,7 +588,7 @@ Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo q
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
 conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
 la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Cerrar la pestaña
-con algo guardándose pide confirmar.
+con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 
