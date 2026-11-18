@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # S69 · El respaldo de la base, en un solo lugar: lo usan .github/workflows/respaldo-semanal.yml (contra producción)
-# y el job "Respaldo y restauración" de .github/workflows/supabase.yml (contra el Supabase local, con una clave de
-# prueba). Así lo que se prueba en la CI es exactamente lo que corre cada domingo.
+# y la fase C ("Respaldo y restauración") de .github/workflows/supabase.yml (contra el Supabase local, con una clave
+# de prueba). Así lo que se prueba en la CI es exactamente lo que corre cada domingo.
 #
 #   RESPALDO_CLAVE=… bash scripts/respaldo.sh volcar <url de la base> <salida.dump.gpg>
 #   RESPALDO_CLAVE=… bash scripts/respaldo.sh verificar <archivo.dump.gpg>

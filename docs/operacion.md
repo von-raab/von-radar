@@ -172,7 +172,7 @@ nuevo con `npm run importar -- --fuente lefty-fotos --reemplazar` (**con `--reem
 salta a toda persona que ya tiene una ruta en `foto`, o sea a todas, y no sube ninguna); las que el equipo subió a
 mano desde el editor del creador no están en ningún export y **se pierden**: hay que volver a subirlas una por una.
 Se restaura con **`scripts/restaurar-respaldo.sh`**, el mismo script que la CI prueba en cada
-cambio de la base (`supabase.yml`, job "Respaldo y restauración": respalda el Supabase local, lo restaura en una base
+cambio de la base (`supabase.yml`, fase C "Respaldo y restauración" del job `Migraciones, seed y RLS`: respalda el Supabase local, lo restaura en una base
 limpia y compara los conteos de todas las tablas).
 
 Necesitas: el cliente de Postgres 17 (`brew install postgresql@17` en Mac; en Ubuntu, `postgresql-client-17`), `gpg`,
@@ -303,8 +303,8 @@ El job `chequeos` de `ci.yml` (hasta las mejoras de después de la v4 era su pro
 - Ponle la etiqueta `automerge` al PR (`gh pr edit <n> --add-label automerge`). Se mergea solo (merge commit) cuando:
   apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci` y `chequeos` (datos personales y
   detector de claves) están en verde, y
-  también `Migraciones, seed y RLS` e `Importador (fixture sintético)` si corrieron, sin ningún otro check pendiente
-  ni en rojo.
+  también `Migraciones, seed y RLS` si corrió (el único job de `supabase.yml`: base, importador y respaldo), sin
+  ningún otro check pendiente ni en rojo.
 - Si llega un commit nuevo, espera a la CI de ese commit (`--match-head-commit`). Para que no se mergee, sácale la
   etiqueta o pásalo a draft.
 - **Un PR abierto antes de que existiera un check exigido** (S78: `secretos`; con las mejoras de después de la v4:
@@ -327,6 +327,15 @@ El job `chequeos` de `ci.yml` (hasta las mejoras de después de la v4 era su pro
   **Skipped** y no cuestan. Antes cada evento costaba 1 minuto (en noviembre de 2026, ~255 minutos cobrados por ~25
   de trabajo). Si un PR con `automerge` y todo en verde no se mergea, mira la última corrida que **no** salió
   Skipped; para forzar una evaluación nueva, saca y vuelve a poner la etiqueta `automerge`.
+- **`supabase.yml`, un solo Supabase por corrida:** antes eran tres jobs (base, importador y respaldo), cada uno con
+  su `supabase start` (~90 s) y dos con un `db reset` repetido justo después: ~10 minutos cobrados por corrida. Ahora
+  es un job, `Migraciones, seed y RLS`, con un solo start y tres fases que se leen en el log por el nombre del paso:
+  **A ·** (comprueba que start dejó el seed, pgTAP, advisors y acceso por la API), **B ·** (importador, desde
+  `db reset --no-seed`) y **C ·** (respaldo y restauración, desde `db reset` + fixture). B y C corren aunque falle
+  otra fase; dentro de una fase, el primer paso en rojo corta el resto. El check `Importador (fixture sintético)` ya
+  no existe: un PR que corrió con el `supabase.yml` de antes lo tiene igual, y vale si está en verde. Para comprobar
+  el ahorro: `gh api repos/von-raab/von-radar/actions/runs/<id>/jobs --jq '.jobs[] | {name, started_at, completed_at}'`
+  muestra un solo job (se estiman ~5 min; falta medirlo con Actions de vuelta).
 - Un merge hecho por este workflow no dispara la CI del push a `main` (GitHub no encadena workflows con
   `GITHUB_TOKEN`), así que desde S75 el mismo job pide `CI` y `supabase` en `main` con `gh workflow run` (permiso
   `actions: write`, solo en ese job). Vercel despliega por su cuenta.

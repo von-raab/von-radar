@@ -628,7 +628,7 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 |---|---|
 | `npm run importar -- --dry-run` | Cuenta qué crearía, actualizaría y dejaría igual por tabla. No escribe nada |
 | `npm run importar` | Carga el JSON de `IMPORTADOR_ARCHIVO` (o de `--archivo`; sin default dentro del repo) y verifica la base contra el JSON |
-| `node importador/prueba-ci.mjs …` | Solo para el job `importador` de `.github/workflows/supabase.yml`, contra el Supabase local |
+| `node importador/prueba-ci.mjs …` | Solo para la fase B (importador) de `.github/workflows/supabase.yml`, contra el Supabase local |
 | `npm run importar -- --fuente lefty-fotos` | (S24) Fotos de perfil desde el export de Lefty (`LEFTY_EXPORT`, fuera del repo); `--dry-run`, `--limite N`, `--reemplazar`. Pasos en `docs/supabase.md`. `node importador/prueba-ci-fotos.mjs` es su prueba en la CI |
 
 - Reutiliza `fundirPersonas` y `normU0` de `src/calculo/personas.js`: no dupliques esa lógica. Es idempotente y no toca
@@ -804,8 +804,12 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - **Merge automático (S52):** un PR con la etiqueta `automerge` (`gh pr edit <n> --add-label automerge`) se mergea solo
   a `main` (`.github/workflows/merge-automatico.yml`) cuando no es draft, no tiene conflictos y en su último commit
   `ci`, `chequeos` (datos personales y detector de claves; antes eran los checks `datos-personales` y `secretos`) y,
-  si corrieron, `Migraciones, seed y RLS` e `Importador (fixture sintético)` están en verde, sin otro check pendiente
-  ni en rojo. **Minutos de Actions (mejoras):** el filtro del merge automático va en el `if` del job (un job saltado
+  si corrió, `Migraciones, seed y RLS` (el único job de `supabase.yml`) están en verde, sin otro check pendiente
+  ni en rojo. **Minutos de Actions (mejoras):** `supabase.yml` es un solo job con un solo `supabase start` y tres
+  fases (A: seed comprobado, pgTAP, advisors y API sobre lo que deja start, sin `db reset`; B: importador desde
+  `db reset --no-seed`; C: respaldo desde `db reset` + fixture). B y C corren aunque falle otra fase (`!cancelled()`)
+  y dentro de cada fase cada paso espera al anterior (`steps.<id>.outcome == 'success'`); `scripts/workflows.test.js`
+  fija eso y que cada check exigido por el merge automático exista como check de un job. El filtro del merge automático va en el `if` del job (un job saltado
   no se cobra): `workflow_run` solo en verde, fuera de `main` y desde `pull_request` o `push`; `check_suite` solo en
   verde, fuera de `main`, con un PR y que no sea de Dependabot. Dependabot propone una vez al mes y agrupado. Un agente le pone la etiqueta solo si el usuario se lo pide. Para frenarlo:
   sacar la etiqueta o pasar a draft. **S75:** un PR que toca `supabase/migrations/` o `supabase/functions/` además
@@ -824,7 +828,7 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - **Operación sin mentiras (S69):** sin un secreto o variable, esos workflows terminan en **rojo** (`::error`, exit
   1), nunca en verde con un aviso. Sin-pausas corre lunes y jueves. El respaldo es `scripts/respaldo.sh`
   (`volcar` con `--schema=auth`, `verificar`, `contar`) y se restaura con `scripts/restaurar-respaldo.sh`; el job
-  "Respaldo y restauración" de `supabase.yml` prueba los dos contra el Supabase local en cada cambio. La vigía cuenta
+  `supabase.yml` (fase C, "Respaldo y restauración") prueba los dos contra el Supabase local en cada cambio. La vigía cuenta
   `errores_cliente` de 24 h con la RPC `errores_recientes()` (solo un número, para miembros) y avisa con más de 20;
   `pg_cron` borra los de más de 90 días. `scripts/workflows.test.js` fija todo eso; antes de tocar un workflow,
   `actionlint`. Todas las actions van por SHA.

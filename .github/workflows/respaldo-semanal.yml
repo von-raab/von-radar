@@ -3,9 +3,9 @@
 # con gpg (AES256, frase en el secreto RESPALDO_CLAVE) y sube SOLO el archivo cifrado como artefacto privado del
 # repo, por 90 días. Storage no va: las fotos se recuperan con `npm run importar -- --fuente lefty-fotos`.
 #
-# S69: el volcado y la verificación son scripts/respaldo.sh, el MISMO que prueba la CI en supabase.yml (job
-# "Respaldo y restauración": respalda el Supabase local, lo restaura con scripts/restaurar-respaldo.sh en una base
-# limpia y compara los conteos). El volcado sin cifrar nunca toca el disco ni el log: pg_dump escribe a una tubería
+# S69: el volcado y la verificación son scripts/respaldo.sh, el MISMO que prueba la CI en supabase.yml (fase C,
+# "Respaldo y restauración", del job "Migraciones, seed y RLS": respalda el Supabase local, lo restaura con
+# scripts/restaurar-respaldo.sh en una base limpia y compara los conteos). El volcado sin cifrar nunca toca el disco ni el log: pg_dump escribe a una tubería
 # que entra directo a gpg; la verificación descifra a otra tubería y solo cuenta entradas.
 # El respaldo trae datos personales (contactos, despachos): el artefacto solo lo baja quien tiene acceso al repo y,
 # aun así, sin la frase no se lee. Cómo restaurarlo: docs/operacion.md.
