@@ -253,3 +253,53 @@ export const pasosIniciales = (c, hoy) => {
     { paso: 'Despachar los productos', vence: tope(masDias(inicio, DIAS_DESPACHO)) },
   ];
 };
+
+/* ---------- S84: el lote en la campaña ----------
+   La tabla de creadores de la campaña lleva casillas (S83) y una barra: Cambiar estado a…, Asignar a…, Quitar de la
+   campaña y Copiar cuentas. Lo puro: los grupos que van a la base (los ids de cada persona fundida) y las frases. */
+
+const milesCL = (/** @type {number} */ x) => Math.round(x).toLocaleString('es-CL');
+
+/**
+ * Los grupos para guardar_estado_creadores: por cada elegido que está en la campaña, todos sus ids (una persona
+ * fundida tiene una fila por id), en el orden de la tabla. Copias: se pueden cambiar sin tocar a la persona.
+ * @param {readonly {p: {id: string, ids?: readonly string[]}}[]} creadores los de creadoresDeCampana
+ * @param {Iterable<string>} idsElegidos
+ * @returns {string[][]}
+ */
+export const gruposDeLote = (creadores, idsElegidos) => {
+  const elegidos = new Set(idsElegidos);
+  return creadores.filter(f => elegidos.has(f.p.id)).map(f => (f.p.ids?.length ? [...f.p.ids] : [f.p.id]));
+};
+
+/**
+ * La frase del estado en lote: "5 pasaron a «Aceptó»; 2 ya estaban".
+ * @param {number} n los que cambiaron @param {EstadoCreador} estado @param {number} [yaEstaban]
+ */
+export const textoLoteEstado = (n, estado, yaEstaban = 0) => {
+  const e = `«${ESTADO_LBL[estado] ?? estado}»`;
+  if (!n) return `Ninguno cambió: ${yaEstaban === 1 ? 'ya estaba' : `los ${milesCL(yaEstaban)} ya estaban`} en ${e}`;
+  return `${milesCL(n)} ${n === 1 ? 'pasó' : 'pasaron'} a ${e}${yaEstaban
+    ? `; ${milesCL(yaEstaban)} ${yaEstaban === 1 ? 'ya estaba' : 'ya estaban'}` : ''}`;
+};
+
+/**
+ * La frase de "Quitar de la campaña" en lote: cuántos salieron y, de los que no, por qué (con publicaciones en la
+ * campaña no se puede: se ofrece cambiarlos a "No aceptó").
+ * @param {{quitados: number, conPublicaciones?: number, otros?: number}} o
+ */
+export const textoLoteQuitar = ({ quitados, conPublicaciones = 0, otros = 0 }) => {
+  const partes = [quitados ? `${milesCL(quitados)} ${quitados === 1 ? 'quitado' : 'quitados'} de la campaña` : 'No se quitó ninguno'];
+  if (conPublicaciones) partes.push(conPublicaciones === 1 ? '1 tiene publicaciones: cámbialo a «No aceptó»'
+    : `${milesCL(conPublicaciones)} tienen publicaciones: cámbialos a «No aceptó»`);
+  if (otros) partes.push(`${milesCL(otros)} ${otros === 1 ? 'no se pudo quitar' : 'no se pudieron quitar'}: vuelve a intentarlo`);
+  return partes.join('. ');
+};
+
+/**
+ * Lo que dice Deshacer cuando no volvió a algunos porque otra persona los cambió después ('' si no hubo).
+ * @param {number} n
+ */
+export const textoCambiadosDespues = n => !n ? ''
+  : n === 1 ? '1 lo cambió otra persona después: queda como lo dejó.'
+    : `${milesCL(n)} los cambió otra persona después: quedan como los dejó.`;

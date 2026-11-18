@@ -163,3 +163,82 @@ describe('panelEquipo', () => {
 test('la vista Equipo se llama así y es solo para admin (S79 la integra con permisos.js)', () => {
   expect(VISTA_EQUIPO).toEqual({ vista: 'equipo', soloAdmin: true });
 });
+
+/* ---------- S84: el responsable de cada creador en la campaña ---------- */
+import { responsableDeCreador, soloMios, inicialesDe, textoLoteAsignar, creadorAsignado, textoCreadoresAsignados,
+  SIN_RESPONSABLE } from './responsables.js';
+
+describe('responsableDeCreador y soloMios (S84)', () => {
+  const filas = [
+    { p: { id: 'a' }, h: { resp: 'u-ana' } },
+    { p: { id: 'b' }, h: { resp: null } },
+    { p: { id: 'c' }, h: {} },
+    { p: { id: 'd' }, h: { resp: 'u-beto' } },
+  ];
+  test('el responsable de la fila, o null', () => {
+    expect(responsableDeCreador(filas[0].h)).toBe('u-ana');
+    expect(responsableDeCreador(filas[1].h)).toBe(null);
+    expect(responsableDeCreador(filas[2].h)).toBe(null);
+    expect(responsableDeCreador({ resp: '' })).toBe(null);
+    expect(responsableDeCreador(null)).toBe(null);
+  });
+  test('"Solo los míos": los creadores asignados a quien mira', () => {
+    expect(soloMios(filas, 'u-ana').map(f => f.p.id)).toEqual(['a']);
+    expect(soloMios(filas, 'u-caro')).toEqual([]);
+    expect(soloMios(filas, null)).toEqual([]);
+  });
+});
+
+describe('inicialesDe (S84)', () => {
+  test('dos letras: la primera de las dos primeras palabras', () => {
+    expect(inicialesDe('Ana Pérez')).toBe('AP');
+    expect(inicialesDe('beto')).toBe('B');
+    expect(inicialesDe('  María José Soto ')).toBe('MJ');
+    expect(inicialesDe('Ángela ñandú')).toBe('ÁÑ');
+  });
+  test('sin nombre o "Alguien del equipo", un signo', () => {
+    expect(inicialesDe('')).toBe('?');
+    expect(inicialesDe(null)).toBe('?');
+    expect(inicialesDe(ALGUIEN_EQUIPO)).toBe('?');
+  });
+});
+
+describe('textoLoteAsignar (S84)', () => {
+  test('a quién y cuántos', () => {
+    expect(textoLoteAsignar(3, 'Ana')).toBe('3 asignados a Ana');
+    expect(textoLoteAsignar(1, 'Ana')).toBe('1 asignado a Ana');
+    expect(textoLoteAsignar(3, 'Ana', 2)).toBe('3 asignados a Ana; 2 ya estaban con Ana');
+  });
+  test('sin responsable', () => {
+    expect(textoLoteAsignar(4, null)).toBe('4 quedaron sin responsable');
+    expect(textoLoteAsignar(1, null)).toBe('1 quedó sin responsable');
+  });
+  test('ninguno cambió', () => {
+    expect(textoLoteAsignar(0, 'Ana', 3)).toBe('Ninguno cambió: los 3 ya estaban con Ana');
+    expect(textoLoteAsignar(0, null, 1)).toBe('Ninguno cambió: ya estaba sin responsable');
+  });
+  test('la opción "Sin responsable" del selector', () => {
+    expect(SIN_RESPONSABLE).toEqual({ v: 'nadie', l: 'Sin responsable' });
+  });
+});
+
+describe('creadorAsignado y textoCreadoresAsignados (S84, en vivo)', () => {
+  const cambio = (nueva, tipo = 'UPDATE') => ({ tabla: 'campana_creadores', tipo, nueva, vieja: {} });
+  test('otra persona me dejó a cargo de un creador que no tenía', () => {
+    expect(creadorAsignado(cambio({ responsable: 'u-yo', updated_by: 'u-ana' }), 'u-yo', { responsable: null })).toBe(true);
+    expect(creadorAsignado(cambio({ responsable: 'u-yo', updated_by: 'u-ana' }), 'u-yo', undefined)).toBe(true);
+  });
+  test('no: lo hice yo, ya lo tenía, es de otra persona, se borró o es otra tabla', () => {
+    expect(creadorAsignado(cambio({ responsable: 'u-yo', updated_by: 'u-yo' }), 'u-yo', null)).toBe(false);
+    expect(creadorAsignado(cambio({ responsable: 'u-yo', updated_by: 'u-ana' }), 'u-yo', { responsable: 'u-yo' })).toBe(false);
+    expect(creadorAsignado(cambio({ responsable: 'u-beto', updated_by: 'u-ana' }), 'u-yo', null)).toBe(false);
+    expect(creadorAsignado(cambio(null, 'DELETE'), 'u-yo', { responsable: null })).toBe(false);
+    expect(creadorAsignado({ ...cambio({ responsable: 'u-yo', updated_by: 'u-ana' }), tabla: 'campanas' }, 'u-yo', null)).toBe(false);
+    expect(creadorAsignado(cambio({ responsable: 'u-yo', updated_by: 'u-ana' }), null, null)).toBe(false);
+  });
+  test('el aviso', () => {
+    expect(textoCreadoresAsignados(3, 'Verano')).toBe('Te asignaron 3 creadores en «Verano»');
+    expect(textoCreadoresAsignados(1, 'Verano')).toBe('Te asignaron 1 creador en «Verano»');
+    expect(textoCreadoresAsignados(2, '')).toBe('Te asignaron 2 creadores en una campaña');
+  });
+});

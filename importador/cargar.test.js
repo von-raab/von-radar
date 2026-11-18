@@ -5,7 +5,7 @@ import { describe, test, expect } from 'vitest';
 import { importar } from './cargar.js';
 import { crearBaseMemoria } from './memoria.js';
 import { crearFixture, ESPERADO, CAMBIOS_VARIANTE_1, VARIANTE_1 } from './fixtures/sintetico.js';
-import { TABLAS_EN_ORDEN } from './tablas.js';
+import { TABLAS, TABLAS_EN_ORDEN } from './tablas.js';
 
 const suma = (plan, campo) => Object.values(plan).reduce((a, f) => a + f[campo], 0);
 const conteos = (plan, campo) => Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, plan[n][campo]]));
@@ -226,6 +226,23 @@ describe('lo que el equipo guarda en extra (S61, H-bug 1)', () => {
     await importar({ datos, base });
 
     expect(fila.extra.estado).toBe('publico');
+  });
+
+  // S84: el responsable de cada creador en la campaña es del equipo; el importador no lo lee ni lo escribe.
+  test('el importador no toca campana_creadores.responsable, aunque el JSON cambie la fila', async () => {
+    expect(TABLAS.campana_creadores.columnas).not.toContain('responsable');
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const fila = base.tablas.campana_creadores[0];
+    fila.responsable = '00000000-0000-4000-8000-000000000084';
+    const datos = crearFixture();
+    datos.personas.find(p => p.id === fila.persona_id).hist[0].imp = 123456;
+
+    const r = await importar({ datos, base });
+
+    expect(r.plan.campana_creadores.actualiza).toBe(1);
+    expect(Number(fila.impresiones)).toBe(123456);
+    expect(fila.responsable).toBe('00000000-0000-4000-8000-000000000084');
   });
 
   test('reimportar no pisa origen ni id_red de una pieza que el equipo registró con el mismo link', async () => {

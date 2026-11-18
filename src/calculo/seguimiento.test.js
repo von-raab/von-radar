@@ -300,3 +300,67 @@ describe('S87: las comprometidas de un creador con piezas comprometidas son las 
     expect(cifrasDeCampana(P, camp, [{ campana_id: 'otra', persona_id: 'a', formato: 'Reel' }])).toEqual(cifrasDeCampana(P, camp));
   });
 });
+
+/* ---------- S84: el lote en la campaña ---------- */
+import { gruposDeLote, textoLoteEstado, textoLoteQuitar, textoCambiadosDespues } from './seguimiento.js';
+
+describe('gruposDeLote (S84)', () => {
+  const filas = [
+    { p: { id: 'a', u: 'ana' }, h: {} },
+    { p: { id: 'b', u: 'beto', ids: ['b', 'b2'] }, h: {} },
+    { p: { id: 'c', u: 'caro', ids: [] }, h: {} },
+  ];
+  test('un grupo por elegido, con todos los ids de la persona fundida, en el orden de la tabla', () => {
+    expect(gruposDeLote(filas, new Set(['c', 'b']))).toEqual([['b', 'b2'], ['c']]);
+  });
+  test('quien no está en la campaña no forma grupo; sin elegidos, ninguno', () => {
+    expect(gruposDeLote(filas, ['a', 'zeta'])).toEqual([['a']]);
+    expect(gruposDeLote(filas, [])).toEqual([]);
+  });
+  test('devuelve copias: cambiar un grupo no cambia la persona', () => {
+    const g = gruposDeLote(filas, ['b']);
+    g[0].push('x');
+    expect(filas[1].p.ids).toEqual(['b', 'b2']);
+  });
+});
+
+describe('textoLoteEstado (S84)', () => {
+  test('cuántos pasaron y a qué estado', () => {
+    expect(textoLoteEstado(5, 'acepto')).toBe('5 pasaron a «Aceptó»');
+    expect(textoLoteEstado(1, 'rechazo')).toBe('1 pasó a «No aceptó»');
+    expect(textoLoteEstado(1200, 'publico')).toBe('1.200 pasaron a «Publicó»');
+  });
+  test('y cuántos ya estaban', () => {
+    expect(textoLoteEstado(3, 'acepto', 2)).toBe('3 pasaron a «Aceptó»; 2 ya estaban');
+    expect(textoLoteEstado(3, 'acepto', 1)).toBe('3 pasaron a «Aceptó»; 1 ya estaba');
+  });
+  test('sin ninguno que cambiar', () => {
+    expect(textoLoteEstado(0, 'invitado', 4)).toBe('Ninguno cambió: los 4 ya estaban en «Invitado»');
+    expect(textoLoteEstado(0, 'invitado', 1)).toBe('Ninguno cambió: ya estaba en «Invitado»');
+  });
+});
+
+describe('textoLoteQuitar (S84)', () => {
+  test('cuántos salieron', () => {
+    expect(textoLoteQuitar({ quitados: 8 })).toBe('8 quitados de la campaña');
+    expect(textoLoteQuitar({ quitados: 1 })).toBe('1 quitado de la campaña');
+  });
+  test('los que tienen publicaciones no salen y se dice qué hacer', () => {
+    expect(textoLoteQuitar({ quitados: 8, conPublicaciones: 2 }))
+      .toBe('8 quitados de la campaña. 2 tienen publicaciones: cámbialos a «No aceptó»');
+    expect(textoLoteQuitar({ quitados: 0, conPublicaciones: 1 }))
+      .toBe('No se quitó ninguno. 1 tiene publicaciones: cámbialo a «No aceptó»');
+  });
+  test('los que no salieron por otra razón', () => {
+    expect(textoLoteQuitar({ quitados: 3, otros: 2 })).toBe('3 quitados de la campaña. 2 no se pudieron quitar: vuelve a intentarlo');
+    expect(textoLoteQuitar({ quitados: 3, otros: 1 })).toBe('3 quitados de la campaña. 1 no se pudo quitar: vuelve a intentarlo');
+  });
+});
+
+describe('textoCambiadosDespues (S84)', () => {
+  test('lo que otra persona cambió después de un lote no se pisa al deshacer', () => {
+    expect(textoCambiadosDespues(0)).toBe('');
+    expect(textoCambiadosDespues(1)).toBe('1 lo cambió otra persona después: queda como lo dejó.');
+    expect(textoCambiadosDespues(3)).toBe('3 los cambió otra persona después: quedan como los dejó.');
+  });
+});

@@ -165,3 +165,69 @@ export const panelEquipo = ({ equipo = [], responsables = [], campanas = [], pro
     };
   });
 };
+
+/* ---------- S84: el responsable de cada creador dentro de una campaña ----------
+   `campana_creadores.responsable` (el adaptador lo deja en la fila del historial como `resp`): quién le escribe y lo
+   sigue en esa campaña. Lo usan la tabla de la campaña ("Solo los míos", la columna Responsable), "Mi día" (S88), los
+   avisos (S92) y la tarjeta del tablero (S93). */
+
+/** La opción "Sin responsable" del selector (el valor no es un id: el combobox necesita uno que no sea vacío). */
+export const SIN_RESPONSABLE = Object.freeze({ v: 'nadie', l: 'Sin responsable' });
+
+/**
+ * El responsable de un creador en la campaña (su fila del historial), o null.
+ * @param {{resp?: unknown} | null | undefined} h
+ * @returns {string | null}
+ */
+export const responsableDeCreador = h => (typeof h?.resp === 'string' && h.resp ? h.resp : null);
+
+/**
+ * "Solo los míos": los creadores de la campaña asignados a quien mira.
+ * @template {{h: any}} F
+ * @param {readonly F[]} creadores @param {string | null | undefined} yo
+ * @returns {F[]}
+ */
+export const soloMios = (creadores, yo) => (yo ? creadores.filter(f => responsableDeCreador(f.h) === yo) : []);
+
+/**
+ * Las iniciales de un nombre (dos como mucho), o "?" si no se sabe quién es.
+ * @param {string | null | undefined} nombre
+ */
+export const inicialesDe = nombre => {
+  const t = comoTexto(nombre).trim();
+  if (!t || t === ALGUIEN_EQUIPO) return '?';
+  return t.split(/\s+/).slice(0, 2).map(x => x[0].toLocaleUpperCase('es')).join('');
+};
+
+/**
+ * La frase de "Asignar a…" en lote: "3 asignados a Ana; 2 ya estaban con Ana" o "4 quedaron sin responsable".
+ * @param {number} n los que cambiaron @param {string | null} nombre null = sin responsable @param {number} [yaEstaban]
+ */
+export const textoLoteAsignar = (n, nombre, yaEstaban = 0) => {
+  const N = x => x.toLocaleString('es-CL');
+  const con = nombre ? `con ${nombre}` : 'sin responsable';
+  if (!n) return `Ninguno cambió: ${yaEstaban === 1 ? 'ya estaba' : `los ${N(yaEstaban)} ya estaban`} ${con}`;
+  const hecho = nombre ? `${N(n)} ${n === 1 ? 'asignado' : 'asignados'} a ${nombre}`
+    : `${N(n)} ${n === 1 ? 'quedó' : 'quedaron'} sin responsable`;
+  return `${hecho}${yaEstaban ? `; ${N(yaEstaban)} ${yaEstaban === 1 ? 'ya estaba' : 'ya estaban'} ${con}` : ''}`;
+};
+
+/**
+ * En vivo: ¿otra persona me dejó a cargo de un creador de una campaña? (un cambio de campana_creadores que me pone
+ * como responsable, firmado por otra persona, en una fila que antes no era mía).
+ * @param {{tabla: string, tipo: string, nueva: any}} cambio
+ * @param {string | null | undefined} yo
+ * @param {{responsable?: string | null} | null | undefined} antes la fila en memoria antes del cambio
+ */
+export const creadorAsignado = (cambio, yo, antes) => !!yo && cambio.tabla === 'campana_creadores'
+  && cambio.tipo !== 'DELETE' && cambio.nueva?.responsable === yo && cambio.nueva?.updated_by !== yo
+  && (antes?.responsable ?? null) !== yo;
+
+/**
+ * El aviso en vivo: "Te asignaron 3 creadores en «Verano»".
+ * @param {number} n @param {string | null | undefined} nombre la campaña
+ */
+export const textoCreadoresAsignados = (n, nombre) => {
+  const c = comoTexto(nombre).trim();
+  return `Te asignaron ${n.toLocaleString('es-CL')} ${n === 1 ? 'creador' : 'creadores'} en ${c ? `«${c}»` : 'una campaña'}`;
+};
