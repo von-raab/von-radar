@@ -219,8 +219,16 @@ export const TEXTOS_EVENTO = {
   },
   pieza: (e, c) => {
     const d = e.detalle || {};
-    const que = [d.tipo, d.red ? `de ${RED_LBL[d.red] || d.red}` : ''].filter(Boolean).join(' ');
+    const que = [d.tipo ?? d.formato, d.red ? `de ${RED_LBL[d.red] || d.red}` : ''].filter(Boolean).join(' ');
     const cual = que ? ` (${que})` : '';
+    // S87: las piezas comprometidas (piezas_plan) traen `plan_id`
+    if (d.plan_id != null) {
+      if (d.cambio === 'comprometida') return `comprometió una pieza${cual}${d.fecha ? ` para el ${diaCorto(d.fecha)}` : ''}${enDonde(e, c)}`;
+      if (d.cambio === 'fecha') return `cambió la fecha de una pieza comprometida${cual}${d.despues ? ` al ${diaCorto(d.despues)}` : ''}${enDonde(e, c)}`;
+      if (d.cambio === 'publicada') return `dejó publicada una pieza comprometida${cual}${enDonde(e, c)}`;
+      if (d.cambio === 'pendiente') return `dejó pendiente una pieza comprometida${cual}${enDonde(e, c)}`;
+      return `cambió una pieza comprometida${cual}${enDonde(e, c)}`;
+    }
     return d.cambio === 'asignada' ? `asignó una publicación${cual}${enDonde(e, c, 'a')}`
       : `registró una publicación${cual}${enDonde(e, c)}`;
   },
@@ -321,6 +329,8 @@ export const mencionEnCurso = (texto, cursor) => {
 
 /* ---------- cuándo ---------- */
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** "2026-11-25" → "25 nov" (una fecha sin hora, como la de una pieza comprometida). @param {any} f */
+const diaCorto = f => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f ?? '')); return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]}` : String(f ?? ''); };
 const dos = (/** @type {number} */ n) => String(n).padStart(2, '0');
 const hora = (/** @type {Date} */ d) => `${dos(d.getHours())}:${dos(d.getMinutes())}`;
 const mismoDia = (/** @type {Date} */ a, /** @type {Date} */ b) =>

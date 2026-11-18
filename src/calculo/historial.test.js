@@ -123,6 +123,14 @@ describe('textoEvento', () => {
     expect(textoEvento(cambio(1, { accion: 'brief', detalle: {} }), ctx)).toBe('cambió el brief');
     expect(textoEvento(cambio(1, { accion: 'confirmacion', detalle: {} }), ctx)).toBe('confirmó la lista');
   });
+  it('las piezas comprometidas de S87 (formato, red y fecha)', () => {
+    const pz = (d) => cambio(1, { accion: 'pieza', detalle: { plan_id: 3, formato: 'reel', red: 'INSTA', ...d } });
+    expect(textoEvento(pz({ cambio: 'comprometida', fecha: '2026-11-25' }), ctx)).toBe('comprometió una pieza (reel de Instagram) para el 25 nov');
+    expect(textoEvento(pz({ cambio: 'fecha', antes: '2026-11-25', despues: '2026-12-02' }), ctx))
+      .toBe('cambió la fecha de una pieza comprometida (reel de Instagram) al 2 dic');
+    expect(textoEvento(pz({ cambio: 'publicada' }), ctx)).toBe('dejó publicada una pieza comprometida (reel de Instagram)');
+    expect(textoEvento(pz({ cambio: 'pendiente' }), ctx)).toBe('dejó pendiente una pieza comprometida (reel de Instagram)');
+  });
   it('altas, archivar y etiquetas', () => {
     expect(textoEvento(cambio(1, { accion: 'alta', detalle: { nombre: 'Verano' }, campana_id: 'c1' }), { ...ctx, tipo: 'campana' }))
       .toBe('creó la campaña');
