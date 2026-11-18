@@ -91,3 +91,51 @@ describe('Kal.AI no manda al equipo a Ajustes, que no tiene (S79)', () => {
     expect(texto(pregunta(q).r())).toContain('Ajustes');
   });
 });
+
+// Auditoría 2026-11-17 (hueco-vistas-secundarias-sin-dueno-6): las respuestas de uso describían la versión A. Ahora
+// salen del manual (docs/manual-del-radar.md): el menú a la izquierda (abajo en el celular), "Vista lista", el duelo
+// por seguidor que se cierra con Esc y se limpia con "Limpiar", los cuatro pasos reales de Crear campaña y las
+// campañas armadas en el Radar, que no vienen de Lefty.
+describe('Kal.AI describe B, como el manual', () => {
+  test('las campañas están en el menú de la izquierda, y si una no aparece no es solo por Lefty', () => {
+    entra('equipo');
+    const r = texto(pregunta('¿Dónde veo mis campañas?').r());
+    expect(r).toContain('menú de la izquierda');
+    expect(r).not.toMatch(/barra de arriba/);
+    expect(r).toMatch(/Responsables/);            // las armadas en el Radar las ven sus responsables y los admins
+    expect(r).not.toMatch(/es que su export de Lefty todavía no se cargó/);
+  });
+  test('crear campaña: los cuatro pasos de verdad, con sus nombres', () => {
+    entra('equipo');
+    const r = texto(pregunta('¿Cómo creo una campaña?').r());
+    for (const paso of ['El brief', 'A quién invitamos', 'La campaña armada', 'Poner en marcha']) expect(r).toContain(paso);
+    expect(r).toMatch(/fechas/i);
+    expect(r).toMatch(/Pega una lista de cuentas|pegando una lista/i);
+    expect(r).toContain('Calcular proyección');
+    expect(r).toContain('Publicaciones');         // los resultados de una campaña del Radar entran pegando los links
+  });
+  test('buscar: "Vista lista", no "Ver como lista"', () => {
+    entra('equipo');
+    const r = texto(pregunta('¿Cómo busco un creador?').r());
+    expect(r).toContain('Vista lista');
+    expect(r).not.toContain('Ver como lista');
+  });
+  test('comparar: dos o tres, gana por seguidor, "Ver el duelo" y "Limpiar"', () => {
+    entra('equipo');
+    const r = texto(pregunta('¿Cómo comparo dos creadores?').r());
+    expect(r).toContain('por seguidor');
+    expect(r).not.toMatch(/por peso/);
+    expect(r).toContain('Ver el duelo');
+    expect(r).toContain('Limpiar');
+    expect(r).not.toMatch(/panel de abajo|ficha de envío/);
+  });
+  test('despacho y auditoría (admin): en el menú de la izquierda, y en el celular en Más', () => {
+    entra('admin');
+    for (const q of ['¿Dónde está el seguimiento de los despachos?', '¿Dónde veo qué datos nos faltan?']) {
+      const r = texto(pregunta(q).r());
+      expect(r).toContain('menú de la izquierda');
+      expect(r).toMatch(/celular[^.]*Más/);
+    }
+  });
+});
+

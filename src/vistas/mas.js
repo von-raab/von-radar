@@ -719,8 +719,8 @@ export const montarMas = () => {
     los mismos para todos, y solo un admin los cambia. Al guardar se aplican al tiro en esta pantalla; el
     resto del equipo los ve al recargar.
     <br><b>Los porcentajes se escriben como número:</b> 49 para 49%.
-    <br><b>El sonido</b> se prende con el altavoz de la barra de arriba. Está sintetizado en el
-    navegador — no hay archivos de audio — y también se recuerda acá.`;
+    <br><b>El sonido</b> se prende en el menú <b>Más</b> → <b>Efectos de sonido</b>. Está sintetizado en el
+    navegador — no hay archivos de audio — y se recuerda en este aparato.`;
   document.body.addEventListener('click', e => {
     const b = e.target.closest('[data-quitaeq]');
     if (!b) return;

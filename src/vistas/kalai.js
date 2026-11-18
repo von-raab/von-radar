@@ -24,44 +24,52 @@ export const PREG = [
   // ---------- cómo se usa la plataforma ----------
   {q:'¿Dónde veo mis campañas?', t:'uso', pose:'senala', ir:'camps',
    r: () => { const n = (M.campanas||[]).length;
-     return `En <b>Campañas</b>, en la barra de arriba. Ahí está todo lo que la agencia ya midió:
-       ${n ? `<b>${nf(n)}</b> ${n===1?'campaña cargada':'campañas cargadas'}` : 'por ahora está vacío'},
-       con cliente, fechas, cuántos creadores participaron, cuántas piezas salieron y el EMV que
-       generó cada una.
-       <br><br>Al abrir una campaña ves el detalle por creador: sus publicaciones, el engagement
-       que tuvo <b>en esa campaña</b> —no el de su perfil— y quién rindió sobre y bajo lo esperado.
-       <br><br>Si una campaña no aparece, es que su export de Lefty todavía no se cargó a la base.`; }},
+     return `En <b>Campañas</b>, en el menú de la izquierda (en el celular, en la barra de abajo). Ahí están
+       las que armaste en el Radar y las que la agencia ya midió con Lefty
+       (${n ? `<b>${nf(n)}</b> ${n===1?'cargada':'cargadas'}` : 'por ahora, ninguna cargada'}), con cliente,
+       fechas, creadores, piezas y EMV. Tus campañas también están en el <b>Home</b>.
+       <br><br>Al abrir una campaña ves el detalle por creador: su estado, su formulario, sus publicaciones
+       y el engagement que tuvo <b>en esa campaña</b> —no el de su perfil—.
+       <br><br>Si una campaña no aparece: las que se arman en el Radar las ven sus <b>Responsables</b> y los
+       admins, así que pídele a quien la creó que te sume. Las de Lefty aparecen cuando su export se carga a la
+       base.`; }},
 
   {q:'¿Cómo creo una campaña?', t:'uso', pose:'pantalla', ir:'camps',
-   r: () => `En <b>Campañas</b> → <b>+ Crear campaña</b>. Son cuatro pasos y te los voy mostrando:
-     <br><br><b>1 · El brief.</b> Nombre, cliente, red y cuántas piezas por creador. Si tienes el
-     costo por creador, ponlo: con eso puedo calcularte el CPM y decirte si el precio conviene.
-     <br><b>2 · A quién invitamos.</b> Filtras por categoría, comuna, tipo de contenido y si tiene
-     ficha de envío, y vas eligiendo. Te sugiero candidatos según el brief.
-     <br><b>3 · La campaña armada.</b> Aprieto <b>Calcular proyección</b> y te devuelvo alcance,
-     impresiones, EMV estimado y el costo por mil.
-     <br><b>4 · Poner en marcha.</b> Queda guardada con su lista de invitados y su proyección.
-     <br><br>Ojo con una cosa: acá <b>proyectas</b>. Los resultados reales entran después, cuando se
-     carga el export de Lefty de esa campaña a la base.`},
+   r: () => `En <b>Campañas</b> → <b>+ Crear campaña</b> (o en el Home, <b>Nuevo</b> → <b>Nueva campaña</b>).
+     Son cuatro pasos:
+     <br><br><b>1 · El brief.</b> Nombre, cliente, plataformas, formatos, fechas de inicio y de término,
+     keywords y el <b>Qué sí / Qué no</b> que el creador verá en su formulario. Si tienes las piezas y el
+     costo por creador, ponlos: con eso calculo la proyección.
+     <br><b>2 · A quién invitamos.</b> <b>Pega una lista de cuentas</b> (@usuarios o links) o búscalos con
+     los filtros y agrégalos con el <b>+</b> de cada fila. Se pueden combinar.
+     <br><b>3 · La campaña armada.</b> Aprieta <b>Calcular proyección</b> y te muestro el alcance, las
+     impresiones, el EMV estimado y el costo por mil.
+     <br><b>4 · Poner en marcha.</b> Aprieta <b>Crear campaña</b>: se guarda y se abre la campaña, contigo
+     como responsable.
+     <br><br>Ojo con una cosa: acá <b>proyectas</b>. Los resultados reales entran después, cuando pegas los
+     links de lo que publicaron en <b>Publicaciones</b>, dentro de la campaña.`},
 
   {q:'¿Cómo busco un creador?', t:'uso', pose:'lupa', ir:'busca',
-   r: () => `En <b>Creadores</b>. El buscador de arriba encuentra por <b>@usuario o nombre</b>, sin
-     importar los acentos ni las mayúsculas, y responde mientras escribes.
-     <br><br>Debajo están las <b>etiquetas</b> —red, categoría, si ya trabajó con nosotros, si tiene
-     ficha de envío— y dos selectores para <b>comuna</b> y <b>tipo de contenido</b>. Se combinan:
-     puedes pedir micro de TikTok en Providencia con dirección cargada.
-     <br><br>Muestro <b>40 plantillas por página</b> para que no se te ponga lento el computador. El
-     orden lo cambias arriba a la derecha, y con <b>Ver como lista</b> pasas a tabla si prefieres
-     comparar en columnas.`},
+   r: () => `En <b>Creadores</b>, en el menú de la izquierda (o con la tecla <b>/</b> en el computador). El
+     buscador encuentra por <b>@usuario, nombre o ciudad</b>, sin importar los acentos ni las mayúsculas.
+     <br><br>Debajo están las <b>etiquetas</b> de las redes, <b>Seguidores desde / hasta</b> con los atajos de
+     categoría —Nano, Micro, Macro, Celebrity—, y <b>Comuna</b>, <b>Contenido</b> y <b>Ordenar</b>. Se
+     combinan: puedes pedir micro de TikTok en Providencia.
+     <br><br>Muestro <b>40 plantillas por página</b> para que no se te ponga lento el computador. Con
+     <b>Vista lista</b>, arriba, pasas a una tabla para marcar varios y agregarlos a una campaña o una
+     propuesta.`},
 
   {q:'¿Cómo comparo dos creadores?', t:'uso', pose:'idea', ir:'busca',
-   r: () => `En cada plantilla hay un botón <b>Comparar</b>. Aprietas el de uno, después el del
-     otro, y abajo se arma el <b>duelo</b>: seguidores, engagement, alcance por publicación,
-     impresiones, EMV proyectado, costo por mil y si tienen ficha de envío, lado a lado.
-     <br><br>Marco quién gana cada fila. Al final te digo quién rinde mejor <b>por peso</b>, que no
-     siempre es el más grande: un micro con buen engagement suele dejar más EMV por peso que un
-     macro caro.
-     <br><br>Para salir del duelo, aprieta la ✕ del panel de abajo.`},
+   r: () => `En cada plantilla hay un chip <b>⇄ comparar</b> (y en la plantilla abierta, <b>Comparar con
+     otro</b>). Marca a dos o tres creadores y aprieta <b>Ver el duelo</b> en la barra de abajo: seguidores,
+     engagement, likes y comentarios por cada mil seguidores, alcance y EMV esperados, e historial con
+     nosotros, lado a lado. Si escribes lo que cobraría cada uno, suma el costo por mil impresiones y el
+     retorno esperado.
+     <br><br>Marco quién gana cada fila. El veredicto lo decido con los indicadores <b>por seguidor</b>, así
+     que no siempre gana el más grande: un micro con buen engagement suele rendir más por seguidor que un
+     macro.
+     <br><br>El duelo se cierra con la ✕ o con Esc, y <b>Limpiar</b> deja la comparación vacía para empezar de
+     nuevo.`},
 
   {q:'¿Cómo saco un reporte para el cliente?', t:'uso', pose:'pantalla', ir:'rep', de:'rep',
    r: () => `En <b>Reportes</b>. Eliges el tipo y lo armo con lo que hay en la base <b>en ese
@@ -76,7 +84,8 @@ export const PREG = [
   {q:'¿Dónde está el seguimiento de los despachos?', t:'uso', pose:'dato', ir:'desp', de:'desp',
    r: () => { const d = M.despachos || {};
      const nc = (d.por_comuna || []).length;
-     return `En el menú <b>Más</b> → <b>Seguimiento de despacho</b>. Ahí cargué las planillas que le
+     return `En <b>Seguimiento de despacho</b>, en el menú de la izquierda (en el celular, dentro de
+       <b>Más</b>). Ahí cargué las planillas que le
        pasamos al courier: <b>${nf(d.n||0)}</b> envíos, ${nf(d.bultos||0)} bultos, repartidos en
        ${nf(nc)} comunas.
        <br><br>Cruzo cada envío contra la base por <b>RUT</b> y, si no hay, por nombre exacto:
@@ -95,7 +104,8 @@ export const PREG = [
      aparece, es que todavía no lo tenemos: hay que pedírselo o sacarlo de Lefty.`},
 
   {q:'¿Dónde veo qué datos nos faltan?', t:'uso', pose:'alerta', ir:'audit', de:'audit',
-   r: () => `En el menú <b>Más</b> → <b>Auditoría</b>. Te muestro campo por campo qué porcentaje de
+   r: () => `En <b>Auditoría</b>, en el menú de la izquierda (en el celular, dentro de <b>Más</b>). Te muestro
+     campo por campo qué porcentaje de
      la base está completo: email, teléfono, RUT, dirección, comuna, tarifa, informe de audiencia.
      <br><br>Sirve para saber en qué vale la pena que el equipo invierta media hora. Hoy lo más
      urgente es el <b>contacto</b>: sin RUT ni dirección no se puede despachar, y eso frena
