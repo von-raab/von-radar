@@ -328,6 +328,7 @@
 :root[data-diseno="b"] .ficha .nota{font-size:12.5px;line-height:1.55;color:var(--b-muted)}
 :root[data-diseno="b"] .ficha .nota b{color:var(--b-text);font-weight:600}
 :root[data-diseno="b"] .ficha .htab .pbtn{min-height:28px}
+@media (pointer:coarse){:root[data-diseno="b"] .ficha .htab .pbtn{min-height:44px}}   /* "abrir ↗" de cada cuenta, al tacto */
 :root[data-diseno="b"] .ficha .htab .redlogo{width:16px;height:16px;color:var(--b-muted)}
 
 /* el contacto también lo mantiene el equipo: el mismo tinte que la personalidad, la lista en blanco */
@@ -608,6 +609,11 @@
 :root[data-diseno="b"] #vBusca .fseg .tsep{align-self:stretch;width:1px;margin:4px 6px}
 :root[data-diseno="b"] #vBusca .fseg .tag.quitar{border-color:transparent;color:var(--b-muted)}
 :root[data-diseno="b"] #vBusca .fseg .tag.quitar:hover{border-color:var(--b-text);color:var(--b-text)}
+/* al tacto, los campos y los atajos de tramo miden 44 px */
+@media (pointer:coarse){
+  :root[data-diseno="b"] #vBusca .fseg .tag{min-height:44px}
+  :root[data-diseno="b"] #vBusca .fseg .fcampo input{min-height:44px;height:44px}
+}
 
 /* ---------- los botones de la barra de resultados ----------
    "+ Agregar creador" es lo principal de la pantalla (el amarillo lleno va acá); Comparar y Crear campaña,

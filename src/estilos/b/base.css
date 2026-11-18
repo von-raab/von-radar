@@ -726,4 +726,7 @@
   :root[data-diseno="b"] :is(header nav button,.bsecciones button,.mit,.bbuscar){min-height:44px}
   :root[data-diseno="b"] :is(header nav button,.bbuscar){min-width:44px}
   :root[data-diseno="b"] .mit.fila{align-items:center}
+  /* los botones de todas las pantallas, también los chicos (28 px) y "abrir ↗" de la ficha: 44 px al tacto. Una regla
+     más específica de una pantalla (la barra de armar campaña, los botones de la ficha en el celular) manda sobre esta */
+  :root[data-diseno="b"] :is(.pbtn,.pbtn.chico,.pbtn.grande){min-height:44px}
 }

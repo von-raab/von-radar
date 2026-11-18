@@ -5,8 +5,13 @@
 // S79: esa barra completa es la del admin (Estadística, Reportes y lo de Más son solo suyos; Audiencia la abre también
 // el equipo, pero desde la plantilla de un creador, no desde su barra). La del equipo, de seis botones y sin la fila de
 // "Más", está en s79-vistas-por-rol.spec.mjs.
+// Mejoras (celular-tactil-y-tablas): en pantallas táctiles la regla de 44 px llega también a los controles de la vista
+// de una campaña (el nombre del creador, "Estado", "Enviar formulario", los botones chicos y "← Campañas"), al período
+// de Clientes, al rango de seguidores de Creadores y a "abrir ↗" de la ficha; la tabla de Clientes, bajo 700 px, se
+// desliza con el nombre fijo a la izquierda y un degradado que avisa que sigue. En escritorio nada cambia. Solo lee.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
+import { leerBase } from './sesiones.mjs';
 
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
@@ -175,4 +180,137 @@ test.describe('en A, en el celular', () => {
     expect(n).toEqual({ pos: 'static', arriba: true, rep: true });
     expect(errores).toEqual([]);
   });
+});
+
+/* ---------- Mejoras: los controles de cada pantalla, no solo la navegación ---------- */
+
+// Los controles que se tocan dentro de `sel` (una casilla se toca por su etiqueta), con su caja.
+const controlesDe = (page, sel) => page.evaluate(s => [...document.querySelectorAll(
+  `${s} :is(button,select,a[href],[role="button"],input:not([type="checkbox"])), ${s} label:has(> input[type="checkbox"])`)]
+  .filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+  .map(e => { const r = e.getBoundingClientRect();
+    return { id: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40),
+      alto: Math.round(r.height * 10) / 10, x: r.left, y: r.top, d: r.right, b: r.bottom, fila: e.closest('tr')?.dataset.pid || null }; }), sel);
+
+// Una campaña del export (solo se lee): sus creadores traen Estado, "Enviar formulario" y el nombre que abre la ficha.
+const abrirCampanaImportada = async page => {
+  const [c] = await leerBase('campanas?select=id&tipo=eq.campana&origen=eq.import&order=id&limit=1', { rol: 'admin' });
+  await enRadar(page, id => abrirCampanaVista(id), c.id);
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await expect(page.locator('#vCampana .cvt tbody tr[data-pid]').first()).toBeVisible();
+};
+
+const separacion = (a, b) => Math.max(Math.max(a.x, b.x) - Math.min(a.d, b.d), Math.max(a.y, b.y) - Math.min(a.b, b.b));
+
+test.describe('mejoras: en el celular (390 px, táctil), los controles de cada pantalla', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('en la vista de una campaña todo control mide 44 px o más, y en la tarjeta de un creador quedan a más de 8 px',
+    async ({ page }) => {
+    await enB(page);
+    const errores = await abrirRadar(page, { rol: 'admin' });
+    await abrirCampanaImportada(page);
+    const cs = await controlesDe(page, '#vCampana');
+    // los de la cabecera, la gestión y, por creador, el nombre, el estado y el formulario
+    for (const sel of ['#vCampana .cv-volver', '#cvBrief', '#cvAgregar', '#vCampana .cvt .abrir', '#vCampana .cv-estado',
+      '#vCampana [data-accion="cv-form"]']) await expect(page.locator(sel).first(), sel).toBeVisible();
+    expect(cs.length).toBeGreaterThan(8);
+    expect(cs.filter(c => c.alto < 44)).toEqual([]);
+    // en la tarjeta de cada creador, ningún control queda a menos de 8 px de otro
+    const porFila = Object.groupBy(cs.filter(c => c.fila), c => c.fila);
+    for (const [pid, l] of Object.entries(porFila)) {
+      for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+        expect(separacion(l[i], l[j]), `${pid}: ${l[i].id} y ${l[j].id}`).toBeGreaterThan(8);
+      }
+    }
+    // la página no se desborda hacia el costado
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    // la ficha: "abrir ↗" de cada cuenta (si el creador de la prueba trae el link de su perfil)
+    await page.locator('#vCampana .cvt .abrir').first().tap();
+    await page.waitForSelector('#ficha.on');
+    for (const a of await controlesDe(page, '#ficha .htab')) expect(a.alto, a.id).toBeGreaterThanOrEqual(44);
+    expect(errores).toEqual([]);
+  });
+
+  test('el período de Clientes y el rango de seguidores de Creadores miden 44 px o más', async ({ page }) => {
+    await enB(page);
+    const errores = await abrirRadar(page, { rol: 'admin' });
+    await enRadar(page, () => irA('clientes', 'lista'));
+    await expect(page.locator('#vClientes .cl-per [data-accion="cl-periodo"]').first()).toBeVisible();
+    const per = await controlesDe(page, '#vClientes .cl-per');
+    expect(per.length).toBeGreaterThan(1);
+    expect(per.filter(c => c.alto < 44)).toEqual([]);
+    await page.tap('#navBusca');
+    await page.waitForSelector('#vBusca:not(.oculto)');
+    await expect(page.locator('#fSeg [data-tramo="Nano"]')).toBeVisible();
+    const seg = await controlesDe(page, '#fSeg');
+    expect(seg.length).toBe(7);   // desde, hasta, los cuatro tramos y "Cualquiera"
+    expect(seg.filter(c => c.alto < 44)).toEqual([]);
+    expect(errores).toEqual([]);
+  });
+
+  test('la tabla de Clientes se desliza con el nombre del cliente fijo y un degradado que avisa que sigue', async ({ page }) => {
+    await enB(page);
+    const errores = await abrirRadar(page, { rol: 'admin' });
+    await enRadar(page, () => irA('clientes', 'lista'));
+    await page.locator('#vClientes .cl-per [data-per="todo"]').tap();
+    await expect(page.locator('#clLista tbody tr').first()).toBeVisible();
+    const deslizada = await page.locator('#vClientes .cl-tabla').first().evaluate(t => {
+      t.scrollLeft = t.scrollWidth;
+      const caja = t.getBoundingClientRect();
+      const celda = t.querySelector('tbody tr td').getBoundingClientRect(), cab = t.querySelector('thead th').getBoundingClientRect();
+      const r = { desliza: t.scrollWidth > t.clientWidth, nombre: Math.abs(celda.left - caja.left) <= 1.5,
+        cabecera: Math.abs(cab.left - caja.left) <= 1.5, aviso: /gradient/.test(getComputedStyle(t).backgroundImage) };
+      t.scrollLeft = 0;
+      return r;
+    });
+    expect(deslizada).toEqual({ desliza: true, nombre: true, cabecera: true, aviso: true });
+    // la celda fija tapa lo que pasa por debajo: fondo de la tabla, sin transparencia
+    const fondo = await page.locator('#clLista tbody td').first().evaluate(td => getComputedStyle(td).backgroundColor);
+    expect(fondo).not.toBe('rgba(0, 0, 0, 0)');
+    // al imprimir la tabla va entera, sin columna fija
+    await page.emulateMedia({ media: 'print' });
+    expect(await page.locator('#clLista tbody td').first().evaluate(td => getComputedStyle(td).position)).toBe('static');
+    await page.emulateMedia({ media: 'screen' });
+    expect(errores).toEqual([]);
+  });
+});
+
+test('mejoras: con el mouse, la fila de Clientes que se señala se pinta entera, también la celda fija (600 px)', async ({ page }) => {
+  await enB(page);
+  await page.setViewportSize({ width: 600, height: 900 });
+  const errores = await abrirRadar(page, { rol: 'admin' });
+  await enRadar(page, () => irA('clientes', 'lista'));
+  await page.locator('#vClientes .cl-per [data-per="todo"]').click();
+  const fila = page.locator('#clLista tbody tr').first();
+  await fila.locator('td').nth(2).hover();
+  const leer = () => fila.evaluate(tr => ({ pos: getComputedStyle(tr.cells[0]).position, fila: getComputedStyle(tr).backgroundColor,
+    celda: getComputedStyle(tr.cells[0]).backgroundColor }));
+  // la fila cambia de color con una transición corta: se compara cuando terminó; la celda fija, del mismo color
+  await expect.poll(async () => { const c = await leer(); return c.fila !== 'rgba(0, 0, 0, 0)' && c.celda === c.fila; }).toBe(true);
+  expect((await leer()).pos).toBe('sticky');
+  expect(errores).toEqual([]);
+});
+
+test('mejoras: en escritorio los controles de la campaña, Clientes y Creadores no cambian', async ({ page }) => {
+  await enB(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errores = await abrirRadar(page, { rol: 'admin' });
+  await abrirCampanaImportada(page);
+  const alto = sel => page.locator(sel).first().evaluate(e => Math.round(e.getBoundingClientRect().height));
+  expect(await alto('#cvAgregar')).toBe(28);
+  expect(await alto('#cvBrief')).toBe(34);
+  expect(await alto('#vCampana .cv-estado')).toBe(30);
+  expect(await alto('#vCampana .cv-volver')).toBe(32);
+  expect(await page.locator('#vCampana .cvt .abrir').first().evaluate(e => getComputedStyle(e).display)).toBe('inline');
+  await enRadar(page, () => irA('clientes', 'lista'));
+  expect(await alto('#vClientes .cl-per [data-accion="cl-periodo"]')).toBe(30);
+  await page.locator('#vClientes .cl-per [data-per="todo"]').click();
+  await expect(page.locator('#clLista tbody tr').first()).toBeVisible();
+  expect(await page.locator('#clLista tbody td').first().evaluate(td => getComputedStyle(td).position)).toBe('static');
+  await page.click('#navBusca');
+  await page.waitForSelector('#vBusca:not(.oculto)');
+  expect(await alto('#fSeg [data-tramo="Nano"]')).toBe(30);
+  expect(await alto('#fSegDesde')).toBe(30);
+  expect(errores).toEqual([]);
 });
