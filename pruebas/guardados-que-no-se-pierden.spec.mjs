@@ -8,10 +8,13 @@
 // - E4c (mejoras, 2026-11-18): con un guardado que falló (500, sin red, tope de tiempo) ya no hay nada en curso ni
 //   programado y recargar no preguntaba: el cambio se perdía sin aviso. Ahora pregunta (solo en B) hasta que se guarda
 //   bien; reintentado con éxito, la barra dice "Guardado" y recarga sin preguntar.
+// - E4d (mejoras, 2026-11-18): con un error de la base al guardar la propuesta abierta, la barra decía "Vuelve a
+//   intentar" sin decir cómo, y "Guardar propuesta" creaba otra propuesta con lo mismo. Ahora (en B) la barra dice
+//   "Haz clic aquí para reintentar" y el clic la guarda; Guardar reintenta esa y no crea otra.
 // Todo sintético, con un sufijo de esta corrida. E4 sale de Auth: usa una cuenta propia (e2e.s76.guardados.*), no la
 // sesión del globalSetup que comparten los demás tests.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 import { crearCuentas, abrirConSesion } from './codigo.mjs';
 
@@ -146,7 +149,7 @@ test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
     await page.click('#scCamp');               // un gesto de la persona: sin él, el navegador no muestra el aviso
     await page.keyboard.type('Cambio que falla');
     const barra = page.locator('#guardado');
-    await expect(barra).toHaveText(/^No se guardó la propuesta\. Vuelve a intentar/, { timeout: 10_000 });
+    await expect(barra).toHaveText(/^No se guardó la propuesta\. Haz clic aquí para reintentar/, { timeout: 10_000 });
     // ya no hay nada en curso ni programado: lo que hace preguntar es el cambio que no se guardó
     expect(await enRadar(page, () => [scGuardadoProgramado(), scSinGuardar()])).toEqual([false, true]);
 
@@ -176,6 +179,51 @@ test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
     const [fila] = await leerBase(`propuestas?select=brief&id=eq.${id}`);
     expect(fila.brief.camp).toBe('Cambio que sí se guardó');
     // el navegador anota en la consola la respuesta 500: es la falla simulada
+    expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+  });
+});
+
+test.describe('E4d: reintentar la propuesta que no se guardó (solo en B)', () => {
+  test('con un 500, la barra dice cómo reintentar, Guardar no crea otra propuesta y el clic en la barra la guarda', async ({ page }) => {
+    await enB(page);
+    const errores = await abrirRadar(page);
+    const cli = `Cliente guardados ${SUF} reintento`;
+    const id = await guardarPropuesta(page, cli);
+    const deEsteCliente = `propuestas?select=id,brief&brief->>cli=eq.${encodeURIComponent(cli)}`;
+
+    // la base contesta 500 al guardar la propuesta
+    const PROPUESTAS = /\/rest\/v1\/propuestas/;
+    await page.route(PROPUESTAS, route => (route.request().method() === 'PATCH'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'falla de prueba', code: 'XX000' }) })
+      : route.fallback()));
+    await page.fill('#scCamp', 'Cambio que falla');
+    const barra = page.locator('#guardado');
+    await expect(barra).toHaveText(
+      'No se guardó la propuesta. Haz clic aquí para reintentar; si sigue pasando, avísale a un admin (código XX000).',
+      { timeout: 10_000 });
+
+    // "Guardar propuesta" con la propuesta abierta la reintenta: vuelve a fallar, pero no crea otra con lo mismo
+    await page.click('#scSalvar');
+    await esperarGuardados(page);
+    await expect(page.locator('#scNota')).toContainText('La propuesta no quedó guardada.');
+    expect(await leerBase(deEsteCliente)).toHaveLength(1);
+
+    // la base vuelve: el clic en la barra guarda esa misma propuesta
+    await page.unroute(PROPUESTAS);
+    await barra.click();
+    await esperarGuardados(page);
+    await expect(barra).toHaveAttribute('data-estado', 'guardado');
+    expect(await enRadar(page, () => scSinGuardar())).toBe(false);
+    const filas = await leerBase(deEsteCliente);
+    expect(filas).toHaveLength(1);
+    expect(filas[0].id).toBe(id);
+    expect(filas[0].brief.camp).toBe('Cambio que falla');
+
+    // y Guardar, con todo guardado, tampoco crea otra: dice que es la abierta y cómo empezar otra
+    await page.click('#scSalvar');
+    await expect(page.locator('#scNota')).toContainText('Para empezar otra, aprieta Limpiar.');
+    expect(await leerBase(deEsteCliente)).toHaveLength(1);
+    // el navegador anota en la consola las respuestas 500: es la falla simulada
     expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
   });
 });
