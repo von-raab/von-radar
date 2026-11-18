@@ -86,6 +86,8 @@ Decisiones:
 - **Menciones:** la lista ofrece a quien puede ver la ficha según lo que el Radar sabe (`quienesVen`); los admins de
   una campaña del Radar no se ofrecen si no son responsables (el Radar no sabe quién es admin desde una cuenta
   `equipo`); la base limpia igual (S85). Solo se resalta a quien quedó en `menciones`.
+- **S87 llegó a `v5` mientras tanto:** la migración quedó con timestamp posterior a `piezas_plan` y `textoEvento` dice
+  también los cambios de una pieza comprometida (`plan_id`: comprometida, fecha, publicada, pendiente).
 - **Grupos:** "Ana cambió 4 cosas" con **Ver cuáles** (`aria-expanded`); se agrupa por actor **y** origen.
 - **Deshacer:** escribir (la borra), editar (vuelve el texto anterior) y borrar (`volverNota`) entran al historial de la
   sesión; `ACCIONES_DESHACER` suma `escribir-nota`, `editar-nota` y `borrar-nota`.
