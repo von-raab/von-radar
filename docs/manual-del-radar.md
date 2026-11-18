@@ -456,7 +456,10 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
    pieza: quien vio dos piezas cuenta dos veces, así que no son personas únicas. El **ER** es el promedio de las
    piezas medidas.
 3. Para entregarlo:
-   - **Imprimir / PDF:** la impresión del navegador; elige "Guardar como PDF".
+   - **Imprimir / PDF:** la impresión del navegador; elige "Guardar como PDF". La tabla por creador sigue en la
+     página siguiente si no cabe, con su encabezado repetido, y el **Total** sale una sola vez, al final.
+   - En el celular, la tabla por creador se desliza hacia el costado: el nombre del creador queda fijo y una sombra
+     en el borde derecho avisa que hay más columnas.
    - **Excel:** baja un archivo que también abre Google Sheets (**Archivo → Abrir**).
    - **Google Slides:** baja una presentación que se abre en Google Slides (**Archivo → Abrir**).
    - **Compartir reporte → Crear enlace → Copiar:** un enlace de solo lectura para el cliente (capítulo 10).

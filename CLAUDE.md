@@ -425,7 +425,11 @@ comentario de sección**, nunca solo por número de línea.
     manda) y el brief (`objetivo` sale de `campanas.extra.objetivo` si existe). El HTML es
     `ui/reporte-final.js` (`reporteHTML`), el mismo en el Radar y en la página pública; estilos compartidos en
     `estilos/reporte-final.css` (tokens `--rf-*`, que llenan `b/reporte-final.css` y `publico-reporte.css`, los dos
-    importados desde su JS). Salidas: Imprimir / PDF (`@media print` deja solo el documento), Excel y Google Slides
+    importados desde su JS). Desde el 2026-11-18: las cifras de cada tarjeta van en flex con `nowrap` (nunca grid
+    de 3 con `overflow-wrap:anywhere`, que las partía); al imprimir la tabla se corta entre filas y su `tfoot` es
+    `table-row-group` (el Total una vez, al final); bajo 600 px y solo en pantalla, la columna del creador es sticky
+    y una sombra (background local/scroll) avisa que hay más columnas. E2E sin Supabase:
+    `pruebas/reporte-final-impresion-y-celular.spec.mjs`. Salidas: Imprimir / PDF (`@media print` deja solo el documento), Excel y Google Slides
     (`exportarSheets`/`exportarSlides` de S39 con `docReporte`) y "Compartir reporte" (`montarEnlacePublico`,
     tipo `reporte`). Página pública: `publico/reporte.js` (`/p/reporte/<token>`) llama a la RPC
     `reporte_publico(token)` (migración `reporte_publico`: security definer, `search_path = ''`, valida con
