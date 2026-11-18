@@ -81,7 +81,7 @@ export const handleDeUrl = texto => {
 
 /**
  * Lo pegado → una lista de handles, en el orden en que venían y sin repetir: separados por líneas,
- * comas, puntos y comas o espacios; con o sin @; o links de las cuatro redes (de ahí sale también la
+ * comas, puntos y comas o espacios; con o sin `@`; o links de las cuatro redes (de ahí sale también la
  * red). Lo que no se entiende como handle (texto con tildes, espacios o símbolos) queda igual en la
  * lista, para que la vista lo muestre como "no está en la base" y no desaparezca en silencio. Un link
  * corto de TikTok va con `corto: true` y sin handle (S67): no hay usuario que buscar. Un link que no
@@ -175,20 +175,25 @@ export const buscarHandle = (handle, indice, { red = null, max = 8 } = {}) => {
 };
 
 /**
+ * @typedef {{encontrados: {handle: string, red: string | null, persona: Persona}[],
+ *   ambiguos: {handle: string, red: string | null, candidatos: Persona[]}[],
+ *   no: {handle: string, crudo: string, red: string | null}[], cortos: {crudo: string}[], sinPerfil: {crudo: string}[],
+ *   total: number}} Resueltos
+ */
+
+/**
  * Lo pegado, resuelto contra la base: los encontrados (una persona por handle, sin repetir
  * personas), los ambiguos con sus candidatas, los que no están, los links cortos de TikTok, que no traen
  * el usuario (S67: no se buscan ni se ofrecen para el alta), y los links que no son de un perfil (#5: tampoco).
  * Es lo que la vista pinta.
  * @param {unknown} texto
  * @param {readonly Persona[]} personas
- * @returns {{encontrados: {handle: string, red: string | null, persona: Persona}[],
- *   ambiguos: {handle: string, red: string | null, candidatos: Persona[]}[],
- *   no: {handle: string, crudo: string, red: string | null}[], cortos: {crudo: string}[], sinPerfil: {crudo: string}[],
- *   total: number}}
+ * @returns {Resueltos}
  */
 export const resolverHandles = (texto, personas) => {
   const lista = parsearHandles(texto);
   const indice = indexarHandles(personas);
+  /** @type {Resueltos} */
   const salida = { encontrados: [], ambiguos: [], no: [], cortos: [], sinPerfil: [], total: lista.length };
   const yaEncontradas = new Set();
   for (const { crudo, handle, red, corto, sinPerfil } of lista) {

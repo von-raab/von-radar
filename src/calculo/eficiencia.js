@@ -65,6 +65,10 @@ export const usoPorPersona = ({ actividad, campanas, propuestas, miembros, seman
   const indice = new Map(semanas.map((s, i) => [s.clave, i]));
   /** @type {Map<string, {user_id: string | null, nombre: string, email: string, rol: string, total: Cifras, semanas: Cifras[]}>} */
   const filas = new Map();
+  /**
+   * @param {string | null} uid
+   * @param {{nombre: string | null, email: string, rol?: string} | null} [datos]
+   */
   const filaDe = (uid, datos = null) => {
     const k = uid || '';
     if (!filas.has(k)) {

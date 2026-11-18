@@ -69,7 +69,7 @@ const n = v => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0
 export const piezasDe = h => {
   const pf = h?.piezas_por_formato;
   if (pf && typeof pf === 'object') {
-    const porFormato = Object.values(pf).reduce((a, v) => a + Math.floor(n(v)), 0);
+    const porFormato = /** @type {number} */ (Object.values(pf).reduce((/** @type {number} */ a, v) => a + Math.floor(n(v)), 0));
     return { comprometidas: porFormato || Math.floor(n(h.pub)), publicadas: null };
   }
   return { comprometidas: null, publicadas: Math.floor(n(h?.pub)) };
@@ -143,7 +143,7 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
  * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
  * se entera de los estados que se cambian a mano. Desde S56 suma las piezas registradas en el Radar (piezasRegistradas),
  * así la lista, la vista y el panel de Clientes (S58) dicen lo mismo.
- * @param {readonly {u?: unknown, hist?: any[]}[]} personas
+ * @param {readonly {id?: unknown, u?: unknown, hist?: any[], top_posts?: any[]}[]} personas
  * @param {{id: string, nombre?: string | null, cliente?: string | null}} camp
  */
 export const cifrasDeCampana = (personas, camp) => {

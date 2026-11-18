@@ -89,7 +89,7 @@ export const redesDe = c => {
 };
 
 /**
- * Las iniciales de un creador en la lista pública (S64: ahí no va foto). Las dos primeras letras del usuario, sin @,
+ * Las iniciales de un creador en la lista pública (S64: ahí no va foto). Las dos primeras letras del usuario, sin `@`,
  * en mayúscula; sin usuario, "?".
  * @param {unknown} usuario
  * @returns {string}

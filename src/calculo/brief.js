@@ -78,7 +78,8 @@ export const extraBrief = ({ plataformas = [], formatos = [], keywords = [] }) =
   return {
     plataformas: PLATAFORMAS.filter(p => plat.has(p)),
     formatos: FORMATOS.filter(f => fmt.has(f)),
-    keywords: [...keywords].reduce(agregarKeyword, /** @type {string[]} */ ([])),
+    keywords: [...keywords].reduce(/** @type {(lista: string[], texto: string) => string[]} */ (agregarKeyword),
+      /** @type {string[]} */ ([])),
   };
 };
 

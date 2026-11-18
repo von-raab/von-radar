@@ -14,6 +14,12 @@
  * @typedef {{titulo: string, tabla?: Tabla, parrafos: string[]}} Seccion
  * @typedef {{titulo: string, sub: string, cifras: Cifra[], secciones: Seccion[], archivo?: string}} Doc
  *   archivo: el nombre del archivo que se descarga, si no es el título (el reporte final le suma la fecha)
+ * @typedef {{value?: string | number, type?: NumberConstructor, format?: string, align?: 'right',
+ *   fontWeight?: 'bold', fontSize?: number, wrap?: boolean}} Celda  una celda de write-excel-file
+ * @typedef {{tipo: 'portada', titulo: string, sub: string}
+ *   | {tipo: 'cifras', titulo: string, cifras: Cifra[]}
+ *   | {tipo: 'tabla', titulo: string, cols: string[], filas: string[][], der: boolean[], anchos?: number[], vinculos?: boolean[]}
+ *   | {tipo: 'texto', titulo: string, parrafos: string[]}} Lamina
  */
 
 const SIN_DATO = /^[—–-]?$/;
@@ -49,6 +55,7 @@ export const nombreArchivo = (titulo, ext) => {
  * puntos ("12.345.678") no se vuelva número. Una raya (sin dato) queda vacía.
  * @param {string} texto
  * @param {boolean} [der]  columna de cifras: se convierte a número y se alinea a la derecha
+ * @returns {Celda}
  */
 export const celda = (texto, der = false) => {
   const t = String(texto ?? '').trim();
@@ -69,15 +76,21 @@ export const celda = (texto, der = false) => {
   return { value: t, align: 'right' };
 };
 
+/**
+ * @param {string} texto
+ * @param {Celda} [extra]
+ * @returns {Celda}
+ */
 const negrita = (texto, extra = {}) => ({ value: texto, fontWeight: 'bold', ...extra });
 
 /**
  * Las filas de la hoja de cálculo: título y bajada, las cifras (una por fila), y cada sección con su tabla
  * (cabecera en negrita) y sus párrafos. Es lo que recibe write-excel-file.
  * @param {Doc} doc
- * @returns {object[][]}
+ * @returns {Celda[][]}
  */
 export const filasSheet = doc => {
+  /** @type {Celda[][]} */
   const filas = [[negrita(doc.titulo, { fontSize: 16 })]];
   if (doc.sub) filas.push([{ value: doc.sub }]);
   if (doc.cifras.length) {
@@ -88,8 +101,9 @@ export const filasSheet = doc => {
     filas.push([]);
     if (s.titulo) filas.push([negrita(s.titulo)]);   // sin título: lo que va antes del primer h3 (un aviso)
     if (s.tabla) {
-      filas.push(s.tabla.cols.map((c, i) => negrita(c, s.tabla.der[i] ? { align: 'right' } : {})));
-      for (const f of s.tabla.filas) filas.push(f.map((v, i) => celda(v, s.tabla.der[i])));
+      const { der } = s.tabla;
+      filas.push(s.tabla.cols.map((c, i) => negrita(c, der[i] ? { align: 'right' } : {})));
+      for (const f of s.tabla.filas) filas.push(f.map((v, i) => celda(v, der[i])));
     }
     for (const p of s.parrafos) filas.push([{ value: p, wrap: true }]);
   }
@@ -121,12 +135,10 @@ const filasPorLamina = t => (t.cols.length >= 8 ? FILAS_POR_LAMINA_ANCHA : FILAS
  * Las láminas: portada, "En cifras" (si hay), y cada sección en la suya; una tabla larga se parte en varias
  * láminas con la misma cabecera. Son datos: src/ui/exportar-google.js las dibuja con pptxgenjs.
  * @param {Doc} doc
- * @returns {({tipo: 'portada', titulo: string, sub: string}
- *   | {tipo: 'cifras', titulo: string, cifras: Cifra[]}
- *   | {tipo: 'tabla', titulo: string, cols: string[], filas: string[][], der: boolean[], anchos?: number[], vinculos?: boolean[]}
- *   | {tipo: 'texto', titulo: string, parrafos: string[]})[]}
+ * @returns {Lamina[]}
  */
 export const laminas = doc => {
+  /** @type {Lamina[]} */
   const out = [{ tipo: 'portada', titulo: doc.titulo, sub: doc.sub }];
   if (doc.cifras.length) out.push({ tipo: 'cifras', titulo: 'En cifras', cifras: doc.cifras });
   for (const s of doc.secciones) {
