@@ -34,8 +34,13 @@ const copiaLocal = page => page.evaluate(() => new Promise(ok => {
   });
 }));
 const hayBase = page => page.evaluate(async () => (await indexedDB.databases()).some(d => d.name === 'radar-copia'));
-// Cuántas personas en memoria tienen algún dato de contacto (solo el conteo).
+// Cuántas personas en memoria tienen algo de `contactos` (solo el conteo). Desde las mejoras después de la v4 la carga
+// de B trae de contactos solo la tarifa (contactos-a-pedido.spec.mjs): eso es lo que llega con ella.
 const conContacto = page => enRadar(page, () =>
+  P.filter(p => p.contacto && (p.contacto.tarifa || p.contacto.telefono || p.contacto.email || p.contacto.rut
+    || p.contacto.direccion)).length);
+// Los datos personales (teléfono, correo, RUT, dirección) no llegan con ninguna carga de B.
+const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
 
 test('en B, la segunda entrada abre con la copia (sin contactos) y después se actualiza sin perder el lugar', async ({ page }) => {
@@ -74,7 +79,8 @@ test('en B, la segunda entrada abre con la copia (sin contactos) y después se a
   await expect(page.locator('#copiaAviso')).toBeHidden({ timeout: 15000 });
   await expect(page.locator('#vCamps')).toBeVisible();
   await expect(page.locator('#vHome')).toBeHidden();
-  expect(await conContacto(page)).toBeGreaterThan(0);      // llegaron de la base
+  expect(await conContacto(page)).toBeGreaterThan(0);      // llegaron de la base (las tarifas)
+  expect(await conDatosPersonales(page)).toBe(0);           // los datos personales, solo al abrir una ficha
   expect(await enRadar(page, () => P.length)).toBe(personas);
   expect(await enRadar(page, () => PID.size)).toBe(personas);
   // la copia sigue sin contactos después de actualizarse
