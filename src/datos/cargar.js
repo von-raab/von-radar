@@ -41,7 +41,8 @@ const TABLAS = [
   ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'],
   ['contactos', 'persona_id, tarifa', 'persona_id', q => q.not('tarifa', 'is', null)],
   ['campanas', 'id, nombre, tipo, cliente, desde, hasta, redes, origen, influencers, perfiles, activos, piezas, impresiones, emv, archivo, carga, extra, version, updated_at, created_by, updated_by, archivada_en', 'id'],
-  ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra', 'campana_id,persona_id'],
+  // S84: `responsable`, quién del equipo sigue a ese creador en esa campaña
+  ['campana_creadores', 'campana_id, persona_id, piezas, activado, publico, impresiones, emv, extra, responsable', 'campana_id,persona_id'],
   ['piezas', 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra', 'id'],
   ['despachos', 'id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, extra', 'id'],
   // S20: la configuración del equipo (valores, fórmulas, noticias, la lista del equipo) con su versión.

@@ -81,6 +81,20 @@ describe('adaptar: las personas', () => {
     expect(ps[0].hist.map(h => [h.cid, h.c, h.estado ?? null])).toEqual([['c-nav-1', 'Navidad', 'publico'], ['c-nav-2', 'Navidad', null]]);
   });
 
+  test('S84: el responsable del creador en la campaña va en su participación (`resp`), solo si tiene', () => {
+    const { personas: ps } = adaptar({
+      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
+        nicho: null, origen: 'manual', extra: {} }],
+      cuentas: [], contactos: [], piezas: [], despachos: [], config_equipo: [],
+      campanas: [{ id: 'c-1', nombre: 'Uno', tipo: 'campana', origen: 'radar', extra: {} },
+        { id: 'c-2', nombre: 'Dos', tipo: 'campana', origen: 'radar', extra: {} }],
+      campana_creadores: [{ campana_id: 'c-1', persona_id: 'x:1', piezas: 1, activado: false, extra: {}, responsable: 'u-ana' },
+        { campana_id: 'c-2', persona_id: 'x:1', piezas: 1, activado: false, extra: {}, responsable: null }],
+    });
+    expect(ps[0].hist.map(h => h.resp ?? null)).toEqual(['u-ana', null]);
+    expect('resp' in ps[0].hist[1]).toBe(false);
+  });
+
   test('S58: cada pieza guarda el id de su campaña (`cid`), para sumarla al cliente de esa campaña', () => {
     const { personas: ps } = adaptar({
       personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,

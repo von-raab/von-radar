@@ -326,6 +326,13 @@ describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
 // `extra` de todos (6.504 filas, 7 páginas, 1,29 MB en producción): solo la tarifa de los que la declararon, que es lo
 // único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila completa de
 // un creador se pide al abrir su ficha o su editor (datos/contactos.js). En A (build de pruebas), como siempre.
+describe('S84: campana_creadores trae el responsable de cada creador', () => {
+  test('la carga (y los cambios en vivo, que usan las mismas columnas) piden responsable', async () => {
+    const { COLUMNAS_CARGA } = await cargarModulo();
+    expect(COLUMNAS_CARGA.campana_creadores.split(',').map(c => c.trim())).toContain('responsable');
+  });
+});
+
 describe('cargarFilas: de contactos, solo la tarifa de quien la tiene', () => {
   const conTarifa = () => base.ordenadas('contactos').filter(f => f.tarifa !== null)
     .map(f => ({ persona_id: f.persona_id, tarifa: f.tarifa }));

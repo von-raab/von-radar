@@ -64,6 +64,8 @@ const histDe = (f, camp) => {
     pub: num(f.piezas) ?? 0,
     imp: num(f.impresiones) ?? 0,
     emv: num(f.emv) ?? 0,
+    // S84: quién del equipo lo sigue en esta campaña (solo si hay alguien)
+    ...(f.responsable ? { resp: f.responsable } : {}),
   };
 };
 

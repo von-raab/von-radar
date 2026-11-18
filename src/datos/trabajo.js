@@ -43,6 +43,10 @@ const RAZONES = {
   VR003: ['importada', 'La campaña viene del export de Lefty: se actualiza al importar.'],
   // S83: cambiar_personalidad_lote con más de 500 ids (la barra no lo ofrece)
   VR010: ['demasiados', 'Son demasiados: elige 500 o menos.'],
+  // S84: el responsable de un creador tiene que ser del equipo (la lista pudo cambiar mientras se elegía)
+  VR004: ['no-equipo', 'Esa persona ya no es del equipo: elige a otra.'],
+  // S84: guardar_estado_creadores con alguien que ya no está en la campaña (otra persona lo quitó)
+  VR011: ['no-esta', 'Alguno ya no está en la campaña: actualiza la página y vuelve a intentarlo.'],
 };
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
@@ -388,7 +392,7 @@ export const quitarCreador = async (campanaId, personaIds) => {
 
 /** Las columnas que Deshacer vuelve a escribir: todas menos `updated_by`, que la firma la base. */
 const COLUMNAS_RESTAURAR = ['campana_id', 'persona_id', 'piezas', 'activado', 'publico', 'impresiones', 'emv', 'extra',
-  'created_at', 'updated_at'];
+  'responsable', 'created_at', 'updated_at'];
 /**
  * Deshacer de quitarCreador: vuelve a crear las filas tal como estaban (también su fecha de creación). Si alguien ya
  * lo volvió a agregar, la base dice repetido (23505) y no cambia nada.
@@ -399,6 +403,52 @@ export const restaurarCreadores = async filas => {
   const nuevas = filas.map(f => Object.fromEntries(COLUMNAS_RESTAURAR.filter(c => c in f).map(c => [c, f[c]])));
   return alDia('campana_creadores', alMenosUna(await pedir(supabase.from('campana_creadores').insert(nuevas)
     .select(COLUMNAS_CARGA.campana_creadores))));
+};
+
+/* ---------- S84: el lote de la vista de la campaña ---------- */
+
+/** Relee de a 100 las filas de esos persona_id en la campaña y las deja en memoria; si falla, sin filas (ya se guardó). */
+const releerCreadores = async (campanaId, ids) => {
+  const filas = [];
+  try {
+    for (let i = 0; i < ids.length; i += 100)
+      filas.push(...await pedir(supabase.from('campana_creadores').select(COLUMNAS_CARGA.campana_creadores)
+        .eq('campana_id', campanaId).in('persona_id', ids.slice(i, i + 100))));
+  } catch { return []; }
+  return alDia('campana_creadores', filas);
+};
+
+/**
+ * El estado de muchos creadores de una campaña en un paso (RPC `guardar_estado_creadores`, security invoker, atómica).
+ * `grupos`: los ids de cada persona (una fundida tiene varios), o {ids, estado, si} para Deshacer (solo si sigue en
+ * `si`). Devuelve los que cambiaron con su estado de antes y sus filas releídas (vacías si la relectura falló).
+ * @param {string} campanaId
+ * @param {(string[] | {ids: string[], estado?: string, si?: string})[]} grupos
+ * @param {'invitado' | 'acepto' | 'publico' | 'rechazo'} estado
+ * @returns {Promise<{cambios: {ids: string[], antes: string}[], filas: any[]}>}
+ */
+export const guardarEstadoCreadores = async (campanaId, grupos, estado) => {
+  const r = await pedir(supabase.rpc('guardar_estado_creadores', { p_campana: campanaId, p_grupos: grupos, p_estado: estado }));
+  const cambios = Array.isArray(r) ? r : [];
+  if (!cambios.length) return { cambios, filas: [] };
+  return { cambios, filas: await releerCreadores(campanaId, cambios.flatMap(c => c.ids)) };
+};
+
+/**
+ * El responsable de muchos creadores de una campaña en un paso (RPC `asignar_creadores`). `userId` null = sin
+ * responsable. Con `era` (Deshacer), solo cambia las filas que todavía tienen ese responsable. Devuelve las filas que
+ * cambiaron, con el de antes, y las filas releídas.
+ * @param {string} campanaId @param {string[]} personaIds todos los ids (los de las fundidas también)
+ * @param {string | null} userId @param {{era?: string | null}} [o]
+ * @returns {Promise<{cambios: {persona_id: string, antes: string | null}[], filas: any[]}>}
+ */
+export const asignarCreadores = async (campanaId, personaIds, userId, o = {}) => {
+  const args = { p_campana: campanaId, p_personas: personaIds, p_user: userId,
+    ...('era' in o ? { p_revisar: true, p_era: o.era ?? null } : {}) };
+  const r = await pedir(supabase.rpc('asignar_creadores', args));
+  const cambios = Array.isArray(r) ? r : [];
+  if (!cambios.length) return { cambios, filas: [] };
+  return { cambios, filas: await releerCreadores(campanaId, cambios.map(c => c.persona_id)) };
 };
 
 /* ---------- propuestas ---------- */

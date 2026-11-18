@@ -96,12 +96,15 @@ describe('copiaValida', () => {
     expect(copiaValida({ ...buena(), esquema: 1 }, 'u-1', T0 + HORA)).toBe(false);
   });
 
+  it('S84: descarta la del esquema 4, sin el responsable de cada creador en campana_creadores', () => {
+    expect(ESQUEMA_COPIA).toBe(5);
+    expect(copiaValida({ ...buena(), esquema: 4 }, 'u-1', T0 + HORA)).toBe(false);
+  });
   it('S81: descarta la del esquema 2, de cuando todo el equipo veía todas las campañas y propuestas', () => {
     expect(copiaValida({ ...buena(), esquema: 2 }, 'u-1', T0 + HORA)).toBe(false);
   });
 
   it('S87: descarta la del esquema 3, de antes de las piezas comprometidas (no trae piezas_plan)', () => {
-    expect(ESQUEMA_COPIA).toBe(4);
     expect(copiaValida({ ...buena(), esquema: 3 }, 'u-1', T0 + HORA)).toBe(false);
   });
 

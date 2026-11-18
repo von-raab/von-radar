@@ -21,7 +21,9 @@ const red = vi.hoisted(() => {
   return r;
 });
 vi.mock('./cliente.js', () => ({
-  supabase: { from: t => red.consulta(t), rpc: n => red.consulta('rpc:' + n) },
+  // S84: la RPC anota también sus parámetros (`args`)
+  supabase: { from: t => red.consulta(t),
+    rpc: (n, a) => { const q = red.consulta('rpc:' + n); red.llamadas[red.llamadas.length - 1].args = a; return q; } },
 }));
 
 import { fijarFilas, filasActuales, avisoFilas, contactoLeido } from './memoria.js';
@@ -29,7 +31,7 @@ import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
-  restaurarCreadores, leerEdiciones, desmarcarPaso } from './trabajo.js';
+  restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -261,6 +263,13 @@ describe('quitarCreador y restaurarCreadores', () => {
     expect(select(red.llamadas[0])).toBe(COLUMNAS_CARGA.campana_creadores);
     expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
   });
+  it('S84: Deshacer vuelve a poner también el responsable del creador', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [] });
+    contesta([{ ...entera, responsable: 'u-ana' }]);
+    await restaurarCreadores([{ ...entera, responsable: 'u-ana' }]);
+    const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
+    expect(insert[0].responsable).toBe('u-ana');
+  });
   it('si alguien ya lo volvió a agregar, Deshacer falla como repetido (y quien deshace devuelve false)', async () => {
     falla({ code: '23505', message: 'duplicate key' });
     const e = await restaurarCreadores([entera]).catch(x => x);
@@ -329,5 +338,75 @@ describe('desmarcarPaso (2026-11-17: Deshacer "Marcar como hecho")', () => {
   it('si otro lo desmarcó o lo volvió a marcar después (0 filas), devuelve null y no lanza', async () => {
     contesta([]);
     expect(await desmarcarPaso(9, '2026-11-17T10:00:00Z')).toBeNull();
+  });
+});
+
+// S84: el lote de la vista de la campaña. Las RPC devuelven lo justo para Deshacer; después se releen las filas de la
+// campaña que cambiaron (de a 100) y quedan en memoria, así un cambio en vivo no las vuelve atrás.
+describe('S84: guardarEstadoCreadores y asignarCreadores', () => {
+  const falla = error => { red.respuestas.push({ data: null, error }); };
+  const fila = (pid, o = {}) => ({ campana_id: 'c9', persona_id: pid, piezas: 1, activado: false, publico: false,
+    impresiones: null, emv: null, extra: { estado: 'invitado' }, responsable: null, ...o });
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    fijarFilas({ ...filasBase(), campana_creadores: [fila('p1'), fila('p1b'), fila('p2')] });
+    return () => vi.unstubAllGlobals();
+  });
+  it('el estado: una RPC con los grupos, la relectura de esas filas y la memoria al día', async () => {
+    contesta([{ ids: ['p1', 'p1b'], antes: 'invitado' }],
+      [fila('p1', { extra: { estado: 'acepto' } }), fila('p1b', { extra: { estado: 'acepto' } })]);
+    const r = await guardarEstadoCreadores('c9', [['p1', 'p1b'], ['p2']], 'acepto');
+    expect(red.llamadas[0].destino).toBe('rpc:guardar_estado_creadores');
+    expect(red.llamadas[0].pasos).toEqual([]);
+    expect(r.cambios).toEqual([{ ids: ['p1', 'p1b'], antes: 'invitado' }]);
+    const relee = red.llamadas[1];
+    expect(relee.destino).toBe('campana_creadores');
+    expect(select(relee)).toBe(COLUMNAS_CARGA.campana_creadores);
+    expect(relee.pasos).toContainEqual(['eq', ['campana_id', 'c9']]);
+    expect(relee.pasos).toContainEqual(['in', ['persona_id', ['p1', 'p1b']]]);
+    expect(filasActuales().campana_creadores.map(f => [f.persona_id, f.extra.estado]))
+      .toEqual([['p1', 'acepto'], ['p1b', 'acepto'], ['p2', 'invitado']]);
+  });
+  it('los parámetros que recibe la base', async () => {
+    contesta([]);
+    const grupos = [{ ids: ['p1'], estado: 'invitado', si: 'acepto' }];
+    await guardarEstadoCreadores('c9', grupos, 'invitado');
+    expect(red.llamadas[0].args).toEqual({ p_campana: 'c9', p_grupos: grupos, p_estado: 'invitado' });
+  });
+  it('sin cambios no relee', async () => {
+    contesta([]);
+    const r = await guardarEstadoCreadores('c9', [['p2']], 'invitado');
+    expect(r).toEqual({ cambios: [], filas: [] });
+    expect(red.llamadas).toHaveLength(1);
+  });
+  it('si un grupo ya no está en la campaña, la base no cambia ninguno y se dice', async () => {
+    falla({ code: 'VR011', message: 'no está en la campaña' });
+    const e = await guardarEstadoCreadores('c9', [['p1'], ['zz']], 'acepto').catch(x => x);
+    expect(e).toMatchObject({ name: 'ErrorGuardado', tipo: 'conflicto', motivo: 'no-esta' });
+    expect(e.message).toBe('Alguno ya no está en la campaña: actualiza la página y vuelve a intentarlo.');
+  });
+  it('si la relectura falla, el cambio ya está hecho: vuelve sin filas', async () => {
+    contesta([{ ids: ['p1'], antes: 'invitado' }]);
+    falla({ message: 'Failed to fetch' });
+    const r = await guardarEstadoCreadores('c9', [['p1']], 'acepto');
+    expect(r).toEqual({ cambios: [{ ids: ['p1'], antes: 'invitado' }], filas: [] });
+  });
+  it('asignar: la RPC con todos los ids y quién; Deshacer manda p_revisar y p_era', async () => {
+    contesta([{ persona_id: 'p1', antes: null }], [fila('p1', { responsable: 'u-ana' })]);
+    const r = await asignarCreadores('c9', ['p1', 'p1b', 'p2'], 'u-ana');
+    expect(red.llamadas[0].destino).toBe('rpc:asignar_creadores');
+    expect(r.cambios).toEqual([{ persona_id: 'p1', antes: null }]);
+    expect(filasActuales().campana_creadores.find(f => f.persona_id === 'p1').responsable).toBe('u-ana');
+    expect(red.llamadas[0].args).toEqual({ p_campana: 'c9', p_personas: ['p1', 'p1b', 'p2'], p_user: 'u-ana' });
+    contesta([]);
+    await asignarCreadores('c9', ['p1'], null, { era: 'u-ana' });
+    expect(red.llamadas[2].args).toEqual({ p_campana: 'c9', p_personas: ['p1'], p_user: null, p_revisar: true, p_era: 'u-ana' });
+    expect(red.llamadas).toHaveLength(3);   // nada cambió: no relee
+  });
+  it('asignar a alguien que no es del equipo: la base dice por qué', async () => {
+    falla({ code: 'VR004', message: 'esa persona no es del equipo' });
+    const e = await asignarCreadores('c9', ['p1'], 'u-x').catch(x => x);
+    expect(e).toMatchObject({ tipo: 'conflicto', motivo: 'no-equipo' });
+    expect(e.message).toBe('Esa persona ya no es del equipo: elige a otra.');
   });
 });
