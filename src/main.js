@@ -25,6 +25,7 @@ import { montarAvisos, avisar, duracionAvisos, entradasDeshacer } from './ui/avi
 import { montarBotonDeshacer } from './ui/deshacer.js';
 import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
+import { recargaAProposito } from './salida.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
@@ -34,7 +35,7 @@ import { D, M, B, P, PID, CFG, F, recalcER, fitER, alcEsp, prepararPersona, agre
   cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
-import { alActualizarDatos } from './datos/memoria.js';
+import { alActualizarDatos, antesDeSalir } from './datos/memoria.js';
 import { montarVivo, vivoPendiente, avisosRecientes, suscripcionVivo } from './vistas/vivo.js';
 import { VERSION, esB } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
@@ -54,7 +55,7 @@ import { VISTA_EQUIPO } from './calculo/responsables.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
 import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
-  scVerPropuesta, scGuardarYa, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
+  scVerPropuesta, scGuardarYa, scGuardadoProgramado, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
 
 /* ================= LAS VISTAS DE vistas/ =================
    Cada una engancha sus listeners y pinta lo fijo en su montar…(), igual que el sonido (en
@@ -63,7 +64,9 @@ import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidato
    que Crear campaña llene sus selectores, y el Home y Creadores se montan más abajo, donde
    estaban. */
 montarSonido();
-montarGuardado();
+// El aviso al cerrar la pestaña (solo en B) pregunta también con un guardado de Scouting programado, y no cuando
+// recarga el propio Radar.
+montarGuardado({ programado: scGuardadoProgramado, aProposito: recargaAProposito, activo: esB });
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
@@ -85,6 +88,9 @@ montarHome();
 
 /* ================= SCOUTING ================= */
 montarScouting();
+// Auditoría de fiabilidad (2026-11-18): "Salir" guarda ya lo programado de la propuesta y espera lo que se está
+// guardando, mientras todavía hay sesión (arranque.js lo corre con tope, antes de signOut).
+antesDeSalir(() => Promise.all([scGuardarYa(), guardadosPendientes()]));
 
 /* ================= LAS VISTAS QUE CARGAN APARTE (S46) =================
    Audiencia, Estadística, Reportes, Más (Ajustes, Despacho, Auditoría), Eficiencia y Kal.AI no vienen con este

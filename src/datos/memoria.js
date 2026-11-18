@@ -29,13 +29,17 @@ export const marcarContactosPendientes = si => { CONTACTOS_PENDIENTES = Boolean(
 /** ¿Los datos de contacto todavía no llegaron (se abrió con la copia local)? */
 export const contactosPendientes = () => CONTACTOS_PENDIENTES;
 
-// Lo que el Radar necesita hacer antes de "Salir" (S20: mandar la actividad pendiente mientras todavía hay sesión).
-// arranque.js lo llama sin importar nada del Radar: así lo de la actividad queda en el archivo del Radar.
-let antes = () => Promise.resolve();
+// Lo que el Radar necesita hacer antes de "Salir" mientras todavía hay sesión: mandar la actividad pendiente (S20) y,
+// desde la auditoría de fiabilidad (2026-11-18), terminar lo que se está guardando (la propuesta de Scouting).
+// arranque.js lo llama sin importar nada del Radar. Cada antesDeSalir suma una tarea; corren todas a la vez y se
+// esperan (arranque.js les pone el tope de TOPE_SALIR_MS); si una falla, las demás siguen y se sale igual.
+/** @type {Set<() => Promise<any>>} */
+const ANTES = new Set();
 /** @param {() => Promise<any>} f */
-export const antesDeSalir = f => { antes = f; };
-/** Corre lo que el Radar dejó para antes de salir; si falla, se sale igual. */
-export const prepararSalida = () => Promise.resolve().then(() => antes()).catch(() => {});
+export const antesDeSalir = f => { ANTES.add(f); };
+/** Corre lo que el Radar dejó para antes de salir; si algo falla, se sale igual. */
+export const prepararSalida = () =>
+  Promise.all([...ANTES].map(f => Promise.resolve().then(f).catch(() => {}))).then(() => {});
 
 // S45 (solo en B): el Radar pudo abrir con la copia local de la última carga. Cuando llega la carga real,
 // arranque.js se la pasa con actualizarDatos() y el Radar (main.js, que se anotó con alActualizarDatos)
