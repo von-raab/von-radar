@@ -14,13 +14,14 @@ import { combobox } from '../ui/combobox.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso, reinsertar } from '../calculo/avisos.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
-import { proyectar as proyectarCon, hayBench } from '../calculo/proyeccion.js';
+import { proyectar as proyectarCon } from '../calculo/proyeccion.js';
 import { PLATAFORMAS, PLATAFORMAS_DEF, FORMATOS, validarFechas, agregarKeyword, keywordsUsadas,
   extraBrief, validarQue, textoQue } from '../calculo/brief.js';
 import { resolverHandles } from '../calculo/handles.js';
 import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas,
   extraInvitado } from '../calculo/invitados.js';
-import { M, B, P, PID, CFG, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
+import { notaComoSeCalcula, msgsProyectar, pieProyeccion } from './proyeccion-textos.js';
+import { M, B, P, PID, CFG, CFG_DEF, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
   todasCampanas } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos, editarCampana } from '../datos/trabajo.js';
@@ -484,14 +485,9 @@ const clicEnPegaRes = e => {
 // red) y el costo del paso 1, la configuración y las fórmulas vigentes.
 export const proyectar = () => proyectarCon(SEL, PID,
   {redes: redesBrief(), costo: leerCampoNum($('cCosto')) || 0}, CFG, formCalc);
-const MSGS = [
-  ['Leyendo la base de creadores', `${nf(P.length)} personas · ${nf(M.n_cuentas)} cuentas`],
-  ['Cruzando audiencias por red', 'Instagram y TikTok se comportan distinto'],
-  ['Aplicando el benchmark propio', `medido en ${M.bench.campana_base}`],
-  ['Estimando impresiones', `IG ${p0(B.imp_seg_INSTA)} de los seguidores · TikTok ${p0(B.imp_seg_TIK_TOK)}`],
-  ['Calculando EMV', `${clp(B.emv_imp)} por impresión`],
-  ['Ajustando por activación real', `${p0(B.activacion)} de los invitados publica`],
-];
+// Los mensajes del cargador al proyectar: se arman al mostrarse, con los valores de Ajustes de ese momento (CFG, lo
+// que usa proyectar), no con el benchmark medido (2026-11-18, vistas/proyeccion-textos.js).
+const msgs = () => msgsProyectar({ n: P.length, cuentas: M.n_cuentas, b: B, cfg: CFG, def: CFG_DEF });
 const MSGS_CREAR = [
   ['Creando la campaña',        'nombre, cliente, periodo y redes'],
   ['Armando la lista de invitados', 'con sus cuentas y sus links'],
@@ -791,7 +787,7 @@ export const montarCampanas = () => {
   $('bArmar').onclick = async () => {
     if (!SEL.size) { $('proyVacia').innerHTML = 'Primero agrega creadores en el paso 2.'; return; }
     volarPlantillas([...SEL.keys()]);      // la animación corre sola; los números no la esperan
-    const r = await cargar(MSGS, proyectar);
+    const r = await cargar(msgs(), proyectar);
     $('proyVacia').classList.add('oculto');
     $('proyKpis').classList.remove('oculto');
     $('proyNota').classList.remove('oculto');
@@ -804,16 +800,8 @@ export const montarCampanas = () => {
       ${r.costoTot ? `<div class="kpi"><b>${clpk(r.costoTot)}</b><span>costo total</span></div>
         <div class="kpi"><b>${r.roi ? r.roi.toLocaleString('es-CL',{maximumFractionDigits:1})+'x' : '—'}</b>
         <span>retorno en EMV</span></div>` : ''}`;
-    $('proyNota').innerHTML = `<p class="nota" style="margin:0">
-      <b>Cómo se calcula.</b> No es una promesa: es lo que dicen nuestros propios datos.
-      Cada pieza de Instagram alcanzó el <b>${p0(B.imp_seg_INSTA)}</b> de los seguidores y cada
-      pieza de TikTok el <b>${p0(B.imp_seg_TIK_TOK)}</b> (medianas de ${B.n_posts} publicaciones en
-      ${esc(B.campana_base)}). El EMV sale de <b>${clp(B.emv_imp)} por impresión</b>, la tarifa que
-      aplica la industria. Y el resultado se ajusta por la <b>tasa de activación real de
-      ${p0(B.activacion)}</b>: de cada 10 invitados, ${Math.round(B.activacion*10)} publican.
-      <br>Si todos publicaran: ${kf(r.imp)} impresiones y ${clpk(r.emv)} de EMV.
-      <br><b>Ojo:</b> los seguidores alcanzables se suman entre cuentas, así que hay superposición —
-      no son personas únicas.</p>`;
+    // Con los valores que usó el cálculo (CFG); si alguno es de Ajustes, lo dice con el medido al lado.
+    $('proyNota').innerHTML = notaComoSeCalcula(B, CFG, CFG_DEF, r, { kf, clpk });
   };
   ['cRed','cPiezas','fTramo','fCiudad','fMuj','fEr','fEstado'].forEach(id =>
     $(id).addEventListener('change', pintarSug));
@@ -1011,13 +999,10 @@ export const montarCampanas = () => {
 
 // El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
 // medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
-// el lema del prototipo (src/textos.test.js lo vigila).
+// el lema del prototipo (src/textos.test.js lo vigila). 2026-11-18: los valores son los de Ajustes (CFG), los que usa
+// el cálculo, con el medido al lado si un admin cambió alguno (vistas/proyeccion-textos.js).
 const pintarPieCamp = () => {
-  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${hayBench(B)
-    ? `La proyección usa lo medido en ${esc(B.campana_base)}: ${nf(B.n_posts)} publicaciones, alcance por pieza de
-    ${p0(B.imp_seg_INSTA)} de los seguidores en Instagram y ${p0(B.imp_seg_TIK_TOK)} en TikTok,
-    ${clp(B.emv_imp)} de EMV por impresión y una tasa de activación de ${p0(B.activacion)}.`
-    : 'La proyección usa los valores de Ajustes mientras no haya una campaña medida en la base.'}
+  $('pieCamp').innerHTML = `Los creadores que sugiere salen de la base. ${pieProyeccion(B, CFG, CFG_DEF)}
     <br>Con más campañas cargadas, estos números se afinan solos: cada medición que entra a la base
     recalcula las medianas.`;
 };
