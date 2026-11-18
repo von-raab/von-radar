@@ -14,6 +14,7 @@
 //     cuentas.audiencia_manual, piezas.campana_id, despachos.fecha…) no aparecen: el importador no las toca.
 import { agruparPersonas, normU0 } from '../src/calculo/personas.js';
 import { ErrorImportador } from './errores.js';
+import { revisar, textoBloqueos } from './revision.js';
 
 // La función vive en calculo/personas.js (la misma que arma `P` en el Radar); se reexporta acá
 // porque los tests del importador la piden por este módulo.
@@ -281,15 +282,23 @@ export const idsEstables = (personas, existentes = {}) => {
  * @param {{meta?: any, personas: any[]}} datos
  * @param {{existentes?: {personas?: any[], cuentas?: any[]}}} [opciones] lo que ya está en la base: con eso, el id de
  *   cada persona fundida se mantiene entre exports (idsEstables). Sin eso, el id es el de la base de la fusión.
- * @returns {{tablas: Tablas, avisos: {piezas_sin_link: number, piezas_repetidas: number}, plantillas: number,
+ * @returns {{tablas: Tablas, avisos: {piezas_sin_link: number, piezas_repetidas: number, er_100: number,
+ *   seguidores_0: number, numeros_texto: number, fechas_raras: number}, plantillas: number,
  *   fusion: {adoptadas: number, repartidas: number}}}
- * @throws {ErrorImportador} si los datos no se pueden cargar sin perder información (con conteos, nunca con datos)
+ * @throws {ErrorImportador} si falta lo esencial (revision.js) o los datos no se pueden cargar sin perder información
+ *   (con conteos, nunca con datos)
  */
 export const mapear = (datos, { existentes } = {}) => {
+  // La revisión previa (revision.js): sin lo esencial (id y usuario de cada persona, red de cada cuenta) se detiene
+  // antes de fundir nada; lo que está raro pero se puede cargar sale como aviso, con conteos.
+  const revision = revisar(datos);
+  const bloqueo = textoBloqueos(revision.bloqueos);
+  if (bloqueo) throw new ErrorImportador(bloqueo);
+
   const meta = datos.meta || {};
   const plantillas = datos.personas || [];
   const { personas, adoptadas, repartidas } = idsEstables(agruparPersonas(plantillas), existentes);
-  const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
+  const avisos = { piezas_sin_link: 0, piezas_repetidas: 0, ...revision.avisos };
   const faltas = { sinCampana: 0 };
 
   const campanas = (meta.campanas || []).map(filaCampana);

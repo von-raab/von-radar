@@ -98,7 +98,8 @@ describe('mapear el fixture entero', () => {
 
   test('da los conteos esperados por tabla', () => {
     expect(Object.fromEntries(Object.entries(tablas).map(([n, f]) => [n, f.length]))).toEqual(ESPERADO);
-    expect(avisos).toEqual({ piezas_sin_link: 0, piezas_repetidas: 0 });
+    // El fixture trae ER sobre 1 a propósito (en la persona y en su cuenta): son avisos, no detienen la carga.
+    expect(avisos).toEqual({ piezas_sin_link: 0, piezas_repetidas: 0, er_100: 22, seguidores_0: 0, numeros_texto: 0, fechas_raras: 0 });
   });
 
   test('cada tabla lleva siempre las mismas columnas en todas sus filas (un upsert en lote pone en null las que falten)', () => {
@@ -307,10 +308,9 @@ describe('mapear: lo demás', () => {
     try { mapear({ personas: [a, b] }); } catch (e) { expect(e.message).not.toMatch(/ana|beto/); }
   });
 
-  test('una persona sin usuario se agrupa por su id, como hace main.js', () => {
+  test('una persona sin usuario detiene la carga (revision.js): antes se agrupaba por su id y entraba sin usuario', () => {
     const sin = { ...plantilla({ id: 'sin-u', u: '', cuentas: [{ red: 'INSTA', u: 'cuenta1', seg: 1 }] }) };
-    const otra = { ...plantilla({ id: 'sin-u-2', u: '', cuentas: [{ red: 'INSTA', u: 'cuenta2', seg: 1 }] }) };
-    expect(mapear({ personas: [sin, otra] }).tablas.personas).toHaveLength(2);
+    expect(() => mapear({ personas: [sin] })).toThrow(/1 persona sin usuario/);
   });
 });
 
