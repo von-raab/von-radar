@@ -20,12 +20,16 @@ puede. Esa persona es la **dueña de toda la checklist de abajo**.
 
   ```
   default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co;
+  style-src 'self' 'unsafe-inline';
+  font-src 'self'; img-src 'self' data: blob: https://fxnohhtyhchxvjhpedzd.supabase.co;
   connect-src 'self' https://fxnohhtyhchxvjhpedzd.supabase.co wss://fxnohhtyhchxvjhpedzd.supabase.co;
   frame-src https://challenges.cloudflare.com;
   frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
   ```
+
+  - **2026-11-18:** las fuentes (Archivo y Barlow Condensed) se sirven desde el propio sitio (`src/estilos/fuentes.css`
+    y sus woff2 en `/assets`): sin `https://fonts.googleapis.com` en `style-src` y con `font-src 'self'`. Ninguna
+    página manda la IP de quien la abre a Google.
 
   - **S71:** `https://challenges.cloudflare.com` en `script-src` y `frame-src` es Cloudflare Turnstile, el CAPTCHA del
     login (lo que pide su doc; `connect-src` no hace falta). `vercel.json` no puede depender de una variable de
