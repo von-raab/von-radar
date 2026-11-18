@@ -27,7 +27,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `src/estado.js` | El estado compartido, exportado con su nombre: `D`, `M`, `P`, `PID`, `T`, `YO`, `CFG`, `CONF`, `F` y las funciones que lo cambian |
 | `src/vistas/` | Una vista por módulo, cada una con su `montar…()`. Las que el Home no necesita cargan aparte (`perezosas.js`, `cargadores.js`; cómo agregar una: "Vistas que cargan aparte") |
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado (permisos, personas, alertas, carga, sesión, enlaces…) |
-| `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`, `menu`, `permisos`, `descargar`… |
+| `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`, `menu`, `permisos`, `descargar`, `seleccion`… |
 | `src/datos/` | La única capa que habla con Supabase: `cliente.js` (y `cliente-auth-publico.js`) importan supabase-js; `cargar.js`, `trabajo.js`, `vivo.js`… |
 | `src/inactividad.js`, `src/salida.js`, `src/captcha.js`, `src/diseno.js` | Vigía de inactividad (S76); "Salir"; Turnstile (S71, solo con `VITE_TURNSTILE_SITE_KEY`); la versión A o B |
 | `src/estilos/` | `radar.css` (base y A), `b/` (todo B, bajo `:root[data-diseno="b"]`, tokens `--b-*`), las fuentes propias y los CSS de las páginas públicas |
@@ -109,6 +109,8 @@ Node 24 (`.nvmrc`) y `npm ci`.
   la función de `estado.js` que lo hace (`cfgRestablecer`, `agregarPersona`…). No exportes nada a `window` para los tests.
 - Las vistas no tocan la página al importarse (lo hacen en su `montar…()`, que llama `main.js`) ni importan `main.js`:
   para cambiar de vista usan `irA` de `ui/navegacion.js`.
+- **Selección múltiple (S83):** una lista de B con casillas usa `montarSeleccion` (`ui/seleccion.js`: Shift + clic, X,
+  Ctrl/⌘ A, Esc) y la barra `montarBarraLote` (`vistas/lote.js`); una acción en lote es una sola entrada de Deshacer.
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
   al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en

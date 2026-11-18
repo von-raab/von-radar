@@ -73,4 +73,40 @@ que ya están en esta propuesta/campaña" (Linear, NN/g Bulk Actions 2025, Modas
 - [ ] La evidencia de HECHO es `pruebas/s83-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-18, empujado directo a `v5` (CI en pausa).** Verificado en local: lint, typecheck, Vitest (todo), los dos
+builds, `puente-libres`, `chequeo-datos` y `bash scripts/base-local.sh todo` (con `22_personalidad_lote.test.sql`). Los
+E2E (`pruebas/s83-lote-creadores-y-scouting.spec.mjs` y el ajuste de `s43-acciones-en-lote.spec.mjs`) están escritos
+para la CI; lo que piden se recorrió a mano con Chromium, el build de test y una base de mentira (`page.route`), a
+1280 y 390 px.
+
+- **La selección ya no se limpia al cambiar los filtros** (antes, S43, se limpiaba con el aviso `#loteAviso`, que se
+  sacó): con `estadoSeleccion` la barra dice "N no se ven con este filtro". `s43` se ajustó en el mismo commit: el
+  paso "cambiar los filtros limpia la selección" pasó a "la selección sigue", y los textos del resultado son los de
+  `textoLote` ("3 agregados a «X»", "Ninguno nuevo: los 3 ya estaban en «X»").
+- **La grilla y la lista comparten una sola selección** (`montarSeleccion([grid, listaw])`). En la grilla la casilla
+  va arriba a la derecha de la tarjeta (a la izquierda tapaba las iniciales). Mientras se arma una campaña (S34/S68)
+  manda ese modo: no hay casillas del lote ni barra, y X no hace nada.
+- **"Agregar a campaña…" en lote sí se deshace** (antes no): quita con `quitar_creador` solo las filas que acaba de
+  crear. Si entre medio alguien registró una publicación de alguno, la base no deja (VR002) y el aviso lo dice.
+  "Agregar creadores" desde la vista de la campaña (S68) sigue sin Deshacer: no se tocó.
+- **Etiquetar** usa el combobox en modo libre: una etiqueta que no existe se crea con Enter. Los botones dicen
+  "Poner a los N" / "Quitar a los N". `cambiarPersonalidadLote` relee de a 100 las filas que cambiaron para dejar la
+  memoria al día; si la relectura falla, el cambio ya está hecho y la lista se arma en memoria con la etiqueta.
+- **Scouting:** las "sugerencias" no existían; son la tabla nueva **Otros que calzan con el brief** (`sugeridos`: los
+  30 de más alcance esperado que calzan con el brief de la pantalla y no están en la propuesta), visible con una
+  propuesta abierta o después de **Proponer**. La casilla va dentro de la celda del creador (no en una columna aparte):
+  en el celular la tabla se vuelve filas por la posición de cada columna. Elegir en una lista suelta la otra, para que
+  haya una sola barra a la vista. "Quitar de la propuesta" cambia la pantalla y guarda con el autoguardado (versión);
+  su Deshacer y el de "Agregar a la propuesta" van directo a la propuesta de origen si ya se abrió otra (`scCambiarEn`,
+  el mismo camino de `scSacarDe`/`scDevolverA`).
+- **Ctrl/⌘ Z con el foco en una casilla** ahora deshace lo del Radar (`ui/avisos.js`: una casilla o un botón no son un
+  campo de texto). Sin eso, el criterio "Deshacer con ⌘Z" no se cumplía justo después de elegir con el teclado.
+- **El alto de la barra** se mide en `--b-lote-alto`: los avisos con "Deshacer" y el `scroll-padding-bottom` del
+  celular suben sobre ella aunque se haga de dos líneas o se abra "Más acciones".
+- Las acciones nuevas de `ACCIONES_DESHACER`: `lote-a-propuesta`, `lote-a-campana`, `lote-poner-etiqueta`,
+  `lote-quitar-etiqueta`, `lote-quitar-de-propuesta` y `lote-sumar-a-propuesta`. La actividad acepta `accion` y `n` en
+  el detalle (`registrar('lote', {accion, n})`).
+- El panel `?` suma X, Shift + clic, Ctrl/⌘ A y Esc (S90 lo rehace).
+- Visto y no tocado: en Scouting a 390 px, la línea "EMV · costo · envío" de cada fila se monta sobre "¿Por qué…?"
+  (ya pasaba antes de S83).

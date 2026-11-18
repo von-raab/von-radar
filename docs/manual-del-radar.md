@@ -200,8 +200,13 @@ son para el teclado: ahí se busca con la lupa de arriba y lo demás está en tu
 | Ctrl Z (⌘ Z) | Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
 | Esc | Cerrar lo que esté abierto (lo de más arriba) y volver a donde estabas |
+| X | En Creadores y Scouting: elegir (o soltar) la fila o tarjeta donde está el cursor |
+| Shift + clic | En una casilla: elegir todos desde la última que marcaste hasta esa |
+| Ctrl A (⌘ A) | Con el cursor en la lista de Creadores o de Scouting: elegir todos los del filtro, no solo la página |
+| Esc | Con el cursor en esa lista: quitar la selección |
 
-Las teclas **/** y **?** no hacen nada mientras escribes en un campo.
+Las teclas **/**, **?**, **X** y **Ctrl A** no hacen nada del Radar mientras escribes en un campo (ahí escriben o
+eligen el texto, como siempre).
 
 **Con el teclado** (**Tab** avanza, **Shift + Tab** retrocede, **Enter** aprieta):
 
@@ -252,12 +257,27 @@ navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vu
 **Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
 Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
 
-**Ver como lista y trabajar con varios a la vez:**
+**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**):
 
-1. Aprieta **Vista lista** (arriba; aparece solo en Creadores).
-2. Marca las casillas de los creadores que quieras (la casilla de la cabecera marca toda la página).
-3. En la barra de abajo: **Agregar a campaña…**, **Agregar a propuesta…**, **Exportar a Excel** (sin datos de
-   contacto) o **Quitar selección**.
+1. Elige creadores con su casilla. En las plantillas la casilla aparece arriba a la derecha al pasar el mouse (o con
+   el teclado) y queda a la vista en todas apenas eliges a alguien; en la lista, la de la cabecera marca toda la
+   página. **Shift + clic** marca todos desde la última casilla que marcaste; con el teclado, **X** elige el creador
+   donde está el cursor, **Ctrl A** (⌘ A) todos los del filtro y **Esc** quita la selección.
+2. Abajo aparece la barra con cuántos van. Si eliges toda la página, ofrece **Elegir los N del filtro**. Lo elegido no
+   se pierde al cambiar de página ni de filtro: si hay elegidos que el filtro de ahora no muestra, la barra dice
+   cuántos no se ven.
+3. Las acciones de la barra:
+   - **Agregar a propuesta…** y **Agregar a campaña…**: eliges el destino y **Agregar los N**. Los que ya estaban no
+     se repiten. Al elegir el destino puedes marcar **Ocultar de la búsqueda los que ya están en «…»**: queda como un
+     filtro de esta sesión, con su botón **Sin los de «…» ✕** arriba (no entra en los filtros guardados).
+   - **Etiquetar…**: elige una etiqueta de personalidad (o escribe una nueva y aprieta Enter) y **Poner a los N** o
+     **Quitar a los N**. Las etiquetas que otros pusieron se quedan.
+   - **Exportar a Excel** (sin datos de contacto) y **Quitar selección**.
+4. Cada acción dice cuántos ("20 agregados a «Verano»; 3 ya estaban") y trae **Deshacer**, que la vuelve atrás entera:
+   saca de la propuesta o de la campaña solo a los que agregó y quita la etiqueta solo a quienes la recibieron.
+5. Una acción admite hasta **500** creadores: con más, la barra dice **Elige 500 o menos**.
+
+En el celular, la barra muestra la primera acción y el resto en **Más acciones**.
 
 **Comparar dos o tres creadores:**
 
@@ -329,6 +349,10 @@ Una propuesta es la lista de creadores que se le presenta a un cliente, con el a
    lo dice debajo.
 3. Aprieta **Proponer creadores**. El Radar llena el paso 2, **La propuesta**, con los que calzan y caben en el
    presupuesto. Puedes sacar a alguien (botón de quitar en su fila, con **Deshacer**) o agregar a mano por su @.
+   Para varios a la vez, marca sus casillas (o usa **X**, **Shift + clic**, **Ctrl A** y **Esc**, como en Creadores):
+   la barra de abajo trae **Quitar de la propuesta**, **Agregar a campaña…**, **Etiquetar…** y **Exportar a Excel**,
+   con **Deshacer**. Bajo la propuesta, **Otros que calzan con el brief** lista los de más alcance esperado que no
+   están en ella: elige los que quieras y aprieta **Agregar a la propuesta** (también con **Deshacer**).
 4. Bajo cada creador está **¿Por qué …?**: escribe en una o dos líneas por qué calza con la marca. **Esto lo ve el
    cliente** junto a su tarjeta.
 5. Paso 3, **Entregarla:** **Guardar propuesta**. Desde ese momento cada cambio se guarda solo. **Ver la propuesta**
@@ -624,7 +648,8 @@ fue, se puede deshacer igual, de tres formas:
 
 - la flecha **↶ (Deshacer)** junto al buscador, siempre a la vista (también en el celular). Al pasar el cursor dice
   qué va a deshacer; apagada, no hay nada que deshacer;
-- **Ctrl Z** (en Mac, **⌘ Z**) fuera de un campo de texto (dentro de un campo, Ctrl Z deshace lo que escribiste en él);
+- **Ctrl Z** (en Mac, **⌘ Z**) fuera de un campo de texto (dentro de un campo, Ctrl Z deshace lo que escribiste en él;
+  con el cursor en una casilla, deshace lo del Radar);
 - el botón **Deshacer** del aviso, mientras se ve.
 
 Cada vez deshace lo último; si la aprietas de nuevo, lo anterior (recuerda hasta 20 cosas de esta sesión, en esta
@@ -632,15 +657,16 @@ pestaña; al salir, al vencer la sesión o al recargar se olvida). Sale un aviso
 ejemplo, otra persona lo cambió después y el Radar no pisa lo suyo), el aviso dice **No se pudo deshacer: …** y por
 qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
 
-**Qué se deshace:** sacar a alguien de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
-propuesta…** o por su @ en Scouting), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
+**Qué se deshace:** sacar a alguien (o a varios) de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
+propuesta…**, por su @ o desde las sugerencias de Scouting), las acciones de la barra de los elegidos (**Agregar a
+campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa que deshacer), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
 una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
 usuario, archivar o desarchivar una campaña, y cerrarla o reabrirla.
 
-**Qué no se deshace así:** crear o editar una campaña y **Agregar a campaña…** (se vuelve a editar o se saca a mano
-con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.
+**Qué no se deshace así:** crear o editar una campaña y agregar creadores desde la campaña (**Agregar creadores**; se
+vuelve a editar o se saca a mano con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.
 Después de deshacer, el cursor vuelve a donde estabas.
 
 **"Hay cambios nuevos de otra persona":** el Radar se actualiza solo cuando alguien del equipo cambia algo. Si ese

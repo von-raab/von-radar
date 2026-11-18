@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -164,3 +164,77 @@ delete from supabase_migrations.schema_migrations where version = '2026111819194
 
 Con la app de la v5 ya mergeada (S86 en adelante lee `notas` y `linea_de_tiempo`), volver atrás la base exige volver
 atrás también la app (la etiqueta `antes-de-v5`).
+
+## Etiquetar en lote (S83)
+
+**Migración:** `supabase/migrations/20261118193443_personalidad_lote.sql`. Solo agrega una función: no crea ni cambia tablas, políticas ni
+filas.
+
+| Qué | Antes | Después |
+|---|---|---|
+| RPC `cambiar_personalidad_lote(text[], text, boolean) returns text[]` | no existe (la barra de los elegidos no tenía "Etiquetar…") | pone o quita una etiqueta de `personas.personalidad` a hasta 500 creadores en un UPDATE y devuelve solo los ids que cambiaron. Security invoker (RLS "miembros editan sus columnas" y el grant de columnas de `personas`), `search_path` vacío, más de 500 ids → error `VR010`. EXECUTE solo para `authenticated` |
+
+La pantalla (casillas en Creadores y Scouting, la barra, Deshacer) no toca la base fuera de esta RPC: agregar a una
+propuesta o a una campaña usa lo que ya había (`propuestas` con versión, `campana_creadores`, `quitar_creador`).
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'cambiar_personalidad_lote') as choque,                      -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'cambiar_personalidad') as unitaria,                         -- 1 (llega con la v4)
+ (select data_type || ' ' || is_nullable from information_schema.columns
+   where table_schema = 'public' and table_name = 'personas' and column_name = 'personalidad') as columna,  -- jsonb NO
+ (select count(*) from public.personas where jsonb_typeof(personalidad) <> 'array') as no_arreglo,       -- 0
+ (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.column_privileges
+   where table_schema = 'public' and table_name = 'personas' and column_name = 'personalidad'
+     and grantee = 'authenticated') as grant_columna;                                                     -- incluye UPDATE
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4 y de `mejoras`): `choque` 0, `unitaria` 0 (la
+trae la v4, `20261116170452_cambiar_personalidad`), `columna` `jsonb NO`, `no_arreglo` 0 (de 6.504 personas),
+`grant_columna` `INSERT,SELECT,UPDATE`, y la política de UPDATE de `personas` es "miembros editan sus columnas"
+(`private.es_miembro()`). Con eso la función se crea sin choque y aplica la misma regla que la de la v4.
+
+### Riesgo en la ventana
+
+**Ninguno para la app publicada:** crear una función no toma bloqueos sobre `personas` y la versión de `mejoras` no la
+llama. Después del merge, un lote de 500 es un UPDATE de hasta 500 filas de `personas` (con los triggers de historial
+de S85, una fila de `historial` por creador que cambió): milisegundos.
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261118193443_personalidad_lote.sql (junto con las demás de la v5, en orden)
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select has_function_privilege('authenticated', 'public.cambiar_personalidad_lote(text[], text, boolean)', 'EXECUTE') auth,  -- true
+       has_function_privilege('anon', 'public.cambiar_personalidad_lote(text[], text, boolean)', 'EXECUTE') anon,           -- false
+       (select prosecdef from pg_proc where oid = 'public.cambiar_personalidad_lote(text[], text, boolean)'::regprocedure) definer,  -- false
+       (select proconfig from pg_proc where oid = 'public.cambiar_personalidad_lote(text[], text, boolean)'::regprocedure) config;   -- {search_path=""}
+```
+
+Prueba de humo (paso 8), con una cuenta `equipo`: en **Creadores**, elegir dos creadores de prueba, **Etiquetar…** con
+una etiqueta nueva ("Prueba salida", por ejemplo) → el aviso dice "«Prueba salida» puesta a 2"; **Deshacer** → "Deshecho:
+…" y la etiqueta ya no está en sus fichas. En el SQL Editor (conteo, sin leer filas):
+`select count(*) from public.personas where personalidad ? 'Prueba salida';` → 0.
+
+### Vuelta atrás
+
+La app de `mejoras` no la usa. Para sacarla:
+
+```sql
+drop function public.cambiar_personalidad_lote(text[], text, boolean);
+delete from supabase_migrations.schema_migrations where version = '20261118193443';
+```
+
+Con la app de la v5 ya mergeada, sin la función "Etiquetar…" de la barra falla con el error genérico (lo demás del
+lote sigue): volver atrás la base exige volver atrás también la app (la etiqueta `antes-de-v5`).
