@@ -1,0 +1,353 @@
+// "Piezas comprometidas" de una campaña (S87, solo en B): la sección de la vista de la campaña (vistas/campana.js)
+// donde cada pieza que un creador se comprometió a publicar tiene su fecha.
+//   * Sin piezas todavía: "Armar las piezas comprometidas" muestra lo que se va a crear desde la invitación (S37:
+//     piezas_por_formato, con las fechas repartidas en el período; calculo/plan.js) y "Crear N piezas" las crea en un
+//     solo guardado, con un solo Deshacer.
+//   * Por creador, cada pieza con su formato, su red, su fecha (un campo de fecha en la misma fila), su estado en
+//     palabras (Pendiente, Vence hoy, Vencida hace 3 días, Publicada con su link) y "Quitar". "Agregar pieza" por
+//     creador.
+//   * La pieza queda Publicada sola cuando se registra su publicación (la base la vincula: migración piezas_plan);
+//     publicaciones.js avisa al registrar o borrar una y esta sección relee las de la campaña (releerPlan).
+// Cada cambio se ve al tiro, se guarda con el indicador (ui/guardado.js) y trae Deshacer; si la base no lo acepta,
+// vuelve a como estaba. Las filas viven en T.plan (estado.js); datos/plan.js las deja también en las filas crudas.
+import { esc, fechaTxt, urlSegura } from '../ui/formato.js';
+import { $ } from '../ui/dom.js';
+import { RED, logo } from '../ui/redes.js';
+import { sfx } from '../ui/sonido.js';
+import { acciones } from '../ui/acciones.js';
+import { hoyISO } from '../ui/fechas.js';
+import { guardando } from '../ui/guardado.js';
+import { avisar } from '../ui/avisos.js';
+import { textoAviso } from '../calculo/avisos.js';
+import { FORMATOS, PLATAFORMAS } from '../calculo/brief.js';
+import { estadoDe } from '../calculo/seguimiento.js';
+import { planDesdeInvitacion, planDeCampana, planDeCreador, estadoPlan, textoEstadoPlan, resumenPlan, redDeFormato,
+  queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza } from '../calculo/plan.js';
+import { T } from '../estado.js';
+import { filasActuales } from '../datos/memoria.js';
+import { leerPlan, crearPlan, editarPlan, borrarPlan } from '../datos/plan.js';
+import { piezasDeCampana } from './publicaciones.js';
+
+/**
+ * Lo que la vista de la campaña le pasa a esta sección.
+ * @type {{campana: () => any, creadores: () => {p: any, h: any}[], repintarCifras: () => void}}
+ */
+let CTX;
+let ARMAR = null;      // el id de la campaña con la vista previa de "Armar" abierta
+let AGREGAR = null;    // el id del creador con "Agregar pieza" abierto
+let CREANDO = false;   // "Crear N piezas" se está guardando
+
+/* ---------- las filas en memoria (T.plan) ---------- */
+/** @param {any[]} filas */
+const ponerEnPlan = filas => filas.forEach(f => {
+  const x = T.plan.find(y => y.id === f.id);
+  if (x) Object.assign(x, f); else T.plan.push({ ...f });
+});
+/** @param {number[]} ids */
+const sacarDelPlan = ids => {
+  const fuera = new Set(ids);
+  const quedan = T.plan.filter(f => !fuera.has(f.id));
+  T.plan.splice(0, T.plan.length, ...quedan);
+};
+
+/* ---------- pintar ---------- */
+const quienTxt = p => '@' + String(p?.u ?? '').replace(/^@+/, '');
+const aLaVista = cid => CTX?.campana()?.id === cid && !!$('cvPlan');
+// Quien no aceptó no compromete nada; si igual tiene piezas (las tenía antes de decir que no), se ve para quitarlas.
+const creadoresDelPlan = c => CTX.creadores().filter(({ p, h }) => estadoDe(h) !== 'rechazo' || planDeCreador(T.plan, p, c.id).length);
+const linkDe = id => (piezasDeCampana(CTX.campana()?.id).find(x => x.id === id)
+  || (filasActuales()?.piezas || []).find(x => x.id === id))?.link || null;
+const redTxt = red => (red && RED[red] ? `<span class="cv-red">${logo(red)}${esc(RED[red])}</span>` : '<span class="pl-sinred">Sin red</span>');
+
+const piezaHTML = (f, p, hoy) => {
+  const e = estadoPlan(f, hoy);
+  const quien = quienTxt(p);
+  const link = e === 'publicada' ? linkDe(f.pieza_id) : null;
+  const estado = e === 'publicada'
+    ? link ? `<a class="pl-estado publicada" href="${esc(urlSegura(link))}" target="_blank" rel="noopener noreferrer"
+        aria-label="Publicada: abrir la publicación del ${esc(f.formato)} de ${esc(quien)}">Publicada</a>`
+      : '<span class="pl-estado publicada">Publicada</span>'
+    : `<span class="pl-estado ${e}">${esc(textoEstadoPlan(f, hoy))}</span>`;
+  return `<li class="pl-pieza ${e}" data-plan="${f.id}">
+    <span class="pl-formato">${esc(f.formato)}</span>
+    ${redTxt(f.red)}
+    <input type="date" class="pl-fecha" data-plan-fecha="${f.id}" value="${esc(f.fecha || '')}"
+      aria-label="Fecha del ${esc(f.formato)} de ${esc(quien)}">
+    ${estado}
+    <button type="button" class="pl-quitar" data-accion="pl-quitar" data-id="${f.id}"
+      aria-label="Quitar el ${esc(f.formato)} de ${esc(quien)}">Quitar</button>
+  </li>`;
+};
+
+const opciones = (lista, elegido, texto = x => x) =>
+  lista.map(x => `<option value="${esc(x)}"${x === elegido ? ' selected' : ''}>${esc(texto(x))}</option>`).join('');
+const agregarHTML = (c, p) => {
+  const formato = (c.formatos || []).find(f => FORMATOS.includes(f)) || 'Reel';
+  const redes = Array.isArray(c.plataformas) && c.plataformas.length ? c.plataformas : PLATAFORMAS;
+  const id = `plAg-${esc(p.id)}`;
+  return `<form class="pl-agregar" data-agregar="${esc(p.id)}" aria-label="Agregar una pieza a ${esc(quienTxt(p))}">
+    <label for="${id}-f">Formato</label>
+    <select id="${id}-f" class="pl-campo" name="formato">${opciones(FORMATOS, formato)}</select>
+    <label for="${id}-r">Red</label>
+    <select id="${id}-r" class="pl-campo" name="red"><option value="">Sin red</option>${
+      opciones(redes, redDeFormato(formato, redes) || '', r => RED[r] || r)}</select>
+    <label for="${id}-d">Fecha</label>
+    <input id="${id}-d" class="pl-campo" type="date" name="fecha"${c.desde ? ` min="${esc(c.desde)}"` : ''}${c.hasta ? ` max="${esc(c.hasta)}"` : ''}>
+    <span class="pl-agregar-acc">
+      <button type="submit" class="pbtn chico">Agregar la pieza</button>
+      <button type="button" class="pbtn sec chico" data-accion="pl-agregar-no">Cancelar</button>
+    </span>
+  </form>`;
+};
+
+const creadorHTML = (c, { p }, hoy) => {
+  const filas = planDeCreador(T.plan, p, c.id);
+  const r = resumenPlan(filas, hoy);
+  const abierto = AGREGAR === p.id;
+  return `<li class="pl-creador" data-pid="${esc(p.id)}">
+    <div class="pl-ccab">
+      <b>${esc(quienTxt(p))}</b>
+      <span>${filas.length ? `${r.publicadas} de ${r.total} ${r.total === 1 ? 'publicada' : 'publicadas'}` : 'Sin piezas comprometidas'}</span>
+      <button type="button" class="lnk pl-mas" data-accion="pl-agregar" data-id="${esc(p.id)}" aria-expanded="${abierto}"
+        aria-label="Agregar una pieza a ${esc(quienTxt(p))}">Agregar pieza</button>
+    </div>
+    ${filas.length ? `<ul class="pl-piezas">${filas.map(f => piezaHTML(f, p, hoy)).join('')}</ul>` : ''}
+    ${abierto ? agregarHTML(c, p) : ''}
+  </li>`;
+};
+
+const fechaCorta = iso => (iso ? fechaTxt(iso) : 'sin fecha');
+const previaHTML = (c, nuevas) => {
+  const por = new Map();
+  nuevas.forEach(f => por.set(f.persona_id, [...(por.get(f.persona_id) || []), f]));
+  const gente = CTX.creadores();
+  const quien = id => quienTxt(gente.find(x => x.p.id === id)?.p);
+  const n = nuevas.length;
+  return `<div class="pl-previa" id="plPrevia" role="group" aria-labelledby="plPreviaTxt">
+    <p id="plPreviaTxt">Se van a crear ${n} ${n === 1 ? 'pieza' : 'piezas'} de ${por.size} ${por.size === 1 ? 'creador' : 'creadores'}${
+      c.desde && c.hasta ? ', con las fechas repartidas en el período' : ', sin fecha (la campaña no tiene período)'}.
+      Después puedes cambiar cada fecha.</p>
+    <ul class="pl-previa-lista">${[...por].map(([pid, filas]) => `<li><b>${esc(quien(pid))}</b>
+      <span>${filas.map(f => `${esc(f.formato)} · ${esc(fechaCorta(f.fecha))}`).join(', ')}</span></li>`).join('')}</ul>
+    <div class="cv-confirmar-acc">
+      <button type="button" class="pbtn" id="plCrear" data-accion="pl-crear"${CREANDO ? ' disabled' : ''}>${
+        CREANDO ? 'Creando…' : `Crear ${n} ${n === 1 ? 'pieza' : 'piezas'}`}</button>
+      <button type="button" class="pbtn sec" data-accion="pl-armar-no">Cancelar</button>
+    </div>
+  </div>`;
+};
+
+const cuentaTxt = r => !r.total ? '' : [`${r.total} ${r.total === 1 ? 'pieza' : 'piezas'}`,
+  `${r.publicadas} ${r.publicadas === 1 ? 'publicada' : 'publicadas'}`,
+  r.vencidas ? `${r.vencidas} ${r.vencidas === 1 ? 'vencida' : 'vencidas'}` : ''].filter(Boolean).join(' · ');
+
+/** La sección entera (vistas/campana.js la pinta en la vista de la campaña). */
+export const planHTML = () => {
+  const c = CTX?.campana(); if (!c) return '';
+  const hoy = hoyISO();
+  const filas = planDeCampana(T.plan, c.id);
+  const gente = creadoresDelPlan(c);
+  const nuevas = planDesdeInvitacion(CTX.creadores(), c, T.plan);
+  const cab = `<div class="cv-bcab"><h2 id="cvPlanTit">Piezas comprometidas</h2><span id="cvPlanN">${cuentaTxt(resumenPlan(filas, hoy))}</span></div>`;
+  if (!gente.length) return cab + '<p class="cv-vacia">Cuando la campaña tenga creadores, acá va cada pieza que se comprometieron a publicar, con su fecha.</p>';
+  if (ARMAR === c.id && nuevas.length) return cab + previaHTML(c, nuevas);
+  const armar = nuevas.length ? `<div class="pl-armar">
+      <p>${filas.length ? `${nuevas.length === 1 ? 'Falta 1 pieza pedida' : `Faltan ${nuevas.length} piezas pedidas`} en la invitación.`
+        : `Arma las piezas desde lo que pediste al invitar: ${nuevas.length} ${nuevas.length === 1 ? 'pieza' : 'piezas'}, cada una con su fecha.`}</p>
+      <button type="button" class="pbtn${filas.length ? ' sec' : ''} chico" id="plArmar" data-accion="pl-armar">Armar las piezas comprometidas</button>
+    </div>` : '';
+  // sin piezas y con algo que armar, solo eso: la lista de creadores vacíos sería ruido
+  if (!filas.length && nuevas.length) return cab + armar;
+  return cab + armar + `<ul class="pl-lista">${gente.map(x => creadorHTML(c, x, hoy)).join('')}</ul>`;
+};
+
+/** El selector con que se vuelve a encontrar el control que tiene el foco después de repintar. @param {Element | null} a */
+const selectorDe = a => {
+  if (!(a instanceof HTMLElement)) return null;
+  if (a.dataset.planFecha) return `[data-plan-fecha="${CSS.escape(a.dataset.planFecha)}"]`;
+  if (a.dataset.accion) return `[data-accion="${CSS.escape(a.dataset.accion)}"]${a.dataset.id ? `[data-id="${CSS.escape(a.dataset.id)}"]` : ''}`;
+  return a.id ? `#${CSS.escape(a.id)}` : null;
+};
+/** Repinta la sección y deja el foco donde estaba, o en `foco` si se da (si ya no está, en el título). */
+const repintar = (foco = null) => {
+  const el = $('cvPlan'); if (!el) return;
+  const a = document.activeElement;
+  const sel = foco || (a && el.contains(a) ? selectorDe(a) : null);
+  el.innerHTML = planHTML();
+  if (sel) /** @type {HTMLElement | null} */ (el.querySelector(sel) || $('cvPlanTit'))?.focus({ preventScroll: true });
+  CTX.repintarCifras();
+};
+
+/**
+ * Vuelve a leer las piezas comprometidas de una campaña (la base las vincula al registrar o borrar una publicación) y,
+ * si está a la vista, repinta. Sin red no pasa nada: lo trae el próximo cambio en vivo o la próxima carga.
+ * @param {string} cid
+ */
+export const releerPlan = async cid => {
+  try {
+    const filas = await leerPlan(cid);
+    const vienen = new Set(filas.map(f => f.id));
+    sacarDelPlan(T.plan.filter(f => f.campana_id === cid && !vienen.has(f.id)).map(f => f.id));
+    ponerEnPlan(filas);
+  } catch { return; }
+  if (aLaVista(cid)) repintar();
+};
+
+/* ---------- armar desde la invitación ---------- */
+const crearDesdeInvitacion = async () => {
+  const c = CTX.campana(); if (!c || CREANDO) return;
+  const nuevas = planDesdeInvitacion(CTX.creadores(), c, T.plan);
+  if (!nuevas.length) { ARMAR = null; repintar('#cvPlanTit'); return; }
+  CREANDO = true; repintar('#plCrear');
+  const r = await guardando(crearPlan(nuevas), 'las piezas comprometidas', { id: c.id });
+  CREANDO = false;
+  if (!r.ok) { sfx('nada'); if (aLaVista(c.id)) repintar('#plCrear'); return; }
+  ARMAR = null;
+  ponerEnPlan(r.valor);
+  sfx('listo');
+  if (aLaVista(c.id)) repintar('#cvPlanTit');
+  const ids = r.valor.map(f => f.id);
+  avisar(textoAviso('armar-plan', String(ids.length)), { que: queArmarPlan(ids.length), deshacer: () => quitarVarias(c.id, ids) });
+};
+
+/** Deshacer "Crear N piezas": las borra todas en un guardado. @param {string} cid @param {number[]} ids */
+const quitarVarias = async (cid, ids) => {
+  const r = await guardando(borrarPlan(ids), 'las piezas comprometidas', { id: cid });
+  if (!r.ok) return r.error?.tipo === 'permiso' ? { ok: false, motivo: 'Ya no están: alguien las quitó.' } : false;
+  sacarDelPlan(ids);
+  if (aLaVista(cid)) repintar('#cvPlanTit');
+  return true;
+};
+
+/* ---------- la fecha ---------- */
+const filaPorId = id => T.plan.find(f => f.id === id) || null;
+const personaDeFila = f => CTX.creadores().find(({ p }) => p.id === f.persona_id || (Array.isArray(p.ids) && p.ids.includes(f.persona_id)))?.p;
+const GUARDANDO = new Map();   // id → cuántos cambios de fecha lleva (si falla uno viejo, no pisa al nuevo)
+/**
+ * Pone una fecha (o ninguna) y la guarda. Devuelve {ok, antes}.
+ * @param {number} id @param {string | null} fecha
+ */
+const ponerFecha = async (id, fecha) => {
+  const f = filaPorId(id); if (!f) return { ok: false, antes: null };
+  const antes = f.fecha ?? null;
+  if (antes === fecha) return { ok: true, igual: true, antes };
+  const cid = f.campana_id, v = (GUARDANDO.get(id) || 0) + 1;
+  GUARDANDO.set(id, v);
+  f.fecha = fecha;
+  if (aLaVista(cid)) repintar();
+  const r = await guardando(editarPlan(id, { fecha }), 'la fecha', { id, reintentar: () => { void ponerFecha(id, fecha); } });
+  if (GUARDANDO.get(id) !== v) return { ok: false, antes };
+  GUARDANDO.delete(id);
+  if (r.ok) Object.assign(f, r.valor); else f.fecha = antes;
+  if (aLaVista(cid)) repintar();
+  return { ok: r.ok, antes };
+};
+/** @param {HTMLInputElement} inp */
+const cambiarFecha = async inp => {
+  const id = Number(inp.dataset.planFecha);
+  const fecha = inp.value || null;
+  const f = filaPorId(id); if (!f) return;
+  const p = personaDeFila(f), formato = f.formato;
+  const r = await ponerFecha(id, fecha);
+  if (!r.ok || r.igual) { if (!r.ok) sfx('nada'); return; }
+  sfx('tick');
+  avisar(textoAviso('fecha-plan', fecha ? fechaTxt(fecha) : 'sin fecha'), { que: queFechaPlan(p?.u, formato), deshacer: async () => {
+    const x = filaPorId(id);
+    if (!x) return { ok: false, motivo: 'Esa pieza ya no está.' };
+    if ((x.fecha ?? null) !== fecha) return { ok: false, motivo: 'Alguien le cambió la fecha después: queda como esa persona la dejó.' };
+    return (await ponerFecha(id, r.antes)).ok;
+  } });
+};
+
+/* ---------- quitar y agregar ---------- */
+/** @param {number} id */
+const quitar = async id => {
+  const f = filaPorId(id); if (!f) return;
+  const cid = f.campana_id, p = personaDeFila(f);
+  const lista = /** @type {HTMLElement | null} */ ($('cvPlan')?.querySelector(`[data-plan="${id}"]`)?.closest('.pl-creador') || null);
+  sacarDelPlan([id]);
+  sfx('menos');
+  const focoDespues = lista ? `[data-accion="pl-agregar"][data-id="${CSS.escape(lista.dataset.pid || '')}"]` : '#cvPlanTit';
+  if (aLaVista(cid)) repintar(focoDespues);
+  const r = await guardando(borrarPlan([id]), 'la pieza', { id });
+  if (!r.ok) { ponerEnPlan([f]); if (aLaVista(cid)) repintar(focoDespues); return; }
+  avisar(textoAviso('quitar-pieza-plan', `${f.formato} de ${quienTxt(p)}`), { que: queQuitarPieza(p?.u, f.formato), deshacer: async () => {
+    const r2 = await guardando(crearPlan([f]), 'la pieza', { id: cid });   // crearPlan manda solo lo que el cliente escribe
+    if (!r2.ok) return false;
+    ponerEnPlan(r2.valor);
+    if (aLaVista(cid)) repintar();
+    return true;
+  } });
+};
+
+/** @param {HTMLFormElement} form */
+const agregar = async form => {
+  const c = CTX.campana(); if (!c) return;
+  const pid = form.dataset.agregar;
+  const p = CTX.creadores().find(x => x.p.id === pid)?.p; if (!p) return;
+  const datos = new FormData(form);
+  const formato = String(datos.get('formato') || '');
+  if (!FORMATOS.includes(formato)) return;
+  const orden = planDeCreador(T.plan, p, c.id).length;
+  const fila = { campana_id: c.id, persona_id: String(p.id), formato, red: String(datos.get('red') || '') || null,
+    fecha: String(datos.get('fecha') || '') || null, orden };
+  const boton = /** @type {HTMLButtonElement | null} */ (form.querySelector('button[type="submit"]'));
+  if (boton) { boton.disabled = true; boton.textContent = 'Agregando…'; }
+  const r = await guardando(crearPlan([fila]), 'la pieza', { id: c.id });
+  if (!r.ok) { sfx('nada'); if (boton) { boton.disabled = false; boton.textContent = 'Agregar la pieza'; } return; }
+  AGREGAR = null;
+  ponerEnPlan(r.valor);
+  sfx('mas');
+  const nueva = r.valor[0];
+  if (aLaVista(c.id)) repintar(`[data-plan-fecha="${nueva.id}"]`);
+  avisar(textoAviso('agregar-pieza-plan', `${formato} de ${quienTxt(p)}`), { que: queAgregarPieza(p.u, formato), deshacer: () => quitarVarias(c.id, [nueva.id]) });
+};
+
+/** Los clics y cambios de la sección. vistas/campana.js lo llama en su montarCampana(). */
+export const montarPlan = ctx => {
+  CTX = ctx;
+  acciones({
+    'pl-armar': () => { const c = CTX.campana(); if (!c) return; sfx('click'); ARMAR = c.id; repintar('#plCrear'); },
+    'pl-armar-no': () => { sfx('menos'); ARMAR = null; repintar('#plArmar'); },
+    'pl-crear': () => { void crearDesdeInvitacion(); },
+    'pl-quitar': el => { void quitar(Number(el.dataset.id)); },
+    'pl-agregar': el => {
+      const id = el.dataset.id || null;
+      sfx('click');
+      AGREGAR = AGREGAR === id ? null : id;
+      repintar(AGREGAR ? `[data-agregar="${CSS.escape(id || '')}"] select` : `[data-accion="pl-agregar"][data-id="${CSS.escape(id || '')}"]`);
+    },
+    'pl-agregar-no': () => {
+      const id = AGREGAR; AGREGAR = null; sfx('menos');
+      repintar(`[data-accion="pl-agregar"][data-id="${CSS.escape(id || '')}"]`);
+    },
+  });
+  const vista = $('vCampana');
+  vista.addEventListener('change', e => {
+    const t = e.target;
+    if (t instanceof HTMLInputElement && t.matches('input[data-plan-fecha]')) void cambiarFecha(t);
+    // en "Agregar pieza", el formato propone su red (un Reel es de Instagram)
+    else if (t instanceof HTMLSelectElement && t.name === 'formato' && t.closest('form[data-agregar]')) {
+      const red = /** @type {HTMLSelectElement | null} */ (t.form?.elements.namedItem('red'));
+      const c = CTX.campana();
+      const sugerida = red && redDeFormato(t.value, Array.isArray(c?.plataformas) && c.plataformas.length ? c.plataformas : null);
+      if (red && sugerida && [...red.options].some(o => o.value === sugerida)) red.value = sugerida;
+    }
+  });
+  vista.addEventListener('submit', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLFormElement) || !t.matches('form[data-agregar]')) return;
+    e.preventDefault();
+    void agregar(t);
+  });
+  vista.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && (AGREGAR || ARMAR) && $('cvPlan')?.contains(/** @type {Node} */ (e.target))) {
+      e.preventDefault();
+      if (AGREGAR) { const id = AGREGAR; AGREGAR = null; repintar(`[data-accion="pl-agregar"][data-id="${CSS.escape(id)}"]`); }
+      else { ARMAR = null; repintar('#plArmar'); }
+    }
+  });
+};
+
+/** Al abrir otra campaña, se cierran la vista previa y "Agregar pieza". */
+export const cerrarPlan = () => { ARMAR = null; AGREGAR = null; };

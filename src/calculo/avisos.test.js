@@ -128,7 +128,9 @@ describe('admiteDeshacer', () => {
     for (const a of ['lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta',
       'lote-quitar-de-propuesta', 'lote-sumar-a-propuesta'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(29);
+    // S87: las piezas comprometidas (armar es un solo Deshacer para todas)
+    for (const a of ['armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan']) expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(33);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

@@ -22,7 +22,8 @@ import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt, 
   ofreceCerrar } from '../calculo/alertas.js';
 import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
-import { todasCampanas } from '../estado.js';
+import { todasCampanas, T } from '../estado.js';
+import { piezasPlanDelMes } from '../calculo/plan.js';
 import { leerPasos, marcarPaso, desmarcarPaso } from '../datos/trabajo.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
@@ -138,6 +139,9 @@ const calendarioHTML = () => {
   const mes = mesVisto || mesDe(hoy);
   const dias = diasDelMes(mes);
   const filas = filasCalendario({ campanas: todasCampanas(), alertas: alertasActuales(), mes, hoy });
+  // S87: las piezas comprometidas del mes, un punto por día con su número (en rojo si alguna venció sin publicar)
+  const piezas = piezasPlanDelMes(T.plan, mes, hoy);
+  const hayPiezas = filas.some(f => piezas.has(f.id));
   const hoyDia = dias.find(d => d.iso === hoy)?.dia || 0;
   const esteMes = mesDe(hoy);
   const enHoy = mes.anio === esteMes.anio && mes.mes === esteMes.mes;
@@ -150,7 +154,8 @@ const calendarioHTML = () => {
       <button type="button" class="tbtn cal-hoy" data-accion="cal-hoy" ${enHoy ? 'disabled' : ''}>Hoy</button>
       <span class="cal-res">${filas.length ? `${filas.length} ${filas.length === 1 ? 'campaña' : 'campañas'} en el mes` : 'Ninguna campaña pasa por este mes'}${
         conAlerta ? ` · <b>${conAlerta} con alerta</b>` : ''}</span>
-      <span class="cal-ley"><i class="en_curso"></i>en curso <i class="borrador"></i>por empezar <i class="terminada"></i>terminada <i class="cerrada"></i>cerrada <i class="alerta"></i>con alerta</span>
+      <span class="cal-ley"><i class="en_curso"></i>en curso <i class="borrador"></i>por empezar <i class="terminada"></i>terminada <i class="cerrada"></i>cerrada <i class="alerta"></i>con alerta${
+        hayPiezas ? ' <i class="pz" aria-hidden="true"></i>piezas comprometidas del día' : ''}</span>
     </div>
     <div class="cal-grilla" style="--dias:${dias.length}" role="table" aria-label="Calendario de campañas de ${esc(nombreMes(mes))}">
       <div class="cal-fila cal-enc" role="row">
@@ -166,6 +171,10 @@ const calendarioHTML = () => {
           title="${esc(f.nombre)} · ${esc(ESTADO_PROPIO_LBL[f.estado])}${f.alerta ? ' · con alerta' : ''}"
           aria-label="Abrir la campaña ${esc(f.nombre)}"><span>${esc(f.nombre)}</span></button>
         ${f.marcas.map(m => `<i class="cal-marca al-${m.tipo}" style="--d:${m.dia}" title="${esc(m.texto)}"></i>`).join('')}
+        ${(piezas.get(f.id) || []).map(x => {
+          const t = `${x.n} ${x.n === 1 ? 'pieza comprometida' : 'piezas comprometidas'} el ${x.dia}${x.vencidas ? ` (${x.vencidas} ${x.vencidas === 1 ? 'vencida' : 'vencidas'})` : ''}`;
+          return `<span class="cal-pz${x.vencidas ? ' vencida' : ''}" style="--d:${x.dia}" role="img" aria-label="${esc(t)}" title="${esc(t)}">${x.n}</span>`;
+        }).join('')}
       </div>`).join('')
       : `<div class="cal-vacia" role="row"><span role="cell">Ninguna campaña pasa por ${esc(nombreMes(mes))}. Las fechas se ponen en el brief al crear la campaña.</span></div>`}
     </div>

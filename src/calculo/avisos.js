@@ -107,7 +107,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // S83: el lote de Creadores y Scouting. "Agregar a campaña…" en lote sí se deshace: quita solo las filas que acaba de
   // crear (recién creadas no tienen estado, formulario ni piezas); etiquetar vuelve atrás solo con los que cambiaron.
   'lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta', 'lote-quitar-de-propuesta',
-  'lote-sumar-a-propuesta']);
+  'lote-sumar-a-propuesta',
+  // S87: las piezas comprometidas (armarlas es una sola entrada)
+  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -130,6 +132,10 @@ const TEXTOS = {
   'desarchivar-campana': 'Campaña de vuelta',
   'cerrar-campana': 'Campaña cerrada',
   'reabrir-campana': 'Campaña reabierta',
+  'armar-plan': 'Piezas comprometidas creadas',
+  'fecha-plan': 'Fecha cambiada',
+  'agregar-pieza-plan': 'Pieza agregada',
+  'quitar-pieza-plan': 'Pieza quitada',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

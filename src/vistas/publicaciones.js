@@ -43,7 +43,8 @@ const TIPO_LBL = { post: 'Publicación', reel: 'Reel', igtv: 'IGTV', story: 'His
  * llega tarde (la respuesta del guardado, "Deshacer") va a la campaña donde se guardó, no a la que está a la vista.
  * @type {{campana: () => any, creadores: () => {p: any, h: any}[],
  *   marcarPublico: (cid: string, pid: string) => Promise<{ok: boolean, antes?: string} | null>,
- *   volverEstado: (cid: string, pid: string, estado: string) => Promise<unknown>, repintarCifras: () => void}}
+ *   volverEstado: (cid: string, pid: string, estado: string) => Promise<unknown>, repintarCifras: () => void,
+ *   piezasCambiaron?: (cid: string) => void}} `piezasCambiaron` (S87): se registraron o borraron piezas de esa campaña
  */
 let CTX;
 
@@ -297,6 +298,7 @@ const guardarPegado = async () => {
     repintarTabla();
   }
   alCambiar(c.id);
+  CTX.piezasCambiaron?.(c.id);
   // la primera pieza de un creador lo deja en "Publicó" (en esta campaña, aunque ya no esté a la vista). Los estados
   // van en paralelo y el aviso no los espera: "Deshacer" sí. Cada estado que cambia suena (ponerEstado); este
   // sonido, solo si no hay estados que cambiar.
@@ -316,6 +318,7 @@ const guardarPegado = async () => {
     const extraDe = new Map(previas.map(x => [x.id, x.extra]));
     sincronizar(c.id, asignadas.map(f => ({ ...f, campana_id: null, extra: extraDe.get(f.id) ?? f.extra })));
     if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
+    CTX.piezasCambiaron?.(c.id);
     return true;
   } : null });
   await cambiados;
@@ -411,6 +414,7 @@ const borrar = async id => {
   sfx('menos');
   const r = await guardando(borrarPiezas([id]), 'el borrado', { id });
   if (!r.ok) { est.filas.splice(pos, 0, pz); repintarTabla(); alCambiar(); return; }
+  CTX.piezasCambiaron?.(c.id);
   // hv-5: sin piezas en la campaña, un "Publicó" puede ser falso (la pieza era de otro creador). No se cambia solo
   // (el estado también se pone a mano, por una historia sin link): se dice y se ofrece volver a "Aceptó".
   const esSuya = f => creador && (f.persona_id === creador.p.id || (Array.isArray(creador.p.ids) && creador.p.ids.includes(f.persona_id)));
@@ -429,6 +433,7 @@ const borrar = async id => {
       const e2 = PZ.get(c.id); if (e2) e2.filas = [...e2.filas, ...r2.valor].sort((a, b) => a.id - b.id);
       sincronizar(c.id);
       if (CTX.campana()?.id === c.id) { repintarTabla(); alCambiar(); }
+      CTX.piezasCambiaron?.(c.id);
       // si se usó "Volver a Aceptó", la pieza vuelve con su "Publicó"
       if (volvio) await CTX.volverEstado(c.id, creador.p.id, 'publico');
       return true;

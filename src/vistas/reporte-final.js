@@ -20,7 +20,7 @@ import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { reporteHTML } from '../ui/reporte-final.js';
 import { reporteFinal, piezasDeCampanaEnMemoria, docReporte, tituloArchivo } from '../calculo/reporte-final.js';
 import { creadoresDeCampana } from '../calculo/seguimiento.js';
-import { P, todasCampanas } from '../estado.js';
+import { P, T, todasCampanas } from '../estado.js';
 import { campanaVista } from './campana.js';
 
 let COMPARTIR = false;      // el panel "Compartir reporte" abierto
@@ -30,7 +30,7 @@ const campanaDelReporte = () => { const id = campanaVista(); return todasCampana
 
 /** El reporte de la campaña a la vista, con lo que hay en memoria (lo mismo que suma la vista de la campaña). */
 export const reporteDeCampana = c => reporteFinal({ campana: c, creadores: creadoresDeCampana(P, c),
-  piezas: piezasDeCampanaEnMemoria(P, c.id) });
+  piezas: piezasDeCampanaEnMemoria(P, c.id), plan: T.plan });
 
 /** Pinta el reporte (main.js lo llama al entrar a 'repfinal' y al cambiar A ↔ B). */
 export const pintarReporteFinal = () => {

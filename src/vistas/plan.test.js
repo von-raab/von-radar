@@ -1,0 +1,173 @@
+// "Piezas comprometidas" (S87, solo en B) sin navegador: el DOM es de mentira (solo lo que tocan las acciones) y la base,
+// un datos/plan.js de mentira. Lo que importa acá: cada acción guarda con el indicador, avisa con un solo Deshacer y
+// vuelve atrás si la base no acepta. Todo sintético.
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+
+const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], plan: [], creados: [], borrados: [], editados: [],
+  fallar: false, oyentes: {}, sig: 100, html: '' }));
+const el = () => ({ get innerHTML() { return h.html; }, set innerHTML(v) { h.html = v; }, contains: () => false,
+  addEventListener: (t, f) => { h.oyentes[t] = f; }, querySelector: () => null, focus() {} });
+vi.mock('../ui/dom.js', () => ({ $: () => el() }));
+vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
+vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
+vi.mock('../ui/fechas.js', () => ({ hoyISO: () => '2027-03-10' }));
+vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
+  h.guardados.push({ que, id: o?.id });
+  return p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error }));
+} }));
+vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
+vi.mock('../estado.js', () => ({ T: { plan: h.plan } }));
+vi.mock('../datos/memoria.js', () => ({ filasActuales: () => ({ piezas: [] }) }));
+vi.mock('./publicaciones.js', () => ({ piezasDeCampana: () => [] }));
+vi.mock('../datos/plan.js', () => {
+  const fallo = () => Promise.reject(Object.assign(new Error('sin red'), { tipo: 'red' }));
+  return {
+    crearPlan: async filas => {
+      if (h.fallar) return fallo();
+      const r = filas.map(f => ({ ...f, id: h.sig++, estado: 'pendiente', pieza_id: null }));
+      h.creados.push(r);
+      return r;
+    },
+    editarPlan: async (id, cambios) => {
+      if (h.fallar) return fallo();
+      h.editados.push({ id, cambios });
+      return { ...h.plan.find(f => f.id === id), ...cambios };
+    },
+    borrarPlan: async ids => { if (h.fallar) return fallo(); h.borrados.push([...ids]); return ids.length; },
+    leerPlan: async () => [],
+  };
+});
+
+const CAMP = { id: 'c1', nombre: 'Sintética', desde: '2027-03-01', hasta: '2027-03-31', plataformas: ['INSTA'], formatos: ['Reel'] };
+const CRE = [
+  { p: { id: 'p1', u: 'ana_sint' }, h: { estado: 'acepto', piezas_por_formato: { Reel: 2, Story: 1 } } },
+  { p: { id: 'p2', u: 'beto_sint' }, h: { estado: 'invitado', piezas_por_formato: { Reel: 1 } } },
+  { p: { id: 'p3', u: 'caro_sint' }, h: { estado: 'acepto', piezas_por_formato: { Post: 1 } } },
+];
+let V;
+beforeAll(async () => {
+  vi.stubGlobal('document', { activeElement: null });
+  vi.stubGlobal('CSS', { escape: s => s });
+  vi.stubGlobal('HTMLInputElement', class {});
+  vi.stubGlobal('HTMLSelectElement', class {});
+  vi.stubGlobal('HTMLFormElement', class {});
+  vi.stubGlobal('HTMLElement', class {});
+  V = await import('./plan.js');
+  V.montarPlan({ campana: () => CAMP, creadores: () => CRE, repintarCifras: () => {} });
+});
+beforeEach(() => {
+  h.plan.length = 0; h.avisos.length = 0; h.guardados.length = 0; h.creados.length = 0; h.borrados.length = 0;
+  h.editados.length = 0; h.fallar = false; V.cerrarPlan();
+});
+const esperar = () => new Promise(r => setTimeout(r, 5));
+
+describe('Armar las piezas comprometidas', () => {
+  it('sin plan ofrece armar las piezas pedidas en la invitación', () => {
+    expect(V.planHTML()).toContain('Armar las piezas comprometidas');
+    expect(V.planHTML()).toContain('5 piezas');
+  });
+  it('la vista previa dice cuántas va a crear y "Crear 5 piezas" las crea en un solo guardado, con un solo Deshacer', async () => {
+    h.acciones['pl-armar']();
+    expect(h.html).toContain('Crear 5 piezas');
+    h.acciones['pl-crear']();
+    await esperar();
+    expect(h.creados).toHaveLength(1);
+    expect(h.creados[0]).toHaveLength(5);
+    expect(h.guardados).toEqual([{ que: 'las piezas comprometidas', id: 'c1' }]);
+    expect(h.plan).toHaveLength(5);
+    expect(h.avisos.map(a => [a.t, a.o.que])).toEqual([['Piezas comprometidas creadas: 5', 'armar 5 piezas comprometidas']]);
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.borrados).toEqual([h.creados[0].map(f => f.id)]);
+    expect(h.plan).toHaveLength(0);
+  });
+  it('si la base no acepta, no queda nada en memoria ni hay aviso', async () => {
+    h.fallar = true;
+    h.acciones['pl-armar']();
+    h.acciones['pl-crear']();
+    await esperar();
+    expect(h.plan).toHaveLength(0);
+    expect(h.avisos).toHaveLength(0);
+  });
+});
+
+describe('La fecha de una pieza', () => {
+  const inp = (id, value) => Object.assign(new HTMLInputElement(), { dataset: { planFecha: String(id) }, value,
+    matches: s => s === 'input[data-plan-fecha]' });
+  it('se guarda con su registro, avisa "Fecha cambiada" y Deshacer vuelve a la de antes', async () => {
+    h.plan.push({ id: 7, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-09', estado: 'pendiente' });
+    h.oyentes.change({ target: inp(7, '2027-03-12') });
+    await esperar();
+    expect(h.editados).toEqual([{ id: 7, cambios: { fecha: '2027-03-12' } }]);
+    expect(h.guardados).toEqual([{ que: 'la fecha', id: 7 }]);
+    expect(h.plan[0].fecha).toBe('2027-03-12');
+    expect(h.avisos[0].o.que).toBe('fecha del Reel de @ana_sint');
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.editados[1]).toEqual({ id: 7, cambios: { fecha: '2027-03-09' } });
+  });
+  it('si falla, la fecha vuelve a la de antes', async () => {
+    h.plan.push({ id: 8, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-09', estado: 'pendiente' });
+    h.fallar = true;
+    h.oyentes.change({ target: inp(8, '2027-03-20') });
+    await esperar();
+    expect(h.plan[0].fecha).toBe('2027-03-09');
+    expect(h.avisos).toHaveLength(0);
+  });
+  it('Deshacer no pisa una fecha que otra persona cambió después', async () => {
+    h.plan.push({ id: 9, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-09', estado: 'pendiente' });
+    h.oyentes.change({ target: inp(9, '2027-03-12') });
+    await esperar();
+    h.plan[0].fecha = '2027-03-15';
+    expect(await h.avisos[0].o.deshacer()).toMatchObject({ ok: false });
+  });
+});
+
+describe('Quitar y agregar una pieza', () => {
+  it('quitar la saca al tiro; Deshacer la vuelve a crear', async () => {
+    h.plan.push({ id: 11, campana_id: 'c1', persona_id: 'p2', red: 'INSTA', formato: 'Reel', fecha: '2027-03-16', orden: 0, estado: 'pendiente' });
+    h.acciones['pl-quitar']({ dataset: { id: '11' } });
+    expect(h.plan).toHaveLength(0);
+    await esperar();
+    expect(h.borrados).toEqual([[11]]);
+    expect(h.avisos[0].t).toBe('Pieza quitada: Reel de @beto_sint');
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.plan.map(f => [f.persona_id, f.formato, f.fecha])).toEqual([['p2', 'Reel', '2027-03-16']]);
+  });
+  it('si la base no la borra, vuelve', async () => {
+    h.plan.push({ id: 12, campana_id: 'c1', persona_id: 'p2', formato: 'Reel', fecha: null, estado: 'pendiente' });
+    h.fallar = true;
+    h.acciones['pl-quitar']({ dataset: { id: '12' } });
+    await esperar();
+    expect(h.plan.map(f => f.id)).toEqual([12]);
+  });
+  it('agregar crea la pieza del creador con su formato, red y fecha; Deshacer la quita', async () => {
+    h.plan.push({ id: 13, campana_id: 'c1', persona_id: 'p3', formato: 'Post', fecha: null, estado: 'pendiente' });
+    const datos = { formato: 'Story', red: 'INSTA', fecha: '2027-03-20' };
+    vi.stubGlobal('FormData', class { constructor() {} get(k) { return datos[k]; } });
+    const form = Object.assign(new HTMLFormElement(), { dataset: { agregar: 'p3' }, matches: () => true, querySelector: () => null });
+    h.oyentes.submit({ target: form, preventDefault() {} });
+    await esperar();
+    expect(h.creados[0]).toEqual([expect.objectContaining({ campana_id: 'c1', persona_id: 'p3', formato: 'Story', red: 'INSTA',
+      fecha: '2027-03-20', orden: 1 })]);
+    expect(h.avisos[0].o.que).toBe('agregar un Story a @caro_sint');
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.plan.map(f => f.id)).toEqual([13]);
+  });
+});
+
+describe('Lo que se ve', () => {
+  it('cada pieza dice su estado en palabras: vencida, para hoy, pendiente, publicada', () => {
+    h.plan.push(
+      { id: 21, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-07', estado: 'pendiente' },
+      { id: 22, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-10', estado: 'pendiente' },
+      { id: 23, campana_id: 'c1', persona_id: 'p1', formato: 'Story', fecha: '2027-03-20', estado: 'pendiente' },
+      { id: 24, campana_id: 'c1', persona_id: 'p2', formato: 'Reel', fecha: '2027-03-05', estado: 'publicada', pieza_id: 3 },
+    );
+    const html = V.planHTML();
+    expect(html).toContain('Vencida hace 3 días');
+    expect(html).toContain('Vence hoy');
+    expect(html).toContain('Pendiente');
+    expect(html).toContain('Publicada');
+    expect(html).toContain('aria-label="Fecha del Reel de @ana_sint"');
+    expect(html).toContain('4 piezas · 1 publicada · 1 vencida');
+  });
+});

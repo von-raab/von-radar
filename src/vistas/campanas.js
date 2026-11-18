@@ -718,7 +718,7 @@ let cpsFiltro = '';
 // cifrasDeCampana): sus creadores en campana_creadores con el estado que les puso el equipo. El resumen del
 // export (influencers, activos) contaba perfiles que no están en la base y no veía los estados a mano.
 const cifrasB = (c, num) => {
-  const k = cifrasDeCampana(P, c);
+  const k = cifrasDeCampana(P, c, T.plan);
   return `${num(nf(k.invitados), k.invitados === 1 ? 'invitado' : 'invitados')}
         ${num(nf(k.publicaron), 'publicaron')}
         ${num(k.piezas != null ? nf(k.piezas) : '—', 'piezas')}

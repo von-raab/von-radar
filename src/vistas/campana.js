@@ -8,8 +8,9 @@
 // tareas a mano con fecha (campana_pasos, las mismas que alerta S32). Quien no aceptó queda en la tabla como
 // historial pero no cuenta como invitado (las cifras dicen "N no aceptaron"); en una campaña armada en el Radar, cada
 // fila trae "Quitar" (para quien se agregó por error: confirmación en la tabla y Deshacer). Los creadores salen del historial de cada persona (p.hist, como lo
-// deja el adaptador); lo puro está en calculo/seguimiento.js. En A esta vista no existe: si se cambia a A
-// estando acá, vuelve a la lista de Campañas.
+// deja el adaptador); lo puro está en calculo/seguimiento.js. Desde S87, entre los creadores y las publicaciones,
+// "Piezas comprometidas" (vistas/plan.js). En A esta vista no existe: si se cambia a A estando acá, vuelve a la
+// lista de Campañas.
 import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erHtml } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -21,11 +22,11 @@ import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe,
-  noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador } from '../calculo/seguimiento.js';
+  noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador, comprometidasPorPlan } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar, cerradaAMano, queCerrar, sePuedeCerrar } from '../calculo/campanas.js';
 import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
-import { P, PID, todasCampanas, cpsCambiar } from '../estado.js';
+import { P, PID, T, todasCampanas, cpsCambiar } from '../estado.js';
 import { guardarEstadoCreador, marcarPaso, editarCampana, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
 import { pasosLeidos, repintarAlertas, estadoPasos, desmarcarTarea } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
@@ -38,6 +39,7 @@ import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreado
 import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
+import { planHTML, montarPlan, releerPlan, cerrarPlan } from './plan.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -81,8 +83,10 @@ const chips = (l, vacio) => l?.length ? l.map(x => `<span class="cv-chip">${esc(
 // S56: con las piezas registradas en "Publicaciones" sumadas (piezas, alcance y EMV), igual que cifrasDeCampana: la
 // lista de Campañas y el panel de Clientes dicen lo mismo (publicaciones.js deja las piezas en p.top_posts)
 // S61: sin las de un creador que el export ya trae medido (medidosDe); la nota de abajo lo dice
+// S87: quien tiene piezas comprometidas (T.plan) compromete esas
 const cifrasHTML = filas => {
-  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h)), piezasRegistradas(P, CV), medidosDe(filas));
+  const k = cifrasConPiezas(cifrasCampana(filas.map(f => f.h), comprometidasPorPlan(filas, T.plan, CV)),
+    piezasRegistradas(P, CV), medidosDe(filas));
   const celda = (lbl, val, extra = '', nota = '') => `<div class="cv-cifra" role="listitem"><span>${lbl}</span><b>${val}${extra}</b>${nota}</div>`;
   const raya = '<i class="cv-raya" aria-label="sin medir">—</i>';
   // 2026-11-17: quien no aceptó no es invitado; se dice aparte, bajo la cifra
@@ -255,6 +259,7 @@ export const pintarCampana = () => {
       : `<div class="cv-vacia cv-sin">Esta campaña todavía no tiene creadores invitados.
           <button type="button" class="pbtn chico" data-accion="cv-agregar">Agregar creadores</button></div>`}
     </section>
+    <section class="cv-bloque" id="cvPlan" aria-labelledby="cvPlanTit">${planHTML()}</section>
     <section class="cv-bloque" id="cvPubs" aria-labelledby="cvPubTit">${publicacionesHTML()}</section>
     <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>`;
 };
@@ -264,6 +269,7 @@ export const campanaVista = () => CV;
 
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
+  if (CV !== id) cerrarPlan();
   CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
   await irA('campana');
@@ -574,6 +580,14 @@ export const montarCampana = () => {
     // la campaña donde se guardaron las piezas, que puede no ser la que está a la vista cuando contesta la base
     marcarPublico: async (cid, pid) => { const c = campanaPorId(cid); return c ? ponerEstado(c, pid, 'publico') : null; },
     volverEstado: async (cid, pid, estado) => { const c = campanaPorId(cid); return c ? ponerEstado(c, pid, estado) : null; },
+    repintarCifras,
+    // S87: la base deja publicada (o de vuelta pendiente) la pieza comprometida de una publicación registrada o borrada
+    piezasCambiaron: cid => { void releerPlan(cid); },
+  });
+  // S87: las piezas comprometidas con fecha
+  montarPlan({
+    campana: campanaActual,
+    creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
     repintarCifras,
   });
   montarFormularioCreador();

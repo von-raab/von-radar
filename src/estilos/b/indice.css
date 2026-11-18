@@ -14,6 +14,7 @@
      admin.css      Despacho, Auditoría, Ajustes, el acceso (login), la carga, la intro y Kal.AI
      clientes.css   Clientes (S58): el panel por cliente o marca
      responsables.css  Responsables (S81): el bloque de la campaña y la propuesta, "Te asignaron" y la vista Equipo
+     plan.css       Piezas comprometidas (S87): la sección de la campaña y sus puntos en el calendario
      enlaces.css    "Copiar enlace" (S53): compartir algo por una página pública
      listas.css     La lista para el cliente en Scouting (S54)
      formulario.css El formulario para creadores en la campaña (S55)
@@ -35,3 +36,4 @@
 @import "./listas.css";
 @import "./formulario.css";
 @import "./responsables.css";
+@import "./plan.css";

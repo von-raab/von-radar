@@ -19,7 +19,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
 vi.mock('../ui/esqueleto.js', () => ({ barra: () => '', esqueleto: () => '', errorBloque: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../estado.js', () => ({
-  P: h.P, todasCampanas: () => h.campanas,
+  P: h.P, T: { plan: [] }, todasCampanas: () => h.campanas,
   cpsCambiar: c => { const x = h.campanas.find(y => y.id === c.id); if (x) Object.assign(x, c); },
 }));
 vi.mock('../datos/trabajo.js', () => ({
@@ -41,6 +41,7 @@ vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => 
 vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: async () => {} }));
 vi.mock('./creadores.js', () => ({ armarEnCampana: async () => {} }));
 vi.mock('./responsables.js', () => ({ responsablesHTML: () => '' }));
+vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPlan: async () => {}, cerrarPlan: () => {} }));
 
 let V;
 beforeAll(async () => {
