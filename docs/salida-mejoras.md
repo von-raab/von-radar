@@ -104,3 +104,62 @@ No hace falta volver atrás por la app: nada de lo que quita lo usa una pantalla
 migración nueva con ese `grant execute`, no un rollback. Para reponer lo de contactos y despachos (solo si una pantalla
 nueva lo necesitara), una migración con las políticas de la base (`20261014135548_esquema_base_y_rls.sql`, sección
 "Tablas de trabajo con CRUD completo para miembros").
+
+## Respaldo con rol propio
+
+**Migración:** ninguna. Es un cambio a mano en la base y en un secreto de GitHub: crear el rol `respaldo` (solo lee,
+con `bypassrls`) y poner su URI en `SUPABASE_DB_URL`. No va en una migración porque la clave no puede ir al repo. El paso
+a paso, con su vuelta atrás y la checklist, está en `docs/operacion.md`, "Un rol propio para el respaldo". El workflow
+`respaldo-semanal.yml` no cambia. El pgTAP `20_rol_respaldo` (sí entra con `mejoras`) prueba ese mismo rol en la CI.
+
+**Cuándo:** después de la v4 y fuera de la ventana entre `db push` y merge de cualquier despliegue (el respaldo de antes
+de migrar tiene que salir con un secreto que ya se sabe que anda). Conviene con Actions andando, para hacer la última
+verificación (un **Run workflow** del respaldo) el mismo día.
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos, ninguna fila de personas.
+
+```sql
+select
+  (select row(rolsuper, rolcreaterole, rolbypassrls)::text from pg_roles where rolname = current_user) as yo,
+  (select string_agg(r.rolname || ' admin=' || m.admin_option, ', ') from pg_auth_members m
+     join pg_roles r on r.oid = m.member where m.roleid = 'pg_read_all_data'::regrole) as miembros_pg_read_all_data,
+  (select count(*) from pg_roles where rolname = 'respaldo') as existe_respaldo,
+  current_setting('password_encryption') as cifrado_claves,
+  (select string_agg(n.nspname, ', ') from pg_namespace n, aclexplode(n.nspacl) a
+    where a.grantee = 0 and a.privilege_type = 'CREATE') as esquemas_donde_todos_crean,
+  (select string_agg(n.nspname || '.' || c.relname || ' ' || a.privilege_type, ', ')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace, aclexplode(c.relacl) a
+    where a.grantee = 0 and a.privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
+      and n.nspname not in ('pg_catalog', 'information_schema')) as tablas_donde_todos_escriben;
+```
+
+Lo que se vio el **2026-11-18**:
+
+- `yo` = `(f,t,t)`: el SQL Editor corre como `postgres`, que no es superusuario pero tiene `createrole` y `bypassrls`
+  (sin `bypassrls` no podría crear un rol con `bypassrls`) y es miembro de `pg_read_all_data` con `admin=true` (sin eso
+  no podría darlo). Si cambia, **detente**: el paso 1 fallaría.
+- `existe_respaldo` = 0 (si sale 1, alguien ya lo creó: revisa sus atributos con la primera consulta de la
+  verificación antes de seguir). `cifrado_claves` = `scram-sha-256`, lo que pide Supavisor.
+- Nadie crea en ningún esquema por ser PUBLIC; la única tabla que todos pueden tocar es `cron.job_run_details DELETE`
+  (de Supabase, dueño `supabase_admin`: no se cambia como `postgres`). Por eso el rol puede borrar el historial de
+  `pg_cron`; está dicho en `docs/operacion.md`. Si aparece otra, anótala ahí antes de seguir.
+- Ninguna función `security definer` que pueda llamar cualquiera en `public`, `private`, `auth`, `cron`, `storage` ni
+  `extensions`: el rol no hereda nada que escriba por esa vía.
+- Postgres 17.11; 47 tablas en `public`, `private` y `auth`, 36 con RLS (las que obligan a `bypassrls`).
+
+### Riesgo en la ventana
+
+**Ninguno para la app**: el Radar no usa `SUPABASE_DB_URL` ni el rol. Lo único que cambia de dueño es el respaldo
+semanal. Si el secreto queda mal (usuario o clave), el respaldo termina en **rojo** con un error de conexión y no se
+hace: por eso la checklist prueba la URI desde la terminal (`respaldo.sh contar`) antes de cargarla en GitHub, y la
+vuelta atrás es volver a poner la URI de `postgres`. Si Supavisor no reconociera `respaldo.<ref>` (no está probado
+contra producción: Supavisor busca la clave con `pgbouncer.get_auth`, que existe), el error sale en ese mismo paso.
+
+### Verificación
+
+La checklist de `docs/operacion.md`, "Un rol propio para el respaldo": el rol con `false, false, false, true, true` y
+solo `pg_read_all_data`; los mismos conteos con `respaldo` y con `postgres`; `delete … where false` y `create table x
+()` con permiso denegado; **Respaldo semanal** en verde con `auth.users: 1` y las mismas entradas que la última
+corrida con `postgres`.

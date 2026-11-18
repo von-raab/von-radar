@@ -827,6 +827,12 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   `errores_cliente` de 24 h con la RPC `errores_recientes()` (solo un número, para miembros) y avisa con más de 20;
   `pg_cron` borra los de más de 90 días. `scripts/workflows.test.js` fija todo eso; antes de tocar un workflow,
   `actionlint`. Todas las actions van por SHA.
+- **Respaldo con rol propio (mejoras):** `SUPABASE_DB_URL` debe usar el rol `respaldo` (`create role respaldo with
+  login bypassrls; grant pg_read_all_data to respaldo;`, usuario `respaldo.<ref>` en el Session pooler), no `postgres`.
+  Lo crea el usuario a mano (no hay migración: la clave no va al repo; se pone con `\password respaldo`). Solo lee, pero
+  lee todo (datos personales y sesiones): no baja la exposición de lectura. Restaurar sigue con `postgres`. El pgTAP
+  `20_rol_respaldo` prueba ese mismo rol (sin `bypassrls`, pg_dump falla con 42501) y `workflows.test.js` que
+  `docs/operacion.md` ("Un rol propio para el respaldo") y el anexo B del runbook digan lo mismo.
 - **Detector de claves (S78):** el job `chequeos` de `ci.yml` (antes `secretos`), después de `chequeo-datos.js`, corre gitleaks (binario oficial fijado por versión y
   SHA-256, no `gitleaks-action`) con `.gitleaks.toml`: reglas por defecto + seis propias: `sb_secret_`,
   `sb_publishable_` (20+ caracteres), el token `sbp_` de la cuenta, URLs de Postgres con contraseña, los secretos
