@@ -89,6 +89,12 @@ const comandoContar = async modo => {
       `importaciones: ${corridas.length} corridas registradas, todas json, ok, con ${filasFixture} filas y ${ESPERADO.cuentas} cuentas`);
     const personas = await leer('personas', ['id', 'origen']);
     ok(personas.every(p => p.origen === 'import'), 'todas las personas cargadas son de origen import');
+    // Mejoras 2026-11-18: las piezas nuevas llevan su campaña cuando no hay duda. En el fixture, todas son de agosto
+    // y sus creadores están solo en la campaña sintética (01 al 31 de agosto).
+    const piezas = await leer('piezas', ['id', 'campana_id']);
+    ok(piezas.length === ESPERADO.piezas && piezas.every(p => p.campana_id === 'camp-sintetica-uno'),
+      `las ${ESPERADO.piezas} piezas quedaron en la campaña sintética (el único período que incluye su fecha)`,
+      `${piezas.filter(p => p.campana_id === 'camp-sintetica-uno').length} de ${piezas.length}`);
   } else {
     console.error('Uso: contar vacio | contar esperado'); process.exit(2);
   }

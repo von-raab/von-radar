@@ -556,3 +556,80 @@ describe('una fusión que cambia de orden entre dos exports', () => {
     expect(r.plan.personas.crea).toBe(ESPERADO.personas);
   });
 });
+
+describe('la campaña de las piezas nuevas (mejoras 2026-11-18)', () => {
+  // En el fixture, las 32 piezas son de agosto de 2026 y sus creadores están en la campaña sintética (01 al 31 de
+  // agosto) y en ninguna otra: no hay duda.
+  const CAMPANA = 'camp-sintetica-uno';
+
+  test('la primera carga asigna la campaña a cada pieza nueva sin ambigüedad y lo cuenta', async () => {
+    const base = crearBaseMemoria();
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 32, piezas_sin_campana: 0 });
+    expect(base.tablas.piezas.every(p => p.campana_id === CAMPANA)).toBe(true);
+  });
+
+  test('--dry-run cuenta lo mismo y no escribe', async () => {
+    const base = crearBaseMemoria();
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 32, piezas_sin_campana: 0 });
+    expect(escrituras(base)).toBe(0);
+  });
+
+  test('una pieza fuera del período, o de un creador en dos campañas del mismo mes, queda sin asignar y se cuenta', async () => {
+    const datos = crearFixture();
+    const conPiezas = datos.personas.filter(p => p.top_posts?.length);
+    conPiezas[0].top_posts[0].fecha = '2026-07-15';
+    const otra = { id: 'camp-sintetica-dos', nombre: 'Campaña Sintética Dos', tipo: 'campana', cliente: 'Ficticio C',
+      desde: '2026-08-01', hasta: '2026-08-31' };
+    datos.meta.campanas.push(otra);
+    conPiezas[1].hist.push({ c: otra.nombre, cli: otra.cliente, tipo: 'campana', act: 1, pub: 1, imp: 1, emv: 1 });
+    const base = crearBaseMemoria();
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 30, piezas_sin_campana: 2 });
+    expect(base.tablas.piezas.filter(p => p.campana_id === null)).toHaveLength(2);
+  });
+
+  test('cuenta también las campañas de la base: un creador que el equipo puso en otra campaña del mismo mes queda sin asignar', async () => {
+    const datos = crearFixture();
+    const quien = datos.personas.find(p => p.top_posts?.length).id;
+    const base = crearBaseMemoria();
+    base.tablas.campanas.push({ id: 'camp-del-equipo', nombre: 'Campaña del equipo', tipo: 'campana', origen: 'radar',
+      desde: '2026-07-15', hasta: '2026-08-15', extra: {}, version: 1 });
+    base.tablas.campana_creadores.push({ campana_id: 'camp-del-equipo', persona_id: quien, piezas: 1, extra: {} });
+    const r = await importar({ datos, base });
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 31, piezas_sin_campana: 1 });
+    expect(base.tablas.piezas.find(p => p.persona_id === quien).campana_id).toBeNull();
+  });
+
+  test('no toca las piezas que ya están en la base: ni las sin campaña ni las que asignó el equipo', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    for (const p of base.tablas.piezas) p.campana_id = null;
+    base.tablas.piezas[0].campana_id = 'camp-del-equipo';
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.huboCambios).toBe(false);
+    expect(r.avisos).toMatchObject({ piezas_asignadas: 0, piezas_sin_campana: 0 });
+    expect(base.tablas.piezas[0].campana_id).toBe('camp-del-equipo');
+    expect(base.tablas.piezas.slice(1).every(p => p.campana_id === null)).toBe(true);
+  });
+
+  test('una carga que crea piezas y actualiza otras no deja en null la campaña de las que actualiza', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const vieja = base.tablas.piezas[0];
+    vieja.campana_id = 'camp-del-equipo';
+    const datos = crearFixture();
+    const persona = datos.personas.find(p => p.id === vieja.persona_id);
+    persona.top_posts.find(t => t.link === vieja.link).impresiones += 1;          // se actualiza
+    persona.top_posts.push({ ...persona.top_posts[0], link: 'https://example.com/post/nueva' });   // se crea
+    const r = await importar({ datos, base });
+    expect(r.ok).toBe(true);
+    expect(r.plan.piezas).toMatchObject({ crea: 1, actualiza: 1 });
+    expect(base.tablas.piezas.find(p => p.link === vieja.link).campana_id).toBe('camp-del-equipo');
+    expect(base.tablas.piezas.find(p => p.link === 'https://example.com/post/nueva').campana_id).toBe(CAMPANA);
+  });
+});
