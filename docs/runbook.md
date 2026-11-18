@@ -130,7 +130,11 @@ no de los datos: creadores y campañas los lee cualquier miembro, y lo que sí e
 errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`. Una
 excepción desde el 2026-11-18: los **despachos** (nombre, RUT y comuna de quien recibe) el navegador de alguien del
 equipo ya no los baja, porque solo los usa Seguimiento de despacho; si un admin pasa a alguien a `equipo`, al recargar
-deja de bajarlos (y al revés). La base sigue dejando leer la tabla a cualquier miembro.
+deja de bajarlos (y al revés). La base sigue dejando leer la tabla a cualquier miembro. Y, desde las mejoras después
+de la v4, los **contactos** (celular, mail, RUT, dirección) nadie los baja de todos al entrar: llegan solo las tarifas,
+y la plantilla de un creador pide los suyos al abrirse. Si alguien dice "la plantilla dice que no se pudieron cargar
+los datos de contacto", es la conexión o la base: **Reintentar** en la misma plantilla; si sigue, revisar que la base
+responda (la carga de los demás datos también fallaría).
 
 **Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal una vez
 desplegado), un admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión
