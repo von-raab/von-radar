@@ -221,6 +221,56 @@ export const filasDespachos = (filas, personas) => {
   });
 };
 
+/* ---------- el id de una persona fundida, estable entre exports ---------- */
+/**
+ * fundirPersonas toma como base la plantilla con más seguidores y su id pasa a ser personas.id. Si en el export
+ * siguiente otra plantilla de la misma persona la supera, el id cambiaría: sus cuentas ya están en la base con el
+ * id anterior, la carga contaría choques y se detendría (o, sin esa barrera, dejaría una persona huérfana).
+ *
+ * Por eso el id se resuelve una vez por persona, ANTES de repartir filas, contra lo que ya está en la base. De los
+ * `p.ids` de cada persona se miran los que ya son personas con origen 'import' (una persona manual nunca se adopta:
+ * esa barrera es de tablas.js):
+ *   · ninguno       → queda el id de la base de la fusión (una persona nueva, o la de siempre);
+ *   · exactamente 1 → ese es el id de la persona;
+ *   · más de uno    → el que ya es dueño de las cuentas de la persona. Si las cuentas están repartidas entre
+ *                     varios, no se elige ninguno: se deja el id de la fusión (las cuentas siguen contando como
+ *                     choque) y se suma a `repartidas`, para avisar. Nunca se elige uno en silencio.
+ * Función pura: devuelve copias de las personas que cambian de id y no toca las que recibe.
+ * @param {any[]} personas ya fundidas (agruparPersonas)
+ * @param {{personas?: any[], cuentas?: any[]}} existentes filas de la base (personas con id y origen; cuentas con
+ *   persona_id, red, usuario_norm y extra)
+ * @returns {{personas: any[], adoptadas: number, repartidas: number}}
+ */
+export const idsEstables = (personas, existentes = {}) => {
+  const importadas = new Set((existentes.personas || []).filter(e => e.origen === 'import').map(e => String(e.id)));
+  // El dueño de cada cuenta de la base, por su clave (red + usuario) y por los handles anteriores (alias.js).
+  const duenoDe = new Map();
+  for (const c of existentes.cuentas || []) {
+    duenoDe.set(`${c.red}\u001f${c.usuario_norm}`, String(c.persona_id));
+    for (const a of Array.isArray(c.extra?.alias) ? c.extra.alias : []) {
+      const k = `${c.red}\u001f${a}`;
+      if (!duenoDe.has(k)) duenoDe.set(k, String(c.persona_id));
+    }
+  }
+  let adoptadas = 0, repartidas = 0;
+  const salida = personas.map(p => {
+    const actual = String(p.id);
+    const candidatos = [...new Set((p.ids || [p.id]).map(String))].filter(id => importadas.has(id));
+    let elegido = actual;
+    if (candidatos.length === 1) elegido = candidatos[0];
+    else if (candidatos.length > 1) {
+      const duenos = new Set((p.cuentas || []).map(c => duenoDe.get(`${c.red}\u001f${normU0(c.u)}`))
+        .filter(d => d !== undefined && candidatos.includes(d)));
+      if (duenos.size === 1) elegido = [...duenos][0];
+      else if (duenos.size > 1) repartidas += 1;
+    }
+    if (elegido === actual) return p;
+    adoptadas += 1;
+    return { ...p, id: elegido };
+  });
+  return { personas: salida, adoptadas, repartidas };
+};
+
 /* ---------- todo junto ---------- */
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
@@ -229,13 +279,16 @@ export const filasDespachos = (filas, personas) => {
 /**
  * El JSON actual → filas por tabla.
  * @param {{meta?: any, personas: any[]}} datos
- * @returns {{tablas: Tablas, avisos: {piezas_sin_link: number, piezas_repetidas: number}, plantillas: number}}
+ * @param {{existentes?: {personas?: any[], cuentas?: any[]}}} [opciones] lo que ya está en la base: con eso, el id de
+ *   cada persona fundida se mantiene entre exports (idsEstables). Sin eso, el id es el de la base de la fusión.
+ * @returns {{tablas: Tablas, avisos: {piezas_sin_link: number, piezas_repetidas: number}, plantillas: number,
+ *   fusion: {adoptadas: number, repartidas: number}}}
  * @throws {ErrorImportador} si los datos no se pueden cargar sin perder información (con conteos, nunca con datos)
  */
-export const mapear = datos => {
+export const mapear = (datos, { existentes } = {}) => {
   const meta = datos.meta || {};
   const plantillas = datos.personas || [];
-  const personas = agruparPersonas(plantillas);
+  const { personas, adoptadas, repartidas } = idsEstables(agruparPersonas(plantillas), existentes);
   const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
   const faltas = { sinCampana: 0 };
 
@@ -268,5 +321,5 @@ export const mapear = datos => {
   if (faltas.sinCampana) problemas.push(`${faltas.sinCampana} filas de hist apuntan a una campaña que no está en meta.campanas`);
   if (problemas.length) throw new ErrorImportador(`El JSON no se puede cargar sin perder datos: ${problemas.join('; ')}.`);
 
-  return { tablas, avisos, plantillas: plantillas.length };
+  return { tablas, avisos, plantillas: plantillas.length, fusion: { adoptadas, repartidas } };
 };

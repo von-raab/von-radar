@@ -96,6 +96,17 @@ describe('la carga', () => {
     expect(r.texto).toMatch(/No se escribió nada: 1 filas del JSON chocan con trabajo del equipo/);
     expect(base.escrituras.filas).toBe(0);
   });
+
+  test('un choque dice en qué tablas está, solo con conteos', async () => {
+    const base = crearBaseMemoria();
+    base.tablas.personas.push({ id: 'sint-sc-0000', usuario: 'x', usuario_norm: 'x', origen: 'manual', extra: {} });
+    base.tablas.cuentas.push({ id: 1, persona_id: 'man:otra', red: 'INSTA', usuario: 'medida_0000', usuario_norm: 'medida_0000',
+      link: null, seg: 1, er: null, tramo: 'Nano', audiencia: {}, audiencia_manual: {}, extra: {} });
+    const r = await correr(['--archivo', fixture], { base });
+    expect(r.codigo).toBe(1);
+    expect(r.texto).toMatch(/2 filas del JSON chocan con trabajo del equipo \(personas 1, cuentas 1\)/);
+    expect(r.texto).not.toMatch(/sint-|medida_/);
+  });
 });
 
 describe('lo que imprime', () => {
@@ -123,6 +134,14 @@ describe('lo que imprime', () => {
     expect(texto).toMatch(/Plan \(dry-run/);
     expect(texto).toMatch(/personas\s+6\.504\s+6\.504\s+0\s+0/);
     expect(texto).toMatch(/Aviso: 2 piezas sin link no se cargan/);
+  });
+
+  test('resumir: avisa de las personas fundidas con las cuentas repartidas, solo con el conteo', () => {
+    const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const texto = resumir({ plan: Object.fromEntries(nombres.map(n => [n, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0, fusiones_repartidas: 3 }, verificacion: null }, { dryRun: true });
+    expect(texto).toMatch(/Aviso: 3 personas fundidas tienen sus cuentas repartidas entre varias personas ya importadas/);
   });
 });
 

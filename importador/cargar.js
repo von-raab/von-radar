@@ -1,7 +1,9 @@
 // La carga: lee la base, arma el plan, escribe y verifica. Todo lo que sabe de la base es la interfaz de
 // base.js (leer, upsert, insertar, actualizarPorId), así que los tests la corren contra una base en memoria.
 //
-//   1. Mapea el JSON a filas (mapeo.js) y lee de la base lo que ya hay.
+//   1. Lee de la base lo que ya hay y mapea el JSON a filas (mapeo.js). El id de cada persona fundida se resuelve
+//      ahí, contra las personas importadas que ya están (idsEstables): si cambió cuál de sus plantillas tiene más
+//      seguidores, la persona y todas sus filas siguen con el id de antes.
 //   2. Planea por tabla: crear, actualizar o dejar igual (plan.js). Si una fila choca con algo del equipo
 //      (una persona o campaña manual con el mismo id, una cuenta que ya es de otra persona), se detiene
 //      antes de escribir nada.
@@ -53,7 +55,7 @@ const escribir = async (base, nombre, plan) => {
  * @typedef {{
  *   plan: Record<string, FilaPlan>,
  *   verificacion: Record<string, FilaVerificacion> | null,
- *   avisos: {piezas_sin_link: number, piezas_repetidas: number},
+ *   avisos: {piezas_sin_link: number, piezas_repetidas: number, fusiones_repartidas: number},
  *   escrito: boolean, huboCambios: boolean, choques: number, ok: boolean, plantillas: number,
  *   registrada: boolean,
  * }} Resultado
@@ -66,9 +68,9 @@ const escribir = async (base, nombre, plan) => {
  */
 export const importar = async ({ datos, base, dryRun = false, log = () => {}, fuente = 'json' }) => {
   const inicio = new Date();
-  const { tablas, avisos, plantillas } = mapear(datos);
-
   const existentes = await leerTodo(base);
+  const { tablas, avisos: avisosMapeo, plantillas, fusion } = mapear(datos, { existentes });
+  const avisos = { ...avisosMapeo, fusiones_repartidas: fusion.repartidas };
   const planes = planearTodo(tablas, existentes);
 
   /** @type {Record<string, FilaPlan>} */

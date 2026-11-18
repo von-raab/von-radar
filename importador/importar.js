@@ -53,6 +53,8 @@ export const resumir = (resultado, { dryRun = false } = {}) => {
   const { piezas_sin_link: sinLink, piezas_repetidas: repetidas } = resultado.avisos;
   if (sinLink) lineas.push(`Aviso: ${sinLink} piezas sin link no se cargan (la clave de piezas es persona + link).`);
   if (repetidas) lineas.push(`Aviso: ${repetidas} piezas repetidas (misma persona y mismo link) se cargan una sola vez.`);
+  const repartidas = resultado.avisos.fusiones_repartidas;
+  if (repartidas) lineas.push(`Aviso: ${repartidas} personas fundidas tienen sus cuentas repartidas entre varias personas ya importadas. No se elige una sola: esas cuentas cuentan como choque y hay que revisarlas a mano.`);
   if (resultado.verificacion) {
     lineas.push('', 'Verificación contra la base (cada fila del JSON, ya en la base y igual)');
     lineas.push(tabla(['tabla', 'JSON', 'en base', 'total en la tabla', ''],
@@ -173,7 +175,8 @@ export const main = async (argv, {
     salida.log('');
 
     if (resultado.choques) {
-      salida.error(`No se escribió nada: ${resultado.choques} filas del JSON chocan con trabajo del equipo (una persona o campaña manual con el mismo id, o una cuenta que ya es de otra persona). Revísalas a mano.`);
+      const donde = TABLAS_EN_ORDEN.filter(n => resultado.plan[n].choques).map(n => `${n} ${miles(resultado.plan[n].choques)}`);
+      salida.error(`No se escribió nada: ${resultado.choques} filas del JSON chocan con trabajo del equipo (${donde.join(', ')}): una persona o campaña manual con el mismo id, o una cuenta que ya es de otra persona. Revísalas a mano.`);
       return 1;
     }
     if (!resultado.ok) {
