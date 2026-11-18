@@ -486,9 +486,34 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 - **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
   significa "sin medir". Quien no aceptó no cuenta en Invitados ni en las piezas comprometidas: bajo Invitados dice
   aparte cuántos no aceptaron (por ejemplo, "2 no aceptaron").
-- **Creadores:** cada invitado con su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**), piezas,
-  redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la fila; sale "Estado
-  cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
+- **Creadores:** cada invitado con su casilla, su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**),
+  su **Responsable**, piezas, redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la
+  fila; sale "Estado cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
+  Sobre la tabla: **Elegir todos** y **Solo los míos**.
+
+**El responsable de cada creador:** quién de la agencia le escribe y lo sigue en esta campaña (además de los
+responsables de la campaña). La columna **Responsable** muestra sus iniciales (pasa el mouse para ver el nombre; un
+círculo con "—" es sin responsable). Tócala para elegir a alguien del equipo o **Sin responsable**; sale "@usuario: a
+cargo de …" con **Deshacer**. **Solo los míos** deja en la tabla a los creadores que tienes a cargo (las cifras siguen
+siendo las de toda la campaña). Si otra persona te deja a cargo de creadores, te llega "Te asignaron N creadores en
+«…»".
+
+**Cambiar muchos a la vez:** marca la casilla de cada creador (con **Shift** + clic marcas todos los que están entre
+dos; con el foco en la tabla, **X** marca la fila, **Ctrl/⌘ A** todos y **Esc** quita la selección) o **Elegir todos**.
+Abajo aparece la barra de los elegidos:
+
+- **Cambiar estado a…** → **Invitado**, **Aceptó**, **Publicó** o **No aceptó**: un clic y cambian todos ("5 pasaron a
+  «Aceptó»"). Una persona fundida cambia en todas sus plantillas.
+- **Asignar a…** → alguien del equipo o **Sin responsable** → **Asignar los N**.
+- **Quitar de la campaña** (solo en las armadas en el Radar): salen los que se pueden quitar. Los que tienen
+  publicaciones no salen: el aviso dice cuántos ("2 tienen publicaciones: cámbialos a «No aceptó»"), quedan elegidos y
+  el botón **Cambiar a «No aceptó»** del aviso lo hace.
+- **Copiar cuentas:** copia las cuentas que se siguen de los elegidos, para pegarlas en Lefty.
+- **Quitar selección.** En el celular, la primera acción queda a la vista y el resto va en **Más acciones**.
+
+Cada acción en lote se deshace de una vez (**Deshacer** del aviso, **⌘Z** / **Ctrl+Z** o el botón de la barra). Si
+alguien cambió a uno de ellos después, Deshacer no lo pisa: vuelve a los demás y lo dice ("1 lo cambió otra persona
+después: queda como lo dejó").
 
 **Si un creador dijo que no:** cambia su estado a **No aceptó**. Queda en la tabla, en gris, como historial (sigue en
 su ficha y en la campaña), pero sale de Invitados, de las piezas comprometidas, de las cuentas para Lefty, del brief y
@@ -552,7 +577,8 @@ contarlas dos veces); una nota bajo las cifras lo dice.
 qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden editar las campañas **armadas en el
 Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar (la vista lo dice:
 "Viene del export de Lefty: se actualiza al importar."). **Agregar creadores**
-abre la búsqueda para sumar invitados a la campaña.
+abre la búsqueda para sumar invitados a la campaña; ahí **Ocultar los que ya están en esta campaña** viene marcado
+(desmárcalo para verlos a todos).
 
 **Cerrar una campaña:** cuando una campaña armada en el Radar terminó (o se cortó antes), aprieta **Cerrar campaña**
 en su vista, o en la alerta "… terminó hace N días y sigue sin cerrar" del Home (despliega las alertas). Sale
@@ -714,7 +740,8 @@ qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
 **Qué se deshace:** sacar a alguien (o a varios) de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
 propuesta…**, por su @ o desde las sugerencias de Scouting), las acciones de la barra de los elegidos (**Agregar a
 campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa que deshacer), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
-una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
+una campaña, en la vista de una campaña **Cambiar estado a…**, **Asignar a…** y **Quitar de la campaña** en lote (si otra
+persona cambió a alguno después, ese se queda como lo dejó y el aviso lo dice) y el responsable de un creador, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
 usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, armar, agregar, quitar o cambiar la fecha de

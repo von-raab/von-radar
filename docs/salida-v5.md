@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -389,3 +389,98 @@ timestamptz, integer, boolean);`, pegar el bloque `create or replace function pu
 where version = '20261118195748';`. La app de la v5 la necesita: si la v5 ya está mergeada, vuelve atrás también la app
 (`antes-de-v5`); sin ella, la pantalla del Historial no nombra la campaña ni el creador de cada cambio (dice solo "pasó de
 Invitado a Aceptó"), pero no se cae.
+
+## Lote en la campaña y responsable por creador (S84)
+
+**Migración:** `supabase/migrations/20261118200730_lote_en_campana.sql`. Agrega una columna, dos índices, un trigger y dos
+funciones. No cambia políticas ni filas.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `campana_creadores.responsable` | no existe | `uuid` que acepta null, `references auth.users on delete set null`: quién del equipo sigue a ese creador en esa campaña. Sin valor por defecto: agregarla no reescribe la tabla |
+| Índices | los 3 de siempre | `campana_creadores_campana_responsable_idx (campana_id, responsable)` y `campana_creadores_responsable_idx (responsable) where responsable is not null` (la FK) |
+| Trigger `campana_creadores_validar_responsable` | no existe | before insert or update of `responsable`: null o alguien de `miembros` (`private.es_del_equipo`, de la v4); si no, `VR004` "esa persona no es del equipo" |
+| `grant update (responsable)` a `authenticated` | (la tabla ya da UPDATE entero) | escrito para la columna; la RLS de S81 decide en qué filas |
+| RPC `guardar_estado_creadores(text, jsonb, text) returns jsonb` | no existe | el estado de hasta 500 creadores (grupos de ids de una persona fundida) en un paso, atómica (`VR011` si uno no está, `VR010` si son más de 500), devuelve `[{ids, antes}]`. Security invoker, `search_path` vacío, EXECUTE solo `authenticated` |
+| RPC `asignar_creadores(text, text[], uuid, boolean, uuid)` | no existe | el responsable de hasta 2.000 filas; devuelve `(persona_id, antes)` de las que cambiaron; con `p_revisar`, solo las que siguen con `p_era` (Deshacer). Security invoker, `search_path` vacío, EXECUTE solo `authenticated` |
+
+El historial de S85 ya anota el cambio de `responsable` (su trigger lo lee con `to_jsonb`, sin depender de esta columna).
+La app sube `ESQUEMA_COPIA` a 5: la copia local de antes se descarta y se arma de nuevo con la carga.
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+ (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'campana_creadores'
+   and column_name = 'responsable') as columna_choque,                                                     -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
+   and p.proname in ('guardar_estado_creadores', 'asignar_creadores')) as rpc_choque,                     -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private'
+   and p.proname = 'es_del_equipo') as es_del_equipo,                                                      -- 1 (llega con la v4)
+ (select count(*) from pg_indexes where schemaname = 'public' and indexname in
+   ('campana_creadores_campana_responsable_idx', 'campana_creadores_responsable_idx')) as indices_choque,  -- 0
+ (select count(*) from pg_trigger where tgname = 'campana_creadores_validar_responsable') as trigger_choque, -- 0
+ (select count(*) from public.campana_creadores) as filas,
+ (select pg_size_pretty(pg_total_relation_size('public.campana_creadores'))) as tamano;
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4 y de `mejoras`): `columna_choque` 0, `rpc_choque`
+0, `es_del_equipo` 0 (la trae la v4, `20261116124433_responsables`: el trigger y `asignar_creadores` la llaman, así que
+esta migración va después de la v4, como toda la v5), `indices_choque` 0, `trigger_choque` 0; `campana_creadores` con 32 filas y 64 kB, triggers
+`campana_creadores_firma` y `campana_creadores_updated_at`, `authenticated` con DELETE, INSERT, SELECT y UPDATE sobre la
+tabla, la tabla en `supabase_realtime` y `guardar_estado_creador` presente. 5 miembros con cuenta.
+
+### Riesgo en la ventana
+
+**Bajo.** `alter table … add column` sin valor por defecto toma un bloqueo exclusivo de `campana_creadores` por
+milisegundos (cambia el catálogo, no reescribe las 32 filas); los dos índices sobre 32 filas son instantáneos. La app de
+`mejoras` pide sus columnas por nombre (no ve la nueva) y al deshacer "Quitar" no manda `responsable`: sigue igual. Lo
+único que cambia para ella es que el trigger corre en cada INSERT (siempre con null: pasa sin consultar nada).
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261118200730_lote_en_campana.sql (junto con las demás de la v5, en orden)
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select (select data_type || ' ' || is_nullable from information_schema.columns where table_schema = 'public'
+         and table_name = 'campana_creadores' and column_name = 'responsable') columna,                          -- uuid YES
+       (select confdeltype from pg_constraint where conrelid = 'public.campana_creadores'::regclass
+         and contype = 'f' and confrelid = 'auth.users'::regclass
+         and conkey = array[(select attnum from pg_attribute where attrelid = 'public.campana_creadores'::regclass
+                             and attname = 'responsable')]) borrar,                                               -- n
+       has_function_privilege('authenticated', 'public.guardar_estado_creadores(text, jsonb, text)', 'EXECUTE') estado_auth,   -- true
+       has_function_privilege('anon', 'public.guardar_estado_creadores(text, jsonb, text)', 'EXECUTE') estado_anon,            -- false
+       has_function_privilege('authenticated', 'public.asignar_creadores(text, text[], uuid, boolean, uuid)', 'EXECUTE') asig_auth, -- true
+       has_function_privilege('anon', 'public.asignar_creadores(text, text[], uuid, boolean, uuid)', 'EXECUTE') asig_anon,         -- false
+       (select count(*) from public.campana_creadores where responsable is not null) asignados;                  -- 0
+```
+
+Prueba de humo (paso 8), con una cuenta `equipo` en una campaña de prueba armada en el Radar: **Elegir todos** →
+**Cambiar estado a…** → **Aceptó** ("N pasaron a «Aceptó»"); **⌘Z** → "Deshecho: …" y vuelven a Invitado. **Asignar a…**
+→ uno mismo; la columna Responsable muestra las iniciales y **Solo los míos** deja solo a esos. **Deshacer** los deja sin
+responsable. En el SQL Editor (conteo): `select count(*) from public.campana_creadores where responsable is not null;` → 0.
+
+### Vuelta atrás
+
+La app de `mejoras` no usa nada de esto. Para sacarlo (borra los responsables asignados):
+
+```sql
+drop function public.asignar_creadores(text, text[], uuid, boolean, uuid);
+drop function public.guardar_estado_creadores(text, jsonb, text);
+drop trigger campana_creadores_validar_responsable on public.campana_creadores;
+drop function private.validar_responsable_creador();
+drop index public.campana_creadores_responsable_idx;
+drop index public.campana_creadores_campana_responsable_idx;
+alter table public.campana_creadores drop column responsable;
+delete from supabase_migrations.schema_migrations where version = '20261118200730';
+```
+
+Con la app de la v5 ya mergeada, sin la columna la carga falla (pide `responsable` en `campana_creadores`): volver atrás
+la base exige volver atrás también la app (la etiqueta `antes-de-v5`).

@@ -112,6 +112,8 @@ Node 24 (`.nvmrc`) y `npm ci`.
   para cambiar de vista usan `irA` de `ui/navegacion.js`.
 - **Selección múltiple (S83):** una lista de B con casillas usa `montarSeleccion` (`ui/seleccion.js`: Shift + clic, X,
   Ctrl/⌘ A, Esc) y la barra `montarBarraLote` (`vistas/lote.js`); una acción en lote es una sola entrada de Deshacer.
+  En la vista de una campaña, `vistas/campana-lote.js` (S84): estado, responsable y quitar en lote, la columna
+  Responsable (`campana_creadores.responsable`) y "Solo los míos".
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
   al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en

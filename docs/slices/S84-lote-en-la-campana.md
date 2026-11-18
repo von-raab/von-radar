@@ -67,4 +67,43 @@ Migración `lote_en_campana`:
 - [ ] La evidencia de HECHO es `pruebas/s84-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-18, construido sobre `v5` (con S83, S85, S86 y S87), empujado directo a `v5` (CI en pausa).**
+
+- **Base** (`20261118200730_lote_en_campana.sql`, pgTAP `24_lote_en_campana.test.sql`, 57 aserciones; `base-local.sh
+  todo` en verde, `17_eliminar_usuario` incluido). La firma de `asignar_creadores` suma dos parámetros con valor por
+  defecto (`p_revisar boolean default false, p_era uuid default null`): con los tres del slice hace lo pedido, y Deshacer
+  los usa para no pisar lo que otra persona cambió después en la misma llamada (como `desmarcarPaso`). Por lo mismo, un
+  grupo de `guardar_estado_creadores` puede ser `{ids, estado, si}` (su estado y "solo si sigue en `si`"): Deshacer
+  vuelve cada grupo a su `antes` en una sola llamada atómica. Un grupo sin filas visibles (no está o la RLS no deja)
+  hace fallar todo con `VR011`. Ninguna función nueva es definer; además del índice pedido hay uno parcial por
+  `responsable` para la FK (borrar una cuenta) y "Mi día" (S88). La migración se renombró al rebasar (iba antes de
+  `linea_de_tiempo_fichas` de S86).
+- **El importador** no tiene `responsable` en sus columnas: lo fija un test de `importador/cargar.test.js`.
+- **Copia local:** S87 ya había subido `ESQUEMA_COPIA` a 4 (el título de un commit intermedio dice "sube a 4": al
+  rebasar quedó en **5**).
+- **La barra** es la de S83 con tres agregados en `vistas/lote.js`: `paneles` propios (con `botones` para pocas
+  opciones: "Cambiar estado a…" es una fila de cuatro botones, un clic y listo, en vez de una lista que se busca),
+  `oculta` en una acción propia (Quitar de la campaña no va en las del export) y `boton` en el resultado (el aviso del
+  quitar ofrece "Cambiar a «No aceptó»" con los que no salieron, que además quedan elegidos). La barra vuelve a medir su
+  alto al escribir su mensaje, así los avisos no la tapan.
+- **Deshacer a medias:** `resultadoDeshacer` acepta `{ok: true, nota}` y el aviso dice "Deshecho: … . 1 lo cambió otra
+  persona después: queda como lo dejó." Si no volvió ninguno, "No se pudo deshacer" con el motivo.
+- **Responsable:** iniciales en un círculo (el nombre en el `title`) con el `<select>` real encima y transparente:
+  mouse, teclado y lector de pantalla usan el control nativo. En el celular la casilla y el círculo van en una columna a
+  la izquierda de la tarjeta (44 px al tacto, a más de 8 px de lo demás). "Solo los míos" no cambia las cifras.
+- **Quitar en lote** llama a `quitar_creador` uno por uno dentro de un solo guardado del indicador (lo pide el slice);
+  los que tienen algo medido o publicaciones no se intentan. Deshacer los vuelve a crear uno por uno (con su
+  responsable).
+- **"Agregar creadores":** S37 (pegar cuentas) solo existe al crear una campaña nueva, donde nadie está todavía: la casilla
+  "Ocultar los que ya están en esta campaña" va en el modo "armar" de Creadores que abre la vista, marcada por defecto,
+  y al salir vuelve el filtro que había.
+- **Aviso en vivo:** "Te asignaron N creadores en «X»" (clave por campaña) reemplaza al genérico "… cambió los
+  creadores de «X»" para esos cambios; S92 lo sumará a la bandeja.
+- **Prevuelo** (producción con `main`, solo lectura): sin choques de columna, funciones, índices ni trigger; 32 filas
+  en `campana_creadores`; `private.es_del_equipo` todavía no está (llega con la v4). Detalle en `docs/salida-v5.md`.
+- **Verificado en local:** lint, typecheck, vitest, los dos builds, `puente-libres`, `chequeo-datos`, `base-local.sh
+  todo` y la pantalla en Chromium contra una base de mentira (`page.route`) a 1280 y 390 px: lote de estado y de
+  responsable con ⌘Z, Deshacer que respeta el cambio de otra persona, Solo los míos, selector por fila, quitar con uno
+  medido y "Cambiar a «No aceptó»", Copiar cuentas, la casilla de "Agregar creadores", sin errores de página. Los E2E
+  (`pruebas/s84-lote-en-la-campana.spec.mjs`) se escribieron para la CI y no corrieron acá.
