@@ -126,7 +126,10 @@ creador (**Analizar audiencia**) o con Ctrl K. Si alguien del equipo dice "no en
 Reportes" o "no me aparece Ajustes", no es una falla: o se lo pide a un admin, o un admin le cambia el rol con **Hacer
 admin** (y vuelve a **Pasar a equipo** cuando termine); el cambio se ve al recargar. Es una regla de lo que se muestra,
 no de los datos: creadores y campañas los lee cualquier miembro, y lo que sí es solo de admin en la base (actividad,
-errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`.
+errores, usuarios, guardar la configuración) lo cierra la base. La regla está en `src/calculo/permisos.js`. Una
+excepción desde el 2026-11-18: los **despachos** (nombre, RUT y comuna de quien recibe) el navegador de alguien del
+equipo ya no los baja, porque solo los usa Seguimiento de despacho; si un admin pasa a alguien a `equipo`, al recargar
+deja de bajarlos (y al revés). La base sigue dejando leer la tabla a cualquier miembro.
 
 **Código de verificación (S76).** Con **Ajustes → Seguridad → Exigir código a los admins** encendido (lo normal una vez
 desplegado), un admin entra con su clave y un código de 6 números (TOTP de Supabase Auth, gratis) y solo con esa sesión
