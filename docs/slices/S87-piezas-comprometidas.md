@@ -73,4 +73,51 @@ cuando aparece su post" (S94), ni aprobación por pieza (S96–S97), ni historia
 - [ ] La evidencia de HECHO es `pruebas/s87-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-18, en `v5` (CI en pausa: todo verificado en local; los E2E corren cuando vuelva Actions).**
+
+Qué quedó:
+- **Base** (`20261118193709_piezas_plan.sql`, pgTAP `22_piezas_plan.test.sql`): la tabla con la RLS de S81 (una
+  política por comando `to authenticated`), el vínculo en la base (`private.vincular_pieza` en `piezas`;
+  `private.estado_plan` en `piezas_plan`), `private.formato_de` y `private.misma_persona`, Realtime e historial (S85 ya
+  estaba en `v5`: `private.historial_piezas_plan`, accion `pieza` con `plan_id` y `cambio` comprometida / fecha /
+  publicada / pendiente). La migración se renombró para ir después de `historial` (usa `private.anotar`).
+- **Lo puro:** `calculo/plan.js` (`fechasRepartidas`, `planDesdeInvitacion`, `estadoPlan`, `vencidasDe`,
+  `textoEstadoPlan`, `planDeCampana`, `planDeCreador`, `cuentasDelPlan`, `moverFecha`, `piezasPlanDelMes` y las frases de
+  Deshacer); `cifrasCampana(filas, delPlan)` y `comprometidasPorPlan` en `calculo/seguimiento.js`; `reporteFinal` con
+  `plan`. Sin plan, las cifras son exactamente las de antes (tests).
+- **Radar (solo B):** `T.plan`, carga opcional, `TABLAS_VIVO`/`CLAVES_VIVO`, `ESQUEMA_COPIA` 4, `datos/plan.js`,
+  `vistas/plan.js` + `b/plan.css`, los puntos del calendario y 4 acciones nuevas en `ACCIONES_DESHACER`. Registrar o
+  borrar una publicación relee las piezas de la campaña (`piezasCambiaron` de publicaciones.js → `releerPlan`).
+
+Decisiones (reversibles):
+- **Quien ya publicó también arma sus piezas** (el slice dice Invitado o Aceptó, "nunca rechazo"): al crearlas, la base
+  vincula sus publicaciones ya registradas (`private.estado_plan` busca una publicación libre de la campaña), así que
+  quedan Publicadas y no pendientes falsas.
+- **Fechas repartidas sin el primer ni el último día** del período: con 1 pieza, la mitad; con 3, a un cuarto, la mitad
+  y tres cuartos. Por creador (todos los creadores con 1 pieza caen el mismo día; se cambia en la fila).
+- **La red** sale del formato (Reel, Story, Carrusel → Instagram; Video TikTok → TikTok; Short → YouTube); un Post o un
+  Live, la única red del creador (redes seguidas) o de la campaña, si no sin red. Una publicación sin red (o `OTRA`)
+  sirve para cualquier red; una sin familia de formato (un link cualquiera) sirve para cualquier formato.
+- **Persona fundida** = la clave de `fundirPersonas` (`private.clave_usuario` de `personas.usuario`, la misma de
+  `reporte_publico`), no `cuentas.usuario_norm`: dos personas pueden compartir un handle en redes distintas sin ser la
+  misma, y el Radar no las funde.
+- **El estado lo decide la base:** `authenticated` no tiene GRANT de `estado`; sí de `pieza_id` (el vínculo corre con
+  el rol de quien registra la publicación: sin security definer), con el chequeo de que la publicación sea de la misma
+  campaña (23514).
+- **El formato** está cerrado por check a `FORMATOS` de `calculo/brief.js`; `plan.test.js` compara las dos listas.
+- Sin plan y con algo que armar, la sección muestra solo "Armar las piezas comprometidas" (la lista de creadores
+  vacíos sería ruido); si no hay nada que armar (invitaciones sin piezas), muestra a cada creador con **Agregar pieza**.
+
+Lo que no se hizo:
+- **"Mover fechas…" en lote:** necesita la selección de S83, que todavía no está en `v5`. Lo puro ya está
+  (`moverFecha`); lo suma S83 o quien llegue después.
+- **El reporte público** (`reporte_publico`, la página del cliente) sigue contando lo comprometido desde
+  `piezas_por_formato`: si el equipo agrega o quita piezas, el reporte interno y el público pueden diferir en
+  "comprometidas". Cambiarlo toca una RPC pública: queda para cuando se revise el reporte.
+- Quitar a un creador de la campaña no borra sus piezas comprometidas (no hay FK a `campana_creadores`); la vista no
+  las muestra ni las cuenta. Deshacer "Quitar" lo devuelve con ellas.
+
+Verificado en local: lint, typecheck, `npx vitest run` (3.000+ tests), los dos builds, `puente-libres`, `chequeo-datos`,
+`bash scripts/base-local.sh todo` (41 archivos pgTAP) y la sección mirada en Chromium a 1280 y 390 px con el build de
+test y una base de mentira (`page.route`). Prevuelo de producción (solo lectura) en `docs/salida-v5.md`.

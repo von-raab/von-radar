@@ -108,6 +108,7 @@ esquema que no se expone en la Data API.
 | `campanas`, `campana_creadores`, `piezas` | nada | lee y escribe; el estado de un creador (`extra.estado`) va por la RPC `guardar_estado_creador` (security invoker, misma RLS) | igual que equipo |
 | `propuestas` | nada | lee y escribe todas; al crear, el dueño es quien crea | igual que equipo |
 | `ediciones` (historial) | nada | lee y agrega a su nombre; no edita | además borra |
+| `piezas_plan` (S87: las piezas comprometidas con fecha) | nada | lee, crea, edita (fecha, formato, red, orden) y borra las de las campañas que ve (S81); **no** escribe el estado: lo decide la base, que la deja `publicada` al registrarse su publicación (`private.vincular_pieza`) | igual, en todas |
 | `historial` (S85: los cambios de cada ficha) | nada | lee lo de las fichas que ve: lo de un creador fuera de campañas y propuestas, todo; lo de una campaña o propuesta (también en la ficha del creador), solo si la ve (S81). **Nadie escribe**: solo los triggers | lee todo |
 | `notas` (S85: las notas del equipo) | nada | lee las de cualquier creador y las de las campañas y propuestas que ve; agrega a su nombre en una ficha que ve; edita y borra (suave, `borrada_en`) solo las suyas; no hay DELETE | además borra (suave) o devuelve las de otros, sin cambiar su texto |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
@@ -174,6 +175,13 @@ Reglas que siguen los próximos slices:
   (`recuperado = true`); `contactos.extra.nota_equipo` (la de la planilla) se queda donde está. pg_cron
   `limpiar-historial` (domingos 04:15 UTC): lo del sistema a los 180 días y las notas borradas a los 30. **Una tabla
   nueva que la ficha deba contar suma su trigger que llama a `private.anotar`.** pgTAP `22_historial.test.sql`.
+- **Piezas comprometidas (S87, migración `piezas_plan`):** una fila por pieza que un creador se comprometió a publicar
+  en una campaña (formato, red, fecha). El vínculo con la publicación vive en la base, así sirve igual para el Radar, el
+  importador y la captura: al registrar una pieza con campaña (o asignársela), `private.vincular_pieza` deja `publicada`
+  la pendiente de esa campaña y persona (o fundida), misma red si la tiene, formato compatible y fecha más cercana; si
+  la publicación se borra o sale de la campaña, vuelve a `pendiente`. Una pieza comprometida nueva toma una publicación
+  de su campaña que todavía no cumple ninguna. El historial (S85) cuenta el alta, la fecha y el estado. pgTAP
+  `22_piezas_plan.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador

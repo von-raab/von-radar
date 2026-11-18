@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -119,7 +119,7 @@ npx supabase db push --linked
           has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') anon_rpc,  -- false
           (select schedule from cron.job where jobname = 'limpiar-historial') cron,   -- 15 4 * * 0
           (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'notas') realtime,  -- 1
-          (select count(*) from pg_trigger where not tgisinternal and tgname like '%historial%') triggers;   -- 21
+          (select count(*) from pg_trigger where not tgisinternal and tgname like '%historial%') triggers;   -- 21 (23 con S87: piezas_plan_historial y _alta)
    ```
 2. Lo migrado (conteos, sin leer textos): `select count(*) from public.notas;` = `personas_con_nota` del prevuelo menos
    las que quedaron vacías; `select origen, count(*) from public.historial where recuperado group by 1;`.
@@ -238,3 +238,95 @@ delete from supabase_migrations.schema_migrations where version = '2026111819344
 
 Con la app de la v5 ya mergeada, sin la función "Etiquetar…" de la barra falla con el error genérico (lo demás del
 lote sigue): volver atrás la base exige volver atrás también la app (la etiqueta `antes-de-v5`).
+
+## Piezas comprometidas con fecha (S87)
+
+**Migración:** `supabase/migrations/20261118193709_piezas_plan.sql`. Va **después** de la de historial (S85): usa
+`private.anotar`. Crea una tabla, cuatro funciones en `private` (tres triggers y dos helpers), un trigger en `piezas` y
+dos de historial. No cambia ni borra ninguna fila existente: ninguna campaña tiene piezas comprometidas hasta que alguien
+las arma en el Radar.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `piezas_plan` | no existe (lo comprometido era `campana_creadores.extra.piezas_por_formato`, un conteo) | una fila por pieza comprometida: campaña, creador, formato (los del brief), red, fecha, `estado` (`pendiente` \| `publicada`) y `pieza_id` (la publicación que la cumple). RLS de S81 (quien ve la campaña), una política por comando `to authenticated`. `authenticated` crea (sin `estado` ni `pieza_id`), edita red, formato, fecha, orden y `pieza_id`, lee y borra; `anon`, nada. En Realtime |
+| Trigger en `piezas` | — | `piezas_vincular_plan` (after insert or update of `campana_id`, `link`): una publicación con campaña cumple la pieza comprometida pendiente de esa campaña y persona (o una fundida, `private.misma_persona`), de la misma red si la tiene, con formato compatible (`private.formato_de`) y la fecha más cercana; si sale de la campaña, la suelta |
+| Triggers en `piezas_plan` | — | `piezas_plan_estado` (el estado lo decide la base; una pieza nueva toma una publicación libre de su campaña), `piezas_plan_firma` (`firmar_cambio`), `piezas_plan_updated_at`, `piezas_plan_historial_alta` y `piezas_plan_historial` (S85: alta, fecha y estado) |
+| Permisos | `private.clave_usuario` solo para las RPC definer | también `execute` para `authenticated` y `service_role` (el vínculo corre con el rol de quien escribe: el Radar o el importador) |
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos.
+
+```sql
+select
+ (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname = 'piezas_plan') as choque_tabla,                       -- 0
+ (select count(*) from pg_proc p where p.pronamespace = 'private'::regnamespace
+   and p.proname in ('formato_de', 'misma_persona', 'estado_plan', 'vincular_pieza', 'historial_piezas_plan')) as choque_funciones,  -- 0
+ (select count(*) from pg_proc p where p.pronamespace = 'private'::regnamespace
+   and p.proname in ('clave_usuario', 'firmar_cambio', 'cuenta_borrada', 'campanas_visibles', 'anotar')) as dependencias,  -- 5
+ (select string_agg(t.tgname, ',' order by t.tgname) from pg_trigger t
+   where t.tgrelid = 'public.piezas'::regclass and not t.tgisinternal) as triggers_piezas,
+ (select count(*) from public.piezas) as piezas,
+ (select count(*) from public.piezas where campana_id is not null) as piezas_con_campana,
+ (select string_agg(distinct coalesce(tipo, '(null)'), ',') from public.piezas) as tipos;
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4 y de `mejoras`): `choque_tabla` 0,
+`choque_funciones` 0; de las dependencias estaban `clave_usuario` y `firmar_cambio` (las otras tres llegan con la v4 —
+`cuenta_borrada`, `campanas_visibles` — y con S85 — `anotar` —: el día del despliegue tienen que ser **5**);
+`triggers_piezas` solo `piezas_updated_at` (con S85 se suman `piezas_historial` y `piezas_historial_alta`); `piezas` 28,
+`piezas_con_campana` 0, `tipos` `IG_VIDEO,TK_VIDEO` (los dos tienen familia: video). Con eso, la migración no vincula nada
+al aplicarse.
+
+### Riesgo en la ventana
+
+**Bajo.** Crear la tabla es instantáneo; el trigger nuevo de `piezas` toma un bloqueo corto de esa tabla. Entre el
+`db push` y el merge, la versión publicada (`mejoras`) sigue igual: no lee `piezas_plan`, y registrar una publicación
+solo corre el trigger nuevo, que busca piezas comprometidas que todavía no existen (no encuentra nada y sigue). La app de
+la v5 carga `piezas_plan` como tabla opcional: si por error se desplegara antes de la migración, abre igual, sin la
+sección (la carga la deja vacía).
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261118193709_piezas_plan.sql después de 20261118191946_historial.sql
+npx supabase db push --linked
+```
+
+### Verificación
+
+1. La tabla, sus permisos y Realtime:
+   ```sql
+   select (select relrowsecurity from pg_class where oid = 'public.piezas_plan'::regclass) rls,                 -- true
+          (select count(*) from pg_policies where tablename = 'piezas_plan') politicas,                         -- 4
+          has_table_privilege('anon', 'public.piezas_plan', 'SELECT') anon_lee,                                -- false
+          has_column_privilege('authenticated', 'public.piezas_plan', 'estado', 'UPDATE') escribe_estado,      -- false
+          (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'piezas_plan') realtime,  -- 1
+          (select count(*) from pg_trigger where tgname = 'piezas_vincular_plan') vinculo;                      -- 1
+   ```
+2. Prueba de humo (paso 8), con una cuenta `equipo` y una campaña de prueba del Radar con un creador invitado con 1
+   Reel: en la vista de la campaña, "Armar las piezas comprometidas" → "Crear 1 pieza"; pegar en Publicaciones el link
+   de un reel de ese creador y guardar: la pieza pasa a **Publicada**. En el SQL Editor:
+   `select estado, pieza_id is not null from public.piezas_plan order by id desc limit 1;` → `publicada`, `true`.
+   Borrar la publicación (y la campaña de prueba al final): la pieza vuelve a **Pendiente**.
+3. **Advisors:** sin avisos nuevos de `piezas_plan` (RLS activa, índices en las FK, funciones con `search_path` fijo).
+
+### Vuelta atrás
+
+La app de `mejoras` no usa nada de esto. **Se pierden las piezas comprometidas armadas después del despliegue** (las
+publicaciones no se tocan). En el SQL Editor:
+
+```sql
+drop trigger piezas_vincular_plan on public.piezas;
+drop table public.piezas_plan;   -- se lleva sus triggers, sus políticas y su lugar en supabase_realtime
+drop function private.vincular_pieza(), private.estado_plan(), private.historial_piezas_plan(),
+  private.formato_de(text), private.misma_persona(text, text);
+revoke execute on function private.clave_usuario(text, text) from authenticated, service_role;
+delete from supabase_migrations.schema_migrations where version = '20261118193709';
+```
+
+Con la app de la v5 ya mergeada, la vista de la campaña deja de mostrar la sección (la carga trae la tabla vacía), pero
+volver atrás la base sin volver atrás la app deja errores al armar: vuelve atrás también la app (la etiqueta
+`antes-de-v5`). Si se vuelve atrás S85 (su sección), corre esto antes: su `drop` de triggers `%historial%` se lleva los
+dos de `piezas_plan`, pero no la función `private.historial_piezas_plan()`.

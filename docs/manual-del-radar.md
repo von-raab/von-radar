@@ -475,9 +475,27 @@ redes, canje y la respuesta del formulario, si tenía). No se puede quitar a qui
 el Radar lo dice y ofrece **Cambiar a «No aceptó»** (o borra antes sus publicaciones en **Publicaciones**). Las
 campañas que vienen del export de Lefty no traen **Quitar**: la próxima carga lo volvería a poner. Quitar no borra
 las respuestas del formulario ni sus enlaces.
+- **Piezas comprometidas:** cada pieza que un creador se comprometió a publicar, con su fecha (abajo).
 - **Publicaciones:** donde se registra lo que publicó cada creador (abajo).
 - **Tareas a mano:** las tareas con fecha (por ejemplo, dejarla bajo seguimiento en Lefty y despachar los productos).
   Márcalas con la casilla cuando estén hechas. Las vencidas salen también en las alertas del Home.
+
+**Piezas comprometidas (con fecha):**
+
+1. La primera vez, aprieta **Armar las piezas comprometidas**. El Radar muestra lo que va a crear desde lo que pediste
+   al invitar a cada creador (por ejemplo, 2 Reel y 1 Story), con las fechas repartidas dentro del período de la
+   campaña. Quien no aceptó no entra. Aprieta **Crear N piezas** (o **Cancelar**). Sale "Piezas comprometidas
+   creadas: N" con **Deshacer**, que las quita todas de una vez.
+2. Cada creador muestra sus piezas: formato, red, **fecha** y estado. Cambia la fecha en la misma fila (sale "Fecha
+   cambiada" con **Deshacer**). El estado se lee en palabras: **Pendiente**, **Vence hoy**, **Vencida hace N días**
+   (en rojo) o **Publicada** (con el link de la publicación).
+3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
+   **Quitar** la saca. Las dos traen **Deshacer**.
+4. Una pieza pasa sola a **Publicada** cuando registras su link en **Publicaciones** (la del mismo creador, la misma
+   red y un formato que calce, la de fecha más cercana). Si borras esa publicación, vuelve a **Pendiente**.
+5. Con piezas comprometidas, la cifra **Piezas** compara lo publicado con esas piezas (si agregas o quitas una, cambia).
+   En el **Calendario** de Campañas, cada día con piezas comprometidas lleva un punto con su número (en rojo si alguna
+   venció sin publicarse).
 
 **Registrar publicaciones:**
 
@@ -518,7 +536,7 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
 **Desarchivar** la trae de vuelta. Las campañas no se pueden borrar desde el Radar.
 
 **La lista de Campañas:** filtros **Todas**, **Activas**, **Finalizadas**, **Pools** y **Archivadas**, y la pestaña
-**Calendario** con el mes y una barra por campaña. Una campaña está **activa** si su periodo todavía no termina; los
+**Calendario** con el mes y una barra por campaña (y, si las tiene, sus piezas comprometidas de cada día). Una campaña está **activa** si su periodo todavía no termina; los
 **pools** son listas de candidatos, no campañas ejecutadas.
 
 ## 9. Reporte final y panel de Clientes
@@ -602,8 +620,8 @@ Si un cliente dice que el enlace no abre, ver runbook §8.
 ## 11. Qué se guarda, quién lo ve y cómo deshacer
 
 **Qué se guarda en la base del equipo** (a nombre de quien lo hizo): campañas, invitados y sus estados,
-publicaciones, tareas, propuestas, responsables, creadores agregados o editados, análisis de audiencia, filtros
-guardados, enlaces y las respuestas de clientes y creadores. Los creadores, sus datos y las campañas que vienen de
+publicaciones, piezas comprometidas, tareas, propuestas, responsables, creadores agregados o editados, análisis de
+audiencia, filtros guardados, enlaces y las respuestas de clientes y creadores. Los creadores, sus datos y las campañas que vienen de
 Lefty los ve todo el equipo; las campañas y propuestas creadas en el Radar, solo sus responsables y los admins.
 
 **Qué queda solo en tu navegador:** las preferencias (el **Tema**, que cada uno elige en su menú, y **Efectos de
@@ -663,7 +681,8 @@ campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa
 una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
-usuario, archivar o desarchivar una campaña, y cerrarla o reabrirla.
+usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, y armar, agregar, quitar o cambiar la fecha de
+las piezas comprometidas (armarlas se deshace de una vez).
 
 **Qué no se deshace así:** crear o editar una campaña y agregar creadores desde la campaña (**Agregar creadores**; se
 vuelve a editar o se saca a mano con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.

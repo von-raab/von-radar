@@ -48,7 +48,8 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
-cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas).
+cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
+Piezas comprometidas).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -141,8 +142,9 @@ Node 24 (`.nvmrc`) y `npm ci`.
   `private` que use una política, `to authenticated`). Una tabla nueva usa identity, no `serial`. Una firma que la base
   reponga en un UPDATE deja pasar el null solo con `private.cuenta_borrada(id)`. Un `equipo` solo ve las campañas y
   propuestas que creó o donde es responsable, más las importadas (S81). Lo que una ficha cuenta (`historial`, S85) lo
-  anota un trigger con `private.anotar`, nunca el cliente, y sin el valor de un dato de contacto. Las migraciones y
-  `admin-usuarios` se aplican a producción **antes** de mergear (runbook §9).
+  anota un trigger con `private.anotar`, nunca el cliente, y sin el valor de un dato de contacto. Una pieza comprometida
+  (`piezas_plan`, S87) la deja publicada la base al registrarse su publicación: el cliente no escribe su estado. Las
+  migraciones y `admin-usuarios` se aplican a producción **antes** de mergear (runbook §9).
 
 ## Vistas que cargan aparte (S46)
 
