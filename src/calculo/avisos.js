@@ -109,7 +109,7 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta', 'lote-quitar-de-propuesta',
   'lote-sumar-a-propuesta',
   // S87: las piezas comprometidas (armarlas es una sola entrada)
-  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan']);
+  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -136,6 +136,7 @@ const TEXTOS = {
   'fecha-plan': 'Fecha cambiada',
   'agregar-pieza-plan': 'Pieza agregada',
   'quitar-pieza-plan': 'Pieza quitada',
+  'mover-fechas-plan': 'Fechas movidas',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

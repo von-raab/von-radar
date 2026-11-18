@@ -22,7 +22,8 @@ import { textoAviso } from '../calculo/avisos.js';
 import { FORMATOS, PLATAFORMAS } from '../calculo/brief.js';
 import { estadoDe } from '../calculo/seguimiento.js';
 import { planDesdeInvitacion, planDeCampana, planDeCreador, estadoPlan, textoEstadoPlan, cuentasDelPlan, redDeFormato,
-  queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza } from '../calculo/plan.js';
+  queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza, moverFechasPlan, queMoverFechas } from '../calculo/plan.js';
+import { crearSeleccion } from '../calculo/seleccion.js';
 import { T } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { leerPlan, crearPlan, editarPlan, borrarPlan } from '../datos/plan.js';
@@ -36,6 +37,14 @@ let PLAN_CTX;
 let ARMAR = null;      // el id de la campaña con la vista previa de "Armar" abierta
 let AGREGAR = null;    // el id del creador con "Agregar pieza" abierto
 let CREANDO = false;   // "Crear N piezas" se está guardando
+// Las piezas elegidas para "Mover fechas…" (la selección de S83: clic, Shift + clic para el rango, Esc para quitarla).
+// Casillas propias (`data-plan-sel`) para no cruzarse con otra selección de la vista de la campaña.
+const SELP = crearSeleccion({
+  // en el orden en que se ven (por creador y, dentro, por fecha): el rango de Shift + clic es el que se ve
+  ids: () => { const c = PLAN_CTX?.campana(); return c ? idsEnOrden(c) : []; },
+  alCambiar: () => pintarSeleccion(),
+});
+let MOVIENDO = false;
 
 /* ---------- las filas en memoria (T.plan) ---------- */
 /** @param {any[]} filas */
@@ -55,6 +64,7 @@ const arrobaPlan = p => '@' + String(p?.u ?? '').replace(/^@+/, '');
 const aLaVista = cid => PLAN_CTX?.campana()?.id === cid && !!$('cvPlan');
 // Quien no aceptó no compromete nada; si igual tiene piezas (las tenía antes de decir que no), se ve para quitarlas.
 const creadoresDelPlan = c => PLAN_CTX.creadores().filter(({ p, h }) => estadoDe(h) !== 'rechazo' || planDeCreador(T.plan, p, c.id).length);
+const idsEnOrden = c => creadoresDelPlan(c).flatMap(({ p }) => planDeCreador(T.plan, p, c.id)).map(f => String(f.id));
 const linkDe = id => (piezasDeCampana(PLAN_CTX.campana()?.id).find(x => x.id === id)
   || (filasActuales()?.piezas || []).find(x => x.id === id))?.link || null;
 const redTxt = red => (red && RED[red] ? `<span class="cv-red">${logo(red)}${esc(RED[red])}</span>` : '<span class="pl-sinred">Sin red</span>');
@@ -68,7 +78,9 @@ const piezaHTML = (f, p, hoy) => {
         aria-label="Publicada: abrir la publicación del ${esc(f.formato)} de ${esc(quien)}">Publicada</a>`
       : '<span class="pl-estado publicada">Publicada</span>'
     : `<span class="pl-estado ${e}">${esc(textoEstadoPlan(f, hoy))}</span>`;
-  return `<li class="pl-pieza ${e}" data-plan="${f.id}">
+  const on = SELP.tiene(String(f.id));
+  return `<li class="pl-pieza ${e}${on ? ' elegida' : ''}" data-plan="${f.id}">
+    <input type="checkbox" class="pl-sel" data-plan-sel="${f.id}" aria-label="Elegir el ${esc(f.formato)} de ${esc(quien)}"${on ? ' checked' : ''}>
     <span class="pl-formato">${esc(f.formato)}</span>
     ${redTxt(f.red)}
     <input type="date" class="pl-fecha" data-plan-fecha="${f.id}" value="${esc(f.fecha || '')}"
@@ -137,6 +149,76 @@ const previaHTML = (c, nuevas) => {
   </div>`;
 };
 
+/* ---------- la selección y "Mover fechas…" ---------- */
+/** Las elegidas que siguen en la campaña a la vista (una quitada o de otra campaña no cuenta). */
+const elegidasDeLaVista = () => {
+  const visibles = new Set(planDeCampana(T.plan, PLAN_CTX?.campana()?.id || '').map(f => String(f.id)));
+  return new Set([...SELP.sel()].filter(id => visibles.has(id)));
+};
+const barraSelHTML = () => {
+  const n = elegidasDeLaVista().size;
+  if (!n) return '';
+  return `<div class="pl-selbar" role="group" aria-label="Piezas elegidas">
+    <b>${n} ${n === 1 ? 'pieza elegida' : 'piezas elegidas'}</b>
+    <label for="plDias">Mover las fechas</label>
+    <input id="plDias" class="pl-campo pl-dias" type="number" step="1" value="1" inputmode="numeric">
+    <span>días (con un número negativo, antes)</span>
+    <button type="button" class="pbtn chico" id="plMover" data-accion="pl-mover"${MOVIENDO ? ' disabled' : ''}>${MOVIENDO ? 'Moviendo…' : 'Mover fechas'}</button>
+    <button type="button" class="lnk" data-accion="pl-sel-no">Quitar la selección</button>
+  </div>`;
+};
+/** Deja las casillas y la barra como dice la selección, sin repintar la sección (no se pierde el foco). */
+const pintarSeleccion = () => {
+  const el = $('cvPlan'); if (!el) return;
+  el.querySelectorAll('input[data-plan-sel]').forEach(x => {
+    const on = SELP.tiene(/** @type {HTMLInputElement} */ (x).dataset.planSel || '');
+    /** @type {HTMLInputElement} */ (x).checked = on;
+    x.closest('.pl-pieza')?.classList.toggle('elegida', on);
+  });
+  const barra = el.querySelector('#plSelBar');
+  if (barra) {
+    const dias = /** @type {HTMLInputElement | null} */ (barra.querySelector('#plDias'))?.value;
+    barra.innerHTML = barraSelHTML();
+    const nuevo = /** @type {HTMLInputElement | null} */ (barra.querySelector('#plDias'));
+    if (nuevo && dias) nuevo.value = dias;
+  }
+};
+
+/** Pone fechas a varias piezas (las de `cambios`, con `clave` 'despues' o 'antes'). Devuelve si se guardaron todas. */
+const ponerFechas = async (cid, cambios, clave) => {
+  cambios.forEach(c => { const f = filaPorId(c.id); if (f) f.fecha = c[clave]; });
+  if (aLaVista(cid)) repintarPlan();
+  const r = await guardando((async () => {
+    for (const c of cambios) await editarPlan(c.id, { fecha: c[clave] });
+  })(), 'las fechas', { id: cid });
+  if (!r.ok) { await releerPlan(cid); return false; }   // lo que alcanzó a guardarse, como quedó en la base
+  return true;
+};
+const moverFechas = async () => {
+  const c = PLAN_CTX.campana(); if (!c || MOVIENDO) return;
+  const inp = /** @type {HTMLInputElement | null} */ ($('cvPlan')?.querySelector('#plDias') || null);
+  const dias = Math.trunc(Number(inp?.value));
+  const cambios = moverFechasPlan(T.plan, elegidasDeLaVista(), dias);
+  if (!cambios.length) {
+    avisar(dias ? 'Ninguna de las piezas elegidas tiene fecha: no se movió nada' : 'Escribe cuántos días mover (por ejemplo, 2 o -2)');
+    inp?.focus();
+    return;
+  }
+  MOVIENDO = true; pintarSeleccion();
+  const ok = await ponerFechas(c.id, cambios, 'despues');
+  MOVIENDO = false;
+  if (aLaVista(c.id)) repintarPlan('#plMover');
+  if (!ok) { sfx('nada'); return; }
+  sfx('tick');
+  avisar(textoAviso('mover-fechas-plan', `${cambios.length} ${cambios.length === 1 ? 'pieza' : 'piezas'}`),
+    { que: queMoverFechas(cambios.length, dias), deshacer: async () => {
+      // solo las que siguen con la fecha que les puso esta acción: lo que otra persona cambió después, manda
+      const siguen = cambios.filter(x => filaPorId(x.id)?.fecha === x.despues);
+      if (!siguen.length) return { ok: false, motivo: 'Alguien les cambió la fecha después: quedan como esa persona las dejó.' };
+      return ponerFechas(c.id, siguen, 'antes');
+    } });
+};
+
 const cuentaTxt = r => !r.total ? '' : [`${r.total} ${r.total === 1 ? 'pieza' : 'piezas'}`,
   `${r.publicadas} ${r.publicadas === 1 ? 'publicada' : 'publicadas'}`,
   r.vencidas ? `${r.vencidas} ${r.vencidas === 1 ? 'vencida' : 'vencidas'}` : ''].filter(Boolean).join(' · ');
@@ -158,7 +240,8 @@ export const planHTML = () => {
     </div>` : '';
   // sin piezas y con algo que armar, solo eso: la lista de creadores vacíos sería ruido
   if (!filas.length && nuevas.length) return cab + armar;
-  return cab + armar + `<ul class="pl-lista">${gente.map(x => creadorHTML(c, x, hoy)).join('')}</ul>`;
+  return cab + armar + `<div id="plSelBar">${barraSelHTML()}</div>
+    <ul class="pl-lista">${gente.map(x => creadorHTML(c, x, hoy)).join('')}</ul>`;
 };
 
 /** El selector con que se vuelve a encontrar el control que tiene el foco después de repintarPlan. @param {Element | null} a */
@@ -310,6 +393,8 @@ export const montarPlan = ctx => {
     'pl-armar': () => { const c = PLAN_CTX.campana(); if (!c) return; sfx('click'); ARMAR = c.id; repintarPlan('#plCrear'); },
     'pl-armar-no': () => { sfx('menos'); ARMAR = null; repintarPlan('#plArmar'); },
     'pl-crear': () => { void crearDesdeInvitacion(); },
+    'pl-mover': () => { void moverFechas(); },
+    'pl-sel-no': () => { sfx('menos'); SELP.limpiar(); $('cvPlanTit')?.focus({ preventScroll: true }); },
     'pl-quitar': el => { void quitar(Number(el.dataset.id)); },
     'pl-agregar': el => {
       const id = el.dataset.id || null;
@@ -334,6 +419,12 @@ export const montarPlan = ctx => {
       if (red && sugerida && [...red.options].some(o => o.value === sugerida)) red.value = sugerida;
     }
   });
+  // la casilla de una pieza: con Shift, el rango desde la última marcada (en el orden de la sección)
+  vista.addEventListener('click', e => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !t.matches('input[data-plan-sel]')) return;
+    SELP.clic(t.dataset.planSel || '', { on: t.checked, shift: e.shiftKey });
+  });
   vista.addEventListener('submit', e => {
     const t = e.target;
     if (!(t instanceof HTMLFormElement) || !t.matches('form[data-agregar]')) return;
@@ -341,8 +432,9 @@ export const montarPlan = ctx => {
     void agregar(t);
   });
   vista.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && (AGREGAR || ARMAR) && $('cvPlan')?.contains(/** @type {Node} */ (e.target))) {
+    if (e.key === 'Escape' && (AGREGAR || ARMAR || SELP.n()) && $('cvPlan')?.contains(/** @type {Node} */ (e.target))) {
       e.preventDefault();
+      if (!AGREGAR && !ARMAR) { SELP.limpiar(); return; }
       if (AGREGAR) { const id = AGREGAR; AGREGAR = null; repintarPlan(`[data-accion="pl-agregar"][data-id="${CSS.escape(id)}"]`); }
       else { ARMAR = null; repintarPlan('#plArmar'); }
     }
@@ -350,4 +442,4 @@ export const montarPlan = ctx => {
 };
 
 /** Al abrir otra campaña, se cierran la vista previa y "Agregar pieza". */
-export const cerrarPlan = () => { ARMAR = null; AGREGAR = null; };
+export const cerrarPlan = () => { ARMAR = null; AGREGAR = null; if (SELP.n()) SELP.limpiar(); };

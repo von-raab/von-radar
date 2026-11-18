@@ -491,9 +491,12 @@ las respuestas del formulario ni sus enlaces.
    (en rojo) o **Publicada** (con el link de la publicación).
 3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
    **Quitar** la saca. Las dos traen **Deshacer**.
-4. Una pieza pasa sola a **Publicada** cuando registras su link en **Publicaciones** (la del mismo creador, la misma
+4. Para correr varias fechas a la vez, marca la casilla de cada pieza (con **Shift** marcas todas las que están entre
+   dos), escribe cuántos días en **Mover las fechas** (un número negativo las adelanta) y aprieta **Mover fechas**.
+   Sale "Fechas movidas: N piezas" con un solo **Deshacer**. **Quitar la selección** (o Esc) la limpia.
+5. Una pieza pasa sola a **Publicada** cuando registras su link en **Publicaciones** (la del mismo creador, la misma
    red y un formato que calce, la de fecha más cercana). Si borras esa publicación, vuelve a **Pendiente**.
-5. Con piezas comprometidas, la cifra **Piezas** compara lo publicado con esas piezas (si agregas o quitas una, cambia).
+6. Con piezas comprometidas, la cifra **Piezas** compara lo publicado con esas piezas (si agregas o quitas una, cambia).
    En el **Calendario** de Campañas, cada día con piezas comprometidas lleva un punto con su número (en rojo si alguna
    venció sin publicarse).
 
@@ -682,7 +685,7 @@ una campaña, registrar publicaciones, cambiar una cifra o borrar una publicaci�
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
 usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, y armar, agregar, quitar o cambiar la fecha de
-las piezas comprometidas (armarlas se deshace de una vez).
+las piezas comprometidas (armarlas o mover varias fechas se deshace de una vez).
 
 **Qué no se deshace así:** crear o editar una campaña y agregar creadores desde la campaña (**Agregar creadores**; se
 vuelve a editar o se saca a mano con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.

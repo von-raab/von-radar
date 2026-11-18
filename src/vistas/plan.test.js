@@ -4,9 +4,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], plan: [], creados: [], borrados: [], editados: [],
-  fallar: false, oyentes: {}, sig: 100, html: '' }));
+  fallar: false, oyentes: {}, sig: 100, html: '', dias: '' }));
+// el campo de días de "Mover fechas…" es lo único que la sección busca adentro
 const el = () => ({ get innerHTML() { return h.html; }, set innerHTML(v) { h.html = v; }, contains: () => false,
-  addEventListener: (t, f) => { h.oyentes[t] = f; }, querySelector: () => null, focus() {} });
+  addEventListener: (t, f) => { h.oyentes[t] = f; }, querySelectorAll: () => [], focus() {},
+  querySelector: s => (s === '#plDias' ? { value: h.dias, focus() {} } : null) });
 vi.mock('../ui/dom.js', () => ({ $: () => el() }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
@@ -57,7 +59,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.plan.length = 0; h.avisos.length = 0; h.guardados.length = 0; h.creados.length = 0; h.borrados.length = 0;
-  h.editados.length = 0; h.fallar = false; V.cerrarPlan();
+  h.editados.length = 0; h.fallar = false; h.dias = ''; V.cerrarPlan();
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
 
@@ -169,5 +171,44 @@ describe('Lo que se ve', () => {
     expect(html).toContain('Publicada');
     expect(html).toContain('aria-label="Fecha del Reel de @ana_sint"');
     expect(html).toContain('4 piezas · 1 publicada · 1 vencida');
+  });
+});
+
+describe('Mover fechas… (con la selección)', () => {
+  const casilla = id => Object.assign(new HTMLInputElement(), { dataset: { planSel: String(id) }, checked: true,
+    matches: s => s === 'input[data-plan-sel]' });
+  const tres = () => h.plan.push(
+    { id: 31, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-09', estado: 'pendiente' },
+    { id: 32, campana_id: 'c1', persona_id: 'p2', formato: 'Reel', fecha: '2027-03-16', estado: 'pendiente' },
+    { id: 33, campana_id: 'c1', persona_id: 'p3', formato: 'Post', fecha: null, estado: 'pendiente' },
+  );
+  it('mueve las fechas de las elegidas en un guardado, con un solo Deshacer que las devuelve', async () => {
+    tres();
+    for (const id of [31, 32, 33]) h.oyentes.click({ target: casilla(id), shiftKey: false });
+    expect(V.planHTML()).toContain('3 piezas elegidas');
+    h.dias = '2';
+    h.acciones['pl-mover']();
+    await esperar();
+    expect(h.editados).toEqual([{ id: 31, cambios: { fecha: '2027-03-11' } }, { id: 32, cambios: { fecha: '2027-03-18' } }]);
+    expect(h.guardados).toEqual([{ que: 'las fechas', id: 'c1' }]);
+    expect(h.avisos.map(a => [a.t, a.o.que])).toEqual([['Fechas movidas: 2 piezas', 'mover 2 fechas 2 días después']]);
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.plan.map(f => f.fecha)).toEqual(['2027-03-09', '2027-03-16', null]);
+  });
+  it('sin días que mover, no guarda nada y lo dice', async () => {
+    tres();
+    h.oyentes.click({ target: casilla(31), shiftKey: false });
+    h.acciones['pl-mover']();
+    await esperar();
+    expect(h.editados).toHaveLength(0);
+    expect(h.avisos[0].t).toMatch(/cuántos días/);
+  });
+  it('Shift + clic elige el rango, y "Quitar la selección" la limpia', () => {
+    tres();
+    h.oyentes.click({ target: casilla(31), shiftKey: false });
+    h.oyentes.click({ target: casilla(33), shiftKey: true });
+    expect(V.planHTML()).toContain('3 piezas elegidas');
+    h.acciones['pl-sel-no']();
+    expect(V.planHTML()).not.toContain('elegidas');
   });
 });

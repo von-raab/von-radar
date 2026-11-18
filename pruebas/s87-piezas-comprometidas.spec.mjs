@@ -152,7 +152,7 @@ test('registrar el link de un reel deja Publicada la pieza comprometida correcta
   } finally { await borrarCampana(cod); }
 });
 
-test('las cifras de una campaña sin piezas comprometidas no cambian; con ellas, las comprometidas son las del plan',
+test('las cifras de una campaña sin piezas comprometidas no cambian; con ellas, las comprometidas son las del plan; mover fechas en lote',
   async ({ page }) => {
   await enB(page);
   const errores = await abrirRadar(page);
@@ -172,6 +172,26 @@ test('las cifras de una campaña sin piezas comprometidas no cambian; con ellas,
     await expect(cifra(page, 'Piezas').locator('small')).toHaveText(' de 4');
     await enRadar(page, () => guardadosPendientes());
     await expect.poll(async () => (await planEnBase(cod)).length).toBe(4);
+
+    // "Mover fechas…" con la selección (S83): dos piezas, 2 días después, un solo Deshacer
+    const antes2 = await planEnBase(cod);
+    const casillas = page.locator('#cvPlan input[data-plan-sel]');
+    await casillas.nth(0).check();
+    await casillas.nth(1).check({ modifiers: ['Shift'] });
+    await expect(page.locator('#plSelBar')).toContainText('2 piezas elegidas');
+    await page.fill('#plDias', '2');
+    await page.click('#plMover');
+    await expect(page.locator('#avisos')).toContainText('Fechas movidas: 2 piezas');
+    await expect(page.locator('#bDeshacer')).toHaveAttribute('aria-label', /^Deshacer: mover 2 fechas 2 días después · /);
+    await enRadar(page, () => guardadosPendientes());
+    const ids = await casillas.evaluateAll(l => l.slice(0, 2).map(x => Number(x.dataset.planSel)));
+    const mas2 = f => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); };
+    const despues = await planEnBase(cod);
+    for (const id of ids) expect(despues.find(f => f.id === id)?.fecha).toBe(mas2(antes2.find(f => f.id === id)?.fecha));
+    await page.click('#bDeshacer');
+    await expect(page.locator('#avisos')).toContainText('Deshecho: mover 2 fechas');
+    await enRadar(page, () => guardadosPendientes());
+    await expect.poll(async () => (await planEnBase(cod)).map(f => f.fecha)).toEqual(antes2.map(f => f.fecha));
     expect(errores).toEqual([]);
   } finally { await borrarCampana(cod); }
 });

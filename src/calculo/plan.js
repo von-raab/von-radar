@@ -179,3 +179,20 @@ export const queFechaPlan = (u, formato) => `fecha del ${formato} de ${arroba(u)
 export const queQuitarPieza = (u, formato) => `quitar el ${formato} de ${arroba(u)}`;
 /** Agregar una pieza. @param {unknown} u @param {string} formato */
 export const queAgregarPieza = (u, formato) => `agregar un ${formato} a ${arroba(u)}`;
+
+/**
+ * "Mover fechas…" (con la selección de S83): a las piezas elegidas que tienen fecha les suma (o resta) `dias`; las sin
+ * fecha se saltan. Devuelve lo que cambia, con la fecha de antes para Deshacer. Con 0 o un número que no es entero,
+ * nada.
+ * @param {readonly FilaPlan[]} plan @param {Iterable<string | number>} ids @param {number} dias
+ * @returns {{id: number, antes: string, despues: string}[]}
+ */
+export const moverFechasPlan = (plan, ids, dias) => {
+  if (!Number.isInteger(dias) || dias === 0) return [];
+  const elegidas = new Set([...ids].map(String));
+  return plan.filter(f => f.id != null && elegidas.has(String(f.id)) && f.fecha && fechaISOValida(f.fecha))
+    .map(f => ({ id: /** @type {number} */ (f.id), antes: String(f.fecha), despues: String(moverFecha(f.fecha, dias)) }));
+};
+/** Mover fechas, en Deshacer. @param {number} k cuántas @param {number} dias */
+export const queMoverFechas = (k, dias) => `mover ${k} ${k === 1 ? 'fecha' : 'fechas'} ${Math.abs(dias)} ${
+  Math.abs(dias) === 1 ? 'día' : 'días'} ${dias > 0 ? 'después' : 'antes'}`;

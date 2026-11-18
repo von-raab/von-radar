@@ -27,9 +27,20 @@
 :root[data-diseno="b"] #vCampana .pl-mas{margin-left:auto;min-height:32px;font-size:13px}
 
 :root[data-diseno="b"] #vCampana .pl-piezas{margin:6px 0 0;padding:0;list-style:none}
-:root[data-diseno="b"] #vCampana .pl-pieza{display:grid;grid-template-columns:minmax(90px,120px) minmax(96px,130px) 150px 1fr auto;
+:root[data-diseno="b"] #vCampana .pl-pieza{display:grid;grid-template-columns:20px minmax(90px,120px) minmax(96px,130px) 150px 1fr auto;
   align-items:center;gap:4px 12px;min-height:38px;padding:2px 0;font-size:13.5px}
 :root[data-diseno="b"] #vCampana .pl-formato{font-weight:600;color:var(--b-text)}
+/* la selección (S83) para "Mover fechas…": la casilla al comienzo de la fila, y la fila elegida con un tono más */
+:root[data-diseno="b"] #vCampana .pl-sel{width:16px;height:16px;margin:0;accent-color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] #vCampana .pl-sel:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] #vCampana .pl-pieza.elegida{background:var(--b-raised);margin:0 -8px;padding-left:8px;padding-right:8px;
+  border-radius:var(--b-r-control)}
+:root[data-diseno="b"] #vCampana .pl-selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;
+  padding:12px 16px;background:var(--b-raised);border-radius:var(--b-r-card);font-size:13.5px}
+:root[data-diseno="b"] #vCampana .pl-selbar label,
+:root[data-diseno="b"] #vCampana .pl-selbar span{color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .pl-dias{width:72px;text-align:right;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCampana .pl-selbar .pbtn:disabled{opacity:.6;cursor:progress}
 :root[data-diseno="b"] #vCampana .pl-sinred{font-size:13px;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .pl-fecha{width:100%;min-height:32px;padding:0 6px;font-family:var(--b-letra);font-size:13.5px;
   font-variant-numeric:tabular-nums;color:var(--b-text);background:transparent;border:1px solid var(--b-control-borde);
@@ -60,12 +71,14 @@
 /* el celular: cada pieza en dos líneas (formato y red; fecha, estado y Quitar) */
 @media (max-width:640px){
   :root[data-diseno="b"] #vCampana .pl-creador{padding:10px 12px}
-  :root[data-diseno="b"] #vCampana .pl-pieza{grid-template-columns:auto minmax(0,1fr) auto;padding:6px 0}
-  :root[data-diseno="b"] #vCampana .pl-estado{white-space:nowrap}
+  :root[data-diseno="b"] #vCampana .pl-pieza{grid-template-columns:20px auto minmax(0,1fr) auto;padding:6px 0}
   :root[data-diseno="b"] #vCampana .pl-pieza + .pl-pieza{border-top:1px solid var(--b-rule)}
-  :root[data-diseno="b"] #vCampana .pl-pieza .cv-red,
-  :root[data-diseno="b"] #vCampana .pl-pieza .pl-sinred{grid-column:2 / 4}
-  :root[data-diseno="b"] #vCampana .pl-fecha{grid-column:1;width:136px}
+  :root[data-diseno="b"] #vCampana .pl-sel{grid-column:1;grid-row:1}
+  :root[data-diseno="b"] #vCampana .pl-formato{grid-column:2;grid-row:1}
+  :root[data-diseno="b"] #vCampana .pl-pieza :is(.cv-red,.pl-sinred){grid-column:3;grid-row:1}
+  :root[data-diseno="b"] #vCampana .pl-fecha{grid-column:2;grid-row:2;width:136px}
+  :root[data-diseno="b"] #vCampana .pl-estado{grid-column:3 / 5;grid-row:2;white-space:nowrap}
+  :root[data-diseno="b"] #vCampana .pl-quitar{grid-column:4;grid-row:1}
   :root[data-diseno="b"] #vCampana .pl-agregar-acc{margin-left:0;width:100%}
 }
 @media (prefers-reduced-motion:no-preference){

@@ -87,7 +87,12 @@ Qué quedó:
   Deshacer); `cifrasCampana(filas, delPlan)` y `comprometidasPorPlan` en `calculo/seguimiento.js`; `reporteFinal` con
   `plan`. Sin plan, las cifras son exactamente las de antes (tests).
 - **Radar (solo B):** `T.plan`, carga opcional, `TABLAS_VIVO`/`CLAVES_VIVO`, `ESQUEMA_COPIA` 4, `datos/plan.js`,
-  `vistas/plan.js` + `b/plan.css`, los puntos del calendario y 4 acciones nuevas en `ACCIONES_DESHACER`. Registrar o
+  `vistas/plan.js` + `b/plan.css`, los puntos del calendario y 5 acciones nuevas en `ACCIONES_DESHACER`.
+- **"Mover fechas…"** (S83 llegó a `v5` mientras se hacía este slice): casillas por pieza con la selección pura de S83
+  (`crearSeleccion`: clic, Shift + clic para el rango en el orden en que se ven, Esc), una barra con los días (+/−) y
+  un solo guardado con un solo Deshacer, que no pisa una fecha que otra persona cambió después (`moverFechasPlan`).
+  Casillas propias (`data-plan-sel`) y no `montarSeleccion`: la sección se repinta entera y S84 puede sumar su propia
+  selección a la vista de la campaña sin que se crucen. Registrar o
   borrar una publicación relee las piezas de la campaña (`piezasCambiaron` de publicaciones.js → `releerPlan`).
 
 Decisiones (reversibles):
@@ -110,8 +115,6 @@ Decisiones (reversibles):
   vacíos sería ruido); si no hay nada que armar (invitaciones sin piezas), muestra a cada creador con **Agregar pieza**.
 
 Lo que no se hizo:
-- **"Mover fechas…" en lote:** necesita la selección de S83, que todavía no está en `v5`. Lo puro ya está
-  (`moverFecha`); lo suma S83 o quien llegue después.
 - **El reporte público** (`reporte_publico`, la página del cliente) sigue contando lo comprometido desde
   `piezas_por_formato`: si el equipo agrega o quita piezas, el reporte interno y el público pueden diferir en
   "comprometidas". Cambiarlo toca una RPC pública: queda para cuando se revise el reporte.

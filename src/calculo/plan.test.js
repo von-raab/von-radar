@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fechasRepartidas, planDesdeInvitacion, estadoPlan, vencidasDe, textoEstadoPlan, planDeCampana, planDeCreador,
   cuentasDelPlan, redDeFormato, moverFecha, piezasPlanDelMes, queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza,
-  ordenarPlan } from './plan.js';
+  ordenarPlan, moverFechasPlan, queMoverFechas } from './plan.js';
 import { FORMATOS } from './brief.js';
 
 const camp = { id: 'c1', desde: '2027-03-01', hasta: '2027-03-31', plataformas: ['INSTA', 'TIK_TOK'], formatos: ['Reel'] };
@@ -156,6 +156,28 @@ describe('moverFecha', () => {
   });
   test('sin fecha sigue sin fecha', () => {
     expect(moverFecha(null, 3)).toBe(null);
+  });
+});
+
+describe('moverFechasPlan (Mover fechas… con la selección de S83)', () => {
+  const plan = [
+    { id: 1, campana_id: 'c1', persona_id: 'a', formato: 'Reel', fecha: '2027-03-30' },
+    { id: 2, campana_id: 'c1', persona_id: 'a', formato: 'Story', fecha: null },
+    { id: 3, campana_id: 'c1', persona_id: 'b', formato: 'Reel', fecha: '2027-03-05' },
+  ];
+  test('a las elegidas con fecha les suma o resta días; las sin fecha se saltan', () => {
+    expect(moverFechasPlan(plan, ['1', '2'], 3)).toEqual([{ id: 1, antes: '2027-03-30', despues: '2027-04-02' }]);
+    expect(moverFechasPlan(plan, [1, 3], -7)).toEqual([
+      { id: 1, antes: '2027-03-30', despues: '2027-03-23' }, { id: 3, antes: '2027-03-05', despues: '2027-02-26' }]);
+  });
+  test('cero días o un número que no es entero: nada', () => {
+    expect(moverFechasPlan(plan, ['1'], 0)).toEqual([]);
+    expect(moverFechasPlan(plan, ['1'], Number.NaN)).toEqual([]);
+    expect(moverFechasPlan(plan, ['1'], 1.5)).toEqual([]);
+  });
+  test('cómo se nombra en Deshacer', () => {
+    expect(queMoverFechas(3, 2)).toBe('mover 3 fechas 2 días después');
+    expect(queMoverFechas(1, -1)).toBe('mover 1 fecha 1 día antes');
   });
 });
 
