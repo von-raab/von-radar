@@ -222,7 +222,10 @@ y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tu
 **El indicador de guardado** (arriba, junto a tu nombre) dice **Guardando…**, **Guardado**, **Sin conexión** o
 "No se guardó …" con el motivo (en el celular, **Guardando…** y **Guardado** son un punto gris y uno verde). Si la
 base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó …**; lo siguiente
-que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Ver capítulo 11.
+que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve internet, si algo quedó
+sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo guardado); la propuesta abierta
+de Scouting se vuelve a guardar sola. Si cierras o recargas la pestaña mientras algo se está guardando, el navegador
+te pregunta antes de salir, y **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
 
 ## 4. Buscar y comparar creadores
 
@@ -556,8 +559,9 @@ abrir más rápido, una copia de la última carga sin datos de contacto. Esa cop
 Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo que corresponda); si no se pudo actualizar, aparece **Reintentar**.
 
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
-conexión** si se cortó internet (no se guardó: vuelve a hacerlo cuando vuelva la conexión) y "No se guardó …" con el
-motivo si la base lo rechazó.
+conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
+la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Cerrar la pestaña
+con algo guardándose pide confirmar.
 
 **Quién ve qué:**
 
