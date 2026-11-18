@@ -65,3 +65,32 @@ ficha). Errores con `ErrorGuardado` como `trabajo.js`.
 
 ## Notas de ejecución
 (Las escribe quien ejecuta el slice.)
+
+**2026-11-18, en `v5` (sin PR: la CI está en pausa).** Tests primero: `calculo/historial.test.js` (35),
+`datos/historial.test.js` (9), los de `avisos`, `contacto` y el editor (`alta-editor.test.js`), y el pgTAP
+`23_linea_de_tiempo_fichas.test.sql`, cada uno en rojo antes del código. E2E `pruebas/s86-historial-y-notas.spec.mjs`
+(86.1–86.6), escrito para la CI: aquí no corre contra Supabase. Revisado en local con Chromium, el build de test y una
+base de mentira (`page.route`) a 1280 y 390 px: notas con @mención por teclado, editar, borrar y Deshacer, grupos,
+filtros, el interruptor del sistema, "Historial (N)", el borrador y el foco que sobreviven a un repintado de la campaña,
+el enlace del editor, Scouting, sin scroll horizontal y A sin cambios.
+
+Decisiones:
+- **Sí toca la base, poco:** la RPC de S85 no decía de qué campaña o creador era cada cambio, y sin eso no se puede
+  escribir "pasó a @ana … en «Verano»". La migración `20261118195748_linea_de_tiempo_fichas.sql` la vuelve a crear con
+  `persona_id`, `campana_id` y `propuesta_id` al final (drop + create, con su grant). Sección en `docs/salida-v5.md`.
+- **"Mostrar cambios del sistema (N)":** N sale de un HEAD con `count=exact` sobre `historial` (la misma RLS); encender
+  el interruptor vuelve a pedir la primera página con `p_sistema`. Si el conteo falla, el interruptor va sin número.
+- **El bloque se mueve, no se rearma:** la campaña se repinta entera con cada cambio en vivo; `montarHistorial` lleva el
+  mismo nodo al contenedor nuevo, con lo escrito, sus oyentes, el foco y el cursor. La raíz es `.histl`: `.hist` ya era
+  el histograma de `radar.css` (le ponía `height:96px`).
+- **Menciones:** la lista ofrece a quien puede ver la ficha según lo que el Radar sabe (`quienesVen`); los admins de
+  una campaña del Radar no se ofrecen si no son responsables (el Radar no sabe quién es admin desde una cuenta
+  `equipo`); la base limpia igual (S85). Solo se resalta a quien quedó en `menciones`.
+- **Grupos:** "Ana cambió 4 cosas" con **Ver cuáles** (`aria-expanded`); se agrupa por actor **y** origen.
+- **Deshacer:** escribir (la borra), editar (vuelve el texto anterior) y borrar (`volverNota`) entran al historial de la
+  sesión; `ACCIONES_DESHACER` suma `escribir-nota`, `editar-nota` y `borrar-nota`.
+- **El editor de B:** sin "Nota del equipo"; la nota vieja del editor se conserva al guardar (no se borra de
+  `ediciones`) y en B ya no pisa `nota_equipo`, que se rotula "Nota de la planilla" solo en B (`ROTULO_B`): A sigue
+  igual, con su `CONT_CAMPOS`.
+- **No confirmado aquí:** el E2E contra Supabase (Realtime de `notas`, la RLS en la pantalla de `equipo2`, la nota
+  migrada de S85 con su autor: el seed no trae "Notas del equipo", así que 86.2 la imita con una nota de otra persona).

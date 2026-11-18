@@ -252,7 +252,25 @@ navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vu
    el rango. Después, **Comuna**, **Contenido** y **Ordenar** (más seguidores, mejor engagement, más EMV con nosotros,
    más audiencia femenina, usuario A–Z).
 4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
-   agencia y la sección **Contacto**.
+   agencia, la sección **Contacto** y, debajo, el **Historial**: las notas del equipo y los cambios de su ficha.
+
+**El Historial de una ficha** (en la plantilla de un creador, al final de una campaña y en la propuesta abierta de
+Scouting) es una sola línea de tiempo, lo más nuevo arriba:
+
+- **Escribir una nota:** en "Escribe una nota para el equipo…" escribe y aprieta **Guardar nota** (o **Ctrl Enter**;
+  en Mac, **⌘ Enter**). Con **@** se abre la lista de quienes pueden ver esa ficha: elige con las flechas y Enter (o
+  con el mouse); **Esc** la cierra. La mención queda resaltada. Bajo el campo dice quién la ve: las notas de un
+  creador las ve todo el equipo; las de una campaña o propuesta, quien ve esa campaña o propuesta.
+- **Tus notas:** **Editar** la cambia ahí mismo (queda "editada") y **Borrar** la saca, con **Deshacer**. Un admin
+  también puede borrar la de otra persona. Las notas que alguien escribe mientras tienes la ficha abierta aparecen
+  solas arriba; si estás escribiendo, solo te avisa "Llegó una nota de …" sin moverte el cursor.
+- **Los cambios:** quién cambió qué y cuándo ("pasó a @ana de Invitado a Aceptó", "editó la dirección", "el cliente
+  respondió Sí"). Varios cambios seguidos de la misma persona salen juntos ("Ana cambió 4 cosas"): **Ver cuáles** los
+  abre. De un dato de contacto dice qué se cambió, nunca el valor. Lo que viene de antes del Historial dice
+  "(recuperado del registro anterior)".
+- **Filtros:** **Todo**, **Notas** o **Cambios**. **Mostrar cambios del sistema (N)** (apagado) suma lo que hacen las
+  cargas de datos y las tareas automáticas; se recuerda en este aparato. **Ver más** trae los 50 anteriores.
+- Al pasar el cursor por la hora se ve la fecha completa. Si no se pudo leer, dice por qué y ofrece **Reintentar**.
 
 **Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
 Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
@@ -317,6 +335,8 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
 1. Abre su plantilla y aprieta **Editar plantilla**.
 2. Cambia lo que haga falta y aprieta **Guardar cambios**. El aviso **Guardado** trae **Deshacer** (si cambiaste la
    foto o las redes, esas no se deshacen: se vuelven a editar).
+   Las notas sobre el creador ya no van en el editor: **Escribe notas en el Historial** cierra el editor y te deja
+   escribiendo en el Historial de su plantilla (capítulo 4).
    **Borrar todo lo editado** vuelve a los datos originales de la carga: primero pregunta cuántas correcciones y
    cuáles ("¿Borrar las 3 correcciones del equipo sobre @ana?"), con **Borrar 3 correcciones** o **Cancelar**. Se
    puede deshacer: vuelven todas tal como estaban.
@@ -327,7 +347,8 @@ Solo un admin puede corregir el **usuario** de una red (para que la próxima car
 **Sus datos de contacto:** la sección **Contacto** de la plantilla (la ve todo el equipo) trae arriba **Nombre**,
 **Celular**, **Mail**, **Instagram** y **TikTok**; debajo, la **Ficha de envío** (**RUT**, que dice si el dígito
 verificador calza, **Dirección**, **Comuna**, **Ciudad** y, si están, depto, región, código postal y país) con lo que
-falta para enviar producto, y **Más datos** (tarifa declarada, agente, nota del equipo y lo demás que haya). Lo que
+falta para enviar producto, y **Más datos** (tarifa declarada, agente, **Nota de la planilla**, que viene de la carga de
+datos, y lo demás que haya). Lo que
 falta es una raya: el RUT, la dirección, la comuna y el celular se completan con **Editar plantilla**. El celular, el
 mail, el RUT y la dirección no se bajan de todos al entrar: se piden a la base al abrir la plantilla de ese creador.
 Mientras llegan dice "Cargando el celular, el mail, el RUT y la dirección…" (un instante); si no se pudieron traer
@@ -367,6 +388,10 @@ más nueva primero (un admin ve las de todos).
 la tiene a cargo. Quien la creó queda primero ("la creó"). Solo esas personas y los admins la ven y la editan. Si la
 creaste tú (o eres admin), suma a alguien con **Agregar a alguien…** y sácalo con la **×** junto a su nombre (hay
 **Deshacer**). A quien agregas le llega el aviso "Te asignaron a «…»".
+
+**Historial de la propuesta:** debajo de Responsables, las notas del equipo sobre esa propuesta y sus cambios (quién la
+creó, qué creadores se sumaron o sacaron, qué respondió el cliente). Se escribe y se usa igual que el Historial de un
+creador (capítulo 4); las notas las ve quien ve la propuesta.
 
 Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Alguien más editó esta propuesta" y tus
 últimos cambios no se guardan (para no pisar los suyos): aprieta **Recargar la propuesta** y vuelve a hacerlos.
@@ -448,7 +473,7 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 
 - **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada**, **Cerrada** o **Archivada**), cliente, fechas,
   plataformas, formatos, keywords y el **Qué sí / Qué no**. A la derecha: **Copiar las N cuentas para Lefty**,
-  **Copiar el brief** y **Reporte final**.
+  **Copiar el brief**, **Historial (N)** (baja al Historial, con el cursor en la nota) y **Reporte final**.
 - **Gestionar:** **Editar campaña**, **Agregar creadores**, **Cerrar campaña** (o **Reabrir**) y **Archivar** (o
   **Desarchivar**).
 - **Responsables:** las personas que tienen la campaña a cargo; quien la creó va primero ("la creó"). Solo ellas y
@@ -479,6 +504,9 @@ las respuestas del formulario ni sus enlaces.
 - **Publicaciones:** donde se registra lo que publicó cada creador (abajo).
 - **Tareas a mano:** las tareas con fecha (por ejemplo, dejarla bajo seguimiento en Lefty y despachar los productos).
   Márcalas con la casilla cuando estén hechas. Las vencidas salen también en las alertas del Home.
+- **Historial:** al final, las notas del equipo sobre la campaña y sus cambios (estados de cada creador, tareas,
+  publicaciones, responsables, enlaces y respuestas). Se usa igual que el de un creador (capítulo 4); las notas las ve
+  quien ve la campaña.
 
 **Piezas comprometidas (con fecha):**
 
@@ -624,7 +652,10 @@ Si un cliente dice que el enlace no abre, ver runbook §8.
 
 **Qué se guarda en la base del equipo** (a nombre de quien lo hizo): campañas, invitados y sus estados,
 publicaciones, piezas comprometidas, tareas, propuestas, responsables, creadores agregados o editados, análisis de
-audiencia, filtros guardados, enlaces y las respuestas de clientes y creadores. Los creadores, sus datos y las campañas que vienen de
+audiencia, filtros guardados, enlaces, las respuestas de clientes y creadores, las **notas** del Historial y el
+**Historial** mismo (quién cambió qué y cuándo; de un dato de contacto, solo que cambió, nunca el valor). Lo que hacen
+las cargas de datos y las tareas automáticas se borra del Historial a los 180 días; una nota borrada, a los 30 (hasta
+entonces, **Deshacer** la devuelve en la misma sesión). Los creadores, sus datos y las campañas que vienen de
 Lefty los ve todo el equipo; las campañas y propuestas creadas en el Radar, solo sus responsables y los admins.
 
 **Qué queda solo en tu navegador:** las preferencias (el **Tema**, que cada uno elige en su menú, y **Efectos de
@@ -656,6 +687,8 @@ guardándose, o con algo que no se pudo guardar y que volver a intentar podría 
 | Efectos de sonido y Entrada al abrir, en el menú | No | Sí |
 | Corregir el usuario de una red | No | Sí |
 | Revocar un enlace | Los que creó (si sigue viendo esa campaña o propuesta) | Todos |
+| Historial y notas de un creador | Ve todo (salvo lo de campañas y propuestas que no ve); escribe; edita y borra las suyas | Ve todo; borra cualquier nota |
+| Historial y notas de una campaña o propuesta | Si la ve; edita y borra las suyas | Ve todo; borra cualquier nota |
 
 Los clientes y creadores, por los enlaces, nunca ven datos de contacto, tarifas ni nada fuera de su enlace. Un
 enlace sigue abriendo aunque dentro del equipo solo una persona vea esa propuesta o campaña.
@@ -684,8 +717,9 @@ campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa
 una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
-usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, y armar, agregar, quitar o cambiar la fecha de
-las piezas comprometidas (armarlas o mover varias fechas se deshace de una vez).
+usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, armar, agregar, quitar o cambiar la fecha de
+las piezas comprometidas (armarlas o mover varias fechas se deshace de una vez), y escribir, editar o borrar una nota
+del Historial.
 
 **Qué no se deshace así:** crear o editar una campaña y agregar creadores desde la campaña (**Agregar creadores**; se
 vuelve a editar o se saca a mano con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.

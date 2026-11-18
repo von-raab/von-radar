@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -330,3 +330,62 @@ Con la app de la v5 ya mergeada, la vista de la campaña deja de mostrar la secc
 volver atrás la base sin volver atrás la app deja errores al armar: vuelve atrás también la app (la etiqueta
 `antes-de-v5`). Si se vuelve atrás S85 (su sección), corre esto antes: su `drop` de triggers `%historial%` se lleva los
 dos de `piezas_plan`, pero no la función `private.historial_piezas_plan()`.
+
+## La línea de tiempo dice de qué ficha es cada evento (S86)
+
+**Migración:** `supabase/migrations/20261118195748_linea_de_tiempo_fichas.sql`. Va **después** de la de S85 (la
+necesita). No toca datos: vuelve a crear la RPC `linea_de_tiempo` con tres columnas más al final (`persona_id`,
+`campana_id`, `propuesta_id`), para que la pantalla del Historial diga "pasó a @ana de Invitado a Aceptó en «Verano»".
+Cambiar lo que devuelve una función exige `drop` + `create`, así que la migración también vuelve a dar sus permisos.
+
+| Qué | Antes (S85) | Después |
+|---|---|---|
+| `public.linea_de_tiempo(text, text, timestamptz, integer, boolean)` | 12 columnas | las mismas 12 + `persona_id text`, `campana_id text`, `propuesta_id bigint`. Sigue security invoker (la RLS de S85 decide), `execute` solo para `authenticated` |
+
+### Prevuelo (solo lectura)
+
+Antes del `db push` de la v5 (la RPC llega con S85 en el mismo push, así que todavía no existe):
+
+```sql
+select
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'linea_de_tiempo') as linea_de_tiempo,          -- 0
+ (select count(*) from supabase_migrations.schema_migrations where version = '20261118195748') as ya_aplicada;  -- 0
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4): `linea_de_tiempo` 0, `equipo_asignable` 0
+(llega con la v4), la publicación `supabase_realtime` existe y la última migración es `20261110140035`: como se
+esperaba. Si `linea_de_tiempo` diera 1 sin que S85 figure aplicada, **detente** (alguien la creó a mano).
+
+### Riesgo en la ventana
+
+**Muy bajo.** Entre el `drop` y el `create` (la misma transacción de la migración) nadie puede llamar la RPC, y la
+versión publicada (`mejoras`) no la usa. No bloquea tablas ni toca filas.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista después de `20261118191946_historial.sql` (S85),
+`20261118193443_personalidad_lote.sql` (S83) y `20261118193709_piezas_plan.sql` (S87).
+
+### Verificación
+
+```sql
+select pg_get_function_result('public.linea_de_tiempo(text, text, timestamptz, integer, boolean)'::regprocedure) like
+         '%persona_id text, campana_id text, propuesta_id bigint)' as columnas,                          -- true
+       has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') auth,  -- true
+       has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') anon,           -- false
+       (select prosecdef from pg_proc where oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)'::regprocedure) definer;  -- false
+```
+
+Prueba de humo (paso 8), con una cuenta `equipo`: abrir la ficha de un creador de prueba → sección **Historial**:
+escribir una nota con una @mención, editarla, borrarla y "Deshacer"; en una campaña, "Historial (N)" de la cabecera
+lleva a la sección y los cambios de estado dicen de qué creador son.
+
+### Vuelta atrás
+
+Volver a la RPC de S85 (sin las tres columnas): en el SQL Editor, `drop function public.linea_de_tiempo(text, text,
+timestamptz, integer, boolean);`, pegar el bloque `create or replace function public.linea_de_tiempo(...)` de
+`20261118191946_historial.sql` con su `comment`, `revoke` y `grant`, y `delete from supabase_migrations.schema_migrations
+where version = '20261118195748';`. La app de la v5 la necesita: si la v5 ya está mergeada, vuelve atrás también la app
+(`antes-de-v5`); sin ella, la pantalla del Historial no nombra la campaña ni el creador de cada cambio (dice solo "pasó de
+Invitado a Aceptó"), pero no se cae.

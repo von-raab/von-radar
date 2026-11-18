@@ -170,7 +170,8 @@ Reglas que siguen los próximos slices:
   que se borra en cascada no deja fila. `notas`: exactamente una ficha, 1–4.000 caracteres, ≤ 20 menciones (el trigger
   `private.limpiar_menciones` deja solo a quien es del equipo y puede ver la ficha, `private.puede_ver`), en Realtime.
   La RPC `linea_de_tiempo(tipo, id, antes, límite, sistema)` (security invoker) las junta, más nuevas primero, sin lo
-  del sistema por defecto y sin las notas borradas de otros. `private.recuperar_historial()` (repetible: no duplica,
+  del sistema por defecto y sin las notas borradas de otros; desde S86 (migración `linea_de_tiempo_fichas`) cada fila
+  trae además su `persona_id`, `campana_id` y `propuesta_id`. `private.recuperar_historial()` (repetible: no duplica,
   por `historial.fuente`) migró la "Nota del equipo" del editor a `notas` y los eventos que ya se conocían
   (`recuperado = true`); `contactos.extra.nota_equipo` (la de la planilla) se queda donde está. pg_cron
   `limpiar-historial` (domingos 04:15 UTC): lo del sistema a los 180 días y las notas borradas a los 30. **Una tabla
