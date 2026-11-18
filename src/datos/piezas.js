@@ -28,19 +28,22 @@ export const crearPiezas = async filas => {
  * Registra en una campaña los links pegados (S61). Crea los que no existían (crearPiezas); de los que ya estaban
  * (mismo creador y link), a los que no tenían campaña —los trajo el importador— les asigna esta, y de los que son
  * de otra campaña devuelve cuál, sin moverlos (calculo/piezas.js: repartirExistentes). La asignación solo toca
- * filas que siguen sin campaña: si otro miembro la asignó entre medio, esa no cambia.
+ * filas que siguen sin campaña: si otro miembro la asignó entre medio, esa no cambia. Las que ya estaban en esta
+ * campaña vuelven completas en `aqui` (yaAqui es cuántas): la vista agrega a su tabla las que no conocía.
+ * No es atómico (upsert, lectura y un PATCH por pieza suelta): si algo falla a mitad, lanza y lo ya creado queda en
+ * la base; la vista relee la campaña (vistas/publicaciones.js: rescatar).
  * @param {any[]} filas las de calculo/piezas.js: filaNueva, todas de `campanaId`
  * @param {string} campanaId
  * @returns {Promise<{creadas: any[], asignadas: any[], previas: {id: number, extra: any}[],
- *   enOtra: {persona_id: string, link: string, campana_id: string}[], yaAqui: number, ocultas: number}>} `previas`: el extra que tenían
+ *   enOtra: {persona_id: string, link: string, campana_id: string}[], yaAqui: number, aqui: any[], ocultas: number}>} `previas`: el extra que tenían
  *   las asignadas, para deshacer con soltarPiezas
  */
 export const registrarPiezas = async (filas, campanaId) => {
   const creadas = await crearPiezas(filas);
   const nuevas = new Set(creadas.map(f => `${f.persona_id}\u001f${f.link}`));
   const saltadas = filas.filter(f => !nuevas.has(`${f.persona_id}\u001f${f.link}`));
-  if (!saltadas.length) return { creadas, asignadas: [], previas: [], enOtra: [], yaAqui: 0, ocultas: 0 };
-  const existentes = await pedir(supabase.from('piezas').select('id, persona_id, link, campana_id, extra')
+  if (!saltadas.length) return { creadas, asignadas: [], previas: [], enOtra: [], yaAqui: 0, aqui: [], ocultas: 0 };
+  const existentes = await pedir(supabase.from('piezas').select(COLUMNAS_PIEZA)
     .in('persona_id', [...new Set(saltadas.map(f => f.persona_id))])
     .in('link', [...new Set(saltadas.map(f => f.link))]));
   const r = repartirExistentes(saltadas, existentes, campanaId);
@@ -52,7 +55,7 @@ export const registrarPiezas = async (filas, campanaId) => {
   }
   const previas = asignadas.map(f => ({ id: f.id, extra: extraDe.get(f.id) }));
   // S81: lo que ya está en una campaña que esta persona no ve (la RLS no deja leer esa pieza): se cuenta, no se mueve
-  return { creadas, asignadas, previas, enOtra: r.enOtra, yaAqui: r.yaAqui, ocultas: sinVer(saltadas, existentes) };
+  return { creadas, asignadas, previas, enOtra: r.enOtra, yaAqui: r.yaAqui, aqui: r.aqui, ocultas: sinVer(saltadas, existentes) };
 };
 
 /**

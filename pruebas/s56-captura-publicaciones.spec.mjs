@@ -198,3 +198,72 @@ test('en B, una campaña con piezas registradas muestra las mismas cifras en su 
   await expect(celdas.nth(6)).toHaveText(k.emvTxt);
   expect(errores).toEqual([]);
 });
+
+// hv-2 (2026-11-18): un PATCH que falla al importar ya no queda en silencio, y la importación entera se deshace de una vez.
+test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron y "Deshacer" devuelve las cifras de antes',
+  async ({ page }) => {
+  const errores = await abrirEnB(page);
+  const { cod, pids } = await crearCampana(page, 1, `CSV cortado ${SUF}`);
+  const links = [1, 2, 3, 4].map(i => `https://www.youtube.com/shorts/S56c${i}${SUF}`);
+  await page.fill('#cvLinks', links.join('\n'));
+  await expect(page.locator('#cvPrev .cv-pz-prev li')).toHaveCount(4);
+  await expect(page.locator('#cvPrev select[data-prev-i="3"]')).toHaveValue(pids[0]);
+  await page.click('#cvPzGuardar');
+  await expect(page.locator('#cvPiezas tbody tr')).toHaveCount(4);
+  await enRadar(page, () => guardadosPendientes());
+
+  // la red se corta para los 2 primeros PATCH de piezas
+  let cortados = 0;
+  await page.route('**/rest/v1/piezas*', route => {
+    if (route.request().method() === 'PATCH' && cortados < 2) { cortados++; return route.abort('internetdisconnected'); }
+    return route.continue();
+  });
+  const csv = 'link;impresiones;likes\n' + links.map((l, i) => `${l};${(i + 1) * 1000};${i + 10}`).join('\n') + '\n';
+  await page.setInputFiles('#cvCsv', { name: 'cifras.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.locator('#cvCsvRes')).toContainText('2 publicaciones actualizadas');
+  await expect(page.locator('#cvCsvRes')).toContainText('2 no se guardaron (sin conexión o error): vuelve a importar el mismo archivo');
+  const aviso = page.locator('#avisos .aviso-b', { hasText: 'Cifras importadas: 2' });
+  await expect(aviso).toContainText('2 no se guardaron');
+  // el indicador queda en el error, aunque la última respuesta haya sido buena
+  await expect(page.locator('#guardado')).toHaveAttribute('data-estado', 'sin-conexion');
+  await enRadar(page, () => guardadosPendientes());
+  expect(cortados).toBe(2);
+  const tras = await leerBase(`piezas?select=impresiones&campana_id=eq.${q(cod)}&order=id`);
+  expect(tras.filter(p => p.impresiones != null)).toHaveLength(2);
+
+  // un solo Deshacer devuelve las dos que sí se guardaron a como estaban
+  await page.unroute('**/rest/v1/piezas*');
+  await aviso.locator('.aviso-deshacer').click();
+  await expect(page.locator('#avisos .aviso-b', { hasText: 'Deshecho: cifras importadas (2)' })).toBeVisible();
+  await enRadar(page, () => guardadosPendientes());
+  const despues = await leerBase(`piezas?select=impresiones,likes&campana_id=eq.${q(cod)}&order=id`);
+  expect(despues).toEqual(links.map(() => ({ impresiones: null, likes: null })));
+  for (const inp of await page.locator('#cvPiezas input[data-campo="impresiones"]').all()) await expect(inp).toHaveValue('');
+  expect(errores.filter(e => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource/.test(String(e)))).toEqual([]);
+});
+
+// hv-5 (2026-11-18): borrar la única pieza de un creador no deja un «Publicó» falso sin decirlo.
+test('en B, borrar la única publicación de un creador avisa que sigue como «Publicó» y "Volver a Aceptó" lo corrige',
+  async ({ page }) => {
+  const errores = await abrirEnB(page);
+  const { cod, pids } = await crearCampana(page, 1, `Borrar pieza ${SUF}`);
+  await page.fill('#cvLinks', `https://www.youtube.com/shorts/S56b${SUF}`);
+  await expect(page.locator('#cvPrev select[data-prev-i="0"]')).toHaveValue(pids[0]);
+  await page.click('#cvPzGuardar');
+  await expect(page.locator('#cvPiezas tbody tr')).toHaveCount(1);
+  await expect(page.locator(`#vCampana select[data-estado="${pids[0]}"]`)).toHaveValue('publico');
+  await enRadar(page, () => guardadosPendientes());
+
+  await page.locator('#cvPiezas .cv-pz-x').click();
+  const aviso = page.locator('#avisos .aviso-b', { hasText: 'sigue como «Publicó»' });
+  await expect(aviso).toBeVisible();
+  // no cambia solo: el estado también se pone a mano
+  await expect(page.locator(`#vCampana select[data-estado="${pids[0]}"]`)).toHaveValue('publico');
+  await aviso.locator('.aviso-accion', { hasText: 'Volver a Aceptó' }).click();
+  await expect(page.locator(`#vCampana select[data-estado="${pids[0]}"]`)).toHaveValue('acepto');
+  await expect(cifra(page, 'Publicaron')).toHaveText('0');
+  await enRadar(page, () => guardadosPendientes());
+  const [fila] = await leerBase(`campana_creadores?select=extra&campana_id=eq.${q(cod)}`);
+  expect(fila.extra.estado).toBe('acepto');
+  expect(errores).toEqual([]);
+});
