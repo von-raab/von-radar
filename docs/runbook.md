@@ -289,7 +289,8 @@ están evitando la pausa.
 (`npm run importar`). No hay una pantalla de importar en el Radar para esto (el botón **Importar un archivo** del menú
 Más es otra cosa: la migración desde la versión sin login).
 
-**Qué lee el importador:** un archivo **JSON con la forma de los datos del Radar** (`{meta, personas}`). Ese archivo
+**Qué lee el importador:** un archivo **JSON con la forma de los datos del Radar** (`{meta, personas}`; el formato
+exacto, con un ejemplo sintético, está en `docs/formato-json.md`). Ese archivo
 hoy lo produce quien entregó el proyecto, fuera del repositorio. **Leer directo un export completo de Lefty no está
 implementado:** `--fuente lefty` se detiene con un aviso. Las únicas fuentes que funcionan son `json` (la de siempre)
 y `lefty-fotos` (solo las fotos de perfil, desde un export de Lefty). Si la agencia necesita cargar exports de Lefty
@@ -320,7 +321,12 @@ y el archivo JSON.
    npm run importar -- --dry-run
    ```
 
-   Imprime por tabla cuántas filas crearía, actualizaría y dejaría igual.
+   Imprime por tabla cuántas filas crearía, actualizaría y dejaría igual. Antes revisa el archivo: **se detiene** si a
+   una persona le falta el id o el usuario, o a una cuenta la red (corrige el archivo y vuelve a correr), y **avisa sin
+   detenerse** de ER de 100 % o más, 0 seguidores, números escritos como texto (`"15.000"`) y fechas raras. Los avisos de
+   ER sobre 100 % son normales con los datos actuales (piezas virales); los demás conviene corregirlos en el archivo.
+   También dice cuántas piezas nuevas quedarán con su campaña (solo cuando el creador está en una sola campaña cuyo
+   período incluye la fecha) y cuántas sin asignar: esas se asignan desde "Publicaciones" de la campaña.
 6. **Cárgalo:**
 
    ```bash

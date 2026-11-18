@@ -361,6 +361,10 @@ Después de agregarlas, vuelve a desplegar (Vite las lee al armar). Sin ellas el
 la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) y todo lo que cuelga de ellas. Corre en
 **tu máquina**, con la clave secreta del proyecto: nunca en el navegador y nunca en un PR.
 
+**El formato del JSON** (campos obligatorios, tipos, unidades —el ER va en fracción—, redes válidas y un ejemplo
+sintético mínimo) está en [docs/formato-json.md](formato-json.md). Hoy ese JSON lo produce la agencia fuera del repo:
+el import directo desde el export de Lefty es **S73**, pendiente de un archivo de ejemplo (PRD v4, §4.3).
+
 ### Pasos para el usuario: cargar los datos reales
 
 Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita el login ni el hook.
@@ -384,6 +388,11 @@ Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba
 
    Imprime, por tabla, cuántas filas crearía, actualizaría y dejaría igual. En un proyecto recién creado todo es "crea",
    salvo `config_equipo`: su fila única ya existe (la crea la migración) y el importador la actualiza.
+   Antes revisa el archivo (2026-11-18, `importador/revision.js`): **se detiene** si falta lo esencial (una persona sin
+   id o sin usuario, una cuenta sin red o con una red que la base no acepta) y **avisa con conteos, sin detenerse**, de
+   ER de 100 % o más, 0 seguidores, números escritos como texto (`"15.000"`) y fechas raras. Con el JSON actual salen
+   avisos de ER sobre 100 % (en producción hay 72 personas así, piezas virales): son esperables. Detalle en
+   [docs/formato-json.md](formato-json.md), "La revisión previa".
 4. **Cárgalo:**
 
    ```bash
@@ -446,7 +455,7 @@ uso incorrecto o una barrera de seguridad.
 | `personas[].contacto` | `contactos` (una por persona con contacto) | `rut`, `telefono`, `direccion`, `email`, `tarifa`; el resto (`origen`, `nombre_ficha`, `comentario`, `nicho`, `comuna`, `pais`, `website`, `rut_ok`, `estado`, `quiere_regalo`, `cumple_requisitos`, `filtrado`) a `extra` |
 | `meta.campanas[]` | `campanas` | todas sus columnas, con `origen='import'` |
 | `personas[].hist[]` | `campana_creadores` | `campana_id` por nombre (`hist.c` = `campanas.nombre`), `activado`←`act` ("publicó"), `piezas`←`pub`, `publico`←`pub > 0`, `impresiones`←`imp`, `emv`; `extra` = `{cli, tipo, desde, redes}` |
-| `personas[].top_posts[]` | `piezas` | `red`←`network`, `tipo`, `fecha`, `link`, `impresiones`, `alcance`←`reach`, `likes`, `comentarios`, `compartidos`←`shares`, `er`, `emv`←`emv_clp`; `extra` = `{hashtags, menciones, likes_ocultos, caption}`. `campana_id` queda en null: el JSON no dice de qué campaña es cada pieza |
+| `personas[].top_posts[]` | `piezas` | `red`←`network`, `tipo`, `fecha`, `link`, `impresiones`, `alcance`←`reach`, `likes`, `comentarios`, `compartidos`←`shares`, `er`, `emv`←`emv_clp`; `extra` = `{hashtags, menciones, likes_ocultos, caption}`. El JSON no dice de qué campaña es cada pieza: al **crear** una, `campana_id` se asigna solo si de las campañas del creador (del JSON y de la base) exactamente una tiene un período que incluye la fecha de la pieza y ninguna está sin período (2026-11-18, `importador/campana-de-pieza.js`); si no, queda en null. El resumen dice cuántas piezas nuevas quedaron con campaña y cuántas sin asignar |
 | `meta.despachos.filas[]` | `despachos` | `archivo`, `hoja`, `lote`, `nombre`, `rut`, `telefono`, `comuna`, `producto`, `bultos`; `persona_id` por `metaid` (el de cualquier plantilla fundida) o, si no, por `handle`; `extra` = `{fila, rut_ok, metaid, handle}` |
 | `meta.bench` | `config_equipo.bench` | la fila única (la crea la migración) |
 | *(la corrida misma)* | `importaciones` | S33: una fila por corrida con sus conteos (fuente, inicio, fin, filas, cuentas, ok, detalle). No con `--dry-run` |
@@ -465,7 +474,8 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
 
 - Antes de escribir, el importador lee la base y **solo escribe lo que hay que crear o actualizar**. Lo que ya está igual
   no se toca: una segunda corrida no escribe nada y reporta 0 cambios, y `version` y `updated_at` no se mueven.
-- **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, `piezas.campana_id`,
+- **Nunca toca** `personas.personalidad` ni `personas.foto`, `cuentas.audiencia_manual`, el `campana_id` de una pieza que ya
+  está en la base (solo lo pone al crearla, si no hay duda; las 28 piezas sin campaña de producción no se corrigen solas),
   `despachos.fecha`, `config_equipo.cfg/formulas/noticias/equipo`, ni las tablas `ediciones`, `propuestas`, `actividad` y
   `miembros`. Tampoco las personas ni las campañas manuales del equipo, ni las filas de `despachos` sin `extra.fila`.
 - **Las llaves del equipo en `extra` (S61):** al actualizar `campana_creadores` o `piezas`, `extra` es el de la base con
@@ -516,7 +526,8 @@ Los tests de Vitest (`npx vitest run`) cubren el mapeo, el plan, la carga contra
 
 ### Paso 2: los exports de Lefty
 
-Todavía no está implementado: la §9.3 del PRD lo deja hasta tener archivos de ejemplo del "motor" actual. Lo que sí está
+Todavía no está implementado: la §9.3 del PRD lo deja hasta tener archivos de ejemplo del "motor" actual, y el import
+directo desde el export es S73 (PRD v4, §4.3), pendiente de ese archivo de ejemplo. Lo que sí está
 es el contrato en `importador/fuentes/lefty.js` (qué tiene que devolver una fuente y qué reglas respetar), así que cuando
 lleguen los archivos solo falta traducirlos a esa forma: el mapeo, el plan, la carga y la verificación son los mismos.
 `npm run importar -- --fuente lefty` dice que todavía no existe.

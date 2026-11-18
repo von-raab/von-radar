@@ -654,6 +654,18 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   bitácora falla, la carga igual termina y avisa. La base en memoria de los tests la guarda aparte, en `base.corridas`.
 - La CI nunca carga datos reales: si la variable `CI` está puesta, el importador solo acepta el fixture sintético y solo
   contra el Supabase local.
+- **Formato y revisión previa (2026-11-18):** el formato del JSON está en `docs/formato-json.md` (un test de
+  `revision.test.js` carga su ejemplo: si cambias el mapeo, cambia el doc). `mapear` corre primero `revisar`
+  (`importador/revision.js`): se detiene (`textoBloqueos`) solo si una persona no tiene id o usuario, o una cuenta no
+  tiene red o trae una que no es de `RED`; ER >= 1, 0 seguidores, números como texto y fechas raras son avisos con
+  conteo (`avisos.er_100`, `seguidores_0`, `numeros_texto`, `fechas_raras`, impresos con `lineasAvisos`). No conviertas
+  avisos en bloqueos: en producción hay ER sobre 1 de verdad.
+- **La campaña de una pieza nueva (2026-11-18):** `importar()` pasa `planes.piezas.crear` por `asignarCampanas`
+  (`importador/campana-de-pieza.js`): `campana_id` solo si, de las campañas del creador (JSON y base), exactamente una
+  tiene período completo que incluye la fecha y ninguna está sin período; `avisos.piezas_asignadas` y
+  `piezas_sin_campana` lo cuentan. Una pieza que ya está no se toca (`campana_id` sigue fuera de `columnas` en
+  `tablas.js`). Como las nuevas traen `campana_id` y las actualizadas no, `escribir` agrupa el upsert por columnas: un
+  lote de PostgREST pone en null las columnas que faltan en una fila (la base en memoria lo imita).
 
 ## Cómo probar
 
