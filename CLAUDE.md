@@ -114,8 +114,11 @@ comentario de sección**, nunca solo por número de línea.
   (`datos/actividad.js`): solo ids y tipos, nunca textos (lo escrito en la búsqueda no sale).
 - `src/calculo/` es lógica pura: no importa de `ui/`, `vistas/`, `datos/` ni `main.js`, no toca el DOM ni el
   navegador y recibe por parámetro lo que necesite (por ejemplo `erOkDe(p, CFG)`). ESLint lo revisa. Cada
-  función pública lleva su tipo JSDoc y su test en el `.test.js` de al lado. `checkJs` lo usa el editor; para
-  revisarlo a mano: `npx -p typescript tsc -p src/calculo/jsconfig.json`.
+  función pública lleva su tipo JSDoc y su test en el `.test.js` de al lado. Los tipos los revisa
+  `npm run typecheck` (`tsc` 5.9.3, fijo en devDependencies, con `src/calculo/jsconfig.json`: `checkJs`,
+  `strictNullChecks` y las libs `ES2022` + `WebWorker`, sin `DOM`: usar `document` o `window` en calculo/ da error), que
+  también corre en la CI después de lint y tiene que salir en 0. Un `@` suelto en un comentario JSDoc se lee como
+  etiqueta: va entre comillas invertidas (`` `@` ``). Ampliarlo a `datos/` y `ui/` queda pendiente.
 - Lo que los E2E usan por `enRadar` y vive fuera de `main.js` (`estado.js`, `vistas/`, `calculo/` o `ui/`) se
   importa en `main.js` **con su mismo nombre** (sin `as`): ver "Puente de pruebas". Si `main.js` no lo usa, va
   además en la línea `void [...]` del final, para que ESLint no lo cuente como sin usar. **Ojo:** el `void` no trae
