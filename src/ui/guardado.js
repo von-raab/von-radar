@@ -43,10 +43,12 @@ const textoFalla = (e, que, clic) => {
 };
 
 /**
- * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra.
- * @param {{pintar: (estado: Estado, texto: string) => void}} opciones
+ * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra. `ofrecerReintento()`: si la barra
+ * ofrece reintentar lo que trae `reintentar` (solo en B; en el diseño clásico dice "Vuelve a intentar…" y el clic
+ * descarta, como antes).
+ * @param {{pintar: (estado: Estado, texto: string) => void, ofrecerReintento?: () => boolean}} opciones
  */
-export const crearIndicador = ({ pintar }) => {
+export const crearIndicador = ({ pintar, ofrecerReintento = () => true }) => {
   const enCurso = new Set();
   // Dos cosas distintas (auditoría de fiabilidad, 2026-11-18):
   // - `errores`: lo que no se guardó, por `que` (lo que lee la persona: "la propuesta", "el estado"…) y por registro
@@ -100,7 +102,7 @@ export const crearIndicador = ({ pintar }) => {
         e => {
           nFallas++; ultimaFalla = e;
           const reintentable = sePuedeReintentar(e);
-          const clic = reintentable && typeof reintentar === 'function' ? reintentar : null;
+          const clic = reintentable && typeof reintentar === 'function' && ofrecerReintento() ? reintentar : null;
           errores.delete(k);   // la falla nueva va al final: es la que dice la barra
           errores.set(k, { ...textoFalla(e, que, Boolean(clic)), deRed: e?.tipo === 'red', que, reintentable,
             reintentar: clic });
@@ -203,8 +205,11 @@ export const conPausa = (f, ms) => {
   };
 };
 
-// El de la página: el #guardado de la barra de arriba.
+// El de la página: el #guardado de la barra de arriba. Ofrece reintentar desde la barra solo si montarGuardado lo
+// dejó (`activo`: en B).
+let enLaBarra = () => true;
 const indicador = crearIndicador({
+  ofrecerReintento: () => enLaBarra(),
   pintar: (estado, texto) => {
     const el = $('guardado');
     if (!el) return;
@@ -221,12 +226,14 @@ export const hayGuardadosPendientes = indicador.hayPendientes;
 export const yaNoFaltaGuardar = indicador.yaNoFalta;
 
 /**
- * Escucha la conexión del navegador y el cierre de la pestaña. main.js lo llama al arrancar, con lo que el indicador
- * no sabe: si Scouting tiene un guardado automático programado o un cambio que no se pudo guardar en la propuesta
- * abierta, y si es el Radar el que recarga (salida.js).
+ * Escucha la conexión del navegador, el cierre de la pestaña y el clic en la barra. main.js lo llama al arrancar, con
+ * lo que el indicador no sabe: si Scouting tiene un guardado automático programado o un cambio que no se pudo guardar
+ * en la propuesta abierta, si es el Radar el que recarga (salida.js) y si está en B (`activo`: el aviso al cerrar y
+ * reintentar desde la barra son solo de B).
  * @param {{programado?: () => boolean, sinGuardar?: () => boolean, aProposito?: () => boolean, activo?: () => boolean}} [d]
  */
 export const montarGuardado = ({ programado, sinGuardar = () => false, aProposito, activo } = {}) => {
+  if (activo) enLaBarra = activo;
   addEventListener('offline', indicador.sinRed);
   addEventListener('online', indicador.alVolverRed);
   addEventListener('beforeunload', avisoAlCerrar({ hayPendientes: indicador.hayPendientes, programado,

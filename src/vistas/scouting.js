@@ -583,11 +583,11 @@ export const montarScouting = () => {
   };
   // Guardar crea una propuesta nueva en la base, a nombre de quien la guarda, y la deja abierta: desde
   // ahí cada cambio se guarda solo. Entra al tiro a la lista; si la base no la acepta, sale y se dice.
-  // Mejoras (2026-11-18): con una propuesta abierta, Guardar guarda esa (y reintenta lo que no se pudo guardar), no
-  // crea otra igual; otra se empieza con Limpiar. En conflicto (alguien más la editó) guardar en esa pisaría lo suyo:
-  // crea una nueva con lo de la pantalla, y la nota lo dice.
+  // Mejoras (2026-11-18, solo en B): con una propuesta abierta, Guardar guarda esa (y reintenta lo que no se pudo
+  // guardar), no crea otra igual; otra se empieza con Limpiar. En conflicto (alguien más la editó) guardar en esa
+  // pisaría lo suyo: crea una nueva con lo de la pantalla, y la nota lo dice. En A, como antes.
   $('scSalvar').onclick = () => {
-    const abierta = SC_ACTUAL;
+    const abierta = esB() ? SC_ACTUAL : null;
     if (abierta && !abierta._conflicto) return scGuardarAbierta(abierta);
     if (!SC_SEL.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
     scAutoguardado.ya();

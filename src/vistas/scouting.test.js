@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [],
-  creadas: [], opciones: [], fijos: new Map() }));
+  creadas: [], opciones: [], fijos: new Map(), b: true }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
@@ -32,7 +32,7 @@ vi.mock('../ui/guardado.js', () => ({
 }));
 vi.mock('../ui/modal.js', () => ({ cabeceraModal: () => '' }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
+vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../datos/trabajo.js', () => ({
   crearPropuestas: async filas => { h.creadas.push(filas); return []; },
@@ -79,7 +79,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await V.scGuardarYa();                       // lo que quedó programado del test anterior
   h.avisos.length = 0; h.guardados.length = 0; h.base.clear(); h.cortar = null; h.lecturas = 0; h.yaNoFalta.length = 0;
-  h.creadas.length = 0; h.opciones.length = 0;
+  h.creadas.length = 0; h.opciones.length = 0; h.b = true;
   h.P = ['p1', 'p2', 'p3'].map(persona); h.PID = new Map(h.P.map(p => [p.id, p]));
 });
 
@@ -340,6 +340,15 @@ describe('"Guardar propuesta" con una propuesta abierta', () => {
     expect(h.creadas).toHaveLength(1);
     expect(h.creadas[0][0].seleccion).toEqual(['p2']);
     expect(nota()).toContain('propuesta nueva');
+  });
+
+  it('en el diseño clásico (A) no cambia: crea otra, como antes', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();
+    h.b = false;
+    await guardar();
+    expect(h.creadas).toHaveLength(1);
+    expect(nota()).toContain('<b>Guardada</b> a tu nombre.');
   });
 
   it('sin propuesta abierta, crea una nueva, como siempre', async () => {

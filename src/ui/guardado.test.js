@@ -456,6 +456,17 @@ describe('reintentar desde la barra', () => {
     expect(veces).toBe(1);
   });
 
+  test('sin ofrecerReintento (el diseño clásico, A), el texto y el clic quedan como siempre', async () => {
+    const p = pantalla();
+    const ind = crearIndicador({ ...p, ofrecerReintento: () => false });
+    let veces = 0;
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar: () => { veces++; } });
+    expect(p.ultimo()[1]).toBe('No se guardó la propuesta. Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).');
+    ind.alClic();
+    expect(veces).toBe(0);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
   test('mientras dice "Guardando…" el clic no hace nada (no hay error a la vista)', async () => {
     const ind = crearIndicador(pantalla());
     let veces = 0;
@@ -512,6 +523,21 @@ describe('montarGuardado (el aviso de la página)', () => {
     expect(veces).toBe(1);
     expect(barra.textContent).toBe('No se guardó la propuesta. Haz clic aquí para reintentar.');
     await guardando(Promise.resolve(), 'la propuesta', { id: 1 });
+    expect(barra.dataset.estado).toBe('guardado');
+  });
+
+  test('en el diseño clásico (activo falso) la barra no ofrece reintentar: dice "Vuelve a intentar…" y el clic descarta', async () => {
+    const clics = [];
+    const barra = { dataset: {}, textContent: '', title: '', addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
+    vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
+    vi.stubGlobal('addEventListener', () => {});
+    montarGuardado({ activo: () => false });
+    let veces = 0;
+    await guardando(Promise.reject(Object.assign(falla('Vuelve a intentar.', 'base'), { generico: true })), 'la propuesta',
+      { id: 1, reintentar: () => { veces++; } });
+    expect(barra.textContent).toBe('No se guardó la propuesta. Vuelve a intentar.');
+    clics.at(-1)();
+    expect(veces).toBe(0);
     expect(barra.dataset.estado).toBe('guardado');
   });
 });
