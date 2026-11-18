@@ -116,7 +116,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // pisa lo que otra persona cambió después (la base lo revisa) y lo dice.
   'lote-estado-creadores', 'lote-asignar-creadores', 'lote-quitar-de-campana', 'asignar-creador',
   // S88: "¿Qué sigue?" de Mi día (crear el próximo paso; Deshacer lo borra)
-  'proximo-paso']);
+  'proximo-paso',
+  // S89: los recordatorios (crear se deshace borrándolo; posponer y marcar hecho, volviendo a lo de antes)
+  'crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -148,6 +150,9 @@ const TEXTOS = {
   'editar-nota': 'Nota editada',
   'borrar-nota': 'Nota borrada',
   'proximo-paso': 'Paso agregado',
+  'crear-recordatorio': 'Recordatorio creado',
+  'posponer-recordatorio': 'Recordatorio pospuesto',
+  'recordatorio-hecho': 'Recordatorio hecho',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

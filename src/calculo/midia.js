@@ -14,6 +14,7 @@
 // las alertas: una campaña que terminó y sigue sin cerrar todavía pide lo suyo).
 import { diasEntre } from './alertas.js';
 import { moverFecha } from './plan.js';
+import { partesChile, fichaDe } from './recordatorios.js';
 
 /**
  * @typedef {{id: string, nombre?: string | null, tipo?: string | null, desde?: string | null, hasta?: string | null,
@@ -29,12 +30,15 @@ import { moverFecha } from './plan.js';
  * @typedef {{propuesta_id: number | string, enviada_en?: string | null, ultima_respuesta?: string | null,
  *   confirmada?: boolean | null}} EsperandoMiDia
  * @typedef {{id: number | string, persona_id?: string | null, fecha?: string | null}} DespachoMiDia
- * @typedef {{id: number | string, texto?: string | null, fecha?: string | null}} RecordatorioMiDia
+ * @typedef {import('./recordatorios.js').Recordatorio & {sobre?: string | null}} RecordatorioMiDia
+ *   (S89: `sobre` es el nombre de su ficha, que pone la vista)
  * @typedef {{dias_sin_respuesta: number, dias_entrega: number, dias_publicar: number}} CfgMiDia
  * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio'} TipoItem
  * @typedef {{tipo: TipoItem, id: string, titulo: string, donde: string, fecha: string, dias: number,
- *   accion: 'hecho' | 'mover' | 'copiar' | 'abrir' | null, campanaId?: string, pasoId?: number, planId?: number,
- *   personaId?: string, usuario?: string | null, propuestaId?: number | string, recordatorioId?: number | string}} ItemMiDia
+ *   accion: 'hecho' | 'mover' | 'copiar' | 'abrir' | 'recordatorio' | null, campanaId?: string, pasoId?: number,
+ *   planId?: number, personaId?: string, usuario?: string | null, propuestaId?: number | string,
+ *   recordatorioId?: number | string, hora?: string, pospuesto?: number,
+ *   ficha?: {tipo: 'persona' | 'campana' | 'propuesta', id: string | number}}} ItemMiDia
  * @typedef {{vencido: ItemMiDia[], hoy: ItemMiDia[], proximos: ItemMiDia[], esperando: ItemMiDia[],
  *   recordatorios: ItemMiDia[]}} ItemsMiDia
  */
@@ -89,7 +93,7 @@ const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - 
  *   proximos   los de los próximos 7 días;
  *   esperando  propuestas enviadas sin respuesta del cliente hace `dias_sin_respuesta` o más, y despachos que se
  *              dan por entregados (fecha + `dias_entrega`) y siguen sin publicación a los `dias_publicar` días;
- *   recordatorios  los de la persona (S89), por fecha.
+ *   recordatorios  los de la persona que vienen (S89); los vencidos y los de hoy van a vencido y hoy, como ítems.
  * @param {{yo: string | null | undefined, hoy: string, campanas?: readonly CampanaMiDia[], responsables?: readonly RespMiDia[],
  *   creadores?: readonly CreadorMiDia[], pasos?: readonly PasoMiDia[], plan?: readonly PlanMiDia[],
  *   piezas?: readonly {campana_id?: string | null, persona_id?: string | null}[], propuestas?: readonly PropuestaMiDia[],
@@ -192,10 +196,18 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
       usuario: k.usuario ?? null });
   }
 
+  // S89: el día y la hora de cada recordatorio son los de Chile
   for (const r of recordatorios) {
-    if (!r.fecha) continue;
-    out.recordatorios.push({ tipo: 'recordatorio', id: `recordatorio:${r.id}`, titulo: mdTxt(r.texto).trim() || 'Recordatorio',
-      donde: '', fecha: r.fecha, dias: diasEntre(hoy, r.fecha), accion: null, recordatorioId: r.id });
+    if (r.hecho_en || !r.para) continue;
+    const t = new Date(r.para);
+    if (Number.isNaN(t.getTime())) continue;
+    const { fecha, h, mi } = partesChile(t);
+    const sobre = mdTxt(r.sobre).trim();
+    const it = /** @type {ItemMiDia} */ ({ tipo: 'recordatorio', id: `recordatorio:${r.id}`,
+      titulo: mdTxt(r.texto).trim() || (sobre ? `Recordatorio sobre ${sobre}` : 'Recordatorio'), donde: sobre, fecha,
+      dias: diasEntre(hoy, fecha), accion: 'recordatorio', recordatorioId: r.id, hora: `${h}:${String(mi).padStart(2, '0')}`,
+      pospuesto: Number(r.pospuesto) || 0, ficha: fichaDe(r) });
+    if (it.dias <= 0) porDia(it); else out.recordatorios.push(it);
   }
 
   Object.values(out).forEach(l => l.sort(porFecha));
@@ -222,13 +234,17 @@ export const vencidosTxt = n => `${n} ${n === 1 ? 'vencido' : 'vencidos'}`;
 const hace = d => (d === 1 ? 'ayer' : `hace ${d} días`);
 /**
  * Cuándo, en palabras: "Venció hace 3 días", "Vence hoy", "Enviada hace 4 días, sin respuesta"…
- * @param {{tipo: TipoItem, dias: number}} item
+ * @param {{tipo: TipoItem, dias: number, hora?: string}} item
  */
-export const cuandoItem = ({ tipo, dias }) => {
+export const cuandoItem = ({ tipo, dias, hora }) => {
   const cuando = d => (d <= 0 ? 'hoy' : hace(d));
   if (tipo === 'propuesta') return `Enviada ${cuando(-dias)}, sin respuesta`;
   if (tipo === 'despacho') return `Entregado ${cuando(-dias)} (estimado), sin publicar`;
-  if (tipo === 'recordatorio') return dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : dias > 0 ? `En ${dias} días` : `Era para ${hace(-dias)}`;
+  if (tipo === 'recordatorio') {
+    if (dias < 0) return `Era para ${hace(-dias)}`;
+    const dia = dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : `En ${dias} días`;
+    return hora ? `${dia}, ${hora}` : dia;
+  }
   if (dias < 0) return `Venció ${hace(-dias)}`;
   return dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`;
 };

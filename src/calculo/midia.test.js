@@ -198,9 +198,30 @@ describe('orden, recordatorios y resumen', () => {
       plan: [pieza(1, 'c1', 'p1', '2026-11-12')] }));
     expect(ids(r.vencido)).toEqual(['paso:2', 'pieza:1', 'paso:1']);
   });
-  test('los recordatorios (los llena S89) llegan ordenados por fecha', () => {
-    const r = itemsMiDia(base({ recordatorios: [{ id: 2, texto: 'Llamar', fecha: '2026-11-20' }, { id: 1, texto: 'Escribir', fecha: HOY }] }));
-    expect(r.recordatorios.map(x => [x.id, x.titulo, x.dias])).toEqual([['recordatorio:1', 'Escribir', 0], ['recordatorio:2', 'Llamar', 2]]);
+  // S89: `para` es un instante (la hora de Chile decide el día); `sobre` es el nombre de la ficha (lo pone la vista)
+  const rec = (id, para, extra = {}) => ({ id, persona_id: 'p1', texto: `Recordatorio ${id}`, para, pospuesto: 0,
+    hecho_en: null, sobre: '@sint_p1', ...extra });
+  test('S89: los recordatorios vencidos y de hoy entran a Vencido y Hoy; los próximos, a Recordatorios', () => {
+    const r = itemsMiDia(base({ recordatorios: [
+      rec(1, '2026-11-16T12:00:00Z'), rec(2, '2026-11-18T21:00:00Z'), rec(3, '2026-11-20T12:00:00Z'),
+      rec(4, '2026-12-20T12:00:00Z'), rec(5, '2026-11-10T12:00:00Z', { hecho_en: '2026-11-10T13:00:00Z' }),
+    ] }));
+    expect(ids(r.vencido)).toEqual(['recordatorio:1']);
+    expect(ids(r.hoy)).toEqual(['recordatorio:2']);
+    expect(ids(r.recordatorios)).toEqual(['recordatorio:3', 'recordatorio:4']);
+    expect(r.hoy[0]).toMatchObject({ tipo: 'recordatorio', titulo: 'Recordatorio 2', donde: '@sint_p1', fecha: HOY, dias: 0,
+      hora: '18:00', accion: 'recordatorio', recordatorioId: 2, pospuesto: 0, ficha: { tipo: 'persona', id: 'p1' } });
+  });
+  test('S89: el día es el de Chile (las 23:30 del 18 en Chile son el 19 en UTC)', () => {
+    const r = itemsMiDia(base({ recordatorios: [rec(1, '2026-11-19T02:30:00Z')] }));
+    expect(ids(r.hoy)).toEqual(['recordatorio:1']);
+    expect(r.hoy[0].hora).toBe('23:30');
+  });
+  test('S89: sin texto, el título nombra la ficha; los vencidos cuentan en la barra', () => {
+    const r = itemsMiDia(base({ recordatorios: [rec(1, '2026-11-17T12:00:00Z', { texto: null, campana_id: 'c1', persona_id: null,
+      sobre: 'Campaña c1', pospuesto: 2 })] }));
+    expect(r.vencido[0]).toMatchObject({ titulo: 'Recordatorio sobre Campaña c1', pospuesto: 2, ficha: { tipo: 'campana', id: 'c1' } });
+    expect(contarVencidos(r)).toBe(1);
   });
   test('sin nada, todo vacío', () => {
     expect(itemsMiDia(base())).toEqual(ITEMS_VACIOS);
@@ -226,6 +247,10 @@ describe('orden, recordatorios y resumen', () => {
     expect(cuandoItem({ tipo: 'despacho', dias: 0 })).toBe('Entregado hoy (estimado), sin publicar');
     expect(cuandoItem({ tipo: 'recordatorio', dias: 0 })).toBe('Hoy');
     expect(cuandoItem({ tipo: 'recordatorio', dias: 2 })).toBe('En 2 días');
+    expect(cuandoItem({ tipo: 'recordatorio', dias: 0, hora: '18:00' })).toBe('Hoy, 18:00');
+    expect(cuandoItem({ tipo: 'recordatorio', dias: 1, hora: '9:00' })).toBe('Mañana, 9:00');
+    expect(cuandoItem({ tipo: 'recordatorio', dias: 3, hora: '9:00' })).toBe('En 3 días, 9:00');
+    expect(cuandoItem({ tipo: 'recordatorio', dias: -2, hora: '9:00' })).toBe('Era para hace 2 días');
   });
 });
 

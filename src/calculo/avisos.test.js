@@ -141,7 +141,12 @@ describe('admiteDeshacer', () => {
     // S88: "¿Qué sigue?" de Mi día crea el próximo paso, y Deshacer lo borra
     expect(admiteDeshacer('proximo-paso')).toBe(true);
     expect(textoAviso('proximo-paso', 'Mandar el brief')).toBe('Paso agregado: Mandar el brief');
-    expect(ACCIONES_DESHACER.size).toBe(42);
+    // S89: los recordatorios (crear se deshace borrándolo; posponer y hecho vuelven a lo de antes)
+    for (const a of ['crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho']) expect(admiteDeshacer(a)).toBe(true);
+    expect(textoAviso('crear-recordatorio', 'mañana 9:00')).toBe('Recordatorio creado: mañana 9:00');
+    expect(textoAviso('posponer-recordatorio', 'mañana 9:00')).toBe('Recordatorio pospuesto: mañana 9:00');
+    expect(textoAviso('recordatorio-hecho')).toBe('Recordatorio hecho');
+    expect(ACCIONES_DESHACER.size).toBe(45);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora
