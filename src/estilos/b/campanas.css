@@ -110,7 +110,8 @@
    columna fija; los días cruzan en columnas con una línea tenue cada uno y el fin de semana un tono más
    oscuro; hoy es una línea de 1 px en amarillo con su fecha en tinta. Las barras miden 22 px con radio 4:
    en curso con el tinte amarillo y un filo amarillo a la izquierda, por empezar con contorno punteado,
-   terminada en gris; con alerta, en rojo pálido con filo rojo y el punto rojo en el día del paso. */
+   terminada en gris; cerrada a mano (2026-11-18) en gris con la letra en tinta y el filo gris oscuro (nunca en rojo:
+   una cerrada no alerta); con alerta, en rojo pálido con filo rojo y el punto rojo en el día del paso. */
 :root[data-diseno="b"] #vCamps .cal-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
 :root[data-diseno="b"] #vCamps .cal-nav{min-width:32px;padding:0;font-size:18px;line-height:1}
 :root[data-diseno="b"] #vCamps .cal-mes{margin:0;min-width:150px;text-align:center;font-family:var(--b-letra);font-weight:600;
@@ -125,6 +126,7 @@
 :root[data-diseno="b"] #vCamps .cal-ley i.en_curso{background:var(--b-am-100);border-left:2px solid var(--b-am)}
 :root[data-diseno="b"] #vCamps .cal-ley i.borrador{border:1px dashed var(--b-control)}
 :root[data-diseno="b"] #vCamps .cal-ley i.terminada{background:var(--b-active)}
+:root[data-diseno="b"] #vCamps .cal-ley i.cerrada{background:var(--b-active);border-left:2px solid var(--b-muted)}
 :root[data-diseno="b"] #vCamps .cal-ley i.alerta{background:var(--b-neg-bg);border-left:2px solid var(--b-neg)}
 
 :root[data-diseno="b"] #vCamps .cal-grilla{display:grid;grid-template-columns:200px repeat(var(--dias),minmax(26px,1fr));
@@ -166,6 +168,7 @@
 :root[data-diseno="b"] #vCamps .cal-barra.borrador{background:var(--b-surface);color:var(--b-muted);border:1px dashed var(--b-control);
   line-height:20px}
 :root[data-diseno="b"] #vCamps .cal-barra.terminada{background:var(--b-active);color:var(--b-muted);border-left-color:var(--b-control)}
+:root[data-diseno="b"] #vCamps .cal-barra.cerrada{background:var(--b-active);color:var(--b-text);border-left-color:var(--b-muted)}
 :root[data-diseno="b"] #vCamps .cal-barra.alerta{background:var(--b-neg-bg);color:var(--b-neg-ink);border:0;border-left:3px solid var(--b-neg);
   line-height:22px}
 :root[data-diseno="b"] #vCamps .cal-barra:hover{filter:brightness(.96)}
@@ -625,6 +628,7 @@
 :root[data-diseno="b"] #vCampana .cv-que ul{margin:0;padding:0 0 0 18px;font-size:13.5px;line-height:1.5;color:var(--b-text)}
 :root[data-diseno="b"] #vCampana .cv-que dd{display:block}
 :root[data-diseno="b"] #vCampana .cv-est.archivada{background:var(--b-active);color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-est.cerrada{background:var(--b-active);color:var(--b-text)}
 /* S68: gestionar la campaña (editar, agregar creadores, archivar): botones chicos bajo la cabecera, y la confirmación
    de Archivar en la misma página (no un diálogo): qué pasa y qué no, con Archivar / Cancelar */
 :root[data-diseno="b"] #vCampana .cv-gestion{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-8px 0 24px}

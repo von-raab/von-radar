@@ -2,7 +2,7 @@
 // la base, un editarCampana de mentira que contesta en el próximo tick. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [] }));
+const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [], fallar: false }));
 const el = () => ({ hidden: false, innerHTML: '', classList: { contains: () => true, add() {}, remove() {}, toggle() {} },
   addEventListener() {}, setAttribute() {}, focus() {}, querySelector: () => null, querySelectorAll: () => [] });
 vi.mock('../ui/dom.js', () => ({ $: () => el() }));
@@ -25,7 +25,7 @@ vi.mock('../datos/trabajo.js', () => ({
     h.editar.push({ id, cambios, version });
     return new Promise((ok, mal) => setTimeout(() => {
       const c = h.campanas.find(x => x.id === id);
-      if (c.version !== version) mal(Object.assign(new Error('Alguien más editó esta campaña.'), { tipo: 'conflicto' }));
+      if (h.fallar || c.version !== version) mal(Object.assign(new Error('Alguien más editó esta campaña.'), { tipo: 'conflicto' }));
       else ok({ ...c, ...cambios, version: version + 1 });
     }, 0));
   },
@@ -46,7 +46,7 @@ beforeAll(async () => {
   V.montarCampana();
 });
 beforeEach(() => {
-  h.campanas.length = 0; h.editar.length = 0; h.avisos.length = 0;
+  h.campanas.length = 0; h.editar.length = 0; h.avisos.length = 0; h.fallar = false;
   h.campanas.push({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version: 1, archivada_en: null });
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
@@ -68,5 +68,47 @@ describe('Archivar (S68)', () => {
     expect(await h.avisos[0].o.deshacer()).toBe(true);
     expect(h.editar).toHaveLength(2);
     expect(h.campanas[0].archivada_en).toBeNull();
+  });
+});
+
+describe('Cerrar campaña (2026-11-18)', () => {
+  it('cierra con extra.cerrada, avisa "Campaña cerrada" con Deshacer, y un doble toque guarda una sola vez', async () => {
+    await V.abrirCampanaVista('c1');
+    h.acciones['cv-cerrar']();
+    h.acciones['cv-cerrar']();               // el segundo toque, mientras el primero se guarda
+    await esperar();
+    expect(h.editar).toEqual([{ id: 'c1', cambios: { extra: { cerrada: true } }, version: 1 }]);
+    expect(h.campanas[0].extra).toEqual({ cerrada: true });
+    expect(h.avisos.map(a => a.t)).toEqual(['Campaña cerrada: Campaña sintética']);
+    expect(h.avisos[0].o.que).toBe('cerrar «Campaña sintética»');
+  });
+  it('Deshacer la reabre con la versión nueva', async () => {
+    await V.abrirCampanaVista('c1');
+    h.acciones['cv-cerrar']();
+    await esperar();
+    h.campanas[0].cerrada = true;            // lo que deja el adaptador (sube extra a la campaña)
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.editar[1]).toEqual({ id: 'c1', cambios: { extra: { cerrada: false } }, version: 2 });
+  });
+  it('"Reabrir" en una cerrada: avisa "Campaña reabierta" y su Deshacer la vuelve a cerrar', async () => {
+    h.campanas[0].cerrada = true;
+    await V.abrirCampanaVista('c1');
+    h.acciones['cv-reabrir']();
+    await esperar();
+    expect(h.editar).toEqual([{ id: 'c1', cambios: { extra: { cerrada: false } }, version: 1 }]);
+    expect(h.avisos.map(a => [a.t, a.o.que])).toEqual([['Campaña reabierta: Campaña sintética', 'reabrir «Campaña sintética»']]);
+  });
+  it('una importada (del export de Lefty) no se cierra a mano: se cierra sola con sus resultados', async () => {
+    h.campanas[0].origen = 'base';
+    expect(await V.cerrarCampanaConAviso('c1', true)).toBe(false);
+    expect(h.editar).toHaveLength(0);
+  });
+  it('si la base no acepta (otra persona la editó), no avisa nada', async () => {
+    await V.abrirCampanaVista('c1');
+    h.fallar = true;
+    expect(await V.cerrarCampanaConAviso('c1', true)).toBe(false);
+    expect(h.editar).toHaveLength(1);
+    expect(h.avisos).toHaveLength(0);
+    expect(h.campanas[0].extra).toBeUndefined();
   });
 });

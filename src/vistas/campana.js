@@ -22,7 +22,7 @@ import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe,
   noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador } from '../calculo/seguimiento.js';
-import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar } from '../calculo/campanas.js';
+import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar, cerradaAMano, queCerrar, sePuedeCerrar } from '../calculo/campanas.js';
 import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
 import { P, PID, todasCampanas, cpsCambiar } from '../estado.js';
@@ -194,6 +194,7 @@ export const pintarCampana = () => {
   if (QUITAR && !filas.some(f => f.p.id === QUITAR)) QUITAR = null;   // ya no está (otro lo quitó)
   // S68: se edita lo armado en el Radar (lo cargado por el importador lo volvería a pisar en la próxima carga)
   const editable = c.origen === 'radar';
+  const cerrada = cerradaAMano(c);
   cuerpo.innerHTML = `
     <button type="button" class="cv-volver" data-accion="cv-volver">← Campañas</button>
     ${AVISO ? `<p class="nota aviso-guardado" role="alert">${esc(AVISO)}</p>` : ''}
@@ -220,13 +221,17 @@ export const pintarCampana = () => {
     <div class="cv-gestion" role="group" aria-label="Gestionar la campaña">
       ${editable ? '<button type="button" class="pbtn sec chico" id="cvEditar" data-accion="cv-editar">Editar campaña</button>' : ''}
       <button type="button" class="pbtn sec chico" id="cvAgregar" data-accion="cv-agregar">Agregar creadores</button>
+      ${!sePuedeCerrar(c) ? '' : cerrada // 2026-11-18: el mismo permiso que editarla (lo que deja la RLS de S81)
+        ? '<button type="button" class="pbtn sec chico" id="cvReabrir" data-accion="cv-reabrir">Reabrir</button>'
+        : '<button type="button" class="pbtn sec chico" id="cvCerrar" data-accion="cv-cerrar">Cerrar campaña</button>'}
       ${archivada
         ? '<button type="button" class="pbtn sec chico" id="cvDesarchivar" data-accion="cv-desarchivar">Desarchivar</button>'
         : `<button type="button" class="pbtn sec chico" id="cvArchivar" data-accion="cv-archivar" aria-expanded="${CONFIRMAR}"
             aria-controls="cvArchivarConf">Archivar</button>`}
       ${editable ? '' // S75: por qué no se edita (el importador la volvería a pisar)
         : '<span class="cv-gnota" id="cvImportada">Viene del export de Lefty: se actualiza al importar.</span>'}
-      ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>' : ''}
+      ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>'
+        : cerrada ? '<span class="cv-gnota" id="cvCerradaNota">Cerrada: ya no avisa en el Home ni sale en rojo en el calendario. Sigue en Clientes y en Reportes.</span>' : ''}
     </div>
     <div class="cv-confirmar" id="cvArchivarConf" role="alertdialog" aria-labelledby="cvArchivarTxt"${CONFIRMAR && !archivada ? '' : ' hidden'}>
       <p id="cvArchivarTxt">¿Archivar «${esc(c.nombre)}»? Deja de salir en el Home, las alertas, el calendario y Clientes.
@@ -454,6 +459,44 @@ const mostrarConfirmar = on => {
   else btn?.focus();
 };
 
+/* ---------- cerrar y reabrir (2026-11-18) ----------
+   Una campaña armada en el Radar se cierra a mano: `extra.cerrada` en true (editarCampana lo junta con el `extra` de la
+   base y exige la versión leída, como archivar). Cerrada deja de alertar (calculo/alertas.js), en el calendario se ve
+   "Cerrada" y no en rojo, y en la lista de Campañas cuenta como finalizada. A diferencia de archivar, sigue en el Home,
+   Clientes y Reportes. "Reabrir" la deja en false. Las del export de Lefty no: se cierran solas con sus resultados
+   (`piezas`) y el importador pisa su `extra`. Se cierra desde la vista y desde la alerta "sigue sin cerrar" del Home. */
+const CERRANDO = new Set();
+/** @param {string} id @param {boolean} cerrar */
+const ponerCerrada = async (id, cerrar) => {
+  const c = todasCampanas().find(x => x.id === id);
+  if (!sePuedeCerrar(c)) return false;
+  if (cerradaAMano(c) === cerrar) return true;
+  if (CERRANDO.has(id)) return false;
+  CERRANDO.add(id);
+  const r = await guardando(editarCampana(id, { extra: { cerrada: cerrar } }, c.version), 'la campaña')
+    .finally(() => CERRANDO.delete(id));
+  if (!r.ok) { sfx('nada'); return false; }
+  cpsCambiar(r.valor);
+  sfx(cerrar ? 'listo' : 'mas');
+  repintarAlertas();
+  if (CV === id && esB() && !$('vCampana').classList.contains('oculto')) {
+    pintarCampana(); enfocar(cerrar ? 'cvReabrir' : 'cvCerrar');
+  }
+  return true;
+};
+/**
+ * Cierra (o reabre) y avisa con "Deshacer", que hace lo contrario con la versión nueva. Devuelve si se guardó.
+ * La vista de la campaña y la alerta "sigue sin cerrar" del Home (vistas/alertas.js) llaman a esta.
+ * @param {string} id @param {boolean} cerrar
+ */
+export const cerrarCampanaConAviso = async (id, cerrar) => {
+  const c = todasCampanas().find(x => x.id === id);
+  if (!await ponerCerrada(id, cerrar)) return false;
+  avisar(textoAviso(cerrar ? 'cerrar-campana' : 'reabrir-campana', c?.nombre || ''),
+    { que: queCerrar(c?.nombre, cerrar), deshacer: () => ponerCerrada(id, !cerrar) });
+  return true;
+};
+
 /* ---------- marcar una tarea ----------
    2026-11-17: marcarla como hecha trae "Deshacer" (el mismo del banner del Home: desmarcarTarea, que la vuelve a
    pendiente solo si sigue con la marca que puso la base). Desmarcarla no: volver a marcarla la firmaría quien deshace,
@@ -550,6 +593,8 @@ export const montarCampana = () => {
     'cv-archivar-no': () => { sfx('menos'); mostrarConfirmar(false); },
     'cv-archivar-si': () => { CONFIRMAR = false; if (CV) void archivarConAviso(CV, true); },
     'cv-desarchivar': () => { if (CV) void archivarConAviso(CV, false); },
+    'cv-cerrar': () => { if (CV) void cerrarCampanaConAviso(CV, true); },
+    'cv-reabrir': () => { if (CV) void cerrarCampanaConAviso(CV, false); },
     // 2026-11-17: quitar de la campaña
     'cv-quitar': el => { sfx('click'); mostrarQuitar(QUITAR === el.dataset.id ? null : el.dataset.id || null); },
     'cv-quitar-no': () => { sfx('menos'); mostrarQuitar(null); },
