@@ -84,7 +84,9 @@ export const cambiarDiseno = async (page, d) => {
 
 // S45: en B, recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
 // guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va). En A no hay aviso.
+// Antes de recargar espera lo que falte por guardar (esperarGuardados, abajo).
 export const recargarAlDia = async (page) => {
+  await esperarGuardados(page);
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
   await page.waitForSelector('#copiaAviso', { state: 'hidden', timeout: 20000 });
@@ -95,6 +97,14 @@ export const recargarAlDia = async (page) => {
 // como args, que deben ser serializables a JSON.
 export const enRadar = (page, fn, ...args) =>
   page.evaluate(([src, a]) => window.__radar('(' + src + ')')(...a), [fn.toString(), args]);
+
+// Antes de recargar o de ir a otra página, que no quede nada por guardar: el autoguardado de Scouting que esperaba su
+// segundo sale ya (como al apretar "Salir") y se espera todo lo que va en camino. Es lo que hace una persona (mira que
+// diga "Guardado") y lo que el test quiere probar: que quedó en la base. En B, además, el Radar pide confirmar la salida
+// mientras algo se guarda (beforeunload, ui/guardado.js): sin oyente de 'dialog', Playwright acepta solo ese aviso y la
+// recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado para otro diálogo), la recarga se
+// queda esperando hasta el tope del test. No usa timers: sirve también con page.clock.install.
+export const esperarGuardados = (page) => enRadar(page, async () => { await scGuardarYa(); await guardadosPendientes(); });
 
 // S20: la configuración es del equipo (config_equipo, una sola fila) y solo un admin la guarda. Un test que prueba
 // lo que pasa al guardar, sin querer cambiarla para el resto de la corrida, contesta el guardado acá: la app sigue
