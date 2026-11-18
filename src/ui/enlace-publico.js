@@ -111,7 +111,7 @@ const recargar = async el => {
 
 // Crea el enlace del recurso (con los días elegidos) y deja el link a la vista. false si no se pudo.
 const crearNuevo = async (el, s) => {
-  const r = await guardando(crearEnlace(pedidoEnlace(s.recurso, s.dias, new Date())), 'el enlace');
+  const r = await guardando(crearEnlace(pedidoEnlace(s.recurso, s.dias, new Date())), 'el enlace', { id: claveRecurso(s.recurso) });
   if (!r.ok) { s.error = 'No se pudo crear el enlace.'; pintar(el); return false; }
   const { id, token, expira_en } = r.valor;
   s.nuevo = { id, url: urlEnlace(s.origen, s.recurso.tipo, token), vence: venceTexto(expira_en, new Date()) };
@@ -156,7 +156,7 @@ const registrarAcciones = () => {
       if (!s) return;
       const id = Number(btn.dataset.id);
       btn.disabled = true;
-      const r = await guardando(renovarEnlace(id, s.dias), 'la renovación');
+      const r = await guardando(renovarEnlace(id, s.dias), 'la renovación', { id });
       if (!r.ok) {
         s.error = r.error?.tipo === 'permiso' ? 'Solo quien lo creó o un admin puede renovarlo.' : 'No se pudo renovar el enlace.';
         pintar(el); return;
@@ -180,7 +180,7 @@ const registrarAcciones = () => {
       }
       s.confirmar = null;
       btn.disabled = true;
-      const r = await guardando(revocarEnlace(id), 'la revocación');
+      const r = await guardando(revocarEnlace(id), 'la revocación', { id });
       if (!r.ok) {
         s.error = r.error?.tipo === 'permiso' ? 'Solo quien lo creó o un admin puede revocarlo.' : 'No se pudo revocar el enlace.';
         pintar(el); return;

@@ -102,8 +102,12 @@ const respDeEl = el => {
   return tipo === 'propuesta' ? { tipo, clave: { propuestaId: Number(id) } } : { tipo, clave: { campanaId: id } };
 };
 
+// La persona a cargo de esa campaña o propuesta: el registro de su falla en el indicador de guardado (agregarla y
+// quitarla son el mismo).
+const registro = (clave, userId) => `${clave.campanaId != null ? `c:${clave.campanaId}` : `p:${clave.propuestaId}`}|${userId}`;
+const claveDeFila = fila => fila.campana_id != null ? { campanaId: fila.campana_id } : { propuestaId: fila.propuesta_id };
 const respAgregar = async (clave, userId) => {
-  const r = await guardando(agregarResponsable(clave, userId), 'los responsables');
+  const r = await guardando(agregarResponsable(clave, userId), 'los responsables', { id: registro(clave, userId) });
   if (r.ok && !T.responsables.some(f => f.id === r.valor.id)) T.responsables.push({ ...r.valor });
   repintarResponsables();
   return r;
@@ -111,11 +115,11 @@ const respAgregar = async (clave, userId) => {
 const respQuitar = async (id, { conAviso = true } = {}) => {
   const fila = T.responsables.find(f => String(f.id) === String(id));
   if (!fila) return false;
-  const r = await guardando(quitarResponsable(fila.id), 'los responsables');
+  const clave = claveDeFila(fila);
+  const r = await guardando(quitarResponsable(fila.id), 'los responsables', { id: registro(clave, fila.user_id) });
   if (r.ok) { const i = T.responsables.indexOf(fila); if (i >= 0) T.responsables.splice(i, 1); }
   repintarResponsables();
   if (!r.ok || !conAviso) return r.ok;
-  const clave = fila.campana_id != null ? { campanaId: fila.campana_id } : { propuestaId: fila.propuesta_id };
   const nombre = nombreDe(RESP_GENTE || [], fila.user_id);
   avisar(`${nombre} ya no es responsable`,
     { que: `quitar a ${nombre} de responsables`, deshacer: async () => (await respAgregar(clave, fila.user_id)).ok });

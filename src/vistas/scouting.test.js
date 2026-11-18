@@ -11,7 +11,7 @@ vi.mock('../ui/copiar.js', () => ({ copiarBtn: async () => {} }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '' }));
 vi.mock('../ui/guardado.js', () => ({
   guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
-  yaNoFaltaGuardar: que => { h.yaNoFalta.push(que); },
+  yaNoFaltaGuardar: (que, id) => { h.yaNoFalta.push([que, id]); },
   conPausa: (f, ms) => {
     let reloj = null, args = null;
     const correr = () => { reloj = null; const a = args; args = null; return f(...a); };
@@ -215,7 +215,8 @@ describe('la propuesta abierta con un cambio que no se pudo guardar (el aviso al
     await V.scGuardarYa();
     expect(h.guardados.length).toBe(n);
     expect(V.scSinGuardar()).toBe(false);
-    expect(h.yaNoFalta).toEqual(['la propuesta']);   // la barra deja de decir "No se guardó la propuesta"
+    // la barra deja de decir "No se guardó la propuesta" de esta propuesta (las fallas de otras siguen)
+    expect(h.yaNoFalta).toEqual([['la propuesta', 1]]);
   });
 
   it('una propuesta sin fallas que queda igual no le dice nada al indicador', async () => {

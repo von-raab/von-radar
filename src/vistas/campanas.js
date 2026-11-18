@@ -611,7 +611,7 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta, que }) => {
       perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null, carga: hoy, ...extra });
     if (!g.ok) { fallo = g.error; return; }
     marcar(0);
-    const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados');
+    const inv = await guardando(crearCampanaCreadores(filasInv), 'los invitados', { id: cod });
     if (inv.ok) {
       filasInv.forEach(f => {
         const p = PID.get(f.persona_id); if (!p) return;
@@ -619,7 +619,7 @@ const ponerEnMarchaB = async ({ nom, cli, cod, desde, hasta, que }) => {
       });
       marcar(1);
     } else aviso = 'Los invitados no quedaron guardados en la base: la tabla de creadores queda vacía.';
-    const ps = await guardando(crearPasos(cod, pasos), 'las tareas');
+    const ps = await guardando(crearPasos(cod, pasos), 'las tareas', { id: cod });
     if (ps.ok) { sumarPasos(ps.valor); marcar(2); }
     else aviso = (aviso ? aviso + ' ' : '') + 'Las tareas a mano no quedaron guardadas.';
   });
@@ -700,7 +700,7 @@ const guardarEdicion = async () => {
   const cambios = { nombre, cliente: $('cCli').value.trim() || 'Sin cliente', desde: fechas.desde, hasta: fechas.hasta,
     redes: redes.map(x => RED[x] || x).join(', '), extra: { ...extraBrief(BRIEF), dos: que.dos, donts: que.donts } };
   btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Guardando…';
-  const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña');
+  const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña', { id: e.id });
   btn.removeAttribute('aria-busy'); btn.textContent = 'Guardar cambios';
   if (r.ok) cpsCambiar(r.valor);
   if (EDITANDO !== e) return;        // se fue a otra vista mientras guardaba: lo guardado igual queda en memoria
@@ -885,7 +885,7 @@ export const montarCampanas = () => {
         redes: redes.length ? redes.map(x => RED[x] || x).join(', ') : 'Instagram, TikTok', influencers: gente.length,
         perfiles: r.cuentas, activos: null, piezas: null, impresiones: null, emv: null,
         carga: hoyISO(), ...(extra || {})}).then(g => {
-        if (g.ok && filasInv) guardando(crearCampanaCreadores(filasInv), 'los invitados');
+        if (g.ok && filasInv) guardando(crearCampanaCreadores(filasInv), 'los invitados', { id: cod });
         if (g.ok || !$('flujo')) return;
         $('flujo').insertAdjacentHTML('afterbegin', `<p class="nota aviso-guardado" role="alert">
           <b style="color:var(--bad)">La campaña no quedó guardada en la base.</b> ${esc(g.error?.message || '')}

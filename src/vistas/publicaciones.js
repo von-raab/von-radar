@@ -277,7 +277,7 @@ const guardarPegado = async () => {
   const btn = $('cvPzGuardar'); if (btn) { btn.setAttribute('disabled', ''); btn.textContent = 'Guardando…'; }
   const hoy = hoyISO();
   // S61: un link que ya estaba sin campaña (lo trajo el importador) se asigna a esta; uno de otra campaña, no.
-  const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones');
+  const r = await guardando(registrarPiezas(listos.map(x => filaNueva(x.link, x.elegido, c.id, hoy)), c.id), 'las publicaciones', { id: c.id });
   // Mientras la red contesta se pudo abrir otra campaña: la pantalla se toca solo si sigue siendo esta.
   const aLaVista = () => CTX.campana()?.id === c.id;
   if (!r.ok) { await rescatar(c, listos); return; }
@@ -307,7 +307,7 @@ const guardarPegado = async () => {
     const r2 = nuevas.length ? await guardando((async () => {
       await borrarPiezas(creadas.map(f => f.id));
       await soltarPiezas(previas, c.id);
-    })(), 'las publicaciones') : { ok: true };
+    })(), 'las publicaciones', { id: c.id }) : { ok: true };
     if (!r2.ok) return false;
     const ids = new Set(nuevas.map(f => f.id));
     const e2 = PZ.get(c.id); if (e2) e2.filas = e2.filas.filter(f => !ids.has(f.id));
@@ -366,17 +366,19 @@ const aplicar = (pz, valores) => {
 
 /**
  * Guarda valores en una pieza: {antes} (lo de antes, para Deshacer) o, si falla, {error} y la pieza vuelve a como
- * estaba.
+ * estaba. `o.id`: la pieza, para que el indicador cuente su falla aparte; la importación no lo pasa (sus fallas son
+ * una sola "la cifra", más el resumen "parte de la importación…", y no una por pieza que cerrar de a una).
+ * @param {any} pz @param {Record<string, number | null>} valores @param {{id?: number}} [o]
  */
-const guardarCifrasR = async (pz, valores) => {
+const guardarCifrasR = async (pz, valores, o = {}) => {
   const antes = Object.fromEntries(Object.keys(valores).map(k => [k, pz[k] ?? null]));
   aplicar(pz, valores);
-  const r = await guardando(editarPieza(pz.id, valores), 'la cifra');
+  const r = await guardando(editarPieza(pz.id, valores), 'la cifra', o);
   if (!r.ok) { aplicar(pz, antes); return { antes: null, error: r.error }; }
   return { antes, error: null };
 };
 /** Guarda valores en una pieza (con lo de antes para volver si falla): lo de antes, o null si falló. */
-const guardarCifras = async (pz, valores) => (await guardarCifrasR(pz, valores)).antes;
+const guardarCifras = async (pz, valores) => (await guardarCifrasR(pz, valores, { id: pz.id })).antes;
 
 const editarCifra = async inp => {
   const pz = piezaPorId(Number(inp.dataset.pzId)); if (!pz) return;
@@ -407,7 +409,7 @@ const borrar = async id => {
   est.filas = est.filas.filter(f => f !== pz);
   repintarTabla(); alCambiar();
   sfx('menos');
-  const r = await guardando(borrarPiezas([id]), 'el borrado');
+  const r = await guardando(borrarPiezas([id]), 'el borrado', { id });
   if (!r.ok) { est.filas.splice(pos, 0, pz); repintarTabla(); alCambiar(); return; }
   // hv-5: sin piezas en la campaña, un "Publicó" puede ser falso (la pieza era de otro creador). No se cambia solo
   // (el estado también se pone a mano, por una historia sin link): se dice y se ofrece volver a "Aceptó".
@@ -422,7 +424,7 @@ const borrar = async id => {
     } } : null,
     deshacer: async () => {
       const fila = { ...pz }; delete fila.id;
-      const r2 = await guardando(crearPiezas([fila]), 'la publicación');
+      const r2 = await guardando(crearPiezas([fila]), 'la publicación', { id });
       if (!r2.ok || !r2.valor?.length) return false;
       const e2 = PZ.get(c.id); if (e2) e2.filas = [...e2.filas, ...r2.valor].sort((a, b) => a.id - b.id);
       sincronizar(c.id);

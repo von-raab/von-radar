@@ -72,10 +72,10 @@ const scGuardarActual = () => {
     if (scIgualA(x, c) && !x._cortado) {
       // Mejoras (2026-11-18): lo que no se pudo guardar volvió a estar como en la base (la persona lo deshizo): la
       // barra deja de decir "No se guardó la propuesta" y cerrar la pestaña deja de preguntar.
-      if (x._fallo) { x._fallo = false; yaNoFaltaGuardar('la propuesta'); }
+      if (x._fallo) { x._fallo = false; yaNoFaltaGuardar('la propuesta', x.id); }
       return { ok: true, valor: x };
     }
-    const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta');
+    const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta', { id: x.id });
     // _fallo: el último guardado de esta propuesta no salió y el cambio sigue en la pantalla (scSinGuardar)
     x._fallo = !r.ok && r.error?.tipo !== 'conflicto';
     if (r.ok) { Object.assign(x, r.valor); x._cortado = null; }
@@ -110,7 +110,7 @@ const scDevolverA = (x, id, pos) => {
     if (x._creando) await x._creando;
     if (!x.id || x._conflicto) return { ok: false };
     const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: reinsertar(x.seleccion || [], id, pos) }),
-      'la propuesta');
+      'la propuesta', { id: x.id });
     if (r.ok) Object.assign(x, r.valor);
     return r;
   });
@@ -124,7 +124,7 @@ const scSacarDe = (x, id) => {
     if (x._creando) await x._creando;
     if (!x.id || x._conflicto) return { ok: false };
     const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: (x.seleccion || []).filter(y => y !== id) }),
-      'la propuesta');
+      'la propuesta', { id: x.id });
     if (r.ok) Object.assign(x, r.valor);
     return r;
   });

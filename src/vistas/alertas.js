@@ -205,7 +205,7 @@ const abrirCampana = async id => {
  * @param {number} id @param {string} hechoEn
  */
 export const desmarcarTarea = async (id, hechoEn) => {
-  const r = await guardando(desmarcarPaso(id, hechoEn), 'la tarea');
+  const r = await guardando(desmarcarPaso(id, hechoEn), 'la tarea', { id });
   if (!r.ok) return false;
   if (!r.valor) return { ok: false, motivo: MOTIVO_TAREA_CAMBIADA };
   const p = PASOS.find(x => x.id === id); if (p) Object.assign(p, r.valor);
@@ -239,7 +239,7 @@ export const montarAlertas = () => {
       const antes = p.hecho_at;
       p.hecho_at = new Date().toISOString();
       sfx('listo'); repintar();
-      const r = await guardando(marcarPaso(id, true), 'el paso');
+      const r = await guardando(marcarPaso(id, true), 'el paso', { id });
       if (!r.ok) { p.hecho_at = antes; repintar(); return; }
       Object.assign(p, r.valor);
       // 2026-11-17: con "Deshacer", que la vuelve a pendiente solo si sigue con esta marca (nadie la cambió después)

@@ -48,7 +48,7 @@ const aGuardar = (k, d) => {
   const antes = T.aud[k];
   T.aud[k] = d;
   const corte = k.lastIndexOf('|');
-  return guardando(guardarAudiencia(k.slice(0, corte), k.slice(corte + 1), d), 'el análisis de audiencia').then(r => {
+  return guardando(guardarAudiencia(k.slice(0, corte), k.slice(corte + 1), d), 'el análisis de audiencia', { id: k }).then(r => {
     if (!r.ok && T.aud[k] === d) { if (antes) T.aud[k] = antes; else delete T.aud[k]; if (A_ACT?.clave === k) aInforme(); }
     return r;
   });

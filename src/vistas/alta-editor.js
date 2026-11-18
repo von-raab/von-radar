@@ -50,7 +50,7 @@ const persCambiar = (id, v, poner) => {
   const antes = persDe(id);
   const l = poner ? (antes.includes(v) ? antes : [...antes, v]) : antes.filter(x => x !== v);
   persPoner(id, l);
-  return guardando(cambiarPersonalidad(id, v, poner), 'la personalidad').then(r => {
+  return guardando(cambiarPersonalidad(id, v, poner), 'la personalidad', { id: `${id}|${v}` }).then(r => {
     if (persDe(id) !== l) return r;
     if (!r.ok) { persPoner(id, antes); render(); return r; }
     const enBase = r.valor?.[0]?.personalidad;
@@ -507,12 +507,12 @@ const volverEdicion = async (id, de, a) => {
   const filas = filasEdicion(id, de, a);
   if (!filas.length) return true;
   const u = PID.get(id)?.u || '';
-  const lei = await guardando(leerEdiciones(id), 'la plantilla de ' + u);
+  const lei = await guardando(leerEdiciones(id), 'la plantilla de ' + u, { id });
   if (!lei.ok) return false;
   const base = vigentesDe(lei.valor);
   if (cambiadosDesde(base, de, filas.map(f => f.campo)).length)
     return { ok: false, motivo: `La plantilla de @${u} se volvió a editar después de este cambio.` };
-  const r = await guardando(guardarEdiciones(filas), 'la plantilla de ' + u);
+  const r = await guardando(guardarEdiciones(filas), 'la plantilla de ' + u, { id });
   if (!r.ok) return false;
   const nuevo = { ...base };
   filas.forEach(f => { if (f.valor == null) delete nuevo[f.campo]; else nuevo[f.campo] = f.valor; });
@@ -646,7 +646,7 @@ export const abrirEditor = id => {
       if (si.getAttribute('aria-busy') === 'true') return;
       const antes = { ...(EDITS[id] || {}) }, n = correccionesDe(antes).length, texto = si.textContent;
       si.setAttribute('aria-busy', 'true'); si.textContent = 'Borrando…';
-      const r = await guardando(guardarEdiciones(filasEdicion(id, antes, {})), 'lo editado');
+      const r = await guardando(guardarEdiciones(filasEdicion(id, antes, {})), 'lo editado', { id });
       if (!r.ok) {
         si.removeAttribute('aria-busy'); si.textContent = texto;
         $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`;
@@ -663,7 +663,7 @@ export const abrirEditor = id => {
     };
   } else if (bb) bb.onclick = async () => {
     bb.disabled = true;
-    const r = await guardando(guardarEdiciones(filasEdicion(id, e, {})), 'lo editado');
+    const r = await guardando(guardarEdiciones(filasEdicion(id, e, {})), 'lo editado', { id });
     if (!r.ok) { bb.disabled = false;
       $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`; return; }
     sfx('menos'); cerrarDuelo();
@@ -708,7 +708,7 @@ export const abrirEditor = id => {
     // sigue abierto y dice por qué; lo demás no se guarda hasta que eso pase.
     if (redes && (redes.cambios.length || redes.nuevas.length)) {
       $('edGuardar').disabled = true;
-      const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u);
+      const r = await guardando(guardarCuentas(id, redes), 'las redes de ' + p.u, { id });
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudieron guardar las redes.</b> ${esc(r.error?.message || '')}`; return; }
       aplicarRedes(actual(), redes);
@@ -720,7 +720,7 @@ export const abrirEditor = id => {
     if (fotoNueva || quitarFoto) {
       $('edGuardar').disabled = true;
       const r = await guardando(fotoNueva ? subirFoto(id, fotoNueva, actual().foto) : borrarFoto(id, actual().foto),
-        'la foto de ' + p.u);
+        'la foto de ' + p.u, { id });
       $('edGuardar').disabled = false;
       if (!r.ok) { $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo guardar la foto.</b> ${esc(r.error?.message || '')}`; return; }
       if (fotoNueva) actual().foto = r.valor; else delete actual().foto;
@@ -737,7 +737,7 @@ export const abrirEditor = id => {
     // Se ve al tiro y se guarda en la base: una fila por campo que cambió. Si la base no lo acepta,
     // vuelve lo de antes y el indicador de guardado dice por qué.
     const filas = filasEdicion(id, antes, nuevo);
-    if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u).then(r => {
+    if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u, { id }).then(r => {
       if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() };
         avisar(textoAviso('guardar'), b && !tocoAparte
           ? { que: `edición de @${p.u}`, deshacer: () => volverEdicion(id, nuevo, antes || {}) } : {});

@@ -345,7 +345,7 @@ const ponerEstado = async (c, pid, estado) => {
   h.estado = estado;
   poner(estado); repintarCifras();
   sfx(estado === 'publico' ? 'listo' : 'tick');
-  const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado');
+  const r = await guardando(guardarEstadoCreador(c.id, p.ids?.length ? p.ids : [p.id], estado), 'el estado', { id: clave });
   if (VERSIONES.get(clave) !== version) return { ok: false, pid, antes: antesVisto };   // hubo un cambio más nuevo: ese manda
   GUARDANDO.delete(clave);
   if (!r.ok) { if (tenia) h.estado = antes; else delete h.estado; }
@@ -385,7 +385,7 @@ const quitarDeCampana = async (c, pid) => {
   QUITANDO.add(clave);
   const boton = /** @type {HTMLButtonElement | null} */ (filaQuitar()?.querySelector('[data-accion="cv-quitar-si"]'));
   if (boton) { boton.disabled = true; boton.textContent = 'Quitando…'; }
-  const r = await guardando(quitarCreador(c.id, p.ids?.length ? p.ids : [p.id]), 'el cambio').finally(() => QUITANDO.delete(clave));
+  const r = await guardando(quitarCreador(c.id, p.ids?.length ? p.ids : [p.id]), 'el cambio', { id: clave }).finally(() => QUITANDO.delete(clave));
   if (!r.ok) {
     sfx('nada');
     // la base vio publicaciones que acá no estaban: la confirmación pasa a decir por qué no y qué hacer; lo demás
@@ -410,7 +410,7 @@ const quitarDeCampana = async (c, pid) => {
  * @param {string} cid @param {string} pid @param {any} h @param {number} k @param {Record<string, any>[]} filas
  */
 const devolverACampana = async (cid, pid, h, k, filas) => {
-  const r = await guardando(restaurarCreadores(filas), 'el cambio');
+  const r = await guardando(restaurarCreadores(filas), 'el cambio', { id: claveFila(cid, pid) });
   if (!r.ok) return r.error?.tipo === 'repetido' ? { ok: false, motivo: 'Ya está de vuelta: alguien lo volvió a agregar.' } : r;
   const p = PID.get(pid);   // la persona de ahora: un cambio en vivo pudo rearmarla
   if (p && !(p.hist || []).some(x => x.cid === cid)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, h);
@@ -433,7 +433,7 @@ const ponerArchivada = async (id, archivar) => {
   if (ARCHIVANDO.has(id)) return false;
   ARCHIVANDO.add(id);
   const r = await guardando(editarCampana(id, { archivada_en: archivar ? new Date().toISOString() : null }, c.version),
-    'la campaña').finally(() => ARCHIVANDO.delete(id));
+    'la campaña', { id }).finally(() => ARCHIVANDO.delete(id));
   if (!r.ok) { sfx('nada'); return false; }
   cpsCambiar(r.valor);
   sfx(archivar ? 'menos' : 'mas');
@@ -473,7 +473,7 @@ const ponerCerrada = async (id, cerrar) => {
   if (cerradaAMano(c) === cerrar) return true;
   if (CERRANDO.has(id)) return false;
   CERRANDO.add(id);
-  const r = await guardando(editarCampana(id, { extra: { cerrada: cerrar } }, c.version), 'la campaña')
+  const r = await guardando(editarCampana(id, { extra: { cerrada: cerrar } }, c.version), 'la campaña', { id })
     .finally(() => CERRANDO.delete(id));
   if (!r.ok) { sfx('nada'); return false; }
   cpsCambiar(r.valor);
@@ -508,7 +508,7 @@ const marcarTarea = async (caja) => {
   x.hecho_at = hecho ? new Date().toISOString() : null;
   sfx(hecho ? 'listo' : 'menos');
   repintarAlertas();
-  const r = await guardando(marcarPaso(id, hecho), 'la tarea');
+  const r = await guardando(marcarPaso(id, hecho), 'la tarea', { id });
   if (r.ok) Object.assign(x, r.valor);
   else x.hecho_at = antes;
   repintarAlertas();
