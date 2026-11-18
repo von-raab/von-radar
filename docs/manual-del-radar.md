@@ -402,10 +402,11 @@ los 30 días; nunca más de 90).
 
 Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 
-- **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada** o **Archivada**), cliente, fechas,
+- **La cabecera:** nombre, estado (**Borrador**, **En curso**, **Terminada**, **Cerrada** o **Archivada**), cliente, fechas,
   plataformas, formatos, keywords y el **Qué sí / Qué no**. A la derecha: **Copiar las N cuentas para Lefty**,
   **Copiar el brief** y **Reporte final**.
-- **Gestionar:** **Editar campaña**, **Agregar creadores** y **Archivar** (o **Desarchivar**).
+- **Gestionar:** **Editar campaña**, **Agregar creadores**, **Cerrar campaña** (o **Reabrir**) y **Archivar** (o
+  **Desarchivar**).
 - **Responsables:** las personas que tienen la campaña a cargo; quien la creó va primero ("la creó"). Solo ellas y
   los admins ven y editan la campaña, sus creadores, publicaciones, tareas, enlaces y respuestas. Quien la creó (o un
   admin) suma a alguien con **Agregar a alguien…** y lo saca con la **×** junto a su nombre (hay **Deshacer**); el
@@ -459,6 +460,14 @@ qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden 
 Radar**; las que llegan con la carga de datos no, porque la próxima carga las volvería a pisar (la vista lo dice:
 "Viene del export de Lefty: se actualiza al importar."). **Agregar creadores**
 abre la búsqueda para sumar invitados a la campaña.
+
+**Cerrar una campaña:** cuando una campaña armada en el Radar terminó (o se cortó antes), aprieta **Cerrar campaña**
+en su vista, o en la alerta "… terminó hace N días y sigue sin cerrar" del Home (despliega las alertas). Sale
+"Campaña cerrada" con **Deshacer**. Una campaña cerrada deja de dar alertas (tampoco las de sus tareas a mano), en el
+calendario se ve **Cerrada** en gris y no en rojo, y en la lista cuenta en **Finalizadas**. Sigue en el Home, en
+Clientes y en los reportes: cerrar no es archivar. **Reabrir** la devuelve a su estado por fechas. Las campañas que
+vienen del export de Lefty no traen el botón: se cierran solas cuando llegan sus resultados. Puede cerrar quien puede
+editarla (un admin, quien la creó o un responsable).
 
 **Archivar:** **Archivar → Archivar** (pide confirmación). La campaña deja de salir en el Home, las alertas, el
 calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con el filtro **Archivadas**, y
@@ -607,7 +616,7 @@ propuesta…** o por su @ en Scouting), cambiar el estado de un creador (tambié
 una campaña, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
-usuario, y archivar o desarchivar una campaña.
+usuario, archivar o desarchivar una campaña, y cerrarla o reabrirla.
 
 **Qué no se deshace así:** crear o editar una campaña y **Agregar a campaña…** (se vuelve a editar o se saca a mano
 con **Quitar**), la foto y las redes de un creador (se vuelven a editar), importar cifras o datos, y revocar un enlace.

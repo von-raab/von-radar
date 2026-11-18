@@ -194,6 +194,18 @@ comentario de sección**, nunca solo por número de línea.
     con alerta en rojo. Las reglas (≤ 3 días para empieza/termina, vencida sin cerrar, paso vencido sin marcar) están
     en `calculo/alertas.js`; "hoy" es `hoyISO()`. Los pasos (`campana_pasos`) se leen aparte de la carga inicial, y
     si la lectura falla el Home sigue sin alertas de pasos.
+  - **Cerrar campaña en B (2026-11-18):** una campaña armada en el Radar se cierra a mano con `campanas.extra.cerrada`
+    (true; **Reabrir** la deja en false), sin migración: es el `cerrada` que `estaCerrada` de `calculo/alertas.js` ya
+    leía (el adaptador sube `extra` a la campaña). Se guarda con `editarCampana(id, {extra: {cerrada}}, version)` (junta
+    `extra`, exige la versión; el permiso es la RLS de editar de S81). `cerrarCampanaConAviso(id, cerrar)` de
+    `vistas/campana.js` (aviso "Campaña cerrada"/"Campaña reabierta" con Deshacer, `queCerrar`; un doble toque guarda una
+    vez) la llaman `#cvCerrar`/`#cvReabrir` (nota `#cvCerradaNota`) y el botón `data-accion="alerta-cerrar"` de la alerta
+    "sigue sin cerrar" del banner (`ofreceCerrar` de `calculo/alertas.js`; el foco vuelve a `.hal-cab`). Solo las de
+    `origen === 'radar'` no archivadas (`sePuedeCerrar` de `calculo/campanas.js`): las del export se cierran solas con
+    `piezas` y el importador pisa su `extra`. Cerrada a mano (`cerradaAMano`): sin ninguna alerta (tampoco
+    termina/empieza ni sus pasos), `estadoPropio` → `'cerrada'` ("Cerrada": vista, Tus campañas, calendario en gris, sin
+    rojo) y `estadoCamp` → `'fin'`. Sigue en el Home, Clientes y Reportes (no es archivar). E2E
+    `pruebas/cerrar-campana.spec.mjs`.
 
   - **La campaña tipo Lefty en B (S38):** en B, **Crear campaña** ya no pinta el tablero de pasos en `#flujo`:
     `ponerEnMarchaB` (`vistas/campanas.js`) guarda la campaña, sus invitados (`campana_creadores`) y dos tareas a
