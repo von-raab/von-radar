@@ -119,6 +119,11 @@ Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar
 se escribieron sin poder correrlos (sin Docker ni Actions): es esperable que alguno falle la primera vez. Se arregla en
 una rama desde `mejoras` y se vuelve a este paso. **No se mergea con nada en rojo.**
 
+**Si un E2E se cuelga en un `reload`/`goto`:** ningún spec necesitó cambio propio; `recargarAlDia` (`pruebas/radar.mjs`,
+la usan cerrar-campana, no-acepto-y-quitar, s32, s35, s36, s38, s55 y s68) ahora espera los guardados
+(`esperarGuardados`) antes de recargar. Mira si el test navega tras editar sin esperarlos con un oyente de `dialog`
+activo que no acepta el `beforeunload` de B (sin oyente Playwright lo acepta solo; E4b lo maneja a propósito).
+
 > El merge automático que está en `main` (el de la v4) exige `datos-personales` y `secretos`, que este PR ya no tiene:
 > **nunca va a mergear este PR solo**. Por eso el paso 7 es a mano. No le pongas `automerge`.
 

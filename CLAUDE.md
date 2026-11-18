@@ -822,6 +822,13 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   corre en B.
 - **Recargar en B (S45):** B abre con la copia local y la carga real llega detrás. Un test en B que recarga para
   leer lo que guardó usa `recargarAlDia(page)` (`radar.mjs`), que espera a que se vaya el aviso "actualizando…".
+- **Navegar con algo por guardar:** en B, el `beforeunload` de `ui/guardado.js` pide confirmar mientras algo se guarda
+  o Scouting tiene su autoguardado programado. Playwright (1.64) acepta solo ese aviso cuando el test no tiene oyente de
+  `dialog`, y la recarga corta el guardado; con un `page.on`/`page.once`/`waitForEvent('dialog')` activo que no lo
+  acepta, `reload()` se queda esperando hasta el tope. Antes de `reload`/`goto` tras editar, `esperarGuardados(page)`
+  (`radar.mjs`: `scGuardarYa()` + `guardadosPendientes()`, sin timers); `recargarAlDia` ya lo hace. Un test que prueba
+  justo la salida con algo pendiente maneja el diálogo explícito y revisa `type() === 'beforeunload'` (E4b en
+  `guardados-que-no-se-pierden.spec.mjs`). Nunca un oyente global que acepte todo.
 - **Ejemplo de test nuevo**, combinando `abrirRadar` y `enRadar` (así escriben sus tests S1–S12):
 
   ```js
