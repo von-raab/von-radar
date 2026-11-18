@@ -46,6 +46,9 @@ const FALTA = { nombre_ficha: 'nombre para la ficha', rut: 'RUT', telefono: 'cel
   comuna: 'comuna', ciudad: 'ciudad' };
 
 const hay = (/** @type {any} */ v) => v != null && String(v).trim() !== '';
+/** S86: cómo se llama un campo en la ficha de B cuando no es como en A. Las notas del equipo van al Historial: la que
+ * trae la planilla importada (`nota_equipo`, la escribe el importador) es "Nota de la planilla". */
+const ROTULO_B = /** @type {Record<string, string>} */ ({ nota_equipo: 'Nota de la planilla' });
 
 /**
  * La ficha de contacto de B a partir de `p.contacto`. `nombre` (el de la persona) cuenta como nombre para la ficha, y
@@ -59,7 +62,7 @@ export const fichaContacto = (contacto, { nombre = null, comuna = null } = {}) =
   if (!hay(c.comuna) && hay(comuna)) c.comuna = comuna;
   const fila = (/** @type {string} */ k) => {
     const [, lbl, tipo] = /** @type {Campo} */ (CONT_CAMPOS.find(x => x[0] === k));
-    return { k, lbl, tipo, valor: hay(c[k]) ? c[k] : null };
+    return { k, lbl: ROTULO_B[k] || lbl, tipo, valor: hay(c[k]) ? c[k] : null };
   };
   const envio = ENVIO.filter(k => ENVIO_SIEMPRE.includes(k) || (hay(c[k]) && !(k === 'nombre_ficha' && c[k] === nombre)))
     .map(fila);

@@ -89,7 +89,7 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
  * día a día: poner una etiqueta, editar la plantilla de un creador (solo los campos) y "Borrar todo lo editado",
  * marcar una tarea como hecha, guardar y renombrar un filtro, "Agregar a propuesta…", asignar y quitar responsables,
  * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar); desde el 2026-11-18, cerrar y reabrir
- * una campaña armada en el Radar. Las que tocan algo que otra persona
+ * una campaña armada en el Radar; desde S86, escribir, editar y borrar una nota del Historial (el borrado es suave). Las que tocan algo que otra persona
  * pudo cambiar después lo revisan antes (la versión de la propuesta o de la campaña, el historial de ediciones, la marca
  * de hecho de la tarea) y, si cambió, no se deshacen.
  * No se deshacen: crear o editar una campaña (editar mezcla el brief en `extra` y una llave nueva no se quita con el
@@ -109,7 +109,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta', 'lote-quitar-de-propuesta',
   'lote-sumar-a-propuesta',
   // S87: las piezas comprometidas (armarlas es una sola entrada)
-  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan']);
+  'armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan',
+  // S86: las notas del Historial
+  'escribir-nota', 'editar-nota', 'borrar-nota']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -137,6 +139,9 @@ const TEXTOS = {
   'agregar-pieza-plan': 'Pieza agregada',
   'quitar-pieza-plan': 'Pieza quitada',
   'mover-fechas-plan': 'Fechas movidas',
+  'escribir-nota': 'Nota guardada',
+  'editar-nota': 'Nota editada',
+  'borrar-nota': 'Nota borrada',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

@@ -130,7 +130,12 @@ describe('admiteDeshacer', () => {
       expect(admiteDeshacer(a)).toBe(true);
     // S87: las piezas comprometidas (armar es un solo Deshacer para todas)
     for (const a of ['armar-plan', 'fecha-plan', 'agregar-pieza-plan', 'quitar-pieza-plan', 'mover-fechas-plan']) expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(34);
+    // S86: las notas del Historial (escribirla se deshace borrándola; borrarla, con volverNota: el borrado es suave)
+    for (const a of ['escribir-nota', 'editar-nota', 'borrar-nota']) expect(admiteDeshacer(a)).toBe(true);
+    expect(textoAviso('escribir-nota')).toBe('Nota guardada');
+    expect(textoAviso('editar-nota')).toBe('Nota editada');
+    expect(textoAviso('borrar-nota')).toBe('Nota borrada');
+    expect(ACCIONES_DESHACER.size).toBe(37);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

@@ -56,6 +56,11 @@ describe('fichaContacto', () => {
     expect(r.otros.find(f => f.k === 'tarifa')).toEqual({ k: 'tarifa', lbl: 'Tarifa base declarada', tipo: 'clp', valor: 150000 });
     expect(fichaContacto(COMPLETO).otros).toEqual([]);
   });
+  test('S86: la "Nota del equipo" de la planilla se llama "Nota de la planilla" en B (las notas van al Historial); A no cambia', () => {
+    const r = fichaContacto({ nota_equipo: 'Prefiere mail' });
+    expect(r.otros.find(f => f.k === 'nota_equipo')?.lbl).toBe('Nota de la planilla');
+    expect(CONT_CAMPOS.find(c => c[0] === 'nota_equipo')?.[1]).toBe('Nota del equipo');
+  });
   test('no cambia el contacto que recibe', () => {
     const c = { rut: '1-9' };
     fichaContacto(c, { comuna: 'X', nombre: 'Y' });
