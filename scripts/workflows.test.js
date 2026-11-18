@@ -423,6 +423,135 @@ describe('Dependabot una vez al mes y agrupado', () => {
   });
 });
 
+// Los jobs de un workflow con el nombre que GitHub le da a su check (`name:` del job o, si no tiene, su id) y sus pasos.
+const jobsDe = (texto) => {
+  const t = codigo(texto);
+  const cuerpo = t.slice(t.search(/^jobs:$/m));
+  return cuerpo.split(/^ {2}(?=[\w-]+:$)/m).slice(1).map((b) => {
+    const id = b.match(/^([\w-]+):/)[1];
+    const clave = (p, k) => p.match(new RegExp(`^(?: {8})?${k}: (.+)$`, 'm'))?.[1];
+    const pasos = b.slice(b.search(/^ {4}steps:$/m)).split(/^ {6}- /m).slice(1)
+      .map((p) => ({ nombre: clave(p, 'name') ?? '', id: clave(p, 'id'), si: clave(p, 'if'), texto: p }));
+    return { id, check: b.match(/^ {4}name: (.+)$/m)?.[1] ?? id, texto: b, pasos };
+  });
+};
+
+// Mejoras · supabase.yml levantaba tres Supabase por corrida (un job para la base, otro para el importador y otro
+// para el respaldo, ~90 s de `supabase start` cada uno) y repetía las migraciones con `db reset` justo después de
+// start: 10 min facturables por corrida. Ahora es un job con un solo start y tres fases; un fallo en una fase no
+// esconde el resultado de las otras, y dentro de cada fase el primer error corta el resto, como antes.
+describe('supabase.yml: un solo Supabase por corrida', () => {
+  const merge = codigo(wf('merge-automatico.yml'));
+  const supa = jobsDe(wf('supabase.yml'));
+  const [job] = supa;
+  const pasos = job.pasos;
+  const indice = (re) => pasos.findIndex((p) => re.test(p.nombre));
+  const fase = (letra) => {
+    const desde = indice(new RegExp(`^Fase ${letra} · `));
+    const hasta = pasos.findIndex((p, i) => i > desde && /^(Fase [A-Z] · |Logs |Apagar Supabase)/.test(p.nombre));
+    return pasos.slice(desde, hasta);
+  };
+
+  test('cada check que exige el merge automático existe como check de un job (renombrar sin avisar lo apagaría)', () => {
+    const listas = [...merge.matchAll(/\((\[[^\]]+\])\s*\|\s*all\(/g)].map((m) => JSON.parse(m[1]));
+    expect(listas).toHaveLength(2);
+    const [obligatorios, siCorren] = listas;
+    const checksCi = jobsDe(wf('ci.yml')).map((j) => j.check);
+    for (const n of obligatorios) expect(checksCi).toContain(n);
+    const checksSupabase = supa.map((j) => j.check);
+    for (const n of siCorren) expect(checksSupabase).toContain(n);
+  });
+
+  test('el merge automático exige solo "Migraciones, seed y RLS" de supabase.yml (ya no hay job del importador)', () => {
+    expect(merge).toMatch(/\(\["Migraciones, seed y RLS"\]\s*\|\s*all\(/);
+    expect(merge).not.toMatch(/Importador \(fixture sintético\)/);
+  });
+
+  test('un solo job, en ubuntu-24.04, con 40 minutos de tope y un solo supabase start', () => {
+    expect(supa).toHaveLength(1);
+    expect(job.check).toBe('Migraciones, seed y RLS');
+    expect(job.texto).toMatch(/^ {4}runs-on: ubuntu-24\.04$/m);
+    expect(job.texto).toMatch(/^ {4}timeout-minutes: 40$/m);
+    expect(job.texto.match(/npx supabase start /g)).toHaveLength(1);
+  });
+
+  test('el cliente de Postgres 17 (lo usa el respaldo) se instala antes de start', () => {
+    const cliente = indice(/cliente de Postgres 17/);
+    const start = pasos.findIndex((p) => /npx supabase start /.test(p.texto));
+    expect(cliente).toBeGreaterThan(-1);
+    expect(cliente).toBeLessThan(start);
+    expect(pasos[start].id).toBe('arrancar');
+  });
+
+  test('las tres fases van en orden: A (base y RLS), B (importador), C (respaldo)', () => {
+    const [a, b, c] = ['A', 'B', 'C'].map((l) => indice(new RegExp(`^Fase ${l} · `)));
+    expect(a).toBeGreaterThan(-1);
+    expect(a).toBeLessThan(b);
+    expect(b).toBeLessThan(c);
+  });
+
+  test('fase A: sin db reset (start ya aplica migraciones y seed), pero comprueba que el seed está antes de pgTAP', () => {
+    const a = fase('A');
+    expect(a.map((p) => p.texto).join('\n')).not.toMatch(/supabase db reset/);
+    const seed = a.findIndex((p) => /auth\.users/.test(p.texto));
+    const pgtap = a.findIndex((p) => /npx supabase test db/.test(p.texto));
+    expect(seed).toBeGreaterThan(-1);
+    expect(seed).toBeLessThan(pgtap);
+    expect(a[seed].texto).toMatch(/::error/);
+    for (const re of [/db advisors --local --type security/, /node scripts\/supabase-acceso-api\.mjs/]) {
+      expect(a.some((p) => re.test(p.texto))).toBe(true);
+    }
+  });
+
+  test('fase B empieza con db reset --no-seed y termina con las fotos de Lefty', () => {
+    const b = fase('B');
+    const primerComando = b.find((p) => /npx supabase /.test(p.texto));
+    expect(primerComando.texto).toMatch(/npx supabase db reset --no-seed/);
+    expect(b.at(-1).texto).toMatch(/node importador\/prueba-ci-fotos\.mjs/);
+    for (const re of [/prueba-ci\.mjs contar vacio/, /prueba-ci\.mjs barreras/, /prueba-ci\.mjs equipo/]) {
+      expect(b.some((p) => re.test(p.texto))).toBe(true);
+    }
+  });
+
+  test('fase C empieza con db reset (con el seed) y el fixture, y restaura en una base limpia', () => {
+    const c = fase('C');
+    const primerComando = c.find((p) => /npx supabase /.test(p.texto));
+    expect(primerComando.texto).toMatch(/npx supabase db reset\n/);
+    expect(primerComando.texto).toMatch(/importador\/fixtures\/generar\.js/);
+    expect(c.some((p) => /bash scripts\/restaurar-respaldo\.sh /.test(p.texto))).toBe(true);
+    expect(c.some((p) => /diff "\$RUNNER_TEMP\/antes\.txt" "\$RUNNER_TEMP\/despues\.txt"/.test(p.texto))).toBe(true);
+  });
+
+  for (const letra of ['B', 'C']) {
+    test(`fase ${letra}: corre aunque falle otra fase, y dentro de ella el primer error corta el resto`, () => {
+      const f = fase(letra);
+      expect(f.length).toBeGreaterThan(3);
+      expect(f[0].si).toBe("${{ !cancelled() && steps.arrancar.outcome == 'success' }}");
+      for (let i = 1; i < f.length; i++) {
+        expect(f[i - 1].id, `paso sin id: ${f[i - 1].nombre}`).toBeTruthy();
+        expect(f[i].si, f[i].nombre).toBe(`\${{ !cancelled() && steps.${f[i - 1].id}.outcome == 'success' }}`);
+      }
+    });
+  }
+
+  test('cada paso de una fase dice su letra en el nombre (el log dice qué falló)', () => {
+    for (const letra of ['A', 'B', 'C']) {
+      for (const p of fase(letra).slice(1)) expect(p.nombre).toMatch(new RegExp(`^${letra} · `));
+    }
+  });
+
+  test('al final, los logs si algo falló y apagar Supabase siempre', () => {
+    const logs = indice(/^Logs /);
+    expect(pasos[logs].si).toBe('failure()');
+    for (const c of ['supabase_auth_von-radar', 'supabase_rest_von-radar', 'supabase_db_von-radar']) {
+      expect(pasos[logs].texto).toContain(c);
+    }
+    expect(pasos.at(-1).nombre).toBe('Apagar Supabase');
+    expect(pasos.at(-1).si).toBe('always()');
+    expect(logs).toBeGreaterThan(indice(/^Fase C · /));
+  });
+});
+
 // Entropía de Shannon en bits por carácter, como la calcula gitleaks para `entropy`.
 const entropia = (s) => {
   const n = {};
