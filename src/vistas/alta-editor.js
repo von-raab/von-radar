@@ -28,7 +28,7 @@ import { registrar } from '../datos/actividad.js';
 import { leerContactos } from '../datos/contactos.js';
 import { anotarContactos, contactoLeido } from '../datos/memoria.js';
 import { render, primeraPagina } from './creadores.js';
-import { abrir, fichaAbierta } from './ficha.js';
+import { abrir, fichaAbierta, abrirEnHistorial } from './ficha.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
@@ -301,6 +301,8 @@ const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nich
 // Lo que B ya no edita (S35): el usuario pasa a la lista de redes, y los seguidores y el engagement los trae el
 // importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar en B.
 const ED_SOLO_A = new Set(['u','seg','erpct']);
+// S86: lo que B no muestra en el editor y conserva al guardar: lo de arriba y la nota (las notas van al Historial)
+const ED_FUERA_B = new Set([...ED_SOLO_A, 'nota']);
 const REDES_OPC = ['INSTA','TIK_TOK','YOUTUBE','TWEET'];
 // Una fila de la lista de redes del editor de B: la red que ya tiene (fija; su usuario lo corrige solo un admin,
 // porque es la llave con que el importador reconoce la cuenta) o una nueva (se elige la red; la ✕ la saca antes
@@ -421,7 +423,8 @@ export const aplicarEdit = p => {
   if (e.comuna) p.comuna = e.comuna;
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });
   if (e.rut) p.contacto.rut_ok = rutValido(e.rut);
-  if (e.nota) p.contacto.nota_equipo = e.nota;
+  // S86: en B las notas van al Historial y `nota_equipo` es la "Nota de la planilla": la del editor no la pisa
+  if (e.nota && !esB()) p.contacto.nota_equipo = e.nota;
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
 };
@@ -586,9 +589,11 @@ export const abrirEditor = id => {
         <div class="edredlista" id="edRedLista">${p.cuentas.map(filaRed).join('')}</div>
         <button class="pbtn sec chico" id="edRedMas" type="button">+ otra red</button>
       </div>` : ''}
-      <label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
+      ${b ? `<p class="ednotas">Las notas del equipo ahora van en la ficha, con autor y fecha.
+          <button type="button" class="lnk" data-accion="ed-historial" data-id="${esc(p.id)}">Escribe notas en el Historial</button></p>`
+        : `<label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
         <textarea id="ed_nota" rows="3" style="width:100%;margin-top:4px"
-          placeholder="Lo que hay que saber antes de escribirle">${esc(val('nota'))}</textarea></label>
+          placeholder="Lo que hay que saber antes de escribirle">${esc(val('nota'))}</textarea></label>`}
       <p class="nota" id="edAviso" role="alert" style="margin:14px 0 0"></p>
       <div class="fbtns" style="margin-top:16px">
         <button class="pbtn" id="edGuardar">Guardar cambios</button>
@@ -679,10 +684,10 @@ export const abrirEditor = id => {
   const actual = () => PID.get(id) || p;
   $('edGuardar').onclick = async () => {
     const nuevo = {};
-    ED_CAMPOS.forEach(([k]) => { const el = $('ed_'+k);
+    ED_CAMPOS.forEach(([k]) => { if (b && ED_FUERA_B.has(k)) return; const el = $('ed_'+k);
       if (el && el.value.trim()) nuevo[k] = el.value.trim(); });
     // en B esos campos no están en pantalla: lo editado antes se conserva tal cual
-    if (b) ED_SOLO_A.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
+    if (b) ED_FUERA_B.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
     // 2026-11-17: el error se anuncia (role="alert"), queda en el campo que falla (aria-invalid) y el foco va ahí
     const errorEd = (html, campo) => avisarCampo({ aviso: $('edAviso'), html, campo, en: $('cmpbox') });
     const redes = b ? redesDelEditor(p, $('edRedLista')) : null;
@@ -768,6 +773,8 @@ export const montarAltaEditor = () => {
   $('bAlta').onclick = () => { sfx('abrir'); abrirAlta(); };
   P.forEach(aplicarEdit);
   acciones({
+    // S86 (B): "Escribe notas en el Historial" cierra el editor y abre la ficha en el Historial, con el foco en la nota
+    'ed-historial': el => { cerrarDuelo(); abrirEnHistorial(el.dataset.id); },
     // las etiquetas de personalidad de la ficha
     personalidad: el => {
       const pinta = () => { const on = persDe(el.dataset.pers).includes(el.dataset.v);

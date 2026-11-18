@@ -48,7 +48,7 @@ vi.mock('../ui/modal.js', () => ({ cabeceraModal: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
 vi.mock('./creadores.js', () => ({ render: () => {}, primeraPagina: () => {} }));
-vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null }));
+vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null, abrirEnHistorial: id => { h.enHistorial = id; } }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {}, abrirModal: () => {} }));
 vi.mock('../estado.js', () => ({
   get P() { return h.P; }, get PID() { return h.PID; }, CFG: { er_tope: 0.25 }, F: {}, get T() { return h.T; },
@@ -90,8 +90,41 @@ beforeEach(() => {
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
 });
 
+describe('S86: en B la nota va al Historial, no al editor', () => {
+  it('el editor de B no tiene "Nota del equipo": tiene el enlace al Historial, que abre la ficha ahí', () => {
+    E.abrirEditor('p1');
+    const html = nodo('cmpbox').innerHTML;
+    expect(html).not.toContain('id="ed_nota"');
+    expect(html).toContain('data-accion="ed-historial"');
+    expect(html).toContain('Escribe notas en el Historial');
+    E.montarAltaEditor();
+    h.acciones['ed-historial']({ dataset: { id: 'p1' } });
+    expect(h.enHistorial).toBe('p1');
+  });
+  it('guardar en B no toca la nota de antes (ni la borra ni la cambia)', async () => {
+    h.T.ediciones.p1 = { nota: 'Nota vieja', comuna: 'Centro' };
+    E.abrirEditor('p1');
+    nodo('ed_nota').value = 'algo que no debería guardarse';
+    nodo('ed_comuna').value = 'Costa';
+    await nodo('edGuardar').onclick();
+    expect(h.ediciones.map(f => f.campo)).toEqual(['comuna']);
+    expect(h.T.ediciones.p1.nota).toBe('Nota vieja');
+  });
+  it('en B la nota vieja del editor no pisa la "Nota de la planilla"; en A sí, como siempre', () => {
+    h.T.ediciones.p1 = { nota: 'Nota del editor' };
+    const p = h.PID.get('p1');
+    p.contacto = { nota_equipo: 'Nota de la planilla' };
+    E.aplicarEdit(p);
+    expect(p.contacto.nota_equipo).toBe('Nota de la planilla');
+    h.b = false;
+    E.aplicarEdit(p);
+    expect(p.contacto.nota_equipo).toBe('Nota del editor');
+  });
+});
+
 describe('el editor abierto durante un cambio en vivo (bug #9)', () => {
   it('la nota guardada se ve en la persona que pintan la grilla y la ficha (PID), no en la vieja', async () => {
+    h.b = false;   // S86: en B la nota ya no está en el editor (va al Historial); en A sigue
     E.abrirEditor('p1');
     rearmar();                                   // llega un cambio de otra persona con el editor abierto
     nodo('ed_nota').value = 'Escribe solo por DM';
