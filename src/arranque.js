@@ -43,6 +43,7 @@ import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from './datos/codigo.js';
 import { leerSeguridad } from './datos/seguridad.js';
 import { pasoDeCodigo } from './calculo/codigo.js';
+import { cargaDespachos } from './calculo/permisos.js';
 import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
 import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
 import { inicioSesion, vencioSesion, avisoVencida } from './calculo/sesion.js';
@@ -178,9 +179,10 @@ const avisoCopia = (texto, conReintentar = false) => {
 };
 // Guarda lo recién cargado como la copia de este usuario (sin datos de contacto: calculo/cache.js). Sin espera.
 const dejarCopia = (filas, userId) => { guardarCopia(armarCopia(filas, userId, Date.now())); };
-// La carga real, detrás del Radar ya abierto con la copia. Los contactos llegan con ella.
+// La carga real, detrás del Radar ya abierto con la copia. Los contactos llegan con ella (y los despachos, si
+// `despachos`: solo quien abre Despacho, ver abrirConSesion).
 let refrescando = false;
-const refrescar = async (userId, edad) => {
+const refrescar = async (userId, edad, despachos) => {
   if (refrescando) return;
   refrescando = true;
   avisoCopia(`Datos de ${edad} · actualizando…`);
@@ -188,7 +190,7 @@ const refrescar = async (userId, edad) => {
   // Radar arma sus datos recién después de esperar lo que se esté guardando (por eso se le pasa una función).
   const diario = empezarCarga();
   try {
-    const filas = terminarCarga(diario, await cargarFilas());
+    const filas = terminarCarga(diario, await cargarFilas({ despachos }));
     fijarFilas(filas);
     marcarContactosPendientes(false);   // los contactos llegaron con la carga: la ficha se repinta con ellos
     await actualizarDatos(() => adaptar(filasActuales()));
@@ -311,6 +313,9 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   const paso = pasoDeCodigo({ rol: miembro.rol, exigir: seguridad.exigir, actual: codigo.actual, siguiente: codigo.siguiente });
   if (paso !== 'listo') return pedirCodigo(paso);
 
+  // 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los baja quien puede abrir Despacho: en B,
+  // un admin; en A (build de pruebas), cualquiera. El diseño ya está puesto (aplicarDiseno, antes de entrar).
+  const despachos = cargaDespachos(miembro.rol, document.documentElement.dataset.diseno === 'b');
   const copia = await copiaP;
   if (copia) {
     const ahora = Date.now();
@@ -322,8 +327,8 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
       const edad = textoEdad(edadCopia(copia, ahora));
       avisoCopia(`Datos de ${edad} · actualizando…`);
       if (!(await abrirRadar(datos, miembro, sesion))) return avisoCopia('');
-      el('copiaReintentar').onclick = () => refrescar(userId, edad);
-      refrescar(userId, edad);
+      el('copiaReintentar').onclick = () => refrescar(userId, edad, despachos);
+      refrescar(userId, edad, despachos);
       return;
     }
     descartarCopia();   // de otro usuario, vieja o de otro esquema: no sirve
@@ -332,6 +337,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   let filas, datos;
   try {
     filas = await cargarFilas({
+      despachos,
       alProgreso: (hecho, total, tabla) => progreso(total ? hecho / total : 0, 'Cargando los datos del equipo',
         `${nf(hecho)} de ${nf(total)} filas · ${NOMBRE_TABLA[tabla] || tabla}`),
     });

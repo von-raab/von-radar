@@ -104,7 +104,9 @@ const despachosDe = filas => {
     return {
       ...x,
       archivo: d.archivo ?? null, hoja: d.hoja ?? null, lote: d.lote ?? null, nombre: d.nombre ?? null,
-      rut: d.rut ?? null, telefono: d.telefono ?? null, comuna: d.comuna ?? null, producto: d.producto ?? null,
+      // Sin el teléfono (2026-11-18): la carga no lo pide y nada lo muestra. El RUT sí: `rut_malos` cuenta los que no
+      // validan (con `rut_ok`, del importador).
+      rut: d.rut ?? null, comuna: d.comuna ?? null, producto: d.producto ?? null,
       bultos: num(d.bultos),
       // Con qué persona se cruzó. Lo que cargó el importador trae su metaid o su handle; lo que se cruzó en la
       // base (persona_id) sin ninguno de los dos se muestra como cruzado igual.

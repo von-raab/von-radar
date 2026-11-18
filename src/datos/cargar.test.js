@@ -136,7 +136,7 @@ const suma = Object.values(TAMANOS).reduce((a, b) => a + b, 0);
 describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
   test('una tabla de 6.504 filas llega en 2 idas y vueltas (antes 7): la primera página y las otras seis juntas', async () => {
     const { cargarFilas } = await cargarModulo();
-    await cargarFilas();
+    await cargarFilas({ despachos: true });
     expect(idas('personas')).toBe(2);
     expect(idas('cuentas')).toBe(2);
     expect(idas('contactos')).toBe(2);
@@ -150,14 +150,14 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
 
   test('las filas llegan completas, sin repetir ninguna y en el orden de la base', async () => {
     const { cargarFilas } = await cargarModulo();
-    const filas = await cargarFilas();
+    const filas = await cargarFilas({ despachos: true });
     expect(Object.keys(filas).sort()).toEqual(Object.keys(TAMANOS).sort());
     for (const tabla of Object.keys(TAMANOS)) expect(filas[tabla], tabla).toEqual(base.ordenadas(tabla));
   });
 
   test('cada página pide las mismas columnas y el mismo orden que la primera', async () => {
     const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
-    await cargarFilas();
+    await cargarFilas({ despachos: true });
     for (const p of base.pedidos) {
       expect(p.select, p.tabla).toBe(COLUMNAS_CARGA[p.tabla].replace(/\s/g, ''));
       expect(p.order, p.tabla).toBe(ORDEN[p.tabla]);
@@ -167,7 +167,7 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
   test('el progreso es real: filas recibidas sobre el total, sin pasarse ni retroceder, hasta el 100%', async () => {
     const { cargarFilas } = await cargarModulo();
     const avisos = [];
-    await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    await cargarFilas({ despachos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
     expect(avisos.length).toBeGreaterThanOrEqual(base.pedidos.length);   // al menos uno por página
     avisos.forEach((a, i) => {
       expect(a.hecho).toBeLessThanOrEqual(a.total);
@@ -269,6 +269,36 @@ describe('cargarFilas: filas que entran o salen entre la primera página y el re
     expect(new Set(ids).size).toBe(ids.length);
     const leidas = new Set(ids);
     expect(generar('personas', 6504).every(f => leidas.has(f.id))).toBe(true);
+  });
+});
+
+// 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los usa Despacho, que en B es de admin. La
+// carga los pide solo si se le dice (`despachos: true`, lo decide arranque.js con cargaDespachos de calculo/permisos.js)
+// y nunca pide el teléfono: no se muestra en ninguna parte.
+describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
+  test('sin `despachos` (el equipo en B) no se pide la tabla y llega vacía', async () => {
+    const { cargarFilas } = await cargarModulo();
+    const filas = await cargarFilas();
+    expect(de('despachos')).toEqual([]);
+    expect(filas.despachos).toEqual([]);
+    expect(filas.personas).toHaveLength(6504);
+  });
+
+  test('el progreso no cuenta las filas de despachos que no se piden', async () => {
+    const { cargarFilas } = await cargarModulo();
+    const avisos = [];
+    await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    expect(avisos.some(a => a.tabla === 'despachos')).toBe(false);
+    expect(avisos.at(-1)).toMatchObject({ hecho: suma - TAMANOS.despachos, total: suma - TAMANOS.despachos });
+  });
+
+  test('con `despachos: true` (un admin) llegan enteros, sin el teléfono', async () => {
+    const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
+    const filas = await cargarFilas({ despachos: true });
+    expect(filas.despachos).toEqual(base.ordenadas('despachos'));
+    expect(de('despachos').length).toBeGreaterThan(0);
+    for (const p of de('despachos')) expect(p.select.split(',')).not.toContain('telefono');
+    expect(COLUMNAS_CARGA.despachos).not.toMatch(/telefono/);
   });
 });
 

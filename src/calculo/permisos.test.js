@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { VISTA_EQUIPO } from './responsables.js';
 import { VISTAS_SOLO_ADMIN, ZONAS_SOLO_ADMIN, MODULOS_SOLO_ADMIN, BARRA_SOLO_ADMIN, ENTRADAS_DE_SESION, puedeVer,
   vistaPermitida, filtrarVistas, modulosPermitidos, enLaBarra, entradaVisible, rotuloMenu, preguntaVisible,
-  pasosPermitidos } from './permisos.js';
+  pasosPermitidos, cargaDespachos } from './permisos.js';
 
 describe('puedeVer (S79)', () => {
   it('Estadística, Reportes, lo que cuelga de Más (salvo Audiencia) y Equipo (S81) son solo de admin', () => {
@@ -126,5 +126,17 @@ describe('Kal.AI (S79)', () => {
     const pasos = [{ ir: 'home' }, { ir: 'est' }, { ir: 'clientes' }, { tit: 'sin vista' }];
     expect(pasosPermitidos(pasos, 'equipo')).toEqual([{ ir: 'home' }, { ir: 'clientes' }, { tit: 'sin vista' }]);
     expect(pasosPermitidos(pasos, 'admin')).toEqual(pasos);
+  });
+});
+
+describe('cargaDespachos (2026-11-18): la carga trae los despachos solo para quien abre Despacho', () => {
+  it('en B, solo un admin: el equipo no baja los despachos (nombre, RUT y comuna de quien recibe)', () => {
+    expect(cargaDespachos('admin', true)).toBe(true);
+    expect(cargaDespachos('equipo', true)).toBe(false);
+    expect(cargaDespachos(null, true)).toBe(false);   // un rol desconocido cuenta como equipo
+  });
+  it('en A (solo en el build de pruebas) Despacho lo abre cualquiera: los trae para todos, como siempre', () => {
+    expect(cargaDespachos('equipo', false)).toBe(true);
+    expect(cargaDespachos('admin', false)).toBe(true);
   });
 });
