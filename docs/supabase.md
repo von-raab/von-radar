@@ -21,8 +21,8 @@ La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase �
 
 ### Probar la base
 
-**Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Este Mac no tiene Docker y Actions puede estar en
-pausa, así que las migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
+**Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Sin Docker, o con Actions en pausa, las
+migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
 (`/opt/homebrew/opt/postgresql@17/bin`; otro, con `PG_BIN=…`). El script no instala nada: si falta Postgres o pgTAP,
 dice qué falta y termina. `todo` levanta una base temporal fuera del repo, solo en `127.0.0.1` y en un puerto libre, le
 pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y

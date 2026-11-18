@@ -19,7 +19,27 @@ solo el equipo de la agencia, cada persona con su usuario y su contraseña.
 | [`docs/operacion.md`](docs/operacion.md) | Quien administra las cuentas | Los procesos automáticos (respaldo, vigía, Supabase sin pausas, merge automático), los valores esperados de Supabase y dónde mirar los logs |
 
 Para lo técnico: `docs/despliegue.md` (Vercel, dominio, CAPTCHA), `docs/supabase.md` (la base y el importador) y
-`CLAUDE.md` (cómo está armado el código).
+`CLAUDE.md` (cómo está armado el código, con el detalle en `docs/arquitectura.md`).
+
+## Para desarrollar
+
+Con Node 24 (`.nvmrc`), en la carpeta del repo:
+
+```bash
+npm ci               # las dependencias, tal cual el package-lock.json
+npx vitest run       # tests unitarios
+npm run lint         # ESLint: 0 errores
+npm run build        # dist/, lo que publica Vercel
+npm run preview      # sirve dist/ con las cabeceras de producción
+```
+
+- Para abrir la app (`npm run dev`, o el build con `npm run preview`) hacen falta `VITE_SUPABASE_URL` y
+  `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (copia `.env.example`); sin ellas dice "El Radar no está bien instalado".
+  **Sin Docker no hay Supabase local, así que eso apunta a producción, con datos personales reales:** úsalo solo con
+  tu propio usuario y para mirar.
+- Los E2E (`npm test`) necesitan Docker (`npx supabase start`, pasos en `docs/supabase.md`) o la CI de GitHub, que
+  cuesta minutos. La base (migraciones, RLS, pgTAP) se prueba sin Docker con `bash scripts/base-local.sh todo`.
+- Comandos, reglas y cómo probar: `CLAUDE.md`.
 
 ## Si algo falla
 

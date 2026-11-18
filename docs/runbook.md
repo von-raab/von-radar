@@ -701,8 +701,9 @@ la app**.
 - Vercel: vercel.com/help. Estado: vercel-status.com.
 - GitHub: support.github.com. Estado: githubstatus.com.
 
-**Para un desarrollador nuevo:** `CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar; los
-`docs/slices/` cuentan qué se hizo en cada etapa y por qué.
+**Para un desarrollador nuevo:** el `README.md` ("Para desarrollar") dice cómo instalar, probar y abrir la app;
+`CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en `docs/arquitectura.md`); los
+`docs/slices/` y `docs/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
 
 ---
 
