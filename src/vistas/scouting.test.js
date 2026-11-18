@@ -2,21 +2,31 @@
 // mentira con versión, como la de verdad. Creadores y propuestas sintéticos.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [] }));
+const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [],
+  creadas: [], opciones: [], fijos: new Map() }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
-vi.mock('../ui/dom.js', () => ({ $: () => nodo() }));
+// Los botones de Guardar y Limpiar y la nota quedan fijos (los demás nodos nacen de nuevo en cada $): así el test
+// aprieta lo que montarScouting enganchó y lee lo que la vista escribió.
+const FIJOS = ['scSalvar', 'scLimpiar', 'scNota'];
+vi.mock('../ui/dom.js', () => ({ $: id => {
+  if (!FIJOS.includes(id)) return nodo();
+  if (!h.fijos.has(id)) h.fijos.set(id, nodo());
+  return h.fijos.get(id);
+} }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: async () => {} }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '' }));
 vi.mock('../ui/guardado.js', () => ({
-  guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
+  // anota con qué se le pidió seguir cada guardado: el registro (`id`) y cómo reintentarlo desde la barra (`reintentar`)
+  guardando: (p, que, o) => { h.opciones.push({ que, ...o }); return p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })); },
   yaNoFaltaGuardar: (que, id) => { h.yaNoFalta.push([que, id]); },
   conPausa: (f, ms) => {
     let reloj = null, args = null;
     const correr = () => { reloj = null; const a = args; args = null; return f(...a); };
     return { programar: (...a) => { args = a; clearTimeout(reloj); reloj = setTimeout(correr, ms); },
       ya: () => { if (!reloj) return undefined; clearTimeout(reloj); return correr(); },
+      cancelar: () => { clearTimeout(reloj); reloj = null; args = null; },
       programado: () => reloj !== null };
   },
 }));
@@ -25,7 +35,7 @@ vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../datos/trabajo.js', () => ({
-  crearPropuestas: async () => [],
+  crearPropuestas: async filas => { h.creadas.push(filas); return []; },
   leerPropuesta: async id => { h.lecturas++; const x = h.base.get(id); return { ...x, seleccion: [...x.seleccion] }; },
   // Como la base: exige la versión leída y devuelve la fila con la versión siguiente. Con h.cortar, la red se corta
   // 'antes' de que el PATCH llegue o 'despues' de que la base lo guardó (la respuesta no vuelve), o la base contesta
@@ -69,6 +79,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await V.scGuardarYa();                       // lo que quedó programado del test anterior
   h.avisos.length = 0; h.guardados.length = 0; h.base.clear(); h.cortar = null; h.lecturas = 0; h.yaNoFalta.length = 0;
+  h.creadas.length = 0; h.opciones.length = 0;
   h.P = ['p1', 'p2', 'p3'].map(persona); h.PID = new Map(h.P.map(p => [p.id, p]));
 });
 
@@ -234,5 +245,112 @@ describe('la propuesta abierta con un cambio que no se pudo guardar (el aviso al
     await V.scGuardarYa();
     expect(x._conflicto).toBe(true);
     expect(V.scSinGuardar()).toBe(false);
+  });
+});
+
+// Mejoras (2026-11-18): con un error de la base al guardar la propuesta abierta, la barra decía "Vuelve a intentar" sin
+// decir cómo, y "Guardar propuesta" creaba otra propuesta con lo mismo. Ahora la barra la reintenta (`reintentar`) y,
+// con una propuesta abierta, Guardar guarda esa.
+const guardar = () => h.fijos.get('scSalvar').onclick();
+const nota = () => String(h.fijos.get('scNota').innerHTML).replace(/\s+/g, ' ');
+const reintentarDeLaBarra = () => h.opciones.filter(o => o.que === 'la propuesta' && o.reintentar).at(-1).reintentar;
+
+describe('reintentar la propuesta desde la barra', () => {
+  it('el guardado de la propuesta abierta lleva su id y cómo reintentarlo; el reintento guarda lo de la pantalla', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = '500';
+    sacar('p1');
+    await V.scGuardarYa();
+    expect(h.opciones.at(-1)).toMatchObject({ que: 'la propuesta', id: 1 });
+    expect(V.scSinGuardar()).toBe(true);
+    h.cortar = null;
+    const r = await reintentarDeLaBarra()();
+    expect(r.ok).toBe(true);
+    expect(h.base.get(1).seleccion).toEqual(['p2']);
+    expect(V.scSinGuardar()).toBe(false);
+    expect(h.creadas).toHaveLength(0);
+  });
+
+  it('si la propuesta ya no está abierta, el reintento guarda en esa lo que no se guardó, sin tocar la de la pantalla', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = '500';
+    sacar('p1');
+    await V.scGuardarYa();
+    const reintentar = reintentarDeLaBarra();
+    h.cortar = null;
+    abrir(propuesta(2, ['p3']));
+    await V.scGuardarYa();
+    expect(h.base.get(1).seleccion).toEqual(['p1', 'p2']);   // lo que falló sigue sin guardar
+    expect((await reintentar()).ok).toBe(true);
+    expect(h.base.get(1).seleccion).toEqual(['p2']);
+    expect(h.base.get(2).seleccion).toEqual(['p3']);
+    expect(V.SC_SEL).toEqual(['p3']);
+  });
+});
+
+describe('"Guardar propuesta" con una propuesta abierta', () => {
+  it('con un cambio que no se pudo guardar, guarda esa (lo reintenta) y no crea otra', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = '500';
+    sacar('p1');
+    await V.scGuardarYa();
+    h.cortar = null;
+    await guardar();
+    expect(h.creadas).toHaveLength(0);
+    expect(h.base.get(1).seleccion).toEqual(['p2']);
+    expect(V.scSinGuardar()).toBe(false);
+    expect(nota()).toMatch(/^<b>Guardada\.<\/b>/);
+    expect(nota()).toContain('<b>Limpiar</b>');
+  });
+
+  it('si vuelve a fallar, no crea otra y la nota dice que no quedó guardada', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.cortar = '500';
+    sacar('p1');
+    await V.scGuardarYa();
+    await guardar();
+    expect(h.creadas).toHaveLength(0);
+    expect(V.scSinGuardar()).toBe(true);
+    expect(nota()).toContain('La propuesta no quedó guardada.');
+  });
+
+  it('con un cambio esperando el segundo del autoguardado, lo guarda al tiro en la misma', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    sacar('p1');
+    expect(V.scGuardadoProgramado()).toBe(true);
+    await guardar();
+    expect(h.creadas).toHaveLength(0);
+    expect(h.base.get(1).seleccion).toEqual(['p2']);
+    expect(V.scGuardadoProgramado()).toBe(false);
+  });
+
+  it('sin nada pendiente tampoco crea otra igual', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();
+    await guardar();
+    expect(h.creadas).toHaveLength(0);
+  });
+
+  it('en conflicto (alguien más la editó) crea una propuesta nueva con lo tuyo, y la nota lo dice', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    h.base.get(1).version = 5;                 // otra persona guardó entretanto
+    sacar('p1');
+    await V.scGuardarYa();
+    await guardar();
+    expect(h.creadas).toHaveLength(1);
+    expect(h.creadas[0][0].seleccion).toEqual(['p2']);
+    expect(nota()).toContain('propuesta nueva');
+  });
+
+  it('sin propuesta abierta, crea una nueva, como siempre', async () => {
+    abrir(propuesta(1, ['p1', 'p2']));
+    await V.scGuardarYa();
+    h.fijos.get('scLimpiar').onclick();
+    h.P.forEach(p => { p.cuentas = []; });      // lo que lee "Proponer creadores"
+    V.scProponer();
+    expect(V.SC_SEL.length).toBeGreaterThan(0);
+    await guardar();
+    expect(h.creadas).toHaveLength(1);
+    expect(nota()).toContain('<b>Guardada</b> a tu nombre.');
   });
 });
