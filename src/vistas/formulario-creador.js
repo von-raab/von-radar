@@ -6,7 +6,7 @@
 //     en esa campaña, que vence con el fin de la campaña (o a los 30 días) y sirve para 3 envíos;
 //   * la última respuesta del creador: si aceptó, sus datos de envío (respuestas_formulario, que la RLS deja leer a
 //     los miembros, como contactos). Se leen al abrir: no viajan con la carga ni a la copia local.
-import { esc } from '../ui/formato.js';
+import { esc, fechaHora } from '../ui/formato.js';
 import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
@@ -22,7 +22,6 @@ let dlg = /** @type {HTMLDialogElement | null} */ (null);
 let volver = /** @type {Element | null} */ (null);
 let ABIERTO = /** @type {{campana: any, p: any} | null} */ (null);
 
-const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fechaLarga = iso => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const dialogo = () => {

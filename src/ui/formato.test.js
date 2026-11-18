@@ -1,7 +1,8 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero } from './formato.js';
+import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora }
+  from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -167,5 +168,42 @@ describe('leerNumero: la coma de miles a la inglesa en un monto o una cantidad',
   });
   test('en una fracción nada cambia, y numCL tampoco', () => {
     expect([leerNumero('0,230', 'fraccion'), numCL('0,230', { decimal: true }), numCL('4,500')]).toEqual([0.23, 0.23, 4.5]);
+  });
+});
+
+// Los formatos de fecha y la lista "a, b y c" estaban copiados idénticos en varias vistas (campana.js, campanas.js,
+// alertas.js, formulario-creador.js, lista-cliente.js, eficiencia.js): ahora viven acá. Las fechaLarga/fechaCorta con otro formato
+// (con año, con día de la semana…) siguen en su vista a propósito.
+describe('fechas y listas compartidas', () => {
+  test('fechaTxt: una fecha AAAA-MM-DD como "2 de noviembre", leída al mediodía local', () => {
+    expect(fechaTxt('2026-11-02')).toBe('2 de noviembre');
+    expect(fechaTxt('2026-01-01')).toBe('1 de enero');
+  });
+  test('listaY: "a", "a y b", "a, b y c" (y nada da vacío)', () => {
+    expect([listaY([]), listaY(['a']), listaY(['a', 'b']), listaY(['a', 'b', 'c'])]).toEqual(['', 'a', 'a y b', 'a, b y c']);
+  });
+  test('fechaHora: día, mes corto y hora', () => {
+    const iso = '2026-11-05T15:30:00';
+    expect(fechaHora(iso)).toBe(new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    expect(fechaHora(iso)).toMatch(/^5 nov.*(03|15):30/);
+  });
+  test('ninguna vista vuelve a copiar esos formatos: cada cuerpo aparece una sola vez en src/, en ui/formato.js', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join, relative, sep } = await import('node:path');
+    const SRC = join(import.meta.dirname, '..');
+    const archivos = dir => readdirSync(dir).flatMap(n => {
+      const ruta = join(dir, n);
+      return statSync(ruta).isDirectory() ? archivos(ruta) : /\.js$/.test(n) && !/\.test\.js$/.test(n) ? [ruta] : [];
+    });
+    const plano = s => s.replace(/\s+/g, '');
+    const CUERPOS = [
+      "newDate(iso+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'})",
+      "l.length<2?(l[0]||''):l.slice(0,-1).join(',')+'y'+l[l.length-1]",
+      "newDate(iso).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})",
+    ];
+    const textos = archivos(SRC).map(r => [relative(SRC, r).split(sep).join('/'), plano(readFileSync(r, 'utf8'))]);
+    for (const cuerpo of CUERPOS) {
+      expect(textos.filter(([, t]) => t.includes(cuerpo)).map(([r]) => r), cuerpo).toEqual(['ui/formato.js']);
+    }
   });
 });

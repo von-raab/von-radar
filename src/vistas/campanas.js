@@ -1,6 +1,6 @@
 // Campañas: la lista (activas, finalizadas y pools) y Crear campaña, que proyecta alcance y EMV de
 // los creadores elegidos y deja armado el flujo de la campaña.
-import { esc, nf, kf, pf, p0, clp, clpk } from '../ui/formato.js';
+import { esc, nf, kf, pf, p0, clp, clpk, fechaTxt, listaY } from '../ui/formato.js';
 import { diaMas, isoMas, hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { cargar } from '../ui/cargar.js';
@@ -77,8 +77,7 @@ let ultimoAgregado = null;    // la fila recién agregada, para destacarla al pi
 const redesBrief = () => esB() ? [...BRIEF.plataformas] : ($('cRed').value ? [$('cRed').value] : []);
 // Las ciudades del paso 2: en B, las chips del desplegable buscable (varias, S37); en A, el select.
 const ciudadesFiltro = () => esB() ? FIL.ciudades : new Set($('fCiudad').value ? [$('fCiudad').value] : []);
-// "Instagram, TikTok y YouTube" (o el texto de siempre en A sin red elegida)
-const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+// "Instagram, TikTok y YouTube" (o el texto de siempre en A sin red elegida); listaY y fechaTxt viven en ui/formato.js
 const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || r)) : 'Instagram y TikTok';
 
 // El aviso del brief (fechas o plataformas que faltan): bajo los campos, con el foco en el que falla.
@@ -498,8 +497,6 @@ const MSGS_CREAR = [
 ];
 // hoyISO, diaMas e isoMas (fechas locales, sin el salto de día de toISOString) viven en ui/fechas.js.
 export const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
-// una fecha AAAA-MM-DD como "2 de noviembre" (al mediodía, lejos de los cambios de hora)
-export const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', {day:'numeric', month:'long'});
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 

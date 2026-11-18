@@ -137,3 +137,24 @@ export const avisoNumero = (texto, tipo) => {
   if (Number.isNaN(v)) return `No es un número: escríbelo como ${EJEMPLO_NUM[tipo || ''] || EJEMPLO_NUM.monto}.`;
   return v < 0 ? 'Tiene que ser 0 o más.' : null;
 };
+
+// Fechas y listas que se pintan igual en varias vistas (antes copiadas en cada una). Las que tienen otro formato a
+// propósito (con año, con día de la semana…) siguen en su vista.
+/**
+ * Una fecha AAAA-MM-DD como "2 de noviembre" (al mediodía local, lejos de los cambios de hora).
+ * @param {string} iso
+ * @returns {string}
+ */
+export const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+/**
+ * Un momento (timestamptz) como "5 nov, 03:30 p. m.": día, mes corto y hora.
+ * @param {string} iso
+ * @returns {string}
+ */
+export const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/**
+ * "a", "a y b", "a, b y c" (una lista vacía da '').
+ * @param {string[]} l
+ * @returns {string}
+ */
+export const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];

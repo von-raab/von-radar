@@ -8,7 +8,7 @@
 // decide al pintar: en A todo queda vacío y oculto. Los pasos manuales (campana_pasos) se leen aparte de
 // la carga inicial: si la lectura falla (la migración no está aplicada, sin red) el Home sigue, sin alertas
 // de pasos. S38 los crea con crearPasos (datos/trabajo.js) al poner en marcha una campaña y los suma con sumarPasos.
-import { esc } from '../ui/formato.js';
+import { esc, fechaTxt } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
@@ -122,7 +122,6 @@ export const pintarAlertas = () => {
 };
 
 /* ================= LA PESTAÑA CALENDARIO DE CAMPAÑAS ================= */
-const fechaLarga = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 
 /**
  * El calendario del mes a la vista: la cabecera (mes anterior, siguiente, Hoy), los días como columnas, una
@@ -166,7 +165,7 @@ const calendarioHTML = () => {
       : `<div class="cal-vacia" role="row"><span role="cell">Ninguna campaña pasa por ${esc(nombreMes(mes))}. Las fechas se ponen en el brief al crear la campaña.</span></div>`}
     </div>
     <p class="nota cal-nota">Cada barra va del inicio al término de la campaña; hoy es la línea amarilla
-      (${esc(fechaLarga(hoy))}). En rojo, las campañas con alguna alerta: terminan o empiezan en los próximos 3 días,
+      (${esc(fechaTxt(hoy))}). En rojo, las campañas con alguna alerta: terminan o empiezan en los próximos 3 días,
       vencieron sin cerrarse o tienen un paso manual atrasado (el punto rojo marca el día).</p>`;
 };
 

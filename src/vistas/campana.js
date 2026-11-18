@@ -10,7 +10,7 @@
 // fila trae "Quitar" (para quien se agregó por error: confirmación en la tabla y Deshacer). Los creadores salen del historial de cada persona (p.hist, como lo
 // deja el adaptador); lo puro está en calculo/seguimiento.js. En A esta vista no existe: si se cambia a A
 // estando acá, vuelve a la lista de Campañas.
-import { esc, nf, kf, pf, clp, clpk } from '../ui/formato.js';
+import { esc, nf, kf, pf, clp, clpk, fechaTxt, listaY } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -44,9 +44,6 @@ let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha 
 let CONFIRMAR = false;  // S68: la confirmación de "Archivar" está abierta
 let QUITAR = null;      // 2026-11-17: el id del creador con la confirmación de "Quitar" abierta
 let QUITAR_MOTIVO = null; // y por qué la base no lo dejó quitar ('publicaciones'), si ya lo intentó
-
-const fechaTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
-const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
 
 // Los creadores de la campaña: por el id de la campaña en el historial (calculo/seguimiento.js).
 const creadoresDe = c => creadoresDeCampana(P, c);
