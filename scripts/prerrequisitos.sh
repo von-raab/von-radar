@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dice qué slices están HECHOS, cuáles están LISTOS para lanzar y cuáles están BLOQUEADOS.
 # Todo se evalúa contra origin/main (lo que ya está mergeado en GitHub), no contra la carpeta local. Los de la v5
-# (S83–S102, docs/PRD-v5-trabajo-diario.md) se evalúan contra origin/v5: la rama v5 nace de main cuando la v4 ya entró.
+# (S83–S102, docs/PRD-v5-trabajo-diario.md) se evalúan contra origin/v5, que sale de mejoras (v4 incluida; PRD v5 §8).
 #
 #   bash scripts/prerrequisitos.sh          → tabla con el estado de todos los slices
 #   bash scripts/prerrequisitos.sh S12      → paso 0 de un slice: sale con 0 si se puede trabajar
@@ -11,7 +11,7 @@
 set -u
 cd "$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)" || { echo "No encuentro el repo de este script."; exit 1; }
 git fetch -q origin main 2>/dev/null || echo "Aviso: no se pudo hacer git fetch; uso el origin/main que hay en local."
-git fetch -q origin v5 2>/dev/null || true   # la rama v5 existe recién después de la salida de la v4 (PRD v5 §8)
+git fetch -q origin v5 2>/dev/null || true   # la rama v5 sale de mejoras (PRD v5 §8, ajuste del 2026-11-18)
 REF=origin/main
 REF_V5=origin/v5
 
@@ -74,10 +74,15 @@ hecho() {
   esac
 }
 
-# La v4 entró a main: sus últimos slices y la migración de "No aceptó" están en origin/main.
+# La v4 está en la base: sus últimos slices y la migración de "No aceptó" están en origin/main o, mientras la CI siga
+# en pausa, en origin/v5 (que sale de mejoras; PRD v5 §8). REF es dinámico: hecho y existe lo ven.
 v4_en_main() {
-  local REF=origin/main
-  hecho S79 && hecho S80 && hecho S81 && hecho S82 && existe '^supabase/migrations/[0-9]+_no_acepto_y_quitar\.sql$'
+  local REF
+  for REF in origin/main "$REF_V5"; do
+    git rev-parse -q --verify "$REF^{commit}" >/dev/null 2>&1 || continue
+    hecho S79 && hecho S80 && hecho S81 && hecho S82 && existe '^supabase/migrations/[0-9]+_no_acepto_y_quitar\.sql$' && return 0
+  done
+  return 1
 }
 
 # --- qué necesita cada slice antes de empezar ----------------------------------------------------
@@ -145,8 +150,8 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
       aprobacion) : ;;
       confirmacion-s73) f="$f eleccion-(a)-o-(b)-del-usuario-(docs/PRD-v4-entrega.md-§4.3)" ;;
       ab-mergeado) existe '^src/estilos/b/indice\.css$' || f="$f PR-#35-(prueba-A/B)-mergeado-en-main" ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
-      v4-en-main) v4_en_main || f="$f integracion-v4-mergeada-en-main-(docs/salida-v4.md)" ;;
-      rama-v5)    hay_v5 || f="$f rama-v5-creada-desde-main-(docs/PRD-v5-trabajo-diario.md-§8)" ;;
+      v4-en-main) v4_en_main || f="$f integracion-v4-en-main-o-en-v5-(docs/salida-v4.md)" ;;
+      rama-v5)    hay_v5 || f="$f rama-v5-creada-desde-mejoras-(docs/PRD-v5-trabajo-diario.md-§8)" ;;
       \?)         f="$f slice-desconocido" ;;
       *)          hecho "$r" || f="$f $r" ;;
     esac
