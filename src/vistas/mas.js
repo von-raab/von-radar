@@ -177,9 +177,12 @@ export const bar = (lbl, v, tot, flojo) => `<div class="barfila">
   <span class="n">${nf(v)} · ${tot ? Math.round(v/tot*100) : 0}%</span></div>`;
 
 /* ---------------- despacho ---------------- */
-const DESP = M.despachos || {filas: [], n: 0};
+// Se lee al pintar, no al importar el módulo: M.despachos cambia de objeto con cada carga (reemplazarDatos), y un
+// admin que abre con la copia local (sin despachos) los recibe con la carga de fondo. El equipo no los carga
+// (cargaDespachos de calculo/permisos.js): queda en cero.
+const desp = () => M.despachos || {filas: [], n: 0};
 export const pintarDesp = () => {
-  const D = DESP;
+  const D = desp();
   $('despKpis').innerHTML = [
     [nf(D.n), 'envíos cargados', ''],
     [nf(D.bultos), 'bultos', ''],
@@ -200,14 +203,24 @@ export const pintarDesp = () => {
 
   const hojas = [...new Set(D.filas.map(f => f.hoja))];
   const comunas = [...new Set(D.filas.map(f => f.comuna).filter(Boolean))].sort();
+  // Las opciones se rearman si cambiaron las planillas o las comunas (llegaron los despachos después de pintar con la
+  // copia local); lo elegido se mantiene si sigue estando.
+  const opciones = (id, lista) => {
+    const firma = JSON.stringify(lista);
+    if ($(id).dataset.firma === firma) return;
+    const elegido = $(id).value;
+    $(id).innerHTML = '<option value="">Todas</option>' + lista.map(x => `<option>${esc(x)}</option>`).join('');
+    $(id).value = lista.includes(elegido) ? elegido : '';
+    $(id).dataset.firma = firma;
+  };
+  opciones('despHoja', hojas);
+  opciones('despComuna', comunas);
   if (!$('despHoja').dataset.listo) {
-    $('despHoja').innerHTML = '<option value="">Todas</option>' +
-      hojas.map(h => `<option>${esc(h)}</option>`).join('');
-    $('despComuna').innerHTML = '<option value="">Todas</option>' +
-      comunas.map(h => `<option>${esc(h)}</option>`).join('');
     $('despHoja').dataset.listo = '1';
     ['despQ','despHoja','despComuna'].forEach(id => $(id).addEventListener('input', despTabla));
   }
+  // El encabezado sin filtro es el de esta pintada (despTabla lo guarda de nuevo para volver a él al limpiar el filtro).
+  delete $('despDe').dataset.orig;
   $('despDe').innerHTML = `${nf(D.n)} filas de ${ (D.archivos||[]).length } planillas ·
     <b>${nf(D.cruzados)}</b> personas reconocidas en la base
     ${D.rut_malos ? `· <b>${D.rut_malos}</b> con RUT que no valida` : ''}`;
@@ -223,7 +236,7 @@ export const pintarDesp = () => {
 };
 export const despTabla = () => {
   const q = sinAc($('despQ').value.trim()), h = $('despHoja').value, c = $('despComuna').value;
-  const r = DESP.filas.filter(f =>
+  const r = (desp().filas || []).filter(f =>
     (!h || f.hoja === h) && (!c || f.comuna === c) &&
     (!q || sinAc([f.nombre, f.comuna, f.producto, f.lote].join(' ')).includes(q)));
   $('despBody').innerHTML = r.slice(0, 120).map((f,i) => `<tr style="--i:${Math.min(i,12)}">
