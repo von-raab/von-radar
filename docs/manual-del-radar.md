@@ -20,6 +20,7 @@ navegador lo tenía encendido, vuelve solo a esta versión.
 10. Los enlaces públicos
 11. Qué se guarda, quién lo ve y cómo deshacer
 12. Para admins
+13. Mi día
 
 ---
 
@@ -155,6 +156,8 @@ Si dice "La contraseña actual no es esa.", la actual está mal escrita.
 **El menú** (a la izquierda en el computador, abajo en el celular):
 
 - **Home:** tus campañas, las alertas de lo que vence y el botón **Nuevo** (crear campaña, propuesta o creador).
+- **Mi día:** lo que te toca hoy, en un solo lugar: lo vencido, lo de hoy, lo de los próximos 7 días y lo que espera
+  respuesta. El número rojo al lado son tus vencidos (capítulo 13).
 - **Creadores:** la base de creadores, con buscador y filtros (capítulo 4).
 - **Campañas:** la lista de campañas, con pestañas **Lista** y **Calendario** (capítulos 7 y 8).
 - **Clientes:** el panel por cliente o marca (capítulo 9).
@@ -845,7 +848,12 @@ administrar usuarios").
    Celebrity) para que ese tamaño use el suyo; deja el campo vacío para que use el alcance general de arriba. Se guarda
    con el mismo **Guardar y aplicar**, y **Volver a los valores medidos** también lo vacía. Solo el admin lo cambia;
    el equipo lo lee en Crear campaña ("Referencia de alcance").
-5. El **Glosario** explica cómo se calcula cada métrica.
+5. **Mi día** (los tres últimos campos, en días enteros entre 0 y 90; capítulo 13): **días sin respuesta del
+   cliente** (3 por defecto: una propuesta enviada pasa a "Esperando a otros" si nadie responde su lista en esos
+   días), **días que tarda un despacho** (5: el Radar no sabe cuándo llega un envío y lo da por entregado esos días
+   después de despacharlo) y **días para publicar** (7: un despacho entregado pasa a "Esperando a otros" si el creador
+   no publica en esos días). Se guardan con el mismo **Guardar y aplicar**.
+6. El **Glosario** explica cómo se calcula cada métrica.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío; el teléfono, el RUT y la dirección se cuentan en la base al abrirla —"Contando…" un
@@ -865,3 +873,51 @@ de esa época; lo de hoy ya está en la base. El archivo puede traer datos de co
 
 **Cargar datos nuevos de creadores** (el export de mediciones) no se hace desde el Radar: se hace por terminal y lo
 explica el runbook §5.
+
+---
+
+## 13. Mi día
+
+**Mi día** (en el menú, justo debajo de **Home**) junta lo que te toca, para que no tengas que recorrer campaña por
+campaña. El número rojo en el menú son tus **vencidos**; el Home también lo dice arriba de las alertas ("Mi día: 3
+vencidos · 2 para hoy →": apriétalo para ir).
+
+**Qué es tuyo:**
+
+- Las campañas que creaste o donde eres **responsable**, y las propuestas que son tuyas o donde eres responsable
+  (capítulo 11).
+- Dentro de una campaña, los creadores que tienes **asignados** (columna **Responsable**, capítulo 8). Si un creador
+  tiene responsable, lo suyo le llega **solo a esa persona**; si no tiene, a todos los responsables de la campaña.
+- Una tarea a mano con persona asignada es de esa persona; sin persona, de todos los responsables de la campaña.
+- No cuentan las campañas archivadas, las cerradas ni los pools de scouting, ni los creadores que **No aceptaron**.
+
+**Los grupos:**
+
+- **Vencido:** tareas a mano y piezas comprometidas cuya fecha ya pasó, la más atrasada primero.
+- **Hoy:** lo que vence hoy.
+- **Próximos 7 días:** lo que viene esta semana. Una tarea sin fecha no aparece nunca.
+- **Esperando a otros:** las propuestas que enviaste (con su enlace para el cliente activo) y que el cliente no ha
+  respondido en 3 días, y los despachos que se dan por entregados (5 días después del despacho) y siguen sin
+  publicación 7 días después. El Radar no sabe cuándo llega un envío: lo **estima**. Los tres días se cambian en
+  **Ajustes y fórmulas** (capítulo 12). Los despachos los ve quien abre **Seguimiento de despacho** (un admin).
+
+Si no hay nada vencido ni para hoy, dice **Nada vencido ni para hoy.** y muestra lo que viene.
+
+**Qué puedes hacer en cada uno, sin salir de Mi día:**
+
+- **Tarea:** **Hecho** la marca como hecha (con **Deshacer**). Aparece **¿Qué sigue? (opcional)**: escribe el
+  **Próximo paso**, elige **Para cuándo** (mañana viene marcado) y aprieta **Agregar paso**; o **Omitir** (o Esc). El
+  paso nuevo queda en la misma campaña y con la misma persona asignada, y también se puede deshacer.
+- **Pieza comprometida:** **Mover fecha** abre la fecha ahí mismo; al cambiarla, la pieza se va al grupo que le toca
+  (con **Deshacer**).
+- **Propuesta:** **Abrir propuesta** la abre en Scouting. **Copiar enlace** aparece solo si creaste el enlace en esta
+  misma sesión: por seguridad el Radar no guarda el enlace y no lo puede volver a mostrar (crea otro desde la
+  propuesta).
+- **Abrir campaña** (tareas, piezas y despachos) abre la campaña con esa fila marcada en amarillo unos segundos.
+
+Todo lo que cambia se guarda al tiro y entra al historial de **Deshacer** (capítulo 11). Mi día se pone al día solo
+cuando otra persona cambia algo, cuando marcas una tarea o cambias una fecha, y al volver a la pestaña. Las propuestas
+enviadas se revisan al abrirlo y cada 10 minutos mientras lo tengas abierto.
+
+**Para admins:** arriba a la derecha, **Ver el día de** elige a otra persona del equipo y muestra su día con la misma
+regla (útil para repartir carga o cubrir a alguien). Lo que hagas desde ahí queda a tu nombre.

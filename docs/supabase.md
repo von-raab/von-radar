@@ -183,6 +183,11 @@ Reglas que siguen los próximos slices:
   la publicación se borra o sale de la campaña, vuelve a `pendiente`. Una pieza comprometida nueva toma una publicación
   de su campaña que todavía no cumple ninguna. El historial (S85) cuenta el alta, la fecha y el estado. pgTAP
   `22_piezas_plan.test.sql`.
+- **Mi día (S88, migración `esperando_cliente`):** la RPC `esperando_cliente()` (security invoker, `language sql stable`,
+  EXECUTE solo `authenticated`) devuelve, por propuesta en `enviada` que se ve, `enviada_en` (el `created_at` más viejo
+  de sus enlaces de lista activos: sin revocar, sin vencer, con usos), `ultima_respuesta` (la más nueva de
+  `respuestas_cliente` de esos enlaces) y `confirmada`. Sin enlaces activos, `enviada_en` en null. La regla de
+  "esperando" (los días de Ajustes) es de la app (`calculo/midia.js`). pgTAP `25_esperando_cliente.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador

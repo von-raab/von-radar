@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -484,3 +484,79 @@ delete from supabase_migrations.schema_migrations where version = '2026111820073
 
 Con la app de la v5 ya mergeada, sin la columna la carga falla (pide `responsable` en `campana_creadores`): volver atrás
 la base exige volver atrás también la app (la etiqueta `antes-de-v5`).
+
+## Mi día: las propuestas que esperan al cliente (S88)
+
+**Migración:** `supabase/migrations/20261118201702_esperando_cliente.sql`. Agrega una función. No cambia tablas,
+políticas ni filas.
+
+| Qué | Antes | Después |
+|---|---|---|
+| RPC `esperando_cliente() returns table (propuesta_id bigint, enviada_en timestamptz, ultima_respuesta timestamptz, confirmada boolean)` | no existe | por propuesta en `enviada` que se ve: el `created_at` más viejo de sus enlaces de lista activos (sin revocar, sin vencer, con usos), la última respuesta del cliente de esos enlaces y si alguno tiene confirmación. `language sql stable`, security invoker (decide la RLS de S81), `search_path` vacío, EXECUTE solo `authenticated` |
+
+La app además pide `despachos.fecha` en la carga (solo quien carga despachos: un admin en B). La columna existe desde
+la primera migración; no hay cambio de base por eso.
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
+   and p.proname = 'esperando_cliente') as rpc_choque,                                                      -- 0
+ (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'enlaces_publicos'
+   and column_name in ('propuesta_id','tipo','revocado_en','expira_en','usos','max_usos','created_at')) as cols_enlaces, -- 7
+ (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'respuestas_cliente'
+   and column_name in ('enlace_id','updated_at')) as cols_respuestas,                                       -- 2
+ (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'despachos'
+   and column_name = 'fecha') as despachos_fecha,                                                           -- 1
+ (select count(*) from pg_indexes where schemaname = 'public' and indexname = 'enlaces_publicos_propuesta_idx') as idx, -- 1
+ (select count(*) from public.propuestas where estado = 'enviada') as enviadas,
+ (select count(*) from public.enlaces_publicos where tipo = 'lista') as enlaces_lista,
+ (select count(*) from public.despachos where fecha is not null) as despachos_con_fecha;
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4 y de `mejoras`): `rpc_choque` 0, `cols_enlaces` 7,
+`cols_respuestas` 2, `despachos_fecha` 1, `idx` 1; 0 propuestas enviadas, 0 enlaces de lista, 0 respuestas, y **0 de 267
+despachos con fecha**: hasta que el importador o alguien les ponga fecha, el grupo "Esperando a otros" de Mi día no
+mostrará despachos (los ignora sin fecha). `authenticated` lee `enlaces_publicos` por columnas (11 columnas con SELECT:
+la función usa solo las que tiene). La RLS de S81 sobre `propuestas`, `enlaces_publicos` y `respuestas_cliente` llega con
+la v4.
+
+### Riesgo en la ventana
+
+**Ninguno para la app de `mejoras`:** es una función nueva que nadie llama. `create function` no toma bloqueos sobre
+las tablas.
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261118201702_esperando_cliente.sql (junto con las demás de la v5, en orden)
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select has_function_privilege('authenticated', 'public.esperando_cliente()', 'EXECUTE') auth,   -- true
+       has_function_privilege('anon', 'public.esperando_cliente()', 'EXECUTE') anon,            -- false
+       (select prosecdef from pg_proc where oid = 'public.esperando_cliente()'::regprocedure) definer, -- false
+       (select proconfig from pg_proc where oid = 'public.esperando_cliente()'::regprocedure) config;  -- {search_path=""}
+```
+
+Prueba de humo (paso 8), con una cuenta `equipo`: **Mi día** está en el menú debajo de **Home**; abre sin errores y
+muestra sus grupos. En la pestaña Red del navegador, `rpc/esperando_cliente` responde 200. Con una tarea vencida de
+prueba: **Hecho** → "Tarea marcada" con **Deshacer**, y **¿Qué sigue?** → **Omitir**. Un admin ve **Ver el día de** y
+puede elegir a otra persona.
+
+### Vuelta atrás
+
+```sql
+drop function public.esperando_cliente();
+delete from supabase_migrations.schema_migrations where version = '20261118201702';
+```
+
+Con la app de la v5 ya mergeada, Mi día sigue abriendo sin la función: "Esperando a otros" dice "No se pudo ver qué
+propuestas esperan al cliente" con **Reintentar**, y lo demás (vencido, hoy, próximos) funciona igual.
+

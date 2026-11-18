@@ -49,7 +49,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
-Piezas comprometidas, Historial en pantalla).
+Piezas comprometidas, Historial en pantalla, Mi día).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -114,6 +114,10 @@ Node 24 (`.nvmrc`) y `npm ci`.
   Ctrl/⌘ A, Esc) y la barra `montarBarraLote` (`vistas/lote.js`); una acción en lote es una sola entrada de Deshacer.
   En la vista de una campaña, `vistas/campana-lote.js` (S84): estado, responsable y quitar en lote, la columna
   Responsable (`campana_creadores.responsable`) y "Solo los míos".
+- **Mi día (S88):** lo de cada persona lo arma `itemsMiDia` (`calculo/midia.js`) con lo que hay en memoria (`itemsDe` de
+  `vistas/midia-resumen.js`, que viene al entrar y pinta el número de vencidos de la barra y la línea del Home); la vista
+  (`vistas/midia.js`) carga aparte y solo pide `esperando_cliente()`. Lo que cambie pasos o fechas de piezas por fuera
+  de la carga avisa con `radar:pasos` (vistas/alertas.js) o `radar:plan` (vistas/plan.js) para que se ponga al día.
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
   al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en
@@ -152,7 +156,7 @@ Node 24 (`.nvmrc`) y `npm ci`.
 ## Vistas que cargan aparte (S46)
 
 `main.js` trae solo lo que necesitan el Home y lo que se usa desde él. Kal.AI, Estadística, Audiencia, Reportes, Más
-(Ajustes, Despacho, Auditoría, glosario, exportar e importar), Eficiencia, Clientes y Equipo van cada una en su archivo:
+(Ajustes, Despacho, Auditoría, glosario, exportar e importar), Eficiencia, Clientes, Equipo y Mi día van cada una en su archivo:
 `irA(v)` mira `VISTA_MODULO` (`main.js`) y la pide con `cargarVista` la primera vez (en B, con esqueleto y, si falla,
 "Reintentar", que con red recarga la página tras un deploy: `reintentarVista` de `ui/recarga-vista.js`). Con el
 Home pintado, `precargarEnReposo` pide las que ese rol ve. Lo que el resto usa de ellas va por

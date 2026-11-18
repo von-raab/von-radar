@@ -72,4 +72,41 @@ rango, propuesta confirmada, paso sin fecha (nunca vence), cambio de mes.
 - [ ] La evidencia de HECHO es `pruebas/s88-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-18 (agente, sobre `v5`, CI en pausa: verificado en local; los E2E corren cuando vuelva Actions).**
+
+- **Base:** `20261118201702_esperando_cliente.sql`, una RPC security invoker (`language sql stable`, `search_path`
+  vacío, EXECUTE solo `authenticated`). "Activo" es la regla de `private.validar_enlace` (sin revocar, sin vencer y con
+  usos): un enlace agotado tampoco cuenta. Una propuesta enviada sin enlaces activos vuelve con `enviada_en` null (la app
+  la ignora). pgTAP `25_esperando_cliente.test.sql` (20 aserciones: permisos, revocado, vencido, agotado, respuesta en
+  un enlace revocado que no cuenta, confirmada, RLS de dueña / responsable / ajeno / admin / sin membresía). Prevuelo
+  contra producción (solo catálogos y conteos) en `docs/salida-v5.md`.
+- **"Activa"** (para pasos, piezas y despachos) = no archivada, no cerrada (a mano o con resultados) y no pool, como las
+  alertas de S32: una campaña que terminó y sigue sin cerrar todavía pide lo suyo. Si se exigiera `hasta >= hoy`, la
+  regla de despachos (que mira hasta 12 días después de `hasta`) no mostraría nunca un despacho del final.
+- **Despachos:** la carga ahora pide `despachos.fecha` (la columna existe desde la primera migración). Solo quien carga
+  despachos (un admin en B, decisión del 2026-11-18 de no bajar datos de quien recibe al equipo) los tiene: **un
+  `equipo` no ve despachos en "Esperando a otros"**. El slice prohíbe pedidos nuevos salvo `esperando_cliente`; si se
+  quiere que el equipo los vea, el paso siguiente es una RPC que devuelva solo `(persona_id, fecha)`. En producción hoy
+  hay 0 de 267 despachos con fecha: el grupo no mostrará despachos hasta que tengan fecha. De dos despachos al mismo
+  creador en la misma campaña cuenta el más nuevo. "Publicó" = una pieza en `top_posts` con esa campaña, una pieza
+  comprometida `publicada` o el estado **Publicó**.
+- **Propuestas:** "esperando" = enviada hace `dias_sin_respuesta` o más (en días de Chile: `diaDeChile`), sin
+  respuestas ni confirmación. **Copiar enlace** solo aparece si el enlace se creó en esta sesión (`enlaceReciente` de
+  `ui/enlace-publico.js`): la base guarda solo el hash y no se puede volver a mostrar. Siempre está **Abrir propuesta**.
+- **Pantalla (solo B):** `#navMiDia` después de Home con `.cuenta` ("N vencidos" para el lector), con `data-accion`
+  (`midia-ir`); en el celular la barra de abajo pasa a 6 de 24 columnas para un admin (la fila de "Más" a 4 de 6) y a 7
+  de 28 para el equipo. Banner del Home: la línea va arriba de las alertas, como botón aparte (no dentro de la caja de
+  alertas). Hecho reutiliza `marcarTareaHecha` (extraída del banner de alertas: mismo aviso y Deshacer); "¿Qué sigue?"
+  propone mañana, conserva el responsable del paso hecho y se cierra solo si el Hecho se deshace. Mover fecha reutiliza
+  `moverFechaPieza` (extraída de `vistas/plan.js`), que ahora avisa `radar:plan`. Abrir campaña marca la fila unos
+  segundos y la vuelve a marcar si la campaña se repinta al llegar sus publicaciones.
+- **Recordatorios:** el grupo existe en `itemsMiDia` (`{id, texto, fecha}`) y la vista lo pinta solo si trae algo; S89
+  le pasa sus filas en `itemsDe` (hoy `recordatorios: []`).
+- **Ajustes:** los tres días van en `CFG_DEF` (enteros 0–90) y se ven solo en B (`CFG_SOLO_B`); en A, Ajustes no cambia.
+- **Revisado en local** con el build de test, `vite preview` y una base de mentira (page.route), a 1280 y 390 px, como
+  `equipo` y como `admin` ("Ver el día de"): Hecho → "¿Qué sigue?" → Agregar paso → Deshacer, Esc, Mover fecha (sale de
+  Vencido y baja el número), Abrir campaña con la fila marcada, despacho estimado de un admin, y en A sin Mi día. Sin
+  errores de consola. `lint.mjs --app` de design-taste-frontend: 0 FAIL, 0 WARN.
+- **No verificado:** los E2E `pruebas/s88-mi-dia.spec.mjs` (necesitan el Supabase local) y la RPC contra el Supabase de
+  verdad (la imitación de `base-local.sh` no es Supabase).
