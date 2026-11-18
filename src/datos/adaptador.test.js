@@ -196,13 +196,20 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
   });
   test('sin las tablas de trabajo el adaptador no falla', () => {
     expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [],
-      responsables: [] });
+      responsables: [], plan: [] });
   });
   test('S81: los responsables llegan como filas (copias), para saber quién está a cargo de qué', () => {
     const fila = { id: 5, campana_id: 'radar-camp', propuesta_id: null, user_id: B, agregado_por: A, created_at: '2026-11-16T10:00:00+00:00' };
     const t = adaptar({ ...filas, responsables: [fila] }).trabajo;
     expect(t.responsables).toEqual([fila]);
     expect(t.responsables[0]).not.toBe(fila);
+  });
+  test('S87: las piezas comprometidas llegan como filas (copias) en trabajo.plan', () => {
+    const fila = { id: 9, campana_id: 'radar-camp', persona_id: id, red: 'INSTA', formato: 'Reel', fecha: '2027-03-10',
+      estado: 'pendiente', pieza_id: null, orden: 0, created_by: A, updated_by: A, updated_at: '2026-11-18T10:00:00+00:00' };
+    const t = adaptar({ ...filas, piezas_plan: [fila] }).trabajo;
+    expect(t.plan).toEqual([fila]);
+    expect(t.plan[0]).not.toBe(fila);
   });
 });
 

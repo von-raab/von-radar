@@ -78,6 +78,15 @@ describe('reemplazarDatos', () => {
     E.reemplazarDatos(adaptar(filas({ campanas: [campana('c1')], propuestas: [propuesta(1)] })));
     expect(E.T.responsables).toEqual([]);
   });
+  it('S87: las piezas comprometidas se reemplazan con cada carga, en la misma lista (T.plan)', () => {
+    const f = (id, fecha) => ({ id, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha, estado: 'pendiente' });
+    E.reemplazarDatos(adaptar(filas({ piezas_plan: [f(1, '2027-03-01'), f(2, '2027-03-02')] })));
+    const lista = E.T.plan;
+    expect(lista.map(x => x.id)).toEqual([1, 2]);
+    E.reemplazarDatos(adaptar(filas({ piezas_plan: [f(2, '2027-03-05'), f(3, null)] })));
+    expect(E.T.plan).toBe(lista);
+    expect(E.T.plan.map(x => [x.id, x.fecha])).toEqual([[2, '2027-03-05'], [3, null]]);
+  });
   it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
     let soltar;
     base.crearCampanas = () => new Promise(ok => { soltar = ok; });

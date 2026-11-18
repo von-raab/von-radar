@@ -12,13 +12,13 @@ const MAX_FILAS = 1000;   // max_rows de PostgREST
 
 const TAMANOS = {
   personas: 6504, cuentas: 6551, contactos: 6504, campanas: 40, campana_creadores: 2500, piezas: 1200, despachos: 300,
-  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10,
+  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60,
 };
 // El orden que pide la carga en cada tabla (su clave primaria), como lo arma postgrest-js.
 const ORDEN = {
   personas: 'id.asc', cuentas: 'id.asc', contactos: 'persona_id.asc', campanas: 'id.asc',
   campana_creadores: 'campana_id.asc,persona_id.asc', piezas: 'id.asc', despachos: 'id.asc', config_equipo: 'id.asc',
-  propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc',
+  propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc', piezas_plan: 'id.asc',
 };
 
 const id5 = (letra, i) => letra + String(i).padStart(5, '0');
@@ -218,6 +218,17 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
     const { cargarFilas } = await cargarModulo(b);
     const filas = await cargarFilas();
     expect(filas.responsables).toEqual([]);
+    expect(filas.personas).toHaveLength(6504);
+  });
+
+  test('S87: piezas_plan se carga entera y, si la base todavía no la tiene, vacía', async () => {
+    const { cargarFilas } = await cargarModulo(crearBase());
+    expect((await cargarFilas()).piezas_plan).toHaveLength(60);
+    const b = crearBase();
+    b.faltan.add('piezas_plan');
+    const { cargarFilas: otra } = await cargarModulo(b);
+    const filas = await otra();
+    expect(filas.piezas_plan).toEqual([]);
     expect(filas.personas).toHaveLength(6504);
   });
 

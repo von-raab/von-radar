@@ -13,7 +13,7 @@ import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
  *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[],
- *   responsables?: any[]}} Filas
+ *   responsables?: any[], piezas_plan?: any[]}} Filas
  */
 
 /* ---------- helpers ---------- */
@@ -157,6 +157,8 @@ const trabajoVivoDe = filas => ({
   campanas: (filas.campanas || []).filter(c => c.origen === 'radar').map(campanaDeFila),
   propuestas: (filas.propuestas || []).map(x => ({ ...x })),
   responsables: (filas.responsables || []).map(x => ({ ...x })),
+  // S87: las piezas comprometidas con fecha (calculo/plan.js las lee)
+  plan: (filas.piezas_plan || []).map(x => ({ ...x })),
 });
 
 /**

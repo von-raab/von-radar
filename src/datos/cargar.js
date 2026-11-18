@@ -52,9 +52,11 @@ const TABLAS = [
   // S81: quién está a cargo de cada campaña y propuesta (las filas que la RLS deja ver: las propias y las de lo
   // que uno ve; un admin, todas). Lo que se ve de campanas, propuestas y lo que cuelga ya viene filtrado por la base.
   ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],
+  // S87: las piezas comprometidas con fecha de las campañas que se ven (la RLS de S81 filtra). Pocas por campaña.
+  ['piezas_plan', 'id, campana_id, persona_id, red, formato, fecha, estado, pieza_id, orden, created_by, updated_by, updated_at', 'id'],
 ];
-// S81: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
-const OPCIONALES = new Set(['responsables']);
+// S81, S87: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables', 'piezas_plan']);
 const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */

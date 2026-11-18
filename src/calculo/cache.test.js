@@ -97,8 +97,12 @@ describe('copiaValida', () => {
   });
 
   it('S81: descarta la del esquema 2, de cuando todo el equipo veía todas las campañas y propuestas', () => {
-    expect(ESQUEMA_COPIA).toBe(3);
     expect(copiaValida({ ...buena(), esquema: 2 }, 'u-1', T0 + HORA)).toBe(false);
+  });
+
+  it('S87: descarta la del esquema 3, de antes de las piezas comprometidas (no trae piezas_plan)', () => {
+    expect(ESQUEMA_COPIA).toBe(4);
+    expect(copiaValida({ ...buena(), esquema: 3 }, 'u-1', T0 + HORA)).toBe(false);
   });
 
   it('descarta la que viene del futuro, la mal formada y la que no existe', () => {

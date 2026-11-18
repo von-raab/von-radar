@@ -35,9 +35,10 @@ export const D = datosCargados();
 export const M = D.meta, B = M.bench;
 // El trabajo del equipo tal como lo dejó la base al cargar (datos/adaptador.js, trabajoDe). Las vistas
 // lo cambian por dentro al guardar, así que siempre muestra lo último de esta sesión.
-export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [], responsables: [] };
-// S81: quién está a cargo de qué (una copia local vieja o un test pueden no traerla).
+export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [], responsables: [], plan: [] };
+// S81: quién está a cargo de qué; S87: las piezas comprometidas (un test o una base sin la tabla pueden no traerlas).
 if (!Array.isArray(T.responsables)) T.responsables = [];
+if (!Array.isArray(T.plan)) T.plan = [];
 // Quién usa el Radar (su id es el de auth.uid(): el mismo que la base pone como autor).
 export const YO = miembroActual() || { email: '', rol: 'equipo', nombre: null };
 // Solo un admin guarda la configuración del equipo. La UI lo usa para no ofrecer lo que la RLS rechazaría.
@@ -303,6 +304,7 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   fundirPorId(T.campanas, t.campanas);
   fundirPorId(T.propuestas, t.propuestas, conservar);
   fundirPorId(T.responsables, t.responsables);
+  fundirPorId(T.plan, t.plan);
   Object.assign(CONF, nuevos.config || {});
   D.personas = nuevos.personas; D.meta = M; D.trabajo = T; D.config = CONF;
   Object.assign(CFG_DEF, cfgMedida());
@@ -363,6 +365,7 @@ export const actualizarVivo = (datos, conservar = new Set()) => {
   fundirPorId(T.campanas, t.campanas);
   fundirPorId(T.propuestas, t.propuestas, conservar);
   fundirPorId(T.responsables, t.responsables);
+  fundirPorId(T.plan, t.plan);
   fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
   CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (datos.meta) Object.assign(M, datos.meta);
