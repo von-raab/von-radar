@@ -24,24 +24,30 @@ const sePuedeReintentar = e => !DEFINITIVOS.has(e?.tipo);
 export const crearIndicador = ({ pintar }) => {
   const enCurso = new Set();
   // Dos cosas distintas (auditoría de fiabilidad, 2026-11-18):
-  // - `errores`: lo que no se guardó, por `que` (lo que lee la persona: "la propuesta", "el estado"…), del más viejo al
-  //   más nuevo; la barra dice el más nuevo. `deRed` si fue por falta de red: ese lo borra el siguiente guardado que
-  //   sale bien (S63), no la vuelta de la red, porque lo que falló sigue sin guardar. Desde las mejoras (2026-11-18)
-  //   cada uno sale también cuando eso mismo se guarda bien (el reintento, a mano o solo), con yaNoFalta(que) y al
-  //   cerrarlo en la barra; mientras quede uno que se pueda reintentar, cerrar la pestaña pregunta (haySinGuardar).
+  // - `errores`: lo que no se guardó, por `que` (lo que lee la persona: "la propuesta", "el estado"…) y por registro
+  //   (`id`, si quien guarda lo tiene: el estado de dos creadores son dos fallas), del más viejo al más nuevo; la barra
+  //   dice el más nuevo. `deRed` si fue por falta de red: ese lo borra el siguiente guardado que sale bien (S63), no la
+  //   vuelta de la red, porque lo que falló sigue sin guardar. Cada uno sale también cuando eso mismo (el mismo `que`
+  //   y el mismo `id`) se guarda bien —el reintento, a mano o solo—, con yaNoFalta(que, id) y al cerrarlo en la barra;
+  //   mientras quede uno que se pueda reintentar, cerrar la pestaña pregunta (haySinGuardar).
   // - `faltaRed`: el navegador dijo que no hay red ('offline'), sin que se haya perdido nada.
   /** @type {Map<string, {estado: Estado, texto: string, deRed: boolean, que: string, reintentable: boolean}>} */
   const errores = new Map();
+  // `que` solo, o `que` con el registro: la llave de cada falla en `errores`.
+  const llave = (que, id) => JSON.stringify(id == null ? [que] : [que, String(id)]);
   let faltaRed = false;
   // Cuántos guardados fallaron y el último error: "No se pudo deshacer" (ui/avisos.js) dice el motivo con él.
   let nFallas = 0, ultimaFalla = null;
-  const ultimo = () => [...errores.values()].pop();
+  // La falla que dice la barra: la más nueva. Sin red, un error de la base de antes queda debajo: "Sin conexión" es lo
+  // que importa ahora. Un guardado que falló por la red dice más ("…no se guardó la propuesta") y va primero.
+  const aLaVista = () => {
+    const ultima = [...errores.entries()].pop();
+    return ultima && (ultima[1].deRed || !faltaRed) ? ultima : null;
+  };
   const repintar = () => {
     if (enCurso.size) return pintar('guardando', 'Guardando…');
-    // Sin red, un error de la base de antes queda debajo: "Sin conexión" es lo que importa ahora. Un guardado que
-    // falló por la red dice más ("…no se guardó la propuesta") y va primero.
-    const error = ultimo();
-    if (error && (error.deRed || !faltaRed)) return pintar(error.estado, error.texto);
+    const [, error] = aLaVista() || [];
+    if (error) return pintar(error.estado, error.texto);
     if (faltaRed) return pintar('sin-conexion', 'Sin conexión');
     pintar('guardado', 'Guardado');
   };
@@ -49,16 +55,19 @@ export const crearIndicador = ({ pintar }) => {
     /**
      * @param {Promise<any>} promesa el guardado
      * @param {string} que qué se guarda, dicho para la persona ("la propuesta")
+     * @param {{id?: string | number}} [o] `id`: el registro (la propuesta, la campaña, "campaña/creador"…), si quien
+     *   guarda lo tiene a mano. Con él, la falla de un registro y la de otro cuentan aparte.
      * @returns {Promise<Resultado>}
      */
-    seguir: (promesa, que) => {
+    seguir: (promesa, que, { id } = {}) => {
+      const k = llave(que, id);
       const p = Promise.resolve(promesa).then(
         valor => ({ ok: /** @type {true} */ (true), valor }),
         e => {
           nFallas++; ultimaFalla = e;
           const reintentable = sePuedeReintentar(e);
-          errores.delete(que);   // la falla nueva va al final: es la que dice la barra
-          errores.set(que, e?.tipo === 'red'
+          errores.delete(k);   // la falla nueva va al final: es la que dice la barra
+          errores.set(k, e?.tipo === 'red'
             // mejoras (2026-11-18): dice también qué hacer, como el genérico
             ? { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}. Vuelve a intentarlo`, deRed: true, que,
               reintentable }
@@ -75,7 +84,7 @@ export const crearIndicador = ({ pintar }) => {
         // Primero se saca de los en curso: si no, enCurso nunca está vacío acá y "Sin conexión" no se borra.
         enCurso.delete(p);
         if (r.ok) {
-          errores.delete(que);
+          errores.delete(k);
           if (!enCurso.size) for (const [k, x] of errores) if (x.deRed) errores.delete(k);
         }
         repintar();
@@ -93,10 +102,21 @@ export const crearIndicador = ({ pintar }) => {
      * Un conflicto, la falta de permiso o un repetido se ven en la barra, pero no cuentan: quedarse no los guarda.
      */
     haySinGuardar: () => [...errores.values()].some(x => x.reintentable),
-    /** Lo que falló de `que` ya está como en la base (la persona lo deshizo): deja de estar sin guardar. */
-    yaNoFalta: que => { if (errores.delete(que)) repintar(); },
-    /** Cuando la persona ya vio el error (lo cerró o lo resolvió): lo descarta. */
-    olvidarError: () => { errores.clear(); faltaRed = false; repintar(); },
+    /**
+     * Lo que falló de `que` (de ese registro, con `id`) ya está como en la base (la persona lo deshizo): deja de estar
+     * sin guardar. Las fallas de otros registros siguen.
+     * @param {string} que @param {string | number} [id]
+     */
+    yaNoFalta: (que, id) => { if (errores.delete(llave(que, id))) repintar(); },
+    /**
+     * La persona cerró el error de la barra: descarta ese, el que se ve (o "Sin conexión", si es lo que dice). Si
+     * quedan otros, la barra pasa al anterior.
+     */
+    olvidarError: () => {
+      const [k] = aLaVista() || [];
+      if (k) errores.delete(k); else faltaRed = false;
+      repintar();
+    },
     /** Lo que hay que decir sin red, aunque no se esté guardando nada. */
     sinRed: () => { faltaRed = true; repintar(); },
     /**

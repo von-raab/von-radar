@@ -324,6 +324,69 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   });
 });
 
+// Cada falla es de `que` y, si quien guarda lo tiene, del registro (`id`): el estado de dos creadores son dos fallas.
+// Guardar bien uno, deshacerlo o cerrar su error saca solo esa.
+describe('cada falla, por qué y por registro', () => {
+  const generico = () => Object.assign(
+    falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });
+
+  test('el estado de dos creadores falla; guardar bien uno deja al otro sin guardar y a la vista', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'el estado', { id: 'c1/p1' });
+    await ind.seguir(Promise.reject(generico()), 'el estado', { id: 'c1/p2' });
+    await ind.seguir(Promise.resolve(), 'el estado', { id: 'c1/p2' });
+    expect(ind.haySinGuardar()).toBe(true);
+    expect(p.ultimo()).toEqual(['error', 'No se guardó el estado: La base no aceptó el cambio.']);
+    await ind.seguir(Promise.resolve(), 'el estado', { id: 'c1/p1' });
+    expect(ind.haySinGuardar()).toBe(false);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+
+  test('yaNoFalta(que, id) saca solo la de ese registro', async () => {
+    const ind = crearIndicador(pantalla());
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1 });
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 2 });
+    ind.yaNoFalta('la propuesta', 2);
+    expect(ind.haySinGuardar()).toBe(true);
+    ind.yaNoFalta('la propuesta');     // sin id es otra: no toca la de la propuesta 1
+    expect(ind.haySinGuardar()).toBe(true);
+    ind.yaNoFalta('la propuesta', 1);
+    expect(ind.haySinGuardar()).toBe(false);
+  });
+
+  test('cerrar el error de la barra saca solo el que se ve; queda a la vista el anterior', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1 });
+    await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña', { id: 'c1' });
+    ind.olvidarError();
+    expect(p.ultimo()[1]).toMatch(/^No se guardó la propuesta\./);
+    expect(ind.haySinGuardar()).toBe(true);
+    ind.olvidarError();
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+    expect(ind.haySinGuardar()).toBe(false);
+  });
+
+  test('una falla sin id es solo de `que`, como siempre: la saca el guardado bueno de lo mismo sin id', async () => {
+    const ind = crearIndicador(pantalla());
+    await ind.seguir(Promise.reject(generico()), 'la campaña');
+    await ind.seguir(Promise.resolve(), 'la campaña', { id: 'c9' });   // otra campaña: la que falló sigue sin guardar
+    expect(ind.haySinGuardar()).toBe(true);
+    await ind.seguir(Promise.resolve(), 'la campaña');
+    expect(ind.haySinGuardar()).toBe(false);
+  });
+
+  test('S63 sigue: una falla de red se borra con cualquier guardado bueno, aunque sea de otro registro', async () => {
+    const p = pantalla();
+    const ind = crearIndicador(p);
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'el estado', { id: 'c1/p1' });
+    await ind.seguir(Promise.resolve(), 'la tarea', { id: 7 });
+    expect(ind.haySinGuardar()).toBe(false);
+    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
+  });
+});
+
 // El de la página: montarGuardado engancha el aviso al cierre con lo que no se guardó del indicador y con lo que la
 // vista sabe (la propuesta abierta de Scouting).
 describe('montarGuardado (el aviso de la página)', () => {
