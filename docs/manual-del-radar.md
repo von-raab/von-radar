@@ -372,6 +372,8 @@ disponible" y ya no puede responder ni confirmar.
    - **Busca** con los filtros (categoría, ciudad, engagement, estado, canje, género y edad de la audiencia,
      personalidad) y agrega con el botón **+** de cada fila.
 4. **Paso 3, La campaña armada:** aprieta **Calcular proyección** para ver la proyección estimada.
+   La nota **Cómo se calcula** y el pie de la pantalla citan los valores con que se calculó (los de Ajustes). Si un
+   admin cambió alguno, lo dice al lado: "(ajustado por el equipo; medido: …)".
 5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
    abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
 
