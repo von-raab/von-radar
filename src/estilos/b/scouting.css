@@ -135,7 +135,7 @@
 :root[data-diseno="b"] #vScout .scpq-c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
 :root[data-diseno="b"] #vScout .scpq-l{grid-column:1 / -1;font-size:12.5px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #vScout .scpq-in{width:100%;min-height:36px;padding:7px 10px;resize:vertical;font:inherit;
-  font-size:13.5px;line-height:1.45;color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control);
+  font-size:13.5px;line-height:1.45;color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control-borde);
   border-radius:var(--b-r-control);field-sizing:content;max-height:160px}
 :root[data-diseno="b"] #vScout .scpq-in:hover{border-color:var(--b-text)}
 :root[data-diseno="b"] #vScout .scpq-in:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}

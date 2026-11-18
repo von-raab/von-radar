@@ -933,7 +933,7 @@
 :root[data-diseno="b"] #vCampana .cv-pz-pegar > label{display:block;margin-bottom:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana #cvLinks{display:block;width:100%;min-height:56px;padding:8px 10px;resize:vertical;
   font-family:var(--b-letra);font-size:13.5px;line-height:1.45;color:var(--b-text);background:var(--b-surface);
-  border:1px solid var(--b-control);border-radius:var(--b-r-control)}
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control)}
 :root[data-diseno="b"] #vCampana #cvLinks:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
 :root[data-diseno="b"] #vCampana .cv-pz-prev{margin:12px 0 0;padding:0;list-style:none}
 :root[data-diseno="b"] #vCampana .cv-pz-prev li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;
@@ -948,7 +948,7 @@
 :root[data-diseno="b"] #vCampana .cv-pz-u.ok{color:var(--b-pos-ink)}
 :root[data-diseno="b"] #vCampana .cv-pz-ya{padding:2px 7px;border-radius:var(--b-r-chip);background:var(--b-raised);font-size:12px}
 :root[data-diseno="b"] #vCampana .cv-pz-quien{min-height:30px;max-width:100%;padding:0 26px 0 10px;font-size:13px;
-  border:1px solid var(--b-control);border-radius:var(--b-r-control);background-color:var(--b-surface);color:var(--b-text)}
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background-color:var(--b-surface);color:var(--b-text)}
 :root[data-diseno="b"] #vCampana .cv-pz-quien:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
 :root[data-diseno="b"] #vCampana .cv-pz-nota{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--b-muted);overflow-wrap:anywhere}
 :root[data-diseno="b"] #vCampana .cv-pz-acc{display:flex;justify-content:flex-end;margin-top:12px}

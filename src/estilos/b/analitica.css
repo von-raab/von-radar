@@ -52,7 +52,7 @@
 }
 
 /* ---------- el selector de creador (un campo que abre una lista; la lista flota y lleva sombra) ---------- */
-:root[data-diseno="b"] #vAud .pkbtn{min-height:44px;padding:4px 10px 4px 7px;gap:10px;border:1px solid var(--b-control);
+:root[data-diseno="b"] #vAud .pkbtn{min-height:44px;padding:4px 10px 4px 7px;gap:10px;border:1px solid var(--b-control-borde);
   border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);box-shadow:none}
 :root[data-diseno="b"] #vAud .pkbtn:hover{border-color:var(--b-text)}
 :root[data-diseno="b"] #vAud .pkbtn[aria-expanded="true"]{border-color:var(--b-text);outline:2px solid var(--b-am-200);
@@ -200,7 +200,7 @@
 :root[data-diseno="b"] #vAud .falta label{font-size:12.5px;line-height:1.35;color:var(--b-muted);margin-bottom:6px}
 :root[data-diseno="b"] #vAud .falta input{min-height:36px;padding:0 10px;font-size:14px}
 :root[data-diseno="b"] #vAud .falta textarea{min-height:104px;background:var(--b-surface);color:var(--b-text);
-  border:1px solid var(--b-control);border-radius:var(--b-r-control);padding:8px 10px;font-family:var(--b-letra);
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);padding:8px 10px;font-family:var(--b-letra);
   font-size:13.5px;line-height:1.5}
 :root[data-diseno="b"] #vAud .bloque:has(> .falta) > div:last-child{padding-top:12px}
 :root[data-diseno="b"] #vAud #aClear{color:var(--b-neg-ink)}
@@ -582,7 +582,7 @@
 @media print{
   :root[data-diseno="b"]:has(#vAud:not(.oculto)){--b-ground:#FFFFFF}
   :root[data-diseno="b"] #vAud{--b-surface:#FFFFFF;--b-raised:#F3F3EF;--b-active:#ECECE7;--b-border:#E5E5DF;
-    --b-rule:#EFEFEA;--b-control:#D0D0C8;--b-text:#141413;--b-muted:#5A5D59;--b-faint:#686B66;
+    --b-rule:#EFEFEA;--b-control:#D0D0C8;--b-control-borde:#8A8A83;--b-am-borde:#A08A00;--b-text:#141413;--b-muted:#5A5D59;--b-faint:#686B66;
     --b-am-50:#FDFAEA;--b-am-100:#FBF3C6;--b-am-200:#F4E48A;--b-am-tinta:#5A4E02;
     --b-pos-bg:#DCFAE5;--b-pos-ink:#04250E;--b-warn-bg:#FFFBEB;--b-warn-ink:#92400E;--b-neg:#C4242A;
     --b-neg-ink:#831C1E;color:var(--b-text)}

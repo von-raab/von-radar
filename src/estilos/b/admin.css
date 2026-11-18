@@ -20,7 +20,7 @@
 :root[data-diseno="b"] #acceso p b{color:var(--b-text);font-weight:600;overflow-wrap:anywhere}
 :root[data-diseno="b"] #acceso label{gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #acceso input{min-height:44px;padding:0 12px;font-size:16px;color:var(--b-text);
-  background:var(--b-surface);border:1px solid var(--b-control);border-radius:var(--b-r-control)}
+  background:var(--b-surface);border:1px solid var(--b-control-borde);border-radius:var(--b-r-control)}
 /* S82: la casilla "Mantener mi sesión iniciada": 44 px para el dedo, la ayuda alineada con su texto */
 :root[data-diseno="b"] #acceso .accmantener label{gap:10px;min-height:44px;font-size:14px;color:var(--b-text)}
 :root[data-diseno="b"] #acceso .accmantener input{width:18px;height:18px;min-height:0;padding:0;border-radius:4px;
@@ -358,7 +358,7 @@
 :root[data-diseno="b"] #cfgSalida .vchip{border:0;color:var(--b-muted)}
 /* lo que alguien cambió queda marcado en amarillo (lo dice el pie de la vista): el campo en el tinte pálido */
 :root[data-diseno="b"] #cfgSalida .cfitem.cambiado{border-color:var(--b-rule);box-shadow:none}
-:root[data-diseno="b"] #cfgSalida .cfitem.cambiado input{background:var(--b-am-50);border-color:var(--b-am-200)}
+:root[data-diseno="b"] #cfgSalida .cfitem.cambiado input{background:var(--b-am-50);border-color:var(--b-am-borde)}
 :root[data-diseno="b"] #cfgSalida .cfitem.cambiado .orig b + b{color:var(--b-am-tinta)}
 :root[data-diseno="b"] #cfgSalida .cfitem.malo{border-color:var(--b-rule);box-shadow:none}
 :root[data-diseno="b"] #cfgSalida .cfitem.malo input{border-color:var(--b-neg)}
