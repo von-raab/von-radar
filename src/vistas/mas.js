@@ -13,7 +13,9 @@ import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { esqCifras, esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { FORM_DEF, FORM, formDeLaBase, formEval } from './formulas.js';
-import { normU0 } from '../calculo/personas.js';
+import { normU0, TRAMO_ORDEN } from '../calculo/personas.js';
+import { REF_REDES, ajusteDeTramo, origenReferencia, tramosMedidos, refDeCampos } from '../calculo/referencia.js';
+import { referenciaDe } from './referencia.js';
 import { leerPaquete, planImportar, resumenPlan } from '../calculo/trabajo.js';
 import { filasAlta, importarTrabajo } from '../datos/trabajo.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
@@ -48,6 +50,33 @@ const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.ke
   .then(r => { if (!r.ok) { formDeLaBase(); if ($('cfgSalida')) pintarCfg(); } return r; });
 
 /* ================= CONFIGURACIÓN ================= */
+// Hallazgo datos-y-calculos-4 (2026-11-18, solo en B): el alcance por pieza de cada red se puede ajustar por tamaño.
+// Un campo vacío sigue al alcance general (el de arriba); lo que se escribe queda en config_equipo.cfg.ref_tramo
+// (calculo/referencia.js) y lo guarda el mismo "Guardar y aplicar". El equipo lo ve sin poder cambiarlo.
+const REF_RED_LBL = { INSTA: 'Instagram', TIK_TOK: 'TikTok' };
+const REF_ORIGEN_LBL = { medida: 'medido', prestada: 'sin medición propia: usa el general',
+  ajustes: 'usa el general', tramo: 'ajustado por un admin' };
+const pctCampo = v => v == null ? '' : (v*100).toLocaleString('es-CL',{maximumFractionDigits:2});
+const pintarRefTramo = dis => {
+  const medidos = tramosMedidos(M.eficiencia);
+  return `<section class="cfgref" aria-labelledby="cfgRefTit">
+    <h3 id="cfgRefTit">Alcance por pieza según tamaño</h3>
+    <p class="de" data-ref-alcance>${esc(referenciaDe([]))}</p>
+    <p class="de">Escribe un valor para que ese tamaño use su propio alcance. Vacío, usa el alcance general de arriba.</p>
+    <div class="cfgreft-marco"><table class="cfgreft">
+      <thead><tr><th scope="col">Tamaño</th>${REF_REDES.map(r => `<th scope="col">${REF_RED_LBL[r]}</th>`).join('')}</tr></thead>
+      <tbody>${TRAMO_ORDEN.map(t => `<tr>
+        <th scope="row">${t}<span class="orig">${esc(REF_ORIGEN_LBL[origenReferencia(t, CFG, CFG_DEF, medidos)])}</span></th>
+        ${REF_REDES.map(r => `<td><div class="cfref${ajusteDeTramo(CFG, t, r) !== undefined ? ' cambiado' : ''}"><div class="fila">
+          <input id="ref_${t}_${r}" data-ref-tramo="${t}" data-ref-red="${r}" value="${pctCampo(ajusteDeTramo(CFG, t, r))}"
+            placeholder="${pctCampo(CFG['imp_seg_'+r])}" inputmode="decimal"
+            aria-label="Alcance por pieza de ${t} en ${REF_RED_LBL[r]}, en porcentaje (vacío: el general)"${dis}>
+          <span class="un">%</span></div></div></td>`).join('')}
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </section>`;
+};
+
 // Un miembro `equipo` ve la configuración del equipo pero no la cambia: los campos quedan sin editar y sin botones.
 const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
@@ -75,6 +104,7 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
+  ${esB() ? pintarRefTramo(dis) : ''}
   ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
     <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
@@ -145,8 +175,15 @@ export const pintarCfg = () => {
       if (!cfgEnRango(k, v)) { malos.push([el, 'Fuera de rango: no se guardó.']); return; }   // un valor absurdo no se guarda
       nuevos[k] = v;
     });
+    // 2026-11-18, en B: el alcance por tamaño (vacío = el general; lo que nadie tocó queda como estaba)
+    const camposRef = b ? [...$('cfgSalida').querySelectorAll('[data-ref-tramo]')] : [];
+    camposRef.forEach(el => avisoCfg(el, ''));
+    const ref = refDeCampos(camposRef.map(el => ({ tramo: el.dataset.refTramo, red: el.dataset.refRed, texto: el.value,
+      tocado: el.value !== el.defaultValue })), CFG.ref_tramo, t => numCL(t, { decimal: true }));
+    ref.malos.forEach(({ i, motivo }) => malos.push([camposRef[i], motivo]));
     if (b && malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
     Object.assign(CFG, nuevos);
+    if (b) CFG.ref_tramo = ref.ref;
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
   };
@@ -154,7 +191,7 @@ export const pintarCfg = () => {
 };
 // El aviso de un campo de Ajustes que no se pudo guardar (S67, B); con texto vacío lo saca.
 const avisoCfg = (el, txt) => {
-  const item = el.closest('.cfitem'); if (!item) return;
+  const item = el.closest('.cfitem, .cfref'); if (!item) return;
   item.classList.toggle('malo', !!txt);
   el.setAttribute('aria-invalid', txt ? 'true' : 'false');
   item.querySelector('.ferr.cfgaviso')?.remove();

@@ -2,7 +2,7 @@
 // por pieza, medido con piezas Nano y Micro, para todos los tamaños. Ahora un admin puede ajustarlo por tamaño
 // (config_equipo.cfg.ref_tramo) y lo que nadie ajustó sigue al valor de siempre. Valores sintéticos.
 import { describe, test, expect } from 'vitest';
-import { alcancePorPieza, refTramoDe, tramosMedidos, origenReferencia, tramoDePersona, ajusteDeTramo }
+import { alcancePorPieza, refTramoDe, tramosMedidos, origenReferencia, tramoDePersona, ajusteDeTramo, refDeCampos }
   from './referencia.js';
 
 const cfg = { imp_seg_INSTA: 0.2, imp_seg_TIK_TOK: 0.1, emv_imp: 50 };
@@ -90,5 +90,24 @@ describe('tramoDePersona', () => {
     expect(tramoDePersona({ tramo: 'Macro', seg: 10 })).toBe('Macro');
     expect(tramoDePersona({ seg: 2_000_000 })).toBe('Celebrity');
     expect(tramoDePersona({ tramo: 'raro', seg: 50_000 })).toBe('Micro');
+  });
+});
+
+describe('refDeCampos (los campos por tamaño de Ajustes)', () => {
+  const leer = t => Number(String(t).replace(',', '.'));
+  const campo = (tramo, red, texto, tocado = true) => ({ tramo, red, texto, tocado });
+  test('un campo escrito queda como ajuste de ese tamaño (en fracción)', () => {
+    expect(refDeCampos([campo('Macro', 'INSTA', '8')], {}, leer))
+      .toEqual({ ref: { Macro: { imp_seg_INSTA: 0.08 } }, malos: [] });
+  });
+  test('un campo vaciado vuelve al general; uno que nadie tocó queda como estaba', () => {
+    const actual = { Macro: { imp_seg_INSTA: 0.08, imp_seg_TIK_TOK: 0.05 } };
+    expect(refDeCampos([campo('Macro', 'INSTA', ''), campo('Macro', 'TIK_TOK', '5', false)], actual, leer))
+      .toEqual({ ref: { Macro: { imp_seg_TIK_TOK: 0.05 } }, malos: [] });
+  });
+  test('lo que no es número o queda fuera de rango se avisa en su campo', () => {
+    const r = refDeCampos([campo('Nano', 'INSTA', 'mucho'), campo('Celebrity', 'TIK_TOK', '900')], {}, leer);
+    expect(r.malos).toEqual([{ i: 0, motivo: 'No es un número.' }, { i: 1, motivo: 'Fuera de rango: no se guardó.' }]);
+    expect(r.ref).toEqual({});
   });
 });

@@ -89,3 +89,32 @@ export const origenReferencia = (tramo, cfg, def, medidos) => {
   if (!medidos.length || medidos.includes(tramo)) return 'medida';
   return 'prestada';
 };
+
+/**
+ * Los ajustes por tamaño desde los campos de Ajustes (en porcentaje): un campo escrito queda como ajuste, uno vaciado
+ * vuelve al general y uno que nadie tocó queda como estaba (lo que muestra va redondeado). Lo que no se entiende o
+ * queda fuera de rango va en `malos`, con su índice, y no entra.
+ * @param {{tramo: string, red: string, texto: string, tocado: boolean}[]} campos
+ * @param {RefTramo | undefined} actual lo que hay hoy (CFG.ref_tramo)
+ * @param {(texto: string) => number} leer cómo leer un número escrito (numCL en la vista)
+ * @returns {{ref: RefTramo, malos: {i: number, motivo: string}[]}}
+ */
+export const refDeCampos = (campos, actual, leer) => {
+  /** @type {Record<string, Record<string, number>>} */
+  const nuevo = {};
+  /** @type {{i: number, motivo: string}[]} */
+  const malos = [];
+  campos.forEach(({ tramo, red, texto, tocado }, i) => {
+    const k = 'imp_seg_' + red;
+    let v;
+    if (!tocado) v = actual?.[tramo]?.[k];
+    else if (String(texto).trim() !== '') {
+      const n = leer(texto);
+      if (!isFinite(n)) { malos.push({ i, motivo: 'No es un número.' }); return; }
+      v = n / 100;
+      if (!refEnRango(v)) { malos.push({ i, motivo: 'Fuera de rango: no se guardó.' }); return; }
+    }
+    if (v !== undefined) (nuevo[tramo] ||= {})[k] = v;
+  });
+  return { ref: refTramoDe(nuevo), malos };
+};

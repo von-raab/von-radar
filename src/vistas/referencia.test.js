@@ -40,7 +40,7 @@ describe('las vistas que proyectan citan la referencia', () => {
     const js = leer('campanas.js');
     expect(js).toMatch(/proyNota'\)\.innerHTML = notaComoSeCalcula\([^;]*\+ \(esB\(\) \? notaReferencia\(gente\)/);
     expect(js).toMatch(/pieCamp[\s\S]{0,400}referenciaDe\(\[\]\)/);
-    expect(js).toMatch(/'PROYECCIÓN', '  ' \+ referenciaDe\(gente\)/);
+    expect(js).toMatch(/'PROYECCIÓN', ' {2}' \+ referenciaDe\(gente\)/);
   });
   test('la comparación', () => {
     expect(leer('duelo.js')).toMatch(/esB\(\) \? esc\(referenciaDe\(ps\)\)/);
