@@ -644,8 +644,19 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
 - **`config_equipo` es una sola fila (S20):** un test que guarda la configuración para ver qué pasa en la pantalla usa
   `configSinGuardar(page)` (`radar.mjs`), que contesta el guardado sin tocar la base; el que sí la guarda cambia un valor
   que nadie más mira, la deja como estaba y corre al final, solo (proyecto `config-compartida` de
-  `playwright.config.mjs`). La actividad se cuenta contra lo que había antes del test, y la cola se manda
+  `pruebas/proyectos-e2e.mjs`). La actividad se cuenta contra lo que había antes del test, y la cola se manda
   con `await enRadar(page, () => vaciarActividad())`.
+- **2 workers en la CI (mejoras, 2026-11-18):** `workers` y los proyectos viven en `pruebas/proyectos-e2e.mjs`
+  (`playwright.config.mjs` los importa; `scripts/proyectos-e2e.test.js` los revisa sin navegador). Por qué 2: los
+  runners de repos privados tienen 2 vCPU y Playwright, sin fijarlo, usaba 1 (341 tests en 7,8 min pagados por
+  minuto); no 3, porque en esas 2 vCPU también corre el Supabase en Docker. Fuera de la CI queda el valor por defecto.
+  Los specs con **umbral de tiempo** (S9: 500 y 1.500 ms; S41: 50 ms por tecla) corren aparte, solos (proyecto
+  `tiempos`, `workers: 1`, detrás de `chromium`), y la cadena sigue `tiempos` → `config-compartida` →
+  `segundo-factor`. Sin `retries`: un choque entre tests en paralelo tiene que verse. Si un test se vuelve
+  intermitente por el paralelo, se marca con `test.describe.configure({ mode: 'serial' })` o se mueve a un proyecto
+  de la cadena; **nunca se relaja el umbral**. Un spec nuevo con umbral de tiempo va a `TIEMPOS` de ese archivo.
+  Medición pendiente (Actions estaba sin cuota): 3 corridas de `ci.yml` y comparar `passed (` con los 7,8 min; si
+  baja menos del 20 % o aparece un choque que no se arregla así, volver a 1 en `workersE2E` (y en su test).
 
 - Abrir localmente: `npm run dev`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env` (sin ellas la
   app muestra "El Radar no está bien instalado"). Para mirar el build tal como se publica: `npm run build && npm run preview`
