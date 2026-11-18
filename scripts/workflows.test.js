@@ -222,6 +222,39 @@ describe('detector de claves (gitleaks)', () => {
   });
 });
 
+// Mejoras · El escaneo completo de la historia (`gitleaks git . --config .gitleaks.toml`) parte de 0: los únicos
+// hallazgos viejos son claves inventadas de tests, ya revisadas, y se ignoran por su huella exacta (commit completo,
+// archivo, regla y línea). Nada de regex ni de rutas sueltas: un hallazgo nuevo, aunque sea en el mismo archivo o con
+// el mismo formato, sigue saliendo.
+describe('.gitleaksignore: solo las huellas exactas de las claves de prueba ya revisadas', () => {
+  const lineas = () => {
+    let texto = '';
+    try {
+      texto = readFileSync(new URL('../.gitleaksignore', import.meta.url), 'utf8');
+    } catch {
+      // sin archivo: el escaneo completo arranca con 5 falsos positivos
+    }
+    return texto.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  };
+
+  test('trae exactamente las cinco huellas revisadas (dos claves sb_secret_ de prueba, dos genéricas y el token de errores.test.js)', () => {
+    const sinCommit = lineas().map((l) => `${l.slice(0, 7)}:${l.slice(41)}`).sort();
+    expect(sinCommit).toEqual([
+      '71112ca:importador/entorno.test.js:generic-api-key:11',
+      '71112ca:importador/importar.test.js:generic-api-key:11',
+      'a6e0502:src/calculo/errores.test.js:generic-api-key:51',
+      'db293ba:importador/entorno.test.js:supabase-clave-secreta:11',
+      'db293ba:importador/importar.test.js:supabase-clave-secreta:11',
+    ]);
+  });
+
+  test('cada huella es de un commit (SHA completo), de un archivo de test, con regla y línea: no tapa nada más', () => {
+    const huellas = lineas();
+    expect(huellas.length).toBeGreaterThan(0);
+    for (const l of huellas) expect(l).toMatch(/^[0-9a-f]{40}:[\w./-]+\.test\.js:[a-z-]+:\d+$/);
+  });
+});
+
 // Mejoras · Actions sin minutos perdidos. GitHub cobra cada job redondeado al minuto, y un job que no pasa su `if`
 // no arranca runner ni se cobra. El merge automático filtraba adentro del script (1 min por evento sin nada que
 // hacer); datos-personales y secretos eran dos jobs de ~10 s (1 min cada uno); Dependabot abría PR sueltos cada semana.

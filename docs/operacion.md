@@ -183,6 +183,12 @@ El job `chequeos` de `ci.yml` (hasta las mejoras de después de la v4 era su pro
   de commits no se puede resolver (por ejemplo, la rama base se reescribió), el job falla con un `::error` en vez de
   pasar en verde sin revisar. La historia vieja completa no se revisa en cada corrida (tarda ~8 minutos por los
   `index.html` de la fase 1); se revisó a mano en S78 y solo trae los valores inventados de los tests.
+- **Escaneo completo de la historia:** `gitleaks git . --config .gitleaks.toml --redact -v` (unos 10 minutos) termina
+  en `no leaks found`. Los cinco hallazgos viejos (claves inventadas de `importador/*.test.js` y el token de
+  `src/calculo/errores.test.js`) son claves de prueba ya revisadas: van en `.gitleaksignore` por su huella exacta
+  (commit completo, archivo, regla y línea; el campo `Fingerprint` del reporte JSON). Cualquier aviso que salga ahí es
+  nuevo y hay que mirarlo (abajo). No agregues al `.gitleaksignore` una huella sin haber visto que el valor es inventado,
+  y nunca un regex ni una ruta suelta: `scripts/workflows.test.js` lo exige.
 - **Cómo:** baja el binario oficial de gitleaks fijado por versión y lo verifica con su SHA-256 antes de correrlo.
   No usa `gitleaks-action`: pide una licencia si el repo pasa a una organización (runbook §1) y por defecto sube un
   reporte SARIF y comenta el PR. Este job no sube artefactos ni reportes que salgan del runner (pueden traer la

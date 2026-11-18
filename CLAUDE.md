@@ -832,7 +832,9 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   (`sb_secret_FALSA_01`) no las marcan las reglas propias. En tests que necesiten una clave con el formato real,
   ármala por partes (`'sb_' + 'secret_' + …`), como `scripts/workflows.test.js`, que también prueba cada regla con su
   entropía y sus excepciones. Un PR cuya CI corrió con un `ci.yml` anterior no tiene el check `chequeos` y un Re-run no lo agrega:
-  necesita un push nuevo. Si salta: `docs/operacion.md`, "Detector de claves". **Logins fallidos:** no hay alerta
+  necesita un push nuevo. El escaneo completo de la historia (`gitleaks git . --config .gitleaks.toml`, ~10 min) da 0:
+  las cinco claves de prueba viejas van en `.gitleaksignore` por huella exacta (commit:archivo:regla:línea), nunca por
+  regex. Si salta: `docs/operacion.md`, "Detector de claves". **Logins fallidos:** no hay alerta
   (Supabase no los anota en `auth.audit_log_entries`); se miran a mano, runbook §7.
 - Los fixtures de tests son **sintéticos**: nunca copies datos reales a `pruebas/`, `supabase/seed.sql` ni al importador.
 
