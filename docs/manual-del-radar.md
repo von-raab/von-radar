@@ -269,7 +269,10 @@ guardado para todo el equipo con **Guardar y actualizar**. En **Cuenta** eliges 
 **Elegir creador…** cambia de creador.
 
 **Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
-micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Las
+micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Uno de
+100 % o más no es posible (casi siempre es un porcentaje que se guardó sin dividir por 100): en vez de la cifra dice
+**a revisar**, y el porqué aparece al pasar el mouse y en su ficha. No se borra, pero no entra en promedios ni
+rankings, y el cliente ve «—» en su lista, el Excel y la propuesta. Se corrige en la fuente de donde vino. Las
 plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y, para un admin, en
 **Ajustes y fórmulas → Glosario**.
 
@@ -350,7 +353,7 @@ Si otra persona edita la misma propuesta mientras la tienes abierta, sale "Algui
 
 **Qué ve el cliente:** una página "Selección de creadores", sin entrar al Radar, pensada para el celular. Ve a cada
 creador con sus iniciales (sin foto), su usuario, red, seguidores, engagement, categoría y audiencia, y tu "¿Por qué…?". **No ve** datos de contacto ni
-tarifas. Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario y, cuando respondió a todos, aprieta
+tarifas, ni un engagement de 100 % o más (ve «—»: ver "Qué significan los números"). Marca **Sí**, **No** o **Duda** en cada uno, puede dejar un comentario y, cuando respondió a todos, aprieta
 **Confirmar selección**.
 
 **Ver lo que respondió:** el mismo recuadro **Lista para el cliente** muestra por creador su respuesta y comentario,

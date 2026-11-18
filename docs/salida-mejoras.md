@@ -9,8 +9,9 @@ mergeado.
 
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
-- Cuánto toma: alrededor de 1 hora. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: la única
-  migración solo quita permisos que ninguna pantalla usa (ver "Riesgo en la ventana" de "Permisos mínimos en la base").
+- Cuánto toma: alrededor de 1 hora. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: una
+  migración solo quita permisos que ninguna pantalla usa y las otras dos cambian solo lo que devuelve la lista pública
+  (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la base").
 
 ## Datos fijos
 
@@ -18,7 +19,7 @@ mergeado.
 |---|---|
 | Rama que se lleva a producción | `mejoras` (= `integracion-v4` + los paquetes de mejoras del 2026-11-18) |
 | Etiqueta de vuelta atrás | `antes-de-mejoras` → el commit de `main` con la v4 ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **2**, en este orden: `20261118121443_permisos_minimos.sql` y `20261118122449_lista_publica_fecha_chile.sql` |
+| Migraciones nuevas | **3**, en este orden: `20261118121443_permisos_minimos.sql`, `20261118122449_lista_publica_fecha_chile.sql` y `20261118133549_lista_publica_er_imposible.sql` |
 | Edge Functions | `admin-usuarios`: solo cambió un comentario de `reglas.js` (JSDoc). **No hace falta desplegarla** (paso 6) |
 | Vercel | cambia la CSP de `vercel.json` (fuentes propias: `font-src 'self'`, sin Google Fonts); llega sola con el merge |
 | GitHub Actions | `ci.yml` junta `datos-personales` y `secretos` en un solo check, **`chequeos`**, y suma `npm run typecheck` y el chequeo del puente de pruebas; `supabase.yml` pasa a un solo job, **`Migraciones, seed y RLS`**; `merge-automatico.yml` exige `ci` y `chequeos`; Dependabot pasa a mensual |
@@ -72,7 +73,8 @@ mergeado.
    ```
 
    Tiene que dar `38` y `20261117130347` (la v4 entera, nada más). Si no, **detente**: la base no es la que se ensayó.
-   `npx supabase migration list --linked` tiene que mostrar solo `20261118121443` y `20261118122449` con la columna Remote vacía.
+   `npx supabase migration list --linked` tiene que mostrar solo `20261118121443`, `20261118122449` y `20261118133549` con
+   la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-mejoras` y el PR `mejoras` → `main`
 
@@ -93,7 +95,8 @@ gh pr list -R von-raab/von-radar --head mejoras --base main --state open
   gh pr create -R von-raab/von-radar --base main --head mejoras \
     --title "Mejoras después de la v4" --body-file - <<'EOF'
   Lleva la rama mejoras a main (segundo despliegue, después de la v4).
-  Trae 1 migración (permisos mínimos): se aplica a producción ANTES del merge. admin-usuarios solo cambia un comentario.
+  Trae 3 migraciones (permisos mínimos, la lista pública con la fecha de Chile y sin ER imposible): se aplican a
+  producción ANTES del merge. admin-usuarios solo cambia un comentario.
   Paso a paso, verificación y vuelta atrás: docs/salida-mejoras.md.
   EOF
   ```
@@ -141,13 +144,14 @@ verde, anotar el id del artefacto `respaldo-<id>`). Es el respaldo de antes de l
 (solo catálogos) y compáralas con "Lo que se vio el 2026-11-18" de esa sección. Además, con la v4 ya aplicada, la
 consulta 1 tiene que listar **14** secuencias (se suma `responsables_id_seq`), todas `i`. Corre también el prevuelo de
 [Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile): con la v4 aplicada, `version_fundidos` da
-`true` y `usa_utc` da `true`. Si algo difiere, **detente**.
+`true` y `usa_utc` da `true`. Y el de [Lista pública sin ER imposible](#lista-pública-sin-er-imposible): `ya_filtra` da
+`false` y los conteos se parecen a los de esa sección. Si algo difiere, **detente**.
 
 ---
 
 ## La ventana
 
-No hace falta avisar al equipo ni parar el trabajo (ver "Riesgo en la ventana" de las secciones de las dos migraciones). Igual
+No hace falta avisar al equipo ni parar el trabajo (ver "Riesgo en la ventana" de las secciones de las tres migraciones). Igual
 hazla en un horario tranquilo y sin crear usuarios mientras dura.
 
 ### 5. Aplicar las migraciones
@@ -158,11 +162,12 @@ hazla en un horario tranquilo y sin crear usuarios mientras dura.
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente dos, en este orden** (y ninguna otra):
+**Tiene que listar exactamente tres, en este orden** (y ninguna otra):
 
 ```
 20261118121443_permisos_minimos.sql
 20261118122449_lista_publica_fecha_chile.sql
+20261118133549_lista_publica_er_imposible.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -174,12 +179,14 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: `20261118121443` y `20261118122449` con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `40`.
+1. `npx supabase migration list --linked`: `20261118121443`, `20261118122449` y `20261118133549` con Local y Remote; en
+   el SQL Editor, `select count(*) from supabase_migrations.schema_migrations;` → `41`.
 2. La "Verificación" de [Permisos mínimos en la base](#permisos-mínimos-en-la-base), puntos 1 a 3 (el 4 va en la prueba
    de humo, paso 8).
 3. La "Verificación" de [Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile), puntos 1 y 2 (el 3
    va en la prueba de humo, paso 8).
+4. La "Verificación" de [Lista pública sin ER imposible](#lista-pública-sin-er-imposible), puntos 1 y 2 (el 3 va en la
+   prueba de humo, paso 8).
 
 **Si falla:** la salida dice el error. `npx supabase migration list --linked` dice cuáles quedaron aplicadas (columna Remote);
 no la vuelvas a correr a ciegas ni edites el historial. Lo más probable es que una política que borra no exista con ese
@@ -261,7 +268,9 @@ log y corrige con un PR, o deja la v4 (no hay nada que deshacer en la base).
 8. **Páginas públicas:** abre en otra ventana privada un enlace público vigente (lista o reporte): abre igual que antes,
    y en Red no baja ningún `supabase-*.js`. `https://von-radar.vercel.app/p/lista/<un texto inventado>` dice "Enlace no
    válido". Si hay un enlace de lista, "Propuesta del" muestra el día de Chile (punto 3 de la verificación de
-   [Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile)).
+   [Lista pública con la fecha de Chile](#lista-pública-con-la-fecha-de-chile)), y un creador con ER de 100 % o más
+   dice "Engagement —" en la lista y "a revisar" en el Radar (punto 3 de la verificación de [Lista pública sin ER
+   imposible](#lista-pública-sin-er-imposible)).
 9. **Reporte final:** de una campaña con resultados, **Imprimir / PDF** muestra la vista previa sin media página en blanco y el
    **.pptx** se descarga y abre.
 10. **Celular:** con el teléfono o la vista móvil del navegador (390 px), Clientes con la columna del nombre fija y los
@@ -410,7 +419,7 @@ merge sin avisar al equipo.
 ### Aplicar
 
 ```bash
-npx supabase db push --linked --dry-run   # tiene que listar 20261118121443_permisos_minimos.sql y 20261118122449_lista_publica_fecha_chile.sql
+npx supabase db push --linked --dry-run   # tiene que listar 20261118121443_permisos_minimos.sql, 20261118122449_lista_publica_fecha_chile.sql y 20261118133549_lista_publica_er_imposible.sql
 npx supabase db push --linked
 ```
 
@@ -550,3 +559,73 @@ lista en ese momento espera milisegundos. Se puede aplicar antes del merge sin a
 
 No hace falta: si algo fallara, una migración nueva con la función de `20261116170103_lista_publica_fundidos.sql` deja
 la fecha en UTC como antes.
+
+## Lista pública sin ER imposible
+
+**Migración:** `supabase/migrations/20261118133549_lista_publica_er_imposible.sql` (paquete er-imposible-a-revisar;
+hallazgos datos-y-calculos-2 y hueco-entregables-al-cliente-3). Un `create or replace` de `public.lista_publica(text)`
+igual a la de `20261118122449_lista_publica_fecha_chile.sql` salvo dos cosas: (1) `er` sale `null` cuando el ER que se
+iba a mandar (el de la fila o el ponderado de una persona fundida) es 1 o más, es decir 100 % o más; (2) el ponderado de
+una fundida deja fuera las cuentas con ER de 1 o más, como `fundirPersonas` en el Radar. Un ER sobre el tope del Radar
+(25 %) pero bajo 100 % sigue llegando. Misma firma, mismas claves (la clave `er` sigue, con `null`), security definer,
+`search_path = ''`; se vuelven a fijar el mismo `revoke`, `grant` (execute solo a `anon` y `authenticated`) y `comment`.
+**No toca datos**: `personas.er` y `cuentas.er` quedan como están. pgTAP: `21_lista_publica_er_imposible.test.sql`.
+
+Lo demás del paquete no toca la base y llega con el merge: dentro del Radar un ER de 100 % o más dice "a revisar" con
+el porqué (ficha, plantilla de Creadores, lista de Creadores, campañas, Clientes, Audiencia, Home), el Excel "Creadores
+elegidos" deja la celda vacía, la propuesta de Scouting (impresa o copiada) y lo que se copia de una ficha o un informe
+dicen «—», y no entra en promedios ni ajustes (`erOkDe`, `fundirPersonas`, `fitER`, Estadística, Audiencia). La
+proyección (`proyeccion.js`, Scouting) no usa el ER de las personas: no cambia. El ER de las piezas (reporte final,
+Clientes) tampoco: es medido por pieza sobre los seguidores y una pieza viral puede pasar de 100 %; hoy hay 0.
+
+Va **después** de `20261118122449_lista_publica_fecha_chile.sql` (trae su fecha de Chile), como lista el paso 5.
+
+### Prevuelo (solo lectura)
+
+```sql
+select
+  (select count(*) from public.personas where er >= 1) as personas_er_imposible,          -- 72
+  (select count(*) from public.cuentas where er >= 1) as cuentas_er_imposible,            -- 72
+  (select count(*) from public.personas where er > 0.25 and er < 1) as sobre_tope_posibles, -- 277 (siguen llegando)
+  (select count(*) from public.piezas where er >= 1) as piezas_er_imposible,              -- 0
+  (select count(*) from public.propuestas) as propuestas,                                 -- 0
+  (select count(*) from public.enlaces_publicos where tipo = 'lista') as enlaces_lista,   -- 0
+  (select prosrc like '%clave_usuario%' from pg_proc
+    where oid = to_regprocedure('public.lista_publica(text)')) as version_fundidos,        -- true con la v4
+  (select prosrc like '%o.er < 1%' from pg_proc
+    where oid = to_regprocedure('public.lista_publica(text)')) as ya_filtra,              -- false (lo que se arregla)
+  has_function_privilege('anon', 'public.lista_publica(text)', 'EXECUTE') as anon_exec;   -- true
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4; solo conteos): 72 personas y 72 cuentas con ER de
+1 o más (el máximo, 30,75: "3.075 %"), 277 personas entre 25 % y 100 %, 0 piezas con ER de 1 o más, 0 propuestas y 0
+enlaces de lista (ningún cliente vio todavía un ER imposible). Ninguna persona fundida (dos filas del mismo usuario)
+tiene una cuenta con ER imposible. `version_fundidos` todavía `false` (después de la v4, `true`), `ya_filtra` `false`
+y `anon` la ejecuta. 27 migraciones, la última `20261110140035`.
+
+### Riesgo en la ventana
+
+**Muy bajo.** La respuesta tiene las mismas claves; solo cambia el valor de `er` de quien tiene un ER imposible (de un
+número a `null`). Las dos páginas lo leen bien: la de `mejoras` y la publicada (v4) escriben «—» con `null` (`erTexto`).
+Al revés, si el merge llegara antes que la migración, la página de `mejoras` tampoco escribe un ER imposible que le
+llegue (`erTexto` usa `erParaCliente`): el cliente no lo ve en ningún orden. `create or replace` toma un bloqueo de un
+instante sobre la función: un cliente que abre su lista en ese momento espera milisegundos. Se puede aplicar antes del
+merge sin avisar al equipo.
+
+### Verificación
+
+1. Repite el prevuelo: `ya_filtra` da `true`, `version_fundidos` y `anon_exec` siguen en `true`, los conteos de ER no
+   cambiaron (no se borra nada) y `select prosrc like '%America/Santiago%' from pg_proc where oid =
+   'public.lista_publica(text)'::regprocedure` sigue en `true` (no se perdió la fecha de Chile).
+2. `select p.oid::regprocedure, p.proacl from pg_proc p where p.oid = 'public.lista_publica(text)'::regprocedure;`
+   muestra `anon=X` y `authenticated=X` (más `postgres`), y nada para PUBLIC ni `service_role`.
+3. Después del merge, en el Radar (B): busca un creador con ER de 100 % o más (Creadores, ordenar por engagement: van al
+   final) y abre su ficha: Eng/100 y Eng/1000 dicen "a revisar", con el porqué arriba ("Engagement a revisar. Guardado:
+   …"). Si se puede, arma una propuesta de prueba con él, compártela y abre el enlace en una ventana privada: su tarjeta
+   dice "Engagement —". Borra después la propuesta de prueba.
+
+### Vuelta atrás
+
+No hace falta: no toca datos. Si algo fallara, una migración nueva con la función de
+`20261118122449_lista_publica_fecha_chile.sql` vuelve a mandar el ER tal cual (el cliente vería otra vez la cifra en
+una página publicada que no tenga `erParaCliente`).

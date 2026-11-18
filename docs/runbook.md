@@ -598,6 +598,13 @@ pone su `grant execute … to …`**, y un helper nuevo de `private` que use una
 `grant execute … to authenticated`: si falta, la pantalla que lo usa falla con "permission denied for function"
 (42501) y el arreglo es una migración con ese GRANT, no un rollback.
 
+**ER imposible (mejoras, er-imposible-a-revisar):** la migración `lista_publica_er_imposible` solo cambia lo que
+devuelve `lista_publica`: un ER de 100 % o más sale `null` (la tarjeta del cliente dice «—») y el ER de una persona
+fundida se pondera sin esas cuentas. No borra nada: en producción quedan 72 personas con ER de 1 o más (hasta 30,75),
+que el Radar muestra como "a revisar" con el porqué. Se corrigen en la fuente de donde vinieron; mientras, no entran en
+promedios, rankings ni ajustes. Se aplica antes del merge, como siempre (`docs/salida-mejoras.md`, "Lista pública sin
+ER imposible"). Para contarlas (solo lectura): `select count(*) from public.personas where er >= 1;`.
+
 Si no, la app publicada puede quedar **sin cargar para todos** hasta que se apliquen: el Radar nuevo pide a la base
 algo que todavía no existe. Pasó el 2026-11-09: se publicó un cambio que pedía la columna de campañas archivadas antes
 de crearla en la base, y la carga falló para quien entraba hasta aplicar la migración. Si una migración quita algo
