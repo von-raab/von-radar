@@ -3,10 +3,336 @@
 El paso a paso para llevar la rama `mejoras` a producción. Va **después** de la v4 (`docs/salida-v4.md`): no se
 empieza hasta que la v4 esté mergeada en `main`, con su prueba de humo hecha. Mismas reglas que la v4: lo hace el
 **dev** (quien tiene la terminal y las cuentas de la agencia), con la CLI del repo (`npx supabase`, 2.120.0), las
-migraciones antes del merge y siempre con `--dry-run` primero. Ninguna clave va a un chat, un PR ni un commit.
+migraciones antes del merge y siempre con `--dry-run` primero. Ninguna clave va a un chat, un PR ni un commit. Se hace
+**en orden**; si un paso falla y su "Si falla" no lo resuelve, **detente**: el Radar sigue con la v4 mientras no hayas
+mergeado.
 
-Cada paquete que cambia la base tiene su sección: qué migración trae, el prevuelo (solo lectura, en el SQL Editor de
-Supabase o con la CLI), el riesgo en la ventana entre aplicar la migración y mergear, y cómo verificar.
+- **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
+- **Admin del Radar:** una persona con rol admin dentro del Radar.
+- Cuánto toma: alrededor de 1 hora. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: la única
+  migración solo quita permisos que ninguna pantalla usa (ver "Riesgo en la ventana" de "Permisos mínimos en la base").
+
+## Datos fijos
+
+| Qué | Valor |
+|---|---|
+| Rama que se lleva a producción | `mejoras` (= `integracion-v4` + los paquetes de mejoras del 2026-11-18) |
+| Etiqueta de vuelta atrás | `antes-de-mejoras` → el commit de `main` con la v4 ya mergeada (se crea en el paso 1) |
+| Migraciones nuevas | **1**: `20261118121443_permisos_minimos.sql` |
+| Edge Functions | `admin-usuarios`: solo cambió un comentario de `reglas.js` (JSDoc). **No hace falta desplegarla** (paso 6) |
+| Vercel | cambia la CSP de `vercel.json` (fuentes propias: `font-src 'self'`, sin Google Fonts); llega sola con el merge |
+| GitHub Actions | `ci.yml` junta `datos-personales` y `secretos` en un solo check, **`chequeos`**, y suma `npm run typecheck` y el chequeo del puente de pruebas; `supabase.yml` pasa a un solo job, **`Migraciones, seed y RLS`**; `merge-automatico.yml` exige `ci` y `chequeos`; Dependabot pasa a mensual |
+| Producción hoy (prevuelo del 2026-11-18, solo lectura) | 27 migraciones, la última `20261110140035` (la v4 todavía no está). Con la v4 aplicada tienen que ser **38**, la última `20261117130347` |
+
+## Resumen
+
+| # | Paso | Quién | Cuándo |
+|---|---|---|---|
+| 0 | Requisitos y chequeo previo (solo lectura) | dev | antes |
+| 1 | La etiqueta `antes-de-mejoras` y el PR `mejoras` → `main` | dev | antes |
+| 2 | La CI del PR, toda en verde | dev | antes |
+| 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
+| 4 | Prevuelo de la migración | dev | antes |
+| 5 | **Ventana:** aplicar la migración y verificar | dev | ventana |
+| 6 | **Ventana:** Edge Functions (no se despliega nada) | dev | ventana |
+| 7 | **Ventana:** mergear a mano (merge commit) y esperar a Vercel | dev | ventana |
+| 8 | Prueba de humo | admin del Radar + dev | después |
+| 9 | Vigía, respaldo y los PR abiertos | dev | después |
+| 10 | Respaldo con rol propio (opcional, otro día) | dev | después |
+| 11 | Cierre | dev | al final |
+| — | [Cuándo volver atrás](#cuándo-volver-atrás) y [vuelta atrás](#vuelta-atrás) | dev | si hace falta |
+
+---
+
+## Antes del día
+
+### 0. Requisitos y chequeo previo
+
+**Quién:** dev.
+
+1. **La v4 en producción**, con los pasos 13 (prueba de humo) y 15 (vigía y respaldo) de `docs/salida-v4.md` en verde.
+   Si no, no sigas.
+2. **El mismo computador y accesos de la v4** (`docs/salida-v4.md`, paso 0, puntos 1 a 4 y 7): Node 24, el repo, `gh`
+   con permiso de escritura y `npx supabase link --project-ref fxnohhtyhchxvjhpedzd`. En una carpeta nueva:
+
+   ```bash
+   git clone https://github.com/von-raab/von-radar.git radar-mejoras
+   cd radar-mejoras
+   git switch mejoras
+   npm ci
+   npx supabase --version        # 2.120.0 (si dice 3.x, detente: docs/salida-v4.md, advertencia de la CLI 3.0)
+   npx supabase link --project-ref fxnohhtyhchxvjhpedzd
+   ```
+
+3. **Chequeo de la base (solo lectura).** Supabase → **SQL Editor**:
+
+   ```sql
+   select (select count(*) from supabase_migrations.schema_migrations) migraciones,
+          (select max(version) from supabase_migrations.schema_migrations) ultima;
+   ```
+
+   Tiene que dar `38` y `20261117130347` (la v4 entera, nada más). Si no, **detente**: la base no es la que se ensayó.
+   `npx supabase migration list --linked` tiene que mostrar solo `20261118121443` con la columna Remote vacía.
+
+### 1. La etiqueta `antes-de-mejoras` y el PR `mejoras` → `main`
+
+**Quién:** dev.
+
+```bash
+git fetch origin
+git merge-base --is-ancestor origin/main origin/mejoras && echo "main está dentro de mejoras"
+git tag antes-de-mejoras origin/main && git push origin antes-de-mejoras
+gh pr list -R von-raab/von-radar --head mejoras --base main --state open
+```
+
+- Si `merge-base` no imprime nada: llegó algo a `main` después de la v4 (por ejemplo un PR de Dependabot). Tráelo a
+  `mejoras` con un merge en una rama aparte, CI en verde, y vuelve a este paso.
+- Si **no hay** PR, créalo:
+
+  ```bash
+  gh pr create -R von-raab/von-radar --base main --head mejoras \
+    --title "Mejoras después de la v4" --body-file - <<'EOF'
+  Lleva la rama mejoras a main (segundo despliegue, después de la v4).
+  Trae 1 migración (permisos mínimos): se aplica a producción ANTES del merge. admin-usuarios solo cambia un comentario.
+  Paso a paso, verificación y vuelta atrás: docs/salida-mejoras.md.
+  EOF
+  ```
+
+- **Verificar:** `gh pr view <n> -R von-raab/von-radar --json mergeable,baseRefName,headRefName` → `MERGEABLE`, `main`,
+  `mejoras`. Anota el número (`<n>`) y el último commit:
+  `HEAD=$(gh pr view <n> -R von-raab/von-radar --json headRefOid --jq .headRefOid); echo "$HEAD"`.
+
+### 2. La CI del PR, toda en verde
+
+**Quién:** dev. Como en `docs/salida-v4.md`, paso 5 (re-run completo si alguna corrida quedó sin partir). El PR toca
+`supabase/`, así que también corre `supabase.yml`.
+
+**Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass**:
+
+- `chequeos` (datos personales y detector de claves; reemplaza a `datos-personales` y `secretos` de la v4);
+- `ci` (lint, **typecheck**, unitarios, el chequeo del puente de pruebas, los dos builds y los E2E de Playwright con 2
+  workers);
+- `Migraciones, seed y RLS` (el único job de `supabase.yml`: migraciones, pgTAP —incluidos `19_privilegios_por_defecto`
+  y `20_rol_respaldo`—, importador y respaldo con restauración).
+
+Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de las mejoras
+se escribieron sin poder correrlos (sin Docker ni Actions): es esperable que alguno falle la primera vez. Se arregla en
+una rama desde `mejoras` y se vuelve a este paso. **No se mergea con nada en rojo.**
+
+> El merge automático que está en `main` (el de la v4) exige `datos-personales` y `secretos`, que este PR ya no tiene:
+> **nunca va a mergear este PR solo**. Por eso el paso 7 es a mano. No le pongas `automerge`.
+
+### 3. Respaldo de la base antes de migrar
+
+**Quién:** dev. Igual que `docs/salida-v4.md`, paso 6 (`gh workflow run respaldo-semanal.yml … --ref main`, esperar en
+verde, anotar el id del artefacto `respaldo-<id>`). Es el respaldo de antes de las mejoras.
+
+- **Si falla: no sigas** (las causas y arreglos, en ese mismo paso de la v4). El cambio a un rol propio para el
+  respaldo (paso 10) se hace **después**, nunca en este día antes de migrar.
+
+### 4. Prevuelo de la migración
+
+**Quién:** dev. Corre las tres consultas del prevuelo de [Permisos mínimos en la base](#permisos-mínimos-en-la-base)
+(solo catálogos) y compáralas con "Lo que se vio el 2026-11-18" de esa sección. Además, con la v4 ya aplicada, la
+consulta 1 tiene que listar **14** secuencias (se suma `responsables_id_seq`), todas `i`. Si algo difiere, **detente**.
+
+---
+
+## La ventana
+
+No hace falta avisar al equipo ni parar el trabajo (ver "Riesgo en la ventana" de la sección de la migración). Igual
+hazla en un horario tranquilo y sin crear usuarios mientras dura.
+
+### 5. Aplicar la migración
+
+**Quién:** dev.
+
+```bash
+npx supabase db push --linked --dry-run
+```
+
+**Tiene que listar exactamente una** (y ninguna otra):
+
+```
+20261118121443_permisos_minimos.sql
+```
+
+Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
+database"*: **detente** (paso 0.3). No uses `--include-all` ni `migration repair`. Si la lista es exacta:
+
+```bash
+npx supabase db push --linked
+```
+
+**Verificar:**
+
+1. `npx supabase migration list --linked`: `20261118121443` con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `39`.
+2. La "Verificación" de [Permisos mínimos en la base](#permisos-mínimos-en-la-base), puntos 1 a 3 (el 4 va en la prueba
+   de humo, paso 8).
+
+**Si falla:** la salida dice el error. `npx supabase migration list --linked` dice si quedó aplicada (columna Remote);
+no la vuelvas a correr a ciegas ni edites el historial. Lo más probable es que una política que borra no exista con ese
+nombre (el prevuelo 2 lo revisa). No mergees: la v4 sigue andando. Corrige con una migración nueva por PR hacia
+`mejoras`, CI, y vuelve a este paso.
+
+### 6. Edge Functions
+
+**Quién:** dev. **No se despliega nada.** Entre la v4 y `mejoras`, `supabase/functions/` solo cambia un comentario
+JSDoc de `admin-usuarios/reglas.js` (el paquete typecheck-de-calculo); el código que corre es el mismo. Como el PR toca
+`supabase/functions/`, el merge automático pediría la etiqueta `migraciones-aplicadas`: igual se mergea a mano (paso 7)
+y la etiqueta se pone para dejar constancia.
+
+- Si aun así quieres dejar la función publicada igual al repo: después del paso 5,
+  `npx supabase functions deploy admin-usuarios --project-ref fxnohhtyhchxvjhpedzd` (con `--use-api` si pide Docker) y
+  `npx supabase functions list --project-ref fxnohhtyhchxvjhpedzd` → `ACTIVE`, versión una más alta. No cambia nada
+  para nadie.
+
+### 7. Mergear y esperar a Vercel
+
+**Quién:** dev, a mano y con **merge commit** (nunca squash ni rebase: `.gitleaksignore` nombra commits de la historia
+por su hash y la historia de cada paquete se conserva). Antes, en Vercel → `von-radar` → **Deployments**, anota el
+despliegue de **Production** de ahora (el de la v4): es al que se vuelve si hace falta.
+
+```bash
+gh pr edit <n> -R von-raab/von-radar --add-label migraciones-aplicadas
+gh pr merge <n> -R von-raab/von-radar --merge --match-head-commit "$HEAD"
+```
+
+No borres la rama `mejoras`.
+
+**Verificar:**
+
+1. `gh pr view <n> -R von-raab/von-radar --json state,mergeCommit --jq '.state + " " + .mergeCommit.oid'` → `MERGED`
+   y el commit del merge (anótalo).
+2. Vercel → el despliegue de Production de ese commit en **Ready**.
+3. Desde la terminal:
+
+   ```bash
+   curl -sI https://von-radar.vercel.app | head -1                                         # HTTP/2 200
+   curl -sI https://von-radar.vercel.app | grep -i '^content-security-policy' | grep -c "font-src 'self'"   # 1
+   curl -sI https://von-radar.vercel.app | grep -ci 'fonts.googleapis'                     # 0
+   ```
+
+4. La CI de `main`: `gh run list -R von-raab/von-radar --branch main -L 4` → `CI` y `supabase` en verde.
+
+**Si falla:** `--match-head-commit` rechazado → llegó un commit nuevo al PR: vuelve al paso 2 con ese commit (la base ya
+está migrada y la v4 sigue andando sobre ella sin problema). Build de Vercel en rojo → producción sigue con la v4; mira el
+log y corrige con un PR, o deja la v4 (no hay nada que deshacer en la base).
+
+---
+
+## Después de la ventana
+
+### 8. Prueba de humo
+
+**Quién:** admin del Radar, con el dev al lado, en una **ventana privada** y con las herramientas del navegador abiertas
+(pestañas Consola y Red). Pide a una persona del equipo que recargue y haga los puntos marcados "(equipo)".
+
+1. **Arranque y fuentes:** entra como admin. El Radar abre sin errores en la Consola (ninguno de CSP). En Red, filtra
+   por `font`: las fuentes llegan de `von-radar.vercel.app/assets/…woff2`; nada de `fonts.googleapis.com` ni
+   `fonts.gstatic.com`. Los títulos se ven en Barlow Condensed, como antes.
+2. **Contactos a pedido (equipo):** en **Creadores**, abre la plantilla de un creador con datos de contacto: la sección
+   **Contacto** dice "Cargando…" un instante y después muestra la ficha de envío. **Editar plantilla**: "en la base:"
+   se llena después de "Buscando lo que tiene la base…". En Red, el pedido a `/rest/v1/contactos` del arranque trae
+   solo `persona_id,tarifa`.
+3. **Despachos solo admin:** el admin abre **Más → Seguimiento de despacho** y ve las planillas. (equipo) En Red, la
+   carga no pide `/rest/v1/despachos`.
+4. **Permisos mínimos (equipo):** el punto 4 de la "Verificación" de [Permisos mínimos en la
+   base](#permisos-mínimos-en-la-base): alta de un creador de prueba con teléfono, abrir su ficha, agregarle una red o
+   editar su link. Como admin: corregir el usuario de una red. El creador de prueba lo borra después un admin.
+5. **Auditoría (admin):** **Más → Auditoría** muestra los conteos de teléfono, RUT y dirección (no en 0 si la base los
+   tiene).
+6. **Crear campaña:** el pie y la nota "Cómo se calcula" citan los valores de **Ajustes y fórmulas** y la línea
+   "Referencia de alcance". En **Ajustes** (admin) aparece "Alcance por pieza según tamaño". **No guardes cambios de
+   prueba en Ajustes**: es la configuración real del equipo.
+7. **Cerrar campaña:** en una campaña armada en el Radar que ya terminó, **Cerrar campaña** → aviso con **Deshacer** →
+   **Deshacer** (vuelve a abierta). No cierres campañas reales que el equipo siga usando.
+8. **Páginas públicas:** abre en otra ventana privada un enlace público vigente (lista o reporte): abre igual que antes,
+   y en Red no baja ningún `supabase-*.js`. `https://von-radar.vercel.app/p/lista/<un texto inventado>` dice "Enlace no
+   válido".
+9. **Reporte final:** de una campaña con resultados, **Imprimir / PDF** muestra la vista previa sin media página en blanco y el
+   **.pptx** se descarga y abre.
+10. **Celular:** con el teléfono o la vista móvil del navegador (390 px), Clientes con la columna del nombre fija y los
+    botones de la campaña cómodos al tacto.
+11. **Salir:** con una propuesta de Scouting recién editada, **Salir** guarda antes de salir (al volver a entrar, la
+    propuesta tiene el último cambio).
+
+- **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
+  paquete se corrige con un PR, sin volver atrás todo.
+
+### 9. Vigía, respaldo y los PR abiertos
+
+**Quién:** dev.
+
+```bash
+gh workflow run vigilancia-produccion.yml -R von-raab/von-radar --ref main
+gh workflow run respaldo-semanal.yml -R von-raab/von-radar --ref main
+gh run list -R von-raab/von-radar -L 3
+gh run watch <id de la vigía> -R von-raab/von-radar --exit-status
+gh run watch <id del respaldo> -R von-raab/von-radar --exit-status
+```
+
+- **Verificar:** los dos en verde. Desde las mejoras, la vigía además abre sin sesión `/p/lista/<token inventado>` y
+  `/manual.html` (`docs/runbook.md` §7); el monitor externo gratuito de esa sección se configura si todavía no está.
+- **PR abiertos con `automerge`:** desde este merge, el merge automático exige `chequeos`. Un PR cuya CI corrió con el
+  `ci.yml` de antes no lo tiene y un Re-run no lo agrega: dale un push nuevo (por ejemplo, un merge de `main`).
+  Dependabot pasa a abrir sus PR una vez al mes, agrupados.
+
+### 10. Respaldo con rol propio (opcional, otro día)
+
+**Quién:** dev, **no** el mismo día de la migración. Ver [Respaldo con rol propio](#respaldo-con-rol-propio): cambia el
+secreto `SUPABASE_DB_URL` a un rol que solo lee. No toca la app.
+
+### 11. Cierre
+
+**Quién:** dev.
+
+1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
+2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (la migración ya está en producción), `CLAUDE.md`
+   ("Plan vigente": las mejoras están en producción) y, si se hizo el paso 10, `docs/operacion.md`.
+3. Avísale al equipo y al dueño que terminó.
+
+---
+
+## Cuándo volver atrás
+
+| Señal | Qué hacer |
+|---|---|
+| El paso 2 o el 3 no quedan en verde | No empieces. No hay nada que deshacer |
+| El paso 5 falla | No mergees. La v4 sigue andando. Paso 4 y "La base", abajo |
+| Después del paso 7 el Radar no carga para nadie y no se arregla en 10 minutos | "El frontend", abajo |
+| Una pantalla falla con "permission denied" (42501) | "La base": no es motivo para volver atrás el frontend |
+| Un paquete puntual falla (por ejemplo, la ficha no trae el contacto) | Un PR que lo corrija; si es grave, "El frontend" |
+
+## Vuelta atrás
+
+**El punto de partida es la etiqueta `antes-de-mejoras`** (el `main` con la v4). La base no tiene "down", pero no hace
+falta: la v4 funciona igual sobre la base con `permisos_minimos` (no usa nada de lo que quita).
+
+**El frontend (Vercel).** Vercel → `von-radar` → **Deployments** → el despliegue de Production que anotaste en el paso 7
+(el de la v4) → **⋯ → Instant Rollback** → **Confirm Rollback**. Verifica que el Radar abre. Mientras dure, Vercel no
+publica los merges nuevos de `main`: arregla con un PR (por ejemplo `git revert -m 1 <commit del merge>` en una rama
+nueva) y, ya en `main`, en Vercel → la tarjeta de Production → **Manage** → el despliegue nuevo → **Confirm**. Ojo:
+volver a la v4 vuelve a pedir las fuentes a Google, con la CSP de la v4 (que las permite): está bien.
+
+**Las Edge Functions.** Nada (no se desplegó nada en el paso 6). Si se desplegó `admin-usuarios`, no hace falta
+volverla: es el mismo código.
+
+**La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5. Por ejemplo, una
+función nueva sin su `grant execute` (falla con 42501) se arregla con ese grant; reponer las políticas de contactos o
+despachos, con las de `20261014135548_esquema_base_y_rls.sql`. El respaldo del paso 3 es el último recurso, siempre en un
+proyecto nuevo (`docs/salida-v4.md`, "Vuelta atrás general", "La base").
+
+**El respaldo con rol propio (paso 10).** La vuelta atrás está en su sección: volver a poner la URI de `postgres` en
+`SUPABASE_DB_URL`.
+
+Nunca: `npx supabase db reset --linked`, `db push --include-seed`, `npx supabase config push` ni editar a mano el
+historial de migraciones.
+
+---
+
+# Detalle de lo que cambia la base
 
 ## Permisos mínimos en la base
 
