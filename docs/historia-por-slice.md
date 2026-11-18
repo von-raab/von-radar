@@ -222,6 +222,16 @@ en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
   - **Scouting, guardado y fundidos (S63):** el autoguardado de la propuesta (`scGuardarActual`) toma la pantalla
     antes de esperar y va en fila tras `scEnCurso` (cada guardado usa la versión del anterior: con red lenta ya no
     sale "Alguien más editó"). "Sin conexión" se borra con el siguiente guardado bueno (`crearIndicador`).
+    `fundirPersonas` ya no corta `top_posts` (las piezas `origen: 'radar'` no se pierden; quien muestra, corta) y
+    recibe el tope de ER (`agruparPersonas(plantillas, CFG.er_tope)`, `erDudosoDe`; `recalcER` lo vuelve a aplicar a
+    las fundidas si un admin lo cambia). La RPC `reporte_publico` (migración `reporte_publico_fundidos`,
+    `private.clave_usuario` = normU0) y `entradaPublica` juntan a la persona con una fila por red en un solo creador,
+    como el Radar (desde el 2026-11-16 también `lista_publica`, migración `lista_publica_fundidos`). pgTAP
+    `11_reporte_publico_fundido.test.sql`; E2E `pruebas/s63-scouting-guardado.spec.mjs` y
+    `pruebas/s63-reporte-fusionados.spec.mjs`. **Revisión del 2026-11-16:** cada cuenta trae su `persona_id`
+    (`cuentaDe` del adaptador): lo que se guarda de una cuenta de un fundido (la audiencia manual, el usuario que
+    corrige un admin) va a la fila de esa cuenta (`personaDeCuenta`; `guardarCuentas` acepta `persona_id` por
+    cambio), no a la de la base. E2E de esa revisión (números, links y cálculos): `pruebas/revision-numeros-links.spec.mjs`.
   - **Guardados que no se pierden (auditoría de fiabilidad, 2026-11-18):** `crearIndicador` separa el "Sin conexión"
     del navegador (`sinRed`, nada perdido) del guardado que falló por la red (`error.deRed`). Al volver la red
     (`alVolverRed`, evento `online`) el primero se va y el segundo pasa a "Sin guardar: <qué>. Vuelve a intentarlo"
@@ -249,16 +259,19 @@ en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
     nada y llama a `yaNoFaltaGuardar('la propuesta')`. Sin red, la barra dice "Sin conexión: no se guardó <qué>.
     Vuelve a intentarlo". Tests: `ui/guardado.test.js`, `vistas/scouting.test.js`; E2E E4c en
     `pruebas/guardados-que-no-se-pierden.spec.mjs`.
-    `fundirPersonas` ya no corta `top_posts` (las piezas `origen: 'radar'` no se pierden; quien muestra, corta) y
-    recibe el tope de ER (`agruparPersonas(plantillas, CFG.er_tope)`, `erDudosoDe`; `recalcER` lo vuelve a aplicar a
-    las fundidas si un admin lo cambia). La RPC `reporte_publico` (migración `reporte_publico_fundidos`,
-    `private.clave_usuario` = normU0) y `entradaPublica` juntan a la persona con una fila por red en un solo creador,
-    como el Radar (desde el 2026-11-16 también `lista_publica`, migración `lista_publica_fundidos`). pgTAP
-    `11_reporte_publico_fundido.test.sql`; E2E `pruebas/s63-scouting-guardado.spec.mjs` y
-    `pruebas/s63-reporte-fusionados.spec.mjs`. **Revisión del 2026-11-16:** cada cuenta trae su `persona_id`
-    (`cuentaDe` del adaptador): lo que se guarda de una cuenta de un fundido (la audiencia manual, el usuario que
-    corrige un admin) va a la fila de esa cuenta (`personaDeCuenta`; `guardarCuentas` acepta `persona_id` por
-    cambio), no a la de la base. E2E de esa revisión (números, links y cálculos): `pruebas/revision-numeros-links.spec.mjs`.
+  - **Pulido de guardados (mejoras, 2026-11-18):** las fallas del indicador se contaban solo por `que`: si fallaba el
+    estado de dos creadores y uno se guardaba bien, el otro dejaba de contar y el aviso al cerrar podía no preguntar.
+    Ahora `guardando(promesa, que, {id, reintentar})` las cuenta por `que` y registro (sin `id`, solo por `que`, como
+    lo que crea un registro nuevo, la configuración del equipo y las cifras de una importación); guardar bien,
+    `yaNoFaltaGuardar(que, id)` y cerrar el error de la barra (`olvidarError`: el que se ve) sacan solo esa, y la barra
+    pasa a la anterior. Las de red se siguen borrando con cualquier guardado bueno (S63). Con un error de la base en
+    la propuesta abierta, la barra decía "Vuelve a intentar" sin decir cómo y "Guardar propuesta" creaba otra con lo
+    mismo. En B (`crearIndicador({ofrecerReintento})`, con el `activo` de `montarGuardado`), con `reintentar` el error
+    dice "Haz clic aquí para reintentar" y el clic en la barra (`alClic`) lo reintenta en vez de descartarlo; Scouting
+    le pasa `scReintentar(x)` (abierta: guarda ya la pantalla; si no, manda a esa lo que no salió, `x._fallo`). En B,
+    "Guardar propuesta" con una propuesta abierta la guarda a ella (`scGuardarAbierta`) y no crea otra; en conflicto
+    crea una nueva y la nota lo dice. A queda como estaba. Tests: `ui/guardado.test.js`, `vistas/scouting.test.js`,
+    `vistas/campana.test.js`; E2E E4d (y E4c con el texto nuevo) en `pruebas/guardados-que-no-se-pierden.spec.mjs`.
   - **Campañas editables y archivables (S68):** en la vista de la campaña (`#cvEditar`, solo las armadas en el Radar:
     el importador pisaría las suyas), **Editar campaña** (en una importada, S75, la línea `#cvImportada`: "Viene del export de Lefty: se actualiza al importar.") reabre el brief de B (`BRIEF`/`pintarBrief`) en `#vCamp` con
     `data-editando` (`editarCampanaB`/`terminarEdicion` de `campanas.js`; el CSS de B deja solo el brief con

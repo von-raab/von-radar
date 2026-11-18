@@ -90,9 +90,14 @@ Node 24 (`.nvmrc`) y `npm ci`.
   `src/diseno.js`, `src/inactividad.js` y `src/datos/cliente.js`, que corren antes del login. `src/almacenamiento.test.js`
   busca la palabra en todo `src/`: fuera de esos archivos no se nombra ni en comentarios.
 - **El trabajo del equipo no va al navegador:** se guarda en Supabase con `datos/trabajo.js`, y cada guardado pasa por
-  `guardando(promesa, 'la propuesta')` (`ui/guardado.js`), que devuelve `{ok, valor}` o `{ok: false, error}` sin lanzar.
-  Se muestra el cambio al tiro y, si la base no lo acepta, se vuelve atrás. Autor y fecha los pone la base. Cada
-  guardado pide de vuelta sus filas y las junta en memoria (`alDia`), para que un cambio en vivo no lo deshaga.
+  `guardando(promesa, 'la propuesta', {id, reintentar})` (`ui/guardado.js`; `id`, el registro, si lo tienes; con
+  `reintentar`, en B la barra ofrece "Haz clic aquí para reintentar"), que devuelve `{ok, valor}` o `{ok: false, error}`
+  sin lanzar. Se muestra el cambio al tiro y, si la base no lo acepta, se vuelve atrás. Autor y fecha los pone la base.
+  Cada guardado pide de vuelta sus filas y las junta en memoria (`alDia`), para que un cambio en vivo no lo deshaga.
+  En B, el `beforeunload` pregunta también mientras quede un guardado que falló y que reintentar podría guardar
+  (`haySinGuardar()` del indicador, por `que` y registro, o `scSinGuardar()` de Scouting); deja de preguntar cuando eso
+  mismo se guarda bien, con `yaNoFaltaGuardar(que, id)` o al cerrar ese error de la barra. Un E2E que falla un guardado
+  y recarga en B ve el diálogo; sin oyente de `dialog`, Playwright lo acepta solo (E4c).
 - Las fotos están en Storage (bucket privado `fotos`), se pintan con `imgFoto(p)` (`ui/fotos.js`). La configuración del
   equipo es `config_equipo` (`CONF`): se guarda con `configGuardar` y solo si `esAdmin()`. La actividad se registra
   con `registrar(tipo, {ids})`: solo ids y tipos, nunca textos.

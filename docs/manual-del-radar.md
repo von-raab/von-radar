@@ -224,11 +224,12 @@ y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tu
 base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó … Vuelve a
 intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
 internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
-guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Cuando lo que falló se guarda bien, vuelve a
-decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está guardando **o mientras la barra dice que
-algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve a intentarlo. Si ya lo viste y no lo
-vas a guardar, haz clic en el aviso de la barra para descartarlo. **Salir** espera a que se guarde lo último que
-escribiste. Ver capítulo 11.
+guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó es una propuesta de
+Scouting, el aviso dice **Haz clic aquí para reintentar**: un clic en el aviso la vuelve a guardar. Cuando lo que
+falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está guardando
+**o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve a
+intentarlo. Si ya lo viste y no lo vas a guardar, haz clic en el aviso de la barra para descartarlo (si hay más de
+uno, aparece el anterior). **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
 
 **"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
 primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
@@ -332,7 +333,8 @@ Una propuesta es la lista de creadores que se le presenta a un cliente, con el a
    cliente** junto a su tarjeta.
 5. Paso 3, **Entregarla:** **Guardar propuesta**. Desde ese momento cada cambio se guarda solo. **Ver la propuesta**
    abre la versión para imprimir a PDF (una lámina por creador) y **Copiar para PPT** deja el texto listo para la
-   plantilla de PowerPoint.
+   plantilla de PowerPoint. Con una propuesta abierta, **Guardar propuesta** la guarda a ella (si algo no se había
+   guardado, lo vuelve a intentar): no crea otra. Para empezar otra, aprieta **Limpiar**.
 
 **Abrir una guardada:** **Propuestas guardadas** (arriba a la derecha) muestra las tuyas y las que te asignaron, la
 más nueva primero (un admin ve las de todos).
@@ -587,8 +589,9 @@ Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo q
 
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
 conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
-la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Cerrar la pestaña
-con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
+la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Con una propuesta de
+Scouting dice **Haz clic aquí para reintentar**, y el clic en el aviso la vuelve a guardar. Cerrar la pestaña con algo
+guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 

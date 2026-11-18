@@ -281,12 +281,17 @@ log y corrige con un PR, o deja la v4 (no hay nada que deshacer en la base).
     propuesta tiene el último cambio).
 12. **Cerrar con un cambio que no se guardó:** abre (o guarda) una propuesta de Scouting de prueba, no la de un cliente.
     En las herramientas del navegador, pestaña Red, cambia "Sin limitación" por **Sin conexión**. Cambia el nombre de
-    la campaña en el brief: al segundo la barra de guardado dice "Sin conexión: no se guardó la propuesta. Vuelve a
-    intentarlo". Intenta recargar (F5) o cerrar la pestaña: el navegador pregunta si quieres salir → elige
+    la campaña en el brief: al segundo la barra de guardado dice "Sin conexión: no se guardó la propuesta. Haz clic
+    aquí para reintentar". Intenta recargar (F5) o cerrar la pestaña: el navegador pregunta si quieres salir → elige
     **quedarte** (sin red, la página no volvería a cargar). Vuelve a **Sin limitación**: la barra dice "Sin guardar: la
-    propuesta. Vuelve a intentarlo" y, al rato, **Guardado** (Scouting vuelve a guardar solo). Recarga: **ya no
-    pregunta**, y la propuesta tiene el cambio. Antes de las mejoras, con el guardado fallido no preguntaba y el cambio
-    se perdía.
+    propuesta. Haz clic aquí para reintentar" y, al rato, **Guardado** (Scouting vuelve a guardar solo). Recarga: **ya
+    no pregunta**, y la propuesta tiene el cambio. Antes de las mejoras, con el guardado fallido no preguntaba y el
+    cambio se perdía.
+13. **Reintentar y Guardar con la propuesta abierta:** con la misma propuesta de prueba abierta, pon otra vez **Sin
+    conexión** y cambia el brief. Haz clic en el aviso de la barra: lo vuelve a intentar (sin red, vuelve a decir lo
+    mismo). Aprieta **Guardar propuesta**: la nota dice "La propuesta no quedó guardada." (antes creaba otra propuesta
+    igual). Vuelve a **Sin limitación**: al rato, **Guardado**. Aprieta otra vez **Guardar propuesta**: la nota dice
+    "Guardada. … Para empezar otra, aprieta Limpiar.", y en **Propuestas guardadas** hay una sola con ese nombre.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   paquete se corrige con un PR, sin volver atrás todo.
