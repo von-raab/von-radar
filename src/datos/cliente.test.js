@@ -119,3 +119,135 @@ describe('si el navegador no deja usar el almacenamiento', () => {
     expect(c.tomarAvisoVencida()).toBeNull();
   });
 });
+
+// Auditoría de fiabilidad (fiabilidad-1): ningún pedido a Supabase tenía tope de tiempo salvo la carga inicial. Un PATCH
+// sin respuesta dejaba la barra en "Guardando…" para siempre y trababa los guardados siguientes. El fetch global del
+// cliente corta cada pedido de la Data API, Storage y la Edge Function a los N ms con un AbortError (que postgrest-js
+// no reintenta). Auth y las tablas que van con keepalive quedan como antes. La red es de mentira: nunca contesta.
+describe('el tope de tiempo de cada pedido', () => {
+  const URL_BASE = 'http://127.0.0.1:54321';
+  /** @type {{url: string, op: any}[]} */
+  let pedidos;
+  const colgado = (url, op = {}) => {
+    pedidos.push({ url: String(url), op });
+    const abortado = () => new DOMException('This operation was aborted', 'AbortError');
+    // como fetch: con la señal ya abortada rechaza al tiro; si no, cuando se aborte
+    if (op.signal?.aborted) return Promise.reject(abortado());
+    return new Promise((_, rechazar) => op.signal?.addEventListener('abort', () => rechazar(abortado())));
+  };
+  const fetchDelCliente = async () => {
+    await cargar();
+    return creados.find(o => o.auth.storageKey === 'radar-sesion').global.fetch;
+  };
+  /** Lo que pasa con el pedido a los `ms`: 'colgado', 'AbortError' o 'ok'. */
+  const estadoA = async (promesa, ms) => {
+    let estado = 'colgado';
+    promesa.then(() => { estado = 'ok'; }, e => { estado = e?.name || 'error'; });
+    await vi.advanceTimersByTimeAsync(ms);
+    return estado;
+  };
+
+  beforeEach(() => { pedidos = []; vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('un PATCH de la Data API sin respuesta se corta a los 20 s con un AbortError', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    const p = f(`${URL_BASE}/rest/v1/propuestas?id=eq.1`, { method: 'PATCH', body: '{"nombre":"x"}' });
+    expect(await estadoA(p, 19_999)).toBe('colgado');
+    expect(await estadoA(p, 1)).toBe('AbortError');
+    expect(pedidos).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('las lecturas (GET y HEAD) y los POST chicos a /rpc también tienen 20 s', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    for (const [url, op] of [
+      [`${URL_BASE}/rest/v1/miembros?select=email`, { method: 'GET' }],
+      [`${URL_BASE}/rest/v1/personas?select=id`, { method: 'HEAD' }],
+      [`${URL_BASE}/rest/v1/rpc/guardar_estado_creador`, { method: 'POST', body: '{"p_estado":"ok"}' }],
+      [`${URL_BASE}/rest/v1/config_equipo?select=id`, undefined],   // sin opciones: un GET
+    ]) {
+      const p = f(url, op);
+      expect(await estadoA(p, 20_000), url).toBe('AbortError');
+    }
+  });
+
+  test('Storage, la Edge Function y los POST con cuerpo grande (altas, Importar) tienen 60 s', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    const grande = JSON.stringify(Array.from({ length: 2000 }, (_, i) => ({ id: `p${i}`, nombre: 'Creador sintético' })));
+    expect(grande.length).toBeGreaterThan(50_000);
+    for (const [url, op] of [
+      [`${URL_BASE}/storage/v1/object/fotos/personas/p1.webp`, { method: 'POST', body: 'x' }],
+      [`${URL_BASE}/storage/v1/object/sign/fotos`, { method: 'POST', body: '{}' }],
+      [`${URL_BASE}/functions/v1/admin-usuarios`, { method: 'POST', body: '{}' }],
+      [`${URL_BASE}/rest/v1/personas`, { method: 'POST', body: grande }],
+    ]) {
+      const p = f(url, op);
+      expect(await estadoA(p, 20_000), url).toBe('colgado');
+      expect(await estadoA(p, 40_000), url).toBe('AbortError');
+    }
+  });
+
+  test('las escrituras que no se pueden repetir sin cuidado (POST a una tabla, DELETE) tienen 60 s', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    for (const [url, op] of [
+      [`${URL_BASE}/rest/v1/campanas`, { method: 'POST', body: '{"id":"c1"}' }],
+      [`${URL_BASE}/rest/v1/piezas?id=in.(1,2)`, { method: 'DELETE' }],
+    ]) {
+      const p = f(url, op);
+      expect(await estadoA(p, 20_000), url).toBe('colgado');
+      expect(await estadoA(p, 40_000), url).toBe('AbortError');
+    }
+  });
+
+  test('Auth queda como antes: sin tope ni señal propia (auth-js ya reintenta solo)', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    const p = f(`${URL_BASE}/auth/v1/user`, { method: 'GET' });
+    expect(await estadoA(p, 120_000)).toBe('colgado');
+    expect(pedidos[0].op.signal).toBeUndefined();
+  });
+
+  test('la actividad y los errores siguen con keepalive y sin tope', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    for (const tabla of ['actividad', 'errores_cliente']) {
+      const p = f(`${URL_BASE}/rest/v1/${tabla}`, { method: 'POST', body: '[]' });
+      expect(await estadoA(p, 120_000), tabla).toBe('colgado');
+    }
+    expect(pedidos.map(x => [x.op.keepalive, x.op.signal])).toEqual([[true, undefined], [true, undefined]]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('con la señal del pedido (la carga de 15 s de cargar.js), abortarla corta el pedido al tiro', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    const externa = new AbortController();
+    const p = f(`${URL_BASE}/rest/v1/personas?select=id`, { method: 'GET', signal: externa.signal });
+    expect(await estadoA(p, 1000)).toBe('colgado');
+    externa.abort();
+    expect(await estadoA(p, 0)).toBe('AbortError');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('con una señal ya abortada, el pedido sale abortado', async () => {
+    const f = await fetchDelCliente();
+    vi.stubGlobal('fetch', colgado);
+    const externa = new AbortController();
+    externa.abort();
+    const p = f(`${URL_BASE}/rest/v1/personas?select=id`, { method: 'GET', signal: externa.signal });
+    expect(await estadoA(p, 0)).toBe('AbortError');
+  });
+
+  test('si la base contesta a tiempo, la respuesta llega tal cual y el temporizador se limpia', async () => {
+    const f = await fetchDelCliente();
+    const respuesta = new Response('[]', { status: 200 });
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta));
+    expect(await f(`${URL_BASE}/rest/v1/miembros?select=email`, { method: 'GET' })).toBe(respuesta);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

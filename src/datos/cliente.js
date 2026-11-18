@@ -74,8 +74,60 @@ export const tomarAvisoVencida = () => {
 // La actividad (S20, datos/actividad.js) y los errores (S48, datos/errores.js) se mandan también al ocultar la
 // pestaña o cerrarla: con `keepalive` el navegador termina el envío aunque la página se vaya. Solo para esas tablas:
 // keepalive admite cuerpos chicos (64 KB).
-const conKeepalive = (url, opciones) => fetch(url,
-  /\/rest\/v1\/(actividad|errores_cliente)(\?|$)/.test(String(url)) ? { ...opciones, keepalive: true } : opciones);
+const CON_KEEPALIVE = /\/rest\/v1\/(actividad|errores_cliente)(\?|$)/;
+
+/* ---------- Topes de tiempo (auditoría de fiabilidad, 2026-11-18) ----------
+   supabase-js no pone ningún tope: un pedido que la red deja sin respuesta (wifi a medias, un notebook que se
+   suspende) quedaba colgado para siempre. Un PATCH así dejaba la barra en "Guardando…" y trababa los guardados que
+   venían detrás (la fila de Scouting, guardadosPendientes(), los cambios en vivo). Ahora cada pedido de la Data API,
+   Storage y la Edge Function se corta a los N ms con un AbortController propio, abortado sin motivo: el error sale como
+   AbortError, que postgrest-js no reintenta (un TimeoutError sí, hasta 3 veces) y que traducir() de trabajo.js ya toma
+   como 'red' ("Sin conexión: no se guardó…"). Si el pedido trae su propia señal (la carga de 15 s de cargar.js), al
+   abortarse aborta la nuestra: sin AbortSignal.any, que Safari trae recién desde la 17.4.
+   - 20 s: las lecturas y los cambios chicos de la Data API (GET, HEAD, PATCH y los POST chicos a /rpc).
+   - 60 s: Storage, la Edge Function y las escrituras de la Data API que pueden haber entrado aunque se corten (POST a
+     una tabla, DELETE, un POST de más de ~50 KB como las altas o "Importar mis datos"): más margen antes de decir que
+     no se guardó.
+   - Sin tope: Auth (auth-js ya reintenta solo y un corte no borra la sesión) y la actividad y los errores (keepalive).
+   Ningún pedido sano se acerca a 20 s. Ojo en los E2E con page.clock: el temporizador es un setTimeout de la página,
+   así que adelantar el reloj más de 20 s con un pedido en vuelo lo corta. */
+export const TOPE_CORTO_MS = 20_000;
+export const TOPE_LARGO_MS = 60_000;
+const CUERPO_GRANDE = 50_000;
+
+const largoDe = cuerpo => (typeof cuerpo === 'string' ? cuerpo.length : Number(cuerpo?.size ?? cuerpo?.byteLength ?? 0));
+
+/**
+ * Cuánto puede tardar un pedido antes de cortarlo (ms), o null si va sin tope.
+ * @param {string} url @param {{method?: string, body?: any}} [opciones]
+ * @returns {number | null}
+ */
+const topeDe = (url, opciones = {}) => {
+  if (CON_KEEPALIVE.test(url)) return null;
+  if (/\/(storage|functions)\/v1\//.test(url)) return TOPE_LARGO_MS;
+  if (!/\/rest\/v1\//.test(url)) return null;   // Auth y lo demás
+  const metodo = String(opciones.method || 'GET').toUpperCase();
+  if (['GET', 'HEAD', 'PATCH'].includes(metodo)) return TOPE_CORTO_MS;
+  if (metodo === 'POST' && /\/rest\/v1\/rpc\//.test(url) && largoDe(opciones.body) <= CUERPO_GRANDE) return TOPE_CORTO_MS;
+  return TOPE_LARGO_MS;
+};
+
+/** El fetch de supabase-js: keepalive para la actividad y los errores, y el tope de tiempo de cada pedido. */
+const conTopeYKeepalive = (entrada, opciones = {}) => {
+  const url = String(typeof Request !== 'undefined' && entrada instanceof Request ? entrada.url : entrada);
+  if (CON_KEEPALIVE.test(url)) return fetch(entrada, { ...opciones, keepalive: true });
+  const ms = topeDe(url, opciones);
+  if (!ms) return fetch(entrada, opciones);
+  const control = new AbortController();
+  const cortar = () => control.abort();
+  const externa = opciones.signal;
+  if (externa?.aborted) control.abort();
+  else externa?.addEventListener('abort', cortar, { once: true });
+  const reloj = setTimeout(cortar, ms);
+  return Promise.resolve()
+    .then(() => fetch(entrada, { ...opciones, signal: control.signal }))
+    .finally(() => { clearTimeout(reloj); externa?.removeEventListener('abort', cortar); });
+};
 
 /**
  * S76: un cliente aparte, sin persistencia ni renovación, para verificar la clave actual en "Cambiar mi contraseña"
@@ -94,7 +146,7 @@ export const clienteDesechable = () => configurado
 /** El cliente, o null si el build no trae la configuración. */
 export const supabase = configurado
   ? createClient(URL_SUPABASE, CLAVE_PUBLICA, {
-    global: { fetch: conKeepalive },
+    global: { fetch: conTopeYKeepalive },
     auth: {
       storageKey: CLAVE_SESION,
       storage: almacenSesion,    // S82: localStorage manteniendo la sesión; sessionStorage sin mantener
