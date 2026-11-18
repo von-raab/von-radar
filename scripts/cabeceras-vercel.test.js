@@ -28,8 +28,9 @@ describe('vercel.json', () => {
       'default-src': ["'self'"],
       // S71: el script y el iframe de Cloudflare Turnstile (el CAPTCHA del login), solo esos dos
       'script-src': ["'self'", TURNSTILE],
-      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      'font-src': ['https://fonts.gstatic.com'],
+      // 2026-11-18 · Las fuentes se sirven desde el propio sitio (src/estilos/fuentes/): sin Google en la CSP.
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'font-src': ["'self'"],
       'img-src': ["'self'", 'data:', 'blob:', SUPABASE],
       'connect-src': ["'self'", SUPABASE, WSS],
       'frame-src': [TURNSTILE],
