@@ -166,7 +166,8 @@ restauración, el cron de lunes y jueves y las actions fijadas por SHA (Dependab
 
 ## Detector de claves (S78)
 
-El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitleaks) en cada PR y en `main`:
+El job `chequeos` de `ci.yml` (hasta las mejoras de después de la v4 era su propio job, `secretos`), después de
+`scripts/chequeo-datos.js`, corre [gitleaks](https://github.com/gitleaks/gitleaks) en cada PR y en `main`:
 
 - **Qué busca:** las reglas por defecto de gitleaks (claves de AWS, GitHub, Stripe, un JWT entre comillas o solo en
   su línea, etc.; la regla "genérica" solo se activa con nombres en inglés como `key`, `secret` o `token`) más las de
@@ -186,14 +187,15 @@ El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitle
   No usa `gitleaks-action`: pide una licencia si el repo pasa a una organización (runbook §1) y por defecto sube un
   reporte SARIF y comenta el PR. Este job no sube artefactos ni reportes que salgan del runner (pueden traer la
   clave) y corre con `--redact -v`: el log dice la regla, el archivo, la línea y, en los commits, el commit y el
-  autor, sin el valor (`Secret: REDACTED`). El merge automático exige `secretos` en verde.
+  autor, sin el valor (`Secret: REDACTED`). El merge automático exige `chequeos` en verde.
 - **Actualizarlo:** cambia `GITLEAKS_VERSION` y `GITLEAKS_SHA256` juntos, con el valor de `gitleaks_<versión>_checksums.txt`
   de la release (Dependabot no lo ve: no es una action).
 - **Probarlo en local:** `brew install gitleaks` y `gitleaks dir . --config .gitleaks.toml --redact -v` (en una copia
   sin `node_modules`), o `gitleaks git . --config .gitleaks.toml --redact -v --log-opts="origin/main..HEAD"` para los
   commits de tu rama (sin `-v` solo dice cuántos hallazgos hay).
 
-**Si el job `secretos` sale en rojo:**
+**Si el job `chequeos` sale en rojo en el paso "Buscar claves":** (si es en "Sin datos personales en el repo", es
+`scripts/chequeo-datos.js`: el log dice la ruta y qué encontró)
 
 1. Mira en el log la regla (`RuleID`), el archivo y la línea (`File`, `Line`); en el escaneo de commits, también el
    commit. El valor no aparece.
@@ -214,19 +216,32 @@ El job `secretos` de `ci.yml` corre [gitleaks](https://github.com/gitleaks/gitle
 ## Merge automático (S52)
 
 - Ponle la etiqueta `automerge` al PR (`gh pr edit <n> --add-label automerge`). Se mergea solo (merge commit) cuando:
-  apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci`, `datos-personales` y `secretos` (S78) están en verde, y
+  apunta a `main`, no es draft, no tiene conflictos, y en su último commit `ci` y `chequeos` (datos personales y
+  detector de claves) están en verde, y
   también `Migraciones, seed y RLS` e `Importador (fixture sintético)` si corrieron, sin ningún otro check pendiente
   ni en rojo.
 - Si llega un commit nuevo, espera a la CI de ese commit (`--match-head-commit`). Para que no se mergee, sácale la
   etiqueta o pásalo a draft.
-- **Un PR abierto antes de que existiera un check exigido (S78: `secretos`)** no se mergea solo hasta que tenga un
+- **Un PR abierto antes de que existiera un check exigido** (S78: `secretos`; con las mejoras de después de la v4:
+  `chequeos`, que reemplaza a `datos-personales` y `secretos`) no se mergea solo hasta que tenga un
   **push nuevo** (lo más simple: `git merge origin/main` en la rama y `git push`; también sirve cerrar y reabrir el
   PR). Un **Re-run** de su CI no sirve: GitHub reusa el mismo commit, con el `ci.yml` de entonces, y el check no
-  aparece. El log del merge automático lo dice ("faltan checks exigidos en este commit: secretos"). Se decidió así, y
+  aparece. El log del merge automático lo dice ("faltan checks exigidos en este commit: chequeos"). **Al mergear el
+  cambio de `chequeos` a `main`, a cada PR abierto con `automerge` hay que darle ese push nuevo**; si no, queda
+  esperando sin mergearse. Se decidió así, y
   no que el check se exija "solo si existe en ese commit", para que un PR no pueda saltarse el detector borrando el
   job de su `ci.yml`.
-- Se dispara al terminar los workflows `CI` y `supabase` y al poner la etiqueta. Los disparadores de "CI terminada"
-  solo funcionan con el workflow que está en `main`.
+- Se dispara al terminar los workflows `CI` y `supabase`, al completarse un check suite (por ejemplo el de Vercel,
+  si termina después de la CI) y al poner la etiqueta. Los disparadores de "CI terminada" solo funcionan con el
+  workflow que está en `main`.
+- **Minutos de Actions:** GitHub cobra cada job redondeado al minuto, y un job que no pasa su `if` no arranca runner
+  ni se cobra. Por eso el filtro está en el `if` del job: con `workflow_run` solo arranca si la corrida terminó en
+  verde, no es de `main` y vino de un `pull_request` o de un `push` (`supabase.yml` corre con push en las ramas de los
+  PR); con `check_suite`, si terminó en verde, no es de `main`, tiene un PR y no es de Dependabot; con la etiqueta,
+  solo `automerge` o `migraciones-aplicadas`. En el historial de Actions, las corridas sin nada que hacer salen como
+  **Skipped** y no cuestan. Antes cada evento costaba 1 minuto (en noviembre de 2026, ~255 minutos cobrados por ~25
+  de trabajo). Si un PR con `automerge` y todo en verde no se mergea, mira la última corrida que **no** salió
+  Skipped; para forzar una evaluación nueva, saca y vuelve a poner la etiqueta `automerge`.
 - Un merge hecho por este workflow no dispara la CI del push a `main` (GitHub no encadena workflows con
   `GITHUB_TOKEN`), así que desde S75 el mismo job pide `CI` y `supabase` en `main` con `gh workflow run` (permiso
   `actions: write`, solo en ese job). Vercel despliega por su cuenta.

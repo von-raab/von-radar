@@ -406,7 +406,7 @@ detalle técnico (puede traer datos: no lo pegues en un PR).
 1. **Respaldo cifrado fuera del repo** del JSON de origen y de los exports (xlsx) de Lefty, en el lugar que defina el
    usuario (por ejemplo, un volumen cifrado o un gestor de contraseñas con adjuntos). Hazlo tú: ni Claude ni la CI lo hacen.
 2. Deja el JSON en una carpeta **fuera del repo** y apunta `IMPORTADOR_ARCHIVO` a ella en el `.env`.
-3. La CI (job `datos-personales`, `scripts/chequeo-datos.js`) falla si se versiona un `*.xlsx`, un `datos.json`, un
+3. La CI (job `chequeos`, `scripts/chequeo-datos.js`) falla si se versiona un `*.xlsx`, un `datos.json`, un
    RUT chileno o un correo fuera de `@vonraab.com` y de los dominios de ejemplo. `.gitignore` también los excluye.
 
 ### Opciones, variables y códigos de salida
