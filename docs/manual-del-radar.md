@@ -431,10 +431,16 @@ las respuestas del formulario ni sus enlaces.
 2. El Radar reconoce la red y, si el link lo trae, de quién es. Si no lo sabe (pasa con Instagram), elige al creador
    en la lista.
 3. Aprieta **Guardar N publicaciones** (si falta elegir a alguien, el botón dice "Elige el creador de cada link"). La primera publicación de un creador lo deja en **Publicó** y suma sus cifras. Hay
-   **Deshacer**.
+   **Deshacer**. Si se corta la conexión a mitad de camino, la tabla muestra las que sí quedaron (sus creadores pasan
+   a **Publicó**) y lo pegado queda con el botón para guardar las que faltan.
 4. Las cifras de cada publicación (impresiones, alcance, likes, comentarios, compartidos) se escriben en la tabla, o
    se cargan de una vez con **Importar cifras (CSV o Excel)** con esas columnas. El ER y el EMV se recalculan solos.
-5. La **×** de una fila borra esa publicación.
+   Si alguna fila no se guarda (sin conexión o un error), el resultado dice cuántas y cuáles: vuelve a importar el
+   mismo archivo. La importación entera se deshace con un solo **Deshacer** (no toca lo que otra persona cambió
+   después).
+5. La **×** de una fila borra esa publicación. Si era la única de ese creador y él está en **Publicó**, el aviso lo
+   dice y ofrece **Volver a Aceptó** (no se cambia solo, porque "Publicó" también se pone a mano, por ejemplo por
+   una historia sin link).
 
 Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
 contarlas dos veces); una nota bajo las cifras lo dice.
