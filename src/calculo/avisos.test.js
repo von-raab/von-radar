@@ -122,7 +122,9 @@ describe('admiteDeshacer', () => {
       'renombrar-filtro', 'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol',
       'registrar-piezas', 'editar-cifra', 'borrar-pieza'])
       expect(admiteDeshacer(a)).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(21);
+    // 2026-11-18: cerrar y reabrir una campaña armada en el Radar
+    for (const a of ['cerrar-campana', 'reabrir-campana']) expect(admiteDeshacer(a)).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(23);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora
@@ -144,6 +146,8 @@ describe('textoAviso', () => {
     expect(textoAviso('editar-campana', 'Verano')).toBe('Campaña guardada: Verano');
     expect(textoAviso('archivar-campana', 'Verano')).toBe('Campaña archivada: Verano');
     expect(textoAviso('desarchivar-campana', 'Verano')).toBe('Campaña de vuelta: Verano');
+    expect(textoAviso('cerrar-campana', 'Verano')).toBe('Campaña cerrada: Verano');
+    expect(textoAviso('reabrir-campana', 'Verano')).toBe('Campaña reabierta: Verano');
   });
 });
 

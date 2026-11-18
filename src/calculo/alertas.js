@@ -3,7 +3,7 @@
 // parámetro. "Hoy" es la fecha local de Chile (hoyISO() de ui/fechas.js, AAAA-MM-DD); las fechas se
 // comparan como texto ISO y los días se cuentan en calendario (los fines de semana cuentan), en UTC para
 // que el cambio de hora no sume ni reste un día.
-import { estaArchivada } from './campanas.js';
+import { estaArchivada, cerradaAMano, sePuedeCerrar } from './campanas.js';
 
 /**
  * @typedef {{id: string, nombre?: string | null, tipo?: string | null, desde?: string | null, hasta?: string | null,
@@ -54,7 +54,8 @@ const ORDEN = { paso: 0, vencida: 1, termina: 2, empieza: 3 };
 /**
  * Las alertas de hoy, de la más urgente a la menos: primero los pasos manuales vencidos y sin marcar (el
  * más atrasado primero; los de una campaña cerrada no), después las campañas vencidas sin cerrar, las que terminan en ≤ DIAS_AVISO días y
- * las que empiezan en ≤ DIAS_AVISO días (la más próxima primero). Los pools no cuentan; un paso sin fecha
+ * las que empiezan en ≤ DIAS_AVISO días (la más próxima primero). Los pools, las archivadas y las cerradas a mano
+ * (2026-11-18) no cuentan; un paso sin fecha
  * no vence nunca; una campaña sin fechas no avisa.
  * @param {{campanas: CampanaAlerta[], pasos?: PasoAlerta[], hoy: string}} entrada hoy en AAAA-MM-DD
  * @returns {Alerta[]}
@@ -76,7 +77,8 @@ export const alertasDe = ({ campanas, pasos = [], hoy }) => {
       texto: `"${p.paso}" de ${nombreDe(p.campana_id)} venció ${enDias(dias)}` });
   }
   for (const c of campanas) {
-    if (c.tipo === 'pool_scouting' || estaArchivada(c)) continue;   // S68: una archivada no avisa
+    // S68: una archivada no avisa; 2026-11-18: una cerrada a mano tampoco (ni "termina" ni "empieza")
+    if (c.tipo === 'pool_scouting' || estaArchivada(c) || cerradaAMano(c)) continue;
     const nombre = c.nombre || c.id;
     if (c.hasta) {
       const dias = diasEntre(hoy, c.hasta);
@@ -99,6 +101,14 @@ export const alertasDe = ({ campanas, pasos = [], hoy }) => {
   return out.sort((a, b) => ORDEN[a.tipo] - ORDEN[b.tipo] || a.fecha.localeCompare(b.fecha)
     || a.nombre.localeCompare(b.nombre) || (a.pasoId || 0) - (b.pasoId || 0));
 };
+
+/**
+ * 2026-11-18: si la alerta trae "Cerrar campaña" en el banner del Home: la de "sigue sin cerrar" de una campaña que se
+ * cierra a mano (armada en el Radar; las del export se cierran solas con sus resultados).
+ * @param {Alerta} alerta
+ * @param {any} campana la de `alerta.campanaId`
+ */
+export const ofreceCerrar = (alerta, campana) => alerta.tipo === 'vencida' && sePuedeCerrar(campana);
 
 /**
  * Lo que dice el banner: la alerta más urgente y cuántas hay ("1 alerta", "4 alertas").

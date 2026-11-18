@@ -251,9 +251,10 @@ export const cpsCambiar = fila => {
   return c;
 };
 // La fecha de hoy real, la de cada llamada (S62: con el Radar abierto pasada la medianoche, la que terminó ayer ya
-// es finalizada). M.generado queda solo para el texto "última carga".
+// es finalizada). M.generado queda solo para el texto "última carga". 2026-11-18: una cerrada a mano (extra.cerrada)
+// es finalizada aunque su término no haya llegado.
 export const estadoCamp = c => c.tipo === 'pool_scouting' ? 'pool'
-  : (c.hasta && c.hasta < hoyISO()) ? 'fin' : 'activa';
+  : (c.cerrada === true || (c.hasta && c.hasta < hoyISO())) ? 'fin' : 'activa';
 export const todasCampanas = () => [
   ...M.campanas.map(c => ({...c, origen:'base'})),
   ...cpsLeer().map(c => ({...c, origen:'radar'})),

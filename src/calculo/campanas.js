@@ -1,22 +1,39 @@
 // Lo puro de las campañas armadas en el Radar (S31): en qué estado está cada una para quien la creó.
 // No toca el DOM ni el estado: la fecha de hoy llega por parámetro.
 
-/** @typedef {'borrador' | 'en_curso' | 'terminada'} EstadoPropio */
+/** @typedef {'borrador' | 'en_curso' | 'terminada' | 'cerrada'} EstadoPropio */
 
-/** Cómo se muestra cada estado en "Tus campañas". */
+/** Cómo se muestra cada estado en "Tus campañas", la vista de la campaña y el calendario. */
 export const ESTADO_PROPIO_LBL = Object.freeze({
-  borrador: 'Borrador', en_curso: 'En curso', terminada: 'Terminada',
+  borrador: 'Borrador', en_curso: 'En curso', terminada: 'Terminada', cerrada: 'Cerrada',
 });
 
 /**
- * El estado de una campaña propia, por sus fechas: `terminada` si su fecha de término ya pasó,
- * `borrador` si todavía no empieza (sin fecha de inicio o con una futura: S36 la deja obligatoria) y
- * `en_curso` en cualquier otro caso. Las fechas van en ISO (AAAA-MM-DD), que se compara como texto.
- * @param {{desde?: string | null, hasta?: string | null}} c
+ * 2026-11-18: si el equipo la cerró a mano ("Cerrar campaña", solo en B y solo las armadas en el Radar): `extra.cerrada`
+ * en true (el adaptador sube las llaves de `extra` a la campaña). "Reabrir" la deja en false. Las del export de Lefty se
+ * cierran solas con sus resultados (`piezas`, ver `estaCerrada` de alertas.js), pero eso no las marca "Cerrada".
+ * @param {any} c
+ */
+export const cerradaAMano = c => c?.cerrada === true;
+
+/**
+ * Si se puede cerrar o reabrir a mano: armada en el Radar (las que se editan) y no archivada. Quién puede lo decide la
+ * misma RLS de editarla (S81: admin, quien la creó o un responsable); quien no puede editarla tampoco la ve.
+ * @param {any} c
+ */
+export const sePuedeCerrar = c => !!c && c.origen === 'radar' && !estaArchivada(c);
+
+/**
+ * El estado de una campaña propia: `cerrada` si el equipo la cerró a mano (2026-11-18); si no, por sus fechas:
+ * `terminada` si su fecha de término ya pasó, `borrador` si todavía no empieza (sin fecha de inicio o con una futura:
+ * S36 la deja obligatoria) y `en_curso` en cualquier otro caso. Las fechas van en ISO (AAAA-MM-DD), que se compara
+ * como texto.
+ * @param {{desde?: string | null, hasta?: string | null, cerrada?: boolean}} c
  * @param {string} hoy AAAA-MM-DD
  * @returns {EstadoPropio}
  */
 export const estadoPropio = (c, hoy) => {
+  if (cerradaAMano(c)) return 'cerrada';
   if (c.hasta && c.hasta < hoy) return 'terminada';
   if (!c.desde || c.desde > hoy) return 'borrador';
   return 'en_curso';
@@ -79,6 +96,15 @@ export const sinArchivadas = campanas => campanas.filter(c => !estaArchivada(c))
 export const queArchivar = (nombre, archivar) => {
   const n = String(nombre ?? '').trim();
   return `${archivar ? 'archivar' : 'desarchivar'} ${n ? `«${n}»` : 'la campaña'}`;
+};
+
+/**
+ * 2026-11-18: cómo se nombra cerrar o reabrir en el historial de Deshacer ("Deshacer: cerrar «Navidad»").
+ * @param {unknown} nombre @param {boolean} cerrar
+ */
+export const queCerrar = (nombre, cerrar) => {
+  const n = String(nombre ?? '').trim();
+  return `${cerrar ? 'cerrar' : 'reabrir'} ${n ? `«${n}»` : 'la campaña'}`;
 };
 
 /**

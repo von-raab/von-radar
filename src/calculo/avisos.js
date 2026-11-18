@@ -88,7 +88,8 @@ export const crearColaAvisos = ({ duracion = DURACION_AVISO, max = MAX_AVISOS } 
  * desde S68, archivar y desarchivar una campaña; quitar a alguien de una campaña armada; y desde el 2026-11-17 lo del
  * día a día: poner una etiqueta, editar la plantilla de un creador (solo los campos) y "Borrar todo lo editado",
  * marcar una tarea como hecha, guardar y renombrar un filtro, "Agregar a propuesta…", asignar y quitar responsables,
- * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar). Las que tocan algo que otra persona
+ * el rol de un usuario y las publicaciones (registrar, cambiar una cifra, borrar); desde el 2026-11-18, cerrar y reabrir
+ * una campaña armada en el Radar. Las que tocan algo que otra persona
  * pudo cambiar después lo revisan antes (la versión de la propuesta o de la campaña, el historial de ediciones, la marca
  * de hecho de la tarea) y, si cambió, no se deshacen.
  * No se deshacen: crear o editar una campaña (editar mezcla el brief en `extra` y una llave nueva no se quita con el
@@ -102,7 +103,7 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana',
   'poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro', 'renombrar-filtro',
   'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol', 'registrar-piezas', 'editar-cifra',
-  'borrar-pieza']);
+  'borrar-pieza', 'cerrar-campana', 'reabrir-campana']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -123,6 +124,8 @@ const TEXTOS = {
   'editar-campana': 'Campaña guardada',
   'archivar-campana': 'Campaña archivada',
   'desarchivar-campana': 'Campaña de vuelta',
+  'cerrar-campana': 'Campaña cerrada',
+  'reabrir-campana': 'Campaña reabierta',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

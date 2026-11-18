@@ -118,4 +118,9 @@ describe('estadoCamp', () => {
     vi.setSystemTime(new Date('2026-11-10T00:30:00'));
     expect(E.estadoCamp(c)).toBe('fin');
   });
+  it('2026-11-18: una campaña cerrada a mano es finalizada aunque su fecha de término no haya llegado', () => {
+    vi.setSystemTime(new Date('2026-11-10T12:00:00'));
+    expect(E.estadoCamp({ tipo: 'campana', hasta: '2026-12-01', cerrada: true })).toBe('fin');
+    expect(E.estadoCamp({ tipo: 'campana', hasta: '2026-12-01', cerrada: false })).toBe('activa');
+  });
 });
