@@ -1,7 +1,8 @@
 // La selección de la propuesta de scouting: presupuesto, piezas y canje. Creadores inventados
 // con una cuenta de Instagram; con alcance de 10 % por pieza, el alcance es seg / 10.
 import { describe, test, expect } from 'vitest';
-import { costoDe, seleccionar, SC_TOPE, SC_TOPE_CANJE } from './scouting.js';
+import { costoDe, seleccionar, SC_TOPE, SC_TOPE_CANJE, sugeridos, SC_SUGERIDOS } from './scouting.js';
+import { alcanceEsperado } from './proyeccion.js';
 
 const cfg = { imp_seg_INSTA: 0.1, costo_creador: 0 };
 // por defecto, ficha de scouting sin ficha de envío: el puntaje es exactamente el alcance
@@ -84,4 +85,21 @@ test('no modifica la lista de candidatos que recibe', () => {
   const cand = [cre('a', 1000), cre('b', 3000), cre('c', 2000)];
   seleccionar(cand, { pres: 0, pz: 1 }, cfg);
   expect(cand.map(p => p.id)).toEqual(['a', 'b', 'c']);
+});
+
+// S83: las sugerencias de Scouting, los que calzan con el brief y no están en la propuesta, con su casilla
+describe('sugeridos (S83)', () => {
+  const al = p => alcanceEsperado(p, cfg);
+  test('los que calzan y no están, del más alcance al menos, hasta el tope', () => {
+    const cand = [cre('a', 1000), cre('b', 5000), cre('c', 3000), cre('d', 9000)];
+    expect(sugeridos(cand, ['d'], al, 2).map(p => p.id)).toEqual(['b', 'c']);
+  });
+  test('una persona fundida no se sugiere si cualquiera de sus ids ya está', () => {
+    const f = { ...cre('f', 8000), ids: ['f', 'f2'] };
+    expect(sugeridos([f, cre('g', 10)], ['f2'], al).map(p => p.id)).toEqual(['g']);
+  });
+  test('el tope por defecto es SC_SUGERIDOS', () => {
+    const cand = Array.from({ length: SC_SUGERIDOS + 5 }, (_, i) => cre(`x${i}`, 100 + i));
+    expect(sugeridos(cand, [], al)).toHaveLength(SC_SUGERIDOS);
+  });
 });

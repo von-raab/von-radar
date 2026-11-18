@@ -2,6 +2,7 @@
 // cuándo cambiaron los filtros y las filas del Excel. Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { repartir, sumarSeleccion, restarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
+  idsEnDestino, sinLosQueYaEstan, textoLote, TEXTOS_LOTE, reponerVarios,
   nombreExcel } from './lote.js';
 
 const nuevoF = () => ({ q: '', red: new Set(), tramo: new Set(), flag: new Set(), orden: 'seg',
@@ -142,5 +143,81 @@ describe('restarSeleccion (2026-11-17: Deshacer "Agregar a propuesta…")', () =
   test('uno que ya no está (otro lo sacó) no cuenta como sacado', () => {
     expect(restarSeleccion(['x'], ['z'])).toEqual({ seleccion: ['x'], sacados: [] });
     expect(restarSeleccion(null, ['z'])).toEqual({ seleccion: [], sacados: [] });
+  });
+});
+
+// S83: quiénes ya están en el destino (con los ids fundidos), sacarlos de la búsqueda y las frases de cada acción.
+describe('idsEnDestino (S83)', () => {
+  const propuestas = [{ id: 7, nombre: 'Propuesta inventada', seleccion: ['a', 'b'] }, { id: 8, seleccion: null }];
+  const filasCampana = [{ campana_id: 'c1', persona_id: 'x' }, { campana_id: 'c1', persona_id: 'y' },
+    { campana_id: 'c2', persona_id: 'z' }];
+  test('los de una propuesta salen de su selección', () => {
+    expect([...idsEnDestino({ tipo: 'propuesta', id: '7' }, { propuestas, filasCampana })].sort()).toEqual(['a', 'b']);
+    expect([...idsEnDestino({ tipo: 'propuesta', id: 8 }, { propuestas, filasCampana })]).toEqual([]);
+  });
+  test('los de una campaña salen de sus filas', () => {
+    expect([...idsEnDestino({ tipo: 'campana', id: 'c1' }, { propuestas, filasCampana })].sort()).toEqual(['x', 'y']);
+  });
+  test('un destino que no está, o ninguno, no tiene a nadie', () => {
+    expect(idsEnDestino({ tipo: 'propuesta', id: 99 }, { propuestas, filasCampana }).size).toBe(0);
+    expect(idsEnDestino(null, { propuestas, filasCampana }).size).toBe(0);
+  });
+});
+
+describe('sinLosQueYaEstan (S83)', () => {
+  test('saca a quien está por cualquiera de sus ids (una persona fundida tiene varios)', () => {
+    const personas = [{ id: 'a' }, { id: 'b', ids: ['b', 'b2'] }, { id: 'c', ids: ['c'] }];
+    expect(sinLosQueYaEstan(personas, new Set(['a', 'b2'])).map(p => p.id)).toEqual(['c']);
+  });
+  test('sin nadie en el destino, quedan todos', () => {
+    const personas = [{ id: 'a' }];
+    expect(sinLosQueYaEstan(personas, new Set())).toEqual(personas);
+  });
+});
+
+describe('textoLote (S83)', () => {
+  test('agregar dice cuántos y a dónde; los que ya estaban, si hay', () => {
+    expect(textoLote({ accion: 'agregar', n: 12, destino: 'Verano', yaEstaban: 3 })).toBe('12 agregados a «Verano»; 3 ya estaban');
+    expect(textoLote({ accion: 'agregar', n: 1, destino: 'Verano', yaEstaban: 1 })).toBe('1 agregado a «Verano»; 1 ya estaba');
+    expect(textoLote({ accion: 'agregar', n: 20, destino: 'Verano' })).toBe('20 agregados a «Verano»');
+    expect(textoLote({ accion: 'agregar', n: 0, destino: 'Verano', yaEstaban: 4 })).toBe('Ninguno nuevo: los 4 ya estaban en «Verano»');
+  });
+  test('etiquetar dice a cuántos y cuántos ya la tenían (o no la tenían)', () => {
+    expect(textoLote({ accion: 'poner-etiqueta', n: 18, destino: 'Gracioso', yaEstaban: 2 }))
+      .toBe('«Gracioso» puesta a 18; 2 ya la tenían');
+    expect(textoLote({ accion: 'quitar-etiqueta', n: 1, destino: 'Gracioso', yaEstaban: 0 })).toBe('«Gracioso» quitada a 1');
+    expect(textoLote({ accion: 'quitar-etiqueta', n: 0, destino: 'Gracioso', yaEstaban: 5 }))
+      .toBe('Ninguno tenía «Gracioso»');
+    expect(textoLote({ accion: 'poner-etiqueta', n: 0, destino: 'Gracioso', yaEstaban: 5 }))
+      .toBe('Los 5 ya tenían «Gracioso»');
+  });
+  test('quitar de una propuesta y el Excel', () => {
+    expect(textoLote({ accion: 'quitar', n: 5, destino: 'Verano' })).toBe('5 quitados de «Verano»');
+    expect(textoLote({ accion: 'quitar', n: 1, destino: 'Verano' })).toBe('1 quitado de «Verano»');
+    expect(textoLote({ accion: 'excel', n: 12 })).toBe('Excel con 12 creadores descargado');
+  });
+  test('los miles van con punto y un destino sin nombre se nombra igual', () => {
+    expect(textoLote({ accion: 'agregar', n: 1234, destino: '' })).toBe('1.234 agregados a «sin nombre»');
+  });
+  test('TEXTOS_LOTE trae los rótulos de la barra', () => {
+    expect(TEXTOS_LOTE.propuesta).toBe('Agregar a propuesta…');
+    expect(TEXTOS_LOTE.campana).toBe('Agregar a campaña…');
+    expect(TEXTOS_LOTE.etiqueta).toBe('Etiquetar…');
+    expect(TEXTOS_LOTE.excel).toBe('Exportar a Excel');
+    expect(TEXTOS_LOTE.limpiar).toBe('Quitar selección');
+  });
+});
+
+describe('reponerVarios (S83: Deshacer "Quitar de la propuesta" en lote)', () => {
+  test('vuelve a poner a cada uno donde estaba', () => {
+    expect(reponerVarios(['a', 'c', 'e'], ['a', 'b', 'c', 'd', 'e'], ['b', 'd'])).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+  test('lo que otro sumó después se queda y uno que ya volvió no se repite', () => {
+    expect(reponerVarios(['a', 'b', 'z'], ['a', 'b', 'c'], ['b', 'c'])).toEqual(['a', 'b', 'c', 'z']);
+  });
+  test('no cambia la lista que recibe', () => {
+    const l = ['a'];
+    reponerVarios(l, ['b', 'a'], ['b']);
+    expect(l).toEqual(['a']);
   });
 });

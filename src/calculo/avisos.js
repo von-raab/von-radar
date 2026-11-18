@@ -103,7 +103,11 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   'quitar-personalidad', 'archivar-campana', 'desarchivar-campana', 'quitar-de-campana',
   'poner-personalidad', 'editar-creador', 'borrar-ediciones', 'tarea-hecha', 'guardar-filtro', 'renombrar-filtro',
   'agregar-a-propuesta', 'agregar-responsable', 'quitar-responsable', 'cambiar-rol', 'registrar-piezas', 'editar-cifra',
-  'borrar-pieza', 'cerrar-campana', 'reabrir-campana']);
+  'borrar-pieza', 'cerrar-campana', 'reabrir-campana',
+  // S83: el lote de Creadores y Scouting. "Agregar a campaña…" en lote sí se deshace: quita solo las filas que acaba de
+  // crear (recién creadas no tienen estado, formulario ni piezas); etiquetar vuelve atrás solo con los que cambiaron.
+  'lote-a-propuesta', 'lote-a-campana', 'lote-poner-etiqueta', 'lote-quitar-etiqueta', 'lote-quitar-de-propuesta',
+  'lote-sumar-a-propuesta']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 

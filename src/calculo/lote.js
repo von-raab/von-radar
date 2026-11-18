@@ -111,3 +111,98 @@ export const filasExcel = (personas, nombres) => [
 
 /** @param {string} hoy fecha ISO (AAAA-MM-DD) */
 export const nombreExcel = hoy => `Creadores elegidos ${hoy}.xlsx`;
+
+/* ---------- S83: el lote en Creadores y Scouting ---------- */
+
+/**
+ * @typedef {{tipo: 'propuesta' | 'campana', id: string | number}} Destino
+ */
+
+/**
+ * Los ids (de la base: una persona fundida tiene varios) que ya están en una propuesta o una campaña. La propuesta,
+ * por su selección; la campaña, por sus filas de campana_creadores.
+ * @param {Destino | null | undefined} destino
+ * @param {{propuestas: readonly {id?: any, seleccion?: readonly string[] | null}[],
+ *   filasCampana: readonly {campana_id: any, persona_id: string}[]}} datos
+ * @returns {Set<string>}
+ */
+export const idsEnDestino = (destino, { propuestas, filasCampana }) => {
+  if (!destino) return new Set();
+  const id = String(destino.id);
+  if (destino.tipo === 'propuesta') {
+    const x = propuestas.find(y => String(y.id) === id);
+    return new Set(Array.isArray(x?.seleccion) ? x.seleccion : []);
+  }
+  return new Set(filasCampana.filter(f => String(f.campana_id) === id).map(f => f.persona_id));
+};
+
+/**
+ * "Ocultar los que ya están en «X»": las personas sin las que están en el destino por cualquiera de sus ids (como
+ * agruparPersonas: una fundida está si está cualquiera de sus plantillas).
+ * @template {{id: string, ids?: readonly string[]}} T
+ * @param {readonly T[]} personas
+ * @param {ReadonlySet<string>} idsDestino
+ * @returns {T[]}
+ */
+export const sinLosQueYaEstan = (personas, idsDestino) => !idsDestino.size ? [...personas]
+  : personas.filter(p => !(p.ids?.length ? p.ids : [p.id]).some(x => idsDestino.has(x)));
+
+const miles = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const cita = t => `«${String(t ?? '').trim() || 'sin nombre'}»`;
+
+/**
+ * La frase del resultado de una acción en lote (la barra y el aviso con "Deshacer"): cuántos y dónde.
+ * - agregar: "12 agregados a «X»; 3 ya estaban"
+ * - poner-etiqueta / quitar-etiqueta: "«Gracioso» puesta a 18; 2 ya la tenían"
+ * - quitar (de una propuesta): "5 quitados de «X»"
+ * - excel: "Excel con 12 creadores descargado"
+ * @param {{accion: 'agregar' | 'poner-etiqueta' | 'quitar-etiqueta' | 'quitar' | 'excel', n: number,
+ *   destino?: string, yaEstaban?: number}} o
+ */
+export const textoLote = ({ accion, n, destino = '', yaEstaban = 0 }) => {
+  const N = miles(n), Y = miles(yaEstaban), d = cita(destino);
+  if (accion === 'agregar') {
+    if (!n) return `Ninguno nuevo: ${yaEstaban === 1 ? 'ya estaba' : `los ${Y} ya estaban`} en ${d}`;
+    return `${N} ${n === 1 ? 'agregado' : 'agregados'} a ${d}${yaEstaban ? `; ${Y} ${yaEstaban === 1 ? 'ya estaba' : 'ya estaban'}` : ''}`;
+  }
+  if (accion === 'poner-etiqueta') {
+    if (!n) return yaEstaban === 1 ? `Ya tenía ${d}` : `Los ${Y} ya tenían ${d}`;
+    return `${d} puesta a ${N}${yaEstaban ? `; ${Y} ya la ${yaEstaban === 1 ? 'tenía' : 'tenían'}` : ''}`;
+  }
+  if (accion === 'quitar-etiqueta') {
+    if (!n) return `Ninguno tenía ${d}`;
+    return `${d} quitada a ${N}${yaEstaban ? `; ${Y} no la ${yaEstaban === 1 ? 'tenía' : 'tenían'}` : ''}`;
+  }
+  if (accion === 'quitar') return `${N} ${n === 1 ? 'quitado' : 'quitados'} de ${d}`;
+  return `Excel con ${N} ${n === 1 ? 'creador' : 'creadores'} descargado`;
+};
+
+/** Los rótulos fijos de la barra de los elegidos (S83). */
+export const TEXTOS_LOTE = {
+  propuesta: 'Agregar a propuesta…',
+  campana: 'Agregar a campaña…',
+  etiqueta: 'Etiquetar…',
+  excel: 'Exportar a Excel',
+  limpiar: 'Quitar selección',
+  mas: 'Más acciones',
+  sacar: 'Quitar de la propuesta',
+  sumar: 'Agregar a la propuesta',
+};
+
+/**
+ * Deshacer "Quitar de la propuesta" en lote: vuelve a poner a los `sacados` donde estaban en `antes`, de adelante
+ * hacia atrás (así cada posición es la de antes). Lo que otro sumó después se queda; uno que ya volvió no se repite.
+ * No cambia la lista que recibe.
+ * @param {readonly string[]} lista la de ahora
+ * @param {readonly string[]} antes la de antes de quitar
+ * @param {readonly string[]} sacados
+ * @returns {string[]}
+ */
+export const reponerVarios = (lista, antes, sacados) => {
+  let l = [...lista];
+  for (const id of [...sacados].sort((a, b) => antes.indexOf(a) - antes.indexOf(b))) {
+    if (l.includes(id)) continue;
+    l.splice(Math.min(Math.max(0, antes.indexOf(id)), l.length), 0, id);
+  }
+  return l;
+};
