@@ -123,6 +123,10 @@ comentario de sección**, nunca solo por número de línea.
   (`window.__radar.elegirDiseno = elegirDiseno`, también solo en el build de test). Cuando hay otra versión
   con el mismo nombre (por ejemplo `fitER()` con caché o `proyectar()` que lee la pantalla), la de `calculo/` se
   importa con `as` donde se use, y la que ven los E2E es la que importa o declara `main.js`.
+- **Puente chequeado (2026-11-18):** `node scripts/puente-libres.mjs` (en la CI, antes de Chromium y Supabase; en local,
+  después de `npm run build:test`) revisa que cada nombre libre de las funciones de `enRadar` en `pruebas/` esté declarado
+  con ese nombre exacto en `dist-test/assets/main-*.js`, y si no, falla con el nombre y el spec. `scripts/puente-libres.test.js`
+  exige además que la línea `void [...]` no tenga nombres que ningún E2E use.
 - Estado compartido (en `src/estado.js`, exportado con su nombre; **no** son globales de `window`): `D` (JSON crudo),
   `M = D.meta`, `B = M.bench`, `P` (personas ya fusionadas), `PID`, `CFG` (configuración del equipo), `CONF`
   (lo leído de `config_equipo`), `F` (filtros de búsqueda). Los objetos se cambian por dentro (`F.q = …`, `CFG.er_tope = …`);
