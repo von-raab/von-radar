@@ -40,6 +40,7 @@ import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
 import { planHTML, montarPlan, releerPlan, cerrarPlan } from './plan.js';
+import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -219,6 +220,8 @@ export const pintarCampana = () => {
         <span class="cod" id="cvCod">${esc(c.id)}</span>
         <button type="button" class="pbtn sec" id="cvCuentas" data-accion="cv-cuentas"${nCuentas ? '' : ' hidden'}>${cuentasTxt(nCuentas)}</button>
         <button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>
+        <button type="button" class="pbtn sec" id="cvHistIr" data-accion="cv-historial" aria-controls="cvHist">Historial<span
+          id="cvHistN">${cuentaDe('campana', c.id) ? ` (${cuentaDe('campana', c.id)})` : ''}</span></button>
         <button type="button" class="pbtn" id="cvReporte" data-accion="cv-reporte">Reporte final</button>
       </div>
     </div>
@@ -261,7 +264,11 @@ export const pintarCampana = () => {
     </section>
     <section class="cv-bloque" id="cvPlan" aria-labelledby="cvPlanTit">${planHTML()}</section>
     <section class="cv-bloque" id="cvPubs" aria-labelledby="cvPubTit">${publicacionesHTML()}</section>
-    <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>`;
+    <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>
+    <div class="cv-bloque cv-hist" id="cvHist"></div>`;
+  // S86: las notas y los cambios de la campaña, al final (vistas/historial.js); el botón de la cabecera lleva acá
+  montarHistorial($('cvHist'), { tipo: 'campana', id: c.id, titulo: true,
+    alContar: t => { const n = $('cvHistN'); if (n) n.textContent = t ? ` (${t})` : ''; } });
 };
 
 /** S47: el id de la campaña a la vista (o null). */
@@ -600,6 +607,8 @@ export const montarCampana = () => {
     'cv-reporte': () => { sfx('nav'); irA('repfinal'); },   // S57: vistas/reporte-final.js (carga aparte)
     'cv-cuentas': el => { const c = campanaActual(); if (c) copiarBtn(el, () => cuentasLefty(c).join('\n'), { ok: 'Copiadas', ms: 1700 }); },
     // S68 (U6): el brief se arma desde la campaña guardada cada vez: está también después de recargar
+    // S86: "Historial (12)" de la cabecera baja a la sección, con el foco en la nota
+    'cv-historial': () => { sfx('tick'); enfocarNota($('cvHist')); },
     'cv-brief': el => { const c = campanaActual(); if (c) copiarBtn(el, () => briefDeCampana(c), { ok: 'Brief copiado', ms: 1700 }); },
     'cv-editar': () => { const c = campanaActual(); if (c) void editarCampanaB(c); },
     'cv-agregar': () => { const c = campanaActual(); if (c) { sfx('nav'); void armarEnCampana(c.id); } },

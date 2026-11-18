@@ -62,6 +62,7 @@ vi.mock('./responsables.js', () => ({ pintarResponsables: () => {} }));
 vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
   montarSeleccion: () => ({ tiene: () => false, n: () => 0, sel: () => new Set(), todo() {}, limpiar() { h.limpiadas++; } }) }));
 vi.mock('./lote.js', () => ({ montarBarraLote: (el, o) => { h.barras[o.pre] = o; return { pintar() {} }; } }));
+vi.mock('./historial.js', () => ({ montarHistorial: () => {} }));
 
 const persona = id => ({ id, u: `ficticia_${id}`, ini: 'FI', seg: 1000, tramo: 'Nano', tier: 'bronce', redes: ['INSTA'] });
 const propuesta = (id, seleccion) => ({ id, version: 1, nombre: `Cliente ${id}`, brief: { cli: `Cliente ${id}` }, seleccion });

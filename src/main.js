@@ -52,6 +52,7 @@ import { montarMiCuenta, abrirMiCuenta } from './vistas/mi-cuenta.js';
 import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, terminarEdicion } from './vistas/campanas.js';
 import { pintarCampana, montarCampana, abrirCampanaVista } from './vistas/campana.js';
 import { montarResponsables } from './vistas/responsables.js';
+import { montarHistoriales } from './vistas/historial.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
@@ -82,6 +83,7 @@ montarAltaEditor();
 montarCampanas();
 montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
 montarResponsables(); // S81: el selector "Responsables" de la campaña y de la propuesta (solo en B)
+montarHistoriales();  // S86: los clics del Historial (notas y cambios) de cada ficha (solo en B)
 
 /* ================= HOME ================= */
 montarHome();

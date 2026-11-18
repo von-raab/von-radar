@@ -29,6 +29,7 @@ import { referenciaDe } from './referencia.js';
 import { persDe } from './alta-editor.js';
 import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
+import { montarHistorial } from './historial.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
@@ -228,6 +229,8 @@ const scPintarActual = () => {
   pintarListaCliente($('scCliente'), x);
   // S81 (B): quién está a cargo de la propuesta abierta (recién cuando ya está guardada: tiene id)
   pintarResponsables($('scResp'), x && x.id != null ? { tipo: 'propuesta', id: x.id } : null);
+  // S86 (B): las notas y los cambios de la propuesta abierta (vistas/historial.js)
+  montarHistorial($('scHist'), x && x.id != null ? { tipo: 'propuesta', id: x.id, titulo: 3 } : null);
 };
 // Carga una propuesta en la pantalla: el brief, la selección y la nota con sus propios conteos.
 export const scAbrirPropuesta = x => {

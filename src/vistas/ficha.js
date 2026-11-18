@@ -21,6 +21,7 @@ import { PID } from '../estado.js';
 import { registrar } from '../datos/actividad.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
+import { montarHistorial, soltarHistorial, enfocarNota } from './historial.js';
 import { carta, render } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
 import { persChips, persAgregar, PERS_LARGO, abrirEditor, pedirContacto, estadoContacto } from './alta-editor.js';
@@ -274,8 +275,12 @@ export const abrir = (id, { repintar = false } = {}) => {
       <details class="sec" open><summary>Contacto</summary><div class="secbody" id="fcontacto" tabindex="-1">
         ${b ? contactoBHTML(p, { estado: estadoContacto(p) }) : contactoHTML(p)}
       </div></details>
+      ${b ? `<details class="sec" open id="fhistsec"><summary>Historial</summary>
+        <div class="secbody" id="fhist"></div></details>` : ''}
     </div>
   </div>`;
+  // S86 (B): las notas del equipo y los cambios de este creador (vistas/historial.js)
+  if (b) montarHistorial(ficha.querySelector('#fhist'), { tipo: 'persona', id: p.id });
   ficha.classList.add('on'); ovl.classList.add('on');
   // 2026-11-17: en B, modal de verdad (ui/capa.js): el foco entra al nombre, Tab no sale y al cerrar vuelve a la carta
   abrirCapa(ficha, { cerrar });
@@ -313,7 +318,18 @@ const leerContactoDe = id => {
   return pedido.then(() => { if (firma() !== antes) pintarContacto(id); });
 };
 const cerrar = () => { if (ficha.classList.contains('on')) sfx('cerrar');
-  ficha.classList.remove('on'); ovl.classList.remove('on'); cerrarCapa(ficha); };
+  ficha.classList.remove('on'); ovl.classList.remove('on'); cerrarCapa(ficha); soltarHistorial(ficha.querySelector('#fhist')); };
+/**
+ * S86: abre la ficha en su Historial, con el foco en la nota ("Escribe notas en el Historial", desde el editor).
+ * @param {string} id
+ */
+export const abrirEnHistorial = id => {
+  abrir(id);
+  const sec = /** @type {HTMLDetailsElement | null} */ (ficha.querySelector('#fhistsec'));
+  if (!sec) return;
+  sec.open = true;
+  enfocarNota(ficha.querySelector('#fhist'));
+};
 /** Cierra la ficha si está abierta (S41: el buscador global la cierra antes de ir a otra vista). */
 export const cerrarFicha = () => cerrar();
 
