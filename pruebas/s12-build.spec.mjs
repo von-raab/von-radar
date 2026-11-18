@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
+import { scriptsDe, conSupabaseJs } from './grafo-build.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const leer = (...ruta) => readFileSync(path.join(RAIZ, ...ruta), 'utf8');
@@ -85,4 +86,21 @@ test('si la página pide otro dominio externo, se bloquea y queda en los errores
     fetch('https://dominio-no-previsto.example/x').then(() => true, () => false));
   expect(llego).toBe(false);
   expect(errores).toContain('petición a un dominio externo no previsto: dominio-no-previsto.example');
+});
+
+// mejoras (2026-11-18): las páginas públicas (/p/lista, /p/reporte, /p/formulario) hablan con la base por fetch
+// (datos/cliente-publico.js): supabase-js pesaba 155 KB en gzip, el 88 % del JS de /p/lista. Solo crear-clave.html,
+// que usa Auth, lo trae (datos/cliente-auth-publico.js). La CI arma dist/ con VITE_SUPABASE_URL y la clave: sin
+// ellas el chunk de supabase-js no existe y este chequeo no estaría mirando nada (por eso el de crear-clave).
+test('publico.html y sus páginas no bajan supabase-js; crear-clave.html sí', () => {
+  for (const dir of ['dist', 'dist-test']) {
+    const publico = scriptsDe(dir, 'publico.html');
+    // el recorrido llega a las tres páginas (import() desde publico/main.js)
+    for (const p of ['lista', 'reporte', 'formulario']) expect(publico.some(f => f.startsWith(`${p}-`)), `${dir} ${p}`).toBe(true);
+    expect(conSupabaseJs(dir, 'publico.html'), dir).toEqual([]);
+    expect(conSupabaseJs(dir, 'crear-clave.html').length, dir).toBe(1);
+  }
+  // en producción, además, ningún supabase-*.js en el HTML (modulepreload)
+  expect(leer('dist', 'publico.html')).not.toMatch(/supabase-[^"]*\.js/);
+  expect(leer('dist', 'crear-clave.html')).toMatch(/supabase-[^"]*\.js/);
 });
