@@ -183,8 +183,12 @@ const celdaCifra = (pz, campo, quien) => `<td class="r"><input class="cv-pz-in" 
   data-pz-id="${pz.id}" data-campo="${campo}" value="${pz[campo] != null ? esc(nf(pz[campo])) : ''}" placeholder="—"
   aria-label="${CAMPO_LBL[campo]} de la publicación de ${esc(quien)}"></td>`;
 
-/** S99: de dónde y de cuándo es la cifra ("Apify, hoy", "a mano, 3 nov", "export, 12 nov"). */
+/**
+ * S99: de dónde y de cuándo es la cifra ("Apify, hoy", "a mano, 3 nov", "export, 12 nov"). Solo con la captura
+ * configurada (aunque esté apagada: puede haber cifras de Apify de antes); sin APIFY_TOKEN la tabla queda como antes.
+ */
 const origenHTML = pz => {
+  if (!estadoCapturaGuardado()?.configurado) return '';
   const o = origenCifra(pz, hoyISO());
   return `<span class="cv-pz-origen">${o ? ` · ${esc(o)}` : ''}</span>`;
 };
@@ -243,8 +247,14 @@ export const publicacionesHTML = () => {
   const c = CTX.campana(); if (!c) return '';
   if (!PZ.has(c.id)) leer(c.id);
   const n = piezasDeCampana(c.id).length;
-  // S99: el estado de la captura se pregunta una vez (queda 10 min); cuando llega, se pinta el botón si corresponde
-  estadoCaptura().then(() => { if (CTX.campana()?.id === c.id) repintarCaptura(); }, () => {});
+  // S99: el estado de la captura se pregunta una vez (queda 10 min); cuando llega, se pinta el botón si corresponde y,
+  // si cambió (de no configurada a configurada), la tabla con el origen de cada cifra
+  const antes = !!estadoCapturaGuardado()?.configurado;
+  estadoCaptura().then(e => {
+    if (CTX.campana()?.id !== c.id) return;
+    repintarCaptura();
+    if (!!e?.configurado !== antes) repintarTablaSiNoSeEdita();
+  }, () => {});
   return `<div class="cv-bcab"><h2 id="cvPubTit">Publicaciones</h2><span id="cvPubN">${n} ${n === 1 ? 'registrada' : 'registradas'}</span></div>
     <div class="cv-pz-pegar">
       <label for="cvLinks">Pega uno o varios links de lo que publicaron (Instagram, TikTok, YouTube u otros)</label>
@@ -269,9 +279,15 @@ const notaCsv = () => `Columnas: link, impresiones, alcance, likes, comentarios,
 const capturaHTML = c => {
   if (!capturaVisible(estadoCapturaGuardado()) || !esB()) return '';
   const p = PIDE.get(c.id);
-  return `<button type="button" class="pbtn sec" id="cvPzActualizar" data-accion="cv-pz-actualizar"${p?.pidiendo ? ' disabled' : ''}>${
-    p?.pidiendo ? 'Pidiendo cifras…' : 'Actualizar cifras'}</button>
+  return `<button type="button" class="pbtn sec" id="cvPzActualizar" data-accion="cv-pz-actualizar"${
+    p?.pidiendo ? ' disabled aria-busy="true"' : ''}>Actualizar cifras</button>
     <span class="cv-pz-captura" id="cvPzCapturaTxt" role="status">${esc(p?.texto || '')}</span>`;
+};
+/** Repinta la tabla, salvo que alguien esté escribiendo una cifra en ella (no le quita el foco). */
+const repintarTablaSiNoSeEdita = () => {
+  const el = $('cvPzTabla');
+  const foco = typeof document !== 'undefined' ? document.activeElement : null;
+  if (el && !(foco && typeof el.contains === 'function' && el.contains(foco))) repintarTabla();
 };
 const repintarCaptura = () => {
   const c = CTX.campana(); if (!c) return;

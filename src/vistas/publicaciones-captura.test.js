@@ -107,6 +107,7 @@ describe('configurada y encendida', () => {
     expect(h.pedidos).toEqual([h.campana.id]);
     expect(html()).toContain('Pidiendo cifras… (tarda unos minutos)');
     expect(html()).toContain('disabled');
+    expect(html()).toContain('>Actualizar cifras<');   // el botón no repite el texto: solo se apaga
     // llega la primera corrida: todavía falta la otra
     h.oyenteCapturas({ id: 41, estado: 'terminada', costo_usd: 0.03 });
     await espera(5);
@@ -183,8 +184,14 @@ describe('configurada y encendida', () => {
 });
 
 describe('de dónde es cada cifra', () => {
-  it('cada pieza con cifras dice su origen y su fecha', async () => {
+  it('con la captura configurada, cada pieza con cifras dice su origen y su fecha', async () => {
+    h.estado = { ...ENCENDIDA, encendida: false };   // apagada: igual puede tener cifras de Apify de antes
     await pintar();
     expect(h.dom.get('cvPzTabla').innerHTML).toContain('a mano, 3 nov');
+  });
+  it('sin APIFY_TOKEN, la tabla queda como antes (sin el origen)', async () => {
+    await pintar();
+    expect(h.dom.get('cvPzTabla').innerHTML).not.toContain('a mano');
+    expect(h.dom.get('cvPzTabla').innerHTML).not.toContain('cv-pz-origen');
   });
 });
