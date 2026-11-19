@@ -180,6 +180,9 @@
     <button type="button" data-ir-b="equipo" data-solo-admin>Equipo</button>
     <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
   </div>
+  <!-- Solo en B (S91): los favoritos de quien entró, bajo la navegación (vistas/favoritos.js). Sin favoritos no se ve;
+       bajo 1100 px van dentro del menú (#mFavs). En A no existe. -->
+  <div class="bfavs" id="bFavs" role="navigation" aria-label="Favoritos" hidden></div>
   <div class="hcta">
     <button class="guardado" id="guardado" role="status" aria-live="polite" data-estado=""
       title="Estado del guardado en la base del equipo"></button>
@@ -207,6 +210,8 @@
     <button class="mit" data-ir="equipo" data-solo-admin hidden><b>Equipo</b><span>Qué tiene a cargo cada persona</span></button>
     <button class="mit" data-ir="cfg"><b>Ajustes y fórmulas</b><span>Las constantes con las que se calcula todo</span></button>
   </div>
+  <!-- Solo en B (S91), bajo 1100 px: los favoritos dentro del menú (en el computador están en la barra, #bFavs) -->
+  <div class="mgrupo mfavs" id="mFavs" hidden></div>
   <div class="mgrupo">
     <span class="eyebrow">Preferencias</span>
     <button class="mit fila" id="bTema"><b>Tema</b><span class="val" id="temaVal">Automático</span></button>

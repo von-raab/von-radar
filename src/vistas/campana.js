@@ -44,6 +44,7 @@ import { responsablesHTML } from './responsables.js';
 import { planHTML, montarPlan, releerPlan, cerrarPlan } from './plan.js';
 import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
+import { botonFavorito, anotarReciente } from './favoritos.js';
 import { montarLoteCampana, filasVisibles, soloMiosOn, celdaSel, celdaResp, herramientasHTML, sinMiosHTML, pintarLote,
   limpiarLote } from './campana-lote.js';
 
@@ -230,6 +231,7 @@ export const pintarCampana = () => {
         <button type="button" class="pbtn sec" id="cvBrief" data-accion="cv-brief">Copiar el brief</button>
         <button type="button" class="pbtn sec" id="cvHistIr" data-accion="cv-historial" aria-controls="cvHist">Historial<span
           id="cvHistN">${cuentaDe('campana', c.id) ? ` (${cuentaDe('campana', c.id)})` : ''}</span></button>
+        ${botonFavorito({ tipo: 'campana', id: c.id })}
         ${botonRecordar({ tipo: 'campana', id: c.id })}
         <button type="button" class="pbtn" id="cvReporte" data-accion="cv-reporte">Reporte final</button>
       </div>
@@ -293,6 +295,7 @@ export const abrirCampanaVista = async (id, aviso = '') => {
   CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
   await irA('campana');
+  anotarReciente({ tipo: 'campana', id });   // S91: para ⌘K (Recientes)
   $('cvTit')?.focus({ preventScroll: true });
 };
 

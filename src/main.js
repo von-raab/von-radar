@@ -35,7 +35,7 @@ import { Phi, mediana, logStats } from './calculo/estadistica.js';
 import { SC_TOPE_CANJE } from './calculo/scouting.js';
 import { vistaAfectada } from './calculo/vivo.js';
 import { D, M, B, P, PID, CFG, F, recalcER, fitER, alcEsp, prepararPersona, agregarPersona,
-  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO } from './estado.js';
+  cpsLeer, todasCampanas, esAdmin, reemplazarDatos, actualizarVivo, invalidarFitER, YO, T } from './estado.js';
 import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, actividadTiempo } from './datos/actividad.js';
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos, antesDeSalir } from './datos/memoria.js';
@@ -56,6 +56,7 @@ import { pintarCampana, montarCampana, abrirCampanaVista, campanaVista } from '.
 import { montarRecordatorios, abrirRecordar, fichaParaRecordar, nombreFicha } from './vistas/recordatorios.js';
 import { montarResponsables } from './vistas/responsables.js';
 import { montarHistoriales, enfocarNota } from './vistas/historial.js';
+import { montarFavoritos, recientes } from './vistas/favoritos.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
 import { montarResumenMiDia } from './vistas/midia-resumen.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
@@ -99,6 +100,23 @@ montarRecordatorios({ fichaActual: () => {
   const x = vistaActual === 'scout' ? scActual() : null;
   return x && x.id != null ? { tipo: 'propuesta', id: x.id } : null;
 } });
+
+/* ================= FAVORITOS (S91, solo en B) =================
+   La misma ficha abierta que usa H (fichaParaRecordar) para la tecla S; abrir uno de la barra o del menú; "Ver todos"
+   abre ⌘K, donde van primero. abrirPaleta se declara más abajo (con ⌘K): se usa recién al apretar. */
+montarFavoritos({
+  fichaActual: () => fichaParaRecordar(),
+  ir: async ({ tipo, id }) => {
+    cerrarMas();
+    if (tipo === 'persona') { abrir(id); return; }
+    cerrarFicha();
+    if (tipo === 'campana') { await abrirCampanaVista(id); return; }
+    const x = scPropuestas().find(y => String(y.id) === String(id));
+    await irA('scout');
+    if (x) scAbrirPropuesta(x);
+  },
+  verTodos: () => { cerrarMas(); abrirPaleta(); },
+});
 
 /* ================= HOME ================= */
 montarHome();
@@ -388,8 +406,10 @@ const vistasPaleta = () => vistasQueVe([
     claves: 'teclado teclas atajos ayuda shortcuts', atajo: 'ayuda' }] : []),
   ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : []),
 ]);
-montarPaleta({
-  fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),
+const abrirPaleta = montarPaleta({
+  // S91: con los favoritos (T.favoritos) y los recientes de este aparato, que van primero con la consulta vacía
+  fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta(),
+    favoritos: esB() ? T.favoritos : [], recientes: esB() ? recientes() : [] }),
   alElegir: async e => {
     if (e.id === 'recordar') { const f = fichaParaRecordar(); if (f) abrirRecordar(f); return; }
     if (e.id === 'atajos') { abrirAyuda(); return; }

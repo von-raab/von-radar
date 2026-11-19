@@ -13,13 +13,14 @@
 import { esc, sinAc, kf } from './formato.js';
 import { esB } from './version.js';
 import { moverActivo } from './combobox.js';
-import { indicePaleta, buscarPaleta, palabrasDe, resaltar } from '../calculo/paleta.js';
+import { indicePaleta, buscarPaleta, palabrasDe, resaltar, marcarFichas } from '../calculo/paleta.js';
 import { conAtajo, kbdAtajo, registrarAtajos } from './atajos.js';
 
 /** @typedef {import('../calculo/paleta.js').EntradaPaleta} EntradaPaleta */
 /**
  * @typedef {object} OpcionesPaleta
- * @property {() => Parameters<typeof indicePaleta>[0]} fuentes lo que se busca, leído al abrir
+ * @property {() => Parameters<typeof indicePaleta>[0] & {favoritos?: {tipo: string, ref: string, orden?: number}[],
+ *   recientes?: {tipo: string, ref: string}[]}} fuentes lo que se busca, leído al abrir (S91: con los favoritos y los recientes)
  * @property {(e: EntradaPaleta) => unknown} alElegir qué hacer con el resultado elegido
  */
 
@@ -27,7 +28,10 @@ const QUE_HACE = { creador: 'Abrir ficha', campana: 'Abrir campaña', propuesta:
 const CACHE = new WeakMap();   // persona -> {raw, e}: su entrada del índice ya normalizada
 
 /** El índice con los creadores reusados de la vez anterior: normalizar 6.500 en cada apertura no hace falta. */
-const armarIndice = ({ creadores = [], ...resto }) => {
+const armarIndice = ({ creadores = [], favoritos = [], recientes = [], ...resto }) => marcarFichas(armarSinMarcas({ creadores, ...resto }),
+  { favoritos, recientes });   // S91: los favoritos y los recientes, marcados en copias (la caché queda igual)
+/** @param {Parameters<typeof indicePaleta>[0]} f */
+const armarSinMarcas = ({ creadores = [], ...resto }) => {
   const cre = creadores.map(p => {
     const raw = [p.u, p.nom, p.seg, ...(p.cuentas || []).map(c => c.u)].join('\u0001');
     const c = CACHE.get(p);
@@ -39,14 +43,17 @@ const armarIndice = ({ creadores = [], ...resto }) => {
   return [...cre, ...indicePaleta(resto, sinAc)];
 };
 
-/** @param {OpcionesPaleta} o */
+/**
+ * @param {OpcionesPaleta} o
+ * @returns {() => void} abre la paleta (S91: "Ver todos" de los favoritos de la barra)
+ */
 export const montarPaleta = o => {
   const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('paleta'));
   const input = /** @type {HTMLInputElement | null} */ (document.getElementById('palQ'));
   const lista = document.getElementById('palLista');
   const estado = document.getElementById('palEstado');
   const boton = document.getElementById('bPaleta');
-  if (!dlg || !input || !lista || !estado) return;
+  if (!dlg || !input || !lista || !estado) return () => {};
   // S90: el atajo sale del registro (calculo/atajos.js): "⌘ K" en un Mac, "Ctrl K" en lo demás
   const atajo = kbdAtajo('buscar');
   document.querySelectorAll('[data-atajo-paleta]').forEach(k => { k.textContent = atajo; });
@@ -150,4 +157,5 @@ export const montarPaleta = o => {
   registrarAtajos({ buscar: () => { if (abierta()) cerrar(); else abrir(); } });
   // al pasar a A con la paleta abierta, se cierra
   document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
+  return abrir;
 };

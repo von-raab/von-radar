@@ -24,7 +24,7 @@ export const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigato
  * Uno de una sola tecla con el interruptor apagado no se nombra.
  * @param {string} id @param {string} [nombre]
  */
-const rotulo = (id, nombre) => {
+export const rotuloAtajo = (id, nombre) => {
   const a = atajo(id);
   const n = nombre ?? a?.corto ?? '';
   if (!a || (a.unaTecla && !unaTeclaActiva())) return { title: n, aria: '' };
@@ -43,7 +43,7 @@ const MARCADOS = new Map();
 export const conAtajo = (boton, id, nombre) => {
   if (!boton) return;
   MARCADOS.set(boton, { id, nombre });
-  const r = rotulo(id, nombre);
+  const r = rotuloAtajo(id, nombre);
   boton.title = r.title;
   if (r.aria) boton.setAttribute('aria-keyshortcuts', r.aria); else boton.removeAttribute('aria-keyshortcuts');
 };
@@ -53,7 +53,7 @@ export const conAtajo = (boton, id, nombre) => {
  * @param {string} id @param {string} [nombre]
  */
 export const attrsAtajo = (id, nombre) => {
-  const r = rotulo(id, nombre);
+  const r = rotuloAtajo(id, nombre);
   return ` title="${esc(r.title)}"${r.aria ? ` aria-keyshortcuts="${esc(r.aria)}"` : ''}`;
 };
 

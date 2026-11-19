@@ -23,6 +23,7 @@ import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
 import { montarHistorial, soltarHistorial, enfocarNota } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
+import { botonFavorito, anotarReciente } from './favoritos.js';
 import { carta, render } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
 import { persChips, persAgregar, PERS_LARGO, abrirEditor, pedirContacto, estadoContacto } from './alta-editor.js';
@@ -147,6 +148,7 @@ export const abrir = (id, { repintar = false } = {}) => {
   const p = PID.get(id); if (!p) return;
   ABIERTA = p.id;
   const b = esB();
+  if (!repintar) anotarReciente({ tipo: 'persona', id: p.id });   // S91: para ⌘K (Recientes)
   // En B la carga no trae los datos de contacto: se pide la fila de esta persona al abrir (y se vuelve a leer cada vez
   // que se abre, por si cambió); al repintar, solo si todavía no llegó. Antes de pintar: si falta, dice "Cargando…".
   if (b && (!repintar || estadoContacto(p) === 'cargando')) leerContactoDe(p.id);
@@ -169,7 +171,7 @@ export const abrir = (id, { repintar = false } = {}) => {
         <button class="pbtn sec" id="fcmp" data-id="${esc(p.id)}"><span class="gl">⇄</span> Comparar con otro</button>
         <button class="pbtn sec" id="fanal"${ve('aud') ? '' : ' hidden'}>Analizar audiencia</button>
         <button class="pbtn sec" id="fcopy">Copiar ficha</button>
-        ${b ? botonRecordar({ tipo: 'persona', id: p.id }) : ''}
+        ${b ? botonFavorito({ tipo: 'persona', id: p.id }) + botonRecordar({ tipo: 'persona', id: p.id }) : ''}
       </div>
       ${b ? lineasRecordatorios({ tipo: 'persona', id: p.id }) : ''}
       ${p.sc ? `<p class="aviso" style="margin:0 0 14px">

@@ -31,6 +31,7 @@ import { pintarListaCliente } from './lista-cliente.js';
 import { pintarResponsables } from './responsables.js';
 import { montarHistorial } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
+import { botonFavorito, anotarReciente } from './favoritos.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
@@ -235,7 +236,8 @@ const scPintarActual = () => {
   if (rec) {
     const f = esB() && x && x.id != null ? { tipo: /** @type {const} */ ('propuesta'), id: x.id } : null;
     rec.classList.toggle('oculto', !f);
-    rec.innerHTML = f ? `${botonRecordar(f, 'pbtn sec chico')}${lineasRecordatorios(f)}` : '';
+    // S91: y la estrella de favoritos, junto a "Recordarme"
+    rec.innerHTML = f ? `${botonFavorito(f, 'pbtn sec chico')}${botonRecordar(f, 'pbtn sec chico')}${lineasRecordatorios(f)}` : '';
   }
   // S86 (B): las notas y los cambios de la propuesta abierta (vistas/historial.js)
   montarHistorial($('scHist'), x && x.id != null ? { tipo: 'propuesta', id: x.id, titulo: 3 } : null);
@@ -254,6 +256,7 @@ export const scAbrirPropuesta = x => {
     t.setAttribute('aria-pressed', String(SC_TRAMOS.has(t.dataset.sctramo))));
   SC_SEL = [...(x.seleccion || [])];
   SC_ACTUAL = x; SC_PORQUE = {};
+  if (x.id != null) anotarReciente({ tipo: 'propuesta', id: x.id });   // S91: para ⌘K (Recientes)
   SC_SELC?.limpiar(); SC_SUGC?.limpiar();   // S83: lo elegido era de la otra propuesta
   if (!x._conflicto) { $('scConflicto').classList.add('oculto'); $('scConflicto').innerHTML = ''; }
   // la nota se vuelve a armar con el brief de esta propuesta: la de la anterior no aplica
