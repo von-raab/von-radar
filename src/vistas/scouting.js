@@ -137,37 +137,10 @@ const scGuardarAbierta = async x => {
   }
   return r;
 };
-// "Deshacer" de sacar a alguien de una propuesta que ya no está abierta: se guarda directo en esa (en la fila de
-// guardados, con la versión que dejó el anterior), sin tocar la pantalla. Sin id o si la base no lo acepta, no se
-// deshace (devuelve false y el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
-const scDevolverA = (x, id, pos) => {
-  if (!x) return Promise.resolve(false);
-  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
-    if (x._creando) await x._creando;
-    if (!x.id || x._conflicto) return { ok: false };
-    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: reinsertar(x.seleccion || [], id, pos) }),
-      'la propuesta', { id: x.id });
-    if (r.ok) Object.assign(x, r.valor);
-    return r;
-  });
-  return scEnCurso.then(r => !!r?.ok);
-};
-// 2026-11-17: lo mismo para "Deshacer" de agregar a alguien: lo saca directo de la propuesta de origen si ya no está
-// abierta, con la versión que dejó el guardado anterior.
-const scSacarDe = (x, id) => {
-  if (!x) return Promise.resolve(false);
-  scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
-    if (x._creando) await x._creando;
-    if (!x.id || x._conflicto) return { ok: false };
-    const r = await guardando(guardarPropuesta(x.id, x.version, { seleccion: (x.seleccion || []).filter(y => y !== id) }),
-      'la propuesta', { id: x.id });
-    if (r.ok) Object.assign(x, r.valor);
-    return r;
-  });
-  return scEnCurso.then(r => !!r?.ok);
-};
-// S83: lo mismo para el lote, directo en la propuesta de origen si ya no está abierta (en la fila de guardados, con la
-// versión que dejó el anterior): sacar a los que se agregaron, o volver a poner a los que se quitaron donde estaban.
+// "Deshacer" en una propuesta que ya no está abierta (sacar o agregar a alguien, S44 y 2026-11-17; un lote, S83): se
+// guarda directo en la de origen (en la fila de guardados, con la versión que dejó el anterior), sin tocar la
+// pantalla; `cambiar` dice cómo queda su selección. Sin id o si la base no lo acepta, no se deshace (devuelve false y
+// el aviso no dice "Deshecho"); un conflicto se ve al volver a abrirla y editarla.
 const scCambiarEn = (x, cambiar) => {
   if (!x) return Promise.resolve(false);
   scEnCurso = (scEnCurso || Promise.resolve()).then(async () => {
@@ -471,7 +444,7 @@ export const scPintar = () => {
     SC_SEL.push(p.id); sfx('mas'); scPintar();
     // 2026-11-17 (B): con "Deshacer", que lo saca de la propuesta donde se agregó (aunque ya se haya abierto otra)
     avisar(textoAviso('agregar-a-propuesta', p.u), { que: `@${p.u} agregado a la propuesta`, deshacer: () => {
-      if (SC_ACTUAL !== x) return scSacarDe(x, p.id);
+      if (SC_ACTUAL !== x) return scCambiarEn(x, sel => sel.filter(y => y !== p.id));
       if (!SC_SEL.includes(p.id)) return { ok: false, motivo: 'Ya no estaba en la lista.' };
       SC_SEL = SC_SEL.filter(y => y !== p.id); sfx('menos'); scPintar(); return true; } });
   };
@@ -779,7 +752,7 @@ export const montarScouting = () => {
       // S44 (B): "Deshacer" lo vuelve a poner en su lugar; el guardado automático guarda la propuesta igual que al sacarlo.
       // Si mientras tanto se abrió otra propuesta, vuelve a la de origen (x), no a la que está a la vista.
       avisar(textoAviso('sacar-de-propuesta', PID.get(id)?.u || ''), { deshacer: () => {
-        if (SC_ACTUAL !== x) return scDevolverA(x, id, pos);
+        if (SC_ACTUAL !== x) return scCambiarEn(x, sel => reinsertar(sel, id, pos));
         SC_SEL = reinsertar(SC_SEL, id, pos); sfx('mas'); scPintar(); return true; } });
       return; }
     const a = e.target.closest('[data-scabrir]');

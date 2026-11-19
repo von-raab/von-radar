@@ -15,7 +15,7 @@
 import { esc } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
-import { attrsAtajo } from '../ui/atajos.js';
+import { attrsAtajo, esMac } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
@@ -38,7 +38,6 @@ import {
 const PREF_SISTEMA = 'radar_historial_sistema';
 const VER = /** @type {const} */ ([['todo', 'Todo'], ['notas', 'Notas'], ['cambios', 'Cambios']]);
 const REFRESCO_MS = 30000;
-const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
 /**
  * @typedef {{tipo: TipoFicha, id: string, clave: string, n: number, eventos: Evento[], estado: 'nada' | 'cargando' | 'listo' | 'error',

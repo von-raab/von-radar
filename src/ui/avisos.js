@@ -18,6 +18,7 @@ import { esB } from './version.js';
 import { fallasDeGuardado } from './guardado.js';
 import { crearColaAvisos, DURACION_AVISO, selectorDeHuella } from '../calculo/avisos.js';
 import { crearDeshacedor, queDeAviso, esAtajoDeshacer } from '../calculo/deshacer.js';
+import { esMac } from './atajos.js';
 
 let DUR = DURACION_AVISO;
 let cola = crearColaAvisos();
@@ -201,7 +202,7 @@ export const avisar = (texto, { deshacer = null, que = null, accion = null, clav
   c.insertAdjacentHTML('beforeend', `<div class="aviso-b" data-aviso="${a.id}"${clave ? ` data-aviso-clave="${esc(clave)}"` : ''}>
     <span class="aviso-txt">${esc(texto)}</span>
     ${deshacer ? `<button type="button" class="aviso-deshacer" data-aviso-btn="deshacer" aria-keyshortcuts="Control+Z Meta+Z"
-      title="También con ${esMacAvisos() ? '⌘' : 'Ctrl'} Z">Deshacer</button>` : ''}
+      title="También con ${esMac() ? '⌘' : 'Ctrl'} Z">Deshacer</button>` : ''}
     ${accion ? `<button type="button" class="aviso-accion" data-aviso-btn="accion">${esc(accion.texto)}</button>` : ''}
     <button type="button" class="aviso-x" data-aviso-btn="cerrar" aria-label="Cerrar aviso">×</button></div>`);
   programar();
@@ -229,7 +230,6 @@ export const vaciarAvisos = () => {
 /** Cambia lo que dura cada aviso (solo los E2E, por el puente). @param {number} ms */
 export const duracionAvisos = ms => { DUR = ms; vaciarAvisos(); };
 
-const esMacAvisos = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 // S83: una casilla o un botón no son campos de texto (no tienen deshacer propio): con el foco en la casilla de un
 // elegido, Ctrl/⌘ Z deshace lo último del Radar
 const enCampoDeTexto = t => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]')

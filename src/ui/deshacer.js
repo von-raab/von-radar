@@ -6,8 +6,7 @@
 // "Deshecho: …" o "No se pudo deshacer: …", que el lector de pantalla lee (role="status").
 import { alCambiarDeshacer, deshacerUltimo } from './avisos.js';
 import { estadoBotonDeshacer } from '../calculo/deshacer.js';
-
-const esMacDeshacer = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+import { esMac } from './atajos.js';
 
 /**
  * Deja el botón como dice el historial.
@@ -29,7 +28,7 @@ export const pintarBotonDeshacer = (boton, estado, mac) => {
 export const montarBotonDeshacer = () => {
   const boton = document.getElementById('bDeshacer');
   if (!boton) return;
-  const mac = esMacDeshacer();
+  const mac = esMac();
   alCambiarDeshacer(e => pintarBotonDeshacer(boton, e, mac));
   boton.addEventListener('click', async () => {
     if (boton.getAttribute('aria-disabled') === 'true') return;
