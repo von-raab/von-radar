@@ -796,7 +796,8 @@
 :root[data-diseno="b"] #cfgCaptura .cap-costo{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--b-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-nota{font-size:12.5px}
 :root[data-diseno="b"] #cfgCaptura .cap-historias{display:grid;gap:12px;margin-top:22px}
-:root[data-diseno="b"] #cfgCaptura .cap-historias .de{margin-top:-6px}
+:root[data-diseno="b"] #cfgCaptura .cap-historias > .de{margin-top:-6px}
+:root[data-diseno="b"] #cfgCaptura .cap-historias .seg-fila{margin-top:6px}
 :root[data-diseno="b"] #cfgCaptura .usr-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #cfgCaptura select{width:min(100%,16rem);font-size:14px;color:var(--b-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-topes{margin-top:24px}
@@ -833,12 +834,13 @@
   :root[data-diseno="b"] #cfgCaptura .cap-tabla td{display:contents;border:0}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla td::before{content:attr(data-col);color:var(--b-muted);font-size:12.5px}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla .num{text-align:left}
+  :root[data-diseno="b"] #cfgCaptura .cap-est{justify-self:start}
   :root[data-diseno="b"] #cfgCaptura .cap-campos label{flex:1 1 9rem}
 }
 
 /* S102 · En la vista de una campaña (solo admin): "Captura: US$1,20 de US$6 este mes" y su tope propio */
 :root[data-diseno="b"] #cvCapCampana:empty{display:none}
-:root[data-diseno="b"] #cvCapCampana{margin:10px 0 0;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cvCapCampana{margin:10px 0 12px;font-size:13.5px;color:var(--b-muted)}
 :root[data-diseno="b"] #cvCapCampana .cvcap-linea{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0}
 :root[data-diseno="b"] #cvCapCampana .cvcap-linea b{font-weight:500;color:var(--b-text);font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #cvCapCampana form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 10px;margin-top:10px}

@@ -138,5 +138,8 @@ export const montarCapturaCampana = ctx => {
   document.addEventListener('submit', e => { if (/** @type {HTMLElement} */ (e.target).id === 'cvCapTopeForm') guardar(e); });
 };
 
+/** El tope general cambió en Ajustes: se vuelve a leer la próxima vez. */
+export const olvidarTopeGeneral = () => { general = null; };
+
 /** Al volver a abrir una campaña, el gasto se lee de nuevo. @param {string} cid */
 export const releerGastoCampana = cid => { GASTO.delete(cid); };

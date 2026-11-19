@@ -24,6 +24,7 @@ import { estadoTexto, resumenGasto, barraGasto, filaCorrida, textoProbar, textoL
   volumenCaptura, validarTopes, cambiosDeConfig, configPlana, textoMonto } from '../calculo/captura.js';
 import { creadoresDeCampana, estadoDe } from '../calculo/seguimiento.js';
 import { textoAviso } from '../calculo/avisos.js';
+import { olvidarTopeGeneral } from './captura-campana.js';
 
 /** Dónde se explica cómo activarla (el manual, capítulo 12). */
 const MANUAL = '/manual.html#captura-automatica';
@@ -187,7 +188,11 @@ const contenido = () => {
 const repintar = () => {
   const el = caja(); if (!el || el.hidden) return;
   const foco = document.activeElement?.id || '';
+  // lo que alguien está escribiendo en los topes no se pierde si otro guardado (un interruptor) repinta mientras tanto
+  const escrito = new Map(TOPES.map(t => [t.id, /** @type {HTMLInputElement | null} */ ($(t.id))?.value])
+    .filter(([id, v]) => v != null && /** @type {HTMLInputElement} */ ($(id)).defaultValue !== v));
   el.innerHTML = contenido();
+  for (const [id, v] of escrito) { const i = /** @type {HTMLInputElement | null} */ ($(id)); if (i && !i.disabled) i.value = /** @type {string} */ (v); }
   prepararCamposNum(el);
   if (foco) /** @type {HTMLElement | null} */ (document.getElementById(foco))?.focus({ preventScroll: true });
 };
@@ -224,6 +229,7 @@ const aplicar = async cambios => {
     return false;
   }
   S.c = /** @type {any} */ ({ ...S.c, ...cambios, version: r.valor.version });
+  if ('tope_campana_usd' in cambios) olvidarTopeGeneral();   // la línea de cada campaña lo vuelve a leer
   repintar();
   // lo demás del Radar (Actualizar cifras, Historias capturadas) pregunta de nuevo
   estadoCaptura({ forzar: true }).then(e => { S.estado = e; }, () => {});
@@ -239,7 +245,7 @@ const cambiarConAviso = async (despues, detalle) => {
   const { cambios, antes } = cambiosDeConfig(/** @type {any} */ (S.c), despues);
   if (!Object.keys(cambios).length) return;
   S.guardando = true;
-  const ok = await aplicar(cambios).finally(() => { S.guardando = false; });
+  const ok = await aplicar(cambios).finally(() => { S.guardando = false; repintar(); });
   if (!ok) return;
   avisar(textoAviso('ajustes-captura', detalle), { que: `captura automática (${detalle})`, deshacer: () => aplicar(antes) });
 };
