@@ -3,28 +3,69 @@
 //
 // El creador lo abre en el celular. Ve lo justo de la campaña (marca, nombre, fechas, plataformas, formatos,
 // keywords y los do/don'ts: public.formulario_publico) y responde ¿aceptas? Sí / No. Si acepta, deja sus datos de
-// envío —etiquetas siempre visibles, el teclado que corresponde y autocompletar del teléfono— con validación al
-// salir de cada campo (y en vivo una vez que hubo un error), una casilla de consentimiento con para qué se usan los
-// datos y un solo botón. Al enviar (public.enviar_formulario) queda "Recibido", que NO muestra lo enviado. Si algo
-// falla, lo escrito se conserva. Los límites son los de calculo/formulario.js, que la base vuelve a revisar.
+// envío —etiquetas siempre visibles, el teclado que corresponde y autocompletar— con validación al salir de cada
+// campo (y en vivo una vez que hubo un error), una casilla de consentimiento con para qué se usan los datos y un solo
+// botón. Al enviar (public.enviar_formulario) queda "Recibido", que NO muestra lo enviado. Si algo falla, lo escrito
+// se conserva. Los límites son los de calculo/formulario.js, que la base vuelve a revisar.
+//
+// S95: la dirección va por partes y validada: Región (select) → Comuna (combobox de ui/combobox.js con las comunas
+// de esa región; "provi" encuentra Providencia, sin tildes) → Calle, Número, Depto / casa y Referencia para el
+// courier (estas dos, opcionales) y un celular chileno. Si la campaña lo pide (formulario_publico: `variantes` y
+// `aprobacion`), una pregunta por variante (Talla, Color…) y la casilla "Entiendo que no publico nada sin la
+// aprobación de la marca". Cada error va junto a su campo (aria-describedby) y, si el envío no pasa, un resumen
+// arriba dice cuántos datos revisar y cuáles.
 import { rpcPublica } from '../datos/cliente-publico.js';
-import { CAMPOS_ENVIO, LIMITES, validarCampo, validarEnvio, motivoEnvio, periodoTexto } from '../calculo/formulario.js';
+import { CAMPOS_ENVIO, LIMITES, validarCampo, validarEnvio, motivoEnvio, periodoTexto, resumenErrores,
+  separarNumero } from '../calculo/formulario.js';
+import { REGIONES_CL, comunasDeRegion } from '../calculo/comunas-cl.js';
+import { combobox } from '../ui/combobox.js';
 import '../estilos/formulario-publico.css';
 import { esc } from '../ui/escape.js';
 
 const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' };
 
-/** Cómo se pide cada campo. */
+/** Cómo se pide cada campo de texto (la región y la comuna se arman aparte). */
 const CAMPO = {
-  nombre: { lbl: 'Nombre y apellido', auto: 'name', tipo: 'text', ayuda: 'Quien recibe el producto.' },
-  direccion: { lbl: 'Dirección', auto: 'street-address', tipo: 'text', ayuda: 'Calle, número y depto o casa.' },
-  comuna: { lbl: 'Comuna', auto: 'address-level2', tipo: 'text', ayuda: '' },
-  telefono: { lbl: 'Teléfono', auto: 'tel', tipo: 'tel', ayuda: 'Para que el courier te ubique.' },
-  nota: { lbl: 'Talla o nota', auto: 'off', tipo: 'area', ayuda: 'Por ejemplo, tu talla o un horario para recibir.' },
+  nombre: { lbl: 'Nombre y apellido', auto: 'name', tipo: 'text', ayuda: 'De quien recibe el producto.' },
+  calle: { lbl: 'Calle', auto: 'address-line1', tipo: 'text', ayuda: '' },
+  numero: { lbl: 'Número', auto: 'off', tipo: 'text', ayuda: 'Si no tiene, escribe S/N.' },
+  depto: { lbl: 'Depto / casa', auto: 'address-line2', tipo: 'text', ayuda: '' },
+  referencia: { lbl: 'Referencia para el courier', auto: 'off', tipo: 'text',
+    ayuda: 'Por ejemplo, el color del portón o a quién preguntar.' },
+  telefono: { lbl: 'Celular', auto: 'tel', tipo: 'tel', ayuda: 'Para que el courier te ubique: +56 9 y 8 dígitos.' },
 };
+const OPCIONAL = new Set(['depto', 'referencia']);
 
+/** El nombre de cada dato en el resumen de errores. */
+export const ETIQUETAS = Object.freeze({
+  nombre: 'Nombre', region: 'Región', comuna: 'Comuna', calle: 'Calle', numero: 'Número', depto: 'Depto / casa',
+  referencia: 'Referencia', telefono: 'Celular', aprobacion: 'Aprobación de la marca', consiente: 'Consentimiento',
+});
+
+/** La casilla de "no publico sin aprobación" (solo si la campaña la pide). */
+export const TEXTO_APROBACION = 'Entiendo que no publico nada sin la aprobación de la marca';
+const NOTA_APROBACION = 'Esta campaña pide aprobación: antes de publicar, la marca revisa tu contenido.';
 const CONSENTIMIENTO = 'Acepto que Von Raab use estos datos solo para enviarme el producto de esta campaña.';
 const PRIVACIDAD = 'Los ve solo el equipo de Von Raab que coordina el envío. No se publican.';
+const SIN_CONSENTIMIENTO = 'Marca la casilla para que podamos usar tus datos en el envío.';
+
+/** @typedef {{nombre: string, opciones: string[]}} Variante */
+
+/**
+ * Las comunas de una región como opciones del combobox, en orden alfabético.
+ * @param {string} regionCut @returns {{v: string, l: string}[]}
+ */
+export const opcionesComuna = regionCut => comunasDeRegion(regionCut).map(c => ({ v: c.cut, l: c.comuna }));
+
+/**
+ * Los campos que la base dijo que no pasan, con los nombres de la página: `variantes` marca cada pregunta de
+ * variante (`variante_<i>`); lo que la página no conoce, fuera.
+ * @param {unknown} campos @param {readonly Variante[]} variantes
+ * @returns {string[]}
+ */
+export const marcasDelServidor = (campos, variantes) => (Array.isArray(campos) ? campos : []).flatMap(c =>
+  c === 'variantes' ? variantes.map((_, i) => `variante_${i}`)
+    : CAMPOS_ENVIO.includes(c) || c === 'aprobacion' ? [c] : []);
 
 const lista = (titulo, items, clase) => items?.length
   ? `<div class="fc-bloque ${clase}"><h3>${esc(titulo)}</h3><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
@@ -42,26 +83,69 @@ const briefHTML = f => `
     ${chips('Keywords', f.keywords)}
     ${lista('Qué sí', f.dos, 'si')}
     ${lista('Qué no', f.donts, 'no')}
+    ${f.aprobacion ? `<p class="fc-aprob-nota">${esc(NOTA_APROBACION)}</p>` : ''}
   </article>`;
+
+const errHTML = c => `<span class="fc-err" id="fc_${c}_err" aria-live="polite"></span>`;
 
 const campoHTML = c => {
   const d = CAMPO[c], id = `fc_${c}`, max = LIMITES[c].max;
   const ayuda = d.ayuda ? `<span class="fc-ayuda" id="${id}_ayuda">${esc(d.ayuda)}</span>` : '';
   const desc = `${d.ayuda ? `${id}_ayuda ` : ''}${id}_err`;
-  const comun = `id="${id}" name="${c}" autocomplete="${d.auto}" maxlength="${max}" aria-describedby="${desc}"${c === 'nota' ? '' : ' required aria-required="true"'}`;
-  const input = d.tipo === 'area'
-    ? `<textarea ${comun} rows="2"></textarea>`
-    : `<input ${comun} type="${d.tipo}"${d.tipo === 'tel' ? ' inputmode="tel"' : ''} autocapitalize="${c === 'telefono' ? 'off' : 'words'}">`;
-  return `<div class="fc-campo" data-campo="${c}">
-    <label for="${id}">${esc(d.lbl)}${c === 'nota' ? ' <span class="fc-opc">(opcional)</span>' : ''}</label>
-    ${ayuda}${input}
-    <span class="fc-err" id="${id}_err" aria-live="polite"></span>
+  const teclado = c === 'telefono' ? ' inputmode="tel" autocapitalize="off" placeholder="+56 9 1234 5678"'
+    : c === 'numero' ? ' autocapitalize="characters"' : ' autocapitalize="words"';
+  return `<div class="fc-campo fc-c-${c}" data-campo="${c}">
+    <label for="${id}">${esc(d.lbl)}${OPCIONAL.has(c) ? ' <span class="fc-opc">(opcional)</span>' : ''}</label>
+    <input id="${id}" name="${c}" type="${d.tipo}" autocomplete="${d.auto}" maxlength="${max}"
+      aria-describedby="${desc}"${OPCIONAL.has(c) ? '' : ' required aria-required="true"'}${teclado}>
+    ${ayuda}${errHTML(c)}
   </div>`;
 };
 
-const pantallaHTML = f => `
+const regionHTML = () => `<div class="fc-campo" data-campo="region">
+    <label for="fc_region">Región</label>
+    <select id="fc_region" name="region" autocomplete="address-level1" required aria-required="true"
+      aria-describedby="fc_region_err">
+      <option value="">Elige tu región</option>
+      ${REGIONES_CL.map(r => `<option value="${esc(r.cut)}">${esc(r.nombre)}</option>`).join('')}
+    </select>
+    ${errHTML('region')}
+  </div>`;
+
+// el combobox lo arma la página dentro de #fc_comuna_cbx (su input es #fc_comuna)
+const comunaHTML = () => `<div class="fc-campo" data-campo="comuna">
+    <label for="fc_comuna">Comuna</label>
+    <div class="fc-cbx" id="fc_comuna_cbx"></div>
+    <span class="fc-ayuda" id="fc_comuna_ayuda">Escribe las primeras letras y elígela de la lista.</span>
+    ${errHTML('comuna')}
+  </div>`;
+
+/** Una pregunta por variante: botones de radio con sus opciones. @param {Variante} v @param {number} i */
+const varianteHTML = (v, i) => `<fieldset class="fc-campo fc-variante" data-campo="variante_${i}"
+    aria-describedby="fc_variante_${i}_err">
+    <legend>${esc(v.nombre)}</legend>
+    <div class="fc-vopciones">
+      ${v.opciones.map(o => `<label class="fc-vop"><input type="radio" name="variante_${i}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}
+    </div>
+    ${errHTML(`variante_${i}`)}
+  </fieldset>`;
+
+const aprobacionHTML = () => `<div class="fc-campo fc-check-caja fc-aprob" data-campo="aprobacion">
+    <label class="fc-check"><input type="checkbox" id="fc_aprobacion" name="aprobacion" aria-describedby="fc_aprobacion_err">
+      <span>${esc(TEXTO_APROBACION)}</span></label>
+    ${errHTML('aprobacion')}
+  </div>`;
+
+/**
+ * El HTML de la página (el brief y el formulario) según lo que devolvió formulario_publico.
+ * @param {any} f @returns {string}
+ */
+export const pantallaHTML = f => {
+  const variantes = /** @type {Variante[]} */ (Array.isArray(f.variantes) ? f.variantes : []);
+  return `
   ${briefHTML(f)}
   <form class="fc-form" id="fcForm" novalidate>
+    <div class="fc-resumen" id="fcResumen" role="alert" tabindex="-1" hidden></div>
     <fieldset class="fc-pregunta">
       <legend>¿Aceptas participar en esta campaña?</legend>
       <div class="fc-opciones">
@@ -72,18 +156,27 @@ const pantallaHTML = f => `
     </fieldset>
     <section class="fc-envio" id="fcEnvio" hidden aria-labelledby="fcEnvioTit">
       <h3 id="fcEnvioTit">¿Dónde te mandamos el producto?</h3>
-      ${CAMPOS_ENVIO.map(campoHTML).join('')}
-      <div class="fc-campo fc-consiente" data-campo="consiente">
+      ${campoHTML('nombre')}
+      ${regionHTML()}
+      ${comunaHTML()}
+      ${campoHTML('calle')}
+      <div class="fc-par">${campoHTML('numero')}${campoHTML('depto')}</div>
+      ${campoHTML('referencia')}
+      ${campoHTML('telefono')}
+      ${variantes.length ? `<h3 class="fc-sub">Elige tu producto</h3>${variantes.map(varianteHTML).join('')}` : ''}
+      ${f.aprobacion ? aprobacionHTML() : ''}
+      <div class="fc-campo fc-check-caja fc-consiente" data-campo="consiente">
         <label class="fc-check"><input type="checkbox" id="fc_consiente" name="consiente" aria-describedby="fc_priv fc_consiente_err">
           <span>${esc(CONSENTIMIENTO)}</span></label>
         <span class="fc-ayuda" id="fc_priv">${esc(PRIVACIDAD)}</span>
-        <span class="fc-err" id="fc_consiente_err" aria-live="polite"></span>
+        ${errHTML('consiente')}
       </div>
     </section>
     <p class="fc-no" id="fcNo" hidden>Gracias por avisar. Si cambias de idea, escríbele a tu contacto en Von Raab.</p>
     <p class="fc-aviso" id="fcAviso" role="alert" hidden></p>
     <button class="pub-btn fc-enviar" type="submit" id="fcEnviar" hidden>Enviar</button>
   </form>`;
+};
 
 const recibidoHTML = acepta => `
   <div class="fc-recibido" id="fcRecibido" tabindex="-1">
@@ -112,18 +205,29 @@ export const pintar = async (el, { token }) => {
     return;
   }
   el.innerHTML = pantallaHTML(f);
-  enganchar(el, token);
+  enganchar(el, token, f);
 };
 
-const enganchar = (el, token) => {
+const enganchar = (el, token, f) => {
+  const variantes = /** @type {Variante[]} */ (Array.isArray(f.variantes) ? f.variantes : []);
+  const campana = { variantes, aprobacion: f.aprobacion === true };
   const form = /** @type {HTMLFormElement} */ (el.querySelector('#fcForm'));
   const envio = /** @type {HTMLElement} */ (el.querySelector('#fcEnvio'));
   const no = /** @type {HTMLElement} */ (el.querySelector('#fcNo'));
   const boton = /** @type {HTMLButtonElement} */ (el.querySelector('#fcEnviar'));
   const aviso = /** @type {HTMLElement} */ (el.querySelector('#fcAviso'));
-  const campo = c => /** @type {HTMLInputElement} */ (form.elements.namedItem(c));
+  const resumen = /** @type {HTMLElement} */ (el.querySelector('#fcResumen'));
+  const region = /** @type {HTMLSelectElement} */ (el.querySelector('#fc_region'));
+  const input = c => /** @type {HTMLInputElement} */ (el.querySelector(`#fc_${c}`));
   const tocados = new Set();
   let enviando = false;
+
+  /** Lo que hay en cada campo de envío (de la comuna, su CUT). */
+  const valor = c => c === 'comuna' ? comuna.valor() : c === 'region' ? region.value : input(c).value;
+  /** El control al que va el foco de un campo. */
+  const control = c => /** @type {HTMLElement | null} */ (c === 'comuna' ? comuna.input
+    : c.startsWith('variante_') ? el.querySelector(`input[name="${c}"]`) : el.querySelector(`#fc_${c}`));
+  const etiqueta = c => c.startsWith('variante_') ? variantes[+c.slice(9)]?.nombre || 'Variante' : ETIQUETAS[c] || c;
 
   const acepta = () => {
     const v = /** @type {RadioNodeList} */ (form.elements.namedItem('acepta')).value;
@@ -134,11 +238,39 @@ const enganchar = (el, token) => {
     const err = el.querySelector(`#fc_${c}_err`);
     if (err) err.textContent = msg;
     caja?.classList.toggle('mal', !!msg);
-    const input = c === 'consiente' ? campo('consiente') : campo(c);
-    if (input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    const ctl = c.startsWith('variante_') ? caja : control(c);
+    ctl?.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    // el resumen de arriba sigue a lo que se va arreglando (y se va cuando no queda nada)
+    if (!resumen.hidden) mostrarResumen([...el.querySelectorAll('#fcEnvio [data-campo].mal')].map(x => x.getAttribute('data-campo')));
   };
-  const revisar = c => { const msg = validarCampo(c, campo(c).value); marcar(c, msg); return msg; };
-  const ocultarAviso = () => { aviso.hidden = true; aviso.textContent = ''; };
+  const revisar = c => { const msg = validarCampo(c, valor(c), { region: region.value }); marcar(c, msg); return msg; };
+  const ocultarAvisos = () => { aviso.hidden = true; aviso.textContent = ''; resumen.hidden = true; resumen.textContent = ''; };
+  const mostrarResumen = campos => {
+    resumen.textContent = resumenErrores(campos.map(etiqueta));
+    resumen.hidden = !campos.length;
+  };
+
+  // la comuna: un combobox con las comunas de la región elegida; sin región, apagado
+  const comuna = combobox(/** @type {HTMLElement} */ (el.querySelector('#fc_comuna_cbx')), {
+    id: 'fc_comuna', opciones: [], completar: true, nada: 'Ninguna comuna de esta región se llama así',
+    placeholder: 'Primero elige la región',
+    alElegir: () => { tocados.add('comuna'); revisar('comuna'); },
+  });
+  comuna.input.setAttribute('aria-describedby', 'fc_comuna_ayuda fc_comuna_err');
+  comuna.input.setAttribute('aria-required', 'true');
+  comuna.input.setAttribute('autocomplete', 'address-level2');
+  comuna.input.disabled = true;
+
+  // la región elegida filtra las comunas; si cambia, la comuna se vuelve a elegir
+  region.addEventListener('change', () => {
+    tocados.add('region'); revisar('region');
+    const ops = opcionesComuna(region.value);
+    comuna.opciones(ops);
+    comuna.input.disabled = !region.value;
+    comuna.input.placeholder = region.value ? 'Escribe tu comuna' : 'Primero elige la región';
+    if (comuna.valor() && !ops.some(o => o.v === comuna.valor())) comuna.fijar('');
+    if (tocados.has('comuna')) revisar('comuna');
+  });
 
   form.addEventListener('change', e => {
     const t = /** @type {HTMLInputElement} */ (e.target);
@@ -147,25 +279,49 @@ const enganchar = (el, token) => {
       envio.hidden = !si; no.hidden = si; boton.hidden = false;
       boton.textContent = si ? 'Enviar mis datos' : 'Enviar respuesta';
       const errA = el.querySelector('#fc_acepta_err'); if (errA) errA.textContent = '';
-      ocultarAviso();
-      if (si) campo('nombre').focus({ preventScroll: false });
+      ocultarAvisos();
+      if (si) input('nombre').focus({ preventScroll: false });
     } else if (t.name === 'consiente' && t.checked) marcar('consiente', '');
+    else if (t.name === 'aprobacion' && t.checked) marcar('aprobacion', '');
+    else if (t.name.startsWith('variante_')) marcar(t.name, '');
   });
   // validación al salir de cada campo; desde el primer error, en vivo mientras escribe
   form.addEventListener('focusout', e => {
-    const c = /** @type {HTMLInputElement} */ (e.target).name;
-    if (!CAMPOS_ENVIO.includes(c)) return;
-    if (campo(c).value.trim() || tocados.has(c)) { tocados.add(c); revisar(c); }
+    const t = /** @type {HTMLInputElement} */ (e.target);
+    if (t === comuna.input) {
+      // el combobox confirma lo escrito en su propio blur: se revisa después
+      setTimeout(() => { if (t.value.trim() || tocados.has('comuna')) { tocados.add('comuna'); revisar('comuna'); } });
+      return;
+    }
+    const c = t.name;
+    if (!CAMPOS_ENVIO.includes(c) || c === 'region') return;
+    // el autocompletar del celular puede dejar "Calle Ficticia 123" en la calle: el número va a su campo
+    if (c === 'calle' && !input('numero').value.trim()) {
+      const s = separarNumero(t.value);
+      if (s) { t.value = s.calle; input('numero').value = s.numero; tocados.add('numero'); revisar('numero'); }
+    }
+    if (t.value.trim() || tocados.has(c)) { tocados.add(c); revisar(c); }
   });
   form.addEventListener('input', e => {
+    if (e.target === comuna.input) { tocados.add('comuna'); return; }   // escribió algo: al salir, se revisa
     const c = /** @type {HTMLInputElement} */ (e.target).name;
-    if (CAMPOS_ENVIO.includes(c) && tocados.has(c)) revisar(c);
+    if (CAMPOS_ENVIO.includes(c) && c !== 'region' && tocados.has(c)) revisar(c);
   });
+
+  /** Lo que eligió en cada variante, {Talla: 'M'}. */
+  const elegidas = () => Object.fromEntries(variantes.flatMap((v, i) => {
+    const x = /** @type {HTMLInputElement | null} */ (el.querySelector(`input[name="variante_${i}"]:checked`));
+    return x ? [[v.nombre, x.value]] : [];
+  }));
+
+  /** Lo escrito y elegido, como lo recibe validarEnvio. */
+  const entrada = () => ({ ...Object.fromEntries(CAMPOS_ENVIO.map(c => [c, valor(c)])), variantes: elegidas(),
+    aprobacion: input('aprobacion')?.checked === true });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (enviando) return;
-    ocultarAviso();
+    ocultarAvisos();
     const si = acepta();
     if (si === null) {
       const errA = el.querySelector('#fc_acepta_err');
@@ -175,12 +331,14 @@ const enganchar = (el, token) => {
     }
     /** @type {Record<string, unknown>} */ let datos = {};
     if (si) {
-      const v = validarEnvio(Object.fromEntries(CAMPOS_ENVIO.map(c => [c, campo(c).value])));
-      CAMPOS_ENVIO.forEach(c => { tocados.add(c); marcar(c, v.errores[c] || ''); });
-      const consiente = campo('consiente').checked;
-      marcar('consiente', consiente ? '' : 'Marca la casilla para que podamos usar tus datos en el envío.');
-      const primero = CAMPOS_ENVIO.find(c => v.errores[c]) || (consiente ? null : 'consiente');
-      if (primero) { campo(primero).focus(); return; }
+      const v = validarEnvio(entrada(), campana);
+      const orden = [...CAMPOS_ENVIO, ...variantes.map((_, i) => `variante_${i}`),
+        ...(campana.aprobacion ? ['aprobacion'] : [])];
+      orden.forEach(c => { tocados.add(c); marcar(c, v.errores[c] || ''); });
+      const consiente = input('consiente').checked;
+      marcar('consiente', consiente ? '' : SIN_CONSENTIMIENTO);
+      const malos = [...orden.filter(c => v.errores[c]), ...(consiente ? [] : ['consiente'])];
+      if (malos.length) { mostrarResumen(malos); control(malos[0])?.focus(); return; }
       datos = { ...v.datos, consiente: true };
     }
     enviando = true;
@@ -204,13 +362,14 @@ const enganchar = (el, token) => {
       return;
     }
     if (m === 'datos') {
-      const campos = Array.isArray(r?.campos) ? r.campos.filter(c => CAMPOS_ENVIO.includes(c)) : [];
-      campos.forEach(c => marcar(c, validarCampo(c, campo(c).value) || 'Revisa este dato.'));
-      if (campos[0]) campo(campos[0]).focus();
+      const campos = marcasDelServidor(r?.campos, variantes);
+      const errores = validarEnvio(entrada(), campana).errores;
+      campos.forEach(c => marcar(c, errores[c] || 'Revisa este dato.'));
+      if (campos.length) { mostrarResumen(campos); control(campos[0])?.focus(); return; }
       aviso.textContent = 'Revisa los datos marcados.';
     } else if (m === 'consentimiento') {
-      marcar('consiente', 'Marca la casilla para que podamos usar tus datos en el envío.');
-      campo('consiente').focus();
+      marcar('consiente', SIN_CONSENTIMIENTO);
+      input('consiente').focus();
       aviso.textContent = 'Falta marcar la casilla de consentimiento.';
     } else if (m === 'enlace') {
       aviso.textContent = 'Este enlace ya no recibe respuestas (venció, se desactivó o ya se usó 3 veces). Pídele uno nuevo a tu contacto en Von Raab.';
