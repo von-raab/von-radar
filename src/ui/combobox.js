@@ -175,6 +175,8 @@ export const combobox = (cont, o) => {
     if (e.key !== 'Tab') e.preventDefault();
     if (r.accion === 'elegir') return elegir(ver[activo]);
     if (r.accion === 'texto') return confirmarTexto(true);
+    // S95, modo `completar`: Tab es salir del campo, y lo escrito vale si calza con una sola (opcionAlConfirmar)
+    if (r.accion === 'cerrar' && e.key === 'Tab' && o.completar && !o.libre) return confirmarTexto(false);
     // Escape vuelve atrás: en modo normal a lo elegido; en modo libre, borra lo escrito (Tab lo deja)
     if (r.accion === 'cerrar') { cerrar(); if (!o.libre) input.value = etiquetaDe(valor); else if (e.key === 'Escape') input.value = ''; return; }
     if (r.abierto && !abierto) abrir(o.libre ? input.value : '');
