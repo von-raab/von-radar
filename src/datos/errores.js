@@ -13,6 +13,7 @@
 // No importa ui/ ni vistas/: arranque.js lo importa y queda en el archivo de entrada (ver CLAUDE.md).
 import { supabase } from './cliente.js';
 import { armarError, crearTope, TOPE_SESION } from '../calculo/errores.js';
+import { paginar } from './paginar.js';
 
 /**
  * La cola de errores de una sesión. `enviar(lote)` los manda; si lanza, el lote vuelve a la cola, salvo que el
@@ -123,20 +124,11 @@ export const vaciarErrores = () => REGISTRO.vaciar();
 
 /* ---------- Eficiencia (solo admin) ---------- */
 
-const POR_PAGINA = 1000;
-
 /**
  * Los errores desde una fecha, del más reciente al más viejo (la RLS solo se los muestra a un admin).
  * @param {string} desde ISO
  * @returns {Promise<{mensaje: string, vista: string | null, version: string | null, creado: string}[]>}
  */
-export const leerErrores = async desde => {
-  const filas = [];
-  for (let i = 0; ; i += POR_PAGINA) {
-    const { data, error } = await supabase.from('errores_cliente').select('mensaje, vista, version, creado')
-      .gte('creado', desde).order('creado', { ascending: false }).range(i, i + POR_PAGINA - 1);
-    if (error) throw new Error('No se pudieron leer los errores');
-    filas.push(...(data || []));
-    if (!data || data.length < POR_PAGINA) return filas;
-  }
-};
+export const leerErrores = desde => paginar((a, b) => supabase.from('errores_cliente')
+  .select('mensaje, vista, version, creado').gte('creado', desde).order('creado', { ascending: false }).range(a, b),
+'No se pudieron leer los errores');

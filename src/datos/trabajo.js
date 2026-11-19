@@ -16,6 +16,7 @@ import { olvidarUrl } from './fotos.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
 import { motivoAprobacion } from '../calculo/aprobacion.js';
+import { paginar } from './paginar.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -576,16 +577,9 @@ const COLUMNAS_PASO = 'id, campana_id, paso, responsable, vence, hecho_at, hecho
  * @returns {Promise<{id: number, campana_id: string, paso: string, responsable: string | null, vence: string | null,
  *   hecho_at: string | null, hecho_por: string | null}[]>}
  */
-export const leerPasos = async () => {
-  const POR_PAGINA = 1000, filas = [];
-  for (let desde = 0; ; desde += POR_PAGINA) {
-    const pagina = await pedir(supabase.from('campana_pasos').select(COLUMNAS_PASO)
-      .order('vence', { ascending: true, nullsFirst: false }).order('id', { ascending: true })
-      .range(desde, desde + POR_PAGINA - 1));
-    filas.push(...pagina);
-    if (pagina.length < POR_PAGINA) return filas;
-  }
-};
+export const leerPasos = () => paginar(async (a, b) => ({ error: null, data: await pedir(supabase.from('campana_pasos')
+  .select(COLUMNAS_PASO).order('vence', { ascending: true, nullsFirst: false }).order('id', { ascending: true })
+  .range(a, b)) }), 'No se pudieron leer los pasos');
 
 /**
  * Marca un paso como hecho (o lo vuelve a pendiente con `hecho = false`). Devuelve la fila como quedó, con la
