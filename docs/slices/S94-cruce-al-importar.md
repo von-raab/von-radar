@@ -68,4 +68,49 @@ pgTAP `NN_cruzar_publicaciones.test.sql`: asigna con hashtag, no asigna sin text
 - [ ] La evidencia de HECHO es `pruebas/s94-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19 · empujado directo a `v5` (la CI sigue en pausa).** Migración
+`20261119125815_cruzar_publicaciones.sql`, pgTAP `32_cruzar_publicaciones.test.sql` (36 aserciones: asigna con hashtag
+y con mención dentro de la gracia, no asigna sin texto, fuera de período ni a un Invitado, dudosa con dos campañas,
+RLS de un `equipo`, idempotente, una sola campaña, Ajustes y 42501 a un no miembro). E2E
+`pruebas/s94-cruce-al-importar.spec.mjs` (escrito para la CI, no corrió aquí) y `node importador/prueba-ci.mjs cruce`
+en la fase B de `supabase.yml` (el criterio "con el fixture sintético": publicada por su hashtag, vencida sin post, Sin
+#ad e importar otra vez no cambia nada).
+
+Decisiones:
+
+- **El caption sigue en `piezas.extra`** como hasta hoy (lo muestra la ficha, y las 28 publicaciones de producción lo
+  tienen): "el caption no se guarda" se leyó como que `extra.texto` no lo copia. Quitarlo de verdad es una línea en
+  `mapeo.js` (sacarlo de `resto`) más una llave en `mezclarExtra` para borrarlo de lo que ya está.
+- **`texto.divulga` solo dice si el caption trae "publicidad", "colaboración pagada", "paid partnership" o
+  "patrocinado"** (null sin caption). Los hashtags de divulgación se comparan al cruzar, con las palabras de Ajustes de
+  ese momento: cambiar la lista en Ajustes corre en la próxima carga o con "Revisar publicaciones", sin reimportar.
+- Hashtags y keywords se comparan sin #, tildes, mayúsculas ni espacios (`private.etiqueta` = `etiquetas` de
+  `calculo/cruce.js`): la keyword "skin care" calza con #skincare. Las menciones, con `normU0`.
+- Un creador "Aceptó o Publicó": `extra.estado` válido, o sin estado y `activado` (la regla de `estadoDe`).
+- La familia de la persona se busca con `private.familia` (el pulido v5), no con `misma_persona` por fila.
+- `chequeo.revisado` es el día en que la revisión **cambió**: la base solo escribe si cambió (por eso una segunda corrida
+  no toca nada y el importador sigue con "0 cambios"). Una pieza sin texto no lleva chequeo.
+- Un `equipo` solo ve sus campañas: una publicación que calza con una suya y con otra que no ve se le asigna a la suya
+  (el importador, `service_role`, ve todas). Queda dicho en la migración.
+- **El resumen de la campaña se arma en memoria** (`resumenCruce`): "marcó N como publicadas" = piezas comprometidas
+  publicadas con una publicación que no se registró a mano (`extra.origen !== 'radar'`). Así lo ve todo el que ve la
+  campaña, sin abrir `importaciones` (solo admin, S33). En `importaciones.detalle.cruce` quedan los totales y
+  `por_campana` (sin ids) para Eficiencia.
+- **Los chips salen del texto con el brief y los Ajustes de ahora** (`revisionDe`); sin texto, de `extra.chequeo`. Si
+  alguien agrega una keyword, el chip cambia al tiro; la base lo alcanza en la próxima corrida.
+- **La fecha del export** es la carga más nueva de las campañas que no se crearon en el Radar (`fechaExport`): `M.generado`
+  incluye la carga de las campañas del Radar (el día en que se crearon). Las campañas del Radar dicen "del export"
+  solo si tienen publicaciones del export; "a mano" es la fecha de la última registrada en el Radar (`filaNueva` pone
+  la de ese día) y "Apify" la de `extra.captura.fecha` (S99, todavía sin datos).
+- **Mi día:** los ítems `revisar` ("Pieza sin #ad de @…", "Sin mención de la marca: @…") van en **Hoy**, para el
+  responsable del creador o, sin responsable, de la campaña. Cuentan en "N para hoy" del Home.
+- **Deshacer de "Revisar publicaciones"** (`revisar-publicaciones`, una entrada) vuelve a dejar sin campaña lo que asignó
+  (`soltarAsignadas`, solo las que siguen en esa campaña); la pieza comprometida vuelve sola a pendiente. La próxima
+  carga la volvería a asignar si sigue calzando: para que no, hay que cambiar el brief.
+- "Revisar publicaciones" está para todos los que ven la campaña (también las importadas); "Cuentas de la marca" se
+  escribe en el brief, así que solo en las campañas del Radar.
+
+Revisado en local con el build de test, `vite preview` y una base de mentira (page.route) a 1280 y 390 px, claro y
+oscuro: la línea de la fecha, el resumen con sus enlaces, los chips, "Revisar publicaciones" con su aviso y Deshacer,
+la ficha (también con datos de más de 30 días, en ámbar), Ajustes y Mi día.

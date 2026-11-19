@@ -7,7 +7,7 @@
 --     miembro ("Revisar publicaciones" en la campaña) la RLS de S81 limita lo que ve y cambia; el importador la llama
 --     como service_role (no pasa por la RLS) al final de cada carga.
 --       1. Asigna su campaña a una publicación SIN campaña cuando su creador (o una fila fundida con él:
---          private.misma_persona) está en esa campaña en "Aceptó" o "Publicó", la fecha es del período (desde a
+--          private.familia, del pulido v5) está en esa campaña en "Aceptó" o "Publicó", la fecha es del período (desde a
 --          hasta + cfg.dias_gracia_post) y su texto (piezas.extra.texto, lo escribe el importador) usa un hashtag de
 --          la campaña (sus keywords) o menciona una de sus cuentas de la marca (campanas.extra.cuentas_marca). Solo si
 --          calza con UNA campaña: con dos o más no asigna y la cuenta como "dudosa" en cada una. Al asignarla, el
@@ -136,8 +136,9 @@ begin
   with cand as (
     select distinct x.id as pieza_id, c.id as campana_id
     from public.piezas x
-    join public.campana_creadores cc
-      on cc.persona_id = x.persona_id or private.misma_persona(cc.persona_id, x.persona_id)
+    -- la familia de la persona (las filas que el Radar funde con ella), una vez por publicación y con índice
+    cross join lateral (select private.familia(x.persona_id) as ids) f
+    join public.campana_creadores cc on cc.persona_id = any (f.ids)
     join public.campanas c on c.id = cc.campana_id
     where x.campana_id is null
       and x.fecha is not null

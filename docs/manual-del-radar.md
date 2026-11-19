@@ -295,6 +295,8 @@ navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vu
    más audiencia femenina, usuario A–Z).
 4. Aprieta un creador para abrir su **plantilla** (ficha): sus cuentas, sus números medidos, su historial con la
    agencia, la sección **Contacto** y, debajo, el **Historial**: las notas del equipo y los cambios de su ficha.
+   Bajo su nombre dice **de qué fecha son** sus seguidores y su ER ("Seguidores y ER al 2 nov (export)"); con más de 30
+   días, en ámbar y con "hace N días". Arriba de los resultados, la misma fecha para toda la lista.
 
 **El Historial de una ficha** (en la plantilla de un creador, al final de una campaña y en la propuesta abierta de
 Scouting) es una sola línea de tiempo, lo más nuevo arriba:
@@ -472,7 +474,12 @@ disponible" y ya no puede responder ni confirmar.
    - **Nombre de la campaña** y **Cliente**.
    - **Plataformas** y **Formato de publicaciones** (botones para marcar).
    - **Fecha de inicio** y **Fecha de término** (obligatorias).
-   - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas.
+   - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas. Sirven también como
+     **hashtags de la campaña**: al importar, un post del creador con una de ellas se asigna a la campaña (capítulo 8,
+     "El cruce con el export").
+   - **Cuentas de la marca:** hasta 5 usuarios (`@marca, @marca_cl`), separados por coma. Un post que las menciona
+     también se asigna a la campaña al importar, y el que no las menciona queda marcado **Sin mención**. Más de 5 o un
+     link no se guardan: el brief lo dice en el campo.
    - **Qué sí** y **Qué no:** una cosa por línea, hasta 10 en cada lista y 120 caracteres cada una. **El creador las
      ve en su formulario.**
    - **Piezas por creador** y **Costo por creador (CLP)**, para la proyección. Los montos van con punto de miles
@@ -530,7 +537,9 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
   admin asigna, y sirve para que aparezca entre las campañas de esa persona.
 - **Las cifras:** Invitados, Aceptaron, Publicaron, Piezas (publicadas de comprometidas), Alcance y EMV. Un "—"
   significa "sin medir". Quien no aceptó no cuenta en Invitados ni en las piezas comprometidas: bajo Invitados dice
-  aparte cuántos no aceptaron (por ejemplo, "2 no aceptaron").
+  aparte cuántos no aceptaron (por ejemplo, "2 no aceptaron"). Debajo, **de qué fecha son**: "Cifras del export al 12
+  nov · a mano el 15 nov · Apify hoy" (las fuentes que tenga). Si la más nueva tiene más de 30 días, la línea sale en
+  ámbar y dice hace cuánto. Al lado, el resumen del cruce y **Revisar publicaciones** (abajo).
 - **Creadores:** cada invitado con su casilla, su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**),
   su **Responsable**, piezas, redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la
   fila; sale "Estado cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
@@ -655,6 +664,28 @@ Además, el Radar las pide solo **una vez a la semana** (lunes) y **al cierre** 
 
 Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
 contarlas dos veces); una nota bajo las cifras lo dice.
+
+**El cruce con el export:** cada vez que se importan los datos (runbook §5), el Radar hace solo lo que antes se
+revisaba a mano:
+
+- **Asigna la campaña** a un post que llegó sin campaña cuando su creador está en ella (en **Aceptó** o **Publicó**),
+  la fecha es del período (más los **días de gracia** de Ajustes) y el post usa una keyword de la campaña como hashtag
+  o menciona una de sus **Cuentas de la marca**. Si calza con dos campañas, no lo asigna: queda para asignarlo a mano.
+  Al asignarlo, su pieza comprometida pasa sola a **Publicada**.
+- **Revisa cada publicación de la campaña** y le pone un chip con lo que falta: **Sin #ad** (no declara la publicidad:
+  ni un hashtag de "Cómo se declara la publicidad" de Ajustes ni "publicidad" o "colaboración pagada" en el texto),
+  **Sin hashtag** (ninguna keyword de la campaña) o **Sin mención** (no menciona la marca). Si no hay cómo saberlo (un
+  post sin texto, una campaña sin keywords o sin cuentas de la marca), no pone nada.
+- Bajo las cifras dice lo que encontró: "El export del 12 nov marcó 6 piezas como publicadas; 3 vencieron sin post; 2
+  sin #ad". Cada parte lleva a su grupo: las piezas comprometidas, o las publicaciones a las que les falta algo
+  (quedan resaltadas en la tabla). **Vencida sin post** es una pieza comprometida pendiente cuya fecha pasó hace más
+  de los días de gracia.
+- **Revisar publicaciones** hace el mismo cruce ahora, solo para esta campaña (por ejemplo, después de agregar una
+  keyword o una cuenta de la marca). El aviso dice cuántas asignó y cuántas piezas quedaron publicadas, con
+  **Deshacer** (las vuelve a dejar sin campaña). Si no hay nada nuevo: "Revisadas: no hay publicaciones nuevas de
+  esta campaña."
+- Lo que se marca **Sin #ad** o **Sin mención** aparece también en **Mi día** (capítulo 13), para quien sigue a ese
+  creador.
 
 **Editar una campaña:** **Editar campaña** reabre el brief (nombre, cliente, plataformas, formatos, fechas, keywords,
 qué sí / qué no). Aprieta **Guardar cambios** o **Cancelar**. Solo se pueden editar las campañas **armadas en el
@@ -825,7 +856,7 @@ qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
 propuesta…**, por su @ o desde las sugerencias de Scouting), las acciones de la barra de los elegidos (**Agregar a
 campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa que deshacer), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
 una campaña, en la vista de una campaña **Cambiar estado a…**, **Asignar a…** y **Quitar de la campaña** en lote (si otra
-persona cambió a alguno después, ese se queda como lo dejó y el aviso lo dice) y el responsable de un creador, registrar publicaciones, cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
+persona cambió a alguno después, ese se queda como lo dejó y el aviso lo dice) y el responsable de un creador, registrar publicaciones, **Revisar publicaciones** (suelta lo que asignó), cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un
 usuario, archivar o desarchivar una campaña, cerrarla o reabrirla, armar, agregar, quitar o cambiar la fecha de
@@ -934,7 +965,13 @@ administrar usuarios").
    días), **días que tarda un despacho** (5: el Radar no sabe cuándo llega un envío y lo da por entregado esos días
    después de despacharlo) y **días para publicar** (7: un despacho entregado pasa a "Esperando a otros" si el creador
    no publica en esos días). Se guardan con el mismo **Guardar y aplicar**.
-6. El **Glosario** explica cómo se calcula cada métrica.
+6. **El cruce con el export** (capítulo 8): **Días de gracia para publicar** (1 por defecto, de 0 a 90: una pieza
+   comprometida queda "vencida sin post" si el export no trae su publicación estos días después de su fecha; también
+   alarga el período en que un post se asigna a la campaña) y **Cómo se declara la publicidad**: los hashtags que
+   cuentan como aviso de publicidad, separados por coma (por defecto `ad, publicidad, publi, colaboracion, colab,
+   patrocinado, sponsored`). Vacío no se guarda. Se guardan con el mismo **Guardar y aplicar**, y **Volver a los
+   valores medidos** los deja como venían.
+7. El **Glosario** explica cómo se calcula cada métrica.
 
 **Auditoría:** quién tiene acceso, **Salud de la base** (qué tan completos están los datos: métricas, teléfono, RUT,
 dirección, ficha de envío; el teléfono, el RUT y la dirección se cuentan en la base al abrirla —"Contando…" un
@@ -975,7 +1012,9 @@ vencidos · 2 para hoy →": apriétalo para ir).
 **Los grupos:**
 
 - **Vencido:** tareas a mano y piezas comprometidas cuya fecha ya pasó, la más atrasada primero.
-- **Hoy:** lo que vence hoy.
+- **Hoy:** lo que vence hoy, y las publicaciones de tus creadores que el cruce con el export marcó **Sin #ad** ("Pieza
+  sin #ad de @…") o **Sin mención** ("Sin mención de la marca: @…"): pídele al creador que lo corrija. **Abrir
+  campaña** te lleva a su fila. Salen hasta que el próximo export traiga el post corregido.
 - **Próximos 7 días:** lo que viene esta semana. Una tarea sin fecha no aparece nunca.
 - **Recordatorios:** los tuyos que vienen (los de hoy y los atrasados van arriba, en **Hoy** y **Vencido**). Ver
   "Recordatorios", más abajo.

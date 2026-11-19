@@ -342,6 +342,18 @@ y el archivo JSON.
    el Radar) y no borra lo que el JSON dejó de traer. Si una fila del JSON chocaría con algo del equipo, no escribe
    nada y sale con error, con cuántas filas chocan en cada tabla: hay que revisarlo a mano. Que en el export nuevo
    cambie cuál de las cuentas de un creador tiene más seguidores ya no es un choque: el creador sigue siendo el mismo.
+
+   **El cruce con las campañas (S94).** Si la verificación cuadra, el importador llama al final a la función de la
+   base `cruzar_publicaciones()` e imprime una línea: `Cruce con las campañas: N publicaciones asignadas (M piezas
+   comprometidas quedaron publicadas), D dudosas …; V piezas vencidas sin post, X sin #ad, Y sin hashtag y Z sin
+   mención.` Lo que hace: a un post que llegó sin campaña le pone la campaña cuando su creador está en ella (Aceptó o
+   Publicó), la fecha es del período (más los días de gracia de Ajustes) y el post usa una keyword de la campaña o
+   menciona una de sus "Cuentas de la marca"; si calza con dos campañas no lo asigna ("dudosa": se asigna a mano en
+   "Publicaciones" de la campaña). Revisa además cada publicación de campaña (#ad, hashtag, mención). Correrlo otra
+   vez no cambia nada. El resumen queda en la corrida (Eficiencia → Cargas hechas, `detalle.cruce`). Si dice
+   `cruce: no se pudo cruzar (PGRST202)`, falta aplicar la migración `cruzar_publicaciones` (§9): la carga igual quedó
+   bien. Con `--dry-run` no cruza nada. El mismo cruce, para una sola campaña, es el botón **Revisar publicaciones**.
+   Del texto de cada post se guardan solo los hashtags, las menciones y si declara la publicidad (`extra.texto`).
 7. **Fotos de perfil (opcional):** exporta desde Lefty las cuentas con su foto (xlsx o csv), pon la ruta en
    `LEFTY_EXPORT=` del `.env` y corre `npm run importar -- --fuente lefty-fotos --dry-run` y luego sin `--dry-run`.
    Las URLs de foto de Lefty vencen en horas: exporta justo antes.

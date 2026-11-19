@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  doce migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  trece migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
   piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
@@ -23,15 +23,15 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **12**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base) y `20261119125253_avisos.sql` (S92) |
+| Migraciones nuevas | **13**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92) y `20261119125815_cruzar_publicaciones.sql` (S94) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98) y `avisos` (S92) entran a la publicación `supabase_realtime` |
 | Edge Functions | **una nueva, `captura`** (S99), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas` y `evaluar`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
-| GitHub Actions | sin cambios de `.github/`: los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`) |
+| GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **53**, la última `20261119125253` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **54**, la última `20261119125815` |
 
 ## Resumen
 
@@ -42,7 +42,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 12 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 13 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -81,7 +81,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las doce de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las trece de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -142,7 +142,8 @@ base](#detalle-de-lo-que-cambia-la-base), en el orden de "Datos fijos", y compá
 ellas, como `responsables` o `equipo_asignable`, ya existe). Ninguna tabla ni función nueva de la v5 puede existir ya
 (`historial`, `notas`, `piezas_plan`, `recordatorios`, `favoritos`, `linea_de_tiempo`, `guardar_estado_creadores`,
 `asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`, `captura_config`, `capturas`, `estado_captura`,
-`disparar_captura`, `quitar_agregados`, `quitar_de_campana`, `familia`), ni la columna `campana_creadores.responsable`,
+`disparar_captura`, `quitar_agregados`, `quitar_de_campana`, `familia`, `cruzar_publicaciones`, `chequeo_pieza`,
+`etiqueta`), ni la columna `campana_creadores.responsable`,
 ni el índice `personas_clave_usuario_idx`, ni el bucket `historias`, ni jobs `captura-*`.
 Si algo difiere, **detente**.
 
@@ -161,7 +162,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente doce, en este orden** (y ninguna otra):
+**Tiene que listar exactamente trece, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -176,6 +177,7 @@ npx supabase db push --linked --dry-run
 20261119122547_captura_base.sql
 20261119123748_pulido_base_v5.sql
 20261119125253_avisos.sql
+20261119125815_cruzar_publicaciones.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -187,16 +189,16 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las doce con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `53`.
+1. `npx supabase migration list --linked`: las trece con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `54`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
    [Lote en la campaña](#lote-en-la-campaña-y-responsable-por-creador-s84), [Mi día](#mi-día-las-propuestas-que-esperan-al-cliente-s88),
    [Recordatorios](#recordatorios-s89), [Favoritos](#favoritos-s91), [La línea de tiempo pagina con
    cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5), [Captura automática: la base,
-   apagada](#captura-automática-la-base-apagada-s98), [Pulido de la base](#pulido-de-la-base-revisión-v5) y
-   [Avisos: la bandeja](#avisos-la-bandeja-s92): solo las
+   apagada](#captura-automática-la-base-apagada-s98), [Pulido de la base](#pulido-de-la-base-revisión-v5),
+   [Avisos: la bandeja](#avisos-la-bandeja-s92) y [Cruce con el export](#cruce-con-el-export-al-importar-s94): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -293,9 +295,10 @@ sección, en el orden en que entró cada slice:
     campaña con publicaciones, **no** aparece **Actualizar cifras** ni el origen de las cifras; en Red, el pedido a
     `functions/v1/captura` responde 200 con `{"configurado":false}`.
 12. **Avisos (S92):** la de [Avisos: la bandeja](#avisos-la-bandeja-s92).
-13. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+13. **Cruce con el export (S94):** la de [Cruce con el export](#cruce-con-el-export-al-importar-s94).
+14. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
     Historial, Recordarme, la estrella, los favoritos ni la campana de avisos; las teclas sueltas no hacen nada. Vuelve a B.
-14. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el menú con **Favoritos** y la bandeja de
+15. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el menú con **Favoritos** y la bandeja de
     avisos se usan sin scroll horizontal.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
@@ -1463,3 +1466,88 @@ delete from supabase_migrations.schema_migrations where version = '2026111912525
 Con la app de la v5 ya mergeada, el Radar sigue abriendo sin la tabla (la carga la toma como opcional): la campana queda
 sin número y la bandeja dice "No se pudieron leer tus avisos leídos". Se pierden los avisos que había.
 
+## Cruce con el export al importar (S94)
+
+**Migración:** `supabase/migrations/20261119125815_cruzar_publicaciones.sql`. Va **al final** (después de la de avisos;
+usa `private.familia`, del pulido de la base). Crea una función pública y dos helpers en `private`. No crea tablas ni políticas, no
+cambia columnas y no toca filas al aplicarse. pgTAP: `supabase/tests/database/32_cruzar_publicaciones.test.sql`.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `public.cruzar_publicaciones(text default null)` | no existe | **security invoker**, `search_path` vacío, EXECUTE solo `authenticated` y `service_role` (un `authenticated` que no es miembro: 42501). Asigna su campaña a las publicaciones **sin campaña** que calzan con una sola (creador de la familia en Aceptó/Publicó, fecha entre `desde` y `hasta` + `cfg.dias_gracia_post`, y un hashtag que es keyword o una mención de `extra.cuentas_marca`); escribe `piezas.extra.chequeo` en las piezas de campaña (solo si cambió) y devuelve el resumen por campaña. La llaman el importador (al final de cada carga) y el botón **Revisar publicaciones** |
+| `private.etiqueta(text)`, `private.chequeo_pieza(jsonb, jsonb, text[])` | no existen | immutable, invoker, `search_path` vacío; EXECUTE `authenticated` y `service_role` (la función pública corre con el rol de quien llama) |
+| `config_equipo.cfg` | — | dos llaves opcionales que escribe un admin desde Ajustes: `dias_gracia_post` (por defecto 1) y `divulgacion` (por defecto ad, publicidad, publi, colaboracion, colab, patrocinado, sponsored). Sin columnas nuevas |
+
+Lo que cambia con los datos (no al aplicar): la **primera carga** del importador con la v5 guarda `extra.texto` en
+cada publicación (hashtags, menciones y si el caption declara la publicidad) y corre el cruce. Las 28 publicaciones de
+hoy no tienen campaña y ninguna campaña tiene cuentas de la marca ni keywords que calcen todavía: el cruce no asigna
+nada hasta que el equipo complete el brief (las keywords son las de siempre). El importador sigue guardando el caption
+en `extra` como hasta hoy (lo muestra la ficha); `texto` no lo copia.
+
+### Prevuelo (solo lectura)
+
+```sql
+select
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where (n.nspname, p.proname) in (('public','cruzar_publicaciones'), ('private','chequeo_pieza'), ('private','etiqueta'))) as choque_funciones, -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.proname in ('es_miembro', 'familia')) as helpers,   -- 2 con el pulido aplicado
+ (select count(*) from public.piezas where campana_id is null) as piezas_sin_campana,
+ (select count(*) from public.piezas where extra ? 'texto' or extra ? 'chequeo') as con_texto_o_chequeo,             -- 0
+ (select count(*) from public.campanas where extra ? 'cuentas_marca') as con_cuentas_marca,                         -- 0
+ (select count(*) from public.config_equipo where cfg ? 'dias_gracia_post' or cfg ? 'divulgacion') as cfg_llaves,   -- 0
+ (select count(*) from supabase_migrations.schema_migrations where version = '20261119125815') as ya_aplicada;     -- 0
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`; 27 migraciones, la última
+`20261110140035`): `choque_funciones` 0; `es_miembro` 1 y `familia` 0 (llega con el pulido de la base, antes que esta);
+28 publicaciones, las 28 sin campaña; ninguna con `texto` ni `chequeo`; 3 campañas, ninguna con cuentas de la marca;
+`cfg` sin las dos llaves.
+
+### Riesgo en la ventana
+
+**Ninguno para la app de `mejoras`:** son funciones nuevas que nadie llama. **No corras el importador** entre esta
+migración y el merge: con la app vieja, la carga no llama al cruce (el importador de `mejoras` no lo conoce), así que
+tampoco pasa nada; solo que el cruce espera a la próxima carga.
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261119125815_cruzar_publicaciones.sql al final
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select (select prosecdef from pg_proc where oid = 'public.cruzar_publicaciones(text)'::regprocedure) definer,      -- false
+       has_function_privilege('anon', 'public.cruzar_publicaciones(text)', 'EXECUTE') anon,                       -- false
+       has_function_privilege('authenticated', 'public.cruzar_publicaciones(text)', 'EXECUTE') equipo,            -- true
+       has_function_privilege('service_role', 'public.cruzar_publicaciones(text)', 'EXECUTE') importador,         -- true
+       private.etiqueta(' #Colaboración ') etiqueta;                                                             -- colaboracion
+```
+
+**No** la llames desde el SQL Editor en producción: escribe (asigna campañas y revisa piezas). La prueba es la del
+paso 8.
+
+Prueba de humo (paso 8), con una cuenta `equipo`, en una campaña de prueba armada en el Radar: **Editar campaña** →
+**Cuentas de la marca** `@marca_prueba` → **Guardar cambios** (la cabecera lo muestra). Bajo las cifras sale "Cifras
+…" con la fecha. **Revisar publicaciones** → "Revisadas: no hay publicaciones nuevas de esta campaña." (o lo que
+asignó, con **Deshacer**). Como admin, **Ajustes y fórmulas** trae **Días de gracia para publicar** (1) y **Cómo se
+declara la publicidad**. La ficha de un creador dice "Seguidores y ER al … (export)". La próxima carga del importador
+imprime la línea "Cruce con las campañas: …" y en **Eficiencia → Cargas hechas** la corrida guarda `detalle.cruce`.
+
+### Vuelta atrás
+
+```sql
+drop function public.cruzar_publicaciones(text);
+drop function private.chequeo_pieza(jsonb, jsonb, text[]);
+drop function private.etiqueta(text);
+delete from supabase_migrations.schema_migrations where version = '20261119125815';
+```
+
+Con la app de la v5 ya mergeada, sin la función: **Revisar publicaciones** falla con el aviso de guardado y no cambia
+nada; el importador avisa `cruce: no se pudo cruzar (PGRST202)` y la carga igual queda bien. Lo que el cruce ya dejó
+(publicaciones asignadas, `extra.chequeo`) queda en la base: es lo mismo que el equipo haría a mano, y los chips siguen
+saliendo del texto guardado. Una asignación se suelta con **Deshacer** en su momento o, después, en el SQL Editor:
+`update public.piezas set campana_id = null where id = <id>;` (la pieza comprometida vuelve sola a pendiente).

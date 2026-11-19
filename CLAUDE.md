@@ -50,7 +50,8 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
 Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
-automática: la base** y **el motor y las piezas**, apagados: `docs/captura-automatica.md`; Pulido de la base).
+automática: la base** y **el motor y las piezas**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
+el export).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -135,6 +136,9 @@ Node 24 (`.nvmrc`) y `npm ci`.
   (`escucharAvisos` de `datos/vivo.js`); la campana `#bAvisos` y su `<dialog id="bandeja">` son de `vistas/bandeja.js`,
   lo puro de `calculo/bandeja.js`. Un tipo de aviso nuevo se agrega en el `check` de la tabla, en un trigger y en
   `textoAviso` / `destinoDe`.
+- **Cruce con el export (S94):** `cruzar_publicaciones` (invoker) asigna y revisa publicaciones; la llaman el importador
+  y "Revisar publicaciones" (`vistas/cruce.js`). Lo puro, en `calculo/cruce.js` y `calculo/frescura.js`; los chips salen
+  de `revisionDe` (el texto con el brief y CFG de ahora). La fecha del export es `fechaExport`, no `M.generado`.
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
   al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en
@@ -215,6 +219,7 @@ y nunca en un PR. Detalle en `docs/arquitectura.md`, "Importador (S17), en detal
 - Reutiliza `fundirPersonas` y `normU0` de `src/calculo/personas.js`. Es idempotente y no toca lo que crea el equipo.
   No cambies el `choque` de cuentas de `tablas.js`; una llave nueva que el Radar escriba en un `extra` va a
   `extraDelEquipo`. Los avisos de `revisar` no se vuelven bloqueos (en producción hay ER sobre 1 de verdad).
+  Al final de cada carga (no con `--dry-run`) llama `cruzar_publicaciones()` y guarda el resumen en la corrida (S94).
 - Lo único que imprime son **conteos**. Sus tests y la CI usan `importador/fixtures/sintetico.js`; con `CI` puesta,
   solo acepta ese fixture y solo contra el Supabase local.
 

@@ -453,6 +453,14 @@ la app (las 6.513 plantillas del JSON, juntas por usuario con `fundirPersonas`) 
 sintético mínimo) está en [docs/formato-json.md](formato-json.md). Hoy ese JSON lo produce la agencia fuera del repo:
 el import directo desde el export de Lefty es **S73**, pendiente de un archivo de ejemplo (PRD v4, §4.3).
 
+**El cruce con las campañas (S94):** al final de cada carga que verifica bien (no con `--dry-run`), el importador
+llama a `public.cruzar_publicaciones()` (migración `cruzar_publicaciones`): asigna su campaña a las publicaciones sin
+campaña que calzan con una sola (por período, keyword como hashtag o mención de las cuentas de la marca), lo que deja
+publicadas sus piezas comprometidas, y revisa #ad, hashtag y mención de cada publicación de campaña
+(`piezas.extra.chequeo`). Imprime una línea "Cruce con las campañas: …" y guarda el resumen en
+`importaciones.detalle.cruce`. Si la migración no está, avisa (`cruce: no se pudo cruzar`) y la carga igual queda bien.
+Del texto de cada post se guarda `piezas.extra.texto` (hashtags, menciones, si declara la publicidad), sin el caption.
+
 ### Pasos para el usuario: cargar los datos reales
 
 Hace falta el proyecto creado y las migraciones aplicadas (pasos 1 a 3 de arriba). No necesita el login ni el hook.
