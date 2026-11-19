@@ -60,7 +60,7 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   public.enviar_formulario(current_setting('prueba.h7'), true,
-    '{"nombre":"Persona Fundida","direccion":"Calle Ficticia 7","comuna":"Comuna","telefono":"+56 9 7777 0007","consiente":true}'),
+    '{"nombre":"Persona Fundida","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"7","telefono":"+56 9 7777 0007","consiente":true}'),
   '{"ok": true}'::jsonb, 'anon: el envío que acepta entra'
 );
 reset role;

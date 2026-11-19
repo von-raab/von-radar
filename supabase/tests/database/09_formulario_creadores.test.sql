@@ -8,6 +8,9 @@
 --     2026-11-17, a 'rechazo' si dice que no; nunca si ya publicó) y cuenta un uso: máximo 3 envíos.
 --   * anon no lee tablas; los miembros leen las respuestas (como contactos); sin membresía, nada.
 --
+-- Desde S95 (migración formulario_v2) los envíos van con la dirección por partes (región, comuna por CUT, calle y
+-- número): lo nuevo se prueba en 37_formulario_v2.test.sql.
+--
 -- Todo sintético, con sus propios usuarios: no depende del seed.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -102,8 +105,8 @@ select throws_ok('select 1 from public.campana_creadores', '42501', null::text, 
 
 select is(
   (select array(select jsonb_object_keys(public.formulario_publico(current_setting('prueba.form'))) order by 1)),
-  array['campana', 'desde', 'donts', 'dos', 'formatos', 'hasta', 'keywords', 'marca', 'plataformas', 'usuario'],
-  'válido: solo marca, campaña, fechas, brief y usuario'
+  array['aprobacion', 'campana', 'desde', 'donts', 'dos', 'formatos', 'hasta', 'keywords', 'marca', 'plataformas', 'usuario', 'variantes'],
+  'válido: solo marca, campaña, fechas, brief (desde S95, con aprobación y variantes) y usuario'
 );
 select is(public.formulario_publico(current_setting('prueba.form'))->>'marca', 'Marca Sintética', 'trae la marca');
 select is(public.formulario_publico(current_setting('prueba.form'))->>'campana', 'Campaña 55', 'trae el nombre de la campaña');
@@ -124,12 +127,12 @@ select is(public.formulario_publico('<script>'), null, 'mal formado: null, sin e
 -- =======================================================================================
 select is(
   public.enviar_formulario(current_setting('prueba.vencido'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":"+56 9 5555 0101","consiente":true}'),
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":"+56 9 5555 0101","consiente":true}'),
   '{"ok":false,"motivo":"enlace"}'::jsonb, 'vencido: no recibe'
 );
 select is(
   public.enviar_formulario(current_setting('prueba.revocado'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":"+56 9 5555 0101","consiente":true}'),
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":"+56 9 5555 0101","consiente":true}'),
   '{"ok":false,"motivo":"enlace"}'::jsonb, 'revocado: no recibe'
 );
 select is(
@@ -138,29 +141,29 @@ select is(
 );
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    jsonb_build_object('nombre', repeat('n', 121), 'direccion', repeat('d', 201), 'comuna', repeat('c', 81),
-      'telefono', '+56 9 5555 0101', 'nota', repeat('x', 301), 'consiente', true)),
-  '{"ok":false,"motivo":"datos","campos":["nombre","direccion","comuna","nota"]}'::jsonb,
+    jsonb_build_object('nombre', repeat('n', 121), 'region', '13', 'comuna', '13123', 'calle', repeat('d', 121),
+      'numero', '1', 'telefono', '+56 9 5555 0101', 'referencia', repeat('x', 121), 'consiente', true)),
+  '{"ok":false,"motivo":"datos","campos":["nombre","calle","referencia"]}'::jsonb,
   'campos demasiado largos: rechazados, dice cuáles'
 );
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":"llámame","consiente":true}')->'campos',
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":"llámame","consiente":true}')->'campos',
   '["telefono"]'::jsonb, 'un teléfono sin números: rechazado'
 );
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":12345678,"consiente":true}')->'campos',
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":912345678,"consiente":true}')->'campos',
   '["telefono"]'::jsonb, 'un campo que no es texto: rechazado'
 );
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":"+56 9 5555 0101","consiente":true}')->'campos',
+    '{"region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":"+56 9 5555 0101","consiente":true}')->'campos',
   '["nombre"]'::jsonb, 'falta un obligatorio: rechazado'
 );
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":"+56 9 5555 0101"}'),
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":"+56 9 5555 0101"}'),
   '{"ok":false,"motivo":"consentimiento"}'::jsonb, 'aceptar sin marcar el consentimiento: rechazado'
 );
 select is(
@@ -168,8 +171,8 @@ select is(
 );
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    jsonb_build_object('nombre', 'Persona Uno', 'direccion', 'Calle Ficticia 123', 'comuna', 'Comuna Inventada',
-      'telefono', '+56 9 5555 0101', 'consiente', true, 'relleno', repeat('z', 5000)))->>'motivo',
+    jsonb_build_object('nombre', 'Persona Uno', 'region', '13', 'comuna', '13123', 'calle', 'Calle Ficticia',
+      'numero', '123', 'telefono', '+56 9 5555 0101', 'consiente', true, 'relleno', repeat('z', 5000)))->>'motivo',
   'datos', 'un envío demasiado grande: rechazado'
 );
 select is(public.enviar_formulario(current_setting('prueba.form'), null, '{}')->>'motivo', 'datos', 'sin decir si acepta: rechazado');
@@ -185,15 +188,15 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"nombre":"  Persona Uno  ","direccion":"Calle Ficticia 123","comuna":"Comuna Inventada","telefono":"+56 9 5555 0101","nota":"Talla M","consiente":true,"rut":"no-se-guarda"}'),
+    '{"nombre":"  Persona Uno  ","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"123","telefono":"+56 9 5555 0101","nota":"Talla M","consiente":true,"rut":"no-se-guarda"}'),
   '{"ok":true}'::jsonb, 'acepta con datos válidos: recibido, sin devolver lo enviado'
 );
 reset role;
 select results_eq(
   $$select acepta, nombre, direccion, comuna, telefono, nota, consentimiento_en is not null
       from public.respuestas_formulario where persona_id = 'prueba55:p1'$$,
-  $$values (true, 'Persona Uno', 'Calle Ficticia 123', 'Comuna Inventada', '+56 9 5555 0101', 'Talla M', true)$$,
-  'la respuesta queda guardada, recortada y con la fecha del consentimiento'
+  $$values (true, 'Persona Uno', 'Calle Ficticia', 'Providencia', '+56 9 5555 0101', null, true)$$,
+  'la respuesta queda guardada, recortada y con la fecha del consentimiento (desde S95, sin la nota: la talla va en las variantes)'
 );
 select is((select extra->>'estado' from public.campana_creadores where persona_id = 'prueba55:p1'), 'acepto',
   'el creador pasa a "acepto"');
@@ -203,7 +206,7 @@ select is((select extra->'formulario' ? 'telefono' from public.campana_creadores
   'campana_creadores no guarda datos personales');
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p1'$$,
-  $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Comuna Inventada')$$,
+  $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Providencia, Metropolitana de Santiago')$$,
   'contactos se completa con el teléfono y la dirección'
 );
 select is((select usos from public.enlaces_publicos where token_hash = private.hash_token(current_setting('prueba.form'))), 1,
@@ -212,11 +215,11 @@ select is((select usos from public.enlaces_publicos where token_hash = private.h
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 456","comuna":"Comuna Inventada","telefono":"+56 9 5555 0102","consiente":true}')->>'ok',
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"456","telefono":"+56 9 5555 0102","consiente":true}')->>'ok',
   'true', 'segundo envío: recibido');
 select is(public.enviar_formulario(current_setting('prueba.form'), false, '{}')->>'ok', 'true', 'tercer envío (ahora no acepta): recibido');
 select is(public.enviar_formulario(current_setting('prueba.form'), true,
-    '{"nombre":"Persona Uno","direccion":"Calle Ficticia 789","comuna":"Comuna Inventada","telefono":"+56 9 5555 0103","consiente":true}'),
+    '{"nombre":"Persona Uno","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"789","telefono":"+56 9 5555 0103","consiente":true}'),
   '{"ok":false,"motivo":"enlace"}'::jsonb, 'el cuarto envío se rechaza (usado 3 veces)');
 select is(public.formulario_publico(current_setting('prueba.form')), null, 'usado 3 veces: formulario_publico ya no responde');
 select is(public.enlace_publico_estado(current_setting('prueba.form'), 'formulario')->>'motivo', 'agotado', 'y el enlace sale agotado');
@@ -230,7 +233,7 @@ select is((select extra->>'estado' from public.campana_creadores where persona_i
   'un "no" después de aceptar lo deja en No aceptó (rechazo)');
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p1'$$,
-  $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Comuna Inventada')$$,
+  $$values ('+56 9 5555 0101', 'Calle Ficticia 123, Providencia, Metropolitana de Santiago')$$,
   'contactos no se pisa con los envíos siguientes'
 );
 
@@ -238,12 +241,12 @@ select results_eq(
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(public.enviar_formulario(current_setting('prueba.form2'), true,
-    '{"nombre":"Persona Dos","direccion":"Pasaje Ficticio 9","comuna":"Comuna Inventada","telefono":"+56 9 5555 0200","consiente":true}')->>'ok',
+    '{"nombre":"Persona Dos","region":"13","comuna":"13123","calle":"Pasaje Ficticio","numero":"9","telefono":"+56 9 5555 0200","consiente":true}')->>'ok',
   'true', 'el otro creador acepta');
 reset role;
 select results_eq(
   $$select telefono, direccion from public.contactos where persona_id = 'prueba55:p2'$$,
-  $$values ('+56 9 5555 0000', 'Pasaje Ficticio 9, Comuna Inventada')$$,
+  $$values ('+56 9 5555 0000', 'Pasaje Ficticio 9, Providencia, Metropolitana de Santiago')$$,
   'el teléfono que ya estaba se queda; la dirección vacía se completa'
 );
 

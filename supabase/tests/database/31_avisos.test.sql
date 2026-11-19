@@ -288,7 +288,7 @@ delete from public.avisos;
 set local role anon;
 select pruebas.como('anon');
 select is(public.enviar_formulario((select valor from pruebas.fichas where clave = 'f1'), true,
-    '{"nombre":"Persona Sintetica","direccion":"Calle Sintetica 921","comuna":"Comuna Tres","telefono":"+56 9 9292 0921","consiente":true}'),
+    '{"nombre":"Persona Sintetica","region":"13","comuna":"13123","calle":"Calle Sintetica","numero":"921","telefono":"+56 9 9292 0921","consiente":true}'),
   '{"ok": true}'::jsonb, 'anon: el formulario de p1 entra');
 reset role;
 select is(pruebas.de('X'), array['creador_respondio n=1 de=-'], 'p1 tiene responsable (X): el aviso es solo para X');
@@ -300,7 +300,7 @@ set local role anon;
 select pruebas.como('anon');
 select public.enviar_formulario((select valor from pruebas.fichas where clave = 'f2'), false, '{}');
 select public.enviar_formulario((select valor from pruebas.fichas where clave = 'f3'), true,
-    '{"nombre":"Otra Sintetica","direccion":"Pasaje Sintetico 923","comuna":"Comuna Uno","telefono":"+56 9 9292 0923","consiente":true}');
+    '{"nombre":"Otra Sintetica","region":"08","comuna":"08101","calle":"Pasaje Sintetico","numero":"923","telefono":"+56 9 9292 0923","consiente":true}');
 reset role;
 select is(pruebas.de('E'), array['creador_respondio n=2 de=-'], 'sin responsable del creador: a la dueña de la campaña, agrupado');
 select is(pruebas.de('D'), array['creador_respondio n=2 de=-'], 'y a los responsables de la campaña');

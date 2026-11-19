@@ -12,8 +12,8 @@ select tables_are('public', array[
   'propuestas', 'ediciones', 'despachos', 'config_equipo', 'actividad', 'importaciones',
   'campana_pasos', 'errores_cliente', 'filtros_guardados', 'enlaces_publicos', 'respuestas_formulario',
   'respuestas_cliente', 'confirmaciones_cliente', 'responsables', 'historial', 'notas', 'piezas_plan', 'recordatorios', 'favoritos', 'avisos', 'pieza_comentarios',
-  'captura_config', 'capturas', 'capturas_reparto', 'historias_capturadas', 'perfiles_metricas'
-], 'public tiene exactamente las 33 tablas del modelo (12 de S16, importaciones de S33, campana_pasos de S32, errores_cliente de S48, filtros_guardados de S42, enlaces_publicos de S53, respuestas_formulario de S55, respuestas_cliente y confirmaciones_cliente de S54, responsables de S81, historial y notas de S85, piezas_plan de S87, recordatorios de S89, favoritos de S91, las cinco de la captura de S98, avisos de S92, pieza_comentarios de S96)');
+  'captura_config', 'capturas', 'capturas_reparto', 'historias_capturadas', 'perfiles_metricas', 'comunas_cl'
+], 'public tiene exactamente las 34 tablas del modelo (12 de S16, importaciones de S33, campana_pasos de S32, errores_cliente de S48, filtros_guardados de S42, enlaces_publicos de S53, respuestas_formulario de S55, respuestas_cliente y confirmaciones_cliente de S54, responsables de S81, historial y notas de S85, piezas_plan de S87, recordatorios de S89, favoritos de S91, las cinco de la captura de S98, avisos de S92, pieza_comentarios de S96, comunas_cl de S95)');
 
 select col_type_is('public', 'importaciones', 'detalle', 'jsonb', 'importaciones.detalle es jsonb (S33)');
 select col_not_null('public', 'importaciones', 'ok', 'importaciones.ok es obligatoria (S33)');

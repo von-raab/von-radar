@@ -339,7 +339,7 @@ update public.campana_creadores set extra = extra || '{"estado": "invitado"}' wh
 set local role anon;
 select pruebas.como('anon');
 select is(public.enviar_formulario((select valor from pruebas.fichas where clave = 'formulario'), true,
-    '{"nombre":"Persona Sintetica","direccion":"Calle Sintetica 851","comuna":"Comuna Tres","telefono":"+56 9 8585 0851","consiente":true}'),
+    '{"nombre":"Persona Sintetica","region":"13","comuna":"13123","calle":"Calle Sintetica","numero":"851","telefono":"+56 9 8585 0851","consiente":true}'),
   '{"ok": true}'::jsonb, 'anon: el formulario entra');
 reset role;
 select is(

@@ -157,7 +157,7 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is(
   public.enviar_formulario((select valor from pruebas.fichas where clave = 'fp18:p2'), true,
-    '{"nombre":"Persona Sintética","direccion":"Calle Ficticia 18","comuna":"Comuna","telefono":"+56 9 1800 0018","consiente":true}') ->> 'ok',
+    '{"nombre":"Persona Sintética","region":"13","comuna":"13123","calle":"Calle Ficticia","numero":"18","telefono":"+56 9 1800 0018","consiente":true}') ->> 'ok',
   'true', 'anon: después dice que sí');
 reset role;
 select is(pruebas.estado('p18:camp', 'p18:p2'), 'acepto', 'No aceptó + "sí" → Aceptó');
