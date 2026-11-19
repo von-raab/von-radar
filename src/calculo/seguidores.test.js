@@ -1,6 +1,6 @@
 // S101: de dónde y de cuándo son los seguidores de un creador, y cómo cambiaron (la ficha en B).
 import { describe, test, expect } from 'vitest';
-import { origenSeguidores, tendenciaSeguidores, trazoLinea, MAX_LECTURAS } from './seguidores.js';
+import { origenSeguidores, tendenciaSeguidores, trazoLinea, MAX_LECTURAS, fechaApify } from './seguidores.js';
 
 const NOMBRES = { INSTA: 'Instagram', TIK_TOK: 'TikTok' };
 const HOY = '2026-11-19';
@@ -29,6 +29,23 @@ describe('origenSeguidores', () => {
   });
   test('sin cuentas, null', () => {
     expect(origenSeguidores([], { hoy: HOY, nombres: NOMBRES })).toBe(null);
+  });
+  test('soloSiDifieren: null si todas dicen lo mismo (eso ya lo dice la línea de frescura de S94)', () => {
+    const a = { red: 'INSTA', seg_fuente: 'apify', seg_fecha: '2026-11-17' };
+    const o = { hoy: HOY, nombres: NOMBRES, soloSiDifieren: true };
+    expect(origenSeguidores([a], o)).toBe(null);
+    expect(origenSeguidores([a, { ...a, red: 'TIK_TOK' }], o)).toBe(null);
+    expect(origenSeguidores([a, { red: 'TIK_TOK' }], o)).toBe('Instagram al 17 nov (Apify) · TikTok (export)');
+  });
+});
+
+describe('fechaApify: la lectura de Apify más nueva de las cuentas de un creador', () => {
+  test('la más nueva de las que dicen apify; las del export no cuentan', () => {
+    expect(fechaApify([{ red: 'INSTA', seg_fuente: 'apify', seg_fecha: '2026-11-10' },
+      { red: 'TIK_TOK', seg_fuente: 'apify', seg_fecha: '2026-11-17' },
+      { red: 'YOUTUBE', seg_fuente: 'export', seg_fecha: '2026-11-18' }])).toBe('2026-11-17');
+    expect(fechaApify([{ red: 'INSTA' }, { red: 'TIK_TOK', seg_fuente: 'apify', seg_fecha: 'no' }])).toBe(null);
+    expect(fechaApify([])).toBe(null);
   });
 });
 

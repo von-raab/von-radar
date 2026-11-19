@@ -1,7 +1,8 @@
 // S101 · Captura: los seguidores en la ficha del creador (solo en B). Sin APIFY_TOKEN (como en la CI: la función
 // `captura` del Supabase local responde `configurado: false`) y sin lecturas de Apify, la ficha se ve como antes. Con la
-// función simulada por page.route (`configurado: true`) dice de dónde son los seguidores y, con más de una lectura en
-// perfiles_metricas (también simulada), dibuja la línea chica con su texto. Nada llama a Apify. Todo sintético.
+// función simulada por page.route (`configurado: true`) y más de una lectura en perfiles_metricas (también simulada),
+// dibuja la línea chica con su texto. Una cuenta con una lectura de Apify cambia la línea de frescura de S94 a
+// "(Apify)". Nada llama a Apify. Todo sintético.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
@@ -42,7 +43,7 @@ test('sin APIFY_TOKEN ni lecturas de Apify, la ficha se ve como antes (sin la l�
   expect(errores).toEqual([]);
 });
 
-test('con la captura configurada: de dónde son los seguidores y su evolución, con texto alternativo', async ({ page }) => {
+test('con la captura configurada y dos lecturas o más: su evolución, con texto alternativo', async ({ page }) => {
   await simularFuncion(page);
   const errores = await abrirEnB(page);
   const c = await unCreador(page);
@@ -54,13 +55,13 @@ test('con la captura configurada: de dónde son los seguidores y su evolución, 
   await abrirFicha(page, c.id);
   const seg = page.locator('#fseg');
   await expect(seg).toBeVisible();
-  await expect(seg.locator('.fseg-linea')).toContainText('seguidores · (export)');
+  await expect(seg.locator('.fseg-linea')).toHaveCount(0);   // una sola cuenta: de cuándo es lo dice .ffresca
   await expect(seg.getByRole('img')).toHaveAttribute('aria-label', /subió 3 % en 2 meses/);
   await expect(seg.locator('.fseg-txt')).toHaveText('subió 3 % en 2 meses');
   expect(errores).toEqual([]);
 });
 
-test('una cuenta con una lectura de Apify dice de cuándo es, aunque la captura no esté configurada', async ({ page }) => {
+test('una cuenta con una lectura de Apify: la línea de frescura dice "(Apify)", aunque la captura no esté configurada', async ({ page }) => {
   const errores = await abrirEnB(page);
   const c = await unCreador(page);
   await enRadar(page, id => {
@@ -68,6 +69,6 @@ test('una cuenta con una lectura de Apify dice de cuándo es, aunque la captura 
     Object.assign(p.cuentas[0], { seg_fuente: 'apify', seg_fecha: hoyISO() });
   }, c.id);
   await abrirFicha(page, c.id);
-  await expect(page.locator('#fseg .fseg-linea')).toContainText('seguidores · hoy (Apify)');
+  await expect(page.locator('#ficha .ffresca')).toContainText('(Apify)');
   expect(errores).toEqual([]);
 });

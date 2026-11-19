@@ -297,8 +297,8 @@ sección, en el orden en que entró cada slice:
     campaña con publicaciones, **no** aparece **Actualizar cifras** ni el origen de las cifras, ni la sección
     **Historias capturadas** ([Las historias, apagadas](#las-historias-de-instagram-apagadas-s100)); en Red, el pedido a
     `functions/v1/captura` responde 200 con `{"configurado":false}` y no hay pedidos a `historias_capturadas`. En la
-    ficha de un creador (B) **no** aparece la línea "… seguidores · (export)" ni se pide `perfiles_metricas` (S101: solo
-    con la captura configurada o una lectura de Apify).
+    ficha de un creador (B) la fecha dice "(export)", no aparece la línea de evolución de seguidores y no se pide
+    `perfiles_metricas` (S101: solo con la captura configurada o una lectura de Apify).
 12. **Avisos (S92):** la de [Avisos: la bandeja](#avisos-la-bandeja-s92).
 13. **Cruce con el export (S94):** la de [Cruce con el export](#cruce-con-el-export-al-importar-s94).
 14. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el

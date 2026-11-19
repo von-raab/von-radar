@@ -23,9 +23,8 @@ import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
-import { hoyISO } from '../ui/fechas.js';
 import { normU0 } from '../calculo/personas.js';
-import { origenSeguidores, tendenciaSeguidores, trazoLinea } from '../calculo/seguidores.js';
+import { origenSeguidores, tendenciaSeguidores, trazoLinea, fechaApify } from '../calculo/seguidores.js';
 import { estadoCaptura } from '../datos/captura.js';
 import { leerLecturas } from '../datos/seguidores.js';
 import { montarHistorial, soltarHistorial, enfocarNota } from './historial.js';
@@ -139,16 +138,19 @@ const persB = p => `
         </form>
       </div>`;
 
-// S101 (B): de dónde y de cuándo son los seguidores ("12.340 seguidores · al 17 nov (Apify)") y, con más de una
-// lectura de la captura automática, cómo cambiaron (una línea chica por cuenta, con su texto). Solo si alguna cuenta
-// ya tiene una lectura de Apify o la captura está configurada: sin APIFY_TOKEN la ficha se ve como antes.
+// S101 (B): de cuándo son los seguidores lo dice la línea de frescura de S94 ("Seguidores y ER al 17 nov (Apify)",
+// frescuraHTML, con la lectura de Apify más nueva de sus cuentas). Acá va lo demás: si sus redes tienen orígenes
+// distintos, cada una ("Instagram al 17 nov (Apify) · TikTok (export)") y, con más de una lectura de la captura, cómo
+// cambiaron (una línea chica por cuenta, con su texto). Solo si alguna cuenta ya tiene una lectura de Apify o la
+// captura está configurada: sin APIFY_TOKEN la ficha se ve como antes.
 const LINEA = { ancho: 96, alto: 22 };
 const lineaSegHTML = (p, lecturas) => {
-  const origen = origenSeguidores(p.cuentas, { hoy: hoyISO(), nombres: RED });
+  const origen = origenSeguidores(p.cuentas, { hoy: hoyISO(), nombres: RED, soloSiDifieren: true });
   const evol = p.cuentas.map(c => ({ c, t: tendenciaSeguidores(lecturas.filter(l => l.red === c.red && l.usuario === normU0(c.u))) }))
     .filter(x => x.t);
   const conRed = p.cuentas.length > 1;
-  return `<p class="fseg-linea"><b>${nf(p.seg)}</b> seguidores${origen ? ` · ${esc(origen)}` : ''}</p>
+  if (!origen && !evol.length) return '';
+  return `${origen ? `<p class="fseg-linea">${esc(origen)}</p>` : ''}
     ${evol.length ? `<ul class="fseg-evol">${evol.map(({ c, t }) => {
       const alt = `${conRed ? `${RED[c.red] || c.red}: ` : ''}seguidores en las últimas ${t.puntos.length} lecturas, ${t.texto}`;
       return `<li>${conRed ? `<span class="fseg-red">${esc(RED[c.red] || c.red)}</span>` : ''}
@@ -160,8 +162,9 @@ const lineaSegHTML = (p, lecturas) => {
 const pintarSeg = (id, lecturas) => {
   const p = PID.get(id), s = ficha.querySelector('#fseg');
   if (!p || !s || fichaAbierta() !== id) return;
-  s.innerHTML = lineaSegHTML(p, lecturas);
-  s.hidden = false;
+  const html = lineaSegHTML(p, lecturas);
+  s.innerHTML = html;
+  s.hidden = !html;
 };
 const mostrarSeguidores = p => {
   const id = p.id;
@@ -188,9 +191,11 @@ const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span
  * @param {{repintar?: boolean}} [opciones]
  */
 // S94, en B: de qué fecha son los seguidores y el ER de la ficha: los del export (la última carga) o, si llegó a
-// tener, los de la captura de perfiles (extra.captura.fecha, S101). Una persona dada de alta a mano no tiene export.
+// tener, los de la captura de perfiles (S101: la lectura de Apify más nueva de sus cuentas, `cuentas.extra.seg_fecha`).
+// Una persona dada de alta a mano no tiene export.
 const frescuraHTML = p => {
-  const f = frescuraPerfil({ export: p.manual ? null : fechaExport(todasCampanas()), captura: p.captura?.fecha ?? null, hoy: hoyISO() });
+  const f = frescuraPerfil({ export: p.manual ? null : fechaExport(todasCampanas()),
+    captura: fechaApify(p.cuentas) ?? p.captura?.fecha ?? null, hoy: hoyISO() });
   return f ? `<p class="ffresca${f.viejo ? ' vieja' : ''}">${esc(f.texto)}</p>` : '';
 };
 export const abrir = (id, { repintar = false } = {}) => {

@@ -366,10 +366,11 @@ plantillas **solo ficha** traen datos declarados, no medidos. El detalle está a
 **Ajustes y fórmulas → Glosario**.
 
 **De cuándo son los seguidores.** Cuando la captura automática está activada (ver "Para admins"), el Radar lee cada
-lunes los seguidores de los creadores de las campañas activas y de las propuestas abiertas. En la ficha, debajo de las
-cifras, dice de dónde y de cuándo es el número: por ejemplo **12.340 seguidores · al 17 nov (Apify)**, o **(export)** si
-viene del último archivo cargado; si sus redes tienen orígenes distintos, lo dice por red. Con dos lecturas o más
-aparece una línea chica por cuenta con cómo cambió (**subió 3 % en 2 meses**). La cifra más nueva gana: un archivo más
+lunes los seguidores de los creadores de las campañas activas y de las propuestas abiertas. Bajo el nombre de la ficha,
+la fecha pasa a ser la de esa lectura: **Seguidores y ER al 17 nov (Apify)** (si no, la del último archivo cargado,
+**(export)**). Si sus redes tienen orígenes distintos, debajo de las cifras lo dice por red (**Instagram al 17 nov
+(Apify) · TikTok (export)**), y con dos lecturas o más aparece una línea chica por cuenta con cómo cambió (**subió 3 %
+en 2 meses**). La cifra más nueva gana: un archivo más
 viejo que la lectura no la pisa. El orden y el filtro por seguidores de Creadores usan ese mismo número. Con la captura
 apagada, la ficha se ve como siempre.
 

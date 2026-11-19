@@ -237,9 +237,11 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
   pisa `seg` ni `er` de esa cuenta y su persona suma la diferencia; si el export es igual o más nuevo, gana y la cuenta
   pasa a `seg_fuente: 'export'` con la fecha del archivo. El resumen dice "Seguidores: N cuentas quedaron con la cifra
   de Apify…". Va como `alias.js` (paso previo), no por `extraDelEquipo` (ver las notas de S101).
-- **El Radar (B):** la ficha dice "12.340 seguidores · al 17 nov (Apify)" (o "(export)", por red si difieren) y, con dos
-  lecturas o más, una línea chica por cuenta con su texto ("subió 3 % en 2 meses"). Solo si alguna cuenta tiene una
-  lectura de Apify o la captura está configurada. Creadores ordena y filtra por `seg`, que es el mismo número.
+- **El Radar (B):** de cuándo son los seguidores lo dice la línea de frescura de S94 bajo el nombre ("Seguidores y ER
+  al 17 nov (Apify)", con la lectura de Apify más nueva de sus cuentas; si no, la del export). Debajo de las cifras, si
+  sus redes tienen orígenes distintos, cada una ("Instagram al 17 nov (Apify) · TikTok (export)") y, con dos lecturas o
+  más, una línea chica por cuenta con su texto ("subió 3 % en 2 meses"); eso solo si alguna cuenta tiene una lectura de
+  Apify o la captura está configurada. Creadores ordena y filtra por `seg`, que es el mismo número.
 
 ### 5.2 Archivos
 

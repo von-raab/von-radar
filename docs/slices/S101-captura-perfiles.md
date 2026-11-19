@@ -89,9 +89,14 @@ suma `seg_fuente` y `seg_fecha`. El resumen de la importación dice cuántas cue
   su fecha mientras los seguidores no cambien (reimportar sigue sin escribir nada). Fecha de los datos: `meta.generado`
   o, si no viene, el día de la carga en Chile. "Posterior" es estricto: el mismo día gana el export (y la función, al
   revés, no pisa un export del mismo día).
-- **El Radar (solo B):** la línea "12.340 seguidores · al 17 nov (Apify)" va entre las dos grillas de cifras de la ficha
-  (por red si las cuentas tienen orígenes distintos; "hoy"/"ayer" como en S99) y, con dos lecturas o más, una línea chica
-  por cuenta (SVG `role="img"` con su `aria-label`; el texto visible va con `aria-hidden`). Solo aparece si alguna cuenta
+- **El Radar (solo B):** S94 llegó a `v5` mientras se construía este slice con su línea de frescura bajo el nombre de
+  la ficha ("Seguidores y ER al 2 nov (export)"), que esperaba una fecha de captura de S101. Para no tener dos líneas
+  que dicen lo mismo, esa es **la** línea de "de cuándo": su fecha de captura es la lectura de Apify más nueva de las
+  cuentas (`fechaApify`), y dice "Seguidores y ER al 17 nov (Apify)" en vez del "12.340 seguidores · al 17 nov (Apify)"
+  del slice (el número ya está en la grilla). Entre las dos grillas de cifras (`#fseg`) va lo que esa línea no dice: el
+  origen por red cuando las cuentas difieren ("Instagram al 17 nov (Apify) · TikTok (export)"; "hoy"/"ayer" como en
+  S99) y, con dos lecturas o más, una línea chica por cuenta (SVG `role="img"` con su `aria-label`; el texto visible va
+  con `aria-hidden`). `#fseg` solo aparece si alguna cuenta
   ya tiene una lectura de Apify o la captura está configurada (igual que el origen de las cifras de S99): con la captura
   sin token la ficha no cambia y no se pide `perfiles_metricas`. Creadores no cambió: ordena y filtra por `seg`, que es
   el mismo número que actualizan la función y `recalcular_seg_personas`. Revisado en Chromium contra una base de mentira

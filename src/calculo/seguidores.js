@@ -24,18 +24,30 @@ const origenDe = (c, hoy) => {
 };
 
 /**
- * De dónde y de cuándo son los seguidores de un creador. Si todas sus cuentas dicen lo mismo, una vez; si no, por red
- * ("Instagram al 17 nov (Apify) · TikTok (export)"). null sin cuentas.
+ * De dónde y de cuándo son los seguidores de un creador. Si todas sus cuentas dicen lo mismo, una vez (con
+ * `soloSiDifieren`, null: eso ya lo dice la línea de frescura de la ficha, S94); si no, por red ("Instagram al 17 nov
+ * (Apify) · TikTok (export)"). null sin cuentas.
  * @param {readonly CuentaConOrigen[]} cuentas
- * @param {{hoy: string, nombres: Readonly<Record<string, string>>}} o `hoy`: 'YYYY-MM-DD' (Chile); `nombres`: de cada red
+ * @param {{hoy: string, nombres: Readonly<Record<string, string>>, soloSiDifieren?: boolean}} o `hoy`: 'YYYY-MM-DD'
+ *   (Chile); `nombres`: de cada red
  * @returns {string | null}
  */
-export const origenSeguidores = (cuentas, { hoy, nombres }) => {
+export const origenSeguidores = (cuentas, { hoy, nombres, soloSiDifieren = false }) => {
   if (!cuentas.length) return null;
   const textos = cuentas.map(c => origenDe(c, hoy));
-  if (textos.every(t => t === textos[0])) return textos[0];
+  if (textos.every(t => t === textos[0])) return soloSiDifieren ? null : textos[0];
   return cuentas.map((c, i) => `${nombres[c.red] || c.red} ${textos[i]}`).join(' · ');
 };
+
+/**
+ * La lectura de Apify más nueva de las cuentas de un creador ('YYYY-MM-DD'), o null: es la fecha "captura" de la línea
+ * de frescura de la ficha (frescuraPerfil, S94).
+ * @param {readonly CuentaConOrigen[]} cuentas
+ * @returns {string | null}
+ */
+export const fechaApify = cuentas => cuentas.reduce((/** @type {string | null} */ max, c) =>
+  (c.seg_fuente === 'apify' && typeof c.seg_fecha === 'string' && DIA.test(c.seg_fecha) && (!max || c.seg_fecha > max)
+    ? c.seg_fecha : max), null);
 
 /** Días entre dos 'YYYY-MM-DD'. @param {string} a @param {string} b */
 const dias = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
