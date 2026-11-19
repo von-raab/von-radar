@@ -115,6 +115,8 @@ Node 24 (`.nvmrc`) y `npm ci`.
   Ctrl/⌘ A, Esc) y la barra `montarBarraLote` (`vistas/lote.js`); una acción en lote es una sola entrada de Deshacer.
   En la vista de una campaña, `vistas/campana-lote.js` (S84): estado, responsable y quitar en lote, la columna
   Responsable (`campana_creadores.responsable`) y "Solo los míos".
+- **Tablero (S93):** Tabla | Tablero en la campaña (`vistas/tablero.js`, `calculo/tablero.js`): mover una tarjeta es el
+  `ponerEstado` del selector de la tabla; varias elegidas, `moverLote` de `campana-lote.js`.
 - **Mi día (S88):** lo de cada persona lo arma `itemsMiDia` (`calculo/midia.js`) con lo que hay en memoria (`itemsDe` de
   `vistas/midia-resumen.js`, que viene al entrar y pinta el número de vencidos de la barra y la línea del Home); la vista
   (`vistas/midia.js`) carga aparte y solo pide `esperando_cliente()`. Lo que cambie pasos o fechas de piezas por fuera

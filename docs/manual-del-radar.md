@@ -528,7 +528,26 @@ Abre **Campañas** y aprieta una campaña. La vista tiene, de arriba abajo:
 - **Creadores:** cada invitado con su casilla, su **Estado** (**Invitado**, **Aceptó**, **Publicó** o **No aceptó**),
   su **Responsable**, piezas, redes seguidas, impresiones, EMV y **Formulario**. Cambia el estado con el selector de la
   fila; sale "Estado cambiado" con **Deshacer**. En las campañas armadas en el Radar, cada fila trae además **Quitar**.
-  Sobre la tabla: **Elegir todos** y **Solo los míos**.
+  Sobre la tabla: **Tabla | Tablero**, **Elegir todos** y **Solo los míos**.
+
+**El tablero:** aprieta **Tablero** (junto a "Creadores") para ver la campaña en cuatro columnas: **Invitado**,
+**Aceptó**, **Publicó** y **No aceptó**, cada una con su número. Cada creador es una tarjeta con su usuario (ábrelo para
+ver su ficha), su red, la tarifa (o **Canje**, o **Sin tarifa**), la fecha que importa (**Próxima · 21 nov**, la de su
+próxima pieza comprometida; **Vencida · 12 nov**, en rojo, si ya pasó; o **Publicó · 9 nov**) y su responsable (las
+iniciales; un círculo con "—" es sin responsable). Este aparato recuerda si dejaste **Tabla** o **Tablero**.
+
+- **Arrastrar:** toma la tarjeta y suéltala en otra columna (con el dedo, desde los puntitos ⠿ de la esquina). Mientras la
+  arrastras, la columna de destino se marca en amarillo. Sale "Moviste a @usuario a «Aceptó»" con **Deshacer**.
+- **Mover a…** (en cada tarjeta): elige la columna. Es la forma más cómoda en el celular.
+- **Con el teclado:** las flechas recorren las tarjetas (Tab salta de columna en columna); **Espacio** levanta la
+  tarjeta, **←** y **→** la cambian de columna, **Espacio** o **Enter** la suelta y **Esc** la deja donde estaba. Con
+  la tarjeta quieta, **Enter** abre la ficha.
+- **Varias a la vez:** elígelas con su casilla (o **X**, **Shift** + clic, **Ctrl/⌘ A**) y usa **Mover a…** de la
+  barra de abajo, o arrastra una de las elegidas: se mueven todas juntas, con un solo **Deshacer**.
+
+Las reglas son las de la tabla: lo que deja el selector de estado, lo deja el tablero; "No aceptó" se ve en gris y no
+cuenta en las cifras. En el celular, las columnas se recorren de lado y el título de cada una queda arriba mientras
+bajas por sus tarjetas.
 
 **El responsable de cada creador:** quién de la agencia le escribe y lo sigue en esta campaña (además de los
 responsables de la campaña). La columna **Responsable** muestra sus iniciales (pasa el mouse para ver el nombre; un
@@ -541,8 +560,8 @@ siendo las de toda la campaña). Si otra persona te deja a cargo de creadores, t
 dos; con el foco en la tabla, **X** marca la fila, **Ctrl/⌘ A** todos y **Esc** quita la selección) o **Elegir todos**.
 Abajo aparece la barra de los elegidos:
 
-- **Cambiar estado a…** → **Invitado**, **Aceptó**, **Publicó** o **No aceptó**: un clic y cambian todos ("5 pasaron a
-  «Aceptó»"). Una persona fundida cambia en todas sus plantillas.
+- **Cambiar estado a…** (en el tablero se llama **Mover a…**) → **Invitado**, **Aceptó**, **Publicó** o **No aceptó**:
+  un clic y cambian todos ("5 pasaron a «Aceptó»"). Una persona fundida cambia en todas sus plantillas.
 - **Asignar a…** → alguien del equipo o **Sin responsable** → **Asignar los N**.
 - **Quitar de la campaña** (solo en las armadas en el Radar): salen los que se pueden quitar. Los que tienen
   publicaciones no salen: el aviso dice cuántos ("2 tienen publicaciones: cámbialos a «No aceptó»"), quedan elegidos y

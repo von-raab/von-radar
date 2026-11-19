@@ -48,4 +48,42 @@ y mover en lote; la tarjeta con **tarifa, fecha y responsable** (Heepsy). Las co
 - [ ] La evidencia de HECHO es `pruebas/s93-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19 · hecho en `v5` (sin migración).**
+
+- **Lo puro** (`calculo/tablero.js`, tests primero): `columnasTablero`, `idsPorColumna`, `destinoPorTecla`, `textoMovido`
+  y, para el lector de pantalla, `textoLevantada` / `textoSobre` / `textoCancelado`, más `modoCampana`. La tarjeta suma a
+  lo pedido `fechaTipo` (`'proxima'` | `'publicada'`) para decir "Próxima", "Vencida" o "Publicó". **Tarifa:** la de
+  `contacto.tarifa` (en B la carga ya la trae); sin ella y con `extra.canje`, la tarjeta dice "Canje" (sin monto: el
+  monto del canje es la tarifa de cuando se invitó); sin nada, "Sin tarifa". **Fecha:** la primera pieza comprometida
+  pendiente con fecha (de cualquiera de los ids de una fundida); sin pendientes, la última publicada del plan o, sin
+  plan, la última pieza de esa campaña en `top_posts`.
+- **Decisión de texto:** las frases van con «» como el resto del lote ("Moviste a @ana a «Aceptó»"); el slice lo
+  escribía sin comillas.
+- **El guardado** es el de la tabla: una tarjeta, `estadoConAviso` → `ponerEstado` de `campana.js` (al tiro en
+  memoria, `guardarEstadoCreador`, vuelve atrás si la base no acepta; con el tablero a la vista, `poner` repinta las
+  columnas, también al deshacer). El aviso dice `textoMovido` y Deshacer queda como "estado de @ana a Aceptó" (la misma
+  entrada `estado-creador`). Varias: si se arrastra una tarjeta elegida junto con otras, se mueven todas las elegidas
+  con `moverLote` (lo que antes era `rechazoConAviso`, generalizado) → `guardar_estado_creadores`, una entrada de
+  Deshacer. "Mover a…" de cada tarjeta mueve solo esa tarjeta (la barra es la vía del lote). Las reglas son las del
+  selector: cualquier estado a cualquier otro, también en las campañas importadas.
+- **Teclado:** el `keydown` del tablero va en captura sobre `#cvCuerpo` para ganarle a la selección (Esc con una
+  levantada la cancela; sin levantada, Esc quita la selección como siempre). Roving tabindex por columna: la tarjeta con
+  foco y sus controles (casilla, "Mover a…") entran con Tab; ← → sin levantar saltan a la columna de al lado con
+  tarjetas, a la misma altura; Enter abre la ficha. Las teclas del tablero no van a `ATAJOS` (S90): son las de un
+  control (como las flechas de un combobox), no atajos. `#tbVivo` (`aria-live="assertive"`) dice levantar, cada
+  columna y cancelar; el resultado lo dice el aviso (la caja es `role="status"`).
+- **Arrastrar:** eventos de puntero sin librería. Con el mouse, desde cualquier parte de la tarjeta (no desde sus
+  botones ni la casilla); con el dedo, solo desde el asa ⠿ (`touch-action:none`), para que el resto de la tarjeta siga
+  desplazando la pantalla. Un clon fijo sigue al puntero y la columna bajo él se marca (`elementFromPoint`); cerca del
+  borde, las columnas se desplazan solas. El clic que sigue a soltar se traga. Mientras se repintan las columnas, el
+  `focusout` de la tarjeta vieja no cancela nada (`PINTANDO`): sin eso, ← → con una levantada la soltaba.
+- **"Mover a…"** se abre dentro de la tarjeta (no flotando): cada columna tiene su propio desplazamiento y un menú
+  absoluto quedaba cortado.
+- **A 390 px:** las columnas van de lado con `scroll-snap` (84 % del ancho) y cada una se desplaza por dentro
+  (`max-height: 70dvh`) con su cabecera `sticky`: así "el título queda fijo" mientras bajas por sus tarjetas.
+- **Revisado en local** con el build de test, `vite preview` y una base de mentira (`page.route`): arrastre con mouse
+  y con puntero táctil sintético, Deshacer, teclado (levantar, dos columnas, soltar, Esc), "Mover a…", lote por la
+  barra y arrastrando elegidas, Tabla | Tablero recordado tras recargar; capturas a 1280 y 390 px en claro y oscuro,
+  sin errores de consola (salvo el WebSocket de Realtime, que la base de mentira no tiene). Los E2E
+  (`pruebas/s93-tablero-de-la-campana.spec.mjs`) quedan escritos para la CI.
