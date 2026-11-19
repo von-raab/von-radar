@@ -2,6 +2,8 @@
 // todo lo filtrado, cuántos elegidos no se ven con el filtro de ahora, el tope de una acción en lote y qué tecla es de
 // la selección (X, Ctrl/⌘ A, Esc). El DOM y los clics están en ui/seleccion.js; las acciones, en vistas/lote.js.
 
+import { atajo, coincide } from './atajos.js';
+
 /** Cuántos creadores admite una acción en lote: con más, la barra deshabilita las acciones y dice por qué. */
 export const TOPE_LOTE = 500;
 
@@ -76,19 +78,22 @@ export const textosSeleccion = ({ n, fueraDeVista }) => ({
 
 /**
  * ¿Esta tecla es de la selección? X (sin Ctrl, ⌘ ni Alt) marca la fila o tarjeta con foco; Ctrl/⌘ A elige todo lo
- * filtrado; Esc quita la selección. Dentro de un campo de texto, nada: ahí hacen lo de siempre.
+ * filtrado; Esc quita la selección. Dentro de un campo de texto, nada: ahí hacen lo de siempre. Las teclas son las del
+ * registro de atajos (S90, calculo/atajos.js); con "Atajos de una sola tecla" apagado (`unaTecla: false`), X no hace nada.
  * @param {{key: string, ctrlKey: boolean, metaKey: boolean, shiftKey?: boolean, altKey: boolean}} tecla
- * @param {{enCampo: boolean}} donde
+ * @param {{enCampo: boolean, unaTecla?: boolean}} donde
  * @returns {'alternar' | 'todo' | 'limpiar' | null}
  */
-export const teclaSeleccion = (tecla, { enCampo }) => {
-  if (enCampo || tecla.altKey) return null;
-  const k = String(tecla.key).toLowerCase(), mod = tecla.ctrlKey || tecla.metaKey;
-  if (k === 'x' && !mod) return 'alternar';
-  if (k === 'a' && mod) return 'todo';
-  if (k === 'escape' && !mod) return 'limpiar';
+export const teclaSeleccion = (tecla, { enCampo, unaTecla = true }) => {
+  if (enCampo) return null;
+  for (const [id, accion] of DE_LA_LISTA) {
+    const a = atajo(id);
+    if (a && coincide(tecla, a) && (unaTecla || !a.unaTecla)) return accion;
+  }
   return null;
 };
+/** @type {[string, 'alternar' | 'todo' | 'limpiar'][]} */
+const DE_LA_LISTA = [['elegir', 'alternar'], ['todo', 'todo'], ['quitar-seleccion', 'limpiar']];
 
 /**
  * El estado de una selección, sin DOM (ui/seleccion.js lo engancha a la página). `ids()` es el orden de la vista (todo

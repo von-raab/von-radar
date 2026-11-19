@@ -93,6 +93,12 @@ describe('teclaSeleccion', () => {
     expect(teclaSeleccion(t('a'), { enCampo: false })).toBe(null);
     expect(teclaSeleccion(t('Enter'), { enCampo: false })).toBe(null);
   });
+  // S90: con "Atajos de una sola tecla" apagado (WCAG 2.1.4), X no elige; Ctrl/⌘ A y Esc siguen
+  test('con los atajos de una tecla apagados, X no hace nada', () => {
+    expect(teclaSeleccion(t('x'), { enCampo: false, unaTecla: false })).toBe(null);
+    expect(teclaSeleccion(t('a', { ctrlKey: true }), { enCampo: false, unaTecla: false })).toBe('todo');
+    expect(teclaSeleccion(t('Escape'), { enCampo: false, unaTecla: false })).toBe('limpiar');
+  });
 });
 
 describe('crearSeleccion (el estado que usa ui/seleccion.js)', () => {

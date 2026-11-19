@@ -107,6 +107,14 @@ describe('buscarPaleta', () => {
     expect(ids(buscarPaleta(base(), 'cafeteria', sinAc), 'propuesta')).toEqual([7]);
     expect(ids(buscarPaleta(base(), 'lanzamiento', sinAc), 'propuesta')).toEqual([7]);
   });
+  // S90: cada comando lleva su atajo (el id del registro de calculo/atajos.js) para mostrarlo a la derecha
+  it('una vista o acción conserva su atajo; las demás entradas no traen', () => {
+    const ix = indicePaleta({ vistas: [{ id: 'home', titulo: 'Home', atajo: 'ir-home' }, { id: 'cfg', titulo: 'Ajustes' }],
+      creadores: [persona('p9', 'una', 'Una')] }, sinAc);
+    expect(ix.find(e => e.id === 'home')?.atajo).toBe('ir-home');
+    expect(ix.find(e => e.id === 'cfg')?.atajo).toBeUndefined();
+    expect(ix.find(e => e.id === 'p9')?.atajo).toBeUndefined();
+  });
   it('las vistas también por sus palabras clave', () => {
     expect(ids(buscarPaleta(base(), 'configuracion', sinAc), 'vista')).toEqual(['cfg']);
     expect(ids(buscarPaleta(base(), 'formulas', sinAc), 'vista')).toEqual(['cfg']);

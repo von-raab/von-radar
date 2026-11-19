@@ -18,6 +18,7 @@ import { estaArchivada } from './campanas.js';
  * @property {string} k el texto normalizado donde se busca
  * @property {string} t el título normalizado, sin la arroba
  * @property {number} peso para desempatar: más es antes (seguidores, fecha)
+ * @property {string} [atajo] S90: el id de su atajo en calculo/atajos.js (una vista o acción), para mostrarlo a la derecha
  */
 /** @typedef {{tipo: TipoPaleta, titulo: string, items: EntradaPaleta[], total: number}} GrupoPaleta */
 /** @typedef {(s: string) => string} Normalizar quita tildes y pasa a minúsculas (sinAc) */
@@ -54,7 +55,7 @@ const entrada = (tipo, id, titulo, sub, texto, peso, norm) =>
  *   creadores?: {id: string, u?: string, nom?: string, seg?: number | null, cuentas?: {u?: string}[]}[],
  *   campanas?: {id: string, nombre?: string, cliente?: string | null, desde?: string | null, tipo?: string}[],
  *   propuestas?: {id: string | number, nombre?: string | null, brief?: {cli?: string, camp?: string} | null, updated_at?: string | null}[],
- *   vistas?: {id: string, titulo: string, sub?: string, claves?: string}[],
+ *   vistas?: {id: string, titulo: string, sub?: string, claves?: string, atajo?: string}[],
  * }} fuentes
  * @param {Normalizar} norm
  * @returns {EntradaPaleta[]}
@@ -78,7 +79,10 @@ export const indicePaleta = ({ creadores = [], campanas = [], propuestas = [], v
     ix.push(entrada('propuesta', x.id, x.nombre || b.cli || 'Sin nombre', b.camp || '',
       [x.nombre, b.cli, b.camp].join(' '), fecha(x.updated_at), norm));
   }
-  for (const v of vistas) ix.push(entrada('vista', v.id, v.titulo, v.sub || '', [v.titulo, v.sub, v.claves].join(' '), 0, norm));
+  for (const v of vistas) {
+    const e = entrada('vista', v.id, v.titulo, v.sub || '', [v.titulo, v.sub, v.claves].join(' '), 0, norm);
+    ix.push(v.atajo ? { ...e, atajo: v.atajo } : e);
+  }
   return ix;
 };
 
