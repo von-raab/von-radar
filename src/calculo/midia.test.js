@@ -1,7 +1,7 @@
 // "Mi día" (S88): qué le toca a cada persona hoy. Todo sintético: ids inventados, sin datos de contacto.
 import { describe, test, expect } from 'vitest';
 import { itemsMiDia, contarVencidos, resumenMiDia, cuandoItem, diaDeChile, DIAS_MIDIA_DEF, cfgMiDia,
-  queProximoPaso, ITEMS_VACIOS } from './midia.js';
+  queProximoPaso } from './midia.js';
 
 const HOY = '2026-11-18';   // miércoles
 const YO = 'u-yo', OTRA = 'u-otra', ADMIN = 'u-admin';
@@ -224,7 +224,8 @@ describe('orden, recordatorios y resumen', () => {
     expect(contarVencidos(r)).toBe(1);
   });
   test('sin nada, todo vacío', () => {
-    expect(itemsMiDia(base())).toEqual(ITEMS_VACIOS);
+    expect(itemsMiDia(base())).toEqual({ vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [], revisar: [],
+      cambios: [] });
   });
   test('contarVencidos y la línea del Home', () => {
     const r = itemsMiDia(base({ pasos: [paso(1, 'c1', '2026-11-10'), paso(2, 'c1', '2026-11-11'), paso(3, 'c1', HOY)] }));

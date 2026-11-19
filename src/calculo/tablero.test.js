@@ -1,6 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { columnasTablero, idsPorColumna, destinoPorTecla, textoMovido, textoLevantada, textoSobre, textoCancelado, modoCampana,
-  MODOS_CAMPANA } from './tablero.js';
+import { columnasTablero, idsPorColumna, destinoPorTecla, textoMovido, textoLevantada, textoSobre, textoCancelado, modoCampana } from './tablero.js';
 
 const HOY = '2026-11-19';
 /** Un creador de la campaña C1 como lo deja creadoresDeCampana (sintético). */
@@ -121,7 +120,6 @@ describe('los textos', () => {
 
 describe('modoCampana', () => {
   test('tabla o tablero; lo demás (nada guardado, un valor viejo) es tabla', () => {
-    expect(MODOS_CAMPANA).toEqual(['tabla', 'tablero']);
     expect(modoCampana('tablero')).toBe('tablero');
     expect(modoCampana('tabla')).toBe('tabla');
     expect(modoCampana(null)).toBe('tabla');

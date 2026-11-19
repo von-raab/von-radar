@@ -29,8 +29,6 @@
  */
 /** @typedef {{tipo: 'persona' | 'campana' | 'propuesta', id: string, ancla: string | null}} Destino */
 
-/** Los tipos que escribe la base. */
-export const TIPOS_AVISO = ['cliente_respondio', 'cliente_confirmo', 'creador_respondio', 'asignacion', 'mencion', 'cliente_reviso'];
 /** Quien asignó o mencionó cuando su nombre no se puede leer. */
 export const ALGUIEN = 'Alguien del equipo';
 

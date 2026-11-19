@@ -2,7 +2,7 @@
 // campana y cómo se aplica un aviso que llega en vivo. Todo sintético.
 import { describe, test, expect } from 'vitest';
 import { textoAviso, destinoDe, porDia, contarNoLeidos, cuentaCampana, rotuloCampana, normalizarAviso, aplicarAviso,
-  conAvisoBreve, separarBandeja, queMarcar, TIPOS_AVISO } from './bandeja.js';
+  conAvisoBreve, separarBandeja, queMarcar } from './bandeja.js';
 
 const ANA = 'u-ana', PEDRO = 'u-pedro';
 const lookups = {
@@ -184,8 +184,4 @@ describe('queMarcar', () => {
     expect(queMarcar('leer', 4)).toBe('4 avisos marcados como leídos');
     expect(queMarcar('archivar', 1)).toBe('1 aviso archivado');
   });
-});
-
-test('los tipos de la base', () => {
-  expect(TIPOS_AVISO).toEqual(['cliente_respondio', 'cliente_confirmo', 'creador_respondio', 'asignacion', 'mencion', 'cliente_reviso']);
 });

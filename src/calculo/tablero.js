@@ -16,10 +16,9 @@ import { planDeCreador, estadoPlan } from './plan.js';
  * @typedef {{estado: EstadoCreador, titulo: string, n: number, tarjetas: Tarjeta[]}} Columna
  */
 
-/** Cómo se ve la lista de creadores de una campaña: la tabla de siempre o el tablero. */
-export const MODOS_CAMPANA = /** @type {const} */ (['tabla', 'tablero']);
 /**
- * El modo guardado en el aparato, si es uno válido; si no, la tabla.
+ * Cómo se ve la lista de creadores de una campaña (la tabla de siempre o el tablero): el modo guardado en el
+ * aparato, si es uno válido; si no, la tabla.
  * @param {unknown} v @returns {'tabla' | 'tablero'}
  */
 export const modoCampana = v => (v === 'tablero' ? 'tablero' : 'tabla');

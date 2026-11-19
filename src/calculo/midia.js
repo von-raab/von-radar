@@ -54,9 +54,6 @@ export const DIAS_PROXIMOS = 7;
 /** Cuántos días antes del inicio de la campaña puede ser un despacho suyo. */
 export const DIAS_ANTES_DESPACHO = 15;
 
-/** Un resultado vacío (no se usa como valor: itemsMiDia devuelve uno nuevo). */
-export const ITEMS_VACIOS = Object.freeze({ vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [], revisar: [],
-  cambios: [] });
 
 const enRango = v => Number.isInteger(v) && v >= DIAS_MIDIA_RANGO[0] && v <= DIAS_MIDIA_RANGO[1];
 
