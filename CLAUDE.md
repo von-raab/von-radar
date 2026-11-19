@@ -29,8 +29,8 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado (permisos, personas, alertas, carga, sesión, enlaces…) |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`, `menu`, `permisos`, `descargar`, `seleccion`… |
 | `src/datos/` | La única capa que habla con Supabase: `cliente.js` (y `cliente-auth-publico.js`) importan supabase-js; `cargar.js`, `trabajo.js`, `vivo.js`… |
-| `src/inactividad.js`, `src/salida.js`, `src/captcha.js`, `src/diseno.js` | Vigía de inactividad (S76); "Salir"; Turnstile (S71, solo con `VITE_TURNSTILE_SITE_KEY`); la versión A o B |
-| `src/estilos/` | `radar.css` (base y A), `b/` (todo B, bajo `:root[data-diseno="b"]`, tokens `--b-*`), las fuentes propias y los CSS de las páginas públicas |
+| `src/inactividad.js`, `src/salida.js`, `src/captcha.js`, `src/diseno.js` | Vigía de inactividad (S76); "Salir"; Turnstile (S71, solo con `VITE_TURNSTILE_SITE_KEY`); el tema antes del login y la limpieza del diseño clásico retirado |
+| `src/estilos/` | `radar.css` (la base), `b/` (el diseño, bajo `:root[data-diseno="b"]` fijo en `index.html`, tokens `--b-*`), las fuentes propias y los CSS de las páginas públicas |
 | `src/ui/kal.js`, `src/ui/kal/`, `src/ui/kal-cara.js` | Kal.AI: las poses en webp (se piden al abrirlo) y la cara en base64 |
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>` (lista, formulario, reporte, revisión), sin la sesión del equipo y sin supabase-js (`rpcPublica`) |
 | `crear-clave.html`, `src/crear-clave/` | Crear la contraseña desde el enlace del correo (S80) |
@@ -65,7 +65,7 @@ Node 24 (`.nvmrc`) y `npm ci`.
 |---|---|
 | `npm run dev` | Vite en http://localhost:5173 (en Conductor, en `$CONDUCTOR_PORT`). Necesita las `VITE_` en `.env` (ver "Cómo probar") |
 | `npm run build` | `dist/`: lo que publica Vercel. Toma `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y, si está, `VITE_TURNSTILE_SITE_KEY` |
-| `npm run build:test` | `dist-test/`: igual, con el puente de pruebas y la versión A para los E2E |
+| `npm run build:test` | `dist-test/`: igual, con el puente de pruebas para los E2E |
 | `npm run preview` | Sirve el build con las cabeceras de producción, CSP incluida |
 | `npm test` | Arma los dos builds y corre los E2E. **Necesita un Supabase local** (Docker); sin Docker, corren en la CI |
 | `npm run lint` | ESLint: tiene que quedar en 0 errores (hoy da 0 errores y 0 avisos) |
@@ -157,11 +157,10 @@ Node 24 (`.nvmrc`) y `npm ci`.
   `docs/despliegue.md`).
 - **Descargas:** un .pptx o .xlsx armado en el navegador sale con `descargar` de `ui/descargar.js` (un `<a download>` a un
   `blob:`); `pptxgenjs` y `write-excel-file` se importan con `import()` al apretar el botón. Nada de scripts externos.
-- **Solo B:** lo que se publica abre siempre la versión B; A existe solo en el build de pruebas
-  (`radar_diseno_clasico = '1'`) para sus E2E, y su código (el CSS de A y las ramas `esB()`) sigue. Lo nuevo va solo en
-  B: CSS bajo `:root[data-diseno="b"]` en su archivo de `src/estilos/b/` (HTML fijo de B con `hidden` y `!important` al
-  mostrarlo, porque `radar.css` pone `[hidden]` en `display:none!important`), y en JS con `esB()` (`ui/version.js`) en
-  la función que **pinta**, no en el `montar…()`. A no se toca.
+- **Un solo diseño (B):** el diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()`
+  ni ramas de A (`src/solo-b.test.js` lo vigila). `index.html` trae `<html data-diseno="b">` fijo y el CSS nuevo va bajo
+  `:root[data-diseno="b"]` en su archivo de `src/estilos/b/` (HTML con `hidden` y `!important` al mostrarlo, porque
+  `radar.css` pone `[hidden]` en `display:none!important`). `limpiarDisenoViejo` (`diseno.js`) borra la elección vieja.
 - **Accesibilidad en B:** una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`);
   un campo, select o chip nuevo pinta su borde con `--b-control-borde` (3:1, `src/estilos/contraste-b.test.js`); un
   error de campo va con `avisarCampo`.
@@ -251,9 +250,8 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
   `esperarGuardados(page)`; en B, `recargarAlDia(page)`. `config_equipo` es una fila: `configSinGuardar(page)`, o el
   proyecto `config-compartida`. Los umbrales de tiempo van en el proyecto `tiempos` (`pruebas/proyectos-e2e.mjs`) y
   **nunca se relajan**.
-- **`abrirRadar` no borra `localStorage`:** fija `radar_intro_modo = 'nunca'` y `radar_diseno_clasico = '1'` (A) si el
-  test no les dio otro valor; un test de B pone `'0'` antes. Contra `dist/` (los specs que levantan su `vite preview`,
-  como el de la CSP) todo corre en B. Corta toda petición fuera de `localhost`: ningún dominio externo es esperado.
+- **`abrirRadar` no borra `localStorage`:** fija `radar_intro_modo = 'nunca'` si el test no le dio otro valor. Todo corre
+  en B, sin helper. Corta toda petición fuera de `localhost`: ningún dominio externo es esperado.
 - **Puente de pruebas:** `P`, `tramoDe`, etc. no se ven desde `page.evaluate`. La última línea de `main.js` es
   `if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);`: solo existe en el build de test (un test
   revisa que `dist/` no traiga `__radar` ni `eval(`). Los tests usan `enRadar(page, fn, ...args)`: `fn` corre dentro del

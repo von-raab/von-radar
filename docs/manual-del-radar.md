@@ -3,8 +3,8 @@
 Para todo el equipo de Von Raab. No hace falta saber de programación. Cada capítulo dice **dónde está** cada cosa y
 **qué apretar**, con los nombres de los botones tal como salen en pantalla (en **negrita**).
 
-Este manual describe el Radar tal como lo ve todo el equipo. El "Diseño clásico" de antes ya no existe: si un
-navegador lo tenía encendido, vuelve solo a esta versión.
+Este manual describe el Radar tal como lo ve todo el equipo. Hay un solo diseño: el "Diseño clásico" de antes se
+retiró y no hay cómo elegir otro. Si un navegador lo tenía guardado, abre solo este.
 
 **Índice**
 

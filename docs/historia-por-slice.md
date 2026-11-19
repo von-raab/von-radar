@@ -6,6 +6,14 @@ en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
 
 ## La prueba A/B y lo que agregó cada slice en B
 
+- **2026-11-19 · el diseño clásico (A) se retiró** (decisión del usuario: nadie lo usaba). Se fueron `esB()` y todas
+  sus ramas, `aplicarDiseno`/`disenoGuardado`/`elegirDiseno`, el evento `radar:diseno` (cambiar A ↔ B sin recargar,
+  S30), el puente `elegirDiseno` y `cambiarDiseno`/`enB` de los E2E, los tests "en A", el tablero de pasos de Crear
+  campaña, el "Red", la ciudad en select y "Audiencia mujeres mínima" de A, el banner de flechas de demostración y el
+  CSS que solo usaban (`.fcab`, `.fbola`, `.fpaso`, `.demochip`…). `index.html` trae `data-diseno="b"` fijo, así el CSS
+  de B no cambió; `limpiarDisenoViejo` borra `radar_diseno_clasico` y `radar_diseno`. B se ve igual: las capturas de
+  las 15 vistas contra `origin/v5` (1280 y 390 px, claro y oscuro, con una base de mentira) salieron idénticas. Lo de
+  abajo es la historia.
 - **Prueba A/B del diseño:** A es el Radar de siempre y no se toca para la prueba (`docs/PRD-v2-opcion-b.md` §2). B
   vive en `src/estilos/b/`, con cada selector bajo `:root[data-diseno="b"]` y los tokens `--b-*`. Lo que se agregue al
   HTML o al JS se tiene que ver bien en las dos versiones. **B es la versión por defecto desde S60** (decisión P1 del

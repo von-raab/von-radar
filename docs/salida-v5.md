@@ -327,7 +327,7 @@ y corrige con un PR, o deja `mejoras` (no hay nada que deshacer en la base).
 ### 8. Prueba de humo
 
 **Quién:** admin del Radar, con el dev al lado y una persona con cuenta `equipo`, cada uno en una **ventana privada**
-con las herramientas del navegador abiertas (Consola y Red), en **Diseño B**. Todo con creadores, campañas y propuestas
+con las herramientas del navegador abiertas (Consola y Red). (El diseño es uno solo: el clásico se retiró.) Todo con creadores, campañas y propuestas
 **de prueba** (los borra un admin al final); nada sobre lo de un cliente. Cada punto es la "Prueba de humo" de su
 sección, en el orden en que entró cada slice:
 
@@ -378,9 +378,8 @@ sección, en el orden en que entró cada slice:
     comentar**, **Borrar** y **Deshacer** (vuelve).
 18. **Revisión del cliente (S97):** la de [La revisión del cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97),
     con el link abierto en un celular (o a 390 px) en claro y en oscuro. Revoca el enlace al terminar.
-19. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
-    Historial, Recordarme, la estrella, los favoritos, la campana de avisos, el tablero, el cruce, los chips de
-    aprobación, las variantes ni **Requiere aprobación** del brief, **Descargar envíos** ni la captura; las teclas sueltas no hacen nada. Vuelve a B.
+19. **El Diseño clásico ya no existe:** la de [El diseño clásico se retira](#el-diseño-clásico-se-retira-2026-11-19):
+    en Ajustes y en el menú no hay cómo elegir diseño, y un navegador que lo tenía guardado abre este sin aviso.
 20. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el tablero, el panel de una pieza, el menú
     con **Favoritos** y la bandeja de avisos se usan sin scroll horizontal.
 
@@ -2152,3 +2151,26 @@ Después, vuelve a crear `public.formulario_publico` con el cuerpo de `202611051
 referencia, región y variantes de las respuestas recibidas con la v5 (calle, comuna y teléfono quedan, y `contactos` ya
 tiene la dirección entera). Si hace falta guardarlo, antes del `drop column` expórtalo con un `select` desde el SQL
 Editor a una planilla de la agencia. `campanas.extra.aprobacion` y `variantes` quedan en las campañas (no molestan).
+
+## El diseño clásico se retira (2026-11-19)
+
+Decisión del usuario: nadie usaba el "Diseño clásico" (A). Se quitó del código entero, también del build de pruebas:
+todos ven el diseño de siempre (el que era B) y no hay cómo elegir otro. **Sin migración:** el diseño nunca estuvo en
+la base (ninguna columna ni configuración lo guarda), solo en el navegador de cada persona (`radar_diseno_clasico`, y
+antes `radar_diseno`), que el Radar borra solo al abrir.
+
+**Cambio visible.** Ninguno para quien ya estaba en B (las capturas de las 15 vistas contra `origin/v5`, a 1280 y 390
+px, en claro y en oscuro, salieron idénticas). Quien tuviera guardada otra elección en un navegador (producción sigue en
+`main`, de antes de la v4) entra a este diseño sin aviso ni error.
+
+**Prevuelo, riesgo y vuelta atrás.** No toca la base ni las Edge Functions: no hay prevuelo ni nada que aplicar en la
+ventana. El riesgo es solo de pantalla y lo cubre la prueba de humo (punto 19). Volver atrás es volver a la etiqueta
+`antes-de-v5` (paso 1), como el resto del front.
+
+**Verificación (prueba de humo, punto 19).**
+
+1. En una ventana privada, antes de entrar, en la consola: `localStorage.setItem('radar_diseno_clasico', '1')`. Entra
+   con la cuenta `equipo`: abre el diseño de siempre (barra lateral, **Mi día**, **Clientes**), sin errores en la
+   Consola, y `localStorage.getItem('radar_diseno_clasico')` da `null`.
+2. Recarga: sigue igual.
+3. Como admin, **Ajustes** no trae "Diseño clásico" y el menú tampoco.

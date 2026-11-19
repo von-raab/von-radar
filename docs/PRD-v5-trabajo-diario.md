@@ -257,7 +257,8 @@ Despacho con número de seguimiento (si el usuario no lo pide en §13); recordat
 
 ## 12. Criterios generales (todos los slices)
 
-- Lo del equipo va **solo en B** (`esB()`); A no se toca y sus E2E siguen en verde.
+- ~~Lo del equipo va **solo en B** (`esB()`); A no se toca y sus E2E siguen en verde.~~ 2026-11-19: el diseño clásico (A)
+  se retiró; hay un solo diseño y ya no existe `esB()`.
 - **Tests primero** (`superpowers:test-driven-development`): lo puro en `src/calculo/` con Vitest; la base con pgTAP
   (`bash scripts/base-local.sh todo`); el flujo con E2E `pruebas/sNN-*.spec.mjs`.
 - **Base (S81 manda):** toda tabla nueva tiene RLS; las que cuelgan de una campaña o propuesta usan
