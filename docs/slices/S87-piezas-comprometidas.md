@@ -124,3 +124,18 @@ Lo que no se hizo:
 Verificado en local: lint, typecheck, `npx vitest run` (3.000+ tests), los dos builds, `puente-libres`, `chequeo-datos`,
 `bash scripts/base-local.sh todo` (41 archivos pgTAP) y la sección mirada en Chromium a 1280 y 390 px con el build de
 test y una base de mentira (`page.route`). Prevuelo de producción (solo lectura) en `docs/salida-v5.md`.
+- **Pulido de la base (2026-11-19, migración `pulido_base_v5`):**
+  - Rendimiento: `private.estado_plan` y `private.vincular_pieza` llamaban `private.misma_persona` por cada publicación
+    candidata de la campaña. Medido en base-local con 30 mil personas y una campaña de 300 creadores y 600
+    publicaciones: crear 600 piezas comprometidas tomaba 9,4 s (15 ms cada una, un Seq Scan con la función por fila).
+    Ahora buscan una vez la familia de la persona (`private.familia`, con el índice de expresión
+    `personas_clave_usuario_idx` sobre `private.clave_usuario(usuario, id)`): 0,2 s. El índice también baja la CTE
+    `gente` de `reporte_publico` de 55 ms a 5 ms. `misma_persona` queda (nadie más la usa en los triggers).
+  - Quitar a un creador dejaba sus `piezas_plan` huérfanas (seguían en Mi día). Decisión: que se vayan con él, no
+    filtrarlas. `quitar_creador` las borra (las de todos sus ids en esa campaña, solo si la RLS dejó borrar su fila) y
+    `quitar_de_campana` devuelve además `{filas, plan}` para que Deshacer las vuelva a crear. Se descartó un FK a
+    `campana_creadores` con cascade: una pieza comprometida va con el id base de una persona fundida, que puede no
+    tener fila propia en la campaña. Al volver, son filas nuevas (otro id) y el Historial anota "comprometida" otra vez.
+  - `reporte_publico` toma las piezas por formato de `piezas_plan` cuando un creador invitado desde el Radar las tiene
+    (misma forma del JSON: los pgTAP de antes siguen en verde). En una fila del export no se toca: ahí `piezas` es lo
+    publicado.

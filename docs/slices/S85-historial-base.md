@@ -133,3 +133,8 @@ Decisiones:
 - `linea_de_tiempo` devuelve además `borrada_en`: la nota borrada vuelve solo a su autor, para el Deshacer de S86.
 - Prevuelo (producción, solo lectura): sin choques de nombres, pg_cron instalado, 0 "Notas del equipo" y 0 ediciones;
   1 campaña del Radar. No cambia nada visible: el manual no cambia (S86 trae la pantalla).
+- **Pulido de la base (2026-11-19, migración `pulido_base_v5`):** la política de SELECT de `notas` dejaba leer por
+  REST las notas borradas de otros autores (`linea_de_tiempo` las filtraba, la tabla no). Ahora una borrada la ven
+  solo su autor y un admin, los mismos que pueden devolverla. Consecuencia en Realtime: el UPDATE que la borra ya no
+  llega a los demás (no pueden leer la fila nueva), así que la ficha abierta de otro la sigue mostrando hasta que la
+  vuelva a abrir; devolverla sí llega a todos. Se aceptó: el dato deja de estar a la vista y el retraso es solo visual.

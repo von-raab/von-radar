@@ -322,7 +322,9 @@ Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** 
    cuántos no se ven.
 3. Las acciones de la barra:
    - **Agregar a propuesta…** y **Agregar a campaña…**: eliges el destino y **Agregar los N**. Los que ya estaban no
-     se repiten. Al elegir el destino puedes marcar **Ocultar de la búsqueda los que ya están en «…»**: queda como un
+     se repiten. **Deshacer** de **Agregar a campaña…** saca solo a los que siguen como entraron: si a alguno ya le
+     cambiaste el estado, le pusiste responsable, le armaste piezas comprometidas, le mandaste el formulario o registró
+     publicaciones, se queda, y el aviso dice cuántos y por qué ("Queda 1 en la campaña con responsable"). Al elegir el destino puedes marcar **Ocultar de la búsqueda los que ya están en «…»**: queda como un
      filtro de esta sesión, con su botón **Sin los de «…» ✕** arriba (no entra en los filtros guardados).
    - **Etiquetar…**: elige una etiqueta de personalidad (o escribe una nueva y aprieta Enter) y **Poner a los N** o
      **Quitar a los N**. Las etiquetas que otros pusieron se quedan.
@@ -557,8 +559,9 @@ su ficha y en la campaña), pero sale de Invitados, de las piezas comprometidas,
 del reporte final. Si responde el formulario diciendo que no, el Radar lo marca solo. **Deshacer** lo devuelve.
 
 **Si agregaste a alguien por error:** **Quitar** en su fila → **Quitar de la campaña** (pide confirmación). Sale de la
-tabla, de las cifras y de la campaña; hay **Deshacer**, que lo vuelve a poner tal como estaba (estado, piezas,
-redes, canje y la respuesta del formulario, si tenía). No se puede quitar a quien ya tiene publicaciones en la campaña:
+tabla, de las cifras y de la campaña, y sus piezas comprometidas se van con él (también de **Mi día**); hay
+**Deshacer**, que lo vuelve a poner tal como estaba (estado, piezas, redes, canje, la respuesta del formulario, si
+tenía, y sus piezas comprometidas). No se puede quitar a quien ya tiene publicaciones en la campaña:
 el Radar lo dice y ofrece **Cambiar a «No aceptó»** (o borra antes sus publicaciones en **Publicaciones**). Las
 campañas que vienen del export de Lefty no traen **Quitar**: la próxima carga lo volvería a poner. Quitar no borra
 las respuestas del formulario ni sus enlaces.

@@ -107,3 +107,10 @@ Migración `lote_en_campana`:
   responsable con ⌘Z, Deshacer que respeta el cambio de otra persona, Solo los míos, selector por fila, quitar con uno
   medido y "Cambiar a «No aceptó»", Copiar cuentas, la casilla de "Agregar creadores", sin errores de página. Los E2E
   (`pruebas/s84-lote-en-la-campana.spec.mjs`) se escribieron para la CI y no corrieron acá.
+- **Pulido de la base (2026-11-19, migración `pulido_base_v5`):** Deshacer de **Cambiar estado a…** escribía el estado
+  que se veía, aunque la fila no tuviera estado guardado (Invitado porque el export decía que no había publicado): un
+  import posterior con `activado = true` ya no la pasaba a Publicó. `guardar_estado_creadores` devuelve ahora
+  `previos` (el estado guardado de cada fila, null si no tenía) y Deshacer los manda: cada fila vuelve a lo suyo, sin
+  estado guardado si así estaba. Sin `previos`, la RPC hace lo de antes. **Quitar de la campaña** (uno o en lote) se
+  lleva sus piezas comprometidas (`quitar_de_campana`) y su Deshacer las vuelve a crear (con id nuevo; si no puede, el
+  aviso lo dice). `24_lote_en_campana` se ajustó al contrato nuevo (la salida trae `previos`).

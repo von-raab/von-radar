@@ -110,3 +110,7 @@ rango, propuesta confirmada, paso sin fecha (nunca vence), cambio de mes.
   errores de consola. `lint.mjs --app` de design-taste-frontend: 0 FAIL, 0 WARN.
 - **No verificado:** los E2E `pruebas/s88-mi-dia.spec.mjs` (necesitan el Supabase local) y la RPC contra el Supabase de
   verdad (la imitación de `base-local.sh` no es Supabase).
+- **Pulido de la base (2026-11-19, migración `pulido_base_v5`):** `esperando_cliente` miraba solo los enlaces de lista
+  activos: si el cliente respondió en uno que después se revocó o venció, Mi día decía "sin respuesta". Ahora la
+  última respuesta y la confirmación cuentan en cualquier enlace de lista de la propuesta; `enviada_en` sigue siendo el
+  enlace activo más viejo. `25_esperando_cliente` se ajustó (dos aserciones decían lo contrario).

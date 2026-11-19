@@ -110,3 +110,10 @@ para la CI; lo que piden se recorrió a mano con Chromium, el build de test y un
 - El panel `?` suma X, Shift + clic, Ctrl/⌘ A y Esc (S90 lo rehace).
 - Visto y no tocado: en Scouting a 390 px, la línea "EMV · costo · envío" de cada fila se monta sobre "¿Por qué…?"
   (ya pasaba antes de S83).
+- **Pulido de la base (2026-11-19, migración `pulido_base_v5`):** Deshacer de **Agregar a campaña…** borraba con
+  `quitar_creador` aunque después les hubieran puesto estado, responsable, formulario, piezas comprometidas o
+  publicaciones. Ahora usa la RPC `quitar_agregados`, que quita solo las filas que siguen como se crearon (sin
+  `estado`, sin `responsable`, sin plan, sin formulario, sin nada medido y `updated_at = created_at`) y devuelve el
+  motivo de cada una; el aviso lo dice con `textoQuedanEnCampana` ("Quedan 2 en la campaña: 1 con publicaciones y 1
+  con responsable."). Si no sale ninguno, Deshacer no se hizo y dice por qué. Test: `vistas/lote.test.js` (nuevo) y
+  pgTAP `30_pulido_base_v5`.

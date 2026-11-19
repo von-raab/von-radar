@@ -10,9 +10,11 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  diez migraciones crean tablas, funciones, triggers, jobs y un bucket nuevos y una columna que acepta null; ninguna cambia ni borra
-  filas existentes ni algo que la versión publicada (`mejoras`) use (ver "Riesgo en la ventana" de cada una en "Detalle
-  de lo que cambia la base"). Lo único que se puede perder en la ventana es una "Nota del equipo" escrita en el editor:
+  once migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
+  `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
+  piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
+  base"). Lo único que se puede perder en la ventana es una "Nota del equipo" escrita en el editor:
   el paso 7 la recupera.
 
 ## Datos fijos
@@ -21,7 +23,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **10**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión) y `20261119122547_captura_base.sql` (S98) |
+| Migraciones nuevas | **10**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98) y `20261119123748_pulido_base_v5.sql` (pulido de la base) |
 | pg_cron | ocho jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan` y `capturas` (S98) entran a la publicación `supabase_realtime` |
@@ -29,7 +31,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | sin cambios de `.github/`: los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **51**, la última `20261119122547` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **52**, la última `20261119123748` |
 
 ## Resumen
 
@@ -79,7 +81,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diez de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las once de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -102,7 +104,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 10 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada).
+  Trae 11 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada).
   Ninguna Edge Function cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
@@ -119,7 +121,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
 el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los pgTAP nuevos: `22_historial`,
 `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`, `25_esperando_cliente`,
-`26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor` y `29_captura_base`).
+`26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base` y `30_pulido_base_v5`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s91-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -139,7 +141,8 @@ base](#detalle-de-lo-que-cambia-la-base), en el orden de "Datos fijos", y compá
 ellas, como `responsables` o `equipo_asignable`, ya existe). Ninguna tabla ni función nueva de la v5 puede existir ya
 (`historial`, `notas`, `piezas_plan`, `recordatorios`, `favoritos`, `linea_de_tiempo`, `guardar_estado_creadores`,
 `asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`, `captura_config`, `capturas`, `estado_captura`,
-`disparar_captura`), ni la columna `campana_creadores.responsable`, ni el bucket `historias`, ni jobs `captura-*`.
+`disparar_captura`, `quitar_agregados`, `quitar_de_campana`, `familia`), ni la columna `campana_creadores.responsable`,
+ni el índice `personas_clave_usuario_idx`, ni el bucket `historias`, ni jobs `captura-*`.
 Si algo difiere, **detente**.
 
 ---
@@ -157,7 +160,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente diez, en este orden** (y ninguna otra):
+**Tiene que listar exactamente once, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -170,6 +173,7 @@ npx supabase db push --linked --dry-run
 20261119033326_favoritos.sql
 20261119073646_linea_de_tiempo_cursor.sql
 20261119122547_captura_base.sql
+20261119123748_pulido_base_v5.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -181,15 +185,16 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las diez con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `51`.
+1. `npx supabase migration list --linked`: las once con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `52`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
    [Lote en la campaña](#lote-en-la-campaña-y-responsable-por-creador-s84), [Mi día](#mi-día-las-propuestas-que-esperan-al-cliente-s88),
    [Recordatorios](#recordatorios-s89), [Favoritos](#favoritos-s91), [La línea de tiempo pagina con
-   cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5) y [Captura automática: la base,
-   apagada](#captura-automática-la-base-apagada-s98): solo las consultas SQL (lo que dice "Prueba de humo" va en
+   cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5), [Captura automática: la base,
+   apagada](#captura-automática-la-base-apagada-s98) y [Pulido de la base](#pulido-de-la-base-revisión-v5): solo las
+   consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
    `captura-limpiar` (`0 4 * * 0`), `captura-perfiles` (`0 12 * * 1`), `captura-posts-cierre` (`0 11 * * *`),
@@ -269,9 +274,11 @@ sección, en el orden en que entró cada slice:
    Recordarme. El interruptor **Atajos de una sola tecla** apagado: esas teclas dejan de hacer algo y **Ctrl K** sigue.
    Déjalo encendido.
 9. **Favoritos (S91):** la de [Favoritos](#favoritos-s91).
-10. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+10. **Pulido de la base:** la de [Pulido de la base](#pulido-de-la-base-revisión-v5) (Deshacer de los lotes en una
+    campaña, quitar con piezas comprometidas y una nota borrada que otro ya no ve).
+11. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
     Historial, Recordarme, la estrella ni los favoritos; las teclas sueltas no hacen nada. Vuelve a B.
-11. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña y el menú con **Favoritos** se usan sin scroll
+12. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña y el menú con **Favoritos** se usan sin scroll
     horizontal.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
@@ -1178,3 +1185,96 @@ El bucket `historias` se borra desde Supabase → **Storage** → `historias` �
 no se haya activado; Storage no deja borrarlo por SQL). `pg_net` se puede quedar (no hace nada sin pedidos); si se quiere sacar, `drop extension pg_net;`, solo si nada más la
 usa. Si la captura ya se activó, antes apágala (`docs/captura-automatica.md` §11, paso 11) y borra los dos secretos de
 Vault de la captura.
+
+## Pulido de la base (revisión v5)
+
+**Migración:** `supabase/migrations/20261119123748_pulido_base_v5.sql`. Va **al final** (después de la de S98). Arregla
+lo que la revisión integral de S83–S91 dejó dudoso. No cambia ni borra filas existentes; reemplaza funciones (todas con
+su misma firma), cambia una política de `notas`, crea un índice y tres funciones. pgTAP:
+`supabase/tests/database/30_pulido_base_v5.test.sql` (más `24_lote_en_campana` y `25_esperando_cliente`, ajustados al
+contrato nuevo).
+
+| Qué | Antes | Después |
+|---|---|---|
+| `guardar_estado_creadores` (S84) | Deshacer "Cambiar estado a…" escribía el estado que se **veía**: un creador sin estado guardado (Invitado porque no había publicado) quedaba con `extra.estado = 'invitado'` y un import posterior con `activado = true` ya no lo pasaba a Publicó | devuelve además `previos` por grupo (`{persona_id: estado guardado o null}`) y un grupo de Deshacer con `previos` deja cada fila como estaba: **sin** estado guardado si así estaba. Sin `previos`, igual que antes |
+| `quitar_agregados(text, text[])` | — (Deshacer "Agregar a campaña…" usaba `quitar_creador` y borraba aunque ya tuvieran estado, responsable, formulario o plan) | nueva, security invoker, EXECUTE solo `authenticated`: quita solo las filas que siguen como se crearon y devuelve `(persona_id, motivo)`: `null` (salió), `publicaciones`, `plan`, `formulario`, `responsable`, `estado`, `cambios` (`updated_at > created_at`), `sin_permiso` o `no_esta`. Hasta 2000 ids (VR010) |
+| `esperando_cliente` (S88) | la última respuesta y la confirmación, solo de enlaces de lista activos: si el cliente respondió en uno que después se revocó o venció, Mi día decía "sin respuesta" | de cualquier enlace de lista de la propuesta. `enviada_en` sigue siendo el enlace activo más viejo |
+| Política `notas: quien ve la ficha (leer)` (S85) | una nota borrada (`borrada_en`) se leía por REST igual que las demás | una borrada la leen solo su autor y un admin (los que pueden devolverla). Las demás, igual |
+| Índice `personas_clave_usuario_idx` y `private.familia(text)` | los triggers de `piezas_plan` (`private.estado_plan`, `private.vincular_pieza`) llamaban `private.misma_persona` por cada publicación de la campaña | buscan una vez las filas que se funden con la persona (`private.familia`, con el índice de `private.clave_usuario(usuario, id)`). En base-local, 30 mil personas y una campaña con 600 publicaciones: crear 600 piezas comprometidas pasó de **9,4 s a 0,2 s**; la CTE `gente` de `reporte_publico`, de 55 ms a 5 ms |
+| `reporte_publico` | las piezas comprometidas de cada creador salían de `piezas_por_formato` (la invitación), mientras el reporte interno usa `piezas_plan` | a una invitación del Radar (con `piezas_por_formato`) que tiene piezas comprometidas, sus piezas por formato salen de `piezas_plan` (de cualquiera de sus filas fundidas). Misma firma, mismos permisos (anon), mismas llaves del JSON. Una fila del export (sin `piezas_por_formato`) queda igual: ahí `piezas` es lo publicado |
+| `quitar_creador` y `quitar_de_campana(text, text[])` | quitar a un creador dejaba sus `piezas_plan` huérfanas (seguían en Mi día) | `quitar_creador` se las lleva (las de todos sus ids en esa campaña, solo si la RLS dejó borrar su fila); `quitar_de_campana` (nueva, invoker, solo `authenticated`) hace lo mismo y devuelve `{filas, plan}`: Deshacer vuelve a crear las dos (las piezas, con id nuevo) |
+
+### Prevuelo (solo lectura)
+
+```sql
+select
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where (n.nspname, p.proname) in (('public','quitar_agregados'), ('public','quitar_de_campana'), ('private','familia'))) as choque_funciones,  -- 0
+ (select count(*) from pg_class where relname = 'personas_clave_usuario_idx') as choque_indice,             -- 0
+ (select provolatile from pg_proc where oid = to_regprocedure('private.clave_usuario(text, text)')) as volatilidad,  -- i
+ (select count(*) from public.personas) as personas,
+ pg_size_pretty(pg_total_relation_size('public.personas')) as tam_personas,
+ (select count(*) from supabase_migrations.schema_migrations where version = '20261119123748') as ya_aplicada;      -- 0
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`): `choque_funciones` 0,
+`choque_indice` 0, `private.clave_usuario` existe e inmutable (`i`, de S63, ya en `main`), `reporte_publico` existe,
+`quitar_creador` todavía no (llega con `mejoras`), **6.504** personas (2,6 MB; el índice se arma en menos de un
+segundo) y ninguna clave de fusión repetida; `ya_aplicada` 0.
+
+### Riesgo en la ventana
+
+**Bajo.** `create index` (sin `concurrently`: `db push` corre en transacción) toma un lock que frena las escrituras en
+`personas` mientras se arma: menos de un segundo con 6.504 filas. Las funciones se reemplazan en el acto. Con
+`mejoras` publicada: `quitar_creador` igual quita y devuelve sus filas (no hay `piezas_plan` que llevarse antes de la
+v5), `reporte_publico` da lo mismo (sin `piezas_plan`), y `mejoras` no lee `notas` ni llama a lo demás.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select count(*) from pg_indexes where indexname = 'personas_clave_usuario_idx') indice,                     -- 1
+       has_function_privilege('authenticated', 'public.quitar_agregados(text, text[])', 'EXECUTE') auth_agregados,     -- true
+       has_function_privilege('anon', 'public.quitar_agregados(text, text[])', 'EXECUTE') anon_agregados,             -- false
+       has_function_privilege('authenticated', 'public.quitar_de_campana(text, text[])', 'EXECUTE') auth_quitar,      -- true
+       has_function_privilege('anon', 'public.quitar_de_campana(text, text[])', 'EXECUTE') anon_quitar,              -- false
+       has_function_privilege('anon', 'public.reporte_publico(text)', 'EXECUTE') anon_reporte,                       -- true
+       has_function_privilege('anon', 'private.familia(text)', 'EXECUTE') anon_familia,                              -- false
+       (select count(*) from pg_policies where tablename = 'notas' and cmd = 'SELECT'
+          and qual like '%borrada_en IS NULL%') politica_notas,                                                        -- 1
+       (select prosecdef from pg_proc where oid = 'public.quitar_de_campana(text, text[])'::regprocedure) definer;      -- false
+```
+
+Prueba de humo (paso 8, punto 10), en una campaña de prueba del Radar y en **B**:
+
+1. Un creador nuevo sin estado (Invitado): **Cambiar estado a… → Aceptó** en lote y **Deshacer**. En la base,
+   `extra` de esa fila **no** tiene `estado` (como antes del lote).
+2. Desde Creadores, **Agregar a campaña…** con tres de prueba; a uno ponle responsable; **Deshacer**: el aviso dice
+   "Deshecho: … Queda 1 en la campaña con responsable." y los otros dos ya no están.
+3. A un creador con piezas comprometidas, **Quitar de la campaña**: sus piezas salen de la sección y de Mi día;
+   **Deshacer**: vuelven con él.
+4. Con la cuenta `equipo`, una nota en una ficha de creador y bórrala; en otra ventana con el admin se ve (y la puede
+   devolver); con otra cuenta `equipo`, al abrir la ficha, ya no aparece.
+
+### Vuelta atrás
+
+Volver a las funciones de antes, en el SQL Editor, en este orden: pegar `public.guardar_estado_creadores` de
+`20261118200730_lote_en_campana.sql`, `public.esperando_cliente` de `20261118201702_esperando_cliente.sql`,
+`private.estado_plan` y `private.vincular_pieza` de `20261118193709_piezas_plan.sql`, y `public.quitar_creador` y
+`public.reporte_publico` de `20261117130347_no_acepto_y_quitar.sql` (cada bloque `create or replace function …` con su
+`comment`; los permisos se conservan). Después:
+
+```sql
+drop function public.quitar_de_campana(text, text[]), public.quitar_agregados(text, text[]), private.familia(text);
+drop index public.personas_clave_usuario_idx;
+drop policy "notas: quien ve la ficha (leer)" on public.notas;
+-- y pegar la política "notas: quien ve la ficha (leer)" de 20261118191946_historial.sql
+delete from supabase_migrations.schema_migrations where version = '20261119123748';
+```
+
+La app de la v5 llama a `quitar_de_campana` (Quitar de la campaña) y a `quitar_agregados` (Deshacer de Agregar a
+campaña…): si la v5 ya está mergeada, vuelve atrás también la app (`antes-de-v5`); si no, esas dos acciones fallan con
+el aviso de guardado.
