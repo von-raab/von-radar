@@ -15,11 +15,6 @@ const simularFuncion = page => page.route(FUNCION, route => (route.request().met
   : route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
     body: JSON.stringify({ configurado: true, encendida: false, tipos: {}, mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 }) })));
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
-
 /** Un creador del seed con una sola cuenta de Instagram o TikTok: su id, la red y el usuario como lo guarda la base. */
 const unCreador = page => enRadar(page, () => {
   const p = P.find(x => x.cuentas.length === 1 && ['INSTA', 'TIK_TOK'].includes(x.cuentas[0].red) && x.cuentas[0].u);
@@ -34,7 +29,7 @@ const abrirFicha = async (page, id) => {
 test('sin APIFY_TOKEN ni lecturas de Apify, la ficha se ve como antes (sin la línea de seguidores)', async ({ page }) => {
   const pedidas = [];
   page.on('request', r => { if (LECTURAS.test(r.url())) pedidas.push(r.url()); });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const c = await unCreador(page);
   await abrirFicha(page, c.id);
   await page.waitForTimeout(500);   // que llegue la respuesta de `estado`
@@ -45,7 +40,7 @@ test('sin APIFY_TOKEN ni lecturas de Apify, la ficha se ve como antes (sin la l�
 
 test('con la captura configurada y dos lecturas o más: su evolución, con texto alternativo', async ({ page }) => {
   await simularFuncion(page);
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const c = await unCreador(page);
   const filas = [['2026-09-14', 10000], ['2026-10-12', 10150], ['2026-11-16', 10300]].reverse()
     .map(([fecha, seguidores]) => ({ fecha, seguidores, cuentas: { persona_id: c.pids[0], red: c.red, usuario_norm: c.u } }));
@@ -62,7 +57,7 @@ test('con la captura configurada y dos lecturas o más: su evolución, con texto
 });
 
 test('una cuenta con una lectura de Apify: la línea de frescura dice "(Apify)", aunque la captura no esté configurada', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const c = await unCreador(page);
   await enRadar(page, id => {
     const p = PID.get(id);

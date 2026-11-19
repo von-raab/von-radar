@@ -1,14 +1,13 @@
 // S43 · Acciones en lote en la vista de lista de Creadores (solo en B): una casilla por fila y "toda la página"
 // en la cabecera; con alguien elegido, una barra con "N elegidos", Agregar a campaña…, Agregar a propuesta…,
 // Exportar a Excel y Quitar selección. La selección sobrevive al cambiar de página y, desde S83, también a los filtros
-// (la barra dice cuántos no se ven). En A no hay casillas. La campaña y la propuesta son sintéticas, con nombre único por
+// (la barra dice cuántos no se ven). La campaña y la propuesta son sintéticas, con nombre único por
 // corrida, y se borran al final. En la base y en el Excel se miran conteos e ids, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
 import { abrirRadar } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const q = s => encodeURIComponent(s);
 const irALista = async page => {
   await page.click('#navBusca');
@@ -36,7 +35,6 @@ test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a 
     const pr = await escribirBase('propuestas', { cuerpo: { nombre: propNom, brief: {}, seleccion: [] } });
     expect(pr.status).toBe(201);
     try {
-      await enB(page);
       const errores = await abrirRadar(page);
       await irALista(page);
       await expect(page.locator('#vBusca th.lsel')).toBeVisible();
@@ -110,11 +108,3 @@ test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a 
     }
   });
 
-test('43.2 · en A la lista no tiene casillas ni barra', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await irALista(page);
-  await expect(casillas(page)).toHaveCount(0);
-  await expect(page.locator('#vBusca th.lsel')).toBeHidden();
-  await expect(barra(page)).toBeHidden();
-  expect(errores).toEqual([]);
-});

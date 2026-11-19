@@ -6,7 +6,6 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const q = s => encodeURIComponent(s);
 const SUF = Date.now().toString(36);
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
@@ -35,7 +34,6 @@ test('bug #24 · Ctrl/⌘ Z deshace lo último y el foco no queda en el body; el
   const r = await escribirBase('filtros_guardados', { cuerpo: { nombre, filtros: { orden: 'er' } } });
   expect(r.status).toBe(201);
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await page.click('#navBusca');
     await page.waitForSelector('#grid .carta');

@@ -14,7 +14,6 @@ const q = encodeURIComponent;
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const KW = `s94kw${SUF}`;
 
 /**
@@ -53,7 +52,6 @@ const crearCampana = async page => {
 test('94.1 · "Revisar publicaciones" asigna el post con el hashtag, deja publicada su pieza, cuenta la vencida y marca Sin #ad; Deshacer lo suelta',
   async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page);
   const link = `https://example.com/s94/${SUF}`;
@@ -114,7 +112,6 @@ test('94.1 · "Revisar publicaciones" asigna el post con el hashtag, deja public
 });
 
 test('94.2 · Cuentas de la marca: más de 5 o un link no se guardan y el brief lo dice en el campo', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navCamps');
   await page.click('#bNueva');
@@ -134,8 +131,7 @@ test('94.2 · Cuentas de la marca: más de 5 o un link no se guardan y el brief 
   expect(errores).toEqual([]);
 });
 
-test('94.3 · La ficha dice de qué fecha son los seguidores y el ER; en A no', async ({ page }) => {
-  await enB(page);
+test('94.3 · La ficha dice de qué fecha son los seguidores y el ER', async ({ page }) => {
   const errores = await abrirRadar(page);
   const id = await enRadar(page, () => P.find(p => !p.manual)?.id ?? null);
   expect(id).not.toBeNull();
@@ -145,19 +141,8 @@ test('94.3 · La ficha dice de qué fecha son los seguidores y el ER; en A no', 
   expect(errores).toEqual([]);
 });
 
-test('94.3b · En A (build de pruebas) la ficha sigue como estaba: sin la fecha de los datos', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  const id = await enRadar(page, () => P.find(p => !p.manual)?.id ?? null);
-  await enRadar(page, x => abrir(x), id);
-  await expect(page.locator('#ficha h2, .ficha h2').first()).toBeVisible();
-  await expect(page.locator('.ffresca')).toHaveCount(0);
-  await expect(page.locator('#rc')).not.toContainText('Seguidores y ER al');
-  expect(errores).toEqual([]);
-});
-
 test('94.4 · En B, Ajustes trae los días de gracia y cómo se declara la publicidad (sin guardar: config_equipo es compartida)',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('cfg'));
   await expect(page.locator('label[for="cfg_dias_gracia_post"]')).toHaveText('Días de gracia para publicar');

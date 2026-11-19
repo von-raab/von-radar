@@ -1,14 +1,13 @@
 // S35, Ficha y editor v2 (solo en B): la personalidad al comienzo de la ficha con el "+" para una etiqueta
 // propia, sin tarifa declarada, de dónde salió ni publicaciones, Contacto con los cinco datos, y el editor
-// con la lista de redes (crea `cuentas`) y sin seguidores ni engagement. En A nada cambia. Fixture sintético:
+// con la lista de redes (crea `cuentas`) y sin seguidores ni engagement. Fixture sintético:
 // solo ids, conteos y usuarios públicos del seed; nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
 const q = v => encodeURIComponent(v);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const guardado = page => enRadar(page, () => guardadosPendientes());
 const abrirFicha = async (page, id) => {
   await enRadar(page, x => abrir(x), id);
@@ -18,7 +17,6 @@ const abrirFicha = async (page, id) => {
 const arriba = (page, sel) => page.locator(sel).first().evaluate(el => el.getBoundingClientRect().top);
 
 test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una etiqueta propia y Contacto trae los cinco datos', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   // del seed: con contacto completo y dos cuentas (Instagram y TikTok), sin etiquetas puestas
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_20');
@@ -55,18 +53,6 @@ test('35.1 · en B la personalidad va antes que las cifras, el "+" guarda una et
   expect(await filas.locator('.k').allTextContents()).toEqual(['Nombre', 'Celular', 'Mail', 'Instagram', 'TikTok']);
   expect((await filas.locator('.v').allTextContents()).every(v => v.trim() && v.trim() !== '—')).toBe(true);
   await expect(page.locator('#ficha [data-accion="copiar-contacto"]')).toBeVisible();
-
-  // en A nada cambia: la ficha se vuelve a abrir con la tarifa, de dónde salió y publicaciones, y sin el "+".
-  // S60: sin selector A | B a la vista, se cambia con cambiarDiseno (radar.mjs), como en S30
-  await cambiarDiseno(page, 'a');
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await expect(page.locator('#ficha.on')).toBeVisible();
-  const enA = await page.$$eval('#ficha .st span', els => els.map(e => e.textContent.trim().toLowerCase()));
-  expect(enA.some(t => t.startsWith('tarifa declarada'))).toBe(true);
-  expect(enA.some(t => t.startsWith('de dónde salió'))).toBe(true);
-  expect(enA.some(t => t.startsWith('publicaciones'))).toBe(true);
-  await expect(page.locator('#ficha .pmas')).toHaveCount(0);
-  await expect(page.locator('#ficha .contb')).toHaveCount(0);
   expect(errores).toEqual([]);
 });
 
@@ -77,7 +63,6 @@ test('35.2 · en B el editor no tiene seguidores ni engagement, agregar TikTok l
   const r = await escribirBase('ediciones', { cuerpo: { persona_id: id, campo: 'seg', valor: '12345' } });
   expect(r.status).toBe(201);
 
-  await enB(page);
   const errores = await abrirRadar(page);
   expect(await enRadar(page, x => PID.get(x).seg, id)).toBe(12345);
   const antes = await enRadar(page, x => PID.get(x).cuentas.length, id);
@@ -118,13 +103,5 @@ test('35.2 · en B el editor no tiene seguidores ni engagement, agregar TikTok l
   // al recargar, la cuenta nueva y la edición vieja siguen
   await recargarAlDia(page);
   expect(await enRadar(page, x => [PID.get(x).cuentas.length, PID.get(x).seg], id)).toEqual([antes + 1, 12345]);
-
-  // en A el editor es el de siempre: con seguidores y engagement, sin la lista de redes
-  await cambiarDiseno(page, 'a');
-  await enRadar(page, x => abrirEditor(x), id);
-  await expect(page.locator('#ed_seg')).toBeVisible();
-  await expect(page.locator('#ed_erpct')).toBeVisible();
-  await expect(page.locator('#edRedLista')).toHaveCount(0);
-  await page.click('#edCancelar');
   expect(errores).toEqual([]);
 });

@@ -43,7 +43,6 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
     expect((await escribirBase('piezas', { cuerpo: { persona_id: tt, campana_id: cod, link, red: 'TIK_TOK', tipo: 'video',
       fecha: '2026-11-01', impresiones: 900, alcance: 700, er: 0.04, emv: 9000, extra: { origen: 'radar' } } })).status).toBe(201);
 
-    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
     const errores = await abrirRadar(page);
     // el Radar las funde: una persona, un creador de la campaña
     expect(await enRadar(page, (cod) => {

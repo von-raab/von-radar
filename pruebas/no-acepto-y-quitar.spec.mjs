@@ -15,7 +15,6 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 // la cifra de la franja por su etiqueta ("Invitados", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
@@ -42,7 +41,6 @@ const crearCampana = async (page, nombre) => {
 const filasEnBase = cod => leerBase(`campana_creadores?select=persona_id,piezas,extra,created_at&campana_id=eq.${q(cod)}&order=persona_id`);
 
 test('"No aceptó": sale de Invitados y de las comprometidas, se dice aparte y Deshacer devuelve las cifras', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => duracionAvisos(60000));
   const { cod, pids } = await crearCampana(page, `No acepto ${SUF}`);
@@ -98,7 +96,6 @@ test('"No aceptó": sale de Invitados y de las comprometidas, se dice aparte y D
 
 test('"Quitar" a un creador sin publicaciones: confirmación, sale de la tabla, las cifras y la base; Deshacer lo vuelve a poner igual',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => duracionAvisos(60000));
   const { cod, pids } = await crearCampana(page, `Quitar ${SUF}`);
@@ -149,7 +146,6 @@ test('"Quitar" a un creador sin publicaciones: confirmación, sale de la tabla, 
 
 test('con publicaciones en la campaña no se puede quitar: lo dice y ofrece "No aceptó"; una campaña del export no trae "Quitar"',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => duracionAvisos(60000));
   const { cod, pids } = await crearCampana(page, `Quitar con piezas ${SUF}`);
@@ -191,7 +187,6 @@ test('con publicaciones en la campaña no se puede quitar: lo dice y ofrece "No 
 
 test('marcar una tarea como hecha en la vista de la campaña se deshace con el botón de la barra; desmarcarla no trae Deshacer',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => duracionAvisos(60000));
   const { cod } = await crearCampana(page, `Tarea deshacer ${SUF}`);

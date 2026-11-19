@@ -3,7 +3,7 @@
 // que ya están en la base solo se usan ids, conteos y el usuario público.
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 // Desde S19 las altas y las ediciones quedan en el Supabase local, que comparten todos los tests de la
@@ -31,8 +31,7 @@ test('3.1 · un creador agregado a mano sigue completo después de recargar', as
   await page.waitForSelector('#cmpw:not(.on)');
   await guardado(page);
 
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
 
   const d = await enRadar(page, (u) => {
     const p = P.find(x => x.id === 'man:' + u);
@@ -204,9 +203,6 @@ test('3.6 · editar los seguidores no descuadra a las personas fusionadas', asyn
   expect(total.tramo).toBe('Macro');
   expect(total.cuentas).toEqual(fusionada.cuentas);   // cada red queda como estaba
 
-  await enRadar(page, (id) => abrirEditor(id), fusionada.id);
-  expect(await page.textContent('label:has(#ed_seg)')).toContain('reemplaza el total');
-
   // con una sola cuenta, el valor editado sí baja a esa cuenta
   const sola = await enRadar(page, () => P.find(x => x.cuentas.length === 1 && !x.manual).id);
   const una = await enRadar(page, (id) => {
@@ -231,14 +227,15 @@ test('I1 · guardar el editor no trae de vuelta un erOk calculado con el tope vi
   const id = await enRadar(page, () =>
     P.find(p => !p.manual && !p.er_dudoso && p.er > 0.12 && p.er <= 0.25).id);
 
-  await editarCampo(page, id, 'nota', 'Primera nota');   // acá se saca la copia original
+  // S86: la nota ya no está en el editor; se edita la comuna
+  await editarCampo(page, id, 'comuna', 'Primera comuna');   // acá se saca la copia original
   const conTopeBajo = await enRadar(page, (x) => {
     CFG.er_tope = 0.10; recalcER();                       // lo mismo que guardar la configuración
     return P.find(p => p.id === x).erOk;
   }, id);
   expect(conTopeBajo).toBe(false);
 
-  await editarCampo(page, id, 'nota', 'Segunda nota');   // sin tocar el engagement
+  await editarCampo(page, id, 'comuna', 'Segunda comuna');   // sin tocar el engagement
   expect(await enRadar(page, (x) => P.find(p => p.id === x).erOk, id)).toBe(false);
   expect(errores).toEqual([]);
 });
@@ -294,39 +291,20 @@ test('M5 · el alta muestra cómo lee el engagement y no guarda uno que no se en
   expect(errores).toEqual([]);
 });
 
-test('M5 · el editor muestra el engagement con el formato de la app y no guarda uno que no se entiende', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await altaManual(page, { u: 'creadordeprueba55' + SUF, seg: '12000', er: '4,56' });
-  await page.waitForSelector('#fc');   // la ficha que se abre después del alta
-  const id = 'man:creadordeprueba55' + SUF;
-
-  await enRadar(page, (x) => abrirEditor(x), id);
-  expect(await page.textContent('label:has(#ed_erpct)')).toContain('en la base: 4,56%');
-  await page.fill('#ed_erpct', '0.8');
-  expect(await page.textContent('label:has(#ed_erpct)')).toContain('se lee como 0,8%');
-
-  await page.fill('#ed_erpct', 'abc');
-  await page.click('#edGuardar');
-  expect(await page.textContent('#edAviso')).toContain('engagement');
-  expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
-  expect(errores).toEqual([]);
-});
-
 test('M8 · vaciar todos los campos del editor borra la edición en vez de guardar solo la fecha', async ({ page }) => {
   const errores = await abrirRadar(page);
   // una del seed que ningún otro test edita: desde S19 lo editado queda en la base que comparten
   const id = await enRadar(page, () => P.find(x => x.u === 'sintetica_43').id);
 
-  await editarCampo(page, id, 'nota', 'Una nota del equipo');
-  await editarCampo(page, id, 'nota', '');
+  await editarCampo(page, id, 'comuna', 'Una comuna del equipo');
+  await editarCampo(page, id, 'comuna', '');
   await guardado(page);
   expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
-  // en la base quedan las dos ediciones (es un historial) y la vigente es "sin nota"
-  const filas = await leerBase(`ediciones?select=valor&persona_id=eq.${encodeURIComponent(id)}&campo=eq.nota&order=id`);
-  expect(filas.map(f => f.valor)).toEqual(['Una nota del equipo', null]);
+  // en la base quedan las dos ediciones (es un historial) y la vigente es "sin comuna editada"
+  const filas = await leerBase(`ediciones?select=valor&persona_id=eq.${encodeURIComponent(id)}&campo=eq.comuna&order=id`);
+  expect(filas.map(f => f.valor)).toEqual(['Una comuna del equipo', null]);
   // y otra sesión, al cargar, tampoco la ve editada
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   expect(await enRadar(page, (x) => x in EDITS, id)).toBe(false);
 
   // sin edición, el editor ya no ofrece "Borrar todo lo editado"

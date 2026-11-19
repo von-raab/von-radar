@@ -20,8 +20,9 @@ const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toStr
 const armarSeleccion = async (page, {n = 1, nom = 'Prueba S9', cli = 'Cliente S9'} = {}) => {
   await page.click('#navCamps');
   await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  for (let i = 0; i < n; i++) await page.click('#sug [data-add]');
+  const libre = '#sug [data-add]:not([aria-disabled="true"])';
+  await page.waitForSelector(`#vCamp:not(.oculto) ${libre}`);
+  for (let i = 0; i < n; i++) await page.click(libre);
   await page.fill('#cNom', unico(nom));
   await page.fill('#cCli', cli);
 };
@@ -79,21 +80,6 @@ test('armar la proyección termina en menos de 500 ms', async ({ page }) => {
   });
 
   await expect(page.locator('#proyKpis')).toBeVisible();
-  expect(ms).toBeLessThan(500);
-  expect(errores).toEqual([]);
-});
-
-test('crear la campaña termina en menos de 500 ms', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await armarSeleccion(page, {n: 2, nom: 'Rápida', cli: 'Cliente S9'});
-
-  const ms = await enRadar(page, async () => {
-    const t = performance.now();
-    await $('bCrear').onclick();
-    return performance.now() - t;
-  });
-
-  await expect(page.locator('#flujo .fcab')).toBeVisible();
   expect(ms).toBeLessThan(500);
   expect(errores).toEqual([]);
 });
@@ -197,7 +183,7 @@ test('el alta manual deja a la persona nueva en el índice', async ({ page }) =>
 });
 
 test('escribir rápido en Estadística repinta una sola vez', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es del admin
   await page.click('#navEst');
   await page.waitForSelector('#estSalida svg');
 

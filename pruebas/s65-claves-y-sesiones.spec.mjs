@@ -1,6 +1,6 @@
 // S65 — Claves y sesiones (docs/slices/S65-claves-y-sesiones.md).
 //   1. Sin "¿Olvidaste tu contraseña?" por correo: la pantalla de acceso dice que se la pidas a un admin.
-//   2. "Cambiar mi contraseña" en el menú Más, en A y en B: pide la actual (se verifica volviendo a entrar) y una
+//   2. "Cambiar mi contraseña" en el menú Más: pide la actual (se verifica volviendo a entrar) y una
 //      nueva de 6 o más, con "Mostrar". La sesión en uso se conserva.
 //   3. Cuando un admin le cambia la clave a alguien (Ajustes → Usuarios, Edge Function admin-usuarios), se cierran
 //      todas las sesiones de esa cuenta: otra página con la sesión vieja pierde el acceso al recargar.
@@ -42,17 +42,15 @@ test.afterAll(async () => {
  * Abre el Radar con la sesión de una cuenta cualquiera (no la del globalSetup). La sesión se pone una sola vez por
  * pestaña (sessionStorage): un reload no la vuelve a poner si la app la borró.
  */
-const abrirConSesion = async (page, sesion, diseno) => {
+const abrirConSesion = async (page, sesion) => {
   const errores = [];
   await bloquearRedExterna(page, errores);
   page.on('console', (msg) => { if (msg.type() === 'error') errores.push(msg.text()); });
   page.on('pageerror', (err) => errores.push(String(err)));
-  await page.addInitScript(([k, s, d]) => {
+  await page.addInitScript(([k, s]) => {
     if (!sessionStorage.getItem('s65-puesta')) { localStorage.setItem(k, s); sessionStorage.setItem('s65-puesta', '1'); }
     localStorage.setItem('radar_intro_modo', 'nunca');
-    // desde S60 la versión se elige con radar_diseno_clasico ('1' = A); radar_diseno ya no cuenta
-    localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
-  }, [CLAVE_SESION, JSON.stringify(sesion), diseno]);
+  }, [CLAVE_SESION, JSON.stringify(sesion)]);
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');
   return errores;
@@ -89,61 +87,59 @@ test('un enlace con una sesión en la URL (el viejo de recuperación) no abre ni
   expect(errores).toEqual([]);
 });
 
-/* ---------- 2. "Cambiar mi contraseña", en A y en B ---------- */
+/* ---------- 2. "Cambiar mi contraseña" ---------- */
 
-for (const diseno of ['a', 'b']) {
-  test(`en ${diseno.toUpperCase()}, "Cambiar mi contraseña" pide la actual, una nueva de 6 o más y conserva la sesión`, async ({ page }) => {
-    const { email } = await cuentaNueva(`mia${diseno}`, 'actual1');
-    const errores = await abrirConSesion(page, await entrarPorApi(email, 'actual1'), diseno);
+test(`"Cambiar mi contraseña" pide la actual, una nueva de 6 o más y conserva la sesión`, async ({ page }) => {
+  const { email } = await cuentaNueva('mia', 'actual1');
+  const errores = await abrirConSesion(page, await entrarPorApi(email, 'actual1'));
 
-    await page.click('#navMas');
-    await page.click('#bClave');
-    const dialogo = page.locator('#dClave');
-    await expect(dialogo).toBeVisible();
-    await expect(page.locator('#mcActual')).toBeFocused();
-    await expect(dialogo).toContainText('6 caracteres o más');
+  await page.click('#navMas');
+  await page.click('#bClave');
+  const dialogo = page.locator('#dClave');
+  await expect(dialogo).toBeVisible();
+  await expect(page.locator('#mcActual')).toBeFocused();
+  await expect(dialogo).toContainText('6 caracteres o más');
 
-    // la nueva muy corta: no se llama a Auth
-    await page.fill('#mcActual', 'actual1');
-    await page.fill('#mcNueva', 'abc12');
-    await page.click('#mcGuardar');
-    await expect(page.locator('#mcMsg')).toHaveText('Le falta: 6 caracteres como mínimo.');
-    await expect(page.locator('#mcNueva')).toHaveAttribute('aria-invalid', 'true');
+  // la nueva muy corta: no se llama a Auth
+  await page.fill('#mcActual', 'actual1');
+  await page.fill('#mcNueva', 'abc12');
+  await page.click('#mcGuardar');
+  await expect(page.locator('#mcMsg')).toHaveText('Le falta: 6 caracteres como mínimo.');
+  await expect(page.locator('#mcNueva')).toHaveAttribute('aria-invalid', 'true');
 
-    // "Mostrar" deja ver lo escrito
-    await page.locator('#dClave [aria-controls="mcNueva"]').click();
-    await expect(page.locator('#mcNueva')).toHaveAttribute('type', 'text');
-    await expect(page.locator('#dClave [aria-controls="mcNueva"]')).toHaveAttribute('aria-pressed', 'true');
+  // "Mostrar" deja ver lo escrito
+  await page.locator('#dClave [aria-controls="mcNueva"]').click();
+  await expect(page.locator('#mcNueva')).toHaveAttribute('type', 'text');
+  await expect(page.locator('#dClave [aria-controls="mcNueva"]')).toHaveAttribute('aria-pressed', 'true');
 
-    // la actual equivocada: no cambia nada
-    await page.fill('#mcActual', 'equivocada1');
-    await page.fill('#mcNueva', 'nueva1');
-    await page.click('#mcGuardar');
-    await expect(page.locator('#mcMsg')).toHaveText('La contraseña actual no es esa.');
-    await expect(page.locator('#mcActual')).toHaveAttribute('aria-invalid', 'true');
-    expect(await puedeEntrar(email, 'actual1')).toBe(true);
+  // la actual equivocada: no cambia nada
+  await page.fill('#mcActual', 'equivocada1');
+  await page.fill('#mcNueva', 'nueva1');
+  await page.click('#mcGuardar');
+  await expect(page.locator('#mcMsg')).toHaveText('La contraseña actual no es esa.');
+  await expect(page.locator('#mcActual')).toHaveAttribute('aria-invalid', 'true');
+  expect(await puedeEntrar(email, 'actual1')).toBe(true);
 
-    // bien: la cambia, lo dice y limpia los campos
-    await page.fill('#mcActual', 'actual1');
-    await page.fill('#mcNueva', 'nueva1');
-    await page.click('#mcGuardar');
-    await expect(page.locator('#mcMsg')).toHaveText('Listo: tu contraseña cambió. La próxima vez entra con la nueva.');
-    await expect(page.locator('#mcActual')).toHaveValue('');
-    await expect(page.locator('#mcNueva')).toHaveValue('');
-    expect(await puedeEntrar(email, 'actual1')).toBe(false);
-    expect(await puedeEntrar(email, 'nueva1')).toBe(true);
+  // bien: la cambia, lo dice y limpia los campos
+  await page.fill('#mcActual', 'actual1');
+  await page.fill('#mcNueva', 'nueva1');
+  await page.click('#mcGuardar');
+  await expect(page.locator('#mcMsg')).toHaveText('Listo: tu contraseña cambió. La próxima vez entra con la nueva.');
+  await expect(page.locator('#mcActual')).toHaveValue('');
+  await expect(page.locator('#mcNueva')).toHaveValue('');
+  expect(await puedeEntrar(email, 'actual1')).toBe(false);
+  expect(await puedeEntrar(email, 'nueva1')).toBe(true);
 
-    // Cerrar, y la sesión en uso sigue: al recargar no pide entrar
-    await page.click('#mcCerrar');
-    await expect(dialogo).toBeHidden();
-    await page.reload();
-    await page.waitForSelector('#hKpis .hk');
-    await expect(page.locator('#acceso')).toBeHidden();
+  // Cerrar, y la sesión en uso sigue: al recargar no pide entrar
+  await page.click('#mcCerrar');
+  await expect(dialogo).toBeHidden();
+  await page.reload();
+  await page.waitForSelector('#hKpis .hk');
+  await expect(page.locator('#acceso')).toBeHidden();
 
-    // Auth anota en la consola el 400 de la clave actual equivocada: es el esperado
-    expect(errores.filter((e) => !/status of 400/.test(e))).toEqual([]);
-  });
-}
+  // Auth anota en la consola el 400 de la clave actual equivocada: es el esperado
+  expect(errores.filter((e) => !/status of 400/.test(e))).toEqual([]);
+});
 
 /* ---------- 3. el admin cambia la clave: se cierran las sesiones ---------- */
 
@@ -158,7 +154,6 @@ test('cuando el admin le cambia la clave a alguien, su sesión abierta en otra p
   const errores2 = await abrirConSesion(p2, vieja, 'a');
 
   // el admin le cambia la clave en Ajustes → Usuarios (B)
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   const fila = page.locator(`#cfgUsuarios tr[data-usuario="${usuario}"]`);

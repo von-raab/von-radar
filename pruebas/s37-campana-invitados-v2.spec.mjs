@@ -1,7 +1,7 @@
 // S37 · Crear campaña v2, a quién invitamos (solo en B): pegar una lista de cuentas (los que existen entran,
 // los ambiguos se preguntan, los que no están quedan para el alta manual), "+" no repite a nadie (el botón
 // queda en "Agregado"), los filtros nuevos y el buscador, y por invitado las redes a seguir, las piezas por
-// formato y el canje, que se guardan en campana_creadores.extra. En A nada cambia. Todo lo que se escribe es
+// formato y el canje, que se guardan en campana_creadores.extra. Todo lo que se escribe es
 // sintético (el fixture del importador) y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
@@ -10,11 +10,6 @@ import { leerBase } from './sesiones.mjs';
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 
-// Los E2E de la v2 corren en B: la preferencia va antes de abrir (src/diseno.js la lee antes del login).
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
 const aCrearCampana = async page => {
   await page.click('#navCamps');
   await page.click('#bNueva');
@@ -27,7 +22,7 @@ const invitados = page => page.$$eval('#selBody .invb tbody tr [data-accion="fic
 
 test('en B, pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregunta 1 y lista 1 para el alta manual',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await aCrearCampana(page);
   await expect(page.locator('#pegarB')).toBeVisible();
 
@@ -73,7 +68,7 @@ test('en B, pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregu
 
 test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agregado"), y redes, piezas por formato y canje van a campana_creadores',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await aCrearCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
   await page.click('#cFmt [data-chip="Story"]');
@@ -132,7 +127,7 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
   expect(inv).toMatchObject({ persona_id: id, piezas: 3, activado: false, publico: false });
   expect(inv.extra).toEqual({ redes_seguir: expect.any(Array), piezas_por_formato: { Reel: 1, Story: 2 }, canje: 120000 });
   expect(inv.extra.redes_seguir).toHaveLength(marcadas - 1);
-  // la campaña en sí se guardó como siempre (lo que lee A no cambia)
+  // la campaña en sí se guardó como siempre
   const [camp] = await leerBase(`campanas?select=id,influencers,extra&id=eq.${q(cod)}`);
   expect(camp).toMatchObject({ influencers: 1 });
   expect(camp.extra).not.toHaveProperty('invitados');
@@ -143,11 +138,10 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
 
 test('en B el buscador encuentra por usuario o nombre, las ciudades son varias y los filtros de audiencia y canje cuentan contra la base en memoria',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await aCrearCampana(page);
   await expect(page.locator('#fBusca')).toBeVisible();
   await expect(page.locator('#fGenero')).toBeVisible();
-  await expect(page.locator('#fMuj')).toBeHidden();           // "Audiencia mujeres mínima" ya no está en B
   const calzan = async () => Number((await page.locator('#sugC').textContent()).replace(/\./g, '').match(/\d+/)[0]);
 
   // el buscador: por usuario y por nombre (las medidas se llaman "Creadora Medida NNNN")
@@ -199,20 +193,3 @@ test('en B el buscador encuentra por usuario o nombre, las ciudades son varias y
   expect(errores).toEqual([]);
 });
 
-/* ---------- A no cambia ---------- */
-
-test('en A el paso 2 es el de siempre: sin pegar, sin filtros nuevos, "+" saca a la persona de la lista', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await aCrearCampana(page);
-  await expect(page.locator('#pegarB')).toBeHidden();
-  await expect(page.locator('#fBusca')).toBeHidden();
-  await expect(page.locator('#fGenero')).toBeHidden();
-  await expect(page.locator('#fMuj')).toBeVisible();
-  const primero = page.locator('#sug [data-add]').first();
-  const id = await primero.getAttribute('data-add');
-  await primero.click();
-  await expect(page.locator(`#sug [data-add="${id}"]`)).toHaveCount(0);
-  await expect(page.locator('#selBody .htab')).not.toHaveClass(/invb/);
-  await expect(page.locator('#selBody [data-pz]')).toHaveCount(1);
-  expect(errores).toEqual([]);
-});

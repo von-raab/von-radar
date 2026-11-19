@@ -8,7 +8,6 @@ import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
 
 test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo dice', async ({ page }) => {
   await configSinGuardar(page);
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
 
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
@@ -44,7 +43,6 @@ test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo d
 // En B, Ajustes es solo del admin (S79, calculo/permisos.js): el equipo no edita la referencia, pero lee de dónde sale
 // en Crear campaña.
 test('en B, el equipo lee de dónde sale la referencia de alcance en Crear campaña', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'equipo' });
   await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
   await page.click('#navCamps');

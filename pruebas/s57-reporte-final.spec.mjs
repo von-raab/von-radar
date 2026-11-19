@@ -5,7 +5,6 @@
 //     Excel y la versión imprimible (solo el documento).
 //   * "Compartir reporte" crea un enlace /p/reporte/<token>; sin sesión, a 390 y a 1440 px, la página pública muestra
 //     las mismas cifras, sin desbordarse y hablando solo con las RPC públicas.
-//   * En A no aparece nada nuevo.
 // Datos sintéticos: una campaña con nombre único por corrida y piezas con links inventados; se borran al final.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
@@ -17,10 +16,6 @@ const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 const es = n => Math.round(n).toLocaleString('es-CL');
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
 const cifraVista = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea en B una campaña con 2 creadores (como S56) y devuelve su código y los ids de sus creadores. */
@@ -79,7 +74,7 @@ test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores c
   async ({ page, browser }) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const nombre = `Campaña S57 ${SUF}`;
   const { cod, pids } = await crearCampana(page, nombre);
   expect(pids).toHaveLength(2);
@@ -207,16 +202,3 @@ test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores c
   }
 });
 
-test('57.2 · en A no aparece nada nuevo: ni el botón ni la vista del reporte', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
-  const errores = await abrirRadar(page);
-  await page.click('#navCamps');
-  await expect(page.locator('#vCamps')).toBeVisible();
-  await expect(page.locator('#cvReporte')).toHaveCount(0);
-  // aunque se pida la vista, A vuelve a la lista de Campañas
-  await enRadar(page, () => irA('repfinal'));
-  await expect(page.locator('#vRepFinal')).toBeHidden();
-  await expect(page.locator('#vCamps')).toBeVisible();
-  await expect(page.locator('#rfCuerpo')).toBeEmpty();
-  expect(errores).toEqual([]);
-});

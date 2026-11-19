@@ -1,14 +1,10 @@
 // S41 · El buscador global de B: Ctrl/⌘ + K (o "Buscar…" en la barra lateral) abre una paleta con creadores,
 // campañas, propuestas y vistas. Teclado completo (flechas, Enter, Escape, el foco se queda adentro y vuelve
-// al cerrar), ARIA de combobox/listbox, sin tildes ni mayúsculas y rápida. En A el atajo no hace nada.
+// al cerrar), ARIA de combobox/listbox, sin tildes ni mayúsculas y rápida.
 // Solo lee: la campaña y la propuesta son las del seed sintético.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
 const paleta = page => page.locator('#paleta');
 const abrirPaleta = async page => {
   await page.keyboard.press('Control+k');
@@ -28,7 +24,7 @@ const bajarHasta = async (page, titulo) => {
 
 test('en B, Ctrl+K abre la paleta con ARIA de combobox; un creador se encuentra sin tildes ni mayúsculas y Enter abre su ficha',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const u = await enRadar(page, () => P.find(p => p.u && p.u.length > 4).u);
   await abrirPaleta(page);
 
@@ -74,7 +70,7 @@ test('en B, Ctrl+K abre la paleta con ARIA de combobox; un creador se encuentra 
 
 test('en B, el botón "Buscar…" de la barra abre la paleta con el atajo a la vista; Escape la cierra y devuelve el foco',
   async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const boton = page.locator('#bPaleta');
   await expect(boton).toBeVisible();
   await expect(boton.locator('kbd')).toHaveText(/(Ctrl|⌘) K/);
@@ -97,7 +93,7 @@ test('en B, el botón "Buscar…" de la barra abre la paleta con el atajo a la v
 });
 
 test('en B, la paleta abre una campaña en su vista, una propuesta en Scouting y las vistas y acciones', async ({ page }) => {
-  const errores = await abrirEnB(page, { rol: 'admin' });   // S79: Ajustes es solo de admin en B
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Ajustes es solo de admin en B
   const elegir = async (texto, titulo) => {
     await abrirPaleta(page);
     await page.locator('#palQ').fill(texto);
@@ -129,7 +125,7 @@ test('en B, la paleta abre una campaña en su vista, una propuesta en Scouting y
 });
 
 test('en B, cada tecla busca en menos de 50 ms y con un clic se elige un resultado', async ({ page }) => {
-  const errores = await abrirEnB(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
   await abrirPaleta(page);
   const tiempos = await page.evaluate(() => {
     const q = /** @type {HTMLInputElement} */ (document.getElementById('palQ'));
@@ -149,7 +145,7 @@ test('en B, cada tecla busca en menos de 50 ms y con un clic se elige un resulta
 
 test('en B a 390 px la lupa abre la paleta sin desbordar la página', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await page.locator('#bPaleta').click();
   await expect(paleta(page)).toHaveAttribute('open', '');
   await page.locator('#palQ').fill('semilla');
@@ -161,12 +157,3 @@ test('en B a 390 px la lupa abre la paleta sin desbordar la página', async ({ p
   expect(errores).toEqual([]);
 });
 
-test('en A, Ctrl+K no hace nada y el botón no se ve', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await expect(page.locator('#bPaleta')).toBeHidden();
-  await page.keyboard.press('Control+k');
-  await page.waitForTimeout(150);
-  await expect(paleta(page)).not.toHaveAttribute('open', '');
-  await expect(paleta(page)).toBeHidden();
-  expect(errores).toEqual([]);
-});

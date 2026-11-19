@@ -2,10 +2,10 @@
 // todavía, "Armar las piezas comprometidas" muestra lo que va a crear desde la invitación (piezas_por_formato de cada
 // creador, con las fechas repartidas en el período) y "Crear N piezas" las crea con un solo Deshacer. Cada pieza tiene
 // su fecha en la fila; cambiarla se guarda y se deshace. Al registrar el link de un reel en "Publicaciones", la base
-// deja Publicada la pieza comprometida que corresponde; al borrarlo, vuelve a Pendiente. En A no aparece nada nuevo.
+// deja Publicada la pieza comprometida que corresponde; al borrarlo, vuelve a Pendiente.
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -13,7 +13,6 @@ const q = encodeURIComponent;
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 const planEnBase = cod => leerBase(`piezas_plan?select=id,persona_id,formato,red,fecha,estado,pieza_id&campana_id=eq.${q(cod)}&order=persona_id,orden,id`);
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) });
@@ -53,7 +52,6 @@ const crearCampana = async page => {
 test('armar las piezas de una campaña con 3 creadores (uno con 2 reels y 1 story), cambiar una fecha y deshacer',
   async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page);
   try {
@@ -105,10 +103,9 @@ test('armar las piezas de una campaña con 3 creadores (uno con 2 reels y 1 stor
   } finally { await borrarCampana(cod); }
 });
 
-test('registrar el link de un reel deja Publicada la pieza comprometida correcta y borrarlo la deja Pendiente; en A no hay sección',
+test('registrar el link de un reel deja Publicada la pieza comprometida correcta y borrarlo la deja Pendiente',
   async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page);
   try {
@@ -143,18 +140,12 @@ test('registrar el link de un reel deja Publicada la pieza comprometida correcta
     await enRadar(page, () => guardadosPendientes());
     await expect(creador.locator('.pl-estado.publicada')).toHaveCount(0);
     await expect.poll(async () => (await planEnBase(cod)).filter(f => f.estado === 'publicada').length).toBe(0);
-
-    // en A no hay vista de campaña ni piezas comprometidas
-    await cambiarDiseno(page, 'a');
-    await page.waitForSelector('#vCamps:not(.oculto)');
-    await expect(page.locator('#cvPlan')).toHaveCount(0);
     expect(errores).toEqual([]);
   } finally { await borrarCampana(cod); }
 });
 
 test('las cifras de una campaña sin piezas comprometidas no cambian; con ellas, las comprometidas son las del plan; mover fechas en lote',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod } = await crearCampana(page);
   try {

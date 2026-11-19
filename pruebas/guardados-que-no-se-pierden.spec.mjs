@@ -20,7 +20,6 @@ import { crearCuentas, abrirConSesion } from './codigo.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const RED_CORTADA = /Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to fetch/;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 // Arma una propuesta con lo que calce y la guarda con el botón; devuelve su id.
 const guardarPropuesta = async (page, cli) => {
@@ -101,7 +100,6 @@ test.describe('salir y cerrar sin perder el último cambio', () => {
 
 test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
   test('con un guardado programado, cerrar la pestaña pide confirmar; quedarse lo guarda', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     const cli = `Cliente guardados ${SUF} cerrar`;
     const id = await guardarPropuesta(page, cli);
@@ -122,7 +120,6 @@ test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
   });
 
   test('sin nada por guardar, cierra sin preguntar', async ({ page }) => {
-    await enB(page);
     await abrirRadar(page);
     await guardarPropuesta(page, `Cliente guardados ${SUF} sin nada`);
     await page.click('#scCamp');
@@ -137,7 +134,6 @@ test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
 
 test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
   test('con un 500 al guardar, recargar pide confirmar; reintentado con éxito, recarga sin preguntar', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     const id = await guardarPropuesta(page, `Cliente guardados ${SUF} falla`);
 
@@ -185,7 +181,6 @@ test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
 
 test.describe('E4d: reintentar la propuesta que no se guardó (solo en B)', () => {
   test('con un 500, la barra dice cómo reintentar, Guardar no crea otra propuesta y el clic en la barra la guarda', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     const cli = `Cliente guardados ${SUF} reintento`;
     const id = await guardarPropuesta(page, cli);

@@ -7,7 +7,6 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const sumarCreadores = page => enRadar(page, () => {
   for (let i = 0; i < 3; i++) agregarPersona(prepararPersona(manAPersona({ u: `pulido_ficticio_${i}`, red: 'INSTA', seg: 9000 + i * 1000 })));
 });
@@ -20,7 +19,6 @@ const scoutingCon = async page => {
 
 test('Scouting a 390 px: el porqué va debajo de "EMV · costo · envío", sin montarse', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await enB(page);
   await abrirRadar(page);
   await sumarCreadores(page);
   await scoutingCon(page);
@@ -39,7 +37,6 @@ test('Scouting a 390 px: el porqué va debajo de "EMV · costo · envío", sin m
 
 test('la barra del celular de un usuario equipo: a 390 px los siete nombres se leen enteros', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await enB(page);
   await abrirRadar(page);
   const entradas = await page.$$eval('header nav button', bs => bs.filter(b => b.offsetParent).map(b => {
     const l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
@@ -54,7 +51,6 @@ test('la barra del celular de un usuario equipo: a 390 px los siete nombres se l
 });
 
 test('"Elegir todos" con algunos elegidos se ve distinto de una casilla vacía', async ({ page }) => {
-  await enB(page);
   await abrirRadar(page);
   await sumarCreadores(page);
   await scoutingCon(page);

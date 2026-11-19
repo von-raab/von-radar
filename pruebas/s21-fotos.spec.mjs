@@ -2,7 +2,7 @@
 // acá mismo) y con creadores del seed que ningún otro test toca (sintetica_30 a sintetica_36).
 import { test, expect } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
@@ -205,8 +205,7 @@ test('21.6 · borrar la foto elimina el objeto y vuelve a las iniciales', async 
   const ranura = await buscarCarta(page, 'sintetica_35');
   await expect(ranura.locator('.ini')).toBeVisible();
   await expect(ranura.locator('img')).toHaveCount(0);
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   expect(await enRadar(page, (id) => PID.get(id).foto ?? null, id)).toBeNull();
   expect(errores).toEqual([]);
 });

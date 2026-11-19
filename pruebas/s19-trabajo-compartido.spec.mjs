@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -54,21 +54,22 @@ test('lo que guarda A lo ve B al recargar, firmado por A y con su fecha', async 
 
 test('una edición de la plantilla la ve el resto del equipo, con autor y fecha', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_47');
-  const nota = `Nota S19 ${SUF}`;
+  // desde S86 las notas van al Historial: se edita un campo de la plantilla, la comuna
+  const comuna = `Comuna S19 ${SUF}`;
   const A = await abrirComo(browser, 'equipo');
   await enRadar(A.page, (id) => abrirEditor(id), id);
-  await A.page.fill('#ed_nota', nota);
+  await A.page.fill('#ed_comuna', comuna);
   await A.page.click('#edGuardar');
   await enRadar(A.page, () => guardadosPendientes());
 
-  const [ed] = await leerBase(`ediciones?select=valor,autor,creado&persona_id=eq.${q(id)}&campo=eq.nota&order=id.desc&limit=1`);
-  expect(ed.valor).toBe(nota);
+  const [ed] = await leerBase(`ediciones?select=valor,autor,creado&persona_id=eq.${q(id)}&campo=eq.comuna&order=id.desc&limit=1`);
+  expect(ed.valor).toBe(comuna);
   expect(ed.autor).toBe(idDe('equipo'));
   expect(Math.abs(Date.now() - Date.parse(ed.creado))).toBeLessThan(10 * 60 * 1000);
 
   const B = await abrirComo(browser, 'admin');
-  expect(await enRadar(B.page, (id) => (EDITS[id] || {}).nota, id)).toBe(nota);
-  expect(await enRadar(B.page, (id) => PID.get(id).contacto.nota_equipo, id)).toBe(nota);
+  expect(await enRadar(B.page, (id) => (EDITS[id] || {}).comuna, id)).toBe(comuna);
+  expect(await enRadar(B.page, (id) => PID.get(id).comuna, id)).toBe(comuna);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
   await A.ctx.close(); await B.ctx.close();
@@ -164,8 +165,7 @@ test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no dup
     leerBase(`campanas?select=id&id=eq.${q(camp)}`, { contar: true }),
   ]);
   const antes = await contar();
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await importar();
   await expect(page.locator('#impResumen')).toContainText('0 ediciones, 0 altas, 0 campañas, 0 propuestas');
   await expect(page.locator('#impResumen')).toContainText('Ya estaban en la base');
@@ -200,8 +200,7 @@ test('al entrar, "Seguir donde quedé" ofrece lo último que guardó esa persona
   const errores = await abrirRadar(page, { rol: 'admin' });
   const cli = `Cliente S19 ${SUF} tres`;
   await guardarPropuesta(page, cli);
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
   await expect(page.locator('#hSeguir')).toContainText(cli);
   await page.click('#hSeguir [data-accion="seguir"]');
   await expect(page.locator('#scCli')).toHaveValue(cli);
@@ -218,7 +217,7 @@ test('en src/, localStorage solo aparece en el store de las preferencias del dis
   });
   recorrer(raiz);
   const con = archivos.filter(a => readFileSync(a, 'utf8').includes('localStorage')).map(a => path.relative(raiz, a));
-  // diseno.js (la prueba A/B del diseño), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
+  // diseno.js (el tema antes del login y la limpieza del diseño clásico retirado), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
   // (S82: dónde queda la sesión y la casilla "Mantener mi sesión iniciada") son las excepciones: corren en arranque.js
   // antes del login, que no importa ui/, y solo guardan estado del aparato, siempre con try/catch. Lo mismo, y
   // sessionStorage, lo revisa src/almacenamiento.test.js sin Supabase local.

@@ -1,12 +1,11 @@
 // S44 · Cargas sin espera (solo en B): mientras un bloque lee aparte, su diseño final con barras grises planas (sin
 // brillo ni degradado) que no corren nada al llegar el dato; los avisos breves abajo a la izquierda, con "Deshacer"
 // donde la acción se revierte limpio, que se van solos y se quedan con el mouse encima; y si una lectura falla, la
-// frase y "Reintentar" dentro del mismo bloque. En A nada de esto aparece. Filtros con nombre único por corrida.
+// frase y "Reintentar" dentro del mismo bloque. Filtros con nombre único por corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const q = s => encodeURIComponent(s);
 const SUF = Date.now().toString(36);
 const FILTROS = '**/rest/v1/filtros_guardados*';
@@ -35,7 +34,6 @@ const esPlana = loc => loc.evaluate(el => {
 test('44.1 · mientras una lectura tarda se ve el esqueleto (plano, del tamaño real) y al llegar el dato no se corre nada',
   async ({ page }) => {
   const soltarPasos = await retener(page, PASOS);
-  await enB(page);
   const errores = await abrirRadar(page);
 
   // las tareas manuales del banner del Home: una línea gris mientras se leen
@@ -75,7 +73,6 @@ test('44.2 · borrar un filtro guardado avisa con "Deshacer", que lo vuelve a gu
   const r = await escribirBase('filtros_guardados', { cuerpo: { nombre, filtros: { orden: 'er' } } });
   expect(r.status).toBe(201);
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await irACreadores(page);
     await page.click('#fGuardBtn');
@@ -120,7 +117,6 @@ test('44.3 · si la lectura falla, el bloque dice qué y "Reintentar" la vuelve 
   await page.route(FILTROS, route => route.request().method() === 'GET'
     ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'falla simulada' }) })
     : route.fallback());
-  await enB(page);
   const errores = await abrirRadar(page);
   await irACreadores(page);
   await page.click('#fGuardBtn');
@@ -136,12 +132,3 @@ test('44.3 · si la lectura falla, el bloque dice qué y "Reintentar" la vuelve 
   expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
 });
 
-test('44.4 · en A no hay avisos ni esqueletos de B', async ({ page }) => {
-  const soltarPasos = await retener(page, PASOS);
-  const errores = await abrirRadar(page);
-  await expect(page.locator('[data-esqueleto]')).toHaveCount(0);
-  expect(await enRadar(page, () => avisar('Guardado'))).toBeNull();
-  await expect(page.locator('#avisos')).toHaveCount(0);
-  soltarPasos();
-  expect(errores).toEqual([]);
-});

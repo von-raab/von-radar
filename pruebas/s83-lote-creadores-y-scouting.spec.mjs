@@ -8,7 +8,6 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const q = s => encodeURIComponent(s);
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const barra = page => page.locator('#loteBarra');
@@ -42,7 +41,6 @@ const deshacerConBoton = async page => {
 const personalidadDe = async ids => (await leerBase(`personas?select=id,personalidad&id=in.(${ids.map(x => `"${x}"`).join(',')})`));
 
 test('83.1 · con el teclado: X en tres filas, Shift + clic, Ctrl/⌘ A elige todo lo filtrado y Esc la quita', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await irALista(page);
   await expect(barra(page)).toBeHidden();
@@ -115,7 +113,6 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
     expect(pr.status).toBe(201);
     let ids = [];
     try {
-      await enB(page);
       const errores = await abrirRadar(page);
       await irALista(page);
       // 20 con Shift + clic
@@ -182,7 +179,6 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
 
 test('83.3 · Scouting: quitar 5 de la propuesta con Deshacer y agregar desde las sugerencias', async ({ page }) => {
   const suf = SUF(), propNom = `Propuesta S83b ${suf}`;
-  await enB(page);
   const errores = await abrirRadar(page);
   // 20 creadores de la base en una propuesta nueva, armada desde Creadores
   await irALista(page);
@@ -236,7 +232,6 @@ test('83.3 · Scouting: quitar 5 de la propuesta con Deshacer y agregar desde la
 
 test('83.4 · a 390 px la barra no tapa el último resultado y sus acciones caben en "Más acciones"', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await enRadar(page, () => irA('busca'));
@@ -263,12 +258,3 @@ test('83.4 · a 390 px la barra no tapa el último resultado y sus acciones cabe
   expect(errores).toEqual([]);
 });
 
-test('83.5 · en A no hay casillas en la grilla ni barra', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await irACreadores(page);
-  await expect(page.locator('#grid input[data-sel]')).toHaveCount(0);
-  await page.locator('#grid .carta').first().focus();
-  await page.keyboard.press('x');
-  await expect(barra(page)).toBeHidden();
-  expect(errores).toEqual([]);
-});

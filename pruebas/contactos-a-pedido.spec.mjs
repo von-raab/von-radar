@@ -6,15 +6,12 @@
 //   - al abrir la ficha (o el editor), un pedido de la fila de esa persona; la ficha dice "Cargando…" mientras llega y
 //     "Reintentar" si falla;
 //   - Auditoría y Kal.AI cuentan con la base (HEAD, count=exact), sin bajar filas.
-// En A (build de pruebas) la carga es la de siempre. Los tests miran pedidos, columnas, bytes y conteos; nunca imprimen
+// Los tests miran pedidos, columnas, bytes y conteos; nunca imprimen
 // ni comparan valores de contacto del seed (que además es sintético).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => {
-  if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '0');
-});
 // Los pedidos a /rest/v1/contactos que hizo la página: método, select, filtros y, al contestar, los bytes del cuerpo.
 const pedidosContactos = page => {
   const pedidos = [];
@@ -50,7 +47,6 @@ const valorDe = (page, lista, rotulo) => page.locator(`#ficha .${lista} .cfil`, 
   .locator('.v');
 
 test('en B, al entrar: un solo pedido chico a contactos (persona_id y tarifa) y ningún dato personal en memoria', async ({ page }) => {
-  await enB(page);
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page);
   await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
@@ -71,7 +67,6 @@ test('en B, al entrar: un solo pedido chico a contactos (persona_id y tarifa) y 
 });
 
 test('en B, abrir la ficha pide la fila de esa persona (un pedido), la muestra y la vuelve a leer al reabrirla', async ({ page }) => {
-  await enB(page);
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page);
   await expect.poll(() => pedidos.length).toBe(1);
@@ -98,7 +93,6 @@ test('en B, abrir la ficha pide la fila de esa persona (un pedido), la muestra y
 });
 
 test('en B, mientras llega la fila la ficha dice "Cargando…" (sin "falta" ni copiar) y se completa sola', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   let soltar;
@@ -118,7 +112,6 @@ test('en B, mientras llega la fila la ficha dice "Cargando…" (sin "falta" ni c
 });
 
 test('en B, si no se puede leer la fila lo dice, y "Reintentar" la trae', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   let fallar = true;
@@ -139,7 +132,6 @@ test('en B, si no se puede leer la fila lo dice, y "Reintentar" la trae', async 
 });
 
 test('en B, "Editar plantilla" muestra lo que tiene la base de la fila recién leída', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   await abrirFicha(page, id);
@@ -152,7 +144,6 @@ test('en B, "Editar plantilla" muestra lo que tiene la base de la fila recién l
 });
 
 test('en B, Auditoría cuenta teléfono, RUT y dirección con la base (HEAD), sin bajar filas', async ({ page }) => {
-  await enB(page);
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await expect.poll(() => pedidos.length).toBe(1);
@@ -169,19 +160,3 @@ test('en B, Auditoría cuenta teléfono, RUT y dirección con la base (HEAD), si
   expect(errores).toEqual([]);
 });
 
-test('en A (build de pruebas) nada cambia: los contactos llegan enteros y la ficha no pide nada más', async ({ page }) => {
-  const pedidos = pedidosContactos(page);
-  const errores = await abrirRadar(page);
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  expect(pedidos.length).toBeGreaterThan(0);
-  for (const p of pedidos) {
-    expect(p.select).toBe(COMPLETAS);
-    expect(p.filtros).toEqual({});
-  }
-  const antes = pedidos.length;
-  expect(await conDatosPersonales(page)).toBeGreaterThan(0);
-  await abrirFicha(page, await idConContacto());
-  await page.waitForTimeout(300);
-  expect(pedidos).toHaveLength(antes);
-  expect(errores).toEqual([]);
-});

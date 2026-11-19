@@ -10,10 +10,6 @@ const q = encodeURIComponent;
 const VENUS = 'camp-sintetica-uno';   // la campaña base del fixture (ver reportes-campanas.spec.mjs)
 const enDias = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
 const aCrearCampana = async page => {
   await page.click('#navCamps');
   await page.click('#bNueva');
@@ -23,7 +19,7 @@ const aCrearCampana = async page => {
 /* ---------- #6: los montos con punto de miles ---------- */
 
 test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un número se dice en el campo', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await aCrearCampana(page);
   await page.fill('#cHasta', enDias(20));
   const primero = page.locator('#sug [data-add]:not([aria-disabled="true"])').first();
@@ -59,7 +55,7 @@ test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un núme
 });
 
 test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" de Scouting se guardan enteros', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const cli = `Cliente revisión ${SUF}`;
   await enRadar(page, (cli) => {
     irA('scout');
@@ -87,17 +83,10 @@ test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" d
   expect(errores).toEqual([]);
 });
 
-test('#6 · en A los campos siguen siendo de número, como siempre', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  for (const id of ['#scPres', '#scMin', '#cCosto', '#fCanjeMin']) await expect(page.locator(id)).toHaveAttribute('type', 'number');
-  expect(await enRadar(page, () => { $('scPres').value = '3000000'; return scBrief().pres; })).toBe(3000000);
-  expect(errores).toEqual([]);
-});
-
 /* ---------- #5: usuarios que empiezan con "_" y links que no son un perfil ---------- */
 
 test('#5 · en B, "A quién invitamos" entiende el perfil de "_usuario" y no ofrece crear un creador con una URL', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await aCrearCampana(page);
   const handle = `_nadie_${SUF}`;
   await page.fill('#pegaIn', `https://www.instagram.com/${handle}/ https://www.instagram.com/p/ABC123xyz/`);
@@ -138,7 +127,7 @@ test('#3 · en un creador fundido, la audiencia de la red que no es de la base s
 });
 
 test('#3 · en B, el admin que corrige el usuario de la red que no es de la base la busca en su fila', async ({ page }) => {
-  const errores = await abrirEnB(page, { rol: 'admin' });
+  const errores = await abrirRadar(page, { rol: 'admin' });
   // sin guardar: lo que el editor mandaría a guardarCuentas
   const cambio = await enRadar(page, (u) => {
     const p = P.find(x => x.u === u);

@@ -4,7 +4,7 @@
 // miniaturas con creador, fecha y qué coincidió, y la nota de que pueden faltar. Nada llama a Apify ni a Instagram: todo
 // lo simulado queda en el navegador. Nombres e imágenes sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar } from './radar.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
@@ -42,11 +42,6 @@ const simular = async (page, { estado, historias = [] }) => {
   return pedidos;
 };
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
-
 /** Crea en B una campaña con un creador y deja abierta su vista. */
 const crearCampana = async (page, nombre) => {
   await page.click('#navCamps');
@@ -69,7 +64,7 @@ const historia = (o = {}) => ({ id: 1, persona_id: 'sintetica:nadie', cuenta_id:
 test('sin APIFY_TOKEN (la función del Supabase local) no hay "Historias capturadas" y no se leen', async ({ page }) => {
   let leidas = 0;
   await page.route(HISTORIAS, route => { leidas++; return route.fallback(); });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Historias sin token ${SUF}`);
   await page.waitForTimeout(500);   // que llegue la respuesta de `estado`
   await expect(page.locator('#cvHistorias')).toBeHidden();
@@ -80,7 +75,7 @@ test('sin APIFY_TOKEN (la función del Supabase local) no hay "Historias captura
 
 test('configurada pero apagada: tampoco', async ({ page }) => {
   const pedidos = await simular(page, { estado: { ...ENCENDIDA, encendida: false }, historias: [historia()] });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Historias apagada ${SUF}`);
   await expect.poll(() => pedidos.funcion.filter(p => p.accion === 'estado').length).toBeGreaterThan(0);
   await expect(page.locator('#cvHistorias')).toBeHidden();
@@ -88,12 +83,12 @@ test('configurada pero apagada: tampoco', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
-test('encendida y con historias: miniaturas, creador, fecha y hora, qué coincidió y la nota; en A no está', async ({ page }) => {
+test('encendida y con historias: miniaturas, creador, fecha y hora, qué coincidió y la nota', async ({ page }) => {
   const pedidos = await simular(page, { estado: ENCENDIDA, historias: [
     historia(),
     historia({ id: 2, imagen: null, tipo: 'video', menciona_marca: false, pagada: true, publicada_en: '2026-11-16T15:00:00.000Z' }),
   ] });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Historias encendida ${SUF}`);
   const s = page.locator('#cvHistorias');
   await expect(s).toBeVisible();
@@ -108,10 +103,6 @@ test('encendida y con historias: miniaturas, creador, fecha y hora, qué coincid
   await expect(s).toContainText('Colaboración pagada');
   await expect(s).toContainText('Video');
   expect(pedidos.firmas).toEqual([['sintetica/p1/3500000000000000001.jpg']]);
-
-  await cambiarDiseno(page, 'a');
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator('#cvHistorias .hc-item')).toHaveCount(0);
   expect(errores).toEqual([]);
 });
 
@@ -119,7 +110,7 @@ test('en el celular (390 px) las miniaturas caben en la pantalla', async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await simular(page, { estado: ENCENDIDA, historias: Array.from({ length: 4 }, (_, i) => historia({ id: i + 1,
     imagen: `sintetica/p1/${i + 1}.jpg`, publicada_en: `2026-11-1${i}T15:00:00.000Z` })) });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Historias celular ${SUF}`);
   await expect(page.locator('#cvHistorias .hc-item')).toHaveCount(4);
   for (const caja of await page.locator('#cvHistorias .hc-item').evaluateAll(l => l.map(e => e.getBoundingClientRect().toJSON())))

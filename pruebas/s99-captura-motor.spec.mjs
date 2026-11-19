@@ -3,7 +3,7 @@
 // la función simulada por page.route respondiendo `configurado: true` y encendida, aparece el botón. Nada llama a Apify:
 // la función simulada nunca sale del navegador. Nombres sintéticos con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar } from './radar.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
@@ -24,11 +24,6 @@ const simular = async (page, { estado, actualizar = { ok: false, motivo: 'muy_se
   return pedidos;
 };
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
-
 /** Crea en B una campaña con un creador y deja abierta su vista. */
 const crearCampana = async (page, nombre) => {
   await page.click('#navCamps');
@@ -45,7 +40,7 @@ const crearCampana = async (page, nombre) => {
 };
 
 test('sin APIFY_TOKEN (la función del Supabase local) Publicaciones se ve como antes: no hay "Actualizar cifras"', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Captura sin token ${SUF}`);
   await expect(page.locator('#cvPubs h2')).toHaveText('Publicaciones');
   await expect(page.locator('#cvCsvNota')).toContainText('Las cifras se escriben a mano');
@@ -57,7 +52,7 @@ test('sin APIFY_TOKEN (la función del Supabase local) Publicaciones se ve como 
 
 test('con la función simulada respondiendo configurado: false, tampoco aparece (y no se pide nada más)', async ({ page }) => {
   const pedidos = await simular(page, { estado: { configurado: false } });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Captura no configurada ${SUF}`);
   await expect.poll(() => pedidos.filter(p => p.accion === 'estado').length).toBeGreaterThan(0);
   await expect(page.locator('#cvPzActualizar')).toHaveCount(0);
@@ -66,9 +61,9 @@ test('con la función simulada respondiendo configurado: false, tampoco aparece 
   expect(errores).toEqual([]);
 });
 
-test('configurada y encendida: aparece "Actualizar cifras"; "muy seguido" dice desde qué hora; en A no aparece', async ({ page }) => {
+test('configurada y encendida: aparece "Actualizar cifras"; "muy seguido" dice desde qué hora', async ({ page }) => {
   const pedidos = await simular(page, { estado: ENCENDIDA });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const cod = await crearCampana(page, `Captura encendida ${SUF}`);
   const boton = page.locator('#cvPzActualizar');
   await expect(boton).toHaveText('Actualizar cifras');
@@ -77,17 +72,13 @@ test('configurada y encendida: aparece "Actualizar cifras"; "muy seguido" dice d
   await expect(page.locator('#cvPzCapturaTxt')).toHaveText(/^Ya se pidieron hace menos de 6 h; vuelve (mañana )?a las \d\d:\d\d$/);
   await expect(boton).toBeEnabled();
   expect(pedidos.filter(p => p.accion === 'actualizar')).toEqual([{ accion: 'actualizar', campana_id: cod }]);
-
-  await cambiarDiseno(page, 'a');
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator('#cvPzActualizar')).toHaveCount(0);
   expect(errores).toEqual([]);
 });
 
 test('en el celular (390 px) el botón y su texto caben en la pantalla', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await simular(page, { estado: ENCENDIDA, actualizar: { ok: false, motivo: 'sin_piezas' } });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await crearCampana(page, `Captura celular ${SUF}`);
   await page.locator('#cvPzActualizar').click();
   await expect(page.locator('#cvPzCapturaTxt')).toHaveText('No hay publicaciones de Instagram o TikTok con link para actualizar');

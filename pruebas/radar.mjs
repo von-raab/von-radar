@@ -45,16 +45,10 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
   // alta manual + recargar). No hace falta limpiar: cada test arranca con un contexto
   // nuevo. Y radar_intro_modo solo se fija si el test no eligió otro valor.
-  // S60: B es la versión por defecto, pero los E2E de siempre corren en A: si el test no fijó
-  // radar_diseno_clasico (los de B ponen '0' antes de llamar a abrirRadar), acá queda en '1' (A), igual que
-  // radar_intro_modo. Desde el 2026-11-16 solo el build de pruebas (dist-test/, el que sirve el webServer) respeta esa
-  // clave: lo que se publica abre siempre B y la borra (s60-b-por-defecto lo prueba contra dist/).
+  // 2026-11-19: el diseño clásico (A) se retiró; todo corre en B, el único, sin fijar nada.
   await page.addInitScript(() => {
     if (localStorage.getItem('radar_intro_modo') === null) {
       localStorage.setItem('radar_intro_modo', 'nunca');
-    }
-    if (localStorage.getItem('radar_diseno_clasico') === null) {
-      localStorage.setItem('radar_diseno_clasico', '1');
     }
   });
 
@@ -70,20 +64,8 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   return errores;
 };
 
-// S60: el selector A | B ya no está a la vista, y desde el 2026-11-16 tampoco el interruptor "Diseño clásico" de Ajustes:
-// para las personas solo existe B, y A se abre solo en el build de pruebas (el de estos E2E). Los E2E que cambian de
-// versión a mitad de camino llaman a elegirDiseno (src/diseno.js), que main.js le pasa al puente (window.__radar, solo
-// en el build de test): guarda la versión en el navegador y la aplica sin recargar, como hacía el interruptor. Si ya
-// está en esa versión, no hace nada.
-export const cambiarDiseno = async (page, d) => {
-  await verificarPuente(page);
-  await page.evaluate(v => {
-    if ((document.documentElement.dataset.diseno === 'b' ? 'b' : 'a') !== v) window.__radar.elegirDiseno(v);
-  }, d);
-};
-
-// S45: en B, recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
-// guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va). En A no hay aviso.
+// S45: recargar abre con la copia local y la carga real llega detrás. Un test que recarga para leer lo que
+// guardó en la base espera a que esa carga termine (el aviso "actualizando…" se va).
 // Antes de recargar espera lo que falte por guardar (esperarGuardados, abajo).
 export const recargarAlDia = async (page) => {
   await esperarGuardados(page);

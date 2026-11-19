@@ -13,13 +13,12 @@ import { leerBase } from './sesiones.mjs';
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SIN_RESPUESTA = 'El Radar no está respondiendo';
 
-// Lo que hace abrirRadar antes de cargar, sin esperar el Home: la sesión de equipo, sin intro, en A, sin red externa.
+// Lo que hace abrirRadar antes de cargar, sin esperar el Home: la sesión de equipo, sin intro, sin red externa.
 const prepararArranque = async (page) => {
   const errores = [];
   await ponerSesion(page);
   await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '1');
   });
   await bloquearRedExterna(page, errores);
   page.on('pageerror', (err) => errores.push(String(err)));

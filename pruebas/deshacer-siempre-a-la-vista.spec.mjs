@@ -6,7 +6,6 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const q = s => encodeURIComponent(s);
 const SUF = Date.now().toString(36);
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
@@ -29,7 +28,6 @@ test('Deshacer · el botón de la barra y Ctrl/⌘ Z deshacen lo último aunque 
   const r = await escribirBase('filtros_guardados', { cuerpo: { nombre, filtros: { orden: 'er' } } });
   expect(r.status).toBe(201);
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(1500));
     const boton = page.locator('#bDeshacer');
@@ -78,7 +76,6 @@ test('Deshacer · si no se puede, el aviso dice "No se pudo deshacer" con el mot
   const r = await escribirBase('filtros_guardados', { cuerpo: { nombre, filtros: { orden: 'seg' } } });
   expect(r.status).toBe(201);
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(1500));
     await page.click('#navBusca');
@@ -119,7 +116,6 @@ test('Borrar todo lo editado · pide confirmación con cuántas, no recarga la a
   for (const [campo, valor] of Object.entries(EDITADO))
     expect((await escribirBase('ediciones', { cuerpo: { persona_id: id, campo, valor } })).status).toBe(201);
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(1500));
     expect(await enRadar(page, x => EDITS[x], id)).toEqual(EDITADO);
@@ -169,7 +165,6 @@ test('Borrar todo lo editado · pide confirmación con cuántas, no recarga la a
 test('Editar un creador · "Deshacer" vuelve los campos, salvo que alguien los haya editado después', async ({ page }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_50');
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(1500));
     const editar = async valor => {
@@ -210,7 +205,6 @@ test('Personalidad · poner una etiqueta también se deshace, desde la barra, cu
   const etiquetas = async () => (await leerBase(`personas?select=personalidad&id=eq.${q(id)}`))[0].personalidad || [];
   const antes = await etiquetas();
   const v = ['Carismático', 'Serio', 'Gracioso', 'Elegante'].find(x => !antes.includes(x));
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, () => duracionAvisos(1500));
   await enRadar(page, x => abrir(x), id);

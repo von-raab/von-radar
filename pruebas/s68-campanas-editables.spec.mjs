@@ -14,7 +14,6 @@ import { leerBase, escribirBase, supabaseLocal, sesionDe } from './sesiones.mjs'
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
@@ -55,7 +54,6 @@ const copiarBrief = async page => {
 
 test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vista, en la lista, en la base y en /p/form/<token>',
   async ({ page, browser }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Editable ${SUF}`;
   const { cod, pid } = await crearCampana(page, nom, { antes: async () => {
@@ -126,7 +124,6 @@ test('68.1 · editar el nombre, las fechas y Qué sí / Qué no: se ve en la vis
 
 test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archivadas" la trae y se desarchiva',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Archivable ${SUF}`;
   const { cod } = await crearCampana(page, nom);
@@ -188,7 +185,6 @@ test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archi
 
 test('68.3 · "Copiar el brief" está después de recargar y trae el brief guardado; "Agregar creadores" suma desde Creadores',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Brief ${SUF}`;
   const { cod, pid } = await crearCampana(page, nom, { antes: async () => {
@@ -245,7 +241,6 @@ test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y
   expect(status).toBe(201);
   const id = filas[0].id;
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, async pid => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === pid)); }, id);
     const campo = page.locator('textarea[data-scporque="ig:sintetica_01"]');

@@ -11,7 +11,6 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const barra = page => page.locator('#cvLoteBarra');
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const filas = page => page.locator('#vCampana .cvt tbody tr[data-pid]');
@@ -39,7 +38,6 @@ const planEnBase = (cod, pid) =>
   leerBase(`piezas_plan?select=id,formato,fecha&campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}&order=fecha`);
 
 const abrirCampana = async (page, cod) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'equipo' });
   await enRadar(page, () => duracionAvisos(60000));
   await enRadar(page, id => abrirCampanaVista(id), cod);

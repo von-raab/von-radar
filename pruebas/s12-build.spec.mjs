@@ -78,7 +78,7 @@ test('recorriendo las 8 vistas, el Radar no pide ningún dominio externo, y las 
     const { pathname } = new URL(res.url());
     if (/^\/assets\/.+\.woff2$/.test(pathname)) fuentes.push([pathname, res.status()]);
   });
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia, Estadística y Reportes son del admin
   for (const { boton, visible } of VISTAS) {
     await page.click(boton);
     await page.waitForSelector(visible);

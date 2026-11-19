@@ -6,7 +6,7 @@
 //     fecha de una pieza la saca de Vencido.
 //   * Un admin ve el día de otra persona ("Ver el día de").
 //   * La entrada de la barra con el número de vencidos, la línea del Home, ⌘K, el celular (390 px), Ajustes (los tres
-//     días, solo en B) y esperando_cliente (las propuestas enviadas sin respuesta). A no cambia.
+//     días) y esperando_cliente (las propuestas enviadas sin respuesta).
 // Todo sintético: campañas y propuestas con un nombre único por corrida que se borran al final; en la base se miran ids,
 // fechas y marcas, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
@@ -17,7 +17,6 @@ const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(
 const q = s => encodeURIComponent(s);
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const item = (page, id) => page.locator(`#mdCuerpo [data-md-item="${id}"]`);
 const grupo = (page, g) => page.locator(`#mdCuerpo .md-g-${g}`);
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
@@ -51,7 +50,6 @@ const crearCampana = async ({ asignadoA = null, conEquipo2 = true } = {}) => {
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
 
 const abrirMiDia = async (page, rol = 'equipo') => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol });
   await enRadar(page, () => duracionAvisos(60000));
   await page.locator('#navMiDia').click();
@@ -166,10 +164,9 @@ test('88.4 · A 390 px: Mi día está en la barra de abajo con su número y se u
   } finally { await borrarCampana(c.cod); }
 });
 
-test('88.5 · La línea del Home y ⌘K llevan a Mi día; el lector de pantalla oye "N vencidos"; en A no existe', async ({ page }) => {
+test('88.5 · La línea del Home y ⌘K llevan a Mi día; el lector de pantalla oye "N vencidos"', async ({ page }) => {
   const c = await crearCampana({ conEquipo2: false });
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     const linea = page.locator('#hAlertas .hal-midia');
     await expect(linea).toContainText(/^Mi día: \d+ vencidos?/);
@@ -187,20 +184,7 @@ test('88.5 · La línea del Home y ⌘K llevan a Mi día; el lector de pantalla 
   } finally { await borrarCampana(c.cod); }
 });
 
-test('88.5b · En A (build de pruebas) no hay Mi día: ni en la barra ni en Ajustes, y irA lo manda al Home', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  await expect(page.locator('#navMiDia')).toBeHidden();
-  await enRadar(page, () => irA('midia'));
-  await expect(page.locator('#vHome')).toBeVisible();
-  await expect(page.locator('#vMiDia')).toBeHidden();
-  await enRadar(page, () => irA('cfg'));
-  await expect(page.locator('#cfgSalida [data-cfg="er_tope"]')).toBeVisible();
-  await expect(page.locator('#cfgSalida [data-cfg^="dias_"]')).toHaveCount(0);
-  expect(errores).toEqual([]);
-});
-
 test('88.6 · En B, Ajustes trae los tres días de Mi día (sin guardar: config_equipo es compartida)', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('cfg'));
   for (const [k, v] of [['dias_sin_respuesta', '3'], ['dias_entrega', '5'], ['dias_publicar', '7']]) {

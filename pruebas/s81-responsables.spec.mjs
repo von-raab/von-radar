@@ -14,13 +14,11 @@ import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
 
 const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S81 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 const abrirComo = async (browser, rol) => {
   const contexto = await browser.newContext();
   const page = await contexto.newPage();
-  await enB(page);
   const errores = await abrirRadar(page, { rol });
   return { contexto, page, errores };
 };
@@ -88,7 +86,6 @@ test('81.1 · en la base: lo de un equipo no lo ve ni lo edita otro equipo hasta
 test('81.2 · en la vista de la campaña, quien la creó agrega y quita responsables con el selector', async ({ page }) => {
   const nombre = unico();
   const cid = await crearCampana(nombre);
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, id => abrirCampanaVista(id), cid);
 
@@ -156,7 +153,6 @@ test('81.3 · al asignado le llega "Te asignaron a «X»", la ve en Tus campaña
 test('81.4 · en Scouting, la propuesta abierta muestra sus responsables y quien la creó agrega a otra persona', async ({ page }) => {
   const nombre = unico();
   const pid = await crearPropuesta(nombre);
-  await enB(page);
   const errores = await abrirRadar(page);
   await enRadar(page, async id => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === id)); }, pid);
 
@@ -221,19 +217,6 @@ test('81.5 · la vista Equipo es solo del admin: por persona, sus campañas acti
     await borrarCampana(cid);
     await borrarPropuesta(pid);
   });
-
-test('81.6 · en A no hay bloque de responsables ni vista Equipo', async ({ page }) => {
-  const nombre = unico();
-  const pid = await crearPropuesta(nombre, { rol: 'admin' });
-  const errores = await abrirRadar(page, { rol: 'admin' });   // abrirRadar deja A si el test no pidió B
-  await enRadar(page, async id => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(x => x.id === id)); }, pid);
-  await expect(page.locator('#scResp')).toBeHidden();
-  await enRadar(page, () => irA('equipo'));
-  await expect(page.locator('#vEquipo')).toBeHidden();
-  expect(errores).toEqual([]);
-  await enRadar(page, () => scGuardarYa());
-  await borrarPropuesta(pid, 'admin');
-});
 
 // 2026-11-18: la base deja renovar y revocar un enlace público solo a quien lo creó o a un admin. El responsable
 // asignado ve el enlace de la lista que creó otra persona, sin "Renovar" ni "Revocar" (la base se lo rechazaría), y

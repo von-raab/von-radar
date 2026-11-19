@@ -1,6 +1,6 @@
 // S75 · Remates de la verificación del 2026-11-10 (docs/slices/S75-remates-de-la-verificacion.md).
 //
-//   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas en B (A no cambia).
+//   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas.
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está
 //     respondiendo…" (ese caso lo prueba s18-login-datos).
 //   * Ayuda en el celular: "Atajos y ayuda" y "Tutorial guiado" en el menú Más de B (#bAyuda se oculta bajo 700 px).
@@ -15,8 +15,6 @@ import path from 'node:path';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
-
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
 // sola evaluación, sin esperas: un cambio en vivo de otro test no se cuela entre el antes y el después.
@@ -38,17 +36,9 @@ const kpisAntesYDespues = page => enRadar(page, () => {
 });
 
 test('75.3 · en B, los KPI de campañas del Home no cuentan las archivadas', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const { antes, despues } = await kpisAntesYDespues(page);
   expect(despues).toEqual(antes);
-  expect(errores).toEqual([]);
-});
-
-test('75.3 · en A, los KPI siguen contando todas (A no cambia)', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  const { antes, despues } = await kpisAntesYDespues(page);
-  expect(despues).toEqual(antes.map(n => n + 1));
   expect(errores).toEqual([]);
 });
 
@@ -74,7 +64,6 @@ test.describe('75.5 · en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('B: "Atajos y ayuda" y el tutorial están en el menú Más', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     await expect(page.locator('#bAyuda')).toBeHidden();
     await page.tap('#navMas');
@@ -91,16 +80,7 @@ test.describe('75.5 · en el celular (390 px, táctil)', () => {
   });
 });
 
-test('75.5 · A: el menú Más no trae "Atajos y ayuda"', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await page.click('#navMas');
-  await expect(page.locator('#bTutM')).toBeVisible();
-  await expect(page.locator('#bAyudaM')).toBeHidden();
-  expect(errores).toEqual([]);
-});
-
 test('75.6 · el "?" de B enlaza /manual.html, que trae el manual entero', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#bAyuda');
   const enlace = page.locator('#ayuda a[data-manual]');
@@ -150,7 +130,6 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
 });
 
 test('75.8 · B: una campaña importada explica por qué no se edita; una del Radar no', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const importada = await enRadar(page, () => todasCampanas().find(c => c.origen !== 'radar' && c.tipo !== 'pool_scouting')?.id);
   expect(importada, 'el fixture sintético trae campañas importadas').toBeTruthy();

@@ -18,7 +18,6 @@ import { leerBase, escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 // Datos de envío sintéticos (no son de nadie). Providencia (13123) es de la Metropolitana (13); Concepción (08101), del
 // Biobío (08).
@@ -95,7 +94,6 @@ const sinDesborde = async anon => {
 
 test('95.1 · con variantes y aprobación: el creador completa en el celular; los errores van junto al campo; el Radar muestra el envío y lo descarga',
   async ({ page, browser }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Formulario completo ${SUF}`, { variantes: 'Talla: S, M, L', aprobacion: true,
     // el brief no deja crear la campaña con una variante mal escrita: lo dice y deja el foco en el campo
@@ -223,7 +221,6 @@ test('95.1 · con variantes y aprobación: el creador completa en el celular; lo
 });
 
 test('95.2 · sin aprobación ni variantes, ni la casilla ni las preguntas; a 1440 px envía con lo justo', async ({ page, browser }) => {
-  await enB(page);
   await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Formulario simple ${SUF}`);
   const contactoAntes = await fotoContacto(pid);

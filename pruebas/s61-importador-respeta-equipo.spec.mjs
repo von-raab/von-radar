@@ -8,10 +8,6 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 
-const abrirEnB = async page => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page);
-};
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea en B una campaña con un creador y devuelve su código y el id del creador. */
@@ -48,7 +44,7 @@ const pegarYGuardar = async (page, pid, link) => {
 };
 
 test('en B, registrar un link que el importador trajo sin campaña se lo asigna a la campaña y suma en sus cifras', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Sin campaña ${SUF}`);
   const link = `https://www.youtube.com/shorts/S61a${SUF}`;
   const id = await piezaPrevia(pid, link);
@@ -71,7 +67,7 @@ test('en B, registrar un link que el importador trajo sin campaña se lo asigna 
 });
 
 test('en B, un link que ya es de otra campaña no se mueve y el aviso dice en cuál', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const [otra] = await leerBase('campanas?select=id,nombre&origen=eq.import&order=id&limit=1');
   expect(otra).toBeTruthy();
   const { cod, pid } = await crearCampana(page, `En otra ${SUF}`);

@@ -37,7 +37,9 @@ const crearConLink = (page, url) => enRadar(page, (url) => {
 // Los lugares de la ficha donde sale un enlace armado con datos, y cómo encontrarlos.
 const LUGARES_FICHA = {
   'la carta': '.fcarta .credes a',
-  'el sitio de la ficha de contacto': '.cont .v a[target="_blank"]',
+  // la sección Contacto (ui/contacto.js) enlaza la cuenta de Instagram; el sitio va en "Más datos" recién cuando
+  // llega la fila de contactos de la persona (contactos a pedido), y de una inventada no llega ninguna
+  'el Instagram de la sección Contacto': '.contb .v a[target="_blank"]',
   'los botones de las cuentas': '.fbtns a.pbtn',
   'la tabla de cuentas': 'table.htab a.pbtn',
   'las publicaciones': 'a.plink',
@@ -261,13 +263,14 @@ test('8.2 · un apóstrofe en el usuario y en el nombre se ve igual en pantalla'
   await page.click('#fedit');
   await page.waitForSelector('#ed_nom');
   expect(await page.textContent('#ed_nom + em.edorig')).toContain(NOMBRE);
-  await page.fill('#ed_u', "d'angelo");
+  // (el usuario ya no se edita acá desde S35: va en la lista de redes; se edita el nombre)
+  await page.fill('#ed_nom', "Ana D'Angelo");
   await page.click('#edGuardar');          // guardar reabre la ficha sola
   await page.waitForSelector('#ficha.on');
-  expect(await page.textContent('#ficha h2')).toBe("d'angelo");
+  await expect(page.locator('#ficha .sub')).toContainText("Ana D'Angelo");
   await page.click('#fedit');
-  await page.waitForSelector('#ed_u');
-  expect(await page.inputValue('#ed_u')).toBe("d'angelo");
-  expect(await page.textContent('#ed_u + em.edorig')).toContain(USUARIO);
+  await page.waitForSelector('#ed_nom');
+  expect(await page.inputValue('#ed_nom')).toBe("Ana D'Angelo");
+  expect(await page.textContent('#ed_nom + em.edorig')).toContain(NOMBRE);
   expect(errores).toEqual([]);
 });

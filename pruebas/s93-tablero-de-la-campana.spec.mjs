@@ -16,7 +16,6 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const barra = page => page.locator('#cvLoteBarra');
 const tarjeta = (page, pid) => page.locator(`#cvTablero .tb-tarj[data-pid="${pid}"]`);
@@ -48,7 +47,6 @@ const estados = async cod => (await leerBase(`campana_creadores?select=persona_i
 
 /** Abre la campaña en B con el tablero puesto (la preferencia del aparato). */
 const abrirTablero = async (page, cod) => {
-  await enB(page);
   await page.addInitScript(() => { if (localStorage.getItem('radar_campana_vista') === null) localStorage.setItem('radar_campana_vista', 'tablero'); });
   const errores = await abrirRadar(page);
   await enRadar(page, () => duracionAvisos(60000));

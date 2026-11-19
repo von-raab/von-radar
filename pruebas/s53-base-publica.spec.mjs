@@ -13,7 +13,6 @@ import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe } from './sesiones.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const crearPropuesta = async (rol = 'equipo') => {
@@ -61,7 +60,6 @@ test('53.1 · desde B se crea el enlace de una propuesta; sin sesión, /p/lista/
   const pid = await crearPropuesta();
   try {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -112,7 +110,6 @@ test('53.2 · revocado desde el Radar: la página dice "no válido"; inventado, 
   const pid = await crearPropuesta();
   try {
     const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
-    await enB(page);
     await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -202,11 +199,10 @@ test('53.4 · la sesión del equipo no se usa en la página pública, y anon no 
   }
 });
 
-test('53.5 · equipo no revoca el enlace que creó un admin; en A el componente no aparece', async ({ page }) => {
+test('53.5 · equipo no revoca el enlace que creó un admin', async ({ page }) => {
   const pid = await crearPropuesta();
   try {
     await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid }, 'admin');
-    await enB(page);
     await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -216,13 +212,6 @@ test('53.5 · equipo no revoca el enlace que creó un admin; en A el componente 
     await enRadar(page, () => guardadosPendientes());
     const [fila] = await leerBase(`enlaces_publicos?select=revocado_en&propuesta_id=eq.${pid}`);
     expect(fila.revocado_en).toBeNull();
-
-    // en A no se pinta nada (otra pestaña, sin el addInitScript que pone B)
-    const enA = await page.context().newPage();
-    await enA.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
-    await abrirRadar(enA);
-    await montarComponente(enA, { tipo: 'lista', propuestaId: pid });
-    await expect(enA.locator('#pruebaEnlace')).toBeEmpty();
   } finally {
     await borrarPropuesta(pid);
   }

@@ -7,7 +7,6 @@ import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
 
 test('en B, con el EMV por impresión cambiado en Ajustes, la nota y el pie de Crear campaña citan ese valor', async ({ page }) => {
   await configSinGuardar(page);
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
 
   // un valor entero, distinto del medido y dentro del rango de Ajustes (0,5 a 5.000)

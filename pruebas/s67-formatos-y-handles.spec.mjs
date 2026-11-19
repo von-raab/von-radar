@@ -6,10 +6,6 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
 const espiarGuardados = page => {
   const guardados = [];
   page.route(/\/rest\/v1\/config_equipo/, route => {
@@ -25,7 +21,7 @@ const irAAjustes = async page => {
 };
 
 test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que no trae el usuario', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   await page.click('#navCamps');
   await page.click('#bNueva');
   await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
@@ -43,7 +39,7 @@ test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que n
 
 test('en B, Ajustes lee "0.230" en un campo de porcentaje como 0,23 y avisa lo que está fuera de rango', async ({ page }) => {
   const guardados = espiarGuardados(page);
-  const errores = await abrirEnB(page, { rol: 'admin' });
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAAjustes(page);
 
   // fuera de rango (900% de alcance por pieza): se avisa en el campo y no se guarda nada

@@ -20,8 +20,8 @@ test.afterAll(() => servidor?.close());
 
 // Los archivos .js que pide la página, por nombre (kalai-XXXX.js → kalai), las poses de Kal.AI (assets/<pose>-XXXX.webp,
 // desde el 2026-11-16 archivos aparte) y los errores de consola y de página.
-// S79: en B, Estadística, Audiencia, Reportes y Ajustes son solo de admin, así que el recorrido entra como admin.
-const abrir = async (page, diseno, rol = 'admin') => {
+// S79: Estadística, Audiencia, Reportes y Ajustes son solo de admin, así que el recorrido entra como admin.
+const abrir = async (page, rol = 'admin') => {
   const errores = [];
   const pedidos = [];
   const poses = [];
@@ -36,10 +36,9 @@ const abrir = async (page, diseno, rol = 'admin') => {
     if (pose) poses.push(pose[1]);
   });
   await ponerSesion(page, rol);
-  await page.addInitScript((d) => {
+  await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
-  }, diseno);
+  });
   await page.goto(base + '/');
   await page.waitForSelector('#hKpis .hk');
   return { errores, pedidos, poses };
@@ -63,10 +62,8 @@ const primerCuadro = async (page) => {
   return page.evaluate(() => window.primerCuadro);
 };
 
-// 2026-11-16: lo que se publica ya no tiene diseño clásico (solo B; s60-b-por-defecto lo prueba contra dist/): 46.1
-// corría también en A y ahora corre solo en B.
-test('46.1 · en B, al entrar no se bajan Kal.AI ni Reportes; al abrirlas se bajan y funcionan', async ({ page }) => {
-  const { errores, pedidos, poses } = await abrir(page, 'b');
+test('46.1 · al entrar no se bajan Kal.AI ni Reportes; al abrirlas se bajan y funcionan', async ({ page }) => {
+  const { errores, pedidos, poses } = await abrir(page);
   // El Home y lo que necesita llegan al entrar; Estadística, Audiencia y Ajustes, cuando el navegador queda libre.
   expect(pedidos).toContain('main');
   await expect.poll(() => pedidos.includes('estadistica') && pedidos.includes('audiencia') && pedidos.includes('mas'),
@@ -124,7 +121,7 @@ test('46.1 · en B, al entrar no se bajan Kal.AI ni Reportes; al abrirlas se baj
 
 test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunque su código llegue después', async ({ page }) => {
   // Sin esperar la precarga: se abren al tiro, con el código todavía en camino si hace falta.
-  const { errores } = await abrir(page, 'b');
+  const { errores } = await abrir(page);
   const nfo = page.locator('#vHome [data-nfo]').first();
   if (await nfo.count()) {
     await nfo.click();
@@ -145,7 +142,7 @@ test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunqu
 // 2026-11-16 el equipo también abre Audiencia (desde la plantilla de un creador): esa sí se le precarga, y con ella
 // llega el código de Estadística que Audiencia importa (invalidarUniversos), aunque la vista Estadística no la tiene.
 test('S79 · en B, a un miembro del equipo se le precarga Audiencia y no Ajustes, Reportes ni Eficiencia', async ({ page }) => {
-  const { errores, pedidos } = await abrir(page, 'b', 'equipo');
+  const { errores, pedidos } = await abrir(page, 'equipo');
   expect(pedidos).toContain('main');
   await expect.poll(() => pedidos.includes('audiencia'), { timeout: 15000 }).toBe(true);
   // se deja pasar el reposo del navegador (la precarga de un admin sale ahí) y se abre algo que sí carga aparte

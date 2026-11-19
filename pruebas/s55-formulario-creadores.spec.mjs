@@ -16,7 +16,6 @@ import { leerBase, escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
 // Datos de envío sintéticos (no son de nadie). Desde S95 la dirección va por partes: región y comuna de la lista
 // (Providencia, 13123, es de la Metropolitana, 13), calle y número; el teléfono es un celular chileno.
@@ -107,7 +106,6 @@ const sinDesborde = async anon => {
 
 test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus datos y ve "Recibido"; el Radar lo muestra como aceptó con sus datos; el 4.º envío se rechaza',
   async ({ page, browser }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Formulario ${SUF}`);
   const contactoAntes = await fotoContacto(pid);
@@ -244,7 +242,6 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
 
 test('55.2 · a 1440 px el creador dice que no: se registra sin datos y queda en "No aceptó"; la base rechaza campos demasiado largos',
   async ({ page, browser }) => {
-  await enB(page);
   await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Formulario no ${SUF}`);
   const contactoAntes = await fotoContacto(pid);

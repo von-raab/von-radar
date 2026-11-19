@@ -8,20 +8,17 @@
 //   * Con "Atajos de una sola tecla" apagado: X no elige, ? y G no hacen nada y la hoja igual se abre desde el menú;
 //     Ctrl/⌘ K sigue. La preferencia queda en el aparato.
 //   * N con un creador abierto lleva a la nota del Historial; H sigue abriendo "Recordarme".
-//   * En A nada de esto existe.
 // No crea ni cambia datos: solo navega y lee.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { ATAJOS } from '../src/calculo/atajos.js';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const vista = page => enRadar(page, () => vistaActual);
 const esMac = page => page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
 const hoja = page => page.locator('#ayuda');
 
 test('90.1 · "?" abre la hoja con todos los atajos del registro, en tres grupos; el tooltip de Buscar dice el atajo',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const mac = await esMac(page);
   await expect(page.locator('#bPaleta')).toHaveAttribute('title', `Buscar en todo el Radar (${mac ? '⌘' : 'Ctrl'} K)`);
@@ -43,7 +40,6 @@ test('90.1 · "?" abre la hoja con todos los atajos del registro, en tres grupos
 });
 
 test('90.2 · "G luego D" abre Mi día y "G luego C" Campañas; "gd" escrito en un campo no navega', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.locator('body').press('g');
   await page.locator('body').press('d');
@@ -70,7 +66,6 @@ test('90.2 · "G luego D" abre Mi día y "G luego C" Campañas; "gd" escrito en 
 });
 
 test('90.3 · ⌘K muestra el atajo de cada comando y trae "Atajos de teclado"', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.keyboard.press('ControlOrMeta+k');
   await expect(page.locator('#paleta')).toHaveAttribute('open', '');
@@ -86,7 +81,6 @@ test('90.3 · ⌘K muestra el atajo de cada comando y trae "Atajos de teclado"',
 
 test('90.4 · con "Atajos de una sola tecla" apagado, X no elige y ? no abre nada; desde el menú la hoja sí; Ctrl/⌘ K sigue',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#bAyuda');
   const sw = hoja(page).getByRole('switch', { name: 'Atajos de una sola tecla' });
@@ -137,7 +131,6 @@ test('90.4 · con "Atajos de una sola tecla" apagado, X no elige y ? no abre nad
 });
 
 test('90.5 · con un creador abierto, N lleva a la nota del Historial y H abre "Recordarme"', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const pid = await enRadar(page, () => P[0].id);
   await enRadar(page, id => abrir(id), pid);
@@ -156,13 +149,3 @@ test('90.5 · con un creador abierto, N lleva a la nota del Historial y H abre "
   expect(errores).toEqual([]);
 });
 
-test('90.6 · en A no hay hoja ni atajos de una tecla: ? y G luego D no hacen nada', async ({ page }) => {
-  const errores = await abrirRadar(page);   // A (el build de pruebas)
-  await page.locator('body').press('?');
-  await page.locator('body').press('g');
-  await page.locator('body').press('d');
-  await page.waitForTimeout(300);
-  await expect(hoja(page)).not.toHaveAttribute('open', '');
-  expect(await vista(page)).toBe('home');
-  expect(errores).toEqual([]);
-});

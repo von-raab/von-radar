@@ -15,7 +15,6 @@ import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs'
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const INTERNO = 'Nota interna S97: no mostrar al cliente';
 const PARA_CLIENTE = 'Te dejamos el borrador con el logo al inicio';
 
@@ -59,7 +58,6 @@ const borrarCampana = id => escribirBase(`campanas?id=eq.${q(id)}`, { metodo: 'D
 
 test('97.1 · el cliente, sin cuenta y en el celular, aprueba una pieza y pide cambios en otra; el equipo lo ve al instante', async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const { id, a, b } = await campanaPorRevisar();
   try {

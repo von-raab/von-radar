@@ -1,10 +1,10 @@
 // S32 · Alertas y calendario de campañas (solo en B): el banner arriba del Home con la alerta más urgente y
 // "N alertas", desplegable con el enlace a cada campaña y "Marcar como hecho" en los pasos manuales; la pestaña
 // Calendario de Campañas con una barra por campaña, hoy marcado y las campañas con alerta en rojo; y la tabla
-// campana_pasos (RLS para miembros). En A nada cambia. Todo lo que se escribe es sintético, con sufijo de esta
+// campana_pasos (RLS para miembros). Todo lo que se escribe es sintético, con sufijo de esta
 // corrida, y la base es compartida: se cuenta lo de la campaña propia, no el total.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -13,10 +13,6 @@ const q = encodeURIComponent;
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
-const abrirEnB = async (page, opciones) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, opciones);
-};
 // Crea una campaña en B con las fechas dadas y devuelve su código.
 const crearCampana = async (page, nom, desde, hasta) => {
   await page.click('#navCamps');
@@ -42,7 +38,7 @@ const volverAlHome = async page => {
 };
 
 test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marcar el paso deja 1', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const nom = `Alerta S32 ${SUF}`;
   const cod = await crearCampana(page, nom, iso(-5), iso(1));
   // el paso manual vencido entra por la Data API con la sesión de equipo (la RLS deja escribir a los miembros)
@@ -99,7 +95,7 @@ test('campaña que termina mañana + paso vencido: 2 alertas en el banner; marca
 });
 
 test('vencida sin cerrar y empieza pronto también avisan; en curso y lejos de sus fechas, no', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const vencida = await crearCampana(page, `Vencida S32 ${SUF}`, iso(-30), iso(-1));
   const empieza = await crearCampana(page, `Empieza S32 ${SUF}`, iso(3), iso(40));
   const tranquila = await crearCampana(page, `Tranquila S32 ${SUF}`, iso(-10), iso(20));
@@ -116,7 +112,7 @@ test('vencida sin cerrar y empieza pronto también avisan; en curso y lejos de s
 
 test('el calendario: una barra por campaña del mes, hoy marcado, la campaña con alerta en rojo; la barra abre la campaña', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const conAlerta = await crearCampana(page, `Roja S32 ${SUF}`, iso(-3), iso(1));
   const sinAlerta = await crearCampana(page, `Larga S32 ${SUF}`, iso(-2), iso(25));
   await page.click('#navCamps');
@@ -161,14 +157,6 @@ test('el calendario: una barra por campaña del mes, hoy marcado, la campaña co
   await expect(page.locator('#cvCod')).toHaveText(conAlerta);
   await page.click('#navCamps');
   await expect(pest.locator('[data-modo="calendario"]')).toHaveAttribute('aria-selected', 'true');
-
-  // de vuelta en A (sin recargar) las pestañas y el calendario desaparecen y la lista sigue
-  await page.click('#cpsPestanas [data-modo="calendario"]');
-  await expect(page.locator('#cpsCalendario')).toBeVisible();
-  await cambiarDiseno(page, 'a');
-  await expect(pest).toBeHidden();
-  await expect(page.locator('#cpsCalendario')).toBeHidden();
-  await expect(page.locator('#cpsLista')).toBeVisible();
   expect(errores).toEqual([]);
 });
 
@@ -177,7 +165,7 @@ test('si las tareas manuales no se pueden leer, el banner lo dice (sin prometer 
   const PASOS = '**/rest/v1/campana_pasos*';
   await page.route(PASOS, route => route.fulfill({ status: 500, contentType: 'application/json',
     body: JSON.stringify({ message: 'falla simulada' }) }));
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const banner = page.locator('#hAlertas');
   await expect(banner.locator('.hal-aviso')).toContainText('No se pudieron leer las tareas manuales', { timeout: 15000 });
   await expect(banner).not.toContainText('no hay pasos manuales atrasados');
@@ -189,7 +177,7 @@ test('si las tareas manuales no se pueden leer, el banner lo dice (sin prometer 
 });
 
 test('campana_pasos: quien no es miembro no lee ni escribe; la firma de "hecho" no se puede poner a mano', async ({ page }) => {
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page);
   const cod = await crearCampana(page, `RLS S32 ${SUF}`, iso(0), iso(10));
   const sin = await escribirBase('campana_pasos', { rol: 'sinacceso', cuerpo: { campana_id: cod, paso: 'intruso' } });
   expect([401, 403]).toContain(sin.status);
@@ -205,17 +193,3 @@ test('campana_pasos: quien no es miembro no lee ni escribe; la firma de "hecho" 
   expect(errores).toEqual([]);
 });
 
-test('en A nada cambia: sin banner de alertas, sin pestañas ni calendario', async ({ page }) => {
-  const errores = await abrirRadar(page);
-  await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-  await expect(page.locator('#hAlertas')).toBeHidden();
-  expect(await page.locator('#hAlertas').innerHTML()).toBe('');
-  await page.click('#navCamps');
-  await page.waitForSelector('#vCamps:not(.oculto)');
-  await expect(page.locator('#cpsPestanas')).toBeHidden();
-  await expect(page.locator('#cpsCalendario')).toBeHidden();
-  expect(await page.locator('#cpsPestanas').innerHTML()).toBe('');
-  await expect(page.locator('#vCamps')).not.toHaveAttribute('data-modo', /./);
-  await expect(page.locator('#cpsLista')).toBeVisible();
-  expect(errores).toEqual([]);
-});

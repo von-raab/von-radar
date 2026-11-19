@@ -61,7 +61,6 @@ test('el admin crea un usuario por correo; la persona crea su contraseña con el
   async ({ page, browser }) => {
   test.setTimeout(120_000);
   const vistos = new Set();
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   const seccion = page.locator('#cfgUsuarios');

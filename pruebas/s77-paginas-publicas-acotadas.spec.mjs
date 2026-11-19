@@ -12,7 +12,6 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const DIA = 86400000;
 
@@ -60,7 +59,6 @@ const diasHasta = iso => Math.round((Date.parse(iso) - Date.now()) / DIA);
 test('77.2 · lista: el selector trae 7, 14, 30 y 90 días con 14 marcado, y el enlace dura lo elegido', async ({ page }) => {
   const pid = await crearPropuesta();
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -91,7 +89,6 @@ test('77.2 · lista: el selector trae 7, 14, 30 y 90 días con 14 marcado, y el 
 test('77.2 · reporte: 90 días si se eligen y nace con 200 usos', async ({ page }) => {
   const cod = await crearCampana();
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'reporte', campanaId: cod });
     const comp = page.locator('#pruebaEnlace');
@@ -106,7 +103,6 @@ test('77.2 · reporte: 90 días si se eligen y nace con 200 usos', async ({ page
 });
 
 test('77.2 · el formulario no tiene selector: vence con la campaña', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const vence = new Date(Date.now() + 20 * DIA).toISOString();
   await montarComponente(page, { tipo: 'formulario', campanaId: 'x', personaId: 'y', expiraEn: vence, maxUsos: 3 });
@@ -127,7 +123,6 @@ test('77.3 · un enlace con menos de 3 días dice "Vence pronto"; "Renovar" corr
     const resp = await rpc('responder_lista', { p_token: viejo.token, p_persona_id: 'ig:sintetica_01', p_decision: 'si', p_comentario: 'antes de renovar' });
     expect(resp.status).toBe(200);
 
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');
@@ -165,7 +160,6 @@ test('77.3 · el formulario no dice "Vence pronto" ni ofrece "Renovar": vence co
     const vence = new Date(Date.now() + 2 * DIA).toISOString();
     const { id } = await crearEnlaceApi({ p_tipo: 'formulario', p_campana_id: cod, p_persona_id: 'ig:sintetica_01',
       p_expira_en: vence, p_max_usos: 3 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'formulario', campanaId: cod, personaId: 'ig:sintetica_01', expiraEn: vence, maxUsos: 3 });
     const comp = page.locator('#pruebaEnlace');
@@ -183,7 +177,6 @@ test('77.3 · equipo no renueva el enlace que creó un admin: el panel lo dice y
   try {
     const ajeno = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid,
       p_expira_en: new Date(Date.now() + 2 * DIA).toISOString() }, 'admin');
-    await enB(page);
     const errores = await abrirRadar(page);
     await montarComponente(page, { tipo: 'lista', propuestaId: pid });
     const comp = page.locator('#pruebaEnlace');

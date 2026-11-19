@@ -5,7 +5,7 @@
 //   * Abrir tres fichas: ⌘K vacío las muestra en Recientes, la última primero; otra persona en el mismo navegador no
 //     las ve (los recientes son del aparato y de quien entró).
 //   * Son de cada uno: otra persona no ve en la base los favoritos de la primera.
-//   * 390 px: los favoritos van dentro del menú. En A no hay estrella ni sección.
+//   * 390 px: los favoritos van dentro del menú.
 // Todo sintético: la campaña tiene un nombre único por corrida y se borra al final, con los favoritos que se crean. En
 // la base se miran tipos y refs, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
@@ -14,7 +14,6 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const misFavoritos = (filtro, rol = 'equipo') => leerBase(`favoritos?select=tipo,ref,orden&${filtro}`, { rol });
 const borrarFavoritos = (filtro, rol = 'equipo') => escribirBase(`favoritos?${filtro}`, { rol, metodo: 'DELETE' });
@@ -31,7 +30,6 @@ test('91.1 · Marcar una campaña y un creador: en la barra y primero en ⌘K va
   expect((await escribirBase('campanas', { cuerpo: { id: cod, nombre, tipo: 'campana', origen: 'radar' } })).status).toBe(201);
   try {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(60000));
 
@@ -97,7 +95,6 @@ test('91.2 · Abrir tres fichas: ⌘K vacío las muestra en Recientes, la últim
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     for (const p of tres) {
       await enRadar(page, id => abrir(id), p.id);
@@ -117,7 +114,6 @@ test('91.2 · Abrir tres fichas: ⌘K vacío las muestra en Recientes, la últim
     expect(errores).toEqual([]);
 
     const otra = await ctx.newPage();
-    await enB(otra);
     const errores2 = await abrirRadar(otra, { rol: 'equipo2' });
     await otra.keyboard.press('ControlOrMeta+k');
     await expect(paleta(otra)).toHaveAttribute('open', '');
@@ -131,7 +127,6 @@ test('91.3 · A 390 px los favoritos van dentro del menú y abren su ficha', asy
   expect((await escribirBase('favoritos', { cuerpo: { tipo: 'persona', ref: p.id, orden: 0 } })).status).toBe(201);
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await expect(barra(page)).toBeHidden();
     await page.click('#navMas');
@@ -143,16 +138,3 @@ test('91.3 · A 390 px los favoritos van dentro del menú y abren su ficha', asy
   } finally { await borrarFavoritos(`tipo=eq.persona&ref=eq.${q(p.id)}`); }
 });
 
-test('91.4 · En A no hay estrella ni sección de favoritos, aunque la persona tenga', async ({ page }) => {
-  const [p] = await creadores(1, 13);
-  expect((await escribirBase('favoritos', { cuerpo: { tipo: 'persona', ref: p.id, orden: 0 } })).status).toBe(201);
-  try {
-    const errores = await abrirRadar(page);   // A (el build de pruebas)
-    await expect(barra(page)).toBeHidden();
-    await expect(page.locator('#mFavs')).toBeHidden();
-    await enRadar(page, id => abrir(id), p.id);
-    await expect(page.locator('#ficha.on')).toBeVisible();
-    await expect(page.locator('#ficha [data-accion="fav-alternar"]')).toHaveCount(0);
-    expect(errores).toEqual([]);
-  } finally { await borrarFavoritos(`tipo=eq.persona&ref=eq.${q(p.id)}`); }
-});

@@ -6,7 +6,7 @@
 //   * El creador responde el formulario → aviso al responsable del creador (S84) o, si no tiene, a los de la campaña.
 //   * El Radar: la campana con el número, el panel (G luego B, Esc devuelve el foco), abrir un aviso lleva a su destino
 //     y lo deja leído; "Marcar todo como leído" y "Archivar" con Deshacer; en vivo, una mención sube el número y
-//     muestra "Ver". 390 px: la campana en la fila de arriba. En A no hay campana.
+//     muestra "Ver". 390 px: la campana en la fila de arriba.
 // La base es compartida y otros tests asignan cosas a `equipo`: aquí se mira cada aviso por su campaña, propuesta o
 // nota (únicas por corrida), nunca la cuenta total. Todo sintético; lo creado se borra al final (los avisos caen en
 // cascada con su campaña o propuesta).
@@ -19,7 +19,6 @@ test.describe.configure({ mode: 'serial' });
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const COLS = 'id,para,tipo,de,persona_id,campana_id,propuesta_id,nota_id,detalle,leido_en,archivado_en';
 const avisosDe = (rol, filtro) => leerBase(`avisos?select=${COLS}&${filtro}&order=id`, { rol });
 const creadores = async (n, offset = 0) =>
@@ -91,7 +90,6 @@ test('92.2 · El cliente responde 5 creadores: la dueña tiene UN aviso "respond
 
     // en el Radar: la campana cuenta y la bandeja lo dice; abrirlo lleva a la propuesta y lo deja leído
     await page.setViewportSize({ width: 1280, height: 860 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await expect(campana(page)).toBeVisible();
     await expect(campana(page)).toHaveAttribute('aria-label', /^Avisos: \d+ avisos? sin leer$/);
@@ -157,7 +155,6 @@ test('92.4 · En vivo: una mención sube el número y avisa con "Ver"; G luego B
   /** @type {number[]} */ const notas = [];
   try {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(60000));
     await expect.poll(() => enRadar(page, () => suscripcionVivo())).toBe('suscrito');
@@ -216,14 +213,13 @@ test('92.4 · En vivo: una mención sube el número y avisa con "Ver"; G luego B
   }
 });
 
-test('92.5 · Mi día dice cuántos sin leer; 390 px: la campana en la fila de arriba; en A no hay campana', async ({ page }) => {
+test('92.5 · Mi día dice cuántos sin leer; 390 px: la campana en la fila de arriba', async ({ page }) => {
   const suf = SUF();
   const cod = `e2e92m-${suf}`;
   await crearCampana('equipo2', cod, `Mi día S92 ${suf}`);
   try {
     await asignar({ campana_id: cod }, 'equipo', { por: 'equipo2' });
     await page.setViewportSize({ width: 390, height: 844 });
-    await enB(page);
     const errores = await abrirRadar(page);
     await expect(campana(page)).toBeVisible();
     const caja = await campana(page).boundingBox();
@@ -239,12 +235,6 @@ test('92.5 · Mi día dice cuántos sin leer; 390 px: la campana en la fila de a
     expect(ancho).toBeLessThanOrEqual(390);
     await page.keyboard.press('Escape');
     expect(errores).toEqual([]);
-
-    // A: sin campana ni bandeja
-    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '1'));
-    await page.reload();
-    await page.waitForSelector('#hKpis .hk');
-    await expect(campana(page)).toBeHidden();
   } finally {
     await borrarCampana(cod);
   }

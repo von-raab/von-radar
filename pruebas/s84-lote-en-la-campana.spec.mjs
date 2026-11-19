@@ -16,7 +16,6 @@ import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const barra = page => page.locator('#cvLoteBarra');
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const filas = page => page.locator('#vCampana .cvt tbody tr[data-pid]');
@@ -44,7 +43,6 @@ const enBase = cod => leerBase(`campana_creadores?select=persona_id,extra,respon
 const estados = async cod => (await enBase(cod)).map(f => f.extra.estado);
 
 const abrirCampana = async (page, cod, rol = 'equipo') => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol });
   await enRadar(page, () => duracionAvisos(60000));
   await enRadar(page, id => abrirCampanaVista(id), cod);

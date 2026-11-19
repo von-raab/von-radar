@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion } from './radar.mjs';
+import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion, recargarAlDia } from './radar.mjs';
 import { crearFixture } from '../importador/fixtures/sintetico.js';
 import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, supabaseLocal } from './sesiones.mjs';
 
@@ -69,8 +69,7 @@ test('un miembro de equipo entra por la pantalla, ve la app completa y sale', as
   await expect(page.locator('#acceso')).toBeHidden();
   expect(await enRadar(page, () => P.filter(p => !p.manual).length)).toBe(enLaBase);
   // la sesión es persistente: sobrevive a recargar
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
 
   // Salir (menú Más) cierra la sesión y no deja datos en memoria: vuelve a la pantalla de entrar
   await page.click('#navMas');
@@ -106,8 +105,8 @@ test('la Auditoría (lee actividad, solo admin) se oculta a equipo y se ve para 
   for (const [rol, visible] of [['equipo', false], ['admin', true]]) {
     const page = await browser.newPage();
     const errores = await abrirRadar(page, { rol });
-    await page.click('#navMas');
-    await expect(page.locator('#menuMas [data-ir="audit"]')).toBeVisible({ visible });
+    // en escritorio, Auditoría está entre las secciones de la barra lateral (#bSecciones), no en el menú
+    await expect(page.locator('#bSecciones [data-ir-b="audit"]')).toBeVisible({ visible });
     expect(await page.evaluate(() => document.body.dataset.rol)).toBe(rol);
     expect(errores).toEqual([]);
     await page.close();

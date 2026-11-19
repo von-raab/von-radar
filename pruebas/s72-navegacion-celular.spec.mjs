@@ -1,7 +1,7 @@
 // S72 (U15): la navegación de B en el celular y la tablet. Bajo 700 px las secciones van en una barra fija abajo
 // (Home, Creadores, Campañas, Scouting y "Más", que despliega el resto); entre 700 y 1100 px siguen en una fila que
 // se desliza de lado, con un degradado en el borde que avisa que sigue y scroll-snap; en pantallas táctiles, ningún
-// botón de navegación mide menos de 44 px. En A y sobre 1100 px nada cambia.
+// botón de navegación mide menos de 44 px. Sobre 1100 px nada cambia.
 // S79: esa barra completa es la del admin (Estadística, Reportes y lo de Más son solo suyos; Audiencia la abre también
 // el equipo, pero desde la plantilla de un creador, no desde su barra). La del equipo, de seis botones y sin la fila de
 // "Más", está en s79-vistas-por-rol.spec.mjs.
@@ -13,9 +13,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-
-// Las 8 vistas de la barra de B (Clientes solo existe en B)
+// Las 8 vistas de la barra
 const VISTAS = [
   ['#navHome', '#vHome'], ['#navBusca', '#vBusca'], ['#navCamps', '#vCamps'], ['#navClientes', '#vClientes'],
   ['#navScout', '#vScout'], ['#navAud', '#vAud'], ['#navEst', '#vEst'], ['#navRep', '#vRep'],
@@ -32,7 +30,6 @@ test.describe('en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('las 8 vistas se alcanzan en 2 toques como máximo desde la barra de abajo', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol: 'admin' });
     const nav = page.locator('header nav');
     // la barra está fija abajo, a todo el ancho, con las 4 secciones y "Más" a la vista
@@ -74,7 +71,6 @@ test.describe('en el celular (390 px, táctil)', () => {
   });
 
   test('ningún botón de navegación mide menos de 44 px, con "Más" cerrado y abierto', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol: 'admin' });
     const cerrado = await medidas(page);
     expect(cerrado.length).toBe(5);
@@ -101,7 +97,6 @@ test.describe('en el celular (390 px, táctil)', () => {
   });
 
   test('la barra no tapa el final de la vista ni los avisos, y los diálogos quedan encima', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page);
     const arribaDeLaBarra = async sel => {
       const [y, barra] = await page.evaluate(s => {
@@ -130,7 +125,6 @@ test.describe('en el celular (390 px, táctil)', () => {
 });
 
 test('entre 700 y 1100 px la fila de secciones se desliza con scroll-snap y un degradado en el borde', async ({ page }) => {
-  await enB(page);
   await page.setViewportSize({ width: 820, height: 900 });
   const errores = await abrirRadar(page, { rol: 'admin' });
   const nav = await page.evaluate(() => {
@@ -155,8 +149,7 @@ test('entre 700 y 1100 px la fila de secciones se desliza con scroll-snap y un d
   expect(errores).toEqual([]);
 });
 
-test('sobre 1100 px y en A la barra no cambia', async ({ page }) => {
-  await enB(page);
+test('sobre 1100 px la barra no cambia', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errores = await abrirRadar(page, { rol: 'admin' });
   const b = await page.evaluate(() => {
@@ -166,20 +159,6 @@ test('sobre 1100 px y en A la barra no cambia', async ({ page }) => {
   });
   expect(b).toEqual({ pos: 'static', dir: 'column', alto: 36, rep: true });
   expect(errores).toEqual([]);
-});
-
-test.describe('en A, en el celular', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('la barra sigue arriba, como siempre', async ({ page }) => {
-    const errores = await abrirRadar(page);
-    await expect(page.locator('html')).not.toHaveAttribute('data-diseno', /./);
-    const n = await page.evaluate(() => {
-      const nav = document.querySelector('header nav');
-      return { pos: getComputedStyle(nav).position, arriba: nav.getBoundingClientRect().top < 200, rep: nav.querySelector('#navRep').offsetParent !== null };
-    });
-    expect(n).toEqual({ pos: 'static', arriba: true, rep: true });
-    expect(errores).toEqual([]);
-  });
 });
 
 /* ---------- Mejoras: los controles de cada pantalla, no solo la navegación ---------- */
@@ -207,7 +186,6 @@ test.describe('mejoras: en el celular (390 px, táctil), los controles de cada p
 
   test('en la vista de una campaña todo control mide 44 px o más, y en la tarjeta de un creador quedan a más de 8 px',
     async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol: 'admin' });
     await abrirCampanaImportada(page);
     const cs = await controlesDe(page, '#vCampana');
@@ -233,7 +211,6 @@ test.describe('mejoras: en el celular (390 px, táctil), los controles de cada p
   });
 
   test('el período de Clientes y el rango de seguidores de Creadores miden 44 px o más', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol: 'admin' });
     await enRadar(page, () => irA('clientes', 'lista'));
     await expect(page.locator('#vClientes .cl-per [data-accion="cl-periodo"]').first()).toBeVisible();
@@ -250,7 +227,6 @@ test.describe('mejoras: en el celular (390 px, táctil), los controles de cada p
   });
 
   test('la tabla de Clientes se desliza con el nombre del cliente fijo y un degradado que avisa que sigue', async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol: 'admin' });
     await enRadar(page, () => irA('clientes', 'lista'));
     await page.locator('#vClientes .cl-per [data-per="todo"]').tap();
@@ -277,7 +253,6 @@ test.describe('mejoras: en el celular (390 px, táctil), los controles de cada p
 });
 
 test('mejoras: con el mouse, la fila de Clientes que se señala se pinta entera, también la celda fija (600 px)', async ({ page }) => {
-  await enB(page);
   await page.setViewportSize({ width: 600, height: 900 });
   const errores = await abrirRadar(page, { rol: 'admin' });
   await enRadar(page, () => irA('clientes', 'lista'));
@@ -293,7 +268,6 @@ test('mejoras: con el mouse, la fila de Clientes que se señala se pinta entera,
 });
 
 test('mejoras: en escritorio los controles de la campaña, Clientes y Creadores no cambian', async ({ page }) => {
-  await enB(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   const errores = await abrirRadar(page, { rol: 'admin' });
   await abrirCampanaImportada(page);

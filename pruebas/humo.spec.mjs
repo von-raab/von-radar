@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, verificarPuente } from './radar.mjs';
+import { abrirRadar, enRadar, verificarPuente, recargarAlDia } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,7 +39,7 @@ test('el Radar carga a todas las personas de la base, ya fusionadas', async ({ p
 });
 
 test('se navega por las 8 vistas del menú sin errores de consola', async ({ page }) => {
-  const errores = await abrirRadar(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Audiencia, Estadística y Reportes son del admin
   expect(await page.getAttribute('html', 'lang')).toBe('es');   // 2026-11-17: el lector de pantalla lee en español
   for (const { boton, visible } of VISTAS) {
     await page.click(boton);
@@ -76,8 +76,7 @@ test('lo guardado en localStorage sobrevive a una recarga', async ({ page }) => 
   await abrirRadar(page);
   await page.evaluate(() => localStorage.setItem('radar_prueba', 'sigo acá'));
 
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
+  await recargarAlDia(page);
 
   expect(await page.evaluate(() => localStorage.getItem('radar_prueba'))).toBe('sigo acá');
   // el puente al IIFE también tiene que seguir en pie después de recargar

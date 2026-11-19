@@ -8,7 +8,6 @@ import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const marca = () => 'sxlviii' + Array.from({ length: 10 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const errorForzado = m => `Falla forzada ${m} para ficticio.uno@example.com rut 12.345.678-5 tel 987654321 `
   + `en https://radar.example.com/rest/v1/personas?usuario=eq.alguien`;
 
@@ -67,7 +66,6 @@ test('48.3 · en B, el admin ve en Eficiencia los errores de los últimos 7 día
   for (const vista of ['busca', 'camps']) {
     expect((await escribirBase('errores_cliente', { rol: 'admin', cuerpo: { mensaje, vista, version: '1.0-b' } })).status).toBe(201);
   }
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.click('[data-ir-b="efic"]');
   await page.waitForSelector('#vEfic:not(.oculto)');
@@ -82,10 +80,3 @@ test('48.3 · en B, el admin ve en Eficiencia los errores de los últimos 7 día
   expect(errores).toEqual([]);
 });
 
-test('48.4 · en A el panel no se ve (Eficiencia es de B) y la app sigue sin errores', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  await enRadar(page, () => irA('efic'));
-  await page.waitForSelector('#vEfic:not(.oculto)');
-  await expect(page.locator('#efErrores')).toBeHidden();
-  expect(errores).toEqual([]);
-});

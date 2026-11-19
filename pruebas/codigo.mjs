@@ -106,11 +106,11 @@ export const crearCuentas = (prefijo) => {
  * `radar_mantener_sesion = '0'`): solo así corre el cierre por inactividad. `desde`: la marca de cuándo se entró
  * (`radar_sesion_desde`), para una sesión mantenida.
  */
-export const abrirConSesion = async (page, sesion, { diseno = 'b', esperarHome = true, ultimaActividad = null, mantener = true, desde = null } = {}) => {
+export const abrirConSesion = async (page, sesion, { esperarHome = true, ultimaActividad = null, mantener = true, desde = null } = {}) => {
   const errores = [];
   await bloquearRedExterna(page, errores);
   page.on('pageerror', (err) => errores.push(String(err)));
-  await page.addInitScript(([k, s, d, ultima, mantener, desde]) => {
+  await page.addInitScript(([k, s, ultima, mantener, desde]) => {
     if (!sessionStorage.getItem('s76-puesta')) {
       (mantener ? localStorage : sessionStorage).setItem(k, s);
       if (!mantener) localStorage.setItem('radar_mantener_sesion', '0');
@@ -119,22 +119,20 @@ export const abrirConSesion = async (page, sesion, { diseno = 'b', esperarHome =
       sessionStorage.setItem('s76-puesta', '1');
     }
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
-  }, [CLAVE_SESION, JSON.stringify(sesion), diseno, ultimaActividad, mantener, desde]);
+  }, [CLAVE_SESION, JSON.stringify(sesion), ultimaActividad, mantener, desde]);
   await page.goto('/');
   if (esperarHome) await page.waitForSelector('#hKpis .hk');
   return errores;
 };
 
 /** Entra por la pantalla de acceso con usuario y clave (sin sesión previa). S82: `mantener: false` desmarca la casilla. */
-export const entrarPorPantalla = async (page, usuario, { diseno = 'b', mantener = true } = {}) => {
+export const entrarPorPantalla = async (page, usuario, { mantener = true } = {}) => {
   const errores = [];
   await bloquearRedExterna(page, errores);
   page.on('pageerror', (err) => errores.push(String(err)));
-  await page.addInitScript((d) => {
+  await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno_clasico', d === 'a' ? '1' : '0');
-  }, diseno);
+  });
   await page.goto('/');
   await page.fill('#accEmail', usuario);
   await page.fill('#accClave', CLAVE_PRUEBA);

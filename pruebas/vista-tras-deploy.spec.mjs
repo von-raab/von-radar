@@ -37,7 +37,6 @@ const abrir = async (page) => {
   await ponerSesion(page, 'admin');
   await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
-    localStorage.setItem('radar_diseno_clasico', '0');
   });
   await page.goto(base + '/');
   await page.waitForSelector('#hKpis .hk');

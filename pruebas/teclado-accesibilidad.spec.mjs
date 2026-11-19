@@ -10,7 +10,6 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const focoDentroDe = (page, sel) => page.evaluate(s => !!document.activeElement?.closest(s), sel);
 // cuántas de `n` teclas dejan el foco fuera de `sel`
 const salidas = async (page, sel, n, tecla = 'Tab') => {
@@ -32,7 +31,6 @@ const focoEnOrigen = page => page.evaluate(() => document.activeElement?.dataset
 
 test('3 y 6 · en español; "Saltar al contenido" es el primer Tab y la barra es navegación con la vista actual',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   expect(await page.getAttribute('html', 'lang')).toBe('es');
   // recién cargado, sin nada con foco: el primer Tab
@@ -53,7 +51,6 @@ test('3 y 6 · en español; "Saltar al contenido" es el primer Tab y la barra es
 
 test('2 · el menú «Más»: cerrado no está en el orden de Tab; Enter lo abre con el foco adentro y Escape lo devuelve',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
@@ -79,7 +76,6 @@ test('2 · el menú «Más»: cerrado no está en el orden de Tab; Enter lo abre
 
 test('1 · la ficha: Enter sobre una carta la abre con el foco adentro, Tab no sale y Escape vuelve a la carta',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto) [data-accion="ficha"]');
@@ -101,7 +97,6 @@ test('1 · la ficha: Enter sobre una carta la abre con el foco adentro, Tab no s
 
 test('1 y 5 · «Agregar creador»: el foco entra al usuario, el error se anuncia en el campo y Escape vuelve al botón',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.locator('#bAlta').focus();
@@ -138,7 +133,6 @@ test('1 y 5 · «Agregar creador»: el foco entra al usuario, el error se anunci
 
 test('1 y 5 · «Editar plantilla» desde la ficha: el error del RUT queda en el campo; Escape vuelve a la carta',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto) [data-accion="ficha"]');
@@ -165,7 +159,6 @@ test('1 y 5 · «Editar plantilla» desde la ficha: el error del RUT queda en el
 });
 
 test('1 · el «?» de un gráfico: el foco entra, Tab no sale y Escape vuelve al «?»', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await page.click('#navEst');
   await page.waitForSelector('#vEst:not(.oculto) .nfo[tabindex]');
@@ -182,7 +175,6 @@ test('1 · el «?» de un gráfico: el foco entra, Tab no sale y Escape vuelve a
 });
 
 test('1 · cerradas, la ficha y los modales no se alcanzan con Tab ni Shift+Tab', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto) [data-accion="ficha"]');
@@ -198,7 +190,6 @@ test('1 · cerradas, la ficha y los modales no se alcanzan con Tab ni Shift+Tab'
 for (const [ancho, alto, que] of [[640, 400, 'una laptop con el zoom al 200 %'], [390, 844, 'el celular']]) {
   test(`4 · en ${que} (${ancho}×${alto}), la barra de abajo no tapa lo que tiene el foco en Creadores`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
-    await enB(page);
     const errores = await abrirRadar(page);
     await page.click('#navBusca');
     await page.waitForSelector('#vBusca:not(.oculto) [data-accion="ficha"]');

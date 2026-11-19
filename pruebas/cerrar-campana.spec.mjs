@@ -13,7 +13,6 @@ const q = encodeURIComponent;
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 const cerradaEnBase = async cod => (await leerBase(`campanas?select=extra&id=eq.${q(cod)}`))[0]?.extra?.cerrada ?? null;
 
@@ -37,7 +36,6 @@ const crearCampana = async (page, nom, desde, hasta) => {
 test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el calendario la muestra cerrada y Deshacer la reabre',
   async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Vencida cerrar ${SUF}`;
   const cod = await crearCampana(page, nom, iso(-20), iso(-2));
@@ -85,7 +83,6 @@ test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el ca
 
 test('cerrar y reabrir desde la vista de la campaña; sigue cerrada después de recargar; una importada no se cierra a mano',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const nom = `Vista cerrar ${SUF}`;
   const cod = await crearCampana(page, nom, iso(-10), iso(2));
@@ -132,7 +129,6 @@ test('cerrar y reabrir desde la vista de la campaña; sigue cerrada después de 
 
 test('el permiso de cerrar es el de editarla (S81): un miembro que no la creó ni está a cargo no la cierra; asignado, sí',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const cod = await crearCampana(page, `Permiso cerrar ${SUF}`, iso(-10), iso(-1));
   try {

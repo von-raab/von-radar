@@ -6,7 +6,7 @@
 //     Deshacer.
 //   * Son de cada uno: otra persona y un admin no los ven (en la base ni en la ficha).
 //   * La tecla H con una campaña abierta y "Recordarme sobre…" en ⌘K con una propuesta abierta; Deshacer borra lo creado.
-//   * 390 px (el diálogo abajo, sin salirse) y A (sin "Recordarme").
+//   * 390 px (el diálogo abajo, sin salirse).
 // Todo sintético: campañas y propuestas con nombre único por corrida que se borran al final; los recordatorios que se
 // crean se borran también. En la base se miran ids, fechas y marcas, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
@@ -15,7 +15,6 @@ import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const q = s => encodeURIComponent(s);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const grupo = (page, g) => page.locator(`#mdCuerpo .md-g-${g}`);
 const item = (page, id) => page.locator(`#mdCuerpo [data-md-item="recordatorio:${id}"]`);
@@ -47,7 +46,6 @@ test('89.1 · "Mañana a las 9:00" sobre un creador: en su ficha y en Mi día (R
   const p = await unCreador();
   const texto = `Escribirle por el brief ${SUF()}`;
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(60000));
     await abrirFicha(page, p.id);
@@ -99,7 +97,6 @@ test('89.2 · Posponer dos veces: el chip dice "1 pospuesto" y el ítem "pospues
   expect(c.status).toBe(201);
   const id = c.filas[0].id;
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(60000));
     await page.locator('#navMiDia').click();
@@ -146,7 +143,6 @@ test('89.3 · Son de cada uno: otra persona y un admin no ven mis recordatorios'
     await escribirBase(`recordatorios?id=eq.${id}`, { rol: 'admin', metodo: 'DELETE' });
     expect(await misRecordatorios(`id=eq.${id}`)).toHaveLength(1);
     // en la ficha de equipo2, sin la línea
-    await enB(otra);
     const errores = await abrirRadar(otra, { rol: 'equipo2' });
     await abrirFicha(otra, p.id);
     await expect(otra.locator('#ficha [data-accion="rec-abrir"]')).toBeVisible();
@@ -166,7 +162,6 @@ test('89.4 · La tecla H en una campaña y "Recordarme sobre…" en ⌘K con una
   expect(prop.status).toBe(201);
   const pid = prop.filas[0].id;
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await enRadar(page, () => duracionAvisos(60000));
     // H con la campaña abierta (fuera de un campo)
@@ -207,10 +202,9 @@ test('89.4 · La tecla H en una campaña y "Recordarme sobre…" en ⌘K con una
   }
 });
 
-test('89.5 · A 390 px el diálogo sale abajo y no se sale de la pantalla; en A no hay "Recordarme"', async ({ page }) => {
+test('89.5 · A 390 px el diálogo sale abajo y no se sale de la pantalla', async ({ page }) => {
   const p = await unCreador();
   await page.setViewportSize({ width: 390, height: 844 });
-  await enB(page);
   const errores = await abrirRadar(page);
   await abrirFicha(page, p.id);
   await page.locator('#ficha [data-accion="rec-abrir"]').click();
@@ -228,12 +222,3 @@ test('89.5 · A 390 px el diálogo sale abajo y no se sale de la pantalla; en A 
   expect(errores).toEqual([]);
 });
 
-test('89.5b · En A (build de pruebas) la ficha no tiene "Recordarme" y la H no hace nada', async ({ page }) => {
-  const p = await unCreador();
-  const errores = await abrirRadar(page);
-  await abrirFicha(page, p.id);
-  await expect(page.locator('#ficha [data-accion="rec-abrir"]')).toHaveCount(0);
-  await page.keyboard.press('h');
-  await expect(page.locator('#recDlg[open]')).toHaveCount(0);
-  expect(errores).toEqual([]);
-});

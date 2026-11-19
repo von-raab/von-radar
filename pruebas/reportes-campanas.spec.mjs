@@ -29,14 +29,18 @@ const parrafoDe = (page, id, titulo) => enRadar(page, (id, titulo) => {
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
 const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-// Deja la vista de Crear campaña lista: con n creadores elegidos y nombre/cliente propios.
-const armarSeleccion = async (page, {n = 1, nom = 'Prueba S5', cli = 'Cliente S5'} = {}) => {
+const enDias = n => { const d = new Date(Date.now() + n * 864e5); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+// Deja la vista de Crear campaña lista: con n creadores elegidos, nombre/cliente propios y la fecha de término que
+// pide el brief (S36). Con `nombre`, ese nombre tal cual (para repetir una campaña).
+const armarSeleccion = async (page, {n = 1, nom = 'Prueba S5', cli = 'Cliente S5', nombre = null} = {}) => {
   await page.click('#navCamps');
   await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  for (let i = 0; i < n; i++) await page.click('#sug [data-add]');
-  await page.fill('#cNom', unico(nom));
+  const libre = '#sug [data-add]:not([aria-disabled="true"])';
+  await page.waitForSelector(`#vCamp:not(.oculto) ${libre}`);
+  for (let i = 0; i < n; i++) await page.click(libre);
+  await page.fill('#cNom', nombre ?? unico(nom));
   await page.fill('#cCli', cli);
+  await page.fill('#cHasta', enDias(30));
 };
 
 test('el reporte de campaña solo muestra piezas de quienes participaron en ella', async ({ page }) => {
@@ -104,19 +108,21 @@ test('el texto de activación usa el mismo denominador que el porcentaje', async
   expect(errores).toEqual([]);
 });
 
-test('crear dos veces la misma campaña avisa y no muestra el flujo de éxito', async ({ page }) => {
+test('crear dos veces la misma campaña avisa y no abre otra', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await armarSeleccion(page, {n: 1, nom: 'Repetida', cli: 'Cliente S5'});
+  const nombre = unico('Repetida');
+  await armarSeleccion(page, {n: 1, nombre, cli: 'Cliente S5'});
 
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
-  const cod = (await page.textContent('#flujo .cod')).trim();
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
+  const cod = (await page.textContent('#cvCod')).trim();
+  await enRadar(page, () => guardadosPendientes());
 
+  await armarSeleccion(page, {n: 1, nombre, cli: 'Cliente S5'});
   await page.click('#bCrear');
   await expect(page.locator('#flujo')).toContainText('Ya existe una campaña');
   await expect(page.locator('#flujo')).toContainText(cod);
-  await expect(page.locator('#flujo .fcab')).toHaveCount(0);
-  await expect(page.locator('#fCopyB')).toHaveCount(0);
+  await expect(page.locator('#vCampana')).toBeHidden();
 
   // quedó una sola, también en la base
   expect(await enRadar(page, (cod) => cpsLeer().filter(c => c.id === cod).length, cod)).toBe(1);
@@ -125,79 +131,50 @@ test('crear dos veces la misma campaña avisa y no muestra el flujo de éxito', 
   expect(errores).toEqual([]);
 });
 
+// "Copiar el brief" de la vista de la campaña (S68) lo arma briefDeCampana con las piezas de cada invitado (su fila de
+// campana_creadores en p.hist). Acá, una campaña en memoria con dos invitados.
+const briefCon = (page, piezas) => enRadar(page, (piezas) => {
+  const gente = P.filter(p => p.u).slice(0, piezas.length);
+  const c = { id: 'brief-s5', nombre: 'Brief S5', cliente: 'Cliente S5', tipo: 'campana', desde: '2026-09-01',
+    hasta: '2026-09-30', plataformas: ['INSTA'] };
+  gente.forEach((p, i) => { p.hist = [...(p.hist || []), { cid: c.id, c: c.nombre, cli: c.cliente, tipo: 'campana', act: 0,
+    pub: piezas[i], imp: 0, emv: 0 }]; });
+  return { brief: briefDeCampana(c), us: gente.map(p => p.u) };
+}, piezas);
+const literal = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 test('el brief lista las piezas de cada creador cuando no son todas iguales', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__copiado = null;
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {writeText: async (t) => { window.__copiado = t; }},
-    });
-  });
   const errores = await abrirRadar(page);
-  await armarSeleccion(page, {n: 2, nom: 'Piezas distintas', cli: 'Cliente S5'});
-
-  const piezas = page.locator('#selBody input.piezas');
-  await piezas.nth(1).fill('3');
-  await piezas.nth(1).dispatchEvent('change');
-
-  await page.click('#bCrear');
-  await page.waitForSelector('#fCopyB');
-  const us = await enRadar(page, () => [...SEL.keys()].map(id => P.find(p => p.id === id).u));
-
-  await page.click('#fCopyB');
-  const brief = await page.evaluate(() => window.__copiado);
+  const { brief, us } = await briefCon(page, [1, 3]);
   expect(brief).toContain('Piezas por creador: distintas por creador (ver INVITADOS)');
-  expect(brief).toMatch(new RegExp(`${us[0]}.*· 1 pieza$`, 'm'));
-  expect(brief).toMatch(new RegExp(`${us[1]}.*· 3 piezas$`, 'm'));
+  expect(brief).toMatch(new RegExp(`${literal(us[0])}.*· 1 pieza\\b`, 'm'));
+  expect(brief).toMatch(new RegExp(`${literal(us[1])}.*· 3 piezas\\b`, 'm'));
   expect(errores).toEqual([]);
 });
 
 test('el brief muestra un solo número de piezas cuando todos tienen el mismo', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__copiado = null;
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {writeText: async (t) => { window.__copiado = t; }},
-    });
-  });
   const errores = await abrirRadar(page);
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cPiezas', '2');
-  await page.click('#sug [data-add]');
-  await page.click('#sug [data-add]');
-  // El campo cambia después de elegir: manda lo que quedó en la selección, no lo del campo.
-  await page.fill('#cPiezas', '5');
-
-  await page.click('#bCrear');
-  await page.waitForSelector('#fCopyB');
-  await page.click('#fCopyB');
-
-  const brief = await page.evaluate(() => window.__copiado);
+  const { brief } = await briefCon(page, [2, 2]);
   expect(brief).toContain('Piezas por creador: 2');
-  expect(brief).not.toMatch(/· \d+ piezas?$/m);
+  expect(brief).not.toMatch(/· \d+ piezas?( ·|$)/m);
   expect(errores).toEqual([]);
 });
 
 test.describe('en una zona horaria por delante de UTC', () => {
   test.use({ timezoneId: 'Pacific/Kiritimati' });   // UTC+14
 
-  test('la campaña creada termina 30 días después en fecha local', async ({ page }) => {
+  test('la campaña creada empieza hoy en fecha local', async ({ page }) => {
     const errores = await abrirRadar(page);
     await armarSeleccion(page, {n: 1, nom: 'Fecha local', cli: 'Cliente S5'});
+    // S36: el inicio parte en hoy (local) y el término lo pone el equipo
+    const hoy = await enRadar(page, () => hoyISO());
+    await expect(page.locator('#cDesde')).toHaveValue(hoy);
 
     await page.click('#bCrear');
-    await page.waitForSelector('#flujo .fcab');
-
-    const esperado = await enRadar(page, () => {
-      const d = new Date(hoyISO() + 'T12:00:00');
-      d.setDate(d.getDate() + 30);
-      const dd = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;
-    });
-    const guardada = await enRadar(page, () => cpsLeer()[0]);
-    expect(guardada.hasta).toBe(esperado);
+    await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+    const cod = (await page.textContent('#cvCod')).trim();
+    const guardada = await enRadar(page, (cod) => cpsLeer().find(c => c.id === cod), cod);
+    expect(guardada.desde).toBe(hoy);
     expect(errores).toEqual([]);
   });
 });

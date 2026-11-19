@@ -9,14 +9,12 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const q = encodeURIComponent;
 
 const abrirComo = async (browser, rol) => {
   const contexto = await browser.newContext();
   const page = await contexto.newPage();
-  await enB(page);
   const errores = await abrirRadar(page, { rol });
   return { contexto, page, errores };
 };
@@ -95,7 +93,6 @@ test('en B, una campaña que otro borró con el Radar cerrado no vuelve con la c
   // Segunda entrada, en el mismo navegador: abre con la copia (la campaña todavía está) y la carga real se queda
   // esperando en `contactos` hasta que el test la suelta.
   const otra = await contexto.newPage();
-  await enB(otra);
   let soltar;
   const suelta = new Promise(ok => { soltar = ok; });
   await otra.route(/\/rest\/v1\/contactos/, async route => { await suelta; await route.continue(); });

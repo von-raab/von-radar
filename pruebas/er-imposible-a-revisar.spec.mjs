@@ -84,7 +84,6 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
 test('en B, la ficha y su plantilla dicen "a revisar" con el porqué, y no cuenta como engagement confiable', async ({ page }) => {
   const { id } = await crearRaro();
   try {
-    await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
     const errores = await abrirRadar(page);
     await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
 

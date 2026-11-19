@@ -158,9 +158,9 @@ test('abrir una propuesta guardada recalcula la nota con su propio brief', async
 });
 
 // 10.7 — cerrar el riesgo residual de la migración de engagement (S3). Desde S19 la regla radar_er_v2 solo
-// corre al importar un archivo viejo, pero lo que guarda el editor sigue con coma decimal: si un día se
-// exporta y se vuelve a importar, la regla no lo toca.
-test('el engagement nuevo se lee en % y el editor lo guarda con coma decimal', async ({ page }) => {
+// corre al importar un archivo viejo. El alta lee el engagement en % y lo guarda en fracción. (El editor ya no edita
+// el engagement desde S35: lo trae el importador.)
+test('el engagement nuevo se lee en %', async ({ page }) => {
   const errores = await abrirRadar(page);
   const u = 'creadorades10' + Date.now().toString(36);
   const r = await enRadar(page, (u) => {
@@ -168,24 +168,10 @@ test('el engagement nuevo se lee en % y el editor lo guarda con coma decimal', a
     $('ma_u').value = u; $('ma_seg').value = '12000'; $('ma_er').value = '0.8';
     $('maGuardar').onclick();
     const alta = P.find(x => x.id === 'man:' + u);
-
-    // una del seed que ningún otro test edita: lo editado queda en la base que comparten
-    const p = P.find(x => x.u === 'sintetica_39');
-    abrirEditor(p.id);
-    $('ed_erpct').value = '4.5';
-    $('edGuardar').onclick();
-    const edicion = editLeer()[p.id];
-
-    // lo que convertiría la migración radar_er_v2: solo toca dígitos con punto decimal
-    const laMigracionLoToca = t => /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(String(t).trim());
-    return {alta: alta.er, edicion: edicion.erpct, tocaLaEdicion: laMigracionLoToca(edicion.erpct),
-      leeLaEdicion: erDesdePct(edicion.erpct)};
+    return {alta: alta.er};
   }, u);
   expect(r.alta).toBeCloseTo(0.008, 10);
-  expect(r.edicion).toBe('4,5');
-  expect(r.tocaLaEdicion).toBe(false);
-  expect(r.leeLaEdicion).toBeCloseTo(0.045, 10);
-  // y así quedan en la base: el alta en fracción, la edición con coma
+  // y así queda en la base: en fracción
   await enRadar(page, () => guardadosPendientes());
   const [alta] = await leerBase(`personas?select=er&id=eq.${encodeURIComponent('man:' + u)}`);
   expect(alta.er).toBeCloseTo(0.008, 10);

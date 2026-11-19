@@ -10,7 +10,6 @@ import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
 const q = v => encodeURIComponent(v);
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const guardado = page => enRadar(page, () => guardadosPendientes());
 const abrirAlta = async page => {
   await page.click('#navBusca');
@@ -20,7 +19,6 @@ const abrirAlta = async page => {
 
 test('alta en B: "12.000" seguidores y "150.000" de tarifa se guardan y se ven como doce mil y ciento cincuenta mil',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await abrirAlta(page);
   // en B los dos son de texto, con el teclado numérico del celular
@@ -46,7 +44,6 @@ test('alta en B: "12.000" seguidores y "150.000" de tarifa se guardan y se ven c
 
 test('alta en B: "150,000" de tarifa no se guarda; el aviso pregunta y el campo queda marcado y con el foco',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await abrirAlta(page);
   const u = 'altab_coma_' + SUF;
@@ -71,7 +68,6 @@ test('alta en B: "150,000" de tarifa no se guarda; el aviso pregunta y el campo 
 
 test('editor en B: "1.500.000" de tarifa se guarda ya leído; "150,000" no se guarda y el foco va a la tarifa',
   async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await abrirAlta(page);
   const u = 'altab_editor_' + SUF, id = 'man:' + u;

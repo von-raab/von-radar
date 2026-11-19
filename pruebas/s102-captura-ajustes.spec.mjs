@@ -44,10 +44,6 @@ const simular = async (page, { estado = CONFIGURADA, probar = { ok: true, plan: 
   return pedidos;
 };
 
-const abrirEnB = async (page, rol = 'admin') => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
-  return abrirRadar(page, { rol });
-};
 const irAjustes = page => enRadar(page, () => irA('cfg'));
 const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const restablecer = () => escribirBase('captura_config?id=eq.true', { rol: 'admin', metodo: 'PATCH', cuerpo: DE_FABRICA });
@@ -58,7 +54,7 @@ test.afterAll(async () => { await restablecer(); });
 
 test('sin token (la función dice configurado: false): solo el estado "No configurada" y el enlace al manual', async ({ page }) => {
   const pedidos = await simular(page, { estado: { configurado: false } });
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAjustes(page);
   const seccion = page.locator('#cfgCaptura');
   await expect(seccion.locator('#capEstado')).toHaveText('No configurada: falta el token de Apify');
@@ -70,7 +66,7 @@ test('sin token (la función dice configurado: false): solo el estado "No config
 
 test('configurada: Probar conexión, encender (con Deshacer), cambiar topes y la corrida sin presupuesto en la tabla', async ({ page }) => {
   const pedidos = await simular(page);
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAjustes(page);
   const s = page.locator('#cfgCaptura');
   await expect(s.locator('#capEstado')).toHaveText('Apagada');
@@ -122,7 +118,7 @@ test('configurada: Probar conexión, encender (con Deshacer), cambiar topes y la
 
 test('conflicto de versión: si alguien guardó antes, no se pisa y la sección vuelve a leer', async ({ page }) => {
   await simular(page);
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAjustes(page);
   const s = page.locator('#cfgCaptura');
   await expect(s.locator('#capMaestro')).toBeVisible();
@@ -142,7 +138,7 @@ test('conflicto de versión: si alguien guardó antes, no se pisa y la sección 
 test('en el celular (390 px) se usa sin scroll horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await simular(page);
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   await irAjustes(page);
   await expect(page.locator('#cfgCaptura #capCorridas tr[data-aviso="ambar"]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -155,7 +151,7 @@ test('en el celular (390 px) se usa sin scroll horizontal', async ({ page }) => 
 
 test('`equipo` no ve la sección ni la línea de captura de la campaña', async ({ page }) => {
   await simular(page);
-  const errores = await abrirEnB(page, 'equipo');
+  const errores = await abrirRadar(page);
   await irAjustes(page);   // Ajustes es de admin (S79): lo deja en el Home
   await expect(page.locator('#cfgCaptura')).toHaveAttribute('hidden', '');
   await expect(page.locator('#capMaestro')).toHaveCount(0);
@@ -179,7 +175,7 @@ const crearCampana = async (page, nombre) => {
 
 test('la campaña (admin): "Captura: … este mes" y su tope propio, con Deshacer; el equipo no lo ve', async ({ page, browser }) => {
   await simular(page);
-  const errores = await abrirEnB(page);
+  const errores = await abrirRadar(page, { rol: 'admin' });
   const cod = await crearCampana(page, `Captura tope ${SUF}`);
   await expect(page.locator('#cvCapGasto')).toHaveText('Captura: US$0 de US$6 este mes');
   await page.click('#cvCapTopeBtn');
@@ -200,7 +196,7 @@ test('la campaña (admin): "Captura: … este mes" y su tope propio, con Deshace
   const ctx = await browser.newContext();
   const otra = await ctx.newPage();
   await simular(otra);
-  await abrirEnB(otra, 'equipo');
+  await abrirRadar(otra, 'equipo');
   await enRadar(otra, id => abrirCampanaVista(id), cod).catch(() => {});
   await otra.waitForTimeout(500);
   await expect(otra.locator('#cvCapGasto')).toHaveCount(0);

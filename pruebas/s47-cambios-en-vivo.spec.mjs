@@ -1,7 +1,6 @@
-// S47, cambios en vivo (solo en B): con Supabase Realtime, lo que cambia otro miembro en campañas, participaciones,
+// S47, cambios en vivo: con Supabase Realtime, lo que cambia otro miembro en campañas, participaciones,
 // tareas y propuestas aparece sin recargar, con un aviso discreto ("Alguien cambió la campaña X"). Si toca la
-// propuesta que la persona tiene abierta, no se pisa: "Hay cambios nuevos de otra persona · Actualizar". En A no se
-// abre ninguna suscripción.
+// propuesta que la persona tiene abierta, no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
 // Desde S81 un miembro equipo solo recibe lo que ve: lo que creó o donde es responsable. Por eso acá el admin deja
 // al equipo a cargo de lo que crea (y eso también llega en vivo: "Te asignaron a «X»").
 // Dos páginas a la vez, con dos sesiones (equipo y admin), contra el Supabase local de la CI (con Realtime).
@@ -10,16 +9,14 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S47 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 // Una página por rol, cada una en su propio contexto (su propia sesión y su propio localStorage).
-const abrirComo = async (browser, rol, { b = true } = {}) => {
+const abrirComo = async (browser, rol) => {
   const contexto = await browser.newContext();
   const page = await contexto.newPage();
   const sockets = [];
   page.on('websocket', ws => sockets.push(ws.url()));
-  if (b) await enB(page);
   const errores = await abrirRadar(page, { rol });
   return { contexto, page, errores, sockets };
 };
@@ -30,7 +27,7 @@ const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c
 
 test.describe.configure({ mode: 'serial' });
 
-test('en B, lo que cambia una persona aparece en la otra sin recargar, con el aviso', async ({ browser }) => {
+test('lo que cambia una persona aparece en la otra sin recargar, con el aviso', async ({ browser }) => {
   const equipo = await abrirComo(browser, 'equipo');
   const admin = await abrirComo(browser, 'admin');
   await Promise.all([suscrita(equipo.page), suscrita(admin.page)]);
@@ -165,18 +162,3 @@ test('en B, un cambio ajeno solo repinta la vista que lo muestra', async ({ brow
   await admin.contexto.close();
 });
 
-test('en A no se abre ninguna suscripción ni llega nada', async ({ browser }) => {
-  const equipo = await abrirComo(browser, 'equipo', { b: false });
-  const nombre = unico();
-  const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
-  expect(r.status).toBe(201);
-  await equipo.page.waitForTimeout(2000);
-  expect(await enRadar(equipo.page, () => suscripcionVivo())).toBe('cerrado');
-  expect(equipo.sockets.filter(u => /realtime/.test(u))).toEqual([]);
-  expect(await tieneCampana(equipo.page, nombre)).toBe(false);
-  await expect(equipo.page.locator('#avisos [data-aviso-clave="vivo"]')).toBeHidden();
-
-  await escribirBase(`campanas?id=eq.${encodeURIComponent(r.filas[0].id)}`, { rol: 'admin', metodo: 'DELETE' });
-  expect(equipo.errores).toEqual([]);
-  await equipo.contexto.close();
-});

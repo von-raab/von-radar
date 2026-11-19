@@ -14,14 +14,12 @@ import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const q = encodeURIComponent;
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const unico = () => `S86 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const atajo = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
 
 const abrirComo = async (browser, rol, { ancho } = {}) => {
   const contexto = await browser.newContext(ancho ? { viewport: { width: ancho, height: 844 } } : {});
   const page = await contexto.newPage();
-  await enB(page);
   const errores = await abrirRadar(page, { rol });
   return { contexto, page, errores };
 };

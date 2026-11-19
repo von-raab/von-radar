@@ -1,11 +1,10 @@
 // S42, filtros guardados (solo en B): en Creadores, "Filtros guardados" guarda los filtros de la búsqueda con un
 // nombre, los vuelve a aplicar (la búsqueda se pinta al tiro), los renombra y los borra. Son de cada uno: lo que
-// guarda `equipo` no lo ve otro usuario (ni un admin). En A nada cambia. Fixture sintético; nombres inventados.
+// guarda `equipo` no lo ve otro usuario (ni un admin). Fixture sintético; nombres inventados.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const irACreadores = async page => {
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto)');
@@ -24,7 +23,6 @@ test('42.1 · en B se guardan, aplican, renombran y borran los filtros; otro usu
   const nombre = `Prueba S42 ${Date.now().toString(36)}`;
   const nuevo = `${nombre} renombrado`;
   try {
-    await enB(page);
     const errores = await abrirRadar(page);
     await irACreadores(page);
     await expect(page.locator('#fGuard')).toBeVisible();
@@ -91,7 +89,6 @@ test('42.1 · en B se guardan, aplican, renombran y borran los filtros; otro usu
     expect(await leerBase(`filtros_guardados?select=id&id=eq.${guardada.id}`, { rol: 'admin' })).toEqual([]);
     const ctx = await browser.newContext();
     const otra = await ctx.newPage();
-    await enB(otra);
     const erroresOtra = await abrirRadar(otra, { rol: 'admin' });
     await irACreadores(otra);
     await abrirPanel(otra);
@@ -114,7 +111,6 @@ test('42.1 · en B se guardan, aplican, renombran y borran los filtros; otro usu
 });
 
 test('42.2 · sin filtros no hay qué guardar, y un clic fuera cierra el panel', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   await irACreadores(page);
   await abrirPanel(page);
@@ -125,12 +121,3 @@ test('42.2 · sin filtros no hay qué guardar, y un clic fuera cierra el panel',
   expect(errores).toEqual([]);
 });
 
-test('42.3 · en A no está ni pide nada a la base', async ({ page }) => {
-  const pedidos = [];
-  page.on('request', r => { if (/\/rest\/v1\/filtros_guardados/.test(r.url())) pedidos.push(r.url()); });
-  const errores = await abrirRadar(page);
-  await irACreadores(page);
-  await expect(page.locator('#fGuard')).toBeHidden();
-  expect(pedidos).toEqual([]);
-  expect(errores).toEqual([]);
-});

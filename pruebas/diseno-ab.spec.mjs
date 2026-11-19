@@ -1,10 +1,8 @@
-// Prueba A/B del diseño (src/diseno.js y src/estilos/b/): desde S60 B es la versión por defecto y desde el 2026-11-16
-// la única para las personas: el interruptor "Diseño clásico" de Ajustes ya no existe y lo que se publica abre siempre
-// B (s60-b-por-defecto lo prueba contra dist/). A sigue solo en el build de pruebas, donde corren los E2E de siempre.
-// Que no haya interruptor, que la versión que fija un E2E se recuerde en este navegador, que A siga siendo la de
-// siempre (sin el atributo) y que B no rompa ninguna vista ni desborde la página de lado, en escritorio y en celular.
+// El diseño del Radar (src/diseno.js y src/estilos/b/). 2026-11-19: el diseño clásico (A) se retiró; B es el único (que
+// una preferencia vieja entre a B lo prueba s60-b-por-defecto). Que ninguna vista se rompa ni desborde la página de
+// lado, en escritorio y en celular, y que la barra lateral se pliegue.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, cambiarDiseno } from './radar.mjs';
+import { abrirRadar } from './radar.mjs';
 
 const VISTAS = [
   ['#navHome', '#vHome'], ['#navBusca', '#vBusca'], ['#navCamps', '#vCamps'], ['#navScout', '#vScout'],
@@ -15,33 +13,7 @@ const ATAJOS = [['desp', '#vDesp'], ['cfg', '#vCfg']];
 
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test('Ajustes ya no trae el interruptor "Diseño clásico"; en el build de pruebas A se fija con cambiarDiseno y se recuerda', async ({ page }) => {
-  // Arranca en B como admin, el único que veía el interruptor (la visita nueva de verdad, sin nada guardado, la prueba
-  // s60-b-por-defecto.spec.mjs).
-  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-diseno', 'b');
-  await expect(page.locator('#bSecciones')).toBeVisible();
-
-  await page.click('#bSecciones [data-ir-b="cfg"]');
-  await page.waitForSelector('#vCfg:not(.oculto)');
-  await expect(page.locator('#cfgClasico, #cfgDiseno, [data-diseno-clasico]')).toHaveCount(0);
-  await expect(page.locator('#vCfg')).not.toContainText('Diseño clásico');
-
-  // solo en el build de pruebas: A sin recargar, y se recuerda
-  await cambiarDiseno(page, 'a');
-  await expect(html).not.toHaveAttribute('data-diseno', /./);
-  await expect(page.locator('#bSecciones')).toBeHidden();
-  await page.reload();
-  await page.waitForSelector('#hKpis .hk');
-  await expect(html).not.toHaveAttribute('data-diseno', /./);
-  expect(await page.evaluate(() => localStorage.getItem('radar_diseno_clasico'))).toBe('1');
-  expect(errores).toEqual([]);
-});
-
-test('en B se abren todas las vistas sin errores y sin desbordar la página, en escritorio y en celular', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
+test('se abren todas las vistas sin errores y sin desbordar la página, en escritorio y en celular', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'admin' });   // S79: todas las vistas las tiene solo un admin
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 800 });
@@ -62,8 +34,7 @@ test('en B se abren todas las vistas sin errores y sin desbordar la página, en 
   expect(errores).toEqual([]);
 });
 
-test('en B la barra lateral se pliega con el botón o con Ctrl + \\, se recuerda, y "/" lleva al buscador', async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('radar_diseno_clasico')) localStorage.setItem('radar_diseno_clasico', '0'); });
+test('la barra lateral se pliega con el botón o con Ctrl + \\, se recuerda, y "/" lleva al buscador', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const errores = await abrirRadar(page);
   const html = page.locator('html');

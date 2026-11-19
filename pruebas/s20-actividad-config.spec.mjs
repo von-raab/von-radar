@@ -12,6 +12,7 @@ import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const nf = n => n.toLocaleString('es-CL');
 const cifra = (page, texto) => page.locator('#audCifras .cf', { hasText: texto }).locator('b');
+const enDias = n => { const d = new Date(Date.now() + n * 864e5); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 test('20.1 · tres fichas, dos búsquedas y una campaña de una persona: el admin las ve en Auditoría', async ({ browser }) => {
   const quien = idDe('actividad');
@@ -30,9 +31,10 @@ test('20.1 · tres fichas, dos búsquedas y una campaña de una persona: el admi
   await enRadar(page, () => irA('camp'));
   await page.fill('#cNom', unico('Campaña de actividad'));
   await page.fill('#cCli', 'Cliente de prueba');
+  await page.fill('#cHasta', enDias(30));   // S36: el brief pide la fecha de término
   await enRadar(page, () => { SEL.set(P[0].id, 1); SEL.set(P[1].id, 1); });
   await page.click('#bCrear');
-  await page.waitForSelector('#flujo .fcab');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
   await enRadar(page, () => P.slice(0, 3).forEach(p => abrir(p.id)));
   expect(await enRadar(page, () => actividadDeSesion())).toMatchObject({ ficha: 3, busqueda: 2, campana: 1 });
   await enRadar(page, () => guardadosPendientes());
@@ -95,11 +97,11 @@ test('20.2 · el tiempo con la pestaña visible se registra; de fondo no corre',
 
 test('20.3 · un miembro equipo no puede guardar la configuración: ni en la pantalla ni en la base', async ({ page }) => {
   const errores = await abrirRadar(page);
+  // S79: Ajustes es de admin: al equipo irA lo deja en el Home, sin los botones de guardar
   await enRadar(page, () => irA('cfg'));
-  await expect(page.locator('#cfgSalida [data-cfg]').first()).toBeDisabled();
-  await expect(page.locator('#cfgSalida [data-form]').first()).toBeDisabled();
+  await expect(page.locator('#vHome')).toBeVisible();
+  await expect(page.locator('#vCfg')).toBeHidden();
   await expect(page.locator('#cfgSave, #cfgReset, #formSave, #formReset')).toHaveCount(0);
-  await expect(page.locator('#cfgSalida')).toContainText('Solo un admin');
   await expect(page.locator('#hNotiAdd')).toBeHidden();
 
   const [antes] = await leerBase('config_equipo?select=cfg,version', { rol: 'admin' });

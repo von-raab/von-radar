@@ -7,9 +7,6 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const enB = page => page.addInitScript(() => {
-  if (localStorage.getItem('radar_diseno_clasico') === null) localStorage.setItem('radar_diseno_clasico', '0');
-});
 const abrirFicha = async (page, id) => {
   await enRadar(page, x => abrir(x), id);
   await page.waitForSelector('#ficha.on');
@@ -22,7 +19,6 @@ const valorDe = (page, lista, rotulo) => page.locator(`#ficha .${lista} .cfil`, 
 
 for (const rol of ['equipo', 'admin']) {
   test(`${rol}: en B la ficha trae la ficha de envío con el RUT y la dirección, y nada manda a la versión A`, async ({ page }) => {
-    await enB(page);
     const errores = await abrirRadar(page, { rol });
     const id = await idConContacto();
     expect((await leerBase(`contactos?select=persona_id&persona_id=eq.${encodeURIComponent(id)}&rut=not.is.null&direccion=not.is.null`)).length).toBe(1);
@@ -47,7 +43,6 @@ for (const rol of ['equipo', 'admin']) {
 // Mejoras (contactos a pedido): la carga ya no trae los datos de contacto; la ficha pide la fila de la persona al
 // abrirse. Con la copia local abierta no espera a la carga de fondo: se completa con su propio pedido.
 test('con la copia local abierta, la ficha no espera la carga de fondo: pide la fila de esa persona y se completa', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   // la primera entrada deja la copia (sin contactos) en el aparato

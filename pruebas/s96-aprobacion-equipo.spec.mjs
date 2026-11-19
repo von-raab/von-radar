@@ -5,14 +5,13 @@
 // cliente". Una pieza publicada sin aprobar dice "Publicada sin aprobación". Mi día muestra "Para revisar".
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, cambiarDiseno } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,revisado_por,estado_previo,extra&id=eq.${id}`).then(l => l[0]);
 const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,interno,accion,origen&pieza_plan_id=eq.${id}&order=id`);
@@ -59,7 +58,6 @@ const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
 
 test('el flujo entero: borrador, revisión, pedir cambios (con comentario obligatorio), aprobar y publicar', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pids, plan } = await campanaConAprobacion(page);
   try {
@@ -174,10 +172,9 @@ test('el flujo entero: borrador, revisión, pedir cambios (con comentario obliga
   } finally { await borrarCampana(cod); }
 });
 
-test('publicar lo que no se aprobó dice "Publicada sin aprobación"; Mi día muestra "Para revisar"; en A no hay chips',
+test('publicar lo que no se aprobó dice "Publicada sin aprobación"; Mi día muestra "Para revisar"',
   async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod, pids, plan } = await campanaConAprobacion(page);
   try {
@@ -210,17 +207,11 @@ test('publicar lo que no se aprobó dice "Publicada sin aprobación"; Mi día mu
     await grupo.locator(`[data-accion="md-pieza"][data-plan="${p1}"]`).click();
     await expect(page.locator('#piezaPanel .pz-chip')).toHaveText('Por revisar');
     await page.keyboard.press('Escape');
-
-    // en A no hay chips ni panel
-    await cambiarDiseno(page, 'a');
-    await expect(page.locator('#cvPlan .pl-aprob')).toHaveCount(0);
-    await expect(page.locator('#piezaPanel')).toBeHidden();
     expect(errores).toEqual([]);
   } finally { await borrarCampana(cod); }
 });
 
 test('en una campaña que no pide aprobación, las piezas no tienen chips de aprobación', async ({ page }) => {
-  await enB(page);
   const errores = await abrirRadar(page);
   const { cod } = await campanaConAprobacion(page, { aprobacion: false });
   try {
