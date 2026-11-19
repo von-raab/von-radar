@@ -207,9 +207,10 @@ son para el teclado: ahí se busca con la lupa de arriba y lo demás está en tu
 | Shift + clic | En una casilla: elegir todos desde la última que marcaste hasta esa |
 | Ctrl A (⌘ A) | Con el cursor en la lista de Creadores o de Scouting: elegir todos los del filtro, no solo la página |
 | Esc | Con el cursor en esa lista: quitar la selección |
+| H | Con la ficha de un creador, una campaña o una propuesta abierta: **Recordarme** sobre eso (capítulo 13) |
 
-Las teclas **/**, **?**, **X** y **Ctrl A** no hacen nada del Radar mientras escribes en un campo (ahí escriben o
-eligen el texto, como siempre).
+Las teclas **/**, **?**, **X**, **H** y **Ctrl A** no hacen nada del Radar mientras escribes en un campo (ahí escriben o
+eligen el texto, como siempre). Con una ficha abierta, **Ctrl K** también ofrece **Recordarme sobre…**.
 
 **Con el teclado** (**Tab** avanza, **Shift + Tab** retrocede, **Enter** aprieta):
 
@@ -681,7 +682,7 @@ Si un cliente dice que el enlace no abre, ver runbook §8.
 
 **Qué se guarda en la base del equipo** (a nombre de quien lo hizo): campañas, invitados y sus estados,
 publicaciones, piezas comprometidas, tareas, propuestas, responsables, creadores agregados o editados, análisis de
-audiencia, filtros guardados, enlaces, las respuestas de clientes y creadores, las **notas** del Historial y el
+audiencia, filtros guardados, enlaces, las respuestas de clientes y creadores, tus **recordatorios** (solo tuyos), las **notas** del Historial y el
 **Historial** mismo (quién cambió qué y cuándo; de un dato de contacto, solo que cambió, nunca el valor). Lo que hacen
 las cargas de datos y las tareas automáticas se borra del Historial a los 180 días; una nota borrada, a los 30 (hasta
 entonces, **Deshacer** la devuelve en la misma sesión). Los creadores, sus datos y las campañas que vienen de
@@ -718,6 +719,7 @@ guardándose, o con algo que no se pudo guardar y que volver a intentar podría 
 | Revocar un enlace | Los que creó (si sigue viendo esa campaña o propuesta) | Todos |
 | Historial y notas de un creador | Ve todo (salvo lo de campañas y propuestas que no ve); escribe; edita y borra las suyas | Ve todo; borra cualquier nota |
 | Historial y notas de una campaña o propuesta | Si la ve; edita y borra las suyas | Ve todo; borra cualquier nota |
+| Recordatorios | Solo los suyos (sobre un creador, o una campaña o propuesta que ve) | Solo los suyos: tampoco ve los de otros |
 
 Los clientes y creadores, por los enlaces, nunca ven datos de contacto, tarifas ni nada fuera de su enlace. Un
 enlace sigue abriendo aunque dentro del equipo solo una persona vea esa propuesta o campaña.
@@ -896,6 +898,8 @@ vencidos · 2 para hoy →": apriétalo para ir).
 - **Vencido:** tareas a mano y piezas comprometidas cuya fecha ya pasó, la más atrasada primero.
 - **Hoy:** lo que vence hoy.
 - **Próximos 7 días:** lo que viene esta semana. Una tarea sin fecha no aparece nunca.
+- **Recordatorios:** los tuyos que vienen (los de hoy y los atrasados van arriba, en **Hoy** y **Vencido**). Ver
+  "Recordatorios", más abajo.
 - **Esperando a otros:** las propuestas que enviaste (con su enlace para el cliente activo) y que el cliente no ha
   respondido en 3 días, y los despachos que se dan por entregados (5 días después del despacho) y siguen sin
   publicación 7 días después. El Radar no sabe cuándo llega un envío: lo **estima**. Los tres días se cambian en
@@ -920,4 +924,24 @@ cuando otra persona cambia algo, cuando marcas una tarea o cambias una fecha, y 
 enviadas se revisan al abrirlo y cada 10 minutos mientras lo tengas abierto.
 
 **Para admins:** arriba a la derecha, **Ver el día de** elige a otra persona del equipo y muestra su día con la misma
-regla (útil para repartir carga o cubrir a alguien). Lo que hagas desde ahí queda a tu nombre.
+regla (útil para repartir carga o cubrir a alguien). Lo que hagas desde ahí queda a tu nombre. Los recordatorios de
+otra persona no se ven: son de cada uno.
+
+### Recordatorios
+
+Para que algo no quede en tu memoria: "escribirle el jueves", "revisar si publicó", "llamar al cliente el lunes".
+
+- **Crear:** en la ficha de un creador, la cabecera de una campaña o una propuesta abierta en Scouting, aprieta
+  **Recordarme** (o la tecla **H**, o **Ctrl K** → **Recordarme sobre…**). Escribe, si quieres, **¿Qué tienes que
+  hacer?** y elige cuándo: **Esta tarde (18:00)** (hasta las 17:00), **Mañana a las 9:00**, **En 3 días**, **El lunes a
+  las 9:00** o **Elegir fecha y hora…** (la fecha y la hora, y **Recordarme**). La hora es siempre la de Chile.
+- **Dónde aparecen:** en esa ficha ("Recordatorio: mañana 9:00 · Posponer · Hecho") y en **Mi día**: los que vienen en
+  **Recordatorios**; el día que toca, en **Hoy**; si ya pasó, en **Vencido** (y cuentan en el número rojo del menú). El
+  Radar no manda correos ni notificaciones del navegador.
+- **Posponer:** **1 hora**, **Mañana a las 9:00**, **En 3 días** o **El lunes a las 9:00**. El ítem dice cuántas veces
+  lo pospusiste ("pospuesto 3 veces") y arriba de Mi día el botón **N pospuestos** muestra solo esos (apriétalo de nuevo
+  o **Ver todo** para volver): así nada queda escondido para siempre.
+- **Hecho:** lo saca de la ficha y de Mi día.
+- **Abrir ficha / campaña / propuesta** (en Mi día) lleva a lo que es el recordatorio.
+- Crear, posponer y **Hecho** traen **Deshacer**. Son **solo tuyos**: nadie más los ve, ni un admin. Puedes tener hasta
+  200 sin hacer.

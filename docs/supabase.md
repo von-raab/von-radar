@@ -111,6 +111,7 @@ esquema que no se expone en la Data API.
 | `piezas_plan` (S87: las piezas comprometidas con fecha) | nada | lee, crea, edita (fecha, formato, red, orden) y borra las de las campañas que ve (S81); **no** escribe el estado: lo decide la base, que la deja `publicada` al registrarse su publicación (`private.vincular_pieza`) | igual, en todas |
 | `historial` (S85: los cambios de cada ficha) | nada | lee lo de las fichas que ve: lo de un creador fuera de campañas y propuestas, todo; lo de una campaña o propuesta (también en la ficha del creador), solo si la ve (S81). **Nadie escribe**: solo los triggers | lee todo |
 | `notas` (S85: las notas del equipo) | nada | lee las de cualquier creador y las de las campañas y propuestas que ve; agrega a su nombre en una ficha que ve; edita y borra (suave, `borrada_en`) solo las suyas; no hay DELETE | además borra (suave) o devuelve las de otros, sin cambiar su texto |
+| `recordatorios` (S89: los recordatorios de cada uno) | nada | lee, edita (texto, para, pospuesto, hecho_en) y borra **solo los suyos**; crea a su nombre sobre un creador o sobre una campaña o propuesta que ve (S81). Hasta 200 sin hacer (VR012) | igual: tampoco ve los de otros (crea sobre cualquier campaña o propuesta) |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
@@ -188,6 +189,12 @@ Reglas que siguen los próximos slices:
   de sus enlaces de lista activos: sin revocar, sin vencer, con usos), `ultima_respuesta` (la más nueva de
   `respuestas_cliente` de esos enlaces) y `confirmada`. Sin enlaces activos, `enviada_en` en null. La regla de
   "esperando" (los días de Ajustes) es de la app (`calculo/midia.js`). pgTAP `25_esperando_cliente.test.sql`.
+- **Recordatorios (S89, migración `recordatorios`):** un recordatorio personal sobre exactamente una ficha
+  (`persona_id`, `campana_id` o `propuesta_id`, cada una on delete cascade; el dueño también: borrar la cuenta se los
+  lleva), con `texto` (≤ 280), `para` (cuándo aparece), `pospuesto` y `hecho_en`. RLS como `filtros_guardados` (S42):
+  cada uno solo los suyos, ni un admin ve los de otro; crear exige ver la ficha. Tope de 200 sin hacer por persona con
+  el trigger `private.tope_recordatorios` (security invoker, candado por persona, `VR012`). Sin Realtime ni Historial.
+  pgTAP `26_recordatorios.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador

@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -560,3 +560,81 @@ delete from supabase_migrations.schema_migrations where version = '2026111820170
 Con la app de la v5 ya mergeada, Mi día sigue abriendo sin la función: "Esperando a otros" dice "No se pudo ver qué
 propuestas esperan al cliente" con **Reintentar**, y lo demás (vencido, hoy, próximos) funciona igual.
 
+## Recordatorios (S89)
+
+**Migración:** `supabase/migrations/20261118205022_recordatorios.sql`. Crea una tabla, un trigger de tope y sus
+políticas. No toca tablas existentes ni filas.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `recordatorios` | no existe | un recordatorio personal sobre exactamente una ficha (`persona_id`, `campana_id` o `propuesta_id`, cada FK on delete cascade): `owner` (default `auth.uid()`, FK a `auth.users` on delete cascade), `texto` (≤ 280), `para`, `pospuesto`, `hecho_en`. Índice `(owner, hecho_en, para)` y uno parcial por ficha. Sin Realtime ni Historial |
+| RLS | — | una política por comando, `to authenticated`: cada uno lee, edita y borra solo los suyos (ni un admin ve los de otro); crear exige además ver la ficha (campaña o propuesta: regla de S81, un admin todas; un creador, cualquier miembro) |
+| GRANT | — | `authenticated`: SELECT y DELETE; INSERT de `persona_id, campana_id, propuesta_id, texto, para`; UPDATE de `texto, para, pospuesto, hecho_en`. `anon`: nada. `service_role`: todo |
+| `private.tope_recordatorios()` | no existe | trigger `before insert or update of hecho_en`: más de 200 sin hacer por persona da `VR012` (con un candado por persona). Security invoker, `search_path` vacío, sin EXECUTE para nadie |
+
+La app carga `recordatorios` (los propios sin hacer y los hechos de los últimos 7 días) como tabla **opcional**: si la
+base todavía no la tiene, carga vacía y no falla. La copia local sube a la versión 6 (las copias 5 se descartan solas).
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+  (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname = 'recordatorios') as choque_tabla, -- 0
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace and proname = 'tope_recordatorios') as choque_fn, -- 0
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace
+     and proname in ('tocar_updated_at', 'es_miembro', 'rol_actual', 'campanas_visibles', 'propuestas_visibles')) as helpers, -- 5 (3 antes de la v4)
+  (select format_type(atttypid, null) from pg_attribute where attrelid = 'public.propuestas'::regclass and attname = 'id') as propuesta_id, -- bigint
+  (select format_type(atttypid, null) from pg_attribute where attrelid = 'public.campanas'::regclass and attname = 'id') as campana_id,     -- text
+  to_regprocedure('pg_catalog.hashtextextended(text,bigint)') is not null as hash,       -- true
+  has_function_privilege('authenticated', 'pg_catalog.pg_advisory_xact_lock(bigint)', 'EXECUTE') as candado, -- true
+  (select count(*) from auth.users) as cuentas;
+```
+
+Lo que se vio el **2026-11-18** (producción con `main`, antes de la v4 y de `mejoras`): `choque_tabla` 0, `choque_fn` 0,
+`helpers` **3** (`campanas_visibles` y `propuestas_visibles` llegan con la migración `responsables` de la v4: esta
+migración va después y los necesita), `propuesta_id` bigint, `campana_id` text, `hash` true, `candado` true, Postgres
+17.11, 5 cuentas, 6.504 personas, 3 campañas y 0 propuestas. Sin la v4 aplicada, la migración falla al crear la política
+de INSERT (no existe `private.campanas_visibles`): se aplica en el orden de "Datos fijos".
+
+### Riesgo en la ventana
+
+**Ninguno para la app de `mejoras`:** es una tabla nueva que nadie usa. Las FK nuevas toman un `SHARE ROW EXCLUSIVE` breve
+sobre `personas`, `campanas`, `propuestas` y `auth.users` (sin filas que revisar: la tabla nace vacía); bloquea escrituras
+en esas tablas por milisegundos.
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261118205022_recordatorios.sql (junto con las demás de la v5, en orden)
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.recordatorios'::regclass) rls,             -- true
+       (select count(*) from pg_policies where tablename = 'recordatorios') politicas,                     -- 4
+       has_table_privilege('anon', 'public.recordatorios', 'SELECT') anon,                                 -- false
+       has_column_privilege('authenticated', 'public.recordatorios', 'owner', 'UPDATE') cambia_dueno,      -- false
+       has_column_privilege('authenticated', 'public.recordatorios', 'pospuesto', 'UPDATE') pospone,       -- true
+       (select count(*) from pg_trigger where tgrelid = 'public.recordatorios'::regclass and not tgisinternal) triggers; -- 2
+```
+
+Prueba de humo (paso 8), con una cuenta `equipo`: en la ficha de un creador, **Recordarme** → **Mañana a las 9:00**;
+sale "Recordatorio creado: mañana 9:00" con **Deshacer** y la línea "Recordatorio: mañana 9:00 · Posponer · Hecho" en la
+ficha. En **Mi día**, grupo **Recordatorios**. **Posponer** → **1 hora**: aparece el chip "1 pospuesto". **Hecho** →
+**Deshacer**. Con otra cuenta (y con un admin), la misma ficha no muestra ese recordatorio. Al final, **Hecho** para
+dejarlo cerrado.
+
+### Vuelta atrás
+
+```sql
+drop table public.recordatorios;              -- se lleva sus políticas, índices y triggers
+drop function private.tope_recordatorios();
+delete from supabase_migrations.schema_migrations where version = '20261118205022';
+```
+
+Con la app de la v5 ya mergeada, el Radar sigue abriendo sin la tabla (la carga la toma como opcional y queda vacía);
+**Recordarme** falla al guardar con "No se guardó el recordatorio" en la barra. Se pierden los recordatorios creados.
