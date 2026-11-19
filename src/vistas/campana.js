@@ -38,6 +38,7 @@ import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { cifrasConPiezas } from '../calculo/piezas.js';
 import { publicacionesHTML, montarPublicaciones, releerPiezas } from './publicaciones.js';
+import { historiasCapturadasHTML, montarHistoriasCapturadas, releerHistorias } from './historias-capturadas.js';
 import { respuestaFormulario, textoRespuesta } from '../calculo/formulario.js';
 import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreador } from './formulario-creador.js';
 import { briefDeCampana, editarCampanaB } from './campanas.js';
@@ -287,6 +288,7 @@ export const pintarCampana = () => {
     </section>
     <section class="cv-bloque" id="cvPlan" aria-labelledby="cvPlanTit">${planHTML()}</section>
     <section class="cv-bloque" id="cvPubs" aria-labelledby="cvPubTit">${publicacionesHTML()}</section>
+    ${historiasSeccion()}
     <section class="cv-bloque" id="cvTareas" aria-labelledby="cvTarTit">${tareasHTML()}</section>
     <div class="cv-bloque cv-hist" id="cvHist"></div>`;
   // S86: las notas y los cambios de la campaña, al final (vistas/historial.js); el botón de la cabecera lleva acá
@@ -294,6 +296,12 @@ export const pintarCampana = () => {
     alContar: t => { const n = $('cvHistN'); if (n) n.textContent = t ? ` (${t})` : ''; } });
   pintarLote();
   trasPintarTablero();
+};
+
+/** S100: "Historias capturadas" (vistas/historias-capturadas.js): sin la captura configurada y encendida, escondida. */
+const historiasSeccion = () => {
+  const hc = historiasCapturadasHTML();
+  return `<section class="cv-bloque" id="cvHistorias" aria-labelledby="cvHisTit"${hc ? '' : ' hidden'}>${hc}</section>`;
 };
 
 /** S47: el id de la campaña a la vista (o null). */
@@ -304,6 +312,7 @@ export const abrirCampanaVista = async (id, aviso = '') => {
   if (CV !== id) { cerrarPlan(); limpiarLote(); limpiarTablero(); }   // S84: otra campaña, sin elegidos ni "Solo los míos"
   CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
+  releerHistorias(id);   // S100
   await irA('campana');
   anotarReciente({ tipo: 'campana', id });   // S91: para ⌘K (Recientes)
   $('cvTit')?.focus({ preventScroll: true });
@@ -636,6 +645,11 @@ export const montarCampana = () => {
   });
   // S94: de qué fecha son las cifras, lo que dejó el cruce y "Revisar publicaciones"
   montarCruce({ campana: campanaActual });
+  // S100: las historias de Instagram que guardó la captura automática
+  montarHistoriasCapturadas({
+    campana: campanaActual,
+    creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
+  });
   montarFormularioCreador();
   // S84: las casillas, la barra de los elegidos, el responsable de cada fila y "Solo los míos"
   const enVista = () => esB() && !$('vCampana').classList.contains('oculto');

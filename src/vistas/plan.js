@@ -28,6 +28,7 @@ import { T } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { leerPlan, crearPlan, editarPlan, borrarPlan } from '../datos/plan.js';
 import { piezasDeCampana } from './publicaciones.js';
+import { textoPublicadaPlan, esDeHistoriaCapturada } from '../calculo/historias-capturadas.js';
 
 /**
  * Lo que la vista de la campaña le pasa a esta sección.
@@ -65,18 +66,23 @@ const aLaVista = cid => PLAN_CTX?.campana()?.id === cid && !!$('cvPlan');
 // Quien no aceptó no compromete nada; si igual tiene piezas (las tenía antes de decir que no), se ve para quitarlas.
 const creadoresDelPlan = c => PLAN_CTX.creadores().filter(({ p, h }) => estadoDe(h) !== 'rechazo' || planDeCreador(T.plan, p, c.id).length);
 const idsEnOrden = c => creadoresDelPlan(c).flatMap(({ p }) => planDeCreador(T.plan, p, c.id)).map(f => String(f.id));
-const linkDe = id => (piezasDeCampana(PLAN_CTX.campana()?.id).find(x => x.id === id)
-  || (filasActuales()?.piezas || []).find(x => x.id === id))?.link || null;
+const piezaPorId = id => piezasDeCampana(PLAN_CTX.campana()?.id).find(x => x.id === id)
+  || (filasActuales()?.piezas || []).find(x => x.id === id) || null;
+const linkDe = id => piezaPorId(id)?.link || null;
 const redTxt = red => (red && RED[red] ? `<span class="cv-red">${logo(red)}${esc(RED[red])}</span>` : '<span class="pl-sinred">Sin red</span>');
 
 const piezaHTML = (f, p, hoy) => {
   const e = estadoPlan(f, hoy);
   const quien = arrobaPlan(p);
   const link = e === 'publicada' ? linkDe(f.pieza_id) : null;
+  // S100: la cumplió una historia que guardó la captura automática → "Publicada · capturada automáticamente"
+  const pz = e === 'publicada' ? piezaPorId(f.pieza_id) : null;
+  const pub = textoPublicadaPlan(pz);
+  const cls = `pl-estado publicada${esDeHistoriaCapturada(pz) ? ' auto' : ''}`;
   const estado = e === 'publicada'
-    ? link ? `<a class="pl-estado publicada" href="${esc(urlSegura(link))}" target="_blank" rel="noopener noreferrer"
-        aria-label="Publicada: abrir la publicación del ${esc(f.formato)} de ${esc(quien)}">Publicada</a>`
-      : '<span class="pl-estado publicada">Publicada</span>'
+    ? link ? `<a class="${cls}" href="${esc(urlSegura(link))}" target="_blank" rel="noopener noreferrer"
+        aria-label="${esc(pub)}: abrir la publicación del ${esc(f.formato)} de ${esc(quien)}">${esc(pub)}</a>`
+      : `<span class="${cls}">${esc(pub)}</span>`
     : `<span class="pl-estado ${e}">${esc(textoEstadoPlan(f, hoy))}</span>`;
   const on = SELP.tiene(String(f.id));
   return `<li class="pl-pieza ${e}${on ? ' elegida' : ''}" data-plan="${f.id}">

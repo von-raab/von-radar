@@ -19,7 +19,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
 } }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../estado.js', () => ({ T: { plan: h.plan } }));
-vi.mock('../datos/memoria.js', () => ({ filasActuales: () => ({ piezas: [] }) }));
+vi.mock('../datos/memoria.js', () => ({ filasActuales: () => ({ piezas: h.piezas || [] }) }));
 vi.mock('./publicaciones.js', () => ({ piezasDeCampana: () => [] }));
 vi.mock('../datos/plan.js', () => {
   const fallo = () => Promise.reject(Object.assign(new Error('sin red'), { tipo: 'red' }));
@@ -181,6 +181,19 @@ describe('Lo que se ve', () => {
     expect(html).toContain('Publicada');
     expect(html).toContain('aria-label="Fecha del Reel de @ana_sint"');
     expect(html).toContain('4 piezas · 1 publicada · 1 vencida');
+  });
+  it('S100: la Story que cumplió una historia capturada dice "Publicada · capturada automáticamente"', () => {
+    h.piezas = [{ id: 7, link: 'https://www.instagram.com/stories/ana_sint/3500000000000000001/',
+      extra: { captura: { historia: true, captura_id: 1 } } }, { id: 8, link: 'https://www.instagram.com/p/SINT02foto/', extra: {} }];
+    h.plan.push(
+      { id: 25, campana_id: 'c1', persona_id: 'p1', formato: 'Story', fecha: '2027-03-05', estado: 'publicada', pieza_id: 7 },
+      { id: 26, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-05', estado: 'publicada', pieza_id: 8 },
+    );
+    const html = V.planHTML();
+    h.piezas = [];
+    expect(html).toContain('>Publicada · capturada automáticamente</a>');
+    expect(html).toContain('aria-label="Publicada · capturada automáticamente: abrir la publicación del Story de @ana_sint"');
+    expect((html.match(/>Publicada<\/a>/g) || []).length).toBe(1);
   });
 });
 
