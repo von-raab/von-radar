@@ -9,7 +9,8 @@
 //     la pestaña que se ve, y cada comentario dice dónde quedó. "Copiar para el creador" copia el último pedido de
 //     cambios con el link del borrador.
 // Cada cambio pasa por el indicador (ui/guardado.js) y avisa con Deshacer (una entrada): un cambio de estado vuelve al
-// anterior si nadie la movió después (la base lo revisa: volver_estado_pieza) y se lleva su comentario. La base decide
+// anterior si nadie la movió después (la base lo revisa: volver_estado_pieza) y se lleva su comentario; borrar un
+// comentario suelto propio lo vuelve a escribir. La base decide
 // qué transición vale (cambiar_estado_pieza); acá se avisa antes lo que se sabe que no va a pasar.
 import { esc, fechaTxt, fechaHora, urlSegura } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
@@ -69,7 +70,7 @@ const comentarioHTML = (/** @type {ComentarioPieza} */ c) => `<li class="pz-com$
       <span class="pz-donde">${esc(dondeQuedo(c))}</span>${c.accion === 'cambios' ? '<span class="pz-acc cambios">Pidió cambios</span>'
         : c.accion === 'aprobada' ? '<span class="pz-acc aprobada">Aprobó</span>' : ''}</div>
     <p class="pz-com-txt">${esc(c.texto)}</p>
-    ${c.autor && c.autor === YO.id && c.origen !== 'cliente' ? `<button type="button" class="lnk pz-borrar" data-accion="pieza-borrar-com"
+    ${c.autor && c.autor === YO.id && c.origen !== 'cliente' && !c.accion ? `<button type="button" class="lnk pz-borrar" data-accion="pieza-borrar-com"
       data-id="${c.id}" aria-label="Borrar tu comentario del ${esc(c.creado ? fechaHora(c.creado) : '')}">Borrar</button>` : ''}
   </li>`;
 
@@ -323,14 +324,31 @@ const soloComentar = async () => {
     } });
 };
 
-const borrarCom = async (/** @type {number} */ cid) => {
+/**
+ * Borra un comentario suelto propio. Avisa con Deshacer (una entrada), que lo vuelve a escribir con el mismo texto en
+ * la misma pestaña (queda con la hora de ahora). Los que vinieron con un cambio de estado no se borran sueltos: los
+ * saca el Deshacer de ese cambio (el trigger de la base no deja volver a crearlos fuera del flujo).
+ * @param {number} cid
+ */
+export const borrarComentarioPieza = async cid => {
   const id = ABIERTA; if (id == null) return;
-  const c = COMENTARIOS.find(x => x.id === cid); if (!c) return;
+  const c = COMENTARIOS.find(x => x.id === cid); if (!c || c.accion) return;
   COMENTARIOS = COMENTARIOS.filter(x => x.id !== cid);
   pintar('#pzTexto');
   const r = await guardando(borrarComentario(cid), 'el comentario', { id: cid });
   if (!r.ok) { sfx('nada'); COMENTARIOS = [...COMENTARIOS, c]; if (abierto()) pintar(); return; }
   sfx('menos');
+  const f = filaDe(id);
+  avisar(textoAviso('borrar-comentario-pieza', c.interno ? 'interno' : 'con el cliente'), {
+    que: `borrar el comentario en el ${f ? nombreDe(f) : 'la pieza'}`,
+    deshacer: async () => {
+      if (!filaDe(id)) return { ok: false, motivo: 'Esa pieza ya no está.' };
+      const r2 = await guardando(comentar(id, c.texto, !!c.interno), 'el comentario', { id });
+      if (!r2.ok) return false;
+      if (ABIERTA === id) COMENTARIOS = [...COMENTARIOS, r2.valor];
+      if (abierto() && ABIERTA === id) pintar();
+      return true;
+    } });
 };
 
 /* ---------- montar ---------- */
@@ -366,7 +384,7 @@ export const montarPieza = () => {
       sfx('tick');
       void copiarBtn(el, paraElCreador(f, COMENTARIOS), { ok: '✓ Copiado para el creador' });
     },
-    'pieza-borrar-com': el => { void borrarCom(Number(el.dataset.id)); },
+    'pieza-borrar-com': el => { void borrarComentarioPieza(Number(el.dataset.id)); },
     'pieza-releer': () => { if (ABIERTA != null) { estadoCom = 'leyendo'; pintar(); void leer(ABIERTA); } },
   });
   const dlg = dialogo();

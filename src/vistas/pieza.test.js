@@ -44,6 +44,7 @@ let V;
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener() {}, dispatchEvent() {}, activeElement: null });
   vi.stubGlobal('CSS', { escape: s => s });
+  vi.stubGlobal('HTMLElement', class {});
   vi.stubGlobal('CustomEvent', class { constructor(t) { this.type = t; } });
   V = await import('./pieza.js');
   V.montarPieza();
@@ -91,6 +92,30 @@ describe('pasarA', () => {
     expect(await V.pasarA(1, 'por_revisar', { texto: '', interno: true }))
       .toEqual({ ok: false, motivo: 'Pega el link del borrador para enviarla a revisión.' });
     expect(h.llamadas).toEqual([]);
+  });
+});
+
+describe('borrar un comentario propio (revisión final v5)', () => {
+  it('avisa con Deshacer (una entrada) y Deshacer lo vuelve a escribir en la misma pestaña', async () => {
+    h.comentarios.push({ id: 40, pieza_plan_id: 1, autor: 'u-yo', origen: 'equipo', interno: false, texto: 'Para el cliente', accion: null, creado: '2026-11-18T10:00:00Z' });
+    V.abrirPieza(1);
+    await new Promise(r => setTimeout(r, 0));
+    await V.borrarComentarioPieza(40);
+    expect(h.guardados.map(g => g.que)).toEqual(['el comentario']);
+    expect(h.avisos).toHaveLength(1);
+    expect(h.avisos[0].t).toBe('Comentario borrado: con el cliente');
+    expect(h.avisos[0].o.que).toBe('borrar el comentario en el Reel de @sint_1');
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.llamadas).toEqual([['comentar', 1, 'Para el cliente', false]]);
+    V.cerrarPieza();
+  });
+  it('un comentario que vino con un cambio de estado no se borra suelto (lo saca el Deshacer de ese cambio)', () => {
+    const html = V.panelHTML({ ...h.T.plan[0], estado: 'cambios' }, [
+      { id: 41, interno: true, origen: 'equipo', autor: 'u-yo', accion: 'cambios', texto: 'Más luz', creado: '2026-11-18T10:00:00Z' },
+      { id: 42, interno: true, origen: 'equipo', autor: 'u-yo', accion: null, texto: 'Suelto', creado: '2026-11-18T11:00:00Z' },
+    ]);
+    expect(html).not.toContain('data-id="41"');
+    expect(html).toContain('data-id="42"');
   });
 });
 

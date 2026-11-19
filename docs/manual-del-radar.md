@@ -651,7 +651,8 @@ derecha:
 4. **Comentarios:** dos pestañas, **Con el cliente** e **Internos** (se abre en Internos). Lo que escribes queda en la
    pestaña que estás viendo, y cada comentario dice dónde quedó (**Interno**, **Lo ve el cliente** o **Del cliente**).
    Los internos nunca le llegan al cliente. **Solo comentar** guarda el comentario sin cambiar el estado; el tuyo lo
-   puedes **Borrar**.
+   puedes **Borrar** (con **Deshacer**, que lo vuelve a escribir en la misma pestaña). El que acompañó un cambio de
+   estado no se borra suelto: lo saca el **Deshacer** de ese cambio.
 5. **Copiar para el creador** copia lo último que se pidió cambiar con el link del borrador, para mandárselo por
    WhatsApp o correo.
 6. Cuando registras la publicación (abajo), la pieza queda **Publicada**. Si no estaba aprobada, igual se registra

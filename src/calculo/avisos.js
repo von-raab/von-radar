@@ -128,8 +128,10 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // S102: Ajustes → Captura automática (un interruptor, el actor o los topes: una entrada) y el tope propio de una campaña
   'ajustes-captura', 'tope-captura-campana',
   // S96: la aprobación de una pieza. Un cambio de estado vuelve al anterior si nadie la movió después (la base lo
-  // revisa) y se lleva el comentario que trajo; el borrador vuelve al de antes; un comentario suelto se borra.
-  'pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza']);
+  // revisa) y se lleva el comentario que trajo; el borrador vuelve al de antes; un comentario suelto se borra (y uno
+  // borrado se vuelve a escribir: revisión final de la v5).
+  'pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza',
+  'borrar-comentario-pieza']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -176,6 +178,7 @@ const TEXTOS = {
   'pieza-reabierta': 'Pieza reabierta',
   'borrador-pieza': 'Borrador guardado',
   'comentar-pieza': 'Comentario guardado',
+  'borrar-comentario-pieza': 'Comentario borrado',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.
