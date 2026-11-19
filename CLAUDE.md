@@ -49,7 +49,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
-Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios).
+Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -121,6 +121,9 @@ Node 24 (`.nvmrc`) y `npm ci`.
 - **Recordatorios (S89):** son de cada uno (RLS por dueño, ni un admin ve los de otro) y viven en `T.recordatorios`.
   "Recordarme" y las líneas de una ficha salen de `botonRecordar` / `lineasRecordatorios` de `vistas/recordatorios.js`
   (que avisa `radar:recordatorios`); la hora es la de Chile (`calculo/recordatorios.js`, con `Intl`).
+- **Atajos (S90):** todos salen de `ATAJOS` (`calculo/atajos.js`, con `escribiendo` como criterio único de campo) y
+  corren por un solo `keydown` (`montarAtajos` / `registrarAtajos` de `ui/atajos.js`); un botón con atajo lo muestra con
+  `conAtajo` o `attrsAtajo`. Los de una tecla respetan el interruptor "Atajos de una sola tecla" (`unaTeclaActiva`).
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
   al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en

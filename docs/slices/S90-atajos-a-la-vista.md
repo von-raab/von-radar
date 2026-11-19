@@ -48,4 +48,29 @@ sin secuestrar los atajos nativos dentro de un campo de texto. Hoy los atajos es
 - [ ] La evidencia de HECHO es `pruebas/s90-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+**2026-11-18 (agente, directo a `v5` con la CI en pausa).**
+
+- **Registro único** `src/calculo/atajos.js` (35 tests): `ATAJOS` con `teclas` como pasos (`'Mod+K'`, `['G', 'D']`,
+  `'Shift+clic'`), más `corto` (el nombre del tooltip) y `propio` (Deshacer y Esc tienen su oyente). `coincide` acepta
+  Ctrl **o** ⌘ en cualquier sistema, como hacía el Radar (los E2E usan `Control+k` en Linux): `esMac` solo cambia cómo
+  se lee (`textoAtajo`). `resolverTecla` es el criterio de todo el Radar y de una ficha; los de una lista los resuelve
+  `teclaSeleccion` (`calculo/seleccion.js`), ahora con las teclas del registro y el interruptor.
+- **Un solo keydown** (`ui/atajos.js`, solo en B). Salieron los de `diseno.js` (Ctrl/⌘ \\ y /: `montarBarraB` devuelve
+  `alternar` y ya no recibe `irA`), `ui/ayuda.js` (?), `ui/paleta.js` (Ctrl/⌘ K, salvo dentro de su campo, que la
+  cierra como antes) y `vistas/recordatorios.js` (H; `esTeclaRecordar` se fue con su test). Ctrl/⌘ Z sigue en
+  `ui/avisos.js`.
+- **N (nota nueva):** S86 no la tenía. Con una ficha abierta (la misma que usa H) lleva el foco a la nota del Historial
+  (`enfocarNota`), abriendo la sección en la ficha del creador; el `preventDefault` evita que la N se escriba.
+- **G luego H** gana sobre H: la G deja la secuencia esperando y la H se la lleva. "/" ahora cierra la ficha antes de
+  ir a Creadores (antes quedaba encima).
+- **Tooltips:** Buscar, Ocultar el menú, Home, Mi día, Campañas, Scouting, Atajos y ayuda, Recordarme, la nota del
+  Historial y las casillas de elegir. Con el interruptor apagado, los de una tecla no se nombran ni van en
+  `aria-keyshortcuts` (los botones fijos se ponen al día al tiro; las casillas y Recordarme, al repintarse).
+- **La hoja de "?"** se arma al abrir desde `ATAJOS` (`hojaAtajos`), en tres grupos con una línea de dónde valen; con
+  el interruptor apagado, esas filas dicen **Apagado**. El interruptor es un checkbox nativo con `role="switch"`.
+  Además, "?" con el interruptor apagado no abre nada, pero el botón **?**, ⌘K → **Atajos de teclado** y el menú sí.
+- **Verificado en local:** lint, typecheck, `vitest` (todo verde; cuatro tests de tiempo fallaron una vez con la
+  máquina cargada por otros agentes y pasaron al repetirlos), los dos builds, `puente-libres`, `chequeo-datos`. En
+  Chromium con una base de mentira (build de test + `vite preview` + `page.route`), a 1280 y 390 px: la hoja, el
+  interruptor, ⌘K con los atajos, G luego D/C, "gd" en el buscador sin navegar, N y H con una propuesta abierta, sin
+  errores en la consola. El E2E `pruebas/s90-atajos-a-la-vista.spec.mjs` corre en la CI.

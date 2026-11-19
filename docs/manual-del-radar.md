@@ -189,28 +189,46 @@ hay nada que deshacer. Capítulo 11.
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
 flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
 
-**El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?** o **Atajos y ayuda** en tu menú
-(la forma de abrirlo en el celular) abre la lista de atajos,
-el enlace a este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El
-manual también está directo en tu menú: **Manual del Radar**. En el celular, arriba de la lista dice que los atajos
-son para el teclado: ahí se busca con la lupa de arriba y lo demás está en tu menú.
+**El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?**, **Atajos de teclado** en el buscador
+(**Ctrl K**) o **Atajos y ayuda** en tu menú (la forma de abrirlo en el celular) abre la hoja de atajos, el enlace a
+este manual (**Manual del Radar**, se abre en otra pestaña) y el botón **Ver el tutorial guiado**. El manual también
+está directo en tu menú: **Manual del Radar**. En el celular, arriba de la lista dice que los atajos son para el
+teclado: ahí se busca con la lupa de arriba y lo demás está en tu menú.
+
+Los atajos también están a la vista donde se usan: al pasar el cursor por un botón te dice el suyo (por ejemplo
+**Buscar en todo el Radar (⌘ K)** o **Mi día (G luego D)**), y en el buscador cada vista o acción lo muestra a la
+derecha. En un Mac dice **⌘**; en Windows, **Ctrl**.
 
 | Atajo | Qué hace |
 |---|---|
+| **En todo el Radar** | |
 | Ctrl K (⌘ K) | Buscar en todo el Radar |
 | / | Ir al buscador de Creadores |
+| G luego D | Ir a Mi día (aprieta G y, antes de un segundo y medio, D) |
+| G luego H | Ir al Home |
+| G luego C | Ir a Campañas |
+| G luego S | Ir a Scouting |
 | Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
 | Ctrl Z (⌘ Z) | Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
 | Esc | Cerrar lo que esté abierto (lo de más arriba) y volver a donde estabas |
-| X | En Creadores y Scouting: elegir (o soltar) la fila o tarjeta donde está el cursor |
+| **En una lista** (Creadores, Scouting y los creadores de una campaña) | |
+| X | Elegir (o soltar) la fila o tarjeta donde está el cursor |
 | Shift + clic | En una casilla: elegir todos desde la última que marcaste hasta esa |
-| Ctrl A (⌘ A) | Con el cursor en la lista de Creadores o de Scouting: elegir todos los del filtro, no solo la página |
-| Esc | Con el cursor en esa lista: quitar la selección |
-| H | Con la ficha de un creador, una campaña o una propuesta abierta: **Recordarme** sobre eso (capítulo 13) |
+| Ctrl A (⌘ A) | Con el cursor en la lista: elegir todos los del filtro, no solo la página |
+| Esc | Con el cursor en la lista: quitar la selección |
+| **En una ficha** (un creador, una campaña o una propuesta abierta) | |
+| N | Escribir una nota en su Historial (te lleva al campo de la nota) |
+| H | **Recordarme** sobre eso (capítulo 13) |
 
-Las teclas **/**, **?**, **X**, **H** y **Ctrl A** no hacen nada del Radar mientras escribes en un campo (ahí escriben o
-eligen el texto, como siempre). Con una ficha abierta, **Ctrl K** también ofrece **Recordarme sobre…**.
+Las teclas sueltas (**/**, **?**, **X**, **N**, **H** y **G**) y **Ctrl A** no hacen nada del Radar mientras escribes en
+un campo (ahí escriben o eligen el texto, como siempre), ni con otra ventana encima (el buscador, la ayuda). Con una
+ficha abierta, **Ctrl K** también ofrece **Recordarme sobre…**.
+
+**Atajos de una sola tecla (el interruptor de la hoja):** viene encendido. Apágalo si una tecla suelta te mueve sin
+querer o si usas dictado por voz: **/**, **?**, **X**, **N**, **H** y **G** dejan de hacer algo (en la hoja quedan
+marcados **Apagado** y los botones dejan de nombrarlos). **Ctrl** o **⌘** con su letra y **Esc** siguen funcionando, y
+la hoja se sigue abriendo con el botón **?**, desde **Ctrl K** o desde tu menú. Se recuerda en este aparato.
 
 **Con el teclado** (**Tab** avanza, **Shift + Tab** retrocede, **Enter** aprieta):
 
