@@ -1,10 +1,10 @@
-// El panel por cliente o marca (S58, solo en B; carga aparte, ver vistas/cargadores.js). Dos pantallas en #vClientes:
+// El panel por cliente o marca (S58; carga aparte, ver vistas/cargadores.js). Dos pantallas en #vClientes:
 //   * la lista: los clientes del período (campanas.cliente normalizado), cada uno con sus cifras y cuánto cambió su
 //     EMV frente al período anterior; clic abre el cliente;
 //   * el cliente: seis cifras con su cambio frente al período anterior, el EMV mes a mes, los mejores creadores
 //     (abren la ficha), la tabla de campañas (abre la campaña) y Exportar a Excel.
 // Lo puro (agrupar, períodos, sumar) está en calculo/clientes.js; las cifras de cada campaña son las de
-// cifrasDeCampana, las mismas que la lista de Campañas. En A esta vista no existe (main.js manda al Home).
+// cifrasDeCampana, las mismas que la lista de Campañas.
 import { esc, nf, kf, pf, clp, clpk, erEnLinea } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
@@ -176,7 +176,7 @@ const clienteHTML = x => {
 
 /* ---------- pintar ---------- */
 /**
- * Pinta el panel (main.js lo llama al entrar a 'clientes', al cambiar A ↔ B y con datos nuevos). `quien`:
+ * Pinta el panel (main.js lo llama al entrar a 'clientes' y con datos nuevos). `quien`:
  * 'lista' vuelve a la lista (la barra lateral); sin nada, queda donde estaba.
  * @param {string} [quien]
  */

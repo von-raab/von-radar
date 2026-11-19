@@ -5,7 +5,6 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: () => {} }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/store.js', () => ({ store: { getTexto: () => null, setTexto: () => true } }));
 vi.mock('../ui/redes.js', () => ({ RED: { INSTA: 'Instagram' }, logo: r => `<svg data-red="${r}"></svg>` }));
 vi.mock('../ui/atajos.js', () => ({ attrsAtajo: () => '', unaTeclaActiva: () => true }));

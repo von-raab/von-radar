@@ -1,4 +1,4 @@
-// S83 · La selección múltiple (solo en B; la usan Creadores y Scouting, y después S84 y S93). Engancha a uno o más
+// S83 · La selección múltiple (la usan Creadores y Scouting, y después S84 y S93). Engancha a uno o más
 // contenedores lo que manda calculo/seleccion.js (crearSeleccion): el clic en una casilla, Shift + clic para el rango
 // (del último marcado al actual, en el orden de la vista), X para la fila o tarjeta con foco, Ctrl/⌘ A con el foco en
 // la lista para todo lo filtrado (no solo la página) y Esc para quitar la selección. Dentro de un campo de texto, X y
@@ -24,7 +24,7 @@ export const casillaSel = (id, usuario, on, clase = 'selcas') => `<input type="c
  *   repinte lo de adentro)
  * @param {{ids: () => readonly string[], alCambiar?: (e: {sel: ReadonlySet<string>, n: number}) => void,
  *   activo?: () => boolean}} o `ids`: todo lo filtrado, en el orden de la vista; `activo`: si la selección está a la
- *   vista (en A o en otro modo, las teclas no hacen nada)
+ *   vista (en otro modo, las teclas no hacen nada)
  */
 export const montarSeleccion = (contenedor, { ids, alCambiar, activo = () => true }) => {
   const conts = Array.isArray(contenedor) ? contenedor : [contenedor];

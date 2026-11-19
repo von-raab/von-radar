@@ -1,4 +1,4 @@
-// "Copiar enlace" (S53, solo en B): el componente que comparte un recurso con alguien de afuera por una página
+// "Copiar enlace" (S53): el componente que comparte un recurso con alguien de afuera por una página
 // pública (/p/<tipo>/<token>). Lo usan S54 (la lista de una propuesta), S55 (el formulario de un creador), S97 (la
 // revisión de contenido de una campaña) y S57
 // (el reporte final): cada uno lo monta en su contenedor con el recurso.
@@ -25,7 +25,6 @@ import { esc } from './formato.js';
 import { copiarBtn } from './copiar.js';
 import { guardando } from './guardado.js';
 import { avisar } from './avisos.js';
-import { esB } from './version.js';
 import {
   urlEnlace, filasEnlaces, venceTexto, confirmarRevocar, pedidoEnlace, DIAS_ENLACE, DIAS_POR_DEFECTO,
   puedeGestionarEnlace, notaEnlaceAjeno,
@@ -201,13 +200,12 @@ const registrarAcciones = () => {
 };
 
 /**
- * Monta "Copiar enlace" en `el` para un recurso. Solo en B: en A deja el contenedor vacío.
+ * Monta "Copiar enlace" en `el` para un recurso.
  * @param {HTMLElement} el @param {Recurso} recurso
  * @param {{origen?: string}} [opciones] origen del link (por defecto, el de la página)
  * @returns {Promise<void>}
  */
 export const montarEnlacePublico = async (el, recurso, { origen = location.origin } = {}) => {
-  if (!esB()) { el.innerHTML = ''; el.removeAttribute('data-enlace-pub'); ESTADO.delete(el); return; }
   registrarAcciones();
   el.dataset.enlacePub = recurso.tipo;
   el.classList.add('enlace-pub');

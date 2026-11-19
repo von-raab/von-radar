@@ -1,4 +1,4 @@
-// La vista de una campaña, tipo Lefty (S38, solo en B). Reemplaza en B al tablero de "Poner en marcha":
+// La vista de una campaña, tipo Lefty (S38). Reemplaza en B al tablero de "Poner en marcha":
 //   * al apretar Crear campaña, "Armando tu campaña…" (ponerEnMarcha) mientras se guarda de verdad la campaña,
 //     sus invitados y sus tareas a mano, y después esta vista;
 //   * también se abre desde la lista de Campañas (abrirCampanaVista).
@@ -9,8 +9,7 @@
 // historial pero no cuenta como invitado (las cifras dicen "N no aceptaron"); en una campaña armada en el Radar, cada
 // fila trae "Quitar" (para quien se agregó por error: confirmación en la tabla y Deshacer). Los creadores salen del historial de cada persona (p.hist, como lo
 // deja el adaptador); lo puro está en calculo/seguimiento.js. Desde S87, entre los creadores y las publicaciones,
-// "Piezas comprometidas" (vistas/plan.js). En A esta vista no existe: si se cambia a A estando acá, vuelve a la
-// lista de Campañas.
+// "Piezas comprometidas" (vistas/plan.js).
 // S84: la tabla lleva casillas y la barra de los elegidos (Cambiar estado a…, Asignar a…, Quitar de la campaña, Copiar
 // cuentas), la columna Responsable con su selector por fila y "Solo los míos": todo eso está en campana-lote.js.
 // S93: el selector Tabla | Tablero (se recuerda por aparato) cambia la tabla por el tablero (vistas/tablero.js): una
@@ -21,7 +20,6 @@ import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
-import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
@@ -41,7 +39,7 @@ import { publicacionesHTML, montarPublicaciones, releerPiezas } from './publicac
 import { historiasCapturadasHTML, montarHistoriasCapturadas, releerHistorias } from './historias-capturadas.js';
 import { montarCapturaCampana, releerGastoCampana } from './captura-campana.js';
 import { respuestaFormulario, textoRespuesta } from '../calculo/formulario.js';
-import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreador } from './formulario-creador.js';
+import { abrirFormularioCreador, montarFormularioCreador } from './formulario-creador.js';
 import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
@@ -200,10 +198,9 @@ const tareasHTML = () => {
   }).join('')}</ul>`;
 };
 
-/** Pinta la campaña a la vista (main.js lo llama al entrar a 'campana' y al cambiar A ↔ B). */
+/** Pinta la campaña a la vista (main.js lo llama al entrar a 'campana'). */
 export const pintarCampana = () => {
   const cuerpo = $('cvCuerpo');
-  if (!esB()) { cuerpo.innerHTML = ''; cerrarFormularioCreador(); setTimeout(() => irA('camps'), 0); return; }
   const c = campanaActual();
   if (!c) {
     cuerpo.innerHTML = `<p class="cv-vacia">Esa campaña ya no está en la lista.
@@ -330,13 +327,13 @@ export const abrirCampanaVista = async (id, aviso = '') => {
 
 /**
  * S40: el Home ("Tus campañas"), el banner de alertas y el calendario abren la vista de la campaña, igual que la lista
- * de Campañas. Solo en B y solo si es una campaña (un pool no tiene vista): devuelve false si no la abrió, y quien
+ * de Campañas. Solo si es una campaña (un pool no tiene vista): devuelve false si no la abrió, y quien
  * llama sigue como antes (la lista de Campañas con esa campaña a la vista).
  * @param {string} id
  */
 export const abrirSiTieneVista = async id => {
   const c = todasCampanas().find(x => x.id === id);
-  if (!esB() || !c || c.tipo !== 'campana') return false;
+  if (!c || c.tipo !== 'campana') return false;
   await abrirCampanaVista(id);
   return true;
 };
@@ -455,7 +452,7 @@ const quitarDeCampana = async (c, pid) => {
     // la base vio publicaciones que acá no estaban: la confirmación pasa a decir por qué no y qué hacer; lo demás
     // (sin red, sin permiso) lo dice la barra de guardado
     if (QUITAR === pid && r.error?.motivo === 'publicaciones') QUITAR_MOTIVO = 'publicaciones';
-    if (c.id === CV && esB() && !$('vCampana').classList.contains('oculto')) {
+    if (c.id === CV && !$('vCampana').classList.contains('oculto')) {
       pintarCampana(); /** @type {HTMLElement | null} */ (filaQuitar()?.querySelector('.pbtn'))?.focus();
     }
     return;
@@ -465,7 +462,7 @@ const quitarDeCampana = async (c, pid) => {
   if (k >= 0) p.hist.splice(k, 1);
   planFuera((r.valor.plan || []).map(x => x.id));   // pulido v5: sus piezas comprometidas se fueron con él
   sfx('menos');
-  if (c.id === CV && esB() && !$('vCampana').classList.contains('oculto')) { pintarCampana(); enfocarTrasQuitar(i); }
+  if (c.id === CV && !$('vCampana').classList.contains('oculto')) { pintarCampana(); enfocarTrasQuitar(i); }
   avisar(textoAviso('quitar-de-campana', String(p.u ?? '')),
     { que: queQuitarCreador(p.u), deshacer: () => devolverACampana(c.id, p.id, h, k, r.valor) });
 };
@@ -482,7 +479,7 @@ const devolverACampana = async (cid, pid, h, k, quitado) => {
   const p = PID.get(pid);   // la persona de ahora: un cambio en vivo pudo rearmarla
   if (p && !(p.hist || []).some(x => x.cid === cid)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, h);
   planDeVuelta(r.valor?.plan || []);
-  if (cid === CV && esB() && !$('vCampana').classList.contains('oculto')) pintarCampana();
+  if (cid === CV && !$('vCampana').classList.contains('oculto')) pintarCampana();
   // pulido v5: sus piezas comprometidas se fueron con él; si no volvieron, se dice
   return r.valor?.planFalto ? { ok: true, nota: textoSinPlan(1) } : true;
 };
@@ -507,7 +504,7 @@ const ponerArchivada = async (id, archivar) => {
   cpsCambiar(r.valor);
   sfx(archivar ? 'menos' : 'mas');
   repintarAlertas();
-  if (CV === id && esB() && !$('vCampana').classList.contains('oculto')) {
+  if (CV === id && !$('vCampana').classList.contains('oculto')) {
     pintarCampana(); enfocar(archivar ? 'cvDesarchivar' : 'cvArchivar');
   }
   return true;
@@ -548,7 +545,7 @@ const ponerCerrada = async (id, cerrar) => {
   cpsCambiar(r.valor);
   sfx(cerrar ? 'listo' : 'mas');
   repintarAlertas();
-  if (CV === id && esB() && !$('vCampana').classList.contains('oculto')) {
+  if (CV === id && !$('vCampana').classList.contains('oculto')) {
     pintarCampana(); enfocar(cerrar ? 'cvReabrir' : 'cvCerrar');
   }
   return true;
@@ -664,7 +661,7 @@ export const montarCampana = () => {
   montarCapturaCampana({ campana: campanaActual });
   montarFormularioCreador();
   // S84: las casillas, la barra de los elegidos, el responsable de cada fila y "Solo los míos"
-  const enVista = () => esB() && !$('vCampana').classList.contains('oculto');
+  const enVista = () => !$('vCampana').classList.contains('oculto');
   const lote = montarLoteCampana({
     campana: campanaActual, creadores: creadoresDe, visible: enVista,
     repintar: () => { if (enVista()) pintarCampana(); },
@@ -732,7 +729,7 @@ export const montarCampana = () => {
   });
   // las tareas cambian también desde el banner de alertas (S32) y al terminar de leerse
   document.addEventListener('radar:pasos', () => {
-    if (!esB() || $('vCampana').classList.contains('oculto') || !$('cvTareas')) return;
+    if ($('vCampana').classList.contains('oculto') || !$('cvTareas')) return;
     const foco = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.pasoCv : null;
     $('cvTareas').innerHTML = tareasHTML();
     if (foco) /** @type {HTMLElement | null} */ ($('cvTareas').querySelector(`[data-paso-cv="${foco}"]`))?.focus();

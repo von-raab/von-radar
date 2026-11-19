@@ -6,7 +6,6 @@ vi.mock('../datos/formularios.js', () => ({ leerRespuestas: async () => [] }));
 vi.mock('../datos/trabajo.js', () => ({ leerCampanaCreadores: async () => [] }));
 vi.mock('../ui/enlace-publico.js', () => ({ montarEnlacePublico: async () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: () => {} }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 
 const { respuestaHTML } = await import('./formulario-creador.js');
 

@@ -1,6 +1,6 @@
 // El registro de errores de la app (S48): lo que falla en el navegador de cada miembro y nadie atrapó
 // (window.onerror y unhandledrejection) va a la tabla `errores_cliente`, a nombre de quien entró (user_id y creado
-// los pone la base). Es infraestructura invisible: corre igual en A y en B, y no cambia nada de lo que se ve.
+// los pone la base). Es infraestructura invisible: no cambia nada de lo que se ve.
 //
 // - Se engancha antes del login (arranque.js, capturarErrores), pero manda recién con sesión y membresía
 //   (activarErrores): antes no hay con qué. Los de la pantalla de acceso esperan en la cola.

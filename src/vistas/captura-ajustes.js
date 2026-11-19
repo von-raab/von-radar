@@ -7,10 +7,9 @@
 // conflicto no pisa nada). Cada cambio es una entrada de Deshacer (un interruptor, el actor o el formulario de topes
 // entero). Con "Exigir código" (S76), un admin que no entró con su código ve la sección en solo lectura con el mensaje
 // de siempre (la base tampoco lo deja: private.rol_actual()). Lo puro, en calculo/captura.js; el CSS, en
-// estilos/b/admin.css (bloque S102). pintarCfg() (mas.js) la llama al abrir Ajustes y al cambiar A ↔ B.
+// estilos/b/admin.css (bloque S102). pintarCfg() (mas.js) la llama al abrir Ajustes.
 import { $ } from '../ui/dom.js';
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
 import { acciones } from '../ui/acciones.js';
 import { guardando } from '../ui/guardado.js';
@@ -291,10 +290,10 @@ const probar = async () => {
   repintar();
 };
 
-/** Pinta la sección (o la oculta en A y para quien no es admin). La primera vez la lee. */
+/** Pinta la sección (o la oculta para quien no es admin). La primera vez la lee. */
 export const pintarCapturaAjustes = () => {
   const el = caja(); if (!el) return;
-  const ver = esB() && esAdmin();
+  const ver = esAdmin();
   el.hidden = !ver;
   if (!ver) return;
   if (!montada) {

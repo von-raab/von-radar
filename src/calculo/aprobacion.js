@@ -1,4 +1,4 @@
-// La aprobación de contenido por pieza (S96, solo en B): lo puro. Una pieza comprometida (`piezas_plan`, S87) de una
+// La aprobación de contenido por pieza (S96): lo puro. Una pieza comprometida (`piezas_plan`, S87) de una
 // campaña que pide aprobación (`campanas.extra.aprobacion`, S95; la carga lo deja en `campana.aprobacion`) pasa por
 // Pendiente → Por revisar → Cambios pedidos (con comentario) → Aprobada → Publicada. Publicada la pone la base al
 // registrarse su publicación (el vínculo de S87); si no estaba aprobada, queda `extra.sin_aprobar`. Las transiciones

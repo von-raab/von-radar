@@ -29,15 +29,14 @@ const INTENTOS = 3;
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria); el cuarto elemento, si está,
 // filtra las filas. `contactos` (datos personales), desde las mejoras después de la v4, solo trae la tarifa de quien la
 // declaró: es lo único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila
-// completa de un creador (COLUMNAS_CONTACTO) se pide al abrir su ficha o su editor (datos/contactos.js); en A (build de
-// pruebas), con `contactosCompletos: true`, se carga entera como antes. `despachos`, desde el 2026-11-18, solo si
+// completa de un creador (COLUMNAS_CONTACTO) se pide al abrir su ficha o su editor (datos/contactos.js). `despachos`,
+// desde el 2026-11-18, solo si
 // quien llama lo pide (`despachos: true`: quien puede abrir Despacho, cargaDespachos de calculo/permisos.js) y sin el
 // teléfono, que no se muestra en ninguna parte (el RUT sí: Despacho cuenta los que no validan).
 /** S89: hasta cuándo atrás trae la carga los recordatorios ya hechos (7 días). */
 export const RECORDATORIOS_HECHOS_MS = 7 * 86400000;
-/** Las columnas de la fila completa de `contactos` (la ficha, el editor, el alta y A). */
+/** Las columnas de la fila completa de `contactos` (la ficha, el editor y el alta). */
 export const COLUMNAS_CONTACTO = 'persona_id, rut, telefono, direccion, email, tarifa, extra';
-const CONTACTOS_COMPLETOS = ['contactos', COLUMNAS_CONTACTO, 'persona_id'];
 const TABLAS = [
   ['personas', 'id, usuario, nombre, tramo, seg, er, comuna, nicho, origen, personalidad, foto, extra, updated_at', 'id'],
   ['cuentas', 'id, persona_id, red, usuario, link, seg, er, tramo, audiencia, audiencia_manual, extra', 'id'],
@@ -155,19 +154,16 @@ const leerVarias = (defs, control, alAvanzar = () => {}) => Promise.all(defs.map
 /**
  * Trae todas las tablas y devuelve sus filas tal como llegan, por tabla (S45: la copia local de B guarda estas,
  * sin los datos de contacto; ver calculo/cache.js). Sin `despachos: true` no pide esa tabla y la deja vacía. De
- * `contactos` trae solo persona_id y tarifa de las filas con tarifa; con `contactosCompletos: true` (A), las filas
- * enteras.
+ * `contactos` trae solo persona_id y tarifa de las filas con tarifa.
  * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number,
- *   despachos?: boolean, contactosCompletos?: boolean}} [opciones]
+ *   despachos?: boolean}} [opciones]
  * @returns {Promise<import('./adaptador.js').Filas>}
  */
-export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS, despachos = false,
-  contactosCompletos = false } = {}) => {
+export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIMEOUT_MS, despachos = false } = {}) => {
   const control = new AbortController();
   let porTiempo = false;
   const reloj = setTimeout(() => { porTiempo = true; control.abort(); }, timeoutMs);
-  const tablas = (despachos ? TABLAS : TABLAS.filter(([t]) => t !== 'despachos'))
-    .map(def => (contactosCompletos && def[0] === 'contactos' ? CONTACTOS_COMPLETOS : def));
+  const tablas = despachos ? TABLAS : TABLAS.filter(([t]) => t !== 'despachos');
   const totales = new Map(tablas.map(([t]) => [t, 0]));
   const recibidas = new Map(tablas.map(([t]) => [t, 0]));
   const avisar = (tabla, total, hechas) => {

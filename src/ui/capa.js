@@ -4,10 +4,9 @@
 // - En B, al abrir, todo lo demás del body queda `inert` (salvo los <dialog>, los avisos y lo que se anuncia, Kal.AI y
 //   el fondo de la ficha), el diálogo lleva aria-modal y el foco entra: al campo que diga quien abre o al título.
 //   Tab y Shift+Tab dan la vuelta adentro.
-// - En A y en B, Escape cierra solo la de más arriba (no si un <dialog> nativo está encima: él maneja su Escape) y al
+// - Escape cierra solo la de más arriba (no si un <dialog> nativo está encima: él maneja su Escape) y al
 //   cerrar el foco vuelve a lo que lo tenía al abrir (si el foco estaba adentro). Cerrada, la capa queda `inert`.
 // Quien abre sigue poniendo y sacando su clase `.on`: acá solo se maneja el foco y el resto de la página.
-import { esB } from './version.js';
 
 /** Lo que nunca queda inert detrás de una capa. */
 export const LIBRES = 'dialog, script, #tutw, #ovl, [role="status"], [role="alert"], [role="tooltip"]';
@@ -133,10 +132,10 @@ export const crearCapas = ({
   return { abrir, cerrar, tecla, abierta: capa => pila.some(c => c.capa === capa) };
 };
 
-// La instancia del Radar: en B aísla; en A solo cierra con Escape y devuelve el foco.
+// La instancia del Radar: aísla la página.
 /** @type {ReturnType<typeof crearCapas> | null} */
 let capas = null;
-const radar = () => (capas ||= crearCapas({ doc: document, modal: esB }));
+const radar = () => (capas ||= crearCapas({ doc: document }));
 
 /** Abre una capa (ya con su `.on`). @param {HTMLElement} capa @param {Parameters<ReturnType<typeof crearCapas>['abrir']>[1]} [o] */
 export const abrirCapa = (capa, o) => radar().abrir(capa, o);

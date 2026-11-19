@@ -1,4 +1,4 @@
-// S47, cambios en vivo (solo en B): lo puro de los cambios que llegan por Supabase Realtime. La suscripción está
+// S47, cambios en vivo: lo puro de los cambios que llegan por Supabase Realtime. La suscripción está
 // en datos/vivo.js y quien decide qué repintar, en vistas/vivo.js. Acá: si un cambio es de otra persona, cómo
 // queda la lista de filas después de aplicarlo y qué dice el aviso.
 //

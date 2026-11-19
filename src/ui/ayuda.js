@@ -1,11 +1,10 @@
-// "Atajos y ayuda" (S66, solo en B): el botón "?" de la barra, la tecla ? fuera de un campo, "Atajos de teclado" en ⌘K
+// "Atajos y ayuda" (S66): el botón "?" de la barra, la tecla ? fuera de un campo, "Atajos de teclado" en ⌘K
 // o "Atajos y ayuda" del menú abren un <dialog> modal con los atajos del teclado, el enlace al manual (/manual.html,
 // desde S75) y "Ver el tutorial guiado".
-// Es un <dialog> como la paleta: atrapa el foco, Escape lo cierra y el foco vuelve adonde estaba. En A no se abre.
+// Es un <dialog> como la paleta: atrapa el foco, Escape lo cierra y el foco vuelve adonde estaba.
 // S90: la lista ya no va escrita a mano en index.html: se arma desde el registro (calculo/atajos.js), agrupada por
 // "En todo el Radar", "En una lista" y "En una ficha", y trae el interruptor "Atajos de una sola tecla" (WCAG 2.1.4).
 // La tecla ? va por el keydown único de ui/atajos.js.
-import { esB } from './version.js';
 import { esc } from './formato.js';
 import { nombreMenu } from './permisos.js';
 import { ATAJOS, agruparAtajos } from '../calculo/atajos.js';
@@ -78,7 +77,7 @@ export const montarAyuda = ({ abrirTutorial }) => {
 
   /** @type {Element | null} */ let volver = null;
   const abrir = () => {
-    if (!esB() || dlg.open) return;
+    if (dlg.open) return;
     volver = document.activeElement;
     pintar();
     notaTactil();
@@ -98,6 +97,5 @@ export const montarAyuda = ({ abrirTutorial }) => {
   interruptor?.addEventListener('change', () => { fijarUnaTecla(interruptor.checked); pintar(); });
   // la tecla ?: con algo encima (la paleta, Kal.AI) o con el interruptor apagado no llega (ui/atajos.js)
   registrarAtajos({ ayuda: () => abrir() });
-  document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
   return abrir;
 };

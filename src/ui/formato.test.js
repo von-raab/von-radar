@@ -1,6 +1,6 @@
 // Formato y escape: lo que se pinta en pantalla. Los números van a la chilena (punto de miles,
 // coma decimal), igual que en el navegador.
-import { describe, test, expect, vi, afterEach } from 'vitest';
+import { describe, test, expect } from 'vitest';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
   erHtml, erCopia, erEnLinea } from './formato.js';
 
@@ -72,20 +72,12 @@ describe('erHtml y erCopia: el engagement en el Radar y en lo que sale de él', 
   });
 });
 
-// Pulido v5 (2026-11-19): en una línea de datos ("12K seg · 3,5% ER") el imposible decía "12K seg · a revisar ER". En B
-// la sigla va antes: "ER a revisar". En A queda como estaba.
+// Pulido v5 (2026-11-19): en una línea de datos ("12K seg · 3,5% ER") el imposible decía "12K seg · a revisar ER". La
+// sigla va antes: "ER a revisar".
 describe('erEnLinea: el engagement en una línea de datos', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
-  const conDiseno = d => vi.stubGlobal('document', { documentElement: { dataset: { diseno: d } } });
-  test('en B: "3,5% ER" o "ER a revisar"', () => {
-    conDiseno('b');
+  test('"3,5% ER" o "ER a revisar"', () => {
     expect(erEnLinea(0.0345)).toBe('3,5% ER');
     expect(erEnLinea(1.5)).toMatch(/^ER <span class="er-revisar" title="[^"]*">a revisar<\/span>$/);
-  });
-  test('en A, como antes', () => {
-    conDiseno('a');
-    expect(erEnLinea(0.0345)).toBe('3,5% ER');
-    expect(erEnLinea(1.5)).toMatch(/^<span class="er-revisar"[^>]*>a revisar<\/span> ER$/);
   });
 });
 
@@ -101,21 +93,13 @@ describe('S67 · H-bug 18: redondear antes de elegir la unidad, y NaN es una ray
   });
 });
 
-describe('miles de millones (S40: en B, legibles)', () => {
-  const version = diseno => vi.stubGlobal('document', { documentElement: { dataset: diseno ? { diseno } : {} } });
-  afterEach(() => vi.unstubAllGlobals());
-  test('en B, desde mil millones: "mil M" con un decimal, como los millones', () => {
-    version('b');
+describe('miles de millones (S40: legibles)', () => {
+  test('desde mil millones: "mil M" con un decimal, como los millones', () => {
     expect([clpk(2085.5e6), clpk(1e9), clpk(999.9e6), kf(1234.5e6), kf(3e9)])
       .toEqual(['$2,1 mil M', '$1 mil M', '$999,9M', '1,2 mil M', '3 mil M']);
   });
-  test('en B, lo que redondea a mil millones ya es "1 mil M" (S67)', () => {
-    version('b');
+  test('lo que redondea a mil millones ya es "1 mil M" (S67)', () => {
     expect([kf(999.96e6), clpk(999.96e6)]).toEqual(['1 mil M', '$1 mil M']);
-  });
-  test('en A no cambia nada', () => {
-    version('');
-    expect([clpk(2085.5e6), kf(1234.5e6)]).toEqual(['$2.085,5M', '1.234,5M']);
   });
 });
 

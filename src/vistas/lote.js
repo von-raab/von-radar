@@ -1,4 +1,4 @@
-// S83 · La barra de los elegidos (solo en B). Evoluciona la de S43: aparece con algo elegido, abajo y fija, dice
+// S83 · La barra de los elegidos. Evoluciona la de S43: aparece con algo elegido, abajo y fija, dice
 // cuántos van (y cuántos no se ven con el filtro de ahora), ofrece "Elegir los N del filtro" cuando se eligió toda la
 // página y trae las acciones: Agregar a propuesta…, Agregar a campaña…, Etiquetar…, Exportar a Excel, las propias de
 // cada vista (Quitar de la propuesta, Agregar a la propuesta) y Quitar selección. Con más de 500 elegidos las acciones

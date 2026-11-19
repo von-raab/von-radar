@@ -141,10 +141,10 @@ const suma = Object.values(TAMANOS).reduce((a, b) => a + b, 0);
 describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
   test('una tabla de 6.504 filas llega en 2 idas y vueltas (antes 7): la primera página y las otras seis juntas', async () => {
     const { cargarFilas } = await cargarModulo();
-    await cargarFilas({ despachos: true, contactosCompletos: true });
+    await cargarFilas({ despachos: true });
     expect(idas('personas')).toBe(2);
     expect(idas('cuentas')).toBe(2);
-    expect(idas('contactos')).toBe(2);
+    expect(idas('contactos')).toBe(1);   // solo las 66 filas con tarifa: cabe en una página
     expect(idas('campana_creadores')).toBe(2);
     expect(idas('config_equipo')).toBe(1);
     expect(de('personas')).toHaveLength(7);
@@ -155,16 +155,16 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
 
   test('las filas llegan completas, sin repetir ninguna y en el orden de la base', async () => {
     const { cargarFilas } = await cargarModulo();
-    const filas = await cargarFilas({ despachos: true, contactosCompletos: true });
+    const filas = await cargarFilas({ despachos: true });
     expect(Object.keys(filas).sort()).toEqual(Object.keys(TAMANOS).sort());
-    for (const tabla of Object.keys(TAMANOS)) expect(filas[tabla], tabla).toEqual(base.ordenadas(tabla));
+    for (const tabla of Object.keys(TAMANOS).filter(t => t !== 'contactos')) expect(filas[tabla], tabla).toEqual(base.ordenadas(tabla));
   });
 
   test('cada página pide las mismas columnas y el mismo orden que la primera', async () => {
-    const { cargarFilas, COLUMNAS_CARGA, COLUMNAS_CONTACTO } = await cargarModulo();
-    await cargarFilas({ despachos: true, contactosCompletos: true });
+    const { cargarFilas, COLUMNAS_CARGA } = await cargarModulo();
+    await cargarFilas({ despachos: true });
     for (const p of base.pedidos) {
-      const columnas = p.tabla === 'contactos' ? COLUMNAS_CONTACTO : COLUMNAS_CARGA[p.tabla];
+      const columnas = COLUMNAS_CARGA[p.tabla];
       expect(p.select, p.tabla).toBe(columnas.replace(/\s/g, ''));
       expect(p.order, p.tabla).toBe(ORDEN[p.tabla]);
     }
@@ -173,14 +173,15 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
   test('el progreso es real: filas recibidas sobre el total, sin pasarse ni retroceder, hasta el 100%', async () => {
     const { cargarFilas } = await cargarModulo();
     const avisos = [];
-    await cargarFilas({ despachos: true, contactosCompletos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    await cargarFilas({ despachos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
     expect(avisos.length).toBeGreaterThanOrEqual(base.pedidos.length);   // al menos uno por página
     avisos.forEach((a, i) => {
       expect(a.hecho).toBeLessThanOrEqual(a.total);
       if (i) expect(a.hecho).toBeGreaterThanOrEqual(avisos[i - 1].hecho);
       expect(Object.keys(TAMANOS)).toContain(a.tabla);
     });
-    expect(avisos.at(-1)).toMatchObject({ hecho: suma, total: suma });
+    const total = suma - TAMANOS.contactos + 66;   // de contactos, solo las filas con tarifa
+    expect(avisos.at(-1)).toMatchObject({ hecho: total, total });
   });
 
   test('si una página falla, se corta todo: lo que estaba en vuelo se aborta, no sale nada más y no devuelve nada', async () => {
@@ -345,9 +346,10 @@ describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
   test('el progreso no cuenta las filas de despachos que no se piden', async () => {
     const { cargarFilas } = await cargarModulo();
     const avisos = [];
-    await cargarFilas({ contactosCompletos: true, alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
+    await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
     expect(avisos.some(a => a.tabla === 'despachos')).toBe(false);
-    expect(avisos.at(-1)).toMatchObject({ hecho: suma - TAMANOS.despachos, total: suma - TAMANOS.despachos });
+    const total = suma - TAMANOS.despachos - TAMANOS.contactos + 66;
+    expect(avisos.at(-1)).toMatchObject({ hecho: total, total });
   });
 
   test('con `despachos: true` (un admin) llegan enteros, sin el teléfono', async () => {
@@ -368,7 +370,7 @@ describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
 // Mejoras (contactos a pedido): la carga ya no baja de `contactos` el RUT, el teléfono, la dirección, el correo ni
 // `extra` de todos (6.504 filas, 7 páginas, 1,29 MB en producción): solo la tarifa de los que la declararon, que es lo
 // único que se usa fuera de la ficha y el editor (el costo en Scouting y el canje de invitados). La fila completa de
-// un creador se pide al abrir su ficha o su editor (datos/contactos.js). En A (build de pruebas), como siempre.
+// un creador se pide al abrir su ficha o su editor (datos/contactos.js).
 describe('S84: campana_creadores trae el responsable de cada creador', () => {
   test('la carga (y los cambios en vivo, que usan las mismas columnas) piden responsable', async () => {
     const { COLUMNAS_CARGA } = await cargarModulo();
@@ -405,18 +407,6 @@ describe('cargarFilas: de contactos, solo la tarifa de quien la tiene', () => {
     await cargarFilas({ alProgreso: (hecho, total, tabla) => avisos.push({ hecho, total, tabla }) });
     const total = suma - TAMANOS.despachos - TAMANOS.contactos + 66;
     expect(avisos.at(-1)).toMatchObject({ hecho: total, total });
-  });
-
-  test('con `contactosCompletos` (A, el build de pruebas) se piden enteros, como siempre', async () => {
-    const { cargarFilas, COLUMNAS_CONTACTO } = await cargarModulo();
-    const filas = await cargarFilas({ contactosCompletos: true });
-    expect(filas.contactos).toEqual(base.ordenadas('contactos'));
-    for (const p of de('contactos')) {
-      expect(p.select).toBe(COLUMNAS_CONTACTO.replace(/\s/g, ''));
-      expect(p.filtros).toEqual({});
-    }
-    expect(COLUMNAS_CONTACTO.replace(/\s/g, '').split(',')).toEqual(
-      ['persona_id', 'rut', 'telefono', 'direccion', 'email', 'tarifa', 'extra']);
   });
 });
 

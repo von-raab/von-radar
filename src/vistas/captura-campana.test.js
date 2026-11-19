@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  esB: true, admin: true, estado: { configurado: true }, gasto: 1.2, general: 6, acciones: {}, avisos: [], ediciones: [],
+  admin: true, estado: { configurado: true }, gasto: 1.2, general: 6, acciones: {}, avisos: [], ediciones: [],
   campanas: [], dom: new Map(), oyentes: {}, falla: false,
 }));
 const nodo = id => {
@@ -12,7 +12,6 @@ const nodo = id => {
   return h.dom.get(id);
 };
 vi.mock('../ui/dom.js', () => ({ $: id => nodo(id) }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.esB }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => Promise.resolve(p).then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
@@ -41,7 +40,7 @@ import { capturaCampanaHTML, montarCapturaCampana, repintarCapturaCampana, relee
 const listo = () => new Promise(r => setTimeout(r, 0));
 let c;
 beforeEach(async () => {
-  Object.assign(h, { esB: true, admin: true, estado: { configurado: true }, gasto: 1.2, falla: false });
+  Object.assign(h, { admin: true, estado: { configurado: true }, gasto: 1.2, falla: false });
   h.avisos.length = 0; h.ediciones.length = 0; h.dom.clear();
   c = { id: 'c1', nombre: 'Campaña sintética', version: 3 };
   h.campanas = [c];
@@ -58,10 +57,9 @@ describe('la línea de captura de la campaña', () => {
     expect(html).toContain('Captura: US$1,20 de US$6 este mes');
     expect(html).toContain('Tope propio para esta campaña');
   });
-  it('no existe para el equipo, en A ni sin la captura configurada', () => {
+  it('no existe para el equipo ni sin la captura configurada', () => {
     h.admin = false; expect(capturaCampanaHTML(c)).toBe('');
-    h.admin = true; h.esB = false; expect(capturaCampanaHTML(c)).toBe('');
-    h.esB = true; h.estado = { configurado: false }; expect(capturaCampanaHTML(c)).toBe('');
+    h.admin = true; h.estado = { configurado: false }; expect(capturaCampanaHTML(c)).toBe('');
   });
   it('con tope propio lo dice', () => {
     c.tope_captura_usd = 3;

@@ -1,4 +1,4 @@
-// S59: la gestión de usuarios del admin (solo en B). Todo pasa por la Edge Function `admin-usuarios`
+// S59: la gestión de usuarios del admin. Todo pasa por la Edge Function `admin-usuarios`
 // (supabase/functions/admin-usuarios/): crear una cuenta o cambiar una clave necesita la clave secreta, que vive solo
 // en la función. El frontend manda el JWT de la sesión (supabase-js lo pone solo) y la función exige rol admin.
 // Lanza ErrorUsuarios con el mensaje que devolvió la función (ya dicho para el equipo), su status y, si lo trae, su

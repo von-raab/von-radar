@@ -1,10 +1,9 @@
-// S76: la sección "Seguridad" de Ajustes, solo en B y solo para un admin (como Usuarios): el interruptor "Exigir
+// S76: la sección "Seguridad" de Ajustes, solo para un admin (como Usuarios): el interruptor "Exigir
 // código a los admins" y las horas sin uso antes de cerrar la sesión de un aparato. Las dos van a config_equipo
 // (configGuardar, con la versión leída); la RLS solo deja guardarlas a un admin con su código confirmado (o a
-// cualquier admin si la exigencia está apagada). pintarCfg() (mas.js) la llama al abrir Ajustes y al cambiar A ↔ B.
+// cualquier admin si la exigencia está apagada). pintarCfg() (mas.js) la llama al abrir Ajustes.
 // S82: suma los días que dura la sesión de quien entra con "Mantener mi sesión iniciada" (sesion_dias, 1 a 90).
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin, configGuardar } from '../estado.js';
 import { seguridadActual, anotarSeguridad } from '../datos/seguridad.js';
@@ -110,10 +109,10 @@ const guardarDias = async (ev) => {
     : `Listo: una sesión mantenida pide la contraseña de nuevo a los ${v.dias} días.`, 'ok');
 };
 
-/** Pinta la sección (o la oculta en A y para quien no es admin). */
+/** Pinta la sección (o la oculta para quien no es admin). */
 export const pintarSeguridad = () => {
   const c = caja(); if (!c) return;
-  const ver = esB() && esAdmin();
+  const ver = esAdmin();
   c.hidden = !ver;
   if (!ver) return;
   if (!$('segInactForm')) {

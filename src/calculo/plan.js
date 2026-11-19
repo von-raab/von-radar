@@ -1,4 +1,4 @@
-// Las piezas comprometidas con fecha (S87, solo en B): lo puro. Cada fila de `piezas_plan` es una pieza que un creador
+// Las piezas comprometidas con fecha (S87): lo puro. Cada fila de `piezas_plan` es una pieza que un creador
 // se comprometió a publicar en una campaña (formato, red y fecha). La base la deja `publicada` cuando se registra su
 // publicación (el vínculo vive en la migración piezas_plan); acá se arman las filas desde la invitación (S37:
 // `campana_creadores.extra.piezas_por_formato`), se dice en qué estado está cada una respecto de hoy y se agrupan

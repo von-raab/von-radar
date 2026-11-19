@@ -67,9 +67,9 @@ export const keywordsUsadas = campanas => {
 };
 
 /**
- * Lo que va a `campanas.extra` desde el brief de B: solo plataformas y formatos conocidos, sin repetir,
+ * Lo que va a `campanas.extra` desde el brief: solo plataformas y formatos conocidos, sin repetir,
  * en el orden de las listas, y las keywords normalizadas. Las claves siempre están (aunque vacías), para
- * que lo que lea A o S37/S38 encuentre arrays y no `undefined`. S95: `aprobacion` (true solo si se marcó
+ * que lo que lean S37/S38 encuentre arrays y no `undefined`. S95: `aprobacion` (true solo si se marcó
  * "Requiere aprobación antes de publicar"; S96 también la usa) y `variantes` (limpiarVariantes).
  * @param {{plataformas?: Iterable<string>, formatos?: Iterable<string>, keywords?: Iterable<string>,
  *   aprobacion?: unknown, variantes?: unknown}} brief

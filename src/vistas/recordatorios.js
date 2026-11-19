@@ -1,4 +1,4 @@
-// S89 · Recordatorios (solo en B): "Recordarme" en la ficha del creador, la cabecera de la campaña y la de la propuesta
+// S89 · Recordatorios: "Recordarme" en la ficha del creador, la cabecera de la campaña y la de la propuesta
 // (y la tecla H o "Recordarme sobre…" en ⌘K con una de ellas abierta). Un <dialog> chico junto al botón ofrece esta
 // tarde, mañana, en 3 días, el lunes o elegir fecha y hora, con "¿Qué tienes que hacer? (opcional)". En la ficha, cada
 // recordatorio propio sin hacer es una línea "Recordatorio: mañana 9:00 · Posponer · Hecho"; Mi día los muestra en
@@ -7,7 +7,6 @@
 // Lo puro está en calculo/recordatorios.js; la base, en datos/recordatorios.js. Viene al entrar: lo usan la ficha, la
 // campaña, Scouting y Mi día. Cuando algo cambia avisa con `radar:recordatorios`.
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { attrsAtajo, registrarAtajos } from '../ui/atajos.js';
@@ -70,10 +69,10 @@ export const recordatoriosParaMiDia = () => lista().map(r => ({ ...r, sobre: nom
 
 /* ---------- en la ficha ---------- */
 /**
- * El botón "Recordarme" de una ficha (solo en B).
+ * El botón "Recordarme" de una ficha.
  * @param {Ficha} f @param {string} [clase]
  */
-export const botonRecordar = (f, clase = 'pbtn sec') => !esB() ? '' : `<button type="button" class="${clase} rec-boton"
+export const botonRecordar = (f, clase = 'pbtn sec') => `<button type="button" class="${clase} rec-boton"
   data-accion="rec-abrir" data-rec-tipo="${esc(f.tipo)}" data-rec-id="${esc(f.id)}" aria-haspopup="dialog"
   ${attrsAtajo('recordar')}>${CAMPANITA}<span>Recordarme</span></button>`;
 
@@ -94,7 +93,7 @@ const lineaHTML = r => {
  * Las líneas de mis recordatorios sin hacer de una ficha, en un contenedor que se repinta solo cuando cambian.
  * @param {Ficha} f
  */
-export const lineasRecordatorios = f => !esB() ? '' : `<div class="rec-lineas" data-rec-lineas data-rec-tipo="${esc(f.tipo)}"
+export const lineasRecordatorios = f => `<div class="rec-lineas" data-rec-lineas data-rec-tipo="${esc(f.tipo)}"
   data-rec-id="${esc(f.id)}">${lineasDe(f)}</div>`;
 /** @param {Ficha} f */
 const lineasDe = f => {
@@ -178,7 +177,7 @@ const elegirHTML = (fecha, hora, boton) => `<div class="rec-elegir" id="recElegi
  * @param {Ficha} ficha @param {HTMLElement | null} [desde]
  */
 export const abrirRecordar = (ficha, desde = null) => {
-  if (!esB() || !ficha) return;
+  if (!ficha) return;
   const d = dialogo();
   ABIERTO = { modo: 'crear', ficha };
   ABRIDOR = desde || /** @type {HTMLElement | null} */ (document.querySelector(
@@ -205,7 +204,7 @@ export const abrirRecordar = (ficha, desde = null) => {
  */
 export const abrirPosponer = (id, desde = null) => {
   const r = porId(id);
-  if (!esB() || !r) return;
+  if (!r) return;
   const d = dialogo();
   ABIERTO = { modo: 'posponer', id: r.id };
   ABRIDOR = desde;
@@ -382,11 +381,10 @@ export const montarRecordatorios = ({ fichaActual: actual }) => {
   registrarAtajos({ recordar: () => { const f = fichaActual(); if (!f) return false; abrirRecordar(f); } });
   document.addEventListener('radar:recordatorios', repintarLineas);
   // al volver a la pestaña (puede ser otro día) y con la carga nueva: "mañana" pudo pasar a "hoy"
-  ['radar:datos', 'radar:diseno'].forEach(ev => document.addEventListener(ev, repintarLineas));
+  document.addEventListener('radar:datos', repintarLineas);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') repintarLineas(); });
   window.addEventListener('resize', () => { if (DLG?.open) ubicar(); });
-  document.addEventListener('radar:diseno', () => { if (!esB()) cerrarDialogo(false); });
 };
 
 /** La ficha abierta, para ⌘K ("Recordarme sobre…"). */
-export const fichaParaRecordar = () => (esB() ? fichaActual() : null);
+export const fichaParaRecordar = () => fichaActual();

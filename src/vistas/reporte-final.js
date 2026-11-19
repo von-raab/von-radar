@@ -1,4 +1,4 @@
-// El reporte final de una campaña (S57, solo en B; carga aparte, ver vistas/cargadores.js). Se abre con "Reporte
+// El reporte final de una campaña (S57; carga aparte, ver vistas/cargadores.js). Se abre con "Reporte
 // final" desde la vista de la campaña (campana.js) y es un documento listo para entregar: cifras (EMV, impresiones,
 // alcance, ER, piezas publicadas de comprometidas, creadores activos de invitados), el brief, los 6 mejores
 // contenidos con su link, EMV por creador y la tabla por creador. Lo puro está en calculo/reporte-final.js y el HTML
@@ -6,14 +6,13 @@
 // (cifrasDeCampana, con las piezas registradas en "Publicaciones").
 // Salidas: Imprimir / PDF (la impresión del navegador: b/reporte-final.css deja solo el documento), Excel (y Google
 // Sheets) y Google Slides con lo de S39 (ui/exportar-google.js), y "Compartir reporte": un enlace público de solo
-// lectura /p/reporte/<token> con el componente de S53 (ui/enlace-publico.js). En A esta vista no existe.
+// lectura /p/reporte/<token> con el componente de S53 (ui/enlace-publico.js).
 import '../estilos/b/reporte-final.css';
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
-import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { exportarSheets, exportarSlides } from '../ui/exportar-google.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
@@ -32,10 +31,9 @@ const campanaDelReporte = () => { const id = campanaVista(); return todasCampana
 export const reporteDeCampana = c => reporteFinal({ campana: c, creadores: creadoresDeCampana(P, c),
   piezas: piezasDeCampanaEnMemoria(P, c.id), plan: T.plan });
 
-/** Pinta el reporte (main.js lo llama al entrar a 'repfinal' y al cambiar A ↔ B). */
+/** Pinta el reporte (main.js lo llama al entrar a 'repfinal'). */
 export const pintarReporteFinal = () => {
   const cuerpo = $('rfCuerpo');
-  if (!esB()) { cuerpo.innerHTML = ''; setTimeout(() => irA('camps'), 0); return; }
   const c = campanaDelReporte();
   if (!c) {
     cuerpo.innerHTML = `<p class="cv-vacia">Esa campaña ya no está en la lista.

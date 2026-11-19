@@ -185,11 +185,6 @@ describe('avisoAlCerrar (beforeunload)', () => {
     expect(e.prevented).toBe(false);
     expect(e.returnValue).toBeUndefined();
   });
-  test('solo en B: en el diseño clásico (que solo abre el build de pruebas) no pregunta', () => {
-    const e = evento();
-    avisoAlCerrar({ hayPendientes: () => true, activo: () => false })(e);
-    expect(e.prevented).toBe(false);
-  });
   test('si el Radar recarga a propósito (Salir, la sesión cerrada), no pregunta', () => {
     const e = evento();
     avisoAlCerrar({ hayPendientes: () => true, programado: () => true, aProposito: () => true })(e);
@@ -202,12 +197,10 @@ describe('avisoAlCerrar (beforeunload)', () => {
     expect(e.prevented).toBe(true);
     expect(e.returnValue).toBe('');
   });
-  test('con algo sin guardar, tampoco pregunta en el diseño clásico ni cuando el Radar recarga a propósito', () => {
-    for (const d of [{ activo: () => false }, { aProposito: () => true }]) {
-      const e = evento();
-      avisoAlCerrar({ hayPendientes: () => false, sinGuardar: () => true, ...d })(e);
-      expect(e.prevented).toBe(false);
-    }
+  test('con algo sin guardar, tampoco pregunta cuando el Radar recarga a propósito', () => {
+    const e = evento();
+    avisoAlCerrar({ hayPendientes: () => false, sinGuardar: () => true, aProposito: () => true })(e);
+    expect(e.prevented).toBe(false);
   });
   test('con el indicador: un guardado que falló pide confirmar; reintentado con éxito, ya no (sin bandera pegada)', async () => {
     const ind = crearIndicador(pantalla());
@@ -456,17 +449,6 @@ describe('reintentar desde la barra', () => {
     expect(veces).toBe(1);
   });
 
-  test('sin ofrecerReintento (el diseño clásico, A), el texto y el clic quedan como siempre', async () => {
-    const p = pantalla();
-    const ind = crearIndicador({ ...p, ofrecerReintento: () => false });
-    let veces = 0;
-    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar: () => { veces++; } });
-    expect(p.ultimo()[1]).toBe('No se guardó la propuesta. Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).');
-    ind.alClic();
-    expect(veces).toBe(0);
-    expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
-  });
-
   test('mientras dice "Guardando…" el clic no hace nada (no hay error a la vista)', async () => {
     const ind = crearIndicador(pantalla());
     let veces = 0;
@@ -491,7 +473,7 @@ describe('montarGuardado (el aviso de la página)', () => {
     vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
     vi.stubGlobal('addEventListener', (tipo, f) => { oyentes[tipo] = f; });
     let vista = false;
-    montarGuardado({ sinGuardar: () => vista, activo: () => true });
+    montarGuardado({ sinGuardar: () => vista });
     const pregunta = () => { const e = { prevented: false, preventDefault() { this.prevented = true; } }; oyentes.beforeunload(e); return e.prevented; };
 
     expect(pregunta()).toBe(false);
@@ -510,7 +492,7 @@ describe('montarGuardado (el aviso de la página)', () => {
     const barra = { dataset: {}, textContent: '', title: '', addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
     vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
     vi.stubGlobal('addEventListener', () => {});
-    montarGuardado({ activo: () => true });
+    montarGuardado();
     const clic = clics.at(-1);
     let veces = 0;
     await guardando(Promise.reject(Object.assign(falla('Vuelve a intentar.', 'base'), { generico: true })), 'la propuesta',
@@ -523,21 +505,6 @@ describe('montarGuardado (el aviso de la página)', () => {
     expect(veces).toBe(1);
     expect(barra.textContent).toBe('No se guardó la propuesta. Haz clic aquí para reintentar.');
     await guardando(Promise.resolve(), 'la propuesta', { id: 1 });
-    expect(barra.dataset.estado).toBe('guardado');
-  });
-
-  test('en el diseño clásico (activo falso) la barra no ofrece reintentar: dice "Vuelve a intentar…" y el clic descarta', async () => {
-    const clics = [];
-    const barra = { dataset: {}, textContent: '', title: '', addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
-    vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
-    vi.stubGlobal('addEventListener', () => {});
-    montarGuardado({ activo: () => false });
-    let veces = 0;
-    await guardando(Promise.reject(Object.assign(falla('Vuelve a intentar.', 'base'), { generico: true })), 'la propuesta',
-      { id: 1, reintentar: () => { veces++; } });
-    expect(barra.textContent).toBe('No se guardó la propuesta. Vuelve a intentar.');
-    clics.at(-1)();
-    expect(veces).toBe(0);
     expect(barra.dataset.estado).toBe('guardado');
   });
 });

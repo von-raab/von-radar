@@ -1,4 +1,4 @@
-// El cruce con el export (S94, solo en B): lo que hoy se revisa a mano al importar. Lógica pura: la usan el importador
+// El cruce con el export (S94): lo que hoy se revisa a mano al importar. Lógica pura: la usan el importador
 // (textoDe, al mapear cada post) y el Radar (chequeoDe, resumenCruce y los textos, para pintar sin ir a la base).
 //
 //   * `piezas.extra.texto = {hashtags, menciones, divulga}`: lo que el importador guarda de cada post (sin el caption):

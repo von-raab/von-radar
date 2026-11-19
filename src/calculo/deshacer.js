@@ -1,4 +1,4 @@
-// "Deshacer" siempre a la vista (solo en B, 2026-11-17): lo puro. El historial de la sesión con lo que se puede
+// "Deshacer" siempre a la vista (2026-11-17): lo puro. El historial de la sesión con lo que se puede
 // deshacer (en orden, con tope, solo en memoria de esta pestaña), el rótulo del botón de la barra, cuándo Ctrl/⌘ Z es
 // nuestro (fuera de un campo de texto y sin un diálogo abierto) y las frases del resultado. El DOM, el reloj y quién
 // llena el historial (todo avisar(…, {deshacer})) están en ui/avisos.js y ui/deshacer.js.

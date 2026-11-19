@@ -15,7 +15,7 @@ const etiqueta = id => {
 
 describe('idioma', () => {
   test.each(['index.html', 'publico.html', 'crear-clave.html', 'manual.html'])('%s dice que está en español', f => {
-    expect(leer(f)).toMatch(/<html lang="es">/);
+    expect(leer(f)).toMatch(/<html lang="es"[ >]/);
   });
 });
 

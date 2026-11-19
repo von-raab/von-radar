@@ -197,7 +197,7 @@ export const guardarAudiencia = async (personaId, red, datos) => alDia('cuentas'
   alMenosUna(await pedir(supabase.from('cuentas').update({ audiencia_manual: datos })
     .eq('persona_id', personaId).eq('red', red).select(COLUMNAS_CARGA.cuentas))));
 
-/* ---------- las redes del creador (S35, solo en B) ---------- */
+/* ---------- las redes del creador (S35) ---------- */
 
 /**
  * Lo que el editor de B cambia en `cuentas`: agrega las redes nuevas (sin seguidores ni cifras: eso lo trae el
@@ -320,7 +320,7 @@ export const crearCampanas = async lista => {
 };
 
 /**
- * Edita o archiva una campaña (S68, solo en B) solo si nadie la guardó desde que se leyó (`version`), como las
+ * Edita o archiva una campaña (S68) solo si nadie la guardó desde que se leyó (`version`), como las
  * propuestas: si alguien guardó antes, la base no cambia nada y se lanza un conflicto. `cambios.extra` se junta con
  * el `extra` que tiene la base (no se pierden las llaves que la pantalla no edita, como `objetivo`); para eso se lee
  * antes. Archivar es `{archivada_en: <cualquier valor>}` (la fecha la pone la base) y desarchivar, `{archivada_en:
@@ -348,10 +348,10 @@ export const editarCampana = async (id, cambios, version) => {
 };
 
 /**
- * Los invitados de una campaña armada en el Radar (S37, solo en B): una fila por persona en
+ * Los invitados de una campaña armada en el Radar (S37): una fila por persona en
  * campana_creadores, con las piezas comprometidas y, en `extra`, las redes a seguir, las piezas por
  * formato y el canje (calculo/invitados.js, extraInvitado). Se llama después de que la campaña quedó
- * en la base (la fila la referencia). Lo que lee A no cambia: la campaña sigue siendo la misma fila
+ * en la base (la fila la referencia). La campaña sigue siendo la misma fila
  * de `campanas`; estas filas solo entran al historial de cada persona (adaptador, histDe) como
  * "invitada, sin publicar", igual que las que trae el importador.
  * @param {{campana_id: string, persona_id: string, piezas: number, extra: Record<string, any>}[]} filas
@@ -375,7 +375,7 @@ export const leerCampanaCreadores = async campanaId =>
     .map(f => f.persona_id);
 
 /**
- * El estado de un creador en una campaña (S38, solo en B): invitado, aceptó, publicó o, desde el 2026-11-17, no
+ * El estado de un creador en una campaña (S38): invitado, aceptó, publicó o, desde el 2026-11-17, no
  * aceptó (`rechazo`), en `campana_creadores.extra.estado`. Lo cambia la base en un solo paso (RPC `guardar_estado_creador`,
  * `extra || {estado}`), sin tocar lo demás de `extra` (redes a seguir, piezas por formato, canje) ni pisar lo que
  * otro guardó entre medio. `personaIds` son los ids de la persona (una persona fundida tiene más de una

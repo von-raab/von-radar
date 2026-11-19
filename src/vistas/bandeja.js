@@ -1,4 +1,4 @@
-// S92 · Avisos: la bandeja (solo en B). Lo que te toca, dentro del Radar y sin correo, push ni sonido (U7): el cliente
+// S92 · Avisos: la bandeja. Lo que te toca, dentro del Radar y sin correo, push ni sonido (U7): el cliente
 // respondió o confirmó una lista, un creador respondió el formulario, te asignaron algo o te mencionaron en una nota.
 // - La campana #bAvisos de la barra, junto a "Buscar…" y Deshacer: el número de sin leer ("9+"; el lector oye el número
 //   entero). Abre el panel #bandeja (un <dialog> modal como la ayuda: atrapa el foco, Esc cierra y el foco vuelve).
@@ -10,7 +10,6 @@
 // Los sin leer viven en T.avisos (los trae la carga; no van a la copia local). Los leídos los pide el panel al abrirse.
 // Lo puro está en calculo/bandeja.js; la base, en datos/avisos.js. Viene al entrar: la campana está en la barra.
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { conAtajo, registrarAtajos } from '../ui/atajos.js';
@@ -101,7 +100,7 @@ export const pintarCampana = () => {
   }
   const md = document.getElementById('mdAvisos');
   if (md) {
-    md.hidden = !esB() || !k;
+    md.hidden = !k;
     md.innerHTML = k ? `<button type="button" class="md-avisos-btn" data-accion="bandeja-abrir">${esc(
       k === 1 ? '1 aviso sin leer' : `${k.toLocaleString('es-CL')} avisos sin leer`)} <span aria-hidden="true">→</span></button>` : '';
   }
@@ -214,10 +213,10 @@ const ubicarPanel = () => {
   dlg.style.left = `${Math.round(left)}px`;
   dlg.style.top = `${Math.round(Math.min(r.bottom + 8, window.innerHeight - 240))}px`;
 };
-/** Abre la bandeja (solo en B). */
+/** Abre la bandeja. */
 export const abrirBandeja = () => {
   const dlg = dialogo();
-  if (!esB() || !dlg || dlg.open) return;
+  if (!dlg || dlg.open) return;
   volver = document.activeElement;
   NUEVOS.clear();
   ubicarPanel();
@@ -348,7 +347,6 @@ export const irAviso = async id => {
 /* ---------- en vivo ---------- */
 /** @param {any} payload */
 const alAviso = payload => {
-  if (!esB()) return;
   const c = normalizarAviso(payload);
   if (!c) return;
   if (c.fila && YO.id && c.fila.para && c.fila.para !== YO.id) return;
@@ -399,7 +397,7 @@ export const montarBandeja = o => {
     'bandeja-reintentar': () => { void leerPanel(); },
   });
   conAtajo(b, 'ir-bandeja', 'Avisos');
-  registrarAtajos({ 'ir-bandeja': () => { if (!esB()) return false; abrirBandeja(); } });
+  registrarAtajos({ 'ir-bandeja': () => { abrirBandeja(); } });
   dlg?.addEventListener('close', () => {
     campana()?.setAttribute('aria-expanded', 'false');
     if (volver instanceof HTMLElement && volver.isConnected) volver.focus();
@@ -409,13 +407,11 @@ export const montarBandeja = o => {
   dlg?.addEventListener('click', e => { if (e.target === dlg) cerrar(); });
   escucharAvisos({ alAviso, alVolver: () => { void alVolver(); } });
   // los nombres del equipo (quién te asignó o mencionó): una vez por sesión
-  const pedirNombres = () => { if (esB() && YO.id) leerEquipo().then(() => { pintarCampana(); if (abierto()) pintarPanel(); }, () => {}); };
-  ['radar:datos', 'radar:diseno'].forEach(ev => document.addEventListener(ev, () => {
-    if (!esB()) cerrar();
+  const pedirNombres = () => { if (YO.id) leerEquipo().then(() => { pintarCampana(); if (abierto()) pintarPanel(); }, () => {}); };
+  document.addEventListener('radar:datos', () => {
     pintarCampana();
     if (abierto()) pintarPanel();
-  }));
-  document.addEventListener('radar:diseno', pedirNombres);
+  });
   window.addEventListener('resize', () => { if (abierto()) ubicarPanel(); });
   pedirNombres();
   pintarCampana();

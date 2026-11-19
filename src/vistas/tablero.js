@@ -1,4 +1,4 @@
-// S93 · El tablero de la campaña (solo en B). En la vista de una campaña, el selector Tabla | Tablero (se recuerda por
+// S93 · El tablero de la campaña. En la vista de una campaña, el selector Tabla | Tablero (se recuerda por
 // aparato) cambia la tabla de creadores por cuatro columnas, una por estado (Invitado, Aceptó, Publicó, No aceptó), con
 // una tarjeta por creador: usuario, red, tarifa (o canje), la fecha que importa y el responsable.
 //
@@ -15,7 +15,6 @@
 import { esc, clp } from '../ui/formato.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
-import { esB } from '../ui/version.js';
 import { store } from '../ui/store.js';
 import { logo, RED } from '../ui/redes.js';
 import { casillaSel } from '../ui/seleccion.js';
@@ -40,8 +39,8 @@ import { columnasTablero, modoCampana, destinoPorTecla, textoMovido, textoLevant
 const CLAVE_MODO = 'radar_campana_vista';
 /** @returns {'tabla' | 'tablero'} */
 export const modoActual = () => modoCampana(store.getTexto(CLAVE_MODO));
-/** ¿Se ve el tablero? (solo en B) */
-export const modoTablero = () => esB() && modoActual() === 'tablero';
+/** ¿Se ve el tablero? */
+export const modoTablero = () => modoActual() === 'tablero';
 
 /** @type {Contexto | null} */ let CTX = null;
 /** La tarjeta que entra con Tab en su columna (la última con foco). @type {string | null} */ let FOCO = null;

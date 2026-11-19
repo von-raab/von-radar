@@ -202,22 +202,21 @@
   color:var(--b-muted)}
 :root[data-diseno="b"] #vCamp .ptit > .pbtn{margin-left:auto}
 
-/* "Calcular proyección" pasa a secundario: el amarillo queda para "Crear campaña". Cuando la campaña
-   ya se creó (y se guardó), la acción que sigue es copiar el brief: ese toma el amarillo. */
-:root[data-diseno="b"] #vCamp #bArmar,
-:root[data-diseno="b"] #vCamp:has(#flujo > .fcab):not(:has(#flujo .aviso-guardado)) #bCrear,
-:root[data-diseno="b"] #vCamp:has(#flujo .aviso-guardado) #fCopyB{background:var(--b-surface);
+/* "Calcular proyección" pasa a secundario: el amarillo queda para "Crear campaña". */
+:root[data-diseno="b"] #vCamp #bArmar{background:var(--b-surface);
   border-color:var(--b-control);color:var(--b-text)}
-:root[data-diseno="b"] #vCamp #bArmar:hover,
-:root[data-diseno="b"] #vCamp:has(#flujo > .fcab):not(:has(#flujo .aviso-guardado)) #bCrear:hover,
-:root[data-diseno="b"] #vCamp:has(#flujo .aviso-guardado) #fCopyB:hover{background:var(--b-surface);border-color:var(--b-text)}
+:root[data-diseno="b"] #vCamp #bArmar:hover{background:var(--b-surface);border-color:var(--b-text)}
 
 /* los campos: cinco en una fila en escritorio, tres en tablet, dos en el celular */
 :root[data-diseno="b"] #vCamp .campos{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 :root[data-diseno="b"] #vCamp .campos > .campo:last-child:nth-child(odd){grid-column:1 / -1}
+/* el costo va a todo el ancho en dos columnas, como cuando el paso 1 tenía cinco campos (con "Red", retirado el
+   2026-11-19 junto con el diseño clásico) */
+:root[data-diseno="b"] #vCamp .campos > .campo:has(#cCosto){grid-column:1 / -1}
 @container paso (min-width:560px){
   :root[data-diseno="b"] #vCamp .campos{grid-template-columns:repeat(3,minmax(0,1fr))}
   :root[data-diseno="b"] #vCamp .campos > .campo:last-child:nth-child(odd){grid-column:auto}
+  :root[data-diseno="b"] #vCamp .campos > .campo:has(#cCosto){grid-column:auto}
 }
 @container paso (min-width:960px){
   :root[data-diseno="b"] #vCamp .campos{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -237,8 +236,7 @@
    publicación, las fechas de inicio y término (obligatorias) y las keywords (chips que se escriben;
    se sugieren las de otras campañas). Todo ese HTML va hidden en index.html (#briefB): acá se muestra.
    Una fila en escritorio (plataformas · formatos · inicio · término) y las keywords a todo el ancho
-   debajo; en el celular, de a dos. El select "Red" de A se esconde. */
-:root[data-diseno="b"] #vCamp #cRedCampo{display:none}
+   debajo; en el celular, de a dos. */
 :root[data-diseno="b"] #vCamp #briefB[hidden]{display:grid!important;margin-top:16px}
 :root[data-diseno="b"] #vCamp #briefB{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 :root[data-diseno="b"] #vCamp #briefB .campo.ancho{grid-column:span 2}
@@ -302,7 +300,6 @@
 /* ---------- el desplegable buscable (ui/combobox.js) ----------
    Un input como los demás y, debajo, la lista que flota (lo único con sombra: flota sobre la página).
    Se usa en Crear campaña (la ciudad, las keywords); cuando lo use otra vista, pasa a base.css. */
-:root[data-diseno="b"] #vCamp #fCiudad{display:none}
 :root[data-diseno="b"] #vCamp #fCiudadB[hidden]{display:block!important}
 :root[data-diseno="b"] .cbx{position:relative}
 :root[data-diseno="b"] .cbx-in{width:100%}
@@ -433,57 +430,10 @@
 :root[data-diseno="b"] #vCamp .vcarta b{font-size:13px;font-weight:600;color:var(--b-text)}
 :root[data-diseno="b"] #vCamp .vcarta em{font-size:12px;color:var(--b-muted)}
 
-/* ---------- Poner en marcha: el flujo que queda después de crear la campaña ----------
-   Una sola tarjeta: arriba el nombre (sin la franja negra de A), el código como identificador y los
-   seis pasos en una línea de tiempo con su estado en una insignia pálida. */
-:root[data-diseno="b"] #flujo:has(> .fcab){padding:24px;background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-card)}
+/* ---------- Poner en marcha: el aviso si la campaña no quedó guardada ---------- */
 :root[data-diseno="b"] #vCamp .aviso-guardado{margin:0 0 20px;padding:10px 14px;background:var(--b-neg-bg);
   border:1px solid var(--b-neg-bg);border-radius:var(--b-r-card);color:var(--b-neg-ink);font-size:13.5px;line-height:1.5}
 :root[data-diseno="b"] #vCamp .aviso-guardado b{color:var(--b-neg-ink)}
-:root[data-diseno="b"] #vCamp .fcab{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 24px;margin:0 0 24px;
-  padding:0 0 20px;background:transparent;color:var(--b-text);border-radius:0;border-bottom:1px solid var(--b-border)}
-:root[data-diseno="b"] #vCamp .fcab h4{margin:0;font-family:var(--b-titular);font-weight:600;font-size:26px;line-height:1.1;
-  letter-spacing:0;text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #vCamp .fcab .sub{margin-top:4px;font-size:13.5px;color:var(--b-muted);opacity:1}
-/* el código de la campaña es un identificador: va en monoespaciada, como el código */
-:root[data-diseno="b"] #vCamp .fcab .cod{margin-left:auto;padding:3px 8px;
-  font-family:ui-monospace,"SF Mono",Menlo,monospace; /* taste-skill-ignore: identificador, no texto */
-  font-size:12.5px;letter-spacing:0;color:var(--b-muted);background:var(--b-raised);border:1px solid var(--b-border);
-  border-radius:var(--b-r-chip);overflow-wrap:anywhere}
-:root[data-diseno="b"] #vCamp .fpaso{grid-template-columns:28px minmax(0,1fr);gap:16px;padding-bottom:24px}
-:root[data-diseno="b"] #vCamp .fpaso::before{left:13.5px;top:32px;bottom:4px;width:1px;background:var(--b-border)}
-:root[data-diseno="b"] #vCamp .fbola{width:28px;height:28px;font-family:var(--b-letra);font-weight:600;font-size:13px;
-  font-variant-numeric:tabular-nums;background:var(--b-surface);color:var(--b-muted);border:1px solid var(--b-control)}
-:root[data-diseno="b"] #vCamp .fbola.ok{background:var(--b-pos-bg);color:var(--b-pos-ink);border-color:var(--b-pos-bg)}
-/* el "✓" del JS cae en la fuente de símbolos del sistema (distinta en cada uno): se dibuja con un trazo */
-:root[data-diseno="b"] #vCamp .fbola.ok{font-size:0}
-:root[data-diseno="b"] #vCamp .fbola.ok::before{content:"";width:9px;height:5px;margin-top:-2px;
-  border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
-:root[data-diseno="b"] #vCamp .fbola.now{background:var(--b-am-100);color:var(--b-am-tinta);border-color:var(--b-am-200)}
-:root[data-diseno="b"] #vCamp .fcont{padding-top:3px}
-:root[data-diseno="b"] #vCamp .fcont h5{gap:6px 8px;margin:0 0 6px;font-family:var(--b-letra);font-weight:600;font-size:15px;
-  line-height:1.4;letter-spacing:0;text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #vCamp .fchip{padding:2px 7px;border-radius:var(--b-r-chip);font-size:12px;font-weight:500;
-  line-height:18px;letter-spacing:0;white-space:nowrap;flex:none}
-:root[data-diseno="b"] #vCamp .fchip.ok{background:var(--b-pos-bg);color:var(--b-pos-ink)}
-:root[data-diseno="b"] #vCamp .fchip.pend{background:var(--b-warn-bg);color:var(--b-warn-ink)}
-:root[data-diseno="b"] #vCamp .fchip.auto{background:var(--b-am-100);color:var(--b-am-tinta)}
-:root[data-diseno="b"] #vCamp .fchip.mano{background:var(--b-active);color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .fnums{gap:8px 28px;margin:4px 0 10px}
-:root[data-diseno="b"] #vCamp .fnums div{display:flex;flex-direction:column;gap:2px}
-:root[data-diseno="b"] #vCamp .fnums b{margin-top:auto;font-family:var(--b-titular);font-weight:600;font-size:22px;
-  line-height:1.1;color:var(--b-text)}
-:root[data-diseno="b"] #vCamp .fnums span{order:-1;display:block;margin:0;font-size:12.5px;letter-spacing:0;
-  text-transform:none;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .fcont p{max-width:76ch;margin:0 0 8px;font-size:14px;line-height:1.55;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .fcont p b{color:var(--b-text);font-weight:600}
-/* "quién lo hace" usa la clase .quien, la misma de la sesión en la barra: aquí es solo una línea gris */
-:root[data-diseno="b"] #vCamp .fcont .quien{display:block;max-width:none;margin:4px 0 0;padding:0;gap:0;background:none;
-  border:0;border-radius:0;cursor:auto;font-size:12.5px;line-height:1.5;color:var(--b-faint)}
-:root[data-diseno="b"] #vCamp .fcont .quien:hover{background:none}
-:root[data-diseno="b"] #vCamp .fcont p.quien{margin:0 0 8px;font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .fcont .quien b{font-size:inherit;white-space:normal;overflow:visible;color:var(--b-text)}
 
 /* ---------- A quién invitamos, v2 (S37) ----------
    Arriba del todo, pegar una lista de cuentas: un campo de texto con el botón al lado y, debajo, lo
@@ -512,10 +462,9 @@
 :root[data-diseno="b"] #vCamp .pegaq .pbtn.chico{min-height:30px}
 :root[data-diseno="b"] #vCamp .pegaq:is(.corto,.sinperfil) b{overflow-wrap:anywhere}
 
-/* los filtros nuevos (hidden en A); el buscador va primero y el de mujeres se esconde */
+/* los filtros nuevos (hidden en index.html); el buscador va primero */
 :root[data-diseno="b"] #vCamp .campo.s37[hidden]{display:flex!important}
 :root[data-diseno="b"] #vCamp .campo:has(#fBusca){order:-1}
-:root[data-diseno="b"] #vCamp .campo:has(#fMuj){display:none}
 :root[data-diseno="b"] #vCamp #fBusca{min-height:36px}
 :root[data-diseno="b"] #vCamp #fBusca::-webkit-search-cancel-button{cursor:pointer}
 /* las ciudades elegidas, como las keywords del brief: chips con ✕ y el campo para sumar otra */
@@ -852,11 +801,11 @@
   text-transform:none;color:var(--b-muted)}
 /* "sin dato": hoy el JS escribe la raya dentro del mismo <b> que las cifras y se ve del tamaño de un número.
    Si el JS le pone class="nd" (propuesto), queda como una raya gris chica; mientras tanto esto no aplica. */
-:root[data-diseno="b"] :is(#vCamps .cpnums,#vCamp .kpi,#vCamp .fnums,#repSalida .cf) b.nd{font-family:var(--b-letra);
+:root[data-diseno="b"] :is(#vCamps .cpnums,#vCamp .kpi,#repSalida .cf) b.nd{font-family:var(--b-letra);
   font-weight:400;font-size:18px;color:var(--b-faint)}
-/* el JS escribe las etiquetas en minúscula (A las pasaba a mayúsculas): acá van con mayúscula inicial */
+/* el JS escribe las etiquetas en minúscula: acá van con mayúscula inicial */
 :root[data-diseno="b"] #vCamps .cpnums span::first-letter,
-:root[data-diseno="b"] #vCamp :is(.kpi,.fnums div) span::first-letter,
+:root[data-diseno="b"] #vCamp .kpi span::first-letter,
 :root[data-diseno="b"] #repSalida .cf span::first-letter{text-transform:uppercase}
 /* la cifra que responde: el EMV en el de campaña, cuántos creadores en el de cartera */
 :root[data-diseno="b"] #repSalida .cifras3:has(> .cf:nth-child(6)) > .cf:last-child b,
@@ -907,8 +856,6 @@
   :root[data-diseno="b"] #vCamp .titfila{padding-top:16px}
   :root[data-diseno="b"] #vCamp .sug{padding:4px}
   :root[data-diseno="b"] #vCamp .sugrow{padding:10px 8px 10px 10px}
-  :root[data-diseno="b"] #flujo:has(> .fcab){padding:20px 16px}
-  :root[data-diseno="b"] #vCamp .fcab .cod{margin-left:0}
   :root[data-diseno="b"] #repSalida .doc{padding:20px 16px 24px}
   :root[data-diseno="b"] #repSalida .doc h2{font-size:24px}
   /* las tablas del reporte no se parten: se deslizan dentro de su marco */

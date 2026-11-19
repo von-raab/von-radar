@@ -1,4 +1,4 @@
-// S45, abrir al instante (solo en B): lo puro de la copia local de lo último cargado. La copia la guarda
+// S45, abrir al instante: lo puro de la copia local de lo último cargado. La copia la guarda
 // datos/cache.js en IndexedDB; acá se arma, se revisa y se dice su edad.
 //
 // La copia nunca lleva datos de contacto (RUT, teléfono, dirección, correo): esos se piden siempre a la base.

@@ -1,4 +1,4 @@
-// "Piezas comprometidas" de una campaña (S87, solo en B): la sección de la vista de la campaña (vistas/campana.js)
+// "Piezas comprometidas" de una campaña (S87): la sección de la vista de la campaña (vistas/campana.js)
 // donde cada pieza que un creador se comprometió a publicar tiene su fecha.
 //   * Sin piezas todavía: "Armar las piezas comprometidas" muestra lo que se va a crear desde la invitación (S37:
 //     piezas_por_formato, con las fechas repartidas en el período; calculo/plan.js) y "Crear N piezas" las crea en un

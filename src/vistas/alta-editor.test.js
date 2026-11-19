@@ -42,7 +42,6 @@ vi.mock('../datos/memoria.js', () => ({
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
 vi.mock('../ui/fotos.js', () => ({ imgFoto: () => '', montarFotos: () => {} }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/modal.js', () => ({ cabeceraModal: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
@@ -85,7 +84,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.leidos.clear(); h.pedidosContacto.length = 0; h.leerContactos = null; h.contactoBase = {};
-  h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.b = true; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
+  h.dom.clear(); h.ediciones.length = 0; h.agregadas.length = 0; h.foco = null; h.cuentas.length = 0; h.alGuardarCuentas = null; h.alSubirFoto = null;
   Object.keys(h.T.ediciones).forEach(k => delete h.T.ediciones[k]);
   const p = persona(); h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set(p.id, p);
 });
@@ -110,28 +109,16 @@ describe('S86: en B la nota va al Historial, no al editor', () => {
     expect(h.ediciones.map(f => f.campo)).toEqual(['comuna']);
     expect(h.T.ediciones.p1.nota).toBe('Nota vieja');
   });
-  it('en B la nota vieja del editor no pisa la "Nota de la planilla"; en A sí, como siempre', () => {
+  it('la nota vieja del editor no pisa la "Nota de la planilla"', () => {
     h.T.ediciones.p1 = { nota: 'Nota del editor' };
     const p = h.PID.get('p1');
     p.contacto = { nota_equipo: 'Nota de la planilla' };
     E.aplicarEdit(p);
     expect(p.contacto.nota_equipo).toBe('Nota de la planilla');
-    h.b = false;
-    E.aplicarEdit(p);
-    expect(p.contacto.nota_equipo).toBe('Nota del editor');
   });
 });
 
 describe('el editor abierto durante un cambio en vivo (bug #9)', () => {
-  it('la nota guardada se ve en la persona que pintan la grilla y la ficha (PID), no en la vieja', async () => {
-    h.b = false;   // S86: en B la nota ya no está en el editor (va al Historial); en A sigue
-    E.abrirEditor('p1');
-    rearmar();                                   // llega un cambio de otra persona con el editor abierto
-    nodo('ed_nota').value = 'Escribe solo por DM';
-    await nodo('edGuardar').onclick();
-    expect(h.ediciones).toEqual([{ persona_id: 'p1', campo: 'nota', valor: 'Escribe solo por DM' }]);
-    expect(h.PID.get('p1').contacto.nota_equipo).toBe('Escribe solo por DM');
-  });
 
   it('la red nueva queda una vez en la persona de PID, aunque el rearmado llegue mientras se guarda', async () => {
     E.abrirEditor('p1');
@@ -250,13 +237,6 @@ describe('Agregar creador: los seguidores y la tarifa se leen con su tipo', () =
       expect(nodo('ma_seg').getAttribute('aria-invalid'), seg).toBe('true');
     }
   });
-  it('en A, como siempre: "12000" son doce mil', () => {
-    h.b = false;
-    E.abrirAlta(); desdePlantilla();
-    llenar({ ma_u: 'ficticia_alta', ma_seg: '12000', ma_tarifa: '300000' });
-    nodo('maGuardar').onclick();
-    expect([h.agregadas[0].seg, h.agregadas[0].contacto.tarifa]).toEqual([12000, 300000]);
-  });
 });
 
 describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída', () => {
@@ -278,14 +258,6 @@ describe('Editar plantilla: la tarifa se lee con su tipo y se guarda ya leída',
     expect(nodo('edAviso').innerHTML).toContain('¿Son miles? Escríbelos con punto: 150.000.');
     expect(h.foco).toBe('ed_tarifa');
     expect(nodo('ed_tarifa').getAttribute('aria-invalid')).toBe('true');
-  });
-  it('en A, lo escrito se guarda como siempre', async () => {
-    h.b = false;
-    E.abrirEditor('p1'); desdePlantilla();
-    nodo('ed_tarifa').value = '300000';
-    await nodo('edGuardar').onclick();
-    await new Promise(r => setTimeout(r, 0));
-    expect(h.ediciones.filter(f => f.campo === 'tarifa').map(f => f.valor)).toEqual(['300000']);
   });
 });
 
@@ -353,13 +325,9 @@ describe('Editar plantilla con los contactos a pedido', () => {
     expect(nodo('edo_telefono').innerHTML).toBe('No se pudo leer lo que tiene la base');
   });
 
-  it('con la fila ya leída no la vuelve a pedir, y en A nunca la pide (carga los contactos enteros)', () => {
+  it('con la fila ya leída no la vuelve a pedir', () => {
     h.leidos.add('p1');
     E.abrirEditor('p1');
-    expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
-    h.leidos.clear(); h.b = false;
-    E.abrirEditor('p1');
-    expect(h.pedidosContacto).toEqual([]);
     expect(nodo('cmpbox').innerHTML).not.toContain('Buscando lo que tiene la base');
   });
 });

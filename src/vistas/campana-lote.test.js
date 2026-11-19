@@ -9,7 +9,6 @@ vi.mock('./plan.js', () => ({ planFuera: ids => h.planFuera.push(...ids), planDe
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
 vi.mock('./tablero.js', () => ({ modoTablero: () => h.modo === 'tablero' }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
 vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
   montarSeleccion: (_c, o) => { h.selIds = o.ids; return { sincronizar() {}, sel: () => new Set(), tiene: () => false, limpiar() {}, fijar() {}, marcar() {} }; } }));

@@ -1,4 +1,4 @@
-// S47, cambios en vivo (solo en B): la suscripción a Supabase Realtime ("Postgres Changes") de las tablas del
+// S47, cambios en vivo: la suscripción a Supabase Realtime ("Postgres Changes") de las tablas del
 // trabajo compartido (campañas, participaciones, tareas, propuestas y, desde S81, responsables). Lo que llega pasa por calculo/vivo.js (normalizarCambio) y se lo entrega a quien escucha
 // (vistas/vivo.js); acá no se decide nada de la pantalla.
 //
@@ -9,7 +9,7 @@
 //   de 1 s a 30 s, y al volver la red. Cuando vuelve a quedar suscrito después de un corte avisa con `alVolver`,
 //   para releer lo que pudo cambiar mientras tanto. Bug #17: también la primera vez (`{primera: true}`): lo que
 //   cambió entre la lectura de la carga y la suscripción no llega por el canal.
-// - `dejarDeEscuchar` cierra el canal (al salir, o al pasar a A) y no deja nada programado.
+// - `dejarDeEscuchar` cierra el canal (al salir) y no deja nada programado.
 import { supabase } from './cliente.js';
 import { leerTablas, COLUMNAS_CARGA } from './cargar.js';
 import { TABLAS_VIVO, normalizarCambio } from '../calculo/vivo.js';

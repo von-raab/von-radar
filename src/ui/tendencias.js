@@ -3,7 +3,7 @@
 // (campos d_seg / d_er que calcula datos_web.py). Mientras haya una sola captura,
 // se muestra una variación de DEMOSTRACIÓN, estable por creador y marcada como tal.
 // Apagadas por defecto: una flecha inventada en una carta o un PDF se lee como dato real.
-// Se encienden desde el banner del Home, y cada una lleva su etiqueta "demo" al lado.
+// Cada una lleva su etiqueta "demo" al lado.
 import { store } from './store.js';
 import { pf } from './formato.js';
 import { M } from '../estado.js';
@@ -34,6 +34,5 @@ export const flecha = t => {
     : 'Variación real entre la primera y la última captura'}">${ic}${sg}${pf(t.v,1)}${
     t.demo ? '<i class="trdemo" aria-label="de demostración">demo</i>' : ''}</span>`;
 };
-// Las prende y las apaga el banner del Home, y se recuerda.
-export const alternarDemo = () => { DEMO_TR = !DEMO_TR;
-  store.setTexto('radar_tend', DEMO_TR ? '1' : '0'); };
+// El interruptor que las prendía (el banner del Home del diseño clásico) se fue el 2026-11-19: queda lo que este
+// aparato tenía guardado.

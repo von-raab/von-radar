@@ -1,12 +1,11 @@
-// Las alertas y el calendario de campañas (S32, solo en B). Dos cosas que se pintan en vistas de otros:
+// Las alertas y el calendario de campañas (S32). Dos cosas que se pintan en vistas de otros:
 //   * el banner de alertas arriba del Home (#hAlertas): una línea con la alerta más urgente y "N alertas";
 //     se despliega en la lista, con el enlace a cada campaña, "Marcar como hecho" para los pasos manuales y, desde el
 //     2026-11-18, "Cerrar campaña" en la de "sigue sin cerrar" de una armada en el Radar;
 //   * la pestaña Calendario de Campañas (#cpsPestanas, #cpsCalendario): el mes con una barra por campaña,
 //     hoy marcado y las campañas con alerta en rojo.
 // Lo puro está en calculo/alertas.js y calculo/calendario.js; acá el estado (los pasos leídos de la base, el
-// desplegable, la pestaña y el mes a la vista) y el DOM. pintarHome y pintarCamps llaman a lo de acá, y esB()
-// decide al pintar: en A todo queda vacío y oculto. Los pasos manuales (campana_pasos) se leen aparte de
+// desplegable, la pestaña y el mes a la vista) y el DOM. pintarHome y pintarCamps llaman a lo de acá. Los pasos manuales (campana_pasos) se leen aparte de
 // la carga inicial: si la lectura falla (la migración no está aplicada, sin red) el Home sigue, sin alertas
 // de pasos. S38 los crea con crearPasos (datos/trabajo.js) al poner en marcha una campaña y los suma con sumarPasos.
 import { esc, fechaTxt } from '../ui/formato.js';
@@ -14,7 +13,6 @@ import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
-import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
 import { barra, esqueleto, marcarBien, ultimaBien } from '../ui/esqueleto.js';
@@ -85,10 +83,9 @@ export const cargarPasos = async () => {
 const CHEVRON = `<svg class="hal-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 
-/** Pinta #hAlertas: en B, la línea con la alerta más urgente y la lista desplegable; en A, nada. */
+/** Pinta #hAlertas: la línea con la alerta más urgente y la lista desplegable. */
 export const pintarAlertas = () => {
   const el = $('hAlertas');
-  if (!esB()) { el.innerHTML = ''; return; }
   const alertas = alertasActuales();
   const { n, principal, cuantas } = resumenAlertas(alertas);
   el.dataset.n = String(n);
@@ -188,12 +185,10 @@ const calendarioHTML = () => {
 };
 
 /**
- * Las pestañas Lista | Calendario de Campañas y el calendario, solo en B. pintarCamps() lo llama al final:
- * en A deja todo como siempre (la lista a la vista; las pestañas y el calendario, vacíos y ocultos).
+ * Las pestañas Lista | Calendario de Campañas y el calendario. pintarCamps() lo llama al final.
  */
 export const pintarCalendarioCamps = () => {
   const vista = $('vCamps'), pest = $('cpsPestanas'), cal = $('cpsCalendario');
-  if (!esB()) { delete vista.dataset.modo; pest.innerHTML = ''; cal.innerHTML = ''; return; }
   vista.dataset.modo = cpsModo;
   pest.innerHTML = [['lista', 'Lista'], ['calendario', 'Calendario']].map(([k, l]) =>
     `<button type="button" role="tab" class="cpstab" aria-selected="${cpsModo === k}" data-accion="cps-modo" data-modo="${k}">${l}</button>`).join('');

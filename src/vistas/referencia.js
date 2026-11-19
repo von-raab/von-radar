@@ -1,4 +1,4 @@
-// La línea "Referencia de alcance" con el estado del Radar (hallazgo datos-y-calculos-4, 2026-11-18, solo en B): de
+// La línea "Referencia de alcance" con el estado del Radar (hallazgo datos-y-calculos-4, 2026-11-18): de
 // dónde sale el alcance por pieza con que se proyecta a estos creadores —medido (con cuántas piezas y de qué tamaño),
 // prestado de otros tamaños o ajustado por un admin— para Crear campaña, la comparación y la propuesta de scouting.
 // El texto lo arma lineaReferencia (vistas/proyeccion-textos.js); el cálculo, calculo/referencia.js.

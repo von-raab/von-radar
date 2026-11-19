@@ -9,7 +9,6 @@ vi.mock('../ui/dom.js', () => ({ $: () => el() }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
 // anota qué se guardó y de qué registro (`id`): con él, el indicador cuenta aparte la falla de cada uno
 vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
@@ -36,8 +35,7 @@ vi.mock('../datos/trabajo.js', () => ({
 }));
 vi.mock('./alertas.js', () => ({ pasosLeidos: () => [], repintarAlertas: () => {}, estadoPasos: () => 'ok' }));
 vi.mock('./publicaciones.js', () => ({ publicacionesHTML: () => '', montarPublicaciones: o => { h.pub = o; }, releerPiezas: () => {} }));
-vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {},
-  cerrarFormularioCreador: () => {} }));
+vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {} }));
 vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: async () => {} }));
 // S95: "Descargar envíos" tiene su propio módulo (vistas/envios.test.js); acá, que el botón lo llame y avise
 vi.mock('./envios.js', () => ({ descargarEnvios: async c => { h.envios = (h.envios || 0) + 1; return h.envios > 1

@@ -13,7 +13,6 @@ const el = id => {
   return h.els.get(id);
 };
 vi.mock('../ui/dom.js', () => ({ $: id => el(id) }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
 vi.mock('../ui/store.js', () => ({ store: { get: () => null, set() {}, claves: () => [] } }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p }));
@@ -42,7 +41,7 @@ const fila = (html, rotulo) => texto(html).match(new RegExp(`${rotulo} ([^A-Z]*)
 const espera = () => new Promise(ok => setTimeout(ok, 0));
 
 beforeEach(() => {
-  h.els.clear(); h.llamadas.length = 0; h.b = true;
+  h.els.clear(); h.llamadas.length = 0;
   // 4 creadores: en memoria solo la tarifa (lo que trae la carga de B); uno con el teléfono editado por el equipo
   h.P = [{ id: 'a', contacto: { tarifa: 1 } }, { id: 'b', contacto: {} }, { id: 'c', contacto: {} }, { id: 'd', contacto: {} }];
   h.T.ediciones = { b: { telefono: 'editado' } };
@@ -77,13 +76,4 @@ describe('Auditoría: la salud de la base con los contactos a pedido', () => {
     expect(fila(el('audSalud').innerHTML, 'Con teléfono')).not.toMatch(/^0 /);
   });
 
-  test('en A, como siempre: de lo que hay en memoria y sin pedir nada', async () => {
-    const { pintarAudit } = await import('./mas.js');
-    h.b = false;
-    h.P = [{ id: 'a', contacto: { telefono: 'x', rut: 'y' } }, { id: 'b', contacto: { telefono: 'z' } }];
-    pintarAudit();
-    expect(h.llamadas).toEqual([]);
-    expect(fila(el('audSalud').innerHTML, 'Con teléfono')).toBe('2 · 100%');
-    expect(fila(el('audSalud').innerHTML, 'Con RUT')).toBe('1 · 50%');
-  });
 });

@@ -15,9 +15,9 @@ import { fijarDatos } from '../datos/memoria.js';
 import { preguntaQueVe } from '../ui/permisos.js';
 
 const DATOS = { meta: { bench: { emv_imp: 10, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 } }, personas: [] };
-const entra = (rol, diseno = 'b') => {
+const entra = rol => {
   fijarDatos(DATOS, { email: 'sintetico@example.com', rol, nombre: null });
-  vi.stubGlobal('document', { documentElement: { dataset: diseno === 'b' ? { diseno: 'b' } : {} } });
+  vi.stubGlobal('document', { documentElement: { dataset: {} } });
 };
 let PREG, TUT_B, textoPaso;
 beforeAll(async () => {

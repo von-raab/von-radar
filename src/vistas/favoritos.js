@@ -1,4 +1,4 @@
-// S91 · Favoritos y recientes (solo en B).
+// S91 · Favoritos y recientes.
 // - La estrella (`botonFavorito`) en la ficha del creador, la cabecera de la campaña y la de la propuesta, y la tecla S
 //   con una de ellas abierta (registro de atajos de S90). Agregar y quitar avisan y entran al historial de Deshacer.
 // - La barra de B: la sección "Favoritos" bajo la navegación, hasta 7 (los demás, con "Ver todos", que abre ⌘K con
@@ -8,7 +8,6 @@
 // calculo/recientes.js; la base, en datos/favoritos.js. Viene al entrar: lo usan la ficha, la campaña, Scouting y ⌘K.
 // Cuando algo cambia avisa con `radar:favoritos`.
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { store } from '../ui/store.js';
 import { acciones } from '../ui/acciones.js';
@@ -58,11 +57,10 @@ const TIPO_TXT = { persona: 'Creador', campana: 'Campaña', propuesta: 'Propuest
 
 /* ---------- la estrella ---------- */
 /**
- * La estrella de una ficha (solo en B). `aria-pressed` dice si es favorita; el tooltip, qué hace y la tecla S.
+ * La estrella de una ficha. `aria-pressed` dice si es favorita; el tooltip, qué hace y la tecla S.
  * @param {Ficha} f @param {string} [clase]
  */
 export const botonFavorito = (f, clase = 'pbtn sec') => {
-  if (!esB()) return '';
   const e = estrella(esFavorito(lista(), f));
   return `<button type="button" class="${clase} fav-boton" data-accion="fav-alternar" data-fav-tipo="${esc(f.tipo)}"
   data-fav-ref="${esc(String(f.id))}" aria-pressed="${e.pulsada}"${attrsAtajo('favorito', e.accion)}>${ESTRELLA}<span>Favorito</span></button>`;
@@ -84,7 +82,6 @@ const repintarEstrellas = () => {
  * @param {Ficha} f
  */
 export const alternarFavorito = async f => {
-  if (!esB()) return;
   const tipo = f.tipo, ref = String(f.id), clave = { tipo, ref };
   const nombre = tituloFicha(tipo, ref) || 'la ficha';
   const id = `${tipo}:${ref}`;
@@ -130,7 +127,7 @@ const itemHTML = (it, clase) => `<li><button type="button" class="${clase}" data
 /** Pinta "Favoritos" en la barra (escritorio) y en el menú (bajo 1100 px). Sin favoritos, no se ve. */
 export const pintarBarraFavoritos = () => {
   const barra = document.getElementById('bFavs'), menu = document.getElementById('mFavs');
-  const { items, total } = esB() ? fichasDeBarra(lista(), tituloFicha) : { items: [], total: 0 };
+  const { items, total } = fichasDeBarra(lista(), tituloFicha);
   const todos = total > items.length
     ? `<button type="button" class="fav-todos" data-accion="fav-todos">Ver todos (${total})</button>` : '';
   if (barra) {
@@ -151,11 +148,11 @@ const CLAVE_RECIENTES = 'radar_recientes';
 /** Las últimas fichas abiertas en este aparato por quien entró (para ⌘K). */
 export const recientes = () => recientesDe(store.get(CLAVE_RECIENTES, null), String(YO.id || ''));
 /**
- * Anota que se abrió una ficha (la del creador, una campaña o una propuesta guardada). Solo en B.
+ * Anota que se abrió una ficha (la del creador, una campaña o una propuesta guardada).
  * @param {Ficha} f
  */
 export const anotarReciente = f => {
-  if (!esB() || !YO.id || f.id == null || f.id === '') return;
+  if (!YO.id || f.id == null || f.id === '') return;
   store.set(CLAVE_RECIENTES, { uid: String(YO.id), lista: sumarReciente(recientes(), { tipo: f.tipo, ref: f.id }) });
 };
 
@@ -173,7 +170,7 @@ export const montarFavoritos = o => {
   // la tecla S (S90): sin una ficha abierta, sigue de largo
   registrarAtajos({ favorito: () => { const f = fichaActual(); if (!f) return false; void alternarFavorito(f); } });
   document.addEventListener('radar:favoritos', () => { repintarEstrellas(); pintarBarraFavoritos(); });
-  // con la carga nueva (otra campaña, una propuesta borrada) y al pasar a A o B
-  ['radar:datos', 'radar:diseno', 'radar:atajos'].forEach(ev => document.addEventListener(ev, () => { repintarEstrellas(); pintarBarraFavoritos(); }));
+  // con la carga nueva (otra campaña, una propuesta borrada) y al cambiar los atajos
+  ['radar:datos', 'radar:atajos'].forEach(ev => document.addEventListener(ev, () => { repintarEstrellas(); pintarBarraFavoritos(); }));
   pintarBarraFavoritos();
 };

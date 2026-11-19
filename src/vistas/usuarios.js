@@ -1,12 +1,11 @@
-// S59: la sección "Usuarios" de Ajustes, solo en B y solo para un admin. Crear un usuario (S80: usuario, nombre y
+// S59: la sección "Usuarios" de Ajustes, solo para un admin. Crear un usuario (S80: usuario, nombre y
 // rol; la persona recibe un correo y crea su contraseña. "Sin correo: definir una contraseña ahora" es la alternativa por
 // si el correo falla), y en la lista: enviarle el enlace para crear contraseña (sirve de "olvidé mi clave"), cambiarle la clave, cambiarle el rol o eliminarlo (con confirmación en la
 // misma fila). Todo pasa por la Edge Function admin-usuarios (datos/usuarios.js), que es la barrera real: esconder
-// la sección a quien no es admin es solo comodidad. pintarCfg() (mas.js) la llama cada vez que se abre Ajustes y al
-// cambiar A ↔ B: en A o sin rol admin la sección queda oculta.
+// la sección a quien no es admin es solo comodidad. pintarCfg() (mas.js) la llama cada vez que se abre Ajustes: sin rol
+// admin la sección queda oculta.
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin } from '../estado.js';
 import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe, enviarEnlaceA } from '../datos/usuarios.js';
@@ -245,10 +244,10 @@ const alTeclear = (ev) => {
   if (ev.key === 'Escape' && (U.editando || U.borrando || U.quitando)) { U.editando = ''; U.borrando = ''; U.quitando = ''; pintarLista(); }
 };
 
-/** Pinta la sección (o la oculta en A y para quien no es admin) y relee la lista. */
+/** Pinta la sección (o la oculta para quien no es admin) y relee la lista. */
 export const pintarUsuarios = () => {
   const c = caja(); if (!c) return;
-  const ver = esB() && esAdmin();
+  const ver = esAdmin();
   c.hidden = !ver;
   if (!ver) return;
   if (!$('usrForm')) {

@@ -1,4 +1,4 @@
-// S55 · "Enviar formulario" de un creador, en la vista de la campaña (solo en B; campana.js pone el botón por fila).
+// S55 · "Enviar formulario" de un creador, en la vista de la campaña (campana.js pone el botón por fila).
 //
 // Un <dialog> modal (fuera de #cvCuerpo: si la vista se repinta por un cambio en vivo, el enlace recién creado no se
 // pierde) con:
@@ -8,7 +8,6 @@
 //     los miembros, como contactos). Se leen al abrir: no viajan con la carga ni a la copia local.
 import { esc, fechaHora } from '../ui/formato.js';
 import { acciones } from '../ui/acciones.js';
-import { esB } from '../ui/version.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { venceFormulario, datosEnvio } from '../calculo/formulario.js';
 import { leerRespuestas } from '../datos/formularios.js';
@@ -74,12 +73,11 @@ const pintarRespuesta = async (sec, campanaId, ids) => {
 };
 
 /**
- * Abre "Enviar formulario" para un creador de una campaña. Solo en B.
+ * Abre "Enviar formulario" para un creador de una campaña.
  * @param {{id: string, hasta?: string|null, nombre?: string}} campana
  * @param {{id: string, ids?: string[], u?: string}} p la persona
  */
 export const abrirFormularioCreador = async (campana, p) => {
-  if (!esB()) return;
   const d = dialogo();
   volver = document.activeElement;
   ABIERTO = { campana, p };
@@ -131,5 +129,3 @@ export const montarFormularioCreador = () => {
   });
 };
 
-/** Cierra el diálogo (al pasar a A o salir de la campaña). */
-export const cerrarFormularioCreador = () => { if (dlg?.open) dlg.close(); };

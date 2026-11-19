@@ -1,4 +1,4 @@
-// S88 · Lo de "Mi día" que se ve fuera de su vista (solo en B): el número de vencidos en la barra (#navMiDia) y la
+// S88 · Lo de "Mi día" que se ve fuera de su vista: el número de vencidos en la barra (#navMiDia) y la
 // línea "Mi día: 3 vencidos · 2 para hoy →" del banner de alertas del Home. Viene al entrar (la vista, vistas/midia.js,
 // carga aparte): arma lo de cada persona con lo que ya hay en memoria (itemsDe), sin pedir nada a la base. Los
 // vencidos son pasos y piezas comprometidas: no dependen de esperando_cliente, que pide solo la vista.
@@ -6,7 +6,6 @@
 // (`radar:plan`), los recordatorios (`radar:recordatorios`, S89) y al volver a la pestaña (puede haber cambiado el día).
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
@@ -54,11 +53,11 @@ export const itemsDe = (yo = YO.id, esperando = []) => itemsMiDia({
 });
 
 /**
- * La línea del banner del Home (solo en B): un botón que lleva a Mi día, o nada si no hay vencidos ni algo para hoy.
+ * La línea del banner del Home: un botón que lleva a Mi día, o nada si no hay vencidos ni algo para hoy.
  * @param {import('../calculo/midia.js').ItemsMiDia} [items] lo de Mi día, si ya se armó
  */
 export const lineaMiDia = (items) => {
-  if (!esB() || !YO.id) return '';
+  if (!YO.id) return '';
   const t = resumenMiDia(items || itemsDe());
   return t ? `<button type="button" class="hal-midia" data-accion="midia-ir"><span class="hal-midia-txt">${esc(t)}</span><span
     class="hal-midia-ir" aria-hidden="true">→</span></button>` : '';
@@ -73,13 +72,13 @@ export const pintarCuentaMiDia = () => {
   const losItems = () => (items ??= itemsDe());
   const c = $('navMiDia')?.querySelector('.cuenta');
   if (c) {
-    const n = esB() && YO.id ? contarVencidos(losItems()) : 0;
+    const n = YO.id ? contarVencidos(losItems()) : 0;
     c.hidden = !n;
     c.innerHTML = n ? `<span aria-hidden="true">${n}</span><span class="md-sr">${esc(vencidosTxt(n))}</span>` : '';
   }
   // la línea del Home: se cambia solo su texto (si tiene el foco, no lo pierde)
   const banner = $('hAlertas');
-  if (!banner || !esB()) return;
+  if (!banner) return;
   const linea = banner.querySelector('.hal-midia'), html = YO.id ? lineaMiDia(losItems()) : '';
   if (!html) { linea?.remove(); return; }
   const t = /** @type {HTMLElement | null} */ (linea?.querySelector('.hal-midia-txt'));
@@ -90,7 +89,7 @@ export const pintarCuentaMiDia = () => {
 /** Se llama una vez, al arrancar (main.js). */
 export const montarResumenMiDia = () => {
   acciones({ 'midia-ir': () => { sfx('nav'); void irA('midia'); } });
-  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:diseno', 'radar:recordatorios'].forEach(ev => document.addEventListener(ev, pintarCuentaMiDia));
+  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:recordatorios'].forEach(ev => document.addEventListener(ev, pintarCuentaMiDia));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarCuentaMiDia(); });
   pintarCuentaMiDia();
 };

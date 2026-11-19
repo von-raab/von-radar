@@ -1,4 +1,4 @@
-// S81 · "Responsables" (solo en B): quién está a cargo de una campaña o de una propuesta, en la vista de la campaña
+// S81 · "Responsables": quién está a cargo de una campaña o de una propuesta, en la vista de la campaña
 // y en Scouting. Quien la creó o un admin agrega y quita personas con un selector; el resto solo ve la lista.
 //
 // La regla de verdad está en la base (RLS de `responsables`): acá solo se decide qué se muestra
@@ -9,7 +9,6 @@
 // `responsablesHTML(tipo, id)` adentro (o `pintarResponsables(el, {tipo, id})`). `repintarResponsables()` vuelve a
 // pintar todos los que haya en la página.
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
@@ -38,12 +37,12 @@ const respRecurso = (tipo, id) => (tipo === 'campana'
 const RESP_LA = { campana: 'esta campaña', propuesta: 'esta propuesta' };
 
 /**
- * El bloque "Responsables" de una campaña o propuesta (lo de adentro del contenedor `.resp`). En A, vacío.
+ * El bloque "Responsables" de una campaña o propuesta (lo de adentro del contenedor `.resp`).
  * @param {'campana' | 'propuesta'} tipo @param {any} id
  * @returns {string}
  */
 export const responsablesHTML = (tipo, id) => {
-  if (!esB() || id == null) return '';
+  if (id == null) return '';
   respPedirEquipo();
   const recurso = respRecurso(tipo, id);
   const filas = responsablesDe(T.responsables, { [tipo]: id });
@@ -71,12 +70,12 @@ export const responsablesHTML = (tipo, id) => {
 };
 
 /**
- * Pinta el bloque en un contenedor (o lo esconde con `null`, o en A).
+ * Pinta el bloque en un contenedor (o lo esconde con `null`).
  * @param {HTMLElement | null} el @param {{tipo: 'campana' | 'propuesta', id: any} | null} recurso
  */
 export const pintarResponsables = (el, recurso) => {
   if (!el) return;
-  const ver = esB() && !!recurso && recurso.id != null;
+  const ver = !!recurso && recurso.id != null;
   el.classList.toggle('oculto', !ver);
   if (!ver) { el.innerHTML = ''; delete el.dataset.respTipo; delete el.dataset.respId; return; }
   el.classList.add('resp');

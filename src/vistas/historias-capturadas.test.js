@@ -2,7 +2,7 @@
 // toca) y la base y la función `captura`, funciones de mentira. Sin token o apagada, la sección no existe. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, dom: new Map(), esB: true, estado: { configurado: false }, filas: [], urls: new Map(),
+const h = vi.hoisted(() => ({ acciones: {}, dom: new Map(), estado: { configurado: false }, filas: [], urls: new Map(),
   lecturas: [], firmas: [], campana: null, falla: false }));
 const nodo = id => {
   if (!h.dom.has(id)) {
@@ -12,7 +12,6 @@ const nodo = id => {
   return h.dom.get(id);
 };
 vi.mock('../ui/dom.js', () => ({ $: id => nodo(id) }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.esB }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../datos/captura.js', () => ({ estadoCaptura: async () => h.estado, estadoCapturaGuardado: () => h.estado }));
@@ -38,7 +37,7 @@ beforeAll(async () => {
   });
 });
 beforeEach(() => {
-  h.dom.clear(); h.lecturas.length = 0; h.firmas.length = 0; h.esB = true; h.falla = false;
+  h.dom.clear(); h.lecturas.length = 0; h.firmas.length = 0; h.falla = false;
   h.estado = { configurado: false }; h.filas = [historia()]; h.urls = new Map([['c1/p1/3500000000000000001.jpg', 'https://sintetico.supabase.co/firmada/1']]);
   n++;
   h.campana = { id: `c${n}`, extra: { cuentas_marca: ['marca_ficticia'], keywords: ['verano ficticio'] } };
@@ -69,12 +68,6 @@ describe('sin token o apagada, la sección no existe', () => {
     const s = await pintar();
     expect(s.hidden).toBe(true);
     expect(s.innerHTML).toBe('');
-  });
-  it('en A (Diseño clásico) no se pinta nada', async () => {
-    h.estado = ENCENDIDA; h.esB = false;
-    expect(V.historiasCapturadasHTML()).toBe('');
-    await espera(5);
-    expect(h.lecturas).toEqual([]);
   });
   it('si no se pudo leer, no se muestra (sin un error a la vista: es una ayuda)', async () => {
     h.estado = ENCENDIDA; h.falla = true;

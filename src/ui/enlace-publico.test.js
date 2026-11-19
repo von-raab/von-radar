@@ -11,7 +11,6 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 
 const ACCIONES = {};
 vi.mock('./acciones.js', () => ({ acciones: m => Object.assign(ACCIONES, m) }));
-vi.mock('./version.js', () => ({ esB: () => true }));
 vi.mock('./avisos.js', () => ({ avisar: () => {} }));
 vi.mock('./copiar.js', () => ({ copiarBtn: () => {} }));
 vi.mock('./guardado.js', () => ({

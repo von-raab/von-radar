@@ -1,4 +1,4 @@
-// S95 · "Descargar envíos" de la campaña (solo en B; el botón lo pone vistas/campana.js): un .xlsx con quienes
+// S95 · "Descargar envíos" de la campaña (el botón lo pone vistas/campana.js): un .xlsx con quienes
 // aceptaron en su formulario (la última respuesta de cada creador: calculo/formulario.js, ultimasAceptadas), con lo
 // que necesita el courier —nombre, dirección, comuna, región, celular, variante y referencia— y nunca el RUT ni el
 // correo. Es dato personal: el botón lo advierte y la descarga queda en la actividad (`descarga_envios`, con la

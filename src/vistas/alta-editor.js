@@ -17,7 +17,6 @@ import { prepararCamposNum, leerCampoNum, revisarCampoNum } from '../ui/campos-n
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER, personaDeCuenta } from '../calculo/personas.js';
@@ -226,12 +225,12 @@ export const abrirAlta = () => {
     if (!m.u || !m.seg) { errorAlta(
       '<b style="color:var(--bad)">Falta el usuario o los seguidores.</b> Son los dos mínimos para que la plantilla tenga sentido.',
       $(m.u ? 'ma_seg' : 'ma_u')); return; }
-    // Los seguidores y la tarifa se leen con su tipo (leerCampoNum): en B "150.000" es ciento cincuenta mil, y lo que no
-    // se entiende (o unos seguidores en cero) no se guarda. Va ya leído a manAPersona, que en A y en B lee lo mismo.
+    // Los seguidores y la tarifa se leen con su tipo (leerCampoNum): "150.000" es ciento cincuenta mil, y lo que no
+    // se entiende (o unos seguidores en cero) no se guarda. Va ya leído a manAPersona.
     for (const [k, minimo] of [['seg', 1], ['tarifa', 0]]) {
       if (!m[k]) continue;
       const el = $('ma_' + k), v = leerCampoNum(el);
-      if (esB() && !(v >= minimo)) {
+      if (!(v >= minimo)) {
         revisarCampoNum(el);
         errorAlta(`<b style="color:var(--bad)">${k === 'seg' ? 'Los seguidores no se entienden.' : 'La tarifa no se entiende.'}</b> ` +
           esc(avisoNumero(el.value, el.dataset.num) || 'Tienen que ser más que cero.'), el);
@@ -298,13 +297,13 @@ const ED_CAMPOS = [
 // El tipo de los campos de número del editor (data-num, ui/campos-num.js; paquete alta-y-editor, 2026-11-18).
 const ED_NUM = /** @type {Record<string, string>} */ ({ seg: 'cantidad', tarifa: 'monto' });
 const ED_CONTACTO = new Set(['telefono','email','rut','direccion','comuna','nicho','tarifa']);
-// Lo que B ya no edita (S35): el usuario pasa a la lista de redes, y los seguidores y el engagement los trae el
-// importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar en B.
-const ED_SOLO_A = new Set(['u','seg','erpct']);
-// S86: lo que B no muestra en el editor y conserva al guardar: lo de arriba y la nota (las notas van al Historial)
-const ED_FUERA_B = new Set([...ED_SOLO_A, 'nota']);
+// Lo que el editor ya no edita (S35): el usuario pasa a la lista de redes, y los seguidores y el engagement los trae
+// el importador. Una edición vieja de estos campos sigue valiendo (aplicarEdit) y se conserva al guardar.
+const ED_NO_EDITA = new Set(['u','seg','erpct']);
+// S86: lo que el editor no muestra y conserva al guardar: lo de arriba y la nota (las notas van al Historial)
+const ED_FUERA_B = new Set([...ED_NO_EDITA, 'nota']);
 const REDES_OPC = ['INSTA','TIK_TOK','YOUTUBE','TWEET'];
-// Una fila de la lista de redes del editor de B: la red que ya tiene (fija; su usuario lo corrige solo un admin,
+// Una fila de la lista de redes del editor: la red que ya tiene (fija; su usuario lo corrige solo un admin,
 // porque es la llave con que el importador reconoce la cuenta) o una nueva (se elige la red; la ✕ la saca antes
 // de guardar). Al equipo el usuario de una red existente se le muestra de solo lectura.
 const filaRed = c => c
@@ -423,8 +422,7 @@ export const aplicarEdit = p => {
   if (e.comuna) p.comuna = e.comuna;
   ED_CONTACTO.forEach(k => { if (e[k]) p.contacto[k] = k === 'tarifa' ? +e[k] : e[k]; });
   if (e.rut) p.contacto.rut_ok = rutValido(e.rut);
-  // S86: en B las notas van al Historial y `nota_equipo` es la "Nota de la planilla": la del editor no la pisa
-  if (e.nota && !esB()) p.contacto.nota_equipo = e.nota;
+  // S86: las notas van al Historial y `nota_equipo` es la "Nota de la planilla": una nota vieja del editor no la pisa
   p.ficha_envio = (p.contacto.rut && p.contacto.direccion && p.contacto.telefono) ? 1 : p.ficha_envio;
   if (e.email) p.tiene_email = 1;
 };
@@ -542,12 +540,11 @@ export const abrirEditor = id => {
   const p = PID.get(id); if (!p) return;
   const e = EDITS[id] || {};
   const val = k => e[k] != null ? e[k] : '';
-  const b = esB();
-  // "en la base:" de un campo de contactos, mientras se lee la fila de la persona (solo en B: A los carga enteros)
-  const buscando = b && estadoContacto(p) !== 'listo';
+  // "en la base:" de un campo de contactos, mientras se lee la fila de la persona
+  const buscando = estadoContacto(p) !== 'listo';
   const enLaBase = (x, k) => { const v = edOrig(x, k); return v != null && v !== '' ? 'en la base: ' + esc(String(v)) : 'la base no lo tiene'; };
   const yo = ++ED_ABIERTO;
-  const campos = b ? ED_CAMPOS.filter(([k]) => !ED_SOLO_A.has(k)) : ED_CAMPOS;
+  const campos = ED_CAMPOS.filter(([k]) => !ED_NO_EDITA.has(k));
   $('cmpbox').innerHTML = `
     ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
         dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
@@ -581,32 +578,28 @@ export const abrirEditor = id => {
           ${k === 'erpct' ? `<em class="edorig" id="edErLee">${erLectura(val(k))}</em>` : ''}
         </label>`).join('')}
       </div>
-      ${b ? `<div class="edredes">
+      <div class="edredes">
         <span class="eyebrow">Sus redes</span>
         <p class="nota" style="margin:4px 0 10px">Cada red con su usuario, sin el @. Los seguidores y el engagement
           de cada una los trae el importador: acá no se escriben.${esAdmin() ? ''
             : ' El usuario de una red que ya tiene lo corrige un admin.'}</p>
         <div class="edredlista" id="edRedLista">${p.cuentas.map(filaRed).join('')}</div>
         <button class="pbtn sec chico" id="edRedMas" type="button">+ otra red</button>
-      </div>` : ''}
-      ${b ? `<p class="ednotas">Las notas del equipo ahora van en la ficha, con autor y fecha.
-          <button type="button" class="lnk" data-accion="ed-historial" data-id="${esc(p.id)}">Escribe notas en el Historial</button></p>`
-        : `<label style="display:block;margin-top:14px"><span class="eyebrow">Nota del equipo</span>
-        <textarea id="ed_nota" rows="3" style="width:100%;margin-top:4px"
-          placeholder="Lo que hay que saber antes de escribirle">${esc(val('nota'))}</textarea></label>`}
+      </div>
+      <p class="ednotas">Las notas del equipo ahora van en la ficha, con autor y fecha.
+          <button type="button" class="lnk" data-accion="ed-historial" data-id="${esc(p.id)}">Escribe notas en el Historial</button></p>
       <p class="nota" id="edAviso" role="alert" style="margin:14px 0 0"></p>
       <div class="fbtns" style="margin-top:16px">
         <button class="pbtn" id="edGuardar">Guardar cambios</button>
         <button class="pbtn sec" id="edCancelar">Cancelar</button>
-        ${b ? (correccionesDe(e).length
-          ? '<button class="pbtn sec" id="edBorrar" aria-expanded="false" aria-controls="edBorrarConf">Borrar todo lo editado</button>' : '')
-          : Object.keys(e).length ? '<button class="pbtn sec" id="edBorrar">Borrar todo lo editado</button>' : ''}
+        ${correccionesDe(e).length
+          ? '<button class="pbtn sec" id="edBorrar" aria-expanded="false" aria-controls="edBorrarConf">Borrar todo lo editado</button>' : ''}
       </div>
-      ${b && correccionesDe(e).length ? confirmacionBorrado(p, e) : ''}
+      ${correccionesDe(e).length ? confirmacionBorrado(p, e) : ''}
       <p class="nota" style="margin:14px 0 0">Se guarda en la base del equipo, a tu nombre y con la
         fecha: lo ve el resto al recargar. ${editFirma(id)}</p>
     </div>`;
-  prepararCamposNum($('cmpbox'));   // la tarifa: en B, de texto con punto de miles
+  prepararCamposNum($('cmpbox'));   // la tarifa: de texto con punto de miles
   abrirModal();
   if (buscando) pedirContacto(id).then(ok => {
     if (ED_ABIERTO !== yo) return;   // se abrió otro editor mientras tanto
@@ -615,12 +608,9 @@ export const abrirEditor = id => {
       if (em) em.innerHTML = ok ? enLaBase(x, k) : 'No se pudo leer lo que tiene la base'; });
   });
   $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
-  if ($('ed_erpct')) $('ed_erpct').oninput = ev => { $('edErLee').innerHTML = erLectura(ev.target.value); };
-  if (b) {
-    $('edRedMas').onclick = () => { $('edRedLista').insertAdjacentHTML('beforeend', filaRed(null));
-      $('edRedLista').querySelector('.edred:last-child .edredu').focus(); sfx('tick'); };
-    $('edRedLista').onclick = ev => { const x = ev.target.closest('.edredx'); if (x) { x.closest('.edred').remove(); sfx('menos'); } };
-  }
+  $('edRedMas').onclick = () => { $('edRedLista').insertAdjacentHTML('beforeend', filaRed(null));
+    $('edRedLista').querySelector('.edred:last-child .edredu').focus(); sfx('tick'); };
+  $('edRedLista').onclick = ev => { const x = ev.target.closest('.edredx'); if (x) { x.closest('.edred').remove(); sfx('menos'); } };
   // La foto se sube al apretar Guardar cambios: acá solo se prepara y se muestra.
   let fotoNueva = null, quitarFoto = false, vistaPrevia = null;
   const msgFoto = (html, mal) => { $('edFotoMsg').innerHTML = mal ? `<b style="color:var(--bad)">${html}</b>` : html; };
@@ -646,8 +636,8 @@ export const abrirEditor = id => {
     $('edPrev').innerHTML = `<span class="ini">${esc(p.ini)}</span>`;
     msgFoto('La foto se borra al apretar Guardar cambios.'); sfx('menos'); };
   const bb = $('edBorrar');
-  // B (2026-11-17): pide confirmación (cuántas y cuáles), no recarga y se puede deshacer. En A, como siempre.
-  if (bb && b) {
+  // 2026-11-17: pide confirmación (cuántas y cuáles), no recarga y se puede deshacer.
+  if (bb) {
     const conf = $('edBorrarConf'), si = $('edBorrarSi');
     const mostrar = on => { conf.hidden = !on; bb.setAttribute('aria-expanded', String(on)); (on ? si : bb).focus(); };
     bb.onclick = () => { sfx('click'); mostrar(conf.hidden); };
@@ -671,35 +661,28 @@ export const abrirEditor = id => {
       avisar(`${borradas[0].toUpperCase()}${borradas.slice(1)}: @${p.u}`,
         { que: `${borradas} de @${p.u}`, deshacer: () => volverEdicion(id, {}, antes) });
     };
-  } else if (bb) bb.onclick = async () => {
-    bb.disabled = true;
-    const r = await guardando(guardarEdiciones(filasEdicion(id, e, {})), 'lo editado', { id });
-    if (!r.ok) { bb.disabled = false;
-      $('edAviso').innerHTML = `<b style="color:var(--bad)">No se pudo borrar.</b> ${esc(r.error?.message || '')}`; return; }
-    sfx('menos'); cerrarDuelo();
-    location.reload();   // lo más honesto: los derivados vuelven a su valor original
-  };
+  }
   // Mientras el editor está abierto (y mientras se guarda) un cambio en vivo o la carga real arman personas nuevas en
   // P y PID (aplicarDatos): lo guardado va a la que está ahora, la que pintan la grilla y la ficha, no a la de al abrir.
   const actual = () => PID.get(id) || p;
   $('edGuardar').onclick = async () => {
     const nuevo = {};
-    ED_CAMPOS.forEach(([k]) => { if (b && ED_FUERA_B.has(k)) return; const el = $('ed_'+k);
+    ED_CAMPOS.forEach(([k]) => { if (ED_FUERA_B.has(k)) return; const el = $('ed_'+k);
       if (el && el.value.trim()) nuevo[k] = el.value.trim(); });
-    // en B esos campos no están en pantalla: lo editado antes se conserva tal cual
-    if (b) ED_FUERA_B.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
+    // esos campos no están en pantalla: lo editado antes se conserva tal cual
+    ED_FUERA_B.forEach(k => { if (e[k] != null && e[k] !== '') nuevo[k] = e[k]; });
     // 2026-11-17: el error se anuncia (role="alert"), queda en el campo que falla (aria-invalid) y el foco va ahí
     const errorEd = (html, campo) => avisarCampo({ aviso: $('edAviso'), html, campo, en: $('cmpbox') });
-    const redes = b ? redesDelEditor(p, $('edRedLista')) : null;
+    const redes = redesDelEditor(p, $('edRedLista'));
     if (redes?.error) { errorEd(`<b style="color:var(--bad)">${redes.error}</b>`, redes.campo); return; }
     if (nuevo.rut && !rutValido(nuevo.rut)) {
       errorEd(`<b style="color:var(--bad)">El RUT no valida.</b>
         El dígito verificador no calza con el número. Revísalo antes de guardar.`, $('ed_rut'));
       return;
     }
-    // En B la tarifa se guarda ya leída ("150.000" → "150000"): aplicarEdit (+e.tarifa), una pestaña con la versión
-    // anterior y la copia local leen lo mismo. Lo que no se entiende no se guarda. En A, como siempre.
-    if (b && nuevo.tarifa) {
+    // La tarifa se guarda ya leída ("150.000" → "150000"): aplicarEdit (+e.tarifa), una pestaña con la versión
+    // anterior y la copia local leen lo mismo. Lo que no se entiende no se guarda.
+    if (nuevo.tarifa) {
       const el = $('ed_tarifa'), v = leerCampoNum(el);
       if (!(v >= 0)) {
         revisarCampoNum(el);
@@ -708,13 +691,7 @@ export const abrirEditor = id => {
       }
       nuevo.tarifa = String(v);
     }
-    if (!b && nuevo.seg && +nuevo.seg <= 0) {
-      errorEd('<b style="color:var(--bad)">Los seguidores tienen que ser mayores que cero.</b>', $('ed_seg'));
-      return;
-    }
-    if (!b && nuevo.erpct && erDesdePct(nuevo.erpct) == null) { errorEd(ER_NO_SE_ENTIENDE, $('ed_erpct')); return; }
-    if (!b && nuevo.erpct) nuevo.erpct = erGuardable(nuevo.erpct);
-    // Las redes van a `cuentas` (S35, B), no al historial de ediciones. Si la base no las acepta, el editor
+    // Las redes van a `cuentas` (S35), no al historial de ediciones. Si la base no las acepta, el editor
     // sigue abierto y dice por qué; lo demás no se guarda hasta que eso pase.
     if (redes && (redes.cambios.length || redes.nuevas.length)) {
       $('edGuardar').disabled = true;
@@ -737,7 +714,7 @@ export const abrirEditor = id => {
       if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
     } else if (e.foto) nuevo.foto = e.foto;
     const antes = EDITS[id];
-    // 2026-11-17 (B): la edición se deshace si este guardado tocó solo campos de la plantilla (la foto y las redes se
+    // 2026-11-17: la edición se deshace si este guardado tocó solo campos de la plantilla (la foto y las redes se
     // guardan aparte, en Storage y en `cuentas`, y no se deshacen)
     const tocoAparte = !!(fotoNueva || quitarFoto || (redes && (redes.cambios.length || redes.nuevas.length)));
     // Si no quedó ningún campo, no hay nada editado: se borra la edición (cada campo vuelve a lo de la
@@ -749,7 +726,7 @@ export const abrirEditor = id => {
     const filas = filasEdicion(id, antes, nuevo);
     if (filas.length) guardando(guardarEdiciones(filas), 'la edición de ' + p.u, { id }).then(r => {
       if (r.ok) { T.firmas[id] = { autor: r.valor[0]?.autor ?? YO.id ?? null, fecha: r.valor[0]?.creado || new Date().toISOString() };
-        avisar(textoAviso('guardar'), b && !tocoAparte
+        avisar(textoAviso('guardar'), !tocoAparte
           ? { que: `edición de @${p.u}`, deshacer: () => volverEdicion(id, nuevo, antes || {}) } : {});
         return; }
       if (EDITS[id] !== nuevo && !(EDITS[id] === undefined && !Object.keys(nuevo).length)) return;
@@ -773,7 +750,7 @@ export const montarAltaEditor = () => {
   $('bAlta').onclick = () => { sfx('abrir'); abrirAlta(); };
   P.forEach(aplicarEdit);
   acciones({
-    // S86 (B): "Escribe notas en el Historial" cierra el editor y abre la ficha en el Historial, con el foco en la nota
+    // S86: "Escribe notas en el Historial" cierra el editor y abre la ficha en el Historial, con el foco en la nota
     'ed-historial': el => { cerrarDuelo(); abrirEnHistorial(el.dataset.id); },
     // las etiquetas de personalidad de la ficha
     personalidad: el => {

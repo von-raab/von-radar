@@ -1,4 +1,4 @@
-// La campaña en marcha, tipo Lefty (S38, solo en B): en qué estado va cada creador invitado (invitado, aceptó,
+// La campaña en marcha, tipo Lefty (S38): en qué estado va cada creador invitado (invitado, aceptó,
 // publicó y, desde el 2026-11-17, no aceptó), las cifras de la campaña que salen de esos estados y las tareas a mano
 // que nacen al ponerla en marcha. Lógica pura: los creadores, las fechas y "hoy" llegan por parámetro.
 //

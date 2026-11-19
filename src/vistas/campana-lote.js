@@ -1,4 +1,4 @@
-// S84 · El lote en la vista de una campaña y el responsable de cada creador (solo en B).
+// S84 · El lote en la vista de una campaña y el responsable de cada creador.
 //
 // La tabla de creadores de la campaña (vistas/campana.js) lleva casillas con la selección de S83 (ui/seleccion.js:
 // Shift + clic, X, Ctrl/⌘ A, Esc) y la barra de los elegidos (vistas/lote.js) con cuatro acciones:
@@ -19,7 +19,6 @@ import { esc, nf } from '../ui/formato.js';
 import { sfx } from '../ui/sonido.js';
 import { avisar } from '../ui/avisos.js';
 import { guardando } from '../ui/guardado.js';
-import { esB } from '../ui/version.js';
 import { montarSeleccion, casillaSel } from '../ui/seleccion.js';
 import { montarBarraLote } from './lote.js';
 import { planFuera, planDeVuelta } from './plan.js';
@@ -360,7 +359,7 @@ const copiarLote = async (c, ids) => {
  */
 export const montarLoteCampana = (ctx, { contenedor, barra }) => {
   CTX = ctx;
-  const enVista = () => esB() && ctx.visible();
+  const enVista = () => ctx.visible();
   // las teclas de la selección (X, Ctrl/⌘ A, Esc) no son de esta tabla con el foco en otra parte de la vista (las piezas
   // comprometidas de S87 tienen su propia selección)
   const otraParte = () => !!document.activeElement?.closest?.('#cvCuerpo > :not(#cvCreadores)');

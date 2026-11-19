@@ -9,7 +9,6 @@ import { sfx } from '../ui/sonido.js';
 import { tend } from '../ui/tendencias.js';
 import { cargar } from '../ui/cargar.js';
 import { acciones } from '../ui/acciones.js';
-import { esB } from '../ui/version.js';
 import { leerCampoNum } from '../ui/campos-num.js';
 import { irA } from '../ui/navegacion.js';
 import { TRAMO_ORDEN, TRAMO_LBL, rangoTramo, rangoDeTramos } from '../calculo/personas.js';
@@ -38,22 +37,17 @@ import { scPropuestas, scGuardarYa, scSiAbiertaRecargar } from './scouting.js';
 import { abrirCampanaVista } from './campana.js';
 
 /* ================= LA PLANTILLA ================= */
-// Las etiquetas de la plantilla van como siglas (A las muestra así); data-b trae la palabra que muestra B.
+// Las etiquetas de la plantilla van como siglas en el texto; data-b trae la palabra que se muestra (el CSS la pone).
 const ETQ_B = {'ENG':'Eng.', 'ENG·D':'Eng. decl.', 'LIKES':'Likes', 'COM':'Coment.', 'MUJ':'Mujeres', 'CHILE':'Chile', 'EMV':'EMV'};
 // Un número con un decimal, como lo escribe el país: 3,2. Sin dato, la raya.
 const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
-// Las seis medidas de A: engagement, likes y comentarios promedio por publicación; mujeres, Chile y EMV.
-const statsA = (p, s) =>
-  `<ul>${s(pf(p.er) + (p.er != null && !p.erOk ? '*' : ''), p.er_decl ? 'ENG·D' : 'ENG')}${s(kf(p.likes || null), 'LIKES')}${s(kf(p.coms || null), 'COM')}</ul>
-        <span class="vsep"></span>
-        <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
-// Las de B (S34, PRD v2 §5): el engagement por cada 100 y por cada 1.000 seguidores, y los likes y
+// Las medidas de la plantilla (S34, PRD v2 §5): el engagement por cada 100 y por cada 1.000 seguidores, y los likes y
 // comentarios promedio de sus últimas 5 piezas con nosotros (las de la tabla `piezas`; sin piezas, la raya).
 const statsB = (p, s) => {
   const u = promedioUltimas(p.top_posts, 5);
   const con = u.n ? `sus últimas ${u.n === 1 ? 'pieza' : u.n + ' piezas'} con nosotros` : 'sin piezas con nosotros todavía';
   const decl = p.er_decl ? ' (declarado)' : '';
-  // el mismo asterisco de A: un engagement sobre el tope de confiabilidad se mira con lupa
+  // el asterisco: un engagement sobre el tope de confiabilidad se mira con lupa
   const lupa = p.er != null && !p.erOk ? '*' : '';
   // mejoras (er-imposible-a-revisar): uno de 100 % o más no es una cifra: "a revisar", y el porqué al pasar el mouse
   const raro = erImposible(p.er);
@@ -104,7 +98,7 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
         <div class="rule"></div>
       </div>
       <div class="cstats">
-        ${esB() ? statsB(p, s) : statsA(p, s)}
+        ${statsB(p, s)}
       </div>
       <div class="cpie"><div class="rule"></div><div class="txt">${
         ci && ci[0] ? esc(ci[0]) + (ci[1] != null ? ' ' + p0(ci[1]) : '')
@@ -142,22 +136,20 @@ const ETQ = [
   {t:'flag', v:'nuevo', l:'Nunca activado'},
   {t:'flag', v:'ficha', l:'Listos para despachar'},
 ];
-// En B (S34) no están las tres etiquetas de flag: el equipo no las usa acá (los mismos filtros siguen en
-// Campañas y Despacho). Desde el 2026-11-17 tampoco las de tramo: la categoría en B es una sola fila, los atajos
-// del rango de seguidores (Nano, Micro, Macro, Celebrity), con los mismos cortes de tramoDe; antes las dos filas
-// filtraban a la vez y se contradecían. Las etiquetas se pintan en cada render, pero solo se reescriben si la versión
-// (A o B) cambió desde la última vez: así el cambio A ↔ B las actualiza y una tecla no las toca.
+// Las etiquetas a la vista son las de red (S34): las tres de flag no están, el equipo no las usa acá (los mismos
+// filtros siguen en Campañas y Despacho). Desde el 2026-11-17 tampoco las de tramo: la categoría es una sola fila, los
+// atajos del rango de seguidores (Nano, Micro, Macro, Celebrity), con los mismos cortes de tramoDe; antes las dos filas
+// filtraban a la vez y se contradecían. Las etiquetas se pintan una vez: así una tecla no las toca.
 const etiquetas = () => {
-  const b = esB();
-  const lista = b ? ETQ.filter(e => e.t !== 'flag' && e.t !== 'tramo') : ETQ;
+  const lista = ETQ.filter(e => e.t !== 'flag' && e.t !== 'tramo');
   // sin separador colgando al final
   return lista.filter((e, i) => !(e.sep && (i === lista.length - 1 || lista[i + 1]?.sep)));
 };
 const pintarTags = () => {
-  const cont = $('tags'), modo = esB() ? 'b' : 'a';
+  const cont = $('tags'), modo = 'b';
   if (cont.dataset.modo === modo) return;
   cont.dataset.modo = modo;
-  if (modo === 'b' && F.flag.size) F.flag.clear();   // un flag activo no puede quedar filtrando sin su botón
+  if (F.flag.size) F.flag.clear();   // un flag activo no puede quedar filtrando sin su botón
   cont.innerHTML = etiquetas().map(e => e.sep ? '<span class="tsep"></span>' :
     `<button class="tag" aria-pressed="false" data-t="${e.t}" data-v="${esc(e.v)}">
     ${e.ico ? logo(e.v) : ''}${esc(e.l)}</button>`).join('');
@@ -182,11 +174,11 @@ const pintarAtajos = () => document.querySelectorAll('#fSeg [data-tramo]').forEa
   const r = rangoTramo(/** @type {any} */ (b.dataset.tramo));
   b.setAttribute('aria-pressed', String(F.segDesde === r.desde && F.segHasta === r.hasta));
 });
-// En B la categoría es el rango (2026-11-17): un tramo que llegó a F por otro lado (el inventario de Estadística, una
-// etiqueta apretada en A antes de pasar a B) se vuelve su rango, con los campos y el atajo a la vista. Si ya había un
+// La categoría es el rango (2026-11-17): un tramo que llegó a F por otro lado (el inventario de Estadística) se vuelve
+// su rango, con los campos y el atajo a la vista. Si ya había un
 // rango, manda ese. Nunca queda un tramo filtrando sin su botón.
 const tramoComoRango = () => {
-  if (!esB() || !F.tramo.size) return;
+  if (!F.tramo.size) return;
   const r = F.segDesde == null && F.segHasta == null ? rangoDeTramos(F.tramo) : null;
   F.tramo.clear();
   if (r) { F.segDesde = r.desde; F.segHasta = r.hasta; }
@@ -229,7 +221,7 @@ let ULT = [], ULT_N = 1;
 const POR_PAGINA = 40;
 let PAG = 1;
 
-/* ---------- armar una campaña desde la búsqueda (S34, solo en B) ----------
+/* ---------- armar una campaña desde la búsqueda (S34) ----------
    "Crear campaña" en la barra de resultados pasa la grilla a modo selección: cada plantilla lleva una
    casilla y el clic la marca en vez de abrir la ficha. Una barra fija dice cuántos van y lleva a Crear
    campaña con ellos ya invitados, por el mismo SEL que usa esa vista. */
@@ -243,7 +235,7 @@ let armarMsg = '';
 // salir vuelve el filtro que había antes.
 /** @type {typeof F.ocultarEn | undefined} */ let OCULTAR_ANTES;
 const destinoCamp = () => DESTINO ? todasCampanas().find(c => String(c.id) === DESTINO) || null : null;
-const armando = () => ARMANDO && esB();
+const armando = () => ARMANDO;
 const casilla = p => `<button class="celegir" type="button" role="checkbox" data-accion="elegir" data-id="${esc(p.id)}"
     aria-checked="${ELEGIDOS.has(p.id)}" aria-label="Elegir a ${esc(p.u)} para la campaña"></button>`;
 const pintarArmar = () => {
@@ -306,7 +298,6 @@ const armarCrear = async () => {
  * @param {string} id la campaña
  */
 export const armarEnCampana = async id => {
-  if (!esB()) return;
   ARMANDO = true; DESTINO = String(id); armarMsg = ''; ELEGIDOS.clear();
   if (OCULTAR_ANTES === undefined) OCULTAR_ANTES = F.ocultarEn;
   const dest = destinoCamp();
@@ -337,14 +328,14 @@ const armarAgregar = async () => {
   avisar(r.agregados ? textoAviso('agregar-a-campana', `${r.agregados} ${r.agregados === 1 ? 'creador' : 'creadores'}`) : r.texto);
 };
 
-/* ---------- la selección y las acciones en lote (S43 → S83, solo en B) ----------
+/* ---------- la selección y las acciones en lote (S43 → S83) ----------
    En la lista y en la grilla de plantillas cada creador lleva su casilla (en la grilla aparece al pasar el mouse o
    con el foco, y siempre si ya hay alguien elegido); la cabecera de la lista, una para toda la página. Shift + clic
    marca el rango, X la fila o tarjeta con foco, Ctrl/⌘ A todo lo filtrado y Esc quita la selección (ui/seleccion.js).
    La selección sobrevive a la página y a los filtros: la barra dice cuántos no se ven con el filtro de ahora. La
    barra (vistas/lote.js) trae Agregar a propuesta…, Agregar a campaña…, Etiquetar…, Exportar a Excel y Quitar
    selección, cada una con su aviso y "Deshacer". Mientras se arma una campaña (S34/S68) manda ese modo. */
-const loteOn = () => esB() && !armando();
+const loteOn = () => !armando();
 const enLista = () => $('bLista').getAttribute('aria-pressed') === 'true';
 /** La selección (ui/seleccion.js) y su barra (vistas/lote.js): se arman en montarLote. */
 let SELC = null, BARRA = null;
@@ -397,12 +388,12 @@ const quitarDePropuesta = async (x, ids) => {
 const filasCampanaEnMemoria = () => P.flatMap(p => (p.hist || []).filter(h => h.cid != null)
   .map(h => ({ campana_id: h.cid, persona_id: p.id })));
 const sinLosDelDestino = r => {
-  if (!F.ocultarEn || !esB()) return r;
+  if (!F.ocultarEn) return r;
   return sinLosQueYaEstan(r, idsEnDestino(F.ocultarEn, { propuestas: scPropuestas(), filasCampana: filasCampanaEnMemoria() }));
 };
 const pintarOcultar = () => {
   const el = $('fOcultar');
-  const d = esB() ? F.ocultarEn : null;
+  const d = F.ocultarEn;
   el.hidden = !d;
   if (!d) return;
   const t = `Sin los de «${d.nombre || 'ese destino'}»`;
@@ -445,7 +436,7 @@ const montarLote = () => {
   });
 };
 
-/* ---------- los filtros guardados (S42, solo en B) ----------
+/* ---------- los filtros guardados (S42) ----------
    "Filtros guardados" en la barra de filtros abre un panel con los de quien entró (la RLS deja ver solo los
    propios): aplicar uno pinta la búsqueda al tiro, y cada uno se renombra o se borra ahí mismo. Al pie,
    "Guardar estos filtros…" pide un nombre. Se leen de la base la primera vez que se abre el panel. Lo puro
@@ -494,7 +485,6 @@ const fgFila = f => {
 };
 const pintarGuardados = () => {
   const caja = $('fGuard');
-  if (!esB()) { if (fgAbierto()) fgMostrar(false); return; }
   const act = fgActivo();
   $('fGuardActivo').textContent = act ? `Aplicado: ${act.nombre}` : '';
   $('fGuardN').textContent = FG.lista && FG.lista.length ? String(FG.lista.length) : '';
@@ -638,7 +628,7 @@ export const render = () => {
   tramoComoRango();
   let r = sinLosDelDestino(filtrar());
   const hay = F.q || F.red.size || F.tramo.size || F.flag.size || F.comunaSel || F.nichoSel
-    || F.segDesde != null || F.segHasta != null || (esB() && F.ocultarEn);
+    || F.segDesde != null || F.segHasta != null || F.ocultarEn;
   if (F.orden === 'u') r.sort((a,b) => (a.u||'').localeCompare(b.u||'','es'));
   else r.sort((a,b) => ORD[F.orden](a) - ORD[F.orden](b));
   ULT = r;
@@ -652,8 +642,8 @@ export const render = () => {
       `viendo ${nf(desde+1)}–${nf(desde+mostrar.length)}`
     : `${nf(P.length)} creadores · viendo ${nf(desde+1)}–${nf(desde+mostrar.length)}, ordenados por ` +
       `${$('orden').options[$('orden').selectedIndex].text.toLowerCase()}`;
-  // S94, en B: de qué fecha son los seguidores y el ER ("Seguidores y ER al 2 nov (export)")
-  const fresca = esB() ? frescuraPerfil({ export: fechaExport(todasCampanas()), hoy: hoyISO() }) : null;
+  // S94: de qué fecha son los seguidores y el ER ("Seguidores y ER al 2 nov (export)")
+  const fresca = frescuraPerfil({ export: fechaExport(todasCampanas()), hoy: hoyISO() });
   if (fresca) document.getElementById('rc').textContent += ` · ${fresca.texto}`;
   pintarPaginas(paginas, r.length, desde, mostrar.length);
   if (!r.length && ULT_N) sfx('nada');
@@ -770,13 +760,10 @@ export const montarCreadores = () => {
     PAG = 1; sfx(t.checked ? 'tick' : 'menos'); render();
     /** @type {HTMLElement | null} */ ($('armarBarra').querySelector('[data-armar-ocultar]'))?.focus({ preventScroll: true });
   });
-  // Al cambiar A ↔ B main.js vuelve a pintar Creadores solo si está a la vista; si no, se pinta acá, para
-  // que al entrar después las plantillas y las etiquetas ya sean las de la versión elegida.
-  document.addEventListener('radar:diseno', () => { if ($('vBusca').classList.contains('oculto')) render(); });
   $('bArmarCamp').onclick = armarToggle;
-  // El rango de seguidores (S34, B): desde / hasta, con los atajos Nano, Micro, Macro y Celebrity.
+  // El rango de seguidores (S34): desde / hasta, con los atajos Nano, Micro, Macro y Celebrity.
   const leerRango = () => {
-    // en B "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6); en A, como siempre
+    // "50.000" son cincuenta mil (leerCampoNum, revisión 2026-11-16 #6)
     const n = el => { const v = Math.floor(leerCampoNum(el)); return Number.isFinite(v) && v >= 0 ? v : null; };
     F.segDesde = n($('fSegDesde')); F.segHasta = n($('fSegHasta'));
     PAG = 1; pintarAtajos(); render();
@@ -797,8 +784,8 @@ export const montarCreadores = () => {
   q.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     renderYa();
-    // S40: en B, Enter busca; abre la ficha solo si hay un único resultado (en A, la del primero)
-    if (esB() ? ULT.length === 1 : ULT.length) abrir(ULT[0].id);
+    // S40: Enter busca; abre la ficha solo si hay un único resultado
+    if (ULT.length === 1) abrir(ULT[0].id);
   });
   $('bBuscar').onclick = async () => {
     F.q = q.value.trim(); PAG = 1;

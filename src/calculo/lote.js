@@ -1,4 +1,4 @@
-// Las acciones en lote de la lista de Creadores (S43, solo en B): lo puro. Quiénes de los elegidos son nuevos
+// Las acciones en lote de la lista de Creadores (S43): lo puro. Quiénes de los elegidos son nuevos
 // en una campaña o una propuesta y quiénes ya estaban, el estado de la casilla "toda la página" y las filas
 // del Excel. La vista (vistas/creadores.js) pinta, lee y guarda.
 //

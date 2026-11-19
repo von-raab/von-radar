@@ -10,7 +10,6 @@ const el = () => ({ hidden: false, innerHTML: '', open: false, classList: { cont
 vi.mock('../ui/dom.js', () => ({ $: () => el() }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
   h.guardados.push({ que, id: o?.id });

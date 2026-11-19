@@ -1,4 +1,4 @@
-// S96 · El panel de una pieza comprometida (solo en B): la aprobación de contenido. Se abre desde el chip de estado de
+// S96 · El panel de una pieza comprometida: la aprobación de contenido. Se abre desde el chip de estado de
 // "Piezas comprometidas" (vistas/plan.js) en una campaña que pide aprobación, y desde "Para revisar" y "Cambios
 // pedidos" de Mi día. Es un <dialog> modal lateral (#piezaPanel, en index.html): atrapa el foco, Esc cierra y el foco
 // vuelve a lo que lo abrió.
@@ -14,7 +14,6 @@
 // qué transición vale (cambiar_estado_pieza); acá se avisa antes lo que se sabe que no va a pasar.
 import { esc, fechaTxt, fechaHora, urlSegura } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { copiarBtn } from '../ui/copiar.js';
@@ -199,12 +198,12 @@ const leer = async (id) => {
 };
 
 /**
- * Abre el panel de una pieza (solo en B).
+ * Abre el panel de una pieza.
  * @param {number} id la pieza comprometida (piezas_plan.id)
  */
 export const abrirPieza = id => {
   const dlg = dialogo();
-  if (!esB() || !dlg || !filaDe(id)) return;
+  if (!dlg || !filaDe(id)) return;
   if (ABIERTA !== id) { COMENTARIOS = []; PESTANA = 'internos'; }
   ABIERTA = id;
   if (!dlg.open) { volver = document.activeElement; dlg.showModal(); }
@@ -414,14 +413,13 @@ export const montarPieza = () => {
     PESTANA = e.key === 'Home' ? 'cliente' : e.key === 'End' ? 'internos' : PESTANA === 'internos' ? 'cliente' : 'internos';
     pintar(`#pzTab-${PESTANA}`);
   });
-  // lo que cambia en vivo (otra persona movió la pieza) o al cambiar de diseño
-  ['radar:datos', 'radar:diseno'].forEach(ev => document.addEventListener(ev, () => {
+  // lo que cambia en vivo (otra persona movió la pieza)
+  document.addEventListener('radar:datos', () => {
     if (!abierto()) return;
-    if (!esB()) { cerrarPieza(); return; }
     pintar();
     // S97: si la pieza cambió en la base (el cliente aprobó o pidió cambios desde su enlace), sus comentarios también
     if (ABIERTA != null && hayQueReleer(VISTA, filaDe(ABIERTA))) void leer(ABIERTA);
-  }));
+  });
 };
 
 /** El rótulo del estado de aprobación de una fila (para el chip de la sección). @param {any} f */

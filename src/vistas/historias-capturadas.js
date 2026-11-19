@@ -8,7 +8,6 @@
 // datos/historias-capturadas.js; el CSS, en estilos/b/campanas.css (bloque S100). vistas/campana.js la pinta.
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { sfx } from '../ui/sonido.js';
 import { estadoCaptura, estadoCapturaGuardado } from '../datos/captura.js';
@@ -72,7 +71,7 @@ const contenidoHTML = (/** @type {any} */ c) => {
 /** Pinta la sección si esa campaña sigue a la vista; sin nada que mostrar, la deja escondida y vacía. */
 const repintar = (/** @type {string} */ cid) => {
   const c = CTX?.campana();
-  if (!c || c.id !== cid || !esB()) return;
+  if (!c || c.id !== cid) return;
   const el = $('cvHistorias'); if (!el) return;
   const html = contenidoHTML(c);
   el.innerHTML = html;
@@ -85,7 +84,7 @@ const repintar = (/** @type {string} */ cid) => {
  */
 export const historiasCapturadasHTML = () => {
   const c = CTX?.campana();
-  if (!c || !esB()) return '';
+  if (!c) return '';
   if (!HC.has(c.id)) {
     HC.set(c.id, { estado: 'esperando', filas: [], urls: new Map(), todas: false });
     estadoCaptura().then(e => {

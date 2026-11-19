@@ -1,4 +1,4 @@
-// S93 · El tablero de la campaña (solo en B): lo puro. La campaña vista como columnas, una por estado de ESTADOS
+// S93 · El tablero de la campaña: lo puro. La campaña vista como columnas, una por estado de ESTADOS
 // (Invitado, Aceptó, Publicó, No aceptó), con una tarjeta por creador: usuario, red, tarifa (o canje), la fecha que
 // importa (la próxima pieza comprometida pendiente, S87, o la de la última publicada) y el responsable (S84). Además, a
 // qué columna lleva cada tecla al mover una tarjeta con el teclado y las frases que oye el lector de pantalla. El DOM,

@@ -1,9 +1,8 @@
-// S47, cambios en vivo (solo en B): lo que cambia otro miembro en campañas, participaciones, tareas y propuestas
+// S47, cambios en vivo: lo que cambia otro miembro en campañas, participaciones, tareas y propuestas
 // aparece sin recargar. La suscripción es de datos/vivo.js; lo puro (si es ajeno, cómo se aplica, qué dice el
 // aviso), de calculo/vivo.js. Acá: aplicar a las filas en memoria, rearmar el estado (como la carga fresca de
 // S45), repintar la vista sin perder el lugar y avisar.
 //
-// - En A no se abre ninguna suscripción; al pasar de A a B se abre y al volver a A se cierra.
 // - Lo propio se aplica a las filas sin repintar ni avisar: ya se ve. Salvo que traiga algo que memoria no tiene
 //   (bug #8: lo hizo la misma persona en otra pestaña u otro aparato): se rearma sin aviso, y si es la propuesta
 //   abierta y esta pestaña no tiene esa versión, "Hay cambios tuyos de otra pestaña o aparato · Actualizar".
@@ -13,7 +12,6 @@
 // - Si toca lo que se está editando (la propuesta abierta en Scouting o un campo en foco en la vista de esa
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
 // - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
-import { esB } from '../ui/version.js';
 import { avisar, quitarAvisos } from '../ui/avisos.js';
 import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
 import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
@@ -322,8 +320,8 @@ const parar = () => {
   ocultarAviso();
   quitarAvisos('asignacion');
 };
-/** Abre o cierra la suscripción según la versión (solo en B). */
-export const sincronizarVivo = () => (esB() ? empezar() : parar());
+/** Abre la suscripción (al arrancar y al volver a una página guardada por el navegador). */
+export const sincronizarVivo = () => empezar();
 /** Cómo está la suscripción: 'cerrado', 'conectando', 'suscrito' o 'cortado' (lo usan los E2E). */
 export const suscripcionVivo = () => estadoVivo();
 /** Los últimos avisos, uno por cambio ajeno (lo usan los E2E). */
@@ -338,9 +336,8 @@ export const vivoPendiente = () => hayPisada;
  */
 export const montarVivo = aplicarDatos => {
   aplicar = aplicarDatos;
-  // S62: un guardado propio dejó las filas al día; la copia local también (solo B la tiene).
-  avisoFilas(() => { if (esB()) guardarCopiaPronto(); });
-  document.addEventListener('radar:diseno', sincronizarVivo);
+  // S62: un guardado propio dejó las filas al día; la copia local también.
+  avisoFilas(() => { guardarCopiaPronto(); });
   document.addEventListener('focusout', alSalirDelCampo);
   window.addEventListener('pagehide', parar);
   window.addEventListener('pageshow', e => { if (e.persisted) sincronizarVivo(); });

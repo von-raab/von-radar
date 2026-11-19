@@ -1,4 +1,4 @@
-// De qué fecha son los datos (S94, solo en B): la queja de "datos viejos sin explicación". Lógica pura: la vista le
+// De qué fecha son los datos (S94): la queja de "datos viejos sin explicación". Lógica pura: la vista le
 // pasa las fechas que tiene (la última carga del export, lo registrado a mano, lo que trajo la captura de Apify) y la
 // fecha de hoy de Chile; acá se arma el texto. Con más de DIAS_VIEJO días, el dato queda "viejo" (la vista lo pinta en
 // ámbar, y el texto lo dice primero: no solo el color).

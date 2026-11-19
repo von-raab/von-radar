@@ -13,7 +13,7 @@ import { columnasSheet, filasSheet, laminas, nombreArchivo } from '../calculo/ex
 import { descargar } from './descargar.js';
 export { descargar };
 
-/** Los dos botones, solo en B (reportes.js los pinta con esB()). */
+/** Los dos botones (reportes.js los pinta). */
 export const botonesGoogle = () => `
   <button class="pbtn sec" data-accion="google-slides">Google Slides</button>
   <button class="pbtn sec" data-accion="google-sheets">Google Sheets</button>

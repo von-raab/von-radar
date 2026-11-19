@@ -20,7 +20,6 @@ test('el enlace del HTML ya trae esa dirección (antes de que montarAyuda la pon
 describe('la ayuda en el celular', () => {
   const montar = async ({ tactil, menu = 'Más' }) => {
     vi.resetModules();
-    vi.doMock('./version.js', () => ({ esB: () => true }));
     vi.doMock('./permisos.js', () => ({ nombreMenu: () => menu }));
     vi.stubGlobal('matchMedia', q => ({ matches: tactil && q === '(hover:none) and (pointer:coarse)' }));
     const antes = [];
@@ -64,7 +63,6 @@ describe('la hoja de atajos', () => {
   afterEach(() => { vi.doUnmock('./version.js'); vi.doUnmock('./permisos.js'); });
   const hoja = async o => {
     vi.resetModules();
-    vi.doMock('./version.js', () => ({ esB: () => true }));
     vi.doMock('./permisos.js', () => ({ nombreMenu: () => 'Más' }));
     const { hojaAtajos } = await import('./ayuda.js');
     const { ATAJOS } = await import('../calculo/atajos.js');

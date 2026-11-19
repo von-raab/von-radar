@@ -8,7 +8,6 @@
 // - El interruptor "Atajos de una sola tecla" (WCAG 2.1.4): preferencia del aparato en `store`, encendido por defecto.
 //   Apagado, X, N, H, G…, / y ? no hacen nada (los tooltips dejan de nombrarlos); Ctrl/⌘ y Esc siguen.
 import { store } from './store.js';
-import { esB } from './version.js';
 import { esc } from './formato.js';
 import { atajo, textoAtajo, ariaAtajo, resolverTecla, secuencia, escribiendo } from '../calculo/atajos.js';
 
@@ -80,7 +79,7 @@ const hayEncima = () => !!document.querySelector('dialog[open]') || !!document.g
 
 let montado = false;
 /**
- * El único `keydown` de los atajos (main.js lo monta una vez). Solo en B: en A, Ctrl/⌘ K y las demás son del navegador.
+ * El único `keydown` de los atajos (main.js lo monta una vez).
  * @param {typeof HACER} [mapa]
  */
 export const montarAtajos = (mapa = {}) => {
@@ -89,7 +88,7 @@ export const montarAtajos = (mapa = {}) => {
   montado = true;
   const sec = secuencia();
   document.addEventListener('keydown', e => {
-    if (!esB() || e.defaultPrevented || e.isComposing) return;
+    if (e.defaultPrevented || e.isComposing) return;
     const id = resolverTecla(e, { enCampo: escribiendo(e.target), unaTecla: unaTeclaActiva(), conDialogo: hayEncima(),
       ahora: Date.now(), sec });
     if (!id || id === 'espera') return;

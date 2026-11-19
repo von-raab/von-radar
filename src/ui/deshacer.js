@@ -1,4 +1,4 @@
-// El botón "Deshacer" de la barra (2026-11-17, solo en B, todos los roles): deshace lo último del historial de la
+// El botón "Deshacer" de la barra (2026-11-17, todos los roles): deshace lo último del historial de la
 // sesión (ui/avisos.js) aunque su aviso ya se haya ido. Está siempre a la vista: arriba de la barra lateral junto a
 // "Buscar…" y, bajo 1100 px, en la fila de arriba junto a la lupa (también en el celular). Sin nada que deshacer queda
 // con aria-disabled (no `disabled`: así no pierde el foco justo después de deshacer lo último). Su nombre y su

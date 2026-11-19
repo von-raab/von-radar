@@ -1,4 +1,4 @@
-// S88 · "Mi día" (solo en B, para todos los roles; carga aparte): lo que le toca a cada persona en un lugar, sin
+// S88 · "Mi día" (para todos los roles; carga aparte): lo que le toca a cada persona en un lugar, sin
 // recorrer campañas. Vencido, Hoy, Próximos 7 días y Esperando a otros (propuestas sin respuesta del cliente y despachos
 // entregados sin publicación). Cada ítem trae su acción ahí mismo: un paso se marca Hecho (con Deshacer) y ofrece
 // "¿Qué sigue?" para dejar el próximo con fecha (se puede omitir); una pieza se cambia de fecha o abre su campaña; una
@@ -15,7 +15,6 @@
 // minutos mientras está abierta. Los cambios en vivo, las tareas y las fechas repintan solos.
 import { esc, fechaTxt } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
-import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { irA } from '../ui/navegacion.js';
@@ -201,10 +200,9 @@ const mdSelectorDe = a => {
   return null;
 };
 
-/** Pinta la vista (main.js la llama al entrar y al cambiar A ↔ B). */
+/** Pinta la vista (main.js la llama al entrar). */
 export const pintarMiDia = () => {
   const el = $('mdCuerpo'); if (!el) return;
-  if (!esB()) { el.innerHTML = '<p class="nota">Mi día es parte de la <b>versión B</b> del diseño.</p>'; return; }
   if (!YO.id) { el.innerHTML = esqLineas({ que: 'Leyendo tu día…', lineas: 4 }); return; }
   if (esAdmin() && !GENTE) leerEquipo().then(l => { GENTE = l; const q = $('mdQuien'); if (q) q.innerHTML = quienHTML(); }, () => {});
   if (estadoPasos() === 'sin-leer') void cargarPasos();
@@ -338,9 +336,9 @@ export const montarMiDia = () => {
     else if (SIGUE) { e.preventDefault(); SIGUE = null; SIGUE_ERROR = ''; mdPintar('#mdTit'); }
   });
   // lo que cambia por fuera (cambios en vivo, tareas, fechas de piezas) y al volver a la pestaña (puede ser otro día)
-  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:recordatorios'].forEach(ev => document.addEventListener(ev, () => { if (esB()) mdPintar(); }));
+  ['radar:datos', 'radar:pasos', 'radar:plan', 'radar:recordatorios'].forEach(ev => document.addEventListener(ev, () => { mdPintar(); }));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !esB() || !visible()) return;
+    if (document.visibilityState !== 'visible' || !visible()) return;
     mdPintar(); void leerEsp(); pintarCuentaMiDia();
   });
 };

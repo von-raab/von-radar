@@ -1,5 +1,5 @@
 // S76: "Código y sesiones" (hasta el 2026-11-16, "Mi cuenta", el mismo nombre que el botón del menú del equipo), en el
-// menú (en A y en B: es de todos). Un <dialog> modal (#dCuenta, index.html) con:
+// menú (es de todos). Un <dialog> modal (#dCuenta, index.html) con:
 //   - Código de verificación: si está activo, lo dice; si no, "Activar código" muestra el QR y la clave para la app
 //     del teléfono y pide el primer código (datos/codigo.js). A un admin, con "Exigir código a los admins", ya se lo
 //     pidió la pantalla de acceso; acá lo activa quien quiera (equipo), sin que se le exija.

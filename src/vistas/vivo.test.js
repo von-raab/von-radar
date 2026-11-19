@@ -7,7 +7,6 @@ const h = vi.hoisted(() => ({
   oyentes: null, aplicados: [], opciones: [], avisos: [], abierta: null, releer: async () => ({}), releidas: 0, doc: {},
 }));
 vi.mock('../datos/cliente.js', () => ({ supabase: null }));
-vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); }, quitarAvisos: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardadosPendientes: async () => {} }));
 vi.mock('../estado.js', () => ({ YO: { id: 'u-yo' }, todasCampanas: () => [], quitarDelTrabajo: () => {} }));

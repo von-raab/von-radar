@@ -1,4 +1,4 @@
-// El cruce con el export en la vista de una campaña (S94, solo en B): debajo de las cifras, de qué fecha son ("Cifras
+// El cruce con el export en la vista de una campaña (S94): debajo de las cifras, de qué fecha son ("Cifras
 // del export al 12 nov · a mano el 15 nov · Apify hoy"), lo que dejó el cruce ("El export del 12 nov marcó 6 piezas
 // como publicadas; 3 vencieron sin post; 2 sin #ad", cada parte lleva a su grupo) y "Revisar publicaciones", que corre
 // el cruce de la base para esta campaña (datos/cruce.js) con Deshacer de lo que asignó.

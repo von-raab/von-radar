@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 const h = vi.hoisted(() => ({
   acciones: {}, oyentes: {}, dom: new Map(), avisos: [], base: [], fallas: [], ediciones: [],
   estado: { configurado: false }, pedidos: [], respuesta: null, oyenteCapturas: null, paradas: 0, filasCapturas: [],
-  esB: true, campana: null,
+  campana: null,
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', textContent: '', setAttribute() {},
@@ -14,7 +14,6 @@ const nodo = id => {
   return h.dom.get(id);
 };
 vi.mock('../ui/dom.js', () => ({ $: id => nodo(id) }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.esB }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: (p, que) => Promise.resolve(p).then(valor => ({ ok: true, valor }),
@@ -62,7 +61,7 @@ beforeAll(async () => {
 beforeEach(() => {
   h.dom.clear(); h.avisos.length = 0; h.fallas.length = 0; h.pedidos.length = 0; h.ediciones.length = 0;
   nCampana++;
-  h.base.length = 0; h.base.push(pieza()); h.estado = { configurado: false }; h.respuesta = null; h.esB = true;
+  h.base.length = 0; h.base.push(pieza()); h.estado = { configurado: false }; h.respuesta = null;
   h.oyenteCapturas = null; h.paradas = 0; h.filasCapturas = [];
   h.campana = { id: `c${nCampana}` };
 });
@@ -86,10 +85,6 @@ describe('sin APIFY_TOKEN, Publicaciones se ve como antes', () => {
     await pintar();
     expect(html()).toBe('');
     h.estado = { ...ENCENDIDA, tipos: { posts: false } };
-    expect(await pintar()).not.toContain('Actualizar cifras');
-  });
-  it('en A no aparece aunque esté encendida', async () => {
-    h.estado = ENCENDIDA; h.esB = false;
     expect(await pintar()).not.toContain('Actualizar cifras');
   });
 });

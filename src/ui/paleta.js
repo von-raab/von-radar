@@ -1,6 +1,6 @@
 // El buscador global de B (S41): Ctrl o ⌘ + K, o el botón "Buscar…" de la barra lateral, abre una paleta
 // que flota sobre cualquier vista: un campo y los resultados agrupados (creadores, campañas, propuestas y
-// vistas o acciones). En A el atajo no hace nada y el botón no se ve.
+// vistas o acciones).
 //
 // Accesibilidad, según el patrón combobox de WAI-ARIA: el input lleva role="combobox", aria-controls y
 // aria-activedescendant; la lista es un role="listbox" con grupos (role="group") y role="option". El foco
@@ -11,7 +11,6 @@
 // de cada creador se guarda y solo se rehace si cambió su usuario, nombre, seguidores o cuentas— y en cada
 // tecla solo se busca en él. Qué hace cada resultado lo decide main.js (`alElegir`).
 import { esc, sinAc, kf } from './formato.js';
-import { esB } from './version.js';
 import { moverActivo } from './combobox.js';
 import { indicePaleta, buscarPaleta, palabrasDe, resaltar, marcarFichas } from '../calculo/paleta.js';
 import { conAtajo, kbdAtajo, registrarAtajos } from './atajos.js';
@@ -107,7 +106,7 @@ export const montarPaleta = o => {
     volver = null;
   };
   const abrir = () => {
-    if (!esB() || dlg.open) return;
+    if (dlg.open) return;
     volver = document.activeElement;
     indice = armarIndice(o.fuentes());
     input.value = '';
@@ -153,9 +152,7 @@ export const montarPaleta = o => {
     if (op) elegir(Number(/** @type {HTMLElement} */ (op).dataset.i));
   });
   boton?.addEventListener('click', e => { e.stopPropagation(); abrir(); });
-  // S90: Ctrl/⌘ K va por el keydown único de los atajos (ui/atajos.js, solo en B: en A sigue siendo del navegador)
+  // S90: Ctrl/⌘ K va por el keydown único de los atajos (ui/atajos.js)
   registrarAtajos({ buscar: () => { if (abierta()) cerrar(); else abrir(); } });
-  // al pasar a A con la paleta abierta, se cierra
-  document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
   return abrir;
 };

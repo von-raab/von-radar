@@ -1,6 +1,5 @@
-// S79: qué ve cada rol en la versión B. Es la única regla: la navegación, ⌘K, los atajos de la barra, el menú,
-// la precarga, la ayuda y Kal.AI le preguntan a este módulo (por ui/permisos.js, que sabe quién entró y si se está
-// en B; en el diseño clásico no se aplica).
+// S79: qué ve cada rol. Es la única regla: la navegación, ⌘K, los atajos de la barra, el menú, la precarga, la ayuda y
+// Kal.AI le preguntan a este módulo (por ui/permisos.js, que sabe quién entró).
 // Es una regla de PANTALLA, no de seguridad: los datos que alimentan Estadística o Reportes los carga cualquier
 // miembro (salvo los despachos desde el 2026-11-18: cargaDespachos, abajo). Lo que de verdad es solo de admin en la base (actividad, errores, guardar la configuración, usuarios) lo
 // protege la RLS y la función admin-usuarios, no esto.
@@ -104,11 +103,9 @@ export const pasosPermitidos = (pasos, rol) => pasos.filter(p => !p.ir || puedeV
 
 /**
  * 2026-11-18: ¿la carga trae los despachos (nombre, RUT y comuna de quien recibe)? Solo los usa Despacho (y sus
- * conteos en Estadística y Kal.AI, que también son de admin): en B, solo para quien puede abrirla. En A (que existe solo
- * en el build de pruebas) la regla de S79 no aplica y los trae para cualquiera, como siempre. Lo decide arranque.js
+ * conteos en Estadística y Kal.AI, que también son de admin): solo para quien puede abrirla. Lo decide arranque.js
  * antes de cargar; la RLS sigue dejando leer la tabla a cualquier miembro (esto es minimizar lo que baja cada
  * navegador, no seguridad).
  * @param {Rol} rol
- * @param {boolean} enB
  */
-export const cargaDespachos = (rol, enB) => !enB || puedeVer('desp', rol);
+export const cargaDespachos = rol => puedeVer('desp', rol);

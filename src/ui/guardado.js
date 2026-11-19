@@ -43,12 +43,11 @@ const textoFalla = (e, que, clic) => {
 };
 
 /**
- * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra. `ofrecerReintento()`: si la barra
- * ofrece reintentar lo que trae `reintentar` (solo en B; en el diseño clásico dice "Vuelve a intentar…" y el clic
- * descarta, como antes).
- * @param {{pintar: (estado: Estado, texto: string) => void, ofrecerReintento?: () => boolean}} opciones
+ * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra. La barra ofrece reintentar lo que
+ * trae `reintentar`.
+ * @param {{pintar: (estado: Estado, texto: string) => void}} opciones
  */
-export const crearIndicador = ({ pintar, ofrecerReintento = () => true }) => {
+export const crearIndicador = ({ pintar }) => {
   const enCurso = new Set();
   // Dos cosas distintas (auditoría de fiabilidad, 2026-11-18):
   // - `errores`: lo que no se guardó, por `que` (lo que lee la persona: "la propuesta", "el estado"…) y por registro
@@ -102,7 +101,7 @@ export const crearIndicador = ({ pintar, ofrecerReintento = () => true }) => {
         e => {
           nFallas++; ultimaFalla = e;
           const reintentable = sePuedeReintentar(e);
-          const clic = reintentable && typeof reintentar === 'function' && ofrecerReintento() ? reintentar : null;
+          const clic = reintentable && typeof reintentar === 'function' ? reintentar : null;
           errores.delete(k);   // la falla nueva va al final: es la que dice la barra
           errores.set(k, { ...textoFalla(e, que, Boolean(clic)), deRed: e?.tipo === 'red', que, reintentable,
             reintentar: clic });
@@ -174,14 +173,13 @@ export const crearIndicador = ({ pintar, ofrecerReintento = () => true }) => {
  * El aviso del navegador al cerrar o recargar la pestaña (beforeunload): solo mientras algo se está guardando, hay
  * un guardado automático programado o quedó un cambio que no se pudo guardar (`sinGuardar`, desde las mejoras del
  * 2026-11-18), y nunca cuando es el propio Radar el que recarga (Salir, la sesión cerrada).
- * Solo en B (`activo`): el diseño clásico existe únicamente en el build de pruebas, y sus E2E recargan a menudo.
  * @param {{hayPendientes: () => boolean, programado?: () => boolean, sinGuardar?: () => boolean,
- *   aProposito?: () => boolean, activo?: () => boolean}} d
+ *   aProposito?: () => boolean}} d
  * @returns {(e: {preventDefault: () => void, returnValue?: any}) => void}
  */
 export const avisoAlCerrar = ({ hayPendientes, programado = () => false, sinGuardar = () => false,
-  aProposito = () => false, activo = () => true }) => e => {
-  if (!activo() || aProposito() || !(hayPendientes() || programado() || sinGuardar())) return;
+  aProposito = () => false }) => e => {
+  if (aProposito() || !(hayPendientes() || programado() || sinGuardar())) return;
   e.preventDefault();
   e.returnValue = '';   // Chrome y Safari todavía lo piden para mostrar el diálogo
 };
@@ -205,11 +203,8 @@ export const conPausa = (f, ms) => {
   };
 };
 
-// El de la página: el #guardado de la barra de arriba. Ofrece reintentar desde la barra solo si montarGuardado lo
-// dejó (`activo`: en B).
-let enLaBarra = () => true;
+// El de la página: el #guardado de la barra de arriba.
 const indicador = crearIndicador({
-  ofrecerReintento: () => enLaBarra(),
   pintar: (estado, texto) => {
     const el = $('guardado');
     if (!el) return;
@@ -228,16 +223,14 @@ export const yaNoFaltaGuardar = indicador.yaNoFalta;
 /**
  * Escucha la conexión del navegador, el cierre de la pestaña y el clic en la barra. main.js lo llama al arrancar, con
  * lo que el indicador no sabe: si Scouting tiene un guardado automático programado o un cambio que no se pudo guardar
- * en la propuesta abierta, si es el Radar el que recarga (salida.js) y si está en B (`activo`: el aviso al cerrar y
- * reintentar desde la barra son solo de B).
- * @param {{programado?: () => boolean, sinGuardar?: () => boolean, aProposito?: () => boolean, activo?: () => boolean}} [d]
+ * en la propuesta abierta y si es el Radar el que recarga (salida.js).
+ * @param {{programado?: () => boolean, sinGuardar?: () => boolean, aProposito?: () => boolean}} [d]
  */
-export const montarGuardado = ({ programado, sinGuardar = () => false, aProposito, activo } = {}) => {
-  if (activo) enLaBarra = activo;
+export const montarGuardado = ({ programado, sinGuardar = () => false, aProposito } = {}) => {
   addEventListener('offline', indicador.sinRed);
   addEventListener('online', indicador.alVolverRed);
   addEventListener('beforeunload', avisoAlCerrar({ hayPendientes: indicador.hayPendientes, programado,
-    sinGuardar: () => indicador.haySinGuardar() || sinGuardar(), aProposito, activo }));
+    sinGuardar: () => indicador.haySinGuardar() || sinGuardar(), aProposito }));
   // el clic en la barra reintenta lo que se puede reintentar desde ahí (la propuesta de Scouting); si no, lo descarta
   $('guardado').addEventListener('click', indicador.alClic);
 };

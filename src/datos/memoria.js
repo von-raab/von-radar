@@ -32,7 +32,7 @@ export const antesDeSalir = f => { ANTES.add(f); };
 export const prepararSalida = () =>
   Promise.all([...ANTES].map(f => Promise.resolve().then(f).catch(() => {}))).then(() => {});
 
-// S45 (solo en B): el Radar pudo abrir con la copia local de la última carga. Cuando llega la carga real,
+// S45: el Radar pudo abrir con la copia local de la última carga. Cuando llega la carga real,
 // arranque.js se la pasa con actualizarDatos() y el Radar (main.js, que se anotó con alActualizarDatos)
 // reemplaza lo que tiene en memoria y vuelve a pintar la vista. Así arranque.js no importa nada del Radar.
 // `datos` puede ser una función que los arma (S62): el Radar la llama después de esperar lo que se esté guardando.
@@ -47,7 +47,7 @@ export const actualizarDatos = async datos => {
   else DATOS = typeof datos === 'function' ? datos() : datos;
 };
 
-// S47 (solo en B): las filas crudas de la última carga (o de la copia local, sin contactos), tal como llegaron de la
+// S47: las filas crudas de la última carga (o de la copia local, sin contactos), tal como llegaron de la
 // base. Los cambios en vivo se aplican sobre ellas y de ahí sale el estado del Radar (adaptar) y la copia de S45.
 /** @type {Record<string, any[]> | null} */
 let FILAS = null;

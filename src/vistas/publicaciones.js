@@ -1,4 +1,4 @@
-// "Publicaciones" de una campaña (S56, solo en B): la sección de la vista tipo Lefty (vistas/campana.js) donde el
+// "Publicaciones" de una campaña (S56): la sección de la vista tipo Lefty (vistas/campana.js) donde el
 // equipo registra lo que publicó cada creador.
 //   * Pegar uno o varios links → se reconoce la red y, si el link lo trae, el usuario (calculo/links.js); cada link
 //     va a un creador de la campaña (calculo/piezas.js: candidatosPieza; en Instagram se elige, con el único
@@ -31,7 +31,6 @@ import { estadoDe } from '../calculo/seguimiento.js';
 import { capturaVisible, textoCosto, textoMotivo, origenCifra, finDeCorridas, cambiosDeCaptura } from '../calculo/captura.js';
 import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas } from '../datos/captura.js';
 import { capturaCampanaHTML, repintarCapturaCampana } from './captura-campana.js';
-import { esB } from '../ui/version.js';
 import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { fuenteActiva } from '../datos/fuentes/fuente.js';
 import { formCalc } from './formulas.js';
@@ -293,9 +292,9 @@ export const publicacionesHTML = () => {
 const notaCsv = () => `Columnas: link, impresiones, alcance, likes, comentarios, compartidos.${fuenteActiva('apify').nombre === 'manual'
   ? ' Las cifras se escriben a mano: no hay captura automática activada.' : ''}`;
 
-/** El botón y lo que pasó con el último pedido. Sin la captura configurada y encendida (o en A), nada. */
+/** El botón y lo que pasó con el último pedido. Sin la captura configurada y encendida, nada. */
 const capturaHTML = c => {
-  if (!capturaVisible(estadoCapturaGuardado()) || !esB()) return '';
+  if (!capturaVisible(estadoCapturaGuardado())) return '';
   const p = PIDE.get(c.id);
   return `<button type="button" class="pbtn sec" id="cvPzActualizar" data-accion="cv-pz-actualizar"${
     p?.pidiendo ? ' disabled aria-busy="true"' : ''}>Actualizar cifras</button>

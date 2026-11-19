@@ -1,4 +1,4 @@
-// Eficiencia (S33, solo admin, solo en B): lo que hizo cada persona del equipo por semana y lo que cargó el
+// Eficiencia (S33, solo admin): lo que hizo cada persona del equipo por semana y lo que cargó el
 // importador en un período. Lógica pura: recibe las filas de `actividad` (sesiones y vistas), las campañas y
 // propuestas creadas en el Radar, la lista de miembros y las filas de `importaciones`, y devuelve conteos. Nada de
 // acá toca el DOM ni la red; las fechas que recibe son ISO y las semanas se cortan a la medianoche local del lunes.

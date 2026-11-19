@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0 } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { montarAtajosB, montarBarraB, elegirDiseno } from './diseno.js';
+import { montarAtajosB, montarBarraB } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
@@ -40,11 +40,11 @@ import { registrar, iniciarActividad, vaciarActividad, actividadDeSesion, activi
 import { contextoErrores, vaciarErrores } from './datos/errores.js';
 import { alActualizarDatos, antesDeSalir } from './datos/memoria.js';
 import { montarVivo, vivoPendiente, avisosRecientes, suscripcionVivo } from './vistas/vivo.js';
-import { VERSION, esB } from './ui/version.js';
+import { VERSION } from './ui/version.js';
 import { carta, filtrar, render, montarCreadores } from './vistas/creadores.js';
 import { abrir, fichaAbierta, cerrarFicha, montarFicha } from './vistas/ficha.js';
 import { CMP, abrirDuelo, montarDuelo } from './vistas/duelo.js';
-import { manAPersona, abrirAlta, editLeer, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
+import { manAPersona, abrirAlta, EDITS, aplicarEdit, abrirEditor, montarAltaEditor } from './vistas/alta-editor.js';
 import { pintarHome, montarHome } from './vistas/home.js';
 import { cargarVista, vistaCargada, precargarEnReposo, VISTAS_PEREZOSAS } from './vistas/perezosas.js';
 import { esqueleto, barra, errorBloque } from './ui/esqueleto.js';
@@ -72,9 +72,9 @@ import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidato
    que Crear campaña llene sus selectores, y el Home y Creadores se montan más abajo, donde
    estaban. */
 montarSonido();
-// El aviso al cerrar la pestaña (solo en B) pregunta también con un guardado de Scouting programado o con un cambio de
+// El aviso al cerrar la pestaña pregunta también con un guardado de Scouting programado o con un cambio de
 // la propuesta abierta que no se pudo guardar (mejoras, 2026-11-18), y no cuando recarga el propio Radar.
-montarGuardado({ programado: scGuardadoProgramado, sinGuardar: scSinGuardar, aProposito: recargaAProposito, activo: esB });
+montarGuardado({ programado: scGuardadoProgramado, sinGuardar: scSinGuardar, aProposito: recargaAProposito });
 montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
@@ -87,11 +87,11 @@ montarAltaEditor();
 
 /* ================= CAMPAÑAS ================= */
 montarCampanas();
-montarCampana();      // S38: la vista de una campaña, tipo Lefty (solo en B)
-montarResponsables(); // S81: el selector "Responsables" de la campaña y de la propuesta (solo en B)
-montarHistoriales();  // S86: los clics del Historial (notas y cambios) de cada ficha (solo en B)
+montarCampana();      // S38: la vista de una campaña, tipo Lefty
+montarResponsables(); // S81: el selector "Responsables" de la campaña y de la propuesta
+montarHistoriales();  // S86: los clics del Historial (notas y cambios) de cada ficha
 
-/* ================= RECORDATORIOS (S89, solo en B) =================
+/* ================= RECORDATORIOS (S89) =================
    La ficha abierta, para la tecla H y "Recordarme sobre…" de ⌘K: la del creador (encima de todo), la campaña a la
    vista o la propuesta abierta en Scouting (ya guardada). */
 montarRecordatorios({ fichaActual: () => {
@@ -102,7 +102,7 @@ montarRecordatorios({ fichaActual: () => {
   return x && x.id != null ? { tipo: 'propuesta', id: x.id } : null;
 } });
 
-/* ================= FAVORITOS (S91, solo en B) =================
+/* ================= FAVORITOS (S91) =================
    La misma ficha abierta que usa H (fichaParaRecordar) para la tecla S; abrir uno de la barra o del menú; "Ver todos"
    abre ⌘K, donde van primero. abrirPaleta se declara más abajo (con ⌘K): se usa recién al apretar. */
 /** Abre una ficha: un creador, una campaña o una propuesta (favoritos y, desde S92, un aviso de la bandeja). */
@@ -120,12 +120,12 @@ montarFavoritos({
   ir: irAFicha,
   verTodos: () => { cerrarMas(); abrirPaleta(); },
 });
-// S92: la campana de avisos y su bandeja (solo en B)
+// S92: la campana de avisos y su bandeja
 montarBandeja({ ir: irAFicha });
 
 /* ================= HOME ================= */
 montarHome();
-montarResumenMiDia();   // S88: el número de vencidos en la barra y la línea de Mi día del Home (solo en B)
+montarResumenMiDia();   // S88: el número de vencidos en la barra y la línea de Mi día del Home
 
 
 /* ================= SCOUTING ================= */
@@ -148,31 +148,6 @@ document.body.addEventListener('click', e => {
 
 /* Las poses de Kal.AI (KAL) viven en src/ui/kal.js y llegan con Kal.AI; la carita del botón, en ui/kal-cara.js. */
 
-/* ---------- los números grandes suben en vez de aparecer ---------- */
-// Medio segundo, una sola vez por render. Solo si el valor es numérico y no hay reduced-motion.
-const CUENTA_RE = /^([^\d-]*)(-?[\d.,]+)([^\d]*)$/;
-const animarNumeros = cont => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (document.documentElement.dataset.diseno === 'b') return;   // B no hace entradas animadas
-  cont.querySelectorAll('.kpi b, .cf b, .st b').forEach(el => {
-    const m = CUENTA_RE.exec(el.textContent.trim());
-    if (!m) return;
-    const crudo = m[2].replace(/\./g,'').replace(',','.');
-    const fin = parseFloat(crudo);
-    if (!isFinite(fin) || Math.abs(fin) < 2) return;
-    const dec = (m[2].split(',')[1] || '').length;
-    const t0 = performance.now(), dur = 480;
-    const paso = t => {
-      const k = Math.min(1, (t - t0)/dur);
-      const e = 1 - Math.pow(1 - k, 3);
-      el.textContent = m[1] + (fin*e).toLocaleString('es-CL',
-        {minimumFractionDigits:dec, maximumFractionDigits:dec}) + m[3];
-      if (k < 1) requestAnimationFrame(paso);
-    };
-    requestAnimationFrame(paso);
-  });
-};
-
 /* ================= NAVEGACIÓN ================= */
 // Cambiar de pestaña no carga nada: el dato ya está en memoria. Antes había un loader de 0,9 a
 // 1,5 s por cambio, y con cinco personas navegando todo el día eran minutos de espera diarios.
@@ -180,10 +155,10 @@ const VISTAS = [['home','navHome','vHome'],['midia','navMiDia','vMiDia'],['camps
   ['camp','navCamps','vCamp'],['campana','navCamps','vCampana'],['busca','navBusca','vBusca'],['aud','navAud','vAud'],
   ['rep','navRep','vRep'],['est','navEst','vEst'],['cfg','navMas','vCfg'],
   ['scout','navScout','vScout'],['desp','navMas','vDesp'],['audit','navMas','vAudit'],
-  ['efic','navMas','vEfic'],    // S33: Eficiencia (solo admin, solo en B)
-  ['equipo','navMas','vEquipo'],    // S81: las responsabilidades de cada persona (solo admin, solo en B)
-  ['clientes','navClientes','vClientes'],    // S58: el panel por cliente (solo en B)
-  ['repfinal','navCamps','vRepFinal']];      // S57: el reporte final de una campaña (solo en B)
+  ['efic','navMas','vEfic'],    // S33: Eficiencia (solo admin)
+  ['equipo','navMas','vEquipo'],    // S81: las responsabilidades de cada persona (solo admin)
+  ['clientes','navClientes','vClientes'],    // S58: el panel por cliente
+  ['repfinal','navCamps','vRepFinal']];      // S57: el reporte final de una campaña
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   // 2026-11-17: la barra es navegación (no pestañas): la sección que se ve lleva aria-current="page". "Más" no es una
@@ -214,33 +189,27 @@ const traerVista = async v => {
   mostrarVista(v);
   const cont = $(VISTAS.find(x => x[0] === v)[2]);
   cont.querySelector(':scope > .vista-cargando')?.remove();
-  const esq = esB() ? document.createElement('div') : null;
-  if (esq) {
-    esq.className = 'vista-cargando';
-    esq.innerHTML = esqueleto('Cargando la vista…', [72, 48, 64, 40].map(a => `<div class="esq-linea">${barra(a + '%', 14)}</div>`).join(''));
-    cont.prepend(esq);
-  }
+  const esq = document.createElement('div');
+  esq.className = 'vista-cargando';
+  esq.innerHTML = esqueleto('Cargando la vista…', [72, 48, 64, 40].map(a => `<div class="esq-linea">${barra(a + '%', 14)}</div>`).join(''));
+  cont.prepend(esq);
   try {
     await cargarVista(nombre);
-    esq?.remove();
+    esq.remove();
     return true;
   } catch (err) {
     console.error('No se pudo cargar la vista', v, err);
-    if (esq) esq.innerHTML = errorBloque({ que: 'esta pantalla', clave: 'vista-' + nombre, accion: 'vista-reintentar' });
+    esq.innerHTML = errorBloque({ que: 'esta pantalla', clave: 'vista-' + nombre, accion: 'vista-reintentar' });
     return false;
   }
 };
 acciones({ 'vista-reintentar': () => reintentarVista(vistaActual, { irA }) });
 let navegando = false;
 let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
-let vistaActual = 'home';   // la vista que se ve: S30 la vuelve a pintar al cambiar A ↔ B
+let vistaActual = 'home';   // la vista que se ve: repintarVista la vuelve a pintar
 const irA = async (v, quien) => {
   if (navegando) return;
-  if (v === 'clientes' && !esB()) v = 'home';   // S58: Clientes solo existe en B
-  if (v === VISTA_EQUIPO.vista && !esB()) v = 'home';   // S81: Equipo solo existe en B (que sea de admin: permisos.js)
-  if (v === 'midia' && !esB()) v = 'home';      // S88: Mi día solo existe en B
-  if (v === 'repfinal' && !esB()) v = 'camps';  // S57: el reporte final solo existe en B
-  v = vistaQueAbre(v);                          // S79: en B, una vista de admin manda al equipo al Home
+  v = vistaQueAbre(v);                          // S79: una vista de admin manda al equipo al Home
   // S46: si es la primera vez que se abre una vista que carga aparte, se espera su código. Mientras tanto se puede
   // ir a otra: si cuando llega ya se está en otra vista, no se pinta. Con el código ya cargado, todo sigue igual
   // que antes, sin esperar nada.
@@ -270,8 +239,6 @@ const irA = async (v, quien) => {
   if (v === 'repfinal') mod.pintarReporteFinal();
   if (v === 'scout') pintarScout();
   if (!silencioso) registrar('vista', {vista: v});
-  const cont = document.querySelector('#vHome:not(.oculto), #vDesp:not(.oculto), #vAudit:not(.oculto), #vEst:not(.oculto), #vCamp:not(.oculto)');
-  if (cont) setTimeout(() => animarNumeros(cont), 60);
   if (v === 'aud') {
     mod.abrirAudiencia(quien);
   }
@@ -291,17 +258,17 @@ const saltarAlContenido = () => {
   destino.focus();
 };
 $('saltar').addEventListener('click', e => { e.preventDefault(); saltarAlContenido(); });
-// S48: cada error que se registre lleva la vista que se veía y la versión (1.0-a o 1.0-b).
-contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-${esB() ? 'b' : 'a'}` }));
+// S48: cada error que se registre lleva la vista que se veía y la versión (1.0-b: la "b" sigue para que los errores
+// nuevos se lean igual que los de antes de retirar el diseño clásico).
+contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-b` }));
 // S79: lo que este rol no tiene queda marcado (el CSS de B lo esconde) y el botón del menú toma su nombre: "Más" o,
-// para el equipo en B, "Mi cuenta". Antes de montarBarraB, que copia el nombre de cada sección a su título.
+// para el equipo, "Mi cuenta". Antes de montarBarraB, que copia el nombre de cada sección a su título.
 marcarPermisos();
 rotularMenu();
-document.addEventListener('radar:diseno', rotularMenu);
 montarAtajosB(irA);
 const alternarMenu = montarBarraB({ atajoMenu: textoAtajo(/** @type {any} */ (atajo('menu')), esMac()) });
 
-/* ================= ATAJOS (S90, solo en B) =================
+/* ================= ATAJOS (S90) =================
    Un solo keydown para los atajos de todo el Radar y de una ficha (ui/atajos.js, con las teclas de calculo/atajos.js).
    Acá, qué hace cada uno; "Recordarme" (H) lo registra vistas/recordatorios.js y "Buscar" (⌘ K), la paleta. Las
    secciones de la barra muestran su atajo en el tooltip. */
@@ -328,10 +295,9 @@ montarAtajos({
 [['navHome', 'ir-home'], ['navMiDia', 'ir-midia'], ['navCamps', 'ir-campanas'], ['navScout', 'ir-scouting']]
   .forEach(([id, a]) => conAtajo($(id), a, $(id)?.querySelector('.lbl')?.textContent?.trim()));
 
-// S30: al cambiar A ↔ B (src/diseno.js despacha `radar:diseno`) la vista visible se vuelve a pintar
-// con el mismo irA, para que lo que el JS pinta distinto en B (esB(), ui/version.js) aparezca o
-// desaparezca sin recargar. Creadores no se pinta en irA: se repinta aparte. Si la ficha estaba
-// abierta se vuelve a abrir con el mismo creador, y el scroll de la página se queda donde estaba.
+// La vista visible se vuelve a pintar con el mismo irA (al llegar la carga real o un cambio en vivo, abajo).
+// Creadores no se pinta en irA: se repinta aparte. Si la ficha estaba abierta se vuelve a abrir con el mismo
+// creador, y el scroll de la página se queda donde estaba.
 const repintarVista = async ({ registrarVista = true } = {}) => {
   const scroll = window.scrollY, ficha = fichaAbierta();
   silencioso = !registrarVista;
@@ -340,11 +306,10 @@ const repintarVista = async ({ registrarVista = true } = {}) => {
   if (ficha && PID.has(ficha)) abrir(ficha, { repintar: true });
   window.scrollTo({ top: scroll, behavior: 'instant' });
 };
-document.addEventListener('radar:diseno', repintarVista);
-// S45 (solo en B): el Radar abrió con la copia local y llegó la carga real. Se espera lo que se esté guardando,
+// S45: el Radar abrió con la copia local y llegó la carga real. Se espera lo que se esté guardando,
 // los datos se reemplazan por dentro (estado.js), se aplican las ediciones como al arrancar y la vista visible se
-// vuelve a pintar igual que al cambiar A ↔ B, sin perder el lugar. `radar:datos` avisa que ya están al día.
-// S47: los cambios en vivo de otra persona (solo en B) pasan por el mismo camino, sin contar la vista como abierta
+// vuelve a pintar (repintarVista), sin perder el lugar. `radar:datos` avisa que ya están al día.
+// S47: los cambios en vivo de otra persona pasan por el mismo camino, sin contar la vista como abierta
 // y, si hay un campo de esa campaña en foco, sin repintar (vistas/vivo.js).
 // `nuevos` puede ser una función que los arma (S62): se llama recién después de esperar lo que se está guardando,
 // que deja sus filas al día (datos/memoria.js, anotarFilas).
@@ -390,10 +355,10 @@ const vistasPaleta = () => vistasQueVe([
   ...(fichaParaRecordar() ? [{ id: 'recordar', titulo: 'Recordarme sobre…', sub: nombreFicha(/** @type {any} */ (fichaParaRecordar())),
     claves: 'recordatorio recordar recuerdame despues luego mas tarde avisar', atajo: 'recordar' }] : []),
   { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio', atajo: 'ir-home' },
-  ...(esB() ? [{ id: 'midia', titulo: 'Mi día', sub: 'Lo que te toca hoy', claves: 'mio tareas vencidas pendientes hoy semana', atajo: 'ir-midia' }] : []),
+  { id: 'midia', titulo: 'Mi día', sub: 'Lo que te toca hoy', claves: 'mio tareas vencidas pendientes hoy semana', atajo: 'ir-midia' },
   { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar', atajo: 'buscador' },
   { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario', atajo: 'ir-campanas' },
-  ...(esB() ? [{ id: 'clientes', titulo: 'Clientes', sub: 'Resultados por cliente o marca', claves: 'marcas marca cliente panel' }] : []),
+  { id: 'clientes', titulo: 'Clientes', sub: 'Resultados por cliente o marca', claves: 'marcas marca cliente panel' },
   { id: 'camp', titulo: 'Crear campaña', sub: 'El brief y a quién invitamos', claves: 'nueva campana brief' },
   { id: 'scout', titulo: 'Scouting', sub: 'Las propuestas para clientes', claves: 'propuestas', atajo: 'ir-scouting' },
   { id: 'nueva-propuesta', titulo: 'Nueva propuesta', sub: 'Scouting para un cliente', claves: 'crear propuesta' },
@@ -407,14 +372,14 @@ const vistasPaleta = () => vistasQueVe([
     { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
     { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
   // S90: la hoja de atajos (la misma de "?" y de "Atajos y ayuda" del menú)
-  ...(esB() ? [{ id: 'atajos', titulo: 'Atajos de teclado', sub: 'Todos los atajos y el interruptor de los de una tecla',
-    claves: 'teclado teclas atajos ayuda shortcuts', atajo: 'ayuda' }] : []),
-  ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : []),
+  { id: 'atajos', titulo: 'Atajos de teclado', sub: 'Todos los atajos y el interruptor de los de una tecla',
+    claves: 'teclado teclas atajos ayuda shortcuts', atajo: 'ayuda' },
+  { id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' },
 ]);
 const abrirPaleta = montarPaleta({
   // S91: con los favoritos (T.favoritos) y los recientes de este aparato, que van primero con la consulta vacía
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta(),
-    favoritos: esB() ? T.favoritos : [], recientes: esB() ? recientes() : [] }),
+    favoritos: T.favoritos, recientes: recientes() }),
   alElegir: async e => {
     if (e.id === 'recordar') { const f = fichaParaRecordar(); if (f) abrirRecordar(f); return; }
     if (e.id === 'atajos') { abrirAyuda(); return; }
@@ -449,10 +414,10 @@ $('navAud').onclick   = navSfx(() => irA('aud'));
 const MENU = crearMenu({ doc: document, menu: $('menuMas'), botones: [$('navMas'), $('quien')], junto: [$('navPrincipal')] });
 const cerrarMas = () => { if (MENU.abierto()) MENU.cerrar(); };
 $('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirExportar()); };
-// S65: "Cambiar mi contraseña" (en A y en B)
+// S65: "Cambiar mi contraseña"
 montarMiClave();
 $('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); };
-// S76: "Código y sesiones" (código de verificación y "Cerrar mis otras sesiones"), en A y en B
+// S76: "Código y sesiones" (código de verificación y "Cerrar mis otras sesiones")
 montarMiCuenta();
 $('bCuenta').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiCuenta(YO.email); };
 $('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
@@ -607,8 +572,8 @@ const salirIntro = (() => { let hecho = false; return () => {
 // montan todas al tiro, como antes de S46, para que el puente de pruebas las encuentre listas.
 if (import.meta.env.MODE === 'test') VISTAS_PEREZOSAS.forEach(cargarVista);
 else {
-  precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, en B, solo Audiencia (2026-11-16)
-  if (esB()) precargarEnReposo(['midia']);                 // S88: Mi día es de todos los días
+  precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']));   // S79: al equipo, solo Audiencia (2026-11-16)
+  precargarEnReposo(['midia']);                            // S88: Mi día es de todos los días
 }
 // "Reintentar" de una vista que no llegó recargó la página (ui/recarga-vista.js): se vuelve a esa vista.
 const volverA = vistaTrasRecarga({ validas: Object.keys(VISTA_MODULO) });
@@ -625,15 +590,10 @@ if (volverA) void irA(volverA.vista, volverA.quien);
 // scripts/puente-libres.test.js exige que cada nombre de esa línea lo use algún E2E, y scripts/puente-libres.mjs (en la
 // CI) que cada nombre que usan los E2E esté declarado tal cual en el build de test.
 if (import.meta.env.MODE === 'test') void [D, vaciarActividad, vaciarErrores, actividadDeSesion, actividadTiempo, carta, filtrar, CMP, abrirDuelo,
-  manAPersona, guardadosPendientes, scGuardarYa, prepararPersona, agregarPersona, abrirAlta, editLeer, EDITS,
+  manAPersona, guardadosPendientes, scGuardarYa, prepararPersona, agregarPersona, abrirAlta, EDITS,
   aplicarEdit, abrirEditor, erDesdePct, SC_SEL, SC_TRAMOS, scBrief, scCandidatos, scCosto, scAlcance,
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, avisar, duracionAvisos, entradasDeshacer, suscripcionVivo, vivoPendiente,
   avisosRecientes, montarEnlacePublico, avisosDeBandeja];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
-// 2026-11-16: sin el interruptor "Diseño clásico" de Ajustes, cambiarDiseno (pruebas/radar.mjs) cambia A ↔ B a mitad de
-// un test con elegirDiseno, que vive en el archivo de entrada (con arranque.js). Nombrarla en el void de arriba no
-// alcanza: el bundler no trae de otro archivo lo que nadie usa. Por eso va pegada al puente, también solo en el build
-// de test (en producción la línea desaparece, como la de arriba).
-if (import.meta.env.MODE === 'test') window.__radar.elegirDiseno = elegirDiseno;

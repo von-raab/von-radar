@@ -1,4 +1,4 @@
-// S55 · Las respuestas del formulario para creadores, desde el Radar (solo en B). Entran por la RPC pública
+// S55 · Las respuestas del formulario para creadores, desde el Radar. Entran por la RPC pública
 // enviar_formulario; acá solo se leen. Son datos personales: la RLS deja leerlas a quien ve la campaña (S81) y no se
 // cargan con el resto ni van a la copia local: se piden al abrir "Formulario" de un creador o al apretar "Descargar
 // envíos" (S95).

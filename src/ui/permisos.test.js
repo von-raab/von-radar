@@ -1,17 +1,16 @@
-// S79: lo que ve quien entró. La regla es de calculo/permisos.js; acá se le suma quién entró (datos/memoria.js) y
-// que solo vale en B: en el diseño clásico no cambia nada. Sin DOM en Vitest: el documento es de mentira.
+// S79: lo que ve quien entró. La regla es de calculo/permisos.js; acá se le suma quién entró (datos/memoria.js). Sin
+// DOM en Vitest: el documento es de mentira.
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { fijarDatos } from '../datos/memoria.js';
 const fijarMiembro = m => fijarDatos({ meta: {}, personas: [] }, m);
 import { ve, vistaQueAbre, vistasQueVe, modulosQueVe, preguntaQueVe, pasosQueVe, marcarPermisos, rotularMenu } from './permisos.js';
 
-const entra = (rol, diseno = 'b') => {
+const entra = rol => {
   fijarMiembro({ email: 'sintetico@example.com', rol, nombre: null });
-  vi.stubGlobal('document', { documentElement: { dataset: diseno === 'b' ? { diseno: 'b' } : {} } });
 };
 afterEach(() => vi.unstubAllGlobals());
 
-describe('en B', () => {
+describe('lo que ve cada rol', () => {
   test('el equipo no ve Estadística, Reportes ni lo de Más; el admin sí. Audiencia, los dos (2026-11-16)', () => {
     entra('equipo');
     expect(['est', 'rep', 'cfg', 'desp', 'audit', 'efic'].map(ve)).toEqual(Array(6).fill(false));
@@ -40,18 +39,6 @@ describe('en B', () => {
   });
 });
 
-describe('en el diseño clásico (A) no cambia nada', () => {
-  test('el equipo sigue viendo y abriendo todo', () => {
-    entra('equipo', 'a');
-    expect(ve('est')).toBe(true);
-    expect(vistaQueAbre('cfg')).toBe('cfg');
-    expect(vistasQueVe([{ id: 'est' }])).toHaveLength(1);
-    expect(modulosQueVe(['est', 'aud', 'mas'])).toEqual(['est', 'aud', 'mas']);
-    expect(preguntaQueVe({ de: 'desp' })).toBe(true);
-    expect(pasosQueVe([{ ir: 'est' }])).toHaveLength(1);
-  });
-});
-
 // Un DOM mínimo: elementos con atributos, y el documento que los encuentra por selector.
 const elemento = (attrs = {}, hijos = []) => ({
   attrs: { ...attrs }, hijos, textContent: attrs.texto || '', title: '', hidden: false,
@@ -64,7 +51,7 @@ const elemento = (attrs = {}, hijos = []) => ({
   querySelector(s) { return s === '.lbl' ? this.hijos.find(h => h.attrs.class === 'lbl') || null : null; },
   querySelectorAll(s) { return s === '.mit' ? this.hijos.filter(h => h.attrs.class === 'mit') : []; },
 });
-const pagina = (rol, diseno = 'b') => {
+const pagina = rol => {
   fijarMiembro({ email: 'sintetico@example.com', rol, nombre: null });
   const nav = Object.fromEntries(['navHome', 'navAud', 'navEst', 'navRep', 'navClientes'].map(id => [id, elemento({ id })]));
   const lbl = elemento({ class: 'lbl', texto: 'Más' });
@@ -81,7 +68,7 @@ const pagina = (rol, diseno = 'b') => {
   const grupos = [secciones, favs, prefs, migra, sesion];
   const body = { dataset: {} };
   vi.stubGlobal('document', {
-    documentElement: { dataset: diseno === 'b' ? { diseno: 'b' } : {} }, body,
+    body,
     getElementById: id => ({ ...nav, navMas, menuMas: menu })[id] || null,
     querySelectorAll: s => (s === '[data-ir-b]' ? atajos : s === '#menuMas .mgrupo' ? grupos : []),
   });
@@ -89,7 +76,7 @@ const pagina = (rol, diseno = 'b') => {
 };
 const marcado = e => e.hasAttribute('data-sin-permiso');
 
-describe('marcarPermisos: lo que el CSS de B esconde', () => {
+describe('marcarPermisos: lo que el CSS esconde', () => {
   test('al equipo le marca Audiencia (la abre desde la plantilla), Estadística y Reportes de la barra y los atajos de Más', () => {
     const p = pagina('equipo');
     marcarPermisos();
@@ -125,20 +112,15 @@ describe('marcarPermisos: lo que el CSS de B esconde', () => {
 });
 
 describe('rotularMenu: el botón del menú', () => {
-  test('para el equipo, en B, es "Mi cuenta"', () => {
+  test('para el equipo es "Mi cuenta"', () => {
     const p = pagina('equipo');
     rotularMenu();
     expect(p.lbl.textContent).toBe('Mi cuenta');
     expect(p.navMas.title).toBe('Mi cuenta');
     expect(p.menu.attrs['aria-label']).toBe('Mi cuenta');
   });
-  test('para el admin, y para cualquiera en el diseño clásico, sigue siendo "Más"', () => {
-    let p = pagina('admin');
-    rotularMenu();
-    expect(p.lbl.textContent).toBe('Más');
-    expect(p.menu.attrs['aria-label']).toBe('Más secciones');
-    p = pagina('equipo', 'a');
-    p.lbl.textContent = 'Mi cuenta';   // venía de B
+  test('para el admin sigue siendo "Más"', () => {
+    const p = pagina('admin');
     rotularMenu();
     expect(p.lbl.textContent).toBe('Más');
     expect(p.navMas.title).toBe('Más');
@@ -155,7 +137,7 @@ describe('index.html y la regla', async () => {
   test('cada entrada del menú de sesión existe en el menú', () => {
     ENTRADAS_DE_SESION.forEach(id => expect(menu, id).toContain(`id="${id}"`));
   });
-  test('el manual está en el menú, solo en B, y abre /manual.html aparte', () => {
+  test('el manual está en el menú y abre /manual.html aparte', () => {
     expect(menu).toMatch(/<a class="mit fila" id="bManualM" hidden data-manual href="\/manual\.html" target="_blank" rel="noopener"/);
   });
   test('todo lo que el menú y los atajos abren con irA es de admin', () => {
@@ -172,17 +154,16 @@ describe('quién usa la regla', async () => {
   test('irA pasa por vistaQueAbre, ⌘K por vistasQueVe y la precarga por modulosQueVe', () => {
     const main = leer('../main.js');
     expect(main).toMatch(/v = vistaQueAbre\(v\);/);
-    // S81: Equipo solo existe en B, pero quién la abre lo decide la regla, no una condición propia con esAdmin()
-    expect(main).toMatch(/if \(v === VISTA_EQUIPO\.vista && !esB\(\)\) v = 'home';/);
-    expect(main).not.toMatch(/VISTA_EQUIPO\.vista && !\(esB\(\) && esAdmin\(\)\)/);
+    // S81: quién abre Equipo lo decide la regla, no una condición propia con esAdmin()
+    expect(main).not.toMatch(/VISTA_EQUIPO\.vista && !?\(?esAdmin\(\)/);
     expect(main).toMatch(/const vistasPaleta = \(\) => vistasQueVe\(\[/);
     expect(main).toMatch(/precargarEnReposo\(modulosQueVe\(\['est', 'aud', 'mas'\]\)\)/);
     expect(main).toMatch(/marcarPermisos\(\);/);
-    expect(main).toMatch(/addEventListener\('radar:diseno', rotularMenu\)/);
+    expect(main).toMatch(/rotularMenu\(\);/);
   });
   test('Kal.AI filtra el recorrido y las preguntas, y no ofrece llevar adonde no se puede', () => {
     const kal = leer('../vistas/kalai.js');
-    expect(kal).toMatch(/pasosQueVe\(esB\(\) \? TUT_B : TUT\)/);
+    expect(kal).toMatch(/pasosQueVe\(TUT_B\)/);
     expect(kal).toMatch(/\.filter\(preguntaQueVe\)/);
     expect(kal).toMatch(/el\.ir && ve\(el\.ir\)/);
   });

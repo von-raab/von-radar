@@ -7,9 +7,9 @@
 // - Con membresía: la carga real (datos/cargar.js), con progreso, error con "Reintentar" y tope de 15 s.
 //   Si falla a mitad, no se arma nada: el Radar no se importa hasta tener todo.
 //
-// - S45 (solo en B): si hay una copia local de la última carga (IndexedDB, del mismo usuario, de menos de 7 días
+// - S45: si hay una copia local de la última carga (IndexedDB, del mismo usuario, de menos de 7 días
 //   y sin datos de contacto), el Radar abre al tiro con ella, marcada "Datos de hace X min · actualizando…", y la
-//   carga real corre detrás; al llegar reemplaza los datos y deja la copia al día. En A la carga es la de siempre.
+//   carga real corre detrás; al llegar reemplaza los datos y deja la copia al día.
 //   La copia se borra al salir, con la sesión vencida y en "No tienes acceso".
 //
 // - S76: después de la membresía, el código de verificación (TOTP): con un código activo se pide el de 6 números
@@ -37,7 +37,7 @@ import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales,
 import { dejarDeEscuchar } from './datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
-import { aplicarDiseno, disenoGuardado, aplicarTema, temaGuardado } from './diseno.js';
+import { limpiarDisenoViejo, aplicarTema, temaGuardado } from './diseno.js';
 import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
 import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from './datos/codigo.js';
@@ -54,10 +54,10 @@ import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from './calculo/carga.js
 // sesión y membresía (activarErrores, abajo).
 capturarErrores();
 
-// El tema y la versión del diseño (B; el clásico solo en el build de pruebas, desde el 2026-11-16) se aplican antes que
-// nada, para que la pantalla de acceso ya salga como la eligió quien usa este aparato.
+// El tema se aplica antes que nada, para que la pantalla de acceso ya salga como la eligió quien usa este aparato. El
+// diseño es siempre B (data-diseno="b" fijo en index.html): la elección vieja del diseño clásico se borra sin aviso.
 aplicarTema(temaGuardado());
-aplicarDiseno(disenoGuardado());
+limpiarDisenoViejo();
 
 const el = id => document.getElementById(id);
 // S65: sin "¿Olvidaste tu contraseña?" ni "Contraseña nueva": la clave olvidada la cambia un admin.
@@ -172,7 +172,7 @@ const abrirRadar = async (datos, miembro, sesion) => {
   return true;
 };
 
-/* ---------- S45: abrir con la copia local (solo en B) ---------- */
+/* ---------- S45: abrir con la copia local ---------- */
 const avisoCopia = (texto, conReintentar = false) => {
   el('copiaAvisoTxt').textContent = texto;
   el('copiaReintentar').hidden = !conReintentar;
@@ -181,7 +181,7 @@ const avisoCopia = (texto, conReintentar = false) => {
 // Guarda lo recién cargado como la copia de este usuario (sin datos de contacto: calculo/cache.js). Sin espera.
 const dejarCopia = (filas, userId) => { guardarCopia(armarCopia(filas, userId, Date.now())); };
 // La carga real, detrás del Radar ya abierto con la copia (y los despachos, si `despachos`: solo quien abre Despacho,
-// ver abrirConSesion). Solo en B: de contactos trae la tarifa; la ficha y el editor piden la fila completa al abrir.
+// ver abrirConSesion). de contactos trae la tarifa; la ficha y el editor piden la fila completa al abrir.
 let refrescando = false;
 const refrescar = async (userId, edad, despachos) => {
   if (refrescando) return;
@@ -282,7 +282,7 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   // La copia se lee mientras se revisa el acceso, pero se usa solo si hay membresía.
   // S82: sin mantener la sesión (un computador compartido) no queda copia de los datos en el aparato.
   const mantener = mantenerSesion();
-  const conCopia = disenoGuardado() === 'b' && mantener;
+  const conCopia = mantener;
   if (!mantener) borrarCopia();
   const userId = sesion.user.id;
   const copiaP = conCopia ? leerCopia() : Promise.resolve(null);
@@ -313,13 +313,10 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   const paso = pasoDeCodigo({ rol: miembro.rol, exigir: seguridad.exigir, actual: codigo.actual, siguiente: codigo.siguiente });
   if (paso !== 'listo') return pedirCodigo(paso);
 
-  // 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los baja quien puede abrir Despacho: en B,
-  // un admin; en A (build de pruebas), cualquiera. El diseño ya está puesto (aplicarDiseno, antes de entrar).
-  const enB = document.documentElement.dataset.diseno === 'b';
-  const despachos = cargaDespachos(miembro.rol, enB);
-  // Mejoras después de la v4: en B, de `contactos` solo la tarifa (la ficha y el editor piden la fila completa de quien
-  // abren: datos/contactos.js); en A (build de pruebas), enteros como siempre.
-  const contactosCompletos = !enB;
+  // 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los baja quien puede abrir Despacho: un admin.
+  const despachos = cargaDespachos(miembro.rol);
+  // Mejoras después de la v4: de `contactos` solo la tarifa (la ficha y el editor piden la fila completa de quien
+  // abren: datos/contactos.js).
   const copia = await copiaP;
   if (copia) {
     const ahora = Date.now();
@@ -341,7 +338,6 @@ const abrirConSesion = async (sesion, { recienEntrado = false } = {}) => {
   try {
     filas = await cargarFilas({
       despachos,
-      contactosCompletos,
       alProgreso: (hecho, total, tabla) => progreso(total ? hecho / total : 0, 'Cargando los datos del equipo',
         `${nf(hecho)} de ${nf(total)} filas · ${NOMBRE_TABLA[tabla] || tabla}`),
     });

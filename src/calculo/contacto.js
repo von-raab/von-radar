@@ -1,7 +1,6 @@
 // Los datos de contacto de un creador (la fila de `contactos` y su `extra`, en `p.contacto`): qué campos hay, cómo se
-// llaman y cuáles hacen falta para enviarle producto. Desde el 2026-11-17, con solo B, la ficha de B muestra lo mismo
-// que mostraba A en Contacto (RUT, dirección y los demás): acá se decide qué va en "Ficha de envío" y qué en "Más
-// datos". Lo pinta ui/contacto.js; A sigue con su contactoHTML (vistas/ficha.js), con los mismos campos.
+// llaman y cuáles hacen falta para enviarle producto. Desde el 2026-11-17 la ficha muestra en Contacto también el RUT,
+// la dirección y los demás: acá se decide qué va en "Ficha de envío" y qué en "Más datos". Lo pinta ui/contacto.js.
 import { rutValido } from './rut.js';
 
 /** @typedef {[string, string, string]} Campo [clave, rótulo, tipo: t | rut | tel | mail | url | clp] */
@@ -34,19 +33,19 @@ export const CONT_CAMPOS = [
   ['estado',      'Estado de la automatización', 't'],
   ['comentario',  'Comentario del scouting','t'],
 ];
-/** Lo que hace falta para enviar producto (la regla de siempre de A). */
+/** Lo que hace falta para enviar producto. */
 export const CONT_ENVIO = ['nombre_ficha', 'rut', 'telefono', 'direccion', 'comuna', 'ciudad'];
-/** La "Ficha de envío" de B, en orden; RUT, dirección, comuna y ciudad van siempre (con raya si faltan). */
+/** La "Ficha de envío", en orden; RUT, dirección, comuna y ciudad van siempre (con raya si faltan). */
 const ENVIO = ['nombre_ficha', 'rut', 'direccion', 'depto', 'comuna', 'ciudad', 'region', 'cp', 'pais'];
 const ENVIO_SIEMPRE = ['rut', 'direccion', 'comuna', 'ciudad'];
 /** El celular y el mail ya van entre los cinco de arriba (S35). */
 const EN_LOS_CINCO = ['telefono', 'email'];
-/** Cómo se nombra cada dato que falta, con las palabras de la ficha de B. */
+/** Cómo se nombra cada dato que falta, con las palabras de la ficha. */
 const FALTA = { nombre_ficha: 'nombre para la ficha', rut: 'RUT', telefono: 'celular', direccion: 'dirección',
   comuna: 'comuna', ciudad: 'ciudad' };
 
 const hay = (/** @type {any} */ v) => v != null && String(v).trim() !== '';
-/** S86: cómo se llama un campo en la ficha de B cuando no es como en A. Las notas del equipo van al Historial: la que
+/** S86: cómo se llama un campo en la ficha cuando no es su nombre de siempre. Las notas del equipo van al Historial: la que
  * trae la planilla importada (`nota_equipo`, la escribe el importador) es "Nota de la planilla". */
 const ROTULO_B = /** @type {Record<string, string>} */ ({ nota_equipo: 'Nota de la planilla' });
 

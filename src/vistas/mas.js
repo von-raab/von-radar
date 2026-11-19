@@ -9,7 +9,6 @@ import { cargar } from '../ui/cargar.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { guardando } from '../ui/guardado.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { esqCifras, esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { FORM_DEF, FORM, formDeLaBase, formEval } from './formulas.js';
@@ -44,15 +43,13 @@ const CFG_META = {
   costo_creador:  ['Costo por creador', 'CLP', 'lo que se paga en promedio por creador. En cero si es canje puro.'],
   costo_producto: ['Costo del producto enviado', 'CLP', 'lo que cuesta el producto + envío. Se usa para calcular lo que se pierde con quien no publica.'],
   er_tope:        ['Tope de engagement confiable', 'sobre esto se marca con *', 'el engagement combinado se dispara cuando una pieza se viraliza'],
-  // S88 (solo en B): los días de Mi día
+  // S88: los días de Mi día
   dias_sin_respuesta: ['Mi día: días sin respuesta del cliente', 'días', 'una propuesta enviada pasa a "Esperando a otros" si nadie responde su lista en estos días.'],
   dias_entrega:   ['Mi día: días que tarda un despacho', 'días', 'el Radar no sabe cuándo llega un envío: lo da por entregado estos días después de despacharlo.'],
   dias_publicar:  ['Mi día: días para publicar', 'días', 'un despacho entregado pasa a "Esperando" si el creador no publica en estos días.'],
-  // S94 (solo en B): el cruce con el export
+  // S94: el cruce con el export
   dias_gracia_post: ['Días de gracia para publicar', 'días', 'una pieza comprometida queda "vencida sin post" si el export no trae su publicación en estos días después de su fecha.'],
 };
-// S88: los días de Mi día existen solo en B (A no cambia); S94, los días de gracia
-const CFG_SOLO_B = new Set(['dias_sin_respuesta', 'dias_entrega', 'dias_publicar', 'dias_gracia_post']);
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
 
 /* ================= FÓRMULAS EDITABLES =================
@@ -62,7 +59,7 @@ const formGuardar = () => configGuardar({ formulas: Object.fromEntries(Object.ke
   .then(r => { if (!r.ok) { formDeLaBase(); if ($('cfgSalida')) pintarCfg(); } return r; });
 
 /* ================= CONFIGURACIÓN ================= */
-// Hallazgo datos-y-calculos-4 (2026-11-18, solo en B): el alcance por pieza de cada red se puede ajustar por tamaño.
+// Hallazgo datos-y-calculos-4 (2026-11-18): el alcance por pieza de cada red se puede ajustar por tamaño.
 // Un campo vacío sigue al alcance general (el de arriba); lo que se escribe queda en config_equipo.cfg.ref_tramo
 // (calculo/referencia.js) y lo guarda el mismo "Guardar y aplicar". El equipo lo ve sin poder cambiarlo.
 const REF_RED_LBL = { INSTA: 'Instagram', TIK_TOK: 'TikTok' };
@@ -107,12 +104,12 @@ const pintarDivulgacion = dis => {
 const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
 export const pintarCfg = () => {
-  pintarUsuarios();   // S59: la sección Usuarios (solo en B y solo admin; si no, queda oculta)
-  pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo en B y solo admin)
-  pintarCapturaAjustes();  // S102: la captura automática (Apify): estado, topes y gasto; solo en B y solo admin
+  pintarUsuarios();   // S59: la sección Usuarios (solo admin; si no, queda oculta)
+  pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo admin)
+  pintarCapturaAjustes();  // S102: la captura automática (Apify): estado, topes y gasto; solo admin
   const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
-    ${Object.keys(CFG_DEF).filter(k => esB() || !CFG_SOLO_B.has(k)).map(k => {
+    ${Object.keys(CFG_DEF).map(k => {
       const [lbl, un, de] = CFG_META[k];
       const pct = CFG_PCT.has(k);
       const val = pct ? (CFG[k]*100).toLocaleString('es-CL',{maximumFractionDigits:2})
@@ -131,8 +128,8 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
-  ${esB() ? pintarDivulgacion(dis) : ''}
-  ${esB() ? pintarRefTramo(dis) : ''}
+  ${pintarDivulgacion(dis)}
+  ${pintarRefTramo(dis)}
   ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
     <button class="pbtn sec" id="cfgReset">Volver a los valores medidos</button>
@@ -189,28 +186,28 @@ export const pintarCfg = () => {
     formGuardar(); sfx('click'); pintarCfg();
   };
   $('cfgSave').onclick = async () => {
-    // S67, en B: un campo de porcentaje lee "0.230" como 0,23 (numCL decimal), no como 230, y lo que no es un
+    // S67: un campo de porcentaje lee "0.230" como 0,23 (numCL decimal), no como 230, y lo que no es un
     // número o queda fuera de rango se avisa en su campo y no se guarda nada, en vez de descartarlo en silencio.
-    const b = esB(), nuevos = {}, malos = [];
+    const nuevos = {}, malos = [];
     $('cfgSalida').querySelectorAll('[data-cfg]').forEach(el => {
       const k = el.dataset.cfg;
-      if (b) avisoCfg(el, '');
+      avisoCfg(el, '');
       // Un campo que nadie tocó no cambia: lo que muestra va redondeado y guardarlo pisaría el valor medido.
       if (el.value === el.defaultValue) return;
-      let v = numCL(el.value, {decimal: b && CFG_PCT.has(k)});
+      let v = numCL(el.value, {decimal: CFG_PCT.has(k)});
       if (!isFinite(v)) { malos.push([el, 'No es un número.']); return; }
       v = CFG_PCT.has(k) ? v/100 : v;
       if (!cfgEnRango(k, v)) { malos.push([el, 'Fuera de rango: no se guardó.']); return; }   // un valor absurdo no se guarda
       nuevos[k] = v;
     });
-    // 2026-11-18, en B: el alcance por tamaño (vacío = el general; lo que nadie tocó queda como estaba)
-    const camposRef = b ? [...$('cfgSalida').querySelectorAll('[data-ref-tramo]')] : [];
+    // 2026-11-18: el alcance por tamaño (vacío = el general; lo que nadie tocó queda como estaba)
+    const camposRef = [...$('cfgSalida').querySelectorAll('[data-ref-tramo]')];
     camposRef.forEach(el => avisoCfg(el, ''));
     const ref = refDeCampos(camposRef.map(el => ({ tramo: el.dataset.refTramo, red: el.dataset.refRed, texto: el.value,
       tocado: el.value !== el.defaultValue })), CFG.ref_tramo, t => numCL(t, { decimal: true }));
     ref.malos.forEach(({ i, motivo }) => malos.push([camposRef[i], motivo]));
-    // S94, en B: las palabras de la publicidad (lo que nadie tocó queda como estaba)
-    const campoDiv = b ? /** @type {HTMLInputElement | null} */ ($('cfgDivulgacion')) : null;
+    // S94: las palabras de la publicidad (lo que nadie tocó queda como estaba)
+    const campoDiv = /** @type {HTMLInputElement | null} */ ($('cfgDivulgacion'));
     let divulgacion = null;
     if (campoDiv) {
       avisoCfg(campoDiv, '');
@@ -219,9 +216,9 @@ export const pintarCfg = () => {
         if (v.ok) divulgacion = v.palabras; else malos.push([campoDiv, v.error]);
       }
     }
-    if (b && malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
+    if (malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
     Object.assign(CFG, nuevos);
-    if (b) CFG.ref_tramo = ref.ref;
+    CFG.ref_tramo = ref.ref;
     if (divulgacion) CFG.divulgacion = divulgacion;
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
@@ -363,10 +360,9 @@ const audKpis = () => {
   ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
       ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
 };
-// Mejoras después de la v4 (contactos a pedido): en B la carga no trae el teléfono, el RUT ni la dirección de nadie.
+// Mejoras después de la v4 (contactos a pedido): la carga no trae el teléfono, el RUT ni la dirección de nadie.
 // La salud de la base los cuenta con la base al pintarse (contarConDato: count=exact, sin filas; lo editado por el
-// equipo se suma una vez, editadosCon): "Contando…" mientras tanto y, si no contesta, lo dice (no pone ceros). En A,
-// como siempre, de lo que hay en memoria.
+// equipo se suma una vez, editadosCon): "Contando…" mientras tanto y, si no contesta, lo dice (no pone ceros).
 const CAMPOS_SALUD = ['telefono', 'rut', 'direccion'];
 let AUD_CONTEO = 0;
 const barEspera = (lbl, txt) => `<div class="barfila"><span>${esc(lbl)}</span><span class="via"><i style="--w:0%"></i></span>
@@ -391,10 +387,6 @@ const saludHTML = cont => {
      retorno: son gente que ya dijo que sí.</p>`;
 };
 const pintarSalud = () => {
-  if (!esB()) {
-    $('audSalud').innerHTML = saludHTML(Object.fromEntries(CAMPOS_SALUD.map(k => [k, P.filter(p => p.contacto?.[k]).length])));
-    return;
-  }
   const yo = ++AUD_CONTEO;
   $('audSalud').innerHTML = saludHTML(null);
   const pintar = cont => { if (yo === AUD_CONTEO && $('audSalud')) $('audSalud').innerHTML = saludHTML(cont); };
@@ -474,19 +466,17 @@ const pintarUso = async () => {
   const quien = AUD_QUIEN || YO.id, periodo = AUD_PERIODO;
   const caja = $('audCifras'); if (!caja) return;
   caja.removeAttribute('data-quien');
-  // S44 (B): las ocho cifras con su etiqueta y una barra gris en el lugar del número; en A, el texto de siempre
-  caja.innerHTML = esB() ? esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 })
-    : '<p class="nota">Leyendo la actividad…</p>';
+  // S44: las ocho cifras con su etiqueta y una barra gris en el lugar del número
+  caja.innerHTML = esqCifras({ que: 'Leyendo la actividad…', etiquetas: AUD_ETIQUETAS }) + esqLineas({ que: '', lineas: 3, alto: 12 });
   let r, adm;
   try {
     await vaciarActividad();               // lo de esta sesión también cuenta
     const filas = await leerActividad(quien, rangoPeriodo(periodo).desde);
     r = resumirActividad(filas);
-    adm = esB() ? accionesAdmin(filas) : [];   // S76: lo que hizo como admin en Usuarios (solo en B)
+    adm = accionesAdmin(filas);   // S76: lo que hizo como admin en Usuarios
   } catch {
-    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML = esB()
-      ? errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' })
-      : '<p class="nota"><b style="color:var(--bad)">No se pudo leer la actividad.</b> Revisa la conexión y vuelve a abrir Auditoría.</p>';
+    if (pedido === AUD_PEDIDO && $('audCifras')) $('audCifras').innerHTML =
+      errorBloque({ que: 'la actividad', clave: 'aud', accion: 'aud-reintentar' });
     return;
   }
   if (pedido !== AUD_PEDIDO || !$('audCifras')) return;

@@ -15,8 +15,7 @@ import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
-import { B, CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
-import { esB } from '../ui/version.js';
+import { CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
 import { referenciaDe } from './referencia.js';
 import { registrar } from '../datos/actividad.js';
 
@@ -81,8 +80,7 @@ const cmpFilas = ps => {
     p => (p.coms && p.seg) ? p.coms/p.seg*1000 : null,
     v => v.toLocaleString('es-CL',{maximumFractionDigits:1}), 'alto', 'rend');
   F('Alcance esperado por pieza',
-    esB() ? 'seguidores de cada red × el alcance por pieza de su tamaño'
-      : `seguidores de cada red × el alcance medido en ${B.campana_base}`,
+    'seguidores de cada red × el alcance por pieza de su tamaño',
     alcEsp, kf, 'alto', 'ctx');
   F('Alcance esperado por cada 1.000 seguidores', 'acá se ve si su mezcla de redes es eficiente',
     p => { const a = alcEsp(p); return (a && p.seg) ? a/p.seg*1000 : null; }, kf, 'alto', 'rend');
@@ -233,9 +231,7 @@ const cmpCuerpo = () => {
       <b>Cómo se decide.</b> No hay puntaje inventado: cada fila es una medida real de la base y
       gana quien tiene el mejor número. El veredicto cuenta solo las filas <b>normalizadas por
       seguidor</b>, porque un creador con diez veces más audiencia gana casi cualquier total
-      absoluto sin rendir mejor. ${esB() ? esc(referenciaDe(ps)) : `El alcance esperado usa el benchmark medido en
-      ${esc(B.campana_base)} (${p0(CFG.imp_seg_INSTA)} de los seguidores en Instagram,
-      ${p0(CFG.imp_seg_TIK_TOK)} en TikTok) y se puede cambiar en Configuración.`}</p>`;
+      absoluto sin rendir mejor. ${esc(referenciaDe(ps))}</p>`;
 };
 const cmpRedibujar = () => { const c = $('cmpbody'); if (c) { c.innerHTML = cmpCuerpo(); prepararCamposNum(c); } };
 export const abrirDuelo = () => {

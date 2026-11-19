@@ -1,4 +1,4 @@
-// S83 · La selección múltiple de Creadores y Scouting (solo en B): lo puro. Marcar uno, el rango con Shift + clic,
+// S83 · La selección múltiple de Creadores y Scouting: lo puro. Marcar uno, el rango con Shift + clic,
 // todo lo filtrado, cuántos elegidos no se ven con el filtro de ahora, el tope de una acción en lote y qué tecla es de
 // la selección (X, Ctrl/⌘ A, Esc). El DOM y los clics están en ui/seleccion.js; las acciones, en vistas/lote.js.
 

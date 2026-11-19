@@ -3,7 +3,7 @@
 // vez por evento, no una por cada cosa que se pinta. DOM de mentira; itemsMiDia, el de verdad con un contador.
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ llamadas: 0, cuenta: null, banner: null, texto: null, b: true }));
+const h = vi.hoisted(() => ({ llamadas: 0, cuenta: null, banner: null, texto: null }));
 
 vi.mock('../calculo/midia.js', async (original) => {
   const real = await original();
@@ -14,7 +14,6 @@ vi.mock('../ui/dom.js', () => ({ $: (/** @type {string} */ id) => {
   if (id === 'hAlertas') return h.banner;
   return null;
 } }));
-vi.mock('../ui/version.js', () => ({ esB: () => h.b }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: () => {} }));
 vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));

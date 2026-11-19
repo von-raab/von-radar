@@ -1,24 +1,11 @@
-// Prueba A/B del diseño. "a" es el Radar de siempre; "b", el rediseño que vive en src/estilos/b/.
-// La elección es del aparato, como el tema. Desde S60 B es la versión por defecto y desde el 2026-11-16 la única para
-// las personas: A (el "diseño clásico") se abre solo en el build de pruebas, donde corren los E2E de siempre.
+// El diseño del Radar: B, el rediseño que vive en src/estilos/b/ (su CSS va bajo :root[data-diseno="b"], y index.html
+// trae ese atributo fijo en <html>). 2026-11-19 (decisión del usuario): el diseño clásico (A) se retiró, también del
+// build de pruebas. Un navegador que lo había guardado entra a B sin aviso: limpiarDisenoViejo borra las claves de antes.
 // También aplica el tema guardado antes del login (temaGuardado/aplicarTema): hasta ahora la pantalla de
 // acceso solo seguía al sistema, porque el tema lo ponía main.js después de entrar.
-// El CSS de B va bajo :root[data-diseno="b"]. Desde S30 el JS también puede pintar distinto en B
-// (esB() de ui/version.js): al aplicar una versión se despacha el evento `radar:diseno` en document y
-// main.js vuelve a pintar la vista visible, sin recargar. Lo que se ve en A sigue idéntico.
 //
 // No importa nada a propósito: arranque.js lo usa antes del login, y lo que se importa allá queda en el
 // archivo de entrada (ver el comentario de arriba de arranque.js).
-// S60: radar_diseno_clasico guarda '1' (A) o '0' (B); la clave del selector A | B de antes (radar_diseno) ya no cuenta y
-// se borra al abrir. 2026-11-16 (decisión del usuario): para las personas solo existe B. El interruptor "Diseño clásico"
-// de Ajustes se fue y la clave cuenta solo en el build de pruebas (vite build --mode test: el dist-test/ de los E2E,
-// que siguen corriendo en A; Vitest también corre en modo test), donde la escriben los E2E con elegirDiseno (por el
-// puente: cambiarDiseno de pruebas/radar.mjs). En producción (npm run build, lo que publica Vercel) y en `npm run dev`
-// no cuenta y se borra al abrir: un navegador que había quedado en A vuelve solo a B. El modo lo fija Vite al armar,
-// como el puente de pruebas de main.js.
-const CLAVE = 'radar_diseno_clasico';
-const CLAVE_VIEJA = 'radar_diseno';
-const hayClasico = () => import.meta.env.MODE === 'test';
 
 /** El tema guardado en este navegador ('light' o 'dark'), o null si sigue al sistema. */
 export const temaGuardado = () => {
@@ -33,47 +20,17 @@ export const aplicarTema = t => {
 };
 
 /**
- * La versión que abre este navegador: 'b'. Solo en el build de pruebas, 'a' si se guardó el diseño clásico (S60).
- * De paso borra la elección vieja del selector A | B y, fuera del build de pruebas, la del diseño clásico.
+ * Borra lo que guardaba la elección de diseño: radar_diseno_clasico (S60, '1' = A) y radar_diseno (el selector A | B de
+ * antes). Ya no cuentan: el Radar abre siempre en B.
  */
-export const disenoGuardado = () => {
-  try { localStorage.removeItem(CLAVE_VIEJA); } catch { /* sin almacenamiento: no hay nada que borrar */ }
-  if (!hayClasico()) {
-    try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento: no hay nada que borrar */ }
-    return 'b';
+export const limpiarDisenoViejo = () => {
+  for (const k of ['radar_diseno_clasico', 'radar_diseno']) {
+    try { localStorage.removeItem(k); } catch { /* sin almacenamiento: no hay nada que borrar */ }
   }
-  try { return localStorage.getItem(CLAVE) === '1' ? 'a' : 'b'; } catch { return 'b'; }
 };
 
 /**
- * Pone la versión `d` en la página (A solo en el build de pruebas; si no, B) y avisa con el evento `radar:diseno`
- * (detail: 'a' | 'b') para que main.js vuelva a pintar la vista visible.
- * @param {'a'|'b'} d
- */
-export const aplicarDiseno = d => {
-  const v = d === 'a' && hayClasico() ? 'a' : 'b';
-  const r = document.documentElement;
-  if (v === 'b') r.dataset.diseno = 'b'; else delete r.dataset.diseno;
-  document.dispatchEvent(new CustomEvent('radar:diseno', { detail: v }));
-};
-
-/**
- * Guarda la versión `d` en este navegador y la aplica. Solo la usan los E2E para cambiar de versión a mitad de un test
- * (cambiarDiseno de pruebas/radar.mjs, por el puente): main.js la importa únicamente en el build de pruebas. Fuera de
- * él no abre A ni guarda nada.
- * @param {'a'|'b'} d
- */
-export const elegirDiseno = d => {
-  const v = d === 'a' && hayClasico() ? 'a' : 'b';
-  if (hayClasico()) {
-    try { localStorage.setItem(CLAVE, v === 'a' ? '1' : '0'); } catch { /* sin almacenamiento: dura hasta recargar */ }
-  }
-  aplicarDiseno(v);
-};
-
-/**
- * En B, Despacho, Auditoría y Ajustes también están a la vista en la barra lateral (en A siguen
- * solo dentro de "Más"). `irA` es el de main.js.
+ * Despacho, Auditoría y Ajustes también están a la vista en la barra lateral. `irA` es el de main.js.
  * @param {(vista: string) => unknown} irA
  */
 export const montarAtajosB = irA => {
@@ -86,8 +43,8 @@ export const montarAtajosB = irA => {
 };
 
 /*
- * En B de escritorio la barra lateral se pliega a una franja de íconos para dejarle el ancho al trabajo.
- * Se recuerda en este aparato (radar_menu = 'plegado'). Atajo: Ctrl o ⌘ + \. En A el botón no se ve.
+ * En escritorio la barra lateral se pliega a una franja de íconos para dejarle el ancho al trabajo.
+ * Se recuerda en este aparato (radar_menu = 'plegado'). Atajo: Ctrl o ⌘ + \.
  * S90: los atajos (Ctrl/⌘ \ y "/") pasaron al registro de calculo/atajos.js y al único keydown de ui/atajos.js; acá
  * queda el botón. `atajoMenu` es cómo se lee el atajo en este sistema ("⌘ \"), para su tooltip.
  * @param {{atajoMenu?: string}} [o]

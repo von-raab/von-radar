@@ -7,7 +7,6 @@
 // (#cvCapCampana) junto a "Actualizar cifras"; lo puro está en calculo/captura.js y el CSS en estilos/b/admin.css.
 import { $ } from '../ui/dom.js';
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { avisar } from '../ui/avisos.js';
 import { acciones } from '../ui/acciones.js';
 import { guardando } from '../ui/guardado.js';
@@ -33,7 +32,7 @@ let CTX = { campana: () => null };
 /** El tope propio de la campaña, o null. @param {any} c */
 const propioDe = c => (typeof c?.tope_captura_usd === 'number' && Number.isFinite(c.tope_captura_usd) ? c.tope_captura_usd : null);
 
-const visible = () => esB() && esAdmin() && !!estadoCapturaGuardado()?.configurado;
+const visible = () => esAdmin() && !!estadoCapturaGuardado()?.configurado;
 
 const leer = async (/** @type {string} */ cid) => {
   GASTO.set(cid, 'leyendo');

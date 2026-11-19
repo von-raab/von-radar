@@ -1,4 +1,4 @@
-// S65: "Cambiar mi contraseña", en el menú Más (en A y en B: es de todos). Un <dialog> modal (#dClave, index.html)
+// S65: "Cambiar mi contraseña", en el menú Más (es de todos). Un <dialog> modal (#dClave, index.html)
 // con la contraseña actual y la nueva, cada una con "Mostrar". La actual se verifica volviendo a entrar y la nueva
 // sigue la política de siempre (6 o más, sin caracteres obligatorios): todo eso es cambiarMiClave (datos/sesion.js).
 // La sesión en uso se conserva. Las claves no se guardan en ningún lado ni se loguean, y al cerrar se borran de los

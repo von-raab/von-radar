@@ -148,9 +148,6 @@
    flechas son de demostración (el texto trae negritas) pasa a aviso, porque esas cifras no son datos. */
 :root[data-diseno="b"] #vHome .hbanner{background:transparent;border:0;border-radius:0;padding:0;margin:0 0 8px;
   gap:4px 12px;min-height:32px;font-size:13px;line-height:1.5;color:var(--b-muted)}
-:root[data-diseno="b"] #vHome .hbanner .demochip{display:inline-block;background:transparent;border-radius:0;padding:0;
-  font-size:13px;font-weight:600;letter-spacing:0;text-transform:lowercase;color:var(--b-text)}
-:root[data-diseno="b"] #vHome .hbanner .demochip::first-letter{text-transform:uppercase}
 :root[data-diseno="b"] #vHome .hbanner .pbtn{min-height:30px;padding:0 12px;font-size:13px}
 :root[data-diseno="b"] #vHome .hbanner:has(b){background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);
   border-radius:var(--b-r-card);padding:8px 8px 8px 16px;margin-bottom:16px;color:var(--b-warn-ink)}

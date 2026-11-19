@@ -1,8 +1,8 @@
-// S86 · Historial (solo en B): una sola línea de tiempo por ficha (creador, campaña, propuesta), con las notas del
+// S86 · Historial: una sola línea de tiempo por ficha (creador, campaña, propuesta), con las notas del
 // equipo y los cambios que anota la base (S85), los cambios seguidos de la misma persona agrupados y los del sistema
 // ocultos salvo que se pidan. Reemplaza la "Nota del equipo" del editor.
 //
-// Cómo se usa: `montarHistorial(contenedor, {tipo, id})` lo pinta adentro (en A, nada). Se puede llamar cada vez que
+// Cómo se usa: `montarHistorial(contenedor, {tipo, id})` lo pinta adentro. Se puede llamar cada vez que
 // la vista se repinta: el estado de cada ficha (lo leído, el filtro, lo que se está escribiendo) queda acá, así que un
 // repintado no vuelve a pedir nada ni pierde la nota a medio escribir. Lo usan la ficha del creador (debajo de
 // Contacto), la vista de la campaña (al final) y Scouting (la propuesta abierta).
@@ -13,7 +13,6 @@
 //   "Deshacer" la devuelve). Una nota nueva de otra persona llega sola por Realtime.
 // - La @ abre la lista de quienes pueden ver la ficha (patrón de ui/combobox.js: flechas, Enter, Esc).
 import { esc } from '../ui/formato.js';
-import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
 import { attrsAtajo, esMac } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
@@ -478,7 +477,7 @@ const engancharRaiz = (st, raiz) => {
 };
 
 /**
- * Pinta el Historial de una ficha dentro de `contenedor` (en A, lo deja vacío). Se puede llamar en cada repintado de
+ * Pinta el Historial de una ficha dentro de `contenedor`. Se puede llamar en cada repintado de
  * la vista: lo leído, el filtro y la nota a medio escribir quedan.
  * @param {HTMLElement | null} contenedor
  * @param {{tipo: TipoFicha, id: string | number, titulo?: boolean | 2 | 3, alContar?: (t: string) => void} | null} ficha
@@ -487,7 +486,7 @@ const engancharRaiz = (st, raiz) => {
  */
 export const montarHistorial = (contenedor, ficha) => {
   if (!contenedor) return;
-  if (!esB() || !ficha || ficha.id == null) {
+  if (!ficha || ficha.id == null) {
     const viejo = contenedor.querySelector('.histl[data-hist]');
     const st = viejo ? ESTADOS.get(/** @type {HTMLElement} */ (viejo).dataset.hist || '') : null;
     if (st) { soltar(st); st.raiz = null; st.estado = st.estado === 'listo' ? 'listo' : 'nada'; }

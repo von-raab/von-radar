@@ -1,4 +1,4 @@
-// "Mi día" (S88, solo en B): lo que le toca a cada persona, en un lugar, sin recorrer campañas. Lógica pura: las
+// "Mi día" (S88): lo que le toca a cada persona, en un lugar, sin recorrer campañas. Lógica pura: las
 // campañas, los responsables, los creadores de cada campaña, los pasos, las piezas comprometidas, las propuestas, lo
 // que devuelve la RPC esperando_cliente, los despachos y la fecha de hoy llegan por parámetro ("hoy" es la fecha local
 // de Chile, AAAA-MM-DD, como en calculo/alertas.js). Los días se cuentan en calendario (diasEntre, en UTC).

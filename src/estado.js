@@ -294,7 +294,7 @@ export const todasCampanas = () => [
   ...cpsLeer().map(c => ({...c, origen:'radar'})),
 ];
 
-/* ---------- S45: los datos frescos reemplazan a los de la copia local (solo en B) ---------- */
+/* ---------- S45: los datos frescos reemplazan a los de la copia local ---------- */
 // El Radar pudo abrir con la copia de la última carga (sin datos de contacto). Cuando llega la carga real, todo
 // lo de arriba se reemplaza por dentro: los imports de las vistas siguen apuntando a los mismos objetos (D, M, B,
 // T, CONF, P, PID), así que nadie tiene que volver a importarlos. Las ediciones las aplica después quien llama
