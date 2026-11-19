@@ -1,14 +1,10 @@
 // S99: la Edge Function `captura`, sin red: el manejador con un repositorio en memoria (el de verdad es repo.js) y un
 // cliente de Apify de mentira que responde con los fixtures sintéticos. Nada llama a Apify.
 import { describe, test, expect, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { crearManejador } from './manejador.js';
+import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso } from './fixtures/falsos.js';
 
-const fixture = nombre => JSON.parse(readFileSync(new URL(`./fixtures/${nombre}`, import.meta.url), 'utf8'));
 const ORIGEN = 'https://von-radar.vercel.app';
-const CRON = 'secreto-cron-sintetico-0123456789';
-const WEBHOOK = 'secreto-webhook-sintetico-9876543210';
-const URL_WEBHOOK = 'https://sintetico.supabase.co/functions/v1/captura/webhook';
 
 /** Un repositorio en memoria con la misma interfaz que repo.js. */
 const repoFalso = () => {
@@ -48,7 +44,6 @@ const repoFalso = () => {
   const capturas = new Map();
   const reparto = [];
   const escrituras = [];
-  let n = 0;
   return {
     ahora, tokens, miembros, visibles, ajustes: config, equipo: configEquipo, campanas, piezas, capturas, reparto, escrituras,
     exigir: { valor: true },
@@ -71,31 +66,7 @@ const repoFalso = () => {
     piezasDeCampanas: async cids => [...piezas.values()].filter(p => cids.includes(p.campana_id)).map(p => ({ ...p })),
     piezasPorIds: async ids => [...piezas.values()].filter(p => ids.includes(p.id)).map(p => ({ ...p })),
     seguidores: async ids => ({ cuentas: cuentas.filter(c => ids.includes(c.persona_id)), personas: personas.filter(p => ids.includes(p.id)) }),
-    crearCaptura: async fila => {
-      const id = ++n;
-      capturas.set(id, { id, run_id: null, estado: 'pendiente', costo_usd: null, costo_final: false, terminada: null,
-        creada: ahora.t.toISOString(), detalle: {}, ...fila });
-      return id;
-    },
-    actualizarCaptura: async (id, cambios) => { Object.assign(capturas.get(id), cambios); },
-    guardarReparto: async (capturaId, filas) => {
-      for (const f of filas) {
-        const i = reparto.findIndex(r => r.captura_id === capturaId && r.campana_id === f.campana_id);
-        if (i >= 0) reparto[i] = { captura_id: capturaId, ...f }; else reparto.push({ captura_id: capturaId, ...f });
-      }
-    },
-    repartoDe: async capturaId => reparto.filter(r => r.captura_id === capturaId).map(({ campana_id, items }) => ({ campana_id, items })),
-    capturaPorRun: async runId => {
-      const k = [...capturas.values()].find(x => x.run_id === runId);
-      return k ? { ...k } : null;
-    },
-    reclamar: async (id, vencido) => {
-      const k = capturas.get(id);
-      if (!k || !['pendiente', 'corriendo'].includes(k.estado) || (k.terminada && k.terminada >= vencido)) return false;
-      k.terminada = ahora.t.toISOString();
-      return true;
-    },
-    soltar: async id => { const k = capturas.get(id); if (k && ['pendiente', 'corriendo'].includes(k.estado)) k.terminada = null; },
+    ...capturasEnMemoria({ ahora, capturas, reparto }),
     capturasPorReconciliar: async antes => [...capturas.values()].filter(k =>
       (['pendiente', 'corriendo'].includes(k.estado) && k.creada < antes)
       || (['terminada', 'fallida'].includes(k.estado) && k.run_id && !k.costo_final)).map(k => ({ ...k })),
@@ -109,30 +80,9 @@ const repoFalso = () => {
 };
 
 /** Apify de mentira: corridas que se crean y se leen desde los fixtures. */
-const apifyFalso = () => {
-  let n = 0;
-  const corridas = new Map();
-  const items = new Map([['ds-ig', fixture('instagram-posts.json')], ['ds-tt', fixture('tiktok-videos.json')]]);
-  const llamadas = [];
-  return {
-    corridas, items, llamadas, falla: { iniciar: false, leer: false },
-    iniciarCorrida: async function (actorId, input, o) {
-      llamadas.push({ que: 'iniciar', actorId, input, o });
-      if (this.falla.iniciar) { const e = new Error('Apify respondió 500'); e.name = 'ErrorApify'; e.status = 500; throw e; }
-      const id = `run_${++n}`;
-      const ds = actorId.includes('tiktok') ? 'ds-tt' : 'ds-ig';
-      corridas.set(id, { id, status: 'RUNNING', defaultDatasetId: ds, usageTotalUsd: 0 });
-      return { id, status: 'READY', defaultDatasetId: ds };
-    },
-    leerCorrida: async function (id) {
-      llamadas.push({ que: 'leerCorrida', id });
-      if (this.falla.leer) { const e = new Error('Apify respondió 502'); e.name = 'ErrorApify'; e.status = 502; throw e; }
-      return { ...corridas.get(id) };
-    },
-    leerItems: async (ds, o) => { llamadas.push({ que: 'leerItems', ds, o }); return items.get(ds) || []; },
-    probar: async () => ({ plan: 'STARTER', limites: { maxMensualUsd: 25, usadoMesUsd: 3.2 } }),
-  };
-};
+const apifyDePiezas = () => apifyFalso({ dataset: a => (a.includes('tiktok') ? 'ds-tt' : 'ds-ig'),
+  items: { 'ds-ig': fixture('instagram-posts.json'), 'ds-tt': fixture('tiktok-videos.json') },
+  limites: { maxMensualUsd: 25, usadoMesUsd: 3.2 }, anotarCorridas: true });
 
 const resolverCorto = async link => (link.includes('ZMsint01')
   ? 'https://www.tiktok.com/@sintetica_03/video/7300000000000000001?_r=1' : null);
@@ -140,7 +90,7 @@ const resolverCorto = async link => (link.includes('ZMsint01')
 let repo, apify, manejar;
 const armar = ({ conApify = true } = {}) => {
   repo = repoFalso();
-  apify = conApify ? apifyFalso() : null;
+  apify = conApify ? apifyDePiezas() : null;
   manejar = crearManejador({ repo, apify, secretos: { cron: CRON, webhook: WEBHOOK }, webhookUrl: URL_WEBHOOK,
     resolverCorto, ahora: () => repo.ahora.t });
 };

@@ -285,6 +285,7 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
 | `consultas.js` | Lo que comparten `repo.js` y `repo-historias.js`: `leer` (lanza "lectura de …" sin el mensaje de la base), `todas` (de a 1.000), `trozos` (de a 200 ids) y `porTrozos` |
 | `resolver.js` | Links cortos de TikTok → largos (`fetch` con `redirect: 'manual'`, 5 s), solo para `vm.`/`vt.tiktok.com` y `tiktok.com/t/` por https |
 | `fixtures/*.json` | Respuestas sintéticas de cada actor y de la API (§10) |
+| `fixtures/falsos.js` | Solo para los tests del manejador (no se despliega): `fixture`, los secretos de mentira, `capturasEnMemoria` (la parte de las capturas del repo en memoria) y `apifyFalso` |
 | `../_compartido/derivadas.js`, `../_compartido/formulas.js` | `derivadas` (ER y EMV de una pieza) y `evaluar` (las fórmulas del equipo) se mudan acá y `src/calculo/piezas.js` / `formulas.js` los reexportan: la función calcula ER y EMV con la misma regla que el Radar (el patrón de `admin-usuarios/reglas.js`, que ya importa `src/calculo/usuarios.js`) |
 
 ### 5.3 Secretos (solo en Supabase, nunca en el repo, `.env`, `VITE_*` ni Vercel)

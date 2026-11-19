@@ -1,13 +1,8 @@
 // S101: la programada `perfiles` y su webhook, sin red: un repositorio en memoria (el de verdad es repo.js) y un Apify
 // de mentira que responde con los fixtures sintéticos de perfiles. Nada llama a Apify.
 import { describe, test, expect, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { crearManejador } from './manejador.js';
-
-const fixture = nombre => JSON.parse(readFileSync(new URL(`./fixtures/${nombre}`, import.meta.url), 'utf8'));
-const CRON = 'secreto-cron-sintetico-0123456789';
-const WEBHOOK = 'secreto-webhook-sintetico-9876543210';
-const URL_WEBHOOK = 'https://sintetico.supabase.co/functions/v1/captura/webhook';
+import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso } from './fixtures/falsos.js';
 
 const repoFalso = () => {
   const ahora = { t: new Date('2026-11-16T12:00:00Z') };   // lunes, 9:00 en Chile
@@ -35,7 +30,6 @@ const repoFalso = () => {
   const reparto = [];
   const perfiles = new Map();
   const recalculadas = [];
-  let n = 0;
   return {
     ahora, ajustes, campanas, creadores, propuestas, cuentas, capturas, reparto, perfiles, recalculadas,
     gastoExtra: { valor: 0 },
@@ -55,58 +49,17 @@ const repoFalso = () => {
       return {};
     },
     recalcularSegPersonas: async pids => { recalculadas.push(...pids); },
-    crearCaptura: async fila => {
-      const id = ++n;
-      capturas.set(id, { id, run_id: null, estado: 'pendiente', costo_usd: null, costo_final: false, terminada: null,
-        creada: ahora.t.toISOString(), detalle: {}, ...structuredClone(fila) });
-      return id;
-    },
-    actualizarCaptura: async (id, cambios) => { Object.assign(capturas.get(id), cambios); },
-    guardarReparto: async (capturaId, filas) => {
-      for (const f of filas) {
-        const i = reparto.findIndex(r => r.captura_id === capturaId && r.campana_id === f.campana_id);
-        if (i >= 0) reparto[i] = { captura_id: capturaId, ...f }; else reparto.push({ captura_id: capturaId, ...f });
-      }
-    },
-    repartoDe: async capturaId => reparto.filter(r => r.captura_id === capturaId).map(({ campana_id, items }) => ({ campana_id, items })),
-    capturaPorRun: async runId => {
-      const k = [...capturas.values()].find(x => x.run_id === runId);
-      return k ? structuredClone(k) : null;
-    },
-    reclamar: async (id, vencido) => {
-      const k = capturas.get(id);
-      if (!k || !['pendiente', 'corriendo'].includes(k.estado) || (k.terminada && k.terminada >= vencido)) return false;
-      k.terminada = ahora.t.toISOString();
-      return true;
-    },
-    soltar: async id => { const k = capturas.get(id); if (k && ['pendiente', 'corriendo'].includes(k.estado)) k.terminada = null; },
+    ...capturasEnMemoria({ ahora, capturas, reparto, clonar: structuredClone }),
   };
 };
 
-const apifyFalso = () => {
-  let n = 0;
-  const corridas = new Map();
-  const items = new Map([['ds-ig-perfiles', fixture('instagram-perfiles.json')], ['ds-tt-perfiles', fixture('tiktok-perfiles.json')]]);
-  const llamadas = [];
-  return {
-    corridas, llamadas,
-    iniciarCorrida: async (actorId, input, o) => {
-      llamadas.push({ que: 'iniciar', actorId, input, o });
-      const id = `run_${++n}`;
-      const ds = actorId.includes('tiktok') ? 'ds-tt-perfiles' : 'ds-ig-perfiles';
-      corridas.set(id, { id, status: 'RUNNING', defaultDatasetId: ds, usageTotalUsd: 0 });
-      return { id, status: 'READY', defaultDatasetId: ds };
-    },
-    leerCorrida: async id => ({ ...corridas.get(id) }),
-    leerItems: async (ds, o) => { llamadas.push({ que: 'leerItems', ds, o }); return items.get(ds) || []; },
-    probar: async () => ({ plan: 'STARTER', limites: null }),
-  };
-};
+const apifyDePerfiles = () => apifyFalso({ dataset: a => (a.includes('tiktok') ? 'ds-tt-perfiles' : 'ds-ig-perfiles'),
+  items: { 'ds-ig-perfiles': fixture('instagram-perfiles.json'), 'ds-tt-perfiles': fixture('tiktok-perfiles.json') } });
 
 let repo, apify, manejar;
 beforeEach(() => {
   repo = repoFalso();
-  apify = apifyFalso();
+  apify = apifyDePerfiles();
   manejar = crearManejador({ repo, apify, secretos: { cron: CRON, webhook: WEBHOOK }, webhookUrl: URL_WEBHOOK,
     ahora: () => repo.ahora.t });
 });

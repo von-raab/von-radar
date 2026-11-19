@@ -2,14 +2,9 @@
 // es repo.js), un Apify de mentira que responde con los fixtures sintéticos de historias, un Storage de mentira y una
 // descarga de imágenes de mentira. Nada llama a Apify, a Instagram ni a Supabase.
 import { describe, test, expect, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { crearManejador } from './manejador.js';
+import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso } from './fixtures/falsos.js';
 import { crearDescargar, crearAlmacen } from './historias-corrida.js';
-
-const fixture = nombre => JSON.parse(readFileSync(new URL(`./fixtures/${nombre}`, import.meta.url), 'utf8'));
-const CRON = 'secreto-cron-sintetico-0123456789';
-const WEBHOOK = 'secreto-webhook-sintetico-9876543210';
-const URL_WEBHOOK = 'https://sintetico.supabase.co/functions/v1/captura/webhook';
 
 const repoFalso = () => {
   const ahora = { t: new Date('2026-11-18T23:00:00Z') };
@@ -41,7 +36,7 @@ const repoFalso = () => {
   const reparto = [];
   const piezas = [];
   const historias = [];
-  let n = 0, np = 0, nh = 0;
+  let np = 0, nh = 0;
   return {
     ahora, ajustes: config, campanas, creadores, cuentas, capturas, reparto, piezas, historias,
     config: async () => ({ ...config }),
@@ -73,53 +68,14 @@ const repoFalso = () => {
       return c?.hasta ? c.hasta < limite : (h.publicada_en || h.creada).slice(0, 10) < limite;
     }).map(h => ({ id: h.id, imagen: h.imagen })),
     quitarImagenes: async ids => { for (const h of historias) if (ids.includes(h.id)) h.imagen = null; },
-    crearCaptura: async fila => {
-      const id = ++n;
-      capturas.set(id, { id, run_id: null, estado: 'pendiente', costo_usd: null, costo_final: false, terminada: null,
-        creada: ahora.t.toISOString(), detalle: {}, ...fila });
-      return id;
-    },
-    actualizarCaptura: async (id, cambios) => { Object.assign(capturas.get(id), cambios); },
-    guardarReparto: async (capturaId, filas) => {
-      for (const f of filas) {
-        const i = reparto.findIndex(r => r.captura_id === capturaId && r.campana_id === f.campana_id);
-        if (i >= 0) reparto[i] = { captura_id: capturaId, ...f }; else reparto.push({ captura_id: capturaId, ...f });
-      }
-    },
-    repartoDe: async capturaId => reparto.filter(r => r.captura_id === capturaId).map(({ campana_id, items }) => ({ campana_id, items })),
-    capturaPorRun: async runId => { const k = [...capturas.values()].find(x => x.run_id === runId); return k ? { ...k } : null; },
-    reclamar: async (id, vencido) => {
-      const k = capturas.get(id);
-      if (!k || !['pendiente', 'corriendo'].includes(k.estado) || (k.terminada && k.terminada >= vencido)) return false;
-      k.terminada = ahora.t.toISOString();
-      return true;
-    },
-    soltar: async id => { const k = capturas.get(id); if (k && ['pendiente', 'corriendo'].includes(k.estado)) k.terminada = null; },
+    ...capturasEnMemoria({ ahora, capturas, reparto }),
     capturasPorReconciliar: async () => [],
     limpiar: async () => 0,
   };
 };
 
-const apifyFalso = () => {
-  let n = 0;
-  const corridas = new Map();
-  const llamadas = [];
-  const items = { principal: fixture('historias-principal.json'), respaldo: fixture('historias-respaldo.json') };
-  return {
-    corridas, llamadas, items, falla: { iniciar: false },
-    iniciarCorrida: async function (actorId, input, o) {
-      llamadas.push({ que: 'iniciar', actorId, input, o });
-      if (this.falla.iniciar) { const e = new Error('Apify respondió 500'); e.name = 'ErrorApify'; e.status = 500; throw e; }
-      const id = `run_${++n}`;
-      const ds = actorId.startsWith('dami_studio') ? 'respaldo' : 'principal';
-      corridas.set(id, { id, status: 'RUNNING', defaultDatasetId: ds, usageTotalUsd: 0 });
-      return { id, status: 'READY', defaultDatasetId: ds };
-    },
-    leerCorrida: async id => ({ ...corridas.get(id) }),
-    leerItems: async (ds, o) => { llamadas.push({ que: 'leerItems', ds, o }); return items[ds] || []; },
-    probar: async () => ({ plan: 'STARTER', limites: null }),
-  };
-};
+const apifyDeHistorias = () => apifyFalso({ dataset: a => (a.startsWith('dami_studio') ? 'respaldo' : 'principal'),
+  items: { principal: fixture('historias-principal.json'), respaldo: fixture('historias-respaldo.json') } });
 
 /** Un Storage de mentira: lo que se sube y lo que se borra. */
 const almacenFalso = () => {
@@ -136,7 +92,7 @@ let repo, apify, almacen, bajadas, manejar;
 const descargarFalso = async url => { bajadas.push(url); return { bytes: new Uint8Array([0xff, 0xd8, 0xff]), tipo: 'image/jpeg' }; };
 const armar = (o = {}) => {
   repo = repoFalso();
-  apify = apifyFalso();
+  apify = apifyDeHistorias();
   almacen = almacenFalso();
   bajadas = [];
   manejar = crearManejador({ repo, apify, almacen, descargar: o.descargar || descargarFalso, secretos: { cron: CRON, webhook: WEBHOOK },
