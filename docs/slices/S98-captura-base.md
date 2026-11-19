@@ -66,4 +66,41 @@ restaura en otro proyecto, volver a crear los dos secretos de Vault de la captur
 - [ ] La evidencia de HECHO es `supabase/tests/database/*captura*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19.** Hecho en `v5` (push directo, CI en pausa). Migración `20261119122547_captura_base.sql`, pgTAP
+`29_captura_base.test.sql` (≈ 190 aserciones, primero en rojo), `bash scripts/base-local.sh todo` en verde (49 archivos).
+
+- **Tablas tal cual §8.** Decisiones chicas: `capturas.campana_id` es `on delete set null` (si se borra una campaña su
+  costo sigue contando en el mes; la corrida pasa a "sin campaña" y la ven todos los miembros: solo conteos y costos);
+  `capturas_reparto` con PK `(captura_id, campana_id)` (cubre el índice de la FK); `historias_capturadas.imagen` tiene
+  que empezar con `<campana_id>/` (lo que mira la política del bucket); `captura_config.ultimo_aviso` es un código
+  `^[a-z_]{1,40}$`, nunca un texto libre.
+- **Versión de `captura_config`:** un trigger propio (`private.cambio_captura_config`) sube versión y firma en cada
+  cambio real, pero **no** cuando solo cambia `ultimo_aviso`: si no, un job que deja `falta_vault` haría fallar por
+  "versión vieja" el guardado de un admin en Ajustes (S102).
+- **`falta_vault` solo con la captura encendida.** Apagada, `captura-limpiar` sin Vault no deja aviso: así se cumple
+  "con la migración aplicada y nada más, el Radar no cambia". La primera llamada que sale bien borra un `falta_vault`.
+- **El admin ve todo** en `capturas`, reparto, historias y el bucket (modelo S81, `rol_actual() = 'admin'`), además de
+  `campanas_visibles()`.
+- **`gasto_mes` / `gasto_campana`** son security invoker (no se pidió definer): la función `captura` (service_role) suma
+  todo; un miembro, lo que ve. `estado_captura()` devuelve `gastado_mes` con esa regla (el panel de S102 es de admin, que
+  ve todo). `gasto_campana(campana)` es el mes de hoy en Chile; para no contar dos veces, el reparto suma solo corridas de
+  otra campaña o de varias. `gasto_mes(p_mes date default null)`: null = el mes de hoy en Chile.
+- **`disparar_captura`:** tipo desconocido → error 22023 (un job mal escrito se ve en `cron.job_run_details`);
+  `perfiles` corre si está encendido `perfiles_activos` o `perfiles_base`; `reconciliar` corre con la captura encendida;
+  sin EXECUTE tampoco para `service_role`.
+- **Base local:** `imitacion.sql` suma pg_net de mentira (`net.http_post` anota en `net.pedidos_imitados`) y Vault de
+  mentira (`vault.secrets_imitados`, `vault.decrypted_secrets`, `vault.create_secret`); `base-local.sh` generaliza el
+  salto de `create extension` (pg_cron y pg_net) en `sin_extensiones`, con un subcomando `_sin_extensiones` para su test.
+  El pgTAP lee los pedidos de `net.pedidos_imitados` o, con pg_net de verdad (la CI), de `net.http_request_queue`, y crea
+  los secretos con `vault.create_secret` (todo dentro del `rollback`).
+- **Prevuelo de producción (solo catálogos, 2026-11-19):** nada choca; pg_net disponible (0.20.4) y sin instalar,
+  `supabase_vault` 0.3.1 y `pg_cron` 1.6.4 instalados, 0 jobs y 0 secretos `captura_*`. Está el event trigger
+  `issue_pg_net_access` de Supabase (da `net.http_post` a sus roles); `net` no está en la Data API. Detalle en
+  `docs/salida-v5.md`, "Captura automática: la base, apagada (S98)".
+- **Docs:** `docs/supabase.md` (tabla de permisos, la regla de la captura y la base local), `docs/arquitectura.md`,
+  `CLAUDE.md` (una mención), `docs/runbook.md` §6 (restaurar: volver a crear los dos secretos de Vault),
+  `docs/captura-automatica.md` §11 (qué deja S98, la consulta de comprobación, `falta_vault`, `net._http_response` y
+  cómo pausar los jobs con `cron.alter_job`). Sin pantalla: el manual no cambia.
+- **No verificado aquí:** el pgTAP contra el Supabase de verdad (CI en pausa): pg_net y Vault reales, el `delete` de
+  Storage no se prueba (Storage de verdad no deja borrar por SQL).

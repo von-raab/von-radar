@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  nueve migraciones crean tablas, funciones y triggers nuevos y una columna que acepta null; ninguna cambia ni borra
+  diez migraciones crean tablas, funciones, triggers, jobs y un bucket nuevos y una columna que acepta null; ninguna cambia ni borra
   filas existentes ni algo que la versión publicada (`mejoras`) use (ver "Riesgo en la ventana" de cada una en "Detalle
   de lo que cambia la base"). Lo único que se puede perder en la ventana es una "Nota del equipo" escrita en el editor:
   el paso 7 la recupera.
@@ -21,14 +21,15 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **9**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91) y `20261119073646_linea_de_tiempo_cursor.sql` (revisión) |
-| pg_cron | dos jobs nuevos: `limpiar-historial` (domingos 04:15 UTC) y `limpiar-favoritos` (domingos 04:30 UTC). Hoy producción tiene uno, `limpiar-errores-cliente` |
-| Realtime | `notas` y `piezas_plan` entran a la publicación `supabase_realtime` |
+| Migraciones nuevas | **10**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión) y `20261119122547_captura_base.sql` (S98) |
+| pg_cron | ocho jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
+| Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
+| Realtime | `notas`, `piezas_plan` y `capturas` (S98) entran a la publicación `supabase_realtime` |
 | Edge Functions | **ninguna cambia** entre `mejoras` y `v5` (`supabase/functions/` igual): no se despliega nada (paso 6) |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | sin cambios de `.github/`: los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **50**, la última `20261119073646` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **51**, la última `20261119122547` |
 
 ## Resumen
 
@@ -39,7 +40,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 9 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 10 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** Edge Functions (no se despliega nada) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -78,7 +79,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las nueve de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diez de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -101,7 +102,8 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 9 migraciones que se aplican a producción ANTES del merge. Ninguna Edge Function cambia.
+  Trae 10 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada).
+  Ninguna Edge Function cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
   ```
@@ -117,7 +119,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
 el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los pgTAP nuevos: `22_historial`,
 `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`, `25_esperando_cliente`,
-`26_recordatorios`, `27_favoritos` y `28_linea_de_tiempo_cursor`).
+`26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor` y `29_captura_base`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s91-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -136,7 +138,8 @@ base](#detalle-de-lo-que-cambia-la-base), en el orden de "Datos fijos", y compá
 (esas consultas se corrieron con producción en `main`, antes de la v4: con la v4 y `mejoras` aplicadas, lo que llega con
 ellas, como `responsables` o `equipo_asignable`, ya existe). Ninguna tabla ni función nueva de la v5 puede existir ya
 (`historial`, `notas`, `piezas_plan`, `recordatorios`, `favoritos`, `linea_de_tiempo`, `guardar_estado_creadores`,
-`asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`), ni la columna `campana_creadores.responsable`.
+`asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`, `captura_config`, `capturas`, `estado_captura`,
+`disparar_captura`), ni la columna `campana_creadores.responsable`, ni el bucket `historias`, ni jobs `captura-*`.
 Si algo difiere, **detente**.
 
 ---
@@ -154,7 +157,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente nueve, en este orden** (y ninguna otra):
+**Tiene que listar exactamente diez, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -166,6 +169,7 @@ npx supabase db push --linked --dry-run
 20261118205022_recordatorios.sql
 20261119033326_favoritos.sql
 20261119073646_linea_de_tiempo_cursor.sql
+20261119122547_captura_base.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -177,17 +181,20 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las nueve con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `50`.
+1. `npx supabase migration list --linked`: las diez con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `51`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
    [Lote en la campaña](#lote-en-la-campaña-y-responsable-por-creador-s84), [Mi día](#mi-día-las-propuestas-que-esperan-al-cliente-s88),
-   [Recordatorios](#recordatorios-s89), [Favoritos](#favoritos-s91) y [La línea de tiempo pagina con
-   cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5): solo las consultas SQL (lo que dice "Prueba de humo" va en
+   [Recordatorios](#recordatorios-s89), [Favoritos](#favoritos-s91), [La línea de tiempo pagina con
+   cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5) y [Captura automática: la base,
+   apagada](#captura-automática-la-base-apagada-s98): solo las consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
-3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `limpiar-errores-cliente`, `limpiar-favoritos`
-   (`30 4 * * 0`) y `limpiar-historial` (`15 4 * * 0`).
+3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
+   `captura-limpiar` (`0 4 * * 0`), `captura-perfiles` (`0 12 * * 1`), `captura-posts-cierre` (`0 11 * * *`),
+   `captura-posts-semanal` (`0 10 * * 1`), `captura-reconciliar` (`30 12 * * *`), `limpiar-errores-cliente`,
+   `limpiar-favoritos` (`30 4 * * 0`) y `limpiar-historial` (`15 4 * * 0`).
 
 **Si falla:** la salida dice el error y `db push` corre cada migración en su transacción: `npx supabase migration list
 --linked` dice cuáles quedaron aplicadas (columna Remote). No la vuelvas a correr a ciegas ni edites el historial. No
@@ -317,7 +324,7 @@ al volver a la v5, corre otra vez `select private.recuperar_historial();`.
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"** (primero la de cursor, al final la de historial), y con la app ya de vuelta en
+inverso al de "Datos fijos"** (primero la de la captura, al final la de historial), y con la app ya de vuelta en
 `antes-de-v5`. El respaldo del paso 3 es el último recurso, siempre en un proyecto nuevo (`docs/salida-v4.md`, "Vuelta
 atrás general", "La base").
 
@@ -1070,3 +1077,104 @@ timestamptz, integer, boolean, text, bigint);`, pegar el bloque `create function
 `20261118195748_linea_de_tiempo_fichas.sql` con su `comment`, `revoke` y `grant`, y `delete from
 supabase_migrations.schema_migrations where version = '20261119073646';`. La app de la v5 manda los dos argumentos
 nuevos: si la v5 ya está mergeada, vuelve atrás también la app (`antes-de-v5`); si no, el Historial no carga.
+
+## Captura automática: la base, apagada (S98)
+
+**Migración:** `supabase/migrations/20261119122547_captura_base.sql`. Va **al final** (después de la de cursor). Deja
+todo lo de la base para la captura con Apify (`docs/captura-automatica.md`) **construido y apagado**: nada llama a Apify
+(la función `captura` llega con S99) y, sin activar nada, ningún job hace nada. No cambia ni borra ninguna fila
+existente.
+
+| Qué | Antes | Después |
+|---|---|---|
+| Extensión `pg_net` | disponible (0.20.4), sin instalar | instalada (`create extension if not exists pg_net`). Supabase le da `net.http_post` a sus roles con su event trigger `issue_pg_net_access`; el esquema `net` no está en la Data API (`[api] schemas` es `public` y `graphql_public`) |
+| `captura_config` | no existe | fila única, creada **apagada** (`encendida` false; topes US$20 mes, 6 campaña, 2 corrida). Leen los miembros; edita solo un admin (con "Exigir código", con aal2), por columna; `ultimo_aviso`, `version` y firmas los pone la base |
+| `capturas`, `capturas_reparto`, `historias_capturadas`, `perfiles_metricas` | no existen | vacías. `authenticated` solo lee (por campaña con `campanas_visibles()`; las corridas sin campaña y los perfiles, todo miembro); escribe solo `service_role`. `capturas` en Realtime |
+| Storage | bucket `fotos` | además `historias`: privado, 2 MB, jpeg/webp/png; una política de lectura (quien ve la campaña del primer segmento de la ruta) |
+| Funciones | — | `private.disparar_captura(text)` (security definer, sin EXECUTE para nadie), `private.gasto_mes(date)`, `private.gasto_campana(text)`, `private.cambio_captura_config()` (trigger), `public.estado_captura()` y `public.gasto_campana(text)` (invoker, solo `authenticated` y `service_role`) |
+| pg_cron | — | seis jobs: `captura-historias` (`0 23 * * *`), `captura-posts-semanal` (`0 10 * * 1`), `captura-posts-cierre` (`0 11 * * *`), `captura-perfiles` (`0 12 * * 1`), `captura-reconciliar` (`30 12 * * *`) y `captura-limpiar` (`0 4 * * 0`), todos `select private.disparar_captura('<tipo>')` |
+| Vault | sin secretos de la captura | igual: **ningún secreto en la migración**. Se crean a mano el día de activar (`docs/captura-automatica.md` §11, paso 7) |
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+ (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname in ('captura_config', 'capturas', 'capturas_reparto',
+     'historias_capturadas', 'perfiles_metricas')) as choque_tablas,                                        -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and p.proname in ('disparar_captura', 'gasto_mes', 'gasto_campana',
+     'estado_captura', 'cambio_captura_config')) as choque_funciones,                                        -- 0
+ (select count(*) from storage.buckets where id = 'historias') as choque_bucket,                            -- 0
+ (select count(*) from pg_policies where schemaname = 'storage' and policyname like 'historias:%') as choque_politica,  -- 0
+ (select string_agg(name || ' ' || coalesce(installed_version, '-'), ', ' order by name) from pg_available_extensions
+   where name in ('pg_net', 'pg_cron', 'supabase_vault')) as extensiones,
+ (select count(*) from cron.job where jobname like 'captura-%') as jobs_captura,                            -- 0
+ (select count(*) from vault.secrets where name like 'captura_%') as secretos_captura;                     -- 0
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`): `choque_tablas` 0,
+`choque_funciones` 0, `choque_bucket` 0, `choque_politica` 0, `extensiones` `pg_cron 1.6.4, pg_net -, supabase_vault
+0.3.1` (pg_net disponible en 0.20.4 y **sin instalar**: la migración la crea), `jobs_captura` 0, `secretos_captura` 0;
+27 migraciones, la última `20261110140035`, y un solo job (`limpiar-errores-cliente`). Event triggers de Supabase
+presentes, entre ellos `issue_pg_net_access`.
+
+### Riesgo en la ventana
+
+**Bajo.** `create extension pg_net` arranca su worker en segundo plano (lo hace Supabase; no bloquea tablas). Crear las
+tablas, el bucket y los jobs es instantáneo y no toca filas existentes. La versión publicada (`mejoras`) no lee nada de
+esto. Los jobs quedan programados desde ese momento, pero con `captura_config.encendida = false` y sin secretos en Vault
+**no llaman a nada**: el único que pasa la primera revisión es `captura-limpiar` (domingos 04:00 UTC), que igual se
+detiene porque Vault no tiene `captura_url` y, con la captura apagada, ni siquiera deja aviso.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select count(*) from pg_class where relnamespace = 'public'::regnamespace
+          and relname in ('captura_config', 'capturas', 'capturas_reparto', 'historias_capturadas', 'perfiles_metricas')
+          and relrowsecurity) tablas_con_rls,                                                                       -- 5
+       (select encendida from public.captura_config) encendida,                                                    -- false
+       (select count(*) from public.captura_config) filas_config,                                                  -- 1
+       (select count(*) from pg_extension where extname = 'pg_net') pg_net,                                        -- 1
+       (select count(*) from cron.job where jobname like 'captura-%' and command like 'select private.disparar_captura(%') jobs,  -- 6
+       (select public::text || ' ' || file_size_limit from storage.buckets where id = 'historias') bucket,          -- false 2097152
+       (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'capturas') realtime,  -- 1
+       has_function_privilege('authenticated', 'private.disparar_captura(text)', 'EXECUTE') auth_dispara,          -- false
+       has_function_privilege('anon', 'public.estado_captura()', 'EXECUTE') anon_estado,                           -- false
+       has_function_privilege('authenticated', 'public.estado_captura()', 'EXECUTE') auth_estado;                  -- true
+```
+
+Que nada salió: `select count(*) from net.http_request_queue;` → `0` y, después del primer domingo, `select count(*) from
+net._http_response;` → `0` (ningún job llamó a nada). **Advisors:** sin avisos nuevos de estas tablas (RLS activa,
+índices en las FK, funciones con `search_path` fijo); `private.disparar_captura` es security definer en `private`, que
+no se expone en la Data API.
+
+Prueba de humo: no hay (no hay pantalla hasta S102). El Radar abre y se usa igual.
+
+### Vuelta atrás
+
+La app no usa nada de esto (ni la de `mejoras` ni, hasta S99–S102, la de la v5). Para sacarla, en el SQL Editor:
+
+```sql
+select cron.unschedule(j) from unnest(array['captura-historias', 'captura-posts-semanal', 'captura-posts-cierre',
+  'captura-perfiles', 'captura-reconciliar', 'captura-limpiar']) j;
+drop policy "historias: quien ve la campaña" on storage.objects;
+alter publication supabase_realtime drop table public.capturas;
+drop function public.estado_captura(), public.gasto_campana(text), private.gasto_campana(text), private.gasto_mes(date),
+  private.disparar_captura(text);
+drop table public.perfiles_metricas, public.historias_capturadas, public.capturas_reparto, public.capturas,
+  public.captura_config;
+drop function private.cambio_captura_config();
+delete from supabase_migrations.schema_migrations where version = '20261119122547';
+```
+
+El bucket `historias` se borra desde Supabase → **Storage** → `historias` → **Delete bucket** (vacío mientras la captura
+no se haya activado; Storage no deja borrarlo por SQL). `pg_net` se puede quedar (no hace nada sin pedidos); si se quiere sacar, `drop extension pg_net;`, solo si nada más la
+usa. Si la captura ya se activó, antes apágala (`docs/captura-automatica.md` §11, paso 11) y borra los dos secretos de
+Vault de la captura.

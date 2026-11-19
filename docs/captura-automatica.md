@@ -304,6 +304,20 @@ secretos) y `public.gasto_campana(campana_id)`.
 Lo hace un admin del Radar con acceso al proyecto de Supabase. Tiempo: ~40 min. **Requisito:** S98–S102 en `main` y
 desplegados (migraciones aplicadas y la función `captura` desplegada con el resto, runbook general §9).
 
+**Lo que ya dejó S98 (la base, apagada; llega con la migración `captura_base`, `docs/salida-v5.md`).** Antes de
+empezar, en Supabase → SQL Editor, comprobar que está todo y apagado (solo lectura):
+
+```sql
+select (select encendida from public.captura_config) encendida,                                  -- false
+       (select count(*) from cron.job where jobname like 'captura-%') jobs,                       -- 6
+       (select count(*) from pg_extension where extname = 'pg_net') pg_net,                        -- 1
+       (select public from storage.buckets where id = 'historias') bucket_publico,                 -- false
+       (select count(*) from vault.decrypted_secrets where name like 'captura_%') secretos;        -- 0 (se crean en el paso 7)
+```
+
+Si `jobs` no es 6 o falta pg_net, la migración no está aplicada: no sigas (runbook general §9). Mientras la captura esté
+apagada, los jobs corren a su hora y no hacen nada (`private.disparar_captura` mira `captura_config` y Vault primero).
+
 1. **Crear la cuenta de Apify** en https://console.apify.com con el correo de la agencia (no uno personal), con 2FA.
    **Plan:** con el plan Free (US$5 al mes, corta solo al llegar) alcanzan las cifras de piezas y los perfiles de las
    campañas activas, **no las historias** (el actor principal pide acceso por correo en Free y el de respaldo lee un
@@ -338,6 +352,10 @@ desplegados (migraciones aplicadas y la función `captura` desplegada con el res
    select name from vault.decrypted_secrets where name like 'captura_%';   -- deben salir los dos nombres
    ```
 
+   Los nombres son exactos (`captura_url`, `captura_cron_secret`): `private.disparar_captura` busca esos dos. Si falta
+   alguno, con la captura encendida los jobs no llaman a nada y dejan `captura_config.ultimo_aviso = 'falta_vault'`
+   (se borra solo en la primera llamada que sale bien). Para revisarlo: `select ultimo_aviso from public.captura_config;`.
+
 8. **Desplegar** (si no se hizo con el resto): `npx supabase functions deploy captura --project-ref <ref>`.
 9. **Encender en el Radar:** Ajustes → Captura automática (admin, con su código) → **Probar conexión** (debe decir el
    plan de Apify) → revisar topes y cadencias → encender **Captura automática** y cada tipo que se quiera.
@@ -349,9 +367,14 @@ desplegados (migraciones aplicadas y la función `captura` desplegada con el res
       subió una de la campaña) y, el lunes, las semanales de posts y perfiles.
     - En la base: `select jobname, schedule, active from cron.job where jobname like 'captura-%';` (6 jobs) y
       `select status, return_message from cron.job_run_details where command like '%captura%' order by start_time desc limit 5;`.
+    - Que el llamado de pg_cron llegó a la función: `select status_code, error_msg from net._http_response order by
+      created desc limit 5;` (200 o 202; un 401 es que `captura_cron_secret` de Vault no es igual a `CAPTURA_CRON_SECRET`).
 11. **Apagar** (si algo se ve mal): Ajustes → Captura automática → apagar. Para cortar en seco:
     `npx supabase secrets unset APIFY_TOKEN --project-ref <ref>` (todo vuelve a "no configurado") y, si hace falta,
-    revocar el token en Apify.
+    revocar el token en Apify. Los jobs pueden quedar programados: apagada, `disparar_captura` no llama a nada (solo
+    `captura-limpiar`, que borra lo vencido). Si igual se quieren detener todos, en el SQL Editor:
+    `select cron.alter_job(jobid, active := false) from cron.job where jobname like 'captura-%';` (con `true`
+    para volver).
 
 **Rotar el token o los secretos:** repetir los pasos 5–7 con valores nuevos (`vault.update_secret` para el de cron) y
 revocar el viejo en Apify. Va al anexo "Qué rotar cuando alguien se va" del runbook general.

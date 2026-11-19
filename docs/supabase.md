@@ -54,6 +54,10 @@ bash scripts/base-local.sh parar                  # detiene Postgres y borra la 
   imitación, así que lo programado se revisa igual. Las dos aserciones "pg_cron está instalada"
   (`10_errores_recientes` y `16_mantener_sesion`) quedan en skip solo si `pg_cron` no está en
   `pg_available_extensions`: en la CI se comprueban.
+- **pg_net y Vault (S98)** tampoco vienen con Homebrew. `migrar` salta también `create extension if not exists pg_net`,
+  y la imitación trae un `net.http_post` de mentira que **anota** el pedido en `net.pedidos_imitados` (no sale nada a la
+  red) y un Vault de mentira (`vault.secrets_imitados`, la vista `vault.decrypted_secrets` y `vault.create_secret`, sin
+  cifrar, solo para los tests). El pgTAP de la captura lee los pedidos de ahí o, en la CI, de `net.http_request_queue`.
 - `npx supabase test db` corre todo `supabase/tests`, también `imitacion.sql`: en un Supabase de verdad (ya tiene
   `auth`) no toca nada y sale como archivo saltado.
 - Cada copia del repo (cada worktree) tiene su carpeta (`<TMPDIR>/radar-base-local-<id>`, u otra con
@@ -114,12 +118,16 @@ esquema que no se expone en la Data API.
 | `recordatorios` (S89: los recordatorios de cada uno) | nada | lee, edita (texto, para, pospuesto, hecho_en) y borra **solo los suyos**; crea a su nombre sobre un creador o sobre una campaña o propuesta que ve (S81). Hasta 200 sin hacer (VR012) | igual: tampoco ve los de otros (crea sobre cualquier campaña o propuesta) |
 | `favoritos` (S91: la estrella de cada uno) | nada | lee, marca (tipo, ref, orden), ordena (orden) y quita **solo los suyos**. Hasta 50 (VR013) | igual: tampoco ve los de otros |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
+| `captura_config` (S98, fila única: la captura automática, apagada) | nada | lee | lee y edita (con "Exigir código", solo con aal2); `ultimo_aviso`, `version` y las firmas los pone la base |
+| `capturas`, `capturas_reparto`, `historias_capturadas` (S98) | nada | lee las de las campañas que ve (S81) y las corridas sin campaña; **nadie escribe desde la API**: la función `captura` con la clave secreta | lee todo; tampoco escribe |
+| `perfiles_metricas` (S98: seguidores por cuenta y día) | nada | lee; no escribe | igual que equipo |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
 | `filtros_guardados` (S42: los filtros de Creadores de cada uno) | nada | lee, crea, renombra y borra **solo los suyos** (`owner` lo pone la base) | igual que equipo: tampoco ve los de otros |
 | `errores_cliente` (S48: errores de la app, ya limpios) | nada | registra los suyos (solo las columnas del error; `user_id` y `creado` los pone la base); no lee | registra y lee todo; nadie edita ni borra. Tope de 100 por persona y hora |
 | `miembros` | nada | ve su propia fila | gestiona todo (salvo `user_id`, que lo pone la base); desde S64 la base no deja bajar ni borrar al último admin (trigger `miembros_siempre_un_admin`, SQLSTATE `VR001`) |
 | Storage `fotos` (privado, ≤ 512 KB, webp/jpeg) | nada | ve, sube, reemplaza y borra en `personas/` | igual que equipo |
+| Storage `historias` (S98, privado, ≤ 2 MB, jpeg/webp/png) | nada | ve las de las campañas que ve (primer segmento de la ruta); no sube ni borra (solo `service_role`) | ve todas |
 
 Reglas que siguen los próximos slices:
 
@@ -204,6 +212,23 @@ Reglas que siguen los próximos slices:
   crea con `tipo, ref, orden` y edita solo `orden`. Tope de 50 por persona (`private.tope_favoritos`, `VR013`). Los de
   fichas que ya no existen los borra `private.limpiar_favoritos()`, que corre pg_cron (`limpiar-favoritos`, domingos
   04:30 UTC). Sin Realtime ni Historial. pgTAP `27_favoritos.test.sql`.
+- **Captura automática: la base (S98, migración `captura_base`; diseño en `docs/captura-automatica.md`):** construida y
+  **apagada**. `captura_config` (fila única creada por la migración: `encendida` false, topes US$20 al mes, 6 por
+  campaña y 2 por corrida, `cierre_dias` 2, `enfriar_horas` 6, `dias_imagen` 180) la cambia solo un admin, con `version`
+  (trigger `private.cambio_captura_config`: un cambio solo de `ultimo_aviso` no sube la versión). `capturas` (corridas:
+  tipo, motivo, `run_id` único, estado, costo y si es definitivo; en Realtime), `capturas_reparto` (costo por campaña de
+  una corrida de varias), `historias_capturadas` (solo las que coinciden con una campaña; sin textos ni otras cuentas;
+  `imagen` empieza con su campaña) y `perfiles_metricas` (única por cuenta y día) las escribe solo la función `captura`
+  (S99) con la clave secreta. `private.gasto_mes(mes)` y `private.gasto_campana(campana)` suman el mes calendario de
+  Chile (invoker); `public.estado_captura()` y `public.gasto_campana(campana)` son las RPC del Radar (invoker, sin
+  secretos, solo `authenticated`). **Los 6 jobs de pg_cron** (`captura-historias` `0 23 * * *`,
+  `captura-posts-semanal` `0 10 * * 1`, `captura-posts-cierre` `0 11 * * *`, `captura-perfiles` `0 12 * * 1`,
+  `captura-reconciliar` `30 12 * * *`, `captura-limpiar` `0 4 * * 0`, todos UTC) quedan siempre programados y llaman a
+  `private.disparar_captura(tipo)` (security definer, sin EXECUTE para nadie), que no hace nada si la captura o el tipo
+  están apagados (salvo `limpiar`) ni si faltan en Vault `captura_url` o `captura_cron_secret` (encendida, deja
+  `ultimo_aviso = 'falta_vault'`); si está todo, un `net.http_post` con el header `x-radar-cron`, nunca la clave secreta.
+  pg_net se crea en la migración; Vault se llena a mano al activar (§11 de `docs/captura-automatica.md`). pgTAP
+  `29_captura_base.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador

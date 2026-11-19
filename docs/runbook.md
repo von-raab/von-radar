@@ -389,6 +389,11 @@ resumen:
 5. Compara los conteos que imprime con los del respaldo y entra al Radar apuntando al proyecto nuevo.
 6. Si se adopta el proyecto nuevo: cambia las variables de Vercel y de GitHub, las URLs de Auth y vuelve a desplegar
    la función `admin-usuarios`.
+7. **Captura automática (S98), si estaba activada:** Vault no se puede descifrar en otro proyecto. Vuelve a crear los
+   dos secretos de Vault de la captura (`captura_url`, con la URL de la función del proyecto **nuevo**, y
+   `captura_cron_secret`, igual al secreto `CAPTURA_CRON_SECRET` de las Edge Functions de ese proyecto), como en
+   `docs/captura-automatica.md` §11, paso 7, y vuelve a poner los tres secretos de la función (paso 6). Mientras no
+   estén, los jobs `captura-*` no hacen nada y `captura_config.ultimo_aviso` queda en `falta_vault`. Si la captura estaba apagada, no hace falta.
 
 **Simulacro trimestral** (una vez cada tres meses, una hora):
 
