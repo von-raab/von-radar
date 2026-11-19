@@ -92,3 +92,13 @@ describe('la hoja de atajos', () => {
     expect((html.match(/class="ay-off"/g) || []).length).toBe(10);   // /, ?, las cuatro G, X, N, H y S
   });
 });
+
+// Revisión v5: la nota del interruptor nombra cada tecla suelta que apaga (S91 sumó la S de favoritos).
+test('la nota de "Atajos de una sola tecla" nombra todas las teclas sueltas del registro', async () => {
+  const { ATAJOS } = await import('../calculo/atajos.js');
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const nota = (html.match(/<p class="ay-nota" id="ayUnaNota">([\s\S]*?)<\/p>/) || [])[1] || '';
+  const primeras = [...new Set(ATAJOS.filter(a => a.unaTecla).map(a => a.teclas[0]))];
+  expect(primeras.length).toBeGreaterThan(5);
+  for (const t of primeras) expect(nota, `falta ${t}`).toMatch(new RegExp(`(^|[\\s,])${t.replace(/[?/]/g, '\\$&')}([\\s,.]|$)`));
+});
