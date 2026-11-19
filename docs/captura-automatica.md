@@ -14,7 +14,7 @@ los revisa el día de activar (§11, paso 3).
 |---|---|---|---|
 | **Métricas de piezas**: posts y reels de Instagram, videos de TikTok (por el link de `piezas.link`) | Las piezas con link de las campañas activas (no archivadas; de `desde` a `hasta` + `cierre_dias`) publicadas hace 60 días o menos | **Una vez a la semana** (lunes) **y al cierre** de cada campaña (`hasta` + `cierre_dias`, 2 por defecto, para que una pieza del último día tenga 48 h de cifras). Además, el botón **"Actualizar cifras"** de la campaña | Usuario (2026-11-17); `cierre_dias` es propuesta |
 | **Historias de Instagram** (se borran a las 24 h) | Los creadores en estado **Aceptó** o **Publicó** de campañas activas, con cuenta de Instagram | **Todos los días** (23:00 UTC = 20:00 en verano / 19:00 en invierno de Chile) | Usuario |
-| **Perfil y seguidores** (Instagram y TikTok) | (a) los creadores de campañas activas y de propuestas abiertas; (b) opcional, el resto de la base en rotación | (a) **semanal**; (b) **toda la base cada 90 días**, un treceavo por semana, **apagada** hasta que un admin la encienda | **Propuesta, a confirmar** (ver "Preguntas" del PRD) |
+| **Perfil y seguidores** (Instagram y TikTok) | (a) los creadores de campañas activas y de propuestas abiertas; (b) opcional, el resto de la base en rotación | (a) **semanal** (lunes); (b) **toda la base cada 90 días**, un treceavo por semana, **apagada** hasta que un admin la encienda | Usuario: perfiles semanales (2026-11-19); la rotación de la base, propuesta (S101 la deja construida y apagada) |
 
 Lo que **no** trae, a propósito: comentarios, seguidores de nadie, textos completos de los posts (solo hashtags,
 menciones y si declara publicidad), historias de cuentas privadas, historias de TikTok, y nada con la sesión o las
@@ -52,6 +52,13 @@ encender.
 usuarios + US$0,099 por corrida, mínimo de la corrida US$0,15; `historias_respaldo`: `dami_studio/…`, US$2,50 por
 1.000) con el input de esta tabla y los campos de §2.1, **sin volver a mirar sus páginas** (mismo motivo: nada sale a la
 red mientras se construye). Los confirma el paso 3 del runbook. `actores.test.js` revisa que ninguno lleve cookies.
+
+**S101 (2026-11-19):** los dos actores de perfiles (`apify/instagram-profile-scraper` y
+`clockworks/tiktok-profile-scraper`) quedaron en `actores.js` con el input y los precios de esta tabla (Instagram
+US$2,60 por 1.000; TikTok presupuestado al peor publicado, US$5 por 1.000). **Tampoco se volvieron a mirar en la Store**
+(sin llamar a Apify ni abrir sus páginas): el paso 3 del runbook (§11) confirma input, campos y los dos precios de
+TikTok antes de encender. Fixtures: `instagram-perfiles.json` (una pública, una privada con sus conteos, un conteo raro,
+un `not_found`) y `tiktok-perfiles.json` (una con `authorMeta`, una sin videos, una `PROFILE_PRIVATE`, una `NOT_FOUND`).
 
 ### 2.1 Campos de salida que se usan
 
@@ -140,8 +147,8 @@ llamada ella misma).
 | `POST /captura/webhook` | Apify | header `x-radar-webhook` = `CAPTURA_WEBHOOK_SECRET` | Lee la corrida, sus ítems y su costo; escribe; cierra la corrida |
 
 Respuestas: siempre JSON con `ok`; lo que no se hizo, con `motivo` de una lista cerrada (`no_configurado`, `apagada`,
-`sin_presupuesto`, `muy_seguido`, `sin_piezas`, `no_autorizado`, `apify_fallo` y, hasta S101, `no_disponible`
-para `perfiles`) y sin datos de Apify ni del token. Lo que "no se corre" (apagada, sin presupuesto, muy
+`sin_presupuesto`, `muy_seguido`, `sin_piezas`, `no_autorizado` y `apify_fallo`; desde S101 ya no hay
+`no_disponible`) y sin datos de Apify ni del token. Lo que "no se corre" (apagada, sin presupuesto, muy
 seguido, sin piezas, no configurado) responde **200**; la sesión, el JWT de quien no es miembro, una campaña que su RLS
 no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que no acepta o no responde, **502**
 (`apify_fallo`; el webhook se reintenta solo); un pedido mal formado, 400 sin motivo. `muy_seguido` trae `vuelve` (ISO).
@@ -201,6 +208,39 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
   captura configurada y encendida y alguna historia; la pieza comprometida que cumplió una historia capturada dice
   "Publicada · capturada automáticamente".
 
+**Cómo quedó (S101), perfiles:**
+
+- **`programada` `perfiles`** (job `captura-perfiles`, lunes 12:00 UTC): con `perfiles_activos` y `perfiles_base`
+  apagados responde `apagada`. Si no, junta (a) las cuentas de Instagram y TikTok de los creadores de las campañas
+  activas (la misma regla que `posts_semanal`, sin las que ya gastaron su tope del mes) y de las **propuestas abiertas**
+  (`borrador` o `enviada`, por `seleccion`) y (b) si está encendida, la base completa. `elegirPerfiles` (`perfiles.js`,
+  puro) elige: los activos sin repetir cuentas y sin los leídos en los últimos 7 días; después la base, la lectura más
+  vieja primero (las nunca leídas antes), solo las que ya cumplen 84 días (la vuelta de 13 semanas) y hasta el cupo de
+  la semana (un treceavo de las cuentas de esa red); tope de 500 cuentas por red y semana (activos y base juntos). "La
+  última lectura" de una cuenta es su `extra.seg_fecha` (de Apify o del export que la reemplazó): un export de esta
+  semana también cuenta como leída.
+- Una corrida **por red y por grupo** (como mucho 4): primero las de activos (prioridad 4) y después las de la base
+  (prioridad 5), así los activos se llevan el presupuesto antes. Cada una con `decidir` (sin tope de campaña: es de
+  varias); lo que `maxTotalChargeUsd` no alcanza a pagar al precio de referencia queda fuera (`detalle.fuera_de_tope`)
+  y se lee la semana siguiente. `capturas.tipo = 'perfiles'`, `motivo` `semanal` (activos) o `base`; `campana_id` la
+  única campaña de todas sus cuentas o null con su `capturas_reparto` por ítems (una cuenta solo de una propuesta no
+  reparte); `detalle.cuentas` son **ids** de cuentas, nunca usuarios. El input son los `usuario_norm` (solo
+  `^[a-z0-9._]{1,30}$`).
+- **Webhook:** cruza cada resultado con su cuenta por red y usuario; una fila en `perfiles_metricas` por cuenta y día
+  (el día en Chile en que terminó la corrida; un upsert por `(cuenta_id, fecha)`); `cuentas.seg` con
+  `extra.seg_fuente = 'apify'` y `seg_fecha` **solo si la lectura es más nueva** (`cambiosDeCuenta`: una lectura de
+  Apify anterior o del mismo día se reemplaza; un export con fecha igual o posterior, no; sin fecha, gana la lectura);
+  después `recalcular_seg_personas` (RPC solo para `service_role`) deja `personas.seg` como la suma de sus cuentas y su
+  `tramo` con los cortes de `tramoDe`. `detalle` suma `pedidas`, `sin_datos` (sin videos, privada en TikTok, no existe)
+  y `seg_actualizados`.
+- **Importador:** un export con fecha (`meta.generado`, o el día de la carga) **anterior** a `seg_fecha` de Apify no
+  pisa `seg` ni `er` de esa cuenta y su persona suma la diferencia; si el export es igual o más nuevo, gana y la cuenta
+  pasa a `seg_fuente: 'export'` con la fecha del archivo. El resumen dice "Seguidores: N cuentas quedaron con la cifra
+  de Apify…". Va como `alias.js` (paso previo), no por `extraDelEquipo` (ver las notas de S101).
+- **El Radar (B):** la ficha dice "12.340 seguidores · al 17 nov (Apify)" (o "(export)", por red si difieren) y, con dos
+  lecturas o más, una línea chica por cuenta con su texto ("subió 3 % en 2 meses"). Solo si alguna cuenta tiene una
+  lectura de Apify o la captura está configurada. Creadores ordena y filtra por `seg`, que es el mismo número.
+
 ### 5.2 Archivos
 
 | Archivo | Qué |
@@ -210,6 +250,7 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
 | `apify.js` | Cliente HTTP mínimo con `fetch` inyectable: `iniciarCorrida`, `leerCorrida`, `leerItems`, `probar`. Un reintento ante 429/5xx; mensajes de error limpios |
 | `actores.js` | `ACTORES`: por tipo, el id del actor, `armarInput(lista)`, `mapear(items)` y su precio de referencia. **Ningún input lleva cookies ni sesión** (test) |
 | `mapeo.js` | Puro: ítems de cada actor → filas de `piezas`, `historias_capturadas`, `perfiles_metricas`; `coincideCampana(historia, campaña)`; fechas al día de Chile |
+| `perfiles.js` | Puro (S101): `elegirPerfiles({activos, base, ultimas, cupo, tope, hoy})` y `cupoBase(total)` |
 | `topes.js` | Puro: `presupuesto({topeMes, gastadoMes, topeCampana, gastadoCampana, topeCorrida})`, `decidir(...)` → `{correr, maxTotalChargeUsd}` o `{correr: false, motivo}` |
 | `repo.js` | Lo que lee y escribe en la base con la clave secreta (solo después de validar). Si una campaña es visible lo pregunta con un cliente con la sesión de quien llama (`comoUsuario`), así decide su RLS |
 | `historias.js` | S100, puro: `mapearHistoriaPrincipal` / `mapearHistoriaRespaldo` (la misma forma), `coincideCampana`, `elegirCampana`, `elegirImagen` (la más chica de ≥ 480 px), `pedidoHistorias` (a quién), `rutaImagen` y `linkHistoria` |
@@ -438,6 +479,12 @@ En una campaña activa (B) no aparece **Historias capturadas**.
    `expiresAt`, `mediaType`, `imageUrl`, `mentions`, `hashtags`, `linkUrls`, `isSponsored`. Un nombre distinto se
    corrige en `supabase/functions/captura/historias.js` y en `fixtures/historias-principal.json` /
    `historias-respaldo.json` (en un PR, con `npx vitest run supabase/functions/captura` en verde) antes de encender.
+   **Perfiles (S101):** en **Input**, `usernames` (Instagram; sin `includeAboutSection`) y `profiles`,
+   `resultsPerPage`, `profileScrapeSections`, `shouldDownloadVideos`, `shouldDownloadCovers`, `shouldDownloadAvatars`
+   (TikTok); en **Output**, `username`, `followersCount`, `followsCount`, `postsCount`, `verified`, `private`
+   (Instagram) y `authorMeta.{name, fans, following, video, verified, privateAccount}` (TikTok). En **Pricing** de
+   `clockworks/tiktok-profile-scraper`, cuál de sus dos precios corre de verdad (el Radar presupuesta US$5 por 1.000;
+   si es más, sube `precioPorMilUsd` de `perfiles_tiktok` en `actores.js`).
 4. **Límite de la cuenta:** Apify → Settings → Limits (o Billing): "Monthly usage limit" = tope del mes del Radar +
    25 % (US$25 con el tope por defecto). Es la segunda barrera.
 5. **El token:** Apify → Settings → API & Integrations → crear un token nombrado "Radar Von Raab", con **Limit token
@@ -500,6 +547,17 @@ En una campaña activa (B) no aparece **Historias capturadas**.
       con alguna que coincidió aparece **Historias capturadas**, y la Story comprometida de ese creador dice
       "Publicada · capturada automáticamente". Si una corrida termina `fallida` varios días seguidos, cambiar a
       **respaldo** en Ajustes.
+    - **Perfiles (S101), el lunes después de las 9:00 de Chile:** `select actor, motivo, estado, items_pedidos,
+      items_recibidos, filas_escritas, detalle->'sin_datos' sin_datos, detalle->'seg_actualizados' seg, costo_usd from
+      public.capturas where tipo = 'perfiles' order by id desc limit 4;` → una o dos `semanal` (Instagram y TikTok)
+      `terminada`. Después `select count(*), max(fecha) from public.perfiles_metricas;` (las cuentas leídas, con la fecha
+      de hoy) y `select count(*) from public.cuentas where extra->>'seg_fuente' = 'apify';`. En el Radar (B), la ficha de
+      un creador de una campaña activa dice "… seguidores · hoy (Apify)" (o "al <día>"). Para probar sin esperar al
+      lunes, en el SQL Editor: `select private.disparar_captura('perfiles');` (con la captura y **Perfiles de campañas
+      activas** encendidos). Si todo `sin_datos`: el actor cambió sus campos (paso 3).
+    - **Rotación de la base (S101), opcional:** encenderla (`perfiles_base`) recién después de un lunes con los perfiles
+      de las activas bien. Agrega una corrida `base` por red cada lunes (con los ~6.500 de hoy, unas 343 + 162 cuentas,
+      ≈ US$1,70 a la semana) que corre solo si queda más del 20 % del tope del mes.
     - **Limpieza de imágenes:** el domingo, `captura-limpiar` responde `{ok, borradas, imagenes}` (en Edge Functions →
       `captura` → Logs; las imágenes de campañas terminadas hace más de `dias_imagen`).
     - En la base: `select jobname, schedule, active from cron.job where jobname like 'captura-%';` (6 jobs) y

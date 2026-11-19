@@ -50,7 +50,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
 Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
-automática: la base**, **el motor y las piezas** y **las historias**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
+automática: la base**, **el motor y las piezas**, **las historias** y **perfiles y seguidores**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
 el export).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
@@ -218,7 +218,8 @@ y nunca en un PR. Detalle en `docs/arquitectura.md`, "Importador (S17), en detal
 
 - Reutiliza `fundirPersonas` y `normU0` de `src/calculo/personas.js`. Es idempotente y no toca lo que crea el equipo.
   No cambies el `choque` de cuentas de `tablas.js`; una llave nueva que el Radar escriba en un `extra` va a
-  `extraDelEquipo`. Los avisos de `revisar` no se vuelven bloqueos (en producción hay ER sobre 1 de verdad).
+  `extraDelEquipo` (salvo `cuentas.extra.seg_fuente`/`seg_fecha`, S101: las resuelve `seguidores.js` antes de planear y
+  un export más viejo que la lectura de Apify no pisa esos seguidores). Los avisos de `revisar` no se vuelven bloqueos (en producción hay ER sobre 1 de verdad).
   Al final de cada carga (no con `--dry-run`) llama `cruzar_publicaciones()` y guarda el resumen en la corrida (S94).
 - Lo único que imprime son **conteos**. Sus tests y la CI usan `importador/fixtures/sintetico.js`; con `CI` puesta,
   solo acepta ese fixture y solo contra el Supabase local.

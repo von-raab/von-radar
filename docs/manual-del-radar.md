@@ -365,6 +365,14 @@ rankings, y el cliente ve «—» en su lista, el Excel y la propuesta. Se corri
 plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y, para un admin, en
 **Ajustes y fórmulas → Glosario**.
 
+**De cuándo son los seguidores.** Cuando la captura automática está activada (ver "Para admins"), el Radar lee cada
+lunes los seguidores de los creadores de las campañas activas y de las propuestas abiertas. En la ficha, debajo de las
+cifras, dice de dónde y de cuándo es el número: por ejemplo **12.340 seguidores · al 17 nov (Apify)**, o **(export)** si
+viene del último archivo cargado; si sus redes tienen orígenes distintos, lo dice por red. Con dos lecturas o más
+aparece una línea chica por cuenta con cómo cambió (**subió 3 % en 2 meses**). La cifra más nueva gana: un archivo más
+viejo que la lectura no la pisa. El orden y el filtro por seguidores de Creadores usan ese mismo número. Con la captura
+apagada, la ficha se ve como siempre.
+
 ## 5. Agregar o corregir un creador
 
 **Agregar uno nuevo:**

@@ -51,4 +51,53 @@ suma `seg_fuente` y `seg_fecha`. El resumen de la importación dice cuántas cue
 - [ ] La evidencia de HECHO es `supabase/functions/captura/fixtures/*perfiles*.json` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19 (Claude, sobre `v5`; CI en pausa: todo verificado en local y empujado directo a `v5`).**
+
+- **Cadencia:** la que confirmó el usuario: perfiles **semanales** (lunes, job `captura-perfiles` de S98). La rotación
+  de la base (toda cada ~90 días, un treceavo por semana) queda construida y **apagada** (`perfiles_base`, propuesta
+  del PRD §13).
+- **Actores (paso 1):** no se volvió a mirar la Apify Store (regla de la pista: nada de llamar a Apify ni a APIs
+  externas). Se usan input, campos y precios de `docs/captura-automatica.md` §2 (TikTok presupuestado al peor publicado,
+  US$5 por 1.000) y el runbook (§11, paso 3) quedó con lo exacto que hay que confirmar en Input, Output y Pricing de los
+  dos actores antes de encender. §2 lo dice.
+- **Tests primero**, en archivos aparte para no chocar con S100, que trabaja a la vez en `supabase/functions/captura/`:
+  `perfiles-mapeo.test.js` (el §9 de los perfiles; nunca biografía, foto, enlaces, nombre ni posts), `perfiles.test.js`
+  (`elegirPerfiles`) y `manejador-perfiles.test.js` (programada `perfiles` con la base apagada y encendida, topes y
+  prioridades 4 y 5, el webhook). Fixtures `instagram-perfiles.json` y `tiktok-perfiles.json` (privada, sin videos,
+  `NOT_FOUND`, `PROFILE_PRIVATE`), todo `sintetica_…` y `example.com`.
+- **Decisiones de la función:** `elegirPerfiles` recibe además `tope` (cuentas por red y semana, 500 = `LOTE_PERFILES`).
+  Un activo leído hace menos de 7 días no se repite (si el job corre dos veces la misma semana no se paga dos veces); la
+  base vuelve a leer una cuenta cuando cumple 84 días (la semana en que vence su vuelta de 13). "La última lectura" sale
+  de `cuentas.extra.seg_fecha` (no hace falta leer todo `perfiles_metricas`), así un export de esta semana también
+  cuenta. Una corrida por red y por grupo (activos, base): la base después, para que los activos se lleven el
+  presupuesto. Lo que el tope de la corrida no paga a precio de referencia queda fuera (`detalle.fuera_de_tope`).
+  `detalle.cuentas` son ids, nunca usuarios (§5.1: nada de usuarios en `capturas.detalle`). La fecha de la lectura es el
+  día (Chile) en que terminó la corrida (`run.finishedAt`). Una cuenta de TikTok privada o sin videos no deja fila (no
+  hay `authorMeta`): "sin dato". `capturas.motivo` es `semanal` (activos) o `base`; a `decidir` va `perfiles` (4) o
+  `base` (5).
+- **La base:** `private.recalcular_seg_persona` devuelve si cambió y no escribe si ya está al día (no sube la versión).
+  Como `private` no está en la Data API, la función llama a `public.recalcular_seg_personas(text[])`, que solo puede
+  ejecutar `service_role`. Ninguna es security definer. Prevuelo: hoy `personas.seg` ya es la suma de sus cuentas y su
+  tramo el de `tramoDe` en las 6.504 personas: recalcular no cambia nada de lo que hay.
+- **Importador, una desviación del slice:** `seg_fuente`/`seg_fecha` **no** van en `extraDelEquipo` de `cuentas`.
+  `mezclarExtra` deja siempre el valor de la base en esas llaves, y cuando el export es más nuevo que la lectura la
+  cuenta quedaría con la cifra del export diciendo "Apify". Se resuelve como `alias.js`, con un paso previo
+  (`importador/seguidores.js`, `respetarSeguidores`): Apify posterior → conserva `seg`, `er` y su marca, y su persona
+  suma la diferencia (si no, `personas.seg` del export dejaría de ser la suma de sus cuentas); Apify igual o anterior →
+  gana el archivo y la cuenta pasa a `seg_fuente: 'export'` con la fecha del archivo; una que ya dice `export` conserva
+  su fecha mientras los seguidores no cambien (reimportar sigue sin escribir nada). Fecha de los datos: `meta.generado`
+  o, si no viene, el día de la carga en Chile. "Posterior" es estricto: el mismo día gana el export (y la función, al
+  revés, no pisa un export del mismo día).
+- **El Radar (solo B):** la línea "12.340 seguidores · al 17 nov (Apify)" va entre las dos grillas de cifras de la ficha
+  (por red si las cuentas tienen orígenes distintos; "hoy"/"ayer" como en S99) y, con dos lecturas o más, una línea chica
+  por cuenta (SVG `role="img"` con su `aria-label`; el texto visible va con `aria-hidden`). Solo aparece si alguna cuenta
+  ya tiene una lectura de Apify o la captura está configurada (igual que el origen de las cifras de S99): con la captura
+  sin token la ficha no cambia y no se pide `perfiles_metricas`. Creadores no cambió: ordena y filtra por `seg`, que es
+  el mismo número que actualizan la función y `recalcular_seg_personas`. Revisado en Chromium contra una base de mentira
+  (`page.route`) a 1280 y 390 px, claro y oscuro.
+- **No hay acción nueva que cambie datos desde el navegador** (todo lo escribe la función): no hay Deshacer ni
+  `guardando` nuevos.
+- **Verificación local:** lint, typecheck, `npx vitest run` completo, `npm run build`, `npm run build:test` +
+  `puente-libres`, `chequeo-datos` y `bash scripts/base-local.sh todo` (pgTAP `34_captura_perfiles`). El E2E
+  `pruebas/s101-seguidores.spec.mjs` está escrito para la CI y no corrió acá (sin Docker).

@@ -593,6 +593,11 @@ posición de la fila dentro de su planilla, que el importador lleva a mano y que
 - **Usuarios corregidos por un admin:** antes de planear, una fila del JSON cuyo `(red, usuario_norm)` no está en la
   base pero sí en el `extra.alias` de una cuenta de la misma red se toma como esa cuenta (con el usuario y el link que
   corrigió el admin), así la carga siguiente no la duplica ni suma dos veces sus seguidores (`importador/alias.js`).
+- **Seguidores que trajo la captura automática (S101):** una cuenta con `extra.seg_fuente = 'apify'` y `seg_fecha`
+  posterior a la fecha de los datos del archivo (`meta.generado`; si no viene, el día de la carga) conserva `seg` y `er`,
+  y su persona suma la diferencia (`importador/seguidores.js`). Si el archivo es del mismo día o más nuevo, gana y la
+  cuenta pasa a `seg_fuente: 'export'` con la fecha del archivo. El resumen dice cuántas se respetaron
+  ("Seguidores: N cuentas quedaron con la cifra de Apify, más nueva que la del archivo.").
 - Una pieza sin link no se puede cargar de forma idempotente (la clave es persona + link): se omite y el resumen lo
   avisa con un conteo. Una repetida se carga una vez.
 
