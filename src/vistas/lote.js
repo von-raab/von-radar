@@ -23,8 +23,9 @@ import { descargar } from '../ui/descargar.js';
 import { hoyISO } from '../ui/fechas.js';
 import { RED } from '../ui/redes.js';
 import { registrar } from '../datos/actividad.js';
-import { crearCampanaCreadores, leerCampanaCreadores, quitarCreador, cambiarPersonalidadLote } from '../datos/trabajo.js';
-import { repartir, textoLote, TEXTOS_LOTE, COLUMNAS_EXCEL, filasExcel, nombreExcel, estadoPagina } from '../calculo/lote.js';
+import { crearCampanaCreadores, leerCampanaCreadores, quitarAgregados, cambiarPersonalidadLote } from '../datos/trabajo.js';
+import { repartir, textoLote, TEXTOS_LOTE, COLUMNAS_EXCEL, filasExcel, nombreExcel, estadoPagina,
+  textoQuedanEnCampana } from '../calculo/lote.js';
 import { estadoSeleccion, textosSeleccion, sobreTope } from '../calculo/seleccion.js';
 import { extraInvitado } from '../calculo/invitados.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
@@ -75,7 +76,8 @@ export const opcionesCampana = () => todasCampanas().filter(c => c.id && c.tipo 
 
 /**
  * Agregar a una campaña: quiénes ya están se lee de la base justo antes (una persona fundida está si cualquiera de sus
- * ids está) y los nuevos entran a campana_creadores como en Crear campaña. Deshacer quita solo las filas que creó.
+ * ids está) y los nuevos entran a campana_creadores como en Crear campaña. Deshacer quita solo las filas que creó y que
+ * siguen sin tocar (sacarDeCampana).
  * @param {string} id la campaña @param {any[]} gente las personas (de PID)
  * @returns {Promise<Resultado & {agregados?: number}>}
  */
@@ -103,17 +105,26 @@ export const loteACampana = async (id, gente) => {
 };
 
 /**
- * Deshacer "Agregar a campaña…": quita de la campaña solo las filas que creó (quitar_creador, en un paso) y las saca
- * del historial en memoria. Si alguien ya registró una publicación de alguno, la base no deja (VR002) y se dice.
+ * Deshacer "Agregar a campaña…": quita de la campaña solo a los que siguen como se agregaron (pulido v5: RPC
+ * quitar_agregados, en un paso) y los saca del historial en memoria. Los que ya tienen trabajo (publicaciones, piezas
+ * comprometidas, formulario, responsable, estado u otro cambio) se quedan y el aviso dice cuántos y por qué. Si no
+ * salió ninguno, no se deshizo.
  * @param {{id: string}} camp @param {string[]} ids
  */
 const sacarDeCampana = async (camp, ids) => {
-  const r = await guardando(quitarCreador(camp.id, ids), 'los creadores de la campaña', { id: camp.id });
-  if (!r.ok) return r.error?.motivo === 'publicaciones'
-    ? { ok: false, motivo: 'Alguno ya tiene publicaciones en la campaña.' } : r;
-  ids.forEach(pid => { const p = PID.get(pid); if (p?.hist) p.hist = p.hist.filter(h => h.cid !== camp.id); });
+  const r = await guardando(quitarAgregados(camp.id, ids), 'los creadores de la campaña', { id: camp.id });
+  if (!r.ok) return r;
+  /** @type {Record<string, number>} */ const porMotivo = {};
+  /** @type {string[]} */ const fuera = [];
+  r.valor.forEach(x => {
+    if (x.motivo == null || x.motivo === 'no_esta') fuera.push(x.persona_id);
+    else porMotivo[x.motivo] = (porMotivo[x.motivo] || 0) + 1;
+  });
+  fuera.forEach(pid => { const p = PID.get(pid); if (p?.hist) p.hist = p.hist.filter(h => h.cid !== camp.id); });
   BARRAS.forEach(b => b.o.alTerminar?.());
-  return true;
+  const nota = textoQuedanEnCampana(porMotivo);
+  if (!nota) return true;
+  return r.valor.some(x => x.motivo == null) ? { ok: true, nota } : { ok: false, motivo: nota };
 };
 
 /**

@@ -303,3 +303,12 @@ export const textoLoteQuitar = ({ quitados, conPublicaciones = 0, otros = 0 }) =
 export const textoCambiadosDespues = n => !n ? ''
   : n === 1 ? '1 lo cambió otra persona después: queda como lo dejó.'
     : `${milesCL(n)} los cambió otra persona después: quedan como los dejó.`;
+
+/**
+ * Pulido v5: quitar a un creador de la campaña se lleva sus piezas comprometidas y Deshacer las vuelve a crear. Si el
+ * creador volvió pero ellas no (la base no las aceptó), esto lo dice. '' si volvieron todas.
+ * @param {number} n cuántos volvieron sin su plan
+ */
+export const textoSinPlan = n => !n ? ''
+  : n === 1 ? 'Volvió sin sus piezas comprometidas: ármalas de nuevo.'
+    : `${milesCL(n)} volvieron sin sus piezas comprometidas: ármalas de nuevo.`;

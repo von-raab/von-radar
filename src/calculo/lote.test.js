@@ -3,7 +3,7 @@
 import { describe, test, expect } from 'vitest';
 import { repartir, sumarSeleccion, restarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
   idsEnDestino, sinLosQueYaEstan, textoLote, TEXTOS_LOTE, reponerVarios,
-  nombreExcel } from './lote.js';
+  nombreExcel, textoQuedanEnCampana } from './lote.js';
 
 const nuevoF = () => ({ q: '', red: new Set(), tramo: new Set(), flag: new Set(), orden: 'seg',
   comunaSel: '', nichoSel: '', segDesde: null, segHasta: null });
@@ -219,5 +219,33 @@ describe('reponerVarios (S83: Deshacer "Quitar de la propuesta" en lote)', () =>
     const l = ['a'];
     reponerVarios(l, ['b', 'a'], ['b']);
     expect(l).toEqual(['a']);
+  });
+});
+
+// Pulido v5: Deshacer "Agregar a campaña…" no se lleva a quien ya tiene trabajo; el aviso dice cuántos quedan y por qué
+// (los motivos de la RPC quitar_agregados).
+describe('textoQuedanEnCampana', () => {
+  test('sin ninguno que quede, nada que decir', () => {
+    expect(textoQuedanEnCampana({})).toBe('');
+    expect(textoQuedanEnCampana({ no_esta: 2 })).toBe('');
+  });
+  test('un solo motivo, en singular y en plural', () => {
+    expect(textoQuedanEnCampana({ responsable: 1 })).toBe('Queda 1 en la campaña con responsable.');
+    expect(textoQuedanEnCampana({ publicaciones: 3 })).toBe('Quedan 3 en la campaña con publicaciones.');
+  });
+  test('varios motivos: cuántos por cada uno, en el orden de importancia', () => {
+    expect(textoQuedanEnCampana({ estado: 1, plan: 2, cambios: 1 }))
+      .toBe('Quedan 4 en la campaña: 2 con piezas comprometidas, 1 con estado cambiado y 1 con otros cambios.');
+    expect(textoQuedanEnCampana({ formulario: 1, publicaciones: 1 }))
+      .toBe('Quedan 2 en la campaña: 1 con publicaciones y 1 con formulario.');
+  });
+  test('sin permiso para quitarlos lo dice como tal', () => {
+    expect(textoQuedanEnCampana({ sin_permiso: 2 })).toBe('Quedan 2 en la campaña: no tienes permiso para quitarlos.');
+    expect(textoQuedanEnCampana({ sin_permiso: 1 })).toBe('Queda 1 en la campaña: no tienes permiso para quitarlo.');
+    expect(textoQuedanEnCampana({ sin_permiso: 1, responsable: 1 }))
+      .toBe('Quedan 2 en la campaña: 1 con responsable y 1 sin permiso para quitarlo.');
+  });
+  test('miles con punto', () => {
+    expect(textoQuedanEnCampana({ estado: 1200 })).toBe('Quedan 1.200 en la campaña con estado cambiado.');
   });
 });

@@ -31,7 +31,8 @@ import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
-  restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando } from './trabajo.js';
+  restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando,
+  quitarAgregados } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -229,14 +230,25 @@ describe('quitarCreador y restaurarCreadores', () => {
     return () => vi.unstubAllGlobals();
   });
   it('quitar pide la RPC con todos los ids de la persona, saca sus filas de memoria y devuelve las filas enteras', async () => {
-    contesta([entera]);
-    const filas = await quitarCreador('c9', ['p1', 'p1b']);
-    expect(red.llamadas[0].destino).toBe('rpc:quitar_creador');
-    expect(filas).toEqual([entera]);
+    contesta({ filas: [entera], plan: [] });
+    const q = await quitarCreador('c9', ['p1', 'p1b']);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_de_campana');
+    expect(red.llamadas[0].args).toEqual({ p_campana_id: 'c9', p_persona_ids: ['p1', 'p1b'] });
+    expect(q.filas).toEqual([entera]);
     expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p2']);
   });
+  it('pulido v5: quitar se lleva sus piezas comprometidas (también de la memoria) y las devuelve', async () => {
+    fijarFilas({ ...filasActuales(), piezas_plan: [
+      { id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel', estado: 'pendiente' },
+      { id: 72, campana_id: 'c9', persona_id: 'p2', formato: 'Story', estado: 'pendiente' }] });
+    const plan = [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }];
+    contesta({ filas: [entera], plan });
+    const q = await quitarCreador('c9', ['p1']);
+    expect(q.plan).toEqual(plan);
+    expect(filasActuales().piezas_plan.map(f => f.id)).toEqual([72]);
+  });
   it('si la base no borró nada (sin permiso o ya no estaba), es una falla de permiso y memoria no cambia', async () => {
-    contesta([]);
+    contesta({ filas: [], plan: [] });
     const e = await quitarCreador('c9', ['p1']).catch(x => x);
     expect(e.tipo).toBe('permiso');
     expect(filasActuales().campana_creadores).toHaveLength(2);
@@ -255,7 +267,7 @@ describe('quitarCreador y restaurarCreadores', () => {
     fijarFilas({ ...filasBase(), campana_creadores: [] });
     contesta([{ campana_id: 'c9', persona_id: 'p1', piezas: 2, activado: false, publico: false, impresiones: null, emv: null,
       extra: entera.extra }]);
-    await restaurarCreadores([entera]);
+    await restaurarCreadores({ filas: [entera], plan: [] });
     const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
     const { updated_by, ...sinFirma } = entera;
     void updated_by;
@@ -266,14 +278,63 @@ describe('quitarCreador y restaurarCreadores', () => {
   it('S84: Deshacer vuelve a poner también el responsable del creador', async () => {
     fijarFilas({ ...filasBase(), campana_creadores: [] });
     contesta([{ ...entera, responsable: 'u-ana' }]);
-    await restaurarCreadores([{ ...entera, responsable: 'u-ana' }]);
+    await restaurarCreadores({ filas: [{ ...entera, responsable: 'u-ana' }], plan: [] });
     const insert = red.llamadas[0].pasos.find(([k]) => k === 'insert')[1][0];
     expect(insert[0].responsable).toBe('u-ana');
   });
   it('si alguien ya lo volvió a agregar, Deshacer falla como repetido (y quien deshace devuelve false)', async () => {
     falla({ code: '23505', message: 'duplicate key' });
-    const e = await restaurarCreadores([entera]).catch(x => x);
+    const e = await restaurarCreadores({ filas: [entera], plan: [{ campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }] }).catch(x => x);
     expect(e.tipo).toBe('repetido');
+    expect(red.llamadas).toHaveLength(1);   // y sus piezas comprometidas no se vuelven a crear
+  });
+  it('pulido v5: Deshacer vuelve a crear también sus piezas comprometidas (solo las columnas que escribe el Radar)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
+    const plan = [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }];
+    contesta([{ ...entera }], [{ id: 80, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01',
+      estado: 'pendiente', pieza_id: null, orden: 0 }]);
+    const r = await restaurarCreadores({ filas: [entera], plan });
+    expect(red.llamadas[1].destino).toBe('piezas_plan');
+    expect(red.llamadas[1].pasos.find(([k]) => k === 'insert')[1][0])
+      .toEqual([{ campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }]);
+    expect(select(red.llamadas[1])).toBe(COLUMNAS_CARGA.piezas_plan);
+    expect(r.planFalto).toBe(false);
+    expect(filasActuales().piezas_plan.map(f => f.id)).toEqual([80]);
+  });
+  it('pulido v5: si el plan no se pudo volver a crear, el creador vuelve igual y lo dice (planFalto)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
+    contesta([{ ...entera }]);
+    falla({ code: '42501', message: 'permission denied' });
+    const r = await restaurarCreadores({ filas: [entera], plan: [{ campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }] });
+    expect(r.planFalto).toBe(true);
+    expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
+  });
+  it('acepta todavía la lista de filas sola (lo que devolvía quitarCreador antes)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [] });
+    contesta([{ ...entera }]);
+    const r = await restaurarCreadores([entera]);
+    expect(red.llamadas).toHaveLength(1);
+    expect(r.filas.map(f => f.persona_id)).toEqual(['p1']);
+  });
+});
+
+// Pulido v5: Deshacer "Agregar a campaña…" (RPC quitar_agregados) quita solo a los que siguen sin tocar.
+describe('quitarAgregados', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    fijarFilas({ ...filasBase(), campana_creadores: [
+      { campana_id: 'c9', persona_id: 'p1', piezas: 1, activado: false, publico: false, extra: {} },
+      { campana_id: 'c9', persona_id: 'p2', piezas: 1, activado: false, publico: false, extra: { estado: 'acepto' } },
+      { campana_id: 'c8', persona_id: 'p1', piezas: 1, activado: false, publico: false, extra: {} }] });
+    return () => vi.unstubAllGlobals();
+  });
+  it('pide la RPC, saca de memoria las filas quitadas (o que ya no estaban) y devuelve cada motivo', async () => {
+    contesta([{ persona_id: 'p1', motivo: null }, { persona_id: 'p2', motivo: 'estado' }, { persona_id: 'p3', motivo: 'no_esta' }]);
+    const r = await quitarAgregados('c9', ['p1', 'p2', 'p3']);
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_agregados');
+    expect(red.llamadas[0].args).toEqual({ p_campana: 'c9', p_persona_ids: ['p1', 'p2', 'p3'] });
+    expect(r).toEqual([{ persona_id: 'p1', motivo: null }, { persona_id: 'p2', motivo: 'estado' }, { persona_id: 'p3', motivo: 'no_esta' }]);
+    expect(filasActuales().campana_creadores.map(f => `${f.campana_id}|${f.persona_id}`)).toEqual(['c9|p2', 'c8|p1']);
   });
 });
 

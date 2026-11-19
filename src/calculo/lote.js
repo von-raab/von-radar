@@ -177,6 +177,31 @@ export const textoLote = ({ accion, n, destino = '', yaEstaban = 0 }) => {
   return `Excel con ${N} ${n === 1 ? 'creador' : 'creadores'} descargado`;
 };
 
+/** Los motivos de quitar_agregados, en orden de importancia, con cómo se dicen. */
+const QUEDAN = [['publicaciones', 'con publicaciones'], ['plan', 'con piezas comprometidas'], ['formulario', 'con formulario'],
+  ['responsable', 'con responsable'], ['estado', 'con estado cambiado'], ['cambios', 'con otros cambios']];
+/**
+ * Pulido v5: Deshacer "Agregar a campaña…" quita solo a quienes siguen como se agregaron (RPC quitar_agregados). Esto
+ * dice cuántos quedan en la campaña y por qué, con el conteo por motivo. '' si no queda ninguno (`no_esta`, ya fuera,
+ * no cuenta).
+ * - un motivo: "Quedan 3 en la campaña con responsable." / "Queda 1 en la campaña: no tienes permiso para quitarlo."
+ * - varios: "Quedan 4 en la campaña: 2 con piezas comprometidas, 1 con estado cambiado y 1 con otros cambios."
+ * @param {Partial<Record<string, number>>} porMotivo
+ */
+export const textoQuedanEnCampana = porMotivo => {
+  const c = k => Math.max(0, Math.floor(Number(porMotivo?.[k]) || 0));
+  const sinPermiso = c('sin_permiso');
+  const partes = QUEDAN.filter(([k]) => c(k)).map(([k, t]) => [c(k), t]);
+  const n = partes.reduce((a, [x]) => a + Number(x), 0) + sinPermiso;
+  if (!n) return '';
+  const inicio = `${n === 1 ? 'Queda' : 'Quedan'} ${miles(n)} en la campaña`;
+  if (!partes.length) return `${inicio}: no tienes permiso para ${sinPermiso === 1 ? 'quitarlo' : 'quitarlos'}.`;
+  if (partes.length === 1 && !sinPermiso) return `${inicio} ${partes[0][1]}.`;
+  const lista = partes.map(([x, t]) => `${miles(Number(x))} ${t}`);
+  if (sinPermiso) lista.push(`${miles(sinPermiso)} sin permiso para ${sinPermiso === 1 ? 'quitarlo' : 'quitarlos'}`);
+  return `${inicio}: ${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}.`;
+};
+
 /** Los rótulos fijos de la barra de los elegidos (S83). */
 export const TEXTOS_LOTE = {
   propuesta: 'Agregar a propuesta…',

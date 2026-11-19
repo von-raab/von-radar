@@ -20,9 +20,10 @@ import { guardando } from '../ui/guardado.js';
 import { esB } from '../ui/version.js';
 import { montarSeleccion, casillaSel } from '../ui/seleccion.js';
 import { montarBarraLote } from './lote.js';
+import { planFuera, planDeVuelta } from './plan.js';
 import { RED } from '../ui/redes.js';
 import { ESTADOS, ESTADO_LBL, motivoNoQuitar, noAcepto, gruposDeLote, textoLoteEstado, textoLoteQuitar,
-  textoCambiadosDespues } from '../calculo/seguimiento.js';
+  textoCambiadosDespues, textoSinPlan } from '../calculo/seguimiento.js';
 import { responsableDeCreador, soloMios, inicialesDe, textoLoteAsignar, textoAsignarUno, nombreDe, SIN_RESPONSABLE,
   ALGUIEN_EQUIPO } from '../calculo/responsables.js';
 import { estadoPagina } from '../calculo/lote.js';
@@ -114,8 +115,8 @@ export const limpiarLote = () => { SOLO_MIOS = false; SELC?.limpiar(); BARRA?.ce
 
 /* ---------- la memoria ---------- */
 
-/** El estado en la participación de la persona en esta campaña. */
-const ponerEstadoEnMemoria = (p, cid, estado) => histDe(p, cid).forEach(x => { x.estado = estado; });
+/** El estado en la participación de la persona en esta campaña (null: sin estado guardado; se ve el del export). */
+const ponerEstadoEnMemoria = (p, cid, estado) => histDe(p, cid).forEach(x => { if (estado == null) delete x.estado; else x.estado = estado; });
 const ponerRespEnMemoria = (p, cid, uid) => histDe(p, cid).forEach(x => { if (uid) x.resp = uid; else delete x.resp; });
 /** La fila de la campaña de cada id (una persona fundida tiene varios). @param {Fila[]} filas */
 const porId = filas => { const m = new Map(); filas.forEach(f => idsDe(f.p).forEach(id => m.set(id, f))); return m; };
@@ -140,14 +141,17 @@ const estadoLote = async (c, ids, estado) => {
     deshacer: cambios.length ? () => deshacerEstado(c, cambios, estado) : undefined };
 };
 /**
- * Cada grupo vuelve a su estado de antes, solo si sigue en el del lote (la base lo revisa con `si`).
- * @param {any} c @param {{ids: string[], antes: string}[]} cambios @param {string} estado
+ * Cada grupo vuelve a su estado de antes, solo si sigue en el del lote (la base lo revisa con `si`). Pulido v5: con los
+ * `previos` que dio la base, cada fila vuelve a su estado guardado y, si no tenía, a no tenerlo (así lo que diga
+ * después el export, como que publicó, se vuelve a ver). Sin `previos` (la base de antes), al estado que se veía.
+ * @param {any} c @param {{ids: string[], antes: string, previos?: Record<string, string | null>}[]} cambios
+ * @param {string} estado
  */
 const deshacerEstado = async (c, cambios, estado) => {
-  const grupos = cambios.map(x => ({ ids: x.ids, estado: x.antes, si: estado }));
+  const grupos = cambios.map(x => ({ ids: x.ids, estado: x.antes, si: estado, ...(x.previos ? { previos: x.previos } : {}) }));
   const r = await guardando(guardarEstadoCreadores(c.id, grupos, /** @type {any} */ (estado)), 'el estado', { id: `${c.id}|lote` });
   if (!r.ok) return r;
-  const antesDe = new Map(cambios.map(x => [x.ids[0], x.antes]));
+  const antesDe = new Map(cambios.map(x => [x.ids[0], x.previos && x.ids[0] in x.previos ? x.previos[x.ids[0]] : x.antes]));
   const ids1 = porId(CTX ? CTX.creadores(c) : []);
   r.valor.cambios.forEach(x => { const f = ids1.get(x.ids[0]); if (f) ponerEstadoEnMemoria(f.p, c.id, antesDe.get(x.ids[0])); });
   CTX?.repintar();
@@ -241,14 +245,14 @@ const quitarLote = async (c, ids) => {
   const elegidos = new Set(ids);
   const elegidas = (CTX ? CTX.creadores(c) : []).filter(f => elegidos.has(f.p.id));
   if (!elegidas.length) return { ok: false, texto: 'Ninguno de los elegidos está en esta campaña.' };
-  /** @type {{f: Fila, k: number, filas: any[]}[]} */ const quitados = [];
+  /** @type {{f: Fila, k: number, quitado: {filas: any[], plan: any[]}}[]} */ const quitados = [];
   /** @type {string[]} */ const conPub = [];
   /** @type {any[]} */ const errores = [];
   // uno por uno (la base revisa a cada uno: quitar_creador); todo junto en el indicador de guardado
   const todo = (async () => {
     for (const f of elegidas) {
       if (motivoNoQuitar(c, f)) { conPub.push(f.p.id); continue; }
-      try { quitados.push({ f, k: f.p.hist?.indexOf(f.h) ?? -1, filas: await quitarCreador(c.id, idsDe(f.p)) }); }
+      try { quitados.push({ f, k: f.p.hist?.indexOf(f.h) ?? -1, quitado: await quitarCreador(c.id, idsDe(f.p)) }); }
       catch (e) { if (/** @type {any} */ (e)?.motivo === 'publicaciones') conPub.push(f.p.id); else errores.push(e); }
     }
     if (errores.length && !quitados.length && !conPub.length) throw errores[0];
@@ -256,6 +260,7 @@ const quitarLote = async (c, ids) => {
   const r = await guardando(todo, 'los creadores de la campaña', { id: `${c.id}|quitar` });
   if (!r.ok) return { ok: false, texto: r.error?.message || 'No se quitó ninguno.' };
   quitados.forEach(({ f }) => { f.p.hist = (f.p.hist || []).filter(x => x !== f.h); });
+  planFuera(quitados.flatMap(({ quitado }) => (quitado.plan || []).map(x => x.id)));
   // quedan elegidos los que no salieron: así "Cambiar estado a…" sigue con ellos
   SELC?.fijar(conPub);
   const texto = textoLoteQuitar({ quitados: quitados.length, conPublicaciones: conPub.length, otros: errores.length });
@@ -278,15 +283,17 @@ const rechazoConAviso = async (c, ids) => {
 /**
  * Deshacer "Quitar" en lote: vuelve a crear las filas de cada uno tal como estaban y lo pone de nuevo en el historial
  * de la persona. Si alguien ya volvió a agregar a alguno, ese no se repite y se dice.
- * @param {any} c @param {{f: Fila, k: number, filas: any[]}[]} quitados
+ * @param {any} c @param {{f: Fila, k: number, quitado: {filas: any[], plan: any[]}}[]} quitados
  */
 const devolverLote = async (c, quitados) => {
-  let vueltos = 0, yaEstaban = 0;
+  let vueltos = 0, yaEstaban = 0, sinPlan = 0;
   const todo = (async () => {
-    for (const { f, k, filas } of quitados) {
+    for (const { f, k, quitado } of quitados) {
       try {
-        await restaurarCreadores(filas);
+        const v = await restaurarCreadores(quitado);
         vueltos++;
+        if (v?.planFalto) sinPlan++;
+        planDeVuelta(v?.plan || []);
         const p = PID.get(f.p.id) || f.p;   // la persona de ahora: un cambio en vivo pudo rearmarla
         if (!(p.hist || []).some(x => x.cid === c.id)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, f.h);
       } catch (e) {
@@ -299,7 +306,11 @@ const devolverLote = async (c, quitados) => {
   if (!r.ok) return r;
   if (!vueltos) return { ok: false, motivo: 'Ya están de vuelta: alguien los volvió a agregar.' };
   const faltan = quitados.length - vueltos;
-  return faltan ? { ok: true, nota: `${nf(faltan)} no ${faltan === 1 ? 'volvió' : 'volvieron'}${yaEstaban ? ': alguien ya los había vuelto a agregar' : ''}.` } : true;
+  const notas = [
+    faltan ? `${nf(faltan)} no ${faltan === 1 ? 'volvió' : 'volvieron'}${yaEstaban ? ': alguien ya los había vuelto a agregar' : ''}.` : '',
+    textoSinPlan(sinPlan),
+  ].filter(Boolean);
+  return notas.length ? { ok: true, nota: notas.join(' ') } : true;
 };
 
 /* ---------- Copiar cuentas ---------- */

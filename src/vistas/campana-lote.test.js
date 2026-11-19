@@ -3,7 +3,9 @@
 // quedó la base aunque una llamada falle a medio camino. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ barra: null, llamadas: [], fallarCon: null, resp: new Map() }));
+const h = vi.hoisted(() => ({ barra: null, llamadas: [], fallarCon: null, resp: new Map(), estados: [], respEstado: [],
+  quitar: [], restaurar: [], planFalto: false, planFuera: [], planVuelta: [] }));
+vi.mock('./plan.js', () => ({ planFuera: ids => h.planFuera.push(...ids), planDeVuelta: filas => h.planVuelta.push(...filas) }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
 vi.mock('../ui/version.js', () => ({ esB: () => true }));
@@ -14,7 +16,13 @@ vi.mock('./lote.js', () => ({ montarBarraLote: (_el, cfg) => { h.barra = cfg; re
 vi.mock('../estado.js', () => ({ YO: { id: 'u-a' }, PID: new Map() }));
 vi.mock('../datos/responsables.js', () => ({ leerEquipo: async () => [], equipoYaLeido: () => [] }));
 vi.mock('../datos/trabajo.js', () => ({
-  guardarEstadoCreadores: async () => ({ cambios: [] }), quitarCreador: async () => [], restaurarCreadores: async () => {},
+  // pulido v5: el estado en lote anota lo que se pidió y contesta lo que el test puso en la cola
+  guardarEstadoCreadores: async (_cid, grupos, estado) => { h.estados.push({ grupos, estado }); return h.respEstado.shift() || { cambios: [] }; },
+  quitarCreador: async (_cid, ids) => { const q = { filas: ids.map(id => ({ campana_id: 'c1', persona_id: id })),
+    plan: [{ id: 9, campana_id: 'c1', persona_id: ids[0], formato: 'Reel' }] }; h.quitar.push(q); return q; },
+  restaurarCreadores: async q => { h.restaurar.push(q);
+    return { filas: q.filas, plan: h.planFalto ? [] : [{ id: 19, campana_id: 'c1', persona_id: q.filas[0].persona_id, formato: 'Reel' }],
+      planFalto: h.planFalto }; },
   // la base: cambia los que no tienen ya ese responsable (y, con `era`, solo los que siguen con él)
   asignarCreadores: async (_cid, ids, uid, o = {}) => {
     h.llamadas.push({ ids: [...ids], uid, era: o.era });
@@ -45,6 +53,8 @@ beforeEach(() => {
   F = filas();
   h.llamadas.length = 0; h.fallarCon = null;
   h.resp = new Map([['p1', 'u-a'], ['p2', 'u-a'], ['p3', 'u-b']]);
+  h.estados.length = 0; h.respEstado.length = 0; h.quitar.length = 0; h.restaurar.length = 0; h.planFalto = false;
+  h.planFuera.length = 0; h.planVuelta.length = 0;
 });
 
 describe('Asignar a… y su Deshacer', () => {
@@ -64,5 +74,45 @@ describe('Asignar a… y su Deshacer', () => {
     // la base: p1 y p2 con u-a, p3 sigue con u-z; la pantalla igual
     expect([...h.resp.values()]).toEqual(['u-a', 'u-a', 'u-z']);
     expect(F.map(f => f.h.resp)).toEqual(['u-a', 'u-a', 'u-z']);
+  });
+});
+
+// Pulido v5: Deshacer "Cambiar estado a…" devuelve a cada fila su estado GUARDADO (`previos`), y a "sin estado
+// guardado" cuando así estaba (el estado se derivaba de lo que dice el export).
+describe('Cambiar estado a… y su Deshacer', () => {
+  it('Deshacer manda los previos de la base y quien no tenía estado guardado vuelve a no tenerlo', async () => {
+    delete F[0].h.estado;   // p1: sin estado guardado (Invitado porque no ha publicado)
+    h.respEstado.push({ cambios: [{ ids: ['p1'], antes: 'invitado', previos: { p1: null } },
+      { ids: ['p2'], antes: 'acepto', previos: { p2: 'acepto' } }], filas: [] });
+    const r = await h.barra.paneles.estado.hacer('rechazo', ['p1', 'p2']);
+    expect(r).toMatchObject({ ok: true, n: 2 });
+    expect(F.map(f => f.h.estado)).toEqual(['rechazo', 'rechazo', 'acepto']);
+    h.respEstado.push({ cambios: [{ ids: ['p1'], antes: 'rechazo', previos: { p1: 'rechazo' } },
+      { ids: ['p2'], antes: 'rechazo', previos: { p2: 'rechazo' } }], filas: [] });
+    expect(await r.deshacer()).toBe(true);
+    expect(h.estados[1].grupos).toEqual([
+      { ids: ['p1'], estado: 'invitado', si: 'rechazo', previos: { p1: null } },
+      { ids: ['p2'], estado: 'acepto', si: 'rechazo', previos: { p2: 'acepto' } }]);
+    expect('estado' in F[0].h).toBe(false);
+    expect(F[1].h.estado).toBe('acepto');
+  });
+});
+
+// Pulido v5: quitar en lote se lleva las piezas comprometidas y Deshacer las devuelve con el creador.
+describe('Quitar de la campaña y su Deshacer', () => {
+  it('Deshacer vuelve a crear las filas y el plan que la base devolvió al quitar', async () => {
+    const r = await h.barra.propias.quitar.hacer(['p1']);
+    expect(r).toMatchObject({ ok: true, n: 1 });
+    expect(await r.deshacer()).toBe(true);
+    expect(h.restaurar[0]).toBe(h.quitar[0]);
+    expect(h.restaurar[0].plan).toHaveLength(1);
+    // la memoria del plan (T.plan): salen las que se llevó y entran las que volvieron
+    expect(h.planFuera).toEqual([9]);
+    expect(h.planVuelta.map(f => f.id)).toEqual([19]);
+  });
+  it('si el plan no volvió, lo dice en la nota del Deshacer', async () => {
+    h.planFalto = true;
+    const r = await h.barra.propias.quitar.hacer(['p2']);
+    expect(await r.deshacer()).toEqual({ ok: true, nota: 'Volvió sin sus piezas comprometidas: ármalas de nuevo.' });
   });
 });

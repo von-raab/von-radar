@@ -364,3 +364,13 @@ describe('textoCambiadosDespues (S84)', () => {
     expect(textoCambiadosDespues(3)).toBe('3 los cambió otra persona después: quedan como los dejó.');
   });
 });
+
+// Pulido v5: quitar a un creador se lleva sus piezas comprometidas; si Deshacer devuelve al creador pero no ellas, lo dice.
+import { textoSinPlan } from './seguimiento.js';
+describe('textoSinPlan (pulido v5)', () => {
+  test('nada que decir si todas volvieron', () => { expect(textoSinPlan(0)).toBe(''); });
+  test('uno o varios, con qué hacer', () => {
+    expect(textoSinPlan(1)).toBe('Volvió sin sus piezas comprometidas: ármalas de nuevo.');
+    expect(textoSinPlan(3)).toBe('3 volvieron sin sus piezas comprometidas: ármalas de nuevo.');
+  });
+});

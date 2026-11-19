@@ -187,6 +187,14 @@ const pintarSeleccion = () => {
 // S88: Mi día (y el número de vencidos de la barra) se ponen al día con cada cambio de las piezas: fecha, quitar,
 // agregar, armar, mover varias o releer (la base las marca publicadas al registrar una publicación)
 const avisarPlan = () => document.dispatchEvent(new CustomEvent('radar:plan'));
+/**
+ * Pulido v5: quitar a un creador de la campaña se lleva sus piezas comprometidas (la base: quitar_de_campana) y su
+ * Deshacer las vuelve a crear. Lo que hace eso fuera de esta sección deja T.plan al día con esto y avisa `radar:plan`.
+ * @param {number[]} ids las que salieron
+ */
+export const planFuera = ids => { if (!ids.length) return; sacarDelPlan(ids); avisarPlan(); };
+/** @param {any[]} filas las que volvieron (con su id nuevo) */
+export const planDeVuelta = filas => { if (!filas.length) return; ponerEnPlan(filas); avisarPlan(); };
 /** Pone fechas a varias piezas (las de `cambios`, con `clave` 'despues' o 'antes'). Devuelve si se guardaron todas. */
 const ponerFechas = async (cid, cambios, clave) => {
   cambios.forEach(c => { const f = filaPorId(c.id); if (f) f.fecha = c[clave]; });

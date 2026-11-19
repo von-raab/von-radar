@@ -24,7 +24,7 @@ import { hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCampana, piezasRegistradas, medidosDe,
-  noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador, comprometidasPorPlan } from '../calculo/seguimiento.js';
+  noAcepto, rechazosTxt, motivoNoQuitar, queCambioEstado, queQuitarCreador, comprometidasPorPlan, textoSinPlan } from '../calculo/seguimiento.js';
 import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar, cerradaAMano, queCerrar, sePuedeCerrar } from '../calculo/campanas.js';
 import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
@@ -41,7 +41,7 @@ import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreado
 import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
-import { planHTML, montarPlan, releerPlan, cerrarPlan } from './plan.js';
+import { planHTML, montarPlan, releerPlan, cerrarPlan, planFuera, planDeVuelta } from './plan.js';
 import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { botonFavorito, anotarReciente } from './favoritos.js';
@@ -428,23 +428,28 @@ const quitarDeCampana = async (c, pid) => {
   QUITAR = null;
   const k = p.hist?.indexOf(h) ?? -1;
   if (k >= 0) p.hist.splice(k, 1);
+  planFuera((r.valor.plan || []).map(x => x.id));   // pulido v5: sus piezas comprometidas se fueron con él
   sfx('menos');
   if (c.id === CV && esB() && !$('vCampana').classList.contains('oculto')) { pintarCampana(); enfocarTrasQuitar(i); }
   avisar(textoAviso('quitar-de-campana', String(p.u ?? '')),
     { que: queQuitarCreador(p.u), deshacer: () => devolverACampana(c.id, p.id, h, k, r.valor) });
 };
 /**
- * Deshacer "Quitar": vuelve a crear sus filas tal como estaban y lo pone de nuevo en el historial de la persona (la
- * misma participación, en el mismo lugar). false si no se pudo (alguien ya lo volvió a agregar, o sin red).
- * @param {string} cid @param {string} pid @param {any} h @param {number} k @param {Record<string, any>[]} filas
+ * Deshacer "Quitar": vuelve a crear sus filas tal como estaban, y sus piezas comprometidas (pulido v5), y lo pone de
+ * nuevo en el historial de la persona (la misma participación, en el mismo lugar). false si no se pudo (alguien ya lo
+ * volvió a agregar, o sin red).
+ * @param {string} cid @param {string} pid @param {any} h @param {number} k
+ * @param {{filas: Record<string, any>[], plan: Record<string, any>[]}} quitado lo que devolvió quitarCreador
  */
-const devolverACampana = async (cid, pid, h, k, filas) => {
-  const r = await guardando(restaurarCreadores(filas), 'el cambio', { id: claveFila(cid, pid) });
+const devolverACampana = async (cid, pid, h, k, quitado) => {
+  const r = await guardando(restaurarCreadores(quitado), 'el cambio', { id: claveFila(cid, pid) });
   if (!r.ok) return r.error?.tipo === 'repetido' ? { ok: false, motivo: 'Ya está de vuelta: alguien lo volvió a agregar.' } : r;
   const p = PID.get(pid);   // la persona de ahora: un cambio en vivo pudo rearmarla
   if (p && !(p.hist || []).some(x => x.cid === cid)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, h);
+  planDeVuelta(r.valor?.plan || []);
   if (cid === CV && esB() && !$('vCampana').classList.contains('oculto')) pintarCampana();
-  return true;
+  // pulido v5: sus piezas comprometidas se fueron con él; si no volvieron, se dice
+  return r.valor?.planFalto ? { ok: true, nota: textoSinPlan(1) } : true;
 };
 
 /* ---------- archivar (S68, U4) ----------

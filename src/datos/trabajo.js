@@ -381,32 +381,70 @@ export const guardarEstadoCreador = async (campanaId, personaIds, estado) => {
 
 /**
  * 2026-11-17, "Quitar de la campaña" (para quien se agregó por error): borra las filas de campana_creadores de una
- * persona (todos sus ids: una fundida tiene una por id) en esa campaña, en un solo paso, con la RPC `quitar_creador`
- * (security invoker: la RLS de S81 decide quién puede). La base no deja si tiene publicaciones en la campaña (VR002)
- * o si la campaña viene del export (VR003). Devuelve las filas enteras, para que Deshacer las vuelva a crear.
+ * persona (todos sus ids: una fundida tiene una por id) en esa campaña, en un solo paso. Desde el pulido v5, con la
+ * RPC `quitar_de_campana` (security invoker: la RLS de S81 decide quién puede), que se lleva también sus piezas
+ * comprometidas (`piezas_plan`) en esa campaña y las devuelve. La base no deja si tiene publicaciones en la campaña
+ * (VR002) o si la campaña viene del export (VR003). Devuelve las filas enteras y el plan, para que Deshacer vuelva a
+ * crear las dos (restaurarCreadores).
  * @param {string} campanaId
  * @param {string[]} personaIds
- * @returns {Promise<Record<string, any>[]>}
+ * @returns {Promise<{filas: Record<string, any>[], plan: Record<string, any>[]}>}
  */
 export const quitarCreador = async (campanaId, personaIds) => {
-  const filas = alMenosUna(await pedir(supabase.rpc('quitar_creador', { p_campana_id: campanaId, p_persona_ids: personaIds })));
+  const r = await pedir(supabase.rpc('quitar_de_campana', { p_campana_id: campanaId, p_persona_ids: personaIds }));
+  const filas = alMenosUna(Array.isArray(r?.filas) ? r.filas : []);
+  const plan = Array.isArray(r?.plan) ? r.plan : [];
   quitarFilas('campana_creadores', filas, CLAVES_FILAS.campana_creadores);
-  return filas;
+  quitarFilas('piezas_plan', plan.map(f => f.id));
+  return { filas, plan };
 };
 
 /** Las columnas que Deshacer vuelve a escribir: todas menos `updated_by`, que la firma la base. */
 const COLUMNAS_RESTAURAR = ['campana_id', 'persona_id', 'piezas', 'activado', 'publico', 'impresiones', 'emv', 'extra',
   'responsable', 'created_at', 'updated_at'];
+/** Las columnas de una pieza comprometida que el Radar escribe (el estado, el vínculo y las firmas los pone la base). */
+const COLUMNAS_PLAN = ['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden'];
 /**
- * Deshacer de quitarCreador: vuelve a crear las filas tal como estaban (también su fecha de creación). Si alguien ya
- * lo volvió a agregar, la base dice repetido (23505) y no cambia nada.
- * @param {Record<string, any>[]} filas las que devolvió quitarCreador
+ * Deshacer de quitarCreador: vuelve a crear las filas tal como estaban (también su fecha de creación) y después sus
+ * piezas comprometidas (pulido v5; son filas nuevas, con otro id). Si alguien ya lo volvió a agregar, la base dice
+ * repetido (23505), no cambia nada y el plan no se toca. Si las filas volvieron pero el plan no se pudo crear, no
+ * falla: lo dice `planFalto` (el creador ya está de vuelta; sus piezas se arman de nuevo).
+ * @param {{filas: Record<string, any>[], plan?: Record<string, any>[]} | Record<string, any>[]} quitado lo que devolvió
+ *   quitarCreador (o, como antes, solo sus filas)
+ * @returns {Promise<{filas: any[], plan: any[], planFalto: boolean}>}
  */
-export const restaurarCreadores = async filas => {
-  if (!filas.length) return [];
+export const restaurarCreadores = async quitado => {
+  const { filas = [], plan = [] } = Array.isArray(quitado) ? { filas: quitado } : (quitado || {});
+  if (!filas.length) return { filas: [], plan: [], planFalto: false };
   const nuevas = filas.map(f => Object.fromEntries(COLUMNAS_RESTAURAR.filter(c => c in f).map(c => [c, f[c]])));
-  return alDia('campana_creadores', alMenosUna(await pedir(supabase.from('campana_creadores').insert(nuevas)
+  const vueltas = alDia('campana_creadores', alMenosUna(await pedir(supabase.from('campana_creadores').insert(nuevas)
     .select(COLUMNAS_CARGA.campana_creadores))));
+  if (!plan.length) return { filas: vueltas, plan: [], planFalto: false };
+  try {
+    const delPlan = alMenosUna(await pedir(supabase.from('piezas_plan')
+      .insert(plan.map(f => Object.fromEntries(COLUMNAS_PLAN.map(c => [c, f[c] ?? null]))))
+      .select(COLUMNAS_CARGA.piezas_plan)));
+    anotarFilas('piezas_plan', delPlan);
+    return { filas: vueltas, plan: delPlan, planFalto: false };
+  } catch {
+    return { filas: vueltas, plan: [], planFalto: true };
+  }
+};
+
+/**
+ * Pulido v5: Deshacer "Agregar a campaña…" (S83). La RPC `quitar_agregados` quita de la campaña solo las filas de esos
+ * persona_id que siguen como se crearon y devuelve, por cada uno, `motivo`: null si salió; si no, por qué queda
+ * (publicaciones, plan, formulario, responsable, estado, cambios, sin_permiso) o `no_esta` (ya no estaba). Las que
+ * salieron (o ya no estaban) salen también de memoria.
+ * @param {string} campanaId @param {string[]} personaIds
+ * @returns {Promise<{persona_id: string, motivo: string | null}[]>}
+ */
+export const quitarAgregados = async (campanaId, personaIds) => {
+  const r = await pedir(supabase.rpc('quitar_agregados', { p_campana: campanaId, p_persona_ids: personaIds }));
+  const lista = Array.isArray(r) ? r : [];
+  quitarFilas('campana_creadores', lista.filter(x => x.motivo == null || x.motivo === 'no_esta')
+    .map(x => ({ campana_id: campanaId, persona_id: x.persona_id })), CLAVES_FILAS.campana_creadores);
+  return lista;
 };
 
 /* ---------- S84: el lote de la vista de la campaña ---------- */
@@ -424,12 +462,14 @@ const releerCreadores = async (campanaId, ids) => {
 
 /**
  * El estado de muchos creadores de una campaña en un paso (RPC `guardar_estado_creadores`, security invoker, atómica).
- * `grupos`: los ids de cada persona (una fundida tiene varios), o {ids, estado, si} para Deshacer (solo si sigue en
- * `si`). Devuelve los que cambiaron con su estado de antes y sus filas releídas (vacías si la relectura falló).
+ * `grupos`: los ids de cada persona (una fundida tiene varios), o {ids, estado, si, previos} para Deshacer (solo si
+ * sigue en `si`; con `previos`, desde el pulido v5, cada fila vuelve a su estado guardado, o a no tenerlo si era null).
+ * Devuelve los que cambiaron con su estado de antes (el que se veía), `previos` (el guardado de cada fila, null si no
+ * tenía) y sus filas releídas (vacías si la relectura falló).
  * @param {string} campanaId
- * @param {(string[] | {ids: string[], estado?: string, si?: string})[]} grupos
+ * @param {(string[] | {ids: string[], estado?: string, si?: string, previos?: Record<string, string | null>})[]} grupos
  * @param {'invitado' | 'acepto' | 'publico' | 'rechazo'} estado
- * @returns {Promise<{cambios: {ids: string[], antes: string}[], filas: any[]}>}
+ * @returns {Promise<{cambios: {ids: string[], antes: string, previos?: Record<string, string | null>}[], filas: any[]}>}
  */
 export const guardarEstadoCreadores = async (campanaId, grupos, estado) => {
   const r = await pedir(supabase.rpc('guardar_estado_creadores', { p_campana: campanaId, p_grupos: grupos, p_estado: estado }));
