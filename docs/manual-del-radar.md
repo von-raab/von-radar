@@ -1022,6 +1022,41 @@ explica el runbook §5.
 
 ---
 
+### Captura automática
+
+**Ajustes y fórmulas → Captura automática** (solo admin). Con Apify, el Radar trae solo las cifras de las
+publicaciones, las historias de Instagram y los seguidores. Llega **apagada**: mientras nadie cargue el token de Apify
+(lo hace quien administra Supabase, siguiendo el anexo C del runbook y `docs/captura-automatica.md` §11), la sección
+dice **"No configurada: falta el token de Apify"** y nada más.
+
+Con el token cargado:
+
+1. **Estado** ("Apagada", "Encendida" o "Encendida, sin presupuesto este mes") y **Probar conexión**: dice
+   "Conectado · plan …" o por qué no se pudo.
+2. **Gasto del mes:** una barra y el texto ("US$12,40 de US$20 · 62 %"), lo que registró el Radar en el mes (hora de
+   Chile). Si Apify deja leerlo, al lado dice lo que marca la cuenta de Apify.
+3. **Captura automática** (el interruptor de todo) y uno por tipo: **Historias de Instagram** (todos los días a las
+   20:00), **Posts y videos** (los lunes y al cierre de cada campaña), **Perfiles de campañas activas** (los lunes) y
+   **Toda la base** (una vuelta cada 90 días; apagado de fábrica). Cada uno dice cuánto costaría **aprox.** al mes con
+   lo que hay hoy en el Radar.
+4. **Actor de historias:** **Principal**; **Respaldo** solo si el principal falla varios días seguidos. **Guardar la
+   imagen de las historias:** sin imagen, la campaña muestra solo la fecha.
+5. **Topes y días:** **Tope del mes**, **Tope por campaña** (al mes) y **Tope por corrida**, en dólares (US$20, 6 y 2
+   de fábrica); **Lectura de cierre** (días después del fin de una campaña para la última lectura) e **Imágenes de
+   historias** (días que se guardan). Aprieta **Guardar topes**; un valor fuera de rango lo dice el campo y no se
+   guarda. Cuando el mes se acaba, primero se cuidan las historias y los posts al cierre.
+6. **Últimas corridas:** las 20 más nuevas, con tipo, motivo, campaña, estado, ítems, costo y cuándo. **Sin
+   presupuesto** (en ámbar) es una corrida que no se hizo porque el tope no alcanzaba; **Falló** y **Perdida**, en rojo.
+   **Actualizar** las vuelve a leer.
+
+Cada cambio trae **Deshacer**. Si otro admin guardó mientras tanto, el Radar no pisa lo suyo: avisa y muestra lo último.
+Con **Exigir código** encendido, hay que haber entrado con el código para cambiar algo (si no, la sección se ve sin
+poder tocarla).
+
+**En una campaña** (solo admin, con la captura configurada), bajo **Publicaciones**: "Captura: US$1,20 de US$6 este
+mes" y **Tope propio para esta campaña**, para darle a esa campaña un tope distinto del general (vacío, usa el
+general). El equipo no ve esta línea.
+
 ## 13. Mi día
 
 **Mi día** (en el menú, justo debajo de **Home**) junta lo que te toca, para que no tengas que recorrer campaña por

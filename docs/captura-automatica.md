@@ -243,6 +243,30 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
   más, una línea chica por cuenta con su texto ("subió 3 % en 2 meses"); eso solo si alguna cuenta tiene una lectura de
   Apify o la captura está configurada. Creadores ordena y filtra por `seg`, que es el mismo número.
 
+**Cómo quedó (S102), Ajustes, topes y costo:**
+
+- **Ajustes → Captura automática** (`src/vistas/captura-ajustes.js`, solo B y solo admin; la carga con Ajustes, en el
+  archivo de `mas`): sin token, solo "No configurada: falta el token de Apify" y el enlace al manual (§11). Configurada:
+  el **Estado** ("Apagada", "Encendida" o "Encendida, sin presupuesto este mes") con **Probar conexión** ("Conectado ·
+  plan Starter", o el motivo); el **Gasto del mes** (barra con su texto, "US$12,40 de US$20 · 62 %", y, si el token
+  deja leerlo, "Apify dice: US$13,10 de US$25 este mes"); el interruptor **Captura automática** y uno por tipo
+  (**Historias de Instagram**, **Posts y videos**, **Perfiles de campañas activas**, **Toda la base**), cada uno con
+  su costo aproximado del mes (los precios de §2 con lo que hay ese día en el Radar: `estimarCostos` y
+  `volumenCaptura` de `calculo/captura.js`); **Actor de historias** (Principal / Respaldo) y **Guardar la imagen de las
+  historias**; **Topes y días** (tope del mes, por campaña y por corrida en US$, la lectura de cierre y los días que se
+  guardan las imágenes, con los rangos de §8) con **Guardar topes**; y **Últimas corridas** (las 20 más nuevas: tipo,
+  motivo, campaña, estado, ítems, costo y cuándo; "Sin presupuesto" en ámbar, "Falló" y "Perdida" en rojo).
+- Todo se guarda en `captura_config` con la versión leída (`guardarCapturaConfig`, `datos/captura.js`): si otro admin
+  guardó antes, no se pisa ("Alguien más cambió la captura automática…") y la sección vuelve a leer. Cada cambio es una
+  entrada de Deshacer (un interruptor, el actor o el formulario de topes entero). Con "Exigir código" (S76) y sin su
+  código, el admin la ve en solo lectura con el mensaje de siempre (la base tampoco lo deja: `private.rol_actual()`).
+- **Vista de la campaña** (`src/vistas/captura-campana.js`, admin, con la captura configurada): "Captura: US$1,20 de
+  US$6 este mes" (`gasto_campana()`) y **Tope propio para esta campaña** (vacío = el general). Guarda
+  `campanas.extra.tope_captura_usd` con `editarCampana` (Deshacer lo deja como estaba). La función lo respeta en las
+  cuatro corridas (`topeDeCampana` de `topes.js`; `repo.campanasActivas` trae esa llave y `topePropio` la lee para
+  "Actualizar cifras"). La migración `tope_captura_campana` deja cambiarla solo a un admin desde la API (trigger
+  `campanas_tope_captura`, de 0 a 100) y el importador ya no la borra al reimportar (`extraDelEquipo` de `campanas`).
+
 ### 5.2 Archivos
 
 | Archivo | Qué |
@@ -295,7 +319,8 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
 
 - En **Ajustes → Captura automática** (solo admin, S102), en la fila única `captura_config`: **tope del mes**
   (US$20 por defecto), **tope por campaña** (US$6 por defecto, al mes; un admin puede darle a una campaña uno propio en
-  su vista) y **tope por corrida** (US$2). La propuesta de valores está en el PRD (§9) y se confirma con el usuario.
+  su vista: **Tope propio para esta campaña**, `campanas.extra.tope_captura_usd`, de 0 a 100; S102) y **tope por
+  corrida** (US$2). La propuesta de valores está en el PRD (§9) y se confirma con el usuario.
 - Antes de cada corrida, `topes.js` calcula lo que queda: `min(tope_corrida, tope_mes − gastado_mes, tope_campaña −
   gastado_campaña)`. Si es menor que `pricingInfo.minimalMaxTotalChargeUsd` del actor (o que US$0,10), **no corre**:
   queda una fila en `capturas` con `estado = 'sin_presupuesto'` y el panel lo dice. Lo que queda va como
@@ -459,6 +484,16 @@ select (select count(*) from public.historias_capturadas) historias,            
 
 En una campaña activa (B) no aparece **Historias capturadas**.
 
+**Lo que deja S102 (Ajustes, topes y costo; migración `tope_captura_campana`, `docs/salida-v5.md`, "Captura: Ajustes,
+topes y costo").** Con todo desplegado y la captura sin token, comprobar en el Radar (B, como admin): **Ajustes y
+fórmulas → Captura automática** dice **"No configurada: falta el token de Apify"** y el enlace al manual, y nada más;
+en una campaña no aparece "Captura: … este mes". En la base (solo lectura):
+
+```sql
+select (select count(*) from pg_trigger where tgname = 'campanas_tope_captura') trigger_tope,             -- 1
+       (select count(*) from public.campanas where extra ? 'tope_captura_usd') con_tope_propio;          -- 0
+```
+
 1. **Crear la cuenta de Apify** en https://console.apify.com con el correo de la agencia (no uno personal), con 2FA.
    **Plan:** con el plan Free (US$5 al mes, corta solo al llegar) alcanzan las cifras de piezas y los perfiles de las
    campañas activas, **no las historias** (el actor principal pide acceso por correo en Free y el de respaldo lee un
@@ -519,8 +554,22 @@ En una campaña activa (B) no aparece **Historias capturadas**.
    secretos nuevos se leen al arrancar la función: si se cargaron con la función ya desplegada, no hace falta volver a
    desplegar (Supabase la reinicia), pero si `estado` sigue diciendo `configurado: false` después de 1 minuto, vuelve a
    desplegarla.
-9. **Encender en el Radar:** Ajustes → Captura automática (admin, con su código) → **Probar conexión** (debe decir el
-   plan de Apify) → revisar topes y cadencias → encender **Captura automática** y cada tipo que se quiera.
+9. **Encender en el Radar** (S102; un admin que entró con su código: sin él, la sección se ve en solo lectura):
+   **Ajustes y fórmulas → Captura automática**. Con el token cargado, el estado pasa a **Apagada** y aparece todo lo
+   demás (si sigue en "No configurada", vuelve al paso 8).
+   1. **Probar conexión** → "Conectado · plan Starter" (o el plan que contrataste). Si dice "Apify no respondió: revisa
+      el token…", revisa el paso 6; al lado del gasto aparece "Apify dice: US$… de US$25 este mes" si el token deja
+      leer los límites (con un token limitado puede no salir: no es un error).
+   2. **Topes y días:** **Tope del mes** (US$20), **Tope por campaña** (US$6 al mes), **Tope por corrida** (US$2),
+      **Lectura de cierre** (2 días después del fin) e **Imágenes de historias** (180 días que se guardan). Cambia lo que
+      la agencia decidió y aprieta **Guardar topes** (fuera de rango, el campo lo dice y no se guarda).
+   3. Mira el costo **aprox.** de cada tipo (con lo que hay hoy en el Radar) y decide cuáles encender. Por defecto
+      vienen encendidos **Historias de Instagram**, **Posts y videos** y **Perfiles de campañas activas**, y apagado
+      **Toda la base** (enciéndelo recién después de un lunes con los perfiles bien, paso 10).
+   4. Enciende **Captura automática** (el aviso dice "Captura automática: encendida", con **Deshacer**). El estado dice
+      **Encendida**.
+   5. Si una campaña necesita otro tope: en su vista, **Tope propio para esta campaña** → el monto → **Guardar** (la
+      línea dice "Captura: US$0 de US$3 este mes (tope propio)"; vacío vuelve al general).
    **Historias (S100):** dejar el actor en **principal** (el respaldo solo si el principal falla varios días seguidos:
    en Free lee un solo perfil) y **Guardar imagen** encendido (sin imagen, la sección muestra solo la fecha). Para
    probar el actor sin esperar a las 20:00, desde la terminal se puede disparar la corrida del día una vez (con el
@@ -539,7 +588,10 @@ En una campaña activa (B) no aparece **Historias capturadas**.
     - Si la corrida queda en `corriendo` más de 10 minutos: Apify → Runs (¿terminó?) y Supabase → Edge Functions →
       `captura` → Logs (un `webhook → 401` es que `CAPTURA_WEBHOOK_SECRET` cambió después de lanzarla; la recoge
       `captura-reconciliar` a las 2 h).
-    - Ajustes → Captura automática → "Últimas corridas": la manual, con ítems y costo.
+    - Ajustes → Captura automática → **Últimas corridas** (botón **Actualizar**): la manual, con ítems y costo
+      ("· preliminar" hasta el `captura-reconciliar` del día siguiente), y el **Gasto del mes** sube. En la campaña, la
+      línea "Captura: US$… de US$6 este mes" suma lo de esa corrida. Una fila **Sin presupuesto** (ámbar) es que el
+      tope no alcanzaba: revisa **Topes y días**.
     - Al día siguiente (después de las 20:00 de Chile): una corrida de historias (puede no traer ninguna si nadie
       subió una de la campaña) y, el lunes, las semanales de posts y perfiles.
     - **Historias (S100):** `select estado, items_pedidos, items_recibidos, filas_escritas, costo_usd, detalle - 'cuentas'
@@ -566,7 +618,8 @@ En una campaña activa (B) no aparece **Historias capturadas**.
       `select status, return_message from cron.job_run_details where command like '%captura%' order by start_time desc limit 5;`.
     - Que el llamado de pg_cron llegó a la función: `select status_code, error_msg from net._http_response order by
       created desc limit 5;` (200 o 202; un 401 es que `captura_cron_secret` de Vault no es igual a `CAPTURA_CRON_SECRET`).
-11. **Apagar** (si algo se ve mal): Ajustes → Captura automática → apagar. Para cortar en seco:
+11. **Apagar** (si algo se ve mal): Ajustes → Captura automática → el interruptor **Captura automática** (el estado
+    dice **Apagada**). Para cortar en seco:
     `npx supabase secrets unset APIFY_TOKEN --project-ref <ref>` (todo vuelve a "no configurado") y, si hace falta,
     revocar el token en Apify. Los jobs pueden quedar programados: apagada, `disparar_captura` no llama a nada (solo
     `captura-limpiar`, que borra lo vencido). Si igual se quieren detener todos, en el SQL Editor:
@@ -574,7 +627,7 @@ En una campaña activa (B) no aparece **Historias capturadas**.
     para volver).
 
 **Rotar el token o los secretos:** repetir los pasos 5–7 con valores nuevos (`vault.update_secret` para el de cron) y
-revocar el viejo en Apify. Va al anexo "Qué rotar cuando alguien se va" del runbook general.
+revocar el viejo en Apify. Al terminar, **Probar conexión** en Ajustes tiene que decir el plan. Va al anexo "Qué rotar cuando alguien se va" del runbook general.
 
 ## 12. Otras opciones (descartadas por ahora)
 

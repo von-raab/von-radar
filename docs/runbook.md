@@ -27,7 +27,7 @@ copiarlos tal cual, y cada uno dice qué debería salir.
 11. Costos mensuales y límites del plan gratis
 12. Soporte y cómo escalar
 
-Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va**
+Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va** · **C. Activar la captura automática**
 
 ---
 
@@ -695,8 +695,26 @@ Valores de referencia del 2026-11; **confirmar al contratar** (los precios cambi
 | Dominio propio | — | ~USD 1/mes (pago anual) | Una dirección propia de la agencia |
 | Correo (SMTP) | El buzón de la agencia en Google Workspace (S80) | 0 extra | Los correos para crear la contraseña salen por Supabase Auth con ese buzón (`docs/despliegue.md`, paso 7). Google limita los envíos por día de cada buzón (del orden de 2.000 en Workspace **[confirmar el vigente]**): sobra para el equipo |
 | Cloudflare Turnstile | Gratis | 0 | El CAPTCHA, si se activa |
+| Apify (captura automática, S98–S102) | Starter, solo si se activa (anexo C) | USD 19/mes (incluye USD 19 de uso) | Las cifras de las publicaciones, las historias de Instagram y los seguidores, solas. Apagada no cuesta nada |
 
-**Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio.
+**Total de referencia:** unos USD 50/mes con un asiento de Vercel, más el dominio (USD 69 con Apify Starter).
+
+**La captura automática (Apify), si se activa** (PRD v5 §9, con el volumen de la base del 2026-11-17: 6.551 cuentas):
+
+| Concepto | Escenario base (4 campañas de 30 creadores) | USD/mes |
+|---|---|---|
+| Posts y videos (los lunes y al cierre) | 720 lecturas | ≈ 2 |
+| Historias de Instagram (todos los días) | ~96 creadores por día | ≈ 11 |
+| Perfiles de campañas activas y propuestas (los lunes) | ~190 cuentas por semana | ≈ 3 |
+| **Subtotal** | | **≈ 16** |
+| Toda la base cada 90 días (apagada por defecto) | ~2.180 cuentas por mes | + 7,4 |
+
+Escenario bajo (2 campañas de 15, sin rotación) ≈ USD 6; alto (8 de 40, con rotación) ≈ USD 46. Los topes los fija un
+admin en **Ajustes → Captura automática** (por defecto USD 20 al mes, 6 por campaña y 2 por corrida; una campaña puede
+tener el suyo) y el panel muestra lo gastado y, al lado de cada tipo, su costo aproximado con lo que hay ese día. La
+segunda barrera es el límite mensual de la cuenta de Apify (tope del mes + 25 %, USD 25). Con el plan Free de Apify
+(USD 5) alcanzan las cifras de las piezas y los perfiles de campañas activas, no las historias. Supabase no cambia: unas
+150 invocaciones al mes y ~350 MB de imágenes de historias en régimen (180 días), dentro del plan gratis.
 
 **Límites del plan gratis y qué pasa al superarlos** **[confirmar los números vigentes en cada sitio]**:
 
@@ -818,5 +836,30 @@ mismo día.
 - [ ] **Tokens de GitHub y Vercel** que haya creado para automatizaciones: revócalos.
 - [ ] **`VERCEL_BYPASS`**, si todavía existe: revócalo en Vercel y bórralo de GitHub.
 - [ ] **Turnstile** (si está activo): rota la Secret Key en Cloudflare y cárgala en Supabase.
+- [ ] **Captura automática (Apify), si está activada** (`docs/captura-automatica.md` §11, "Rotar el token o los
+  secretos"): crea un token nuevo en Apify (pasos 5 y 6) y revoca el viejo; cambia `CAPTURA_WEBHOOK_SECRET` y
+  `CAPTURA_CRON_SECRET` (paso 6) y, con el mismo valor del de cron, el secreto de Vault
+  (`select vault.update_secret((select id from vault.secrets where name = 'captura_cron_secret'), '<nuevo>');`). Si la
+  persona tenía acceso a la cuenta de Apify, sácala del equipo de Apify. Al terminar, **Ajustes → Captura automática →
+  Probar conexión** dice el plan. Una corrida lanzada antes del cambio de `CAPTURA_WEBHOOK_SECRET` la recoge
+  `captura-reconciliar` a las 2 h.
 - [ ] **Su `.env` local:** pídele que lo borre (trae la clave secreta).
 - [ ] Anota la fecha de la rotación en la tabla del §1.
+
+## Anexo C. Activar la captura automática
+
+La captura automática (Apify) llega construida y **apagada** con la v5: sin el token de Apify, Ajustes → **Captura
+automática** dice "No configurada: falta el token de Apify" y nada llama a Apify. El paso a paso exacto, con lo que se
+comprueba antes y después, está en `docs/captura-automatica.md` §11 (~40 min, un admin del Radar con acceso a
+Supabase). En resumen:
+
+1. Comprobar que la base, la función `captura` y las historias están y apagadas (§11, el bloque "Lo que ya dejó…").
+2. Crear la cuenta de Apify de la agencia (plan Starter para tener historias), aceptar los actores y revisar sus
+   precios (§11, pasos 1 a 3); fijar el límite mensual de la cuenta en el tope del mes + 25 % (paso 4).
+3. Crear el token con permisos limitados y cargar los tres secretos de la función y los dos de Vault (pasos 5 a 7).
+4. **Ajustes → Captura automática** → **Probar conexión** ("Conectado · plan Starter"), revisar los topes y encender
+   **Captura automática** y cada tipo (paso 9).
+5. Verificar con **Actualizar cifras** en una campaña de prueba y, al día siguiente, en **Últimas corridas** (paso 10).
+
+**Apagar:** el interruptor **Captura automática** en Ajustes (o, en seco, sacar `APIFY_TOKEN`: §11, paso 11). Los costos
+están en el §11 de este runbook; qué rotar cuando alguien se va, en el anexo B.

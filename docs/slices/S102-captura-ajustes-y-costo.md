@@ -52,4 +52,40 @@ costo, cuándo).
 - [ ] La evidencia de HECHO es `pruebas/s102-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19, empujado directo a `v5` (CI en pausa).** Todo nace apagado: sin `APIFY_TOKEN` la sección dice "No
+configurada: falta el token de Apify" y nada más.
+
+- **Lo puro** en `src/calculo/captura.js` (test aparte, `captura-ajustes.test.js`): `estadoTexto`, `validarTopes`,
+  `resumenGasto` y `filaCorrida` como pide el slice, más `textoMonto`, `barraGasto`, `validarTopePropio`, `textoProbar`,
+  `textoLimitesApify`, `estimarCostos` / `volumenCaptura` / `textoEstimado` (el costo aprox. de cada tipo),
+  `textoGastoCampana`, `cambiosDeConfig` (Deshacer) y `configPlana`. `validarTopes` recibe números ya leídos: la vista los
+  lee con `leerCampoNum` (`leerNumero` de `ui/formato.js`), porque `calculo/` no importa de `ui/`.
+- **Texto del estado:** "falta el **token** de Apify", no "la clave": `src/textos.test.js` no deja "la clave" en la UI
+  ("clave" es solo para "palabras clave"); Apify lo llama token.
+- **Costo estimado:** con los precios de §2 (`PRECIOS_CAPTURA`, un test los compara con `actores.js`) y lo que hay en
+  memoria ese día: creadores en Aceptó/Publicó con Instagram (historias, 30 días + el cargo por corrida del principal),
+  piezas comprometidas de quien no rechazó × 4 lecturas (en TikTok si tiene: el precio más alto), cuentas de los
+  creadores de campañas activas × 4,33 (sin las de propuestas abiertas, que no están en memoria) y la base / 3. El
+  escenario base del PRD §9 da lo mismo que su tabla (test).
+- **Tope propio:** la función no lo respetaba; se sumó `topeDeCampana` (`topes.js`) en las cuatro corridas (manual,
+  posts, historias y perfiles) y `repo.campanasActivas` / `topePropio`. Como la RLS de UPDATE de `campanas` deja editar
+  a un `equipo` (su campaña o una importada), **una migración chica** (`20261119135808_tope_captura_campana`, el slice
+  decía que no tocaba la base) agrega el trigger `campanas_tope_captura`: desde la API solo un admin pone, cambia o
+  quita la llave, siempre de 0 a 100. Invoker, sin EXECUTE para nadie; pgTAP `35`; prevuelo del 2026-11-19 (0 campañas
+  con la llave) y su sección en `docs/salida-v5.md`. Y el importador la conserva (`campanas.extraDelEquipo`): antes el
+  `extra` de una importada se reemplazaba por el del JSON; ahora es el de la base con el del JSON encima.
+- **Deshacer:** un interruptor, el actor o el formulario de topes entero son una entrada (`ajustes-captura`); el tope
+  de una campaña, otra (`tope-captura-campana`). `ACCIONES_DESHACER` pasa a 52.
+- **Conflicto:** como `datos/config.js`: 0 filas con otra versión → "Alguien más cambió la captura automática…" y la
+  sección vuelve a leer; 0 filas con la misma versión → el mensaje de siempre del código (o "Solo un admin…").
+- **Solo lectura con "Exigir código":** `seguridadActual().exigir` y `estadoCodigo().actual !== 'aal2'` (el caso del
+  admin que lo encendió en esta sesión: al entrar, arranque.js ya le pide el código). Probar conexión también queda
+  deshabilitado (la función lo exige).
+- **Revisado en local** con el build de test, `vite preview` y una base de mentira con `page.route` (1280 y 390 px,
+  claro y oscuro): salieron dos arreglos (Guardar topes quedaba deshabilitado después de un interruptor; un repintado
+  borraba lo que se estaba escribiendo en los topes).
+- **E2E** `pruebas/s102-captura-ajustes.spec.mjs` (en serie: `captura_config` es una fila y el spec la deja como
+  estaba). No corrió aquí (sin Docker): corre en la CI.
+- §13 del PRD: frecuencias de §1 tal cual (historias diario; posts semanal y al cierre; perfiles semanal; la base
+  apagada).
