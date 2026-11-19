@@ -165,7 +165,8 @@ describe('resolverTecla: el criterio único', () => {
     expect(resolverTecla(t('k', { ctrlKey: true }), { ...libre, sec: secuencia() })).toBe('buscar');
     expect(resolverTecla(t('\\', { metaKey: true }), { ...libre, sec: secuencia() })).toBe('menu');
   });
-  test('la ficha: N y H', () => {
+  test('la ficha: N, H y S (S91, favorito)', () => {
+    expect(resolverTecla(t('s'), { ...libre, sec: secuencia() })).toBe('favorito');
     expect(resolverTecla(t('n'), { ...libre, sec: secuencia() })).toBe('nota');
     expect(resolverTecla(t('h'), { ...libre, sec: secuencia() })).toBe('recordar');
   });
@@ -187,6 +188,11 @@ describe('resolverTecla: el criterio único', () => {
     expect(resolverTecla(t('g'), { ...libre, sec })).toBe('espera');
     expect(resolverTecla(t('d'), { ...libre, sec, ahora: 100 })).toBe('ir-midia');
   });
+  test('G luego S es Scouting, no la estrella', () => {
+    const sec = secuencia();
+    resolverTecla(t('g'), { ...libre, sec });
+    expect(resolverTecla(t('s'), { ...libre, sec, ahora: 50 })).toBe('ir-scouting');
+  });
   test('G luego H es Home, no Recordarme', () => {
     const sec = secuencia();
     resolverTecla(t('g'), { ...libre, sec });
@@ -194,7 +200,7 @@ describe('resolverTecla: el criterio único', () => {
   });
   test('con los de una tecla apagados: X, N, H, G, / y ? no hacen nada; Ctrl/⌘ sí', () => {
     const sec = secuencia(), o = { ...libre, unaTecla: false, sec };
-    for (const k of ['x', 'n', 'h', 'g', '/', '?']) expect(resolverTecla(t(k), o), k).toBe(null);
+    for (const k of ['x', 'n', 'h', 's', 'g', '/', '?']) expect(resolverTecla(t(k), o), k).toBe(null);
     expect(resolverTecla(t('d'), { ...o, ahora: 10 })).toBe(null);
     expect(resolverTecla(t('k', { ctrlKey: true }), o)).toBe('buscar');
   });

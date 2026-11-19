@@ -118,7 +118,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // S88: "¿Qué sigue?" de Mi día (crear el próximo paso; Deshacer lo borra)
   'proximo-paso',
   // S89: los recordatorios (crear se deshace borrándolo; posponer y marcar hecho, volviendo a lo de antes)
-  'crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho']);
+  'crear-recordatorio', 'posponer-recordatorio', 'recordatorio-hecho',
+  // S91: la estrella (agregar se deshace quitándolo; quitar, volviéndolo a poner en su lugar)
+  'agregar-favorito', 'quitar-favorito']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -153,6 +155,8 @@ const TEXTOS = {
   'crear-recordatorio': 'Recordatorio creado',
   'posponer-recordatorio': 'Recordatorio pospuesto',
   'recordatorio-hecho': 'Recordatorio hecho',
+  'agregar-favorito': 'Agregado a favoritos',
+  'quitar-favorito': 'Quitado de favoritos',
 };
 /**
  * La frase del aviso de una acción ("Filtro guardado"), con el detalle después de dos puntos si lo hay.

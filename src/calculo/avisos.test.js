@@ -146,7 +146,11 @@ describe('admiteDeshacer', () => {
     expect(textoAviso('crear-recordatorio', 'mañana 9:00')).toBe('Recordatorio creado: mañana 9:00');
     expect(textoAviso('posponer-recordatorio', 'mañana 9:00')).toBe('Recordatorio pospuesto: mañana 9:00');
     expect(textoAviso('recordatorio-hecho')).toBe('Recordatorio hecho');
-    expect(ACCIONES_DESHACER.size).toBe(45);
+    // S91: la estrella (agregar se deshace quitándolo; quitar, volviéndolo a poner en su lugar)
+    for (const a of ['agregar-favorito', 'quitar-favorito']) expect(admiteDeshacer(a)).toBe(true);
+    expect(textoAviso('agregar-favorito', '@sint_1')).toBe('Agregado a favoritos: @sint_1');
+    expect(textoAviso('quitar-favorito', '@sint_1')).toBe('Quitado de favoritos: @sint_1');
+    expect(ACCIONES_DESHACER.size).toBe(47);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

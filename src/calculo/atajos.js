@@ -57,6 +57,9 @@ export const ATAJOS = Object.freeze([
     texto: 'Escribir una nota en el Historial' },
   { id: 'recordar', teclas: ['H'], corto: 'Recordarme', ambito: 'ficha', unaTecla: true,
     texto: 'Recordarme sobre lo que tienes abierto' },
+  // S91: la estrella de la ficha abierta
+  { id: 'favorito', teclas: ['S'], corto: 'Agregar a favoritos', ambito: 'ficha', unaTecla: true,
+    texto: 'Agregar a favoritos o quitar lo que tienes abierto' },
 ]);
 
 const POR_ID = new Map(ATAJOS.map(a => [a.id, a]));
