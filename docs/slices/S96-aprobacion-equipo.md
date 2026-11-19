@@ -62,4 +62,39 @@ para copiar: qué cambiar + el link del borrador).
 - [ ] La evidencia de HECHO es `pruebas/s96-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19.** Empujado directo a `v5` (CI en pausa; PRD §8), con lint, typecheck, Vitest, los dos builds,
+`puente-libres`, `chequeo-datos` y `scripts/base-local.sh todo` en verde. Migración `20261119135844_aprobacion_piezas.sql`
+(sección en `docs/salida-v5.md`), pgTAP `35_aprobacion_piezas.test.sql`, E2E `pruebas/s96-aprobacion-equipo.spec.mjs`
+(escrito para la CI; no corrió acá).
+
+Decisiones:
+
+- **VR014, no VR013:** VR013 ya era el tope de favoritos (S91). El motivo va en el mensaje (`falta_borrador`,
+  `falta_comentario`, `transicion`, `movida`, `no_existe`, `publicada`, `largo`, `directo`) y `datos/trabajo.js` lo
+  traduce con `motivoAprobacion` (calculo/aprobacion.js); nunca se muestra el mensaje crudo.
+- **El estado, solo por las RPC sin security definer:** como `cambiar_estado_pieza` es invoker, `authenticated` necesita
+  UPDATE de la columna `estado`. Para que no se pueda escribir a mano, las RPC dejan una marca local de la transacción
+  (`radar.estado_pieza`) que `private.estado_plan` exige (la API no expone `set_config`). El pgTAP de S87 que decía
+  "authenticated no tiene UPDATE de estado" pasó a comprobar que un UPDATE directo da VR014.
+- **Deshacer** es una RPC aparte, `volver_estado_pieza`: las vueltas atrás (por revisar → pendiente, aprobada → por
+  revisar sin comentario…) no son transiciones del flujo. Vuelve solo si la pieza sigue en el estado que dejó la
+  acción y borra el comentario que la acompañó (si es de quien deshace). Una entrada por acción.
+- **`extra` en `piezas_plan`** (no existía) para `sin_aprobar`; `estado_previo` lo guarda el vínculo al publicarse y
+  al desvincular la pieza vuelve a ese estado (aprobada vuelve a aprobada).
+- **El comentario de un cambio de estado** queda en la pestaña que se está viendo (por defecto, Internos): lo que se
+  escribe en "Con el cliente" lo verá el cliente (S97). `cambiar_estado_pieza` por defecto lo deja para el cliente
+  (`p_interno` false, como dice el slice); el panel siempre manda la pestaña.
+- **Historial:** los estados nuevos los anota el trigger de S87 (`cambio` = el estado) y un comentario es `cambio`
+  `comentario` con `interno` y, si no es interno, los primeros 140 caracteres del texto.
+- **Mi día:** "Para revisar" (piezas Por revisar de campañas mías con aprobación) y "Cambios pedidos" (para quien sigue
+  al creador; sin responsable, quien tiene la campaña). Esas piezas no se repiten como pieza con fecha; sin fecha van
+  al final. "Revisar" abre el panel sin salir de Mi día.
+- **Los comentarios no van a la carga** (ni a la copia local): el panel los pide al abrirse. La tabla está en
+  Realtime para S97, pero el panel no la escucha todavía: se pone al día al reabrirlo (un cambio en vivo de
+  `piezas_plan` sí lo repinta).
+- **El interruptor "Requiere aprobación antes de publicar"** es de S95 (`campanas.extra.aprobacion`), que no estaba en
+  `v5` al empujar: hasta que llegue, el flujo se ve solo en campañas que ya tengan esa llave (el E2E la pone por la
+  API). `ESQUEMA_COPIA` sube a 8.
+- Revisado en local con Chromium (build de test y base de mentira con `page.route`), a 1280 y 390 px, claro y oscuro:
+  la sección con los chips, el panel con las dos pestañas y Mi día.

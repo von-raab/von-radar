@@ -29,6 +29,8 @@ import { filasActuales } from '../datos/memoria.js';
 import { leerPlan, crearPlan, editarPlan, borrarPlan } from '../datos/plan.js';
 import { piezasDeCampana } from './publicaciones.js';
 import { textoPublicadaPlan, esDeHistoriaCapturada } from '../calculo/historias-capturadas.js';
+import { requiereAprobacion, sinAprobar, textoEstado } from '../calculo/aprobacion.js';
+import { montarPieza } from './pieza.js';
 
 /**
  * Lo que la vista de la campaña le pasa a esta sección.
@@ -84,6 +86,15 @@ const piezaHTML = (f, p, hoy) => {
         aria-label="${esc(pub)}: abrir la publicación del ${esc(f.formato)} de ${esc(quien)}">${esc(pub)}</a>`
       : `<span class="${cls}">${esc(pub)}</span>`
     : `<span class="pl-estado ${e}">${esc(textoEstadoPlan(f, hoy))}</span>`;
+  // S96: en una campaña que pide aprobación, el estado de aprobación abre el panel de la pieza (vistas/pieza.js); una
+  // publicada sin aprobación lo dice siempre (texto y color)
+  const aprob = sinAprobar(f) || (requiereAprobacion(PLAN_CTX?.campana()) && e !== 'publicada')
+    ? (requiereAprobacion(PLAN_CTX?.campana())
+      ? `<button type="button" class="pl-aprob ${sinAprobar(f) ? 'sin_aprobar' : esc(f.estado || 'pendiente')}" data-accion="pieza-abrir" data-id="${f.id}"
+        aria-haspopup="dialog" aria-label="Aprobación del ${esc(f.formato)} de ${esc(quien)}: ${esc(textoEstado(f))}. Abrir el panel">${
+        esc(textoEstado(f))}</button>`
+      : `<span class="pl-aprob sin_aprobar">${esc(textoEstado(f))}</span>`)
+    : '';
   const on = SELP.tiene(String(f.id));
   return `<li class="pl-pieza ${e}${on ? ' elegida' : ''}" data-plan="${f.id}">
     <input type="checkbox" class="pl-sel" data-plan-sel="${f.id}" aria-label="Elegir el ${esc(f.formato)} de ${esc(quien)}"${on ? ' checked' : ''}>
@@ -91,7 +102,7 @@ const piezaHTML = (f, p, hoy) => {
     ${redTxt(f.red)}
     <input type="date" class="pl-fecha" data-plan-fecha="${f.id}" value="${esc(f.fecha || '')}"
       aria-label="Fecha del ${esc(f.formato)} de ${esc(quien)}">
-    ${estado}
+    <span class="pl-estados">${estado}${aprob}</span>
     <button type="button" class="pl-quitar" data-accion="pl-quitar" data-id="${f.id}"
       aria-label="Quitar el ${esc(f.formato)} de ${esc(quien)}">Quitar</button>
   </li>`;
@@ -424,6 +435,9 @@ const agregar = async form => {
 /** Los clics y cambios de la sección. vistas/campana.js lo llama en su montarCampana(). */
 export const montarPlan = ctx => {
   PLAN_CTX = ctx;
+  // S96: el panel de la aprobación de una pieza; lo que cambia ahí repinta la sección
+  montarPieza();
+  document.addEventListener('radar:pieza', () => { const c = PLAN_CTX.campana(); if (c && aLaVista(c.id)) repintarPlan(); });
   acciones({
     'pl-armar': () => { const c = PLAN_CTX.campana(); if (!c) return; sfx('click'); ARMAR = c.id; repintarPlan('#plCrear'); },
     'pl-armar-no': () => { sfx('menos'); ARMAR = null; repintarPlan('#plArmar'); },

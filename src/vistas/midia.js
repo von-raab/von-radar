@@ -6,6 +6,8 @@
 // campaña. Lo que abre una campaña la deja con la fila marcada.
 // S89: los recordatorios propios van en Vencido y Hoy (los de días anteriores y los de hoy) y en Recordatorios (los que
 // vienen), con Hecho, Posponer y abrir su ficha; el chip "N pospuestos" deja ver solo los que se pospusieron.
+// S96: "Para revisar" (piezas Por revisar de mis campañas con aprobación) y "Cambios pedidos" (las de los creadores que
+// me tocan): "Revisar" o "Ver la pieza" abre el panel de la pieza (vistas/pieza.js) sin salir de Mi día.
 // Un admin elige de quién ver el día ("Ver el día de", de equipo_asignable): la misma regla con otra persona (la RLS le
 // deja ver todo).
 // Lo puro es calculo/midia.js; lo que hay en memoria lo junta itemsDe (vistas/midia-resumen.js, que también pinta el
@@ -32,6 +34,7 @@ import { itemsDe, pintarCuentaMiDia } from './midia-resumen.js';
 import { pasosLeidos, estadoPasos, cargarPasos, marcarTareaHecha, sumarPasos, quitarPasos } from './alertas.js';
 import { abrirCampanaVista } from './campana.js';
 import { moverFechaPieza } from './plan.js';
+import { abrirPieza } from './pieza.js';
 import { scPropuestas, scAbrirPropuesta } from './scouting.js';
 import { abrir as abrirFicha } from './ficha.js';
 import { contarPospuestos, pospuestoTxt, pospuestosTxt } from '../calculo/recordatorios.js';
@@ -55,7 +58,7 @@ const deOtra = () => !!QUIEN && QUIEN !== YO.id;
 const mdNombre = id => GENTE?.find(m => m.user_id === id)?.nombre || 'otra persona';
 
 const MD_TIPO = { paso: 'Tarea', pieza: 'Pieza', propuesta: 'Propuesta', despacho: 'Despacho', recordatorio: 'Recordatorio',
-  revisar: 'Revisar' };
+  revisar: 'Revisar', por_revisar: 'Borrador', cambios: 'Cambios' };
 
 /* ---------- esperando_cliente ---------- */
 const leerEsp = async () => {
@@ -92,6 +95,10 @@ const accionesDe = it => {
     return `${url ? `<button type="button" class="pbtn sec chico" data-accion="md-copiar" data-prop="${esc(it.propuestaId)}">Copiar enlace</button>` : ''}
       <button type="button" class="lnk" data-accion="md-prop" data-prop="${esc(it.propuestaId)}">Abrir propuesta</button>`;
   }
+  // S96: la aprobación abre el panel de la pieza ahí mismo
+  if (it.tipo === 'por_revisar' || it.tipo === 'cambios') return `<button type="button" class="pbtn sec chico" data-accion="md-pieza"
+    data-plan="${it.planId}" aria-haspopup="dialog" aria-label="${it.tipo === 'por_revisar' ? 'Revisar' : 'Ver'} el ${esc(it.titulo)}">${
+    it.tipo === 'por_revisar' ? 'Revisar' : 'Ver la pieza'}</button>${abrir('plan', it.planId)}`;
   if (it.tipo === 'despacho' || it.tipo === 'revisar') return abrir('creador', it.personaId);   // S94: revisar, el post del cruce
   // S89: Hecho y Posponer (vistas/recordatorios.js) y abrir su ficha
   if (it.tipo === 'recordatorio') return `<button type="button" class="pbtn sec chico" data-accion="rec-hecho"
@@ -176,6 +183,8 @@ const mdPintar = (foco = null) => {
       ${mdGrupoHTML('vencido', 'Vencido', r.vencido, '')}
       ${mdGrupoHTML('hoy', 'Hoy', r.hoy, 'Nada para hoy.')}`}
     ${mdGrupoHTML('proximos', 'Próximos 7 días', r.proximos, 'Nada en los próximos 7 días.')}
+    ${r.revisar.length ? mdGrupoHTML('revisar', 'Para revisar', r.revisar, '') : ''}
+    ${r.cambios.length ? mdGrupoHTML('cambios', 'Cambios pedidos', r.cambios, '') : ''}
     ${mdGrupoHTML('esperando', 'Esperando a otros', r.esperando, espEstado === 'ok' ? (deOtra() ? 'Nadie le debe una respuesta.' : 'Nadie te debe una respuesta.') : '', avisoEsp)}
     ${r.recordatorios.length ? mdGrupoHTML('recordatorios', 'Recordatorios', r.recordatorios, '') : ''}`;
   if (volver) /** @type {HTMLElement | null} */ (el.querySelector(volver) || $('mdTit'))?.focus({ preventScroll: true });
@@ -277,6 +286,7 @@ export const montarMiDia = () => {
     },
     'md-sigue-no': () => { sfx('menos'); SIGUE = null; SIGUE_ERROR = ''; mdPintar('#mdTit'); },
     'md-mover': el => { sfx('click'); MOVER = Number(el.dataset.plan); mdPintar(`[data-md-fecha="${CSS.escape(el.dataset.plan || '')}"]`); },
+    'md-pieza': el => abrirPieza(Number(el.dataset.plan)),
     'md-abrir': el => abrirEnCampana(el.dataset.camp || '', el.dataset.marca || '', el.dataset.id || ''),
     'md-prop': async el => {
       sfx('nav');

@@ -1,0 +1,106 @@
+/* ============================================================================================
+   La aprobación de una pieza (S96, solo en B). En "Piezas comprometidas", el estado de aprobación es un chip que abre
+   el panel (Pendiente en gris, Por revisar en amarillo, Cambios pedidos en rojo, Aprobada en verde; "Publicada sin
+   aprobación" en rojo con borde). Nunca solo color: el texto dice cuál es. El panel #piezaPanel es un <dialog> modal
+   pegado a la derecha, de alto completo (en el celular, de lado a lado): el estado, el link del borrador, las acciones
+   y los comentarios en dos pestañas.
+   ============================================================================================ */
+:root[data-diseno="b"] #vCampana .pl-estados{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+:root[data-diseno="b"] .pl-aprob,
+:root[data-diseno="b"] .pz-chip{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;box-sizing:border-box;
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-chip);background:var(--b-surface);color:var(--b-text);
+  font:500 12.5px/1.2 var(--b-letra);white-space:nowrap}
+:root[data-diseno="b"] button.pl-aprob{cursor:pointer}
+:root[data-diseno="b"] button.pl-aprob:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] button.pl-aprob:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] :is(.pl-aprob,.pz-chip):is(.por_revisar,.e-por_revisar){background:var(--b-am-100);color:var(--b-am-tinta);
+  border-color:var(--b-am-borde)}
+:root[data-diseno="b"] :is(.pl-aprob,.pz-chip):is(.cambios,.e-cambios){background:var(--b-neg-bg);color:var(--b-neg-ink);
+  border-color:var(--b-neg)}
+:root[data-diseno="b"] :is(.pl-aprob,.pz-chip):is(.aprobada,.e-aprobada,.e-publicada){background:var(--b-pos-bg);color:var(--b-pos-ink);
+  border-color:var(--b-pos)}
+:root[data-diseno="b"] :is(.pl-aprob,.pz-chip):is(.sin_aprobar,.e-sin_aprobar){background:var(--b-neg-bg);color:var(--b-neg-ink);
+  border:1px dashed var(--b-neg);font-weight:600}
+
+/* ---------- el panel ---------- */
+:root[data-diseno="b"] dialog.pieza-panel{position:fixed;inset:0 0 0 auto;margin:0;width:min(480px,100%);max-width:none;
+  height:100dvh;max-height:none;padding:0;border:0;border-left:1px solid var(--b-border);border-radius:0;
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:hidden} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] dialog.pieza-panel[open]{display:flex;flex-direction:column}
+:root[data-diseno="b"] dialog.pieza-panel::backdrop{background:rgba(20,20,19,.24)}
+:root[data-diseno="b"] .pz-caja{display:flex;flex-direction:column;min-height:0;height:100%}
+:root[data-diseno="b"] .pz-cab{display:flex;align-items:flex-start;gap:8px;padding:16px 8px 12px 20px;border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] .pz-tits{flex:1;min-width:0}
+:root[data-diseno="b"] .pz-cab h2{margin:0;font:600 var(--b-fs-seccion)/1.25 var(--b-letra);overflow-wrap:anywhere}
+:root[data-diseno="b"] .pz-cab h2:focus{outline:none}
+:root[data-diseno="b"] .pz-cab h2:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+:root[data-diseno="b"] .pz-sub{margin:4px 0 0;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pz-x{flex:none;width:44px;height:44px;border:0;border-radius:var(--b-r-control);background:transparent;
+  color:var(--b-muted);font-size:16px;cursor:pointer}
+:root[data-diseno="b"] .pz-x:hover{background:var(--b-raised);color:var(--b-text)}
+:root[data-diseno="b"] .pz-x:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] .pz-cuerpo{flex:1;overflow:auto;overscroll-behavior:contain;padding:14px 20px 24px}
+:root[data-diseno="b"] .pz-estado{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 18px}
+:root[data-diseno="b"] .pz-rev{font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pz-sec + .pz-sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] .pz-sec h3{margin:0 0 8px;font:600 var(--b-fs-cuerpo)/1.3 var(--b-letra)}
+:root[data-diseno="b"] .pz-et{display:block;margin:0 0 6px;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pz-fila{display:flex;gap:8px;align-items:center}
+:root[data-diseno="b"] .pz-campo{width:100%;min-height:34px;padding:6px 10px;box-sizing:border-box;font:400 var(--b-fs-cuerpo)/1.45 var(--b-letra);
+  color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control-borde);border-radius:var(--b-r-control)}
+:root[data-diseno="b"] .pz-fila .pz-campo{flex:1;min-width:0}
+:root[data-diseno="b"] .pz-fila .pbtn{flex:none}
+:root[data-diseno="b"] textarea.pz-campo{resize:vertical;min-height:76px}
+:root[data-diseno="b"] .pz-campo:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] .pz-campo[aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] .pz-campo[readonly]{background:var(--b-raised);color:var(--b-muted)}
+:root[data-diseno="b"] .pz-err{margin:4px 0 0;font-size:var(--b-fs-chico);color:var(--b-neg-ink)}
+:root[data-diseno="b"] .pz-err:empty{display:none}
+:root[data-diseno="b"] .pz-abrir{display:inline-block;margin-top:8px;font-size:var(--b-fs-cuerpo);font-weight:600;color:var(--b-text);
+  text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] .pz-abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+
+:root[data-diseno="b"] .pz-tabs{display:flex;gap:4px;margin:0 0 10px;border-bottom:1px solid var(--b-border)}
+:root[data-diseno="b"] .pz-tabs [role="tab"]{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;margin-bottom:-1px;
+  border:0;border-bottom:2px solid transparent;background:transparent;color:var(--b-muted);font:500 var(--b-fs-cuerpo)/1 var(--b-letra);
+  cursor:pointer}
+:root[data-diseno="b"] .pz-tabs [role="tab"][aria-selected="true"]{color:var(--b-text);font-weight:600;border-bottom-color:var(--b-text)}
+:root[data-diseno="b"] .pz-tabs [role="tab"]:hover{color:var(--b-text)}
+:root[data-diseno="b"] .pz-tabs [role="tab"]:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+:root[data-diseno="b"] .pz-n{min-width:18px;padding:0 5px;border-radius:var(--b-r-chip);background:var(--b-raised);color:var(--b-muted);
+  font:600 11.5px/18px var(--b-letra);text-align:center;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] .pz-panel:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] .pz-nada{margin:6px 0 14px;font-size:var(--b-fs-chico);line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] .pz-coms{list-style:none;margin:0 0 14px;padding:0}
+:root[data-diseno="b"] .pz-com{position:relative;padding:10px 12px;border-radius:var(--b-r-card);background:var(--b-raised)}
+:root[data-diseno="b"] .pz-com + .pz-com{margin-top:8px}
+:root[data-diseno="b"] .pz-com.interno{background:var(--b-am-50);border:1px solid var(--b-am-100)}
+:root[data-diseno="b"] .pz-com-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:var(--b-fs-chico)}
+:root[data-diseno="b"] .pz-com-cab b{font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] .pz-cuando,:root[data-diseno="b"] .pz-donde{color:var(--b-muted)}
+:root[data-diseno="b"] .pz-donde::before{content:"·";margin-right:8px}
+:root[data-diseno="b"] .pz-acc{padding:0 6px;border-radius:var(--b-r-chip);font-weight:600;line-height:18px}
+:root[data-diseno="b"] .pz-acc.cambios{background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] .pz-acc.aprobada{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] .pz-com-txt{margin:4px 0 0;font-size:var(--b-fs-cuerpo);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+:root[data-diseno="b"] .pz-borrar{margin-top:4px;min-height:28px;font-size:var(--b-fs-chico)}
+:root[data-diseno="b"] .pz-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+:root[data-diseno="b"] .pz-acciones .pbtn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+:root[data-diseno="b"] .pz-acciones .pbtn:disabled{opacity:.6;cursor:progress}
+:root[data-diseno="b"] .pz-porque{margin:6px 0 0;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pz-porque[hidden]{display:none}
+:root[data-diseno="b"] .pz-copiar{margin-top:14px}
+
+@media (max-width:640px){
+  :root[data-diseno="b"] dialog.pieza-panel{width:100%;border-left:0}
+  :root[data-diseno="b"] .pz-cuerpo{padding:12px 16px 24px}
+  :root[data-diseno="b"] .pz-cab{padding:12px 4px 10px 16px}
+  :root[data-diseno="b"] .pz-acciones .pbtn{flex:1 1 auto}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] button.pl-aprob,:root[data-diseno="b"] .pz-tabs [role="tab"]{min-height:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] dialog.pieza-panel[open]{animation:bPiezaEntra .18s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes bPiezaEntra{from{opacity:0;transform:translateX(24px)}}

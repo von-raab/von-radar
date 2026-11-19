@@ -1,0 +1,122 @@
+// S96: el panel de una pieza (la aprobación) sin navegador: el DOM es de mentira y la base, unas funciones de mentira
+// que contestan en el próximo tick. Todo sintético.
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+
+const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], llamadas: [], T: { plan: [] }, fallar: null,
+  comentarios: [] }));
+const el = () => ({ hidden: false, innerHTML: '', open: false, classList: { contains: () => true, add() {}, remove() {}, toggle() {} },
+  addEventListener() {}, setAttribute() {}, removeAttribute() {}, focus() {}, showModal() {}, close() {},
+  querySelector: () => null, querySelectorAll: () => [] });
+vi.mock('../ui/dom.js', () => ({ $: () => el() }));
+vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
+vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
+vi.mock('../ui/version.js', () => ({ esB: () => true }));
+vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
+vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
+  h.guardados.push({ que, id: o?.id });
+  return p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error }));
+} }));
+vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
+vi.mock('../estado.js', () => ({ T: h.T, YO: { id: 'u-yo', nombre: 'Yo Sintética' },
+  PID: new Map([['p1', { id: 'p1', u: 'sint_1' }]]), todasCampanas: () => [{ id: 'c1', nombre: 'Campaña sintética', aprobacion: true }] }));
+vi.mock('../datos/responsables.js', () => ({ leerEquipo: async () => [], equipoYaLeido: () => [{ user_id: 'u-otra', nombre: 'Otra Persona' }] }));
+vi.mock('../datos/aprobacion.js', () => {
+  const tarde = v => new Promise((ok, mal) => setTimeout(() => (h.fallar ? mal(h.fallar) : ok(v)), 0));
+  return {
+    cambiarEstadoPieza: (id, estado, comentario, interno) => {
+      h.llamadas.push(['cambiar', id, estado, comentario, interno]);
+      const f = h.T.plan.find(x => x.id === id);
+      return tarde({ pieza: { ...f, estado }, comentario: comentario ? { id: 77, pieza_plan_id: id, texto: comentario, interno, accion: estado === 'cambios' ? 'cambios' : null } : null });
+    },
+    volverEstadoPieza: (id, desde, hacia, comentarioId) => {
+      h.llamadas.push(['volver', id, desde, hacia, comentarioId]);
+      const f = h.T.plan.find(x => x.id === id);
+      return tarde({ ...f, estado: hacia });
+    },
+    ponerBorrador: (id, link) => { h.llamadas.push(['borrador', id, link]); const f = h.T.plan.find(x => x.id === id); return tarde({ ...f, borrador_link: link }); },
+    leerComentarios: async () => h.comentarios,
+    comentar: async (id, texto, interno) => { h.llamadas.push(['comentar', id, texto, interno]); return { id: 88, pieza_plan_id: id, texto, interno }; },
+    borrarComentario: async () => true,
+  };
+});
+
+let V;
+beforeAll(async () => {
+  vi.stubGlobal('document', { addEventListener() {}, dispatchEvent() {}, activeElement: null });
+  vi.stubGlobal('CSS', { escape: s => s });
+  vi.stubGlobal('CustomEvent', class { constructor(t) { this.type = t; } });
+  V = await import('./pieza.js');
+  V.montarPieza();
+});
+beforeEach(() => {
+  h.avisos.length = 0; h.guardados.length = 0; h.llamadas.length = 0; h.fallar = null; h.comentarios.length = 0;
+  h.T.plan.splice(0, h.T.plan.length, { id: 1, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', estado: 'por_revisar',
+    pieza_id: null, borrador_link: 'https://example.com/b', extra: {} });
+});
+
+describe('pasarA', () => {
+  it('Pedir cambios sin comentario no avanza y dice por qué', async () => {
+    const r = await V.pasarA(1, 'cambios', { texto: '  ', interno: false });
+    expect(r).toEqual({ ok: false, motivo: 'Escribe qué hay que cambiar para pedir cambios.' });
+    expect(h.llamadas).toEqual([]);
+  });
+  it('con comentario, cambia el estado, lo deja en memoria y avisa con Deshacer (una entrada)', async () => {
+    const r = await V.pasarA(1, 'cambios', { texto: 'Sube el logo', interno: false });
+    expect(r.ok).toBe(true);
+    expect(h.llamadas).toEqual([['cambiar', 1, 'cambios', 'Sube el logo', false]]);
+    expect(h.T.plan[0].estado).toBe('cambios');
+    expect(h.avisos).toHaveLength(1);
+    expect(h.avisos[0].t).toBe('Cambios pedidos: Reel de @sint_1');
+    expect(h.avisos[0].o.que).toBe('Reel de @sint_1 a Cambios pedidos');
+    // Deshacer: vuelve a Por revisar y se lleva el comentario
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.llamadas[1]).toEqual(['volver', 1, 'cambios', 'por_revisar', 77]);
+    expect(h.T.plan[0].estado).toBe('por_revisar');
+  });
+  it('Deshacer no pisa lo que otra persona movió después', async () => {
+    await V.pasarA(1, 'aprobada', { texto: '', interno: true });
+    h.T.plan[0].estado = 'publicada';
+    expect(await h.avisos[0].o.deshacer()).toEqual({ ok: false, motivo: 'Alguien la movió después: queda como esa persona la dejó.' });
+    expect(h.llamadas).toHaveLength(1);
+  });
+  it('si la base no deja, la pieza queda como estaba y no hay aviso', async () => {
+    h.fallar = Object.assign(new Error('Falta el link del borrador.'), { tipo: 'conflicto', motivo: 'falta_borrador' });
+    const r = await V.pasarA(1, 'aprobada', { texto: '', interno: true });
+    expect(r.ok).toBe(false);
+    expect(h.T.plan[0].estado).toBe('por_revisar');
+    expect(h.avisos).toEqual([]);
+  });
+  it('Enviar a revisión sin borrador no avanza y dice por qué', async () => {
+    h.T.plan[0].estado = 'pendiente'; h.T.plan[0].borrador_link = null;
+    expect(await V.pasarA(1, 'por_revisar', { texto: '', interno: true }))
+      .toEqual({ ok: false, motivo: 'Pega el link del borrador para enviarla a revisión.' });
+    expect(h.llamadas).toEqual([]);
+  });
+});
+
+describe('panelHTML', () => {
+  it('Internos va primero y seleccionada; cada comentario dice dónde quedó', () => {
+    const html = V.panelHTML(h.T.plan[0], [
+      { id: 1, interno: true, origen: 'equipo', autor: 'u-otra', texto: 'Ojo interno', creado: '2026-11-18T10:00:00Z' },
+      { id: 2, interno: false, origen: 'equipo', autor: 'u-yo', texto: 'Para el cliente', creado: '2026-11-18T11:00:00Z' },
+    ]);
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Internos/);
+    expect(html).toContain('Ojo interno');
+    expect(html).not.toContain('Para el cliente</p>');
+    expect(html).toContain('Interno');
+    expect(html).toContain('Otra Persona');
+  });
+  it('el link del borrador abre con rel="noopener noreferrer"', () => {
+    expect(V.panelHTML(h.T.plan[0], [])).toMatch(/href="https:\/\/example\.com\/b" target="_blank" rel="noopener noreferrer"/);
+  });
+  it('Copiar para el creador, solo con un pedido de cambios', () => {
+    const f = { ...h.T.plan[0], estado: 'cambios' };
+    expect(V.panelHTML(f, [])).not.toContain('Copiar para el creador');
+    expect(V.panelHTML(f, [{ id: 3, interno: false, origen: 'equipo', autor: 'u-yo', accion: 'cambios', texto: 'Más luz', creado: '2026-11-18T10:00:00Z' }]))
+      .toContain('Copiar para el creador');
+  });
+  it('una publicada sin aprobar lo dice', () => {
+    expect(V.panelHTML({ ...h.T.plan[0], estado: 'publicada', pieza_id: 5, extra: { sin_aprobar: true } }, []))
+      .toContain('Publicada sin aprobación');
+  });
+});

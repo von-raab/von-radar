@@ -993,6 +993,12 @@
     <div class="bd-cuerpo" id="bandejaCuerpo"></div>
   </div>
 </dialog>
+<!-- Solo en B (S96): el panel de una pieza comprometida (vistas/pieza.js): la aprobación de contenido (el borrador, el
+     estado y los comentarios). Lo abren el chip de estado de "Piezas comprometidas" y Mi día. Es un <dialog> modal lateral:
+     atrapa el foco, Esc cierra y el foco vuelve a lo que lo abrió. -->
+<dialog class="pieza-panel" id="piezaPanel" aria-labelledby="piezaTit">
+  <div class="pz-caja" id="piezaCuerpo"></div>
+</dialog>
 <dialog class="ayuda" id="ayuda" aria-labelledby="ayudaTit">
   <div class="ay-caja">
     <div class="ay-cab">

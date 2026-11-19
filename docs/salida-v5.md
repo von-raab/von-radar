@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  quince migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  dieciséis migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
   piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
@@ -23,15 +23,15 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **15**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101) y `20261119135808_tope_captura_campana.sql` (S102) |
+| Migraciones nuevas | **16**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102) y `20261119135844_aprobacion_piezas.sql` (S96) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
-| Realtime | `notas`, `piezas_plan`, `capturas` (S98) y `avisos` (S92) entran a la publicación `supabase_realtime` |
+| Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
 | Edge Functions | **una nueva, `captura`** (S99, con las historias de S100), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas` y `evaluar`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **56**, la última `20261119135808` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **57**, la última `20261119135844` |
 
 ## Resumen
 
@@ -42,7 +42,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 15 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 16 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -81,7 +81,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las quince de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las dieciséis de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -104,7 +104,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 15 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
+  Trae 16 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
   S92, la bandeja de avisos).
   Ninguna Edge Function cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -162,7 +162,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente quince, en este orden** (y ninguna otra):
+**Tiene que listar exactamente dieciséis, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -180,6 +180,7 @@ npx supabase db push --linked --dry-run
 20261119125815_cruzar_publicaciones.sql
 20261119131822_captura_perfiles.sql
 20261119135808_tope_captura_campana.sql
+20261119135844_aprobacion_piezas.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -191,8 +192,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las quince con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `56`.
+1. `npx supabase migration list --linked`: las dieciséis con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `57`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -201,8 +202,9 @@ npx supabase db push --linked
    cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5), [Captura automática: la base,
    apagada](#captura-automática-la-base-apagada-s98), [Pulido de la base](#pulido-de-la-base-revisión-v5),
    [Avisos: la bandeja](#avisos-la-bandeja-s92), [Cruce con el export](#cruce-con-el-export-al-importar-s94) y
-   [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101) y
-   [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102): solo las
+   [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101),
+   [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102) y [Aprobación de
+   contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -1759,3 +1761,97 @@ delete from supabase_migrations.schema_migrations where version = '2026111913580
 Los topes propios que un admin haya puesto quedan en `campanas.extra` y la función los sigue respetando; sin el trigger,
 un `equipo` podría cambiarlos por la API. Para quitarlos todos: `update public.campanas set extra = extra -
 'tope_captura_usd' where extra ? 'tope_captura_usd';`.
+
+## Aprobación de contenido: el flujo del equipo (S96)
+
+**Migración:** `supabase/migrations/20261119135844_aprobacion_piezas.sql`. Va **al final** (después de la de S102) y
+necesita la de S87 (`piezas_plan`) y la del pulido v5 (`private.familia`). pgTAP:
+`supabase/tests/database/35_aprobacion_piezas.test.sql` (y `22_piezas_plan` ajustado: el estado sigue sin escribirse a
+mano, ahora porque el trigger lo rechaza).
+
+| Qué | Antes | Después |
+|---|---|---|
+| `piezas_plan.estado` | `pendiente` \| `publicada` | suma `por_revisar`, `cambios`, `aprobada` (el check se reemplaza) |
+| `piezas_plan` columnas | — | `borrador_link` (http/https ≤ 500), `revisado_por` (FK a `auth.users`, set null, con índice), `revisado_en`, `estado_previo`, `extra jsonb not null default '{}'` |
+| Privilegios de `piezas_plan` | `authenticated` sin UPDATE de `estado` | UPDATE de `borrador_link` y `estado`, INSERT de `borrador_link`. El estado solo cambia con la marca de las RPC: un UPDATE directo da VR014 |
+| `private.estado_plan()` | vínculo y estado | además guarda `estado_previo`, marca `extra.sin_aprobar` si la campaña tiene `extra.aprobacion` y no estaba aprobada, vuelve a `estado_previo` al desvincular, y exige la marca para el resto |
+| `private.transicion_pieza(text, text)` | — | las cinco transiciones válidas. Immutable, `search_path` vacío, EXECUTE `authenticated` y `service_role` |
+| `public.cambiar_estado_pieza(bigint, text, text, boolean)`, `public.volver_estado_pieza(bigint, text, text, bigint)` | — | security invoker, `search_path` vacío, EXECUTE solo `authenticated`; devuelven `jsonb` con columnas explícitas |
+| `public.pieza_comentarios` | — | tabla nueva con RLS (leer, agregar y borrar; sin editar), índices en `(pieza_plan_id, creado)`, `campana_id` y `autor`, en `supabase_realtime` |
+| `private.historial_piezas_plan()` | estado y fecha | igual, con `sin_aprobar` al publicarse sin aprobar; nuevo `private.historial_pieza_comentario()` (definer, como los de S85) |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from supabase_migrations.schema_migrations) migraciones,
+ (select max(version) from supabase_migrations.schema_migrations) ultima,
+ to_regclass('public.piezas_plan') is not null hay_piezas_plan,                     -- false hoy; true después de S87
+ to_regclass('public.pieza_comentarios') is not null choque_tabla,                  -- false
+ exists (select 1 from pg_proc where proname in ('cambiar_estado_pieza', 'volver_estado_pieza')) choque_rpc,  -- false
+ exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'private' and p.proname = 'transicion_pieza') choque_helper,                       -- false
+ (select count(*) from public.campanas where extra ? 'aprobacion') campanas_con_aprobacion,                    -- 0
+ exists (select 1 from pg_publication where pubname = 'supabase_realtime') hay_publicacion;                    -- true
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`): 27 migraciones, la última `20261110140035`; `piezas_plan` no
+existe todavía (llega con S87 en esta misma ventana), ni `pieza_comentarios`, ni las RPC, ni el helper; ninguna campaña
+con `extra.aprobacion`; la publicación existe.
+
+### Riesgo en la ventana
+
+**Bajo.** `piezas_plan` es nueva en esta misma ventana (S87) y la versión publicada (`mejoras`) no la usa: cambiar su
+check, sumar columnas con valor por defecto y reemplazar su trigger no toca nada de lo que el Radar de hoy lee o
+escribe. Ninguna campaña tiene `extra.aprobacion` hasta que alguien la marca (S95), así que el vínculo se comporta
+igual que en S87.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select
+ (select pg_get_constraintdef(oid) from pg_constraint where conname = 'piezas_plan_estado_valido') check_estado,  -- con por_revisar, cambios, aprobada
+ has_function_privilege('authenticated', 'public.cambiar_estado_pieza(bigint, text, text, boolean)', 'EXECUTE') auth_cambiar,  -- true
+ has_function_privilege('anon', 'public.cambiar_estado_pieza(bigint, text, text, boolean)', 'EXECUTE') anon_cambiar,           -- false
+ (select prosecdef from pg_proc where oid = 'public.cambiar_estado_pieza(bigint, text, text, boolean)'::regprocedure) definer,  -- false
+ (select relrowsecurity from pg_class where oid = 'public.pieza_comentarios'::regclass) rls,                                   -- true
+ (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pieza_comentarios') politicas,                 -- 3
+ has_table_privilege('anon', 'public.pieza_comentarios', 'SELECT') anon_lee,                                                  -- false
+ exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'pieza_comentarios') realtime;  -- true
+```
+
+**Advisors:** sin avisos nuevos (RLS en la tabla nueva, funciones con `search_path` fijo; los definer son solo los de
+historial, en `private`). **Prueba de humo** (paso 8): en una campaña de prueba con **Requiere aprobación** (S95), arma
+las piezas, abre el chip de una, pega un link de borrador, **Enviar a revisión**, **Pedir cambios** sin comentario (no
+deja) y con comentario, **Deshacer**, y **Aprobar**; en **Mi día**, la pieza por revisar sale en **Para revisar**.
+Archiva la campaña de prueba.
+
+### Vuelta atrás
+
+```sql
+drop trigger pieza_comentarios_historial on public.pieza_comentarios;
+drop table public.pieza_comentarios;
+drop function public.cambiar_estado_pieza(bigint, text, text, boolean), public.volver_estado_pieza(bigint, text, text, bigint),
+  private.pieza_aprobacion_json(bigint, bigint), private.transicion_pieza(text, text),
+  private.antes_pieza_comentario(), private.historial_pieza_comentario();
+-- las piezas en un estado de aprobación vuelven a pendiente antes de achicar el check
+alter table public.piezas_plan disable trigger piezas_plan_estado;
+update public.piezas_plan set estado = 'pendiente' where estado in ('por_revisar', 'cambios', 'aprobada');
+alter table public.piezas_plan enable trigger piezas_plan_estado;
+alter table public.piezas_plan drop constraint piezas_plan_estado_valido,
+  drop constraint piezas_plan_estado_previo_valido, drop constraint piezas_plan_borrador_valido,
+  drop constraint piezas_plan_extra_objeto;
+alter table public.piezas_plan add constraint piezas_plan_estado_valido check (estado in ('pendiente', 'publicada'));
+alter table public.piezas_plan drop column borrador_link, drop column revisado_por, drop column revisado_en,
+  drop column estado_previo, drop column extra;
+revoke update (estado) on public.piezas_plan from authenticated;
+delete from supabase_migrations.schema_migrations where version = '20261119135844';
+```
+
+Después, vuelve a crear `private.estado_plan()` y `private.historial_piezas_plan()` con el cuerpo de
+`20261119123748_pulido_base_v5.sql` y `20261118193709_piezas_plan.sql` (los de S96 nombran columnas que ya no existen).
+Se pierden los comentarios y el estado de aprobación (el historial los sigue contando). La app de la v5 sin esta
+migración no carga `piezas_plan` (pide columnas que no están): vuelve atrás también el frontend (`antes-de-v5`).

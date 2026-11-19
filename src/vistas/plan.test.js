@@ -21,6 +21,8 @@ vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o });
 vi.mock('../estado.js', () => ({ T: { plan: h.plan } }));
 vi.mock('../datos/memoria.js', () => ({ filasActuales: () => ({ piezas: h.piezas || [] }) }));
 vi.mock('./publicaciones.js', () => ({ piezasDeCampana: () => [] }));
+// S96: el panel de la pieza tiene su propio test (vistas/pieza.test.js)
+vi.mock('./pieza.js', () => ({ montarPieza: () => {} }));
 vi.mock('../datos/plan.js', () => {
   const fallo = () => Promise.reject(Object.assign(new Error('sin red'), { tipo: 'red' }));
   return {
@@ -49,7 +51,7 @@ const CRE = [
 let V;
 beforeAll(async () => {
   // S88: cada cambio de fecha avisa `radar:plan` (Mi día y el número de la barra se ponen al día)
-  vi.stubGlobal('document', { activeElement: null, dispatchEvent: e => { h.eventos.push(e.type); return true; } });
+  vi.stubGlobal('document', { activeElement: null, dispatchEvent: e => { h.eventos.push(e.type); return true; }, addEventListener() {} });
   vi.stubGlobal('CustomEvent', class { constructor(type) { this.type = type; } });
   vi.stubGlobal('CSS', { escape: s => s });
   vi.stubGlobal('HTMLInputElement', class {});
@@ -277,5 +279,31 @@ describe('radar:plan con cada cambio (Mi día y el número de la barra)', () => 
     h.acciones['pl-mover']();
     await esperar();
     expect(h.eventos).toContain('radar:plan');
+  });
+});
+
+describe('S96: la aprobación en la sección', () => {
+  const fila = (id, o = {}) => ({ id, campana_id: 'c1', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2027-03-12',
+    estado: 'pendiente', pieza_id: null, orden: 0, extra: {}, ...o });
+  it('en una campaña que pide aprobación, cada pieza trae su estado como un botón que abre el panel', () => {
+    h.plan.push(fila(1), fila(2, { estado: 'por_revisar' }), fila(3, { estado: 'cambios' }));
+    CAMP.aprobacion = true;
+    try {
+      const html = V.planHTML();
+      expect(html).toMatch(/data-accion="pieza-abrir" data-id="1"[^>]*>Pendiente</);
+      expect(html).toMatch(/data-accion="pieza-abrir" data-id="2"[^>]*>Por revisar</);
+      expect(html).toMatch(/data-accion="pieza-abrir" data-id="3"[^>]*>Cambios pedidos</);
+      expect(html).toContain('aria-label="Aprobación del Reel de @ana_sint: Por revisar. Abrir el panel"');
+    } finally { delete CAMP.aprobacion; }
+  });
+  it('sin aprobación en la campaña, no hay chips de aprobación', () => {
+    h.plan.push(fila(1));
+    expect(V.planHTML()).not.toContain('pieza-abrir');
+  });
+  it('una publicada sin aprobación lo dice (texto y color)', () => {
+    h.plan.push(fila(1, { estado: 'publicada', pieza_id: 9, extra: { sin_aprobar: true } }));
+    const html = V.planHTML();
+    expect(html).toContain('pl-aprob sin_aprobar');
+    expect(html).toContain('Publicada sin aprobación');
   });
 });

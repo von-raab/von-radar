@@ -49,7 +49,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
-Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
+Piezas comprometidas, Aprobación de contenido, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
 automática: la base**, **el motor y las piezas**, **las historias**, **perfiles y seguidores** y **Ajustes, topes y costo**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
 el export).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
@@ -136,6 +136,10 @@ Node 24 (`.nvmrc`) y `npm ci`.
   (`escucharAvisos` de `datos/vivo.js`); la campana `#bAvisos` y su `<dialog id="bandeja">` son de `vistas/bandeja.js`,
   lo puro de `calculo/bandeja.js`. Un tipo de aviso nuevo se agrega en el `check` de la tabla, en un trigger y en
   `textoAviso` / `destinoDe`.
+- **Aprobación de contenido (S96):** una pieza comprometida de una campaña con `extra.aprobacion` cambia de estado solo
+  con `cambiar_estado_pieza` / `volver_estado_pieza` (VR014; un UPDATE directo lo rechaza el trigger) y se comenta en
+  `pieza_comentarios` (internos o con el cliente). El panel es `vistas/pieza.js` (`abrirPieza(id)`); lo puro,
+  `calculo/aprobacion.js`.
 - **Cruce con el export (S94):** `cruzar_publicaciones` (invoker) asigna y revisa publicaciones; la llaman el importador
   y "Revisar publicaciones" (`vistas/cruce.js`). Lo puro, en `calculo/cruce.js` y `calculo/frescura.js`; los chips salen
   de `revisionDe` (el texto con el brief y CFG de ahora). La fecha del export es `fechaExport`, no `M.generado`.

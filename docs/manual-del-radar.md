@@ -636,6 +636,31 @@ las respuestas del formulario ni sus enlaces.
    En el **Calendario** de Campañas, cada día con piezas comprometidas lleva un punto con su número (en rojo si alguna
    venció sin publicarse).
 
+**Aprobación de contenido (si la campaña la pide):** cuando el brief de la campaña marca **Requiere aprobación antes
+de publicar**, cada pieza comprometida trae, junto a su fecha, un chip con su estado de aprobación: **Pendiente**,
+**Por revisar** (amarillo), **Cambios pedidos** (rojo), **Aprobada** (verde). El chip abre el panel de la pieza, a la
+derecha:
+
+1. **Link del borrador:** pega el link que te mandó el creador (Drive, WeTransfer, Frame.io o el que sea; empieza con
+   https://) y aprieta **Guardar link**. **Abrir el borrador** lo abre en otra pestaña.
+2. **Enviar a revisión** la deja en **Por revisar**. Sin link del borrador no avanza y lo dice al lado del botón.
+3. Quien revisa aprieta **Aprobar** o **Pedir cambios**. Pedir cambios necesita un comentario: escribe qué hay que
+   cambiar en el cuadro de comentario (el botón dice por qué no avanza mientras está vacío). Con el borrador nuevo,
+   **Enviar el borrador nuevo** la vuelve a **Por revisar**. Una aprobada se puede **Reabrir** (también con
+   comentario).
+4. **Comentarios:** dos pestañas, **Con el cliente** e **Internos** (se abre en Internos). Lo que escribes queda en la
+   pestaña que estás viendo, y cada comentario dice dónde quedó (**Interno**, **Lo ve el cliente** o **Del cliente**).
+   Los internos nunca le llegan al cliente. **Solo comentar** guarda el comentario sin cambiar el estado; el tuyo lo
+   puedes **Borrar**.
+5. **Copiar para el creador** copia lo último que se pidió cambiar con el link del borrador, para mandárselo por
+   WhatsApp o correo.
+6. Cuando registras la publicación (abajo), la pieza queda **Publicada**. Si no estaba aprobada, igual se registra
+   (manda lo que pasó), pero queda marcada **Publicada sin aprobación**. Si borras esa publicación, la pieza vuelve al
+   estado que tenía.
+
+Cada paso sale con **Deshacer**: vuelve al estado anterior (y se lleva el comentario que lo acompañó) si nadie movió
+la pieza después; si alguien la movió, lo dice y la deja como esa persona la dejó.
+
 **Registrar publicaciones:**
 
 1. En **Publicaciones**, pega uno o varios links (Instagram, TikTok, YouTube u otros).
@@ -1081,6 +1106,10 @@ vencidos · 2 para hoy →": apriétalo para ir).
 - **Próximos 7 días:** lo que viene esta semana. Una tarea sin fecha no aparece nunca.
 - **Recordatorios:** los tuyos que vienen (los de hoy y los atrasados van arriba, en **Hoy** y **Vencido**). Ver
   "Recordatorios", más abajo.
+- **Para revisar:** las piezas **Por revisar** de tus campañas que piden aprobación (capítulo 8). **Revisar** abre el
+  panel de la pieza ahí mismo.
+- **Cambios pedidos:** las piezas con **Cambios pedidos** de los creadores que te tocan, mientras esperas el borrador
+  nuevo. **Ver la pieza** abre su panel. Estas dos no se repiten en Vencido, Hoy ni Próximos.
 - **Esperando a otros:** las propuestas que enviaste (con su enlace para el cliente activo) y que el cliente no ha
   respondido en 3 días, y los despachos que se dan por entregados (5 días después del despacho) y siguen sin
   publicación 7 días después. El Radar no sabe cuándo llega un envío: lo **estima**. Los tres días se cambian en
