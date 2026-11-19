@@ -218,7 +218,7 @@ describe('adaptar: el trabajo del equipo (S19)', () => {
   });
   test('sin las tablas de trabajo el adaptador no falla', () => {
     expect(adaptar(base).trabajo).toEqual({ ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [],
-      responsables: [], plan: [], recordatorios: [], favoritos: [] });
+      responsables: [], plan: [], recordatorios: [], favoritos: [], avisos: [] });
   });
   test('S81: los responsables llegan como filas (copias), para saber quién está a cargo de qué', () => {
     const fila = { id: 5, campana_id: 'radar-camp', propuesta_id: null, user_id: B, agregado_por: A, created_at: '2026-11-16T10:00:00+00:00' };
@@ -248,6 +248,16 @@ describe('adaptar: los favoritos (S91)', () => {
     const t = adaptar({ ...comoBase(tablas), favoritos: [fila] }).trabajo;
     expect(t.favoritos).toEqual([fila]);
     expect(t.favoritos[0]).not.toBe(fila);
+  });
+});
+
+describe('adaptar: los avisos (S92)', () => {
+  test('llegan como filas (copias) en trabajo.avisos', () => {
+    const fila = { id: 4, para: 'u-a', tipo: 'mencion', de: 'u-b', persona_id: 'p1', nota_id: 2, detalle: { n: 1 },
+      leido_en: null, archivado_en: null, creado: '2026-11-19T10:00:00+00:00' };
+    const t = adaptar({ ...comoBase(tablas), avisos: [fila] }).trabajo;
+    expect(t.avisos).toEqual([fila]);
+    expect(t.avisos[0]).not.toBe(fila);
   });
 });
 

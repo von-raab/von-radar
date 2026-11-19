@@ -134,6 +134,12 @@ describe('secuencia "G luego…"', () => {
     expect([s.tecla(t('G', { shiftKey: true }), 20), s.tecla(t('c'), 30)]).toEqual(['espera', 'ir-campanas']);
     expect([s.tecla(t('g'), 40), s.tecla(t('s'), 50)]).toEqual(['espera', 'ir-scouting']);
   });
+  test('S92: G luego B abre la bandeja de avisos', () => {
+    const s = secuencia();
+    expect([s.tecla(t('g'), 0), s.tecla(t('b'), 10)]).toEqual(['espera', 'ir-bandeja']);
+    expect(textoAtajo(atajo('ir-bandeja'), false)).toBe('G luego B');
+    expect(atajo('ir-bandeja')?.ambito).toBe('global');
+  });
   test('se vence a los 1,5 s', () => {
     const s = secuencia();
     s.tecla(t('g'), 0);

@@ -105,6 +105,15 @@ describe('reemplazarDatos', () => {
     expect(E.T.favoritos).toBe(lista);
     expect(E.T.favoritos.map(x => x.ref)).toEqual(['c1', 'p2']);
   });
+  it('S92: los avisos sin leer se reemplazan con cada carga, en la misma lista (T.avisos)', () => {
+    const a = (id, n) => ({ id, tipo: 'mencion', detalle: { n }, leido_en: null, creado: '2026-11-19T10:00:00Z' });
+    E.reemplazarDatos(adaptar(filas({ avisos: [a(1, 1)] })));
+    const lista = E.T.avisos;
+    expect(lista.map(x => x.id)).toEqual([1]);
+    E.reemplazarDatos(adaptar(filas({ avisos: [a(2, 3)] })));
+    expect(E.T.avisos).toBe(lista);
+    expect(E.T.avisos.map(x => [x.id, x.detalle.n])).toEqual([[2, 3]]);
+  });
   it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
     let soltar;
     base.crearCampanas = () => new Promise(ok => { soltar = ok; });

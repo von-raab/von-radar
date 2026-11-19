@@ -89,7 +89,7 @@ describe('la hoja de atajos', () => {
     const { html } = await hoja({ esMac: false, unaTecla: false });
     expect(html).toMatch(/<div class="ay-off"><dt><kbd>X<\/kbd><\/dt>/);
     expect(html).toMatch(/<div><dt><kbd>Ctrl<\/kbd> <kbd>K<\/kbd><\/dt>/);
-    expect((html.match(/class="ay-off"/g) || []).length).toBe(10);   // /, ?, las cuatro G, X, N, H y S
+    expect((html.match(/class="ay-off"/g) || []).length).toBe(11);   // /, ?, las cinco G, X, N, H y S
   });
 });
 

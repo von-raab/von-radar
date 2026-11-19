@@ -12,14 +12,14 @@ const MAX_FILAS = 1000;   // max_rows de PostgREST
 
 const TAMANOS = {
   personas: 6504, cuentas: 6551, contactos: 6504, campanas: 40, campana_creadores: 2500, piezas: 1200, despachos: 300,
-  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60, recordatorios: 12, favoritos: 5,
+  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60, recordatorios: 12, favoritos: 5, avisos: 8,
 };
 // El orden que pide la carga en cada tabla (su clave primaria), como lo arma postgrest-js.
 const ORDEN = {
   personas: 'id.asc', cuentas: 'id.asc', contactos: 'persona_id.asc', campanas: 'id.asc',
   campana_creadores: 'campana_id.asc,persona_id.asc', piezas: 'id.asc', despachos: 'id.asc', config_equipo: 'id.asc',
   propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc', piezas_plan: 'id.asc', recordatorios: 'id.asc',
-  favoritos: 'owner.asc,tipo.asc,ref.asc',
+  favoritos: 'owner.asc,tipo.asc,ref.asc', avisos: 'id.asc',
 };
 
 const id5 = (letra, i) => letra + String(i).padStart(5, '0');
@@ -90,6 +90,7 @@ const crearBase = (tamanos = TAMANOS) => {
     } else {
       const pasa = f => filtros.every(([k, v]) => {
         if (v === 'not.is.null') return f[k] !== null && f[k] !== undefined;
+        if (v === 'is.null') return f[k] == null;
         // S89: los recordatorios sin hacer o hechos desde una fecha (`or=(hecho_en.is.null,hecho_en.gte.<instante>)`)
         const o = k === 'or' && /^\(hecho_en\.is\.null,hecho_en\.gte\.(.+)\)$/.exec(v);
         if (o) return f.hecho_en == null || f.hecho_en >= o[1];
@@ -251,6 +252,20 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
     sin.faltan.add('favoritos');
     const { cargarFilas: otra } = await cargarModulo(sin);
     expect((await otra()).favoritos).toEqual([]);
+  });
+
+  test('S92: avisos trae solo los míos sin leer ni archivar; si la base todavía no la tiene, vacía', async () => {
+    const b = crearBase();
+    b.ordenadas('avisos').forEach((f, i) => { f.leido_en = i < 5 ? null : '2026-11-01T00:00:00Z'; f.archivado_en = i === 4 ? 'x' : null; });
+    const { cargarFilas } = await cargarModulo(b);
+    expect((await cargarFilas()).avisos).toHaveLength(4);
+    const p = b.pedidos.find(x => x.tabla === 'avisos');
+    expect(p?.filtros).toEqual({ leido_en: 'is.null', archivado_en: 'is.null' });
+    expect(p?.select).toBe('id,para,tipo,de,persona_id,campana_id,propuesta_id,nota_id,detalle,leido_en,archivado_en,creado');
+    const sin = crearBase();
+    sin.faltan.add('avisos');
+    const { cargarFilas: otra } = await cargarModulo(sin);
+    expect((await otra()).avisos).toEqual([]);
   });
 
   test('S87: piezas_plan se carga entera y, si la base todavía no la tiene, vacía', async () => {

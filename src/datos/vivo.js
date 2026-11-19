@@ -28,6 +28,10 @@ let suscritoAntes = false;
 let estado = 'cerrado';   // 'conectando' | 'suscrito' | 'cortado' | 'cerrado'
 /** @type {{alCambio: (c: import('../calculo/vivo.js').Cambio) => void, alVolver: (o: {primera: boolean}) => void}} */
 let oyentes = { alCambio: () => {}, alVolver: () => {} };
+// S92: la bandeja escucha `avisos` en este mismo canal (la RLS de SELECT deja pasar solo los propios). Lo crudo va a
+// vistas/bandeja.js (calculo/bandeja.js, normalizarAviso); `alVolver`, al quedar suscrito, para releer los sin leer.
+/** @type {{alAviso: (payload: any) => void, alVolver?: () => void} | null} */
+let oyenteAvisos = null;
 
 const quitarCanal = () => {
   if (!canal) return;
@@ -57,6 +61,11 @@ const abrirCanal = () => {
       if (cambio) oyentes.alCambio(cambio);
     });
   });
+  if (oyenteAvisos) {
+    c = c.on('postgres_changes', { event: '*', schema: 'public', table: 'avisos' }, payload => {
+      if (mia === generacion) oyenteAvisos?.alAviso(payload);
+    });
+  }
   canal = c;
   c.subscribe(status => {
     if (mia !== generacion || !activo) return;
@@ -66,6 +75,7 @@ const abrirCanal = () => {
       const primera = !suscritoAntes;
       suscritoAntes = true;
       oyentes.alVolver({ primera });
+      oyenteAvisos?.alVolver?.();
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
       reintentar();
     }
@@ -92,6 +102,17 @@ export const escucharCambios = ({ alCambio, alVolver = () => {} }) => {
   espera = ESPERA_MIN;
   window.addEventListener('online', alVolverRed);
   abrirCanal();
+};
+
+/**
+ * S92: los avisos de quien entró, en el mismo canal. Si el canal ya está abierto, se vuelve a abrir con ellos; con
+ * null deja de escucharlos (en la próxima apertura).
+ * @param {{alAviso: (payload: any) => void, alVolver?: () => void} | null} o
+ */
+export const escucharAvisos = o => {
+  const antes = !!oyenteAvisos;
+  oyenteAvisos = o;
+  if (o && !antes && activo && canal) abrirCanal();
 };
 
 /** Deja de escuchar: cierra el canal y no reintenta más. */

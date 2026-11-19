@@ -17,8 +17,9 @@
 export const ESQUEMA_COPIA = 7;
 /** Hasta qué edad sirve una copia: 7 días. */
 export const EDAD_MAX_MS = 7 * 24 * 3600 * 1000;
-/** Las tablas que nunca van a la copia. */
-export const TABLAS_FUERA = ['contactos', 'despachos'];
+/** Las tablas que nunca van a la copia: las de datos de contacto y, desde S92, los avisos (se leen o archivan en otro
+ * aparato: una copia los mostraría como sin leer hasta la carga real). Una copia de antes no los trae: sigue valiendo. */
+export const TABLAS_FUERA = ['contactos', 'despachos', 'avisos'];
 /** Los campos de `ediciones` que son datos de contacto. */
 export const CAMPOS_PERSONALES = ['rut', 'telefono', 'direccion', 'email'];
 

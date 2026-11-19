@@ -64,9 +64,13 @@ const TABLAS = [
     q => q.or(`hecho_en.is.null,hecho_en.gte.${new Date(Date.now() - RECORDATORIOS_HECHOS_MS).toISOString()}`)],
   // S91: los favoritos de quien entra (la RLS deja ver solo los propios; 50 como mucho), por su clave
   ['favoritos', 'owner, tipo, ref, orden', 'owner,tipo,ref'],
+  // S92: los avisos sin leer de quien entra (la RLS deja ver solo los propios; agrupados, son pocos). Los leídos los
+  // pide la bandeja al abrirse (datos/avisos.js).
+  ['avisos', 'id, para, tipo, de, persona_id, campana_id, propuesta_id, nota_id, detalle, leido_en, archivado_en, creado', 'id',
+    q => q.is('leido_en', null).is('archivado_en', null)],
 ];
-// S81, S87, S89, S91: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
-const OPCIONALES = new Set(['responsables', 'piezas_plan', 'recordatorios', 'favoritos']);
+// S81, S87, S89, S91, S92: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables', 'piezas_plan', 'recordatorios', 'favoritos', 'avisos']);
 const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */

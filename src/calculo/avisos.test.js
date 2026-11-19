@@ -150,7 +150,11 @@ describe('admiteDeshacer', () => {
     for (const a of ['agregar-favorito', 'quitar-favorito']) expect(admiteDeshacer(a)).toBe(true);
     expect(textoAviso('agregar-favorito', '@sint_1')).toBe('Agregado a favoritos: @sint_1');
     expect(textoAviso('quitar-favorito', '@sint_1')).toBe('Quitado de favoritos: @sint_1');
-    expect(ACCIONES_DESHACER.size).toBe(47);
+    // S92: la bandeja (marcar todo como leído vuelve a dejarlos sin leer; archivar, lo devuelve)
+    for (const a of ['leer-avisos', 'archivar-aviso']) expect(admiteDeshacer(a)).toBe(true);
+    expect(textoAviso('leer-avisos')).toBe('Avisos marcados como leídos');
+    expect(textoAviso('archivar-aviso')).toBe('Aviso archivado');
+    expect(ACCIONES_DESHACER.size).toBe(49);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

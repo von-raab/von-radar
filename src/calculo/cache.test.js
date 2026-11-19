@@ -26,9 +26,14 @@ const T0 = Date.UTC(2026, 10, 3, 12, 0, 0);
 describe('sinDatosPersonales', () => {
   it('deja vacías las tablas con datos de contacto (contactos y despachos)', () => {
     const s = sinDatosPersonales(filas());
-    expect(TABLAS_FUERA).toEqual(['contactos', 'despachos']);
+    expect(TABLAS_FUERA).toEqual(['contactos', 'despachos', 'avisos']);
     expect(s.contactos).toEqual([]);
     expect(s.despachos).toEqual([]);
+  });
+
+  it('S92: los avisos tampoco van (son de la sesión y cambian en otro aparato); una copia sin ellos sigue valiendo', () => {
+    const s = sinDatosPersonales({ ...filas(), avisos: [{ id: 1, tipo: 'mencion' }] });
+    expect(s.avisos).toEqual([]);
   });
 
   it('quita las ediciones de RUT, teléfono, dirección y correo, y deja las demás', () => {

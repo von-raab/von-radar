@@ -38,6 +38,8 @@ export const ATAJOS = Object.freeze([
   { id: 'ir-home', teclas: ['G', 'H'], corto: 'Home', ambito: 'global', unaTecla: true, texto: 'Ir al Home' },
   { id: 'ir-campanas', teclas: ['G', 'C'], corto: 'Campañas', ambito: 'global', unaTecla: true, texto: 'Ir a Campañas' },
   { id: 'ir-scouting', teclas: ['G', 'S'], corto: 'Scouting', ambito: 'global', unaTecla: true, texto: 'Ir a Scouting' },
+  // S92: la bandeja de avisos (la campana de la barra)
+  { id: 'ir-bandeja', teclas: ['G', 'B'], corto: 'Avisos', ambito: 'global', unaTecla: true, texto: 'Abrir tus avisos' },
   { id: 'menu', teclas: ['Mod+\\'], corto: 'Menú', ambito: 'global', unaTecla: false, texto: 'Ocultar o mostrar el menú' },
   { id: 'deshacer', teclas: ['Mod+Z'], corto: 'Deshacer', ambito: 'global', unaTecla: false, propio: true,
     texto: 'Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido. También con la flecha junto al buscador' },
