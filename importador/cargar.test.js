@@ -697,3 +697,60 @@ describe('S94: el cruce con el export al final de la carga (cruzar_publicaciones
     expect(avisos.some(t => /cruce: no se pudo cruzar \(PGRST202\)/.test(t))).toBe(true);
   });
 });
+
+describe('los seguidores que trajo la captura automática (S101)', () => {
+  // Lo que deja la función `captura` en una cuenta: seg nuevo y de dónde y de cuándo es (el fixture es del 2026-10-01).
+  const leidaPorApify = (base, fecha, seg = 987654) => {
+    const c = base.tablas.cuentas[0];
+    Object.assign(c, { seg, er: 0.0123, extra: { ...c.extra, seg_fuente: 'apify', seg_fecha: fecha } });
+    return c;
+  };
+  const personaDe = (base, c) => base.tablas.personas.find(p => p.id === c.persona_id);
+
+  test('una importación con datos más viejos no pisa lo que trajo Apify, y lo cuenta', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const delExport = base.tablas.cuentas[0].seg;
+    const segPersona = personaDe(base, base.tablas.cuentas[0]).seg;
+    const c = leidaPorApify(base, '2026-11-16');
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos.seguidores_respetados).toBe(1);
+    expect(c).toMatchObject({ seg: 987654, er: 0.0123, extra: { seg_fuente: 'apify', seg_fecha: '2026-11-16' } });
+    // la persona suma la diferencia (la regla de private.recalcular_seg_persona) y su tramo sale de esa cifra
+    const p = personaDe(base, c);
+    expect(p.seg).toBe(segPersona + 987654 - delExport);
+    expect(p.tramo).toBe(p.seg >= 1e6 ? 'Celebrity' : 'Macro');
+  });
+  test('después, otra corrida no tiene nada que hacer (sigue siendo idempotente)', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    leidaPorApify(base, '2026-11-16');
+    await importar({ datos: crearFixture(), base });
+    const antes = escrituras(base);
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.huboCambios).toBe(false);
+    expect(escrituras(base)).toBe(antes);
+  });
+  test('con datos más nuevos que la lectura, gana el archivo y la cuenta pasa a decir "export"', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const c = leidaPorApify(base, '2026-09-20');
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(r.avisos.seguidores_respetados).toBe(0);
+    expect(c.seg).not.toBe(987654);
+    expect(c.extra).toMatchObject({ seg_fuente: 'export', seg_fecha: '2026-10-01' });
+    const otra = await importar({ datos: crearFixture(), base });
+    expect(otra.huboCambios).toBe(false);
+  });
+  test('sin meta.generado, la fecha de los datos es la de la carga', async () => {
+    const base = crearBaseMemoria();
+    await importar({ datos: crearFixture(), base });
+    const c = leidaPorApify(base, '2999-01-01');
+    const datos = crearFixture();
+    delete datos.meta.generado;
+    expect((await importar({ datos, base })).avisos.seguidores_respetados).toBe(1);
+    expect(c.seg).toBe(987654);
+  });
+});

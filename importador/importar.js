@@ -71,6 +71,11 @@ export const resumir = (resultado, { dryRun = false } = {}) => {
       pl(x.vencidas_sin_post, 'pieza vencida', 'piezas vencidas')} sin post, ${miles(x.sin_divulgacion)} sin #ad, ${
       miles(x.sin_hashtag)} sin hashtag y ${miles(x.sin_mencion)} sin mención.`);
   }
+  // S101: cuentas cuyos seguidores trajo la captura automática después de la fecha del archivo (no se pisaron)
+  const respetadas = resultado.avisos.seguidores_respetados || 0;
+  if (respetadas) lineas.push(respetadas === 1
+    ? 'Seguidores: 1 cuenta quedó con la cifra de Apify, más nueva que la del archivo.'
+    : `Seguidores: ${miles(respetadas)} cuentas quedaron con la cifra de Apify, más nueva que la del archivo.`);
   if (resultado.verificacion) {
     lineas.push('', 'Verificación contra la base (cada fila del JSON, ya en la base y igual)');
     lineas.push(tabla(['tabla', 'JSON', 'en base', 'total en la tabla', ''],

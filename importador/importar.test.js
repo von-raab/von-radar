@@ -136,6 +136,16 @@ describe('lo que imprime', () => {
     expect(texto).toMatch(/Aviso: 2 piezas sin link no se cargan/);
   });
 
+  test('resumir: dice cuántas cuentas quedaron con los seguidores de Apify (S101)', () => {
+    const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
+    const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];
+    const con = n => resumir({ plan: Object.fromEntries(nombres.map(x => [x, plan])),
+      avisos: { piezas_sin_link: 0, piezas_repetidas: 0, seguidores_respetados: n }, verificacion: null });
+    expect(con(1234)).toMatch(/Seguidores: 1\.234 cuentas quedaron con la cifra de Apify, más nueva que la del archivo\./);
+    expect(con(1)).toMatch(/Seguidores: 1 cuenta quedó con la cifra de Apify, más nueva que la del archivo\./);
+    expect(con(0)).not.toMatch(/Seguidores:/);
+  });
+
   test('resumir: avisa de las personas fundidas con las cuentas repartidas, solo con el conteo', () => {
     const plan = { json: 1, crea: 0, actualiza: 0, igual: 1, choques: 0, enBase: 1 };
     const nombres = ['personas', 'cuentas', 'contactos', 'campanas', 'campana_creadores', 'piezas', 'despachos', 'config_equipo'];

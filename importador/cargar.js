@@ -26,6 +26,7 @@ import { planear } from './plan.js';
 import { reconocerAlias } from './alias.js';
 import { registrarCorrida, detalleDeCarga } from './bitacora.js';
 import { asignarCampanas } from './campana-de-pieza.js';
+import { respetarSeguidores, fechaDeDatos } from './seguidores.js';
 
 const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
   const existentes = {};
@@ -36,11 +37,19 @@ const leerTodo = async (base, nombres = TABLAS_EN_ORDEN) => {
   return existentes;
 };
 
-// Las cuentas cuyo usuario corrigió un admin se reconocen por su alias antes de planear (alias.js).
-const deseadasDe = (n, tablas, existentes) =>
-  (n === 'cuentas' ? reconocerAlias(tablas[n], existentes[n]) : tablas[n]);
-const planearTodo = (tablas, existentes) =>
-  Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, planear(TABLAS[n], deseadasDe(n, tablas, existentes), existentes[n])]));
+// Antes de planear: las cuentas cuyo usuario corrigió un admin se reconocen por su alias (alias.js) y los seguidores
+// que trajo la captura automática con fecha posterior al archivo no se pisan (S101, seguidores.js; ajusta también el
+// seg de la persona). `respetadas` cuenta esas cuentas.
+const deseadasTodas = (tablas, existentes, fecha) => {
+  const r = respetarSeguidores({ cuentas: reconocerAlias(tablas.cuentas, existentes.cuentas), personas: tablas.personas },
+    existentes.cuentas, fecha);
+  return { deseadas: { ...tablas, cuentas: r.cuentas, personas: r.personas }, respetadas: r.respetadas };
+};
+const planearTodo = (tablas, existentes, fecha) => {
+  const { deseadas, respetadas } = deseadasTodas(tablas, existentes, fecha);
+  const planes = Object.fromEntries(TABLAS_EN_ORDEN.map(n => [n, planear(TABLAS[n], deseadas[n], existentes[n])]));
+  return { planes, respetadas };
+};
 
 /** Escribe lo que el plan manda crear o actualizar. */
 const escribir = async (base, nombre, plan) => {
@@ -86,7 +95,7 @@ export const resumenDeCruce = respuesta => {
  *   verificacion: Record<string, FilaVerificacion> | null,
  *   avisos: {piezas_sin_link: number, piezas_repetidas: number, fusiones_repartidas: number, er_100: number,
  *     seguidores_0: number, numeros_texto: number, fechas_raras: number, piezas_asignadas: number,
- *     piezas_sin_campana: number},
+ *     piezas_sin_campana: number, seguidores_respetados: number},
  *   escrito: boolean, huboCambios: boolean, choques: number, ok: boolean, plantillas: number,
  *   registrada: boolean, cruce: Record<string, number> | null,
  * }} Resultado
@@ -101,7 +110,9 @@ export const importar = async ({ datos, base, dryRun = false, log = () => {}, fu
   const inicio = new Date();
   const existentes = await leerTodo(base);
   const { tablas, avisos: avisosMapeo, plantillas, fusion } = mapear(datos, { existentes });
-  const planes = planearTodo(tablas, existentes);
+  // S101: de cuándo son los datos del archivo (meta.generado o, si no viene, el día de la carga)
+  const fecha = fechaDeDatos(datos.meta, inicio);
+  const { planes, respetadas } = planearTodo(tablas, existentes, fecha);
   // Las piezas NUEVAS llevan su campaña solo si no hay duda (campana-de-pieza.js), mirando las campañas y
   // participaciones del JSON y de la base. Las que ya están no se tocan: su campana_id es del equipo.
   const asignacion = asignarCampanas(planes.piezas.crear, {
@@ -110,7 +121,7 @@ export const importar = async ({ datos, base, dryRun = false, log = () => {}, fu
   });
   planes.piezas.crear = asignacion.filas;
   const avisos = { ...avisosMapeo, fusiones_repartidas: fusion.repartidas,
-    piezas_asignadas: asignacion.asignadas, piezas_sin_campana: asignacion.sinAsignar };
+    piezas_asignadas: asignacion.asignadas, piezas_sin_campana: asignacion.sinAsignar, seguidores_respetados: respetadas };
 
   /** @type {Record<string, FilaPlan>} */
   const plan = {};
@@ -145,7 +156,7 @@ export const importar = async ({ datos, base, dryRun = false, log = () => {}, fu
 
     // Verificación: lo que hay ahora en la base contra lo que dice el JSON, por tabla.
     const despues = await leerTodo(base);
-    const replanes = planearTodo(tablas, despues);
+    const { planes: replanes } = planearTodo(tablas, despues, fecha);
     resultado.verificacion = {};
     for (const n of TABLAS_EN_ORDEN) {
       const r = replanes[n];
