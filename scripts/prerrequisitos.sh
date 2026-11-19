@@ -187,7 +187,7 @@ if es_v5 "$S"; then
   fi
   REF_S="$REF_V5"
 fi
-[ -n "$(git ls-tree -r --name-only "$REF_S" docs/slices | grep -E "^docs/slices/${S}-")" ] || {
+git ls-tree -r --name-only "$REF_S" docs/slices | grep -E "^docs/slices/${S}-" >/dev/null || {
   echo "BLOQUEADO: no existe docs/slices/${S}-*.md en origin/$RAMA. No lo crees tú: avisa al usuario."; exit 1; }
 if hecho "$S"; then echo "HECHO: $S ya está mergeado en $RAMA. No hay nada que hacer en este workspace."; exit 3; fi
 f=$(faltan "$S")
