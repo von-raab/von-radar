@@ -156,7 +156,12 @@ describe('admiteDeshacer', () => {
     expect(textoAviso('archivar-aviso')).toBe('Aviso archivado');
     // S94: "Revisar publicaciones" (una sola entrada)
     expect(admiteDeshacer('revisar-publicaciones')).toBe(true);
-    expect(ACCIONES_DESHACER.size).toBe(50);
+    // S102: los ajustes de la captura automática (un interruptor, el actor o los topes: una sola entrada) y el tope
+    // propio de una campaña
+    for (const a of ['ajustes-captura', 'tope-captura-campana']) expect(admiteDeshacer(a)).toBe(true);
+    expect(textoAviso('ajustes-captura', 'topes')).toBe('Captura automática: topes');
+    expect(textoAviso('tope-captura-campana', 'US$3')).toBe('Tope de captura de la campaña: US$3');
+    expect(ACCIONES_DESHACER.size).toBe(52);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

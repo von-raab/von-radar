@@ -124,13 +124,17 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // S92: la bandeja (marcar todo como leído vuelve a dejarlos sin leer; archivar, lo devuelve)
   'leer-avisos', 'archivar-aviso',
   // S94: "Revisar publicaciones" de una campaña (Deshacer suelta lo que asignó: una sola entrada)
-  'revisar-publicaciones']);
+  'revisar-publicaciones',
+  // S102: Ajustes → Captura automática (un interruptor, el actor o los topes: una entrada) y el tope propio de una campaña
+  'ajustes-captura', 'tope-captura-campana']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
 /** @type {Record<string, string>} */
 const TEXTOS = {
   'guardar-filtro': 'Filtro guardado',
+  'ajustes-captura': 'Captura automática',
+  'tope-captura-campana': 'Tope de captura de la campaña',
   'borrar-filtro': 'Filtro borrado',
   'renombrar-filtro': 'Filtro renombrado',
   'estado-creador': 'Estado cambiado',

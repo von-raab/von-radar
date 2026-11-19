@@ -33,6 +33,7 @@ import { manAPersona } from './alta-editor.js';
 import { scPropuestas } from './scouting.js';
 import { pintarUsuarios } from './usuarios.js';
 import { pintarSeguridad } from './seguridad.js';
+import { pintarCapturaAjustes } from './captura-ajustes.js';
 
 // Cómo se muestra cada valor en Configuración. CFG y sus valores medidos están en estado.js.
 const CFG_META = {
@@ -108,6 +109,7 @@ const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>So
 export const pintarCfg = () => {
   pintarUsuarios();   // S59: la sección Usuarios (solo en B y solo admin; si no, queda oculta)
   pintarSeguridad();  // S76: la sección Seguridad (código de los admins e inactividad; solo en B y solo admin)
+  pintarCapturaAjustes();  // S102: la captura automática (Apify): estado, topes y gasto; solo en B y solo admin
   const admin = esAdmin(), dis = admin ? '' : ' disabled';
   $('cfgSalida').innerHTML = `<div class="cfgrid">
     ${Object.keys(CFG_DEF).filter(k => esB() || !CFG_SOLO_B.has(k)).map(k => {

@@ -39,6 +39,7 @@ import { textoAviso } from '../calculo/avisos.js';
 import { cifrasConPiezas } from '../calculo/piezas.js';
 import { publicacionesHTML, montarPublicaciones, releerPiezas } from './publicaciones.js';
 import { historiasCapturadasHTML, montarHistoriasCapturadas, releerHistorias } from './historias-capturadas.js';
+import { montarCapturaCampana, releerGastoCampana } from './captura-campana.js';
 import { respuestaFormulario, textoRespuesta } from '../calculo/formulario.js';
 import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreador } from './formulario-creador.js';
 import { briefDeCampana, editarCampanaB } from './campanas.js';
@@ -313,6 +314,7 @@ export const abrirCampanaVista = async (id, aviso = '') => {
   CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
   releerHistorias(id);   // S100
+  releerGastoCampana(id);   // S102: lo gastado este mes en captura (solo admin)
   await irA('campana');
   anotarReciente({ tipo: 'campana', id });   // S91: para ⌘K (Recientes)
   $('cvTit')?.focus({ preventScroll: true });
@@ -650,6 +652,8 @@ export const montarCampana = () => {
     campana: campanaActual,
     creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
   });
+  // S102: lo gastado en captura y el tope propio de la campaña (solo admin)
+  montarCapturaCampana({ campana: campanaActual });
   montarFormularioCreador();
   // S84: las casillas, la barra de los elegidos, el responsable de cada fila y "Solo los míos"
   const enVista = () => esB() && !$('vCampana').classList.contains('oculto');

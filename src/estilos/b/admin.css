@@ -758,3 +758,95 @@
 /* S94: "Cómo se declara la publicidad", un panel aparte con un solo campo a todo el ancho */
 :root[data-diseno="b"] #cfgSalida .cfgdiv{grid-template-columns:minmax(0,1fr);margin-top:24px}
 :root[data-diseno="b"] #cfgSalida .cfgdiv .cfitem input#cfgDivulgacion{flex:1 1 auto;max-width:640px}
+
+/* ---------- Captura automática (S102, solo admin): Apify, sus topes y su gasto, en Ajustes ----------
+   Como Seguridad: filas de texto con su interruptor a la derecha. Arriba el estado y "Probar conexión"; el gasto del mes
+   es una barra con su texto al lado (el número manda, no el color); los tipos, una lista con su costo aproximado; los
+   topes, una fila de campos chicos; las corridas, una tabla que en el celular se apila por fila. "Sin presupuesto" en
+   ámbar y "Falló" / "Perdida" en rojo, siempre con su palabra. */
+#cfgCaptura[hidden]{display:none}
+:root[data-diseno="b"] #cfgCaptura{margin-top:var(--b-gap)}
+:root[data-diseno="b"] #cfgCaptura h5{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);max-width:70ch}
+:root[data-diseno="b"] #cfgCaptura .de a{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #cfgCaptura .cap-estado{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0;font-size:14px}
+:root[data-diseno="b"] #cfgCaptura .cap-lbl{color:var(--b-muted)}
+:root[data-diseno="b"] #cfgCaptura #capEstado{font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura #capProbarTxt{font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgCaptura #capProbarTxt[data-ok="true"]{color:var(--b-pos)}
+:root[data-diseno="b"] #cfgCaptura #capProbarTxt[data-ok="false"]{color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura .cap-gasto{margin-top:20px;padding:14px 16px;border:1px solid var(--b-border);border-radius:var(--b-r-control);
+  background:var(--b-raised)}
+:root[data-diseno="b"] #cfgCaptura .cap-barra{height:8px;margin:10px 0 8px;border-radius:4px;background:var(--b-active);overflow:hidden}
+:root[data-diseno="b"] #cfgCaptura .cap-barra span{display:block;height:100%;border-radius:4px;background:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-barra[data-nivel="alto"] span{background:var(--b-am-borde)}
+:root[data-diseno="b"] #cfgCaptura .cap-barra[data-nivel="lleno"] span{background:var(--b-neg)}
+:root[data-diseno="b"] #cfgCaptura .cap-gasto-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0}
+:root[data-diseno="b"] #cfgCaptura .cap-gasto-txt b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-gasto-txt .de{margin:0}
+:root[data-diseno="b"] #cfgCaptura .seg-fila{display:flex;align-items:center;justify-content:space-between;gap:20px}
+:root[data-diseno="b"] #cfgCaptura .seg-txt{min-width:0}
+:root[data-diseno="b"] #cfgCaptura .cap-maestro{margin-top:22px}
+:root[data-diseno="b"] #cfgCaptura .cap-maestro h4{margin:0;font-size:15px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-tipos{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #cfgCaptura .cap-tipo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 0;
+  border-bottom:1px solid var(--b-rule)}
+:root[data-diseno="b"] #cfgCaptura .cap-txt{min-width:0}
+:root[data-diseno="b"] #cfgCaptura .cap-tipos[data-apagada="true"] .cap-txt{opacity:.7}
+:root[data-diseno="b"] #cfgCaptura .cap-costo{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-nota{font-size:12.5px}
+:root[data-diseno="b"] #cfgCaptura .cap-historias{display:grid;gap:12px;margin-top:22px}
+:root[data-diseno="b"] #cfgCaptura .cap-historias .de{margin-top:-6px}
+:root[data-diseno="b"] #cfgCaptura .usr-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgCaptura select{width:min(100%,16rem);font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-topes{margin-top:24px}
+:root[data-diseno="b"] #cfgCaptura .cap-campos{display:flex;flex-wrap:wrap;gap:14px 20px;margin:10px 0 14px}
+:root[data-diseno="b"] #cfgCaptura .seg-horas{display:flex;align-items:center;gap:8px;color:var(--b-text);font-weight:400}
+:root[data-diseno="b"] #cfgCaptura .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura [aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cfgCaptura .pbtn:disabled,
+:root[data-diseno="b"] #cfgCaptura .interruptor:disabled{opacity:.55;cursor:not-allowed}
+:root[data-diseno="b"] #cfgCaptura .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
+  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura .usr-msg[hidden]{display:none}
+:root[data-diseno="b"] #cfgCaptura #capSoloLectura{background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde)}
+:root[data-diseno="b"] #cfgCaptura .numaviso{display:block;font-size:12.5px;color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura .cap-corridas{margin-top:26px}
+:root[data-diseno="b"] #cfgCaptura .cap-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+:root[data-diseno="b"] #cfgCaptura .cap-tabla-marco{overflow-x:auto}
+:root[data-diseno="b"] #cfgCaptura table.cap-tabla{width:100%;border-collapse:collapse;font-size:13.5px}
+:root[data-diseno="b"] #cfgCaptura .cap-tabla th{padding:6px 10px 6px 0;text-align:left;font-size:12.5px;font-weight:500;color:var(--b-muted);
+  border-bottom:1px solid var(--b-border);white-space:nowrap}
+:root[data-diseno="b"] #cfgCaptura .cap-tabla td{padding:8px 10px 8px 0;border-bottom:1px solid var(--b-rule);color:var(--b-text);vertical-align:top}
+:root[data-diseno="b"] #cfgCaptura .cap-tabla .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] #cfgCaptura .cap-est{display:inline-block;white-space:nowrap}
+:root[data-diseno="b"] #cfgCaptura tr[data-aviso="ambar"] .cap-est{padding:1px 8px;border-radius:var(--b-r-chip);
+  background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde)}
+:root[data-diseno="b"] #cfgCaptura tr[data-aviso="rojo"] .cap-est{padding:1px 8px;border-radius:var(--b-r-chip);
+  background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura .usr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:560px){
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla thead{display:none}
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla :is(tbody,tr,td){display:block;width:auto}
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla tr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;
+    border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla td{display:contents;border:0}
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla td::before{content:attr(data-col);color:var(--b-muted);font-size:12.5px}
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla .num{text-align:left}
+  :root[data-diseno="b"] #cfgCaptura .cap-campos label{flex:1 1 9rem}
+}
+
+/* S102 · En la vista de una campaña (solo admin): "Captura: US$1,20 de US$6 este mes" y su tope propio */
+:root[data-diseno="b"] #cvCapCampana:empty{display:none}
+:root[data-diseno="b"] #cvCapCampana{margin:10px 0 0;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cvCapCampana .cvcap-linea{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0}
+:root[data-diseno="b"] #cvCapCampana .cvcap-linea b{font-weight:500;color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #cvCapCampana form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 10px;margin-top:10px}
+:root[data-diseno="b"] #cvCapCampana form[hidden]{display:none}
+:root[data-diseno="b"] #cvCapCampana label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] #cvCapCampana .cvcap-campo{display:flex;align-items:center;gap:8px;color:var(--b-text);font-weight:400}
+:root[data-diseno="b"] #cvCapCampana input{width:6rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cvCapCampana [aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cvCapCampana .cvcap-msg{flex-basis:100%;margin:0;color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cvCapCampana .cvcap-msg:empty{display:none}
+:root[data-diseno="b"] #cvCapCampana .numaviso{display:block;font-size:12.5px;color:var(--b-neg-ink)}

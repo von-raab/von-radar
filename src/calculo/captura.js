@@ -412,3 +412,28 @@ export const cambiosDeConfig = (antes, despues) => {
   }
   return { cambios, antes: previo };
 };
+
+/**
+ * @typedef {{encendida: boolean, historias: boolean, posts: boolean, perfiles_activos: boolean, perfiles_base: boolean,
+ *   actor_historias: string, tope_mes_usd: number, tope_campana_usd: number, tope_corrida_usd: number,
+ *   cierre_dias: number, guardar_imagen_historias: boolean, dias_imagen: number, gastado_mes: number, version: number,
+ *   ultimo_aviso: string | null}} ConfigCaptura
+ */
+
+/**
+ * Lo que devuelve estado_captura() (S98) con los nombres de las columnas de captura_config, los montos como números.
+ * @param {any} e
+ * @returns {ConfigCaptura | null}
+ */
+export const configPlana = e => {
+  if (!e || typeof e !== 'object') return null;
+  const t = e.tipos || {}, k = e.topes || {};
+  return {
+    encendida: !!e.encendida, historias: !!t.historias, posts: !!t.posts, perfiles_activos: !!t.perfiles_activos,
+    perfiles_base: !!t.perfiles_base, actor_historias: e.actor_historias === 'respaldo' ? 'respaldo' : 'principal',
+    tope_mes_usd: numCaptura(k.mes) ?? 0, tope_campana_usd: numCaptura(k.campana) ?? 0, tope_corrida_usd: numCaptura(k.corrida) ?? 0,
+    cierre_dias: numCaptura(e.cierre_dias) ?? 0, guardar_imagen_historias: !!e.guardar_imagen_historias,
+    dias_imagen: numCaptura(e.dias_imagen) ?? 0, gastado_mes: numCaptura(e.gastado_mes) ?? 0,
+    version: numCaptura(e.version) ?? 0, ultimo_aviso: typeof e.ultimo_aviso === 'string' ? e.ultimo_aviso : null,
+  };
+};

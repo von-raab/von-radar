@@ -30,6 +30,7 @@ import { enTandas, TANDA, resumenImportacion, restaurables } from '../calculo/im
 import { estadoDe } from '../calculo/seguimiento.js';
 import { capturaVisible, textoCosto, textoMotivo, origenCifra, finDeCorridas, cambiosDeCaptura } from '../calculo/captura.js';
 import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas } from '../datos/captura.js';
+import { capturaCampanaHTML, repintarCapturaCampana } from './captura-campana.js';
 import { esB } from '../ui/version.js';
 import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { fuenteActiva } from '../datos/fuentes/fuente.js';
@@ -283,6 +284,7 @@ export const publicacionesHTML = () => {
       <span id="cvCsvNota">${notaCsv()}</span>
     </div>
     <div class="cv-pz-auto" id="cvPzAuto">${capturaHTML(c)}</div>
+    <div id="cvCapCampana">${capturaCampanaHTML(c)}</div>
     <p class="cv-pz-res" id="cvCsvRes" role="status"></p>
     <div id="cvPzTabla">${tablaHTML()}</div>`;
 };
@@ -309,6 +311,7 @@ const repintarCaptura = () => {
   const c = CTX.campana(); if (!c) return;
   const el = $('cvPzAuto'); if (el) el.innerHTML = capturaHTML(c);
   const nota = $('cvCsvNota'); if (nota) nota.textContent = notaCsv();
+  repintarCapturaCampana();   // S102: lo gastado y el tope propio (solo admin, con la captura configurada)
 };
 /** @param {string} cid @param {{pidiendo: boolean, texto: string}} estado */
 const ponerPide = (cid, estado) => { PIDE.set(cid, estado); if (CTX.campana()?.id === cid) repintarCaptura(); };

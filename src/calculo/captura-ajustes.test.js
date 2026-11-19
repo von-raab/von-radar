@@ -3,7 +3,7 @@
 import { describe, test, expect } from 'vitest';
 import { estadoTexto, validarTopes, validarTopePropio, resumenGasto, barraGasto, filaCorrida, textoProbar, textoLimitesApify,
   textoMonto, PRECIOS_CAPTURA, estimarCostos, textoEstimado, volumenCaptura, textoGastoCampana, cambiosDeConfig,
-  RANGOS_CAPTURA } from './captura.js';
+  RANGOS_CAPTURA, configPlana } from './captura.js';
 import { ACTORES } from '../../supabase/functions/captura/actores.js';
 import { TOPE_CAMPANA_MAX } from '../../supabase/functions/captura/topes.js';
 
@@ -193,5 +193,19 @@ describe('cambiosDeConfig: lo que cambió y lo de antes (para Deshacer)', () => 
     expect(cambiosDeConfig({ encendida: false, tope_mes_usd: 20, cierre_dias: 2 }, { encendida: true, tope_mes_usd: 20, cierre_dias: 3 }))
       .toEqual({ cambios: { encendida: true, cierre_dias: 3 }, antes: { encendida: false, cierre_dias: 2 } });
     expect(cambiosDeConfig({ tope_mes_usd: '20.00' }, { tope_mes_usd: 20 })).toEqual({ cambios: {}, antes: {} });
+  });
+});
+
+describe('configPlana: estado_captura() con los nombres de las columnas de captura_config', () => {
+  test('aplana tipos y topes y pasa los montos a número', () => {
+    expect(configPlana({ encendida: false, tipos: { historias: true, posts: true, perfiles_activos: true, perfiles_base: false },
+      actor_historias: 'principal', topes: { mes: '20.00', campana: '6.00', corrida: '2.00' }, cierre_dias: 2, enfriar_horas: 6,
+      guardar_imagen_historias: true, dias_imagen: 180, gastado_mes: '1.25', version: 3, ultimo_aviso: null }))
+      .toEqual({ encendida: false, historias: true, posts: true, perfiles_activos: true, perfiles_base: false,
+        actor_historias: 'principal', tope_mes_usd: 20, tope_campana_usd: 6, tope_corrida_usd: 2, cierre_dias: 2,
+        guardar_imagen_historias: true, dias_imagen: 180, gastado_mes: 1.25, version: 3, ultimo_aviso: null });
+  });
+  test('sin fila (no es miembro): null', () => {
+    expect(configPlana(null)).toBe(null);
   });
 });

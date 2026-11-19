@@ -36,6 +36,8 @@ vi.mock('../datos/captura.js', () => ({
   leerCapturas: async () => h.filasCapturas,
   escucharCapturas: (ids, f) => { h.oyenteCapturas = f; return () => { h.paradas++; }; },
 }));
+// S102: la línea de captura de la campaña (solo admin) tiene su propio test (captura-campana.test.js)
+vi.mock('./captura-campana.js', () => ({ capturaCampanaHTML: () => '', repintarCapturaCampana: () => {} }));
 vi.mock('../estado.js', () => ({ CFG: {}, P: [], PID: new Map(), todasCampanas: () => [{ id: 'c1', nombre: 'Campaña sintética' }] }));
 
 const LINK = 'https://www.instagram.com/p/SINT02foto/';

@@ -26,6 +26,8 @@ vi.mock('../datos/piezas.js', () => ({
   soltarPiezas: async previas => { h.soltadas.push(...previas); return previas.length; },
   editarPieza: async (id, cambios) => (h.editar ? h.editar(id, cambios) : {}), borrarPiezas: async ids => ids.length,
 }));
+// S102: la línea de captura de la campaña (solo admin) tiene su propio test (captura-campana.test.js)
+vi.mock('./captura-campana.js', () => ({ capturaCampanaHTML: () => '', repintarCapturaCampana: () => {} }));
 vi.mock('../estado.js', () => ({ CFG: {}, get P() { return h.P; }, get PID() { return h.PID; }, todasCampanas: () => [] }));
 
 import { fijarFilas, filasActuales } from '../datos/memoria.js';
