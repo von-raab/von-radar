@@ -24,6 +24,22 @@ const n = v => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !=
 /** Al centavo, hacia abajo, nunca negativo (y 0 si no es un número). @param {number} x */
 const centavos = x => (Number.isFinite(x) && x > 0 ? Math.floor(x * 100 + 1e-9) / 100 : 0);
 
+/** El tope por campaña más alto que se acepta (el mismo rango de captura_config.tope_campana_usd). */
+export const TOPE_CAMPANA_MAX = 100;
+
+/**
+ * S102: el tope del mes de una campaña. Un admin puede darle uno propio en su vista (`campanas.extra.tope_captura_usd`,
+ * de 0 a TOPE_CAMPANA_MAX; 0 = esa campaña no gasta); sin él, o con un valor que no sirve, el general de
+ * captura_config.
+ * @param {{tope_captura_usd?: unknown} | null | undefined} campana
+ * @param {unknown} general captura_config.tope_campana_usd
+ * @returns {number}
+ */
+export const topeDeCampana = (campana, general) => {
+  const propio = n(campana?.tope_captura_usd);
+  return Number.isFinite(propio) && propio >= 0 && propio <= TOPE_CAMPANA_MAX ? propio : n(general);
+};
+
 /**
  * Lo que queda para una corrida. `topeCampana` null: una corrida de varias campañas (sin tope de campaña).
  * @param {{topeMes: unknown, gastadoMes: unknown, topeCampana?: unknown, gastadoCampana?: unknown, topeCorrida: unknown}} t

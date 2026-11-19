@@ -73,8 +73,12 @@ export const crearRepo = (admin, { comoUsuario }) => ({
       .in('estado', ['pendiente', 'corriendo', 'terminada']).order('creada', { ascending: false }).limit(1).maybeSingle(), 'capturas');
     return fila?.creada || null;
   },
-  campanasActivas: () => todas((d, h) => admin.from('campanas').select('id, desde, hasta').is('archivada_en', null)
+  // S102: con su tope propio (campanas.extra.tope_captura_usd; solo esa llave de extra), si un admin le dio uno
+  campanasActivas: () => todas((d, h) => admin.from('campanas').select('id, desde, hasta, tope_captura_usd:extra->tope_captura_usd')
+    .is('archivada_en', null)
     .eq('tipo', 'campana').order('id').range(d, h), 'campanas'),
+  topePropio: async (/** @type {string} */ cid) => (await leer(admin.from('campanas')
+    .select('tope_captura_usd:extra->tope_captura_usd').eq('id', cid).maybeSingle(), 'campanas'))?.tope_captura_usd ?? null,
   piezasDeCampanas: (/** @type {string[]} */ cids) => todas((d, h) => admin.from('piezas').select(COLUMNAS_PIEZA)
     .in('campana_id', cids).not('link', 'is', null).order('id').range(d, h), 'piezas'),
   piezasPorIds: async (/** @type {number[]} */ ids) => {

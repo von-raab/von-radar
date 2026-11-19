@@ -49,7 +49,7 @@ const repoFalso = () => {
     gastoMes: async () => [...capturas.values()].reduce((a, k) => a + (k.costo_usd || 0), 0),
     gastoCampana: async cid => [...capturas.values()].filter(k => k.campana_id === cid).reduce((a, k) => a + (k.costo_usd || 0), 0)
       + reparto.filter(r => r.campana_id === cid).reduce((a, r) => a + r.costo_usd, 0),
-    campanasActivas: async () => campanas.map(({ id, desde, hasta }) => ({ id, desde, hasta })),
+    campanasActivas: async () => campanas.map(({ id, desde, hasta, tope_captura_usd }) => ({ id, desde, hasta, tope_captura_usd })),
     campanasPorIds: async ids => campanas.filter(c => ids.includes(c.id)).map(c => ({ ...c })),
     creadoresDeCampanas: async cids => creadores.filter(f => cids.includes(f.campana_id)).map(f => ({ ...f })),
     cuentasDePersonas: async pids => cuentas.filter(k => pids.includes(k.persona_id)).map(k => ({ ...k })),
@@ -203,6 +203,12 @@ describe('programada: historias', () => {
     const r = await cron('historias');
     expect(repo.capturas.get(r.cuerpo.capturas[0]).detalle).toEqual({ cuentas: { 11: ['c1'], 12: ['c1'] } });
     expect(repo.capturas.get(r.cuerpo.capturas[0]).campana_id).toBe('c1');   // una sola campaña: sin reparto
+  });
+  test('S102: el tope propio de la campaña manda (más bajo: queda fuera antes del general)', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: 'c2', motivo: 'manual', estado: 'terminada', costo_usd: 1, creada: '2026-11-10T10:00:00Z' });
+    repo.campanas[1].tope_captura_usd = 1;
+    const r = await cron('historias');
+    expect(repo.capturas.get(r.cuerpo.capturas[0]).detalle).toEqual({ cuentas: { 11: ['c1'], 12: ['c1'] } });
   });
   test('apagada, con las historias apagadas o sin nadie a quien pedirle → no corre', async () => {
     repo.ajustes.historias = false;

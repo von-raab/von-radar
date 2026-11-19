@@ -15,7 +15,7 @@
 // las que no alcanzan quedan con la historia guardada y sin imagen (`detalle.sin_imagen`).
 import { actorDeHistorias, actorPorId, enLotes, LOTE_HISTORIAS, HISTORIAS_POR_USUARIO } from './actores.js';
 import { diaChile } from './mapeo.js';
-import { decidir, campanasParaPosts } from './topes.js';
+import { decidir, campanasParaPosts, topeDeCampana } from './topes.js';
 import { pedidoHistorias, elegirCampana, rutaImagen, linkHistoria } from './historias.js';
 
 /** Imágenes que se bajan a la vez. */
@@ -95,7 +95,7 @@ export const crearHistorias = ({ repo, apify, almacen, descargar, ahora, secreto
     /** @type {{id: string}[]} */
     const campanas = [];
     for (const k of activas)
-      if ((Number(await repo.gastoCampana(k.id)) || 0) < Number(c.tope_campana_usd)) campanas.push({ id: k.id });
+      if ((Number(await repo.gastoCampana(k.id)) || 0) < topeDeCampana(k, c.tope_campana_usd)) campanas.push({ id: k.id });
     const creadores = campanas.length ? await repo.creadoresDeCampanas(campanas.map(k => k.id)) : [];
     const pids = [...new Set(creadores.map((/** @type {any} */ f) => f.persona_id))];
     const cuentas = pids.length ? await repo.cuentasDePersonas(pids) : [];

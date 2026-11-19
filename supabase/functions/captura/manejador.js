@@ -21,7 +21,7 @@
 import { cabecerasCors } from '../admin-usuarios/reglas.js';
 import { ACTORES, actorDePosts, actorDePerfiles, actorPorId, enLotes, LOTE_PERFILES } from './actores.js';
 import { capturable, claveDeLink, cambiosDePieza, diaChile, emvDesde, clavePerfil, filaPerfil, cambiosDeCuenta } from './mapeo.js';
-import { decidir, enfriado, maxItems, campanasParaPosts, recienPublicada } from './topes.js';
+import { decidir, enfriado, maxItems, campanasParaPosts, recienPublicada, topeDeCampana } from './topes.js';
 import { crearHistorias } from './historias-corrida.js';
 import { elegirPerfiles, cupoBase } from './perfiles.js';
 
@@ -227,7 +227,9 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
     const ok = (/** @type {Record<string, unknown>} */ cuerpo, status = 200) => ({ status, cuerpo });
     if (!pedidas.length) return ok({ ok: false, motivo: 'sin_piezas' });
 
-    const topeCampana = campanaUnica ? Number(c.tope_campana_usd) : null;
+    // S102: con su tope propio (campanas.extra.tope_captura_usd), si un admin le dio uno
+    const topeCampana = campanaUnica
+      ? topeDeCampana({ tope_captura_usd: await repo.topePropio(campanaUnica) }, c.tope_campana_usd) : null;
     let gastadoMes = Number(await repo.gastoMes()) || 0;
     let gastadoCampana = campanaUnica ? Number(await repo.gastoCampana(campanaUnica)) || 0 : null;
     /** @type {number[]} */
@@ -281,7 +283,7 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
     /** @type {string[]} */
     const conPresupuesto = [];
     for (const k of campanas)
-      if ((Number(await repo.gastoCampana(k.id)) || 0) < Number(c.tope_campana_usd)) conPresupuesto.push(k.id);
+      if ((Number(await repo.gastoCampana(k.id)) || 0) < topeDeCampana(k, c.tope_campana_usd)) conPresupuesto.push(k.id);
     const piezas = conPresupuesto.length ? (await repo.piezasDeCampanas(conPresupuesto))
       .filter((/** @type {any} */ p) => capturable(p.link) && recienPublicada(p.fecha, hoy)) : [];
     if (!piezas.length) return { ok: true, capturas: [], piezas: 0 };
@@ -375,7 +377,7 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       /** @type {string[]} */
       const conPresupuesto = [];
       for (const k of campanas)
-        if ((Number(await repo.gastoCampana(k.id)) || 0) < Number(c.tope_campana_usd)) conPresupuesto.push(k.id);
+        if ((Number(await repo.gastoCampana(k.id)) || 0) < topeDeCampana(k, c.tope_campana_usd)) conPresupuesto.push(k.id);
       const creadores = conPresupuesto.length ? await repo.creadoresParaPerfiles(conPresupuesto) : [];
       for (const f of creadores) campanasDe.set(f.persona_id, [...(campanasDe.get(f.persona_id) || []), f.campana_id]);
       const pids = [...new Set([...creadores.map((/** @type {any} */ f) => f.persona_id), ...(await repo.personasDePropuestasAbiertas())])];

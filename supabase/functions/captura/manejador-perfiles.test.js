@@ -154,6 +154,12 @@ describe('programada perfiles: los activos (base apagada)', () => {
     expect(iniciadas()[0].o).toMatchObject({ maxTotalChargeUsd: 2, maxItems: 3, timeout: 900,
       webhook: { url: URL_WEBHOOK, secreto: WEBHOOK } });
   });
+  test('S102: una campaña con tope propio en 0 no suma sus creadores (solo quedan los de propuestas)', async () => {
+    repo.campanas[0].tope_captura_usd = 0;
+    const r = await perfiles();
+    expect(r.cuerpo).toMatchObject({ ok: true, cuentas: 1 });
+    expect(iniciadas().map(l => l.input.profiles || l.input.usernames)).toEqual([['sintetica_03']]);
+  });
   test('las filas de capturas: tipo perfiles, motivo semanal, los ids de las cuentas (nunca usuarios)', async () => {
     await perfiles();
     const [ig, tt] = filas();

@@ -44,6 +44,21 @@ describe('repo de la captura', () => {
     const error = crearRepo(admin, { comoUsuario: () => clienteFalso(() => ({ data: null, error: { code: '42501' } })) });
     expect(await error.campanaVisible('tok-ok', 'c2')).toBe(false);
   });
+  // S102: el tope propio de una campaña (campanas.extra.tope_captura_usd) viaja con las activas y se lee para el manual
+  test('campanasActivas trae el tope propio de cada campaña (solo esa llave de extra)', async () => {
+    const admin = clienteFalso(() => ({ data: [{ id: 'c1', desde: null, hasta: null, tope_captura_usd: 3 }], error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    expect(await repo.campanasActivas()).toEqual([{ id: 'c1', desde: null, hasta: null, tope_captura_usd: 3 }]);
+    expect(paso(admin.consultas[0], 'select')[1]).toBe('id, desde, hasta, tope_captura_usd:extra->tope_captura_usd');
+  });
+  test('topePropio: el de esa campaña, o null', async () => {
+    const admin = clienteFalso(q => ({ data: paso(q, 'eq')[2] === 'c1' ? { tope_captura_usd: 2.5 } : null, error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    expect(await repo.topePropio('c1')).toBe(2.5);
+    expect(await repo.topePropio('c9')).toBe(null);
+    expect(admin.consultas[0].tabla).toBe('campanas');
+    expect(paso(admin.consultas[0], 'select')[1]).toBe('tope_captura_usd:extra->tope_captura_usd');
+  });
   test('usuarioDeToken valida con Auth', async () => {
     const repo = crearRepo(clienteFalso(), { comoUsuario: () => clienteFalso() });
     expect(await repo.usuarioDeToken('tok-ok')).toEqual({ id: 'u1', aal: 'aal1' });

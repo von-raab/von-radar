@@ -1,7 +1,8 @@
 // S99: los topes de gasto de la captura (docs/captura-automatica.md §6): lo que queda del mes, de la campaña y de la
 // corrida; el mínimo del actor; las prioridades cuando el mes se acaba; y el "una cada 6 h" de "Actualizar cifras".
 import { describe, test, expect } from 'vitest';
-import { presupuesto, decidir, PRIORIDAD, MINIMO_USD, maxItems, enfriado, campanasParaPosts, recienPublicada } from './topes.js';
+import { presupuesto, decidir, PRIORIDAD, MINIMO_USD, maxItems, enfriado, campanasParaPosts, recienPublicada, topeDeCampana,
+  TOPE_CAMPANA_MAX } from './topes.js';
 
 const config = { topeMes: 20, gastadoMes: 0, topeCampana: 6, gastadoCampana: 0, topeCorrida: 2 };
 
@@ -109,5 +110,24 @@ describe('recienPublicada: solo piezas publicadas hace 60 días o menos', () => 
     expect(recienPublicada(null, '2026-11-17')).toBe(true);
     expect(recienPublicada('2026-09-18', '2026-11-17')).toBe(true);
     expect(recienPublicada('2026-09-17', '2026-11-17')).toBe(false);
+  });
+});
+
+// S102: un admin puede darle a una campaña su propio tope del mes (campanas.extra.tope_captura_usd, Ajustes de la campaña).
+describe('topeDeCampana: el tope propio de una campaña o el general', () => {
+  test('sin tope propio, el general de captura_config', () => {
+    expect(topeDeCampana({ id: 'c1' }, 6)).toBe(6);
+    expect(topeDeCampana({ id: 'c1', tope_captura_usd: null }, '6.00')).toBe(6);
+    expect(topeDeCampana(null, 6)).toBe(6);
+  });
+  test('con tope propio, ese (más alto o más bajo que el general, también 0: la campaña no gasta)', () => {
+    expect(topeDeCampana({ tope_captura_usd: 3 }, 6)).toBe(3);
+    expect(topeDeCampana({ tope_captura_usd: 12.5 }, 6)).toBe(12.5);
+    expect(topeDeCampana({ tope_captura_usd: '2.5' }, 6)).toBe(2.5);
+    expect(topeDeCampana({ tope_captura_usd: 0 }, 6)).toBe(0);
+  });
+  test('un valor que no sirve (negativo, sobre el máximo, texto) se ignora: vale el general', () => {
+    expect(TOPE_CAMPANA_MAX).toBe(100);
+    for (const v of [-1, 100.01, 'mucho', '', true, {}, Number.NaN]) expect(topeDeCampana({ tope_captura_usd: v }, 6)).toBe(6);
   });
 });

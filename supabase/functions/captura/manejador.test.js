@@ -67,6 +67,7 @@ const repoFalso = () => {
       return l[0]?.creada || null;
     },
     campanasActivas: async () => campanas.map(c => ({ ...c })),
+    topePropio: async cid => campanas.find(c => c.id === cid)?.tope_captura_usd ?? null,
     piezasDeCampanas: async cids => [...piezas.values()].filter(p => cids.includes(p.campana_id)).map(p => ({ ...p })),
     piezasPorIds: async ids => [...piezas.values()].filter(p => ids.includes(p.id)).map(p => ({ ...p })),
     seguidores: async ids => ({ cuentas: cuentas.filter(c => ids.includes(c.persona_id)), personas: personas.filter(p => ids.includes(p.id)) }),
@@ -295,6 +296,19 @@ describe('actualizar (el botón "Actualizar cifras")', () => {
   test('sin campana_id → 400', async () => {
     expect((await pedir({ accion: 'actualizar' })).status).toBe(400);
   });
+  // S102: el tope propio de la campaña (campanas.extra.tope_captura_usd) manda sobre el general
+  test('con tope propio de la campaña, lo que queda se calcula con ese', async () => {
+    repo.campanas[0].tope_captura_usd = 1.5;
+    repo.capturas.set(99, { id: 99, campana_id: 'c1', motivo: 'semanal', estado: 'terminada', costo_usd: 0.25, creada: '2026-11-10T10:00:00Z' });
+    await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    const [ig] = apify.llamadas.filter(l => l.que === 'iniciar');
+    expect(ig.o.maxTotalChargeUsd).toBe(1.25);
+  });
+  test('con tope propio en 0, la campaña no gasta: sin_presupuesto', async () => {
+    repo.campanas[0].tope_captura_usd = 0;
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'sin_presupuesto' });
+    expect(apify.llamadas).toEqual([]);
+  });
 });
 
 describe('el webhook', () => {
@@ -447,6 +461,20 @@ describe('programadas de posts', () => {
     await cron('posts_semanal');
     const tt = apify.llamadas.find(l => l.que === 'iniciar' && l.actorId.includes('tiktok'));
     expect(tt.input.postURLs).toEqual(['https://www.tiktok.com/@sintetica_03/video/7300000000000000001']);
+  });
+  test('S102: una campaña con tope propio más bajo que lo que ya gastó queda fuera; con uno más alto, sigue', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: 'c2', motivo: 'manual', estado: 'terminada', costo_usd: 2, creada: '2026-11-10T10:00:00Z' });
+    repo.campanas[1].tope_captura_usd = 2;
+    await cron('posts_semanal');
+    const tt = apify.llamadas.find(l => l.que === 'iniciar' && l.actorId.includes('tiktok'));
+    expect(tt.input.postURLs).toEqual(['https://www.tiktok.com/@sintetica_03/video/7300000000000000001']);
+  });
+  test('S102: con un tope propio más alto que el general, la que gastó el general sigue entrando', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: 'c2', motivo: 'manual', estado: 'terminada', costo_usd: 6, creada: '2026-11-10T10:00:00Z' });
+    repo.campanas[1].tope_captura_usd = 10;
+    await cron('posts_semanal');
+    const tt = apify.llamadas.find(l => l.que === 'iniciar' && l.actorId.includes('tiktok'));
+    expect(tt.input.postURLs).toHaveLength(2);
   });
   test('semanal con el mes casi agotado (≤ 20 %) no corre: deja la fila sin_presupuesto', async () => {
     repo.capturas.set(99, { id: 99, campana_id: null, motivo: 'manual', estado: 'terminada', costo_usd: 16.5, creada: '2026-11-10T10:00:00Z' });
