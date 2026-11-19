@@ -23,6 +23,8 @@
 export const ANCHO_MINIMO = 480;
 /** Un id que sirve para una ruta de Storage y un link (sin `/`, `..` ni espacios). */
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
+/** Un segmento de la ruta en Storage: los ids de campañas y personas del Radar (`origen:usuario`, a veces con `.`). */
+const SEGMENTO = /^[A-Za-z0-9_.:-]{1,100}$/;
 /** Un usuario de Instagram. */
 const USUARIO = /^[a-z0-9._]{1,30}$/;
 /** Un nombre de marca más corto que esto no se busca en los dominios (calzaría con cualquier cosa). */
@@ -218,11 +220,12 @@ export const pedidoHistorias = ({ campanas, creadores, cuentas }) => {
 
 /**
  * Dónde va la imagen en el bucket `historias`: `<campana_id>/<persona_id>/<story_id>.jpg` (la política de Storage
- * mira el primer segmento). null si algún id no sirve para una ruta.
+ * mira el primer segmento). null si algún id no sirve para una ruta (sin `/`, sin `..`, sin empezar con punto).
  * @param {string} campanaId @param {string} personaId @param {string} storyId
  */
 export const rutaImagen = (campanaId, personaId, storyId) =>
-  [campanaId, personaId, storyId].every(x => typeof x === 'string' && ID.test(x)) ? `${campanaId}/${personaId}/${storyId}.jpg` : null;
+  [campanaId, personaId].every(x => typeof x === 'string' && SEGMENTO.test(x) && !x.startsWith('.') && !x.includes('..'))
+    && typeof storyId === 'string' && ID.test(storyId) ? `${campanaId}/${personaId}/${storyId}.jpg` : null;
 
 /** El link de la pieza de una historia. @param {string} usuario @param {string} storyId */
 export const linkHistoria = (usuario, storyId) => `https://www.instagram.com/stories/${usuario}/${storyId}/`;

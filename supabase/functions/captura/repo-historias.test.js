@@ -1,5 +1,5 @@
 // S100: repo-historias.js contra un cliente de supabase-js falso que anota cada consulta. Lo de verdad (RLS, trigger de
-// S87, único por cuenta e historia) lo prueba el pgTAP 31_captura_historias; acá, qué se pide y qué se escribe.
+// S87, único por cuenta e historia) lo prueba el pgTAP 33_captura_historias; acá, qué se pide y qué se escribe.
 import { describe, test, expect } from 'vitest';
 import { crearRepoHistorias } from './repo-historias.js';
 

@@ -143,6 +143,11 @@ describe('ruta y link', () => {
   test('la imagen va en <campaña>/<persona>/<id>.jpg; con ids raros, ninguna', () => {
     expect(rutaImagen('c1', 'p1', '3500000000000000001')).toBe('c1/p1/3500000000000000001.jpg');
     expect(rutaImagen('c1', 'p/../x', '1')).toBe(null);
+    // los ids de personas del Radar llevan `:` y a veces `.` (el origen y el usuario): sirven
+    expect(rutaImagen('c1', 'lefty:sintetica.01', '1')).toBe('c1/lefty:sintetica.01/1.jpg');
+    expect(rutaImagen('c1', '..', '1')).toBe(null);
+    expect(rutaImagen('c1', 'a..b', '1')).toBe(null);
+    expect(rutaImagen('c1', '.oculto', '1')).toBe(null);
     expect(rutaImagen('', 'p1', '1')).toBe(null);
   });
   test('el link de la pieza', () => {
