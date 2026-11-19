@@ -11,6 +11,9 @@ vi.mock('../datos/cliente-publico.js', () => ({
 vi.mock('./lista.js', () => { throw new TypeError('Failed to fetch dynamically imported module: /assets/lista-XXXX.js'); });
 // el del reporte llega, pero falla al pintar
 vi.mock('./reporte.js', () => ({ pintar: async () => { throw new Error('se cayó al pintar'); } }));
+// S97: la revisión del cliente tiene su página
+const pintoRevision = vi.fn(async () => {});
+vi.mock('./revision.js', () => ({ pintar: pintoRevision }));
 
 const TOKEN = 'A'.repeat(43);
 let pagina; let sinCapturar;
@@ -54,4 +57,12 @@ test('si la página falla al pintar, también queda "Reintentar"', async () => {
   expect(pagina.raiz.dataset.estado).toBe('error');
   expect(pagina.raiz.innerHTML).toContain('Reintentar');
   expect(sinCapturar).toEqual([]);
+});
+
+test('S97: /p/revision/<token> abre la página de la revisión, con su título', async () => {
+  pagina = await abrir(`/p/revision/${TOKEN}`);
+  expect(pagina.raiz.dataset.estado).toBe('valido');
+  expect(pagina.raiz.innerHTML).toContain('Revisión de contenido');
+  expect(pintoRevision).toHaveBeenCalledTimes(1);
+  expect(pintoRevision.mock.calls[0][1]).toMatchObject({ token: TOKEN });
 });

@@ -57,6 +57,12 @@ describe('urlEnlace', () => {
     }
     expect(Object.keys(RUTA_DE_TIPO).sort()).toEqual([...TIPOS_ENLACE].sort());
   });
+  test('S97: la revisión del cliente es /p/revision/<token>', () => {
+    expect(TIPOS_ENLACE).toContain('revision');
+    expect(urlEnlace('https://x.example', 'revision', TOKEN)).toBe(`https://x.example/p/revision/${TOKEN}`);
+    expect(leerRutaPublica(`/p/revision/${TOKEN}`)).toEqual({ tipo: 'revision', token: TOKEN });
+    expect(confirmarRevocar('revision').consecuencia).toBe('El cliente ya no podrá abrirlo; no se puede deshacer.');
+  });
   test('un tipo desconocido no arma link', () => {
     expect(() => urlEnlace('https://x.example', 'otro', TOKEN)).toThrow();
   });
@@ -271,6 +277,12 @@ describe('filasEnlaces · vence pronto', () => {
 describe('codigoError', () => {
   test('reconoce los códigos de las RPC públicas', () => {
     for (const c of ['demasiadas_respuestas', 'enlace_no_valido', 'lista_no_disponible', 'lista_confirmada', 'persona_ajena']) {
+      expect(codigoError({ message: c })).toBe(c);
+    }
+  });
+  test('S97: también los de la revisión del cliente', () => {
+    for (const c of ['revision_no_disponible', 'decision_no_valida', 'falta_comentario', 'comentario_largo', 'pieza_ajena',
+      'pieza_no_por_revisar']) {
       expect(codigoError({ message: c })).toBe(c);
     }
   });

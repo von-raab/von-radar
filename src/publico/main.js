@@ -14,7 +14,7 @@ import { esc } from '../ui/escape.js';
 
 /**
  * La página de cada tipo: una función que devuelve el módulo con `pintar(contenedor, {token, vence})`, o null
- * mientras no exista (queda la página base). S54: lista, S55: formulario, S57: reporte.
+ * mientras no exista (queda la página base). S54: lista, S55: formulario, S57: reporte, S97: revisión.
  * @type {Record<string, null | (() => Promise<{pintar: (el: HTMLElement, d: {token: string, vence: string|null}) => unknown}>)>}
  */
 const PAGINAS = {
@@ -29,6 +29,8 @@ PAGINAS.reporte = () => import('./reporte.js');
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
 // S55: el formulario para creadores (/p/form/<token>).
 PAGINAS.formulario = () => import('./formulario.js');
+// S97: la revisión de contenido para el cliente (/p/revision/<token>).
+PAGINAS.revision = () => import('./revision.js');
 
 /**
  * @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c

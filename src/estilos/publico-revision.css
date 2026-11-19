@@ -1,0 +1,126 @@
+/* ============================================================================================
+   S97 · La revisión del cliente (/p/revision/<token>, src/publico/revision.js). Usa los tokens de publico.css.
+   Mobile-first: una tarjeta por pieza a todo el ancho; desde 720 px más aire y los botones en fila.
+   El amarillo lleno solo en "Enviar los cambios"; Aprobar es la decisión fuerte (tinta), Pedir cambios la secundaria.
+   ============================================================================================ */
+:root{
+  --rv-borde:#E4E4DE; --rv-regla:#EDEDE8;
+  --rv-ok-bg:#DCFAE5; --rv-ok-ink:#0F5132;
+  --rv-cambio-bg:#FFF1DC; --rv-cambio-ink:#7A3E00;
+  --rv-revisar-bg:#FBF3C6; --rv-revisar-ink:#5A4E02;
+  --rv-error:#B42318;
+}
+@media (prefers-color-scheme:dark){:root{
+  --rv-borde:#2C2C29; --rv-regla:#232321;
+  --rv-ok-bg:#172A1D; --rv-ok-ink:#5FD394;
+  --rv-cambio-bg:#2E2112; --rv-cambio-ink:#F5B661;
+  --rv-revisar-bg:#29250B; --rv-revisar-ink:#F3DA28;
+  --rv-error:#F08A9C;
+}}
+
+.rv-cab{display:grid;gap:4px}
+.rv-nombre{margin:0;font-family:var(--p-titular);font-weight:600;font-size:24px;line-height:1.1;text-wrap:balance}
+.rv-cliente{margin:0;color:var(--p-muted);font-size:14px}
+.rv-ayuda{margin:8px 0 0;font-size:15px;max-width:52ch}
+
+/* el resumen, pegado arriba mientras se baja */
+.rv-resumen{position:sticky;top:0;z-index:2;margin:20px -16px 0;padding:12px 16px;background:var(--p-ground);
+  border-bottom:1px solid var(--rv-regla);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.rv-resumen:empty{display:none}
+.rv-bloqueo{margin:16px 0 0;padding:12px 14px;border-radius:var(--p-r);background:var(--rv-cambio-bg);color:var(--rv-cambio-ink);font-size:15px}
+.rv-aviso{margin:12px 0;color:var(--rv-error);font-size:15px}
+.rv-vacia{margin:24px 0 0;padding:20px 16px;border:1px dashed var(--rv-borde);border-radius:var(--p-r);color:var(--p-muted);font-size:15px}
+
+/* ---------- las tarjetas ---------- */
+.rv-lista{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.rv-tarjeta{display:grid;gap:14px;padding:16px;background:var(--p-surface);border:1px solid var(--rv-borde);border-radius:var(--p-r);
+  min-width:0;animation:rv-entra .3s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
+.rv-tarjeta[data-estado="por_revisar"]{border-left:3px solid var(--p-am)}
+.rv-tarjeta[data-estado="aprobada"]{border-color:var(--rv-ok-ink)}
+.rv-tarjeta[data-estado="fuera"]{border-style:dashed}
+.rv-tarjeta[data-estado="fuera"]>:not(.rv-estado){opacity:.5}
+@keyframes rv-entra{from{opacity:0;transform:translateY(8px)}}
+
+.rv-quien{display:flex;align-items:center;gap:12px;min-width:0}
+.rv-ini{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--p-raised);
+  font-family:var(--p-titular);font-weight:700;font-size:17px;color:var(--p-muted)}
+.rv-id{min-width:0;flex:1}
+.rv-usuario{margin:0;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.rv-usuario:focus{outline:none}
+.rv-usuario:focus-visible{outline:2px solid var(--p-text);outline-offset:2px}
+.rv-linea{margin:2px 0 0;font-size:14px;color:var(--p-muted)}
+.rv-chip{flex:none;align-self:flex-start;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.rv-chip.por_revisar{background:var(--rv-revisar-bg);color:var(--rv-revisar-ink)}
+.rv-chip.cambios{background:var(--rv-cambio-bg);color:var(--rv-cambio-ink)}
+.rv-chip.aprobada{background:var(--rv-ok-bg);color:var(--rv-ok-ink)}
+
+.rv-borrador{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:1px solid var(--p-text);border-radius:var(--p-r-control);color:var(--p-text);font-weight:600;text-decoration:none;
+  transition:background-color .15s ease}
+.rv-borrador::after{content:"↗";font-weight:400}
+.rv-borrador:hover{background:var(--p-raised)}
+.rv-borrador:focus-visible{outline:2px solid var(--p-text);outline-offset:2px}
+.rv-sinborrador{margin:0;font-size:14px;color:var(--p-muted)}
+.rv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* los comentarios: los del cliente a la derecha, como una conversación */
+.rv-coms{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rv-com{max-width:92%;padding:10px 12px;border-radius:var(--p-r);background:var(--p-raised);font-size:15px}
+.rv-com.tuyo{justify-self:end;background:var(--p-ground);border:1px solid var(--rv-borde)}
+.rv-com-de{margin:0 0 2px;font-size:13px;color:var(--p-muted)}
+.rv-com-de b{color:var(--p-text);font-weight:600}
+.rv-com-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.rv-listo{margin:0;padding:10px 12px;border-radius:var(--p-r-control);font-size:15px}
+.rv-listo.aprobada{background:var(--rv-ok-bg);color:var(--rv-ok-ink)}
+.rv-listo.cambios{background:var(--rv-cambio-bg);color:var(--rv-cambio-ink)}
+
+/* Aprobar / Pedir cambios: dos botones grandes, fáciles de tocar con el pulgar */
+.rv-decide{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rv-op{min-height:48px;border-radius:var(--p-r-control);font:inherit;font-weight:600;cursor:pointer;
+  transition:background-color .15s ease,border-color .15s ease,transform .1s ease}
+.rv-op.aprobar{border:1px solid var(--p-text);background:var(--p-text);color:var(--p-ground)}
+.rv-op.cambios{border:1px solid var(--rv-borde);background:var(--p-surface);color:var(--p-text)}
+.rv-op.cambios:hover{border-color:var(--p-text)}
+.rv-op:active{transform:scale(.97)}
+.rv-op:focus-visible{outline:2px solid var(--p-text);outline-offset:2px}
+.rv-op:disabled{cursor:default;opacity:.6}
+.rv-op:disabled:active{transform:none}
+
+.rv-form{display:grid;gap:6px}
+.rv-etq{font-size:14px;font-weight:600}
+.rv-form textarea{width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--rv-borde);border-radius:var(--p-r-control);
+  background:var(--p-ground);color:var(--p-text);font:inherit;font-size:16px;resize:vertical}
+.rv-form textarea[aria-invalid="true"]{border-color:var(--rv-error)}
+.rv-form textarea:focus-visible{outline:2px solid var(--p-text);outline-offset:1px}
+.rv-cuenta{justify-self:end;font-size:12px;color:var(--p-muted);font-variant-numeric:tabular-nums}
+.rv-falta{margin:0;color:var(--rv-error);font-size:14px}
+.rv-botones{display:grid;gap:8px;margin-top:4px}
+.rv-botones .pub-btn{margin-top:0}
+.rv-sec{min-height:48px;padding:0 24px;border:1px solid var(--rv-borde);border-radius:var(--p-r-control);background:var(--p-surface);
+  color:var(--p-text);font:inherit;font-weight:600;cursor:pointer}
+.rv-sec:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
+
+.rv-estado{margin:-6px 0 0;min-height:20px;font-size:13px;color:var(--p-muted)}
+.rv-estado:empty{display:none}
+.rv-estado[data-estado="guardado"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;
+  border-radius:50%;background:var(--rv-ok-ink);vertical-align:1px}
+.rv-estado[data-estado="error"],.rv-estado[data-estado="rapido"]{color:var(--rv-error)}
+.rv-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
+
+.rv-cargando{display:grid;gap:12px}
+.rv-cargando span{display:block;height:180px;border-radius:var(--p-r);background:var(--p-raised);animation:pub-late 1.4s ease-in-out infinite}
+
+@media (min-width:720px){
+  .rv-nombre{font-size:28px}
+  .rv-resumen{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+  .rv-tarjeta{padding:20px}
+  .rv-borrador{justify-self:start}
+  .rv-decide{grid-template-columns:auto auto;justify-content:start}
+  .rv-op{padding:0 24px}
+  .rv-botones{grid-auto-flow:column;justify-content:start}
+}
+@media (prefers-reduced-motion:reduce){
+  .rv-tarjeta,.rv-cargando span{animation:none}
+  .rv-op,.rv-borrador{transition:none}
+}

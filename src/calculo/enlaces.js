@@ -3,10 +3,10 @@
 // (enlace_publico_estado). Sin DOM ni red: lo usan src/publico/ y src/ui/enlace-publico.js.
 
 /** Los tipos de enlace, tal como los guarda la base (enlaces_publicos.tipo). */
-export const TIPOS_ENLACE = Object.freeze(['lista', 'formulario', 'reporte']);
+export const TIPOS_ENLACE = Object.freeze(['lista', 'formulario', 'reporte', 'revision']);
 
 /** El tramo de la URL de cada tipo: el formulario va corto (/p/form/…), como lo pide el PRD. */
-export const RUTA_DE_TIPO = Object.freeze({ lista: 'lista', formulario: 'form', reporte: 'reporte' });
+export const RUTA_DE_TIPO = Object.freeze({ lista: 'lista', formulario: 'form', reporte: 'reporte', revision: 'revision' });
 
 const TIPO_DE_RUTA = Object.freeze(Object.fromEntries(Object.entries(RUTA_DE_TIPO).map(([t, r]) => [r, t])));
 
@@ -124,7 +124,7 @@ export const notaEnlaceAjeno = (nombre, pronto) => {
 };
 
 /** Quién deja de poder abrir el enlace de cada tipo, dicho para la persona (S66). */
-const QUIEN_LO_ABRE = Object.freeze({ lista: 'El cliente', reporte: 'El cliente', formulario: 'El creador' });
+const QUIEN_LO_ABRE = Object.freeze({ lista: 'El cliente', reporte: 'El cliente', revision: 'El cliente', formulario: 'El creador' });
 
 /**
  * S66 (U20): lo que dice el segundo toque de "Revocar": la acción en el botón y, al lado, la consecuencia. Desactivar
@@ -162,7 +162,9 @@ export const pedidoEnlace = (recurso, dias, ahora) => {
 
 /** Los códigos que lanzan las RPC públicas (raise exception '<código>'). */
 const CODIGOS_RPC = new Set(['enlace_no_valido', 'lista_no_disponible', 'lista_confirmada', 'persona_ajena',
-  'demasiadas_respuestas']);
+  'demasiadas_respuestas',
+  // S97: la revisión del cliente (revisar_pieza)
+  'revision_no_disponible', 'decision_no_valida', 'falta_comentario', 'comentario_largo', 'pieza_ajena', 'pieza_no_por_revisar']);
 
 /**
  * S77: el código de una RPC pública que falló, o null (un error técnico no se muestra ni se guarda).
