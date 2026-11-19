@@ -28,8 +28,7 @@ export const leerPlan = async campanaId => {
   const vienen = new Set(filas.map(f => f.id));
   const fuera = (filasActuales()?.piezas_plan || []).filter(f => f.campana_id === campanaId && !vienen.has(f.id)).map(f => f.id);
   quitarFilas('piezas_plan', fuera);
-  anotarFilas('piezas_plan', filas);
-  return filas;
+  return anotarFilas('piezas_plan', filas);
 };
 
 /**
@@ -40,10 +39,8 @@ export const leerPlan = async campanaId => {
  */
 export const crearPlan = async filas => {
   if (!filas.length) return [];
-  const creadas = alMenosUna(await pedir(supabase.from('piezas_plan')
-    .insert(filas.map(f => solo(f, AL_CREAR))).select(COLUMNAS_CARGA.piezas_plan)));
-  anotarFilas('piezas_plan', creadas);
-  return creadas;
+  return anotarFilas('piezas_plan', alMenosUna(await pedir(supabase.from('piezas_plan')
+    .insert(filas.map(f => solo(f, AL_CREAR))).select(COLUMNAS_CARGA.piezas_plan))));
 };
 
 /**
@@ -52,10 +49,8 @@ export const crearPlan = async filas => {
  * @returns {Promise<FilaPlan>}
  */
 export const editarPlan = async (id, cambios) => {
-  const filas = alMenosUna(await pedir(supabase.from('piezas_plan').update(solo(cambios, AL_EDITAR)).eq('id', id)
-    .select(COLUMNAS_CARGA.piezas_plan)));
-  anotarFilas('piezas_plan', filas);
-  return filas[0];
+  return anotarFilas('piezas_plan', alMenosUna(await pedir(supabase.from('piezas_plan')
+    .update(solo(cambios, AL_EDITAR)).eq('id', id).select(COLUMNAS_CARGA.piezas_plan))))[0];
 };
 
 /**

@@ -19,10 +19,8 @@ const textoLimpio = t => String(t ?? '').trim() || null;
 
 /** @param {Record<string, any>} cambios @returns {Promise<Recordatorio>} */
 const editar = async (id, cambios) => {
-  const filas = alMenosUna(await pedir(supabase.from('recordatorios').update(cambios).eq('id', id)
-    .select(COLUMNAS_CARGA.recordatorios)));
-  anotarFilas('recordatorios', filas);
-  return filas[0];
+  return anotarFilas('recordatorios', alMenosUna(await pedir(supabase.from('recordatorios').update(cambios).eq('id', id)
+    .select(COLUMNAS_CARGA.recordatorios))))[0];
 };
 
 /**
@@ -32,9 +30,8 @@ const editar = async (id, cambios) => {
  */
 export const crearRecordatorio = async r => {
   const fila = { ...solo(r, FICHA.filter(c => r[c] != null)), texto: textoLimpio(r.texto), para: r.para };
-  const filas = alMenosUna(await pedir(supabase.from('recordatorios').insert(fila).select(COLUMNAS_CARGA.recordatorios)));
-  anotarFilas('recordatorios', filas);
-  return filas[0];
+  return anotarFilas('recordatorios', alMenosUna(await pedir(supabase.from('recordatorios').insert(fila)
+    .select(COLUMNAS_CARGA.recordatorios))))[0];
 };
 
 /**

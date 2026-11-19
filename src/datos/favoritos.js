@@ -21,9 +21,8 @@ const CLAVE = ['owner', 'tipo', 'ref'];
  */
 export const marcarFavorito = async f => {
   const fila = { tipo: f.tipo, ref: String(f.ref), orden: Number(f.orden) || 0 };
-  const filas = alMenosUna(await pedir(supabase.from('favoritos').insert(fila).select(COLUMNAS_CARGA.favoritos)));
-  anotarFilas('favoritos', filas, CLAVE);
-  return filas[0];
+  return anotarFilas('favoritos', alMenosUna(await pedir(supabase.from('favoritos').insert(fila)
+    .select(COLUMNAS_CARGA.favoritos))), CLAVE)[0];
 };
 
 /**
@@ -45,6 +44,5 @@ export const quitarFavorito = async f => {
 export const ordenarFavoritos = async lista => {
   const filas = (await Promise.all(lista.map(async f => alMenosUna(await pedir(supabase.from('favoritos')
     .update({ orden: f.orden }).eq('tipo', f.tipo).eq('ref', String(f.ref)).select(COLUMNAS_CARGA.favoritos)))))).flat();
-  anotarFilas('favoritos', filas, CLAVE);
-  return filas;
+  return anotarFilas('favoritos', filas, CLAVE);
 };

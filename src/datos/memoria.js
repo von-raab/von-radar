@@ -96,15 +96,19 @@ const DIARIOS = new Set();
 /** @param {string} tabla @param {(l: any[]) => any[]} aplicar */
 const alDiario = (tabla, aplicar) => DIARIOS.forEach(d => d.push([tabla, aplicar]));
 /**
- * Junta en memoria las filas que devolvió un guardado propio.
- * @param {string} tabla @param {any[]} filas @param {string[]} [claves] las columnas de la clave (por defecto `id`)
+ * Junta en memoria las filas que devolvió un guardado propio. Devuelve las mismas filas, para que el guardado las
+ * devuelva en la misma línea.
+ * @template T
+ * @param {string} tabla @param {T[]} filas @param {string[]} [claves] las columnas de la clave (por defecto `id`)
+ * @returns {T[]}
  */
 export const anotarFilas = (tabla, filas, claves) => {
-  if (!filas?.length) return;
+  if (!filas?.length) return filas;
   alDiario(tabla, l => fundirFilas(l, filas, claves, { noRetroceder: true }));
-  if (!FILAS) return;
+  if (!FILAS) return filas;
   FILAS[tabla] = fundirFilas(FILAS[tabla], filas, claves);
   try { alCambiarFilas(); } catch { /* la copia es un extra: nunca rompe un guardado */ }
+  return filas;
 };
 /**
  * S81: saca de memoria las filas que un guardado propio borró en la base (quitar a un responsable), por su `id`.

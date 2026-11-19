@@ -19,10 +19,8 @@ export const COLUMNAS_COMENTARIO = 'id, pieza_plan_id, campana_id, autor, origen
  */
 export const ponerBorrador = async (id, link) => {
   const valor = String(link ?? '').trim() || null;
-  const filas = alMenosUna(await pedir(supabase.from('piezas_plan').update({ borrador_link: valor }).eq('id', id)
-    .select(COLUMNAS_CARGA.piezas_plan)));
-  anotarFilas('piezas_plan', filas);
-  return filas[0];
+  return anotarFilas('piezas_plan', alMenosUna(await pedir(supabase.from('piezas_plan')
+    .update({ borrador_link: valor }).eq('id', id).select(COLUMNAS_CARGA.piezas_plan))))[0];
 };
 
 /**
@@ -48,8 +46,7 @@ export const volverEstadoPieza = async (id, desde, hacia, comentarioId) => {
   const r = await pedir(supabase.rpc('volver_estado_pieza',
     { p_id: id, p_desde: desde, p_hacia: hacia, p_comentario_id: comentarioId ?? null }));
   if (!r?.pieza) return alMenosUna([])[0];
-  anotarFilas('piezas_plan', [r.pieza]);
-  return r.pieza;
+  return anotarFilas('piezas_plan', [r.pieza])[0];
 };
 
 /**

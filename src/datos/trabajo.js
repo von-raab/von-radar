@@ -91,7 +91,7 @@ export const alMenosUna = filas => {
 // recién guardado no vuelve al valor viejo y la copia local de S45 queda al día.
 const CLAVES_FILAS = { contactos: ['persona_id'], campana_creadores: ['campana_id', 'persona_id'] };
 /** @param {string} tabla @param {any[]} filas @returns {any[]} las mismas filas */
-const alDia = (tabla, filas) => { anotarFilas(tabla, filas, CLAVES_FILAS[tabla]); return filas; };
+const alDia = (tabla, filas) => anotarFilas(tabla, filas, CLAVES_FILAS[tabla]);
 /** Solo esas columnas de cada fila (lo que devolvía el guardado antes de S62). */
 const soloColumnas = (filas, columnas) => filas.map(f => Object.fromEntries(columnas.split(',').map(c => c.trim()).map(c => [c, f[c]])));
 
@@ -430,8 +430,7 @@ export const restaurarCreadores = async quitado => {
     const delPlan = alMenosUna(await pedir(supabase.from('piezas_plan')
       .insert(plan.map(f => Object.fromEntries(COLUMNAS_PLAN.map(c => [c, f[c] ?? null]))))
       .select(COLUMNAS_CARGA.piezas_plan)));
-    anotarFilas('piezas_plan', delPlan);
-    return { filas: vueltas, plan: delPlan, planFalto: false };
+    return { filas: vueltas, plan: anotarFilas('piezas_plan', delPlan), planFalto: false };
   } catch {
     return { filas: vueltas, plan: [], planFalto: true };
   }

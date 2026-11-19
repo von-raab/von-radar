@@ -47,11 +47,9 @@ export const olvidarEquipo = () => { equipoPedido = null; equipoListo = null; };
  * @returns {Promise<Responsable>}
  */
 export const agregarResponsable = async ({ campanaId, propuestaId }, userId) => {
-  const filas = alMenosUna(await pedir(supabase.from('responsables')
+  return anotarFilas('responsables', alMenosUna(await pedir(supabase.from('responsables')
     .insert({ campana_id: campanaId ?? null, propuesta_id: propuestaId ?? null, user_id: userId })
-    .select(COLUMNAS_CARGA.responsables)));
-  anotarFilas('responsables', filas);
-  return filas[0];
+    .select(COLUMNAS_CARGA.responsables))))[0];
 };
 
 /**
