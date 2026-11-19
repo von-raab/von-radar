@@ -185,9 +185,22 @@ arriba en la tablet y el celular. Deshace lo último que hiciste en esta sesión
 pasar el cursor dice qué va a deshacer (por ejemplo "Deshacer: etiqueta «Serio» puesta a @ana · ⌘Z"). Apagado, no
 hay nada que deshacer. Capítulo 11.
 
+**Favoritos (la estrella):** en la ficha de un creador, en la cabecera de una campaña y en la de una propuesta
+guardada, el botón **Favorito** (o la tecla **S** con la ficha abierta) la deja en tus favoritos: la estrella se pone
+amarilla y aparece en la barra, en **Favoritos**, bajo el menú (hasta 7; si tienes más, **Ver todos** abre el buscador
+con todos arriba). Con la barra oculta queda solo la inicial: al pasar el cursor dice cuál es. En la tablet y el
+celular están dentro de tu menú (**Mi cuenta** o **Más**). Apretarla otra vez la quita; las dos cosas se pueden
+deshacer. Tus favoritos son tuyos (nadie más los ve, ni un admin) y te siguen en cualquier computador; puedes tener
+hasta 50. Una campaña o propuesta que se borra, o que ya no ves, sale sola de la lista.
+
+**Recientes:** las últimas 10 fichas que abriste en este computador (creadores, campañas y propuestas). Aparecen en el
+buscador (**Ctrl K**) con el campo vacío, después de tus favoritos, la última primero. Son de este aparato y de tu
+sesión: si otra persona entra en el mismo navegador, no ve las tuyas.
+
 **El buscador (Ctrl K):** el botón **Buscar…** de arriba, o las teclas **Ctrl + K** (en Mac, **⌘ + K**), abre
 "Buscar en el Radar": escribe el nombre de un creador, una campaña, una propuesta o una vista, muévete con las
-flechas y aprieta **Enter** para abrir. **Esc** lo cierra.
+flechas y aprieta **Enter** para abrir. **Esc** lo cierra. Con el campo vacío muestra primero tus **Favoritos** y tus
+**Recientes**, y después las vistas y acciones; escribiendo, a igual parecido, un favorito sale antes.
 
 **El "?" (Atajos y ayuda):** el botón **?** (en el computador), la tecla **?**, **Atajos de teclado** en el buscador
 (**Ctrl K**) o **Atajos y ayuda** en tu menú (la forma de abrirlo en el celular) abre la hoja de atajos, el enlace a
@@ -220,13 +233,14 @@ derecha. En un Mac dice **⌘**; en Windows, **Ctrl**.
 | **En una ficha** (un creador, una campaña o una propuesta abierta) | |
 | N | Escribir una nota en su Historial (te lleva al campo de la nota) |
 | H | **Recordarme** sobre eso (capítulo 13) |
+| S | Agregarlo a tus favoritos, o quitarlo (la estrella) |
 
-Las teclas sueltas (**/**, **?**, **X**, **N**, **H** y **G**) y **Ctrl A** no hacen nada del Radar mientras escribes en
+Las teclas sueltas (**/**, **?**, **X**, **N**, **H**, **S** y **G**) y **Ctrl A** no hacen nada del Radar mientras escribes en
 un campo (ahí escriben o eligen el texto, como siempre), ni con otra ventana encima (el buscador, la ayuda). Con una
 ficha abierta, **Ctrl K** también ofrece **Recordarme sobre…**.
 
 **Atajos de una sola tecla (el interruptor de la hoja):** viene encendido. Apágalo si una tecla suelta te mueve sin
-querer o si usas dictado por voz: **/**, **?**, **X**, **N**, **H** y **G** dejan de hacer algo (en la hoja quedan
+querer o si usas dictado por voz: **/**, **?**, **X**, **N**, **H**, **S** y **G** dejan de hacer algo (en la hoja quedan
 marcados **Apagado** y los botones dejan de nombrarlos). **Ctrl** o **⌘** con su letra y **Esc** siguen funcionando, y
 la hoja se sigue abriendo con el botón **?**, desde **Ctrl K** o desde tu menú. Se recuerda en este aparato.
 

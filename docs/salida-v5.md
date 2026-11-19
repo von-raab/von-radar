@@ -20,7 +20,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89). Las de los demás slices se suman acá, en su orden |
+| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91). Las de los demás slices se suman acá, en su orden |
 | Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
 
 ## Pasos (resumen; los completa la revisión final de la ola)
@@ -638,3 +638,86 @@ delete from supabase_migrations.schema_migrations where version = '2026111820502
 
 Con la app de la v5 ya mergeada, el Radar sigue abriendo sin la tabla (la carga la toma como opcional y queda vacía);
 **Recordarme** falla al guardar con "No se guardó el recordatorio" en la barra. Se pierden los recordatorios creados.
+
+## Favoritos (S91)
+
+**Migración:** `supabase/migrations/20261119033326_favoritos.sql`. Crea una tabla, un trigger de tope, sus políticas, la
+función de limpieza y su job de pg_cron. No toca tablas existentes ni filas.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `favoritos` | no existe | la estrella de cada persona: `owner` (default `auth.uid()`, FK a `auth.users` on delete cascade), `tipo` (`persona` \| `campana` \| `propuesta`), `ref` (el id de la ficha como texto, 1 a 200 caracteres; **sin FK**: son tres tablas), `orden`, `created_at`. Clave primaria `(owner, tipo, ref)`. Sin Realtime ni Historial |
+| RLS | — | una política por comando, `to authenticated`, como `filtros_guardados`: cada uno lee, marca, ordena y quita solo los suyos (ni un admin ve los de otro) |
+| GRANT | — | `authenticated`: SELECT y DELETE; INSERT de `tipo, ref, orden`; UPDATE de `orden`. `anon`: nada. `service_role`: todo |
+| `private.tope_favoritos()` | no existe | trigger `before insert`: más de 50 por persona da `VR013` (con un candado por persona; `VR012` ya es el de recordatorios). Security invoker, `search_path` vacío, sin EXECUTE para nadie |
+| `private.limpiar_favoritos()` | no existe | borra los favoritos de fichas que ya no existen (y una `ref` de propuesta que no es un número); devuelve cuántos. Sin EXECUTE para nadie |
+| pg_cron `limpiar-favoritos` | no existe | `30 4 * * 0` (domingos 04:30 UTC): `select private.limpiar_favoritos()` |
+
+La app carga `favoritos` (los propios) como tabla **opcional**: si la base todavía no la tiene, carga vacía y no falla.
+La copia local sube a la versión 7 (las copias 6 se descartan solas). Los **recientes** no tocan la base: son del
+aparato (`localStorage`, clave `radar_recientes`, con el uid de quien entró).
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+  (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname = 'favoritos') as choque_tabla, -- 0
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace
+     and proname in ('tope_favoritos', 'limpiar_favoritos')) as choque_fn,                                          -- 0
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace and proname = 'es_miembro') as helper,  -- 1
+  (select count(*) from pg_extension where extname = 'pg_cron') as pg_cron,                                          -- 1
+  (select count(*) from cron.job where jobname = 'limpiar-favoritos') as choque_job,                                 -- 0
+  (select string_agg(jobname || ' ' || schedule, ', ') from cron.job) as jobs;
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`; última migración
+`20261110140035`): `choque_tabla` 0, `choque_fn` 0, `helper` 1, `pg_cron` 1, `choque_job` 0 y un solo job
+(`limpiar-errores-cliente 30 3 * * *`; `limpiar-historial` de S85 llega con la v5, los domingos 04:15). La migración
+solo necesita `private.es_miembro()`, que ya está: no depende de la v4 más allá del orden de "Datos fijos".
+
+### Riesgo en la ventana
+
+**Ninguno para la app de `mejoras`:** es una tabla nueva que nadie usa. La FK nueva toma un `SHARE ROW EXCLUSIVE` breve
+sobre `auth.users` (la tabla nace vacía: no hay filas que revisar). El job corre recién el domingo siguiente y, sin
+favoritos, no borra nada.
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261119033326_favoritos.sql (junto con las demás de la v5, en orden)
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.favoritos'::regclass) rls,              -- true
+       (select count(*) from pg_policies where tablename = 'favoritos') politicas,                      -- 4
+       has_table_privilege('anon', 'public.favoritos', 'SELECT') anon,                                  -- false
+       has_column_privilege('authenticated', 'public.favoritos', 'ref', 'UPDATE') cambia_ref,          -- false
+       has_column_privilege('authenticated', 'public.favoritos', 'orden', 'UPDATE') ordena,            -- true
+       (select count(*) from pg_trigger where tgrelid = 'public.favoritos'::regclass and not tgisinternal) triggers, -- 1
+       (select schedule from cron.job where jobname = 'limpiar-favoritos') job,                         -- 30 4 * * 0
+       private.limpiar_favoritos() limpiados;                                                           -- 0
+```
+
+Prueba de humo (paso 8), con una cuenta `equipo`: en la cabecera de una campaña, **Favorito** (la estrella queda
+amarilla); sale "Agregado a favoritos: …" con **Deshacer** y la campaña aparece en la barra, en **Favoritos**, bajo la
+navegación. **Ctrl K** con el campo vacío: **Favoritos** primero. En la ficha de un creador, la tecla **S** lo agrega.
+Quitar la campaña con la estrella y **Deshacer**: vuelve a su lugar. Con otra cuenta, la barra no muestra esos
+favoritos. Al final, quitar los dos.
+
+### Vuelta atrás
+
+```sql
+select cron.unschedule('limpiar-favoritos');
+drop table public.favoritos;                   -- se lleva sus políticas y su trigger
+drop function private.tope_favoritos();
+drop function private.limpiar_favoritos();
+delete from supabase_migrations.schema_migrations where version = '20261119033326';
+```
+
+Con la app de la v5 ya mergeada, el Radar sigue abriendo sin la tabla (la carga la toma como opcional y queda vacía); la
+estrella falla al guardar con "No se guardó el favorito" en la barra y vuelve atrás. Se pierden los favoritos marcados.

@@ -112,6 +112,7 @@ esquema que no se expone en la Data API.
 | `historial` (S85: los cambios de cada ficha) | nada | lee lo de las fichas que ve: lo de un creador fuera de campañas y propuestas, todo; lo de una campaña o propuesta (también en la ficha del creador), solo si la ve (S81). **Nadie escribe**: solo los triggers | lee todo |
 | `notas` (S85: las notas del equipo) | nada | lee las de cualquier creador y las de las campañas y propuestas que ve; agrega a su nombre en una ficha que ve; edita y borra (suave, `borrada_en`) solo las suyas; no hay DELETE | además borra (suave) o devuelve las de otros, sin cambiar su texto |
 | `recordatorios` (S89: los recordatorios de cada uno) | nada | lee, edita (texto, para, pospuesto, hecho_en) y borra **solo los suyos**; crea a su nombre sobre un creador o sobre una campaña o propuesta que ve (S81). Hasta 200 sin hacer (VR012) | igual: tampoco ve los de otros (crea sobre cualquier campaña o propuesta) |
+| `favoritos` (S91: la estrella de cada uno) | nada | lee, marca (tipo, ref, orden), ordena (orden) y quita **solo los suyos**. Hasta 50 (VR013) | igual: tampoco ve los de otros |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `actividad` | nada | registra la suya; no lee | lee todo |
 | `importaciones` (S33: la bitácora del importador) | nada | nada (ni lee) | lee todo; no escribe |
@@ -195,6 +196,12 @@ Reglas que siguen los próximos slices:
   cada uno solo los suyos, ni un admin ve los de otro; crear exige ver la ficha. Tope de 200 sin hacer por persona con
   el trigger `private.tope_recordatorios` (security invoker, candado por persona, `VR012`). Sin Realtime ni Historial.
   pgTAP `26_recordatorios.test.sql`.
+- **Favoritos (S91, migración `favoritos`):** la estrella de cada persona sobre un creador, una campaña o una propuesta:
+  `owner` (default `auth.uid()`, FK on delete cascade), `tipo`, `ref` (el id como texto, sin FK: son tres tablas) y
+  `orden`; clave primaria `(owner, tipo, ref)`. RLS como `filtros_guardados` (S42): cada uno solo los suyos. El cliente
+  crea con `tipo, ref, orden` y edita solo `orden`. Tope de 50 por persona (`private.tope_favoritos`, `VR013`). Los de
+  fichas que ya no existen los borra `private.limpiar_favoritos()`, que corre pg_cron (`limpiar-favoritos`, domingos
+  04:30 UTC). Sin Realtime ni Historial. pgTAP `27_favoritos.test.sql`.
 - **Bitácora del importador (S33):** cada corrida de `npm run importar` (también `--fuente lefty-fotos`) deja una fila
   en `importaciones` (`fuente`, `inicio`, `fin`, `filas`, `cuentas`, `ok`, `detalle` jsonb) con **solo conteos**: el plan
   por tabla, lo escrito, los choques y los avisos; nunca filas ni datos de personas. La escribe únicamente el importador
