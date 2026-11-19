@@ -7,35 +7,322 @@ hecha. Mismas reglas: lo hace el **dev** (quien tiene la terminal y las cuentas 
 chat, un PR ni un commit. Se hace **en orden**; si un paso falla y su "Si falla" no lo resuelve, **detente**: el Radar
 sigue con `mejoras` mientras no hayas mergeado.
 
-> **Este documento crece con la v5.** Cada slice con migración agrega su sección en "Detalle de lo que cambia la base";
-> la revisión final de la ola completa los pasos generales (etiqueta, PR, CI, respaldo, ventana, merge, prueba de humo),
-> que siguen el mismo molde que `docs/salida-mejoras.md`, pasos 0 a 11.
-
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
+- Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
+  nueve migraciones crean tablas, funciones y triggers nuevos y una columna que acepta null; ninguna cambia ni borra
+  filas existentes ni algo que la versión publicada (`mejoras`) use (ver "Riesgo en la ventana" de cada una en "Detalle
+  de lo que cambia la base"). Lo único que se puede perder en la ventana es una "Nota del equipo" escrita en el editor:
+  el paso 7 la recupera.
 
 ## Datos fijos
 
 | Qué | Valor |
 |---|---|
-| Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83–S102 que estén en `origin/v5`) |
-| Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada |
-| Migraciones nuevas (en orden de timestamp) | `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91). Las de los demás slices se suman acá, en su orden |
-| Producción esperada antes de la v5 | la v4 y `mejoras` aplicadas: **41** migraciones, la última `20261118133549` |
+| Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
+| Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
+| Migraciones nuevas | **9**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91) y `20261119073646_linea_de_tiempo_cursor.sql` (revisión) |
+| pg_cron | dos jobs nuevos: `limpiar-historial` (domingos 04:15 UTC) y `limpiar-favoritos` (domingos 04:30 UTC). Hoy producción tiene uno, `limpiar-errores-cliente` |
+| Realtime | `notas` y `piezas_plan` entran a la publicación `supabase_realtime` |
+| Edge Functions | **ninguna cambia** entre `mejoras` y `v5` (`supabase/functions/` igual): no se despliega nada (paso 6) |
+| Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
+| GitHub Actions | sin cambios de `.github/`: los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`) |
+| Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **50**, la última `20261119073646` |
 
-## Pasos (resumen; los completa la revisión final de la ola)
+## Resumen
 
 | # | Paso | Quién | Cuándo |
 |---|---|---|---|
-| 0 | Requisitos y chequeo previo (solo lectura): 41 migraciones, la última `20261118133549` | dev | antes |
-| 1 | La etiqueta `antes-de-v5` y el PR `v5` → `main` (merge commit) | dev | antes |
-| 2 | La CI del PR, toda en verde (incluido `Migraciones, seed y RLS` con los pgTAP nuevos) | dev | antes |
+| 0 | Requisitos y chequeo previo (solo lectura) | dev | antes |
+| 1 | La etiqueta `antes-de-v5` y el PR `v5` → `main` | dev | antes |
+| 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
-| 4 | Prevuelo de cada migración (secciones de abajo) | dev | antes |
-| 5 | **Ventana:** `npx supabase db push --linked --dry-run`, que liste exactamente las migraciones de "Datos fijos"; después `db push` y la "Verificación" de cada sección | dev | ventana |
-| 6 | **Ventana:** mergear a mano y esperar a Vercel | dev | ventana |
-| 7 | Después del merge: lo que pida cada sección (por ejemplo, volver a correr `private.recuperar_historial()`) | dev | después |
-| 8 | Prueba de humo | admin del Radar + dev | después |
+| 4 | Prevuelo de las migraciones | dev | antes |
+| 5 | **Ventana:** aplicar las 9 migraciones y verificar | dev | ventana |
+| 6 | **Ventana:** Edge Functions (no se despliega nada) | dev | ventana |
+| 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
+| 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
+| 9 | Vigía, respaldo y los PR abiertos | dev | después |
+| 10 | Cierre | dev | al final |
+| — | [Cuándo volver atrás](#cuándo-volver-atrás) y [vuelta atrás](#vuelta-atrás) | dev | si hace falta |
+
+---
+
+## Antes del día
+
+### 0. Requisitos y chequeo previo
+
+**Quién:** dev.
+
+1. **`mejoras` en producción**, con los pasos 8 (prueba de humo) y 9 (vigía y respaldo) de `docs/salida-mejoras.md` en
+   verde. Si no, no sigas.
+2. **El mismo computador y accesos** (`docs/salida-v4.md`, paso 0): Node 24, el repo, `gh` con permiso de escritura y
+   la CLI enlazada. En una carpeta nueva:
+
+   ```bash
+   git clone https://github.com/von-raab/von-radar.git radar-v5
+   cd radar-v5
+   git switch v5
+   npm ci
+   npx supabase --version        # 2.120.0 (si dice 3.x, detente: docs/salida-v4.md, advertencia de la CLI 3.0)
+   npx supabase link --project-ref fxnohhtyhchxvjhpedzd
+   ```
+
+3. **Chequeo de la base (solo lectura).** Supabase → **SQL Editor**:
+
+   ```sql
+   select (select count(*) from supabase_migrations.schema_migrations) migraciones,
+          (select max(version) from supabase_migrations.schema_migrations) ultima,
+          (select string_agg(jobname, ', ' order by jobname) from cron.job) jobs;
+   ```
+
+   Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las nueve de
+   "Datos fijos" con la columna Remote vacía.
+
+### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
+
+**Quién:** dev.
+
+```bash
+git fetch origin
+git merge-base --is-ancestor origin/main origin/v5 && echo "main está dentro de v5"
+git tag antes-de-v5 origin/main && git push origin antes-de-v5
+gh pr list -R von-raab/von-radar --head v5 --base main --state open
+```
+
+- Si `merge-base` no imprime nada: llegó algo a `main` después de `mejoras` (por ejemplo un PR de Dependabot). Tráelo a
+  `v5` con un merge en una rama aparte, CI en verde, y vuelve a este paso.
+- Si **no hay** PR, créalo:
+
+  ```bash
+  gh pr create -R von-raab/von-radar --base main --head v5 \
+    --title "v5: el trabajo diario" --body-file - <<'EOF'
+  Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
+  con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
+  Trae 9 migraciones que se aplican a producción ANTES del merge. Ninguna Edge Function cambia.
+  Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
+  EOF
+  ```
+
+- **Verificar:** `gh pr view <n> -R von-raab/von-radar --json mergeable,baseRefName,headRefName` → `MERGEABLE`, `main`,
+  `v5`. Anota el número (`<n>`) y el último commit:
+  `HEAD=$(gh pr view <n> -R von-raab/von-radar --json headRefOid --jq .headRefOid); echo "$HEAD"`.
+
+### 2. La CI del PR, toda en verde
+
+**Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
+
+**Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los pgTAP nuevos: `22_historial`,
+`22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`, `25_esperando_cliente`,
+`26_recordatorios`, `27_favoritos` y `28_linea_de_tiempo_cursor`).
+
+Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
+(`pruebas/s83-…` a `pruebas/s91-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
+esperable que alguno falle la primera vez. Se arregla en una rama desde `v5` y se vuelve a este paso. **No se mergea con
+nada en rojo.**
+
+### 3. Respaldo de la base antes de migrar
+
+**Quién:** dev. Igual que `docs/salida-mejoras.md`, paso 3 (`gh workflow run respaldo-semanal.yml … --ref main`, esperar
+en verde, anotar el id del artefacto `respaldo-<id>`). Es el respaldo de antes de la v5. **Si falla: no sigas.**
+
+### 4. Prevuelo de las migraciones
+
+**Quién:** dev. Corre, en el SQL Editor, el "Prevuelo (solo lectura)" de cada sección de [Detalle de lo que cambia la
+base](#detalle-de-lo-que-cambia-la-base), en el orden de "Datos fijos", y compáralo con "Lo que se vio" de cada una
+(esas consultas se corrieron con producción en `main`, antes de la v4: con la v4 y `mejoras` aplicadas, lo que llega con
+ellas, como `responsables` o `equipo_asignable`, ya existe). Ninguna tabla ni función nueva de la v5 puede existir ya
+(`historial`, `notas`, `piezas_plan`, `recordatorios`, `favoritos`, `linea_de_tiempo`, `guardar_estado_creadores`,
+`asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`), ni la columna `campana_creadores.responsable`.
+Si algo difiere, **detente**.
+
+---
+
+## La ventana
+
+No hace falta avisar al equipo ni parar el trabajo. Igual hazla en un horario tranquilo, **sin correr el importador** y
+pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si alguien lo hace, el paso 7 la recupera).
+
+### 5. Aplicar las migraciones
+
+**Quién:** dev.
+
+```bash
+npx supabase db push --linked --dry-run
+```
+
+**Tiene que listar exactamente nueve, en este orden** (y ninguna otra):
+
+```
+20261118191946_historial.sql
+20261118193443_personalidad_lote.sql
+20261118193709_piezas_plan.sql
+20261118195748_linea_de_tiempo_fichas.sql
+20261118200730_lote_en_campana.sql
+20261118201702_esperando_cliente.sql
+20261118205022_recordatorios.sql
+20261119033326_favoritos.sql
+20261119073646_linea_de_tiempo_cursor.sql
+```
+
+Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
+database"*: **detente** (paso 0.3). No uses `--include-all` ni `migration repair`. Si la lista es exacta:
+
+```bash
+npx supabase db push --linked
+```
+
+**Verificar:**
+
+1. `npx supabase migration list --linked`: las nueve con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `50`.
+2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
+   [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
+   3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
+   [Lote en la campaña](#lote-en-la-campaña-y-responsable-por-creador-s84), [Mi día](#mi-día-las-propuestas-que-esperan-al-cliente-s88),
+   [Recordatorios](#recordatorios-s89), [Favoritos](#favoritos-s91) y [La línea de tiempo pagina con
+   cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5): solo las consultas SQL (lo que dice "Prueba de humo" va en
+   el paso 8).
+3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `limpiar-errores-cliente`, `limpiar-favoritos`
+   (`30 4 * * 0`) y `limpiar-historial` (`15 4 * * 0`).
+
+**Si falla:** la salida dice el error y `db push` corre cada migración en su transacción: `npx supabase migration list
+--linked` dice cuáles quedaron aplicadas (columna Remote). No la vuelvas a correr a ciegas ni edites el historial. No
+mergees: `mejoras` sigue andando sobre una base con parte de la v5 (todo lo nuevo es aditivo). Corrige con una migración
+nueva por PR hacia `v5`, CI, y vuelve a este paso.
+
+### 6. Edge Functions
+
+**Quién:** dev. **No se despliega nada:** `supabase/functions/` es igual en `mejoras` y en `v5`
+(`git diff --stat origin/main...origin/v5 -- supabase/functions` no muestra nada; si muestra algo, **detente** y
+revisa qué cambió). El PR igual lleva la etiqueta `migraciones-aplicadas` (paso 7) para dejar constancia de que la base
+ya está migrada.
+
+### 7. Mergear, esperar a Vercel y recuperar las notas de la ventana
+
+**Quién:** dev, a mano y con **merge commit** (nunca squash ni rebase: `.gitleaksignore` nombra commits por su hash y la
+historia de cada slice se conserva). Antes, en Vercel → `von-radar` → **Deployments**, anota el despliegue de
+**Production** de ahora (el de `mejoras`): es al que se vuelve si hace falta.
+
+```bash
+gh pr edit <n> -R von-raab/von-radar --add-label migraciones-aplicadas
+gh pr merge <n> -R von-raab/von-radar --merge --match-head-commit "$HEAD"
+```
+
+No borres la rama `v5`.
+
+**Verificar:**
+
+1. `gh pr view <n> -R von-raab/von-radar --json state,mergeCommit --jq '.state + " " + .mergeCommit.oid'` → `MERGED`
+   y el commit del merge (anótalo).
+2. Vercel → el despliegue de Production de ese commit en **Ready**; `curl -sI https://von-radar.vercel.app | head -1` →
+   `HTTP/2 200`.
+3. La CI de `main`: `gh run list -R von-raab/von-radar --branch main -L 4` → `CI` y `supabase` en verde.
+4. **Las notas de la ventana** (S85): en el SQL Editor, `select private.recuperar_historial();` (repetible: no duplica
+   lo que ya migró). Pasa a `notas` una "Nota del equipo" que la versión vieja haya guardado en `ediciones` entre el
+   paso 5 y este.
+
+**Si falla:** `--match-head-commit` rechazado → llegó un commit nuevo al PR: vuelve al paso 2 con ese commit (la base ya
+está migrada y `mejoras` sigue andando sobre ella). Build de Vercel en rojo → producción sigue con `mejoras`; mira el log
+y corrige con un PR, o deja `mejoras` (no hay nada que deshacer en la base).
+
+---
+
+## Después de la ventana
+
+### 8. Prueba de humo
+
+**Quién:** admin del Radar, con el dev al lado y una persona con cuenta `equipo`, cada uno en una **ventana privada**
+con las herramientas del navegador abiertas (Consola y Red), en **Diseño B**. Todo con creadores, campañas y propuestas
+**de prueba** (los borra un admin al final); nada sobre lo de un cliente. Cada punto es la "Prueba de humo" de su
+sección, en el orden en que entró cada slice:
+
+1. **Arranque:** el Radar abre sin errores en la Consola, para el admin y para `equipo`. En Red, la carga pide
+   `recordatorios` y `favoritos` con 200.
+2. **Lote en Creadores y Scouting (S83):** la de [Etiquetar en lote](#etiquetar-en-lote-s83). Además: con el cursor en
+   la lista, **X** elige, **Shift + clic** elige un rango y **Esc** suelta; **Agregar a propuesta…** con dos
+   elegidos y **Deshacer** (una sola entrada).
+3. **Historial (S85 y S86):** el punto 4 de la verificación de [Historial y notas](#historial-y-notas-s85) y la de
+   [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86): una
+   nota con @mención, editarla, borrarla y **Deshacer**; en el editor de B ya no está "Nota del equipo", sino el enlace
+   "Escribe notas en el Historial".
+4. **Piezas comprometidas (S87):** el punto 2 de la verificación de
+   [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87).
+5. **Lote en la campaña (S84):** la de [Lote en la campaña](#lote-en-la-campaña-y-responsable-por-creador-s84). Con
+   ese lote de 2 o más creadores, el Historial de la campaña muestra todos los cambios y, si son más de 50, **Ver más**
+   trae el resto (la de [cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5)).
+6. **Mi día (S88):** la de [Mi día](#mi-día-las-propuestas-que-esperan-al-cliente-s88). Cambiar la fecha de una pieza
+   comprometida a ayer: el número de vencidos de **Mi día** en la barra sube al tiro; quitarla: baja.
+7. **Recordatorios (S89):** la de [Recordatorios](#recordatorios-s89).
+8. **Atajos a la vista (S90, sin base):** **?** abre la hoja con los atajos agrupados ("En todo el Radar", "En una
+   lista", "En una ficha"); **G** luego **D** va a Mi día; con una ficha abierta, **N** lleva a la nota nueva y **H** a
+   Recordarme. El interruptor **Atajos de una sola tecla** apagado: esas teclas dejan de hacer algo y **Ctrl K** sigue.
+   Déjalo encendido.
+9. **Favoritos (S91):** la de [Favoritos](#favoritos-s91).
+10. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+    Historial, Recordarme, la estrella ni los favoritos; las teclas sueltas no hacen nada. Vuelve a B.
+11. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña y el menú con **Favoritos** se usan sin scroll
+    horizontal.
+
+- **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
+  slice se corrige con un PR, sin volver atrás todo.
+
+### 9. Vigía, respaldo y los PR abiertos
+
+**Quién:** dev. Igual que `docs/salida-mejoras.md`, paso 9 (`vigilancia-produccion.yml` y `respaldo-semanal.yml` con
+`--ref main`, los dos en verde). El respaldo ya incluye las tablas nuevas (`historial`, `notas`, `piezas_plan`,
+`recordatorios`, `favoritos`). Los PR abiertos con `automerge` que corrieron su CI antes del merge necesitan un push
+nuevo (un merge de `main`).
+
+### 10. Cierre
+
+**Quién:** dev.
+
+1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
+2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (las migraciones de la v5 ya están en producción) y
+   `CLAUDE.md` ("Plan vigente": la v5 está en producción).
+3. Avísale al equipo y al dueño que terminó, con el capítulo nuevo del manual (Mi día, Historial, Recordatorios,
+   Favoritos y atajos).
+
+---
+
+## Cuándo volver atrás
+
+| Señal | Qué hacer |
+|---|---|
+| El paso 2 o el 3 no quedan en verde | No empieces. No hay nada que deshacer |
+| El paso 5 falla | No mergees. `mejoras` sigue andando. "La base", abajo |
+| Después del paso 7 el Radar no carga para nadie y no se arregla en 10 minutos | "El frontend", abajo |
+| Una pantalla nueva falla con "permission denied" (42501) | "La base": un `grant` que falta; no es motivo para volver atrás el frontend |
+| Un slice puntual falla (por ejemplo, Mi día no abre) | Un PR que lo corrija; si es grave, "El frontend" |
+
+## Vuelta atrás
+
+**El punto de partida es la etiqueta `antes-de-v5`** (el `main` con `mejoras`). La base no tiene "down", pero no hace
+falta para volver la app: `mejoras` funciona igual sobre la base con la v5 (no lee nada de lo nuevo; los triggers de
+historial solo agregan filas y la columna `responsable` acepta null).
+
+**El frontend (Vercel).** Vercel → `von-radar` → **Deployments** → el despliegue de Production que anotaste en el paso 7
+(el de `mejoras`) → **⋯ → Instant Rollback** → **Confirm Rollback**. Verifica que el Radar abre. Mientras dure, Vercel no
+publica los merges nuevos de `main`: arregla con un PR (por ejemplo `git revert -m 1 <commit del merge>` en una rama
+nueva) y, ya en `main`, en Vercel → la tarjeta de Production → **Manage** → el despliegue nuevo → **Confirm**. Lo que el
+equipo escribió en la v5 (notas, recordatorios, favoritos, piezas comprometidas, responsables) queda en la base y vuelve
+a verse cuando vuelva la v5. Las "Notas del equipo" escritas con `mejoras` durante la vuelta atrás vuelven a `ediciones`:
+al volver a la v5, corre otra vez `select private.recuperar_historial();`.
+
+**Las Edge Functions.** Nada (no se desplegó nada en el paso 6).
+
+**La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
+`grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
+inverso al de "Datos fijos"** (primero la de cursor, al final la de historial), y con la app ya de vuelta en
+`antes-de-v5`. El respaldo del paso 3 es el último recurso, siempre en un proyecto nuevo (`docs/salida-v4.md`, "Vuelta
+atrás general", "La base").
+
+Nunca: `npx supabase db reset --linked`, `db push --include-seed`, `npx supabase config push` ni editar a mano el
+historial de migraciones.
 
 ---
 
@@ -116,7 +403,7 @@ npx supabase db push --linked
    ```sql
    select (select count(*) from pg_class where relname in ('historial', 'notas') and relnamespace = 'public'::regnamespace) tablas,   -- 2
           (select bool_and(relrowsecurity) from pg_class where relname in ('historial', 'notas') and relnamespace = 'public'::regnamespace) rls,  -- true
-          has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') anon_rpc,  -- false
+          has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') anon_rpc,  -- false (la firma final, de la revisión v5)
           (select schedule from cron.job where jobname = 'limpiar-historial') cron,   -- 15 4 * * 0
           (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'notas') realtime,  -- 1
           (select count(*) from pg_trigger where not tgisinternal and tgname like '%historial%') triggers;   -- 21 (23 con S87: piezas_plan_historial y _alta)
@@ -151,7 +438,7 @@ begin
     execute format('drop trigger %I on %s', r.tgname, r.t);
   end loop;
 end $$;
-drop function public.linea_de_tiempo(text, text, timestamptz, integer, boolean);
+drop function public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint);
 drop table public.notas, public.historial;
 drop function private.anotar(text, jsonb, text, text, bigint, text, text), private.recuperar_historial(),
   private.limpiar_historial(), private.limpiar_menciones(), private.firmar_nota(), private.puede_ver(uuid, text, text, bigint),
@@ -369,12 +656,16 @@ En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista después de `20
 
 ### Verificación
 
+La migración de la revisión v5 ([linea_de_tiempo con cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5)) vuelve
+a crear la RPC con dos argumentos más en el mismo `db push`: después del push la firma de 5 argumentos ya no existe y esta
+verificación se hace con la de 7 (las columnas son las mismas).
+
 ```sql
-select pg_get_function_result('public.linea_de_tiempo(text, text, timestamptz, integer, boolean)'::regprocedure) like
+select pg_get_function_result('public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)'::regprocedure) like
          '%persona_id text, campana_id text, propuesta_id bigint)' as columnas,                          -- true
-       has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') auth,  -- true
-       has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE') anon,           -- false
-       (select prosecdef from pg_proc where oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)'::regprocedure) definer;  -- false
+       has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') auth,  -- true
+       has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') anon,           -- false
+       (select prosecdef from pg_proc where oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)'::regprocedure) definer;  -- false
 ```
 
 Prueba de humo (paso 8), con una cuenta `equipo`: abrir la ficha de un creador de prueba → sección **Historial**:
@@ -383,8 +674,9 @@ lleva a la sección y los cambios de estado dicen de qué creador son.
 
 ### Vuelta atrás
 
-Volver a la RPC de S85 (sin las tres columnas): en el SQL Editor, `drop function public.linea_de_tiempo(text, text,
-timestamptz, integer, boolean);`, pegar el bloque `create or replace function public.linea_de_tiempo(...)` de
+Volver a la RPC de S85 (sin las tres columnas): primero la vuelta atrás de [linea_de_tiempo con
+cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5) (que deja la firma de 5 argumentos); después, en el SQL Editor,
+`drop function public.linea_de_tiempo(text, text, timestamptz, integer, boolean);`, pegar el bloque `create or replace function public.linea_de_tiempo(...)` de
 `20261118191946_historial.sql` con su `comment`, `revoke` y `grant`, y `delete from supabase_migrations.schema_migrations
 where version = '20261118195748';`. La app de la v5 la necesita: si la v5 ya está mergeada, vuelve atrás también la app
 (`antes-de-v5`); sin ella, la pantalla del Historial no nombra la campaña ni el creador de cada cambio (dice solo "pasó de
@@ -721,3 +1013,60 @@ delete from supabase_migrations.schema_migrations where version = '2026111903332
 
 Con la app de la v5 ya mergeada, el Radar sigue abriendo sin la tabla (la carga la toma como opcional y queda vacía); la
 estrella falla al guardar con "No se guardó el favorito" en la barra y vuelve atrás. Se pierden los favoritos marcados.
+
+## La línea de tiempo pagina con cursor (revisión v5)
+
+**Migración:** `supabase/migrations/20261119073646_linea_de_tiempo_cursor.sql`. Va **al final** (después de la de S86, que
+reemplaza). No toca datos: vuelve a crear la RPC `linea_de_tiempo` con dos argumentos más, para que **Ver más** del
+Historial no se salte eventos. Un lote (S83, S84) escribe muchas filas de `historial` con la misma hora (`now()` de una
+transacción) y, paginando solo por la hora (`creado < p_antes`), la segunda página se saltaba las que no cupieron en la
+primera.
+
+| Qué | Antes (S86) | Después |
+|---|---|---|
+| `public.linea_de_tiempo` | `(text, text, timestamptz, integer, boolean)` | `(text, text, timestamptz, integer, boolean, text, bigint)`: además `p_antes_clase` (`cambio` \| `nota`) y `p_antes_id`, el último evento de la página. Sigue lo que va después en el orden de la RPC (`creado desc, clase, id desc`); sin `p_antes_id`, igual que antes. Mismas 15 columnas. La firma de 5 argumentos se borra (dejar las dos haría ambigua la llamada de PostgREST). Security invoker, `search_path` vacío, EXECUTE solo `authenticated` |
+
+### Prevuelo (solo lectura)
+
+Lo mismo que el de [S86](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86): antes del `db push` de la v5 la RPC no
+existe en producción.
+
+```sql
+select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public' and p.proname = 'linea_de_tiempo') as linea_de_tiempo,                 -- 0
+       (select count(*) from supabase_migrations.schema_migrations where version = '20261119073646') as ya_aplicada;  -- 0
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`): `linea_de_tiempo` 0, 27
+migraciones con la última `20261110140035`, `pg_cron` instalado con un solo job (`limpiar-errores-cliente`).
+
+### Riesgo en la ventana
+
+**Ninguno.** La RPC llega con S85 y S86 en el mismo `db push`: ninguna versión publicada la llama todavía. No bloquea
+tablas ni toca filas.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public' and p.proname = 'linea_de_tiempo') as firmas,                                   -- 1
+       has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') auth,  -- true
+       has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') anon,           -- false
+       (select prosecdef from pg_proc where oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)'::regprocedure) definer;  -- false
+```
+
+Prueba de humo (paso 8, punto 5): en una campaña de prueba con un lote de más de 50 creadores (o con "Mostrar cambios
+del sistema" en una ficha con mucho historial), **Ver más** trae lo que faltaba sin repetir ni saltarse eventos. En Red,
+el segundo pedido a `rpc/linea_de_tiempo` lleva `p_antes_clase` y `p_antes_id`.
+
+### Vuelta atrás
+
+Volver a la RPC de S86 (paginada solo por la hora): en el SQL Editor, `drop function public.linea_de_tiempo(text, text,
+timestamptz, integer, boolean, text, bigint);`, pegar el bloque `create function public.linea_de_tiempo(...)` de
+`20261118195748_linea_de_tiempo_fichas.sql` con su `comment`, `revoke` y `grant`, y `delete from
+supabase_migrations.schema_migrations where version = '20261119073646';`. La app de la v5 manda los dos argumentos
+nuevos: si la v5 ya está mergeada, vuelve atrás también la app (`antes-de-v5`); si no, el Historial no carga.
