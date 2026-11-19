@@ -55,9 +55,7 @@ export const calzaEdad = (p, min, max) => {
   if (!hayMin && !hayMax) return true;
   const r = rangoEdad(p?.edad_top);
   if (!r) return false;
-  if (hayMin && r[1] < Number(min)) return false;
-  if (hayMax && r[0] > Number(max)) return false;
-  return true;
+  return (!hayMin || r[1] >= Number(min)) && (!hayMax || r[0] <= Number(max));
 };
 
 /**
@@ -114,8 +112,7 @@ export const pasaFiltrosB = (p, f, persDe = () => []) => {
   if (f.genero && generoAudiencia(p) !== f.genero) return false;
   if (!calzaEdad(p, f.edadMin, f.edadMax)) return false;
   if (f.pers && !persDe(p.id).includes(f.pers)) return false;
-  if (!coincideBusqueda(p, f.busca)) return false;
-  return true;
+  return coincideBusqueda(p, f.busca);
 };
 
 /** El canje promedio de quienes lo declararon; null si nadie. @param {readonly Persona[]} personas */
