@@ -61,7 +61,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.plan.length = 0; h.avisos.length = 0; h.guardados.length = 0; h.creados.length = 0; h.borrados.length = 0;
-  h.editados.length = 0; h.fallar = false; h.dias = ''; V.cerrarPlan();
+  h.editados.length = 0; h.fallar = false; h.dias = ''; h.eventos.length = 0; V.cerrarPlan();
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
 
@@ -220,5 +220,49 @@ describe('Mover fechas… (con la selección)', () => {
     expect(V.planHTML()).toContain('3 piezas elegidas');
     h.acciones['pl-sel-no']();
     expect(V.planHTML()).not.toContain('elegidas');
+  });
+});
+
+describe('radar:plan con cada cambio (Mi día y el número de la barra)', () => {
+  it('armar, quitar, agregar, mover fechas y sus Deshacer avisan `radar:plan`', async () => {
+    h.acciones['pl-armar']();
+    h.acciones['pl-crear']();
+    await esperar();
+    expect(h.eventos).toEqual(['radar:plan']);
+    h.eventos.length = 0;
+    await h.avisos[0].o.deshacer();
+    expect(h.eventos).toEqual(['radar:plan']);
+
+    h.eventos.length = 0; h.avisos.length = 0;
+    h.plan.push({ id: 41, campana_id: 'c1', persona_id: 'p2', red: 'INSTA', formato: 'Reel', fecha: '2027-03-08', orden: 0, estado: 'pendiente' });
+    h.acciones['pl-quitar']({ dataset: { id: '41' } });
+    expect(h.eventos).toEqual(['radar:plan']);
+    await esperar();
+    await h.avisos[0].o.deshacer();
+    expect(h.eventos).toEqual(['radar:plan', 'radar:plan']);
+
+    h.eventos.length = 0; h.avisos.length = 0;
+    const datos = { formato: 'Story', red: 'INSTA', fecha: '2027-03-20' };
+    vi.stubGlobal('FormData', class { constructor() {} get(k) { return datos[k]; } });
+    const form = Object.assign(new HTMLFormElement(), { dataset: { agregar: 'p3' }, matches: () => true, querySelector: () => null });
+    h.oyentes.submit({ target: form, preventDefault() {} });
+    await esperar();
+    expect(h.eventos).toEqual(['radar:plan']);
+  });
+  it('si quitar falla y la pieza vuelve, también avisa (vuelve a contar)', async () => {
+    h.plan.push({ id: 42, campana_id: 'c1', persona_id: 'p2', formato: 'Reel', fecha: '2027-03-08', estado: 'pendiente' });
+    h.fallar = true;
+    h.acciones['pl-quitar']({ dataset: { id: '42' } });
+    await esperar();
+    expect(h.eventos).toEqual(['radar:plan', 'radar:plan']);
+  });
+  it('mover las fechas de varias avisa', async () => {
+    h.plan.push({ id: 43, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', fecha: '2027-03-09', estado: 'pendiente' });
+    h.oyentes.click({ target: Object.assign(new HTMLInputElement(), { dataset: { planSel: '43' }, checked: true,
+      matches: s => s === 'input[data-plan-sel]' }), shiftKey: false });
+    h.dias = '3';
+    h.acciones['pl-mover']();
+    await esperar();
+    expect(h.eventos).toContain('radar:plan');
   });
 });

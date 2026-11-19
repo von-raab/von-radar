@@ -184,10 +184,14 @@ const pintarSeleccion = () => {
   }
 };
 
+// S88: Mi día (y el número de vencidos de la barra) se ponen al día con cada cambio de las piezas: fecha, quitar,
+// agregar, armar, mover varias o releer (la base las marca publicadas al registrar una publicación)
+const avisarPlan = () => document.dispatchEvent(new CustomEvent('radar:plan'));
 /** Pone fechas a varias piezas (las de `cambios`, con `clave` 'despues' o 'antes'). Devuelve si se guardaron todas. */
 const ponerFechas = async (cid, cambios, clave) => {
   cambios.forEach(c => { const f = filaPorId(c.id); if (f) f.fecha = c[clave]; });
   if (aLaVista(cid)) repintarPlan();
+  avisarPlan();
   const r = await guardando((async () => {
     for (const c of cambios) await editarPlan(c.id, { fecha: c[clave] });
   })(), 'las fechas', { id: cid });
@@ -273,6 +277,7 @@ export const releerPlan = async cid => {
     sacarDelPlan(T.plan.filter(f => f.campana_id === cid && !vienen.has(f.id)).map(f => f.id));
     ponerEnPlan(filas);
   } catch { return; }
+  avisarPlan();
   if (aLaVista(cid)) repintarPlan();
 };
 
@@ -287,6 +292,7 @@ const crearDesdeInvitacion = async () => {
   if (!r.ok) { sfx('nada'); if (aLaVista(c.id)) repintarPlan('#plCrear'); return; }
   ARMAR = null;
   ponerEnPlan(r.valor);
+  avisarPlan();
   sfx('listo');
   if (aLaVista(c.id)) repintarPlan('#cvPlanTit');
   const ids = r.valor.map(f => f.id);
@@ -298,6 +304,7 @@ const quitarVarias = async (cid, ids) => {
   const r = await guardando(borrarPlan(ids), 'las piezas comprometidas', { id: cid });
   if (!r.ok) return r.error?.tipo === 'permiso' ? { ok: false, motivo: 'Ya no están: alguien las quitó.' } : false;
   sacarDelPlan(ids);
+  avisarPlan();
   if (aLaVista(cid)) repintarPlan('#cvPlanTit');
   return true;
 };
@@ -327,8 +334,6 @@ const ponerFecha = async (id, fecha) => {
   avisarPlan();
   return { ok: r.ok, antes };
 };
-// S88: Mi día (y el número de vencidos de la barra) se ponen al día cuando cambia la fecha de una pieza
-const avisarPlan = () => document.dispatchEvent(new CustomEvent('radar:plan'));
 /**
  * Cambia la fecha de una pieza comprometida, con su aviso y Deshacer (que no pisa lo que otra persona cambió después).
  * La usan el campo de fecha de la sección y, desde S88, "Mover fecha" de Mi día. Devuelve si se guardó.
@@ -362,15 +367,17 @@ const quitar = async id => {
   const cid = f.campana_id, p = personaDeFila(f);
   const lista = /** @type {HTMLElement | null} */ ($('cvPlan')?.querySelector(`[data-plan="${id}"]`)?.closest('.pl-creador') || null);
   sacarDelPlan([id]);
+  avisarPlan();
   sfx('menos');
   const focoDespues = lista ? `[data-accion="pl-agregar"][data-id="${CSS.escape(lista.dataset.pid || '')}"]` : '#cvPlanTit';
   if (aLaVista(cid)) repintarPlan(focoDespues);
   const r = await guardando(borrarPlan([id]), 'la pieza', { id });
-  if (!r.ok) { ponerEnPlan([f]); if (aLaVista(cid)) repintarPlan(focoDespues); return; }
+  if (!r.ok) { ponerEnPlan([f]); avisarPlan(); if (aLaVista(cid)) repintarPlan(focoDespues); return; }
   avisar(textoAviso('quitar-pieza-plan', `${f.formato} de ${arrobaPlan(p)}`), { que: queQuitarPieza(p?.u, f.formato), deshacer: async () => {
     const r2 = await guardando(crearPlan([f]), 'la pieza', { id: cid });   // crearPlan manda solo lo que el cliente escribe
     if (!r2.ok) return false;
     ponerEnPlan(r2.valor);
+    avisarPlan();
     if (aLaVista(cid)) repintarPlan();
     return true;
   } });
@@ -393,6 +400,7 @@ const agregar = async form => {
   if (!r.ok) { sfx('nada'); if (boton) { boton.disabled = false; boton.textContent = 'Agregar la pieza'; } return; }
   AGREGAR = null;
   ponerEnPlan(r.valor);
+  avisarPlan();
   sfx('mas');
   const nueva = r.valor[0];
   if (aLaVista(c.id)) repintarPlan(`[data-plan-fecha="${nueva.id}"]`);
