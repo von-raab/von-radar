@@ -9,27 +9,9 @@
 // si el build trae VITE_TURNSTILE_SITE_KEY, y se reinicia después de cada intento (el token es de un solo uso).
 import { $ } from '../ui/dom.js';
 import { cambiarMiClave } from '../datos/sesion.js';
-import { captchaActivo, faltaCaptcha } from '../calculo/captcha.js';
+import { crearVerificacion } from '../captcha-perezoso.js';
 
-const SITIO_CAPTCHA = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
-// Así escrita, sin la clave Vite la vuelve falsa al armar y captcha.js no entra al build (ver arranque.js).
-const pedirCaptcha = import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import('../captcha.js') : null;
-/** @type {{token: () => string, estado: () => string, reiniciar: () => void} | null} */
-let mcCaptcha = null;
-let mcCaptchaPedido = false;
-const prepararCaptcha = () => {
-  if (mcCaptchaPedido || !pedirCaptcha || !captchaActivo(SITIO_CAPTCHA)) return;
-  mcCaptchaPedido = true;
-  pedirCaptcha().then(({ crearCaptcha }) => {
-    mcCaptcha = crearCaptcha($('mcCaptcha'), (estado) => { if (estado === 'error') mcMensaje(faltaCaptcha('error', '')); });
-  }, () => { mcCaptchaPedido = false; mcMensaje(faltaCaptcha('error', '')); });
-};
-/** Qué falta de la verificación ('' si está apagada o resuelta) y el token. */
-const mcVerificacion = () => {
-  if (!captchaActivo(SITIO_CAPTCHA)) return { token: '', falta: '' };
-  const token = mcCaptcha?.token() || '';
-  return { token, falta: faltaCaptcha(mcCaptcha?.estado() || 'cargando', token) };
-};
+const captcha = crearVerificacion(() => $('mcCaptcha'), texto => mcMensaje(texto));
 
 export const MC_LISTO = 'Listo: tu contraseña cambió. La próxima vez entra con la nueva.';
 
@@ -73,7 +55,7 @@ export const abrirMiClave = () => {
   const d = /** @type {HTMLDialogElement} */ ($('dClave'));
   mcLimpiar(); mcMarcar(''); mcMensaje('');
   if (!d.open) d.showModal();
-  prepararCaptcha();
+  captcha.preparar();
   $('mcActual').focus();
 };
 
@@ -96,13 +78,13 @@ export const montarMiClave = () => {
     btn.disabled = true; btn.textContent = 'Guardando…';
     mcMensaje('');
     try {
-      const { token, falta } = mcVerificacion();
+      const { token, falta } = captcha.verificacion();
       const r = await enviarMiClave({
         actual: /** @type {HTMLInputElement} */ ($('mcActual')).value,
         nueva: /** @type {HTMLInputElement} */ ($('mcNueva')).value,
         token, falta,
       });
-      if (token) mcCaptcha?.reiniciar();
+      if (token) captcha.reiniciar();
       if (r.limpiar) mcLimpiar();
       mcMensaje(r.mensaje, r.tipo);
       mcMarcar(r.campo);
