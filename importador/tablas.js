@@ -60,6 +60,9 @@ export const TABLAS = {
     orden: ['id'],
     // Una campaña creada en el Radar por el equipo (origen 'radar') no se pisa.
     choque: (nueva, existente) => existente.origen !== 'import',
+    // S102: el tope de captura propio que le da un admin (Ajustes de la campaña). Con una llave del equipo, el extra
+    // de una importada pasa a ser el de la base con el del JSON encima (antes, el del JSON tal cual).
+    extraDelEquipo: ['tope_captura_usd'],
   },
   campana_creadores: {
     columnas: ['campana_id', 'persona_id', 'piezas', 'activado', 'publico', 'impresiones', 'emv', 'extra'],
