@@ -3,7 +3,8 @@
 //   * En la campaña (B), por creador, "Enviar formulario" crea un enlace /p/form/<token> (3 envíos, vence con la
 //     campaña).
 //   * Sin sesión y a 390 px, el creador ve la marca, la campaña y el brief, acepta y deja sus datos de envío
-//     (validación en línea, consentimiento) y ve "Recibido", que no muestra lo enviado.
+//     (validación en línea, consentimiento; desde S95, la dirección por partes: pruebas/s95-formulario-completo.spec.mjs)
+//     y ve "Recibido", que no muestra lo enviado.
 //   * En el Radar el creador queda en "Aceptó", con "Respondió: acepta", y quien tiene permiso ve sus datos de envío.
 //   * El 4.º envío se rechaza y la página dice que el enlace ya se usó. Un "No" se registra y, desde el 2026-11-17,
 //     deja al creador en "No aceptó" (migración no_acepto_y_quitar): ya no cuenta como invitado.
@@ -17,11 +18,24 @@ const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const q = encodeURIComponent;
 const enB = page => page.addInitScript(() => localStorage.setItem('radar_diseno_clasico', '0'));
 
-// Datos de envío sintéticos (no son de nadie)
+// Datos de envío sintéticos (no son de nadie). Desde S95 la dirección va por partes: región y comuna de la lista
+// (Providencia, 13123, es de la Metropolitana, 13), calle y número; el teléfono es un celular chileno.
 const DATOS = Object.freeze({
-  nombre: `Persona Sintética ${SUF}`, direccion: 'Calle Ficticia 123, depto 4', comuna: 'Comuna Inventada',
-  telefono: '+56 9 5555 0101', nota: 'Talla M',
+  nombre: `Persona Sintética ${SUF}`, calle: 'Calle Ficticia', numero: '123', depto: 'Depto 4', telefono: '+56 9 5555 0101',
 });
+/** Lo que manda la página (y la API): la región y la comuna por su código. */
+const DATOS_API = Object.freeze({ ...DATOS, region: '13', comuna: '13123' });
+
+/** Llena los datos de envío como una persona: la región, la comuna buscándola y lo demás escrito. */
+const llenarEnvio = async anon => {
+  await anon.fill('#fc_nombre', DATOS.nombre);
+  await anon.selectOption('#fc_region', '13');
+  await anon.click('#fc_comuna');
+  await anon.keyboard.type('provi');
+  await anon.keyboard.press('Enter');
+  await expect(anon.locator('#fc_comuna')).toHaveValue('Providencia');
+  for (const c of ['calle', 'numero', 'depto', 'telefono']) await anon.fill(`#fc_${c}`, DATOS[c]);
+};
 
 /** El contacto de una persona antes del test, para dejarlo igual al final. */
 const fotoContacto = async pid => (await leerBase(`contactos?select=persona_id,telefono,direccion&persona_id=eq.${q(pid)}`))[0] || null;
@@ -127,7 +141,7 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     await anon.getByText('Sí, acepto').click();
     await expect(anon.locator('#fcEnvio')).toBeVisible();
     await expect(anon.locator('#fcEnviar')).toHaveText('Enviar mis datos');
-    for (const lbl of ['Nombre y apellido', 'Dirección', 'Comuna', 'Teléfono', 'Talla o nota']) {
+    for (const lbl of ['Nombre y apellido', 'Región', 'Comuna', 'Calle', 'Número', 'Depto / casa', 'Celular']) {
       await expect(anon.getByLabel(lbl, { exact: false }).first()).toBeVisible();
     }
     await expect(anon.locator('#fc_telefono')).toHaveAttribute('type', 'tel');
@@ -136,8 +150,8 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
 
     // validación en línea: al salir del campo, y se limpia al corregir
     await anon.fill('#fc_telefono', 'llámame');
-    await anon.locator('#fc_comuna').focus();
-    await expect(anon.locator('#fc_telefono_err')).toContainText('al menos 8 dígitos');
+    await anon.locator('#fc_nombre').focus();
+    await expect(anon.locator('#fc_telefono_err')).toContainText('+56 9 y 8 dígitos');
     await expect(anon.locator('#fc_telefono')).toHaveAttribute('aria-invalid', 'true');
     await anon.fill('#fc_telefono', DATOS.telefono);
     await expect(anon.locator('#fc_telefono_err')).toBeEmpty();
@@ -148,9 +162,9 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     await expect(anon.locator('#fc_telefono')).toHaveValue(DATOS.telefono);
     // cada campo lleva su límite (la base lo vuelve a revisar: 55.2)
     await expect(anon.locator('#fc_nombre')).toHaveAttribute('maxlength', '120');
-    await expect(anon.locator('#fc_nota')).toHaveAttribute('maxlength', '300');
+    await expect(anon.locator('#fc_referencia')).toHaveAttribute('maxlength', '120');
 
-    for (const [c, v] of Object.entries(DATOS)) await anon.fill(`#fc_${c}`, v);
+    await llenarEnvio(anon);
     // sin consentimiento no se manda
     await anon.click('#fcEnviar');
     await expect(anon.locator('#fc_consiente_err')).toContainText('Marca la casilla');
@@ -172,8 +186,9 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     expect(e2).toEqual([]);
 
     // ---- en la base ----
-    const [resp] = await leerBase(`respuestas_formulario?select=acepta,nombre,direccion,comuna,telefono,nota,consentimiento_en&campana_id=eq.${q(cod)}`);
-    expect(resp).toMatchObject({ ...DATOS, acepta: true });
+    const [resp] = await leerBase(`respuestas_formulario?select=acepta,nombre,direccion,numero,depto,comuna,region,telefono,consentimiento_en&campana_id=eq.${q(cod)}`);
+    expect(resp).toMatchObject({ acepta: true, nombre: DATOS.nombre, direccion: DATOS.calle, numero: DATOS.numero,
+      depto: DATOS.depto, comuna: 'Providencia', region: 'Metropolitana de Santiago', telefono: DATOS.telefono });
     expect(resp.consentimiento_en).not.toBeNull();
     const [cc] = await leerBase(`campana_creadores?select=extra&campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}`);
     expect(cc.extra.estado).toBe('acepto');
@@ -193,7 +208,9 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     await fila2.locator('[data-accion="cv-form"]').click();
     const resp2 = page.locator('#cvFormDlg #cvFormResp');
     await expect(resp2).toContainText('Acepta');
-    for (const v of Object.values(DATOS)) await expect(resp2).toContainText(v);
+    for (const v of [DATOS.nombre, 'Calle Ficticia 123, Depto 4', 'Providencia, Metropolitana de Santiago', DATOS.telefono]) {
+      await expect(resp2).toContainText(v);
+    }
     await expect(page.locator('#cvFormDlg .ep-item')).toHaveCount(1);
     await page.locator('#cvFormDlg [data-accion="cv-form-cerrar"]').click();
     await expect(page.locator('#cvFormDlg')).toBeHidden();
@@ -202,7 +219,7 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
 
     // ---- máximo 3 envíos: dos más pasan, el 4.º se rechaza ----
     const token = ruta.split('/').pop();
-    expect(await enviarApi(token, true, { ...DATOS, consiente: true })).toEqual({ ok: true });
+    expect(await enviarApi(token, true, { ...DATOS_API, consiente: true })).toEqual({ ok: true });
     // la página abierta antes de agotarse: el 4.º envío desde la página dice que el enlace ya no recibe
     const anon2 = await ctx.newPage();
     await abrirPublica(anon2, ruta);
@@ -211,7 +228,7 @@ test('55.1 · B crea el enlace; sin sesión a 390 px el creador acepta con sus d
     expect(await enviarApi(token, false, {})).toEqual({ ok: true });
     await anon2.click('#fcEnviar');
     await expect(anon2.locator('#fcAviso')).toContainText('ya no recibe respuestas');
-    expect(await enviarApi(token, true, { ...DATOS, consiente: true })).toEqual({ ok: false, motivo: 'enlace' });
+    expect(await enviarApi(token, true, { ...DATOS_API, consiente: true })).toEqual({ ok: false, motivo: 'enlace' });
     expect(await leerBase(`respuestas_formulario?select=id&campana_id=eq.${q(cod)}`, { contar: true })).toBe(3);
     // y al abrirlo de nuevo: ya se usó
     await anon.goto(ruta);
@@ -235,9 +252,9 @@ test('55.2 · a 1440 px el creador dice que no: se registra sin datos y queda en
     const url = await crearEnlaceFormulario(page, pid);
     const token = url.split('/').pop();
     // la base revisa el largo aunque la página no lo deje escribir
-    expect(await enviarApi(token, true, { ...DATOS, nombre: 'n'.repeat(121), consiente: true }))
+    expect(await enviarApi(token, true, { ...DATOS_API, nombre: 'n'.repeat(121), consiente: true }))
       .toEqual({ ok: false, motivo: 'datos', campos: ['nombre'] });
-    expect(await enviarApi(token, true, { ...DATOS })).toEqual({ ok: false, motivo: 'consentimiento' });
+    expect(await enviarApi(token, true, { ...DATOS_API })).toEqual({ ok: false, motivo: 'consentimiento' });
 
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const anon = await ctx.newPage();

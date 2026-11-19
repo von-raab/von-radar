@@ -130,8 +130,8 @@ test('92.3 · El formulario: al responsable del creador (S84) o, si no tiene, a 
       return (await r.json()).token;
     };
     const enviar = async (tk, acepta) => expect((await rpc('enviar_formulario', { p_token: tk, p_acepta: acepta,
-      p_datos: acepta ? { nombre: 'Persona Ficticia', direccion: 'Calle Ficticia 92', comuna: 'Comuna Ficticia',
-        telefono: '+56 9 0000 0092', consiente: true } : {} })).status).toBe(200);
+      p_datos: acepta ? { nombre: 'Persona Ficticia', region: '13', comuna: '13123', calle: 'Calle Ficticia', numero: '92',
+        telefono: '+56 9 0000 0092', consiente: true } : {} })).status).toBe(200);   // S95: la dirección por partes
     await enviar(await token(p1.id), true);
     const deAdmin = await avisosDe('admin', `campana_id=eq.${q(cod)}&tipo=eq.creador_respondio`);
     expect(deAdmin.map(a => [a.persona_id, a.detalle])).toEqual([[p1.id, { n: 1, acepta: true, aceptan: 1 }]]);

@@ -18,7 +18,8 @@ const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,r
 const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,interno,accion,origen&pieza_plan_id=eq.${id}&order=id`);
 
 /**
- * Crea en B una campaña con 2 creadores (1 Reel cada uno), le pide aprobación y arma sus piezas comprometidas.
+ * Crea en B una campaña con 2 creadores (1 Reel cada uno), le pide aprobación (el interruptor del brief, S95) y arma
+ * sus piezas comprometidas.
  * Devuelve el código, los ids de los creadores y las piezas, con la vista de la campaña abierta.
  */
 const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
@@ -31,6 +32,8 @@ const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
   await page.fill('#cCli', 'Cliente S96');
   await page.fill('#cDesde', iso(-5));
   await page.fill('#cHasta', iso(25));
+  // S95: "Requiere aprobación antes de publicar" del brief (campanas.extra.aprobacion)
+  if (aprobacion) await page.check('#cAprob');
   await page.click('#bCrear');
   await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
   await enRadar(page, () => guardadosPendientes());
@@ -41,10 +44,8 @@ const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
     const extra = { ...(filas.find(f => f.persona_id === pid)?.extra || {}), piezas_por_formato: { Reel: 1 }, estado: 'acepto' };
     expect((await escribirBase(`campana_creadores?campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}`, { metodo: 'PATCH', cuerpo: { extra } })).status).toBe(200);
   }
-  if (aprobacion) {
-    const [c] = await leerBase(`campanas?select=extra&id=eq.${q(cod)}`);
-    expect((await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'PATCH', cuerpo: { extra: { ...(c?.extra || {}), aprobacion: true } } })).status).toBe(200);
-  }
+  const [c] = await leerBase(`campanas?select=extra&id=eq.${q(cod)}`);
+  expect(c.extra.aprobacion).toBe(aprobacion);
   await recargarAlDia(page);
   await enRadar(page, id => abrirCampanaVista(id), cod);
   await page.waitForSelector('#cvPlan');
