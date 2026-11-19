@@ -282,7 +282,15 @@ Despacho con número de seguimiento (si el usuario no lo pide en §13); recordat
 
 Solo las que cambian lo que se construye. Mientras no respondas, cada slice usa lo propuesto (en negrita).
 
-> **Al 2026-11-18 no hay respuesta**, y el usuario pidió seguir con todo lo pendiente. Se construye con lo propuesto
+> **Respuesta del usuario (2026-11-19): confirmado lo propuesto.** (1) Perfiles **semanales** para los creadores de
+> campañas activas y de propuestas abiertas, con la base completa cada 90 días construida y apagada; (2) historias de
+> Instagram **construidas y apagadas** (S100); (3) el responsable **por creador dentro de cada campaña** (S84); (4) el
+> despacho **entregado estimado a los 5 días**, sin botón. Lo que se construyó con lo propuesto queda como está.
+> **Para más adelante, por decisión del usuario:** Apify (contratar el plan y encender la captura: el runbook de
+> `docs/captura-automatica.md` §11) y el export de Lefty. Hasta entonces la captura sale a producción apagada y el
+> tope propuesto (US$20 al mes, US$6 por campaña, US$2 por corrida) queda como valor de fábrica, sin uso.
+>
+> **Al 2026-11-18 no había respuesta**, y el usuario pidió seguir con todo lo pendiente. Se construye con lo propuesto
 > (decisión de Claude, reversible): (1) perfiles **semanal** para campañas activas y propuestas abiertas, la base
 > completa construida y apagada, con el tope propuesto; (2) historias **construidas y apagadas** (S100), además de la
 > alternativa del creador cuando llegue S95/S97; (3) responsable **por creador dentro de cada campaña**; (4) despacho

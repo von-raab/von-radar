@@ -27,7 +27,7 @@ copiarlos tal cual, y cada uno dice qué debería salir.
 11. Costos mensuales y límites del plan gratis
 12. Soporte y cómo escalar
 
-Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va** · **C. Activar la captura automática**
+Anexos: **A. Día 1 de la entrega** · **B. Qué rotar cuando alguien se va** · **C. Activar la captura automática** · **D. Arreglos únicos en producción**
 
 ---
 
@@ -863,3 +863,20 @@ Supabase). En resumen:
 
 **Apagar:** el interruptor **Captura automática** en Ajustes (o, en seco, sacar `APIFY_TOKEN`: §11, paso 11). Los costos
 están en el §11 de este runbook; qué rotar cuando alguien se va, en el anexo B.
+
+## Anexo D. Arreglos únicos en producción
+
+El registro de los cambios hechos **una sola vez y a mano** sobre los datos de producción (SQL Editor), fuera de una
+migración o del importador. Cada uno se hace con el sí del usuario, se anota acá con lo que había antes, lo que se hizo y
+su vuelta atrás, y sin datos de personas (solo ids, conteos y códigos de campaña).
+
+| Fecha | Qué y por qué | Lo que se hizo | Vuelta atrás |
+|---|---|---|---|
+| 2026-11-19 | 28 publicaciones del export sin campaña (auditoría datos-y-calculos-1). Antes: las piezas con id 1 a 28 tenían `campana_id` null; eran de 27 creadores que están solo en la campaña importada `venus-pop-up-parque-arauco`, con fechas del 30 de julio al 3 de agosto de 2026, dentro de su período. Con el sí del usuario | `update piezas set campana_id = 'venus-pop-up-parque-arauco' where campana_id is null and id between 1 and 28;` → 28 filas | `update piezas set campana_id = null where id between 1 and 28;` |
+
+**De aquí en adelante lo hace el Radar solo.** Desde la v5 (S94), el importador llama al final de cada carga a
+`cruzar_publicaciones()`, que asigna a su campaña cada publicación que llegó sin campaña cuando el creador está en ella,
+la fecha cae en su período y el post usa una keyword o menciona una cuenta de la marca (§5, "El cruce con las
+campañas"); para una sola campaña, el botón **Revisar publicaciones**. Lo que calza con dos campañas queda como dudoso y
+se asigna a mano. Un arreglo como el de arriba solo vuelve a hacer falta si el cruce no puede decidir (dudosas) o con
+datos cargados antes de la v5.

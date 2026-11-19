@@ -442,11 +442,31 @@ secretos) y `public.gasto_campana(campana_id)`.
 
 ## 11. Runbook de activación (paso a paso)
 
-Lo hace un admin del Radar con acceso al proyecto de Supabase. Tiempo: ~40 min. **Requisito:** S98–S102 en `main` y
-desplegados (migraciones aplicadas y la función `captura` desplegada con el resto, runbook general §9).
+**Cuándo:** cuando el usuario decida contratar Apify y encender la captura. El 2026-11-19 confirmó lo propuesto
+(perfiles semanales, historias construidas y apagadas, topes US$20/6/2) y dejó **para más adelante** el plan de Apify y
+el encendido (`docs/PRD-v5-trabajo-diario.md` §13). Hasta ese día la v5 está en producción con la captura **apagada**:
+la base (S98), la función `captura` desplegada sin secretos (S99–S101) y Ajustes diciendo "No configurada" (S102).
 
-**Lo que ya dejó S98 (la base, apagada; llega con la migración `captura_base`, `docs/salida-v5.md`).** Antes de
-empezar, en Supabase → SQL Editor, comprobar que está todo y apagado (solo lectura):
+**Quién:** un admin del Radar (con su código de verificación) junto al dev, que tiene la terminal con el repo, la CLI de
+Supabase enlazada (`docs/salida-v5.md`, paso 0) y acceso al proyecto. **Tiempo:** ~40 min, más una revisión al día
+siguiente y otra el lunes. **Nunca** se pega el token ni un secreto en un chat, un correo, un PR ni el repo.
+
+| # | Paso | Quién | Si falla |
+|---|---|---|---|
+| 0 | Comprobar que la base, la función, las historias y Ajustes están y **apagados** | dev + admin | no sigas: falta algo de la v5 (`docs/salida-v5.md`) |
+| 1–3 | Cuenta de Apify, plan, actores y precios | admin | un precio subió > 30 % o un actor cambió: PR antes de seguir |
+| 4 | Límite mensual de la cuenta (segunda barrera) | admin | — |
+| 5 | Token limitado | admin | — |
+| 6–7 | Los tres secretos de la función y los dos de Vault | dev | `secrets list` o Vault no muestran los nombres: repetir |
+| 8 | Desplegar `captura` (solo si no estaba) | dev | `estado` sigue en `configurado: false` al minuto: volver a desplegar |
+| 9 | Probar conexión, topes y encender en Ajustes | admin | "Apify no respondió": paso 6 |
+| 10 | Verificar ese día, al día siguiente y el lunes | admin + dev | ver cada punto; si no se arregla, paso 11 |
+| 11 | Apagar (y volver atrás) | admin o dev | — |
+| 12 | Cierre: anotar en el runbook y limpiar la terminal | dev | — |
+
+**Paso 0. Comprobar que está todo y apagado.**
+
+**0.1 · La base (S98, migración `captura_base`, `docs/salida-v5.md`).** En Supabase → SQL Editor (solo lectura):
 
 ```sql
 select (select encendida from public.captura_config) encendida,                                  -- false
@@ -459,8 +479,8 @@ select (select encendida from public.captura_config) encendida,                 
 Si `jobs` no es 6 o falta pg_net, la migración no está aplicada: no sigas (runbook general §9). Mientras la captura esté
 apagada, los jobs corren a su hora y no hacen nada (`private.disparar_captura` mira `captura_config` y Vault primero).
 
-**Lo que deja S99 (la función `captura`, apagada; `docs/salida-v5.md`, "La función `captura`, apagada").** Antes de
-seguir, comprobar que está desplegada y responde "no configurado":
+**0.2 · La función (S99, `docs/salida-v5.md`, "La función `captura`, apagada").** Comprobar que está desplegada y
+responde "no configurado":
 
 ```bash
 npx supabase functions list --project-ref <ref>        # captura en ACTIVE
@@ -471,9 +491,8 @@ En el Radar (B), en una campaña con publicaciones, no aparece **Actualizar cifr
 `functions/v1/captura` responde `{"configurado":false}`). Si la función no está, despliégala (paso 8) antes de cargar
 los secretos.
 
-**Lo que deja S100 (las historias, apagadas; sin migración; `docs/salida-v5.md`, "Las historias de Instagram,
-apagadas").** Viene en la misma función: con ella desplegada, comprobar (solo lectura) que no hay nada guardado y que el
-Radar no muestra la sección:
+**0.3 · Las historias (S100, sin migración; `docs/salida-v5.md`, "Las historias de Instagram, apagadas").** Vienen en
+la misma función: comprobar (solo lectura) que no hay nada guardado y que el Radar no muestra la sección:
 
 ```sql
 select (select count(*) from public.historias_capturadas) historias,                       -- 0
@@ -484,10 +503,10 @@ select (select count(*) from public.historias_capturadas) historias,            
 
 En una campaña activa (B) no aparece **Historias capturadas**.
 
-**Lo que deja S102 (Ajustes, topes y costo; migración `tope_captura_campana`, `docs/salida-v5.md`, "Captura: Ajustes,
-topes y costo").** Con todo desplegado y la captura sin token, comprobar en el Radar (B, como admin): **Ajustes y
-fórmulas → Captura automática** dice **"No configurada: falta el token de Apify"** y el enlace al manual, y nada más;
-en una campaña no aparece "Captura: … este mes". En la base (solo lectura):
+**0.4 · Ajustes (S102, migración `tope_captura_campana`; `docs/salida-v5.md`, "Captura: Ajustes, topes y costo").**
+Con la captura sin token, en el Radar (B, como admin): **Ajustes y fórmulas → Captura automática** dice **"No
+configurada: falta el token de Apify"** y el enlace al manual, y nada más; en una campaña no aparece "Captura: … este
+mes". En la base (solo lectura):
 
 ```sql
 select (select count(*) from pg_trigger where tgname = 'campanas_tope_captura') trigger_tope,             -- 1
@@ -497,8 +516,9 @@ select (select count(*) from pg_trigger where tgname = 'campanas_tope_captura') 
 1. **Crear la cuenta de Apify** en https://console.apify.com con el correo de la agencia (no uno personal), con 2FA.
    **Plan:** con el plan Free (US$5 al mes, corta solo al llegar) alcanzan las cifras de piezas y los perfiles de las
    campañas activas, **no las historias** (el actor principal pide acceso por correo en Free y el de respaldo lee un
-   solo perfil). Para todo lo pedido: **Starter (US$19 al mes, incluye US$19 de uso)**. Ver §9 del PRD y la pregunta
-   al usuario.
+   solo perfil). Para todo lo pedido: **Starter (US$19 al mes, incluye US$19 de uso)**: es lo propuesto y confirmado
+   por el usuario el 2026-11-19 (`docs/PRD-v5-trabajo-diario.md` §13); el día de contratarlo, que lo vuelva a
+   confirmar.
 2. **Historias, si se van a usar:** en Free, escribirle al autor de `datavoyantlab/advanced-instagram-stories-scraper`
    para pedir acceso (lo dice su página); en Starter no hace falta. Abrir la página de cada actor (§2) y apretar
    "Try for free" una vez para aceptar sus términos.
@@ -625,6 +645,16 @@ select (select count(*) from pg_trigger where tgname = 'campanas_tope_captura') 
     `captura-limpiar`, que borra lo vencido). Si igual se quieren detener todos, en el SQL Editor:
     `select cron.alter_job(jobid, active := false) from cron.job where jobname like 'captura-%';` (con `true`
     para volver).
+
+    **Volver atrás del todo** (dejarla como el día del despliegue de la v5): apagar en Ajustes, `npx supabase secrets
+    unset APIFY_TOKEN CAPTURA_CRON_SECRET CAPTURA_WEBHOOK_SECRET --project-ref <ref>`, borrar los dos secretos de Vault
+    (`delete from vault.secrets where name in ('captura_url', 'captura_cron_secret');`) y revocar el token en Apify. Lo
+    ya capturado (cifras de piezas, historias, perfiles y corridas) queda; las imágenes de historias las borra
+    `captura-limpiar` al vencer. Después, el paso 0 vuelve a dar todo apagado (salvo los conteos de lo capturado).
+12. **Cierre:** en la terminal, `unset S` (si quedó) y cierra la sesión de la CLI si el computador no es tuyo
+    (`npx supabase logout`). Anota en `docs/runbook.md` (anexo C) la fecha de activación, el plan contratado y los topes
+    con que quedó, y avísale al equipo con el capítulo del manual de la captura. El primer mes, mira **Gasto del mes** en
+    Ajustes cada lunes.
 
 **Rotar el token o los secretos:** repetir los pasos 5–7 con valores nuevos (`vault.update_secret` para el de cron) y
 revocar el viejo en Apify. Al terminar, **Probar conexión** en Ajustes tiene que decir el plan. Va al anexo "Qué rotar cuando alguien se va" del runbook general.

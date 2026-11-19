@@ -12,8 +12,9 @@ sigue con `mejoras` mientras no hayas mergeado.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
   diecisiete migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
-  `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
-  piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
+  `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
+  piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
+  `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
   base"). Lo único que se puede perder en la ventana es una "Nota del equipo" escrita en el editor:
   el paso 7 la recupera.
 
@@ -21,7 +22,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 
 | Qué | Valor |
 |---|---|
-| Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
+| Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S94 y S96 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19). **S95 (formulario del creador más completo) todavía no está**: ver "Si S95 no entró" en el paso 0 |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
 | Migraciones nuevas | **17**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96) y `20261119152808_revision_publica.sql` (S97) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
@@ -84,6 +85,15 @@ sigue con `mejoras` mientras no hayas mergeado.
    **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diecisiete de
    "Datos fijos" con la columna Remote vacía.
 
+4. **Si S95 no entró.** S95 es el que pone **Requiere aprobación** en el brief de la campaña
+   (`campanas.extra.aprobacion`). Sin él, la aprobación de contenido (S96) y la revisión del cliente (S97) se
+   despliegan completas pero **nadie las ve**: ninguna campaña pide aprobación y el Radar no muestra chips, panel ni
+   **Compartir revisión con el cliente**. Lo recomendado es esperar a que S95 esté en `v5` (suma una migración: corrige
+   la cuenta y la lista de "Datos fijos" y del paso 5 con lo que deje su sección). Si se despliega igual, en la prueba
+   de humo (paso 8, puntos 16 y 17) marca **solo la campaña de prueba** a mano, en el SQL Editor:
+   `update public.campanas set extra = extra || '{"aprobacion": true}'::jsonb where id = '<código de la campaña de prueba>';`
+   y recarga el Radar.
+
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
 
 **Quién:** dev.
@@ -103,10 +113,11 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   gh pr create -R von-raab/von-radar --base main --head v5 \
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
-  con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 17 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
-  S92, la bandeja de avisos).
-  Ninguna Edge Function cambia.
+  con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista, favoritos, bandeja de avisos, tablero de la
+  campaña, cruce con el export, aprobación de contenido con el equipo y con el cliente, y la captura automática con
+  Apify construida y APAGADA (S83 a S94 y S96 a S102, solo en B).
+  Trae 17 migraciones que se aplican a producción ANTES del merge.
+  Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada). admin-usuarios no cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
   ```
@@ -120,12 +131,14 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
 
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
-el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los pgTAP nuevos: `22_historial`,
-`22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`, `25_esperando_cliente`,
-`26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base` y `30_pulido_base_v5`).
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los dieciocho pgTAP nuevos:
+`22_historial`, `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`,
+`25_esperando_cliente`, `26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base`,
+`30_pulido_base_v5`, `31_avisos`, `32_cruzar_publicaciones`, `33_captura_historias`, `34_captura_perfiles`,
+`35_aprobacion_piezas`, `35_tope_captura_campana` y `36_revision_publica`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
-(`pruebas/s83-…` a `pruebas/s91-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
+(`pruebas/s83-…` a `pruebas/s102-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
 esperable que alguno falle la primera vez. Se arregla en una rama desde `v5` y se vuelve a este paso. **No se mergea con
 nada en rojo.**
 
@@ -140,12 +153,35 @@ en verde, anotar el id del artefacto `respaldo-<id>`). Es el respaldo de antes d
 base](#detalle-de-lo-que-cambia-la-base), en el orden de "Datos fijos", y compáralo con "Lo que se vio" de cada una
 (esas consultas se corrieron con producción en `main`, antes de la v4: con la v4 y `mejoras` aplicadas, lo que llega con
 ellas, como `responsables` o `equipo_asignable`, ya existe). Ninguna tabla ni función nueva de la v5 puede existir ya
-(`historial`, `notas`, `piezas_plan`, `recordatorios`, `favoritos`, `linea_de_tiempo`, `guardar_estado_creadores`,
-`asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`, `captura_config`, `capturas`, `estado_captura`,
-`disparar_captura`, `quitar_agregados`, `quitar_de_campana`, `familia`, `cruzar_publicaciones`, `chequeo_pieza`,
-`etiqueta`), ni la columna `campana_creadores.responsable`,
-ni el índice `personas_clave_usuario_idx`, ni el bucket `historias`, ni jobs `captura-*`.
-Si algo difiere, **detente**.
+(`historial`, `notas`, `piezas_plan`, `recordatorios`, `favoritos`, `avisos`, `pieza_comentarios`, `captura_config`,
+`capturas`, `capturas_reparto`, `historias_capturadas`, `perfiles_metricas`, `linea_de_tiempo`,
+`guardar_estado_creadores`, `asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`, `estado_captura`,
+`gasto_campana`, `disparar_captura`, `quitar_agregados`, `quitar_de_campana`, `familia`, `cruzar_publicaciones`,
+`chequeo_pieza`, `etiqueta`, `recalcular_seg_persona`, `cambiar_estado_pieza`, `volver_estado_pieza`,
+`revision_publica`, `revisar_pieza`), ni la columna `campana_creadores.responsable`, ni el índice
+`personas_clave_usuario_idx`, ni el bucket `historias`, ni jobs `captura-*`, ni la extensión `pg_net`, y
+`enlaces_publicos` todavía no acepta el tipo `revision`. De una vez:
+
+```sql
+select (select count(*) from supabase_migrations.schema_migrations) migraciones,
+ (select max(version) from supabase_migrations.schema_migrations) ultima,
+ (select string_agg(jobname, ', ' order by jobname) from cron.job) jobs,
+ (select string_agg(c.relname, ', ') from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname in ('historial', 'notas', 'piezas_plan', 'recordatorios', 'favoritos', 'avisos',
+     'pieza_comentarios', 'captura_config', 'capturas', 'capturas_reparto', 'historias_capturadas', 'perfiles_metricas')) tablas_v5,
+ (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and p.proname in ('revision_publica', 'revisar_pieza', 'cambiar_estado_pieza',
+     'volver_estado_pieza', 'cruzar_publicaciones', 'recalcular_seg_persona', 'disparar_captura', 'estado_captura',
+     'gasto_campana', 'esperando_cliente', 'linea_de_tiempo')) funciones_v5,
+ (select count(*) from pg_extension where extname = 'pg_net') pg_net,
+ (select count(*) from storage.buckets where id = 'historias') bucket_historias,
+ (select pg_get_constraintdef(oid) from pg_constraint where conname = 'enlaces_publicos_tipo_valido') tipos_enlace;
+```
+
+Lo que se vio el **2026-11-19** (revisión final, producción todavía en `main`, antes de la v4 y de `mejoras`): `27`,
+`20261110140035`, `limpiar-errores-cliente`, `tablas_v5` y `funciones_v5` vacíos, `pg_net` 0, `bucket_historias` 0 y
+`tipos_enlace` con `lista`, `formulario` y `reporte`. El día de la v5 tienen que dar `41`, `20261118133549`, el mismo
+job y lo demás igual. Si algo difiere, **detente**.
 
 ---
 
@@ -213,6 +249,19 @@ npx supabase db push --linked
    `captura-limpiar` (`0 4 * * 0`), `captura-perfiles` (`0 12 * * 1`), `captura-posts-cierre` (`0 11 * * *`),
    `captura-posts-semanal` (`0 10 * * 1`), `captura-reconciliar` (`30 12 * * *`), `limpiar-avisos` (`45 4 * * 0`),
    `limpiar-errores-cliente`, `limpiar-favoritos` (`30 4 * * 0`) y `limpiar-historial` (`15 4 * * 0`).
+4. **Lo que ve `anon` (revisión final):** las únicas funciones que `anon` puede ejecutar en `public` y `private` son las
+   nueve de las páginas públicas, y ninguna tabla de `public` le da nada:
+
+   ```sql
+   select string_agg(p.proname, ', ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'EXECUTE');
+   select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public';
+   ```
+
+   → `confirmar_lista, enlace_publico_estado, enviar_formulario, formulario_publico, lista_publica, reporte_publico,
+   responder_lista, revisar_pieza, revision_publica` y `0`. Y `pg_net` (S98): `select has_schema_privilege('anon',
+   'net', 'USAGE');` da `true` (lo pone el event trigger de Supabase, ver la sección de S98): es esperable y no abre nada
+   mientras **Settings → API → Exposed schemas** siga en `public` y `graphql_public` (revísalo: `net` no puede estar).
 
 **Si falla:** la salida dice el error y `db push` corre cada migración en su transacción: `npx supabase migration list
 --linked` dice cuáles quedaron aplicadas (columna Remote). No la vuelvas a correr a ciegas ni edites el historial. No
@@ -221,8 +270,13 @@ nueva por PR hacia `v5`, CI, y vuelve a este paso.
 
 ### 6. Edge Functions
 
-**Quién:** dev. Se despliega **una** función nueva, `captura` (S99), **apagada**: el detalle en
-[La función `captura`, apagada](#la-función-captura-apagada-s99). `admin-usuarios` no cambia.
+**Quién:** dev. Se despliega **una** función nueva, `captura` (S99, con las historias de S100, los perfiles de S101 y
+`probar` de S102), y se despliega **APAGADA**: en esta ventana **no** se carga ningún secreto (`APIFY_TOKEN`,
+`CAPTURA_CRON_SECRET`, `CAPTURA_WEBHOOK_SECRET`) ni nada en Vault, y nadie enciende nada en Ajustes. Sin `APIFY_TOKEN` la
+función responde `{"configurado": false}` y no llama a Apify. **Activarla es otro día**, con el plan de Apify contratado
+y el runbook de `docs/captura-automatica.md` §11 (Apify, su plan y el encendido quedaron para más adelante por decisión
+del usuario, 2026-11-19). El detalle en [La función `captura`, apagada](#la-función-captura-apagada-s99).
+`admin-usuarios` no cambia.
 
 1. Revisa qué cambió: `git diff --stat origin/main...origin/v5 -- supabase/functions` → solo `supabase/functions/captura/`
    y `supabase/functions/_compartido/` (si aparece `admin-usuarios/`, **detente** y revisa qué cambió).
@@ -309,10 +363,21 @@ sección, en el orden en que entró cada slice:
     aparece "Captura: … este mes" ([Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102)).
 12. **Avisos (S92):** la de [Avisos: la bandeja](#avisos-la-bandeja-s92).
 13. **Cruce con el export (S94):** la de [Cruce con el export](#cruce-con-el-export-al-importar-s94).
-14. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
-    Historial, Recordarme, la estrella, los favoritos ni la campana de avisos; las teclas sueltas no hacen nada. Vuelve a B.
-15. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el menú con **Favoritos** y la bandeja de
-    avisos se usan sin scroll horizontal.
+14. **Tablero de la campaña (S93, sin base):** en la campaña de prueba, **Creadores** → **Tablero**: las columnas
+    **Invitado**, **Aceptó**, **Publicó** y **No aceptó** con sus números; arrastra (o **Mover a…**) un creador de
+    **Invitado** a **Aceptó** y **Deshacer** lo devuelve. **Tabla** vuelve a la lista. Recarga: se acuerda del modo.
+15. **Ajustes de la captura (S102):** como admin, **Ajustes** → **Captura automática** dice "No configurada: falta el
+    token de Apify" y no muestra interruptores ni topes; con la cuenta `equipo`, la sección no aparece.
+16. **Aprobación con el equipo (S96):** la de [Aprobación de contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96)
+    (sin S95, con la campaña de prueba marcada a mano: paso 0.4). Además: escribe un comentario interno con **Solo
+    comentar**, **Borrar** y **Deshacer** (vuelve).
+17. **Revisión del cliente (S97):** la de [La revisión del cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97),
+    con el link abierto en un celular (o a 390 px) en claro y en oscuro. Revoca el enlace al terminar.
+18. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+    Historial, Recordarme, la estrella, los favoritos, la campana de avisos, el tablero, el cruce, los chips de
+    aprobación ni la captura; las teclas sueltas no hacen nada. Vuelve a B.
+19. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el tablero, el panel de una pieza, el menú
+    con **Favoritos** y la bandeja de avisos se usan sin scroll horizontal.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   slice se corrige con un PR, sin volver atrás todo.
@@ -331,8 +396,9 @@ nuevo (un merge de `main`).
 1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
 2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (las migraciones de la v5 ya están en producción) y
    `CLAUDE.md` ("Plan vigente": la v5 está en producción).
-3. Avísale al equipo y al dueño que terminó, con el capítulo nuevo del manual (Mi día, Historial, Recordatorios,
-   Favoritos y atajos).
+3. Avísale al equipo y al dueño que terminó, con los capítulos nuevos del manual (Mi día, Historial, Recordatorios,
+   Favoritos y atajos, la bandeja de avisos, el tablero, la aprobación de contenido y la revisión del cliente). La
+   captura automática queda **apagada**: encenderla es `docs/captura-automatica.md` §11.
 
 ---
 
@@ -366,8 +432,11 @@ la da por "no configurada" y no muestra el botón).
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"** (primero la de la captura, al final la de historial), y con la app ya de vuelta en
-`antes-de-v5`. El respaldo del paso 3 es el último recurso, siempre en un proyecto nuevo (`docs/salida-v4.md`, "Vuelta
+inverso al de "Datos fijos"**: `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+`captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
+`linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
+`linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
+con la app ya de vuelta en `antes-de-v5`. El respaldo del paso 3 es el último recurso, siempre en un proyecto nuevo (`docs/salida-v4.md`, "Vuelta
 atrás general", "La base").
 
 Nunca: `npx supabase db reset --linked`, `db push --include-seed`, `npx supabase config push` ni editar a mano el
@@ -1198,6 +1267,20 @@ net._http_response;` → `0` (ningún job llamó a nada). **Advisors:** sin avis
 no se expone en la Data API.
 
 Prueba de humo: no hay (no hay pantalla hasta S102). El Radar abre y se usa igual.
+
+**`pg_net` y lo que reciben `anon` y `authenticated` (revisión final, 2026-11-19).** Al crear la extensión, el event
+trigger de Supabase `issue_pg_net_access` (función `extensions.grant_pg_net_access`, de `supabase_admin`) le da
+`USAGE` del esquema `net` a `anon`, `authenticated`, `service_role`, `postgres` y `supabase_functions_admin`; el
+`GRANT EXECUTE` explícito de `net.http_get`/`net.http_post` solo lo hace con las versiones viejas (hasta 0.11; la que
+se instala es la 0.20.4). Se evaluó si eso abre algo y **no abre nada**, por tres razones: (1) PostgREST solo expone
+`public` y `graphql_public` (`supabase/config.toml` y Settings → API), así que nadie puede llamar a `net.*` por la
+Data API; (2) ninguna función de `public` que `anon` o `authenticated` pueden ejecutar arma SQL dinámico con lo que
+recibe (las nueve de `anon` son las de las páginas públicas, con el token validado; las demás de la v5 son security
+invoker), y (3) el único que llama a `net.http_post` es `private.disparar_captura`, sin EXECUTE para nadie. Por eso
+**no hay migración que lo revoque**: además, esos privilegios los otorga `supabase_admin` y un `revoke` hecho por
+`postgres` (el rol de las migraciones) no los quita (PostgreSQL solo revoca lo que otorgó el mismo rol: quedaría un
+aviso "no privileges could be revoked" y nada más). La regla que queda: **nunca agregar `net` a los Exposed schemas**.
+Si algún día hiciera falta quitarlo, es con soporte de Supabase (`supabase_admin`). Verificación: el punto 4 del paso 5.
 
 ### Vuelta atrás
 

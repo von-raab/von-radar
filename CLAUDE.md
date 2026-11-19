@@ -293,12 +293,13 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
   `supabase/functions/`, además necesita `migraciones-aplicadas`. Workflows, secretos y el detector de claves:
   `docs/operacion.md` y `docs/arquitectura.md`, "Flujo de trabajo, CI y operación, en detalle".
 - **Plan vigente:** la v4, `docs/PRD-v4-entrega.md` (S60–S82, la entrega a la agencia), y después las mejoras de la
-  auditoría (rama `mejoras`). Siguiente fase: la v5, `docs/PRD-v5-trabajo-diario.md` (S83–S102), que empieza cuando la
-  v4 esté en `main`: ese día se crea la rama `v5` desde `main` y cada slice va en un PR contra `v5`.
-- **Estado (2026-11-18):** producción sigue en `main` (`308f418`, antes de la v4). La v4 espera en el PR #107
-  (`integracion-v4` → `main`), con su paso a paso en `docs/salida-v4.md`. El segundo despliegue es la rama `mejoras`
-  (la v4 más los paquetes de la auditoría, con 3 migraciones nuevas), con `docs/salida-mejoras.md`, que va después
-  de la v4. GitHub Actions está en pausa por falta de minutos: sin CI no se mergea.
+  auditoría (rama `mejoras`). Siguiente fase: la v5, `docs/PRD-v5-trabajo-diario.md` (S83–S102), en la rama `v5`, que
+  sale de `mejoras` (PRD v5 §8: mientras la CI esté en pausa, cada slice se verifica en local y se empuja directo a `v5`).
+- **Estado (2026-11-19):** producción sigue en `main` (`308f418`, antes de la v4). Orden de salida: v4 (PR #107,
+  `docs/salida-v4.md`) → `mejoras` (`docs/salida-mejoras.md`) → v5 (`docs/salida-v5.md`). La rama `v5` tiene S83–S94 y
+  S96–S102 con su revisión final; **falta S95**. La captura automática (Apify) sale construida y apagada: encenderla es
+  `docs/captura-automatica.md` §11, cuando el usuario lo decida. GitHub Actions está en pausa por falta de minutos: sin
+  CI no se mergea.
 
 ## Publicar
 

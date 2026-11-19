@@ -98,3 +98,8 @@ Decisiones:
   API). `ESQUEMA_COPIA` sube a 8.
 - Revisado en local con Chromium (build de test y base de mentira con `page.route`), a 1280 y 390 px, claro y oscuro:
   la sección con los chips, el panel con las dos pestañas y Mi día.
+- **Revisión final de la v5 (2026-11-19):** borrar un comentario suelto propio no avisaba ni entraba al historial de
+  Deshacer. Ahora avisa "Comentario borrado" con Deshacer (lo vuelve a escribir en la misma pestaña, con la hora de
+  ahora; `borrar-comentario-pieza` en `ACCIONES_DESHACER`), y el comentario que acompañó un cambio de estado ya no
+  muestra **Borrar** (lo saca el Deshacer de ese cambio; la base no deja volver a crearlo fuera del flujo). Test en
+  `src/vistas/pieza.test.js`.
