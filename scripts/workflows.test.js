@@ -508,7 +508,7 @@ describe('supabase.yml: un solo Supabase por corrida', () => {
     const primerComando = b.find((p) => /npx supabase /.test(p.texto));
     expect(primerComando.texto).toMatch(/npx supabase db reset --no-seed/);
     expect(b.at(-1).texto).toMatch(/node importador\/prueba-ci-fotos\.mjs/);
-    for (const re of [/prueba-ci\.mjs contar vacio/, /prueba-ci\.mjs barreras/, /prueba-ci\.mjs equipo/]) {
+    for (const re of [/prueba-ci\.mjs contar vacio/, /prueba-ci\.mjs barreras/, /prueba-ci\.mjs equipo/, /prueba-ci\.mjs cruce/]) {
       expect(b.some((p) => re.test(p.texto))).toBe(true);
     }
   });
