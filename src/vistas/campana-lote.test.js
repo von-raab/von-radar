@@ -3,15 +3,16 @@
 // quedó la base aunque una llamada falle a medio camino. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ barra: null, llamadas: [], fallarCon: null, resp: new Map(), estados: [], respEstado: [],
+const h = vi.hoisted(() => ({ barra: null, selIds: null, avisos: [], modo: 'tabla', llamadas: [], fallarCon: null, resp: new Map(), estados: [], respEstado: [],
   quitar: [], restaurar: [], planFalto: false, planFuera: [], planVuelta: [] }));
 vi.mock('./plan.js', () => ({ planFuera: ids => h.planFuera.push(...ids), planDeVuelta: filas => h.planVuelta.push(...filas) }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
-vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
+vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
+vi.mock('./tablero.js', () => ({ modoTablero: () => h.modo === 'tablero' }));
 vi.mock('../ui/version.js', () => ({ esB: () => true }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
 vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
-  montarSeleccion: () => ({ sincronizar() {}, sel: () => new Set(), tiene: () => false, limpiar() {}, fijar() {}, marcar() {} }) }));
+  montarSeleccion: (_c, o) => { h.selIds = o.ids; return { sincronizar() {}, sel: () => new Set(), tiene: () => false, limpiar() {}, fijar() {}, marcar() {} }; } }));
 vi.mock('./lote.js', () => ({ montarBarraLote: (_el, cfg) => { h.barra = cfg; return { pintar() {}, cerrarPanel() {} }; } }));
 vi.mock('../estado.js', () => ({ YO: { id: 'u-a' }, PID: new Map() }));
 vi.mock('../datos/responsables.js', () => ({ leerEquipo: async () => [], equipoYaLeido: () => [] }));
@@ -41,11 +42,12 @@ const filas = () => ['p1', 'p2', 'p3'].map((id, i) => {
   return { p: { id, u: `sint_${id}`, hist: [hh] }, h: hh };
 });
 let F;
+let V;
 beforeAll(async () => {
   vi.stubGlobal('document', { getElementById: () => null, activeElement: null });
   vi.stubGlobal('HTMLInputElement', class {});
   vi.stubGlobal('HTMLSelectElement', class {});
-  const V = await import('./campana-lote.js');
+  V = await import('./campana-lote.js');
   V.montarLoteCampana({ campana: () => CAMP, creadores: () => F, visible: () => true, repintar: () => {} },
     { contenedor: /** @type {any} */ ({ addEventListener() {} }), barra: /** @type {any} */ ({}) });
 });
@@ -54,7 +56,7 @@ beforeEach(() => {
   h.llamadas.length = 0; h.fallarCon = null;
   h.resp = new Map([['p1', 'u-a'], ['p2', 'u-a'], ['p3', 'u-b']]);
   h.estados.length = 0; h.respEstado.length = 0; h.quitar.length = 0; h.restaurar.length = 0; h.planFalto = false;
-  h.planFuera.length = 0; h.planVuelta.length = 0;
+  h.planFuera.length = 0; h.planVuelta.length = 0; h.avisos.length = 0; h.modo = 'tabla';
 });
 
 describe('Asignar a… y su Deshacer', () => {
@@ -114,5 +116,27 @@ describe('Quitar de la campaña y su Deshacer', () => {
     h.planFalto = true;
     const r = await h.barra.propias.quitar.hacer(['p2']);
     expect(await r.deshacer()).toEqual({ ok: true, nota: 'Volvió sin sus piezas comprometidas: ármalas de nuevo.' });
+  });
+});
+
+// S93: el tablero usa la misma selección y el mismo lote.
+describe('el tablero (S93)', () => {
+  it('con el tablero a la vista, la selección sigue su orden (columna por columna); con la tabla, el de la tabla', () => {
+    F[0].h.estado = 'publico'; F[1].h.estado = 'invitado'; F[2].h.estado = 'acepto';
+    expect(h.selIds()).toEqual(['p1', 'p2', 'p3']);
+    h.modo = 'tablero';
+    expect(h.selIds()).toEqual(['p2', 'p3', 'p1']);
+  });
+  it('moverLote: mueve a los elegidos en lote con un solo aviso y un solo Deshacer', async () => {
+    h.respEstado.push({ cambios: [{ ids: ['p1'], antes: 'acepto' }, { ids: ['p2'], antes: 'acepto' }], filas: [] });
+    await V.moverLote(CAMP, ['p1', 'p2'], 'rechazo');
+    expect(h.estados[0]).toMatchObject({ grupos: [['p1'], ['p2']], estado: 'rechazo' });
+    expect(F.map(f => f.h.estado)).toEqual(['rechazo', 'rechazo', 'acepto']);
+    expect(h.avisos).toHaveLength(1);
+    expect(h.avisos[0].t).toBe('2 pasaron a «No aceptó»');
+    expect(typeof h.avisos[0].o.deshacer).toBe('function');
+    h.respEstado.push({ cambios: [{ ids: ['p1'], antes: 'rechazo' }, { ids: ['p2'], antes: 'rechazo' }], filas: [] });
+    await h.avisos[0].o.deshacer();
+    expect(F.map(f => f.h.estado)).toEqual(['acepto', 'acepto', 'acepto']);
   });
 });

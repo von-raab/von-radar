@@ -46,7 +46,11 @@ vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPl
 // S84: el lote de la campaña tiene su propio módulo (con la barra de S83, que trae la ficha): acá no se prueba
 vi.mock('./campana-lote.js', () => ({ montarLoteCampana: () => ({ verTodos() {} }), filasVisibles: () => [],
   soloMiosOn: () => false, celdaSel: () => '', celdaResp: () => '', herramientasHTML: () => '', sinMiosHTML: () => '',
-  pintarLote: () => {}, limpiarLote: () => {} }));
+  pintarLote: () => {}, limpiarLote: () => {}, moverLote: async () => {}, elegidosLote: () => new Set(), equipoLote: () => [] }));
+// S93: el tablero tiene su propio módulo (vistas/tablero.test.js); acá se ve la tabla
+vi.mock('./tablero.js', () => ({ montarTablero: () => {}, modoActual: () => 'tabla', modoTablero: () => false,
+  selectorModoHTML: () => '', tableroDeCampana: () => '', repintarTablero: () => {}, trasPintarTablero: () => {},
+  limpiarTablero: () => {} }));
 
 let V;
 beforeAll(async () => {

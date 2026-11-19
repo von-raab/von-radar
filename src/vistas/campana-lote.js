@@ -13,6 +13,8 @@
 // Cada acción es UNA entrada de Deshacer. Además: la columna Responsable (las iniciales, el nombre en el `title`) con
 // su selector por fila, "Elegir todos" y el filtro "Solo los míos". Lo puro está en calculo/seguimiento.js y
 // calculo/responsables.js; las RPC, en datos/trabajo.js.
+// S93: con el tablero a la vista (vistas/tablero.js), la misma selección va en el orden del tablero (columna por
+// columna), "Cambiar estado a…" se llama "Mover a…" y arrastrar varias elegidas usa moverLote.
 import { esc, nf } from '../ui/formato.js';
 import { sfx } from '../ui/sonido.js';
 import { avisar } from '../ui/avisos.js';
@@ -27,6 +29,8 @@ import { ESTADOS, ESTADO_LBL, motivoNoQuitar, noAcepto, gruposDeLote, textoLoteE
 import { responsableDeCreador, soloMios, inicialesDe, textoLoteAsignar, textoAsignarUno, nombreDe, SIN_RESPONSABLE,
   ALGUIEN_EQUIPO } from '../calculo/responsables.js';
 import { estadoPagina } from '../calculo/lote.js';
+import { idsPorColumna } from '../calculo/tablero.js';
+import { modoTablero } from './tablero.js';
 import { guardarEstadoCreadores, asignarCreadores, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
 import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
 import { YO, PID } from '../estado.js';
@@ -63,7 +67,14 @@ export const filasVisibles = c => {
 };
 /** ¿Está puesto "Solo los míos"? */
 export const soloMiosOn = () => SOLO_MIOS;
-const idsVisibles = () => { const c = CTX?.campana(); return c ? filasVisibles(c).map(f => f.p.id) : []; };
+const idsVisibles = () => {
+  const c = CTX?.campana(); if (!c) return [];
+  return modoTablero() ? idsPorColumna(filasVisibles(c)) : filasVisibles(c).map(f => f.p.id);
+};
+/** S93: los elegidos (el tablero marca sus tarjetas y, si se arrastra una elegida, mueve todas). */
+export const elegidosLote = () => /** @type {ReadonlySet<string>} */ (SELC?.sel() || new Set());
+/** S93: el equipo para los responsables de las tarjetas (lo pide si todavía no llega). */
+export const equipoLote = () => { pedirEquipo(); return equipo(); };
 
 /* ---------- lo que pinta la tabla ---------- */
 
@@ -108,6 +119,9 @@ export const pintarLote = () => {
     todos.checked = est === 'todos'; todos.indeterminate = est === 'algunos';
   }
   BARRA?.pintar();
+  // S93: en el tablero, cambiar el estado es mover
+  const est = document.querySelector?.('#cvLoteAcc [data-panel="estado"]');
+  if (est) est.textContent = modoTablero() ? 'Mover a…' : 'Cambiar estado a…';
 };
 
 /** Al abrir otra campaña: sin elegidos ni filtro. */
@@ -270,8 +284,14 @@ const quitarLote = async (c, ids) => {
     deshacer: quitados.length ? () => devolverLote(c, quitados) : undefined };
 };
 /** El botón del aviso: los que tenían publicaciones pasan a "No aceptó" (su propio aviso y Deshacer). */
-const rechazoConAviso = async (c, ids) => {
-  const r = await estadoLote(c, ids, 'rechazo');
+const rechazoConAviso = (c, ids) => moverLote(c, ids, 'rechazo');
+/**
+ * Pasa a `estado` a esos creadores en lote, con su aviso y UNA entrada de Deshacer. La usan el botón "Cambiar a «No
+ * aceptó»" de quitar en lote y, desde S93, el tablero al arrastrar varias tarjetas elegidas.
+ * @param {any} c @param {string[]} ids @param {import('../calculo/seguimiento.js').EstadoCreador} estado
+ */
+export const moverLote = async (c, ids, estado) => {
+  const r = await estadoLote(c, ids, estado);
   if (!r.ok) { sfx('nada'); avisar(r.texto); return; }
   sfx('tick');
   CTX?.repintar(); BARRA?.pintar();

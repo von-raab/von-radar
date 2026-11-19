@@ -21,6 +21,7 @@
      historial.css  Historial (S86): las notas y los cambios de cada ficha
      recordatorios.css  Recordatorios (S89): "Recordarme", las líneas de la ficha, su diálogo y el chip de Mi día
      favoritos.css  Favoritos (S91): la estrella de cada ficha y "Favoritos" en la barra y en el menú
+     tablero.css    El tablero de la campaña (S93): Tabla | Tablero, las columnas por estado y sus tarjetas
 
    Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
    "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin
@@ -44,3 +45,4 @@
 @import "./midia.css";
 @import "./recordatorios.css";
 @import "./favoritos.css";
+@import "./tablero.css";

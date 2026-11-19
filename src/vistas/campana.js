@@ -13,6 +13,8 @@
 // lista de Campañas.
 // S84: la tabla lleva casillas y la barra de los elegidos (Cambiar estado a…, Asignar a…, Quitar de la campaña, Copiar
 // cuentas), la columna Responsable con su selector por fila y "Solo los míos": todo eso está en campana-lote.js.
+// S93: el selector Tabla | Tablero (se recuerda por aparato) cambia la tabla por el tablero (vistas/tablero.js): una
+// columna por estado; mover una tarjeta usa el mismo guardado que el selector de estado de la tabla (ponerEstado).
 import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erEnLinea } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -46,7 +48,9 @@ import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { botonFavorito, anotarReciente } from './favoritos.js';
 import { montarLoteCampana, filasVisibles, soloMiosOn, celdaSel, celdaResp, herramientasHTML, sinMiosHTML, pintarLote,
-  limpiarLote } from './campana-lote.js';
+  limpiarLote, moverLote, elegidosLote, equipoLote } from './campana-lote.js';
+import { montarTablero, modoActual, modoTablero, selectorModoHTML, tableroDeCampana, repintarTablero, trasPintarTablero,
+  limpiarTablero } from './tablero.js';
 
 let CV = null;          // el id de la campaña a la vista
 let AVISO = '';         // lo que no se alcanzó a guardar al ponerla en marcha (se dice arriba)
@@ -266,8 +270,9 @@ export const pintarCampana = () => {
     <p class="cv-cifras-nota" id="cvCifrasNota"${notaCifras(filas) ? '' : ' hidden'}>${notaCifras(filas)}</p>
     <section class="cv-bloque" id="cvCreadores" aria-labelledby="cvCreTit">
       <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${creadoresN(filas)}</span>
-        ${filas.length ? herramientasHTML(filas) : ''}</div>
-      ${filas.length && !vistas.length && soloMiosOn() ? sinMiosHTML() : filas.length ? `<div class="cv-tabla"><table class="htab cvt">
+        ${filas.length ? selectorModoHTML(modoActual()) + herramientasHTML(filas) : ''}</div>
+      ${filas.length && !vistas.length && soloMiosOn() ? sinMiosHTML() : filas.length && modoTablero() ? tableroDeCampana(c)
+      : filas.length ? `<div class="cv-tabla"><table class="htab cvt">
         <thead><tr><th class="cv-sel"><span class="cv-sr">Elegir</span></th><th>Creador</th><th>Estado</th><th>Responsable</th>
           <th>Piezas</th><th>Redes seguidas</th>
           <th class="r">Impresiones</th><th class="r">EMV</th><th>Formulario</th>${
@@ -284,6 +289,7 @@ export const pintarCampana = () => {
   montarHistorial($('cvHist'), { tipo: 'campana', id: c.id, titulo: true,
     alContar: t => { const n = $('cvHistN'); if (n) n.textContent = t ? ` (${t})` : ''; } });
   pintarLote();
+  trasPintarTablero();
 };
 
 /** S47: el id de la campaña a la vista (o null). */
@@ -291,7 +297,7 @@ export const campanaVista = () => CV;
 
 /** Abre la vista de una campaña. `aviso`: lo que no quedó guardado al ponerla en marcha. */
 export const abrirCampanaVista = async (id, aviso = '') => {
-  if (CV !== id) { cerrarPlan(); limpiarLote(); }   // S84: otra campaña, sin elegidos ni "Solo los míos"
+  if (CV !== id) { cerrarPlan(); limpiarLote(); limpiarTablero(); }   // S84: otra campaña, sin elegidos ni "Solo los míos"
   CV = id; AVISO = aviso; CONFIRMAR = false; QUITAR = null;
   releerPiezas(id);
   await irA('campana');
@@ -337,13 +343,16 @@ const cambiarEstado = async (sel) => {
   const c = campanaActual(); if (!c) return;
   await estadoConAviso(c, sel.dataset.estado, /** @type {import('../calculo/seguimiento.js').EstadoCreador} */ (sel.value));
 };
-/** @param {any} c la campaña @param {string} pid @param {import('../calculo/seguimiento.js').EstadoCreador} estado */
-const estadoConAviso = async (c, pid, estado) => {
+/**
+ * @param {any} c la campaña @param {string} pid @param {import('../calculo/seguimiento.js').EstadoCreador} estado
+ * @param {string} [texto] la frase del aviso; S93: el tablero pasa la suya ("Moviste a @ana a «Aceptó»")
+ */
+const estadoConAviso = async (c, pid, estado, texto = '') => {
   const r = await ponerEstado(c, pid, estado);
   if (!r?.ok || r.igual) return r;
   const u = creadoresDe(c).find(x => x.p.id === r.pid)?.p.u;
   // 2026-11-17: en el historial de Deshacer, "estado de @ana a No aceptó"
-  avisar(textoAviso('estado-creador'), { que: queCambioEstado(u, estado), deshacer: async () => {
+  avisar(texto || textoAviso('estado-creador'), { que: queCambioEstado(u, estado), deshacer: async () => {
     const f = creadoresDe(c).find(x => x.p.id === r.pid);
     if (!f) return { ok: false, motivo: 'Ya no está en la campaña.' };
     if (estadoDe(f.h) !== estado) return { ok: false, motivo: MOTIVO_ESTADO_CAMBIADO };   // otro lo cambió después: ese manda
@@ -367,6 +376,8 @@ const ponerEstado = async (c, pid, estado) => {
   VERSIONES.set(clave, version);
   GUARDANDO.add(clave);
   const poner = v => {
+    // S93: con el tablero a la vista no hay casilla: la tarjeta cambia de columna (y vuelve si la base no lo acepta)
+    if (c.id === CV && modoTablero()) { repintarTablero(); return; }
     const s = c.id === CV ? casillaDe(p.id) : null; if (!s) return;
     s.className = `cv-estado ${estadoDe(h)}`; s.value = v; s.disabled = GUARDANDO.has(clave);
     s.closest('tr')?.classList.toggle('rechazo', estadoDe(h) === 'rechazo');   // 2026-11-17: la fila, en gris
@@ -625,6 +636,14 @@ export const montarCampana = () => {
     campana: campanaActual, creadores: creadoresDe, visible: enVista,
     repintar: () => { if (enVista()) pintarCampana(); },
   }, { contenedor: $('cvCuerpo'), barra: $('cvLoteBarra') });
+  // S93: el tablero (después del lote: sus teclas van en captura, antes que las de la selección)
+  montarTablero({
+    campana: campanaActual, filas: c => filasVisibles(c), plan: () => T.plan || [], hoy: hoyISO,
+    ocupado: pid => GUARDANDO.has(claveFila(CV, pid)), elegidos: elegidosLote, equipo: equipoLote,
+    moverUno: (c, pid, estado, texto) => estadoConAviso(c, pid, estado, texto),
+    moverVarios: (c, ids, estado) => moverLote(c, ids, estado),
+    visible: enVista, repintar: () => { if (enVista()) pintarCampana(); },
+  }, $('cvCuerpo'));
   acciones({
     'cv-ver-todos': () => { sfx('click'); lote.verTodos(); },
     'cv-form': el => {
