@@ -5,7 +5,8 @@ import { supabase } from './cliente.js';
 import { pedir, alMenosUna } from './trabajo.js';
 import { repartirExistentes, sinVer } from '../calculo/piezas.js';
 
-export const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra';
+// S99: con updated_at, para decir de cuándo es una cifra escrita a mano o del export (calculo/captura.js: origenCifra).
+export const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra, updated_at';
 
 /** Las piezas de una campaña, de la más antigua a la más nueva. @param {string} campanaId */
 export const leerPiezas = async campanaId =>

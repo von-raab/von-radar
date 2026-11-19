@@ -1,9 +1,10 @@
 // @ts-check
-// El enchufe para traer las métricas de las publicaciones desde un proveedor (S56). Hoy solo existe el proveedor
-// "manual": no llama a nada externo, y las cifras las escribe el equipo o las importa de un CSV. Un proveedor
-// automático (ver docs/captura-automatica.md) se agrega acá como otro objeto con la misma forma; su clave nunca va en
-// el frontend: el proveedor del navegador llamaría a una Edge Function de Supabase, que guarda el secreto.
+// El enchufe para traer las métricas de las publicaciones desde un proveedor (S56). El "manual" no llama a nada externo:
+// las cifras las escribe el equipo o las importa de un CSV. S99 suma "apify" (docs/captura-automatica.md): su clave
+// nunca va en el frontend; el proveedor del navegador le pide la corrida a la Edge Function `captura`, que guarda el
+// secreto, y solo está disponible con la captura configurada y encendida. Si no, se usa el manual.
 import { manual } from './manual.js';
+import { apify } from './apify.js';
 
 /**
  * @typedef {{impresiones?: number | null, alcance?: number | null, likes?: number | null,
@@ -13,12 +14,12 @@ import { manual } from './manual.js';
  * @typedef {{
  *   nombre: string,
  *   disponible: () => boolean,
- *   traerMetricas: (links: string[]) => Promise<{link: string, metricas: Metricas | null}[]>,
+ *   traerMetricas: (links: string[], o?: {campanaId?: string}) => Promise<{link: string, metricas: Metricas | null}[]>,
  * }} Fuente
  */
 
 /** Los proveedores que hay, por nombre. @type {Record<string, Fuente>} */
-export const PROVEEDORES = Object.freeze({ manual });
+export const PROVEEDORES = Object.freeze({ manual, apify });
 
 /**
  * ¿Cumple la interfaz de una fuente? @param {unknown} f @returns {f is Fuente}
