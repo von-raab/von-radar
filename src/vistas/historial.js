@@ -42,7 +42,7 @@ const esMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userA
 
 /**
  * @typedef {{tipo: TipoFicha, id: string, clave: string, n: number, eventos: Evento[], estado: 'nada' | 'cargando' | 'listo' | 'error',
- *   hayMas: boolean, pidiendoMas: boolean, ver: 'todo' | 'notas' | 'cambios', sistema: boolean, nSistema: number | null,
+ *   hayMas: boolean, pidiendoMas: boolean, cursor?: {creado: string, clase: string, id: number} | null, ver: 'todo' | 'notas' | 'cambios', sistema: boolean, nSistema: number | null,
  *   borrador: string, editando: number | null, editTexto: string, abiertos: Set<string>, llego: string,
  *   nuevas: Set<number>, dejar: (() => void) | null, leidoEn: number, raiz: HTMLElement | null,
  *   contenedor: HTMLElement | null, titulo: number, alContar: ((t: string) => void) | null,
@@ -195,6 +195,15 @@ const pintarLista = st => {
 };
 
 /* ---------- leer ---------- */
+/**
+ * El cursor de "Ver más": el último evento de la página tal como lo ordenó la base (creado con sus microsegundos,
+ * clase e id). No el último de `st.eventos`: ese orden es del Radar (milisegundos) y lo nuevo en vivo se le junta.
+ * @param {any[]} filas
+ */
+const cursorDe = filas => {
+  const u = filas[filas.length - 1];
+  return u ? { creado: u.creado, clase: u.clase, id: u.id } : null;
+};
 // Sin `silencioso`, la primera página reemplaza lo que había (al entrar o al cambiar el interruptor del sistema); con
 // él (volver a una ficha ya leída), lo nuevo se junta con lo que ya estaba y no se ve "Cargando".
 const cargar = async (st, { silencioso = false } = {}) => {
@@ -204,7 +213,7 @@ const cargar = async (st, { silencioso = false } = {}) => {
     const filas = await leerLineaDeTiempo({ tipo: st.tipo, id: st.id, sistema });
     if (sistema !== st.sistema) return;   // cambió el interruptor mientras tanto: manda la lectura nueva
     if (silencioso && st.estado === 'listo') st.eventos = juntarEventos(st.eventos, filas);
-    else { st.eventos = juntarEventos([], filas); st.hayMas = filas.length === PAGINA_HISTORIAL; }
+    else { st.eventos = juntarEventos([], filas); st.hayMas = filas.length === PAGINA_HISTORIAL; st.cursor = cursorDe(filas); }
     st.estado = 'listo'; st.leidoEn = Date.now();
     marcarBien(`hist:${st.clave}`);
   } catch {
@@ -215,12 +224,13 @@ const cargar = async (st, { silencioso = false } = {}) => {
 };
 const cargarMas = async st => {
   if (st.pidiendoMas || !st.hayMas) return;
-  const antes = st.eventos.length ? st.eventos[st.eventos.length - 1].creado : null;
+  const antes = st.cursor;
   st.pidiendoMas = true; pintarLista(st);
   try {
     const filas = await leerLineaDeTiempo({ tipo: st.tipo, id: st.id, sistema: st.sistema, antes });
     st.eventos = juntarEventos(st.eventos, filas);
     st.hayMas = filas.length === PAGINA_HISTORIAL;
+    st.cursor = cursorDe(filas) || st.cursor;
   } catch {
     avisar('No se pudo cargar más del historial. Vuelve a intentar.');
   }
@@ -379,7 +389,7 @@ const estadoDe = (tipo, id) => {
   const clave = claveDe(tipo, id);
   let st = ESTADOS.get(clave);
   if (!st) {
-    st = { tipo, id: String(id), clave, n: ++nEstados, eventos: [], estado: 'nada', hayMas: false, pidiendoMas: false,
+    st = { tipo, id: String(id), clave, n: ++nEstados, eventos: [], estado: 'nada', hayMas: false, pidiendoMas: false, cursor: null,
       ver: 'todo', sistema: store.get(PREF_SISTEMA, false) === true, nSistema: null, borrador: '', editando: null,
       editTexto: '', abiertos: new Set(), llego: '', nuevas: new Set(), dejar: null, leidoEn: 0, raiz: null,
       contenedor: null, titulo: 0, alContar: null, sug: null, foco: null };

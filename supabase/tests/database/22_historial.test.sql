@@ -145,11 +145,11 @@ select set_hasnt(
   $$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$$,
   $$values ('historial')$$, 'historial no está en Realtime');
 
-select isnt_definer('public', 'linea_de_tiempo', array['text', 'text', 'timestamp with time zone', 'integer', 'boolean'],
+select isnt_definer('public', 'linea_de_tiempo', array['text', 'text', 'timestamp with time zone', 'integer', 'boolean', 'text', 'bigint'],
   'linea_de_tiempo es security invoker: la RLS decide');
-select ok(has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE'),
   'authenticated llama a linea_de_tiempo');
-select ok(not has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE'),
   'anon no llama a linea_de_tiempo');
 select ok((select p.prosecdef and array_to_string(p.proconfig, ',') = 'search_path=""' from pg_proc p
             where p.oid = 'private.anotar(text, jsonb, text, text, bigint, text, text)'::regprocedure),

@@ -27,20 +27,20 @@ grant execute on function pruebas86.como(text) to authenticated;
 -- =======================================================================================
 -- 1. La firma
 -- =======================================================================================
-select function_returns('public', 'linea_de_tiempo', array['text', 'text', 'timestamp with time zone', 'integer', 'boolean'],
+select function_returns('public', 'linea_de_tiempo', array['text', 'text', 'timestamp with time zone', 'integer', 'boolean', 'text', 'bigint'],
   'setof record', 'linea_de_tiempo sigue devolviendo filas');
 select is(
   (select array_agg(n order by o) from pg_proc p, unnest(p.proargnames) with ordinality a (n, o)
-    where p.oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)'::regprocedure
+    where p.oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)'::regprocedure
       and p.proargmodes[o] = 't'),
   array['clase', 'id', 'actor', 'origen', 'accion', 'detalle', 'texto', 'menciones', 'creado', 'editada_en', 'recuperado',
         'borrada_en', 'persona_id', 'campana_id', 'propuesta_id'],
   'linea_de_tiempo devuelve lo de S85 más persona_id, campana_id y propuesta_id, al final');
-select isnt_definer('public', 'linea_de_tiempo', array['text', 'text', 'timestamp with time zone', 'integer', 'boolean'],
+select isnt_definer('public', 'linea_de_tiempo', array['text', 'text', 'timestamp with time zone', 'integer', 'boolean', 'text', 'bigint'],
   'sigue siendo security invoker: la RLS decide');
-select ok(has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE'),
   'authenticated la llama');
-select ok(not has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE'),
   'anon no la llama');
 
 -- =======================================================================================

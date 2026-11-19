@@ -16,13 +16,16 @@ export const COLUMNAS_NOTA = 'id, persona_id, campana_id, propuesta_id, autor, t
 const COLUMNA = /** @type {Record<TipoFicha, string>} */ ({ persona: 'persona_id', campana: 'campana_id', propuesta: 'propuesta_id' });
 
 /**
- * Una página de la línea de tiempo de una ficha: lo más nuevo primero, `limite` como mucho, antes de `antes`.
- * @param {{tipo: TipoFicha, id: string | number, antes?: string | null, sistema?: boolean, limite?: number}} o
+ * Una página de la línea de tiempo de una ficha: lo más nuevo primero, `limite` como mucho, después de `antes` (el
+ * último evento de la página anterior, tal como vino de la base). Va entero como cursor (creado, clase, id): un lote
+ * deja muchas filas con la misma hora y solo con la hora "Ver más" se saltaba las que no cupieron (revisión v5).
+ * @param {{tipo: TipoFicha, id: string | number, antes?: {creado: string, clase: string, id: number} | null,
+ *   sistema?: boolean, limite?: number}} o
  * @returns {Promise<any[]>}
  */
 export const leerLineaDeTiempo = async ({ tipo, id, antes = null, sistema = false, limite = PAGINA_HISTORIAL }) =>
-  (await pedir(supabase.rpc('linea_de_tiempo', { p_tipo: tipo, p_id: String(id), p_antes: antes, p_limite: limite,
-    p_sistema: sistema }))) || [];
+  (await pedir(supabase.rpc('linea_de_tiempo', { p_tipo: tipo, p_id: String(id), p_antes: antes?.creado ?? null,
+    p_limite: limite, p_sistema: sistema, p_antes_clase: antes?.clase ?? null, p_antes_id: antes?.id ?? null }))) || [];
 
 /**
  * Cuántos cambios del sistema tiene la ficha (para "Mostrar cambios del sistema (N)"), sin traer filas. Si falla,

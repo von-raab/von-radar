@@ -46,17 +46,19 @@ beforeEach(() => {
 });
 
 describe('leerLineaDeTiempo', () => {
-  it('pide la RPC con la ficha, desde cuándo, cuántas y si van las del sistema', async () => {
+  it('pide la RPC con la ficha, el cursor del último evento (hora, clase e id), cuántas y si van las del sistema', async () => {
     red.respuestas.push({ data: [{ clase: 'nota', id: 1 }], error: null });
-    const r = await leerLineaDeTiempo({ tipo: 'campana', id: 'c1', antes: '2026-11-18T10:00:00Z', sistema: true });
+    const antes = { creado: '2026-11-18T10:00:00.123456+00:00', clase: 'cambio', id: 41 };
+    const r = await leerLineaDeTiempo({ tipo: 'campana', id: 'c1', antes, sistema: true });
     expect(r).toEqual([{ clase: 'nota', id: 1 }]);
     expect(red.llamadas[0].destino).toBe('rpc:linea_de_tiempo');
-    expect(red.llamadas[0].args).toEqual({ p_tipo: 'campana', p_id: 'c1', p_antes: '2026-11-18T10:00:00Z', p_limite: 50, p_sistema: true });
+    expect(red.llamadas[0].args).toEqual({ p_tipo: 'campana', p_id: 'c1', p_antes: '2026-11-18T10:00:00.123456+00:00',
+      p_limite: 50, p_sistema: true, p_antes_clase: 'cambio', p_antes_id: 41 });
   });
-  it('el id va como texto (el de la propuesta es un número) y sin "antes" va null', async () => {
+  it('el id va como texto (el de la propuesta es un número) y sin "antes" el cursor va null', async () => {
     red.respuestas.push({ data: null, error: null });
     expect(await leerLineaDeTiempo({ tipo: 'propuesta', id: 7 })).toEqual([]);
-    expect(red.llamadas[0].args).toMatchObject({ p_id: '7', p_antes: null, p_sistema: false });
+    expect(red.llamadas[0].args).toMatchObject({ p_id: '7', p_antes: null, p_sistema: false, p_antes_clase: null, p_antes_id: null });
   });
   it('si falla lanza un ErrorGuardado', async () => {
     red.respuestas.push({ data: null, error: { code: 'XX000', message: 'falla' } });
