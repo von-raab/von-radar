@@ -80,8 +80,9 @@ export const TABLAS = {
     clave: f => unir(f.persona_id, f.link),
     conflicto: 'persona_id,link',
     orden: ['id'],
-    // Una pieza registrada en el Radar (S56, calculo/piezas.js filaNueva).
-    extraDelEquipo: ['origen', 'id_red'],
+    // Una pieza registrada en el Radar (S56, calculo/piezas.js filaNueva), lo que trae la captura de Apify (S98/S99) y
+    // la revisión del cruce (S94, cruzar_publicaciones): una importación no los pisa.
+    extraDelEquipo: ['origen', 'id_red', 'captura', 'chequeo'],
   },
   despachos: {
     columnas: ['persona_id', 'archivo', 'hoja', 'lote', 'nombre', 'rut', 'telefono', 'comuna', 'producto', 'bultos', 'extra'],

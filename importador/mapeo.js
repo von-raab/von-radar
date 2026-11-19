@@ -13,6 +13,7 @@
 //     de PostgREST pone en null las que falten. Las columnas del equipo (personas.personalidad, personas.foto,
 //     cuentas.audiencia_manual, piezas.campana_id, despachos.fecha…) no aparecen: el importador no las toca.
 import { agruparPersonas, normU0 } from '../src/calculo/personas.js';
+import { textoDe } from '../src/calculo/cruce.js';
 import { ErrorImportador } from './errores.js';
 import { revisar, textoBloqueos } from './revision.js';
 
@@ -148,12 +149,15 @@ export const filasHist = (p, campanaPorNombre, faltas) => (p.hist || []).flatMap
 });
 
 /* ---------- piezas (top_posts) ---------- */
+const conTexto = (extra, texto) => (texto ? { ...extra, texto } : extra);
 const COLUMNAS_PIEZA = new Set(['network', 'tipo', 'fecha', 'link', 'impresiones', 'reach', 'likes', 'comentarios',
   'shares', 'er', 'emv_clp']);
 /**
  * `top_posts` → piezas. La clave es (persona, link): una pieza sin link no se puede cargar de forma idempotente y
  * una repetida se carga una vez. Las dos se cuentan en `avisos`. `campana_id` no se escribe: el JSON no sabe de
  * qué campaña es cada pieza.
+ * S94: `extra.texto` = lo que el cruce necesita del texto del post (calculo/cruce.js, textoDe): hashtags, menciones y
+ * si el caption declara la publicidad. El caption no entra a `texto`; sin nada que leer, no hay `texto`.
  */
 export const filasPiezas = (p, avisos) => {
   const vistos = new Set();
@@ -176,7 +180,7 @@ export const filasPiezas = (p, avisos) => {
       compartidos: num(t.shares),
       er: num(t.er),
       emv: num(t.emv_clp),
-      extra: resto(t, COLUMNAS_PIEZA),
+      extra: conTexto(resto(t, COLUMNAS_PIEZA), textoDe(t)),
     });
   }
   return filas;

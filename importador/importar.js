@@ -61,6 +61,16 @@ export const resumir = (resultado, { dryRun = false } = {}) => {
   const asignadas = resultado.avisos.piezas_asignadas || 0;
   const sinCampana = resultado.avisos.piezas_sin_campana || 0;
   if (asignadas || sinCampana) lineas.push(`Piezas nuevas: ${miles(asignadas)} con su campaña y ${miles(sinCampana)} sin asignar (sin una sola campaña del creador cuyo período incluya la fecha de la pieza). Las sin asignar se asignan desde "Publicaciones" de la campaña.`);
+  // S94: lo que hizo el cruce (cruzar_publicaciones) después de verificar.
+  const x = resultado.cruce;
+  if (x) {
+    const pl = (n, uno, varios) => `${miles(n)} ${n === 1 ? uno : varios}`;
+    lineas.push(`Cruce con las campañas: ${pl(x.asignadas, 'publicación asignada', 'publicaciones asignadas')} (${
+      pl(x.publicadas, 'pieza comprometida quedó publicada', 'piezas comprometidas quedaron publicadas')}), ${
+      pl(x.dudosas, 'dudosa', 'dudosas')} (calza con dos campañas: se asigna a mano); ${
+      pl(x.vencidas_sin_post, 'pieza vencida', 'piezas vencidas')} sin post, ${miles(x.sin_divulgacion)} sin #ad, ${
+      miles(x.sin_hashtag)} sin hashtag y ${miles(x.sin_mencion)} sin mención.`);
+  }
   if (resultado.verificacion) {
     lineas.push('', 'Verificación contra la base (cada fila del JSON, ya en la base y igual)');
     lineas.push(tabla(['tabla', 'JSON', 'en base', 'total en la tabla', ''],

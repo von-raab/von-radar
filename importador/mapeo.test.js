@@ -254,8 +254,23 @@ describe('filasPiezas', () => {
     const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1')] }), avisos);
     expect(pieza).toEqual({ persona_id: 'p1', red: 'TIK_TOK', tipo: 'TK_VIDEO', fecha: '2026-08-10', link: 'https://example.com/p/1',
       impresiones: 1000, alcance: 700, likes: 50, comentarios: 2, compartidos: null, er: 0.05, emv: 4200,
-      extra: { hashtags: '#a', menciones: null, likes_ocultos: 0, caption: 'texto' } });
+      extra: { hashtags: '#a', menciones: null, likes_ocultos: 0, caption: 'texto',
+        texto: { hashtags: ['a'], menciones: [], divulga: false } } });
     expect(pieza).not.toHaveProperty('campana_id');
+  });
+
+  test('S94: extra.texto lleva los hashtags, las menciones y si el caption declara la publicidad, sin el caption', () => {
+    const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
+    const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1', {
+      hashtags: 'Marca, skincare', menciones: '@Cuenta_Ficticia', caption: 'Colaboración pagada inventada' })] }), avisos);
+    expect(pieza.extra.texto).toEqual({ hashtags: ['marca', 'skincare'], menciones: ['cuenta_ficticia'], divulga: true });
+    expect(JSON.stringify(pieza.extra.texto)).not.toContain('inventada');
+  });
+
+  test('S94: un post sin hashtags, menciones ni caption no lleva texto (no se sabe nada)', () => {
+    const avisos = { piezas_sin_link: 0, piezas_repetidas: 0 };
+    const [pieza] = filasPiezas(plantilla({ top_posts: [post('https://example.com/p/1', { hashtags: null, caption: null })] }), avisos);
+    expect(pieza.extra).not.toHaveProperty('texto');
   });
 
   test('una pieza repetida se carga una vez y una sin link no se carga: las dos quedan contadas', () => {

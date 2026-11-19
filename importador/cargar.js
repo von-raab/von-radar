@@ -12,8 +12,12 @@
 //   4. Escribe en orden de claves foráneas, solo lo que hay que crear o actualizar. Lo igual no se toca:
 //      una segunda corrida no escribe nada.
 //   5. Verifica: vuelve a leer y exige que cada fila del JSON esté en la base, igual. Si no, falla.
-//   6. (S33) Deja una fila en `importaciones` con los conteos de la corrida (bitacora.js). Con `dryRun` o con
-//      choques no se escribió nada, así que tampoco hay corrida que registrar.
+//   6. (S94) Si la verificación cuadra, cruza lo importado con las campañas: la RPC cruzar_publicaciones asigna su
+//      campaña a las publicaciones sin campaña que calzan con una sola (por período, hashtag o mención de la marca),
+//      con lo que la base deja publicadas sus piezas comprometidas, y revisa cada pieza de campaña (#ad, hashtag,
+//      mención). Si falla (por ejemplo, la migración no está aplicada), la carga igual queda bien y se avisa.
+//   7. (S33) Deja una fila en `importaciones` con los conteos de la corrida (bitacora.js), con el resumen del cruce en
+//      `detalle.cruce`. Con `dryRun` o con choques no se escribió nada, así que tampoco hay corrida que registrar.
 //
 // Nada de lo que imprime (`log`) ni de lo que devuelve lleva filas: solo conteos.
 import { mapear } from './mapeo.js';
@@ -58,6 +62,22 @@ const escribir = async (base, nombre, plan) => {
   for (const { fila, existente } of plan.actualizar) await base.actualizarPorId(nombre, existente.id, fila);
 };
 
+/** Los conteos que devuelve cruzar_publicaciones por campaña (S94), en el orden en que se imprimen. */
+export const CONTEOS_CRUCE = ['asignadas', 'publicadas', 'dudosas', 'vencidas_sin_post', 'sin_divulgacion', 'sin_hashtag',
+  'sin_mencion'];
+const entero = v => (Number.isInteger(v) && v > 0 ? v : 0);
+/**
+ * El resumen del cruce para la bitácora y la pantalla: los totales y los conteos por campaña (sin los ids de piezas).
+ * @param {any} respuesta lo que devolvió cruzar_publicaciones: {fecha, campanas: {id: {asignadas, …}}}
+ */
+export const resumenDeCruce = respuesta => {
+  const por = respuesta && typeof respuesta.campanas === 'object' && respuesta.campanas ? respuesta.campanas : {};
+  const por_campana = Object.fromEntries(Object.entries(por).map(([id, c]) =>
+    [id, Object.fromEntries(CONTEOS_CRUCE.map(k => [k, entero(c?.[k])]))]));
+  const totales = Object.fromEntries(CONTEOS_CRUCE.map(k => [k, Object.values(por_campana).reduce((a, c) => a + c[k], 0)]));
+  return { totales: { campanas: Object.keys(por_campana).length, ...totales }, por_campana };
+};
+
 /**
  * @typedef {{json: number, crea: number, actualiza: number, igual: number, choques: number, enBase: number}} FilaPlan
  * @typedef {{json: number, enBase: number, total: number, ok: boolean}} FilaVerificacion
@@ -68,7 +88,7 @@ const escribir = async (base, nombre, plan) => {
  *     seguidores_0: number, numeros_texto: number, fechas_raras: number, piezas_asignadas: number,
  *     piezas_sin_campana: number},
  *   escrito: boolean, huboCambios: boolean, choques: number, ok: boolean, plantillas: number,
- *   registrada: boolean,
+ *   registrada: boolean, cruce: Record<string, number> | null,
  * }} Resultado
  */
 
@@ -102,7 +122,7 @@ export const importar = async ({ datos, base, dryRun = false, log = () => {}, fu
   const choques = Object.values(plan).reduce((a, f) => a + f.choques, 0);
   const huboCambios = Object.values(plan).some(f => f.crea || f.actualiza);
   const resultado = { plan, verificacion: null, avisos, escrito: false, huboCambios, choques, ok: false, plantillas,
-    registrada: false };
+    registrada: false, cruce: null };
 
   // Un choque es una fila del JSON que pisaría algo del equipo: no se escribe nada hasta que alguien lo mire.
   if (choques) return resultado;
@@ -137,6 +157,19 @@ export const importar = async ({ datos, base, dryRun = false, log = () => {}, fu
     await corrida({ ...detalleDeCarga(resultado), error: error?.name ?? 'Error' });
     throw error;
   }
-  resultado.registrada = await corrida(detalleDeCarga(resultado));
+  // S94: el cruce, solo con la base ya igual al JSON. No es parte de la carga: si falla, se avisa y nada más.
+  let porCampana = null;
+  if (resultado.ok) {
+    try {
+      const { totales, por_campana } = resumenDeCruce(await base.rpc('cruzar_publicaciones', {}));
+      resultado.cruce = totales;
+      porCampana = por_campana;
+    } catch (error) {
+      const codigo = String(error?.message || '').match(/código ([A-Za-z0-9]+)/)?.[1] ?? error?.name ?? 'Error';
+      log(`cruce: no se pudo cruzar (${codigo}). ¿Aplicaste la migración cruzar_publicaciones? La carga quedó bien igual.`);
+    }
+  }
+  resultado.registrada = await corrida({ ...detalleDeCarga(resultado),
+    cruce: resultado.cruce ? { ...resultado.cruce, por_campana: porCampana } : null });
   return resultado;
 };

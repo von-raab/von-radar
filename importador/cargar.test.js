@@ -650,3 +650,50 @@ describe('la campaña de las piezas nuevas (mejoras 2026-11-18)', () => {
     expect(base.tablas.piezas.find(p => p.link === 'https://example.com/post/nueva').campana_id).toBe(CAMPANA);
   });
 });
+
+describe('S94: el cruce con el export al final de la carga (cruzar_publicaciones)', () => {
+  const respuesta = { fecha: '2026-11-17', campanas: {
+    'camp-a': { asignadas: 2, publicadas: 1, dudosas: 1, vencidas_sin_post: 3, sin_divulgacion: 2, sin_hashtag: 0, sin_mencion: 1,
+      asignadas_ids: [7, 8] },
+    'camp-b': { asignadas: 0, publicadas: 0, dudosas: 0, vencidas_sin_post: 1, sin_divulgacion: 0, sin_hashtag: 0, sin_mencion: 0,
+      asignadas_ids: [] },
+  } };
+
+  test('después de verificar, llama la RPC una vez y guarda su resumen (solo conteos) en importaciones.detalle.cruce', async () => {
+    const base = crearBaseMemoria({ rpc: () => respuesta });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(true);
+    expect(base.llamadas).toEqual([{ nombre: 'cruzar_publicaciones', args: {} }]);
+    expect(r.cruce).toEqual({ campanas: 2, asignadas: 2, publicadas: 1, dudosas: 1, vencidas_sin_post: 4, sin_divulgacion: 2,
+      sin_hashtag: 0, sin_mencion: 1 });
+    expect(base.corridas[0].detalle.cruce).toEqual({ ...r.cruce, por_campana: {
+      'camp-a': { asignadas: 2, publicadas: 1, dudosas: 1, vencidas_sin_post: 3, sin_divulgacion: 2, sin_hashtag: 0, sin_mencion: 1 },
+      'camp-b': { asignadas: 0, publicadas: 0, dudosas: 0, vencidas_sin_post: 1, sin_divulgacion: 0, sin_hashtag: 0, sin_mencion: 0 },
+    } });
+    expect(JSON.stringify(base.corridas[0].detalle.cruce)).not.toContain('asignadas_ids');
+  });
+
+  test('con --dry-run no se cruza nada', async () => {
+    const base = crearBaseMemoria({ rpc: () => respuesta });
+    const r = await importar({ datos: crearFixture(), base, dryRun: true });
+    expect(base.llamadas).toEqual([]);
+    expect(r.cruce).toBeNull();
+  });
+
+  test('si la verificación no cuadra, tampoco', async () => {
+    const base = crearBaseMemoria({ rpc: () => respuesta, perder: (tabla, fila) => tabla === 'piezas' && fila.link.endsWith('0') });
+    const r = await importar({ datos: crearFixture(), base });
+    expect(r.ok).toBe(false);
+    expect(base.llamadas).toEqual([]);
+  });
+
+  test('si la RPC falla (la migración no está aplicada), la carga igual termina bien y avisa con el código', async () => {
+    const base = crearBaseMemoria({ rpc: () => { throw new Error('llamar cruzar_publicaciones falló (código PGRST202, HTTP 404)'); } });
+    const avisos = [];
+    const r = await importar({ datos: crearFixture(), base, log: t => avisos.push(t) });
+    expect(r.ok).toBe(true);
+    expect(r.cruce).toBeNull();
+    expect(base.corridas[0].detalle.cruce).toBeNull();
+    expect(avisos.some(t => /cruce: no se pudo cruzar \(PGRST202\)/.test(t))).toBe(true);
+  });
+});

@@ -99,7 +99,7 @@ describe('las especificaciones de tabla', () => {
     expect(Object.fromEntries(Object.entries(TABLAS).filter(([, s]) => s.extraDelEquipo).map(([n, s]) => [n, s.extraDelEquipo])))
       .toEqual({
         campana_creadores: ['estado', 'piezas_por_formato', 'redes_seguir', 'canje', 'formulario'],
-        piezas: ['origen', 'id_red'],
+        piezas: ['origen', 'id_red', 'captura', 'chequeo'],
       });
   });
 });
