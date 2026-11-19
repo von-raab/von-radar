@@ -225,7 +225,13 @@ export const TEXTOS_EVENTO = {
     if (d.plan_id != null) {
       if (d.cambio === 'comprometida') return `comprometió una pieza${cual}${d.fecha ? ` para el ${diaCorto(d.fecha)}` : ''}${enDonde(e, c)}`;
       if (d.cambio === 'fecha') return `cambió la fecha de una pieza comprometida${cual}${d.despues ? ` al ${diaCorto(d.despues)}` : ''}${enDonde(e, c)}`;
-      if (d.cambio === 'publicada') return `dejó publicada una pieza comprometida${cual}${enDonde(e, c)}`;
+      if (d.cambio === 'publicada') return `dejó publicada${d.sin_aprobar ? ' sin aprobación' : ''} una pieza comprometida${cual}${enDonde(e, c)}`;
+      // S96: la aprobación (el texto de un comentario interno no llega al historial)
+      if (d.cambio === 'por_revisar') return `mandó a revisión una pieza${cual}${enDonde(e, c)}`;
+      if (d.cambio === 'cambios') return `pidió cambios en una pieza${cual}${enDonde(e, c)}`;
+      if (d.cambio === 'aprobada') return `aprobó una pieza${cual}${enDonde(e, c)}`;
+      if (d.cambio === 'comentario') return `comentó una pieza${cual}${enDonde(e, c)}${d.interno ? ', internamente'
+        : `, con el cliente${d.texto ? `: ${comillas(d.texto)}` : ''}`}`;
       if (d.cambio === 'pendiente') return `dejó pendiente una pieza comprometida${cual}${enDonde(e, c)}`;
       return `cambió una pieza comprometida${cual}${enDonde(e, c)}`;
     }

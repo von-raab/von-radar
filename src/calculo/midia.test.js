@@ -295,3 +295,43 @@ describe('hoy: publicaciones sin #ad o sin mención (el cruce con el export)', (
     expect(r.hoy).toEqual([]);
   });
 });
+
+describe('S96: la aprobación de contenido', () => {
+  const conAprob = (id, extra = {}) => camp(id, { aprobacion: true, ...extra });
+  test('Para revisar: las piezas por revisar de mis campañas con aprobación, aunque el creador tenga otro responsable', () => {
+    const r = itemsMiDia(base({ campanas: [conAprob('c1')], creadores: [cre('c1', 'p1', { responsable: OTRA })],
+      plan: [pieza(1, 'c1', 'p1', '2026-11-20', { estado: 'por_revisar' }), pieza(2, 'c1', 'p1', '2026-11-22')] }));
+    expect(ids(r.revisar)).toEqual(['revisar-pieza:1']);
+    expect(r.revisar[0]).toMatchObject({ tipo: 'por_revisar', titulo: 'Reel de @sint_p1', donde: 'Campaña c1', accion: 'abrir',
+      campanaId: 'c1', planId: 1 });
+    // la que está por revisar no se repite como pieza con fecha
+    expect([...r.vencido, ...r.hoy, ...r.proximos].map(x => x.id)).toEqual([]);
+  });
+  test('Para revisar: no las de campañas que no son mías ni las de campañas sin aprobación', () => {
+    const plan = [pieza(1, 'c1', 'p1', '2026-11-20', { estado: 'por_revisar' })];
+    expect(itemsMiDia(base({ campanas: [conAprob('c1')], responsables: [], creadores: [cre('c1', 'p1')], plan })).revisar).toEqual([]);
+    expect(itemsMiDia(base({ campanas: [camp('c1')], creadores: [cre('c1', 'p1')], plan })).revisar).toEqual([]);
+  });
+  test('Cambios pedidos: para el responsable del creador (o quien tiene la campaña, si no tiene)', () => {
+    const plan = [pieza(1, 'c1', 'p1', '2026-11-20', { estado: 'cambios' }), pieza(2, 'c1', 'p2', null, { estado: 'cambios' })];
+    const creadores = [cre('c1', 'p1', { responsable: OTRA }), cre('c1', 'p2')];
+    const mio = itemsMiDia(base({ campanas: [conAprob('c1')], creadores, plan }));
+    expect(ids(mio.cambios)).toEqual(['cambios-pieza:2']);
+    expect(mio.cambios[0]).toMatchObject({ tipo: 'cambios', titulo: 'Reel de @sint_p2', fecha: HOY, dias: 0, planId: 2 });
+    expect(ids(itemsMiDia(base({ campanas: [conAprob('c1')], creadores, plan, yo: OTRA })).cambios)).toEqual(['cambios-pieza:1', 'cambios-pieza:2']);
+    // con cambios pedidos tampoco se repite como pieza con fecha
+    expect(mio.proximos).toEqual([]);
+  });
+  test('una aprobada sigue saliendo por su fecha (falta publicarla)', () => {
+    const r = itemsMiDia(base({ campanas: [conAprob('c1')], creadores: [cre('c1', 'p1')],
+      plan: [pieza(1, 'c1', 'p1', '2026-11-20', { estado: 'aprobada' })] }));
+    expect(ids(r.proximos)).toEqual(['pieza:1']);
+  });
+  test('cuándo, en palabras', () => {
+    expect(cuandoItem({ tipo: 'por_revisar', dias: 2 })).toBe('Borrador listo · vence en 2 días');
+    expect(cuandoItem({ tipo: 'por_revisar', dias: -1, sinFecha: false })).toBe('Borrador listo · venció ayer');
+    expect(cuandoItem({ tipo: 'por_revisar', dias: 0, sinFecha: true })).toBe('Borrador listo para revisar');
+    expect(cuandoItem({ tipo: 'cambios', dias: 0, sinFecha: true })).toBe('Esperando el borrador nuevo');
+    expect(cuandoItem({ tipo: 'cambios', dias: 3 })).toBe('Esperando el borrador nuevo · vence en 3 días');
+  });
+});

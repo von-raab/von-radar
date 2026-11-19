@@ -161,7 +161,16 @@ describe('admiteDeshacer', () => {
     for (const a of ['ajustes-captura', 'tope-captura-campana']) expect(admiteDeshacer(a)).toBe(true);
     expect(textoAviso('ajustes-captura', 'topes')).toBe('Captura automática: topes');
     expect(textoAviso('tope-captura-campana', 'US$3')).toBe('Tope de captura de la campaña: US$3');
-    expect(ACCIONES_DESHACER.size).toBe(52);
+    // S96: la aprobación de una pieza (cada cambio de estado, el borrador y un comentario suelto)
+    for (const a of ['pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza'])
+      expect(admiteDeshacer(a)).toBe(true);
+    expect(textoAviso('pieza-a-revision', 'Reel de @sint_1')).toBe('Enviada a revisión: Reel de @sint_1');
+    expect(textoAviso('pieza-cambios')).toBe('Cambios pedidos');
+    expect(textoAviso('pieza-aprobada')).toBe('Pieza aprobada');
+    expect(textoAviso('pieza-reabierta')).toBe('Pieza reabierta');
+    expect(textoAviso('borrador-pieza')).toBe('Borrador guardado');
+    expect(textoAviso('comentar-pieza')).toBe('Comentario guardado');
+    expect(ACCIONES_DESHACER.size).toBe(58);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

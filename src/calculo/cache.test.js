@@ -101,8 +101,11 @@ describe('copiaValida', () => {
     expect(copiaValida({ ...buena(), esquema: 1 }, 'u-1', T0 + HORA)).toBe(false);
   });
 
+  it('S96: descarta la del esquema 7, sin el estado de aprobación de las piezas comprometidas', () => {
+    expect(ESQUEMA_COPIA).toBe(8);
+    expect(copiaValida({ ...buena(), esquema: 7 }, 'u-1', T0 + HORA)).toBe(false);
+  });
   it('S91: descarta la del esquema 6, sin los favoritos', () => {
-    expect(ESQUEMA_COPIA).toBe(7);
     expect(copiaValida({ ...buena(), esquema: 6 }, 'u-1', T0 + HORA)).toBe(false);
   });
   it('S89: descarta la del esquema 5, sin los recordatorios', () => {

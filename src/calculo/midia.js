@@ -15,10 +15,12 @@
 import { diasEntre } from './alertas.js';
 import { moverFecha } from './plan.js';
 import { partesChile, fichaDe } from './recordatorios.js';
+import { requiereAprobacion } from './aprobacion.js';
 
 /**
  * @typedef {{id: string, nombre?: string | null, tipo?: string | null, desde?: string | null, hasta?: string | null,
- *   created_by?: string | null, archivada_en?: string | null, cerrada?: boolean, piezas?: number | null}} CampanaMiDia
+ *   created_by?: string | null, archivada_en?: string | null, cerrada?: boolean, piezas?: number | null,
+ *   aprobacion?: boolean | null}} CampanaMiDia
  * @typedef {{id?: number, campana_id?: string | null, propuesta_id?: number | string | null, user_id: string}} RespMiDia
  * @typedef {{campana_id: string, persona_id: string, ids?: readonly string[] | null, usuario?: string | null,
  *   estado?: string | null, responsable?: string | null}} CreadorMiDia
@@ -33,14 +35,14 @@ import { partesChile, fichaDe } from './recordatorios.js';
  * @typedef {import('./recordatorios.js').Recordatorio & {sobre?: string | null}} RecordatorioMiDia
  *   (S89: `sobre` es el nombre de su ficha, que pone la vista)
  * @typedef {{dias_sin_respuesta: number, dias_entrega: number, dias_publicar: number}} CfgMiDia
- * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio' | 'revisar'} TipoItem
+ * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio' | 'revisar' | 'por_revisar' | 'cambios'} TipoItem
  * @typedef {{tipo: TipoItem, id: string, titulo: string, donde: string, fecha: string, dias: number,
  *   accion: 'hecho' | 'mover' | 'copiar' | 'abrir' | 'recordatorio' | null, campanaId?: string, pasoId?: number,
  *   planId?: number, personaId?: string, usuario?: string | null, propuestaId?: number | string,
- *   recordatorioId?: number | string, hora?: string, pospuesto?: number,
+ *   recordatorioId?: number | string, hora?: string, pospuesto?: number, sinFecha?: boolean,
  *   ficha?: {tipo: 'persona' | 'campana' | 'propuesta', id: string | number}}} ItemMiDia
  * @typedef {{vencido: ItemMiDia[], hoy: ItemMiDia[], proximos: ItemMiDia[], esperando: ItemMiDia[],
- *   recordatorios: ItemMiDia[]}} ItemsMiDia
+ *   recordatorios: ItemMiDia[], revisar: ItemMiDia[], cambios: ItemMiDia[]}} ItemsMiDia
  */
 
 /** Los días de Ajustes (config_equipo.cfg), con su valor por defecto: sin respuesta, entrega y publicación. */
@@ -53,7 +55,8 @@ export const DIAS_PROXIMOS = 7;
 export const DIAS_ANTES_DESPACHO = 15;
 
 /** Un resultado vacío (no se usa como valor: itemsMiDia devuelve uno nuevo). */
-export const ITEMS_VACIOS = Object.freeze({ vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [] });
+export const ITEMS_VACIOS = Object.freeze({ vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [], revisar: [],
+  cambios: [] });
 
 const enRango = v => Number.isInteger(v) && v >= DIAS_MIDIA_RANGO[0] && v <= DIAS_MIDIA_RANGO[1];
 
@@ -81,9 +84,9 @@ const mdTxt = v => (v === null || v === undefined ? '' : String(v));
 const mdArroba = u => { const x = mdTxt(u).trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };
 /** @param {CampanaMiDia | undefined} c @returns {c is CampanaMiDia} */
 const cuenta = c => !!c && c.tipo !== 'pool_scouting' && !c.archivada_en && c.cerrada !== true && c.piezas == null;
-const MD_ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4, revisar: 5 };
+const MD_ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4, revisar: 5, por_revisar: 6, cambios: 7 };
 /** @param {ItemMiDia} a @param {ItemMiDia} b */
-const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - MD_ORDEN[b.tipo]
+const porFecha = (a, b) => Number(!!a.sinFecha) - Number(!!b.sinFecha) || a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - MD_ORDEN[b.tipo]
   || a.titulo.localeCompare(b.titulo, 'es') || a.id.localeCompare(b.id);
 
 /**
@@ -94,6 +97,9 @@ const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - 
  *   esperando  propuestas enviadas sin respuesta del cliente hace `dias_sin_respuesta` o más, y despachos que se
  *              dan por entregados (fecha + `dias_entrega`) y siguen sin publicación a los `dias_publicar` días;
  *   recordatorios  los de la persona que vienen (S89); los vencidos y los de hoy van a vencido y hoy, como ítems.
+ *   revisar    (S96) las piezas Por revisar de mis campañas que piden aprobación;
+ *   cambios    (S96) las piezas con Cambios pedidos de los creadores que me tocan (el responsable del creador o, sin
+ *              él, quienes tienen la campaña). Estas dos no se repiten como pieza con fecha; sin fecha, van al final.
  *   (S94) en hoy, además, las publicaciones de una campaña que según el cruce con el export no declaran la publicidad
  *   ("Pieza sin #ad") o no mencionan la marca ("Sin mención"): `chequeo` de cada pieza, solo cuando es false.
  * @param {{yo: string | null | undefined, hoy: string, campanas?: readonly CampanaMiDia[], responsables?: readonly RespMiDia[],
@@ -107,7 +113,7 @@ const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - 
 export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadores = [], pasos = [], plan = [], piezas = [],
   propuestas = [], esperando = [], despachos = [], recordatorios = [], cfg = null }) => {
   /** @type {ItemsMiDia} */
-  const out = { vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [] };
+  const out = { vencido: [], hoy: [], proximos: [], esperando: [], recordatorios: [], revisar: [], cambios: [] };
   if (!yo) return out;
   const dias = cfgMiDia(cfg);
   const camp = new Map(campanas.map(c => [mdTxt(c.id), c]));
@@ -144,11 +150,23 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
   }
 
   for (const f of plan) {
-    if (!f.fecha || f.estado === 'publicada' || f.pieza_id != null) continue;
+    if (f.estado === 'publicada' || f.pieza_id != null) continue;
     const c = camp.get(mdTxt(f.campana_id));
     if (!cuenta(c)) continue;
     const k = creadorPor.get(`${mdTxt(f.campana_id)}|${mdTxt(f.persona_id)}`);
-    if (k?.estado === 'rechazo' || !creadorMio(k, c)) continue;
+    if (k?.estado === 'rechazo') continue;
+    // S96: lo que espera mi revisión (de mis campañas) o el borrador nuevo del creador (de quien lo sigue)
+    if (requiereAprobacion(c) && (f.estado === 'por_revisar' || f.estado === 'cambios')) {
+      const revisar = f.estado === 'por_revisar';
+      if (revisar ? !campanaMia(c) : !creadorMio(k, c)) continue;
+      const fecha = f.fecha || hoy;
+      out[revisar ? 'revisar' : 'cambios'].push({ tipo: revisar ? 'por_revisar' : 'cambios',
+        id: `${revisar ? 'revisar' : 'cambios'}-pieza:${f.id}`, titulo: `${mdTxt(f.formato).trim() || 'Pieza'} de ${mdArroba(k?.usuario)}`,
+        donde: nombre(c), fecha, dias: diasEntre(hoy, fecha), sinFecha: !f.fecha, accion: 'abrir', campanaId: c.id,
+        planId: f.id, personaId: mdTxt(k?.persona_id ?? f.persona_id), usuario: k?.usuario ?? null });
+      continue;
+    }
+    if (!f.fecha || !creadorMio(k, c)) continue;
     porDia({ tipo: 'pieza', id: `pieza:${f.id}`, titulo: `${mdTxt(f.formato).trim() || 'Pieza'} de ${mdArroba(k?.usuario)}`,
       donde: nombre(c), fecha: f.fecha, dias: diasEntre(hoy, f.fecha), accion: 'mover', campanaId: c.id, planId: f.id,
       personaId: mdTxt(k?.persona_id ?? f.persona_id), usuario: k?.usuario ?? null });
@@ -260,13 +278,18 @@ export const vencidosTxt = n => `${n} ${n === 1 ? 'vencido' : 'vencidos'}`;
 const hace = d => (d === 1 ? 'ayer' : `hace ${d} días`);
 /**
  * Cuándo, en palabras: "Venció hace 3 días", "Vence hoy", "Enviada hace 4 días, sin respuesta"…
- * @param {{tipo: TipoItem, dias: number, hora?: string}} item
+ * @param {{tipo: TipoItem, dias: number, hora?: string, sinFecha?: boolean}} item
  */
-export const cuandoItem = ({ tipo, dias, hora }) => {
+export const cuandoItem = ({ tipo, dias, hora, sinFecha }) => {
   const cuando = d => (d <= 0 ? 'hoy' : hace(d));
   if (tipo === 'propuesta') return `Enviada ${cuando(-dias)}, sin respuesta`;
   if (tipo === 'despacho') return `Entregado ${cuando(-dias)} (estimado), sin publicar`;
   if (tipo === 'revisar') return 'Según el export: pídele que lo corrija';
+  if (tipo === 'por_revisar' || tipo === 'cambios') {
+    const que = tipo === 'cambios' ? 'Esperando el borrador nuevo' : 'Borrador listo';
+    if (sinFecha) return tipo === 'cambios' ? que : 'Borrador listo para revisar';
+    return `${que} · ${dias < 0 ? `venció ${hace(-dias)}` : dias === 0 ? 'vence hoy' : dias === 1 ? 'vence mañana' : `vence en ${dias} días`}`;
+  }
   if (tipo === 'recordatorio') {
     if (dias < 0) return `Era para ${hace(-dias)}`;
     const dia = dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : `En ${dias} días`;

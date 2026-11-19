@@ -57,7 +57,9 @@ const TABLAS = [
   // que uno ve; un admin, todas). Lo que se ve de campanas, propuestas y lo que cuelga ya viene filtrado por la base.
   ['responsables', 'id, campana_id, propuesta_id, user_id, agregado_por, created_at', 'id'],
   // S87: las piezas comprometidas con fecha de las campañas que se ven (la RLS de S81 filtra). Pocas por campaña.
-  ['piezas_plan', 'id, campana_id, persona_id, red, formato, fecha, estado, pieza_id, orden, created_by, updated_by, updated_at', 'id'],
+  // S96: con la aprobación (el link del borrador, quién revisó, el estado de antes de publicarse y extra.sin_aprobar)
+  ['piezas_plan', 'id, campana_id, persona_id, red, formato, fecha, estado, pieza_id, orden, borrador_link, revisado_por, ' +
+    'revisado_en, estado_previo, extra, created_by, updated_by, updated_at', 'id'],
   // S89: los recordatorios de quien entra (la RLS deja ver solo los propios): los sin hacer y los hechos de la última
   // semana (Deshacer y "hecho hace poco"); los más viejos se quedan en la base.
   ['recordatorios', 'id, owner, persona_id, campana_id, propuesta_id, texto, para, pospuesto, hecho_en, updated_at', 'id',

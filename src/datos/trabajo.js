@@ -15,6 +15,7 @@ import { rutaFoto, validarSalida, separarDataUrl } from '../calculo/fotos.js';
 import { olvidarUrl } from './fotos.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
+import { motivoAprobacion } from '../calculo/aprobacion.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -62,6 +63,11 @@ const traducir = error => {
   if (codigo === '42501' || codigo === 'PGRST301' || /row-level security|permission denied/i.test(texto))
     return new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   if (codigo === '23505') return new ErrorGuardado('Ya existe uno igual en la base.', 'repetido');
+  // S96: el flujo de aprobación de una pieza dice su motivo en el mensaje (falta_borrador, movida…), que no trae datos
+  if (codigo === 'VR014') {
+    const motivo = texto.trim();
+    return Object.assign(new ErrorGuardado(motivoAprobacion(motivo), 'conflicto'), { motivo });
+  }
   if (RAZONES[codigo]) return Object.assign(new ErrorGuardado(RAZONES[codigo][1], 'conflicto'), { motivo: RAZONES[codigo][0] });
   return errorGenerico(codigo);
 };

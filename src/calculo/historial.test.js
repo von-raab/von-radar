@@ -131,6 +131,17 @@ describe('textoEvento', () => {
     expect(textoEvento(pz({ cambio: 'publicada' }), ctx)).toBe('dejó publicada una pieza comprometida (reel de Instagram)');
     expect(textoEvento(pz({ cambio: 'pendiente' }), ctx)).toBe('dejó pendiente una pieza comprometida (reel de Instagram)');
   });
+  it('S96: la aprobación de una pieza comprometida (estados y comentarios)', () => {
+    const pz = (d) => cambio(1, { accion: 'pieza', detalle: { plan_id: 3, formato: 'Reel', red: 'INSTA', ...d } });
+    expect(textoEvento(pz({ cambio: 'por_revisar' }), ctx)).toBe('mandó a revisión una pieza (Reel de Instagram)');
+    expect(textoEvento(pz({ cambio: 'cambios' }), ctx)).toBe('pidió cambios en una pieza (Reel de Instagram)');
+    expect(textoEvento(pz({ cambio: 'aprobada' }), ctx)).toBe('aprobó una pieza (Reel de Instagram)');
+    expect(textoEvento(pz({ cambio: 'publicada', sin_aprobar: true }), ctx))
+      .toBe('dejó publicada sin aprobación una pieza comprometida (Reel de Instagram)');
+    expect(textoEvento(pz({ cambio: 'comentario', interno: true }), ctx)).toBe('comentó una pieza (Reel de Instagram), internamente');
+    expect(textoEvento(pz({ cambio: 'comentario', interno: false, texto: 'Va el viernes' }), ctx))
+      .toBe('comentó una pieza (Reel de Instagram), con el cliente: «Va el viernes»');
+  });
   it('altas, archivar y etiquetas', () => {
     expect(textoEvento(cambio(1, { accion: 'alta', detalle: { nombre: 'Verano' }, campana_id: 'c1' }), { ...ctx, tipo: 'campana' }))
       .toBe('creó la campaña');
