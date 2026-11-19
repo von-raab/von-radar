@@ -68,8 +68,8 @@ export const textoMuySeguido = (vuelve, enfriarHoras, ahora) => {
   return `${base} ${otroDia ? 'mañana ' : ''}a las ${HORA.format(d)}`;
 };
 
-/** "hoy", "ayer", "3 nov" o "24 dic 2025". @param {string} dia @param {string} hoy */
-const diaTxt = (dia, hoy) => {
+/** "hoy", "ayer", "3 nov" o "24 dic 2025" (también lo usa calculo/seguidores.js, S101). @param {string} dia @param {string} hoy */
+export const diaTxt = (dia, hoy) => {
   if (dia === hoy) return 'hoy';
   if (dia === ayerDe(hoy)) return 'ayer';
   const [a, m, d] = dia.split('-').map(Number);

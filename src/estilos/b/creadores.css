@@ -246,6 +246,17 @@
 :root[data-diseno="b"] .ficha .fmeta{display:flex;flex-direction:column;min-width:0}
 /* las medidas antes de la personalidad: primero lo medido, después lo que pone el equipo */
 :root[data-diseno="b"] .ficha .fmeta > .stgrid{order:1}
+/* S101: de dónde y de cuándo son los seguidores, y la línea chica de su evolución (entre las dos grillas de cifras) */
+:root[data-diseno="b"] .ficha .fmeta > .fseg{order:1;margin:-6px 0 16px}
+:root[data-diseno="b"] .ficha .fseg-linea{margin:0;color:var(--b-muted);font-size:var(--b-fs-chico);line-height:1.5}
+:root[data-diseno="b"] .ficha .fseg-linea b{color:var(--b-text);font-weight:600;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] .ficha .fseg-evol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+:root[data-diseno="b"] .ficha .fseg-evol li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .ficha .fseg-red{min-width:64px;color:var(--b-text)}
+:root[data-diseno="b"] .ficha .fseg-sv{flex:none;display:block}
+:root[data-diseno="b"] .ficha .fseg-sv polyline{fill:none;stroke:var(--b-text);stroke-width:1.5;stroke-linejoin:round;
+  stroke-linecap:round;vector-effect:non-scaling-stroke}
 :root[data-diseno="b"] .ficha .fmeta > .perswrap{order:2}
 :root[data-diseno="b"] .ficha .fmeta > details{order:3}
 :root[data-diseno="b"] .ficha .fmeta h2{margin:0;padding-right:48px;font-family:var(--b-titular);font-weight:600;

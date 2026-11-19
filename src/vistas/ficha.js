@@ -23,6 +23,11 @@ import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
+import { hoyISO } from '../ui/fechas.js';
+import { normU0 } from '../calculo/personas.js';
+import { origenSeguidores, tendenciaSeguidores, trazoLinea } from '../calculo/seguidores.js';
+import { estadoCaptura } from '../datos/captura.js';
+import { leerLecturas } from '../datos/seguidores.js';
 import { montarHistorial, soltarHistorial, enfocarNota } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { botonFavorito, anotarReciente } from './favoritos.js';
@@ -107,6 +112,7 @@ const cifrasB = p => {
         <div class="st"><b>${nf(p.coms)}</b><span>coment. prom.</span></div>
         <div class="st"><b>${clp(p.emv_hist)}</b><span>EMV con nosotros</span></div>
       </div>
+      <div class="fseg" id="fseg" hidden></div>
 
       <div class="stgrid dos cuatro">
         <div class="st"><b>${p.comuna ? esc(p.comuna) : '—'}</b><span>vive en</span></div>
@@ -132,6 +138,41 @@ const persB = p => `
           <button class="pbtn sec chico" type="button" data-accion="personalidad-cerrar">Cancelar</button>
         </form>
       </div>`;
+
+// S101 (B): de dónde y de cuándo son los seguidores ("12.340 seguidores · al 17 nov (Apify)") y, con más de una
+// lectura de la captura automática, cómo cambiaron (una línea chica por cuenta, con su texto). Solo si alguna cuenta
+// ya tiene una lectura de Apify o la captura está configurada: sin APIFY_TOKEN la ficha se ve como antes.
+const LINEA = { ancho: 96, alto: 22 };
+const lineaSegHTML = (p, lecturas) => {
+  const origen = origenSeguidores(p.cuentas, { hoy: hoyISO(), nombres: RED });
+  const evol = p.cuentas.map(c => ({ c, t: tendenciaSeguidores(lecturas.filter(l => l.red === c.red && l.usuario === normU0(c.u))) }))
+    .filter(x => x.t);
+  const conRed = p.cuentas.length > 1;
+  return `<p class="fseg-linea"><b>${nf(p.seg)}</b> seguidores${origen ? ` · ${esc(origen)}` : ''}</p>
+    ${evol.length ? `<ul class="fseg-evol">${evol.map(({ c, t }) => {
+      const alt = `${conRed ? `${RED[c.red] || c.red}: ` : ''}seguidores en las últimas ${t.puntos.length} lecturas, ${t.texto}`;
+      return `<li>${conRed ? `<span class="fseg-red">${esc(RED[c.red] || c.red)}</span>` : ''}
+        <svg class="fseg-sv" role="img" aria-label="${esc(alt)}" viewBox="0 0 ${LINEA.ancho} ${LINEA.alto}" width="${LINEA.ancho}"
+          height="${LINEA.alto}"><polyline points="${trazoLinea(t.puntos.map(x => x.seguidores), LINEA)}"/></svg>
+        <span class="fseg-txt" aria-hidden="true">${esc(t.texto)}</span></li>`;
+    }).join('')}</ul>` : ''}`;
+};
+const pintarSeg = (id, lecturas) => {
+  const p = PID.get(id), s = ficha.querySelector('#fseg');
+  if (!p || !s || fichaAbierta() !== id) return;
+  s.innerHTML = lineaSegHTML(p, lecturas);
+  s.hidden = false;
+};
+const mostrarSeguidores = p => {
+  const id = p.id;
+  const seguir = () => {
+    pintarSeg(id, []);
+    const pids = [...new Set(p.cuentas.map(c => c.persona_id || id))];
+    leerLecturas(pids).then(l => { if (l.length) pintarSeg(id, l); });
+  };
+  if (p.cuentas.some(c => c.seg_fuente === 'apify')) seguir();
+  else estadoCaptura().then(e => { if (e?.configurado && fichaAbierta() === id) seguir(); });
+};
 
 const ficha = document.getElementById('ficha'), ovl = document.getElementById('ovl');
 let ABIERTA = null;   // el id del creador que muestra la ficha mientras está abierta
@@ -295,6 +336,7 @@ export const abrir = (id, { repintar = false } = {}) => {
   </div>`;
   // S86 (B): las notas del equipo y los cambios de este creador (vistas/historial.js)
   if (b) montarHistorial(ficha.querySelector('#fhist'), { tipo: 'persona', id: p.id });
+  if (b) mostrarSeguidores(p);
   ficha.classList.add('on'); ovl.classList.add('on');
   // 2026-11-17: en B, modal de verdad (ui/capa.js): el foco entra al nombre, Tab no sale y al cerrar vuelve a la carta
   abrirCapa(ficha, { cerrar });
