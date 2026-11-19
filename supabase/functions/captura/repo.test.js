@@ -126,6 +126,29 @@ describe('repo de la captura', () => {
     expect(admin.consultas[1].pasos.filter(p => p[0] === 'in')).toEqual([['in', 'red', ['INSTA', 'TIK_TOK']]]);
     expect(paso(admin.consultas[2], 'in')).toEqual(['in', 'id', [4, 5]]);
   });
+  test('piezasPorIds y las cuentas por persona o por id van de a 200 ids, con sus filtros, y juntan lo que vuelve', async () => {
+    const admin = clienteFalso(q => ({ data: [{ id: paso(q, 'in')[2][0] }], error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    const ids = Array.from({ length: 450 }, (_, i) => i + 1);
+    expect(await repo.piezasPorIds(ids)).toEqual([{ id: 1 }, { id: 201 }, { id: 401 }]);
+    expect(admin.consultas.map(q => [q.tabla, paso(q, 'in')[1], paso(q, 'in')[2].length])).toEqual([
+      ['piezas', 'id', 200], ['piezas', 'id', 200], ['piezas', 'id', 50]]);
+    admin.consultas.length = 0;
+    expect(await repo.cuentasParaPerfiles(ids.slice(0, 201).map(String))).toEqual([{ id: '1' }, { id: '201' }]);
+    expect(admin.consultas.map(q => q.pasos.filter(p => p[0] === 'in').map(p => [p[1], p[2].length]))).toEqual([
+      [['persona_id', 200], ['red', 2]], [['persona_id', 1], ['red', 2]]]);
+    expect(admin.consultas.every(q => paso(q, 'order')?.[1] === 'id')).toBe(true);
+    admin.consultas.length = 0;
+    expect(await repo.cuentasPerfilPorIds(ids.slice(0, 201))).toEqual([{ id: 1 }, { id: 201 }]);
+    expect(admin.consultas.map(q => paso(q, 'in')[2].length)).toEqual([200, 1]);
+    expect(await repo.piezasPorIds([])).toEqual([]);
+  });
+  test('una lectura por trozos que falla lanza sin el mensaje de la base', async () => {
+    const admin = clienteFalso(() => ({ data: null, error: { message: 'detalle de la base' } }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    await expect(repo.piezasPorIds([1])).rejects.toThrow(/^lectura de piezas$/);
+    await expect(repo.cuentasPerfilPorIds([1])).rejects.toThrow(/^lectura de cuentas$/);
+  });
   test('guardarPerfiles: un upsert por (cuenta_id, fecha), así queda una por cuenta y día', async () => {
     const admin = clienteFalso(() => ({ data: null, error: null }));
     const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });

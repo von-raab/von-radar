@@ -1,30 +1,8 @@
 // S100 · Captura automática: lo que las historias leen y escriben en la base, con la clave secreta (solo DESPUÉS de que
 // el manejador validó quién llama). index.ts lo junta con repo.js; en los tests, historias-corrida.test.js usa uno en
 // memoria con la misma interfaz. Una lectura que falla lanza un error sin el mensaje de la base.
-const PAGINA = 1000;
-/** @param {any} consulta @param {string} que */
-const leer = async (consulta, que) => {
-  const { data, error } = await consulta;
-  if (error) throw new Error(`lectura de ${que}`);
-  return data;
-};
-/** @param {(desde: number, hasta: number) => any} consulta @param {string} que */
-const todas = async (consulta, que) => {
-  const out = [];
-  for (let desde = 0; ; desde += PAGINA) {
-    const filas = (await leer(consulta(desde, desde + PAGINA - 1), que)) || [];
-    out.push(...filas);
-    if (filas.length < PAGINA) return out;
-  }
-};
-/** De a 200 ids por consulta (la URL de PostgREST tiene un largo máximo). @template T @param {T[]} l */
-const trozos = l => Array.from({ length: Math.ceil(l.length / 200) }, (_, i) => l.slice(i * 200, i * 200 + 200));
-/** @param {(t: any[]) => any} consulta @param {any[]} ids @param {string} que */
-const porTrozos = async (consulta, ids, que) => {
-  const out = [];
-  for (const t of trozos(ids)) out.push(...((await leer(consulta(t), que)) || []));
-  return out;
-};
+import { leer, todas, trozos, porTrozos } from './consultas.js';
+
 /** Las imágenes que borra `limpiar` en una pasada (la próxima semana sigue). */
 const MAX_LIMPIAR = 1000;
 

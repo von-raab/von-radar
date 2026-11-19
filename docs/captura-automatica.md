@@ -282,6 +282,7 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
 | `historias.js` | S100, puro: `mapearHistoriaPrincipal` / `mapearHistoriaRespaldo` (la misma forma), `coincideCampana`, `elegirCampana`, `elegirImagen` (la más chica de ≥ 480 px), `pedidoHistorias` (a quién), `rutaImagen` y `linkHistoria` |
 | `historias-corrida.js` | S100: `crearHistorias({repo, apify, almacen, descargar, …})` → `lanzar`, `escribir` (el webhook) y `limpiarImagenes`; `crearDescargar` (bajar una imagen) y `crearAlmacen` (el bucket `historias` con la clave secreta) |
 | `repo-historias.js` | S100: lo que las historias leen y escriben (creadores, cuentas, campañas, `historias_capturadas`, la pieza `story`); `index.ts` lo junta con `repo.js` |
+| `consultas.js` | Lo que comparten `repo.js` y `repo-historias.js`: `leer` (lanza "lectura de …" sin el mensaje de la base), `todas` (de a 1.000), `trozos` (de a 200 ids) y `porTrozos` |
 | `resolver.js` | Links cortos de TikTok → largos (`fetch` con `redirect: 'manual'`, 5 s), solo para `vm.`/`vt.tiktok.com` y `tiktok.com/t/` por https |
 | `fixtures/*.json` | Respuestas sintéticas de cada actor y de la API (§10) |
 | `../_compartido/derivadas.js`, `../_compartido/formulas.js` | `derivadas` (ER y EMV de una pieza) y `evaluar` (las fórmulas del equipo) se mudan acá y `src/calculo/piezas.js` / `formulas.js` los reexportan: la función calcula ER y EMV con la misma regla que el Radar (el patrón de `admin-usuarios/reglas.js`, que ya importa `src/calculo/usuarios.js`) |

@@ -7,6 +7,7 @@
 // Una lectura que falla lanza (el manejador responde 500 sin detalles); actualizarPieza devuelve {error} para contar las
 // que no se guardaron. Ningún mensaje de la base sale de acá.
 import { aalDelToken } from '../admin-usuarios/reglas.js';
+import { leer, todas, trozos, porTrozos } from './consultas.js';
 
 const COLUMNAS_CONFIG = 'encendida, historias, posts, perfiles_activos, perfiles_base, actor_historias, tope_mes_usd, '
   + 'tope_campana_usd, tope_corrida_usd, cierre_dias, enfriar_horas, guardar_imagen_historias, dias_imagen';
@@ -17,28 +18,7 @@ const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impr
 const COLUMNAS_CUENTA = 'id, persona_id, red, usuario_norm, seg, extra';
 const REDES_PERFIL = ['INSTA', 'TIK_TOK'];
 const PROPUESTAS_ABIERTAS = ['borrador', 'enviada'];
-const PAGINA = 1000;
 const ABIERTAS = ['pendiente', 'corriendo'];
-
-/** @param {string} que */
-const fallo = que => new Error(`lectura de ${que}`);
-/** @param {any} consulta @param {string} que */
-const leer = async (consulta, que) => {
-  const { data, error } = await consulta;
-  if (error) throw fallo(que);
-  return data;
-};
-/** Todas las filas, de a PAGINA. @param {(desde: number, hasta: number) => any} consulta @param {string} que */
-const todas = async (consulta, que) => {
-  const out = [];
-  for (let desde = 0; ; desde += PAGINA) {
-    const filas = (await leer(consulta(desde, desde + PAGINA - 1), que)) || [];
-    out.push(...filas);
-    if (filas.length < PAGINA) return out;
-  }
-};
-/** De a 200 ids por consulta (la URL de PostgREST tiene un largo máximo). @template T @param {T[]} l */
-const trozos = l => Array.from({ length: Math.ceil(l.length / 200) }, (_, i) => l.slice(i * 200, i * 200 + 200));
 
 /**
  * @param {any} admin cliente con la clave secreta, sin sesión persistida
@@ -81,11 +61,7 @@ export const crearRepo = (admin, { comoUsuario }) => ({
     .select('tope_captura_usd:extra->tope_captura_usd').eq('id', cid).maybeSingle(), 'campanas'))?.tope_captura_usd ?? null,
   piezasDeCampanas: (/** @type {string[]} */ cids) => todas((d, h) => admin.from('piezas').select(COLUMNAS_PIEZA)
     .in('campana_id', cids).not('link', 'is', null).order('id').range(d, h), 'piezas'),
-  piezasPorIds: async (/** @type {number[]} */ ids) => {
-    const out = [];
-    for (const t of trozos(ids)) out.push(...((await leer(admin.from('piezas').select(COLUMNAS_PIEZA).in('id', t), 'piezas')) || []));
-    return out;
-  },
+  piezasPorIds: (/** @type {number[]} */ ids) => porTrozos(t => admin.from('piezas').select(COLUMNAS_PIEZA).in('id', t), ids, 'piezas'),
   seguidores: async (/** @type {string[]} */ pids) => {
     const cuentas = [], personas = [];
     for (const t of trozos(pids)) {
@@ -140,18 +116,11 @@ export const crearRepo = (admin, { comoUsuario }) => ({
       .filter((/** @type {unknown} */ x) => x != null && x !== '').map(String);
     return [...new Set(ids)];
   },
-  cuentasParaPerfiles: async (/** @type {string[]} */ pids) => {
-    const out = [];
-    for (const t of trozos(pids))
-      out.push(...((await leer(admin.from('cuentas').select(COLUMNAS_CUENTA).in('persona_id', t).in('red', REDES_PERFIL).order('id'), 'cuentas')) || []));
-    return out;
-  },
+  cuentasParaPerfiles: (/** @type {string[]} */ pids) => porTrozos(t => admin.from('cuentas').select(COLUMNAS_CUENTA)
+    .in('persona_id', t).in('red', REDES_PERFIL).order('id'), pids, 'cuentas'),
   cuentasBase: () => todas((d, h) => admin.from('cuentas').select(COLUMNAS_CUENTA).in('red', REDES_PERFIL).order('id').range(d, h), 'cuentas'),
-  cuentasPerfilPorIds: async (/** @type {number[]} */ ids) => {
-    const out = [];
-    for (const t of trozos(ids)) out.push(...((await leer(admin.from('cuentas').select(COLUMNAS_CUENTA).in('id', t), 'cuentas')) || []));
-    return out;
-  },
+  cuentasPerfilPorIds: (/** @type {number[]} */ ids) => porTrozos(t => admin.from('cuentas').select(COLUMNAS_CUENTA)
+    .in('id', t), ids, 'cuentas'),
   // Solo seg y el extra con seg_fuente / seg_fecha (mapeo.js, cambiosDeCuenta): nada más de la cuenta.
   actualizarCuenta: async (/** @type {number} */ id, /** @type {{seg: number, extra: Record<string, unknown>}} */ cambios) => {
     const { error } = await admin.from('cuentas').update({ seg: cambios.seg, extra: cambios.extra }).eq('id', id);
