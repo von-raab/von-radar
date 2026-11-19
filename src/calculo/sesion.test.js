@@ -5,18 +5,10 @@ import {
   DIAS_SESION, DIAS_MIN, DIAS_MAX, mantenerDe, textoMantener, diasSesion, validarDias, inicioDeToken, inicioSesion,
   vencioSesion, avisoVencida, crearAlmacenSesion,
 } from './sesion.js';
+import { memoria, roto } from '../almacen-falso.mjs';
 
 const DIA = 24 * 3600 * 1000;
 const AHORA = 1_800_000_000_000;
-const memoria = (inicial = {}) => {
-  const m = new Map(Object.entries(inicial));
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, m };
-};
-const roto = () => ({
-  getItem: () => { throw new Error('SecurityError'); },
-  setItem: () => { throw new Error('QuotaExceededError'); },
-  removeItem: () => { throw new Error('SecurityError'); },
-});
 // Un access token de mentira: solo importa el payload (el de en medio), en base64url como los de Auth.
 const token = payload => `x.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.y`;
 

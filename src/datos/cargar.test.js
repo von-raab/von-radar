@@ -5,7 +5,8 @@
 // Con el supabase-js de verdad (el de package.json) y una base de mentira que contesta como PostgREST: hasta 1.000
 // filas por pedido (max_rows), offset/limit, order, count=exact en Content-Range, latencia y abort. Las idas y vueltas
 // se cuentan con un reloj lógico (qué pedido salió después de que otro contestó), no con milisegundos. Todo sintético.
-import { describe, test, expect, vi, afterEach } from 'vitest';
+import { describe, test, expect, afterEach } from 'vitest';
+import { entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
 
 const LATENCIA = 30;      // ms que tarda cada pedido en contestar
 const MAX_FILAS = 1000;   // max_rows de PostgREST
@@ -109,24 +110,14 @@ const crearBase = (tamanos = TAMANOS) => {
   return base;
 };
 
-const memoria = () => {
-  const m = new Map();
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
 let base;
 /** datos/cargar.js con el cliente de verdad (datos/cliente.js) hablando con `base`. */
 const cargarModulo = async (b = crearBase()) => {
   base = b;
-  vi.stubGlobal('localStorage', memoria());
-  vi.stubGlobal('sessionStorage', memoria());
-  vi.stubGlobal('navigator', { onLine: true });
-  vi.stubGlobal('fetch', base.fetch);
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-  vi.resetModules();
+  entornoCliente({ enLinea: true, fetch: base.fetch });
   return import('./cargar.js');
 };
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(soltarEntorno);
 
 const de = tabla => base.pedidos.filter(p => p.tabla === tabla);
 // Idas y vueltas en serie de una tabla: la cadena más larga de pedidos en que cada uno salió después de que el

@@ -35,7 +35,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>` (lista, formulario, reporte, revisión), sin la sesión del equipo y sin supabase-js (`rpcPublica`) |
 | `crear-clave.html`, `src/crear-clave/` | Crear la contraseña desde el enlace del correo (S80) |
 | `manual.html`, `scripts/manual.js` | El manual (`docs/manual-del-radar.md`) convertido a HTML dentro del build |
-| `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` (`humo`, `textos`, `almacenamiento`, `controles`…) |
+| `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` (`humo`, `textos`, `almacenamiento`, `controles`…). De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`, los almacenamientos y el arranque del cliente en `src/almacen-falso.mjs` |
 | `importador/` | Carga los datos a Supabase desde un JSON fuera del repo (ver "Importador") |
 | `pruebas/` | E2E de Playwright: `radar.mjs` (helpers), `sesiones.mjs` y `global-setup.mjs` (sesiones por rol), `proyectos-e2e.mjs`; `vigia/` va aparte |
 | `supabase/` | `migrations/`, `seed.sql` sintético, pgTAP (`tests/database/`), `tests/imitacion.sql`, `functions/` (`admin-usuarios`, `captura` —apagada sin `APIFY_TOKEN`— y `_compartido`, que `src/calculo/` reexporta) y `templates/` (correos) |

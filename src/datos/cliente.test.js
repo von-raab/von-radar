@@ -2,36 +2,19 @@
 // sesión (según la casilla "Mantener mi sesión iniciada", leída antes de crear el cliente), la casilla misma y las
 // marcas del aparato. supabase-js y los dos almacenamientos son de mentira; la URL y la clave, inventadas.
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { memoria, roto, entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
 
 const creados = vi.hoisted(() => []);
 vi.mock('@supabase/supabase-js', () => ({ createClient: (url, clave, opciones) => { creados.push(opciones); return { opciones }; } }));
 
-const memoria = (inicial = {}) => {
-  const m = new Map(Object.entries(inicial));
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
-const roto = () => ({
-  getItem: () => { throw new Error('SecurityError'); },
-  setItem: () => { throw new Error('SecurityError'); },
-  removeItem: () => { throw new Error('SecurityError'); },
-});
-
 let local, pestana;
 const cargar = async (enLocal = {}, { sinAlmacen = false } = {}) => {
-  local = sinAlmacen ? roto() : memoria(enLocal);
-  pestana = sinAlmacen ? roto() : memoria();
-  vi.stubGlobal('localStorage', local);
-  vi.stubGlobal('sessionStorage', pestana);
-  vi.resetModules();
+  ({ local, pestana } = entornoCliente(sinAlmacen ? { local: roto(), pestana: roto() } : { local: memoria(enLocal) }));
   creados.length = 0;
   return import('./cliente.js');
 };
 
-beforeEach(() => {
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-});
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(soltarEntorno);
 
 describe('el almacenamiento de la sesión', () => {
   test('el cliente del Radar guarda la sesión con el storage propio, en la clave de siempre', async () => {

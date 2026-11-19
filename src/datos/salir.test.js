@@ -7,11 +7,8 @@
 // localStorage ("Mantener mi sesión iniciada") o en sessionStorage (sin mantener): salir la borra de los dos.
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { crearSalida } from '../salida.js';
+import { memoria, entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
 
-const memoria = () => {
-  const m = new Map();
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
 const ahora = () => Math.floor(Date.now() / 1000);
 const sesion = (expiraEn) => ({
   access_token: 'token.de.mentira', refresh_token: 'renovar-de-mentira', token_type: 'bearer', expires_in: 3600,
@@ -26,13 +23,7 @@ const cargar = async ({ mantener = true, enLinea, red }) => {
   pestana = memoria();
   if (!mantener) local.setItem('radar_mantener_sesion', '0');
   (mantener ? local : pestana).setItem('radar-sesion', JSON.stringify(sesion(ahora() + 3600)));
-  vi.stubGlobal('localStorage', local);
-  vi.stubGlobal('sessionStorage', pestana);
-  vi.stubGlobal('navigator', { onLine: enLinea });
-  vi.stubGlobal('fetch', red);
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-  vi.resetModules();
+  entornoCliente({ local, pestana, enLinea, fetch: red });
   const m = await import('./sesion.js');
   await m.sesionActual().catch(() => null);   // el cliente terminó de arrancar (con la sesión vigente)
   return m;
@@ -64,7 +55,7 @@ const medirSimulado = async (f) => {
   }
 };
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.useRealTimers(); soltarEntorno(); });
 
 describe('salir sin poder hablar con Auth', () => {
   test('sin red y con el token vencido: borra la sesión de este navegador y no espera la renovación', async () => {

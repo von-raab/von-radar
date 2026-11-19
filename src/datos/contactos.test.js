@@ -1,20 +1,14 @@
 // Mejoras (contactos a pedido): la fila completa de `contactos` de un creador se lee al abrir su ficha o su editor, en
 // un pedido de esa persona (las de una fundida juntas), y los conteos de Auditoría y Kal.AI salen de la base con
 // count=exact y sin filas (HEAD). Con el supabase-js de verdad y un fetch de mentira que anota cada pedido. Todo sintético.
-import { describe, test, expect, vi, afterEach } from 'vitest';
+import { describe, test, expect, afterEach } from 'vitest';
+import { entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
 
-const memoria = () => {
-  const m = new Map();
-  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
-};
 let pedidos;
 /** datos/contactos.js con el cliente de verdad y `responder(pedido)` → {status, cuerpo, rango}. */
 const cargarModulo = async (responder) => {
   pedidos = [];
-  vi.stubGlobal('localStorage', memoria());
-  vi.stubGlobal('sessionStorage', memoria());
-  vi.stubGlobal('navigator', { onLine: true });
-  vi.stubGlobal('fetch', async (url, opciones = {}) => {
+  entornoCliente({ enLinea: true, fetch: async (url, opciones = {}) => {
     const u = new URL(String(url));
     const p = { metodo: opciones.method || 'GET', ruta: u.pathname, params: [...u.searchParams],
       prefer: new Headers(opciones.headers).get('prefer') || '' };
@@ -22,13 +16,10 @@ const cargarModulo = async (responder) => {
     const r = responder(p);
     return new Response(p.metodo === 'HEAD' ? null : JSON.stringify(r.cuerpo ?? []), { status: r.status ?? 200,
       headers: { 'content-type': 'application/json', 'content-range': r.rango ?? '*/*' } });
-  });
-  vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'clave-publica-de-mentira');
-  vi.resetModules();
+  } });
   return import('./contactos.js');
 };
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(soltarEntorno);
 
 const valor = (p, k) => p.params.find(([x]) => x === k)?.[1];
 const FILA = { persona_id: 'p-1', rut: null, telefono: null, direccion: null, email: null, tarifa: null, extra: {} };

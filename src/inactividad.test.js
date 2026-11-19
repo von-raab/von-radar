@@ -1,9 +1,9 @@
 // S76: el vigía de inactividad, con un almacenamiento, un documento y un reloj de mentira.
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { crearVigiaInactividad, CLAVE_ULTIMA } from './inactividad.js';
+import { memoria, roto } from './almacen-falso.mjs';
 
 const H = 3600 * 1000;
-const memoria = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
 
 let reloj, almacen, doc, vencio, vigia;
 beforeEach(() => {
@@ -99,8 +99,7 @@ describe('mientras está abierto', () => {
 });
 
 test('sin almacenamiento (modo privado) no rompe: no hay marca, no vence', () => {
-  const roto = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); }, removeItem: () => { throw new Error('x'); } };
-  const v = crearVigiaInactividad({ almacen: roto, doc, ahora: () => reloj, horas: 12, alVencer: () => { vencio++; } });
+  const v = crearVigiaInactividad({ almacen: roto(), doc, ahora: () => reloj, horas: 12, alVencer: () => { vencio++; } });
   expect(v.arrancar()).toBe(true);
   v.parar();
 });
