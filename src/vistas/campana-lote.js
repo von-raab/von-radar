@@ -182,9 +182,11 @@ const deshacerAsignar = async (c, cambios, uid, tocadas) => {
   const porAntes = new Map();
   cambios.forEach(x => porAntes.set(x.antes ?? null, [...(porAntes.get(x.antes ?? null) || []), x.persona_id]));
   const volvieron = new Set();
+  let fallo = null;
   for (const [antes, ids] of porAntes) {
     const r = await guardando(asignarCreadores(c.id, ids, antes, { era: uid }), 'el responsable', { id: `${c.id}|resp` });
-    if (!r.ok) return r;
+    // si una falla, las anteriores ya quedaron en la base: la memoria tiene que quedar igual (abajo) antes de salir
+    if (!r.ok) { fallo = r; break; }
     r.valor.cambios.forEach(x => volvieron.add(x.persona_id));
   }
   const antesDe = new Map(cambios.map(x => [x.persona_id, x.antes ?? null]));
@@ -195,6 +197,7 @@ const deshacerAsignar = async (c, cambios, uid, tocadas) => {
     else otros++;
   });
   CTX?.repintar();
+  if (fallo) return fallo;
   if (!volvieron.size) return { ok: false, motivo: 'Otra persona los cambió después: quedan como los dejó.' };
   return otros ? { ok: true, nota: textoCambiadosDespues(otros) } : true;
 };
