@@ -22,7 +22,7 @@ import { avisar } from '../ui/avisos.js';
 import { T, PID, YO, todasCampanas } from '../estado.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { accionesPosibles, textoEstado, sinAprobar, comentariosDe, dondeQuedo, paraElCreador, queEstadoPieza,
-  borradorValido, COMENTARIO_MAX, BORRADOR_MAX } from '../calculo/aprobacion.js';
+  borradorValido, COMENTARIO_MAX, BORRADOR_MAX, hayQueReleer } from '../calculo/aprobacion.js';
 import { cambiarEstadoPieza, volverEstadoPieza, ponerBorrador, leerComentarios, comentar, borrarComentario } from '../datos/aprobacion.js';
 import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
 
@@ -33,6 +33,7 @@ import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
 let estadoCom = /** @type {'leyendo' | 'ok' | 'error'} */ ('leyendo');
 let PESTANA = /** @type {'internos' | 'cliente'} */ ('internos');
 let OCUPADO = false;
+/** S97: cómo estaba la pieza abierta la última vez que se leyeron sus comentarios. @type {any} */ let VISTA = null;
 /** @type {Element | null} */ let volver = null;
 
 const NO_COMENTARIO = { cambios: 'Escribe qué hay que cambiar para pedir cambios.', reabrir: 'Escribe por qué la reabres.' };
@@ -187,6 +188,7 @@ const marcarListos = () => {
 /* ---------- leer ---------- */
 const leer = async (id) => {
   estadoCom = 'leyendo';
+  const f = filaDe(id); VISTA = f ? { estado: f.estado, revisado_en: f.revisado_en, updated_at: f.updated_at } : null;
   try {
     const l = await leerComentarios(id);
     if (ABIERTA !== id) return;
@@ -370,7 +372,7 @@ export const montarPieza = () => {
   const dlg = dialogo();
   if (!dlg) return;
   dlg.addEventListener('close', () => {
-    ABIERTA = null; COMENTARIOS = []; OCUPADO = false;
+    ABIERTA = null; COMENTARIOS = []; OCUPADO = false; VISTA = null;
     if (volver instanceof HTMLElement && volver.isConnected) volver.focus();
     volver = null;
   });
@@ -399,6 +401,8 @@ export const montarPieza = () => {
     if (!abierto()) return;
     if (!esB()) { cerrarPieza(); return; }
     pintar();
+    // S97: si la pieza cambió en la base (el cliente aprobó o pidió cambios desde su enlace), sus comentarios también
+    if (ABIERTA != null && hayQueReleer(VISTA, filaDe(ABIERTA))) void leer(ABIERTA);
   }));
 };
 

@@ -6,7 +6,7 @@
 // conteos (`detalle.n`, `detalle.aceptan`) y los nombres que hay en memoria. Si un nombre no está (una ficha que ya no
 // se ve, una persona que la RLS no deja leer), la frase lo dice de forma genérica.
 
-/** @typedef {'cliente_respondio' | 'cliente_confirmo' | 'creador_respondio' | 'asignacion' | 'mencion'} TipoAviso */
+/** @typedef {'cliente_respondio' | 'cliente_confirmo' | 'creador_respondio' | 'asignacion' | 'mencion' | 'cliente_reviso'} TipoAviso */
 /**
  * @typedef {object} Aviso
  * @property {number} id
@@ -30,7 +30,7 @@
 /** @typedef {{tipo: 'persona' | 'campana' | 'propuesta', id: string, ancla: string | null}} Destino */
 
 /** Los tipos que escribe la base. */
-export const TIPOS_AVISO = ['cliente_respondio', 'cliente_confirmo', 'creador_respondio', 'asignacion', 'mencion'];
+export const TIPOS_AVISO = ['cliente_respondio', 'cliente_confirmo', 'creador_respondio', 'asignacion', 'mencion', 'cliente_reviso'];
 /** Quien asignó o mencionó cuando su nombre no se puede leer. */
 export const ALGUIEN = 'Alguien del equipo';
 
@@ -78,6 +78,18 @@ export const textoAviso = (a, o = {}) => {
       if (d.que === 'paso') return `${quien} te asignó ${comillas(buscar(o.pasos, d.paso_id), 'un paso')} en ${en}`;
       return `${quien} te asignó ${campana ? `la campaña «${campana}»` : 'una campaña'}`;
     }
+    // S97: el cliente aprobó o pidió cambios en su revisión (agrupado por campaña; nunca trae lo que escribió)
+    case 'cliente_reviso': {
+      const en = comillas(campana, 'una campaña');
+      if (n(a) === 1) {
+        const de = creador ? ` de ${creador}` : '';
+        return d.decision === 'cambios' ? `El cliente pidió cambios en una pieza${de} en ${en}`
+          : `El cliente aprobó una pieza${de} en ${en}`;
+      }
+      const si = Math.max(0, Number(d.aprobadas) || 0); const no = Math.max(0, Number(d.con_cambios) || 0);
+      const partes = [si ? `aprobó ${si}` : '', no ? `pidió cambios en ${no}` : ''].filter(Boolean).join(' y ');
+      return `El cliente revisó ${cuantos(n(a), 'pieza', 'piezas')} de ${en}${partes ? `: ${partes}` : ''}`;
+    }
     case 'mencion': {
       const donde = a.persona_id != null ? (creador || 'un creador')
         : a.campana_id != null ? comillas(campana, 'una campaña') : comillas(propuesta, 'una propuesta');
@@ -103,6 +115,7 @@ export const destinoDe = a => {
   let ancla = null;
   if (a.tipo === 'mencion' && a.nota_id != null) ancla = `nota:${a.nota_id}`;
   else if (tipo === 'campana' && d.que === 'paso' && d.paso_id != null) ancla = `paso:${d.paso_id}`;
+  else if (a.tipo === 'cliente_reviso') ancla = 'plan';   // S97: "Piezas comprometidas" de la campaña
   else if (tipo === 'campana' && n(a) === 1 && a.persona_id != null
     && (a.tipo === 'creador_respondio' || d.que === 'creadores')) ancla = `creador:${a.persona_id}`;
   return { tipo, id, ancla };

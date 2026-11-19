@@ -18,7 +18,7 @@ const COLUMNAS = 'id, tipo, propuesta_id, campana_id, persona_id, expira_en, rev
 
 /**
  * Crea un enlace y devuelve el token (la única vez que se ve).
- * @param {{tipo: 'lista'|'formulario'|'reporte', propuestaId?: number, campanaId?: string, personaId?: string,
+ * @param {{tipo: 'lista'|'formulario'|'reporte'|'revision', propuestaId?: number, campanaId?: string, personaId?: string,
  *   expiraEn?: string, maxUsos?: number}} p
  * @returns {Promise<{id: number, token: string, expira_en: string}>}
  */

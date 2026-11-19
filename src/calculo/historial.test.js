@@ -141,6 +141,11 @@ describe('textoEvento', () => {
     expect(textoEvento(pz({ cambio: 'comentario', interno: true }), ctx)).toBe('comentó una pieza (Reel de Instagram), internamente');
     expect(textoEvento(pz({ cambio: 'comentario', interno: false, texto: 'Va el viernes' }), ctx))
       .toBe('comentó una pieza (Reel de Instagram), con el cliente: «Va el viernes»');
+    // S97: lo que escribe el cliente en su revisión (quien lo dice es "El cliente")
+    expect(textoEvento(pz({ cambio: 'comentario', interno: false, origen: 'cliente', texto: 'Más luz' }), ctx))
+      .toBe('comentó una pieza (Reel de Instagram): «Más luz»');
+    expect(textoEvento(cambio(1, { accion: 'enlace', detalle: { cambio: 'creado', tipo: 'revision' } }), ctx))
+      .toBe('creó el enlace de la revisión para el cliente');
   });
   it('altas, archivar y etiquetas', () => {
     expect(textoEvento(cambio(1, { accion: 'alta', detalle: { nombre: 'Verano' }, campana_id: 'c1' }), { ...ctx, tipo: 'campana' }))

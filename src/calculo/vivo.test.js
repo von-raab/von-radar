@@ -193,6 +193,21 @@ describe('quienCambio', () => {
   });
 });
 
+describe('S97: lo que decide el cliente en su revisión', () => {
+  const nombres = { campana: id => ({ c1: 'Verano' })[id] || null, propuesta: () => null };
+  const del = estado => ({ tabla: 'piezas_plan', tipo: /** @type {const} */ ('UPDATE'),
+    nueva: { id: 3, campana_id: 'c1', estado, updated_by: null, revisado_por: null }, vieja: null });
+  it('una pieza aprobada o con cambios pedidos sin nadie del equipo la cambió el cliente', () => {
+    expect(quienCambio(del('aprobada'), [])).toBe('El cliente');
+    expect(quienCambio(del('cambios'), [])).toBe('El cliente');
+    expect(quienCambio({ ...del('publicada') }, [])).toBe('Alguien');
+  });
+  it('y el aviso dice qué decidió', () => {
+    expect(textoAviso(del('aprobada'), 'El cliente', nombres)).toBe('El cliente aprobó una pieza de la campaña «Verano»');
+    expect(textoAviso(del('cambios'), 'El cliente', nombres)).toBe('El cliente pidió cambios en una pieza de la campaña «Verano»');
+  });
+});
+
 describe('textoAviso', () => {
   const nombres = { campana: id => ({ c1: 'Verano' })[id] || null, propuesta: id => ({ 4: 'Cliente · Otoño' })[id] || null };
   it('quién y qué campaña, sin datos de creadores', () => {

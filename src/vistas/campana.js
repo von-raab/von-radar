@@ -45,7 +45,7 @@ import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreado
 import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
-import { planHTML, montarPlan, releerPlan, cerrarPlan, planFuera, planDeVuelta } from './plan.js';
+import { planHTML, montarPlan, releerPlan, cerrarPlan, planFuera, planDeVuelta, trasPintarPlan } from './plan.js';
 import { cruceHTML, repintarCruce, montarCruce } from './cruce.js';
 import { cuentasMarca } from '../calculo/cruce.js';
 import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
@@ -297,6 +297,7 @@ export const pintarCampana = () => {
     alContar: t => { const n = $('cvHistN'); if (n) n.textContent = t ? ` (${t})` : ''; } });
   pintarLote();
   trasPintarTablero();
+  trasPintarPlan();   // S97: el panel de "Compartir revisión con el cliente", si estaba abierto
 };
 
 /** S100: "Historias capturadas" (vistas/historias-capturadas.js): sin la captura configurada y encendida, escondida. */

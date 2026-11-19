@@ -120,3 +120,12 @@ export const motivoAprobacion = mensaje => MOTIVOS[String(mensaje ?? '').trim()]
  */
 export const queEstadoPieza = (usuario, formato, estado) =>
   `${formato} de @${String(usuario ?? '').trim().replace(/^@+/, '')} a ${ROTULO_ESTADO[estado] || estado}`;
+
+/**
+ * S97: ¿la pieza abierta en el panel cambió en la base (otra persona o el cliente desde su enlace de revisión)? Entonces
+ * hay que releer sus comentarios: la tabla de comentarios no llega en vivo, el cambio de la pieza sí.
+ * @param {{estado?: string | null, revisado_en?: string | null, updated_at?: string | null} | null | undefined} antes
+ * @param {{estado?: string | null, revisado_en?: string | null, updated_at?: string | null} | null | undefined} ahora
+ */
+export const hayQueReleer = (antes, ahora) => !!antes && !!ahora && (antes.estado !== ahora.estado
+  || (antes.revisado_en ?? null) !== (ahora.revisado_en ?? null) || (antes.updated_at ?? null) !== (ahora.updated_at ?? null));

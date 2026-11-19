@@ -23,6 +23,8 @@ vi.mock('../datos/memoria.js', () => ({ filasActuales: () => ({ piezas: h.piezas
 vi.mock('./publicaciones.js', () => ({ piezasDeCampana: () => [] }));
 // S96: el panel de la pieza tiene su propio test (vistas/pieza.test.js)
 vi.mock('./pieza.js', () => ({ montarPieza: () => {} }));
+// S97: "Copiar enlace" tiene su propio test (ui/enlace-publico.test.js)
+vi.mock('../ui/enlace-publico.js', () => ({ montarEnlacePublico: async () => {} }));
 vi.mock('../datos/plan.js', () => {
   const fallo = () => Promise.reject(Object.assign(new Error('sin red'), { tipo: 'red' }));
   return {
@@ -305,5 +307,34 @@ describe('S96: la aprobación en la sección', () => {
     const html = V.planHTML();
     expect(html).toContain('pl-aprob sin_aprobar');
     expect(html).toContain('Publicada sin aprobación');
+  });
+});
+
+describe('S97: compartir la revisión con el cliente', () => {
+  const fila = (id, o = {}) => ({ id, campana_id: 'c1', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2027-03-12',
+    estado: 'por_revisar', pieza_id: null, orden: 0, extra: {}, ...o });
+  it('en una campaña que pide aprobación, la sección ofrece "Compartir revisión con el cliente"', () => {
+    h.plan.push(fila(1));
+    CAMP.aprobacion = true;
+    try {
+      const html = V.planHTML();
+      expect(html).toMatch(/<button[^>]*data-accion="pl-revision"[^>]*aria-expanded="false"[^>]*>Compartir revisión con el cliente</);
+      expect(html).not.toContain('data-plan-revision');
+    } finally { delete CAMP.aprobacion; }
+  });
+  it('sin aprobación en la campaña, no se ofrece', () => {
+    h.plan.push(fila(1, { estado: 'pendiente' }));
+    expect(V.planHTML()).not.toContain('pl-revision');
+  });
+  it('al apretarlo se abre el lugar del enlace (y se vuelve a cerrar)', () => {
+    h.plan.push(fila(1));
+    CAMP.aprobacion = true;
+    try {
+      h.acciones['pl-revision']();
+      expect(h.html).toMatch(/data-accion="pl-revision"[^>]*aria-expanded="true"/);
+      expect(h.html).toContain('data-plan-revision');
+      h.acciones['pl-revision']();
+      expect(h.html).not.toContain('data-plan-revision');
+    } finally { delete CAMP.aprobacion; }
   });
 });

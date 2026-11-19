@@ -189,6 +189,14 @@ export const nombreDeMiembro = (miembros, id) => {
 };
 
 /**
+ * S97: una pieza comprometida que quedó aprobada o con cambios pedidos sin nadie del equipo (ni quien la cambió ni quien
+ * la revisó) la decidió el cliente desde su enlace de revisión (revisar_pieza).
+ * @param {Cambio} c
+ */
+const delCliente = c => c.tabla === 'piezas_plan' && c.tipo === 'UPDATE' && !c.nueva?.updated_by && !c.nueva?.revisado_por
+  && (c.nueva?.estado === 'aprobada' || c.nueva?.estado === 'cambios');
+
+/**
  * Cómo se nombra en el aviso a quien hizo el cambio. Un UPDATE sin `updated_by` no lo hizo nadie del equipo con
  * sesión: en una propuesta es el cliente (confirmó su lista), en lo demás "Alguien".
  * @param {Cambio} c @param {{user_id: string, nombre?: string | null}[]} miembros
@@ -196,7 +204,7 @@ export const nombreDeMiembro = (miembros, id) => {
  */
 export const quienCambio = (c, miembros) => {
   const autor = autorDe(c.nueva, c.tipo);
-  if (!autor && c.tipo === 'UPDATE') return c.tabla === 'propuestas' ? 'El cliente' : 'Alguien';
+  if (!autor && c.tipo === 'UPDATE') return c.tabla === 'propuestas' || delCliente(c) ? 'El cliente' : 'Alguien';
   return nombreDeMiembro(miembros, autor);
 };
 
@@ -219,6 +227,9 @@ export const textoAviso = (c, quien, nombres) => {
   const la = n ? `la campaña «${n}»` : 'una campaña';
   if (c.tabla === 'campanas') return borro ? `Se borró ${la}` : `${quien} ${c.tipo === 'INSERT' ? 'creó' : 'cambió'} ${la}`;
   if (c.tabla === 'campana_creadores') return borro ? `Se quitaron creadores de ${la}` : `${quien} cambió los creadores de ${la}`;
+  if (c.tabla === 'piezas_plan' && quien === 'El cliente' && delCliente(c)) {
+    return c.nueva?.estado === 'cambios' ? `El cliente pidió cambios en una pieza de ${la}` : `El cliente aprobó una pieza de ${la}`;
+  }
   if (c.tabla === 'piezas_plan') return borro ? `Se quitaron piezas comprometidas de ${la}` : `${quien} cambió las piezas comprometidas de ${la}`;
   return borro ? `Se borraron tareas de ${la}` : `${quien} cambió las tareas de ${la}`;
 };

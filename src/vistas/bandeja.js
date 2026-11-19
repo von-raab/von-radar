@@ -314,6 +314,7 @@ const anclaEn = d => {
   if (k === 'nota') return document.querySelector(`[data-nota="${val}"]`);
   if (k === 'creador') return document.querySelector(`#vCampana tr[data-pid="${val}"]`);
   if (k === 'paso') return document.querySelector(`[data-paso-cv="${val}"]`)?.closest('label, li') || null;
+  if (k === 'plan') return document.querySelector('#cvPlan');   // S97: lo que revisó el cliente
   return null;
 };
 /** Busca el ancla un momento (la ficha y su Historial cargan aparte), la muestra y la resalta. @param {Destino} d */

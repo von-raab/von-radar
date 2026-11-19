@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ESTADOS_PIEZA, ROTULO_ESTADO, transicionValida, accionesPosibles, textoEstado, sinAprobar, requiereAprobacion,
   ultimoPedidoDeCambios, paraElCreador, comentariosDe, dondeQuedo, motivoAprobacion, queEstadoPieza, borradorValido,
-  BORRADOR_MAX, COMENTARIO_MAX, TRANSICIONES } from './aprobacion.js';
+  BORRADOR_MAX, COMENTARIO_MAX, TRANSICIONES, hayQueReleer } from './aprobacion.js';
 
 const pieza = (extra = {}) => ({ id: 1, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', estado: 'pendiente', ...extra });
 const com = (id, extra = {}) => ({ id, pieza_plan_id: 1, autor: 'u1', origen: 'equipo', interno: true, texto: `c${id}`,
@@ -152,5 +152,16 @@ describe('queEstadoPieza', () => {
   test('cómo se nombra en Deshacer', () => {
     expect(queEstadoPieza('ana', 'Reel', 'aprobada')).toBe('Reel de @ana a Aprobada');
     expect(queEstadoPieza('@ana', 'Story', 'cambios')).toBe('Story de @ana a Cambios pedidos');
+  });
+});
+
+describe('S97: lo que decide el cliente llega en vivo al panel', () => {
+  test('si la pieza abierta cambió de estado o de revisión, hay que releer sus comentarios', () => {
+    const f = { estado: 'por_revisar', revisado_en: null, updated_at: 't1' };
+    expect(hayQueReleer(f, { ...f })).toBe(false);
+    expect(hayQueReleer(f, { ...f, estado: 'cambios', revisado_en: 't2', updated_at: 't2' })).toBe(true);
+    expect(hayQueReleer(f, { ...f, updated_at: 't3' })).toBe(true);
+    expect(hayQueReleer(null, f)).toBe(false);
+    expect(hayQueReleer(f, null)).toBe(false);
   });
 });

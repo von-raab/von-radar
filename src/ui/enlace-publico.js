@@ -1,5 +1,6 @@
 // "Copiar enlace" (S53, solo en B): el componente que comparte un recurso con alguien de afuera por una página
-// pública (/p/<tipo>/<token>). Lo usan S54 (la lista de una propuesta), S55 (el formulario de un creador) y S57
+// pública (/p/<tipo>/<token>). Lo usan S54 (la lista de una propuesta), S55 (el formulario de un creador), S97 (la
+// revisión de contenido de una campaña) y S57
 // (el reporte final): cada uno lo monta en su contenedor con el recurso.
 //
 //   montarEnlacePublico(el, {tipo: 'lista', propuestaId: 12})
@@ -33,7 +34,7 @@ import { crearEnlace, listarEnlaces, revocarEnlace, renovarEnlace } from '../dat
 import { miembroActual } from '../datos/memoria.js';
 import { equipoYaLeido } from '../datos/responsables.js';
 
-/** @typedef {{tipo: 'lista'|'formulario'|'reporte', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
+/** @typedef {{tipo: 'lista'|'formulario'|'reporte'|'revision', propuestaId?: number, campanaId?: string, personaId?: string, expiraEn?: string, maxUsos?: number}} Recurso */
 
 /** @type {WeakMap<HTMLElement, {recurso: Recurso, nuevo: {id: number, url: string, vence: string} | null, enlaces: any[], error: string, confirmar: number|null, origen: string, dias: number}>} */
 const ESTADO = new WeakMap();

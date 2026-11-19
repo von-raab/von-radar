@@ -96,7 +96,7 @@ const SENSIBLES = new Set(['rut', 'telefono', 'email', 'correo', 'direccion', 'd
 const RED_LBL = /** @type {Record<string, string>} */ ({ INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' });
 const DECISION = /** @type {Record<string, string>} */ ({ si: 'respondió Sí', no: 'respondió No', duda: 'dejó una duda' });
 const ENLACE = /** @type {Record<string, string>} */ ({ lista: 'de la lista para el cliente', formulario: 'del formulario',
-  reporte: 'del reporte' });
+  reporte: 'del reporte', revision: 'de la revisión para el cliente' });
 const ESTADO_PROPUESTA = /** @type {Record<string, string>} */ ({ borrador: 'Borrador', enviada: 'Enviada', aceptada: 'Aceptada',
   descartada: 'Descartada', confirmada: 'Confirmada' });
 
@@ -230,6 +230,8 @@ export const TEXTOS_EVENTO = {
       if (d.cambio === 'por_revisar') return `mandó a revisión una pieza${cual}${enDonde(e, c)}`;
       if (d.cambio === 'cambios') return `pidió cambios en una pieza${cual}${enDonde(e, c)}`;
       if (d.cambio === 'aprobada') return `aprobó una pieza${cual}${enDonde(e, c)}`;
+      // S97: lo que escribió el cliente en su revisión (quien lo dice ya es "El cliente")
+      if (d.cambio === 'comentario' && d.origen === 'cliente') return `comentó una pieza${cual}${enDonde(e, c)}${d.texto ? `: ${comillas(d.texto)}` : ''}`;
       if (d.cambio === 'comentario') return `comentó una pieza${cual}${enDonde(e, c)}${d.interno ? ', internamente'
         : `, con el cliente${d.texto ? `: ${comillas(d.texto)}` : ''}`}`;
       if (d.cambio === 'pendiente') return `dejó pendiente una pieza comprometida${cual}${enDonde(e, c)}`;

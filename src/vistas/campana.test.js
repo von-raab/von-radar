@@ -43,7 +43,7 @@ vi.mock('./creadores.js', () => ({ armarEnCampana: async () => {} }));
 vi.mock('./responsables.js', () => ({ responsablesHTML: () => '' }));
 vi.mock('./favoritos.js', () => ({ botonFavorito: () => '', anotarReciente: () => {} }));   // S91
 vi.mock('./cruce.js', () => ({ cruceHTML: () => '', repintarCruce: () => {}, montarCruce: () => {} }));   // S94
-vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPlan: async () => {}, cerrarPlan: () => {} }));
+vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPlan: async () => {}, cerrarPlan: () => {}, trasPintarPlan: () => {} }));
 // S84: el lote de la campaña tiene su propio módulo (con la barra de S83, que trae la ficha): acá no se prueba
 vi.mock('./campana-lote.js', () => ({ montarLoteCampana: () => ({ verTodos() {} }), filasVisibles: () => [],
   soloMiosOn: () => false, celdaSel: () => '', celdaResp: () => '', herramientasHTML: () => '', sinMiosHTML: () => '',

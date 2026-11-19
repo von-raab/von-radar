@@ -31,6 +31,7 @@ import { piezasDeCampana } from './publicaciones.js';
 import { textoPublicadaPlan, esDeHistoriaCapturada } from '../calculo/historias-capturadas.js';
 import { requiereAprobacion, sinAprobar, textoEstado } from '../calculo/aprobacion.js';
 import { montarPieza } from './pieza.js';
+import { montarEnlacePublico } from '../ui/enlace-publico.js';
 
 /**
  * Lo que la vista de la campaña le pasa a esta sección.
@@ -48,6 +49,11 @@ const SELP = crearSeleccion({
   alCambiar: () => pintarSeleccion(),
 });
 let MOVIENDO = false;
+// S97: "Compartir revisión con el cliente" (el id de la campaña con el panel abierto) y el panel ya montado, que se
+// guarda entre repintadas para no perder el link recién creado ni volver a pedir la lista de enlaces.
+let REVISION = null;
+/** @type {{cid: string, el: HTMLElement} | null} */
+let PANEL_REV = null;
 
 /* ---------- las filas en memoria (T.plan) ---------- */
 /** @param {any[]} filas */
@@ -259,7 +265,13 @@ export const planHTML = () => {
   const filas = planDeCampana(T.plan, c.id);
   const gente = creadoresDelPlan(c);
   const nuevas = planDesdeInvitacion(PLAN_CTX.creadores(), c, T.plan);
-  const cab = `<div class="cv-bcab"><h2 id="cvPlanTit">Piezas comprometidas</h2><span id="cvPlanN">${cuentaTxt(cuentasDelPlan(filas, hoy))}</span></div>`;
+  // S97: en una campaña que pide aprobación, el enlace para que el cliente revise (sin cuenta) las piezas
+  const rev = requiereAprobacion(c) && gente.length;
+  const abierta = rev && REVISION === c.id;
+  const cab = `<div class="cv-bcab"><h2 id="cvPlanTit">Piezas comprometidas</h2><span id="cvPlanN">${cuentaTxt(cuentasDelPlan(filas, hoy))}</span>${
+    rev ? `<button type="button" class="pbtn sec chico pl-rev-btn" data-accion="pl-revision" aria-expanded="${abierta}"
+      aria-controls="plRevision">Compartir revisión con el cliente</button>` : ''}</div>${
+    abierta ? '<div data-plan-revision></div>' : ''}`;
   if (!gente.length) return cab + '<p class="cv-vacia">Cuando la campaña tenga creadores, acá va cada pieza que se comprometieron a publicar, con su fecha.</p>';
   if (ARMAR === c.id && nuevas.length) return cab + previaHTML(c, nuevas);
   const armar = nuevas.length ? `<div class="pl-armar">
@@ -286,8 +298,33 @@ const repintarPlan = (foco = null) => {
   const a = document.activeElement;
   const sel = foco || (a && el.contains(a) ? selectorDe(a) : null);
   el.innerHTML = planHTML();
+  trasPintarPlan();
   if (sel) /** @type {HTMLElement | null} */ (el.querySelector(sel) || $('cvPlanTit'))?.focus({ preventScroll: true });
   PLAN_CTX.repintarCifras();
+};
+
+/* ---------- S97: compartir la revisión con el cliente ---------- */
+// El panel con "Copiar enlace" (ui/enlace-publico.js, tipo revision): se arma una vez por campaña y se vuelve a poner
+// en su lugar después de cada repintada (de esta sección o de toda la campaña).
+const panelRevision = c => {
+  if (!PANEL_REV || PANEL_REV.cid !== c.id) {
+    const el = document.createElement('div');
+    el.id = 'plRevision';
+    el.className = 'pl-rev';
+    el.innerHTML = `<p class="pl-rev-nota">El cliente abre el enlace sin cuenta y ve las piezas por revisar, con cambios
+      pedidos o aprobadas, con los comentarios «Con el cliente». Nunca los internos, contactos ni tarifas. Lo que decida
+      llega acá y a tu bandeja.</p><div class="pl-rev-enlace"></div>`;
+    void montarEnlacePublico(/** @type {HTMLElement} */ (el.querySelector('.pl-rev-enlace')), { tipo: 'revision', campanaId: c.id });
+    PANEL_REV = { cid: c.id, el };
+  }
+  return PANEL_REV.el;
+};
+/** Pone el panel de "Compartir revisión" en su lugar, si está abierto. vistas/campana.js lo llama al pintar la campaña. */
+export const trasPintarPlan = () => {
+  const c = PLAN_CTX?.campana();
+  const hueco = $('cvPlan')?.querySelector('[data-plan-revision]');
+  if (!c || !hueco || REVISION !== c.id) return;
+  hueco.replaceWith(panelRevision(c));
 };
 
 /**
@@ -441,6 +478,12 @@ export const montarPlan = ctx => {
   acciones({
     'pl-armar': () => { const c = PLAN_CTX.campana(); if (!c) return; sfx('click'); ARMAR = c.id; repintarPlan('#plCrear'); },
     'pl-armar-no': () => { sfx('menos'); ARMAR = null; repintarPlan('#plArmar'); },
+    'pl-revision': () => {
+      const c = PLAN_CTX.campana(); if (!c) return;
+      REVISION = REVISION === c.id ? null : c.id;
+      sfx(REVISION ? 'mas' : 'menos');
+      repintarPlan('[data-accion="pl-revision"]');
+    },
     'pl-crear': () => { void crearDesdeInvitacion(); },
     'pl-mover': () => { void moverFechas(); },
     'pl-sel-no': () => { sfx('menos'); SELP.limpiar(); $('cvPlanTit')?.focus({ preventScroll: true }); },
@@ -491,4 +534,4 @@ export const montarPlan = ctx => {
 };
 
 /** Al abrir otra campaña, se cierran la vista previa y "Agregar pieza". */
-export const cerrarPlan = () => { ARMAR = null; AGREGAR = null; if (SELP.n()) SELP.limpiar(); };
+export const cerrarPlan = () => { ARMAR = null; AGREGAR = null; REVISION = null; PANEL_REV = null; if (SELP.n()) SELP.limpiar(); };

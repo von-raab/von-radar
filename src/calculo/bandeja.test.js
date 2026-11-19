@@ -22,6 +22,16 @@ describe('textoAviso', () => {
     expect(textoAviso(a({ tipo: 'cliente_respondio', propuesta_id: 7, detalle: { n: 1 } }), lookups))
       .toBe('El cliente respondió 1 creador de «Propuesta Verano»');
   });
+  test('S97: el cliente revisó piezas: una (aprobó o pidió cambios) o varias (cuántas de cada una)', () => {
+    expect(textoAviso(a({ tipo: 'cliente_reviso', campana_id: 'c1', persona_id: 'p1', detalle: { n: 1, decision: 'aprobada', aprobadas: 1, con_cambios: 0 } }), lookups))
+      .toBe('El cliente aprobó una pieza de @creadora_uno en «Verano 26»');
+    expect(textoAviso(a({ tipo: 'cliente_reviso', campana_id: 'c1', persona_id: 'p1', detalle: { n: 1, decision: 'cambios', aprobadas: 0, con_cambios: 1 } }), lookups))
+      .toBe('El cliente pidió cambios en una pieza de @creadora_uno en «Verano 26»');
+    expect(textoAviso(a({ tipo: 'cliente_reviso', campana_id: 'c1', detalle: { n: 3, decision: 'cambios', aprobadas: 2, con_cambios: 1 } }), lookups))
+      .toBe('El cliente revisó 3 piezas de «Verano 26»: aprobó 2 y pidió cambios en 1');
+    expect(destinoDe(a({ tipo: 'cliente_reviso', campana_id: 'c1', persona_id: 'p1', detalle: { n: 1 } })))
+      .toEqual({ tipo: 'campana', id: 'c1', ancla: 'plan' });
+  });
   test('el cliente confirmó la lista', () => {
     expect(textoAviso(a({ tipo: 'cliente_confirmo', propuesta_id: 7 }), lookups)).toBe('El cliente confirmó la lista de «Propuesta Verano»');
   });
@@ -177,5 +187,5 @@ describe('queMarcar', () => {
 });
 
 test('los tipos de la base', () => {
-  expect(TIPOS_AVISO).toEqual(['cliente_respondio', 'cliente_confirmo', 'creador_respondio', 'asignacion', 'mencion']);
+  expect(TIPOS_AVISO).toEqual(['cliente_respondio', 'cliente_confirmo', 'creador_respondio', 'asignacion', 'mencion', 'cliente_reviso']);
 });
