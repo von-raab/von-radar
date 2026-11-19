@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "run_sint_01",
+    "actId": "act_sint_ig",
+    "status": "SUCCEEDED",
+    "startedAt": "2026-11-17T13:00:00.000Z",
+    "finishedAt": "2026-11-17T13:02:10.000Z",
+    "defaultDatasetId": "ds_sint_01",
+    "usageTotalUsd": 0.0412,
+    "chargedEventCounts": { "result": 4 },
+    "pricingInfo": { "pricingModel": "PAY_PER_EVENT", "minimalMaxTotalChargeUsd": 0.1 },
+    "options": { "maxTotalChargeUsd": 2, "maxItems": 6 }
+  }
+}

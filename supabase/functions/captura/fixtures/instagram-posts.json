@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://www.instagram.com/reel/SINT01reel/",
+    "shortCode": "SINT01reel",
+    "type": "Video",
+    "productType": "clips",
+    "timestamp": "2026-11-02T02:30:00.000Z",
+    "likesCount": 1200,
+    "commentsCount": 45,
+    "videoViewCount": 30000,
+    "videoPlayCount": 52000,
+    "hashtags": ["MarcaFicticia", "verano"],
+    "mentions": ["Marca_Ficticia"],
+    "caption": "Mi rutina con @Marca_Ficticia #MarcaFicticia #verano. Texto sintético que no se guarda.",
+    "ownerUsername": "sintetica_01"
+  },
+  {
+    "url": "https://www.instagram.com/p/SINT02foto/",
+    "shortCode": "SINT02foto",
+    "type": "Image",
+    "timestamp": "2026-11-03T15:00:00.000Z",
+    "likesCount": 800,
+    "commentsCount": 20,
+    "hashtags": [],
+    "mentions": [],
+    "caption": "Un día cualquiera en el parque (colaboración pagada)",
+    "ownerUsername": "sintetica_02"
+  },
+  {
+    "url": "https://www.instagram.com/p/SINT03carr/",
+    "shortCode": "SINT03carr",
+    "type": "Sidecar",
+    "timestamp": "2026-11-04T12:00:00.000Z",
+    "likesCount": 500,
+    "commentsCount": 12,
+    "hashtags": ["publi"],
+    "mentions": ["otra_cuenta_ficticia"],
+    "caption": "Tres fotos #publi",
+    "isSponsored": true,
+    "ownerUsername": "sintetica_01"
+  },
+  {
+    "url": "https://www.instagram.com/p/SINT04ocul/",
+    "shortCode": "SINT04ocul",
+    "type": "Image",
+    "timestamp": "2026-11-05T12:00:00.000Z",
+    "likesCount": -1,
+    "commentsCount": 7,
+    "ownerUsername": "sintetica_04"
+  },
+  {
+    "url": "https://www.instagram.com/p/SINT05err/",
+    "error": "not_found",
+    "errorDescription": "Post not found or private"
+  }
+]

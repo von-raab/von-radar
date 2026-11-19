@@ -1,0 +1,7 @@
+{
+  "data": {
+    "monthlyUsageCycle": { "startAt": "2026-11-01T00:00:00.000Z", "endAt": "2026-11-30T23:59:59.999Z" },
+    "limits": { "maxMonthlyUsageUsd": 25 },
+    "current": { "monthlyUsageUsd": 3.2 }
+  }
+}
