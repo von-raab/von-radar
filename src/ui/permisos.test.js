@@ -75,8 +75,10 @@ const pagina = (rol, diseno = 'b') => {
   const prefs = elemento({ class: 'mgrupo' }, ['bTema', 'bSon', 'bTutM', 'bAyudaM', 'bManualM', 'bIntro'].map(mit));
   const migra = elemento({ class: 'mgrupo' }, ['bImportar', 'bExportar'].map(mit));
   const sesion = elemento({ class: 'mgrupo' }, ['bCuenta', 'bClave', 'bSalir'].map(mit));
+  // S91: los favoritos de quien entró, bajo 1100 px dentro del menú (vistas/favoritos.js los pinta como .mit)
+  const favs = elemento({ id: 'mFavs', class: 'mgrupo' }, [elemento({ class: 'mit', 'data-accion': 'fav-ir' }), elemento({ class: 'mit', 'data-accion': 'fav-ir' })]);
   const menu = elemento({ id: 'menuMas', 'aria-label': 'Más secciones' });
-  const grupos = [secciones, prefs, migra, sesion];
+  const grupos = [secciones, favs, prefs, migra, sesion];
   const body = { dataset: {} };
   vi.stubGlobal('document', {
     documentElement: { dataset: diseno === 'b' ? { diseno: 'b' } : {} }, body,
@@ -99,7 +101,9 @@ describe('marcarPermisos: lo que el CSS de B esconde', () => {
   test('del menú le deja el tema (2026-11-16), el tutorial, la ayuda, el manual y su sesión', () => {
     const p = pagina('equipo');
     marcarPermisos();
-    const [secciones, prefs, migra, sesion] = p.grupos;
+    const [secciones, favs, prefs, migra, sesion] = p.grupos;
+    // revisión v5: los favoritos son de cada uno; el equipo los ve en el menú del celular (antes quedaban marcados)
+    expect(marcado(favs) || favs.hijos.some(marcado) || favs.hasAttribute('data-menu-parcial')).toBe(false);
     expect(marcado(secciones)).toBe(true);
     expect(marcado(migra)).toBe(true);
     expect(marcado(sesion)).toBe(false);

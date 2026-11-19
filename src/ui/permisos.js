@@ -44,6 +44,9 @@ export const marcarPermisos = () => {
   document.querySelectorAll('[data-ir-b]').forEach(b => sinPermiso(b, !puedeVer(/** @type {HTMLElement} */ (b).dataset.irB || '', r)));
   let algo = false;
   document.querySelectorAll('#menuMas .mgrupo').forEach(g => {
+    // S91: los favoritos (#mFavs, bajo 1100 px) son de cada uno, no una sección: todo rol los ve (revisión v5: antes
+    // quedaban marcados y el equipo no los veía en el celular)
+    if (g.id === 'mFavs') return;
     const entradas = [...g.querySelectorAll('.mit')];
     const fuera = entradas.filter(m => {
       const ir = /** @type {HTMLElement} */ (m).dataset.ir;
