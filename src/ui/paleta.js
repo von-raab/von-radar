@@ -14,6 +14,7 @@ import { esc, sinAc, kf } from './formato.js';
 import { esB } from './version.js';
 import { moverActivo } from './combobox.js';
 import { indicePaleta, buscarPaleta, palabrasDe, resaltar } from '../calculo/paleta.js';
+import { conAtajo, kbdAtajo, registrarAtajos } from './atajos.js';
 
 /** @typedef {import('../calculo/paleta.js').EntradaPaleta} EntradaPaleta */
 /**
@@ -38,9 +39,6 @@ const armarIndice = ({ creadores = [], ...resto }) => {
   return [...cre, ...indicePaleta(resto, sinAc)];
 };
 
-/** "⌘ K" en un Mac, "Ctrl K" en lo demás. */
-const atajoTxt = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘ K' : 'Ctrl K';
-
 /** @param {OpcionesPaleta} o */
 export const montarPaleta = o => {
   const dlg = /** @type {HTMLDialogElement | null} */ (document.getElementById('paleta'));
@@ -49,9 +47,10 @@ export const montarPaleta = o => {
   const estado = document.getElementById('palEstado');
   const boton = document.getElementById('bPaleta');
   if (!dlg || !input || !lista || !estado) return;
-  const atajo = atajoTxt();
+  // S90: el atajo sale del registro (calculo/atajos.js): "⌘ K" en un Mac, "Ctrl K" en lo demás
+  const atajo = kbdAtajo('buscar');
   document.querySelectorAll('[data-atajo-paleta]').forEach(k => { k.textContent = atajo; });
-  if (boton) boton.title = `Buscar en todo el Radar (${atajo.replace(' ', ' + ')})`;
+  conAtajo(boton, 'buscar', 'Buscar en todo el Radar');
 
   /** @type {EntradaPaleta[]} */ let indice = [];
   /** @type {EntradaPaleta[]} */ let vistos = [];
@@ -63,6 +62,8 @@ export const montarPaleta = o => {
     if (!r) return esc(texto);
     return esc(texto.slice(0, r[0])) + '<mark>' + esc(texto.slice(r[0], r[1])) + '</mark>' + esc(texto.slice(r[1]));
   };
+  // S90: el atajo del comando, a la derecha (los de una tecla, solo si están encendidos)
+  const kbdDe = e => { const k = kbdAtajo(e.atajo); return k ? `<kbd class="pal-kbd" aria-hidden="true">${esc(k)}</kbd>` : ''; };
   const subDe = e => e.tipo === 'creador' && e.peso ? [e.sub, kf(e.peso) + ' seguidores'].filter(Boolean).join(' · ') : e.sub;
 
   const pintarActivo = () => {
@@ -84,7 +85,7 @@ export const montarPaleta = o => {
         g.total > g.items.length ? `<span>${g.items.length} de ${g.total}</span>` : ''}</div>
       ${g.items.map(e => `<div role="option" class="pal-op" id="palO${i}" data-i="${i++}" data-tipo="${e.tipo}" aria-selected="false">
         <span class="pal-txt"><b>${marcar(e.titulo, ws)}</b>${subDe(e) ? `<small>${marcar(subDe(e), ws)}</small>` : ''}</span>
-        <span class="pal-va" aria-hidden="true">${QUE_HACE[e.tipo]}</span></div>`).join('')}
+        ${kbdDe(e)}<span class="pal-va" aria-hidden="true">${QUE_HACE[e.tipo]}</span></div>`).join('')}
     </div>`).join('') || `<p class="pal-nada">Nada calza con «${esc(q.trim())}». Prueba con el usuario sin la @ o con otra palabra.</p>`;
     estado.textContent = ws.length ? (vistos.length ? `${vistos.length} ${vistos.length === 1 ? 'resultado' : 'resultados'}` : 'Sin resultados') : '';
     pintarActivo();
@@ -145,12 +146,8 @@ export const montarPaleta = o => {
     if (op) elegir(Number(/** @type {HTMLElement} */ (op).dataset.i));
   });
   boton?.addEventListener('click', e => { e.stopPropagation(); abrir(); });
-  document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
-    if (!esB()) return;   // en A, Ctrl/⌘ + K sigue siendo del navegador
-    e.preventDefault();
-    if (abierta()) cerrar(); else abrir();
-  });
+  // S90: Ctrl/⌘ K va por el keydown único de los atajos (ui/atajos.js, solo en B: en A sigue siendo del navegador)
+  registrarAtajos({ buscar: () => { if (abierta()) cerrar(); else abrir(); } });
   // al pasar a A con la paleta abierta, se cierra
   document.addEventListener('radar:diseno', () => { if (!esB()) cerrar(); });
 };

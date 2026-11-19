@@ -15,6 +15,7 @@
 import { esc } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { acciones } from '../ui/acciones.js';
+import { attrsAtajo } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
 import { textoAviso } from '../calculo/avisos.js';
@@ -157,7 +158,7 @@ const formHTML = st => {
     <div class="hist-campo">
       <textarea id="hist-nota-${st.n}" class="hist-area" rows="2" maxlength="4000" data-hist-nota
         placeholder="Escribe una nota para el equipo… (@ para mencionar)" aria-autocomplete="list"
-        aria-controls="hist-sug-${st.n}" aria-describedby="hist-ayuda-${st.n}">${esc(st.borrador)}</textarea>
+        aria-controls="hist-sug-${st.n}" aria-describedby="hist-ayuda-${st.n}"${attrsAtajo('nota', 'Nota para el equipo')}>${esc(st.borrador)}</textarea>
       <ul class="hist-sug" id="hist-sug-${st.n}" role="listbox" aria-label="Mencionar a" hidden></ul>
     </div>
     <div class="hist-pie">

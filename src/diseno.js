@@ -88,11 +88,12 @@ export const montarAtajosB = irA => {
 /*
  * En B de escritorio la barra lateral se pliega a una franja de íconos para dejarle el ancho al trabajo.
  * Se recuerda en este aparato (radar_menu = 'plegado'). Atajo: Ctrl o ⌘ + \. En A el botón no se ve.
- * Además, en B: "/" lleva al buscador de Creadores desde cualquier vista (como en las herramientas de
- * marketing que el equipo ya usa), salvo que se esté escribiendo en un campo.
- * @param {(vista: string) => unknown} irA
+ * S90: los atajos (Ctrl/⌘ \ y "/") pasaron al registro de calculo/atajos.js y al único keydown de ui/atajos.js; acá
+ * queda el botón. `atajoMenu` es cómo se lee el atajo en este sistema ("⌘ \"), para su tooltip.
+ * @param {{atajoMenu?: string}} [o]
+ * @returns {() => void} plegar o desplegar la barra (lo llama el atajo)
  */
-export const montarBarraB = irA => {
+export const montarBarraB = ({ atajoMenu = 'Ctrl \\' } = {}) => {
   const r = document.documentElement;
   const boton = document.getElementById('bPlegar');
   const leer = () => { try { return localStorage.getItem('radar_menu') === 'plegado'; } catch { return false; } };
@@ -101,7 +102,7 @@ export const montarBarraB = irA => {
     if (!boton) return;
     const texto = plegado ? 'Mostrar el menú' : 'Ocultar el menú';
     boton.setAttribute('aria-pressed', String(plegado));
-    boton.title = `${texto} (Ctrl + \\)`;
+    boton.title = `${texto} (${atajoMenu})`;
     const l = boton.querySelector('.lbl'); if (l) l.textContent = texto;
   };
   // con la barra plegada las secciones quedan solo con su ícono: el nombre va como título al pasar el mouse
@@ -115,13 +116,5 @@ export const montarBarraB = irA => {
   };
   poner(leer());
   boton?.addEventListener('click', e => { e.stopPropagation(); alternar(); });
-  document.addEventListener('keydown', e => {
-    if (r.dataset.diseno !== 'b') return;
-    const escribiendo = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]');
-    if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); alternar(); return; }
-    if (e.key === '/' && !escribiendo && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      Promise.resolve(irA('busca')).then(() => document.getElementById('q')?.focus());
-    }
-  });
+  return alternar;
 };

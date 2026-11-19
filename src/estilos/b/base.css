@@ -519,6 +519,10 @@
 :root[data-diseno="b"] .pal-txt b{font-weight:500;font-size:14px}
 :root[data-diseno="b"] .pal-txt small{font-size:var(--b-fs-chico);color:var(--b-muted)}
 :root[data-diseno="b"] .pal-op mark{background:transparent;color:inherit;font-weight:700}
+:root[data-diseno="b"] .pal-kbd{flex:none;margin-left:auto;padding:2px 6px;border-radius:4px;background:var(--b-raised);
+  color:var(--b-muted);font:500 12px/1.2 var(--b-letra);white-space:nowrap}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] .pal-kbd{color:var(--b-am-tinta);background:transparent;
+  box-shadow:inset 0 0 0 1px currentColor}
 :root[data-diseno="b"] .pal-va{flex:none;font-size:var(--b-fs-chico);font-weight:500;color:var(--b-am-tinta);visibility:hidden}
 :root[data-diseno="b"] .pal-op[aria-selected="true"]{background:var(--b-am-100);color:var(--b-am-tinta)}
 :root[data-diseno="b"] .pal-op[aria-selected="true"] small{color:var(--b-am-tinta)}
@@ -583,8 +587,27 @@
   background:transparent;color:var(--b-muted);font-size:16px;cursor:pointer}
 :root[data-diseno="b"] .ay-x:hover{background:var(--b-raised);color:var(--b-text)}
 :root[data-diseno="b"] .ay-x:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
-:root[data-diseno="b"] .ay-atajos{margin:0;display:grid}
-:root[data-diseno="b"] .ay-atajos div{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:baseline;
+:root[data-diseno="b"] .ay-atajos{margin:0;display:grid;gap:14px}
+/* S90: la hoja sale del registro, en tres grupos; el interruptor "Atajos de una sola tecla" va debajo */
+:root[data-diseno="b"] .ay-grupo h3{margin:0 0 2px;font:600 var(--b-fs-chico)/1.3 var(--b-letra);letter-spacing:.04em;
+  text-transform:uppercase;color:var(--b-muted)}
+:root[data-diseno="b"] .ay-donde{margin:0 0 4px;font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .ay-grupo dl{margin:0;display:grid}
+:root[data-diseno="b"] .ay-atajos .ay-off dt,:root[data-diseno="b"] .ay-atajos .ay-off dd{color:var(--b-muted)}
+:root[data-diseno="b"] .ay-apagado{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;
+  border:1px solid var(--b-control-borde);font-size:var(--b-fs-chico);line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] .ay-una{margin-top:14px;padding-top:12px;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] .ay-sw{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+:root[data-diseno="b"] .ay-sw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:40px;height:24px;
+  margin:0;border-radius:12px;border:1px solid var(--b-control-borde);background:var(--b-raised);cursor:pointer;
+  transition:background .15s}
+:root[data-diseno="b"] .ay-sw input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;
+  border-radius:50%;background:var(--b-muted);transition:transform .15s,background .15s}
+:root[data-diseno="b"] .ay-sw input:checked{background:var(--b-text);border-color:var(--b-text)}
+:root[data-diseno="b"] .ay-sw input:checked::after{transform:translateX(16px);background:var(--b-surface)}
+:root[data-diseno="b"] .ay-sw input:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] .ay-una .ay-nota{margin-top:2px}
+:root[data-diseno="b"] .ay-atajos dl div{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:baseline;
   padding:9px 0;border-top:1px solid var(--b-rule)}
 :root[data-diseno="b"] .ay-atajos dt{margin:0}
 :root[data-diseno="b"] .ay-atajos dd{margin:0;font-size:var(--b-fs-cuerpo);line-height:1.45}

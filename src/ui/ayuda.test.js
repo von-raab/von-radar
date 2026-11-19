@@ -58,3 +58,37 @@ describe('la ayuda en el celular', () => {
     expect(antes).toEqual([]);
   });
 });
+
+// S90: la hoja de "?" se arma desde el registro (calculo/atajos.js), agrupada; la tabla fija de index.html salió.
+describe('la hoja de atajos', () => {
+  afterEach(() => { vi.doUnmock('./version.js'); vi.doUnmock('./permisos.js'); });
+  const hoja = async o => {
+    vi.resetModules();
+    vi.doMock('./version.js', () => ({ esB: () => true }));
+    vi.doMock('./permisos.js', () => ({ nombreMenu: () => 'Más' }));
+    const { hojaAtajos } = await import('./ayuda.js');
+    const { ATAJOS } = await import('../calculo/atajos.js');
+    return { html: hojaAtajos(o), ATAJOS };
+  };
+  test('tres grupos con sus títulos, en orden, y todos los atajos del registro', async () => {
+    const { html, ATAJOS } = await hoja({ esMac: true, unaTecla: true });
+    const titulos = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map(m => m[1]);
+    expect(titulos).toEqual(['En todo el Radar', 'En una lista', 'En una ficha']);
+    for (const a of ATAJOS) expect(html).toContain(a.texto.replace(/«|»/g, ''));
+    expect((html.match(/<dt>/g) || []).length).toBe(ATAJOS.length);
+  });
+  test('las teclas según el sistema, y la secuencia con "luego"', async () => {
+    const mac = (await hoja({ esMac: true, unaTecla: true })).html;
+    const win = (await hoja({ esMac: false, unaTecla: true })).html;
+    expect(mac).toContain('<kbd>⌘</kbd> <kbd>K</kbd>');
+    expect(win).toContain('<kbd>Ctrl</kbd> <kbd>K</kbd>');
+    expect(win).toContain('<kbd>G</kbd> luego <kbd>D</kbd>');
+    expect(win).toContain('<kbd>Shift</kbd> + clic');
+  });
+  test('con los de una tecla apagados, esos se marcan apagados; los de Ctrl/⌘ no', async () => {
+    const { html } = await hoja({ esMac: false, unaTecla: false });
+    expect(html).toMatch(/<div class="ay-off"><dt><kbd>X<\/kbd><\/dt>/);
+    expect(html).toMatch(/<div><dt><kbd>Ctrl<\/kbd> <kbd>K<\/kbd><\/dt>/);
+    expect((html.match(/class="ay-off"/g) || []).length).toBe(9);   // /, ?, las cuatro G, X, N y H
+  });
+});

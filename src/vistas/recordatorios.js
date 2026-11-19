@@ -10,12 +10,13 @@ import { esc } from '../ui/formato.js';
 import { esB } from '../ui/version.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
+import { attrsAtajo, registrarAtajos } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
 import { T, PID, todasCampanas } from '../estado.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { opcionesRecordar, opcionesPosponer, posponer, recordatoriosDe, cuandoRecordatorio, pospuestoTxt, fichaDe,
-  instanteDeCampos, camposDe, queRecordatorio, estadoRecordatorio, esTeclaRecordar, diaCorto, TEXTO_MAX } from '../calculo/recordatorios.js';
+  instanteDeCampos, camposDe, queRecordatorio, estadoRecordatorio, diaCorto, TEXTO_MAX } from '../calculo/recordatorios.js';
 import { crearRecordatorio, posponerRecordatorio, marcarRecordatorio, borrarRecordatorio } from '../datos/recordatorios.js';
 
 /** @typedef {import('../calculo/recordatorios.js').Ficha} Ficha */
@@ -74,7 +75,7 @@ export const recordatoriosParaMiDia = () => lista().map(r => ({ ...r, sobre: nom
  */
 export const botonRecordar = (f, clase = 'pbtn sec') => !esB() ? '' : `<button type="button" class="${clase} rec-boton"
   data-accion="rec-abrir" data-rec-tipo="${esc(f.tipo)}" data-rec-id="${esc(f.id)}" aria-haspopup="dialog"
-  aria-keyshortcuts="H" title="Recordarme (H)">${CAMPANITA}<span>Recordarme</span></button>`;
+  ${attrsAtajo('recordar')}>${CAMPANITA}<span>Recordarme</span></button>`;
 
 /** @param {Recordatorio} r */
 const lineaHTML = r => {
@@ -377,16 +378,8 @@ export const montarRecordatorios = ({ fichaActual: actual }) => {
     const b = e.target instanceof Element ? e.target.closest('#recDlg [data-rec-op]') : null;
     if (b) { e.preventDefault(); void elegirOpcion(/** @type {HTMLElement} */ (b).dataset.recOp || ''); }
   });
-  document.addEventListener('keydown', e => {
-    if (!esB()) return;
-    const t = e.target;
-    const enCampo = t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
-    if (!esTeclaRecordar(e, { enCampo, conDialogo: !!document.querySelector('dialog[open]') })) return;
-    const f = fichaActual();
-    if (!f) return;
-    e.preventDefault();
-    abrirRecordar(f);
-  });
+  // la tecla H (S90: del registro de atajos, ui/atajos.js): sin una ficha abierta, sigue de largo
+  registrarAtajos({ recordar: () => { const f = fichaActual(); if (!f) return false; abrirRecordar(f); } });
   document.addEventListener('radar:recordatorios', repintarLineas);
   // al volver a la pestaña (puede ser otro día) y con la carga nueva: "mañana" pudo pasar a "hoy"
   ['radar:datos', 'radar:diseno'].forEach(ev => document.addEventListener(ev, repintarLineas));

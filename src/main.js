@@ -17,6 +17,8 @@ import { fijarIrA } from './ui/navegacion.js';
 import { montarAcciones, acciones } from './ui/acciones.js';
 import { montarPaleta } from './ui/paleta.js';
 import { montarAyuda } from './ui/ayuda.js';
+import { montarAtajos, conAtajo, esMac } from './ui/atajos.js';
+import { atajo, textoAtajo } from './calculo/atajos.js';
 import { crearMenu } from './ui/menu.js';
 import { montarCapas } from './ui/capa.js';
 import { vistaQueAbre, vistasQueVe, modulosQueVe, marcarPermisos, rotularMenu } from './ui/permisos.js';
@@ -53,7 +55,7 @@ import { SEL, pintarSug, pintarSel, proyectar, pintarCamps, montarCampanas, term
 import { pintarCampana, montarCampana, abrirCampanaVista, campanaVista } from './vistas/campana.js';
 import { montarRecordatorios, abrirRecordar, fichaParaRecordar, nombreFicha } from './vistas/recordatorios.js';
 import { montarResponsables } from './vistas/responsables.js';
-import { montarHistoriales } from './vistas/historial.js';
+import { montarHistoriales, enfocarNota } from './vistas/historial.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
 import { montarResumenMiDia } from './vistas/midia-resumen.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
@@ -274,7 +276,34 @@ marcarPermisos();
 rotularMenu();
 document.addEventListener('radar:diseno', rotularMenu);
 montarAtajosB(irA);
-montarBarraB(irA);
+const alternarMenu = montarBarraB({ atajoMenu: textoAtajo(/** @type {any} */ (atajo('menu')), esMac()) });
+
+/* ================= ATAJOS (S90, solo en B) =================
+   Un solo keydown para los atajos de todo el Radar y de una ficha (ui/atajos.js, con las teclas de calculo/atajos.js).
+   Acá, qué hace cada uno; "Recordarme" (H) lo registra vistas/recordatorios.js y "Buscar" (⌘ K), la paleta. Las
+   secciones de la barra muestran su atajo en el tooltip. */
+/** @param {string} v */
+const irConAtajo = v => () => { sfx('nav'); cerrarFicha(); void irA(v); };
+montarAtajos({
+  menu: () => alternarMenu(),
+  buscador: () => { cerrarFicha(); Promise.resolve(irA('busca')).then(() => $('q')?.focus()); },
+  'ir-midia': irConAtajo('midia'),
+  'ir-home': irConAtajo('home'),
+  'ir-campanas': irConAtajo('camps'),
+  'ir-scouting': irConAtajo('scout'),
+  // N: la nota nueva del Historial de la ficha abierta (el creador, la campaña a la vista o la propuesta)
+  nota: () => {
+    const f = fichaParaRecordar();
+    if (!f) return false;
+    if (f.tipo === 'persona') {
+      const sec = /** @type {HTMLDetailsElement | null} */ (document.getElementById('fhistsec'));
+      if (sec) sec.open = true;
+      enfocarNota($('fhist'));
+    } else enfocarNota($(f.tipo === 'campana' ? 'cvHist' : 'scHist'));
+  },
+});
+[['navHome', 'ir-home'], ['navMiDia', 'ir-midia'], ['navCamps', 'ir-campanas'], ['navScout', 'ir-scouting']]
+  .forEach(([id, a]) => conAtajo($(id), a, $(id)?.querySelector('.lbl')?.textContent?.trim()));
 
 // S30: al cambiar A ↔ B (src/diseno.js despacha `radar:diseno`) la vista visible se vuelve a pintar
 // con el mismo irA, para que lo que el JS pinta distinto en B (esB(), ui/version.js) aparezca o
@@ -336,14 +365,14 @@ montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: fals
 const vistasPaleta = () => vistasQueVe([
   // S89: con una ficha abierta, "Recordarme sobre…" esa ficha (va primero: es lo que se busca con ella a la vista)
   ...(fichaParaRecordar() ? [{ id: 'recordar', titulo: 'Recordarme sobre…', sub: nombreFicha(/** @type {any} */ (fichaParaRecordar())),
-    claves: 'recordatorio recordar recuerdame despues luego mas tarde avisar' }] : []),
-  { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio' },
-  ...(esB() ? [{ id: 'midia', titulo: 'Mi día', sub: 'Lo que te toca hoy', claves: 'mio tareas vencidas pendientes hoy semana' }] : []),
-  { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar' },
-  { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario' },
+    claves: 'recordatorio recordar recuerdame despues luego mas tarde avisar', atajo: 'recordar' }] : []),
+  { id: 'home', titulo: 'Home', sub: 'Tus campañas y las alertas', claves: 'inicio', atajo: 'ir-home' },
+  ...(esB() ? [{ id: 'midia', titulo: 'Mi día', sub: 'Lo que te toca hoy', claves: 'mio tareas vencidas pendientes hoy semana', atajo: 'ir-midia' }] : []),
+  { id: 'busca', titulo: 'Creadores', sub: 'Buscar y filtrar la base', claves: 'influencers perfiles buscar', atajo: 'buscador' },
+  { id: 'camps', titulo: 'Campañas', sub: 'La lista y el calendario', claves: 'calendario', atajo: 'ir-campanas' },
   ...(esB() ? [{ id: 'clientes', titulo: 'Clientes', sub: 'Resultados por cliente o marca', claves: 'marcas marca cliente panel' }] : []),
   { id: 'camp', titulo: 'Crear campaña', sub: 'El brief y a quién invitamos', claves: 'nueva campana brief' },
-  { id: 'scout', titulo: 'Scouting', sub: 'Las propuestas para clientes', claves: 'propuestas' },
+  { id: 'scout', titulo: 'Scouting', sub: 'Las propuestas para clientes', claves: 'propuestas', atajo: 'ir-scouting' },
   { id: 'nueva-propuesta', titulo: 'Nueva propuesta', sub: 'Scouting para un cliente', claves: 'crear propuesta' },
   { id: 'alta', titulo: 'Agregar creador', sub: 'A mano, a la base del equipo', claves: 'nuevo creador alta' },
   { id: 'aud', titulo: 'Audiencia', sub: 'El informe de audiencia', claves: 'publico' },
@@ -354,12 +383,16 @@ const vistasPaleta = () => vistasQueVe([
   ...(esAdmin() ? [
     { id: 'audit', titulo: 'Auditoría', sub: 'Quién usa la plataforma', claves: 'actividad uso' },
     { id: 'efic', titulo: 'Eficiencia', sub: 'El uso del equipo', claves: 'metricas' }] : []),
+  // S90: la hoja de atajos (la misma de "?" y de "Atajos y ayuda" del menú)
+  ...(esB() ? [{ id: 'atajos', titulo: 'Atajos de teclado', sub: 'Todos los atajos y el interruptor de los de una tecla',
+    claves: 'teclado teclas atajos ayuda shortcuts', atajo: 'ayuda' }] : []),
   ...(esB() ? [{ id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' }] : []),
 ]);
 montarPaleta({
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta() }),
   alElegir: async e => {
     if (e.id === 'recordar') { const f = fichaParaRecordar(); if (f) abrirRecordar(f); return; }
+    if (e.id === 'atajos') { abrirAyuda(); return; }
     sfx('nav');
     if (e.tipo === 'creador') { abrir(String(e.id)); return; }
     cerrarFicha();

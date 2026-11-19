@@ -9,22 +9,15 @@
 // módulo deja las casillas marcadas y la clase `elegida` en las filas sin repintar, y llama a `alCambiar`.
 import { esc } from './formato.js';
 import { crearSeleccion, teclaSeleccion } from '../calculo/seleccion.js';
+import { escribiendo } from '../calculo/atajos.js';
+import { attrsAtajo, unaTeclaActiva } from './atajos.js';
 
 /**
  * La casilla de una fila o tarjeta.
  * @param {string} id @param {string} usuario @param {boolean} on @param {string} [clase]
  */
 export const casillaSel = (id, usuario, on, clase = 'selcas') => `<input type="checkbox" class="${clase}" data-sel="${esc(id)}"
-  aria-label="Elegir @${esc(usuario || '')}"${on ? ' checked' : ''}>`;
-
-const TEXTO = new Set(['text', 'search', 'email', 'number', 'password', 'tel', 'url', 'date', 'datetime-local', 'month',
-  'time', 'week']);
-/** ¿El foco está en un campo de texto? (una casilla o un botón no lo son) @param {EventTarget | null} t */
-const enCampoDeTexto = t => {
-  if (!(t instanceof Element)) return false;
-  if (t.closest('textarea, select, [contenteditable="true"], [role="combobox"]')) return true;
-  return t instanceof HTMLInputElement && TEXTO.has(t.type);
-};
+  aria-label="Elegir @${esc(usuario || '')}"${attrsAtajo('elegir')}${on ? ' checked' : ''}>`;
 
 /**
  * @param {HTMLElement | HTMLElement[]} contenedor dónde están las filas o tarjetas (los nodos se quedan aunque se
@@ -52,7 +45,8 @@ export const montarSeleccion = (contenedor, { ids, alCambiar, activo = () => tru
     });
     c.addEventListener('keydown', e => {
       if (!activo()) return;
-      const accion = teclaSeleccion(e, { enCampo: enCampoDeTexto(e.target) });
+      // S90: las teclas, el criterio de "estás escribiendo" y el interruptor de una tecla son los del registro de atajos
+      const accion = teclaSeleccion(e, { enCampo: escribiendo(e.target), unaTecla: unaTeclaActiva() });
       if (!accion) return;
       const fila = e.target instanceof Element ? e.target.closest('[data-sel-id]') : null;
       const foco = fila instanceof HTMLElement ? fila.dataset.selId || null : null;

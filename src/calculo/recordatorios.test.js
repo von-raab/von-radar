@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest';
 import {
   instanteChile, partesChile, opcionesRecordar, opcionesPosponer, posponer, estadoRecordatorio, contarPospuestos,
   cuandoRecordatorio, pospuestoTxt, pospuestosTxt, camposDe, instanteDeCampos, recordatoriosDe, fichaDe,
-  sinHacer, TEXTO_MAX, queRecordatorio, esTeclaRecordar, diaCorto,
+  sinHacer, TEXTO_MAX, queRecordatorio, diaCorto,
 } from './recordatorios.js';
 
 // Un instante en la hora de Chile: "2026-11-18 10:00" → el Date de ese momento
@@ -187,23 +187,6 @@ describe('el historial de Deshacer', () => {
     expect(queRecordatorio('crear', { texto: 'Escribirle' })).toBe('recordatorio «Escribirle» creado');
     expect(queRecordatorio('posponer', { texto: null }, '@sint_1')).toBe('recordatorio sobre @sint_1 pospuesto');
     expect(queRecordatorio('hecho', { texto: '  ' })).toBe('recordatorio marcado como hecho');
-  });
-});
-
-describe('la tecla H', () => {
-  const t = (key, o = {}) => ({ key, ctrlKey: false, metaKey: false, altKey: false, ...o });
-  const libre = { enCampo: false, conDialogo: false };
-  test('H o h, fuera de un campo y sin un diálogo abierto', () => {
-    expect(esTeclaRecordar(t('h'), libre)).toBe(true);
-    expect(esTeclaRecordar(t('H', { shiftKey: true }), libre)).toBe(true);
-  });
-  test('no mientras escribes, con un diálogo abierto o con Ctrl, ⌘ o Alt', () => {
-    expect(esTeclaRecordar(t('h'), { enCampo: true, conDialogo: false })).toBe(false);
-    expect(esTeclaRecordar(t('h'), { enCampo: false, conDialogo: true })).toBe(false);
-    expect(esTeclaRecordar(t('h', { ctrlKey: true }), libre)).toBe(false);
-    expect(esTeclaRecordar(t('h', { metaKey: true }), libre)).toBe(false);
-    expect(esTeclaRecordar(t('h', { altKey: true }), libre)).toBe(false);
-    expect(esTeclaRecordar(t('j'), libre)).toBe(false);
   });
 });
 

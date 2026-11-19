@@ -209,15 +209,6 @@ export const queRecordatorio = (accion, rec, sobre = '') => {
   return `recordatorio ${t ? `«${t}» ` : sobre ? `sobre ${sobre} ` : ''}${VERBO[accion]}`;
 };
 
-/**
- * ¿Es la tecla H de "Recordarme" (con una ficha abierta)? Sin Ctrl, ⌘ ni Alt, fuera de un campo de texto y sin un
- * diálogo abierto encima (la paleta, la ayuda, el mismo "Recordarme").
- * @param {{key: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean}} tecla
- * @param {{enCampo: boolean, conDialogo: boolean}} donde
- */
-export const esTeclaRecordar = (tecla, { enCampo, conDialogo }) =>
-  (tecla.key === 'h' || tecla.key === 'H') && !tecla.ctrlKey && !tecla.metaKey && !tecla.altKey && !enCampo && !conDialogo;
-
 const SEMANA_CORTA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 /** "jue 19 nov": el día de un instante, en Chile (al lado de cada opción de "Recordarme"). @param {string} para */
 export const diaCorto = para => {
