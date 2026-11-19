@@ -19,6 +19,8 @@ import { createClient } from 'npm:@supabase/supabase-js@~2.117.2';
 import { crearManejador } from './manejador.js';
 import { crearApify } from './apify.js';
 import { crearRepo } from './repo.js';
+import { crearRepoHistorias } from './repo-historias.js';
+import { crearAlmacen, crearDescargar } from './historias-corrida.js';
 import { crearResolverCorto } from './resolver.js';
 import { origenesDeEntorno } from '../admin-usuarios/reglas.js';
 
@@ -40,8 +42,11 @@ const token = Deno.env.get('APIFY_TOKEN') ?? '';
 const apify = token ? crearApify({ token }) : null;
 
 Deno.serve(crearManejador({
-  repo: crearRepo(admin, { comoUsuario }),
+  repo: { ...crearRepo(admin, { comoUsuario }), ...crearRepoHistorias(admin) },
   apify,
+  // S100: el bucket privado `historias` (subir y borrar, con la clave secreta) y la descarga de las imágenes
+  almacen: crearAlmacen(admin),
+  descargar: crearDescargar(),
   secretos: { cron: Deno.env.get('CAPTURA_CRON_SECRET') ?? '', webhook: Deno.env.get('CAPTURA_WEBHOOK_SECRET') ?? '' },
   webhookUrl: `${url.replace(/\/+$/, '')}/functions/v1/captura/webhook`,
   resolverCorto: crearResolverCorto(),

@@ -2,7 +2,7 @@
 // una cuenta (§3): el diseño no tiene dónde cargarlas y este test lo revisa en cada actor, también en los que sumen
 // S100 y S101.
 import { describe, test, expect } from 'vitest';
-import { ACTORES, actorDePosts, enLotes, LOTE_POSTS } from './actores.js';
+import { ACTORES, actorDePosts, actorDeHistorias, enLotes, LOTE_POSTS } from './actores.js';
 
 const PROHIBIDO = /cookie|session|sessionid|login|password|contrase|token/i;
 /** Todas las llaves y textos de un objeto, a cualquier profundidad. */
@@ -69,5 +69,29 @@ describe('enLotes', () => {
     expect(enLotes(l).map(x => x.length)).toEqual([100, 100, 50]);
     expect(enLotes([])).toEqual([]);
     expect(enLotes([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
+  });
+});
+
+describe('historias (S100)', () => {
+  test('principal: datavoyantlab, solo los usuarios; respaldo: dami_studio, solo historias y sin cookies', () => {
+    expect(ACTORES.historias.id).toBe('datavoyantlab/advanced-instagram-stories-scraper');
+    expect(ACTORES.historias.armarInput(['sintetica_01'])).toEqual({ usernames: ['sintetica_01'] });
+    expect(ACTORES.historias_respaldo.id).toBe('dami_studio/instagram-stories-scraper');
+    expect(ACTORES.historias_respaldo.armarInput(['sintetica_01'])).toEqual({ profiles: ['sintetica_01'], mode: 'storiesOnly',
+      includeHighlights: false, maxStoriesPerProfile: 25 });
+    for (const a of [ACTORES.historias, ACTORES.historias_respaldo]) {
+      expect(a.tipo).toBe('historias');
+      expect(a.timeout).toBe(900);
+    }
+  });
+  test('actorDeHistorias elige por captura_config.actor_historias (principal si no se sabe)', () => {
+    expect(actorDeHistorias('principal')).toBe(ACTORES.historias);
+    expect(actorDeHistorias('respaldo')).toBe(ACTORES.historias_respaldo);
+    expect(actorDeHistorias(undefined)).toBe(ACTORES.historias);
+  });
+  test('cada uno mapea a la misma forma', () => {
+    const p = ACTORES.historias.mapear({ pk: '1', user: { username: 'sintetica_01' }, media_type: 1 });
+    const r = ACTORES.historias_respaldo.mapear({ storyId: '1', username: 'sintetica_01', mediaType: 'image' });
+    expect(p).toEqual(r);
   });
 });

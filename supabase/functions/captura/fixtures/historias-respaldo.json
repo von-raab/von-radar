@@ -1,0 +1,85 @@
+[
+  {
+    "storyId": "3500000000000000001",
+    "username": "sintetica_01",
+    "takenAt": "2026-11-17T20:06:40.000Z",
+    "expiresAt": "2026-11-18T20:06:40.000Z",
+    "mediaType": "image",
+    "imageUrl": "https://example.com/historias/sint01-720.jpg",
+    "mentions": ["@Marca_Ficticia", "otra_cuenta_sintetica"],
+    "hashtags": [],
+    "linkUrls": [],
+    "isSponsored": false
+  },
+  {
+    "storyId": "3500000000000000002",
+    "username": "sintetica_01",
+    "takenAt": "2026-11-17T21:06:40.000Z",
+    "expiresAt": "2026-11-18T21:06:40.000Z",
+    "mediaType": "image",
+    "imageUrl": "https://example.com/historias/sint02-640.jpg",
+    "mentions": [],
+    "hashtags": ["#VeranoFicticio"],
+    "linkUrls": [],
+    "isSponsored": false
+  },
+  {
+    "storyId": "3500000000000000003",
+    "username": "sintetica_02",
+    "takenAt": "2026-11-17T22:06:40.000Z",
+    "expiresAt": "2026-11-18T22:06:40.000Z",
+    "mediaType": "image",
+    "imageUrl": "https://example.com/historias/sint03-750.jpg",
+    "mentions": [],
+    "hashtags": [],
+    "linkUrls": ["https://tienda.marcaficticia.example.com/ofertas?utm=sint"],
+    "isSponsored": false
+  },
+  {
+    "storyId": "3500000000000000004",
+    "username": "sintetica_02",
+    "takenAt": "2026-11-17T23:06:40.000Z",
+    "expiresAt": "2026-11-18T23:06:40.000Z",
+    "mediaType": "image",
+    "imageUrl": "https://example.com/historias/sint04-1080.jpg",
+    "mentions": [],
+    "hashtags": [],
+    "linkUrls": [],
+    "isSponsored": true
+  },
+  {
+    "storyId": "3500000000000000005",
+    "username": "sintetica_01",
+    "takenAt": "2026-11-18T00:06:40.000Z",
+    "expiresAt": "2026-11-19T00:06:40.000Z",
+    "mediaType": "image",
+    "imageUrl": "https://example.com/historias/sint05-1080.jpg",
+    "mentions": ["amiga_sintetica"],
+    "hashtags": ["lunes"],
+    "linkUrls": ["https://example.org/otra-cosa"],
+    "isSponsored": false
+  },
+  {
+    "storyId": "3500000000000000006",
+    "username": "sintetica_02",
+    "takenAt": "2026-11-18T01:06:40.000Z",
+    "expiresAt": "2026-11-19T01:06:40.000Z",
+    "mediaType": "video",
+    "imageUrl": "https://example.com/historias/sint06-portada.jpg",
+    "mentions": ["marca_ficticia"],
+    "hashtags": [],
+    "linkUrls": [],
+    "isSponsored": false
+  },
+  {
+    "storyId": "3500000000000000007",
+    "username": "sintetica_01",
+    "mediaType": "image",
+    "imageUrl": "https://example.com/historias/sint07-1080.jpg",
+    "mentions": [],
+    "hashtags": ["veranoficticio"],
+    "linkUrls": [],
+    "isSponsored": false
+  },
+  { "errorCode": "PROFILE_PRIVATE", "username": "sintetica_09" }
+]

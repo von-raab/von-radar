@@ -180,7 +180,7 @@ describe('sin APIFY_TOKEN, todo responde "no configurado"', () => {
     expect(repo.escrituras).toEqual([]);
   });
   test('limpiar sí corre (la retención no necesita el token)', async () => {
-    expect((await cron('limpiar')).cuerpo).toEqual({ ok: true, borradas: 0 });
+    expect((await cron('limpiar')).cuerpo).toEqual({ ok: true, borradas: 0, imagenes: 0 });
   });
   test('igual exige la sesión y el secreto', async () => {
     expect((await pedir({ accion: 'estado' }, { token: '' })).status).toBe(401);
@@ -460,8 +460,7 @@ describe('programadas de posts', () => {
     repo.ajustes.posts = true; repo.ajustes.encendida = false;
     expect((await cron('posts_cierre')).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
   });
-  test('historias y perfiles todavía no están (S100 y S101)', async () => {
-    expect((await cron('historias')).cuerpo).toEqual({ ok: false, motivo: 'no_disponible' });
+  test('perfiles todavía no está (S101); historias, en historias-corrida.test.js (S100)', async () => {
     expect((await cron('perfiles')).cuerpo).toEqual({ ok: false, motivo: 'no_disponible' });
     expect((await cron('otra_cosa')).status).toBe(400);
   });
@@ -472,7 +471,7 @@ describe('limpiar', () => {
     repo.ajustes.encendida = false;
     repo.capturas.set(1, { id: 1, creada: '2025-10-01T00:00:00Z' });
     repo.capturas.set(2, { id: 2, creada: '2025-11-01T00:00:00Z' });
-    expect((await cron('limpiar')).cuerpo).toEqual({ ok: true, borradas: 1 });
+    expect((await cron('limpiar')).cuerpo).toEqual({ ok: true, borradas: 1, imagenes: 0 });
     expect([...repo.capturas.keys()]).toEqual([2]);
   });
 });

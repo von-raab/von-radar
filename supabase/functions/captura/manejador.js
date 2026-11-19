@@ -6,8 +6,8 @@
 //   POST /captura {accion: 'estado'}                    miembro (JWT)        → {configurado, encendida, tipos, mes, enfriar_horas}
 //   POST /captura {accion: 'actualizar', campana_id}     miembro que ve la campaña (su RLS)  → corridas de posts
 //   POST /captura {accion: 'probar'}                     admin (con código si se exige)      → plan y límites de Apify
-//   POST /captura {accion: 'programada', tipo}           header x-radar-cron (pg_cron, S98)  → posts_semanal | posts_cierre
-//                                                         | reconciliar | limpiar (historias y perfiles: S100 y S101)
+//   POST /captura {accion: 'programada', tipo}           header x-radar-cron (pg_cron, S98)  → historias (S100) |
+//                                                         posts_semanal | posts_cierre | reconciliar | limpiar (perfiles: S101)
 //   POST /captura/webhook                                header x-radar-webhook (Apify)       → procesa la corrida
 //
 // Sin APIFY_TOKEN todo responde "no configurado" (estado: {configurado: false} y nada más), salvo `limpiar`, que no
@@ -22,6 +22,7 @@ import { cabecerasCors } from '../admin-usuarios/reglas.js';
 import { ACTORES, actorDePosts, actorPorId, enLotes } from './actores.js';
 import { capturable, claveDeLink, cambiosDePieza, diaChile, emvDesde } from './mapeo.js';
 import { decidir, enfriado, maxItems, campanasParaPosts, recienPublicada } from './topes.js';
+import { crearHistorias } from './historias-corrida.js';
 
 /** Los motivos con que la función dice que no hizo algo. */
 export const MOTIVOS = Object.freeze(['no_configurado', 'apagada', 'sin_presupuesto', 'muy_seguido', 'sin_piezas',
@@ -58,11 +59,15 @@ const errorDeApify = (/** @type {string} */ estado) => `La corrida terminó en A
 
 /**
  * @param {{repo: any, apify: any, secretos: {cron: string, webhook: string}, webhookUrl: string,
- *   resolverCorto?: (link: string) => Promise<string | null>, ahora?: () => Date, origenesExtra?: string[]}} o
+ *   resolverCorto?: (link: string) => Promise<string | null>, ahora?: () => Date, origenesExtra?: string[],
+ *   almacen?: any, descargar?: (url: string) => Promise<{bytes: Uint8Array, tipo: string} | null>,
+ *   presupuestoImagenesMs?: number}} o
+ *   `almacen` (el bucket historias, historias-corrida.js) y `descargar` (las imágenes de las historias): S100.
  * @returns {(req: Request) => Promise<Response>}
  */
 export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCorto = async () => null,
-  ahora = () => new Date(), origenesExtra = [] }) => async (req) => {
+  ahora = () => new Date(), origenesExtra = [], almacen = null, descargar = async () => null, presupuestoImagenesMs }) => async (req) => {
+  const historias = crearHistorias({ repo, apify, almacen, descargar, ahora, secretos, webhookUrl, presupuestoImagenesMs });
   const cors = cabecerasCors(req.headers.get('Origin'), origenesExtra);
   const responder = (/** @type {number} */ status, /** @type {any} */ cuerpo) => new Response(cuerpo == null ? null : JSON.stringify(cuerpo),
     { status, headers: { ...cors, ...(cuerpo == null ? {} : { 'Content-Type': 'application/json; charset=utf-8' }) } });
@@ -100,13 +105,21 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       que = tipo;
       if (tipo === 'limpiar') {
         const antes = new Date(ahora().getTime() - RETENCION_DIAS * 24 * HORA).toISOString();
-        return responder(200, { ok: true, borradas: await repo.limpiar(antes) });
+        const borradas = await repo.limpiar(antes);
+        // S100: las imágenes de historias viejas, por la API de Storage (con SQL no se puede)
+        const imagenes = await historias.limpiarImagenes(almacen ? await repo.config() : null);
+        return responder(200, { ok: true, borradas, imagenes });
       }
       if (!apify) return no('no_configurado');
       const c = await repo.config();
       if (!c?.encendida) return no('apagada');
       if (tipo === 'reconciliar') return responder(200, await reconciliar());
-      if (tipo === 'historias' || tipo === 'perfiles') return no('no_disponible');   // S100 y S101
+      if (tipo === 'historias') {
+        if (!c.historias) return no('apagada');
+        const r = await historias.lanzar(c);
+        return responder(r.status, r.cuerpo);
+      }
+      if (tipo === 'perfiles') return no('no_disponible');   // S101
       if (!c.posts) return no('apagada');
       return responder(200, await postsProgramados(c, tipo === 'posts_cierre' ? 'cierre' : 'semanal'));
     }
@@ -294,11 +307,12 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       return { ok: true, estado: 'fallida' };
     }
     let resultado;
-    try { resultado = await escribirPiezas(k, run); } catch (e) { await repo.soltar(k.id); throw e; }
+    try {
+      resultado = k.tipo === 'historias' ? await historias.escribir(k, run) : await escribirPiezas(k, run);
+    } catch (e) { await repo.soltar(k.id); throw e; }
     await repo.actualizarCaptura(k.id, { estado: 'terminada', costo_usd: costoUsd, costo_final: final, terminada,
       items_recibidos: resultado.recibidos, filas_escritas: resultado.escritas,
-      detalle: { ...(k.detalle || {}), pedidas: resultado.pedidas, sin_datos: resultado.sinDatos,
-        ...(resultado.fallidas ? { no_guardadas: resultado.fallidas } : {}) } });
+      detalle: { ...(k.detalle || {}), ...resultado.detalle } });
     await repartir(k, costoUsd);
     return { ok: true, estado: 'terminada' };
   }
@@ -328,7 +342,7 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       const g = await repo.actualizarPieza(p.id, cambios);
       if (g?.error) fallidas++; else escritas++;
     }
-    return { recibidos: items.length, escritas, sinDatos, fallidas, pedidas: ids.length };
+    return { recibidos: items.length, escritas, detalle: { pedidas: ids.length, sin_datos: sinDatos, ...(fallidas ? { no_guardadas: fallidas } : {}) } };
   }
 
   /** Los seguidores de la cuenta de la pieza en su red; si no, los de la persona (la regla de la vista). @param {any[]} piezas */
