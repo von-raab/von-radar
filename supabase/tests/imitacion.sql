@@ -18,6 +18,10 @@
 --   * si pg_cron no está en este Postgres: un esquema cron de mentira (cron.job, cron.schedule, cron.unschedule) para
 --     que `cron.schedule(...)` de las migraciones corra. El `create extension if not exists pg_cron` lo salta el
 --     script. Los pgTAP que piden pg_cron instalada quedan en skip solo cuando pg_cron no está disponible.
+--   * si pg_net no está: un esquema net con net.http_post de mentira, que anota el pedido en net.pedidos_imitados en
+--     vez de mandarlo (S98, private.disparar_captura). El `create extension if not exists pg_net` también lo salta;
+--   * si no hay Vault: vault.secrets_imitados, la vista vault.decrypted_secrets (name, decrypted_secret) y
+--     vault.create_secret, sin cifrar y solo para los tests (S98).
 --
 -- Corre con psql (usa \gset e \if).
 
@@ -306,5 +310,74 @@ $$;
 create function cron.unschedule(job_name text) returns boolean language sql as $$
   with borrado as (delete from cron.job where jobname = $1 and username = current_user returning 1)
   select exists (select 1 from borrado)
+$$;
+\endif
+
+-- ---------------------------------------------------------------------------------------
+-- pg_net de mentira, solo si este Postgres no lo trae (S98)
+-- ---------------------------------------------------------------------------------------
+-- La captura automática (private.disparar_captura) llama a su Edge Function con net.http_post. Acá no sale nada a la
+-- red: el pedido queda anotado en net.pedidos_imitados, con las mismas columnas que net.http_request_queue del pg_net
+-- de verdad (salvo body, que acá es jsonb para leerlo fácil). El `create extension if not exists pg_net` lo salta el
+-- script.
+select not exists (select 1 from pg_available_extensions where name = 'pg_net') as sin_pg_net \gset
+\if :sin_pg_net
+create schema net;
+comment on schema net is 'pg_net de mentira de supabase/tests/imitacion.sql: anota los pedidos, no manda nada.';
+
+create table net.pedidos_imitados (
+  id bigint generated always as identity primary key,
+  method text not null,
+  url text not null,
+  headers jsonb not null,
+  body jsonb,
+  timeout_milliseconds integer not null
+);
+
+-- La firma de pg_net: http_post(url, body, params, headers, timeout_milliseconds) → id del pedido.
+create function net.http_post(
+  url text,
+  body jsonb default '{}'::jsonb,
+  params jsonb default '{}'::jsonb,
+  headers jsonb default '{"Content-Type": "application/json"}'::jsonb,
+  timeout_milliseconds integer default 5000
+) returns bigint language sql as $$
+  insert into net.pedidos_imitados (method, url, headers, body, timeout_milliseconds)
+  values ('POST', $1, $4, $2, $5)
+  returning id
+$$;
+\endif
+
+-- ---------------------------------------------------------------------------------------
+-- Vault de mentira, solo si este Postgres no lo trae (S98)
+-- ---------------------------------------------------------------------------------------
+-- En Supabase, Vault viene de serie (supabase_vault). Acá los secretos quedan en una tabla sin cifrar: es una base de
+-- usar y tirar y los tests solo guardan valores inventados. Las mismas dos cosas que usa el Radar: la vista
+-- vault.decrypted_secrets (name, decrypted_secret) y vault.create_secret(secreto, nombre).
+select not exists (select 1 from pg_namespace where nspname = 'vault') as sin_vault \gset
+\if :sin_vault
+create schema vault;
+comment on schema vault is 'Vault de mentira de supabase/tests/imitacion.sql: secretos sin cifrar, solo para tests.';
+
+create table vault.secrets_imitados (
+  id uuid primary key default gen_random_uuid(),
+  name text unique,
+  description text not null default '',
+  secret text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create view vault.decrypted_secrets as
+  select id, name, description, secret, secret as decrypted_secret, created_at, updated_at
+  from vault.secrets_imitados;
+
+create function vault.create_secret(
+  new_secret text,
+  new_name text default null,
+  new_description text default '',
+  new_key_id uuid default null
+) returns uuid language sql as $$
+  insert into vault.secrets_imitados (secret, name, description) values ($1, $2, $3) returning id
 $$;
 \endif

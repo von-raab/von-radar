@@ -13,9 +13,10 @@
 #   bash scripts/base-local.sh psql [argumentos de psql]
 #   bash scripts/base-local.sh parar
 #
-# pg_cron no viene con el Postgres de Homebrew: si falta, `migrar` salta la línea `create extension if not exists
-# pg_cron` de las migraciones (sin tocar los archivos) y cron.schedule va al pg_cron de mentira de la imitación. Los dos
-# pgTAP que piden pg_cron instalada quedan en skip solo en ese caso.
+# pg_cron y pg_net no vienen con el Postgres de Homebrew: si faltan, `migrar` salta la línea `create extension if not
+# exists pg_cron` (o `pg_net`) de las migraciones (sin tocar los archivos) y cron.schedule y net.http_post van a los de
+# mentira de la imitación (net.http_post solo anota el pedido). Los dos pgTAP que piden pg_cron instalada quedan en skip
+# solo en ese caso.
 #
 # Bash 3.2 (el de macOS). Pasa shellcheck. Test: scripts/base-local.test.js.
 set -euo pipefail
@@ -161,25 +162,45 @@ iniciar() {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# El SQL de una migración sin `create extension ... pg_cron` (cuando este Postgres no lo trae). La línea queda como
-# comentario, así los números de línea de los errores siguen siendo los del archivo.
-PATRON_CRON='^[[:space:]]*create[[:space:]]+extension[[:space:]]+(if[[:space:]]+not[[:space:]]+exists[[:space:]]+)?"?pg_cron"?([[:space:]]|;|$)'
-sin_crear_pg_cron() {
-  awk -v archivo="${1##*/}" -v patron="$PATRON_CRON" '
+# Las extensiones que la imitación reemplaza cuando este Postgres no las trae.
+IMITADAS="pg_cron pg_net"
+patron_extension() {
+  printf '%s' '^[[:space:]]*create[[:space:]]+extension[[:space:]]+(if[[:space:]]+not[[:space:]]+exists[[:space:]]+)?"?'"$1"'"?([[:space:]]|;|$)'
+}
+
+# Las que se pasan, como una alternativa del patrón: (pg_cron|pg_net).
+alternativa() { local l; l="$(printf '%s|' "$@")"; printf '(%s)' "${l%|}"; }
+
+# ¿El archivo crea alguna de estas extensiones? (sale 0 si sí)
+crea_extension() {
+  local f="$1"
+  shift
+  awk -v p="$(patron_extension "$(alternativa "$@")")" 'tolower($0) ~ p { e = 1 } END { exit !e }' "$f"
+}
+
+# El SQL de una migración sin `create extension ...` de las extensiones que se pasan (las que este Postgres no trae).
+# La línea queda como comentario, así los números de línea de los errores siguen siendo los del archivo.
+sin_extensiones() {
+  local f="$1"
+  shift
+  awk -v archivo="${f##*/}" -v patron="$(patron_extension "$(alternativa "$@")")" '
     tolower($0) ~ patron {
+      ext = tolower($0)
+      sub(/^[[:space:]]*create[[:space:]]+extension[[:space:]]+(if[[:space:]]+not[[:space:]]+exists[[:space:]]+)?"?/, "", ext)
+      sub(/[^a-z0-9_].*$/, "", ext)
       if ($0 !~ /;[[:space:]]*(--.*)?$/) {
-        print "base-local: " archivo ":" NR ": el create extension de pg_cron sigue en otra línea; no sé saltarlo" > "/dev/stderr"
+        print "base-local: " archivo ":" NR ": el create extension de " ext " sigue en otra línea; no sé saltarlo" > "/dev/stderr"
         exit 3
       }
-      print "-- base-local: pg_cron no está en este Postgres (lo imita supabase/tests/imitacion.sql): " $0
+      print "-- base-local: " ext " no está en este Postgres (lo imita supabase/tests/imitacion.sql): " $0
       next
     }
     { print }
-  ' "$1"
+  ' "$f"
 }
 
 migrar() {
-  local con_seed="${1:-}" t0 t f n=0 sin_cron log
+  local con_seed="${1:-}" t0 t f e n=0 log faltan
   cargar_estado
   log="$DIR/migrar.log"
   if [ "$(sql -At -c "select exists (select 1 from pg_namespace where nspname = 'auth')")" = t ]; then
@@ -193,12 +214,18 @@ migrar() {
   fi
   decir "imitación de Supabase (supabase/tests/imitacion.sql) en $(desde "$t")"
 
-  sin_cron="$(sql -At -c "select not exists (select 1 from pg_available_extensions where name = 'pg_cron')")"
+  # Las de IMITADAS que este Postgres no trae: su create extension se salta (la imitación ya puso las de mentira).
+  faltan=()
+  for e in $IMITADAS; do
+    if [ "$(sql -At -c "select not exists (select 1 from pg_available_extensions where name = '$e')")" = t ]; then
+      faltan+=("$e")
+    fi
+  done
   t="$(ahora_ms)"
   for f in "$MIGRACIONES"/*.sql; do
-    if [ "$sin_cron" = t ] && awk -v p="$PATRON_CRON" 'tolower($0) ~ p { e = 1 } END { exit !e }' "$f"; then
-      decir "pg_cron no está en este Postgres: en ${f##*/} se salta create extension pg_cron (cron.* lo imita imitacion.sql)"
-      if ! sin_crear_pg_cron "$f" | sql -1 -f - > "$log" 2>&1; then
+    if [ "${#faltan[@]}" -gt 0 ] && crea_extension "$f" "${faltan[@]}"; then
+      decir "sin ${faltan[*]} en este Postgres: en ${f##*/} se salta su create extension (las imita imitacion.sql)"
+      if ! sin_extensiones "$f" "${faltan[@]}" | sql -1 -f - > "$log" 2>&1; then
         cat "$log" >&2
         fallar "falló la migración ${f##*/}"
       fi
@@ -357,6 +384,8 @@ case "$sub" in
     migrar "$seed"
     ;;
   probar) probar "$@" ;;
+  # Solo para scripts/base-local.test.js: el SQL de un archivo sin el create extension de las que se pasan.
+  _sin_extensiones) [ "$#" -ge 2 ] || fallar "_sin_extensiones pide un archivo y una o más extensiones"; sin_extensiones "$@" ;;
   parar) parar ;;
   psql) cargar_estado; sql "$@" ;;
   ''|-h|--help|ayuda) uso >&2; exit 2 ;;

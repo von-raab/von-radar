@@ -162,6 +162,56 @@ describe('supabase/tests/imitacion.sql', () => {
     expect(c).toMatch(/function cron\.schedule\(/);
     expect(c).toMatch(/function cron\.unschedule\(/);
   });
+
+  // S98: la captura automática llama a su función con pg_net y lee dos secretos de Vault. Ninguno de los dos viene con
+  // el Postgres de Homebrew: la imitación anota los pedidos en vez de mandarlos y guarda los secretos en una tabla.
+  test('pg_net de mentira solo si no está disponible: net.http_post anota en net.pedidos_imitados', () => {
+    const c = codigo(texto);
+    expect(c).toMatch(/pg_available_extensions[\s\S]*'pg_net'/);
+    expect(c).toMatch(/create schema net\b/);
+    expect(c).toMatch(/create table net\.pedidos_imitados\b/);
+    expect(c).toMatch(/function net\.http_post\(\s*url text,\s*body jsonb[^)]*params jsonb[^)]*headers jsonb[^)]*timeout_milliseconds integer/);
+  });
+
+  test('Vault de mentira solo si no está: vault.secrets_imitados, vault.decrypted_secrets y vault.create_secret', () => {
+    const c = codigo(texto);
+    expect(c).toMatch(/pg_namespace[\s\S]*'vault'/);
+    expect(c).toMatch(/create schema vault\b/);
+    expect(c).toMatch(/create table vault\.secrets_imitados\b/);
+    expect(c).toMatch(/create view vault\.decrypted_secrets\b[\s\S]*decrypted_secret/);
+    expect(c).toMatch(/function vault\.create_secret\(/);
+  });
+});
+
+describe('scripts/base-local.sh salta las extensiones que este Postgres no trae', () => {
+  test('sin pg_net, la línea create extension de pg_net queda comentada y lo demás igual', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'base-local-test-'));
+    try {
+      const f = join(dir, '20990101000000_prueba.sql');
+      writeFileSync(f, 'create extension if not exists pg_net;\nselect 1;\ncreate extension if not exists pg_cron;\n');
+      // La función que comenta las líneas se puede usar sola: `bash base-local.sh _sin_extensiones <archivo> <ext...>`.
+      const r = spawnSync('bash', [SCRIPT, '_sin_extensiones', f, 'pg_net'], { encoding: 'utf8' });
+      expect(r.status, r.stderr).toBe(0);
+      const lineas = r.stdout.split('\n');
+      expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
+      expect(lineas[1]).toBe('select 1;');
+      expect(lineas[2]).toBe('create extension if not exists pg_cron;');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('sin pg_cron ni pg_net, comenta las dos', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'base-local-test-'));
+    try {
+      const f = join(dir, '20990101000000_prueba.sql');
+      writeFileSync(f, 'create extension if not exists pg_net;\nCREATE EXTENSION pg_cron;\nselect 2;\n');
+      const r = spawnSync('bash', [SCRIPT, '_sin_extensiones', f, 'pg_cron', 'pg_net'], { encoding: 'utf8' });
+      expect(r.status, r.stderr).toBe(0);
+      const lineas = r.stdout.split('\n');
+      expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
+      expect(lineas[1]).toMatch(/^-- base-local: .*pg_cron/);
+      expect(lineas[2]).toBe('select 2;');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
 });
 
 describe('las dos aserciones de pg_cron', () => {
