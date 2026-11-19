@@ -24,7 +24,7 @@ La CLI de Supabase es devDependency con versión fijada: siempre `npx supabase �
 **Sin Docker ni GitHub Actions: `bash scripts/base-local.sh todo`.** Sin Docker, o con Actions en pausa, las
 migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que trae pgTAP
 (`/opt/homebrew/opt/postgresql@17/bin`; otro, con `PG_BIN=…`). El script no instala nada: si falta Postgres o pgTAP,
-dice qué falta y termina. `todo` levanta una base temporal fuera del repo, solo en `127.0.0.1` y en un puerto libre, le
+dice qué falta y termina. `todo` levanta una base temporal fuera del repo y sin red (ver "Cómo se conecta"), le
 pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y
 `seed.sql`, corre todos los `supabase/tests/database/*.sql` con psql y la borra, aunque algo falle (también con Ctrl-C).
 Muestra cada archivo con sus aserciones, un resumen (`Resultado: 35 archivos, 35 pasan, 0 fallan · … aserciones, 2
@@ -60,10 +60,19 @@ bash scripts/base-local.sh parar                  # detiene Postgres y borra la 
   cifrar, solo para los tests). El pgTAP de la captura lee los pedidos de ahí o, en la CI, de `net.http_request_queue`.
 - `npx supabase test db` corre todo `supabase/tests`, también `imitacion.sql`: en un Supabase de verdad (ya tiene
   `auth`) no toca nada y sale como archivo saltado.
+- **Cómo se conecta** (2026-11-19): Postgres no escucha en la red (`listen_addresses=''`) y psql entra por un socket
+  Unix dentro de la carpeta de la base (`unix_socket_directories=<carpeta>`, `psql -h <carpeta>`; la carpeta es 700,
+  la clave sigue en `pgpass`). En este Mac hay filtros de red (Avast con filtro y proxy, Proton VPN con proxy
+  transparente) que a ratos colgaban unos 300 s una conexión TCP a `127.0.0.1`; el socket no pasa por ellos. La ruta
+  de un socket Unix tiene un límite (103 caracteres en macOS): si `<carpeta>/.s.PGSQL.<puerto>` no cabe (un
+  `BASE_LOCAL_DIR` o un `TMPDIR` muy largos) o la carpeta tiene caracteres raros, vuelve a TCP solo en `127.0.0.1` y lo
+  dice al iniciar. El puerto sigue existiendo (nombra el socket). El `cron.job` de mentira toma el puerto configurado
+  cuando `inet_server_port()` es null (por socket).
 - Cada copia del repo (cada worktree) tiene su carpeta (`<TMPDIR>/radar-base-local-<id>`, u otra con
   `BASE_LOCAL_DIR`); `todo` usa una propia, así que corre aunque haya otra base levantada.
-- `npx vitest run` incluye `scripts/base-local.test.js`: revisa el script y, si encuentra Postgres con pgTAP, corre un
-  `todo` entero.
+- `npx vitest run` incluye `scripts/base-local.test.js`: revisa el script (también la conexión, con un Postgres de
+  mentira: socket con una ruta corta, TCP en `127.0.0.1` con una larga) y, si encuentra Postgres con pgTAP, corre un
+  `todo` entero, con su propio tope de 240 s (con la máquina cargada por el resto de vitest tarda más que solo).
 
 La CI (workflow `supabase`) sigue siendo la que confirma: haz push a tu rama y mira el workflow (`gh run watch`).
 Levanta un Supabase local de verdad, aplica migraciones y seed desde cero (`db reset`), corre pgTAP, los advisors de

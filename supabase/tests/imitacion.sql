@@ -284,7 +284,8 @@ create table cron.job (
   schedule text not null,
   command text not null,
   nodename text not null default 'localhost',
-  nodeport integer not null default inet_server_port(),
+  -- inet_server_port() es null por un socket Unix (scripts/base-local.sh entra así): entonces, el puerto configurado
+  nodeport integer not null default coalesce(inet_server_port(), current_setting('port')::integer),
   database text not null default current_database(),
   username text not null default current_user,
   active boolean not null default true,

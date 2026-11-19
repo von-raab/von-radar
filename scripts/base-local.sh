@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Base local para probar las migraciones y los pgTAP sin Docker ni GitHub Actions.
 #
-# Levanta un Postgres temporal (el de Homebrew, con pgTAP) en una carpeta fuera del repo y solo en 127.0.0.1, le pone
+# Levanta un Postgres temporal (el de Homebrew, con pgTAP) en una carpeta fuera del repo, sin red (psql entra por un
+# socket Unix dentro de esa carpeta; si la ruta no cabe, solo en 127.0.0.1), le pone
 # la imitación mínima de Supabase (supabase/tests/imitacion.sql: NO es Supabase), aplica supabase/migrations/*.sql en
 # orden y corre supabase/tests/database/*.sql con psql. No instala nada. La CI con el Supabase de verdad
 # (.github/workflows/supabase.yml) sigue siendo la que confirma; esto es para no esperarla.
@@ -29,6 +30,9 @@ IMITACION="$RAIZ/supabase/tests/imitacion.sql"
 SEED="$RAIZ/supabase/seed.sql"
 MARCA=".base-local"
 PUERTO=""
+HOST=""
+# Lo más larga que puede ser la ruta de un socket Unix (sun_path de macOS: 104 bytes con el NUL final).
+MAX_SOCKET=103
 # Que nada del entorno cambie a qué base o cómo se conecta psql.
 unset PGOPTIONS PGSERVICE PGSERVICEFILE PGHOSTADDR PGPASSWORD PGTZ PGDATABASE PGUSER PGHOST PGPORT
 export PGCLIENTENCODING=UTF8
@@ -44,8 +48,9 @@ uso() {
   cat <<EOF
 Uso: bash scripts/base-local.sh <subcomando> [opciones]
 
-  iniciar [--puerto N]  initdb en una carpeta temporal fuera del repo y Postgres solo en 127.0.0.1,
-                        en un puerto libre (o el N que pidas)
+  iniciar [--puerto N]  initdb en una carpeta temporal fuera del repo y Postgres sin red: psql entra por un
+                        socket Unix en esa carpeta (si la ruta no cabe, solo 127.0.0.1), con un puerto
+                        libre (o el N que pidas)
   migrar [--seed]       la imitación de Supabase (supabase/tests/imitacion.sql) y supabase/migrations/*.sql
                         en orden; con --seed, también supabase/seed.sql
   probar [archivo ...]  los pgTAP de supabase/tests/database/*.sql (o solo los que pases), con un resumen por
@@ -88,16 +93,28 @@ revisar_dir() {
 
 cargar_estado() {
   revisar_dir
-  if [ ! -f "$DIR/$MARCA" ] || [ ! -f "$DIR/puerto" ]; then
+  if [ ! -f "$DIR/$MARCA" ] || [ ! -f "$DIR/puerto" ] || [ ! -f "$DIR/host" ]; then
     fallar "no hay una base local levantada en $DIR. Empieza con: bash scripts/base-local.sh iniciar (o usa todo)"
   fi
   PUERTO="$(cat "$DIR/puerto")"
+  HOST="$(cat "$DIR/host")"
   PG_BIN="$(cat "$DIR/pg_bin")"
   export PGPASSFILE="$DIR/pgpass"
 }
 
 sql() {
-  "$PG_BIN/psql" -X -q -h 127.0.0.1 -p "$PUERTO" -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
+  "$PG_BIN/psql" -X -q -h "$HOST" -p "$PUERTO" -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
+}
+
+# ¿Va por socket Unix? Sí, si la ruta del socket (con el puerto más largo) cabe y la carpeta no tiene caracteres que
+# haya que citar en las opciones de postgres (pg_ctl -o pasa por un shell). Si no, TCP solo en 127.0.0.1.
+con_socket() {
+  local ruta="$DIR/.s.PGSQL.65535"
+  [ "${#ruta}" -le "$MAX_SOCKET" ] || return 1
+  case "$DIR" in
+    *[!A-Za-z0-9/._-]*) return 1 ;;
+  esac
+  return 0
 }
 
 puerto_libre() {
@@ -106,7 +123,7 @@ puerto_libre() {
 
 # ---------------------------------------------------------------------------------------------------------------------
 iniciar() {
-  local pedido="${1:-}" puerto intento opciones locale version
+  local pedido="${1:-}" puerto intento opciones locale version host red
   revisar_dir
   revisar_postgres
   if [ -e "$DIR/datos" ] || [ -e "$DIR/puerto" ]; then
@@ -137,9 +154,20 @@ iniciar() {
     fallar "initdb falló"
   fi
 
-  # Solo TCP en 127.0.0.1 (sin socket Unix) y sin fsync: es una base de usar y tirar. LC_ALL=C porque en macOS, sin
-  # un locale válido en el entorno, el postmaster se cae al arrancar ("postmaster became multithreaded").
-  opciones="-c listen_addresses=127.0.0.1 -c unix_socket_directories='' -c fsync=off -c synchronous_commit=off"
+  # Sin red: psql entra por un socket Unix dentro de la carpeta (que es 700). En este Mac hay filtros de red (antivirus,
+  # VPN con proxy transparente) que a ratos colgaban unos 300 s una conexión TCP a 127.0.0.1. Si la ruta del socket no
+  # cabe, TCP solo en 127.0.0.1. Sin fsync: es una base de usar y tirar. LC_ALL=C porque en macOS, sin un locale
+  # válido en el entorno, el postmaster se cae al arrancar ("postmaster became multithreaded").
+  if con_socket; then
+    host="$DIR"
+    red="sin red"
+    opciones="-c listen_addresses='' -c unix_socket_directories=$DIR"
+  else
+    host=127.0.0.1
+    red="TCP en 127.0.0.1: la ruta del socket no cabe en $MAX_SOCKET caracteres"
+    opciones="-c listen_addresses=127.0.0.1 -c unix_socket_directories=''"
+  fi
+  opciones="$opciones -c fsync=off -c synchronous_commit=off"
   opciones="$opciones -c full_page_writes=off -c timezone=UTC -c log_timezone=UTC"
   if [ -f "$("$PG_BIN/pg_config" --sharedir)/extension/pg_cron.control" ]; then
     opciones="$opciones -c shared_preload_libraries=pg_cron -c cron.database_name=postgres"
@@ -155,10 +183,16 @@ iniciar() {
     fi
   done
   printf '%s\n' "$puerto" > "$DIR/puerto"
-  printf '127.0.0.1:%s:*:postgres:%s\n' "$puerto" "$(cat "$DIR/clave")" > "$DIR/pgpass"
+  printf '%s\n' "$host" > "$DIR/host"
+  # En .pgpass el host de un socket es la ruta de la carpeta (con \ y : escapados).
+  printf '%s:%s:*:postgres:%s\n' "$(printf '%s' "$host" | sed 's/[\\:]/\\&/g')" "$puerto" "$(cat "$DIR/clave")" > "$DIR/pgpass"
   chmod 600 "$DIR/pgpass"
   trap - EXIT
-  decir "Postgres $version en 127.0.0.1:$puerto, datos en $DIR (fuera del repo)"
+  if [ "$host" = 127.0.0.1 ]; then
+    decir "Postgres $version en 127.0.0.1:$puerto ($red), datos en $DIR (fuera del repo)"
+  else
+    decir "Postgres $version por el socket Unix de la carpeta (puerto $puerto, $red), datos en $DIR (fuera del repo)"
+  fi
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
