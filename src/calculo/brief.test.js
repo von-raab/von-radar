@@ -3,7 +3,8 @@
 import { describe, test, expect } from 'vitest';
 import { PLATAFORMAS, FORMATOS, fechaISOValida, validarFechas, normKeyword, agregarKeyword,
   keywordsUsadas, extraBrief, QUE_MAX, QUE_LARGO, listaQue, textoQue, validarQue, PORQUE_MAX, limpiarPorque,
-  juntarPorque } from './brief.js';
+  juntarPorque, VARIANTES_MAX, OPCIONES_MAX, OPCION_LARGO, validarVariantes, textoVariantes, limpiarVariantes,
+  variantesTexto } from './brief.js';
 
 describe('validarFechas', () => {
   test('las dos fechas bien y el término después del inicio', () => {
@@ -61,10 +62,17 @@ describe('extraBrief', () => {
   test('deja solo plataformas y formatos conocidos, en el orden de las listas y sin repetir', () => {
     expect(extraBrief({ plataformas: ['TIK_TOK', 'INSTA', 'TIK_TOK', 'FACEBOOK'], formatos: ['Story', 'Reel', 'Meme'],
       keywords: ['Sol', 'sol', '#playa'] }))
-      .toEqual({ plataformas: ['INSTA', 'TIK_TOK'], formatos: ['Reel', 'Story'], keywords: ['sol', 'playa'] });
+      .toEqual({ plataformas: ['INSTA', 'TIK_TOK'], formatos: ['Reel', 'Story'], keywords: ['sol', 'playa'],
+        aprobacion: false, variantes: [] });
   });
-  test('sin nada, las tres claves igual están, vacías', () => {
-    expect(extraBrief({})).toEqual({ plataformas: [], formatos: [], keywords: [] });
+  test('sin nada, las claves igual están, vacías (y sin pedir aprobación)', () => {
+    expect(extraBrief({})).toEqual({ plataformas: [], formatos: [], keywords: [], aprobacion: false, variantes: [] });
+  });
+  test('S95: la aprobación es un sí o no, y las variantes van limpias', () => {
+    const e = extraBrief({ aprobacion: true, variantes: [{ nombre: ' Talla ', opciones: ['S', 'M', 'M', ' L '] }] });
+    expect(e.aprobacion).toBe(true);
+    expect(e.variantes).toEqual([{ nombre: 'Talla', opciones: ['S', 'M', 'L'] }]);
+    expect(extraBrief({ aprobacion: 'si' }).aprobacion).toBe(false);
   });
   test('las listas del brief son las del PRD', () => {
     expect(PLATAFORMAS).toEqual(['INSTA', 'TIK_TOK', 'YOUTUBE', 'TWEET']);
@@ -132,5 +140,63 @@ describe('limpiarPorque y juntarPorque', () => {
     expect(juntarPorque(undefined, undefined)).toEqual({});
     juntarPorque(base, { a: '' });
     expect(base).toEqual({ a: 'x' });
+  });
+});
+
+// S95: "Requiere aprobación antes de publicar" (campanas.extra.aprobacion) y "Variantes del producto"
+// (campanas.extra.variantes): el creador elige una opción de cada una en su formulario.
+describe('variantes del producto', () => {
+  test('una por línea: el nombre, dos puntos y las opciones separadas por coma', () => {
+    expect(validarVariantes('Talla: S, M, L\n\n  Color :  Negro ,Blanco,  ')).toEqual({ ok: true, variantes: [
+      { nombre: 'Talla', opciones: ['S', 'M', 'L'] }, { nombre: 'Color', opciones: ['Negro', 'Blanco'] }] });
+  });
+  test('vacío: ninguna', () => {
+    expect(validarVariantes('  \n ')).toEqual({ ok: true, variantes: [] });
+    expect(validarVariantes(undefined)).toEqual({ ok: true, variantes: [] });
+  });
+  test('opciones repetidas cuentan una vez (sin distinguir mayúsculas)', () => {
+    expect(validarVariantes('Talla: S, s, M')).toEqual({ ok: true, variantes: [{ nombre: 'Talla', opciones: ['S', 'M'] }] });
+  });
+  test('los límites del PRD', () => {
+    expect([VARIANTES_MAX, OPCIONES_MAX, OPCION_LARGO]).toEqual([3, 20, 40]);
+  });
+  test('más de 3 líneas: dice cuántas tiene', () => {
+    const r = validarVariantes('A: 1\nB: 2\nC: 3\nD: 4');
+    expect(r).toMatchObject({ ok: false });
+    expect(r.ok === false && r.error).toMatch(/hasta 3.*tiene 4/);
+  });
+  test('una línea sin dos puntos o sin opciones dice cómo escribirla', () => {
+    for (const t of ['Talla S M L', 'Talla:', ': S, M']) {
+      const r = validarVariantes(t);
+      expect(r.ok, t).toBe(false);
+      expect(r.ok === false && r.error, t).toMatch(/línea 1.*Talla: S, M, L/);
+    }
+  });
+  test('más de 20 opciones o una opción o nombre de más de 40 caracteres: no pasa', () => {
+    const veinteYUna = Array.from({ length: 21 }, (_, i) => `T${i}`).join(', ');
+    expect(validarVariantes(`Talla: ${veinteYUna}`)).toMatchObject({ ok: false });
+    expect(validarVariantes(`Talla: ${'x'.repeat(41)}`)).toMatchObject({ ok: false });
+    expect(validarVariantes(`${'n'.repeat(41)}: S`)).toMatchObject({ ok: false });
+    expect(validarVariantes(`Talla: ${'x'.repeat(40)}`)).toMatchObject({ ok: true });
+  });
+  test('el mismo nombre dos veces: no pasa', () => {
+    const r = validarVariantes('Talla: S\ntalla: M');
+    expect(r.ok === false && r.error).toMatch(/Talla/);
+  });
+  test('textoVariantes vuelve a escribir lo guardado, para editar', () => {
+    expect(textoVariantes([{ nombre: 'Talla', opciones: ['S', 'M'] }, { nombre: 'Color', opciones: ['Rojo'] }]))
+      .toBe('Talla: S, M\nColor: Rojo');
+    expect(textoVariantes(null)).toBe('');
+    expect(textoVariantes([{ nombre: 3 }, 'x'])).toBe('');
+  });
+  test('limpiarVariantes: solo lo que tiene forma, con los topes', () => {
+    expect(limpiarVariantes([{ nombre: 'Talla', opciones: ['S', 7, '', 'M'] }, { nombre: '', opciones: ['x'] },
+      { nombre: 'Color', opciones: [] }, null])).toEqual([{ nombre: 'Talla', opciones: ['S', 'M'] }]);
+    expect(limpiarVariantes('Talla')).toEqual([]);
+    expect(limpiarVariantes([1, 2, 3, 4].map(i => ({ nombre: `V${i}`, opciones: ['a'] })))).toHaveLength(3);
+  });
+  test('variantesTexto: cómo se lee en la campaña', () => {
+    expect(variantesTexto([{ nombre: 'Talla', opciones: ['S', 'M', 'L'] }, { nombre: 'Color', opciones: ['Rojo'] }]))
+      .toEqual(['Talla (S, M, L)', 'Color (Rojo)']);
   });
 });

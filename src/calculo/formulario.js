@@ -4,74 +4,212 @@
 //   * cuándo vence el enlace del formulario (con la campaña, o 30 días);
 //   * cómo se lee en el Radar la respuesta que dejó el creador en campana_creadores.extra.formulario;
 //   * qué pasó con un envío, según lo que devuelve la RPC.
+// S95 (migración formulario_v2): la dirección va por partes y validada —región, comuna de la lista de esa región
+// (calculo/comunas-cl.js), calle, número (dígitos o S/N), depto y referencia opcionales— y el teléfono es un
+// celular chileno. Si la campaña lo pide, una opción de cada variante (campanas.extra.variantes) y la casilla "no
+// publico sin aprobación" (campanas.extra.aprobacion). Y lo que el equipo ve de un envío (el diálogo y el Excel).
+import { comunaPorCut, nombreRegion } from './comunas-cl.js';
 
 /** Los datos de envío, en el orden del formulario. */
-export const CAMPOS_ENVIO = Object.freeze(['nombre', 'direccion', 'comuna', 'telefono', 'nota']);
+export const CAMPOS_ENVIO = Object.freeze(['nombre', 'region', 'comuna', 'calle', 'numero', 'depto', 'referencia',
+  'telefono']);
 
 /** Largo mínimo y máximo de cada campo (en caracteres, ya sin espacios a los lados). Iguales en la migración. */
 export const LIMITES = Object.freeze({
   nombre: Object.freeze({ min: 2, max: 120 }),
-  direccion: Object.freeze({ min: 5, max: 200 }),
-  comuna: Object.freeze({ min: 2, max: 80 }),
-  telefono: Object.freeze({ min: 8, max: 20 }),
-  nota: Object.freeze({ min: 0, max: 300 }),
+  region: Object.freeze({ min: 2, max: 2 }),
+  comuna: Object.freeze({ min: 5, max: 5 }),
+  calle: Object.freeze({ min: 3, max: 120 }),
+  numero: Object.freeze({ min: 1, max: 6 }),
+  depto: Object.freeze({ min: 0, max: 40 }),
+  referencia: Object.freeze({ min: 0, max: 120 }),
+  telefono: Object.freeze({ min: 9, max: 20 }),
 });
 
+const OPCIONALES = new Set(['depto', 'referencia']);
 const VACIO = {
-  nombre: 'Escribe tu nombre y apellido.',
-  direccion: 'Escribe la dirección donde recibes el producto (calle y número).',
-  comuna: 'Escribe tu comuna.',
-  telefono: 'Escribe un teléfono de contacto para el despacho.',
+  nombre: 'Escribe el nombre y apellido de quien recibe.',
+  region: 'Elige tu región.',
+  comuna: 'Elige la comuna de la lista.',
+  calle: 'Escribe el nombre de la calle.',
+  numero: 'Escribe el número de la calle, o S/N si no tiene.',
+  telefono: 'Escribe tu celular para el despacho.',
 };
 const CORTO = {
-  nombre: 'Escribe tu nombre completo.',
-  direccion: 'Agrega calle y número.',
-  comuna: 'Escribe el nombre completo de la comuna.',
+  nombre: 'Escribe el nombre completo.',
+  calle: 'Escribe el nombre completo de la calle.',
+};
+const MAL = {
+  region: 'Elige tu región.',
+  comuna: 'Elige la comuna de la lista.',
+  numero: 'El número de la calle: solo dígitos o S/N.',
+  telefono: 'Escribe un celular chileno: +56 9 y 8 dígitos.',
 };
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
-// eslint-disable-next-line no-control-regex
-const CONTROL_NOTA = /[\u0000-\u0009\u000b-\u001f\u007f]/;   // la nota admite saltos de línea
-const TELEFONO = /^\+?[0-9 ()-]+$/;
+
+/**
+ * Un celular chileno escrito siempre igual ("+56 9 5555 0101"), o null si no es uno. Acepta espacios, guiones y
+ * puntos, con o sin el +56 (o 56).
+ * @param {unknown} valor @returns {string | null}
+ */
+export const telefonoCL = valor => {
+  const t = String(valor ?? '').replace(/[\s.-]/g, '');
+  const m = /^(?:\+?56)?9(\d{4})(\d{4})$/.exec(t);
+  return m ? `+56 9 ${m[1]} ${m[2]}` : null;
+};
+
+/**
+ * El número de la calle tal como se guarda: hasta 6 dígitos, o "S/N" (sin número), o null si no es ninguno.
+ * @param {unknown} valor @returns {string | null}
+ */
+export const numeroCalle = valor => {
+  const t = String(valor ?? '').replace(/\s+/g, '').toUpperCase();
+  if (/^\d{1,6}$/.test(t)) return t;
+  return /^S\/?N$/.test(t) ? 'S/N' : null;
+};
+
+/**
+ * Si el autocompletar del celular dejó "Calle Ficticia 123" en la calle, la calle y el número por separado; si no
+ * termina en un número (de hasta 6 dígitos, después de un nombre), null.
+ * @param {unknown} calle @returns {{calle: string, numero: string} | null}
+ */
+export const separarNumero = calle => {
+  const m = /^(.*\D)\s+(\d{1,6})$/.exec(String(calle ?? '').trim());
+  return m && m[1].trim().length >= LIMITES.calle.min ? { calle: m[1].trim(), numero: m[2] } : null;
+};
 
 /**
  * El error de un campo, o '' si está bien.
  * @param {string} campo uno de CAMPOS_ENVIO @param {unknown} valor
+ * @param {{region?: unknown}} [ctx] la comuna se revisa contra la región elegida
  * @returns {string}
  */
-export const validarCampo = (campo, valor) => {
+export const validarCampo = (campo, valor, ctx = {}) => {
   if (!Object.hasOwn(LIMITES, campo)) return 'Campo desconocido.';
   const v = typeof valor === 'string' ? valor.trim() : '';
+  if (!v) return OPCIONALES.has(campo) ? '' : VACIO[campo];
+  if (campo === 'region') return nombreRegion(v) ? '' : MAL.region;
+  if (campo === 'comuna') return comunaPorCut(v)?.region_cut === ctx.region ? '' : MAL.comuna;
+  if (campo === 'numero') return numeroCalle(v) ? '' : MAL.numero;
+  if (campo === 'telefono') return telefonoCL(v) ? '' : MAL.telefono;
   const { min, max } = LIMITES[campo];
-  if (!v) return campo === 'nota' ? '' : VACIO[campo];
   if (v.length > max) return `Máximo ${max} caracteres.`;
-  if ((campo === 'nota' ? CONTROL_NOTA : CONTROL).test(v)) return 'Tiene caracteres que no se pueden guardar.';
-  if (campo === 'telefono') {
-    const digitos = v.replace(/\D/g, '').length;
-    if (!TELEFONO.test(v) || digitos < 8 || digitos > 15) return 'Usa solo números (puede llevar + y espacios), al menos 8 dígitos.';
-    return '';
-  }
+  if (CONTROL.test(v)) return 'Tiene caracteres que no se pueden guardar.';
   if (v.length < min) return CORTO[campo] || `Mínimo ${min} caracteres.`;
   return '';
 };
 
+/** @typedef {{nombre: string, opciones: string[]}} VarianteCampana */
+
 /**
- * Valida todos los datos de envío. `datos` trae solo los campos del formulario, recortados (la nota vacía, null).
+ * Valida todos los datos de envío. `datos` trae solo los campos del formulario, recortados y normalizados (el
+ * teléfono y el número como los guarda la base; depto y referencia vacíos, null). Con variantes en la campaña,
+ * `datos.variantes` ({Talla: 'M'}); si pide aprobación, `datos.aprobacion`. Los errores de las variantes van como
+ * `variante_<i>`.
  * @param {Record<string, unknown>} entrada
- * @returns {{ok: boolean, errores: Record<string, string>, datos: Record<string, string|null>}}
+ * @param {{variantes?: readonly VarianteCampana[], aprobacion?: boolean}} [campana]
+ * @returns {{ok: boolean, errores: Record<string, string>, datos: Record<string, any>}}
  */
-export const validarEnvio = entrada => {
+export const validarEnvio = (entrada, campana = {}) => {
   /** @type {Record<string, string>} */ const errores = {};
-  /** @type {Record<string, string|null>} */ const datos = {};
+  /** @type {Record<string, any>} */ const datos = {};
   for (const c of CAMPOS_ENVIO) {
     const v = entrada?.[c];
-    const e = validarCampo(c, v);
+    const e = validarCampo(c, v, { region: entrada?.region });
     if (e) errores[c] = e;
     const limpio = typeof v === 'string' ? v.trim() : '';
-    datos[c] = limpio || (c === 'nota' ? null : '');
+    datos[c] = c === 'telefono' ? telefonoCL(limpio) ?? limpio : c === 'numero' ? numeroCalle(limpio) ?? limpio
+      : limpio || (OPCIONALES.has(c) ? null : '');
+  }
+  const variantes = campana.variantes || [];
+  if (variantes.length) {
+    const elegidas = entrada?.variantes && typeof entrada.variantes === 'object' ? entrada.variantes : {};
+    datos.variantes = {};
+    variantes.forEach((v, i) => {
+      const x = elegidas[v.nombre];
+      if (typeof x === 'string' && v.opciones.includes(x)) datos.variantes[v.nombre] = x;
+      else errores[`variante_${i}`] = `Elige una opción de «${v.nombre}».`;
+    });
+  }
+  if (campana.aprobacion) {
+    datos.aprobacion = entrada?.aprobacion === true;
+    if (!datos.aprobacion) errores.aprobacion = 'Para participar, confirma que no publicarás sin la aprobación de la marca.';
   }
   return { ok: !Object.keys(errores).length, errores, datos };
 };
+
+/**
+ * El resumen de arriba cuando el envío no pasa: "Revisa 2 datos: Comuna y Número."
+ * @param {readonly string[]} etiquetas los nombres de los campos con error, en el orden del formulario
+ * @returns {string}
+ */
+export const resumenErrores = etiquetas => {
+  const n = etiquetas.length;
+  if (!n) return '';
+  const lista = n === 1 ? etiquetas[0] : `${etiquetas.slice(0, -1).join(', ')} y ${etiquetas[n - 1]}`;
+  return `Revisa ${n} ${n === 1 ? 'dato' : 'datos'}: ${lista}.`;
+};
+
+/* ---------- lo que ve el equipo de un envío (S95) ---------- */
+
+/**
+ * @typedef {{id?: number, persona_id?: string, acepta?: boolean, created_at?: string, nombre?: string|null,
+ *   direccion?: string|null, numero?: string|null, depto?: string|null, comuna?: string|null, region?: string|null,
+ *   telefono?: string|null, referencia?: string|null, variantes?: unknown}} EnvioFormulario
+ */
+
+/**
+ * La dirección para el despacho: calle, número y depto. Una respuesta de antes de S95 la trae entera en `direccion`.
+ * @param {EnvioFormulario | null | undefined} r @returns {string}
+ */
+export const direccionEnvio = r => {
+  if (!r?.direccion) return '';
+  const calle = r.numero ? `${r.direccion} ${r.numero}` : r.direccion;
+  return r.depto ? `${calle}, ${r.depto}` : calle;
+};
+
+/** Las variantes elegidas: "Talla: M · Color: Rojo". @param {unknown} v @returns {string} */
+export const variantesRespuesta = v => (v && typeof v === 'object' && !Array.isArray(v)
+  ? Object.entries(v).filter(([, x]) => typeof x === 'string').map(([k, x]) => `${k}: ${x}`).join(' · ') : '');
+
+/**
+ * La última respuesta de cada persona (las de una persona fundida, juntas por `claveDe`), solo si aceptó. En el
+ * orden de quien respondió último.
+ * @template {EnvioFormulario} T
+ * @param {readonly T[]} respuestas @param {(personaId: string) => string} claveDe
+ * @returns {T[]}
+ */
+export const ultimasAceptadas = (respuestas, claveDe) => {
+  /** @type {Map<string, T>} */ const ultima = new Map();
+  const despues = (/** @type {T} */ a, /** @type {T} */ b) =>
+    String(a.created_at) > String(b.created_at) || (a.created_at === b.created_at && (a.id ?? 0) > (b.id ?? 0));
+  for (const r of respuestas) {
+    const k = claveDe(String(r.persona_id));
+    const antes = ultima.get(k);
+    if (!antes || despues(r, antes)) ultima.set(k, r);
+  }
+  return [...ultima.values()].filter(r => r.acepta).sort((a, b) => (despues(a, b) ? -1 : 1));
+};
+
+/** Las columnas del Excel "Descargar envíos". */
+export const ENCABEZADO_ENVIOS = Object.freeze(['Creador', 'Nombre', 'Dirección', 'Comuna', 'Región', 'Teléfono',
+  'Variante', 'Referencia']);
+
+/**
+ * Las filas del Excel de envíos (lo que recibe write-excel-file): la cabecera en negrita y una fila por creador que
+ * aceptó. Solo lo que necesita el courier: nunca el RUT ni el correo.
+ * @param {readonly EnvioFormulario[]} envios
+ * @param {{usuarioDe: (personaId: string) => string}} o
+ * @returns {{value: string, fontWeight?: 'bold'}[][]}
+ */
+export const filasEnvios = (envios, { usuarioDe }) => [
+  ENCABEZADO_ENVIOS.map(value => ({ value, fontWeight: /** @type {'bold'} */ ('bold') })),
+  ...envios.map(r => [
+    usuarioDe(String(r.persona_id)) ? `@${usuarioDe(String(r.persona_id))}` : '', r.nombre || '', direccionEnvio(r),
+    r.comuna || '', r.region || '', r.telefono || '', variantesRespuesta(r.variantes), r.referencia || '',
+  ].map(value => ({ value }))),
+];
 
 const DIA = 86400000;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

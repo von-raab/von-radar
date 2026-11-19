@@ -1,6 +1,6 @@
 // El desplegable buscable (S36): filtrar y el teclado son funciones puras, sin DOM. Opciones inventadas.
 import { describe, test, expect } from 'vitest';
-import { filtrarOpciones, moverActivo, teclaCombobox } from './combobox.js';
+import { filtrarOpciones, moverActivo, teclaCombobox, opcionAlConfirmar } from './combobox.js';
 
 const OPS = [
   { v: '', l: 'Todas' }, { v: 'scl', l: 'Santiago' }, { v: 'vap', l: 'Valparaíso' },
@@ -73,5 +73,30 @@ describe('teclaCombobox', () => {
   test('cualquier otra tecla no es del combobox: el input la escribe', () => {
     expect(teclaCombobox(abierto, 'a')).toBeNull();
     expect(teclaCombobox(cerrado, 'Home')).toBeNull();
+  });
+});
+
+// S95: en modo `completar` (la comuna del formulario público), escribir "provi" y apretar Enter elige Providencia, y
+// salir del campo con una sola que calza también; con varias, no adivina.
+describe('opcionAlConfirmar', () => {
+  const ops = [{ v: '13123', l: 'Providencia' }, { v: '13120', l: 'Ñuñoa' }, { v: '13130', l: 'San Miguel' },
+    { v: '13131', l: 'San Ramón' }];
+  test('lo escrito igual a una opción (sin tildes) la elige siempre', () => {
+    expect(opcionAlConfirmar(ops, filtrarOpciones(ops, 'nunoa'), 'nunoa', { enter: false })).toEqual(ops[1]);
+  });
+  test('sin `completar`, nada más', () => {
+    expect(opcionAlConfirmar(ops, filtrarOpciones(ops, 'provi'), 'provi', { enter: true })).toBeNull();
+  });
+  test('con Enter, la primera que se ve', () => {
+    expect(opcionAlConfirmar(ops, filtrarOpciones(ops, 'provi'), 'provi', { enter: true, completar: true })).toEqual(ops[0]);
+    expect(opcionAlConfirmar(ops, filtrarOpciones(ops, 'san'), 'san', { enter: true, completar: true })).toEqual(ops[2]);
+  });
+  test('al salir, solo si calza una', () => {
+    expect(opcionAlConfirmar(ops, filtrarOpciones(ops, 'provi'), 'provi', { enter: false, completar: true })).toEqual(ops[0]);
+    expect(opcionAlConfirmar(ops, filtrarOpciones(ops, 'san'), 'san', { enter: false, completar: true })).toBeNull();
+  });
+  test('sin texto o sin opciones a la vista, ninguna', () => {
+    expect(opcionAlConfirmar(ops, ops, '  ', { enter: true, completar: true })).toBeNull();
+    expect(opcionAlConfirmar(ops, [], 'xyz', { enter: true, completar: true })).toBeNull();
   });
 });
