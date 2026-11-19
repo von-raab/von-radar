@@ -1,34 +1,19 @@
 // S92: la bandeja de avisos desde el Radar. Sin red: supabase-js es de mentira y contesta lo que el test le pone en la
-// cola (como datos/favoritos.test.js). Todo sintético.
+// cola (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({ supabase: { from: t => red.consulta(t) } }));
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar, pasos, paso } from './consulta-falsa.js';
 
 import { leerAvisos, marcarLeidos, marcarSinLeer, marcarTodoLeido, archivarAviso, desarchivarAviso, LIMITE_AVISOS } from './avisos.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 
 const aviso = (id, o = {}) => ({ id, para: 'u-a', tipo: 'mencion', de: 'u-b', persona_id: 'p1', campana_id: null, propuesta_id: null,
   nota_id: 3, detalle: { n: 1 }, leido_en: null, archivado_en: null, creado: '2026-11-19T10:00:00Z', ...o });
-const pasos = (q, k) => q.pasos.filter(([n]) => n === k).map(([, a]) => a);
-const paso = (q, k) => pasos(q, k)[0];
 
 beforeEach(() => {
   vi.stubGlobal('navigator', { onLine: true });
-  red.respuestas.length = 0; red.llamadas.length = 0;
+  reiniciar();
 });
 
 describe('leerAvisos', () => {

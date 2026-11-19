@@ -1,39 +1,9 @@
 // S86: el Historial desde el Radar (la RPC linea_de_tiempo y la tabla notas). Sin red: supabase-js es de mentira y
-// contesta lo que el test le pone en la cola (como datos/responsables.test.js). Todo sintético.
+// contesta lo que el test le pone en la cola (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [], canales: [], quitados: [] };
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  r.canal = nombre => {
-    const c = { nombre, on: [], suscrito: false };
-    c.api = {
-      on: (tipo, filtro, fn) => { c.on.push({ tipo, filtro, fn }); return c.api; },
-      subscribe: () => { c.suscrito = true; return c.api; },
-    };
-    r.canales.push(c);
-    return c.api;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({
-  supabase: {
-    from: t => red.consulta(t),
-    rpc: (n, args) => { const q = red.consulta('rpc:' + n); red.llamadas[red.llamadas.length - 1].args = args; return q; },
-    channel: n => red.canal(n),
-    removeChannel: c => { red.quitados.push(c); return Promise.resolve(); },
-  },
-}));
-
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar } from './consulta-falsa.js';
 import { leerLineaDeTiempo, contarSistema, crearNota, editarNota, borrarNota, volverNota, escucharNotas, COLUMNAS_NOTA } from './historial.js';
 
 const fila = (id, o = {}) => ({ id, persona_id: 'p1', campana_id: null, propuesta_id: null, autor: 'u-a', texto: 'Hola',
@@ -42,7 +12,7 @@ const pasos = q => q.pasos.map(([k, a]) => [k, ...a]);
 
 beforeEach(() => {
   vi.stubGlobal('navigator', { onLine: true });
-  red.respuestas.length = 0; red.llamadas.length = 0; red.canales.length = 0; red.quitados.length = 0;
+  reiniciar();
 });
 
 describe('leerLineaDeTiempo', () => {

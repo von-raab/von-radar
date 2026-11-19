@@ -1,34 +1,19 @@
 // S91: los favoritos desde el Radar. Sin red: supabase-js es de mentira y contesta lo que el test le pone en la cola
-// (como datos/recordatorios.test.js). Todo sintético.
+// (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({ supabase: { from: t => red.consulta(t) } }));
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar, pasos, paso } from './consulta-falsa.js';
 
 import { fijarFilas, filasActuales } from './memoria.js';
 import { marcarFavorito, quitarFavorito, ordenarFavoritos } from './favoritos.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 
 const fila = (tipo, ref, orden = 0) => ({ owner: 'u-a', tipo, ref, orden });
-const pasos = (q, k) => q.pasos.filter(([n]) => n === k).map(([, a]) => a);
-const paso = (q, k) => pasos(q, k)[0];
 
 beforeEach(() => {
   vi.stubGlobal('navigator', { onLine: true });
-  red.respuestas.length = 0; red.llamadas.length = 0;
+  reiniciar();
   fijarFilas({ favoritos: [fila('persona', 'p1', 0)] });
 });
 

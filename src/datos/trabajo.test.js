@@ -1,31 +1,11 @@
 // S62 (H-bug 2): cada guardado del trabajo del equipo deja al día también las filas crudas en memoria
 // (filasActuales). Los cambios en vivo de otra persona rearman el estado desde ellas: sin esto, una edición, un alta,
 // la personalidad o la audiencia recién guardadas volvían al valor viejo en pantalla. Sin red: supabase-js es de
-// mentira y contesta lo que el test le pone en la cola. Todo sintético.
+// mentira y contesta lo que el test le pone en la cola (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  // Una consulta de supabase-js: cada método se anota y devuelve la misma consulta; al esperarla, contesta la
-  // siguiente respuesta de la cola.
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({
-  // S84: la RPC anota también sus parámetros (`args`)
-  supabase: { from: t => red.consulta(t),
-    rpc: (n, a) => { const q = red.consulta('rpc:' + n); red.llamadas[red.llamadas.length - 1].args = a; return q; } },
-}));
-
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales, avisoFilas, contactoLeido } from './memoria.js';
 import { adaptar } from './adaptador.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
@@ -48,7 +28,7 @@ const select = q => q.pasos.find(([k]) => k === 'select')?.[1]?.[0];
 
 let avisos;
 beforeEach(() => {
-  red.respuestas = []; red.llamadas = [];
+  reiniciar();
   fijarFilas(filasBase());
   avisos = 0;
   avisoFilas(() => { avisos++; });

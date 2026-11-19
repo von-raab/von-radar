@@ -1,22 +1,9 @@
 // S89: los recordatorios desde el Radar. Sin red: supabase-js es de mentira y contesta lo que el test le pone en la cola
-// (como datos/plan.test.js). Todo sintético.
+// (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({ supabase: { from: t => red.consulta(t) } }));
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar, paso } from './consulta-falsa.js';
 
 import { fijarFilas, filasActuales } from './memoria.js';
 import { crearRecordatorio, posponerRecordatorio, marcarRecordatorio, borrarRecordatorio } from './recordatorios.js';
@@ -24,11 +11,10 @@ import { COLUMNAS_CARGA } from './cargar.js';
 
 const fila = (id, o = {}) => ({ id, owner: 'u-a', persona_id: 'p1', campana_id: null, propuesta_id: null, texto: null,
   para: '2026-11-19T12:00:00+00:00', pospuesto: 0, hecho_en: null, updated_at: '2026-11-18T10:00:00+00:00', ...o });
-const paso = (q, k) => q.pasos.find(([n]) => n === k)?.[1];
 
 beforeEach(() => {
   vi.stubGlobal('navigator', { onLine: true });
-  red.respuestas.length = 0; red.llamadas.length = 0;
+  reiniciar();
   fijarFilas({ recordatorios: [fila(1), fila(2, { campana_id: 'c1', persona_id: null })] });
 });
 
