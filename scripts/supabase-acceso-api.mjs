@@ -12,6 +12,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { crearTap } from './tap.mjs';
 
 const estado = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8' }));
 const leer = (...nombres) => {
@@ -22,13 +23,7 @@ const API = leer('API_URL').replace(/\/$/, '');
 const ANON = leer('ANON_KEY', 'PUBLISHABLE_KEY');
 const SECRETA = leer('SERVICE_ROLE_KEY', 'SECRET_KEY');
 
-let fallas = 0;
-let n = 0;
-const ok = (cond, desc, detalle = '') => {
-  n += 1;
-  if (cond) console.log(`ok ${n} - ${desc}`);
-  else { fallas += 1; console.log(`not ok ${n} - ${desc}${detalle ? `  (${detalle})` : ''}`); }
-};
+const { ok, terminar } = crearTap({ fallaron: 'pruebas de acceso', pasaron: 'pruebas de acceso por la API' });
 
 const pedir = async (ruta, { metodo = 'GET', token = ANON, apikey = ANON, cuerpo, tipo = 'application/json', extra = {} } = {}) => {
   const res = await fetch(`${API}${ruta}`, {
@@ -173,9 +168,4 @@ ok(r.ok && Array.isArray(r.datos) && r.datos.length === 1, 'fotos: el miembro pu
 await pedir(`/rest/v1/miembros?email=eq.${encodeURIComponent(MIEMBRO)}`, { metodo: 'DELETE', ...comoServicio });
 await pedir(`/auth/v1/admin/users/${userId}`, { metodo: 'DELETE', ...comoServicio });
 
-console.log(`1..${n}`);
-if (fallas) {
-  console.error(`${fallas} de ${n} pruebas de acceso fallaron.`);
-  process.exit(1);
-}
-console.log(`Las ${n} pruebas de acceso por la API pasaron.`);
+terminar();

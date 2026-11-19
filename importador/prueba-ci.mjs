@@ -22,6 +22,7 @@ import { importar } from './cargar.js';
 import { esLocal } from './entorno.js';
 import { TABLAS, TABLAS_EN_ORDEN } from './tablas.js';
 import { CAMBIOS_VARIANTE_1, ESPERADO, VARIANTE_1 } from './fixtures/sintetico.js';
+import { crearTap } from '../scripts/tap.mjs';
 
 const IMPORTAR = fileURLToPath(new URL('./importar.js', import.meta.url));
 const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: clave } = process.env;
@@ -30,19 +31,7 @@ if (!esLocal(url)) { console.error('Estas pruebas solo corren contra el Supabase
 const cliente = crearCliente(url, clave);
 const base = crearBase(cliente);
 
-/* ---------- salida tipo TAP ---------- */
-let n = 0;
-let fallas = 0;
-const ok = (cond, desc, detalle = '') => {
-  n += 1;
-  if (cond) console.log(`ok ${n} - ${desc}`);
-  else { fallas += 1; console.log(`not ok ${n} - ${desc}${detalle ? `  (${detalle})` : ''}`); }
-};
-const terminar = () => {
-  console.log(`1..${n}`);
-  if (fallas) { console.error(`${fallas} de ${n} comprobaciones fallaron.`); process.exit(1); }
-  console.log(`Las ${n} comprobaciones pasaron.`);
-};
+const { ok, terminar } = crearTap();
 
 /* ---------- la base, vista por fuera del importador ---------- */
 const TODAS = [...TABLAS_EN_ORDEN, 'ediciones', 'propuestas'];
