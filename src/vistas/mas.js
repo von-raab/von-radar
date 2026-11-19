@@ -25,6 +25,7 @@ import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calc
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
   cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
 import { invalidarCachesER } from './audiencia.js';
+import { DIVULGACION_DEF, validarDivulgacion } from '../calculo/cruce.js';
 import { render } from './creadores.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
 import { pintarHome } from './home.js';
@@ -46,9 +47,11 @@ const CFG_META = {
   dias_sin_respuesta: ['Mi día: días sin respuesta del cliente', 'días', 'una propuesta enviada pasa a "Esperando a otros" si nadie responde su lista en estos días.'],
   dias_entrega:   ['Mi día: días que tarda un despacho', 'días', 'el Radar no sabe cuándo llega un envío: lo da por entregado estos días después de despacharlo.'],
   dias_publicar:  ['Mi día: días para publicar', 'días', 'un despacho entregado pasa a "Esperando" si el creador no publica en estos días.'],
+  // S94 (solo en B): el cruce con el export
+  dias_gracia_post: ['Días de gracia para publicar', 'días', 'una pieza comprometida queda "vencida sin post" si el export no trae su publicación en estos días después de su fecha.'],
 };
-// S88: los días de Mi día existen solo en B (A no cambia)
-const CFG_SOLO_B = new Set(['dias_sin_respuesta', 'dias_entrega', 'dias_publicar']);
+// S88: los días de Mi día existen solo en B (A no cambia); S94, los días de gracia
+const CFG_SOLO_B = new Set(['dias_sin_respuesta', 'dias_entrega', 'dias_publicar', 'dias_gracia_post']);
 const CFG_PCT = new Set(['imp_seg_INSTA','imp_seg_TIK_TOK','activacion','er_tope']);
 
 /* ================= FÓRMULAS EDITABLES =================
@@ -85,6 +88,20 @@ const pintarRefTramo = dis => {
   </section>`;
 };
 
+// S94, en B: "Cómo se declara la publicidad", las palabras (hashtags) que el cruce con el export busca en cada post.
+// Se guarda con el mismo "Guardar y aplicar" en config_equipo.cfg.divulgacion (solo si no son las de siempre).
+const pintarDivulgacion = dis => {
+  const cambiada = CFG.divulgacion.join(',') !== DIVULGACION_DEF.join(',');
+  return `<div class="cfgrid cfgdiv"><div class="cfitem${cambiada ? ' cambiado' : ''}">
+    <label for="cfgDivulgacion">Cómo se declara la publicidad</label>
+    <div class="de" id="cfgDivulgacionDe">Los hashtags que cuentan como aviso de publicidad, separados por coma. Un post de la campaña sin
+      ninguno (ni "publicidad" o "colaboración pagada" en el texto) queda marcado "Sin #ad".</div>
+    <div class="fila"><input id="cfgDivulgacion" data-cfg-div value="${esc(CFG.divulgacion.join(', '))}" autocomplete="off"
+      spellcheck="false" aria-describedby="cfgDivulgacionDe"${dis}></div>
+    <div class="orig">Por defecto: <b>${esc(DIVULGACION_DEF.join(', '))}</b>${cambiada ? ' · <b>modificado</b>' : ''}</div>
+  </div></div>`;
+};
+
 // Un miembro `equipo` ve la configuración del equipo pero no la cambia: los campos quedan sin editar y sin botones.
 const SOLO_ADMIN = `<p class="nota" style="margin:20px 0 0;max-width:70ch"><b>Solo un admin puede cambiar esto.</b>
   Es la configuración de todo el equipo: si algo no calza, pídeselo a un admin.</p>`;
@@ -112,6 +129,7 @@ export const pintarCfg = () => {
       </div>`;
     }).join('')}
   </div>
+  ${esB() ? pintarDivulgacion(dis) : ''}
   ${esB() ? pintarRefTramo(dis) : ''}
   ${admin ? `<div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
     <button class="pbtn" id="cfgSave">Guardar y aplicar</button>
@@ -189,9 +207,20 @@ export const pintarCfg = () => {
     const ref = refDeCampos(camposRef.map(el => ({ tramo: el.dataset.refTramo, red: el.dataset.refRed, texto: el.value,
       tocado: el.value !== el.defaultValue })), CFG.ref_tramo, t => numCL(t, { decimal: true }));
     ref.malos.forEach(({ i, motivo }) => malos.push([camposRef[i], motivo]));
+    // S94, en B: las palabras de la publicidad (lo que nadie tocó queda como estaba)
+    const campoDiv = b ? /** @type {HTMLInputElement | null} */ ($('cfgDivulgacion')) : null;
+    let divulgacion = null;
+    if (campoDiv) {
+      avisoCfg(campoDiv, '');
+      if (campoDiv.value !== campoDiv.defaultValue) {
+        const v = validarDivulgacion(campoDiv.value);
+        if (v.ok) divulgacion = v.palabras; else malos.push([campoDiv, v.error]);
+      }
+    }
     if (b && malos.length) { malos.forEach(([el, txt]) => avisoCfg(el, txt)); malos[0][0].focus(); sfx('nada'); return; }
     Object.assign(CFG, nuevos);
     if (b) CFG.ref_tramo = ref.ref;
+    if (divulgacion) CFG.divulgacion = divulgacion;
     await cargar([['Aplicando los valores nuevos','proyecciones, reportes y estadística'],
                   ['Recalculando','']], () => { cfgAplicar(); cfgGuardarYa(); });
   };

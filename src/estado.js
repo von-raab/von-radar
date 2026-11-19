@@ -29,6 +29,7 @@ import { fitER as fitERde } from './calculo/estadistica.js';
 import { alcanceEsperado } from './calculo/proyeccion.js';
 import { refTramoDe } from './calculo/referencia.js';
 import { DIAS_MIDIA_DEF, DIAS_MIDIA_RANGO } from './calculo/midia.js';
+import { DIAS_GRACIA_DEF, DIAS_GRACIA_RANGO, DIVULGACION_DEF, divulgacionDe } from './calculo/cruce.js';
 
 // D son los datos tal como los armó la capa de datos (datos/adaptador.js), con la forma del JSON de
 // antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
@@ -105,6 +106,8 @@ const cfgMedida = () => ({
   er_tope:        0.25,
   // S88: los días de "Mi día" (calculo/midia.js): sin respuesta del cliente, entrega estimada y espera de publicación
   ...DIAS_MIDIA_DEF,
+  // S94: los días de gracia para publicar (el cruce con el export: "vencida sin post")
+  dias_gracia_post: DIAS_GRACIA_DEF,
 });
 export const CFG_DEF = cfgMedida();
 // Se guarda solo lo que difiere del valor medido: si una carga nueva cambia el medido, lo que nadie tocó lo sigue.
@@ -115,6 +118,9 @@ const cfgCambios = () => {
     .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
   const ref = refTramoDe(CFG.ref_tramo);
   if (Object.keys(ref).length) c.ref_tramo = ref;
+  // S94: las palabras que declaran la publicidad, solo si no son las de siempre
+  const div = divulgacionDe(CFG);
+  if (div.join('\u001f') !== DIVULGACION_DEF.join('\u001f')) c.divulgacion = div;
   return c;
 };
 /** Guarda CFG en la base (solo un admin). @returns {Promise<import('./ui/guardado.js').Resultado>} */
@@ -123,9 +129,9 @@ export const cfgGuardar = () => configGuardar({ cfg: cfgCambios() }, 'la configu
 // (hubo un parser que convertía 48,4867 en 484.867) vuelve al medido.
 const CFG_RANGO = { emv_imp:[0.5, 5000], imp_seg_INSTA:[0.001, 5], imp_seg_TIK_TOK:[0.001, 5],
   activacion:[0.01, 1], costo_creador:[0, 1e8], costo_producto:[0, 1e8], er_tope:[0.01, 5],
-  ...Object.fromEntries(Object.keys(DIAS_MIDIA_DEF).map(k => [k, DIAS_MIDIA_RANGO])) };
+  ...Object.fromEntries(Object.keys(DIAS_MIDIA_DEF).map(k => [k, DIAS_MIDIA_RANGO])), dias_gracia_post: DIAS_GRACIA_RANGO };
 // S88: los días de Mi día son enteros
-const CFG_ENTEROS = new Set(Object.keys(DIAS_MIDIA_DEF));
+const CFG_ENTEROS = new Set([...Object.keys(DIAS_MIDIA_DEF), 'dias_gracia_post']);
 export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k];
   return isFinite(v) && (!CFG_ENTEROS.has(k) || Number.isInteger(v)) && (!r || (v >= r[0] && v <= r[1])); };
 // Lo guardado sobre los valores medidos. El saneo es en memoria: lo fuera de rango vuelve al medido.
@@ -133,6 +139,7 @@ const cfgDe = guardado => {
   const c = Object.assign({}, CFG_DEF);
   for (const k of Object.keys(CFG_DEF)) if (guardado?.[k] !== undefined && cfgEnRango(k, guardado[k])) c[k] = guardado[k];
   c.ref_tramo = refTramoDe(guardado?.ref_tramo);   // la referencia por tamaño (2026-11-18), solo lo ajustado y en rango
+  c.divulgacion = divulgacionDe(guardado);          // S94: cómo se declara la publicidad (o las palabras de siempre)
   return c;
 };
 export let CFG = cfgDe(CONF.cfg);
@@ -145,7 +152,7 @@ if (esAdmin() && Object.keys(CFG_DEF).some(k => CONF.cfg?.[k] !== undefined && !
 // "Volver a los valores medidos" (Configuración) y la vuelta atrás de un guardado que la base no aceptó: CFG se
 // reemplaza entero, y eso solo se puede hacer acá.
 // "Volver a los valores medidos" también saca los ajustes por tamaño (2026-11-18).
-export const cfgRestablecer = () => { CFG = Object.assign({}, CFG_DEF, { ref_tramo: {} }); };
+export const cfgRestablecer = () => { CFG = Object.assign({}, CFG_DEF, { ref_tramo: {}, divulgacion: [...DIVULGACION_DEF] }); };
 export const cfgVolverAGuardada = () => { CFG = cfgDe(CONF.cfg); };
 // La regla de "engagement confiable" (erOkDe) vive en calculo/engagement.js.
 // S63: si un admin cambia el tope, las fundidas vuelven a decidir si quedan "a revisar" con sus plantillas (D.personas).

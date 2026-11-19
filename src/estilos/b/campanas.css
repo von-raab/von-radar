@@ -1034,3 +1034,26 @@
   /* la barra de los elegidos, en la vista de la campaña, también a 44 px al tacto */
   :root[data-diseno="b"] #vCampana .lotebar .pbtn{min-height:44px}
 }
+
+/* S94: de qué fecha son las cifras, lo que dejó el cruce con el export y "Revisar publicaciones" (vistas/cruce.js) */
+:root[data-diseno="b"] #vCampana .cv-cruce{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:-20px 0 32px;
+  font-size:13px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .cv-cifras-nota:not([hidden]) + .cv-cruce{margin-top:-24px}
+:root[data-diseno="b"] #vCampana .cv-fresca{margin:0}
+/* más de 30 días: ámbar, y el texto dice "hace N días" (no solo el color) */
+:root[data-diseno="b"] #vCampana .cv-fresca.vieja{padding:2px 8px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
+  background:var(--b-warn-bg);color:var(--b-warn-ink)}
+:root[data-diseno="b"] #vCampana .cv-cruce-res{margin:0;flex:1 1 320px;color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .cv-cruce-res .lnk{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;
+  background:none;border:0;padding:0;cursor:pointer}
+:root[data-diseno="b"] #vCampana .cv-cruce-res .lnk:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
+:root[data-diseno="b"] #vCampana .cv-cruce #cvRevisar{margin-left:auto}
+/* lo que le falta a una publicación: chips con texto */
+:root[data-diseno="b"] #vCampana .cv-pz-chk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+:root[data-diseno="b"] #vCampana .cv-pz-falta{padding:1px 7px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
+  background:var(--b-warn-bg);color:var(--b-warn-ink);font-size:11.5px;font-weight:600;white-space:nowrap}
+:root[data-diseno="b"] #vCampana tr.cv-pz-resalte > *{background:var(--b-warn-bg)}
+@media (max-width:600px){
+  :root[data-diseno="b"] #vCampana .cv-cruce{margin-top:-16px}
+  :root[data-diseno="b"] #vCampana .cv-cruce #cvRevisar{margin-left:0}
+}

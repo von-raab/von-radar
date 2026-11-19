@@ -265,3 +265,33 @@ describe('los ajustes y el Deshacer', () => {
     expect(queProximoPaso('  ')).toBe('paso «sin nombre» agregado');
   });
 });
+
+// S94: lo que el cruce con el export encontró en una publicación de la campaña (extra.chequeo)
+describe('hoy: publicaciones sin #ad o sin mención (el cruce con el export)', () => {
+  const pub = (link, persona_id, chequeo, campana_id = 'c1') => ({ campana_id, persona_id, link, chequeo });
+  test('una por lo que falta, para el responsable del creador o de la campaña; null no cuenta', () => {
+    const r = itemsMiDia(base({
+      creadores: [cre('c1', 'p1'), cre('c1', 'p2', { responsable: OTRA })],
+      piezas: [
+        pub('https://example.com/a', 'p1', { divulga: false, hashtag: true, mencion: false }),
+        pub('https://example.com/b', 'p2', { divulga: false, hashtag: null, mencion: null }),
+        pub('https://example.com/c', 'p1', { divulga: null, hashtag: false, mencion: null }),
+      ],
+    }));
+    expect(r.hoy.map(x => [x.tipo, x.titulo, x.accion, x.campanaId, x.personaId])).toEqual([
+      ['revisar', 'Pieza sin #ad de @sint_p1', 'abrir', 'c1', 'p1'],
+      ['revisar', 'Sin mención de la marca: @sint_p1', 'abrir', 'c1', 'p1'],
+    ]);
+    expect(cuandoItem(r.hoy[0])).toBe('Según el export: pídele que lo corrija');
+    expect(resumenMiDia(r)).toBe('Mi día: 2 para hoy');
+  });
+  test('no en una campaña archivada ni de un creador que no aceptó', () => {
+    const r = itemsMiDia(base({
+      campanas: [camp('c1'), camp('c2', { archivada_en: '2026-11-10T00:00:00Z' })],
+      responsables: [resp(1, 'c1', YO), resp(2, 'c2', YO)],
+      creadores: [cre('c1', 'p1', { estado: 'rechazo' }), cre('c2', 'p2')],
+      piezas: [pub('https://example.com/a', 'p1', { divulga: false }), pub('https://example.com/b', 'p2', { divulga: false }, 'c2')],
+    }));
+    expect(r.hoy).toEqual([]);
+  });
+});

@@ -16,6 +16,7 @@ const normal = v => {
       if (x === null || x === undefined) continue;
       if (k === 'cid') continue;   // el id de la campaña en `hist`: el JSON no lo traía
       if (k === 'persona_id') continue;   // la fila de cada cuenta (revisión 2026-11-16, #3): el JSON no lo traía
+      if (k === 'texto') continue;   // S94: lo que el importador saca del texto de cada post (extra.texto): el JSON no lo traía
       if ((k === 'hist' || k === 'top_posts') && Array.isArray(x) && !x.length) continue;
       o[k] = normal(x);
     }

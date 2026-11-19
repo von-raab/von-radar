@@ -17,7 +17,9 @@ import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
-import { PID } from '../estado.js';
+import { PID, M } from '../estado.js';
+import { frescuraPerfil } from '../calculo/frescura.js';
+import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
 import { contactoBHTML, contactoBTexto } from '../ui/contacto.js';
@@ -144,6 +146,12 @@ const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span
  * @param {string} id
  * @param {{repintar?: boolean}} [opciones]
  */
+// S94, en B: de qué fecha son los seguidores y el ER de la ficha: los del export (la última carga) o, si llegó a
+// tener, los de la captura de perfiles (extra.captura.fecha, S101). Una persona dada de alta a mano no tiene export.
+const frescuraHTML = p => {
+  const f = frescuraPerfil({ export: p.manual ? null : M.generado || null, captura: p.captura?.fecha ?? null, hoy: hoyISO() });
+  return f ? `<p class="ffresca${f.viejo ? ' vieja' : ''}">${esc(f.texto)}</p>` : '';
+};
 export const abrir = (id, { repintar = false } = {}) => {
   const p = PID.get(id); if (!p) return;
   ABIERTA = p.id;
@@ -164,6 +172,7 @@ export const abrir = (id, { repintar = false } = {}) => {
       <div class="sub">${p.nom ? esc(p.nom)+' · ' : ''}${esc(TRAMO_LBL[p.tramo]||'')} ·
         ${nf(p.seg)} seguidores entre ${p.cuentas.length} ${p.cuentas.length === 1 ? 'cuenta':'cuentas'} ·
         MetaId ${esc(p.id)}</div>
+      ${b ? frescuraHTML(p) : ''}
       <div class="fbtns">
         ${p.cuentas.filter(c => c.link).map(c => `<a class="pbtn" href="${esc(urlSegura(c.link))}"
           target="_blank" rel="noopener">${logo(c.red)} ${esc(RED[c.red]||c.red)} ↗</a>`).join('')}

@@ -105,6 +105,36 @@ export const diasGraciaDe = cfg => {
 export const cuentasMarca = v => etiquetas(Array.isArray(v) ? v : String(v ?? '').split(/[\s,]+/),
   { menciones: true, max: MAX_CUENTAS_MARCA });
 
+/**
+ * El campo "Cuentas de la marca" del brief: hasta 5 usuarios (con o sin `@`), separados por coma o espacio.
+ * @param {unknown} texto
+ * @returns {{ok: true, cuentas: string[]} | {ok: false, error: string}}
+ */
+export const validarCuentasMarca = texto => {
+  const partes = String(texto ?? '').split(/[\s,]+/).map(x => x.trim()).filter(Boolean);
+  if (partes.some(x => !/^@?[\p{L}\p{N}._]{1,60}\/?$/u.test(x))) {
+    return { ok: false, error: 'Escribe solo el usuario de cada cuenta, como @marca (sin links).' };
+  }
+  const cuentas = etiquetas(partes, { menciones: true });
+  if (cuentas.length > MAX_CUENTAS_MARCA) {
+    return { ok: false, error: `Hasta ${MAX_CUENTAS_MARCA} cuentas de la marca: quita ${cuentas.length - MAX_CUENTAS_MARCA}.` };
+  }
+  return { ok: true, cuentas };
+};
+
+/** Las cuentas de la marca de vuelta en el campo: "@a, @b". @param {unknown} cuentas */
+export const textoCuentasMarca = cuentas => cuentasMarca(cuentas).map(c => '@' + c).join(', ');
+
+/**
+ * El campo de Ajustes "Cómo se declara la publicidad": palabras separadas por coma (con o sin #).
+ * @param {unknown} texto
+ * @returns {{ok: true, palabras: string[]} | {ok: false, error: string}}
+ */
+export const validarDivulgacion = texto => {
+  const palabras = etiquetas(String(texto ?? '').split(','), { max: MAX_DIVULGACION });
+  return palabras.length ? { ok: true, palabras } : { ok: false, error: 'Escribe al menos una palabra, como ad.' };
+};
+
 /** El texto de una pieza, venga de la memoria (`top_posts`: extra ya abierto) o de una fila de la base. */
 const textoDePieza = pieza => {
   const t = pieza?.texto ?? pieza?.extra?.texto;
@@ -137,6 +167,15 @@ export const chequeoDe = (pieza, campana, cfg) => {
 };
 
 /**
+ * Lo que le falta a una pieza para pintarla: con texto, chequeoDe con el brief y los Ajustes de ahora; sin texto, lo
+ * que guardó la base (`extra.chequeo`), o nada.
+ * @param {any} pieza @param {any} campana @param {any} cfg
+ * @returns {Partial<Chequeo> | null}
+ */
+export const revisionDe = (pieza, campana, cfg) => (textoDePieza(pieza) ? chequeoDe(pieza, campana, cfg)
+  : (pieza?.chequeo ?? pieza?.extra?.chequeo ?? null));
+
+/**
  * Los chips de lo que le falta a una pieza, en texto (no solo color).
  * @param {Partial<Chequeo> | null | undefined} chequeo
  * @returns {string[]}
@@ -164,14 +203,17 @@ const menosDias = (iso, n) => {
  * una publicación del export (no registrada a mano en el Radar), las que vencieron sin post (pendientes con fecha
  * anterior a hoy − días de gracia) y las piezas a las que les falta algo (su `extra.chequeo`). Con los ids de cada
  * grupo (publicadas: el id de la publicación; vencidas: el de la pieza comprometida; el resto: el de la publicación).
- * @param {{campanaId: string, piezas: readonly any[], plan: readonly any[], cfg?: any, hoy: string}} entrada
- *   `piezas`: filas de `piezas` (con `id`, `campana_id` y `extra`)
+ * Lo que le falta a cada pieza sale de su texto con el brief y los Ajustes de ahora (chequeoDe); sin texto, de la
+ * revisión que guardó la base (`extra.chequeo`).
+ * @param {{campanaId: string, piezas: readonly any[], plan: readonly any[], cfg?: any, hoy: string, campana?: any}} entrada
+ *   `piezas`: filas de `piezas` (con `id`, `campana_id` y `extra`); `campana`: la campaña (keywords, cuentas_marca)
  * @returns {ResumenCruce}
  */
-export const resumenCruce = ({ campanaId, piezas, plan, cfg = null, hoy }) => {
+export const resumenCruce = ({ campanaId, piezas, plan, cfg = null, hoy, campana = null }) => {
   const suyas = piezas.filter(x => x?.campana_id === campanaId);
   const porId = new Map(suyas.map(x => [x.id, x]));
   const limite = menosDias(hoy, diasGraciaDe(cfg));
+  /** @type {Record<GrupoCruce, number[]>} */
   const ids = { publicadas: [], vencidas: [], sinDivulgacion: [], sinHashtag: [], sinMencion: [] };
   for (const f of plan) {
     if (f?.campana_id !== campanaId) continue;
@@ -181,7 +223,7 @@ export const resumenCruce = ({ campanaId, piezas, plan, cfg = null, hoy }) => {
     } else if (f.estado !== 'publicada' && f.fecha && f.fecha < limite) ids.vencidas.push(f.id);
   }
   for (const x of suyas) {
-    const q = x.extra?.chequeo;
+    const q = revisionDe(x, campana, cfg);
     if (q?.divulga === false) ids.sinDivulgacion.push(x.id);
     if (q?.hashtag === false) ids.sinHashtag.push(x.id);
     if (q?.mencion === false) ids.sinMencion.push(x.id);

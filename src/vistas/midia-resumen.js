@@ -14,6 +14,7 @@ import { irA } from '../ui/navegacion.js';
 import { T, P, D, YO, CFG, todasCampanas } from '../estado.js';
 import { estadoDe } from '../calculo/seguimiento.js';
 import { itemsMiDia, contarVencidos, resumenMiDia, vencidosTxt } from '../calculo/midia.js';
+import { revisionDe } from '../calculo/cruce.js';
 import { pasosLeidos } from './alertas.js';
 import { recordatoriosParaMiDia } from './recordatorios.js';
 
@@ -22,6 +23,8 @@ import { recordatoriosParaMiDia } from './recordatorios.js';
  * memoria (`top_posts` con su campaña), con la forma que pide itemsMiDia.
  */
 export const creadoresEnMemoria = () => {
+  const porId = new Map(todasCampanas().map(c => [c.id, c]));
+  const campanaDe = id => porId.get(id) || null;
   /** @type {any[]} */ const creadores = [];
   /** @type {any[]} */ const piezas = [];
   for (const p of P) {
@@ -31,7 +34,9 @@ export const creadoresEnMemoria = () => {
       creadores.push({ campana_id: h.cid, persona_id: String(p.id), ids, usuario: p.u ?? null, estado: estadoDe(h),
         responsable: typeof h.resp === 'string' ? h.resp : null });
     }
-    for (const t of p.top_posts || []) if (t?.cid) piezas.push({ campana_id: t.cid, persona_id: String(p.id) });
+    // S94: con lo que le falta según el cruce con el export (con el brief y los Ajustes de ahora)
+    for (const t of p.top_posts || []) if (t?.cid) piezas.push({ campana_id: t.cid, persona_id: String(p.id), link: t.link ?? null,
+      chequeo: revisionDe(t, campanaDe(t.cid), CFG) });
   }
   return { creadores, piezas };
 };

@@ -154,7 +154,9 @@ describe('admiteDeshacer', () => {
     for (const a of ['leer-avisos', 'archivar-aviso']) expect(admiteDeshacer(a)).toBe(true);
     expect(textoAviso('leer-avisos')).toBe('Avisos marcados como leídos');
     expect(textoAviso('archivar-aviso')).toBe('Aviso archivado');
-    expect(ACCIONES_DESHACER.size).toBe(49);
+    // S94: "Revisar publicaciones" (una sola entrada)
+    expect(admiteDeshacer('revisar-publicaciones')).toBe(true);
+    expect(ACCIONES_DESHACER.size).toBe(50);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

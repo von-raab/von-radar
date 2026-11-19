@@ -17,7 +17,9 @@ import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js'
 import { erImposible, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros, categoriaComoRango,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
-import { P, PID, F, erRank, todasCampanas } from '../estado.js';
+import { P, PID, F, M, erRank, todasCampanas } from '../estado.js';
+import { frescuraPerfil } from '../calculo/frescura.js';
+import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';
 import { leerFiltrosGuardados, guardarFiltro, renombrarFiltro, borrarFiltro } from '../datos/filtros.js';
 import { guardando } from '../ui/guardado.js';
@@ -650,6 +652,9 @@ export const render = () => {
       `viendo ${nf(desde+1)}–${nf(desde+mostrar.length)}`
     : `${nf(P.length)} creadores · viendo ${nf(desde+1)}–${nf(desde+mostrar.length)}, ordenados por ` +
       `${$('orden').options[$('orden').selectedIndex].text.toLowerCase()}`;
+  // S94, en B: de qué fecha son los seguidores y el ER ("Seguidores y ER al 2 nov (export)")
+  const fresca = esB() ? frescuraPerfil({ export: M.generado || null, hoy: hoyISO() }) : null;
+  if (fresca) document.getElementById('rc').textContent += ` · ${fresca.texto}`;
   pintarPaginas(paginas, r.length, desde, mostrar.length);
   if (!r.length && ULT_N) sfx('nada');
   ULT_N = r.length;

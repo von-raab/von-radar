@@ -54,7 +54,8 @@ const mdQuienEs = () => QUIEN || YO.id || null;
 const deOtra = () => !!QUIEN && QUIEN !== YO.id;
 const mdNombre = id => GENTE?.find(m => m.user_id === id)?.nombre || 'otra persona';
 
-const MD_TIPO = { paso: 'Tarea', pieza: 'Pieza', propuesta: 'Propuesta', despacho: 'Despacho', recordatorio: 'Recordatorio' };
+const MD_TIPO = { paso: 'Tarea', pieza: 'Pieza', propuesta: 'Propuesta', despacho: 'Despacho', recordatorio: 'Recordatorio',
+  revisar: 'Revisar' };
 
 /* ---------- esperando_cliente ---------- */
 const leerEsp = async () => {
@@ -91,7 +92,7 @@ const accionesDe = it => {
     return `${url ? `<button type="button" class="pbtn sec chico" data-accion="md-copiar" data-prop="${esc(it.propuestaId)}">Copiar enlace</button>` : ''}
       <button type="button" class="lnk" data-accion="md-prop" data-prop="${esc(it.propuestaId)}">Abrir propuesta</button>`;
   }
-  if (it.tipo === 'despacho') return abrir('creador', it.personaId);
+  if (it.tipo === 'despacho' || it.tipo === 'revisar') return abrir('creador', it.personaId);   // S94: revisar, el post del cruce
   // S89: Hecho y Posponer (vistas/recordatorios.js) y abrir su ficha
   if (it.tipo === 'recordatorio') return `<button type="button" class="pbtn sec chico" data-accion="rec-hecho"
       data-rec="${esc(it.recordatorioId)}" aria-label="Marcar como hecho: ${esc(it.titulo)}">Hecho</button>

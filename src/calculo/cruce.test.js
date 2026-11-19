@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DIVULGACION_DEF, DIAS_GRACIA_DEF, etiquetas, textoDe, divulgacionDe, diasGraciaDe, cuentasMarca, chequeoDe,
+  validarCuentasMarca, textoCuentasMarca, validarDivulgacion,
   chipsChequeo, resumenCruce, textoResumenCruce, textoRevision,
 } from './cruce.js';
 
@@ -69,6 +70,32 @@ describe('cuentasMarca', () => {
   });
 });
 
+describe('validarCuentasMarca (el campo del brief)', () => {
+  it('acepta hasta 5 y las deja normalizadas', () => {
+    expect(validarCuentasMarca(' @Marca_Ficticia, @otra ')).toEqual({ ok: true, cuentas: ['marca_ficticia', 'otra'] });
+    expect(validarCuentasMarca('')).toEqual({ ok: true, cuentas: [] });
+  });
+  it('con más de 5, avisa y no guarda', () => {
+    expect(validarCuentasMarca('a b c d e f')).toEqual({ ok: false, error: 'Hasta 5 cuentas de la marca: quita 1.' });
+  });
+  it('un link o algo que no es un usuario, avisa', () => {
+    expect(validarCuentasMarca('https://instagram.com/marca').ok).toBe(false);
+  });
+  it('de vuelta al campo: "@a, @b"', () => {
+    expect(textoCuentasMarca(['a', 'b'])).toBe('@a, @b');
+    expect(textoCuentasMarca(undefined)).toBe('');
+  });
+});
+
+describe('validarDivulgacion (Ajustes)', () => {
+  it('lee la lista separada por comas, sin # y sin repetir', () => {
+    expect(validarDivulgacion('#ad, Publi, ad')).toEqual({ ok: true, palabras: ['ad', 'publi'] });
+  });
+  it('vacía, avisa (sin palabras no se puede revisar)', () => {
+    expect(validarDivulgacion(' , ')).toEqual({ ok: false, error: 'Escribe al menos una palabra, como ad.' });
+  });
+});
+
 describe('chequeoDe', () => {
   const campana = { keywords: ['skin care', 'sintetico'], cuentas_marca: ['cuenta_ficticia'] };
   it('con todo: declara, usa el hashtag y menciona la marca', () => {
@@ -122,6 +149,13 @@ describe('resumenCruce', () => {
     const r = resumenCruce({ campanaId: 'c1', piezas, plan, cfg: null, hoy });
     expect(r).toEqual({ publicadas: 1, vencidas: 1, sinDivulgacion: 2, sinHashtag: 1, sinMencion: 1,
       ids: { publicadas: [1], vencidas: [12], sinDivulgacion: [1, 2], sinHashtag: [2], sinMencion: [3] } });
+  });
+  it('con el texto a mano, cuenta con el brief y los Ajustes de ahora (no con la revisión guardada)', () => {
+    const conTexto = [{ id: 5, campana_id: 'c1', extra: { texto: { hashtags: ['ad'], menciones: ['otra'], divulga: false },
+      chequeo: { divulga: false, hashtag: false, mencion: false } } }];
+    const r = resumenCruce({ campanaId: 'c1', piezas: conTexto, plan: [], cfg: null, hoy,
+      campana: { keywords: [], cuentas_marca: ['otra'] } });
+    expect([r.sinDivulgacion, r.sinHashtag, r.sinMencion]).toEqual([0, 0, 0]);
   });
   it('los días de gracia corren la fecha', () => {
     expect(resumenCruce({ campanaId: 'c1', piezas, plan, cfg: { dias_gracia_post: 7 }, hoy }).vencidas).toBe(0);

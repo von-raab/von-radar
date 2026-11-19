@@ -193,6 +193,33 @@ describe('los días de Mi día (cfg)', () => {
   });
 });
 
+// S94: los días de gracia para publicar y cómo se declara la publicidad (el cruce con el export).
+describe('el cruce con el export (cfg)', () => {
+  it('días de gracia: 1 por defecto, entero de 0 a 90; las palabras de la publicidad, las de siempre o las guardadas', () => {
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 11, cfg: {} }] })));
+    expect(E.CFG_DEF.dias_gracia_post).toBe(1);
+    expect(E.CFG.divulgacion).toEqual(['ad', 'publicidad', 'publi', 'colaboracion', 'colab', 'patrocinado', 'sponsored']);
+    expect(E.cfgEnRango('dias_gracia_post', 1.5)).toBe(false);
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 12,
+      cfg: { dias_gracia_post: 3, divulgacion: ['#AD', 'publi'] } }] })));
+    expect([E.CFG.dias_gracia_post, E.CFG.divulgacion]).toEqual([3, ['ad', 'publi']]);
+  });
+  it('se guardan solo si cambian, y "Volver a los valores medidos" las deja como siempre', async () => {
+    let guardado;
+    base.guardarConfig = async c => { guardado = c; return { version: 14 }; };
+    E.reemplazarDatos(adaptar(filas({ config_equipo: [{ bench: BENCH, version: 13, cfg: {} }] })));
+    E.CFG.er_tope = 0.3;
+    await E.cfgGuardar();
+    expect(guardado.cfg).toEqual({ er_tope: 0.3 });
+    E.CFG.divulgacion = ['ad'];
+    E.CFG.dias_gracia_post = 2;
+    await E.cfgGuardar();
+    expect(guardado.cfg).toEqual({ er_tope: 0.3, dias_gracia_post: 2, divulgacion: ['ad'] });
+    E.cfgRestablecer();
+    expect(E.CFG.divulgacion).toEqual(['ad', 'publicidad', 'publi', 'colaboracion', 'colab', 'patrocinado', 'sponsored']);
+  });
+});
+
 describe('estadoCamp', () => {
   it('H-bug 13: "hoy" es el de cada llamada: pasada la medianoche, la que terminó ayer ya es finalizada', () => {
     const c = { tipo: 'campana', hasta: '2026-11-09' };

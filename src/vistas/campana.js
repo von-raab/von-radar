@@ -44,6 +44,8 @@ import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
 import { planHTML, montarPlan, releerPlan, cerrarPlan, planFuera, planDeVuelta } from './plan.js';
+import { cruceHTML, repintarCruce, montarCruce } from './cruce.js';
+import { cuentasMarca } from '../calculo/cruce.js';
 import { montarHistorial, enfocarNota, cuentaDe } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { botonFavorito, anotarReciente } from './favoritos.js';
@@ -226,6 +228,7 @@ export const pintarCampana = () => {
         <dl class="cv-brief">
           <div><dt>Formatos</dt><dd>${chips(c.formatos, 'sin definir')}</dd></div>
           <div><dt>Keywords</dt><dd>${chips(c.keywords, 'sin keywords')}</dd></div>
+          <div><dt>Cuentas de la marca</dt><dd>${chips(cuentasMarca(c.cuentas_marca).map(x => '@' + x), 'sin cuentas')}</dd></div>
           ${queHTML('Qué sí', c.dos)}${queHTML('Qué no', c.donts)}
         </dl>
       </div>
@@ -268,6 +271,7 @@ export const pintarCampana = () => {
       data-resp-id="${esc(c.id)}">${responsablesHTML('campana', c.id)}</div>
     <div class="cv-cifras" id="cvCifras" role="list" aria-label="Cifras de la campaña">${cifrasHTML(filas)}</div>
     <p class="cv-cifras-nota" id="cvCifrasNota"${notaCifras(filas) ? '' : ' hidden'}>${notaCifras(filas)}</p>
+    ${cruceHTML(c)}
     <section class="cv-bloque" id="cvCreadores" aria-labelledby="cvCreTit">
       <div class="cv-bcab"><h2 id="cvCreTit">Creadores</h2><span id="cvCreN">${creadoresN(filas)}</span>
         ${filas.length ? selectorModoHTML(modoActual()) + herramientasHTML(filas) : ''}</div>
@@ -331,6 +335,7 @@ const repintarCifras = () => {
   if ($('cvCreN')) $('cvCreN').textContent = creadoresN(filas);
   const cuentas = $('cvCuentas'), n = cuentasLefty(c).length;
   if (cuentas) { cuentas.textContent = cuentasTxt(n); cuentas.hidden = !n; }
+  repintarCruce();   // S94: de qué fecha son las cifras y lo que dejó el cruce
 };
 // Mientras se guarda, la casilla de esa fila queda deshabilitada (también si la vista se repinta). Cada cambio
 // lleva su número por fila: si falla uno que ya no es el último, no se vuelve atrás (pisaría el más nuevo).
@@ -629,6 +634,8 @@ export const montarCampana = () => {
     creadores: () => { const c = campanaActual(); return c ? creadoresDe(c) : []; },
     repintarCifras,
   });
+  // S94: de qué fecha son las cifras, lo que dejó el cruce y "Revisar publicaciones"
+  montarCruce({ campana: campanaActual });
   montarFormularioCreador();
   // S84: las casillas, la barra de los elegidos, el responsable de cada fila y "Solo los míos"
   const enVista = () => esB() && !$('vCampana').classList.contains('oculto');

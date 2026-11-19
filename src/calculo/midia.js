@@ -33,7 +33,7 @@ import { partesChile, fichaDe } from './recordatorios.js';
  * @typedef {import('./recordatorios.js').Recordatorio & {sobre?: string | null}} RecordatorioMiDia
  *   (S89: `sobre` es el nombre de su ficha, que pone la vista)
  * @typedef {{dias_sin_respuesta: number, dias_entrega: number, dias_publicar: number}} CfgMiDia
- * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio'} TipoItem
+ * @typedef {'paso' | 'pieza' | 'propuesta' | 'despacho' | 'recordatorio' | 'revisar'} TipoItem
  * @typedef {{tipo: TipoItem, id: string, titulo: string, donde: string, fecha: string, dias: number,
  *   accion: 'hecho' | 'mover' | 'copiar' | 'abrir' | 'recordatorio' | null, campanaId?: string, pasoId?: number,
  *   planId?: number, personaId?: string, usuario?: string | null, propuestaId?: number | string,
@@ -81,7 +81,7 @@ const mdTxt = v => (v === null || v === undefined ? '' : String(v));
 const mdArroba = u => { const x = mdTxt(u).trim().replace(/^@+/, ''); return x ? '@' + x : 'un creador'; };
 /** @param {CampanaMiDia | undefined} c @returns {c is CampanaMiDia} */
 const cuenta = c => !!c && c.tipo !== 'pool_scouting' && !c.archivada_en && c.cerrada !== true && c.piezas == null;
-const MD_ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4 };
+const MD_ORDEN = { paso: 0, pieza: 1, propuesta: 2, despacho: 3, recordatorio: 4, revisar: 5 };
 /** @param {ItemMiDia} a @param {ItemMiDia} b */
 const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - MD_ORDEN[b.tipo]
   || a.titulo.localeCompare(b.titulo, 'es') || a.id.localeCompare(b.id);
@@ -94,9 +94,12 @@ const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || MD_ORDEN[a.tipo] - 
  *   esperando  propuestas enviadas sin respuesta del cliente hace `dias_sin_respuesta` o más, y despachos que se
  *              dan por entregados (fecha + `dias_entrega`) y siguen sin publicación a los `dias_publicar` días;
  *   recordatorios  los de la persona que vienen (S89); los vencidos y los de hoy van a vencido y hoy, como ítems.
+ *   (S94) en hoy, además, las publicaciones de una campaña que según el cruce con el export no declaran la publicidad
+ *   ("Pieza sin #ad") o no mencionan la marca ("Sin mención"): `chequeo` de cada pieza, solo cuando es false.
  * @param {{yo: string | null | undefined, hoy: string, campanas?: readonly CampanaMiDia[], responsables?: readonly RespMiDia[],
  *   creadores?: readonly CreadorMiDia[], pasos?: readonly PasoMiDia[], plan?: readonly PlanMiDia[],
- *   piezas?: readonly {campana_id?: string | null, persona_id?: string | null}[], propuestas?: readonly PropuestaMiDia[],
+ *   piezas?: readonly {campana_id?: string | null, persona_id?: string | null, link?: string | null,
+ *     chequeo?: {divulga?: boolean | null, mencion?: boolean | null} | null}[], propuestas?: readonly PropuestaMiDia[],
  *   esperando?: readonly EsperandoMiDia[], despachos?: readonly DespachoMiDia[], recordatorios?: readonly RecordatorioMiDia[],
  *   cfg?: Partial<Record<keyof CfgMiDia, unknown>> | null}} entrada
  * @returns {ItemsMiDia}
@@ -203,6 +206,22 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
       usuario: k.usuario ?? null });
   }
 
+  // S94: lo que el cruce con el export encontró en las publicaciones de la campaña (para quien sigue a ese creador)
+  for (const t of piezas) {
+    const q = t.chequeo;
+    if (!q || (q.divulga !== false && q.mencion !== false) || !t.campana_id || !t.persona_id) continue;
+    const c = camp.get(mdTxt(t.campana_id));
+    if (!cuenta(c)) continue;
+    const k = creadorPor.get(`${mdTxt(t.campana_id)}|${mdTxt(t.persona_id)}`);
+    if (k?.estado === 'rechazo' || !creadorMio(k, c)) continue;
+    const quien = mdArroba(k?.usuario);
+    const base = { tipo: /** @type {TipoItem} */ ('revisar'), donde: nombre(c), fecha: hoy, dias: 0,
+      accion: /** @type {'abrir'} */ ('abrir'), campanaId: c.id, personaId: mdTxt(k?.persona_id ?? t.persona_id),
+      usuario: k?.usuario ?? null };
+    if (q.divulga === false) out.hoy.push({ ...base, id: `revisar:${c.id}:${mdTxt(t.link)}:divulga`, titulo: `Pieza sin #ad de ${quien}` });
+    if (q.mencion === false) out.hoy.push({ ...base, id: `revisar:${c.id}:${mdTxt(t.link)}:mencion`, titulo: `Sin mención de la marca: ${quien}` });
+  }
+
   // S89: el día y la hora de cada recordatorio son los de Chile
   for (const r of recordatorios) {
     if (r.hecho_en || !r.para) continue;
@@ -247,6 +266,7 @@ export const cuandoItem = ({ tipo, dias, hora }) => {
   const cuando = d => (d <= 0 ? 'hoy' : hace(d));
   if (tipo === 'propuesta') return `Enviada ${cuando(-dias)}, sin respuesta`;
   if (tipo === 'despacho') return `Entregado ${cuando(-dias)} (estimado), sin publicar`;
+  if (tipo === 'revisar') return 'Según el export: pídele que lo corrija';
   if (tipo === 'recordatorio') {
     if (dias < 0) return `Era para ${hace(-dias)}`;
     const dia = dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : `En ${dias} días`;

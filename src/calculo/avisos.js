@@ -122,7 +122,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // S91: la estrella (agregar se deshace quitándolo; quitar, volviéndolo a poner en su lugar)
   'agregar-favorito', 'quitar-favorito',
   // S92: la bandeja (marcar todo como leído vuelve a dejarlos sin leer; archivar, lo devuelve)
-  'leer-avisos', 'archivar-aviso']);
+  'leer-avisos', 'archivar-aviso',
+  // S94: "Revisar publicaciones" de una campaña (Deshacer suelta lo que asignó: una sola entrada)
+  'revisar-publicaciones']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 

@@ -37,9 +37,12 @@ import { formCalc } from './formulas.js';
 import { CFG, P, PID, todasCampanas } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { piezaDe } from '../datos/adaptador.js';
+import { revisionDe, chipsChequeo } from '../calculo/cruce.js';
 
 /** Las piezas leídas por campaña: {estado: 'leyendo' | 'ok' | 'error', filas}. */
 const PZ = new Map();
+/** S94: las publicaciones resaltadas por el resumen del cruce (vistas/cruce.js): {cid, ids}. */
+let RESALTE = { cid: null, ids: new Set() };
 /** Lo pegado (por campaña): el texto y, por link, a quién va. */
 const PEGADO = new Map();
 /** S99: "Actualizar cifras" por campaña: {pidiendo: boolean, texto: string}. */
@@ -193,14 +196,21 @@ const origenHTML = pz => {
   return `<span class="cv-pz-origen">${o ? ` · ${esc(o)}` : ''}</span>`;
 };
 
+// S94: lo que le falta a la publicación según el cruce (Sin #ad, Sin hashtag, Sin mención), en texto
+const chipsHTML = pz => {
+  const l = chipsChequeo(revisionDe(pz, CTX.campana(), CFG));
+  return l.length ? `<span class="cv-pz-chk">${l.map(t => `<span class="cv-pz-falta">${esc(t)}</span>`).join('')}</span>` : '';
+};
+
 const filaPzHTML = pz => {
   const p = personaDe(pz.persona_id);
   const quien = quienTxt(p);
-  return `<tr data-pz="${pz.id}">
+  const resaltada = RESALTE.cid === pz.campana_id && RESALTE.ids.has(pz.id);
+  return `<tr data-pz="${pz.id}"${resaltada ? ' class="cv-pz-resalte"' : ''}>
     <td class="nombre"><b>${esc(quien)}</b>
       <span class="dato">${pz.red && RED[pz.red] ? `<span class="cv-red">${logo(pz.red)}${esc(RED[pz.red])}</span> · ` : ''}<a
         class="cv-pz-link" href="${esc(urlSegura(pz.link))}" target="_blank" rel="noopener noreferrer">${esc(TIPO_LBL[pz.tipo] || pz.tipo || 'Link')}</a>${
-        origenHTML(pz)}</span></td>
+        origenHTML(pz)}</span>${chipsHTML(pz)}</td>
     ${CAMPOS_CIFRA.map(k => celdaCifra(pz, k, quien)).join('')}
     <td class="r" data-er>${pz.er != null ? pf(pz.er) : '<span class="cv-nada">—</span>'}</td>
     <td class="r" data-emv>${pz.emv != null ? clp(pz.emv) : '<span class="cv-nada">—</span>'}</td>
@@ -238,6 +248,12 @@ const repintarTabla = () => {
   const n = piezasDeCampana(CTX.campana()?.id).length;
   if ($('cvPubN')) $('cvPubN').textContent = `${n} ${n === 1 ? 'registrada' : 'registradas'}`;
 };
+
+/**
+ * S94: resalta en la tabla las publicaciones de un grupo del resumen del cruce (las sin #ad, sin hashtag o sin mención).
+ * @param {string} cid @param {number[]} ids
+ */
+export const resaltarPiezas = (cid, ids) => { RESALTE = { cid, ids: new Set(ids) }; repintarTabla(); };
 
 /** Al volver a abrir una campaña ya leída, relee sus piezas (otro miembro pudo registrar alguna). @param {string} cid */
 export const releerPiezas = cid => { if (PZ.has(cid)) leer(cid); };

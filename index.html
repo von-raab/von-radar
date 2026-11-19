@@ -482,6 +482,11 @@
       <div class="campo entero"><label for="cKwIn">Keywords</label>
         <div class="kws" id="cKws"><div class="chips" id="cKwChips"></div><div id="cKwCombo"></div></div>
         <span class="ayuda">Escribe y aprieta Enter para crear una; las de otras campañas se sugieren solas.</span></div>
+      <!-- S94: las cuentas que el creador tiene que mencionar (campanas.extra.cuentas_marca); el cruce al importar las busca -->
+      <div class="campo entero"><label for="cMarca">Cuentas de la marca</label>
+        <input id="cMarca" type="text" autocomplete="off" spellcheck="false" placeholder="@marca, @marca_cl"
+          aria-describedby="cMarcaAyuda">
+        <span class="ayuda" id="cMarcaAyuda">Hasta 5. Al importar, el Radar asigna a la campaña los posts que las mencionan o usan una keyword.</span></div>
       <!-- S68: lo que ve el creador en su formulario (/p/form/<token>): campanas.extra.dos / donts -->
       <div class="campo que"><label for="cDos">Qué sí</label>
         <textarea id="cDos" rows="4" spellcheck="true" aria-describedby="cQueAyuda"
