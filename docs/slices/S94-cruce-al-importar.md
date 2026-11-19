@@ -114,3 +114,6 @@ Decisiones:
 Revisado en local con el build de test, `vite preview` y una base de mentira (page.route) a 1280 y 390 px, claro y
 oscuro: la línea de la fecha, el resumen con sus enlaces, los chips, "Revisar publicaciones" con su aviso y Deshacer,
 la ficha (también con datos de más de 30 días, en ámbar), Ajustes y Mi día.
+
+- **Auditoría de la v5 (2026-11-19):** `frescuraDatos` se borró: ninguna vista la usaba (la línea de las cifras es
+  `lineaCifras` y la ficha usa `frescuraPerfil`). `diaDe` acepta solo strings.

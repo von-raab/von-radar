@@ -9,32 +9,14 @@ import { diaCorto } from './cruce.js';
 /** Desde cuántos días un dato es viejo. */
 export const DIAS_VIEJO = 30;
 
-/** El día (AAAA-MM-DD) de una fecha o de un instante (este, en la hora de Chile). @param {unknown} v */
-const diaDe = v => {
-  const s = typeof v === 'string' ? v : v && typeof v === 'object' ? (/** @type {any} */ (v).fecha ?? /** @type {any} */ (v).inicio) : null;
-  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null;
-  return s.length > 10 ? diaDeChile(s) : s;
-};
+/** El día (AAAA-MM-DD) de una fecha o de un instante (este, en la hora de Chile). @param {unknown} s */
+const diaDe = s => (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(s) ? null : s.length > 10 ? diaDeChile(s) : s);
 /** La más nueva de varias fechas, o null. @param {unknown[]} lista */
 const masNueva = lista => lista.map(diaDe).filter(/** @returns {d is string} */ d => !!d).sort().pop() ?? null;
 /** "hoy", "ayer", "hace 5 días". @param {number} d */
 const haceTxt = d => (d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`);
-
-/**
- * "Datos del export al 12 nov (hace 5 días)", o "Datos de hace 45 días (export del 3 oct)" si pasaron más de 30.
- * @param {{importaciones?: readonly unknown[], campana?: {carga?: string | null} | null, captura?: unknown, hoy: string}} entrada
- *   `importaciones`: fechas (AAAA-MM-DD o instantes) u objetos con `fecha` o `inicio`; la carga de la campaña cuenta
- *   como una más
- * @returns {{fecha: string, dias: number, viejo: boolean, texto: string} | null}
- */
-export const frescuraDatos = ({ importaciones = [], campana = null, hoy }) => {
-  const fecha = masNueva([...importaciones, campana?.carga ?? null]);
-  if (!fecha) return null;
-  const dias = Math.max(0, diasEntre(fecha, hoy));
-  const viejo = dias > DIAS_VIEJO;
-  return { fecha, dias, viejo, texto: viejo ? `Datos de hace ${dias} días (export del ${diaCorto(fecha)})`
-    : `Datos del export al ${diaCorto(fecha)} (${haceTxt(dias)})` };
-};
+/** Cuántos días tiene una fecha y si ya es vieja. @param {string} fecha @param {string} hoy */
+const edad = (fecha, hoy) => { const dias = Math.max(0, diasEntre(fecha, hoy)); return { dias, viejo: dias > DIAS_VIEJO }; };
 
 /**
  * La línea de debajo de las cifras de una campaña: "Cifras del export al 12 nov · a mano el 15 nov · Apify hoy", con
@@ -51,9 +33,7 @@ export const lineaCifras = ({ export: exp = null, mano = null, captura = null, h
     c ? `Apify ${cuando(c) ?? `el ${diaCorto(c)}`}` : '',
   ].filter(Boolean);
   if (!partes.length) return null;
-  const nueva = /** @type {string} */ (masNueva([e, m, c]));
-  const dias = Math.max(0, diasEntre(nueva, hoy));
-  const viejo = dias > DIAS_VIEJO;
+  const { dias, viejo } = edad(/** @type {string} */ (masNueva([e, m, c])), hoy);
   return { texto: `Cifras ${partes.join(' · ')}${viejo ? ` (${haceTxt(dias)})` : ''}`, viejo };
 };
 
@@ -67,8 +47,7 @@ export const frescuraPerfil = ({ export: exp = null, captura = null, hoy }) => {
   const e = diaDe(exp), c = diaDe(captura);
   const usa = c && (!e || c >= e) ? { fecha: c, fuente: 'Apify' } : e ? { fecha: e, fuente: 'export' } : null;
   if (!usa) return null;
-  const dias = Math.max(0, diasEntre(usa.fecha, hoy));
-  const viejo = dias > DIAS_VIEJO;
+  const { dias, viejo } = edad(usa.fecha, hoy);
   return { texto: `Seguidores y ER al ${diaCorto(usa.fecha)} (${usa.fuente}${viejo ? `, ${haceTxt(dias)}` : ''})`, viejo };
 };
 
