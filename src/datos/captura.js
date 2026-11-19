@@ -85,3 +85,49 @@ export const escucharCapturas = (ids, alCambiar) => {
     .subscribe();
   return () => { activo = false; supabase.removeChannel(canal).catch(() => {}); };
 };
+
+/* ---------- S102: Ajustes → Captura automática y la línea de captura de una campaña ---------- */
+
+/** La configuración y el gasto del mes (estado_captura(), S98: la RLS decide, sin secretos). Lanza un ErrorGuardado. */
+export const leerConfigCaptura = () => pedir(supabase.rpc('estado_captura'));
+
+/**
+ * Guarda los cambios de captura_config con la versión leída (como datos/config.js): si alguien guardó antes, la base no
+ * cambia ninguna fila y se lanza un conflicto. 0 filas con la misma versión es la RLS (un admin sin su código, S76).
+ * @param {Record<string, unknown>} cambios solo las columnas que cambian
+ * @param {number} version la leída
+ * @returns {Promise<{version: number}>}
+ */
+export const guardarCapturaConfig = async (cambios, version) => {
+  const filas = await pedir(supabase.from('captura_config').update(cambios).eq('id', true).eq('version', version).select('version'));
+  if (filas?.length) return filas[0];
+  const conflicto = new ErrorGuardado('Alguien más cambió la captura automática. Recarga Ajustes para ver lo último.', 'conflicto');
+  const hoy = await pedir(supabase.from('captura_config').select('version').eq('id', true).maybeSingle()).catch(() => null);
+  if (!hoy || hoy.version !== version) throw conflicto;
+  const eq = await pedir(supabase.from('config_equipo').select('exigir_codigo_admins').eq('id', true).maybeSingle()).catch(() => null);
+  throw eq?.exigir_codigo_admins
+    ? new ErrorGuardado('Para cambiar la configuración tienes que entrar con tu código de verificación. Sal y vuelve a '
+      + 'entrar: si todavía no tienes uno, el Radar te pide activarlo.', 'permiso')
+    : new ErrorGuardado('Solo un admin puede cambiar la captura automática.', 'permiso');
+};
+
+/** Las últimas corridas (la RLS: un admin las ve todas), las más nuevas primero, sin el detalle ni el error. */
+export const leerCorridas = (n = 20) => pedir(supabase.from('capturas')
+  .select('id, tipo, motivo, campana_id, estado, items_pedidos, items_recibidos, costo_usd, costo_final, creada')
+  .order('creada', { ascending: false }).limit(n));
+
+/**
+ * "Probar conexión" (solo admin; la función lo revisa): {ok: true, plan, limites} o {ok: false, motivo?}. Nunca lanza.
+ * @returns {Promise<{ok: boolean, plan?: string | null, limites?: any, motivo?: string}>}
+ */
+export const probarConexion = async () => {
+  try {
+    const r = await supabase.functions.invoke('captura', { body: { accion: 'probar' } });
+    if (!r.error) return r.data && typeof r.data === 'object' ? r.data : { ok: false };
+    const cuerpo = await r.error.context?.json?.().catch(() => null);
+    return cuerpo && typeof cuerpo.motivo === 'string' ? { ok: false, motivo: cuerpo.motivo } : { ok: false };
+  } catch { return { ok: false }; }
+};
+
+/** Lo gastado este mes (Chile) en una campaña: gasto_campana() de S98. @param {string} cid @returns {Promise<number>} */
+export const gastoCampana = async cid => Number(await pedir(supabase.rpc('gasto_campana', { p_campana: cid }))) || 0;
