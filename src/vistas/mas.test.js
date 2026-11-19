@@ -1,11 +1,15 @@
-// Mejoras (contactos a pedido): en B la carga ya no trae el teléfono, el RUT ni la dirección de nadie, así que la
-// "Salud de la base" de Auditoría (vistas/mas.js) los cuenta con la base al pintarse (contarConDato: count=exact, sin
-// filas), con lo editado por el equipo sumado una vez. En A, como siempre, de lo que hay en memoria. Sin navegador: el
-// DOM es de mentira. Todo sintético.
+// Más (vistas/mas.js), sin navegador: el DOM es de mentira. Todo sintético.
+// Auditoría (mejoras, contactos a pedido): la carga ya no trae el teléfono, el RUT ni la dirección de nadie, así que la
+// "Salud de la base" los cuenta con la base al pintarse (contarConDato: count=exact, sin filas), con lo editado por el
+// equipo sumado una vez.
+// Despacho pinta lo que hay en M.despachos al momento de pintar, no lo que había cuando se importó el módulo.
+// 2026-11-18: un admin abre con la copia local (que nunca trae despachos, calculo/cache.js) y los recibe con la carga
+// de fondo, que reemplaza M.despachos (reemplazarDatos de estado.js); si Despacho ya se había cargado (la precarga en
+// reposo lo trae), quedaba vacío hasta recargar.
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ els: new Map(), b: true, llamadas: [], responder: null,
-  P: [], M: { n_medidos: 0, fuentes: [] }, T: { ediciones: {} } }));
+const h = vi.hoisted(() => ({ els: new Map(), llamadas: [], responder: null,
+  P: [], M: { n_medidos: 0, fuentes: [], despachos: { filas: [], n: 0 } }, T: { ediciones: {} } }));
 const el = id => {
   if (!h.els.has(id)) {
     h.els.set(id, { id, innerHTML: '', value: '', dataset: {}, addEventListener() {}, removeAttribute() {} });
@@ -76,4 +80,43 @@ describe('Auditoría: la salud de la base con los contactos a pedido', () => {
     expect(fila(el('audSalud').innerHTML, 'Con teléfono')).not.toMatch(/^0 /);
   });
 
+});
+
+const filaDesp = i => ({ nombre: `Persona ${i}`, comuna: 'Comuna A', producto: 'Caja', bultos: 1, hoja: 'H1', lote: null,
+  metaid: null, handle: null });
+
+describe('Despacho: pinta los despachos que hay al pintar', () => {
+  test('con el módulo ya cargado y los despachos llegados después, la tabla los muestra', async () => {
+    const { pintarDesp } = await import('./mas.js');
+    // llega la carga de fondo: M.despachos es otro objeto (vaciarEn de reemplazarDatos)
+    const filas = [filaDesp(1), filaDesp(2), filaDesp(3)];
+    h.M.despachos = { filas, n: 3, bultos: 3, cruzados: 0, rut_malos: 0, por_comuna: [['Comuna A', 3]],
+      por_planilla: [['H1', 3]], por_producto: [['Caja', 3]], archivos: ['planilla.xlsx'] };
+    pintarDesp();
+    expect(el('despDe').innerHTML).toContain('3 filas de 1 planillas');
+    expect((el('despBody').innerHTML.match(/<tr/g) || []).length).toBe(3);
+  });
+
+  test('pintada primero vacía (la copia local) y después con los despachos: encabezado y filtros al día', async () => {
+    const { pintarDesp } = await import('./mas.js');
+    ['despDe', 'despHoja', 'despComuna'].forEach(id => { el(id).dataset = {}; el(id).innerHTML = ''; });
+    h.M.despachos = { filas: [], n: 0, archivos: [] };
+    pintarDesp();
+    expect(el('despDe').innerHTML).toContain('0 filas de 0 planillas');
+    h.M.despachos = { filas: [filaDesp(1), filaDesp(2)], n: 2, bultos: 2, cruzados: 0, rut_malos: 0,
+      por_comuna: [['Comuna A', 2]], por_planilla: [['H1', 2]], por_producto: [['Caja', 2]], archivos: ['planilla.xlsx'] };
+    pintarDesp();
+    expect(el('despDe').innerHTML).toContain('2 filas de 1 planillas');
+    expect(el('despHoja').innerHTML).toContain('<option>H1</option>');
+    expect(el('despComuna').innerHTML).toContain('<option>Comuna A</option>');
+  });
+
+  test('sin despachos (el equipo no los carga) pinta en cero sin romperse', async () => {
+    const { pintarDesp } = await import('./mas.js');
+    h.M.despachos = undefined;
+    el('despDe').dataset = {};
+    expect(() => pintarDesp()).not.toThrow();
+    expect(el('despDe').innerHTML).toContain('0 filas de 0 planillas');
+    expect(el('despBody').innerHTML).toBe('');
+  });
 });
