@@ -12,13 +12,14 @@ const MAX_FILAS = 1000;   // max_rows de PostgREST
 
 const TAMANOS = {
   personas: 6504, cuentas: 6551, contactos: 6504, campanas: 40, campana_creadores: 2500, piezas: 1200, despachos: 300,
-  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60, recordatorios: 12,
+  config_equipo: 1, propuestas: 30, ediciones: 900, responsables: 10, piezas_plan: 60, recordatorios: 12, favoritos: 5,
 };
 // El orden que pide la carga en cada tabla (su clave primaria), como lo arma postgrest-js.
 const ORDEN = {
   personas: 'id.asc', cuentas: 'id.asc', contactos: 'persona_id.asc', campanas: 'id.asc',
   campana_creadores: 'campana_id.asc,persona_id.asc', piezas: 'id.asc', despachos: 'id.asc', config_equipo: 'id.asc',
   propuestas: 'id.asc', ediciones: 'id.asc', responsables: 'id.asc', piezas_plan: 'id.asc', recordatorios: 'id.asc',
+  favoritos: 'owner.asc,tipo.asc,ref.asc',
 };
 
 const id5 = (letra, i) => letra + String(i).padStart(5, '0');
@@ -30,6 +31,7 @@ const generar = (tabla, cuantas) => Array.from({ length: cuantas }, (_, i) => {
   if (tabla === 'campanas') return { id: id5('c', i), n: i };
   if (tabla === 'campana_creadores') return { campana_id: id5('c', Math.floor(i / 100)), persona_id: id5('p', i % 100), n: i };
   if (tabla === 'config_equipo') return { id: true, n: i };
+  if (tabla === 'favoritos') return { owner: 'u-yo', tipo: 'persona', ref: id5('p', i), n: i };
   return { id: i + 1, n: i };
 });
 
@@ -238,6 +240,17 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
     sin.faltan.add('recordatorios');
     const { cargarFilas: otra } = await cargarModulo(sin);
     expect((await otra()).recordatorios).toEqual([]);
+  });
+
+  test('S91: favoritos (los míos) se carga entera, por su clave, y si la base todavía no la tiene, vacía', async () => {
+    const b = crearBase();
+    const { cargarFilas } = await cargarModulo(b);
+    expect((await cargarFilas()).favoritos).toHaveLength(5);
+    expect(b.pedidos.find(x => x.tabla === 'favoritos')?.select).toBe('owner,tipo,ref,orden');
+    const sin = crearBase();
+    sin.faltan.add('favoritos');
+    const { cargarFilas: otra } = await cargarModulo(sin);
+    expect((await otra()).favoritos).toEqual([]);
   });
 
   test('S87: piezas_plan se carga entera y, si la base todavía no la tiene, vacía', async () => {

@@ -13,7 +13,7 @@ import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
  *   piezas: any[], despachos: any[], config_equipo: any[], propuestas?: any[], ediciones?: any[],
- *   responsables?: any[], piezas_plan?: any[], recordatorios?: any[]}} Filas
+ *   responsables?: any[], piezas_plan?: any[], recordatorios?: any[], favoritos?: any[]}} Filas
  */
 
 /* ---------- helpers ---------- */
@@ -165,6 +165,8 @@ const trabajoVivoDe = filas => ({
   plan: (filas.piezas_plan || []).map(x => ({ ...x })),
   // S89: los recordatorios de quien entra (calculo/recordatorios.js los lee)
   recordatorios: (filas.recordatorios || []).map(x => ({ ...x })),
+  // S91: los favoritos de quien entra (la barra de B y ⌘K)
+  favoritos: (filas.favoritos || []).map(x => ({ ...x })),
 });
 
 /**

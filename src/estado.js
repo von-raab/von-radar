@@ -37,12 +37,14 @@ export const M = D.meta, B = M.bench;
 // El trabajo del equipo tal como lo dejó la base al cargar (datos/adaptador.js, trabajoDe). Las vistas
 // lo cambian por dentro al guardar, así que siempre muestra lo último de esta sesión.
 export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [], responsables: [], plan: [],
-  recordatorios: [] };
+  recordatorios: [], favoritos: [] };
 // S81: quién está a cargo de qué; S87: las piezas comprometidas (un test o una base sin la tabla pueden no traerlas).
 if (!Array.isArray(T.responsables)) T.responsables = [];
 if (!Array.isArray(T.plan)) T.plan = [];
 // S89: los recordatorios propios (una copia vieja o una base sin la tabla pueden no traerlos)
 if (!Array.isArray(T.recordatorios)) T.recordatorios = [];
+// S91: los favoritos propios (ídem)
+if (!Array.isArray(T.favoritos)) T.favoritos = [];
 // Quién usa el Radar (su id es el de auth.uid(): el mismo que la base pone como autor).
 export const YO = miembroActual() || { email: '', rol: 'equipo', nombre: null };
 // Solo un admin guarda la configuración del equipo. La UI lo usa para no ofrecer lo que la RLS rechazaría.
@@ -316,6 +318,8 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   fundirPorId(T.responsables, t.responsables);
   fundirPorId(T.plan, t.plan);
   fundirPorId(T.recordatorios, t.recordatorios || []);
+  // S91: los favoritos no tienen id (su clave es tipo y ref) y no cambian en vivo: la carga los deja tal cual
+  T.favoritos.splice(0, T.favoritos.length, ...(t.favoritos || []));
   Object.assign(CONF, nuevos.config || {});
   D.personas = nuevos.personas; D.meta = M; D.trabajo = T; D.config = CONF;
   Object.assign(CFG_DEF, cfgMedida());

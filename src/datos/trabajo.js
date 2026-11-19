@@ -49,6 +49,8 @@ const RAZONES = {
   VR011: ['no-esta', 'Alguno ya no está en la campaña: actualiza la página y vuelve a intentarlo.'],
   // S89: el tope de recordatorios sin hacer por persona (trigger de la migración recordatorios)
   VR012: ['tope-recordatorios', 'Tienes 200 recordatorios sin hacer: marca alguno como hecho antes de crear otro.'],
+  // S91: el tope de favoritos por persona (trigger de la migración favoritos)
+  VR013: ['tope-favoritos', 'Tienes 50 favoritos: quita alguno antes de agregar otro.'],
 };
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.

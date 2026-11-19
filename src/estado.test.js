@@ -96,6 +96,15 @@ describe('reemplazarDatos', () => {
     expect(E.T.recordatorios).toBe(lista);
     expect(E.T.recordatorios.map(x => [x.id, x.para])).toEqual([[1, '2026-11-20T12:00:00Z'], [2, '2026-11-21T12:00:00Z']]);
   });
+  it('S91: los favoritos se reemplazan con cada carga, en la misma lista (T.favoritos)', () => {
+    const f = (tipo, ref, orden) => ({ owner: 'u-yo', tipo, ref, orden });
+    E.reemplazarDatos(adaptar(filas({ favoritos: [f('persona', 'p1', 0)] })));
+    const lista = E.T.favoritos;
+    expect(lista.map(x => x.ref)).toEqual(['p1']);
+    E.reemplazarDatos(adaptar(filas({ favoritos: [f('campana', 'c1', 1), f('persona', 'p2', 0)] })));
+    expect(E.T.favoritos).toBe(lista);
+    expect(E.T.favoritos.map(x => x.ref)).toEqual(['c1', 'p2']);
+  });
   it('H-bug 8: la campaña que esta sesión todavía está guardando no se pierde', async () => {
     let soltar;
     base.crearCampanas = () => new Promise(ok => { soltar = ok; });

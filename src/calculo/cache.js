@@ -12,8 +12,9 @@
  * 4 desde S87: las copias 3 no traen `piezas_plan` (abrirían sin las piezas comprometidas hasta la carga real).
  * 5 desde S84: las copias 4 no traen `campana_creadores.responsable` (abrirían con todos "sin responsable").
  * 6 desde S89: las copias 5 no traen `recordatorios` (abrirían sin ellos hasta la carga real).
+ * 7 desde S91: las copias 6 no traen `favoritos` (la barra abriría sin ellos hasta la carga real).
  */
-export const ESQUEMA_COPIA = 6;
+export const ESQUEMA_COPIA = 7;
 /** Hasta qué edad sirve una copia: 7 días. */
 export const EDAD_MAX_MS = 7 * 24 * 3600 * 1000;
 /** Las tablas que nunca van a la copia. */

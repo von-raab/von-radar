@@ -62,9 +62,11 @@ const TABLAS = [
   // semana (Deshacer y "hecho hace poco"); los más viejos se quedan en la base.
   ['recordatorios', 'id, owner, persona_id, campana_id, propuesta_id, texto, para, pospuesto, hecho_en, updated_at', 'id',
     q => q.or(`hecho_en.is.null,hecho_en.gte.${new Date(Date.now() - RECORDATORIOS_HECHOS_MS).toISOString()}`)],
+  // S91: los favoritos de quien entra (la RLS deja ver solo los propios; 50 como mucho), por su clave
+  ['favoritos', 'owner, tipo, ref, orden', 'owner,tipo,ref'],
 ];
-// S81, S87, S89: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
-const OPCIONALES = new Set(['responsables', 'piezas_plan', 'recordatorios']);
+// S81, S87, S89, S91: una tabla que puede no existir todavía (el Radar desplegado antes que su migración): se carga vacía.
+const OPCIONALES = new Set(['responsables', 'piezas_plan', 'recordatorios', 'favoritos']);
 const sinTabla = (tabla, error) => OPCIONALES.has(tabla) && faltaLaTabla(error);
 
 /** Las columnas que lee la carga de cada tabla (S47: los cambios en vivo dejan cada fila con esta misma forma). */
