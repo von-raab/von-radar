@@ -2,6 +2,7 @@
 // confirma la CI con el Supabase local; acá se revisa qué se pide y con qué cliente.
 import { describe, test, expect } from 'vitest';
 import { crearRepo } from './repo.js';
+import { crearRepoHistorias } from './repo-historias.js';
 
 /** Un cliente falso: cada `from()` arma una consulta que, al esperarla, responde con `responder(consulta)`. */
 const clienteFalso = (responder = () => ({ data: [], error: null })) => {
@@ -84,5 +85,54 @@ describe('repo de la captura', () => {
     expect(await repo.gastoMes()).toBe(1.25);
     expect(await repo.gastoCampana('c1')).toBe(0.5);
     expect(admin.rpcs).toEqual([['estado_captura', undefined], ['gasto_campana', { p_campana: 'c1' }]]);
+  });
+
+  // ---------- S101: perfiles ----------
+  test('propuestas abiertas: borrador o enviada; sus personas, sin repetir', async () => {
+    const admin = clienteFalso(() => ({ data: [{ seleccion: ['p1', 'p2'] }, { seleccion: ['p2', 3, null] }, { seleccion: 'x' }], error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    expect(await repo.personasDePropuestasAbiertas()).toEqual(['p1', 'p2', '3']);
+    const q = admin.consultas[0];
+    expect(q.tabla).toBe('propuestas');
+    expect(paso(q, 'select')).toEqual(['select', 'seleccion']);
+    expect(paso(q, 'in')).toEqual(['in', 'estado', ['borrador', 'enviada']]);
+  });
+  test('las cuentas de perfiles: solo Instagram y TikTok, con lo que hace falta (nunca contacto ni audiencia)', async () => {
+    const admin = clienteFalso(() => ({ data: [], error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    await repo.cuentasParaPerfiles(['p1']);
+    await repo.cuentasBase();
+    await repo.cuentasPerfilPorIds([4, 5]);
+    for (const q of admin.consultas) {
+      expect(q.tabla).toBe('cuentas');
+      expect(paso(q, 'select')).toEqual(['select', 'id, persona_id, red, usuario_norm, seg, extra']);
+    }
+    expect(paso(admin.consultas[0], 'in')).toEqual(['in', 'persona_id', ['p1']]);
+    expect(admin.consultas[1].pasos.filter(p => p[0] === 'in')).toEqual([['in', 'red', ['INSTA', 'TIK_TOK']]]);
+    expect(paso(admin.consultas[2], 'in')).toEqual(['in', 'id', [4, 5]]);
+  });
+  test('guardarPerfiles: un upsert por (cuenta_id, fecha), así queda una por cuenta y día', async () => {
+    const admin = clienteFalso(() => ({ data: null, error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    expect(await repo.guardarPerfiles([{ cuenta_id: 1, fecha: '2026-11-16', seguidores: 10 }])).toEqual({});
+    const q = admin.consultas[0];
+    expect(q.tabla).toBe('perfiles_metricas');
+    expect(paso(q, 'upsert')).toEqual(['upsert', [{ cuenta_id: 1, fecha: '2026-11-16', seguidores: 10 }], { onConflict: 'cuenta_id,fecha' }]);
+    const mal = crearRepo(clienteFalso(() => ({ data: null, error: { code: '23514', message: 'x' } })), { comoUsuario: () => clienteFalso() });
+    expect(await mal.guardarPerfiles([{ cuenta_id: 1 }])).toEqual({ error: { code: '23514' } });
+  });
+  test('actualizarCuenta escribe solo seg y extra; recalcularSegPersonas llama a la RPC de S101', async () => {
+    const admin = clienteFalso(() => ({ data: 1, error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    expect(await repo.actualizarCuenta(3, { seg: 10, extra: { seg_fuente: 'apify' }, red: 'X' })).toEqual({});
+    expect(paso(admin.consultas[0], 'update')).toEqual(['update', { seg: 10, extra: { seg_fuente: 'apify' } }]);
+    expect(paso(admin.consultas[0], 'eq')).toEqual(['eq', 'id', 3]);
+    await repo.recalcularSegPersonas(['p1', 'p2']);
+    expect(admin.rpcs).toEqual([['recalcular_seg_personas', { p_personas: ['p1', 'p2'] }]]);
+  });
+  test('index.ts junta repo.js con repo-historias.js: ningún nombre se repite (uno pisaría al otro en silencio)', () => {
+    const a = Object.keys(crearRepo(clienteFalso(), { comoUsuario: () => clienteFalso() }));
+    const b = Object.keys(crearRepoHistorias(clienteFalso()));
+    expect(a.filter(k => b.includes(k))).toEqual([]);
   });
 });

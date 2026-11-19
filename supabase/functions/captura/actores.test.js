@@ -2,7 +2,7 @@
 // una cuenta (§3): el diseño no tiene dónde cargarlas y este test lo revisa en cada actor, también en los que sumen
 // S100 y S101.
 import { describe, test, expect } from 'vitest';
-import { ACTORES, actorDePosts, actorDeHistorias, enLotes, LOTE_POSTS } from './actores.js';
+import { ACTORES, actorDePosts, actorDeHistorias, actorDePerfiles, enLotes, LOTE_POSTS, LOTE_PERFILES } from './actores.js';
 
 const PROHIBIDO = /cookie|session|sessionid|login|password|contrase|token/i;
 /** Todas las llaves y textos de un objeto, a cualquier profundidad. */
@@ -59,6 +59,26 @@ describe('ACTORES', () => {
     expect(actorDePosts('INSTA')).toBe(ACTORES.posts_instagram);
     expect(actorDePosts('TIK_TOK')).toBe(ACTORES.posts_tiktok);
     expect(actorDePosts('YOUTUBE')).toBe(null);
+  });
+});
+
+describe('perfiles (S101)', () => {
+  test('Instagram: apify/instagram-profile-scraper con los usuarios, sin includeAboutSection (es pagado)', () => {
+    const a = ACTORES.perfiles_instagram;
+    expect(a).toMatchObject({ id: 'apify/instagram-profile-scraper', tipo: 'perfiles', red: 'INSTA', precioPorMilUsd: 2.6, timeout: 900 });
+    expect(a.armarInput(['sintetica_01', 'sintetica_02'])).toEqual({ usernames: ['sintetica_01', 'sintetica_02'] });
+  });
+  test('TikTok: clockworks/tiktok-profile-scraper, un video por perfil y sin descargas; presupuestado a US$5 por 1.000', () => {
+    const a = ACTORES.perfiles_tiktok;
+    expect(a).toMatchObject({ id: 'clockworks/tiktok-profile-scraper', tipo: 'perfiles', red: 'TIK_TOK', precioPorMilUsd: 5, timeout: 900 });
+    expect(a.armarInput(['sintetica_03'])).toEqual({ profiles: ['sintetica_03'], resultsPerPage: 1,
+      profileScrapeSections: ['videos'], shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadAvatars: false });
+  });
+  test('actorDePerfiles elige por red; hasta 500 usuarios por corrida', () => {
+    expect(actorDePerfiles('INSTA')).toBe(ACTORES.perfiles_instagram);
+    expect(actorDePerfiles('TIK_TOK')).toBe(ACTORES.perfiles_tiktok);
+    expect(actorDePerfiles('YOUTUBE')).toBe(null);
+    expect(LOTE_PERFILES).toBe(500);
   });
 });
 

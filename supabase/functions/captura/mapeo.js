@@ -243,3 +243,89 @@ export const emvDesde = conf => {
     try { return evaluar(formula, vals); } catch { return evaluar(FORMULAS.emv, vals); }
   };
 };
+
+// =====================================================================================
+// S101 · Perfiles: seguidores, siguiendo, publicaciones, verificada y privada (§9). Nunca biografía, foto, enlaces,
+// nombre ni posts: el mapeo arma un objeto nuevo solo con los conteos.
+// =====================================================================================
+
+/**
+ * @typedef {{clave: string, red: 'INSTA' | 'TIK_TOK', usuario: string, seguidores: number | null,
+ *   siguiendo: number | null, publicaciones: number | null, verificada: boolean | null, privada: boolean | null}} Perfil
+ */
+
+/** El usuario como lo guarda `cuentas.usuario_norm` (normU0): minúsculas, sin @ ni / al final. @param {unknown} u */
+const usuarioNorm = u => String(u ?? '').trim().toLowerCase().replace(/^@+/, '').replace(/\/+$/, '');
+/** @param {unknown} v @returns {boolean | null} */
+const siNo = v => (typeof v === 'boolean' ? v : null);
+
+/**
+ * La clave con que se cruza un perfil con su cuenta: 'INSTA:usuario' / 'TIK_TOK:usuario'.
+ * @param {{red: string, usuario_norm: string}} cuenta
+ */
+export const clavePerfil = cuenta => `${cuenta.red}:${usuarioNorm(cuenta.usuario_norm)}`;
+
+/**
+ * @param {'INSTA' | 'TIK_TOK'} red @param {unknown} usuario
+ * @param {{seguidores: unknown, siguiendo: unknown, publicaciones: unknown, verificada: unknown, privada: unknown}} x
+ * @returns {Perfil | null}
+ */
+const perfil = (red, usuario, x) => {
+  const u = usuarioNorm(usuario);
+  if (!u) return null;
+  return { clave: `${red}:${u}`, red, usuario: u, seguidores: conteo(x.seguidores), siguiendo: conteo(x.siguiendo),
+    publicaciones: conteo(x.publicaciones), verificada: siNo(x.verificada), privada: siNo(x.privada) };
+};
+
+/**
+ * Un perfil de `apify/instagram-profile-scraper`. null si trae un error (no existe) o no se sabe de quién es. Una
+ * cuenta privada igual trae sus conteos.
+ * @param {unknown} item
+ * @returns {Perfil | null}
+ */
+export const mapearPerfilInstagram = item => {
+  if (!esItem(item)) return null;
+  return perfil('INSTA', item.username, { seguidores: item.followersCount, siguiendo: item.followsCount,
+    publicaciones: item.postsCount, verificada: item.verified, privada: item.private });
+};
+
+/**
+ * Un perfil de `clockworks/tiktok-profile-scraper`: los conteos vienen en `authorMeta` del último video. null si trae
+ * un error (PROFILE_PRIVATE, NOT_FOUND) o no trae `authorMeta` (un perfil sin videos): queda "sin dato".
+ * @param {unknown} item
+ * @returns {Perfil | null}
+ */
+export const mapearPerfilTiktok = item => {
+  if (!esItem(item)) return null;
+  const a = item.authorMeta;
+  if (!a || typeof a !== 'object') return null;
+  return perfil('TIK_TOK', a.name, { seguidores: a.fans, siguiendo: a.following, publicaciones: a.video,
+    verificada: a.verified, privada: a.privateAccount });
+};
+
+/**
+ * Una fila de `perfiles_metricas` (una por cuenta y día).
+ * @param {number} cuentaId @param {Perfil} p @param {{fecha: string, capturaId: number}} o
+ */
+export const filaPerfil = (cuentaId, p, { fecha, capturaId }) => ({
+  cuenta_id: cuentaId, fecha, seguidores: p.seguidores, siguiendo: p.siguiendo, publicaciones: p.publicaciones,
+  verificada: p.verificada, privada: p.privada, fuente: 'apify', captura_id: capturaId,
+});
+
+/**
+ * Lo que cambia en la cuenta con una lectura del día `fecha`: `seg` y `extra.seg_fuente` / `seg_fecha` (lo demás del
+ * extra se conserva). null si no hay seguidores o si lo que tiene es más nuevo: un export con fecha igual o posterior
+ * (el importador anota `seg_fuente: 'export'`) o una lectura de Apify posterior. Sin fecha (lo que dejó el export antes
+ * de S101), la lectura gana.
+ * @param {{seg?: unknown, extra?: Record<string, any> | null}} cuenta
+ * @param {Perfil} p
+ * @param {string} fecha 'YYYY-MM-DD' (Chile)
+ * @returns {{seg: number, extra: Record<string, unknown>} | null}
+ */
+export const cambiosDeCuenta = (cuenta, p, fecha) => {
+  if (p.seguidores == null) return null;
+  const extra = cuenta.extra && typeof cuenta.extra === 'object' ? cuenta.extra : {};
+  const antes = typeof extra.seg_fecha === 'string' ? extra.seg_fecha : null;
+  if (antes && (extra.seg_fuente === 'apify' ? antes > fecha : antes >= fecha)) return null;
+  return { seg: p.seguidores, extra: { ...extra, seg_fuente: 'apify', seg_fecha: fecha } };
+};

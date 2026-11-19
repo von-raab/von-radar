@@ -460,8 +460,7 @@ describe('programadas de posts', () => {
     repo.ajustes.posts = true; repo.ajustes.encendida = false;
     expect((await cron('posts_cierre')).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
   });
-  test('perfiles todavía no está (S101); historias, en historias-corrida.test.js (S100)', async () => {
-    expect((await cron('perfiles')).cuerpo).toEqual({ ok: false, motivo: 'no_disponible' });
+  test('un tipo que no existe → 400 (historias: historias-corrida.test.js; perfiles: manejador-perfiles.test.js)', async () => {
     expect((await cron('otra_cosa')).status).toBe(400);
   });
 });

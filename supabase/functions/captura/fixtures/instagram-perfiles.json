@@ -1,0 +1,54 @@
+[
+  {
+    "inputUrl": "https://www.instagram.com/sintetica_01",
+    "id": "9000000001",
+    "username": "sintetica_01",
+    "url": "https://www.instagram.com/sintetica_01",
+    "fullName": "Sintética Uno",
+    "biography": "Biografía sintética que no se guarda. Contacto en example.com",
+    "externalUrl": "https://example.com/sintetica_01",
+    "followersCount": 12340,
+    "followsCount": 512,
+    "postsCount": 210,
+    "verified": false,
+    "private": false,
+    "isBusinessAccount": true,
+    "profilePicUrl": "https://example.com/fotos/sintetica_01.jpg",
+    "profilePicUrlHD": "https://example.com/fotos/sintetica_01_hd.jpg",
+    "latestPosts": [
+      { "shortCode": "SINT01reel", "url": "https://www.instagram.com/p/SINT01reel/", "caption": "Post sintético", "likesCount": 10 }
+    ]
+  },
+  {
+    "inputUrl": "https://www.instagram.com/sintetica_02",
+    "id": "9000000002",
+    "username": "Sintetica_02",
+    "url": "https://www.instagram.com/sintetica_02",
+    "fullName": "Sintética Dos",
+    "biography": "Cuenta privada sintética",
+    "followersCount": 3100,
+    "followsCount": 800,
+    "postsCount": 45,
+    "verified": false,
+    "private": true,
+    "isBusinessAccount": false,
+    "profilePicUrl": "https://example.com/fotos/sintetica_02.jpg",
+    "latestPosts": []
+  },
+  {
+    "inputUrl": "https://www.instagram.com/sintetica_07",
+    "id": "9000000007",
+    "username": "sintetica_07",
+    "followersCount": 1250000,
+    "followsCount": 90,
+    "postsCount": "mil",
+    "verified": true,
+    "private": false
+  },
+  {
+    "inputUrl": "https://www.instagram.com/sintetica_99",
+    "username": "sintetica_99",
+    "error": "not_found",
+    "errorDescription": "Esta cuenta sintética no existe"
+  }
+]

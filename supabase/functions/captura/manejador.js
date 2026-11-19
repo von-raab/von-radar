@@ -7,7 +7,7 @@
 //   POST /captura {accion: 'actualizar', campana_id}     miembro que ve la campaña (su RLS)  → corridas de posts
 //   POST /captura {accion: 'probar'}                     admin (con código si se exige)      → plan y límites de Apify
 //   POST /captura {accion: 'programada', tipo}           header x-radar-cron (pg_cron, S98)  → historias (S100) |
-//                                                         posts_semanal | posts_cierre | reconciliar | limpiar (perfiles: S101)
+//                                                         posts_semanal | posts_cierre | perfiles (S101) | reconciliar | limpiar
 //   POST /captura/webhook                                header x-radar-webhook (Apify)       → procesa la corrida
 //
 // Sin APIFY_TOKEN todo responde "no configurado" (estado: {configurado: false} y nada más), salvo `limpiar`, que no
@@ -19,14 +19,15 @@
 // corrida (terminada = ahora, solo si estaba libre o su marca venció); si otro ya la tomó, responde {ya: true}. Si
 // Apify no la terminó o no se pudo leer, la suelta (`repo.soltar`) para el próximo aviso.
 import { cabecerasCors } from '../admin-usuarios/reglas.js';
-import { ACTORES, actorDePosts, actorPorId, enLotes } from './actores.js';
-import { capturable, claveDeLink, cambiosDePieza, diaChile, emvDesde } from './mapeo.js';
+import { ACTORES, actorDePosts, actorDePerfiles, actorPorId, enLotes, LOTE_PERFILES } from './actores.js';
+import { capturable, claveDeLink, cambiosDePieza, diaChile, emvDesde, clavePerfil, filaPerfil, cambiosDeCuenta } from './mapeo.js';
 import { decidir, enfriado, maxItems, campanasParaPosts, recienPublicada } from './topes.js';
 import { crearHistorias } from './historias-corrida.js';
+import { elegirPerfiles, cupoBase } from './perfiles.js';
 
 /** Los motivos con que la función dice que no hizo algo. */
 export const MOTIVOS = Object.freeze(['no_configurado', 'apagada', 'sin_presupuesto', 'muy_seguido', 'sin_piezas',
-  'no_autorizado', 'apify_fallo', 'no_disponible']);
+  'no_autorizado', 'apify_fallo']);
 const TIPOS_PROGRAMADA = new Set(['historias', 'posts_semanal', 'posts_cierre', 'perfiles', 'reconciliar', 'limpiar']);
 const ESTADOS_APIFY_FINALES = new Set(['SUCCEEDED', 'FAILED', 'TIMED-OUT', 'TIMED_OUT', 'ABORTED']);
 const HORA = 3600 * 1000;
@@ -38,6 +39,8 @@ const PERDIDA_MS = 24 * HORA;
 const RECLAMO_MS = 30 * 60 * 1000;
 /** `capturas` se borra a los 400 días (§10). */
 const RETENCION_DIAS = 400;
+/** Un usuario que se le puede pedir a los actores de perfiles (Instagram y TikTok): letras, números, punto y guion bajo. */
+const USUARIO_PERFIL = /^[a-z0-9._]{1,30}$/;
 
 class ErrorPedido extends Error {
   /** @param {number} status @param {string} motivo */
@@ -119,7 +122,10 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
         const r = await historias.lanzar(c);
         return responder(r.status, r.cuerpo);
       }
-      if (tipo === 'perfiles') return no('no_disponible');   // S101
+      if (tipo === 'perfiles') {
+        if (!c.perfiles_activos && !c.perfiles_base) return no('apagada');
+        return responder(200, await perfilesProgramados(c));
+      }
       if (!c.posts) return no('apagada');
       return responder(200, await postsProgramados(c, tipo === 'posts_cierre' ? 'cierre' : 'semanal'));
     }
@@ -308,7 +314,8 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
     }
     let resultado;
     try {
-      resultado = k.tipo === 'historias' ? await historias.escribir(k, run) : await escribirPiezas(k, run);
+      resultado = k.tipo === 'historias' ? await historias.escribir(k, run)
+        : k.tipo === 'perfiles' ? await escribirPerfiles(k, run) : await escribirPiezas(k, run);
     } catch (e) { await repo.soltar(k.id); throw e; }
     await repo.actualizarCaptura(k.id, { estado: 'terminada', costo_usd: costoUsd, costo_final: final, terminada,
       items_recibidos: resultado.recibidos, filas_escritas: resultado.escritas,
@@ -343,6 +350,137 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       if (g?.error) fallidas++; else escritas++;
     }
     return { recibidos: items.length, escritas, detalle: { pedidas: ids.length, sin_datos: sinDatos, ...(fallidas ? { no_guardadas: fallidas } : {}) } };
+  }
+
+  // =====================================================================================
+  // S101 · Perfiles: seguidores, siguiendo y publicaciones de los creadores
+  // =====================================================================================
+
+  /**
+   * La programada `perfiles` (lunes): las cuentas de Instagram y TikTok de los creadores de campañas activas (las que
+   * todavía tienen presupuesto) y de propuestas abiertas (prioridad 4) y, si un admin la encendió, la rotación de la
+   * base (prioridad 5). Una corrida por red y por grupo (como mucho 4), hasta LOTE_PERFILES cuentas por red; los activos
+   * se deciden primero, así se llevan el presupuesto antes que la base. Lo que el tope de la corrida no alcanza a pagar
+   * queda fuera (se cuenta en `detalle.fuera_de_tope`) y se lee la semana siguiente.
+   * @param {any} c captura_config
+   */
+  async function perfilesProgramados(c) {
+    const hoy = /** @type {string} */ (diaChile(ahora().toISOString()));
+    /** @type {any[]} */
+    let activos = [];
+    /** @type {Map<string, string[]>} persona → sus campañas activas (para repartir el costo) */
+    const campanasDe = new Map();
+    if (c.perfiles_activos) {
+      const campanas = campanasParaPosts(await repo.campanasActivas(), 'semanal', hoy, Number(c.cierre_dias) || 0);
+      /** @type {string[]} */
+      const conPresupuesto = [];
+      for (const k of campanas)
+        if ((Number(await repo.gastoCampana(k.id)) || 0) < Number(c.tope_campana_usd)) conPresupuesto.push(k.id);
+      const creadores = conPresupuesto.length ? await repo.creadoresParaPerfiles(conPresupuesto) : [];
+      for (const f of creadores) campanasDe.set(f.persona_id, [...(campanasDe.get(f.persona_id) || []), f.campana_id]);
+      const pids = [...new Set([...creadores.map((/** @type {any} */ f) => f.persona_id), ...(await repo.personasDePropuestasAbiertas())])];
+      activos = pids.length ? await repo.cuentasParaPerfiles(pids) : [];
+    }
+    const base = c.perfiles_base ? await repo.cuentasBase() : [];
+    const leible = (/** @type {any} */ k) => !!actorDePerfiles(k.red) && USUARIO_PERFIL.test(String(k.usuario_norm || ''));
+    /** @type {Map<number, string>} la última lectura de cada cuenta: la de Apify o la del export que la reemplazó */
+    const ultimas = new Map();
+    for (const k of [...activos, ...base]) if (typeof k.extra?.seg_fecha === 'string') ultimas.set(k.id, k.extra.seg_fecha);
+
+    /** @type {{red: string, motivo: 'semanal' | 'base', lista: any[]}[]} */
+    const grupos = [];
+    for (const red of ['INSTA', 'TIK_TOK']) {
+      const deRed = (/** @type {any[]} */ l) => l.filter(k => k.red === red && leible(k));
+      const bas = deRed(base);
+      const e = elegirPerfiles({ activos: deRed(activos), base: bas, ultimas, cupo: cupoBase(bas.length), tope: LOTE_PERFILES, hoy });
+      grupos.push({ red, motivo: 'semanal', lista: e.activos }, { red, motivo: 'base', lista: e.base });
+    }
+    // los activos (prioridad 4) antes que la base (5), para las dos redes
+    grupos.sort((a, b) => (a.motivo === b.motivo ? 0 : a.motivo === 'semanal' ? -1 : 1));
+
+    let gastadoMes = Number(await repo.gastoMes()) || 0;
+    /** @type {number[]} */
+    const ids = [];
+    let fallidas = 0, sinPresupuesto = 0, cuentas = 0, deBase = 0;
+    for (const { red, motivo, lista } of grupos) {
+      if (!lista.length) continue;
+      const actor = /** @type {import('./actores.js').Actor} */ (actorDePerfiles(red));
+      const d = decidir({ motivo: motivo === 'base' ? 'base' : 'perfiles', topeMes: Number(c.tope_mes_usd), gastadoMes,
+        topeCorrida: Number(c.tope_corrida_usd), minimoActor: actor.minimoUsd });
+      const caben = d.correr ? Math.floor((d.maxTotalChargeUsd * 1000) / actor.precioPorMilUsd + 1e-9) : 0;
+      const fila = { tipo: 'perfiles', motivo, pedida_por: null, actor: actor.id };
+      if (!d.correr || caben < 1) {
+        sinPresupuesto++;
+        await repo.crearCaptura({ ...fila, campana_id: null, estado: 'sin_presupuesto', tope_usd: 0, items_pedidos: lista.length,
+          detalle: { cuentas: lista.length } });
+        continue;
+      }
+      const lote = lista.slice(0, caben);
+      // la campaña de la corrida: la única de todas sus cuentas; si no (varias, o alguna solo de una propuesta), null y
+      // el costo se reparte por ítems entre las campañas
+      const porCampana = new Map();
+      let sinCampana = 0;
+      if (motivo === 'semanal') for (const k of lote) {
+        const cs = [...new Set(campanasDe.get(k.persona_id) || [])];
+        if (!cs.length) sinCampana++;
+        for (const cid of cs) porCampana.set(cid, (porCampana.get(cid) || 0) + 1);
+      }
+      const unica = !sinCampana && porCampana.size === 1 && [...porCampana.values()][0] === lote.length ? [...porCampana.keys()][0] : null;
+      const id = await repo.crearCaptura({ ...fila, campana_id: unica, estado: 'pendiente', tope_usd: d.maxTotalChargeUsd,
+        items_pedidos: lote.length,
+        detalle: { cuentas: lote.map(k => k.id), ...(lista.length > lote.length ? { fuera_de_tope: lista.length - lote.length } : {}) } });
+      if (!unica && porCampana.size)
+        await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
+      gastadoMes += d.maxTotalChargeUsd;
+      try {
+        const run = await apify.iniciarCorrida(actor.id, actor.armarInput(lote.map(k => String(k.usuario_norm))),
+          { maxTotalChargeUsd: d.maxTotalChargeUsd, maxItems: maxItems(lote.length), timeout: actor.timeout,
+            webhook: { url: webhookUrl, secreto: secretos.webhook } });
+        await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
+        ids.push(id);
+        if (motivo === 'base') deBase += lote.length; else cuentas += lote.length;
+      } catch {
+        fallidas++;
+        await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),
+          costo_usd: 0, costo_final: true });
+      }
+    }
+    if (!ids.length && fallidas) return { ok: false, motivo: 'apify_fallo' };
+    if (!ids.length && sinPresupuesto) return { ok: false, motivo: 'sin_presupuesto' };
+    return { ok: true, capturas: ids, cuentas, base: deBase };
+  }
+
+  /**
+   * Lee los perfiles de la corrida: una fila de perfiles_metricas por cuenta y día (la del día en que terminó la
+   * corrida, en Chile) y, si la lectura es más nueva que lo que tenía, cuentas.seg con extra.seg_fuente / seg_fecha.
+   * Después, personas.seg y su tramo (private.recalcular_seg_persona) de las personas que cambiaron.
+   * @param {any} k @param {any} run
+   */
+  async function escribirPerfiles(k, run) {
+    const actor = actorPorId(k.actor);
+    const ids = (Array.isArray(k.detalle?.cuentas) ? k.detalle.cuentas : []).map(Number).filter(Number.isFinite);
+    const items = actor ? await apify.leerItems(run.defaultDatasetId, { limit: maxItems(Number(k.items_pedidos) || ids.length) }) : [];
+    const porClave = new Map();
+    for (const it of items) { const r = actor?.mapear(it); if (r) porClave.set(r.clave, r); }
+    const cuentas = ids.length ? await repo.cuentasPerfilPorIds(ids) : [];
+    const fecha = diaChile(run.finishedAt) || diaChile(run.startedAt) || /** @type {string} */ (diaChile(ahora().toISOString()));
+    const filas = [];
+    const personas = new Set();
+    let sinDatos = 0, actualizadas = 0, fallidas = 0;
+    for (const cuenta of cuentas) {
+      const r = porClave.get(clavePerfil(cuenta));
+      if (!r) { sinDatos++; continue; }
+      filas.push(filaPerfil(cuenta.id, r, { fecha, capturaId: k.id }));
+      const cambio = cambiosDeCuenta(cuenta, r, fecha);
+      if (!cambio) continue;
+      const g = await repo.actualizarCuenta(cuenta.id, cambio);
+      if (g?.error) fallidas++; else { actualizadas++; personas.add(cuenta.persona_id); }
+    }
+    const g = filas.length ? await repo.guardarPerfiles(filas) : {};
+    if (personas.size) await repo.recalcularSegPersonas([...personas]);
+    const noGuardadas = fallidas + (g?.error ? filas.length : 0);
+    return { recibidos: items.length, escritas: g?.error ? 0 : filas.length,
+      detalle: { pedidas: ids.length, sin_datos: sinDatos, seg_actualizados: actualizadas, ...(noGuardadas ? { no_guardadas: noGuardadas } : {}) } };
   }
 
   /** Los seguidores de la cuenta de la pieza en su red; si no, los de la persona (la regla de la vista). @param {any[]} piezas */

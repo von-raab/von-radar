@@ -5,7 +5,7 @@
 // **Ningún input lleva cookies ni la sesión de una cuenta** (§3): no hay dónde cargarlas y actores.test.js lo revisa en
 // cada entrada. Los precios son de referencia (plan Free, verificados el 2026-11-17: el runbook los vuelve a mirar el
 // día de activar); el gasto real lo pone Apify en cada corrida y lo limita `maxTotalChargeUsd` (topes.js).
-import { mapearPostInstagram, mapearVideoTiktok } from './mapeo.js';
+import { mapearPostInstagram, mapearVideoTiktok, mapearPerfilInstagram, mapearPerfilTiktok } from './mapeo.js';
 import { mapearHistoriaPrincipal, mapearHistoriaRespaldo } from './historias.js';
 
 /** Posts de a 100 URLs por corrida (§5.4). */
@@ -14,12 +14,15 @@ export const LOTE_POSTS = 100;
 export const LOTE_HISTORIAS = 500;
 /** Historias por usuario que se aceptan de una corrida (el tope del respaldo; `maxItems` = usuarios × esto). */
 export const HISTORIAS_POR_USUARIO = 25;
+/** Perfiles: hasta 500 usuarios por corrida y por red a la semana (§5.4; S101). */
+export const LOTE_PERFILES = 500;
 
 /**
  * @typedef {{id: string, tipo: 'posts' | 'historias' | 'perfiles', red: 'INSTA' | 'TIK_TOK', precioPorMilUsd: number,
  *   minimoUsd: number, timeout: number, armarInput: (lista: string[]) => Record<string, unknown>,
  *   mapear: (item: unknown, o?: {divulgacion?: readonly string[]}) => any}} Actor
- *   (`mapear` da un Resultado de mapeo.js en los de posts y una Historia de historias.js en los de historias)
+ *   (`mapear` da un Resultado de mapeo.js en los de posts, una Historia de historias.js en los de historias y un Perfil
+ *   de mapeo.js en los de perfiles)
  */
 
 /** @type {Readonly<Record<string, Actor>>} */
@@ -55,6 +58,20 @@ export const ACTORES = Object.freeze({
       maxStoriesPerProfile: HISTORIAS_POR_USUARIO }),
     mapear: mapearHistoriaRespaldo,
   }),
+  // S101 · Perfiles de Instagram por usuario. Free US$2,60 por 1.000. Sin includeAboutSection (pagado y no hace falta).
+  perfiles_instagram: Object.freeze({
+    id: 'apify/instagram-profile-scraper', tipo: 'perfiles', red: 'INSTA', precioPorMilUsd: 2.6, minimoUsd: 0.1, timeout: 900,
+    armarInput: usuarios => ({ usernames: usuarios }),
+    mapear: mapearPerfilInstagram,
+  }),
+  // S101 · Perfiles de TikTok: los conteos vienen en authorMeta del último video (un resultado por perfil). La Store
+  // dice "desde US$1,00" y su FAQ "US$5 por 1.000": se presupuesta el peor.
+  perfiles_tiktok: Object.freeze({
+    id: 'clockworks/tiktok-profile-scraper', tipo: 'perfiles', red: 'TIK_TOK', precioPorMilUsd: 5, minimoUsd: 0.1, timeout: 900,
+    armarInput: usuarios => ({ profiles: usuarios, resultsPerPage: 1, profileScrapeSections: ['videos'],
+      shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadAvatars: false }),
+    mapear: mapearPerfilTiktok,
+  }),
 });
 
 /** El actor de posts de una red, o null. @param {string} red @returns {Actor | null} */
@@ -62,6 +79,9 @@ export const actorDePosts = red => (red === 'INSTA' ? ACTORES.posts_instagram : 
 
 /** El actor de historias que eligió Ajustes (captura_config.actor_historias); el principal si no se sabe. @param {unknown} cual */
 export const actorDeHistorias = cual => (cual === 'respaldo' ? ACTORES.historias_respaldo : ACTORES.historias);
+
+/** El actor de perfiles de una red, o null. @param {string} red @returns {Actor | null} */
+export const actorDePerfiles = red => (red === 'INSTA' ? ACTORES.perfiles_instagram : red === 'TIK_TOK' ? ACTORES.perfiles_tiktok : null);
 
 /** Por id ("usuario/actor"), o null. @param {string | null | undefined} id @returns {Actor | null} */
 export const actorPorId = id => Object.values(ACTORES).find(a => a.id === id) || null;

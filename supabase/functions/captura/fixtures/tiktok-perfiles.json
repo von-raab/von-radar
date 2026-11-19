@@ -1,0 +1,39 @@
+[
+  {
+    "id": "7300000000000000101",
+    "webVideoUrl": "https://www.tiktok.com/@sintetica_03/video/7300000000000000101",
+    "text": "Último video sintético (no se guarda)",
+    "playCount": 4000,
+    "input": "sintetica_03",
+    "authorMeta": {
+      "id": "6900000000000000003",
+      "name": "sintetica_03",
+      "nickName": "Sintética Tres",
+      "signature": "Biografía sintética que no se guarda",
+      "bioLink": "https://example.com/sintetica_03",
+      "avatar": "https://example.com/fotos/sintetica_03.jpg",
+      "fans": 20000,
+      "following": 150,
+      "heart": 500000,
+      "video": 80,
+      "verified": false,
+      "privateAccount": false
+    }
+  },
+  {
+    "input": "sintetica_08",
+    "url": "https://www.tiktok.com/@sintetica_08"
+  },
+  {
+    "input": "sintetica_06",
+    "url": "https://www.tiktok.com/@sintetica_06",
+    "error": "Profile is private",
+    "errorCode": "PROFILE_PRIVATE"
+  },
+  {
+    "input": "sintetica_98",
+    "url": "https://www.tiktok.com/@sintetica_98",
+    "error": "Profile not found",
+    "errorCode": "NOT_FOUND"
+  }
+]

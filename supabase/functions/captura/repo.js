@@ -14,6 +14,9 @@ const COLUMNAS_CAPTURA = 'id, tipo, motivo, campana_id, actor, run_id, estado, i
   + 'costo_final, creada, terminada, detalle';
 const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, '
   + 'compartidos, er, emv, extra';
+const COLUMNAS_CUENTA = 'id, persona_id, red, usuario_norm, seg, extra';
+const REDES_PERFIL = ['INSTA', 'TIK_TOK'];
+const PROPUESTAS_ABIERTAS = ['borrador', 'enviada'];
 const PAGINA = 1000;
 const ABIERTAS = ['pendiente', 'corriendo'];
 
@@ -122,6 +125,42 @@ export const crearRepo = (admin, { comoUsuario }) => ({
   actualizarPieza: async (/** @type {number} */ id, /** @type {Record<string, unknown>} */ cambios) => {
     const { error } = await admin.from('piezas').update(cambios).eq('id', id);
     return error ? { error: { code: error.code } } : {};
+  },
+  // ---------- S101: perfiles ----------
+  creadoresParaPerfiles: (/** @type {string[]} */ cids) => todas((d, h) => admin.from('campana_creadores')
+    .select('campana_id, persona_id').in('campana_id', cids).order('campana_id').order('persona_id').range(d, h), 'campana_creadores'),
+  // Las personas elegidas en las propuestas abiertas (borrador o enviada): `seleccion` es la lista de sus ids.
+  personasDePropuestasAbiertas: async () => {
+    const filas = await leer(admin.from('propuestas').select('seleccion').in('estado', PROPUESTAS_ABIERTAS), 'propuestas');
+    const ids = (filas || []).flatMap((/** @type {any} */ f) => (Array.isArray(f.seleccion) ? f.seleccion : []))
+      .filter((/** @type {unknown} */ x) => x != null && x !== '').map(String);
+    return [...new Set(ids)];
+  },
+  cuentasParaPerfiles: async (/** @type {string[]} */ pids) => {
+    const out = [];
+    for (const t of trozos(pids))
+      out.push(...((await leer(admin.from('cuentas').select(COLUMNAS_CUENTA).in('persona_id', t).in('red', REDES_PERFIL).order('id'), 'cuentas')) || []));
+    return out;
+  },
+  cuentasBase: () => todas((d, h) => admin.from('cuentas').select(COLUMNAS_CUENTA).in('red', REDES_PERFIL).order('id').range(d, h), 'cuentas'),
+  cuentasPerfilPorIds: async (/** @type {number[]} */ ids) => {
+    const out = [];
+    for (const t of trozos(ids)) out.push(...((await leer(admin.from('cuentas').select(COLUMNAS_CUENTA).in('id', t), 'cuentas')) || []));
+    return out;
+  },
+  // Solo seg y el extra con seg_fuente / seg_fecha (mapeo.js, cambiosDeCuenta): nada más de la cuenta.
+  actualizarCuenta: async (/** @type {number} */ id, /** @type {{seg: number, extra: Record<string, unknown>}} */ cambios) => {
+    const { error } = await admin.from('cuentas').update({ seg: cambios.seg, extra: cambios.extra }).eq('id', id);
+    return error ? { error: { code: error.code } } : {};
+  },
+  // Una por cuenta y día (único en la base): una segunda lectura del mismo día la reemplaza.
+  guardarPerfiles: async (/** @type {Record<string, unknown>[]} */ filas) => {
+    const { error } = await admin.from('perfiles_metricas').upsert(filas, { onConflict: 'cuenta_id,fecha' });
+    return error ? { error: { code: error.code } } : {};
+  },
+  // personas.seg = la suma de sus cuentas y su tramo (private.recalcular_seg_persona, por la RPC de S101, solo service_role).
+  recalcularSegPersonas: async (/** @type {string[]} */ pids) => {
+    await leer(admin.rpc('recalcular_seg_personas', { p_personas: pids }), 'recalcular_seg_personas');
   },
   // Retención (§10): las corridas de antes de `antes`. Su reparto se va en cascada; historias y perfiles quedan con
   // captura_id en null. Las imágenes de historias las agrega S100.
