@@ -75,8 +75,6 @@ select ok(has_table_privilege('authenticated', 'public.piezas_plan', 'DELETE'), 
 select ok(has_column_privilege('authenticated', 'public.piezas_plan', 'fecha', 'UPDATE'), 'authenticated cambia la fecha');
 select ok(not has_column_privilege('authenticated', 'public.piezas_plan', 'estado', 'INSERT'),
   'authenticated no escribe el estado al crear: lo decide la base');
-select ok(not has_column_privilege('authenticated', 'public.piezas_plan', 'estado', 'UPDATE'),
-  'authenticated no escribe el estado al editar: lo decide la base');
 select ok(not has_column_privilege('authenticated', 'public.piezas_plan', 'created_by', 'UPDATE'),
   'authenticated no cambia quién la creó');
 select ok(not has_column_privilege('authenticated', 'public.piezas_plan', 'campana_id', 'UPDATE'),
@@ -146,6 +144,11 @@ insert into pruebas.fichas select 'p2_reel', id::text from public.piezas_plan wh
 select throws_ok(
   $$insert into public.piezas_plan (campana_id, persona_id, formato, estado) values ('prueba87:camp', 'prueba87:p1', 'Reel', 'publicada')$$,
   '42501', null::text, 'el cliente no escribe el estado');
+-- S96: authenticated tiene UPDATE de la columna (las RPC del flujo de aprobación son invoker), pero el trigger
+-- rechaza un UPDATE directo del estado (35_aprobacion_piezas).
+select throws_ok(
+  $$update public.piezas_plan set estado = 'publicada' where campana_id = 'prueba87:camp'$$,
+  'VR014', null::text, 'el cliente no escribe el estado al editar: lo decide la base');
 select throws_ok(
   $$update public.piezas_plan set created_by = null where campana_id = 'prueba87:camp'$$,
   '42501', null::text, 'el cliente no cambia quién la creó');
