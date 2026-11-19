@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  catorce migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  quince migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
   piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
@@ -23,7 +23,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **14**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94) y `20261119131822_captura_perfiles.sql` (S101) |
+| Migraciones nuevas | **15**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101) y `20261119135808_tope_captura_campana.sql` (S102) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98) y `avisos` (S92) entran a la publicación `supabase_realtime` |
@@ -31,7 +31,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **55**, la última `20261119131822` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **56**, la última `20261119135808` |
 
 ## Resumen
 
@@ -42,7 +42,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 14 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 15 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -81,7 +81,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las catorce de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las quince de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -104,7 +104,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 14 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
+  Trae 15 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
   S92, la bandeja de avisos).
   Ninguna Edge Function cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -162,7 +162,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente catorce, en este orden** (y ninguna otra):
+**Tiene que listar exactamente quince, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -179,6 +179,7 @@ npx supabase db push --linked --dry-run
 20261119125253_avisos.sql
 20261119125815_cruzar_publicaciones.sql
 20261119131822_captura_perfiles.sql
+20261119135808_tope_captura_campana.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -190,8 +191,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las catorce con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `55`.
+1. `npx supabase migration list --linked`: las quince con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `56`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -200,7 +201,8 @@ npx supabase db push --linked
    cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5), [Captura automática: la base,
    apagada](#captura-automática-la-base-apagada-s98), [Pulido de la base](#pulido-de-la-base-revisión-v5),
    [Avisos: la bandeja](#avisos-la-bandeja-s92), [Cruce con el export](#cruce-con-el-export-al-importar-s94) y
-   [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101): solo las
+   [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101) y
+   [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -298,7 +300,9 @@ sección, en el orden en que entró cada slice:
     **Historias capturadas** ([Las historias, apagadas](#las-historias-de-instagram-apagadas-s100)); en Red, el pedido a
     `functions/v1/captura` responde 200 con `{"configurado":false}` y no hay pedidos a `historias_capturadas`. En la
     ficha de un creador (B) la fecha dice "(export)", no aparece la línea de evolución de seguidores y no se pide
-    `perfiles_metricas` (S101: solo con la captura configurada o una lectura de Apify).
+    `perfiles_metricas` (S101: solo con la captura configurada o una lectura de Apify). En **Ajustes**, la sección
+    **Captura automática** (solo admin) dice "No configurada: falta el token de Apify" y nada más; en la campaña no
+    aparece "Captura: … este mes" ([Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102)).
 12. **Avisos (S92):** la de [Avisos: la bandeja](#avisos-la-bandeja-s92).
 13. **Cruce con el export (S94):** la de [Cruce con el export](#cruce-con-el-export-al-importar-s94).
 14. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
@@ -1689,3 +1693,69 @@ Si la captura de perfiles ya se activó, antes apaga **Perfiles** en Ajustes →
 `docs/captura-automatica.md` §11, paso 11): sin la RPC, el webhook de una corrida de perfiles escribe las lecturas y las
 cuentas pero falla al recalcular las personas (responde 500 y Apify lo reintenta). Las marcas `seg_fuente` / `seg_fecha`
 que hayan quedado en `cuentas.extra` no molestan (el importador de la v5 las respeta; el de antes las pisa).
+
+## Captura: Ajustes, topes y costo (S102)
+
+**Migración:** `supabase/migrations/20261119135808_tope_captura_campana.sql`. Va **al final** (después de la de S101).
+Una función de trigger y un trigger sobre `campanas`; ni tablas, ni columnas, ni políticas, y no toca filas al
+aplicarse. pgTAP: `supabase/tests/database/35_tope_captura_campana.test.sql`. Con ella llegan, sin migración, la
+sección **Ajustes → Captura automática** (solo admin, en B: estado, **Probar conexión**, interruptores, topes, gasto del
+mes y últimas corridas), "Captura: US$… de US$… este mes" y **Tope propio para esta campaña** en la vista de una
+campaña, y la función `captura` que respeta ese tope (`topes.js`, `topeDeCampana`). Todo con la captura apagada: sin
+`APIFY_TOKEN` la sección dice "No configurada" y nada más.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `campanas.extra.tope_captura_usd` | — | el tope del mes propio de esa campaña (US$, 0 a 100; null o sin la llave = el general de `captura_config`). Lo escribe el Radar con `editarCampana` (sin migración: es `extra`) |
+| `private.tope_captura_campana()` + trigger `campanas_tope_captura` (before insert or update of `extra`) | — | desde la API (`authenticated`), poner, cambiar o quitar esa llave es solo de un admin (`private.rol_actual()`: con "Exigir código", con su código) → si no, `42501`; para todos, si está, un número entre 0 y 100 → si no, `23514`. Security invoker, `search_path` vacío, sin EXECUTE para nadie |
+| Importador (`importador/tablas.js`) | el `extra` de una campaña importada se reemplazaba por el del JSON | `extraDelEquipo: ['tope_captura_usd']`: el de la base con el del JSON encima y el tope como estaba |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from public.campanas where extra ? 'tope_captura_usd') con_tope,                     -- 0
+       (select count(*) from pg_trigger where tgname = 'campanas_tope_captura') trigger_ya,                   -- 0
+       (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'private' and p.proname in ('tope_captura_campana', 'rol_actual')) funciones,     -- 1 (rol_actual)
+       (select count(*) from pg_trigger t where t.tgrelid = 'public.campanas'::regclass and not t.tgisinternal) triggers;
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`): `con_tope` 0, `trigger_ya` 0,
+`funciones` 1 (`private.rol_actual` existe; `tope_captura_campana` no), 3 triggers en `campanas` y 3 campañas. Ninguna
+fila tiene la llave: el trigger no frena ninguna edición de hoy.
+
+### Riesgo en la ventana
+
+**Ninguno.** El trigger solo mira `extra.tope_captura_usd`, que ninguna campaña tiene y que la versión publicada
+(`mejoras`) no escribe: sus ediciones de campañas (brief, cerrar, archivar) pasan igual. El importador de `mejoras` no
+pasa por la regla de quién (corre como `service_role`).
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select tgenabled from pg_trigger where tgname = 'campanas_tope_captura') activo,                       -- O
+       (select prosecdef from pg_proc where oid = 'private.tope_captura_campana()'::regprocedure) definer,     -- false
+       has_function_privilege('authenticated', 'private.tope_captura_campana()', 'EXECUTE') auth;              -- false
+```
+
+**Advisors:** sin avisos nuevos. **Prueba de humo** (paso 8, punto 11): con la captura apagada, Ajustes → **Captura
+automática** dice "No configurada: falta el token de Apify" y en la campaña no aparece la línea de captura. El día que
+se active (`docs/captura-automatica.md` §11, pasos 9 y 10): en una campaña de prueba, **Tope propio para esta
+campaña** en US$3 → la línea dice "Captura: US$0 de US$3 este mes" y **Deshacer** la deja con el general; una cuenta
+`equipo` no ve la línea.
+
+### Vuelta atrás
+
+```sql
+drop trigger campanas_tope_captura on public.campanas;
+drop function private.tope_captura_campana();
+delete from supabase_migrations.schema_migrations where version = '20261119135808';
+```
+
+Los topes propios que un admin haya puesto quedan en `campanas.extra` y la función los sigue respetando; sin el trigger,
+un `equipo` podría cambiarlos por la API. Para quitarlos todos: `update public.campanas set extra = extra -
+'tope_captura_usd' where extra ? 'tope_captura_usd';`.
