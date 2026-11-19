@@ -7,7 +7,7 @@ import { diaDeChile } from './midia.js';
 import { diaCorto } from './cruce.js';
 
 /** Desde cuántos días un dato es viejo. */
-export const DIAS_VIEJO = 30;
+const DIAS_VIEJO = 30;
 
 /** El día (AAAA-MM-DD) de una fecha o de un instante (este, en la hora de Chile). @param {unknown} s */
 const diaDe = s => (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(s) ? null : s.length > 10 ? diaDeChile(s) : s);

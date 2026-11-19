@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { lineaCifras, frescuraPerfil, fechaExport, DIAS_VIEJO } from './frescura.js';
+import { lineaCifras, frescuraPerfil, fechaExport } from './frescura.js';
 
 const hoy = '2026-11-17';
 
