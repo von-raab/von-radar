@@ -1,7 +1,7 @@
 // S99: los topes de gasto de la captura (docs/captura-automatica.md §6): lo que queda del mes, de la campaña y de la
 // corrida; el mínimo del actor; las prioridades cuando el mes se acaba; y el "una cada 6 h" de "Actualizar cifras".
 import { describe, test, expect } from 'vitest';
-import { presupuesto, decidir, PRIORIDAD, MINIMO_USD, maxItems, enfriado } from './topes.js';
+import { presupuesto, decidir, PRIORIDAD, MINIMO_USD, maxItems, enfriado, campanasParaPosts, recienPublicada } from './topes.js';
 
 const config = { topeMes: 20, gastadoMes: 0, topeCampana: 6, gastadoCampana: 0, topeCorrida: 2 };
 
@@ -79,5 +79,35 @@ describe('enfriado: "Actualizar cifras" una vez cada enfriar_horas por campaña'
   });
   test('justo a las 6 h, sí', () => {
     expect(enfriado({ ultima: '2026-11-17T07:00:00Z', enfriarHoras: 6, ahora })).toEqual({ ok: true });
+  });
+});
+
+describe('campanasParaPosts: qué campañas entran en una corrida programada', () => {
+  const C = [
+    { id: 'activa', desde: '2026-11-01', hasta: '2026-11-30' },
+    { id: 'cierra-hoy', desde: '2026-10-01', hasta: '2026-11-15' },        // 15 + 2 días = 17
+    { id: 'en-gracia', desde: '2026-10-01', hasta: '2026-11-16' },         // hasta + 2 = 18: todavía cuenta
+    { id: 'terminada', desde: '2026-09-01', hasta: '2026-11-10' },
+    { id: 'futura', desde: '2026-12-01', hasta: '2026-12-31' },
+    { id: 'sin-fechas', desde: null, hasta: null },
+    { id: 'solo-desde', desde: '2026-11-01', hasta: null },
+  ];
+  test('semanal: las activas, de `desde` a `hasta` + cierre_dias (una sin fin sigue activa)', () => {
+    expect(campanasParaPosts(C, 'semanal', '2026-11-17', 2).map(c => c.id)).toEqual(['activa', 'cierra-hoy', 'en-gracia', 'solo-desde']);
+  });
+  test('cierre: las que cumplen hoy `hasta` + cierre_dias', () => {
+    expect(campanasParaPosts(C, 'cierre', '2026-11-17', 2).map(c => c.id)).toEqual(['cierra-hoy']);
+    expect(campanasParaPosts(C, 'cierre', '2026-11-15', 0).map(c => c.id)).toEqual(['cierra-hoy']);
+  });
+  test('un motivo desconocido no elige nada', () => {
+    expect(campanasParaPosts(C, 'otro', '2026-11-17', 2)).toEqual([]);
+  });
+});
+
+describe('recienPublicada: solo piezas publicadas hace 60 días o menos', () => {
+  test('sin fecha cuenta (no se sabe); con fecha, hasta 60 días atrás', () => {
+    expect(recienPublicada(null, '2026-11-17')).toBe(true);
+    expect(recienPublicada('2026-09-18', '2026-11-17')).toBe(true);
+    expect(recienPublicada('2026-09-17', '2026-11-17')).toBe(false);
   });
 });

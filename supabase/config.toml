@@ -428,6 +428,13 @@ deno_version = 2
 enabled = true
 verify_jwt = false
 
+# S99: la captura automática con Apify (docs/captura-automatica.md). verify_jwt = false porque dos de sus entradas no
+# traen un JWT: pg_cron llama con el header x-radar-cron y Apify con x-radar-webhook. La función valida cada llamada
+# ella misma (el JWT de un miembro con Auth, o el secreto en tiempo constante): ver supabase/functions/captura/index.ts.
+[functions.captura]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -2,7 +2,7 @@
 // fixtures sintéticos de fixtures/ (ningún dato real).
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { diaChile, claveDeLink, capturable, mapearPostInstagram, mapearVideoTiktok, cambiosDePieza, DIVULGACION_DEF }
+import { diaChile, claveDeLink, capturable, mapearPostInstagram, mapearVideoTiktok, cambiosDePieza, DIVULGACION_DEF, emvDesde }
   from './mapeo.js';
 import { reconocerLink } from '../../../src/calculo/links.js';
 
@@ -170,5 +170,19 @@ describe('cambiosDePieza: lo que se escribe en una pieza', () => {
   test('sin seguidores, el ER va sobre el alcance (la regla del Radar)', () => {
     const c = cambiosDePieza(base, mapearPostInstagram(IG[1]), { ...opciones, seguidores: null });
     expect(c.er).toBeCloseTo(832 / 4000);
+  });
+});
+
+describe('emvDesde: el EMV con la fórmula y el valor por impresión del equipo (config_equipo)', () => {
+  test('la fórmula guardada y cfg.emv_imp', () => {
+    expect(emvDesde({ formulas: { emv: 'impresiones * emv_imp / 2' }, cfg: { emv_imp: 4 }, bench: { emv_imp: 9 } })(1000)).toBe(2000);
+  });
+  test('sin fórmula guardada, la de siempre; sin emv_imp guardado (o fuera de rango), el medido', () => {
+    expect(emvDesde({ formulas: {}, cfg: {}, bench: { emv_imp: 3 } })(100)).toBe(300);
+    expect(emvDesde({ formulas: {}, cfg: { emv_imp: 999999 }, bench: { emv_imp: 3 } })(100)).toBe(300);
+    expect(emvDesde(null)(100)).toBe(0);
+  });
+  test('una fórmula que no se entiende vuelve a la de siempre (como formCalc del Radar)', () => {
+    expect(emvDesde({ formulas: { emv: 'impresiones * nada' }, cfg: { emv_imp: 2 } })(10)).toBe(20);
   });
 });

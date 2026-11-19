@@ -73,3 +73,37 @@ export const enfriado = ({ ultima, enfriarHoras, ahora }) => {
   const vuelve = t + enfriarHoras * 3600 * 1000;
   return ahora.getTime() >= vuelve ? { ok: true } : { ok: false, vuelve: new Date(vuelve).toISOString() };
 };
+
+/** 'YYYY-MM-DD' + n días. @param {string} dia @param {number} n */
+const sumarDias = (dia, n) => {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Cuántos días atrás se sigue pidiendo una pieza (§1). */
+export const DIAS_PIEZA = 60;
+
+/**
+ * Las campañas (no archivadas: eso lo filtra quien llama) que entran en una corrida programada de posts:
+ *   * `semanal`: activas, de `desde` a `hasta` + `cierreDias` (sin `hasta`, sigue activa; sin `desde` ni `hasta`, no
+ *     se sabe: no entra).
+ *   * `cierre`: las que cumplen hoy `hasta` + `cierreDias` (para que una pieza del último día tenga sus horas de cifras).
+ * @template {{desde?: string | null, hasta?: string | null}} C
+ * @param {readonly C[]} campanas @param {string} motivo @param {string} hoy 'YYYY-MM-DD' (Chile) @param {number} cierreDias
+ * @returns {C[]}
+ */
+export const campanasParaPosts = (campanas, motivo, hoy, cierreDias) => campanas.filter(c => {
+  const desde = typeof c.desde === 'string' && DIA.test(c.desde) ? c.desde : null;
+  const hasta = typeof c.hasta === 'string' && DIA.test(c.hasta) ? c.hasta : null;
+  if (motivo === 'cierre') return !!hasta && sumarDias(hasta, cierreDias) === hoy;
+  if (motivo !== 'semanal' || (!desde && !hasta)) return false;
+  return (!desde || desde <= hoy) && (!hasta || hoy <= sumarDias(hasta, cierreDias));
+});
+
+/**
+ * ¿Se sigue pidiendo esta pieza? Sin fecha, sí (no se sabe); con fecha, si es de hace DIAS_PIEZA días o menos.
+ * @param {string | null | undefined} fecha @param {string} hoy
+ */
+export const recienPublicada = (fecha, hoy) => !fecha || !DIA.test(fecha) || fecha >= sumarDias(hoy, -DIAS_PIEZA);

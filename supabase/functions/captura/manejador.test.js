@@ -1,0 +1,489 @@
+// S99: la Edge Function `captura`, sin red: el manejador con un repositorio en memoria (el de verdad es repo.js) y un
+// cliente de Apify de mentira que responde con los fixtures sintéticos. Nada llama a Apify.
+import { describe, test, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { crearManejador } from './manejador.js';
+
+const fixture = nombre => JSON.parse(readFileSync(new URL(`./fixtures/${nombre}`, import.meta.url), 'utf8'));
+const ORIGEN = 'https://von-radar.vercel.app';
+const CRON = 'secreto-cron-sintetico-0123456789';
+const WEBHOOK = 'secreto-webhook-sintetico-9876543210';
+const URL_WEBHOOK = 'https://sintetico.supabase.co/functions/v1/captura/webhook';
+
+/** Un repositorio en memoria con la misma interfaz que repo.js. */
+const repoFalso = () => {
+  const ahora = { t: new Date('2026-11-17T13:00:00Z') };
+  const tokens = new Map([['tok-admin', { id: 'u-admin', aal: 'aal2' }], ['tok-equipo', { id: 'u-eq', aal: 'aal1' }],
+    ['tok-admin-aal1', { id: 'u-admin', aal: 'aal1' }], ['tok-nadie', { id: 'u-nadie', aal: 'aal1' }]]);
+  const miembros = new Map([['u-admin', { rol: 'admin' }], ['u-eq', { rol: 'equipo' }]]);
+  // lo que la RLS de cada persona deja ver
+  const visibles = new Map([['tok-admin', new Set(['c1', 'c2', 'c3'])], ['tok-admin-aal1', new Set(['c1', 'c2', 'c3'])],
+    ['tok-equipo', new Set(['c1'])]]);
+  const config = { encendida: true, historias: true, posts: true, perfiles_activos: true, perfiles_base: false,
+    tope_mes_usd: 20, tope_campana_usd: 6, tope_corrida_usd: 2, cierre_dias: 2, enfriar_horas: 6 };
+  const configEquipo = { formulas: {}, cfg: { emv_imp: 2 }, bench: { emv_imp: 3 } };
+  const campanas = [
+    { id: 'c1', desde: '2026-11-01', hasta: '2026-11-30' },
+    { id: 'c2', desde: '2026-10-01', hasta: '2026-11-15' },   // cierra hoy (15 + 2)
+    { id: 'c3', desde: '2026-12-01', hasta: '2026-12-31' },   // futura
+  ];
+  const piezas = new Map([
+    [1, { id: 1, persona_id: 'p1', campana_id: 'c1', red: 'INSTA', tipo: 'reel', fecha: null, link: 'https://www.instagram.com/reel/SINT01reel/',
+      impresiones: null, alcance: null, likes: null, comentarios: null, compartidos: null, er: null, emv: null, extra: {} }],
+    [2, { id: 2, persona_id: 'p2', campana_id: 'c1', red: 'INSTA', tipo: 'post', fecha: '2026-11-03', link: 'https://www.instagram.com/p/SINT02foto/',
+      impresiones: 9000, alcance: 4000, likes: 10, comentarios: 1, compartidos: 3, er: null, emv: null, extra: { nota: 'del equipo' } }],
+    [3, { id: 3, persona_id: 'p3', campana_id: 'c1', red: 'TIK_TOK', tipo: 'video', fecha: null, link: 'https://vm.tiktok.com/ZMsint01/',
+      impresiones: null, alcance: null, likes: null, comentarios: null, compartidos: null, er: null, emv: null, extra: {} }],
+    [4, { id: 4, persona_id: 'p4', campana_id: 'c1', red: 'TIK_TOK', tipo: 'video', fecha: null, link: 'https://vm.tiktok.com/ZMnoresuelve/',
+      impresiones: null, alcance: null, likes: null, comentarios: null, compartidos: null, er: null, emv: null, extra: {} }],
+    [5, { id: 5, persona_id: 'p1', campana_id: 'c1', red: 'YOUTUBE', tipo: 'video', fecha: null, link: 'https://www.youtube.com/watch?v=abc',
+      impresiones: null, alcance: null, likes: null, comentarios: null, compartidos: null, er: null, emv: null, extra: {} }],
+    [6, { id: 6, persona_id: 'p5', campana_id: 'c2', red: 'TIK_TOK', tipo: 'video', fecha: '2026-11-06', link: 'https://www.tiktok.com/@sintetica_05/video/7300000000000000002',
+      impresiones: null, alcance: null, likes: null, comentarios: null, compartidos: null, er: null, emv: null, extra: {} }],
+    [7, { id: 7, persona_id: 'p6', campana_id: 'c2', red: 'INSTA', tipo: 'post', fecha: '2026-08-01', link: 'https://www.instagram.com/p/SINT99vieja/',
+      impresiones: null, alcance: null, likes: null, comentarios: null, compartidos: null, er: null, emv: null, extra: {} }],
+  ]);
+  const cuentas = [{ persona_id: 'p1', red: 'INSTA', seg: 10000 }, { persona_id: 'p2', red: 'INSTA', seg: 0 }];
+  const personas = [{ id: 'p2', seg: 5000 }];
+  const capturas = new Map();
+  const reparto = [];
+  const escrituras = [];
+  let n = 0;
+  return {
+    ahora, tokens, miembros, visibles, ajustes: config, equipo: configEquipo, campanas, piezas, capturas, reparto, escrituras,
+    exigir: { valor: true },
+    usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
+    miembroPorUserId: async id => miembros.get(id) || null,
+    exigirCodigo: async function () { return this.exigir.valor; },
+    campanaVisible: async (token, cid) => !!visibles.get(token)?.has(cid),
+    config: async () => ({ ...config }),
+    configEquipo: async () => configEquipo,
+    gastoMes: async () => [...capturas.values()].reduce((a, k) => a + (k.costo_usd || 0), 0),
+    gastoCampana: async cid => [...capturas.values()].filter(k => k.campana_id === cid).reduce((a, k) => a + (k.costo_usd || 0), 0)
+      + reparto.filter(r => r.campana_id === cid && capturas.get(r.captura_id)?.campana_id !== cid).reduce((a, r) => a + r.costo_usd, 0),
+    ultimaManual: async cid => {
+      const l = [...capturas.values()].filter(k => k.campana_id === cid && k.motivo === 'manual'
+        && ['pendiente', 'corriendo', 'terminada'].includes(k.estado)).sort((a, b) => b.creada.localeCompare(a.creada));
+      return l[0]?.creada || null;
+    },
+    campanasActivas: async () => campanas.map(c => ({ ...c })),
+    piezasDeCampanas: async cids => [...piezas.values()].filter(p => cids.includes(p.campana_id)).map(p => ({ ...p })),
+    piezasPorIds: async ids => [...piezas.values()].filter(p => ids.includes(p.id)).map(p => ({ ...p })),
+    seguidores: async ids => ({ cuentas: cuentas.filter(c => ids.includes(c.persona_id)), personas: personas.filter(p => ids.includes(p.id)) }),
+    crearCaptura: async fila => {
+      const id = ++n;
+      capturas.set(id, { id, run_id: null, estado: 'pendiente', costo_usd: null, costo_final: false, terminada: null,
+        creada: ahora.t.toISOString(), detalle: {}, ...fila });
+      return id;
+    },
+    actualizarCaptura: async (id, cambios) => { Object.assign(capturas.get(id), cambios); },
+    guardarReparto: async (capturaId, filas) => {
+      for (const f of filas) {
+        const i = reparto.findIndex(r => r.captura_id === capturaId && r.campana_id === f.campana_id);
+        if (i >= 0) reparto[i] = { captura_id: capturaId, ...f }; else reparto.push({ captura_id: capturaId, ...f });
+      }
+    },
+    repartoDe: async capturaId => reparto.filter(r => r.captura_id === capturaId).map(({ campana_id, items }) => ({ campana_id, items })),
+    capturaPorRun: async runId => {
+      const k = [...capturas.values()].find(x => x.run_id === runId);
+      return k ? { ...k } : null;
+    },
+    reclamar: async (id, vencido) => {
+      const k = capturas.get(id);
+      if (!k || !['pendiente', 'corriendo'].includes(k.estado) || (k.terminada && k.terminada >= vencido)) return false;
+      k.terminada = ahora.t.toISOString();
+      return true;
+    },
+    soltar: async id => { const k = capturas.get(id); if (k && ['pendiente', 'corriendo'].includes(k.estado)) k.terminada = null; },
+    capturasPorReconciliar: async antes => [...capturas.values()].filter(k =>
+      (['pendiente', 'corriendo'].includes(k.estado) && k.creada < antes)
+      || (['terminada', 'fallida'].includes(k.estado) && k.run_id && !k.costo_final)).map(k => ({ ...k })),
+    actualizarPieza: async (id, cambios) => { escrituras.push({ id, cambios }); Object.assign(piezas.get(id), cambios); return {}; },
+    limpiar: async antes => {
+      let borradas = 0;
+      for (const [id, k] of capturas) if (k.creada < antes) { capturas.delete(id); borradas++; }
+      return borradas;
+    },
+  };
+};
+
+/** Apify de mentira: corridas que se crean y se leen desde los fixtures. */
+const apifyFalso = () => {
+  let n = 0;
+  const corridas = new Map();
+  const items = new Map([['ds-ig', fixture('instagram-posts.json')], ['ds-tt', fixture('tiktok-videos.json')]]);
+  const llamadas = [];
+  return {
+    corridas, items, llamadas, falla: { iniciar: false, leer: false },
+    iniciarCorrida: async function (actorId, input, o) {
+      llamadas.push({ que: 'iniciar', actorId, input, o });
+      if (this.falla.iniciar) { const e = new Error('Apify respondió 500'); e.name = 'ErrorApify'; e.status = 500; throw e; }
+      const id = `run_${++n}`;
+      const ds = actorId.includes('tiktok') ? 'ds-tt' : 'ds-ig';
+      corridas.set(id, { id, status: 'RUNNING', defaultDatasetId: ds, usageTotalUsd: 0 });
+      return { id, status: 'READY', defaultDatasetId: ds };
+    },
+    leerCorrida: async function (id) {
+      llamadas.push({ que: 'leerCorrida', id });
+      if (this.falla.leer) { const e = new Error('Apify respondió 502'); e.name = 'ErrorApify'; e.status = 502; throw e; }
+      return { ...corridas.get(id) };
+    },
+    leerItems: async (ds, o) => { llamadas.push({ que: 'leerItems', ds, o }); return items.get(ds) || []; },
+    probar: async () => ({ plan: 'STARTER', limites: { maxMensualUsd: 25, usadoMesUsd: 3.2 } }),
+  };
+};
+
+const resolverCorto = async link => (link.includes('ZMsint01')
+  ? 'https://www.tiktok.com/@sintetica_03/video/7300000000000000001?_r=1' : null);
+
+let repo, apify, manejar;
+const armar = ({ conApify = true } = {}) => {
+  repo = repoFalso();
+  apify = conApify ? apifyFalso() : null;
+  manejar = crearManejador({ repo, apify, secretos: { cron: CRON, webhook: WEBHOOK }, webhookUrl: URL_WEBHOOK,
+    resolverCorto, ahora: () => repo.ahora.t });
+};
+beforeEach(() => armar());
+
+const pedir = async (cuerpo, { token = 'tok-equipo', ruta = '', headers = {}, metodo = 'POST' } = {}) => {
+  const r = await manejar(new Request(`https://sintetico.supabase.co/functions/v1/captura${ruta}`, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json', Origin: ORIGEN, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
+    body: metodo === 'POST' ? (typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo)) : undefined,
+  }));
+  const texto = await r.text();
+  return { status: r.status, cuerpo: texto ? JSON.parse(texto) : null, headers: r.headers };
+};
+const cron = (tipo, secreto = CRON) => pedir({ accion: 'programada', tipo }, { token: '', headers: { 'x-radar-cron': secreto } });
+const webhook = (runId, secreto = WEBHOOK) => pedir({ eventType: 'ACTOR.RUN.SUCCEEDED', eventData: { actorRunId: runId },
+  resource: { id: runId, status: 'SUCCEEDED' } }, { token: '', ruta: '/webhook', headers: { 'x-radar-webhook': secreto } });
+/** Termina en Apify (de mentira) la corrida `id` con el fixture del run. */
+const terminar = (id, nombre = 'run-terminado.json') => {
+  const f = fixture(nombre).data;
+  const k = apify.corridas.get(id);
+  apify.corridas.set(id, { ...k, status: f.status, usageTotalUsd: f.usageTotalUsd });
+};
+
+describe('sin APIFY_TOKEN, todo responde "no configurado"', () => {
+  beforeEach(() => armar({ conApify: false }));
+  test('estado → {configurado: false} y nada más', async () => {
+    expect(await pedir({ accion: 'estado' })).toMatchObject({ status: 200, cuerpo: { configurado: false } });
+    expect(Object.keys((await pedir({ accion: 'estado' })).cuerpo)).toEqual(['configurado']);
+  });
+  test('actualizar, probar, programada y webhook → motivo no_configurado, sin escribir nada', async () => {
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'no_configurado' });
+    expect((await pedir({ accion: 'probar' }, { token: 'tok-admin' })).cuerpo).toEqual({ ok: false, motivo: 'no_configurado' });
+    for (const tipo of ['posts_semanal', 'posts_cierre', 'reconciliar', 'historias', 'perfiles'])
+      expect((await cron(tipo)).cuerpo, tipo).toEqual({ ok: false, motivo: 'no_configurado' });
+    expect((await webhook('run_x')).cuerpo).toEqual({ ok: false, motivo: 'no_configurado' });
+    expect(repo.capturas.size).toBe(0);
+    expect(repo.escrituras).toEqual([]);
+  });
+  test('limpiar sí corre (la retención no necesita el token)', async () => {
+    expect((await cron('limpiar')).cuerpo).toEqual({ ok: true, borradas: 0 });
+  });
+  test('igual exige la sesión y el secreto', async () => {
+    expect((await pedir({ accion: 'estado' }, { token: '' })).status).toBe(401);
+    expect((await cron('posts_semanal', 'malo')).status).toBe(401);
+  });
+});
+
+describe('autenticación', () => {
+  test('sin sesión → 401; sesión vencida → 401', async () => {
+    expect(await pedir({ accion: 'estado' }, { token: '' })).toMatchObject({ status: 401, cuerpo: { ok: false, motivo: 'no_autorizado' } });
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-falso' })).status).toBe(401);
+  });
+  test('el JWT de quien no es miembro → 403', async () => {
+    expect(await pedir({ accion: 'estado' }, { token: 'tok-nadie' })).toMatchObject({ status: 403, cuerpo: { motivo: 'no_autorizado' } });
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' }, { token: 'tok-nadie' })).status).toBe(403);
+  });
+  test('una campaña que la RLS de esa persona no deja ver → 403, sin pedir nada', async () => {
+    expect(await pedir({ accion: 'actualizar', campana_id: 'c2' })).toMatchObject({ status: 403, cuerpo: { motivo: 'no_autorizado' } });
+    expect(apify.llamadas).toEqual([]);
+  });
+  test('cron con secreto malo o sin él → 401', async () => {
+    expect((await cron('posts_semanal', 'otro-secreto')).status).toBe(401);
+    expect((await cron('posts_semanal', '')).status).toBe(401);
+    expect((await pedir({ accion: 'programada', tipo: 'posts_semanal' })).status).toBe(401);   // un JWT no sirve
+  });
+  test('sin CAPTURA_CRON_SECRET en el entorno, ningún cron pasa', async () => {
+    manejar = crearManejador({ repo, apify, secretos: { cron: '', webhook: WEBHOOK }, webhookUrl: URL_WEBHOOK, resolverCorto,
+      ahora: () => repo.ahora.t });
+    expect((await cron('posts_semanal', '')).status).toBe(401);
+  });
+  test('webhook con secreto malo → 401', async () => {
+    expect((await webhook('run_1', 'malo')).status).toBe(401);
+    expect((await webhook('run_1', '')).status).toBe(401);
+  });
+  test('probar es solo de admin, con su código si se exige', async () => {
+    expect((await pedir({ accion: 'probar' })).status).toBe(403);
+    expect((await pedir({ accion: 'probar' }, { token: 'tok-admin-aal1' })).status).toBe(403);
+    expect(await pedir({ accion: 'probar' }, { token: 'tok-admin' }))
+      .toMatchObject({ status: 200, cuerpo: { ok: true, plan: 'STARTER', limites: { maxMensualUsd: 25, usadoMesUsd: 3.2 } } });
+  });
+  test('OPTIONS responde CORS; otro método, 405; una acción desconocida, 400', async () => {
+    const r = await manejar(new Request('https://sintetico.supabase.co/functions/v1/captura', { method: 'OPTIONS', headers: { Origin: ORIGEN } }));
+    expect(r.status).toBe(204);
+    expect(r.headers.get('Access-Control-Allow-Origin')).toBe(ORIGEN);
+    expect((await pedir(null, { metodo: 'GET' })).status).toBe(405);
+    expect((await pedir({ accion: 'borrar_todo' })).status).toBe(400);
+    expect((await pedir('no es json')).status).toBe(400);
+  });
+});
+
+describe('estado', () => {
+  test('configurado, encendida, tipos, lo gastado del mes y su tope', async () => {
+    expect((await pedir({ accion: 'estado' })).cuerpo).toEqual({ configurado: true, encendida: true,
+      tipos: { historias: true, posts: true, perfiles_activos: true, perfiles_base: false },
+      mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 });
+  });
+});
+
+describe('actualizar (el botón "Actualizar cifras")', () => {
+  test('una corrida por red con las piezas capturables; los links cortos de TikTok se resuelven antes', async () => {
+    const r = await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({ ok: true, piezas: 3, sin_resolver: 1 });
+    expect(r.cuerpo.capturas).toHaveLength(2);
+    const [ig, tt] = apify.llamadas.filter(l => l.que === 'iniciar');
+    expect(ig.actorId).toBe('apify/instagram-scraper');
+    expect(ig.input.directUrls).toEqual(['https://www.instagram.com/reel/SINT01reel/', 'https://www.instagram.com/p/SINT02foto/']);
+    expect(ig.o).toMatchObject({ maxTotalChargeUsd: 2, maxItems: 3, timeout: 600, webhook: { url: URL_WEBHOOK, secreto: WEBHOOK } });
+    expect(tt.actorId).toBe('clockworks/tiktok-video-scraper');
+    expect(tt.input.postURLs).toEqual(['https://www.tiktok.com/@sintetica_03/video/7300000000000000001']);
+    const k = repo.capturas.get(r.cuerpo.capturas[0]);
+    expect(k).toMatchObject({ tipo: 'posts', motivo: 'manual', campana_id: 'c1', pedida_por: 'u-eq', actor: 'apify/instagram-scraper',
+      run_id: 'run_1', estado: 'corriendo', items_pedidos: 2, tope_usd: 2 });
+    expect(repo.capturas.get(r.cuerpo.capturas[1]).detalle).toMatchObject({ sin_resolver: 1 });
+    // el detalle lleva conteos e ids de piezas, nunca links ni textos
+    expect(JSON.stringify([...repo.capturas.values()].map(x => x.detalle))).not.toMatch(/https?:|sintetica/);
+  });
+  test('dos veces seguidas → muy_seguido, con la hora desde la que se puede', async () => {
+    await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    repo.ahora.t = new Date('2026-11-17T14:00:00Z');
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo)
+      .toEqual({ ok: false, motivo: 'muy_seguido', vuelve: '2026-11-17T19:00:00.000Z' });
+    repo.ahora.t = new Date('2026-11-17T19:00:00Z');
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.ok).toBe(true);
+  });
+  test('apagada → apagada, sin pedir nada (también con los posts apagados)', async () => {
+    repo.ajustes.encendida = false;
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
+    repo.ajustes.encendida = true; repo.ajustes.posts = false;
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
+    expect(apify.llamadas).toEqual([]);
+  });
+  test('sin piezas con link de Instagram o TikTok → sin_piezas', async () => {
+    for (const [id, p] of repo.piezas) if (p.campana_id === 'c1' && id !== 5) repo.piezas.delete(id);
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'sin_piezas' });
+  });
+  test('sin presupuesto → no corre y deja una fila sin_presupuesto', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: 'c1', motivo: 'semanal', estado: 'terminada', costo_usd: 5.95, creada: '2026-11-10T10:00:00Z' });
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'sin_presupuesto' });
+    expect(apify.llamadas).toEqual([]);
+    expect([...repo.capturas.values()].find(k => k.estado === 'sin_presupuesto'))
+      .toMatchObject({ tipo: 'posts', motivo: 'manual', campana_id: 'c1', pedida_por: 'u-eq' });
+  });
+  test('Apify no deja iniciar → 502 apify_fallo, la corrida queda fallida y no cuenta para el "una cada 6 h"', async () => {
+    apify.falla.iniciar = true;
+    const r = await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    expect(r).toMatchObject({ status: 502, cuerpo: { ok: false, motivo: 'apify_fallo' } });
+    expect([...repo.capturas.values()].every(k => k.estado === 'fallida' && !/500/.test(k.error))).toBe(true);
+    apify.falla.iniciar = false;
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.ok).toBe(true);
+  });
+  test('sin campana_id → 400', async () => {
+    expect((await pedir({ accion: 'actualizar' })).status).toBe(400);
+  });
+});
+
+describe('el webhook', () => {
+  const lanzar = async () => (await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.capturas;
+  test('al terminar bien: escribe las cifras en las piezas y cierra la corrida con su costo preliminar', async () => {
+    const [ig] = await lanzar();
+    terminar('run_1', 'run-costo-preliminar.json');
+    expect(await webhook('run_1')).toMatchObject({ status: 200, cuerpo: { ok: true, estado: 'terminada' } });
+    expect(repo.piezas.get(1)).toMatchObject({ impresiones: 52000, likes: 1200, comentarios: 45, fecha: '2026-11-01',
+      er: (1200 + 45) / 10000, emv: 104000 });
+    expect(repo.piezas.get(1).extra.captura).toEqual({ fecha: '2026-11-17', captura_id: ig, actor: 'apify/instagram-scraper' });
+    // la foto: no pisa impresiones; la cuenta sin seguidores usa los de la persona
+    expect(repo.piezas.get(2)).toMatchObject({ impresiones: 9000, alcance: 4000, likes: 800, comentarios: 20, compartidos: 3, fecha: '2026-11-03' });
+    expect(repo.piezas.get(2).er).toBeCloseTo(823 / 5000);
+    expect(repo.piezas.get(2).extra.nota).toBe('del equipo');
+    expect(repo.capturas.get(ig)).toMatchObject({ estado: 'terminada', items_recibidos: 5, filas_escritas: 2, costo_usd: 0.03,
+      costo_final: false });
+    expect(repo.capturas.get(ig).terminada).toBeTruthy();
+  });
+  test('repetido → idempotente: no vuelve a leer ni a escribir', async () => {
+    await lanzar();
+    terminar('run_1');
+    await webhook('run_1');
+    const escritas = repo.escrituras.length;
+    const leidas = apify.llamadas.length;
+    expect(await webhook('run_1')).toMatchObject({ status: 200, cuerpo: { ok: true, ya: true } });
+    expect(repo.escrituras.length).toBe(escritas);
+    expect(apify.llamadas.length).toBe(leidas);
+  });
+  test('de una corrida desconocida → 200 sin escribir (no provoca reintentos)', async () => {
+    expect(await webhook('run_que_no_existe')).toMatchObject({ status: 200, cuerpo: { ok: true, ignorada: true } });
+    expect(repo.escrituras).toEqual([]);
+    expect(apify.llamadas).toEqual([]);
+  });
+  test('una corrida fallida → fallida, con su costo y sin tocar piezas', async () => {
+    const [, tt] = await lanzar();
+    terminar('run_2', 'run-fallido.json');
+    expect((await webhook('run_2')).cuerpo).toMatchObject({ ok: true, estado: 'fallida' });
+    expect(repo.capturas.get(tt)).toMatchObject({ estado: 'fallida', costo_usd: 0.004 });
+    expect(repo.capturas.get(tt).error).toMatch(/Apify/);
+    expect(repo.capturas.get(tt).error).not.toMatch(/interno/);   // ni el statusMessage del actor
+    expect(repo.escrituras).toEqual([]);
+    expect(apify.llamadas.filter(l => l.que === 'leerItems')).toEqual([]);
+  });
+  test('si Apify todavía no la termina, la deja como está (otro aviso o reconciliar la cierra)', async () => {
+    const [ig] = await lanzar();
+    expect((await webhook('run_1')).cuerpo).toMatchObject({ ok: true, estado: 'corriendo' });
+    expect(repo.capturas.get(ig)).toMatchObject({ estado: 'corriendo', terminada: null });
+  });
+  test('si no se puede leer la corrida → 502 (Apify reintenta) y la corrida queda libre para el próximo aviso', async () => {
+    const [ig] = await lanzar();
+    terminar('run_1');
+    apify.falla.leer = true;
+    expect((await webhook('run_1')).status).toBe(502);
+    expect(repo.capturas.get(ig)).toMatchObject({ estado: 'corriendo', terminada: null });
+    apify.falla.leer = false;
+    expect((await webhook('run_1')).cuerpo.estado).toBe('terminada');
+  });
+  test('el TikTok resuelto de un link corto llega a su pieza (por el id del video)', async () => {
+    await lanzar();
+    terminar('run_2');
+    await webhook('run_2');
+    expect(repo.piezas.get(3)).toMatchObject({ impresiones: 80000, likes: 4000, comentarios: 120, compartidos: 60, fecha: '2026-11-05' });
+    expect(repo.piezas.get(3).extra.captura.guardados).toBe(300);
+    expect(repo.piezas.get(3).extra.texto.divulga).toBe(true);
+    expect(repo.piezas.get(4).impresiones).toBe(null);   // sin resolver: no se pidió
+  });
+});
+
+describe('reconciliar', () => {
+  test('costo preliminar y después el final', async () => {
+    const [ig] = (await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.capturas;
+    terminar('run_1', 'run-costo-preliminar.json');
+    await webhook('run_1');
+    expect(repo.capturas.get(ig)).toMatchObject({ costo_usd: 0.03, costo_final: false });
+    terminar('run_1', 'run-terminado.json');
+    repo.ahora.t = new Date('2026-11-18T12:30:00Z');
+    expect((await cron('reconciliar')).cuerpo).toMatchObject({ ok: true, costos: 1 });
+    expect(repo.capturas.get(ig)).toMatchObject({ costo_usd: 0.0412, costo_final: true, estado: 'terminada' });
+    // y no vuelve a escribir las piezas
+    const escritas = repo.escrituras.length;
+    await cron('reconciliar');
+    expect(repo.escrituras.length).toBe(escritas);
+  });
+  test('una corrida sin webhook después de 2 h: la lee de Apify y la procesa', async () => {
+    const [ig] = (await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.capturas;
+    terminar('run_1', 'run-terminado.json');
+    repo.ahora.t = new Date('2026-11-17T14:00:00Z');   // 1 h: todavía no
+    expect((await cron('reconciliar')).cuerpo).toMatchObject({ ok: true, procesadas: 0 });
+    repo.ahora.t = new Date('2026-11-17T15:30:00Z');
+    expect((await cron('reconciliar')).cuerpo).toMatchObject({ ok: true, procesadas: 1 });
+    expect(repo.capturas.get(ig)).toMatchObject({ estado: 'terminada', costo_usd: 0.0412, costo_final: true, filas_escritas: 2 });
+    expect(repo.piezas.get(1).impresiones).toBe(52000);
+  });
+  test('una sin run_id (no alcanzó a iniciarse) o que sigue corriendo después de un día → perdida', async () => {
+    const id = await repo.crearCaptura({ tipo: 'posts', motivo: 'semanal', campana_id: null, items_pedidos: 3 });
+    const [ig] = (await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.capturas;
+    repo.ahora.t = new Date('2026-11-18T14:00:00Z');
+    await cron('reconciliar');
+    expect(repo.capturas.get(id).estado).toBe('perdida');
+    expect(repo.capturas.get(ig).estado).toBe('perdida');
+  });
+  test('una corrida de varias campañas: el costo final también se reparte', async () => {
+    await cron('posts_semanal');
+    const tt = [...repo.capturas.values()].find(k => k.actor === 'clockworks/tiktok-video-scraper');
+    terminar(tt.run_id, 'run-costo-preliminar.json');
+    await webhook(tt.run_id);
+    expect(repo.reparto.filter(x => x.captura_id === tt.id).map(x => x.costo_usd)).toEqual([0.015, 0.015]);
+    terminar(tt.run_id, 'run-terminado.json');
+    repo.ahora.t = new Date('2026-11-18T12:30:00Z');
+    await cron('reconciliar');
+    expect(repo.reparto.filter(x => x.captura_id === tt.id).map(x => x.costo_usd)).toEqual([0.0206, 0.0206]);
+  });
+  test('apagada → apagada', async () => {
+    repo.ajustes.encendida = false;
+    expect((await cron('reconciliar')).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
+  });
+});
+
+describe('programadas de posts', () => {
+  test('semanal: todas las campañas activas juntas, una corrida por red, con el reparto por campaña', async () => {
+    const r = await cron('posts_semanal');
+    expect(r.cuerpo).toMatchObject({ ok: true });
+    const iniciadas = apify.llamadas.filter(l => l.que === 'iniciar');
+    expect(iniciadas.map(l => l.actorId)).toEqual(['apify/instagram-scraper', 'clockworks/tiktok-video-scraper']);
+    // c1 y c2 (c3 es futura); la de agosto de c2 ya no (más de 60 días)
+    expect(iniciadas[0].input.directUrls).toEqual(['https://www.instagram.com/reel/SINT01reel/', 'https://www.instagram.com/p/SINT02foto/']);
+    expect(iniciadas[1].input.postURLs).toEqual(['https://www.tiktok.com/@sintetica_03/video/7300000000000000001',
+      'https://www.tiktok.com/@sintetica_05/video/7300000000000000002']);
+    const tt = [...repo.capturas.values()].find(k => k.actor === 'clockworks/tiktok-video-scraper');
+    expect(tt).toMatchObject({ motivo: 'semanal', campana_id: null, pedida_por: null });
+    expect(repo.reparto.filter(x => x.captura_id === tt.id)).toEqual([
+      { captura_id: tt.id, campana_id: 'c1', items: 1, costo_usd: 0 }, { captura_id: tt.id, campana_id: 'c2', items: 1, costo_usd: 0 }]);
+    const ig = [...repo.capturas.values()].find(k => k.actor === 'apify/instagram-scraper');
+    expect(ig.campana_id).toBe('c1');   // una sola campaña: va con su campaña, sin reparto
+    // al terminar, el costo se reparte por ítems
+    terminar(tt.run_id);
+    await webhook(tt.run_id);
+    expect(repo.reparto.filter(x => x.captura_id === tt.id).map(x => x.costo_usd)).toEqual([0.0206, 0.0206]);
+  });
+  test('cierre: solo las que cierran hoy', async () => {
+    await cron('posts_cierre');
+    const iniciadas = apify.llamadas.filter(l => l.que === 'iniciar');
+    expect(iniciadas).toHaveLength(1);
+    expect(iniciadas[0].input.postURLs).toEqual(['https://www.tiktok.com/@sintetica_05/video/7300000000000000002']);
+    expect([...repo.capturas.values()][0]).toMatchObject({ motivo: 'cierre', campana_id: 'c2' });
+  });
+  test('una campaña que ya gastó su tope del mes queda fuera', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: 'c2', motivo: 'manual', estado: 'terminada', costo_usd: 6, creada: '2026-11-10T10:00:00Z' });
+    await cron('posts_semanal');
+    const tt = apify.llamadas.find(l => l.que === 'iniciar' && l.actorId.includes('tiktok'));
+    expect(tt.input.postURLs).toEqual(['https://www.tiktok.com/@sintetica_03/video/7300000000000000001']);
+  });
+  test('semanal con el mes casi agotado (≤ 20 %) no corre: deja la fila sin_presupuesto', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: null, motivo: 'manual', estado: 'terminada', costo_usd: 16.5, creada: '2026-11-10T10:00:00Z' });
+    expect((await cron('posts_semanal')).cuerpo).toEqual({ ok: false, motivo: 'sin_presupuesto' });
+    expect(apify.llamadas.filter(l => l.que === 'iniciar')).toEqual([]);
+    expect([...repo.capturas.values()].some(k => k.estado === 'sin_presupuesto' && k.motivo === 'semanal')).toBe(true);
+  });
+  test('apagada o con los posts apagados → apagada', async () => {
+    repo.ajustes.posts = false;
+    expect((await cron('posts_semanal')).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
+    repo.ajustes.posts = true; repo.ajustes.encendida = false;
+    expect((await cron('posts_cierre')).cuerpo).toEqual({ ok: false, motivo: 'apagada' });
+  });
+  test('historias y perfiles todavía no están (S100 y S101)', async () => {
+    expect((await cron('historias')).cuerpo).toEqual({ ok: false, motivo: 'no_disponible' });
+    expect((await cron('perfiles')).cuerpo).toEqual({ ok: false, motivo: 'no_disponible' });
+    expect((await cron('otra_cosa')).status).toBe(400);
+  });
+});
+
+describe('limpiar', () => {
+  test('borra las corridas de más de 400 días, aunque esté apagada', async () => {
+    repo.ajustes.encendida = false;
+    repo.capturas.set(1, { id: 1, creada: '2025-10-01T00:00:00Z' });
+    repo.capturas.set(2, { id: 2, creada: '2025-11-01T00:00:00Z' });
+    expect((await cron('limpiar')).cuerpo).toEqual({ ok: true, borradas: 1 });
+    expect([...repo.capturas.keys()]).toEqual([2]);
+  });
+});
+
+describe('los logs y las respuestas no llevan secretos', () => {
+  test('ninguna respuesta repite el secreto del webhook ni el del cron', async () => {
+    const respuestas = [await pedir({ accion: 'actualizar', campana_id: 'c1' }), await pedir({ accion: 'estado' }),
+      await cron('posts_semanal'), await webhook('run_1')];
+    for (const r of respuestas) {
+      expect(JSON.stringify(r.cuerpo)).not.toContain(WEBHOOK);
+      expect(JSON.stringify(r.cuerpo)).not.toContain(CRON);
+    }
+  });
+});

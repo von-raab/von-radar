@@ -61,8 +61,7 @@ export const crearApify = ({ token, fetch: f = globalThis.fetch, base = BASE, es
     const init = { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) };
     for (let intento = 0; ; intento++) {
       /** @type {Response | null} */
-      let r = null;
-      try { r = await f(`${base}${ruta}`, init); } catch { r = null; }
+      const r = await f(`${base}${ruta}`, init).catch(() => null);
       if (r && r.ok) {
         try { return await r.json(); } catch { throw new ErrorApify(r.status); }
       }
@@ -109,12 +108,9 @@ export const crearApify = ({ token, fetch: f = globalThis.fetch, base = BASE, es
     probar: async () => {
       const yo = (await pedir('/users/me'))?.data || {};
       const plan = typeof yo.plan?.id === 'string' ? yo.plan.id : null;
-      let limites = null;
-      try {
-        const l = (await pedir('/users/me/limits'))?.data || {};
-        const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-        limites = { maxMensualUsd: num(l.limits?.maxMonthlyUsageUsd), usadoMesUsd: num(l.current?.monthlyUsageUsd) };
-      } catch { limites = null; }
+      const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+      const l = await pedir('/users/me/limits').then(r => r?.data || {}, () => null);
+      const limites = l ? { maxMensualUsd: num(l.limits?.maxMonthlyUsageUsd), usadoMesUsd: num(l.current?.monthlyUsageUsd) } : null;
       return { plan, limites };
     },
   };

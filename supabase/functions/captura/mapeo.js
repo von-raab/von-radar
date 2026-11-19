@@ -11,6 +11,7 @@
 //   * extra.texto = {hashtags (≤ 30), menciones (≤ 20), divulga}: el mismo formato que deja el importador (S94). El
 //     caption o el texto del video NO se guardan: solo se miran para saber si declara publicidad.
 import { derivadas } from '../_compartido/derivadas.js';
+import { evaluar, FORMULAS } from '../_compartido/formulas.js';
 
 /** Los hashtags que declaran publicidad si Ajustes no dice otros (cfg.divulgacion, S94). */
 export const DIVULGACION_DEF = Object.freeze(['ad', 'publicidad', 'publi', 'colaboracion', 'colab', 'patrocinado', 'sponsored']);
@@ -218,4 +219,27 @@ export const cambiosDePieza = (pieza, r, { capturaId, actor, hoy, seguidores, em
   if (r.texto) extra.texto = r.texto;
   cambios.extra = extra;
   return cambios;
+};
+
+/** El rango de emv_imp que acepta el Radar (CFG_RANGO de src/estado.js): fuera de él vale el medido. */
+const EMV_IMP_RANGO = [0.5, 5000];
+
+/**
+ * El EMV de unas impresiones con lo del equipo (config_equipo): la fórmula `emv` guardada (o la de siempre si no hay
+ * o no se entiende, como formCalc del Radar) y `emv_imp` (el guardado si está en rango; si no, el medido del bench).
+ * @param {{formulas?: Record<string, unknown> | null, cfg?: Record<string, unknown> | null,
+ *   bench?: Record<string, unknown> | null} | null | undefined} conf
+ * @returns {(impresiones: number) => number}
+ */
+export const emvDesde = conf => {
+  const guardado = Number(conf?.cfg?.emv_imp);
+  const medido = Number(conf?.bench?.emv_imp);
+  const emvImp = Number.isFinite(guardado) && guardado >= EMV_IMP_RANGO[0] && guardado <= EMV_IMP_RANGO[1] ? guardado
+    : Number.isFinite(medido) ? medido : 0;
+  const f = conf?.formulas?.emv;
+  const formula = typeof f === 'string' && f.trim() ? f : FORMULAS.emv;
+  return impresiones => {
+    const vals = { impresiones, emv_imp: emvImp };
+    try { return evaluar(formula, vals); } catch { return evaluar(FORMULAS.emv, vals); }
+  };
 };
