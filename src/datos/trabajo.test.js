@@ -32,7 +32,7 @@ import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
   restaurarCreadores, leerEdiciones, desmarcarPaso, guardarEstadoCreadores, asignarCreadores, borrarPaso, leerEsperando,
-  quitarAgregados } from './trabajo.js';
+  quitarAgregados, solo } from './trabajo.js';
 
 const contesta = (...datos) => { red.respuestas.push(...datos.map(data => ({ data, error: null }))); };
 const persona = (id, o = {}) => ({ id, usuario: `ficticia_${id}`, nombre: null, tramo: 'Nano', seg: 1000, er: 0.05,
@@ -490,5 +490,12 @@ describe('S84: guardarEstadoCreadores y asignarCreadores', () => {
     const e = await asignarCreadores('c9', ['p1'], 'u-x').catch(x => x);
     expect(e).toMatchObject({ tipo: 'conflicto', motivo: 'no-equipo' });
     expect(e.message).toBe('Esa persona ya no es del equipo: elige a otra.');
+  });
+});
+
+describe('solo', () => {
+  it('deja solo las columnas que el cliente escribe y que vienen (undefined pasa a null)', () => {
+    expect(solo({ fecha: '2026-11-20', red: undefined, id: 9, estado: 'hecha' }, ['red', 'fecha', 'orden']))
+      .toEqual({ red: null, fecha: '2026-11-20' });
   });
 });

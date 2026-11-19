@@ -5,15 +5,13 @@
 //   quitarFilas), para que un rearmado por un cambio en vivo no la deshaga y la copia local quede igual.
 // - Solo se mandan las columnas que el cliente escribe (la migración da GRANT solo de esas).
 import { supabase } from './cliente.js';
-import { pedir, alMenosUna } from './trabajo.js';
+import { pedir, alMenosUna, solo } from './trabajo.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { anotarFilas, quitarFilas } from './memoria.js';
 
 /** @typedef {import('../calculo/recordatorios.js').Recordatorio} Recordatorio */
 
 const FICHA = ['persona_id', 'campana_id', 'propuesta_id'];
-/** @param {Record<string, any>} f @param {string[]} columnas */
-const solo = (f, columnas) => Object.fromEntries(columnas.filter(c => c in f).map(c => [c, f[c] ?? null]));
 /** El texto sin espacios de más; vacío, null. @param {unknown} t */
 const textoLimpio = t => String(t ?? '').trim() || null;
 

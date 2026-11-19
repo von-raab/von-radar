@@ -85,6 +85,11 @@ export const alMenosUna = filas => {
   if (!filas || !filas.length) throw new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   return filas;
 };
+/**
+ * Solo las columnas que el cliente escribe (las que vienen; undefined pasa a null). Plan y recordatorios.
+ * @param {Record<string, any>} f @param {string[]} columnas
+ */
+export const solo = (f, columnas) => Object.fromEntries(columnas.filter(c => c in f).map(c => [c, f[c] ?? null]));
 
 /* ---------- las filas en memoria (S62) ---------- */
 // Cada guardado pide de vuelta las filas con las mismas columnas que la carga (COLUMNAS_CARGA) y las anota en memoria

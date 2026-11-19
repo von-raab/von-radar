@@ -5,7 +5,7 @@
 //   quitarFilas), para que un rearmado por un cambio en vivo no deshaga lo recién hecho y la copia local quede igual.
 // - Solo se mandan las columnas que el cliente escribe: el estado, la publicación y las firmas los pone la base.
 import { supabase } from './cliente.js';
-import { pedir, alMenosUna } from './trabajo.js';
+import { pedir, alMenosUna, solo } from './trabajo.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { anotarFilas, quitarFilas, filasActuales } from './memoria.js';
 
@@ -13,8 +13,6 @@ import { anotarFilas, quitarFilas, filasActuales } from './memoria.js';
 
 const AL_CREAR = ['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden'];
 const AL_EDITAR = ['red', 'formato', 'fecha', 'orden'];
-/** @param {Record<string, any>} f @param {string[]} columnas */
-const solo = (f, columnas) => Object.fromEntries(columnas.filter(c => c in f).map(c => [c, f[c] ?? null]));
 
 /**
  * Las piezas comprometidas de una campaña, como están en la base. En memoria reemplazan a las de esa campaña (lo que
