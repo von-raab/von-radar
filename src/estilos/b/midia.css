@@ -124,8 +124,15 @@
   /* la barra de abajo suma Mi día después de Home: admin, 6 de 24 columnas (la fila de "Más", 4 de 6); equipo, 7 de 28 */
   :root[data-diseno="b"] header nav{grid-template-columns:repeat(24,minmax(0,1fr))}
   :root[data-diseno="b"] header nav :is(#navClientes,#navAud,#navEst,#navRep){grid-column:span 6}
-  :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-template-columns:repeat(28,minmax(0,1fr))}
-  :root[data-diseno="b"] body[data-menu-sesion] header nav #navClientes{grid-column:span 4}
+  /* pulido v5: el equipo tiene 7 entradas; en partes iguales, a 390 px "Campañas" salía cortada. Cada columna mide al
+     menos lo que su nombre y el resto se reparte parejo (Home y Mi día dejan su sobra a los nombres largos) */
+  :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-template-columns:none;grid-auto-flow:column;
+    grid-auto-columns:minmax(min-content,1fr)}
+  :root[data-diseno="b"] body[data-menu-sesion] header nav :is(button,#navClientes){grid-row:1;grid-column:auto}
+  /* bajo 360 px los siete nombres enteros no caben: partes iguales y "…", como antes (nada queda fuera de la pantalla) */
+  @media (max-width:359.98px){
+    :root[data-diseno="b"] body[data-menu-sesion] header nav{grid-auto-columns:minmax(0,1fr)}
+  }
   :root[data-diseno="b"] #navMiDia .cuenta{position:absolute;top:3px;left:calc(50% + 4px);min-width:16px;padding:0 4px;
     font-size:10.5px;line-height:16px}
 }

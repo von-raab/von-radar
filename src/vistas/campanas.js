@@ -1,6 +1,6 @@
 // Campañas: la lista (activas, finalizadas y pools) y Crear campaña, que proyecta alcance y EMV de
 // los creadores elegidos y deja armado el flujo de la campaña.
-import { esc, nf, kf, pf, p0, clp, clpk, fechaTxt, listaY, erHtml, erCopia } from '../ui/formato.js';
+import { esc, nf, kf, pf, p0, clp, clpk, fechaTxt, listaY, erEnLinea, erCopia } from '../ui/formato.js';
 import { diaMas, isoMas, hoyISO } from '../ui/fechas.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { cargar } from '../ui/cargar.js';
@@ -262,7 +262,7 @@ export const pintarSug = () => {
   $('sug').innerHTML = ver.length ? ver.map(p => `<div class="sugrow${SEL.has(p.id) ? ' ya' : ''}" data-accion="ficha" data-id="${esc(p.id)}"${comoBoton}>
       <span class="av trchip ${p.tier}">${esc(p.ini)}</span>
       <span class="nm"><b class="abrir">${esc(p.u)}</b><span>${p.cuentas.map(c2=>RED[c2.red]).join(' + ')} ·
-        ${kf(p.seg)} seg · ${erHtml(p.er)} ER · ${p0(p.muj)} muj</span></span>
+        ${kf(p.seg)} seg · ${erEnLinea(p.er)} · ${p0(p.muj)} muj</span></span>
       ${SEL.has(p.id) ? `<button class="addb ok" data-add="${esc(p.id)}" aria-disabled="true" aria-pressed="true">Agregado</button>`
         : `<button class="addb" data-add="${esc(p.id)}" title="Agregar">+</button>`}</div>`).join('')
     : `<div class="vacia">Nadie calza con esos filtros. Suelta alguno${esB() && $('fBusca').value ? ' o borra la búsqueda' : ''}.</div>`;
@@ -372,7 +372,7 @@ const pintarSelB = ids => {
     <th class="r">Canje (CLP)</th><th></th></tr></thead><tbody>
     ${ids.map(id => { const p = PID.get(id), inv = INV.get(id); return `<tr${id === ultimoAgregado ? ' class="nueva"' : ''}>
       <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(id)}">${esc(p.u)}</b>
-        <span class="dato">${p.nom && p.nom !== p.u ? esc(p.nom) + ' · ' : ''}${kf(p.seg)} seg · ${erHtml(p.er)} ER</span></td>
+        <span class="dato">${p.nom && p.nom !== p.u ? esc(p.nom) + ' · ' : ''}${kf(p.seg)} seg · ${erEnLinea(p.er)}</span></td>
       <td><div class="rrss">${p.cuentas.map(c => `<label class="rs"><input type="checkbox" data-rs="${esc(id)}"
           value="${esc(c.red)}"${inv.redes_seguir.includes(c.red) ? ' checked' : ''}>${logo(c.red)}<span>${esc(RED[c.red] || c.red)}</span></label>`).join('')
         || '<span class="dato">sin cuentas</span>'}</div></td>

@@ -2,7 +2,7 @@
 // coma decimal), igual que en el navegador.
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
-  erHtml, erCopia } from './formato.js';
+  erHtml, erCopia, erEnLinea } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -69,6 +69,23 @@ describe('erHtml y erCopia: el engagement en el Radar y en lo que sale de él', 
   });
   test('lo que sale del Radar (copiar, imprimir) puede llegar al cliente: uno imposible es «—», sin marca', () => {
     expect([erCopia(30.75), erCopia(1)]).toEqual(['—', '—']);
+  });
+});
+
+// Pulido v5 (2026-11-19): en una línea de datos ("12K seg · 3,5% ER") el imposible decía "12K seg · a revisar ER". En B
+// la sigla va antes: "ER a revisar". En A queda como estaba.
+describe('erEnLinea: el engagement en una línea de datos', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const conDiseno = d => vi.stubGlobal('document', { documentElement: { dataset: { diseno: d } } });
+  test('en B: "3,5% ER" o "ER a revisar"', () => {
+    conDiseno('b');
+    expect(erEnLinea(0.0345)).toBe('3,5% ER');
+    expect(erEnLinea(1.5)).toMatch(/^ER <span class="er-revisar" title="[^"]*">a revisar<\/span>$/);
+  });
+  test('en A, como antes', () => {
+    conDiseno('a');
+    expect(erEnLinea(0.0345)).toBe('3,5% ER');
+    expect(erEnLinea(1.5)).toMatch(/^<span class="er-revisar"[^>]*>a revisar<\/span> ER$/);
   });
 });
 

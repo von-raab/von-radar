@@ -326,7 +326,7 @@
 /* el nombre completo, sin cortar (S36): si no cabe, baja de línea */
 :root[data-diseno="b"] #vCamp .sugrow .nm b{display:block;font-size:14px;font-weight:600;line-height:1.35;color:var(--b-text);
   white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-:root[data-diseno="b"] #vCamp .sugrow .nm span{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;
+:root[data-diseno="b"] #vCamp .sugrow .nm > span{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;
   color:var(--b-muted);white-space:normal;overflow:visible;text-overflow:clip;text-wrap:pretty}
 
 /* las iniciales: círculo con el tinte pálido de la categoría */

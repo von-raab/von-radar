@@ -85,9 +85,9 @@ En los dos casos, **Salir** (en tu menú: el botón **Mi cuenta**, o **Más** si
 también sin internet, y no se pierde nada: todo está guardado en la base. El código de verificación no cambia: quien lo tiene activado lo
 escribe cada vez que entra con su contraseña.
 
-**En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Creadores**,
-**Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú). A un admin la barra le muestra **Home**,
-**Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
+**En el celular:** funciona igual, en el navegador del teléfono. Abajo aparece una barra con **Home**, **Mi día**,
+**Creadores**, **Campañas**, **Clientes**, **Scouting** y **Mi cuenta** (tu menú), con cada nombre entero. A un admin
+la barra le muestra **Home**, **Mi día**, **Creadores**, **Campañas**, **Scouting** y **Más**; **Más** despliega **Clientes**, **Audiencia**, **Estadística** y
 **Reportes**, y el menú con el resto. Los botones, el estado de cada creador, su nombre y los filtros tienen el
 tamaño de un dedo. Las tablas de **Clientes** se deslizan de lado con el nombre del cliente siempre a la vista; una
 sombra en el borde derecho avisa que hay más columnas.
@@ -349,7 +349,8 @@ guardado para todo el equipo con **Guardar y actualizar**. En **Cuenta** eliges 
 **Qué significan los números:** el número grande es la suma de seguidores de todas sus redes; la categoría (nano,
 micro, macro, celebrity) sale de ese total. Un engagement con asterisco (sobre 25 %) hay que mirarlo con lupa. Uno de
 100 % o más no es posible (casi siempre es un porcentaje que se guardó sin dividir por 100): en vez de la cifra dice
-**a revisar**, y el porqué aparece al pasar el mouse y en su ficha. No se borra, pero no entra en promedios ni
+**a revisar** (en las listas con datos en una línea, **ER a revisar**), y el porqué aparece al pasar el mouse y en su
+ficha. No se borra, pero no entra en promedios ni
 rankings, y el cliente ve «—» en su lista, el Excel y la propuesta. Se corrige en la fuente de donde vino. Las
 plantillas **solo ficha** traen datos declarados, no medidos. El detalle está al pie de la pantalla Creadores y, para un admin, en
 **Ajustes y fórmulas → Glosario**.

@@ -13,7 +13,7 @@
 // lista de Campañas.
 // S84: la tabla lleva casillas y la barra de los elegidos (Cambiar estado a…, Asignar a…, Quitar de la campaña, Copiar
 // cuentas), la columna Responsable con su selector por fila y "Solo los míos": todo eso está en campana-lote.js.
-import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erHtml } from '../ui/formato.js';
+import { esc, nf, kf, clp, clpk, fechaTxt, listaY, erEnLinea } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { sfx } from '../ui/sonido.js';
@@ -152,7 +152,7 @@ const filaHTML = ({ p, h }, c) => {
   return `<tr data-pid="${esc(p.id)}" data-sel-id="${esc(p.id)}"${e === 'rechazo' ? ' class="rechazo"' : ''}>
     ${celdaSel(p)}
     <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</b>
-      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${erHtml(p.er)} ER` : ''}</span></td>
+      <span class="dato">${kf(p.seg)} seg${p.er != null ? ` · ${erEnLinea(p.er)}` : ''}</span></td>
     <td class="cv-estcel"><select class="cv-estado ${e}" data-estado="${esc(p.id)}" aria-label="Estado de ${esc(p.u)}"${
       GUARDANDO.has(claveFila(CV, p.id)) ? ' disabled' : ''}>
       ${ESTADOS.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${ESTADO_LBL[x]}</option>`).join('')}</select></td>

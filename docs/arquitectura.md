@@ -233,6 +233,12 @@ máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
   (ver "Comandos" y `docs/supabase.md`, "Probar la base"). Una migración nueva o un pgTAP nuevo se prueba ahí antes
   del push; si la migración usa algo de Supabase que la imitación no tiene, se agrega a `supabase/tests/imitacion.sql`.
   La CI con el Supabase de verdad sigue confirmando (y es la única que corre el hook de registro, los advisors y la API).
+  Postgres no escucha en la red: psql entra por un socket Unix dentro de la carpeta de la base (los filtros de red de
+  este Mac colgaban a ratos una conexión a 127.0.0.1); si la ruta no cabe en 103 caracteres, TCP en 127.0.0.1.
+- **Pulido v5 (2026-11-19):** `src/repetido.test.js` revisa que `esMac` viva solo en `ui/atajos.js` y que Scouting
+  tenga un solo guardado directo en una propuesta cerrada (`scCambiarEn`); `src/estilos/pulido-v5.test.js` y
+  `pruebas/pulido-v5.spec.mjs`, lo visual (el porqué de Scouting a 390 px, la barra del equipo, "Elegir todos" a
+  medias, el chip elegido en oscuro, "ER a revisar" en las líneas de datos con `erEnLinea` de `ui/formato.js`).
 - **Desde S18 los E2E necesitan el Supabase local** (Docker): `supabase start` + `seed.sql` (usuarios de prueba por rol
   con contraseña sintética) + el fixture sintético del importador, y el build armado con la URL y la publishable key
   de ese stack. Los pasos están en `docs/supabase.md`, "Los E2E de la app". Sin Docker, corren en la CI (`ci.yml`, en

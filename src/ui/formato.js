@@ -71,6 +71,13 @@ export const pf = (n,d=1) => nada(n) ? '—' : (n*100).toLocaleString('es-CL',
 export const erHtml = (n, d = 1) => erImposible(n)
   ? `<span class="er-revisar" title="${esc(porQueErImposible(pf(n, d)))}">${ER_A_REVISAR}</span>` : pf(n, d);
 /**
+ * El engagement en una línea de datos ("12K seg · 3,5% ER"). En B, si es imposible, la sigla va antes: "ER a revisar"
+ * (pulido v5: "a revisar ER" se leía al revés); en A, como siempre.
+ * @param {number|null|undefined} n
+ * @param {number} [d]
+ */
+export const erEnLinea = (n, d = 1) => erImposible(n) && esB() ? `ER ${erHtml(n, d)}` : `${erHtml(n, d)} ER`;
+/**
  * El engagement en lo que sale del Radar como texto (copiar una ficha, un informe o un brief; imprimir la propuesta),
  * que puede terminar en manos del cliente: como pf y, si es imposible, «—» sin marca (erParaCliente).
  * @param {number|null|undefined} n

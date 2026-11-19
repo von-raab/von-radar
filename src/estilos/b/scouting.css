@@ -199,7 +199,12 @@
   :root[data-diseno="b"] #vScout table.lst td:nth-child(3)::after{content:" seguidores"}
   :root[data-diseno="b"] #vScout table.lst td:nth-child(5)::before{content:"EMV\00a0"}
   :root[data-diseno="b"] #vScout table.lst td:nth-child(6)::before{content:"·\2002 costo\00a0";margin-left:7px}
-  :root[data-diseno="b"] #vScout table.lst td:last-child{position:absolute;top:50%;right:12px;width:auto;transform:translateY(-50%)}
+  /* el botón de sacar, a la derecha; no el único td de la fila del porqué (que también es el último) */
+  :root[data-diseno="b"] #vScout table.lst tr:not(.scpq) td:last-child{position:absolute;top:50%;right:12px;width:auto;
+    transform:translateY(-50%)}
+  :root[data-diseno="b"] #vScout table.lst tr.conpq{border-bottom:0;padding-bottom:8px}
+  :root[data-diseno="b"] #vScout table.lst tr.scpq{padding:0 14px 14px}
+  :root[data-diseno="b"] #vScout table.lst tr.scpq td{flex:1 1 100%;min-width:0;padding:0}
   :root[data-diseno="b"] #vScout .addb.quitar{width:40px;height:40px}
 }
 @media (max-width:700px){

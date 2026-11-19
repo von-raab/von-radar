@@ -874,9 +874,12 @@
   cursor:pointer;transition:background-color .12s ease,border-color .12s ease,opacity .12s ease}
 :root[data-diseno="b"] input.selcas:hover{border-color:var(--b-text)}
 :root[data-diseno="b"] input.selcas:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
-:root[data-diseno="b"] input.selcas:checked{background:var(--b-am);border-color:var(--b-am)}
+:root[data-diseno="b"] input.selcas:is(:checked,:indeterminate){background:var(--b-am);border-color:var(--b-am)}
 :root[data-diseno="b"] input.selcas:checked::after{content:"";width:4px;height:8px;margin-top:-2px;
   border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* pulido v5: "Elegir todos" con algunos elegidos (indeterminate) lleva el relleno y una raya, como en la tabla; antes
+   quedaba igual que una vacía */
+:root[data-diseno="b"] input.selcas:indeterminate::after{content:"";width:8px;height:2px;background:#141413}
 /* en la grilla: arriba a la derecha de la tarjeta, donde no hay nada (la foto y el nombre van a la izquierda) */
 :root[data-diseno="b"] #grid .item > .carta-sel{position:absolute;top:14px;right:14px;z-index:3;width:22px;height:22px;opacity:0}
 :root[data-diseno="b"] #grid :is(.item:hover,.item:focus-within) > .carta-sel,

@@ -43,7 +43,7 @@
   --b-am-hover:#FFE84A;
   --b-am-50:#1C1A0B; --b-am-100:#29250B; --b-am-200:#4A420E; --b-am-tinta:#F3DA28;
   --b-ground:#0E0E0D; --b-surface:#171716; --b-raised:#1F1F1D; --b-active:#272725;
-  --b-border:#272725; --b-rule:#1F1F1D; --b-control:#40403C; --b-control-borde:#6C6C66; --b-am-borde:#7A6C10;
+  --b-border:#272725; --b-rule:#1F1F1D; --b-control:#40403C; --b-control-borde:#6C6C66; --b-am-borde:#A18F18;
   --b-text:#F4F4F1; --b-muted:#B5B5AF; --b-faint:#96968F;
   --b-pos:#3FC07A; --b-pos-bg:#172A1D; --b-pos-ink:#3FC07A;
   --b-neg:#E5566F; --b-neg-bg:#2C1A20; --b-neg-ink:#E5566F;
@@ -55,7 +55,7 @@
   --b-am-hover:#FFE84A;
   --b-am-50:#1C1A0B; --b-am-100:#29250B; --b-am-200:#4A420E; --b-am-tinta:#F3DA28;
   --b-ground:#0E0E0D; --b-surface:#171716; --b-raised:#1F1F1D; --b-active:#272725;
-  --b-border:#272725; --b-rule:#1F1F1D; --b-control:#40403C; --b-control-borde:#6C6C66; --b-am-borde:#7A6C10;
+  --b-border:#272725; --b-rule:#1F1F1D; --b-control:#40403C; --b-control-borde:#6C6C66; --b-am-borde:#A18F18;
   --b-text:#F4F4F1; --b-muted:#B5B5AF; --b-faint:#96968F;
   --b-pos:#3FC07A; --b-pos-bg:#172A1D; --b-pos-ink:#3FC07A;
   --b-neg:#E5566F; --b-neg-bg:#2C1A20; --b-neg-ink:#E5566F;
@@ -333,6 +333,9 @@
    en el tono de aviso y con el subrayado punteado de lo que tiene un porqué al pasar el mouse (el title) */
 :root[data-diseno="b"] .er-revisar{font-family:var(--b-letra);font-size:.8em;font-weight:600;color:var(--b-warn-ink);
   text-decoration:underline dotted;text-underline-offset:2px;cursor:help;white-space:nowrap}
+/* pulido v5: en una línea de datos ("12K seg · ER a revisar"), del tamaño del texto y en la misma línea (la regla de A
+   para .sugrow .nm span lo pasaba a bloque) */
+:root[data-diseno="b"] :is(.dato, #vCamp .sugrow .nm > span) .er-revisar{display:inline;font-size:1em}
 /* Dentro del valor (el b) de la plantilla, las cifras de la ficha y Audiencia, las reglas de sus etiquetas (span) le
    ponían el gris, el tamaño y la mayúscula de una etiqueta (y en la plantilla la subían de línea): acá sigue siendo la
    marca de arriba. El :is() lleva un id para ganarle a #vAud .tapa .cifras span. */

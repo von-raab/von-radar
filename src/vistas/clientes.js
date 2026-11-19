@@ -5,7 +5,7 @@
 //     (abren la ficha), la tabla de campañas (abre la campaña) y Exportar a Excel.
 // Lo puro (agrupar, períodos, sumar) está en calculo/clientes.js; las cifras de cada campaña son las de
 // cifrasDeCampana, las mismas que la lista de Campañas. En A esta vista no existe (main.js manda al Home).
-import { esc, nf, kf, pf, clp, clpk, erHtml } from '../ui/formato.js';
+import { esc, nf, kf, pf, clp, clpk, erEnLinea } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
@@ -120,7 +120,7 @@ const mejoresHTML = mejores => mejores.length ? `<div class="cl-tabla"><table cl
     <thead><tr><th>Creador</th><th class="r">Campañas</th><th class="r">Piezas</th><th class="r">Impresiones</th><th class="r">EMV</th></tr></thead>
     <tbody>${mejores.map(m => `<tr>
       <td class="nombre"><b class="abrir" role="button" tabindex="0" data-accion="ficha" data-id="${esc(m.p.id)}">${esc(m.p.u)}</b>
-        <span class="dato">${kf(m.p.seg)} seg${m.p.er != null ? ` · ${erHtml(m.p.er)} ER` : ''}</span></td>
+        <span class="dato">${kf(m.p.seg)} seg${m.p.er != null ? ` · ${erEnLinea(m.p.er)}` : ''}</span></td>
       <td class="r">${nf(m.campanas)}</td><td class="r">${m.piezas ? nf(m.piezas) : raya}</td>
       <td class="r">${m.impresiones ? kf(m.impresiones) : raya}</td><td class="r fuerte">${clpk(m.emv)}</td></tr>`).join('')}</tbody>
   </table></div>` : '<p class="cl-vacia">Todavía no hay creadores con EMV medido en este período.</p>';
