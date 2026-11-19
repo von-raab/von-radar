@@ -39,6 +39,10 @@ vi.mock('./publicaciones.js', () => ({ publicacionesHTML: () => '', montarPublic
 vi.mock('./formulario-creador.js', () => ({ abrirFormularioCreador: async () => {}, montarFormularioCreador: () => {},
   cerrarFormularioCreador: () => {} }));
 vi.mock('./campanas.js', () => ({ briefDeCampana: () => '', editarCampanaB: async () => {} }));
+// S95: "Descargar envíos" tiene su propio módulo (vistas/envios.test.js); acá, que el botón lo llame y avise
+vi.mock('./envios.js', () => ({ descargarEnvios: async c => { h.envios = (h.envios || 0) + 1; return h.envios > 1
+  ? { ok: false, texto: 'Nadie ha aceptado con sus datos todavía: no hay envíos que descargar.' }
+  : { ok: true, n: 2, texto: `Envíos descargados: 2 creadores (${c.id}).` }; } }));
 vi.mock('./creadores.js', () => ({ armarEnCampana: async () => {} }));
 vi.mock('./responsables.js', () => ({ responsablesHTML: () => '' }));
 vi.mock('./favoritos.js', () => ({ botonFavorito: () => '', anotarReciente: () => {} }));   // S91
@@ -140,5 +144,16 @@ describe('el estado de cada creador, con su registro', () => {
     expect(ids).toHaveLength(2);
     expect(ids[0]).toBeTruthy();
     expect(ids[0]).not.toBe(ids[1]);
+  });
+});
+
+describe('Descargar envíos (S95)', () => {
+  it('baja el Excel de la campaña a la vista y avisa cuántos; sin envíos, avisa por qué', async () => {
+    await V.abrirCampanaVista('c1');
+    const boton = { dataset: {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, textContent: 'Descargar envíos' };
+    await h.acciones['cv-envios'](boton);
+    await h.acciones['cv-envios'](boton);
+    expect(h.avisos.map(a => a.t)).toEqual(['Envíos descargados: 2 creadores (c1).',
+      'Nadie ha aceptado con sus datos todavía: no hay envíos que descargar.']);
   });
 });

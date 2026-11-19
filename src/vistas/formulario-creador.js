@@ -10,7 +10,7 @@ import { esc, fechaHora } from '../ui/formato.js';
 import { acciones } from '../ui/acciones.js';
 import { esB } from '../ui/version.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
-import { venceFormulario } from '../calculo/formulario.js';
+import { venceFormulario, datosEnvio } from '../calculo/formulario.js';
 import { leerRespuestas } from '../datos/formularios.js';
 import { leerCampanaCreadores } from '../datos/trabajo.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
@@ -42,18 +42,22 @@ const dialogo = () => {
   return dlg;
 };
 
-const respuestaHTML = filas => {
+/**
+ * La última respuesta del creador (S95: la dirección completa con comuna y región, la variante, la referencia y, si
+ * la campaña lo pedía, que aceptó no publicar sin aprobación).
+ * @param {any[]} filas las respuestas, la más nueva primero @returns {string}
+ */
+export const respuestaHTML = filas => {
   const r = filas[0];
   if (!r) return '<p class="cv-fvacia" id="cvFormResp">Todavía no responde. Cuando lo haga, lo verás acá y en la fila del creador.</p>';
-  const dato = (lbl, v) => v ? `<div><dt>${lbl}</dt><dd>${esc(v)}</dd></div>` : '';
   const otras = filas.length > 1 ? `<p class="cv-fnota">Envió ${filas.length} veces; esta es la última.</p>` : '';
   if (!r.acepta) return `<div id="cvFormResp"><p class="cv-fest no">No acepta · ${esc(fechaHora(r.created_at))}</p>${otras}</div>`;
   return `<div id="cvFormResp">
     <p class="cv-fest si">Acepta · ${esc(fechaHora(r.created_at))}</p>
     <dl class="cv-fdatos">
-      ${dato('Nombre', r.nombre)}${dato('Dirección', r.direccion)}${dato('Comuna', r.comuna)}
-      ${dato('Teléfono', r.telefono)}${dato('Talla o nota', r.nota)}
+      ${datosEnvio(r).map(([lbl, v]) => `<div><dt>${esc(lbl)}</dt><dd>${esc(v)}</dd></div>`).join('')}
     </dl>
+    ${r.acepta_aprobacion ? '<p class="cv-fest si cv-faprob">Aceptó no publicar sin aprobación de la marca.</p>' : ''}
     <p class="cv-fnota">Con consentimiento para usarlos en el envío de esta campaña.</p>${otras}
   </div>`;
 };

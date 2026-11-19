@@ -282,8 +282,13 @@
 :root[data-diseno="b"] #vCamp #briefB .campo.que{grid-column:1 / -1}
 :root[data-diseno="b"] #vCamp #briefB .ayuda.entero{grid-column:1 / -1;margin-top:-8px}
 :root[data-diseno="b"] #vCamp #briefB textarea{min-height:104px;resize:vertical;line-height:1.5}
+/* S95: las variantes del producto y "Requiere aprobación antes de publicar", en una fila bajo las cuentas de la marca */
+:root[data-diseno="b"] #vCamp #briefB .campo.var,:root[data-diseno="b"] #vCamp #briefB .campo.aprob{grid-column:1 / -1}
+:root[data-diseno="b"] #vCamp #briefB #cVar{min-height:76px}
+:root[data-diseno="b"] #vCamp #briefB .campo.aprob{align-content:start;gap:4px}
 @container paso (min-width:560px){
   :root[data-diseno="b"] #vCamp #briefB .campo.que{grid-column:span 2}
+  :root[data-diseno="b"] #vCamp #briefB .campo.var,:root[data-diseno="b"] #vCamp #briefB .campo.aprob{grid-column:span 2}
 }
 :root[data-diseno="b"] #vCamp[data-editando] .paso ~ .paso,
 :root[data-diseno="b"] #vCamp[data-editando] #pieCamp,

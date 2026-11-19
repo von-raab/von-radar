@@ -32,7 +32,7 @@ const VACIO = {
   region: 'Elige tu región.',
   comuna: 'Elige la comuna de la lista.',
   calle: 'Escribe el nombre de la calle.',
-  numero: 'Escribe el número de la calle, o S/N si no tiene.',
+  numero: 'Escribe el número o S/N.',
   telefono: 'Escribe tu celular para el despacho.',
 };
 const CORTO = {
@@ -172,6 +172,20 @@ export const direccionEnvio = r => {
 /** Las variantes elegidas: "Talla: M · Color: Rojo". @param {unknown} v @returns {string} */
 export const variantesRespuesta = v => (v && typeof v === 'object' && !Array.isArray(v)
   ? Object.entries(v).filter(([, x]) => typeof x === 'string').map(([k, x]) => `${k}: ${x}`).join(' · ') : '');
+
+/**
+ * Los datos de envío de una respuesta que acepta, como los muestra el diálogo "Formulario" de la campaña:
+ * [etiqueta, valor], sin los vacíos. La comuna va con su región; la nota, solo en las respuestas de antes de S95.
+ * @param {EnvioFormulario & {nota?: string|null} | null | undefined} r
+ * @returns {[string, string][]}
+ */
+export const datosEnvio = r => {
+  if (!r?.acepta) return [];
+  const comuna = [r.comuna, r.region].filter(Boolean).join(', ');
+  return /** @type {[string, string][]} */ ([['Nombre', r.nombre || ''], ['Dirección', direccionEnvio(r)],
+    ['Comuna', comuna], ['Teléfono', r.telefono || ''], ['Referencia', r.referencia || ''],
+    ['Variante', variantesRespuesta(r.variantes)], ['Talla o nota', r.nota || '']]).filter(([, v]) => v);
+};
 
 /**
  * La última respuesta de cada persona (las de una persona fundida, juntas por `claveDe`), solo si aceptó. En el

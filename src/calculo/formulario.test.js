@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   LIMITES, CAMPOS_ENVIO, validarCampo, validarEnvio, venceFormulario, respuestaFormulario, textoRespuesta,
   motivoEnvio, periodoTexto, telefonoCL, numeroCalle, resumenErrores, direccionEnvio, variantesRespuesta,
-  ultimasAceptadas, filasEnvios, ENCABEZADO_ENVIOS, separarNumero,
+  ultimasAceptadas, filasEnvios, ENCABEZADO_ENVIOS, separarNumero, datosEnvio,
 } from './formulario.js';
 
 // Providencia (13123) es de la Región Metropolitana (13); Concepción (08101), del Biobío (08).
@@ -233,5 +233,26 @@ describe('periodoTexto', () => {
     expect(periodoTexto(null, '2026-12-20')).toBe('Hasta el 20 de diciembre de 2026');
     expect(periodoTexto(null, null)).toBe('');
     expect(periodoTexto('mal', 'peor')).toBe('');
+  });
+});
+
+// S95: lo que muestra el diálogo "Formulario" de la campaña de una respuesta que acepta.
+describe('datosEnvio', () => {
+  const r = { acepta: true, nombre: 'Persona Uno', direccion: 'Calle Ficticia', numero: '123', depto: 'Depto 4B',
+    comuna: 'Providencia', region: 'Metropolitana de Santiago', telefono: '+56 9 5555 0101', referencia: 'Portón verde',
+    variantes: { Talla: 'M' }, nota: null, acepta_aprobacion: true };
+  it('la dirección completa, con comuna y región, la variante y la referencia', () => {
+    expect(datosEnvio(r)).toEqual([['Nombre', 'Persona Uno'], ['Dirección', 'Calle Ficticia 123, Depto 4B'],
+      ['Comuna', 'Providencia, Metropolitana de Santiago'], ['Teléfono', '+56 9 5555 0101'],
+      ['Referencia', 'Portón verde'], ['Variante', 'Talla: M']]);
+  });
+  it('una respuesta de antes de S95: sin región, con su nota', () => {
+    expect(datosEnvio({ acepta: true, nombre: 'Persona Dos', direccion: 'Calle Antigua 9', comuna: 'Comuna Inventada',
+      telefono: '+56 9 5555 0102', nota: 'Talla S' })).toEqual([['Nombre', 'Persona Dos'], ['Dirección', 'Calle Antigua 9'],
+      ['Comuna', 'Comuna Inventada'], ['Teléfono', '+56 9 5555 0102'], ['Talla o nota', 'Talla S']]);
+  });
+  it('si no aceptó, nada', () => {
+    expect(datosEnvio({ acepta: false })).toEqual([]);
+    expect(datosEnvio(null)).toEqual([]);
   });
 });

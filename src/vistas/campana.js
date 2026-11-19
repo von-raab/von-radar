@@ -45,6 +45,8 @@ import { abrirFormularioCreador, montarFormularioCreador, cerrarFormularioCreado
 import { briefDeCampana, editarCampanaB } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { responsablesHTML } from './responsables.js';
+import { descargarEnvios } from './envios.js';
+import { variantesTexto } from '../calculo/brief.js';
 import { planHTML, montarPlan, releerPlan, cerrarPlan, planFuera, planDeVuelta, trasPintarPlan } from './plan.js';
 import { cruceHTML, repintarCruce, montarCruce } from './cruce.js';
 import { cuentasMarca } from '../calculo/cruce.js';
@@ -231,6 +233,8 @@ export const pintarCampana = () => {
           <div><dt>Formatos</dt><dd>${chips(c.formatos, 'sin definir')}</dd></div>
           <div><dt>Keywords</dt><dd>${chips(c.keywords, 'sin keywords')}</dd></div>
           <div><dt>Cuentas de la marca</dt><dd>${chips(cuentasMarca(c.cuentas_marca).map(x => '@' + x), 'sin cuentas')}</dd></div>
+          <div><dt>Variantes</dt><dd>${chips(variantesTexto(c.variantes), 'sin variantes')}</dd></div>
+          ${c.aprobacion === true ? '<div><dt>Aprobación</dt><dd><span class="cv-chip">Requiere aprobación antes de publicar</span></dd></div>' : ''}
           ${queHTML('Qué sí', c.dos)}${queHTML('Qué no', c.donts)}
         </dl>
       </div>
@@ -249,6 +253,8 @@ export const pintarCampana = () => {
     <div class="cv-gestion" role="group" aria-label="Gestionar la campaña">
       ${editable ? '<button type="button" class="pbtn sec chico" id="cvEditar" data-accion="cv-editar">Editar campaña</button>' : ''}
       <button type="button" class="pbtn sec chico" id="cvAgregar" data-accion="cv-agregar">Agregar creadores</button>
+      ${filas.length ? `<button type="button" class="pbtn sec chico" id="cvEnvios" data-accion="cv-envios"
+        aria-describedby="cvEnviosNota">Descargar envíos</button>` : ''}
       ${!sePuedeCerrar(c) ? '' : cerrada // 2026-11-18: el mismo permiso que editarla (lo que deja la RLS de S81)
         ? '<button type="button" class="pbtn sec chico" id="cvReabrir" data-accion="cv-reabrir">Reabrir</button>'
         : '<button type="button" class="pbtn sec chico" id="cvCerrar" data-accion="cv-cerrar">Cerrar campaña</button>'}
@@ -258,6 +264,7 @@ export const pintarCampana = () => {
             aria-controls="cvArchivarConf">Archivar</button>`}
       ${editable ? '' // S75: por qué no se edita (el importador la volvería a pisar)
         : '<span class="cv-gnota" id="cvImportada">Viene del export de Lefty: se actualiza al importar.</span>'}
+      ${filas.length ? '<span class="cv-gnota" id="cvEnviosNota">«Descargar envíos» trae direcciones y teléfonos: compártelo solo con el courier.</span>' : ''}
       ${archivada ? '<span class="cv-gnota">Archivada: no sale en el Home, las alertas, el calendario ni Clientes.</span>'
         : cerrada ? '<span class="cv-gnota" id="cvCerradaNota">Cerrada: ya no avisa en el Home ni sale en rojo en el calendario. Sigue en Clientes y en Reportes.</span>' : ''}
     </div>
@@ -683,6 +690,16 @@ export const montarCampana = () => {
     // S86: "Historial (12)" de la cabecera baja a la sección, con el foco en la nota
     'cv-historial': () => { sfx('tick'); enfocarNota($('cvHist')); },
     'cv-brief': el => { const c = campanaActual(); if (c) copiarBtn(el, () => briefDeCampana(c), { ok: 'Brief copiado', ms: 1700 }); },
+    // S95: el Excel para el courier (vistas/envios.js); un doble toque no lo baja dos veces
+    'cv-envios': async el => {
+      const c = campanaActual();
+      if (!c || el.getAttribute('aria-busy') === 'true') return;
+      el.setAttribute('aria-busy', 'true');
+      const r = await descargarEnvios(c);
+      el.removeAttribute('aria-busy');
+      sfx(r.ok ? 'listo' : 'nada');
+      avisar(r.texto);
+    },
     'cv-editar': () => { const c = campanaActual(); if (c) void editarCampanaB(c); },
     'cv-agregar': () => { const c = campanaActual(); if (c) { sfx('nav'); void armarEnCampana(c.id); } },
     'cv-archivar': () => { sfx('click'); mostrarConfirmar(!CONFIRMAR); },

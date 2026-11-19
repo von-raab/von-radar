@@ -487,6 +487,16 @@
         <input id="cMarca" type="text" autocomplete="off" spellcheck="false" placeholder="@marca, @marca_cl"
           aria-describedby="cMarcaAyuda">
         <span class="ayuda" id="cMarcaAyuda">Hasta 5. Al importar, el Radar asigna a la campaña los posts que las mencionan o usan una keyword.</span></div>
+      <!-- S95: lo que pide el formulario del creador: campanas.extra.variantes (hasta 3) y campanas.extra.aprobacion
+           (también la usa S96: con ella cada pieza pasa por la aprobación de contenido) -->
+      <div class="campo var"><label for="cVar">Variantes del producto</label>
+        <textarea id="cVar" rows="3" spellcheck="false" aria-describedby="cVarAyuda"
+          placeholder="Talla: S, M, L&#10;Color: Negro, Blanco"></textarea>
+        <span class="ayuda" id="cVarAyuda">Una por línea, hasta 3: el nombre, dos puntos y las opciones. El creador elige una de cada una en su formulario.</span></div>
+      <div class="campo aprob">
+        <label class="ay-sw" for="cAprob"><input type="checkbox" role="switch" id="cAprob"
+          aria-describedby="cAprobAyuda"><span>Requiere aprobación antes de publicar</span></label>
+        <span class="ayuda" id="cAprobAyuda">El creador acepta en su formulario no publicar sin el visto bueno de la marca, y cada pieza pasa por Por revisar y Aprobado.</span></div>
       <!-- S68: lo que ve el creador en su formulario (/p/form/<token>): campanas.extra.dos / donts -->
       <div class="campo que"><label for="cDos">Qué sí</label>
         <textarea id="cDos" rows="4" spellcheck="true" aria-describedby="cQueAyuda"
