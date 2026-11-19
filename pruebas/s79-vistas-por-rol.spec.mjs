@@ -211,9 +211,10 @@ test.describe('equipo, en escritorio (1440 px)', () => {
 test.describe('equipo, en el celular (390 px, táctil)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('la barra de abajo trae seis botones, todo a un toque, y "Mi cuenta" abre el menú de sesión', async ({ page }) => {
+  // S88 sumó Mi día después de Home: son siete (pulido v5, 2026-11-19: con sus nombres enteros a 390 px)
+  test('la barra de abajo trae siete botones, todo a un toque, y "Mi cuenta" abre el menú de sesión', async ({ page }) => {
     const errores = await abrirEnB(page);
-    const barra = ['navHome', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas'];
+    const barra = ['navHome', 'navMiDia', 'navBusca', 'navCamps', 'navClientes', 'navScout', 'navMas'];
     expect(await aLaVista(page, '#navPrincipal button')).toEqual(barra);
     await expect(page.locator('#navMas .lbl')).toHaveText('Mi cuenta');
     // fija abajo, a todo el ancho, en una sola fila, y nada mide menos de 44 px
