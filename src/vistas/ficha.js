@@ -17,8 +17,8 @@ import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
-import { PID, M } from '../estado.js';
-import { frescuraPerfil } from '../calculo/frescura.js';
+import { PID, todasCampanas } from '../estado.js';
+import { frescuraPerfil, fechaExport } from '../calculo/frescura.js';
 import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';
 import { CONT_CAMPOS, CONT_ENVIO } from '../calculo/contacto.js';
@@ -149,7 +149,7 @@ const metro = (l,v,top) => `<div class="metro"><span class="lab">${esc(l)}</span
 // S94, en B: de qué fecha son los seguidores y el ER de la ficha: los del export (la última carga) o, si llegó a
 // tener, los de la captura de perfiles (extra.captura.fecha, S101). Una persona dada de alta a mano no tiene export.
 const frescuraHTML = p => {
-  const f = frescuraPerfil({ export: p.manual ? null : M.generado || null, captura: p.captura?.fecha ?? null, hoy: hoyISO() });
+  const f = frescuraPerfil({ export: p.manual ? null : fechaExport(todasCampanas()), captura: p.captura?.fecha ?? null, hoy: hoyISO() });
   return f ? `<p class="ffresca${f.viejo ? ' vieja' : ''}">${esc(f.texto)}</p>` : '';
 };
 export const abrir = (id, { repintar = false } = {}) => {

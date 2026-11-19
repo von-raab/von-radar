@@ -71,3 +71,12 @@ export const frescuraPerfil = ({ export: exp = null, captura = null, hoy }) => {
   const viejo = dias > DIAS_VIEJO;
   return { texto: `Seguidores y ER al ${diaCorto(usa.fecha)} (${usa.fuente}${viejo ? `, ${haceTxt(dias)}` : ''})`, viejo };
 };
+
+/**
+ * La fecha del último export: la carga más nueva de las campañas que trajo el importador (en la base, origen 'import';
+ * en memoria, 'base': estado.js, todasCampanas). Las creadas en el Radar ('radar') llevan como carga el día en que se
+ * crearon: esas no cuentan.
+ * @param {readonly {origen?: string | null, carga?: string | null}[]} campanas
+ * @returns {string | null}
+ */
+export const fechaExport = campanas => masNueva(campanas.filter(c => c && c.origen !== 'radar').map(c => c.carga ?? null));

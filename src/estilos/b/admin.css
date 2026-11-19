@@ -757,4 +757,4 @@
 
 /* S94: "Cómo se declara la publicidad", un panel aparte con un solo campo a todo el ancho */
 :root[data-diseno="b"] #cfgSalida .cfgdiv{grid-template-columns:minmax(0,1fr);margin-top:24px}
-:root[data-diseno="b"] #cfgSalida .cfgdiv #cfgDivulgacion{width:100%;max-width:640px}
+:root[data-diseno="b"] #cfgSalida .cfgdiv .cfitem input#cfgDivulgacion{flex:1 1 auto;max-width:640px}

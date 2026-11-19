@@ -1039,7 +1039,8 @@
 :root[data-diseno="b"] #vCampana .cv-cruce{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:-20px 0 32px;
   font-size:13px;line-height:1.5;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .cv-cifras-nota:not([hidden]) + .cv-cruce{margin-top:-24px}
-:root[data-diseno="b"] #vCampana .cv-fresca{margin:0}
+:root[data-diseno="b"] #vCampana .cv-fresca{margin:0;flex:0 1 100%}
+:root[data-diseno="b"] #vCampana .cv-fresca.vieja{flex:0 1 auto;margin-right:100%}
 /* más de 30 días: ámbar, y el texto dice "hace N días" (no solo el color) */
 :root[data-diseno="b"] #vCampana .cv-fresca.vieja{padding:2px 8px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
   background:var(--b-warn-bg);color:var(--b-warn-ink)}

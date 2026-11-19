@@ -12,8 +12,8 @@ import { hoyISO } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
 import { resumenCruce, textoResumenCruce, textoRevision } from '../calculo/cruce.js';
-import { lineaCifras } from '../calculo/frescura.js';
-import { CFG, M, T } from '../estado.js';
+import { lineaCifras, fechaExport } from '../calculo/frescura.js';
+import { CFG, T, todasCampanas } from '../estado.js';
 import { cruzarPublicaciones, soltarAsignadas } from '../datos/cruce.js';
 import { piezasDeCampana, releerPiezas, resaltarPiezas } from './publicaciones.js';
 import { releerPlan } from './plan.js';
@@ -29,7 +29,8 @@ const masNueva = l => l.filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}
 const fechasDe = c => {
   const piezas = piezasDeCampana(c.id);
   return {
-    export: c.origen === 'radar' ? (piezas.some(x => x.extra?.origen !== 'radar') ? M.generado || null : null) : c.carga || M.generado || null,
+    export: c.origen === 'radar' ? (piezas.some(x => x.extra?.origen !== 'radar') ? fechaExport(todasCampanas()) : null)
+      : c.carga || fechaExport(todasCampanas()),
     mano: masNueva(piezas.filter(x => x.extra?.origen === 'radar').map(x => x.fecha)),
     captura: masNueva(piezas.map(x => x.extra?.captura?.fecha)),
   };

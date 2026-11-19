@@ -921,6 +921,6 @@
 
 /* S94: de qué fecha son los seguidores y el ER de la ficha; con más de 30 días, en ámbar (el texto dice hace cuánto) */
 :root[data-diseno="b"] .ficha .fmeta .sub:has(+ .ffresca){margin-bottom:6px}
-:root[data-diseno="b"] .ficha .fmeta .ffresca{display:inline-block;margin:0 0 16px;font-size:12.5px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] .ficha .fmeta .ffresca{display:block;width:fit-content;align-self:flex-start;margin:0 0 16px;font-size:12.5px;line-height:1.5;color:var(--b-muted)}
 :root[data-diseno="b"] .ficha .fmeta .ffresca.vieja{padding:2px 8px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
   background:var(--b-warn-bg);color:var(--b-warn-ink)}

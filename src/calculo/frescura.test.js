@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { frescuraDatos, lineaCifras, frescuraPerfil, DIAS_VIEJO } from './frescura.js';
+import { frescuraDatos, lineaCifras, frescuraPerfil, fechaExport, DIAS_VIEJO } from './frescura.js';
 
 const hoy = '2026-11-17';
 
@@ -45,5 +45,13 @@ describe('frescuraPerfil', () => {
     expect(frescuraPerfil({ export: '2026-11-02', captura: '2026-11-17', hoy }).texto).toBe('Seguidores y ER al 17 nov (Apify)');
     expect(frescuraPerfil({ export: '2026-08-02', hoy })).toEqual({ texto: 'Seguidores y ER al 2 ago (export, hace 107 días)', viejo: true });
     expect(frescuraPerfil({ hoy })).toBeNull();
+  });
+});
+
+describe('fechaExport', () => {
+  it('la carga más nueva de las campañas que trajo el export (no la fecha en que se creó una en el Radar)', () => {
+    expect(fechaExport([{ origen: 'import', carga: '2026-09-01' }, { origen: 'radar', carga: '2026-11-15' },
+      { origen: 'import', carga: '2026-10-02' }, { origen: 'import', carga: null }])).toBe('2026-10-02');
+    expect(fechaExport([{ origen: 'radar', carga: '2026-11-15' }])).toBeNull();
   });
 });
