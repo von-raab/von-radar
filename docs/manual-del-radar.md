@@ -21,6 +21,7 @@ navegador lo tenía encendido, vuelve solo a esta versión.
 11. Qué se guarda, quién lo ve y cómo deshacer
 12. Para admins
 13. Mi día
+14. Avisos
 
 ---
 
@@ -185,6 +186,10 @@ arriba en la tablet y el celular. Deshace lo último que hiciste en esta sesión
 pasar el cursor dice qué va a deshacer (por ejemplo "Deshacer: etiqueta «Serio» puesta a @ana · ⌘Z"). Apagado, no
 hay nada que deshacer. Capítulo 11.
 
+**Avisos (la campana, junto a Deshacer):** el número son tus avisos sin leer (desde 10 dice **9+**): el cliente
+respondió o confirmó una lista, un creador respondió el formulario, te asignaron algo o te mencionaron en una nota.
+Apriétala (o **G** luego **B**) para abrir **Avisos**. Capítulo 14.
+
 **Favoritos (la estrella):** en la ficha de un creador, en la cabecera de una campaña y en la de una propuesta
 guardada, el botón **Favorito** (o la tecla **S** con la ficha abierta) la deja en tus favoritos: la estrella se pone
 amarilla y aparece en la barra, en **Favoritos**, bajo el menú (hasta 7; si tienes más, **Ver todos** abre el buscador
@@ -221,6 +226,7 @@ derecha. En un Mac dice **⌘**; en Windows, **Ctrl**.
 | G luego H | Ir al Home |
 | G luego C | Ir a Campañas |
 | G luego S | Ir a Scouting |
+| G luego B | Abrir tus avisos (la campana) |
 | Ctrl \ (⌘ \) | Ocultar o mostrar el menú |
 | Ctrl Z (⌘ Z) | Deshacer lo último que hiciste en esta sesión, aunque su aviso ya se haya ido (fuera de un campo de texto) |
 | ? | Atajos y ayuda |
@@ -1018,3 +1024,39 @@ Para que algo no quede en tu memoria: "escribirle el jueves", "revisar si public
 - **Abrir ficha / campaña / propuesta** (en Mi día) lleva a lo que es el recordatorio.
 - Crear, posponer y **Hecho** traen **Deshacer**. Son **solo tuyos**: nadie más los ve, ni un admin. Puedes tener hasta
   200 sin hacer.
+
+## 14. Avisos
+
+La **campana** (arriba, junto a **Buscar…** y la flecha de **Deshacer**; en el celular, en la fila de arriba) junta lo
+que te toca saber, sin correo, sin notificaciones del navegador y sin sonido. Su número son tus avisos **sin leer**
+(desde 10 dice **9+**). Te llega un aviso cuando:
+
+- **El cliente responde tu lista** (propuesta que es tuya o donde eres responsable): uno solo por propuesta, que va
+  sumando ("El cliente respondió 30 creadores de «Propuesta Verano»"). Cuando lo lees, lo que responda después abre uno
+  nuevo. También cuando **confirma** la lista.
+- **Un creador responde el formulario** de una campaña: le llega a quien tiene a ese creador asignado (columna
+  **Responsable**, capítulo 8); si nadie lo tiene, a los responsables de la campaña. Varios se juntan en uno ("3
+  creadores respondieron el formulario de «X»: 2 aceptaron").
+- **Te asignan algo:** una campaña, una propuesta, creadores dentro de una campaña ("Ana te asignó 3 creadores en «X»")
+  o una tarea.
+- **Te mencionan** con **@** en una nota del Historial ("Pedro te mencionó en @creador").
+
+Nunca te llega un aviso por lo que hiciste tú. Los avisos no traen lo que escribió el cliente o el creador: para eso,
+abre la propuesta o la campaña.
+
+**La bandeja** (la campana, **G** luego **B**, o "N avisos sin leer →" arriba de **Mi día**) tiene **Sin leer** y
+**Leídos**, por día (**Hoy**, **Ayer**, **Esta semana**, **Antes**). Lo sin leer va en negrita y con un punto.
+
+- **Apretar un aviso** lo abre donde corresponde (la nota marcada en amarillo, la fila del creador, la tarea, la
+  propuesta) y lo deja leído.
+- **Marcar todo como leído** deja la campana en cero (con **Deshacer**).
+- **Archivar** (el ícono de la caja, a la derecha de cada aviso) lo saca de la bandeja (con **Deshacer**).
+- **Esc** la cierra y vuelves a donde estabas. Si no tienes nada, dice **Sin avisos**.
+
+Con el Radar abierto, un aviso nuevo sube el número al tiro. Si te mencionan o te asignan una tarea, además sale un
+aviso abajo con **Ver**, que lo abre; si te asignan una campaña, una propuesta o creadores, el aviso de abajo es el de
+siempre ("Te asignaron a «X»") y queda también en la bandeja.
+
+Los avisos son **solo tuyos** (nadie más los ve, ni un admin). Los leídos se borran solos a los 90 días; los sin leer
+se quedan hasta que los leas o archives.
+

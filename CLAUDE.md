@@ -49,7 +49,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
-Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, **Captura
+Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
 automática: la base** y **el motor y las piezas**, apagados: `docs/captura-automatica.md`; Pulido de la base).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
@@ -130,6 +130,11 @@ Node 24 (`.nvmrc`) y `npm ci`.
 - **Favoritos y recientes (S91):** los favoritos son de cada uno (RLS por dueño, `T.favoritos`, clave `tipo` + `ref`);
   la estrella sale de `botonFavorito` y la barra de `vistas/favoritos.js` (avisa `radar:favoritos`). Una ficha que se
   abre llama a `anotarReciente`; ⌘K pone ambos primero con la consulta vacía (`marcarFichas`).
+- **Avisos (S92):** la tabla `avisos` la escriben solo los triggers (`private.avisar`: nunca a quien hizo la acción) y
+  cada uno ve los suyos. Los sin leer viven en `T.avisos` (no van a la copia local) y llegan en vivo por el mismo canal
+  (`escucharAvisos` de `datos/vivo.js`); la campana `#bAvisos` y su `<dialog id="bandeja">` son de `vistas/bandeja.js`,
+  lo puro de `calculo/bandeja.js`. Un tipo de aviso nuevo se agrega en el `check` de la tabla, en un trigger y en
+  `textoAviso` / `destinoDe`.
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
   al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en

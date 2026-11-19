@@ -74,4 +74,54 @@ asignó 3 creadores en «X»", "Pedro te mencionó en @creador"), `destinoDe(a)`
 - [ ] La evidencia de HECHO es `pruebas/s92-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19 (Claude, en la rama `v5` con la CI en pausa).** Hecho con TDD: pgTAP `31_avisos.test.sql` primero (falló
+sin la tabla), después la migración `20261119125253_avisos.sql`; los unitarios de `calculo/bandeja.js`,
+`datos/avisos.js`, la carga, el estado, la copia, el canal en vivo y el atajo antes que su código.
+
+- **La base.** Como pide el slice, con estos ajustes:
+  - El índice que agrupa es `unique ... nulls not distinct`: con el `unique` común, `campana_id` null en una propuesta
+    (o `propuesta_id` null en una campaña) hacía que nunca chocaran y no se agrupaba nada. Producción es Postgres 17.
+  - Solo las asignaciones **de creadores** se agrupan: con todas las `asignacion` en el índice, "te asignó la campaña" y
+    "te asignó 3 creadores" de la misma campaña quedaban en un solo aviso, y dos pasos también. El índice (y el `on
+    conflict`) dejan fuera las de campaña, propuesta y paso.
+  - Cambiar una decisión con el aviso del cliente sin leer suma 0 (es el mismo creador); leído, abre uno con n = 1.
+  - El formulario guarda también `aceptan` (cuántos aceptaron del grupo) para "3 creadores respondieron…: 2 aceptaron".
+  - Asignar y mencionar sin sesión (importador, SQL Editor, la migración de S81) no avisan: `de` null quedaría como "el
+    cliente o el creador". Los pasos avisan también al crearse ya asignados a otra persona.
+  - `private.marcar_aviso` (before update): la hora de leído y archivado la pone la base, archivar deja leído y "volver
+    a sin leer" (Deshacer) deja el aviso leído si mientras tanto llegó otro del mismo grupo (si no, chocaría el único).
+  - La limpieza va en su propio job (`limpiar-avisos`, domingos 04:45 UTC), como los de historial y favoritos.
+  - `service_role` solo lee y borra (respaldos y soporte); nadie inserta por la API.
+- **Lo puro** (`calculo/bandeja.js`): además de `textoAviso`, `destinoDe`, `porDia` y `contarNoLeidos`, el número de la
+  campana ("9+") y su nombre para el lector, las dos listas del panel, lo que llega en vivo (`normalizarAviso`,
+  `aplicarAviso`), qué pide aviso breve (`conAvisoBreve`) y cómo se nombra en Deshacer. "Esta semana" = de 2 a 7 días.
+- **La carga:** `avisos` opcional, solo los sin leer ni archivar → `T.avisos`. **No van a la copia local** (se agregó a
+  `TABLAS_FUERA`): se leen o archivan en otro aparato y la copia los mostraría sin leer; así tampoco sube
+  `ESQUEMA_COPIA` (S93/S94 pueden subirlo sin chocar).
+- **En vivo:** `escucharAvisos` agrega `avisos` al canal único de `datos/vivo.js` (sin filtro por `para`: la RLS ya
+  filtra y un filtro dejaría fuera los DELETE). Al volver a quedar suscrito se releen los sin leer. Las filas de la carga
+  (`filasActuales().avisos`) se mantienen al día con `anotarFilas`/`quitarFilas` para que un rearmado por otro cambio en
+  vivo no los devuelva.
+- **El aviso breve con "Ver"** sale solo para menciones y pasos: las asignaciones de campaña, propuesta y creadores ya
+  tienen el suyo (S81 "Te asignaron a «X»", S84 "Te asignaron 3 creadores en «X»"), que se quedan; esos avisos quedan
+  igual en la bandeja. Con la bandeja abierta no sale: lo nuevo se marca un momento en amarillo dentro del panel.
+- **Abrir un aviso lo deja leído sin aviso breve ni Deshacer** (es navegar, como en el correo). "Marcar todo como leído"
+  y "Archivar" sí avisan con Deshacer (`leer-avisos`, `archivar-aviso`; una entrada cada uno). Deshacer "Archivar" de un
+  aviso que estaba sin leer lo deja sin leer otra vez.
+- **La pantalla:** la campana va en la fila de "Buscar…" y Deshacer (cuarta columna desde 1100 px, con un poco menos de
+  aire entre columnas para que "Buscar…" y su atajo sigan enteros; plegada, bajo Deshacer; bajo 1100 px, en la fila de
+  la marca). El panel es un `<dialog>` modal anclado bajo la campana (de lado a lado bajo 700 px), foco al título, Esc
+  devuelve el foco a la campana. Los nombres de quien asignó o mencionó salen de `equipo_asignable` (S81), que el
+  `equipo` sí puede leer (la tabla `miembros` no). El destino se resalta con `.bd-destacado` (la nota en el Historial,
+  la fila del creador, la tarea).
+- **Mi día:** la línea "N avisos sin leer →" es un `<p id="mdAvisos">` fijo en `index.html`, que pinta
+  `vistas/bandeja.js`: Mi día (carga aparte) no se tocó.
+- **Revisado en local:** lint, typecheck, vitest, los dos builds, `chequeo-datos`, `puente-libres` y
+  `base-local.sh todo`; capturas a 1280 y 390 px, claro y oscuro (con avisos, vacía, Mi día y la barra plegada) contra
+  una base de mentira con `page.route`. El E2E `pruebas/s92-avisos.spec.mjs` está escrito para la CI (en serie: marca
+  todo como leído y lo deshace) y no corrió aquí (sin Supabase local).
+- **Prevuelo (solo lectura, 2026-11-19):** producción en Postgres 17.11, sin `avisos` ni funciones o job con esos
+  nombres; `es_del_equipo`, `responsables` y `notas` llegan antes con la v4 y la v5 (`docs/salida-v5.md`, "Avisos: la
+  bandeja").
+- **Pendiente para después:** `lint.mjs --app` de design-taste-frontend no está en este Mac: no se corrió.

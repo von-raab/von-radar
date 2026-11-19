@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  once migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  doce migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
   piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
@@ -23,15 +23,15 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **11**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98) y `20261119123748_pulido_base_v5.sql` (pulido de la base) |
-| pg_cron | ocho jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
+| Migraciones nuevas | **12**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base) y `20261119125253_avisos.sql` (S92) |
+| pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
-| Realtime | `notas`, `piezas_plan` y `capturas` (S98) entran a la publicación `supabase_realtime` |
+| Realtime | `notas`, `piezas_plan`, `capturas` (S98) y `avisos` (S92) entran a la publicación `supabase_realtime` |
 | Edge Functions | **una nueva, `captura`** (S99), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas` y `evaluar`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | sin cambios de `.github/`: los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`) |
-| Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **52**, la última `20261119123748` |
+| Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **53**, la última `20261119125253` |
 
 ## Resumen
 
@@ -42,7 +42,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 11 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 12 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -81,7 +81,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las once de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las doce de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -104,7 +104,8 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 11 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada).
+  Trae 12 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
+  S92, la bandeja de avisos).
   Ninguna Edge Function cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
@@ -160,7 +161,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente once, en este orden** (y ninguna otra):
+**Tiene que listar exactamente doce, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -174,6 +175,7 @@ npx supabase db push --linked --dry-run
 20261119073646_linea_de_tiempo_cursor.sql
 20261119122547_captura_base.sql
 20261119123748_pulido_base_v5.sql
+20261119125253_avisos.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -185,21 +187,22 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las once con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `52`.
+1. `npx supabase migration list --linked`: las doce con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `53`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
    [Lote en la campaña](#lote-en-la-campaña-y-responsable-por-creador-s84), [Mi día](#mi-día-las-propuestas-que-esperan-al-cliente-s88),
    [Recordatorios](#recordatorios-s89), [Favoritos](#favoritos-s91), [La línea de tiempo pagina con
    cursor](#la-línea-de-tiempo-pagina-con-cursor-revisión-v5), [Captura automática: la base,
-   apagada](#captura-automática-la-base-apagada-s98) y [Pulido de la base](#pulido-de-la-base-revisión-v5): solo las
+   apagada](#captura-automática-la-base-apagada-s98), [Pulido de la base](#pulido-de-la-base-revisión-v5) y
+   [Avisos: la bandeja](#avisos-la-bandeja-s92): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
    `captura-limpiar` (`0 4 * * 0`), `captura-perfiles` (`0 12 * * 1`), `captura-posts-cierre` (`0 11 * * *`),
-   `captura-posts-semanal` (`0 10 * * 1`), `captura-reconciliar` (`30 12 * * *`), `limpiar-errores-cliente`,
-   `limpiar-favoritos` (`30 4 * * 0`) y `limpiar-historial` (`15 4 * * 0`).
+   `captura-posts-semanal` (`0 10 * * 1`), `captura-reconciliar` (`30 12 * * *`), `limpiar-avisos` (`45 4 * * 0`),
+   `limpiar-errores-cliente`, `limpiar-favoritos` (`30 4 * * 0`) y `limpiar-historial` (`15 4 * * 0`).
 
 **Si falla:** la salida dice el error y `db push` corre cada migración en su transacción: `npx supabase migration list
 --linked` dice cuáles quedaron aplicadas (columna Remote). No la vuelvas a correr a ciegas ni edites el historial. No
@@ -263,7 +266,7 @@ con las herramientas del navegador abiertas (Consola y Red), en **Diseño B**. T
 sección, en el orden en que entró cada slice:
 
 1. **Arranque:** el Radar abre sin errores en la Consola, para el admin y para `equipo`. En Red, la carga pide
-   `recordatorios` y `favoritos` con 200.
+   `recordatorios`, `favoritos` y `avisos` con 200.
 2. **Lote en Creadores y Scouting (S83):** la de [Etiquetar en lote](#etiquetar-en-lote-s83). Además: con el cursor en
    la lista, **X** elige, **Shift + clic** elige un rango y **Esc** suelta; **Agregar a propuesta…** con dos
    elegidos y **Deshacer** (una sola entrada).
@@ -289,10 +292,11 @@ sección, en el orden en que entró cada slice:
 11. **Captura apagada (S98 y S99):** la de [La función `captura`, apagada](#la-función-captura-apagada-s99): en una
     campaña con publicaciones, **no** aparece **Actualizar cifras** ni el origen de las cifras; en Red, el pedido a
     `functions/v1/captura` responde 200 con `{"configurado":false}`.
-12. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
-    Historial, Recordarme, la estrella ni los favoritos; las teclas sueltas no hacen nada. Vuelve a B.
-13. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña y el menú con **Favoritos** se usan sin scroll
-    horizontal.
+12. **Avisos (S92):** la de [Avisos: la bandeja](#avisos-la-bandeja-s92).
+13. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+    Historial, Recordarme, la estrella, los favoritos ni la campana de avisos; las teclas sueltas no hacen nada. Vuelve a B.
+14. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el menú con **Favoritos** y la bandeja de
+    avisos se usan sin scroll horizontal.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   slice se corrige con un PR, sin volver atrás todo.
@@ -301,7 +305,7 @@ sección, en el orden en que entró cada slice:
 
 **Quién:** dev. Igual que `docs/salida-mejoras.md`, paso 9 (`vigilancia-produccion.yml` y `respaldo-semanal.yml` con
 `--ref main`, los dos en verde). El respaldo ya incluye las tablas nuevas (`historial`, `notas`, `piezas_plan`,
-`recordatorios`, `favoritos`). Los PR abiertos con `automerge` que corrieron su CI antes del merge necesitan un push
+`recordatorios`, `favoritos`, `avisos`). Los PR abiertos con `automerge` que corrieron su CI antes del merge necesitan un push
 nuevo (un merge de `main`).
 
 ### 10. Cierre
@@ -1345,3 +1349,117 @@ acción que hace algo es `estado` (responde `{"configurado": false}`) y `program
 
 `npx supabase functions delete captura --project-ref <ref>`. El Radar de la v5 la da por "no configurada" (el pedido a
 `estado` falla en silencio) y queda igual que sin ella. No hay nada que deshacer en la base.
+
+## Avisos: la bandeja (S92)
+
+**Migración:** `supabase/migrations/20261119125253_avisos.sql`. Va **al final** (después del pulido de la base): usa
+`responsables` y `private.es_del_equipo` (S81, v4), `campana_creadores.responsable` (S84) y `notas` (S85). Crea una
+tabla, sus políticas, siete funciones en `private`, diez triggers sobre siete tablas existentes (y uno sobre la nueva) y un
+job de pg_cron. No cambia
+ni borra filas existentes. pgTAP: `supabase/tests/database/31_avisos.test.sql`.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `avisos` | no existe | lo que le toca a cada persona: `para` (FK a `auth.users`, on delete cascade), `tipo` (`cliente_respondio` \| `cliente_confirmo` \| `creador_respondio` \| `asignacion` \| `mencion`), `de` (quién lo provocó; null = el cliente o el creador; on delete set null), la ficha (`persona_id`, `campana_id`, `propuesta_id`) y `nota_id` (on delete cascade), `detalle` (`{n, acepta?, aceptan?, que?, paso_id?}`, 512 bytes o menos, **nunca** lo que escribió el cliente o el creador), `leido_en`, `archivado_en`, `creado` |
+| Índices | — | `(para, leido_en, creado desc)`; único parcial `avisos_agrupados_key (para, tipo, propuesta_id, campana_id) nulls not distinct` sobre los sin leer de `cliente_respondio`, `creador_respondio` y `asignacion` de creadores (agrupa); uno por cada FK y `leido_en` para la limpieza |
+| RLS | — | una política por comando, `to authenticated`: cada uno lee, marca y borra **los suyos** (`para = auth.uid()` y `es_miembro()`); ni un admin ve los de otro. **Sin política ni GRANT de INSERT**: solo los triggers escriben |
+| GRANT | — | `authenticated`: SELECT y DELETE; UPDATE de `leido_en` y `archivado_en`. `anon`: nada. `service_role`: SELECT y DELETE |
+| Triggers (security definer en `private`, `search_path` vacío, sin EXECUTE para nadie) | — | `respuestas_cliente` insert o cambio de `decision` → `cliente_respondio` (agrupado por propuesta); `confirmaciones_cliente` insert → `cliente_confirmo`; `respuestas_formulario` insert → `creador_respondio` (al responsable del creador en la campaña, si no a los de la campaña; agrupado por campaña); `responsables` insert, `campana_creadores.responsable` y `campana_pasos.responsable` → `asignacion` (los creadores, agrupados); `notas` insert o menciones nuevas → `mencion`. Destinatarios: los responsables y quien creó la campaña o propuesta, **menos quien hizo la acción**; sin sesión no hay asignaciones ni menciones |
+| `private.marcar_aviso()` | no existe | trigger `before update of leido_en, archivado_en`: la hora la pone la base, archivar deja leído y volver a "sin leer" no choca con un agrupado nuevo (queda leído). Security invoker |
+| `private.limpiar_avisos()` | no existe | borra los leídos de más de 90 días; los sin leer no se borran. Sin EXECUTE para nadie |
+| pg_cron `limpiar-avisos` | no existe | `45 4 * * 0` (domingos 04:45 UTC): `select private.limpiar_avisos()` |
+| Realtime | — | `avisos` entra a `supabase_realtime` (la RLS de SELECT deja pasar solo los propios; un DELETE trae solo el id) |
+
+La app carga los avisos **sin leer** de quien entra como tabla **opcional** (sin la tabla, la campana queda en cero y no
+falla); los leídos los pide la bandeja al abrirse, de a 50. Los avisos no van a la copia local (no sube
+`ESQUEMA_COPIA`). Los avisos solo existen desde que se aplica la migración: no se recupera nada de antes.
+
+### Prevuelo (solo lectura)
+
+En el SQL Editor de producción. Solo catálogos y conteos:
+
+```sql
+select
+  (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname = 'avisos') as choque_tabla, -- 0
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace
+     and proname in ('marcar_aviso', 'a_cargo', 'avisar', 'avisos_publico', 'avisos_asignacion', 'avisos_mencion',
+                     'limpiar_avisos')) as choque_fn,                                                                -- 0
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace and proname = 'es_miembro') as es_miembro, -- 1
+  (select count(*) from pg_proc where pronamespace = 'private'::regnamespace and proname = 'es_del_equipo') as es_del_equipo, -- 1 (con la v4)
+  (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname in ('responsables', 'notas')) as previas, -- 2 (v4 y S85)
+  (select count(*) from pg_extension where extname = 'pg_cron') as pg_cron,                                          -- 1
+  (select count(*) from cron.job where jobname = 'limpiar-avisos') as choque_job,                                    -- 0
+  (select count(*) from pg_publication where pubname = 'supabase_realtime') as publicacion,                          -- 1
+  current_setting('server_version') as version;                                                                      -- 15 o más (nulls not distinct)
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4 y de `mejoras`; 27 migraciones, la última
+`20261110140035`): `choque_tabla` 0, `choque_fn` 0, `es_miembro` 1, `pg_cron` 1, `choque_job` 0, `publicacion` 1,
+Postgres 17.11, y las cinco tablas de origen (`respuestas_cliente`, `confirmaciones_cliente`, `respuestas_formulario`,
+`campana_pasos`, `campana_creadores`) ya están. `es_del_equipo` y `responsables` (v4) y `notas` (S85) todavía no: llegan
+antes en el orden de "Datos fijos", así que en la ventana tienen que dar 1 y 2.
+
+### Riesgo en la ventana
+
+**Bajo.** Los triggers nuevos corren en el mismo `insert` o `update` que ya hacía la app de `mejoras` (responder la
+lista, el formulario, asignar, cambiar el responsable de un paso): agregan un insert en `avisos` y, en un grupo, un
+`update` de una fila por destinatario. Si algo fallara ahí, fallaría la acción original: por eso el pgTAP prueba cada
+trigger con las RPC públicas reales (`responder_lista`, `confirmar_lista`, `enviar_formulario`). Agregar triggers a
+`responsables`, `campana_creadores`, `campana_pasos`, `notas`, `respuestas_cliente`, `confirmaciones_cliente` y
+`respuestas_formulario` toma un `SHARE ROW EXCLUSIVE` breve sobre cada una; las FK nuevas, uno sobre `auth.users`,
+`personas`, `campanas`, `propuestas` y `notas` (la tabla nace vacía). La app de `mejoras` no lee `avisos`.
+
+### Aplicar
+
+```bash
+npx supabase db push --linked --dry-run   # lista 20261119125253_avisos.sql (la última de la v5)
+npx supabase db push --linked
+```
+
+### Verificación
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.avisos'::regclass) rls,                    -- true
+       (select count(*) from pg_policies where tablename = 'avisos') politicas,                            -- 3
+       has_table_privilege('anon', 'public.avisos', 'SELECT') anon,                                         -- false
+       has_table_privilege('authenticated', 'public.avisos', 'INSERT') inserta,                             -- false
+       has_column_privilege('authenticated', 'public.avisos', 'leido_en', 'UPDATE') marca,                  -- true
+       (select count(*) from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+         where p.proname in ('avisos_publico', 'avisos_asignacion', 'avisos_mencion', 'marcar_aviso')) triggers, -- 11
+       (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'avisos') vivo, -- 1
+       (select schedule from cron.job where jobname = 'limpiar-avisos') job,                                -- 45 4 * * 0
+       private.limpiar_avisos() limpiados;                                                                  -- 0
+```
+
+Prueba de humo (paso 8), con la cuenta admin y la `equipo`, cada una en su ventana: el admin crea una campaña de prueba
+y asigna a `equipo` como responsable → en la ventana de `equipo`, sin recargar, el número de la **campana** (junto a
+Buscar… y Deshacer) sube y sale "Te asignaron a «…»". La campana abre **Avisos**: "… te asignó la campaña «…»" en **Sin
+leer**; al tocarlo abre la campaña y la campana baja. `equipo` escribe una nota en esa campaña con **@** del admin → en
+la ventana del admin la campana sube y aparece "… te mencionó en «…»" con **Ver**, que abre la nota. **G** luego **B**
+abre la bandeja; **Archivar** y **Deshacer**; **Marcar todo como leído** y **Deshacer**. Ninguno recibe aviso por lo que
+hizo él mismo. Al final, borrar la campaña (sus avisos se van con ella).
+
+### Vuelta atrás
+
+```sql
+select cron.unschedule('limpiar-avisos');
+drop trigger respuestas_cliente_avisos on public.respuestas_cliente;
+drop trigger respuestas_cliente_avisos_cambio on public.respuestas_cliente;
+drop trigger confirmaciones_cliente_avisos on public.confirmaciones_cliente;
+drop trigger respuestas_formulario_avisos on public.respuestas_formulario;
+drop trigger responsables_avisos on public.responsables;
+drop trigger campana_creadores_avisos on public.campana_creadores;
+drop trigger campana_pasos_avisos_alta on public.campana_pasos;
+drop trigger campana_pasos_avisos on public.campana_pasos;
+drop trigger notas_avisos_alta on public.notas;
+drop trigger notas_avisos on public.notas;
+drop table public.avisos;                      -- se lleva sus políticas, su trigger y su lugar en supabase_realtime
+drop function private.avisos_publico(), private.avisos_asignacion(), private.avisos_mencion(), private.marcar_aviso(),
+  private.avisar(uuid[], text, jsonb, text, text, bigint, bigint, integer), private.a_cargo(text, bigint),
+  private.limpiar_avisos();
+delete from supabase_migrations.schema_migrations where version = '20261119125253';
+```
+
+Con la app de la v5 ya mergeada, el Radar sigue abriendo sin la tabla (la carga la toma como opcional): la campana queda
+sin número y la bandeja dice "No se pudieron leer tus avisos leídos". Se pierden los avisos que había.
+

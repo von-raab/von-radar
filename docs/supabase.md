@@ -126,6 +126,7 @@ esquema que no se expone en la Data API.
 | `notas` (S85: las notas del equipo) | nada | lee las de cualquier creador y las de las campañas y propuestas que ve; agrega a su nombre en una ficha que ve; edita y borra (suave, `borrada_en`) solo las suyas; no hay DELETE | además borra (suave) o devuelve las de otros, sin cambiar su texto |
 | `recordatorios` (S89: los recordatorios de cada uno) | nada | lee, edita (texto, para, pospuesto, hecho_en) y borra **solo los suyos**; crea a su nombre sobre un creador o sobre una campaña o propuesta que ve (S81). Hasta 200 sin hacer (VR012) | igual: tampoco ve los de otros (crea sobre cualquier campaña o propuesta) |
 | `favoritos` (S91: la estrella de cada uno) | nada | lee, marca (tipo, ref, orden), ordena (orden) y quita **solo los suyos**. Hasta 50 (VR013) | igual: tampoco ve los de otros |
+| `avisos` (S92: la bandeja de cada uno) | nada | lee, marca (`leido_en`, `archivado_en`) y borra **solo los suyos**; **no inserta**: los escriben los triggers | igual: tampoco ve los de otros |
 | `config_equipo` (fila única) | nada | lee | lee y edita |
 | `captura_config` (S98, fila única: la captura automática, apagada) | nada | lee | lee y edita (con "Exigir código", solo con aal2); `ultimo_aviso`, `version` y las firmas los pone la base |
 | `capturas`, `capturas_reparto`, `historias_capturadas` (S98) | nada | lee las de las campañas que ve (S81) y las corridas sin campaña; **nadie escribe desde la API**: la función `captura` con la clave secreta | lee todo; tampoco escribe |
@@ -221,6 +222,13 @@ Reglas que siguen los próximos slices:
   crea con `tipo, ref, orden` y edita solo `orden`. Tope de 50 por persona (`private.tope_favoritos`, `VR013`). Los de
   fichas que ya no existen los borra `private.limpiar_favoritos()`, que corre pg_cron (`limpiar-favoritos`, domingos
   04:30 UTC). Sin Realtime ni Historial. pgTAP `27_favoritos.test.sql`.
+- **Avisos (S92, migración `avisos`):** la bandeja de cada persona: `para`, `tipo`, `de` (null: el cliente o el
+  creador), la ficha, `nota_id`, `detalle` (`{n, …}`, nunca lo que escribió el cliente o el creador), `leido_en`,
+  `archivado_en`, `creado`. Solo la escriben los triggers (`private.avisar`, security definer en `private`) al responder o
+  confirmar el cliente, responder el formulario, asignar (campaña, propuesta, creadores, paso) o mencionar; nunca a quien
+  hizo la acción. Las respuestas del cliente, las del formulario y los creadores asignados se agrupan en un aviso sin
+  leer (`detalle.n`). RLS por `para`; sin INSERT por la API. En Realtime. `private.limpiar_avisos()` (pg_cron
+  `limpiar-avisos`, domingos 04:45 UTC) borra los leídos de más de 90 días. pgTAP `31_avisos.test.sql`.
 - **Captura automática: la base (S98, migración `captura_base`; diseño en `docs/captura-automatica.md`):** construida y
   **apagada**. `captura_config` (fila única creada por la migración: `encendida` false, topes US$20 al mes, 6 por
   campaña y 2 por corrida, `cierre_dias` 2, `enfriar_horas` 6, `dias_imagen` 180) la cambia solo un admin, con `version`

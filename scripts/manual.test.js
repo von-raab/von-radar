@@ -51,7 +51,7 @@ describe('mdAHtml', () => {
     const real = mdAHtml(readFileSync(new URL('../docs/manual-del-radar.md', import.meta.url), 'utf8'));
     const texto = real.replace(/<code>.*?<\/code>/g, '');
     expect(texto).not.toMatch(/\*\*|^#|^\s*\|/m);
-    expect(real.match(/<h2 /g)?.length).toBe(13);   // S88: el capítulo 13, Mi día
+    expect(real.match(/<h2 /g)?.length).toBe(14);   // S88: el capítulo 13, Mi día; S92: el 14, Avisos
   });
 });
 
