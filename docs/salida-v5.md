@@ -10,11 +10,13 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  diecisiete migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  dieciocho migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
-  `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
+  `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo) y `enviar_formulario` (S95: pide la dirección
+  por partes; el formulario de `mejoras` abierto en la ventana recibe "Revisa los datos marcados" si dice que sí, y al
+  recargar ya es el nuevo), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
   base"). Lo único que se puede perder en la ventana es una "Nota del equipo" escrita en el editor:
   el paso 7 la recupera.
 
@@ -22,9 +24,9 @@ sigue con `mejoras` mientras no hayas mergeado.
 
 | Qué | Valor |
 |---|---|
-| Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S94 y S96 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19). **S95 (formulario del creador más completo) todavía no está**: ver "Si S95 no entró" en el paso 0 |
+| Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **17**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96) y `20261119152808_revision_publica.sql` (S97) |
+| Migraciones nuevas | **18**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97) y `20261119161348_formulario_v2.sql` (S95) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -32,7 +34,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **58**, la última `20261119152808` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **59**, la última `20261119161348` |
 
 ## Resumen
 
@@ -43,7 +45,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 17 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 18 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -82,17 +84,12 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diecisiete de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las dieciocho de
    "Datos fijos" con la columna Remote vacía.
 
-4. **Si S95 no entró.** S95 es el que pone **Requiere aprobación** en el brief de la campaña
-   (`campanas.extra.aprobacion`). Sin él, la aprobación de contenido (S96) y la revisión del cliente (S97) se
-   despliegan completas pero **nadie las ve**: ninguna campaña pide aprobación y el Radar no muestra chips, panel ni
-   **Compartir revisión con el cliente**. Lo recomendado es esperar a que S95 esté en `v5` (suma una migración: corrige
-   la cuenta y la lista de "Datos fijos" y del paso 5 con lo que deje su sección). Si se despliega igual, en la prueba
-   de humo (paso 8, puntos 16 y 17) marca **solo la campaña de prueba** a mano, en el SQL Editor:
-   `update public.campanas set extra = extra || '{"aprobacion": true}'::jsonb where id = '<código de la campaña de prueba>';`
-   y recarga el Radar.
+4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
+   marca con **Requiere aprobación antes de publicar** en el brief de la campaña (S95, `campanas.extra.aprobacion`).
+   Hoy ninguna campaña lo tiene: la prueba de humo (paso 8, puntos 16 a 18) lo enciende en la campaña de prueba.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
 
@@ -114,9 +111,9 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista, favoritos, bandeja de avisos, tablero de la
-  campaña, cruce con el export, aprobación de contenido con el equipo y con el cliente, y la captura automática con
-  Apify construida y APAGADA (S83 a S94 y S96 a S102, solo en B).
-  Trae 17 migraciones que se aplican a producción ANTES del merge.
+  campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
+  cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B).
+  Trae 18 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada). admin-usuarios no cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
@@ -131,11 +128,11 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
 
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
-el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los dieciocho pgTAP nuevos:
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los diecinueve pgTAP nuevos:
 `22_historial`, `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`,
 `25_esperando_cliente`, `26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base`,
 `30_pulido_base_v5`, `31_avisos`, `32_cruzar_publicaciones`, `33_captura_historias`, `34_captura_perfiles`,
-`35_aprobacion_piezas`, `35_tope_captura_campana` y `36_revision_publica`).
+`35_aprobacion_piezas`, `35_tope_captura_campana`, `36_revision_publica` y `37_formulario_v2`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s102-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -158,7 +155,9 @@ ellas, como `responsables` o `equipo_asignable`, ya existe). Ninguna tabla ni fu
 `guardar_estado_creadores`, `asignar_creadores`, `esperando_cliente`, `cambiar_personalidad_lote`, `estado_captura`,
 `gasto_campana`, `disparar_captura`, `quitar_agregados`, `quitar_de_campana`, `familia`, `cruzar_publicaciones`,
 `chequeo_pieza`, `etiqueta`, `recalcular_seg_persona`, `cambiar_estado_pieza`, `volver_estado_pieza`,
-`revision_publica`, `revisar_pieza`), ni la columna `campana_creadores.responsable`, ni el índice
+`revision_publica`, `revisar_pieza`, `variantes_campana`, `campos_formulario_v2`), ni la tabla `comunas_cl`, ni las
+columnas de S95 en `respuestas_formulario` (`region`, `comuna_cut`, `numero`…), ni la columna
+`campana_creadores.responsable`, ni el índice
 `personas_clave_usuario_idx`, ni el bucket `historias`, ni jobs `captura-*`, ni la extensión `pg_net`, y
 `enlaces_publicos` todavía no acepta el tipo `revision`. De una vez:
 
@@ -168,11 +167,12 @@ select (select count(*) from supabase_migrations.schema_migrations) migraciones,
  (select string_agg(jobname, ', ' order by jobname) from cron.job) jobs,
  (select string_agg(c.relname, ', ') from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relname in ('historial', 'notas', 'piezas_plan', 'recordatorios', 'favoritos', 'avisos',
-     'pieza_comentarios', 'captura_config', 'capturas', 'capturas_reparto', 'historias_capturadas', 'perfiles_metricas')) tablas_v5,
+     'pieza_comentarios', 'captura_config', 'capturas', 'capturas_reparto', 'historias_capturadas', 'perfiles_metricas',
+     'comunas_cl')) tablas_v5,
  (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and p.proname in ('revision_publica', 'revisar_pieza', 'cambiar_estado_pieza',
      'volver_estado_pieza', 'cruzar_publicaciones', 'recalcular_seg_persona', 'disparar_captura', 'estado_captura',
-     'gasto_campana', 'esperando_cliente', 'linea_de_tiempo')) funciones_v5,
+     'gasto_campana', 'esperando_cliente', 'linea_de_tiempo', 'variantes_campana', 'campos_formulario_v2')) funciones_v5,
  (select count(*) from pg_extension where extname = 'pg_net') pg_net,
  (select count(*) from storage.buckets where id = 'historias') bucket_historias,
  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'enlaces_publicos_tipo_valido') tipos_enlace;
@@ -198,7 +198,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente diecisiete, en este orden** (y ninguna otra):
+**Tiene que listar exactamente dieciocho, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -218,6 +218,7 @@ npx supabase db push --linked --dry-run
 20261119135808_tope_captura_campana.sql
 20261119135844_aprobacion_piezas.sql
 20261119152808_revision_publica.sql
+20261119161348_formulario_v2.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -229,8 +230,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las diecisiete con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `58`.
+1. `npx supabase migration list --linked`: las dieciocho con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `59`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -241,8 +242,9 @@ npx supabase db push --linked
    [Avisos: la bandeja](#avisos-la-bandeja-s92), [Cruce con el export](#cruce-con-el-export-al-importar-s94) y
    [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101),
    [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102) y [Aprobación de
-   contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96) y [La revisión del
-   cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97): solo las
+   contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96), [La revisión del
+   cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97) y [El formulario del creador más
+   completo](#el-formulario-del-creador-más-completo-s95): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -368,15 +370,18 @@ sección, en el orden en que entró cada slice:
     **Invitado** a **Aceptó** y **Deshacer** lo devuelve. **Tabla** vuelve a la lista. Recarga: se acuerda del modo.
 15. **Ajustes de la captura (S102):** como admin, **Ajustes** → **Captura automática** dice "No configurada: falta el
     token de Apify" y no muestra interruptores ni topes; con la cuenta `equipo`, la sección no aparece.
-16. **Aprobación con el equipo (S96):** la de [Aprobación de contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96)
-    (sin S95, con la campaña de prueba marcada a mano: paso 0.4). Además: escribe un comentario interno con **Solo
+16. **Formulario del creador (S95):** la de [El formulario del creador más
+    completo](#el-formulario-del-creador-más-completo-s95), con el link en un celular (o a 390 px). Deja la campaña de
+    prueba con **Requiere aprobación antes de publicar** encendido: la usan los dos puntos siguientes.
+17. **Aprobación con el equipo (S96):** la de [Aprobación de contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96)
+    (en la campaña de prueba del punto 16). Además: escribe un comentario interno con **Solo
     comentar**, **Borrar** y **Deshacer** (vuelve).
-17. **Revisión del cliente (S97):** la de [La revisión del cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97),
+18. **Revisión del cliente (S97):** la de [La revisión del cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97),
     con el link abierto en un celular (o a 390 px) en claro y en oscuro. Revoca el enlace al terminar.
-18. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+19. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
     Historial, Recordarme, la estrella, los favoritos, la campana de avisos, el tablero, el cruce, los chips de
-    aprobación ni la captura; las teclas sueltas no hacen nada. Vuelve a B.
-19. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el tablero, el panel de una pieza, el menú
+    aprobación, las variantes ni **Requiere aprobación** del brief, **Descargar envíos** ni la captura; las teclas sueltas no hacen nada. Vuelve a B.
+20. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el tablero, el panel de una pieza, el menú
     con **Favoritos** y la bandeja de avisos se usan sin scroll horizontal.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
@@ -416,7 +421,10 @@ nuevo (un merge de `main`).
 
 **El punto de partida es la etiqueta `antes-de-v5`** (el `main` con `mejoras`). La base no tiene "down", pero no hace
 falta para volver la app: `mejoras` funciona igual sobre la base con la v5 (no lee nada de lo nuevo; los triggers de
-historial solo agregan filas y la columna `responsable` acepta null).
+historial solo agregan filas y la columna `responsable` acepta null). **Con una excepción: el formulario del creador
+(S95).** El de `mejoras` manda la dirección escrita a mano y `enviar_formulario` v2 la rechaza: con el frontend de vuelta
+en `antes-de-v5`, un creador que dice que sí ve "Revisa los datos marcados" (decir que no sigue andando). Si la vuelta
+atrás va a durar más que unas horas, saca también `formulario_v2` (su "Vuelta atrás", abajo).
 
 **El frontend (Vercel).** Vercel → `von-radar` → **Deployments** → el despliegue de Production que anotaste en el paso 7
 (el de `mejoras`) → **⋯ → Instant Rollback** → **Confirm Rollback**. Verifica que el Radar abre. Mientras dure, Vercel no
@@ -432,7 +440,7 @@ la da por "no configurada" y no muestra el botón).
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2034,3 +2042,113 @@ Después, vuelve a crear `public.crear_enlace_publico`, `private.avisar`, `priva
 `avisos_agrupados_key` con el cuerpo de `20261116124433_responsables.sql` y `20261119125253_avisos.sql`. Lo que el
 cliente ya decidió queda (estados y comentarios de `piezas_plan` y `pieza_comentarios`, y el historial). El Radar de la
 v5 sin esta migración no puede crear enlaces de revisión (el botón da error al crear); el resto anda.
+
+## El formulario del creador más completo (S95)
+
+**Migración:** `supabase/migrations/20261119161348_formulario_v2.sql`, la **última** de la v5. Va después de las de la
+v4 que tocan el formulario (S81 `responsables`: la RLS de `respuestas_formulario` por campaña visible; 2026-11-17
+`no_acepto_y_quitar`: el cuerpo de `enviar_formulario` que esta reemplaza) y de `permisos_minimos` (lo nuevo nace sin
+permisos). Las de S85 (`historial`) y S92 (`avisos`) ponen triggers `after insert` en `respuestas_formulario` que siguen
+andando igual. pgTAP: `supabase/tests/database/37_formulario_v2.test.sql` (y `01_estructura`, `09_formulario_creadores`,
+`15_formulario_fundido`, `18_no_acepto_y_quitar`, `22_historial` y `31_avisos`, con la dirección por partes).
+
+| Qué | Antes | Después |
+|---|---|---|
+| `public.comunas_cl` | — | las 346 comunas con su región (CUT de SUBDERE/INE, dato público). RLS; `select` solo para `authenticated` (los miembros), sin escritura para nadie de la Data API; `anon` no la lee: la página pública trae la misma lista (`src/calculo/comunas-cl.js`, un test compara las dos) |
+| `respuestas_formulario` | nombre, dirección y comuna escritas, teléfono, nota | + `region`, `comuna_cut` (FK a `comunas_cl`, con índice), `numero`, `depto`, `referencia`, `variantes` (jsonb) y `acepta_aprobacion`, todas aceptan null. `direccion` pasa a ser la calle y `comuna` el nombre de la lista. Los checks `respuestas_formulario_largos` y `_coherente` se reemplazan (un "no" no guarda ninguno de los datos nuevos) |
+| `public.formulario_publico(text)` | marca, campaña, fechas, brief y usuario | + `aprobacion` (`campanas.extra.aprobacion`) y `variantes` (limpias: hasta 3, con hasta 20 opciones de 40). Misma firma y permisos; nunca el contacto |
+| `public.enviar_formulario(text, boolean, jsonb)` | valida largos | misma firma y respuesta. Valida región, comuna de esa región, calle, número (dígitos o S/N), celular chileno (+56 9 y 8 dígitos), una opción de cada variante y, si la campaña lo pide, la casilla de aprobación (campos `variantes` y `aprobacion`). Guarda el teléfono y el número escritos siempre igual; `contactos` se completa solo donde está vacío, con la dirección entera |
+| `private.variantes_campana(jsonb)`, `private.campos_formulario_v2(jsonb, jsonb, boolean)` | — | `search_path` vacío, invoker, sin EXECUTE para `anon` ni `authenticated` (las llama `enviar_formulario`) |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from supabase_migrations.schema_migrations) migraciones,
+ (select max(version) from supabase_migrations.schema_migrations) ultima,
+ to_regclass('public.comunas_cl') is not null choque_tabla,                                         -- false
+ (select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns
+   where table_schema = 'public' and table_name = 'respuestas_formulario') columnas,               -- sin region, numero…
+ (select string_agg(conname, ',' order by conname) from pg_constraint
+   where conrelid = 'public.respuestas_formulario'::regclass and contype = 'c') checks,             -- coherente y largos
+ (select count(*) from public.respuestas_formulario) respuestas,
+ (select count(*) from public.campanas where extra ? 'aprobacion' or extra ? 'variantes') campanas_con_llaves,  -- 0
+ (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.proname in ('variantes_campana', 'campos_formulario_v2')) choque_funciones;  -- 0
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`, antes de la v4): `27`, `20261110140035`, `comunas_cl` no existe,
+`respuestas_formulario` con `id, campana_id, persona_id, enlace_id, acepta, nombre, direccion, comuna, telefono, nota,
+consentimiento_en, created_at`, los checks `respuestas_formulario_coherente` y `respuestas_formulario_largos` con esos
+nombres, **0** respuestas, 0 campañas con `aprobacion` o `variantes` y ninguna de las dos funciones privadas. El día de
+la v5: lo mismo, salvo las migraciones (`58` y `20261119152808` antes de esta) y las respuestas que hayan llegado con
+`mejoras`: las de antes siguen valiendo con los checks nuevos (las columnas nuevas quedan en null).
+
+### Riesgo en la ventana
+
+**Bajo, con un aviso.** Agregar columnas que aceptan null y reemplazar dos checks revisa las filas que hay (todas siguen
+valiendo) con un lock corto en una tabla chica. `formulario_publico` conserva firma y solo agrega dos llaves. Lo que sí
+cambia para `mejoras`: **su formulario manda la dirección escrita a mano y la base ahora la rechaza** (motivo `datos`;
+la página de `mejoras` dice "Revisa los datos marcados", no gasta usos ni guarda nada). Un "no" sigue entrando. Dura lo
+que tarde Vercel en publicar la v5 (paso 7); el creador que vuelve a abrir el enlace ya ve el formulario nuevo. Por eso
+esta migración va al final del `db push` y el merge va enseguida. Si hubiera muchos enlaces de formulario recién
+mandados, hazla en un horario tranquilo.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select
+ (select count(*) from public.comunas_cl) comunas,                                                      -- 346
+ (select count(distinct region_cut) from public.comunas_cl) regiones,                                   -- 16
+ has_table_privilege('anon', 'public.comunas_cl', 'SELECT') anon_lee,                                   -- false
+ has_table_privilege('authenticated', 'public.comunas_cl', 'SELECT') miembros_leen,                     -- true
+ has_table_privilege('authenticated', 'public.comunas_cl', 'INSERT') miembros_escriben,                 -- false
+ (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'respuestas_formulario'
+   and column_name in ('region', 'comuna_cut', 'numero', 'depto', 'referencia', 'variantes', 'acepta_aprobacion')) columnas,  -- 7
+ has_function_privilege('anon', 'public.enviar_formulario(text, boolean, jsonb)', 'EXECUTE') anon_envia,  -- true
+ has_function_privilege('anon', 'private.campos_formulario_v2(jsonb, jsonb, boolean)', 'EXECUTE') anon_valida,  -- false
+ (select prosecdef and 'search_path=""' = any(proconfig) from pg_proc
+   where oid = 'public.enviar_formulario(text, boolean, jsonb)'::regprocedure) definer;                 -- true
+```
+
+**Advisors:** sin avisos nuevos (`comunas_cl` tiene RLS y una política de lectura `to authenticated`).
+**Prueba de humo** (paso 8, punto 16): en la campaña de prueba, **Editar campaña** → **Variantes del producto**
+`Talla: S, M, L` y **Requiere aprobación antes de publicar** encendido → **Guardar cambios**; la vista de la campaña
+muestra las dos cosas. **Formulario** de un creador de prueba → **Crear enlace** → ábrelo en una ventana privada del
+celular: **Sí, acepto**, región, la comuna escribiendo "provi", calle, número, celular, la talla y la casilla de
+aprobación; sin número, el error sale junto al campo y no se envía. Con todo, **Recibido**. En el Radar, **Formulario**
+de ese creador muestra la dirección completa, la talla y "Aceptó no publicar sin aprobación de la marca", y **Descargar
+envíos** baja el Excel con esa fila (bórralo después: trae datos personales, aunque sean de prueba).
+
+### Vuelta atrás
+
+**Antes, la app:** la v5 sin esta migración no puede mandar el formulario (la base no conoce región ni número). Vuelve
+el frontend a `antes-de-v5` primero (o en el mismo momento).
+
+```sql
+drop function private.campos_formulario_v2(jsonb, jsonb, boolean), private.variantes_campana(jsonb);
+alter table public.respuestas_formulario drop constraint respuestas_formulario_largos,
+  drop constraint respuestas_formulario_coherente;
+alter table public.respuestas_formulario add constraint respuestas_formulario_largos check (
+  char_length(nombre) <= 120 and char_length(direccion) <= 200 and char_length(comuna) <= 80
+  and char_length(telefono) <= 20 and char_length(nota) <= 300);
+alter table public.respuestas_formulario add constraint respuestas_formulario_coherente check (
+  (acepta and nombre is not null and direccion is not null and comuna is not null and telefono is not null
+     and consentimiento_en is not null)
+  or (not acepta and nombre is null and direccion is null and comuna is null and telefono is null and nota is null
+     and consentimiento_en is null));
+alter table public.respuestas_formulario drop column region, drop column comuna_cut, drop column numero,
+  drop column depto, drop column referencia, drop column variantes, drop column acepta_aprobacion;
+drop table public.comunas_cl;
+delete from supabase_migrations.schema_migrations where version = '20261119161348';
+```
+
+Después, vuelve a crear `public.formulario_publico` con el cuerpo de `20261105183001_formulario_creadores.sql` y
+`public.enviar_formulario` con el de `20261117130347_no_acepto_y_quitar.sql` (con sus `revoke`/`grant`), y
+`private.campos_formulario_malos` sigue ahí (la v2 no la borra). **Se pierde** lo que llegó por partes: número, depto,
+referencia, región y variantes de las respuestas recibidas con la v5 (calle, comuna y teléfono quedan, y `contactos` ya
+tiene la dirección entera). Si hace falta guardarlo, antes del `drop column` expórtalo con un `select` desde el SQL
+Editor a una planilla de la agencia. `campanas.extra.aprobacion` y `variantes` quedan en las campañas (no molestan).

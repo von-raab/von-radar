@@ -66,4 +66,42 @@ del Historial, S85–S86).
 - [ ] La evidencia de HECHO es `pruebas/s95-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+- **2026-11-19.** Lo empezó un agente que se cortó (el Mac se durmió) con lo puro, la migración y los pgTAP sin commit;
+  se revisó, se guardó y se rebaseó sobre `v5` (que ya tenía S96, S97, S102 y la revisión final). La migración quedó
+  `20261119161348_formulario_v2.sql` (la última de la v5) y su pgTAP `37_formulario_v2` (el 35 ya era de S102).
+- **Sin botón "Negociar"** (el usuario pidió en su lugar el Historial, que ya estaba).
+- **`comunas_cl` no la lee `anon`** (el slice decía `select` para `anon` y `authenticated`): la regla de la casa
+  (`01_estructura`, `permisos_minimos`) es que `anon` no toca tablas de `public`. La página pública trae la misma lista
+  en `src/calculo/comunas-cl.js` y `comunas-cl.test.js` compara las dos (346 comunas, 16 regiones, CUT vigente desde
+  Ñuble, 2018); `enviar_formulario` (definer) valida contra la tabla. Los miembros la leen (política `to authenticated`
+  con `es_miembro`).
+- **Qué se guarda:** `direccion` pasa a ser la calle, `comuna` el nombre de la lista y `region` el nombre de la región
+  (con `comuna_cut` como FK); el teléfono y el número quedan escritos siempre igual (`+56 9 5555 0101`, `S/N`). La
+  "Talla o nota" de S55 se reemplazó por las variantes y la **Referencia para el courier**; la columna `nota` queda
+  para las respuestas de antes. `contactos` se completa (solo lo vacío) con la dirección entera: calle y número, depto,
+  comuna y región.
+- **Compatibilidad en la ventana:** el formulario de antes manda la dirección escrita a mano y la v2 lo rechaza (motivo
+  `datos`, no gasta usos); un "no" sigue entrando. Está en `docs/salida-v5.md` (riesgo y vuelta atrás: con el frontend
+  de vuelta en `antes-de-v5`, decir que sí no anda hasta sacar esta migración).
+- **El interruptor de S96:** "Requiere aprobación antes de publicar" en el brief de B (`#cAprob`, un `.ay-sw`) escribe
+  `campanas.extra.aprobacion` por `extraBrief` (siempre `true` o `false`), y con él se encienden los chips, el panel y
+  la revisión del cliente de S96/S97. El E2E de S96 ya lo usa en vez de escribir la llave por la API.
+- **La comuna:** `combobox` suma el modo `completar` (`opcionAlConfirmar`): Enter elige la primera que se ve; salir del
+  campo (blur o Tab) solo si calza una. Cambiar la región vacía la comuna si no es de la nueva. El autocompletar del
+  celular que deja "Calle 123" en la calle se separa al salir del campo (`separarNumero`).
+- **Errores:** cada uno bajo su campo, unido con `aria-describedby`, con cómo arreglarlo; si el envío no pasa, arriba
+  "Revisa N datos: …" (`resumenErrores`), que se va actualizando a medida que se arregla y desaparece al final. Lo que
+  rechaza la base (`campos`) se marca igual (`marcasDelServidor`; `variantes` marca cada pregunta).
+- **Descargar envíos:** el botón sale en la vista de la campaña con creadores; lo pueden usar quienes ven la campaña
+  (admin, quien la creó y sus responsables: la RLS de `respuestas_formulario` desde S81), sin otra restricción en la
+  pantalla. Toma la última respuesta de cada creador (la persona fundida, junta) y solo si aceptó; nunca RUT ni correo.
+  Queda en la actividad (`descarga_envios`, con la campaña y cuántos). No cambia datos: no entra a Deshacer.
+- **Verificado en local:** lint, typecheck, Vitest completo, los dos builds, `chequeo-datos`, `puente-libres` y
+  `base-local.sh todo` (58 pgTAP). Pantallas revisadas con Chromium (build de test, `vite preview` y una base de
+  mentira con `page.route`) a 1280 y 390 px, en claro y oscuro: la página pública (vacía, con errores, llena, con el
+  rechazo de la base y "Recibido"), el brief con el interruptor, la vista de la campaña con las variantes y la
+  aprobación, la descarga y el diálogo. Los E2E (`pruebas/s95-formulario-completo.spec.mjs`, y `s55`, `s92`, `s96`
+  ajustados) están escritos para la CI y no corrieron aquí.
+- **Prevuelo de producción (solo lectura, 2026-11-19):** 27 migraciones, `comunas_cl` no existe, `respuestas_formulario`
+  con las 12 columnas de S55 y sus dos checks con esos nombres, 0 respuestas y ninguna campaña con `aprobacion` o
+  `variantes`.

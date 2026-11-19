@@ -546,6 +546,7 @@ token de acceso a la cuenta en GitHub: más riesgo que el que cubre.
 | "Este enlace ya se usó" | El formulario ya recibió sus 3 envíos | Revisa la respuesta en la campaña; si hace falta, crea otro |
 | "No pudimos abrir el enlace" | Conexión (también si la página no terminó de bajar en el celular), o Supabase pausado | Que toque **Reintentar** (vuelve a cargar la página); si a todos les pasa, §3 y §4 |
 | En la lista, una tarjeta dice "Este creador ya no está en la selección" | El equipo lo sacó de la propuesta con la lista abierta | Nada: no cuenta para confirmar. Si debía estar, vuelve a agregarlo en Scouting y que el cliente recargue |
+| En el formulario, "Revisa N datos: …" y no se envía | Falta un dato o no tiene la forma pedida (S95): la comuna tiene que ser de la lista de la región elegida, el número solo dígitos o S/N, el celular +56 9 y 8 dígitos, una opción de cada variante y, si la campaña lo pide, la casilla de aprobación | Que mire el error bajo cada campo marcado. Si su comuna no aparece, que revise la región. Si dice "Revisa los datos marcados" sin marcar nada, tiene abierta la página de antes de S95: que recargue |
 | Le pide iniciar sesión en Vercel | Producción sigue detrás de la protección de Vercel | Anexo A, paso 3 (Standard Protection) |
 
 Recuerda: el enlace se muestra una sola vez (sigue a la vista mientras no se recargue la página del Radar). Si nadie

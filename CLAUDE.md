@@ -296,9 +296,9 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
   auditoría (rama `mejoras`). Siguiente fase: la v5, `docs/PRD-v5-trabajo-diario.md` (S83–S102), en la rama `v5`, que
   sale de `mejoras` (PRD v5 §8: mientras la CI esté en pausa, cada slice se verifica en local y se empuja directo a `v5`).
 - **Estado (2026-11-19):** producción sigue en `main` (`308f418`, antes de la v4). Orden de salida: v4 (PR #107,
-  `docs/salida-v4.md`) → `mejoras` (`docs/salida-mejoras.md`) → v5 (`docs/salida-v5.md`). La rama `v5` tiene S83–S94 y
-  S96–S102 con su revisión final; **falta S95**. La captura automática (Apify) sale construida y apagada: encenderla es
-  `docs/captura-automatica.md` §11, cuando el usuario lo decida. GitHub Actions está en pausa por falta de minutos: sin
+  `docs/salida-v4.md`) → `mejoras` (`docs/salida-mejoras.md`) → v5 (`docs/salida-v5.md`). La rama `v5` tiene S83–S102
+  (S95, el formulario del creador más completo, entró al final) con su revisión final. La captura automática (Apify)
+  sale construida y apagada: encenderla es `docs/captura-automatica.md` §11, cuando el usuario lo decida. GitHub Actions está en pausa por falta de minutos: sin
   CI no se mergea.
 
 ## Publicar

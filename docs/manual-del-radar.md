@@ -489,6 +489,13 @@ disponible" y ya no puede responder ni confirmar.
    - **Cuentas de la marca:** hasta 5 usuarios (`@marca, @marca_cl`), separados por coma. Un post que las menciona
      también se asigna a la campaña al importar, y el que no las menciona queda marcado **Sin mención**. Más de 5 o un
      link no se guardan: el brief lo dice en el campo.
+   - **Variantes del producto:** si el creador tiene que elegir talla, color u otra cosa, escribe una por línea, hasta
+     3: el nombre, dos puntos y las opciones separadas por coma (`Talla: S, M, L`). Hasta 20 opciones de 40 caracteres.
+     En su formulario, el creador elige una de cada una. Si una línea no tiene los dos puntos, el brief dice cuál
+     arreglar y no crea la campaña.
+   - **Requiere aprobación antes de publicar:** enciéndelo si la marca revisa el contenido antes. El creador tiene que
+     aceptar en su formulario que no publica nada sin la aprobación de la marca, y cada pieza comprometida pasa por
+     **Por revisar** y **Aprobado** (capítulo 8, "Aprobación de contenido").
    - **Qué sí** y **Qué no:** una cosa por línea, hasta 10 en cada lista y 120 caracteres cada una. **El creador las
      ve en su formulario.**
    - **Piezas por creador** y **Costo por creador (CLP)**, para la proyección. Los montos van con punto de miles
@@ -521,12 +528,26 @@ vienen del export de Lefty las sigue viendo todo el equipo.
 1. Aprieta **Enviar formulario** en la fila del creador.
 2. Aprieta **Crear enlace** y **Copiar**, y mándaselo al creador.
 3. El creador ve la marca, la campaña, las fechas, las plataformas, los formatos, las keywords y el **Qué sí / Qué
-   no**, y responde si acepta. Si acepta, deja sus datos de envío.
+   no**, y responde si acepta. Si acepta, deja sus datos de envío: nombre de quien recibe, **región**, **comuna**
+   (de la lista de esa región: escribe las primeras letras y la elige), **calle**, **número** (o S/N), depto o casa y
+   una referencia para el courier (estos dos, opcionales) y su **celular** (+56 9 y 8 dígitos). Si la campaña tiene
+   variantes, elige una de cada una (por ejemplo, su talla), y si pide aprobación, marca "Entiendo que no publico nada
+   sin la aprobación de la marca". Si algo falta o está mal, el error sale junto al campo, con cómo arreglarlo, y no se
+   envía nada.
 4. Su respuesta aparece sola en la columna (el botón pasa a **Ver respuesta**). Si acepta, queda en **Aceptó**; si
    dice que no, en **No aceptó**. Si ya está en **Publicó**, su estado no cambia.
 
 El enlace del formulario sirve para 3 envíos y vence el día que termina la campaña (si no tiene fecha de término, a
 los 30 días; nunca más de 90).
+
+**Ver lo que respondió:** **Ver respuesta** muestra la dirección completa (con comuna y región), el celular, la
+referencia, la variante que eligió y, si la campaña lo pedía, "Aceptó no publicar sin aprobación de la marca".
+
+**Descargar envíos:** en la vista de la campaña, **Descargar envíos** baja un Excel con una fila por creador que
+aceptó (su última respuesta): creador, nombre, dirección, comuna, región, celular, variante y referencia. Nunca el RUT
+ni el correo. **Trae direcciones y teléfonos: compártelo solo con el courier** y bórralo cuando ya no sirva. Si nadie
+ha aceptado todavía, el Radar lo dice y no baja nada. Lo pueden bajar quienes ven la campaña (admins, quien la creó y
+sus responsables) y queda registrado.
 
 ## 8. Seguir la campaña
 
@@ -637,7 +658,7 @@ las respuestas del formulario ni sus enlaces.
    venció sin publicarse).
 
 **Aprobación de contenido (si la campaña la pide):** cuando el brief de la campaña marca **Requiere aprobación antes
-de publicar**, cada pieza comprometida trae, junto a su fecha, un chip con su estado de aprobación: **Pendiente**,
+de publicar** (capítulo 7; también con **Editar campaña**), cada pieza comprometida trae, junto a su fecha, un chip con su estado de aprobación: **Pendiente**,
 **Por revisar** (amarillo), **Cambios pedidos** (rojo), **Aprobada** (verde). El chip abre el panel de la pieza, a la
 derecha:
 
@@ -849,6 +870,13 @@ Hay cuatro enlaces que se mandan afuera de la agencia. Todos se abren sin entrar
   dice "Este creador ya no está en la selección: no hace falta responder." y deja de contar para confirmar.
 - Si la página no termina de abrir (mala conexión en el celular), dice "No pudimos abrir el enlace" con
   **Reintentar**, que la vuelve a cargar.
+- **El formulario de campaña** pide la dirección por partes para que el courier no se pierda: la **región**, la
+  **comuna** de esa región (se busca sin tildes: "provi" encuentra Providencia; si el creador cambia la región, vuelve a
+  elegir la comuna), calle, número (o S/N), depto y referencia, y un **celular chileno** (acepta "9 1234 5678",
+  "+56912345678" o con espacios). Si el autocompletar del celular deja el número pegado a la calle, el formulario lo
+  separa solo. Si el envío no pasa, arriba dice cuántos datos revisar y cuáles ("Revisa 2 datos: Número y Talla."), y
+  cada error va junto a su campo. Las preguntas de variantes y la casilla de aprobación aparecen solo si la campaña
+  las tiene.
 - **La revisión de contenido** muestra arriba cuántas piezas hay de cada estado ("3 por revisar · 2 aprobadas") y, en
   cada pieza **Por revisar**, **Aprobar** y **Pedir cambios**. Pedir cambios abre un cuadro "¿Qué hay que cambiar?"
   (hasta 1.000 caracteres) y no se manda vacío: dice "Escribe qué hay que cambiar para pedir cambios.". Cada decisión
