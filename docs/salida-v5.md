@@ -23,11 +23,11 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **10**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98) y `20261119123748_pulido_base_v5.sql` (pulido de la base) |
+| Migraciones nuevas | **11**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98) y `20261119123748_pulido_base_v5.sql` (pulido de la base) |
 | pg_cron | ocho jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan` y `capturas` (S98) entran a la publicación `supabase_realtime` |
-| Edge Functions | **ninguna cambia** entre `mejoras` y `v5` (`supabase/functions/` igual): no se despliega nada (paso 6) |
+| Edge Functions | **una nueva, `captura`** (S99), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas` y `evaluar`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | sin cambios de `.github/`: los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga |
@@ -42,8 +42,8 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 10 migraciones y verificar | dev | ventana |
-| 6 | **Ventana:** Edge Functions (no se despliega nada) | dev | ventana |
+| 5 | **Ventana:** aplicar las 11 migraciones y verificar | dev | ventana |
+| 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
 | 9 | Vigía, respaldo y los PR abiertos | dev | después |
@@ -208,10 +208,20 @@ nueva por PR hacia `v5`, CI, y vuelve a este paso.
 
 ### 6. Edge Functions
 
-**Quién:** dev. **No se despliega nada:** `supabase/functions/` es igual en `mejoras` y en `v5`
-(`git diff --stat origin/main...origin/v5 -- supabase/functions` no muestra nada; si muestra algo, **detente** y
-revisa qué cambió). El PR igual lleva la etiqueta `migraciones-aplicadas` (paso 7) para dejar constancia de que la base
-ya está migrada.
+**Quién:** dev. Se despliega **una** función nueva, `captura` (S99), **apagada**: el detalle en
+[La función `captura`, apagada](#la-función-captura-apagada-s99). `admin-usuarios` no cambia.
+
+1. Revisa qué cambió: `git diff --stat origin/main...origin/v5 -- supabase/functions` → solo `supabase/functions/captura/`
+   y `supabase/functions/_compartido/` (si aparece `admin-usuarios/`, **detente** y revisa qué cambió).
+2. Que **no** haya secretos de la captura (así la función queda apagada): `npx supabase secrets list --project-ref <ref>`
+   → no aparecen `APIFY_TOKEN`, `CAPTURA_CRON_SECRET` ni `CAPTURA_WEBHOOK_SECRET`.
+3. `npx supabase functions deploy captura --project-ref <ref>` (con la CLI v3, confirma o agrega `--yes`). Toma
+   `verify_jwt = false` de `supabase/config.toml`.
+4. Verifica: `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<ref>.supabase.co/functions/v1/captura` → `401`
+   (sin sesión no responde nada más).
+
+El PR lleva la etiqueta `migraciones-aplicadas` (paso 7) para dejar constancia de que la base ya está migrada y la
+función desplegada.
 
 ### 7. Mergear, esperar a Vercel y recuperar las notas de la ventana
 
@@ -276,9 +286,12 @@ sección, en el orden en que entró cada slice:
 9. **Favoritos (S91):** la de [Favoritos](#favoritos-s91).
 10. **Pulido de la base:** la de [Pulido de la base](#pulido-de-la-base-revisión-v5) (Deshacer de los lotes en una
     campaña, quitar con piezas comprometidas y una nota borrada que otro ya no ve).
-11. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
+11. **Captura apagada (S98 y S99):** la de [La función `captura`, apagada](#la-función-captura-apagada-s99): en una
+    campaña con publicaciones, **no** aparece **Actualizar cifras** ni el origen de las cifras; en Red, el pedido a
+    `functions/v1/captura` responde 200 con `{"configurado":false}`.
+12. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
     Historial, Recordarme, la estrella ni los favoritos; las teclas sueltas no hacen nada. Vuelve a B.
-12. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña y el menú con **Favoritos** se usan sin scroll
+13. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña y el menú con **Favoritos** se usan sin scroll
     horizontal.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
@@ -327,7 +340,9 @@ equipo escribió en la v5 (notas, recordatorios, favoritos, piezas comprometidas
 a verse cuando vuelva la v5. Las "Notas del equipo" escritas con `mejoras` durante la vuelta atrás vuelven a `ediciones`:
 al volver a la v5, corre otra vez `select private.recuperar_historial();`.
 
-**Las Edge Functions.** Nada (no se desplegó nada en el paso 6).
+**Las Edge Functions.** La de `mejoras` no llama a `captura` (y la v5, sin `APIFY_TOKEN`, solo le pregunta `estado`):
+se puede quedar desplegada. Para sacarla: `npx supabase functions delete captura --project-ref <ref>` (el Radar de la v5
+la da por "no configurada" y no muestra el botón).
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
@@ -1278,3 +1293,55 @@ delete from supabase_migrations.schema_migrations where version = '2026111912374
 La app de la v5 llama a `quitar_de_campana` (Quitar de la campaña) y a `quitar_agregados` (Deshacer de Agregar a
 campaña…): si la v5 ya está mergeada, vuelve atrás también la app (`antes-de-v5`); si no, esas dos acciones fallan con
 el aviso de guardado.
+
+## La función `captura`, apagada (S99)
+
+**Sin migración.** S99 suma la Edge Function `supabase/functions/captura/` (el motor de la captura con Apify,
+`docs/captura-automatica.md` §5) y, en el frontend, **Actualizar cifras** en Publicaciones de una campaña. Se despliega
+en el paso 6 **sin secretos**: sin `APIFY_TOKEN` todo responde "no configurado" (a `estado`, `{"configurado": false}`),
+nada llama a Apify y el Radar se ve como antes (sin botón ni origen de las cifras). Encenderla es el runbook de
+activación (`docs/captura-automatica.md` §11), después de S100–S102.
+
+| Qué | Antes | Después |
+|---|---|---|
+| Edge Functions | `admin-usuarios` | además `captura` (`verify_jwt = false`: la llaman pg_cron con `x-radar-cron` y Apify con `x-radar-webhook`, sin JWT; valida cada llamada ella misma) |
+| Secretos de Edge Functions | los de `admin-usuarios` | **iguales**: `APIFY_TOKEN`, `CAPTURA_CRON_SECRET` y `CAPTURA_WEBHOOK_SECRET` se cargan recién al activar (§11, pasos 6–7) |
+| Lo que lee y escribe | — | con la clave secreta y después de validar: `captura_config`, `capturas`, `capturas_reparto` (S98), `piezas` (cifras, `er`, `emv`, `fecha` si estaba vacía y `extra.captura` / `extra.texto`), `campanas`, `cuentas`, `personas`, `config_equipo`, las RPC `estado_captura` y `gasto_campana`. Si una campaña es visible lo pregunta **con la sesión de quien llama** (su RLS) |
+| Frontend | — | `datos/captura.js` pregunta `estado` al abrir una campaña (10 min de caché); `piezas` se lee con `updated_at` |
+
+### Prevuelo (solo lectura)
+
+```sql
+select table_name, column_name from information_schema.columns
+where table_schema = 'public' and ((table_name = 'campanas' and column_name in ('archivada_en', 'tipo', 'desde', 'hasta'))
+  or (table_name = 'piezas' and column_name in ('updated_at', 'extra', 'link'))
+  or (table_name = 'config_equipo' and column_name in ('exigir_codigo_admins', 'bench', 'cfg', 'formulas')));
+select has_table_privilege('service_role', 'public.piezas', 'UPDATE') sr_piezas,
+       has_table_privilege('service_role', 'public.campanas', 'SELECT') sr_campanas,
+       has_table_privilege('service_role', 'public.config_equipo', 'SELECT') sr_config;
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`): están todas las columnas menos
+`config_equipo.exigir_codigo_admins`, que llega con la v4 (S76): sin ella, `probar` exige el código siempre (nunca abre
+por un error). `service_role` lee y escribe `piezas`, `campanas` y `config_equipo` (true, true, true). 27 migraciones, la
+última `20261110140035`; sin tablas de la captura (llegan con S98).
+
+### Riesgo en la ventana
+
+**Ninguno para el equipo.** Desplegar una función nueva no toca la base ni las otras funciones. Sin secretos, la única
+acción que hace algo es `estado` (responde `{"configurado": false}`) y `programada` con `limpiar`, que exige
+`CAPTURA_CRON_SECRET` (no está: 401). El job `captura-limpiar` de S98 no llama a nada sin Vault.
+
+### Verificación
+
+1. `npx supabase functions list --project-ref <ref>` → `captura` en `ACTIVE`, con `verify_jwt` en false.
+2. Sin sesión: `curl -s -X POST https://<ref>.supabase.co/functions/v1/captura -H 'Content-Type: application/json' -d
+   '{"accion":"estado"}'` → `401` y `{"ok":false,"motivo":"no_autorizado"}`.
+3. En el Radar (B), una campaña con publicaciones: en Red, `functions/v1/captura` → 200 `{"configurado":false}`; no
+   aparece **Actualizar cifras**; la Consola sin errores.
+4. Supabase → Edge Functions → `captura` → **Logs**: solo pedidos de `estado` (ninguno a Apify).
+
+### Vuelta atrás
+
+`npx supabase functions delete captura --project-ref <ref>`. El Radar de la v5 la da por "no configurada" (el pedido a
+`estado` falla en silencio) y queda igual que sin ella. No hay nada que deshacer en la base.

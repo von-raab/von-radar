@@ -547,11 +547,15 @@ cambios llegan por **pull request** (PR): la CI los prueba y, si está en verde,
 documentos no genera un despliegue nuevo, salvo el manual (`docs/manual-del-radar.md`, que se publica en `/manual.html`).
 
 **Regla de oro: base y función antes que el merge.** Vercel publica `main` al instante, pero **no toca la base ni
-las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia la función
-`admin-usuarios` (`supabase/functions/`), **antes de mergearlo**:
+las Edge Functions**. Si un PR trae migraciones (archivos nuevos en `supabase/migrations/`) o cambia una función
+(`supabase/functions/`: `admin-usuarios`, `captura` o `_compartido`), **antes de mergearlo**:
 
 1. Aplica las migraciones a producción: `npx supabase db push --dry-run` y después `npx supabase db push`.
-2. Si cambió la función: `npx supabase functions deploy admin-usuarios --project-ref <ref>`.
+2. Si cambió una función, despliega esa: `npx supabase functions deploy admin-usuarios --project-ref <ref>` o
+   `npx supabase functions deploy captura --project-ref <ref>` (`captura` también si cambió `_compartido/` o
+   `admin-usuarios/reglas.js`, que importa). `captura` se
+   despliega aunque la captura esté apagada: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada
+   (`docs/captura-automatica.md`).
 3. Recién entonces mergea (o ponle `automerge`) y ponle la etiqueta `migraciones-aplicadas`: sin ella el merge automático no mergea un PR que toca `supabase/migrations/` o `supabase/functions/` (S75).
 
 **S76 (el código de verificación):** la migración `segundo_factor_admins` deja **Exigir código a los admins apagado**

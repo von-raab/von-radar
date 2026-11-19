@@ -610,6 +610,24 @@ las respuestas del formulario ni sus enlaces.
    dice y ofrece **Volver a Aceptó** (no se cambia solo, porque "Publicó" también se pone a mano, por ejemplo por
    una historia sin link).
 
+**Actualizar cifras (solo si la captura automática está encendida).** Cuando un admin enciende la captura automática
+(Ajustes → Captura automática), en **Publicaciones** aparece **Actualizar cifras**. Si no está encendida, el botón no
+existe y las cifras se escriben a mano o se importan, como siempre.
+
+1. Aprieta **Actualizar cifras**. Dice "Pidiendo cifras… (tarda unos minutos)": el Radar le pide a Apify las cifras
+   públicas de las publicaciones de **Instagram** (posts y reels) y **TikTok** (videos) de esta campaña. Puedes seguir
+   trabajando, incluso en otra campaña.
+2. Al terminar dice "Cifras actualizadas · US$0,04" (lo que costó esa vez) y la tabla se pone al día. Un solo
+   **Deshacer** vuelve todas a sus cifras de antes (no toca lo que otra persona cambió mientras tanto).
+3. Lo que no es público no cambia: el alcance nunca, las vistas de una foto o carrusel tampoco, y si el creador ocultó
+   los likes, quedan los que había. Lo que escribiste a mano en una cifra que Apify no trae se conserva.
+4. Se puede pedir **una vez cada 6 horas** por campaña: antes, dice "Ya se pidieron hace menos de 6 h; vuelve a las
+   16:40". Si se acabó el presupuesto del mes, también lo dice (un admin revisa los topes).
+5. Con la captura encendida, cada publicación dice de dónde y de cuándo es su cifra: "Apify, hoy", "a mano, 3 nov" o
+   "export, 12 nov".
+
+Además, el Radar las pide solo **una vez a la semana** (lunes) y **al cierre** de cada campaña.
+
 Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
 contarlas dos veces); una nota bajo las cifras lo dice.
 

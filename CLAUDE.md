@@ -38,7 +38,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` (`humo`, `textos`, `almacenamiento`, `controles`…) |
 | `importador/` | Carga los datos a Supabase desde un JSON fuera del repo (ver "Importador") |
 | `pruebas/` | E2E de Playwright: `radar.mjs` (helpers), `sesiones.mjs` y `global-setup.mjs` (sesiones por rol), `proyectos-e2e.mjs`; `vigia/` va aparte |
-| `supabase/` | `migrations/`, `seed.sql` sintético, pgTAP (`tests/database/`), `tests/imitacion.sql`, `functions/admin-usuarios/` y `templates/` (correos) |
+| `supabase/` | `migrations/`, `seed.sql` sintético, pgTAP (`tests/database/`), `tests/imitacion.sql`, `functions/` (`admin-usuarios`, `captura` —apagada sin `APIFY_TOKEN`— y `_compartido`, que `src/calculo/` reexporta) y `templates/` (correos) |
 | `scripts/` | `base-local.sh`, `chequeo-datos.js`, `puente-libres.mjs`, `prerrequisitos.sh`, `cabeceras-vercel.js`, `vigia.js`, `respaldo.sh`… |
 | `.github/workflows/` | `ci.yml`, `supabase.yml`, `merge-automatico.yml` y los de operación (respaldo, vigía, Supabase sin pausas) |
 | `vite.config.js` | Las cuatro entradas, el manual, las rutas públicas en dev; sin minificar (en producción solo saca espacios); config de Vitest |
@@ -50,7 +50,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
 Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, **Captura
-automática: la base**, apagada: `docs/captura-automatica.md`; Pulido de la base).
+automática: la base** y **el motor y las piezas**, apagados: `docs/captura-automatica.md`; Pulido de la base).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -162,7 +162,7 @@ Node 24 (`.nvmrc`) y `npm ci`.
   (`piezas_plan`, S87) la deja publicada la base al registrarse su publicación: el cliente no escribe su estado; se va
   con su creador al quitarlo de la campaña (`quitar_de_campana`) y su Deshacer la vuelve a crear. El
   Historial de una ficha (notas y cambios) se pinta en B con `montarHistorial(contenedor, {tipo, id})` de
-  `vistas/historial.js` (S86). Las migraciones y `admin-usuarios` se aplican a producción **antes** de mergear (runbook §9).
+  `vistas/historial.js` (S86). Las migraciones y las Edge Functions (`admin-usuarios`, `captura`) se aplican a producción **antes** de mergear (runbook §9).
 
 ## Vistas que cargan aparte (S46)
 
@@ -286,6 +286,6 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
 
 El repo es la fuente. **Vercel** despliega solo desde `main` (y un preview por PR): corre `npm run build` y sirve
 `dist/` (`vercel.json`). Un commit que solo toca `docs/` o `*.md` no despliega, salvo `docs/manual-del-radar.md` (de
-ahí sale `/manual.html`). Las migraciones y `admin-usuarios` se aplican a producción antes del merge (runbook §9).
+ahí sale `/manual.html`). Las migraciones y las Edge Functions se aplican a producción antes del merge (runbook §9).
 Cabeceras, CSP, variables, URLs de Auth y lo que hace quien administra Vercel, Supabase y GitHub: `docs/despliegue.md`.
 El artifact de antes de S18 está congelado (ver `docs/historia-por-slice.md`).

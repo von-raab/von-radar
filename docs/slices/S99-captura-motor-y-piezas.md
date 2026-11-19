@@ -71,4 +71,47 @@ Con los fixtures sintéticos de §10 (`instagram-posts.json`, `tiktok-videos.jso
 - [ ] La evidencia de HECHO es `supabase/functions/captura/index.ts` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19.** Hecho en `v5` (push directo, CI en pausa). Sin migración: la base de S98 alcanzó (las RPC
+`estado_captura` y `gasto_campana` dan lo gastado). TDD: cada módulo con su test primero en rojo.
+
+- **§1 (mirar las páginas de los actores): no se hizo.** La consigna fue no llamar a Apify ni a ninguna API externa;
+  los inputs y precios quedaron los de §2 (2026-11-17) y el runbook (§11, paso 3) ahora revisa también Input y Output
+  de los dos actores de posts antes de encender.
+- **La función** (`supabase/functions/captura/`): `manejador.js`, `apify.js`, `actores.js`, `mapeo.js`, `topes.js`,
+  `repo.js`, `resolver.js` (links cortos de TikTok, solo esos hosts por https), `index.ts` y `fixtures/` sintéticos
+  (`instagram-posts`, `tiktok-videos`, `run-terminado`, `run-fallido`, `run-costo-preliminar`, `limites`,
+  `usuario-yo`). 109 tests de Vitest: el manejador con un repo en memoria y un Apify de mentira, `repo.js` contra un
+  supabase-js falso y lo puro de cada módulo.
+- **Decisiones:** "Actualizar cifras" tiene prioridad 2 (como los posts al cierre) y pide todas las piezas
+  capturables de la campaña (sin el límite de 60 días); las programadas juntan todas las campañas que tocan en **una
+  corrida por actor** (de a 100) con reparto por campaña, para no pasar de las 5 corridas simultáneas del plan Free;
+  una campaña que ya gastó su tope queda fuera. Lo que "no se corre" responde 200 con `motivo`; `no_disponible` se sumó
+  a la lista para `historias` y `perfiles` (S100 y S101). El webhook "reclama" la corrida en la base (marca
+  `terminada`, que vence a la media hora) para ser idempotente también junto a `reconciliar`, y siempre lee la corrida
+  de la API, nunca el cuerpo del aviso. `reconciliar` da por `perdida` lo que sigue abierto después de 24 h o nunca
+  se inició. `capturas.detalle.piezas` guarda `{id de la pieza: 'ig:<shortcode>' | 'tt:<id>'}` (ids, nunca links).
+  La campaña visible se pregunta con un cliente con la sesión de quien llama (su RLS), no con la clave secreta.
+- **`_compartido/`:** `derivadas` y `evaluar` (con `FORMULAS`) se mudaron; `src/calculo/piezas.js` y `formulas.js` los
+  reexportan y sus tests siguieron verdes sin cambios. El EMV usa `config_equipo.formulas.emv` y `cfg.emv_imp` (en el
+  rango del Radar; si no, `bench.emv_imp`), con la de siempre si la fórmula no se entiende (como `formCalc`).
+- **En B:** `datos/captura.js` (cualquier falla de `estado` = no configurado, sin aviso), el proveedor `apify`
+  (`fuente.test.js` ahora espera `['manual', 'apify']`), `calculo/captura.js` y el botón en `vistas/publicaciones.js`.
+  El botón no repite el texto mientras espera (queda deshabilitado; el estado dice "Pidiendo cifras… (tarda unos
+  minutos)"). **Deshacer** es una sola entrada y vuelve solo las piezas que escribió una corrida de ese pedido
+  (`extra.captura.captura_id`) y que nadie tocó después. **El origen de la cifra** ("Apify, hoy" / "a mano, 3 nov" /
+  "export, 12 nov") se muestra solo con la captura configurada: sin `APIFY_TOKEN` la tabla queda exactamente como
+  antes. No estaba `calculo/frescura.js` (S94): la fecha de "a mano" y "export" es `piezas.updated_at`, que ahora lee
+  `COLUMNAS_PIEZA`.
+- **Revisado en local** con el build de test, `vite preview` y una base de mentira (`page.route`): 1280 y 390 px, claro
+  y oscuro, sin token y encendida; sin errores en la Consola. A 390 px la tabla de piezas tiene su propio scroll (de
+  S56); el E2E mide que el botón y su texto quepan.
+- **Prevuelo (solo lectura, 2026-11-19):** en producción están las columnas que usa la función salvo
+  `config_equipo.exigir_codigo_admins` (llega con la v4; sin ella `probar` exige el código siempre); `service_role` lee
+  y escribe `piezas`, `campanas` y `config_equipo`. Detalle en `docs/salida-v5.md`, "La función `captura`, apagada".
+- **Pendiente para otros slices:** el importador todavía puede pisar `extra.captura` y las cifras que trajo Apify al
+  reimportar (S94 suma `captura` a `extraDelEquipo`); la pantalla de Ajustes (topes, encender, "Probar conexión") es
+  S102.
+- **No verificado aquí:** el E2E `pruebas/s99-captura-motor.spec.mjs` (corre en la CI), `index.ts` en Deno (no hay
+  Deno: no se pudo `deno check` ni servir la función), `repo.js` contra un Supabase de verdad, Realtime con el filtro
+  `id=in.(…)` y nada contra Apify.

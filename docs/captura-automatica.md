@@ -43,6 +43,11 @@ y "paid partnership", pero el nombre del campo no está confirmado).
 Los ids, los inputs y los mapeos viven en **un solo archivo** (`supabase/functions/captura/actores.js`): cambiar de
 actor es cambiar una entrada y su fixture, no la función.
 
+**S99 (2026-11-19):** los dos actores de posts (`apify/instagram-scraper` y `clockworks/tiktok-video-scraper`) quedaron
+en `actores.js` con el input y los precios de esta tabla. **No se volvieron a mirar en la Store** (el slice se construyó
+sin llamar a Apify ni abrir sus páginas): el paso 3 del runbook (§11) es el que confirma input, campos y precio antes de
+encender.
+
 ### 2.1 Campos de salida que se usan
 
 | Actor | Campos |
@@ -129,8 +134,35 @@ llamada ella misma).
 | `POST /captura` `{accion: 'programada', tipo}` | pg_cron (vía `private.disparar_captura`) | header `x-radar-cron` = `CAPTURA_CRON_SECRET` | `historias`, `posts_semanal`, `posts_cierre`, `perfiles`, `reconciliar`, `limpiar` |
 | `POST /captura/webhook` | Apify | header `x-radar-webhook` = `CAPTURA_WEBHOOK_SECRET` | Lee la corrida, sus ítems y su costo; escribe; cierra la corrida |
 
-Respuestas: siempre JSON; los errores con `motivo` de una lista cerrada (`no_configurado`, `apagada`,
-`sin_presupuesto`, `muy_seguido`, `sin_piezas`, `no_autorizado`, `apify_fallo`) y sin datos de Apify ni del token.
+Respuestas: siempre JSON con `ok`; lo que no se hizo, con `motivo` de una lista cerrada (`no_configurado`, `apagada`,
+`sin_presupuesto`, `muy_seguido`, `sin_piezas`, `no_autorizado`, `apify_fallo` y, hasta S100 y S101, `no_disponible`
+para `historias` y `perfiles`) y sin datos de Apify ni del token. Lo que "no se corre" (apagada, sin presupuesto, muy
+seguido, sin piezas, no configurado) responde **200**; la sesión, el JWT de quien no es miembro, una campaña que su RLS
+no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que no acepta o no responde, **502**
+(`apify_fallo`; el webhook se reintenta solo); un pedido mal formado, 400 sin motivo. `muy_seguido` trae `vuelve` (ISO).
+
+**Cómo quedó (S99):**
+
+- **"Actualizar cifras"** (`actualizar`): las piezas con link capturable de esa campaña (todas, sin el límite de 60
+  días: alguien lo pidió), una corrida por red (de a 100), prioridad 2 (como los posts al cierre), con el tope de la
+  campaña. "Una cada `enfriar_horas`" cuenta las corridas manuales `pendiente`, `corriendo` o `terminada`: una que
+  Apify no aceptó (`fallida`) no traba el siguiente intento.
+- **Programadas de posts** (`posts_semanal`, `posts_cierre`): las piezas de **todas** las campañas que tocan, juntas,
+  **una corrida por actor** (de a 100 URLs), para no pasar de las corridas simultáneas de Apify. Una campaña que ya
+  gastó su tope del mes queda fuera; las piezas con fecha de hace más de 60 días, también. Si la corrida es de una sola
+  campaña va con su `campana_id`; si es de varias, `campana_id` null y una fila de `capturas_reparto` por campaña con
+  sus ítems (al terminar, el costo se reparte por ítems; `reconciliar` lo vuelve a repartir con el definitivo).
+- **`capturas.detalle`** guarda, por pieza pedida, su id y la clave del post (`ig:<shortcode>` / `tt:<id del video>`;
+  así un link corto de TikTok resuelto llega a su pieza) y conteos (`sin_resolver`, `pedidas`, `sin_datos`,
+  `no_guardadas`). Nunca links, textos ni usuarios.
+- **Webhook idempotente:** antes de procesar, la función "reclama" la corrida (`terminada = now()` solo si sigue
+  `pendiente`/`corriendo` y nadie la tomó en la última media hora). Un aviso repetido o junto con `reconciliar`
+  responde `{ok: true, ya: true}` sin leer ni escribir. Si Apify todavía no la termina o no se puede leer, la suelta.
+  Siempre se lee la corrida de la API (con el token), nunca se confía en lo que trae el aviso.
+- **`reconciliar`:** las abiertas de hace más de 2 h se leen de Apify y se procesan (con el costo como definitivo); las
+  que siguen sin terminar después de 24 h, o que nunca alcanzaron a iniciarse (sin `run_id`), pasan a `perdida`; las
+  cerradas con `costo_final = false` toman el costo definitivo.
+- **`limpiar`:** borra `capturas` de más de 400 días (su reparto se va en cascada). Las imágenes de historias, S100.
 
 ### 5.2 Archivos
 
@@ -142,7 +174,8 @@ Respuestas: siempre JSON; los errores con `motivo` de una lista cerrada (`no_con
 | `actores.js` | `ACTORES`: por tipo, el id del actor, `armarInput(lista)`, `mapear(items)` y su precio de referencia. **Ningún input lleva cookies ni sesión** (test) |
 | `mapeo.js` | Puro: ítems de cada actor → filas de `piezas`, `historias_capturadas`, `perfiles_metricas`; `coincideCampana(historia, campaña)`; fechas al día de Chile |
 | `topes.js` | Puro: `presupuesto({topeMes, gastadoMes, topeCampana, gastadoCampana, topeCorrida})`, `decidir(...)` → `{correr, maxTotalChargeUsd}` o `{correr: false, motivo}` |
-| `repo.js` | Lo que lee y escribe en la base con la clave secreta (solo después de validar) |
+| `repo.js` | Lo que lee y escribe en la base con la clave secreta (solo después de validar). Si una campaña es visible lo pregunta con un cliente con la sesión de quien llama (`comoUsuario`), así decide su RLS |
+| `resolver.js` | Links cortos de TikTok → largos (`fetch` con `redirect: 'manual'`, 5 s), solo para `vm.`/`vt.tiktok.com` y `tiktok.com/t/` por https |
 | `fixtures/*.json` | Respuestas sintéticas de cada actor y de la API (§10) |
 | `../_compartido/derivadas.js`, `../_compartido/formulas.js` | `derivadas` (ER y EMV de una pieza) y `evaluar` (las fórmulas del equipo) se mudan acá y `src/calculo/piezas.js` / `formulas.js` los reexportan: la función calcula ER y EMV con la misma regla que el Radar (el patrón de `admin-usuarios/reglas.js`, que ya importa `src/calculo/usuarios.js`) |
 
@@ -318,6 +351,18 @@ select (select encendida from public.captura_config) encendida,                 
 Si `jobs` no es 6 o falta pg_net, la migración no está aplicada: no sigas (runbook general §9). Mientras la captura esté
 apagada, los jobs corren a su hora y no hacen nada (`private.disparar_captura` mira `captura_config` y Vault primero).
 
+**Lo que deja S99 (la función `captura`, apagada; `docs/salida-v5.md`, "La función `captura`, apagada").** Antes de
+seguir, comprobar que está desplegada y responde "no configurado":
+
+```bash
+npx supabase functions list --project-ref <ref>        # captura en ACTIVE
+npx supabase secrets list --project-ref <ref>          # todavía sin APIFY_TOKEN ni CAPTURA_*
+```
+
+En el Radar (B), en una campaña con publicaciones, no aparece **Actualizar cifras** (y en la pestaña Red del navegador,
+`functions/v1/captura` responde `{"configurado":false}`). Si la función no está, despliégala (paso 8) antes de cargar
+los secretos.
+
 1. **Crear la cuenta de Apify** en https://console.apify.com con el correo de la agencia (no uno personal), con 2FA.
    **Plan:** con el plan Free (US$5 al mes, corta solo al llegar) alcanzan las cifras de piezas y los perfiles de las
    campañas activas, **no las historias** (el actor principal pide acceso por correo en Free y el de respaldo lee un
@@ -327,7 +372,10 @@ apagada, los jobs corren a su hora y no hacen nada (`private.disparar_captura` m
    para pedir acceso (lo dice su página); en Starter no hace falta. Abrir la página de cada actor (§2) y apretar
    "Try for free" una vez para aceptar sus términos.
 3. **Revisar los precios** de los 6 actores (§2) en su pestaña Pricing. Si alguno subió más de un 30 %, avisar antes de
-   seguir: cambia el presupuesto.
+   seguir: cambia el presupuesto. Para los dos de posts (S99), revisar también en su pestaña **Input** que sigan
+   aceptando lo que manda `supabase/functions/captura/actores.js` (`directUrls`, `resultsType`, `resultsLimit`,
+   `addParentData`; `postURLs`, `scrapeRelatedVideos`, `shouldDownloadVideos`, `shouldDownloadCovers`) y, en
+   **Output**, los campos de §2.1. Si cambió algo, se corrige `actores.js` y su fixture en un PR antes de encender.
 4. **Límite de la cuenta:** Apify → Settings → Limits (o Billing): "Monthly usage limit" = tope del mes del Radar +
    25 % (US$25 con el tope por defecto). Es la segunda barrera.
 5. **El token:** Apify → Settings → API & Integrations → crear un token nombrado "Radar Von Raab", con **Limit token
@@ -356,12 +404,22 @@ apagada, los jobs corren a su hora y no hacen nada (`private.disparar_captura` m
    alguno, con la captura encendida los jobs no llaman a nada y dejan `captura_config.ultimo_aviso = 'falta_vault'`
    (se borra solo en la primera llamada que sale bien). Para revisarlo: `select ultimo_aviso from public.captura_config;`.
 
-8. **Desplegar** (si no se hizo con el resto): `npx supabase functions deploy captura --project-ref <ref>`.
+8. **Desplegar** (si no se hizo con el resto): `npx supabase functions deploy captura --project-ref <ref>`. Los
+   secretos nuevos se leen al arrancar la función: si se cargaron con la función ya desplegada, no hace falta volver a
+   desplegar (Supabase la reinicia), pero si `estado` sigue diciendo `configurado: false` después de 1 minuto, vuelve a
+   desplegarla.
 9. **Encender en el Radar:** Ajustes → Captura automática (admin, con su código) → **Probar conexión** (debe decir el
    plan de Apify) → revisar topes y cadencias → encender **Captura automática** y cada tipo que se quiera.
 10. **Verificar:**
-    - En una campaña activa con piezas con link, **Actualizar cifras**: en unos minutos la corrida pasa a "Terminada"
-      con su costo y las cifras cambian (la pieza dice "Cifras de Apify, hoy").
+    - En una campaña activa con piezas con link de Instagram o TikTok, **Actualizar cifras** (S99): dice "Pidiendo
+      cifras… (tarda unos minutos)" y, en unos minutos, "Cifras actualizadas · US$0,04" (el costo de esa vez); las
+      cifras cambian y la pieza dice "Apify, hoy". Apretarlo de nuevo dice "Ya se pidieron hace menos de 6 h; vuelve a
+      las …". En la base: `select estado, items_pedidos, items_recibidos, filas_escritas, costo_usd, costo_final from
+      public.capturas order by id desc limit 3;` → `terminada`, con su costo (`costo_final` en false hasta el
+      `captura-reconciliar` del día siguiente).
+    - Si la corrida queda en `corriendo` más de 10 minutos: Apify → Runs (¿terminó?) y Supabase → Edge Functions →
+      `captura` → Logs (un `webhook → 401` es que `CAPTURA_WEBHOOK_SECRET` cambió después de lanzarla; la recoge
+      `captura-reconciliar` a las 2 h).
     - Ajustes → Captura automática → "Últimas corridas": la manual, con ítems y costo.
     - Al día siguiente (después de las 20:00 de Chile): una corrida de historias (puede no traer ninguna si nadie
       subió una de la campaña) y, el lunes, las semanales de posts y perfiles.
