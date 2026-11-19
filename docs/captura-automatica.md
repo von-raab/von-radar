@@ -48,6 +48,11 @@ en `actores.js` con el input y los precios de esta tabla. **No se volvieron a mi
 sin llamar a Apify ni abrir sus páginas): el paso 3 del runbook (§11) es el que confirma input, campos y precio antes de
 encender.
 
+**S100 (2026-11-19):** los dos de historias quedaron en `actores.js` (`historias`: `datavoyantlab/…`, US$2,80 por 1.000
+usuarios + US$0,099 por corrida, mínimo de la corrida US$0,15; `historias_respaldo`: `dami_studio/…`, US$2,50 por
+1.000) con el input de esta tabla y los campos de §2.1, **sin volver a mirar sus páginas** (mismo motivo: nada sale a la
+red mientras se construye). Los confirma el paso 3 del runbook. `actores.test.js` revisa que ninguno lleve cookies.
+
 ### 2.1 Campos de salida que se usan
 
 | Actor | Campos |
@@ -135,8 +140,8 @@ llamada ella misma).
 | `POST /captura/webhook` | Apify | header `x-radar-webhook` = `CAPTURA_WEBHOOK_SECRET` | Lee la corrida, sus ítems y su costo; escribe; cierra la corrida |
 
 Respuestas: siempre JSON con `ok`; lo que no se hizo, con `motivo` de una lista cerrada (`no_configurado`, `apagada`,
-`sin_presupuesto`, `muy_seguido`, `sin_piezas`, `no_autorizado`, `apify_fallo` y, hasta S100 y S101, `no_disponible`
-para `historias` y `perfiles`) y sin datos de Apify ni del token. Lo que "no se corre" (apagada, sin presupuesto, muy
+`sin_presupuesto`, `muy_seguido`, `sin_piezas`, `no_autorizado`, `apify_fallo` y, hasta S101, `no_disponible`
+para `perfiles`) y sin datos de Apify ni del token. Lo que "no se corre" (apagada, sin presupuesto, muy
 seguido, sin piezas, no configurado) responde **200**; la sesión, el JWT de quien no es miembro, una campaña que su RLS
 no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que no acepta o no responde, **502**
 (`apify_fallo`; el webhook se reintenta solo); un pedido mal formado, 400 sin motivo. `muy_seguido` trae `vuelve` (ISO).
@@ -164,6 +169,38 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
   cerradas con `costo_final = false` toman el costo definitivo.
 - **`limpiar`:** borra `capturas` de más de 400 días (su reparto se va en cascada). Las imágenes de historias, S100.
 
+**Cómo quedó (S100):**
+
+- **`programada` `historias`** (todos los días, 23:00 UTC): las campañas activas (como `posts_semanal`: de `desde` a
+  `hasta` + `cierre_dias`) que no gastaron su tope del mes; de ellas, los creadores en **Aceptó** o **Publicó** (el estado
+  del equipo, `extra.estado`; sin él, "publicó" si el export dice `activado`) con cuenta de Instagram, **una vez cada
+  uno** aunque estén en dos campañas. Una corrida con todos (de a 500), `motivo = 'diaria'` (prioridad 1: corre aunque
+  quede menos del 20 % del mes), `maxItems` = usuarios × 25, `timeout` 900 s, el actor que diga
+  `captura_config.actor_historias`. Con una sola campaña va con su `campana_id`; si no, `capturas_reparto` por campaña
+  (ítems = sus creadores en la corrida). Apagada, con `historias = false` o sin nadie a quien pedirle, no corre.
+- **`capturas.detalle`** de una corrida de historias: `{cuentas: {<cuenta_id>: [<campana_id>…]}}` (ids, nunca usuarios)
+  y, al terminar, los conteos `coinciden`, `no_coinciden`, `ya`, `sin_cuenta` y `sin_imagen`.
+- **El webhook** (`historias-corrida.js`): mapea los ítems con el actor de la corrida (los dos dan la misma forma,
+  `historias.js`), descarta las cuentas que no se pidieron y las ya guardadas (`cuenta_id`, `story_id`), y elige **una**
+  campaña por historia con `coincideCampana`: menciona una cuenta de la marca (`extra.cuentas_marca` de S94; sin eso, el
+  nombre del cliente sin espacios), usa un hashtag de la campaña (sus `keywords`, sin espacios ni tildes), enlaza a su
+  dominio (`extra.dominios` si existe, o un dominio con el nombre de la marca, de 4 letras o más) o viene marcada como
+  colaboración pagada. La de más señales gana; con empate, la campaña más reciente. Las que no coinciden **no dejan
+  fila ni archivo**. De las que coinciden: la imagen (si `guardar_imagen_historias`) se baja en esa misma corrida (solo
+  https, jpeg/webp/png, ≤ 2 MB, sin cookies), de a 5 con 100 s de plazo, y se sube a
+  `historias/<campana_id>/<persona_id>/<story_id>.jpg`; la `piezas` (`tipo = 'story'`, red INSTA, link
+  `/stories/<usuario>/<id>/`, fecha = el día en Chile en que se publicó o el de la captura, `extra.captura = {fecha,
+  captura_id, actor, historia: true}`) y la fila de `historias_capturadas` (upsert sin pisar). La que no alcanzó imagen
+  se guarda igual.
+- **`limpiar`**, además: las imágenes de campañas que terminaron hace más de `dias_imagen` (o, sin fin, capturadas antes
+  de eso) se borran **por la API de Storage** de a 100 y su fila queda con `imagen = null`; si Storage no deja, la fila
+  no cambia y se intenta la semana siguiente. Responde `{ok, borradas, imagenes}`.
+- **Sin migración:** la pieza `story` que crea `service_role` la vincula el trigger de S87 con la Story comprometida
+  pendiente (pgTAP `33_captura_historias`).
+- **En el Radar (B):** la sección **Historias capturadas** de la campaña (`vistas/historias-capturadas.js`), solo con la
+  captura configurada y encendida y alguna historia; la pieza comprometida que cumplió una historia capturada dice
+  "Publicada · capturada automáticamente".
+
 ### 5.2 Archivos
 
 | Archivo | Qué |
@@ -175,6 +212,9 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
 | `mapeo.js` | Puro: ítems de cada actor → filas de `piezas`, `historias_capturadas`, `perfiles_metricas`; `coincideCampana(historia, campaña)`; fechas al día de Chile |
 | `topes.js` | Puro: `presupuesto({topeMes, gastadoMes, topeCampana, gastadoCampana, topeCorrida})`, `decidir(...)` → `{correr, maxTotalChargeUsd}` o `{correr: false, motivo}` |
 | `repo.js` | Lo que lee y escribe en la base con la clave secreta (solo después de validar). Si una campaña es visible lo pregunta con un cliente con la sesión de quien llama (`comoUsuario`), así decide su RLS |
+| `historias.js` | S100, puro: `mapearHistoriaPrincipal` / `mapearHistoriaRespaldo` (la misma forma), `coincideCampana`, `elegirCampana`, `elegirImagen` (la más chica de ≥ 480 px), `pedidoHistorias` (a quién), `rutaImagen` y `linkHistoria` |
+| `historias-corrida.js` | S100: `crearHistorias({repo, apify, almacen, descargar, …})` → `lanzar`, `escribir` (el webhook) y `limpiarImagenes`; `crearDescargar` (bajar una imagen) y `crearAlmacen` (el bucket `historias` con la clave secreta) |
+| `repo-historias.js` | S100: lo que las historias leen y escriben (creadores, cuentas, campañas, `historias_capturadas`, la pieza `story`); `index.ts` lo junta con `repo.js` |
 | `resolver.js` | Links cortos de TikTok → largos (`fetch` con `redirect: 'manual'`, 5 s), solo para `vm.`/`vt.tiktok.com` y `tiktok.com/t/` por https |
 | `fixtures/*.json` | Respuestas sintéticas de cada actor y de la API (§10) |
 | `../_compartido/derivadas.js`, `../_compartido/formulas.js` | `derivadas` (ER y EMV de una pieza) y `evaluar` (las fórmulas del equipo) se mudan acá y `src/calculo/piezas.js` / `formulas.js` los reexportan: la función calcula ER y EMV con la misma regla que el Radar (el patrón de `admin-usuarios/reglas.js`, que ya importa `src/calculo/usuarios.js`) |
@@ -363,6 +403,19 @@ En el Radar (B), en una campaña con publicaciones, no aparece **Actualizar cifr
 `functions/v1/captura` responde `{"configurado":false}`). Si la función no está, despliégala (paso 8) antes de cargar
 los secretos.
 
+**Lo que deja S100 (las historias, apagadas; sin migración; `docs/salida-v5.md`, "Las historias de Instagram,
+apagadas").** Viene en la misma función: con ella desplegada, comprobar (solo lectura) que no hay nada guardado y que el
+Radar no muestra la sección:
+
+```sql
+select (select count(*) from public.historias_capturadas) historias,                       -- 0
+       (select count(*) from storage.objects where bucket_id = 'historias') imagenes,       -- 0
+       (select historias, actor_historias, guardar_imagen_historias, dias_imagen
+          from public.captura_config) config;                                              -- (t,principal,t,180)
+```
+
+En una campaña activa (B) no aparece **Historias capturadas**.
+
 1. **Crear la cuenta de Apify** en https://console.apify.com con el correo de la agencia (no uno personal), con 2FA.
    **Plan:** con el plan Free (US$5 al mes, corta solo al llegar) alcanzan las cifras de piezas y los perfiles de las
    campañas activas, **no las historias** (el actor principal pide acceso por correo en Free y el de respaldo lee un
@@ -376,6 +429,15 @@ los secretos.
    aceptando lo que manda `supabase/functions/captura/actores.js` (`directUrls`, `resultsType`, `resultsLimit`,
    `addParentData`; `postURLs`, `scrapeRelatedVideos`, `shouldDownloadVideos`, `shouldDownloadCovers`) y, en
    **Output**, los campos de §2.1. Si cambió algo, se corrige `actores.js` y su fixture en un PR antes de encender.
+   **Historias (S100):** en `datavoyantlab/advanced-instagram-stories-scraper`, que el **Input** siga aceptando
+   `usernames` (una lista de usuarios, sin login) y que el **Output** traiga `pk`, `taken_at`, `expiring_at`,
+   `media_type`, `image_versions2.candidates[].{width, url}`, `reel_mentions[].user.username`,
+   `story_hashtags[].hashtag.name`, `story_link_stickers[].story_link.url`, `is_paid_partnership` y `user.username`;
+   en `dami_studio/instagram-stories-scraper`, `profiles`, `mode: "storiesOnly"`, `includeHighlights`,
+   `maxStoriesPerProfile` (y que **no** haga falta `sessionCookies`) y, en Output, `storyId`, `username`, `takenAt`,
+   `expiresAt`, `mediaType`, `imageUrl`, `mentions`, `hashtags`, `linkUrls`, `isSponsored`. Un nombre distinto se
+   corrige en `supabase/functions/captura/historias.js` y en `fixtures/historias-principal.json` /
+   `historias-respaldo.json` (en un PR, con `npx vitest run supabase/functions/captura` en verde) antes de encender.
 4. **Límite de la cuenta:** Apify → Settings → Limits (o Billing): "Monthly usage limit" = tope del mes del Radar +
    25 % (US$25 con el tope por defecto). Es la segunda barrera.
 5. **El token:** Apify → Settings → API & Integrations → crear un token nombrado "Radar Von Raab", con **Limit token
@@ -410,6 +472,14 @@ los secretos.
    desplegarla.
 9. **Encender en el Radar:** Ajustes → Captura automática (admin, con su código) → **Probar conexión** (debe decir el
    plan de Apify) → revisar topes y cadencias → encender **Captura automática** y cada tipo que se quiera.
+   **Historias (S100):** dejar el actor en **principal** (el respaldo solo si el principal falla varios días seguidos:
+   en Free lee un solo perfil) y **Guardar imagen** encendido (sin imagen, la sección muestra solo la fecha). Para
+   probar el actor sin esperar a las 20:00, desde la terminal se puede disparar la corrida del día una vez (con el
+   `$S` del paso 6: hazlo antes del `unset S` del paso 7, o vuelve a copiarlo de Vault con
+   `select decrypted_secret from vault.decrypted_secrets where name = 'captura_cron_secret';`):
+   `curl -s -X POST https://<ref>.supabase.co/functions/v1/captura -H 'Content-Type: application/json' -H "x-radar-cron: $S" -d '{"accion":"programada","tipo":"historias"}'`
+   → `{"ok":true,"capturas":[…],"usuarios":N}` (con `N` = los creadores en Aceptó o Publicó con Instagram). Cuesta lo
+   mismo que la del día (≈ US$0,10 + US$0,003 por usuario).
 10. **Verificar:**
     - En una campaña activa con piezas con link de Instagram o TikTok, **Actualizar cifras** (S99): dice "Pidiendo
       cifras… (tarda unos minutos)" y, en unos minutos, "Cifras actualizadas · US$0,04" (el costo de esa vez); las
@@ -423,6 +493,15 @@ los secretos.
     - Ajustes → Captura automática → "Últimas corridas": la manual, con ítems y costo.
     - Al día siguiente (después de las 20:00 de Chile): una corrida de historias (puede no traer ninguna si nadie
       subió una de la campaña) y, el lunes, las semanales de posts y perfiles.
+    - **Historias (S100):** `select estado, items_pedidos, items_recibidos, filas_escritas, costo_usd, detalle - 'cuentas'
+      from public.capturas where tipo = 'historias' order by id desc limit 3;` → `terminada`, con `detalle` en
+      `{coinciden, no_coinciden, ya, sin_cuenta, sin_imagen}`. Muchas en `sin_cuenta` = el actor cambió el nombre del
+      usuario (paso 3); muchas en `sin_imagen` = las URLs de Instagram no se pudieron bajar en los 100 s. En una campaña
+      con alguna que coincidió aparece **Historias capturadas**, y la Story comprometida de ese creador dice
+      "Publicada · capturada automáticamente". Si una corrida termina `fallida` varios días seguidos, cambiar a
+      **respaldo** en Ajustes.
+    - **Limpieza de imágenes:** el domingo, `captura-limpiar` responde `{ok, borradas, imagenes}` (en Edge Functions →
+      `captura` → Logs; las imágenes de campañas terminadas hace más de `dias_imagen`).
     - En la base: `select jobname, schedule, active from cron.job where jobname like 'captura-%';` (6 jobs) y
       `select status, return_message from cron.job_run_details where command like '%captura%' order by start_time desc limit 5;`.
     - Que el llamado de pg_cron llegó a la función: `select status_code, error_msg from net._http_response order by

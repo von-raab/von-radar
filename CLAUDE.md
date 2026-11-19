@@ -50,7 +50,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
 Piezas comprometidas, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
-automática: la base** y **el motor y las piezas**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
+automática: la base**, **el motor y las piezas** y **las historias**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
 el export).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 

@@ -662,6 +662,25 @@ existe y las cifras se escriben a mano o se importan, como siempre.
 
 Además, el Radar las pide solo **una vez a la semana** (lunes) y **al cierre** de cada campaña.
 
+**Historias capturadas (solo si la captura automática está encendida).** Las historias de Instagram se borran a las 24
+horas. Con la captura encendida, el Radar revisa **todos los días** (a las 20:00 en verano, 19:00 en invierno) las
+historias públicas de los creadores en **Aceptó** o **Publicó** de las campañas activas, y guarda solo las que tienen
+que ver con la campaña: las que **mencionan una cuenta de la marca** (las de "Cuentas de la marca" del brief), usan un
+**hashtag de la campaña** (sus keywords), tienen un **enlace** a la marca o vienen marcadas como **colaboración
+pagada**. Las demás no se guardan.
+
+- En la campaña aparece la sección **Historias capturadas** (solo si hay alguna): cada historia con su imagen, el
+  creador, la fecha y hora en que se publicó y qué coincidió ("Menciona @marca", "#hashtag", "Enlace", "Colaboración
+  pagada"). Si no se pudo guardar la imagen, se ve un recuadro con la fecha. **Ver las N** muestra todas.
+- Si el creador comprometió una **Story**, esa pieza pasa sola a **Publicada · capturada automáticamente**.
+- **Lo que es:** una ayuda para no perder la evidencia. **Lo que no es:** la prueba oficial. Pueden faltar historias
+  (cuentas privadas o con restricción de edad, "Mejores amigos", días en que el servicio falló) y el Radar **nunca**
+  da por incumplida una Story porque no apareció acá. Si la historia es parte del contrato, pide al creador la captura
+  de pantalla de la historia y de sus estadísticas.
+- No se guarda el texto de la historia, ni las otras cuentas que menciona, ni quién la vio. Las imágenes se borran
+  solas 180 días después de que termina la campaña (un admin puede cambiar ese plazo).
+- Si la captura no está encendida, la sección no existe.
+
 Si un creador ya viene medido en el export de la agencia, sus publicaciones registradas a mano no se suman (para no
 contarlas dos veces); una nota bajo las cifras lo dice.
 

@@ -406,6 +406,10 @@ resumen:
    `captura_cron_secret`, igual al secreto `CAPTURA_CRON_SECRET` de las Edge Functions de ese proyecto), como en
    `docs/captura-automatica.md` §11, paso 7, y vuelve a poner los tres secretos de la función (paso 6). Mientras no
    estén, los jobs `captura-*` no hacen nada y `captura_config.ultimo_aviso` queda en `falta_vault`. Si la captura estaba apagada, no hace falta.
+8. **Historias capturadas (S100):** las imágenes viven en Storage (bucket `historias`), no en el respaldo de la base:
+   en el proyecto nuevo las filas de `historias_capturadas` quedan sin su archivo y la campaña muestra el recuadro con
+   la fecha. Para que no apunten a nada: `update public.historias_capturadas set imagen = null;` (las filas, con su
+   creador, fecha y qué coincidió, siguen sirviendo).
 
 **Simulacro trimestral** (una vez cada tres meses, una hora):
 

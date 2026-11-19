@@ -27,7 +27,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98) y `avisos` (S92) entran a la publicación `supabase_realtime` |
-| Edge Functions | **una nueva, `captura`** (S99), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas` y `evaluar`, que el frontend reexporta |
+| Edge Functions | **una nueva, `captura`** (S99, con las historias de S100), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas` y `evaluar`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
@@ -291,9 +291,10 @@ sección, en el orden en que entró cada slice:
 9. **Favoritos (S91):** la de [Favoritos](#favoritos-s91).
 10. **Pulido de la base:** la de [Pulido de la base](#pulido-de-la-base-revisión-v5) (Deshacer de los lotes en una
     campaña, quitar con piezas comprometidas y una nota borrada que otro ya no ve).
-11. **Captura apagada (S98 y S99):** la de [La función `captura`, apagada](#la-función-captura-apagada-s99): en una
-    campaña con publicaciones, **no** aparece **Actualizar cifras** ni el origen de las cifras; en Red, el pedido a
-    `functions/v1/captura` responde 200 con `{"configurado":false}`.
+11. **Captura apagada (S98, S99 y S100):** la de [La función `captura`, apagada](#la-función-captura-apagada-s99): en una
+    campaña con publicaciones, **no** aparece **Actualizar cifras** ni el origen de las cifras, ni la sección
+    **Historias capturadas** ([Las historias, apagadas](#las-historias-de-instagram-apagadas-s100)); en Red, el pedido a
+    `functions/v1/captura` responde 200 con `{"configurado":false}` y no hay pedidos a `historias_capturadas`.
 12. **Avisos (S92):** la de [Avisos: la bandeja](#avisos-la-bandeja-s92).
 13. **Cruce con el export (S94):** la de [Cruce con el export](#cruce-con-el-export-al-importar-s94).
 14. **Diseño clásico (A):** cambia a A desde tu menú: no aparecen Mi día, las casillas, las barras de los elegidos, el
@@ -1352,6 +1353,63 @@ acción que hace algo es `estado` (responde `{"configurado": false}`) y `program
 
 `npx supabase functions delete captura --project-ref <ref>`. El Radar de la v5 la da por "no configurada" (el pedido a
 `estado` falla en silencio) y queda igual que sin ella. No hay nada que deshacer en la base.
+
+## Las historias de Instagram, apagadas (S100)
+
+**Sin migración** (la cuenta sigue en 13, la última `20261119125815_cruzar_publicaciones.sql`). S100 suma a la función
+`captura` las historias de Instagram (`docs/captura-automatica.md` §5.4): la programada diaria `historias`, su webhook y
+la limpieza de imágenes viejas; y, en el Radar (B), la sección **Historias capturadas** de la campaña y "Publicada ·
+capturada automáticamente" en las piezas comprometidas. Se despliega con la misma función del paso 6, **apagada**: sin
+`APIFY_TOKEN` el job `captura-historias` (S98) no llama a nada y la sección no existe.
+
+| Qué | Antes (S99) | Después |
+|---|---|---|
+| `programada` `historias` | `{ok: false, motivo: 'no_disponible'}` | encendida: los creadores en Aceptó o Publicó de las campañas activas (con Instagram, sin repetir), una corrida diaria (`motivo = 'diaria'`, prioridad 1) con el actor de `captura_config.actor_historias` y el costo repartido por campaña en `capturas_reparto` |
+| Webhook de una corrida de historias | — | guarda solo las que coinciden con una campaña: una fila de `historias_capturadas`, su imagen en el bucket `historias` (`<campana>/<persona>/<historia>.jpg`, de a 5, 100 s como mucho) y una `piezas` tipo `story` con `extra.captura.historia = true` (el trigger de S87 la vincula a la Story comprometida). Las demás, solo conteos en `capturas.detalle` |
+| `programada` `limpiar` | borra `capturas` de más de 400 días | además borra **por la API de Storage** las imágenes de campañas terminadas hace más de `dias_imagen` (180) y deja `imagen = null`; responde `{ok, borradas, imagenes}` |
+| Lo que lee y escribe (además de S99) | — | con la clave secreta: `campana_creadores` (campaña, persona, `activado`, `extra->>estado`), `cuentas` de Instagram, `campanas` (`cliente`, `desde`, `extra->keywords/cuentas_marca/dominios`), `historias_capturadas`, `piezas` (insert de la historia) y Storage `historias` (subir y borrar) |
+| Frontend | — | `datos/historias-capturadas.js` lee `historias_capturadas` de la campaña (la RLS de S98) y pide URLs firmadas de 1 h, **solo** si `estado` dice configurada y encendida |
+
+### Prevuelo (solo lectura)
+
+```sql
+select
+  (select count(*) from storage.buckets where id = 'historias') as bucket_historias,                          -- 0 (llega con S98)
+  (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname = 'historias_capturadas') as tabla, -- 0 (S98)
+  (select count(*) from public.piezas where lower(coalesce(tipo, '')) ~ '(story|stories|historia)') as piezas_story,
+  (select count(*) from public.piezas where link like 'https://www.instagram.com/stories/%') as piezas_link_stories,
+  (select count(*) from public.cuentas where red = 'INSTA' and usuario_norm !~ '^[a-z0-9._]{1,30}$') as insta_usuario_raro,
+  (select count(*) from public.campanas where id !~ '^[A-Za-z0-9_-]{1,100}$') as campanas_id_raro,
+  (select count(*) from public.personas where id !~ '^[A-Za-z0-9_.:-]{1,100}$' or id like '%..%') as personas_id_sin_ruta;
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`): sin bucket ni tabla de historias (llegan con S98); **0** piezas
+de tipo historia y **0** links `/stories/` (las piezas que cree la captura no chocan con el único `(persona_id, link)`);
+**0** usuarios de Instagram que no sirvan para pedirlos; **0** ids de campaña raros. Los ids de **todas** las personas
+llevan `:` (y 806 también `.`): por eso la ruta de la imagen acepta `[A-Za-z0-9_.:-]` sin `..` (con la regla de antes,
+ninguna historia habría guardado su imagen). 27 migraciones, la última `20261110140035`.
+
+### Riesgo en la ventana
+
+**Ninguno para el equipo.** No cambia la base. Apagada, la función solo responde `estado` (`{"configurado": false}`) y
+el Radar no lee `historias_capturadas` ni Storage. Encendida (después, con el runbook de activación) la sección aparece
+solo en campañas con alguna historia guardada.
+
+### Verificación
+
+1. La del paso 8, punto 11: sin la sección **Historias capturadas** y sin pedidos a `historias_capturadas`.
+2. En el SQL Editor (solo lectura): `select count(*) from public.historias_capturadas;` → 0, y
+   `select count(*) from storage.objects where bucket_id = 'historias';` → 0.
+3. Supabase → Edge Functions → `captura` → **Logs**: sin `historias` (el job no llama a nada sin Vault ni la captura
+   encendida).
+
+### Vuelta atrás
+
+La de [La función `captura`, apagada](#la-función-captura-apagada-s99): `npx supabase functions delete captura`. Si ya se
+había encendido y hay que sacar lo guardado: en Ajustes, apagar las historias; las imágenes se borran por la API de
+Storage (Supabase → Storage → `historias`, o esperar a `captura-limpiar`), y después
+`delete from public.historias_capturadas;` y `delete from public.piezas where extra -> 'captura' ->> 'historia' = 'true';`
+(la pieza comprometida que cumplían vuelve sola a pendiente: trigger de S87).
 
 ## Avisos: la bandeja (S92)
 
