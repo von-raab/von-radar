@@ -57,4 +57,43 @@ Decisión U11: el cliente revisa y aprueba **sin crear cuenta** (Later), con el 
 - [ ] La evidencia de HECHO es `pruebas/s97-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
-(Las escribe quien ejecuta el slice.)
+
+**2026-11-19.** Empujado directo a `v5` (CI en pausa; PRD §8), con lint, typecheck, Vitest, los dos builds,
+`puente-libres`, `chequeo-datos` y `scripts/base-local.sh todo` en verde. Migración
+`20261119152808_revision_publica.sql` (sección en `docs/salida-v5.md`), pgTAP `36_revision_publica.test.sql`, E2E
+`pruebas/s97-revision-cliente.spec.mjs` (escrito para la CI; no corrió acá).
+
+Decisiones:
+
+- **Sin tocar el trigger de S96:** `revisar_pieza` (definer) deja la misma marca `radar.estado_pieza` que
+  `cambiar_estado_pieza`, así `private.estado_plan` acepta la transición; como no hay sesión, `revisado_por` queda null
+  y `revisado_en` con la hora. `radar.cambio_del_cliente` (la de S54) hace que el historial lo anote con origen
+  `cliente` y sin actor ("El cliente aprobó una pieza").
+- **El tope de 60 por minuto** usa las mismas columnas de S77 que `responder_lista` (`respuestas_desde`,
+  `respuestas_en_minuto`); un error de validación deshace también el +1.
+- **Errores** como los de la lista: P0001 con el código como mensaje (`enlace_no_valido`, `demasiadas_respuestas`,
+  `revision_no_disponible`, `decision_no_valida`, `falta_comentario`, `comentario_largo`, `pieza_ajena`,
+  `pieza_no_por_revisar`), que `codigoError` reconoce. Un token inválido en `revision_publica` lanza
+  `enlace_no_valido` (como `lista_publica`); la campaña archivada da `{disponible: false}`.
+- **`revision_publica` no trae `accion` ni autor** de los comentarios: solo `{texto, origen, creado}` (el pgTAP revisa
+  las llaves a cualquier profundidad). La página firma `equipo` como "Von Raab" y `cliente` como "Tú".
+- **El aviso `cliente_reviso`** lo deja un trigger de `piezas_plan` (`private.avisos_revision`), solo cuando está
+  puesta la marca del cliente: así el equipo moviendo piezas no avisa. Va a `private.a_cargo` de la campaña más el
+  responsable del creador en esa campaña (S84; es quien sigue los cambios pedidos en Mi día). Agrupado por campaña:
+  `detalle` `{decision (la última), aprobadas, con_cambios, n}`, que `private.avisar` suma como `aceptan`. Para eso se
+  reemplazaron el check de `avisos`, el índice `avisos_agrupados_key`, `private.avisar` y `private.marcar_aviso` (el
+  mismo cuerpo de S92 con el tipo nuevo). En la bandeja lleva a Piezas comprometidas (ancla `plan`).
+- **En vivo:** `piezas_plan` ya estaba en Realtime; un UPDATE sin `updated_by` ni `revisado_por` a aprobada o cambios
+  es del cliente (`quienCambio` → "El cliente", `textoAviso` → "El cliente aprobó / pidió cambios en una pieza de…").
+  `pieza_comentarios` no se escucha: el panel de la pieza (S96) relee sus comentarios cuando la pieza abierta cambia
+  (`hayQueReleer`), y el comentario del cliente siempre llega con un cambio de estado.
+- **"Compartir revisión con el cliente"** va en la cabecera de Piezas comprometidas solo si la campaña pide
+  aprobación y tiene creadores. El panel (`#plRevision`, con `montarEnlacePublico` tipo `revision`) se arma una vez
+  por campaña y se vuelve a poner tras cada repintada (`trasPintarPlan`, también desde `pintarCampana`): no pierde el
+  link recién creado ni vuelve a pedir la lista de enlaces.
+- **La página** (`src/publico/revision.js`) ordena por revisar → cambios → aprobadas al cargar y no reordena después
+  (que la tarjeta no salte al decidir); tras guardar, el foco va al nombre del creador de esa tarjeta. Si la base dice
+  que la pieza ya no está por revisar o salió de la campaña, relee `revision_publica` y lo dice en la tarjeta.
+- Revisado en local con Chromium (build de test, `vite preview` y base de mentira con `page.route`), a 1280 y 390 px,
+  claro y oscuro: la página del cliente (aprobar; pedir cambios sin y con comentario) y el panel de la sección.
+

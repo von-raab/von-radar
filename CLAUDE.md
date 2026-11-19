@@ -32,7 +32,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `src/inactividad.js`, `src/salida.js`, `src/captcha.js`, `src/diseno.js` | Vigía de inactividad (S76); "Salir"; Turnstile (S71, solo con `VITE_TURNSTILE_SITE_KEY`); la versión A o B |
 | `src/estilos/` | `radar.css` (base y A), `b/` (todo B, bajo `:root[data-diseno="b"]`, tokens `--b-*`), las fuentes propias y los CSS de las páginas públicas |
 | `src/ui/kal.js`, `src/ui/kal/`, `src/ui/kal-cara.js` | Kal.AI: las poses en webp (se piden al abrirlo) y la cara en base64 |
-| `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>` (lista, formulario, reporte), sin la sesión del equipo y sin supabase-js (`rpcPublica`) |
+| `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>` (lista, formulario, reporte, revisión), sin la sesión del equipo y sin supabase-js (`rpcPublica`) |
 | `crear-clave.html`, `src/crear-clave/` | Crear la contraseña desde el enlace del correo (S80) |
 | `manual.html`, `scripts/manual.js` | El manual (`docs/manual-del-radar.md`) convertido a HTML dentro del build |
 | `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` (`humo`, `textos`, `almacenamiento`, `controles`…) |
@@ -49,7 +49,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
 cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
-Piezas comprometidas, Aprobación de contenido, Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
+Piezas comprometidas, Aprobación de contenido (y el enlace del cliente), Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
 automática: la base**, **el motor y las piezas**, **las historias**, **perfiles y seguidores** y **Ajustes, topes y costo**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
 el export).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
@@ -139,7 +139,8 @@ Node 24 (`.nvmrc`) y `npm ci`.
 - **Aprobación de contenido (S96):** una pieza comprometida de una campaña con `extra.aprobacion` cambia de estado solo
   con `cambiar_estado_pieza` / `volver_estado_pieza` (VR014; un UPDATE directo lo rechaza el trigger) y se comenta en
   `pieza_comentarios` (internos o con el cliente). El panel es `vistas/pieza.js` (`abrirPieza(id)`); lo puro,
-  `calculo/aprobacion.js`.
+  `calculo/aprobacion.js`. El cliente revisa sin cuenta en `/p/revision/<token>` (S97: `revision_publica` y `revisar_pieza`,
+  "Compartir revisión con el cliente" en Piezas comprometidas).
 - **Cruce con el export (S94):** `cruzar_publicaciones` (invoker) asigna y revisa publicaciones; la llaman el importador
   y "Revisar publicaciones" (`vistas/cruce.js`). Lo puro, en `calculo/cruce.js` y `calculo/frescura.js`; los chips salen
   de `revisionDe` (el texto con el brief y CFG de ahora). La fecha del export es `fechaExport`, no `M.generado`.

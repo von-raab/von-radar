@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  dieciséis migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
+  diecisiete migraciones crean tablas, funciones, triggers, jobs, un índice y un bucket nuevos y una columna que acepta null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene) y `reporte_publico` (igual sin
   piezas comprometidas), con la misma firma (ver "Riesgo en la ventana" de cada una en "Detalle de lo que cambia la
@@ -23,7 +23,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + los slices S83 a S91 y la revisión de la ola) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **16**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102) y `20261119135844_aprobacion_piezas.sql` (S96) |
+| Migraciones nuevas | **17**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96) y `20261119152808_revision_publica.sql` (S97) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -31,7 +31,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **57**, la última `20261119135844` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **58**, la última `20261119152808` |
 
 ## Resumen
 
@@ -42,7 +42,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 16 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 17 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -81,7 +81,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las dieciséis de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diecisiete de
    "Datos fijos" con la columna Remote vacía.
 
 ### 1. La etiqueta `antes-de-v5` y el PR `v5` → `main`
@@ -104,7 +104,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
     --title "v5: el trabajo diario" --body-file - <<'EOF'
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista y favoritos (S83 a S91, solo en B).
-  Trae 16 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
+  Trae 17 migraciones que se aplican a producción ANTES del merge (la de S98 deja la captura automática apagada; la de
   S92, la bandeja de avisos).
   Ninguna Edge Function cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -162,7 +162,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente dieciséis, en este orden** (y ninguna otra):
+**Tiene que listar exactamente diecisiete, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -181,6 +181,7 @@ npx supabase db push --linked --dry-run
 20261119131822_captura_perfiles.sql
 20261119135808_tope_captura_campana.sql
 20261119135844_aprobacion_piezas.sql
+20261119152808_revision_publica.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -192,8 +193,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las dieciséis con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `57`.
+1. `npx supabase migration list --linked`: las diecisiete con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `58`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -204,7 +205,8 @@ npx supabase db push --linked
    [Avisos: la bandeja](#avisos-la-bandeja-s92), [Cruce con el export](#cruce-con-el-export-al-importar-s94) y
    [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101),
    [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102) y [Aprobación de
-   contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96): solo las
+   contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96) y [La revisión del
+   cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -1855,3 +1857,97 @@ Después, vuelve a crear `private.estado_plan()` y `private.historial_piezas_pla
 `20261119123748_pulido_base_v5.sql` y `20261118193709_piezas_plan.sql` (los de S96 nombran columnas que ya no existen).
 Se pierden los comentarios y el estado de aprobación (el historial los sigue contando). La app de la v5 sin esta
 migración no carga `piezas_plan` (pide columnas que no están): vuelve atrás también el frontend (`antes-de-v5`).
+
+## Aprobación de contenido: el enlace del cliente (S97)
+
+**Migración:** `supabase/migrations/20261119152808_revision_publica.sql`. Va **después** de la de S96
+(`aprobacion_piezas`: usa `pieza_comentarios`, la marca `radar.estado_pieza` y los estados nuevos de `piezas_plan`), de
+la de S92 (`avisos`: reemplaza su check, su índice agrupado, `private.avisar` y `private.marcar_aviso`) y de las de la v4
+(S77: `respuestas_desde`/`respuestas_en_minuto` y `private.usar_enlace`; S81: `crear_enlace_publico` con
+`private.ve_campana`). pgTAP: `supabase/tests/database/36_revision_publica.test.sql` (y `19_privilegios_por_defecto`,
+que ahora cuenta 9 RPC de `anon`).
+
+| Qué | Antes | Después |
+|---|---|---|
+| `enlaces_publicos` checks | `tipo` en lista, formulario, reporte | suma `revision` (recurso: una campaña, como el reporte); `enlaces_publicos_tipo_valido` y `enlaces_publicos_recurso` se reemplazan |
+| `public.crear_enlace_publico(...)` | lista, formulario, reporte | también `revision` (misma firma, mismos permisos, pide ver la campaña; 14 días por defecto) |
+| `public.revision_publica(text)` | — | security definer, `search_path` vacío, EXECUTE solo `anon` y `authenticated`. Devuelve la campaña (nombre, cliente) y sus piezas por revisar, con cambios pedidos o aprobadas, con los comentarios no internos. Archivada: `{disponible: false}` |
+| `public.revisar_pieza(text, bigint, text, text)` | — | igual de permisos. Aprueba o pide cambios (comentario obligatorio, hasta 1.000) una pieza por revisar de la campaña del enlace; 60 por minuto |
+| `avisos.tipo` | 5 tipos | suma `cliente_reviso` (agrupado por campaña: `avisos_agrupados_key` se vuelve a crear con el tipo nuevo) |
+| `private.avisar`, `private.marcar_aviso` | S92 | el mismo cuerpo, con `cliente_reviso` entre los agrupados (y `aprobadas`/`con_cambios` que suman) |
+| `private.avisos_revision()` + trigger `piezas_plan_avisos_revision` | — | definer en `private`, `search_path` vacío, sin EXECUTE para nadie: avisa solo si el cambio lo hizo el cliente |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from supabase_migrations.schema_migrations) migraciones,
+ (select max(version) from supabase_migrations.schema_migrations) ultima,
+ (select array_agg(conname order by conname) from pg_constraint
+   where conrelid = 'public.enlaces_publicos'::regclass and contype = 'c') checks_enlaces,  -- incluye tipo_valido y recurso
+ (select json_object_agg(tipo, n) from (select tipo, count(*) n from public.enlaces_publicos group by tipo) x) por_tipo,
+ to_regclass('public.avisos') is not null hay_avisos,                                -- false hoy; true después de S92
+ exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname in ('revision_publica', 'revisar_pieza')) choque_rpc;  -- false
+```
+
+Lo que se vio el **2026-11-19** (producción con `main`): los checks `enlaces_publicos_recurso`,
+`enlaces_publicos_tipo_valido`, `enlaces_publicos_usos` y `enlaces_publicos_vigencia` existen con esos nombres; los
+enlaces que hay son todos de tipos que el check nuevo sigue aceptando (`reporte`); `avisos`, `piezas_plan` y
+`pieza_comentarios` no existen todavía (llegan con S92, S87 y S96 en esta misma ventana), ni las dos RPC, ni las columnas
+de S77 (llegan con la v4).
+
+### Riesgo en la ventana
+
+**Bajo.** Reemplazar los dos checks de `enlaces_publicos` revisa las filas que hay (todas siguen valiendo) con un lock
+corto en una tabla chica. `crear_enlace_publico` conserva firma y permisos: el Radar publicado sigue creando sus enlaces.
+`avisos` es de esta misma ventana (S92) y `mejoras` no la usa: volver a crear su índice y reemplazar `avisar` no toca
+nada del Radar publicado. Las dos RPC son nuevas y solo las usa la v5.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select
+ (select pg_get_constraintdef(oid) from pg_constraint where conname = 'enlaces_publicos_tipo_valido') check_tipo,  -- con revision
+ has_function_privilege('anon', 'public.revision_publica(text)', 'EXECUTE') anon_ve,                                 -- true
+ has_function_privilege('anon', 'public.revisar_pieza(text, bigint, text, text)', 'EXECUTE') anon_revisa,            -- true
+ has_function_privilege('service_role', 'public.revisar_pieza(text, bigint, text, text)', 'EXECUTE') servicio,       -- false
+ (select bool_and(prosecdef and 'search_path=""' = any(proconfig)) from pg_proc
+   where oid in ('public.revision_publica(text)'::regprocedure, 'public.revisar_pieza(text, bigint, text, text)'::regprocedure)) definer,  -- true
+ (select pg_get_constraintdef(oid) from pg_constraint where conname = 'avisos_tipo_valido') check_avisos,            -- con cliente_reviso
+ exists (select 1 from pg_trigger where tgname = 'piezas_plan_avisos_revision') trigger_avisos;                      -- true
+```
+
+**Advisors:** sin avisos nuevos (las dos RPC definer son públicas a propósito, como `lista_publica`; validan el token).
+**Prueba de humo** (paso 8): en la campaña de prueba de S96, con una pieza **Por revisar**, **Compartir revisión con el
+cliente** → **Crear enlace** → abre el link en una ventana privada del celular: ves solo esa pieza, sin comentarios
+internos; **Aprobar** una y **Pedir cambios** en otra (sin comentario no deja; con comentario sí). En el Radar, las
+piezas cambian solas y la campana dice "El cliente revisó 2 piezas…". Revoca el enlace y archiva la campaña de prueba.
+
+### Vuelta atrás
+
+```sql
+drop trigger piezas_plan_avisos_revision on public.piezas_plan;
+drop function public.revision_publica(text), public.revisar_pieza(text, bigint, text, text), private.avisos_revision();
+delete from public.enlaces_publicos where tipo = 'revision';
+delete from public.avisos where tipo = 'cliente_reviso';
+alter table public.enlaces_publicos drop constraint enlaces_publicos_tipo_valido, drop constraint enlaces_publicos_recurso;
+alter table public.enlaces_publicos
+  add constraint enlaces_publicos_tipo_valido check (tipo in ('lista', 'formulario', 'reporte')),
+  add constraint enlaces_publicos_recurso check (
+    (tipo = 'lista' and propuesta_id is not null and campana_id is null and persona_id is null)
+    or (tipo = 'formulario' and propuesta_id is null and campana_id is not null and persona_id is not null)
+    or (tipo = 'reporte' and propuesta_id is null and campana_id is not null and persona_id is null));
+alter table public.avisos drop constraint avisos_tipo_valido;
+alter table public.avisos add constraint avisos_tipo_valido check (tipo in ('cliente_respondio', 'cliente_confirmo',
+  'creador_respondio', 'asignacion', 'mencion'));
+delete from supabase_migrations.schema_migrations where version = '20261119152808';
+```
+
+Después, vuelve a crear `public.crear_enlace_publico`, `private.avisar`, `private.marcar_aviso` y el índice
+`avisos_agrupados_key` con el cuerpo de `20261116124433_responsables.sql` y `20261119125253_avisos.sql`. Lo que el
+cliente ya decidió queda (estados y comentarios de `piezas_plan` y `pieza_comentarios`, y el historial). El Radar de la
+v5 sin esta migración no puede crear enlaces de revisión (el botón da error al crear); el resto anda.

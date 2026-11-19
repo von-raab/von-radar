@@ -661,6 +661,15 @@ derecha:
 Cada paso sale con **Deshacer**: vuelve al estado anterior (y se lleva el comentario que lo acompañó) si nadie movió
 la pieza después; si alguien la movió, lo dice y la deja como esa persona la dejó.
 
+**Que el cliente revise sin cuenta:** en una campaña que pide aprobación, **Piezas comprometidas** trae arriba
+**Compartir revisión con el cliente**. Ábrelo, elige cuántos días dura (**Vence en**: 7, 14, 30 o 90; viene marcado
+14), aprieta **Crear enlace** y **Copiar** (capítulo 10). Con ese link, el cliente ve en el celular las piezas **Por
+revisar**, **Cambios pedidos** y **Aprobadas** de la campaña, cada una con su creador, formato, fecha, **Ver el
+borrador** y los comentarios de la pestaña **Con el cliente** (firmados como "Von Raab", nunca con tu nombre). Nunca ve
+los internos, contactos ni tarifas. En las que están **Por revisar** aprieta **Aprobar** o **Pedir cambios** (con un
+comentario obligatorio). Lo que decide aparece al tiro en la campaña (la pieza cambia de estado y su comentario sale
+como **Del cliente** en el panel), en el Historial ("El cliente aprobó una pieza") y en tu campana (capítulo 14).
+
 **Registrar publicaciones:**
 
 1. En **Publicaciones**, pega uno o varios links (Instagram, TikTok, YouTube u otros).
@@ -794,25 +803,26 @@ calendario y Clientes. **No se borra nada**: la encuentras en **Campañas** con 
 
 ## 10. Los enlaces públicos
 
-Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar al Radar y muestran solo lo necesario.
+Hay cuatro enlaces que se mandan afuera de la agencia. Todos se abren sin entrar al Radar y muestran solo lo necesario.
 
 | Enlace | Se crea en | Quién lo abre | Cuánto dura |
 |---|---|---|---|
 | Lista para el cliente | Scouting → **Compartir con el cliente** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90) |
 | Formulario de campaña | Campaña → columna **Formulario** → **Enviar formulario** | El creador | Hasta el fin de la campaña (máximo 90 días), 3 envíos |
 | Reporte de campaña | Reporte final → **Compartir reporte** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90), 200 visitas |
+| Revisión de contenido | Campaña que pide aprobación → Piezas comprometidas → **Compartir revisión con el cliente** | El cliente | 14 días (se puede elegir 7, 14, 30 o 90) |
 
-**Reglas que valen para los tres:**
+**Reglas que valen para todos:**
 
 - El enlace se muestra **una sola vez**, al crearlo. Cópialo en ese momento. Mientras no recargues la página, sigue a
   la vista aunque la pantalla se actualice con cambios de otros (por ejemplo, en el reporte final); al recargar o
   cerrar, ya no se puede ver. Si se pierde, **Crear otro**.
-- En la lista y el reporte, junto a **Crear enlace** está **Vence en**: elige 7, 14, 30 o 90 días antes de crearlo
+- En la lista, el reporte y la revisión, junto a **Crear enlace** está **Vence en**: elige 7, 14, 30 o 90 días antes de crearlo
   (viene marcado 14). Mientras más corto, menos tiempo sirve si llega a quien no corresponde.
 - Debajo aparecen los enlaces de ese recurso con su estado: "Vence en N días", "Vence mañana", "Vence hoy",
   "Venció", "Ya se usó" o "Desactivado". Los días son de calendario: "Vence hoy" quiere decir que deja de servir
   durante el día de hoy (un formulario que vence con la campaña sirve hasta la medianoche del último día).
-- Si a un enlace activo de lista o reporte le quedan menos de 3 días, dice **Vence pronto** con el botón
+- Si a un enlace activo de lista, reporte o revisión le quedan menos de 3 días, dice **Vence pronto** con el botón
   **Renovar**: corre la fecha del mismo enlace con los días marcados en **Vence en** (hasta 90). El link que ya
   tiene el cliente sigue sirviendo y conserva sus respuestas: no hay que mandar nada de nuevo. Solo quien lo creó o
   un admin puede renovarlo. El formulario no se renueva: vence con la campaña (si hace falta, se crea otro).
@@ -838,6 +848,12 @@ Hay tres enlaces que se mandan afuera de la agencia. Todos se abren sin entrar a
   dice "Este creador ya no está en la selección: no hace falta responder." y deja de contar para confirmar.
 - Si la página no termina de abrir (mala conexión en el celular), dice "No pudimos abrir el enlace" con
   **Reintentar**, que la vuelve a cargar.
+- **La revisión de contenido** muestra arriba cuántas piezas hay de cada estado ("3 por revisar · 2 aprobadas") y, en
+  cada pieza **Por revisar**, **Aprobar** y **Pedir cambios**. Pedir cambios abre un cuadro "¿Qué hay que cambiar?"
+  (hasta 1.000 caracteres) y no se manda vacío: dice "Escribe qué hay que cambiar para pedir cambios.". Cada decisión
+  se guarda al tiro y la tarjeta dice "Guardando…", "Guardado", "No se guardó · Reintentar" o "Vas muy rápido: espera
+  un momento" (más de 60 decisiones en un minuto). Si el equipo movió la pieza mientras el cliente la miraba, la
+  tarjeta se pone al día y lo dice. Si la campaña se archiva, el enlace dice "Esta revisión ya no está disponible".
 
 Si un cliente dice que el enlace no abre, ver runbook §8.
 
@@ -1171,6 +1187,9 @@ que te toca saber, sin correo, sin notificaciones del navegador y sin sonido. Su
 - **Te asignan algo:** una campaña, una propuesta, creadores dentro de una campaña ("Ana te asignó 3 creadores en «X»")
   o una tarea.
 - **Te mencionan** con **@** en una nota del Historial ("Pedro te mencionó en @creador").
+- **El cliente revisa piezas** desde su enlace de revisión (capítulo 8): a quienes están a cargo de la campaña y a
+  quien sigue a ese creador. Varias se juntan en uno ("El cliente revisó 3 piezas de «X»: aprobó 2 y pidió cambios en
+  1"); abrirlo lleva a **Piezas comprometidas**.
 
 Nunca te llega un aviso por lo que hiciste tú. Los avisos no traen lo que escribió el cliente o el creador: para eso,
 abre la propuesta o la campaña.
