@@ -2,8 +2,9 @@
 --
 --   esperando_cliente()   por cada propuesta en 'enviada' que la persona ve (RLS de S81): propuesta_id, enviada_en (el
 --                         created_at más viejo de sus enlaces de lista activos: sin revocar, sin vencer y con usos),
---                         ultima_respuesta (la más nueva de respuestas_cliente de esos enlaces) y confirmada (alguno
---                         de esos enlaces tiene su confirmación). Sin enlaces activos, enviada_en y lo demás en null.
+--                         ultima_respuesta (la más nueva de respuestas_cliente de sus enlaces de lista, desde el
+--                         pulido v5 también los revocados o vencidos) y confirmada (alguno de esos enlaces tiene su
+--                         confirmación). Sin enlaces activos, enviada_en en null.
 --                         Security invoker: la RLS de propuestas, enlaces_publicos y respuestas_cliente decide.
 --
 -- Todo sintético: A admin, E dueña (equipo), R responsable de una propuesta ajena (equipo), X ajeno (equipo).
@@ -76,7 +77,7 @@ update public.enlaces_publicos set created_at = now() - interval '4 days' where 
 update public.enlaces_publicos set revocado_en = now() where id = current_setting('p88.e3rev')::bigint;
 update public.enlaces_publicos set created_at = now() - interval '40 days', expira_en = now() - interval '10 days'
  where id = current_setting('p88.e3venc')::bigint;
--- una respuesta en 880002 (hace 1 día) y una en el enlace revocado de 880001 (no cuenta)
+-- una respuesta en 880002 (hace 1 día) y una en el enlace revocado de 880001 (desde el pulido v5, cuenta)
 insert into public.respuestas_cliente (enlace_id, propuesta_id, persona_id, decision, created_at, updated_at) values
   (current_setting('p88.e2')::bigint, 880002, 'p88:p1', 'si', now() - interval '1 day', now() - interval '1 day'),
   (current_setting('p88.e1rev')::bigint, 880001, 'p88:p1', 'no', now() - interval '3 days', now() - interval '3 days');
@@ -111,8 +112,11 @@ select ok(
   (select enviada_en between now() - interval '5 days 1 minute' and now() - interval '4 days 23 hours'
      from public.esperando_cliente() where propuesta_id = 880001),
   '880001: enviada_en es el enlace activo más viejo (el revocado, de hace 9 días, no cuenta)');
-select is((select ultima_respuesta from public.esperando_cliente() where propuesta_id = 880001), null,
-  '880001: sin respuestas (la del enlace revocado no cuenta)');
+-- pulido v5: lo que el cliente respondió cuenta aunque el enlace se haya revocado después
+select ok(
+  (select ultima_respuesta between now() - interval '3 days 1 minute' and now() - interval '2 days 23 hours'
+     from public.esperando_cliente() where propuesta_id = 880001),
+  '880001: la respuesta en el enlace revocado cuenta (pulido v5)');
 select is((select confirmada from public.esperando_cliente() where propuesta_id = 880001), false, '880001: sin confirmar');
 select ok(
   (select ultima_respuesta between now() - interval '1 day 1 minute' and now() - interval '23 hours'
@@ -131,8 +135,8 @@ set local role authenticated;
 select pruebas.como('E');
 select is((select enviada_en from public.esperando_cliente() where propuesta_id = 880002), null,
   '880002: con su único enlace sin usos, ya no hay enviada_en');
-select is((select ultima_respuesta from public.esperando_cliente() where propuesta_id = 880002), null,
-  '880002: ni respuesta de ese enlace');
+select isnt((select ultima_respuesta from public.esperando_cliente() where propuesta_id = 880002), null,
+  '880002: pero su respuesta sigue contando (pulido v5)');
 
 -- =======================================================================================
 -- 3. RLS de S81: R ve la propuesta que tiene a cargo; X solo la suya; el admin todas

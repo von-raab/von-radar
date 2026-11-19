@@ -3,7 +3,8 @@
 --   campana_creadores.responsable   quién le escribe y sigue a ese creador en esa campaña (uuid de auth.users, on delete
 --                                   set null). Un trigger exige que sea del equipo (VR004 si no); null = sin responsable.
 --   guardar_estado_creadores        el estado de muchos creadores de una campaña en un paso: por grupo (los ids de una
---                                   persona fundida) hace lo de guardar_estado_creador y devuelve [{ids, antes}]. Atómica.
+--                                   persona fundida) hace lo de guardar_estado_creador y devuelve [{ids, antes, previos}]
+--                                   (previos: el estado guardado de cada fila, desde el pulido v5). Atómica.
 --                                   Un grupo puede traer su propio estado y `si` (Deshacer: solo si sigue como quedó).
 --   asignar_creadores               el responsable de muchos creadores de una campaña; devuelve (persona_id, antes) de
 --                                   las filas que cambió. Con p_revisar, solo las que todavía tienen p_era (Deshacer).
@@ -125,7 +126,8 @@ set local role authenticated;
 select pruebas.como('C');
 select is(
   public.guardar_estado_creadores('p84:camp', '[["p84:p1"], ["p84:f1", "p84:f2"], ["p84:p3"]]', 'acepto'),
-  '[{"ids": ["p84:p1"], "antes": "invitado"}, {"ids": ["p84:f1", "p84:f2"], "antes": "invitado"}]'::jsonb,
+  '[{"ids": ["p84:p1"], "antes": "invitado", "previos": {"p84:p1": "invitado"}},
+    {"ids": ["p84:f1", "p84:f2"], "antes": "invitado", "previos": {"p84:f1": "invitado", "p84:f2": "invitado"}}]'::jsonb,
   'quien creó la campaña: pasa a Aceptó a cada grupo y devuelve su estado de antes (el que ya estaba no vuelve)');
 select results_eq(
   $$select persona_id, extra ->> 'estado' from public.campana_creadores
@@ -135,7 +137,7 @@ select results_eq(
 select is((select extra -> 'piezas_por_formato' from public.campana_creadores where campana_id = 'p84:camp' and persona_id = 'p84:p1'),
   '{"Reel":1}'::jsonb, 'no toca lo demás del extra');
 select is(public.guardar_estado_creadores('p84:camp', '[["p84:p4"]]', 'rechazo'),
-  '[{"ids": ["p84:p4"], "antes": "publico"}]'::jsonb,
+  '[{"ids": ["p84:p4"], "antes": "publico", "previos": {"p84:p4": null}}]'::jsonb,
   'acepta «No aceptó»; sin estado guardado y publicado según el export, antes es publico');
 select throws_ok($$select public.guardar_estado_creadores('p84:camp', '[["p84:p2"]]', 'no_acepto')$$,
   '22023', 'estado no válido', 'un estado que no existe se rechaza');
@@ -154,13 +156,13 @@ select throws_ok(
 -- Deshacer: cada grupo vuelve a su antes solo si sigue en el estado del lote
 select pruebas.como('R');
 select is(public.guardar_estado_creadores('p84:camp', '[["p84:p1"]]', 'publico'),
-  '[{"ids": ["p84:p1"], "antes": "acepto"}]'::jsonb, 'el responsable de la campaña cambia el estado (otro, después del lote)');
+  '[{"ids": ["p84:p1"], "antes": "acepto", "previos": {"p84:p1": "acepto"}}]'::jsonb, 'el responsable de la campaña cambia el estado (otro, después del lote)');
 select pruebas.como('C');
 select is(
   public.guardar_estado_creadores('p84:camp',
     '[{"ids": ["p84:p1"], "estado": "invitado", "si": "acepto"}, {"ids": ["p84:f1", "p84:f2"], "estado": "invitado", "si": "acepto"}]',
     'invitado'),
-  '[{"ids": ["p84:f1", "p84:f2"], "antes": "acepto"}]'::jsonb,
+  '[{"ids": ["p84:f1", "p84:f2"], "antes": "acepto", "previos": {"p84:f1": "acepto", "p84:f2": "acepto"}}]'::jsonb,
   'deshacer: la fundida vuelve a Invitado; a quien otro cambió después no se lo pisa');
 select is(pruebas.estado('p84:camp', 'p84:p1'), 'publico', 'el cambio de la otra persona se queda');
 select is(pruebas.estado('p84:camp', 'p84:f2'), 'invitado', 'la fundida volvió en todas sus filas');
@@ -172,10 +174,10 @@ select throws_ok($$select public.guardar_estado_creadores('p84:camp', '[["p84:p2
 -- el admin, en cualquiera; el equipo, en las importadas (las ve todas)
 select pruebas.como('A');
 select is(public.guardar_estado_creadores('p84:camp', '[["p84:p2"]]', 'acepto'),
-  '[{"ids": ["p84:p2"], "antes": "invitado"}]'::jsonb, 'el admin cambia el estado');
+  '[{"ids": ["p84:p2"], "antes": "invitado", "previos": {"p84:p2": "invitado"}}]'::jsonb, 'el admin cambia el estado');
 select pruebas.como('X');
 select is(public.guardar_estado_creadores('p84:imp', '[["p84:i1"]]', 'acepto'),
-  '[{"ids": ["p84:i1"], "antes": "invitado"}]'::jsonb, 'el equipo cambia el estado en una importada');
+  '[{"ids": ["p84:i1"], "antes": "invitado", "previos": {"p84:i1": "invitado"}}]'::jsonb, 'el equipo cambia el estado en una importada');
 reset role;
 select is(pruebas.estado('p84:camp', 'p84:p5'), 'invitado', 'quien no estaba en ningún lote no cambió');
 
