@@ -1,12 +1,9 @@
-// Las acciones en lote de Creadores (S43): qué se agrega, qué ya estaba, el estado de la casilla de la página,
-// cuándo cambiaron los filtros y las filas del Excel. Todo inventado.
+// Las acciones en lote de Creadores (S43): qué se agrega, qué ya estaba, el estado de la casilla de la página
+// y las filas del Excel. Todo inventado.
 import { describe, test, expect } from 'vitest';
-import { repartir, sumarSeleccion, restarSeleccion, textoResultado, estadoPagina, claveFiltros, COLUMNAS_EXCEL, filasExcel,
+import { repartir, sumarSeleccion, restarSeleccion, estadoPagina, COLUMNAS_EXCEL, filasExcel,
   idsEnDestino, sinLosQueYaEstan, textoLote, TEXTOS_LOTE, reponerVarios,
   nombreExcel, textoQuedanEnCampana } from './lote.js';
-
-const nuevoF = () => ({ q: '', red: new Set(), tramo: new Set(), flag: new Set(), orden: 'seg',
-  comunaSel: '', nichoSel: '', segDesde: null, segHasta: null });
 
 describe('repartir', () => {
   test('separa los nuevos de los que ya estaban, en el orden en que se eligieron', () => {
@@ -34,14 +31,6 @@ describe('sumarSeleccion', () => {
   });
 });
 
-describe('textoResultado', () => {
-  test('dice cuántos se agregaron y cuántos ya estaban', () => {
-    expect(textoResultado({ agregados: 3, yaEstaban: 0 })).toBe('Agregados 3, ya estaban 0.');
-    expect(textoResultado({ agregados: 1, yaEstaban: 2 })).toBe('Agregado 1, ya estaban 2.');
-    expect(textoResultado({ agregados: 0, yaEstaban: 1 })).toBe('Agregados 0, ya estaba 1.');
-  });
-});
-
 describe('estadoPagina', () => {
   test('todos, algunos o ninguno de la página', () => {
     expect(estadoPagina(['a', 'b'], new Set(['a', 'b', 'z']))).toBe('todos');
@@ -50,27 +39,6 @@ describe('estadoPagina', () => {
   });
   test('una página vacía no está elegida', () => {
     expect(estadoPagina([], new Set(['a']))).toBe('ninguno');
-  });
-});
-
-describe('claveFiltros', () => {
-  test('el orden no es un filtro: cambiarlo no cambia la clave', () => {
-    const F = nuevoF(), G = { ...nuevoF(), orden: 'er' };
-    expect(claveFiltros(F)).toBe(claveFiltros(G));
-  });
-  test('cambia con el texto, las etiquetas, la comuna, el contenido y el rango', () => {
-    const base = claveFiltros(nuevoF());
-    const cambios = [{ q: 'ana' }, { comunaSel: 'Ñuñoa' }, { nichoSel: 'Moda' }, { segDesde: 10 }, { segHasta: 99 }];
-    for (const c of cambios) expect(claveFiltros({ ...nuevoF(), ...c })).not.toBe(base);
-    const F = nuevoF(); F.red.add('INSTA');
-    expect(claveFiltros(F)).not.toBe(base);
-    const G = nuevoF(); G.flag.add('act');
-    expect(claveFiltros(G)).not.toBe(base);
-  });
-  test('el orden de las etiquetas elegidas no importa', () => {
-    const F = nuevoF(); F.red.add('INSTA'); F.red.add('TIK_TOK');
-    const G = nuevoF(); G.red.add('TIK_TOK'); G.red.add('INSTA');
-    expect(claveFiltros(F)).toBe(claveFiltros(G));
   });
 });
 

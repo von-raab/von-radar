@@ -122,7 +122,8 @@ en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
     `leerCampanaCreadores` y agrega solo los nuevos con `crearCampanaCreadores`), Agregar a propuesta… (`leerPropuesta`
     + `guardarPropuesta` con esa versión; `scSiAbiertaRecargar` si está abierta en Scouting), Exportar a Excel (sin
     `contacto`) y Quitar selección. La selección (`LOTE`) sobrevive al paginar y se limpia con aviso (`#loteAviso`) si
-    cambia `claveFiltros(F)`. Lo puro en `calculo/lote.js`. E2E: `pruebas/s43-acciones-en-lote.spec.mjs`.
+    cambia `claveFiltros(F)` (S83 lo cambió por `montarSeleccion`; `claveFiltros` se borró en la auditoría de la v5).
+    Lo puro en `calculo/lote.js`. E2E: `pruebas/s43-acciones-en-lote.spec.mjs`.
   - **Cargas sin espera en B (S44):** lo que se lee aparte (las tareas a mano del banner y de `#cvTareas`, Eficiencia,
     el uso de Auditoría, los filtros guardados) pinta su diseño final con barras grises planas (`ui/esqueleto.js`:
     `esqTabla`, `esqCifras`, `esqueleto` con `data-esqueleto` y `aria-busy`) y, si falla, `errorBloque` (frase con

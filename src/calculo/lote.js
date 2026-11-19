@@ -1,7 +1,6 @@
 // Las acciones en lote de la lista de Creadores (S43, solo en B): lo puro. Quiénes de los elegidos son nuevos
-// en una campaña o una propuesta y quiénes ya estaban, el estado de la casilla "toda la página", cuándo
-// cambiaron los filtros (la selección se limpia) y las filas del Excel. La vista (vistas/creadores.js) pinta,
-// lee y guarda.
+// en una campaña o una propuesta y quiénes ya estaban, el estado de la casilla "toda la página" y las filas
+// del Excel. La vista (vistas/creadores.js) pinta, lee y guarda.
 //
 // El Excel lleva solo las columnas que se ven en la lista: nunca lee `p.contacto` (RUT, teléfono, dirección,
 // correo). Sus filas son las que recibe write-excel-file.
@@ -50,13 +49,6 @@ export const restarSeleccion = (seleccion, agregados) => {
 };
 
 /**
- * "Agregados 3, ya estaban 0."
- * @param {{agregados: number, yaEstaban: number}} n
- */
-export const textoResultado = ({ agregados, yaEstaban }) =>
-  `${agregados === 1 ? 'Agregado' : 'Agregados'} ${agregados}, ${yaEstaban === 1 ? 'ya estaba' : 'ya estaban'} ${yaEstaban}.`;
-
-/**
  * La casilla de la cabecera: si están elegidos todos los de la página, algunos o ninguno.
  * @param {readonly string[]} idsPagina
  * @param {Set<string>} elegidos
@@ -66,15 +58,6 @@ export const estadoPagina = (idsPagina, elegidos) => {
   const n = idsPagina.filter(id => elegidos.has(id)).length;
   return !n ? 'ninguno' : n === idsPagina.length ? 'todos' : 'algunos';
 };
-
-/**
- * Una clave de los filtros de Creadores: cuando cambia, cambió el conjunto de resultados y la selección se
- * limpia. El orden no cuenta (los mismos creadores, en otro orden).
- * @param {{q: string, red: Set<string>, tramo: Set<string>, flag: Set<string>, comunaSel: string,
- *   nichoSel: string, segDesde: number | null, segHasta: number | null}} F
- */
-export const claveFiltros = F => JSON.stringify([String(F.q || '').trim(), [...F.red].sort(), [...F.tramo].sort(),
-  [...F.flag].sort(), F.comunaSel || '', F.nichoSel || '', F.segDesde ?? null, F.segHasta ?? null]);
 
 const num = (v, format) => v == null || !Number.isFinite(v) ? {} : { value: v, type: Number, ...(format ? { format } : {}) };
 const txt = v => v == null || v === '' ? {} : { value: String(v) };
