@@ -57,6 +57,7 @@ import { montarRecordatorios, abrirRecordar, fichaParaRecordar, nombreFicha } fr
 import { montarResponsables } from './vistas/responsables.js';
 import { montarHistoriales, enfocarNota } from './vistas/historial.js';
 import { montarFavoritos, recientes } from './vistas/favoritos.js';
+import { montarBandeja, avisosDeBandeja } from './vistas/bandeja.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
 import { montarResumenMiDia } from './vistas/midia-resumen.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
@@ -104,19 +105,23 @@ montarRecordatorios({ fichaActual: () => {
 /* ================= FAVORITOS (S91, solo en B) =================
    La misma ficha abierta que usa H (fichaParaRecordar) para la tecla S; abrir uno de la barra o del menú; "Ver todos"
    abre ⌘K, donde van primero. abrirPaleta se declara más abajo (con ⌘K): se usa recién al apretar. */
+/** Abre una ficha: un creador, una campaña o una propuesta (favoritos y, desde S92, un aviso de la bandeja). */
+const irAFicha = async ({ tipo, id }) => {
+  cerrarMas();
+  if (tipo === 'persona') { abrir(id); return; }
+  cerrarFicha();
+  if (tipo === 'campana') { await abrirCampanaVista(id); return; }
+  const x = scPropuestas().find(y => String(y.id) === String(id));
+  await irA('scout');
+  if (x) scAbrirPropuesta(x);
+};
 montarFavoritos({
   fichaActual: () => fichaParaRecordar(),
-  ir: async ({ tipo, id }) => {
-    cerrarMas();
-    if (tipo === 'persona') { abrir(id); return; }
-    cerrarFicha();
-    if (tipo === 'campana') { await abrirCampanaVista(id); return; }
-    const x = scPropuestas().find(y => String(y.id) === String(id));
-    await irA('scout');
-    if (x) scAbrirPropuesta(x);
-  },
+  ir: irAFicha,
   verTodos: () => { cerrarMas(); abrirPaleta(); },
 });
+// S92: la campana de avisos y su bandeja (solo en B)
+montarBandeja({ ir: irAFicha });
 
 /* ================= HOME ================= */
 montarHome();
@@ -625,7 +630,7 @@ if (import.meta.env.MODE === 'test') void [D, vaciarActividad, vaciarErrores, ac
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, avisar, duracionAvisos, entradasDeshacer, suscripcionVivo, vivoPendiente,
-  avisosRecientes, montarEnlacePublico];
+  avisosRecientes, montarEnlacePublico, avisosDeBandeja];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);
 // 2026-11-16: sin el interruptor "Diseño clásico" de Ajustes, cambiarDiseno (pruebas/radar.mjs) cambia A ↔ B a mitad de
 // un test con elegirDiseno, que vive en el archivo de entrada (con arranque.js). Nombrarla en el void de arriba no

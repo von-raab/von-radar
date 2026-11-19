@@ -133,6 +133,13 @@
     aria-label="Deshacer: nada por ahora" title="Nada que deshacer por ahora" data-estado="vacio"><svg width="16" height="16"
     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
     aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <!-- Solo en B (S92): la bandeja de avisos (vistas/bandeja.js): el número es lo sin leer ("9+"); su nombre dice el
+       número entero. Abre #bandeja. Atajo: G luego B -->
+  <button class="bavisos" id="bAvisos" type="button" hidden data-accion="bandeja-abrir" aria-haspopup="dialog"
+    aria-controls="bandeja" aria-expanded="false" aria-label="Avisos: ninguno sin leer" title="Avisos"><svg width="16" height="16"
+    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span
+    class="bav-n" aria-hidden="true" hidden></span></button>
   <nav id="navPrincipal" aria-label="Secciones">
     <button id="navHome" aria-current="page">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H4a1 1 0 0 1-1-1z"/></svg>
@@ -797,6 +804,8 @@
     <h1 class="tit1" id="mdTit" tabindex="-1">Mi día</h1>
     <p class="tit2" id="mdSub">Lo que te toca: lo vencido, lo de hoy, lo de esta semana y lo que espera respuesta.</p>
   </div><div id="mdQuien"></div></div>
+  <!-- S92: "N avisos sin leer →" (vistas/bandeja.js); sin avisos no se ve -->
+  <p class="md-avisos" id="mdAvisos" hidden></p>
   <div id="mdCuerpo"></div>
 </main></div>
 
@@ -965,6 +974,18 @@
 </dialog>
 
 <!-- Solo en B (S66): "Atajos y ayuda". Lo abre ui/ayuda.js con el botón "?" o la tecla ?; en A nunca se abre. -->
+<!-- Solo en B (S92): la bandeja de avisos (vistas/bandeja.js). La abren la campana #bAvisos, G luego B y Mi día. Es un
+     <dialog> modal como la ayuda: atrapa el foco, Esc cierra y el foco vuelve a la campana. -->
+<dialog class="bandeja" id="bandeja" aria-labelledby="bandejaTit">
+  <div class="bd-caja">
+    <div class="bd-cab">
+      <h2 id="bandejaTit" tabindex="-1">Avisos</h2>
+      <button type="button" class="bd-todo" data-accion="bandeja-todo" hidden>Marcar todo como leído</button>
+      <button type="button" class="bd-x" data-accion="bandeja-cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="bd-cuerpo" id="bandejaCuerpo"></div>
+  </div>
+</dialog>
 <dialog class="ayuda" id="ayuda" aria-labelledby="ayudaTit">
   <div class="ay-caja">
     <div class="ay-cab">
