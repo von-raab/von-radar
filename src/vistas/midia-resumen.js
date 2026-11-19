@@ -48,29 +48,37 @@ export const itemsDe = (yo = YO.id, esperando = []) => itemsMiDia({
   despachos: D.meta?.despachos?.filas || [], recordatorios: yo && yo === YO.id ? recordatoriosParaMiDia() : [], cfg: CFG,
 });
 
-/** La línea del banner del Home (solo en B): un botón que lleva a Mi día, o nada si no hay vencidos ni algo para hoy. */
-export const lineaMiDia = () => {
+/**
+ * La línea del banner del Home (solo en B): un botón que lleva a Mi día, o nada si no hay vencidos ni algo para hoy.
+ * @param {import('../calculo/midia.js').ItemsMiDia} [items] lo de Mi día, si ya se armó
+ */
+export const lineaMiDia = (items) => {
   if (!esB() || !YO.id) return '';
-  const t = resumenMiDia(itemsDe());
+  const t = resumenMiDia(items || itemsDe());
   return t ? `<button type="button" class="hal-midia" data-accion="midia-ir"><span class="hal-midia-txt">${esc(t)}</span><span
     class="hal-midia-ir" aria-hidden="true">→</span></button>` : '';
 };
 
-/** El número de vencidos en la entrada de la barra (y la línea del Home, si está a la vista). */
+/**
+ * El número de vencidos en la entrada de la barra (y la línea del Home, si está a la vista). Lo de Mi día se arma una
+ * sola vez por llamada (recorre todo lo que hay en memoria) y solo si algo de eso está a la vista.
+ */
 export const pintarCuentaMiDia = () => {
+  /** @type {import('../calculo/midia.js').ItemsMiDia | undefined} */ let items;
+  const losItems = () => (items ??= itemsDe());
   const c = $('navMiDia')?.querySelector('.cuenta');
   if (c) {
-    const n = esB() && YO.id ? contarVencidos(itemsDe()) : 0;
+    const n = esB() && YO.id ? contarVencidos(losItems()) : 0;
     c.hidden = !n;
     c.innerHTML = n ? `<span aria-hidden="true">${n}</span><span class="md-sr">${esc(vencidosTxt(n))}</span>` : '';
   }
   // la línea del Home: se cambia solo su texto (si tiene el foco, no lo pierde)
   const banner = $('hAlertas');
   if (!banner || !esB()) return;
-  const linea = banner.querySelector('.hal-midia'), html = lineaMiDia();
+  const linea = banner.querySelector('.hal-midia'), html = YO.id ? lineaMiDia(losItems()) : '';
   if (!html) { linea?.remove(); return; }
   const t = /** @type {HTMLElement | null} */ (linea?.querySelector('.hal-midia-txt'));
-  if (t) { t.textContent = resumenMiDia(itemsDe()) || ''; return; }
+  if (t) { t.textContent = resumenMiDia(losItems()) || ''; return; }
   banner.insertAdjacentHTML('afterbegin', html);
 };
 

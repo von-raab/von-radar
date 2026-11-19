@@ -170,11 +170,18 @@ export const itemsMiDia = ({ yo, hoy, campanas = [], responsables = [], creadore
   plan.forEach(f => { if (f.estado === 'publicada' || f.pieza_id != null) publicados.add(`${f.campana_id}|${f.persona_id}`); });
   /** @type {Map<string, {k: CreadorMiDia, c: CampanaMiDia, fecha: string}>} el despacho más nuevo por campaña y creador */
   const ultimo = new Map();
+  // los creadores por cada uno de sus ids, en su orden: cada despacho mira solo los suyos (no todos los creadores)
+  /** @type {Map<string, CreadorMiDia[]>} */
+  const creadoresDe = new Map();
+  for (const k of creadores) {
+    for (const id of new Set((k.ids?.length ? k.ids : [k.persona_id]).map(mdTxt))) {
+      const ya = creadoresDe.get(id);
+      if (ya) ya.push(k); else creadoresDe.set(id, [k]);
+    }
+  }
   for (const d of despachos) {
     if (!d.persona_id || !d.fecha) continue;
-    for (const k of creadores) {
-      const suyos = (k.ids?.length ? k.ids : [k.persona_id]).map(mdTxt);
-      if (!suyos.includes(mdTxt(d.persona_id))) continue;
+    for (const k of creadoresDe.get(mdTxt(d.persona_id)) || []) {
       const c = camp.get(mdTxt(k.campana_id));
       if (!cuenta(c) || !c.desde || !c.hasta) continue;
       if (d.fecha < (moverFecha(c.desde, -DIAS_ANTES_DESPACHO) || c.desde) || d.fecha > c.hasta) continue;
