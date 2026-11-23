@@ -9,7 +9,7 @@
 //   * U6: "Copiar el brief" está siempre, también después de recargar (se arma desde la campaña y su `extra`).
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, bloquearRedExterna, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores } from './radar.mjs';
 import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -36,9 +36,7 @@ const crearCampana = async (page, nombre, { antes } = {}) => {
 
 // Una página pública sin sesión.
 const abrirPublica = async (anon, ruta) => {
-  const errores = [];
-  await bloquearRedExterna(anon, errores);
-  anon.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(anon, { consola: false });
   await anon.goto(ruta);
   await expect(anon.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
   return errores;

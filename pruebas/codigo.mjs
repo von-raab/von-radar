@@ -7,7 +7,7 @@
 import { expect } from '@playwright/test';
 import { codigoTotp } from '../scripts/totp.js';
 import { CLAVE_SESION, supabaseLocal, sesionDe, entrarPorApi } from './sesiones.mjs';
-import { bloquearRedExterna } from './radar.mjs';
+import { vigilarErrores } from './radar.mjs';
 
 export const CLAVE_PRUEBA = 'clave-s76-prueba';
 
@@ -107,9 +107,7 @@ export const crearCuentas = (prefijo) => {
  * (`radar_sesion_desde`), para una sesión mantenida.
  */
 export const abrirConSesion = async (page, sesion, { esperarHome = true, ultimaActividad = null, mantener = true, desde = null } = {}) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.addInitScript(([k, s, ultima, mantener, desde]) => {
     if (!sessionStorage.getItem('s76-puesta')) {
       (mantener ? localStorage : sessionStorage).setItem(k, s);
@@ -127,9 +125,7 @@ export const abrirConSesion = async (page, sesion, { esperarHome = true, ultimaA
 
 /** Entra por la pantalla de acceso con usuario y clave (sin sesión previa). S82: `mantener: false` desmarca la casilla. */
 export const entrarPorPantalla = async (page, usuario, { mantener = true } = {}) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
   });

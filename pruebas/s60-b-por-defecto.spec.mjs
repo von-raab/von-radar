@@ -7,7 +7,7 @@
 // src/diseno.test.js.
 import { test, expect } from '@playwright/test';
 import { loadEnv, preview } from 'vite';
-import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, simularTurnstile, RAIZ } from './radar.mjs';
+import { abrirRadar, ponerSesion, verificarPuente, simularTurnstile, RAIZ, vigilarErrores } from './radar.mjs';
 
 const html = page => page.locator('html');
 // Abre "/" como una persona: con la sesión del rol, sin intro y sin pasar por abrirRadar.
@@ -16,9 +16,7 @@ const abrirComoPersona = async (page, rol, errores) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('radar_intro_modo') === null) localStorage.setItem('radar_intro_modo', 'nunca');
   });
-  await bloquearRedExterna(page, errores);
-  page.on('console', msg => { if (msg.type() === 'error') errores.push(msg.text()); });
-  page.on('pageerror', err => errores.push(String(err)));
+  await vigilarErrores(page, { errores });
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');
   await verificarPuente(page);
@@ -117,10 +115,7 @@ test.describe('en producción (dist/, vite preview) solo existe B', () => {
     if (localStorage.getItem('radar_intro_modo') === null) localStorage.setItem('radar_intro_modo', 'nunca');
   });
   const vigilar = async page => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('console', msg => { if (msg.type() === 'error') errores.push(msg.text()); });
-    page.on('pageerror', err => errores.push(String(err)));
+    const errores = await vigilarErrores(page);
     return errores;
   };
   const estado = page => page.evaluate(() => ({

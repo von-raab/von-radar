@@ -4,7 +4,7 @@
 // con la carga real. Salir la borra.
 // Los tests miran conteos y nombres de tablas, nunca valores de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, idDe, leerBase } from './sesiones.mjs';
 
 // Lo que hay en la copia, dicho en conteos. null si no hay base o no hay copia.
@@ -106,9 +106,7 @@ test('en B, si la carga de fondo falla, se queda con la copia y ofrece reintenta
 
 test('en B, Salir borra la copia local', async ({ page }) => {
   // Con una sesión propia (entrar por la pantalla): Salir cierra la sesión y no debe tocar la de los otros tests.
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await page.goto('/');
   await page.fill('#accEmail', USUARIOS.equipo);

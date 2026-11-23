@@ -8,7 +8,7 @@ import path from 'node:path';
 import JSZip from 'jszip';
 import readXlsxFile from 'read-excel-file/node';
 import { preview } from 'vite';
-import { abrirRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { abrirRadar, ponerSesion, vigilarErrores } from './radar.mjs';
 
 const CAMPANA = 'Campaña Sintética Uno';   // la del fixture sintético (importador/fixtures/sintetico.js)
 // Su id. El selector del reporte de campaña no la trae primera: en la CI el seed carga antes su "Campaña
@@ -135,10 +135,7 @@ test.describe('39.4 · bajo la CSP de producción', () => {
   test.afterAll(() => servidor?.close());
 
   test('los dos botones descargan sin violaciones de la CSP', async ({ page }) => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-    page.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(page);
     await page.addInitScript(() => {
       window.__violaciones = [];
       document.addEventListener('securitypolicyviolation',

@@ -9,7 +9,7 @@
 //     la 61 lanza demasiadas_respuestas, y la página dice "Vas muy rápido: espera un momento".
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
 import { escribirBase, leerBase, rpc, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -192,9 +192,7 @@ test('77.1 · un reporte agotado dice que ya no está disponible y que pidan otr
   try {
     const { token } = await crearEnlaceApi({ p_tipo: 'reporte', p_campana_id: cod, p_max_usos: 1 });
     expect((await rpc('reporte_publico', { p_token: token })).status).toBe(200);   // la única visita
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(page, { consola: false });
     await page.goto(`/p/reporte/${token}`);
     await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'agotado');
     await expect(page.locator('.pub-tit')).toHaveText('Este reporte ya no está disponible');
@@ -210,9 +208,7 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
     const pid = await crearPropuesta();
     try {
       const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
-      const errores = [];
-      await bloquearRedExterna(page, errores);
-      page.on('pageerror', e => errores.push(String(e)));
+      const errores = await vigilarErrores(page, { consola: false });
       await page.goto(`/p/lista/${token}`);
       await expect(page.locator('.pl-tarjeta')).toHaveCount(2);
 
@@ -245,9 +241,7 @@ test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)'
     const pid = await crearPropuesta();
     try {
       const { token } = await crearEnlaceApi({ p_tipo: 'lista', p_propuesta_id: pid });
-      const errores = [];
-      await bloquearRedExterna(page, errores);
-      page.on('pageerror', e => errores.push(String(e)));
+      const errores = await vigilarErrores(page, { consola: false });
       await page.goto(`/p/lista/${token}`);
       const t1 = page.locator('.pl-tarjeta[data-creador="ig:sintetica_01"]');
       const t2 = page.locator('.pl-tarjeta[data-creador="ig:sintetica_02"]');

@@ -9,7 +9,7 @@
 // (e2e.s65.<azar>@vonraab.com), las crea el test por la función y las elimina al final aunque falle: así no se toca
 // la clave ni las sesiones de los usuarios del seed, que comparten todos los tests.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, vigilarErrores } from './radar.mjs';
 import { CLAVE_SESION, supabaseLocal, sesionDe, entrarPorApi, puedeEntrar } from './sesiones.mjs';
 import { funcion } from './codigo.mjs';
 
@@ -33,10 +33,7 @@ test.afterAll(async () => {
  * pestaña (sessionStorage): un reload no la vuelve a poner si la app la borró.
  */
 const abrirConSesion = async (page, sesion) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', (msg) => { if (msg.type() === 'error') errores.push(msg.text()); });
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page);
   await page.addInitScript(([k, s]) => {
     if (!sessionStorage.getItem('s65-puesta')) { localStorage.setItem(k, s); sessionStorage.setItem('s65-puesta', '1'); }
     localStorage.setItem('radar_intro_modo', 'nunca');
@@ -49,9 +46,7 @@ const abrirConSesion = async (page, sesion) => {
 /* ---------- 1. sin recuperación por correo ---------- */
 
 test('la pantalla de acceso no ofrece recuperar por correo: dice que un admin te reenvía el enlace (S80)', async ({ page }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page, { consola: false });
   const recuperar = [];
   page.on('request', (r) => { if (/\/auth\/v1\/recover/.test(r.url())) recuperar.push(r.url()); });
   await page.goto('/');
@@ -64,9 +59,7 @@ test('la pantalla de acceso no ofrece recuperar por correo: dice que un admin te
 });
 
 test('un enlace con una sesión en la URL (el viejo de recuperación) no abre ninguna pantalla ni entra', async ({ page }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page, { consola: false });
   const s = sesionDe('equipo');
   await page.goto(`/#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600`
     + `&refresh_token=${s.refresh_token}&token_type=bearer&type=recovery`);

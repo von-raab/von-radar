@@ -4,7 +4,7 @@
 // src/calculo/personas.test.js (rangoDeTramos), filtros.test.js (categoriaComoRango), listas.test.js (estadoCompartir)
 // y src/textos.test.js. Fixture y seed sintéticos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, irACreadores } from './radar.mjs';
+import { abrirRadar, enRadar, irACreadores, vigilarErrores } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
 test('Creadores (B): una sola fila de categoría, y "Macro" da lo mismo que el tramo Macro', async ({ page }) => {
@@ -142,9 +142,7 @@ test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px tampoc
 });
 
 test('Acceso (B): una palabra por concepto: usuario, contraseña y aparato', async ({ page }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.goto('/');
   const form = page.locator('#accEntrar');
   await expect(form).toBeVisible();

@@ -10,7 +10,7 @@
 // Datos sintéticos: una persona creada acá, con un sufijo de esta corrida, y una del seed; se borran al final (los
 // enlaces caen en cascada con la propuesta).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
 import { escribirBase, rpc } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -54,10 +54,7 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
     // la tarjeta del cliente, en el celular
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const cli = await ctx.newPage();
-    const errores = [];
-    await bloquearRedExterna(cli, errores);
-    cli.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-    cli.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(cli);
     await cli.goto(`/p/lista/${token}`);
     await expect(cli.locator('#pub')).toHaveAttribute('data-estado', 'valido');
     const eng = cid => cli.locator(`.pl-tarjeta[data-creador="${cid}"] .pl-datos div`, { hasText: 'Engagement' }).locator('dd');

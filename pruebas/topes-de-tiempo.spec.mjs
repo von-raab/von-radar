@@ -7,7 +7,7 @@
 //   está respondiendo (S75), y "Revisa tu conexión" queda para cuando el aparato no tiene red.
 // Las fallas se simulan con page.route; el tiempo, con page.clock. Todo sintético y con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, ponerSesion, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -20,8 +20,7 @@ const prepararArranque = async (page) => {
   await page.addInitScript(() => {
     localStorage.setItem('radar_intro_modo', 'nunca');
   });
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   return errores;
 };
 // Contesta con ese estado (con Retry-After: 0, supabase-js reintenta sin esperar; un 503 de Auth no bota a nadie).

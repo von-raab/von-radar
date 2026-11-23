@@ -9,7 +9,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
 import { escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -49,9 +49,7 @@ const piezas = (cod, pids) => [
 const abrirPublica = async (page, ruta) => {
   const errores = [];
   const pedidos = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', e => errores.push(String(e)));
+  await vigilarErrores(page, { errores });
   page.on('request', r => pedidos.push(r));
   await page.goto(ruta);
   await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'valido');

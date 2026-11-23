@@ -10,7 +10,7 @@
 //
 // Cuentas sintéticas (e2e.s76.s82.*), creadas por la función y eliminadas al final aunque falle.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, configSinGuardar } from './radar.mjs';
+import { abrirRadar, enRadar, configSinGuardar, vigilarErrores } from './radar.mjs';
 import { refrescar, crearCuentas, abrirConSesion, entrarPorPantalla, sesionDeLaPagina, dondeQuedoLaSesion } from './codigo.mjs';
 
 const DIA = 24 * 3600 * 1000;
@@ -23,9 +23,7 @@ test.afterAll(() => cuentas.eliminar());
 /* ---------- 1. la casilla ---------- */
 
 test('la pantalla de acceso trae la casilla marcada y su ayuda', async ({ page }) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.goto('/');
   await expect(page.locator('#accEntrar')).toBeVisible();
   const casilla = page.getByRole('checkbox', { name: 'Mantener mi sesión iniciada en este aparato' });

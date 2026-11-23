@@ -13,7 +13,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { preview } from 'vite';
-import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores } from './radar.mjs';
 import { escribirBase, leerBase, crearEnlacePublico, crearPropuestaPorApi } from './sesiones.mjs';
 
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
@@ -45,8 +45,7 @@ test('75.3 · en B, los KPI de campañas del Home no cuentan las archivadas', as
 test('75.4 · si el aparato no tiene red, la carga dice "Revisa tu conexión"', async ({ page }) => {
   const errores = [];
   await ponerSesion(page);
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   // el aparato se queda sin red justo cuando se piden los contactos
   await page.route('**/rest/v1/contactos*', async (route) => {
@@ -108,10 +107,7 @@ test.describe('75.6 · /manual.html con la CSP de producción', () => {
   test.afterAll(() => servidor?.close());
 
   test('carga sin violaciones ni errores, con noindex (no-cache lo prueba cabeceras-vercel.test.js)', async ({ page }) => {
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-    page.on('pageerror', (e) => errores.push(String(e)));
+    const errores = await vigilarErrores(page);
     await page.addInitScript(() => {
       window.__violaciones = [];
       document.addEventListener('securitypolicyviolation',
@@ -159,9 +155,7 @@ const descartar = async id => {
 };
 const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;
 const abrirLista = async (page, token) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(page, { consola: false });
   await page.goto(`/p/lista/${token}`);
   await expect(page.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');
   return errores;

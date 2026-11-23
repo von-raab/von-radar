@@ -34,6 +34,16 @@ export const bloquearRedExterna = (page, errores) => page.route(
 // window.__radar = src => eval(src). Ese eval directo vive en el mismo módulo que P, tramoDe,
 // etc., así que los ve. Si la página servida no lo trae (por ejemplo, el build de producción),
 // se falla acá con un error explícito: nunca en silencio.
+// Junta los errores de la página en `errores` (uno nuevo si no se pasa) y lo devuelve: lo que pide afuera
+// (bloquearRedExterna), los de la página y, con `consola`, los console.error. Va donde iba bloquearRedExterna: Playwright
+// le da prioridad a la ruta más nueva (simularTurnstile se registra después).
+export const vigilarErrores = async (page, { consola = true, errores = [] } = {}) => {
+  await bloquearRedExterna(page, errores);
+  if (consola) page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+  page.on('pageerror', (e) => errores.push(String(e)));
+  return errores;
+};
+
 export const verificarPuente = async (page) => {
   if (await page.evaluate(() => typeof window.__radar) !== 'function') {
     throw new Error('la página no trae el puente de pruebas (window.__radar): '
@@ -64,10 +74,7 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
     }
   });
 
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', (msg) => { if (msg.type() === 'error') errores.push(msg.text()); });
-  page.on('pageerror', (err) => errores.push(String(err)));
+  const errores = await vigilarErrores(page);
 
   await page.goto('/');
   await page.waitForSelector('#hKpis .hk');

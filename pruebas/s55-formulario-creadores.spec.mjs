@@ -11,7 +11,7 @@
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores } from './radar.mjs';
 import { leerBase, escribirBase, supabaseLocal, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -88,9 +88,7 @@ const crearEnlaceFormulario = async (page, pid) => {
 // Abre una ruta pública sin sesión: devuelve errores y peticiones.
 const abrirPublica = async (anon, ruta) => {
   const errores = [], pedidos = [];
-  await bloquearRedExterna(anon, errores);
-  anon.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  anon.on('pageerror', e => errores.push(String(e)));
+  await vigilarErrores(anon, { errores });
   anon.on('request', r => pedidos.push(new URL(r.url()).pathname));
   await anon.goto(ruta);
   await expect(anon.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');

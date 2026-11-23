@@ -10,7 +10,7 @@
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (piezas, comentarios y enlaces
 // se van en cascada con la campaña).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
 import { escribirBase, leerBase, rpc, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -69,9 +69,7 @@ test('97.1 · el cliente, sin cuenta y en el celular, aprueba una pieza y pide c
     // El cliente: otra ventana, sin sesión, del tamaño de un celular
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const cliente = await ctx.newPage();
-    const errCliente = [];
-    await bloquearRedExterna(cliente, errCliente);
-    cliente.on('pageerror', e => errCliente.push(String(e)));
+    const errCliente = await vigilarErrores(cliente, { consola: false });
     await cliente.goto(new URL(url).pathname);
     await expect(cliente.locator('.pub-tit')).toHaveText('Revisión de contenido');
     await expect(cliente.locator('#rvResumen')).toHaveText('2 por revisar');

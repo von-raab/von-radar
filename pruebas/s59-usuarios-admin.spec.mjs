@@ -6,7 +6,7 @@
 // Corre contra el Supabase local de la CI, con la función servida por el edge runtime (ver .github/workflows/ci.yml).
 // El usuario es sintético (e2e.s59.<azar>@vonraab.com) y se borra al final aunque el test falle.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, vigilarErrores } from './radar.mjs';
 import { supabaseLocal, entrarPorApi, leerBase, escribirBase, idDe, asignar, puedeEntrar } from './sesiones.mjs';
 import { api, funcion } from './codigo.mjs';
 
@@ -95,9 +95,7 @@ test('en B, el admin crea un usuario con clave de 6, le cambia la clave, ese usu
   // ese usuario entra por la pantalla de acceso con su usuario (sin @) y la clave nueva
   const otro = await browser.newContext();
   const p2 = await otro.newPage();
-  const errores2 = [];
-  await bloquearRedExterna(p2, errores2);
-  p2.on('pageerror', (err) => errores2.push(String(err)));
+  const errores2 = await vigilarErrores(p2, { consola: false });
   await p2.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await p2.goto('/');
   await p2.fill('#accEmail', USUARIO);

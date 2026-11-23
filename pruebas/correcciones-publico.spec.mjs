@@ -11,7 +11,7 @@
 // Datos sintéticos: propuestas con la selección del seed (o personas creadas acá, con un sufijo de esta corrida) que
 // se borran al final; los enlaces y las respuestas caen en cascada.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
 import { escribirBase, leerBase, rpc, crearEnlacePublico, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 // el texto de la tarjeta de un creador que el equipo sacó (FUERA_DE_LA_SELECCION de src/publico/lista.js)
@@ -30,10 +30,7 @@ const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'li
 const abrirCliente = async (browser, token, { antes } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const cli = await ctx.newPage();
-  const errores = [];
-  await bloquearRedExterna(cli, errores);
-  cli.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  cli.on('pageerror', e => errores.push(String(e)));
+  const errores = await vigilarErrores(cli);
   if (antes) await antes(cli);
   await cli.goto(`/p/lista/${token}`);
   await expect(cli.locator('#pub')).not.toHaveAttribute('data-estado', 'cargando');

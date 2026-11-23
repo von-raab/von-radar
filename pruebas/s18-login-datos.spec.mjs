@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion, recargarAlDia, RAIZ } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, recargarAlDia, RAIZ, vigilarErrores } from './radar.mjs';
 import { crearFixture } from '../importador/fixtures/sintetico.js';
 import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, supabaseLocal } from './sesiones.mjs';
 
@@ -12,9 +12,7 @@ import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, supabaseLocal } from '
 const abrirSinSesion = async (page) => {
   const errores = [];
   const datos = [];
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
-  page.on('console', (msg) => { if (msg.type() === 'error') errores.push(msg.text()); });
+  await vigilarErrores(page, { errores });
   page.on('response', (r) => { if (r.url().includes('/rest/v1/')) datos.push(r); });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   await page.goto('/');
@@ -140,8 +138,7 @@ test('un usuario autenticado sin membresía ve "No tienes acceso" y no recibe ni
 test('si la red falla a mitad de la carga: mensaje, "Reintentar" y nada a medias', async ({ page }) => {
   const errores = [];
   await ponerSesion(page);
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   await page.addInitScript(() => localStorage.setItem('radar_intro_modo', 'nunca'));
   // las personas llegan, los contactos no
   await page.route('**/rest/v1/contactos*', (route) => route.abort('internetdisconnected'));
@@ -168,8 +165,7 @@ test('si la base no responde en 15 s, la carga se corta con su mensaje y "Reinte
   const errores = [];
   await page.clock.install();
   await ponerSesion(page);
-  await bloquearRedExterna(page, errores);
-  page.on('pageerror', (err) => errores.push(String(err)));
+  await vigilarErrores(page, { consola: false, errores });
   // las personas nunca responden
   await page.route('**/rest/v1/personas*', () => {});
   await page.goto('/');

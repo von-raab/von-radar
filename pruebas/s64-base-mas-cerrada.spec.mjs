@@ -6,7 +6,7 @@
 //   * Confirmar la lista no sube la versión de la propuesta: el autoguardado del dueño sigue guardando.
 // Datos sintéticos: una propuesta con nombre único por test, que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import { bloquearRedExterna } from './radar.mjs';
+import { vigilarErrores } from './radar.mjs';
 import { escribirBase, leerBase, rpc, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
@@ -30,9 +30,7 @@ test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra in
     const { token } = await r.json();
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
-    const errores = [];
-    await bloquearRedExterna(page, errores);
-    page.on('pageerror', e => errores.push(String(e)));
+    const errores = await vigilarErrores(page, { consola: false });
     await page.goto(`/p/lista/${token}`);
     await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'valido');
     const tarjetas = page.locator('.pl-tarjeta');

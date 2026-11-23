@@ -14,7 +14,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { build, loadEnv, preview } from 'vite';
-import { bloquearRedExterna, ponerSesion, simularTurnstile, TOKEN_TURNSTILE, RAIZ } from './radar.mjs';
+import { bloquearRedExterna, ponerSesion, simularTurnstile, TOKEN_TURNSTILE, RAIZ, vigilarErrores } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, supabaseLocal } from './sesiones.mjs';
 import { cabecerasDePreview, leerVercel } from '../scripts/cabeceras-vercel.js';
 
@@ -23,10 +23,7 @@ const SIN_CARGAR = 'No se pudo cargar la verificación. Recarga la página.';
 const claveDelBuild = () => process.env.VITE_TURNSTILE_SITE_KEY || loadEnv('production', RAIZ, 'VITE_').VITE_TURNSTILE_SITE_KEY || '';
 
 const vigilar = async (page) => {
-  const errores = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', (e) => errores.push(String(e)));
+  const errores = await vigilarErrores(page);
   await page.addInitScript(() => {
     window.__violaciones = [];
     document.addEventListener('securitypolicyviolation',

@@ -5,7 +5,7 @@
 // de pruebas), así que ahí no hay nada que se cargue aparte. Sin puente: todo con clics, como una persona.
 import { test, expect } from '@playwright/test';
 import { preview } from 'vite';
-import { bloquearRedExterna, ponerSesion, RAIZ } from './radar.mjs';
+import { ponerSesion, RAIZ, vigilarErrores } from './radar.mjs';
 
 let servidor;
 let base;
@@ -22,9 +22,7 @@ const abrir = async (page, rol = 'admin') => {
   const errores = [];
   const pedidos = [];
   const poses = [];
-  await bloquearRedExterna(page, errores);
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  page.on('pageerror', (e) => errores.push(String(e)));
+  await vigilarErrores(page, { errores });
   page.on('request', (r) => {
     const ruta = new URL(r.url()).pathname;
     const m = /\/assets\/([a-z-]+?)-[\w-]{8}\.js$/i.exec(ruta);

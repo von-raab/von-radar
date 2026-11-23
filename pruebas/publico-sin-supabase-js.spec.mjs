@@ -7,7 +7,7 @@
 // ("demasiadas_respuestas" → "Reintentar" ya va en s77-paginas-publicas-acotadas.spec.mjs.)
 // Datos sintéticos: una propuesta con la selección del seed que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import { bloquearRedExterna } from './radar.mjs';
+import { vigilarErrores } from './radar.mjs';
 import { supabaseLocal, crearEnlacePublico, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -24,8 +24,7 @@ const abrirCliente = async (browser, token, { antes } = {}) => {
   const cli = await ctx.newPage();
   const errores = [];
   const pedidos = [];
-  await bloquearRedExterna(cli, errores);
-  cli.on('pageerror', e => errores.push(String(e)));
+  await vigilarErrores(cli, { consola: false, errores });
   cli.on('request', r => pedidos.push(r));
   if (antes) await antes(cli);
   await cli.goto(`/p/lista/${token}`);
