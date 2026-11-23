@@ -495,7 +495,7 @@
   background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:visible} /* taste-skill-ignore: flota */
 :root[data-diseno="b"] .paleta::backdrop{background:rgba(20,20,19,.32)}
 :root[data-diseno="b"] .pal-caja{display:flex;flex-direction:column;max-height:min(560px,76vh)}
-:root[data-diseno="b"] .pal-tit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-diseno="b"] :is(.pal-tit,.pal-estado,.esq-sr){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :root[data-diseno="b"] .pal-campo{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--b-border);
   color:var(--b-muted)}
 /* con el id: le gana a la regla de los campos de B (el borde y el contorno amarillo al enfocar); acá el campo
@@ -527,7 +527,6 @@
 :root[data-diseno="b"] .pal-pie{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:10px 14px;
   border-top:1px solid var(--b-border);font-size:var(--b-fs-chico);color:var(--b-muted)}
 :root[data-diseno="b"] .pal-pie span{display:inline-flex;align-items:center;gap:4px}
-:root[data-diseno="b"] .pal-estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:700px){
   :root[data-diseno="b"] .paleta{inset:12px 0 auto}
   :root[data-diseno="b"] .pal-caja{max-height:calc(100dvh - 24px)}
@@ -628,7 +627,6 @@
    cambiado"…) aparecen abajo a la izquierda, a la derecha de la barra lateral y sobre la barra de lote de S43. */
 :root[data-diseno="b"] .esq{display:inline-block;max-width:100%;vertical-align:middle;border-radius:3px;
   background:var(--b-active)}
-:root[data-diseno="b"] .esq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :root[data-diseno="b"] .esqueleto{position:relative}
 :root[data-diseno="b"] .esq-linea{display:flex;align-items:center;min-height:24px}
 :root[data-diseno="b"] .esq-tabla{width:100%}

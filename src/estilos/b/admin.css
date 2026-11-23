@@ -674,7 +674,7 @@
 :root[data-diseno="b"] #cfgUsuarios tr.usr-editor td{background:var(--b-raised)}
 :root[data-diseno="b"] #cfgUsuarios .usr-nueva{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 :root[data-diseno="b"] #cfgUsuarios .usr-nueva .usr-campo{flex:0 1 20rem}
-:root[data-diseno="b"] #cfgUsuarios .usr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-diseno="b"] :is(#cfgUsuarios,#cfgCaptura) .usr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:900px){
   :root[data-diseno="b"] #cfgUsuarios .usr-alta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   :root[data-diseno="b"] #cfgUsuarios #usrCrear{grid-column:1 / -1;justify-self:start}
@@ -825,7 +825,6 @@
   background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde)}
 :root[data-diseno="b"] #cfgCaptura tr[data-aviso="rojo"] .cap-est{padding:1px 8px;border-radius:var(--b-r-chip);
   background:var(--b-neg-bg);color:var(--b-neg-ink)}
-:root[data-diseno="b"] #cfgCaptura .usr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:560px){
   :root[data-diseno="b"] #cfgCaptura .cap-tabla thead{display:none}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla :is(tbody,tr,td){display:block;width:auto}
