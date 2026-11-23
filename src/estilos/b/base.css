@@ -349,7 +349,6 @@
    el ancho a las tablas y las grillas. El nombre de cada sección sigue ahí para los lectores de pantalla
    y como título al pasar el mouse. Se recuerda en el aparato (src/diseno.js).
    ============================================================================================ */
-:root[data-diseno="b"] .bplegar[hidden]{display:none!important}
 @media (min-width:1100px){
   :root[data-diseno="b"] .bplegar[hidden]{display:grid!important}
   :root[data-diseno="b"] .bplegar{grid-column:3;grid-row:1;align-self:center;place-items:center;width:30px;height:30px;

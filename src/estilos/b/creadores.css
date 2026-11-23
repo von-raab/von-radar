@@ -646,7 +646,6 @@
   border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
 :root[data-diseno="b"] .item.elegido:has(> .carta){background:var(--b-am-50);border-color:var(--b-am-200)}
 :root[data-diseno="b"] body.armando .item > .carta{cursor:pointer}
-:root[data-diseno="b"] #vBusca .armarbar[hidden]{display:none!important}
 :root[data-diseno="b"] #vBusca .armarbar.on{display:flex!important;position:sticky;bottom:16px;z-index:6;
   flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 0;padding:12px 16px;
   background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:var(--b-flota)}  /* taste-skill-ignore: flota sobre la grilla */
@@ -812,13 +811,11 @@
    la cabecera; con alguien elegido, una barra pegada abajo con el número, las tres acciones y "Quitar
    selección". El panel de campaña o propuesta se abre dentro de la barra, con la lista hacia arriba.
    ============================================================================================ */
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst th.lsel[hidden]{display:none!important}
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst :is(th,td).lsel{width:40px;padding:0 4px 0 14px;text-align:left;cursor:pointer}
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst tbody tr.elegida,
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst tbody tr.elegida:hover{background:var(--b-am-50)}
 
 /* la barra de los elegidos flota sobre la lista, abajo (S83: también en Scouting) */
-:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar[hidden]{display:none!important}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar.on{display:block!important;position:sticky;bottom:16px;z-index:6;margin:20px 0 0;
   padding:12px 16px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
   box-shadow:var(--b-flota);animation:loteSube .18s ease-out}  /* taste-skill-ignore: flota sobre la lista */
@@ -832,7 +829,6 @@
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotequitar{border-color:transparent;color:var(--b-muted)}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar .lotequitar:hover{border-color:var(--b-control);color:var(--b-text)}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotepanel{margin-top:12px;padding-top:12px;border-top:1px solid var(--b-rule)}
-:root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotepanel[hidden]{display:none!important}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotetit{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--b-text)}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecampo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecombo{flex:1 1 280px;min-width:0}
@@ -894,7 +890,6 @@
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteocultar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;
   color:var(--b-text);cursor:pointer}
 :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .loteocultar input{width:18px;height:18px;margin:0;accent-color:var(--b-am)}
-:root[data-diseno="b"] #vBusca .focultar[hidden]{display:none!important}
 :root[data-diseno="b"] #vBusca .focultar{display:flex;margin:10px 0 0}
 :root[data-diseno="b"] #vBusca .focultar .tag{display:inline-flex;align-items:center;gap:8px;background:var(--b-am-100);
   border-color:var(--b-am-borde);color:var(--b-am-tinta);font-weight:600}
