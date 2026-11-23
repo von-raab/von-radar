@@ -10,18 +10,14 @@
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, leerBase, rpc, crearEnlacePublico as crearEnlaceApi } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const DIA = 86400000;
 
-const crearPropuesta = async () => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre: `Prueba S77 ${SUF()}`, estado: 'enviada', seleccion: ['ig:sintetica_01', 'ig:sintetica_02'],
-    brief: { cli: 'Cliente Ficticio S77' } } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
+const crearPropuesta = async () => (await crearPropuestaPorApi({
+  nombre: `Prueba S77 ${SUF()}`, estado: 'enviada', seleccion: ['ig:sintetica_01', 'ig:sintetica_02'],
+  brief: { cli: 'Cliente Ficticio S77' } })).id;
 const crearCampana = async () => {
   const id = `s77-${SUF()}`;
   const r = await escribirBase('campanas', { cuerpo: { id, nombre: `Campaña S77 ${id}`, tipo: 'campana', origen: 'radar' } });

@@ -10,8 +10,8 @@
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (piezas, comentarios y enlaces
 // se van en cascada con la campaña).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, leerBase, rpc } from './sesiones.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { escribirBase, leerBase, rpc, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const INTERNO = 'Nota interna S97: no mostrar al cliente';
@@ -46,7 +46,6 @@ const campanaPorRevisar = async ({ aprobacion = true } = {}) => {
   ] })).status).toBe(201);
   return { id, a, b };
 };
-const borrarCampana = id => escribirBase(`campanas?id=eq.${q(id)}`, { metodo: 'DELETE' });
 
 test('97.1 · el cliente, sin cuenta y en el celular, aprueba una pieza y pide cambios en otra; el equipo lo ve al instante', async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

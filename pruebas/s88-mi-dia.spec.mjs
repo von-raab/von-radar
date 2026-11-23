@@ -11,7 +11,7 @@
 // fechas y marcas, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q, aviso } from './radar.mjs';
-import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
+import { leerBase, escribirBase, asignar, idDe, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
@@ -45,7 +45,6 @@ const crearCampana = async ({ asignadoA = null, conEquipo2 = true } = {}) => {
   const piezaDe = pid => plan.filas.find(f => f.persona_id === pid).id;
   return { cod, nombre, suf, gente, paso: paso.filas[0], piezas: gente.map(piezaDe) };
 };
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
 
 const abrirMiDia = async (page, rol = 'equipo') => {
   const errores = await abrirRadar(page, { rol });
@@ -76,7 +75,7 @@ test('88.1 · La pieza vencida de un creador asignado a equipo2 sale solo en su 
     expect(ids).toContain(`paso:${c.paso.id}`);
     expect(ids).not.toContain(`pieza:${c.piezas[1]}`);
     expect([...e1, ...e2]).toEqual([]);
-  } finally { await p1.close(); await p2.close(); await borrarCampana(c.cod); }
+  } finally { await p1.close(); await p2.close(); await borrarCampana(c.cod, 'admin'); }
 });
 
 test('88.2 · Hecho desde Mi día con Deshacer, "¿Qué sigue?" con Deshacer y mover la fecha de una pieza la saca de Vencido',
@@ -125,7 +124,7 @@ test('88.2 · Hecho desde Mi día con Deshacer, "¿Qué sigue?" con Deshacer y m
       ? Number(await page.locator('#navMiDia .cuenta [aria-hidden]').textContent()) : 0;
     expect(despues).toBe(antes - 1);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(c.cod); }
+  } finally { await borrarCampana(c.cod, 'admin'); }
 });
 
 test('88.3 · Un admin ve el día de otra persona con "Ver el día de"', async ({ page }) => {
@@ -143,7 +142,7 @@ test('88.3 · Un admin ve el día de otra persona con "Ver el día de"', async (
     await page.selectOption('#mdQuienSel', '');
     await expect(item(page, `pieza:${c.piezas[1]}`)).toHaveCount(0);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(c.cod); }
+  } finally { await borrarCampana(c.cod, 'admin'); }
 });
 
 test('88.4 · A 390 px: Mi día está en la barra de abajo con su número y se usa sin salirse de la pantalla', async ({ page }) => {
@@ -159,7 +158,7 @@ test('88.4 · A 390 px: Mi día está en la barra de abajo con su número y se u
     expect(caja.height).toBeGreaterThanOrEqual(30);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(c.cod); }
+  } finally { await borrarCampana(c.cod, 'admin'); }
 });
 
 test('88.5 · La línea del Home y ⌘K llevan a Mi día; el lector de pantalla oye "N vencidos"', async ({ page }) => {
@@ -179,7 +178,7 @@ test('88.5 · La línea del Home y ⌘K llevan a Mi día; el lector de pantalla 
     await page.locator('#palLista [role="option"]', { hasText: 'Mi día' }).first().click();
     await expect(page.locator('#vMiDia')).toBeVisible();
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(c.cod); }
+  } finally { await borrarCampana(c.cod, 'admin'); }
 });
 
 test('88.6 · En B, Ajustes trae los tres días de Mi día (sin guardar: config_equipo es compartida)', async ({ page }) => {

@@ -7,17 +7,12 @@
 // Datos sintéticos: una propuesta con nombre único por test, que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
 import { bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, rpc } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
 const unico = () => `Prueba S64 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-const crearPropuesta = async () => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: { nombre: unico(), estado: 'enviada', seleccion: SELECCION } });
-  expect(status).toBe(201);
-  return filas[0];
-};
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
+const crearPropuesta = () => crearPropuestaPorApi({ nombre: unico(), estado: 'enviada', seleccion: SELECCION });
 
 
 test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra iniciales y ninguna foto', async ({ page }) => {

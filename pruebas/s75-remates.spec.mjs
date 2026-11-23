@@ -14,7 +14,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
-import { escribirBase, leerBase, crearEnlacePublico } from './sesiones.mjs';
+import { escribirBase, leerBase, crearEnlacePublico, crearPropuestaPorApi } from './sesiones.mjs';
 
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
 // sola evaluación, sin esperas: un cambio en vivo de otro test no se cuela entre el antes y el después.
@@ -150,13 +150,9 @@ test('75.8 · B: una campaña importada explica por qué no se edita; una del Ra
 
 // ---------- 75.10 · la lista de una propuesta descartada ----------
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
-const crearPropuesta = async () => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre: `Prueba S75 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, estado: 'enviada',
-    seleccion: SELECCION, brief: { cli: 'Cliente Ficticio S75' } } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
+const crearPropuesta = async () => (await crearPropuestaPorApi({
+  nombre: `Prueba S75 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, estado: 'enviada',
+  seleccion: SELECCION, brief: { cli: 'Cliente Ficticio S75' } })).id;
 const descartar = async id => {
   const r = await escribirBase(`propuestas?id=eq.${id}&select=id`, { metodo: 'PATCH', cuerpo: { estado: 'descartada' } });
   expect(r.status).toBe(200);

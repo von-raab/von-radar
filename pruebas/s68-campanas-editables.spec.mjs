@@ -10,10 +10,9 @@
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, bloquearRedExterna, q } from './radar.mjs';
-import { leerBase, escribirBase, rpc } from './sesiones.mjs';
+import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {

@@ -7,7 +7,7 @@
 // base se miran ids, estados y conteos, nunca contactos.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, esperarGuardados, q, aviso } from './radar.mjs';
-import { leerBase, escribirBase } from './sesiones.mjs';
+import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const barra = page => page.locator('#cvLoteBarra');
@@ -29,7 +29,6 @@ const crearCampana = async () => {
   expect(r.status).toBe(201);
   return { cod, gente };
 };
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
 const filaEnBase = async (cod, pid) =>
   (await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}`))[0];
 const planEnBase = (cod, pid) =>
@@ -64,7 +63,7 @@ test('PB.1 · Deshacer "Cambiar estado a…" deja sin estado guardado a quien no
     expect((await filaEnBase(cod, gente[1])).extra.estado).toBe('invitado');
     await expect(page.locator(`#vCampana tr[data-pid="${gente[0]}"] select[data-estado]`)).toHaveValue('invitado');
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('PB.2 · Quitar de la campaña se lleva sus piezas comprometidas y Deshacer las devuelve', async ({ page }) => {
@@ -89,5 +88,5 @@ test('PB.2 · Quitar de la campaña se lleva sus piezas comprometidas y Deshacer
     expect((await planEnBase(cod, gente[2])).map(f => [f.formato, f.fecha]))
       .toEqual([['Reel', '2026-12-01'], ['Story', '2026-12-05']]);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });

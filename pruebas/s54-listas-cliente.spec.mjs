@@ -11,7 +11,7 @@
 // ig:sintetica_02, tt:sintetica_03), con nombre único, que se borra al final (enlaces y respuestas caen en cascada).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, supabaseLocal, rpc, crearEnlacePublico } from './sesiones.mjs';
+import { escribirBase, leerBase, supabaseLocal, rpc, crearEnlacePublico, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 const unico = () => `Prueba S54 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
@@ -20,14 +20,9 @@ const RPC_PUBLICAS = ['/rest/v1/rpc/enlace_publico_estado', '/rest/v1/rpc/lista_
 
 const crearPropuesta = async () => {
   const nombre = unico();
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre, estado: 'enviada', seleccion: SELECCION,
-    brief: { cli: 'Cliente Ficticio A', camp: nombre, porque: { 'ig:sintetica_01': 'Su audiencia calza con la marca.' } },
-  } });
-  expect(status).toBe(201);
-  return filas[0].id;
+  return (await crearPropuestaPorApi({ nombre, estado: 'enviada', seleccion: SELECCION,
+    brief: { cli: 'Cliente Ficticio A', camp: nombre, porque: { 'ig:sintetica_01': 'Su audiencia calza con la marca.' } } })).id;
 };
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
 
 const crearEnlaceApi = propuestaId => crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId });
 

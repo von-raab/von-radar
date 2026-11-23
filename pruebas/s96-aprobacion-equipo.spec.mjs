@@ -6,12 +6,11 @@
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
-import { leerBase, escribirBase } from './sesiones.mjs';
+import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,revisado_por,estado_previo,extra&id=eq.${id}`).then(l => l[0]);
 const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,interno,accion,origen&pieza_plan_id=eq.${id}&order=id`);
 

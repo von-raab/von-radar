@@ -12,7 +12,7 @@
 // campañas con un nombre único por corrida que se borran al final; en la base se miran ids y estados, nunca contactos.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, esperarGuardados, q, aviso } from './radar.mjs';
-import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
+import { leerBase, escribirBase, asignar, idDe, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const barra = page => page.locator('#cvLoteBarra');
@@ -36,7 +36,6 @@ const crearCampana = async ({ medidos = 0 } = {}) => {
   expect(r.status).toBe(201);
   return { cod, nombre, gente };
 };
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
 const enBase = cod => leerBase(`campana_creadores?select=persona_id,extra,responsable&campana_id=eq.${q(cod)}&order=persona_id`);
 const estados = async cod => (await enBase(cod)).map(f => f.extra.estado);
 
@@ -104,7 +103,7 @@ test('84.1 · Elegir 10, pasarlos a Aceptó y asignarlos a una persona; deshacer
     await esperarGuardados(page);
     expect((await enBase(cod)).filter(f => f.responsable === idDe('equipo'))).toHaveLength(1);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('84.2 · Quitar en lote con 2 que tienen publicaciones: salen los demás y el aviso ofrece "Cambiar a «No aceptó»"',
@@ -140,7 +139,7 @@ test('84.2 · Quitar en lote con 2 que tienen publicaciones: salen los demás y 
     expect(fin).toHaveLength(10);
     expect(fin.every(f => f.extra.estado === 'invitado' && f.extra.piezas_por_formato?.Reel === 1)).toBe(true);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('84.3 · "Solo los míos" muestra los asignados a quien mira, y el aviso en vivo cuando otra persona me asigna',
@@ -171,7 +170,7 @@ test('84.3 · "Solo los míos" muestra los asignados a quien mira, y el aviso en
       cuerpo: { p_campana: cod, p_personas: gente.slice(0, 1), p_user: '00000000-0000-4000-8000-000000000084' } });
     expect(malo.status).toBeGreaterThanOrEqual(400);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('84.4 · Deshacer el lote no pisa lo que otra persona cambió después, y lo dice', async ({ page }) => {
@@ -196,7 +195,7 @@ test('84.4 · Deshacer el lote no pisa lo que otra persona cambió después, y l
     expect(fin.find(f => f.persona_id === gente[4]).extra.estado).toBe('publico');
     expect(fin.filter(f => f.persona_id !== gente[4]).every(f => f.extra.estado === 'invitado')).toBe(true);
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('84.5 · "Agregar creadores" oculta por defecto a los que ya están en la campaña; el admin ve la barra en una del equipo',
@@ -218,5 +217,5 @@ test('84.5 · "Agregar creadores" oculta por defecto a los que ya están en la c
     await elegirTodos(page);
     await expect(barra(page).locator('[data-propia="quitar"]')).toBeVisible();
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });

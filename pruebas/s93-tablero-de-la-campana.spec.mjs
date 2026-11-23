@@ -12,7 +12,7 @@
 // la base se miran ids y estados, nunca contactos.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, esperarGuardados, recargarAlDia, q, aviso } from './radar.mjs';
-import { leerBase, escribirBase } from './sesiones.mjs';
+import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const barra = page => page.locator('#cvLoteBarra');
@@ -37,7 +37,6 @@ const crearCampana = async () => {
   expect(r.status).toBe(201);
   return { cod, nombre, gente };
 };
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
 const estadoEnBase = async (cod, pid) => (await leerBase(
   `campana_creadores?select=extra&campana_id=eq.${q(cod)}&persona_id=eq.${q(pid)}`))[0]?.extra?.estado;
 const estados = async cod => (await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}&order=persona_id`))
@@ -116,7 +115,7 @@ test('93.1 · Arrastrar una tarjeta de Invitado a Aceptó, con el mouse y con el
     await esperarGuardados(page);
     await expect.poll(() => estadoEnBase(cod, gente[1])).toBe('invitado');
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('93.2 · Solo con el teclado: mover una tarjeta dos columnas y soltar; el lector de pantalla oye el resultado',
@@ -177,7 +176,7 @@ test('93.2 · Solo con el teclado: mover una tarjeta dos columnas y soltar; el l
     await esperarGuardados(page);
     expect(await estadoEnBase(cod, gente[2])).toBe('rechazo');
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('93.3 · Elegir 4 tarjetas y "Mover a… No aceptó": salen de Invitados y de las comprometidas; un solo Deshacer',
@@ -233,7 +232,7 @@ test('93.3 · Elegir 4 tarjetas y "Mover a… No aceptó": salen de Invitados y 
     await expect.poll(() => estados(cod)).toEqual(Array(8).fill('invitado'));
     await expect(page.locator('#cvCifras')).toContainText('Invitados8');
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });
 
 test('93.4 · El aparato recuerda Tabla | Tablero, y el radiogroup se maneja con flechas', async ({ page }) => {
@@ -255,5 +254,5 @@ test('93.4 · El aparato recuerda Tabla | Tablero, y el radiogroup se maneja con
     await enRadar(page, id => abrirCampanaVista(id), cod);
     await expect(page.locator('#vCampana:not(.oculto) #cvTablero')).toBeVisible();
     expect(errores).toEqual([]);
-  } finally { await borrarCampana(cod); }
+  } finally { await borrarCampana(cod, 'admin'); }
 });

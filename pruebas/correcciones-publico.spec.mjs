@@ -12,7 +12,7 @@
 // se borran al final; los enlaces y las respuestas caen en cascada.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, leerBase, rpc, crearEnlacePublico } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc, crearEnlacePublico, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 // el texto de la tarjeta de un creador que el equipo sacó (FUERA_DE_LA_SELECCION de src/publico/lista.js)
 const FUERA_DE_LA_SELECCION = 'Este creador ya no está en la selección: no hace falta responder.';
@@ -20,13 +20,8 @@ const FUERA_DE_LA_SELECCION = 'Este creador ya no está en la selección: no hac
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
 
-const crearPropuesta = async (seleccion = SELECCION) => {
-  const { status, filas } = await escribirBase('propuestas', { cuerpo: {
-    nombre: `Prueba bugs públicos ${SUF()}`, estado: 'enviada', seleccion, brief: { cli: 'Cliente Ficticio' } } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
+const crearPropuesta = async (seleccion = SELECCION) => (await crearPropuestaPorApi({
+  nombre: `Prueba bugs públicos ${SUF()}`, estado: 'enviada', seleccion, brief: { cli: 'Cliente Ficticio' } })).id;
 
 // Una RPC por la Data API: con la sesión del equipo (crear el enlace) o sin sesión (anon, como la página pública).
 const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;

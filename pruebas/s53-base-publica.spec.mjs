@@ -9,16 +9,11 @@
 import { test, expect } from '@playwright/test';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, RAIZ } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe, crearEnlacePublico as crearEnlaceApi } from './sesiones.mjs';
+import { leerBase, sesionDe, supabaseLocal, idDe, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
 
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-const crearPropuesta = async (rol = 'equipo') => {
-  const { status, filas } = await escribirBase('propuestas', { rol, cuerpo: { nombre: unico() } });
-  expect(status).toBe(201);
-  return filas[0].id;
-};
-const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
+const crearPropuesta = async (rol = 'equipo') => (await crearPropuestaPorApi({ nombre: unico() }, rol)).id;
 
 
 // Abre una ruta pública en una página sin sesión y devuelve los errores de consola y las peticiones hechas.

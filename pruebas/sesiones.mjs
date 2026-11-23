@@ -116,6 +116,15 @@ export const escribirBase = async (ruta, { rol = 'equipo', metodo = 'POST', cuer
 };
 
 /** El id de usuario (auth.uid()) de la sesión de prueba de un rol. */
+/** Crea una propuesta de prueba por la Data API con la sesión de `rol`; falla si no da 201 y devuelve su fila. */
+export const crearPropuestaPorApi = async (cuerpo, rol = 'equipo') => {
+  const { status, filas } = await escribirBase('propuestas', { rol, cuerpo });
+  if (status !== 201) throw new Error(`crear la propuesta respondió ${status}`);
+  return filas[0];
+};
+// Borran lo que creó una prueba, con la sesión de `rol`: la RLS depende de quién borra.
+export const borrarCampana = (cod, rol = 'equipo') => escribirBase(`campanas?id=eq.${encodeURIComponent(cod)}`, { rol, metodo: 'DELETE' });
+export const borrarPropuesta = (id, rol = 'equipo') => escribirBase(`propuestas?id=eq.${id}`, { rol, metodo: 'DELETE' });
 export const idDe = rol => sesionDe(rol).user.id;
 
 /**

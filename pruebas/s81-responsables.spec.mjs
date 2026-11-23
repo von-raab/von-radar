@@ -11,7 +11,7 @@
 // corrida, y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q } from './radar.mjs';
-import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
+import { leerBase, escribirBase, asignar, idDe, crearPropuestaPorApi, borrarCampana, borrarPropuesta } from './sesiones.mjs';
 
 const unico = () => `S81 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
@@ -30,13 +30,8 @@ const crearCampana = async (nombre, { rol = 'equipo', extra = {} } = {}) => {
   expect(r.status).toBe(201);
   return r.filas[0].id;
 };
-const crearPropuesta = async (nombre, { rol = 'equipo' } = {}) => {
-  const r = await escribirBase('propuestas', { rol, cuerpo: { nombre, brief: { cli: nombre, camp: 'S81' }, seleccion: [] } });
-  expect(r.status).toBe(201);
-  return r.filas[0].id;
-};
-const borrarCampana = (id, rol = 'equipo') => escribirBase(`campanas?id=eq.${q(id)}`, { rol, metodo: 'DELETE' });
-const borrarPropuesta = (id, rol = 'equipo') => escribirBase(`propuestas?id=eq.${id}`, { rol, metodo: 'DELETE' });
+const crearPropuesta = async (nombre, { rol = 'equipo' } = {}) =>
+  (await crearPropuestaPorApi({ nombre, brief: { cli: nombre, camp: 'S81' }, seleccion: [] }, rol)).id;
 const responsablesDe = (filtro, rol = 'admin') => leerBase(`responsables?select=id,user_id,agregado_por&${filtro}`, { rol });
 
 test('81.1 · en la base: lo de un equipo no lo ve ni lo edita otro equipo hasta que lo asignan; el admin ve todo', async () => {

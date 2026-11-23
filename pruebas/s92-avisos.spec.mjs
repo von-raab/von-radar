@@ -12,7 +12,7 @@
 // cascada con su campaña o propuesta).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q } from './radar.mjs';
-import { leerBase, escribirBase, asignar, idDe, rpc } from './sesiones.mjs';
+import { leerBase, escribirBase, asignar, idDe, rpc, borrarCampana } from './sesiones.mjs';
 
 // En orden, uno tras otro: 92.4 marca todo como leído (y lo deshace), y 92.2 mira un aviso sin leer de la misma persona.
 test.describe.configure({ mode: 'serial' });
@@ -24,7 +24,6 @@ const creadores = async (n, offset = 0) =>
   leerBase(`personas?select=id,usuario&id=like.*sintetica_*&order=id&limit=${n}&offset=${offset}`);
 const crearCampana = async (rol, cod, nombre) =>
   expect((await escribirBase('campanas', { rol, cuerpo: { id: cod, nombre, tipo: 'campana', origen: 'radar' } })).status).toBe(201);
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
 const campana = page => page.locator('#bAvisos');
 const panel = page => page.locator('#bandeja');
 const item = (page, texto) => panel(page).locator('.bd-it', { hasText: texto });
@@ -56,7 +55,7 @@ test('92.1 · La base: asignar y mencionar avisan a la otra persona, nunca a qui
     const intento = await escribirBase('avisos', { rol: 'equipo', cuerpo: { para: idDe('equipo'), tipo: 'mencion', campana_id: cod } });
     expect([401, 403]).toContain(intento.status);
   } finally {
-    await borrarCampana(cod);
+    await borrarCampana(cod, 'admin');
   }
 });
 
@@ -135,7 +134,7 @@ test('92.3 · El formulario: al responsable del creador (S84) o, si no tiene, a 
     const todo = JSON.stringify(await avisosDe('admin', `campana_id=eq.${q(cod)}`));
     expect(todo).not.toMatch(/Ficticia|0000 0092/);
   } finally {
-    await borrarCampana(cod);
+    await borrarCampana(cod, 'admin');
   }
 });
 
@@ -201,7 +200,7 @@ test('92.4 · En vivo: una mención sube el número y avisa con "Ver"; G luego B
   } finally {
     for (const n of notas) await escribirBase(`notas?id=eq.${n}`, { rol: 'equipo2', metodo: 'PATCH', cuerpo: { borrada_en: new Date().toISOString() } });
     await escribirBase(`avisos?nota_id=in.(${notas.join(',')})`, { rol: 'equipo', metodo: 'DELETE' });
-    await borrarCampana(cod);
+    await borrarCampana(cod, 'admin');
   }
 });
 
@@ -228,6 +227,6 @@ test('92.5 · Mi día dice cuántos sin leer; 390 px: la campana en la fila de a
     await page.keyboard.press('Escape');
     expect(errores).toEqual([]);
   } finally {
-    await borrarCampana(cod);
+    await borrarCampana(cod, 'admin');
   }
 });

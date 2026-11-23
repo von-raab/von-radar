@@ -14,7 +14,7 @@
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
 import { abrirRadar, enRadar, bloquearRedExterna, recargarAlDia, q } from './radar.mjs';
-import { leerBase, escribirBase, supabaseLocal } from './sesiones.mjs';
+import { leerBase, escribirBase, supabaseLocal, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -30,7 +30,6 @@ const restaurarContacto = async (pid, antes) => {
   if (!antes) await escribirBase(`contactos?persona_id=eq.${q(pid)}`, { metodo: 'DELETE' });
   else await escribirBase(`contactos?persona_id=eq.${q(pid)}`, { metodo: 'PATCH', cuerpo: { telefono: antes.telefono, direccion: antes.direccion } });
 };
-const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 
 // enviar_formulario como anon, por la Data API
 const enviarApi = async (token, acepta, datos) => {
