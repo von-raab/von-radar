@@ -35,7 +35,7 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>` (lista, formulario, reporte, revisión), sin la sesión del equipo y sin supabase-js (`rpcPublica`) |
 | `crear-clave.html`, `src/crear-clave/` | Crear la contraseña desde el enlace del correo (S80) |
 | `manual.html`, `scripts/manual.js` | El manual (`docs/manual-del-radar.md`) convertido a HTML dentro del build |
-| `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` (`humo`, `textos`, `almacenamiento`, `controles`…). De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`, los almacenamientos y el arranque del cliente en `src/almacen-falso.mjs` |
+| `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` (`humo`, `textos`, `almacenamiento`, `controles`…). De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`, los almacenamientos y el arranque del cliente en `src/almacen-falso.mjs`, el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js` |
 | `importador/` | Carga los datos a Supabase desde un JSON fuera del repo (ver "Importador") |
 | `pruebas/` | E2E de Playwright: `radar.mjs` (helpers), `sesiones.mjs` y `global-setup.mjs` (sesiones por rol), `proyectos-e2e.mjs`; `vigia/` va aparte |
 | `supabase/` | `migrations/`, `seed.sql` sintético, pgTAP (`tests/database/`), `tests/imitacion.sql`, `functions/` (`admin-usuarios`, `captura` —apagada sin `APIFY_TOKEN`— y `_compartido`, que `src/calculo/` reexporta) y `templates/` (correos) |
@@ -243,8 +243,9 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
   Supabase local, eso apunta a **producción**, con datos personales reales: solo con un usuario propio y para mirar.
 - **Sesiones:** el `globalSetup` entra una vez por rol (`equipo`, `equipo2`, `admin`, `sinacceso`, `actividad`) y
   `abrirRadar(page, {rol})` (por defecto `equipo`) deja esa sesión y espera el Home pintado (`#hKpis .hk`).
-  `leerBase` / `escribirBase` / `idDe` / `asignar` (`sesiones.mjs`) leen, escriben y dejan a un rol a cargo sin pasar
-  por la app. Una vista de admin en B se abre con `{ rol: 'admin' }`.
+  `leerBase` / `escribirBase` / `idDe` / `asignar` / `rpc` / `crearPropuestaPorApi` / `borrarCampana` (`sesiones.mjs`)
+  leen, escriben y dejan a un rol a cargo sin pasar por la app. Antes de copiar un helper, búscalo en `radar.mjs`
+  (`vigilarErrores`, `crearCampanaEnB`, `q`, `aviso`…), `sesiones.mjs` y `codigo.mjs`. Una vista de admin en B se abre con `{ rol: 'admin' }`.
 - **La base es compartida:** los tests corren en paralelo contra el mismo Supabase. Lo que se crea lleva un nombre único
   por corrida; lo que se edita es una persona del seed que nadie más toca. Antes de recargar o leer la base,
   `esperarGuardados(page)`; en B, `recargarAlDia(page)`. `config_equipo` es una fila: `configSinGuardar(page)`, o el
