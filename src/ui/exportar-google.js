@@ -11,7 +11,6 @@ import { RED } from './redes.js';
 import { columnasSheet, filasSheet, laminas, nombreArchivo } from '../calculo/exportar-reporte.js';
 // S46: descargar vive aparte, para que Creadores (Exportar a Excel) no arrastre este módulo al entrar.
 import { descargar } from './descargar.js';
-export { descargar };
 
 /** Los dos botones (reportes.js los pinta). */
 export const botonesGoogle = () => `

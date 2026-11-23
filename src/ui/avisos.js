@@ -78,8 +78,6 @@ const volverAlOrigen = h => {
    Ctrl/⌘ Z no hace nada. La entrada sale del historial al empezar (salga bien o no) y su aviso, si sigue a la vista,
    se va. */
 const deshacedor = crearDeshacedor({ avisar: (texto, o) => avisar(texto, o), fallas: () => fallasDeGuardado() });
-/** Lo último que se puede deshacer y lo que se está deshaciendo. */
-export const estadoDeshacer = deshacedor.estado;
 /** Quien quiere saber cuando cambia el historial (el botón de la barra). Devuelve cómo dejar de escuchar. */
 export const alCambiarDeshacer = deshacedor.alCambiar;
 /** Lo que hay en el historial, de la más vieja a la más nueva (para los E2E, por el puente). */

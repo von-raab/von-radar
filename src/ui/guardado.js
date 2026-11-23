@@ -215,9 +215,7 @@ const indicador = crearIndicador({
 });
 export const guardando = indicador.seguir;
 export const guardadosPendientes = indicador.pendientes;
-export const olvidarErrorDeGuardado = indicador.olvidarError;
 export const fallasDeGuardado = indicador.fallas;
-export const hayGuardadosPendientes = indicador.hayPendientes;
 export const yaNoFaltaGuardar = indicador.yaNoFalta;
 
 /**
