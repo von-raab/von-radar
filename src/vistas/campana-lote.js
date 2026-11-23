@@ -136,6 +136,7 @@ const porId = filas => { const m = new Map(); filas.forEach(f => idsDe(f.p).forE
 
 /* ---------- Cambiar estado a… ---------- */
 
+const NINGUNO = 'Ninguno de los elegidos está en esta campaña.';
 /**
  * @param {any} c @param {string[]} ids los elegidos @param {import('../calculo/seguimiento.js').EstadoCreador} estado
  * @returns {Promise<import('./lote.js').Resultado>}
@@ -143,7 +144,7 @@ const porId = filas => { const m = new Map(); filas.forEach(f => idsDe(f.p).forE
 const estadoLote = async (c, ids, estado) => {
   const filas = CTX ? CTX.creadores(c) : [];
   const grupos = gruposDeLote(filas, ids);
-  if (!grupos.length) return { ok: false, texto: 'Ninguno de los elegidos está en esta campaña.' };
+  if (!grupos.length) return { ok: false, texto: NINGUNO };
   const r = await guardando(guardarEstadoCreadores(c.id, grupos, estado), 'el estado', { id: `${c.id}|lote` });
   if (!r.ok) return { ok: false, texto: r.error?.message || 'No se guardó el estado.' };
   const ids1 = porId(filas);
@@ -219,12 +220,12 @@ const deshacerAsignar = async (c, cambios, uid, tocadas) => {
   return otros ? { ok: true, nota: textoCambiadosDespues(otros) } : true;
 };
 
+const elegidasDe = (c, ids) => { const s = new Set(ids); return (CTX ? CTX.creadores(c) : []).filter(f => s.has(f.p.id)); };
 /** @param {any} c @param {string[]} ids @param {string} valor un user_id o 'nadie' @returns {Promise<import('./lote.js').Resultado>} */
 const asignarLote = async (c, ids, valor) => {
   const uid = valor === SIN_RESPONSABLE.v ? null : valor;
-  const elegidos = new Set(ids);
-  const elegidas = (CTX ? CTX.creadores(c) : []).filter(f => elegidos.has(f.p.id));
-  if (!elegidas.length) return { ok: false, texto: 'Ninguno de los elegidos está en esta campaña.' };
+  const elegidas = elegidasDe(c, ids);
+  if (!elegidas.length) return { ok: false, texto: NINGUNO };
   const r = await asignar(c, elegidas, uid);
   if (!r.ok) return { ok: false, texto: r.error?.message || 'No se guardó el responsable.' };
   const { cambios, tocadas } = r.valor;
@@ -255,9 +256,8 @@ const asignarUno = async sel => {
 
 /** @param {any} c @param {string[]} ids @returns {Promise<import('./lote.js').Resultado>} */
 const quitarLote = async (c, ids) => {
-  const elegidos = new Set(ids);
-  const elegidas = (CTX ? CTX.creadores(c) : []).filter(f => elegidos.has(f.p.id));
-  if (!elegidas.length) return { ok: false, texto: 'Ninguno de los elegidos está en esta campaña.' };
+  const elegidas = elegidasDe(c, ids);
+  if (!elegidas.length) return { ok: false, texto: NINGUNO };
   /** @type {{f: Fila, k: number, quitado: {filas: any[], plan: any[]}}[]} */ const quitados = [];
   /** @type {string[]} */ const conPub = [];
   /** @type {any[]} */ const errores = [];
@@ -342,8 +342,7 @@ const cuentasDe = (c, filas) => filas.flatMap(({ p, h }) => {
 });
 /** @param {any} c @param {string[]} ids @returns {Promise<import('./lote.js').Resultado>} */
 const copiarLote = async (c, ids) => {
-  const elegidos = new Set(ids);
-  const lineas = cuentasDe(c, (CTX ? CTX.creadores(c) : []).filter(f => elegidos.has(f.p.id)));
+  const lineas = cuentasDe(c, elegidasDe(c, ids));
   if (!lineas.length) return { ok: false, texto: 'Los elegidos no tienen cuentas para copiar.' };
   try { await navigator.clipboard.writeText(lineas.join('\n')); }
   catch { return { ok: false, texto: 'No se pudo copiar: el navegador no dejó usar el portapapeles.' }; }
