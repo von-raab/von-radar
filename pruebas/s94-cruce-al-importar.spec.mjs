@@ -6,7 +6,7 @@
 // publicidad. Lo que hace el importador al final de cada carga lo prueba `node importador/prueba-ci.mjs cruce` (CI).
 // Todo sintético, con un sufijo por corrida; la campaña y la publicación se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -20,21 +20,8 @@ const KW = `s94kw${SUF}`;
  * Data API, como queda al escribirla en el brief) y deja a los dos en "Aceptó". Devuelve el código y los ids.
  */
 const crearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
-  for (let i = 0; i < 2; i++) await botones.first().click();
-  await page.fill('#cNom', `Cruce ${SUF}`);
-  await page.fill('#cCli', 'Cliente S94');
-  await page.fill('#cDesde', iso(-10));
-  await page.fill('#cHasta', iso(10));
-  await page.fill('#cMarca', '@Marca_S94, @otra_s94');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Cruce ${SUF}`, cliente: 'Cliente S94', creadores: 2,
+    desde: iso(-10), hasta: iso(10), antes: p => p.fill('#cMarca', '@Marca_S94, @otra_s94') });
   const [camp] = await leerBase(`campanas?select=extra&id=eq.${q(cod)}`);
   expect(camp.extra.cuentas_marca).toEqual(['marca_s94', 'otra_s94']);
   const r = await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'PATCH', cuerpo: { extra: { ...camp.extra, keywords: [KW] } } });

@@ -2,7 +2,7 @@
 // las piezas del export cuya campaña no es clara (campana_id null): registrar ese link en una campaña se la asigna, y suma. Si el link
 // ya es de otra campaña no se mueve, y el aviso dice en cuál. Links sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaEnB } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -11,18 +11,7 @@ const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: pag
 
 /** Crea en B una campaña con un creador y devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S61');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const [pid] = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: 'Cliente S61' });
   return { cod, pid };
 };
 

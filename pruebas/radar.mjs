@@ -106,6 +106,30 @@ export const enRadar = (page, fn, ...args) =>
 // Playwright acepta solo ese aviso y la recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado
 // para otro diálogo), la recarga se queda esperando hasta el tope del test. No usa timers: sirve también con
 // page.clock.install.
+/**
+ * Crea una campaña por la pantalla (Campañas → Nueva) con los primeros `creadores` sugeridos libres, espera a que se
+ * guarde y devuelve su código y los ids de sus creadores. Las fechas van antes de elegir (no cambian los sugeridos) y
+ * `antes(page)` corre justo antes de "Crear".
+ */
+export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, desde = null, hasta = '2026-12-20', antes = null }) => {
+  await page.click('#navCamps');
+  await page.click('#bNueva');
+  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  if (desde) await page.fill('#cDesde', desde);
+  await page.fill('#cHasta', hasta);
+  const libres = page.locator('#sug [data-add]:not([aria-disabled="true"])');
+  for (let i = 0; i < creadores; i++) await libres.first().click();
+  await page.fill('#cNom', nombre);
+  await page.fill('#cCli', cliente);
+  if (antes) await antes(page);
+  await page.click('#bCrear');
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
+  await enRadar(page, () => guardadosPendientes());
+  const cod = (await page.textContent('#cvCod')).trim();
+  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  return { cod, pids };
+};
+
 export const esperarGuardados = (page) => enRadar(page, async () => { await scGuardarYa(); await guardadosPendientes(); });
 
 // S20: la configuración es del equipo (config_equipo, una sola fila) y solo un admin la guarda. Un test que prueba

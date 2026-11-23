@@ -6,7 +6,7 @@
 // `captura_config` es una sola fila: los tests que la cambian corren en serie dentro de este archivo y la dejan como
 // estaba (apagada, con los topes por defecto). Ningún otro spec la lee de la base (los demás simulan `estado`).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, aviso } from './radar.mjs';
+import { abrirRadar, enRadar, aviso, crearCampanaEnB } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -158,19 +158,7 @@ test('`equipo` no ve la sección ni la línea de captura de la campaña', async 
 });
 
 /** Crea en B una campaña con un creador y deja abierta su vista. */
-const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S102');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  return (await page.textContent('#cvCod')).trim();
-};
+const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S102' })).cod;
 
 test('la campaña (admin): "Captura: … este mes" y su tope propio, con Deshacer; el equipo no lo ve', async ({ page, browser }) => {
   await simular(page);

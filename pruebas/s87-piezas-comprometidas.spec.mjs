@@ -5,7 +5,7 @@
 // deja Publicada la pieza comprometida que corresponde; al borrarlo, vuelve a Pendiente.
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -20,20 +20,8 @@ const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: pag
  * 1 reel y otro con 1 post), como lo deja el paso de Crear campaña. Devuelve el código y los ids, con la vista abierta.
  */
 const crearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
-  for (let i = 0; i < 3; i++) await botones.first().click();
-  await page.fill('#cNom', `Piezas ${SUF}`);
-  await page.fill('#cCli', 'Cliente S87');
-  await page.fill('#cDesde', iso(-10));
-  await page.fill('#cHasta', iso(20));
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Piezas ${SUF}`, cliente: 'Cliente S87', creadores: 3,
+    desde: iso(-10), hasta: iso(20) });
   const pedidos = [{ Reel: 2, Story: 1 }, { Reel: 1 }, { Post: 1 }];
   const filas = await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`);
   for (const [i, pid] of pids.entries()) {

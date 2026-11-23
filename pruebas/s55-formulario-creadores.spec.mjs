@@ -11,7 +11,7 @@
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
 import { leerBase, escribirBase, supabaseLocal, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -55,18 +55,7 @@ const enviarApi = async (token, acepta, datos) => {
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', `Marca S55 ${SUF}`);
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const [pid] = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: `Marca S55 ${SUF}` });
   return { cod, pid };
 };
 

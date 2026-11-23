@@ -4,7 +4,7 @@
 // campana_pasos (RLS para miembros). Todo lo que se escribe es sintético, con sufijo de esta
 // corrida, y la base es compartida: se cuenta lo de la campaña propia, no el total.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -13,24 +13,7 @@ const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 // Crea una campaña en B con las fechas dadas y devuelve su código.
-const crearCampana = async (page, nom, desde, hasta) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  // Desde S37, en B la lista de sugeridos deja a la vista, en "Agregado" (aria-disabled), a quienes ya están
-  // elegidos, y la elección sigue de una campaña a la siguiente: se agrega el primero que todavía no está.
-  const libre = '#sug [data-add]:not([aria-disabled="true"])';
-  await page.waitForSelector(`#vCamp:not(.oculto) ${libre}`);
-  await page.click(libre);
-  await page.fill('#cNom', nom);
-  await page.fill('#cCli', 'Cliente S32');
-  await page.fill('#cDesde', desde);
-  await page.fill('#cHasta', hasta);
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
-  const cod = (await page.textContent('#cvCod')).trim();
-  await enRadar(page, () => guardadosPendientes());
-  return cod;
-};
+const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaEnB(page, { nombre: nom, cliente: 'Cliente S32', desde, hasta })).cod;
 const volverAlHome = async page => {
   await page.click('#navHome');
   await page.waitForSelector('#vHome:not(.oculto)');

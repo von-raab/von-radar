@@ -3,7 +3,7 @@
 // la función simulada por page.route respondiendo `configurado: true` y encendida, aparece el botón. Nada llama a Apify:
 // la función simulada nunca sale del navegador. Nombres sintéticos con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, crearCampanaEnB } from './radar.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
@@ -25,19 +25,7 @@ const simular = async (page, { estado, actualizar = { ok: false, motivo: 'muy_se
 };
 
 /** Crea en B una campaña con un creador y deja abierta su vista. */
-const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S99');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  return (await page.textContent('#cvCod')).trim();
-};
+const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S99' })).cod;
 
 test('sin APIFY_TOKEN (la función del Supabase local) Publicaciones se ve como antes: no hay "Actualizar cifras"', async ({ page }) => {
   const errores = await abrirRadar(page);

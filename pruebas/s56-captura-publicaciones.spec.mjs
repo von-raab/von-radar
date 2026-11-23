@@ -4,7 +4,7 @@
 // recalculan) o se importan de un CSV, y las cifras de la campaña las suman.
 // Todos los links son sintéticos y llevan un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaEnB } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -13,22 +13,7 @@ const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).pad
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea en B una campaña con `n` creadores y devuelve su código y los ids de sus creadores. */
-const crearCampana = async (page, n, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
-  for (let i = 0; i < n; i++) await botones.first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S56');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
-  return { cod, pids };
-};
+const crearCampana = (page, n, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S56', creadores: n });
 
 test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la base, los creadores pasan a "Publicó" y editar una cifra recalcula el EMV',
   async ({ page }) => {

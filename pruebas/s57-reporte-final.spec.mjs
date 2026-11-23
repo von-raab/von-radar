@@ -9,7 +9,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
 import { escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -18,22 +18,7 @@ const es = n => Math.round(n).toLocaleString('es-CL');
 const cifraVista = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 /** Crea en B una campaña con 2 creadores (como S56) y devuelve su código y los ids de sus creadores. */
-const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
-  for (let i = 0; i < 2; i++) await botones.first().click();
-  await page.fill('#cNom', nombre);
-  await page.fill('#cCli', 'Cliente S57');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
-  return { cod, pids };
-};
+const crearCampana = (page, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S57', creadores: 2 });
 
 // Las piezas, registradas en el Radar (origen radar), con cifras: la de más EMV es la segunda.
 const piezas = (cod, pids) => [
