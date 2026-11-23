@@ -1,7 +1,7 @@
 // ui/dom.js: ponerHTML no reemplaza los nodos si el HTML es el mismo de la última vez (2026-11-17). Elementos de
 // mentira: solo importa qué se asigna a innerHTML.
-import { describe, it, expect } from 'vitest';
-import { ponerHTML, olvidarHTML } from './dom.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { ponerHTML, olvidarHTML, mensajeEn } from './dom.js';
 
 const elemento = () => {
   const el = { asignaciones: 0, _html: '' };
@@ -34,5 +34,25 @@ describe('ponerHTML', () => {
     olvidarHTML(el);
     expect(ponerHTML(el, 'x')).toBe(true);
     expect(el.asignaciones).toBe(2);
+  });
+});
+
+// Auditoría (vistas D5): el mensaje de estado de un formulario (Mi cuenta, Cambiar mi contraseña, Usuarios, Seguridad).
+describe('mensajeEn', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('muestra el texto con su tipo (error si no se dice) y lo esconde con texto vacío', () => {
+    const m = { hidden: true, textContent: '', dataset: {} };
+    vi.stubGlobal('document', { getElementById: id => (id === 'unMsg' ? m : null) });
+    const mensaje = mensajeEn('unMsg');
+    mensaje('No se guardó.');
+    expect(m).toEqual({ hidden: false, textContent: 'No se guardó.', dataset: { tipo: 'error' } });
+    mensaje('Listo.', 'ok');
+    expect(m).toEqual({ hidden: false, textContent: 'Listo.', dataset: { tipo: 'ok' } });
+    mensaje('');
+    expect(m.hidden).toBe(true);
+  });
+  it('si el elemento no está, no hace nada', () => {
+    vi.stubGlobal('document', { getElementById: () => null });
+    expect(() => mensajeEn('noEsta')('Hola')).not.toThrow();
   });
 });

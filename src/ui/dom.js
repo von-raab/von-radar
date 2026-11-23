@@ -6,6 +6,16 @@
  */
 export const $ = id => document.getElementById(id);
 
+/**
+ * El mensaje de estado de un formulario: `mensajeEn('cuMsg')(texto, tipo)` lo muestra con su tipo ('error' si no se
+ * dice; 'ok' en verde) y con texto vacío lo esconde. Si el elemento no está, no hace nada.
+ * @param {string} id @returns {(texto: string, tipo?: string) => void}
+ */
+export const mensajeEn = id => (texto, tipo = 'error') => {
+  const m = $(id); if (!m) return;
+  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
+};
+
 // 2026-11-17: el último HTML que ponerHTML puso en cada elemento.
 const PUESTO = new WeakMap();
 /**

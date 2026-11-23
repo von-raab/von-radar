@@ -3,7 +3,7 @@
 // (configGuardar, con la versión leída); la RLS solo deja guardarlas a un admin con su código confirmado (o a
 // cualquier admin si la exigencia está apagada). pintarCfg() (mas.js) la llama al abrir Ajustes.
 // S82: suma los días que dura la sesión de quien entra con "Mantener mi sesión iniciada" (sesion_dias, 1 a 90).
-import { $ } from '../ui/dom.js';
+import { $, mensajeEn } from '../ui/dom.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin, configGuardar } from '../estado.js';
 import { seguridadActual, anotarSeguridad } from '../datos/seguridad.js';
@@ -44,10 +44,6 @@ const contenido = () => `
     escribir su contraseña en ese computador o teléfono hasta que pasen estos días. Entre ${DIAS_MIN} y ${DIAS_MAX} días.</p>
   <p class="usr-msg" id="segDiasMsg" role="status" aria-live="polite" hidden></p>`;
 
-const mensajeEn = (id) => (texto, tipo = 'error') => {
-  const m = $(id); if (!m) return;
-  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
-};
 const mensaje = mensajeEn('segMsg');
 const mensajeDias = mensajeEn('segDiasMsg');
 

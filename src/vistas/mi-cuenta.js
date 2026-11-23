@@ -6,7 +6,7 @@
 //   - "Cerrar mis otras sesiones": signOut({scope: 'others'}) (datos/sesion.js). Esta sigue abierta.
 //   - "Cambiar mi contraseña" abre el diálogo de S65.
 // La clave del QR solo se muestra: no se guarda ni se loguea, y se borra al cerrar.
-import { $ } from '../ui/dom.js';
+import { $, mensajeEn } from '../ui/dom.js';
 import { cerrarOtrasSesiones } from '../datos/sesion.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from '../datos/codigo.js';
 import { abrirMiClave } from './mi-clave.js';
@@ -44,10 +44,7 @@ export const enviarCerrarOtras = async (cerrar = cerrarOtrasSesiones) => {
 };
 
 let factorNuevo = null;
-const mensaje = (texto, tipo = 'error') => {
-  const m = $('cuMsg');
-  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
-};
+const mensaje = mensajeEn('cuMsg');
 const limpiarActivacion = () => {
   factorNuevo = null;
   $('cuActivarForm').hidden = true;

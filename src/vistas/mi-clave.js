@@ -7,7 +7,7 @@
 // S71: la actual se verifica con signInWithPassword, así que con el CAPTCHA encendido en Auth también pide la
 // verificación de Cloudflare Turnstile: el widget (#mcCaptcha) se dibuja la primera vez que se abre el diálogo, solo
 // si el build trae VITE_TURNSTILE_SITE_KEY, y se reinicia después de cada intento (el token es de un solo uso).
-import { $ } from '../ui/dom.js';
+import { $, mensajeEn } from '../ui/dom.js';
 import { cambiarMiClave } from '../datos/sesion.js';
 import { crearVerificacion } from '../captcha-perezoso.js';
 
@@ -36,10 +36,7 @@ export const enviarMiClave = async ({ actual, nueva, token = '', falta = '' }, c
 
 const MC_CAMPOS = { actual: 'mcActual', nueva: 'mcNueva' };
 
-const mcMensaje = (texto, tipo = 'error') => {
-  const m = $('mcMsg');
-  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
-};
+const mcMensaje = mensajeEn('mcMsg');
 const mcMarcar = (campo) => {
   Object.values(MC_CAMPOS).forEach(id => $(id).removeAttribute('aria-invalid'));
   if (MC_CAMPOS[campo]) { $(MC_CAMPOS[campo]).setAttribute('aria-invalid', 'true'); $(MC_CAMPOS[campo]).focus(); }

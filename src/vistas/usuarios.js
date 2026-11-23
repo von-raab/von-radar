@@ -5,7 +5,7 @@
 // la sección a quien no es admin es solo comodidad. pintarCfg() (mas.js) la llama cada vez que se abre Ajustes: sin rol
 // admin la sección queda oculta.
 import { esc } from '../ui/formato.js';
-import { $ } from '../ui/dom.js';
+import { $, mensajeEn } from '../ui/dom.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin } from '../estado.js';
 import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe, enviarEnlaceA } from '../datos/usuarios.js';
@@ -139,10 +139,7 @@ const cargarLista = async () => {
   pintarLista();
 };
 
-const mensaje = (texto, tipo = 'error') => {
-  const m = $('usrMsg'); if (!m) return;
-  m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
-};
+const mensaje = mensajeEn('usrMsg');
 
 const marcarCampo = (campo) => {
   ['usrUsuario', 'usrClave', 'usrRol'].forEach(id => $(id)?.removeAttribute('aria-invalid'));
