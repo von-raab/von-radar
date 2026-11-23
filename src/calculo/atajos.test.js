@@ -64,6 +64,12 @@ describe('textoAtajo y ariaAtajo', () => {
     expect(textoAtajo(atajo('cerrar'), true)).toBe('Esc');
     expect(textoAtajo(atajo('rango'), true)).toBe('Shift + clic');
   });
+  test('cada tecla puede ir envuelta (la hoja de atajos usa <kbd>), ya con ⌘ o Ctrl', () => {
+    const kbd = x => (x === 'clic' ? x : `<kbd>${x}</kbd>`);
+    expect(textoAtajo(atajo('buscar'), true, kbd)).toBe('<kbd>⌘</kbd> <kbd>K</kbd>');
+    expect(textoAtajo(atajo('ir-midia'), false, kbd)).toBe('<kbd>G</kbd> luego <kbd>D</kbd>');
+    expect(textoAtajo(atajo('rango'), false, kbd)).toBe('<kbd>Shift</kbd> + clic');
+  });
   test('aria-keyshortcuts con los dos modificadores; vacío para secuencias y clics', () => {
     expect(ariaAtajo(atajo('buscar'))).toBe('Control+K Meta+K');
     expect(ariaAtajo(atajo('recordar'))).toBe('H');

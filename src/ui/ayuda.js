@@ -7,7 +7,7 @@
 // La tecla ? va por el keydown único de ui/atajos.js.
 import { esc } from './formato.js';
 import { nombreMenu } from './permisos.js';
-import { ATAJOS, agruparAtajos } from '../calculo/atajos.js';
+import { ATAJOS, agruparAtajos, textoAtajo } from '../calculo/atajos.js';
 import { esMac, unaTeclaActiva, fijarUnaTecla, registrarAtajos } from './atajos.js';
 
 /** El manual del Radar, dentro del Radar (S75): el build lo arma desde docs/manual-del-radar.md. */
@@ -21,12 +21,8 @@ const NOTA_GRUPO = {
   ficha: 'Con un creador, una campaña o una propuesta abierta.',
 };
 
-/** Las teclas de un atajo en <kbd>: "⌘ K", "G luego D", "Shift + clic". @param {string[]} teclas @param {boolean} mac */
-const teclasHTML = (teclas, mac) => teclas.map(paso => {
-  const p = paso.split('+');
-  const raton = p[p.length - 1] === 'clic';
-  return p.map(x => x === 'clic' ? 'clic' : `<kbd>${esc(x === 'Mod' ? (mac ? '⌘' : 'Ctrl') : x)}</kbd>`).join(raton ? ' + ' : ' ');
-}).join(' luego ');
+/** Las teclas de un atajo en <kbd>: "⌘ K", "G luego D", "Shift + clic" (textoAtajo de calculo/atajos.js). */
+const kbd = x => (x === 'clic' ? 'clic' : `<kbd>${esc(x)}</kbd>`);
 
 /**
  * La hoja de atajos (lo de adentro de `.ay-atajos`), desde el registro. Con los de una tecla apagados, esos quedan
@@ -37,7 +33,7 @@ export const hojaAtajos = ({ esMac: mac, unaTecla }) => agruparAtajos(ATAJOS).ma
     <h3 id="ayG-${g.ambito}">${esc(g.titulo)}</h3>${NOTA_GRUPO[g.ambito] ? `<p class="ay-donde">${esc(NOTA_GRUPO[g.ambito])}</p>` : ''}
     <dl>${g.atajos.map(a => {
       const off = a.unaTecla && !unaTecla;
-      return `<div${off ? ' class="ay-off"' : ''}><dt>${teclasHTML(a.teclas, mac)}</dt><dd>${esc(a.texto)}${
+      return `<div${off ? ' class="ay-off"' : ''}><dt>${textoAtajo(a, mac, kbd)}</dt><dd>${esc(a.texto)}${
         off ? ' <span class="ay-apagado">Apagado</span>' : ''}</dd></div>`;
     }).join('')}</dl>
   </section>`).join('');

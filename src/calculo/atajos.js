@@ -76,12 +76,13 @@ const partes = paso => {
 };
 
 /**
- * "⌘ K" en un Mac, "Ctrl K" en lo demás; "G luego D"; "Shift + clic".
- * @param {Atajo} a @param {boolean} esMac
+ * "⌘ K" en un Mac, "Ctrl K" en lo demás; "G luego D"; "Shift + clic". `tecla` envuelve cada una (ya con ⌘ o Ctrl):
+ * la hoja de atajos las pone en <kbd>.
+ * @param {Atajo} a @param {boolean} esMac @param {(x: string) => string} [tecla]
  */
-export const textoAtajo = (a, esMac) => a.teclas.map(paso => {
+export const textoAtajo = (a, esMac, tecla = x => x) => a.teclas.map(paso => {
   const { raton } = partes(paso);
-  return paso.split('+').map(x => x === 'Mod' ? (esMac ? '⌘' : 'Ctrl') : x).join(raton ? ' + ' : ' ');
+  return paso.split('+').map(x => tecla(x === 'Mod' ? (esMac ? '⌘' : 'Ctrl') : x)).join(raton ? ' + ' : ' ');
 }).join(' luego ');
 
 /**
