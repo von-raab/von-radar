@@ -39,8 +39,8 @@ import { abrirCampanaVista } from './campana.js';
 /* ================= LA PLANTILLA ================= */
 // Las etiquetas de la plantilla van como siglas en el texto; data-b trae la palabra que se muestra (el CSS la pone).
 const ETQ_B = {'ENG':'Eng.', 'ENG·D':'Eng. decl.', 'LIKES':'Likes', 'COM':'Coment.', 'MUJ':'Mujeres', 'CHILE':'Chile', 'EMV':'EMV'};
-// Un número con un decimal, como lo escribe el país: 3,2. Sin dato, la raya.
-const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
+// Un número con un decimal, como lo escribe el país: 3,2. Sin dato, la raya. También en la ficha.
+export const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
 // Las medidas de la plantilla (S34, PRD v2 §5): el engagement por cada 100 y por cada 1.000 seguidores, y los likes y
 // comentarios promedio de sus últimas 5 piezas con nosotros (las de la tabla `piezas`; sin piezas, la raya).
 const statsB = (p, s) => {

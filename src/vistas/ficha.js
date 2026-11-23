@@ -28,14 +28,13 @@ import { leerLecturas } from '../datos/seguidores.js';
 import { montarHistorial, soltarHistorial, enfocarNota } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { botonFavorito, anotarReciente } from './favoritos.js';
-import { carta, render } from './creadores.js';
+import { carta, render, d1 } from './creadores.js';
 import { CMP, cmpToggle, abrirDuelo } from './duelo.js';
 import { persChips, persAgregar, PERS_LARGO, abrirEditor, pedirContacto, estadoContacto } from './alta-editor.js';
 
 /* ================= FICHA ================= */
 /* ---------- las cifras, la personalidad y el contacto (S35) ---------- */
 // El contacto (los cinco, la ficha de envío y los demás datos, y su texto para copiar): ui/contacto.js.
-const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
 // Las cifras (S35): el engagement como en la plantilla v2 (Eng/100 y Eng/1000, calculo/plantilla.js), y abajo cuatro
 // de contexto: sin tarifa declarada ni de dónde salió.
 const cifrasB = p => {
