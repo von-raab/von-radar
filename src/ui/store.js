@@ -12,6 +12,9 @@
  *   removeItem?: (k: string) => void, key?: (i: number) => string|null, length?: number}} Almacen
  */
 
+/** Lo que devuelva `f`, o `siFalla` si lanza: el único try/catch del store. @template T @param {() => T} f @param {T} siFalla */
+const intentar = (f, siFalla) => { try { return f(); } catch { return siFalla; } };
+
 /**
  * Un store sobre el almacenamiento que entregue `dame` (se pide en cada acceso, dentro del try).
  * @param {() => Almacen} dame
@@ -24,59 +27,42 @@ export const crearStore = dame => ({
    * @param {T} porDefecto
    * @returns {any}
    */
-  get: (clave, porDefecto) => {
-    try { const t = dame().getItem(clave); return t ? JSON.parse(t) : porDefecto; }
-    catch { return porDefecto; }
-  },
+  get: (clave, porDefecto) => intentar(() => { const t = dame().getItem(clave); return t ? JSON.parse(t) : porDefecto; }, porDefecto),
   /**
    * Guarda `valor` como JSON. Devuelve false si no se pudo (por ejemplo, con la cuota llena).
    * @param {string} clave
    * @param {unknown} valor
    * @returns {boolean}
    */
-  set: (clave, valor) => {
-    try { dame().setItem(clave, JSON.stringify(valor)); return true; }
-    catch { return false; }
-  },
+  set: (clave, valor) => intentar(() => { dame().setItem(clave, JSON.stringify(valor)); return true; }, false),
   /**
    * El texto guardado tal cual (sin JSON), o null si no hay o no se puede leer.
    * @param {string} clave
    * @returns {string|null}
    */
-  getTexto: clave => {
-    try { return dame().getItem(clave); }
-    catch { return null; }
-  },
+  getTexto: clave => intentar(() => dame().getItem(clave), null),
   /**
    * Guarda el texto tal cual. Devuelve false si no se pudo.
    * @param {string} clave
    * @param {string} texto
    * @returns {boolean}
    */
-  setTexto: (clave, texto) => {
-    try { dame().setItem(clave, texto); return true; }
-    catch { return false; }
-  },
+  setTexto: (clave, texto) => intentar(() => { dame().setItem(clave, texto); return true; }, false),
   /**
    * Borra `clave`. Devuelve false si no se pudo.
    * @param {string} clave
    * @returns {boolean}
    */
-  quitar: clave => {
-    try { dame().removeItem?.(clave); return true; }
-    catch { return false; }
-  },
+  quitar: clave => intentar(() => { dame().removeItem?.(clave); return true; }, false),
   /**
    * Todas las claves guardadas, ordenadas (las junta antes de que nadie toque nada). Vacía si no se puede leer.
    * @returns {string[]}
    */
-  claves: () => {
-    try {
-      const a = dame(), out = [];
-      for (let i = 0; i < (a.length || 0); i++) { const k = a.key(i); if (k !== null) out.push(k); }
-      return out.sort();
-    } catch { return []; }
-  },
+  claves: () => intentar(() => {
+    const a = dame(), out = [];
+    for (let i = 0; i < (a.length || 0); i++) { const k = a.key(i); if (k !== null) out.push(k); }
+    return out.sort();
+  }, []),
 });
 
 /** El de la página: el localStorage del navegador. */
