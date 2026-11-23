@@ -819,15 +819,6 @@
    ============================================================================================ */
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst th.lsel[hidden]{display:none!important}
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst :is(th,td).lsel{width:40px;padding:0 4px 0 14px;text-align:left;cursor:pointer}
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input{appearance:none;-webkit-appearance:none;display:grid;place-items:center;
-  width:18px;height:18px;margin:0;padding:0;border:2px solid var(--b-control-borde);border-radius:3px;background:var(--b-surface);
-  cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input:hover{border-color:var(--b-text)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input:is(:checked,:indeterminate){background:var(--b-am);border-color:var(--b-am)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input:checked::after{content:"";width:4px;height:8px;margin-top:-2px;
-  border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
-:root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input:indeterminate::after{content:"";width:8px;height:2px;background:#141413}
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst tbody tr.elegida,
 :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst tbody tr.elegida:hover{background:var(--b-am-50)}
 
@@ -867,11 +858,9 @@
   /* sobre la barra de secciones del celular (S72), que va fija abajo */
   :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) :is(.armarbar.on,.lotebar.on){bottom:calc(var(--b-barra,0px) + 12px)}
   :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotecombo .cbx-in{height:44px;font-size:16px}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input{width:22px;height:22px}
 }
 @media (prefers-reduced-motion:reduce){
   :root[data-diseno="b"] :is(#vBusca,#vScout,#vCampana) .lotebar{animation:none}
-  :root[data-diseno="b"] :is(#vBusca,#vScout) table.lst .lsel input{transition:none}
 }
 
 /* ============================================================================================
