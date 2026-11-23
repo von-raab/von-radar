@@ -14,6 +14,7 @@ import { ER_BINS, erBin, percentilEmp, erConfiable as erConfiableCon } from '../
 import { P, PID, CFG, T, invalidarFitER, versionP } from '../estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { invalidarUniversos } from './estadistica.js';
+import { barraGenero } from './ficha.js';
 
 const bandera = iso => !iso || iso.length !== 2 ? '' :
   String.fromCodePoint(...[...iso.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0)));
@@ -229,11 +230,7 @@ export const aInforme = () => {
   <div class="bloque">
     <h4>Género y edad</h4>
     <div class="de">Medido · audiencia de seguidores</div>
-    ${f != null ? `<div class="gen">
-      <div class="genbar"><i style="width:${f}%;background:var(--negro)"></i>
-        <i style="width:${100-f}%;background:var(--vr)"></i></div>
-      <div class="genlab"><span>Mujeres ${f}%</span><span>Hombres ${100-f}%</span></div></div>`
-    : '<p class="nota">Sin datos de género.</p>'}
+    ${f != null ? barraGenero(f) : '<p class="nota">Sin datos de género.</p>'}
     ${e.some(v=>v) ? `<div class="metros">${EDADES.map((n,i) =>
       metroL(n, e[i], (e[i]||0) === mxE)).join('')}</div>` : ''}
     <p class="nota" style="margin:12px 0 0">La medición entrega el género y la edad por

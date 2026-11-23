@@ -117,6 +117,12 @@ const mostrarSeguidores = p => {
   else estadoCaptura().then(e => { if (e?.configurado && fichaAbierta() === id) seguir(); });
 };
 
+/** La barra de género con el % de mujeres `f` (también en Audiencia). @param {number} f */
+export const barraGenero = f => `<div class="gen">
+  <div class="genbar"><i style="width:${f}%;background:var(--negro)"></i>
+    <i style="width:${100-f}%;background:var(--vr)"></i></div>
+  <div class="genlab"><span>Mujeres ${f}%</span><span>Hombres ${100-f}%</span></div></div>`;
+
 const ficha = document.getElementById('ficha'), ovl = document.getElementById('ovl');
 let ABIERTA = null;   // el id del creador que muestra la ficha mientras está abierta
 /** El id del creador de la ficha abierta, o null si está cerrada (para reabrirla al repintar la vista). */
@@ -204,10 +210,7 @@ export const abrir = (id, { repintar = false } = {}) => {
 
       <details class="sec"><summary>Audiencia</summary><div class="secbody">
         ${p.cuentas.length > 1 ? '<p class="nota" style="margin:0 0 12px">Ponderada por seguidores entre sus '+p.cuentas.length+' cuentas.</p>':''}
-        ${f != null ? `<div class="gen">
-          <div class="genbar"><i style="width:${f}%;background:var(--negro)"></i>
-            <i style="width:${100-f}%;background:var(--vr)"></i></div>
-          <div class="genlab"><span>Mujeres ${f}%</span><span>Hombres ${100-f}%</span></div></div>`:''}
+        ${f != null ? barraGenero(f) : ''}
         ${e.some(v=>v) ? `<div class="metros">${EDADES.map((n,i) =>
           metro(n, e[i], (e[i]||0) === mx)).join('')}</div>`:''}
         ${(p.paises||[]).length ? `<div style="margin-top:14px" class="metros">
