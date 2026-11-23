@@ -33,7 +33,7 @@ import { sumarSeleccion, restarSeleccion, estadoPagina, idsEnDestino, sinLosQueY
 import { guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
 import { montarSeleccion, casillaSel } from '../ui/seleccion.js';
 import { montarBarraLote, loteACampana } from './lote.js';
-import { scPropuestas, scGuardarYa, scSiAbiertaRecargar } from './scouting.js';
+import { scPropuestas, scGuardarYa, scSiAbiertaRecargar, opcionesConConteo } from './scouting.js';
 import { abrirCampanaVista } from './campana.js';
 
 /* ================= LA PLANTILLA ================= */
@@ -796,17 +796,9 @@ export const montarCreadores = () => {
   // Comuna (dónde vive) y tipo de contenido (nicho declarado): son listas largas, así que van
   // como selector y no como etiqueta.
   (() => {
-    const cuenta = campo => {
-      const t = {};
-      P.forEach(p => { const v = campo(p); if (v) t[v] = (t[v]||0)+1; });
-      return Object.entries(t).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],'es'));
-    };
-    const llenar = (id, pares, cero) => {
-      $(id).innerHTML = `<option value="">${cero}</option>` +
-        pares.map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
-    };
-    llenar('fComuna', cuenta(p => p.comuna), 'Todas las comunas');
-    llenar('fNicho', cuenta(p => p.contacto?.nicho), 'Todo el contenido');
+    const porNombre = (a, b) => a.localeCompare(b, 'es');
+    $('fComuna').innerHTML = opcionesConConteo(p => p.comuna, 'Todas las comunas', porNombre);
+    $('fNicho').innerHTML = opcionesConConteo(p => p.contacto?.nicho, 'Todo el contenido', porNombre);
     $('fComuna').onchange = e => { F.comunaSel = e.target.value; PAG = 1; render(); sfx('tick'); };
     $('fNicho').onchange  = e => { F.nichoSel  = e.target.value; PAG = 1; render(); sfx('tick'); };
   })();

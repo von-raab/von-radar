@@ -646,17 +646,20 @@ export const scVerPropuesta = () => {
   $('propImp').onclick = () => window.print();
 };
 const cerrarPropuesta = () => { $('propw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('propw')); };
+/**
+ * Las opciones de un selector (Comuna, Contenido) con cuántos creadores tiene cada valor: primero la vacía (`cero`) y
+ * después el que más tiene; los empates, en el orden de P o como diga `desempate` (Creadores, por nombre).
+ */
+export const opcionesConConteo = (campo, cero, desempate = () => 0) => {
+  const t = {};
+  P.forEach(p => { const v = campo(p); if (v) t[v] = (t[v]||0)+1; });
+  return `<option value="">${cero}</option>` + Object.entries(t).sort((a,b) => b[1]-a[1] || desempate(a[0], b[0]))
+    .map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
+};
 const scPintarBrief = () => {
-  const cuenta = campo => {
-    const t = {};
-    P.forEach(p => { const v = campo(p); if (v) t[v] = (t[v]||0)+1; });
-    return Object.entries(t).sort((a,b) => b[1]-a[1]);
-  };
   if (!$('scComuna').dataset.listo) {
-    $('scComuna').innerHTML = '<option value="">Cualquiera</option>' +
-      cuenta(p => p.comuna).map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
-    $('scNicho').innerHTML = '<option value="">Cualquiera</option>' +
-      cuenta(p => p.contacto?.nicho).map(([k,n2]) => `<option value="${esc(k)}">${esc(k)} (${n2})</option>`).join('');
+    $('scComuna').innerHTML = opcionesConConteo(p => p.comuna, 'Cualquiera');
+    $('scNicho').innerHTML = opcionesConConteo(p => p.contacto?.nicho, 'Cualquiera');
     $('scTramos').innerHTML = '<span class="eyebrow" style="align-self:center">Categorías</span>' +
       TRAMO_ORDEN.map(t => `<button class="tag" data-sctramo="${t}" aria-pressed="false"
         >${esc(TRAMO_LBL[t])}</button>`).join('');

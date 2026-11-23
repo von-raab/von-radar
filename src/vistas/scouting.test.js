@@ -425,3 +425,15 @@ describe('abrirPropuestaPorId', () => {
     expect(V.scActual()).toBe(antes);
   });
 });
+
+// Auditoría (vistas D9): las listas de Comuna y Contenido, con su conteo, en Creadores y en Scouting.
+describe('opcionesConConteo', () => {
+  it('cuenta cada valor de la base, el que más tiene primero; los empates, como diga el desempate', () => {
+    h.P = [['p1', 'Ñuñoa'], ['p2', 'Arica'], ['p3', 'Ñuñoa'], ['p4', 'Calama'], ['p5', null]].map(([id, comuna]) => ({ ...persona(id), comuna }));
+    const op = (k, n) => `<option value="${k}">${k} (${n})</option>`;
+    expect(V.opcionesConConteo(p => p.comuna, 'Cualquiera'))
+      .toBe(`<option value="">Cualquiera</option>${op('Ñuñoa', 2)}${op('Arica', 1)}${op('Calama', 1)}`);
+    expect(V.opcionesConConteo(p => p.comuna, 'Todas', (a, b) => b.localeCompare(a, 'es')))
+      .toBe(`<option value="">Todas</option>${op('Ñuñoa', 2)}${op('Calama', 1)}${op('Arica', 1)}`);
+  });
+});
