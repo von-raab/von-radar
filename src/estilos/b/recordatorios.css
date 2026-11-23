@@ -85,7 +85,6 @@
   font-variant-numeric:tabular-nums;cursor:pointer}
 :root[data-diseno="b"] #vMiDia .md-chip:hover{background:var(--b-raised)}
 :root[data-diseno="b"] #vMiDia .md-chip[aria-pressed="true"]{background:var(--b-am-100);border-color:var(--b-am-tinta);color:var(--b-am-tinta)}
-:root[data-diseno="b"] #vMiDia .md-chip:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 :root[data-diseno="b"] #vMiDia .md-filtros .lnk{font-size:13px;font-weight:600;color:var(--b-text)}
 :root[data-diseno="b"] #vMiDia .md-posp{color:var(--b-am-tinta);font-weight:500}
 @media (pointer:coarse){

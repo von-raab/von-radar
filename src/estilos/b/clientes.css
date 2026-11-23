@@ -19,7 +19,6 @@
 :root[data-diseno="b"] #vClientes .cl-volver{min-height:32px;padding:0 8px 0 0;background:transparent;border:0;
   font-family:var(--b-letra);font-size:14px;font-weight:500;color:var(--b-muted);cursor:pointer}
 :root[data-diseno="b"] #vClientes .cl-volver:hover{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
-:root[data-diseno="b"] #vClientes .cl-volver:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 
 /* la cabecera: el título y su frase a la izquierda; el período (y Exportar) a la derecha */
 :root[data-diseno="b"] #vClientes .cl-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;

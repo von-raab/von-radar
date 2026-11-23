@@ -26,7 +26,6 @@
   background:var(--b-am);color:#141413;font-family:var(--b-letra);font-weight:600;font-size:14px;letter-spacing:0;
   text-transform:none;box-shadow:none}
 :root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
-:root[data-diseno="b"] #vBusca .sbtn:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 :root[data-diseno="b"] #vBusca .tags{justify-content:flex-start;margin:16px 0 0;max-width:none;gap:6px}
 :root[data-diseno="b"] #vBusca .tsep{margin:4px 6px}
 
@@ -175,7 +174,6 @@
 :root[data-diseno="b"] .cmpchip:hover{border-color:var(--b-text);color:var(--b-text)}
 :root[data-diseno="b"] .cmpchip.on{background:var(--b-am-100);border-color:var(--b-am-borde);color:var(--b-am-tinta);
   font-weight:600}
-:root[data-diseno="b"] .cmpchip:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 
 /* ---------- el paginador: el rango a la izquierda, las páginas a la derecha ---------- */
 :root[data-diseno="b"] #vBusca .masw{justify-content:flex-start;gap:6px;padding:24px 0 0}
@@ -229,7 +227,6 @@
   width:36px;height:36px;margin:12px 12px -48px auto;border:1px solid var(--b-control);border-radius:var(--b-r-control);
   background:var(--b-surface);color:var(--b-text);font-size:14px;line-height:1;cursor:pointer}
 :root[data-diseno="b"] .fcerrar:hover{border-color:var(--b-text);color:var(--b-text)}
-:root[data-diseno="b"] .fcerrar:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 
 /* ---------- la ficha por dentro ----------
    A la izquierda la plantilla (fija al bajar); a la derecha la cabecera, los botones, las medidas, lo que
@@ -316,7 +313,6 @@
 :root[data-diseno="b"] :is(.ficha,#cmpbox) .pchip2:hover{border-color:var(--b-text);color:var(--b-text);transform:none}
 :root[data-diseno="b"] :is(.ficha,#cmpbox) .pchip2.on{background:var(--b-am-200);border-color:var(--b-am-borde);
   color:var(--b-am-tinta);font-weight:600}
-:root[data-diseno="b"] :is(.ficha,#cmpbox) .pchip2:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 
 /* las secciones que se abren: títulos de 15 px en minúscula normal y un chevrón */
 :root[data-diseno="b"] .ficha details.sec{border-top:1px solid var(--b-border);padding:0}
@@ -648,7 +644,6 @@
 :root[data-diseno="b"] .celegir[aria-checked="true"]{background:var(--b-am);border-color:var(--b-am)}
 :root[data-diseno="b"] .celegir[aria-checked="true"]::after{content:"";width:5px;height:9px;margin-top:-2px;
   border:solid #141413;border-width:0 2px 2px 0;transform:rotate(45deg)}
-:root[data-diseno="b"] .celegir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 :root[data-diseno="b"] .item.elegido:has(> .carta){background:var(--b-am-50);border-color:var(--b-am-200)}
 :root[data-diseno="b"] body.armando .item > .carta{cursor:pointer}
 :root[data-diseno="b"] #vBusca .armarbar[hidden]{display:none!important}

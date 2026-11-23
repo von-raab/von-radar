@@ -116,4 +116,3 @@
   border:1px solid var(--b-am-borde);border-radius:var(--b-r-control);background:var(--b-am-50);color:var(--b-am-tinta);
   font:600 var(--b-fs-cuerpo)/1 var(--b-letra);cursor:pointer}
 :root[data-diseno="b"] .md-avisos-btn:hover{background:var(--b-am-100)}
-:root[data-diseno="b"] .md-avisos-btn:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
