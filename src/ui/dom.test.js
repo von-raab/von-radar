@@ -1,7 +1,7 @@
 // ui/dom.js: ponerHTML no reemplaza los nodos si el HTML es el mismo de la última vez (2026-11-17). Elementos de
 // mentira: solo importa qué se asigna a innerHTML.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ponerHTML, olvidarHTML, mensajeEn } from './dom.js';
+import { ponerHTML, olvidarHTML, mensajeEn, verClave } from './dom.js';
 
 const elemento = () => {
   const el = { asignaciones: 0, _html: '' };
@@ -54,5 +54,24 @@ describe('mensajeEn', () => {
   it('si el elemento no está, no hace nada', () => {
     vi.stubGlobal('document', { getElementById: () => null });
     expect(() => mensajeEn('noEsta')('Hola')).not.toThrow();
+  });
+});
+
+// Auditoría (vistas D8): "Mostrar" / "Ocultar" de un campo de contraseña (Usuarios y Cambiar mi contraseña).
+describe('verClave', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const conAtributos = (a = {}) => ({ a, getAttribute: k => a[k] ?? null, setAttribute(k, v) { a[k] = String(v); } });
+  it('muestra la contraseña y vuelve a ocultarla, con el botón al día', () => {
+    const campo = conAtributos({ type: 'password' });
+    const btn = { ...conAtributos({ 'aria-controls': 'unaClave' }), textContent: 'Mostrar' };
+    vi.stubGlobal('document', { getElementById: id => (id === 'unaClave' ? campo : null) });
+    verClave(btn);
+    expect(campo.a.type).toBe('text');
+    expect(btn.a['aria-pressed']).toBe('true');
+    expect(btn.textContent).toBe('Ocultar');
+    verClave(btn);
+    expect(campo.a.type).toBe('password');
+    expect(btn.a['aria-pressed']).toBe('false');
+    expect(btn.textContent).toBe('Mostrar');
   });
 });

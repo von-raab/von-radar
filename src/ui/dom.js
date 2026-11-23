@@ -16,6 +16,15 @@ export const mensajeEn = id => (texto, tipo = 'error') => {
   m.hidden = !texto; m.textContent = texto; m.dataset.tipo = tipo;
 };
 
+/** "Mostrar" / "Ocultar" de un campo de contraseña: el botón nombra su campo en aria-controls. @param {Element} btn */
+export const verClave = btn => {
+  const campo = $(btn.getAttribute('aria-controls'));
+  const ver = campo.getAttribute('type') === 'password';
+  campo.setAttribute('type', ver ? 'text' : 'password');
+  btn.setAttribute('aria-pressed', String(ver));
+  btn.textContent = ver ? 'Ocultar' : 'Mostrar';
+};
+
 // 2026-11-17: el último HTML que ponerHTML puso en cada elemento.
 const PUESTO = new WeakMap();
 /**

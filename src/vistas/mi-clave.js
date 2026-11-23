@@ -7,7 +7,7 @@
 // S71: la actual se verifica con signInWithPassword, así que con el CAPTCHA encendido en Auth también pide la
 // verificación de Cloudflare Turnstile: el widget (#mcCaptcha) se dibuja la primera vez que se abre el diálogo, solo
 // si el build trae VITE_TURNSTILE_SITE_KEY, y se reinicia después de cada intento (el token es de un solo uso).
-import { $, mensajeEn } from '../ui/dom.js';
+import { $, mensajeEn, verClave } from '../ui/dom.js';
 import { cambiarMiClave } from '../datos/sesion.js';
 import { crearVerificacion } from '../captcha-perezoso.js';
 
@@ -61,13 +61,7 @@ export const montarMiClave = () => {
   const d = /** @type {HTMLDialogElement} */ ($('dClave'));
   d.addEventListener('close', () => { mcLimpiar(); mcMensaje(''); });
   $('mcCerrar').addEventListener('click', () => d.close());
-  d.querySelectorAll('[data-mc-ver]').forEach(btn => btn.addEventListener('click', () => {
-    const campo = $(btn.getAttribute('aria-controls'));
-    const ver = campo.getAttribute('type') === 'password';
-    campo.setAttribute('type', ver ? 'text' : 'password');
-    btn.setAttribute('aria-pressed', String(ver));
-    btn.textContent = ver ? 'Ocultar' : 'Mostrar';
-  }));
+  d.querySelectorAll('[data-mc-ver]').forEach(btn => btn.addEventListener('click', () => verClave(btn)));
   $('mcForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const btn = /** @type {HTMLButtonElement} */ ($('mcGuardar'));

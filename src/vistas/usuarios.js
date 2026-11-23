@@ -5,7 +5,7 @@
 // la sección a quien no es admin es solo comodidad. pintarCfg() (mas.js) la llama cada vez que se abre Ajustes: sin rol
 // admin la sección queda oculta.
 import { esc } from '../ui/formato.js';
-import { $, mensajeEn } from '../ui/dom.js';
+import { $, mensajeEn, verClave } from '../ui/dom.js';
 import { avisar } from '../ui/avisos.js';
 import { esAdmin } from '../estado.js';
 import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe, enviarEnlaceA } from '../datos/usuarios.js';
@@ -20,14 +20,6 @@ const caja = () => $('cfgUsuarios');
 const ROL_TXT = { admin: 'Admin', equipo: 'Equipo' };
 
 // El botón "Mostrar" de un campo de clave: cambia el tipo y lo dice (aria-pressed).
-const verClave = (btn) => {
-  const campo = /** @type {HTMLInputElement} */ ($(btn.getAttribute('aria-controls')));
-  const ver = campo.type === 'password';
-  campo.type = ver ? 'text' : 'password';
-  btn.setAttribute('aria-pressed', String(ver));
-  btn.textContent = ver ? 'Ocultar' : 'Mostrar';
-};
-
 const CREAR_CORREO = 'Crear y enviar correo', CREAR_CLAVE = 'Crear usuario';
 
 // S80: "Sin correo: definir una contraseña ahora" muestra el campo de la contraseña y cambia lo que hace el botón.
