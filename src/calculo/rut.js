@@ -1,5 +1,5 @@
 // @ts-check
-// RUT chileno: el mismo módulo 11 del motor, para poder avisar en el momento si el RUT está mal
+// RUT chileno: el dígito verificador (módulo 11), para poder avisar en el momento si el RUT está mal
 // escrito. Acepta puntos, guion, espacios y la K en minúscula.
 
 /**

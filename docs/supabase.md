@@ -27,7 +27,7 @@ migraciones, la RLS y los pgTAP se prueban con el Postgres 17 de Homebrew, que t
 dice qué falta y termina. `todo` levanta una base temporal fuera del repo y sin red (ver "Cómo se conecta"), le
 pone la imitación mínima de Supabase (`supabase/tests/imitacion.sql`), aplica `supabase/migrations/*.sql` en orden y
 `seed.sql`, corre todos los `supabase/tests/database/*.sql` con psql y la borra, aunque algo falle (también con Ctrl-C).
-Muestra cada archivo con sus aserciones, un resumen (`Resultado: 35 archivos, 35 pasan, 0 fallan · … aserciones, 2
+Muestra cada archivo con sus aserciones, un resumen (`Resultado: <n> archivos, <n> pasan, 0 fallan · <n> aserciones, <n>
 skip`) y termina con error si algo falla. Tarda unos 10 s (más si el equipo está cargado).
 
 Por partes, por ejemplo para iterar una migración nueva:

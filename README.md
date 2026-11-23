@@ -17,7 +17,7 @@ qué orden, qué no se ha probado y qué decisiones esperan al dueño.
 
 | Documento | Para quién | Qué trae |
 |---|---|---|
-| [`docs/manual-del-radar.md`](docs/manual-del-radar.md) | Todo el equipo | Cómo se usa el Radar, pantalla por pantalla, en 12 capítulos |
+| [`docs/manual-del-radar.md`](docs/manual-del-radar.md) | Todo el equipo | Cómo se usa el Radar, pantalla por pantalla, por capítulos |
 | [`docs/runbook.md`](docs/runbook.md) | Quien administra las cuentas | Qué hacer cuando algo falla, usuarios, respaldos, costos y los anexos **"Día 1 de la entrega"** y **"Qué rotar cuando alguien se va"** |
 | [`docs/operacion.md`](docs/operacion.md) | Quien administra las cuentas | Los procesos automáticos (respaldo, vigía, Supabase sin pausas, merge automático), los valores esperados de Supabase y dónde mirar los logs |
 
@@ -27,7 +27,8 @@ Para lo técnico: `docs/despliegue.md` (Vercel, dominio, CAPTCHA), `docs/supabas
 
 ## Para desarrollar
 
-Con Node 24 (`.nvmrc`), en la carpeta del repo:
+Con Node 24 (`.nvmrc`, el de la CI), en la carpeta del repo. Con Node 25 también corre: `npm ci` avisa
+`EBADENGINE` por vitest y se puede ignorar.
 
 ```bash
 npm ci               # las dependencias, tal cual el package-lock.json
@@ -42,8 +43,30 @@ npm run preview      # sirve dist/ con las cabeceras de producción
   **Sin Docker no hay Supabase local, así que eso apunta a producción, con datos personales reales:** úsalo solo con
   tu propio usuario y para mirar.
 - Los E2E (`npm test`) necesitan Docker (`npx supabase start`, pasos en `docs/supabase.md`) o la CI de GitHub, que
-  cuesta minutos. La base (migraciones, RLS, pgTAP) se prueba sin Docker con `bash scripts/base-local.sh todo`.
-- Comandos, reglas y cómo probar: `CLAUDE.md`.
+  cuesta minutos. La base (migraciones, RLS, pgTAP) se prueba sin Docker con `bash scripts/base-local.sh todo`, que
+  necesita el Postgres 17 de Homebrew con pgTAP (`/opt/homebrew/opt/postgresql@17`; otro, con `PG_BIN=…`). El
+  script no instala nada: si falta, dice qué.
+- Comandos, reglas y cómo probar: `CLAUDE.md`. Las palabras de la casa (B, S##, VRnnn, Kal.AI, el puente…): el
+  glosario de [`docs/arquitectura/README.md`](docs/arquitectura/README.md#glosario).
+
+### Un arreglo suelto (que no es un slice)
+
+Mientras GitHub Actions esté en pausa (`docs/ESTADO.md`), un arreglo chico se hace sobre la rama `v5` y se empuja
+directo a ella, como los slices de la v5 (PRD v5 §8). `main` es producción: le llega solo lo que sale por los pasos
+de `docs/ESTADO.md`.
+
+```bash
+git fetch origin && git worktree add ../von-radar-arreglo -b arreglo origin/v5 && cd ../von-radar-arreglo && npm ci
+# primero el test que muestra el problema, después el arreglo; commits de un solo propósito
+npm run lint && npm run typecheck && npx vitest run && npm run build && npm run build:test \
+  && node scripts/puente-libres.mjs && node scripts/chequeo-datos.js
+bash scripts/base-local.sh todo                # solo si tocas supabase/
+git fetch origin && git rebase origin/v5 && git push origin HEAD:v5
+```
+
+Si el rebase trajo cambios, corre la lista de nuevo antes del push. Después, `git worktree remove` y `git branch -D`
+de la rama local. Si el arreglo cambia algo que la persona ve,
+actualiza el manual en el mismo commit.
 
 ## Si algo falla
 

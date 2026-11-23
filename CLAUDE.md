@@ -8,10 +8,10 @@ contraseña, cuentas que crea un admin), lee sus datos de Supabase y se publica 
   no se ha probado, qué está apagado y qué decide el usuario).
 - Repo: github.com/von-raab/von-radar — **PRIVADO. Debe seguir privado** (ver "Datos personales").
 - **Este archivo es el mapa del presente.** El detalle por archivo, las reglas largas, las pruebas y la operación están
-  en `docs/arquitectura/` (índice en `docs/arquitectura/README.md`, un archivo por área); cómo se llegó a cada cosa,
-  slice por slice, en `docs/historia-por-slice.md`. Cuando un doc de slice pide "Lee `CLAUDE.md` (S47 cambios en vivo,
-  "Deshacer siempre a la vista"…)", eso está en la historia (las pantallas de B) o en el archivo del área de
-  `docs/arquitectura/` (los archivos y la base), con el mismo título.
+  en `docs/arquitectura/` (índice y glosario —B, S##, VRnnn, el puente— en `docs/arquitectura/README.md`); cómo se llegó
+  a cada cosa, slice por slice, en `docs/historia-por-slice.md`. Cuando un doc de slice pide "Lee `CLAUDE.md` (S47
+  cambios en vivo, "Deshacer siempre a la vista"…)", eso está en la historia (las pantallas de B) o en el archivo del
+  área de `docs/arquitectura/` (los archivos y la base), con el mismo título.
 - **Documentación de entrega, para la agencia:** `README.md` (con "Para desarrollar"), `docs/manual-del-radar.md` (uso;
   el build lo publica en `/manual.html`), `docs/runbook.md` (incidentes, usuarios, respaldos, costos, "Día 1 de la
   entrega", "Qué rotar cuando alguien se va") y `docs/operacion.md` (workflows, Auth, logs, Realtime, 2FA). La base y el
@@ -64,7 +64,7 @@ comentario de sección**, nunca solo por número de línea.
 
 ## Comandos
 
-Node 24 (`.nvmrc`) y `npm ci`.
+Node 24 (`.nvmrc`) y `npm ci`. Con Node 25 también corre (`npm ci` avisa `EBADENGINE` por vitest: se ignora).
 
 | Comando | Qué hace |
 |---|---|
@@ -87,7 +87,8 @@ Node 24 (`.nvmrc`) y `npm ci`.
 - **No modifiques los datos** salvo que el slice lo pida explícitamente.
 - Estilo: JS vanilla, funciones flecha `const x = () => …`, estado en variables del módulo, HTML con template strings.
   Comentarios y textos de la UI **en español**, en el tono conversacional que ya tienen, con **una palabra por
-  concepto**: "contraseña" (nunca "clave"), "usuario", "aparato" ("equipo" es el rol). Todo campo tiene nombre
+  concepto**: "contraseña" (nunca "clave"; en el código y los archivos quedó `clave`: `crear-clave.html`,
+  `CLAVE_MINIMA`), "usuario", "aparato" ("equipo" es el rol). Todo campo tiene nombre
   (`<label for>` o `aria-label`). `src/textos.test.js` y `src/controles.test.js` lo revisan.
 - Usa los helpers que ya existen: `$` (`ui/dom.js`), `esc` (solo en `ui/escape.js`; la app lo toma de `ui/formato.js`),
   `urlSegura` (todo `href` con datos va como `esc(urlSegura(link))`), `nf` / `kf` / `pf` / `clp`, `sinAc`, `hoyISO`,
@@ -151,8 +152,8 @@ Node 24 (`.nvmrc`) y `npm ci`.
   de `revisionDe` (el texto con el brief y CFG de ahora). La fecha del export es `fechaExport`, no `M.generado`.
 - **Clics:** el código nuevo usa `data-accion="nombre"` (los datos en otros `data-*`) y registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`; un solo listener en `document.body` despacha
-  al `data-accion` más cercano. Hoy conviven unos 114 `.onclick =` (muchos re-enganchados tras cada `innerHTML`, en
-  `main.js`, `campanas.js`, `alta-editor.js`, `mas.js` y `scouting.js`) y unos 56 `addEventListener('click')`: se pasan
+  al `data-accion` más cercano. Todavía conviven muchos `.onclick =` (re-enganchados tras cada `innerHTML`, en
+  `main.js`, `campanas.js`, `alta-editor.js`, `mas.js` y `scouting.js`) y `addEventListener('click')`: se pasan
   a `data-accion` solo cuando se toca esa función, sin migración masiva ni regla de ESLint. **Ojo:** un `.onclick =`
   reemplaza en silencio al anterior, y `acciones()` pisa un nombre ya registrado (`Object.assign`). Nada de
   `onclick="…"` en el HTML: la CSP lo prohíbe.
@@ -211,6 +212,9 @@ un admin; nunca el teléfono de `despachos`. Por eso:
   ids, no datos de contacto. Los fixtures son **sintéticos**: nunca copies datos reales a `pruebas/`,
   `supabase/seed.sql` ni al importador.
 - No cambies la visibilidad del repo.
+- **`.mcp.json` conecta el MCP de Supabase a producción** (`fxnohhtyhchxvjhpedzd`) y hoy **no** es de solo lectura.
+  Por ahí solo se lee: catálogos y conteos, nunca filas con datos de personas. No se escribe, no se aplican migraciones
+  ni se despliega: eso va con la CLI, en los pasos de `docs/salida-*.md` y el runbook §9.
 - Ningún dato real se versiona: `node scripts/chequeo-datos.js` (job `chequeos` de la CI) lo revisa.
 
 ## Importador (S17)
@@ -260,10 +264,11 @@ El detalle de todo esto está en `docs/arquitectura/pruebas.md`.
   en B, sin helper. Corta toda petición fuera de `localhost`: ningún dominio externo es esperado.
 - **Puente de pruebas:** `P`, `tramoDe`, etc. no se ven desde `page.evaluate`. La última línea de `main.js` es
   `if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);`: solo existe en el build de test (un test
-  revisa que `dist/` no traiga `__radar` ni `eval(`). Los tests usan `enRadar(page, fn, ...args)`: `fn` corre dentro del
-  módulo y lo del test le llega solo como `args` serializables a JSON. Lo que los E2E usan y vive fuera de `main.js`
-  se importa ahí **con su mismo nombre** (sin `as`) y, si `main.js` no lo usa, va en la línea `void [...]` del final;
-  `node scripts/puente-libres.mjs` lo comprueba. No importes `ui/` ni `vistas/` desde `arranque.js`.
+  revisa que `dist/` no traiga `__radar` ni `eval(`; `vite.config.js` calla el aviso `[EVAL]` de esa línea). Los tests
+  usan `enRadar(page, fn, ...args)`: `fn` corre dentro del módulo y lo del test le llega solo como `args` serializables a
+  JSON. Lo que los E2E usan y vive fuera de `main.js` se importa ahí **con su mismo nombre** (sin `as`) y, si `main.js`
+  no lo usa, va en la línea `void [...]` del final; `node scripts/puente-libres.mjs` lo comprueba. No importes `ui/` ni
+  `vistas/` desde `arranque.js`.
 - Ejemplo:
 
   ```js
@@ -285,25 +290,24 @@ El detalle de todo esto está en `docs/arquitectura/pruebas.md`.
   `docs/arquitectura/` (solo el presente; lo histórico, a la historia).
 - **Paso 0 de cada slice:** `bash scripts/prerrequisitos.sh S<NN>` (contra `origin/main`; los de la v5, contra
   `origin/v5`). Si no dice `LISTO`, el agente se detiene y lo reporta: no implementa, no inventa la base de otro slice
-  y no crea docs. Cada workspace (Conductor) nace de `origin/main` actualizado, un slice por workspace, con sus docs ya
-  en `main`. Ningún slice crea ni edita el PRD ni docs de otros slices.
-- Una rama y un PR por slice; nada directo a `main`, salvo los docs del plan. Commits de un solo propósito, como
-  `von-raab` (la configuración global de git). Por cada bug, primero un test que falle y después el arreglo.
-- **Antes de abrir el PR:** `npm run lint`, `npm run typecheck`, `npx vitest run`, `npm run build`,
-  `npm run build:test` + `node scripts/puente-libres.mjs` y `node scripts/chequeo-datos.js`, en verde; `npm test` si
-  hay Docker; la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo.
+  y no crea docs. Cada workspace nace de su rama actualizada (`origin/main`; los de la v5, `origin/v5`), un slice por
+  workspace, con sus docs ya en esa rama. Ningún slice crea ni edita el PRD ni docs de otros slices.
+- Una rama y un PR por slice; nada directo a `main`, salvo los docs del plan. **Mientras la CI esté en pausa** (PRD
+  v5 §8) los slices de la v5 y los arreglos sueltos no abren PR: parten de `origin/v5` y se empujan con
+  `git fetch origin && git rebase origin/v5 && git push origin HEAD:v5` (README, "Un arreglo suelto"). Commits de un
+  solo propósito, como `von-raab` (la configuración global de git). Por cada bug, primero un test que falle y después
+  el arreglo.
+- **Antes de abrir el PR (o de empujar a `v5`):** `npm run lint`, `npm run typecheck`, `npx vitest run`,
+  `npm run build`, `npm run build:test` + `node scripts/puente-libres.mjs` y `node scripts/chequeo-datos.js`, en
+  verde, y `bash scripts/base-local.sh todo` si tocaste la base; `npm test` si hay Docker; la consola del navegador sin
+  errores al recorrer las vistas. La CI corre lo mismo.
 - **Merge automático:** un PR con la etiqueta `automerge` (un agente la pone solo si el usuario se lo pide) se mergea
   solo cuando `ci`, `chequeos` y, si corrió, `Migraciones, seed y RLS` están en verde; si toca `supabase/migrations/` o
   `supabase/functions/`, además necesita `migraciones-aplicadas`. Workflows, secretos y el detector de claves:
   `docs/operacion.md` y `docs/arquitectura/ci-y-operacion.md`.
-- **Plan vigente:** la v4, `docs/PRD-v4-entrega.md` (S60–S82, la entrega a la agencia), y después las mejoras de la
-  auditoría (rama `mejoras`). Siguiente fase: la v5, `docs/PRD-v5-trabajo-diario.md` (S83–S102), en la rama `v5`, que
-  sale de `mejoras` (PRD v5 §8: mientras la CI esté en pausa, cada slice se verifica en local y se empuja directo a `v5`).
-- **Estado (2026-11-19; al día en `docs/ESTADO.md`):** producción sigue en `main` (`308f418`, antes de la v4). Orden de salida: v4 (PR #107,
-  `docs/salida-v4.md`) → `mejoras` (`docs/salida-mejoras.md`) → v5 (`docs/salida-v5.md`). La rama `v5` tiene S83–S102
-  (S95, el formulario del creador más completo, entró al final) con su revisión final. La captura automática (Apify)
-  sale construida y apagada: encenderla es `docs/captura-automatica.md` §11, cuando el usuario lo decida. GitHub Actions está en pausa por falta de minutos: sin
-  CI no se mergea.
+- **Planes:** la v4 (`docs/PRD-v4-entrega.md`, S60–S82), las mejoras de la auditoría (rama `mejoras`) y la v5
+  (`docs/PRD-v5-trabajo-diario.md`, S83–S102, rama `v5`, que sale de `mejoras`). **Qué está en producción, qué falta
+  subir y en qué orden: solo en `docs/ESTADO.md`** (no se repite aquí, para que no se contradigan).
 
 ## Publicar
 

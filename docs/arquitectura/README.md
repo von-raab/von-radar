@@ -7,6 +7,28 @@ nombres exactos de archivos, funciones, tablas y RPC.
 - Cómo se llegó a cada cosa (slices, fechas, lo que había antes): `docs/historia-por-slice.md`.
 - Qué está en producción y qué falta subir: `docs/ESTADO.md`.
 
+## Glosario
+
+Las palabras de la casa que aparecen en el código, los commits y los docs:
+
+- **B** (y **A**): B es el diseño del Radar, el único que queda; A, el "Diseño clásico", se retiró el 2026-11-19. Donde
+  un doc dice "en B", es "en la app".
+- **S##** (S46, S83…): un *slice*, un trozo de trabajo con su doc en `docs/slices/` y su PR o su push. Los planes que
+  los agrupan son los PRD (`docs/PRD-*.md`): la v4 (S60–S82), las mejoras de la auditoría y la v5 (S83–S102).
+- **`main`, `mejoras`, `v5`**: `main` es producción; `mejoras` y `v5` esperan su salida, en el orden de
+  `docs/ESTADO.md`.
+- **VRnnn** (VR001…VR014): los códigos de error propios de la base; la lista está en
+  [permisos-y-roles.md](permisos-y-roles.md), al final.
+- **Kal.AI**: el asistente del Radar (botón arriba a la derecha) con el tutorial y las preguntas
+  ([estilos-y-ui.md](estilos-y-ui.md#kalai)).
+- **El puente** (de pruebas): `window.__radar`, un `eval` que solo existe en el build de test para que los E2E lean el
+  estado del módulo ([pruebas.md](pruebas.md#el-puente-de-pruebas)).
+- **La imitación**: `supabase/tests/imitacion.sql`, lo mínimo de Supabase (roles, `auth.uid()`…) para probar la base con
+  un Postgres local, sin Docker (`scripts/base-local.sh`).
+- **Equipo** y **aparato**: `equipo` es el rol que no es admin; el computador o celular de alguien es un "aparato".
+- **Contraseña** y **clave**: en pantalla siempre "contraseña"; en el código y los nombres de archivo quedó `clave`
+  (`crear-clave.html`, `CLAVE_MINIMA`, `vistas/mi-clave.js`).
+
 ## Las capas en una mirada
 
 ```text
