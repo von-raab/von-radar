@@ -4,6 +4,9 @@ El Radar es la herramienta interna de la agencia Von Raab para el marketing de i
 creadores, armar propuestas de scouting para un cliente, crear y seguir campañas, y entregar el reporte final. Lo usa
 solo el equipo de la agencia, cada persona con su usuario y su contraseña.
 
+**Léelo primero: [`docs/ESTADO.md`](docs/ESTADO.md)**, una página con qué está en producción hoy, qué falta subir y en
+qué orden, qué no se ha probado y qué decisiones esperan al dueño.
+
 - **Dónde está:** `https://von-radar.vercel.app` (producción). Si la agencia agrega un dominio propio, ese pasa a ser
   la dirección: ver `docs/despliegue.md`, "Agregar un dominio propio".
 - **Quién entra:** las personas que un admin crea en **Ajustes y fórmulas → Usuarios**. No hay registro abierto. Si

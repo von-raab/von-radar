@@ -4,6 +4,8 @@ Plataforma interna de Von Raab para buscar creadores (influencers), compararlos,
 propuestas de scouting, y leer estadística de rendimiento. La usa solo el equipo interno: pide login (usuario o correo y
 contraseña, cuentas que crea un admin), lee sus datos de Supabase y se publica en Vercel.
 
+- **Lo primero que se lee: `docs/ESTADO.md`** (una página: qué está en producción, qué falta subir y en qué orden, qué
+  no se ha probado, qué está apagado y qué decide el usuario).
 - Repo: github.com/von-raab/von-radar — **PRIVADO. Debe seguir privado** (ver "Datos personales").
 - **Este archivo es el mapa del presente.** El detalle por archivo, las reglas largas, las pruebas y la operación están
   en `docs/arquitectura/` (índice en `docs/arquitectura/README.md`, un archivo por área); cómo se llegó a cada cosa,
@@ -45,7 +47,7 @@ mapa de módulos por área está en `docs/arquitectura/capas-y-arranque.md`).
 | `vite.config.js` | Las cuatro entradas, el manual, las rutas públicas en dev; sin minificar (en producción solo saca espacios); config de Vitest |
 | `vercel.json` | Build, `ignoreCommand`, `rewrites` y cabeceras con la CSP (detalle en `docs/despliegue.md`) |
 | `eslint.config.js` | Recomendadas + `no-undef`; supabase-js solo en `datos/cliente.js` y `cliente-auth-publico.js`; `calculo/` sin `ui/`, `vistas/`, `datos/` ni DOM |
-| `docs/` | Manual, runbook, operación, despliegue, supabase, PRD y `slices/`, `salida-v4.md`, `salida-mejoras.md`, `salida-v5.md`, `arquitectura/` (un archivo por área), `historia-por-slice.md` |
+| `docs/` | `ESTADO.md`, manual, runbook, operación, despliegue, supabase, PRD y `slices/`, `salida-v4.md`, `salida-mejoras.md`, `salida-v5.md`, `arquitectura/` (un archivo por área), `historia-por-slice.md` |
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
 Las tablas, la RLS y las RPC están en `docs/supabase.md` y, por área, en `docs/arquitectura/`:
@@ -297,7 +299,7 @@ El detalle de todo esto está en `docs/arquitectura/pruebas.md`.
 - **Plan vigente:** la v4, `docs/PRD-v4-entrega.md` (S60–S82, la entrega a la agencia), y después las mejoras de la
   auditoría (rama `mejoras`). Siguiente fase: la v5, `docs/PRD-v5-trabajo-diario.md` (S83–S102), en la rama `v5`, que
   sale de `mejoras` (PRD v5 §8: mientras la CI esté en pausa, cada slice se verifica en local y se empuja directo a `v5`).
-- **Estado (2026-11-19):** producción sigue en `main` (`308f418`, antes de la v4). Orden de salida: v4 (PR #107,
+- **Estado (2026-11-19; al día en `docs/ESTADO.md`):** producción sigue en `main` (`308f418`, antes de la v4). Orden de salida: v4 (PR #107,
   `docs/salida-v4.md`) → `mejoras` (`docs/salida-mejoras.md`) → v5 (`docs/salida-v5.md`). La rama `v5` tiene S83–S102
   (S95, el formulario del creador más completo, entró al final) con su revisión final. La captura automática (Apify)
   sale construida y apagada: encenderla es `docs/captura-automatica.md` §11, cuando el usuario lo decida. GitHub Actions está en pausa por falta de minutos: sin

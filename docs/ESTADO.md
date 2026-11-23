@@ -1,0 +1,71 @@
+# Estado del Radar
+
+Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
+espera una decisión del dueño. **Al 2026-11-23.** Quien cambie algo de esto, actualiza esta página.
+
+## En producción hoy
+
+- **App:** `https://von-radar.vercel.app`, que Vercel publica desde `main`. `main` está en `308f418` (2026-11-16): el
+  Radar de **antes de la v4**.
+- **Base** (Supabase `fxnohhtyhchxvjhpedzd`, consultada de solo lectura el 2026-11-23): **27 migraciones**, la última
+  `20261110140035` (`propuesta_descartada_cierra_lista`); un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`;
+  Realtime con `campanas`, `campana_creadores`, `campana_pasos`, `propuestas` y `respuestas_cliente`.
+- **Edge Functions:** solo `admin-usuarios` (versión 2).
+- **GitHub Actions en pausa desde el 2026-11-10** (sin minutos): no corre la CI ni la operación automática.
+
+## Qué falta subir, en este orden
+
+Cada paso empieza cuando el anterior está mergeado en `main` y con su prueba de humo hecha. Sin CI en verde no se
+mergea: primero hay que recuperar GitHub Actions.
+
+| # | Qué | Rama | Migraciones | Paso a paso | Producción después |
+|---|---|---|---|---|---|
+| 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
+| 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
+| 3 | v5: S83–S102, pulidos y revisión | `v5` | 18 | [salida-v5.md](salida-v5.md) | 59, última `20261119161348` |
+
+- La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada.
+- `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
+  [salida-v5.md](salida-v5.md).
+- Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.
+
+## Qué NO se ha probado
+
+- **Los E2E de todo lo que no está en `main`:** se escribieron para la CI y nunca corrieron, porque aquí no hay Docker
+  y Actions está en pausa (S76 en adelante, las mejoras y toda la v5).
+- **La base contra un Supabase de verdad:** solo `scripts/base-local.sh` (Postgres local con una imitación de
+  Supabase). El hook de registro, los advisors y la API los prueba solo `supabase.yml`, que no corre.
+- **La función `captura` sin Deno:** `index.ts` nunca pasó `deno check` ni se sirvió; `repo.js` nunca habló con un
+  Supabase real y nada habló con Apify.
+- **Realtime real:** cambios en vivo, avisos, notas y capturas se probaron con dobles, no con el Realtime de Supabase.
+- **Auth en producción:** el CAPTCHA exigido por Auth (el Supabase local no lo tiene) y el correo por SMTP.
+- **Medición de los 2 workers de la CI:** pendiente ([pruebas](arquitectura/pruebas.md), "Workers y proyectos").
+- **Operación:** el respaldo semanal, la vigía y "Supabase sin pausas" no corren desde el 2026-11-10; la vigía todavía
+  no tiene una corrida verde real ([runbook](runbook.md), §7).
+
+## Qué está apagado
+
+- **La captura con Apify (S98–S102):** construida; sin el secreto `APIFY_TOKEN` no llama a nada y el Radar se ve sin
+  ella. Encenderla: [captura-automatica.md](captura-automatica.md), §11.
+- **"Exigir código" a los admins:** llega apagado con la v4; se enciende cuando cada admin tenga su código
+  ([salida-v4.md](salida-v4.md), paso 14).
+
+## Decisiones pendientes del dueño
+
+1. **Recuperar GitHub Actions** (minutos o plan): sin eso no sale nada de lo de arriba.
+2. **Encender Apify:** contratar el plan y seguir el runbook de activación. Topes propuestos: US$20 al mes, US$6 por
+   campaña y US$2 por corrida.
+3. **El export de Lefty:** la fuente `lefty` del importador no está hecha (PRD v4 §4.3, S73); hoy solo existe
+   `lefty-fotos`.
+4. **Opcionales:** el monitor externo (UptimeRobot o Better Stack, runbook §7) y el respaldo con rol propio
+   ([salida-mejoras.md](salida-mejoras.md), paso 10).
+
+## Dónde está cada cosa
+
+- **Uso del Radar:** [manual-del-radar.md](manual-del-radar.md) (también en `/manual.html`).
+- **Si algo falla, usuarios, respaldos, costos:** [runbook.md](runbook.md); workflows y Auth: [operacion.md](operacion.md).
+- **Vercel, dominio y CAPTCHA:** [despliegue.md](despliegue.md). **La base y el importador:** [supabase.md](supabase.md).
+- **Cómo está armado el código:** [CLAUDE.md](../CLAUDE.md) (el mapa) y [arquitectura/](arquitectura/README.md)
+  (un archivo por área).
+- **Cómo se llegó aquí:** [historia-por-slice.md](historia-por-slice.md) y [slices/](slices/).
+- **Planes:** [PRD-v4-entrega.md](PRD-v4-entrega.md) y [PRD-v5-trabajo-diario.md](PRD-v5-trabajo-diario.md).

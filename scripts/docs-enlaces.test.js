@@ -1,10 +1,10 @@
 // 2026-11-23 · La arquitectura es una carpeta, docs/arquitectura/, con un README índice y un archivo por área (solo el
 // presente; lo histórico va a docs/historia-por-slice.md). Este test cuida que nadie apunte al archivo viejo
-// (docs/arquitectura.md), que cada enlace a la carpeta llegue a un archivo que existe, y que las líneas de la carpeta
-// sigan escaneables.
+// (docs/arquitectura.md), que cada enlace a la carpeta llegue a un archivo que existe, que las líneas de la carpeta
+// sigan escaneables y que docs/ESTADO.md (el estado de una página) sea lo primero que enlazan README y CLAUDE.md.
 import { describe, test, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve, relative } from 'node:path';
+import { join, resolve, relative, dirname } from 'node:path';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const CARPETA = join(RAIZ, 'docs', 'arquitectura');
@@ -67,3 +67,23 @@ describe('docs/arquitectura/', () => {
   });
 });
 
+describe('docs/ESTADO.md', () => {
+  const ESTADO = join(RAIZ, 'docs', 'ESTADO.md');
+
+  test('existe y cabe en una página', () => {
+    expect(existsSync(ESTADO)).toBe(true);
+    expect(leer(ESTADO).split('\n').length).toBeLessThanOrEqual(90);
+  });
+
+  test.each(['README.md', 'CLAUDE.md'])('%s lo enlaza antes que cualquier otro doc', (n) => {
+    const t = leer(join(RAIZ, n));
+    const primero = t.search(/docs\/[\w-]+(\/[\w-]+)?\.md/);
+    expect(t.slice(primero)).toMatch(/^docs\/ESTADO\.md/);
+  });
+
+  test('sus enlaces llegan a un archivo', () => {
+    const rotos = [...leer(ESTADO).matchAll(/\]\(([^)#\s]+)(#[^)]*)?\)/g)]
+      .map((m) => m[1]).filter((d) => !/^https?:/.test(d) && !existsSync(resolve(dirname(ESTADO), d)));
+    expect(rotos).toEqual([]);
+  });
+});
