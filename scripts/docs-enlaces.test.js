@@ -1,0 +1,69 @@
+// 2026-11-23 · La arquitectura es una carpeta, docs/arquitectura/, con un README índice y un archivo por área (solo el
+// presente; lo histórico va a docs/historia-por-slice.md). Este test cuida que nadie apunte al archivo viejo
+// (docs/arquitectura.md), que cada enlace a la carpeta llegue a un archivo que existe, y que las líneas de la carpeta
+// sigan escaneables.
+import { describe, test, expect } from 'vitest';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve, relative } from 'node:path';
+
+const RAIZ = resolve(import.meta.dirname, '..');
+const CARPETA = join(RAIZ, 'docs', 'arquitectura');
+const FUERA = new Set(['node_modules', 'dist', 'dist-test', '.git', 'test-results', 'playwright-report']);
+const EXT = /\.(md|js|mjs|ts|sql|sh|yml|yaml|json|toml|html)$/;
+
+const archivos = (dir) => readdirSync(dir).flatMap((n) => {
+  if (FUERA.has(n)) return [];
+  const r = join(dir, n);
+  if (statSync(r).isDirectory()) return archivos(r);
+  return EXT.test(n) ? [r] : [];
+});
+const TODOS = archivos(RAIZ);
+const rel = (r) => relative(RAIZ, r);
+const leer = (r) => readFileSync(r, 'utf8');
+
+// La historia puede contar que el archivo existió; este test lo nombra para buscarlo.
+const PUEDEN_NOMBRARLO = new Set(['docs/historia-por-slice.md', 'scripts/docs-enlaces.test.js']);
+const VIEJO = /(?<![\w/.-])(?:docs\/)?arquitectura\.md\b/;
+
+describe('docs/arquitectura/', () => {
+  test('el archivo viejo no existe y la carpeta tiene su índice', () => {
+    expect(existsSync(join(RAIZ, 'docs', 'arquitectura.md'))).toBe(false);
+    expect(existsSync(join(CARPETA, 'README.md'))).toBe(true);
+  });
+
+  test('nadie apunta a docs/arquitectura.md', () => {
+    const malos = TODOS.filter((r) => !PUEDEN_NOMBRARLO.has(rel(r)) && VIEJO.test(leer(r))).map(rel);
+    expect(malos).toEqual([]);
+  });
+
+  test('cada docs/arquitectura/<área>.md citado en el repo existe', () => {
+    const rotos = [];
+    for (const r of TODOS) {
+      for (const m of leer(r).matchAll(/docs\/arquitectura\/([\w-]+\.md)/g)) {
+        if (!existsSync(join(CARPETA, m[1]))) rotos.push(`${rel(r)} → ${m[0]}`);
+      }
+    }
+    expect(rotos).toEqual([]);
+  });
+
+  test('los enlaces relativos de la carpeta llegan a un archivo', () => {
+    const rotos = [];
+    for (const n of readdirSync(CARPETA).filter((x) => x.endsWith('.md'))) {
+      for (const m of leer(join(CARPETA, n)).matchAll(/\]\(([^)#\s]+\.md)(#[^)]*)?\)/g)) {
+        if (!existsSync(resolve(CARPETA, m[1]))) rotos.push(`${n} → ${m[1]}`);
+      }
+    }
+    expect(rotos).toEqual([]);
+  });
+
+  test('las líneas de la carpeta tienen 120 caracteres o menos', () => {
+    const largas = [];
+    for (const n of readdirSync(CARPETA).filter((x) => x.endsWith('.md'))) {
+      leer(join(CARPETA, n)).split('\n').forEach((l, i) => {
+        if ([...l].length > 120) largas.push(`${n}:${i + 1} (${[...l].length})`);
+      });
+    }
+    expect(largas).toEqual([]);
+  });
+});
+

@@ -2,7 +2,8 @@
 
 Lo que `CLAUDE.md` contaba slice por slice (S30…S82, los bugs #N y los arreglos de noviembre de 2026), movido
 tal cual el 2026-11-18. Cuenta cómo se llegó al código de hoy y el detalle de cada pantalla de B; lo vigente está
-en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
+en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura/` (un archivo por área, solo el presente). Lo
+histórico que traía el antiguo detalle por archivo está en "Archivos y base, slice por slice".
 
 ## La prueba A/B y lo que agregó cada slice en B
 
@@ -508,6 +509,200 @@ en `CLAUDE.md` y el detalle por archivo en `docs/arquitectura.md`.
     uso. `crear` ante `email_exists` sin fila en `miembros` (`repo.cuentaPorEmail`) crea la fila con el rol pedido y
     le pone la clave. E2E: `pruebas/s65-claves-y-sesiones.spec.mjs` (cuentas sintéticas `e2e.s65.*`: nunca cambies la
     clave de un usuario del seed, sus sesiones las comparten todos los tests).
+
+## Archivos y base, slice por slice
+
+Lo histórico que traía `docs/arquitectura.md` hasta el 2026-11-23, cuando se partió en la carpeta `docs/arquitectura/`
+(que describe solo el presente). Cada ítem cuenta cómo llegó un archivo, una tabla o una regla a lo que es hoy. Lo
+de las pantallas de cada slice sigue arriba, en "La prueba A/B y lo que agregó cada slice en B".
+
+### S12–S15: Vite y los módulos
+
+- Desde S12 el Radar se arma con **Vite**. Desde S13 el núcleo vive en módulos: la lógica pura en `src/calculo/` y los
+  helpers compartidos en `src/ui/`. Desde S14 el estado compartido está en `src/estado.js` y las vistas en
+  `src/vistas/`; desde S15 están todas ahí. En S15 `main.js` quedaba en ~300 líneas; hoy son ~550.
+- `pruebas/formulas-viejo.mjs` es el evaluador de fórmulas de antes de S13.
+- `radar.css` trae arriba la base que antes ponía el esqueleto del artifact.
+
+### S17–S24: la base, el login y los datos fuera del repo
+
+- **S18:** el build deja de ser de un solo archivo (sin `vite-plugin-singlefile`), `src/arranque.js` pasa a ser la
+  entrada (login, "No tienes acceso", la carga) y `src/datos/` la única capa que habla con Supabase. El puente pasa a
+  ver dos archivos (el de entrada y el de `main.js`).
+- **S19:** el trabajo del equipo deja el navegador y va a Supabase con `datos/trabajo.js` y `guardando(promesa, 'qué')`.
+  Desde S20 `store` guarda solo preferencias del aparato.
+- **S20:** la configuración (`config_equipo`) y la actividad van a la base. Lo que antes sumaba `USO` en el navegador se
+  registra con `registrar('ficha', {persona_id})`.
+- **S21:** las fotos dejan el base64 (que iba a `ediciones` y a `localStorage`) y pasan a Storage.
+- **S22:** la CSP y `vite preview` con las cabeceras de producción. S22a, las demás cabeceras.
+- **S23:** `src/datos/datos.json` se borró: los datos reales viven en Supabase y la fuente del importador fuera del
+  repo. El chequeo de datos personales era el job `datos-personales` de la CI; desde las mejoras es parte del job
+  `chequeos`.
+
+### S32–S46: B crece y las vistas cargan aparte
+
+- **S32:** `campana_pasos` y los pasos manuales (`leerPasos`, `marcarPaso`, `crearPasos`, que después usó S38).
+- **S39:** `descargar` vivía en `ui/exportar-google.js` (la regla de descargas lo nombraba así); con S46 pasó a
+  `ui/descargar.js` para que el Home no cargara Reportes.
+- **S46:** antes, `main.js` importaba todas las vistas. Desde S46 Kal.AI, Estadística, Audiencia, Reportes, Más y
+  Eficiencia cargan aparte; después se sumaron Clientes (S58), Equipo (S81) y Mi día (S88). El esqueleto y "Reintentar"
+  eran solo de B; en A la vista aparecía al llegar. El reporte de una campaña desde la lista de A (`campanas.js`)
+  también usaba `cargarVista`.
+- **2026-11-16:** a un `equipo` solo se le precarga Audiencia (antes, las tres).
+
+### S53–S57: las páginas públicas
+
+- **S53:** los enlaces vencían a los 30 días por defecto; desde S77, `crear_enlace_publico` sin fecha da 14.
+- **S64:** `crear_enlace_publico` pasa a security definer con `search_path = ''` y sin INSERT directo; una vigencia de
+  más de 90 días queda en 90 y `venceFormulario` ya no pide más. `lista_publica` deja de mandar la foto (la página pinta
+  iniciales). `confirmar_lista` solo desde `borrador`/`enviada` y sin subir `version`.
+- **2026-11-16:** si el `import()` de la página o su `pintar` fallaban, la página quedaba colgada; desde ese día queda
+  el estado `error` con "Reintentar" (`publico/main.test.js`). En la lista, la respuesta de la base dejó de pisar lo que
+  el cliente tocó mientras viajaba, y `persona_ajena` deja la tarjeta `fuera`. El link recién creado (`RECIENTES`)
+  vuelve a la vista si el componente se monta de nuevo: el reporte final se repinta con cada cambio en vivo y antes lo
+  perdía. `venceTexto` antes redondeaba bloques de 24 h.
+- **S77** (H-seg 7, migración `paginas_publicas_acotadas`: solo columnas nuevas y `create or replace`, fechada después
+  de la de S76): topes de usos y respuestas, 14 días por defecto, "Renovar" y "Vence pronto".
+- **2026-11-17:** "Compartir con el cliente" se ve también sin propuesta guardada. Hasta ese día el formulario dejaba
+  `acepto` solo si el creador estaba invitado; desde la migración `no_acepto_y_quitar`, la última palabra del creador
+  manda ("sí" → `acepto`, "no" → `rechazo`).
+- **2026-11-18:** las páginas de /p/ dejan supabase-js (pesaba 155 KB en gzip, el 88 % del JS de /p/lista) y hablan con
+  `rpcPublica`; con la base colgada ya no quedan en "Abriendo el enlace…" para siempre. "Renovar" y "Revocar" se pintan
+  solo si `puedeGestionarEnlace`; la base y la RLS no cambiaron.
+- **Mejoras (2026-11-18):** migraciones `lista_publica_fecha_chile` (antes la fecha era la de UTC: una propuesta creada
+  de noche salía con el día siguiente) y `lista_publica_er_imposible` (antes salía el ER aunque fuera de 100 % o más).
+- **S95:** `respuestas_formulario.nota` queda para las respuestas de antes de la dirección por partes.
+
+### S56–S61: publicaciones
+
+- **S56:** la sección Publicaciones, `piezas` y `datos/fuentes/` con el proveedor manual. La captura automática con
+  Apify se diseñó para la v5 (S98–S102).
+- **Bug #14:** una pieza sin campaña que se asignaba quedaba también donde estaba; desde el arreglo sale por id en las
+  filas y por link en `top_posts`.
+- **S61:** `registrarPiezas` (un link del importador sin campaña se asigna; uno de otra campaña no se mueve),
+  `medidosDe` y `guardar_estado_creador` cambia las filas de todos los ids de una persona fundida.
+- **2026-11-18:** sin estados falsos al registrar (`rescatar`) e Importar cifras de a 6 (`calculo/importar-cifras.js`).
+
+### S64–S82: v4
+
+- **S64:** `calculo/errores.js` también limpia teléfonos con separadores y tokens base64url de 43 caracteres; `usoRed`
+  escapa la red.
+- **S65:** `sesionActual` le pregunta a Auth con `getUser` (antes confiaba en la sesión guardada).
+- **S67:** `kf` y `clpk` redondean antes de elegir la unidad y comparten criterio; `esLinkCorto` para los links cortos
+  de TikTok.
+- **S70:** `ignoreCommand` contra `VERCEL_GIT_PREVIOUS_SHA` y `Cache-Control` por ruta.
+- **S71:** el CAPTCHA de Turnstile y `cspConCaptcha`.
+- **S75:** `errorDeCarga`; `ESQUEMA_COPIA` 2 (las copias de antes de `archivada_en` se descartan); la propuesta
+  descartada cierra la lista; la vigía con el CAPTCHA activo.
+- **S76:** el código y `clienteDesechable()` para verificar la contraseña sin reemplazar la sesión aal2.
+- **S79:** vistas por rol. `irA('equipo')` en A iba al Home porque la vista Equipo solo existía en B.
+- **S80:** el login dejó de ofrecer "¿Olvidaste tu contraseña?"; la nota dice "Pídele a un admin que te reenvíe el
+  enlace".
+- **S81:** responsables. Lo existente quedó con su creador. Las campañas `origen = 'import'` las sigue viendo todo el
+  equipo, como antes. Las RPC públicas no cambiaron. `ESQUEMA_COPIA` 3: se descartan las copias de cuando todo el equipo
+  veía todas las campañas.
+- **S82:** mantener la sesión iniciada.
+- **Salida v4:** `scripts/configurar-correo-produccion.sh` y `correo-produccion.js`; la vigía recorre `VISTAS_VIGIA`
+  porque el usuario vigía es `equipo` y desde S79 no ve Estadística ni Reportes.
+- **supabase-js 2.119:** `signOut({scope: 'local'})` empezó a avisar SIGNED_OUT **antes** de pedir `/logout`; la recarga
+  de ese aviso cortaba el pedido y dejaba vivo el refresh token en Auth. Por eso `salida.js` tiene `saliendo`.
+
+### Bugs y arreglos de noviembre
+
+- **Bug #9:** el editor guardaba en una persona vieja cuando un cambio en vivo o la carga real armaban personas nuevas;
+  desde el arreglo, `actual()` toma la que está en `PID` al volver de cada espera.
+- **Bug #16:** la personalidad se guardaba con la lista entera y borraba lo que otro había etiquetado después de la
+  carga; desde el arreglo, `cambiarPersonalidad` con la RPC `cambiar_personalidad` (pgTAP
+  `17_cambiar_personalidad.test.sql`).
+- **2026-11-16:** la carga pide las páginas de cada tabla en paralelo (antes, una tras otra: 7 idas y vueltas con 6.504
+  filas). Las poses de Kal.AI pasan a archivos aparte: antes eran ~750 KB de base64 en el chunk de Kal.AI, que se volvía
+  a bajar con casi cada deploy; que una pose aparezca un instante tarde es decisión de ese día. Revisión del 2026-11-16:
+  `ui/campos-num.js`, y en `calculo/handles.js` un usuario puede empezar con `_` y un link que no es de un perfil queda
+  en `sinPerfil`.
+- **2026-11-17:** Deshacer siempre a la vista (`calculo/deshacer.js`, `ui/deshacer.js`, `desmarcarPaso`),
+  `calculo/ediciones.js` y `leerEdiciones`, `calculo/buscador.js` (el índice de Audiencia), `ui/capa.js`, `ui/menu.js`,
+  `ui/aviso-campo.js`, `ponerHTML`/`olvidarHTML`, `fallasDeGuardado()`, `calculo/contacto.js` y `ui/contacto.js` (la
+  ficha de B suma lo que antes mostraba solo A: la ficha de envío y "Más datos"), `rangoDeTramos`, `hayBench`. "No
+  aceptó" (`rechazo`) y "Quitar de la campaña" con `quitarCreador` y `restaurarCreadores(filas)` (la firma de entonces;
+  desde el pulido de la base v5, `restaurarCreadores({filas, plan})`). Creadores dejó las etiquetas de tramo por los
+  atajos del rango. Borrar en `campana_creadores` ya no deja al `equipo` las campañas importadas que no tiene a cargo.
+- **2026-11-18 (auditoría de fiabilidad y paquetes de mejoras):**
+  - `datos/cliente.js` corta cada pedido sin respuesta (20 s / 60 s); `miMembresia` lanza con el `status`; el arranque
+    revisa el acceso con tope de 15 s (`TOPE_ACCESO_MS`); antes, `salir` con el token vencido no borraba nada.
+  - `despachos` solo para un admin y nunca con `telefono`.
+  - `vistas/proyeccion-textos.js` y la referencia de alcance por tamaño (hallazgo datos-y-calculos-4: el alcance por
+    pieza medido, hasta ese día con piezas Nano y Micro, valía para todos los tamaños); `alcanceEsperado` y `proyectar`
+    por tamaño.
+  - `FILAS_POR_LAMINA_ANCHA`, `pptxDe` con jszip y `ui/pptx-libs.js`.
+  - `ui/escape.js` como único `esc`; `fechaTxt`, `fechaHora` y `listaY` pasan a `ui/formato.js` (antes estaban copiadas
+    en las vistas); la coma de miles a la inglesa; `storePestana`, `quitar` y `ui/recarga-vista.js` ("Tras un deploy");
+    `conPausa(...).programado()` y `avisoAlCerrar`.
+  - Las fuentes salen del propio sitio (antes, Google Fonts) y la CSP queda en `font-src 'self'`.
+  - El JS de producción sale sin espacios: `supabase-*.js` bajó de ~155 a ~68 KB gzip e `index-*.js` de ~34 a ~21.
+  - El puente chequeado (`scripts/puente-libres.mjs`). Los campos con `data-num` en el alta y el editor (en A, como
+    siempre).
+  - Importador: id estable de una persona fundida, `docs/formato-json.md` con `revisar`, y la campaña de una pieza
+    nueva.
+  - Cerrar campaña a mano (`campanas.extra.cerrada`).
+- **Mejoras (2026-11-18):**
+  - contactos a pedido: antes la carga traía `contactos` entera (en producción eran 6.504 filas, 7 páginas y 1,29 MB con
+    RUT, teléfono, dirección y correo de todos). La búsqueda de invitados ya no mira `nombre_ficha`. En A, Auditoría y
+    Kal.AI contaban de la memoria como siempre, y `cargarFilas({contactosCompletos: true})` traía la fila entera para A
+    y el build de pruebas (se fue con A);
+  - er-imposible-a-revisar: `ER_IMPOSIBLE`, `erConfiable`, `erHtml`, `erCopia`;
+  - el guardado cuenta lo que falló por `que` y registro (`guardando(p, que, {id})`) y, en B, `reintentar`;
+  - 2 workers en la CI; el respaldo con rol propio; la vigía abre `PAGINAS_SIN_SESION` (operacion-4) y el issue ya no
+    dice "en la versión B";
+  - minutos de Actions: `supabase.yml` pasa a un solo job; `datos-personales` y `secretos` se juntan en `chequeos`.
+
+### 2026-11-19: el diseño clásico (A) se retiró
+
+- `src/diseno.js` fue el archivo de la prueba A/B (por eso es una de las excepciones a `store`); ya no tiene
+  `aplicarDiseno`, `disenoGuardado`, `elegirDiseno` ni el evento `radar:diseno`; `limpiarDisenoViejo` borra `radar_diseno_clasico` (de S60) y `radar_diseno` (del selector A | B): quien tenía guardado
+  el clásico entra a B sin aviso. `esB()` (en `ui/version.js`) se fue con el diseño clásico.
+- Hasta ese día `elegirDiseno` iba colgado del puente de pruebas porque el `void [...]` no trae nada del archivo de
+  entrada.
+- Los E2E que corrían en A sin pedirlo se pasaron a B: los que abren Estadística, Reportes, Despacho o Ajustes entran
+  como `admin` (S79), los que recargan usan `recargarAlDia`.
+- Lo que en el detalle por archivo decía "en A, como siempre" (la tarifa del editor, Auditoría, el editor con "Nota del
+  equipo", `irA('equipo')`) dejó de existir. Los ajustes de Mi día eran solo de B (`CFG_SOLO_B` de `vistas/mas.js`).
+
+### v5 (S83–S102)
+
+- **S83:** la selección de Creadores se limpiaba al filtrar; desde S83 no. El Deshacer de "Agregar a campaña…" con
+  `quitar_agregados` es del pulido v5.
+- **S84:** `previos` en `guardar_estado_creadores` es del pulido v5. `ESQUEMA_COPIA` 5.
+- **S85:** solo la base (la pantalla es S86). El trigger de `campana_creadores` lee `responsable` con `to_jsonb` porque
+  la columna llegó con S84. Que una nota borrada la vean solo su autor o un admin es del pulido v5.
+- **S86:** el editor deja "Nota del equipo" (`ED_FUERA_B`); en A siguió igual hasta el retiro.
+- **S87:** el vínculo con la publicación buscaba la familia con `private.misma_persona` por cada publicación; desde el
+  pulido v5, `private.familia(persona)` con el índice `personas_clave_usuario_idx`. `ESQUEMA_COPIA` 4.
+- **S88:** `marcarTareaHecha` se extrajo del banner de alertas y `moverFechaPieza` del campo de fecha de Piezas
+  comprometidas; `radar:plan` es nuevo; la precarga de Mi día era solo en B; `confirmada` de cualquier enlace de lista
+  es del pulido v5.
+- **S89:** `ESQUEMA_COPIA` 6. El tope usa `VR012` porque VR011 ya era "no está en la campaña" en `datos/trabajo.js`. La
+  tecla H pasó al registro de atajos en S90.
+- **S90:** la tabla fija de atajos de `index.html` salió; `diseno.js` dejó de escuchar teclas; Ctrl o ⌘ siguen valiendo
+  en cualquier sistema, como antes.
+- **S91:** `ESQUEMA_COPIA` 7.
+- **S96:** `ESQUEMA_COPIA` 8.
+- **S98, revisión final (2026-11-19):** se revisó el USAGE de `net` que da `issue_pg_net_access` y se decidió no
+  revocarlo.
+- **S99:** `derivadas.js` y `formulas.js` estaban en `src/calculo/piezas.js` y `formulas.js`, que ahora los reexportan
+  desde `supabase/functions/_compartido/`. `COLUMNAS_PIEZA` sumó `updated_at`.
+- **S101:** `diaTxt` pasó a exportarse de `calculo/captura.js`.
+- **Pulido v5 (2026-11-19):** `src/repetido.test.js`, `src/estilos/pulido-v5.test.js` y `pruebas/pulido-v5.spec.mjs`.
+
+### 2026-11-23: auditoría de código
+
+- Helpers de `pruebas/` que se repetían en los specs: `vigilarErrores`, `crearCampanaEnB`, `q`, `aviso`, `irACreadores`,
+  `RAIZ` en `radar.mjs`; `rpc`, `crearEnlacePublico`, `crearPropuestaPorApi`, `borrarCampana`, `borrarPropuesta`,
+  `puedeEntrar` en `sesiones.mjs`.
+- `kpi` en `ui/formato.js`; `mensajeEn` y `verClave` en `ui/dom.js`; `src/captcha-perezoso.js` (`crearVerificacion`).
+- `docs/arquitectura.md` (153 KB, con celdas de tabla de hasta 10 mil caracteres) se partió en `docs/arquitectura/`, un
+  archivo por área y solo el presente; lo histórico quedó en esta sección. Ese archivo había nacido el 2026-11-18 con
+  el detalle por archivo, las reglas largas, las pruebas y la operación que hasta entonces estaban en `CLAUDE.md`,
+  movidos tal cual. Desde el mismo día, `docs/ESTADO.md` resume en una página el estado de producción y lo pendiente.
 
 ## Plan y estado hasta el 2026-11-18
 

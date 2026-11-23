@@ -1,0 +1,71 @@
+# Cambios en vivo, guardado y Deshacer
+
+Cómo se guarda el trabajo del equipo, cómo se muestra que se está guardando, cómo se deshace y cómo llegan los cambios
+de los demás. Las reglas para código nuevo están en [reglas-del-codigo.md](reglas-del-codigo.md). El recorrido
+completo de cada pantalla está en `docs/historia-por-slice.md`: "Deshacer siempre a la vista", "Cambios en vivo en B
+(S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "Aviso con un guardado que falló" y "Pulido de
+guardados".
+
+## Guardar el trabajo del equipo (`datos/trabajo.js`, S19)
+
+- Guarda altas, ediciones, personalidad, audiencia, campañas y propuestas, y lanza `ErrorGuardado` con su `tipo`.
+- Las propuestas se guardan con la versión leída.
+- **Pasos manuales de cada campaña** (S32): `leerPasos`, `marcarPaso` y `crearPasos(campanaId, pasos)` (lo usa S38).
+  `desmarcarPaso(id, hechoEn)` es el Deshacer de "Marcar como hecho": solo si sigue con esa marca; si no, null.
+- `leerEdiciones(personaId)`: el historial de ediciones de una persona, para revisar antes de deshacer.
+- **Estado de un creador:** `guardarEstadoCreador(campanaId, personaIds, estado)` escribe
+  `campana_creadores.extra.estado`, atómico por la RPC `guardar_estado_creador`; cambia las filas de todos los ids de
+  una persona fundida (S61) y acepta `rechazo` ("No aceptó"). En lote: `guardarEstadoCreadores` / `asignarCreadores`
+  (S84, [campanas.md](campanas.md)).
+- **Quitar un creador:** `quitarCreador(campanaId, personaIds)` llama la RPC `quitar_de_campana` y devuelve
+  `{filas, plan}` (saca las dos de memoria). Los errores: VR002 → `ErrorGuardado` 'conflicto' con
+  `motivo: 'publicaciones'`, VR003 → `motivo: 'importada'` (tabla `RAZONES`).
+- Su Deshacer, `restaurarCreadores({filas, plan})`, las vuelve a crear con todo menos `updated_by` (el plan con id
+  nuevo; 23505 si alguien ya lo volvió a agregar; si el plan falla, `planFalto` y la nota `textoSinPlan`). Devuelve
+  también el responsable.
+- **Personalidad:** `cambiarPersonalidad(id, etiqueta, poner)` (bug #16) pone o quita UNA etiqueta con la RPC
+  `cambiar_personalidad` (migración `cambiar_personalidad`, security invoker, atómica sobre la lista que hay en la base:
+  no borra lo que otro etiquetó después de la carga; pgTAP `17_cambiar_personalidad.test.sql`). `guardarPersonalidad`
+  con la lista entera queda solo para "Importar mis datos".
+- La aprobación de piezas traduce sus errores con `motivoAprobacion` ([campanas.md](campanas.md)).
+- Cada guardado pide de vuelta sus filas y las junta en memoria (`alDia`), para que un cambio en vivo no lo deshaga.
+
+## El indicador de guardado (`ui/guardado.js`, S19)
+
+- El indicador "Guardando… / Guardado / Sin conexión" de la barra.
+- `guardando(promesa, 'qué', {id, reintentar})` lo muestra y devuelve `{ok, valor}` o `{ok: false, error}` sin lanzar.
+- `guardadosPendientes()`, `conPausa` (con `conPausa(...).programado()`), `fallasDeGuardado()` (cuántos fallaron y el
+  último error) y `avisoAlCerrar`, que pregunta con `hayPendientes` del indicador, síncrono.
+- **Lo que no se guardó se cuenta por `que` y registro:** `guardando(p, que, {id})`. Sin `id`, solo por `que`: lo que
+  crea un registro nuevo, la configuración del equipo, las cifras de una importación.
+- Cada falla sale cuando eso mismo se guarda bien, con `yaNoFaltaGuardar(que, id)`, o al cerrar ese error de la barra
+  (la barra pasa al anterior). El aviso al cerrar (`beforeunload`) pregunta también con eso (`haySinGuardar()`), y con
+  `scSinGuardar()` de Scouting.
+- Con `reintentar` (hoy la propuesta de Scouting: `scReintentar`) el error dice "Haz clic aquí para reintentar" y el
+  clic en la barra lo reintenta (`alClic`) en vez de descartarlo.
+
+## Avisos breves y Deshacer
+
+- `ui/avisos.js` y `ui/deshacer.js` (S44): los avisos breves, el historial de "Deshacer" y el botón `#bDeshacer`. Toda
+  acción que cambia datos avisa con `avisar(texto, {deshacer, que})`; un lote es una sola entrada.
+- Lo puro en `calculo/deshacer.js`: `crearHistorial`, `crearDeshacedor`, `TOPE_DESHACER`, `estadoBotonDeshacer`,
+  `esAtajoDeshacer`, `queDeAviso`, `resultadoDeshacer` (acepta `{ok: true, nota}` y el aviso suma la nota: "1 lo cambió
+  otra persona después…"), `textoDeshecho`, `textoNoDeshecho`, `motivoDeError`.
+- `calculo/avisos.js`: los textos de los avisos (`textoAviso(accion, detalle)`) y `ACCIONES_DESHACER`, las acciones que
+  admiten Deshacer.
+- `calculo/ediciones.js`: `filasEdicion`, `correccionesDe`, `vigentesDe`, `cambiadosDesde`, `textoBorrarCorrecciones`
+  (revisar y deshacer correcciones de una ficha).
+
+## Cambios en vivo (S47)
+
+- `datos/vivo.js`: `escucharCambios({alCambio, alVolver})` abre un canal de Realtime con las tablas de `TABLAS_VIVO`;
+  `escucharAvisos({alAviso, alVolver})` agrega `avisos` al mismo canal (si ya estaba abierto, lo reabre);
+  `dejarDeEscuchar`, `releerTablasVivo`, `leerNombresEquipo`, `leerPiezasDe`.
+- `calculo/vivo.js`: `TABLAS_VIVO` (hoy `campanas`, `campana_creadores`, `campana_pasos`, `propuestas`, `responsables`,
+  `piezas_plan`), `TABLAS_DE_VISTA` (qué tablas repintan qué vista), `quienCambio`, `textoAviso` ("El cliente aprobó /
+  pidió cambios en una pieza de…" cuando cambia el cliente).
+- `vistas/vivo.js`: aplica los cambios, `alCambioResponsables` (al asignado se le releen las tablas en vivo y las piezas
+  de esa campaña, y sale "Te asignaron a «X»", clave de aviso `asignacion`; al que quitan, "Ya no eres responsable de
+  «X»") y `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»".
+- Realtime publica además `notas`, `capturas`, `pieza_comentarios` y `respuestas_cliente` para quien las escucha aparte
+  (Historial, captura, panel de la pieza, Scouting).

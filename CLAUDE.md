@@ -6,9 +6,10 @@ contraseña, cuentas que crea un admin), lee sus datos de Supabase y se publica 
 
 - Repo: github.com/von-raab/von-radar — **PRIVADO. Debe seguir privado** (ver "Datos personales").
 - **Este archivo es el mapa del presente.** El detalle por archivo, las reglas largas, las pruebas y la operación están
-  en `docs/arquitectura.md`; cómo se llegó a cada cosa, slice por slice, en `docs/historia-por-slice.md`. Cuando un doc
-  de slice pide "Lee `CLAUDE.md` (S47 cambios en vivo, "Deshacer siempre a la vista"…)", eso está en la historia (las
-  pantallas de B) o en `docs/arquitectura.md` (los archivos y la base), con el mismo título.
+  en `docs/arquitectura/` (índice en `docs/arquitectura/README.md`, un archivo por área); cómo se llegó a cada cosa,
+  slice por slice, en `docs/historia-por-slice.md`. Cuando un doc de slice pide "Lee `CLAUDE.md` (S47 cambios en vivo,
+  "Deshacer siempre a la vista"…)", eso está en la historia (las pantallas de B) o en el archivo del área de
+  `docs/arquitectura/` (los archivos y la base), con el mismo título.
 - **Documentación de entrega, para la agencia:** `README.md` (con "Para desarrollar"), `docs/manual-del-radar.md` (uso;
   el build lo publica en `/manual.html`), `docs/runbook.md` (incidentes, usuarios, respaldos, costos, "Día 1 de la
   entrega", "Qué rotar cuando alguien se va") y `docs/operacion.md` (workflows, Auth, logs, Realtime, 2FA). La base y el
@@ -16,8 +17,8 @@ contraseña, cuentas que crea un admin), lee sus datos de Supabase y se publica 
 
 ## Estructura
 
-Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle de cada uno, en `docs/arquitectura.md`
-("Estructura, archivo por archivo").
+Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle de cada uno, en `docs/arquitectura/` (el
+mapa de módulos por área está en `docs/arquitectura/capas-y-arranque.md`).
 
 | Ruta | Qué es |
 |---|---|
@@ -44,14 +45,16 @@ Vite + JS vanilla en módulos ES. Una línea por carpeta o archivo; el detalle d
 | `vite.config.js` | Las cuatro entradas, el manual, las rutas públicas en dev; sin minificar (en producción solo saca espacios); config de Vitest |
 | `vercel.json` | Build, `ignoreCommand`, `rewrites` y cabeceras con la CSP (detalle en `docs/despliegue.md`) |
 | `eslint.config.js` | Recomendadas + `no-undef`; supabase-js solo en `datos/cliente.js` y `cliente-auth-publico.js`; `calculo/` sin `ui/`, `vistas/`, `datos/` ni DOM |
-| `docs/` | Manual, runbook, operación, despliegue, supabase, PRD y `slices/`, `salida-v4.md`, `salida-mejoras.md`, `arquitectura.md`, `historia-por-slice.md` |
+| `docs/` | Manual, runbook, operación, despliegue, supabase, PRD y `slices/`, `salida-v4.md`, `salida-mejoras.md`, `salida-v5.md`, `arquitectura/` (un archivo por área), `historia-por-slice.md` |
 | `dist/`, `dist-test/` | Salida de `npm run build` y `npm run build:test`. **No se versionan** |
 
-Las tablas, la RLS y las RPC están en `docs/supabase.md` y en `docs/arquitectura.md` (Enlaces públicos, Listas para el
-cliente, Formulario para creadores, Responsables, **Firmas y cuentas borradas**, Permisos mínimos, Historial y notas,
-Piezas comprometidas, Aprobación de contenido (y el enlace del cliente), Historial en pantalla, Mi día, Recordatorios, Atajos, Favoritos y recientes, Avisos: la bandeja, **Captura
-automática: la base**, **el motor y las piezas**, **las historias**, **perfiles y seguidores** y **Ajustes, topes y costo**, apagados: `docs/captura-automatica.md`; Pulido de la base; Cruce con
-el export).
+Las tablas, la RLS y las RPC están en `docs/supabase.md` y, por área, en `docs/arquitectura/`:
+`permisos-y-roles.md` (Responsables, **Firmas y cuentas borradas**, Permisos mínimos), `paginas-publicas-y-formulario.md`
+(Enlaces públicos, Listas para el cliente, Formulario para creadores, el enlace de revisión del cliente),
+`historial-avisos-mi-dia.md` (Historial y notas, Mi día, Recordatorios, Favoritos y recientes, Avisos: la bandeja),
+`campanas.md` (Lote en la campaña, Piezas comprometidas, Aprobación de contenido, Pulido de la base),
+`publicaciones-y-cruce.md` (Cruce con el export) y `captura-apify.md` (la captura automática, **apagada**; diseño en
+`docs/captura-automatica.md`).
 Los datos reales no están en el repo: viven en Supabase y la fuente del importador, fuera del repo.
 
 Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el
@@ -212,7 +215,7 @@ un admin; nunca el teléfono de `despachos`. Por eso:
 
 `importador/` carga los datos a Supabase (pasos en `docs/supabase.md`, "Cargar los datos"; formato del JSON en
 `docs/formato-json.md`). Corre en la máquina de quien lo usa, con la clave secreta del `.env`: nunca en el navegador
-y nunca en un PR. Detalle en `docs/arquitectura.md`, "Importador (S17), en detalle".
+y nunca en un PR. Detalle en `docs/arquitectura/importador.md`.
 
 | Comando | Qué hace |
 |---|---|
@@ -230,7 +233,7 @@ y nunca en un PR. Detalle en `docs/arquitectura.md`, "Importador (S17), en detal
 
 ## Cómo probar
 
-El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detalle".
+El detalle de todo esto está en `docs/arquitectura/pruebas.md`.
 
 - **Sin Docker** se prueba todo menos los E2E: lint, typecheck, `npx vitest run`, los dos builds,
   `node scripts/puente-libres.mjs`, `node scripts/chequeo-datos.js` y la base con `bash scripts/base-local.sh todo`
@@ -276,8 +279,8 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
 
 - **`CLAUDE.md` describe el presente; la historia va al doc del slice.** Un cambio corrige este mapa solo en lo que dejó
   de ser cierto; el porqué y el cómo se llegó van a "Notas de ejecución" de su doc en `docs/slices/` (lo de antes del
-  2026-11-18, en `docs/historia-por-slice.md`). El detalle por archivo y la tabla de la base (la fila `supabase/`) van a
-  `docs/arquitectura.md`.
+  2026-11-18, en `docs/historia-por-slice.md`). El detalle por archivo y de la base va al archivo de su área en
+  `docs/arquitectura/` (solo el presente; lo histórico, a la historia).
 - **Paso 0 de cada slice:** `bash scripts/prerrequisitos.sh S<NN>` (contra `origin/main`; los de la v5, contra
   `origin/v5`). Si no dice `LISTO`, el agente se detiene y lo reporta: no implementa, no inventa la base de otro slice
   y no crea docs. Cada workspace (Conductor) nace de `origin/main` actualizado, un slice por workspace, con sus docs ya
@@ -290,7 +293,7 @@ El detalle de todo esto está en `docs/arquitectura.md`, "Cómo probar, en detal
 - **Merge automático:** un PR con la etiqueta `automerge` (un agente la pone solo si el usuario se lo pide) se mergea
   solo cuando `ci`, `chequeos` y, si corrió, `Migraciones, seed y RLS` están en verde; si toca `supabase/migrations/` o
   `supabase/functions/`, además necesita `migraciones-aplicadas`. Workflows, secretos y el detector de claves:
-  `docs/operacion.md` y `docs/arquitectura.md`, "Flujo de trabajo, CI y operación, en detalle".
+  `docs/operacion.md` y `docs/arquitectura/ci-y-operacion.md`.
 - **Plan vigente:** la v4, `docs/PRD-v4-entrega.md` (S60–S82, la entrega a la agencia), y después las mejoras de la
   auditoría (rama `mejoras`). Siguiente fase: la v5, `docs/PRD-v5-trabajo-diario.md` (S83–S102), en la rama `v5`, que
   sale de `mejoras` (PRD v5 §8: mientras la CI esté en pausa, cada slice se verifica en local y se empuja directo a `v5`).

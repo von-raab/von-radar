@@ -1,0 +1,153 @@
+# Creadores y scouting
+
+Buscar y comparar creadores, la ficha y su editor, Audiencia, Scouting (las propuestas) y la selección múltiple con
+acciones en lote. Lo que se comparte con el cliente desde Scouting está en
+[paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md).
+
+## Las personas
+
+- Una **persona** es un creador; puede tener varias cuentas (`cuentas`, una por red) y varias filas de `personas`
+  fundidas en una sola por su usuario.
+- `calculo/personas.js`: `agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `rangoTramo`, `rangoDeTramos` (el
+  rango que cubre unos tramos), `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`; `personaDeCuenta` (la fila de `personas`
+  de una cuenta, que en un creador fundido no es la de la base).
+- `estado.js` arma `P` (personas ya fusionadas) y `PID`; una persona nueva entra con `agregarPersona`.
+
+## ER y estadística
+
+- `calculo/engagement.js`: `erOkDe`, `erDesdePct`, `percentilEmp`, `erBin`, `ER_BINS`.
+- **ER imposible:** `ER_IMPOSIBLE` (1, es decir 100 %), `erImposible` y `erConfiable(er, tope)`: un número desde 0,
+  hasta el tope y bajo 100 %; es lo que entra en promedios, rankings y ajustes.
+  - `erOkDe` la usa, así que un ER imposible nunca es confiable aunque un admin suba `er_tope` (Ajustes deja hasta 500
+    %).
+  - `erParaCliente`: lo que ve el cliente, el ER si es posible, si no null.
+  - `ER_A_REVISAR`, `porQueErImposible` (el porqué de la marca) y `erFueraDeRango` (la observación del Home).
+  - `fundirPersonas` no promedia un ER imposible y `erDudosoDe` deja a revisar a quien tenga uno; `fitER` y
+    Estadística/Audiencia usan `erConfiable`.
+  - En pantalla, con `erHtml`; en lo que se copia o imprime, con `erCopia` ([estilos-y-ui.md](estilos-y-ui.md)).
+- `calculo/estadistica.js`: `logStats` (ignora lo que no es finito), `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`,
+  `porSeguidor` (una cifra por pieza sobre los seguidores de su cuenta, sin las de 0 seguidores).
+- `calculo/plantilla.js` (S34): `engPor100`, `engPor1000`, `ultimasPiezas`, `promedioUltimas`, las medidas de la
+  plantilla. El rango de cada tramo es `rangoTramo` en `personas.js`.
+- `calculo/rut.js`: `rutValido`.
+
+## Creadores (`vistas/creadores.js`)
+
+- Búsqueda, grilla, `carta`, `badges`.
+- El rango de seguidores `F.segDesde`/`F.segHasta` (S34) y las etiquetas sin los tres flags.
+- La categoría es una sola fila, sin etiquetas de tramo; los atajos del rango (`#fSeg [data-tramo]`). Un tramo que llega
+  a `F.tramo` por otro lado (el inventario de Estadística, un filtro guardado de antes) pasa a su rango en `render`
+  (`tramoComoRango`; los guardados con `categoriaComoRango` de `calculo/filtros.js`).
+- El modo "armar campaña" llena el `SEL` de `campanas.js`. En "Agregar creadores" (`armarEnCampana`, S84), `F.ocultarEn`
+  va puesto por defecto con la casilla `data-armar-ocultar`, y al salir vuelve el de antes.
+- La fecha de los datos en `#rc` (S94, [publicaciones-y-cruce.md](publicaciones-y-cruce.md)).
+- `primeraPagina()` pone en 1 la página de Creadores desde otra vista.
+
+## La ficha (`vistas/ficha.js`)
+
+- Personalidad al comienzo con el "+", cifras de la plantilla v2 y Contacto con cinco datos (S35).
+- Contacto, para todos, con `ui/contacto.js`: la ficha de envío con RUT, dirección, comuna y ciudad, y "Más datos".
+  - `contactoBHTML(p, {estado})`: 'listo', 'cargando' con "Cargando el celular, el mail, el RUT y la dirección…" o
+    'error' con "Reintentar" (`data-accion="contacto-reintentar"`); sin la fila no ofrece copiar. `contactoBTexto`, el
+    texto copiable.
+  - Lo puro en `calculo/contacto.js`: `CONT_CAMPOS`, `CONT_ENVIO`, `fichaContacto` (qué va en "Ficha de envío" y en "Más
+    datos" y qué falta para enviar), `estadoRut`, `faltaTexto`, `editadosCon`, `ROTULO_B`.
+  - Cómo llega la fila de contacto: [datos-y-carga.md](datos-y-carga.md), "Contactos a pedido".
+- El Historial va debajo de Contacto (`#fhistsec` / `#fhist`; `abrirEnHistorial(id)`), ver
+  [historial-avisos-mi-dia.md](historial-avisos-mi-dia.md).
+- La frescura de las cifras (`frescuraHTML`, `.ffresca`) y los seguidores por red (`#fseg`):
+  [publicaciones-y-cruce.md](publicaciones-y-cruce.md) y [captura-apify.md](captura-apify.md).
+
+## El alta y el editor (`vistas/alta-editor.js`)
+
+- La lista de redes del editor escribe `cuentas`: el equipo agrega redes y solo un admin corrige el usuario de una
+  existente (S35); `persAgregar`.
+- **Lo guardado en el editor va a la persona que está en `PID` al volver de cada espera** (`actual()`, bug #9): un
+  cambio en vivo o la carga real arman personas nuevas.
+- Los seguidores y la tarifa del alta (`MAN_CAMPOS`) y la tarifa del editor (`ED_NUM`) llevan `data-num` y se leen con
+  `leerCampoNum`: "150.000" es ciento cincuenta mil; lo que no se entiende (o unos seguidores en cero) no se guarda y el
+  error queda en su campo; la tarifa editada se guarda ya leída ("150000").
+- El editor no tiene "Nota del equipo" (`ED_FUERA_B`): la nota vieja se conserva al guardar y no pisa `nota_equipo`, que
+  se llama "Nota de la planilla" (`ROTULO_B` de `calculo/contacto.js`). Las notas van al Historial (S86).
+- Los contactos a pedido (`pedirContacto`, `estadoContacto`): [datos-y-carga.md](datos-y-carga.md).
+
+## Comparar (`vistas/duelo.js`)
+
+- Comparar y el modal `#cmpw`: `abrirModal({foco})` lo abre para todos (duelo, alta, editor, noticias, exportar,
+  propuestas guardadas) y `cerrarDuelo` lo cierra.
+
+## Audiencia (`vistas/audiencia.js`)
+
+- El informe, `erBase`, `invalidarCachesER`.
+- El selector de creador busca en un índice de `calculo/buscador.js` que se rearma solo si cambia `versionP()`, pinta 90
+  ms después de la última tecla (`PK_ESPERA`) y Enter elige sin esperar.
+- `calculo/buscador.js`: `armarIndice`, `buscarEnIndice`. El texto normalizado y el orden se arman una vez y cada tecla
+  recorre hasta llenar el tope; da lo mismo que filtrar y ordenar porque el orden es estable.
+- "Agregar a mano" de `scouting.js` usa el mismo índice de usuarios.
+
+## Scouting (`vistas/scouting.js`)
+
+- Las propuestas: armar, guardar con autoguardado (`scGuardarYa()`), compartir con el cliente (`#scCliente`),
+  Responsables (`#scResp`), Recordarme (`#scRec`) e Historial (`#scHist`).
+- Lo puro en `calculo/scouting.js`: `seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`, `sugeridos`.
+- Un solo guardado directo en una propuesta cerrada: `scCambiarEn` (lo vigila `src/repetido.test.js`). Reintentar un
+  guardado que falló: `scReintentar`; lo pendiente: `scSinGuardar()`.
+- El autoguardado conserva `brief.porque` (el porqué de cada creador para el cliente).
+- **Pegar una lista de cuentas** (S37): `calculo/handles.js` con `parsearHandles`, `handleDeUrl`, `buscarHandle`,
+  `resolverHandles`.
+  - `esLinkCorto` (S67): un link corto de TikTok (`vm.`/`vt.tiktok.com`, `/t/`) no trae el usuario, queda en `cortos` y
+    la vista lo dice sin ofrecer el alta.
+  - Un usuario puede empezar con `_` (también en `links.js`); un link que no es de un perfil queda en `sinPerfil`, sin
+    handle: una URL nunca termina como usuario de un alta.
+- **A quién invitamos** (S37): `calculo/invitados.js`, con los filtros `pasaFiltrosB` y lo que va a
+  `campana_creadores.extra`, `extraInvitado`.
+
+## Selección múltiple y lote (S83)
+
+**Elegir varios y actuar sobre todos.**
+
+### Lo puro
+
+- `calculo/seleccion.js`: `alternar`, `marcar`, `rango` (Shift + clic, del último marcado al actual en el orden de la
+  vista), `todoLoFiltrado`, `estadoSeleccion` → `{n, todosVisibles, algunos, fueraDeVista}`, `TOPE_LOTE = 500`,
+  `sobreTope`, `textosSeleccion`, `teclaSeleccion` y `crearSeleccion` (el estado sin DOM).
+- `calculo/lote.js`: `idsEnDestino` y `sinLosQueYaEstan` con los ids fundidos, `textoLote`, `TEXTOS_LOTE`,
+  `reponerVarios`, `textoQuedanEnCampana`.
+
+### La selección (`ui/seleccion.js`)
+
+- `montarSeleccion(contenedor \| [contenedores], {ids, alCambiar, activo})` engancha el clic en `input[data-sel]` (la
+  casilla de `casillaSel(id, usuario, on)`, con "Elegir @usuario"), Shift + clic, **X** sobre lo que tiene el foco
+  dentro de `[data-sel-id]`, **Ctrl/⌘ A** y **Esc** (fuera de un campo de texto).
+- Deja las casillas y la clase `elegida` al día sin repintar.
+
+### La barra de los elegidos (`vistas/lote.js`)
+
+- `montarBarraLote(el, {pre, sel, visible, visibles, pagina, acciones, propias,
+  propuesta, alOcultar, ocultoEn, alTerminar, foco})`:
+  ids `${pre}Panel`, `${pre}Destino`; `data-barra` decide a qué barra va cada `data-accion="lote-…"`.
+- Muestra cuántos y cuántos no se ven con el filtro, y "Elegir los N del filtro".
+- Paneles:
+  - propuesta;
+  - campaña (`loteACampana`, Deshacer con `quitar_agregados` de las filas que creó y siguen sin tocar; el aviso dice
+    cuántas quedan y por qué con `textoQuedanEnCampana`);
+  - etiqueta (`etiquetarLote` → RPC `cambiar_personalidad_lote`, Deshacer al revés con los ids que cambiaron).
+- `exportarLote`, las acciones propias de cada vista, el tope con su motivo y "Más acciones" en ≤ 700 px.
+- Mide su alto en `--b-lote-alto` (los avisos y el `scroll-padding-bottom` suben sobre ella).
+- Cada acción: un `avisar(texto, {deshacer, que})` (una entrada de Deshacer por lote) y
+  `registrar('lote', {accion, n})`.
+
+### Dónde se monta
+
+- Creadores: sobre la grilla y la lista (`F.ocultarEn`, filtro de la sesión con el chip `#fOcultar`, fuera de los
+  filtros guardados; la selección no se limpia al filtrar).
+- Scouting: sobre la propuesta (`#scLoteBarra`: Quitar de la propuesta con la versión vía `scCambiarEn`) y las
+  sugerencias (`#scSug`, `sugeridos` de `calculo/scouting.js`, `#scSugBarra`: Agregar a la propuesta). Elegir en una
+  suelta la otra.
+- La vista de una campaña tiene su propia barra (S84, [campanas.md](campanas.md)).
+
+### La base
+
+- Migración `personalidad_lote`: `cambiar_personalidad_lote(text[], text, boolean) returns text[]`, security invoker,
+  devuelve solo los que cambiaron; más de 500 → VR010; EXECUTE solo `authenticated`.
+- `quitar_agregados`: ver "Pulido de la base" en [campanas.md](campanas.md).

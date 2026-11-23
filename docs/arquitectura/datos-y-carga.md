@@ -1,0 +1,145 @@
+# Datos y carga
+
+`src/datos/` es **la única capa que habla con Supabase (S18)**. Acá: el cliente y sus topes de tiempo, la carga
+inicial, los contactos a pedido, la copia local, las fotos, la configuración del equipo, la actividad y los errores.
+Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-y-guardado.md](vivo-y-guardado.md).
+
+## El cliente (`datos/cliente.js`)
+
+- El único que importa supabase-js (con `cliente-auth-publico.js`, el cliente anónimo con Auth de crear-clave, S80); lo
+  exige ESLint. Solo la publishable key.
+- **Su fetch global (`conTopeYKeepalive`) corta cada pedido sin respuesta** con un AbortController propio abortado sin
+  motivo. Sale como AbortError: postgrest-js no lo reintenta y `traducir()` de `trabajo.js` lo toma como 'red' ("Sin
+  conexión: no se guardó…").
+
+- Los topes:
+  - GET, HEAD y PATCH de la Data API, y los POST chicos a `/rpc`: 20 s (`TOPE_CORTO_MS`);
+  - Storage, `/functions/v1` y las demás escrituras de la Data API (POST a una tabla, DELETE, un POST de más de
+    ~50 KB): 60 s (`TOPE_LARGO_MS`);
+  - Auth, la actividad y los errores (keepalive): sin tope.
+
+- La señal del pedido (la carga de 15 s) aborta la propia con un listener, sin `AbortSignal.any`.
+- **Ojo en los E2E con `page.clock`:** es un setTimeout de la página; adelantar más de 20 s con un pedido en vuelo lo
+  corta.
+- Tests: `datos/cliente.test.js` y, con el supabase-js real, `datos/topes.test.js`.
+- Lo de la sesión (`almacenSesion`, `clienteDesechable`, `olvidarSesion`…): [acceso-y-sesion.md](acceso-y-sesion.md).
+- supabase-js de mentira para los tests: `src/datos/consulta-falsa.js`.
+
+## El cliente de las páginas públicas (`datos/cliente-publico.js`)
+
+- `rpcPublica(nombre, args)` de las páginas de /p/ **sin supabase-js**: un POST a `/rest/v1/rpc/<nombre>` con fetch
+  (`apikey` y `Authorization: Bearer` con la publishable key).
+- Tope de 15 s (`TOPE_RPC_MS`, AbortController propio), sin reintentos (las RPC de escritura no son idempotentes).
+- Red caída, tope, 5xx o un cuerpo que no es JSON → `Error('la base no respondió')` con `codigo` null; los códigos de
+  S77 llegan en `codigo` por `codigoError`.
+- Por qué sin supabase-js: pesaba 155 KB en gzip, el 88 % del JS de /p/lista.
+- Test: `datos/cliente-publico.test.js`, con fetch simulado.
+
+## La carga (`datos/cargar.js`)
+
+- Todas las tablas paginadas, todo o nada, con un tope de 15 s.
+- **Las páginas de cada tabla van en paralelo:** la primera trae el total (count=exact) y las demás salen juntas, de a 6
+  por tabla (`PAGINAS_A_LA_VEZ`). Con 6.504 filas son 2 idas y vueltas a Supabase en vez de 7.
+- Cada página después de la primera empieza en la última fila de la anterior y tiene que empezar justo con ella
+  (`desdesDePaginas`, `juntarPaginas` y `claveDeOrden` de `calculo/carga.js`).
+  - Si entró o salió una fila antes de un corte mientras se pedían (se repetiría una o se perdería otra), la tabla se
+    vuelve a leer, hasta 3 veces (`INTENTOS`; después queda la última lectura sin repetidas).
+  - Si la última página llega llena se sigue pidiendo.
+  - El progreso es filas recibidas sobre el total (sube si entraron filas).
+- La relectura de S47 (`leerTablas`) lee igual y, si una tabla falla, corta las demás.
+- **`despachos` solo con `cargarFilas({despachos: true})`** (sin eso no se pide y llega vacía). Lo decide `arranque.js`
+  con `cargaDespachos` de `calculo/permisos.js`: solo un admin. **Nunca con `telefono`** (no se muestra en ninguna
+  parte; el RUT sí, por `rut_malos`). `despachos.fecha` sí va (Mi día).
+- Tablas opcionales (si no existen llegan vacías, `faltaLaTabla`): `responsables`, `piezas_plan`, `recordatorios`,
+  `favoritos`, `avisos`. Qué tabla queda en `T`: `T.responsables`, `T.plan`, `T.recordatorios`, `T.favoritos`,
+  `T.avisos`.
+- El mensaje de falla sale de `errorDeCarga` de `calculo/carga.js`: sin red en el aparato, "Revisa tu conexión"; con red
+  y Supabase sin contestar o con 5xx, "El Radar no está respondiendo… (puede que la base esté en pausa)".
+- Test con el supabase-js real y una base de mentira con latencia: `datos/cargar.test.js`.
+
+## Contactos a pedido
+
+- **De `contactos` la carga trae solo `persona_id, tarifa` de las filas con `tarifa` no nula** (un pedido chico; la fila
+  entera trae RUT, teléfono, dirección y correo, y en producción eran 6.504 filas, 7 páginas y 1,29 MB).
+- La fila entera son las `COLUMNAS_CONTACTO`.
+- La fila completa de un creador la lee `contactos.js` (`leerContactos(ids)`, un pedido con los ids de la persona; los
+  de una fundida, juntos) al abrir su ficha o su editor.
+  - `memoria.js` la anota (`anotarContactos`, `contactoLeido`; queda en las filas en memoria sin avisar a la copia, y
+    `fijarFilas` la vuelve a juntar con cada carga nueva).
+  - `estado.js` la pone en las personas que la usan sin rearmar a nadie (`ponerContactos`, con `contactoDe` de
+    `adaptador.js`, lo mismo que arma la carga; con algo editado, en `_orig`).
+  - `vistas/alta-editor.js` lo orquesta: `pedirContacto(id)` (un pedido compartido si se pide dos veces, después
+    `aplicarEdit`) y `estadoContacto(p)` ('listo', 'cargando' o 'error').
+- La ficha lo pide cada vez que se abre (y repinta solo su sección Contacto, `#fcontacto`, si algo cambió); el editor,
+  si falta, con "Buscando lo que tiene la base…" en el "en la base:" de teléfono, mail, RUT y dirección.
+- Auditoría y Kal.AI ("¿Qué me falta para poder despachar?") cuentan teléfono, RUT y dirección con `contarConDato`
+  (HEAD, count=exact, sin filas; lo editado por el equipo se suma una vez con `editadosCon` de `calculo/contacto.js`).
+- El alta pide de vuelta la fila completa y la deja leída. La búsqueda de invitados no mira `nombre_ficha`.
+- No hay cambios en vivo de `contactos`: cada apertura de la ficha relee la fila.
+- Despacho (`vistas/mas.js`) lee `M.despachos` al pintar y rearma sus filtros si cambiaron: un admin que abre con la
+  copia local los recibe con la carga de fondo.
+
+## De filas a personas
+
+- `adaptador.js`: filas → el `{meta, personas, trabajo, config}` de siempre, puro y con test. La columna `responsable`
+  de `campana_creadores` queda como `h.resp`.
+- `memoria.js`: donde quedan los datos y quién entró hasta que `estado.js` los toma; `anotarFilas`/`quitarFilas` dejan
+  las filas al día tras un guardado; `actualizarDatos` pasa una carga nueva.
+
+## La copia local (`datos/cache.js`, S45)
+
+- La copia de la última carga en IndexedDB nativo: `leerCopia`, `guardarCopia`, `descartarCopia`, `borrarCopia`, sin
+  lanzar nunca.
+- La arma y la revisa `calculo/cache.js`: sin `contactos`, `despachos` ni ediciones de RUT, teléfono, dirección o
+  correo, con `user_id` y versión de esquema (`ESQUEMA_COPIA`), de menos de 7 días. Una copia con otro `ESQUEMA_COPIA`
+  se descarta.
+- Sin `avisos` (`TABLAS_FUERA`).
+- `arranque.js` abre con ella (sin marcar nada de contactos: la ficha pide la fila de la persona al abrirse, haya copia
+  o no), carga detrás con `cargarFilas` y se la pasa al Radar con `actualizarDatos` de `memoria.js`; `main.js` la toma
+  con `reemplazarDatos` de `estado.js` (todo por dentro, mismos objetos) y repinta.
+- Se borra al salir, con la sesión vencida y sin acceso.
+- Cada tabla nueva que va a la copia sube `ESQUEMA_COPIA` (hoy 8; el historial de versiones está en
+  `docs/historia-por-slice.md`).
+
+## Paginar (`datos/paginar.js`)
+
+- `paginar(armar, mensaje)`: todas las filas de a 1.000. Lo usan Eficiencia, `leerActividad`, `leerErrores` y
+  `leerPasos`.
+
+## Configuración del equipo (`datos/config.js`, S20)
+
+- `guardarConfig`: la fila única de `config_equipo` con la versión leída; solo admin.
+- Ante 0 filas vuelve a leer la versión: si es la misma, nadie guardó y es la RLS (con "Exigir código" encendido, un
+  admin sin `aal2` cuenta como equipo: "Para cambiar la configuración tienes que entrar con tu código…"); si cambió, el
+  conflicto de siempre.
+- `CFG`, las fórmulas, las noticias y la lista del equipo salen de `config_equipo` (`CONF`). Reglas:
+  [reglas-del-codigo.md](reglas-del-codigo.md).
+
+## Actividad (`datos/actividad.js`, S20)
+
+- La cola de actividad: `registrar(tipo, {ids})`, envío en lote cada 30 s y al ocultar la pestaña, `vaciarActividad`,
+  `actividadDeSesion`, `actividadTiempo`.
+- Lo que lee Auditoría: `leerMiembros`, `leerActividad`.
+- Solo ids y tipos, nunca textos (lo escrito en la búsqueda no sale).
+- `eficiencia.js` (S33): lo que lee Eficiencia, solo admin: `leerActividadEquipo`, `leerCampanasCreadas`,
+  `leerPropuestasCreadas`, `leerImportaciones`.
+
+## Errores de la app (`datos/errores.js`, S48)
+
+- `capturarErrores` engancha `error` y `unhandledrejection` lo primero de `arranque.js`.
+- `activarErrores` empieza a mandar en lote a `errores_cliente` con sesión y membresía.
+- `contextoErrores` (vista y versión, desde `main.js`), `vaciarErrores` y `leerErrores` para el panel de Eficiencia.
+- Cada error se limpia con `calculo/errores.js`, máximo 20 distintos por sesión: `limpiarMensaje`, `limpiarArchivo`,
+  `armarError`, `crearTope`, `agruparErrores`. Sin correos, RUT, teléfonos con separadores (S64), tokens base64url de 43
+  caracteres (S64), números de 6+ dígitos ni parámetros de URL.
+- `pg_cron` borra los de más de 90 días; la vigía los cuenta con `errores_recientes()`
+  ([ci-y-operacion.md](ci-y-operacion.md)).
+
+## Fotos (Storage, S21)
+
+- `personas.foto` guarda la ruta (`personas/<id>.webp`) del bucket privado `fotos`; no van en base64.
+- Las vistas pintan `imgFoto(p)` (`ui/fotos.js`: `<img data-foto loading="lazy">` sin `src`) y un observer pide las URLs
+  firmadas de todo lo que aparece en una sola petición (`datos/fotos.js`, con caché en memoria); sin foto o si falla la
+  carga quedan las iniciales.
+- Subir y borrar: `subirFoto`/`borrarFoto` de `datos/trabajo.js` (reglas y rutas puras en `calculo/fotos.js`).
+- La foto no va a `ediciones` ni a `localStorage`; las que traiga "Importar mis datos" en base64 suben solas a Storage.

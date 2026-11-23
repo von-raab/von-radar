@@ -1,0 +1,164 @@
+# Estilos y helpers de interfaz
+
+El CSS (la base, el diseño B, las fuentes propias), los helpers compartidos de `src/ui/`, los atajos de teclado y
+Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-codigo.md](reglas-del-codigo.md).
+
+## Un solo diseño
+
+- El Radar tiene un solo diseño: el que fue la versión B de la prueba A/B de S30. No hay `esB()` ni ramas de otro diseño
+  (`src/solo-b.test.js` lo vigila: que no vuelva `esB`, `radar:diseno`, el puente `elegirDiseno` ni un helper `enB` en
+  los E2E).
+- `src/diseno.js`: lo del diseño antes del login. `temaGuardado`/`aplicarTema` y `limpiarDisenoViejo` (borra
+  `radar_diseno_clasico` y `radar_diseno`, las elecciones de diseño de antes). `montarAtajosB` (Despacho, Auditoría y
+  Ajustes a la vista en la barra lateral) y `montarBarraB({atajoMenu})`, que devuelve `alternar`. No importa nada:
+  `arranque.js` lo usa antes del login. No escucha teclas. Tests: `src/diseno.test.js` y `src/solo-b.test.js`.
+- `ui/version.js`: `VERSION`, lo que se muestra en la app.
+
+## CSS
+
+- `src/estilos/radar.css`: la base. Tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base
+  del documento. Pone `[hidden]` en `display:none!important`.
+- `src/estilos/b/`: **el diseño del Radar.** Todo bajo `:root[data-diseno="b"]`: `index.html` trae
+  `<html data-diseno="b">` fijo, así el CSS no cambia de especificidad. `radar.css` es la base sobre la que va.
+  - `indice.css` importa un archivo por área: `base.css` (los tokens `--b-*`, la barra lateral y los componentes
+    comunes), `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`, y los de cada función (`tablero`,
+    `plan`, `pieza`, `historial`, `midia`, `recordatorios`, `favoritos`, `bandeja`, `responsables`, `enlaces`, `listas`,
+    `formulario`, `clientes`, `reporte-final`).
+  - HTML fijo de una pantalla va con `hidden` en `index.html` y lo muestra su CSS con `!important`.
+  - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin.css`.
+- CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
+  `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
+- Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-b.test.js` (bordes de
+  controles a 3:1 con `--b-control-borde`), `src/estilos/pulido-v5.test.js`. El contraste de WCAG y los colores de B,
+  compartidos: `src/estilos/contraste-css.js`.
+
+### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
+
+- **Desde el propio sitio:** los `@font-face` (swap, subconjunto latin) de Archivo variable 400-700 (el texto base) y
+  Barlow Condensed 500, 600 y 700 (titulares), con los woff2 bajados de la hoja de Google y su licencia
+  (`fuentes/OFL.txt`).
+- Las 4 páginas (`index`, `publico`, `crear-clave`, `manual`) lo enlazan primero y precargan
+  `fuentes/archivo-latin.woff2` (`<link rel=preload as=font crossorigin>`).
+- Vite los copia a `/assets` con hash (caché immutable).
+- Ninguna página pide nada a Google: la CSP queda en `font-src 'self'`.
+- Otro peso u otra familia: bájala igual (solo latin) y agrégala acá.
+- Test: `scripts/fuentes-propias.test.js`; E2E `pruebas/s12-build.spec.mjs`.
+
+## Helpers de `src/ui/`
+
+### Texto y números
+
+- `escape.js`: el único `esc` de `src/`, sin imports (lo importan las páginas públicas); `escape.test.js` falla si
+  aparece otra definición.
+- `formato.js`:
+  - `esc` reexportado, `urlSegura`, `sinAc`, `nf`, `kf`, `pf`, `p0`, `clp`, `clpk`, `numCL`;
+  - `kpi(v, l, s2, i)`: la tarjeta de una cifra de Despacho, Auditoría, Eficiencia y Scouting;
+  - `fechaTxt` ("2 de noviembre"), `fechaHora` ("5 nov, 03:30 p. m.") y `listaY` ("a, b y c");
+  - `erHtml(er)`: el ER de una persona o una cuenta en pantalla, como `pf` y, desde 100 %,
+    `<span class="er-revisar" title="…">a revisar</span>` con el porqué (CSS en `b/base.css`); `erEnLinea` para las
+    líneas de datos;
+  - `erCopia(er)`: lo que sale del Radar como texto (Copiar ficha, el informe de Audiencia, el brief de la campaña, la
+    propuesta de Scouting impresa o copiada); un ER imposible es «—» sin marca, porque puede llegar al cliente;
+  - `kf` y `clpk` redondean antes de elegir la unidad y comparten criterio; NaN da "—";
+  - `numCL(s, {decimal: true})` lee un único punto como coma decimal (los campos de porcentaje de Ajustes, que avisan
+    "Fuera de rango" en vez de descartar);
+  - `TIPOS_NUM`, `leerNumero(texto, tipo)` y `avisoNumero`: un campo `monto` o `cantidad` lleva punto de miles, uno
+    `fraccion` punto decimal. Un `monto` o `cantidad` acepta la coma de miles a la inglesa con dos grupos o más
+    ("3,000,000"); con uno solo ("150,000") da NaN y el aviso "¿Son miles? Escríbelos con punto: 150.000.".
+- `campos-num.js`: cada `input[data-num]` dice su tipo; `prepararCamposNum` lo deja de texto con teclado numérico,
+  `leerCampoNum` lo lee y `revisarCampoNum` pone `.numaviso` debajo si no es un número; `montarCamposNum` en `main.js`.
+- `fechas.js`: `hoyISO`, `diaMas`, `isoMas`.
+
+### DOM y clics
+
+- `dom.js`:
+  - `$` (getElementById);
+  - `mensajeEn(id)`: el mensaje de estado de un formulario (Mi cuenta, Cambiar mi contraseña, Usuarios y Seguridad);
+  - `verClave(btn)`: «Mostrar»/«Ocultar» de una contraseña;
+  - `ponerHTML(el, html)`: no vuelve a asignar `innerHTML` si es el mismo de la última vez (la grilla y la lista de
+    Creadores, las cartas y los tops del Home, la lista del selector de Audiencia: un repintado igual no reemplaza los
+    nodos ni recalcula estilos), y `olvidarHTML(el)`, que llama quien cambia esos nodos a mano, como `elegir` y el lote
+    de Creadores.
+- `acciones.js`: el despachador de clics por `data-accion`.
+- `navegacion.js`: el `irA` de las vistas.
+- `store.js`: `store` (todo `localStorage`, solo preferencias del aparato), `storePestana` (lo mismo sobre
+  `sessionStorage`) y `quitar`.
+- `cargar.js` (`cargar`), `esqueleto.js` y `sindato.js` (estados de carga y vacío), `copiar.js` (`copiarBtn`),
+  `modal.js` (`cabeceraModal`).
+- `recarga-vista.js`: `reintentarVista` y `vistaTrasRecarga` ([capas-y-arranque.md](capas-y-arranque.md), "Tras un
+  deploy").
+
+### Capas, menús y formularios accesibles
+
+- `capa.js`: `abrirCapa`/`cerrarCapa`/`montarCapas`, las capas modales que no son `<dialog>`.
+- `menu.js`: `crearMenu`, el menú «Más» con el teclado.
+- `aviso-campo.js`: `avisarCampo`, el error de un formulario anunciado y en su campo.
+- `combobox.js` (S36): `combobox(cont, {id, opciones, libre…})`, el desplegable buscable y accesible, con
+  `filtrarOpciones` y `teclaCombobox` puras y con test; en modo `libre` es el campo de las keywords.
+- El recorrido completo: `docs/historia-por-slice.md`, "Teclado y accesibilidad" y "Bordes de los controles a 3:1".
+
+### Íconos, sonido y gráficos
+
+- `redes.js`: `RED`, `logo`, `usoRed` (el `<use href="#l-…">` con la red escapada, S64). La base solo acepta esas cuatro
+  llaves en `cuentas.red`.
+- `sonido.js` (`sfx`, `nota`), `tendencias.js` (`tend`, `flecha`), `graficos.js` (`grafico`, `engancharGraficos`,
+  `ejeX`).
+
+### Otros helpers de `ui/`
+
+- `guardado.js`, `avisos.js`, `deshacer.js`: [vivo-y-guardado.md](vivo-y-guardado.md).
+- `contacto.js`: [creadores-y-scouting.md](creadores-y-scouting.md). `fotos.js`: [datos-y-carga.md](datos-y-carga.md).
+- `seleccion.js`: [creadores-y-scouting.md](creadores-y-scouting.md). `permisos.js`:
+  [permisos-y-roles.md](permisos-y-roles.md).
+- `enlace-publico.js`: [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md).
+- `exportar-google.js`, `pptx-libs.js`, `descargar.js`, `reporte-final.js`:
+  [analitica-y-reportes.md](analitica-y-reportes.md).
+- `paleta.js`: la paleta ⌘K (`montarPaleta`). `ayuda.js`: la hoja "?" (ver Atajos).
+
+## Atajos (S90)
+
+**Los atajos de teclado, en un registro único.**
+
+- `calculo/atajos.js`:
+  - `ATAJOS` (`{id, teclas, texto, corto, ambito: 'global' \| 'lista' \| 'ficha', unaTecla, propio?}`; `Mod` es Ctrl o
+    ⌘; una secuencia son dos pasos `['G', 'D']`);
+  - `atajo(id)`, `coincide(evento, atajo)` (Ctrl o ⌘ valen en cualquier sistema), `textoAtajo(atajo, esMac)` ("⌘ K", "G
+    luego D"), `ariaAtajo` (`aria-keyshortcuts`; vacío para secuencias y clics);
+  - `secuencia()` (la G espera `ESPERA_SECUENCIA` = 1,5 s);
+  - `escribiendo(destino)`: el criterio único de campo (input de texto, textarea, select, contenteditable o combobox;
+    una casilla no);
+  - `resolverTecla` (lo de todo el Radar y de una ficha: las de una tecla no corren en un campo, con un diálogo encima
+    ni con el interruptor apagado) y `agruparAtajos` (la hoja).
+- `ui/atajos.js`:
+  - `montarAtajos(mapa)`: el único `keydown`; `main.js` lo monta con `menu`, `buscador`, `ir-*` y `nota`;
+  - `registrarAtajos` (la paleta registra `buscar`, la ayuda `ayuda`, `vistas/recordatorios.js` `recordar`; una acción
+    que devuelve `false` deja pasar la tecla);
+  - `conAtajo(boton, id, nombre)` y `attrsAtajo(id, nombre)` (tooltip "Buscar (⌘ K)" y `aria-keyshortcuts`; los botones
+    fijos se ponen al día al cambiar el interruptor), `kbdAtajo` (la columna de ⌘K);
+  - el interruptor "Atajos de una sola tecla" (`radar_atajos_una_tecla` en `store`, encendido por defecto;
+    `fijarUnaTecla` avisa `radar:atajos`; `unaTeclaActiva`);
+  - `esMac` vive solo acá (lo vigila `src/repetido.test.js`).
+- Fuera del keydown único quedan Deshacer (`ui/avisos.js`, solo su texto en el registro), Esc (cada capa) y lo de una
+  lista (`ui/seleccion.js` con `teclaSeleccion`, que lee las teclas del registro y el interruptor).
+- La hoja de "?" (`ui/ayuda.js`, `hojaAtajos`) se arma desde `ATAJOS` en `.ay-atajos`, con el interruptor `#ayUnaTecla`
+  (`role="switch"`).
+- ⌘K: `EntradaPaleta.atajo` (las vistas de `vistasPaleta` en `main.js`) y el comando "Atajos de teclado" (`atajos`).
+- CSS en `b/base.css` (`.ay-grupo`, `.ay-sw`, `.pal-kbd`). E2E `pruebas/s90-atajos-a-la-vista.spec.mjs`.
+
+## Kal.AI
+
+- `vistas/kalai.js`: el tutorial y las preguntas; carga aparte.
+- `src/ui/kal.js` y `src/ui/kal/`: `KAL`, las 12 poses de Kal.AI, y `cara`.
+  - **Las poses son archivos aparte** (`ui/kal/<pose>.webp`, con `new URL('./kal/<pose>.webp', import.meta.url)`): Vite
+    los publica en `assets/` con hash (`vercel.json` los deja en caché un año, inmutables; la CSP ya permite
+    `img-src 'self'`) y el navegador los pide recién al abrir Kal.AI.
+  - `cara` sigue en base64 en `kal-cara.js` (`KAL_CARA`, la carita del botón de Kal.AI, que se ve al entrar; S46).
+  - `tutAbrir` (`vistas/kalai.js`) espera solo la pose de su primer cuadro con `poseLista(pose)` (la de "Pregúntame",
+    `piensa`, o la del primer paso del recorrido; nunca falla: con error o pasados 4 s abre igual), así que Kal.AI abre
+    rápido y con esa pose completa; recién ahí `precargarPoses()` pide las otras 11 detrás, sin esperarlas.
+  - Cada pose se pide una vez y queda referenciada. Si alguien avanza antes de que llegue la siguiente, aparece un
+    instante tarde (el recuadro no cambia de tamaño).
+  - **Una pose nueva:** su `.webp` en `ui/kal/` y su línea en `KAL`. `src/humo.test.js` revisa que cada una sea un webp
+    válido; `ui/kal.test.js`, la precarga; `vistas/kalai.test.js`, que `tutAbrir` no espere las 12; el E2E de S46, el
+    primer cuadro con las otras retenidas.
+- **Nunca leas con Read `src/ui/kal-cara.js` ni las poses** ([reglas-del-codigo.md](reglas-del-codigo.md)).

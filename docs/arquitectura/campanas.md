@@ -1,0 +1,251 @@
+# Campañas
+
+La lista de campañas y su calendario, Crear campaña con su brief y la proyección, la vista de una campaña (tipo
+Lefty) con su lote, su tablero, las piezas comprometidas y la aprobación de contenido por el equipo. Las publicaciones
+y el cruce con el export están en [publicaciones-y-cruce.md](publicaciones-y-cruce.md); el enlace de revisión del
+cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md).
+
+## El Home y "Tus campañas"
+
+- `vistas/home.js`: el Home personal, con "Tus campañas", el "+" de la cabecera y `rendimientoHTML`, que Estadística
+  pinta en su pestaña Rendimiento.
+- "Tus campañas" = las que creó (`created_by`) o tiene a cargo (S81), con `.asig` "Te asignaron". Lo puro en
+  `calculo/campanas.js` (S31): `estadoPropio` y `campanasDe`.
+- El banner de alertas va arriba del Home (ver abajo) con la línea de Mi día (`lineaMiDia`).
+
+## Alertas y calendario (S32)
+
+- `vistas/alertas.js`: el banner de alertas del Home (`pintarAlertas`) y la pestaña Calendario de Campañas
+  (`pintarCalendarioCamps`). Lee los pasos manuales con `cargarPasos` y tolera que la tabla no exista.
+- `marcarTareaHecha` (también la usa Mi día). Lo que cambia pasos por fuera de la carga avisa `radar:pasos`.
+- Los puntos del calendario incluyen las piezas comprometidas (S87).
+- `calculo/alertas.js`: `alertasDe`, `resumenAlertas`, `diasEntre`, `enDias`, `estaCerrada`, `DIAS_AVISO`; "hoy" llega
+  por parámetro, de `hoyISO`.
+- `calculo/calendario.js`: `diasDelMes`, `filasCalendario`, `mesDe`, `mesMas`, `nombreMes`.
+
+## Lista y Crear campaña (`vistas/campanas.js`)
+
+- La lista y Crear campaña, con el brief v2 (`BRIEF` y `pintarBrief`) y la pestaña Calendario.
+- `calculo/brief.js` (S36): `PLATAFORMAS`, `FORMATOS`, `validarFechas`, `normKeyword`, `agregarKeyword`,
+  `keywordsUsadas`, `extraBrief`. Lo que no es columna va a `campanas.extra`.
+- En el brief también: variantes (`cVar`) y aprobación (`cAprob`) de S95, y "Cuentas de la marca" (`#cMarca`) de S94.
+- `calculo/campanas.js` (S31): `estadoPropio` y `campanasDe`. El estado de una campaña por fechas sale de `estadoCamp`
+  (`estado.js`).
+
+### La proyección
+
+- `calculo/proyeccion.js`: `proyectar`, `alcanceEsperado`, `segFactor`; acepta `redes[]` (S36). `alcanceEsperado` y
+  `proyectar` usan el alcance del tamaño de cada persona. `hayBench`: si el benchmark trae campaña base y publicaciones,
+  para el pie de Crear campaña.
+- `vistas/proyeccion-textos.js`: `notaComoSeCalcula`, `msgsProyectar`, `pieProyeccion`, `valorUsado`, `marcaAjuste`. Los
+  textos de Crear campaña que explican la proyección (la nota "Cómo se calcula", los mensajes del cargador y el pie)
+  citan los valores de Ajustes que usa el cálculo (`CFG`), no el benchmark `B`; si uno difiere del medido (`CFG_DEF`)
+  agregan "(ajustado por el equipo; medido: X)" y las medianas van aparte.
+- Las fórmulas editables (`vistas/formulas.js`, `FORM_DEF`, `FORM`, `formCalc`) las usa Crear campaña al entrar; Ajustes
+  las edita ([analitica-y-reportes.md](analitica-y-reportes.md)).
+
+### La referencia de alcance por tamaño
+
+- El alcance por pieza medido vale para todos los tamaños; un admin lo ajusta por tamaño y se guarda en
+  `config_equipo.cfg.ref_tramo` (`{Macro: {imp_seg_INSTA: 0.08}}`, solo lo ajustado; sin migración: `cfg` es jsonb).
+  `estado.js` deja `CFG.ref_tramo` y `cfgGuardar` no lo borra.
+- `calculo/referencia.js`: `alcancePorPieza(red, tramo, cfg)` (el ajustado o, si no hay, el general de `CFG`),
+  `refTramoDe` (sanea lo guardado: tamaños y redes conocidos, `REF_RANGO`), `tramosMedidos(M.eficiencia)`,
+  `origenReferencia` (`'medida'`, `'prestada'`, `'ajustes'` o `'tramo'`), `refDeCampos` (los campos de Ajustes),
+  `tramoDePersona`.
+- `vistas/referencia.js`: `referenciaDe(gente, {paraCliente})` y `notaReferencia`, la línea "Referencia de alcance: …"
+  de `lineaReferencia` (en `proyeccion-textos.js`) con `B`, `M.eficiencia`, `CFG` y `CFG_DEF`.
+  - Va bajo los KPI y en el pie de Crear campaña, en el brief copiable, en la nota de Comparar y en la propuesta de
+    scouting (ahí con "la agencia" y sin mandar a Ajustes).
+- Ajustes y fórmulas trae "Alcance por pieza según tamaño" en `mas.js` (`pintarRefTramo`), con el mismo "Guardar y
+  aplicar".
+
+## La vista de una campaña (`vistas/campana.js`, S38)
+
+- La vista tipo Lefty y "Armando tu campaña…". Pinta la sección Publicaciones de `publicaciones.js` (S56).
+- Cabecera: Recordarme, Historial (`#cvHistIr` "Historial (N)", `cuentaDe`), Responsables (`#cvResp`).
+- `estadoConAviso`: cambiar el estado de un creador (el `ponerEstado` del selector de la tabla).
+- **Cerrar** una campaña armada en el Radar: a mano con `campanas.extra.cerrada` (detalle en
+  `docs/historia-por-slice.md`, "Cerrar campaña en B").
+- `calculo/seguimiento.js` (S38):
+  - `estadoDe`, `cifrasCampana`, `piezasTxt`, `pasosIniciales`: el estado de cada creador y las cifras de la campaña.
+  - Los estados (`ESTADOS`/`ESTADO_LBL`), con el cuarto, `rechazo` ("No aceptó", `noAcepto`): no cuenta en `invitados`,
+    `aceptaron` ni `comprometidas` y va en `rechazaron` (`rechazosTxt`: "2 no aceptaron"); lo medido de su fila sí suma.
+  - `motivoNoQuitar(camp, {p, h})`: null, `'importada'` o `'publicaciones'`.
+  - `piezasDelReporte`: las piezas del "Reporte de campaña" de Reportes, las de esa campaña y las sin campaña de su
+    período, nunca las de otra.
+  - `cifrasDeCampana`: la fuente común de la vista, la lista de Campañas y el panel de Clientes
+    ([publicaciones-y-cruce.md](publicaciones-y-cruce.md)).
+  - `cifrasCampana(filas, delPlan)` / `comprometidasPorPlan`: quien tiene plan compromete esas filas; sin plan, las de
+    su fila.
+  - Lote: `gruposDeLote`, `textoLoteEstado`, `textoLoteQuitar`, `textoCambiadosDespues` (S84).
+
+## Lote en la campaña y responsable por creador (S84)
+
+**La vista de una campaña con casillas, barra de los elegidos y quién sigue a cada creador.**
+
+### La base
+
+- Migración `lote_en_campana`: `campana_creadores.responsable` (uuid → `auth.users` on delete set null; índices
+  `(campana_id, responsable)` y `(responsable) where not null`; trigger `campana_creadores_validar_responsable` →
+  `private.validar_responsable_creador`, invoker: null o `private.es_del_equipo`, si no VR004;
+  `grant update (responsable)`).
+- `guardar_estado_creadores(p_campana, p_grupos jsonb, p_estado) returns jsonb`: grupos `[ids]` o `{ids, estado, si}`
+  para Deshacer; atómica; VR011 si un grupo no tiene filas, VR010 sobre 500. Devuelve `[{ids, antes, previos}]` de los
+  que cambiaron; `previos` es el estado guardado de cada fila (null si no tenía) y un grupo de Deshacer con `previos`
+  vuelve a "sin estado guardado".
+- `asignar_creadores(p_campana, p_personas, p_user, p_revisar, p_era)`: devuelve `(persona_id, antes)`; con `p_revisar`
+  solo las que siguen con `p_era`; VR004; VR010 sobre 2000 ids.
+- Las dos son invoker con la RLS de S81. El historial de S85 anota `responsable`. El importador no la toca (test en
+  `importador/cargar.test.js`).
+- pgTAP `24_lote_en_campana.test.sql`.
+
+### La app
+
+- La carga pide `responsable`; el adaptador la deja como `h.resp`.
+- `datos/trabajo.js`: `guardarEstadoCreadores` / `asignarCreadores` (relectura de a 100 con `alDia`).
+- `calculo/responsables.js`: `responsableDeCreador`, `soloMios`, `inicialesDe`, `textoLoteAsignar`, `textoAsignarUno`,
+  `creadorAsignado`, `textoCreadoresAsignados`, `SIN_RESPONSABLE`.
+- `vistas/campana-lote.js` (`montarLoteCampana(ctx, {contenedor, barra})`):
+  - la selección sobre `#cvCuerpo` (las teclas solo con el foco en `#cvCreadores` o fuera de la vista);
+  - la barra `#cvLoteBarra` con los paneles propios de `vistas/lote.js` (`paneles`: `estado` con `botones` —un clic por
+    estado— y `asignar` con combobox de `equipo_asignable` + "Sin responsable");
+  - `propias` con `oculta`: Quitar de la campaña solo en las del Radar, uno por uno con `quitar_creador`, y Copiar
+    cuentas; el resultado puede traer `boton` para el aviso ("Cambiar a «No aceptó»");
+  - la celda Responsable (iniciales con el `<select>` encima, transparente) y "Elegir todos" / "Solo los míos";
+  - `deshacerEstado`: el Deshacer de "Cambiar estado a…" manda los `previos`;
+  - `moverLote` y el orden de la selección con `idsPorColumna` en el tablero.
+- En vivo: `creadorAsignado` junta por campaña "Te asignaron N creadores en «X»".
+- E2E `pruebas/s84-lote-en-la-campana.spec.mjs`.
+
+## Tablero de la campaña (S93)
+
+**La campaña como columnas por estado; sin migración.**
+
+- `calculo/tablero.js`:
+  - `columnasTablero(creadores, {plan, hoy})`: una columna por `ESTADOS`, con
+    `{pid, usuario, red, tarifa, canje, proximaFecha, fechaTipo, vencida, responsable, formulario}`. La tarifa sale de
+    `contacto.tarifa`, si no el canje de `extra.canje`. La fecha es la primera pieza comprometida pendiente (`vencida`
+    si pasó) o la última publicada del plan o de `top_posts` de esa campaña.
+  - `idsPorColumna` (el orden de la selección en el tablero), `destinoPorTecla` (← → Inicio Fin, sin dar la vuelta),
+    `textoMovido`, `textoLevantada`, `textoSobre`, `textoCancelado`, `modoCampana`.
+- `vistas/tablero.js`:
+  - el selector Tabla \| Tablero (`role="radiogroup"`, `store` `radar_campana_vista`);
+  - `tableroHTML` (`#cvTablero` con `#tbAyuda`, `#tbVivo` `aria-live="assertive"` y `#tbCols`, lo único que se repinta:
+    `repintarTablero`);
+  - roving tabindex por columna (la tarjeta con foco y sus controles entran con Tab);
+  - el teclado en captura sobre `#cvCuerpo` (antes que la selección: Esc con una levantada la cancela);
+  - arrastrar con eventos de puntero (mouse desde la tarjeta, dedo desde el asa `.tb-asa` con `touch-action:none`; un
+    clon `.tb-fantasma` fijo y la columna `.destino`; autodesplazamiento cerca del borde);
+  - "Mover a…" por tarjeta (menú dentro de la tarjeta: la columna tiene su propio desplazamiento).
+- Mover una se guarda con `estadoConAviso` de `vistas/campana.js` (el mismo `ponerEstado` del selector; con el tablero a
+  la vista, `poner` repinta las columnas). Una elegida junto con otras, con `moverLote` de `vistas/campana-lote.js`
+  (`guardar_estado_creadores`, una entrada de Deshacer).
+- `campana-lote.js` ordena la selección con `idsPorColumna` y llama "Mover a…" a "Cambiar estado a…" en el tablero.
+- CSS `estilos/b/tablero.css` (a 720 px o menos, `scroll-snap` de lado y la cabecera de cada columna `sticky` dentro de
+  su desplazamiento).
+- Tests `calculo/tablero.test.js`, `vistas/tablero.test.js`, `vistas/campana-lote.test.js`; E2E
+  `pruebas/s93-tablero-de-la-campana.spec.mjs`.
+
+## Piezas comprometidas (S87)
+
+**Cada pieza que un creador se comprometió a publicar, con fecha, y su vínculo con la publicación.**
+
+### La tabla `piezas_plan`
+
+- Migración `piezas_plan`. Columnas:
+  - `campana_id`, `persona_id` on delete cascade;
+  - `red` de `cuentas.red` o null;
+  - `formato` cerrado por check a `FORMATOS` de `calculo/brief.js` (`calculo/plan.test.js` compara los dos);
+  - `fecha` o null;
+  - `estado` (`pendiente` \| `publicada`, más los de la aprobación de S96) con check ⇔ `pieza_id` no null;
+  - `pieza_id` única → `piezas` on delete set null;
+  - `orden`; `created_by`/`updated_by` con `private.firmar_cambio`.
+- RLS de S81: una política por comando, `campana_id in (select private.campanas_visibles())`.
+- `authenticated` no escribe `estado`: lo decide `private.estado_plan` (before insert or update), que además vincula una
+  pieza nueva con una publicación libre de su campaña y revisa que `pieza_id` sea de la misma campaña (23514).
+- En Realtime. pgTAP `22_piezas_plan.test.sql`.
+
+### El vínculo con la publicación
+
+- `private.vincular_pieza` (after insert or update of `campana_id`, `link` en `piezas`): una publicación con campaña
+  cumple la pendiente de esa campaña y persona, también de una fundida (`private.familia(persona)`: las filas con la
+  misma `private.clave_usuario`, por el índice `personas_clave_usuario_idx`).
+- De la misma red si la tiene (una publicación sin red o con red `OTRA` sirve para cualquiera), formato compatible
+  (`private.formato_de`: video, post, story, live; sin familia, cualquiera) y la fecha más cercana. Si sale de la
+  campaña, la suelta.
+- Sin security definer en el vínculo (corre con el rol de quien escribe): por eso `authenticated` y `service_role`
+  tienen EXECUTE de los helpers y de `clave_usuario`.
+- Historial: `private.historial_piezas_plan` (definer, como los de S85) anota `pieza` con `plan_id` y `cambio`
+  `comprometida` / `fecha` / `publicada` / `pendiente`.
+
+### La app
+
+- `calculo/plan.js`: armar desde `piezas_por_formato` con `fechasRepartidas`, `estadoPlan`, `vencidasDe`,
+  `textoEstadoPlan`, `piezasPlanDelMes`.
+- `datos/plan.js`: `leerPlan`, `crearPlan`, `editarPlan`, `borrarPlan`, con las filas al día en memoria.
+- `T.plan` (`estado.js`; carga opcional, `TABLAS_VIVO`, en la copia local).
+- `vistas/plan.js` + `b/plan.css`: la sección "Piezas comprometidas" de la campaña (`#cvPlan`), con "Mover fechas…"
+  sobre `crearSeleccion` de S83 y casillas propias `data-plan-sel`. `moverFechaPieza` (también desde Mi día).
+  `planFuera` / `planDeVuelta` mantienen `T.plan` al día y avisan `radar:plan`.
+- Los puntos del calendario de Campañas (`vistas/alertas.js`).
+
+## Aprobación de contenido: el flujo del equipo (S96)
+
+**Cada pieza comprometida de una campaña con `extra.aprobacion` pasa por Pendiente → Por revisar → Cambios pedidos →
+Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aprobacion`).
+
+### La base
+
+- Migración `aprobacion_piezas`: `piezas_plan` suma `por_revisar`, `cambios`, `aprobada` al check de `estado`,
+  `borrador_link` (http/https ≤ 500, el cliente lo escribe), `revisado_por`/`revisado_en` (los pone el trigger al pedir
+  cambios o aprobar), `estado_previo` (al vincular; al desvincular vuelve a ese) y `extra` (`sin_aprobar`: se vinculó
+  una publicación sin estar aprobada en una campaña con aprobación).
+- `private.estado_plan` exige la marca local `radar.estado_pieza` para cambiar el estado: `authenticated` tiene UPDATE
+  de la columna porque las RPC son invoker, y un UPDATE directo da VR014 `directo`.
+- RPC `cambiar_estado_pieza(p_id, p_estado, p_comentario, p_interno)`: transiciones de `private.transicion_pieza`
+  (`calculo/aprobacion.test.js` la compara con `TRANSICIONES`); borrador y comentario obligatorios.
+- RPC `volver_estado_pieza(p_id, p_desde, p_hacia, p_comentario_id)`: el Deshacer, solo si sigue en `p_desde`; borra su
+  comentario.
+- Las dos devuelven `{pieza, comentario}` con columnas explícitas.
+- Errores VR014 con el motivo en el mensaje: `falta_borrador`, `falta_comentario`, `transicion`, `movida`, `no_existe`,
+  `publicada`, `largo`, `directo`. `datos/trabajo.js` lo traduce con `motivoAprobacion`.
+- Tabla `pieza_comentarios`: `campana_id` copiado por trigger para la RLS, `autor` null = cliente, `origen` equipo \|
+  cliente, `interno` default true, `texto` 1–2.000, `accion` cambios \| aprobada solo desde el flujo. RLS S81 por
+  campaña; insertar como uno mismo y `origen = 'equipo'`; sin UPDATE; borrar, el autor. En Realtime. Historial `pieza` /
+  `comentario` (sin el texto si es interno, 140 si no).
+- pgTAP `35_aprobacion_piezas.test.sql`.
+
+### La app
+
+- `calculo/aprobacion.js`: estados, rótulos, `accionesPosibles`, `paraElCreador`, `comentariosDe`, `hayQueReleer` (el
+  panel relee sus comentarios si la pieza cambió).
+- `datos/aprobacion.js`: borrador, RPC y comentarios; los comentarios no van a la carga, el panel los pide.
+- `vistas/pieza.js` + `b/pieza.css`: el `<dialog id="piezaPanel">` lateral (`abrirPieza(id)`): borrador, acciones,
+  pestañas Con el cliente / Internos, Copiar para el creador; `pasarA` con Deshacer.
+- El chip `.pl-aprob` de `vistas/plan.js` y "Para revisar" / "Cambios pedidos" de Mi día (`itemsMiDia`: `revisar` y
+  `cambios`).
+- `ESQUEMA_COPIA` 8.
+
+## Pulido de la base (revisión v5)
+
+Migración `pulido_base_v5` (pgTAP `30_pulido_base_v5.test.sql`). Paso a paso de producción: `docs/salida-v5.md`,
+"Pulido de la base".
+
+- `guardar_estado_creadores` devuelve `previos` y Deshacer "Cambiar estado a…" (`deshacerEstado` de
+  `vistas/campana-lote.js`) los manda: una fila sin estado guardado vuelve a no tenerlo (el import la puede pasar a
+  Publicó).
+- `quitar_agregados(campaña, ids)` (invoker, solo `authenticated`, VR010 sobre 2000) es el Deshacer de "Agregar a
+  campaña…": quita solo las filas sin tocar y devuelve `(persona_id, motivo)`, con motivo `null`, `publicaciones`,
+  `plan`, `formulario`, `responsable`, `estado`, `cambios` (`updated_at > created_at`), `sin_permiso` o `no_esta`.
+- `esperando_cliente` cuenta respuestas de cualquier enlace de lista
+  ([historial-avisos-mi-dia.md](historial-avisos-mi-dia.md)).
+- La política de SELECT de `notas` esconde una borrada a quien no es su autor ni admin (Realtime: el UPDATE que la borra
+  no les llega; la ficha abierta de otro la sigue mostrando hasta volver a abrirla).
+- `personas_clave_usuario_idx` + `private.familia(text)` en `private.estado_plan` y `private.vincular_pieza` (si
+  `private.clave_usuario` cambia, `reindex`).
+- `reporte_publico` (misma forma) toma `piezas_por_formato` de `piezas_plan` en una invitación del Radar que lo tiene.
+- `quitar_creador` se lleva las `piezas_plan` del creador y `quitar_de_campana(campaña, ids)` (invoker) devuelve
+  `{filas, plan}`. En la app, `quitarCreador` / `restaurarCreadores` ([vivo-y-guardado.md](vivo-y-guardado.md)).
+- Tests: `datos/trabajo.test.js`, `vistas/campana-lote.test.js`, `vistas/lote.test.js`, `calculo/lote.test.js`,
+  `calculo/seguimiento.test.js`.

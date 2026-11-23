@@ -746,7 +746,8 @@ la app**.
 - GitHub: support.github.com. Estado: githubstatus.com.
 
 **Para un desarrollador nuevo:** el `README.md` ("Para desarrollar") dice cómo instalar, probar y abrir la app;
-`CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en `docs/arquitectura.md`); los
+`CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en
+`docs/arquitectura/README.md` y un archivo por área); los
 `docs/slices/` y `docs/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
 
 ---

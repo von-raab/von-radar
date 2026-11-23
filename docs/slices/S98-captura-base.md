@@ -98,7 +98,7 @@ restaura en otro proyecto, volver a crear los dos secretos de Vault de la captur
   `supabase_vault` 0.3.1 y `pg_cron` 1.6.4 instalados, 0 jobs y 0 secretos `captura_*`. Está el event trigger
   `issue_pg_net_access` de Supabase (da `net.http_post` a sus roles); `net` no está en la Data API. Detalle en
   `docs/salida-v5.md`, "Captura automática: la base, apagada (S98)".
-- **Docs:** `docs/supabase.md` (tabla de permisos, la regla de la captura y la base local), `docs/arquitectura.md`,
+- **Docs:** `docs/supabase.md` (tabla de permisos, la regla de la captura y la base local), `docs/arquitectura/captura-apify.md`,
   `CLAUDE.md` (una mención), `docs/runbook.md` §6 (restaurar: volver a crear los dos secretos de Vault),
   `docs/captura-automatica.md` §11 (qué deja S98, la consulta de comprobación, `falta_vault`, `net._http_response` y
   cómo pausar los jobs con `cron.alter_job`). Sin pantalla: el manual no cambia.

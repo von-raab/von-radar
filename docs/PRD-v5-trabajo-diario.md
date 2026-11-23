@@ -189,7 +189,8 @@ esperar, la v5 se construye sobre `mejoras` en vez de `main`. El orden de salida
    sin `APIFY_TOKEN` no hace nada); después, prueba de humo. `docs/salida-v5.md` tiene el paso a paso (cada slice con
    migración agrega su sección; la revisión final de la ola lo completa).
 5. Los docs del plan (este PRD, slices) se corrigen directo en `v5`; cada slice solo agrega "Notas de ejecución" al
-   suyo. CLAUDE.md describe el presente (un mapa); el detalle va a `docs/arquitectura.md`.
+   suyo. CLAUDE.md describe el presente (un mapa); el detalle va al archivo de su área en
+   `docs/arquitectura/` (índice en `docs/arquitectura/README.md`).
 
 ## 9. Límites
 

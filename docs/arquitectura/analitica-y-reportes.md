@@ -1,0 +1,56 @@
+# Analítica, reportes y Más
+
+Estadística, Reportes y sus descargas (.pptx y .xlsx), Eficiencia, las fórmulas editables y el menú Más (Ajustes,
+glosario, Auditoría, Despacho, exportar e importar datos). Todas cargan aparte (ver "Vistas que cargan aparte" en
+[capas-y-arranque.md](capas-y-arranque.md)). El Reporte final (S57) y el panel por cliente (S58) están contados en
+`docs/historia-por-slice.md`.
+
+## Estadística (`vistas/estadistica.js`)
+
+- `VARS`, `universo` con caché, `pintarEst`, el panel "?".
+- La pestaña Rendimiento pinta `rendimientoHTML` de `home.js`.
+- Lo puro, en `calculo/estadistica.js` ([creadores-y-scouting.md](creadores-y-scouting.md)).
+
+## Reportes y descargas
+
+- `vistas/reportes.js`: los reportes, entre ellos el "Reporte de campaña" (las piezas salen de `piezasDelReporte`).
+- `calculo/exportar-reporte.js` (S39): `filasSheet`, `columnasSheet`, `laminas`, `celda`, `nombreArchivo`: un reporte
+  leído como datos, vuelto filas de .xlsx y láminas de .pptx. Una tabla de 8 columnas o más va de a
+  `FILAS_POR_LAMINA_ANCHA` (9) filas por lámina, y `anchos`/`vinculos` opcionales pasan a la lámina.
+- `ui/exportar-google.js` (S39): `leerDoc`, `exportarSheets`, `exportarSlides`, `dibujarLaminas`, `botonesGoogle`: los
+  reportes a Google Slides y Sheets como descarga de .pptx y .xlsx; carga con Reportes.
+  - `pptxDe` escribe el .pptx y lo vuelve a comprimir con jszip: pptxgenjs 4.0.1 lo deja sin comprimir y su `write()`
+    ignora `compression` si se le da `outputType`.
+  - Las cifras toman el alto que hay, una tabla con `anchos` los usa y una columna marcada en `vinculos` va como «Ver
+    publicación» con su link.
+  - El Doc puede traer `archivo`, el nombre del archivo si no es el título.
+- `ui/pptx-libs.js`: pptxgenjs y jszip juntas, en el archivo de pptxgenjs. jszip es CommonJS e, importada desde
+  `exportar-google.js`, dejaría el runtime de Rolldown ahí y `main` lo importaría al entrar.
+- `ui/descargar.js` (S46): `descargar`, el `<a download>` a un `blob:`; lo usan Reportes y Creadores. Regla de
+  descargas: [reglas-del-codigo.md](reglas-del-codigo.md).
+- `vistas/reporte-final.js`, `calculo/reporte-final.js`, `ui/reporte-final.js`: el reporte final de una campaña (S57).
+  `vistas/clientes.js`, `calculo/clientes.js`: el panel por cliente (S58).
+
+## Eficiencia (S33, solo admin)
+
+- `vistas/eficiencia.js`: la pestaña Eficiencia, `pintarEficiencia`, con el panel de errores de la app.
+- `calculo/eficiencia.js`: `semanasDe`, `usoPorPersona`, `resumirCargas`, `fmtDuracion`, `METRICAS`.
+- `datos/eficiencia.js`: `leerActividadEquipo`, `leerCampanasCreadas`, `leerPropuestasCreadas`, `leerImportaciones` (la
+  bitácora del importador, [importador.md](importador.md)).
+- `calculo/actividad.js` (S20): `resumirActividad`, `rangoPeriodo`, `PERIODOS` (Auditoría).
+
+## Fórmulas editables
+
+- `vistas/formulas.js` (S46): las fórmulas editables, `FORM_DEF`, `FORM`, `formCalc`; viene al entrar porque Crear
+  campaña las usa. Ajustes las edita.
+- `calculo/formulas.js`: `FORMULAS`, `evaluar`. `evaluar` vive en `supabase/functions/_compartido/formulas.js` y se
+  reexporta.
+
+## Más (`vistas/mas.js`)
+
+- Configuración (Ajustes y fórmulas: `pintarCfg`, `pintarRefTramo`, la sección de captura `#cfgCaptura`), glosario,
+  Auditoría, Despacho y exportar datos.
+- Los tres días de Mi día se ajustan aquí ([historial-avisos-mi-dia.md](historial-avisos-mi-dia.md)).
+- Despacho lee `M.despachos` (solo admin): [datos-y-carga.md](datos-y-carga.md).
+- **Exportar e Importar mis datos:** `calculo/trabajo.js` (S19): leer el archivo de "Exportar mis datos", la regla
+  `radar_er_v2` y el plan de "Importar mis datos" sin duplicados.

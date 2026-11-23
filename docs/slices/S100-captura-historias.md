@@ -95,7 +95,7 @@ ejemplo, `formato_de('story')`), una migración chica `captura_historias` con su
   de línea en el plan.
 - **Docs:** `docs/captura-automatica.md` (§2, §5.1 "Cómo quedó (S100)", §5.2 y §11: lo que deja S100, el paso 3 con
   los campos de cada actor, el 9 con el disparo de prueba y el 10 con la verificación), `docs/salida-v5.md` ("Las
-  historias de Instagram, apagadas", sin migración: siguen 13), `docs/arquitectura.md`, `docs/runbook.md` (restaurar en
-  otro proyecto) y el manual (cap. 8).
+  historias de Instagram, apagadas", sin migración: siguen 13), `docs/arquitectura/captura-apify.md`, `docs/runbook.md`
+  (restaurar en otro proyecto) y el manual (cap. 8).
 - **No verificado aquí:** los E2E (`pruebas/s100-captura-historias.spec.mjs`, para la CI), el pgTAP contra el Supabase de
   verdad (solo con la imitación local), Storage real (subir, URLs firmadas, borrar) y los actores reales.

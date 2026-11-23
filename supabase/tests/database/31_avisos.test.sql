@@ -1,4 +1,5 @@
--- S92 · Avisos: la bandeja (migración avisos). Docs: docs/slices/S92-avisos-bandeja.md, docs/arquitectura.md ("Avisos").
+-- S92 · Avisos: la bandeja (migración avisos). Docs: docs/slices/S92-avisos-bandeja.md,
+-- docs/arquitectura/historial-avisos-mi-dia.md ("Avisos: la bandeja").
 --
 --   avisos            lo que le toca a cada persona: el cliente respondió o confirmó una lista, un creador respondió el
 --                     formulario, te asignaron algo o te mencionaron en una nota. Solo la escriben los triggers

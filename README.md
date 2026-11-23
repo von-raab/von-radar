@@ -19,7 +19,8 @@ solo el equipo de la agencia, cada persona con su usuario y su contraseña.
 | [`docs/operacion.md`](docs/operacion.md) | Quien administra las cuentas | Los procesos automáticos (respaldo, vigía, Supabase sin pausas, merge automático), los valores esperados de Supabase y dónde mirar los logs |
 
 Para lo técnico: `docs/despliegue.md` (Vercel, dominio, CAPTCHA), `docs/supabase.md` (la base y el importador) y
-`CLAUDE.md` (cómo está armado el código, con el detalle en `docs/arquitectura.md`).
+`CLAUDE.md` (cómo está armado el código, con el detalle por área en
+[`docs/arquitectura/`](docs/arquitectura/README.md)).
 
 ## Para desarrollar
 

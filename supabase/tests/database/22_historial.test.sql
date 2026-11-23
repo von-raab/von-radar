@@ -1,5 +1,5 @@
--- S85 · Historial: la base (migración historial). Docs: docs/slices/S85-historial-base.md, docs/arquitectura.md
--- ("Historial y notas").
+-- S85 · Historial: la base (migración historial). Docs: docs/slices/S85-historial-base.md,
+-- docs/arquitectura/historial-avisos-mi-dia.md ("Historial y notas: la base").
 --
 --   historial            una fila por cambio de una ficha (creador, campaña o propuesta). La escriben solo los triggers
 --                        (private.anotar): nadie la toca desde la API. actor null = sistema; origen equipo, sistema,
