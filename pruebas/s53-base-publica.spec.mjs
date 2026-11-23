@@ -9,7 +9,7 @@
 import { test, expect } from '@playwright/test';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, RAIZ } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe } from './sesiones.mjs';
+import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe, crearEnlacePublico as crearEnlaceApi } from './sesiones.mjs';
 
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -20,17 +20,6 @@ const crearPropuesta = async (rol = 'equipo') => {
 };
 const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
 
-// crear_enlace_publico por la Data API, con la sesión de un rol: devuelve {id, token, expira_en}.
-const crearEnlaceApi = async (cuerpo, rol = 'equipo') => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  expect(r.status).toBe(200);
-  return r.json();
-};
 
 // Abre una ruta pública en una página sin sesión y devuelve los errores de consola y las peticiones hechas.
 const abrirPublica = async (page, ruta, base = '') => {

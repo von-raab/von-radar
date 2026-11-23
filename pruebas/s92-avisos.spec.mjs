@@ -12,7 +12,7 @@
 // cascada con su campaña o propuesta).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, q } from './radar.mjs';
-import { leerBase, escribirBase, asignar, idDe, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { leerBase, escribirBase, asignar, idDe, rpc } from './sesiones.mjs';
 
 // En orden, uno tras otro: 92.4 marca todo como leído (y lo deshace), y 92.2 mira un aviso sin leer de la misma persona.
 test.describe.configure({ mode: 'serial' });
@@ -25,13 +25,6 @@ const creadores = async (n, offset = 0) =>
 const crearCampana = async (rol, cod, nombre) =>
   expect((await escribirBase('campanas', { rol, cuerpo: { id: cod, nombre, tipo: 'campana', origen: 'radar' } })).status).toBe(201);
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
 const campana = page => page.locator('#bAvisos');
 const panel = page => page.locator('#bandeja');
 const item = (page, texto) => panel(page).locator('.bd-it', { hasText: texto });
@@ -76,7 +69,7 @@ test('92.2 · El cliente responde 5 creadores: la dueña tiene UN aviso "respond
   expect(status).toBe(201);
   const pid = filas[0].id;
   try {
-    const e = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid }, 'equipo');
+    const e = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid }, { rol: 'equipo' });
     expect(e.status).toBe(200);
     const { token } = await e.json();
     for (const p of ps) {
@@ -122,7 +115,7 @@ test('92.3 · El formulario: al responsable del creador (S84) o, si no tiene, a 
     expect((await escribirBase(`campana_creadores?campana_id=eq.${q(cod)}&persona_id=eq.${q(p1.id)}`, { metodo: 'PATCH',
       cuerpo: { responsable: idDe('admin') } })).status).toBe(200);
     const token = async pid => {
-      const r = await rpc('crear_enlace_publico', { p_tipo: 'formulario', p_campana_id: cod, p_persona_id: pid }, 'equipo');
+      const r = await rpc('crear_enlace_publico', { p_tipo: 'formulario', p_campana_id: cod, p_persona_id: pid }, { rol: 'equipo' });
       expect(r.status).toBe(200);
       return (await r.json()).token;
     };

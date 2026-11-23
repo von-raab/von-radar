@@ -14,7 +14,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, bloquearRedExterna, ponerSesion } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, leerBase, crearEnlacePublico } from './sesiones.mjs';
 
 // Suma a la memoria (no a la base) una campaña activa y una finalizada, archivadas, y repinta el Home. Todo en una
 // sola evaluación, sin esperas: un cambio en vivo de otro test no se cuela entre el antes y el después.
@@ -161,14 +161,7 @@ const descartar = async id => {
   const r = await escribirBase(`propuestas?id=eq.${id}&select=id`, { metodo: 'PATCH', cuerpo: { estado: 'descartada' } });
   expect(r.status).toBe(200);
 };
-const crearEnlace = async propuestaId => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json', Authorization: `Bearer ${sesionDe('equipo').access_token}` },
-    body: JSON.stringify({ p_tipo: 'lista', p_propuesta_id: propuestaId }) });
-  expect(r.status).toBe(200);
-  return (await r.json()).token;
-};
+const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;
 const abrirLista = async (page, token) => {
   const errores = [];
   await bloquearRedExterna(page, errores);

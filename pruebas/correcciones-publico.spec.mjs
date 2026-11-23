@@ -12,7 +12,7 @@
 // se borran al final; los enlaces y las respuestas caen en cascada.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc, crearEnlacePublico } from './sesiones.mjs';
 
 // el texto de la tarjeta de un creador que el equipo sacó (FUERA_DE_LA_SELECCION de src/publico/lista.js)
 const FUERA_DE_LA_SELECCION = 'Este creador ya no está en la selección: no hace falta responder.';
@@ -29,18 +29,7 @@ const crearPropuesta = async (seleccion = SELECCION) => {
 const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
 
 // Una RPC por la Data API: con la sesión del equipo (crear el enlace) o sin sesión (anon, como la página pública).
-const rpc = async (nombre, cuerpo, conSesion = false) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(conSesion ? { Authorization: `Bearer ${sesionDe('equipo').access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
-const crearEnlace = async propuestaId => {
-  const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuestaId }, true);
-  expect(r.status).toBe(200);
-  return (await r.json()).token;
-};
+const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;
 
 // El cliente, sin sesión, en el celular. Devuelve la página y sus errores.
 const abrirCliente = async (browser, token, { antes } = {}) => {

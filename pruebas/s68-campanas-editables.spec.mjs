@@ -10,7 +10,7 @@
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, bloquearRedExterna, q } from './radar.mjs';
-import { leerBase, escribirBase, supabaseLocal, sesionDe } from './sesiones.mjs';
+import { leerBase, escribirBase, rpc } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
@@ -222,15 +222,6 @@ test('68.3 · "Copiar el brief" está después de recargar y trae el brief guard
 });
 
 // La propuesta para la lista del cliente: sintética, por la Data API.
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, {
-    method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-};
 
 test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y se ve en /p/lista/<token>',
   async ({ page, browser }) => {
@@ -257,7 +248,7 @@ test('68.4 · "¿Por qué este creador?" en Scouting se guarda en la propuesta y
     await enRadar(page, async pid => { await irA('scout'); scAbrirPropuesta(scPropuestas().find(y => y.id === pid)); }, id);
     await expect(page.locator('textarea[data-scporque="ig:sintetica_01"]')).toHaveValue('Su audiencia es del sur y calza con la marca.');
 
-    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: id }, 'equipo');
+    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: id }, { rol: 'equipo' });
     expect(r.status).toBe(200);
     const { token } = await r.json();
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });

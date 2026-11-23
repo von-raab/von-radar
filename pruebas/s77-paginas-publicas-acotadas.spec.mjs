@@ -10,7 +10,7 @@
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc, crearEnlacePublico as crearEnlaceApi } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const DIA = 86400000;
@@ -30,18 +30,6 @@ const crearCampana = async () => {
 };
 
 // Una RPC por la Data API: con la sesión del equipo (crear) o sin sesión (anon, como la página pública).
-const rpc = async (nombre, cuerpo, { rol = null } = {}) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
-const crearEnlaceApi = async (cuerpo, rol = 'equipo') => {
-  const r = await rpc('crear_enlace_publico', cuerpo, { rol });
-  expect(r.status).toBe(200);
-  return r.json();
-};
 
 // Monta "Copiar enlace" en un contenedor de prueba dentro del Radar (como s53).
 const montarComponente = (page, recurso) => enRadar(page, (r) => {

@@ -7,7 +7,7 @@
 // Datos sintéticos: una propuesta con nombre único por test, que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
 import { bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc } from './sesiones.mjs';
 
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02'];
 const unico = () => `Prueba S64 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -19,15 +19,6 @@ const crearPropuesta = async () => {
 };
 const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
 
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, {
-    method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-};
 
 test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra iniciales y ninguna foto', async ({ page }) => {
   const propuesta = await crearPropuesta();
@@ -39,7 +30,7 @@ test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra in
     expect(await leerBase(`enlaces_publicos?select=id&propuesta_id=eq.${propuesta.id}`)).toEqual([]);
 
     // la RPC sí, y lo deja a nombre de quien la llama
-    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, 'equipo');
+    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, { rol: 'equipo' });
     expect(r.status).toBe(200);
     const { token } = await r.json();
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -71,7 +62,7 @@ test('64.1 · el enlace creado por la RPC abre la lista pública, que muestra in
 test('64.2 · confirmar la lista aprueba la propuesta sin subirle la versión; el guardado del dueño sigue entrando', async () => {
   const propuesta = await crearPropuesta();
   try {
-    const { token } = await (await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, 'equipo')).json();
+    const { token } = await (await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuesta.id }, { rol: 'equipo' })).json();
     expect((await rpc('confirmar_lista', { p_token: token })).status).toBe(200);
     const [despues] = await leerBase(`propuestas?select=estado,version&id=eq.${propuesta.id}`);
     expect(despues).toEqual({ estado: 'aprobada', version: propuesta.version });

@@ -53,6 +53,22 @@ export const entrarPorApi = async (email, password = CLAVE_SEMILLA) => {
   return s;
 };
 
+/** Llama a una RPC por la Data API, anónima o con la sesión de `rol`, y devuelve la respuesta. */
+export const rpc = (nombre, cuerpo, { rol = null } = {}) => {
+  const { url, clave } = supabaseLocal();
+  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
+    headers: { apikey: clave, 'Content-Type': 'application/json',
+      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
+    body: JSON.stringify(cuerpo) });
+};
+
+/** crear_enlace_publico con la sesión de `rol`: falla si no da 200 y devuelve {id, token, expira_en}. */
+export const crearEnlacePublico = async (cuerpo, rol = 'equipo') => {
+  const r = await rpc('crear_enlace_publico', cuerpo, { rol });
+  if (r.status !== 200) throw new Error(`crear_enlace_publico respondió ${r.status}: ${await r.text()}`);
+  return r.json();
+};
+
 /** Si ese email y esa contraseña entran (sin dejar la sesión en ninguna página). */
 export const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
 

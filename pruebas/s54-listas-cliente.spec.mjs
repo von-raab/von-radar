@@ -11,7 +11,7 @@
 // ig:sintetica_02, tt:sintetica_03), con nombre único, que se borra al final (enlaces y respuestas caen en cascada).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, leerBase, supabaseLocal, rpc, crearEnlacePublico } from './sesiones.mjs';
 
 const unico = () => `Prueba S54 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
@@ -29,20 +29,7 @@ const crearPropuesta = async () => {
 };
 const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
 
-const rpc = async (nombre, cuerpo, rol = null) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, {
-    method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo),
-  });
-};
-const crearEnlaceApi = async propuestaId => {
-  const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: propuestaId }, 'equipo');
-  expect(r.status).toBe(200);
-  return r.json();
-};
+const crearEnlaceApi = propuestaId => crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId });
 
 // Abre la propuesta en Scouting (B) como lo hace "Propuestas guardadas".
 const abrirPropuesta = (page, id) => enRadar(page, async (pid) => {

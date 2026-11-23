@@ -11,18 +11,11 @@
 // enlaces caen en cascada con la propuesta).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, rpc } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const DEL_SEED = 'ig:sintetica_01';   // un engagement normal, para comparar
 
-const rpc = async (nombre, cuerpo, conSesion = false) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(conSesion ? { Authorization: `Bearer ${sesionDe('equipo').access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
 
 // Una persona con el engagement guardado sin dividir por 100 (30,75 = 3.075 %), con su cuenta.
 const crearRaro = async () => {
@@ -46,7 +39,7 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
       nombre: `Prueba ER imposible ${SUF()}`, estado: 'enviada', seleccion: [id, DEL_SEED], brief: { cli: 'Cliente Ficticio' } } });
     expect(status).toBe(201);
     pid = filas[0].id;
-    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid }, true);
+    const r = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid }, { rol: 'equipo' });
     expect(r.status).toBe(200);
     const { token } = await r.json();
 

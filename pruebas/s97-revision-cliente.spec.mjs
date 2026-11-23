@@ -11,20 +11,13 @@
 // se van en cascada con la campaña).
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
-import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, leerBase, rpc } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const INTERNO = 'Nota interna S97: no mostrar al cliente';
 const PARA_CLIENTE = 'Te dejamos el borrador con el logo al inicio';
 
 // Una RPC por la Data API: con la sesión de un rol o sin sesión (anon, como la página pública).
-const rpc = async (nombre, cuerpo, { rol = null } = {}) => {
-  const { url, clave } = supabaseLocal();
-  return fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json',
-      ...(rol ? { Authorization: `Bearer ${sesionDe(rol).access_token}` } : {}) },
-    body: JSON.stringify(cuerpo) });
-};
 
 /**
  * Una campaña del equipo que pide aprobación, con dos creadores del seed y una pieza de cada uno ya Por revisar (con

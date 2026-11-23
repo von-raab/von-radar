@@ -8,7 +8,7 @@
 // Datos sintéticos: una propuesta con la selección del seed que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
 import { bloquearRedExterna } from './radar.mjs';
-import { escribirBase, sesionDe, supabaseLocal } from './sesiones.mjs';
+import { escribirBase, supabaseLocal, crearEnlacePublico } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
@@ -21,14 +21,7 @@ const crearPropuesta = async () => {
   return filas[0].id;
 };
 const borrarPropuesta = id => escribirBase(`propuestas?id=eq.${id}`, { metodo: 'DELETE' });
-const crearEnlace = async propuestaId => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, { method: 'POST',
-    headers: { apikey: clave, 'Content-Type': 'application/json', Authorization: `Bearer ${sesionDe('equipo').access_token}` },
-    body: JSON.stringify({ p_tipo: 'lista', p_propuesta_id: propuestaId }) });
-  expect(r.status).toBe(200);
-  return (await r.json()).token;
-};
+const crearEnlace = async propuestaId => (await crearEnlacePublico({ p_tipo: 'lista', p_propuesta_id: propuestaId })).token;
 
 // El cliente, sin sesión, en el celular. `antes` engancha las rutas antes de abrir. No espera a que termine de abrir.
 const abrirCliente = async (browser, token, { antes } = {}) => {
