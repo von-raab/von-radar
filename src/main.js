@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0 } from './ui/formato.js';
 import { hoyISO } from './ui/fechas.js';
 import { store } from './ui/store.js';
-import { montarAtajosB, montarBarraB } from './diseno.js';
+import { montarAtajosB, montarBarraB, aplicarTema } from './diseno.js';
 import { $ } from './ui/dom.js';
 import { SON, nota, sfx, montarSonido } from './ui/sonido.js';
 import { cargar } from './ui/cargar.js';
@@ -437,8 +437,7 @@ const TEMAS = ['auto','light','dark'];
 const TEMA_LBL = {auto:'Automático', light:'Claro', dark:'Oscuro'};
 let TEMA = store.getTexto('radar_tema') || 'auto';
 const pintarTema = () => {
-  const r = document.documentElement;
-  if (TEMA === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', TEMA);
+  aplicarTema(TEMA === 'auto' ? null : TEMA);
   const e = $('temaVal'); if (e) e.textContent = TEMA_LBL[TEMA];
 };
 $('bTema').onclick = e => {

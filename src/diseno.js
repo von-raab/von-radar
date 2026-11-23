@@ -13,7 +13,7 @@ export const temaGuardado = () => {
   catch { return null; }
 };
 
-/** Pone el tema `t` en la página (null = seguir al sistema), igual que pintarTema en main.js. */
+/** Pone el tema `t` en la página (null = seguir al sistema): antes del login y en pintarTema de main.js. */
 export const aplicarTema = t => {
   const r = document.documentElement;
   if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
