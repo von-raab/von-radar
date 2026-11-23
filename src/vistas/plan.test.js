@@ -44,6 +44,10 @@ vi.mock('../datos/plan.js', () => {
   };
 });
 
+const enviarAgregar = (datos, pid) => {   // "Agregar pieza" del creador `pid`, con esos datos
+  vi.stubGlobal('FormData', class { constructor() {} get(k) { return datos[k]; } });
+  h.oyentes.submit({ target: Object.assign(new HTMLFormElement(), { dataset: { agregar: pid }, matches: () => true, querySelector: () => null }), preventDefault() {} });
+};
 const CAMP = { id: 'c1', nombre: 'Sintética', desde: '2027-03-01', hasta: '2027-03-31', plataformas: ['INSTA'], formatos: ['Reel'] };
 const CRE = [
   { p: { id: 'p1', u: 'ana_sint' }, h: { estado: 'acepto', piezas_por_formato: { Reel: 2, Story: 1 } } },
@@ -157,10 +161,7 @@ describe('Quitar y agregar una pieza', () => {
   });
   it('agregar crea la pieza del creador con su formato, red y fecha; Deshacer la quita', async () => {
     h.plan.push({ id: 13, campana_id: 'c1', persona_id: 'p3', formato: 'Post', fecha: null, estado: 'pendiente' });
-    const datos = { formato: 'Story', red: 'INSTA', fecha: '2027-03-20' };
-    vi.stubGlobal('FormData', class { constructor() {} get(k) { return datos[k]; } });
-    const form = Object.assign(new HTMLFormElement(), { dataset: { agregar: 'p3' }, matches: () => true, querySelector: () => null });
-    h.oyentes.submit({ target: form, preventDefault() {} });
+    enviarAgregar({ formato: 'Story', red: 'INSTA', fecha: '2027-03-20' }, 'p3');
     await esperar();
     expect(h.creados[0]).toEqual([expect.objectContaining({ campana_id: 'c1', persona_id: 'p3', formato: 'Story', red: 'INSTA',
       fecha: '2027-03-20', orden: 1 })]);
@@ -259,10 +260,7 @@ describe('radar:plan con cada cambio (Mi día y el número de la barra)', () => 
     expect(h.eventos).toEqual(['radar:plan', 'radar:plan']);
 
     h.eventos.length = 0; h.avisos.length = 0;
-    const datos = { formato: 'Story', red: 'INSTA', fecha: '2027-03-20' };
-    vi.stubGlobal('FormData', class { constructor() {} get(k) { return datos[k]; } });
-    const form = Object.assign(new HTMLFormElement(), { dataset: { agregar: 'p3' }, matches: () => true, querySelector: () => null });
-    h.oyentes.submit({ target: form, preventDefault() {} });
+    enviarAgregar({ formato: 'Story', red: 'INSTA', fecha: '2027-03-20' }, 'p3');
     await esperar();
     expect(h.eventos).toEqual(['radar:plan']);
   });

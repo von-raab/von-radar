@@ -31,16 +31,17 @@ const pregunta = q => {
   if (!x) throw new Error('no existe la pregunta: ' + q);
   return x;
 };
+const seOfreceATodos = Q => test('se le ofrece al equipo en B, y al admin', () => {
+  entra('equipo');
+  expect(preguntaQueVe(pregunta(Q))).toBe(true);
+  entra('admin');
+  expect(preguntaQueVe(pregunta(Q))).toBe(true);
+});
 const texto = html => String(html).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 
 describe('¿Cómo veo la audiencia de alguien? (2026-11-16: el equipo también usa Audiencia)', () => {
   const Q = '¿Cómo veo la audiencia de alguien?';
-  test('se le ofrece al equipo en B, y al admin', () => {
-    entra('equipo');
-    expect(preguntaQueVe(pregunta(Q))).toBe(true);
-    entra('admin');
-    expect(preguntaQueVe(pregunta(Q))).toBe(true);
-  });
+  seOfreceATodos(Q);
   test('la respuesta manda a la plantilla del creador ("Analizar audiencia"), que tiene todo el equipo, no a la barra', () => {
     entra('equipo');
     const r = texto(pregunta(Q).r());
@@ -51,12 +52,7 @@ describe('¿Cómo veo la audiencia de alguien? (2026-11-16: el equipo también u
 
 describe('¿Cómo cambio a modo claro u oscuro? (2026-11-16: el equipo también elige el tema)', () => {
   const Q = '¿Cómo cambio a modo claro u oscuro?';
-  test('se le ofrece al equipo en B, y al admin', () => {
-    entra('equipo');
-    expect(preguntaQueVe(pregunta(Q))).toBe(true);
-    entra('admin');
-    expect(preguntaQueVe(pregunta(Q))).toBe(true);
-  });
+  seOfreceATodos(Q);
   test('al equipo lo manda a Tema en su menú, "Mi cuenta", sin hablarle de lo que no tiene', () => {
     entra('equipo');
     const r = texto(pregunta(Q).r());
