@@ -1,7 +1,7 @@
 // "Más": Configuración y fórmulas editables, glosario de métricas, auditoría y uso, despacho y
 // exportar los datos locales. Lo configurable (CFG) vive en estado.js; acá se edita y se guarda.
 import { descargar } from '../ui/descargar.js';
-import { esc, sinAc, nf, pf, p0, clp, numCL } from '../ui/formato.js';
+import { esc, sinAc, nf, pf, p0, clp, numCL, kpi } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
 import { copiarBtn } from '../ui/copiar.js';
@@ -262,8 +262,7 @@ export const pintarDesp = () => {
     [nf(D.bultos), 'bultos', ''],
     [nf(D.cruzados), 'cruzados con la base', D.n ? Math.round(D.cruzados/D.n*100)+'% del total' : ''],
     [nf((D.por_comuna||[]).length), 'comunas distintas', (D.por_comuna||[])[0] ? 'la que más: '+D.por_comuna[0][0] : ''],
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  ].map(([v,l,s2],i) => kpi(v, l, s2, i)).join('');
 
   const maxC = Math.max(...(D.por_comuna||[]).map(x=>x[1]), 1);
   const maxP = Math.max(...(D.por_producto||[]).map(x=>x[1]), 1);
@@ -358,8 +357,7 @@ const audKpis = () => {
     [nf(conFicha), 'listos para despachar', `${Math.round(conFicha/P.length*100)}% de la base`],
     [nf(EQUIPO.length), 'perfiles descritos', 'definidos a mano'],
     [AUD_MIEMBROS ? nf(AUD_MIEMBROS.length) : '…', 'personas en el equipo', 'en la lista de miembros'],
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  ].map(([v,l,s2],i) => kpi(v, l, s2, i)).join('');
 };
 // Mejoras después de la v4 (contactos a pedido): la carga no trae el teléfono, el RUT ni la dirección de nadie.
 // La salud de la base los cuenta con la base al pintarse (contarConDato: count=exact, sin filas; lo editado por el

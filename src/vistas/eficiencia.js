@@ -4,7 +4,7 @@
 // inventadas. Se lee de la base cada vez que cambia el período; cambiar la cifra que se muestra no vuelve a pedir.
 // Desde S48, también los errores de la app de los últimos 7 días (errores_cliente), agrupados por mensaje; se leen
 // aparte, y si fallan (por ejemplo, la tabla aún no existe) el resto de la pestaña sigue igual.
-import { esc, nf, fechaHora } from '../ui/formato.js';
+import { esc, nf, fechaHora, kpi } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { acciones } from '../ui/acciones.js';
 import { barra, esqueleto, esqTabla, errorBloque, marcarBien } from '../ui/esqueleto.js';
@@ -33,8 +33,6 @@ const controles = () => `
   <label><span class="eyebrow">Cifra por semana</span><select id="efMetrica">
     ${METRICAS.map(([k, l]) => `<option value="${k}"${k === EF_METRICA ? ' selected' : ''}>${esc(l)}</option>`).join('')}
   </select></label>`;
-
-const kpi = (v, l, s2, i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`;
 
 /** La semana en que estamos, para marcarla en la tabla. */
 const claveHoy = () => semanasDe({ desde: new Date(), maximo: 1 })[0].clave;

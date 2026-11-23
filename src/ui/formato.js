@@ -182,3 +182,10 @@ export const fechaHora = iso => new Date(iso).toLocaleString('es-CL', { day: 'nu
  * @returns {string}
  */
 export const listaY = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+
+/**
+ * La tarjeta de una cifra (Despacho, Auditoría, Eficiencia y Scouting): la cifra va tal cual (puede traer HTML), el
+ * rótulo y la bajada (si hay) escapados; `i` escalona su entrada.
+ * @param {string} v @param {string} l @param {string} s2 @param {number} i
+ */
+export const kpi = (v, l, s2, i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`;

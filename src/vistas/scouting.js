@@ -1,7 +1,7 @@
 // Scouting: el brief del cliente, la propuesta de creadores que arma la plataforma (quiénes entran
 // y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
 // Todo el cálculo usa nuestros propios benchmarks.
-import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia } from '../ui/formato.js';
+import { esc, urlSegura, sinAc, nf, kf, p0, clp, clpk, erCopia, kpi } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { imgFoto } from '../ui/fotos.js';
 import { guardando, conPausa, yaNoFaltaGuardar } from '../ui/guardado.js';
@@ -373,8 +373,7 @@ export const scPintar = () => {
     [cost ? clpk(cost) : 'canje', 'costo', cost ? `${p0(cost/(B2.pres||cost))} del presupuesto` : 'sin tarifas cargadas'],
     [cost ? '×'+(emv/cost).toLocaleString('es-CL',{maximumFractionDigits:1}) : '—', 'retorno en EMV', ''],
     // (un "—" queda marcado como dato que falta por ui/sindato.js)
-  ].map(([v,l,s2],i) => `<div class="kpi" style="--i:${i}"><b>${v}</b><span>${esc(l)}</span>
-      ${s2 ? `<em>${esc(s2)}</em>` : ''}</div>`).join('');
+  ].map(([v,l,s2],i) => kpi(v, l, s2, i)).join('');
 
   $('scH2').textContent = `${ps.length} elegidos · clic en el nombre para ver su plantilla`;
   // S83: una casilla por fila y la de toda la propuesta en la cabecera, dentro de la celda del creador (la tabla se

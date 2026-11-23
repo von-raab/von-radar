@@ -2,7 +2,7 @@
 // coma decimal), igual que en el navegador.
 import { describe, test, expect } from 'vitest';
 import { esc, urlSegura, sinAc, nf, kf, pf, p0, clp, clpk, numCL, leerNumero, TIPOS_NUM, avisoNumero, fechaTxt, listaY, fechaHora,
-  erHtml, erCopia, erEnLinea } from './formato.js';
+  erHtml, erCopia, erEnLinea, kpi } from './formato.js';
 
 describe('esc', () => {
   test('escapa los cinco caracteres que rompen el HTML, también la comilla simple', () => {
@@ -228,5 +228,14 @@ describe('fechas y listas compartidas', () => {
     for (const cuerpo of CUERPOS) {
       expect(textos.filter(([, t]) => t.includes(cuerpo)).map(([r]) => r), cuerpo).toEqual(['ui/formato.js']);
     }
+  });
+});
+
+// Auditoría (vistas D11): la tarjeta de una cifra de Despacho, Auditoría, Eficiencia y Scouting.
+describe('kpi', () => {
+  test('la cifra tal cual, el rótulo y la bajada escapados, y la bajada solo si hay', () => {
+    expect(kpi('<i>3</i>', 'a & b', 'c < d', 2))
+      .toBe('<div class="kpi" style="--i:2"><b><i>3</i></b><span>a &amp; b</span><em>c &lt; d</em></div>');
+    expect(kpi('7', 'bultos', '', 0)).toBe('<div class="kpi" style="--i:0"><b>7</b><span>bultos</span></div>');
   });
 });
