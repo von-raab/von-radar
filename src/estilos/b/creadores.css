@@ -22,10 +22,10 @@
 :root[data-diseno="b"] #vBusca .sfield input{height:40px;min-height:40px;padding:0 14px 0 40px;font-size:15px;
   border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);box-shadow:none;background:var(--b-surface)}
 :root[data-diseno="b"] #vBusca .sfield svg{left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--b-muted)}
-:root[data-diseno="b"] #vBusca .sbtn{min-height:40px;padding:0 20px;border:1px solid var(--b-am);border-radius:var(--b-r-control);
-  background:var(--b-am);color:#141413;font-family:var(--b-letra);font-weight:600;font-size:14px;letter-spacing:0;
+:root[data-diseno="b"] #vBusca .sbtn{min-height:40px;padding:0 20px;border:1px solid var(--b-control);border-radius:var(--b-r-control);
+  background:var(--b-surface);color:var(--b-text);font-family:var(--b-letra);font-weight:600;font-size:14px;letter-spacing:0;
   text-transform:none;box-shadow:none}
-:root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
+:root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--b-surface);border-color:var(--b-text)}
 :root[data-diseno="b"] #vBusca .tags{justify-content:flex-start;margin:16px 0 0;max-width:none;gap:6px}
 :root[data-diseno="b"] #vBusca .tsep{margin:4px 6px}
 
@@ -129,7 +129,7 @@
   column-gap:10px;margin-top:14px;padding:12px 0 0;border-top:1px solid var(--b-rule);overflow:visible;z-index:auto}
 :root[data-diseno="b"] .carta .cstats .vsep{display:block;width:1px;background:var(--b-rule);opacity:1}
 :root[data-diseno="b"] .carta .cstats ul{gap:5px}
-:root[data-diseno="b"] .carta .cstats li{display:flex;justify-content:space-between;align-items:baseline;gap:6px;
+:root[data-diseno="b"] .carta .cstats li{display:flex;justify-content:space-between;align-items:baseline;gap:4px;
   font-family:var(--b-letra);line-height:1.35;min-width:0}
 :root[data-diseno="b"] .carta .cstats li b{order:2;flex:none;min-width:0;font-family:var(--b-letra);font-weight:500;
   font-size:13.5px;color:var(--b-text);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -582,17 +582,14 @@
 
 /* ---------- textos que el JS escribe para A y B muestra con otra palabra (data-b) ----------
    Van al final del archivo: pisan a las reglas de arriba con la misma especificidad. El ::after no hereda
-   la minúscula forzada de las etiquetas. */
-:root[data-diseno="b"] .carta .cstats li span[data-b]{font-size:0;text-transform:none}
-:root[data-diseno="b"] .carta .cstats li span[data-b]::after{content:attr(data-b);font-size:12.5px;text-transform:none}
+   la minúscula forzada de las etiquetas. La etiqueta de la plantilla nunca se corta: la cifra cede su espacio
+   sobrante (en 5 columnas "Eng. decl." cabe justo). */
+:root[data-diseno="b"] .carta .cstats li span[data-b]{font-size:0;text-transform:none;flex:none;overflow:visible}
+:root[data-diseno="b"] .carta .cstats li span[data-b]::after{content:attr(data-b);font-size:12px;text-transform:none}
 :root[data-diseno="b"] .cbadges .bdg[data-b],
 :root[data-diseno="b"] .bdg[data-b]{font-size:0;text-transform:none}
 :root[data-diseno="b"] .cbadges .bdg[data-b]::after,
 :root[data-diseno="b"] .bdg[data-b]::after{content:attr(data-b);font-size:12px;text-transform:none}
-/* la etiqueta nunca se corta: la cifra cede su espacio sobrante (en 5 columnas "Eng. decl." cabe justo) */
-:root[data-diseno="b"] .carta .cstats li{gap:4px}
-:root[data-diseno="b"] .carta .cstats li span[data-b]{flex:none;overflow:visible}
-:root[data-diseno="b"] .carta .cstats li span[data-b]::after{font-size:12px}
 
 /* ============================================================================================
    S34 · Creadores v2 (solo en B): el rango de seguidores, los botones de la barra de resultados,
@@ -623,9 +620,7 @@
 
 /* ---------- los botones de la barra de resultados ----------
    "+ Agregar creador" es lo principal de la pantalla (el amarillo lleno va acá); Comparar y Crear campaña,
-   secundarios. Buscar deja de ser amarillo: Enter en la caja hace lo mismo. */
-:root[data-diseno="b"] #vBusca .sbtn{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text)}
-:root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--b-surface);border-color:var(--b-text)}
+   secundarios. Buscar no es amarillo (su regla está arriba, con el buscador): Enter en la caja hace lo mismo. */
 :root[data-diseno="b"] #vBusca .rbar #bAlta{min-height:40px;padding:0 18px;background:var(--b-am);border-color:var(--b-am);
   color:#141413;font-weight:600;font-size:14px}
 :root[data-diseno="b"] #vBusca .rbar #bAlta:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
