@@ -53,6 +53,9 @@ export const entrarPorApi = async (email, password = CLAVE_SEMILLA) => {
   return s;
 };
 
+/** Si ese email y esa contraseña entran (sin dejar la sesión en ninguna página). */
+export const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
+
 /** Las sesiones que dejó el globalSetup, por rol. */
 export const sesionDe = rol => {
   const todas = JSON.parse(process.env.__RADAR_SESIONES || 'null');

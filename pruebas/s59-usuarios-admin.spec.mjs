@@ -7,25 +7,14 @@
 // El usuario es sintético (e2e.s59.<azar>@vonraab.com) y se borra al final aunque el test falle.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, bloquearRedExterna, enRadar } from './radar.mjs';
-import { supabaseLocal, sesionDe, entrarPorApi, leerBase, escribirBase, idDe, asignar } from './sesiones.mjs';
-import { api } from './codigo.mjs';
+import { supabaseLocal, entrarPorApi, leerBase, escribirBase, idDe, asignar, puedeEntrar } from './sesiones.mjs';
+import { api, funcion } from './codigo.mjs';
 
 const irAAjustes = async (page) => {
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
 };
 
-/** Llama a la función como lo haría el frontend, con la sesión de un rol. */
-const funcion = async (rol, cuerpo) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/functions/v1/admin-usuarios`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  return { status: r.status, cuerpo: await r.json().catch(() => null) };
-};
-const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
 
 const USUARIO = `e2e.s59.${Math.random().toString(36).slice(2, 8)}`;
 const EMAIL = `${USUARIO}@vonraab.com`;

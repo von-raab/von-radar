@@ -10,19 +10,9 @@
 // la clave ni las sesiones de los usuarios del seed, que comparten todos los tests.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, bloquearRedExterna } from './radar.mjs';
-import { CLAVE_SESION, supabaseLocal, sesionDe, entrarPorApi } from './sesiones.mjs';
+import { CLAVE_SESION, supabaseLocal, sesionDe, entrarPorApi, puedeEntrar } from './sesiones.mjs';
+import { funcion } from './codigo.mjs';
 
-/** Llama a la función como lo haría el frontend, con la sesión de un rol del seed. */
-const funcion = async (rol, cuerpo) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/functions/v1/admin-usuarios`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  return { status: r.status, cuerpo: await r.json().catch(() => null) };
-};
-const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
 
 const AZAR = Math.random().toString(36).slice(2, 8);
 const creados = [];

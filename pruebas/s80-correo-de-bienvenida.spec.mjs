@@ -13,20 +13,10 @@ import path from 'node:path';
 import { preview } from 'vite';
 import { test, expect } from '@playwright/test';
 import { abrirRadar, bloquearRedExterna } from './radar.mjs';
-import { supabaseLocal, sesionDe, entrarPorApi, CLAVE_SESION } from './sesiones.mjs';
-import { activarPorApi, codigoNuevo, CLAVE_PRUEBA } from './codigo.mjs';
+import { entrarPorApi, CLAVE_SESION, puedeEntrar } from './sesiones.mjs';
+import { activarPorApi, codigoNuevo, CLAVE_PRUEBA, funcion } from './codigo.mjs';
 import { correoPara } from './correo.mjs';
 
-const funcion = async (rol, cuerpo) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/functions/v1/admin-usuarios`, {
-    method: 'POST',
-    headers: { apikey: clave, Authorization: `Bearer ${sesionDe(rol).access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo),
-  });
-  return { status: r.status, cuerpo: await r.json().catch(() => null) };
-};
-const puedeEntrar = (email, clave) => entrarPorApi(email, clave).then(() => true, () => false);
 const azar = () => Math.random().toString(36).slice(2, 8);
 
 const USUARIO = `e2e.s80.${azar()}`;
