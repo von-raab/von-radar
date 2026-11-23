@@ -11,7 +11,7 @@
 // Datos sintéticos: propuestas con la selección del seed (o personas creadas acá, con un sufijo de esta corrida) que
 // se borran al final; los enlaces y las respuestas caen en cascada.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 // el texto de la tarjeta de un creador que el equipo sacó (FUERA_DE_LA_SELECCION de src/publico/lista.js)
@@ -19,7 +19,6 @@ const FUERA_DE_LA_SELECCION = 'Este creador ya no está en la selección: no hac
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const SELECCION = ['ig:sintetica_01', 'ig:sintetica_02', 'tt:sintetica_03'];
-const q = encodeURIComponent;
 
 const crearPropuesta = async (seleccion = SELECCION) => {
   const { status, filas } = await escribirBase('propuestas', { cuerpo: {

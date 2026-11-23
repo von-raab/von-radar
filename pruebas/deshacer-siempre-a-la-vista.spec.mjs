@@ -3,14 +3,12 @@
 // ya se haya ido. El botón está apagado sin nada que deshacer y su nombre dice qué va a deshacer y el atajo. Si no se
 // puede deshacer, el aviso lo dice con el motivo y esa entrada sale del historial. Filtros con nombre único por corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q, aviso } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const q = s => encodeURIComponent(s);
 const SUF = Date.now().toString(36);
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
 const filtrosDe = nombre => leerBase(`filtros_guardados?select=filtros&nombre=eq.${q(nombre)}`).then(l => l.map(f => f.filtros));
-const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 
 /** Borra un filtro guardado desde su menú y espera a que la base lo confirme y a que su aviso se vaya. */
 const borrarFiltro = async (page, nombre) => {

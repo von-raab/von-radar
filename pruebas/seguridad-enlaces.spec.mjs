@@ -2,12 +2,10 @@
 // Los datos de contacto reales no se tocan acá: el creador de prueba se inventa (por el mismo
 // camino del alta manual) y de la base solo se mira si un link se cambia o no, nunca su contenido.
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, RAIZ } from './radar.mjs';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // El código fuente del Radar: el esqueleto index.html y todo el JS de src/.
 const FUENTES = ['index.html', ...readdirSync(path.join(RAIZ, 'src'), { recursive: true })
   .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => path.join('src', f))];

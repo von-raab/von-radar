@@ -2,13 +2,8 @@
 // "+ Agregar creador" como botón principal, armar una campaña marcando plantillas, y las medidas nuevas de
 // la plantilla (Eng/100, Eng/1000, likes y comentarios collab). Fixture sintético.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, irACreadores } from './radar.mjs';
 
-const irACreadores = async page => {
-  await page.click('#navBusca');
-  await page.waitForSelector('#vBusca:not(.oculto)');
-  await page.waitForSelector('#grid .carta');
-};
 // cuántos creadores deja la búsqueda y si todos caen en el rango de seguidores [desde, hasta]
 const enRango = (page, desde, hasta) => enRadar(page, (d, h) => {
   const r = filtrar();

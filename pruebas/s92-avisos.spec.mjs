@@ -11,14 +11,13 @@
 // nota (únicas por corrida), nunca la cuenta total. Todo sintético; lo creado se borra al final (los avisos caen en
 // cascada con su campaña o propuesta).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 // En orden, uno tras otro: 92.4 marca todo como leído (y lo deshace), y 92.2 mira un aviso sin leer de la misma persona.
 test.describe.configure({ mode: 'serial' });
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = s => encodeURIComponent(s);
 const COLS = 'id,para,tipo,de,persona_id,campana_id,propuesta_id,nota_id,detalle,leido_en,archivado_en';
 const avisosDe = (rol, filtro) => leerBase(`avisos?select=${COLS}&${filtro}&order=id`, { rol });
 const creadores = async (n, offset = 0) =>

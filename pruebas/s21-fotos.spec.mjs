@@ -2,11 +2,9 @@
 // acá mismo) y con creadores del seed que ningún otro test toca (sintetica_30 a sintetica_36).
 import { test, expect } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
-
-const q = encodeURIComponent;
 
 /* ---------- imágenes sintéticas ---------- */
 const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });

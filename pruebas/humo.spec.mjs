@@ -1,11 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, verificarPuente, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, verificarPuente, recargarAlDia, RAIZ } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Lo que se publica (npm run build) y lo que sirve el webServer de los tests (npm run build:test).
 const DIST = path.join(RAIZ, 'dist');
 const RUTA_SERVIDO = path.join(RAIZ, 'dist-test', 'index.html');

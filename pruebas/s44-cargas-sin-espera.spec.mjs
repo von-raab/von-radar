@@ -3,18 +3,12 @@
 // donde la acción se revierte limpio, que se van solos y se quedan con el mouse encima; y si una lectura falla, la
 // frase y "Reintentar" dentro del mismo bloque. Filtros con nombre único por corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q, irACreadores } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const q = s => encodeURIComponent(s);
 const SUF = Date.now().toString(36);
 const FILTROS = '**/rest/v1/filtros_guardados*';
 const PASOS = '**/rest/v1/campana_pasos*';
-const irACreadores = async page => {
-  await page.click('#navBusca');
-  await page.waitForSelector('#vBusca:not(.oculto)');
-  await page.waitForSelector('#grid .carta');
-};
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
 /** Una ruta GET que espera a que el test la suelte. */
 const retener = async (page, patron) => {

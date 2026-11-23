@@ -10,11 +10,10 @@
 // Datos sintéticos: una persona creada acá, con un sufijo de esta corrida, y una del seed; se borran al final (los
 // enlaces caen en cascada con la propuesta).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
 import { escribirBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = encodeURIComponent;
 const DEL_SEED = 'ig:sintetica_01';   // un engagement normal, para comparar
 
 const rpc = async (nombre, cuerpo, conSesion = false) => {

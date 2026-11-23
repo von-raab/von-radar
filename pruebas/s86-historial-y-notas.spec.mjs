@@ -10,10 +10,9 @@
 // Sesiones `equipo`, `equipo2` y `admin`. Todo sintético, con un texto único por corrida; lo creado se borra al final.
 // Las notas en un creador del seed son nuevas y únicas: no tocan nada de otro test.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const q = encodeURIComponent;
 const unico = () => `S86 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const atajo = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
 

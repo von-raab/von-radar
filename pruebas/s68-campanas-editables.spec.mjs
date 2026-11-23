@@ -9,11 +9,10 @@
 //   * U6: "Copiar el brief" está siempre, también después de recargar (se arma desde la campaña y su `extra`).
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, bloquearRedExterna, q } from './radar.mjs';
 import { leerBase, escribirBase, supabaseLocal, sesionDe } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 const borrarCampana = cod => escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */

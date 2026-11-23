@@ -5,10 +5,9 @@
 // corrida, y se borran al final. En la base y en el Excel se miran conteos e ids, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
-import { abrirRadar } from './radar.mjs';
+import { abrirRadar, q } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const q = s => encodeURIComponent(s);
 const irALista = async page => {
   await page.click('#navBusca');
   await page.waitForSelector('#vBusca:not(.oculto)');

@@ -4,11 +4,8 @@
 // en el build de test todas las vistas vienen en el archivo de main.js (vistas/cargadores-test.js, para el puente
 // de pruebas), así que ahí no hay nada que se cargue aparte. Sin puente: todo con clics, como una persona.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { preview } from 'vite';
-import { bloquearRedExterna, ponerSesion } from './radar.mjs';
-
-const RAIZ = path.resolve(import.meta.dirname, '..');
+import { bloquearRedExterna, ponerSesion, RAIZ } from './radar.mjs';
 
 let servidor;
 let base;

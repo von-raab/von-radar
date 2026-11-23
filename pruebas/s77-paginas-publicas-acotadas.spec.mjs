@@ -9,7 +9,7 @@
 //     la 61 lanza demasiadas_respuestas, y la página dice "Vas muy rápido: espera un momento".
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -28,7 +28,6 @@ const crearCampana = async () => {
   expect(r.status).toBe(201);
   return id;
 };
-const q = s => encodeURIComponent(s);
 
 // Una RPC por la Data API: con la sesión del equipo (crear) o sin sesión (anon, como la página pública).
 const rpc = async (nombre, cuerpo, { rol = null } = {}) => {

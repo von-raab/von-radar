@@ -1,5 +1,17 @@
 // Helpers compartidos para los tests. Ver "Cómo probar" en CLAUDE.md.
+import path from 'node:path';
 import { CLAVE_SESION, sesionDe } from './sesiones.mjs';
+
+// Lo que repetían muchos specs: la raíz del repo, el alias de encodeURIComponent para las rutas de la Data API, un
+// aviso breve de B por su texto e ir a Creadores con la grilla pintada.
+export const RAIZ = path.resolve(import.meta.dirname, '..');
+export const q = encodeURIComponent;
+export const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
+export const irACreadores = async page => {
+  await page.click('#navBusca');
+  await page.waitForSelector('#vBusca:not(.oculto)');
+  await page.waitForSelector('#grid .carta');
+};
 
 // Desde S18 el Radar pide login y lee sus datos del Supabase local (127.0.0.1): esas peticiones son
 // locales y pasan. La sesión de cada rol la deja el globalSetup (pruebas/sesiones.mjs).

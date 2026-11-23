@@ -10,11 +10,10 @@
 // Todo sintético: lo que se crea lleva un nombre único por corrida y se borra al final (piezas, comentarios y enlaces
 // se van en cascada con la campaña).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = s => encodeURIComponent(s);
 const INTERNO = 'Nota interna S97: no mostrar al cliente';
 const PARA_CLIENTE = 'Te dejamos el borrador con el logo al inicio';
 

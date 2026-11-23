@@ -5,11 +5,10 @@
 // abrir. El permiso es el de editarla (S81): quien no la creó ni está a cargo no la ve ni la cierra. Todo sintético,
 // con un nombre único por corrida, y se borra al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
 import { leerBase, escribirBase, asignar } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
 const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };

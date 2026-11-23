@@ -6,7 +6,7 @@
 // `captura_config` es una sola fila: los tests que la cambian corren en serie dentro de este archivo y la dejan como
 // estaba (apagada, con los topes por defecto). Ningún otro spec la lee de la base (los demás simulan `estado`).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, aviso } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -45,7 +45,6 @@ const simular = async (page, { estado = CONFIGURADA, probar = { ok: true, plan: 
 };
 
 const irAjustes = page => enRadar(page, () => irA('cfg'));
-const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const restablecer = () => escribirBase('captura_config?id=eq.true', { rol: 'admin', metodo: 'PATCH', cuerpo: DE_FABRICA });
 const config = async () => (await leerBase('captura_config?select=encendida,historias,tope_mes_usd,tope_corrida_usd,version', { rol: 'admin' }))[0];
 

@@ -5,23 +5,16 @@
 // En Scouting: quitar varios de la propuesta y agregar desde las sugerencias. La propuesta, la campaña y la etiqueta son
 // sintéticas, con nombre único por corrida, y se borran al final. En la base se miran conteos e ids, nunca contactos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, q, aviso, irACreadores } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const q = s => encodeURIComponent(s);
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const barra = page => page.locator('#loteBarra');
 const casillasLista = page => page.locator('#lbody input[data-sel]');
 const elegidosEnLista = page => page.locator('#lbody input[data-sel]:checked')
   .evaluateAll(els => els.map(el => /** @type {HTMLElement} */ (el).dataset.sel));
-const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const miles = t => Number(String(t).replace(/\./g, ''));
 
-const irACreadores = async page => {
-  await page.click('#navBusca');
-  await page.waitForSelector('#vBusca:not(.oculto)');
-  await page.waitForSelector('#grid .carta');
-};
 const irALista = async page => {
   await irACreadores(page);
   if ((await page.locator('#bLista').getAttribute('aria-pressed')) !== 'true') await page.click('#bLista');

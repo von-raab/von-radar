@@ -3,10 +3,9 @@
 // Y después de "Deshacer" (con el atajo o con el botón del aviso) el foco vuelve a donde se hizo la acción, o a lo
 // más cercano que siga en la página, en vez de quedar en el body. Filtros con nombre único por corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar } from './radar.mjs';
+import { abrirRadar, q } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const q = s => encodeURIComponent(s);
 const SUF = Date.now().toString(36);
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
 const focoEnBody = page => page.evaluate(() => !document.activeElement || document.activeElement === document.body);

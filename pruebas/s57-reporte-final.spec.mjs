@@ -9,11 +9,10 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, q } from './radar.mjs';
 import { escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 const es = n => Math.round(n).toLocaleString('es-CL');
 
 const cifraVista = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');

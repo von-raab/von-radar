@@ -11,13 +11,11 @@
 // Roles: equipo (crea la campaña), equipo2 (a cargo de la campaña, cambia cosas desde la API) y admin. Todo sintético:
 // campañas con un nombre único por corrida que se borran al final; en la base se miran ids y estados, nunca contactos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, q, aviso } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = s => encodeURIComponent(s);
 const barra = page => page.locator('#cvLoteBarra');
-const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const filas = page => page.locator('#vCampana .cvt tbody tr[data-pid]');
 
 /**

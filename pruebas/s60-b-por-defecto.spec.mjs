@@ -6,11 +6,8 @@
 // (el de estos E2E) y en dist/ (lo que se publica, al final con vite preview, como s22-csp y s46). También lo prueba
 // src/diseno.test.js.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { loadEnv, preview } from 'vite';
-import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, simularTurnstile } from './radar.mjs';
-
-const RAIZ = path.resolve(import.meta.dirname, '..');
+import { abrirRadar, ponerSesion, bloquearRedExterna, verificarPuente, simularTurnstile, RAIZ } from './radar.mjs';
 
 const html = page => page.locator('html');
 // Abre "/" como una persona: con la sesión del rol, sin intro y sin pasar por abrirRadar.

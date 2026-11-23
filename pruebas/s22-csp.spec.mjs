@@ -5,14 +5,12 @@
 // proyecto real cambiado por el local. Sin el puente de pruebas: el build de producción no lo trae, y su eval es
 // justo lo que la CSP prohíbe. Por eso acá todo se hace con clics, como lo haría una persona.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { loadEnv, preview } from 'vite';
-import { bloquearRedExterna, ponerSesion, simularTurnstile } from './radar.mjs';
+import { bloquearRedExterna, ponerSesion, simularTurnstile, RAIZ } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { PRODUCCION, cabecerasDePreview, cabecerasPara, leerVercel } from '../scripts/cabeceras-vercel.js';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const VERCEL = leerVercel();
 // S71: la clave del sitio de Turnstile con que se armó dist/ (vacía en la CI). Con ella la CSP suma Cloudflare y la
 // pantalla de entrar dibuja el widget (acá, el falso de simularTurnstile): estos tests pasan en los dos modos.

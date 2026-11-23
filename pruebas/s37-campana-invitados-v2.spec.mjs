@@ -4,11 +4,10 @@
 // formato y el canje, que se guardan en campana_creadores.extra. Todo lo que se escribe es
 // sintético (el fixture del importador) y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 
 const aCrearCampana = async page => {
   await page.click('#navCamps');

@@ -13,11 +13,10 @@
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
-import { abrirRadar, enRadar, bloquearRedExterna, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, recargarAlDia, q } from './radar.mjs';
 import { leerBase, escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 
 // Datos de envío sintéticos (no son de nadie). Providencia (13123) es de la Metropolitana (13); Concepción (08101), del
 // Biobío (08).

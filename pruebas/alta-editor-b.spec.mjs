@@ -5,11 +5,10 @@
 // accesible del alta tienen su E2E en deshacer-siempre-a-la-vista y teclado-accesibilidad.
 // Creadores inventados (sufijo por corrida); de la base solo se leen ids, seguidores, la tarifa y lo editado.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
-const q = v => encodeURIComponent(v);
 const guardado = page => enRadar(page, () => guardadosPendientes());
 const abrirAlta = async page => {
   await page.click('#navBusca');

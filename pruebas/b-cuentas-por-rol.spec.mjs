@@ -2,11 +2,10 @@
 // agrega redes, pero el usuario de una red que ya existe lo corrige solo un admin; la base calcula usuario_norm y
 // guarda el handle anterior en extra.alias (lo usa el importador). Fixture sintético: solo ids y usuarios del seed.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
-const q = v => encodeURIComponent(v);
 const guardado = page => enRadar(page, () => guardadosPendientes());
 
 test('B · equipo: el usuario de una red existente es de solo lectura y la base no lo deja cambiar', async ({ page }) => {

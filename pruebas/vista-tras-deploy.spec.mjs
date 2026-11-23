@@ -8,11 +8,9 @@
 // Como s46-cargar-por-vista, esto se prueba contra el build de producción (dist/) servido por `vite preview`: en el build
 // de test todas las vistas vienen en el archivo de main.js y no hay nada que se cargue aparte. Sin puente: con clics.
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { preview } from 'vite';
-import { bloquearRedExterna, ponerSesion } from './radar.mjs';
+import { bloquearRedExterna, ponerSesion, RAIZ } from './radar.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const CLIENTES = /\/assets\/clientes-[\w-]{8}\.js$/;
 
 let servidor;

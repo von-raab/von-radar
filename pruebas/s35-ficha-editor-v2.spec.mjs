@@ -3,11 +3,10 @@
 // con la lista de redes (crea `cuentas`) y sin seguidores ni engagement. Fixture sintético:
 // solo ids, conteos y usuarios públicos del seed; nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36);
-const q = v => encodeURIComponent(v);
 const guardado = page => enRadar(page, () => guardadosPendientes());
 const abrirFicha = async (page, id) => {
   await enRadar(page, x => abrir(x), id);

@@ -6,11 +6,10 @@
 // Contra el Supabase local de la CI (con Realtime). Lo que se crea lleva un nombre único por corrida y se borra al
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-const q = encodeURIComponent;
 
 const abrirComo = async (browser, rol) => {
   const contexto = await browser.newContext();

@@ -9,12 +9,10 @@
 // Todo sintético: la campaña tiene un nombre único por corrida y se borra al final, con los favoritos que se crean. En
 // la base se miran tipos y refs, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, q, aviso } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = s => encodeURIComponent(s);
-const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const misFavoritos = (filtro, rol = 'equipo') => leerBase(`favoritos?select=tipo,ref,orden&${filtro}`, { rol });
 const borrarFavoritos = (filtro, rol = 'equipo') => escribirBase(`favoritos?${filtro}`, { rol, metodo: 'DELETE' });
 const creadores = async (n, offset) => leerBase(`personas?select=id,usuario&id=like.*sintetica_*&order=id&limit=${n}&offset=${offset}`);

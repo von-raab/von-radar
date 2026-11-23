@@ -7,12 +7,10 @@
 //   * anon no lee la tabla; equipo no revoca el enlace de otro.
 // Datos sintéticos: una propuesta con nombre único por corrida, que se borra al final (los enlaces caen en cascada).
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { preview } from 'vite';
-import { abrirRadar, enRadar, bloquearRedExterna } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, RAIZ } from './radar.mjs';
 import { escribirBase, leerBase, sesionDe, supabaseLocal, idDe } from './sesiones.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const crearPropuesta = async (rol = 'equipo') => {

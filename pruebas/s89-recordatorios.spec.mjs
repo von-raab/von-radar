@@ -10,12 +10,10 @@
 // Todo sintético: campañas y propuestas con nombre único por corrida que se borran al final; los recordatorios que se
 // crean se borran también. En la base se miran ids, fechas y marcas, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q, aviso } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const q = s => encodeURIComponent(s);
-const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 const grupo = (page, g) => page.locator(`#mdCuerpo .md-g-${g}`);
 const item = (page, id) => page.locator(`#mdCuerpo [data-md-item="recordatorio:${id}"]`);
 

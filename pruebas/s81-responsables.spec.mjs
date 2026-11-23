@@ -10,10 +10,9 @@
 // Tres sesiones: `equipo` (crea), `equipo2` (ajeno / asignado) y `admin`. Todo sintético, con nombre único por
 // corrida, y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe } from './sesiones.mjs';
 
-const q = encodeURIComponent;
 const unico = () => `S81 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 const abrirComo = async (browser, rol) => {

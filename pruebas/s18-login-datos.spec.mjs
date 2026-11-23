@@ -4,11 +4,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion, recargarAlDia } from './radar.mjs';
+import { abrirRadar, bloquearRedExterna, enRadar, ponerSesion, recargarAlDia, RAIZ } from './radar.mjs';
 import { crearFixture } from '../importador/fixtures/sintetico.js';
 import { CLAVE_SEMILLA, CLAVE_SESION, USUARIOS, leerBase, supabaseLocal } from './sesiones.mjs';
-
-const RAIZ = path.resolve(import.meta.dirname, '..');
 
 // Abre la página sin sesión y anota las peticiones a la Data API (los datos) y los errores.
 const abrirSinSesion = async (page) => {

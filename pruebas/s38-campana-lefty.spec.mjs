@@ -4,11 +4,10 @@
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas.
 // Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const q = encodeURIComponent;
 
 const aCrearCampana = async page => {
   await page.click('#navCamps');

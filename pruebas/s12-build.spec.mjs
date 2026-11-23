@@ -2,10 +2,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar } from './radar.mjs';
+import { abrirRadar, RAIZ } from './radar.mjs';
 import { scriptsDe, conSupabaseJs } from './grafo-build.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
 const leer = (...ruta) => readFileSync(path.join(RAIZ, ...ruta), 'utf8');
 
 // S18: el build deja de ser de un solo archivo (sin vite-plugin-singlefile; ya no se publica en el

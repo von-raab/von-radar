@@ -2,21 +2,15 @@
 // nombre, los vuelve a aplicar (la búsqueda se pinta al tiro), los renombra y los borra. Son de cada uno: lo que
 // guarda `equipo` no lo ve otro usuario (ni un admin). Fixture sintético; nombres inventados.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, q, irACreadores } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const irACreadores = async page => {
-  await page.click('#navBusca');
-  await page.waitForSelector('#vBusca:not(.oculto)');
-  await page.waitForSelector('#grid .carta');
-};
 const abrirPanel = async page => {
   await page.click('#fGuardBtn');
   await expect(page.locator('#fGuardMenu')).toBeVisible();
   await expect(page.locator('#fGuardMenu .fgvacio', { hasText: 'Cargando' })).toHaveCount(0);
 };
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
-const q = s => encodeURIComponent(s);
 const borrarDeLaBase = nombre => escribirBase(`filtros_guardados?nombre=eq.${q(nombre)}`, { metodo: 'DELETE' });
 
 test('42.1 · en B se guardan, aplican, renombran y borran los filtros; otro usuario no los ve', async ({ page, browser }) => {
