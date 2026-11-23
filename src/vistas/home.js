@@ -129,18 +129,20 @@ export const pintarHome = () => {
 /* ================= DÓNDE RINDE MEJOR CADA SEGUIDOR =================
    EMV por seguidor por categoría y EMV por pieza por red, medidos en las campañas cargadas: la pestaña
    Rendimiento de Estadística (S31). Devuelve lo de adentro de la tarjeta: quien lo pinta pone su marco (.campana). */
+const emvSeg = x => x.emv/(x.seguidores||1);
+/** Las categorías de M.eficiencia, de la que más EMV saca por seguidor a la que menos (también en Reportes). */
+export const eficienciaOrdenada = () => (M.eficiencia||[]).slice().sort((a,b) => emvSeg(b) - emvSeg(a));
+/** Cuántas veces rinde más la primera categoría que la última, o null si no hay dos. */
+export const vecesRinde = E => (E.length >= 2 ? emvSeg(E[0]) / emvSeg(E[E.length-1]) : null);
 export const rendimientoHTML = () => {
-  const EF = (M.eficiencia||[]).slice().sort((a,b) =>
-    (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
+  const EF = eficienciaOrdenada();
   const maxEfi = Math.max(...EF.map(x => x.emv/(x.seguidores||1)), 0.0001);
   const ER2 = M.eficiencia_red || [];
   const maxRed = Math.max(...ER2.map(x => x.emv/(x.piezas||1)), 1);
   // Cuántas veces rinde más la primera categoría que la última. Si la última no generó EMV, el
   // cociente da Infinity, y si su EMV es negativo da negativo: en esos casos no hay comparación
   // que mostrar.
-  const efVeces = EF.length >= 2
-    ? (EF[0].emv/(EF[0].seguidores||1)) / (EF[EF.length-1].emv/(EF[EF.length-1].seguidores||1))
-    : null;
+  const efVeces = vecesRinde(EF);
   return `<div class="chead"><h4>Dónde rinde mejor cada seguidor</h4>
       <span class="nfo" data-nfo="emvseg" role="button" tabindex="0" title="Cómo se calcula">?</span></div>
       <div class="de">EMV generado por seguidor, medido en las campañas cargadas</div>

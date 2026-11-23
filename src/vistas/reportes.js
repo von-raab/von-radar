@@ -12,7 +12,7 @@ import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
 import { creadoresDeCampana, piezasDelReporte } from '../calculo/seguimiento.js';
 import { B, M, P, CFG } from '../estado.js';
-import { homeTot } from './home.js';
+import { homeTot, eficienciaOrdenada, vecesRinde } from './home.js';
 
 export const REPS = [
   ['cli','Reporte de campaña','Totales, activación, top creadores y mejores piezas de una campaña cargada. Es la versión rápida para mandar al cliente.'],
@@ -109,8 +109,7 @@ export const repCartera = () => {
 };
 
 export const repCostos = () => {
-  const E = (M.eficiencia||[]).slice().sort((a,b) =>
-    (b.emv/(b.seguidores||1)) - (a.emv/(a.seguidores||1)));
+  const E = eficienciaOrdenada();
   const ER = M.eficiencia_red || [];
   const noPub = M.sin_publicar || 0;
   const perdida = noPub * (CFG.costo_producto || 0);
@@ -118,9 +117,7 @@ export const repCostos = () => {
   const totCosto = E.reduce((a,x)=>a+(x.invitados||0),0) * (CFG.costo_creador||0);
   // Si la categoría de abajo no generó EMV, la razón entre las dos se va al infinito y no hay
   // comparación que mostrar: mismo criterio que el Home.
-  const razon = E.length >= 2
-    ? (E[0].emv/(E[0].seguidores||1)) / (E[E.length-1].emv/(E[E.length-1].seguidores||1))
-    : null;
+  const razon = vecesRinde(E);
   $('repSalida').innerHTML = `<div class="doc">
     ${docHead('Costos y eficiencia', `Medido sobre las campañas cargadas · costos según la configuración actual`)}
     ${!CFG.costo_creador && !CFG.costo_producto ? `<p style="background:var(--warn-bg);
