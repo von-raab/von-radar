@@ -59,6 +59,13 @@ describe('fundirPorId', () => {
 });
 
 describe('reemplazarDatos', () => {
+  it('las personas de la carga nueva quedan completas: campos vacíos, tier, % de Chile y el engagement revisado', () => {
+    E.reemplazarDatos(adaptar(filas()));
+    const p = E.PID.get('p1');
+    expect(p).toMatchObject({ tier: 'bronce', chl: null, erOk: expect.any(Boolean), marcas: [], hist: [], top_posts: [] });
+    expect(p.cuentas[0]).toMatchObject({ paises: [], ciudades: [] });
+    expect(p.cuentas[0].edades).toHaveLength(6);
+  });
   it('H-bug 8: una campaña y una propuesta que otro borró salen de las listas', () => {
     expect(E.cpsLeer().map(c => c.id).sort()).toEqual(['c1', 'c2']);
     E.reemplazarDatos(adaptar(filas({ campanas: [campana('c1')], propuestas: [propuesta(1)] })));

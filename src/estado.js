@@ -171,13 +171,21 @@ export const recalcER = () => {
 const VACIO = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[], marcas:[],
   clientes:[], hist:[], top_posts:[]});
 const VACIO_CUENTA = () => ({edades:[null,null,null,null,null,null], paises:[], ciudades:[]});
-const completar = lista => lista.forEach(p => {
+// Los manuales entran a P después del barrido que completa los derivados de la base, así que
+// hay que dejarlos en las mismas condiciones: campos vacíos, tier, el porcentaje de Chile y el
+// engagement ya revisado. Lo usan la carga al arrancar y el botón de guardar del alta, y `completar`, con la base
+// entera (el engagement lo vuelve a revisar recalcER, que corre justo después).
+export const prepararPersona = p => {
   const v = VACIO();
   for (const k in v) if (p[k] === undefined) p[k] = v[k];
   p.cuentas.forEach(c => { const w = VACIO_CUENTA();
     for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
-  p.tier = TIER[p.tramo] || 'bronce'; p.chl = pctPais(p,'CL');
-});
+  p.tier = TIER[p.tramo] || 'bronce';
+  p.chl = pctPais(p, 'CL');
+  p.erOk = erOkDe(p, CFG);
+  return p;
+};
+const completar = lista => lista.forEach(prepararPersona);
 completar(P);
 recalcER();
 export const erRank = p => (p.erOk && !p.er_decl) ? p.er : -1;
@@ -204,20 +212,6 @@ export const erEsperado = p => { const f = fitER();
 // alcance esperado por pieza, con el benchmark de CADA red que la persona tiene (con los
 // seguidores editados repartidos entre sus cuentas: segFactor, en calculo/proyeccion.js)
 export const alcEsp = p => alcanceEsperado(p, CFG);
-
-// Los manuales entran a P después del barrido que completa los derivados de la base, así que
-// hay que dejarlos en las mismas condiciones: campos vacíos, tier, el porcentaje de Chile y el
-// engagement ya revisado. Lo usan la carga al arrancar y el botón de guardar del alta.
-export const prepararPersona = p => {
-  const v = VACIO();
-  for (const k in v) if (p[k] === undefined) p[k] = v[k];
-  p.cuentas.forEach(c => { const w = VACIO_CUENTA();
-    for (const k in w) if (c[k] === undefined) c[k] = w[k]; });
-  p.tier = TIER[p.tramo] || 'bronce';
-  p.chl = pctPais(p, 'CL');
-  p.erOk = erOkDe(p, CFG);
-  return p;
-};
 
 // Índice por id. Buscar con P.find recorre las 6.504 personas, y hay pantallas que lo hacen una
 // vez por fila: la comparación, el brief de la campaña, las propuestas de scouting. Se mantiene
@@ -315,6 +309,17 @@ export const fundirPorId = (lista, frescas, conservar = new Set()) => {
   lista.splice(0, lista.length, ...quedan, ...nuevas);
   return lista;
 };
+// Lo que llega del trabajo del equipo (la carga o un cambio en vivo) se funde con lo que hay, sin pisar `conservar`
+// (la propuesta abierta) ni las campañas que se están guardando, y las campañas quedan con la más reciente primero.
+const fundirTrabajo = (t, conservar) => {
+  fundirPorId(T.campanas, t.campanas);
+  fundirPorId(T.propuestas, t.propuestas, conservar);
+  fundirPorId(T.responsables, t.responsables);
+  fundirPorId(T.plan, t.plan);
+  fundirPorId(T.recordatorios, t.recordatorios || []);
+  fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
+  CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+};
 /** @param {{meta: any, personas: any[], trabajo?: any, config?: any}} nuevos @param {Set<any>} [conservar] */
 export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   const meta = nuevos.meta || {};
@@ -322,11 +327,7 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   vaciarEn(M, { ...meta, bench: B });
   const t = nuevos.trabajo || {};
   ['ediciones', 'firmas', 'pers', 'aud'].forEach(k => vaciarEn(T[k], t[k]));
-  fundirPorId(T.campanas, t.campanas);
-  fundirPorId(T.propuestas, t.propuestas, conservar);
-  fundirPorId(T.responsables, t.responsables);
-  fundirPorId(T.plan, t.plan);
-  fundirPorId(T.recordatorios, t.recordatorios || []);
+  fundirTrabajo(t, conservar);
   // S91: los favoritos no tienen id (su clave es tipo y ref) y no cambian en vivo: la carga los deja tal cual
   T.favoritos.splice(0, T.favoritos.length, ...(t.favoritos || []));
   // S92: los avisos sin leer, tal cual los trae la carga (lo que llega en vivo lo pone al día vistas/bandeja.js)
@@ -340,8 +341,6 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   P.splice(0, P.length, ...nuevasP);
   PID.clear();
   P.forEach(p => PID.set(p.id, p));
-  fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
-  CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   invalidarFitER();
   recalcER();
   personasCambiaron();
@@ -388,13 +387,7 @@ export const ponerContactos = ids => {
  */
 export const actualizarVivo = (datos, conservar = new Set()) => {
   const t = datos.trabajo;
-  fundirPorId(T.campanas, t.campanas);
-  fundirPorId(T.propuestas, t.propuestas, conservar);
-  fundirPorId(T.responsables, t.responsables);
-  fundirPorId(T.plan, t.plan);
-  fundirPorId(T.recordatorios, t.recordatorios || []);
-  fundirPorId(CPS, t.campanas, CPS_GUARDANDO);
-  CPS.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  fundirTrabajo(t, conservar);
   if (datos.meta) Object.assign(M, datos.meta);
   const tocadas = new Set();
   if (!datos.hist.size) return tocadas;
