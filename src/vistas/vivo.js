@@ -46,6 +46,7 @@ let hayPisada = false;
 let equipo = [];
 // Los últimos avisos, uno por cambio (sin resumir): los miran los E2E, que corren junto a otros que también cambian cosas.
 const HISTORIAL = [];
+const anotar = t => { HISTORIAL.push(t); if (HISTORIAL.length > 50) HISTORIAL.shift(); };
 // S84: los creadores que otra persona me dejó a cargo en este lote de cambios, por campaña: un solo aviso por campaña
 // ("Te asignaron 3 creadores en «X»") en vez del genérico "Ana cambió los creadores de «X»".
 /** @type {Map<string, number>} */
@@ -173,8 +174,7 @@ const avisarAsignados = () => {
   ASIGNADOS.clear();
   lista.forEach(([cid, n]) => {
     const texto = textoCreadoresAsignados(n, nombres.campana(cid));
-    HISTORIAL.push(texto);
-    if (HISTORIAL.length > 50) HISTORIAL.shift();
+    anotar(texto);
     avisar(texto, { clave: `asignados:${cid}`, duracion: AVISO_MS });
   });
 };
@@ -233,8 +233,7 @@ const alCambioResponsables = async cambio => {
   guardarCopiaPronto();
   if (!meToca || !recurso) return;
   const texto = textoAsignacion(efecto, recurso.tipo, antes || nombreRecurso(recurso));
-  HISTORIAL.push(texto);
-  if (HISTORIAL.length > 50) HISTORIAL.shift();
+  anotar(texto);
   avisar(texto, { clave: 'asignacion', duracion: AVISO_MS });
 };
 
@@ -270,8 +269,7 @@ const encolar = (cambio, texto = textoAviso(cambio, quien(cambio), nombres)) => 
   // Alguien que no está en la lista (entró después): se vuelve a leer, sin esperar.
   const autor = autorDe(cambio.nueva, cambio.tipo);
   if (autor && !equipo.some(m => m.user_id === autor)) leerNombresEquipo().then(l => { if (l.length) equipo = l; });
-  HISTORIAL.push(texto);
-  if (HISTORIAL.length > 50) HISTORIAL.shift();
+  anotar(texto);
 };
 
 // Al quedar suscrito (la primera vez o después de un corte): lo que cambió mientras tanto se relee entero (sin
