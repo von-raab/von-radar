@@ -328,9 +328,13 @@ const porqueFila = (p, i) => {
       aria-describedby="scpqn${i}" placeholder="Lo que verá el cliente junto a su tarjeta: por qué calza con la marca">${esc(v)}</textarea>
     <span class="scpq-n" id="scpqn${i}" aria-live="polite">${v.length}/${PORQUE_MAX}</span></div></td></tr>`;
 };
+// Lo elegido con el brief de la pantalla, y su alcance y EMV esperados (los KPIs, el texto y la vista de la propuesta).
+const scTotales = () => {
+  const B2 = scBrief(), ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  return { B2, ps, alc: ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0), emv: ps.reduce((a,p) => a + scEmv(p, B2.pz), 0) };
+};
 export const scPintar = () => {
-  const B2 = scBrief();
-  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  const { B2, ps, alc, emv } = scTotales();
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
   // agregar o quitar a mano tiene que seguir diciendo lo mismo que los KPIs. Solo está mientras
   // la nota es la de la última propuesta; guardar o limpiar la reemplazan. Y si el brief de la
@@ -359,8 +363,6 @@ export const scPintar = () => {
     scPintarLote();
     return;
   }
-  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
-  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
   const cost = ps.reduce((a,p) => a + scCosto(p)*B2.pz, 0);
   const seg = ps.reduce((a,p) => a + (p.seg||0), 0);
   $('scKpis').innerHTML = [
@@ -564,10 +566,7 @@ const montarLoteScouting = () => {
 };
 
 const scTexto = () => {
-  const B2 = scBrief();
-  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
-  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
-  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
+  const { B2, ps, alc, emv } = scTotales();
   return [`PROPUESTA DE INFLUENCERS — ${B2.cli || 'cliente'}${B2.camp ? ' · '+B2.camp : ''}`,
     `${ps.length} creadores · ${kf(alc)} de alcance esperado · ${clp(emv)} de EMV esperado`,
     `Von-Raab · ${new Date().toLocaleDateString('es-CL')}`, '',
@@ -586,11 +585,8 @@ const scTexto = () => {
   ].join('\n');
 };
 export const scVerPropuesta = () => {
-  const B2 = scBrief();
-  const ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
+  const { B2, ps, alc, emv } = scTotales();
   if (!ps.length) { $('scNota').innerHTML = '<b>Primero arma la lista.</b>'; return; }
-  const alc = ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0);
-  const emv = ps.reduce((a,p) => a + scEmv(p, B2.pz), 0);
   $('propBox').innerHTML = `
     <div class="propbarra">
       <button class="pbtn" id="propImp">Imprimir o guardar como PDF</button>
