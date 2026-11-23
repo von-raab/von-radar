@@ -6,12 +6,12 @@ const pantalla = () => {
   const visto = [];
   return { visto, pintar: (estado, texto) => visto.push([estado, texto]), ultimo: () => visto[visto.length - 1] };
 };
+const armar = () => { const p = pantalla(); return { p, ind: crearIndicador(p) }; };   // un indicador y su pantalla
 const falla = (mensaje, tipo) => Object.assign(new Error(mensaje), { tipo });
 
 describe('crearIndicador', () => {
   test('mientras guarda dice "Guardando…" y al terminar "Guardado"', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     let listo;
     const r = ind.seguir(new Promise(res => { listo = res; }), 'la propuesta');
     expect(p.ultimo()).toEqual(['guardando', 'Guardando…']);
@@ -21,8 +21,7 @@ describe('crearIndicador', () => {
   });
 
   test('con dos guardados en curso sigue en "Guardando…" hasta que terminan los dos', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     let a, b;
     const ra = ind.seguir(new Promise(res => { a = res; }), 'x');
     const rb = ind.seguir(new Promise(res => { b = res; }), 'y');
@@ -33,8 +32,7 @@ describe('crearIndicador', () => {
   });
 
   test('un error se ve con qué no se guardó, y no se lanza: lo recibe quien guardó', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     const r = await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña');
     expect(r.ok).toBe(false);
     expect(r.error.message).toBe('La base no aceptó el cambio.');
@@ -42,8 +40,7 @@ describe('crearIndicador', () => {
   });
 
   test('S66: el error genérico dice qué no se guardó, qué hacer y el código', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     const e = Object.assign(falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código 23514).', 'base'), { generico: true });
     await ind.seguir(Promise.reject(e), 'la propuesta');
     expect(p.ultimo()).toEqual(['error',
@@ -51,15 +48,13 @@ describe('crearIndicador', () => {
   });
 
   test('sin red dice "Sin conexión", qué no se guardó y que hay que volver a intentarlo', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la edición');
     expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición. Vuelve a intentarlo']);
   });
 
   test('el error queda a la vista aunque después se guarde otra cosa bien', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('x', 'base')), 'la propuesta');
     await ind.seguir(Promise.resolve(), 'otra cosa');
     expect(p.ultimo()[0]).toBe('error');
@@ -68,8 +63,7 @@ describe('crearIndicador', () => {
   });
 
   test('"Sin conexión: no se guardó…" se borra cuando el siguiente guardado sale bien (S63, H-bug 11)', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
     expect(p.ultimo()[0]).toBe('sin-conexion');
     await ind.seguir(Promise.resolve(), 'la propuesta');
@@ -77,8 +71,7 @@ describe('crearIndicador', () => {
   });
 
   test('"Sin conexión" no se borra mientras otro guardado sigue en curso', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
     let otro;
     const ro = ind.seguir(new Promise(res => { otro = res; }), 'la campaña');
@@ -113,8 +106,7 @@ describe('crearIndicador', () => {
 // Auditoría de fiabilidad (2026-11-18): al volver la red, la barra decía "Guardado" aunque lo que falló no se guardó.
 describe('al volver la red (evento online)', () => {
   test('un guardado que falló sin red no pasa a "Guardado": dice qué quedó sin guardar', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     ind.sinRed();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
     ind.alVolverRed();
@@ -122,8 +114,7 @@ describe('al volver la red (evento online)', () => {
   });
 
   test('sin nada perdido, "Sin conexión" se va y queda "Guardado"', () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     ind.sinRed();
     expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión']);
     ind.alVolverRed();
@@ -131,8 +122,7 @@ describe('al volver la red (evento online)', () => {
   });
 
   test('"Sin guardar" se borra cuando el siguiente guardado sale bien (como S63)', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
     ind.alVolverRed();
     await ind.seguir(Promise.resolve(), 'la propuesta');
@@ -140,16 +130,14 @@ describe('al volver la red (evento online)', () => {
   });
 
   test('un guardado que falla sin red mientras el navegador dice "Sin conexión" muestra qué no se guardó', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     ind.sinRed();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la edición');
     expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la edición. Vuelve a intentarlo']);
   });
 
   test('un error de la base sigue a la vista al volver la red', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña');
     ind.sinRed();
     ind.alVolverRed();
@@ -238,8 +226,7 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   });
 
   test('cuando eso mismo se guarda bien (el reintento), deja de estar sin guardar y la barra dice "Guardado"', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(generico()), 'la propuesta');
     expect(p.ultimo()[0]).toBe('error');
     await ind.seguir(Promise.resolve({ version: 3 }), 'la propuesta');
@@ -255,8 +242,7 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   });
 
   test('otra cosa que se guarda bien no lo borra: sigue sin guardar y la barra lo sigue diciendo', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(generico()), 'la propuesta');
     await ind.seguir(Promise.resolve(), 'la tarea');
     expect(ind.haySinGuardar()).toBe(true);
@@ -264,8 +250,7 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   });
 
   test('con dos cosas sin guardar, guardar bien la última deja a la vista la otra', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(generico()), 'la propuesta');
     await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña');
     expect(p.ultimo()).toEqual(['error', 'No se guardó la campaña: La base no aceptó el cambio.']);
@@ -285,8 +270,7 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   });
 
   test('yaNoFalta(que): quedó igual que en la base (la persona lo deshizo) y la barra vuelve a "Guardado"', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(generico()), 'la propuesta');
     ind.yaNoFalta('la propuesta');
     expect(ind.haySinGuardar()).toBe(false);
@@ -296,8 +280,7 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   });
 
   test('sin red, al volver la red y con el guardado que sale bien después (S63): igual que la barra', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { ind } = armar();
     ind.sinRed();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta');
     ind.alVolverRed();
@@ -308,8 +291,7 @@ describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
 
   test('un conflicto, la falta de permiso o un repetido se ven en la barra pero no cuentan: reintentar no los guarda', async () => {
     for (const tipo of ['conflicto', 'permiso', 'repetido']) {
-      const p = pantalla();
-      const ind = crearIndicador(p);
+      const { p, ind } = armar();
       await ind.seguir(Promise.reject(falla('No se pudo.', tipo)), 'la propuesta');
       expect(p.ultimo()).toEqual(['error', 'No se guardó la propuesta: No se pudo.']);
       expect(ind.haySinGuardar()).toBe(false);
@@ -324,8 +306,7 @@ describe('cada falla, por qué y por registro', () => {
     falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });
 
   test('el estado de dos creadores falla; guardar bien uno deja al otro sin guardar y a la vista', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'el estado', { id: 'c1/p1' });
     await ind.seguir(Promise.reject(generico()), 'el estado', { id: 'c1/p2' });
     await ind.seguir(Promise.resolve(), 'el estado', { id: 'c1/p2' });
@@ -349,8 +330,7 @@ describe('cada falla, por qué y por registro', () => {
   });
 
   test('cerrar el error de la barra saca solo el que se ve; queda a la vista el anterior', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1 });
     await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la campaña', { id: 'c1' });
     ind.olvidarError();
@@ -371,8 +351,7 @@ describe('cada falla, por qué y por registro', () => {
   });
 
   test('S63 sigue: una falla de red se borra con cualquier guardado bueno, aunque sea de otro registro', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'el estado', { id: 'c1/p1' });
     await ind.seguir(Promise.resolve(), 'la tarea', { id: 7 });
     expect(ind.haySinGuardar()).toBe(false);
@@ -387,8 +366,7 @@ describe('reintentar desde la barra', () => {
     falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });
 
   test('con reintentar, el error dice cómo: por la base, sin red, al volver la red o sin tipo', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     const reintentar = () => {};
     await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar });
     expect(p.ultimo()).toEqual(['error',
@@ -402,8 +380,7 @@ describe('reintentar desde la barra', () => {
   });
 
   test('el clic en la barra lo reintenta (no lo descarta); cuando sale bien, "Guardado"', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     let veces = 0;
     const reintentar = () => { veces++; return ind.seguir(Promise.resolve(), 'la propuesta', { id: 1, reintentar }); };
     await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar });
@@ -416,8 +393,7 @@ describe('reintentar desde la barra', () => {
   });
 
   test('sin reintentar, el error dice "Vuelve a intentar…" como siempre y el clic lo descarta', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     await ind.seguir(Promise.reject(generico()), 'la campaña', { id: 'c1' });
     expect(p.ultimo()[1]).toBe('No se guardó la campaña. Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).');
     ind.alClic();
@@ -425,8 +401,7 @@ describe('reintentar desde la barra', () => {
   });
 
   test('lo que reintentar no arregla (un conflicto) no lo ofrece: no dice "Haz clic…" y el clic lo descarta', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     let veces = 0;
     await ind.seguir(Promise.reject(falla('Alguien más editó esta propuesta.', 'conflicto')), 'la propuesta',
       { id: 1, reintentar: () => { veces++; } });
@@ -437,8 +412,7 @@ describe('reintentar desde la barra', () => {
   });
 
   test('el clic es para el error que se ve: descarta el más nuevo y, con el siguiente clic, reintenta el de antes', async () => {
-    const p = pantalla();
-    const ind = crearIndicador(p);
+    const { p, ind } = armar();
     let veces = 0;
     await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar: () => { veces++; } });
     await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 7 });
