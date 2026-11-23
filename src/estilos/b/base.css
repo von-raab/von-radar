@@ -93,13 +93,13 @@
   :root[data-diseno="b"] body:not(.bloqueado){padding-left:var(--b-lateral)}
   :root[data-diseno="b"] header{position:fixed;top:0;bottom:0;left:0;width:var(--b-lateral);
     box-sizing:border-box;display:grid;grid-template-columns:28px minmax(0,1fr);
-    grid-template-rows:auto auto auto minmax(16px,1fr) auto;align-content:stretch;column-gap:10px;row-gap:0;
+    grid-template-rows:auto auto auto auto minmax(16px,1fr) auto;align-content:stretch;column-gap:10px;row-gap:0;
     padding:18px 12px 14px;background:var(--b-ground);border-bottom:0;border-right:1px solid var(--b-border);
     overflow-y:auto;flex-wrap:nowrap}
   :root[data-diseno="b"] header .vr{grid-column:1;grid-row:1;margin-left:4px}
   :root[data-diseno="b"] header .marca{grid-column:2;grid-row:1;align-self:center;margin-left:4px}
-  :root[data-diseno="b"] header nav{grid-column:1 / -1;grid-row:2;flex-direction:column;flex-wrap:nowrap;
-    background:transparent;border-radius:0;padding:0;gap:2px;margin-top:26px;max-width:none}
+  :root[data-diseno="b"] header nav{grid-column:1 / -1;grid-row:3;flex-direction:column;flex-wrap:nowrap;
+    background:transparent;border-radius:0;padding:0;gap:2px;margin-top:12px;max-width:none}
   :root[data-diseno="b"] header nav button{width:100%;justify-content:flex-start;gap:10px;height:36px;
     padding:0 10px;border-radius:var(--b-r-control);color:var(--b-muted);font-weight:500;font-size:14px}
   :root[data-diseno="b"] header nav button .lbl{display:inline}
@@ -108,7 +108,7 @@
   :root[data-diseno="b"] #navMas{margin-top:14px}
   /* Despacho, Auditoría y Ajustes, a la vista (en A están dentro de "Más") */
   :root[data-diseno="b"] .bsecciones[hidden]{display:flex!important}
-  :root[data-diseno="b"] .bsecciones{grid-column:1 / -1;grid-row:3;flex-direction:column;gap:2px;margin-top:2px}
+  :root[data-diseno="b"] .bsecciones{grid-column:1 / -1;grid-row:4;flex-direction:column;gap:2px;margin-top:2px}
   :root[data-diseno="b"] .bsecciones button{display:flex;align-items:center;width:100%;height:34px;padding:0 10px 0 36px;
     border:0;border-radius:var(--b-r-control);background:transparent;color:var(--b-muted);font-size:13.5px;
     font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -122,7 +122,7 @@
   :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
   :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
   /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión (el selector A | B se fue en S60) */
-  :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:5;margin-left:0;flex-direction:column;
+  :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:6;margin-left:0;flex-direction:column;
     align-items:stretch;gap:8px;padding-top:12px;border-top:1px solid var(--b-border)}
   :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
   :root[data-diseno="b"] .hcta #bLista{order:2}
@@ -359,7 +359,6 @@
   :root[data-diseno="b"] .bplegar .lbl,
   :root[data-diseno="b"][data-menu="plegado"] header nav button .lbl{position:absolute;width:1px;height:1px;
     overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  :root[data-diseno="b"] header{grid-template-columns:28px minmax(0,1fr) 30px}
 
   :root[data-diseno="b"][data-menu="plegado"]{--b-lateral:64px}
   :root[data-diseno="b"][data-menu="plegado"] header{display:flex;flex-direction:column;align-items:center;
@@ -424,11 +423,7 @@
   padding:0 5px;box-sizing:border-box;border-radius:4px;background:var(--b-raised);color:var(--b-muted);
   font:500 11.5px/1 var(--b-letra);white-space:nowrap}
 @media (min-width:1100px){
-  :root[data-diseno="b"] header{grid-template-rows:auto auto auto auto minmax(16px,1fr) auto}
   :root[data-diseno="b"] .bbuscar{grid-column:1 / -1;grid-row:2;margin-top:22px}
-  :root[data-diseno="b"] header nav{grid-row:3;margin-top:12px}
-  :root[data-diseno="b"] .bsecciones{grid-row:4}
-  :root[data-diseno="b"] header .hcta{grid-row:6}
   /* plegada: solo la lupa, del tamaño de los íconos de las secciones */
   :root[data-diseno="b"][data-menu="plegado"] .bbuscar{width:40px;height:40px;margin-top:14px;padding:0;justify-content:center}
   :root[data-diseno="b"][data-menu="plegado"] .bbuscar svg{width:18px;height:18px}
@@ -436,10 +431,8 @@
 }
 /* tablet y celular: la lupa sola, en la fila de la marca, antes de la sesión */
 @media (max-width:1099.98px){
-  :root[data-diseno="b"] header{grid-template-columns:auto minmax(0,1fr) auto auto}
   :root[data-diseno="b"] .bbuscar{grid-column:3;grid-row:1;width:34px;padding:0;justify-content:center}
   :root[data-diseno="b"] .bbuscar :is(.lbl,kbd){display:none}
-  :root[data-diseno="b"] header .hcta{grid-column:4}
 }
 
 /* ---------- "Deshacer" siempre a la vista (2026-11-17) ----------
