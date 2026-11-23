@@ -1,5 +1,6 @@
 // "Más": Configuración y fórmulas editables, glosario de métricas, auditoría y uso, despacho y
 // exportar los datos locales. Lo configurable (CFG) vive en estado.js; acá se edita y se guarda.
+import { descargar } from '../ui/descargar.js';
 import { esc, sinAc, nf, pf, p0, clp, numCL } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
@@ -696,12 +697,7 @@ export const abrirExportar = () => {
   $('expBajar').onclick = ev => {
     const b = ev.target;
     try {
-      const url = URL.createObjectURL(new Blob([expTexto()], {type: 'application/json'}));
-      const a = document.createElement('a');
-      a.href = url; a.download = expArchivo();
-      document.body.appendChild(a); a.click(); a.remove();
-      // soltar el objeto en el mismo tic cancela la descarga en algunos navegadores
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      descargar(new Blob([expTexto()], {type: 'application/json'}), expArchivo());
       b.textContent = '✓ Descargado'; sfx('listo');
       setTimeout(() => b.textContent = 'Descargar el archivo', 1600);
     } catch { b.textContent = 'No se pudo descargar'; }

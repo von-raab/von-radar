@@ -8,7 +8,7 @@
 // reposo lo trae), quedaba vacío hasta recargar.
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ els: new Map(), llamadas: [], responder: null,
+const h = vi.hoisted(() => ({ els: new Map(), llamadas: [], responder: null, descargas: [],
   P: [], M: { n_medidos: 0, fuentes: [], despachos: { filas: [], n: 0 } }, T: { ediciones: {} } }));
 const el = id => {
   if (!h.els.has(id)) {
@@ -39,6 +39,7 @@ vi.mock('./alta-editor.js', () => ({ manAPersona: () => ({}) }));
 vi.mock('./scouting.js', () => ({ scPropuestas: () => [] }));
 vi.mock('./usuarios.js', () => ({ pintarUsuarios: () => {} }));
 vi.mock('./seguridad.js', () => ({ pintarSeguridad: () => {} }));
+vi.mock('../ui/descargar.js', () => ({ descargar: (blob, nombre) => { h.descargas.push({ blob, nombre }); } }));
 
 const texto = html => String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const fila = (html, rotulo) => texto(html).match(new RegExp(`${rotulo} ([^A-Z]*)`))?.[1].trim();
@@ -118,5 +119,20 @@ describe('Despacho: pinta los despachos que hay al pintar', () => {
     expect(() => pintarDesp()).not.toThrow();
     expect(el('despDe').innerHTML).toContain('0 filas de 0 planillas');
     expect(el('despBody').innerHTML).toBe('');
+  });
+});
+
+// Auditoría (vistas D6): "Descargar el archivo" de Exportar baja con descargar() de ui/descargar.js.
+describe('Exportar', () => {
+  test('"Descargar el archivo" baja el JSON con su nombre y lo confirma en el botón', async () => {
+    const { abrirExportar, expArchivo } = await import('./mas.js');
+    abrirExportar();
+    const b = { textContent: 'Descargar el archivo' };
+    el('expBajar').onclick({ target: b });
+    expect(h.descargas).toHaveLength(1);
+    expect(h.descargas[0].nombre).toBe(expArchivo());
+    expect(h.descargas[0].blob.type).toBe('application/json');
+    expect(JSON.parse(await h.descargas[0].blob.text())).toBeTypeOf('object');
+    expect(b.textContent).toBe('✓ Descargado');
   });
 });
