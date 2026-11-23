@@ -2,15 +2,17 @@
 // decía "Los dos"; sin ningún indicador de rendimiento con dato decía "Empate en 0 de 0… rinden parecido"; y cuando el
 // que gana por seguidor entrega MENOS alcance por cada mil seguidores que el más grande, decía "×0,82 más alcance".
 // veredictoDuelo es pura: recibe lo que cmpCuerpo ya contó (cmpFilas) y devuelve el título y el texto. Datos sintéticos.
-import { describe, test, expect, beforeAll } from 'vitest';
+import { describe, test, expect, beforeAll, vi } from 'vitest';
 import { fijarDatos } from '../datos/memoria.js';
+vi.mock('../ui/capa.js', () => ({ abrirCapa: () => {}, cerrarCapa: () => {} }));
+vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 
 // duelo.js lee estado.js al importarse: primero unos datos mínimos (como kalai-preguntas.test.js)
-let veredictoDuelo;
+let veredictoDuelo, abrirModal, cerrarDuelo;
 beforeAll(async () => {
   fijarDatos({ meta: { bench: { emv_imp: 10, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 } }, personas: [] },
     { email: 'sintetico@example.com', rol: 'equipo', nombre: null });
-  ({ veredictoDuelo } = await import('./duelo.js'));
+  ({ veredictoDuelo, abrirModal, cerrarDuelo } = await import('./duelo.js'));
 });
 
 const texto = html => String(html).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -98,5 +100,19 @@ describe('veredictoDuelo', () => {
       segs: [50000, 10000], alc: [100, 90] });
     expect(v.html).not.toContain('<b>x</b>');
     expect(v.titulo).not.toContain('<b>x</b>');
+  });
+});
+
+// Auditoría (vistas V1): la ✕ que pinta cabeceraModal (#cmpX) cierra el modal general sin que cada vista la enganche.
+describe('abrirModal', () => {
+  test('engancha la ✕ del modal a cerrarlo; sin ✕, igual abre', () => {
+    const nodo = () => ({ classList: { add() {}, remove() {} }, onclick: null });
+    const nodos = { cmpw: nodo(), cmpbox: nodo(), cmpX: nodo() };
+    vi.stubGlobal('document', { getElementById: id => nodos[id] ?? null });
+    abrirModal();
+    expect(nodos.cmpX.onclick).toBe(cerrarDuelo);
+    delete nodos.cmpX;
+    expect(() => abrirModal()).not.toThrow();
+    vi.unstubAllGlobals();
   });
 });

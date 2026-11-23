@@ -208,7 +208,7 @@ export const abrirAlta = () => {
     </div>`;
   prepararCamposNum($('cmpbox'));   // los seguidores y la tarifa: en B, de texto con punto de miles
   abrirModal({ foco: $('ma_u') });
-  $('cmpX').onclick = $('maCancelar').onclick = cerrarDuelo;
+  $('maCancelar').onclick = cerrarDuelo;
   $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };
   const elegidas = new Set();
   $('maPers').onclick = e => {
@@ -607,7 +607,7 @@ export const abrirEditor = id => {
     ED_DE_CONTACTOS.forEach(k => { const em = $('edo_' + k);
       if (em) em.innerHTML = ok ? enLaBase(x, k) : 'No se pudo leer lo que tiene la base'; });
   });
-  $('cmpX').onclick = $('edCancelar').onclick = cerrarDuelo;
+  $('edCancelar').onclick = cerrarDuelo;
   $('edRedMas').onclick = () => { $('edRedLista').insertAdjacentHTML('beforeend', filaRed(null));
     $('edRedLista').querySelector('.edred:last-child .edredu').focus(); sfx('tick'); };
   $('edRedLista').onclick = ev => { const x = ev.target.closest('.edredx'); if (x) { x.closest('.edred').remove(); sfx('menos'); } };

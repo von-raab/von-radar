@@ -243,16 +243,16 @@ export const abrirDuelo = () => {
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
   prepararCamposNum($('cmpbody'));   // el costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
   abrirModal();
-  $('cmpX').onclick = cerrarDuelo;
 };
 /**
  * Abre el modal general (#cmpw) con lo que ya se pintó en #cmpbox. Desde el 2026-11-17 es una capa modal (ui/capa.js):
  * en B el foco entra (a `foco`, el primer campo de un formulario, o al título), Tab no sale, Escape lo cierra y el foco
- * vuelve al botón que lo abrió.
+ * vuelve al botón que lo abrió. La ✕ de cabeceraModal (#cmpX), si está, lo cierra.
  * @param {{foco?: HTMLElement | null}} [o]
  */
 export const abrirModal = ({ foco = null } = {}) => {
   $('cmpw').classList.add('on'); sfx('abrir');
+  const x = $('cmpX'); if (x) x.onclick = cerrarDuelo;
   abrirCapa($('cmpw'), { dialogo: $('cmpbox'), cerrar: cerrarDuelo, foco });
 };
 export const cerrarDuelo = () => { $('cmpw').classList.remove('on'); sfx('cerrar'); cerrarCapa($('cmpw')); };

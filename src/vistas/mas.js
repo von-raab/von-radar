@@ -27,7 +27,7 @@ import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar,
 import { invalidarCachesER } from './audiencia.js';
 import { DIVULGACION_DEF, validarDivulgacion } from '../calculo/cruce.js';
 import { render } from './creadores.js';
-import { abrirModal, cerrarDuelo } from './duelo.js';
+import { abrirModal } from './duelo.js';
 import { pintarHome } from './home.js';
 import { manAPersona } from './alta-editor.js';
 import { scPropuestas } from './scouting.js';
@@ -693,7 +693,6 @@ export const abrirExportar = () => {
     </div>`;
   abrirModal();
   $('cmpbox').scrollTop = 0;
-  $('cmpX').onclick = cerrarDuelo;
   $('expBajar').onclick = ev => {
     const b = ev.target;
     try {
@@ -795,7 +794,6 @@ export const abrirImportar = () => {
     </div>`;
   abrirModal();
   $('cmpbox').scrollTop = 0;
-  $('cmpX').onclick = cerrarDuelo;
   $('impArchivo').onchange = async ev => {
     const a = ev.target.files?.[0]; if (!a) return;
     $('impTexto').value = await a.text();

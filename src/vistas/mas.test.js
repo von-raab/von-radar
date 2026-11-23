@@ -33,7 +33,7 @@ vi.mock('../datos/contactos.js', () => ({
 }));
 vi.mock('./audiencia.js', () => ({ invalidarCachesER: () => {} }));
 vi.mock('./creadores.js', () => ({ render: () => {} }));
-vi.mock('./duelo.js', () => ({ abrirModal: () => {}, cerrarDuelo: () => {} }));
+vi.mock('./duelo.js', () => ({ abrirModal: () => {} }));
 vi.mock('./home.js', () => ({ pintarHome: () => {} }));
 vi.mock('./alta-editor.js', () => ({ manAPersona: () => ({}) }));
 vi.mock('./scouting.js', () => ({ scPropuestas: () => [] }));

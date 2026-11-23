@@ -740,7 +740,6 @@ export const montarScouting = () => {
           <span class="val"><b>${clpk((x.brief || {}).pres)}</b></span></div>`).join('')
         : '<p class="nota">Todavía no hay ninguna guardada.</p>'}</div>`;
     abrirModal();
-    $('cmpX').onclick = cerrarDuelo;
   };
   document.body.addEventListener('click', e => {
     const t = e.target.closest('[data-sctramo]');

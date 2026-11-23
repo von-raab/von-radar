@@ -323,7 +323,7 @@ const abrirNoti = () => {
       </div>
     </div>`;
   abrirModal({ foco: $('nt_tipo') });
-  $('cmpX').onclick = $('ntCancelar').onclick = cerrarDuelo;
+  $('ntCancelar').onclick = cerrarDuelo;
   $('ntGuardar').onclick = () => {
     const tit = $('nt_tit').value.trim();
     if (!tit) { $('ntAviso').innerHTML = '<b style="color:var(--bad)">Falta el titular.</b>'; return; }
