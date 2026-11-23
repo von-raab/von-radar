@@ -7,7 +7,7 @@
 #   bash scripts/prerrequisitos.sh S12      → paso 0 de un slice: sale con 0 si se puede trabajar
 #
 # Códigos de salida (con un slice): 0 = listo · 1 = bloqueado · 2 = este workspace está desactualizado
-# · 3 = el slice ya está hecho en main.
+# · 3 = el slice ya está hecho en su rama (main, o v5 para S83–S102).
 set -u
 cd "$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)" || { echo "No encuentro el repo de este script."; exit 1; }
 git fetch -q origin main 2>/dev/null || echo "Aviso: no se pudo hacer git fetch; uso el origin/main que hay en local."
