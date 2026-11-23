@@ -54,16 +54,22 @@ const pintarValores = () => {
   /** @type {HTMLInputElement} */ ($('cfgSesionDias')).value = String(s.dias);
 };
 
+// Guarda con el botón apagado mientras tanto: si falla, vuelve a lo guardado y lo explica en `aviso`; si no, lo anota.
+const guardarSeg = async (b, cambios, aviso) => {
+  b.disabled = true; aviso('');
+  const r = await configGuardar(cambios, 'la seguridad');
+  b.disabled = false;
+  if (!r.ok) { pintarValores(); aviso(r.error?.message || 'No se guardó. Vuelve a intentar.'); return false; }
+  anotarSeguridad(cambios);
+  return true;
+};
+
 const cambiarExigir = async () => {
   const b = /** @type {HTMLButtonElement} */ ($('cfgExigirCodigo'));
   if (b.disabled) return;
   const nuevo = b.getAttribute('aria-checked') !== 'true';
-  b.disabled = true; mensaje('');
   b.setAttribute('aria-checked', String(nuevo));
-  const r = await configGuardar({ exigir_codigo_admins: nuevo }, 'la seguridad');
-  b.disabled = false;
-  if (!r.ok) { pintarValores(); return mensaje(r.error?.message || 'No se guardó. Vuelve a intentar.'); }
-  anotarSeguridad({ exigir_codigo_admins: nuevo });
+  if (!await guardarSeg(b, { exigir_codigo_admins: nuevo }, mensaje)) return;
   if (!nuevo) return avisar('Los admins ya no necesitan código para entrar');
   avisar('Desde ahora los admins entran con su código');
   // Quien lo encendió sin haber entrado con código deja de poder administrar hasta activarlo.
@@ -77,12 +83,7 @@ const guardarHoras = async (ev) => {
   if (!v.ok) { $('cfgInactividad').setAttribute('aria-invalid', 'true'); $('cfgInactividad').focus(); return mensaje(v.mensaje); }
   $('cfgInactividad').removeAttribute('aria-invalid');
   if (v.horas === seguridadActual().horas) return mensaje('');
-  const b = /** @type {HTMLButtonElement} */ ($('segGuardar'));
-  b.disabled = true; mensaje('');
-  const r = await configGuardar({ inactividad_horas: v.horas }, 'la seguridad');
-  b.disabled = false;
-  if (!r.ok) { pintarValores(); return mensaje(r.error?.message || 'No se guardó. Vuelve a intentar.'); }
-  anotarSeguridad({ inactividad_horas: v.horas });
+  if (!await guardarSeg($('segGuardar'), { inactividad_horas: v.horas }, mensaje)) return;
   cambiarHorasInactividad(v.horas);
   mensaje(`Listo: una sesión sin uso se cierra a las ${v.horas} horas.`, 'ok');
 };
@@ -94,12 +95,7 @@ const guardarDias = async (ev) => {
   if (!v.ok) { $('cfgSesionDias').setAttribute('aria-invalid', 'true'); $('cfgSesionDias').focus(); return mensajeDias(v.mensaje); }
   $('cfgSesionDias').removeAttribute('aria-invalid');
   if (v.dias === seguridadActual().dias) return mensajeDias('');
-  const b = /** @type {HTMLButtonElement} */ ($('segDiasGuardar'));
-  b.disabled = true; mensajeDias('');
-  const r = await configGuardar({ sesion_dias: v.dias }, 'la seguridad');
-  b.disabled = false;
-  if (!r.ok) { pintarValores(); return mensajeDias(r.error?.message || 'No se guardó. Vuelve a intentar.'); }
-  anotarSeguridad({ sesion_dias: v.dias });
+  if (!await guardarSeg($('segDiasGuardar'), { sesion_dias: v.dias }, mensajeDias)) return;
   mensajeDias(v.dias === 1
     ? 'Listo: una sesión mantenida pide la contraseña de nuevo después de 1 día.'
     : `Listo: una sesión mantenida pide la contraseña de nuevo a los ${v.dias} días.`, 'ok');
