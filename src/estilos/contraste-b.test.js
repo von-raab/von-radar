@@ -6,32 +6,9 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { contraste, CLARO, OSCURO, OSCURO_SISTEMA, temaCompleto } from './contraste-css.js';
 
 const DIR_B = join(import.meta.dirname, 'b');
-const BASE = readFileSync(join(DIR_B, 'base.css'), 'utf8');
-
-// Luminancia relativa y razón de contraste de WCAG 2.x (sRGB, #RRGGBB).
-const canal = v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-const luminancia = hex => {
-  const n = parseInt(hex.slice(1), 16);
-  return 0.2126 * canal(n >> 16) + 0.7152 * canal((n >> 8) & 255) + 0.0722 * canal(n & 255);
-};
-const contraste = (a, b) => {
-  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-};
-
-// Los tokens de un bloque de base.css: el claro, el oscuro elegido y el oscuro del sistema.
-const bloque = inicio => {
-  const i = BASE.indexOf(inicio);
-  if (i < 0) throw new Error(`no está el bloque ${inicio}`);
-  const cuerpo = BASE.slice(i + inicio.length, BASE.indexOf('}', i));
-  return Object.fromEntries([...cuerpo.matchAll(/(--b-[\w-]+)\s*:\s*(#[0-9A-Fa-f]{6})\b/g)].map(m => [m[1], m[2]]));
-};
-const CLARO = bloque(':root[data-diseno="b"]{');
-const OSCURO = bloque(':root[data-diseno="b"][data-theme="dark"]{');
-const OSCURO_SISTEMA = bloque(':root[data-diseno="b"]:not([data-theme="light"]){');
-const temaCompleto = t => ({ ...CLARO, ...t });
 
 describe('contraste de WCAG', () => {
   test('la fórmula da los valores conocidos', () => {

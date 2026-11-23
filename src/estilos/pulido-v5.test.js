@@ -4,6 +4,7 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { contraste, CLARO, OSCURO as O, OSCURO_SISTEMA as OS, temaCompleto } from './contraste-css.js';
 
 const DIR_B = join(import.meta.dirname, 'b');
 const css = archivo => readFileSync(join(DIR_B, archivo), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -21,18 +22,7 @@ const bloque = (texto, inicio) => {
   return texto.slice(desde, j);
 };
 
-// Luminancia y contraste de WCAG 2.x (como contraste-b.test.js)
-const canal = v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-const lum = hex => { const n = parseInt(hex.slice(1), 16); return 0.2126 * canal(n >> 16) + 0.7152 * canal((n >> 8) & 255) + 0.0722 * canal(n & 255); };
-const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const BASE = readFileSync(join(DIR_B, 'base.css'), 'utf8');
-const tokens = inicio => {
-  const i = BASE.indexOf(inicio);
-  return Object.fromEntries([...BASE.slice(i, BASE.indexOf('}', i)).matchAll(/(--b-[\w-]+)\s*:\s*(#[0-9A-Fa-f]{6})\b/g)].map(m => [m[1], m[2]]));
-};
-const CLARO = tokens(':root[data-diseno="b"]{');
-const OSCURO = { ...CLARO, ...tokens(':root[data-diseno="b"][data-theme="dark"]{') };
-const OSCURO_SISTEMA = { ...CLARO, ...tokens(':root[data-diseno="b"]:not([data-theme="light"]){') };
+const OSCURO = temaCompleto(O), OSCURO_SISTEMA = temaCompleto(OS);   // los oscuros, con lo del claro que no cambian
 
 describe('"Elegir todos" a medias (algunos elegidos) se distingue de la casilla vacía', () => {
   const r = reglas(css('creadores.css'));
