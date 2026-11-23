@@ -21,9 +21,6 @@ import { leerEquipo, olvidarEquipo, agregarResponsable, quitarResponsable } from
 let RESP_GENTE = null;
 let respPidiendo = false, respFallo = false;
 
-/** La lista del equipo que ya se leyó (o null). La usa también la vista Equipo. */
-export const equipoLeido = () => RESP_GENTE;
-
 const respPedirEquipo = () => {
   if (RESP_GENTE || respPidiendo) return;
   respPidiendo = true; respFallo = false;
