@@ -9,7 +9,6 @@ import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
-import { irA } from '../ui/navegacion.js';
 import { hoyISO } from '../ui/fechas.js';
 import { esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { T, esAdmin, todasCampanas } from '../estado.js';
@@ -17,7 +16,7 @@ import { panelEquipo } from '../calculo/responsables.js';
 import { leerEquipo, olvidarEquipo } from '../datos/responsables.js';
 import { pasosLeidos, estadoPasos, cargarPasos } from './alertas.js';
 import { abrirCampanaVista } from './campana.js';
-import { scPropuestas, scAbrirPropuesta } from './scouting.js';
+import { scPropuestas, abrirPropuestaPorId } from './scouting.js';
 
 /** @type {{user_id: string, nombre: string}[] | null} */
 let EQ_GENTE = null;
@@ -96,12 +95,7 @@ export const pintarEquipo = () => {
 export const montarEquipo = () => {
   acciones({
     'eq-campana': el => { sfx('nav'); void abrirCampanaVista(el.dataset.id); },
-    'eq-propuesta': async el => {
-      sfx('nav');
-      const x = scPropuestas().find(y => String(y.id) === String(el.dataset.id));
-      await irA('scout');
-      if (x) scAbrirPropuesta(x);
-    },
+    'eq-propuesta': async el => { sfx('nav'); await abrirPropuestaPorId(el.dataset.id); },
     'eq-reintentar': () => { olvidarEquipo(); EQ_GENTE = null; eqEstado = 'sin-leer'; eqPintar(); void eqLeer(); },
   });
   // las tareas llegan aparte (y cambian en vivo): la vista se pone al día sola

@@ -62,7 +62,7 @@ import { VISTA_EQUIPO } from './calculo/responsables.js';
 import { montarResumenMiDia } from './vistas/midia-resumen.js';
 // S53: "Copiar enlace" y los enlaces públicos. Los montan S54, S55 y S57; acá llega para el puente de pruebas.
 import { montarEnlacePublico } from './ui/enlace-publico.js';
-import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
+import { SC_SEL, SC_TRAMOS, scPropuestas, scAbrirPropuesta, abrirPropuestaPorId, scBrief, scCandidatos, scCosto, scAlcance, scProponer, scPintar,
   scVerPropuesta, scGuardarYa, scGuardadoProgramado, scSinGuardar, pintarScout, montarScouting, scActual, scFundir } from './vistas/scouting.js';
 
 /* ================= LAS VISTAS DE vistas/ =================
@@ -111,9 +111,7 @@ const irAFicha = async ({ tipo, id }) => {
   if (tipo === 'persona') { abrir(id); return; }
   cerrarFicha();
   if (tipo === 'campana') { await abrirCampanaVista(id); return; }
-  const x = scPropuestas().find(y => String(y.id) === String(id));
-  await irA('scout');
-  if (x) scAbrirPropuesta(x);
+  await abrirPropuestaPorId(id);
 };
 montarFavoritos({
   fichaActual: () => fichaParaRecordar(),
@@ -387,12 +385,7 @@ const abrirPaleta = montarPaleta({
     if (e.tipo === 'creador') { abrir(String(e.id)); return; }
     cerrarFicha();
     if (e.tipo === 'campana') { await abrirCampanaVista(String(e.id)); return; }
-    if (e.tipo === 'propuesta') {
-      const x = scPropuestas().find(y => y.id === e.id);
-      await irA('scout');
-      if (x) scAbrirPropuesta(x);
-      return;
-    }
+    if (e.tipo === 'propuesta') { await abrirPropuestaPorId(e.id); return; }
     if (e.id === 'nueva-propuesta') { await irA('scout'); $('scCli')?.focus(); return; }
     if (e.id === 'alta') { await irA('busca'); abrirAlta(); return; }
     await irA(String(e.id));
@@ -595,5 +588,5 @@ if (import.meta.env.MODE === 'test') void [D, vaciarActividad, vaciarErrores, ac
   scProponer, scPintar, scVerPropuesta, SEL, proyectar, urlSegura, sinAc, pf, p0, tramoDe, ER_BINS, erBin,
   percentilEmp, Phi, mediana, logStats, SC_TOPE_CANJE, P, PID, CFG, F, recalcER, fitER, alcEsp, cpsLeer, abrir,
   cargar, abrirCampanaVista, avisar, duracionAvisos, entradasDeshacer, suscripcionVivo, vivoPendiente,
-  avisosRecientes, montarEnlacePublico, avisosDeBandeja];
+  avisosRecientes, montarEnlacePublico, avisosDeBandeja, scAbrirPropuesta];
 if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);

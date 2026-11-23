@@ -32,6 +32,7 @@ import { montarHistorial } from './historial.js';
 import { botonRecordar, lineasRecordatorios } from './recordatorios.js';
 import { botonFavorito, anotarReciente } from './favoritos.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
+import { irA } from '../ui/navegacion.js';
 
 // El brief entra arriba, la plataforma propone gente de la base ordenada por alcance por peso,
 // y de ahí sale una propuesta imprimible. Todo el cálculo usa nuestros propios benchmarks.
@@ -257,6 +258,12 @@ export const scFundir = () => {
 export const scSiAbiertaRecargar = x => { if (SC_ACTUAL === x) scAbrirPropuesta(x); };
 /** Las propuestas del equipo de esta sesión (las cargadas y las guardadas acá): las usa "Importar mis datos". */
 export const scPropuestas = () => SC_LISTA;
+/** Va a Scouting y abre la propuesta `id` (texto o número), si está: la paleta ⌘K, favoritos, Equipo y Mi día. */
+export const abrirPropuestaPorId = async id => {
+  const x = SC_LISTA.find(y => String(y.id) === String(id));
+  await irA('scout');
+  if (x) scAbrirPropuesta(x);
+};
 // "Seguir donde quedé" (Home): la última propuesta que esta persona guardó.
 export const scUltimaMia = () => SC_LISTA.find(x => x.id && x.updated_by && x.updated_by === YO.id) || null;
 const scQuien = x => x.updated_by && x.updated_by === YO.id ? 'tuya' : 'de otra persona del equipo';

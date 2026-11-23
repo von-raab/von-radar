@@ -17,7 +17,6 @@ import { esc, fechaTxt } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
-import { irA } from '../ui/navegacion.js';
 import { isoMas } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
@@ -34,7 +33,7 @@ import { pasosLeidos, estadoPasos, cargarPasos, marcarTareaHecha, sumarPasos, qu
 import { abrirCampanaVista } from './campana.js';
 import { moverFechaPieza } from './plan.js';
 import { abrirPieza } from './pieza.js';
-import { scPropuestas, scAbrirPropuesta } from './scouting.js';
+import { abrirPropuestaPorId } from './scouting.js';
 import { abrir as abrirFicha } from './ficha.js';
 import { contarPospuestos, pospuestoTxt, pospuestosTxt } from '../calculo/recordatorios.js';
 
@@ -286,12 +285,7 @@ export const montarMiDia = () => {
     'md-mover': el => { sfx('click'); MOVER = Number(el.dataset.plan); mdPintar(`[data-md-fecha="${CSS.escape(el.dataset.plan || '')}"]`); },
     'md-pieza': el => abrirPieza(Number(el.dataset.plan)),
     'md-abrir': el => abrirEnCampana(el.dataset.camp || '', el.dataset.marca || '', el.dataset.id || ''),
-    'md-prop': async el => {
-      sfx('nav');
-      const x = scPropuestas().find(y => String(y.id) === String(el.dataset.prop));
-      await irA('scout');
-      if (x) scAbrirPropuesta(x);
-    },
+    'md-prop': async el => { sfx('nav'); await abrirPropuestaPorId(el.dataset.prop); },
     'md-copiar': el => {
       const url = enlaceReciente({ tipo: 'lista', propuestaId: Number(el.dataset.prop) });
       if (url) void copiarBtn(el, url);
@@ -304,9 +298,7 @@ export const montarMiDia = () => {
       sfx('nav');
       if (tipo === 'persona') { abrirFicha(id); return; }
       if (tipo === 'campana') { await abrirCampanaVista(id); return; }
-      const x = scPropuestas().find(y => String(y.id) === String(id));
-      await irA('scout');
-      if (x) scAbrirPropuesta(x);
+      await abrirPropuestaPorId(id);
     },
     'md-esp-reintentar': () => { sfx('click'); espEstado = 'sin-leer'; void leerEsp(); mdPintar(); },
   });

@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ P: [], PID: new Map(), T: { propuestas: [] }, clic: null, avisos: [], guardados: [], base: new Map(), cortar: null, online: null, lecturas: 0, yaNoFalta: [],
-  creadas: [], opciones: [], fijos: new Map(), b: true, barras: {}, limpiadas: 0 }));
+  creadas: [], opciones: [], fijos: new Map(), b: true, barras: {}, limpiadas: 0, irA: [] }));
 const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => (k in t ? t[k] : () => null),
 });
@@ -62,6 +62,7 @@ vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
   montarSeleccion: () => ({ tiene: () => false, n: () => 0, sel: () => new Set(), todo() {}, limpiar() { h.limpiadas++; } }) }));
 vi.mock('./lote.js', () => ({ montarBarraLote: (el, o) => { h.barras[o.pre] = o; return { pintar() {} }; } }));
 vi.mock('./historial.js', () => ({ montarHistorial: () => {} }));
+vi.mock('../ui/navegacion.js', () => ({ irA: async v => { h.irA.push(v); } }));
 
 const persona = id => ({ id, u: `ficticia_${id}`, ini: 'FI', seg: 1000, tramo: 'Nano', tier: 'bronce', redes: ['INSTA'] });
 const propuesta = (id, seleccion) => ({ id, version: 1, nombre: `Cliente ${id}`, brief: { cli: `Cliente ${id}` }, seleccion });
@@ -398,5 +399,29 @@ describe('S83: el lote en Scouting', () => {
     const antes = h.limpiadas;
     abrir(propuesta(3, ['p1']));
     expect(h.limpiadas).toBeGreaterThan(antes);
+  });
+});
+
+// Auditoría (vistas D2): la paleta, favoritos, Equipo y Mi día abren una propuesta por su id con la misma función.
+describe('abrirPropuestaPorId', () => {
+  it('va a Scouting y abre la propuesta, venga el id en texto o en número', async () => {
+    const x = propuesta(7, ['p1']);
+    h.base.set(7, { ...x, seleccion: [...x.seleccion] });
+    V.scPropuestas().push(x);
+    h.irA.length = 0;
+    await V.abrirPropuestaPorId('7');
+    expect(h.irA).toEqual(['scout']);
+    expect(V.scActual()).toBe(x);
+    await V.abrirPropuestaPorId(7);
+    expect(h.irA).toEqual(['scout', 'scout']);
+    V.scPropuestas().splice(V.scPropuestas().indexOf(x), 1);
+  });
+
+  it('si la propuesta ya no está, igual va a Scouting y no abre otra', async () => {
+    const antes = V.scActual();
+    h.irA.length = 0;
+    await V.abrirPropuestaPorId('no-existe');
+    expect(h.irA).toEqual(['scout']);
+    expect(V.scActual()).toBe(antes);
   });
 });
