@@ -92,8 +92,10 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
   `recienPublicada`.
 - `resolver.js` (links cortos de TikTok), `repo.js`, `fixtures/` sintéticos.
 - `config.toml`: `[functions.captura] verify_jwt = false`.
-- `supabase/functions/_compartido/`: `derivadas.js` y `formulas.js`, que `src/calculo/piezas.js` y
-  `src/calculo/formulas.js` reexportan.
+- `supabase/functions/_compartido/`: `derivadas.js`, `formulas.js` y `divulgacion.js` (`DIVULGACION_DEF`), que
+  `src/calculo/piezas.js`, `formulas.js` y `cruce.js` reexportan. Una regla que usan los dos lados se define solo
+  aquí: `src/calculo/una-sola-fuente.test.js` falla si `src/calculo/` define un nombre que ya define
+  `supabase/functions/`.
 
 ### En el Radar
 

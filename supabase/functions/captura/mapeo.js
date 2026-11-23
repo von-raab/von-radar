@@ -12,9 +12,9 @@
 //     caption o el texto del video NO se guardan: solo se miran para saber si declara publicidad.
 import { derivadas } from '../_compartido/derivadas.js';
 import { evaluar, FORMULAS } from '../_compartido/formulas.js';
+import { DIVULGACION_DEF } from '../_compartido/divulgacion.js';
 
-/** Los hashtags que declaran publicidad si Ajustes no dice otros (cfg.divulgacion, S94). */
-export const DIVULGACION_DEF = Object.freeze(['ad', 'publicidad', 'publi', 'colaboracion', 'colab', 'patrocinado', 'sponsored']);
+export { DIVULGACION_DEF };
 /** Las frases que, en el texto, declaran publicidad. Sin tildes. */
 const FRASES = ['publicidad', 'colaboracion pagada'];
 const MAX_HASHTAGS = 30;

@@ -11,9 +11,10 @@
 //     de sus "Cuentas de la marca" (`campanas.extra.cuentas_marca`). Lo que declara la publicidad es un hashtag de
 //     Ajustes ("Cómo se declara la publicidad", `cfg.divulgacion`) o las palabras del caption.
 import { normU0 } from './personas.js';
+import { DIVULGACION_DEF } from '../../supabase/functions/_compartido/divulgacion.js';
 
-/** Las palabras que declaran la publicidad, por defecto (Ajustes las cambia: `cfg.divulgacion`). */
-export const DIVULGACION_DEF = Object.freeze(['ad', 'publicidad', 'publi', 'colaboracion', 'colab', 'patrocinado', 'sponsored']);
+/** Las palabras que declaran la publicidad, por defecto: viven en _compartido/divulgacion.js (las usa también `captura`). */
+export { DIVULGACION_DEF };
 /** Los días de gracia para publicar, por defecto (`cfg.dias_gracia_post`). */
 export const DIAS_GRACIA_DEF = 1;
 /** El rango que acepta Ajustes para los días de gracia (enteros). */
