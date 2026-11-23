@@ -117,14 +117,9 @@ export const crearCapas = ({
     const tabs = todos.filter(tabulable);
     if (!tabs.length) { e.preventDefault(); return; }
     const i = a ? todos.indexOf(a) : -1;
-    if (i < 0) {
-      if (a && !perdido(a) && c.capa.contains(a)) return;   // en algo de adentro que no es un control: sigue solo
-      e.preventDefault();
-      tabs[e.shiftKey ? tabs.length - 1 : 0].focus();
-      return;
-    }
-    const hay = e.shiftKey ? todos.slice(0, i).some(tabulable) : todos.slice(i + 1).some(tabulable);
-    if (hay) return;
+    if (i < 0 && a && !perdido(a) && c.capa.contains(a)) return;   // en algo de adentro que no es un control: sigue solo
+    // en un control con otro más allá, Tab sigue solo; si no (el último, o el foco afuera o perdido), da la vuelta
+    if (i >= 0 && (e.shiftKey ? todos.slice(0, i) : todos.slice(i + 1)).some(tabulable)) return;
     e.preventDefault();
     tabs[e.shiftKey ? tabs.length - 1 : 0].focus();
   };
