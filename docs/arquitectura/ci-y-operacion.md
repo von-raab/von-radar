@@ -75,8 +75,9 @@ estado de hoy (Actions en pausa) en `docs/ESTADO.md`.
   - `/manual.html` tiene que mostrar `#manual h2`.
   - `vigia.test.js` ata el título a `src/publico/estados.js` y el selector a `scripts/manual.js`.
 - El issue dice "encontró problemas en producción".
-- Runbook §7: la vigía aún no tuvo una corrida verde real (la primera va a mano) y el monitor externo gratuito
-  (UptimeRobot o Better Stack).
+- Runbook §7: la vigía aún no tuvo una corrida verde real (la primera va a mano).
+- No hay monitor externo (decisión del usuario, 2026-11-24): si producción se cae, avisa la vigía, cuando la CI tenga
+  minutos.
 
 ## Detector de claves (S78)
 

@@ -1,7 +1,7 @@
 # Estado del Radar
 
 Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-11-23.** Quien cambie algo de esto, actualiza esta página.
+espera una decisión del dueño. **Al 2026-11-24.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -49,6 +49,8 @@ mergea: primero hay que recuperar GitHub Actions.
   ella. Encenderla: [captura-automatica.md](captura-automatica.md), §11.
 - **"Exigir código" a los admins:** llega apagado con la v4; se enciende cuando cada admin tenga su código
   ([salida-v4.md](salida-v4.md), paso 14).
+- **Monitor externo:** no hay, por decisión del usuario (2026-11-24). Si el Radar se cae, avisa la vigía de
+  GitHub Actions, cuando la CI tenga minutos.
 
 ## Decisiones pendientes del dueño
 
@@ -57,8 +59,7 @@ mergea: primero hay que recuperar GitHub Actions.
    campaña y US$2 por corrida.
 3. **El export de Lefty:** la fuente `lefty` del importador no está hecha (PRD v4 §4.3, S73); hoy solo existe
    `lefty-fotos`.
-4. **Opcionales:** el monitor externo (UptimeRobot o Better Stack, runbook §7) y el respaldo con rol propio
-   ([salida-mejoras.md](salida-mejoras.md), paso 10).
+4. **Opcional:** el respaldo con rol propio ([salida-mejoras.md](salida-mejoras.md), paso 10).
 
 ## Dónde está cada cosa
 

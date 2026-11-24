@@ -309,7 +309,7 @@ gh run watch <id del respaldo> -R von-raab/von-radar --exit-status
 ```
 
 - **Verificar:** los dos en verde. Desde las mejoras, la vigía además abre sin sesión `/p/lista/<token inventado>` y
-  `/manual.html` (`docs/runbook.md` §7); el monitor externo gratuito de esa sección se configura si todavía no está.
+  `/manual.html` (`docs/runbook.md` §7).
 - **PR abiertos con `automerge`:** desde este merge, el merge automático exige `chequeos`. Un PR cuya CI corrió con el
   `ci.yml` de antes no lo tiene y un Re-run no lo agrega: dale un push nuevo (por ejemplo, un merge de `main`).
   Dependabot pasa a abrir sus PR una vez al mes, agrupados.
