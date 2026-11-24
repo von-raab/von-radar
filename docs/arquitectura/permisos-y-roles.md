@@ -85,14 +85,15 @@ tabla de tablas y políticas está en `docs/supabase.md`.
 
 ## La carpeta `supabase/`
 
-- Migraciones (`migrations/`, con `npx supabase migration new <nombre>`), `seed.sql` sintético y pruebas pgTAP
+- Migraciones (`migrations/`, con `npx supabase migration new <nombre> < /dev/null`), `seed.sql` sintético y pgTAP
   (`tests/database/`).
 - Los pgTAP corren en la CI (`.github/workflows/supabase.yml`) y en local, sin Docker, con
   `bash scripts/base-local.sh todo` sobre la imitación mínima de Supabase de `tests/imitacion.sql`
   ([pruebas.md](pruebas.md)).
 - `campana_pasos` (S32): los pasos manuales de cada campaña, con RLS para miembros y la firma de "hecho" puesta por la
   base; prueba `05_campana_pasos.test.sql`.
-- `functions/`: `admin-usuarios`, `captura` ([captura-apify.md](captura-apify.md)) y `_compartido`. `templates/`: los
+- `functions/`: `admin-usuarios`, `captura` (apagada sin `APIFY_TOKEN`, [captura-apify.md](captura-apify.md)) y
+  `_compartido`, que `src/calculo/` reexporta. `templates/`: los
   correos de Auth.
 
 ## Firmas y cuentas borradas

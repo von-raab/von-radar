@@ -26,7 +26,7 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
 - Solo el esqueleto: `<head>` (las fuentes propias de `src/estilos/fuentes.css` y `src/estilos/radar.css`), la pantalla
   de acceso `#acceso` (S18) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística,
   reportes, más.
-- `<body class="bloqueado">` deja ver solo `#acceso` hasta que hay datos.
+- `<body class="bloqueado">` (`body.bloqueado` en el CSS) deja ver solo `#acceso` hasta que hay datos.
 - Trae `<html data-diseno="b">` fijo (ver [estilos-y-ui.md](estilos-y-ui.md)).
 
 ### `manual.html` y `scripts/manual.js` (S75)

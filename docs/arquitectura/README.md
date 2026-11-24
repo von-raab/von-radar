@@ -13,10 +13,21 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
 
 - **B** (y **A**): B es el diseño del Radar, el único que queda; A, el "Diseño clásico", se retiró el 2026-11-19. Donde
   un doc dice "en B", es "en la app".
-- **S##** (S46, S83…): un *slice*, un trozo de trabajo con su doc en `docs/slices/` y su PR o su push. Los planes que
-  los agrupan son los PRD (`docs/PRD-*.md`): la v4 (S60–S82), las mejoras de la auditoría y la v5 (S83–S102).
-- **`main`, `mejoras`, `v5`**: `main` es producción; `mejoras` y `v5` esperan su salida, en el orden de
-  `docs/ESTADO.md`.
+- **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/slices/` y su PR o su push. El
+  porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
+  `docs/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`): la v4 (S60–S82), las mejoras
+  de la auditoría y la v5 (S83–S102).
+- **Prerrequisitos** (el paso 0): `bash scripts/prerrequisitos.sh S<NN>` revisa contra `origin/main` (los de la v5,
+  contra `origin/v5`) que lo que el slice necesita ya esté hecho. Si no dice `LISTO`, el slice no se empieza.
+- **`main`, `mejoras`, `v5`**: `main` es producción; `mejoras` (que trae la v4) y `v5` (que sale de `mejoras`) esperan
+  su salida, en el orden de `docs/ESTADO.md`.
+- **Salida** (`docs/salida-v4.md`, `docs/salida-mejoras.md`, `docs/salida-v5.md`): el paso a paso para llevar una rama a
+  producción (migraciones, funciones, merge y prueba de humo).
+- **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10, así que no corren la CI ni la operación
+  automática. Mientras tanto, los slices de la v5 y los arreglos sueltos no abren PR: se empujan directo a `v5`
+  (README, "Un arreglo suelto").
+- **Workspace** y **Conductor**: Conductor es la app donde trabajan los agentes; cada workspace es una copia del repo
+  (un worktree) con su rama y su puerto (`$CONDUCTOR_PORT`). Un slice por workspace.
 - **VRnnn** (VR001…VR014): los códigos de error propios de la base; la lista está en
   [permisos-y-roles.md](permisos-y-roles.md), al final.
 - **Kal.AI**: el asistente del Radar (botón arriba a la derecha) con el tutorial y las preguntas
@@ -25,6 +36,28 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
   estado del módulo ([pruebas.md](pruebas.md#el-puente-de-pruebas)).
 - **La imitación**: `supabase/tests/imitacion.sql`, lo mínimo de Supabase (roles, `auth.uid()`…) para probar la base con
   un Postgres local, sin Docker (`scripts/base-local.sh`).
+- **base-local**: `bash scripts/base-local.sh todo` levanta un Postgres 17 temporal (el de Homebrew, con pgTAP), aplica
+  la imitación, las migraciones y el seed, y corre todos los pgTAP en ~10 s. No instala nada.
+- **pgTAP**: pruebas de la base escritas en SQL (`supabase/tests/database/*.test.sql`).
+- **RLS** y **RPC**: RLS (Row Level Security) son las reglas de la base que deciden qué filas ve y cambia cada usuario;
+  una RPC es una función de Postgres que la app llama por la API (`cruzar_publicaciones`, `quitar_de_campana`…).
+- **Edge Function**: código que corre en Supabase, fuera de la base (`supabase/functions/`: `admin-usuarios` y
+  `captura`, apagada).
+- **Seed** y **fixture sintético**: datos inventados para probar (`supabase/seed.sql`,
+  `importador/fixtures/sintetico.js`). Nunca datos reales.
+- **Deshacer**: el botón `#bDeshacer` y su historial (`ui/deshacer.js`). Lo que se acaba de cambiar (las acciones de
+  `ACCIONES_DESHACER`) se deshace desde el aviso o el botón; una acción en lote es una sola entrada
+  ([vivo-y-guardado.md](vivo-y-guardado.md)).
+- **Copia local**: los datos guardados en el navegador para abrir al tiro; la carga real llega detrás (S45,
+  [datos-y-carga.md](datos-y-carga.md)).
+- **Vistas que cargan aparte**: las pantallas que no vienen al entrar y se piden la primera vez que se abren (S46,
+  [capas-y-arranque.md](capas-y-arranque.md#vistas-que-cargan-aparte-s46)).
+- **La vigía**: el workflow diario que recorre producción con un usuario de prueba y abre un issue `vigia` si algo falla
+  ([ci-y-operacion.md](ci-y-operacion.md#la-vigía)). No corre mientras la CI esté en pausa.
+- **`automerge`** y **`migraciones-aplicadas`**: etiquetas de un PR; la primera lo mergea solo cuando los checks están
+  en verde y la segunda dice que su base ya se aplicó a producción ([ci-y-operacion.md](ci-y-operacion.md)).
+- **CAPTCHA** (Turnstile): el de Cloudflare en el login; solo se arma con `VITE_TURNSTILE_SITE_KEY`
+  ([acceso-y-sesion.md](acceso-y-sesion.md)).
 - **Equipo** y **aparato**: `equipo` es el rol que no es admin; el computador o celular de alguien es un "aparato".
 - **Contraseña** y **clave**: en pantalla siempre "contraseña"; en el código y los nombres de archivo quedó `clave`
   (`crear-clave.html`, `CLAVE_MINIMA`, `vistas/mi-clave.js`).

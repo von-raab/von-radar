@@ -46,19 +46,27 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 
 ## El trabajo del equipo va a Supabase (S19)
 
-- Se guarda con `datos/trabajo.js`, y cada guardado pasa por `guardando(promesa, 'la propuesta')` (`ui/guardado.js`),
-  que lo muestra en la barra y devuelve `{ok, valor}` o `{ok: false, error}` sin lanzar
+- Se guarda con `datos/trabajo.js`, y cada guardado pasa por `guardando(promesa, 'la propuesta', {id, reintentar})`
+  (`ui/guardado.js`), que lo muestra en la barra y devuelve `{ok, valor}` o `{ok: false, error}` sin lanzar
   ([vivo-y-guardado.md](vivo-y-guardado.md)).
+  - `id` es el registro, si lo tienes; con `reintentar`, la barra ofrece "Haz clic aquí para reintentar".
+  - Cada guardado pide de vuelta sus filas y las junta en memoria (`alDia`), para que un cambio en vivo no lo deshaga.
+  - El `beforeunload` pregunta también mientras quede un guardado que falló y que reintentar podría guardar
+    (`haySinGuardar()` del indicador, por `que` y registro, o `scSinGuardar()` de Scouting); deja de preguntar cuando
+    eso mismo se guarda bien, con `yaNoFaltaGuardar(que, id)`, o al cerrar ese error de la barra.
+  - Un E2E que falla un guardado y recarga ve el diálogo; sin oyente de `dialog`, Playwright lo acepta solo (E4c,
+    [pruebas.md](pruebas.md)).
 - Lo normal es mostrar el cambio al tiro y, si la base no lo acepta, volver atrás.
 - Autor y fecha los pone la base: nunca se mandan desde el cliente.
 - Lo cargado está en `T` (`estado.js`) y quién entró en `YO` (con su `id`, el de `auth.uid()`).
-- **Las fotos están en Storage (S21), no en base64** ([datos-y-carga.md](datos-y-carga.md)).
+- **Las fotos están en Storage (S21, bucket privado `fotos`), no en base64:** se pintan con `imgFoto(p)` (`ui/fotos.js`;
+  [datos-y-carga.md](datos-y-carga.md)).
 - **La configuración y la actividad tampoco van al navegador (S20):**
   - `CFG`, las fórmulas, las noticias y la lista del equipo salen de `config_equipo` (`CONF` en `estado.js`) y se
     guardan con `configGuardar(cambios, 'qué')`, solo si `esAdmin()`: a un miembro `equipo` la UI no le ofrece guardar
     (la RLS igual lo rechazaría). Lo fuera de rango se sanea en memoria y solo un admin persiste la corrección.
-  - La actividad se registra con `registrar('ficha', {persona_id})` (`datos/actividad.js`): solo ids y tipos, nunca
-    textos (lo escrito en la búsqueda no sale).
+  - La actividad se registra con `registrar(tipo, {ids})`, por ejemplo `registrar('ficha', {persona_id})`
+    (`datos/actividad.js`): solo ids y tipos, nunca textos (lo escrito en la búsqueda no sale).
 
 ## `src/calculo/` es lógica pura
 
@@ -89,6 +97,49 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   orden.
 - Tampoco importan `main.js`: para cambiar de vista usan `irA` de `ui/navegacion.js`.
 
+## Palabras y campos
+
+- **Una palabra por concepto:** "contraseña" (nunca "clave"; en el código y los archivos quedó `clave`:
+  `crear-clave.html`, `CLAVE_MINIMA`), "usuario", "aparato" ("equipo" es el rol). Ver el glosario
+  ([README.md](README.md#glosario)).
+- Todo campo tiene nombre (`<label for>` o `aria-label`). `src/textos.test.js` y `src/controles.test.js` lo revisan.
+
+## Un solo diseño (B) y accesibilidad
+
+- El diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()` ni ramas de A
+  (`src/solo-b.test.js` lo vigila).
+- `index.html` trae `<html data-diseno="b">` fijo y el CSS nuevo va bajo `:root[data-diseno="b"]` en su archivo de
+  `src/estilos/b/` (HTML con `hidden` y `!important` al mostrarlo, porque `radar.css` pone `[hidden]` en
+  `display:none!important`). `limpiarDisenoViejo` (`diseno.js`) borra la elección vieja.
+- Una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`).
+- Un campo, select o chip nuevo pinta su borde con `--b-control-borde` (3:1, `src/estilos/contraste-b.test.js`).
+- Un error de campo va con `avisarCampo`. Detalle: [estilos-y-ui.md](estilos-y-ui.md).
+
+## Vistas por rol y manual
+
+- Qué ve cada rol vive en `calculo/permisos.js` (con `ui/permisos.js`). Una vista, un atajo o una entrada del menú que
+  sea de admin se agrega ahí. Es una regla de pantalla: lo que el `equipo` no puede tocar lo cierra la RLS
+  ([permisos-y-roles.md](permisos-y-roles.md)).
+- **Un botón o una pantalla que se agrega, quita o renombra actualiza el manual (`docs/manual-del-radar.md`) en el mismo
+  PR** (o en el mismo commit, si es un arreglo suelto).
+
+## La base
+
+- Migraciones con `npx supabase migration new <nombre> < /dev/null`, con RLS y pgTAP, sin `select *` hacia afuera.
+- Una función nueva no nace con EXECUTE para nadie: lleva su `grant execute … to …` escrito (un helper de `private`
+  que use una política, `to authenticated`). Una tabla nueva usa identity, no `serial`.
+- Una firma que la base reponga en un UPDATE deja pasar el null solo con `private.cuenta_borrada(id)`.
+- Un `equipo` solo ve las campañas y propuestas que creó o donde es responsable, más las importadas (S81).
+- Lo que una ficha cuenta (`historial`, S85) lo anota un trigger con `private.anotar`, nunca el cliente, y sin el valor
+  de un dato de contacto. El Historial de una ficha (notas y cambios) se pinta con
+  `montarHistorial(contenedor, {tipo, id})` de `vistas/historial.js` (S86).
+- Una pieza comprometida (`piezas_plan`, S87) la deja publicada la base al registrarse su publicación: el cliente no
+  escribe su estado; se va con su creador al quitarlo de la campaña (`quitar_de_campana`) y su Deshacer la vuelve a
+  crear.
+- Las migraciones y las Edge Functions (`admin-usuarios`, `captura`) se aplican a producción **antes** de mergear
+  (`docs/runbook.md` §9).
+- Detalle: [permisos-y-roles.md](permisos-y-roles.md) y `docs/supabase.md`.
+
 ## El puente de pruebas
 
 - Lo que los E2E usan por `enRadar` y vive fuera de `main.js` (`estado.js`, `vistas/`, `calculo/` o `ui/`) se importa en
@@ -109,6 +160,11 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - Lo que se aprieta lleva `data-accion="nombre"` (con sus datos en otros `data-*`) y la vista registra qué hacer con
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`.
 - Un solo listener en `document.body` despacha al `data-accion` más cercano al clic.
+- Todavía conviven muchos `.onclick =` (re-enganchados tras cada `innerHTML`, en `main.js`, `campanas.js`,
+  `alta-editor.js`, `mas.js` y `scouting.js`) y `addEventListener('click')`. Se pasan a `data-accion` solo cuando se
+  toca esa función, sin migración masiva ni regla de ESLint.
+- **Ojo:** un `.onclick =` reemplaza en silencio al anterior, y `acciones()` pisa un nombre ya registrado
+  (`Object.assign`).
 - Nada de `onclick="…"` en el HTML: la CSP de S22 los prohíbe.
 
 ## La CSP de producción (S22)

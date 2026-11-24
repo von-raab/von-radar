@@ -641,7 +641,7 @@ claves débiles. El dueño dice cuáles (sus nombres no se escriben en el repo n
    hasta que la v4 lleve un tiempo andando sin problemas; después se pueden borrar.
 3. **Documentos al día** (un PR de docs): `docs/despliegue.md` checklist, filas 7 y 9 → hecho, con la fecha;
    `docs/runbook.md` §6 (ya hay respaldo), §7 (#89 cerrado) y anexo A, pasos 1 y 2 (las migraciones y la función ya
-   están al día); `docs/PRD-v4-entrega.md` §7 y `CLAUDE.md` ("Plan vigente"): la v4 está en producción.
+   están al día); `docs/PRD-v4-entrega.md` §7 y `docs/ESTADO.md`: la v4 está en producción.
 4. Avísale al equipo y al dueño que terminó.
 
 ---

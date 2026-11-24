@@ -14,6 +14,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 | La base con el Supabase de verdad (`supabase.yml`) | CI | no |
 | E2E: `npm test` | local con Docker, o CI (`ci.yml`) | no |
 
+`npm run test:unit` es lo mismo que `npx vitest run`.
+
 ## La base, en local
 
 - **Migraciones, RLS y pgTAP se prueban en local, sin Docker ni Actions:** `bash scripts/base-local.sh todo` (ver
@@ -34,14 +36,15 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   del equipo, "Elegir todos" a medias, el chip elegido en oscuro, "ER a revisar" en las líneas de datos con `erEnLinea`
   de `ui/formato.js`).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
-  en `src/almacen-falso.mjs`.
+  en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`.
+- Todos los tests de Vitest van al lado de su módulo (`src/**/*.test.js`), más los que revisan todo `src/` (arriba).
 - `scripts/tap.mjs`: `crearTap({fallaron, pasaron})` → `{ok, terminar}`, la salida tipo TAP ("ok N - …", el plan "1..N"
   y el total; con una falla sale con 1) de `importador/prueba-ci.mjs`, `importador/prueba-ci-fotos.mjs` y
   `scripts/supabase-acceso-api.mjs`, las pruebas de la CI contra el Supabase local. Test `scripts/tap.test.js`.
 
 ## Los E2E (`pruebas/`)
 
-- **Necesitan el Supabase local** (Docker): `supabase start` + `seed.sql` (usuarios de prueba por rol con contraseña
+- **Necesitan el Supabase local** (Docker): `npx supabase start` + `seed.sql` (usuarios de prueba por rol con contraseña
   sintética) + el fixture sintético del importador, y el build armado con la URL y la publishable key de ese stack.
   Pasos en `docs/supabase.md`, "Los E2E de la app". Sin Docker, corren en la CI (`ci.yml`, en cada PR): push y
   `gh run watch`.
@@ -147,7 +150,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - `P`, `tramoDe`, etc. son variables de los módulos del Radar y no se ven desde `page.evaluate`. La última línea de
   `main.js` es `if (import.meta.env.MODE === 'test') window.__radar = src => eval(src);`.
 - Solo existe en el build de test (`vite build --mode test`): en producción la condición es falsa al armar y la línea
-  desaparece, y un test revisa que `dist/index.html` no traiga `__radar` ni `eval(`.
+  desaparece, y un test revisa que `dist/index.html` no traiga `__radar` ni `eval(`. `vite.config.js` calla el aviso
+  `[EVAL]` que Vite da por esa línea.
 - Como es un eval directo dentro del mismo módulo, ve todas sus variables y lo que importa. Para que lleguen con su
   nombre el build no minifica, y como el bundler reescribe los nombres de los imports, `estado.js` copia el JSON a su
   propia `const D`.
@@ -200,8 +204,7 @@ import { abrirRadar, enRadar } from './radar.mjs';
 
 test('tramoDe clasifica por seguidores', async ({ page }) => {
   const errores = await abrirRadar(page);
-  const tramo = await enRadar(page, (seg) => tramoDe(seg), 50000);
-  expect(tramo).toBe('Micro');
+  expect(await enRadar(page, (seg) => tramoDe(seg), 50000)).toBe('Micro');
   expect(errores).toEqual([]);
 });
 ```

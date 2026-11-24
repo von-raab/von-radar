@@ -399,7 +399,7 @@ nuevo (un merge de `main`).
 
 1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
 2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (las migraciones de la v5 ya están en producción) y
-   `CLAUDE.md` ("Plan vigente": la v5 está en producción).
+   `docs/ESTADO.md` (el único lugar con el estado: la v5 está en producción).
 3. Avísale al equipo y al dueño que terminó, con los capítulos nuevos del manual (Mi día, Historial, Recordatorios,
    Favoritos y atajos, la bandeja de avisos, el tablero, la aprobación de contenido y la revisión del cliente). La
    captura automática queda **apagada**: encenderla es `docs/captura-automatica.md` §11.

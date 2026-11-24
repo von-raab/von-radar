@@ -225,6 +225,9 @@ Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aproba
   pestañas Con el cliente / Internos, Copiar para el creador; `pasarA` con Deshacer.
 - El chip `.pl-aprob` de `vistas/plan.js` y "Para revisar" / "Cambios pedidos" de Mi día (`itemsMiDia`: `revisar` y
   `cambios`).
+- El cliente revisa sin cuenta en `/p/revision/<token>` (S97: `revision_publica` y `revisar_pieza`, "Compartir
+  revisión con el cliente" en Piezas comprometidas;
+  [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)).
 - `ESQUEMA_COPIA` 8.
 
 ## Pulido de la base (revisión v5)

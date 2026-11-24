@@ -144,7 +144,8 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 - Scouting: sobre la propuesta (`#scLoteBarra`: Quitar de la propuesta con la versión vía `scCambiarEn`) y las
   sugerencias (`#scSug`, `sugeridos` de `calculo/scouting.js`, `#scSugBarra`: Agregar a la propuesta). Elegir en una
   suelta la otra.
-- La vista de una campaña tiene su propia barra (S84, [campanas.md](campanas.md)).
+- La vista de una campaña tiene su propia barra: `vistas/campana-lote.js` (S84), con estado, responsable y quitar en
+  lote, la columna Responsable (`campana_creadores.responsable`) y "Solo los míos" ([campanas.md](campanas.md)).
 
 ### La base
 

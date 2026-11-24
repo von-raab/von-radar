@@ -31,7 +31,8 @@ La fuente `lefty` (el export completo de Lefty) no existe: ver `docs/ESTADO.md`,
    (`alias.js`).
 4. Planea (`plan.js`), pasa las piezas nuevas por `asignarCampanas` y escribe (`escribir`).
 5. Verifica la base contra el JSON.
-6. Llama `base.rpc('cruzar_publicaciones', {})` y deja la corrida en la bitácora.
+6. Llama `base.rpc('cruzar_publicaciones', {})` (la RPC `cruzar_publicaciones()`, S94; no con `--dry-run`) y deja la
+   corrida en la bitácora.
 
 ## Reglas
 
