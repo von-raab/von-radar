@@ -212,8 +212,8 @@ un admin; nunca el teléfono de `despachos`. Por eso:
   ids, no datos de contacto. Los fixtures son **sintéticos**: nunca copies datos reales a `pruebas/`,
   `supabase/seed.sql` ni al importador.
 - No cambies la visibilidad del repo.
-- **`.mcp.json` conecta el MCP de Supabase a producción** (`fxnohhtyhchxvjhpedzd`) y hoy **no** es de solo lectura.
-  Por ahí solo se lee: catálogos y conteos, nunca filas con datos de personas. No se escribe, no se aplican migraciones
+- **`.mcp.json` conecta el MCP de Supabase a producción** (`fxnohhtyhchxvjhpedzd`) en **solo lectura**
+  (`read_only=true`, desde el 2026-11-24). Por ahí solo se lee: catálogos y conteos, nunca filas con datos de personas. No se escribe, no se aplican migraciones
   ni se despliega: eso va con la CLI, en los pasos de `docs/salida-*.md` y el runbook §9.
 - Ningún dato real se versiona: `node scripts/chequeo-datos.js` (job `chequeos` de la CI) lo revisa.
 
