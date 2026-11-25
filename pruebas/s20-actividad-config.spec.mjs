@@ -6,7 +6,7 @@
 // - acá nada escribe config_equipo (fila única): el saneo y lo que se guarda se prueban con la configuración cambiada
 //   o contestada en el camino (page.route). El test que sí la guarda está en s20-config-compartida.spec.mjs.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, isoEnDias as enDias } from './radar.mjs';
+import { abrirRadar, enRadar, isoEnDias as enDias, espiarGuardados } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -121,16 +121,6 @@ const conConfigFueraDeRango = page => page.route(/\/rest\/v1\/config_equipo/, as
   filas.forEach(f => { f.cfg = { ...(f.cfg || {}), er_tope: 99 }; });
   return route.fulfill({ response: r, json: filas });
 });
-// Anota los guardados de config_equipo y los contesta sin tocar la base.
-const espiarGuardados = page => {
-  const guardados = [];
-  page.route(/\/rest\/v1\/config_equipo/, route => {
-    if (route.request().method() !== 'PATCH') return route.fallback();
-    guardados.push(route.request().postDataJSON());
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 999 }]) });
-  });
-  return guardados;
-};
 
 test('20.4 · un valor fuera de rango se sanea en memoria y un miembro equipo no intenta guardarlo', async ({ page }) => {
   const guardados = espiarGuardados(page);

@@ -2,19 +2,11 @@
 // es un solo creador en el reporte final, en el Radar y en /p/reporte/<token>, y los dos dicen las mismas cifras.
 // Datos sintéticos con un sufijo de esta corrida; se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, leerReporte } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const leerReporte = scope => scope.locator('.rf').evaluate(rf => ({
-  kpis: [...rf.querySelectorAll('.rf-kpi')].map(k => [k.dataset.kpi, k.querySelector('.rf-kpi-val').textContent.trim(),
-    k.querySelector('.rf-kpi-nota').textContent.trim()]),
-  mejores: [...rf.querySelectorAll('.rf-pieza')].map(p => [p.dataset.link, p.querySelector('.rf-pieza-quien b').textContent.trim(),
-    p.querySelector('.rf-pieza-cifras').textContent.replace(/\s+/g, ' ').trim()]),
-  creadores: [...rf.querySelectorAll('#rfCreadores tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim())),
-  total: [...rf.querySelectorAll('#rfCreadores tfoot td.r')].map(td => td.textContent.trim()),
-}));
 
 test('63.6 · la persona con una fila por red es un solo creador, y el reporte del Radar y el público coinciden',
   async ({ page, browser }) => {

@@ -9,7 +9,7 @@
 // Los tests miran pedidos, columnas, bytes y conteos; nunca imprimen
 // ni comparan valores de contacto del seed (que además es sintético).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, abrirFicha } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 // Los pedidos a /rest/v1/contactos que hizo la página: método, select, filtros y, al contestar, los bytes del cuerpo.
@@ -39,10 +39,6 @@ const conDatosPersonales = page => enRadar(page, () =>
   P.filter(p => p.contacto && (p.contacto.telefono || p.contacto.email || p.contacto.rut || p.contacto.direccion)).length);
 // del seed: con contacto completo y tarifa (como en solo-b-contacto)
 const idConContacto = async () => (await leerBase('personas?select=id&usuario=eq.sintetica_20'))[0].id;
-const abrirFicha = async (page, id) => {
-  await enRadar(page, x => abrir(x), id);
-  await page.waitForSelector('#ficha.on');
-};
 const valorDe = (page, lista, rotulo) => page.locator(`#ficha .${lista} .cfil`, { has: page.locator('.k', { hasText: rotulo }) })
   .locator('.v');
 

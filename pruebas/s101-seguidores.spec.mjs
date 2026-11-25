@@ -4,7 +4,7 @@
 // dibuja la línea chica con su texto. Una cuenta con una lectura de Apify cambia la línea de frescura de S94 a
 // "(Apify)". Nada llama a Apify. Todo sintético.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, abrirFicha } from './radar.mjs';
 
 const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
 const LECTURAS = /\/rest\/v1\/perfiles_metricas/;
@@ -21,10 +21,6 @@ const unCreador = page => enRadar(page, () => {
   return { id: p.id, red: p.cuentas[0].red, u: String(p.cuentas[0].u).trim().toLowerCase().replace(/^@+/, '').replace(/\/+$/, ''),
     pids: [p.cuentas[0].persona_id || p.id] };
 });
-const abrirFicha = async (page, id) => {
-  await enRadar(page, x => abrir(x), id);
-  await expect(page.locator('#ficha.on')).toBeVisible();
-};
 
 test('sin APIFY_TOKEN ni lecturas de Apify, la ficha se ve como antes (sin la línea de seguidores)', async ({ page }) => {
   const pedidas = [];

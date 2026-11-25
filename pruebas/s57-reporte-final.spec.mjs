@@ -9,7 +9,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import { abrirRadar, enRadar, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, crearCampanaEnB, leerReporte } from './radar.mjs';
 import { escribirBase, supabaseLocal } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -42,15 +42,6 @@ const abrirPublica = async (page, ruta) => {
   return { errores, pedidos };
 };
 
-// Lo que dice el reporte (en el Radar o en la página pública): cifras, mejores contenidos y filas por creador.
-const leerReporte = scope => scope.locator('.rf').evaluate(rf => ({
-  kpis: [...rf.querySelectorAll('.rf-kpi')].map(k => [k.dataset.kpi, k.querySelector('.rf-kpi-val').textContent.trim(),
-    k.querySelector('.rf-kpi-nota').textContent.trim()]),
-  mejores: [...rf.querySelectorAll('.rf-pieza')].map(p => [p.dataset.link, p.querySelector('.rf-pieza-quien b').textContent.trim(),
-    p.querySelector('.rf-pieza-cifras').textContent.replace(/\s+/g, ' ').trim()]),
-  creadores: [...rf.querySelectorAll('#rfCreadores tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim())),
-  total: [...rf.querySelectorAll('#rfCreadores tfoot td.r')].map(td => td.textContent.trim()),
-}));
 
 test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores contenidos y se exporta; compartido, la página pública dice lo mismo a 390 y 1440 px',
   async ({ page, browser }) => {

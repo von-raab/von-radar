@@ -4,13 +4,9 @@
 // (contactos-a-pedido.spec.mjs), también con la copia local abierta. Lo puro está en src/calculo/contacto.test.js y src/ui/contacto.test.js.
 // Seed sintético: solo ids, conteos y usuarios del seed; los valores de contacto no se imprimen ni se comparan.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, abrirFicha } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const abrirFicha = async (page, id) => {
-  await enRadar(page, x => abrir(x), id);
-  await page.waitForSelector('#ficha.on');
-};
 // del seed: con contacto (RUT, teléfono, dirección, mail, tarifa y nombre para la ficha), como en S35
 const idConContacto = async () => (await leerBase('personas?select=id&usuario=eq.sintetica_20'))[0].id;
 // el valor de una fila de una de las listas de Contacto, por su rótulo

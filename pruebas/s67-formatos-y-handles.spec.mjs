@@ -4,17 +4,8 @@
 // como 0,23 (no como 230) y un valor fuera de rango se avisa en vez de descartarse en silencio. La configuración
 // no se guarda en la base: el guardado se contesta acá (como configSinGuardar) y se mira qué se mandó.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, abrirNuevaCampana, espiarGuardados } from './radar.mjs';
 
-const espiarGuardados = page => {
-  const guardados = [];
-  page.route(/\/rest\/v1\/config_equipo/, route => {
-    if (route.request().method() !== 'PATCH') return route.fallback();
-    guardados.push(route.request().postDataJSON());
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 999 }]) });
-  });
-  return guardados;
-};
 const irAAjustes = async page => {
   await page.locator('#bSecciones [data-ir-b="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();

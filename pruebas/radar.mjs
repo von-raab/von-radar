@@ -191,6 +191,33 @@ export const configSinGuardar = page => page.route(/\/rest\/v1\/config_equipo/, 
   return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 1 }]) });
 });
 
+// Como configSinGuardar, pero anota cada guardado de config_equipo (lo que pidió la app) en la lista que devuelve.
+export const espiarGuardados = page => {
+  const guardados = [];
+  page.route(/\/rest\/v1\/config_equipo/, route => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    guardados.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ version: 999 }]) });
+  });
+  return guardados;
+};
+
+// Abre la ficha de la persona `id` y espera a que se vea.
+export const abrirFicha = async (page, id) => {
+  await enRadar(page, x => abrir(x), id);
+  await page.waitForSelector('#ficha.on');
+};
+
+// Lo que dice el reporte final (en el Radar o en la página pública): cifras, mejores contenidos y filas por creador.
+export const leerReporte = scope => scope.locator('.rf').evaluate(rf => ({
+  kpis: [...rf.querySelectorAll('.rf-kpi')].map(k => [k.dataset.kpi, k.querySelector('.rf-kpi-val').textContent.trim(),
+    k.querySelector('.rf-kpi-nota').textContent.trim()]),
+  mejores: [...rf.querySelectorAll('.rf-pieza')].map(p => [p.dataset.link, p.querySelector('.rf-pieza-quien b').textContent.trim(),
+    p.querySelector('.rf-pieza-cifras').textContent.replace(/\s+/g, ' ').trim()]),
+  creadores: [...rf.querySelectorAll('#rfCreadores tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim())),
+  total: [...rf.querySelectorAll('#rfCreadores tfoot td.r')].map(td => td.textContent.trim()),
+}));
+
 // S71 · Un Cloudflare Turnstile falso, sin internet: responde el script (https://challenges.cloudflare.com/turnstile/
 // v0/api.js) con uno que dibuja un iframe del mismo dominio (así la CSP mira script-src y frame-src de verdad) y
 // entrega el token de las claves de prueba de Cloudflare, el que da la clave "always passes" del sitio. Se registra

@@ -10,7 +10,7 @@
 // Todo sintético: campañas y propuestas con nombre único por corrida que se borran al final; los recordatorios que se
 // crean se borran también. En la base se miran ids, fechas y marcas, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, aviso } from './radar.mjs';
+import { abrirRadar, enRadar, q, aviso, abrirFicha } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -34,10 +34,6 @@ const misRecordatorios = (filtro, rol = 'equipo') =>
   leerBase(`recordatorios?select=id,owner,persona_id,campana_id,propuesta_id,texto,para,pospuesto,hecho_en&${filtro}`, { rol });
 const borrarRecordatorios = filtro => escribirBase(`recordatorios?${filtro}`, { metodo: 'DELETE' });
 
-const abrirFicha = async (page, pid) => {
-  await enRadar(page, id => abrir(id), pid);
-  await expect(page.locator('#ficha.on')).toBeVisible();
-};
 
 test('89.1 · "Mañana a las 9:00" sobre un creador: en su ficha y en Mi día (Recordatorios); mañana, en Hoy; ayer, en Vencido',
   async ({ page }) => {

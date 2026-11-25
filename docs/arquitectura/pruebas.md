@@ -73,6 +73,9 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   - Scouting: `armarPropuesta(page, cli)` (una propuesta nueva con todo lo que calce, sin guardar);
   - campañas: `abrirNuevaCampana(page)` (Campañas → Nueva, con los sugeridos) y
     `crearCampanaEnB(page, {nombre, cliente, creadores, desde, hasta, antes})` → `{cod, pids}`;
+  - la ficha y el reporte: `abrirFicha(page, id)` y `leerReporte(scope)` (cifras, mejores y creadores del reporte
+    final);
+  - `espiarGuardados(page)`: como `configSinGuardar`, pero devuelve la lista de lo que la app quiso guardar;
   - lo demás: `q`, `aviso`, `irACreadores`, `VISTAS` (las 8 del menú), `isoEnDias(n)` (la fecha local de dentro de n
     días) y `RAIZ`.
 - `pruebas/sesiones.mjs` y `global-setup.mjs`: las sesiones de prueba por rol contra el Supabase local. En
