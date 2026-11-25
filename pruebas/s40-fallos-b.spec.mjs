@@ -126,18 +126,6 @@ test('en B, el dock de comparar no se ve con el duelo abierto y vuelve al cerrar
   expect(errores).toEqual([]);
 });
 
-test('S60: el selector A | B ya no está ni en el menú Más a 390 px ni en la barra en escritorio', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.click('#navMas');
-  await expect(page.locator('#menuMas')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#menuMas .abtest, #menuMas [data-diseno-btn], #abMenu')).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator('header .abtest, header [data-diseno-btn]')).toHaveCount(0);
-  expect(errores).toEqual([]);
-});
-
 test('en B, "Ver la propuesta" de Scouting se cierra con Escape', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navScout');

@@ -19,7 +19,6 @@ const columnas = select => select.split(',').map(c => c.trim());
 test('en B, el equipo no pide los despachos: Despacho no es suyo y la carga los deja vacíos', async ({ page }) => {
   const pedidos = pedidosDespachos(page);
   const errores = await abrirRadar(page);
-  await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
   expect(await page.evaluate(() => document.body.dataset.rol)).toBe('equipo');
   expect(pedidos).toEqual([]);
   expect(await enRadar(page, () => (D.meta.despachos || {}).n || 0)).toBe(0);

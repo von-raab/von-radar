@@ -35,8 +35,6 @@ test('66.1 · B: el tutorial recorre sus pasos de B y al cerrar devuelve el foco
   for (const tema of [/Home/i, /busca/i, /propuesta/i, /campaña/i, /formulario/i, /publicaciones/i, /reporte/i, /Clientes/i]) {
     expect(todo).toMatch(tema);
   }
-  // y no es el recorrido viejo (el del diseño clásico)
-  expect(todo).not.toContain('Mi truco favorito: el duelo');
 
   await page.click('#tutSig');
   await expect(page.locator('#tutw')).not.toHaveClass(/\bon\b/);

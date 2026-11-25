@@ -45,7 +45,6 @@ const valorDe = (page, lista, rotulo) => page.locator(`#ficha .${lista} .cfil`, 
 test('en B, al entrar: un solo pedido chico a contactos (persona_id y tarifa) y ningún dato personal en memoria', async ({ page }) => {
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page);
-  await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
   await expect.poll(() => pedidos.filter(p => p.bytes !== null).length).toBe(1);
   expect(pedidos).toHaveLength(1);
   const [p] = pedidos;

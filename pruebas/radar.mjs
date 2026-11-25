@@ -85,7 +85,6 @@ export const abrirRadar = async (page, { rol = 'equipo' } = {}) => {
   // borra nada, o lo que el test guardó antes de recargar no sobreviviría (lo necesita S3,
   // alta manual + recargar). No hace falta limpiar: cada test arranca con un contexto
   // nuevo. Y radar_intro_modo solo se fija si el test no eligió otro valor.
-  // 2026-11-19: el diseño clásico (A) se retiró; todo corre en B, el único, sin fijar nada.
   await page.addInitScript(() => {
     if (localStorage.getItem('radar_intro_modo') === null) {
       localStorage.setItem('radar_intro_modo', 'nunca');

@@ -132,9 +132,8 @@ test('46.2 · Estadística, Audiencia, Ajustes y el "?" del Home funcionan aunqu
   expect(errores).toEqual([]);
 });
 
-// S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. (El caso "en A" se fue el
-// 2026-11-16: lo que se publica abre siempre B, aunque el navegador tenga guardado el diseño clásico.) Desde el
-// 2026-11-16 el equipo también abre Audiencia (desde la plantilla de un creador): esa sí se le precarga, y con ella
+// S79: en B, a quien no es admin no se le precarga el código de las vistas que no tiene. Desde el 2026-11-16 el
+// equipo también abre Audiencia (desde la plantilla de un creador): esa sí se le precarga, y con ella
 // llega el código de Estadística que Audiencia importa (invalidarUniversos), aunque la vista Estadística no la tiene.
 test('S79 · en B, a un miembro del equipo se le precarga Audiencia y no Ajustes, Reportes ni Eficiencia', async ({ page }) => {
   const { errores, pedidos } = await abrir(page, 'equipo');

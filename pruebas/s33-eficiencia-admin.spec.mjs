@@ -16,7 +16,6 @@ test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras
   const cargas = await leerBase('importaciones?select=id,fuente,filas,cuentas,ok&order=inicio.desc', { rol: 'admin' });
 
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
   await expect(page.locator('[data-ir-b="efic"]')).toBeVisible();
   await page.click('[data-ir-b="efic"]');
   await page.waitForSelector('#vEfic:not(.oculto)');

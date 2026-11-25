@@ -74,7 +74,6 @@ test('en B, la ficha y su plantilla dicen "a revisar" con el porqué, y no cuent
   const { id } = await crearRaro();
   try {
     const errores = await abrirRadar(page);
-    await expect(page.locator('html')).toHaveAttribute('data-diseno', 'b');
 
     // no se borró: el Radar tiene el dato, pero no lo usa como confiable (rankings, promedios, ajustes)
     expect(await enRadar(page, x => { const p = PID.get(x); return { er: p.er, erOk: p.erOk }; }, id))
