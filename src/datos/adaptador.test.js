@@ -58,7 +58,6 @@ describe('adaptar: las personas', () => {
     expect(minimas.contacto).toEqual({});
     expect(minimas.ini).toBe('PR');
     expect(minimas.redes).toEqual(['INSTA']);
-    expect(minimas.tramo_lbl).toBe('MICRO-INFLUENCER');
     expect('er' in minimas).toBe(false);
     expect(minimas.cuentas[0].er).toBe(0.031);   // numeric que llega como texto → número
   });
@@ -130,7 +129,6 @@ describe('adaptar: meta', () => {
     expect(meta.despachos.cruzados).toBe(d.cruzados);
     expect(meta.despachos.rut_malos).toBe(d.rut_malos);
     expect(meta.despachos.por_comuna).toEqual(d.por_comuna);
-    expect(meta.despachos.por_planilla).toEqual(d.por_planilla);
     expect(meta.despachos.por_producto).toEqual(d.por_producto);
     expect(meta.despachos.archivos).toEqual(d.archivos);
     // 2026-11-18: el teléfono de quien recibe no se carga ni se muestra (datos/cargar.js): no queda en memoria.

@@ -8,7 +8,7 @@
 //
 // Es una función pura: sin red, sin DOM y sin globales. Su test (adaptador.test.js) hace la vuelta
 // completa con el fixture sintético del importador: JSON → filas (mapear) → adaptar → las mismas personas.
-import { TRAMO_LBL, TRAMO_ORDEN } from '../calculo/personas.js';
+import { TRAMO_ORDEN } from '../calculo/personas.js';
 
 /**
  * @typedef {{personas: any[], cuentas: any[], contactos: any[], campanas: any[], campana_creadores: any[],
@@ -126,7 +126,6 @@ const despachosDe = filas => {
     cruzados: lista.filter(f => f.persona_id || f.metaid || f.handle).length,
     rut_malos: lista.filter(f => f.rut && (f.rut_ok === 0 || f.rut_ok === false)).length,
     por_comuna: contar(lista.filter(f => f.comuna), f => f.comuna),
-    por_planilla: contar(lista, f => f.hoja),
     por_producto: contar(lista.filter(f => f.producto), f => f.producto),
     archivos: [...new Set(lista.map(f => f.archivo).filter(Boolean))],
   };
@@ -225,7 +224,6 @@ export const adaptar = filas => {
     else delete p.foto;
     if (!p.ini) p.ini = iniciales(f.usuario);
     if (!Array.isArray(p.redes)) p.redes = [...new Set(p.cuentas.map(c => c.red))];
-    if (!p.tramo_lbl) p.tramo_lbl = String(TRAMO_LBL[p.tramo] || p.tramo || '').toUpperCase();
     // Todas las personas traen `contacto` (las vistas lo dan por hecho), aunque esté vacío.
     p.contacto = contactoDe(contactoPor.get(f.id), f);
     const hist = (histPor.get(f.id) || []).map(h => histDe(h, campPorId.get(h.campana_id)));
