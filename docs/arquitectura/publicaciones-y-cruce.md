@@ -45,11 +45,12 @@ el cruce que revisa las publicaciones contra el brief. La captura automática co
 - Las del export no suman ahí: ya vienen en `campana_creadores`. Tampoco las de un creador que el export ya trae medido
   (`medidosDe`, S61); la vista lo dice bajo las cifras.
 
-## Fuentes de cifras (`datos/fuentes/`, S56)
+## De dónde salen las cifras
 
-- `fuente.js`: la interfaz `{nombre, disponible(), traerMetricas(links)}` y `fuenteActiva`.
-- `manual.js`: el proveedor manual; no llama a nada externo.
-- `apify.js`: el proveedor `apify` (S99), apagado sin `APIFY_TOKEN` ([captura-apify.md](captura-apify.md)).
+- A mano o por CSV: sin la captura automática encendida no se llama a nada externo, y la nota de "Importar cifras"
+  dice que se escriben a mano (`notaCsv` en `vistas/publicaciones.js`).
+- Con la captura de Apify (S99) configurada y encendida (`capturaVisible`), "Actualizar cifras" las pide a la función
+  `captura` ([captura-apify.md](captura-apify.md)).
 
 ## Cruce con el export (S94)
 

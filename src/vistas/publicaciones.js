@@ -7,7 +7,7 @@
 //   * La tabla de piezas con sus cifras editables en línea (ER y EMV se recalculan: el EMV con la fórmula del
 //     equipo) e "Importar CSV" (o .xlsx) con link, impresiones, alcance, likes, comentarios, compartidos.
 //   * Las cifras de la campaña suman estas piezas (cifrasConPiezas).
-// Sin proveedor automático elegido no se llama a nada externo (datos/fuentes/: el proveedor "manual").
+// Sin la captura automática encendida no se llama a nada externo: las cifras se escriben a mano o se importan.
 //   * S99: con la captura automática configurada (APIFY_TOKEN en Supabase) y encendida, "Actualizar cifras" le pide a
 //     la función `captura` las cifras de las piezas de la campaña (datos/captura.js), espera sus filas de `capturas` en
 //     vivo, relee las piezas y dice cuánto costó, con un solo "Deshacer". Sin token, el botón no existe. Cada pieza dice
@@ -32,7 +32,6 @@ import { capturaVisible, textoCosto, textoMotivo, origenCifra, finDeCorridas, ca
 import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas } from '../datos/captura.js';
 import { capturaCampanaHTML, repintarCapturaCampana } from './captura-campana.js';
 import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
-import { fuenteActiva } from '../datos/fuentes/fuente.js';
 import { formCalc } from './formulas.js';
 import { CFG, P, PID, todasCampanas } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
@@ -289,7 +288,7 @@ export const publicacionesHTML = () => {
 };
 
 /* ---------- S99: "Actualizar cifras" (captura automática con Apify) ---------- */
-const notaCsv = () => `Columnas: link, impresiones, alcance, likes, comentarios, compartidos.${fuenteActiva('apify').nombre === 'manual'
+const notaCsv = () => `Columnas: link, impresiones, alcance, likes, comentarios, compartidos.${!capturaVisible(estadoCapturaGuardado())
   ? ' Las cifras se escriben a mano: no hay captura automática activada.' : ''}`;
 
 /** El botón y lo que pasó con el último pedido. Sin la captura configurada y encendida, nada. */

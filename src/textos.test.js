@@ -11,7 +11,7 @@ const deCarpeta = c => readdirSync(join(raiz, c))
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));
 const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/main.js', 'src/arranque.js', ...deCarpeta('src/vistas'),
-  ...deCarpeta('src/ui'), ...deCarpeta('src/publico'), ...deCarpeta('src/datos'), ...deCarpeta('src/datos/fuentes')];
+  ...deCarpeta('src/ui'), ...deCarpeta('src/publico'), ...deCarpeta('src/datos')];
 
 // Sin comentarios (/* */, // al comienzo o después de un espacio, <!-- -->) y con los espacios juntados: una frase
 // partida en dos líneas de un template string se lee entera.

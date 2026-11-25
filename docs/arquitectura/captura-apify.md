@@ -101,7 +101,6 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
 
 - `datos/captura.js`: `estadoCaptura` con 10 min de caché y "no configurado" ante cualquier falla, `actualizarCifras`,
   `leerCapturas`, `escucharCapturas` por Realtime.
-- `datos/fuentes/apify.js`: el proveedor `apify` de S56.
 - `calculo/captura.js`: textos, `finDeCorridas`, `cambiosDeCaptura` para Deshacer, `origenCifra`.
 - En `vistas/publicaciones.js`: el botón (`capturaHTML`, `pedirCifras`, `esperarCorridas` en vivo y cada 20 s, hasta 30
   min) y el origen de cada cifra (solo con la captura configurada).

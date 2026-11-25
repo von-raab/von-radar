@@ -670,7 +670,7 @@ revocar el viejo en Apify. Al terminar, **Probar conexión** en Ajustes tiene qu
 - **API de TikTok (Display / Research):** requiere aprobación de la app y autorización del creador; la de
   investigación no es para uso comercial.
 - **Otros proveedores pagados** (Phyllo, Modash, HypeAuditor, la API de Lefty si se contrata): misma forma, una
-  entrada en `actores.js` o un proveedor más en `src/datos/fuentes/` con su clave como secreto de Supabase.
+  entrada en `actores.js` con su clave como secreto de Supabase.
 
 ## Fuentes (consultadas el 2026-11-17)
 
