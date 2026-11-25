@@ -132,7 +132,6 @@
 :root[data-diseno="b"] .carta .cstats li span{order:1;display:inline-block;min-width:0;font-weight:400;font-size:12.5px;
   letter-spacing:0;opacity:1;color:var(--b-muted);text-transform:lowercase;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
-:root[data-diseno="b"] .carta .cstats li span::first-letter{text-transform:uppercase}
 /* el nombre real que repite el usuario no se muestra dos veces */
 :root[data-diseno="b"] .carta .cnom .real.repite{display:none}
 /* un dato que falta es una raya gris, no una cifra (clase .sd: la pone ui/sindato.js) */
