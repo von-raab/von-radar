@@ -211,13 +211,11 @@ describe('fechas y listas compartidas', () => {
     expect(fechaHora(iso)).toMatch(/^5 nov.*(03|15):30/);
   });
   test('ninguna vista vuelve a copiar esos formatos: cada cuerpo aparece una sola vez en src/, en ui/formato.js', async () => {
-    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { readdirSync, readFileSync } = await import('node:fs');
     const { join, relative, sep } = await import('node:path');
     const SRC = join(import.meta.dirname, '..');
-    const archivos = dir => readdirSync(dir).flatMap(n => {
-      const ruta = join(dir, n);
-      return statSync(ruta).isDirectory() ? archivos(ruta) : /\.js$/.test(n) && !/\.test\.js$/.test(n) ? [ruta] : [];
-    });
+    const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => /\.js$/.test(n) && !/\.test\.js$/.test(n))
+      .map(n => join(dir, n));
     const plano = s => s.replace(/\s+/g, '');
     const CUERPOS = [
       "newDate(iso+'T12:00:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'})",

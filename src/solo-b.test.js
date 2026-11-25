@@ -2,16 +2,13 @@
 // código, ni el evento `radar:diseno` con que se cambiaba de versión sin recargar, ni el puente con que los E2E pasaban
 // a A (elegirDiseno / cambiarDiseno), ni los E2E que entraban a B con un helper (enB) o a A con radar_diseno_clasico.
 import { describe, test, expect } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-const archivos = (dir, ext) => readdirSync(dir).flatMap(f => {
-  const p = join(dir, f);
-  if (statSync(p).isDirectory()) return f === 'node_modules' ? [] : archivos(p, ext);
-  return ext.some(e => f.endsWith(e)) ? [p] : [];
-});
+const archivos = (dir, ext) => readdirSync(dir, { recursive: true }).filter(f => ext.some(e => f.endsWith(e)))
+  .map(f => join(dir, f));
 const con = (lista, re) => lista.filter(p => re.test(readFileSync(p, 'utf8'))).map(p => relative(RAIZ, p)).sort();
 // los tests que revisan justamente que esos nombres ya no estén
 const PROPIOS = ['solo-b.test.js', 'diseno.test.js', 'version.test.js'];

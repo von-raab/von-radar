@@ -5,11 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const raiz = join(import.meta.dirname, '..');
-const archivos = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-  const ruta = join(dir, e.name);
-  if (e.isDirectory()) return archivos(ruta);
-  return e.name.endsWith('.js') && !e.name.endsWith('.test.js') ? [ruta] : [];
-});
+const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => n.endsWith('.js') && !n.endsWith('.test.js'))
+  .map(n => join(dir, n));
 const sinComentarios = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, ' ');
 const JS = archivos(join(raiz, 'src')).map(ruta => ({ ruta: relative(raiz, ruta), texto: sinComentarios(readFileSync(ruta, 'utf8')) }));
 
