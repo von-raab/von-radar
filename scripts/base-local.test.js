@@ -20,19 +20,15 @@ const correr = (args, env = {}, opciones = {}) =>
 const TOPE_TODO_MS = 240_000;
 
 const PG_BIN = process.env.PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
-const hayPgtap = (() => {
+const hayExtension = (ext) => {
   try {
     const share = execFileSync(join(PG_BIN, 'pg_config'), ['--sharedir'], { encoding: 'utf8' }).trim();
-    return existsSync(join(share, 'extension', 'pgtap.control'));
+    return existsSync(join(share, 'extension', `${ext}.control`));
   } catch { return false; }
-})();
+};
+const hayPgtap = hayExtension('pgtap');
 const hayShellcheck = (() => { try { execFileSync('shellcheck', ['--version']); return true; } catch { return false; } })();
-const conCron = (() => {
-  try {
-    const share = execFileSync(join(PG_BIN, 'pg_config'), ['--sharedir'], { encoding: 'utf8' }).trim();
-    return existsSync(join(share, 'extension', 'pg_cron.control'));
-  } catch { return false; }
-})();
+const conCron = hayExtension('pg_cron');
 const sql = (carpeta) => readdirSync(join(raiz, 'supabase', ...carpeta)).filter((n) => n.endsWith('.sql'));
 
 // Un Postgres de mentira: binarios que solo anotan que alguien los corrió, y un pg_config con la carpeta `share`
@@ -233,33 +229,33 @@ describe('supabase/tests/imitacion.sql', () => {
 });
 
 describe('scripts/base-local.sh salta las extensiones que este Postgres no trae', () => {
-  test('sin pg_net, la línea create extension de pg_net queda comentada y lo demás igual', () => {
+  // La función que comenta las líneas se puede usar sola: `bash base-local.sh _sin_extensiones <archivo> <ext...>`.
+  // Devuelve las líneas de su salida para un archivo con `texto`.
+  const sinExtensiones = (texto, ...ext) => {
     const dir = mkdtempSync(join(tmpdir(), 'base-local-test-'));
     try {
       const f = join(dir, '20990101000000_prueba.sql');
-      writeFileSync(f, 'create extension if not exists pg_net;\nselect 1;\ncreate extension if not exists pg_cron;\n');
-      // La función que comenta las líneas se puede usar sola: `bash base-local.sh _sin_extensiones <archivo> <ext...>`.
-      const r = spawnSync('bash', [SCRIPT, '_sin_extensiones', f, 'pg_net'], { encoding: 'utf8' });
+      writeFileSync(f, texto);
+      const r = spawnSync('bash', [SCRIPT, '_sin_extensiones', f, ...ext], { encoding: 'utf8' });
       expect(r.status, r.stderr).toBe(0);
-      const lineas = r.stdout.split('\n');
-      expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
-      expect(lineas[1]).toBe('select 1;');
-      expect(lineas[2]).toBe('create extension if not exists pg_cron;');
+      return r.stdout.split('\n');
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  test('sin pg_net, la línea create extension de pg_net queda comentada y lo demás igual', () => {
+    const lineas = sinExtensiones(
+      'create extension if not exists pg_net;\nselect 1;\ncreate extension if not exists pg_cron;\n', 'pg_net');
+    expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
+    expect(lineas[1]).toBe('select 1;');
+    expect(lineas[2]).toBe('create extension if not exists pg_cron;');
   });
 
   test('sin pg_cron ni pg_net, comenta las dos', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'base-local-test-'));
-    try {
-      const f = join(dir, '20990101000000_prueba.sql');
-      writeFileSync(f, 'create extension if not exists pg_net;\nCREATE EXTENSION pg_cron;\nselect 2;\n');
-      const r = spawnSync('bash', [SCRIPT, '_sin_extensiones', f, 'pg_cron', 'pg_net'], { encoding: 'utf8' });
-      expect(r.status, r.stderr).toBe(0);
-      const lineas = r.stdout.split('\n');
-      expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
-      expect(lineas[1]).toMatch(/^-- base-local: .*pg_cron/);
-      expect(lineas[2]).toBe('select 2;');
-    } finally { rmSync(dir, { recursive: true, force: true }); }
+    const lineas = sinExtensiones('create extension if not exists pg_net;\nCREATE EXTENSION pg_cron;\nselect 2;\n',
+      'pg_cron', 'pg_net');
+    expect(lineas[0]).toMatch(/^-- base-local: .*pg_net/);
+    expect(lineas[1]).toMatch(/^-- base-local: .*pg_cron/);
+    expect(lineas[2]).toBe('select 2;');
   });
 });
 
