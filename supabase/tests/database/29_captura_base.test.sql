@@ -36,19 +36,11 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba98.ajeno@vonraab.com', 'equipo', 'Ajeno Noventayocho');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, anon;
-create function pruebas.como(p_quien text, p_aal text default 'aal1') returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object('sub',
-    case p_quien when 'A' then 'c9800000-0000-4000-8000-00000000000a'
-                 when 'E' then 'c9800000-0000-4000-8000-00000000000e'
-                 when 'E2' then 'c9800000-0000-4000-8000-0000000000e2'
-                 when 'X' then 'c9800000-0000-4000-8000-00000000000f'
-                 else 'c9800000-0000-4000-8000-000000000000' end,
-    'role', 'authenticated', 'aal', p_aal)::text, true);
-end;
-$$;
+\ir _como.psql
+create function pruebas.como(p_quien text, p_aal text default 'aal1') returns void language sql as $$
+  select pruebas.como_sub(case p_quien when 'A' then 'c9800000-0000-4000-8000-00000000000a'
+    when 'E' then 'c9800000-0000-4000-8000-00000000000e' when 'E2' then 'c9800000-0000-4000-8000-0000000000e2'
+    when 'X' then 'c9800000-0000-4000-8000-00000000000f' else 'c9800000-0000-4000-8000-000000000000' end, p_aal) $$;
 grant execute on function pruebas.como(text, text) to authenticated, anon;
 
 -- Los pedidos que dejó net.http_post: en la imitación, net.pedidos_imitados; con pg_net de verdad, la cola.

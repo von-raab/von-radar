@@ -28,18 +28,11 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba97.ajeno@vonraab.com', 'equipo', 'Ajeno Noventaysiete');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, anon;
-create function pruebas.como(p_quien text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', case p_quien
-    when 'anon' then '{"role":"anon"}'
-    else json_build_object('sub', case p_quien
-        when 'A' then 'c9700000-0000-4000-8000-00000000000a' when 'C' then 'c9700000-0000-4000-8000-00000000000c'
-        when 'R' then 'c9700000-0000-4000-8000-00000000000d' else 'c9700000-0000-4000-8000-00000000000f' end,
-      'role', 'authenticated', 'aal', 'aal1')::text end, true);
-end;
-$$;
+\ir _como.psql
+create function pruebas.como(p_quien text) returns void language sql as $$
+  select case p_quien when 'anon' then pruebas.claims('{"role":"anon"}') else pruebas.como_sub(case p_quien
+    when 'A' then 'c9700000-0000-4000-8000-00000000000a' when 'C' then 'c9700000-0000-4000-8000-00000000000c'
+    when 'R' then 'c9700000-0000-4000-8000-00000000000d' else 'c9700000-0000-4000-8000-00000000000f' end) end $$;
 grant execute on function pruebas.como(text) to authenticated, anon;
 create table pruebas.fichas (clave text primary key, valor text);
 grant select, insert, update on pruebas.fichas to authenticated, anon;

@@ -32,18 +32,12 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba.baja.invitada@vonraab.com', 'equipo', 'Invitada Baja');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, service_role;
+\ir _como.psql
 -- Entrar como alguien (el JWT de la API, dentro de esta transacción). '' = sin sesión, como Supabase Auth al borrar.
-create function pruebas.como(p_quien text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', case p_quien when '' then '' else json_build_object('sub',
-    case p_quien when 'A' then 'e1100000-0000-4000-8000-00000000000a' when 'U' then 'e1100000-0000-4000-8000-000000000001'
-                 when 'C' then 'e1100000-0000-4000-8000-000000000004'
-                 else 'e1100000-0000-4000-8000-000000000002' end,
-    'role', 'authenticated', 'aal', 'aal1')::text end, true);
-end;
-$$;
+create function pruebas.como(p_quien text) returns void language sql as $$
+  select case p_quien when '' then pruebas.claims('') else pruebas.como_sub(case p_quien
+    when 'A' then 'e1100000-0000-4000-8000-00000000000a' when 'U' then 'e1100000-0000-4000-8000-000000000001'
+    when 'C' then 'e1100000-0000-4000-8000-000000000004' else 'e1100000-0000-4000-8000-000000000002' end) end $$;
 grant execute on function pruebas.como(text) to authenticated, service_role;
 create table pruebas.fichas (clave text primary key, valor text);
 grant select, insert on pruebas.fichas to authenticated;

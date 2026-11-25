@@ -30,16 +30,10 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba99.ajeno@vonraab.com', 'equipo', 'Ajeno Pulido');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, anon;
-create function pruebas.como(p_quien text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object('sub',
-    case p_quien when 'A' then 'c9900000-0000-4000-8000-00000000000a' when 'C' then 'c9900000-0000-4000-8000-00000000000c'
-                 else 'c9900000-0000-4000-8000-00000000000f' end,
-    'role', 'authenticated', 'aal', 'aal1')::text, true);
-end;
-$$;
+\ir _como.psql
+create function pruebas.como(p_quien text) returns void language sql as $$
+  select pruebas.como_sub(case p_quien when 'A' then 'c9900000-0000-4000-8000-00000000000a'
+    when 'C' then 'c9900000-0000-4000-8000-00000000000c' else 'c9900000-0000-4000-8000-00000000000f' end) $$;
 grant execute on function pruebas.como(text) to authenticated, anon;
 create function pruebas.extra(p_campana text, p_persona text) returns jsonb language sql as $$
   select extra from public.campana_creadores where campana_id = p_campana and persona_id = p_persona;

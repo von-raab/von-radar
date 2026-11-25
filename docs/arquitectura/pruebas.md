@@ -24,6 +24,9 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   imitación no tiene, se agrega a `supabase/tests/imitacion.sql`.
 - La CI con el Supabase de verdad sigue confirmando (y es la única que corre el hook de registro, los advisors y la
   API).
+- **Entrar como alguien en un pgTAP:** `\ir _como.psql` (en `supabase/tests/database/`) crea el esquema `pruebas` con
+  `pruebas.como_sub(sub, aal)` y `pruebas.claims(texto)`; cada test define su `pruebas.como(p_quien)` con sus personas.
+  `_como.psql` no termina en `.sql` para que ni base-local ni `npx supabase test db` lo corran como prueba.
 - Postgres no escucha en la red: psql entra por un socket Unix dentro de la carpeta de la base (los filtros de red de
   este Mac cuelgan a ratos una conexión a 127.0.0.1); si la ruta no cabe en 103 caracteres, TCP en 127.0.0.1.
 

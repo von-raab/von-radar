@@ -28,21 +28,13 @@ insert into public.miembros (email, rol, nombre) values
   ('prueba92.otra@vonraab.com', 'equipo', 'Otra Noventaydos');
 update public.config_equipo set exigir_codigo_admins = false where id;
 
-create schema pruebas;
-grant usage on schema pruebas to authenticated, anon, service_role;
+\ir _como.psql
 -- Quién hace el cambio: el JWT de la API, dentro de esta transacción ('' = sin sesión: importador, cron, SQL).
-create function pruebas.como(p_quien text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', case p_quien
-    when '' then ''
-    when 'anon' then '{"role":"anon"}'
-    else json_build_object('sub', case p_quien
-        when 'A' then 'c9200000-0000-4000-8000-00000000000a' when 'E' then 'c9200000-0000-4000-8000-00000000000e'
-        when 'D' then 'c9200000-0000-4000-8000-00000000000d' when 'X' then 'c9200000-0000-4000-8000-00000000000f'
-        else 'c9200000-0000-4000-8000-000000000005' end,
-      'role', 'authenticated', 'aal', 'aal1')::text end, true);
-end;
-$$;
+create function pruebas.como(p_quien text) returns void language sql as $$
+  select case p_quien when '' then pruebas.claims('') when 'anon' then pruebas.claims('{"role":"anon"}')
+    else pruebas.como_sub(case p_quien when 'A' then 'c9200000-0000-4000-8000-00000000000a'
+    when 'E' then 'c9200000-0000-4000-8000-00000000000e' when 'D' then 'c9200000-0000-4000-8000-00000000000d'
+    when 'X' then 'c9200000-0000-4000-8000-00000000000f' else 'c9200000-0000-4000-8000-000000000005' end) end $$;
 grant execute on function pruebas.como(text) to authenticated, anon, service_role;
 create function pruebas.uid(p_quien text) returns uuid language sql immutable as $$
   select (case p_quien when 'A' then 'c9200000-0000-4000-8000-00000000000a' when 'E' then 'c9200000-0000-4000-8000-00000000000e'
