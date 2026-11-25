@@ -67,7 +67,7 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - `pruebas/radar.mjs`: `abrirRadar`, `enRadar`, `ponerSesion`, `recargarAlDia`, `esperarGuardados`, `configSinGuardar`,
   `simularTurnstile`, `vigilarErrores(page, {consola, errores})` (bloquea la red externa y junta los errores; la usan
   `abrirRadar` y `codigo.mjs`), `crearCampanaEnB(page, {nombre, cliente, creadores, desde, hasta, antes})` →
-  `{cod, pids}`, `q`, `aviso`, `irACreadores`, `VISTAS` (las 8 del menú) y `RAIZ`.
+  `{cod, pids}`, `q`, `aviso`, `irACreadores`, `VISTAS` (las 8 del menú), `isoEnDias(n)` (la fecha local de dentro de n días) y `RAIZ`.
 - `pruebas/sesiones.mjs` y `global-setup.mjs`: las sesiones de prueba por rol contra el Supabase local. En
   `sesiones.mjs`: `leerBase`, `escribirBase`, `idDe`, `asignar`, `rpc(nombre, cuerpo, {rol})`, `crearEnlacePublico`,
   `crearPropuestaPorApi`, `borrarCampana(cod, rol)`, `borrarPropuesta(id, rol)` y `puedeEntrar`.

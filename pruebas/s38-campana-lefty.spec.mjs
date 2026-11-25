@@ -4,7 +4,7 @@
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas.
 // Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -135,8 +135,6 @@ test('en B, mientras se guarda el estado de un creador su casilla queda deshabil
 test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
   async ({ page }) => {
   // fechas locales del navegador (el mismo huso que este proceso)
-  const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const anoche = new Date(); anoche.setDate(anoche.getDate() - 1); anoche.setHours(23, 59, 0, 0);
   await page.clock.install({ time: anoche });
   const errores = await abrirRadar(page);

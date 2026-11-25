@@ -10,12 +10,10 @@
 // Todo sintético: campañas y propuestas con un nombre único por corrida que se borran al final; en la base se miran ids,
 // fechas y marcas, nunca datos de contacto.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, aviso } from './radar.mjs';
+import { abrirRadar, enRadar, q, aviso, isoEnDias as iso } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe, borrarCampana } from './sesiones.mjs';
 
 const SUF = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const item = (page, id) => page.locator(`#mdCuerpo [data-md-item="${id}"]`);
 const grupo = (page, g) => page.locator(`#mdCuerpo .md-g-${g}`);
 

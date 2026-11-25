@@ -143,6 +143,13 @@ export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, de
   return { cod, pids };
 };
 
+// La fecha local (AAAA-MM-DD) de dentro de `n` días de calendario (negativo: hace `n` días).
+export const isoEnDias = n => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
 export const esperarGuardados = (page) => enRadar(page, async () => { await scGuardarYa(); await guardadosPendientes(); });
 
 // S20: la configuración es del equipo (config_equipo, una sola fila) y solo un admin la guarda. Un test que prueba

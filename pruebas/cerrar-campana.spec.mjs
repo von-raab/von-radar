@@ -5,13 +5,11 @@
 // abrir. El permiso es el de editarla (S81): quien no la creó ni está a cargo no la ve ni la cierra. Todo sintético,
 // con un nombre único por corrida, y se borra al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
 import { leerBase, escribirBase, asignar, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
-const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const cerradaEnBase = async cod => (await leerBase(`campanas?select=extra&id=eq.${q(cod)}`))[0]?.extra?.cerrada ?? null;
 
 // Crea en B una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.

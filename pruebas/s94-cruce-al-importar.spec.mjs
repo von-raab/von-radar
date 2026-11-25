@@ -6,13 +6,11 @@
 // publicidad. Lo que hace el importador al final de cada carga lo prueba `node importador/prueba-ci.mjs cruce` (CI).
 // Todo sintético, con un sufijo por corrida; la campaña y la publicación se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
-const iso = n => { const d = new Date(); d.setDate(d.getDate() + n);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const KW = `s94kw${SUF}`;
 
 /**

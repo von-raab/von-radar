@@ -1,12 +1,11 @@
 // S6 — Detalles de UI, auditoría de uso y fechas.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, isoEnDias as enDias } from './radar.mjs';
 
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
 const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 // Crear campaña con lo que pide el brief (S36: la fecha de término) y dos creadores elegidos.
-const enDias = n => { const d = new Date(Date.now() + n * 864e5); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const armarCampana = async (page, nombre) => {
   await enRadar(page, () => irA('camp'));
   await page.fill('#cNom', nombre);
