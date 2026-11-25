@@ -61,6 +61,26 @@ const errorDeApify = (/** @type {string} */ estado) => `La corrida terminó en A
   : estado === 'ABORTED' ? 'abortado' : 'fuera de tiempo'}.`;
 
 /**
+ * Lanza en Apify la corrida de la captura `id` (ya creada como pendiente) y la deja corriendo. Si Apify no la acepta,
+ * la deja fallida, sin costo y cerrada. Devuelve si se lanzó. Lo usan posts, perfiles e historias (historias-corrida.js).
+ * @param {{repo: any, apify: any, ahora: () => Date, secretos: {webhook: string}, webhookUrl: string}} o
+ * @returns {(id: number, actor: import('./actores.js').Actor, entrada: unknown, o: {tope: number, maxItems: number})
+ *   => Promise<boolean>}
+ */
+const crearLanzarCorrida = ({ repo, apify, ahora, secretos, webhookUrl }) => async (id, actor, entrada, { tope, maxItems }) => {
+  try {
+    const run = await apify.iniciarCorrida(actor.id, actor.armarInput(entrada), { maxTotalChargeUsd: tope, maxItems,
+      timeout: actor.timeout, webhook: { url: webhookUrl, secreto: secretos.webhook } });
+    await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
+    return true;
+  } catch {
+    await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),
+      costo_usd: 0, costo_final: true });
+    return false;
+  }
+};
+
+/**
  * @param {{repo: any, apify: any, secretos: {cron: string, webhook: string}, webhookUrl: string,
  *   resolverCorto?: (link: string) => Promise<string | null>, ahora?: () => Date, origenesExtra?: string[],
  *   almacen?: any, descargar?: (url: string) => Promise<{bytes: Uint8Array, tipo: string} | null>,
@@ -70,7 +90,8 @@ const errorDeApify = (/** @type {string} */ estado) => `La corrida terminó en A
  */
 export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCorto = async () => null,
   ahora = () => new Date(), origenesExtra = [], almacen = null, descargar = async () => null, presupuestoImagenesMs }) => async (req) => {
-  const historias = crearHistorias({ repo, apify, almacen, descargar, ahora, secretos, webhookUrl, presupuestoImagenesMs });
+  const lanzarCorrida = crearLanzarCorrida({ repo, apify, ahora, secretos, webhookUrl });
+  const historias = crearHistorias({ repo, apify, almacen, descargar, ahora, lanzarCorrida, presupuestoImagenesMs });
   const cors = cabecerasCors(req.headers.get('Origin'), origenesExtra);
   const responder = (/** @type {number} */ status, /** @type {any} */ cuerpo) => new Response(cuerpo == null ? null : JSON.stringify(cuerpo),
     { status, headers: { ...cors, ...(cuerpo == null ? {} : { 'Content-Type': 'application/json; charset=utf-8' }) } });
@@ -255,17 +276,9 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       // lo asignado a esta corrida ya no está disponible para la siguiente
       gastadoMes += d.maxTotalChargeUsd;
       if (gastadoCampana != null) gastadoCampana += d.maxTotalChargeUsd;
-      try {
-        const run = await apify.iniciarCorrida(actor.id, actor.armarInput(lote.map(x => x.url)),
-          { maxTotalChargeUsd: d.maxTotalChargeUsd, maxItems: maxItems(lote.length), timeout: actor.timeout,
-            webhook: { url: webhookUrl, secreto: secretos.webhook } });
-        await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
+      if (await lanzarCorrida(id, actor, lote.map(x => x.url), { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length) }))
         ids.push(id);
-      } catch {
-        fallidas++;
-        await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),
-          costo_usd: 0, costo_final: true });
-      }
+      else fallidas++;
     }
     if (!ids.length && fallidas) return ok({ ok: false, motivo: 'apify_fallo' }, 502);
     if (!ids.length && sinPresupuesto) return ok({ ok: false, motivo: 'sin_presupuesto' });
@@ -434,18 +447,13 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       if (!unica && porCampana.size)
         await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
       gastadoMes += d.maxTotalChargeUsd;
-      try {
-        const run = await apify.iniciarCorrida(actor.id, actor.armarInput(lote.map(k => String(k.usuario_norm))),
-          { maxTotalChargeUsd: d.maxTotalChargeUsd, maxItems: maxItems(lote.length), timeout: actor.timeout,
-            webhook: { url: webhookUrl, secreto: secretos.webhook } });
-        await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
-        ids.push(id);
-        if (motivo === 'base') deBase += lote.length; else cuentas += lote.length;
-      } catch {
+      const usuarios = lote.map(k => String(k.usuario_norm));
+      if (!(await lanzarCorrida(id, actor, usuarios, { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length) }))) {
         fallidas++;
-        await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),
-          costo_usd: 0, costo_final: true });
+        continue;
       }
+      ids.push(id);
+      if (motivo === 'base') deBase += lote.length; else cuentas += lote.length;
     }
     if (!ids.length && fallidas) return { ok: false, motivo: 'apify_fallo' };
     if (!ids.length && sinPresupuesto) return { ok: false, motivo: 'sin_presupuesto' };

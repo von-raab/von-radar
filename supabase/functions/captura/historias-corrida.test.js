@@ -179,7 +179,8 @@ describe('programada: historias', () => {
   test('Apify no la acepta → 502 apify_fallo y la corrida queda fallida', async () => {
     apify.falla.iniciar = true;
     expect(await cron('historias')).toMatchObject({ status: 502, cuerpo: { ok: false, motivo: 'apify_fallo' } });
-    expect([...repo.capturas.values()][0]).toMatchObject({ estado: 'fallida' });
+    expect([...repo.capturas.values()][0]).toMatchObject({ estado: 'fallida', error: 'Apify no aceptó la corrida.',
+      terminada: '2026-11-18T23:00:00.000Z', costo_usd: 0, costo_final: true });
   });
 });
 

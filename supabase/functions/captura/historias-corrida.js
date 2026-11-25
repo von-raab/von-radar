@@ -77,9 +77,11 @@ const restarDias = (dia, n) => {
 
 /**
  * @param {{repo: any, apify: any, almacen: any, descargar: (url: string) => Promise<{bytes: Uint8Array, tipo: string} | null>,
- *   ahora: () => Date, secretos: {webhook: string}, webhookUrl: string, presupuestoImagenesMs?: number}} o
+ *   ahora: () => Date, lanzarCorrida: (id: number, actor: any, entrada: unknown, o: {tope: number, maxItems: number})
+ *   => Promise<boolean>, presupuestoImagenesMs?: number}} o
+ *   `lanzarCorrida`: la de manejador.js (deja la captura corriendo o, si Apify no la acepta, fallida).
  */
-export const crearHistorias = ({ repo, apify, almacen, descargar, ahora, secretos, webhookUrl,
+export const crearHistorias = ({ repo, apify, almacen, descargar, ahora, lanzarCorrida,
   presupuestoImagenesMs = PRESUPUESTO_IMAGENES_MS }) => {
   /**
    * La corrida diaria: los creadores en Aceptó o Publicó de las campañas activas (que no gastaron su tope del mes), con
@@ -133,17 +135,9 @@ export const crearHistorias = ({ repo, apify, almacen, descargar, ahora, secreto
       const id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: d.maxTotalChargeUsd });
       if (!campanaId) await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
       gastadoMes += d.maxTotalChargeUsd;
-      try {
-        const run = await apify.iniciarCorrida(actor.id, actor.armarInput(lote),
-          { maxTotalChargeUsd: d.maxTotalChargeUsd, maxItems: lote.length * HISTORIAS_POR_USUARIO, timeout: actor.timeout,
-            webhook: { url: webhookUrl, secreto: secretos.webhook } });
-        await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
+      if (await lanzarCorrida(id, actor, lote, { tope: d.maxTotalChargeUsd, maxItems: lote.length * HISTORIAS_POR_USUARIO }))
         ids.push(id);
-      } catch {
-        fallidas++;
-        await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),
-          costo_usd: 0, costo_final: true });
-      }
+      else fallidas++;
     }
     if (!ids.length && fallidas) return ok({ ok: false, motivo: 'apify_fallo' }, 502);
     if (!ids.length && sinPresupuesto) return ok({ ok: false, motivo: 'sin_presupuesto' });

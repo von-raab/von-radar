@@ -240,6 +240,8 @@ describe('actualizar (el botón "Actualizar cifras")', () => {
     const r = await pedir({ accion: 'actualizar', campana_id: 'c1' });
     expect(r).toMatchObject({ status: 502, cuerpo: { ok: false, motivo: 'apify_fallo' } });
     expect([...repo.capturas.values()].every(k => k.estado === 'fallida' && !/500/.test(k.error))).toBe(true);
+    for (const k of repo.capturas.values()) expect(k).toMatchObject({ error: 'Apify no aceptó la corrida.',
+      terminada: '2026-11-17T13:00:00.000Z', costo_usd: 0, costo_final: true });
     apify.falla.iniciar = false;
     expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.ok).toBe(true);
   });

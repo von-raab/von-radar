@@ -94,6 +94,15 @@ describe('programada perfiles: apagada', () => {
 });
 
 describe('programada perfiles: los activos (base apagada)', () => {
+  test('Apify no las acepta → apify_fallo y cada corrida queda fallida, sin costo y cerrada', async () => {
+    apify.falla.iniciar = true;
+    expect(await perfiles()).toEqual({ status: 200, cuerpo: { ok: false, motivo: 'apify_fallo' } });
+    expect(filas()).toHaveLength(2);
+    for (const k of filas()) {
+      expect(k).toMatchObject({ estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: '2026-11-16T12:00:00.000Z', costo_usd: 0, costo_final: true });
+      expect(k.run_id ?? null).toBeNull();
+    }
+  });
   test('una corrida por red con las cuentas de campañas activas y propuestas abiertas', async () => {
     const r = await perfiles();
     expect(r.status).toBe(200);

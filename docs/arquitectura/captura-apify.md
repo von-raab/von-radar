@@ -82,6 +82,8 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
     `x-radar-webhook` (los dos secretos se comparan en tiempo constante);
   - motivos cerrados en `MOTIVOS`;
   - `lanzarPosts`: una corrida por red y lote de 100 con `decidir` de `topes.js` y el reparto por campaña;
+  - `crearLanzarCorrida`: lanza una corrida en Apify y deja la captura `corriendo` o, si Apify no la acepta, `fallida`
+    sin costo; la usan posts, perfiles e historias (se le pasa a `crearHistorias`);
   - `procesar` con `repo.reclamar`/`soltar` para que el webhook sea idempotente; `reconciliar`.
 - `apify.js`: `fetch` inyectable, token solo en `Authorization`, un reintento ante 429/5xx/red, `ErrorApify` con status
   y texto fijo, `webhooks` en base64 con `headersTemplate`.
