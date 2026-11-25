@@ -6,11 +6,10 @@
 // Cada una lleva su etiqueta "demo" al lado.
 import { store } from './store.js';
 import { pf } from './formato.js';
-import { M } from '../estado.js';
 
 export let DEMO_TR = false;
 { const g = store.getTexto('radar_tend');
-  if (g !== null) DEMO_TR = g === '1' && !M.historia; }
+  if (g !== null) DEMO_TR = g === '1'; }
 const hashN = t => { let h = 2166136261;
   for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0); };

@@ -34,8 +34,6 @@ test('el Home dice "Home" y "Versión 1.0", sin flechas de demostración', async
   await expect(page.locator('#hTit')).toHaveText('Home');
   await expect(page.locator('#hSub')).toContainText('Versión 1.0');
   await expect(page.locator('#hSub')).toContainText('última carga');
-  await expect(page.locator('#hBanner')).not.toContainText('demostración');
-  await expect(page.locator('#hBanner')).not.toContainText('flechas apagadas');
   expect(await page.locator('#vHome .tr.demo').count()).toBe(0);
   await expect(page.locator('#hMas')).toBeVisible();
   await expect(page.locator('#hMias')).toBeVisible();

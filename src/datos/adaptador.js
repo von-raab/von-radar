@@ -256,8 +256,6 @@ export const adaptar = filas => {
   const { generado, ...deCampanas } = metaDeCampanas(filas, todas);
   const meta = {
     generado,
-    capturas: 1,
-    historia: false,
     bench,
     ...deCampanas,
     eficiencia_red,

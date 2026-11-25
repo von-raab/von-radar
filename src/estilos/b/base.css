@@ -292,7 +292,6 @@
 :root[data-diseno="b"] .tr{font-family:var(--b-letra);font-weight:500;font-size:12px;letter-spacing:0}
 
 /* ---------- avisos y franjas ---------- */
-:root[data-diseno="b"] .hbanner,
 :root[data-diseno="b"] .hseguir{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
   font-size:13.5px;color:var(--b-muted)}
 :root[data-diseno="b"] .scconflicto{background:var(--b-warn-bg);border:1px solid var(--b-warn-borde);

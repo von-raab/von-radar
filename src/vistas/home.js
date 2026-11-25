@@ -80,12 +80,6 @@ export const pintarHome = () => {
   $('hSub').textContent = `${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas · ` +
     (M.n_scouting ? `${nf(M.n_medidos)} con métricas medidas y ${nf(M.n_scouting)} con ficha de ` +
       `scouting · ` : '') + `última carga ${M.generado}` + ` · Versión ${VERSION}`;
-  // con una sola captura no hay flechas ni aviso que dar
-  $('hBanner').innerHTML = M.historia ? `<span>Las flechas comparan la primera y la última captura de la base
-       (${M.capturas} capturas).</span>` : '';
-  // qué está mostrando el aviso, para el CSS: 'real' o 'nada' (una sola captura)
-  $('hBanner').dataset.estado = M.historia ? 'real' : 'nada';
-  $('hBanner').classList.toggle('oculto', !M.historia);
 
   // sin las archivadas (S75), como Tus campañas, las alertas y el calendario
   const { activas: cAct, finalizadas: cFin } = kpisCampanas(todasCampanas(), estadoCamp);
