@@ -79,11 +79,7 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 @keyframes dibujar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes fantasma{from{opacity:.42}to{opacity:0}}
 @keyframes subir{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-.cpcard{animation:subir .36s ease both;animation-delay:calc(var(--i,0)*45ms)}
-.hk{animation:subir .34s ease both;animation-delay:calc(var(--i,0)*40ms)}
-.campana{animation:subir .4s ease both;animation-delay:calc(var(--i,0)*70ms)}
 .hbar .via i,.metro .via i{transition:width .72s cubic-bezier(.2,.85,.25,1)}
-.pkrow{animation:aparecer .2s ease both}
 /* la carta cobra vida al pasar el mouse */
 .carta:hover .ranura .ini{transform:scale(1.05)}
 .ranura .ini{transition:transform .3s cubic-bezier(.2,.8,.3,1)}
@@ -106,7 +102,7 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
   background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden;
   box-shadow:var(--shadow);margin-bottom:26px}
-.hk{background:var(--surface);padding:15px 16px}
+.hk{background:var(--surface);padding:15px 16px;animation:subir .34s ease both;animation-delay:calc(var(--i,0)*40ms)}
 .hk b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:27px;
   line-height:1.05;font-variant-numeric:tabular-nums}
 .hk .lb{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);
@@ -157,7 +153,7 @@ header{position:sticky;top:0;z-index:40;background:var(--surface);
   letter-spacing:.14em;color:var(--ink3);text-transform:uppercase;margin-top:1px}
 nav{display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3px;
   flex-wrap:wrap;max-width:100%}
-nav button{background:transparent;border:0;border-radius:7px;padding:7px 14px;cursor:pointer;
+nav button{position:relative;background:transparent;border:0;border-radius:7px;padding:7px 14px;cursor:pointer;
   color:var(--ink2);font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
 nav button:hover{color:var(--ink)}
 /* S58: Clientes es solo de la versión B (src/estilos/b/clientes.css lo muestra); en A sigue oculto */
@@ -227,14 +223,13 @@ nav button:is([aria-current="page"],[data-actual]){background:var(--vr);color:va
 .tsep{width:1px;background:var(--line2);margin:2px 6px;align-self:stretch}
 
 /* ---------------- resultados ---------------- */
-main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
+main{max-width:1320px;margin:0 auto;padding:0 20px 80px;animation:vistaentra .34s cubic-bezier(.2,.9,.3,1) both}
 .rbar{display:flex;align-items:baseline;gap:12px;padding:22px 2px 14px;flex-wrap:wrap;
   border-top:1px solid var(--line);margin-top:10px}
 .rbar h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;margin:0;
   text-transform:uppercase;letter-spacing:.02em}
 .rbar .c{color:var(--ink3);font-size:13px}
 .rbar #bAlta{margin-left:auto}
-.rbar .ord{display:flex;align-items:center;gap:7px}
 /* Los campos no heredan el color del texto: sin esto, en tema oscuro el valor escrito sale
    casi negro sobre fondo negro. Vale para todos los tipos de input, no solo number y text. */
 input,select,textarea{background:var(--surface);color:var(--ink);
@@ -246,7 +241,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vr);
 select option{background:var(--surface);color:var(--ink)}
 input[type=search]::-webkit-search-cancel-button{filter:invert(var(--inv,0))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:20px}
-.masw{display:flex;gap:9px;justify-content:center;align-items:center;padding:26px 0 4px;
+.masw{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;align-items:center;padding:26px 0 4px;
   flex-wrap:wrap}
 .masw.oculto{display:none}
 .masw .pbtn{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.05em;
@@ -315,7 +310,6 @@ input[type=search]::-webkit-search-cancel-button{filter:invert(var(--inv,0))}
   display:grid;place-items:center;font-size:10.5px;font-weight:700;padding:0 4px;
   font-family:"Barlow Condensed",sans-serif}
 .bcmp.listo{animation:pulso 1.7s ease-in-out infinite}
-@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(243,218,40,.6)}50%{box-shadow:0 0 0 8px rgba(243,218,40,0)}}
 .cmpdock{position:fixed;left:50%;bottom:16px;transform:translate(-50%,26px);z-index:58;
   background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);
   padding:10px 12px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;
@@ -489,12 +483,11 @@ table.lst tbody tr{cursor:pointer}
 .campo{display:flex;flex-direction:column;gap:5px}
 .campo input,.campo select{width:100%}
 .sug{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:10px}
-.sugrow{display:flex;align-items:center;gap:11px;background:var(--surface);
+.sugrow{display:flex;align-items:center;gap:11px;background:var(--surface);cursor:pointer;transition:border-color .12s;
   border:1px solid var(--line);border-radius:11px;padding:10px 12px}
 .sugrow .av{width:38px;height:38px;border-radius:9px;flex:none;display:grid;place-items:center;
   font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:14px;color:var(--negro)}
 .sugrow .nm{min-width:0;flex:1}
-.sugrow{cursor:pointer;transition:border-color .12s}
 .sugrow:hover{border-color:var(--line2)}
 .sugrow .nm b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
@@ -552,7 +545,8 @@ table.lst tbody tr{cursor:pointer}
   text-transform:uppercase}
 /* campañas */
 .cpsfiltros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
-.cpcard{background:var(--surface);border:1px solid var(--line);border-radius:13px;
+.cpcard{animation:subir .36s ease both;animation-delay:calc(var(--i,0)*45ms);
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
   box-shadow:var(--shadow);padding:16px 18px;margin-bottom:14px;display:grid;
   grid-template-columns:1fr;gap:14px;cursor:pointer;transition:border-color .12s}
 .cpcard:hover{border-color:var(--line2)}
@@ -591,7 +585,8 @@ table.lst tbody tr{cursor:pointer}
 .doc p{font-size:13.5px;line-height:1.65;color:var(--ink2)}
 .doc p b{color:var(--ink)}
 /* estadistica */
-.campana{background:var(--surface);border:1px solid var(--line);border-radius:13px;
+.campana{animation:subir .4s ease both;animation-delay:calc(var(--i,0)*70ms);
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
   box-shadow:var(--shadow);padding:18px}
 .campana svg{width:100%;height:auto;display:block}
 .campana + .campana{margin-top:18px}
@@ -650,7 +645,6 @@ table.lst tbody tr{cursor:pointer}
 .frac .num{border-bottom:1.4px solid currentColor;padding:0 6px 2px}
 .frac .den{padding:2px 6px 0}
 .frac.chico{font-size:.92em}
-.prop{margin-bottom:14px}
 .prop h5{font-family:"Barlow Condensed",sans-serif;font-size:15px;text-transform:uppercase;
   letter-spacing:.05em;margin:0 0 4px;font-weight:700}
 .prop p b{color:var(--ink)}
@@ -738,7 +732,7 @@ table.lst tbody tr{cursor:pointer}
 .pkbuscar svg{position:absolute;left:19px;top:18px;color:var(--ink3)}
 .pkbuscar input{width:100%;padding:7px 9px 7px 30px;font-size:13px}
 .pklist{max-height:264px;overflow-y:auto}
-.pkrow{display:flex;align-items:center;gap:10px;padding:8px 11px;cursor:pointer;
+.pkrow{animation:aparecer .2s ease both;display:flex;align-items:center;gap:10px;padding:8px 11px;cursor:pointer;
   border-top:1px solid var(--line)}
 .pkrow:first-child{border-top:0}
 .pkrow:hover,.pkrow[aria-selected="true"]{background:var(--surface2)}
@@ -1040,22 +1034,15 @@ textarea{background:var(--surface);border:1px solid var(--line2);border-radius:8
 /* ---------------- movimiento: rápido, corto y con intención ----------------
    Regla de la casa: entre 200 y 500ms, y solo donde guía el ojo. Nada que se mueva solo
    más de una vez, y todo se apaga con prefers-reduced-motion. */
-main{animation:vistaentra .34s cubic-bezier(.2,.9,.3,1) both}
 @keyframes vistaentra{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
 button,.tag,.pbtn,.tbtn,.cmpchip,.pchip2{transition:transform .16s cubic-bezier(.2,.9,.3,1),
   background-color .18s, border-color .18s, color .18s, box-shadow .2s}
 button:active,.pbtn:active,.tbtn:active,.tag:active{transform:scale(.965)}
-nav button{position:relative}
 .hcard,.campana,.pcard{transition:box-shadow .24s, transform .24s cubic-bezier(.2,.9,.3,1)}
 tr[data-id]{transition:background-color .16s}
 .lst tbody tr{animation:subir .3s both;animation-delay:calc(var(--i,0)*22ms)}
-@media (prefers-reduced-motion:reduce){
-  main,.kpi,.lst tbody tr,.item,.invfila,.noti-it,.vcarta{animation:none!important}
-  *{transition-duration:.01ms!important}
-}
 
 /* ---------------- que nada empuje la página a lo ancho ---------------- */
-.tablaw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .pie span{display:inline;max-width:100%}
 .pie,.pie *{overflow-wrap:anywhere;word-break:normal}
 .tablaw table{min-width:520px}
@@ -1073,7 +1060,6 @@ tr[data-id]{transition:background-color .16s}
   .tutkal{min-height:158px}
 }
 
-.masw{flex-wrap:wrap}
 .pgb{min-width:36px;justify-content:center;padding:7px 11px;font-variant-numeric:tabular-nums}
 .pgb[disabled]{opacity:.35;cursor:not-allowed}
 .pgb[aria-current="page"]{pointer-events:none}
@@ -1178,7 +1164,6 @@ tr[data-id]{transition:background-color .16s}
   .propbarra,header,nav,.cmpdock,.tutw{display:none!important}
   .propw{position:static;opacity:1;background:#fff}
   .prophoja{break-after:page;border:0;padding:0 0 24px;background:#fff;color:#000}
-  body{background:#fff}
 }
 
 /* ---------------- Kal.AI en modo asistente ---------------- */
