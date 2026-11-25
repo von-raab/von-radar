@@ -19,7 +19,6 @@ import {
 import { esc } from '../ui/escape.js';
 
 const RED = { INSTA: 'Instagram', TIK_TOK: 'TikTok', YOUTUBE: 'YouTube', TWEET: 'X' };
-const TRAMO = { Nano: 'Nano', Micro: 'Micro', Macro: 'Macro', Celebrity: 'Celebrity' };
 // una fecha sola ('2026-11-05') se lee a mediodía local: a medianoche UTC, en Chile caería el día anterior
 const fechaLarga = iso => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso)
   .toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -317,7 +316,7 @@ const tarjeta = (c, i) => {
       <span class="pl-foto"><span aria-hidden="true">${ini}</span></span>
       <div class="pl-id">
         <h3 class="pl-usuario">@${esc(c.usuario)}</h3>
-        <p class="pl-red">${esc(red)}${c.tramo ? ` · <span class="pl-tramo">${esc(TRAMO[c.tramo] || c.tramo)}</span>` : ''}</p>
+        <p class="pl-red">${esc(red)}${c.tramo ? ` · <span class="pl-tramo">${esc(c.tramo)}</span>` : ''}</p>
       </div>
     </div>
     <dl class="pl-datos">
