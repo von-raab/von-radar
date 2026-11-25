@@ -46,6 +46,9 @@ npm run preview      # sirve dist/ con las cabeceras de producción
   cuesta minutos. La base (migraciones, RLS, pgTAP) se prueba sin Docker con `bash scripts/base-local.sh todo`, que
   necesita el Postgres 17 de Homebrew con pgTAP (`/opt/homebrew/opt/postgresql@17`; otro, con `PG_BIN=…`). El
   script no instala nada: si falta, dice qué.
+- Cómo se ven las pantallas, sin Docker ni Supabase: `npm run revision-visual -- origin/v5` compara las de `origin/v5`
+  con las de tu árbol (con una base de mentira); para después de una limpieza o un cambio de CSS que no debería verse.
+  Detalle en `docs/arquitectura/pruebas.md`, "Revisión visual".
 - Comandos, reglas y cómo probar: `CLAUDE.md`. Las palabras de la casa (B, S##, VRnnn, Kal.AI, el puente…): el
   glosario de [`docs/arquitectura/README.md`](docs/arquitectura/README.md#glosario).
 

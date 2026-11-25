@@ -238,6 +238,8 @@ El detalle está en `docs/arquitectura/pruebas.md`.
 - **Los E2E necesitan el Supabase local** (Docker: `npx supabase start`; pasos en `docs/supabase.md`, "Los E2E de la
   app"). Sin Docker corren en la CI (`ci.yml`), que se paga por minuto. Sin trazas, capturas ni videos: pueden mostrar
   datos personales.
+- **Revisión visual, sin Docker:** `npm run revision-visual -- origin/v5` compara las pantallas con las del árbol
+  actual; una tabla, RPC o pantalla nueva va también a su base de mentira (`pruebas.md`, "Revisión visual").
 - `abrirRadar(page, {rol})` entra con la sesión de ese rol y espera el Home pintado. Antes de copiar un helper, búscalo
   en `radar.mjs`, `sesiones.mjs`, `codigo.mjs` y, para la captura, `captura-falsa.mjs`.
 - **La base es compartida:** los tests corren en paralelo contra el mismo Supabase; lo que se crea lleva un nombre

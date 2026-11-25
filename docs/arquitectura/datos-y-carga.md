@@ -100,6 +100,9 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 - Se borra al salir, con la sesión vencida y sin acceso.
 - Cada tabla nueva que va a la copia sube `ESQUEMA_COPIA` (hoy 8; el historial de versiones está en
   `docs/historia-por-slice.md`).
+- Una tabla o RPC nueva va también a la base de mentira de la revisión visual
+  (`scripts/revision-visual/base-falsa.mjs`): `base-falsa.test.js` falla si la carga o `src/` piden algo que ella no
+  tiene ([pruebas.md](pruebas.md), "Revisión visual").
 
 ## Paginar (`datos/paginar.js`)
 

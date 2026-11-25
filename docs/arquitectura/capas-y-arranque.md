@@ -89,6 +89,9 @@ Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la 
 - `usuarios.js`, `mi-clave.js`, `mi-cuenta.js`, `seguridad.js`: [acceso-y-sesion.md](acceso-y-sesion.md)
 - `perezosas.js`, `cargadores.js`, `cargadores-test.js`: "Vistas que cargan aparte", abajo.
 
+Una pantalla nueva va también a `VISTAS` de `scripts/revision-visual/capturar.mjs`, y lo que pida a la base, a
+`base-falsa.mjs` ([pruebas.md](pruebas.md), "Revisión visual").
+
 ## Mapa de `src/calculo/`
 
 **Lógica pura**, sin DOM, sin red y sin globales: lo que necesita (personas, `CFG`, fórmulas) lo recibe por parámetro.

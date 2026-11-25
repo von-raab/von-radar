@@ -13,6 +13,7 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 | La base: `bash scripts/base-local.sh todo` | local | sí |
 | La base con el Supabase de verdad (`supabase.yml`) | CI | no |
 | E2E: `npm test` | local con Docker, o CI (`ci.yml`) | no |
+| Las pantallas entre dos versiones: `npm run revision-visual -- <antes>` ("Revisión visual", abajo) | local | sí |
 
 `npm run test:unit` es lo mismo que `npx vitest run`.
 
@@ -205,6 +206,58 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - `pruebas/s71-captcha-login.spec.mjs` prueba los dos modos: sin la clave (el `dist/` de la CI: sin Cloudflare en el
   build ni en la CSP), y con la clave de prueba de Cloudflare en un build propio que arma en una carpeta temporal.
 - El Supabase local no tiene el CAPTCHA encendido: se prueba que el token viaja, no que Auth lo exija.
+
+## Revisión visual (`scripts/revision-visual/`)
+
+Compara cómo se ven las pantallas entre dos versiones del código, **sin Docker ni Supabase**: arma el build de test de
+cada una, lo abre en Chromium contra una base de mentira y compara las capturas pixel a pixel.
+
+- **Cuándo:** después de una limpieza o un cambio de CSS que no debería verse (reglas que se borran o se juntan, código
+  muerto de una vista, un helper que reemplaza a otro). Si dice "72 pares, 72 iguales", las pantallas que cubre no
+  cambiaron. También para ver qué cambió exactamente un arreglo visual (`--detalle`).
+- **Cómo:**
+
+  ```bash
+  npm run revision-visual -- origin/v5             # origin/v5 contra el árbol actual (con lo que no está commiteado)
+  npm run revision-visual -- origin/v5 HEAD        # contra lo commiteado
+  npm run revision-visual -- 3259207 origin/v5 --detalle --vistas campanas,clientes --temas oscuro
+  ```
+
+  Sin `[despues]`, el después es el árbol actual: lo versionado y lo nuevo sin ignorar, tal como está en el disco.
+  Opciones: `--vistas a,b`, `--anchos 1280,390`, `--temas claro,oscuro`, `--detalle` y `--salida <carpeta>` (fuera del
+  repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (18 vistas × 2 anchos × 2 temas = 72 pares), ~3 min.
+- **Qué hace:** por cada versión copia el código a una carpeta temporal fuera del repo (`git archive`; el árbol actual,
+  archivo por archivo), usa el `node_modules` del repo si su `package-lock.json` es igual (si no, `npm ci` en la
+  copia), arma `npm run build:test` con `VITE_SUPABASE_URL=http://127.0.0.1:54321` y una publishable key inventada
+  (ninguna `VITE_` de afuera ni `.env`), lo sirve con `vite preview --mode test` en un puerto libre y lo captura. Los
+  servidores se apagan y las copias se borran siempre, aunque algo falle o se corte con Ctrl+C (como `base-local.sh`).
+- **El resultado:** "N pares, M iguales" y una línea por par distinto (cuántos pixeles y entre qué filas; si cambió el
+  alto, los dos tamaños). Con `--detalle`, además, la diferencia más grande de un canal (0–255), cuántos pixeles por
+  tramo, las zonas y una imagen por par en `<salida>/diferencias/`: antes | después | lo distinto en magenta. Después,
+  las vistas que no se pudieron abrir, lo que la base de mentira no supo contestar y las líneas de la consola que salen
+  en una versión y no en la otra. Las capturas quedan en la carpeta temporal que nombra al final. Sale con 0 si todo es
+  igual, 1 si algo cambió o una vista no se abrió, 2 si algo falló.
+- **Repetible:** hora fija (`AHORA`, en `base-falsa.mjs`), movimiento reducido y `animations: 'disabled'`, las fuentes
+  cargadas, `Math.random` con semilla, `bypassCSP` (el build de test trae el eval del puente), es-CL y
+  America/Santiago, escala 1, y Chromium con el rasterizado determinista (`ARGS_CHROMIUM` de `capturar.mjs`): sin él,
+  de vez en cuando un borde redondeado salía un tono distinto entre dos corridas del mismo código.
+- **Las piezas:** `base-falsa.mjs` (los datos inventados y `responder(pedido)`: tablas y RPC por REST con los filtros
+  que la app usa, Auth, Edge Functions, Storage y el WebSocket de Realtime; no aplica la RLS ni guarda nada, y anota
+  lo que no conoce), `capturar.mjs` (`VISTAS`: cómo se abre cada pantalla y qué esperar), `comparar.mjs` y
+  `revision.mjs` (el comando). `capturar.mjs` (contra una URL ya servida) y `comparar.mjs` (dos carpetas) también se
+  corren solos: el uso está en su cabecera.
+- **Que no se desfase:** `base-falsa.test.js` corre la carga de verdad (`cargarFilas` de `datos/cargar.js`, con el
+  cliente de `datos/cliente.js`) contra la base de mentira y falla si pide algo que no sabe contestar o si una fila no
+  trae una columna que la carga pide; también, si `src/` nombra una tabla, RPC, Edge Function o bucket que la base de
+  mentira no tiene. `comparar.test.js` y `revision.test.js` prueban la comparación y los argumentos.
+- **Una tabla, una RPC o una pantalla nueva se suma a la base de mentira:** la tabla a `TABLAS` y la RPC a `RPC` de
+  `base-falsa.mjs` (con filas inventadas si una vista la pinta; si la carga la lee, con todas sus columnas), y la
+  pantalla a `VISTAS` de `capturar.mjs` (el botón que la abre y el selector que dice que ya se ve). Datos siempre
+  inventados: nombres "Ficticio", RUT `FICTICIO-nn`, correos `@example.com`.
+- **Qué no cubre:** las interacciones (menús abiertos, editar, arrastrar en el tablero, diálogos, Kal.AI): solo cada
+  pantalla tal como abre. Entra como admin: lo que ve un `equipo` no se mira. Ni la RLS ni lo que devuelve la base de
+  verdad (los datos son siempre los mismos), ni las fotos (nadie tiene), ni el build de producción con su CSP
+  (`s22-csp.spec.mjs`). No reemplaza los E2E (`npm test`): una pantalla igual puede funcionar mal.
 
 ## Abrir la app en local
 
