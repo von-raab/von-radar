@@ -68,11 +68,13 @@ describe('adaptar: las personas', () => {
     expect(conHist.every(p => p.hist.every(h => h.c === 'Campaña Sintética Uno' && (h.act === 0 || h.act === 1)))).toBe(true);
   });
 
+  /** Una sola persona sintética, sin cuentas ni contacto; cada test pone sus campañas y piezas. */
+  const conUna = tablas => adaptar({ personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1,
+    er: null, comuna: null, nicho: null, origen: 'manual', extra: {} }], cuentas: [], contactos: [], piezas: [], despachos: [],
+    config_equipo: [], campana_creadores: [], ...tablas });
+
   test('cada participación guarda el id de su campaña (`cid`): dos campañas con el mismo nombre no se confunden', () => {
-    const { personas: ps } = adaptar({
-      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
-        nicho: null, origen: 'manual', extra: {} }],
-      cuentas: [], contactos: [], piezas: [], despachos: [], config_equipo: [],
+    const { personas: ps } = conUna({
       campanas: [{ id: 'c-nav-1', nombre: 'Navidad', tipo: 'campana', cliente: 'Cliente X', origen: 'radar', extra: {} },
         { id: 'c-nav-2', nombre: 'Navidad', tipo: 'campana', cliente: 'Cliente X', origen: 'radar', extra: {} }],
       campana_creadores: [{ campana_id: 'c-nav-1', persona_id: 'x:1', piezas: 1, activado: false, extra: { estado: 'publico' } },
@@ -82,10 +84,7 @@ describe('adaptar: las personas', () => {
   });
 
   test('S84: el responsable del creador en la campaña va en su participación (`resp`), solo si tiene', () => {
-    const { personas: ps } = adaptar({
-      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
-        nicho: null, origen: 'manual', extra: {} }],
-      cuentas: [], contactos: [], piezas: [], despachos: [], config_equipo: [],
+    const { personas: ps } = conUna({
       campanas: [{ id: 'c-1', nombre: 'Uno', tipo: 'campana', origen: 'radar', extra: {} },
         { id: 'c-2', nombre: 'Dos', tipo: 'campana', origen: 'radar', extra: {} }],
       campana_creadores: [{ campana_id: 'c-1', persona_id: 'x:1', piezas: 1, activado: false, extra: {}, responsable: 'u-ana' },
@@ -96,10 +95,7 @@ describe('adaptar: las personas', () => {
   });
 
   test('S58: cada pieza guarda el id de su campaña (`cid`), para sumarla al cliente de esa campaña', () => {
-    const { personas: ps } = adaptar({
-      personas: [{ id: 'x:1', usuario: 'prueba_uno', nombre: null, tramo: 'Micro', seg: 1, er: null, comuna: null,
-        nicho: null, origen: 'manual', extra: {} }],
-      cuentas: [], contactos: [], despachos: [], config_equipo: [], campana_creadores: [],
+    const { personas: ps } = conUna({
       campanas: [{ id: 'c-1', nombre: 'Uno', tipo: 'campana', cliente: 'Cliente X', origen: 'import', extra: {} }],
       piezas: [{ id: 1, persona_id: 'x:1', campana_id: 'c-1', red: 'INSTA', er: '0.05', extra: {} },
         { id: 2, persona_id: 'x:1', campana_id: null, red: 'INSTA', er: null, extra: {} }],
