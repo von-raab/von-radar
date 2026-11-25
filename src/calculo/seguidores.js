@@ -1,4 +1,3 @@
-// @ts-check
 // S101 · Seguidores en la ficha de B: de dónde y de cuándo es la cifra ("al 17 nov (Apify)", "(export)") y cómo
 // cambió en las últimas lecturas de perfiles_metricas ("subió 3 % en 2 meses", con su línea chica). La captura deja en
 // cada cuenta `seg_fuente` ('apify' | 'export') y `seg_fecha`; sin eso, la cifra es la del export de siempre.

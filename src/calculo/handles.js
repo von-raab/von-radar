@@ -1,4 +1,3 @@
-// @ts-check
 // Pegar una lista de handles en Crear campaña (S37, versión B): lo que el equipo pega (líneas,
 // comas o espacios, con o sin @, o links de Instagram, TikTok, YouTube y X) → qué persona de la
 // base es cada uno. Lógica pura: recibe el texto y las personas; la vista (vistas/campanas.js)

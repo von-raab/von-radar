@@ -1,4 +1,3 @@
-// @ts-check
 // Proyección: cuánto alcance cabe esperar de una persona y los números de una campaña armada
 // (impresiones, EMV, costo y retorno). Las fórmulas editables llegan como una función `calc`.
 

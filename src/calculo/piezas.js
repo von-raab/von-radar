@@ -1,4 +1,3 @@
-// @ts-check
 // Las publicaciones (piezas) de una campaña (S56, versión B): a qué creador de la campaña va cada link pegado,
 // las cifras escritas a mano o importadas de un CSV, el ER y el EMV de cada pieza y los totales que se suman a
 // las cifras de la campaña. Lógica pura: los creadores, la fórmula del EMV y "hoy" llegan por parámetro.

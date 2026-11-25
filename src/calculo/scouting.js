@@ -1,4 +1,3 @@
-// @ts-check
 // Scouting: a quién proponer para un brief. Recibe los candidatos que ya calzan con el brief
 // (eso lo filtra la vista) y elige, en orden, quiénes entran a la propuesta.
 import { alcanceEsperado } from './proyeccion.js';

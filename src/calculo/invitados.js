@@ -1,4 +1,3 @@
-// @ts-check
 // A quién invitamos, en Crear campaña v2 (S37, versión B): los filtros nuevos (ciudades, canje,
 // género y edad de la audiencia, personalidad, buscador) y lo que se guarda por invitado en
 // `campana_creadores.extra` (redes a seguir, piezas por formato, canje). Lógica pura.

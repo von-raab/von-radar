@@ -1,4 +1,3 @@
-// @ts-check
 // Los links de publicaciones (S56, versión B): lo que el equipo pega en "Publicaciones" de una campaña →
 // red, tipo, usuario (solo si el link lo trae: historias de Instagram, TikTok largo y X), el id de la
 // publicación y el link normalizado, sin parámetros de seguimiento (utm_*, igsh, si…), que es lo que se

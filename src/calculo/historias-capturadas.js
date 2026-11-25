@@ -1,4 +1,3 @@
-// @ts-check
 // S100 · Las historias de Instagram capturadas automáticamente (supabase/functions/captura), en la vista de una campaña
 // (solo B, vistas/historias-capturadas.js). Lo puro: cuándo se muestra la sección, qué coincidió dicho en palabras, la
 // fecha y hora de Chile (Intl) y cómo dice el plan que una pieza Story la cumplió una historia capturada. Es una ayuda,

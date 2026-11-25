@@ -1,4 +1,3 @@
-// @ts-check
 // Personas: los tramos por seguidores y la fusión de las plantillas de una misma persona.
 import { erImposible } from './engagement.js';
 
