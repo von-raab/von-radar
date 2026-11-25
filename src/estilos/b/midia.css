@@ -4,11 +4,10 @@
      .hal-midia    la línea "Mi día: 3 vencidos · 2 para hoy →" arriba del banner de alertas del Home
      #vMiDia       la vista: Vencido, Hoy, Próximos 7 días y Esperando a otros; cada ítem con su acción
      .md-marcada   la fila de la campaña que se abrió desde Mi día (se apaga sola)
-   Todo bajo :root[data-diseno="b"]: en A no aplica nada (y #navMiDia nace hidden).
+   Todo bajo :root[data-diseno="b"].
    ============================================================================================ */
 
 /* ---------- la entrada de la barra ---------- */
-:root[data-diseno="b"] #navMiDia[hidden]{display:flex!important}
 :root[data-diseno="b"] #navMiDia{position:relative}
 :root[data-diseno="b"] #navMiDia .cuenta{margin-left:auto;min-width:20px;padding:0 6px;border-radius:var(--b-r-chip);
   background:var(--b-neg-bg);color:var(--b-neg-ink);font-size:12px;font-weight:600;line-height:20px;text-align:center;

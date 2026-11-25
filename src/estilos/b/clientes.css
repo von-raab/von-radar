@@ -6,9 +6,6 @@
    se deslizan de lado dentro de su marco y nada se sale de la pantalla.
    ============================================================================================ */
 
-/* la entrada de la barra lateral: en A está oculta (radar.css); en B, como las demás secciones */
-:root[data-diseno="b"] #navClientes[hidden]{display:flex!important}
-
 /* la serie de datos del gráfico: el amarillo de la marca un paso más oscuro, para que la columna se lea sobre
    la superficie clara (3:1); en oscuro, un paso más apagado que el amarillo lleno. Validado con la skill dataviz. */
 :root[data-diseno="b"] #vClientes{--cl-serie:#9E8608}

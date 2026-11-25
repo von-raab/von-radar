@@ -156,8 +156,6 @@ nav{display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3p
 nav button{position:relative;background:transparent;border:0;border-radius:7px;padding:7px 14px;cursor:pointer;
   color:var(--ink2);font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
 nav button:hover{color:var(--ink)}
-/* S58: Clientes es solo de la versión B (src/estilos/b/clientes.css lo muestra); en A sigue oculto */
-#navClientes[hidden]{display:none}
 /* 2026-11-17: la vista actual es aria-current="page" (antes la barra se hacía pasar por pestañas); "Más", data-actual */
 nav button:is([aria-current="page"],[data-actual]){background:var(--vr);color:var(--negro)}
 @media (max-width:700px){
@@ -1233,8 +1231,6 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 .acceso .accclave{font-size:13px}
 .acceso .accclave code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--line);
   font-size:13px;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
-/* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
-.copia-aviso{display:none}
 
 /* ---------------- "Cambiar mi contraseña" (S65) ----------------
    Un <dialog> modal (showModal: atrapa el foco, Esc lo cierra). Con los tokens de radar.css, que B remapea. */

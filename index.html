@@ -14,7 +14,7 @@
 <body class="bloqueado">
 <!-- 2026-11-17: el primer Tab de la página; se ve con el foco y lleva al título de la vista que se ve
      (main.js, saltarAlContenido). Con body.bloqueado no se ve, como el resto. -->
-<a class="saltar" id="saltar" href="#contenido" hidden>Saltar al contenido</a>
+<a class="saltar" id="saltar" href="#contenido">Saltar al contenido</a>
 <!-- ============ ACCESO (S18) ============
      Lo único visible hasta que hay sesión, membresía y datos (body.bloqueado). Lo maneja src/arranque.js. -->
 <div class="acceso" id="acceso">
@@ -116,19 +116,19 @@
     title="Ocultar el menú (Ctrl + \)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span class="lbl">Ocultar el menú</span></button>
   <!-- S41: abre el buscador global (ui/paleta.js). Atajo: Ctrl o ⌘ + K -->
-  <button class="bbuscar" id="bPaleta" type="button" hidden aria-haspopup="dialog" aria-controls="paleta"
+  <button class="bbuscar" id="bPaleta" type="button" aria-haspopup="dialog" aria-controls="paleta"
     aria-keyshortcuts="Control+K Meta+K" title="Buscar en todo el Radar (Ctrl + K)"><svg width="16" height="16" viewBox="0 0 24 24"
     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg><span
     class="lbl">Buscar…</span><kbd class="atajo" data-atajo-paleta aria-hidden="true">Ctrl K</kbd></button>
   <!-- 2026-11-17: deshace lo último de la sesión aunque su aviso ya se haya ido (ui/deshacer.js). Sin nada
        que deshacer queda aria-disabled; su nombre dice qué deshace. Atajo: Ctrl o ⌘ + Z fuera de un campo de texto -->
-  <button class="bdeshacer" id="bDeshacer" type="button" hidden aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z"
+  <button class="bdeshacer" id="bDeshacer" type="button" aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z"
     aria-label="Deshacer: nada por ahora" title="Nada que deshacer por ahora" data-estado="vacio"><svg width="16" height="16"
     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
     aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <!-- S92: la bandeja de avisos (vistas/bandeja.js): el número es lo sin leer ("9+"); su nombre dice el
        número entero. Abre #bandeja. Atajo: G luego B -->
-  <button class="bavisos" id="bAvisos" type="button" hidden data-accion="bandeja-abrir" aria-haspopup="dialog"
+  <button class="bavisos" id="bAvisos" type="button" data-accion="bandeja-abrir" aria-haspopup="dialog"
     aria-controls="bandeja" aria-expanded="false" aria-label="Avisos: ninguno sin leer" title="Avisos"><svg width="16" height="16"
     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
     aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span
@@ -139,7 +139,7 @@
       <span class="lbl">Home</span></button>
     <!-- S88: Mi día, lo que le toca a quien entró (vistas/midia.js, carga aparte). El número son sus
          vencidos (vistas/midia-resumen.js). -->
-    <button id="navMiDia" data-accion="midia-ir" hidden>
+    <button id="navMiDia" data-accion="midia-ir">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17M8.5 15l2.2 2.2L15.5 13"/></svg>
       <span class="lbl">Mi día</span><span class="cuenta" hidden></span></button>
     <button id="navBusca">
@@ -149,7 +149,7 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h13l5 4v10H3z"/><path d="M3 10h18"/></svg>
       <span class="lbl">Campañas</span></button>
     <!-- S58: el panel por cliente o marca (vistas/clientes.js, carga aparte). -->
-    <button id="navClientes" hidden>
+    <button id="navClientes">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>
       <span class="lbl">Clientes</span></button>
     <button id="navScout">
@@ -191,7 +191,7 @@
     <button class="quien" id="quien" type="button" aria-expanded="false" aria-controls="menuMas"
       title="Sesión iniciada"><span class="qini" id="quienIni"></span><span class="qtxt"><b id="quienNom"></b><small id="quienRol"></small></span></button>
     <!-- S66: los atajos del teclado y el manual (ui/ayuda.js). Atajo: ? fuera de un campo -->
-    <button class="bayuda" id="bAyuda" type="button" hidden aria-haspopup="dialog" aria-controls="ayuda"
+    <button class="bayuda" id="bAyuda" type="button" aria-haspopup="dialog" aria-controls="ayuda"
       aria-keyshortcuts="?" title="Atajos y ayuda (?)"><span class="ayq" aria-hidden="true">?</span><span
       class="lbl">Atajos y ayuda</span></button>
     <button class="pbtn tut" id="bTut" title="Pregúntale a Kal.AI">
@@ -218,9 +218,9 @@
     <button class="mit fila" id="bSon" aria-pressed="false"><b>Efectos de sonido</b><span class="val" id="sonVal">Apagados</span></button>
     <button class="mit fila" id="bTutM"><b>Tutorial guiado</b><span class="val">Kal.AI te muestra</span></button>
     <!-- S75: la ayuda también desde acá; en el celular #bAyuda no se ve -->
-    <button class="mit fila" id="bAyudaM" hidden aria-haspopup="dialog" aria-controls="ayuda"><b>Atajos y ayuda</b><span class="val">y el manual</span></button>
+    <button class="mit fila" id="bAyudaM" aria-haspopup="dialog" aria-controls="ayuda"><b>Atajos y ayuda</b><span class="val">y el manual</span></button>
     <!-- S79: el manual, directo desde el menú (para el equipo es su menú de sesión) -->
-    <a class="mit fila" id="bManualM" hidden data-manual href="/manual.html" target="_blank" rel="noopener"><b>Manual del Radar</b><span class="val">en otra pestaña</span></a>
+    <a class="mit fila" id="bManualM" data-manual href="/manual.html" target="_blank" rel="noopener"><b>Manual del Radar</b><span class="val">en otra pestaña</span></a>
     <button class="mit fila" id="bIntroModo"><b>Entrada al abrir</b><span class="val" id="introVal">Siempre</span></button>
     <button class="mit fila" id="bIntro"><b>Ver la entrada ahora</b><span class="val">volver a reproducirla</span></button>
   </div>
@@ -244,12 +244,12 @@
 <div id="vHome"><main>
   <!-- S32: el banner de alertas, una línea con la alerta más urgente y "N alertas", que se despliega.
        Lo pinta pintarAlertas() (vistas/alertas.js); el CSS de B lo muestra. -->
-  <div class="halertas" id="hAlertas" hidden></div>
+  <div class="halertas" id="hAlertas"></div>
   <div class="hcab">
     <h1 class="htit" id="hTit">Panorámica de la cartera</h1>
     <p class="hsub" id="hSub"></p>
     <!-- S31: el "+" de la cabecera, para agregar rápido. -->
-    <div class="hmas" id="hMas" hidden>
+    <div class="hmas" id="hMas">
       <button type="button" class="pbtn hmasbtn" id="hMasBtn" aria-haspopup="menu" aria-expanded="false"
         aria-controls="hMasMenu" data-accion="mas-abrir" title="Agregar rápido">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -291,7 +291,7 @@
   </div>
   <div class="tags" id="tags"></div>
   <!-- el rango de seguidores (S34): el CSS de B lo muestra -->
-  <div class="fseg" id="fSeg" hidden>
+  <div class="fseg" id="fSeg">
     <span class="lbl">Seguidores</span>
     <label class="fcampo"><span>desde</span>
       <input id="fSegDesde" type="number" data-num="cantidad" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Seguidores desde"></label>
@@ -305,7 +305,7 @@
     <button class="tag quitar" type="button" data-accion="segLimpiar" title="Quitar el rango de seguidores">Cualquiera</button>
   </div>
   <!-- los filtros guardados de cada uno (S42): el CSS de B lo muestra y creadores.js llena el panel -->
-  <div class="fguard" id="fGuard" hidden>
+  <div class="fguard" id="fGuard">
     <button class="tag fguardbtn" id="fGuardBtn" type="button" aria-haspopup="dialog" aria-expanded="false"
       aria-controls="fGuardMenu" data-accion="fg-abrir">Filtros guardados<span class="n" id="fGuardN"></span><svg
       width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
@@ -328,7 +328,7 @@
     <button class="pbtn bcmp" id="bCmp" title="Comparar dos creadores lado a lado">
       Comparar <span class="n" id="bCmpN">0</span></button>
     <!-- armar una campaña desde la búsqueda (S34) -->
-    <button class="pbtn sec" id="bArmarCamp" hidden aria-pressed="false"
+    <button class="pbtn sec" id="bArmarCamp" aria-pressed="false"
       title="Marca creadores en la grilla y crea una campaña con ellos">Crear campaña</button>
     <!-- 2026-11-17: cada rótulo es el <label> de su selector (antes un <span> suelto: el lector de pantalla no decía qué filtra) -->
     <div class="ord">
@@ -410,7 +410,7 @@
   </div>
   <!-- S32: las pestañas Lista | Calendario y el calendario mensual. Los pinta
        pintarCalendarioCamps() (vistas/alertas.js) al final de pintarCamps(); el CSS de B los muestra. -->
-  <div class="cpspestanas" id="cpsPestanas" role="tablist" aria-label="Cómo ver las campañas" hidden></div>
+  <div class="cpspestanas" id="cpsPestanas" role="tablist" aria-label="Cómo ver las campañas"></div>
   <div class="cpsfiltros" id="cpsFiltros"></div>
   <div id="cpsLista"></div>
   <div class="cpscal" id="cpsCalendario" hidden></div>
@@ -436,7 +436,7 @@
     <div>
       <button class="pbtn sec" id="bVolverCamps">← Volver a campañas</button>
       <!-- el título de la vista -->
-      <h1 class="tit1" id="cTit" hidden>Crear campaña</h1>
+      <h1 class="tit1" id="cTit">Crear campaña</h1>
     </div>
   </div>
   <section class="paso">
@@ -452,10 +452,10 @@
       <div class="campo"><label for="cCosto">Costo por creador (CLP)</label>
         <input id="cCosto" type="number" data-num="monto" min="0" step="10000" value="0"></div>
     </div>
-    <!-- S36 (hidden; lo muestra b/campanas.css): plataformas, formatos, fechas y keywords.
+    <!-- S36: plataformas, formatos, fechas y keywords.
          Las chips y el campo de keywords los pinta pintarBrief() (vistas/campanas.js).
          Todo se guarda en campanas.desde/hasta y campanas.extra (plataformas, formatos, keywords). -->
-    <div class="campos brief-b" id="briefB" hidden>
+    <div class="campos brief-b" id="briefB">
       <div class="campo ancho"><span class="lbl" id="cPlatLbl">Plataformas</span>
         <div class="chips" id="cPlat" role="group" aria-labelledby="cPlatLbl"></div></div>
       <div class="campo ancho"><span class="lbl" id="cFmtLbl">Formato de publicaciones</span>
@@ -502,10 +502,10 @@
   <section class="paso">
     <div class="ptit"><h3>A quién invitamos</h3>
       <span class="h" id="sugC"></span></div>
-    <!-- S37 (hidden; lo muestra b/campanas.css): pegar una lista de cuentas. Los encontrados
+    <!-- S37: pegar una lista de cuentas. Los encontrados
          entran a la campaña al tiro, los ambiguos se preguntan y los que no están quedan con "Agregar a mano"
          (el alta de vistas/alta-editor.js). Lo pinta pegarHandles() (vistas/campanas.js, calculo/handles.js). -->
-    <div class="pegar" id="pegarB" hidden>
+    <div class="pegar" id="pegarB">
       <label for="pegaIn">Pega una lista de cuentas</label>
       <div class="pegafila">
         <textarea id="pegaIn" rows="2" spellcheck="false"
@@ -516,14 +516,14 @@
     </div>
     <div class="campos" style="margin-bottom:16px">
       <!-- S37: el buscador va primero (la CSS de B lo ordena) -->
-      <div class="campo s37" hidden><label for="fBusca">Buscar una persona</label>
+      <div class="campo s37"><label for="fBusca">Buscar una persona</label>
         <input id="fBusca" type="search" placeholder="Nombre o usuario" autocomplete="off"></div>
       <div class="campo"><label for="fTramo">Categoría</label>
         <select id="fTramo"><option value="">Todas</option></select></div>
       <!-- S36: la ciudad se elige en un desplegable buscable (#fCiudadB, ui/combobox.js). Desde S37 son varias
            ciudades (chips + el desplegable) y los filtros nuevos van debajo con class="s37" -->
       <div class="campo"><label for="fCiudadIn" id="fCiudadLbl">Ciudad principal</label>
-        <div id="fCiudadB" hidden></div></div>
+        <div id="fCiudadB"></div></div>
       <div class="campo"><label for="fEr">Engagement mínimo</label>
         <select id="fEr"><option value="0">Sin mínimo</option><option value="2">2%</option>
           <option value="4">4%</option><option value="6">6%</option>
@@ -533,21 +533,21 @@
           <option value="act">Ya trabajó con nosotros</option>
           <option value="nuevo">Nunca activado</option>
           <option value="ficha">Con ficha de envío lista</option></select></div>
-      <!-- S37 (hidden; lo muestra b/campanas.css): canje, género y edad de la audiencia,
+      <!-- S37: canje, género y edad de la audiencia,
            personalidad. Definiciones en docs/PRD-v2-opcion-b.md §5; la lógica en calculo/invitados.js. -->
-      <div class="campo s37" hidden><label for="fCanjeMin">Canje mínimo (CLP)</label>
+      <div class="campo s37"><label for="fCanjeMin">Canje mínimo (CLP)</label>
         <input id="fCanjeMin" type="number" data-num="monto" min="0" step="10000" placeholder="Sin mínimo"></div>
-      <div class="campo s37" hidden><label for="fCanjeMax">Canje máximo (CLP)</label>
+      <div class="campo s37"><label for="fCanjeMax">Canje máximo (CLP)</label>
         <input id="fCanjeMax" type="number" data-num="monto" min="0" step="10000" placeholder="Sin máximo"></div>
-      <div class="campo s37" hidden><label for="fGenero">Género de la audiencia</label>
+      <div class="campo s37"><label for="fGenero">Género de la audiencia</label>
         <select id="fGenero"><option value="">Cualquiera</option>
           <option value="muj">Mayoría mujeres</option>
           <option value="hom">Mayoría hombres</option></select></div>
-      <div class="campo s37" hidden><label for="fEdadMin">Edad mínima de la audiencia</label>
+      <div class="campo s37"><label for="fEdadMin">Edad mínima de la audiencia</label>
         <input id="fEdadMin" type="number" min="13" max="99" placeholder="Sin mínimo"></div>
-      <div class="campo s37" hidden><label for="fEdadMax">Edad máxima de la audiencia</label>
+      <div class="campo s37"><label for="fEdadMax">Edad máxima de la audiencia</label>
         <input id="fEdadMax" type="number" min="13" max="99" placeholder="Sin máximo"></div>
-      <div class="campo s37" hidden><label for="fPersIn">Personalidad</label>
+      <div class="campo s37"><label for="fPersIn">Personalidad</label>
         <div id="fPersB"></div></div>
     </div>
     <div class="sug" id="sug"></div>
@@ -642,7 +642,7 @@
       <b>¿Me conviene este precio?</b>
       <span>Qué tiene que rendir una pieza para no perder</span></button>
     <!-- S31: "Dónde rinde mejor cada seguidor" sale del Home y vive acá. -->
-    <button class="preg" data-modo="rendimiento" hidden>
+    <button class="preg" data-modo="rendimiento">
       <b>Rendimiento</b>
       <span>Dónde rinde mejor cada seguidor, y cada pieza por red</span></button>
   </div>

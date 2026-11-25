@@ -259,7 +259,7 @@
 :root[data-diseno="b"] #vEst .preg.on b{color:var(--b-am-tinta)}
 :root[data-diseno="b"] #vEst .preg.on span{color:var(--b-am-tinta)}
 /* la cuarta, Rendimiento (S31), solo existe en B: en index.html va con hidden. Las columnas, abajo ("en tablet y celular"). */
-:root[data-diseno="b"] #vEst .preg[hidden]{display:block!important}
+:root[data-diseno="b"] #vEst .preg[data-modo="rendimiento"]{display:block}
 
 /* ---------- Rendimiento: dónde rinde mejor cada seguidor (S31, antes en el Home) ----------
    Las dos medidas lado a lado cuando hay ancho: EMV por seguidor por categoría (con su conclusión debajo)

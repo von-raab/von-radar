@@ -581,9 +581,8 @@
    ============================================================================================ */
 
 /* ---------- el rango de seguidores: desde / hasta y los atajos con los cortes de la agencia ----------
-   Va bajo las etiquetas, en la misma línea de lectura. Oculto en A (el atributo hidden); B lo muestra. */
-:root[data-diseno="b"] #vBusca .fseg[hidden]{display:flex!important}
-:root[data-diseno="b"] #vBusca .fseg{flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
+   Va bajo las etiquetas, en la misma línea de lectura. */
+:root[data-diseno="b"] #vBusca .fseg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
 :root[data-diseno="b"] #vBusca .fseg .lbl{margin-right:4px;font-size:12.5px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #vBusca .fseg .fcampo{display:inline-flex;align-items:center;gap:6px;margin:0;
   font-size:12.5px;color:var(--b-muted)}
@@ -608,8 +607,7 @@
 :root[data-diseno="b"] #vBusca .rbar #bAlta{min-height:40px;padding:0 18px;background:var(--b-am);border-color:var(--b-am);
   color:#141413;font-weight:600;font-size:14px}
 :root[data-diseno="b"] #vBusca .rbar #bAlta:hover{background:var(--b-am-hover);border-color:var(--b-am-hover)}
-:root[data-diseno="b"] #vBusca .rbar #bArmarCamp[hidden]{display:inline-flex!important}
-:root[data-diseno="b"] #vBusca .rbar #bArmarCamp{align-items:center;min-height:34px}
+:root[data-diseno="b"] #vBusca .rbar #bArmarCamp{display:inline-flex;align-items:center;min-height:34px}
 :root[data-diseno="b"] #vBusca .rbar #bArmarCamp[aria-pressed="true"]{background:var(--b-am-100);border-color:var(--b-am-200);
   color:var(--b-am-tinta);font-weight:600}
 
@@ -707,8 +705,7 @@
    S42 · Filtros guardados (solo en B): "Filtros guardados" bajo el rango de seguidores abre un panel con los
    de quien entró (aplicar, renombrar, borrar) y, al pie, "Guardar estos filtros…" con su nombre.
    ============================================================================================ */
-:root[data-diseno="b"] #vBusca .fguard[hidden]{display:flex!important}
-:root[data-diseno="b"] #vBusca .fguard{position:relative;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0}
+:root[data-diseno="b"] #vBusca .fguard{display:flex;position:relative;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0}
 :root[data-diseno="b"] #vBusca .fguardbtn{display:inline-flex;align-items:center;gap:6px}
 :root[data-diseno="b"] #vBusca .fguardbtn svg{flex:none;color:var(--b-muted);transition:transform .15s ease}
 :root[data-diseno="b"] #vBusca .fguardbtn[aria-expanded="true"]{border-color:var(--b-text)}

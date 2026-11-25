@@ -24,7 +24,8 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
     comunes), `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`, y los de cada función (`tablero`,
     `plan`, `pieza`, `historial`, `midia`, `recordatorios`, `favoritos`, `bandeja`, `responsables`, `enlaces`, `listas`,
     `formulario`, `clientes`, `reporte-final`).
-  - HTML fijo de una pantalla va con `hidden` en `index.html` y lo muestra su CSS con `!important`.
+  - El HTML fijo que siempre se ve va sin `hidden` en `index.html`; `hidden` es para lo que el JS muestra y esconde
+    (gana a cualquier `display` del CSS).
   - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin.css`.
 - CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.

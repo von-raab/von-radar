@@ -41,7 +41,6 @@
   column-gap:24px;align-items:start;padding:32px 0 20px!important}
 :root[data-diseno="b"] #vHome main > div:has(> h1) > h1,
 :root[data-diseno="b"] #vHome #hSub{grid-column:1}
-:root[data-diseno="b"] #vHome .hmas[hidden]{display:block!important}
 :root[data-diseno="b"] #vHome .hmas{position:relative;grid-column:2;grid-row:1 / span 2;align-self:center}
 :root[data-diseno="b"] #vHome .hmasbtn{display:inline-flex;align-items:center;gap:6px;min-height:var(--b-control-h);
   padding:0 14px 0 10px;font-size:14px;font-weight:600}
@@ -69,7 +68,6 @@
    flecha; apretarla despliega la lista (filas de 44 px: el tipo, el texto, "Abrir campaña" y, en los pasos
    manuales, "Marcar como hecho"). El rojo es solo para lo que pide una decisión: pasos vencidos y campañas
    sin cerrar; lo que viene (termina, empieza) va en el ámbar de aviso. Sin alertas, una línea gris sin marco. */
-:root[data-diseno="b"] #vHome .halertas[hidden]{display:block!important}
 :root[data-diseno="b"] #vHome .halertas{margin:24px 0 0}
 :root[data-diseno="b"] #vHome .halertas:has(.hal-cab:not(.cero)){background:var(--b-surface);border:1px solid var(--b-border);
   border-radius:var(--b-r-card)}

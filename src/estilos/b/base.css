@@ -209,15 +209,14 @@
 :root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-mas{display:none}
 :root[data-diseno="b"] body[data-menu-sesion] #navMas .ico-sesion[hidden]{display:block!important}
 /* el manual, también desde el menú: es un enlace con la forma de las demás entradas */
-:root[data-diseno="b"] .menuw #bManualM[hidden]{display:flex!important}
+:root[data-diseno="b"] .menuw :is(#bManualM,#bAyudaM){display:flex}
 :root[data-diseno="b"] .menuw a.mit{text-decoration:none;color:var(--b-text)}
 :root[data-diseno="b"] .menuw a.mit:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 
 /* ---------- "Saltar al contenido" (2026-11-17) ----------
    El primer Tab de la página: arriba a la izquierda, sobre todo, y solo mientras tiene el foco (fuera de la pantalla
    hacia arriba, sin ensanchar la página). Lleva al título de la vista que se ve (main.js, saltarAlContenido). */
-:root[data-diseno="b"] .saltar[hidden]{display:block!important}
-:root[data-diseno="b"] .saltar{position:fixed;top:8px;left:8px;z-index:130;padding:10px 14px;border:1px solid var(--b-text);
+:root[data-diseno="b"] .saltar{display:block;position:fixed;top:8px;left:8px;z-index:130;padding:10px 14px;border:1px solid var(--b-text);
   border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font-size:14px;font-weight:600;
   text-decoration:none;transform:translateY(calc(-100% - 16px))}
 :root[data-diseno="b"] .saltar:focus{transform:none;outline:2px solid var(--b-text);outline-offset:2px}
@@ -401,8 +400,7 @@
    El botón es el primero de la barra lateral, con forma de campo y el atajo a la vista. La paleta es lo
    único que flota sobre la vista (un <dialog> modal): por eso lleva sombra y un velo; la fila resaltada
    usa el mismo tinte amarillo que la sección activa de la barra. */
-:root[data-diseno="b"] .bbuscar[hidden]{display:flex!important}
-:root[data-diseno="b"] .bbuscar{align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;box-sizing:border-box;
+:root[data-diseno="b"] .bbuscar{display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;box-sizing:border-box;
   border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted);
   font:500 13.5px/1 var(--b-letra);cursor:pointer;text-align:left}
 :root[data-diseno="b"] .bbuscar svg{flex:none}
@@ -431,8 +429,7 @@
    bajo 1100 px, en la fila de la marca junto a la lupa (también en el celular, donde no hay teclado y es la única
    forma de deshacer cuando el aviso ya se fue). Sin nada que deshacer se apaga (aria-disabled: sigue enfocable y su
    nombre dice por qué); con algo, la flecha toma el color del texto. Qué va a deshacer lo dicen el tooltip y el nombre. */
-:root[data-diseno="b"] .bdeshacer[hidden]{display:grid!important}
-:root[data-diseno="b"] .bdeshacer{place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
+:root[data-diseno="b"] .bdeshacer{display:grid;place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
   border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
   cursor:pointer}
 :root[data-diseno="b"] .bdeshacer:hover{border-color:var(--b-text)}
@@ -535,8 +532,7 @@
 /* ---------- "Atajos y ayuda" (S66): el botón "?" del pie de la barra y su <dialog> ----------
    El botón sigue al de Kal.AI (mismo alto, borde de control); en tablet, celular y con la barra plegada queda en
    el "?" solo. El dialog es el mismo marco de la paleta: lo único que flota, con sombra y velo. */
-:root[data-diseno="b"] .bayuda[hidden]{display:flex!important}
-:root[data-diseno="b"] .bayuda{align-items:center;justify-content:center;gap:8px;height:34px;padding:0 10px;
+:root[data-diseno="b"] .bayuda{display:flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 10px;
   box-sizing:border-box;border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);
   color:var(--b-muted);font:500 13.5px/1 var(--b-letra);cursor:pointer}
 :root[data-diseno="b"] .bayuda .ayq{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
@@ -549,10 +545,9 @@
   :root[data-diseno="b"] .bayuda .lbl{display:none}
 }
 /* S75: "Atajos y ayuda" también en el menú Más (en el celular es la única entrada) */
-:root[data-diseno="b"] .menuw #bAyudaM[hidden]{display:flex!important}
 /* en el celular no hay teclado: sin atajos que mostrar, el botón no ocupa la barra */
 @media (max-width:700px){
-  :root[data-diseno="b"] .bayuda[hidden]{display:none!important}
+  :root[data-diseno="b"] .bayuda{display:none}
 }
 @media (min-width:1100px){
   :root[data-diseno="b"] .hcta .bayuda{order:2}

@@ -109,8 +109,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - El diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()` ni ramas de A
   (`src/solo-b.test.js` lo vigila).
 - `index.html` trae `<html data-diseno="b">` fijo y el CSS nuevo va bajo `:root[data-diseno="b"]` en su archivo de
-  `src/estilos/b/` (HTML con `hidden` y `!important` al mostrarlo, porque `radar.css` pone `[hidden]` en
-  `display:none!important`). `limpiarDisenoViejo` (`diseno.js`) borra la elección vieja.
+  `src/estilos/b/`. `radar.css` pone `[hidden]` en `display:none!important`: `hidden` queda para lo que el JS muestra y
+  esconde, no para lo que siempre se ve. `limpiarDisenoViejo` (`diseno.js`) borra la elección vieja.
 - Una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`).
 - Un campo, select o chip nuevo pinta su borde con `--b-control-borde` (3:1, `src/estilos/contraste-b.test.js`).
 - Un error de campo va con `avisarCampo`. Detalle: [estilos-y-ui.md](estilos-y-ui.md).

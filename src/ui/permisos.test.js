@@ -138,7 +138,7 @@ describe('index.html y la regla', async () => {
     ENTRADAS_DE_SESION.forEach(id => expect(menu, id).toContain(`id="${id}"`));
   });
   test('el manual está en el menú y abre /manual.html aparte', () => {
-    expect(menu).toMatch(/<a class="mit fila" id="bManualM" hidden data-manual href="\/manual\.html" target="_blank" rel="noopener"/);
+    expect(menu).toMatch(/<a class="mit fila" id="bManualM" data-manual href="\/manual\.html" target="_blank" rel="noopener"/);
   });
   test('todo lo que el menú y los atajos abren con irA es de admin', () => {
     const vistas = [...html.matchAll(/data-ir(?:-b)?="(\w+)"/g)].map(m => m[1]);

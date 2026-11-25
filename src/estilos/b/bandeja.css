@@ -4,8 +4,7 @@
    campana (en el celular, de lado a lado): "Sin leer" y "Leídos" por día; lo sin leer, con un punto y en negrita.
    Lo que llega con el panel abierto se marca un momento con el tinte amarillo. Sin sonido ni animación larga.
    ============================================================================================ */
-:root[data-diseno="b"] .bavisos[hidden]{display:grid!important}
-:root[data-diseno="b"] .bavisos{position:relative;place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
+:root[data-diseno="b"] .bavisos{display:grid;position:relative;place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
   border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
   cursor:pointer}
 :root[data-diseno="b"] .bavisos:hover{border-color:var(--b-text)}
