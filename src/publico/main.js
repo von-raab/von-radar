@@ -3,7 +3,7 @@
 // No carga la app del Radar ni la sesión del equipo: solo el cliente anónimo (datos/cliente-publico.js, con la
 // publishable key y sin guardar sesión), la lógica pura de calculo/enlaces.js y los textos de estados.js. Pregunta
 // a la base si el enlace sirve (la RPC pública enlace_publico_estado) y pinta: cargando, válido, venció, ya se usó
-// o no válido. Si es válido y el tipo tiene página propia (PAGINAS, la agregan S54, S55 y S57), le pasa el token y
+// o no válido. Si es válido y el tipo tiene página propia (PAGINAS: S54, S55, S57 y S97), le pasa el token y
 // el contenedor; si no, queda la página base. Si el archivo de esa página no llega o falla al pintar, queda "No pudimos
 // abrir el enlace" con "Reintentar" (que recarga).
 import { leerRutaPublica, estadoPublico, venceTexto } from '../calculo/enlaces.js';
@@ -13,24 +13,18 @@ import { contenidoEstado } from './estados.js';
 import { esc } from '../ui/escape.js';
 
 /**
- * La página de cada tipo: una función que devuelve el módulo con `pintar(contenedor, {token, vence})`, o null
- * mientras no exista (queda la página base). S54: lista, S55: formulario, S57: reporte, S97: revisión.
- * @type {Record<string, null | (() => Promise<{pintar: (el: HTMLElement, d: {token: string, vence: string|null}) => unknown}>)>}
+ * La página de cada tipo: una función que devuelve el módulo con `pintar(contenedor, {token, vence})`. Un tipo sin
+ * página queda en la página base. S54: lista, S55: formulario (/p/form/…), S57: reporte, S97: revisión.
+ * @type {Record<string, () => Promise<{pintar: (el: HTMLElement, d: {token: string, vence: string|null}) => unknown}>>}
  */
 const PAGINAS = {
   lista: () => import('./lista.js'),
-  formulario: null,
-  reporte: null,
+  formulario: () => import('./formulario.js'),
+  reporte: () => import('./reporte.js'),
+  revision: () => import('./revision.js'),
 };
 
-// S57: el reporte final de una campaña (en su propia línea, para no chocar con S54 y S55)
-PAGINAS.reporte = () => import('./reporte.js');
-
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
-// S55: el formulario para creadores (/p/form/<token>).
-PAGINAS.formulario = () => import('./formulario.js');
-// S97: la revisión de contenido para el cliente (/p/revision/<token>).
-PAGINAS.revision = () => import('./revision.js');
 
 /**
  * @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c

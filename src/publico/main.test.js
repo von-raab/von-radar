@@ -14,6 +14,9 @@ vi.mock('./reporte.js', () => ({ pintar: async () => { throw new Error('se cayó
 // S97: la revisión del cliente tiene su página
 const pintoRevision = vi.fn(async () => {});
 vi.mock('./revision.js', () => ({ pintar: pintoRevision }));
+// S55: el formulario para creadores también tiene la suya
+const pintoFormulario = vi.fn(async () => {});
+vi.mock('./formulario.js', () => ({ pintar: pintoFormulario }));
 
 const TOKEN = 'A'.repeat(43);
 let pagina; let sinCapturar;
@@ -65,4 +68,11 @@ test('S97: /p/revision/<token> abre la página de la revisión, con su título',
   expect(pagina.raiz.innerHTML).toContain('Revisión de contenido');
   expect(pintoRevision).toHaveBeenCalledTimes(1);
   expect(pintoRevision.mock.calls[0][1]).toMatchObject({ token: TOKEN });
+});
+
+test('S55: /p/form/<token> abre la página del formulario con su token', async () => {
+  pagina = await abrir(`/p/form/${TOKEN}`);
+  expect(pagina.raiz.dataset.estado).toBe('valido');
+  expect(pintoFormulario).toHaveBeenCalledTimes(1);
+  expect(pintoFormulario.mock.calls[0][1]).toMatchObject({ token: TOKEN });
 });
