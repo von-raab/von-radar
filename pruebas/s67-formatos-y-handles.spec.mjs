@@ -4,7 +4,7 @@
 // como 0,23 (no como 230) y un valor fuera de rango se avisa en vez de descartarse en silencio. La configuración
 // no se guarda en la base: el guardado se contesta acá (como configSinGuardar) y se mira qué se mandó.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, abrirNuevaCampana } from './radar.mjs';
 
 const espiarGuardados = page => {
   const guardados = [];
@@ -22,9 +22,7 @@ const irAAjustes = async page => {
 
 test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que no trae el usuario', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   await page.fill('#pegaIn', 'https://vm.tiktok.com/ZMabc/ https://www.tiktok.com/t/XYZ123/');
   await page.click('#pegaBtn');
   await expect(page.locator('#pegaRes .pegaq.no')).toHaveCount(0);

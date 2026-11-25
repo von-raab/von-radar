@@ -4,16 +4,11 @@
 // formato y el canje, que se guardan en campana_creadores.extra. Todo lo que se escribe es
 // sintético (el fixture del importador) y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 // Los invitados por su usuario (las dos plantillas de un par se funden en una persona: su id depende de cuál manda)
 const invitados = page => page.$$eval('#selBody .invb tbody tr [data-accion="ficha"]', bs => bs.map(b => b.textContent));
 
@@ -22,7 +17,7 @@ const invitados = page => page.$$eval('#selBody .invb tbody tr [data-accion="fic
 test('en B, pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregunta 1 y lista 1 para el alta manual',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await expect(page.locator('#pegarB')).toBeVisible();
 
   // medida_0001 y medida_0002 existen (dos redes), par_003 también (dos plantillas fundidas en una persona);
@@ -68,7 +63,7 @@ test('en B, pegar 5 cuentas (3 existen, 1 ambigua, 1 no) deja 3 invitados, pregu
 test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agregado"), y redes, piezas por formato y canje van a campana_creadores',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
   await page.click('#cFmt [data-chip="Story"]');
   await page.fill('#cHasta', '2026-12-15');
@@ -138,7 +133,7 @@ test('en B, "+" dos veces en la misma persona deja 1 (el botón queda en "Agrega
 test('en B el buscador encuentra por usuario o nombre, las ciudades son varias y los filtros de audiencia y canje cuentan contra la base en memoria',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await expect(page.locator('#fBusca')).toBeVisible();
   await expect(page.locator('#fGenero')).toBeVisible();
   const calzan = async () => Number((await page.locator('#sugC').textContent()).replace(/\./g, '').match(/\d+/)[0]);

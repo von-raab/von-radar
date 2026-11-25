@@ -4,7 +4,7 @@
 // no se guarda en la base: el guardado se contesta acá (configSinGuardar). Lo puro está en src/calculo/referencia.test.js
 // y src/vistas/proyeccion-textos.test.js.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
+import { abrirRadar, enRadar, configSinGuardar, abrirNuevaCampana } from './radar.mjs';
 
 test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo dice', async ({ page }) => {
   await configSinGuardar(page);
@@ -27,9 +27,7 @@ test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo d
   await expect.poll(() => enRadar(page, () => CFG.ref_tramo?.Macro?.imp_seg_INSTA)).toBeCloseTo(0.07, 9);
   await expect(page.locator('#ref_Macro_INSTA')).toHaveValue('7');
 
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   const pie = page.locator('#pieCamp [data-ref-alcance]');
   await expect(pie).toContainText(/en Macro, ajustada por un admin: Instagram 7%/i);
   await expect(pie).not.toContainText('undefined');
@@ -45,9 +43,7 @@ test('en B, un admin ajusta el alcance de Macro en Ajustes y Crear campaña lo d
 test('en B, el equipo lee de dónde sale la referencia de alcance en Crear campaña', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'equipo' });
   await expect(page.locator('#bSecciones [data-ir-b="cfg"]')).toBeHidden();
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   const pie = page.locator('#pieCamp [data-ref-alcance]');
   await expect(pie).toContainText('Referencia de alcance:');
   await expect(pie).not.toContainText('undefined');

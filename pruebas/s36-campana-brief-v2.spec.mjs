@@ -3,16 +3,11 @@
 // ciudad y los nombres sin cortar. Todo se guarda en campanas.desde/hasta y campanas.extra y sale en el brief
 // copiable. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 const chips = (page, cont) => page.$$eval(`${cont} [aria-pressed="true"]`, bs => bs.map(b => b.dataset.chip));
 const keywords = page => page.$$eval('#cKwChips .kw', ks => ks.map(k => k.firstChild.textContent));
 
@@ -21,7 +16,7 @@ const keywords = page => page.$$eval('#cKwChips .kw', ks => ks.map(k => k.firstC
 test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords queda guardada y al reabrir está todo',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
 
   // el brief trae plataformas, formatos, fechas y keywords
   await expect(page.locator('#briefB')).toBeVisible();
@@ -90,7 +85,7 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
   }, cod);
   expect(leida).toEqual({ desde: '2026-11-02', hasta: '2026-11-30', plataformas: ['INSTA', 'YOUTUBE'],
     formatos: ['Reel', 'Story'], keywords: ['skincare', `verano ${SUF}`, 'playa'] });
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.click('#cKwIn');
   await page.keyboard.type(`verano ${SUF}`);
   await expect(page.locator('#cKwIn-lista [role="option"]')).toHaveCount(1);
@@ -105,7 +100,7 @@ test('en B, una campaña con 2 plataformas, 2 formatos, fechas y 3 keywords qued
 test('en B no se crea nada sin fecha de término, con el término antes del inicio ni sin plataformas',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.fill('#cNom', `Sin fechas ${SUF}`);
   await page.click('#sug [data-add]');
 
@@ -137,7 +132,7 @@ test('en B no se crea nada sin fecha de término, con el término antes del inic
 test('en B la ciudad se elige en un desplegable buscable con el teclado, y los nombres sugeridos no se cortan',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   const combo = page.locator('#fCiudadIn');
   await expect(combo).toBeVisible();
   await expect(combo).toHaveAttribute('role', 'combobox');

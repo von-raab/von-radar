@@ -2,7 +2,7 @@
 // trae "Tus campañas" (las que creó quien entró) y el "+" de la cabecera con tres acciones, y "Dónde rinde
 // mejor cada seguidor" sale del Home y pasa a Estadística → Rendimiento.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, abrirNuevaCampana } from './radar.mjs';
 import { leerBase, idDe } from './sesiones.mjs';
 
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -12,9 +12,7 @@ const RINDE = 'Dónde rinde mejor cada seguidor';
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
 const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const crearCampana = async (page, nom) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   await page.click('#sug [data-add]');
   await page.fill('#cNom', nom);
   await page.fill('#cCli', 'Cliente S31');

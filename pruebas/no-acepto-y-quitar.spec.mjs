@@ -10,7 +10,7 @@
 //     campaña") y marcar una tarea como hecha en la vista de la campaña también se deshace (si nadie la cambió).
 // Todo sintético: campañas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -19,9 +19,7 @@ const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: pag
 
 /** Crea en B una campaña con tres creadores (1 Reel cada uno) y abre su vista: su código y los ids de los creadores. */
 const crearCampana = async (page, nombre) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
   await page.fill('#cHasta', '2026-12-20');
   const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');

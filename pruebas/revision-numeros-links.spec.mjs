@@ -2,24 +2,19 @@
 // (calculo/, ui/formato.js, datos/); acá, lo que pasa en la pantalla. Todo es sintético (el fixture del importador) y lo
 // que se escribe lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const VENUS = 'camp-sintetica-uno';   // la campaña base del fixture (ver reportes-campanas.spec.mjs)
 const enDias = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 
 /* ---------- #6: los montos con punto de miles ---------- */
 
 test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un número se dice en el campo', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.fill('#cHasta', enDias(20));
   const primero = page.locator('#sug [data-add]:not([aria-disabled="true"])').first();
   const id = await primero.getAttribute('data-add');
@@ -86,7 +81,7 @@ test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" d
 
 test('#5 · en B, "A quién invitamos" entiende el perfil de "_usuario" y no ofrece crear un creador con una URL', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   const handle = `_nadie_${SUF}`;
   await page.fill('#pegaIn', `https://www.instagram.com/${handle}/ https://www.instagram.com/p/ABC123xyz/`);
   await page.click('#pegaBtn');

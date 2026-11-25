@@ -119,15 +119,20 @@ export const enRadar = (page, fn, ...args) =>
 // Playwright acepta solo ese aviso y la recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado
 // para otro diálogo), la recarga se queda esperando hasta el tope del test. No usa timers: sirve también con
 // page.clock.install.
+// Campañas → Nueva, con los sugeridos pintados.
+export const abrirNuevaCampana = async page => {
+  await page.click('#navCamps');
+  await page.click('#bNueva');
+  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+};
+
 /**
  * Crea una campaña por la pantalla (Campañas → Nueva) con los primeros `creadores` sugeridos libres, espera a que se
  * guarde y devuelve su código y los ids de sus creadores. Las fechas van antes de elegir (no cambian los sugeridos) y
  * `antes(page)` corre justo antes de "Crear".
  */
 export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, desde = null, hasta = '2026-12-20', antes = null }) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   if (desde) await page.fill('#cDesde', desde);
   await page.fill('#cHasta', hasta);
   const libres = page.locator('#sug [data-add]:not([aria-disabled="true"])');

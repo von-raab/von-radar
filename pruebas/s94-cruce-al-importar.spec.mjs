@@ -6,7 +6,7 @@
 // publicidad. Lo que hace el importador al final de cada carga lo prueba `node importador/prueba-ci.mjs cruce` (CI).
 // Todo sintético, con un sufijo por corrida; la campaña y la publicación se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, abrirNuevaCampana } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -97,9 +97,7 @@ test('94.1 · "Revisar publicaciones" asigna el post con el hashtag, deja public
 
 test('94.2 · Cuentas de la marca: más de 5 o un link no se guardan y el brief lo dice en el campo', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
+  await abrirNuevaCampana(page);
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
   await page.fill('#cNom', `Marca ${SUF}`);
   await page.fill('#cDesde', iso(0));

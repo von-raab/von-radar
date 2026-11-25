@@ -4,23 +4,18 @@
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas.
 // Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso, abrirNuevaCampana } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const aCrearCampana = async page => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-};
 // la cifra de la franja por su etiqueta ("Publicaron", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
 test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista con los creadores y deja 2 tareas con fecha; "publicó" mueve las cifras y se guarda',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.click('#cFmt [data-chip="Reel"]');
   await page.fill('#cHasta', '2026-12-20');
   const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
@@ -101,7 +96,7 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
 test('en B, mientras se guarda el estado de un creador su casilla queda deshabilitada; si la base no lo acepta, vuelve a como estaba',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await page.fill('#cHasta', '2026-12-20');
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
   await page.fill('#cNom', `Estado ${SUF}`);
@@ -139,7 +134,7 @@ test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y 
   await page.clock.install({ time: anoche });
   const errores = await abrirRadar(page);
   await page.clock.fastForward('02:00');    // pasó la medianoche con la pestaña abierta
-  await aCrearCampana(page);
+  await abrirNuevaCampana(page);
   await expect(page.locator('#cDesde')).toHaveValue(iso(0));
   await page.fill('#cHasta', iso(20));
   await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
