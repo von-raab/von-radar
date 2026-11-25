@@ -6,9 +6,9 @@ import { abrirRadar, enRadar } from './radar.mjs';
 // sacan. Así la comprobación no depende de qué vista esté abierta ni de que el componente
 // exista en los datos.
 //
-// cambia: si el componente se ve distinto en oscuro que en claro. Las dos sondas con
-// cambia:false (.tip b y nav button::after) tenían una regla oscura que repetía el mismo valor
-// del tema claro, así que no cambian nada: están acá para dejarlo escrito.
+// cambia: si el componente se ve distinto en oscuro que en claro. La sonda con cambia:false (.tip b)
+// tenía una regla oscura que repetía el mismo valor del tema claro, así que no cambia nada: está acá
+// para dejarlo escrito.
 const SONDAS = [
   { nombre: '.tr.dn', cambia: true,
     html: '<span class="tr dn">x</span>', sel: '.tr.dn', props: ['color'] },
@@ -21,8 +21,6 @@ const SONDAS = [
   { nombre: '.metro .via i.top', cambia: true,
     html: '<div class="metro"><div class="via"><i class="top"></i></div></div>',
     sel: '.metro .via i.top', props: ['backgroundColor'] },
-  { nombre: '.pnum', cambia: true,
-    html: '<div class="pnum">1</div>', sel: '.pnum', props: ['backgroundColor', 'color'] },
   { nombre: '.paso2 .n', cambia: true,
     html: '<div class="paso2"><div class="n">1</div></div>', sel: '.paso2 .n',
     props: ['backgroundColor', 'color'] },
@@ -41,9 +39,6 @@ const SONDAS = [
   { nombre: '.invfila .via i.tot', cambia: true,
     html: '<div class="invfila"><div class="via"><i class="tot"></i></div></div>',
     sel: '.invfila .via i.tot', props: ['opacity'] },
-  { nombre: 'nav button::after', cambia: false,
-    html: '<nav><button>x</button></nav>', sel: 'nav button', pseudo: '::after',
-    props: ['backgroundColor'] },
 ];
 
 // Fija el tema por el camino real del Radar (TEMA + pintarTema, los mismos que usa el botón)

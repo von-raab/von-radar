@@ -276,7 +276,6 @@
 :root[data-diseno="b"] .paso{border-top:1px solid var(--b-border);padding:28px 0 8px}
 :root[data-diseno="b"] .paso:first-of-type{border-top:0}
 :root[data-diseno="b"] .ptit{gap:12px;margin-bottom:16px;align-items:baseline}
-:root[data-diseno="b"] .pnum{display:none}
 :root[data-diseno="b"] .ptit h3{font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
   letter-spacing:0;text-transform:none;line-height:1.3}
 :root[data-diseno="b"] .ptit .h{color:var(--b-muted);font-size:13px}
@@ -307,11 +306,6 @@
     transition:background-color .12s ease,border-color .12s ease,color .12s ease,transform .08s ease}
 }
 
-/* ---------- glifos escritos en el texto (⇄ ✎): en B no van ---------- */
-:root[data-diseno="b"] .gl{display:none}
-
-/* ---------- el indicador subrayado de A en la sección activa: en B la fila activa ya lleva el tinte ---------- */
-:root[data-diseno="b"] header nav button::after{display:none}
 
 /* ---------- tablas (lst, htab, tabcomp): reglas y alineación ----------
    Encabezado gris de 12,5 px en minúscula normal, sin banda de color; filas de 1 px un paso más claras que

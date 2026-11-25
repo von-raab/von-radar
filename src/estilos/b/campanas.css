@@ -291,8 +291,7 @@
 :root[data-diseno="b"] #vCamp[data-editando] .paso ~ .paso,
 :root[data-diseno="b"] #vCamp[data-editando] #pieCamp,
 :root[data-diseno="b"] #vCamp[data-editando] .campo:has(#cPiezas),
-:root[data-diseno="b"] #vCamp[data-editando] .campo:has(#cCosto),
-:root[data-diseno="b"] #vCamp[data-editando] .ptit .pnum{display:none}
+:root[data-diseno="b"] #vCamp[data-editando] .campo:has(#cCosto){display:none}
 :root[data-diseno="b"] #vCamp #briefEditar[hidden]{display:none}
 :root[data-diseno="b"] #vCamp #briefEditar{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
 :root[data-diseno="b"] #vCamp #bGuardarCamp[aria-busy="true"]{opacity:.7;cursor:progress}

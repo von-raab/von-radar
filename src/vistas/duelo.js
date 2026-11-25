@@ -27,14 +27,14 @@ export function cmpChip(p) {
   const on = CMP.includes(p.id);
   return `<button class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
     aria-pressed="${on}" title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}"
-    ><span class="gl">⇄</span> ${on ? 'elegido' : 'comparar'}</button>`;
+    >${on ? 'elegido' : 'comparar'}</button>`;
 }
 const cmpPintar = () => {
   document.querySelectorAll('.cmpchip[data-cmp]').forEach(b => {
     const on = CMP.includes(b.dataset.cmp);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<span class="gl">⇄</span> ' + (on ? 'elegido' : 'comparar');
+    b.textContent = on ? 'elegido' : 'comparar';
   });
   const n = CMP.length;
   $('bCmpN').textContent = n;
@@ -49,7 +49,7 @@ const cmpPintar = () => {
     : `${n} perfiles listos${n < CMP_MAX ? ' · puedes sumar uno más' : ''}`;
   const fb = $('fcmp');
   if (fb) { const on = CMP.includes(fb.dataset.id);
-    fb.innerHTML = '<span class="gl">⇄</span> ' + (on ? 'Quitar de la comparación' : 'Comparar con otro'); }
+    fb.textContent = on ? 'Quitar de la comparación' : 'Comparar con otro'; }
 };
 export const cmpToggle = id => {
   const i = CMP.indexOf(id);

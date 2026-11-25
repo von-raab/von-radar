@@ -480,9 +480,6 @@ table.lst tbody tr{cursor:pointer}
 
 /* ---------------- crear campaña ---------------- */
 .ptit{display:flex;align-items:center;gap:11px;margin-bottom:16px}
-.pnum{width:26px;height:26px;border-radius:7px;background:var(--sello-bg);color:var(--sello-ink);
-  display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
-  font-size:14px;flex:none}
 .ptit :is(h1,h3){font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:21px;margin:0;
   text-transform:uppercase;letter-spacing:.02em}
 .ptit .h{color:var(--ink3);font-size:12.5px;margin-left:auto;text-align:right}
@@ -544,9 +541,6 @@ table.lst tbody tr{cursor:pointer}
 .titfila.cfgtit{padding:38px 0 14px}
 .cfgh2{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;margin:0;text-transform:uppercase;
   letter-spacing:.02em}
-/* el glifo de "⇄ comparar" y "✎ Editar" va en su propio span para que B lo pueda esconder; en A el span no
-   existe para el layout (display:contents), así los botones flex no le agregan su gap */
-.gl{display:contents}
 /* títulos de vista */
 .titfila{display:flex;align-items:flex-end;gap:18px;padding:30px 0 18px;flex-wrap:wrap}
 .tit1{font-family:"Barlow Condensed",sans-serif;font-weight:700;
@@ -923,10 +917,7 @@ span.pchip2{cursor:default}
 .preg b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px;
   line-height:1.15;text-transform:uppercase;letter-spacing:.01em}
 .preg span{display:block;font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.45}
-.preg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--vr);
-  transform:scaleX(0);transform-origin:left;transition:transform .28s cubic-bezier(.2,.9,.3,1)}
 .preg.on{border-color:var(--vr)}
-.preg.on::after{transform:scaleX(1)}
 .preg.on b{color:var(--vr-txt)}
 
 /* ---------------- inventario ---------------- */
@@ -1060,11 +1051,6 @@ button,.tag,.pbtn,.tbtn,.cmpchip,.pchip2{transition:transform .16s cubic-bezier(
   background-color .18s, border-color .18s, color .18s, box-shadow .2s}
 button:active,.pbtn:active,.tbtn:active,.tag:active{transform:scale(.965)}
 nav button{position:relative}
-nav button::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;
-  background:var(--negro);border-radius:2px;transform:scaleX(0);transform-origin:center;
-  transition:transform .26s cubic-bezier(.2,.9,.3,1)}
-/* El subrayado solo se ve sobre el amarillo del botón activo: es negro en los dos temas. */
-nav button:is([aria-current="page"],[data-actual])::after{transform:scaleX(1)}
 .hcard,.campana,.pcard{transition:box-shadow .24s, transform .24s cubic-bezier(.2,.9,.3,1)}
 tr[data-id]{transition:background-color .16s}
 .lst tbody tr{animation:subir .3s both;animation-delay:calc(var(--i,0)*22ms)}

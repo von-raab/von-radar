@@ -253,7 +253,6 @@
 :root[data-diseno="b"] #vEst .preg{background:var(--b-surface);border:1px solid var(--b-control);border-radius:var(--b-r-card);
   padding:14px 16px;color:var(--b-text);box-shadow:none;transform:none;
   transition:background-color .12s ease,border-color .12s ease}
-:root[data-diseno="b"] #vEst .preg::after{display:none}
 :root[data-diseno="b"] #vEst .preg:hover{border-color:var(--b-text);box-shadow:none;transform:none}
 :root[data-diseno="b"] #vEst .preg b{font-family:var(--b-letra);font-weight:600;font-size:15px;line-height:1.3;
   letter-spacing:0;text-transform:none}
