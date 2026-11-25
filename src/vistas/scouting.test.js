@@ -9,7 +9,7 @@ const nodo = () => new Proxy({ value: '', checked: false, dataset: {}, classList
 });
 // Los botones de Guardar y Limpiar y la nota quedan fijos (los demás nodos nacen de nuevo en cada $): así el test
 // aprieta lo que montarScouting enganchó y lee lo que la vista escribió.
-const FIJOS = ['scSalvar', 'scLimpiar', 'scNota'];
+const FIJOS = ['scSalvar', 'scLimpiar', 'scNota', 'scSalida', 'scSug'];
 vi.mock('../ui/dom.js', () => ({ $: id => {
   if (!FIJOS.includes(id)) return nodo();
   if (!h.fijos.has(id)) h.fijos.set(id, nodo());
@@ -435,5 +435,26 @@ describe('opcionesConConteo', () => {
       .toBe(`<option value="">Cualquiera</option>${op('Ñuñoa', 2)}${op('Arica', 1)}${op('Calama', 1)}`);
     expect(V.opcionesConConteo(p => p.comuna, 'Todas', (a, b) => b.localeCompare(a, 'es')))
       .toBe(`<option value="">Todas</option>${op('Ñuñoa', 2)}${op('Calama', 1)}${op('Arica', 1)}`);
+  });
+});
+
+describe('las filas de un creador', () => {
+  it('en la propuesta y en "Otros que calzan" llevan las mismas celdas (la propuesta suma el "−")', () => {
+    h.P[0].nom = 'Nombre Ficticio'; h.P[2].ficha_envio = true;
+    abrir(propuesta(1, ['p1', 'p2']));
+    V.scPintar();
+    const filas = html => [...String(html).matchAll(/<tr[^>]*data-sel-id="(\w+)"[^>]*>([\s\S]*?)<\/tr>/g)]
+      .map(m => [m[1], m[2].replace(/\s+/g, ' ').trim()]);
+    const propia = filas(h.fijos.get('scSalida').innerHTML), otros = filas(h.fijos.get('scSug').innerHTML);
+    expect(propia.map(f => f[0])).toEqual(['p1', 'p2']);
+    expect(otros.map(f => f[0])).toEqual(['p3']);
+    expect(propia[0][1]).toContain('<span class="av">FI</span><button class="lnk" data-accion="ficha" data-id="p1">' +
+      '<b>ficticia_p1</b></button> <br><span style="color:var(--ink3);font-size:11.5px">Nombre Ficticio</span></td>');
+    expect(propia[1][1]).toContain('<td><span class="trchip bronce">Nano</span></td> <td class="r">1.000</td>');
+    expect(propia[1][1]).toContain('<span class="e w">falta ficha</span></td> <td><button class="addb quitar" data-scq="p2"');
+    expect(otros[0][1]).toContain('<td><span class="e g">listo</span></td><td></td>');
+    // las mismas celdas, salvo la última (el "−" de la propuesta, vacía en las sugerencias)
+    const celdas = (f, id) => f[1].replace(/<td>(<button class="addb[^]*?)?<\/td>$/, '').trim().replaceAll(id, 'X');
+    expect(celdas(otros[0], 'p3')).toBe(celdas(propia[1], 'p2').replace('e w">falta ficha', 'e g">listo'));
   });
 });

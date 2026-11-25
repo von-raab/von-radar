@@ -333,6 +333,18 @@ const scTotales = () => {
   const B2 = scBrief(), ps = SC_SEL.map(id => PID.get(id)).filter(Boolean);
   return { B2, ps, alc: ps.reduce((a,p) => a + scAlcance(p)*B2.pz, 0), emv: ps.reduce((a,p) => a + scEmv(p, B2.pz), 0) };
 };
+// Las celdas de un creador, de la casilla al envío: iguales en la propuesta y en "Otros que calzan". `sel` es la
+// selección de esa tabla (S83).
+const celdasCreador = (p, B2, sel) => `<td>${casillaSel(p.id, p.u, !!sel?.tiene(p.id))}<span class="av">${
+  p.foto ? imgFoto(p) : esc(p.ini)}</span><button
+    class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
+    ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>` : ''}</td>
+  <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
+  <td class="r">${nf(p.seg)}</td>
+  <td class="r">${kf(scAlcance(p) * B2.pz)}</td>
+  <td class="r">${clpk(scEmv(p, B2.pz))}</td>
+  <td class="r">${scCosto(p) ? clp(scCosto(p) * B2.pz) : '—'}</td>
+  <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td>`;
 export const scPintar = () => {
   const { B2, ps, alc, emv } = scTotales();
   // El desglose de la nota sale de lo elegido ahora y no de lo que se propuso: después de
@@ -384,14 +396,7 @@ export const scPintar = () => {
       <th class="r">Alcance esperado</th><th class="r">EMV esperado</th><th class="r">Costo</th>
       <th>Envío</th><th></th></tr></thead><tbody>
     ${ps.map((p,i) => `<tr style="--i:${Math.min(i,12)}" class="conpq${SC_SELC?.tiene(p.id) ? ' elegida' : ''}" data-sel-id="${esc(p.id)}">
-      <td>${casillaSel(p.id, p.u, !!SC_SELC?.tiene(p.id))}<span class="av">${p.foto ? imgFoto(p) : esc(p.ini)}</span><button class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
-        ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
-      <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
-      <td class="r">${nf(p.seg)}</td>
-      <td class="r">${kf(scAlcance(p)*B2.pz)}</td>
-      <td class="r">${clpk(scEmv(p, B2.pz))}</td>
-      <td class="r">${scCosto(p) ? clp(scCosto(p)*B2.pz) : '—'}</td>
-      <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td>
+      ${celdasCreador(p, B2, SC_SELC)}
       <td><button class="addb quitar" data-scq="${esc(p.id)}" title="Sacar de la propuesta">−</button></td>
     </tr>${porqueFila(p, i)}`).join('')}</tbody></table></div>
     <div class="campos" style="margin:16px 0 0">
@@ -485,15 +490,7 @@ const scPintarSug = () => {
       <th>Creador</th><th>Categoría</th><th class="r">Seguidores</th><th class="r">Alcance esperado</th>
       <th class="r">EMV esperado</th><th class="r">Costo</th><th>Envío</th><th></th></tr></thead><tbody>
       ${SC_SUG.map(p => `<tr data-sel-id="${esc(p.id)}"${SC_SUGC?.tiene(p.id) ? ' class="elegida"' : ''}>
-        <td>${casillaSel(p.id, p.u, !!SC_SUGC?.tiene(p.id))}<span class="av">${p.foto ? imgFoto(p) : esc(p.ini)}</span><button
-          class="lnk" data-accion="ficha" data-id="${esc(p.id)}"><b>${esc(p.u)}</b></button>
-          ${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>` : ''}</td>
-        <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
-        <td class="r">${nf(p.seg)}</td>
-        <td class="r">${kf(scAlcance(p) * B2.pz)}</td>
-        <td class="r">${clpk(scEmv(p, B2.pz))}</td>
-        <td class="r">${scCosto(p) ? clp(scCosto(p) * B2.pz) : '—'}</td>
-        <td>${p.ficha_envio ? '<span class="e g">listo</span>' : '<span class="e w">falta ficha</span>'}</td><td></td></tr>`).join('')}
+        ${celdasCreador(p, B2, SC_SUGC)}<td></td></tr>`).join('')}
       </tbody></table></div>` : ''}`;
 };
 const scPintarLote = () => {
