@@ -14,7 +14,7 @@
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
-import { leerBase, escribirBase, supabaseLocal, borrarCampana } from './sesiones.mjs';
+import { leerBase, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -25,19 +25,9 @@ const DATOS = Object.freeze({ nombre: `Persona S95 ${SUF}`, calle: 'Pasaje Ficti
 const API = Object.freeze({ nombre: DATOS.nombre, region: '13', comuna: '13123', calle: DATOS.calle, numero: DATOS.numero,
   telefono: '+56 9 5555 0195', variantes: { Talla: 'M' }, aprobacion: true, consiente: true });
 
-const fotoContacto = async pid => (await leerBase(`contactos?select=persona_id,telefono,direccion&persona_id=eq.${q(pid)}`))[0] || null;
-const restaurarContacto = async (pid, antes) => {
-  if (!antes) await escribirBase(`contactos?persona_id=eq.${q(pid)}`, { metodo: 'DELETE' });
-  else await escribirBase(`contactos?persona_id=eq.${q(pid)}`, { metodo: 'PATCH', cuerpo: { telefono: antes.telefono, direccion: antes.direccion } });
-};
-
 // enviar_formulario como anon, por la Data API
 const enviarApi = async (token, acepta, datos) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/enviar_formulario`, {
-    method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_token: token, p_acepta: acepta, p_datos: datos }),
-  });
+  const r = await rpc('enviar_formulario', { p_token: token, p_acepta: acepta, p_datos: datos });
   expect(r.status).toBe(200);
   return r.json();
 };

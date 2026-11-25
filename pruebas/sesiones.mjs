@@ -115,6 +115,16 @@ export const escribirBase = async (ruta, { rol = 'equipo', metodo = 'POST', cuer
   return { status: r.status, filas: Array.isArray(filas) ? filas : null };
 };
 
+/** El contacto (teléfono y dirección) de una persona antes de un test, para dejarlo igual al final; null si no tiene. */
+export const fotoContacto = async pid =>
+  (await leerBase(`contactos?select=persona_id,telefono,direccion&persona_id=eq.${encodeURIComponent(pid)}`))[0] || null;
+/** Deja el contacto de una persona como lo dejó la foto de fotoContacto (lo borra si no tenía). */
+export const restaurarContacto = async (pid, antes) => {
+  const ruta = `contactos?persona_id=eq.${encodeURIComponent(pid)}`;
+  if (!antes) await escribirBase(ruta, { metodo: 'DELETE' });
+  else await escribirBase(ruta, { metodo: 'PATCH', cuerpo: { telefono: antes.telefono, direccion: antes.direccion } });
+};
+
 /** El id de usuario (auth.uid()) de la sesión de prueba de un rol. */
 /** Crea una propuesta de prueba por la Data API con la sesión de `rol`; falla si no da 201 y devuelve su fila. */
 export const crearPropuestaPorApi = async (cuerpo, rol = 'equipo') => {

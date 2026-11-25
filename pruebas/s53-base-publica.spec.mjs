@@ -9,7 +9,8 @@
 import { test, expect } from '@playwright/test';
 import { preview } from 'vite';
 import { abrirRadar, enRadar, RAIZ, vigilarErrores } from './radar.mjs';
-import { leerBase, sesionDe, supabaseLocal, idDe, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi, borrarPropuesta } from './sesiones.mjs';
+import { leerBase, sesionDe, supabaseLocal, idDe, crearEnlacePublico as crearEnlaceApi, crearPropuestaPorApi, borrarPropuesta, rpc }
+  from './sesiones.mjs';
 
 const unico = () => `Prueba S53 ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -155,23 +156,17 @@ test('53.4 · la sesión del equipo no se usa en la página pública, y anon no 
     await page.addInitScript(([s]) => localStorage.setItem('radar-sesion', s), [JSON.stringify(sesion)]);
     const { pedidos } = await abrirPublica(page, `/p/lista/${token}`);
     await expect(page.locator('#pub')).toHaveAttribute('data-estado', 'valido');
-    const rpc = pedidos.find(r => new URL(r.url()).pathname === '/rest/v1/rpc/enlace_publico_estado');
-    expect(rpc).toBeTruthy();
-    expect(JSON.stringify(await rpc.allHeaders())).not.toContain(sesion.access_token);
+    const pedido = pedidos.find(r => new URL(r.url()).pathname === '/rest/v1/rpc/enlace_publico_estado');
+    expect(pedido).toBeTruthy();
+    expect(JSON.stringify(await pedido.allHeaders())).not.toContain(sesion.access_token);
 
     // anon por la Data API: la tabla no, la RPC sí
     const { url, clave } = supabaseLocal();
     const tabla = await fetch(`${url}/rest/v1/enlaces_publicos?select=id`, { headers: { apikey: clave } });
     expect(tabla.ok).toBe(false);
-    const crear = await fetch(`${url}/rest/v1/rpc/crear_enlace_publico`, {
-      method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_tipo: 'lista', p_propuesta_id: pid }),
-    });
+    const crear = await rpc('crear_enlace_publico', { p_tipo: 'lista', p_propuesta_id: pid });
     expect(crear.ok).toBe(false);
-    const estado = await fetch(`${url}/rest/v1/rpc/enlace_publico_estado`, {
-      method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token: token, p_tipo: 'lista' }),
-    });
+    const estado = await rpc('enlace_publico_estado', { p_token: token, p_tipo: 'lista' });
     expect(estado.status).toBe(200);
     expect(Object.keys(await estado.json()).sort()).toEqual(['motivo', 'tipo', 'valido', 'vence']);
   } finally {

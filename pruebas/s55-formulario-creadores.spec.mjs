@@ -12,7 +12,7 @@
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
-import { leerBase, escribirBase, supabaseLocal, borrarCampana } from './sesiones.mjs';
+import { leerBase, supabaseLocal, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -35,20 +35,9 @@ const llenarEnvio = async anon => {
   for (const c of ['calle', 'numero', 'depto', 'telefono']) await anon.fill(`#fc_${c}`, DATOS[c]);
 };
 
-/** El contacto de una persona antes del test, para dejarlo igual al final. */
-const fotoContacto = async pid => (await leerBase(`contactos?select=persona_id,telefono,direccion&persona_id=eq.${q(pid)}`))[0] || null;
-const restaurarContacto = async (pid, antes) => {
-  if (!antes) await escribirBase(`contactos?persona_id=eq.${q(pid)}`, { metodo: 'DELETE' });
-  else await escribirBase(`contactos?persona_id=eq.${q(pid)}`, { metodo: 'PATCH', cuerpo: { telefono: antes.telefono, direccion: antes.direccion } });
-};
-
 // enviar_formulario como anon, por la Data API
 const enviarApi = async (token, acepta, datos) => {
-  const { url, clave } = supabaseLocal();
-  const r = await fetch(`${url}/rest/v1/rpc/enviar_formulario`, {
-    method: 'POST', headers: { apikey: clave, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_token: token, p_acepta: acepta, p_datos: datos }),
-  });
+  const r = await rpc('enviar_formulario', { p_token: token, p_acepta: acepta, p_datos: datos });
   expect(r.status).toBe(200);
   return r.json();
 };

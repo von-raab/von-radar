@@ -80,7 +80,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
     días) y `RAIZ`.
 - `pruebas/sesiones.mjs` y `global-setup.mjs`: las sesiones de prueba por rol contra el Supabase local. En
   `sesiones.mjs`: `leerBase`, `escribirBase`, `idDe`, `asignar`, `rpc(nombre, cuerpo, {rol})`, `crearEnlacePublico`,
-  `crearPropuestaPorApi`, `borrarCampana(cod, rol)`, `borrarPropuesta(id, rol)` y `puedeEntrar`.
+  `crearPropuestaPorApi`, `borrarCampana(cod, rol)`, `borrarPropuesta(id, rol)`, `puedeEntrar` y
+  `fotoContacto(pid)` / `restaurarContacto(pid, antes)` (dejar el contacto como estaba).
 - `pruebas/codigo.mjs`: `funcion` (admin-usuarios) y lo del código de verificación.
 - Antes de copiar un helper, búscalo en esos tres archivos.
 
