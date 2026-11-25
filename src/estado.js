@@ -39,15 +39,9 @@ export const M = D.meta, B = M.bench;
 // lo cambian por dentro al guardar, así que siempre muestra lo último de esta sesión.
 export const T = D.trabajo || { ediciones: {}, firmas: {}, pers: {}, aud: {}, campanas: [], propuestas: [], responsables: [], plan: [],
   recordatorios: [], favoritos: [], avisos: [] };
-// S81: quién está a cargo de qué; S87: las piezas comprometidas (un test o una base sin la tabla pueden no traerlas).
-if (!Array.isArray(T.responsables)) T.responsables = [];
-if (!Array.isArray(T.plan)) T.plan = [];
-// S89: los recordatorios propios (una copia vieja o una base sin la tabla pueden no traerlos)
-if (!Array.isArray(T.recordatorios)) T.recordatorios = [];
-// S91: los favoritos propios (ídem)
-if (!Array.isArray(T.favoritos)) T.favoritos = [];
-// S92: los avisos sin leer (ídem)
-if (!Array.isArray(T.avisos)) T.avisos = [];
+// S81 responsables, S87 piezas comprometidas, S89 recordatorios, S91 favoritos y S92 avisos sin leer: una copia vieja,
+// un test o una base sin la tabla pueden no traerlos.
+for (const k of ['responsables', 'plan', 'recordatorios', 'favoritos', 'avisos']) if (!Array.isArray(T[k])) T[k] = [];
 // Quién usa el Radar (su id es el de auth.uid(): el mismo que la base pone como autor).
 export const YO = miembroActual() || { email: '', rol: 'equipo', nombre: null };
 // Solo un admin guarda la configuración del equipo. La UI lo usa para no ofrecer lo que la RLS rechazaría.

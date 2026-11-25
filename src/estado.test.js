@@ -240,3 +240,16 @@ describe('estadoCamp', () => {
     expect(E.estadoCamp({ tipo: 'campana', hasta: '2026-12-01', cerrada: false })).toBe('activa');
   });
 });
+
+describe('T al cargar', () => {
+  it('S81–S92: una copia vieja sin responsables, plan, recordatorios, favoritos ni avisos los deja como listas vacías', async () => {
+    vi.resetModules();
+    const mem = await import('./datos/memoria.js');
+    const d = adaptar(filas());
+    mem.fijarDatos({ ...d, trabajo: { ...d.trabajo, responsables: undefined, plan: null, recordatorios: undefined,
+      favoritos: 'x', avisos: undefined } }, { email: 'equipo@vonraab.com', rol: 'admin', nombre: null, id: 'u-yo' });
+    mem.fijarFilas(filas());
+    const { T } = await import('./estado.js');
+    for (const k of ['responsables', 'plan', 'recordatorios', 'favoritos', 'avisos']) expect(T[k]).toEqual([]);
+  });
+});
