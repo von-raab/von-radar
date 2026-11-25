@@ -70,6 +70,10 @@ const propuesta = (id, seleccion) => ({ id, version: 1, nombre: `Cliente ${id}`,
 const abrir = x => { h.base.set(x.id, { ...x, seleccion: [...x.seleccion] }); V.scAbrirPropuesta(x); return x; };
 /** El "−" de la fila de un creador en la propuesta abierta. */
 const sacar = id => h.clic({ target: { closest: s => (s === '[data-scq]' ? { dataset: { scq: id } } : null) } });
+/** Abre la propuesta 1 con `sel`, corta la red como diga `corte` (h.cortar), saca a p1 y espera el guardado. */
+const sacarConCorte = async (corte, sel = ['p1', 'p2']) => {
+  const x = abrir(propuesta(1, sel)); h.cortar = corte; sacar('p1'); await V.scGuardarYa(); return x;
+};
 
 let V;
 beforeAll(async () => {
@@ -116,10 +120,7 @@ describe('"Deshacer" de sacar de la propuesta (bug #15)', () => {
 // Auditoría de fiabilidad (2026-11-18): un guardado que falló sin red quedaba solo en la pantalla.
 describe('la propuesta abierta y la red', () => {
   it('al volver la red se vuelve a guardar lo que no se guardó', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = 'antes';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('antes');
     expect(h.base.get(1).seleccion).toEqual(['p1', 'p2']);
     h.cortar = null;
     h.online();
@@ -129,10 +130,7 @@ describe('la propuesta abierta y la red', () => {
   });
 
   it('si el PATCH cortado sí entró, relee la versión y el siguiente guardado no choca', async () => {
-    const x = abrir(propuesta(1, ['p1', 'p2', 'p3']));
-    h.cortar = 'despues';
-    sacar('p1');
-    await V.scGuardarYa();
+    const x = await sacarConCorte('despues', ['p1', 'p2', 'p3']);
     expect(h.base.get(1)).toMatchObject({ version: 2, seleccion: ['p2', 'p3'] });
     h.cortar = null;
     sacar('p2');
@@ -143,10 +141,7 @@ describe('la propuesta abierta y la red', () => {
   });
 
   it('si el PATCH cortado sí entró y no hay nada más, toma lo releído como guardado sin otro PATCH', async () => {
-    const x = abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = 'despues';
-    sacar('p1');
-    await V.scGuardarYa();
+    const x = await sacarConCorte('despues');
     h.cortar = null;
     const n = h.guardados.length;
     h.online();
@@ -157,10 +152,7 @@ describe('la propuesta abierta y la red', () => {
   });
 
   it('si después del corte otra persona la cambió, avisa el conflicto y no pisa lo suyo', async () => {
-    const x = abrir(propuesta(1, ['p1', 'p2', 'p3']));
-    h.cortar = 'antes';
-    sacar('p1');
-    await V.scGuardarYa();
+    const x = await sacarConCorte('antes', ['p1', 'p2', 'p3']);
     h.cortar = null;
     Object.assign(h.base.get(1), { version: 2, seleccion: ['p3'] });   // otra persona guardó entretanto
     h.online();
@@ -207,10 +199,7 @@ describe('la propuesta abierta con un cambio que no se pudo guardar (el aviso al
   });
 
   it('sin red también; al volver la red se guarda solo y deja de estar sin guardar', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = 'antes';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('antes');
     expect(V.scSinGuardar()).toBe(true);
     h.cortar = null;
     h.online();
@@ -262,10 +251,7 @@ const reintentarDeLaBarra = () => h.opciones.filter(o => o.que === 'la propuesta
 
 describe('reintentar la propuesta desde la barra', () => {
   it('el guardado de la propuesta abierta lleva su id y cómo reintentarlo; el reintento guarda lo de la pantalla', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     expect(h.opciones.at(-1)).toMatchObject({ que: 'la propuesta', id: 1 });
     expect(V.scSinGuardar()).toBe(true);
     h.cortar = null;
@@ -277,10 +263,7 @@ describe('reintentar la propuesta desde la barra', () => {
   });
 
   it('si la propuesta ya no está abierta, el reintento guarda en esa lo que no se guardó, sin tocar la de la pantalla', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     const reintentar = reintentarDeLaBarra();
     h.cortar = null;
     abrir(propuesta(2, ['p3']));
@@ -295,10 +278,7 @@ describe('reintentar la propuesta desde la barra', () => {
 
 describe('"Guardar propuesta" con una propuesta abierta', () => {
   it('con un cambio que no se pudo guardar, guarda esa (lo reintenta) y no crea otra', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     h.cortar = null;
     await guardar();
     expect(h.creadas).toHaveLength(0);
@@ -309,10 +289,7 @@ describe('"Guardar propuesta" con una propuesta abierta', () => {
   });
 
   it('si vuelve a fallar, no crea otra y la nota dice que no quedó guardada', async () => {
-    abrir(propuesta(1, ['p1', 'p2']));
-    h.cortar = '500';
-    sacar('p1');
-    await V.scGuardarYa();
+    await sacarConCorte('500');
     await guardar();
     expect(h.creadas).toHaveLength(0);
     expect(V.scSinGuardar()).toBe(true);
