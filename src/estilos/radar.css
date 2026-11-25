@@ -683,8 +683,6 @@ table.lst tbody tr{cursor:pointer}
 .tablaw{overflow-x:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
 .tabcomp{width:100%;border-collapse:collapse;min-width:520px}
 .tabcomp tr.sinDatos td{color:var(--ink3)}
-.tabcomp .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;
-  vertical-align:-1px}
 .tabcomp tbody tr{cursor:pointer}
 .tabcomp tbody tr:hover{background:var(--surface2)}
 .cifras3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
@@ -985,9 +983,6 @@ textarea{background:var(--surface);border:1px solid var(--line2);border-radius:8
   width:min(400px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line2);
   border-radius:16px;box-shadow:var(--shadow);overflow:hidden;pointer-events:auto;
   transition:left .4s cubic-bezier(.2,.9,.3,1),top .4s cubic-bezier(.2,.9,.3,1)}
-.tutprog{height:3px;background:var(--surface3)}
-.tutprog i{display:block;height:100%;background:var(--vr);width:0;
-  transition:width .45s cubic-bezier(.2,.9,.3,1)}
 .tutin{display:grid;grid-template-columns:124px 1fr;gap:0}
 .tutkal{background:var(--stage);position:relative;overflow:hidden;min-height:176px}
 .tutkal::before{content:"";position:absolute;inset:0;z-index:0;

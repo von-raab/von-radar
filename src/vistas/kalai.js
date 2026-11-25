@@ -378,7 +378,6 @@ const tutPintar = () => {
   const TUT_V = pasos(), p = TUT_V[TUT_I];
   const { tit, txt } = textoPaso(p, { tactil: esTactil(), atajo: atajoBuscar(), n: P.length });
   $('tutCard').innerHTML = `
-    <div class="tutprog"><i style="width:${(TUT_I+1)/TUT_V.length*100}%"></i></div>
     <div class="tutin">
       <div class="tutkal"><img src="${KAL[p.pose] || KAL.saluda}" alt="Kal.AI" class="kalimg"></div>
       <div class="tutcont">
@@ -422,7 +421,6 @@ const pregListaHTML = (filtro = '') => {
 const pregPintar = (filtro = '') => {
   const el = PREG_I >= 0 ? PREG[PREG_I] : null;
   $('tutCard').innerHTML = `
-    <div class="tutprog"><i style="width:100%"></i></div>
     <div class="tutin ancho">
       <div class="tutkal"><img src="${KAL[el ? el.pose : 'piensa']}" alt="Kal.AI" class="kalimg"></div>
       <div class="tutcont">

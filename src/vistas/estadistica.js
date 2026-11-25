@@ -535,12 +535,12 @@ export const pintarEst = () => {
       <th class="r">Para ${nf(seg)} seguidores</th>
     </tr></thead><tbody>
       ${tarifas.map(({t,r}) => r
-        ? `<tr><td><span class="pt" style="background:${COLOR_Q[t]}"></span>${esc(TRAMO_LBL[t])}</td>
+        ? `<tr><td>${esc(TRAMO_LBL[t])}</td>
             <td class="r">${r.n}</td><td class="r">${fmtRazon(r.centro)}</td>
             <td class="r">${fmtRazon(r.alcance)}</td>
             <td class="r"><b>${clp(r.porMil)}</b></td>
             <td class="r">${clp(r.porMil*seg/1000*pz)}</td></tr>`
-        : `<tr class="sinDatos"><td><span class="pt" style="background:var(--line2)"></span>${esc(TRAMO_LBL[t])}</td>
+        : `<tr class="sinDatos"><td>${esc(TRAMO_LBL[t])}</td>
             <td class="r">0</td><td class="r" colspan="4">nunca hemos medido una publicación de esta categoría</td></tr>`).join('')}
     </tbody></table></div>
     <p class="aviso"><b>Cómo se lee.</b> El tarifario invierte la distribución: busca el alcance del

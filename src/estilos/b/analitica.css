@@ -130,8 +130,6 @@
 :root[data-diseno="b"] #vAud .duo + .nota{margin-top:4px}
 /* hoy un vacío se pinta "—" al tamaño de la cifra; si el JS lo marca como <b class="nd">, queda chico y gris */
 :root[data-diseno="b"] :is(#vAud .st,#vAud .tapa .cifras,#vEst .cf) b.nd{font-size:18px;color:var(--b-faint)}
-/* las banderas emoji de los países no van en B */
-:root[data-diseno="b"] #vAud .metro .bandera{display:none}
 @media (min-width:900px), print{
   :root[data-diseno="b"] #vAud .inf:has(> .tapa) > .bloque:nth-child(2) .duo.tres{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
@@ -467,7 +465,6 @@
 :root[data-diseno="b"] #vEst .tabcomp tbody tr{cursor:auto}
 :root[data-diseno="b"] #vEst .tabcomp tbody tr:hover{background:transparent}
 :root[data-diseno="b"] #vEst .tabcomp td:first-child{white-space:nowrap}
-:root[data-diseno="b"] #vEst .tabcomp .pt{display:none}
 :root[data-diseno="b"] #vEst .tabcomp td b{font-weight:600}
 :root[data-diseno="b"] #vEst .tablaw:has(th:nth-child(2):last-child){max-width:820px}
 :root[data-diseno="b"] #vEst .tablaw:has(th:nth-child(2):last-child) .tabcomp{min-width:0}
