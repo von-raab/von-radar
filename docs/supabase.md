@@ -273,8 +273,8 @@ Lo que antes vivía en el `localStorage` de cada navegador ahora está en la bas
 - **Importar mis datos** (Más): sube el archivo de "Exportar mis datos" (S11). Aplica la regla `radar_er_v2` si el archivo
   no la trae, pasa los ids de personas fundidas al vigente, muestra qué entra y qué ya estaba, y lo que ya está igual no
   se vuelve a guardar: importar dos veces no duplica nada. Todo queda a nombre de quien importa y con la fecha de hoy.
-- Siguen en el navegador solo las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tend`,
-  `radar_tut`). Lo demás lo subió S20 (abajo).
+- Siguen en el navegador solo las preferencias del aparato (`radar_tema`, `radar_son`, `radar_intro*`, `radar_tut`). Lo
+  demás lo subió S20 (abajo).
 
 La migración de S19 es `20261015200100_trabajo_compartido_firmas.sql`: agrega las columnas de autor y los triggers de
 firma. Se aplica con el paso 3 de abajo (`npx supabase db push`); no toca filas existentes (las cargadas quedan sin autor).

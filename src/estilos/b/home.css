@@ -162,9 +162,6 @@
 /* ---------- las variaciones (en las cifras y en las filas): el signo en el texto, el color dice bueno o malo ---------- */
 :root[data-diseno="b"] #vHome .tr{font-size:12px;gap:3px}
 :root[data-diseno="b"] #vHome .tr.fl{color:var(--b-muted);font-weight:400}
-:root[data-diseno="b"] #vHome .tr .trdemo{font-style:normal;font-size:11px;font-weight:500;line-height:1.45;letter-spacing:0;
-  text-transform:none;opacity:1;border:0;border-radius:var(--b-r-chip);padding:0 4px;margin-left:4px;
-  background:var(--b-raised);color:var(--b-muted)}
 
 /* ---------- las tarjetas ----------
    Borde de 1 px, 8 px de radio, sin sombra. El título en Archivo 600 de 16 px, sin mayúsculas. */

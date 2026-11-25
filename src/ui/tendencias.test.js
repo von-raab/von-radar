@@ -1,23 +1,26 @@
-// Las flechas de demostración: apagadas salvo que este navegador las haya encendido ("radar_tend" = '1').
-import { describe, test, expect, vi, afterEach } from 'vitest';
-import { memoria } from '../almacen-falso.mjs';
+// Las flechas de variación (ui/tendencias.js): salen solo de datos reales (d_seg / d_er de la base).
+// El modo de demostración (radar_tend) se retiró: lo que el aparato tenga guardado ya no cuenta.
+import { describe, it, expect } from 'vitest';
+import { tend, flecha } from './tendencias.js';
 
-const conGuardado = async inicial => {
-  vi.resetModules();
-  vi.stubGlobal('localStorage', memoria(inicial));
-  return import('./tendencias.js');
-};
-afterEach(() => { vi.unstubAllGlobals(); });
-
-describe('DEMO_TR', () => {
-  test('sin nada guardado, o guardado en "0", apagadas', async () => {
-    expect((await conGuardado({})).DEMO_TR).toBe(false);
-    expect((await conGuardado({ radar_tend: '0' })).DEMO_TR).toBe(false);
+describe('tend', () => {
+  it('toma la variación real de seguidores o de engagement', () => {
+    expect(tend({ id: 'p1', d_seg: 0.12, d_er: -0.03 }, 'seg')?.v).toBe(0.12);
+    expect(tend({ id: 'p1', d_seg: 0.12, d_er: -0.03 }, 'er')?.v).toBe(-0.03);
   });
-  test('guardado en "1", encendidas: sin dato real, la flecha es de demostración', async () => {
-    const t = await conGuardado({ radar_tend: '1' });
-    expect(t.DEMO_TR).toBe(true);
-    expect(t.tend({ id: 'p1', d_seg: null }, 'seg')?.demo).toBe(true);
-    expect(t.tend({ id: 'p1', d_seg: 0.1 }, 'seg')).toEqual({ v: 0.1, demo: false });
+  it('sin variación real no hay flecha', () => {
+    expect(tend({ id: 'p1' }, 'seg')).toBeNull();
+    expect(flecha(tend({ id: 'p1' }, 'er'))).toBe('');
+  });
+});
+
+describe('flecha', () => {
+  it('sube, baja o se queda, con su signo y el título de variación real', () => {
+    const t = 'title="Variación real entre la primera y la última captura"';
+    expect(flecha({ v: 0.12 })).toBe(`<span class="tr up" ${t}><svg viewBox="0 0 10 10" fill="currentColor">` +
+      '<path d="M5 0 10 8H0z"/></svg>+12,0%</span>');
+    expect(flecha({ v: -0.03 })).toBe(`<span class="tr dn" ${t}><svg viewBox="0 0 10 10" fill="currentColor">` +
+      '<path d="M5 10 0 2h10z"/></svg>-3,0%</span>');
+    expect(flecha({ v: 0.001 })).toBe(`<span class="tr fl" ${t}>+0,1%</span>`);
   });
 });

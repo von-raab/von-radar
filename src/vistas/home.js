@@ -75,7 +75,6 @@ export const pintarHome = () => {
     const reales = P.map(p => p.d_seg).filter(x => x != null);
     return reales.length ? {v: reales.reduce((a,b)=>a+b,0)/reales.length, demo:false} : null;
   };
-  const tendH = (p, campo) => { const t = tend(p, campo); return t && t.demo ? null : t; };
   $('hTit').textContent = 'Home';
   $('hSub').textContent = `${nf(M.n_personas)} creadores · ${nf(M.n_cuentas)} cuentas · ` +
     (M.n_scouting ? `${nf(M.n_medidos)} con métricas medidas y ${nf(M.n_scouting)} con ficha de ` +
@@ -99,9 +98,9 @@ export const pintarHome = () => {
   // 2026-11-17: con lo mismo no se reemplazan los nodos (ui/dom.js)
   ponerHTML($('hTops'), `
     <div class="hcard"><h4>Mayor alcance</h4><div class="de">Suma de seguidores de todas sus redes</div>
-      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tendH(p,'seg')))).join('')}</div>
+      ${porSeg.map((p,i) => fila(p, i, kf(p.seg), flecha(tend(p,'seg')))).join('')}</div>
     <div class="hcard"><h4>Mejor engagement</h4><div class="de">Solo cuentas con engagement confiable</div>
-      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tendH(p,'er')))).join('')}</div>
+      ${porEr.map((p,i) => fila(p, i, pf(p.er), flecha(tend(p,'er')))).join('')}</div>
     <div class="hcard"><h4>Más EMV con nosotros</h4><div class="de">Generado en campañas reales</div>
       ${porEmv.length ? porEmv.map((p,i) => fila(p, i, clpk(p.emv_hist))).join('')
         : '<div class="vacia">Todavía ninguna campaña cargada con resultados.</div>'}</div>`);

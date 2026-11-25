@@ -83,7 +83,7 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
           <span class="cdiv"></span>
           <span class="cseg">${kf(p.seg)}</span>
           ${(() => { const t = tend(p,'seg'); return t ? `<span class="ctend ${t.v>=0?'up':'dn'}"
-            title="${t.demo ? 'variación de demostración' : 'variación real'}">${
+            title="variación real">${
             t.v>=0?'▲':'▼'} ${pf(Math.abs(t.v),1)}</span>` : ''; })()}
           <span class="ctramo">${esc((TRAMO_LBL[p.tramo]||'').toUpperCase())}</span>
         </div>

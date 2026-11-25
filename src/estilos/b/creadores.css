@@ -290,10 +290,6 @@
   color:var(--b-muted)}
 :root[data-diseno="b"] .ficha .st span::first-letter{text-transform:uppercase}
 :root[data-diseno="b"] .ficha .st span .tr{margin-left:6px}
-/* la marca de las variaciones de demostración: en minúscula, sin espaciar */
-:root[data-diseno="b"] .ficha .tr .trdemo{font-style:normal;font-size:11px;font-weight:500;line-height:1.45;letter-spacing:0;
-  text-transform:none;opacity:1;border:0;border-radius:var(--b-r-chip);padding:0 4px;margin-left:4px;
-  background:var(--b-raised);color:var(--b-muted)}
 :root[data-diseno="b"] .ficha .st b{font-family:var(--b-titular);font-weight:600;font-size:22px;line-height:1.15;
   font-variant-numeric:tabular-nums;color:var(--b-text);overflow-wrap:anywhere}
 :root[data-diseno="b"] .ficha .stgrid.dos .st b{font-family:var(--b-letra);font-weight:500;font-size:14px;line-height:1.4}
