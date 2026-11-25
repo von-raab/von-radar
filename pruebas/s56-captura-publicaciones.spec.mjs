@@ -113,17 +113,7 @@ test('en B, una campaña con piezas registradas muestra las mismas cifras en su 
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const cliente = `Cliente S56 ${SUF}`;
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  await page.fill('#cHasta', '2026-12-20');
-  await page.locator('#sug [data-add]:not([aria-disabled="true"])').first().click();
-  await page.fill('#cNom', `Mismas cifras ${SUF}`);
-  await page.fill('#cCli', cliente);
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
+  const { cod } = await crearCampanaEnB(page, { nombre: `Mismas cifras ${SUF}`, cliente });
 
   // una pieza registrada con impresiones: sube piezas, alcance y EMV
   await page.fill('#cvLinks', `https://www.instagram.com/reel/S56m${SUF}/`);

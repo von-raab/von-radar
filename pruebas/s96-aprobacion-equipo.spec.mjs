@@ -5,7 +5,7 @@
 // cliente". Una pieza publicada sin aprobar dice "Publicada sin aprobación". Mi día muestra "Para revisar".
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -18,22 +18,9 @@ const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,inte
  * Devuelve el código, los ids de los creadores y las piezas, con la vista de la campaña abierta.
  */
 const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
-  await page.click('#navCamps');
-  await page.click('#bNueva');
-  await page.waitForSelector('#vCamp:not(.oculto) #sug [data-add]');
-  const botones = page.locator('#sug [data-add]:not([aria-disabled="true"])');
-  for (let i = 0; i < 2; i++) await botones.first().click();
-  await page.fill('#cNom', `Aprobación ${SUF}`);
-  await page.fill('#cCli', 'Cliente S96');
-  await page.fill('#cDesde', iso(-5));
-  await page.fill('#cHasta', iso(25));
   // S95: "Requiere aprobación antes de publicar" del brief (campanas.extra.aprobacion)
-  if (aprobacion) await page.check('#cAprob');
-  await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');
-  await enRadar(page, () => guardadosPendientes());
-  const cod = (await page.textContent('#cvCod')).trim();
-  const pids = await page.locator('#vCampana .cvt tbody tr[data-pid]').evaluateAll(l => l.map(tr => tr.dataset.pid));
+  const { cod, pids } = await crearCampanaEnB(page, { nombre: `Aprobación ${SUF}`, cliente: 'Cliente S96', creadores: 2,
+    desde: iso(-5), hasta: iso(25), antes: p => aprobacion && p.check('#cAprob') });
   const filas = await leerBase(`campana_creadores?select=persona_id,extra&campana_id=eq.${q(cod)}`);
   for (const pid of pids) {
     const extra = { ...(filas.find(f => f.persona_id === pid)?.extra || {}), piezas_por_formato: { Reel: 1 }, estado: 'acepto' };
