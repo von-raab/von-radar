@@ -1,39 +1,17 @@
 // La lista pública (/p/lista/<token>): lo que ve el cliente tiene que ser lo que queda en la base.
 //
-// Vitest corre sin DOM. lista.js arma su HTML con texto, así que alcanza con nodos que guardan lo que se les escribe,
-// un querySelector que devuelve siempre el mismo nodo por selector y los oyentes de eventos de la página. La red es
-// rpcPublica simulada: cada llamada queda anotada y esperando hasta que el test la contesta (o se contesta sola si
-// el test le dio una respuesta en `automaticas`).
+// Vitest corre sin DOM: la página y la red son de mentira (pagina-falsa.js). Cada llamada a rpcPublica queda anotada
+// y esperando hasta que el test la contesta (o se contesta sola si el test le dio una respuesta en `automaticas`).
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { crearPagina } from './pagina-falsa.js';
 
 const llamadas = [];
 let automaticas = {};
-vi.mock('../datos/cliente-publico.js', () => ({
-  rpcPublica: (nombre, args) => new Promise((resolver, rechazar) => {
-    llamadas.push({ nombre, args, resolver, rechazar });
-    if (automaticas[nombre]) void Promise.resolve().then(() => resolver(automaticas[nombre](args)));
-  }),
-}));
+vi.mock('../datos/cliente-publico.js', async () => (await import('./pagina-falsa.js')).moduloRpc(llamadas, () => automaticas));
 vi.mock('../estilos/publico-lista.css', () => ({}));
 
 const { pintar, SIN_GUARDAR, FUERA_DE_LA_SELECCION } = await import('./lista.js');
 
-const nodo = () => {
-  const hijos = new Map();
-  return {
-    innerHTML: '', textContent: '', hidden: false, dataset: {}, disabled: false, value: '', avisos: [],
-    setAttribute() {}, removeAttribute() {}, scrollIntoView() {}, focus() {}, closest: () => null,
-    querySelectorAll: () => [],
-    querySelector(sel) { if (!hijos.has(sel)) hijos.set(sel, nodo()); return hijos.get(sel); },
-    prepend(n) { this.avisos.unshift(n.textContent); },
-  };
-};
-const crearPagina = () => {
-  const el = nodo(); const oyentes = {};
-  el.addEventListener = (tipo, fn) => { (oyentes[tipo] ||= []).push(fn); };
-  el.disparar = async (tipo, target) => { for (const fn of oyentes[tipo] || []) await fn({ target }); };
-  return el;
-};
 const tarjetaDe = (el, id) => el.querySelector(`[data-creador="${id}"]`);
 const estadoDe = (el, id) => tarjetaDe(el, id).querySelector('.pl-estado');
 

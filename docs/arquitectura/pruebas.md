@@ -39,7 +39,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   del equipo, "Elegir todos" a medias, el chip elegido en oscuro, "ER a revisar" en las líneas de datos con `erEnLinea`
   de `ui/formato.js`).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
-  en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`.
+  en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la página y
+  `rpcPublica` de las páginas públicas en `src/publico/pagina-falsa.js`.
 - Todos los tests de Vitest van al lado de su módulo (`src/**/*.test.js`), más los que revisan todo `src/` (arriba).
 - `scripts/tap.mjs`: `crearTap({fallaron, pasaron})` → `{ok, terminar}`, la salida tipo TAP ("ok N - …", el plan "1..N"
   y el total; con una falla sale con 1) de `importador/prueba-ci.mjs`, `importador/prueba-ci-fotos.mjs` y

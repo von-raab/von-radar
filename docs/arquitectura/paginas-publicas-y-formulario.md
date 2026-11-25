@@ -119,7 +119,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   y con tarjetas en `rapido`/`error` no se llama a `confirmar_lista` (`SIN_GUARDAR`).
 - La tarjeta muestra todas las redes (`redesDe`). `erTexto` no escribe un ER imposible si llega: «—». `cifraCorta`
   redondea antes de elegir la unidad, como `kf` (nunca "1.000 mil").
-- Tests: `src/publico/lista.test.js` (DOM de mentira y `rpcPublica` simulada); E2E
+- Tests: `src/publico/lista.test.js` (DOM de mentira y `rpcPublica` simulada, de `pagina-falsa.js`); E2E
   `pruebas/correcciones-publico.spec.mjs` y `pruebas/s54-listas-cliente.spec.mjs`.
 
 ### En el Radar

@@ -1,38 +1,18 @@
 // La revisión del cliente (/p/revision/<token>, S97): lo que se ve tiene que ser lo que queda en la base, y nada del
 // equipo (nombres, comentarios internos) llega a la página.
 //
-// Vitest corre sin DOM, como en lista.test.js: nodos que guardan lo que se les escribe, un querySelector que devuelve
-// siempre el mismo nodo por selector y los oyentes de la página. La red es rpcPublica simulada: cada llamada queda
-// anotada y esperando hasta que el test la contesta (o se contesta sola con `automaticas`).
+// Vitest corre sin DOM, como en lista.test.js: la página y la red son de mentira (pagina-falsa.js). Cada llamada a
+// rpcPublica queda anotada y esperando hasta que el test la contesta (o se contesta sola con `automaticas`).
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { crearPagina } from './pagina-falsa.js';
 
 const llamadas = [];
 let automaticas = {};
-vi.mock('../datos/cliente-publico.js', () => ({
-  rpcPublica: (nombre, args) => new Promise((resolver, rechazar) => {
-    llamadas.push({ nombre, args, resolver, rechazar });
-    if (automaticas[nombre]) void Promise.resolve().then(() => resolver(automaticas[nombre](args)));
-  }),
-}));
+vi.mock('../datos/cliente-publico.js', async () => (await import('./pagina-falsa.js')).moduloRpc(llamadas, () => automaticas));
 vi.mock('../estilos/publico-revision.css', () => ({}));
 
 const { pintar } = await import('./revision.js');
 
-const nodo = () => {
-  const hijos = new Map();
-  return {
-    innerHTML: '', textContent: '', hidden: false, dataset: {}, disabled: false, value: '',
-    setAttribute() {}, removeAttribute() {}, scrollIntoView() {}, focus() {}, addEventListener() {}, closest: () => null,
-    querySelectorAll: () => [],
-    querySelector(sel) { if (!hijos.has(sel)) hijos.set(sel, nodo()); return hijos.get(sel); },
-  };
-};
-const crearPagina = () => {
-  const el = nodo(); const oyentes = {};
-  el.addEventListener = (tipo, fn) => { (oyentes[tipo] ||= []).push(fn); };
-  el.disparar = async (tipo, target) => { for (const fn of oyentes[tipo] || []) await fn({ target, preventDefault() {} }); };
-  return el;
-};
 const tarjetaDe = (el, id) => el.querySelector(`[data-pieza="${id}"]`);
 const boton = (pieza, dataset) => {
   const t = { dataset: { pieza: String(pieza) } };
