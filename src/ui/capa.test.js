@@ -56,14 +56,19 @@ const armar = ({ modal = true } = {}) => {
   return { doc, capas, carta, navHome, header, vista, avisos, tutw, ficha, fichaX, fichaTit, fichaEditar, fichaCopiar,
     cmpw, cmpbox, cmpX, campo };
 };
+/** La página armada con la ficha abierta; `desdeCarta`: el foco estaba en la carta al abrirla (vuelve ahí al cerrar). */
+const conFicha = ({ desdeCarta = false } = {}) => {
+  const p = armar();
+  if (desdeCarta) p.carta.focus();
+  p.capas.abrir(p.ficha, { cerrar: () => {} });
+  return p;
+};
 const tecla = (key, extra = {}) => ({ key, shiftKey: false, defaultPrevented: false,
   preventDefault() { this.defaultPrevented = true; }, ...extra });
 
 describe('abrir una capa', () => {
   test('el resto de la página queda inert, salvo los avisos; la capa deja de estarlo y es aria-modal', () => {
-    const p = armar();
-    p.carta.focus();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha({ desdeCarta: true });
     expect(p.header.inert).toBe(true);
     expect(p.vista.inert).toBe(true);
     expect(p.cmpw.inert).toBe(true);
@@ -72,9 +77,7 @@ describe('abrir una capa', () => {
     expect(p.ficha.getAttribute('aria-modal')).toBe('true');
   });
   test('el foco va al título, que se puede enfocar sin entrar al orden de Tab', () => {
-    const p = armar();
-    p.carta.focus();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha({ desdeCarta: true });
     expect(p.doc.activeElement).toBe(p.fichaTit);
     expect(p.fichaTit.getAttribute('tabindex')).toBe('-1');
   });
@@ -95,9 +98,7 @@ describe('abrir una capa', () => {
 
 describe('cerrar una capa', () => {
   test('el foco vuelve a la carta que la abrió, la página se libera y la capa queda inert', () => {
-    const p = armar();
-    p.carta.focus();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha({ desdeCarta: true });
     p.capas.cerrar(p.ficha);
     expect(p.doc.activeElement).toBe(p.carta);
     expect(p.header.inert).toBe(false);
@@ -106,16 +107,13 @@ describe('cerrar una capa', () => {
     expect(p.ficha.hasAttribute('aria-modal')).toBe(false);
   });
   test('lo que ya era inert antes de abrir (Kal.AI cerrado, otra capa cerrada) sigue inert', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.capas.cerrar(p.ficha);
     expect(p.tutw.inert).toBe(true);
     expect(p.cmpw.inert).toBe(true);
   });
   test('si el foco ya está en otra parte (un <dialog> encima), no se lo quita', () => {
-    const p = armar();
-    p.carta.focus();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha({ desdeCarta: true });
     p.avisos.children[0].focus();
     p.capas.cerrar(p.ficha);
     expect(p.doc.activeElement).toBe(p.avisos.children[0]);
@@ -131,9 +129,7 @@ describe('cerrar una capa', () => {
 
 describe('una capa sobre otra', () => {
   test('la de abajo queda inert mientras la de arriba está abierta, y vuelve al cerrar esta', () => {
-    const p = armar();
-    p.carta.focus();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha({ desdeCarta: true });
     p.fichaEditar.focus();
     p.capas.abrir(p.cmpw, { dialogo: p.cmpbox, cerrar: () => {} });
     expect(p.ficha.inert).toBe(true);
@@ -144,8 +140,7 @@ describe('una capa sobre otra', () => {
     expect(p.doc.activeElement).toBe(p.fichaEditar);
   });
   test('si se cierra la de abajo, no revive cuando cierra la de arriba', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.capas.abrir(p.cmpw, { dialogo: p.cmpbox, cerrar: () => {} });
     p.capas.cerrar(p.ficha);
     p.capas.cerrar(p.cmpw);
@@ -153,9 +148,7 @@ describe('una capa sobre otra', () => {
     expect(p.header.inert).toBe(false);
   });
   test('volver a abrir la que ya está abierta (otro contenido) conserva a quién devolverle el foco', () => {
-    const p = armar();
-    p.carta.focus();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha({ desdeCarta: true });
     p.doc.activeElement = p.doc.body;          // el contenido se volvió a pintar y el foco se perdió
     p.capas.abrir(p.ficha, { cerrar: () => {} });
     expect(p.doc.activeElement).toBe(p.fichaTit);
@@ -163,8 +156,7 @@ describe('una capa sobre otra', () => {
     expect(p.doc.activeElement).toBe(p.carta);
   });
   test('volver a abrirla con el foco adentro no lo mueve', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.fichaCopiar.focus();
     p.capas.abrir(p.ficha, { cerrar: () => {} });
     expect(p.doc.activeElement).toBe(p.fichaCopiar);
@@ -203,8 +195,7 @@ describe('Escape', () => {
 
 describe('Tab no sale de la capa', () => {
   test('desde el último control vuelve al primero', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.fichaCopiar.focus();
     const e = tecla('Tab');
     p.capas.tecla(e);
@@ -212,8 +203,7 @@ describe('Tab no sale de la capa', () => {
     expect(p.doc.activeElement).toBe(p.fichaX);
   });
   test('Shift+Tab desde el primero va al último', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.fichaX.focus();
     const e = tecla('Tab', { shiftKey: true });
     p.capas.tecla(e);
@@ -221,23 +211,20 @@ describe('Tab no sale de la capa', () => {
     expect(p.doc.activeElement).toBe(p.fichaCopiar);
   });
   test('en el medio deja que el navegador avance solo', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.fichaEditar.focus();
     const e = tecla('Tab');
     p.capas.tecla(e);
     expect(e.defaultPrevented).toBe(false);
   });
   test('desde el título (que no está en el orden de Tab), Shift+Tab va a lo que hay antes en la capa', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });   // el foco queda en el título, después de la ✕
+    const p = conFicha();   // el foco queda en el título, después de la ✕
     const e = tecla('Tab', { shiftKey: true });
     p.capas.tecla(e);
     expect(e.defaultPrevented).toBe(false);          // la ✕ está antes: el navegador va ahí
   });
   test('lo oculto no cuenta: si el último está oculto, el penúltimo da la vuelta', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.fichaCopiar.oculto = true;
     p.fichaEditar.focus();
     const e = tecla('Tab');
@@ -245,8 +232,7 @@ describe('Tab no sale de la capa', () => {
     expect(p.doc.activeElement).toBe(p.fichaX);
   });
   test('si el foco quedó afuera (en un aviso), Tab lo trae al primero de la capa', () => {
-    const p = armar();
-    p.capas.abrir(p.ficha, { cerrar: () => {} });
+    const p = conFicha();
     p.avisos.children[0].focus();
     const e = tecla('Tab');
     p.capas.tecla(e);
