@@ -770,7 +770,7 @@
 
 @media (max-width:700px){
   :root[data-diseno="b"] #vBusca .fguardbtn{min-height:40px}
-  /* bajo el botón, del ancho de la pantalla menos los márgenes (sin quedar tapado por el selector A | B de abajo) */
+  /* bajo el botón, del ancho de la pantalla menos los márgenes */
   :root[data-diseno="b"] #vBusca .fguardmenu{max-height:60vh}
   :root[data-diseno="b"] #vBusca .fgmini{min-height:40px}
   :root[data-diseno="b"] #vBusca .fgform .fginput{min-height:44px;height:44px;font-size:16px}

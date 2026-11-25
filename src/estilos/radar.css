@@ -1236,8 +1236,8 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 /* S45: el aviso de la copia local es solo de B (src/estilos/b/base.css) */
 .copia-aviso{display:none}
 
-/* ---------------- "Cambiar mi contraseña" (S65), en A y en B ----------------
-   Un <dialog> modal (showModal: atrapa el foco, Esc lo cierra). Los tokens de A; B los remapea a los suyos. */
+/* ---------------- "Cambiar mi contraseña" (S65) ----------------
+   Un <dialog> modal (showModal: atrapa el foco, Esc lo cierra). Con los tokens de radar.css, que B remapea. */
 .miclave{width:min(400px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:22px;box-sizing:border-box;
   border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);overflow:auto}
 .miclave form{display:flex;flex-direction:column;gap:12px}

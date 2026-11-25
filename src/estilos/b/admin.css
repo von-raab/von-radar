@@ -61,7 +61,7 @@
 
 /* ---------- el cargador (mientras se guardan ajustes o fórmulas) ----------
    Una caja chica que flota sobre la pantalla velada, sin taparla: la marca quieta, el mensaje y la barra.
-   La capa sigue tomando los clics, como en A, para que nadie apriete dos veces. */
+   La capa sigue tomando los clics, para que nadie apriete dos veces. */
 :root[data-diseno="b"] .loader{background:var(--b-ground);background:color-mix(in srgb,var(--b-ground) 72%,transparent);
   transition:opacity .15s ease}
 :root[data-diseno="b"] .loader .lbox{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;row-gap:8px;
