@@ -523,7 +523,6 @@
   :root[data-diseno="b"] #vBusca .tags::-webkit-scrollbar{display:none}
   :root[data-diseno="b"] #vBusca .tags .tag{flex:none;min-height:40px;padding:0 10px;white-space:nowrap}
   /* sin las rayitas entre grupos: así asoma la etiqueta siguiente y se ve que la fila sigue */
-  :root[data-diseno="b"] #vBusca .tags .tsep{display:none}
   :root[data-diseno="b"] #vBusca .rbar{margin-top:16px;padding-top:14px}
   :root[data-diseno="b"] #vBusca .rbar .c{flex-basis:100%}
   :root[data-diseno="b"] #vBusca .rbar .pbtn{min-height:40px}

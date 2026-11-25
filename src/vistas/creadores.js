@@ -121,47 +121,29 @@ export const badges = p => {
 };
 
 /* ================= BÚSQUEDA ================= */
-// ciudadesTop y las etiquetas (ETQ) se calculan al importar el módulo, con la base
+// ciudadesTop, las etiquetas (ETQ) y los tramos se calculan al importar el módulo, con la base
 // recién fundida: antes de que entren los manuales, como cuando todo estaba en main.js.
 export const ciudadesTop = Object.entries(P.reduce((a,p) => {
   const c = p.ciudades?.[0]?.[0]; if (c) a[c] = (a[c]||0)+1; return a; }, {}))
   .sort((a,b) => b[1]-a[1]).map(x => x[0]);
-const ETQ = [
-  ...Object.keys(RED).filter(r => P.some(p => p.redes.includes(r)))
-      .map(r => ({t:'red', v:r, l:RED[r], ico:1})),
-  {sep:1},
-  ...TRAMO_ORDEN.filter(k => P.some(p => p.tramo === k)).map(k => ({t:'tramo', v:k, l:TRAMO_LBL[k]})),
-  {sep:1},
-  {t:'flag', v:'act', l:'Ya trabajó con nosotros'},
-  {t:'flag', v:'nuevo', l:'Nunca activado'},
-  {t:'flag', v:'ficha', l:'Listos para despachar'},
-];
-// Las etiquetas a la vista son las de red (S34): las tres de flag no están, el equipo no las usa acá (los mismos
-// filtros siguen en Campañas y Despacho). Desde el 2026-11-17 tampoco las de tramo: la categoría es una sola fila, los
-// atajos del rango de seguidores (Nano, Micro, Macro, Celebrity), con los mismos cortes de tramoDe; antes las dos filas
-// filtraban a la vez y se contradecían. Las etiquetas se pintan una vez: así una tecla no las toca.
-const etiquetas = () => {
-  const lista = ETQ.filter(e => e.t !== 'flag' && e.t !== 'tramo');
-  // sin separador colgando al final
-  return lista.filter((e, i) => !(e.sep && (i === lista.length - 1 || lista[i + 1]?.sep)));
-};
+// Las etiquetas a la vista son las de red (S34). Las de flag no están: el equipo no las usa acá (los mismos filtros
+// siguen en Campañas y Despacho; "Listos para despachar" lo pone Kal.AI). Desde el 2026-11-17 tampoco las de tramo: la
+// categoría es una sola fila, los atajos del rango de seguidores (Nano, Micro, Macro, Celebrity), con los mismos cortes
+// de tramoDe. Las etiquetas se pintan una vez: así una tecla no las toca.
+const ETQ = Object.keys(RED).filter(r => P.some(p => p.redes.includes(r)));
+// los tramos que tiene alguien, para aplicar un filtro guardado (fgOpciones)
+const TRAMOS = TRAMO_ORDEN.filter(k => P.some(p => p.tramo === k));
 const pintarTags = () => {
-  const cont = $('tags'), modo = 'b';
-  if (cont.dataset.modo === modo) return;
-  cont.dataset.modo = modo;
+  const cont = $('tags');
+  if (cont.dataset.pintadas) return;
+  cont.dataset.pintadas = '1';
   if (F.flag.size) F.flag.clear();   // un flag activo no puede quedar filtrando sin su botón
-  cont.innerHTML = etiquetas().map(e => e.sep ? '<span class="tsep"></span>' :
-    `<button class="tag" aria-pressed="false" data-t="${e.t}" data-v="${esc(e.v)}">
-    ${e.ico ? logo(e.v) : ''}${esc(e.l)}</button>`).join('');
+  cont.innerHTML = ETQ.map(r => `<button class="tag" aria-pressed="false" data-t="red" data-v="${esc(r)}">
+    ${logo(r)}${esc(RED[r])}</button>`).join('');
   cont.querySelectorAll('.tag').forEach(b => b.onclick = () => {
     const set = F[b.dataset.t], v = b.dataset.v, on = b.getAttribute('aria-pressed') === 'true';
     b.setAttribute('aria-pressed', String(!on)); on ? set.delete(v) : set.add(v);
     PAG = 1;
-    if (!on && b.dataset.t === 'flag') {
-      const otro = v === 'act' ? 'nuevo' : v === 'nuevo' ? 'act' : null;
-      if (otro && set.has(otro)) { set.delete(otro);
-        document.querySelector(`.tag[data-v="${otro}"]`).setAttribute('aria-pressed','false'); }
-    }
     render();
   });
   sincronizarTags();
@@ -205,8 +187,6 @@ export const filtrar = () => {
     if (F.tramo.size  && !F.tramo.has(p.tramo)) return false;
     if (F.comunaSel && p.comuna !== F.comunaSel) return false;
     if (F.nichoSel && (p.contacto?.nicho || '') !== F.nichoSel) return false;
-    if (F.flag.has('act')   && !p.activado) return false;
-    if (F.flag.has('nuevo') && p.activado) return false;
     if (F.flag.has('ficha') && !p.ficha_envio) return false;
     // el rango de seguidores (S34, B): los dos topes van incluidos
     if (F.segDesde != null && (p.seg || 0) < F.segDesde) return false;
@@ -452,8 +432,7 @@ const fgAbierto = () => $('fGuardBtn').getAttribute('aria-expanded') === 'true';
 // lo que existe hoy en la barra: lo guardado que ya no está (una comuna sin creadores) no se aplica
 const fgOpciones = () => {
   const vals = id => [...$(id).options].map(o => o.value).filter(Boolean);
-  return { redes: ETQ.filter(e => e.t === 'red').map(e => e.v), tramos: ETQ.filter(e => e.t === 'tramo').map(e => e.v),
-    comunas: vals('fComuna'), nichos: vals('fNicho') };
+  return { redes: ETQ, tramos: TRAMOS, comunas: vals('fComuna'), nichos: vals('fNicho') };
 };
 const fgEtiquetas = { red: RED, tramo: TRAMO_LBL };
 // lo guardado con la categoría como rango: un filtro de antes con tramos se aplica y se reconoce con su rango (2026-11-17)
