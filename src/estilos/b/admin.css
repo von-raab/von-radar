@@ -84,16 +84,12 @@
    fundido corto al aparecer y al irse (y nada con movimiento reducido). */
 :root[data-diseno="b"] #intro{background:var(--b-ground);place-content:center;justify-items:center;gap:32px;
   padding:32px 20px;transition:opacity .2s ease}
-:root[data-diseno="b"] #intro.fuera{transform:none}
-:root[data-diseno="b"] #intro::after{content:none}
-:root[data-diseno="b"] #intro :is(.imarca,.iwm,.irule,.ilin,.icifras div,.isaltar){animation:none;filter:none}
 :root[data-diseno="b"] #intro .ibox{max-width:min(600px,100%)}
 :root[data-diseno="b"] #intro .imarca{width:56px;height:56px;border-radius:10px;background:var(--b-am);color:#141413;
   font-size:30px;letter-spacing:-.02em;box-shadow:none}
 :root[data-diseno="b"] #intro .iwm{margin-top:24px;font-family:var(--b-titular);font-weight:600;
   font-size:clamp(34px,6vw,44px);line-height:1.05;letter-spacing:-.005em;text-transform:none;color:var(--b-text)}
 :root[data-diseno="b"] #intro .iwm em{color:var(--b-am-tinta)}
-:root[data-diseno="b"] #intro .irule{display:none}
 :root[data-diseno="b"] #intro .ilin{margin-top:14px;max-width:46ch;font-size:16px;line-height:1.55;color:var(--b-muted)}
 :root[data-diseno="b"] #intro .ilin b{color:var(--b-text);font-weight:600}
 :root[data-diseno="b"] #intro .ilin.dos{margin-top:6px;font-size:14px}

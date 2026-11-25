@@ -478,29 +478,25 @@ $('fuentes').innerHTML = '<br><b>Base:</b> ' + nf(M.n_personas) + ' creadores ·
 render();
 
 /* ================= LA ENTRADA ================= */
-// Secuencia tipo keynote: la marca entra desenfocada y se enfoca, el nombre cierra su tracking,
-// y las líneas suben una tras otra. Las cifras son las de la base, no adorno.
+// La marca, el nombre, dos líneas y las cifras de la base (no adorno), sobre el fondo de la app.
 const introTexto = () => {
   $('iL1').innerHTML = `Bienvenido a <b>Von-Radar</b>, la plataforma oficial de Von-Raab para el
     seguimiento de influencers.`;
-  $('iL1').style.animationDelay = '2.05s';
   $('iL2').innerHTML = `Una plantilla por creador, con sus números reales. Nada estimado a ojo:
     todo lo que ves acá sale de la base.`;
-  $('iL2').style.animationDelay = '2.75s';
   const cif = [
     [nf(M.n_personas), 'creadores'],
     [nf(M.n_cuentas), 'cuentas'],
     [nf(B.n_posts), 'piezas medidas'],
     [(M.campanas || []).filter(c => c.tipo === 'campana').length, 'campañas'],
   ];
-  $('iCif').innerHTML = cif.map(([v, l], i) =>
-    `<div style="animation-delay:${3.35 + i*0.13}s"><b>${esc(String(v))}</b>
+  $('iCif').innerHTML = cif.map(([v, l]) =>
+    `<div><b>${esc(String(v))}</b>
       <span>${esc(l)}</span></div>`).join('');
 };
 const INTRO_HTML = `  <div class="ibox">
     <div class="imarca">VR</div>
     <div class="iwm">Von<em>·</em>Radar</div>
-    <div class="irule"></div>
     <p class="ilin" id="iL1"></p>
     <p class="ilin dos" id="iL2"></p>
     <div class="icifras" id="iCif"></div>

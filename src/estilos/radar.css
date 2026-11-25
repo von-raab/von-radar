@@ -831,45 +831,25 @@ table.lst tbody tr{cursor:pointer}
 .lbar{width:210px;height:3px;background:var(--surface3);border-radius:3px;overflow:hidden}
 .lbar i{display:block;height:100%;background:var(--vr);width:0;transition:width .35s linear}
 .lsub{font-size:12px;color:var(--ink3);max-width:34ch}
-/* ---------------- intro: la entrada tipo keynote ---------------- */
+/* ---------------- intro: la entrada (su aspecto, en b/admin.css) ---------------- */
 .intro{position:fixed;inset:0;z-index:120;background:#000;display:grid;place-items:center;
-  padding:24px;overflow:hidden;transition:opacity .9s cubic-bezier(.4,0,.2,1),
-  transform 1s cubic-bezier(.4,0,.2,1)}
-.intro.fuera{opacity:0;transform:scale(1.06);pointer-events:none}
-.intro::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(120% 80% at 50% 42%, rgba(243,218,40,.10), transparent 62%);
-  animation:iresp 5.4s ease-in-out both}
-@keyframes iresp{0%{opacity:0}30%{opacity:1}100%{opacity:.55}}
+  padding:24px;overflow:hidden;transition:opacity .9s cubic-bezier(.4,0,.2,1)}
+.intro.fuera{opacity:0;pointer-events:none}
 .ibox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;
   max-width:min(680px,92vw);position:relative;z-index:1}
 .imarca{width:104px;height:104px;border-radius:24px;background:var(--vr);color:#0A0C0E;
   display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;
-  font-size:56px;letter-spacing:-.04em;box-shadow:0 26px 70px rgba(243,218,40,.22);
-  animation:imarca 1.5s cubic-bezier(.16,1,.3,1) both}
-@keyframes imarca{
-  0%{opacity:0;transform:scale(1.5);filter:blur(22px)}
-  55%{opacity:1;filter:blur(0)}
-  100%{opacity:1;transform:scale(1);filter:blur(0)}}
+  font-size:56px;letter-spacing:-.04em;box-shadow:0 26px 70px rgba(243,218,40,.22)}
 .iwm{font-family:"Barlow Condensed",sans-serif;font-weight:700;text-transform:uppercase;
-  color:#fff;font-size:clamp(38px,8.4vw,68px);line-height:1;margin-top:30px;
-  animation:iwm 1.7s .55s cubic-bezier(.16,1,.3,1) both}
+  color:#fff;font-size:clamp(38px,8.4vw,68px);line-height:1;margin-top:30px}
 .iwm em{font-style:normal;color:var(--vr)}
-@keyframes iwm{
-  0%{opacity:0;letter-spacing:.42em;filter:blur(9px);transform:translateY(10px)}
-  100%{opacity:1;letter-spacing:.015em;filter:blur(0);transform:none}}
-.irule{height:1px;width:0;background:linear-gradient(90deg,transparent,rgba(243,218,40,.85),transparent);
-  margin:22px 0 0;animation:irule 1.3s 1.5s cubic-bezier(.16,1,.3,1) both}
-@keyframes irule{0%{width:0;opacity:0}100%{width:min(420px,80vw);opacity:1}}
 .ilin{color:rgba(255,255,255,.74);font-size:clamp(14px,2.2vw,17.5px);line-height:1.62;
-  margin-top:20px;max-width:52ch;animation:isubir 1.25s cubic-bezier(.16,1,.3,1) both}
+  margin-top:20px;max-width:52ch}
 .ilin b{color:#fff;font-weight:600}
 .ilin.dos{margin-top:11px;color:rgba(255,255,255,.5);font-size:clamp(12.5px,1.9vw,15px)}
-@keyframes isubir{0%{opacity:0;transform:translateY(16px);filter:blur(5px)}
-  100%{opacity:1;transform:none;filter:blur(0)}}
 .icifras{display:flex;gap:0;margin-top:26px;flex-wrap:wrap;justify-content:center;
   border-top:1px solid rgba(255,255,255,.1);padding-top:20px}
-.icifras div{padding:0 clamp(12px,3vw,26px);border-left:1px solid rgba(255,255,255,.1);
-  animation:isubir 1.1s cubic-bezier(.16,1,.3,1) both}
+.icifras div{padding:0 clamp(12px,3vw,26px);border-left:1px solid rgba(255,255,255,.1)}
 .icifras div:first-child{border-left:0}
 .icifras b{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;color:#fff;
   font-size:clamp(22px,4.4vw,32px);line-height:1.05;font-variant-numeric:tabular-nums}
@@ -877,12 +857,8 @@ table.lst tbody tr{cursor:pointer}
   text-transform:uppercase;color:rgba(255,255,255,.42)}
 .isaltar{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:transparent;
   border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.55);border-radius:100px;
-  padding:7px 16px;font-size:12px;cursor:pointer;font-family:Archivo,sans-serif;
-  animation:isubir .8s .5s cubic-bezier(.16,1,.3,1) both;z-index:2}
+  padding:7px 16px;font-size:12px;cursor:pointer;font-family:Archivo,sans-serif;z-index:2}
 .isaltar:hover{border-color:rgba(255,255,255,.5);color:#fff}
-@media (prefers-reduced-motion:reduce){
-  .intro *,.intro::after{animation-duration:.01ms!important;animation-delay:0ms!important}
-}
 /* ---------------- menú "Más" ---------------- */
 .menuw{position:fixed;top:64px;right:16px;z-index:64;width:min(330px,calc(100vw - 32px));
   background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);
