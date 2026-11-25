@@ -2,7 +2,7 @@
 // campaña que pide aprobación (`campanas.extra.aprobacion`, S95; la carga lo deja en `campana.aprobacion`) pasa por
 // Pendiente → Por revisar → Cambios pedidos (con comentario) → Aprobada → Publicada. Publicada la pone la base al
 // registrarse su publicación (el vínculo de S87); si no estaba aprobada, queda `extra.sin_aprobar`. Las transiciones
-// son las de `private.transicion_pieza` (migración aprobacion_piezas; el test revisa que sean las mismas) y el cambio
+// son las de `private.transicion_pieza` (migración aprobacion_piezas; el test las compara con los botones) y el cambio
 // lo hace la RPC cambiar_estado_pieza. Los comentarios son internos (solo el equipo) o con el cliente (S97).
 
 /** @typedef {'pendiente' | 'por_revisar' | 'cambios' | 'aprobada' | 'publicada'} EstadoPieza */
@@ -15,23 +15,13 @@
  *   comentario: 'no' | 'opcional' | 'obligatorio'}} AccionPieza
  */
 
-/** Los estados, en el orden del flujo. */
-export const ESTADOS_PIEZA = Object.freeze(/** @type {EstadoPieza[]} */ (['pendiente', 'por_revisar', 'cambios', 'aprobada', 'publicada']));
-/** Cómo se dice cada estado. */
+/** Cómo se dice cada estado, en el orden del flujo. */
 export const ROTULO_ESTADO = Object.freeze(/** @type {Record<EstadoPieza, string>} */ ({
   pendiente: 'Pendiente', por_revisar: 'Por revisar', cambios: 'Cambios pedidos', aprobada: 'Aprobada', publicada: 'Publicada',
 }));
-/** Las transiciones válidas (de, a): las mismas de private.transicion_pieza. */
-export const TRANSICIONES = Object.freeze([
-  ['pendiente', 'por_revisar'], ['por_revisar', 'cambios'], ['por_revisar', 'aprobada'], ['cambios', 'por_revisar'],
-  ['aprobada', 'por_revisar'],
-]);
 /** El largo máximo del link del borrador y de un comentario (los checks de la base). */
 export const BORRADOR_MAX = 500;
 export const COMENTARIO_MAX = 2000;
-
-/** ¿Se puede pasar de `de` a `a`? @param {unknown} de @param {unknown} a */
-export const transicionValida = (de, a) => TRANSICIONES.some(([x, y]) => x === de && y === a);
 
 /** ¿La campaña pide aprobación antes de publicar? @param {{aprobacion?: unknown} | null | undefined} campana */
 export const requiereAprobacion = campana => campana?.aprobacion === true;

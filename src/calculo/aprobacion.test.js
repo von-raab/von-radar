@@ -1,8 +1,8 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { ESTADOS_PIEZA, ROTULO_ESTADO, transicionValida, accionesPosibles, textoEstado, sinAprobar, requiereAprobacion,
+import { ROTULO_ESTADO, accionesPosibles, textoEstado, sinAprobar, requiereAprobacion,
   ultimoPedidoDeCambios, paraElCreador, comentariosDe, dondeQuedo, motivoAprobacion, queEstadoPieza, borradorValido,
-  BORRADOR_MAX, COMENTARIO_MAX, TRANSICIONES, hayQueReleer } from './aprobacion.js';
+  BORRADOR_MAX, COMENTARIO_MAX, hayQueReleer } from './aprobacion.js';
 
 const pieza = (extra = {}) => ({ id: 1, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', estado: 'pendiente', ...extra });
 const com = (id, extra = {}) => ({ id, pieza_plan_id: 1, autor: 'u1', origen: 'equipo', interno: true, texto: `c${id}`,
@@ -10,35 +10,19 @@ const com = (id, extra = {}) => ({ id, pieza_plan_id: 1, autor: 'u1', origen: 'e
 
 describe('los estados', () => {
   test('van en el orden del flujo, cada uno con su rótulo', () => {
-    expect(ESTADOS_PIEZA).toEqual(['pendiente', 'por_revisar', 'cambios', 'aprobada', 'publicada']);
-    expect(ESTADOS_PIEZA.map(e => ROTULO_ESTADO[e])).toEqual(['Pendiente', 'Por revisar', 'Cambios pedidos', 'Aprobada', 'Publicada']);
+    expect(Object.keys(ROTULO_ESTADO)).toEqual(['pendiente', 'por_revisar', 'cambios', 'aprobada', 'publicada']);
+    expect(Object.values(ROTULO_ESTADO)).toEqual(['Pendiente', 'Por revisar', 'Cambios pedidos', 'Aprobada', 'Publicada']);
   });
   test('son los del check de piezas_plan en la migración', () => {
     const dir = new URL('../../supabase/migrations/', import.meta.url);
     const sql = readFileSync(new URL(readdirSync(dir).find(f => f.endsWith('_aprobacion_piezas.sql')), dir), 'utf8');
     const check = sql.match(/piezas_plan_estado_valido\s+check \(estado in \(([^)]*)\)\)/);
-    expect(check?.[1].match(/'([a-z_]+)'/g)?.map(x => x.slice(1, -1))).toEqual(ESTADOS_PIEZA);
-    // las transiciones de private.transicion_pieza
+    expect(check?.[1].match(/'([a-z_]+)'/g)?.map(x => x.slice(1, -1))).toEqual(Object.keys(ROTULO_ESTADO));
+    // las transiciones de private.transicion_pieza son las de los botones de cada estado
     const cuerpo = sql.slice(sql.indexOf('function private.transicion_pieza'), sql.indexOf('comment on function private.transicion_pieza'));
     const pares = [...cuerpo.matchAll(/\('([a-z_]+)', '([a-z_]+)'\)/g)].map(m => [m[1], m[2]]);
-    expect(pares).toEqual(TRANSICIONES);
-  });
-});
-
-describe('transicionValida', () => {
-  test('las del flujo', () => {
-    expect(transicionValida('pendiente', 'por_revisar')).toBe(true);
-    expect(transicionValida('por_revisar', 'cambios')).toBe(true);
-    expect(transicionValida('por_revisar', 'aprobada')).toBe(true);
-    expect(transicionValida('cambios', 'por_revisar')).toBe(true);
-    expect(transicionValida('aprobada', 'por_revisar')).toBe(true);
-  });
-  test('saltarse pasos o tocar publicada: no', () => {
-    expect(transicionValida('pendiente', 'aprobada')).toBe(false);
-    expect(transicionValida('cambios', 'aprobada')).toBe(false);
-    expect(transicionValida('por_revisar', 'publicada')).toBe(false);
-    expect(transicionValida('publicada', 'por_revisar')).toBe(false);
-    expect(transicionValida(null, 'por_revisar')).toBe(false);
+    const botones = Object.keys(ROTULO_ESTADO).flatMap(e => accionesPosibles(e, { tieneBorrador: true }).map(x => [e, x.a]));
+    expect(pares.sort()).toEqual(botones.sort());
   });
 });
 

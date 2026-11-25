@@ -204,7 +204,7 @@ Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aproba
 - `private.estado_plan` exige la marca local `radar.estado_pieza` para cambiar el estado: `authenticated` tiene UPDATE
   de la columna porque las RPC son invoker, y un UPDATE directo da VR014 `directo`.
 - RPC `cambiar_estado_pieza(p_id, p_estado, p_comentario, p_interno)`: transiciones de `private.transicion_pieza`
-  (`calculo/aprobacion.test.js` la compara con `TRANSICIONES`); borrador y comentario obligatorios.
+  (`calculo/aprobacion.test.js` la compara con los botones de `accionesPosibles`); borrador y comentario obligatorios.
 - RPC `volver_estado_pieza(p_id, p_desde, p_hacia, p_comentario_id)`: el Deshacer, solo si sigue en `p_desde`; borra su
   comentario.
 - Las dos devuelven `{pieza, comentario}` con columnas explícitas.

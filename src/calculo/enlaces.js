@@ -2,10 +2,8 @@
 // publico.html, el link que se comparte desde el Radar y cómo se lee lo que responde la RPC pública
 // (enlace_publico_estado). Sin DOM ni red: lo usan src/publico/ y src/ui/enlace-publico.js.
 
-/** Los tipos de enlace, tal como los guarda la base (enlaces_publicos.tipo). */
-export const TIPOS_ENLACE = Object.freeze(['lista', 'formulario', 'reporte', 'revision']);
-
-/** El tramo de la URL de cada tipo: el formulario va corto (/p/form/…), como lo pide el PRD. */
+/** Por cada tipo de enlace (como lo guarda la base, enlaces_publicos.tipo), el tramo de su URL: el formulario va
+ * corto (/p/form/…), como lo pide el PRD. */
 export const RUTA_DE_TIPO = Object.freeze({ lista: 'lista', formulario: 'form', reporte: 'reporte', revision: 'revision' });
 
 const TIPO_DE_RUTA = Object.freeze(Object.fromEntries(Object.entries(RUTA_DE_TIPO).map(([t, r]) => [r, t])));
@@ -30,7 +28,7 @@ export const leerRutaPublica = ruta => {
 /**
  * El link que se comparte.
  * @param {string} origen por ejemplo 'https://von-radar.vercel.app' (con o sin / al final)
- * @param {string} tipo uno de TIPOS_ENLACE @param {string} token
+ * @param {string} tipo una clave de RUTA_DE_TIPO @param {string} token
  * @returns {string}
  */
 export const urlEnlace = (origen, tipo, token) => {
