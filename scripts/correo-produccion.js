@@ -110,9 +110,6 @@ export const conClave = (campos, clave) => ({ ...campos, smtp_pass: limpiarClave
 
 const tomar = (config, claves) => Object.fromEntries(claves.map((k) => [k, config?.[k] ?? null]));
 
-/** Solo lo que el script cambia y lo informativo: nada de smtp_pass ni de los secretos de otros proveedores. */
-export const sinSecretos = (config) => tomar(config, [...CAMPOS, ...INFORMATIVOS]);
-
 /**
  * El Site URL tiene que ser la dirección del Radar: de ahí sale el enlace de los correos ({{ .SiteURL }}/crear-clave).
  * @param {Record<string, unknown>} config @param {string} [esperado] @returns {string} el problema, o ''

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   CAMPOS, SITE_URL, SMTP_HOST, NOMBRE_REMITENTE, OTP_SEGUNDOS, leerPlantillas, validarRemitente, armarCampos,
-  limpiarClave, conClave, sinSecretos, revisarSiteUrl, compararCampos, diferencias, armarCopia, camposDeCopia,
+  limpiarClave, conClave, revisarSiteUrl, compararCampos, diferencias, armarCopia, camposDeCopia,
 } from './correo-produccion.js';
 
 const raiz = join(import.meta.dirname, '..');
@@ -95,12 +95,6 @@ describe('lo que se muestra y se guarda no trae secretos', () => {
     site_url: SITE_URL, smtp_host: null, smtp_pass: PASS_VIEJA, external_google_secret: OTRO_SECRETO,
     security_captcha_secret: OTRO_SECRETO, mailer_otp_exp: 3600, smtp_max_frequency: 60, rate_limit_email_sent: 2,
   };
-  test('sinSecretos deja solo los campos que el script cambia y los informativos', () => {
-    const limpio = sinSecretos(config);
-    expect(JSON.stringify(limpio)).not.toContain(PASS_VIEJA);
-    expect(JSON.stringify(limpio)).not.toContain(OTRO_SECRETO);
-    expect(limpio).toMatchObject({ site_url: SITE_URL, mailer_otp_exp: 3600, smtp_host: null });
-  });
   test('la copia para volver atrás guarda los valores de antes, sin secretos', () => {
     const copia = armarCopia({ ref: 'refdeprueba', config, fecha: '2026-11-16T12:00:00Z' });
     expect(copia).toMatchObject({ ref: 'refdeprueba', fecha: '2026-11-16T12:00:00Z' });
