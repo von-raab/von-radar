@@ -10,19 +10,11 @@
 // Tres sesiones: `equipo` (crea), `equipo2` (ajeno / asignado) y `admin`. Todo sintético, con nombre único por
 // corrida, y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
 import { leerBase, escribirBase, asignar, idDe, crearPropuestaPorApi, borrarCampana, borrarPropuesta } from './sesiones.mjs';
 
 const unico = () => `S81 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-const abrirComo = async (browser, rol) => {
-  const contexto = await browser.newContext();
-  const page = await contexto.newPage();
-  const errores = await abrirRadar(page, { rol });
-  return { contexto, page, errores };
-};
-const suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo()), { timeout: 15000 }).toBe('suscrito');
-const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c => c.nombre === n), nombre);
 
 /** Una campaña del Radar creada por un rol, por la Data API. */
 const crearCampana = async (nombre, { rol = 'equipo', extra = {} } = {}) => {

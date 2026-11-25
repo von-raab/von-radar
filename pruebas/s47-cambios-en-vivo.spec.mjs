@@ -6,7 +6,7 @@
 // Dos páginas a la vez, con dos sesiones (equipo y admin), contra el Supabase local de la CI (con Realtime).
 // Todo lo que se crea lleva un nombre único por corrida y se borra al final. Sin datos de creadores.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, suscrita, tieneCampana } from './radar.mjs';
 import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
 const unico = () => `S47 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -20,10 +20,8 @@ const abrirComo = async (browser, rol) => {
   const errores = await abrirRadar(page, { rol });
   return { contexto, page, errores, sockets };
 };
-const suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo()), { timeout: 15000 }).toBe('suscrito');
 // Otros tests cambian la base al mismo tiempo: se mira la lista de avisos de esta página, no solo el último.
 const avisoLlega = (page, texto) => expect.poll(() => enRadar(page, () => avisosRecientes()), { timeout: 15000 }).toContain(texto);
-const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c => c.nombre === n), nombre);
 
 test.describe.configure({ mode: 'serial' });
 

@@ -10,18 +10,12 @@
 // Sesiones `equipo`, `equipo2` y `admin`. Todo sintético, con un texto único por corrida; lo creado se borra al final.
 // Las notas en un creador del seed son nuevas y únicas: no tocan nada de otro test.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { enRadar, q, abrirComo } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const unico = () => `S86 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const atajo = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
 
-const abrirComo = async (browser, rol, { ancho } = {}) => {
-  const contexto = await browser.newContext(ancho ? { viewport: { width: ancho, height: 844 } } : {});
-  const page = await contexto.newPage();
-  const errores = await abrirRadar(page, { rol });
-  return { contexto, page, errores };
-};
 /** Un creador del seed (el último de la lista: los tests de edición usan los primeros). */
 const unCreador = page => enRadar(page, () => { const p = P[P.length - 1]; return { id: p.id, u: p.u }; });
 /** El nombre con que el equipo ve a alguien (equipo_asignable), para escribir su @mención. */

@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirComo } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -24,12 +24,6 @@ const guardarPropuesta = async (page, cli) => {
   await enRadar(page, () => guardadosPendientes());
 };
 
-const abrirComo = async (browser, rol) => {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  const errores = await abrirRadar(page, { rol });
-  return { ctx, page, errores };
-};
 
 test('lo que guarda A lo ve B al recargar, firmado por A y con su fecha', async ({ browser }) => {
   const A = await abrirComo(browser, 'equipo');
@@ -48,7 +42,7 @@ test('lo que guarda A lo ve B al recargar, firmado por A y con su fecha', async 
   await expect(B.page.locator('#cmpbox')).toContainText(cli);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('una edición de la plantilla la ve el resto del equipo, con autor y fecha', async ({ browser }) => {
@@ -71,7 +65,7 @@ test('una edición de la plantilla la ve el resto del equipo, con autor y fecha'
   expect(await enRadar(B.page, (id) => PID.get(id).comuna, id)).toBe(comuna);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('si A y B editan la misma propuesta, el segundo recibe el aviso y no pisa nada', async ({ browser }) => {
@@ -106,7 +100,7 @@ test('si A y B editan la misma propuesta, el segundo recibe el aviso y no pisa n
   expect(await enRadar(B.page, () => SC_SEL)).toEqual(deA);
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('"Importar mis datos" sube el JSON de S11 completo y una segunda vez no duplica nada', async ({ page }) => {

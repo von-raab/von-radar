@@ -2,7 +2,7 @@
 // acá mismo) y con creadores del seed que ningún otro test toca (sintetica_30 a sintetica_36).
 import { test, expect } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
-import { abrirRadar, enRadar, recargarAlDia, q } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirComo } from './radar.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 
@@ -46,12 +46,6 @@ const nombre = (id) => rutaFoto(id).split('/')[1];
 const idDePersona = async (usuario) => (await leerBase(`personas?select=id&usuario=eq.${usuario}`))[0].id;
 const fotoEnBase = async (id) => (await leerBase(`personas?select=foto&id=eq.${q(id)}`))[0].foto;
 
-const abrirComo = async (browser, rol) => {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  const errores = await abrirRadar(page, { rol });
-  return { ctx, page, errores };
-};
 const subirPorEditor = async (page, id, archivo) => {
   await enRadar(page, (id) => abrirEditor(id), id);
   await page.setInputFiles('#edFoto', archivo);
@@ -93,7 +87,7 @@ test('21.1 · un miembro sube una foto y la carta la muestra tras recargar, en o
   await expect(img).toHaveAttribute('decoding', 'async');
   expect(A.errores).toEqual([]);
   expect(B.errores).toEqual([]);
-  await A.ctx.close(); await B.ctx.close();
+  await A.contexto.close(); await B.contexto.close();
 });
 
 test('21.2 · quien no es miembro no puede subir ni ver fotos', async () => {

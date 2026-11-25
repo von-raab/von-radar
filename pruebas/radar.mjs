@@ -1,5 +1,6 @@
 // Helpers compartidos para los tests. Ver "Cómo probar" en CLAUDE.md.
 import path from 'node:path';
+import { expect } from '@playwright/test';
 import { CLAVE_SESION, sesionDe } from './sesiones.mjs';
 
 // Lo que repetían muchos specs: la raíz del repo, el alias de encodeURIComponent para las rutas de la Data API, un
@@ -166,6 +167,19 @@ export const isoEnDias = n => {
   d.setDate(d.getDate() + n);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
+
+// Una página nueva, en su propio contexto, con la sesión de `rol`; con `ancho`, una pantalla de ese ancho (y 844 de alto).
+export const abrirComo = async (browser, rol, { ancho } = {}) => {
+  const contexto = await browser.newContext(ancho ? { viewport: { width: ancho, height: 844 } } : {});
+  const page = await contexto.newPage();
+  const errores = await abrirRadar(page, { rol });
+  return { contexto, page, errores };
+};
+
+// Los cambios en vivo (S47) de esta página ya están suscritos.
+export const suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo()), { timeout: 15000 }).toBe('suscrito');
+// La campaña de nombre `nombre` está entre las que carga esta página.
+export const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c => c.nombre === n), nombre);
 
 export const esperarGuardados = (page) => enRadar(page, async () => { await scGuardarYa(); await guardadosPendientes(); });
 

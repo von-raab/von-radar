@@ -6,19 +6,11 @@
 // Contra el Supabase local de la CI (con Realtime). Lo que se crea lleva un nombre único por corrida y se borra al
 // final; la persona que se edita (sintetica_27) no la toca ningún otro test. El teléfono es un texto inventado.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirComo, suscrita, tieneCampana } from './radar.mjs';
 import { escribirBase, leerBase, asignar } from './sesiones.mjs';
 
 const unico = () => `S62 ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-const abrirComo = async (browser, rol) => {
-  const contexto = await browser.newContext();
-  const page = await contexto.newPage();
-  const errores = await abrirRadar(page, { rol });
-  return { contexto, page, errores };
-};
-const suscrita = page => expect.poll(() => enRadar(page, () => suscripcionVivo()), { timeout: 15000 }).toBe('suscrito');
-const tieneCampana = (page, nombre) => enRadar(page, n => todasCampanas().some(c => c.nombre === n), nombre);
 // Los ids de las campañas que hay en la copia local (IndexedDB) de esta página; [] si no hay copia.
 const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
   const pedido = indexedDB.open('radar-copia');
