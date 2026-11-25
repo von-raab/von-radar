@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { abrirRadar, RAIZ } from './radar.mjs';
+import { abrirRadar, RAIZ, VISTAS } from './radar.mjs';
 import { scriptsDe, conSupabaseJs } from './grafo-build.mjs';
 
 const leer = (...ruta) => readFileSync(path.join(RAIZ, ...ruta), 'utf8');
@@ -53,18 +53,6 @@ test('vercel.json construye con npm run build y publica dist/', () => {
   expect(config.buildCommand).toBe('npm run build');
   expect(config.outputDirectory).toBe('dist');
 });
-
-// Las 8 vistas del menú, como en humo.spec.mjs.
-const VISTAS = [
-  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
-  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
-  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
-  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
-  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
-  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
-  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
-  { boton: '#navMas', visible: '#menuMas.on' },
-];
 
 test('recorriendo las 8 vistas, el Radar no pide ningún dominio externo, y las fuentes salen del propio sitio', async ({ page }) => {
   const externos = new Set();

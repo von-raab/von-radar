@@ -13,6 +13,19 @@ export const irACreadores = async page => {
   await page.waitForSelector('#grid .carta');
 };
 
+// Las 8 vistas del menú (ver header en index.html) y cómo se confirma que cada una quedó visible tras hacer clic en su
+// botón de navegación. Las recorren humo, s12-build y s22-csp.
+export const VISTAS = [
+  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
+  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
+  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
+  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
+  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
+  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
+  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
+  { boton: '#navMas', visible: '#menuMas.on' },
+];
+
 // Desde S18 el Radar pide login y lee sus datos del Supabase local (127.0.0.1): esas peticiones son
 // locales y pasan. La sesión de cada rol la deja el globalSetup (pruebas/sesiones.mjs).
 

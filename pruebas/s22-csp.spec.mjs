@@ -6,7 +6,7 @@
 // justo lo que la CSP prohíbe. Por eso acá todo se hace con clics, como lo haría una persona.
 import { test, expect } from '@playwright/test';
 import { loadEnv, preview } from 'vite';
-import { ponerSesion, simularTurnstile, RAIZ, vigilarErrores } from './radar.mjs';
+import { ponerSesion, simularTurnstile, RAIZ, vigilarErrores, VISTAS } from './radar.mjs';
 import { CLAVE_SEMILLA, USUARIOS, escribirBase, leerBase, sesionDe, supabaseLocal } from './sesiones.mjs';
 import { rutaFoto } from '../src/calculo/fotos.js';
 import { PRODUCCION, cabecerasDePreview, cabecerasPara, leerVercel } from '../scripts/cabeceras-vercel.js';
@@ -36,18 +36,6 @@ const vigilar = async (page) => {
   });
   return { errores, violaciones: () => page.evaluate(() => window.__violaciones) };
 };
-
-// Las 8 vistas del menú, como en humo.spec.mjs y s12-build.spec.mjs.
-const VISTAS = [
-  { boton: '#navHome', visible: '#vHome:not(.oculto)' },
-  { boton: '#navBusca', visible: '#vBusca:not(.oculto)' },
-  { boton: '#navCamps', visible: '#vCamps:not(.oculto)' },
-  { boton: '#navScout', visible: '#vScout:not(.oculto)' },
-  { boton: '#navAud', visible: '#vAud:not(.oculto)' },
-  { boton: '#navEst', visible: '#vEst:not(.oculto)' },
-  { boton: '#navRep', visible: '#vRep:not(.oculto)' },
-  { boton: '#navMas', visible: '#menuMas.on' },
-];
 
 test('22.1 · vite preview sirve el build de producción con las cabeceras de producción y la CSP en el Supabase local', async ({ request }) => {
   const { url } = supabaseLocal();
