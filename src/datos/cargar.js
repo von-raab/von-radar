@@ -1,5 +1,5 @@
-// La carga de datos de S18: trae de Supabase lo que el Radar necesita y lo deja con la forma de antes
-// (adaptador.js). Se llama solo con sesión y con membresía confirmada; sin eso no se pide nada.
+// La carga de datos de S18: trae de Supabase, tabla por tabla, las filas que el Radar necesita (la forma de antes se
+// la da adaptador.js, en arranque.js). Se llama solo con sesión y con membresía confirmada; sin eso no se pide nada.
 //
 // - Lee tabla por tabla, paginado: PostgREST entrega como mucho 1.000 filas por pedido (max_rows).
 // - Las tablas se piden en paralelo, y dentro de cada tabla también las páginas (rendimiento, 2026-11-16): la primera
@@ -14,7 +14,6 @@
 //   Nada queda a medias en memoria: quien llama recién usa los datos cuando todo llegó.
 // - Tope de 15 s para la carga entera.
 import { supabase } from './cliente.js';
-import { adaptar } from './adaptador.js';
 import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas } from '../calculo/carga.js';
 
 export const CARGA_TIMEOUT_MS = 15000;
@@ -193,10 +192,3 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
  */
 export const leerTablas = async nombres =>
   Object.fromEntries(await leerVarias(TABLAS.filter(([t]) => nombres.includes(t)), new AbortController()));
-
-/**
- * Trae todas las tablas y devuelve `{meta, personas}`, con la forma del JSON de antes.
- * @param {{alProgreso?: (hecho: number, total: number, tabla: string) => void, timeoutMs?: number}} [opciones]
- * @returns {Promise<{meta: any, personas: any[]}>}
- */
-export const cargarDatos = async (opciones = {}) => adaptar(await cargarFilas(opciones));
