@@ -68,7 +68,6 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
   const ci = p.ciudades?.[0];
   return `<div class="carta t-${p.tier}" data-accion="${esc(accion)}" data-id="${esc(p.id)}" role="button" tabindex="0"
     aria-label="Plantilla de ${esc(p.u)}">
-    <div class="cbg"></div>
     <div class="cin">
       <div class="ctop">
         <div class="cizq">
@@ -78,7 +77,6 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
                  <svg viewBox="0 0 24 24">${usoRed(c.red)}</svg></a>`
             : `<span title="${esc(RED[c.red]||c.red)}"><svg viewBox="0 0 24 24">${usoRed(c.red)}</svg></span>`
             ).join('')}</div>
-          <span class="cdiv"></span>
           <span class="cseg">${kf(p.seg)}</span>
           ${(() => { const t = tend(p,'seg'); return t ? `<span class="ctend ${t.v>=0?'up':'dn'}"
             title="variación real">${
@@ -87,18 +85,17 @@ export const carta = (p, {accion = 'ficha'} = {}) => {
         </div>
         <div class="cfoto"><div class="ranura">
           ${p.foto ? imgFoto(p)
-            : `<span class="ini">${esc(p.ini)}</span><span class="sf">sin foto</span>`}
+            : `<span class="ini">${esc(p.ini)}</span>`}
         </div></div>
       </div>
       <div class="cnom">
         ${p.nom ? `<div class="real${p.nom.trim().toLowerCase() === String(p.u || '').trim().toLowerCase() ? ' repite' : ''}">${esc(p.nom)}</div>` : ''}
         <div class="h">${esc(p.u || '—')}</div>
-        <div class="rule"></div>
       </div>
       <div class="cstats">
         ${statsB(p, s)}
       </div>
-      <div class="cpie"><div class="rule"></div><div class="txt">${
+      <div class="cpie"><div class="txt">${
         ci && ci[0] ? esc(ci[0]) + (ci[1] != null ? ' ' + p0(ci[1]) : '')
         : p.comuna ? esc(p.comuna)
         : p.edad_top ? esc(p.edad_top)

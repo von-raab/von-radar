@@ -64,7 +64,7 @@
 
 /* ---------- LA PLANTILLA: una tarjeta de persona ----------
    El rectángulo es .item (la tarjeta y sus insignias, todo dentro del mismo borde): así las de una fila
-   miden lo mismo y las insignias quedan al pie. Sin escudo, sin degradado, sin brillo y sin "sin foto". */
+   miden lo mismo y las insignias quedan al pie. */
 :root[data-diseno="b"] .item:has(> .carta){display:flex;flex-direction:column;gap:0;min-width:0;position:relative;
   background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);animation:none}
 :root[data-diseno="b"] .item:has(> .carta:hover){border-color:color-mix(in srgb,var(--b-control) 55%,var(--b-faint))}
@@ -75,8 +75,7 @@
 :root[data-diseno="b"] .carta:hover,
 :root[data-diseno="b"] .item:hover .carta{transform:none;filter:none}
 :root[data-diseno="b"] .carta:focus-visible{outline:none}
-:root[data-diseno="b"] .carta .cbg{display:none}
-:root[data-diseno="b"] .carta .cin{position:static;inset:auto;clip-path:none;display:grid;
+:root[data-diseno="b"] .carta .cin{position:static;inset:auto;display:grid;
   grid-template-columns:44px minmax(0,1fr);grid-template-areas:"foto nom" "met met" "stats stats" "pie pie";
   column-gap:12px;color:var(--b-text)}
 :root[data-diseno="b"] .carta .ctop{display:contents}
@@ -88,7 +87,6 @@
 :root[data-diseno="b"] .carta .ranura img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
 :root[data-diseno="b"] .carta .ranura .ini{font-family:var(--b-letra);font-weight:600;font-size:15px;line-height:1;
   letter-spacing:0;color:var(--b-am-tinta);opacity:1;margin:0;transform:none;transition:none}
-:root[data-diseno="b"] .carta .ranura .sf{display:none}
 :root[data-diseno="b"] .carta .cnom{grid-area:nom;align-self:center;display:flex;flex-direction:column;min-width:0;
   padding:0;text-align:left;z-index:auto}
 :root[data-diseno="b"] .carta .cnom .h{order:-1;font-family:var(--b-letra);font-weight:600;font-size:14.5px;
@@ -96,14 +94,12 @@
   text-overflow:ellipsis}
 :root[data-diseno="b"] .carta .cnom .real{font-size:12.5px;font-weight:400;line-height:1.35;opacity:1;color:var(--b-muted);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:root[data-diseno="b"] .carta .cnom .rule{display:none}
 
 /* los seguidores, la cifra grande; a la derecha las redes (íconos grises que siguen siendo enlaces);
    debajo el tramo en texto normal y la variación, si la hay */
 :root[data-diseno="b"] .carta .cizq{grid-area:met;width:auto;padding:0;margin-top:14px;display:flex;flex-direction:row;
   flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;overflow:visible;z-index:auto}
 :root[data-diseno="b"] .carta .cizq::after{content:"";order:3;flex-basis:100%;height:0}
-:root[data-diseno="b"] .carta .cdiv{display:none}
 :root[data-diseno="b"] .carta .cseg{order:1;font-family:var(--b-titular);font-weight:600;font-size:28px;line-height:1;
   letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root[data-diseno="b"] .carta .cseg::after{content:"seguidores";margin-left:6px;font-family:var(--b-letra);
@@ -145,7 +141,6 @@
 :root[data-diseno="b"] .carta .cstats ul:last-of-type li:last-child span{text-transform:none}
 /* la ciudad (o la comuna, la edad o el nicho): una línea gris al pie */
 :root[data-diseno="b"] .carta .cpie{grid-area:pie;margin-top:10px;padding:0;text-align:left;z-index:auto}
-:root[data-diseno="b"] .carta .cpie .rule{display:none}
 :root[data-diseno="b"] .carta .cpie .txt{font-family:var(--b-letra);font-weight:400;font-size:12.5px;line-height:1.4;
   letter-spacing:0;text-transform:none;opacity:1;color:var(--b-muted);white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
