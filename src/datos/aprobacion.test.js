@@ -1,22 +1,9 @@
 // S96: la aprobación de contenido desde el Radar. Sin red: supabase-js es de mentira y contesta lo que el test le pone
-// en la cola (como datos/plan.test.js). Todo sintético.
+// en la cola (datos/consulta-falsa.js). Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const red = vi.hoisted(() => {
-  const r = { respuestas: [], llamadas: [] };
-  r.consulta = destino => {
-    const q = { destino, pasos: [] };
-    r.llamadas.push(q);
-    const proxy = new Proxy(q, {
-      get: (t, k) => (k === 'then'
-        ? (ok, mal) => Promise.resolve(r.respuestas.shift() ?? { data: [], error: null }).then(ok, mal)
-        : (...a) => { t.pasos.push([k, a]); return proxy; }),
-    });
-    return proxy;
-  };
-  return r;
-});
-vi.mock('./cliente.js', () => ({ supabase: { from: t => red.consulta(t), rpc: (f, a) => { const q = red.consulta(`rpc:${f}`); red.llamadas[red.llamadas.length - 1].pasos.push(['args', [a]]); return q; } } }));
+vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
+import { red, reiniciar, paso } from './consulta-falsa.js';
 
 import { fijarFilas, filasActuales } from './memoria.js';
 import { ponerBorrador, cambiarEstadoPieza, volverEstadoPieza, leerComentarios, comentar, borrarComentario,
@@ -31,7 +18,7 @@ const com = (id, o = {}) => ({ id, pieza_plan_id: 1, campana_id: 'c1', autor: 'u
 
 beforeEach(() => {
   vi.stubGlobal('navigator', { onLine: true });
-  red.respuestas.length = 0; red.llamadas.length = 0;
+  reiniciar();
   fijarFilas({ piezas_plan: [fila(1), fila(2)] });
 });
 
@@ -56,7 +43,7 @@ describe('ponerBorrador', () => {
   it('vacío es sin link', async () => {
     red.respuestas.push({ data: [fila(1)], error: null });
     await ponerBorrador(1, '  ');
-    expect(red.llamadas[0].pasos.find(([k]) => k === 'update')?.[1][0]).toEqual({ borrador_link: null });
+    expect(paso(red.llamadas[0], 'update')[0]).toEqual({ borrador_link: null });
   });
 });
 
@@ -65,7 +52,7 @@ describe('cambiarEstadoPieza', () => {
     red.respuestas.push({ data: { pieza: fila(1, { estado: 'cambios' }), comentario: com(9, { accion: 'cambios', interno: false }) }, error: null });
     const r = await cambiarEstadoPieza(1, 'cambios', 'Sube el logo', false);
     expect(red.llamadas[0].destino).toBe('rpc:cambiar_estado_pieza');
-    expect(red.llamadas[0].pasos[0][1][0]).toEqual({ p_id: 1, p_estado: 'cambios', p_comentario: 'Sube el logo', p_interno: false });
+    expect(red.llamadas[0].args).toEqual({ p_id: 1, p_estado: 'cambios', p_comentario: 'Sube el logo', p_interno: false });
     expect(r.pieza.estado).toBe('cambios');
     expect(r.comentario?.id).toBe(9);
     expect(filasActuales()?.piezas_plan.find(x => x.id === 1)?.estado).toBe('cambios');
@@ -82,7 +69,7 @@ describe('volverEstadoPieza', () => {
     red.respuestas.push({ data: { pieza: fila(1, { estado: 'por_revisar' }), comentario: null }, error: null });
     const r = await volverEstadoPieza(1, 'cambios', 'por_revisar', 9);
     expect(red.llamadas[0].destino).toBe('rpc:volver_estado_pieza');
-    expect(red.llamadas[0].pasos[0][1][0]).toEqual({ p_id: 1, p_desde: 'cambios', p_hacia: 'por_revisar', p_comentario_id: 9 });
+    expect(red.llamadas[0].args).toEqual({ p_id: 1, p_desde: 'cambios', p_hacia: 'por_revisar', p_comentario_id: 9 });
     expect(r.estado).toBe('por_revisar');
   });
 });
@@ -100,7 +87,7 @@ describe('los comentarios', () => {
     red.respuestas.push({ data: [com(3)], error: null });
     const c = await comentar(1, '  Ojo con el audio  ', true);
     expect(c.id).toBe(3);
-    expect(red.llamadas[0].pasos.find(([k]) => k === 'insert')?.[1][0]).toEqual({ pieza_plan_id: 1, texto: 'Ojo con el audio', interno: true });
+    expect(paso(red.llamadas[0], 'insert')[0]).toEqual({ pieza_plan_id: 1, texto: 'Ojo con el audio', interno: true });
   });
   it('borrarComentario: si la base no borra nada (no es tuyo), es una falla de permiso', async () => {
     red.respuestas.push({ data: [], error: null });
