@@ -391,16 +391,9 @@ const abrirPaleta = montarPaleta({
     await irA(String(e.id));
   },
 });
-const navSfx = f => () => { sfx('nav'); f(); };
-$('navHome').onclick  = navSfx(() => irA('home'));
-$('navCamps').onclick = navSfx(() => irA('camps'));
-$('navClientes').onclick = navSfx(() => irA('clientes', 'lista'));   // S58: solo se ve en B
-$('navBusca').onclick = navSfx(() => irA('busca'));
-
-$('navRep').onclick   = navSfx(() => irA('rep'));
-$('navEst').onclick   = navSfx(() => irA('est'));
-$('navScout').onclick = navSfx(() => irA('scout'));
-$('navAud').onclick   = navSfx(() => irA('aud'));
+[['navHome', 'home'], ['navCamps', 'camps'], ['navClientes', 'clientes', 'lista'], ['navBusca', 'busca'], ['navRep', 'rep'],
+  ['navEst', 'est'], ['navScout', 'scout'], ['navAud', 'aud']]
+  .forEach(([id, v, quien]) => { $(id).onclick = () => { sfx('nav'); irA(v, quien); }; });
 // el menú "Más" agrupa lo secundario y las preferencias. Desde el 2026-11-17, con el teclado (ui/menu.js): cerrado es
 // inert, al abrirlo el foco entra, Escape lo cierra y el foco vuelve a #navMas o a #quien (al que lo abrió). Una entrada
 // que lo cierra con el foco adentro deja el foco en ese botón antes de abrir su diálogo: al cerrarlo, vuelve ahí.
