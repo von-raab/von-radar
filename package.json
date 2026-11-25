@@ -13,6 +13,7 @@
     "typecheck": "tsc -p src/calculo/jsconfig.json",
     "test": "npm run build && npm run build:test && playwright test",
     "test:unit": "vitest run",
+    "revision-visual": "node scripts/revision-visual/revision.mjs",
     "importar": "node importador/importar.js"
   },
   "devDependencies": {

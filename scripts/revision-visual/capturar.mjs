@@ -1,0 +1,204 @@
+// Captura las pantallas del Radar servido en una URL (un build de test, `vite preview --mode test`) contra la base de
+// mentira (base-falsa.mjs), en condiciones fijas para que dos corridas del mismo código den los mismos pixeles: hora
+// fija, movimiento reducido, fuentes cargadas, Math.random con semilla, sin CSP (bypassCSP: el build de test trae el
+// eval del puente), es-CL y America/Santiago, escala 1 y el rasterizado determinista de Chromium (ARGS_CHROMIUM).
+// Lo usa revision.mjs; también se corre solo:
+//
+//   node scripts/revision-visual/capturar.mjs <url-base> <carpeta> [--vistas a,b] [--anchos 1280,390] [--temas claro,oscuro]
+//
+// Deja <vista>-<tema>-<ancho>.png y consola.json (errores y avisos de la consola, vistas que no se pudieron abrir y
+// lo que la base de mentira no supo contestar).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { crearBaseFalsa, SESION, AHORA, TOKEN_FORM, TOKEN_LISTA } from './base-falsa.mjs';
+
+export const ANCHOS = [1280, 390];
+/** El tema de la app (localStorage radar_tema) y el del sistema (colorScheme) para cada nombre. */
+export const TEMAS = { claro: 'light', oscuro: 'dark' };
+/**
+ * Chromium con el rasterizado determinista: todo por CPU, sin GPU, y el compositor termina de rasterizar la página
+ * entera antes de dibujar (sin baldosas a medias ni a otra escala). Sin esto, de vez en cuando el borde redondeado de
+ * una tarjeta o un chip salía 1 a 19 tonos distinto entre dos corridas del mismo código.
+ */
+export const ARGS_CHROMIUM = ['--disable-gpu', '--disable-gpu-rasterization', '--run-all-compositor-stages-before-draw',
+  '--disable-checker-imaging', '--disable-partial-raster', '--disable-threaded-animation', '--disable-threaded-scrolling',
+  '--force-color-profile=srgb'];
+/** Lo que se espera a que la página quede quieta antes de capturar, después de la red y las fuentes. */
+const REPOSO_MS = 700;
+
+/** Un clic de DOM: también llega a los botones que a 390 px están escondidos (la barra lateral, el menú Más). */
+const clic = (page, sel) => page.evaluate(s => {
+  const e = document.querySelector(s);
+  if (!e) throw new Error('no está ' + s);
+  /** @type {HTMLElement} */ (e).click();
+}, sel);
+const cerrarFicha = async page => {
+  if (!await page.$('#ficha:not([inert])')) return;
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#ficha[inert]', { state: 'attached', timeout: 5000 }).catch(() => {});
+};
+/** Abre una vista del Radar con su botón y espera a que se vea `listo`. */
+const ir = (boton, listo) => async page => {
+  await cerrarFicha(page);
+  await clic(page, boton);
+  await page.waitForSelector(listo);
+};
+const quieto = async page => {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  await page.waitForTimeout(REPOSO_MS);
+};
+
+/**
+ * Las vistas, en el orden en que se recorren. Las del Radar se abren una tras otra en la misma página (como alguien
+ * que navega); las públicas (`ruta`), cada una en su URL. Una pantalla nueva de la app va aquí (y lo que pida, en
+ * base-falsa.mjs).
+ * @type {{nombre: string, que: string, abrir?: (page: import('@playwright/test').Page) => Promise<void>, ruta?: string, listo?: string}[]}
+ */
+export const VISTAS = [
+  { nombre: 'home', que: 'Home', abrir: async p => { await cerrarFicha(p); if (!await p.$('#vHome:not(.oculto)')) await ir('#navHome', '#hKpis .hk')(p); } },
+  { nombre: 'creadores', que: 'Creadores', abrir: ir('#navBusca', '#grid .carta') },
+  { nombre: 'ficha', que: 'la ficha de un creador', abrir: async p => {
+    await ir('#navBusca', '#grid .carta')(p); await clic(p, '#grid .carta'); await p.waitForSelector('#ficha:not([inert])'); } },
+  { nombre: 'scouting', que: 'Scouting', abrir: ir('#navScout', '#vScout:not(.oculto)') },
+  { nombre: 'campanas', que: 'Campañas', abrir: ir('#navCamps', '#cpsLista [data-camp]') },
+  { nombre: 'campana-tablero', que: 'una campaña en tablero', abrir: async p => {
+    await ir('#navCamps', '#cpsLista [data-camp]')(p);
+    await clic(p, '#cpsLista [data-camp="camp-activa"]'); await p.waitForSelector('#vCampana:not(.oculto) #cvCod'); } },
+  { nombre: 'midia', que: 'Mi día', abrir: ir('#navMiDia', '#vMiDia:not(.oculto)') },
+  { nombre: 'ajustes', que: 'Ajustes y fórmulas', abrir: ir('[data-ir-b="cfg"]', '#vCfg:not(.oculto)') },
+  { nombre: 'clientes', que: 'Clientes', abrir: ir('#navClientes', '#vClientes:not(.oculto) #clCuerpo > *') },
+  { nombre: 'audiencia', que: 'Audiencia', abrir: ir('#navAud', '#vAud:not(.oculto)') },
+  { nombre: 'estadistica', que: 'Estadística', abrir: ir('#navEst', '#vEst:not(.oculto)') },
+  { nombre: 'reportes', que: 'Reportes', abrir: ir('#navRep', '#vRep:not(.oculto)') },
+  { nombre: 'despacho', que: 'Seguimiento de despacho', abrir: ir('[data-ir-b="desp"]', '#vDesp:not(.oculto)') },
+  { nombre: 'auditoria', que: 'Auditoría', abrir: ir('[data-ir-b="audit"]', '#vAudit:not(.oculto) #audKpis > *') },
+  { nombre: 'eficiencia', que: 'Eficiencia', abrir: ir('[data-ir-b="efic"]', '#vEfic:not(.oculto)') },
+  { nombre: 'equipo', que: 'Equipo (responsabilidades)', abrir: ir('[data-ir-b="equipo"]', '#vEquipo:not(.oculto)') },
+  { nombre: 'publico-form', que: 'el formulario del creador (/p/form)', ruta: `/p/form/${TOKEN_FORM}`, listo: '#fcForm' },
+  { nombre: 'publico-lista', que: 'la lista para el cliente (/p/lista)', ruta: `/p/lista/${TOKEN_LISTA}`, listo: '.pl-lista' },
+];
+
+/**
+ * Lee las listas de --vistas, --anchos y --temas ("a,b"); sin valor, todas. Lanza si un nombre no existe.
+ * @param {{vistas?: string, anchos?: string, temas?: string}} o
+ * @returns {{vistas: string[], anchos: number[], temas: string[]}}
+ */
+export const elegir = ({ vistas, anchos, temas } = {}) => {
+  const lista = (texto, todos, que) => {
+    if (!texto) return todos;
+    const pedidos = texto.split(',').map(s => s.trim()).filter(Boolean);
+    const malos = pedidos.filter(p => !todos.map(String).includes(p));
+    if (malos.length) throw new Error(`${que} que no existe(n): ${malos.join(', ')}. Hay: ${todos.join(', ')}`);
+    return todos.filter(t => pedidos.includes(String(t)));
+  };
+  return {
+    vistas: lista(vistas, VISTAS.map(v => v.nombre), 'vista(s)'),
+    anchos: lista(anchos, ANCHOS, 'ancho(s)').map(Number),
+    temas: lista(temas, Object.keys(TEMAS), 'tema(s)'),
+  };
+};
+
+/** Math.random con semilla (mulberry32), dentro de la página: lo que se sortee sale igual en las dos versiones. */
+const semilla = () => {
+  let s = 0x5eed;
+  Math.random = () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/**
+ * Captura las vistas elegidas en cada tema y ancho.
+ * @param {{base: string, salida: string, vistas?: string[], anchos?: number[], temas?: string[], avisar?: (t: string) => void}} o
+ * @returns {Promise<{archivos: string[], fallos: string[], consola: Record<string, string[]>, desconocidos: string[], escrituras: string[]}>}
+ */
+export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = Object.keys(TEMAS), avisar = () => {}, args = ARGS_CHROMIUM }) => {
+  const elegidas = VISTAS.filter(v => !vistas || vistas.includes(v.nombre));
+  const delRadar = elegidas.filter(v => v.abrir);
+  const publicas = elegidas.filter(v => v.ruta);
+  mkdirSync(salida, { recursive: true });
+  const bd = crearBaseFalsa();
+  /** @type {Record<string, string[]>} */
+  const consola = {};
+  const fallos = []; const archivos = [];
+  // Playwright se carga recién aquí: los tests importan este archivo (VISTAS, elegir) sin abrir un navegador.
+  const { chromium } = await import('@playwright/test');
+  const navegador = await chromium.launch({ args });
+  try {
+    for (const tema of temas) for (const ancho of anchos) {
+      const clave = `${tema}-${ancho}`;
+      const ctx = await navegador.newContext({ viewport: { width: ancho, height: ancho > 500 ? 860 : 844 }, colorScheme: TEMAS[tema],
+        reducedMotion: 'reduce', bypassCSP: true, locale: 'es-CL', timezoneId: 'America/Santiago', deviceScaleFactor: 1 });
+      try {
+        await ctx.clock.setFixedTime(AHORA);
+        await bd.enganchar(ctx);
+        await ctx.addInitScript(semilla);
+        await ctx.addInitScript(([sesion, t]) => {
+          localStorage.setItem('radar-sesion', sesion);
+          localStorage.setItem('radar_intro_modo', 'nunca');
+          localStorage.setItem('radar_tema', t);
+          localStorage.setItem('radar_campana_vista', 'tablero');
+        }, [JSON.stringify(SESION), TEMAS[tema]]);
+        const page = await ctx.newPage();
+        page.setDefaultTimeout(15000);
+        // Sin el puerto ni el hash de los archivos: así la consola de las dos versiones se puede comparar.
+        const anotar = t => (consola[clave] ||= []).push(t.replace(/127\.0\.0\.1:\d+/g, '127.0.0.1:PUERTO').replace(/-[A-Za-z0-9_-]{8}\.(js|css)/g, '-HASH.$1'));
+        page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') anotar(`[${m.type()}] ${m.text()}`); });
+        page.on('pageerror', e => anotar('[pageerror] ' + e.message));
+        const foto = async nombre => {
+          await quieto(page);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const archivo = `${nombre}-${clave}.png`;
+          await page.screenshot({ path: join(salida, archivo), fullPage: true, animations: 'disabled', caret: 'hide' });
+          archivos.push(archivo);
+        };
+        const fallo = (vista, e) => { const t = `${vista} (${clave}): ${String(e?.message || e).split('\n')[0]}`; fallos.push(t); anotar('[captura] ' + t); };
+        if (delRadar.length) {
+          try {
+            await page.goto(base + '/');
+            await page.waitForSelector('#hKpis .hk');
+            // La copia local (si la hay) da paso a la carga real: se espera a que se vaya su aviso.
+            await page.waitForSelector('#copiaAviso', { state: 'hidden', timeout: 20000 }).catch(() => {});
+          } catch (e) { fallo('arranque', e); }
+          for (const v of delRadar) {
+            try { await v.abrir(page); } catch (e) { fallo(v.nombre, e); }
+            await foto(v.nombre);
+          }
+        }
+        for (const v of publicas) {
+          try { await page.goto(base + v.ruta); await page.waitForSelector(v.listo); } catch (e) { fallo(v.nombre, e); }
+          await foto(v.nombre);
+        }
+        avisar(`  ${clave}: ${elegidas.length} vista(s)`);
+      } finally {
+        await ctx.close();
+      }
+    }
+  } finally {
+    await navegador.close();
+  }
+  const r = { archivos, fallos, consola, desconocidos: [...bd.desconocidos].sort(), escrituras: [...bd.escrituras].sort() };
+  writeFileSync(join(salida, 'consola.json'), JSON.stringify({ consola, fallos, desconocidos: r.desconocidos, escrituras: r.escrituras }, null, 1));
+  return r;
+};
+
+const principal = async () => {
+  const { values, positionals } = parseArgs({ allowPositionals: true,
+    options: { vistas: { type: 'string' }, anchos: { type: 'string' }, temas: { type: 'string' } } });
+  const [base, salida] = positionals;
+  if (!base || !salida) {
+    console.error('Uso: node scripts/revision-visual/capturar.mjs <url-base> <carpeta> [--vistas a,b] [--anchos 1280,390] [--temas claro,oscuro]');
+    process.exit(2);
+  }
+  const r = await capturar({ base: base.replace(/\/$/, ''), salida: resolve(salida), ...elegir(values), avisar: t => console.log(t) });
+  console.log(`${r.archivos.length} capturas en ${resolve(salida)}`);
+  if (r.fallos.length) console.log('Vistas que no se pudieron abrir:\n  ' + r.fallos.join('\n  '));
+  if (r.desconocidos.length) console.log('La base de mentira no supo contestar:\n  ' + r.desconocidos.join('\n  '));
+};
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await principal();
