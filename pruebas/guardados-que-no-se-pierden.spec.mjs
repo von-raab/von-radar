@@ -14,7 +14,7 @@
 // Todo sintético, con un sufijo de esta corrida. E4 sale de Auth: usa una cuenta propia (e2e.s76.guardados.*), no la
 // sesión del globalSetup que comparten los demás tests.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, armarPropuesta } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 import { crearCuentas, abrirConSesion } from './codigo.mjs';
 
@@ -23,16 +23,7 @@ const RED_CORTADA = /Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to
 
 // Arma una propuesta con lo que calce y la guarda con el botón; devuelve su id.
 const guardarPropuesta = async (page, cli) => {
-  await enRadar(page, (cli) => {
-    irA('scout');
-    $('scLimpiar').click();
-    $('scCli').value = cli; $('scCamp').value = '';
-    $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-    $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-    $('scSoloDesp').checked = false;
-    SC_TRAMOS.clear();
-    scProponer();
-  }, cli);
+  await armarPropuesta(page, cli);
   await page.click('#scSalvar');
   await enRadar(page, () => guardadosPendientes());
   const id = await enRadar(page, () => scActual().id);

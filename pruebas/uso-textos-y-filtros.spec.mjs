@@ -4,7 +4,7 @@
 // src/calculo/personas.test.js (rangoDeTramos), filtros.test.js (categoriaComoRango), listas.test.js (estadoCompartir)
 // y src/textos.test.js. Fixture y seed sintéticos.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, irACreadores, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, irACreadores, vigilarErrores, armarPropuesta } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
 
 test('Creadores (B): una sola fila de categoría, y "Macro" da lo mismo que el tramo Macro', async ({ page }) => {
@@ -46,16 +46,7 @@ test('Creadores (B): una categoría que llega por otro lado (el inventario de Es
 test('Scouting (B): "Compartir con el cliente" se ve antes de guardar, desactivado y con la razón; al guardar se activa', async ({ page }) => {
   const errores = await abrirRadar(page);
   const cli = `Cliente uso ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  await enRadar(page, (cli) => {
-    irA('scout');
-    $('scLimpiar').click();
-    $('scCli').value = cli; $('scCamp').value = '';
-    $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-    $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-    $('scSoloDesp').checked = false;
-    SC_TRAMOS.clear();
-    scProponer();
-  }, cli);
+  await armarPropuesta(page, cli);
   const panel = page.locator('#scCliente');
   const compartir = panel.getByRole('button', { name: 'Compartir con el cliente' });
   await expect(panel).toBeVisible();

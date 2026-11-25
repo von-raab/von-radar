@@ -2,7 +2,7 @@
 // (calculo/, ui/formato.js, datos/); acá, lo que pasa en la pantalla. Todo es sintético (el fixture del importador) y lo
 // que se escribe lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana, armarPropuesta } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -51,16 +51,7 @@ test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un núme
 test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" de Scouting se guardan enteros', async ({ page }) => {
   const errores = await abrirRadar(page);
   const cli = `Cliente revisión ${SUF}`;
-  await enRadar(page, (cli) => {
-    irA('scout');
-    $('scLimpiar').click();
-    $('scCli').value = cli; $('scCamp').value = '';
-    $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-    $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-    $('scSoloDesp').checked = false;
-    SC_TRAMOS.clear();
-    scProponer();
-  }, cli);
+  await armarPropuesta(page, cli);
   await enRadar(page, () => $('scSalvar').onclick());
   await enRadar(page, () => guardadosPendientes());
   const id = await enRadar(page, () => scActual().id);

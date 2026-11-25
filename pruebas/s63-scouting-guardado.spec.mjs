@@ -1,22 +1,10 @@
 // S63 · El guardado automático de Scouting con red lenta (H-bug 4) y al abrir otra propuesta mientras la recién
 // guardada todavía se está creando (H-bug 20). Todo es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, armarPropuesta } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-// Arma una propuesta con lo que calce, sin guardarla todavía.
-const armarPropuesta = (page, cli) => enRadar(page, (cli) => {
-  irA('scout');
-  $('scLimpiar').click();
-  $('scCli').value = cli; $('scCamp').value = '';
-  $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-  $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-  $('scSoloDesp').checked = false;
-  SC_TRAMOS.clear();
-  scProponer();
-}, cli);
 
 // Demora las peticiones de un método a `propuestas`: así se ve una red lenta.
 const demorar = (page, metodo, ms) => page.route(/\/rest\/v1\/propuestas/, async route => {

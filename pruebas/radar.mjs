@@ -119,6 +119,18 @@ export const enRadar = (page, fn, ...args) =>
 // Playwright acepta solo ese aviso y la recarga corta el guardado; con un oyente que no lo acepta (un page.once pensado
 // para otro diálogo), la recarga se queda esperando hasta el tope del test. No usa timers: sirve también con
 // page.clock.install.
+// Arma en Scouting una propuesta nueva (Limpiar) con todo lo que calce para el cliente `cli`, sin guardarla todavía.
+export const armarPropuesta = (page, cli) => enRadar(page, (cli) => {
+  irA('scout');
+  $('scLimpiar').click();
+  $('scCli').value = cli; $('scCamp').value = '';
+  $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
+  $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
+  $('scSoloDesp').checked = false;
+  SC_TRAMOS.clear();
+  scProponer();
+}, cli);
+
 // Campañas → Nueva, con los sugeridos pintados.
 export const abrirNuevaCampana = async page => {
   await page.click('#navCamps');

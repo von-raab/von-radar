@@ -68,6 +68,7 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   - entrar y esperar: `abrirRadar`, `enRadar`, `ponerSesion`, `recargarAlDia`, `esperarGuardados`, `configSinGuardar`,
     `simularTurnstile`, `vigilarErrores(page, {consola, errores})` (bloquea la red externa y junta los errores; la usan
     `abrirRadar` y `codigo.mjs`);
+  - Scouting: `armarPropuesta(page, cli)` (una propuesta nueva con todo lo que calce, sin guardar);
   - campañas: `abrirNuevaCampana(page)` (Campañas → Nueva, con los sugeridos) y
     `crearCampanaEnB(page, {nombre, cliente, creadores, desde, hasta, antes})` → `{cod, pids}`;
   - lo demás: `q`, `aviso`, `irACreadores`, `VISTAS` (las 8 del menú), `isoEnDias(n)` (la fecha local de dentro de n

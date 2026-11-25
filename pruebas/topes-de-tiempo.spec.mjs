@@ -7,7 +7,7 @@
 //   está respondiendo (S75), y "Revisa tu conexión" queda para cuando el aparato no tiene red.
 // Las fallas se simulan con page.route; el tiempo, con page.clock. Todo sintético y con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, ponerSesion, vigilarErrores } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores, armarPropuesta } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -111,18 +111,6 @@ test.describe('el arranque con un pedido que nunca contesta', () => {
     expect(errores).toEqual([]);
   });
 });
-
-// Arma una propuesta con lo que calce, sin guardarla todavía (como pruebas/s63-scouting-guardado.spec.mjs).
-const armarPropuesta = (page, cli) => enRadar(page, (cli) => {
-  irA('scout');
-  $('scLimpiar').click();
-  $('scCli').value = cli; $('scCamp').value = '';
-  $('scMin').value = '0'; $('scPres').value = '0'; $('scPz').value = '1';
-  $('scComuna').value = ''; $('scNicho').value = ''; $('scRed').value = '';
-  $('scSoloDesp').checked = false;
-  SC_TRAMOS.clear();
-  scProponer();
-}, cli);
 
 test('un guardado sin respuesta se corta a los 20 s ("Sin conexión: no se guardó…") y el siguiente sí sale', async ({ page }) => {
   await page.clock.install();
