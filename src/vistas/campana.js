@@ -492,22 +492,29 @@ const enfocar = id => requestAnimationFrame(() => $(id)?.focus({ preventScroll: 
 // Las campañas que se están archivando o desarchivando. Un segundo toque mientras se guarda no hace nada: saldría con
 // la misma versión y la base diría "Alguien más editó esta campaña" (la confirmación sigue a la vista hasta repintar).
 const ARCHIVANDO = new Set();
+/**
+ * Guarda un cambio de estado de la campaña (archivar o cerrar) con la versión leída; `ocupadas` frena el doble toque.
+ * Si salió: suena `sonido`, repinta las alertas y, con la campaña a la vista, la repinta y deja el foco en `foco`.
+ * @param {any} c @param {object} cambios @param {Set<string>} ocupadas @param {string} sonido @param {string} foco
+ */
+const guardarEstadoCampana = async (c, cambios, ocupadas, sonido, foco) => {
+  if (ocupadas.has(c.id)) return false;
+  ocupadas.add(c.id);
+  const r = await guardando(editarCampana(c.id, cambios, c.version), 'la campaña', { id: c.id })
+    .finally(() => ocupadas.delete(c.id));
+  if (!r.ok) { sfx('nada'); return false; }
+  cpsCambiar(r.valor);
+  sfx(sonido);
+  repintarAlertas();
+  if (CV === c.id && !$('vCampana').classList.contains('oculto')) { pintarCampana(); enfocar(foco); }
+  return true;
+};
 /** @param {string} id @param {boolean} archivar */
 const ponerArchivada = async (id, archivar) => {
   const c = todasCampanas().find(x => x.id === id); if (!c) return false;
   if (estaArchivada(c) === archivar) return true;
-  if (ARCHIVANDO.has(id)) return false;
-  ARCHIVANDO.add(id);
-  const r = await guardando(editarCampana(id, { archivada_en: archivar ? new Date().toISOString() : null }, c.version),
-    'la campaña', { id }).finally(() => ARCHIVANDO.delete(id));
-  if (!r.ok) { sfx('nada'); return false; }
-  cpsCambiar(r.valor);
-  sfx(archivar ? 'menos' : 'mas');
-  repintarAlertas();
-  if (CV === id && !$('vCampana').classList.contains('oculto')) {
-    pintarCampana(); enfocar(archivar ? 'cvDesarchivar' : 'cvArchivar');
-  }
-  return true;
+  return guardarEstadoCampana(c, { archivada_en: archivar ? new Date().toISOString() : null }, ARCHIVANDO,
+    archivar ? 'menos' : 'mas', archivar ? 'cvDesarchivar' : 'cvArchivar');
 };
 /** @param {string} id @param {boolean} archivar */
 const archivarConAviso = async (id, archivar) => {
@@ -537,18 +544,8 @@ const ponerCerrada = async (id, cerrar) => {
   const c = todasCampanas().find(x => x.id === id);
   if (!sePuedeCerrar(c)) return false;
   if (cerradaAMano(c) === cerrar) return true;
-  if (CERRANDO.has(id)) return false;
-  CERRANDO.add(id);
-  const r = await guardando(editarCampana(id, { extra: { cerrada: cerrar } }, c.version), 'la campaña', { id })
-    .finally(() => CERRANDO.delete(id));
-  if (!r.ok) { sfx('nada'); return false; }
-  cpsCambiar(r.valor);
-  sfx(cerrar ? 'listo' : 'mas');
-  repintarAlertas();
-  if (CV === id && !$('vCampana').classList.contains('oculto')) {
-    pintarCampana(); enfocar(cerrar ? 'cvReabrir' : 'cvCerrar');
-  }
-  return true;
+  return guardarEstadoCampana(c, { extra: { cerrada: cerrar } }, CERRANDO, cerrar ? 'listo' : 'mas',
+    cerrar ? 'cvReabrir' : 'cvCerrar');
 };
 /**
  * Cierra (o reabre) y avisa con "Deshacer", que hace lo contrario con la versión nueva. Devuelve si se guardó.

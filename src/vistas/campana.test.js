@@ -2,11 +2,14 @@
 // la base, un editarCampana de mentira que contesta en el próximo tick. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [], fallar: false, P: [], guardados: [], pub: null }));
-const el = () => ({ hidden: false, innerHTML: '', classList: { contains: () => true, add() {}, remove() {}, toggle() {} },
-  addEventListener() {}, setAttribute() {}, focus() {}, querySelector: () => null, querySelectorAll: () => [] });
-vi.mock('../ui/dom.js', () => ({ $: () => el() }));
-vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
+const h = vi.hoisted(() => ({ acciones: {}, campanas: [], editar: [], avisos: [], fallar: false, P: [], guardados: [], pub: null,
+  sonidos: [], foco: [], aLaVista: false }));
+// la vista de la campaña está oculta salvo que el test diga que se ve (h.aLaVista); el foco anota a quién va
+const el = id => ({ hidden: false, innerHTML: '', classList: { contains: c => !(c === 'oculto' && h.aLaVista), add() {}, remove() {},
+  toggle() {} }, addEventListener() {}, setAttribute() {}, focus() { h.foco.push(id); }, querySelector: () => null,
+  querySelectorAll: () => [] });
+vi.mock('../ui/dom.js', () => ({ $: id => el(id) }));
+vi.mock('../ui/sonido.js', () => ({ sfx: s => { h.sonidos.push(s); } }));
 vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
@@ -44,6 +47,8 @@ vi.mock('./envios.js', () => ({ descargarEnvios: async c => { h.envios = (h.envi
 vi.mock('./creadores.js', () => ({ armarEnCampana: async () => {} }));
 vi.mock('./responsables.js', () => ({ responsablesHTML: () => '' }));
 vi.mock('./favoritos.js', () => ({ botonFavorito: () => '', anotarReciente: () => {} }));   // S91
+// S86: el Historial de la campaña no se prueba acá
+vi.mock('./historial.js', () => ({ montarHistorial: () => {}, enfocarNota: () => {}, cuentaDe: () => 0 }));
 vi.mock('./cruce.js', () => ({ cruceHTML: () => '', repintarCruce: () => {}, montarCruce: () => {} }));   // S94
 vi.mock('./plan.js', () => ({ planHTML: () => '', montarPlan: () => {}, releerPlan: async () => {}, cerrarPlan: () => {}, trasPintarPlan: () => {} }));
 // S84: el lote de la campaña tiene su propio módulo (con la barra de S83, que trae la ficha): acá no se prueba
@@ -65,6 +70,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.campanas.length = 0; h.editar.length = 0; h.avisos.length = 0; h.fallar = false; h.P.length = 0; h.guardados.length = 0;
+  h.sonidos.length = 0; h.foco.length = 0; h.aLaVista = false;
   h.campanas.push({ id: 'c1', nombre: 'Campaña sintética', tipo: 'campana', origen: 'radar', version: 1, archivada_en: null });
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
@@ -86,6 +92,30 @@ describe('Archivar (S68)', () => {
     expect(await h.avisos[0].o.deshacer()).toBe(true);
     expect(h.editar).toHaveLength(2);
     expect(h.campanas[0].archivada_en).toBeNull();
+  });
+});
+
+describe('Archivar y cerrar con la vista abierta: el sonido y a dónde va el foco', () => {
+  const tras = async (accion, campana = {}) => {
+    Object.assign(h.campanas[0], campana);
+    await V.abrirCampanaVista('c1');
+    h.aLaVista = true; h.sonidos.length = 0; h.foco.length = 0;
+    await accion();
+    await esperar(); await esperar();   // el guardado y, después, el foco (va en el cuadro siguiente)
+    return { sonidos: [...h.sonidos], foco: h.foco.at(-1) };
+  };
+  it('archivar suena "menos" y deja el foco en Desarchivar; desarchivar, "mas" y en Archivar', async () => {
+    expect(await tras(() => h.acciones['cv-archivar-si']())).toEqual({ sonidos: ['menos'], foco: 'cvDesarchivar' });
+    expect(await tras(() => h.avisos[0].o.deshacer())).toEqual({ sonidos: ['mas'], foco: 'cvArchivar' });
+  });
+  it('cerrar suena "listo" y deja el foco en Reabrir; reabrir, "mas" y en Cerrar', async () => {
+    expect(await tras(() => h.acciones['cv-cerrar']())).toEqual({ sonidos: ['listo'], foco: 'cvReabrir' });
+    expect(await tras(() => h.acciones['cv-reabrir'](), { cerrada: true })).toEqual({ sonidos: ['mas'], foco: 'cvCerrar' });
+  });
+  it('si la base no acepta, suena "nada" y no se mueve el foco', async () => {
+    h.fallar = true;
+    expect(await tras(() => V.cerrarCampanaConAviso('c1', true))).toEqual({ sonidos: ['nada'], foco: undefined });
+    expect(await tras(() => h.acciones['cv-archivar-si']())).toEqual({ sonidos: ['nada'], foco: undefined });
   });
 });
 
