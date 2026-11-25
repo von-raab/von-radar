@@ -13,10 +13,9 @@
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Datos de envío sintéticos (no son de nadie). Providencia (13123) es de la Metropolitana (13); Concepción (08101), del
 // Biobío (08).

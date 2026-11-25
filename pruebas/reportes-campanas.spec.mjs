@@ -1,6 +1,6 @@
 // S5 — Reporte de campaña y crear campaña. Ver docs/slices/S5-reportes-y-campanas.md.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, isoEnDias as enDias } from './radar.mjs';
+import { abrirRadar, enRadar, isoEnDias as enDias, unico } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
 // S18: la campaña base de los datos de prueba. Antes era la campaña real (Venus); ahora es la del fixture
@@ -28,7 +28,6 @@ const parrafoDe = (page, id, titulo) => enRadar(page, (id, titulo) => {
 
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
-const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 // Deja la vista de Crear campaña lista: con n creadores elegidos, nombre/cliente propios y la fecha de término que
 // pide el brief (S36). Con `nombre`, ese nombre tal cual (para repetir una campaña).
 const armarSeleccion = async (page, {n = 1, nom = 'Prueba S5', cli = 'Cliente S5', nombre = null} = {}) => {

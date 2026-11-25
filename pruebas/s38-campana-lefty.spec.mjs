@@ -4,10 +4,9 @@
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas.
 // Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, isoEnDias as iso, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // la cifra de la franja por su etiqueta ("Publicaron", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');

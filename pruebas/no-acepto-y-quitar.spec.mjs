@@ -10,10 +10,9 @@
 //     campaña") y marcar una tarea como hecha en la vista de la campaña también se deshace (si nadie la cambió).
 // Todo sintético: campañas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // la cifra de la franja por su etiqueta ("Invitados", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 

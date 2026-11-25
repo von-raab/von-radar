@@ -11,10 +11,9 @@
 // Todo sintético: campaña con nombre único por corrida que se borra al final (enlaces y respuestas caen en cascada) y
 // los contactos que el formulario completa vuelven a como estaban.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase, supabaseLocal, borrarCampana, rpc, fotoContacto, restaurarContacto } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Datos de envío sintéticos (no son de nadie). Desde S95 la dirección va por partes: región y comuna de la lista
 // (Providencia, 13123, es de la Metropolitana, 13), calle y número; el teléfono es un celular chileno.

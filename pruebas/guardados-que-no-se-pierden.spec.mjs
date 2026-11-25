@@ -14,11 +14,10 @@
 // Todo sintético, con un sufijo de esta corrida. E4 sale de Auth: usa una cuenta propia (e2e.s76.guardados.*), no la
 // sesión del globalSetup que comparten los demás tests.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, esperarGuardados, armarPropuesta } from './radar.mjs';
+import { abrirRadar, enRadar, esperarGuardados, armarPropuesta, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 import { crearCuentas, abrirConSesion } from './codigo.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const RED_CORTADA = /Failed to load resource|ERR_INTERNET_DISCONNECTED|Failed to fetch/;
 
 // Arma una propuesta con lo que calce y la guarda con el botón; devuelve su id.

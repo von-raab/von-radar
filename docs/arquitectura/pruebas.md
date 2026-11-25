@@ -76,6 +76,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   - la ficha y el reporte: `abrirFicha(page, id)` y `leerReporte(scope)` (cifras, mejores y creadores del reporte
     final);
   - `espiarGuardados(page)`: como `configSinGuardar`, pero devuelve la lista de lo que la app quiso guardar;
+  - nombres únicos en la base compartida: `SUF` (uno por worker, que comparten los specs que corren en él: cada uno
+    le pone su prefijo) y `unico(base)` (uno nuevo en cada llamada);
   - lo demás: `q`, `aviso`, `irACreadores`, `VISTAS` (las 8 del menú), `isoEnDias(n)` (la fecha local de dentro de n
     días) y `RAIZ`.
 - `pruebas/sesiones.mjs` y `global-setup.mjs`: las sesiones de prueba por rol contra el Supabase local. En

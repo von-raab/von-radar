@@ -4,10 +4,9 @@
 // recalculan) o se importan de un CSV, y las cifras de la campaña las suman.
 // Todos los links son sintéticos y llevan un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
 
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');

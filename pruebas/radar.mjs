@@ -7,6 +7,10 @@ import { CLAVE_SESION, sesionDe } from './sesiones.mjs';
 // aviso breve de B por su texto e ir a Creadores con la grilla pintada.
 export const RAIZ = path.resolve(import.meta.dirname, '..');
 export const q = encodeURIComponent;
+// Lo que se crea en la base compartida lleva un nombre único por corrida: SUF, uno por worker (todos los specs que
+// corren en él lo comparten: cada uno pone su propio prefijo), y unico(base), uno nuevo en cada llamada.
+export const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export const aviso = (page, texto) => page.locator('#avisos .aviso-b', { hasText: texto });
 export const irACreadores = async page => {
   await page.click('#navBusca');

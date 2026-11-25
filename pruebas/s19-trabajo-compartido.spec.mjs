@@ -4,10 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { abrirRadar, enRadar, recargarAlDia, q, abrirComo } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirComo, SUF } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Arma una propuesta con lo que calce y la guarda con el botón, como lo hace una persona.
 const guardarPropuesta = async (page, cli) => {

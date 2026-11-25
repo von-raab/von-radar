@@ -2,10 +2,9 @@
 // estaba. Corre solo, después de todos los demás (proyecto `config-compartida` de playwright.config.mjs), para que
 // ningún otro test cargue la configuración mientras está cambiada.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar } from './radar.mjs';
+import { abrirRadar, enRadar, unico } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 test('20.3 · un admin guarda la configuración y una noticia; otro usuario las ve al recargar', async ({ browser }) => {
   const [original] = await leerBase('config_equipo?select=cfg,noticias', { rol: 'admin' });

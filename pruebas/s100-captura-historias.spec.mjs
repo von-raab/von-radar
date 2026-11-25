@@ -4,10 +4,9 @@
 // miniaturas con creador, fecha y qué coincidió, y la nota de que pueden faltar. Nada llama a Apify ni a Instagram: todo
 // lo simulado queda en el navegador. Nombres e imágenes sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, crearCampanaEnB, SUF } from './radar.mjs';
 import { CORS, ENCENDIDA, responderJson, simularCaptura } from './captura-falsa.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const HISTORIAS = /\/rest\/v1\/historias_capturadas(\?|$)/;
 const FIRMAR = /\/storage\/v1\/object\/sign\/historias(\?|$)/;
 const IMAGEN = /\/storage\/v1\/object\/sign\/historias\/.+/;

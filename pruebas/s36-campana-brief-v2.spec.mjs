@@ -3,10 +3,9 @@
 // ciudad y los nombres sin cortar. Todo se guarda en campanas.desde/hasta y campanas.extra y sale en el brief
 // copiable. Todo lo que se escribe es sintético y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const chips = (page, cont) => page.$$eval(`${cont} [aria-pressed="true"]`, bs => bs.map(b => b.dataset.chip));
 const keywords = page => page.$$eval('#cKwChips .kw', ks => ks.map(k => k.firstChild.textContent));

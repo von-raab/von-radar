@@ -1,6 +1,6 @@
 // S9 — Sin esperas falsas y búsqueda fluida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, bloquearRedExterna, verificarPuente, ponerSesion } from './radar.mjs';
+import { abrirRadar, enRadar, bloquearRedExterna, verificarPuente, ponerSesion, unico } from './radar.mjs';
 
 // Abre el Radar SIN tocar radar_intro_modo, para poder mirar el valor por defecto.
 // abrirRadar siempre deja una preferencia guardada, así que acá se repite a mano el resto de
@@ -16,7 +16,6 @@ const abrirSinPreferencia = async (page) => {
 // Deja la vista de Crear campaña con n creadores elegidos, como en los tests de S5.
 // Desde S19 las campañas creadas quedan en el Supabase local que comparten todos los tests: cada una
 // lleva un nombre único, o la de otro test haría saltar el aviso de código repetido.
-const unico = (base) => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const armarSeleccion = async (page, {n = 1, nom = 'Prueba S9', cli = 'Cliente S9'} = {}) => {
   await page.click('#navCamps');
   await page.click('#bNueva');

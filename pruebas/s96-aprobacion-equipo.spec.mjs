@@ -5,10 +5,9 @@
 // cliente". Una pieza publicada sin aprobar dice "Publicada sin aprobación". Mi día muestra "Para revisar".
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas y comentarios se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,revisado_por,estado_previo,extra&id=eq.${id}`).then(l => l[0]);
 const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,interno,accion,origen&pieza_plan_id=eq.${id}&order=id`);
 

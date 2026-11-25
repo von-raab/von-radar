@@ -6,13 +6,12 @@
 // `captura_config` es una sola fila: los tests que la cambian corren en serie dentro de este archivo y la dejan como
 // estaba (apagada, con los topes por defecto). Ningún otro spec la lee de la base (los demás simulan `estado`).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, aviso, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, aviso, crearCampanaEnB, SUF } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
 import { CORS, responderJson, simularCaptura } from './captura-falsa.mjs';
 
 test.describe.configure({ mode: 'serial' });
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const CAPTURAS = /\/rest\/v1\/capturas(\?|$)/;
 const CONFIGURADA = { configurado: true, encendida: false, tipos: { historias: true, posts: true, perfiles_activos: true, perfiles_base: false },
   mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 };

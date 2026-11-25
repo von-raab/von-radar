@@ -9,10 +9,9 @@
 //   * U6: "Copiar el brief" está siempre, también después de recargar (se arma desde la campaña y su `extra`).
 // Todo sintético: campañas y propuestas con un nombre único por corrida, que se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {
@@ -180,7 +179,7 @@ test('68.2 · archivar con confirmación la saca del Home y del buscador; "Archi
 test('68.3 · "Copiar el brief" está después de recargar y trae el brief guardado; "Agregar creadores" suma desde Creadores',
   async ({ page }) => {
   const errores = await abrirRadar(page);
-  const nom = `Brief ${SUF}`;
+  const nom = `Brief S68 ${SUF}`;
   const { cod, pid } = await crearCampana(page, nom, { antes: async () => {
     await page.fill('#cDos', 'Decir el código de descuento');
     await page.fill('#cDonts', 'Mostrar otras marcas');

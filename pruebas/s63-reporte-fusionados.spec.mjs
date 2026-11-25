@@ -2,10 +2,8 @@
 // es un solo creador en el reporte final, en el Radar y en /p/reporte/<token>, y los dos dicen las mismas cifras.
 // Datos sintéticos con un sufijo de esta corrida; se borran al final.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, vigilarErrores, leerReporte } from './radar.mjs';
+import { abrirRadar, enRadar, q, vigilarErrores, leerReporte, SUF } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';
-
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 
 test('63.6 · la persona con una fila por red es un solo creador, y el reporte del Radar y el público coinciden',

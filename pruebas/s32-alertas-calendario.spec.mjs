@@ -4,10 +4,9 @@
 // campana_pasos (RLS para miembros). Todo lo que se escribe es sintético, con sufijo de esta
 // corrida, y la base es compartida: se cuenta lo de la campaña propia, no el total.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
 
 // Crea una campaña en B con las fechas dadas y devuelve su código.

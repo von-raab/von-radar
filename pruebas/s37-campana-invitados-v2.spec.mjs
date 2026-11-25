@@ -4,10 +4,9 @@
 // formato y el canje, que se guardan en campana_creadores.extra. Todo lo que se escribe es
 // sintético (el fixture del importador) y lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, abrirNuevaCampana } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Los invitados por su usuario (las dos plantillas de un par se funden en una persona: su id depende de cuál manda)
 const invitados = page => page.$$eval('#selBody .invb tbody tr [data-accion="ficha"]', bs => bs.map(b => b.textContent));

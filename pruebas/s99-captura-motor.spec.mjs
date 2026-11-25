@@ -3,10 +3,9 @@
 // la función simulada por page.route respondiendo `configurado: true` y encendida, aparece el botón. Nada llama a Apify:
 // la función simulada nunca sale del navegador. Nombres sintéticos con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, crearCampanaEnB, SUF } from './radar.mjs';
 import { ENCENDIDA, simularCaptura } from './captura-falsa.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /** La función `captura` de mentira; `actualizar` responde por defecto "muy seguido". Anota cada pedido. */
 const simular = (page, { estado, actualizar = { ok: false, motivo: 'muy_seguido', vuelve: new Date(Date.now() + 3600e3).toISOString() } }) =>

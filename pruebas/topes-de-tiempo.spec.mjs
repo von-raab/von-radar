@@ -7,10 +7,9 @@
 //   está respondiendo (S75), y "Revisa tu conexión" queda para cuando el aparato no tiene red.
 // Las fallas se simulan con page.route; el tiempo, con page.clock. Todo sintético y con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, ponerSesion, vigilarErrores, armarPropuesta } from './radar.mjs';
+import { abrirRadar, enRadar, ponerSesion, vigilarErrores, armarPropuesta, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SIN_RESPUESTA = 'El Radar no está respondiendo';
 
 // Lo que hace abrirRadar antes de cargar, sin esperar el Home: la sesión de equipo, sin intro, sin red externa.

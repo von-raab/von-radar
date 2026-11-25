@@ -5,10 +5,9 @@
 // deja Publicada la pieza comprometida que corresponde; al borrarlo, vuelve a Pendiente.
 // Todo sintético, con un sufijo por corrida; la campaña se borra al final (sus piezas se van con ella).
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso } from './radar.mjs';
+import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
 const planEnBase = cod => leerBase(`piezas_plan?select=id,persona_id,formato,red,fecha,estado,pieza_id&campana_id=eq.${q(cod)}&order=persona_id,orden,id`);
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) });

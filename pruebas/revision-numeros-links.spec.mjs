@@ -2,10 +2,9 @@
 // (calculo/, ui/formato.js, datos/); acá, lo que pasa en la pantalla. Todo es sintético (el fixture del importador) y lo
 // que se escribe lleva un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, abrirNuevaCampana, armarPropuesta } from './radar.mjs';
+import { abrirRadar, enRadar, q, abrirNuevaCampana, armarPropuesta, SUF } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const VENUS = 'camp-sintetica-uno';   // la campaña base del fixture (ver reportes-campanas.spec.mjs)
 const enDias = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 

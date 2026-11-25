@@ -2,10 +2,9 @@
 // las piezas del export cuya campaña no es clara (campana_id null): registrar ese link en una campaña se la asigna, y suma. Si el link
 // ya es de otra campaña no se mueve, y el aviso dice en cuál. Links sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, q, crearCampanaEnB } from './radar.mjs';
+import { abrirRadar, enRadar, q, crearCampanaEnB, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 

@@ -6,10 +6,9 @@
 // - acá nada escribe config_equipo (fila única): el saneo y lo que se guarda se prueban con la configuración cambiada
 //   o contestada en el camino (page.route). El test que sí la guarda está en s20-config-compartida.spec.mjs.
 import { test, expect } from '@playwright/test';
-import { abrirRadar, enRadar, isoEnDias as enDias, espiarGuardados } from './radar.mjs';
+import { abrirRadar, enRadar, isoEnDias as enDias, espiarGuardados, unico } from './radar.mjs';
 import { leerBase, escribirBase, idDe } from './sesiones.mjs';
 
-const unico = base => `${base} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const nf = n => n.toLocaleString('es-CL');
 const cifra = (page, texto) => page.locator('#audCifras .cf', { hasText: texto }).locator('b');
 
