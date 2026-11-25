@@ -271,7 +271,6 @@ export const abrirAlta = () => {
 // Desde S19 cada cambio es una fila de `ediciones` (historial, con autor y fecha); EDITS es lo vigente:
 // la última edición de cada campo, por persona.
 export const EDITS = T.ediciones;
-export const editLeer = () => EDITS;
 // Lo que cambió entre dos versiones de lo editado (una fila por campo, null = "volver a lo de la base") es
 // filasEdicion de calculo/ediciones.js.
 // Quién tocó la plantilla por última vez y cuándo, dicho para la pantalla.

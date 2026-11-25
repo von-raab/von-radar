@@ -421,6 +421,3 @@ export const montarPieza = () => {
     if (ABIERTA != null && hayQueReleer(VISTA, filaDe(ABIERTA))) void leer(ABIERTA);
   });
 };
-
-/** El rótulo del estado de aprobación de una fila (para el chip de la sección). @param {any} f */
-export const chipAprobacion = f => ({ texto: textoEstado(f), clase: sinAprobar(f) ? 'sin_aprobar' : (f.estado || 'pendiente') });
