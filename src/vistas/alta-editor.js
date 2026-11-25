@@ -543,7 +543,7 @@ export const abrirEditor = id => {
   const buscando = estadoContacto(p) !== 'listo';
   const enLaBase = (x, k) => { const v = edOrig(x, k); return v != null && v !== '' ? 'en la base: ' + esc(String(v)) : 'la base no lo tiene'; };
   const yo = ++ED_ABIERTO;
-  const campos = ED_CAMPOS.filter(([k]) => !ED_NO_EDITA.has(k));
+  const campos = ED_CAMPOS.filter(([k]) => !ED_FUERA_B.has(k));
   $('cmpbox').innerHTML = `
     ${cabeceraModal(`Editar la plantilla de ${esc(p.u)}`, `Lo que escribas acá manda sobre lo que trae la base, y queda marcado como
         dato del equipo. Vacío significa "no lo toques": se sigue usando el valor cargado.`)}
@@ -563,18 +563,13 @@ export const abrirEditor = id => {
         </div>
       </div>
       <div class="campos alta" style="margin-top:20px">
-        ${campos.filter(c => c[2] !== 'area').map(([k,l,t,ph]) => `<label>
+        ${campos.map(([k,l,t,ph]) => `<label>
           <span class="eyebrow">${esc(l)}</span>
           <input id="ed_${k}" type="${t === 'numero' ? 'number' : 'text'}"${ED_NUM[k] ? ` data-num="${ED_NUM[k]}"` : ''}
             value="${esc(val(k))}" placeholder="${esc(ph)}">
           ${buscando && ED_DE_CONTACTOS.has(k)
             ? `<em class="edorig" id="edo_${k}" aria-live="polite">Buscando lo que tiene la base…</em>`
             : `<em class="edorig">${enLaBase(p, k)}</em>`}
-          ${k === 'seg' && p.cuentas.length > 1
-            ? `<em class="edorig">Son ${p.cuentas.length} redes sumadas: lo que escribas
-                 reemplaza el total y no cambia los seguidores de cada red.</em>`
-            : ''}
-          ${k === 'erpct' ? `<em class="edorig" id="edErLee">${erLectura(val(k))}</em>` : ''}
         </label>`).join('')}
       </div>
       <div class="edredes">

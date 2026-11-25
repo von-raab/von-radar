@@ -118,6 +118,18 @@ describe('S86: en B la nota va al Historial, no al editor', () => {
   });
 });
 
+describe('Editar plantilla: los campos', () => {
+  it('S35: muestra los de contacto, en orden, y no los seguidores, el engagement ni el usuario (aunque tenga dos redes)', () => {
+    rearmar({ cuentas: [{ red: 'INSTA', u: 'ficticia_1', seg: 1000 }, { red: 'TIK_TOK', u: 'ficticia_1', seg: 500 }] });
+    E.abrirEditor('p1');
+    const html = nodo('cmpbox').innerHTML;
+    expect([...html.matchAll(/id="ed_(\w+)"/g)].map(m => m[1]))
+      .toEqual(['nom', 'comuna', 'nicho', 'tarifa', 'telefono', 'email', 'rut', 'direccion']);
+    expect(html).not.toContain('redes sumadas');
+    expect(html).not.toContain('edErLee');
+  });
+});
+
 describe('el editor abierto durante un cambio en vivo (bug #9)', () => {
 
   it('la red nueva queda una vez en la persona de PID, aunque el rearmado llegue mientras se guarda', async () => {
