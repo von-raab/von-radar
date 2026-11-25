@@ -239,7 +239,7 @@ El detalle está en `docs/arquitectura/pruebas.md`.
   app"). Sin Docker corren en la CI (`ci.yml`), que se paga por minuto. Sin trazas, capturas ni videos: pueden mostrar
   datos personales.
 - `abrirRadar(page, {rol})` entra con la sesión de ese rol y espera el Home pintado. Antes de copiar un helper, búscalo
-  en `radar.mjs`, `sesiones.mjs` y `codigo.mjs`.
+  en `radar.mjs`, `sesiones.mjs`, `codigo.mjs` y, para la captura, `captura-falsa.mjs`.
 - **La base es compartida:** los tests corren en paralelo contra el mismo Supabase; lo que se crea lleva un nombre
   único por corrida. Los umbrales de tiempo van en el proyecto `tiempos` (`pruebas/proyectos-e2e.mjs`).
 

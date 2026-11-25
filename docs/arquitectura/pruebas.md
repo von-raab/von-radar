@@ -83,7 +83,10 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   `crearPropuestaPorApi`, `borrarCampana(cod, rol)`, `borrarPropuesta(id, rol)`, `puedeEntrar` y
   `fotoContacto(pid)` / `restaurarContacto(pid, antes)` (dejar el contacto como estaba).
 - `pruebas/codigo.mjs`: `funcion` (admin-usuarios) y lo del código de verificación.
-- Antes de copiar un helper, búscalo en esos tres archivos.
+- `pruebas/captura-falsa.mjs`: la función `captura` de mentira para los E2E de la captura (S99–S102):
+  `simularCaptura(page, {estado, actualizar, probar})` (devuelve los pedidos), `FUNCION`, `CORS`, `ENCENDIDA` y
+  `responderJson(route, cuerpo)`.
+- Antes de copiar un helper, búscalo en esos archivos.
 
 ### Sesiones
 

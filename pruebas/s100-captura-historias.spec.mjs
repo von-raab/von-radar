@@ -5,39 +5,28 @@
 // lo simulado queda en el navegador. Nombres e imágenes sintéticos, con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, crearCampanaEnB } from './radar.mjs';
+import { CORS, ENCENDIDA, responderJson, simularCaptura } from './captura-falsa.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
 const HISTORIAS = /\/rest\/v1\/historias_capturadas(\?|$)/;
 const FIRMAR = /\/storage\/v1\/object\/sign\/historias(\?|$)/;
 const IMAGEN = /\/storage\/v1\/object\/sign\/historias\/.+/;
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
-const ENCENDIDA = { configurado: true, encendida: true, tipos: { historias: true, posts: true, perfiles_activos: true, perfiles_base: false },
-  mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 };
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="160"><rect width="90" height="160" fill="#777"/></svg>';
 
 /** La función `captura`, las filas de historias_capturadas y Storage, de mentira. Anota lo que se pidió. */
 const simular = async (page, { estado, historias = [] }) => {
-  const pedidos = { funcion: [], historias: 0, firmas: [] };
-  const responder = (route, cuerpo, status = 200) => route.fulfill({ status, headers: { ...CORS, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cuerpo) });
-  await page.route(FUNCION, async route => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    const cuerpo = route.request().postDataJSON() || {};
-    pedidos.funcion.push(cuerpo);
-    return responder(route, cuerpo.accion === 'estado' ? estado : { ok: false });
-  });
+  const pedidos = { funcion: await simularCaptura(page, { estado }), historias: 0, firmas: [] };
   await page.route(HISTORIAS, async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     pedidos.historias++;
-    return responder(route, historias);
+    return responderJson(route, historias);
   });
   await page.route(IMAGEN, route => route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'image/svg+xml' }, body: SVG }));
   await page.route(FIRMAR, async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const { paths = [] } = route.request().postDataJSON() || {};
     pedidos.firmas.push(paths);
-    return responder(route, paths.map(p => ({ path: p, signedURL: `/object/sign/historias/${p}?token=sintetico`, error: null })));
+    return responderJson(route, paths.map(p => ({ path: p, signedURL: `/object/sign/historias/${p}?token=sintetico`, error: null })));
   });
   return pedidos;
 };

@@ -8,13 +8,12 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, aviso, crearCampanaEnB } from './radar.mjs';
 import { escribirBase, leerBase } from './sesiones.mjs';
+import { CORS, responderJson, simularCaptura } from './captura-falsa.mjs';
 
 test.describe.configure({ mode: 'serial' });
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
 const CAPTURAS = /\/rest\/v1\/capturas(\?|$)/;
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 const CONFIGURADA = { configurado: true, encendida: false, tipos: { historias: true, posts: true, perfiles_activos: true, perfiles_base: false },
   mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 };
 const DE_FABRICA = { encendida: false, historias: true, posts: true, perfiles_activos: true, perfiles_base: false, actor_historias: 'principal',
@@ -29,17 +28,10 @@ const CORRIDAS = [
 
 /** La función y las corridas, de mentira. Anota cada pedido a la función. */
 const simular = async (page, { estado = CONFIGURADA, probar = { ok: true, plan: 'STARTER', limites: { maxMensualUsd: 25, usadoMesUsd: 3.1 } } } = {}) => {
-  const pedidos = [];
-  const responder = (route, cuerpo) => route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
-  await page.route(FUNCION, async route => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    const cuerpo = route.request().postDataJSON() || {};
-    pedidos.push(cuerpo);
-    return responder(route, cuerpo.accion === 'estado' ? estado : cuerpo.accion === 'probar' ? probar : { ok: false });
-  });
+  const pedidos = await simularCaptura(page, { estado, probar });
   await page.route(CAPTURAS, async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    return responder(route, CORRIDAS);
+    return responderJson(route, CORRIDAS);
   });
   return pedidos;
 };

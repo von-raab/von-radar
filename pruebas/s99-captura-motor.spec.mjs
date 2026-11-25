@@ -4,25 +4,13 @@
 // la función simulada nunca sale del navegador. Nombres sintéticos con un sufijo de esta corrida.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, crearCampanaEnB } from './radar.mjs';
+import { ENCENDIDA, simularCaptura } from './captura-falsa.mjs';
 
 const SUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
-const ENCENDIDA = { configurado: true, encendida: true, tipos: { historias: true, posts: true, perfiles_activos: true, perfiles_base: false },
-  mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 };
 
-/** La función `captura` de mentira: `estado` responde `estado`; `actualizar`, `actualizar`. Anota cada pedido. */
-const simular = async (page, { estado, actualizar = { ok: false, motivo: 'muy_seguido', vuelve: new Date(Date.now() + 3600e3).toISOString() } }) => {
-  const pedidos = [];
-  await page.route(FUNCION, async route => {
-    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const cuerpo = route.request().postDataJSON() || {};
-    pedidos.push(cuerpo);
-    const r = cuerpo.accion === 'estado' ? estado : cuerpo.accion === 'actualizar' ? actualizar : { ok: false };
-    return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(r) });
-  });
-  return pedidos;
-};
+/** La función `captura` de mentira; `actualizar` responde por defecto "muy seguido". Anota cada pedido. */
+const simular = (page, { estado, actualizar = { ok: false, motivo: 'muy_seguido', vuelve: new Date(Date.now() + 3600e3).toISOString() } }) =>
+  simularCaptura(page, { estado, actualizar });
 
 /** Crea en B una campaña con un creador y deja abierta su vista. */
 const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S99' })).cod;

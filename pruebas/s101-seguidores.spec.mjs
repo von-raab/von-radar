@@ -5,15 +5,12 @@
 // "(Apify)". Nada llama a Apify. Todo sintético.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, abrirFicha } from './radar.mjs';
+import { CORS, responderJson, simularCaptura } from './captura-falsa.mjs';
 
-const FUNCION = /\/functions\/v1\/captura(\/|$|\?)/;
 const LECTURAS = /\/rest\/v1\/perfiles_metricas/;
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 
-const simularFuncion = page => page.route(FUNCION, route => (route.request().method() === 'OPTIONS'
-  ? route.fulfill({ status: 204, headers: CORS })
-  : route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ configurado: true, encendida: false, tipos: {}, mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 }) })));
+const simularFuncion = page => simularCaptura(page,
+  { estado: { configurado: true, encendida: false, tipos: {}, mes: { gastado: 0, tope: 20 }, enfriar_horas: 6 } });
 
 /** Un creador del seed con una sola cuenta de Instagram o TikTok: su id, la red y el usuario como lo guarda la base. */
 const unCreador = page => enRadar(page, () => {
@@ -42,7 +39,7 @@ test('con la captura configurada y dos lecturas o más: su evolución, con texto
     .map(([fecha, seguidores]) => ({ fecha, seguidores, cuentas: { persona_id: c.pids[0], red: c.red, usuario_norm: c.u } }));
   await page.route(LECTURAS, route => (route.request().method() === 'OPTIONS'
     ? route.fulfill({ status: 204, headers: CORS })
-    : route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(filas) })));
+    : responderJson(route, filas)));
   await abrirFicha(page, c.id);
   const seg = page.locator('#fseg');
   await expect(seg).toBeVisible();
