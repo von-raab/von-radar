@@ -646,9 +646,10 @@
 :root[data-diseno="b"] #cfgUsuarios #usrCrear{min-height:36px;white-space:nowrap}
 :root[data-diseno="b"] #cfgUsuarios .pbtn:disabled{opacity:.55;cursor:not-allowed}
 /* el aviso del formulario: el par pálido de cada estado */
-:root[data-diseno="b"] #cfgUsuarios .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
-  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
-:root[data-diseno="b"] #cfgUsuarios .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+/* (también el de Seguridad y el de Captura) */
+:root[data-diseno="b"] :is(#cfgUsuarios,#cfgSeguridad,#cfgCaptura) .usr-msg{margin:12px 0 0;padding:10px 12px;
+  border-radius:var(--b-r-control);font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] :is(#cfgUsuarios,#cfgSeguridad) .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
 :root[data-diseno="b"] #cfgUsuarios .usr-msg .pbtn{margin-left:8px}
 /* la tabla */
 :root[data-diseno="b"] #usrLista{margin-top:20px}
@@ -690,7 +691,8 @@
    lo usa esta sección, que existe solo en B. */
 #cfgSeguridad[hidden]{display:none}
 :root[data-diseno="b"] #cfgSeguridad{margin-top:var(--b-gap)}
-:root[data-diseno="b"] #cfgSeguridad .seg-fila{display:flex;align-items:center;justify-content:space-between;gap:20px}
+:root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .seg-fila{display:flex;align-items:center;justify-content:space-between;
+  gap:20px}
 :root[data-diseno="b"] #cfgSeguridad .seg-txt{min-width:0}
 :root[data-diseno="b"] .interruptor{flex:none;position:relative;width:44px;height:26px;padding:0;border:0;border-radius:13px;
   background:var(--b-faint);cursor:pointer;transition:background-color .15s}
@@ -700,18 +702,20 @@
 :root[data-diseno="b"] .interruptor[aria-checked="true"] .perilla{transform:translateX(18px)}
 :root[data-diseno="b"] .interruptor:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){:root[data-diseno="b"] :is(.interruptor,.interruptor .perilla){transition:none}}
-:root[data-diseno="b"] #cfgSeguridad .seg-fila h4{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #cfgSeguridad .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);max-width:70ch}
+:root[data-diseno="b"] #cfgSeguridad .seg-fila h4,
+:root[data-diseno="b"] #cfgCaptura h5{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);
+  max-width:70ch}
 :root[data-diseno="b"] #cfgSeguridad .seg-inact{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px;margin-top:20px}
-:root[data-diseno="b"] #cfgSeguridad .usr-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .usr-campo,
+:root[data-diseno="b"] #cvCapCampana label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;
+  color:var(--b-muted)}
 :root[data-diseno="b"] #cfgSeguridad .seg-horas{display:flex;align-items:center;gap:8px;color:var(--b-text)}
-:root[data-diseno="b"] #cfgSeguridad .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;
+  color:var(--b-text)}
 :root[data-diseno="b"] #cfgSeguridad [aria-invalid="true"]{border-color:var(--b-neg)}
 :root[data-diseno="b"] #cfgSeguridad .pbtn:disabled,
 :root[data-diseno="b"] #cfgSeguridad .interruptor:disabled{opacity:.55;cursor:progress}
-:root[data-diseno="b"] #cfgSeguridad .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
-  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
-:root[data-diseno="b"] #cfgSeguridad .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
 /* S76: en Usuarios, quién tiene el código activo */
 :root[data-diseno="b"] #cfgUsuarios .usr-codigo{display:block;font-size:12.5px;color:var(--b-muted)}
 /* S76: en Auditoría, las acciones de admin de la persona elegida (crear, cambiar clave o rol, eliminar, quitar código) */
@@ -761,8 +765,6 @@
    ámbar y "Falló" / "Perdida" en rojo, siempre con su palabra. */
 #cfgCaptura[hidden]{display:none}
 :root[data-diseno="b"] #cfgCaptura{margin-top:var(--b-gap)}
-:root[data-diseno="b"] #cfgCaptura h5{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #cfgCaptura .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);max-width:70ch}
 :root[data-diseno="b"] #cfgCaptura .de a{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
 :root[data-diseno="b"] #cfgCaptura .cap-estado{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0;font-size:14px}
 :root[data-diseno="b"] #cfgCaptura .cap-lbl{color:var(--b-muted)}
@@ -779,7 +781,6 @@
 :root[data-diseno="b"] #cfgCaptura .cap-gasto-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0}
 :root[data-diseno="b"] #cfgCaptura .cap-gasto-txt b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--b-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-gasto-txt .de{margin:0}
-:root[data-diseno="b"] #cfgCaptura .seg-fila{display:flex;align-items:center;justify-content:space-between;gap:20px}
 :root[data-diseno="b"] #cfgCaptura .seg-txt{min-width:0}
 :root[data-diseno="b"] #cfgCaptura .cap-maestro{margin-top:22px}
 :root[data-diseno="b"] #cfgCaptura .cap-maestro h4{margin:0;font-size:15px;font-weight:600;color:var(--b-text)}
@@ -793,20 +794,17 @@
 :root[data-diseno="b"] #cfgCaptura .cap-historias{display:grid;gap:12px;margin-top:22px}
 :root[data-diseno="b"] #cfgCaptura .cap-historias > .de{margin-top:-6px}
 :root[data-diseno="b"] #cfgCaptura .cap-historias .seg-fila{margin-top:6px}
-:root[data-diseno="b"] #cfgCaptura .usr-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
 :root[data-diseno="b"] #cfgCaptura select{width:min(100%,16rem);font-size:14px;color:var(--b-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-topes{margin-top:24px}
 :root[data-diseno="b"] #cfgCaptura .cap-campos{display:flex;flex-wrap:wrap;gap:14px 20px;margin:10px 0 14px}
-:root[data-diseno="b"] #cfgCaptura .seg-horas{display:flex;align-items:center;gap:8px;color:var(--b-text);font-weight:400}
-:root[data-diseno="b"] #cfgCaptura .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .seg-horas,
+:root[data-diseno="b"] #cvCapCampana .cvcap-campo{display:flex;align-items:center;gap:8px;color:var(--b-text);font-weight:400}
 :root[data-diseno="b"] #cfgCaptura [aria-invalid="true"]{border-color:var(--b-neg)}
 :root[data-diseno="b"] #cfgCaptura .pbtn:disabled,
 :root[data-diseno="b"] #cfgCaptura .interruptor:disabled{opacity:.55;cursor:not-allowed}
-:root[data-diseno="b"] #cfgCaptura .usr-msg{margin:12px 0 0;padding:10px 12px;border-radius:var(--b-r-control);
-  font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
 :root[data-diseno="b"] #cfgCaptura .usr-msg[hidden]{display:none}
 :root[data-diseno="b"] #cfgCaptura #capSoloLectura{background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde)}
-:root[data-diseno="b"] #cfgCaptura .numaviso{display:block;font-size:12.5px;color:var(--b-neg-ink)}
+:root[data-diseno="b"] :is(#cfgCaptura,#cvCapCampana) .numaviso{display:block;font-size:12.5px;color:var(--b-neg-ink)}
 :root[data-diseno="b"] #cfgCaptura .cap-corridas{margin-top:26px}
 :root[data-diseno="b"] #cfgCaptura .cap-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 :root[data-diseno="b"] #cfgCaptura .cap-tabla-marco{overflow-x:auto}
@@ -839,10 +837,7 @@
 :root[data-diseno="b"] #cvCapCampana .cvcap-linea b{font-weight:500;color:var(--b-text);font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #cvCapCampana form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 10px;margin-top:10px}
 :root[data-diseno="b"] #cvCapCampana form[hidden]{display:none}
-:root[data-diseno="b"] #cvCapCampana label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--b-muted)}
-:root[data-diseno="b"] #cvCapCampana .cvcap-campo{display:flex;align-items:center;gap:8px;color:var(--b-text);font-weight:400}
 :root[data-diseno="b"] #cvCapCampana input{width:6rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
 :root[data-diseno="b"] #cvCapCampana [aria-invalid="true"]{border-color:var(--b-neg)}
 :root[data-diseno="b"] #cvCapCampana .cvcap-msg{flex-basis:100%;margin:0;color:var(--b-neg-ink)}
 :root[data-diseno="b"] #cvCapCampana .cvcap-msg:empty{display:none}
-:root[data-diseno="b"] #cvCapCampana .numaviso{display:block;font-size:12.5px;color:var(--b-neg-ink)}
