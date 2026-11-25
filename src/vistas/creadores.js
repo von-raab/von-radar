@@ -37,8 +37,6 @@ import { scPropuestas, scGuardarYa, scSiAbiertaRecargar, opcionesConConteo } fro
 import { abrirCampanaVista } from './campana.js';
 
 /* ================= LA PLANTILLA ================= */
-// Las etiquetas de la plantilla van como siglas en el texto; data-b trae la palabra que se muestra (el CSS la pone).
-const ETQ_B = {'ENG':'Eng.', 'ENG·D':'Eng. decl.', 'LIKES':'Likes', 'COM':'Coment.', 'MUJ':'Mujeres', 'CHILE':'Chile', 'EMV':'EMV'};
 // Un número con un decimal, como lo escribe el país: 3,2. Sin dato, la raya. También en la ficha.
 export const d1 = n => n == null ? '—' : n.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
 // Las medidas de la plantilla (S34, PRD v2 §5): el engagement por cada 100 y por cada 1.000 seguidores, y los likes y
@@ -57,7 +55,7 @@ const statsB = (p, s) => {
     s(raro ? revisar : d1(engPor1000(p)) + lupa, 'Eng/1000', raro ? porque : `interacciones por cada 1.000 seguidores${decl}`)}${
     s(kf(u.likes), 'Likes collab', `likes promedio de ${con}`)}${s(kf(u.coms), 'Coment. collab', `comentarios promedio de ${con}`)}</ul>
         <span class="vsep"></span>
-        <ul>${s(p0(p.muj), 'MUJ')}${s(p0(p.chl), 'CHILE')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
+        <ul>${s(p0(p.muj), 'Mujeres')}${s(p0(p.chl), 'Chile')}${s(clpk(p.emv_hist), 'EMV')}</ul>`;
 };
 /**
  * La plantilla de una persona. `accion` es lo que hace el clic (por defecto abre la ficha; el modo
@@ -66,7 +64,7 @@ const statsB = (p, s) => {
  * @param {{accion?: string}} [op]
  */
 export const carta = (p, {accion = 'ficha'} = {}) => {
-  const s = (b,l,t) => `<li${t ? ` title="${esc(t)}"` : ''}><b>${b}</b><span data-b="${esc(ETQ_B[l] || l)}">${esc(l)}</span></li>`;
+  const s = (b,l,t) => `<li${t ? ` title="${esc(t)}"` : ''}><b>${b}</b><span>${esc(l)}</span></li>`;
   const ci = p.ciudades?.[0];
   return `<div class="carta t-${p.tier}" data-accion="${esc(accion)}" data-id="${esc(p.id)}" role="button" tabindex="0"
     aria-label="Plantilla de ${esc(p.u)}">
@@ -113,7 +111,7 @@ export const badges = p => {
   const b = [];
   if (p.activado) b.push(`<span class="bdg g">${p.n_camp > 1 ? p.n_camp+' campañas' : 'ya trabajó'}</span>`);
   else if (p.invitada) b.push('<span class="bdg">invitada</span>');
-  if (p.ficha_envio) b.push('<span class="bdg" data-b="con ficha">ficha ✓</span>');
+  if (p.ficha_envio) b.push('<span class="bdg">con ficha</span>');
   if (p.sc) b.push('<span class="bdg w">solo ficha</span>');
   const pe = persDe(p.id).slice(0,3);
   return `<div class="cbadges">${b.join('')}${cmpChip(p)}</div>` +

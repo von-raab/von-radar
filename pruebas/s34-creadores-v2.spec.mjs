@@ -50,9 +50,9 @@ test('34.2 · no están las tres etiquetas y la plantilla trae Eng/100 y Eng/100
   const flags = page.locator('#tags .tag[data-t="flag"]');
   await expect(flags).toHaveCount(0);
   expect(await page.locator('#tags .tag').count()).toBeGreaterThan(0);
-  await expect(page.locator('#grid .carta .cstats span[data-b="Eng/100"]').first()).toBeAttached();
-  await expect(page.locator('#grid .carta .cstats span[data-b="Eng/1000"]').first()).toBeAttached();
-  await expect(page.locator('#grid .carta .cstats span[data-b="Likes collab"]').first()).toBeAttached();
+  await expect(page.locator('#grid .carta .cstats li > span', { hasText: /^Eng\/100$/ }).first()).toBeAttached();
+  await expect(page.locator('#grid .carta .cstats li > span', { hasText: /^Eng\/1000$/ }).first()).toBeAttached();
+  await expect(page.locator('#grid .carta .cstats li > span', { hasText: /^Likes collab$/ }).first()).toBeAttached();
   await expect(page.locator('#bArmarCamp')).toBeVisible();
   // el engagement por 100 de la primera plantilla es el que calcula calculo/plantilla.js
   const ok = await enRadar(page, () => {

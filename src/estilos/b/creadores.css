@@ -575,16 +575,10 @@
   :root[data-diseno="b"] #cmpbox .edprev{width:72px;height:72px}
 }
 
-/* ---------- textos que el JS escribe para A y B muestra con otra palabra (data-b) ----------
-   Van al final del archivo: pisan a las reglas de arriba con la misma especificidad. El ::after no hereda
-   la minúscula forzada de las etiquetas. La etiqueta de la plantilla nunca se corta: la cifra cede su espacio
-   sobrante (en 5 columnas "Eng. decl." cabe justo). */
-:root[data-diseno="b"] .carta .cstats li span[data-b]{font-size:0;text-transform:none;flex:none;overflow:visible}
-:root[data-diseno="b"] .carta .cstats li span[data-b]::after{content:attr(data-b);font-size:12px;text-transform:none}
-:root[data-diseno="b"] .cbadges .bdg[data-b],
-:root[data-diseno="b"] .bdg[data-b]{font-size:0;text-transform:none}
-:root[data-diseno="b"] .cbadges .bdg[data-b]::after,
-:root[data-diseno="b"] .bdg[data-b]::after{content:attr(data-b);font-size:12px;text-transform:none}
+/* ---------- la etiqueta de cada medida de la plantilla ----------
+   Ya viene escrita como se lee: sin la minúscula forzada de arriba. Nunca se corta: la cifra cede su espacio
+   sobrante. Con `li > span` no alcanza al "a revisar" de la cifra. */
+:root[data-diseno="b"] .carta .cstats li > span{font-size:12px;text-transform:none;flex:none;overflow:visible}
 
 /* ============================================================================================
    S34 · Creadores v2 (solo en B): el rango de seguidores, los botones de la barra de resultados,
@@ -653,10 +647,7 @@
 }
 
 /* ---------- las medidas nuevas de la plantilla ----------
-   Cuatro a la izquierda (Eng/100, Eng/1000, Likes collab, Coment. collab) y tres a la derecha: la etiqueta
-   ya viene escrita para B, sin pasarla a minúsculas. */
-:root[data-diseno="b"] .carta .cstats li span[data-b="Eng/100"],
-:root[data-diseno="b"] .carta .cstats li span[data-b="Eng/1000"]{text-transform:none}
+   Cuatro a la izquierda (Eng/100, Eng/1000, Likes collab, Coment. collab) y tres a la derecha. */
 :root[data-diseno="b"] .carta .cstats li[title]{cursor:help}
 
 /* ============================================================================================
