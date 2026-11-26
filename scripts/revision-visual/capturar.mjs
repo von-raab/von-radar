@@ -6,6 +6,7 @@
 //
 //   node scripts/revision-visual/capturar.mjs <url-base> <carpeta> [--vistas a,b] [--anchos 1280,390] [--temas claro,oscuro]
 //
+// En ANCHOS_DESBORDE (320 y 768 px) no captura: solo mide si alguna vista queda más ancha que la pantalla.
 // Deja <vista>-<tema>-<ancho>.png y consola.json (errores y avisos de la consola, vistas que no se pudieron abrir,
 // lo que la base de mentira no supo contestar y las vistas más anchas que la pantalla, con lo que las ensancha).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,15 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { crearBaseFalsa, SESION, AHORA, TOKEN_FORM, TOKEN_LISTA } from './base-falsa.mjs';
 
+/** Los anchos que se capturan y comparan, si no se pide otra cosa (--anchos acepta cualquiera, de 240 a 3840). */
 export const ANCHOS = [1280, 390];
+/**
+ * Los anchos donde además se mide, sin capturar, si una vista queda más ancha que la pantalla (en el primer tema: el
+ * desborde no depende del color). 320, el celular más angosto; 768, la tablet, entre los cortes del celular (560, 640,
+ * 700 px) y los de escritorio (900, 1100). Capturarlos duplicaría los pares y el tiempo; medirlos suma ~30 s por versión.
+ */
+export const ANCHOS_DESBORDE = [320, 768];
+const ANCHO_MIN = 240, ANCHO_MAX = 3840;
 /** El tema de la app (localStorage radar_tema) y el del sistema (colorScheme) para cada nombre. */
 export const TEMAS = { claro: 'light', oscuro: 'dark' };
 /**
@@ -82,21 +91,30 @@ export const VISTAS = [
 ];
 
 /**
- * Lee las listas de --vistas, --anchos y --temas ("a,b"); sin valor, todas. Lanza si un nombre no existe.
+ * Lee las listas de --vistas, --anchos y --temas ("a,b"); sin valor, todas (los anchos, ANCHOS). Lanza si un nombre
+ * no existe o un ancho no es un entero de 240 a 3840 px.
  * @param {{vistas?: string, anchos?: string, temas?: string}} o
  * @returns {{vistas: string[], anchos: number[], temas: string[]}}
  */
 export const elegir = ({ vistas, anchos, temas } = {}) => {
+  const partes = texto => texto.split(',').map(s => s.trim()).filter(Boolean);
   const lista = (texto, todos, que) => {
     if (!texto) return todos;
-    const pedidos = texto.split(',').map(s => s.trim()).filter(Boolean);
+    const pedidos = partes(texto);
     const malos = pedidos.filter(p => !todos.map(String).includes(p));
     if (malos.length) throw new Error(`${que} que no existe(n): ${malos.join(', ')}. Hay: ${todos.join(', ')}`);
     return todos.filter(t => pedidos.includes(String(t)));
   };
+  const enPx = texto => {
+    if (!texto) return ANCHOS;
+    const pedidos = partes(texto);
+    const malos = pedidos.filter(p => !/^\d+$/.test(p) || +p < ANCHO_MIN || +p > ANCHO_MAX);
+    if (malos.length) throw new Error(`ancho(s) que no sirve(n): ${malos.join(', ')}. Van en px, de ${ANCHO_MIN} a ${ANCHO_MAX}`);
+    return [...new Set(pedidos.map(Number))];
+  };
   return {
     vistas: lista(vistas, VISTAS.map(v => v.nombre), 'vista(s)'),
-    anchos: lista(anchos, ANCHOS, 'ancho(s)').map(Number),
+    anchos: enPx(anchos),
     temas: lista(temas, Object.keys(TEMAS), 'tema(s)'),
   };
 };
@@ -166,12 +184,15 @@ const semilla = () => {
 
 /**
  * Captura las vistas elegidas en cada tema y ancho.
- * @param {{base: string, salida: string, vistas?: string[], anchos?: number[], temas?: string[], avisar?: (t: string) => void}} o
+ * @param {{base: string, salida: string, vistas?: string[], anchos?: number[], temas?: string[], medir?: number[],
+ *   avisar?: (t: string) => void}} o
  * También mide, antes de cada captura, si la página quedó más ancha que la pantalla (`desbordes`, con medirDesborde).
+ * En los anchos de `medir` que no están en `anchos` solo mide (sin captura), en el primer tema.
  * @returns {Promise<{archivos: string[], fallos: string[], consola: Record<string, string[]>, desconocidos: string[], escrituras: string[],
  *   desbordes: {vista: string, clave: string, pagina: number, pantalla: number, culpables: string[]}[]}>}
  */
-export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = Object.keys(TEMAS), avisar = () => {}, args = ARGS_CHROMIUM }) => {
+export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = Object.keys(TEMAS), medir = [], avisar = () => {},
+  args = ARGS_CHROMIUM }) => {
   const elegidas = VISTAS.filter(v => !vistas || vistas.includes(v.nombre));
   const delRadar = elegidas.filter(v => v.abrir);
   const publicas = elegidas.filter(v => v.ruta);
@@ -183,8 +204,10 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
   // Playwright se carga recién aquí: los tests importan este archivo (VISTAS, elegir) sin abrir un navegador.
   const { chromium } = await import('@playwright/test');
   const navegador = await chromium.launch({ args });
+  const pasadas = [...temas.flatMap(tema => anchos.map(ancho => ({ tema, ancho, captura: true }))),
+    ...medir.filter(a => !anchos.includes(a)).map(ancho => ({ tema: temas[0], ancho, captura: false }))];
   try {
-    for (const tema of temas) for (const ancho of anchos) {
+    for (const { tema, ancho, captura } of pasadas) {
       const clave = `${tema}-${ancho}`;
       const ctx = await navegador.newContext({ viewport: { width: ancho, height: ancho > 500 ? 860 : 844 }, colorScheme: TEMAS[tema],
         reducedMotion: 'reduce', bypassCSP: true, locale: 'es-CL', timezoneId: 'America/Santiago', deviceScaleFactor: 1 });
@@ -209,6 +232,7 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
           await page.evaluate(() => window.scrollTo(0, 0));
           const d = await page.evaluate(medirDesborde);
           if (d) desbordes.push({ vista: nombre, clave, ...d });
+          if (!captura) return;
           const archivo = `${nombre}-${clave}.png`;
           await page.screenshot({ path: join(salida, archivo), fullPage: true, animations: 'disabled', caret: 'hide' });
           archivos.push(archivo);
@@ -230,7 +254,7 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
           try { await page.goto(base + v.ruta); await page.waitForSelector(v.listo); } catch (e) { fallo(v.nombre, e); }
           await foto(v.nombre);
         }
-        avisar(`  ${clave}: ${elegidas.length} vista(s)`);
+        avisar(`  ${clave}: ${elegidas.length} vista(s)${captura ? '' : ', solo el ancho (sin capturas)'}`);
       } finally {
         await ctx.close();
       }

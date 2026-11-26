@@ -26,7 +26,7 @@ import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { SUPA, CLAVE_PUBLICA } from './base-falsa.mjs';
-import { capturar, elegir, lineasDesborde, VISTAS, ANCHOS, TEMAS } from './capturar.mjs';
+import { capturar, elegir, lineasDesborde, VISTAS, ANCHOS, ANCHOS_DESBORDE, TEMAS } from './capturar.mjs';
 import { compararCarpetas, resumen } from './comparar.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -40,14 +40,15 @@ export const AYUDA = `Uso: npm run revision-visual -- <antes> [despues] [opcione
 
 Opciones:
   --vistas a,b         solo esas vistas (hay: ${VISTAS.map(v => v.nombre).join(', ')})
-  --anchos 1280,390    solo esos anchos (hay: ${ANCHOS.join(', ')})
+  --anchos 1280,390    esos anchos en px, de 240 a 3840 (si no: ${ANCHOS.join(', ')})
   --temas claro,oscuro solo esos temas (hay: ${Object.keys(TEMAS).join(', ')})
   --detalle            por cada par distinto: la diferencia más grande, los tramos, las zonas y una imagen
                        antes | después | lo distinto, en <salida>/diferencias/
   --salida <carpeta>   dónde dejar las capturas (fuera del repo; vacía o nueva). Por defecto, una temporal
   --ayuda              esto
 
-Dice también qué vistas quedaron más anchas que la pantalla (hay que deslizar de lado) y qué las ensancha.
+Dice también qué vistas quedaron más anchas que la pantalla (hay que deslizar de lado) y qué las ensancha: en
+los anchos que captura y, sin capturar, en ${ANCHOS_DESBORDE.join(' y ')} px (en el primer tema).
 Sale con 0 si todo es igual, 1 si algo cambió, una vista no se pudo abrir o una del después es más ancha que
 la pantalla, 2 si algo falló.`;
 
@@ -235,9 +236,11 @@ const principal = async () => {
     }
     for (const v of versiones) v.url = await servir(v, trabajo);
     for (const v of versiones) {
-      console.log(`Capturando ${v.nombre} (${o.vistas.length} vistas × ${o.anchos.length} anchos × ${o.temas.length} temas)`);
+      const medir = ANCHOS_DESBORDE.filter(a => !o.anchos.includes(a));
+      console.log(`Capturando ${v.nombre} (${o.vistas.length} vistas × ${o.anchos.length} anchos × ${o.temas.length} temas)` +
+        (medir.length ? `; el ancho de la página, también en ${medir.join(' y ')} px` : ''));
       v.r = await capturar({ base: v.url, salida: join(salida, v.nombre), vistas: o.vistas, anchos: o.anchos, temas: o.temas,
-        avisar: t => console.log(t) });
+        medir, avisar: t => console.log(t) });
     }
     await apagar();
     const c = await compararCarpetas(join(salida, 'antes'), join(salida, 'despues'),

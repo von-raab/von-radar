@@ -3,7 +3,7 @@
 // la pantalla y con qué sale el comando.
 import { describe, expect, test } from 'vitest';
 import { leerArgs, fueraDe, cambiosDeConsola, codigoDeSalida } from './revision.mjs';
-import { VISTAS, ANCHOS, TEMAS, elegir, lineasDesborde } from './capturar.mjs';
+import { VISTAS, ANCHOS, ANCHOS_DESBORDE, TEMAS, elegir, lineasDesborde } from './capturar.mjs';
 
 describe('leerArgs', () => {
   test('sin [despues] compara contra el árbol actual, con todas las vistas, anchos y temas', () => {
@@ -20,11 +20,21 @@ describe('leerArgs', () => {
     expect(() => leerArgs([])).toThrow(/Falta <antes>/);
     expect(() => leerArgs(['a', 'b', 'c'])).toThrow(/Falta <antes>/);
     expect(() => leerArgs(['a', '--vistas', 'home,inventada'])).toThrow(/inventada/);
-    expect(() => leerArgs(['a', '--anchos', '800'])).toThrow(/800/);
+    expect(() => leerArgs(['a', '--anchos', '100'])).toThrow(/100/);
+    expect(() => leerArgs(['a', '--anchos', '390,ancho'])).toThrow(/ancho/);
     expect(() => leerArgs(['a', '--rapido'])).toThrow();
   });
 
   test('--ayuda', () => { expect(leerArgs(['--ayuda'])).toEqual({ ayuda: true }); });
+
+  test('--anchos acepta cualquier ancho en px (para barrer de 320 a 1024), sin repetir', () => {
+    expect(leerArgs(['a', '--anchos', '320,360,414,600,1024,320']).anchos).toEqual([320, 360, 414, 600, 1024]);
+  });
+});
+
+test('ANCHOS_DESBORDE: el celular más angosto y la tablet, que no se capturan por defecto', () => {
+  expect(ANCHOS_DESBORDE).toEqual([320, 768]);
+  for (const a of ANCHOS_DESBORDE) expect(ANCHOS).not.toContain(a);
 });
 
 test('las vistas tienen nombres únicos y cada una sabe cómo abrirse', () => {
