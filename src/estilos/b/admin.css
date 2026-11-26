@@ -653,7 +653,9 @@
 :root[data-diseno="b"] #cfgUsuarios .usr-msg .pbtn{margin-left:8px}
 /* la tabla */
 :root[data-diseno="b"] #usrLista{margin-top:20px}
-:root[data-diseno="b"] #cfgUsuarios table.usr-tabla{width:100%}
+/* sin el ancho mínimo de table.lst (760 px, radar.css, el de la lista de creadores): con 4 columnas cabe en su caja y
+   los botones de la última bajan de línea. Con él, Ajustes medía 793 px a 600 y 801 a 768 (y 793 en tarjetas, a 390) */
+:root[data-diseno="b"] #cfgUsuarios table.usr-tabla{width:100%;min-width:0}
 :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tbody tr{cursor:default}
 :root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{vertical-align:middle}
 :root[data-diseno="b"] #cfgUsuarios .usr-quien b{display:block;font-weight:600;color:var(--b-text)}
@@ -678,8 +680,6 @@
 @media (max-width:560px){
   :root[data-diseno="b"] #cfgUsuarios .usr-alta{grid-template-columns:minmax(0,1fr)}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla thead{display:none}
-  /* en tarjetas, la tabla no guarda el ancho mínimo de table.lst (760 px, radar.css): ensanchaba la página a 793 px */
-  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla{min-width:0}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla :is(tbody,tr,td){display:block;width:auto}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tr{padding:12px 0;border-bottom:1px solid var(--b-rule)}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{padding:2px 0;border:0}

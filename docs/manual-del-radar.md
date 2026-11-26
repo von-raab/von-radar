@@ -319,7 +319,8 @@ Scouting) es una sola línea de tiempo, lo más nuevo arriba:
 **Guardar una búsqueda:** **Filtros guardados → Guardar estos filtros…**, ponle un nombre (por ejemplo "Micro de
 Providencia"). Cada persona ve los suyos; desde el mismo menú se **Renombran** o **Borran**.
 
-**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**):
+**Trabajar con varios a la vez** (en las plantillas y en **Vista lista**, el botón de arriba; en el celular, un cuadrado
+con tres rayas):
 
 1. Elige creadores con su casilla. En las plantillas la casilla aparece arriba a la derecha al pasar el mouse (o con
    el teclado) y queda a la vista en todas apenas eliges a alguien; en la lista, la de la cabecera marca toda la

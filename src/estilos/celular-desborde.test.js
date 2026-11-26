@@ -1,6 +1,8 @@
 // En el celular (390 px), Ajustes y una campaña en tablero quedaban más anchas que la pantalla (793 y 871 px: había que
-// deslizar la página de lado) y la caja "Cifras del export…" vieja salía del ancho de una palabra. Aquí, las reglas
-// de CSS que lo arreglan. Lo que se mide en pantalla lo vigila la revisión visual: avisa y sale con 1 si una vista del
+// deslizar la página de lado) y la caja "Cifras del export…" vieja salía del ancho de una palabra. Después, el barrido
+// de 320 a 1024 px encontró tres más: Ajustes a 600 y 768 px (793 y 801), la cabecera de Creadores (y la ficha) a
+// 320 px (358; con el dedo, 388 px a 320 y 360) y "Vencida hace 2 días" en las piezas comprometidas a 320 px (337).
+// Aquí, las reglas de CSS que lo arreglan. Lo que se mide en pantalla lo vigila la revisión visual: avisa y sale con 1 si una vista del
 // después queda más ancha que la pantalla (scripts/revision-visual/capturar.mjs, medirDesborde).
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -25,15 +27,72 @@ const bloques = (texto, inicio) => {
   return partes.join('\n');
 };
 const cuerpoDe = (lista, selector) => lista.filter(x => x.selector === selector).map(x => x.cuerpo).join(';');
+/** El texto sin ningún @media: las reglas que valen en todos los anchos. */
+const sinMedia = texto => {
+  let fuera = '';
+  for (let i = 0; i < texto.length;) {
+    const m = texto.indexOf('@media', i);
+    if (m < 0) { fuera += texto.slice(i); break; }
+    fuera += texto.slice(i, m);
+    let n = 0, j = texto.indexOf('{', m);
+    for (; j < texto.length; j++) {
+      if (texto[j] === '{') n++;
+      else if (texto[j] === '}' && --n === 0) break;
+    }
+    i = j + 1;
+  }
+  return fuera;
+};
 
-describe('Ajustes a 390 px: la tabla de usuarios en tarjetas no ensancha la página', () => {
-  test('table.lst trae un ancho mínimo de 760 px (por eso hay que soltarlo en el celular)', () => {
+describe('Ajustes: la tabla de usuarios no ensancha la página (793 px a 390 y 600, 801 a 768)', () => {
+  test('table.lst trae un ancho mínimo de 760 px (es el de la lista de creadores)', () => {
     expect(cuerpoDe(reglas(css('radar.css')), 'table.lst')).toMatch(/min-width:760px/);
   });
-  test('donde la tabla pasa a tarjetas (max-width:560px), suelta ese ancho mínimo', () => {
-    const r = reglas(bloques(css('b/admin.css'), '@media (max-width:560px)'));
-    expect(r.some(x => /tbody/.test(x.selector) && /display:block/.test(x.cuerpo)), 'ya no pasa a tarjetas ahí').toBe(true);
+  test('la de usuarios (4 columnas) lo suelta en todos los anchos: cabe en su caja y los botones bajan de línea', () => {
+    // Si lo soltara solo en tarjetas (bajo 560 px), entre 561 y ~800 px la tabla seguiría midiendo 760 px.
+    const r = reglas(sinMedia(css('b/admin.css')));
     expect(cuerpoDe(r, ':root[data-diseno="b"] #cfgUsuarios table.usr-tabla')).toMatch(/min-width:0\b/);
+  });
+  test('bajo 560 px sigue pasando a tarjetas', () => {
+    const r = reglas(bloques(css('b/admin.css'), '@media (max-width:560px)'));
+    expect(r.some(x => /tbody/.test(x.selector) && /display:block/.test(x.cuerpo))).toBe(true);
+  });
+});
+
+describe('La cabecera de Creadores a 320 px (y con el dedo a 360): "Vista lista" no ensancha la página', () => {
+  // La fila de arriba del celular: el sello, la lupa, "Deshacer", los avisos y, en .hcta, "Vista lista", la sesión y
+  // Kal.AI. Con su texto, "Vista lista" mide 80 px ("Vista plantillas", 109) y la fila no cabía.
+  const base = css('b/base.css');
+  const r = reglas(bloques(base, '@media (max-width:699.98px)'));
+  test('en el celular queda en un cuadrado de 34 px, sin el texto a la vista (sigue para los lectores de pantalla)', () => {
+    const cuerpo = cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista');
+    expect(cuerpo).toMatch(/width:34px/);
+    expect(cuerpo).toMatch(/font-size:0\b/);
+    expect(cuerpo).toMatch(/padding:0\b/);
+  });
+  test('con un dibujo para cada estado: la lista y, apretado ("Vista plantillas"), las plantillas', () => {
+    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista::before')).toMatch(/mask:/);
+    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista[aria-pressed="true"]::before')).toMatch(/mask-image:/);
+  });
+  test('con el dedo, 44 px como "Deshacer" y los avisos', () => {
+    const t = reglas(bloques(base, '@media (pointer:coarse) and (max-width:699.98px)'));
+    expect(cuerpoDe(t, ':root[data-diseno="b"] .hcta #bLista')).toMatch(/width:44px/);
+  });
+  test('bajo 360 px, menos aire entre los botones: así la fila deja su margen de 16 px a la derecha', () => {
+    const t = reglas(bloques(base, '@media (max-width:359.98px)'));
+    expect(cuerpoDe(t, ':root[data-diseno="b"] header')).toMatch(/column-gap:6px/);
+    expect(cuerpoDe(t, ':root[data-diseno="b"] header .hcta')).toMatch(/gap:4px/);
+  });
+});
+
+describe('Las piezas comprometidas a 320 px: el estado no ensancha la página', () => {
+  // A 320 px, al estado le quedan 82 px y "Vencida hace 2 días" mide 128 en una línea; "Publicada sin aprobación", 150.
+  test('en el celular, el estado y la aprobación bajan de línea si no caben (antes, white-space:nowrap)', () => {
+    const r = reglas(bloques(css('b/plan.css'), '@media (max-width:640px)'));
+    const cuerpo = cuerpoDe(r, ':root[data-diseno="b"] #vCampana .pl-estados > :is(.pl-estado,.pl-aprob)');
+    expect(cuerpo).toMatch(/white-space:normal/);
+    expect(cuerpo).toMatch(/min-width:0\b/);
+    expect(r.some(x => /\.pl-estado\b/.test(x.selector) && /white-space:nowrap/.test(x.cuerpo))).toBe(false);
   });
 });
 

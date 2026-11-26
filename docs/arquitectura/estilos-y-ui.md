@@ -31,11 +31,16 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
 - Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-b.test.js` (bordes de
   controles a 3:1 con `--b-control-borde`), `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js`
-  (Ajustes y una campaña sin desborde a 390 px). El contraste de WCAG y los colores de B, compartidos:
+  (ninguna vista más ancha que la pantalla, de 320 a 1024 px). El contraste de WCAG y los colores de B, compartidos:
   `src/estilos/contraste-css.js`.
 - **En el celular, la página no se desliza de lado:** una tabla ancha o el tablero se deslizan dentro de su caja
   (`overflow-x:auto`); si esa caja trae un `position:absolute` adentro (un texto "solo para lectores"), la caja lleva
-  `position:relative`, o el absolute se escapa y ensancha la página. La revisión visual lo mide en cada vista.
+  `position:relative`, o el absolute se escapa y ensancha la página. Una tabla de pocas columnas no hereda el
+  `min-width:760px` de `table.lst` (es el de la lista de creadores): la de usuarios de Ajustes lo suelta y cabe en su
+  caja. Un chip con `white-space:nowrap` en una columna angosta se sale de la fila: en el celular, el estado de las
+  piezas comprometidas baja de línea si no cabe. La fila de arriba del celular (sello, lupa, "Deshacer", avisos,
+  "Vista lista", sesión, Kal.AI) va al justo: bajo 700 px "Vista lista" es un cuadrado con su dibujo, como Kal.AI su
+  carita, y bajo 360 px hay menos aire entre los botones. La revisión visual lo mide en cada vista (y en 320 y 768 px).
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 

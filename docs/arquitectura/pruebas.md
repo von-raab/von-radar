@@ -39,10 +39,11 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - `src/estilos/pulido-v5.test.js` y `pruebas/pulido-v5.spec.mjs`: lo visual (el porqué de Scouting a 390 px, la barra
   del equipo, "Elegir todos" a medias, el chip elegido en oscuro, "ER a revisar" en las líneas de datos con `erEnLinea`
   de `ui/formato.js`).
-- `src/estilos/celular-desborde.test.js`: las reglas que dejan a Ajustes y a una campaña dentro de los 390 px (la tabla
-  de usuarios en tarjetas sin el ancho mínimo de `table.lst`; `.cv-tabla` como bloque contenedor de sus `.cv-sr`) y la
-  caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo mide la revisión visual ("Más anchas que la
-  pantalla", abajo).
+- `src/estilos/celular-desborde.test.js`: las reglas que dejan cada vista dentro de la pantalla de 320 a 1024 px (la
+  tabla de usuarios sin el ancho mínimo de `table.lst` en todos los anchos; `.cv-tabla` como bloque contenedor de sus
+  `.cv-sr`; "Vista lista" en un cuadrado en el celular y menos aire en la cabecera bajo 360 px; el estado de las
+  piezas comprometidas que baja de línea) y la caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo
+  mide la revisión visual ("Más anchas que la pantalla", abajo).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
   en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la página y
   `rpcPublica` de las páginas públicas en `src/publico/pagina-falsa.js`.
@@ -228,8 +229,10 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   ```
 
   Sin `[despues]`, el después es el árbol actual: lo versionado y lo nuevo sin ignorar, tal como está en el disco.
-  Opciones: `--vistas a,b`, `--anchos 1280,390`, `--temas claro,oscuro`, `--detalle` y `--salida <carpeta>` (fuera del
-  repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (18 vistas × 2 anchos × 2 temas = 72 pares), ~3 min.
+  Opciones: `--vistas a,b`, `--anchos 1280,390` (cualquier ancho en px, de 240 a 3840), `--temas claro,oscuro`,
+  `--detalle` y `--salida <carpeta>` (fuera del repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (18 vistas ×
+  2 anchos × 2 temas = 72 pares, más el ancho de la página en 320 y 768 px), ~4 min. Para barrer todos los anchos
+  comunes: `--anchos 320,360,390,414,600,768,1024 --temas claro` (el desborde no depende del tema).
 - **Qué hace:** por cada versión copia el código a una carpeta temporal fuera del repo (`git archive`; el árbol actual,
   archivo por archivo), usa el `node_modules` del repo si su `package-lock.json` es igual (si no, `npm ci` en la
   copia), arma `npm run build:test` con `VITE_SUPABASE_URL=http://127.0.0.1:54321` y una publishable key inventada
@@ -248,8 +251,14 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   cuenta, solo el de más afuera de cada rama. Una tabla o el tablero que se deslizan dentro de su caja no cuentan; la
   página, sí. Un `position:absolute` cuenta desde su bloque contenedor: un texto "solo para lectores" dentro de una
   tabla que se desliza, sin un `position:relative` en esa caja, se escapa y ensancha la página aunque mida 1 px. Lo
-  dice para las dos versiones, pero solo un desborde del después hace salir con 1. Así se encontraron Ajustes (793 px)
-  y una campaña en tablero (871 px) a 390 px; sus reglas las vigila además `src/estilos/celular-desborde.test.js`.
+  dice para las dos versiones, pero solo un desborde del después hace salir con 1. Lo mide en los anchos que captura
+  y, **sin capturar**, en `ANCHOS_DESBORDE` (320 y 768 px, en el primer tema): el celular más angosto y la tablet,
+  entre los cortes del celular (560, 640, 700 px) y los de escritorio (900, 1100). Capturarlos también duplicaría los
+  pares y el tiempo; medirlos suma ~30 s por versión. Así se encontraron Ajustes (793 px) y una campaña en tablero
+  (871 px) a 390 px y, en el barrido de 320 a 1024 px, Ajustes a 600 y 768 (793 y 801), Creadores y la ficha a 320
+  (358: la fila de arriba con "Vista lista") y una campaña a 320 (337: "Vencida hace 2 días"); sus reglas las vigila
+  además `src/estilos/celular-desborde.test.js`. Mide con puntero de mouse, como captura: con el dedo (`pointer:coarse`)
+  los botones crecen a 44 px y la fila de arriba de Creadores todavía no cabe a 320 px (338).
 - **Repetible:** hora fija (`AHORA`, en `base-falsa.mjs`), movimiento reducido y `animations: 'disabled'`, las fuentes
   cargadas, `Math.random` con semilla, `bypassCSP` (el build de test trae el eval del puente), es-CL y
   America/Santiago, escala 1, y Chromium con el rasterizado determinista (`ARGS_CHROMIUM` de `capturar.mjs`): sin él,

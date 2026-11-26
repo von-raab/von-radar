@@ -78,9 +78,10 @@
   :root[data-diseno="b"] #vCampana .pl-pieza :is(.cv-red,.pl-sinred){grid-column:3;grid-row:1}
   :root[data-diseno="b"] #vCampana .pl-fecha{grid-column:2;grid-row:2;width:136px}
   :root[data-diseno="b"] #vCampana .pl-estados{grid-column:3 / 5;grid-row:2}
-  :root[data-diseno="b"] #vCampana .pl-estado{white-space:nowrap}
-  /* S100: "Publicada · capturada automáticamente" es largo: en el celular baja de línea */
-  :root[data-diseno="b"] #vCampana .pl-estado.auto{white-space:normal;min-width:0}
+  /* el estado y la aprobación bajan de línea solo si no caben: a 320 px les quedan 82 px y "Vencida hace 2 días" mide
+     128 en una línea ("Publicada sin aprobación", 150; S100, "Publicada · capturada automáticamente", más). Con
+     white-space:nowrap se salían de la fila y ensanchaban la página (337 px a 320) */
+  :root[data-diseno="b"] #vCampana .pl-estados > :is(.pl-estado,.pl-aprob){white-space:normal;min-width:0;text-wrap:balance}
   :root[data-diseno="b"] #vCampana .pl-quitar{grid-column:4;grid-row:1}
   :root[data-diseno="b"] #vCampana .pl-agregar-acc{margin-left:0;width:100%}
 }
