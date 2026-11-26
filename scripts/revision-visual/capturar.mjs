@@ -6,8 +6,8 @@
 //
 //   node scripts/revision-visual/capturar.mjs <url-base> <carpeta> [--vistas a,b] [--anchos 1280,390] [--temas claro,oscuro]
 //
-// Deja <vista>-<tema>-<ancho>.png y consola.json (errores y avisos de la consola, vistas que no se pudieron abrir y
-// lo que la base de mentira no supo contestar).
+// Deja <vista>-<tema>-<ancho>.png y consola.json (errores y avisos de la consola, vistas que no se pudieron abrir,
+// lo que la base de mentira no supo contestar y las vistas más anchas que la pantalla, con lo que las ensancha).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,6 +101,58 @@ export const elegir = ({ vistas, anchos, temas } = {}) => {
   };
 };
 
+/**
+ * Corre dentro de la página (page.evaluate): si la página quedó más ancha que la pantalla (hay que deslizar de lado),
+ * cuánto mide y qué la ensancha; si cabe, null. Los culpables son los elementos cuyo borde derecho pasa de la pantalla
+ * y que no quedan dentro de una caja que los recorte o los deslice por su cuenta (overflow distinto de visible): una
+ * tabla o un tablero que se desliza dentro de su caja está bien; la página entera, no. Un `position:absolute` cuenta
+ * desde su bloque contenedor (el ancestro posicionado más cercano), así que un texto "solo para lectores de pantalla"
+ * dentro de una tabla que se desliza se escapa de ella y ensancha la página aunque mida 1 px. De cada rama se nombra
+ * solo el de más afuera, con el id más cercano para ubicarlo.
+ * @returns {{pagina: number, pantalla: number, culpables: string[]} | null}
+ */
+export const medirDesborde = () => {
+  const raiz = document.documentElement;
+  const pantalla = raiz.clientWidth;
+  const pagina = raiz.scrollWidth;
+  if (pagina <= pantalla) return null;
+  const estilo = e => getComputedStyle(e);
+  /** ¿Su caja llega hasta el scroll de la página, o la recorta una caja de más adentro? */
+  const llega = e => {
+    for (let x = e; ;) {
+      const pos = estilo(x).position;
+      if (pos === 'fixed') return false;   // pegado a la pantalla: no la ensancha
+      let p = x.parentElement;
+      if (pos === 'absolute') while (p && p !== raiz && estilo(p).position === 'static' && estilo(p).transform === 'none') p = p.parentElement;
+      if (!p || p === raiz || p === document.body) return true;
+      if (estilo(p).overflowX !== 'visible') return false;
+      x = p;
+    }
+  };
+  const fuera = new Set([...document.body.querySelectorAll('*')].filter(e => {
+    const c = e.getBoundingClientRect();
+    return c.width > 0 && c.right > pantalla + 0.5 && llega(e);
+  }));
+  const nombre = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
+    [...e.classList].slice(0, 3).map(c => '.' + c).join('');
+  const culpables = [...fuera].filter(e => !fuera.has(e.parentElement)).map(e => {
+    const conId = e.id ? null : e.parentElement?.closest('[id]');
+    return `${conId ? `#${conId.id} … ` : ''}${nombre(e)} (hasta ${Math.round(e.getBoundingClientRect().right)} px)`;
+  });
+  return { pagina, pantalla, culpables: [...new Set(culpables)] };
+};
+
+/**
+ * Las líneas que dicen qué vistas quedaron más anchas que la pantalla y qué las ensancha.
+ * @param {{vista: string, clave: string, pagina: number, pantalla: number, culpables: string[]}[]} desbordes
+ * @returns {string[]}
+ */
+export const lineasDesborde = desbordes => desbordes.map(d => {
+  const que = d.culpables.length ? d.culpables.slice(0, 4).join('; ') + (d.culpables.length > 4 ? ` y ${d.culpables.length - 4} más` : '')
+    : 'no se encontró el elemento (¿un margen?)';
+  return `${d.vista} (${d.clave}): la página mide ${d.pagina} px en una pantalla de ${d.pantalla}; la ensancha: ${que}`;
+});
+
 /** Math.random con semilla (mulberry32), dentro de la página: lo que se sortee sale igual en las dos versiones. */
 const semilla = () => {
   let s = 0x5eed;
@@ -115,7 +167,9 @@ const semilla = () => {
 /**
  * Captura las vistas elegidas en cada tema y ancho.
  * @param {{base: string, salida: string, vistas?: string[], anchos?: number[], temas?: string[], avisar?: (t: string) => void}} o
- * @returns {Promise<{archivos: string[], fallos: string[], consola: Record<string, string[]>, desconocidos: string[], escrituras: string[]}>}
+ * También mide, antes de cada captura, si la página quedó más ancha que la pantalla (`desbordes`, con medirDesborde).
+ * @returns {Promise<{archivos: string[], fallos: string[], consola: Record<string, string[]>, desconocidos: string[], escrituras: string[],
+ *   desbordes: {vista: string, clave: string, pagina: number, pantalla: number, culpables: string[]}[]}>}
  */
 export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = Object.keys(TEMAS), avisar = () => {}, args = ARGS_CHROMIUM }) => {
   const elegidas = VISTAS.filter(v => !vistas || vistas.includes(v.nombre));
@@ -125,7 +179,7 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
   const bd = crearBaseFalsa();
   /** @type {Record<string, string[]>} */
   const consola = {};
-  const fallos = []; const archivos = [];
+  const fallos = []; const archivos = []; const desbordes = [];
   // Playwright se carga recién aquí: los tests importan este archivo (VISTAS, elegir) sin abrir un navegador.
   const { chromium } = await import('@playwright/test');
   const navegador = await chromium.launch({ args });
@@ -153,6 +207,8 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
         const foto = async nombre => {
           await quieto(page);
           await page.evaluate(() => window.scrollTo(0, 0));
+          const d = await page.evaluate(medirDesborde);
+          if (d) desbordes.push({ vista: nombre, clave, ...d });
           const archivo = `${nombre}-${clave}.png`;
           await page.screenshot({ path: join(salida, archivo), fullPage: true, animations: 'disabled', caret: 'hide' });
           archivos.push(archivo);
@@ -182,8 +238,9 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
   } finally {
     await navegador.close();
   }
-  const r = { archivos, fallos, consola, desconocidos: [...bd.desconocidos].sort(), escrituras: [...bd.escrituras].sort() };
-  writeFileSync(join(salida, 'consola.json'), JSON.stringify({ consola, fallos, desconocidos: r.desconocidos, escrituras: r.escrituras }, null, 1));
+  const r = { archivos, fallos, consola, desconocidos: [...bd.desconocidos].sort(), escrituras: [...bd.escrituras].sort(), desbordes };
+  writeFileSync(join(salida, 'consola.json'), JSON.stringify({ consola, fallos, desconocidos: r.desconocidos, escrituras: r.escrituras,
+    desbordes }, null, 1));
   return r;
 };
 
@@ -199,6 +256,7 @@ const principal = async () => {
   console.log(`${r.archivos.length} capturas en ${resolve(salida)}`);
   if (r.fallos.length) console.log('Vistas que no se pudieron abrir:\n  ' + r.fallos.join('\n  '));
   if (r.desconocidos.length) console.log('La base de mentira no supo contestar:\n  ' + r.desconocidos.join('\n  '));
+  if (r.desbordes.length) console.log('Más anchas que la pantalla (hay que deslizar de lado):\n  ' + lineasDesborde(r.desbordes).join('\n  '));
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await principal();

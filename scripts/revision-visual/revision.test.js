@@ -1,8 +1,9 @@
 // Lo que se puede probar sin armar builds del comando de la revisión visual (revision.mjs) y de la captura: los
-// argumentos, que las carpetas queden fuera del repo y qué cambió en la consola.
+// argumentos, que las carpetas queden fuera del repo, qué cambió en la consola, cómo se cuenta una vista más ancha que
+// la pantalla y con qué sale el comando.
 import { describe, expect, test } from 'vitest';
-import { leerArgs, fueraDe, cambiosDeConsola } from './revision.mjs';
-import { VISTAS, ANCHOS, TEMAS, elegir } from './capturar.mjs';
+import { leerArgs, fueraDe, cambiosDeConsola, codigoDeSalida } from './revision.mjs';
+import { VISTAS, ANCHOS, TEMAS, elegir, lineasDesborde } from './capturar.mjs';
 
 describe('leerArgs', () => {
   test('sin [despues] compara contra el árbol actual, con todas las vistas, anchos y temas', () => {
@@ -44,4 +45,27 @@ test('cambiosDeConsola: lo que sale en una versión y no en la otra, con su tema
   const antes = { 'claro-1280': ['[error] viejo', '[warning] igual'] };
   const despues = { 'claro-1280': ['[warning] igual'], 'oscuro-390': ['[pageerror] nuevo'] };
   expect(cambiosDeConsola(antes, despues)).toEqual({ nuevas: ['oscuro-390: [pageerror] nuevo'], idas: ['claro-1280: [error] viejo'] });
+});
+
+test('lineasDesborde: la vista, cuánto mide la página y qué la ensancha', () => {
+  expect(lineasDesborde([
+    { vista: 'ajustes', clave: 'claro-390', pagina: 793, pantalla: 390, culpables: ['#usrLista … table.lst.usr-tabla (hasta 793 px)'] },
+    { vista: 'home', clave: 'oscuro-390', pagina: 400, pantalla: 390, culpables: [] },
+    { vista: 'x', clave: 'claro-390', pagina: 500, pantalla: 390, culpables: ['a', 'b', 'c', 'd', 'e', 'f'] },
+  ])).toEqual([
+    'ajustes (claro-390): la página mide 793 px en una pantalla de 390; la ensancha: #usrLista … table.lst.usr-tabla (hasta 793 px)',
+    'home (oscuro-390): la página mide 400 px en una pantalla de 390; la ensancha: no se encontró el elemento (¿un margen?)',
+    'x (claro-390): la página mide 500 px en una pantalla de 390; la ensancha: a; b; c; d y 2 más',
+  ]);
+});
+
+test('codigoDeSalida: una vista del después más ancha que la pantalla sale con 1, aunque todo lo demás sea igual', () => {
+  const limpio = { fallos: [], desbordes: [] };
+  const ancha = { fallos: [], desbordes: [{ vista: 'ajustes' }] };
+  expect(codigoDeSalida({ distintos: [], antes: limpio, despues: limpio })).toBe(0);
+  expect(codigoDeSalida({ distintos: [], antes: ancha, despues: ancha })).toBe(1);
+  // el después la arregló: el desborde de antes no cuenta
+  expect(codigoDeSalida({ distintos: [], antes: ancha, despues: limpio })).toBe(0);
+  expect(codigoDeSalida({ distintos: [{}], antes: limpio, despues: limpio })).toBe(1);
+  expect(codigoDeSalida({ distintos: [], antes: { fallos: ['x'], desbordes: [] }, despues: limpio })).toBe(1);
 });

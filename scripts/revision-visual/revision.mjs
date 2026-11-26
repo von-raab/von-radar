@@ -13,7 +13,9 @@
 // sirve con `vite preview --mode test` en un puerto libre y lo captura contra la base de mentira (capturar.mjs). Al
 // final compara (comparar.mjs) e imprime "N pares, M iguales" con cada diferencia. Las capturas quedan en una carpeta
 // temporal fuera del repo, que se nombra al final; los servidores se apagan y las copias se borran SIEMPRE, aunque algo
-// falle o se corte con Ctrl+C. Sale con 0 si todo es igual, 1 si algo cambió o una vista no se pudo abrir, 2 si falló.
+// falle o se corte con Ctrl+C. También dice qué vistas quedaron más anchas que la pantalla (hay que deslizar de lado) y
+// qué las ensancha. Sale con 0 si todo es igual, 1 si algo cambió, una vista no se pudo abrir o una del después es más
+// ancha que la pantalla, 2 si falló.
 // Detalle: docs/arquitectura/pruebas.md, "Revisión visual".
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, closeSync, readdirSync, readFileSync, rmSync,
@@ -24,7 +26,7 @@ import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { SUPA, CLAVE_PUBLICA } from './base-falsa.mjs';
-import { capturar, elegir, VISTAS, ANCHOS, TEMAS } from './capturar.mjs';
+import { capturar, elegir, lineasDesborde, VISTAS, ANCHOS, TEMAS } from './capturar.mjs';
 import { compararCarpetas, resumen } from './comparar.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -45,7 +47,9 @@ Opciones:
   --salida <carpeta>   dónde dejar las capturas (fuera del repo; vacía o nueva). Por defecto, una temporal
   --ayuda              esto
 
-Sale con 0 si todo es igual, 1 si algo cambió o una vista no se pudo abrir, 2 si algo falló.`;
+Dice también qué vistas quedaron más anchas que la pantalla (hay que deslizar de lado) y qué las ensancha.
+Sale con 0 si todo es igual, 1 si algo cambió, una vista no se pudo abrir o una del después es más ancha que
+la pantalla, 2 si algo falló.`;
 
 /**
  * Lee los argumentos. Lanza con un mensaje si sobran o faltan.
@@ -78,6 +82,15 @@ export const cambiosDeConsola = (antes, despues) => {
   const [a, d] = [todas(antes), todas(despues)];
   return { nuevas: [...d].filter(l => !a.has(l)), idas: [...a].filter(l => !d.has(l)) };
 };
+
+/**
+ * Con qué sale el comando: 1 si algún par cambió, una vista no se pudo abrir (en cualquiera de las dos versiones) o
+ * una vista del después quedó más ancha que la pantalla; si no, 0. Un desborde que ya estaba antes no basta para
+ * salir con 1 si el después lo arregló.
+ * @param {{distintos: unknown[], antes: {fallos: unknown[]}, despues: {fallos: unknown[], desbordes: unknown[]}}} o
+ */
+export const codigoDeSalida = ({ distintos, antes, despues }) =>
+  distintos.length || antes.fallos.length || despues.fallos.length || despues.desbordes.length ? 1 : 0;
 
 /* ---------- procesos y carpetas que hay que soltar siempre ---------- */
 
@@ -239,6 +252,11 @@ const principal = async () => {
           `\n  ${v.r.desconocidos.join('\n  ')}`);
       }
     }
+    for (const v of versiones) {
+      if (v.r.desbordes.length) {
+        console.log(`\nMás anchas que la pantalla en ${v.nombre} (hay que deslizar de lado):\n  ${lineasDesborde(v.r.desbordes).join('\n  ')}`);
+      }
+    }
     const consola = cambiosDeConsola(antes.consola, despues.consola);
     if (consola.nuevas.length) console.log(`\nEn la consola, solo después:\n  ${consola.nuevas.slice(0, 20).join('\n  ')}`);
     if (consola.idas.length) console.log(`\nEn la consola, solo antes:\n  ${consola.idas.slice(0, 20).join('\n  ')}`);
@@ -247,7 +265,7 @@ const principal = async () => {
     if (o.detalle && c.distintos.some(d => d.r)) console.log(`Imágenes de las diferencias: ${join(salida, 'diferencias')}`);
     console.log(`Capturas (antes/ y despues/): ${salida}`);
     console.log(`Listo en ${segundos(Date.now() - inicio)}.`);
-    return c.distintos.length || antes.fallos.length || despues.fallos.length ? 1 : 0;
+    return codigoDeSalida({ distintos: c.distintos, antes, despues });
   } finally {
     await apagar();
     borrar();
