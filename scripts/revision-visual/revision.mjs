@@ -14,8 +14,9 @@
 // final compara (comparar.mjs) e imprime "N pares, M iguales" con cada diferencia. Las capturas quedan en una carpeta
 // temporal fuera del repo, que se nombra al final; los servidores se apagan y las copias se borran SIEMPRE, aunque algo
 // falle o se corte con Ctrl+C. También dice qué vistas quedaron más anchas que la pantalla (hay que deslizar de lado) y
-// qué las ensancha. Sale con 0 si todo es igual, 1 si algo cambió, una vista no se pudo abrir o una del después es más
-// ancha que la pantalla, 2 si falló.
+// qué las ensancha, y qué se monta sobre su vecino de fila (un texto más ancho que su columna sobre un botón). Sale con
+// 0 si todo es igual, 1 si algo cambió, una vista no se pudo abrir o una del después es más ancha que la pantalla o
+// tiene algo montado, 2 si falló.
 // Detalle: docs/arquitectura/pruebas.md, "Revisión visual".
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, closeSync, readdirSync, readFileSync, rmSync,
@@ -26,7 +27,7 @@ import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { SUPA, CLAVE_PUBLICA } from './base-falsa.mjs';
-import { capturar, elegir, lineasDesborde, VISTAS, ANCHOS, ANCHOS_DESBORDE, TEMAS } from './capturar.mjs';
+import { capturar, elegir, lineasDesborde, lineasMontados, VISTAS, ANCHOS, ANCHOS_DESBORDE, TEMAS } from './capturar.mjs';
 import { compararCarpetas, resumen } from './comparar.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -86,12 +87,13 @@ export const cambiosDeConsola = (antes, despues) => {
 
 /**
  * Con qué sale el comando: 1 si algún par cambió, una vista no se pudo abrir (en cualquiera de las dos versiones) o
- * una vista del después quedó más ancha que la pantalla; si no, 0. Un desborde que ya estaba antes no basta para
- * salir con 1 si el después lo arregló.
- * @param {{distintos: unknown[], antes: {fallos: unknown[]}, despues: {fallos: unknown[], desbordes: unknown[]}}} o
+ * una vista del después quedó más ancha que la pantalla o con algo montado sobre su vecino de fila; si no, 0. Un
+ * desborde o un montado que ya estaba antes no basta para salir con 1 si el después lo arregló.
+ * @param {{distintos: unknown[], antes: {fallos: unknown[]},
+ *   despues: {fallos: unknown[], desbordes: unknown[], montados: unknown[]}}} o
  */
 export const codigoDeSalida = ({ distintos, antes, despues }) =>
-  distintos.length || antes.fallos.length || despues.fallos.length || despues.desbordes.length ? 1 : 0;
+  distintos.length || antes.fallos.length || despues.fallos.length || despues.desbordes.length || despues.montados.length ? 1 : 0;
 
 /* ---------- procesos y carpetas que hay que soltar siempre ---------- */
 
@@ -258,6 +260,9 @@ const principal = async () => {
     for (const v of versiones) {
       if (v.r.desbordes.length) {
         console.log(`\nMás anchas que la pantalla en ${v.nombre} (hay que deslizar de lado):\n  ${lineasDesborde(v.r.desbordes).join('\n  ')}`);
+      }
+      if (v.r.montados.length) {
+        console.log(`\nSe monta sobre su vecino de fila en ${v.nombre}:\n  ${lineasMontados(v.r.montados).join('\n  ')}`);
       }
     }
     const consola = cambiosDeConsola(antes.consola, despues.consola);

@@ -43,7 +43,7 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   tabla de usuarios sin el ancho mínimo de `table.lst` en todos los anchos; `.cv-tabla` como bloque contenedor de sus
   `.cv-sr`; "Vista lista" en un cuadrado en el celular y menos aire en la cabecera bajo 360 px; el estado de las
   piezas comprometidas que baja de línea) y la caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo
-  mide la revisión visual ("Más anchas que la pantalla", abajo).
+  mide la revisión visual ("Más anchas que la pantalla" y "Montados sobre su vecino", abajo).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
   en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la página y
   `rpcPublica` de las páginas públicas en `src/publico/pagina-falsa.js`.
@@ -242,9 +242,10 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   alto, los dos tamaños). Con `--detalle`, además, la diferencia más grande de un canal (0–255), cuántos pixeles por
   tramo, las zonas y una imagen por par en `<salida>/diferencias/`: antes | después | lo distinto en magenta. Después,
   las vistas que no se pudieron abrir, lo que la base de mentira no supo contestar, las vistas **más anchas que la
-  pantalla** y las líneas de la consola que salen en una versión y no en la otra. Las capturas quedan en la carpeta
-  temporal que nombra al final. Sale con 0 si todo es igual, 1 si algo cambió, una vista no se abrió o una vista del
-  después quedó más ancha que la pantalla, 2 si algo falló.
+  pantalla**, lo que **se monta sobre su vecino de fila** y las líneas de la consola que salen en una versión y no en
+  la otra. Las capturas quedan en la carpeta temporal que nombra al final. Sale con 0 si todo es igual, 1 si algo
+  cambió, una vista no se abrió o una vista del después quedó más ancha que la pantalla o con algo montado, 2 si algo
+  falló.
 - **Más anchas que la pantalla:** antes de cada captura mide si `document.documentElement.scrollWidth` pasa del ancho
   de la pantalla (hay que deslizar la página de lado) y nombra lo que la ensancha (`medirDesborde` de `capturar.mjs`):
   los elementos cuyo borde derecho pasa de la pantalla y que ninguna caja con `overflow` recorta o desliza por su
@@ -259,6 +260,16 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   (358: la fila de arriba con "Vista lista") y una campaña a 320 (337: "Vencida hace 2 días"); sus reglas las vigila
   además `src/estilos/celular-desborde.test.js`. Mide con puntero de mouse, como captura: con el dedo (`pointer:coarse`)
   los botones crecen a 44 px y la fila de arriba de Creadores todavía no cabe a 320 px (338).
+- **Montados sobre su vecino:** en los mismos anchos y momentos, `medirMontados` (`capturar.mjs`) busca en cada fila
+  flex o grid un hijo cuyo contenido se sale de su caja por la derecha (más ancho que su columna, con `overflow`
+  visible) y cae sobre la caja de un hermano: así "Instagram" se montaba 33 px sobre "Quitar" en las piezas
+  comprometidas a 320 px (la columna de la red quedaba en 18 px) sin ensanchar la página, y "Más anchas que la
+  pantalla" no lo veía. Cuenta solo lo que se derrama, no dos cajas que se tocan: un margen negativo o dos hijos en
+  la misma celda son a propósito (la línea de personalidad de una carta de Creadores sube 4 px sobre la carta: con
+  las cajas eran 4 avisos falsos en cada ancho). Con ese criterio, en las 18 vistas de 320 a 1280 px solo avisa esa
+  fila. No ve un hijo que se encoge en vez de derramarse (a 360 px el ícono de la red quedaba
+  en 0 px y el texto cabía), ni lo que se monta por la izquierda o hacia abajo, ni lo absolute. Sale con 1 si pasa en
+  el después.
 - **Repetible:** hora fija (`AHORA`, en `base-falsa.mjs`), movimiento reducido y `animations: 'disabled'`, las fuentes
   cargadas, `Math.random` con semilla, `bypassCSP` (el build de test trae el eval del puente), es-CL y
   America/Santiago, escala 1, y Chromium con el rasterizado determinista (`ARGS_CHROMIUM` de `capturar.mjs`): sin él,

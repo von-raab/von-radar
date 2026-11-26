@@ -3,7 +3,7 @@
 // la pantalla y con qué sale el comando.
 import { describe, expect, test } from 'vitest';
 import { leerArgs, fueraDe, cambiosDeConsola, codigoDeSalida } from './revision.mjs';
-import { VISTAS, ANCHOS, ANCHOS_DESBORDE, TEMAS, elegir, lineasDesborde } from './capturar.mjs';
+import { VISTAS, ANCHOS, ANCHOS_DESBORDE, TEMAS, elegir, lineasDesborde, lineasMontados } from './capturar.mjs';
 
 describe('leerArgs', () => {
   test('sin [despues] compara contra el árbol actual, con todas las vistas, anchos y temas', () => {
@@ -70,12 +70,30 @@ test('lineasDesborde: la vista, cuánto mide la página y qué la ensancha', () 
 });
 
 test('codigoDeSalida: una vista del después más ancha que la pantalla sale con 1, aunque todo lo demás sea igual', () => {
-  const limpio = { fallos: [], desbordes: [] };
-  const ancha = { fallos: [], desbordes: [{ vista: 'ajustes' }] };
+  const limpio = { fallos: [], desbordes: [], montados: [] };
+  const ancha = { fallos: [], desbordes: [{ vista: 'ajustes' }], montados: [] };
   expect(codigoDeSalida({ distintos: [], antes: limpio, despues: limpio })).toBe(0);
   expect(codigoDeSalida({ distintos: [], antes: ancha, despues: ancha })).toBe(1);
   // el después la arregló: el desborde de antes no cuenta
   expect(codigoDeSalida({ distintos: [], antes: ancha, despues: limpio })).toBe(0);
   expect(codigoDeSalida({ distintos: [{}], antes: limpio, despues: limpio })).toBe(1);
-  expect(codigoDeSalida({ distintos: [], antes: { fallos: ['x'], desbordes: [] }, despues: limpio })).toBe(1);
+  expect(codigoDeSalida({ distintos: [], antes: { fallos: ['x'], desbordes: [], montados: [] }, despues: limpio })).toBe(1);
+});
+
+test('codigoDeSalida: algo montado sobre su vecino de fila en el después sale con 1; si el después lo arregló, no', () => {
+  const limpio = { fallos: [], desbordes: [], montados: [] };
+  const montada = { fallos: [], desbordes: [], montados: [{ vista: 'campana-tablero', clave: 'claro-320', hallazgos: ['x'] }] };
+  expect(codigoDeSalida({ distintos: [], antes: limpio, despues: montada })).toBe(1);
+  expect(codigoDeSalida({ distintos: [], antes: montada, despues: limpio })).toBe(0);
+});
+
+test('lineasMontados: la vista, el tema y el ancho, y qué se monta sobre qué (hasta 4)', () => {
+  const pieza = '#cvPlan … li.pl-pieza.hoy: span.cv-red se monta 33 px sobre button.pl-quitar';
+  expect(lineasMontados([
+    { vista: 'campana-tablero', clave: 'claro-320', hallazgos: [pieza] },
+    { vista: 'x', clave: 'oscuro-390', hallazgos: ['a', 'b', 'c', 'd', 'e'] },
+  ])).toEqual([
+    `campana-tablero (claro-320): ${pieza}`,
+    'x (oscuro-390): a; b; c; d y 1 más',
+  ]);
 });

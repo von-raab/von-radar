@@ -6,9 +6,11 @@
 //
 //   node scripts/revision-visual/capturar.mjs <url-base> <carpeta> [--vistas a,b] [--anchos 1280,390] [--temas claro,oscuro]
 //
-// En ANCHOS_DESBORDE (320 y 768 px) no captura: solo mide si alguna vista queda más ancha que la pantalla.
+// En ANCHOS_DESBORDE (320 y 768 px) no captura: solo mide si alguna vista queda más ancha que la pantalla o algo se
+// monta sobre su vecino de fila.
 // Deja <vista>-<tema>-<ancho>.png y consola.json (errores y avisos de la consola, vistas que no se pudieron abrir,
-// lo que la base de mentira no supo contestar y las vistas más anchas que la pantalla, con lo que las ensancha).
+// lo que la base de mentira no supo contestar, las vistas más anchas que la pantalla, con lo que las ensancha, y lo
+// que se monta sobre su vecino de fila).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -171,6 +173,58 @@ export const lineasDesborde = desbordes => desbordes.map(d => {
   return `${d.vista} (${d.clave}): la página mide ${d.pagina} px en una pantalla de ${d.pantalla}; la ensancha: ${que}`;
 });
 
+/**
+ * Corre dentro de la página (page.evaluate): en cada fila flex o grid, los hijos cuyo contenido se sale de su caja por
+ * la derecha (más ancho que su columna y sin nada que lo recorte: overflow visible) y cae sobre la caja de un hermano.
+ * Así se montaba "Instagram" sobre "Quitar" en las piezas comprometidas a 320 px: la página no se ensanchaba y
+ * medirDesborde no lo veía. Solo cuenta lo que se derrama, no dos cajas que se tocan: un margen negativo o dos hijos en
+ * la misma celda de la grilla son a propósito (la línea de personalidad de una carta de Creadores sube 4 px). Deja
+ * fuera los hijos absolute o fixed, los invisibles y los que no miden nada. Más de 2 px en cada sentido.
+ * @returns {string[]} "#id … fila: hijo se monta N px sobre hermano", sin repetir
+ */
+export const medirMontados = () => {
+  const estilo = e => getComputedStyle(e);
+  const visible = e => { const s = estilo(e); return s.visibility !== 'hidden' && +s.opacity > 0; };
+  /** Lo que se le sale por la derecha (su contenido es más ancho que su caja y nada lo recorta), o null. */
+  const derrame = e => {
+    if (estilo(e).overflowX !== 'visible' || e.scrollWidth <= e.clientWidth + 1) return null;
+    const c = e.getBoundingClientRect();
+    return { l: c.right, t: c.top, r: c.left + e.scrollWidth, b: c.bottom };
+  };
+  const nombre = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map(c => '.' + c).join('');
+  const hallazgos = [];
+  for (const fila of document.body.querySelectorAll('*')) {
+    if (!/flex|grid/.test(estilo(fila).display) || !visible(fila) || fila.closest('[hidden],.oculto,[inert]')) continue;
+    const hijos = [...fila.children].filter(h => {
+      const s = estilo(h);
+      if (/^(absolute|fixed)$/.test(s.position) || /^(none|contents)$/.test(s.display) || !visible(h)) return false;
+      const c = h.getBoundingClientRect();
+      return c.width > 0 && c.height > 0;
+    });
+    for (const x of hijos) {
+      const a = derrame(x);
+      if (!a) continue;
+      for (const y of hijos) {
+        if (y === x) continue;
+        const b = y.getBoundingClientRect();
+        const ancho = Math.min(a.r, b.right) - Math.max(a.l, b.left), alto = Math.min(a.b, b.bottom) - Math.max(a.t, b.top);
+        if (ancho <= 2 || alto <= 2) continue;
+        const conId = fila.id ? null : fila.closest('[id]');
+        hallazgos.push(`${conId ? `#${conId.id} … ` : ''}${nombre(fila)}: ${nombre(x)} se monta ${Math.round(ancho)} px sobre ${nombre(y)}`);
+      }
+    }
+  }
+  return [...new Set(hallazgos)];
+};
+
+/**
+ * Las líneas que dicen en qué vistas un elemento se monta sobre su hermano.
+ * @param {{vista: string, clave: string, hallazgos: string[]}[]} montados
+ * @returns {string[]}
+ */
+export const lineasMontados = montados => montados.map(m =>
+  `${m.vista} (${m.clave}): ${m.hallazgos.slice(0, 4).join('; ')}${m.hallazgos.length > 4 ? ` y ${m.hallazgos.length - 4} más` : ''}`);
+
 /** Math.random con semilla (mulberry32), dentro de la página: lo que se sortee sale igual en las dos versiones. */
 const semilla = () => {
   let s = 0x5eed;
@@ -186,10 +240,12 @@ const semilla = () => {
  * Captura las vistas elegidas en cada tema y ancho.
  * @param {{base: string, salida: string, vistas?: string[], anchos?: number[], temas?: string[], medir?: number[],
  *   avisar?: (t: string) => void}} o
- * También mide, antes de cada captura, si la página quedó más ancha que la pantalla (`desbordes`, con medirDesborde).
+ * También mide, antes de cada captura, si la página quedó más ancha que la pantalla (`desbordes`, con medirDesborde) y
+ * si algo se monta sobre su vecino de fila (`montados`, con medirMontados).
  * En los anchos de `medir` que no están en `anchos` solo mide (sin captura), en el primer tema.
  * @returns {Promise<{archivos: string[], fallos: string[], consola: Record<string, string[]>, desconocidos: string[], escrituras: string[],
- *   desbordes: {vista: string, clave: string, pagina: number, pantalla: number, culpables: string[]}[]}>}
+ *   desbordes: {vista: string, clave: string, pagina: number, pantalla: number, culpables: string[]}[],
+ *   montados: {vista: string, clave: string, hallazgos: string[]}[]}>}
  */
 export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = Object.keys(TEMAS), medir = [], avisar = () => {},
   args = ARGS_CHROMIUM }) => {
@@ -200,7 +256,7 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
   const bd = crearBaseFalsa();
   /** @type {Record<string, string[]>} */
   const consola = {};
-  const fallos = []; const archivos = []; const desbordes = [];
+  const fallos = []; const archivos = []; const desbordes = []; const montados = [];
   // Playwright se carga recién aquí: los tests importan este archivo (VISTAS, elegir) sin abrir un navegador.
   const { chromium } = await import('@playwright/test');
   const navegador = await chromium.launch({ args });
@@ -232,6 +288,8 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
           await page.evaluate(() => window.scrollTo(0, 0));
           const d = await page.evaluate(medirDesborde);
           if (d) desbordes.push({ vista: nombre, clave, ...d });
+          const m = await page.evaluate(medirMontados);
+          if (m.length) montados.push({ vista: nombre, clave, hallazgos: m });
           if (!captura) return;
           const archivo = `${nombre}-${clave}.png`;
           await page.screenshot({ path: join(salida, archivo), fullPage: true, animations: 'disabled', caret: 'hide' });
@@ -262,9 +320,10 @@ export const capturar = async ({ base, salida, vistas, anchos = ANCHOS, temas = 
   } finally {
     await navegador.close();
   }
-  const r = { archivos, fallos, consola, desconocidos: [...bd.desconocidos].sort(), escrituras: [...bd.escrituras].sort(), desbordes };
+  const r = { archivos, fallos, consola, desconocidos: [...bd.desconocidos].sort(), escrituras: [...bd.escrituras].sort(), desbordes,
+    montados };
   writeFileSync(join(salida, 'consola.json'), JSON.stringify({ consola, fallos, desconocidos: r.desconocidos, escrituras: r.escrituras,
-    desbordes }, null, 1));
+    desbordes, montados }, null, 1));
   return r;
 };
 
@@ -281,6 +340,7 @@ const principal = async () => {
   if (r.fallos.length) console.log('Vistas que no se pudieron abrir:\n  ' + r.fallos.join('\n  '));
   if (r.desconocidos.length) console.log('La base de mentira no supo contestar:\n  ' + r.desconocidos.join('\n  '));
   if (r.desbordes.length) console.log('Más anchas que la pantalla (hay que deslizar de lado):\n  ' + lineasDesborde(r.desbordes).join('\n  '));
+  if (r.montados.length) console.log('Se monta sobre su vecino de fila:\n  ' + lineasMontados(r.montados).join('\n  '));
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await principal();
