@@ -42,7 +42,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - `src/estilos/celular-desborde.test.js`: las reglas que dejan cada vista dentro de la pantalla de 320 a 1024 px (la
   tabla de usuarios sin el ancho mínimo de `table.lst` en todos los anchos; `.cv-tabla` como bloque contenedor de sus
   `.cv-sr`; "Vista lista" en un cuadrado en el celular y menos aire en la cabecera bajo 360 px; el estado de las
-  piezas comprometidas que baja de línea) y la caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo
+  piezas comprometidas que baja de línea; bajo 390 px, la fila de cada pieza con la red entera, sin montarse sobre
+  "Quitar", y "Quitar" de 44 px al tacto) y la caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo
   mide la revisión visual ("Más anchas que la pantalla" y "Montados sobre su vecino", abajo).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
   en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la página y
@@ -267,7 +268,7 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   pantalla" no lo veía. Cuenta solo lo que se derrama, no dos cajas que se tocan: un margen negativo o dos hijos en
   la misma celda son a propósito (la línea de personalidad de una carta de Creadores sube 4 px sobre la carta: con
   las cajas eran 4 avisos falsos en cada ancho). Con ese criterio, en las 18 vistas de 320 a 1280 px solo avisa esa
-  fila. No ve un hijo que se encoge en vez de derramarse (a 360 px el ícono de la red quedaba
+  fila, y en el arreglo, nada. No ve un hijo que se encoge en vez de derramarse (a 360 px el ícono de la red quedaba
   en 0 px y el texto cabía), ni lo que se monta por la izquierda o hacia abajo, ni lo absolute. Sale con 1 si pasa en
   el después.
 - **Repetible:** hora fija (`AHORA`, en `base-falsa.mjs`), movimiento reducido y `animations: 'disabled'`, las fuentes

@@ -2,6 +2,7 @@
 // deslizar la página de lado) y la caja "Cifras del export…" vieja salía del ancho de una palabra. Después, el barrido
 // de 320 a 1024 px encontró tres más: Ajustes a 600 y 768 px (793 y 801), la cabecera de Creadores (y la ficha) a
 // 320 px (358; con el dedo, 388 px a 320 y 360) y "Vencida hace 2 días" en las piezas comprometidas a 320 px (337).
+// Y una que no ensanchaba la página: "Instagram" montado sobre "Quitar" en las piezas comprometidas a 320 px.
 // Aquí, las reglas de CSS que lo arreglan. Lo que se mide en pantalla lo vigila la revisión visual: avisa y sale con 1 si una vista del
 // después queda más ancha que la pantalla (scripts/revision-visual/capturar.mjs, medirDesborde).
 import { describe, test, expect } from 'vitest';
@@ -114,5 +115,30 @@ describe('"Cifras del export…" vieja: del ancho de su texto, no de una palabra
     expect(cuerpo).toMatch(/margin-right:100%/);
     expect(cuerpo).toMatch(/flex:0 0 auto/);
     expect(cuerpo).toMatch(/max-width:100%/);
+  });
+});
+
+describe('Las piezas comprometidas bajo 390 px: la red se lee entera y no se monta sobre "Quitar"', () => {
+  // La grilla del celular (20px auto minmax(0,1fr) auto) ponía el formato (fila 1) y la fecha (fila 2, 136 px) en la
+  // misma columna: la columna salía de 136 px aunque el formato mida 30 y a la red le quedaban 18 px a 320 (58 a 360).
+  // "Instagram" con su ícono mide 63 y no baja de línea (white-space:nowrap): se montaba 33 px sobre "Quitar". No
+  // ensanchaba la página, así que la revisión visual no lo veía (ahora lo avisa: capturar.mjs, medirMontados).
+  const cuerpo = s => cuerpoDe(reglas(bloques(css('b/plan.css'), '@media (max-width:389.98px)')), `:root[data-diseno="b"] #vCampana ${s}`);
+  test('cinco columnas: la casilla, el formato, una auxiliar, la que se estira y "Quitar"', () => {
+    expect(cuerpo('.pl-pieza')).toMatch(/grid-template-columns:20px auto auto minmax\(0,1fr\) auto/);
+  });
+  test('la fecha cruza el formato y la auxiliar: ya no le da su ancho a la columna del formato', () => {
+    expect(cuerpo('.pl-fecha')).toMatch(/grid-column:2 \/ 4/);
+  });
+  test('la red va justo después del formato, hasta "Quitar"; el estado, después de la fecha hasta el borde', () => {
+    expect(cuerpo('.pl-pieza :is(.cv-red,.pl-sinred)')).toMatch(/grid-column:3 \/ 5/);
+    expect(cuerpo('.pl-estados')).toMatch(/grid-column:4 \/ 6/);
+    expect(cuerpo('.pl-quitar')).toMatch(/grid-column:5\b/);
+  });
+  test('"Quitar" se toca con el dedo: 44 px al tacto', () => {
+    const t = reglas(bloques(css('b/plan.css'), '@media (pointer:coarse)'));
+    const q = cuerpoDe(t, ':root[data-diseno="b"] #vCampana .pl-quitar');
+    expect(q).toMatch(/min-height:44px/);
+    expect(q).toMatch(/min-width:44px/);
   });
 });

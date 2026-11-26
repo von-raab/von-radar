@@ -38,9 +38,12 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   `position:relative`, o el absolute se escapa y ensancha la página. Una tabla de pocas columnas no hereda el
   `min-width:760px` de `table.lst` (es el de la lista de creadores): la de usuarios de Ajustes lo suelta y cabe en su
   caja. Un chip con `white-space:nowrap` en una columna angosta se sale de la fila: en el celular, el estado de las
-  piezas comprometidas baja de línea si no cabe. La fila de arriba del celular (sello, lupa, "Deshacer", avisos,
-  "Vista lista", sesión, Kal.AI) va al justo: bajo 700 px "Vista lista" es un cuadrado con su dibujo, como Kal.AI su
-  carita, y bajo 360 px hay menos aire entre los botones. La revisión visual lo mide en cada vista (y en 320 y 768 px).
+  piezas comprometidas baja de línea si no cabe. Un campo de ancho fijo en una fila de la grilla le da su ancho a la
+  columna también en la otra fila: bajo 390 px la fecha de una pieza (136 px) cruza dos columnas, para que la del
+  formato mida lo que el formato y la red (con su ícono, sin bajar de línea) quepa antes de "Quitar". La fila de
+  arriba del celular (sello, lupa, "Deshacer", avisos, "Vista lista", sesión, Kal.AI) va al justo: bajo 700 px "Vista
+  lista" es un cuadrado con su dibujo, como Kal.AI su carita, y bajo 360 px hay menos aire entre los botones. La
+  revisión visual lo mide en cada vista (y en 320 y 768 px), y también si algo se monta sobre su vecino de fila.
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 
