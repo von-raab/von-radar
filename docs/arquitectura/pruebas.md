@@ -39,6 +39,10 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - `src/estilos/pulido-v5.test.js` y `pruebas/pulido-v5.spec.mjs`: lo visual (el porqué de Scouting a 390 px, la barra
   del equipo, "Elegir todos" a medias, el chip elegido en oscuro, "ER a revisar" en las líneas de datos con `erEnLinea`
   de `ui/formato.js`).
+- `src/estilos/celular-desborde.test.js`: las reglas que dejan a Ajustes y a una campaña dentro de los 390 px (la tabla
+  de usuarios en tarjetas sin el ancho mínimo de `table.lst`; `.cv-tabla` como bloque contenedor de sus `.cv-sr`) y la
+  caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo mide la revisión visual ("Más anchas que la
+  pantalla", abajo).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
   en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la página y
   `rpcPublica` de las páginas públicas en `src/publico/pagina-falsa.js`.
@@ -234,9 +238,18 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
 - **El resultado:** "N pares, M iguales" y una línea por par distinto (cuántos pixeles y entre qué filas; si cambió el
   alto, los dos tamaños). Con `--detalle`, además, la diferencia más grande de un canal (0–255), cuántos pixeles por
   tramo, las zonas y una imagen por par en `<salida>/diferencias/`: antes | después | lo distinto en magenta. Después,
-  las vistas que no se pudieron abrir, lo que la base de mentira no supo contestar y las líneas de la consola que salen
-  en una versión y no en la otra. Las capturas quedan en la carpeta temporal que nombra al final. Sale con 0 si todo es
-  igual, 1 si algo cambió o una vista no se abrió, 2 si algo falló.
+  las vistas que no se pudieron abrir, lo que la base de mentira no supo contestar, las vistas **más anchas que la
+  pantalla** y las líneas de la consola que salen en una versión y no en la otra. Las capturas quedan en la carpeta
+  temporal que nombra al final. Sale con 0 si todo es igual, 1 si algo cambió, una vista no se abrió o una vista del
+  después quedó más ancha que la pantalla, 2 si algo falló.
+- **Más anchas que la pantalla:** antes de cada captura mide si `document.documentElement.scrollWidth` pasa del ancho
+  de la pantalla (hay que deslizar la página de lado) y nombra lo que la ensancha (`medirDesborde` de `capturar.mjs`):
+  los elementos cuyo borde derecho pasa de la pantalla y que ninguna caja con `overflow` recorta o desliza por su
+  cuenta, solo el de más afuera de cada rama. Una tabla o el tablero que se deslizan dentro de su caja no cuentan; la
+  página, sí. Un `position:absolute` cuenta desde su bloque contenedor: un texto "solo para lectores" dentro de una
+  tabla que se desliza, sin un `position:relative` en esa caja, se escapa y ensancha la página aunque mida 1 px. Lo
+  dice para las dos versiones, pero solo un desborde del después hace salir con 1. Así se encontraron Ajustes (793 px)
+  y una campaña en tablero (871 px) a 390 px; sus reglas las vigila además `src/estilos/celular-desborde.test.js`.
 - **Repetible:** hora fija (`AHORA`, en `base-falsa.mjs`), movimiento reducido y `animations: 'disabled'`, las fuentes
   cargadas, `Math.random` con semilla, `bypassCSP` (el build de test trae el eval del puente), es-CL y
   America/Santiago, escala 1, y Chromium con el rasterizado determinista (`ARGS_CHROMIUM` de `capturar.mjs`): sin él,

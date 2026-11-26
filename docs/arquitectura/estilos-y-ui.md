@@ -30,8 +30,12 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
 - CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
 - Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-b.test.js` (bordes de
-  controles a 3:1 con `--b-control-borde`), `src/estilos/pulido-v5.test.js`. El contraste de WCAG y los colores de B,
-  compartidos: `src/estilos/contraste-css.js`.
+  controles a 3:1 con `--b-control-borde`), `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js`
+  (Ajustes y una campaña sin desborde a 390 px). El contraste de WCAG y los colores de B, compartidos:
+  `src/estilos/contraste-css.js`.
+- **En el celular, la página no se desliza de lado:** una tabla ancha o el tablero se deslizan dentro de su caja
+  (`overflow-x:auto`); si esa caja trae un `position:absolute` adentro (un texto "solo para lectores"), la caja lleva
+  `position:relative`, o el absolute se escapa y ensancha la página. La revisión visual lo mide en cada vista.
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 

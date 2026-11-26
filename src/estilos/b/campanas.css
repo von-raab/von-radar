@@ -615,8 +615,10 @@
   font-size:13.5px;line-height:1.55;color:var(--b-muted)}
 
 /* la tabla de creadores: el nombre se lleva el ancho; el estado es una casilla del color de su estado */
-:root[data-diseno="b"] #vCampana .cv-tabla{overflow-x:auto;background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-card)}
+/* position:relative: los .cv-sr (absolute) de adentro quedan dentro de la caja que se desliza; sin él, su bloque
+   contenedor era la página y el de la última columna de Piezas la ensanchaba a 871 px en el celular */
+:root[data-diseno="b"] #vCampana .cv-tabla{position:relative;overflow-x:auto;background:var(--b-surface);
+  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
 :root[data-diseno="b"] #vCampana .cvt{width:100%;min-width:720px}
 :root[data-diseno="b"] #vCampana .cvt th:nth-child(2){width:26%}
 :root[data-diseno="b"] #vCampana .cvt :is(th,td):first-child{padding-left:16px}
@@ -1006,8 +1008,9 @@
   font-size:13px;line-height:1.5;color:var(--b-muted)}
 :root[data-diseno="b"] #vCampana .cv-cifras-nota:not([hidden]) + .cv-cruce{margin-top:-24px}
 :root[data-diseno="b"] #vCampana .cv-fresca{margin:0;flex:0 1 100%}
-/* más de 30 días: ámbar, y el texto dice "hace N días" (no solo el color) */
-:root[data-diseno="b"] #vCampana .cv-fresca.vieja{flex:0 1 auto;margin-right:100%;padding:2px 8px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
+/* más de 30 días: ámbar, y el texto dice "hace N días" (no solo el color). Del ancho de su texto (sin encogerse: con
+   el margin-right:100% que la deja sola en su línea, se encogía al de la palabra más larga) y, si no cabe, en dos líneas */
+:root[data-diseno="b"] #vCampana .cv-fresca.vieja{flex:0 0 auto;max-width:100%;margin-right:100%;padding:2px 8px;border:1px solid var(--b-warn-borde);border-radius:var(--b-r-chip);
   background:var(--b-warn-bg);color:var(--b-warn-ink)}
 :root[data-diseno="b"] #vCampana .cv-cruce-res{margin:0;flex:1 1 320px;color:var(--b-text)}
 :root[data-diseno="b"] #vCampana .cv-cruce-res .lnk{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;

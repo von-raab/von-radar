@@ -678,6 +678,8 @@
 @media (max-width:560px){
   :root[data-diseno="b"] #cfgUsuarios .usr-alta{grid-template-columns:minmax(0,1fr)}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla thead{display:none}
+  /* en tarjetas, la tabla no guarda el ancho mínimo de table.lst (760 px, radar.css): ensanchaba la página a 793 px */
+  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla{min-width:0}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla :is(tbody,tr,td){display:block;width:auto}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tr{padding:12px 0;border-bottom:1px solid var(--b-rule)}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{padding:2px 0;border:0}
