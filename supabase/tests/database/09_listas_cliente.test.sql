@@ -1,4 +1,4 @@
--- S54 · Listas para el cliente (docs/PRD-v3-tipo-lefty.md §2 fila 2 y §3).
+-- S54 · Listas para el cliente (docs/historia/PRD-v3-tipo-lefty.md §2 fila 2 y §3).
 --
 --   * Estructura: respuestas_cliente (única por enlace + creador, decisión sí/no/duda, comentario con largo máximo)
 --     y confirmaciones_cliente.

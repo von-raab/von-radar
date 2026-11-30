@@ -4,7 +4,7 @@ Cómo está armado el Radar **hoy**, por área. Para un desarrollador nuevo y pa
 nombres exactos de archivos, funciones, tablas y RPC.
 
 - `CLAUDE.md` es el mapa corto y las reglas de siempre; esta carpeta es el detalle.
-- Cómo se llegó a cada cosa (slices, fechas, lo que había antes): `docs/historia-por-slice.md`.
+- Cómo se llegó a cada cosa (slices, fechas, lo que había antes): `docs/historia/historia-por-slice.md`.
 - Qué está en producción y qué falta subir: `docs/ESTADO.md`.
 
 ## Glosario
@@ -13,10 +13,11 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
 
 - **B** (y **A**): B es el diseño del Radar, el único que queda; A, el "Diseño clásico", se retiró el 2026-11-19. Donde
   un doc dice "en B", es "en la app".
-- **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/slices/` y su PR o su push. El
-  porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
-  `docs/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`): la v4 (S60–S82), las mejoras
-  de la auditoría, la v5 (S83–S102) y sus arreglos, la v5.1 (S103–S109).
+- **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/historia/slices/` y su PR o su
+  push. El porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
+  `docs/historia/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`; los que ya están en
+  producción, en `docs/historia/`): la v4 (S60–S82), las mejoras de la auditoría, la v5 (S83–S102) y sus arreglos, la
+  v5.1 (S103–S109).
 - **Prerrequisitos** (el paso 0): `bash scripts/prerrequisitos.sh S<NN>` revisa contra `origin/main` (los de la v5,
   contra `origin/v5`) que lo que el slice necesita ya esté hecho. Si no dice `LISTO`, el slice no se empieza.
 - **`main`, `mejoras`, `v5`**: `main` es producción; `mejoras` (que trae la v4) y `v5` (que sale de `mejoras`) esperan
@@ -126,7 +127,7 @@ importador/ (Node, fuera del navegador, clave secreta) ─► Supabase
 ## Cómo mantener esta carpeta
 
 - Solo el presente. Lo que cambió y por qué va a "Notas de ejecución" del slice y, si es de antes, a
-  `docs/historia-por-slice.md`.
+  `docs/historia/historia-por-slice.md`.
 - Un archivo por área; si un área crece mucho, se parte en dos y se agrega aquí.
 - Líneas de máximo ~120 caracteres; listas antes que tablas con celdas largas.
 - Un enlace a esta carpeta apunta al archivo del área (por ejemplo `docs/arquitectura/importador.md`), nunca al viejo

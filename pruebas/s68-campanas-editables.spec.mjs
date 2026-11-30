@@ -1,4 +1,4 @@
-// S68 · Campañas editables, archivables y con brief completo (solo en B; docs/slices/S68-campanas-editables.md).
+// S68 · Campañas editables, archivables y con brief completo (solo en B; docs/historia/slices/S68-campanas-editables.md).
 //
 //   * U4: "Editar campaña" reabre el brief de B con lo que tiene y guarda con la versión leída: el nombre y las fechas
 //     nuevos se ven en la vista y en la lista. "Archivar" (con confirmación en la vista y Deshacer) la saca del Home y

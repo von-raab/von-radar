@@ -1,4 +1,4 @@
-// S95 · Formulario del creador más completo (docs/slices/S95-formulario-mas-completo.md, decisión U10).
+// S95 · Formulario del creador más completo (docs/historia/slices/S95-formulario-mas-completo.md, decisión U10).
 //
 //   * En el brief de B: "Variantes del producto" (campanas.extra.variantes) y "Requiere aprobación antes de publicar"
 //     (campanas.extra.aprobacion); la vista de la campaña los muestra.

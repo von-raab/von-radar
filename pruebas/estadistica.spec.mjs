@@ -1,4 +1,4 @@
-// S4 — percentiles, cachés y estadística. Ver docs/slices/S4-estadistica.md.
+// S4 — percentiles, cachés y estadística. Ver docs/historia/slices/S4-estadistica.md.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, configSinGuardar } from './radar.mjs';
 

@@ -1,4 +1,4 @@
-// S97 · Aprobación de contenido: el enlace del cliente (docs/slices/S97-aprobacion-enlace-cliente.md, decisión U11).
+// S97 · Aprobación de contenido: el enlace del cliente (docs/historia/slices/S97-aprobacion-enlace-cliente.md, decisión U11).
 //
 //   * En B, en una campaña que pide aprobación, "Piezas comprometidas" trae "Compartir revisión con el cliente" con
 //     "Copiar enlace" (tipo revision). El cliente, sin cuenta y en el celular, abre /p/revision/<token>: ve las piezas

@@ -1,4 +1,4 @@
--- S55 · Formulario para creadores (docs/PRD-v3-tipo-lefty.md §2 fila 4 y §3).
+-- S55 · Formulario para creadores (docs/historia/PRD-v3-tipo-lefty.md §2 fila 4 y §3).
 --
 --   * formulario_publico(token): con un token válido devuelve solo marca, campaña, fechas, brief (plataformas,
 --     formatos, keywords, do/don'ts) y el usuario del creador; nunca datos de contacto. Vencido, revocado,

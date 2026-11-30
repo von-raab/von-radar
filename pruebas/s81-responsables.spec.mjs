@@ -1,4 +1,4 @@
-// S81 · Responsables de campañas y propuestas (solo en B; docs/slices/S81-responsables.md).
+// S81 · Responsables de campañas y propuestas (solo en B; docs/historia/slices/S81-responsables.md).
 //
 //   * Quién ve qué, en la base: lo que crea un miembro equipo no lo ve ni lo edita otro equipo, hasta que quien lo
 //     creó (o un admin) lo deja como responsable. El admin ve todo. Las importadas las siguen viendo todos.

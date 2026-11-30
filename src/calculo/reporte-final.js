@@ -1,4 +1,4 @@
-// S57 · El reporte final de una campaña (docs/PRD-v3-tipo-lefty.md §2 fila 3): lo que se le entrega al cliente.
+// S57 · El reporte final de una campaña (docs/historia/PRD-v3-tipo-lefty.md §2 fila 3): lo que se le entrega al cliente.
 // Lógica pura, la misma para el Radar (vistas/reporte-final.js, en B) y para la página pública de solo lectura
 // (publico/reporte.js, /p/reporte/<token>): las dos arman sus creadores y piezas y llaman a reporteFinal, así las
 // cifras salen iguales por construcción.

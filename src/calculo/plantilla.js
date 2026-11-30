@@ -1,4 +1,4 @@
-// Las medidas nuevas de la plantilla en B (S34, docs/PRD-v2-opcion-b.md §5): el engagement por cada
+// Las medidas nuevas de la plantilla en B (S34, docs/historia/PRD-v2-opcion-b.md §5): el engagement por cada
 // 100 y por cada 1.000 seguidores, y los likes y comentarios promedio de las últimas piezas con
 // nosotros. Lógica pura: recibe la persona (o sus piezas) y devuelve números o null cuando no hay dato.
 

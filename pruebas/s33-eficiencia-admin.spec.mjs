@@ -1,4 +1,4 @@
-// S33 — Eficiencia para el administrador, solo en B. Ver docs/slices/S33-eficiencia-admin.md.
+// S33 — Eficiencia para el administrador, solo en B. Ver docs/historia/slices/S33-eficiencia-admin.md.
 //
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md): las cifras del equipo
 // se comparan por rango (lo que había antes ≤ lo pintado ≤ lo que hay después), y las cargas contra la bitácora

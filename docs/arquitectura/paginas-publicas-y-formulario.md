@@ -225,7 +225,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 
 - `src/publico/reporte.js` con `src/estilos/publico-reporte.css`; la RPC `reporte_publico` toma `piezas_por_formato` de
   `piezas_plan` cuando la invitación del Radar lo tiene ([campanas.md](campanas.md), "Pulido de la base"). El detalle de
-  pantalla: `docs/historia-por-slice.md`, "Reporte final de campaña en B (S57)".
+  pantalla: `docs/historia/historia-por-slice.md`, "Reporte final de campaña en B (S57)".
 
 ## Revisión de contenido por el cliente (S97)
 

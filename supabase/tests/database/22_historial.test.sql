@@ -1,4 +1,4 @@
--- S85 · Historial: la base (migración historial). Docs: docs/slices/S85-historial-base.md,
+-- S85 · Historial: la base (migración historial). Docs: docs/historia/slices/S85-historial-base.md,
 -- docs/arquitectura/historial-avisos-mi-dia.md ("Historial y notas: la base").
 --
 --   historial            una fila por cambio de una ficha (creador, campaña o propuesta). La escriben solo los triggers

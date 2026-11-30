@@ -69,7 +69,7 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - Cabecera: Recordarme, Historial (`#cvHistIr` "Historial (N)", `cuentaDe`), Responsables (`#cvResp`).
 - `estadoConAviso`: cambiar el estado de un creador (el `ponerEstado` del selector de la tabla).
 - **Cerrar** una campaña armada en el Radar: a mano con `campanas.extra.cerrada` (detalle en
-  `docs/historia-por-slice.md`, "Cerrar campaña en B").
+  `docs/historia/historia-por-slice.md`, "Cerrar campaña en B").
 - `calculo/seguimiento.js` (S38):
   - `estadoDe`, `cifrasCampana`, `piezasTxt`, `pasosIniciales`: el estado de cada creador y las cifras de la campaña.
   - Los estados (`ESTADOS`/`ESTADO_LBL`), con el cuarto, `rechazo` ("No aceptó", `noAcepto`): no cuenta en `invitados`,

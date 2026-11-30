@@ -1,4 +1,4 @@
--- S94 · Cruce con el export al importar (docs/PRD-v5-trabajo-diario.md §4.9, docs/slices/S94-cruce-al-importar.md).
+-- S94 · Cruce con el export al importar (docs/PRD-v5-trabajo-diario.md §4.9, docs/historia/slices/S94-cruce-al-importar.md).
 --
 -- Lo que hoy se revisa a mano al importar, ahora lo hace la base: marcar publicada la pieza comprometida cuando aparece
 -- su post, contar las que vencieron sin post y señalar los posts sin #ad, sin el hashtag o sin la mención de la marca.

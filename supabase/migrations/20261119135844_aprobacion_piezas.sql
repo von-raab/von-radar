@@ -1,5 +1,5 @@
 -- S96 · Aprobación de contenido: el flujo del equipo (docs/PRD-v5-trabajo-diario.md, decisión U11;
--- docs/slices/S96-aprobacion-equipo.md).
+-- docs/historia/slices/S96-aprobacion-equipo.md).
 --
 -- Cada pieza comprometida (piezas_plan, S87) de una campaña que pide aprobación (`campanas.extra.aprobacion`, S95)
 -- pasa por Pendiente → Por revisar → Cambios pedidos (con comentario) → Aprobada → Publicada, con comentarios del

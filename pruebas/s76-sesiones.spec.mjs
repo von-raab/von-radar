@@ -1,4 +1,4 @@
-// S76 — Segundo factor y sesiones (docs/slices/S76-segundo-factor-y-sesiones.md), lo que corre con la exigencia del
+// S76 — Segundo factor y sesiones (docs/historia/slices/S76-segundo-factor-y-sesiones.md), lo que corre con la exigencia del
 // código para admins APAGADA (como la deja el seed local para las sesiones aal1 de los E2E):
 //   2. Cierre por inactividad: al abrir con una sesión sin uso por más de 12 horas, y con el Radar abierto.
 //      Desde S82 vale solo para quien entra sin "Mantener mi sesión iniciada" (`mantener: false`).

@@ -1,4 +1,4 @@
-// S54 · Listas para el cliente (docs/slices/S54-listas-cliente.md, PRD v3 §2 fila 2 y §3).
+// S54 · Listas para el cliente (docs/historia/slices/S54-listas-cliente.md, PRD v3 §2 fila 2 y §3).
 //
 //   * Desde la propuesta abierta en Scouting (B), "Compartir con el cliente" crea el enlace /p/lista/<token>.
 //   * Sin sesión, a 390 px, el cliente ve los creadores de la selección (sin contacto ni tarifas), marca Sí / No /

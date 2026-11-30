@@ -1,4 +1,4 @@
-// S97 · La revisión del cliente: /p/revision/<token> (docs/slices/S97-aprobacion-enlace-cliente.md, decisión U11).
+// S97 · La revisión del cliente: /p/revision/<token> (docs/historia/slices/S97-aprobacion-enlace-cliente.md, decisión U11).
 //
 // main.js ya validó el enlace y pintó el título; acá va el contenido en #pubContenido. El cliente, sin cuenta y casi
 // siempre en el celular, ve las piezas de una campaña que el equipo le mandó a revisar (revision_publica): creador,

@@ -1,4 +1,4 @@
-// S55 · El formulario para creadores (docs/PRD-v3-tipo-lefty.md §2 fila 4 y §3). Lógica pura, sin DOM ni red:
+// S55 · El formulario para creadores (docs/historia/PRD-v3-tipo-lefty.md §2 fila 4 y §3). Lógica pura, sin DOM ni red:
 //   * los límites y la validación de cada dato de envío (los mismos que revisa la base en enviar_formulario: la
 //     página avisa antes, la base es la que manda);
 //   * cuándo vence el enlace del formulario (con la campaña, o 30 días);

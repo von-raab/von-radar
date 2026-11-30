@@ -1,4 +1,4 @@
-// S3 — Alta manual y editor de plantillas (docs/slices/S3-alta-manual-y-editor.md).
+// S3 — Alta manual y editor de plantillas (docs/historia/slices/S3-alta-manual-y-editor.md).
 // Los datos de contacto reales no se tocan acá: los creadores de prueba se inventan y de los
 // que ya están en la base solo se usan ids, conteos y el usuario público.
 import { createHash } from 'node:crypto';

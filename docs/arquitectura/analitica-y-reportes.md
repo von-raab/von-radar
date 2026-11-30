@@ -3,7 +3,7 @@
 Estadística, Reportes y sus descargas (.pptx y .xlsx), Eficiencia, las fórmulas editables y el menú Más (Ajustes,
 glosario, Auditoría, Despacho, exportar e importar datos). Todas cargan aparte (ver "Vistas que cargan aparte" en
 [capas-y-arranque.md](capas-y-arranque.md)). El Reporte final (S57) y el panel por cliente (S58) están contados en
-`docs/historia-por-slice.md`.
+`docs/historia/historia-por-slice.md`.
 
 ## Estadística (`vistas/estadistica.js`)
 

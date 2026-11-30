@@ -1,4 +1,4 @@
-// S75 · Remates de la verificación del 2026-11-10 (docs/slices/S75-remates-de-la-verificacion.md).
+// S75 · Remates de la verificación del 2026-11-10 (docs/historia/slices/S75-remates-de-la-verificacion.md).
 //
 //   * Home: los KPI "Campañas activas" y "Campañas finalizadas" no cuentan las archivadas.
 //   * Carga: sin red en el aparato, "Revisa tu conexión"; con red y Supabase sin contestar, "El Radar no está

@@ -1,4 +1,4 @@
-// S20 — Actividad por usuario y configuración del equipo. Ver docs/slices/S20-actividad-auditoria.md.
+// S20 — Actividad por usuario y configuración del equipo. Ver docs/historia/slices/S20-actividad-auditoria.md.
 //
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md):
 // - la actividad se cuenta con un usuario que solo usa el test 20.1 (`actividad`, del seed), y contra lo que ya

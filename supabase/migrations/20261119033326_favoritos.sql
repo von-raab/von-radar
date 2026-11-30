@@ -1,4 +1,4 @@
--- S91 · Favoritos (docs/PRD-v5-trabajo-diario.md, decisión U6; docs/slices/S91-favoritos-y-recientes.md).
+-- S91 · Favoritos (docs/PRD-v5-trabajo-diario.md, decisión U6; docs/historia/slices/S91-favoritos-y-recientes.md).
 --
 -- La estrella de un creador, una campaña o una propuesta: queda arriba en la barra de B y primero en ⌘K. Es de cada
 -- persona y la sigue entre aparatos (los recientes, en cambio, son del aparato y no tocan la base).

@@ -1,7 +1,7 @@
 // S39: los reportes a Google Slides y Google Sheets. Primera entrega: se descargan un .pptx y un .xlsx con el
 // contenido del reporte, que Google abre tal cual (Archivo → Abrir, o arrastrarlos a Drive). La segunda
 // (crear el archivo directo en Drive con las APIs de Slides y Sheets) requiere un cliente OAuth de la agencia
-// y ampliar la CSP: queda documentada en docs/slices/S39-reportes-google.md.
+// y ampliar la CSP: queda documentada en docs/historia/slices/S39-reportes-google.md.
 //
 // Lo puro (filas, láminas, nombre del archivo) está en calculo/exportar-reporte.js. Acá: leer el reporte ya
 // pintado (#repSalida .doc), llamar a las librerías y descargar. Las dos librerías (write-excel-file y

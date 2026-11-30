@@ -1,4 +1,4 @@
--- S87 · Piezas comprometidas con fecha (docs/PRD-v5-trabajo-diario.md §4.1, docs/slices/S87-piezas-comprometidas.md).
+-- S87 · Piezas comprometidas con fecha (docs/PRD-v5-trabajo-diario.md §4.1, docs/historia/slices/S87-piezas-comprometidas.md).
 --
 -- Hasta acá una pieza existía recién al publicarse (`piezas`, con link) y lo comprometido era un conteo por creador
 -- (`campana_creadores.extra.piezas_por_formato`, S37). Sin una pieza con fecha antes de publicarse no hay "piezas cuya

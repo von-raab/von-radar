@@ -1,4 +1,4 @@
--- Revisión v5.1 de S103 (migración borrador_y_papelera; docs/slices/S103-deshacer-que-restaura.md, Notas de ejecución).
+-- Revisión v5.1 de S103 (migración borrador_y_papelera; docs/historia/slices/S103-deshacer-que-restaura.md, Notas de ejecución).
 --
 --   Vaciar el link   una pieza Por revisar o Aprobada (o publicada desde una de esas) no se queda sin borrador: vaciar
 --                    el link responde VR014 falta_borrador. Antes, en una aprobada, la regla de C4 la pasaba a Por

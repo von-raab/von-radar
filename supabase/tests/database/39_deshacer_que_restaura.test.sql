@@ -1,4 +1,4 @@
--- S103 · Deshacer que restaura (migración deshacer_que_restaura; docs/slices/S103-deshacer-que-restaura.md).
+-- S103 · Deshacer que restaura (migración deshacer_que_restaura; docs/historia/slices/S103-deshacer-que-restaura.md).
 --
 --   C1  la papelera     quitar una pieza comprometida (quitar_piezas_plan) o a un creador con sus piezas
 --                       (quitar_de_campana) guarda la fila entera y sus comentarios en private.piezas_quitadas; Deshacer

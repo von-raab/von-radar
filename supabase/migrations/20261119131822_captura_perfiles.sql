@@ -1,4 +1,4 @@
--- S101 · Captura automática: perfiles y seguidores (docs/captura-automatica.md §5.4 y §9; docs/slices/S101).
+-- S101 · Captura automática: perfiles y seguidores (docs/captura-automatica.md §5.4 y §9; docs/historia/slices/S101).
 --
 -- La función `captura` (con la clave secreta, service_role) escribe una fila de `perfiles_metricas` por cuenta y día
 -- (la tabla es de S98) y, si la lectura es más nueva que lo que había, `cuentas.seg` con `extra.seg_fuente = 'apify'` y

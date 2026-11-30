@@ -1,4 +1,4 @@
-// S18 — Login con email y contraseña y capa datos/ (docs/slices/S18-login-y-capa-datos.md).
+// S18 — Login con email y contraseña y capa datos/ (docs/historia/slices/S18-login-y-capa-datos.md).
 // Corre contra el Supabase local de la CI, con los usuarios sintéticos del seed. Los tests miran
 // conteos, estados y nombres de tablas: nunca imprimen filas.
 import { readdirSync, readFileSync } from 'node:fs';

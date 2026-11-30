@@ -1,4 +1,4 @@
-// S54 · La lista para el cliente: /p/lista/<token> (docs/PRD-v3-tipo-lefty.md §2 fila 2).
+// S54 · La lista para el cliente: /p/lista/<token> (docs/historia/PRD-v3-tipo-lefty.md §2 fila 2).
 //
 // main.js ya validó el enlace y pintó el título; acá va el contenido en #pubContenido. El cliente ve los creadores
 // elegidos (iniciales, usuario, red, seguidores, ER, tramo, audiencia y el porqué del equipo) —nunca contacto ni tarifas:

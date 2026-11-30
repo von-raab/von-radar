@@ -1,4 +1,4 @@
-// S55 · Formulario para creadores (docs/slices/S55-formulario-creadores.md, PRD v3 §2 fila 4 y §3).
+// S55 · Formulario para creadores (docs/historia/slices/S55-formulario-creadores.md, PRD v3 §2 fila 4 y §3).
 //
 //   * En la campaña (B), por creador, "Enviar formulario" crea un enlace /p/form/<token> (3 envíos, vence con la
 //     campaña).

@@ -1,4 +1,4 @@
--- S92 · Avisos: la bandeja (migración avisos). Docs: docs/slices/S92-avisos-bandeja.md,
+-- S92 · Avisos: la bandeja (migración avisos). Docs: docs/historia/slices/S92-avisos-bandeja.md,
 -- docs/arquitectura/historial-avisos-mi-dia.md ("Avisos: la bandeja").
 --
 --   avisos            lo que le toca a cada persona: el cliente respondió o confirmó una lista, un creador respondió el

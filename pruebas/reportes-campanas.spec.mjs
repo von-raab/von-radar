@@ -1,4 +1,4 @@
-// S5 — Reporte de campaña y crear campaña. Ver docs/slices/S5-reportes-y-campanas.md.
+// S5 — Reporte de campaña y crear campaña. Ver docs/historia/slices/S5-reportes-y-campanas.md.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, isoEnDias as enDias, unico } from './radar.mjs';
 import { leerBase } from './sesiones.mjs';

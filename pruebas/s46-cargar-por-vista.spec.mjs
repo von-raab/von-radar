@@ -1,4 +1,4 @@
-// S46 · Cargar el código por vista. Ver docs/slices/S46-cargar-por-vista.md.
+// S46 · Cargar el código por vista. Ver docs/historia/slices/S46-cargar-por-vista.md.
 //
 // Como la CSP (s22-csp.spec.mjs), esto se prueba contra el build de producción (dist/) servido por `vite preview`:
 // en el build de test todas las vistas vienen en el archivo de main.js (vistas/cargadores-test.js, para el puente

@@ -1,4 +1,4 @@
--- S89 · Recordatorios (docs/PRD-v5-trabajo-diario.md, decisión U5; docs/slices/S89-recordatorios.md).
+-- S89 · Recordatorios (docs/PRD-v5-trabajo-diario.md, decisión U5; docs/historia/slices/S89-recordatorios.md).
 --
 -- Un recordatorio personal sobre un creador, una campaña o una propuesta: "Recordarme mañana a las 9:00 · Escribirle
 -- por el brief". Aparece en Mi día y en la ficha, y se ve cuántas veces se pospuso (para que nada quede escondido).

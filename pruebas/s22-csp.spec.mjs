@@ -1,4 +1,4 @@
-// S22 · La CSP de producción, contra vite preview. Ver docs/slices/S22-vercel-seguridad.md.
+// S22 · La CSP de producción, contra vite preview. Ver docs/historia/slices/S22-vercel-seguridad.md.
 //
 // Sirve el build de producción (dist/, el que publica Vercel) con `vite preview`, que le pone las cabeceras de
 // producción de vercel.json (vite.config.js → preview.headers): la CSP en modo enforce, con el Supabase del

@@ -1,4 +1,4 @@
-// S65 — Claves y sesiones (docs/slices/S65-claves-y-sesiones.md).
+// S65 — Claves y sesiones (docs/historia/slices/S65-claves-y-sesiones.md).
 //   1. Sin "¿Olvidaste tu contraseña?" por correo: la pantalla de acceso dice que se la pidas a un admin.
 //   2. "Cambiar mi contraseña" en el menú Más: pide la actual (se verifica volviendo a entrar) y una
 //      nueva de 6 o más, con "Mostrar". La sesión en uso se conserva.

@@ -1,4 +1,4 @@
-// S12 — Vite, ESLint, Vitest y CI. Ver docs/slices/S12-vite-lint-ci.md.
+// S12 — Vite, ESLint, Vitest y CI. Ver docs/historia/slices/S12-vite-lint-ci.md.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';

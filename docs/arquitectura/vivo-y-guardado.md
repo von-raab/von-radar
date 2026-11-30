@@ -2,9 +2,9 @@
 
 Cómo se guarda el trabajo del equipo, cómo se muestra que se está guardando, cómo se deshace y cómo llegan los cambios
 de los demás. Las reglas para código nuevo están en [reglas-del-codigo.md](reglas-del-codigo.md). El recorrido
-completo de cada pantalla está en `docs/historia-por-slice.md`: "Deshacer siempre a la vista", "Cambios en vivo en B
-(S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "Aviso con un guardado que falló" y "Pulido de
-guardados".
+completo de cada pantalla está en `docs/historia/historia-por-slice.md`: "Deshacer siempre a la vista", "Cambios en
+vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "Aviso con un guardado que falló" y
+"Pulido de guardados".
 
 ## Guardar el trabajo del equipo (`datos/trabajo.js`, S19)
 

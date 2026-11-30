@@ -1,4 +1,4 @@
--- S53 · enlaces_publicos: la base de las páginas públicas (docs/PRD-v3-tipo-lefty.md §2 fila 0 y §3).
+-- S53 · enlaces_publicos: la base de las páginas públicas (docs/historia/PRD-v3-tipo-lefty.md §2 fila 0 y §3).
 --
 --   * Estructura: la tabla, el hash único, la coherencia tipo ↔ recurso, el vencimiento de 30 días por defecto.
 --   * crear_enlace_publico (security definer desde S64, ver 10_crear_enlace_publico): solo miembros; devuelve el token una vez; la base guarda el sha256.

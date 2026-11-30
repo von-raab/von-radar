@@ -1,4 +1,4 @@
-// S8 — Escape de HTML y enlaces seguros. Ver docs/slices/S8-seguridad-enlaces.md.
+// S8 — Escape de HTML y enlaces seguros. Ver docs/historia/slices/S8-seguridad-enlaces.md.
 // Los datos de contacto reales no se tocan acá: el creador de prueba se inventa (por el mismo
 // camino del alta manual) y de la base solo se mira si un link se cambia o no, nunca su contenido.
 import { readdirSync, readFileSync } from 'node:fs';

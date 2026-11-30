@@ -138,7 +138,8 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   `role="status"` propio (`.cbx-sr`, escondido con estilo en línea para que sirva en la app y en las páginas públicas)
   dice, 300 ms después de la última tecla, cuántas opciones calzan o el texto de `nada` (`avisoCombobox`, con
   `unidad: ['comuna', 'comunas']`; por defecto "opciones"); al cerrar se vacía.
-- El recorrido completo: `docs/historia-por-slice.md`, "Teclado y accesibilidad" y "Bordes de los controles a 3:1".
+- El recorrido completo: `docs/historia/historia-por-slice.md`, "Teclado y accesibilidad" y "Bordes de los controles
+  a 3:1".
 
 ### Íconos, sonido y gráficos
 

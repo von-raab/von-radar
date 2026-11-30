@@ -1,4 +1,4 @@
-// S53 · Base de las páginas públicas y los enlaces (docs/slices/S53-base-publica.md, PRD v3 §2 fila 0 y §3).
+// S53 · Base de las páginas públicas y los enlaces (docs/historia/slices/S53-base-publica.md, PRD v3 §2 fila 0 y §3).
 //
 //   * Desde el Radar (B), "Copiar enlace" crea un enlace de una propuesta y muestra el link una vez.
 //   * /p/lista/<token> abre sin sesión: publico.html, sin la app del Radar ni la sesión del equipo, con la página

@@ -1,4 +1,4 @@
-// S86 · Historial: la línea de tiempo y las notas en cada ficha (solo en B; docs/slices/S86-historial-y-notas.md).
+// S86 · Historial: la línea de tiempo y las notas en cada ficha (solo en B; docs/historia/slices/S86-historial-y-notas.md).
 //
 //   * En la ficha de un creador, una campaña y una propuesta: escribir una nota con una @mención, editarla, borrarla
 //     y deshacer. La nota de otra persona aparece con su autor y su fecha.

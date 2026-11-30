@@ -1,4 +1,4 @@
-// S105 · Páginas públicas y formulario del creador (docs/slices/S105-paginas-publicas.md, PRD v5.1 §2.5).
+// S105 · Páginas públicas y formulario del creador (docs/historia/slices/S105-paginas-publicas.md, PRD v5.1 §2.5).
 //
 //   * P1: a 390 px, el creador escribe "Pasaje 7" en Calle con el teclado y toca Número: la calle queda entera, abajo
 //     se pregunta "¿El 7 es el número?" y, al escribir 1520 en Número, la pregunta se va. La base recibe "Pasaje 7" y

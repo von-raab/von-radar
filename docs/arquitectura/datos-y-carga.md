@@ -123,7 +123,7 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   `setTimeout`); al ocultar la pestaña (`visibilitychange` 'hidden') o en `pagehide`, lo pendiente se escribe al tiro.
   Antes era 1 s después de cada cambio, y el clon de ~6 MB de IndexedDB trababa la escritura.
 - Cada tabla nueva que va a la copia sube `ESQUEMA_COPIA` (hoy 8; el historial de versiones está en
-  `docs/historia-por-slice.md`).
+  `docs/historia/historia-por-slice.md`).
 - Una tabla o RPC nueva va también a la base de mentira de la revisión visual
   (`scripts/revision-visual/base-falsa.mjs`): `base-falsa.test.js` falla si la carga o `src/` piden algo que ella no
   tiene ([pruebas.md](pruebas.md), "Revisión visual").

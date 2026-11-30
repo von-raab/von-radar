@@ -1,4 +1,4 @@
--- S85 · Historial: la base (docs/slices/S85-historial-base.md; PRD v5 §4.4 y §4.5).
+-- S85 · Historial: la base (docs/historia/slices/S85-historial-base.md; PRD v5 §4.4 y §4.5).
 --
 -- Cada ficha (creador, campaña, propuesta) cuenta quién cambió qué y cuándo, y es también el lugar de las notas
 -- internas del equipo. Este archivo deja la base; la pantalla es S86.

@@ -1,4 +1,4 @@
-// S57 · Reporte final de campaña (docs/slices/S57-reporte-final.md, PRD v3 §2 fila 3 y §3).
+// S57 · Reporte final de campaña (docs/historia/slices/S57-reporte-final.md, PRD v3 §2 fila 3 y §3).
 //
 //   * En B, la vista de una campaña con piezas tiene "Reporte final": abre un documento con las cifras de la campaña
 //     (las mismas de la vista: cifrasDeCampana), los mejores contenidos (por EMV) con su link, la tabla por creador,

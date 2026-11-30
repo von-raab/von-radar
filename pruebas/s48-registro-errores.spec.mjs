@@ -1,4 +1,4 @@
-// S48 — Registro de errores de la app. Ver docs/slices/S48-registro-errores.md y docs/PRD-v2-1-opcion-b.md (fila 11).
+// S48 — Registro de errores de la app. Ver docs/historia/slices/S48-registro-errores.md y docs/historia/PRD-v2-1-opcion-b.md (fila 11).
 //
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md): cada test marca sus
 // errores con una palabra al azar (solo letras: los números largos se limpian) y los busca por esa marca.

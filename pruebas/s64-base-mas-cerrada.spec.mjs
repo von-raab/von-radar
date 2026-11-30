@@ -1,4 +1,4 @@
-// S64 · La base más cerrada (docs/slices/S64-base-mas-cerrada.md, PRD v4 §3).
+// S64 · La base más cerrada (docs/historia/slices/S64-base-mas-cerrada.md, PRD v4 §3).
 //
 //   * Los enlaces públicos se crean solo por la RPC crear_enlace_publico (security definer): un INSERT directo por la
 //     Data API falla, y el enlace que crea la RPC abre la página pública.

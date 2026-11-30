@@ -83,6 +83,6 @@ mergea: primero hay que recuperar GitHub Actions.
 - **Vercel, dominio y CAPTCHA:** [despliegue.md](despliegue.md). **La base y el importador:** [supabase.md](supabase.md).
 - **Cómo está armado el código:** [CLAUDE.md](../CLAUDE.md) (el mapa) y [arquitectura/](arquitectura/README.md)
   (un archivo por área).
-- **Cómo se llegó aquí:** [historia-por-slice.md](historia-por-slice.md) y [slices/](slices/).
+- **Cómo se llegó aquí:** [historia/](historia/README.md) (slices, PRD viejos; no hace falta para trabajar).
 - **Planes:** [PRD-v4-entrega.md](PRD-v4-entrega.md), [PRD-v5-trabajo-diario.md](PRD-v5-trabajo-diario.md) y
   [PRD-v5-1-arreglos.md](PRD-v5-1-arreglos.md).

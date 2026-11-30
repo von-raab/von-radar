@@ -47,13 +47,13 @@ hecho() {
     S22)  contiene 'Content-Security-Policy' vercel.json ;;
     S24)  contiene "lefty-fotos" importador ;;
     S23)  ! existe '^src/datos/datos\.json$' && ! contiene '<script id="datos"' index.html ;;
-    # v2 (docs/PRD-v2-opcion-b.md): S30 deja src/ui/version.js; cada uno de S31–S39 deja su E2E pruebas/sNN-*.spec.mjs
+    # v2 (docs/historia/PRD-v2-opcion-b.md): S30 deja src/ui/version.js; S31–S39 dejan su E2E pruebas/sNN-*.spec.mjs
     S30)  existe '^src/ui/version\.js$' ;;
     S31|S32|S33|S34|S35|S36|S37|S38|S39) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
-    # v2.1 (docs/PRD-v2-1-opcion-b.md): S40–S48 dejan su E2E; S49–S52 dejan su workflow
+    # v2.1 (docs/historia/PRD-v2-1-opcion-b.md): S40–S48 dejan su E2E; S49–S52 dejan su workflow
     S40|S41|S42|S43|S44|S45|S46|S47|S48) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     S49)  existe '^\.github/workflows/supabase-sin-pausas\.yml$' ;;
-    # v3 (docs/PRD-v3-tipo-lefty.md): cada slice deja su E2E
+    # v3 (docs/historia/PRD-v3-tipo-lefty.md): cada slice deja su E2E
     S53|S54|S55|S56|S57|S58|S59) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
     # v4 (docs/PRD-v4-entrega.md): la entrega. Casi todos dejan su E2E; S69, S70 y S74 dejan archivos o contenido
     S60|S61|S62|S63|S64|S65|S66|S67|S68|S71|S72|S73|S75|S76|S77|S79|S80|S81|S82) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
@@ -196,8 +196,9 @@ if es_v5 "$S"; then
   fi
   REF_S="$REF_V5"
 fi
-git ls-tree -r --name-only "$REF_S" docs/slices | grep -E "^docs/slices/${S}-" >/dev/null || {
-  echo "BLOQUEADO: no existe docs/slices/${S}-*.md en origin/$RAMA. No lo crees tú: avisa al usuario."; exit 1; }
+# El doc del slice: docs/historia/slices/ desde 2026-11-30; main lo trae en la carpeta de antes hasta la salida de la v5.
+git ls-tree -r --name-only "$REF_S" docs | grep -E "^docs/(historia/)?slices/${S}-" >/dev/null || {
+  echo "BLOQUEADO: no existe docs/historia/slices/${S}-*.md en origin/$RAMA. No lo crees tú: avisa al usuario."; exit 1; }
 if hecho "$S"; then echo "HECHO: $S ya está mergeado en $RAMA. No hay nada que hacer en este workspace."; exit 3; fi
 f=$(faltan "$S")
 if [ -n "$f" ]; then

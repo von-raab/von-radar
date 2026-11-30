@@ -1,9 +1,9 @@
 # Acceso y sesión
 
 Entrar, el código de verificación (2FA), mantener la sesión, la inactividad, salir, el CAPTCHA y crear la contraseña
-desde el correo. Las pantallas de B (Usuarios, Seguridad, Mi cuenta) están contadas en `docs/historia-por-slice.md`
-("Segundo factor y sesiones (S76)", "Mantener mi sesión iniciada (S82)", "Claves y sesiones (S65)", "Usuarios del admin
-en B (S59)", "Correo de bienvenida (S80)").
+desde el correo. Las pantallas de B (Usuarios, Seguridad, Mi cuenta) están contadas en
+`docs/historia/historia-por-slice.md` ("Segundo factor y sesiones (S76)", "Mantener mi sesión iniciada (S82)", "Claves
+y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)").
 
 ## La pantalla de acceso (`src/arranque.js`)
 

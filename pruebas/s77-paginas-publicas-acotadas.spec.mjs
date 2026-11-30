@@ -1,4 +1,4 @@
-// S77 · Páginas públicas más acotadas (docs/slices/S77-paginas-publicas-acotadas.md, PRD v4 §6, H-seg 7).
+// S77 · Páginas públicas más acotadas (docs/historia/slices/S77-paginas-publicas-acotadas.md, PRD v4 §6, H-seg 7).
 //
 //   * "Copiar enlace" (B): la lista y el reporte eligen 7, 14, 30 o 90 días (14 marcado); el reporte nace con 200
 //     usos; el formulario no tiene selector (vence con la campaña).

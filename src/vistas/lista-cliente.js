@@ -1,4 +1,4 @@
-// S54 · La lista para el cliente, desde la propuesta abierta en Scouting (docs/PRD-v3-tipo-lefty.md
+// S54 · La lista para el cliente, desde la propuesta abierta en Scouting (docs/historia/PRD-v3-tipo-lefty.md
 // §2 fila 2).
 //
 //   * "Compartir con el cliente" abre el componente de S53 (ui/enlace-publico.js) para la propuesta: crea el enlace

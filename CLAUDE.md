@@ -16,7 +16,7 @@ que no se pueden romper, por dónde empezar y dónde está el resto.
 3. `README.md`, "Para desarrollar" (instalar, probar, abrir la app) y "Un arreglo suelto" (comando por comando).
 4. `docs/arquitectura/README.md`: el índice por área, las capas en un dibujo y el **glosario**. Después, el archivo del
    área que vas a tocar (tabla "Dónde está cada área", abajo).
-5. Cómo se llegó a cada cosa, con fechas y lo que había antes: `docs/historia-por-slice.md`.
+5. Cómo se llegó a cada cosa, con fechas y lo que había antes: `docs/historia/historia-por-slice.md`.
 
 Para la agencia: `docs/manual-del-radar.md` (uso; el build lo publica en `/manual.html`), `docs/runbook.md`
 (incidentes, usuarios, respaldos, costos, "Día 1 de la entrega", "Qué rotar cuando alguien se va") y
@@ -29,8 +29,9 @@ Las que más vas a ver. Todas, en el [glosario](docs/arquitectura/README.md#glos
 
 - **B**: el diseño de la app, el único. **A** (el diseño clásico) se retiró el 2026-11-19 y ya no existe. "En B" es
   "en la app".
-- **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/slices/`; los agrupan los planes (`docs/PRD-*.md`).
-  La v4 es S60–S82, la v5 S83–S102 y sus arreglos (v5.1) S103–S109, los dos en la rama `v5`.
+- **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/historia/slices/`; los agrupan los planes
+  (`docs/PRD-*.md`; los ya en producción, en `docs/historia/`). La v4 es S60–S82, la v5 S83–S102 y sus arreglos
+  (v5.1) S103–S109, los dos en la rama `v5`.
 - **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10. No corren la CI ni la operación automática
   (el respaldo y la **vigía**, el robot diario que recorre producción). Cambia cómo se empuja (ver "Un arreglo suelto").
 - **Prerrequisitos**: `scripts/prerrequisitos.sh`, el paso 0 de un slice: revisa que lo que necesita ya esté hecho.
@@ -206,8 +207,8 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
 ## Dónde está cada área
 
 Todo en `docs/arquitectura/`. Cuando un doc de slice pide "Lee `CLAUDE.md` (S47 cambios en vivo, "Deshacer siempre a
-la vista"…)", eso está en `docs/historia-por-slice.md` (las pantallas de B) o en el archivo del área (los archivos y la
-base), con el mismo título.
+la vista"…)", eso está en `docs/historia/historia-por-slice.md` (las pantallas de B) o en el archivo del área (los
+archivos y la base), con el mismo título.
 
 | Si vas a tocar… | Lee |
 |---|---|
@@ -273,11 +274,11 @@ y solo imprime **conteos**.
 El repo es la fuente. **Vercel** despliega solo desde `main` (y un preview por PR): corre `npm run build` y sirve
 `dist/`. Un commit que solo toca `docs/` o `*.md` no despliega, salvo `docs/manual-del-radar.md` (de ahí sale
 `/manual.html`). Cabeceras, CSP, variables y URLs de Auth: `docs/despliegue.md`. El artifact de antes de S18 está
-congelado (`docs/historia-por-slice.md`, "Publicar: el artifact").
+congelado (`docs/historia/historia-por-slice.md`, "Publicar: el artifact").
 
 ## Mantener este archivo
 
 **`CLAUDE.md` describe el presente; la historia va al doc del slice.** Un cambio corrige este mapa solo en lo que dejó
-de ser cierto; el porqué y el cómo se llegó van a "Notas de ejecución" de su doc en `docs/slices/` (lo de antes del
-2026-11-18, en `docs/historia-por-slice.md`), y el detalle al archivo de su área en `docs/arquitectura/`. Líneas de 120
-caracteres o menos; una regla que crece se pasa a su área y aquí queda una línea.
+de ser cierto; el porqué y el cómo se llegó van a "Notas de ejecución" de su doc en `docs/historia/slices/` (lo de
+antes del 2026-11-18, en `docs/historia/historia-por-slice.md`), y el detalle al archivo de su área en
+`docs/arquitectura/`. Líneas de 120 caracteres o menos; una regla que crece se pasa a su área y aquí queda una línea.

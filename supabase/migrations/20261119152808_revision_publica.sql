@@ -1,5 +1,5 @@
 -- S97 · Aprobación de contenido: el enlace del cliente (docs/PRD-v5-trabajo-diario.md, decisión U11;
--- docs/slices/S97-aprobacion-enlace-cliente.md).
+-- docs/historia/slices/S97-aprobacion-enlace-cliente.md).
 --
 -- El cliente revisa y aprueba las piezas de una campaña sin crear cuenta, con el mismo cuidado que la lista del
 -- cliente (S54): ve solo lo de su enlace y nunca contactos, tarifas, comentarios internos ni nombres del equipo.

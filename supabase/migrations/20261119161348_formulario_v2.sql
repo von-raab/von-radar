@@ -1,5 +1,5 @@
 -- S95 · Formulario del creador más completo (docs/PRD-v5-trabajo-diario.md, decisión U10;
--- docs/slices/S95-formulario-mas-completo.md).
+-- docs/historia/slices/S95-formulario-mas-completo.md).
 --
 -- Las quejas de Aspire: el creador publica sin esperar la aprobación y los pedidos fallan por direcciones mal escritas.
 -- Ahora el formulario pide la dirección por partes y validada, una opción de cada variante del producto y, si la

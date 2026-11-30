@@ -1,6 +1,6 @@
 -- S86 · Historial en pantalla: linea_de_tiempo devuelve también de qué ficha es cada evento (persona, campaña,
 -- propuesta), para que la pantalla diga "pasó a @ana … en «Verano»". Sigue siendo security invoker: la RLS de S85
--- decide qué se ve. Docs: docs/slices/S86-historial-y-notas.md.
+-- decide qué se ve. Docs: docs/historia/slices/S86-historial-y-notas.md.
 --
 -- Todo sintético y sin depender del seed: E equipo (crea la campaña), D equipo2 (no la ve).
 begin;

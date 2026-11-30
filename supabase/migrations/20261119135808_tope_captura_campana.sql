@@ -1,4 +1,4 @@
--- S102 · El tope de captura propio de una campaña (docs/captura-automatica.md §6; docs/slices/S102).
+-- S102 · El tope de captura propio de una campaña (docs/captura-automatica.md §6; docs/historia/slices/S102).
 --
 -- Un admin le puede dar a una campaña su propio tope de gasto del mes para la captura automática, distinto del
 -- general (captura_config.tope_campana_usd). Vive en `campanas.extra.tope_captura_usd` (la función `captura` lo lee:

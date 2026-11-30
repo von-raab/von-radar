@@ -1,4 +1,4 @@
--- S103 · Deshacer que restaura (docs/PRD-v5-1-arreglos.md §2.1 y §5.1–5.2; docs/slices/S103-deshacer-que-restaura.md).
+-- S103 · Deshacer que restaura (docs/PRD-v5-1-arreglos.md §2.1 y §5.1–5.2; docs/historia/slices/S103-deshacer-que-restaura.md).
 --
 -- C1 (alta). Quitar una pieza comprometida (o a un creador, que se lleva sus piezas) y Deshacer perdía lo de la
 -- aprobación (S96/S97): estado, borrador, revisión y los comentarios, también los del cliente (se borran en cascada).

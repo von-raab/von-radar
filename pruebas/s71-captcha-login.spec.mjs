@@ -1,4 +1,4 @@
-// S71 · CAPTCHA en el login (Cloudflare Turnstile). Ver docs/slices/S71-captcha-login.md.
+// S71 · CAPTCHA en el login (Cloudflare Turnstile). Ver docs/historia/slices/S71-captcha-login.md.
 //
 // Dos modos, como el build:
 //  - Sin VITE_TURNSTILE_SITE_KEY (el dist/ de siempre, el que arma la CI): el login es el de antes, el build no

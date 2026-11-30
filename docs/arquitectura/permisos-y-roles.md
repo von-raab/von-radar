@@ -18,7 +18,7 @@ tabla de tablas y políticas está en `docs/supabase.md`.
 - `VISTAS_SOLO_ADMIN` y `cargaDespachos` (solo un admin baja `despachos`); `modulosQueVe` de `ui/permisos.js` (qué
   vistas precargar).
 - Es una regla de pantalla: lo que el `equipo` no puede tocar lo cierra la RLS.
-- El recorrido por pantalla: `docs/historia-por-slice.md`, "Vistas por rol (S79, solo en B)".
+- El recorrido por pantalla: `docs/historia/historia-por-slice.md`, "Vistas por rol (S79, solo en B)".
 
 ## Responsables (S81): quién ve qué en la base
 

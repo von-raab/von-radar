@@ -769,7 +769,7 @@ la app**.
 **Para un desarrollador nuevo:** el `README.md` ("Para desarrollar") dice cómo instalar, probar y abrir la app;
 `CLAUDE.md` explica cómo está armado el código, los comandos y cómo probar (el detalle, en
 `docs/arquitectura/README.md` y un archivo por área); `docs/ESTADO.md` dice qué está en producción y qué falta; los
-`docs/slices/` y `docs/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
+`docs/historia/slices/` y `docs/historia/historia-por-slice.md` cuentan qué se hizo en cada etapa y por qué.
 
 ---
 

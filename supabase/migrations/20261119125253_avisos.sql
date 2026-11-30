@@ -1,4 +1,4 @@
--- S92 · Avisos: la bandeja (docs/slices/S92-avisos-bandeja.md; PRD v5, decisión U7 y §4.7).
+-- S92 · Avisos: la bandeja (docs/historia/slices/S92-avisos-bandeja.md; PRD v5, decisión U7 y §4.7).
 --
 -- Una bandeja mínima dentro del Radar, sin correo, solo con lo que te toca: el cliente respondió o confirmó una lista,
 -- un creador respondió el formulario, te asignaron algo o te @mencionaron en una nota. Nunca por tus propias acciones.

@@ -1,4 +1,4 @@
-// S53 · Enlaces públicos (docs/PRD-v3-tipo-lefty.md §2 fila 0). Lógica pura: la ruta /p/<ruta>/<token> que abre
+// S53 · Enlaces públicos (docs/historia/PRD-v3-tipo-lefty.md §2 fila 0). Lógica pura: la ruta /p/<ruta>/<token> que abre
 // publico.html, el link que se comparte desde el Radar y cómo se lee lo que responde la RPC pública
 // (enlace_publico_estado). Sin DOM ni red: lo usan src/publico/ y src/ui/enlace-publico.js.
 

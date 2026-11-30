@@ -1,4 +1,4 @@
-// S76 — Segundo factor para admins (docs/slices/S76-segundo-factor-y-sesiones.md), con "Exigir código a los admins"
+// S76 — Segundo factor para admins (docs/historia/slices/S76-segundo-factor-y-sesiones.md), con "Exigir código a los admins"
 // ENCENDIDO. Cambia config_equipo (una sola fila), así que corre en su propio proyecto de playwright.config.mjs
 // (`segundo-factor`): al final, después de `config-compartida`, solo y en serie. Lo deja apagado, como lo trae el seed
 // local (las sesiones de prueba del globalSetup entran solo con la clave, aal1).

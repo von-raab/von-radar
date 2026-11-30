@@ -1,4 +1,4 @@
--- Revisión v5.1 de S103 (docs/slices/S103-deshacer-que-restaura.md, Notas de ejecución). Tres arreglos chicos:
+-- Revisión v5.1 de S103 (docs/historia/slices/S103-deshacer-que-restaura.md, Notas de ejecución). Tres arreglos chicos:
 --
 -- 1. Vaciar el link de una pieza Por revisar o Aprobada (o publicada desde una de esas) responde VR014
 --    falta_borrador. Antes, en una aprobada, la regla de C4 la pasaba a Por revisar sin link (un estado que S96 no deja

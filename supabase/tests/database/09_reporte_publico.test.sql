@@ -1,4 +1,4 @@
--- S57 · reporte_publico: el reporte final de una campaña por un enlace público (docs/PRD-v3-tipo-lefty.md §2 fila 3 y §3).
+-- S57 · reporte_publico: el reporte final de una campaña por un enlace público (docs/historia/PRD-v3-tipo-lefty.md §2 fila 3 y §3).
 --
 --   * Estructura: security definer, search_path vacío, EXECUTE solo para anon y authenticated (no PUBLIC).
 --   * Token válido: devuelve campana, creadores, piezas y vence, con las llaves escritas una por una; suma un uso.

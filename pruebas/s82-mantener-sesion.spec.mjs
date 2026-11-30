@@ -1,4 +1,4 @@
-// S82 — "Mantener mi sesión iniciada" (docs/slices/S82-mantener-sesion.md):
+// S82 — "Mantener mi sesión iniciada" (docs/historia/slices/S82-mantener-sesion.md):
 //   1. La casilla de la pantalla de acceso, marcada por defecto, con su ayuda.
 //   2. Marcada: la sesión queda en localStorage, sobrevive a cerrar la pestaña, no se cierra por inactividad y dura
 //      como máximo los días del equipo (30) desde que se entró: después, "Pasaron 30 días: vuelve a entrar.".

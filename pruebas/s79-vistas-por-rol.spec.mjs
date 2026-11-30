@@ -1,4 +1,4 @@
-// S79 · Vistas por rol (solo en B). Ver docs/slices/S79-vistas-por-rol.md.
+// S79 · Vistas por rol (solo en B). Ver docs/historia/slices/S79-vistas-por-rol.md.
 //
 // Estadística, Reportes y lo que cuelga de Más (Ajustes, Despacho, Auditoría, Eficiencia, las preferencias y la
 // migración) son solo de admin: un miembro `equipo` no las ve en la barra, ni en ⌘K, ni en los atajos de la barra, ni
