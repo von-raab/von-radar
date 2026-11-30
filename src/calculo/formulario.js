@@ -72,12 +72,28 @@ export const numeroCalle = valor => {
 /**
  * Si el autocompletar del celular dejó "Calle Ficticia 123" en la calle, la calle y el número por separado; si no
  * termina en un número (de hasta 6 dígitos, después de un nombre), null.
- * @param {unknown} calle @returns {{calle: string, numero: string} | null}
+ * P1 (S105): lo que la persona escribió a mano (`aMano`) no se parte nunca: "Pasaje 7", "Calle 2" o "Ruta 68" son
+ * nombres de calle. Ahí la página, a lo más, pregunta si el número final es el Número (sin `aMano`, este mismo cálculo
+ * dice cuál sería).
+ * @param {unknown} calle @param {{aMano?: boolean}} [o]
+ * @returns {{calle: string, numero: string} | null}
  */
-export const separarNumero = calle => {
+export const separarNumero = (calle, { aMano = false } = {}) => {
+  if (aMano) return null;
   const m = /^(.*\D)\s+(\d{1,6})$/.exec(String(calle ?? '').trim());
   return m && m[1].trim().length >= LIMITES.calle.min ? { calle: m[1].trim(), numero: m[2] } : null;
 };
+
+/**
+ * P1 (S105): de dónde salió lo último que entró a un campo. 'autocompletar' si el navegador lo reemplazó entero
+ * (`insertReplacementText`) o si llegó un `input` sin tipo y sin una tecla antes (así lo dejan algunos autocompletar);
+ * 'mano' en todo lo demás: teclas, el teclado del celular, dictado, pegar o borrar.
+ * @param {string | undefined} inputType el `inputType` del evento `input` (vacío si no es un InputEvent)
+ * @param {boolean} huboTecla si hubo un `keydown` en el campo desde el `input` anterior
+ * @returns {'autocompletar' | 'mano'}
+ */
+export const origenEscritura = (inputType, huboTecla) =>
+  inputType === 'insertReplacementText' || (!inputType && !huboTecla) ? 'autocompletar' : 'mano';
 
 /**
  * El error de un campo, o '' si está bien.

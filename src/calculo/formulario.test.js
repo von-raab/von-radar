@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   LIMITES, CAMPOS_ENVIO, validarCampo, validarEnvio, venceFormulario, respuestaFormulario, textoRespuesta,
   motivoEnvio, periodoTexto, telefonoCL, numeroCalle, resumenErrores, direccionEnvio, variantesRespuesta,
-  ultimasAceptadas, filasEnvios, ENCABEZADO_ENVIOS, separarNumero, datosEnvio,
+  ultimasAceptadas, filasEnvios, ENCABEZADO_ENVIOS, separarNumero, datosEnvio, origenEscritura,
 } from './formulario.js';
 
 // Providencia (13123) es de la Región Metropolitana (13); Concepción (08101), del Biobío (08).
@@ -98,6 +98,31 @@ describe('separarNumero', () => {
     expect(separarNumero('Calle 10 Norte')).toBeNull();
     expect(separarNumero('1234')).toBeNull();
     expect(separarNumero('Ruta 5 1234567')).toBeNull();
+  });
+  // P1 (S105): una calle cuyo nombre termina en número, escrita a mano, no se parte: "Pasaje 7" no es "Pasaje" + 7.
+  it('P1: lo escrito a mano no se parte, aunque termine en número', () => {
+    for (const calle of ['Pasaje 7', 'Calle 2', 'Ruta 68', 'Avenida Ficticia 1234']) {
+      expect(separarNumero(calle, { aMano: true }), calle).toBeNull();
+    }
+  });
+  it('P1: lo que llegó por el autocompletar se sigue partiendo', () => {
+    expect(separarNumero('Avenida Ficticia 1234', { aMano: false })).toEqual({ calle: 'Avenida Ficticia', numero: '1234' });
+  });
+});
+
+describe('origenEscritura (P1)', () => {
+  it('el autocompletar: un reemplazo del navegador, o un input sin tecla antes ni tipo', () => {
+    expect(origenEscritura('insertReplacementText', true)).toBe('autocompletar');
+    expect(origenEscritura('insertReplacementText', false)).toBe('autocompletar');
+    expect(origenEscritura(undefined, false)).toBe('autocompletar');
+    expect(origenEscritura('', false)).toBe('autocompletar');
+  });
+  it('a mano: con teclas, pegado, dictado o borrando', () => {
+    expect(origenEscritura('insertText', true)).toBe('mano');
+    expect(origenEscritura('insertText', false)).toBe('mano');        // dictado o el teclado del celular sin keydown
+    expect(origenEscritura('insertFromPaste', false)).toBe('mano');
+    expect(origenEscritura('deleteContentBackward', true)).toBe('mano');
+    expect(origenEscritura(undefined, true)).toBe('mano');
   });
 });
 

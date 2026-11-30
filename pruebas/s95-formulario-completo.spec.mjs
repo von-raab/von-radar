@@ -144,8 +144,12 @@ test('95.1 · con variantes y aprobación: el creador completa en el celular; lo
     await anon.keyboard.type('provi');
     await anon.keyboard.press('Enter');
 
-    // lo corrige y lo manda (el autocompletar puede dejar el número pegado a la calle: se separa solo)
-    await anon.fill('#fc_calle', `${DATOS.calle} ${DATOS.numero}`);
+    // lo corrige y lo manda (el autocompletar puede dejar el número pegado a la calle: se separa solo). S105: el
+    // autocompletar es un input sin teclas; lo escrito a mano (fill) ya no se parte (pruebas/s105-*.spec.mjs)
+    await anon.locator('#fc_calle').evaluate((n, v) => {
+      /** @type {HTMLInputElement} */ (n).value = v;
+      n.dispatchEvent(new Event('input', { bubbles: true }));
+    }, `${DATOS.calle} ${DATOS.numero}`);
     await anon.locator('#fc_depto').focus();
     await expect(anon.locator('#fc_calle')).toHaveValue(DATOS.calle);
     await expect(anon.locator('#fc_numero')).toHaveValue(DATOS.numero);

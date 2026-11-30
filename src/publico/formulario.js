@@ -14,9 +14,15 @@
 // `aprobacion`), una pregunta por variante (Talla, Color…) y la casilla "Entiendo que no publico nada sin la
 // aprobación de la marca". Cada error va junto a su campo (aria-describedby) y, si el envío no pasa, un resumen
 // arriba dice cuántos datos revisar y cuáles.
+//
+// S105: la calle que el creador escribió a mano no se parte nunca ("Pasaje 7" es un nombre): solo lo que dejó el
+// autocompletar se separa en Calle y Número (origenEscritura). Si lo escrito termina en número, bajo Calle se ofrece
+// "¿El 1520 es el número? Pasarlo a Número" y nada cambia hasta que lo toque. "No, gracias" no agradece antes de
+// enviar: eso lo dice Recibido. Los errores de campo no son regiones vivas (van en aria-describedby) y el resumen de
+// arriba se escribe solo al enviar.
 import { rpcPublica } from '../datos/cliente-publico.js';
 import { CAMPOS_ENVIO, LIMITES, validarCampo, validarEnvio, motivoEnvio, periodoTexto, resumenErrores,
-  separarNumero } from '../calculo/formulario.js';
+  separarNumero, origenEscritura } from '../calculo/formulario.js';
 import { REGIONES_CL, comunasDeRegion } from '../calculo/comunas-cl.js';
 import { combobox } from '../ui/combobox.js';
 import '../estilos/formulario-publico.css';
@@ -86,19 +92,24 @@ const briefHTML = f => `
     ${f.aprobacion ? `<p class="fc-aprob-nota">${esc(NOTA_APROBACION)}</p>` : ''}
   </article>`;
 
-const errHTML = c => `<span class="fc-err" id="fc_${c}_err" aria-live="polite"></span>`;
+// S105 (P4): sin aria-live: cada error ya está en el aria-describedby de su campo y se lee al llegar a él
+const errHTML = c => `<span class="fc-err" id="fc_${c}_err"></span>`;
+
+/** P1: lo que se ofrece bajo Calle si lo escrito a mano termina en número (vacío y escondido si no). */
+const sugerenciaHTML = () => `<p class="fc-sug" id="fc_calle_sug" hidden><span id="fc_calle_sug_txt"></span>
+    <button type="button" class="fc-sug-btn" data-accion="fc-pasar-numero">Pasarlo a Número</button></p>`;
 
 const campoHTML = c => {
   const d = CAMPO[c], id = `fc_${c}`, max = LIMITES[c].max;
   const ayuda = d.ayuda ? `<span class="fc-ayuda" id="${id}_ayuda">${esc(d.ayuda)}</span>` : '';
-  const desc = `${d.ayuda ? `${id}_ayuda ` : ''}${id}_err`;
+  const desc = `${d.ayuda ? `${id}_ayuda ` : ''}${c === 'calle' ? `${id}_sug_txt ` : ''}${id}_err`;
   const teclado = c === 'telefono' ? ' inputmode="tel" autocapitalize="off" placeholder="+56 9 1234 5678"'
     : c === 'numero' ? ' autocapitalize="characters"' : ' autocapitalize="words"';
   return `<div class="fc-campo fc-c-${c}" data-campo="${c}">
     <label for="${id}">${esc(d.lbl)}${OPCIONAL.has(c) ? ' <span class="fc-opc">(opcional)</span>' : ''}</label>
     <input id="${id}" name="${c}" type="${d.tipo}" autocomplete="${d.auto}" maxlength="${max}"
       aria-describedby="${desc}"${OPCIONAL.has(c) ? '' : ' required aria-required="true"'}${teclado}>
-    ${ayuda}${errHTML(c)}
+    ${ayuda}${c === 'calle' ? sugerenciaHTML() : ''}${errHTML(c)}
   </div>`;
 };
 
@@ -146,13 +157,13 @@ export const pantallaHTML = f => {
   ${briefHTML(f)}
   <form class="fc-form" id="fcForm" novalidate>
     <div class="fc-resumen" id="fcResumen" role="alert" tabindex="-1" hidden></div>
-    <fieldset class="fc-pregunta">
+    <fieldset class="fc-pregunta" aria-describedby="fc_acepta_err">
       <legend>¿Aceptas participar en esta campaña?</legend>
       <div class="fc-opciones">
         <label class="fc-opcion"><input type="radio" name="acepta" value="si"><span>Sí, acepto</span></label>
         <label class="fc-opcion"><input type="radio" name="acepta" value="no"><span>No, gracias</span></label>
       </div>
-      <span class="fc-err" id="fc_acepta_err" aria-live="polite"></span>
+      ${errHTML('acepta')}
     </fieldset>
     <section class="fc-envio" id="fcEnvio" hidden aria-labelledby="fcEnvioTit">
       <h3 id="fcEnvioTit">¿Dónde te mandamos el producto?</h3>
@@ -172,11 +183,14 @@ export const pantallaHTML = f => {
         ${errHTML('consiente')}
       </div>
     </section>
-    <p class="fc-no" id="fcNo" hidden>Gracias por avisar. Si cambias de idea, escríbele a tu contacto en Von Raab.</p>
+    <p class="fc-no" id="fcNo" hidden>${esc(ANTES_DEL_NO)}</p>
     <p class="fc-aviso" id="fcAviso" role="alert" hidden></p>
     <button class="pub-btn fc-enviar" type="submit" id="fcEnviar" hidden>Enviar</button>
   </form>`;
 };
+
+/** P3: lo que dice "No, gracias" antes de enviar. El agradecimiento va en Recibido, cuando ya llegó. */
+const ANTES_DEL_NO = 'Toca Enviar respuesta para avisarle al equipo.';
 
 const recibidoHTML = acepta => `
   <div class="fc-recibido" id="fcRecibido" tabindex="-1">
@@ -184,7 +198,7 @@ const recibidoHTML = acepta => `
     <h2>Recibido</h2>
     <p>${acepta
       ? 'Gracias. El equipo de Von Raab ya tiene tus datos para el envío y te escribirá si falta algo.'
-      : 'Gracias por responder. Ya le avisamos al equipo de Von Raab.'}</p>
+      : 'Gracias por avisar. Ya le contamos al equipo de Von Raab. Si cambias de idea, escríbele a tu contacto.'}</p>
   </div>`;
 
 /**
@@ -221,6 +235,19 @@ const enganchar = (el, token, f) => {
   const input = c => /** @type {HTMLInputElement} */ (el.querySelector(`#fc_${c}`));
   const tocados = new Set();
   let enviando = false;
+  // P1: de dónde salió lo último que entró a la calle, y si hubo una tecla desde el input anterior
+  let origenCalle = /** @type {'autocompletar'|'mano'} */ ('mano');
+  let teclaCalle = false;
+  const sug = /** @type {HTMLElement} */ (el.querySelector('#fc_calle_sug'));
+  const sugTxt = /** @type {HTMLElement} */ (el.querySelector('#fc_calle_sug_txt'));
+  const ocultarSugerencia = () => { sug.hidden = true; sugTxt.textContent = ''; };
+  /** Lo escrito a mano termina en número y Número está vacío: se pregunta, sin mover nada. */
+  const sugerir = () => {
+    const s = origenCalle === 'mano' && !input('numero').value.trim() ? separarNumero(input('calle').value) : null;
+    if (!s) { ocultarSugerencia(); return; }
+    sugTxt.textContent = `¿El ${s.numero} es el número?`;
+    sug.hidden = false;
+  };
 
   /** Lo que hay en cada campo de envío (de la comuna, su CUT). */
   const valor = c => c === 'comuna' ? comuna.valor() : c === 'region' ? region.value : input(c).value;
@@ -240,8 +267,9 @@ const enganchar = (el, token, f) => {
     caja?.classList.toggle('mal', !!msg);
     const ctl = c.startsWith('variante_') ? caja : control(c);
     ctl?.setAttribute('aria-invalid', msg ? 'true' : 'false');
-    // el resumen de arriba sigue a lo que se va arreglando (y se va cuando no queda nada)
-    if (!resumen.hidden) mostrarResumen([...el.querySelectorAll('#fcEnvio [data-campo].mal')].map(x => x.getAttribute('data-campo')));
+    // S105 (P4): el resumen de arriba (role=alert) se escribe solo al enviar: reescribirlo mientras se corrige lo vuelve
+    // a anunciar encima de lo que se escribe. Cuando ya no queda nada que revisar, se va, sin cambiar su texto.
+    if (!resumen.hidden && !el.querySelectorAll('#fcEnvio [data-campo].mal').length) resumen.hidden = true;
   };
   const revisar = c => { const msg = validarCampo(c, valor(c), { region: region.value }); marcar(c, msg); return msg; };
   const ocultarAvisos = () => { aviso.hidden = true; aviso.textContent = ''; resumen.hidden = true; resumen.textContent = ''; };
@@ -253,6 +281,7 @@ const enganchar = (el, token, f) => {
   // la comuna: un combobox con las comunas de la región elegida; sin región, apagado
   const comuna = combobox(/** @type {HTMLElement} */ (el.querySelector('#fc_comuna_cbx')), {
     id: 'fc_comuna', opciones: [], completar: true, nada: 'Ninguna comuna de esta región se llama así',
+    unidad: ['comuna', 'comunas'],
     placeholder: 'Primero elige la región',
     alElegir: () => { tocados.add('comuna'); revisar('comuna'); },
   });
@@ -295,17 +324,38 @@ const enganchar = (el, token, f) => {
     }
     const c = t.name;
     if (!CAMPOS_ENVIO.includes(c) || c === 'region') return;
-    // el autocompletar del celular puede dejar "Calle Ficticia 123" en la calle: el número va a su campo
+    // el autocompletar del celular puede dejar "Calle Ficticia 123" en la calle: el número va a su campo. Lo escrito a
+    // mano no se toca (P1: "Pasaje 7" es una calle); si termina en número, se pregunta.
     if (c === 'calle' && !input('numero').value.trim()) {
-      const s = separarNumero(t.value);
-      if (s) { t.value = s.calle; input('numero').value = s.numero; tocados.add('numero'); revisar('numero'); }
+      const s = separarNumero(t.value, { aMano: origenCalle === 'mano' });
+      if (s) { t.value = s.calle; input('numero').value = s.numero; tocados.add('numero'); revisar('numero'); ocultarSugerencia(); }
+      else sugerir();
     }
     if (t.value.trim() || tocados.has(c)) { tocados.add(c); revisar(c); }
   });
+  form.addEventListener('keydown', e => { if (e.target === input('calle')) teclaCalle = true; });
   form.addEventListener('input', e => {
     if (e.target === comuna.input) { tocados.add('comuna'); return; }   // escribió algo: al salir, se revisa
     const c = /** @type {HTMLInputElement} */ (e.target).name;
+    if (c === 'calle') {
+      origenCalle = origenEscritura(/** @type {InputEvent} */ (e).inputType, teclaCalle);
+      teclaCalle = false;
+      ocultarSugerencia();
+    } else if (c === 'numero' && input('numero').value.trim()) ocultarSugerencia();
     if (CAMPOS_ENVIO.includes(c) && c !== 'region' && tocados.has(c)) revisar(c);
+  });
+
+  // P1: "Pasarlo a Número": el número final de la calle va a Número, y el foco ahí para seguir
+  form.addEventListener('click', e => {
+    const a = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-accion]') ?? null);
+    if (a?.dataset.accion !== 'fc-pasar-numero') return;
+    const s = separarNumero(input('calle').value);
+    ocultarSugerencia();
+    if (!s) return;
+    input('calle').value = s.calle; input('numero').value = s.numero;
+    tocados.add('numero'); revisar('numero');
+    if (tocados.has('calle')) revisar('calle');
+    input('numero').focus();
   });
 
   /** Lo que eligió en cada variante, {Talla: 'M'}. */
