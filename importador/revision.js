@@ -105,9 +105,9 @@ export const textoBloqueos = b => {
  * @param {Partial<ReturnType<typeof revisar>['avisos']>} a
  * @returns {string[]}
  */
-export const lineasAvisos = a => [
+export const lineasAvisos = a => /** @type {string[]} */ ([
   a.er_100 && `Aviso: ${plural(a.er_100, 'ER de 100 % o más', 'ER de 100 % o más')} en personas o cuentas. El ER va en fracción (0,05 = 5 %): un 4 se lee como 400 %. Si es un viral de verdad, déjalo.`,
   a.seguidores_0 && `Aviso: ${plural(a.seguidores_0, 'persona o cuenta con 0 seguidores', 'personas o cuentas con 0 seguidores')} (o sin el dato).`,
   a.numeros_texto && `Aviso: ${plural(a.numeros_texto, 'número escrito como texto', 'números escritos como texto')} (por ejemplo "15.000"): se carga vacío, o como 0 si son seguidores. Escríbelo como número: 15000.`,
   a.fechas_raras && `Aviso: ${plural(a.fechas_raras, 'fecha rara', 'fechas raras')} (no es AAAA-MM-DD o no existe): se carga vacía.`,
-].filter(Boolean);
+].filter(Boolean));

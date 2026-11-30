@@ -18,7 +18,7 @@ export const mensajeEn = id => (texto, tipo = 'error') => {
 
 /** "Mostrar" / "Ocultar" de un campo de contraseña: el botón nombra su campo en aria-controls. @param {Element} btn */
 export const verClave = btn => {
-  const campo = $(btn.getAttribute('aria-controls'));
+  const campo = $(/** @type {string} */ (btn.getAttribute('aria-controls')));
   const ver = campo.getAttribute('type') === 'password';
   campo.setAttribute('type', ver ? 'text' : 'password');
   btn.setAttribute('aria-pressed', String(ver));

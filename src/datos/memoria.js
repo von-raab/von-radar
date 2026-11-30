@@ -86,7 +86,7 @@ export const filasActuales = () => FILAS;
 // Si mientras tanto corre una carga completa (la real después de la copia, la relectura al volver), lo que se guarde
 // se anota también en su diario y se vuelve a aplicar sobre las filas que traiga: pudo leer esa tabla antes.
 // Bug #17: lo mismo con lo que llega en vivo (anotarCambio) y con lo que relee vivo (releerComoCarga).
-/** @type {() => unknown} */
+/** @type {() => void} */
 let alCambiarFilas = () => {};
 /** @param {() => unknown} f */
 export const avisoFilas = f => { alCambiarFilas = f; };

@@ -144,7 +144,26 @@ const ATAJOS = `/** @typedef {Base['public']['Tables']} Tablas */
 /** @template {NombreTabla} T @typedef {Tablas[T]['Insert']} FilaNueva */
 /** @template {NombreTabla} T @typedef {Tablas[T]['Update']} CambiosDe */
 /** @typedef {Base['public']['Functions']} Funciones */
-/** @typedef {import('@supabase/supabase-js').SupabaseClient<Base>} ClienteBase */`;
+/** @typedef {import('@supabase/supabase-js').SupabaseClient<Base>} ClienteBase */
+
+/**
+ * La fila que devuelve el select \`C\` sobre la tabla \`T\`, con el mismo parser de postgrest-js que usa supabase-js.
+ * @template {NombreTabla} T @template {string} C
+ * @typedef {import('@supabase/postgrest-js').UnstableGetResult<Base['public'], Fila<T>, T, Tablas[T]['Relationships'], C,
+ *   { PostgrestVersion: '12' }>} FilaDelSelect
+ */
+
+/**
+ * Si un select pide una columna que la tabla no tiene, postgrest-js tipa la fila como un error ("column 'x' does not
+ * exist on 'y'"), y lo mismo si el select es un texto que no es fijo. SinColumnasMalas<T> (T: la fila o las filas) es
+ * unknown si están bien y, si no, un objeto que nada cumple y cuyo nombre lo dice: pedir (datos/trabajo.js) y la carga
+ * (datos/cargar.js) lo piden junto a la consulta, para que tsc avise al momento.
+ * @template T
+ * @typedef {0 extends 1 & T ? unknown
+ *   : [T extends readonly (infer F)[] ? F : T] extends [infer F] ? 0 extends 1 & F ? unknown
+ *   : [Extract<F, { error: true } & string>] extends [never] ? unknown
+ *   : { 'el select pide una columna que la tabla no tiene, o no es un texto fijo': true } : never} SinColumnasMalas
+ */`;
 
 /**
  * El texto de src/datos/tipos-de-la-base.js para ese esquema. Tablas y funciones van por nombre, para que el archivo

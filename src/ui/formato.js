@@ -24,22 +24,24 @@ export const urlSegura = u => {
  * @returns {string}
  */
 export const sinAc = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+// Nada o algo que no es número (NaN) es una raya: nunca se pinta "NaN" (S67). Para tsc, si no es nada es un número.
+/** @param {number|null|undefined} n @returns {n is null | undefined} */
+const nada = n => n == null || Number.isNaN(Number(n));
 /**
  * Número redondeado, con punto de miles: 1.234.568.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-// Nada o algo que no es número (NaN) es una raya: nunca se pinta "NaN" (S67).
-const nada = n => n == null || Number.isNaN(Number(n));
 export const nf = n => nada(n) ? '—' : Math.round(n).toLocaleString('es-CL');
+// Desde mil millones (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones.
+// S67: se redondea antes de elegir la unidad. 999.950 redondeado a miles da 1.000K: eso ya es "1M" (y 999,6 es "1K").
+/** @param {number} x */
+const un1 = x => x.toLocaleString('es-CL', {maximumFractionDigits:1});
 /**
  * Número compacto: 1,6M · 13K · 1,5K · 716. Desde mil millones: 1,2 mil M.
  * @param {number|null|undefined} n
  * @returns {string}
  */
-// Desde mil millones (S40): "2,1 mil M" en vez de "2.085,5M", con un decimal como los millones.
-// S67: se redondea antes de elegir la unidad. 999.950 redondeado a miles da 1.000K: eso ya es "1M" (y 999,6 es "1K").
-const un1 = x => x.toLocaleString('es-CL', {maximumFractionDigits:1});
 export const kf = n => {
   if (nada(n)) return '—';
   if (n < 1e3 && Math.round(n) < 1e3) return Math.round(n).toLocaleString('es-CL');
@@ -109,12 +111,12 @@ export const clpk = n => !n || nada(n) ? '—' : '$'+kf(n);
  * @returns {number} NaN si no hay nada que leer
  */
 export const numCL = (s, { decimal = false } = {}) => {
-  s = String(s ?? '').trim().replace(/\s/g, '');
-  if (!s) return NaN;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (decimal && /^-?\d*\.\d+$/.test(s)) return parseFloat(s);
-  else if ((s.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  return parseFloat(s);
+  let t = String(s ?? '').trim().replace(/\s/g, '');
+  if (!t) return NaN;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (decimal && /^-?\d*\.\d+$/.test(t)) return parseFloat(t);
+  else if ((t.match(/\./g) || []).length > 1 || /^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return parseFloat(t);
 };
 
 /**

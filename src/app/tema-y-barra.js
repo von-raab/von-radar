@@ -42,8 +42,8 @@ export const montarAtajosDeLaBarra = irA => {
   const caja = document.getElementById('bSecciones');
   if (!caja) return;
   caja.addEventListener('click', e => {
-    const b = e.target.closest('[data-ir-b]');
-    if (b) irA(b.dataset.irB);
+    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-ir-b]'));
+    if (b) irA(/** @type {string} */ (b.dataset.irB));   // el selector pide que lo tenga
   });
 };
 
@@ -68,7 +68,7 @@ export const montarBarraPlegable = ({ atajoMenu = 'Ctrl \\' } = {}) => {
     const l = boton.querySelector('.lbl'); if (l) l.textContent = texto;
   };
   // con la barra plegada las secciones quedan solo con su ícono: el nombre va como título al pasar el mouse
-  document.querySelectorAll('#navPrincipal button').forEach(b => {
+  document.querySelectorAll('#navPrincipal button').forEach((/** @type {HTMLElement} */ b) => {
     const l = b.querySelector('.lbl'); if (l && !b.title) b.title = l.textContent.trim();
   });
   const alternar = () => {

@@ -11,7 +11,9 @@ import { horasInactividad } from '../calculo/inactividad.js';
 import { diasSesion } from '../calculo/sesion.js';
 
 const COLUMNAS_S76 = 'exigir_codigo_admins, inactividad_horas';
-const COLUMNAS = `${COLUMNAS_S76}, sesion_dias`;
+const COLUMNAS = /** @type {const} */ (`${COLUMNAS_S76}, sesion_dias`);
+/** La fila única de config_equipo con esas columnas. @template {typeof COLUMNAS | typeof COLUMNAS_S76} C @param {C} columnas */
+const leer = columnas => supabase.from('config_equipo').select(columnas).eq('id', true).maybeSingle();
 
 /**
  * @param {{exigir_codigo_admins?: boolean, inactividad_horas?: number, sesion_dias?: number} | null | undefined} fila
@@ -28,9 +30,8 @@ let SEGURIDAD = seguridadDe(null);
 /** Lee la fila única de config_equipo. Nunca lanza: si falla, queda lo de por defecto. */
 export const leerSeguridad = async () => {
   try {
-    const leer = columnas => supabase.from('config_equipo').select(columnas).eq('id', true).maybeSingle();
-    let { data, error } = await leer(COLUMNAS);
-    if (error) ({ data, error } = await leer(COLUMNAS_S76));
+    const conDias = await leer(COLUMNAS);
+    const { data, error } = conDias.error ? await leer(COLUMNAS_S76) : conDias;
     SEGURIDAD = seguridadDe(error ? null : data);
   } catch { SEGURIDAD = seguridadDe(null); }
   return SEGURIDAD;

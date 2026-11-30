@@ -52,6 +52,7 @@ export const esAdmin = () => YO.rol === 'admin';
 // de acá.
 export const CONF = Object.assign({ cfg: {}, formulas: {}, noticias: [], equipo: [], version: null }, D.config || {});
 // Los guardados van en fila: así cada uno usa la versión que dejó el anterior y dos seguidos no chocan.
+/** @type {Promise<unknown>} */
 let confCola = Promise.resolve();
 /**
  * Guarda columnas de config_equipo (solo un admin) y lo muestra en el indicador de guardado.
@@ -108,6 +109,7 @@ export const CFG_DEF = cfgMedida();
 // 2026-11-18: más los ajustes de la referencia por tamaño (ref_tramo, calculo/referencia.js), si hay alguno: guardar
 // los valores generales no los borra.
 const cfgCambios = () => {
+  /** @type {Record<string, any>} */
   const c = Object.fromEntries(Object.keys(CFG_DEF)
     .filter(k => Math.abs((CFG[k] ?? 0) - (CFG_DEF[k] ?? 0)) > 1e-12).map(k => [k, CFG[k]]));
   const ref = refTramoDe(CFG.ref_tramo);
@@ -130,6 +132,7 @@ export const cfgEnRango = (k, v) => { const r = CFG_RANGO[k];
   return isFinite(v) && (!CFG_ENTEROS.has(k) || Number.isInteger(v)) && (!r || (v >= r[0] && v <= r[1])); };
 // Lo guardado sobre los valores medidos. El saneo es en memoria: lo fuera de rango vuelve al medido.
 const cfgDe = guardado => {
+  /** @type {typeof CFG_DEF & {ref_tramo?: any, divulgacion?: any}} */
   const c = Object.assign({}, CFG_DEF);
   for (const k of Object.keys(CFG_DEF)) if (guardado?.[k] !== undefined && cfgEnRango(k, guardado[k])) c[k] = guardado[k];
   c.ref_tramo = refTramoDe(guardado?.ref_tramo);   // la referencia por tamaño (2026-11-18), solo lo ajustado y en rango

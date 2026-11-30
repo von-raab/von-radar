@@ -4,6 +4,7 @@
 import { supabase } from './cliente.js';
 import { pedir, alMenosUna } from './trabajo.js';
 import { repartirExistentes, sinVer } from '../calculo/piezas.js';
+/** @import { CambiosDe, Fila } from './tipos-de-la-base.js' */
 
 // S99: con updated_at, para decir de cuándo es una cifra escrita a mano o del export (calculo/captura.js: origenCifra).
 export const COLUMNAS_PIEZA = 'id, persona_id, campana_id, red, tipo, fecha, link, impresiones, alcance, likes, comentarios, compartidos, er, emv, extra, updated_at';
@@ -44,9 +45,10 @@ export const registrarPiezas = async (filas, campanaId) => {
   const nuevas = new Set(creadas.map(f => `${f.persona_id}\u001f${f.link}`));
   const saltadas = filas.filter(f => !nuevas.has(`${f.persona_id}\u001f${f.link}`));
   if (!saltadas.length) return { creadas, asignadas: [], previas: [], enOtra: [], yaAqui: 0, aqui: [], ocultas: 0 };
-  const existentes = await pedir(supabase.from('piezas').select(COLUMNAS_PIEZA)
+  // con link: se piden por link (in), así que ninguna viene sin
+  const existentes = /** @type {(Fila<'piezas'> & {link: string})[]} */ (await pedir(supabase.from('piezas').select(COLUMNAS_PIEZA)
     .in('persona_id', [...new Set(saltadas.map(f => f.persona_id))])
-    .in('link', [...new Set(saltadas.map(f => f.link))]));
+    .in('link', [...new Set(saltadas.map(f => f.link))])));
   const r = repartirExistentes(saltadas, existentes, campanaId);
   const extraDe = new Map(existentes.map(e => [e.id, e.extra ?? {}]));
   const asignadas = [];
@@ -74,7 +76,7 @@ export const soltarPiezas = async (previas, campanaId) => {
 /**
  * Cambia las cifras (y el ER y EMV que salen de ellas) de una pieza.
  * @param {number} id
- * @param {Record<string, number | null>} cambios
+ * @param {CambiosDe<'piezas'>} cambios
  */
 export const editarPieza = async (id, cambios) =>
   alMenosUna(await pedir(supabase.from('piezas').update(cambios).eq('id', id).select(COLUMNAS_PIEZA)))[0];

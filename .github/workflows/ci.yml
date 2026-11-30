@@ -108,7 +108,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      # Los tipos JSDoc de src/calculo (y de las reglas de admin-usuarios que importa) con tsc 5.9.3: menos de 1 s.
+      # Los tipos JSDoc con tsc 5.9.3: src/calculo (sin DOM) y src/datos, src/sesion y parte de src/app contra la forma
+      # de la base (src/datos/tipos-de-la-base.js). Unos 5 s.
       - run: npm run typecheck
       - run: npx vitest run
       # Los E2E le pasan funciones a enRadar que usan por nombre lo que ve main.js (P, CFG, tramoDe…): ESLint no lo

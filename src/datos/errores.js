@@ -91,6 +91,7 @@ const enviarASupabase = async lote => {
   throw Object.assign(new Error('No se pudo registrar el error'), { descartar: Boolean(error.code) });
 };
 
+/** @type {() => {vista?: string, version?: string}} */
 let contextoActual = () => ({ vista: 'acceso' });
 const REGISTRO = crearRegistro({
   enviar: enviarASupabase,

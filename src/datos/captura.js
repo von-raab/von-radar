@@ -11,6 +11,7 @@
 //     si el pedido llegó sin volver a pedirlo).
 import { supabase } from './cliente.js';
 import { pedir, ErrorGuardado } from './trabajo.js';
+/** @import { CambiosDe } from './tipos-de-la-base.js' */
 
 const NO = Object.freeze({ configurado: false });
 const FRESCO_MS = 10 * 60 * 1000;
@@ -103,7 +104,7 @@ export const leerConfigCaptura = () => pedir(supabase.rpc('estado_captura'));
 /**
  * Guarda los cambios de captura_config con la versión leída (como datos/config.js): si alguien guardó antes, la base no
  * cambia ninguna fila y se lanza un conflicto. 0 filas con la misma versión es la RLS (un admin sin su código, S76).
- * @param {Record<string, unknown>} cambios solo las columnas que cambian
+ * @param {CambiosDe<'captura_config'>} cambios solo las columnas que cambian
  * @param {number} version la leída
  * @returns {Promise<{version: number}>}
  */

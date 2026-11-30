@@ -99,6 +99,11 @@ describe('armarTipos: las tablas', () => {
     expect(texto).toMatch(/SupabaseClient<Base>\} ClienteBase/);
   });
 
+  test('trae SinColumnasMalas y FilaDelSelect, para que un select con una columna que no existe sea un error', () => {
+    expect(texto).toMatch(/@template T\s+\*\s+@typedef \{[\s\S]*?\} SinColumnasMalas/);
+    expect(texto).toMatch(/@typedef \{import\('@supabase\/postgrest-js'\)\.UnstableGetResult<[\s\S]*?\} FilaDelSelect/);
+  });
+
   test('dice que es generado y con qué comando se rehace', () => {
     expect(texto.split('\n')[0]).toMatch(/GENERADO/);
     expect(texto).toContain('node scripts/tipos-de-la-base.mjs');

@@ -285,7 +285,7 @@ const metaDeCampanas = (filas, todas) => {
   });
   const porTramo = agrupar(enBase, f => personaPor.get(f.persona_id)?.tramo || '');
   const eficiencia = TRAMO_ORDEN.filter(t => porTramo.has(t)).map(tramo => {
-    const l = porTramo.get(tramo);
+    const l = /** @type {any[]} */ (porTramo.get(tramo));   // está: el filter de arriba lo pidió con has
     return {
       tramo, invitados: l.length, publicaron: l.filter(f => f.publico).length,
       piezas: suma(l, f => num(f.piezas)), impresiones: suma(l, f => num(f.impresiones)), emv: suma(l, f => num(f.emv)),

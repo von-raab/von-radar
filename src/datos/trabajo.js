@@ -18,6 +18,7 @@ import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
 import { motivoAprobacion } from '../calculo/aprobacion.js';
 import { paginar } from './paginar.js';
 import { esFallaDeRed, MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
+/** @import { SinColumnasMalas, FilaNueva } from './tipos-de-la-base.js' */
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -92,12 +93,20 @@ const traducir = (error, status = error?.status) => {
   return errorGenerico(codigo);
 };
 
-/** Corre una consulta y devuelve sus filas; si falla, lanza un ErrorGuardado. */
+/** Lo que trae `data` cuando la consulta sale bien (la respuesta de supabase-js sin error). @template R @typedef {R extends {error: null, data: infer D} ? D : never} DatosDe */
+
+/**
+ * Corre una consulta y devuelve sus filas (lo que trae `data` cuando sale bien); si falla, lanza un ErrorGuardado. Una
+ * consulta cuyo select pide una columna que la tabla no tiene no se acepta: el typecheck lo dice (SinColumnasMalas).
+ * @template {{data: unknown, error: unknown, status?: number}} R
+ * @param {PromiseLike<R> & SinColumnasMalas<DatosDe<R>>} consulta
+ * @returns {Promise<DatosDe<R>>}
+ */
 export const pedir = async consulta => {
   let r;
   try { r = await consulta; } catch (e) { throw traducir(e); }
   if (r.error) throw traducir(r.error, r.status);
-  return r.data;
+  return /** @type {DatosDe<R>} */ (r.data);
 };
 // Un UPDATE que la RLS no deja pasar no da error: afecta 0 filas. Eso también es una falla.
 export const alMenosUna = filas => {
@@ -106,9 +115,12 @@ export const alMenosUna = filas => {
 };
 /**
  * Solo las columnas que el cliente escribe (las que vienen; undefined pasa a null). Plan y recordatorios.
- * @param {Record<string, any>} f @param {string[]} columnas
+ * @template {string} C
+ * @param {Record<string, any>} f @param {readonly C[]} columnas
+ * @returns {{[K in C]: any}}
  */
-export const solo = (f, columnas) => Object.fromEntries(columnas.filter(c => c in f).map(c => [c, f[c] ?? null]));
+export const solo = (f, columnas) =>
+  /** @type {any} */ (Object.fromEntries(columnas.filter(c => c in f).map(c => [c, f[c] ?? null])));
 
 /* ---------- las filas en memoria (S62) ---------- */
 // Cada guardado pide de vuelta las filas con las mismas columnas que la carga (COLUMNAS_CARGA) y las anota en memoria
@@ -144,7 +156,7 @@ export const guardarAltas = async altas => {
   let filasC, filasK = [];
   try {
     filasC = await pedir(supabase.from('cuentas').insert(altas.flatMap(a => a.cuentas)).select(COLUMNAS_CARGA.cuentas));
-    const contactos = altas.map(a => a.contacto).filter(Boolean);
+    const contactos = altas.map(a => a.contacto).filter(c => c !== null);   // filaContacto: la fila o null
     // la fila completa (la carga de B trae de contactos solo la tarifa): lo recién escrito ya queda leído
     if (contactos.length) filasK = await pedir(supabase.from('contactos').insert(contactos).select(COLUMNAS_CONTACTO));
   } catch (e) {
@@ -316,7 +328,8 @@ export const migrarFotos = async lista => {
   const conFoto = new Set(ya.filter(f => f.foto).map(f => f.id));
   const nuevas = lista.filter(f => !conFoto.has(f.persona_id));
   const blobs = nuevas.map(f => {
-    const blob = aBlob(separarDataUrl(f.valor));
+    // importarTrabajo solo le pasa las que son data URL (esFoto)
+    const blob = aBlob(/** @type {{tipo: string, base64: string}} */ (separarDataUrl(f.valor)));
     const mal = validarSalida(blob);
     if (mal) throw new ErrorGuardado(`Una de las fotos importadas no sirve. ${mal}`, 'base');
     return blob;
@@ -461,7 +474,8 @@ const COLUMNAS_RESTAURAR = ['campana_id', 'persona_id', 'piezas', 'activado', 'p
 export const restaurarCreadores = async quitado => {
   const { filas = [], plan = [], papelera = [] } = Array.isArray(quitado) ? { filas: quitado } : (quitado || {});
   if (!filas.length) return { filas: [], plan: [], planFalto: false };
-  const nuevas = filas.map(f => Object.fromEntries(COLUMNAS_RESTAURAR.filter(c => c in f).map(c => [c, f[c]])));
+  const nuevas = /** @type {FilaNueva<'campana_creadores'>[]} */ (
+    filas.map(f => Object.fromEntries(COLUMNAS_RESTAURAR.filter(c => c in f).map(c => [c, f[c]]))));
   const vueltas = alDia('campana_creadores', alMenosUna(await pedir(supabase.from('campana_creadores').insert(nuevas)
     .select(COLUMNAS_CARGA.campana_creadores))));
   if (!plan.length) return { filas: vueltas, plan: [], planFalto: false };
@@ -578,11 +592,14 @@ export const leerPropuesta = async id => {
  * @returns {Promise<{hecho: string[], falla?: string, error?: any, propuestas: any[], campanas: any[]}>}
  */
 export const importarTrabajo = async plan => {
+  /** @type {string[]} */
   const hecho = [];
+  /** @type {{hecho: string[], propuestas: any[], campanas: any[]}} */
   const salida = { hecho, propuestas: [], campanas: [] };
   // Las fotos en base64 no van al historial de ediciones: van a Storage (S21).
   const esFoto = e => e.campo === 'foto' && separarDataUrl(e.valor);
   const fotos = plan.ediciones.filter(esFoto);
+  /** @type {[string, () => Promise<unknown>][]} */
   const pasos = [
     ['altas', () => guardarAltas(plan.altas)],
     ['fotos', () => migrarFotos(fotos)],

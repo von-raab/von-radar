@@ -20,6 +20,7 @@ import {
   crearAlmacenSesion, mantenerDe, textoMantener, CLAVE_MANTENER, CLAVE_DESDE, CLAVE_AVISO_VENCIDA,
 } from '../calculo/sesion.js';
 import { MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
+/** @import { ClienteBase } from './tipos-de-la-base.js' */
 
 const URL_SUPABASE = import.meta.env.VITE_SUPABASE_URL || '';
 const CLAVE_PUBLICA = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
@@ -191,17 +192,22 @@ export const sondearBase = async () => {
  * (datos/sesion.js, cambiarMiClave). Si esa verificación (un signInWithPassword) se hiciera en `supabase`, supabase-js
  * guardaría la sesión nueva (aal1, solo la clave) en lugar de la que está en uso, y a quien tiene código Auth le
  * rechazaría el cambio (insufficient_aal) y la pestaña perdería lo de admin hasta volver a entrar. Otra storageKey:
- * no comparte el candado ni el canal entre pestañas con la sesión del Radar. Null sin configuración.
- * @returns {import('@supabase/supabase-js').SupabaseClient | null}
+ * no comparte el candado ni el canal entre pestañas con la sesión del Radar. Null sin configuración (para el typecheck,
+ * sin null, como `supabase`: solo se usa con la sesión iniciada).
+ * @returns {ClienteBase}
  */
-export const clienteDesechable = () => configurado
+export const clienteDesechable = () => /** @type {ClienteBase} */ (configurado
   ? createClient(URL_SUPABASE, CLAVE_PUBLICA, {
     auth: { storageKey: `${CLAVE_SESION}-verificacion`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
-  : null;
+  : null);
 
-/** El cliente, o null si el build no trae la configuración. */
-export const supabase = configurado
+/**
+ * El cliente, o null si el build no trae la configuración. Para el typecheck es un ClienteBase (la forma de la base,
+ * datos/tipos-de-la-base.js) sin null: sin configuración arranque.js se queda en la pantalla que lo dice y la app no
+ * se monta, y lo poco que puede correr antes lo mira igual (`if (!supabase)`).
+ */
+export const supabase = /** @type {ClienteBase} */ (configurado
   ? createClient(URL_SUPABASE, CLAVE_PUBLICA, {
     global: { fetch: conTopeYKeepalive },
     auth: {
@@ -214,4 +220,4 @@ export const supabase = configurado
       detectSessionInUrl: false,
     },
   })
-  : null;
+  : null);
