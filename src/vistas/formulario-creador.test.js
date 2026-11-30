@@ -1,4 +1,4 @@
-// S55 y S95 · Lo que muestra el diálogo "Formulario" de un creador en la campaña (solo en B): la última respuesta.
+// S55 y S95 · Lo que muestra el diálogo "Formulario" de un creador en la campaña: la última respuesta.
 // Sin navegador: se prueba el HTML. Todo sintético.
 import { describe, it, expect, vi } from 'vitest';
 

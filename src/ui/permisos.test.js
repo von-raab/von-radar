@@ -43,7 +43,7 @@ describe('lo que ve cada rol', () => {
 const elemento = (attrs = {}, hijos = []) => ({
   attrs: { ...attrs }, hijos, textContent: attrs.texto || '', title: '', hidden: false,
   get id() { return this.attrs.id || ''; },
-  get dataset() { return { ir: this.attrs['data-ir'], irB: this.attrs['data-ir-b'] }; },
+  get dataset() { return { ir: this.attrs['data-ir'], irAtajo: this.attrs['data-ir-atajo'] }; },
   setAttribute(k, v) { this.attrs[k] = String(v); },
   removeAttribute(k) { delete this.attrs[k]; },
   toggleAttribute(k, si) { if (si) this.attrs[k] = ''; else delete this.attrs[k]; },
@@ -56,7 +56,7 @@ const pagina = rol => {
   const nav = Object.fromEntries(['navHome', 'navAud', 'navEst', 'navRep', 'navClientes'].map(id => [id, elemento({ id })]));
   const lbl = elemento({ class: 'lbl', texto: 'Más' });
   const navMas = elemento({ id: 'navMas' }, [lbl]);
-  const atajos = ['desp', 'audit', 'efic', 'cfg'].map(v => elemento({ 'data-ir-b': v }));
+  const atajos = ['desp', 'audit', 'efic', 'cfg'].map(v => elemento({ 'data-ir-atajo': v }));
   const mit = id => elemento({ id, class: 'mit' });
   const secciones = elemento({ class: 'mgrupo' }, ['desp', 'cfg'].map(v => elemento({ class: 'mit', 'data-ir': v })));
   const prefs = elemento({ class: 'mgrupo' }, ['bTema', 'bSon', 'bTutM', 'bAyudaM', 'bManualM', 'bIntro'].map(mit));
@@ -70,7 +70,7 @@ const pagina = rol => {
   vi.stubGlobal('document', {
     body,
     getElementById: id => ({ ...nav, navMas, menuMas: menu })[id] || null,
-    querySelectorAll: s => (s === '[data-ir-b]' ? atajos : s === '#menuMas .mgrupo' ? grupos : []),
+    querySelectorAll: s => (s === '[data-ir-atajo]' ? atajos : s === '#menuMas .mgrupo' ? grupos : []),
   });
   return { nav, navMas, lbl, atajos, grupos, menu, body };
 };

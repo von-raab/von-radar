@@ -1,6 +1,6 @@
 // Mejoras después de la v4 · Contactos a pedido. Antes la carga bajaba de `contactos` el RUT, el teléfono, la
 // dirección, el correo y `extra` de todos (en producción, 6.504 filas en 7 páginas y 1,29 MB): una copia masiva de
-// datos personales en cada navegador, para usarla casi solo en la ficha y el editor. Ahora, en B:
+// datos personales en cada navegador, para usarla casi solo en la ficha y el editor. Ahora:
 //   - al entrar, un pedido chico: `contactos?select=persona_id,tarifa&tarifa=not.is.null` (la tarifa la usan Scouting
 //     y el canje de invitados);
 //   - al abrir la ficha (o el editor), un pedido de la fila de esa persona; la ficha dice "Cargando…" mientras llega y
@@ -42,7 +42,7 @@ const idConContacto = async () => (await leerBase('personas?select=id&usuario=eq
 const valorDe = (page, lista, rotulo) => page.locator(`#ficha .${lista} .cfil`, { has: page.locator('.k', { hasText: rotulo }) })
   .locator('.v');
 
-test('en B, al entrar: un solo pedido chico a contactos (persona_id y tarifa) y ningún dato personal en memoria', async ({ page }) => {
+test('al entrar: un solo pedido chico a contactos (persona_id y tarifa) y ningún dato personal en memoria', async ({ page }) => {
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page);
   await expect.poll(() => pedidos.filter(p => p.bytes !== null).length).toBe(1);
@@ -61,7 +61,7 @@ test('en B, al entrar: un solo pedido chico a contactos (persona_id y tarifa) y 
   expect(errores).toEqual([]);
 });
 
-test('en B, abrir la ficha pide la fila de esa persona (un pedido), la muestra y la vuelve a leer al reabrirla', async ({ page }) => {
+test('abrir la ficha pide la fila de esa persona (un pedido), la muestra y la vuelve a leer al reabrirla', async ({ page }) => {
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page);
   await expect.poll(() => pedidos.length).toBe(1);
@@ -87,7 +87,7 @@ test('en B, abrir la ficha pide la fila de esa persona (un pedido), la muestra y
   expect(errores).toEqual([]);
 });
 
-test('en B, mientras llega la fila la ficha dice "Cargando…" (sin "falta" ni copiar) y se completa sola', async ({ page }) => {
+test('mientras llega la fila la ficha dice "Cargando…" (sin "falta" ni copiar) y se completa sola', async ({ page }) => {
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   let soltar;
@@ -106,7 +106,7 @@ test('en B, mientras llega la fila la ficha dice "Cargando…" (sin "falta" ni c
   expect(errores).toEqual([]);
 });
 
-test('en B, si no se puede leer la fila lo dice, y "Reintentar" la trae', async ({ page }) => {
+test('si no se puede leer la fila lo dice, y "Reintentar" la trae', async ({ page }) => {
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   let fallar = true;
@@ -126,7 +126,7 @@ test('en B, si no se puede leer la fila lo dice, y "Reintentar" la trae', async 
   expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
 });
 
-test('en B, "Editar plantilla" muestra lo que tiene la base de la fila recién leída', async ({ page }) => {
+test('"Editar plantilla" muestra lo que tiene la base de la fila recién leída', async ({ page }) => {
   const errores = await abrirRadar(page);
   const id = await idConContacto();
   await abrirFicha(page, id);
@@ -138,7 +138,7 @@ test('en B, "Editar plantilla" muestra lo que tiene la base de la fila recién l
   expect(errores).toEqual([]);
 });
 
-test('en B, Auditoría cuenta teléfono, RUT y dirección con la base (HEAD), sin bajar filas', async ({ page }) => {
+test('Auditoría cuenta teléfono, RUT y dirección con la base (HEAD), sin bajar filas', async ({ page }) => {
   const pedidos = pedidosContactos(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await expect.poll(() => pedidos.length).toBe(1);

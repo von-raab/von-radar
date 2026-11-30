@@ -1,4 +1,4 @@
-// S68 · Campañas editables, archivables y con brief completo (solo en B; docs/historia/slices/S68-campanas-editables.md).
+// S68 · Campañas editables, archivables y con brief completo (docs/historia/slices/S68-campanas-editables.md).
 //
 //   * U4: "Editar campaña" reabre el brief de B con lo que tiene y guarda con la versión leída: el nombre y las fechas
 //     nuevos se ven en la vista y en la lista. "Archivar" (con confirmación en la vista y Deshacer) la saca del Home y
@@ -13,7 +13,7 @@ import { abrirRadar, enRadar, recargarAlDia, q, vigilarErrores, abrirNuevaCampan
 import { leerBase, escribirBase, rpc, borrarCampana } from './sesiones.mjs';
 
 
-/** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
+/** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre, { antes } = {}) => {
   await abrirNuevaCampana(page);
   await page.fill('#cDesde', '2026-12-01');

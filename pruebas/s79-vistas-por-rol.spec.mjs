@@ -1,4 +1,4 @@
-// S79 · Vistas por rol (solo en B). Ver docs/historia/slices/S79-vistas-por-rol.md.
+// S79 · Vistas por rol. Ver docs/historia/slices/S79-vistas-por-rol.md.
 //
 // Estadística, Reportes y lo que cuelga de Más (Ajustes, Despacho, Auditoría, Eficiencia, las preferencias y la
 // migración) son solo de admin: un miembro `equipo` no las ve en la barra, ni en ⌘K, ni en los atajos de la barra, ni
@@ -22,7 +22,7 @@ const DE_ADMIN = ['bSon', 'bIntroModo', 'bIntro', 'bImportar', 'bExportar'];
 // Los ids de lo que se ve de verdad (con caja y sin visibility:hidden) entre lo que calza con el selector.
 const aLaVista = (page, selector) => page.evaluate(s => [...document.querySelectorAll(s)]
   .filter(e => e.checkVisibility({ visibilityProperty: true }))
-  .map(e => e.id || e.dataset.ir || e.dataset.irB || ''), selector);
+  .map(e => e.id || e.dataset.ir || e.dataset.irAtajo || ''), selector);
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const abrirMenu = async page => {
   await page.click('#navMas');
@@ -46,7 +46,7 @@ test.describe('equipo, en escritorio (1440 px)', () => {
     await expect(page.locator('#navMas .ico-sesion')).toBeVisible();
     await expect(page.locator('#navMas .ico-mas')).toBeHidden();
     // los atajos de Más en la barra (Despacho, Auditoría, Eficiencia, Equipo, Ajustes): ninguno
-    expect(await aLaVista(page, '#bSecciones button')).toEqual([]);
+    expect(await aLaVista(page, '#atajosBarra button')).toEqual([]);
     for (const b of ['#navAud', '#navEst', '#navRep']) await expect(page.locator(b)).toBeHidden();
     expect(await desborde(page)).toBeLessThanOrEqual(1);
     expect(errores).toEqual([]);
@@ -270,7 +270,7 @@ test.describe('admin, en escritorio (1440 px)', () => {
     await expect(page.locator('#navMas .lbl')).toHaveText('Más');
     await expect(page.locator('#navMas .ico-mas')).toBeVisible();
     await expect(page.locator('#navMas .ico-sesion')).toBeHidden();
-    expect(await aLaVista(page, '#bSecciones button')).toEqual(['desp', 'audit', 'efic', 'equipo', 'cfg']);
+    expect(await aLaVista(page, '#atajosBarra button')).toEqual(['desp', 'audit', 'efic', 'equipo', 'cfg']);
     await abrirMenu(page);
     await expect(page.locator('#menuMas')).toHaveAttribute('aria-label', 'Más secciones');
     const menu = await aLaVista(page, '#menuMas .mit');

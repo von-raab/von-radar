@@ -1,4 +1,4 @@
-// S96 · Aprobación de contenido: el flujo del equipo (solo en B). En una campaña que pide aprobación
+// S96 · Aprobación de contenido: el flujo del equipo. En una campaña que pide aprobación
 // (campanas.extra.aprobacion), cada pieza comprometida trae su estado como un chip que abre el panel de la pieza:
 // pegar el borrador → Enviar a revisión → Pedir cambios (sin comentario no deja; con comentario sí) → Enviar el borrador
 // nuevo → Aprobar → registrar el link en Publicaciones → Publicada. Los comentarios internos no salen en "Con el
@@ -12,7 +12,7 @@ const piezaEnBase = id => leerBase(`piezas_plan?select=id,estado,borrador_link,r
 const comentariosEnBase = id => leerBase(`pieza_comentarios?select=id,texto,interno,accion,origen&pieza_plan_id=eq.${id}&order=id`);
 
 /**
- * Crea en B una campaña con 2 creadores (1 Reel cada uno), le pide aprobación (el interruptor del brief, S95) y arma
+ * Crea una campaña con 2 creadores (1 Reel cada uno), le pide aprobación (el interruptor del brief, S95) y arma
  * sus piezas comprometidas.
  * Devuelve el código, los ids de los creadores y las piezas, con la vista de la campaña abierta.
  */

@@ -1,4 +1,4 @@
-// S62, cambios en vivo y copia local sin pisar lo propio (solo en B).
+// S62, cambios en vivo y copia local sin pisar lo propio.
 // - H-bug 2: un cambio en vivo de otra persona rearma el estado desde las filas en memoria; lo que uno acaba de
 //   guardar (acá, el teléfono de un creador) tiene que seguir ahí, no volver al valor viejo.
 // - H-bug 8: una campaña que otra persona borró mientras el Radar estaba cerrado no vuelve con la copia local: al
@@ -24,7 +24,7 @@ const campanasDeLaCopia = page => page.evaluate(() => new Promise(ok => {
   };
 }));
 
-test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno acaba de guardar', async ({ browser }) => {
+test('un cambio en vivo de otra persona no deshace el teléfono que uno acaba de guardar', async ({ browser }) => {
   const [{ id }] = await leerBase('personas?select=id&usuario=eq.sintetica_27');
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
@@ -64,7 +64,7 @@ test('en B, un cambio en vivo de otra persona no deshace el teléfono que uno ac
   await contexto.close();
 });
 
-test('en B, una campaña que otro borró con el Radar cerrado no vuelve con la copia local', async ({ browser }) => {
+test('una campaña que otro borró con el Radar cerrado no vuelve con la copia local', async ({ browser }) => {
   const nombre = unico();
   const r = await escribirBase('campanas', { rol: 'admin', cuerpo: { nombre, tipo: 'campana', origen: 'radar' } });
   expect(r.status).toBe(201);

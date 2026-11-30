@@ -251,7 +251,7 @@ const crearBarra = (barra, o) => {
     return { tipo: panel, id: v, nombre: op ? op.l.split(' · ')[0] : '' };
   };
   // el alto de la barra, para que los avisos (y su "Deshacer") suban sobre ella aunque se haga de dos líneas
-  const medir = () => { if (barra.classList.contains('on')) document.documentElement.style.setProperty('--b-lote-alto', `${barra.offsetHeight}px`); };
+  const medir = () => { if (barra.classList.contains('on')) document.documentElement.style.setProperty('--app-lote-alto', `${barra.offsetHeight}px`); };
   const pintar = () => { pintarBarra(); medir(); };
   const pintarBarra = () => {
     const ver = o.visible() && o.sel.n() > 0;

@@ -32,8 +32,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - `campanas.js` es el archivo de entrada (los exports de siempre y `montarCampanas`); cada parte, en `vistas/campanas/`:
   - `lista.js`: la lista de campañas (`pintarCamps`).
   - `brief.js`: el brief, el paso 1 (`BRIEF`, `avisarBrief`, `extraDeBrief`), y editar una campaña ya creada
-    (`editarCampanaB`, `terminarEdicion`, `guardarEdicion`). `CREAR` guarda lo que comparten las partes (`briefPintado`,
-    `desdeSolo`, `editando`).
+    (`editarBriefDeCampana`, `terminarEdicion`, `guardarEdicion`). `CREAR` guarda lo que comparten las partes
+    (`briefPintado`, `desdeSolo`, `editando`).
   - `invitados.js`: el paso 1 en pantalla (chips, keywords, filtros), las sugerencias (`pintarSug`), los invitados
     (`SEL`, `INV`, `agregarInvitado`, `pintarSel`) y el pie (`pintarPieCamp`).
   - `pegar-lista.js`: pegar una lista de cuentas (`pegarHandles`, `clicEnPegaRes`).

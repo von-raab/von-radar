@@ -1,13 +1,13 @@
 /* ============================================================================================
    el reporte final de una campaña (S57, vistas/reporte-final.js; carga con la vista). El documento
    (.rf) es compartido con la página pública: sus reglas están en estilos/reporte-final.css; acá van sus tokens con
-   los --b-* del Radar, la barra de acciones (Volver, Imprimir / PDF, Excel, Google Slides, Compartir) y la
+   los --app-* del Radar, la barra de acciones (Volver, Imprimir / PDF, Excel, Google Slides, Compartir) y la
    impresión: al imprimir sale solo el documento. Todo va bajo :root[data-diseno="b"].
    ============================================================================================ */
 :root[data-diseno="b"] #vRepFinal{
-  --rf-text:var(--b-text); --rf-muted:var(--b-muted); --rf-surface:var(--b-surface); --rf-raised:var(--b-raised);
-  --rf-border:var(--b-border); --rf-rule:var(--b-rule); --rf-am:var(--b-am); --rf-r:var(--b-r-card);
-  --rf-letra:var(--b-letra); --rf-titular:var(--b-titular);
+  --rf-text:var(--app-text); --rf-muted:var(--app-muted); --rf-surface:var(--app-surface); --rf-raised:var(--app-raised);
+  --rf-border:var(--app-border); --rf-rule:var(--app-rule); --rf-am:var(--app-am); --rf-r:var(--app-r-card);
+  --rf-letra:var(--app-letra); --rf-titular:var(--app-titular);
   --rf-serie:#9E8608;   /* la serie de B (la misma del panel de Clientes, S58) */
 }
 :root[data-diseno="b"][data-theme="dark"] #vRepFinal{--rf-serie:#A89414}
@@ -20,10 +20,10 @@
    principal); en el celular se acomodan en dos filas */
 :root[data-diseno="b"] .rf-acciones{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding-top:24px}
 :root[data-diseno="b"] .rf-acciones .rf-acc{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
-:root[data-diseno="b"] .rf-acciones .pbtn:disabled{color:var(--b-muted)}
-:root[data-diseno="b"] .rf-msg{margin:0;min-height:1.4em;font-size:var(--b-fs-chico);color:var(--b-muted)}
-:root[data-diseno="b"] .rf-msg.ok{color:var(--b-pos)}
-:root[data-diseno="b"] .rf-msg.error{color:var(--b-neg-ink)}
+:root[data-diseno="b"] .rf-acciones .pbtn:disabled{color:var(--app-muted)}
+:root[data-diseno="b"] .rf-msg{margin:0;min-height:1.4em;font-size:var(--app-fs-chico);color:var(--app-muted)}
+:root[data-diseno="b"] .rf-msg.ok{color:var(--app-pos)}
+:root[data-diseno="b"] .rf-msg.error{color:var(--app-neg-ink)}
 :root[data-diseno="b"] #rfCompartir{max-width:560px}
 @media (max-width:600px){
   :root[data-diseno="b"] .rf-acciones .rf-acc{margin-left:0;width:100%}

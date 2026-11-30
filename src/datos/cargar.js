@@ -24,7 +24,7 @@ const POR_PAGINA = 1000;
 // ida y vuelta. Las tres tablas grandes juntas son ~18 pedidos por la misma conexión HTTP/2.
 const PAGINAS_A_LA_VEZ = 6;
 // Lecturas de una tabla cuyas páginas no calzan antes de quedarse con la última (sin filas repetidas): solo pasa si la
-// tabla cambia justo mientras se lee, y lo que falte lo trae la carga siguiente (o los cambios en vivo, en B).
+// tabla cambia justo mientras se lee, y lo que falte lo trae la carga siguiente (o los cambios en vivo).
 const INTENTOS = 3;
 
 // Qué se pide de cada tabla y en qué orden (el orden fija el de las listas en memoria); el cuarto elemento, si está,

@@ -3,13 +3,13 @@
 //   "Guardado" sin reintentar. Ahora dice "Sin guardar…" y Scouting vuelve a guardar solo; recién entonces "Guardado".
 // - E4 (fiabilidad-3): escribir en la propuesta y apretar "Salir" antes del segundo del autoguardado no la guardaba.
 //   Ahora el PATCH sale antes de /auth/v1/logout.
-// - E4b: cerrar la pestaña con un guardado programado o en curso no preguntaba. Ahora el navegador pide confirmar
-//   (solo en B), y sin nada pendiente cierra sin preguntar.
+// - E4b: cerrar la pestaña con un guardado programado o en curso no preguntaba. Ahora el navegador pide confirmar,
+//   y sin nada pendiente cierra sin preguntar.
 // - E4c (mejoras, 2026-11-18): con un guardado que falló (500, sin red, tope de tiempo) ya no hay nada en curso ni
-//   programado y recargar no preguntaba: el cambio se perdía sin aviso. Ahora pregunta (solo en B) hasta que se guarda
+//   programado y recargar no preguntaba: el cambio se perdía sin aviso. Ahora pregunta hasta que se guarda
 //   bien; reintentado con éxito, la barra dice "Guardado" y recarga sin preguntar.
 // - E4d (mejoras, 2026-11-18): con un error de la base al guardar la propuesta abierta, la barra decía "Vuelve a
-//   intentar" sin decir cómo, y "Guardar propuesta" creaba otra propuesta con lo mismo. Ahora (en B) la barra dice
+//   intentar" sin decir cómo, y "Guardar propuesta" creaba otra propuesta con lo mismo. Ahora la barra dice
 //   "Toca Reintentar" (S107: antes "Haz clic aquí para reintentar", sobre la barra) y el botón Reintentar de al lado
 //   la guarda; Guardar reintenta esa y no crea otra.
 // Todo sintético, con un sufijo de esta corrida. E4 sale de Auth: usa una cuenta propia (e2e.s76.guardados.*), no la
@@ -89,7 +89,7 @@ test.describe('salir y cerrar sin perder el último cambio', () => {
   });
 });
 
-test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
+test.describe('E4b: el aviso al cerrar la pestaña', () => {
   test('con un guardado programado, cerrar la pestaña pide confirmar; quedarse lo guarda', async ({ page }) => {
     const errores = await abrirRadar(page);
     const cli = `Cliente guardados ${SUF} cerrar`;
@@ -123,7 +123,7 @@ test.describe('E4b: el aviso al cerrar la pestaña (solo en B)', () => {
   });
 });
 
-test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
+test.describe('E4c: el aviso con un guardado que falló', () => {
   test('con un 500 al guardar, recargar pide confirmar; reintentado con éxito, recarga sin preguntar', async ({ page }) => {
     const errores = await abrirRadar(page);
     const id = await guardarPropuesta(page, `Cliente guardados ${SUF} falla`);
@@ -170,7 +170,7 @@ test.describe('E4c: el aviso con un guardado que falló (solo en B)', () => {
   });
 });
 
-test.describe('E4d: reintentar la propuesta que no se guardó (solo en B)', () => {
+test.describe('E4d: reintentar la propuesta que no se guardó', () => {
   test('con un 500, la barra dice cómo reintentar, Guardar no crea otra propuesta y el botón Reintentar la guarda', async ({ page }) => {
     const errores = await abrirRadar(page);
     const cli = `Cliente guardados ${SUF} reintento`;

@@ -41,7 +41,7 @@ const enviarApi = async (token, acepta, datos) => {
   return r.json();
 };
 
-/** Crea en B una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
+/** Crea una campaña con un creador y abre su vista: devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
   const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: `Marca S55 ${SUF}` });
   return { cod, pid };

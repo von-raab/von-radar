@@ -6,8 +6,8 @@
 /* "Volver a campañas" es la miga de pan: texto, no botón. Debajo, el nombre de la pantalla. */
 :root[data-diseno="b"] #vCamp .titfila{padding:24px 0 8px}
 :root[data-diseno="b"] #bVolverCamps{min-height:32px;padding:0 8px 0 0;background:transparent;border-color:transparent;
-  color:var(--b-muted);font-weight:500}
-:root[data-diseno="b"] #bVolverCamps:hover{background:transparent;border-color:transparent;color:var(--b-text);
+  color:var(--app-muted);font-weight:500}
+:root[data-diseno="b"] #bVolverCamps:hover{background:transparent;border-color:transparent;color:var(--app-text);
   text-decoration:underline;text-underline-offset:3px}
 /* el h1 de la vista, bajo el botón de volver */
 :root[data-diseno="b"] #vCamp .titfila .tit1{margin-top:10px}
@@ -17,13 +17,13 @@
   margin-bottom:20px}
 :root[data-diseno="b"] #vCamp .ptit h3{margin:0}
 :root[data-diseno="b"] #vCamp .ptit .h{order:1;flex-basis:100%;margin:0;text-align:left;font-size:13.5px;line-height:1.5;
-  color:var(--b-muted)}
+  color:var(--app-muted)}
 :root[data-diseno="b"] #vCamp .ptit > .pbtn{margin-left:auto}
 
 /* "Calcular proyección" pasa a secundario: el amarillo queda para "Crear campaña". */
-:root[data-diseno="b"] #vCamp #bArmar{background:var(--b-surface);
-  border-color:var(--b-control);color:var(--b-text)}
-:root[data-diseno="b"] #vCamp #bArmar:hover{background:var(--b-surface);border-color:var(--b-text)}
+:root[data-diseno="b"] #vCamp #bArmar{background:var(--app-surface);
+  border-color:var(--app-control);color:var(--app-text)}
+:root[data-diseno="b"] #vCamp #bArmar:hover{background:var(--app-surface);border-color:var(--app-text)}
 
 /* los campos: cinco en una fila en escritorio, tres en tablet, dos en el celular */
 :root[data-diseno="b"] #vCamp .campos{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -66,27 +66,27 @@
   :root[data-diseno="b"] #vCamp #briefB .campo.ancho{grid-column:span 1}
 }
 /* el título de un grupo de chips se ve igual que la etiqueta de un campo */
-:root[data-diseno="b"] #vCamp #briefB .lbl{font-family:var(--b-letra);font-size:13px;font-weight:500;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp #briefB .ayuda{font-size:12.5px;line-height:1.45;color:var(--b-faint)}
+:root[data-diseno="b"] #vCamp #briefB .lbl{font-family:var(--app-letra);font-size:13px;font-weight:500;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp #briefB .ayuda{font-size:12.5px;line-height:1.45;color:var(--app-faint)}
 :root[data-diseno="b"] #vCamp .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
 :root[data-diseno="b"] #vCamp .chips .tag{flex:none;white-space:nowrap}
 /* las fechas: un campo nativo, del alto de los demás; el que falta queda marcado */
 :root[data-diseno="b"] #vCamp #briefB input[type=date]{min-height:36px;padding:0 10px;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vCamp #briefB [aria-invalid="true"]{border-color:var(--b-neg);outline-color:var(--b-neg)}
+:root[data-diseno="b"] #vCamp #briefB [aria-invalid="true"]{border-color:var(--app-neg);outline-color:var(--app-neg)}
 /* las keywords elegidas, cada una con su ✕, y el campo para escribir la siguiente al final */
 :root[data-diseno="b"] #vCamp .kws{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 :root[data-diseno="b"] #vCamp .kws #cKwChips{display:contents}
 :root[data-diseno="b"] #vCamp .kws #cKwCombo{flex:1 1 220px;min-width:0}
 :root[data-diseno="b"] #vCamp .kw{display:inline-flex;align-items:center;gap:2px;min-height:30px;padding:0 2px 0 10px;
-  background:var(--b-am-100);border:1px solid var(--b-am-200);border-radius:var(--b-r-control);color:var(--b-am-tinta);
+  background:var(--app-am-100);border:1px solid var(--app-am-200);border-radius:var(--app-r-control);color:var(--app-am-tinta);
   font-size:13px;font-weight:600;white-space:nowrap}
 :root[data-diseno="b"] #vCamp .kwx{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;
-  background:transparent;border-radius:var(--b-r-chip);color:var(--b-am-tinta);font-size:15px;line-height:1;cursor:pointer}
-:root[data-diseno="b"] #vCamp .kwx:hover{background:var(--b-am-200)}
-:root[data-diseno="b"] #vCamp .kwx:focus-visible{outline:2px solid var(--b-text);outline-offset:0}
+  background:transparent;border-radius:var(--app-r-chip);color:var(--app-am-tinta);font-size:15px;line-height:1;cursor:pointer}
+:root[data-diseno="b"] #vCamp .kwx:hover{background:var(--app-am-200)}
+:root[data-diseno="b"] #vCamp .kwx:focus-visible{outline:2px solid var(--app-text);outline-offset:0}
 /* el aviso del brief (falta una fecha, ninguna plataforma): bajo los campos, en el tono negativo */
-:root[data-diseno="b"] #vCamp #briefAviso{margin:12px 0 0;padding:8px 12px;background:var(--b-neg-bg);
-  border-radius:var(--b-r-control);color:var(--b-neg-ink);font-size:13px;font-weight:500}
+:root[data-diseno="b"] #vCamp #briefAviso{margin:12px 0 0;padding:8px 12px;background:var(--app-neg-bg);
+  border-radius:var(--app-r-control);color:var(--app-neg-ink);font-size:13px;font-weight:500}
 :root[data-diseno="b"] #vCamp #briefAviso[hidden]{display:none}
 
 /* ---------- Qué sí / Qué no y editar la campaña (S68) ----------
@@ -118,49 +118,49 @@
 :root[data-diseno="b"] .cbx{position:relative}
 :root[data-diseno="b"] .cbx-in{width:100%}
 :root[data-diseno="b"] .cbx-lista{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;max-height:240px;
-  overflow:auto;margin:0;padding:4px;list-style:none;background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-card);box-shadow:var(--b-flota)}   /* taste-skill-ignore: la lista flota sobre la página */
+  overflow:auto;margin:0;padding:4px;list-style:none;background:var(--app-surface);border:1px solid var(--app-border);
+  border-radius:var(--app-r-card);box-shadow:var(--app-flota)}   /* taste-skill-ignore: la lista flota sobre la página */
 :root[data-diseno="b"] .cbx-lista[hidden]{display:none}
-:root[data-diseno="b"] .cbx-op{padding:7px 10px;border-radius:var(--b-r-control);font-size:14px;line-height:1.35;
-  color:var(--b-text);cursor:pointer}
+:root[data-diseno="b"] .cbx-op{padding:7px 10px;border-radius:var(--app-r-control);font-size:14px;line-height:1.35;
+  color:var(--app-text);cursor:pointer}
 :root[data-diseno="b"] .cbx-op:hover,
-:root[data-diseno="b"] .cbx-op.activo{background:var(--b-raised)}
+:root[data-diseno="b"] .cbx-op.activo{background:var(--app-raised)}
 :root[data-diseno="b"] .cbx-op[aria-selected="true"]{font-weight:600}
-:root[data-diseno="b"] .cbx-nada{padding:7px 10px;font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] .cbx-nada{padding:7px 10px;font-size:13px;color:var(--app-muted)}
 
 /* ---------- A quién invitamos: personas, no fichas de color ----------
    Una lista en un solo marco, en dos columnas que se leen hacia abajo (van ordenadas por engagement):
    iniciales en círculo, el nombre, los datos en gris completos y un "+" secundario. */
-:root[data-diseno="b"] #vCamp .sug{display:block;columns:2 400px;column-gap:16px;column-rule:1px solid var(--b-rule);
-  padding:8px;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vCamp .sug{display:block;columns:2 400px;column-gap:16px;column-rule:1px solid var(--app-rule);
+  padding:8px;background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] #vCamp .sug > .vacia{column-span:all}
 :root[data-diseno="b"] #vCamp .sugrow{break-inside:avoid;display:flex;align-items:center;gap:12px;margin:0;
-  padding:10px 10px 10px 12px;background:transparent;border:0;border-radius:var(--b-r-control)}
-:root[data-diseno="b"] #vCamp .sugrow:hover{background:var(--b-raised);border-color:transparent}
-:root[data-diseno="b"] #vCamp .sugrow:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
+  padding:10px 10px 10px 12px;background:transparent;border:0;border-radius:var(--app-r-control)}
+:root[data-diseno="b"] #vCamp .sugrow:hover{background:var(--app-raised);border-color:transparent}
+:root[data-diseno="b"] #vCamp .sugrow:focus-visible{outline:2px solid var(--app-text);outline-offset:-2px}
 :root[data-diseno="b"] #vCamp .sugrow .nm{flex:1;min-width:0}
 /* el nombre completo, sin cortar (S36): si no cabe, baja de línea */
-:root[data-diseno="b"] #vCamp .sugrow .nm b{display:block;font-size:14px;font-weight:600;line-height:1.35;color:var(--b-text);
+:root[data-diseno="b"] #vCamp .sugrow .nm b{display:block;font-size:14px;font-weight:600;line-height:1.35;color:var(--app-text);
   white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 :root[data-diseno="b"] #vCamp .sugrow .nm > span{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;
-  color:var(--b-muted);white-space:normal;overflow:visible;text-overflow:clip;text-wrap:pretty}
+  color:var(--app-muted);white-space:normal;overflow:visible;text-overflow:clip;text-wrap:pretty}
 
 /* las iniciales: círculo con el tinte pálido de la categoría */
 :root[data-diseno="b"] #vCamp .av.trchip{width:36px;height:36px;flex:none;display:grid;place-items:center;padding:0;
-  border-radius:50%;font-family:var(--b-letra);font-weight:600;font-size:13px;line-height:1;letter-spacing:0;
+  border-radius:50%;font-family:var(--app-letra);font-weight:600;font-size:13px;line-height:1;letter-spacing:0;
   text-transform:none;background:var(--cb-plata);color:var(--cb-plata-tinta)}
 :root[data-diseno="b"] #vCamp .av.trchip.oro{background:var(--cb-oro);color:var(--cb-oro-tinta)}
 :root[data-diseno="b"] #vCamp .av.trchip.bronce{background:var(--cb-bronce);color:var(--cb-bronce-tinta)}
-:root[data-diseno="b"] #vCamp .av.trchip.elite{background:var(--b-surface);color:var(--b-text);border:1.5px solid var(--b-text)}
+:root[data-diseno="b"] #vCamp .av.trchip.elite{background:var(--app-surface);color:var(--app-text);border:1.5px solid var(--app-text)}
 
 /* "+" para agregar y "−" para quitar: blancos con borde, del mismo alto que los campos */
 :root[data-diseno="b"] #vCamp .addb{width:36px;height:36px;flex:none;display:inline-grid;place-items:center;padding:0;
-  background:var(--b-surface);border:1px solid var(--b-control);border-radius:var(--b-r-control);color:var(--b-text);
-  font-family:var(--b-letra);font-size:18px;font-weight:500;line-height:1;cursor:pointer}
-:root[data-diseno="b"] #vCamp .addb:hover{background:var(--b-surface);border-color:var(--b-text)}
+  background:var(--app-surface);border:1px solid var(--app-control);border-radius:var(--app-r-control);color:var(--app-text);
+  font-family:var(--app-letra);font-size:18px;font-weight:500;line-height:1;cursor:pointer}
+:root[data-diseno="b"] #vCamp .addb:hover{background:var(--app-surface);border-color:var(--app-text)}
 :root[data-diseno="b"] #vCamp .addb:active{transform:translateY(1px)}
-:root[data-diseno="b"] #vCamp .addb.quitar{width:32px;height:32px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .addb.quitar:hover{border-color:var(--b-neg);color:var(--b-neg);background:var(--b-surface)}
+:root[data-diseno="b"] #vCamp .addb.quitar{width:32px;height:32px;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp .addb.quitar:hover{border-color:var(--app-neg);color:var(--app-neg);background:var(--app-surface)}
 
 /* ---------- La campaña armada: primero la proyección, debajo los invitados ----------
    Las dos a todo el ancho: lado a lado, la más corta quedaba estirada con un hueco (y con listas largas,
@@ -168,12 +168,12 @@
    con 40 invitados, después de la lista quedaría fuera de la pantalla. */
 :root[data-diseno="b"] #vCamp .proy{grid-template-columns:minmax(0,1fr);gap:16px}
 :root[data-diseno="b"] #proyCard{order:-1;container:proy / inline-size}
-:root[data-diseno="b"] #vCamp .pcard{display:flex;flex-direction:column;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none;overflow:hidden}
-:root[data-diseno="b"] #vCamp .pcard .ph{padding:14px 16px;gap:12px;align-items:baseline;border-bottom:1px solid var(--b-border)}
-:root[data-diseno="b"] #vCamp .pcard .ph b{font-family:var(--b-letra);font-weight:600;font-size:15px;letter-spacing:0;
-  text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #vCamp .pcard .ph span{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .pcard{display:flex;flex-direction:column;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-card);box-shadow:none;overflow:hidden}
+:root[data-diseno="b"] #vCamp .pcard .ph{padding:14px 16px;gap:12px;align-items:baseline;border-bottom:1px solid var(--app-border)}
+:root[data-diseno="b"] #vCamp .pcard .ph b{font-family:var(--app-letra);font-weight:600;font-size:15px;letter-spacing:0;
+  text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #vCamp .pcard .ph span{font-size:13px;color:var(--app-muted)}
 :root[data-diseno="b"] #selBody{flex:1;display:flex;flex-direction:column}
 :root[data-diseno="b"] #vCamp .pcard .vacia{margin-top:auto;margin-bottom:auto;padding:32px 20px}
 
@@ -185,7 +185,7 @@
 :root[data-diseno="b"] #selBody .htab td{padding-top:6px;padding-bottom:6px;vertical-align:middle}
 :root[data-diseno="b"] #selBody .htab td b{font-weight:600}
 :root[data-diseno="b"] #selBody .htab tbody tr{cursor:pointer}
-:root[data-diseno="b"] #selBody .htab tbody tr:hover{background:var(--b-raised)}
+:root[data-diseno="b"] #selBody .htab tbody tr:hover{background:var(--app-raised)}
 :root[data-diseno="b"] #selBody .htab tbody tr:last-child td{border-bottom:0}
 :root[data-diseno="b"] #vCamp .piezas{width:64px;min-height:34px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums}
 /* en el celular la tabla pasa a filas de dos líneas: el nombre arriba; redes, seguidores y ER en gris
@@ -195,13 +195,13 @@
   :root[data-diseno="b"] #selBody .htab thead{display:none}
   :root[data-diseno="b"] #selBody .htab tbody{display:block}
   :root[data-diseno="b"] #selBody .htab tr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;
-    align-items:center;gap:2px 10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--b-rule)}
+    align-items:center;gap:2px 10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--app-rule)}
   :root[data-diseno="b"] #selBody .htab tr:last-child{border-bottom:0}
   :root[data-diseno="b"] #selBody .htab td{display:block;padding:0;border:0;text-align:left}
   :root[data-diseno="b"] #selBody .htab td:nth-child(1){grid-column:1 / 5;grid-row:1;min-width:0;padding:0;
     overflow-wrap:anywhere}
   :root[data-diseno="b"] #selBody .htab td:is(:nth-child(2),:nth-child(3),:nth-child(4)){grid-row:2;font-size:12.5px;
-    line-height:1.4;color:var(--b-muted)}
+    line-height:1.4;color:var(--app-muted)}
   :root[data-diseno="b"] #selBody .htab td:nth-child(3)::after{content:" seg"}
   :root[data-diseno="b"] #selBody .htab td:nth-child(4)::after{content:" ER"}
   :root[data-diseno="b"] #selBody .htab td:nth-child(5){grid-column:5;grid-row:1 / 3}
@@ -213,17 +213,17 @@
 :root[data-diseno="b"] #proyCard > .ph{order:0}
 :root[data-diseno="b"] #proyVacia,
 :root[data-diseno="b"] #proyKpis{order:1}
-:root[data-diseno="b"] #proyVuelo{order:2;margin:0;border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #proyVuelo{order:2;margin:0;border-top:1px solid var(--app-border)}
 :root[data-diseno="b"] #proyNota{order:3}
-:root[data-diseno="b"] #vCamp .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--b-border)}
-:root[data-diseno="b"] #vCamp .kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--b-surface)}
-:root[data-diseno="b"] #vCamp .kpi b{display:block;margin-top:auto;font-family:var(--b-titular);font-weight:600;font-size:24px;
-  line-height:1.1;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #vCamp .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--app-border)}
+:root[data-diseno="b"] #vCamp .kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--app-surface)}
+:root[data-diseno="b"] #vCamp .kpi b{display:block;margin-top:auto;font-family:var(--app-titular);font-weight:600;font-size:24px;
+  line-height:1.1;font-variant-numeric:tabular-nums;color:var(--app-text)}
 :root[data-diseno="b"] #vCamp .kpi span{order:-1;display:block;margin:0;font-size:12.5px;line-height:1.4;letter-spacing:0;
-  text-transform:none;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .kpi.big{grid-column:1 / -1;padding:18px 16px 16px;background:var(--b-surface);color:var(--b-text)}
+  text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp .kpi.big{grid-column:1 / -1;padding:18px 16px 16px;background:var(--app-surface);color:var(--app-text)}
 :root[data-diseno="b"] #vCamp .kpi.big b{font-size:32px}
-:root[data-diseno="b"] #vCamp .kpi.big span{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .kpi.big span{font-size:13px;color:var(--app-muted)}
 /* en una tarjeta ancha, las cifras van en una sola franja: el EMV esperado primero y más grande */
 @container proy (min-width:940px){
   :root[data-diseno="b"] #vCamp .kpis{grid-template-columns:minmax(200px,1.4fr) repeat(auto-fit,minmax(120px,1fr))}
@@ -234,20 +234,20 @@
 
 /* el equipo: cada persona como una etiqueta con sus iniciales */
 :root[data-diseno="b"] #vCamp .vtit{flex-wrap:wrap;gap:2px 10px;margin:14px 0 10px}
-:root[data-diseno="b"] #vCamp .vtit b{font-family:var(--b-letra);font-size:14px;font-weight:600;letter-spacing:0;
-  text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #vCamp .vtit span{font-size:13px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .vtit b{font-family:var(--app-letra);font-size:14px;font-weight:600;letter-spacing:0;
+  text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #vCamp .vtit span{font-size:13px;color:var(--app-muted)}
 :root[data-diseno="b"] #vCamp .vpista{gap:6px;margin-bottom:16px}
-:root[data-diseno="b"] #vCamp .vcarta{gap:8px;padding:4px 10px 4px 4px;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-control);box-shadow:none}
+:root[data-diseno="b"] #vCamp .vcarta{gap:8px;padding:4px 10px 4px 4px;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-control);box-shadow:none}
 :root[data-diseno="b"] #vCamp .vcarta .av{width:26px;height:26px;font-size:11.5px}
-:root[data-diseno="b"] #vCamp .vcarta b{font-size:13px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #vCamp .vcarta em{font-size:12px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .vcarta b{font-size:13px;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #vCamp .vcarta em{font-size:12px;color:var(--app-muted)}
 
 /* ---------- Poner en marcha: el aviso si la campaña no quedó guardada ---------- */
-:root[data-diseno="b"] #vCamp .aviso-guardado{margin:0 0 20px;padding:10px 14px;background:var(--b-neg-bg);
-  border:1px solid var(--b-neg-bg);border-radius:var(--b-r-card);color:var(--b-neg-ink);font-size:13.5px;line-height:1.5}
-:root[data-diseno="b"] #vCamp .aviso-guardado b{color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vCamp .aviso-guardado{margin:0 0 20px;padding:10px 14px;background:var(--app-neg-bg);
+  border:1px solid var(--app-neg-bg);border-radius:var(--app-r-card);color:var(--app-neg-ink);font-size:13.5px;line-height:1.5}
+:root[data-diseno="b"] #vCamp .aviso-guardado b{color:var(--app-neg-ink)}
 
 /* ---------- A quién invitamos, v2 (S37) ----------
    Arriba del todo, pegar una lista de cuentas: un campo de texto con el botón al lado y, debajo, lo
@@ -255,21 +255,21 @@
    grilla que los de siempre, el buscador primero y
    "Audiencia mujeres mínima" fuera. */
 :root[data-diseno="b"] #vCamp #pegarB{margin:0 0 20px;padding:16px;
-  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
-:root[data-diseno="b"] #vCamp #pegarB > label{display:block;margin-bottom:6px;font-family:var(--b-letra);font-size:13px;
-  font-weight:500;color:var(--b-muted)}
+  background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #vCamp #pegarB > label{display:block;margin-bottom:6px;font-family:var(--app-letra);font-size:13px;
+  font-weight:500;color:var(--app-muted)}
 :root[data-diseno="b"] #vCamp .pegafila{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
-:root[data-diseno="b"] #vCamp #pegaIn{flex:1 1 320px;min-height:36px;padding:8px 10px;resize:vertical;font-family:var(--b-letra);
+:root[data-diseno="b"] #vCamp #pegaIn{flex:1 1 320px;min-height:36px;padding:8px 10px;resize:vertical;font-family:var(--app-letra);
   line-height:1.4}
 :root[data-diseno="b"] #vCamp #pegaBtn{min-height:36px;flex:none}
-:root[data-diseno="b"] #vCamp .pegasum{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .pegasum b{color:var(--b-text);font-weight:600}
-:root[data-diseno="b"] #vCamp .pegaok{margin:10px 0 0;font-size:13.5px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .pegaok b{color:var(--b-text);font-weight:600}
+:root[data-diseno="b"] #vCamp .pegasum{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp .pegasum b{color:var(--app-text);font-weight:600}
+:root[data-diseno="b"] #vCamp .pegaok{margin:10px 0 0;font-size:13.5px;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp .pegaok b{color:var(--app-text);font-weight:600}
 /* cada cuenta por confirmar o que no está: una fila con su pregunta y lo que se puede apretar */
 :root[data-diseno="b"] #vCamp .pegaq{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0;
-  padding:10px 0 0;border-top:1px solid var(--b-rule);font-size:13.5px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .pegaq b{color:var(--b-text);font-weight:600}
+  padding:10px 0 0;border-top:1px solid var(--app-rule);font-size:13.5px;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp .pegaq b{color:var(--app-text);font-weight:600}
 :root[data-diseno="b"] #vCamp .pegaq .ph{flex:1 1 240px}
 :root[data-diseno="b"] #vCamp .pegaq .cands{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
 :root[data-diseno="b"] #vCamp .pegaq .cands .tag{min-height:30px;white-space:normal;text-align:left}
@@ -286,21 +286,21 @@
 :root[data-diseno="b"] #vCamp #fCiudadB #fCiudadCombo{flex:1 1 120px;min-width:0}
 
 /* "Agregado": el botón queda en el tinte positivo, con su texto, y no responde al puntero */
-:root[data-diseno="b"] #vCamp .addb.ok{width:auto;padding:0 10px;background:var(--b-pos-bg);border-color:var(--b-pos-bg);
-  color:var(--b-pos-ink);font-size:12.5px;font-weight:600;cursor:default}
-:root[data-diseno="b"] #vCamp .addb.ok:hover{border-color:var(--b-pos-bg)}
+:root[data-diseno="b"] #vCamp .addb.ok{width:auto;padding:0 10px;background:var(--app-pos-bg);border-color:var(--app-pos-bg);
+  color:var(--app-pos-ink);font-size:12.5px;font-weight:600;cursor:default}
+:root[data-diseno="b"] #vCamp .addb.ok:hover{border-color:var(--app-pos-bg)}
 :root[data-diseno="b"] #vCamp .addb.ok:active{transform:none}
-:root[data-diseno="b"] #vCamp .sugrow.ya .nm b{color:var(--b-muted)}
+:root[data-diseno="b"] #vCamp .sugrow.ya .nm b{color:var(--app-muted)}
 /* el nombre que vuela de la fila sugerida a "Creadores invitados" (lo mueve el JS; sin movimiento no se crea) */
-:root[data-diseno="b"] .vuela{position:fixed;z-index:60;pointer-events:none;padding:4px 10px;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-control);box-shadow:var(--b-flota);   /* taste-skill-ignore: flota sobre la página */
-  font-family:var(--b-letra);font-size:13.5px;font-weight:600;color:var(--b-text);white-space:nowrap;will-change:transform}
+:root[data-diseno="b"] .vuela{position:fixed;z-index:60;pointer-events:none;padding:4px 10px;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-control);box-shadow:var(--app-flota);   /* taste-skill-ignore: flota sobre la página */
+  font-family:var(--app-letra);font-size:13.5px;font-weight:600;color:var(--app-text);white-space:nowrap;will-change:transform}
 @media (prefers-reduced-motion:no-preference){
   :root[data-diseno="b"] #vCamp .invb tr.nueva td{animation:b-llego 1.4s ease-out}
-  @keyframes b-llego{0%{background:var(--b-am-100)}100%{background:transparent}}
+  @keyframes b-llego{0%{background:var(--app-am-100)}100%{background:transparent}}
 }
 
-/* la tabla de invitados en B: nombre y datos, las cuentas a seguir con su casilla, las piezas por
+/* la tabla de invitados: nombre y datos, las cuentas a seguir con su casilla, las piezas por
    formato (un número chico por formato del brief), el canje y, al final, el lápiz y el quitar */
 :root[data-diseno="b"] #vCamp .selb{overflow-x:auto}
 :root[data-diseno="b"] #selBody .htab.invb{min-width:0;width:100%}
@@ -310,22 +310,22 @@
 :root[data-diseno="b"] #selBody .htab.invb td{vertical-align:top;padding-top:10px;padding-bottom:10px}
 :root[data-diseno="b"] #selBody .htab.invb td.nombre{min-width:150px}
 :root[data-diseno="b"] #selBody .htab.invb .abrir{cursor:pointer}
-:root[data-diseno="b"] #selBody .htab.invb .abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px;border-radius:2px}
-:root[data-diseno="b"] #selBody .htab.invb .dato{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
+:root[data-diseno="b"] #selBody .htab.invb .abrir:focus-visible{outline:2px solid var(--app-text);outline-offset:2px;border-radius:2px}
+:root[data-diseno="b"] #selBody .htab.invb .dato{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--app-muted)}
 :root[data-diseno="b"] #selBody .htab.invb .rrss{display:flex;flex-wrap:wrap;gap:6px 12px}
 :root[data-diseno="b"] #selBody .htab.invb .rs{display:inline-flex;align-items:center;gap:5px;min-height:34px;font-size:13px;
-  color:var(--b-text);cursor:pointer;white-space:nowrap}
+  color:var(--app-text);cursor:pointer;white-space:nowrap}
 :root[data-diseno="b"] #selBody .htab.invb .rs input{margin:0;width:15px;height:15px}
 :root[data-diseno="b"] #selBody .htab.invb .rs .redlogo{width:14px;height:14px;vertical-align:0}
 :root[data-diseno="b"] #selBody .htab.invb .pzs{display:flex;flex-wrap:wrap;gap:6px 10px}
-:root[data-diseno="b"] #selBody .htab.invb .pz{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--b-muted);
+:root[data-diseno="b"] #selBody .htab.invb .pz{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--app-muted);
   white-space:nowrap}
 :root[data-diseno="b"] #selBody .htab.invb .piezas{width:56px}
 :root[data-diseno="b"] #selBody .htab.invb .canje{width:112px;min-height:34px;padding:0 8px;text-align:right;
   font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #selBody .htab.invb .acc{display:inline-flex;gap:6px}
-:root[data-diseno="b"] #vCamp .addb.lapiz{width:32px;height:32px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCamp .addb.lapiz:hover{color:var(--b-text);border-color:var(--b-text)}
+:root[data-diseno="b"] #vCamp .addb.lapiz{width:32px;height:32px;color:var(--app-muted)}
+:root[data-diseno="b"] #vCamp .addb.lapiz:hover{color:var(--app-text);border-color:var(--app-text)}
 /* en el celular cada invitado es una tarjeta: el nombre arriba; redes, piezas y canje en filas, con su
    etiqueta; el lápiz y el quitar en la esquina */
 @media (max-width:640px){
@@ -333,19 +333,19 @@
   :root[data-diseno="b"] #selBody .htab.invb thead{display:none}
   :root[data-diseno="b"] #selBody .htab.invb tbody{display:block}
   :root[data-diseno="b"] #selBody .htab.invb tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;
-    padding:12px 12px 12px 16px;border-bottom:1px solid var(--b-rule)}
+    padding:12px 12px 12px 16px;border-bottom:1px solid var(--app-rule)}
   :root[data-diseno="b"] #selBody .htab.invb tr:last-child{border-bottom:0}
   :root[data-diseno="b"] #selBody .htab.invb td{display:block;padding:0;border:0;text-align:left;font-size:13.5px;
-    line-height:1.4;color:var(--b-text)}
+    line-height:1.4;color:var(--app-text)}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(1){grid-column:1;grid-row:1}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(5){grid-column:2;grid-row:1}
   /* las filas van explícitas: las reglas de la tabla en el celular (más arriba) ponen las tres en la fila 2 */
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(2){grid-column:1 / -1;grid-row:2}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3){grid-column:1 / -1;grid-row:3}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4){grid-column:1 / -1;grid-row:4}
-  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(2){font-size:13px;line-height:1.4;color:var(--b-text)}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(2){font-size:13px;line-height:1.4;color:var(--app-text)}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3)::before,
-  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::before{display:block;margin-bottom:4px;font-size:12.5px;color:var(--b-muted)}
+  :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::before{display:block;margin-bottom:4px;font-size:12.5px;color:var(--app-muted)}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3)::before{content:"Piezas"}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4)::before{content:"Canje (CLP)"}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3)::after,

@@ -11,7 +11,7 @@ const enDias = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 /* ---------- #6: los montos con punto de miles ---------- */
 
-test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un número se dice en el campo', async ({ page }) => {
+test('#6 · el canje "50.000" se guarda como 50000 y lo que no es un número se dice en el campo', async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
   await page.fill('#cHasta', enDias(20));
@@ -47,7 +47,7 @@ test('#6 · en B, el canje "50.000" se guarda como 50000 y lo que no es un núme
   expect(errores).toEqual([]);
 });
 
-test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" de Scouting se guardan enteros', async ({ page }) => {
+test('#6 · el presupuesto "3.000.000" y los seguidores mínimos "5.000" de Scouting se guardan enteros', async ({ page }) => {
   const errores = await abrirRadar(page);
   const cli = `Cliente revisión ${SUF}`;
   await armarPropuesta(page, cli);
@@ -69,7 +69,7 @@ test('#6 · en B, el presupuesto "3.000.000" y los seguidores mínimos "5.000" d
 
 /* ---------- #5: usuarios que empiezan con "_" y links que no son un perfil ---------- */
 
-test('#5 · en B, "A quién invitamos" entiende el perfil de "_usuario" y no ofrece crear un creador con una URL', async ({ page }) => {
+test('#5 · "A quién invitamos" entiende el perfil de "_usuario" y no ofrece crear un creador con una URL', async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
   const handle = `_nadie_${SUF}`;
@@ -110,7 +110,7 @@ test('#3 · en un creador fundido, la audiencia de la red que no es de la base s
   expect(errores).toEqual([]);
 });
 
-test('#3 · en B, el admin que corrige el usuario de la red que no es de la base la busca en su fila', async ({ page }) => {
+test('#3 · el admin que corrige el usuario de la red que no es de la base la busca en su fila', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'admin' });
   // sin guardar: lo que el editor mandaría a guardarCuentas
   const cambio = await enRadar(page, (u) => {

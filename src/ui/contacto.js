@@ -7,7 +7,7 @@ import { esc, urlSegura, clp } from './formato.js';
 import { fichaContacto, estadoRut, faltaTexto } from '../calculo/contacto.js';
 
 /** Los cinco de arriba. Instagram y TikTok salen de sus cuentas. */
-export const CONT_B = [['nombre', 'Nombre'], ['telefono', 'Celular'], ['email', 'Mail'], ['INSTA', 'Instagram'], ['TIK_TOK', 'TikTok']];
+export const CAMPOS_CONTACTO = [['nombre', 'Nombre'], ['telefono', 'Celular'], ['email', 'Mail'], ['INSTA', 'Instagram'], ['TIK_TOK', 'TikTok']];
 /** Lo de la ficha de envío que se completa con "Editar plantilla" (vistas/alta-editor.js). */
 const EDITABLES = ['rut', 'telefono', 'direccion', 'comuna'];
 
@@ -81,7 +81,7 @@ export const contactoBHTML = (p, { estado = 'listo' } = {}) => {
     ${lista('contmas', otros, c)}` : ''}`;
   return `
     <div class="cont contb">
-      ${CONT_B.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}
+      ${CAMPOS_CONTACTO.map(([k,lbl]) => `<div class="cfil"><span class="k">${lbl}</span><span class="v">${pinta(k, v[k])}</span></div>`).join('')}
     </div>
     ${resto}
     ${hay ? `<div class="fbtns" style="margin:12px 0 0">
@@ -99,7 +99,7 @@ export const contactoBTexto = p => {
   const v = contactoBValores(p);
   const { envio, otros } = ficha(p);
   return [`${p.u}${p.nom ? ' ('+p.nom+')' : ''}`]
-    .concat(CONT_B.filter(([k]) => v[k]).map(([k,lbl]) =>
+    .concat(CAMPOS_CONTACTO.filter(([k]) => v[k]).map(([k,lbl]) =>
       `${lbl}: ${k === 'INSTA' || k === 'TIK_TOK' ? '@' + v[k].u + (v[k].link ? ' · ' + v[k].link : '') : v[k]}`))
     .concat([...envio, ...otros].filter(f => f.valor != null).map(f => `${f.lbl}: ${textoDe(f)}`)).join('\n');
 };

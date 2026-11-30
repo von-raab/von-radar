@@ -7,38 +7,38 @@
    nombre y rol) y el botón amarillo; debajo, la tabla con el rol, el último acceso y las acciones de cada persona.
    Eliminar se confirma en la misma fila, con el botón en rojo. */
 #cfgUsuarios[hidden]{display:none}
-:root[data-diseno="b"] #cfgUsuarios{margin-top:var(--b-gap)}
+:root[data-diseno="b"] #cfgUsuarios{margin-top:var(--app-gap)}
 :root[data-diseno="b"] #cfgUsuarios .usr-alta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,9rem) auto;
   gap:12px 16px;align-items:end}
 /* S80: la alternativa sin correo, debajo y más callada; la clave aparece al marcarla */
 :root[data-diseno="b"] #cfgUsuarios .usr-sin-correo{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:end;gap:10px 20px}
 :root[data-diseno="b"] #cfgUsuarios .usr-check{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-size:13px;
-  color:var(--b-muted);cursor:pointer}
-:root[data-diseno="b"] #cfgUsuarios .usr-check input{width:16px;height:16px;margin:0;accent-color:var(--b-text)}
+  color:var(--app-muted);cursor:pointer}
+:root[data-diseno="b"] #cfgUsuarios .usr-check input{width:16px;height:16px;margin:0;accent-color:var(--app-text)}
 :root[data-diseno="b"] #cfgUsuarios #usrClaveCaja{flex:0 1 18rem}
 :root[data-diseno="b"] #cfgUsuarios #usrClaveCaja[hidden]{display:none}
 :root[data-diseno="b"] #cfgUsuarios .usr-campo{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;
-  font-weight:500;color:var(--b-muted)}
+  font-weight:500;color:var(--app-muted)}
 :root[data-diseno="b"] #cfgUsuarios .usr-campo input,
-:root[data-diseno="b"] #cfgUsuarios .usr-campo select{width:100%;min-width:0;font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-campo select{width:100%;min-width:0;font-size:14px;color:var(--app-text)}
 /* el usuario con su dominio pegado a la derecha, dentro del mismo campo */
 :root[data-diseno="b"] #cfgUsuarios :is(.usr-con-sufijo,.usr-clave){position:relative;display:flex;align-items:center}
 :root[data-diseno="b"] #cfgUsuarios .usr-con-sufijo input{padding-right:112px}
-:root[data-diseno="b"] #cfgUsuarios .usr-sufijo{position:absolute;right:10px;font-size:13px;color:var(--b-faint);pointer-events:none}
+:root[data-diseno="b"] #cfgUsuarios .usr-sufijo{position:absolute;right:10px;font-size:13px;color:var(--app-faint);pointer-events:none}
 :root[data-diseno="b"] #cfgUsuarios .usr-clave input{padding-right:78px}
 :root[data-diseno="b"] #cfgUsuarios .usr-ver{position:absolute;right:4px;min-height:28px;padding:0 8px;border:0;
-  border-radius:var(--b-r-chip);background:transparent;color:var(--b-text);font-size:12.5px;font-weight:500;cursor:pointer;
-  text-decoration:underline;text-decoration-color:var(--b-control);text-underline-offset:3px}
-:root[data-diseno="b"] #cfgUsuarios .usr-ver:hover{text-decoration-color:var(--b-text)}
-:root[data-diseno="b"] #cfgUsuarios .usr-ver:focus-visible{outline:2px solid var(--b-text);outline-offset:0}
-:root[data-diseno="b"] #cfgUsuarios [aria-invalid="true"]{border-color:var(--b-neg)}
+  border-radius:var(--app-r-chip);background:transparent;color:var(--app-text);font-size:12.5px;font-weight:500;cursor:pointer;
+  text-decoration:underline;text-decoration-color:var(--app-control);text-underline-offset:3px}
+:root[data-diseno="b"] #cfgUsuarios .usr-ver:hover{text-decoration-color:var(--app-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-ver:focus-visible{outline:2px solid var(--app-text);outline-offset:0}
+:root[data-diseno="b"] #cfgUsuarios [aria-invalid="true"]{border-color:var(--app-neg)}
 :root[data-diseno="b"] #cfgUsuarios #usrCrear{min-height:36px;white-space:nowrap}
 :root[data-diseno="b"] #cfgUsuarios .pbtn:disabled{opacity:.55;cursor:not-allowed}
 /* el aviso del formulario: el par pálido de cada estado */
 /* (también el de Seguridad y el de Captura) */
 :root[data-diseno="b"] :is(#cfgUsuarios,#cfgSeguridad,#cfgCaptura) .usr-msg{margin:12px 0 0;padding:10px 12px;
-  border-radius:var(--b-r-control);font-size:13.5px;line-height:1.45;background:var(--b-neg-bg);color:var(--b-neg-ink)}
-:root[data-diseno="b"] :is(#cfgUsuarios,#cfgSeguridad) .usr-msg[data-tipo="ok"]{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+  border-radius:var(--app-r-control);font-size:13.5px;line-height:1.45;background:var(--app-neg-bg);color:var(--app-neg-ink)}
+:root[data-diseno="b"] :is(#cfgUsuarios,#cfgSeguridad) .usr-msg[data-tipo="ok"]{background:var(--app-pos-bg);color:var(--app-pos-ink)}
 :root[data-diseno="b"] #cfgUsuarios .usr-msg .pbtn{margin-left:8px}
 /* la tabla */
 :root[data-diseno="b"] #usrLista{margin-top:20px}
@@ -47,18 +47,18 @@
 :root[data-diseno="b"] #cfgUsuarios table.usr-tabla{width:100%;min-width:0}
 :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tbody tr{cursor:default}
 :root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{vertical-align:middle}
-:root[data-diseno="b"] #cfgUsuarios .usr-quien b{display:block;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #cfgUsuarios .usr-quien small{display:block;font-size:12.5px;color:var(--b-muted)}
-:root[data-diseno="b"] #cfgUsuarios .usr-yo{display:inline-block;margin-top:2px;font-size:12.5px;color:var(--b-am-tinta);font-weight:600}
-:root[data-diseno="b"] #cfgUsuarios .usr-rol{font-size:13px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-quien b{display:block;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-quien small{display:block;font-size:12.5px;color:var(--app-muted)}
+:root[data-diseno="b"] #cfgUsuarios .usr-yo{display:inline-block;margin-top:2px;font-size:12.5px;color:var(--app-am-tinta);font-weight:600}
+:root[data-diseno="b"] #cfgUsuarios .usr-rol{font-size:13px;color:var(--app-text)}
 :root[data-diseno="b"] #cfgUsuarios .usr-rol[data-rol="admin"]{font-weight:600}
-:root[data-diseno="b"] #cfgUsuarios .usr-acceso{color:var(--b-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-diseno="b"] #cfgUsuarios .usr-acceso{color:var(--app-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 :root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:right}
 :root[data-diseno="b"] #cfgUsuarios .usr-acciones .pbtn{margin:2px 0 2px 6px;white-space:nowrap}
-:root[data-diseno="b"] #cfgUsuarios .usr-confirma{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--b-text)}
-:root[data-diseno="b"] #cfgUsuarios .usr-peligro{background:var(--b-neg);border-color:var(--b-neg);color:var(--b-neg-sobre)}
-:root[data-diseno="b"] #cfgUsuarios .usr-peligro:hover{background:var(--b-neg-ink);border-color:var(--b-neg-ink)}
-:root[data-diseno="b"] #cfgUsuarios tr.usr-editor td{background:var(--b-raised)}
+:root[data-diseno="b"] #cfgUsuarios .usr-confirma{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--app-text)}
+:root[data-diseno="b"] #cfgUsuarios .usr-peligro{background:var(--app-neg);border-color:var(--app-neg);color:var(--app-neg-sobre)}
+:root[data-diseno="b"] #cfgUsuarios .usr-peligro:hover{background:var(--app-neg-ink);border-color:var(--app-neg-ink)}
+:root[data-diseno="b"] #cfgUsuarios tr.usr-editor td{background:var(--app-raised)}
 :root[data-diseno="b"] #cfgUsuarios .usr-nueva{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 :root[data-diseno="b"] #cfgUsuarios .usr-nueva .usr-campo{flex:0 1 20rem}
 :root[data-diseno="b"] :is(#cfgUsuarios,#cfgCaptura) .usr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -70,7 +70,7 @@
   :root[data-diseno="b"] #cfgUsuarios .usr-alta{grid-template-columns:minmax(0,1fr)}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla thead{display:none}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla :is(tbody,tr,td){display:block;width:auto}
-  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tr{padding:12px 0;border-bottom:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #cfgUsuarios table.usr-tabla tr{padding:12px 0;border-bottom:1px solid var(--app-rule)}
   :root[data-diseno="b"] #cfgUsuarios table.usr-tabla td{padding:2px 0;border:0}
   :root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:left;white-space:normal;padding-top:8px!important}
   :root[data-diseno="b"] #cfgUsuarios .usr-confirma{flex-wrap:wrap}
@@ -80,65 +80,65 @@
    Una fila con el texto a la izquierda y el interruptor a la derecha (role="switch", encendido = se exige) y, debajo,
    el campo de horas con su botón. Solo esta sección usa el interruptor. */
 #cfgSeguridad[hidden]{display:none}
-:root[data-diseno="b"] #cfgSeguridad{margin-top:var(--b-gap)}
+:root[data-diseno="b"] #cfgSeguridad{margin-top:var(--app-gap)}
 :root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .seg-fila{display:flex;align-items:center;justify-content:space-between;
   gap:20px}
 :root[data-diseno="b"] #cfgSeguridad .seg-txt{min-width:0}
 :root[data-diseno="b"] .interruptor{flex:none;position:relative;width:44px;height:26px;padding:0;border:0;border-radius:13px;
-  background:var(--b-faint);cursor:pointer;transition:background-color .15s}
+  background:var(--app-faint);cursor:pointer;transition:background-color .15s}
 :root[data-diseno="b"] .interruptor .perilla{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
-  background:var(--b-surface);transition:transform .15s}
-:root[data-diseno="b"] .interruptor[aria-checked="true"]{background:var(--b-text)}
+  background:var(--app-surface);transition:transform .15s}
+:root[data-diseno="b"] .interruptor[aria-checked="true"]{background:var(--app-text)}
 :root[data-diseno="b"] .interruptor[aria-checked="true"] .perilla{transform:translateX(18px)}
-:root[data-diseno="b"] .interruptor:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
+:root[data-diseno="b"] .interruptor:focus-visible{outline:2px solid var(--app-text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){:root[data-diseno="b"] :is(.interruptor,.interruptor .perilla){transition:none}}
 :root[data-diseno="b"] #cfgSeguridad .seg-fila h4,
-:root[data-diseno="b"] #cfgCaptura h5{margin:0;font-size:14px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--b-muted);
+:root[data-diseno="b"] #cfgCaptura h5{margin:0;font-size:14px;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .de{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--app-muted);
   max-width:70ch}
 :root[data-diseno="b"] #cfgSeguridad .seg-inact{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px;margin-top:20px}
 :root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .usr-campo,
 :root[data-diseno="b"] #cvCapCampana label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;
-  color:var(--b-muted)}
-:root[data-diseno="b"] #cfgSeguridad .seg-horas{display:flex;align-items:center;gap:8px;color:var(--b-text)}
+  color:var(--app-muted)}
+:root[data-diseno="b"] #cfgSeguridad .seg-horas{display:flex;align-items:center;gap:8px;color:var(--app-text)}
 :root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .seg-horas input{width:5.5rem;font-size:14px;font-variant-numeric:tabular-nums;
-  color:var(--b-text)}
-:root[data-diseno="b"] #cfgSeguridad [aria-invalid="true"]{border-color:var(--b-neg)}
+  color:var(--app-text)}
+:root[data-diseno="b"] #cfgSeguridad [aria-invalid="true"]{border-color:var(--app-neg)}
 :root[data-diseno="b"] #cfgSeguridad .pbtn:disabled,
 :root[data-diseno="b"] #cfgSeguridad .interruptor:disabled{opacity:.55;cursor:progress}
 /* S76: en Usuarios, quién tiene el código activo */
-:root[data-diseno="b"] #cfgUsuarios .usr-codigo{display:block;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgUsuarios .usr-codigo{display:block;font-size:12.5px;color:var(--app-muted)}
 /* S76: en Auditoría, las acciones de admin de la persona elegida (crear, cambiar clave o rol, eliminar, quitar código) */
-:root[data-diseno="b"] .aud-admin{margin-top:20px;padding-top:16px;border-top:1px solid var(--b-rule)}
-:root[data-diseno="b"] .aud-admin h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] .aud-admin{margin-top:20px;padding-top:16px;border-top:1px solid var(--app-rule)}
+:root[data-diseno="b"] .aud-admin h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--app-text)}
 :root[data-diseno="b"] .aud-admin ul{list-style:none;margin:10px 0 0;padding:0}
 :root[data-diseno="b"] .aud-admin li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;
-  border-bottom:1px solid var(--b-rule);font-size:13.5px;color:var(--b-text)}
-:root[data-diseno="b"] .aud-admin time{flex:none;color:var(--b-muted);font-variant-numeric:tabular-nums}
+  border-bottom:1px solid var(--app-rule);font-size:13.5px;color:var(--app-text)}
+:root[data-diseno="b"] .aud-admin time{flex:none;color:var(--app-muted);font-variant-numeric:tabular-nums}
 @media (max-width:560px){ :root[data-diseno="b"] .aud-admin li{flex-direction:column;gap:2px} }
 
 /* Alcance por pieza según tamaño (hallazgo datos-y-calculos-4, 2026-11-18): una tabla chica bajo los valores, tamaño
    por fila y red por columna. Un campo con valor propio queda en el tinte de "modificado", como los de arriba. */
-:root[data-diseno="b"] #cfgSalida .cfgref{margin-top:24px;padding:20px 24px;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
-:root[data-diseno="b"] #cfgSalida .cfgref h3{margin:0 0 4px;font-family:var(--b-letra);font-weight:600;font-size:15px;
-  line-height:1.4;letter-spacing:0;text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #cfgSalida .cfgref .de{margin:0 0 8px;max-width:72ch;font-size:13px;line-height:1.5;color:var(--b-muted)}
+:root[data-diseno="b"] #cfgSalida .cfgref{margin-top:24px;padding:20px 24px;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #cfgSalida .cfgref h3{margin:0 0 4px;font-family:var(--app-letra);font-weight:600;font-size:15px;
+  line-height:1.4;letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #cfgSalida .cfgref .de{margin:0 0 8px;max-width:72ch;font-size:13px;line-height:1.5;color:var(--app-muted)}
 :root[data-diseno="b"] #cfgSalida .cfgreft-marco{max-width:100%;overflow-x:auto}
 :root[data-diseno="b"] #cfgSalida .cfgreft{border-collapse:collapse;margin-top:8px;font-size:14px}
 :root[data-diseno="b"] #cfgSalida .cfgreft :is(th,td){padding:10px 16px 10px 0;text-align:left;vertical-align:top;
-  border-top:1px solid var(--b-rule)}
-:root[data-diseno="b"] #cfgSalida .cfgreft thead th{border-top:0;font-size:12.5px;font-weight:600;color:var(--b-muted)}
-:root[data-diseno="b"] #cfgSalida .cfgreft tbody th{font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #cfgSalida .cfgreft tbody th .orig{display:block;font-size:12.5px;font-weight:400;color:var(--b-muted)}
+  border-top:1px solid var(--app-rule)}
+:root[data-diseno="b"] #cfgSalida .cfgreft thead th{border-top:0;font-size:12.5px;font-weight:600;color:var(--app-muted)}
+:root[data-diseno="b"] #cfgSalida .cfgreft tbody th{font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #cfgSalida .cfgreft tbody th .orig{display:block;font-size:12.5px;font-weight:400;color:var(--app-muted)}
 :root[data-diseno="b"] #cfgSalida .cfref .fila{display:flex;align-items:center;gap:8px}
-:root[data-diseno="b"] #cfgSalida .cfref input{width:6.5rem;min-height:44px;padding:0 12px;font-family:var(--b-letra);
+:root[data-diseno="b"] #cfgSalida .cfref input{width:6.5rem;min-height:44px;padding:0 12px;font-family:var(--app-letra);
   font-size:15px;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #cfgSalida .cfref .un{font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] #cfgSalida .cfref.cambiado input{background:var(--b-am-50);border-color:var(--b-am-borde)}
-:root[data-diseno="b"] #cfgSalida .cfref.malo input{border-color:var(--b-neg)}
-:root[data-diseno="b"] #cfgSalida .cfref input:disabled{background:var(--b-raised);border-color:var(--b-border);
-  color:var(--b-text);-webkit-text-fill-color:var(--b-text);opacity:1;cursor:not-allowed}
+:root[data-diseno="b"] #cfgSalida .cfref .un{font-size:13px;color:var(--app-muted)}
+:root[data-diseno="b"] #cfgSalida .cfref.cambiado input{background:var(--app-am-50);border-color:var(--app-am-borde)}
+:root[data-diseno="b"] #cfgSalida .cfref.malo input{border-color:var(--app-neg)}
+:root[data-diseno="b"] #cfgSalida .cfref input:disabled{background:var(--app-raised);border-color:var(--app-border);
+  color:var(--app-text);-webkit-text-fill-color:var(--app-text);opacity:1;cursor:not-allowed}
 @media (max-width:700px){
   :root[data-diseno="b"] #cfgSalida .cfgref{padding:16px}
   :root[data-diseno="b"] #cfgSalida .cfref input{width:5.5rem}
@@ -154,67 +154,67 @@
    topes, una fila de campos chicos; las corridas, una tabla que en el celular se apila por fila. "Sin presupuesto" en
    ámbar y "Falló" / "Perdida" en rojo, siempre con su palabra. */
 #cfgCaptura[hidden]{display:none}
-:root[data-diseno="b"] #cfgCaptura{margin-top:var(--b-gap)}
-:root[data-diseno="b"] #cfgCaptura .de a{color:var(--b-text);text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #cfgCaptura{margin-top:var(--app-gap)}
+:root[data-diseno="b"] #cfgCaptura .de a{color:var(--app-text);text-decoration:underline;text-underline-offset:3px}
 :root[data-diseno="b"] #cfgCaptura .cap-estado{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0;font-size:14px}
-:root[data-diseno="b"] #cfgCaptura .cap-lbl{color:var(--b-muted)}
-:root[data-diseno="b"] #cfgCaptura #capEstado{font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #cfgCaptura #capProbarTxt{font-size:13.5px;color:var(--b-muted)}
-:root[data-diseno="b"] #cfgCaptura #capProbarTxt[data-ok="true"]{color:var(--b-pos)}
-:root[data-diseno="b"] #cfgCaptura #capProbarTxt[data-ok="false"]{color:var(--b-neg-ink)}
-:root[data-diseno="b"] #cfgCaptura .cap-gasto{margin-top:20px;padding:14px 16px;border:1px solid var(--b-border);border-radius:var(--b-r-control);
-  background:var(--b-raised)}
-:root[data-diseno="b"] #cfgCaptura .cap-barra{height:8px;margin:10px 0 8px;border-radius:4px;background:var(--b-active);overflow:hidden}
-:root[data-diseno="b"] #cfgCaptura .cap-barra span{display:block;height:100%;border-radius:4px;background:var(--b-text)}
-:root[data-diseno="b"] #cfgCaptura .cap-barra[data-nivel="alto"] span{background:var(--b-am-borde)}
-:root[data-diseno="b"] #cfgCaptura .cap-barra[data-nivel="lleno"] span{background:var(--b-neg)}
+:root[data-diseno="b"] #cfgCaptura .cap-lbl{color:var(--app-muted)}
+:root[data-diseno="b"] #cfgCaptura #capEstado{font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #cfgCaptura #capProbarTxt{font-size:13.5px;color:var(--app-muted)}
+:root[data-diseno="b"] #cfgCaptura #capProbarTxt[data-ok="true"]{color:var(--app-pos)}
+:root[data-diseno="b"] #cfgCaptura #capProbarTxt[data-ok="false"]{color:var(--app-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura .cap-gasto{margin-top:20px;padding:14px 16px;border:1px solid var(--app-border);border-radius:var(--app-r-control);
+  background:var(--app-raised)}
+:root[data-diseno="b"] #cfgCaptura .cap-barra{height:8px;margin:10px 0 8px;border-radius:4px;background:var(--app-active);overflow:hidden}
+:root[data-diseno="b"] #cfgCaptura .cap-barra span{display:block;height:100%;border-radius:4px;background:var(--app-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-barra[data-nivel="alto"] span{background:var(--app-am-borde)}
+:root[data-diseno="b"] #cfgCaptura .cap-barra[data-nivel="lleno"] span{background:var(--app-neg)}
 :root[data-diseno="b"] #cfgCaptura .cap-gasto-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0}
-:root[data-diseno="b"] #cfgCaptura .cap-gasto-txt b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-gasto-txt b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--app-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-gasto-txt .de{margin:0}
 :root[data-diseno="b"] #cfgCaptura .seg-txt{min-width:0}
 :root[data-diseno="b"] #cfgCaptura .cap-maestro{margin-top:22px}
-:root[data-diseno="b"] #cfgCaptura .cap-maestro h4{margin:0;font-size:15px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #cfgCaptura .cap-tipos{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #cfgCaptura .cap-maestro h4{margin:0;font-size:15px;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-tipos{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--app-rule)}
 :root[data-diseno="b"] #cfgCaptura .cap-tipo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 0;
-  border-bottom:1px solid var(--b-rule)}
+  border-bottom:1px solid var(--app-rule)}
 :root[data-diseno="b"] #cfgCaptura .cap-txt{min-width:0}
 :root[data-diseno="b"] #cfgCaptura .cap-tipos[data-apagada="true"] .cap-txt{opacity:.7}
-:root[data-diseno="b"] #cfgCaptura .cap-costo{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura .cap-costo{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--app-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-nota{font-size:12.5px}
 :root[data-diseno="b"] #cfgCaptura .cap-historias{display:grid;gap:12px;margin-top:22px}
 :root[data-diseno="b"] #cfgCaptura .cap-historias > .de{margin-top:-6px}
 :root[data-diseno="b"] #cfgCaptura .cap-historias .seg-fila{margin-top:6px}
-:root[data-diseno="b"] #cfgCaptura select{width:min(100%,16rem);font-size:14px;color:var(--b-text)}
+:root[data-diseno="b"] #cfgCaptura select{width:min(100%,16rem);font-size:14px;color:var(--app-text)}
 :root[data-diseno="b"] #cfgCaptura .cap-topes{margin-top:24px}
 :root[data-diseno="b"] #cfgCaptura .cap-campos{display:flex;flex-wrap:wrap;gap:14px 20px;margin:10px 0 14px}
 :root[data-diseno="b"] #cfgCaptura .seg-horas,
-:root[data-diseno="b"] #cvCapCampana .cvcap-campo{display:flex;align-items:center;gap:8px;color:var(--b-text);font-weight:400}
-:root[data-diseno="b"] #cfgCaptura [aria-invalid="true"]{border-color:var(--b-neg)}
+:root[data-diseno="b"] #cvCapCampana .cvcap-campo{display:flex;align-items:center;gap:8px;color:var(--app-text);font-weight:400}
+:root[data-diseno="b"] #cfgCaptura [aria-invalid="true"]{border-color:var(--app-neg)}
 :root[data-diseno="b"] #cfgCaptura .pbtn:disabled,
 :root[data-diseno="b"] #cfgCaptura .interruptor:disabled{opacity:.55;cursor:not-allowed}
 :root[data-diseno="b"] #cfgCaptura .usr-msg[hidden]{display:none}
-:root[data-diseno="b"] #cfgCaptura #capSoloLectura{background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde)}
-:root[data-diseno="b"] :is(#cfgCaptura,#cvCapCampana) .numaviso{display:block;font-size:12.5px;color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura #capSoloLectura{background:var(--app-warn-bg);color:var(--app-warn-ink);border:1px solid var(--app-warn-borde)}
+:root[data-diseno="b"] :is(#cfgCaptura,#cvCapCampana) .numaviso{display:block;font-size:12.5px;color:var(--app-neg-ink)}
 :root[data-diseno="b"] #cfgCaptura .cap-corridas{margin-top:26px}
 :root[data-diseno="b"] #cfgCaptura .cap-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 :root[data-diseno="b"] #cfgCaptura .cap-tabla-marco{overflow-x:auto}
 :root[data-diseno="b"] #cfgCaptura table.cap-tabla{width:100%;border-collapse:collapse;font-size:13.5px}
-:root[data-diseno="b"] #cfgCaptura .cap-tabla th{padding:6px 10px 6px 0;text-align:left;font-size:12.5px;font-weight:500;color:var(--b-muted);
-  border-bottom:1px solid var(--b-border);white-space:nowrap}
-:root[data-diseno="b"] #cfgCaptura .cap-tabla td{padding:8px 10px 8px 0;border-bottom:1px solid var(--b-rule);color:var(--b-text);vertical-align:top}
+:root[data-diseno="b"] #cfgCaptura .cap-tabla th{padding:6px 10px 6px 0;text-align:left;font-size:12.5px;font-weight:500;color:var(--app-muted);
+  border-bottom:1px solid var(--app-border);white-space:nowrap}
+:root[data-diseno="b"] #cfgCaptura .cap-tabla td{padding:8px 10px 8px 0;border-bottom:1px solid var(--app-rule);color:var(--app-text);vertical-align:top}
 :root[data-diseno="b"] #cfgCaptura .cap-tabla .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root[data-diseno="b"] #cfgCaptura .cap-est{display:inline-block;white-space:nowrap}
-:root[data-diseno="b"] #cfgCaptura tr[data-aviso="ambar"] .cap-est{padding:1px 8px;border-radius:var(--b-r-chip);
-  background:var(--b-warn-bg);color:var(--b-warn-ink);border:1px solid var(--b-warn-borde)}
-:root[data-diseno="b"] #cfgCaptura tr[data-aviso="rojo"] .cap-est{padding:1px 8px;border-radius:var(--b-r-chip);
-  background:var(--b-neg-bg);color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cfgCaptura tr[data-aviso="ambar"] .cap-est{padding:1px 8px;border-radius:var(--app-r-chip);
+  background:var(--app-warn-bg);color:var(--app-warn-ink);border:1px solid var(--app-warn-borde)}
+:root[data-diseno="b"] #cfgCaptura tr[data-aviso="rojo"] .cap-est{padding:1px 8px;border-radius:var(--app-r-chip);
+  background:var(--app-neg-bg);color:var(--app-neg-ink)}
 @media (max-width:560px){
   :root[data-diseno="b"] #cfgCaptura .cap-tabla thead{display:none}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla :is(tbody,tr,td){display:block;width:auto}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla tr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;
-    border-bottom:1px solid var(--b-rule)}
+    border-bottom:1px solid var(--app-rule)}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla td{display:contents;border:0}
-  :root[data-diseno="b"] #cfgCaptura .cap-tabla td::before{content:attr(data-col);color:var(--b-muted);font-size:12.5px}
+  :root[data-diseno="b"] #cfgCaptura .cap-tabla td::before{content:attr(data-col);color:var(--app-muted);font-size:12.5px}
   :root[data-diseno="b"] #cfgCaptura .cap-tabla .num{text-align:left}
   :root[data-diseno="b"] #cfgCaptura .cap-est{justify-self:start}
   :root[data-diseno="b"] #cfgCaptura .cap-campos label{flex:1 1 9rem}
@@ -222,12 +222,12 @@
 
 /* S102 · En la vista de una campaña (solo admin): "Captura: US$1,20 de US$6 este mes" y su tope propio */
 :root[data-diseno="b"] #cvCapCampana:empty{display:none}
-:root[data-diseno="b"] #cvCapCampana{margin:10px 0 12px;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #cvCapCampana{margin:10px 0 12px;font-size:13.5px;color:var(--app-muted)}
 :root[data-diseno="b"] #cvCapCampana .cvcap-linea{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0}
-:root[data-diseno="b"] #cvCapCampana .cvcap-linea b{font-weight:500;color:var(--b-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #cvCapCampana .cvcap-linea b{font-weight:500;color:var(--app-text);font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #cvCapCampana form{display:flex;flex-wrap:wrap;align-items:end;gap:8px 10px;margin-top:10px}
 :root[data-diseno="b"] #cvCapCampana form[hidden]{display:none}
-:root[data-diseno="b"] #cvCapCampana input{width:6rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--b-text)}
-:root[data-diseno="b"] #cvCapCampana [aria-invalid="true"]{border-color:var(--b-neg)}
-:root[data-diseno="b"] #cvCapCampana .cvcap-msg{flex-basis:100%;margin:0;color:var(--b-neg-ink)}
+:root[data-diseno="b"] #cvCapCampana input{width:6rem;font-size:14px;font-variant-numeric:tabular-nums;color:var(--app-text)}
+:root[data-diseno="b"] #cvCapCampana [aria-invalid="true"]{border-color:var(--app-neg)}
+:root[data-diseno="b"] #cvCapCampana .cvcap-msg{flex-basis:100%;margin:0;color:var(--app-neg-ink)}
 :root[data-diseno="b"] #cvCapCampana .cvcap-msg:empty{display:none}

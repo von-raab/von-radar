@@ -1,4 +1,4 @@
-// El historial de "Deshacer" de la sesión (solo en B): lo que se puede deshacer, en orden, con tope; el atajo
+// El historial de "Deshacer" de la sesión: lo que se puede deshacer, en orden, con tope; el atajo
 // Ctrl/⌘ Z (en un campo de texto es el del navegador) y el botón de la barra (estado y rótulo). Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { crearHistorial, TOPE_DESHACER, queDeAviso, atajoDeshacerTexto, estadoBotonDeshacer, esAtajoDeshacer,

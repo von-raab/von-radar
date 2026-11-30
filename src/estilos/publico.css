@@ -9,7 +9,7 @@
   --p-ground:#F8F8F5; --p-surface:#FFFFFF; --p-raised:#F3F3EF;
   --p-text:#141413; --p-muted:#5A5D59;
   /* S105 (P6): el borde de lo que se reconoce por su borde (campos, opciones): 3:1 contra el fondo, la superficie y lo
-     elevado (WCAG 1.4.11), los mismos valores que --b-control-borde de la app */
+     elevado (WCAG 1.4.11), los mismos valores que --app-control-borde de la app */
   --p-control-borde:#8A8A83;
   --p-r:8px; --p-r-control:6px;
   --p-letra:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;

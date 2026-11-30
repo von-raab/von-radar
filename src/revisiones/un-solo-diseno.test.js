@@ -15,6 +15,9 @@ const con = (lista, re) => lista.filter(p => re.test(readFileSync(p, 'utf8'))).m
 const PROPIOS = ['un-solo-diseno.test.js', 'version.test.js'];
 const SRC = archivos(join(RAIZ, 'src'), ['.js']).filter(p => !PROPIOS.some(f => p.endsWith('/' + f)));
 const PRUEBAS = archivos(join(RAIZ, 'pruebas'), ['.mjs']);
+// pruebas/vigia/ recorre producción, que todavía tiene el selector A | B: sus nombres no se tocan hasta que salga
+const PRUEBAS_LOCALES = PRUEBAS.filter(p => !p.includes('/vigia/'));
+const CSS = archivos(join(RAIZ, 'src'), ['.css']);
 const leer = ruta => readFileSync(join(RAIZ, ruta), 'utf8');
 
 describe('en src no quedan rastros de A', () => {
@@ -74,5 +77,25 @@ describe('no hay interruptor «Diseño clásico»', () => {
     const css = archivos(join(RAIZ, 'src', 'estilos'), ['.css']).map(p => relative(RAIZ, p));
     expect(css.length).toBeGreaterThan(5);
     for (const f of css) expect(leer(f), f).not.toMatch(/cfgdiseno|cfgClasico|diseno-clasico/);
+  });
+});
+
+// 2026-11-30 (orden de archivos): los nombres que venían de la prueba A/B (#bSecciones, data-ir-b, .aviso-b, los
+// tokens --b-*, pasaFiltrosB…) se cambiaron por nombres que dicen qué son. Quedan a propósito: el atributo
+// data-diseno="b" con su prefijo :root[data-diseno="b"] (estilos-y-ui.md), la versión '1.0-b' de los errores y
+// limpiarDisenoViejo.
+describe('no quedan nombres de la prueba A/B', () => {
+  const VIEJOS = /\bbSecciones\b|\bbsecciones\b|\bbPlegar\b|\bbplegar\b|data-ir-b\b|dataset\.irB\b|\birB\b|\baviso-b\b|bAvisoEntra|--b-[\w…[*]|\bpasaFiltrosB\b|\bFiltrosB\b|\beditarCampanaB\b|\bCONT_B\b/;
+  test('ni en src (JS y CSS) ni en index.html', () => {
+    expect(con([...SRC, ...CSS, join(RAIZ, 'index.html')], VIEJOS)).toEqual([]);
+  });
+  test('ni en los E2E (salvo pruebas/vigia/) ni en el puente de pruebas', () => {
+    expect(con([...PRUEBAS_LOCALES, join(RAIZ, 'scripts/puente-libres.mjs')], VIEJOS)).toEqual([]);
+  });
+  // salvo los dos E2E que prueban justamente que una preferencia o un enlace de A terminan en B
+  const DE_A_A_B = ['s60-b-por-defecto.spec.mjs', 'solo-b-contacto.spec.mjs'];
+  test('ningún comentario dice "en B": B es el único diseño', () => {
+    const lista = [...SRC, ...CSS, ...PRUEBAS_LOCALES].filter(p => !DE_A_A_B.some(f => p.endsWith('/' + f)));
+    expect(con(lista, /\ben B\b/)).toEqual([]);
   });
 });

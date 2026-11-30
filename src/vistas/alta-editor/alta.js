@@ -22,7 +22,7 @@ import { PERS_OPC, PERS } from './personalidad.js';
 
 /* ---------------- alta manual ---------------- */
 // [campo, rótulo, ejemplo, obligatorio, opciones, tipo de input, data-num]. Los seguidores y la tarifa dicen su tipo
-// (data-num, ui/campos-num.js): en B son de texto y "150.000" es ciento cincuenta mil (paquete alta-y-editor, 2026-11-18).
+// (data-num, ui/campos-num.js): son de texto y "150.000" es ciento cincuenta mil (paquete alta-y-editor, 2026-11-18).
 const MAN_CAMPOS = [
   ['u','Usuario', '@usuario', 1], ['nom','Nombre real','Nombre y apellido'],
   ['red','Red','', 0, ['TIK_TOK','INSTA','YOUTUBE','TWEET']],
@@ -71,7 +71,7 @@ export const abrirAlta = () => {
         <button class="pbtn sec" id="maCancelar">Cancelar</button>
       </div>
     </div>`;
-  prepararCamposNum($('cmpbox'));   // los seguidores y la tarifa: en B, de texto con punto de miles
+  prepararCamposNum($('cmpbox'));   // los seguidores y la tarifa: de texto con punto de miles
   abrirModal({ foco: $('ma_u') });
   $('maCancelar').onclick = cerrarDuelo;
   $('ma_er').oninput = ev => { $('maErLee').innerHTML = erLectura(ev.target.value); };

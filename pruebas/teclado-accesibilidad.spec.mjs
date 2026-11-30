@@ -1,4 +1,4 @@
-// Teclado y accesibilidad en B (2026-11-17): con el teclado de verdad (Tab, Shift+Tab, Enter, flechas, Escape).
+// Teclado y accesibilidad (2026-11-17): con el teclado de verdad (Tab, Shift+Tab, Enter, flechas, Escape).
 // 1. La ficha, «Agregar creador», el duelo, el «?» de los gráficos y la propuesta son modales: el foco entra al abrir,
 //    Tab no sale, Escape cierra y el foco vuelve a lo que la abrió; cerradas, nada de adentro se alcanza (ui/capa.js).
 // 2. El menú «Más» cerrado no suma paradas de Tab; al abrirlo el foco entra y Escape lo devuelve al botón (ui/menu.js).

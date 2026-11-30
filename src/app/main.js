@@ -81,7 +81,7 @@ montarAcciones();
 montarSinDato();
 montarAvisos();        // S44: los avisos breves de B
 montarBotonDeshacer(); // 2026-11-17: "Deshacer" siempre a la vista en la barra de B (el historial de la sesión)
-montarCamposNum();     // revisión 2026-11-16 #6: en B, los montos y cantidades se leen con punto de miles
+montarCamposNum();     // revisión 2026-11-16 #6: los montos y cantidades se leen con punto de miles
 montarFicha();
 montarCapas();        // 2026-11-17: Escape y Tab de la ficha, #cmpw, #nfow y #propw (ui/capa.js)
 montarDuelo();
@@ -162,15 +162,15 @@ const VISTAS = [['home','navHome','vHome'],['midia','navMiDia','vMiDia'],['camps
 const mostrarVista = v => {
   VISTAS.forEach(([k,,vw]) => $(vw).classList.toggle('oculto', k !== v));
   // 2026-11-17: la barra es navegación (no pestañas): la sección que se ve lleva aria-current="page". "Más" no es una
-  // sección: con una de las suyas abierta lleva data-actual (A lo marca; en B se marca el atajo de la barra)
+  // sección: con una de las suyas abierta lleva data-actual (y se marca su atajo de la barra)
   ['navHome','navMiDia','navCamps','navClientes','navBusca','navScout','navAud','navRep','navEst','navMas'].forEach(nb => {
     const mio = VISTAS.filter(x => x[1] === nb).some(x => x[0] === v);
     if (nb === 'navMas') $(nb).toggleAttribute('data-actual', mio);
     else if (mio) $(nb).setAttribute('aria-current', 'page');
     else $(nb).removeAttribute('aria-current');
   });
-  document.querySelectorAll('[data-ir-b]').forEach(b => {
-    if (b.dataset.irB === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  document.querySelectorAll('[data-ir-atajo]').forEach(b => {
+    if (b.dataset.irAtajo === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   $('bLista').classList.toggle('oculto', v !== 'busca');
   $('masw').classList.toggle('oculto', v !== 'busca');
@@ -180,8 +180,8 @@ const mostrarVista = v => {
 const VISTA_MODULO = { est: 'est', aud: 'aud', rep: 'rep', cfg: 'mas', desp: 'mas', audit: 'mas', efic: 'efic', equipo: 'equipo', clientes: 'clientes',
   midia: 'midia',   // S88
   repfinal: 'repfinal' };   // S57
-// La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código, en B lleva un esqueleto
-// (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo), en B lo dice ahí mismo con
+// La primera vez que se abre una de esas vistas, se muestra y, mientras llega su código lleva un esqueleto
+// (S44). Si no llega (sin conexión, o un deploy nuevo borró el archivo viejo) lo dice ahí mismo con
 // "Reintentar": con red recarga la página y vuelve a esta vista (ui/recarga-vista.js). Devuelve false si no se pudo.
 const traerVista = async v => {
   const nombre = VISTA_MODULO[v];
@@ -356,7 +356,7 @@ montarVivo((nuevos, o = {}) => aplicarDatos(nuevos, { ...o, registrarVista: fals
 /* ---------- el buscador global de B (S41): Ctrl o ⌘ + K ----------
    ui/paleta.js pinta la paleta y maneja el teclado; acá está qué se busca y qué abre cada resultado. Las
    vistas y acciones son las secciones de la barra y los atajos del "+" del Home (Auditoría y Eficiencia,
-   solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: en B, cada quien ve las que su rol
+   solo para admin). `claves`: otras palabras con que alguien las buscaría. S79: cada quien ve las que su rol
    puede abrir (vistasQueVe). */
 const vistasPaleta = () => vistasQueVe([
   // S89: con una ficha abierta, "Recordarme sobre…" esa ficha (va primero: es lo que se busca con ella a la vista)

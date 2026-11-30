@@ -102,7 +102,7 @@ describe('hayFiltros y mismosFiltros', () => {
   });
 });
 
-// 2026-11-17: en B la categoría es el rango de seguidores (los atajos), ya no las etiquetas de tramo. Un filtro guardado
+// 2026-11-17: la categoría es el rango de seguidores (los atajos), ya no las etiquetas de tramo. Un filtro guardado
 // con tramos (de cuando B tenía esas etiquetas) se lee como su rango: se aplica igual y se reconoce como el activo.
 describe('categoriaComoRango', () => {
   test('los tramos guardados pasan a ser el rango que los cubre', () => {

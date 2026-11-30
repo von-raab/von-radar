@@ -87,7 +87,7 @@ const persRepintar = id => {
     el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
   });
 };
-// Una etiqueta propia del equipo (S35, el "+" de la ficha en B): se suma a la lista de la persona y se
+// Una etiqueta propia del equipo (S35, el "+" de la ficha): se suma a la lista de la persona y se
 // guarda igual que las demás. Repetida (sin importar mayúsculas) no se duplica. Devuelve el resultado del guardado.
 export const PERS_LARGO = 30;
 export const persAgregar = (id, texto) => {

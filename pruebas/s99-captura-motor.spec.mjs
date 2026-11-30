@@ -1,4 +1,4 @@
-// S99 · Captura automática: "Actualizar cifras" en Publicaciones de una campaña (solo en B). Sin APIFY_TOKEN (como en la
+// S99 · Captura automática: "Actualizar cifras" en Publicaciones de una campaña. Sin APIFY_TOKEN (como en la
 // CI: la función `captura` del Supabase local responde `configurado: false`) el Radar se ve exactamente como antes; con
 // la función simulada por page.route respondiendo `configurado: true` y encendida, aparece el botón. Nada llama a Apify:
 // la función simulada nunca sale del navegador. Nombres sintéticos con un sufijo de esta corrida.
@@ -11,7 +11,7 @@ import { ENCENDIDA, simularCaptura } from './captura-falsa.mjs';
 const simular = (page, { estado, actualizar = { ok: false, motivo: 'muy_seguido', vuelve: new Date(Date.now() + 3600e3).toISOString() } }) =>
   simularCaptura(page, { estado, actualizar });
 
-/** Crea en B una campaña con un creador y deja abierta su vista. */
+/** Crea una campaña con un creador y deja abierta su vista. */
 const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S99' })).cod;
 
 test('sin APIFY_TOKEN (la función del Supabase local) Publicaciones se ve como antes: no hay "Actualizar cifras"', async ({ page }) => {

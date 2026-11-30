@@ -1,4 +1,4 @@
-// S99 · Captura automática en B: lo puro de "Actualizar cifras" en Publicaciones de una campaña (vistas/publicaciones.js)
+// S99 · Captura automática: lo puro de "Actualizar cifras" en Publicaciones de una campaña (vistas/publicaciones.js)
 // y de su nota ("las cifras se escriben a mano"). Los textos (costo, "muy seguido", de dónde es cada cifra, por qué
 // no se pidió), cuándo terminó un pedido y qué vuelve atrás "Deshacer". La hora es la de Chile (Intl); la hora actual
 // llega por parámetro.

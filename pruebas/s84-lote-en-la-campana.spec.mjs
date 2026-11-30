@@ -1,4 +1,4 @@
-// S84 · Acciones en lote en la campaña y responsable por creador (solo en B; migración lote_en_campana).
+// S84 · Acciones en lote en la campaña y responsable por creador (migración lote_en_campana).
 //
 //   * La tabla de creadores de la campaña lleva casillas y la barra de los elegidos: Cambiar estado a…, Asignar a…,
 //     Quitar de la campaña y Copiar cuentas. Cada acción avisa cuántos y entra al historial de Deshacer como una sola

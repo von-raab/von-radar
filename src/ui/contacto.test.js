@@ -1,4 +1,4 @@
-// 2026-11-17: la sección Contacto de la ficha en B. Desde que solo existe B, trae también lo que antes mostraba solo
+// 2026-11-17: la sección Contacto de la ficha. Desde que solo existe B, trae también lo que antes mostraba solo
 // A (RUT, dirección y el resto de `contactos`), para todos los que ven la ficha, como en A. Mientras llega la fila de
 // la persona (se pide al abrir la ficha) lo dice en vez de mostrar rayas. Sin DOM: es HTML armado. Datos sintéticos.
 import { describe, test, expect } from 'vitest';

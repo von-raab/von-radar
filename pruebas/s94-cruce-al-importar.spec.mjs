@@ -1,4 +1,4 @@
-// S94 · Cruce con el export al importar (solo en B). La base (cruzar_publicaciones) asigna a la campaña la publicación
+// S94 · Cruce con el export al importar. La base (cruzar_publicaciones) asigna a la campaña la publicación
 // sin campaña que usa su hashtag (keyword) o menciona una de sus "Cuentas de la marca", y su pieza comprometida queda
 // Publicada; revisa #ad, hashtag y mención de cada pieza. En la vista de la campaña: de qué fecha son las cifras, el
 // resumen ("1 venció sin post; 1 sin #ad"), los chips Sin #ad / Sin hashtag / Sin mención y "Revisar publicaciones" con
@@ -13,7 +13,7 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 const KW = `s94kw${SUF}`;
 
 /**
- * Crea en B una campaña con 2 creadores, con "Cuentas de la marca" escrita en el brief; le pone la keyword (por la
+ * Crea una campaña con 2 creadores, con "Cuentas de la marca" escrita en el brief; le pone la keyword (por la
  * Data API, como queda al escribirla en el brief) y deja a los dos en "Aceptó". Devuelve el código y los ids.
  */
 const crearCampana = async page => {

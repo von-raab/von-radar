@@ -1,4 +1,4 @@
-// Bug #24 (accesibilidad) · "Deshacer" con teclado (solo en B). El aviso dura 5 s y está al final de la página: con
+// Bug #24 (accesibilidad) · "Deshacer" con teclado. El aviso dura 5 s y está al final de la página: con
 // Ctrl/⌘ Z (fuera de un campo de texto) se deshace lo último que se puede deshacer, sin tener que llegar al aviso.
 // Y después de "Deshacer" (con el atajo o con el botón del aviso) el foco vuelve a donde se hizo la acción, o a lo
 // más cercano que siga en la página, en vez de quedar en el body. Filtros con nombre único por corrida.
@@ -23,7 +23,7 @@ const borrarConTeclado = async (page, nombre) => {
   await page.locator('#fGuardMenu [data-accion="fg-borrar-si"]').focus();
   await page.keyboard.press('Enter');
   await expect(fila(page, nombre)).toHaveCount(0);
-  await expect(page.locator('#avisos .aviso-b', { hasText: 'Filtro borrado' })).toBeVisible();
+  await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Filtro borrado' })).toBeVisible();
   await expect.poll(() => leerBase(`filtros_guardados?select=id&nombre=eq.${q(nombre)}`)).toEqual([]);
 };
 
@@ -39,10 +39,10 @@ test('bug #24 · Ctrl/⌘ Z deshace lo último y el foco no queda en el body; el
 
     // 1. con el atajo, sin ir al aviso
     await borrarConTeclado(page, nombre);
-    const deshacer = page.locator('#avisos .aviso-b', { hasText: 'Filtro borrado' }).locator('.aviso-deshacer');
+    const deshacer = page.locator('#avisos .aviso-flotante', { hasText: 'Filtro borrado' }).locator('.aviso-deshacer');
     await expect(deshacer).toHaveAttribute('aria-keyshortcuts', /Control\+Z/);
     await page.keyboard.press('ControlOrMeta+z');
-    await expect(page.locator('#avisos .aviso-b', { hasText: 'Deshecho' })).toBeVisible();
+    await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Deshecho' })).toBeVisible();
     await expect.poll(async () => (await leerBase(`filtros_guardados?select=filtros&nombre=eq.${q(nombre)}`)).map(f => f.filtros))
       .toEqual([{ orden: 'er' }]);
     await expect.poll(() => focoEnBody(page)).toBe(false);
@@ -50,9 +50,9 @@ test('bug #24 · Ctrl/⌘ Z deshace lo último y el foco no queda en el body; el
 
     // 2. con el botón del aviso (se llega con Tab; acá se le pone el foco y se aprieta Enter)
     await borrarConTeclado(page, nombre);
-    await page.locator('#avisos .aviso-b', { hasText: 'Filtro borrado' }).locator('.aviso-deshacer').focus();
+    await page.locator('#avisos .aviso-flotante', { hasText: 'Filtro borrado' }).locator('.aviso-deshacer').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#avisos .aviso-b', { hasText: 'Deshecho' }).first()).toBeVisible();
+    await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Deshecho' }).first()).toBeVisible();
     await expect.poll(() => leerBase(`filtros_guardados?select=id&nombre=eq.${q(nombre)}`).then(l => l.length)).toBe(1);
     await expect.poll(() => focoEnBody(page)).toBe(false);
     expect(await focoDentroDe(page, '#fGuard')).toBe(true);
@@ -62,7 +62,7 @@ test('bug #24 · Ctrl/⌘ Z deshace lo último y el foco no queda en el body; el
     await page.locator('#q').focus();
     await page.keyboard.press('ControlOrMeta+z');
     await page.waitForTimeout(500);
-    await expect(page.locator('#avisos .aviso-b', { hasText: 'Filtro borrado' })).toBeVisible();
+    await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Filtro borrado' })).toBeVisible();
     expect(await leerBase(`filtros_guardados?select=id&nombre=eq.${q(nombre)}`)).toEqual([]);
     expect(errores).toEqual([]);
   } finally {

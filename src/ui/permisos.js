@@ -30,7 +30,7 @@ const sinPermiso = (el, sin) => el?.toggleAttribute('data-sin-permiso', sin);
 
 /**
  * Marca con `data-sin-permiso` lo que este rol no tiene a la vista: las secciones de la barra (enLaBarra: Audiencia,
- * que el equipo abre desde la plantilla de un creador, tampoco va en la suya), los atajos de Más (#bSecciones) y las
+ * que el equipo abre desde la plantilla de un creador, tampoco va en la suya), los atajos de Más (#atajosBarra) y las
  * entradas del menú. Un grupo del menú sin ninguna entrada se marca entero; uno al que le quedan algunas lleva
  * `data-menu-parcial` (su título ya no las describe). `body[data-menu-sesion]`: el menú es solo el de la sesión.
  * Lo esconde el CSS (pantallas/base-componentes.css).
@@ -38,7 +38,7 @@ const sinPermiso = (el, sin) => el?.toggleAttribute('data-sin-permiso', sin);
 export const marcarPermisos = () => {
   const r = rol();
   Object.entries(BARRA).forEach(([id, vista]) => sinPermiso(document.getElementById(id), !enLaBarra(vista, r)));
-  document.querySelectorAll('[data-ir-b]').forEach(b => sinPermiso(b, !puedeVer(/** @type {HTMLElement} */ (b).dataset.irB || '', r)));
+  document.querySelectorAll('[data-ir-atajo]').forEach(b => sinPermiso(b, !puedeVer(/** @type {HTMLElement} */ (b).dataset.irAtajo || '', r)));
   let algo = false;
   document.querySelectorAll('#menuMas .mgrupo').forEach(g => {
     // S91: los favoritos (#mFavs, bajo 1100 px) son de cada uno, no una sección: todo rol los ve (revisión v5: antes

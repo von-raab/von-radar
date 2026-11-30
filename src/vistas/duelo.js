@@ -247,12 +247,12 @@ export const abrirDuelo = () => {
     ${cabeceraModal('El duelo', `Fila por fila, con los números reales de la base. Gana quien tiene el mejor
         dato; el veredicto se decide con los indicadores por seguidor.`)}
     <div class="nfobody" id="cmpbody">${cmpCuerpo()}</div>`;
-  prepararCamposNum($('cmpbody'));   // el costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
+  prepararCamposNum($('cmpbody'));   // el costo: de texto con punto de miles (revisión 2026-11-16, #6)
   abrirModal();
 };
 /**
  * Abre el modal general (#cmpw) con lo que ya se pintó en #cmpbox. Desde el 2026-11-17 es una capa modal (ui/capa.js):
- * en B el foco entra (a `foco`, el primer campo de un formulario, o al título), Tab no sale, Escape lo cierra y el foco
+ * El foco entra (a `foco`, el primer campo de un formulario, o al título), Tab no sale, Escape lo cierra y el foco
  * vuelve al botón que lo abrió. La ✕ de cabeceraModal (#cmpX), si está, lo cierra.
  * @param {{foco?: HTMLElement | null}} [o]
  */
@@ -269,7 +269,7 @@ export const montarDuelo = () => {
   $('cmpw').addEventListener('change', e => {
     const i = e.target.closest('input[data-cmpc]');
     if (!i) return;
-    if (!revisarCampoNum(i)) return;   // en B, lo que no es un número se dice en el campo y no se redibuja
+    if (!revisarCampoNum(i)) return;   // lo que no es un número se dice en el campo y no se redibuja
     CMP_COSTO[i.dataset.cmpc] = leerCampoNum(i) || 0;
     cmpRedibujar(); sfx('tick');
   });

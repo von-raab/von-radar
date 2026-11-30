@@ -1,4 +1,4 @@
-// S33 — Eficiencia para el administrador, solo en B. Ver docs/historia/slices/S33-eficiencia-admin.md.
+// S33 — Eficiencia para el administrador. Ver docs/historia/slices/S33-eficiencia-admin.md.
 //
 // La base es compartida por todos los tests de la corrida (ver "Cómo probar" en CLAUDE.md): las cifras del equipo
 // se comparan por rango (lo que había antes ≤ lo pintado ≤ lo que hay después), y las cargas contra la bitácora
@@ -10,14 +10,14 @@ import { leerBase, idDe } from './sesiones.mjs';
 const nf = n => n.toLocaleString('es-CL');
 const kpi = (page, texto) => page.locator('#efKpis .kpi', { hasText: texto }).locator('b');
 
-test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras suman lo que hay en la base', async ({ page }) => {
+test('33.1 · el admin abre Eficiencia desde la barra lateral y las cifras suman lo que hay en la base', async ({ page }) => {
   const contarSesiones = () => leerBase('actividad?select=id&tipo=eq.sesion', { rol: 'admin', contar: true });
   const sesionesAntes = await contarSesiones();
   const cargas = await leerBase('importaciones?select=id,fuente,filas,cuentas,ok&order=inicio.desc', { rol: 'admin' });
 
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await expect(page.locator('[data-ir-b="efic"]')).toBeVisible();
-  await page.click('[data-ir-b="efic"]');
+  await expect(page.locator('[data-ir-atajo="efic"]')).toBeVisible();
+  await page.click('[data-ir-atajo="efic"]');
   await page.waitForSelector('#vEfic:not(.oculto)');
   await page.selectOption('#efPeriodo', 'todo');
   await expect(page.locator('#vEfic')).toHaveAttribute('data-estado', 'listo');
@@ -57,7 +57,7 @@ test('33.1 · en B, el admin abre Eficiencia desde la barra lateral y las cifras
 
 test('33.2 · un miembro equipo no ve la pestaña ni puede leer importaciones', async ({ page }) => {
   const errores = await abrirRadar(page);
-  await expect(page.locator('[data-ir-b="efic"]')).toBeHidden();
+  await expect(page.locator('[data-ir-atajo="efic"]')).toBeHidden();
   // La RLS: a equipo le devuelve 0 filas (el admin ve al menos la carga del fixture).
   expect(await leerBase('importaciones?select=id&limit=1')).toEqual([]);
   expect((await leerBase('importaciones?select=id&limit=1', { rol: 'admin' })).length).toBe(1);

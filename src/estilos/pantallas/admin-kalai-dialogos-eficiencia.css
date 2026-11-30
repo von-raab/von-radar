@@ -7,18 +7,18 @@
    amarilla quieta, sin latido.
    ============================================================================================ */
 :root[data-diseno="b"] #tutw{transition:opacity .15s ease}
-:root[data-diseno="b"] #tutDim{border-radius:var(--b-r-card);box-shadow:0 0 0 9999px rgba(14,14,13,.5)} /* taste-skill-ignore: es el velo, no una sombra */
-:root[data-diseno="b"] #tutRing{border:2px solid var(--b-am);border-radius:var(--b-r-card);box-shadow:none}
+:root[data-diseno="b"] #tutDim{border-radius:var(--app-r-card);box-shadow:0 0 0 9999px rgba(14,14,13,.5)} /* taste-skill-ignore: es el velo, no una sombra */
+:root[data-diseno="b"] #tutRing{border:2px solid var(--app-am);border-radius:var(--app-r-card);box-shadow:none}
 /* sin elemento que señalar (preguntas, o un paso sin destino) el velo cubre todo: si no, queda el hueco del paso
    anterior, porque el JS deja la posición en el estilo en línea y la clase .full no la pisa */
 :root[data-diseno="b"] #tutDim.full{left:50%!important;top:50%!important;width:0!important;height:0!important}
 :root[data-diseno="b"] #tutRing::after{content:none}
-:root[data-diseno="b"] #tutCard{width:min(440px,calc(100vw - 24px));background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-card);box-shadow:none}
-:root[data-diseno="b"] #tutw.on #tutCard{box-shadow:var(--b-flota)}
+:root[data-diseno="b"] #tutCard{width:min(440px,calc(100vw - 24px));background:var(--app-surface);border:1px solid var(--app-border);
+  border-radius:var(--app-r-card);box-shadow:none}
+:root[data-diseno="b"] #tutw.on #tutCard{box-shadow:var(--app-flota)}
 :root[data-diseno="b"] #tutCard .tutin{grid-template-columns:44px minmax(0,1fr);column-gap:14px;align-items:start;padding:16px 16px 16px 18px}
 :root[data-diseno="b"] #tutCard .tutkal{width:44px;height:44px;min-height:0;margin-top:2px;overflow:hidden;
-  border-radius:50%;background:var(--b-am-100)}
+  border-radius:50%;background:var(--app-am-100)}
 :root[data-diseno="b"] #tutCard .tutkal::before,
 :root[data-diseno="b"] #tutCard .tutkal::after{content:none}
 /* la pose completa, agrandada y subida para que en el círculo quede la cara */
@@ -26,25 +26,25 @@
   transform:translateX(-50%);object-fit:fill;filter:none;animation:none}
 :root[data-diseno="b"] #tutCard .tutcont{padding:0}
 :root[data-diseno="b"] #tutCard .tuttabs{gap:2px;margin:0 0 12px}
-:root[data-diseno="b"] #tutCard .ttab{min-height:30px;padding:0 12px;border-radius:var(--b-r-control);
-  font-family:var(--b-letra);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--b-muted)}
-:root[data-diseno="b"] #tutCard .ttab:hover{background:var(--b-raised);color:var(--b-text)}
-:root[data-diseno="b"] #tutCard .ttab.on{background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] #tutCard .ttab{min-height:30px;padding:0 12px;border-radius:var(--app-r-control);
+  font-family:var(--app-letra);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] #tutCard .ttab:hover{background:var(--app-raised);color:var(--app-text)}
+:root[data-diseno="b"] #tutCard .ttab.on{background:var(--app-am-100);color:var(--app-am-tinta);font-weight:600}
 :root[data-diseno="b"] #tutCard .tutcerrar{display:grid;place-items:center;width:32px;height:32px;padding:0;
-  border-radius:var(--b-r-control);color:var(--b-muted);font-size:14px}
-:root[data-diseno="b"] #tutCard .tutcerrar:hover{background:var(--b-raised);color:var(--b-text)}
-:root[data-diseno="b"] #tutCard h3{margin:0 0 6px;font-family:var(--b-letra);font-weight:600;font-size:17px;
-  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text);animation:none}
-:root[data-diseno="b"] #tutCard p{font-size:14px;line-height:1.55;color:var(--b-muted);animation:none}
-:root[data-diseno="b"] #tutCard p b{color:var(--b-text);font-weight:600}
+  border-radius:var(--app-r-control);color:var(--app-muted);font-size:14px}
+:root[data-diseno="b"] #tutCard .tutcerrar:hover{background:var(--app-raised);color:var(--app-text)}
+:root[data-diseno="b"] #tutCard h3{margin:0 0 6px;font-family:var(--app-letra);font-weight:600;font-size:17px;
+  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--app-text);animation:none}
+:root[data-diseno="b"] #tutCard p{font-size:14px;line-height:1.55;color:var(--app-muted);animation:none}
+:root[data-diseno="b"] #tutCard p b{color:var(--app-text);font-weight:600}
 :root[data-diseno="b"] #tutCard .tutpies{gap:10px 12px;margin-top:16px}
 /* los puntos del recorrido son botones: 14 px de área (24 en el celular) y el punto adentro */
 :root[data-diseno="b"] #tutCard .tutpts{gap:0;flex-wrap:nowrap}
 :root[data-diseno="b"] #tutCard .tutpts .pt{position:relative;flex:none;width:14px;height:14px;padding:0;border:0;border-radius:50%;
   background:transparent;transition:none}
-:root[data-diseno="b"] #tutCard .tutpts .pt::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--b-control)}
-:root[data-diseno="b"] #tutCard .tutpts .pt.hecho::before{background:var(--b-faint)}
-:root[data-diseno="b"] #tutCard .tutpts .pt.on::before{inset:3px;background:var(--b-text)}
+:root[data-diseno="b"] #tutCard .tutpts .pt::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--app-control)}
+:root[data-diseno="b"] #tutCard .tutpts .pt.hecho::before{background:var(--app-faint)}
+:root[data-diseno="b"] #tutCard .tutpts .pt.on::before{inset:3px;background:var(--app-text)}
 :root[data-diseno="b"] #tutCard .tutbtns{gap:8px}
 :root[data-diseno="b"] #tutCard .tutbtns .pbtn{min-height:34px;padding:0 14px;font-size:13.5px}
 /* las preguntas: una lista con líneas, no botones grises que se corren al pasar */
@@ -52,17 +52,17 @@
 :root[data-diseno="b"] #tutCard .tutin.ancho{grid-template-columns:44px minmax(0,1fr)}
 :root[data-diseno="b"] #tutCard #pregQ{min-height:38px}
 :root[data-diseno="b"] #tutCard .preglw{max-height:min(48vh,380px);margin:0;padding:0}
-:root[data-diseno="b"] #tutCard .pregg{margin:14px 0 2px;padding:0;font-family:var(--b-letra);font-size:12.5px;font-weight:500;
-  letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] #tutCard .pregg{margin:14px 0 2px;padding:0;font-family:var(--app-letra);font-size:12.5px;font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--app-muted)}
 :root[data-diseno="b"] #tutCard .pregl{gap:0}
-:root[data-diseno="b"] #tutCard .pregq{padding:10px 8px;background:transparent;border:0;border-bottom:1px solid var(--b-rule);
-  border-radius:0;font-size:14px;line-height:1.4;color:var(--b-text);transition:background-color .12s ease}
-:root[data-diseno="b"] #tutCard .pregq:hover{background:var(--b-raised);border-color:var(--b-rule);transform:none}
-:root[data-diseno="b"] #tutCard .pregr{max-height:min(50vh,400px);font-size:14px;line-height:1.6;color:var(--b-muted);animation:none}
-:root[data-diseno="b"] #tutCard .pregr b{color:var(--b-text);font-weight:600}
-:root[data-diseno="b"] #tutCard .pregr code{padding:1px 5px;border-radius:var(--b-r-chip);background:var(--b-raised);
-  color:var(--b-text);font-size:12.5px}
-:root[data-diseno="b"] #tutCard .nota{font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #tutCard .pregq{padding:10px 8px;background:transparent;border:0;border-bottom:1px solid var(--app-rule);
+  border-radius:0;font-size:14px;line-height:1.4;color:var(--app-text);transition:background-color .12s ease}
+:root[data-diseno="b"] #tutCard .pregq:hover{background:var(--app-raised);border-color:var(--app-rule);transform:none}
+:root[data-diseno="b"] #tutCard .pregr{max-height:min(50vh,400px);font-size:14px;line-height:1.6;color:var(--app-muted);animation:none}
+:root[data-diseno="b"] #tutCard .pregr b{color:var(--app-text);font-weight:600}
+:root[data-diseno="b"] #tutCard .pregr code{padding:1px 5px;border-radius:var(--app-r-chip);background:var(--app-raised);
+  color:var(--app-text);font-size:12.5px}
+:root[data-diseno="b"] #tutCard .nota{font-size:13.5px;color:var(--app-muted)}
 @media (max-width:560px){
   :root[data-diseno="b"] #tutCard .tutin,
   :root[data-diseno="b"] #tutCard .tutin.ancho{grid-template-columns:36px minmax(0,1fr);column-gap:12px;padding:14px}
@@ -88,45 +88,45 @@
    ============================================================================================ */
 :root[data-diseno="b"] #cmpw:has(:is(#expBajar,#impTexto)){padding:16px;background:rgba(14,14,13,.45);
   -webkit-backdrop-filter:none;backdrop-filter:none} /* taste-skill-ignore: quita el desenfoque de radar/ */
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)){max-width:560px;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none}
-:root[data-diseno="b"] #cmpw.on #cmpbox:is(:has(#expBajar),:has(#impTexto)){box-shadow:var(--b-flota)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)){max-width:560px;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-card);box-shadow:none}
+:root[data-diseno="b"] #cmpw.on #cmpbox:is(:has(#expBajar),:has(#impTexto)){box-shadow:var(--app-flota)}
 :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop{gap:16px;padding:18px 18px 14px 24px;
-  background:var(--b-surface);border-bottom:1px solid var(--b-border)}
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop h3{font-family:var(--b-letra);font-weight:600;
-  font-size:18px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text)}
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop .de{margin-top:2px;font-size:13.5px;color:var(--b-muted)}
+  background:var(--app-surface);border-bottom:1px solid var(--app-border)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop h3{font-family:var(--app-letra);font-weight:600;
+  font-size:18px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--app-text)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfotop .de{margin-top:2px;font-size:13.5px;color:var(--app-muted)}
 /* la cruz de cerrar va contra el borde, no pegada al título */
 :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar{margin-left:auto;width:32px;height:32px;
-  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted)}
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar:hover{border-color:var(--b-text);color:var(--b-text)}
+  border:1px solid var(--app-control);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-muted)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .cerrar:hover{border-color:var(--app-text);color:var(--app-text)}
 :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nfobody{padding:20px 24px 24px}
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota{margin:0;font-size:14px;line-height:1.55;color:var(--b-muted)}
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota b{color:var(--b-text);font-weight:600}
-:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota code{padding:1px 5px;border-radius:var(--b-r-chip);
-  background:var(--b-raised);color:var(--b-text);font-size:12.5px}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota{margin:0;font-size:14px;line-height:1.55;color:var(--app-muted)}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota b{color:var(--app-text);font-weight:600}
+:root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .nota code{padding:1px 5px;border-radius:var(--app-r-chip);
+  background:var(--app-raised);color:var(--app-text);font-size:12.5px}
 /* lo que se va a exportar: cuatro cifras en un contenedor partido, dos por dos */
 :root[data-diseno="b"] #cmpbox:has(#expBajar) .params{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:16px 0 0;
-  overflow:hidden;background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+  overflow:hidden;background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] #cmpbox:has(#expBajar) .pr{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:transparent}
-:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr:nth-child(even){border-left:1px solid var(--b-border)}
-:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr:nth-child(n+3){border-top:1px solid var(--b-border)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr:nth-child(even){border-left:1px solid var(--app-border)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr:nth-child(n+3){border-top:1px solid var(--app-border)}
 :root[data-diseno="b"] #cmpbox:has(#expBajar) .pr span{order:-1;margin:0;font-size:13px;line-height:1.35;letter-spacing:0;
-  text-transform:none;color:var(--b-muted)}
-:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr b{font-family:var(--b-titular);font-weight:600;font-size:24px;
-  line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--b-text)}
+  text-transform:none;color:var(--app-muted)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .pr b{font-family:var(--app-titular);font-weight:600;font-size:24px;
+  line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--app-text)}
 /* el aviso de los datos de contacto: el par de aviso, no solo negrita */
-:root[data-diseno="b"] #cmpbox:has(#expBajar) .nfobody > .nota:has(+ .fbtns){padding:10px 12px;border:1px solid var(--b-warn-borde);
-  border-radius:var(--b-r-control);background:var(--b-warn-bg);color:var(--b-warn-ink)}
+:root[data-diseno="b"] #cmpbox:has(#expBajar) .nfobody > .nota:has(+ .fbtns){padding:10px 12px;border:1px solid var(--app-warn-borde);
+  border-radius:var(--app-r-control);background:var(--app-warn-bg);color:var(--app-warn-ink)}
 :root[data-diseno="b"] #cmpbox:has(#expBajar) .nfobody > .nota:has(+ .fbtns) b{color:inherit}
 :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)) .fbtns{gap:8px}
 /* importar: el selector de archivo como un botón con borde y la caja para pegar el JSON */
 :root[data-diseno="b"] #impArchivo{display:block;max-width:100%;padding:0;border:0;background:transparent;
-  font-size:13.5px;color:var(--b-muted)}
+  font-size:13.5px;color:var(--app-muted)}
 :root[data-diseno="b"] #impArchivo::file-selector-button{min-height:36px;margin-right:12px;padding:0 14px;
-  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  border:1px solid var(--app-control);border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);
   font:inherit;font-weight:600;cursor:pointer}
-:root[data-diseno="b"] #impArchivo:hover::file-selector-button{border-color:var(--b-text)}
+:root[data-diseno="b"] #impArchivo:hover::file-selector-button{border-color:var(--app-text)}
 :root[data-diseno="b"] #impTexto{display:block;width:100%;min-height:140px;margin-top:12px;padding:10px 12px;
   font:12.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace} /* taste-skill-ignore: se pega el JSON tal cual */
 :root[data-diseno="b"] :is(#impResumen,#impResultado) .nota + .nota{margin-top:8px}
@@ -145,14 +145,14 @@
    ============================================================================================ */
 /* En la barra lateral, Eficiencia se marca como sección activa igual que Despacho, Auditoría y Ajustes (base-*.css) */
 @media (min-width:1100px){
-  :root[data-diseno="b"]:has(#vEfic:not(.oculto)) .bsecciones [data-ir-b="efic"]{
-    background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  :root[data-diseno="b"]:has(#vEfic:not(.oculto)) .atajos-barra [data-ir-atajo="efic"]{
+    background:var(--app-am-100);color:var(--app-am-tinta);font-weight:600}
 }
 /* el período y la cifra, a la derecha del título */
 :root[data-diseno="b"] #efControles{grid-template-columns:repeat(2,minmax(0,12rem));gap:12px;margin:0}
 :root[data-diseno="b"] #efControles:empty{display:none}
-:root[data-diseno="b"] #efKpis .nota{grid-column:1 / -1;margin:0;padding:16px 20px;font-size:14px;color:var(--b-muted)}
-:root[data-diseno="b"] #efKpis .nota b{color:var(--b-text)}
+:root[data-diseno="b"] #efKpis .nota{grid-column:1 / -1;margin:0;padding:16px 20px;font-size:14px;color:var(--app-muted)}
+:root[data-diseno="b"] #efKpis .nota b{color:var(--app-text)}
 /* las tablas: reglas y alineación, sin bandas; los números a la derecha, los ceros apagados, el total en negrita
    y la semana actual con el amarillo pálido (es el dato que importa hoy). En pantallas angostas se deslizan. */
 :root[data-diseno="b"] .eftabla{overflow-x:auto;margin:0 -4px;padding:0 4px}
@@ -160,48 +160,48 @@
 :root[data-diseno="b"] .eftabla th{white-space:nowrap}
 :root[data-diseno="b"] .eftabla td{white-space:nowrap}
 :root[data-diseno="b"] .eftabla td:first-child{white-space:normal;min-width:11rem;overflow-wrap:anywhere}
-:root[data-diseno="b"] .eftabla td:first-child small{display:block;font-size:12px;color:var(--b-muted)}
-:root[data-diseno="b"] .eftabla td.cero{color:var(--b-faint)}
-:root[data-diseno="b"] .eftabla :is(th,td).total{font-weight:600;border-left:1px solid var(--b-border)}
-:root[data-diseno="b"] .eftabla :is(th,td).actual{background:var(--b-am-50)}
-:root[data-diseno="b"] .eftabla th.actual{color:var(--b-am-tinta)}
-:root[data-diseno="b"] .eftabla tfoot td{font-weight:600;border-top:1px solid var(--b-border);border-bottom:0;color:var(--b-text)}
-:root[data-diseno="b"] .eftabla tfoot td:first-child{font-weight:500;color:var(--b-muted)}
-:root[data-diseno="b"] .eftabla td small{font-size:12px;color:var(--b-muted)}
+:root[data-diseno="b"] .eftabla td:first-child small{display:block;font-size:12px;color:var(--app-muted)}
+:root[data-diseno="b"] .eftabla td.cero{color:var(--app-faint)}
+:root[data-diseno="b"] .eftabla :is(th,td).total{font-weight:600;border-left:1px solid var(--app-border)}
+:root[data-diseno="b"] .eftabla :is(th,td).actual{background:var(--app-am-50)}
+:root[data-diseno="b"] .eftabla th.actual{color:var(--app-am-tinta)}
+:root[data-diseno="b"] .eftabla tfoot td{font-weight:600;border-top:1px solid var(--app-border);border-bottom:0;color:var(--app-text)}
+:root[data-diseno="b"] .eftabla tfoot td:first-child{font-weight:500;color:var(--app-muted)}
+:root[data-diseno="b"] .eftabla td small{font-size:12px;color:var(--app-muted)}
 /* el estado de cada carga: verde si terminó bien, rojo si falló (color sobre el dato, no sobre el marco) */
-:root[data-diseno="b"] #vEfic .e.efok{color:var(--b-pos)}
-:root[data-diseno="b"] #vEfic .e.efmal{color:var(--b-neg);font-weight:600}
+:root[data-diseno="b"] #vEfic .e.efok{color:var(--app-pos)}
+:root[data-diseno="b"] #vEfic .e.efmal{color:var(--app-neg);font-weight:600}
 :root[data-diseno="b"] #efUso > .nota,
-:root[data-diseno="b"] #efCargas > .nota{margin:0;font-size:14px;color:var(--b-muted)}
+:root[data-diseno="b"] #efCargas > .nota{margin:0;font-size:14px;color:var(--app-muted)}
 :root[data-diseno="b"] #efUso > .nota + .nota,
 :root[data-diseno="b"] #efUso > .eftabla + .nota{margin-top:12px;font-size:12.5px}
 :root[data-diseno="b"] #efCargas code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
 /* Recursos: tres cifras partidas por líneas, como las de arriba; el costo de Apify queda marcado y vacío */
 :root[data-diseno="b"] .efrec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;overflow:hidden;
-  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+  background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] .efrec .cf{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;
-  background:transparent;border-left:1px solid var(--b-border)}
+  background:transparent;border-left:1px solid var(--app-border)}
 :root[data-diseno="b"] .efrec .cf:first-child{border-left:0}
-:root[data-diseno="b"] .efrec .cf span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--b-muted)}
+:root[data-diseno="b"] .efrec .cf span{order:-1;font-size:13px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--app-muted)}
 :root[data-diseno="b"] .efrec .cf span::first-letter{text-transform:uppercase}
-:root[data-diseno="b"] .efrec .cf b{font-family:var(--b-titular);font-weight:600;font-size:24px;line-height:1.1;
-  font-variant-numeric:tabular-nums;color:var(--b-text)}
-:root[data-diseno="b"] .efrec .cf em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--b-muted)}
-:root[data-diseno="b"] .efrec .cf.pendiente b{color:var(--b-faint)}
+:root[data-diseno="b"] .efrec .cf b{font-family:var(--app-titular);font-weight:600;font-size:24px;line-height:1.1;
+  font-variant-numeric:tabular-nums;color:var(--app-text)}
+:root[data-diseno="b"] .efrec .cf em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--app-muted)}
+:root[data-diseno="b"] .efrec .cf.pendiente b{color:var(--app-faint)}
 :root[data-diseno="b"] .efrec .cf.pendiente{border-left-style:dashed}
 @media (max-width:700px){
   :root[data-diseno="b"] #efControles{grid-template-columns:minmax(0,1fr)}
   :root[data-diseno="b"] .efrec{grid-template-columns:minmax(0,1fr)}
   :root[data-diseno="b"] .efrec .cf{border-left:0}
-  :root[data-diseno="b"] .efrec .cf + .cf{border-top:1px solid var(--b-border)}
+  :root[data-diseno="b"] .efrec .cf + .cf{border-top:1px solid var(--app-border)}
   :root[data-diseno="b"] .efrec .cf.pendiente{border-top-style:dashed}
 }
 /* S48 · Errores de la app: el mensaje ocupa lo que haga falta y se corta en cualquier punto (son técnicos y largos);
    el resto de las columnas no se parte */
 :root[data-diseno="b"] .eferr td.msg{min-width:16rem;max-width:36rem;white-space:normal;overflow-wrap:anywhere;
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.45;color:var(--b-text)} /* taste-skill-ignore: un mensaje de error es código literal */
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.45;color:var(--app-text)} /* taste-skill-ignore: un mensaje de error es código literal */
 :root[data-diseno="b"] .eferr td.num{font-variant-numeric:tabular-nums;font-weight:600}
-:root[data-diseno="b"] #efErrores > .nota{margin:0;font-size:14px;color:var(--b-muted)}
+:root[data-diseno="b"] #efErrores > .nota{margin:0;font-size:14px;color:var(--app-muted)}
 @media (max-width:700px){
   :root[data-diseno="b"] .eferr td.msg{min-width:12rem}
 }

@@ -101,8 +101,8 @@ test('la Auditoría (lee actividad, solo admin) se oculta a equipo y se ve para 
   for (const [rol, visible] of [['equipo', false], ['admin', true]]) {
     const page = await browser.newPage();
     const errores = await abrirRadar(page, { rol });
-    // en escritorio, Auditoría está entre las secciones de la barra lateral (#bSecciones), no en el menú
-    await expect(page.locator('#bSecciones [data-ir-b="audit"]')).toBeVisible({ visible });
+    // en escritorio, Auditoría está entre las secciones de la barra lateral (#atajosBarra), no en el menú
+    await expect(page.locator('#atajosBarra [data-ir-atajo="audit"]')).toBeVisible({ visible });
     expect(await page.evaluate(() => document.body.dataset.rol)).toBe(rol);
     expect(errores).toEqual([]);
     await page.close();

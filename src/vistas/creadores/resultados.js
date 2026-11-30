@@ -136,7 +136,7 @@ export const render = () => {
   const lista = document.getElementById('bLista').getAttribute('aria-pressed') === 'true';
   grid.classList.toggle('oculto', lista);
   document.getElementById('listaw').classList.toggle('oculto', !lista || !r.length);
-  // S43 → S83: en B cada fila y cada tarjeta lleva su casilla; la selección no se limpia al cambiar los filtros
+  // S43 → S83: cada fila y cada tarjeta lleva su casilla; la selección no se limpia al cambiar los filtros
   const conLote = loteOn();
   pintarOcultar();
   if (lista) {

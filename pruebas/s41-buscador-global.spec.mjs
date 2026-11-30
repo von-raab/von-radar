@@ -22,7 +22,7 @@ const bajarHasta = async (page, titulo) => {
   throw new Error(`No aparece «${titulo}» en la paleta`);
 };
 
-test('en B, Ctrl+K abre la paleta con ARIA de combobox; un creador se encuentra sin tildes ni mayúsculas y Enter abre su ficha',
+test('Ctrl+K abre la paleta con ARIA de combobox; un creador se encuentra sin tildes ni mayúsculas y Enter abre su ficha',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const u = await enRadar(page, () => P.find(p => p.u && p.u.length > 4).u);
@@ -68,7 +68,7 @@ test('en B, Ctrl+K abre la paleta con ARIA de combobox; un creador se encuentra 
   expect(errores).toEqual([]);
 });
 
-test('en B, el botón "Buscar…" de la barra abre la paleta con el atajo a la vista; Escape la cierra y devuelve el foco',
+test('el botón "Buscar…" de la barra abre la paleta con el atajo a la vista; Escape la cierra y devuelve el foco',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const boton = page.locator('#bPaleta');
@@ -92,8 +92,8 @@ test('en B, el botón "Buscar…" de la barra abre la paleta con el atajo a la v
   expect(errores).toEqual([]);
 });
 
-test('en B, la paleta abre una campaña en su vista, una propuesta en Scouting y las vistas y acciones', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Ajustes es solo de admin en B
+test('la paleta abre una campaña en su vista, una propuesta en Scouting y las vistas y acciones', async ({ page }) => {
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Ajustes es solo de admin
   const elegir = async (texto, titulo) => {
     await abrirPaleta(page);
     await page.locator('#palQ').fill(texto);
@@ -124,8 +124,8 @@ test('en B, la paleta abre una campaña en su vista, una propuesta en Scouting y
   expect(errores).toEqual([]);
 });
 
-test('en B, cada tecla busca en menos de 50 ms y con un clic se elige un resultado', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
+test('cada tecla busca en menos de 50 ms y con un clic se elige un resultado', async ({ page }) => {
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin
   await abrirPaleta(page);
   const tiempos = await page.evaluate(() => {
     const q = /** @type {HTMLInputElement} */ (document.getElementById('palQ'));
@@ -143,7 +143,7 @@ test('en B, cada tecla busca en menos de 50 ms y con un clic se elige un resulta
   expect(errores).toEqual([]);
 });
 
-test('en B a 390 px la lupa abre la paleta sin desbordar la página', async ({ page }) => {
+test('a 390 px la lupa abre la paleta sin desbordar la página', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errores = await abrirRadar(page);
   await page.locator('#bPaleta').click();

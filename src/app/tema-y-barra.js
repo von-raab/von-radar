@@ -39,11 +39,11 @@ export const limpiarDisenoViejo = () => {
  * @param {(vista: string) => unknown} irA
  */
 export const montarAtajosDeLaBarra = irA => {
-  const caja = document.getElementById('bSecciones');
+  const caja = document.getElementById('atajosBarra');
   if (!caja) return;
   caja.addEventListener('click', e => {
-    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-ir-b]'));
-    if (b) irA(/** @type {string} */ (b.dataset.irB));   // el selector pide que lo tenga
+    const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-ir-atajo]'));
+    if (b) irA(/** @type {string} */ (b.dataset.irAtajo));   // el selector pide que lo tenga
   });
 };
 
@@ -57,7 +57,7 @@ export const montarAtajosDeLaBarra = irA => {
  */
 export const montarBarraPlegable = ({ atajoMenu = 'Ctrl \\' } = {}) => {
   const r = document.documentElement;
-  const boton = document.getElementById('bPlegar');
+  const boton = document.getElementById('plegarBarra');
   const leer = () => { try { return localStorage.getItem('radar_menu') === 'plegado'; } catch { return false; } };
   const poner = plegado => {
     if (plegado) r.dataset.menu = 'plegado'; else delete r.dataset.menu;

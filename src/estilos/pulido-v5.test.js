@@ -1,4 +1,4 @@
-// Pulido de la v5 (revisión de S83–S91 y de mejoras, 2026-11-19): lo que se veía mal en B y que se puede revisar en el
+// Pulido de la v5 (revisión de S83–S91 y de mejoras, 2026-11-19): lo que se veía mal y que se puede revisar en el
 // CSS. Lo que depende de medir en pantalla (que nada se monte, que la barra no corte) lo revisa además
 // pruebas/pulido-v5.spec.mjs en un navegador.
 import { describe, test, expect } from 'vitest';
@@ -27,14 +27,14 @@ describe('"Elegir todos" a medias (algunos elegidos) se distingue de la casilla 
   const r = reglas(css('creadores'));
   test('input.selcas tiene su estado intermedio: el relleno de la elegida y una raya', () => {
     const relleno = r.find(x => /input\.selcas:(is\([^)]*:indeterminate[^)]*\)|indeterminate)$/.test(x.selector));
-    expect(relleno?.cuerpo, 'falta input.selcas:indeterminate').toMatch(/background:var\(--b-am\)/);
+    expect(relleno?.cuerpo, 'falta input.selcas:indeterminate').toMatch(/background:var\(--app-am\)/);
     const raya = r.find(x => /input\.selcas:indeterminate::after$/.test(x.selector));
     expect(raya?.cuerpo, 'falta la raya (::after) del intermedio').toMatch(/background:(#[0-9A-Fa-f]{6})/);
   });
   test('la raya contra el relleno llega a 3:1 (WCAG 1.4.11), en claro y en oscuro', () => {
     const raya = reglas(css('creadores')).find(x => /input\.selcas:indeterminate::after$/.test(x.selector));
     const color = raya.cuerpo.match(/background:(#[0-9A-Fa-f]{6})/)[1];
-    for (const t of [CLARO, OSCURO]) expect(contraste(color, t['--b-am'])).toBeGreaterThanOrEqual(3);
+    for (const t of [CLARO, OSCURO]) expect(contraste(color, t['--app-am'])).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -58,11 +58,11 @@ describe('la barra del celular de un usuario equipo (7 entradas) no corta los no
 
 describe('el chip elegido en oscuro se ve contra su propio relleno', () => {
   for (const [nombre, t] of [['oscuro', OSCURO], ['oscuro del sistema', OSCURO_SISTEMA]]) {
-    test(`en ${nombre}: el borde dorado contra el relleno del chip elegido (--b-am-100) llega a 4,5 y el texto sigue igual`, () => {
-      expect(contraste(t['--b-am-borde'], t['--b-am-100'])).toBeGreaterThanOrEqual(4.5);
-      // .pchip2.on (la ficha y comparar) va sobre --b-am-200: ahí, 3:1
-      expect(contraste(t['--b-am-borde'], t['--b-am-200'])).toBeGreaterThanOrEqual(3);
-      expect(contraste(t['--b-am-tinta'], t['--b-am-100'])).toBeGreaterThanOrEqual(4.5);
+    test(`en ${nombre}: el borde dorado contra el relleno del chip elegido (--app-am-100) llega a 4,5 y el texto sigue igual`, () => {
+      expect(contraste(t['--app-am-borde'], t['--app-am-100'])).toBeGreaterThanOrEqual(4.5);
+      // .pchip2.on (la ficha y comparar) va sobre --app-am-200: ahí, 3:1
+      expect(contraste(t['--app-am-borde'], t['--app-am-200'])).toBeGreaterThanOrEqual(3);
+      expect(contraste(t['--app-am-tinta'], t['--app-am-100'])).toBeGreaterThanOrEqual(4.5);
     });
   }
 });
@@ -77,8 +77,8 @@ describe('"a revisar" (ER imposible) en las líneas de datos de Clientes y Campa
     const r = reglas(css('base'));
     const enLinea = r.find(x => /\.dato/.test(x.selector) && /\.er-revisar$/.test(x.selector));
     expect(enLinea?.cuerpo).toMatch(/font-size:1em/);
-    // la regla de A (radar/campanas-y-estadistica.css, .sugrow .nm span{display:block}) también le llega: en B vuelve a
-    // la línea
+    // la regla de la base (radar/campanas-y-estadistica.css, .sugrow .nm span{display:block}) también le llega: acá
+    // vuelve a la línea
     expect(enLinea?.cuerpo).toMatch(/display:inline\b/);
     expect(enLinea?.selector).toMatch(/\.sugrow/);
   });

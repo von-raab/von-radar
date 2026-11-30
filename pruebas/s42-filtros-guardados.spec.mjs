@@ -1,4 +1,4 @@
-// S42, filtros guardados (solo en B): en Creadores, "Filtros guardados" guarda los filtros de la búsqueda con un
+// S42, filtros guardados: en Creadores, "Filtros guardados" guarda los filtros de la búsqueda con un
 // nombre, los vuelve a aplicar (la búsqueda se pinta al tiro), los renombra y los borra. Son de cada uno: lo que
 // guarda `equipo` no lo ve otro usuario (ni un admin). Fixture sintético; nombres inventados.
 import { test, expect } from '@playwright/test';
@@ -13,7 +13,7 @@ const abrirPanel = async page => {
 const fila = (page, nombre) => page.locator('#fGuardMenu .fgfila', { has: page.locator('.fgaplicar b', { hasText: nombre }) });
 const borrarDeLaBase = nombre => escribirBase(`filtros_guardados?nombre=eq.${q(nombre)}`, { metodo: 'DELETE' });
 
-test('42.1 · en B se guardan, aplican, renombran y borran los filtros; otro usuario no los ve', async ({ page, browser }) => {
+test('42.1 · se guardan, aplican, renombran y borran los filtros; otro usuario no los ve', async ({ page, browser }) => {
   const nombre = `Prueba S42 ${Date.now().toString(36)}`;
   const nuevo = `${nombre} renombrado`;
   try {

@@ -32,7 +32,7 @@ describe('referenciaDe', () => {
   });
 });
 
-// Donde se muestra una proyección (en B) va la línea: la nota bajo los KPI y el pie de Crear campaña, el brief copiable,
+// Donde se muestra una proyección va la línea: la nota bajo los KPI y el pie de Crear campaña, el brief copiable,
 // la nota de la comparación y la propuesta de scouting (para el cliente, sin mandar a Ajustes).
 // Crear campaña es vistas/campanas.js y su carpeta vistas/campanas/ (orden-archivos): se lee todo junto.
 const codigoDeCampanas = () => [join(import.meta.dirname, 'campanas.js'), ...(existsSync(join(import.meta.dirname, 'campanas'))

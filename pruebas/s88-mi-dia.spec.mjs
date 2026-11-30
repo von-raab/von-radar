@@ -1,4 +1,4 @@
-// S88 · Mi día (solo en B; migración esperando_cliente).
+// S88 · Mi día (migración esperando_cliente).
 //
 //   * Lo de cada persona: con equipo y equipo2 a cargo de la misma campaña y un creador asignado a equipo2, la pieza
 //     vencida de ese creador sale solo en el día de equipo2; un paso sin responsable, en los dos.

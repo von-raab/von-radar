@@ -23,7 +23,7 @@ export { teoriaHTML, EST_ST, zDe, NFO, abrirNfo } from './estadistica/panel.js';
 // Los controles y listeners de la vista. main.js lo llama donde estaba este código.
 export const montarEstadistica = () => {
   $('eCtrl').innerHTML = CTRL_HTML;
-  prepararCamposNum($('eCtrl'));   // seguidores y costo: en B, de texto con punto de miles (revisión 2026-11-16, #6)
+  prepararCamposNum($('eCtrl'));   // seguidores y costo: de texto con punto de miles (revisión 2026-11-16, #6)
   $('eTramo').innerHTML = '<option value="">Todas las categorías</option>' +
     TRAMO_ORDEN.map(t => `<option value="${t}">${TRAMO_LBL[t]}</option>`).join('');
   $('ePreg').addEventListener('click', e => {

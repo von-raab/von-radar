@@ -11,7 +11,7 @@ import { combobox } from '../../ui/combobox.js';
 import { avisar } from '../../ui/avisos.js';
 import { textoAviso, reinsertar } from '../../calculo/avisos.js';
 import { PLATAFORMAS, FORMATOS, agregarKeyword, keywordsUsadas } from '../../calculo/brief.js';
-import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas, personalidadesEnUso }
+import { pasaFiltrosSugerencias, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas, personalidadesEnUso }
   from '../../calculo/invitados.js';
 import { pieProyeccion } from '../proyeccion-textos.js';
 import { referenciaDe } from '../referencia.js';
@@ -159,7 +159,7 @@ const candidatos = () => {
     if (est === 'act' && !p.activado) return false;
     if (est === 'nuevo' && p.activado) return false;
     if (est === 'ficha' && !p.ficha_envio) return false;
-    if (!pasaFiltrosB(p, fb, persDe)) return false;
+    if (!pasaFiltrosSugerencias(p, fb, persDe)) return false;
     return true;
   }).sort((a,b) => erRank(b)-erRank(a));
 };

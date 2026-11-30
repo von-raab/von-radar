@@ -356,11 +356,11 @@ describe('cargarFilas: filas que entran o salen entre la primera página y el re
   });
 });
 
-// 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los usa Despacho, que en B es de admin. La
+// 2026-11-18: los despachos (nombre, RUT y comuna de quien recibe) solo los usa Despacho, que es de admin. La
 // carga los pide solo si se le dice (`despachos: true`, lo decide arranque.js con cargaDespachos de calculo/permisos.js)
 // y nunca pide el teléfono: no se muestra en ninguna parte.
 describe('cargarFilas: los despachos, solo para quien abre Despacho', () => {
-  test('sin `despachos` (el equipo en B) no se pide la tabla y llega vacía', async () => {
+  test('sin `despachos` (el equipo) no se pide la tabla y llega vacía', async () => {
     const { cargarFilas } = await cargarModulo();
     const filas = await cargarFilas();
     expect(de('despachos')).toEqual([]);

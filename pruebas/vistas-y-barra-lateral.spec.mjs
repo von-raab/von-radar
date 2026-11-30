@@ -27,7 +27,7 @@ test('se abren todas las vistas sin errores y sin desbordar la página, en escri
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [ir, vista] of ATAJOS) {
-    await page.click(`#bSecciones [data-ir-b="${ir}"]`);
+    await page.click(`#atajosBarra [data-ir-atajo="${ir}"]`);
     await page.waitForSelector(`${vista}:not(.oculto)`);
     expect(await desborde(page), vista).toBeLessThanOrEqual(1);
   }
@@ -41,10 +41,10 @@ test('la barra lateral se pliega con el botón o con Ctrl + \\, se recuerda, y "
   const ancho = () => page.evaluate(() => document.querySelector('header').getBoundingClientRect().width);
   expect(await ancho()).toBeGreaterThan(200);
 
-  await page.click('#bPlegar');
+  await page.click('#plegarBarra');
   await expect(html).toHaveAttribute('data-menu', 'plegado');
   await expect.poll(ancho).toBeLessThan(80);
-  await expect(page.locator('#bPlegar')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#plegarBarra')).toHaveAttribute('aria-pressed', 'true');
   // plegada, todas las secciones siguen ahí y se abren
   await page.click('#navCamps');
   await page.waitForSelector('#vCamps:not(.oculto)');

@@ -19,7 +19,7 @@ import { pintarSug, pintarPieCamp } from './campanas/invitados.js';
 import { pegarHandles, clicEnPegaRes } from './campanas/pegar-lista.js';
 import { armarProyeccion, crearCampana } from './campanas/crear.js';
 
-export { BRIEF, editarCampanaB, terminarEdicion } from './campanas/brief.js';
+export { BRIEF, editarBriefDeCampana, terminarEdicion } from './campanas/brief.js';
 export { SEL, INV, FIL, pintarBrief, pintarSug, agregarInvitado, pintarSel } from './campanas/invitados.js';
 export { proyectar, fecha, briefDeCampana } from './campanas/crear.js';
 export { pintarCamps } from './campanas/lista.js';

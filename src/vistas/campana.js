@@ -1,4 +1,4 @@
-// La vista de una campaña, tipo Lefty (S38). Reemplaza en B al tablero de "Poner en marcha":
+// La vista de una campaña, tipo Lefty (S38). Reemplaza al tablero de "Poner en marcha":
 //   * al apretar Crear campaña, "Armando tu campaña…" (ponerEnMarcha) mientras se guarda de verdad la campaña,
 //     sus invitados y sus tareas a mano, y después esta vista;
 //   * también se abre desde la lista de Campañas (abrirCampanaVista).
@@ -33,7 +33,7 @@ import { montarPublicaciones, releerPiezas } from './publicaciones.js';
 import { montarHistoriasCapturadas, releerHistorias } from './historias-capturadas.js';
 import { montarCapturaCampana, releerGastoCampana } from './captura-campana.js';
 import { abrirFormularioCreador, montarFormularioCreador } from './formulario-creador.js';
-import { briefDeCampana, editarCampanaB } from './campanas.js';
+import { briefDeCampana, editarBriefDeCampana } from './campanas.js';
 import { armarEnCampana } from './creadores.js';
 import { descargarEnvios } from './envios.js';
 import { montarPlan, releerPlan, cerrarPlan } from './plan.js';
@@ -145,7 +145,7 @@ export const montarCampana = () => {
       sfx(r.ok ? 'listo' : 'nada');
       avisar(r.texto);
     },
-    'cv-editar': () => { const c = campanaActual(); if (c) void editarCampanaB(c); },
+    'cv-editar': () => { const c = campanaActual(); if (c) void editarBriefDeCampana(c); },
     'cv-agregar': () => { const c = campanaActual(); if (c) { sfx('nav'); void armarEnCampana(c.id); } },
     'cv-archivar': () => { sfx('click'); mostrarConfirmar(!EN_VISTA.confirmar); },
     'cv-archivar-no': () => { sfx('menos'); mostrarConfirmar(false); },

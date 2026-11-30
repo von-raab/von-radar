@@ -31,7 +31,7 @@ const enviarApi = async (token, acepta, datos) => {
   return r.json();
 };
 
-/** Crea en B una campaña con un creador, con lo que pida el brief, y abre su vista. */
+/** Crea una campaña con un creador, con lo que pida el brief, y abre su vista. */
 const crearCampana = async (page, nombre, { variantes = '', aprobacion = false, antes = async () => {} } = {}) => {
   const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: `Marca S95 ${SUF}`, antes: async () => {
     await antes();

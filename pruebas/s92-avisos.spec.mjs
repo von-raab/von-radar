@@ -1,4 +1,4 @@
-// S92 · Avisos: la bandeja (solo en B; migración avisos).
+// S92 · Avisos: la bandeja (migración avisos).
 //
 //   * La base: equipo2 asigna a equipo en una campaña → equipo tiene 1 aviso; equipo menciona a equipo2 en una nota →
 //     equipo2 tiene 1; ninguno recibe aviso por lo propio. Otro no ve los avisos de uno.
@@ -158,7 +158,7 @@ test('92.4 · En vivo: una mención sube el número y avisa con "Ver"; G luego B
     notas.push(r.filas[0].id);
     await expect.poll(async () => Number(await campana(page).getAttribute('data-sin-leer'))).toBeGreaterThan(antes);
     await expect.poll(() => enRadar(page, () => avisosDeBandeja())).toContainEqual(expect.stringMatching(/ te mencionó en @/));
-    const breve = page.locator('#avisos .aviso-b', { hasText: 'te mencionó en' });
+    const breve = page.locator('#avisos .aviso-flotante', { hasText: 'te mencionó en' });
     await expect(breve.getByRole('button', { name: 'Ver' })).toBeVisible();
     await breve.getByRole('button', { name: 'Ver' }).click();
     await expect(page.locator('#ficha.on')).toBeVisible();
@@ -182,7 +182,7 @@ test('92.4 · En vivo: una mención sube el número y avisa con "Ver"; G luego B
     await expect.poll(async () => (await avisosDe('equipo', `campana_id=eq.${q(cod)}`))[0]?.archivado_en ?? null).not.toBeNull();
     await page.keyboard.press('Escape');
     await expect(campana(page)).toBeFocused();
-    await page.locator('#avisos .aviso-b', { hasText: 'Aviso archivado' }).getByRole('button', { name: /Deshacer/ }).click();
+    await page.locator('#avisos .aviso-flotante', { hasText: 'Aviso archivado' }).getByRole('button', { name: /Deshacer/ }).click();
     await expect.poll(async () => {
       const [a] = await avisosDe('equipo', `campana_id=eq.${q(cod)}`);
       return [a?.archivado_en ?? null, a?.leido_en ?? null];
@@ -194,7 +194,7 @@ test('92.4 · En vivo: una mención sube el número y avisa con "Ver"; G luego B
     await expect(campana(page)).toHaveAttribute('aria-label', 'Avisos: ninguno sin leer');
     await expect.poll(async () => (await avisosDe('equipo', `campana_id=eq.${q(cod)}`))[0]?.leido_en ?? null).not.toBeNull();
     await page.keyboard.press('Escape');
-    await page.locator('#avisos .aviso-b', { hasText: 'Avisos marcados como leídos' }).getByRole('button', { name: /Deshacer/ }).click();
+    await page.locator('#avisos .aviso-flotante', { hasText: 'Avisos marcados como leídos' }).getByRole('button', { name: /Deshacer/ }).click();
     await expect.poll(async () => (await avisosDe('equipo', `campana_id=eq.${q(cod)}`))[0]?.leido_en ?? null).toBeNull();
     expect(errores).toEqual([]);
   } finally {

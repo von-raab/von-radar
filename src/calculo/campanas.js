@@ -122,7 +122,7 @@ export const kpisCampanas = (campanas, estadoDe) => {
   };
 };
 
-/** Los filtros de la lista de Campañas en B: [valor, etiqueta]. '' es "Todas" (sin las archivadas). */
+/** Los filtros de la lista de Campañas: [valor, etiqueta]. '' es "Todas" (sin las archivadas). */
 export const FILTROS_LISTA = Object.freeze([['', 'Todas'], ['activa', 'Activas'], ['fin', 'Finalizadas'],
   ['pool', 'Pools'], ['archivada', 'Archivadas']]);
 

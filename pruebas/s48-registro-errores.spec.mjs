@@ -60,14 +60,14 @@ test('48.2 · un miembro equipo no lee la tabla ni edita o borra errores; el adm
   expect(ajeno.status).toBeGreaterThanOrEqual(400);
 });
 
-test('48.3 · en B, el admin ve en Eficiencia los errores de los últimos 7 días agrupados por mensaje', async ({ page }) => {
+test('48.3 · el admin ve en Eficiencia los errores de los últimos 7 días agrupados por mensaje', async ({ page }) => {
   const m = marca();
   const mensaje = `TypeError: prueba del panel ${m}`;
   for (const vista of ['busca', 'camps']) {
     expect((await escribirBase('errores_cliente', { rol: 'admin', cuerpo: { mensaje, vista, version: '1.0-b' } })).status).toBe(201);
   }
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.click('[data-ir-b="efic"]');
+  await page.click('[data-ir-atajo="efic"]');
   await page.waitForSelector('#vEfic:not(.oculto)');
   await expect(page.locator('#efErrores')).toHaveAttribute('data-estado', 'listo');
   await expect(page.locator('#efErrores')).toBeVisible();

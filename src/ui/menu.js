@@ -1,6 +1,6 @@
 // El menú «Más» (#menuMas) con el teclado (2026-11-17). Es un panel que despliegan #navMas y #quien (el patrón
 // "disclosure": los dos llevan aria-expanded y aria-controls). Cerrado queda `inert`: nada de adentro se alcanza con
-// Tab ni aparece para un lector de pantalla (en B además se oculta, pantallas/base-componentes.css). Al abrirlo, el
+// Tab ni aparece para un lector de pantalla (además se oculta, pantallas/base-componentes.css). Al abrirlo, el
 // foco va a la primera entrada que se ve; las flechas, Inicio y Fin recorren las entradas; Escape lo cierra y, si el
 // foco estaba adentro, el foco vuelve al botón que lo abrió; y se cierra solo cuando el foco sale a otra parte de la
 // página (no a la barra: en el celular, «Más» despliega ahí una fila con Clientes, Audiencia, Estadística y Reportes,

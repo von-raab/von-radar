@@ -6,7 +6,7 @@
    aparte.
 
    1. radar/: la base que viene del Radar de antes (reglas sin prefijo). Sus tokens --bg, --ink… los pone
-      pantallas/base-tokens-y-barra.css apuntando a los --b-*.
+      pantallas/base-tokens-y-barra.css apuntando a los --app-*.
 
    2. pantallas/: los estilos de la app, por pantalla, que redefinen la base y le ganan.
       Todo va bajo :root[data-diseno="b"], el atributo fijo de <html> en index.html. El nombre viene de la prueba A/B
@@ -32,7 +32,7 @@
 @import "./radar/scouting-acceso-y-contrasena.css"; /* la propuesta de Scouting, Kal.AI, el acceso y la contraseña */
 
 /* ---------- 2. las pantallas ---------- */
-/* base: los tokens --b-*, la letra, la barra lateral y los componentes comunes */
+/* base: los tokens --app-*, la letra, la barra lateral y los componentes comunes */
 @import "./pantallas/base-tokens-y-barra.css";             /* tokens, letra, las barras lateral y de arriba */
 @import "./pantallas/base-componentes.css";                /* el menú Más, botones, chips, campos, tablas */
 @import "./pantallas/base-barra-plegable-y-buscador.css";  /* la barra plegable, el buscador global, "Deshacer" */

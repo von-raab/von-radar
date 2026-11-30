@@ -1,4 +1,4 @@
-// S87 · Piezas comprometidas con fecha (solo en B). En la vista de la campaña, "Piezas comprometidas": sin piezas
+// S87 · Piezas comprometidas con fecha. En la vista de la campaña, "Piezas comprometidas": sin piezas
 // todavía, "Armar las piezas comprometidas" muestra lo que va a crear desde la invitación (piezas_por_formato de cada
 // creador, con las fechas repartidas en el período) y "Crear N piezas" las crea con un solo Deshacer. Cada pieza tiene
 // su fecha en la fila; cambiarla se guarda y se deshace. Al registrar el link de un reel en "Publicaciones", la base
@@ -13,7 +13,7 @@ const planEnBase = cod => leerBase(`piezas_plan?select=id,persona_id,formato,red
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) });
 
 /**
- * Crea en B una campaña con 3 creadores y les pone lo pedido en la invitación (uno con 2 reels y 1 story, otro con
+ * Crea una campaña con 3 creadores y les pone lo pedido en la invitación (uno con 2 reels y 1 story, otro con
  * 1 reel y otro con 1 post), como lo deja el paso de Crear campaña. Devuelve el código y los ids, con la vista abierta.
  */
 const crearCampana = async page => {

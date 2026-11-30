@@ -1,4 +1,4 @@
-// S83 · Selección múltiple y acciones en lote en Creadores y Scouting (solo en B). En la lista y en la grilla cada
+// S83 · Selección múltiple y acciones en lote en Creadores y Scouting. En la lista y en la grilla cada
 // creador lleva su casilla; Shift + clic marca el rango, X la fila o tarjeta con foco, Ctrl/⌘ A todo lo filtrado y Esc
 // quita la selección. La barra de los elegidos agrega a una propuesta o a una campaña, etiqueta y exporta, y cada acción
 // avisa cuántos con "Deshacer" (también ⌘Z y el botón de la barra). "Ocultar los que ya están en «X»" filtra la sesión.

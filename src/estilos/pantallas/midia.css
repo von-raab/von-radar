@@ -9,8 +9,8 @@
 
 /* ---------- la entrada de la barra ---------- */
 :root[data-diseno="b"] #navMiDia{position:relative}
-:root[data-diseno="b"] #navMiDia .cuenta{margin-left:auto;min-width:20px;padding:0 6px;border-radius:var(--b-r-chip);
-  background:var(--b-neg-bg);color:var(--b-neg-ink);font-size:12px;font-weight:600;line-height:20px;text-align:center;
+:root[data-diseno="b"] #navMiDia .cuenta{margin-left:auto;min-width:20px;padding:0 6px;border-radius:var(--app-r-chip);
+  background:var(--app-neg-bg);color:var(--app-neg-ink);font-size:12px;font-weight:600;line-height:20px;text-align:center;
   font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #navMiDia .cuenta[hidden]{display:none}
 :root[data-diseno="b"] .md-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -25,83 +25,83 @@
 
 /* ---------- la línea del Home ---------- */
 :root[data-diseno="b"] #vHome .hal-midia{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:0 0 8px;
-  padding:0 14px;border:1px solid var(--b-border);border-radius:var(--b-r-control);background:var(--b-surface);
-  color:var(--b-text);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
-:root[data-diseno="b"] #vHome .hal-midia:hover{background:var(--b-raised)}
-:root[data-diseno="b"] #vHome .hal-midia:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+  padding:0 14px;border:1px solid var(--app-border);border-radius:var(--app-r-control);background:var(--app-surface);
+  color:var(--app-text);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+:root[data-diseno="b"] #vHome .hal-midia:hover{background:var(--app-raised)}
+:root[data-diseno="b"] #vHome .hal-midia:focus-visible{outline:2px solid var(--app-text);outline-offset:1px}
 :root[data-diseno="b"] #vHome .hal-midia-txt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:root[data-diseno="b"] #vHome .hal-midia-ir{color:var(--b-muted);transition:transform .16s ease-out}
+:root[data-diseno="b"] #vHome .hal-midia-ir{color:var(--app-muted);transition:transform .16s ease-out}
 :root[data-diseno="b"] #vHome .hal-midia:hover .hal-midia-ir{transform:translateX(3px)}
 /* con alertas, la caja del banner va debajo: la línea no se mete dentro de su borde */
 :root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab:not(.cero)){background:transparent;border:0}
-:root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-cab:not(.cero){border:1px solid var(--b-border);
-  border-radius:var(--b-r-control);background:var(--b-surface)}
-:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab[aria-expanded="true"]) .hal-cab{border-color:var(--b-control);
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-cab:not(.cero){border:1px solid var(--app-border);
+  border-radius:var(--app-r-control);background:var(--app-surface)}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia):has(.hal-cab[aria-expanded="true"]) .hal-cab{border-color:var(--app-control);
   border-bottom-left-radius:0;border-bottom-right-radius:0}
-:root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-lista:not([hidden]){border:1px solid var(--b-control);border-top:0;
-  border-radius:0 0 var(--b-r-control) var(--b-r-control);background:var(--b-surface)}
+:root[data-diseno="b"] #vHome .halertas:has(.hal-midia) .hal-lista:not([hidden]){border:1px solid var(--app-control);border-top:0;
+  border-radius:0 0 var(--app-r-control) var(--app-r-control);background:var(--app-surface)}
 
 /* ---------- la vista ---------- */
 @media (min-width:1100px){
-  :root[data-diseno="b"]:has(#vMiDia:not(.oculto)) #navMiDia{background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
+  :root[data-diseno="b"]:has(#vMiDia:not(.oculto)) #navMiDia{background:var(--app-am-100);color:var(--app-am-tinta);font-weight:600}
 }
 :root[data-diseno="b"] #vMiDia .titfila{max-width:960px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
 :root[data-diseno="b"] #vMiDia #mdTit:focus{outline:none}
-:root[data-diseno="b"] #vMiDia #mdTit:focus-visible{outline:2px solid var(--b-text);outline-offset:4px}
-:root[data-diseno="b"] #vMiDia .md-quien{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--b-muted)}
-:root[data-diseno="b"] #vMiDia .md-quien select{height:var(--b-control-h);max-width:240px;padding:0 28px 0 10px;
-  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background-color:var(--b-surface);color:var(--b-text);
+:root[data-diseno="b"] #vMiDia #mdTit:focus-visible{outline:2px solid var(--app-text);outline-offset:4px}
+:root[data-diseno="b"] #vMiDia .md-quien{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--app-muted)}
+:root[data-diseno="b"] #vMiDia .md-quien select{height:var(--app-control-h);max-width:240px;padding:0 28px 0 10px;
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);background-color:var(--app-surface);color:var(--app-text);
   font:inherit;font-size:13.5px}
-:root[data-diseno="b"] #vMiDia #mdCuerpo{display:grid;gap:var(--b-gap);max-width:960px;padding-bottom:48px;min-width:0}
+:root[data-diseno="b"] #vMiDia #mdCuerpo{display:grid;gap:var(--app-gap);max-width:960px;padding-bottom:48px;min-width:0}
 
-:root[data-diseno="b"] #vMiDia .md-vacio{margin:0;padding:18px var(--b-pad);border:1px solid var(--b-border);
-  border-radius:var(--b-r-control);background:var(--b-surface);font-size:15px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #vMiDia .md-aviso{margin:0;font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] #vMiDia .md-aviso .lnk{font-size:13px;font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vMiDia .md-vacio{margin:0;padding:18px var(--app-pad);border:1px solid var(--app-border);
+  border-radius:var(--app-r-control);background:var(--app-surface);font-size:15px;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #vMiDia .md-aviso{margin:0;font-size:13px;color:var(--app-muted)}
+:root[data-diseno="b"] #vMiDia .md-aviso .lnk{font-size:13px;font-weight:600;color:var(--app-text)}
 
-:root[data-diseno="b"] #vMiDia .md-grupo{padding:var(--b-pad);background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-control);min-width:0}
+:root[data-diseno="b"] #vMiDia .md-grupo{padding:var(--app-pad);background:var(--app-surface);border:1px solid var(--app-border);
+  border-radius:var(--app-r-control);min-width:0}
 :root[data-diseno="b"] #vMiDia .md-cab{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-:root[data-diseno="b"] #vMiDia .md-cab h2{margin:0;font-family:var(--b-letra);font-size:var(--b-fs-seccion);font-weight:600;
-  color:var(--b-text);text-wrap:balance}
-:root[data-diseno="b"] #vMiDia .md-n{min-width:22px;padding:0 7px;border-radius:var(--b-r-chip);background:var(--b-raised);
-  font-size:12px;font-weight:600;line-height:20px;text-align:center;color:var(--b-text);font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vMiDia .md-g-vencido .md-n{background:var(--b-neg-bg);color:var(--b-neg-ink)}
-:root[data-diseno="b"] #vMiDia .md-g-vencido{border-left:3px solid var(--b-neg)}
-:root[data-diseno="b"] #vMiDia .md-nada{margin:0;font-size:13.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-cab h2{margin:0;font-family:var(--app-letra);font-size:var(--app-fs-seccion);font-weight:600;
+  color:var(--app-text);text-wrap:balance}
+:root[data-diseno="b"] #vMiDia .md-n{min-width:22px;padding:0 7px;border-radius:var(--app-r-chip);background:var(--app-raised);
+  font-size:12px;font-weight:600;line-height:20px;text-align:center;color:var(--app-text);font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vMiDia .md-g-vencido .md-n{background:var(--app-neg-bg);color:var(--app-neg-ink)}
+:root[data-diseno="b"] #vMiDia .md-g-vencido{border-left:3px solid var(--app-neg)}
+:root[data-diseno="b"] #vMiDia .md-nada{margin:0;font-size:13.5px;color:var(--app-muted)}
 :root[data-diseno="b"] #vMiDia .md-grupo > .md-aviso{margin:0 0 6px}
 
 :root[data-diseno="b"] #vMiDia .md-lista{margin:0;padding:0;list-style:none}
 :root[data-diseno="b"] #vMiDia .md-it{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;
-  column-gap:14px;row-gap:6px;padding:10px 0;border-top:1px solid var(--b-rule);min-width:0}
+  column-gap:14px;row-gap:6px;padding:10px 0;border-top:1px solid var(--app-rule);min-width:0}
 :root[data-diseno="b"] #vMiDia .md-it:first-child{border-top:0}
-:root[data-diseno="b"] #vMiDia .md-tipo{justify-self:start;padding:1px 8px;border-radius:var(--b-r-chip);background:var(--b-raised);
-  font-size:12px;font-weight:500;line-height:18px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-tipo{justify-self:start;padding:1px 8px;border-radius:var(--app-r-chip);background:var(--app-raised);
+  font-size:12px;font-weight:500;line-height:18px;color:var(--app-muted)}
 :root[data-diseno="b"] #vMiDia .md-txt{display:grid;gap:2px;min-width:0}
-:root[data-diseno="b"] #vMiDia .md-tit{font-size:14px;font-weight:600;line-height:1.35;color:var(--b-text);overflow-wrap:anywhere}
-:root[data-diseno="b"] #vMiDia .md-det{font-size:12.5px;line-height:1.45;color:var(--b-muted);overflow-wrap:anywhere}
-:root[data-diseno="b"] #vMiDia .md-it.vencido .md-cuando{color:var(--b-neg-ink);font-weight:500}
+:root[data-diseno="b"] #vMiDia .md-tit{font-size:14px;font-weight:600;line-height:1.35;color:var(--app-text);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vMiDia .md-det{font-size:12.5px;line-height:1.45;color:var(--app-muted);overflow-wrap:anywhere}
+:root[data-diseno="b"] #vMiDia .md-it.vencido .md-cuando{color:var(--app-neg-ink);font-weight:500}
 :root[data-diseno="b"] #vMiDia .md-acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 14px}
-:root[data-diseno="b"] #vMiDia .md-acc .lnk{font-size:13px;font-weight:600;color:var(--b-text);white-space:nowrap}
+:root[data-diseno="b"] #vMiDia .md-acc .lnk{font-size:13px;font-weight:600;color:var(--app-text);white-space:nowrap}
 :root[data-diseno="b"] #vMiDia .md-acc .lnk:hover{text-decoration:underline;text-underline-offset:2px}
 :root[data-diseno="b"] #vMiDia .md-acc .pbtn.chico{min-height:30px;white-space:nowrap}
-:root[data-diseno="b"] #vMiDia .md-fecha{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-fecha{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--app-muted)}
 :root[data-diseno="b"] #vMiDia .md-fecha input,
-:root[data-diseno="b"] #vMiDia .md-sigue input{height:var(--b-control-h);padding:0 8px;border:1px solid var(--b-control-borde);
-  border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);font:inherit;font-size:13.5px}
+:root[data-diseno="b"] #vMiDia .md-sigue input{height:var(--app-control-h);padding:0 8px;border:1px solid var(--app-control-borde);
+  border-radius:var(--app-r-control);background:var(--app-surface);color:var(--app-text);font:inherit;font-size:13.5px}
 
 /* "¿Qué sigue?" después de marcar un paso */
-:root[data-diseno="b"] #vMiDia .md-sigue{padding:14px var(--b-pad);border:1px solid var(--b-control);border-radius:var(--b-r-control);
-  background:var(--b-surface);animation:md-entra .18s ease-out}
-:root[data-diseno="b"] #vMiDia .md-sigue-tit{margin:0 0 10px;font-size:14px;color:var(--b-text)}
-:root[data-diseno="b"] #vMiDia .md-sigue-tit span{color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-sigue{padding:14px var(--app-pad);border:1px solid var(--app-control);border-radius:var(--app-r-control);
+  background:var(--app-surface);animation:md-entra .18s ease-out}
+:root[data-diseno="b"] #vMiDia .md-sigue-tit{margin:0 0 10px;font-size:14px;color:var(--app-text)}
+:root[data-diseno="b"] #vMiDia .md-sigue-tit span{color:var(--app-muted)}
 :root[data-diseno="b"] #vMiDia .md-sigue-campos{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px}
-:root[data-diseno="b"] #vMiDia .md-sigue-campos label{display:grid;gap:4px;font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vMiDia .md-sigue-campos label{display:grid;gap:4px;font-size:12.5px;color:var(--app-muted)}
 :root[data-diseno="b"] #vMiDia .md-sigue-paso{flex:1 1 260px;min-width:0}
 :root[data-diseno="b"] #vMiDia .md-sigue-paso input{width:100%;box-sizing:border-box}
-:root[data-diseno="b"] #vMiDia .md-sigue input[aria-invalid="true"]{border-color:var(--b-neg)}
-:root[data-diseno="b"] #vMiDia .md-sigue .lnk{min-height:var(--b-control-h);font-size:13px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #vMiDia .md-sigue-err{margin:8px 0 0;font-size:13px;color:var(--b-neg-ink)}
+:root[data-diseno="b"] #vMiDia .md-sigue input[aria-invalid="true"]{border-color:var(--app-neg)}
+:root[data-diseno="b"] #vMiDia .md-sigue .lnk{min-height:var(--app-control-h);font-size:13px;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #vMiDia .md-sigue-err{margin:8px 0 0;font-size:13px;color:var(--app-neg-ink)}
 @keyframes md-entra{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){
   :root[data-diseno="b"] #vMiDia .md-sigue{animation:none}
@@ -109,8 +109,8 @@
 }
 
 /* la fila que se abrió desde Mi día, marcada unos segundos en la campaña */
-:root[data-diseno="b"] #vCampana .md-marcada{background:var(--b-am-100);
-  box-shadow:inset 3px 0 0 var(--b-am-tinta);  /* taste-skill-ignore: la marca de unos segundos de la fila abierta (una fila de tabla no lleva borde propio) */
+:root[data-diseno="b"] #vCampana .md-marcada{background:var(--app-am-100);
+  box-shadow:inset 3px 0 0 var(--app-am-tinta);  /* taste-skill-ignore: la marca de unos segundos de la fila abierta (una fila de tabla no lleva borde propio) */
   transition:background .6s ease-out}
 :root[data-diseno="b"] #vCampana .md-marcada:focus{outline:none}
 

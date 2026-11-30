@@ -1,4 +1,4 @@
-// S31, Home v2 (solo en B): el Home se llama "Home" y dice la versión, no muestra flechas de demostración,
+// S31, Home v2: el Home se llama "Home" y dice la versión, no muestra flechas de demostración,
 // trae "Tus campañas" (las que creó quien entró) y el "+" de la cabecera con tres acciones, y "Dónde rinde
 // mejor cada seguidor" sale del Home y pasa a Estadística → Rendimiento.
 import { test, expect } from '@playwright/test';
@@ -15,12 +15,12 @@ const crearCampana = async (page, nom) => {
   await page.click('#sug [data-add]');
   await page.fill('#cNom', nom);
   await page.fill('#cCli', 'Cliente S31');
-  // desde S36, en B la fecha de término es obligatoria: la misma que A pone sola (inicio + 30 días)
+  // desde S36 la fecha de término es obligatoria: la misma que A pone sola (inicio + 30 días)
   const desde = await page.inputValue('#cDesde');
   const hasta = new Date(Date.parse(desde) + 30 * 864e5).toISOString().slice(0, 10);
   await page.fill('#cHasta', hasta);
   await page.click('#bCrear');
-  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: en B se abre la vista de la campaña
+  await page.waitForSelector('#vCampana:not(.oculto) #cvCod');   // S38: se abre la vista de la campaña
   const cod = (await page.textContent('#cvCod')).trim();
   await enRadar(page, () => guardadosPendientes());
   return cod;
@@ -125,7 +125,7 @@ test('el "+" abre las tres acciones y cada una lleva a su vista', async ({ page 
 });
 
 test('"Dónde rinde mejor cada seguidor" no está en el Home de B y sí en Estadística → Rendimiento', async ({ page }) => {
-  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin en B
+  const errores = await abrirRadar(page, { rol: 'admin' });   // S79: Estadística es solo de admin
   await expect(page.locator('#vHome')).not.toContainText(RINDE);
 
   await page.click('#navEst');

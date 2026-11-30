@@ -1,4 +1,4 @@
-// S101 · Captura: los seguidores en la ficha del creador (solo en B). Sin APIFY_TOKEN (como en la CI: la función
+// S101 · Captura: los seguidores en la ficha del creador. Sin APIFY_TOKEN (como en la CI: la función
 // `captura` del Supabase local responde `configurado: false`) y sin lecturas de Apify, la ficha se ve como antes. Con la
 // función simulada por page.route (`configurado: true`) y más de una lectura en perfiles_metricas (también simulada),
 // dibuja la línea chica con su texto. Una cuenta con una lectura de Apify cambia la línea de frescura de S94 a

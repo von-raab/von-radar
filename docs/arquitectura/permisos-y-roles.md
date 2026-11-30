@@ -82,7 +82,8 @@ tabla de tablas y políticas está en `docs/supabase.md`.
   campaña y `#scResp` de Scouting); `responsablesHTML`, `pintarResponsables`, `repintarResponsables`,
   `montarResponsables`.
 - `vistas/equipo.js`: la vista **Equipo**, solo admin, carga aparte con la clave `equipo` (`#vEquipo`, `pintarEquipo`;
-  entradas `[data-ir-b="equipo"]`, `.mit[data-ir="equipo"]` y ⌘K). Que sea solo de admin lo dice `VISTAS_SOLO_ADMIN`.
+  entradas `[data-ir-atajo="equipo"]`, `.mit[data-ir="equipo"]` y ⌘K). Que sea solo de admin lo dice
+  `VISTAS_SOLO_ADMIN`.
 - El Home: "Tus campañas" = creadas o a cargo, con `.asig` "Te asignaron".
 - En vivo: `alCambioResponsables` de `vistas/vivo.js` ([vivo-y-guardado.md](vivo-y-guardado.md)).
 - CSS en `pantallas/responsables.css`. pgTAP `16_responsables.test.sql`; E2E `pruebas/s81-responsables.spec.mjs` (roles

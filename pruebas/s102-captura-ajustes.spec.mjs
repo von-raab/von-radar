@@ -1,4 +1,4 @@
-// S102 · Captura automática: Ajustes → Captura automática y el tope propio de una campaña (solo en B, solo admin). La
+// S102 · Captura automática: Ajustes → Captura automática y el tope propio de una campaña (solo admin). La
 // función `captura` va simulada por page.route (sin Apify: nada sale del navegador); `captura_config`, `campanas` y las
 // RPC de gasto son las del Supabase local. Las corridas de la tabla también van simuladas (las escribe solo la función
 // con la clave secreta). Nombres sintéticos con un sufijo de esta corrida.
@@ -148,7 +148,7 @@ test('`equipo` no ve la sección ni la línea de captura de la campaña', async 
   expect(errores).toEqual([]);
 });
 
-/** Crea en B una campaña con un creador y deja abierta su vista. */
+/** Crea una campaña con un creador y deja abierta su vista. */
 const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S102' })).cod;
 
 test('la campaña (admin): "Captura: … este mes" y su tope propio, con Deshacer; el equipo no lo ve', async ({ page, browser }) => {

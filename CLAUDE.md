@@ -152,7 +152,7 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |
 | `src/datos/tipos-de-la-base.js` | La forma de la base para tsc, **generada** desde las migraciones (no a mano) |
-| `src/estilos/` | `app.css` (el orden de carga), `radar/` (la base), `pantallas/` (por pantalla, `--b-*`), fuentes |
+| `src/estilos/` | `app.css` (el orden de carga), `radar/` (la base), `pantallas/` (por pantalla, `--app-*`), fuentes |
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>`, sin la sesión del equipo ni supabase-js |
 | `crear-clave.html`, `manual.html` | Crear la contraseña desde el correo; el manual, convertido a HTML en el build |
 | `src/**/*.test.js` | Vitest al lado de cada módulo; los que revisan todo `src/` o el HTML, en `src/revisiones/` |
@@ -209,7 +209,7 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   `onclick="…"` en el HTML ni scripts de otro dominio: la CSP de producción lo prohíbe (un recurso externo va en
   `vercel.json` y en `scripts/cabeceras-vercel.test.js`).
 - **Accesibilidad y roles:** una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`; un campo nuevo pinta
-  su borde con `--b-control-borde`. Qué ve cada rol vive en `calculo/permisos.js`; lo que el `equipo` no puede tocar
+  su borde con `--app-control-borde`. Qué ve cada rol vive en `calculo/permisos.js`; lo que el `equipo` no puede tocar
   lo cierra la RLS.
 - **Tipos de la base:** el cliente es `SupabaseClient<Base>` y tsc revisa tablas, columnas y RPC de `src/datos/`. Un
   select va con sus columnas en un texto fijo y por `pedir`; tras una migración, `node scripts/tipos-de-la-base.mjs`.

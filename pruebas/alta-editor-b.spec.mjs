@@ -1,6 +1,6 @@
-// «Agregar creador» y «Editar plantilla» en B (paquete alta-y-editor-de-creador, 2026-11-18): los seguidores y la tarifa
+// «Agregar creador» y «Editar plantilla» (paquete alta-y-editor-de-creador, 2026-11-18): los seguidores y la tarifa
 // eran <input type="number"> leídos con +valor, y "150.000" quedaba en 150 (y "12.000" seguidores en 12) sin aviso.
-// Ahora dicen su tipo (data-num) y se leen con él: en B son de texto, "150.000" es ciento cincuenta mil, "3,000,000"
+// Ahora dicen su tipo (data-num) y se leen con él: son de texto, "150.000" es ciento cincuenta mil, "3,000,000"
 // son tres millones y "150,000" pregunta en vez de adivinar. La confirmación de «Borrar todo lo editado» y el error
 // accesible del alta tienen su E2E en deshacer-siempre-a-la-vista y teclado-accesibilidad.
 // Creadores inventados (sufijo por corrida); de la base solo se leen ids, seguidores, la tarifa y lo editado.
@@ -16,11 +16,11 @@ const abrirAlta = async page => {
   await expect(page.locator('#cmpw')).toHaveClass(/\bon\b/);
 };
 
-test('alta en B: "12.000" seguidores y "150.000" de tarifa se guardan y se ven como doce mil y ciento cincuenta mil',
+test('alta: "12.000" seguidores y "150.000" de tarifa se guardan y se ven como doce mil y ciento cincuenta mil',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirAlta(page);
-  // en B los dos son de texto, con el teclado numérico del celular
+  // Los dos son de texto, con el teclado numérico del celular
   await expect(page.locator('#ma_seg')).toHaveAttribute('type', 'text');
   await expect(page.locator('#ma_tarifa')).toHaveAttribute('inputmode', 'numeric');
   const u = 'altab_miles_' + SUF;
@@ -41,7 +41,7 @@ test('alta en B: "12.000" seguidores y "150.000" de tarifa se guardan y se ven c
   expect(errores).toEqual([]);
 });
 
-test('alta en B: "150,000" de tarifa no se guarda; el aviso pregunta y el campo queda marcado y con el foco',
+test('alta: "150,000" de tarifa no se guarda; el aviso pregunta y el campo queda marcado y con el foco',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirAlta(page);
@@ -65,7 +65,7 @@ test('alta en B: "150,000" de tarifa no se guarda; el aviso pregunta y el campo 
   expect(errores).toEqual([]);
 });
 
-test('editor en B: "1.500.000" de tarifa se guarda ya leído; "150,000" no se guarda y el foco va a la tarifa',
+test('editor: "1.500.000" de tarifa se guarda ya leído; "150,000" no se guarda y el foco va a la tarifa',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirAlta(page);

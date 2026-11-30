@@ -79,7 +79,7 @@ const marcarEdicion = on => {
   $('bVolverCamps').textContent = on ? '← Volver a la campaña' : '← Volver a campañas';
 };
 /** Abre el brief con lo que tiene la campaña. @param {any} c */
-export const editarCampanaB = async c => {
+export const editarBriefDeCampana = async c => {
   if (!c) return;
   if (!CREAR.editando) BORRADOR = tomarBrief();
   CREAR.editando = { id: c.id, version: c.version, nombre: c.nombre };

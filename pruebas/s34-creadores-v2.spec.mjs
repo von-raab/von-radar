@@ -1,4 +1,4 @@
-// S34, Creadores v2 (solo en B): el rango de seguidores con sus atajos, sin las tres etiquetas de flag,
+// S34, Creadores v2: el rango de seguidores con sus atajos, sin las tres etiquetas de flag,
 // "+ Agregar creador" como botón principal, armar una campaña marcando plantillas, y las medidas nuevas de
 // la plantilla (Eng/100, Eng/1000, likes y comentarios collab). Fixture sintético.
 import { test, expect } from '@playwright/test';
@@ -10,7 +10,7 @@ const enRango = (page, desde, hasta) => enRadar(page, (d, h) => {
   return { n: r.length, total: P.length, todos: r.every(p => p.seg >= d && p.seg <= h) };
 }, desde, hasta);
 
-test('34.1 · en B, el rango 10.000–100.000 deja solo cuentas en ese rango y los atajos ponen los cortes', async ({ page }) => {
+test('34.1 · el rango 10.000–100.000 deja solo cuentas en ese rango y los atajos ponen los cortes', async ({ page }) => {
   const errores = await abrirRadar(page);
   await irACreadores(page);
   await expect(page.locator('#fSeg')).toBeVisible();

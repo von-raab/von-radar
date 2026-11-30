@@ -241,7 +241,7 @@ export const abrirNfo = tipo => {
   $('nfobox').innerHTML = `${cabeceraModal(esc(D.tit), esc(D.de), {idCerrar: 'nfoX', ancho: false})}
     <div class="nfobody">${D.body}</div>`;
   $('nfow').classList.add('on'); sfx('abrir');
-  // 2026-11-17: capa modal en B (ui/capa.js): el foco entra al título, Tab no sale y al cerrar vuelve al «?»
+  // 2026-11-17: capa modal (ui/capa.js): el foco entra al título, Tab no sale y al cerrar vuelve al «?»
   abrirCapa($('nfow'), { dialogo: $('nfobox'), cerrar: cerrarNfo });
   $('nfobox').scrollTop = 0;
   $('nfobox').querySelector('#nfoX').onclick = cerrarNfo;

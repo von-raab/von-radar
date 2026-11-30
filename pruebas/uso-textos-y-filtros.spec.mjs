@@ -153,7 +153,7 @@ test('Acceso (B): una palabra por concepto: usuario, contraseña y aparato', asy
 
 test('Usuarios (B, admin): "contraseña" en los botones y la ayuda, nunca "clave"', async ({ page }) => {
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   const sec = page.locator('#cfgUsuarios');
   await expect(sec.locator('tr[data-usuario="ficticio.admin"]')).toBeVisible();
   await expect(sec.locator('tr[data-usuario="ficticio.admin"]').getByRole('button', { name: 'Cambiar contraseña' })).toBeDisabled();

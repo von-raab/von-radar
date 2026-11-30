@@ -95,7 +95,7 @@ export const aplicarFiltros = (F, guardados, op) => {
 };
 
 /**
- * Lo guardado con la categoría como rango de seguidores (2026-11-17: en B ya no hay etiquetas de tramo; la categoría son
+ * Lo guardado con la categoría como rango de seguidores (2026-11-17: ya no hay etiquetas de tramo; la categoría son
  * los atajos del rango). Un filtro guardado con tramos pasa a su rango, salvo que ya trajera un rango: ese manda.
  * @param {unknown} guardados
  * @param {Opciones} [op]

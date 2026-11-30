@@ -1,6 +1,6 @@
 /* ============================================================================================
    Creadores (vBusca: buscador, plantillas, lista, paginador), la ficha, el duelo/comparar y el alta/editor.
-   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base-*.css.
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--app-*) y los componentes comunes están en base-*.css.
    En cuatro archivos seguidos: creadores-busqueda (este: el buscador, la barra de resultados, la grilla, la
    plantilla, el paginador y la lista), creadores-ficha-y-duelo, creadores-celular-y-v2 y creadores-filtros-y-seleccion.
 
@@ -14,39 +14,39 @@
 /* ---------- el buscador (hero) ----------
    Alineado al borde izquierdo de la grilla, como una vista de trabajo y no como una portada: el título a
    32 px en minúscula normal, sin la palabra resaltada, y Buscar como el único amarillo de la pantalla. */
-:root[data-diseno="b"] #vBusca .hero{max-width:1240px;margin:0 auto;padding:32px var(--b-margen) 0;
+:root[data-diseno="b"] #vBusca .hero{max-width:1240px;margin:0 auto;padding:32px var(--app-margen) 0;
   text-align:left;box-sizing:border-box}
-:root[data-diseno="b"] #vBusca .hero h1{font-family:var(--b-titular);font-weight:600;font-size:var(--b-fs-titulo);
+:root[data-diseno="b"] #vBusca .hero h1{font-family:var(--app-titular);font-weight:600;font-size:var(--app-fs-titulo);
   line-height:1.05;letter-spacing:-.005em;text-transform:none;margin:0;text-wrap:balance}
 :root[data-diseno="b"] #vBusca .hero h1 em{background:none;padding:0;color:inherit;font-style:normal}
-:root[data-diseno="b"] #vBusca .hero p{margin:6px 0 20px;max-width:64ch;color:var(--b-muted);font-size:14px;line-height:1.5}
+:root[data-diseno="b"] #vBusca .hero p{margin:6px 0 20px;max-width:64ch;color:var(--app-muted);font-size:14px;line-height:1.5}
 :root[data-diseno="b"] #vBusca .sbox{max-width:680px;margin:0;gap:8px}
 :root[data-diseno="b"] #vBusca .sfield input{height:40px;min-height:40px;padding:0 14px 0 40px;font-size:15px;
-  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);box-shadow:none;background:var(--b-surface)}
-:root[data-diseno="b"] #vBusca .sfield svg{left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--b-muted)}
-:root[data-diseno="b"] #vBusca .sbtn{min-height:40px;padding:0 20px;border:1px solid var(--b-control);border-radius:var(--b-r-control);
-  background:var(--b-surface);color:var(--b-text);font-family:var(--b-letra);font-weight:600;font-size:14px;letter-spacing:0;
+  border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);box-shadow:none;background:var(--app-surface)}
+:root[data-diseno="b"] #vBusca .sfield svg{left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--app-muted)}
+:root[data-diseno="b"] #vBusca .sbtn{min-height:40px;padding:0 20px;border:1px solid var(--app-control);border-radius:var(--app-r-control);
+  background:var(--app-surface);color:var(--app-text);font-family:var(--app-letra);font-weight:600;font-size:14px;letter-spacing:0;
   text-transform:none;box-shadow:none}
-:root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--b-surface);border-color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .sbtn:hover{background:var(--app-surface);border-color:var(--app-text)}
 :root[data-diseno="b"] #vBusca .tags{justify-content:flex-start;margin:16px 0 0;max-width:none;gap:6px}
 :root[data-diseno="b"] #vBusca .tsep{margin:4px 6px}
 
 /* ---------- la barra de resultados ----------
    Primera fila: el título de la sección y la cuenta; a la derecha, Agregar y Comparar (secundario: la
    acción principal de la pantalla es buscar). Segunda fila: comuna, contenido y orden. */
-:root[data-diseno="b"] #vBusca .rbar{border-top:1px solid var(--b-border);margin-top:24px;padding:20px 0 16px;
+:root[data-diseno="b"] #vBusca .rbar{border-top:1px solid var(--app-border);margin-top:24px;padding:20px 0 16px;
   gap:10px 12px;align-items:baseline}
-:root[data-diseno="b"] #vBusca .rbar h2{font-family:var(--b-letra);font-weight:600;font-size:var(--b-fs-seccion);
+:root[data-diseno="b"] #vBusca .rbar h2{font-family:var(--app-letra);font-weight:600;font-size:var(--app-fs-seccion);
   letter-spacing:0;text-transform:none;line-height:1.3}
-:root[data-diseno="b"] #vBusca .rbar .c{color:var(--b-muted);font-size:13px;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vBusca .rbar .c{color:var(--app-muted);font-size:13px;font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #vBusca .rbar .pbtn{min-height:34px}
-:root[data-diseno="b"] #vBusca .rbar .bcmp{background:var(--b-surface);border-color:var(--b-control);color:var(--b-text);
+:root[data-diseno="b"] #vBusca .rbar .bcmp{background:var(--app-surface);border-color:var(--app-control);color:var(--app-text);
   animation:none;box-shadow:none}
-:root[data-diseno="b"] #vBusca .rbar .bcmp:hover{background:var(--b-surface);border-color:var(--b-text)}
-:root[data-diseno="b"] #vBusca .bcmp .n{background:var(--b-raised);color:var(--b-text);border-radius:var(--b-r-chip);
-  min-width:20px;height:20px;padding:0 5px;font-family:var(--b-letra);font-size:12px;font-weight:600;
+:root[data-diseno="b"] #vBusca .rbar .bcmp:hover{background:var(--app-surface);border-color:var(--app-text)}
+:root[data-diseno="b"] #vBusca .bcmp .n{background:var(--app-raised);color:var(--app-text);border-radius:var(--app-r-chip);
+  min-width:20px;height:20px;padding:0 5px;font-family:var(--app-letra);font-size:12px;font-weight:600;
   font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vBusca .bcmp.listo .n{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vBusca .bcmp.listo .n{background:var(--app-am-100);color:var(--app-am-tinta)}
 :root[data-diseno="b"] #vBusca .rbar .ord{flex-basis:100%;display:grid;
   grid-template-columns:repeat(3,auto minmax(140px,220px));justify-content:start;align-items:center;gap:8px 10px;
   margin:4px 0 0}
@@ -68,33 +68,33 @@
    El rectángulo es .item (la tarjeta y sus insignias, todo dentro del mismo borde): así las de una fila
    miden lo mismo y las insignias quedan al pie. */
 :root[data-diseno="b"] .item:has(> .carta){display:flex;flex-direction:column;gap:0;min-width:0;position:relative;
-  background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);animation:none}
-:root[data-diseno="b"] .item:has(> .carta:hover){border-color:color-mix(in srgb,var(--b-control) 55%,var(--b-faint))}
-:root[data-diseno="b"] .item:has(> .carta:focus-visible){outline:2px solid var(--b-text);outline-offset:2px}
+  background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-r-card);animation:none}
+:root[data-diseno="b"] .item:has(> .carta:hover){border-color:color-mix(in srgb,var(--app-control) 55%,var(--app-faint))}
+:root[data-diseno="b"] .item:has(> .carta:focus-visible){outline:2px solid var(--app-text);outline-offset:2px}
 :root[data-diseno="b"] .carta{aspect-ratio:auto;display:block;width:100%;padding:16px 16px 14px;background:transparent;
-  border:0;border-radius:var(--b-r-card) var(--b-r-card) 0 0;overflow:visible;transform:none;filter:none;
-  transition:none;container-type:inline-size;color:var(--b-text)}
+  border:0;border-radius:var(--app-r-card) var(--app-r-card) 0 0;overflow:visible;transform:none;filter:none;
+  transition:none;container-type:inline-size;color:var(--app-text)}
 :root[data-diseno="b"] .carta:hover,
 :root[data-diseno="b"] .item:hover .carta{transform:none;filter:none}
 :root[data-diseno="b"] .carta:focus-visible{outline:none}
 :root[data-diseno="b"] .carta .cin{position:static;inset:auto;display:grid;
   grid-template-columns:44px minmax(0,1fr);grid-template-areas:"foto nom" "met met" "stats stats" "pie pie";
-  column-gap:12px;color:var(--b-text)}
+  column-gap:12px;color:var(--app-text)}
 :root[data-diseno="b"] .carta .ctop{display:contents}
 
 /* la persona: foto o iniciales en un círculo de 44 px, con el usuario y el nombre real al lado */
 :root[data-diseno="b"] .carta .cfoto{grid-area:foto;position:static;width:44px;height:44px;padding:0;z-index:auto}
-:root[data-diseno="b"] .carta .ranura{width:100%;height:100%;border-radius:50%;background:var(--b-am-100);
+:root[data-diseno="b"] .carta .ranura{width:100%;height:100%;border-radius:50%;background:var(--app-am-100);
   box-shadow:none;overflow:hidden;display:grid;place-items:center}
 :root[data-diseno="b"] .carta .ranura img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
-:root[data-diseno="b"] .carta .ranura .ini{font-family:var(--b-letra);font-weight:600;font-size:15px;line-height:1;
-  letter-spacing:0;color:var(--b-am-tinta);opacity:1;margin:0;transform:none;transition:none}
+:root[data-diseno="b"] .carta .ranura .ini{font-family:var(--app-letra);font-weight:600;font-size:15px;line-height:1;
+  letter-spacing:0;color:var(--app-am-tinta);opacity:1;margin:0;transform:none;transition:none}
 :root[data-diseno="b"] .carta .cnom{grid-area:nom;align-self:center;display:flex;flex-direction:column;min-width:0;
   padding:0;text-align:left;z-index:auto}
-:root[data-diseno="b"] .carta .cnom .h{order:-1;font-family:var(--b-letra);font-weight:600;font-size:14.5px;
-  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--b-text);white-space:nowrap;overflow:hidden;
+:root[data-diseno="b"] .carta .cnom .h{order:-1;font-family:var(--app-letra);font-weight:600;font-size:14.5px;
+  line-height:1.3;letter-spacing:0;text-transform:none;color:var(--app-text);white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
-:root[data-diseno="b"] .carta .cnom .real{font-size:12.5px;font-weight:400;line-height:1.35;opacity:1;color:var(--b-muted);
+:root[data-diseno="b"] .carta .cnom .real{font-size:12.5px;font-weight:400;line-height:1.35;opacity:1;color:var(--app-muted);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* los seguidores, la cifra grande; a la derecha las redes (íconos grises que siguen siendo enlaces);
@@ -102,48 +102,48 @@
 :root[data-diseno="b"] .carta .cizq{grid-area:met;width:auto;padding:0;margin-top:14px;display:flex;flex-direction:row;
   flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;overflow:visible;z-index:auto}
 :root[data-diseno="b"] .carta .cizq::after{content:"";order:3;flex-basis:100%;height:0}
-:root[data-diseno="b"] .carta .cseg{order:1;font-family:var(--b-titular);font-weight:600;font-size:28px;line-height:1;
+:root[data-diseno="b"] .carta .cseg{order:1;font-family:var(--app-titular);font-weight:600;font-size:28px;line-height:1;
   letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
-:root[data-diseno="b"] .carta .cseg::after{content:"seguidores";margin-left:6px;font-family:var(--b-letra);
-  font-weight:400;font-size:12.5px;letter-spacing:0;color:var(--b-muted)}
+:root[data-diseno="b"] .carta .cseg::after{content:"seguidores";margin-left:6px;font-family:var(--app-letra);
+  font-weight:400;font-size:12.5px;letter-spacing:0;color:var(--app-muted)}
 :root[data-diseno="b"] .carta .credes{order:2;margin-left:auto;align-self:center;width:auto;display:flex;flex-wrap:nowrap;
   gap:2px;justify-content:flex-end}
 :root[data-diseno="b"] .carta .credes :is(a,span){width:28px;height:28px;max-width:none;aspect-ratio:auto;display:grid;
-  place-items:center;border-radius:var(--b-r-control);color:var(--b-muted);opacity:1;transform:none}
+  place-items:center;border-radius:var(--app-r-control);color:var(--app-muted);opacity:1;transform:none}
 :root[data-diseno="b"] .carta .credes svg{width:16px;height:16px}
-:root[data-diseno="b"] .carta .credes a:hover{color:var(--b-text);background:var(--b-raised);transform:none}
-:root[data-diseno="b"] .carta .credes a:focus-visible{outline:2px solid var(--b-text);outline-offset:0}
-:root[data-diseno="b"] .carta .ctramo{order:4;display:inline-block;margin:0;font-family:var(--b-letra);font-weight:400;
+:root[data-diseno="b"] .carta .credes a:hover{color:var(--app-text);background:var(--app-raised);transform:none}
+:root[data-diseno="b"] .carta .credes a:focus-visible{outline:2px solid var(--app-text);outline-offset:0}
+:root[data-diseno="b"] .carta .ctramo{order:4;display:inline-block;margin:0;font-family:var(--app-letra);font-weight:400;
   font-size:12.5px;line-height:1.4;letter-spacing:0;text-align:left;text-transform:lowercase;opacity:1;
-  color:var(--b-muted);word-break:normal}
+  color:var(--app-muted);word-break:normal}
 :root[data-diseno="b"] .carta .ctramo::first-letter{text-transform:uppercase}
-:root[data-diseno="b"] .carta .ctend{order:5;margin:0;font-family:var(--b-letra);font-weight:500;font-size:12.5px;
+:root[data-diseno="b"] .carta .ctend{order:5;margin:0;font-family:var(--app-letra);font-weight:500;font-size:12.5px;
   line-height:1.4;letter-spacing:0;opacity:1;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] .carta .ctend.up{color:var(--b-pos)}
-:root[data-diseno="b"] .carta .ctend.dn{color:var(--b-neg)}
+:root[data-diseno="b"] .carta .ctend.up{color:var(--app-pos)}
+:root[data-diseno="b"] .carta .ctend.dn{color:var(--app-neg)}
 
 /* las seis medidas: dos columnas de pares etiqueta / valor (cómo rinde | quién lo ve y cuánto valió) */
 :root[data-diseno="b"] .carta .cstats{grid-area:stats;display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
-  column-gap:10px;margin-top:14px;padding:12px 0 0;border-top:1px solid var(--b-rule);overflow:visible;z-index:auto}
-:root[data-diseno="b"] .carta .cstats .vsep{display:block;width:1px;background:var(--b-rule);opacity:1}
+  column-gap:10px;margin-top:14px;padding:12px 0 0;border-top:1px solid var(--app-rule);overflow:visible;z-index:auto}
+:root[data-diseno="b"] .carta .cstats .vsep{display:block;width:1px;background:var(--app-rule);opacity:1}
 :root[data-diseno="b"] .carta .cstats ul{gap:5px}
 :root[data-diseno="b"] .carta .cstats li{display:flex;justify-content:space-between;align-items:baseline;gap:4px;
-  font-family:var(--b-letra);line-height:1.35;min-width:0}
-:root[data-diseno="b"] .carta .cstats li b{order:2;flex:none;min-width:0;font-family:var(--b-letra);font-weight:500;
-  font-size:13.5px;color:var(--b-text);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  font-family:var(--app-letra);line-height:1.35;min-width:0}
+:root[data-diseno="b"] .carta .cstats li b{order:2;flex:none;min-width:0;font-family:var(--app-letra);font-weight:500;
+  font-size:13.5px;color:var(--app-text);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] .carta .cstats li span{order:1;display:inline-block;min-width:0;font-weight:400;font-size:12.5px;
-  letter-spacing:0;opacity:1;color:var(--b-muted);text-transform:lowercase;white-space:nowrap;overflow:hidden;
+  letter-spacing:0;opacity:1;color:var(--app-muted);text-transform:lowercase;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
 /* el nombre real que repite el usuario no se muestra dos veces */
 :root[data-diseno="b"] .carta .cnom .real.repite{display:none}
 /* un dato que falta es una raya gris, no una cifra (clase .sd: la pone ui/sindato.js) */
-:root[data-diseno="b"] .carta .cstats li.sd b{color:var(--b-faint);font-weight:400}
+:root[data-diseno="b"] .carta .cstats li.sd b{color:var(--app-faint);font-weight:400}
 /* EMV es la sigla del oficio: se queda en mayúsculas */
 :root[data-diseno="b"] .carta .cstats ul:last-of-type li:last-child span{text-transform:none}
 /* la ciudad (o la comuna, la edad o el nicho): una línea gris al pie */
 :root[data-diseno="b"] .carta .cpie{grid-area:pie;margin-top:10px;padding:0;text-align:left;z-index:auto}
-:root[data-diseno="b"] .carta .cpie .txt{font-family:var(--b-letra);font-weight:400;font-size:12.5px;line-height:1.4;
-  letter-spacing:0;text-transform:none;opacity:1;color:var(--b-muted);white-space:nowrap;overflow:hidden;
+:root[data-diseno="b"] .carta .cpie .txt{font-family:var(--app-letra);font-weight:400;font-size:12.5px;line-height:1.4;
+  letter-spacing:0;text-transform:none;opacity:1;color:var(--app-muted);white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
 /* tarjeta angosta (menos de unos 200 px): una sola columna de medidas */
 @container (max-width:169px){
@@ -155,57 +155,57 @@
    "ya trabajó", "ficha" (la de envío lista) y "solo ficha" a la izquierda; Comparar a la derecha. La personalidad que
    puso el equipo va antes, como una línea de texto. */
 :root[data-diseno="b"] .item > .cpers{order:1;display:block;margin:-4px 0 0;padding:0 16px 12px;font-size:12.5px;
-  line-height:1.4;color:var(--b-muted)}
-:root[data-diseno="b"] .cpers span{font-family:var(--b-letra);font-size:12.5px;font-weight:400;letter-spacing:0;
-  text-transform:none;border:0;border-radius:0;padding:0;color:var(--b-muted)}
-:root[data-diseno="b"] .cpers span + span::before{content:"·";margin:0 6px;color:var(--b-faint)}
-:root[data-diseno="b"] .item > .cbadges{order:2;margin-top:auto;padding:10px 16px 12px;border-top:1px solid var(--b-rule)}
+  line-height:1.4;color:var(--app-muted)}
+:root[data-diseno="b"] .cpers span{font-family:var(--app-letra);font-size:12.5px;font-weight:400;letter-spacing:0;
+  text-transform:none;border:0;border-radius:0;padding:0;color:var(--app-muted)}
+:root[data-diseno="b"] .cpers span + span::before{content:"·";margin:0 6px;color:var(--app-faint)}
+:root[data-diseno="b"] .item > .cbadges{order:2;margin-top:auto;padding:10px 16px 12px;border-top:1px solid var(--app-rule)}
 :root[data-diseno="b"] .cbadges{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;
   min-height:0}
 :root[data-diseno="b"] .cbadges .bdg{font-size:12px;padding:2px 7px}
 :root[data-diseno="b"] .cmpchip{display:inline-flex;align-items:center;gap:4px;margin-left:auto;min-height:26px;
-  padding:0 9px;border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);
-  color:var(--b-text);font-family:var(--b-letra);font-weight:500;font-size:12.5px;letter-spacing:0;
+  padding:0 9px;border:1px solid var(--app-control-borde);border-radius:var(--app-r-control);background:var(--app-surface);
+  color:var(--app-text);font-family:var(--app-letra);font-weight:500;font-size:12.5px;letter-spacing:0;
   text-transform:none;white-space:nowrap;cursor:pointer}
-:root[data-diseno="b"] .cmpchip:hover{border-color:var(--b-text);color:var(--b-text)}
-:root[data-diseno="b"] .cmpchip.on{background:var(--b-am-100);border-color:var(--b-am-borde);color:var(--b-am-tinta);
+:root[data-diseno="b"] .cmpchip:hover{border-color:var(--app-text);color:var(--app-text)}
+:root[data-diseno="b"] .cmpchip.on{background:var(--app-am-100);border-color:var(--app-am-borde);color:var(--app-am-tinta);
   font-weight:600}
 
 /* ---------- el paginador: el rango a la izquierda, las páginas a la derecha ---------- */
 :root[data-diseno="b"] #vBusca .masw{justify-content:flex-start;gap:6px;padding:24px 0 0}
-:root[data-diseno="b"] #vBusca .masw .pbtn{min-width:36px;min-height:36px;padding:0 10px;font-family:var(--b-letra);
+:root[data-diseno="b"] #vBusca .masw .pbtn{min-width:36px;min-height:36px;padding:0 10px;font-family:var(--app-letra);
   font-weight:500;font-size:13.5px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vBusca .masw .pgb[aria-current="page"]{background:var(--b-am-100);border-color:var(--b-am-200);
-  color:var(--b-am-tinta);font-weight:600}
+:root[data-diseno="b"] #vBusca .masw .pgb[aria-current="page"]{background:var(--app-am-100);border-color:var(--app-am-200);
+  color:var(--app-am-tinta);font-weight:600}
 :root[data-diseno="b"] #vBusca .masw .pgb[disabled]{opacity:1}
-:root[data-diseno="b"] #vBusca .pgsep{color:var(--b-muted);padding:0 2px}
-:root[data-diseno="b"] #vBusca .pgde{order:-1;width:auto;margin:0 auto 0 0;font-size:13px;color:var(--b-muted);
+:root[data-diseno="b"] #vBusca .pgsep{color:var(--app-muted);padding:0 2px}
+:root[data-diseno="b"] #vBusca .pgde{order:-1;width:auto;margin:0 auto 0 0;font-size:13px;color:var(--app-muted);
   text-align:left;font-variant-numeric:tabular-nums}
 
 /* ---------- sin resultados: el marco queda, con una frase ---------- */
-:root[data-diseno="b"] #vBusca .nores{padding:20px;text-align:left;color:var(--b-muted);font-size:14px;
-  border:1px dashed var(--b-control);border-radius:var(--b-r-card)}
-:root[data-diseno="b"] #vBusca .nores b{display:block;margin-bottom:4px;font-family:var(--b-letra);font-weight:600;
-  font-size:15px;letter-spacing:0;text-transform:none;color:var(--b-text)}
+:root[data-diseno="b"] #vBusca .nores{padding:20px;text-align:left;color:var(--app-muted);font-size:14px;
+  border:1px dashed var(--app-control);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #vBusca .nores b{display:block;margin-bottom:4px;font-family:var(--app-letra);font-weight:600;
+  font-size:15px;letter-spacing:0;text-transform:none;color:var(--app-text)}
 
 /* ---------- la vista de lista ----------
    La tabla de base-componentes.css, en un marco de 1 px. El tramo en texto normal; las marcas, insignias pálidas. */
-:root[data-diseno="b"] #vBusca .listaw{background:var(--b-surface);border:1px solid var(--b-border);
-  border-radius:var(--b-r-card);box-shadow:none;overflow-x:auto}
+:root[data-diseno="b"] #vBusca .listaw{background:var(--app-surface);border:1px solid var(--app-border);
+  border-radius:var(--app-r-card);box-shadow:none;overflow-x:auto}
 :root[data-diseno="b"] #vBusca table.lst{min-width:860px}
 :root[data-diseno="b"] #vBusca table.lst th[data-s]{cursor:pointer}
 :root[data-diseno="b"] #vBusca table.lst tbody tr{animation:none;cursor:pointer}
 :root[data-diseno="b"] #vBusca table.lst td{vertical-align:middle}
 :root[data-diseno="b"] #vBusca table.lst td b{font-weight:600}
 /* S107 (P7): el @usuario de la fila es un botón, la vía del teclado a la ficha; se ve como el nombre en negrita de antes */
-:root[data-diseno="b"] #vBusca table.lst td .lnk{font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vBusca table.lst td .lnk{font-weight:600;color:var(--app-text)}
 /* S107 (P14): la etiqueta del buscador (#q), solo para el lector de pantalla */
 :root[data-diseno="b"] #vBusca .cv-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip-path:inset(50%);white-space:nowrap;border:0}
-:root[data-diseno="b"] #vBusca table.lst .redlogo{width:16px;height:16px;color:var(--b-muted)}
-:root[data-diseno="b"] #vBusca .trchip{display:inline;padding:0;border-radius:0;background:none;color:var(--b-text);
-  font-family:var(--b-letra);font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none}
-:root[data-diseno="b"] #vBusca table.lst .e{display:inline-block;border:0;border-radius:var(--b-r-chip);padding:2px 7px;
-  font-size:12px;font-weight:500;background:var(--b-raised);color:var(--b-text);white-space:nowrap}
-:root[data-diseno="b"] #vBusca table.lst .e.g{background:var(--b-pos-bg);color:var(--b-pos-ink)}
-:root[data-diseno="b"] #vBusca table.lst .e.k{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] #vBusca table.lst .redlogo{width:16px;height:16px;color:var(--app-muted)}
+:root[data-diseno="b"] #vBusca .trchip{display:inline;padding:0;border-radius:0;background:none;color:var(--app-text);
+  font-family:var(--app-letra);font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none}
+:root[data-diseno="b"] #vBusca table.lst .e{display:inline-block;border:0;border-radius:var(--app-r-chip);padding:2px 7px;
+  font-size:12px;font-weight:500;background:var(--app-raised);color:var(--app-text);white-space:nowrap}
+:root[data-diseno="b"] #vBusca table.lst .e.g{background:var(--app-pos-bg);color:var(--app-pos-ink)}
+:root[data-diseno="b"] #vBusca table.lst .e.k{background:var(--app-am-100);color:var(--app-am-tinta)}

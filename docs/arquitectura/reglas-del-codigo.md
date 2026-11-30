@@ -137,7 +137,7 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   para lo que el JS muestra y esconde, no para lo que siempre se ve. `limpiarDisenoViejo` (`app/tema-y-barra.js`)
   borra la elección vieja.
 - Una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`).
-- Un campo, select o chip nuevo pinta su borde con `--b-control-borde` (3:1, `src/estilos/contraste-radar.test.js`).
+- Un campo, select o chip nuevo pinta su borde con `--app-control-borde` (3:1, `src/estilos/contraste-radar.test.js`).
 - Un error de campo va con `avisarCampo`. Detalle: [estilos-y-ui.md](estilos-y-ui.md).
 
 ## Vistas por rol y manual

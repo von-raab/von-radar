@@ -14,9 +14,14 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   antes; se queda mientras producción tenga el selector A | B). No importa nada: `arranque.js` lo usa antes del login.
   No escucha teclas. Test: `src/app/tema-y-barra.test.js`.
 - `ui/version.js`: `VERSION`, lo que se muestra en la app.
-- Quedan nombres de la prueba A/B que no se cambian porque tocan HTML, CSS y E2E a la vez: el prefijo `b` de ids y
-  clases (`#bSecciones`, `#bPlegar`, `data-ir-b`, `.aviso-b`), los tokens `--b-*` y algunas funciones (`pasaFiltrosB`,
-  `editarCampanaB`…). Todos son de la app; "B" no distingue nada.
+- Los nombres que venían de la prueba A/B se cambiaron el 2026-11-30 por lo que son: `#bSecciones` → `#atajosBarra`
+  (`.atajos-barra`), `#bPlegar` → `#plegarBarra` (`.plegar-barra`), `data-ir-b` → `data-ir-atajo`, `.aviso-b` →
+  `.aviso-flotante`, los tokens `--b-*` → `--app-*`, `pasaFiltrosB` → `pasaFiltrosSugerencias`, `editarCampanaB` →
+  `editarBriefDeCampana` y `CONT_B` → `CAMPOS_CONTACTO`; los comentarios ya no dicen "en B".
+  `src/revisiones/un-solo-diseno.test.js` vigila que no vuelvan. Quedan a propósito `data-diseno="b"` con su prefijo
+  (abajo), la versión `'1.0-b'` de los errores, `limpiarDisenoViejo` y `pruebas/vigia/`, que recorre producción
+  (todavía con el selector A | B) con los nombres de allá. La revisión visual busca los atajos por los dos nombres
+  para poder capturar versiones de antes.
 
 ## CSS
 
@@ -42,7 +47,7 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
     la base (`:root:not([data-theme="light"])`) pisaría los tokens de `base-tokens-y-barra.css`. Quitarlo es un cambio
     de CSS, con la revisión visual. El detalle, arriba de `app.css`.
   - Un área grande va en varios archivos seguidos con el mismo prefijo, uno por parte de la pantalla (de 150 a 400
-    líneas): `base-` (`tokens-y-barra` con los tokens `--b-*`, `componentes`, `barra-plegable-y-buscador`,
+    líneas): `base-` (`tokens-y-barra` con los tokens `--app-*`, `componentes`, `barra-plegable-y-buscador`,
     `ayuda-avisos-y-celular`), `creadores-` (`busqueda`, `ficha-y-duelo`, `celular-y-v2`, `filtros-y-seleccion`),
     `campanas-` (`lista`, `crear`, `campana-y-reportes`, `publicaciones-y-lote`), `analitica-` (`audiencia`,
     `estadistica`) y `admin-` (`acceso-y-comun`, `despacho-auditoria-ajustes`, `kalai-dialogos-eficiencia`,
@@ -57,8 +62,8 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin-usuarios-seguridad-captura.css`.
 - CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
-- Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-radar.test.js` (bordes
-  de controles a 3:1 con `--b-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--b-neg-sobre`),
+- Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--app-…)` existe), `src/estilos/contraste-radar.test.js` (bordes
+  de controles a 3:1 con `--app-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--app-neg-sobre`),
   `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js` (ninguna vista más ancha que la pantalla, de
   320 a 1024 px, y las casillas chicas con 44 px al tacto) y `src/estilos/hojas.test.js` (cómo se cargan). El
   contraste de WCAG y los colores de `base-tokens-y-barra.css`: `src/estilos/contraste-css.js`.
@@ -73,9 +78,9 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   arriba del celular (sello, lupa, "Deshacer", avisos, "Vista lista", sesión, Kal.AI) va al justo: bajo 700 px "Vista
   lista" es un cuadrado con su dibujo, como Kal.AI su carita, y bajo 360 px hay menos aire entre los botones. La
   revisión visual lo mide en cada vista (y en 320 y 768 px), y también si algo se monta sobre su vecino de fila.
-- **Texto sobre el rojo de peligro** (S107): va con `--b-neg-sobre` (blanco en claro, `#141413` en los dos oscuros),
-  nunca un `#fff` fijo: en oscuro el blanco sobre `--b-neg` daba 3,56:1. El test de contraste lo revisa en cada regla
-  con `background:var(--b-neg)`.
+- **Texto sobre el rojo de peligro** (S107): va con `--app-neg-sobre` (blanco en claro, `#141413` en los dos oscuros),
+  nunca un `#fff` fijo: en oscuro el blanco sobre `--app-neg` daba 3,56:1. El test de contraste lo revisa en cada regla
+  con `background:var(--app-neg)`.
 - **Al tacto, 44 px sin cambiar el dibujo** (S107): una casilla chica crece su zona con un `::before` centrado (la de
   las tarjetas de Creadores, que tiene `appearance:none`) o con una etiqueta que la envuelve y crece con márgenes
   negativos (`.pl-selbox` de las piezas, `.tb-selbox` del tablero), dentro de `@media (pointer:coarse)`. El `::before`

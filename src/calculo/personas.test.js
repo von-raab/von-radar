@@ -304,7 +304,7 @@ describe('rangoTramo', () => {
   });
 });
 
-// 2026-11-17: en B la categoría de Creadores es solo el rango de seguidores (los atajos Nano, Micro, Macro y Celebrity).
+// 2026-11-17: la categoría de Creadores es solo el rango de seguidores (los atajos Nano, Micro, Macro y Celebrity).
 // Un tramo que llega de otro lado (un filtro guardado de antes, el inventario de Estadística) se vuelve su rango.
 describe('rangoDeTramos', () => {
   test('un tramo da su mismo rango', () => {

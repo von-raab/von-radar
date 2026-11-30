@@ -1,4 +1,4 @@
-// S56 · Captura de publicaciones (solo en B): en la vista de la campaña, "Publicaciones": pegar links → se reconoce
+// S56 · Captura de publicaciones: en la vista de la campaña, "Publicaciones": pegar links → se reconoce
 // la red (y el usuario, si el link lo trae) → a qué creador va cada uno → Guardar crea filas en `piezas` con la
 // campaña; la primera pieza de un creador lo deja en "Publicó". Las cifras se editan en línea (ER y EMV se
 // recalculan) o se importan de un CSV, y las cifras de la campaña las suman.
@@ -11,10 +11,10 @@ const DIGITOS = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).pad
 
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
-/** Crea en B una campaña con `n` creadores y devuelve su código y los ids de sus creadores. */
+/** Crea una campaña con `n` creadores y devuelve su código y los ids de sus creadores. */
 const crearCampana = (page, n, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S56', creadores: n });
 
-test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la base, los creadores pasan a "Publicó" y editar una cifra recalcula el EMV',
+test('pegar 2 links, asignar creador y guardar: quedan en la tabla y en la base, los creadores pasan a "Publicó" y editar una cifra recalcula el EMV',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 2, `Publicaciones ${SUF}`);
@@ -44,7 +44,7 @@ test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la
   await expect(filas).toHaveCount(2);
   await expect(page.locator('#cvPubN')).toHaveText('2 registradas');
   await expect(page.locator('#cvLinks')).toHaveValue('');
-  await expect(page.locator('#avisos .aviso-b', { hasText: '2 publicaciones guardadas' })).toBeVisible();
+  await expect(page.locator('#avisos .aviso-flotante', { hasText: '2 publicaciones guardadas' })).toBeVisible();
   await expect(cifra(page, 'Piezas')).toHaveText(/^2/);
   for (const pid of pids) await expect(page.locator(`#vCampana select[data-estado="${pid}"]`)).toHaveValue('publico');
   await expect(cifra(page, 'Publicaron')).toHaveText('2');
@@ -67,7 +67,7 @@ test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la
   await expect(imp).toHaveValue('1.500');
   await expect(filas.first().locator('[data-emv]')).not.toHaveText('—');
   await expect(cifra(page, 'Alcance')).not.toHaveText('—');
-  await expect(page.locator('#avisos .aviso-b', { hasText: 'Cifra guardada' })).toBeVisible();
+  await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Cifra guardada' })).toBeVisible();
   await enRadar(page, () => guardadosPendientes());
   const [editada] = await leerBase(`piezas?select=impresiones,emv&id=eq.${enBase[0].id}`);
   expect(Number(editada.impresiones)).toBe(1500);
@@ -82,7 +82,7 @@ test('en B, pegar 2 links, asignar creador y guardar: quedan en la tabla y en la
   expect(errores).toEqual([]);
 });
 
-test('en B, importar un CSV actualiza las cifras de las piezas registradas y dice qué links no están', async ({ page }) => {
+test('importar un CSV actualiza las cifras de las piezas registradas y dice qué links no están', async ({ page }) => {
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 1, `CSV ${SUF}`);
   const link = `https://www.youtube.com/shorts/S56${SUF}`;
@@ -108,7 +108,7 @@ test('en B, importar un CSV actualiza las cifras de las piezas registradas y dic
   expect(errores).toEqual([]);
 });
 
-test('en B, una campaña con piezas registradas muestra las mismas cifras en su vista, en la lista de Campañas y en el panel de Clientes, sin recargar',
+test('una campaña con piezas registradas muestra las mismas cifras en su vista, en la lista de Campañas y en el panel de Clientes, sin recargar',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const cliente = `Cliente S56 ${SUF}`;
@@ -160,7 +160,7 @@ test('en B, una campaña con piezas registradas muestra las mismas cifras en su 
 });
 
 // hv-2 (2026-11-18): un PATCH que falla al importar ya no queda en silencio, y la importación entera se deshace de una vez.
-test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron y "Deshacer" devuelve las cifras de antes',
+test('si al importar fallan 2 guardados, se dice cuántos no se guardaron y "Deshacer" devuelve las cifras de antes',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 1, `CSV cortado ${SUF}`);
@@ -182,7 +182,7 @@ test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron 
   await page.setInputFiles('#cvCsv', { name: 'cifras.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await expect(page.locator('#cvCsvRes')).toContainText('2 publicaciones actualizadas');
   await expect(page.locator('#cvCsvRes')).toContainText('2 no se guardaron (sin conexión o error): vuelve a importar el mismo archivo');
-  const aviso = page.locator('#avisos .aviso-b', { hasText: 'Cifras importadas: 2' });
+  const aviso = page.locator('#avisos .aviso-flotante', { hasText: 'Cifras importadas: 2' });
   await expect(aviso).toContainText('2 no se guardaron');
   // el indicador queda en el error, aunque la última respuesta haya sido buena
   await expect(page.locator('#guardado')).toHaveAttribute('data-estado', 'sin-conexion');
@@ -194,7 +194,7 @@ test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron 
   // un solo Deshacer devuelve las dos que sí se guardaron a como estaban
   await page.unroute('**/rest/v1/piezas*');
   await aviso.locator('.aviso-deshacer').click();
-  await expect(page.locator('#avisos .aviso-b', { hasText: 'Deshecho: cifras importadas (2)' })).toBeVisible();
+  await expect(page.locator('#avisos .aviso-flotante', { hasText: 'Deshecho: cifras importadas (2)' })).toBeVisible();
   await enRadar(page, () => guardadosPendientes());
   const despues = await leerBase(`piezas?select=impresiones,likes&campana_id=eq.${q(cod)}&order=id`);
   expect(despues).toEqual(links.map(() => ({ impresiones: null, likes: null })));
@@ -203,7 +203,7 @@ test('en B, si al importar fallan 2 guardados, se dice cuántos no se guardaron 
 });
 
 // hv-5 (2026-11-18): borrar la única pieza de un creador no deja un «Publicó» falso sin decirlo.
-test('en B, borrar la única publicación de un creador avisa que sigue como «Publicó» y "Volver a Aceptó" lo corrige',
+test('borrar la única publicación de un creador avisa que sigue como «Publicó» y "Volver a Aceptó" lo corrige',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   const { cod, pids } = await crearCampana(page, 1, `Borrar pieza ${SUF}`);
@@ -215,7 +215,7 @@ test('en B, borrar la única publicación de un creador avisa que sigue como «P
   await enRadar(page, () => guardadosPendientes());
 
   await page.locator('#cvPiezas .cv-pz-x').click();
-  const aviso = page.locator('#avisos .aviso-b', { hasText: 'sigue como «Publicó»' });
+  const aviso = page.locator('#avisos .aviso-flotante', { hasText: 'sigue como «Publicó»' });
   await expect(aviso).toBeVisible();
   // no cambia solo: el estado también se pone a mano
   await expect(page.locator(`#vCampana select[data-estado="${pids[0]}"]`)).toHaveValue('publico');

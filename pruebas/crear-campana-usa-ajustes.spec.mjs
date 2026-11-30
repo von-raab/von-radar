@@ -5,14 +5,14 @@
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, configSinGuardar, abrirNuevaCampana } from './radar.mjs';
 
-test('en B, con el EMV por impresión cambiado en Ajustes, la nota y el pie de Crear campaña citan ese valor', async ({ page }) => {
+test('con el EMV por impresión cambiado en Ajustes, la nota y el pie de Crear campaña citan ese valor', async ({ page }) => {
   await configSinGuardar(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
 
   // un valor entero, distinto del medido y dentro del rango de Ajustes (0,5 a 5.000)
   const medido = await enRadar(page, () => CFG_DEF.emv_imp);
   const nuevo = Math.min(4000, Math.round(medido || 0) + 17);
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
   await page.fill('#cfg_emv_imp', String(nuevo));
   await page.click('#cfgSave');

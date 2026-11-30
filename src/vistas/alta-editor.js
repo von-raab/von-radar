@@ -1,7 +1,7 @@
 // Lo que pone el equipo a mano: la personalidad de cada creador, el alta de un creador que no está
 // en ninguna planilla y el editor de la plantilla. Desde S19 todo se guarda en la base del equipo
 // (datos/trabajo.js), firmado con quién lo hizo y cuándo: lo ve el resto al recargar.
-// Desde S35, en B: la ficha deja agregar una etiqueta propia de personalidad, y el editor cambia
+// Desde S35: la ficha deja agregar una etiqueta propia de personalidad, y el editor cambia
 // "Usuario que se muestra" por la lista de redes (crea o corrige `cuentas`) y ya no edita los
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 //

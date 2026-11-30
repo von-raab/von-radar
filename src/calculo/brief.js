@@ -7,7 +7,7 @@
 export const PLATAFORMAS = Object.freeze(['INSTA', 'TIK_TOK', 'YOUTUBE', 'TWEET']);
 /** Los formatos de publicación que se pueden pedir (el texto es el valor que se guarda). */
 export const FORMATOS = Object.freeze(['Reel', 'Post', 'Carrusel', 'Story', 'Video TikTok', 'Live', 'Short']);
-/** Las plataformas que trae una campaña nueva en B, hasta que alguien toque las chips. */
+/** Las plataformas que trae una campaña nueva, hasta que alguien toque las chips. */
 export const PLATAFORMAS_DEF = Object.freeze(['INSTA', 'TIK_TOK']);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

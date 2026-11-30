@@ -141,7 +141,7 @@ export const creadoresDeCampana = (personas, camp) => personas.flatMap(p => {
 }).sort((a, b) => String(a.p.u).localeCompare(String(b.p.u), 'es'));
 
 /**
- * Las cifras de una campaña tal como las muestra su vista (S38) y, desde S40, también la lista de Campañas en B:
+ * Las cifras de una campaña tal como las muestra su vista (S38) y, desde S40, también la lista de Campañas:
  * una sola fuente, los creadores de la campaña (campana_creadores en p.hist) con el estado que les puso el equipo.
  * No usa el resumen del export (campanas.influencers / activos), que cuenta perfiles que no están en la base y no
  * se entera de los estados que se cambian a mano. Desde S56 suma las piezas registradas en el Radar (piezasRegistradas),

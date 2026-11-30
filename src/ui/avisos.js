@@ -192,7 +192,7 @@ export const avisar = (texto, { deshacer = null, que = null, accion = null, clav
   const vivos = new Set(cola.lista().map(x => String(x.id)));
   c.querySelectorAll('[data-aviso]').forEach(el => { if (!vivos.has(/** @type {HTMLElement} */ (el).dataset.aviso || '')) el.remove(); });
   [...ORIGEN.keys()].forEach(k => { if (!vivos.has(String(k))) ORIGEN.delete(k); });
-  c.insertAdjacentHTML('beforeend', `<div class="aviso-b" data-aviso="${a.id}"${clave ? ` data-aviso-clave="${esc(clave)}"` : ''}>
+  c.insertAdjacentHTML('beforeend', `<div class="aviso-flotante" data-aviso="${a.id}"${clave ? ` data-aviso-clave="${esc(clave)}"` : ''}>
     <span class="aviso-txt">${esc(texto)}</span>
     ${deshacer ? `<button type="button" class="aviso-deshacer" data-aviso-btn="deshacer" aria-keyshortcuts="Control+Z Meta+Z"
       title="También con ${esMac() ? '⌘' : 'Ctrl'} Z">Deshacer</button>` : ''}

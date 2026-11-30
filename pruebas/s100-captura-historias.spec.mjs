@@ -1,4 +1,4 @@
-// S100 · Captura automática: "Historias capturadas" en la vista de una campaña (solo en B). Sin APIFY_TOKEN (como en la
+// S100 · Captura automática: "Historias capturadas" en la vista de una campaña. Sin APIFY_TOKEN (como en la
 // CI: la función `captura` del Supabase local responde `configurado: false`) la sección no existe. Con la función
 // simulada por page.route (configurada y encendida) y las historias y sus URLs firmadas también simuladas, aparecen las
 // miniaturas con creador, fecha y qué coincidió, y la nota de que pueden faltar. Nada llama a Apify ni a Instagram: todo
@@ -30,7 +30,7 @@ const simular = async (page, { estado, historias = [] }) => {
   return pedidos;
 };
 
-/** Crea en B una campaña con un creador y deja abierta su vista. */
+/** Crea una campaña con un creador y deja abierta su vista. */
 const crearCampana = async (page, nombre) => (await crearCampanaEnB(page, { nombre, cliente: 'Cliente S100' })).cod;
 
 const historia = (o = {}) => ({ id: 1, persona_id: 'sintetica:nadie', cuenta_id: 1, publicada_en: '2026-11-17T20:06:40.000Z',

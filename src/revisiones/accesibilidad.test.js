@@ -53,7 +53,7 @@ describe('el menú «Más»', () => {
     expect(b).toContain('aria-controls="menuMas"');
     expect(b).not.toContain('aria-haspopup');
   });
-  test('en B, cerrado además se oculta (después de la animación)', () => {
+  test('cerrado además se oculta (después de la animación)', () => {
     expect(leerArea('pantallas/base')).toMatch(/\.menuw:not\(\.on\)\{visibility:hidden/);
   });
 });
@@ -67,7 +67,7 @@ describe('las capas que no son <dialog>', () => {
 describe('en el celular, la barra de abajo no tapa lo que tiene el foco', () => {
   test('bajo 700 px, el scroll deja libre el alto de la barra', () => {
     const css = leerArea('pantallas/base');
-    const celular = css.slice(css.indexOf('@media (max-width:699.98px){\n  :root[data-diseno="b"]{--b-tab'));
-    expect(celular).toMatch(/scroll-padding-bottom:calc\(var\(--b-barra\)/);
+    const celular = css.slice(css.indexOf('@media (max-width:699.98px){\n  :root[data-diseno="b"]{--app-tab'));
+    expect(celular).toMatch(/scroll-padding-bottom:calc\(var\(--app-barra\)/);
   });
 });

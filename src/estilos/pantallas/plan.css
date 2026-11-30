@@ -5,69 +5,69 @@
    pero nunca solo color: el texto dice cuál es. Sin plan todavía, "Armar las piezas comprometidas" con su vista previa.
    ============================================================================================ */
 :root[data-diseno="b"] #vCampana .pl-armar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px;
-  padding:14px 16px;background:var(--b-raised);border-radius:var(--b-r-card)}
-:root[data-diseno="b"] #vCampana .pl-armar p{flex:1 1 280px;margin:0;font-size:14px;line-height:1.55;color:var(--b-text)}
+  padding:14px 16px;background:var(--app-raised);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #vCampana .pl-armar p{flex:1 1 280px;margin:0;font-size:14px;line-height:1.55;color:var(--app-text)}
 
-:root[data-diseno="b"] #vCampana .pl-previa{margin:0 0 12px;padding:16px;background:var(--b-raised);border-radius:var(--b-r-card)}
-:root[data-diseno="b"] #vCampana .pl-previa > p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .pl-previa{margin:0 0 12px;padding:16px;background:var(--app-raised);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #vCampana .pl-previa > p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--app-text)}
 :root[data-diseno="b"] #vCampana .pl-previa-lista{margin:0 0 14px;padding:0;list-style:none;max-height:320px;overflow:auto}
 :root[data-diseno="b"] #vCampana .pl-previa-lista li{display:flex;flex-wrap:wrap;gap:2px 12px;padding:6px 0;font-size:13.5px;line-height:1.5}
-:root[data-diseno="b"] #vCampana .pl-previa-lista li + li{border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vCampana .pl-previa-lista li + li{border-top:1px solid var(--app-rule)}
 :root[data-diseno="b"] #vCampana .pl-previa-lista b{min-width:140px;font-weight:600}
-:root[data-diseno="b"] #vCampana .pl-previa-lista span{color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .pl-previa-lista span{color:var(--app-muted)}
 :root[data-diseno="b"] #vCampana .pl-previa .pbtn:disabled{opacity:.6;cursor:progress}
 
-:root[data-diseno="b"] #vCampana .pl-lista{margin:0;padding:0;list-style:none;background:var(--b-surface);
-  border:1px solid var(--b-border);border-radius:var(--b-r-card)}
+:root[data-diseno="b"] #vCampana .pl-lista{margin:0;padding:0;list-style:none;background:var(--app-surface);
+  border:1px solid var(--app-border);border-radius:var(--app-r-card)}
 :root[data-diseno="b"] #vCampana .pl-creador{padding:10px 16px}
-:root[data-diseno="b"] #vCampana .pl-creador + .pl-creador{border-top:1px solid var(--b-rule)}
+:root[data-diseno="b"] #vCampana .pl-creador + .pl-creador{border-top:1px solid var(--app-rule)}
 :root[data-diseno="b"] #vCampana .pl-ccab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-:root[data-diseno="b"] #vCampana .pl-ccab b{font-size:14px;font-weight:600;color:var(--b-text)}
-:root[data-diseno="b"] #vCampana .pl-ccab span{font-size:12.5px;color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .pl-ccab b{font-size:14px;font-weight:600;color:var(--app-text)}
+:root[data-diseno="b"] #vCampana .pl-ccab span{font-size:12.5px;color:var(--app-muted)}
 :root[data-diseno="b"] #vCampana .pl-mas{margin-left:auto;min-height:32px;font-size:13px}
 
 :root[data-diseno="b"] #vCampana .pl-piezas{margin:6px 0 0;padding:0;list-style:none}
 :root[data-diseno="b"] #vCampana .pl-pieza{display:grid;grid-template-columns:20px minmax(90px,120px) minmax(96px,130px) 150px 1fr auto;
   align-items:center;gap:4px 12px;min-height:38px;padding:2px 0;font-size:13.5px}
-:root[data-diseno="b"] #vCampana .pl-formato{font-weight:600;color:var(--b-text)}
+:root[data-diseno="b"] #vCampana .pl-formato{font-weight:600;color:var(--app-text)}
 /* la selección (S83) para "Mover fechas…": la casilla al comienzo de la fila, y la fila elegida con un tono más */
 /* S107 (P11): la casilla va en una etiqueta del mismo tamaño; al tacto la etiqueta crece a 44×44 (abajo) */
 :root[data-diseno="b"] #vCampana .pl-selbox{display:inline-flex;align-items:center;justify-content:center;width:16px;
   height:16px;cursor:pointer}
-:root[data-diseno="b"] #vCampana .pl-sel{width:16px;height:16px;margin:0;accent-color:var(--b-text);cursor:pointer}
-:root[data-diseno="b"] #vCampana .pl-sel:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
-:root[data-diseno="b"] #vCampana .pl-pieza.elegida{background:var(--b-raised);margin:0 -8px;padding-left:8px;padding-right:8px;
-  border-radius:var(--b-r-control)}
+:root[data-diseno="b"] #vCampana .pl-sel{width:16px;height:16px;margin:0;accent-color:var(--app-text);cursor:pointer}
+:root[data-diseno="b"] #vCampana .pl-sel:focus-visible{outline:2px solid var(--app-text);outline-offset:2px}
+:root[data-diseno="b"] #vCampana .pl-pieza.elegida{background:var(--app-raised);margin:0 -8px;padding-left:8px;padding-right:8px;
+  border-radius:var(--app-r-control)}
 :root[data-diseno="b"] #vCampana .pl-selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;
-  padding:12px 16px;background:var(--b-raised);border-radius:var(--b-r-card);font-size:13.5px}
+  padding:12px 16px;background:var(--app-raised);border-radius:var(--app-r-card);font-size:13.5px}
 :root[data-diseno="b"] #vCampana .pl-selbar label,
-:root[data-diseno="b"] #vCampana .pl-selbar span{color:var(--b-muted)}
+:root[data-diseno="b"] #vCampana .pl-selbar span{color:var(--app-muted)}
 :root[data-diseno="b"] #vCampana .pl-dias{width:72px;text-align:right;font-variant-numeric:tabular-nums}
 :root[data-diseno="b"] #vCampana .pl-selbar .pbtn:disabled{opacity:.6;cursor:progress}
-:root[data-diseno="b"] #vCampana .pl-sinred{font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCampana .pl-fecha{width:100%;min-height:32px;padding:0 6px;font-family:var(--b-letra);font-size:13.5px;
-  font-variant-numeric:tabular-nums;color:var(--b-text);background:transparent;border:1px solid var(--b-control-borde);
-  border-radius:var(--b-r-control)}
-:root[data-diseno="b"] #vCampana .pl-fecha:hover{border-color:var(--b-text)}
-:root[data-diseno="b"] #vCampana .pl-fecha:focus-visible{outline:2px solid var(--b-text);outline-offset:1px;background:var(--b-surface)}
-:root[data-diseno="b"] #vCampana .pl-estado{justify-self:start;padding:2px 8px;border-radius:var(--b-r-chip);font-size:12.5px;
-  font-weight:500;line-height:1.5;background:var(--b-active);color:var(--b-text)}
-:root[data-diseno="b"] #vCampana .pl-estado.hoy{background:var(--b-am-100);color:var(--b-am-tinta)}
-:root[data-diseno="b"] #vCampana .pl-estado.vencida{background:var(--b-neg-bg);color:var(--b-neg-ink)}
-:root[data-diseno="b"] #vCampana .pl-estado.publicada{background:var(--b-pos-bg);color:var(--b-pos-ink)}
+:root[data-diseno="b"] #vCampana .pl-sinred{font-size:13px;color:var(--app-muted)}
+:root[data-diseno="b"] #vCampana .pl-fecha{width:100%;min-height:32px;padding:0 6px;font-family:var(--app-letra);font-size:13.5px;
+  font-variant-numeric:tabular-nums;color:var(--app-text);background:transparent;border:1px solid var(--app-control-borde);
+  border-radius:var(--app-r-control)}
+:root[data-diseno="b"] #vCampana .pl-fecha:hover{border-color:var(--app-text)}
+:root[data-diseno="b"] #vCampana .pl-fecha:focus-visible{outline:2px solid var(--app-text);outline-offset:1px;background:var(--app-surface)}
+:root[data-diseno="b"] #vCampana .pl-estado{justify-self:start;padding:2px 8px;border-radius:var(--app-r-chip);font-size:12.5px;
+  font-weight:500;line-height:1.5;background:var(--app-active);color:var(--app-text)}
+:root[data-diseno="b"] #vCampana .pl-estado.hoy{background:var(--app-am-100);color:var(--app-am-tinta)}
+:root[data-diseno="b"] #vCampana .pl-estado.vencida{background:var(--app-neg-bg);color:var(--app-neg-ink)}
+:root[data-diseno="b"] #vCampana .pl-estado.publicada{background:var(--app-pos-bg);color:var(--app-pos-ink)}
 :root[data-diseno="b"] #vCampana a.pl-estado{text-decoration:underline;text-underline-offset:3px}
-:root[data-diseno="b"] #vCampana a.pl-estado:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
-:root[data-diseno="b"] #vCampana .pl-quitar{min-height:32px;padding:0 8px;font:inherit;font-size:13px;color:var(--b-muted);
-  background:transparent;border:0;border-radius:var(--b-r-control);cursor:pointer}
-:root[data-diseno="b"] #vCampana .pl-quitar:hover{color:var(--b-neg-ink);text-decoration:underline;text-underline-offset:3px}
-:root[data-diseno="b"] #vCampana .pl-quitar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] #vCampana a.pl-estado:focus-visible{outline:2px solid var(--app-text);outline-offset:2px}
+:root[data-diseno="b"] #vCampana .pl-quitar{min-height:32px;padding:0 8px;font:inherit;font-size:13px;color:var(--app-muted);
+  background:transparent;border:0;border-radius:var(--app-r-control);cursor:pointer}
+:root[data-diseno="b"] #vCampana .pl-quitar:hover{color:var(--app-neg-ink);text-decoration:underline;text-underline-offset:3px}
+:root[data-diseno="b"] #vCampana .pl-quitar:focus-visible{outline:2px solid var(--app-text);outline-offset:1px}
 
 :root[data-diseno="b"] #vCampana .pl-agregar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0 2px;
-  padding:12px;background:var(--b-raised);border-radius:var(--b-r-card)}
-:root[data-diseno="b"] #vCampana .pl-agregar label{font-size:13px;color:var(--b-muted)}
-:root[data-diseno="b"] #vCampana .pl-campo{min-height:32px;padding:0 8px;font-family:var(--b-letra);font-size:13.5px;
-  color:var(--b-text);background-color:var(--b-surface);border:1px solid var(--b-control-borde);border-radius:var(--b-r-control)}
-:root[data-diseno="b"] #vCampana .pl-campo:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+  padding:12px;background:var(--app-raised);border-radius:var(--app-r-card)}
+:root[data-diseno="b"] #vCampana .pl-agregar label{font-size:13px;color:var(--app-muted)}
+:root[data-diseno="b"] #vCampana .pl-campo{min-height:32px;padding:0 8px;font-family:var(--app-letra);font-size:13.5px;
+  color:var(--app-text);background-color:var(--app-surface);border:1px solid var(--app-control-borde);border-radius:var(--app-r-control)}
+:root[data-diseno="b"] #vCampana .pl-campo:focus-visible{outline:2px solid var(--app-text);outline-offset:1px}
 :root[data-diseno="b"] #vCampana .pl-agregar-acc{display:flex;gap:8px;margin-left:auto}
 :root[data-diseno="b"] #vCampana .pl-agregar .pbtn:disabled{opacity:.6;cursor:progress}
 
@@ -75,7 +75,7 @@
 @media (max-width:640px){
   :root[data-diseno="b"] #vCampana .pl-creador{padding:10px 12px}
   :root[data-diseno="b"] #vCampana .pl-pieza{grid-template-columns:20px auto minmax(0,1fr) auto;padding:6px 0}
-  :root[data-diseno="b"] #vCampana .pl-pieza + .pl-pieza{border-top:1px solid var(--b-rule)}
+  :root[data-diseno="b"] #vCampana .pl-pieza + .pl-pieza{border-top:1px solid var(--app-rule)}
   :root[data-diseno="b"] #vCampana .pl-selbox{grid-column:1;grid-row:1}
   :root[data-diseno="b"] #vCampana .pl-formato{grid-column:2;grid-row:1}
   :root[data-diseno="b"] #vCampana .pl-pieza :is(.cv-red,.pl-sinred){grid-column:3;grid-row:1}
@@ -111,16 +111,16 @@
 
 /* el calendario de Campañas: las piezas comprometidas del día, un punto con su número sobre el borde de la barra */
 :root[data-diseno="b"] #vCamps .cal-pz{grid-row:var(--f);grid-column:calc(var(--d) + 1);z-index:2;align-self:start;
-  justify-self:center;min-width:16px;height:16px;margin-top:2px;padding:0 4px;border-radius:8px;background:var(--b-text);
-  color:var(--b-surface);font-size:10.5px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vCamps .cal-pz.vencida{background:var(--b-neg);color:var(--b-neg-sobre)}
-:root[data-diseno="b"] #vCamps .cal-ley i.pz{width:10px;border-radius:50%;background:var(--b-text)}
+  justify-self:center;min-width:16px;height:16px;margin-top:2px;padding:0 4px;border-radius:8px;background:var(--app-text);
+  color:var(--app-surface);font-size:10.5px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] #vCamps .cal-pz.vencida{background:var(--app-neg);color:var(--app-neg-sobre)}
+:root[data-diseno="b"] #vCamps .cal-ley i.pz{width:10px;border-radius:50%;background:var(--app-text)}
 
 /* S97 · "Compartir revisión con el cliente": el botón a la derecha del título y, abierto, el panel con "Copiar enlace" */
 :root[data-diseno="b"] #vCampana .cv-bcab .pl-rev-btn{margin-left:auto;align-self:center}
 :root[data-diseno="b"] #vCampana .pl-rev{display:grid;gap:10px;margin:0 0 14px;padding:14px 16px;
-  border-radius:var(--b-r-card);background:var(--b-raised)}
-:root[data-diseno="b"] #vCampana .pl-rev-nota{margin:0;font-size:14px;line-height:1.55;color:var(--b-muted);max-width:72ch}
+  border-radius:var(--app-r-card);background:var(--app-raised)}
+:root[data-diseno="b"] #vCampana .pl-rev-nota{margin:0;font-size:14px;line-height:1.55;color:var(--app-muted);max-width:72ch}
 @media (max-width:640px){
   :root[data-diseno="b"] #vCampana .cv-bcab .pl-rev-btn{margin-left:0;flex-basis:100%}
 }

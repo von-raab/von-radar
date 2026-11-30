@@ -8,7 +8,7 @@ import { leerBase, escribirBase } from './sesiones.mjs';
 
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
-/** Crea en B una campaña con un creador y devuelve su código y el id del creador. */
+/** Crea una campaña con un creador y devuelve su código y el id del creador. */
 const crearCampana = async (page, nombre) => {
   const { cod, pids: [pid] } = await crearCampanaEnB(page, { nombre, cliente: 'Cliente S61' });
   return { cod, pid };
@@ -30,7 +30,7 @@ const pegarYGuardar = async (page, pid, link) => {
   await page.click('#cvPzGuardar');
 };
 
-test('en B, registrar un link que el importador trajo sin campaña se lo asigna a la campaña y suma en sus cifras', async ({ page }) => {
+test('registrar un link que el importador trajo sin campaña se lo asigna a la campaña y suma en sus cifras', async ({ page }) => {
   const errores = await abrirRadar(page);
   const { cod, pid } = await crearCampana(page, `Sin campaña ${SUF}`);
   const link = `https://www.youtube.com/shorts/S61a${SUF}`;
@@ -38,7 +38,7 @@ test('en B, registrar un link que el importador trajo sin campaña se lo asigna 
 
   await pegarYGuardar(page, pid, link);
 
-  await expect(page.locator('#avisos .aviso-b', { hasText: '1 publicación guardada' })).toBeVisible();
+  await expect(page.locator('#avisos .aviso-flotante', { hasText: '1 publicación guardada' })).toBeVisible();
   await expect(page.locator('#cvPiezas tbody tr')).toHaveCount(1);
   await expect(page.locator('#cvPubN')).toHaveText('1 registrada');
   await expect(cifra(page, 'Piezas')).toHaveText(/^1/);
@@ -53,7 +53,7 @@ test('en B, registrar un link que el importador trajo sin campaña se lo asigna 
   expect(errores).toEqual([]);
 });
 
-test('en B, un link que ya es de otra campaña no se mueve y el aviso dice en cuál', async ({ page }) => {
+test('un link que ya es de otra campaña no se mueve y el aviso dice en cuál', async ({ page }) => {
   const errores = await abrirRadar(page);
   const [otra] = await leerBase('campanas?select=id,nombre&origen=eq.import&order=id&limit=1');
   expect(otra).toBeTruthy();
@@ -63,7 +63,7 @@ test('en B, un link que ya es de otra campaña no se mueve y el aviso dice en cu
 
   await pegarYGuardar(page, pid, link);
 
-  await expect(page.locator('#avisos .aviso-b', { hasText: `ya está en otra campaña: «${otra.nombre}»` })).toBeVisible();
+  await expect(page.locator('#avisos .aviso-flotante', { hasText: `ya está en otra campaña: «${otra.nombre}»` })).toBeVisible();
   await expect(page.locator('#cvPzTabla')).toContainText('Todavía no hay publicaciones');
   await enRadar(page, () => guardadosPendientes());
   const [fila] = await leerBase(`piezas?select=campana_id&id=eq.${id}`);

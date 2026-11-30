@@ -52,7 +52,7 @@ describe('avisarCampo', () => {
     expect(p.doc.activeElement).toBe(p.usuario);
     expect(p.usuario.hasAttribute('aria-invalid')).toBe(false);
   });
-  test('un campo que no existe (en B no está en pantalla) no rompe nada', () => {
+  test('un campo que no existe (no está en pantalla) no rompe nada', () => {
     const p = crear();
     expect(() => avisarCampo({ aviso: p.aviso, html: 'x', campo: null, en: p.en })).not.toThrow();
   });

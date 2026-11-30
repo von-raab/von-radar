@@ -1,4 +1,4 @@
-// S80 · Correo de bienvenida para crear la contraseña (solo en B, solo admin).
+// S80 · Correo de bienvenida para crear la contraseña (solo admin).
 //   * El admin crea un usuario sin escribirle la clave: Supabase Auth le manda la invitación (plantilla de marca) con
 //     un enlace a /crear-clave del Radar. El test lo lee del buzón de pruebas del Supabase local (pruebas/correo.mjs).
 //   * Abrir /crear-clave no gasta el enlace; se verifica recién al apretar "Crear contraseña". La persona crea su
@@ -51,7 +51,7 @@ test('el admin crea un usuario por correo; la persona crea su contraseña con el
   test.setTimeout(120_000);
   const vistos = new Set();
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   const seccion = page.locator('#cfgUsuarios');
   await expect(seccion).toBeVisible();
 

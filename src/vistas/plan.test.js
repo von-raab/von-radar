@@ -1,4 +1,4 @@
-// "Piezas comprometidas" (S87, solo en B) sin navegador: el DOM es de mentira (solo lo que tocan las acciones) y la base,
+// "Piezas comprometidas" (S87) sin navegador: el DOM es de mentira (solo lo que tocan las acciones) y la base,
 // un datos/plan.js de mentira. Lo que importa acá: cada acción guarda con el indicador, avisa con un solo Deshacer y
 // vuelve atrás si la base no acepta. Todo sintético.
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';

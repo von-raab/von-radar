@@ -119,7 +119,7 @@ describe('Editar campaña y el brief copiable', () => {
 
   test('editar pone lo de la campaña en el brief; terminar devuelve lo que había', async () => {
     el('cNom').value = 'Borrador';
-    await V.editarCampanaB(camp());
+    await V.editarBriefDeCampana(camp());
     expect(el('cNom').value).toBe('Verano');
     expect(el('cCli').value).toBe('Marca');
     expect(el('cAprob').checked).toBe(true);

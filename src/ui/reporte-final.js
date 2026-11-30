@@ -1,4 +1,4 @@
-// S57 · El reporte final pintado: el mismo HTML en el Radar (vistas/reporte-final.js, en B) y en la página pública
+// S57 · El reporte final pintado: el mismo HTML en el Radar (vistas/reporte-final.js) y en la página pública
 // de solo lectura (publico/reporte.js). Recibe lo de calculo/reporte-final.js (reporteFinal) y escribe los textos con
 // sus formatos, así las dos dicen exactamente lo mismo. Los estilos compartidos están en estilos/reporte-final.css
 // (con tokens --rf-*); cada lado pone los suyos (pantallas/reporte-final.css en el Radar, publico-reporte.css afuera).

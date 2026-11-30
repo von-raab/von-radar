@@ -1,6 +1,6 @@
 // S76: los dos valores de seguridad del equipo, en config_equipo: "Exigir código a los admins" (exigir_codigo_admins)
 // y las horas sin uso antes de cerrar la sesión (inactividad_horas). arranque.js los lee al entrar (antes de cargar
-// los datos, para saber si pedir el código), y Ajustes → Seguridad (solo admin, en B) los muestra y los guarda con
+// los datos, para saber si pedir el código), y Ajustes → Seguridad (solo admin) los muestra y los guarda con
 // configGuardar. Se leen aparte de la carga: si la base todavía no tiene las columnas, el Radar igual abre (exige el
 // código y usa 12 horas, lo mismo que la migración deja por defecto).
 // S82: suma los días que dura una sesión mantenida (sesion_dias, 30 por defecto). Si la base todavía no tiene esa

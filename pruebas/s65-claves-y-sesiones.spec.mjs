@@ -138,7 +138,7 @@ test('cuando el admin le cambia la clave a alguien, su sesión abierta en otra p
 
   // el admin le cambia la clave en Ajustes → Usuarios (B)
   const errores = await abrirRadar(page, { rol: 'admin' });
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   const fila = page.locator(`#cfgUsuarios tr[data-usuario="${usuario}"]`);
   await expect(fila).toBeVisible();
   // la propia clave no se cambia acá (cerraría la sesión en uso): para eso está "Cambiar mi contraseña"

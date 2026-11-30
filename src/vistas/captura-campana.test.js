@@ -1,4 +1,4 @@
-// S102: la línea de captura de una campaña (solo admin, en B): "Captura: US$1,20 de US$6 este mes" y "Tope propio para
+// S102: la línea de captura de una campaña (solo admin): "Captura: US$1,20 de US$6 este mes" y "Tope propio para
 // esta campaña". Sin navegador: el DOM, la base y la función son de mentira. Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

@@ -142,7 +142,7 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
     la vista lo dice sin ofrecer el alta.
   - Un usuario puede empezar con `_` (también en `links.js`); un link que no es de un perfil queda en `sinPerfil`, sin
     handle: una URL nunca termina como usuario de un alta.
-- **A quién invitamos** (S37): `calculo/invitados.js`, con los filtros `pasaFiltrosB` y lo que va a
+- **A quién invitamos** (S37): `calculo/invitados.js`, con los filtros `pasaFiltrosSugerencias` y lo que va a
   `campana_creadores.extra`, `extraInvitado`.
 
 ## Selección múltiple y lote (S83)
@@ -176,7 +176,7 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
     cuántas quedan y por qué con `textoQuedanEnCampana`);
   - etiqueta (`etiquetarLote` → RPC `cambiar_personalidad_lote`, Deshacer al revés con los ids que cambiaron).
 - `exportarLote`, las acciones propias de cada vista, el tope con su motivo y "Más acciones" en ≤ 700 px.
-- Mide su alto en `--b-lote-alto` (los avisos y el `scroll-padding-bottom` suben sobre ella).
+- Mide su alto en `--app-lote-alto` (los avisos y el `scroll-padding-bottom` suben sobre ella).
 - Cada acción: un `avisar(texto, {deshacer, que})` (una entrada de Deshacer por lote) y
   `registrar('lote', {accion, n})`.
 

@@ -1,4 +1,4 @@
-// El tablero de la campaña (S93, solo en B) sin navegador: lo que pinta (las columnas, las tarjetas, el foco que recorre
+// El tablero de la campaña (S93) sin navegador: lo que pinta (las columnas, las tarjetas, el foco que recorre
 // cada columna, "Mover a…" y el selector Tabla | Tablero). Sin DOM: se mira el HTML como texto. Arrastrar, el teclado y
 // los guardados se prueban en el E2E (pruebas/s93-tablero-de-la-campana.spec.mjs). Todo sintético.
 import { describe, it, expect, vi } from 'vitest';

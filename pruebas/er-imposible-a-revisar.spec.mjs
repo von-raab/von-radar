@@ -2,7 +2,7 @@
 // 100 % o más (en producción, 72 personas, hasta 3.075 %) no se borra, pero:
 //
 //   * el cliente no lo ve: lista_publica manda er null y la tarjeta de /p/lista dice «—»;
-//   * dentro del Radar (en B) la ficha y la plantilla dicen "a revisar", con el porqué en el title y, en la ficha, a la
+//   * dentro del Radar la ficha y la plantilla dicen "a revisar", con el porqué en el title y, en la ficha, a la
 //     vista; la persona no cuenta como engagement confiable (erOk: tampoco entra en rankings ni promedios).
 //
 // Lo puro está en src/calculo/engagement.test.js, listas.test.js, lote.test.js (el Excel), personas.test.js y
@@ -70,7 +70,7 @@ test('la lista del cliente no muestra un engagement de 100 % o más: la base man
   }
 });
 
-test('en B, la ficha y su plantilla dicen "a revisar" con el porqué, y no cuenta como engagement confiable', async ({ page }) => {
+test('la ficha y su plantilla dicen "a revisar" con el porqué, y no cuenta como engagement confiable', async ({ page }) => {
   const { id } = await crearRaro();
   try {
     const errores = await abrirRadar(page);

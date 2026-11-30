@@ -97,7 +97,7 @@ describe('ultimaCampanaDe ("Seguir donde quedaste" del Home)', () => {
   });
 });
 
-describe('filtrarLista (la lista de Campañas en B)', () => {
+describe('filtrarLista (la lista de Campañas)', () => {
   const est = c => c.e;
   const L = [{ id: 'a', e: 'activa' }, { id: 'f', e: 'fin' }, { id: 'p', e: 'pool' },
     { id: 'x', e: 'activa', archivada_en: '2026-11-01T00:00:00Z' }, { id: 'y', e: 'fin', archivada_en: '2026-11-02T00:00:00Z' }];
@@ -109,7 +109,7 @@ describe('filtrarLista (la lista de Campañas en B)', () => {
   test('"Archivadas" trae solo las archivadas, de cualquier estado', () => {
     expect(filtrarLista(L, 'archivada', est).map(c => c.id)).toEqual(['x', 'y']);
   });
-  test('los filtros de B terminan en Archivadas', () => {
+  test('los filtros terminan en Archivadas', () => {
     expect(FILTROS_LISTA.map(([v]) => v)).toEqual(['', 'activa', 'fin', 'pool', 'archivada']);
   });
 });

@@ -20,7 +20,7 @@ test('Crear campaña: nombre y cliente vacíos con un ejemplo gris y el título 
   expect(errores).toEqual([]);
 });
 
-test('en B, las cifras de cada campaña en la lista son las mismas que en su vista', async ({ page }) => {
+test('las cifras de cada campaña en la lista son las mismas que en su vista', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navCamps');
   await page.waitForSelector('#vCamps:not(.oculto) #cpsLista [data-camp]');
@@ -46,13 +46,13 @@ test('en B, las cifras de cada campaña en la lista son las mismas que en su vis
     await page.click('#navCamps');
     await page.waitForSelector('#vCamps:not(.oculto)');
   }
-  // el pie ya no promete "abre su reporte": en B se abre la vista
+  // el pie ya no promete "abre su reporte": se abre la vista
   await expect(page.locator('#pieCamps')).toContainText('abre su vista');
   await expect(page.locator('#pieCamps')).not.toContainText('abre su reporte');
   expect(errores).toEqual([]);
 });
 
-test('en B, Eficiencia está en el menú Más con la barra plegada y en el celular (solo admin)', async ({ page }) => {
+test('Eficiencia está en el menú Más con la barra plegada y en el celular (solo admin)', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radar_menu', 'plegado'));
   await page.setViewportSize({ width: 1280, height: 800 });
   const errores = await abrirRadar(page, { rol: 'admin' });
@@ -78,14 +78,14 @@ test('un miembro del equipo no ve Eficiencia en su menú', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errores = await abrirRadar(page);
   await page.click('#navMas');
-  // S79: en B el menú del equipo es el de su sesión: sin secciones (Despacho también es solo de admin)
+  // S79: el menú del equipo es el de su sesión: sin secciones (Despacho también es solo de admin)
   await expect(page.locator('#bSalir')).toBeVisible();
   await expect(page.locator('#menuMas .mit[data-ir="desp"]')).toBeHidden();
   await expect(page.locator('#menuMas .mit[data-ir="efic"]')).toBeHidden();
   expect(errores).toEqual([]);
 });
 
-test('en B, Enter en el buscador de Creadores busca: abre la ficha solo con un único resultado', async ({ page }) => {
+test('Enter en el buscador de Creadores busca: abre la ficha solo con un único resultado', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.fill('#q', 'a');
@@ -109,7 +109,7 @@ test('en B, Enter en el buscador de Creadores busca: abre la ficha solo con un �
   expect(errores).toEqual([]);
 });
 
-test('en B, el dock de comparar no se ve con el duelo abierto y vuelve al cerrarlo', async ({ page }) => {
+test('el dock de comparar no se ve con el duelo abierto y vuelve al cerrarlo', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navBusca');
   await page.waitForSelector('#grid .cmpchip[data-cmp]', { state: 'attached' });
@@ -126,7 +126,7 @@ test('en B, el dock de comparar no se ve con el duelo abierto y vuelve al cerrar
   expect(errores).toEqual([]);
 });
 
-test('en B, "Ver la propuesta" de Scouting se cierra con Escape', async ({ page }) => {
+test('"Ver la propuesta" de Scouting se cierra con Escape', async ({ page }) => {
   const errores = await abrirRadar(page);
   await page.click('#navScout');
   await page.click('#scProponer');

@@ -1,4 +1,4 @@
-// S43 · Acciones en lote en la vista de lista de Creadores (solo en B): una casilla por fila y "toda la página"
+// S43 · Acciones en lote en la vista de lista de Creadores: una casilla por fila y "toda la página"
 // en la cabecera; con alguien elegido, una barra con "N elegidos", Agregar a campaña…, Agregar a propuesta…,
 // Exportar a Excel y Quitar selección. La selección sobrevive al cambiar de página y, desde S83, también a los filtros
 // (la barra dice cuántos no se ven). La campaña y la propuesta son sintéticas, con nombre único por
@@ -25,7 +25,7 @@ const elegirDestino = async (page, panel, nombre) => {
   await page.click('#loteBarra [data-accion="lote-agregar"]');
 };
 
-test('43.1 · en B: elegir 3, agregarlos a una campaña (repetir no duplica), a una propuesta y exportar a Excel',
+test('43.1 · elegir 3, agregarlos a una campaña (repetir no duplica), a una propuesta y exportar a Excel',
   async ({ page }) => {
     const suf = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const campId = `s43-${suf}`, campNom = `Prueba S43 ${suf}`, propNom = `Propuesta S43 ${suf}`;

@@ -77,7 +77,7 @@ test('lo que cambia una persona aparece en la otra sin recargar, con el aviso', 
   await admin.contexto.close();
 });
 
-test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona · Actualizar"', async ({ browser }) => {
+test('la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona · Actualizar"', async ({ browser }) => {
   const equipo = await abrirComo(browser, 'equipo');
   await suscrita(equipo.page);
 
@@ -114,7 +114,7 @@ test('en B, la propuesta abierta no se pisa: "Hay cambios nuevos de otra persona
 // 2026-11-17: un cambio ajeno ya no rearma las personas ni repinta lo que no lo muestra. Creadores no muestra
 // participaciones: la grilla se queda con los mismos nodos (y el lugar). La vista de la campaña sí: se repinta con lo
 // nuevo. Los datos quedan al día igual.
-test('en B, un cambio ajeno solo repinta la vista que lo muestra', async ({ browser }) => {
+test('un cambio ajeno solo repinta la vista que lo muestra', async ({ browser }) => {
   const admin = await abrirComo(browser, 'admin');
   await suscrita(admin.page);
   const nombre = unico();

@@ -12,8 +12,9 @@ nombres exactos de archivos, funciones, tablas y RPC.
 Las palabras de la casa que aparecen en el código, los commits y los docs:
 
 - **B** (y **A**): B es el diseño del Radar, el único que queda; A, el "Diseño clásico", se retiró el 2026-11-19. Donde
-  un doc dice "en B", es "en la app". Del nombre quedan `<html data-diseno="b">` (el prefijo de los estilos de
-  `src/estilos/pantallas/`, que se queda por especificidad), los tokens `--b-*` y el prefijo `b` de algunos ids.
+  un doc viejo dice "en B", es "en la app". Del nombre queda solo `<html data-diseno="b">` (el prefijo de los estilos
+  de `src/estilos/pantallas/`, que se queda por especificidad); los ids, clases, tokens y funciones que llevaban la B
+  se renombraron el 2026-11-30 ([estilos-y-ui.md](estilos-y-ui.md), "Un solo diseño").
 - **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/historia/slices/` y su PR o su
   push. El porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
   `docs/historia/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`; los que ya están en

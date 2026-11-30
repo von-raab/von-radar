@@ -1,4 +1,4 @@
-// S86 · Historial: la línea de tiempo y las notas en cada ficha (solo en B; docs/historia/slices/S86-historial-y-notas.md).
+// S86 · Historial: la línea de tiempo y las notas en cada ficha (docs/historia/slices/S86-historial-y-notas.md).
 //
 //   * En la ficha de un creador, una campaña y una propuesta: escribir una nota con una @mención, editarla, borrarla
 //     y deshacer. La nota de otra persona aparece con su autor y su fecha.
@@ -73,7 +73,7 @@ test('86.1 · la ficha del creador: escribir con una @mención, editar, borrar y
   await hist.locator('.hist-nota', { hasText: texto }).getByRole('button', { name: 'Borrar la nota' }).click();
   await expect(hist.locator('.hist-nota', { hasText: texto })).toHaveCount(0);
   await expect.poll(async () => (await notasDe(`persona_id=eq.${q(p.id)}&texto=like.${q(texto + '*')}`))[0]?.borrada_en).not.toBeNull();
-  await page.locator('.aviso-b', { hasText: 'Nota borrada' }).getByRole('button', { name: 'Deshacer' }).click();
+  await page.locator('.aviso-flotante', { hasText: 'Nota borrada' }).getByRole('button', { name: 'Deshacer' }).click();
   await expect(hist.locator('.hist-nota', { hasText: texto })).toBeVisible();
   await expect.poll(async () => (await notasDe(`persona_id=eq.${q(p.id)}&texto=like.${q(texto + '*')}`))[0]?.borrada_en).toBeNull();
 

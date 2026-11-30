@@ -57,7 +57,7 @@ beforeEach(() => {
 });
 
 describe('Auditoría: la salud de la base con los contactos a pedido', () => {
-  test('en B: primero "Contando…", un conteo con la base (con lo editado) y, al llegar, las barras', async () => {
+  test('primero "Contando…", un conteo con la base (con lo editado) y, al llegar, las barras', async () => {
     const { pintarAudit } = await import('./mas.js');
     let soltar;
     h.responder = () => new Promise(ok => { soltar = ok; });
@@ -75,7 +75,7 @@ describe('Auditoría: la salud de la base con los contactos a pedido', () => {
     expect(fila(html, 'Con dirección')).toBe('1 · 25%');
   });
 
-  test('en B, si la base no contesta, lo dice en vez de poner ceros', async () => {
+  test('si la base no contesta, lo dice en vez de poner ceros', async () => {
     const { pintarAudit } = await import('./mas.js');
     h.responder = () => Promise.reject(new Error('sin red'));
     pintarAudit();

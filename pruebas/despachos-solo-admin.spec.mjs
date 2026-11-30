@@ -1,5 +1,5 @@
 // 2026-11-18 · Los despachos, solo para quien abre Despacho. La tabla `despachos` trae el nombre, el RUT y la comuna de
-// quien recibe, y solo la usa Despacho (con sus conteos en Estadística y Kal.AI), que en B es de admin (S79). La carga
+// quien recibe, y solo la usa Despacho (con sus conteos en Estadística y Kal.AI), que es de admin (S79). La carga
 // (src/datos/cargar.js) la pide solo si cargaDespachos (src/calculo/permisos.js) lo dice: un admin. Y nunca pide el teléfono: no se muestra en ninguna parte.
 // Los tests miran pedidos y conteos, nunca valores de las filas.
 import { test, expect } from '@playwright/test';
@@ -16,7 +16,7 @@ const pedidosDespachos = page => {
 };
 const columnas = select => select.split(',').map(c => c.trim());
 
-test('en B, el equipo no pide los despachos: Despacho no es suyo y la carga los deja vacíos', async ({ page }) => {
+test('el equipo no pide los despachos: Despacho no es suyo y la carga los deja vacíos', async ({ page }) => {
   const pedidos = pedidosDespachos(page);
   const errores = await abrirRadar(page);
   expect(await page.evaluate(() => document.body.dataset.rol)).toBe('equipo');
@@ -27,7 +27,7 @@ test('en B, el equipo no pide los despachos: Despacho no es suyo y la carga los 
   expect(errores).toEqual([]);
 });
 
-test('en B, un admin sí los pide, sin el teléfono, y Despacho los muestra', async ({ page }) => {
+test('un admin sí los pide, sin el teléfono, y Despacho los muestra', async ({ page }) => {
   const pedidos = pedidosDespachos(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   expect(pedidos.length).toBeGreaterThan(0);

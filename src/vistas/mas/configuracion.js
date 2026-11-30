@@ -71,7 +71,7 @@ const pintarRefTramo = dis => {
   </section>`;
 };
 
-// S94, en B: "Cómo se declara la publicidad", las palabras (hashtags) que el cruce con el export busca en cada post.
+// S94: "Cómo se declara la publicidad", las palabras (hashtags) que el cruce con el export busca en cada post.
 // Se guarda con el mismo "Guardar y aplicar" en config_equipo.cfg.divulgacion (solo si no son las de siempre).
 const pintarDivulgacion = dis => {
   const cambiada = CFG.divulgacion.join(',') !== DIVULGACION_DEF.join(',');

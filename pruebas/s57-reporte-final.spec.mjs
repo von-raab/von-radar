@@ -16,7 +16,7 @@ const es = n => Math.round(n).toLocaleString('es-CL');
 
 const cifraVista = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
-/** Crea en B una campaña con 2 creadores (como S56) y devuelve su código y los ids de sus creadores. */
+/** Crea una campaña con 2 creadores (como S56) y devuelve su código y los ids de sus creadores. */
 const crearCampana = (page, nombre) => crearCampanaEnB(page, { nombre, cliente: 'Cliente S57', creadores: 2 });
 
 // Las piezas, registradas en el Radar (origen radar), con cifras: la de más EMV es la segunda.
@@ -42,7 +42,7 @@ const abrirPublica = async (page, ruta) => {
 };
 
 
-test('57.1 · en B, el reporte final tiene las cifras de la vista, los mejores contenidos y se exporta; compartido, la página pública dice lo mismo a 390 y 1440 px',
+test('57.1 · el reporte final tiene las cifras de la vista, los mejores contenidos y se exporta; compartido, la página pública dice lo mismo a 390 y 1440 px',
   async ({ page, browser }) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -1,4 +1,4 @@
-// S38 · Poner en marcha → la campaña tipo Lefty (solo en B): al apretar Crear campaña, "Armando tu campaña…"
+// S38 · Poner en marcha → la campaña tipo Lefty: al apretar Crear campaña, "Armando tu campaña…"
 // mientras se guarda y después la vista de la campaña (cabecera, cifras, tabla de creadores con su estado y las
 // tareas a mano con fecha, que van a campana_pasos). Cambiar el estado de un creador actualiza las cifras y se
 // guarda en campana_creadores.extra.estado. La misma vista se abre desde la lista de Campañas.
@@ -11,7 +11,7 @@ import { leerBase } from './sesiones.mjs';
 // la cifra de la franja por su etiqueta ("Publicaron", "Piezas"…)
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) }).locator('b');
 
-test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista con los creadores y deja 2 tareas con fecha; "publicó" mueve las cifras y se guarda',
+test('crear una campaña muestra "Armando tu campaña…", abre su vista con los creadores y deja 2 tareas con fecha; "publicó" mueve las cifras y se guarda',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
@@ -92,7 +92,7 @@ test('en B, crear una campaña muestra "Armando tu campaña…", abre su vista c
   expect(errores).toEqual([]);
 });
 
-test('en B, mientras se guarda el estado de un creador su casilla queda deshabilitada; si la base no lo acepta, vuelve a como estaba',
+test('mientras se guarda el estado de un creador su casilla queda deshabilitada; si la base no lo acepta, vuelve a como estaba',
   async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
@@ -126,7 +126,7 @@ test('en B, mientras se guarda el estado de un creador su casilla queda deshabil
   expect(errores.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
 });
 
-test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
+test('con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
   async ({ page }) => {
   // la medianoche que cuenta es la de Chile (S108, C6: hoyISO), no la del aparato: las 23:59 de ayer en Chile
   // (UTC−3 en verano, UTC−4 en invierno), sea cual sea la zona del navegador y de este proceso
@@ -154,7 +154,7 @@ test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y 
   expect(errores).toEqual([]);
 });
 
-test('en B, una campaña cargada se abre desde la lista en su vista, con sus creadores y resultados', async ({ page }) => {
+test('una campaña cargada se abre desde la lista en su vista, con sus creadores y resultados', async ({ page }) => {
   const errores = await abrirRadar(page);
   const [camp] = await leerBase(`campanas?select=id,nombre&tipo=eq.campana&origen=eq.import&order=id&limit=1`);
   await page.click('#navCamps');

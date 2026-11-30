@@ -113,7 +113,7 @@
   <span class="vr">VR</span>
   <span class="marca">Radar<small>Von-Raab</small></span>
   <!-- escritorio: pliega la barra lateral a una franja de íconos. Atajo: Ctrl o ⌘ + \ -->
-  <button class="bplegar" id="bPlegar" type="button" hidden aria-pressed="false" aria-controls="navPrincipal"
+  <button class="plegar-barra" id="plegarBarra" type="button" hidden aria-pressed="false" aria-controls="navPrincipal"
     title="Ocultar el menú (Ctrl + \)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span class="lbl">Ocultar el menú</span></button>
   <!-- S41: abre el buscador global (ui/paleta.js). Atajo: Ctrl o ⌘ + K -->
@@ -173,13 +173,13 @@
       <span class="lbl">Más</span></button>
   </nav>
   <!-- Despacho, Auditoría y Ajustes a la vista en la barra lateral. -->
-  <div class="bsecciones" id="bSecciones" hidden>
-    <button type="button" data-ir-b="desp">Seguimiento de despacho</button>
-    <button type="button" data-ir-b="audit" data-solo-admin>Auditoría</button>
-    <button type="button" data-ir-b="efic" data-solo-admin>Eficiencia</button>
+  <div class="atajos-barra" id="atajosBarra" hidden>
+    <button type="button" data-ir-atajo="desp">Seguimiento de despacho</button>
+    <button type="button" data-ir-atajo="audit" data-solo-admin>Auditoría</button>
+    <button type="button" data-ir-atajo="efic" data-solo-admin>Eficiencia</button>
     <!-- S81: las responsabilidades de cada persona (vistas/equipo.js, carga aparte). Solo admin. -->
-    <button type="button" data-ir-b="equipo" data-solo-admin>Equipo</button>
-    <button type="button" data-ir-b="cfg">Ajustes y fórmulas</button>
+    <button type="button" data-ir-atajo="equipo" data-solo-admin>Equipo</button>
+    <button type="button" data-ir-atajo="cfg">Ajustes y fórmulas</button>
   </div>
   <!-- S91: los favoritos de quien entró, bajo la navegación (vistas/favoritos.js). Sin favoritos no se ve;
        bajo 1100 px van dentro del menú (#mFavs). -->

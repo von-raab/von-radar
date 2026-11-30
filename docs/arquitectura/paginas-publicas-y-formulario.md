@@ -27,7 +27,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   venció", "No pudimos abrir el enlace") se escribe en `#pubEstado` (`<p class="pub-sr" role="status">`, fuera de
   `#pub` y vacío desde el principio; `anunciar` de `main.js`). Test: `publico/main.test.js`.
 - **Bordes y opción elegida (S105, P6):** el token `--p-control-borde` de `publico.css` (#8A8A83 en claro, #6C6C66 en
-  oscuro, los de `--b-control-borde`) llega a 3:1 contra fondo, superficie y lo elevado; lo usan los campos, el
+  oscuro, los de `--app-control-borde`) llega a 3:1 contra fondo, superficie y lo elevado; lo usan los campos, el
   combobox, las opciones del formulario y de la lista, el comentario y los botones secundarios de lista y revisión. La
   opción elegida (Sí / No, la talla, Sí / No / Duda) suma 2 px en `--p-text` (1 px de borde + `box-shadow: inset 0 0 0
   1px`, sin mover nada) y, salvo la talla, un visto. "Reintentar" de la lista y de la revisión mide 44 px de alto con
@@ -89,7 +89,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
     persona del equipo" si la lista de `equipo_asignable` no llegó: `equipoYaLeido()` de datos/responsables.js, sin
     pedirla). Los avisos de permiso de renovar y revocar quedan de respaldo.
   - E2E: 81.7 en `pruebas/s81-responsables.spec.mjs`.
-- `src/estilos/tokens.test.js` exige que todo `var(--b-…)` exista.
+- `src/estilos/tokens.test.js` exige que todo `var(--app-…)` exista.
 
 ## Listas para el cliente (S54)
 

@@ -139,7 +139,7 @@ const fotoABlob = archivo => new Promise((res, rej) => {
   im.src = url;
 });
 
-// La confirmación de "Borrar todo lo editado" en B: cuántas correcciones, cuáles y que se puede deshacer.
+// La confirmación de "Borrar todo lo editado": cuántas correcciones, cuáles y que se puede deshacer.
 const etiquetaCampo = k => ED_CAMPOS.find(c => c[0] === k)?.[1] || (k === 'foto' ? 'La foto de antes' : k);
 const confirmacionBorrado = (p, e) => {
   const t = textoBorrarCorrecciones(correccionesDe(e).map(etiquetaCampo), p.u);

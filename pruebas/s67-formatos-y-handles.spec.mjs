@@ -1,4 +1,4 @@
-// S67 · Formatos de número y handles (solo en B). En "A quién invitamos", un link corto de TikTok
+// S67 · Formatos de número y handles. En "A quién invitamos", un link corto de TikTok
 // (vm.tiktok.com/…, tiktok.com/t/…) no trae el usuario: no se ofrece crear un creador con un handle inventado
 // ("zmabc", "t"), se dice que ese link corto no trae el usuario. En Ajustes, un campo de porcentaje lee "0.230"
 // como 0,23 (no como 230) y un valor fuera de rango se avisa en vez de descartarse en silencio. La configuración
@@ -7,11 +7,11 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, abrirNuevaCampana, espiarGuardados } from './radar.mjs';
 
 const irAAjustes = async page => {
-  await page.locator('#bSecciones [data-ir-b="cfg"]').click();
+  await page.locator('#atajosBarra [data-ir-atajo="cfg"]').click();
   await expect(page.locator('#vCfg')).toBeVisible();
 };
 
-test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que no trae el usuario', async ({ page }) => {
+test('pegar un link corto de TikTok no ofrece crear un creador: dice que no trae el usuario', async ({ page }) => {
   const errores = await abrirRadar(page);
   await abrirNuevaCampana(page);
   await page.fill('#pegaIn', 'https://vm.tiktok.com/ZMabc/ https://www.tiktok.com/t/XYZ123/');
@@ -26,7 +26,7 @@ test('en B, pegar un link corto de TikTok no ofrece crear un creador: dice que n
   expect(errores).toEqual([]);
 });
 
-test('en B, Ajustes lee "0.230" en un campo de porcentaje como 0,23 y avisa lo que está fuera de rango', async ({ page }) => {
+test('Ajustes lee "0.230" en un campo de porcentaje como 0,23 y avisa lo que está fuera de rango', async ({ page }) => {
   const guardados = espiarGuardados(page);
   const errores = await abrirRadar(page, { rol: 'admin' });
   await irAAjustes(page);

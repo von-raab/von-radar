@@ -35,7 +35,7 @@ const kpisAntesYDespues = page => enRadar(page, () => {
   return { antes, despues };
 });
 
-test('75.3 · en B, los KPI de campañas del Home no cuentan las archivadas', async ({ page }) => {
+test('75.3 · los KPI de campañas del Home no cuentan las archivadas', async ({ page }) => {
   const errores = await abrirRadar(page);
   const { antes, despues } = await kpisAntesYDespues(page);
   expect(despues).toEqual(antes);

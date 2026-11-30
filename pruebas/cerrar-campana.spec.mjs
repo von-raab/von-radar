@@ -1,4 +1,4 @@
-// Cerrar campaña (2026-11-18, solo en B). Una campaña armada en el Radar se cierra a mano (`campanas.extra.cerrada`):
+// Cerrar campaña (2026-11-18). Una campaña armada en el Radar se cierra a mano (`campanas.extra.cerrada`):
 // las del export de Lefty se cierran solas con sus resultados. Cerrada deja de alertar ("sigue sin cerrar" sale del
 // banner del Home), en el calendario se ve "Cerrada" y no en rojo, y sigue en el Home (Tus campañas), a diferencia de
 // archivar. Se cierra desde la alerta del Home y desde la vista de la campaña, con "Deshacer"; "Reabrir" la vuelve a
@@ -11,7 +11,7 @@ import { leerBase, escribirBase, asignar, borrarCampana } from './sesiones.mjs';
 // fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 const cerradaEnBase = async cod => (await leerBase(`campanas?select=extra&id=eq.${q(cod)}`))[0]?.extra?.cerrada ?? null;
 
-// Crea en B una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.
+// Crea una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.
 const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaEnB(page, { nombre: nom, cliente: `Cliente cerrar ${SUF}`, desde, hasta })).cod;
 
 test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el calendario la muestra cerrada y Deshacer la reabre',
@@ -52,7 +52,7 @@ test('cerrar desde la alerta "sigue sin cerrar" del Home: la alerta se va, el ca
     await expect(page.locator(`#cpsLista [data-camp="${cod}"]`)).toHaveCount(1);
 
     // Deshacer (el del aviso): reabierta, la alerta vuelve
-    await page.locator('#avisos .aviso-b', { hasText: 'Campaña cerrada' }).locator('.aviso-deshacer').click();
+    await page.locator('#avisos .aviso-flotante', { hasText: 'Campaña cerrada' }).locator('.aviso-deshacer').click();
     await expect(page.locator('#avisos')).toContainText(`Deshecho: cerrar «${nom}»`);
     await enRadar(page, () => guardadosPendientes());
     await expect.poll(() => cerradaEnBase(cod)).toBe(false);

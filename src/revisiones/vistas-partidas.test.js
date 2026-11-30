@@ -40,7 +40,7 @@ const ANTES = {
   historial: ['cuentaDe', 'enfocarNota', 'montarHistorial', 'montarHistoriales', 'soltarHistorial'],
   mas: ['abrirExportar', 'abrirImportar', 'bar', 'despTabla', 'expArchivo', 'expPaquete', 'expResumen', 'expTexto',
     'gloPintar', 'montarMas', 'pintarAudit', 'pintarCfg', 'pintarDesp'],
-  campanas: ['BRIEF', 'FIL', 'INV', 'SEL', 'agregarInvitado', 'briefDeCampana', 'editarCampanaB', 'fecha',
+  campanas: ['BRIEF', 'FIL', 'INV', 'SEL', 'agregarInvitado', 'briefDeCampana', 'editarBriefDeCampana', 'fecha',
     'montarCampanas', 'pintarBrief', 'pintarCamps', 'pintarSel', 'pintarSug', 'proyectar', 'terminarEdicion'],
   campana: ['abrirCampanaVista', 'abrirSiTieneVista', 'campanaVista', 'cerrarCampanaConAviso', 'montarCampana',
     'pintarCampana', 'ponerEnMarcha'],

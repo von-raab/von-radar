@@ -207,7 +207,7 @@ describe('avisoAlCerrar (beforeunload)', () => {
 });
 
 // Mejoras (2026-11-18): lo que falló y todavía no se guardó bien ni se descartó. Es lo que la barra dice ("No se
-// guardó…", "Sin conexión: no se guardó…", "Sin guardar: …") y lo que hace preguntar al cerrar la pestaña en B.
+// guardó…", "Sin conexión: no se guardó…", "Sin guardar: …") y lo que hace preguntar al cerrar la pestaña.
 describe('haySinGuardar (lo que falló y todavía no se guardó)', () => {
   const generico = () => Object.assign(
     falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });

@@ -1,4 +1,4 @@
-// S103 · Deshacer que restaura (C1, solo en B). Una pieza comprometida en "Por revisar", con su link y un comentario:
+// S103 · Deshacer que restaura (C1). Una pieza comprometida en "Por revisar", con su link y un comentario:
 // "Quitar" la saca y "Deshacer" la devuelve idéntica desde la papelera de la base (mismo id, estado, link y
 // comentario), no "Pendiente" y vacía como antes. Todo sintético, con un sufijo por corrida; la campaña se borra al
 // final (sus piezas y comentarios se van con ella).

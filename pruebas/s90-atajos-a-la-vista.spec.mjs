@@ -1,4 +1,4 @@
-// S90 · Atajos a la vista y hoja de atajos (solo en B). Un registro único (src/calculo/atajos.js) arma la hoja de "?",
+// S90 · Atajos a la vista y hoja de atajos. Un registro único (src/calculo/atajos.js) arma la hoja de "?",
 // los tooltips de los botones, la columna de atajos de ⌘K y el único keydown (src/ui/atajos.js).
 //
 //   * "?" abre la hoja con todos los atajos del registro, en tres grupos; el tooltip de "Buscar…" dice el atajo según
