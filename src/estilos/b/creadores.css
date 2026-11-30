@@ -195,6 +195,8 @@
 :root[data-diseno="b"] #vBusca table.lst tbody tr{animation:none;cursor:pointer}
 :root[data-diseno="b"] #vBusca table.lst td{vertical-align:middle}
 :root[data-diseno="b"] #vBusca table.lst td b{font-weight:600}
+/* S107 (P7): el @usuario de la fila es un botón, la vía del teclado a la ficha; se ve como el nombre en negrita de antes */
+:root[data-diseno="b"] #vBusca table.lst td .lnk{font-weight:600;color:var(--b-text)}
 :root[data-diseno="b"] #vBusca table.lst .redlogo{width:16px;height:16px;color:var(--b-muted)}
 :root[data-diseno="b"] #vBusca .trchip{display:inline;padding:0;border-radius:0;background:none;color:var(--b-text);
   font-family:var(--b-letra);font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none}

@@ -635,7 +635,7 @@ export const render = () => {
       const ci = p.ciudades?.[0];
       return `<tr data-accion="ficha" data-id="${esc(p.id)}"${conLote ? ` data-sel-id="${esc(p.id)}"` : ''}${
         conLote && elegido(p.id) ? ' class="elegida"' : ''}>${conLote ? loteCasilla(p) : ''}
-        <td><b>${esc(p.u)}</b>${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
+        <td><button type="button" class="lnk" data-accion="ficha" data-id="${esc(p.id)}">${esc(p.u)}</button>${p.nom ? `<br><span style="color:var(--ink3);font-size:11.5px">${esc(p.nom)}</span>`:''}</td>
         <td>${p.cuentas.map(c => logo(c.red)).join(' ')}</td>
         <td class="r">${nf(p.seg)}</td>
         <td><span class="trchip ${p.tier}">${esc(p.tramo)}</span></td>
