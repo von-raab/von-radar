@@ -65,7 +65,7 @@ test('63.6 · la persona con una fila por red es un solo creador, y el reporte d
     await ctx.close();
   } finally {
     await escribirBase(`piezas?campana_id=eq.${q(cod)}`, { metodo: 'DELETE' });
-    await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' });
+    await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' });
     await escribirBase(`personas?id=in.(${q(ig)},${q(tt)})`, { metodo: 'DELETE' });
   }
 });

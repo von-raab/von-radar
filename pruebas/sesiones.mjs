@@ -132,8 +132,9 @@ export const crearPropuestaPorApi = async (cuerpo, rol = 'equipo') => {
   if (status !== 201) throw new Error(`crear la propuesta respondió ${status}`);
   return filas[0];
 };
-// Borran lo que creó una prueba, con la sesión de `rol`: la RLS depende de quién borra.
-export const borrarCampana = (cod, rol = 'equipo') => escribirBase(`campanas?id=eq.${encodeURIComponent(cod)}`, { rol, metodo: 'DELETE' });
+// Borran lo que creó una prueba, con la sesión de `rol`: la RLS depende de quién borra. Una campaña solo la borra un
+// admin (S104, SB-01: la app archiva, nunca borra).
+export const borrarCampana = (cod, rol = 'admin') => escribirBase(`campanas?id=eq.${encodeURIComponent(cod)}`, { rol, metodo: 'DELETE' });
 export const borrarPropuesta = (id, rol = 'equipo') => escribirBase(`propuestas?id=eq.${id}`, { rol, metodo: 'DELETE' });
 export const idDe = rol => sesionDe(rol).user.id;
 

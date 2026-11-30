@@ -13,6 +13,7 @@
 //   5. Un admin con código cambia su propia contraseña (Más → Cambiar mi contraseña) y sigue en aal2: la clave actual
 //      se verifica en un cliente aparte, no en la sesión de la pestaña.
 //   6. El interruptor "Exigir código a los admins" lo apaga un admin con código; un admin aal1 no puede apagarlo.
+//      Apagado, un admin sin código administra con aal1, pero uno que ya activó el suyo no (S104, SB-04).
 //
 // Cuentas sintéticas (e2e.s76.*). El código lo calcula el test con la clave que muestra la pantalla (scripts/totp.js).
 import { test, expect } from '@playwright/test';
@@ -232,6 +233,10 @@ test('Ajustes → Seguridad: un admin con código apaga la exigencia y cambia la
   await expect.poll(() => exigencia(tokenAal2)).toBe(false);
   // apagada, el admin del seed (aal1) vuelve a administrar
   expect((await funcion('admin', { accion: 'listar' })).status).toBe(200);
+  // S104 (SB-04): pero quien ya activó su código no administra solo con la contraseña, como en la base
+  const soloClave = await admin.entrar();
+  expect(aalDe(soloClave.access_token)).toBe('aal1');
+  expect(await funcion(soloClave.access_token, { accion: 'listar' })).toMatchObject({ status: 403, cuerpo: { error: SIN_CODIGO } });
 
   // las horas vuelven a 12 (las del seed)
   await page.fill('#cfgInactividad', '12');

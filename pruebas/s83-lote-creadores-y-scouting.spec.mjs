@@ -165,7 +165,7 @@ test('83.2 · 20 a una propuesta y a una campaña y una etiqueta a 20, cada una 
       expect(errores).toEqual([]);
     } finally {
       if (ids.length) await escribirBase('rpc/cambiar_personalidad_lote', { cuerpo: { p_ids: ids, p_etiqueta: etq, p_poner: false } });
-      await escribirBase(`campanas?id=eq.${q(campId)}`, { metodo: 'DELETE' });
+      await escribirBase(`campanas?id=eq.${q(campId)}`, { rol: 'admin', metodo: 'DELETE' });
       await escribirBase(`propuestas?nombre=eq.${q(propNom)}`, { metodo: 'DELETE' });
     }
   });

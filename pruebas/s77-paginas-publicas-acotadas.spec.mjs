@@ -82,7 +82,7 @@ test('77.2 · reporte: 90 días si se eligen y nace con 200 usos', async ({ page
     expect(diasHasta(fila.expira_en)).toBe(90);
     expect(fila.max_usos).toBe(200);
     expect(errores).toEqual([]);
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test('77.2 · el formulario no tiene selector: vence con la campaña', async ({ page }) => {
@@ -152,7 +152,7 @@ test('77.3 · el formulario no dice "Vence pronto" ni ofrece "Renovar": vence co
     await expect(comp.locator('[data-vence-pronto]')).toHaveCount(0);
     await expect(comp.locator('[data-accion="enlace-renovar"]')).toHaveCount(0);
     expect(errores).toEqual([]);
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test('77.3 · equipo no renueva el enlace que creó un admin: el panel lo dice y la fecha no cambia', async ({ page }) => {
@@ -184,7 +184,7 @@ test('77.1 · recargar el reporte dentro de 30 s no cuenta otra visita', async (
     for (let i = 0; i < 3; i++) expect((await rpc('reporte_publico', { p_token: token })).status).toBe(200);
     const [fila] = await leerBase(`enlaces_publicos?select=usos,max_usos&id=eq.${id}`);
     expect(fila).toEqual({ usos: 1, max_usos: 200 });
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test('77.1 · un reporte agotado dice que ya no está disponible y que pidan otro (no "ya recibimos lo que había que mandar")', async ({ page }) => {
@@ -198,7 +198,7 @@ test('77.1 · un reporte agotado dice que ya no está disponible y que pidan otr
     await expect(page.locator('.pub-tit')).toHaveText('Este reporte ya no está disponible');
     await expect(page.locator('.pub-txt')).toHaveText('Se abrió el máximo de veces. Pídele uno nuevo a tu contacto en Von Raab.');
     expect(errores).toEqual([]);
-  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { metodo: 'DELETE' }); }
+  } finally { await escribirBase(`campanas?id=eq.${q(cod)}`, { rol: 'admin', metodo: 'DELETE' }); }
 });
 
 test.describe('77.1 · la lista frena más de 60 respuestas por minuto (390 px)', () => {
