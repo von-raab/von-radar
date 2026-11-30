@@ -355,7 +355,7 @@ select is((select count(*)::int from public.piezas_plan where campana_id = 'p99:
 select throws_ok($$select public.quitar_de_campana('p99:camp', array['p99:a5'])$$, 'VR002', null,
   'con publicaciones: no (como quitar_creador)');
 select pruebas.como('X');
-select is(public.quitar_de_campana('p99:camp', array['p99:a4']), '{"filas": [], "plan": []}'::jsonb,
+select is(public.quitar_de_campana('p99:camp', array['p99:a4']), '{"filas": [], "plan": [], "papelera": []}'::jsonb,
   'un ajeno no quita nada (no ve la fila; el Radar lo lee como falta de permiso)');
 reset role;
 select is((select count(*)::int from public.piezas_plan where campana_id = 'p99:camp' and persona_id = 'p99:a4'), 1,
