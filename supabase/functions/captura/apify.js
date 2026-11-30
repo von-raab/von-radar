@@ -4,7 +4,11 @@
 //
 //   * El token va SOLO en `Authorization: Bearer`. Nunca `?token=` en la URL (quedaría en los logs) ni en un mensaje
 //     de error: los errores son ErrorApify con el status y un texto fijo, sin lo que respondió Apify ni la causa.
-//   * Un reintento ante 429, 5xx o una falla de red (con Retry-After, hasta 5 s). Lo demás falla al tiro.
+//   * Un reintento ante 429, 5xx o una falla de red (con Retry-After, hasta 5 s), **solo en los GET** (leer no cobra).
+//     S109 (R6): un POST /runs no se repite nunca: si Apify alcanzó a aceptarlo, el segundo lanzaría otra corrida
+//     pagada que ninguna fila cuenta. Lo demás falla al tiro.
+//   * S109 (R6): cada pedido se corta a los PLAZO_MS (20 s): una Edge Function que espera a Apify sin tope puede morir
+//     por su límite de pared entre lanzar la corrida y guardar su run_id.
 //   * Las corridas son asíncronas y avisan por webhook (base64 de la lista, con `headersTemplate` que lleva el header
 //     `x-radar-webhook`): una Edge Function no puede esperar los hasta 300 s de run-sync.
 
@@ -12,6 +16,18 @@
 export const BASE = 'https://api.apify.com/v2';
 const EVENTOS = ['ACTOR.RUN.SUCCEEDED', 'ACTOR.RUN.FAILED', 'ACTOR.RUN.TIMED_OUT', 'ACTOR.RUN.ABORTED'];
 const ESPERA_MAX_MS = 5000;
+/** S109: cuánto se espera a Apify en cada pedido (lanzar, leer una corrida o sus ítems) antes de cortarlo. */
+export const PLAZO_MS = 20_000;
+
+/**
+ * Una señal que se aborta a los `ms` (con setTimeout y no AbortSignal.timeout, para que los tests usen su reloj).
+ * @param {number} ms @returns {{signal: AbortSignal, listo: () => void}}
+ */
+const conPlazo = ms => {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return { signal: c.signal, listo: () => clearTimeout(t) };
+};
 
 export class ErrorApify extends Error {
   /** @param {number} status 0 si no hubo respuesta (red) */
@@ -44,9 +60,11 @@ export const webhooksDe = ({ url, secreto }) => base64(JSON.stringify([{
 const idActor = actorId => encodeURIComponent(actorId.replace('/', '~'));
 
 /**
- * @param {{token: string, fetch?: typeof fetch, base?: string, esperar?: (ms: number) => Promise<unknown>}} o
+ * @param {{token: string, fetch?: typeof fetch, base?: string, esperar?: (ms: number) => Promise<unknown>,
+ *   plazoMs?: number}} o
  */
-export const crearApify = ({ token, fetch: f = globalThis.fetch, base = BASE, esperar = ms => new Promise(r => setTimeout(r, ms)) }) => {
+export const crearApify = ({ token, fetch: f = globalThis.fetch, base = BASE, esperar = ms => new Promise(r => setTimeout(r, ms)),
+  plazoMs = PLAZO_MS }) => {
   if (!token) throw new Error('crearApify: falta el token');
 
   /**
@@ -60,12 +78,14 @@ export const crearApify = ({ token, fetch: f = globalThis.fetch, base = BASE, es
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const init = { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) };
     for (let intento = 0; ; intento++) {
+      const plazo = conPlazo(plazoMs);
       /** @type {Response | null} */
-      const r = await f(`${base}${ruta}`, init).catch(() => null);
+      const r = await f(`${base}${ruta}`, { ...init, signal: plazo.signal }).catch(() => null);
       if (r && r.ok) {
-        try { return await r.json(); } catch { throw new ErrorApify(r.status); }
+        try { return await r.json(); } catch { throw new ErrorApify(r.status); } finally { plazo.listo(); }
       }
-      const reintentable = !r || r.status === 429 || r.status >= 500;
+      plazo.listo();
+      const reintentable = method === 'GET' && (!r || r.status === 429 || r.status >= 500);
       if (!reintentable || intento >= 1) throw new ErrorApify(r ? r.status : 0);
       const pide = Number(r?.headers.get('Retry-After'));
       await esperar(Number.isFinite(pide) && pide > 0 ? Math.min(pide * 1000, ESPERA_MAX_MS) : 1000);

@@ -25,3 +25,9 @@ export const porTrozos = async (consulta, ids, que) => {
   for (const t of trozos(ids)) out.push(...((await leer(consulta(t), que)) || []));
   return out;
 };
+
+/**
+ * S109 (R5): un segundo "Actualizar cifras" de una campaña que ya tiene uno en vuelo choca con el índice
+ * capturas_manual_en_vuelo_uidx (23505). El manejador lo reconoce por el nombre y responde "muy seguido".
+ */
+export const enVuelo = () => Object.assign(new Error('captura en vuelo'), { name: 'CapturaEnVuelo' });

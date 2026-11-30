@@ -2,7 +2,7 @@
 // de mentira que responde con los fixtures sintéticos de perfiles. Nada llama a Apify.
 import { describe, test, expect, beforeEach } from 'vitest';
 import { crearManejador } from './manejador.js';
-import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso } from './fixtures/falsos.js';
+import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso, gastoDe } from './fixtures/falsos.js';
 
 const repoFalso = () => {
   const ahora = { t: new Date('2026-11-16T12:00:00Z') };   // lunes, 9:00 en Chile
@@ -35,7 +35,7 @@ const repoFalso = () => {
     gastoExtra: { valor: 0 },
     config: async () => ({ ...ajustes }),
     configEquipo: async () => ({ formulas: {}, cfg: {}, bench: {} }),
-    gastoMes: async function () { return this.gastoExtra.valor + [...capturas.values()].reduce((a, k) => a + (k.costo_usd || 0), 0); },
+    gastoMes: async function () { return this.gastoExtra.valor + [...capturas.values()].reduce((a, k) => a + gastoDe(k), 0); },
     gastoCampana: async () => 0,
     campanasActivas: async () => campanas.map(c => ({ ...c })),
     creadoresParaPerfiles: async cids => creadores.filter(c => cids.includes(c.campana_id)).map(c => ({ ...c })),

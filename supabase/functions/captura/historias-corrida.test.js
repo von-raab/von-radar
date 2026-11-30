@@ -3,7 +3,7 @@
 // descarga de imágenes de mentira. Nada llama a Apify, a Instagram ni a Supabase.
 import { describe, test, expect, beforeEach } from 'vitest';
 import { crearManejador } from './manejador.js';
-import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso } from './fixtures/falsos.js';
+import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso, gastoDe } from './fixtures/falsos.js';
 import { crearDescargar, crearAlmacen } from './historias-corrida.js';
 
 const repoFalso = () => {
@@ -41,8 +41,8 @@ const repoFalso = () => {
     ahora, ajustes: config, campanas, creadores, cuentas, capturas, reparto, piezas, historias,
     config: async () => ({ ...config }),
     configEquipo: async () => ({ formulas: {}, cfg: {}, bench: {} }),
-    gastoMes: async () => [...capturas.values()].reduce((a, k) => a + (k.costo_usd || 0), 0),
-    gastoCampana: async cid => [...capturas.values()].filter(k => k.campana_id === cid).reduce((a, k) => a + (k.costo_usd || 0), 0)
+    gastoMes: async () => [...capturas.values()].reduce((a, k) => a + gastoDe(k), 0),
+    gastoCampana: async cid => [...capturas.values()].filter(k => k.campana_id === cid).reduce((a, k) => a + gastoDe(k), 0)
       + reparto.filter(r => r.campana_id === cid).reduce((a, r) => a + r.costo_usd, 0),
     campanasActivas: async () => campanas.map(({ id, desde, hasta, tope_captura_usd }) => ({ id, desde, hasta, tope_captura_usd })),
     campanasPorIds: async ids => campanas.filter(c => ids.includes(c.id)).map(c => ({ ...c })),

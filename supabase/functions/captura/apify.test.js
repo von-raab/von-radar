@@ -2,7 +2,7 @@
 // red. El token va SOLO en `Authorization: Bearer`; nunca en la URL ni en un mensaje de error.
 import { describe, test, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { crearApify, webhooksDe, ErrorApify, BASE } from './apify.js';
+import { crearApify, webhooksDe, ErrorApify, BASE, PLAZO_MS } from './apify.js';
 
 const TOKEN = 'apify_api_SINTETICO_no_es_real_0000';
 const fixture = nombre => readFileSync(new URL(`./fixtures/${nombre}`, import.meta.url), 'utf8');
@@ -135,5 +135,54 @@ describe('probar', () => {
   test('con un token limitado que no deja leer los límites: solo el plan', async () => {
     const f = fetchFalso(json(JSON.parse(fixture('usuario-yo.json'))), json({ error: {} }, 403));
     expect(await crearApify({ token: TOKEN, fetch: f, esperar: sinEspera }).probar()).toEqual({ plan: 'STARTER', limites: null });
+  });
+});
+
+// S109 (R6): un POST /runs que no se sabe si entró no se repite (podría quedar una segunda corrida pagada y sin fila),
+// y ningún pedido a Apify espera para siempre.
+describe('S109: POST /runs no se reintenta y todo pedido tiene tope de tiempo', () => {
+  const iniciar = apify => apify.iniciarCorrida('apify/instagram-scraper', { directUrls: [] },
+    { maxTotalChargeUsd: 2, maxItems: 2, timeout: 600, webhook: WEBHOOK });
+  test('un POST /runs con 502 no se reintenta: falla con ErrorApify en el primer pedido', async () => {
+    const f = fetchFalso(json({}, 502), json({ data: { id: 'run_doble' } }, 201));
+    await expect(iniciar(crearApify({ token: TOKEN, fetch: f, esperar: sinEspera })))
+      .rejects.toMatchObject({ name: 'ErrorApify', status: 502 });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  test('ni con 429 ni con la red cortada después de mandarlo', async () => {
+    const f = fetchFalso(json({}, 429, { 'Retry-After': '1' }), json({ data: { id: 'run_doble' } }, 201));
+    await expect(iniciar(crearApify({ token: TOKEN, fetch: f, esperar: sinEspera }))).rejects.toMatchObject({ status: 429 });
+    const g = fetchFalso(new TypeError('network'), json({ data: { id: 'run_doble' } }, 201));
+    await expect(iniciar(crearApify({ token: TOKEN, fetch: g, esperar: sinEspera }))).rejects.toMatchObject({ status: 0 });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(g).toHaveBeenCalledTimes(1);
+  });
+  test('los GET sí se reintentan una vez (leer no cobra)', async () => {
+    const f = fetchFalso(json({}, 502), json(JSON.parse(fixture('run-terminado.json'))));
+    expect((await crearApify({ token: TOKEN, fetch: f, esperar: sinEspera }).leerCorrida('run_sint_01')).status).toBe('SUCCEEDED');
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  test('cada pedido lleva una señal para cortarlo; el tope por defecto es de 20 s', async () => {
+    const senales = [];
+    const f = vi.fn(async (url, init) => { senales.push(init.signal); return json({ data: {} }); });
+    await crearApify({ token: TOKEN, fetch: f, esperar: sinEspera }).leerCorrida('run_x');
+    await iniciar(crearApify({ token: TOKEN, fetch: f, esperar: sinEspera }));
+    expect(senales).toHaveLength(2);
+    for (const s of senales) expect(s).toBeInstanceOf(AbortSignal);
+    expect(PLAZO_MS).toBe(20_000);
+  });
+  test('un fetch a Apify que no responde se corta a los 20 s', async () => {
+    vi.useFakeTimers();
+    try {
+      // no responde nunca: solo termina si lo abortan
+      const f = vi.fn((url, init) => new Promise((_, mal) => init.signal.addEventListener('abort', () => mal(init.signal.reason))));
+      const p = iniciar(crearApify({ token: TOKEN, fetch: f, esperar: sinEspera })).catch(e => e);
+      await vi.advanceTimersByTimeAsync(19_999);
+      expect(await Promise.race([p, Promise.resolve('sigue')])).toBe('sigue');
+      await vi.advanceTimersByTimeAsync(1);
+      const e = await p;
+      expect(e).toMatchObject({ name: 'ErrorApify', status: 0 });
+      expect(f).toHaveBeenCalledTimes(1);   // POST: tampoco se reintenta tras el corte
+    } finally { vi.useRealTimers(); }
   });
 });

@@ -22,7 +22,13 @@ const clienteFalso = (responder = () => ({ data: [], error: null })) => {
       return b;
     },
     rpc: async (nombre, args) => { rpcs.push([nombre, args]); return responder({ rpc: nombre, args }); },
-    auth: { getUser: async t => (t === 'tok-ok' ? { data: { user: { id: 'u1' } }, error: null } : { data: null, error: { status: 401 } }) },
+    auth: {
+      getUser: async t => (t === 'tok-ok' ? { data: { user: { id: 'u1' } }, error: null } : { data: null, error: { status: 401 } }),
+      // S109: los factores de cada cuenta (u-cod: uno verificado; u-sin: uno sin verificar; u-mal: no se pudo leer)
+      admin: { mfa: { listFactors: async ({ userId }) => (userId === 'u-mal' ? { data: null, error: { status: 500 } }
+        : { data: { factors: userId === 'u-cod' ? [{ id: 'f1', status: 'verified' }]
+          : userId === 'u-sin' ? [{ id: 'f2', status: 'unverified' }] : [] }, error: null }) } },
+    },
   };
   return cliente;
 };
@@ -100,6 +106,32 @@ describe('repo de la captura', () => {
     expect(await repo.gastoMes()).toBe(1.25);
     expect(await repo.gastoCampana('c1')).toBe(0.5);
     expect(admin.rpcs).toEqual([['estado_captura', undefined], ['gasto_campana', { p_campana: 'c1' }]]);
+  });
+
+  // ---------- S109 ----------
+  test('reservarCaptura llama a la RPC reservar_captura y devuelve lo reservado (0 si no hay saldo)', async () => {
+    const admin = clienteFalso(q => ({ data: q.args?.p_id === 1 ? 1.25 : 0, error: null }));
+    const repo = crearRepo(admin, { comoUsuario: () => clienteFalso() });
+    expect(await repo.reservarCaptura(1, { pedido: 2, minimo: 0.1, topeCampana: 6 })).toBe(1.25);
+    expect(await repo.reservarCaptura(2, { pedido: 2, minimo: 0.15 })).toBe(0);
+    expect(admin.rpcs).toEqual([['reservar_captura', { p_id: 1, p_pedido: 2, p_minimo: 0.1, p_tope_campana: 6 }],
+      ['reservar_captura', { p_id: 2, p_pedido: 2, p_minimo: 0.15, p_tope_campana: null }]]);
+  });
+  test('crearCaptura: si choca con la manual en vuelo (23505) lanza CapturaEnVuelo; otro error, la lectura de siempre', async () => {
+    const choca = crearRepo(clienteFalso(() => ({ data: null, error: { code: '23505',
+      message: 'duplicate key value violates unique constraint "capturas_manual_en_vuelo_uidx"' } })), { comoUsuario: () => clienteFalso() });
+    await expect(choca.crearCaptura({ motivo: 'manual' })).rejects.toMatchObject({ name: 'CapturaEnVuelo' });
+    const mal = crearRepo(clienteFalso(() => ({ data: null, error: { code: 'XX000', message: 'interno' } })), { comoUsuario: () => clienteFalso() });
+    await expect(mal.crearCaptura({ motivo: 'manual' })).rejects.toThrow(/^lectura de capturas$/);
+    const bien = crearRepo(clienteFalso(() => ({ data: { id: 7 }, error: null })), { comoUsuario: () => clienteFalso() });
+    expect(await bien.crearCaptura({ motivo: 'manual' })).toBe(7);
+  });
+  test('tieneCodigo: un factor verificado; si no se pueden leer los factores, se da por que sí (se exige)', async () => {
+    const repo = crearRepo(clienteFalso(), { comoUsuario: () => clienteFalso() });
+    expect(await repo.tieneCodigo('u-cod')).toBe(true);
+    expect(await repo.tieneCodigo('u-sin')).toBe(false);
+    expect(await repo.tieneCodigo('u-nada')).toBe(false);
+    expect(await repo.tieneCodigo('u-mal')).toBe(true);
   });
 
   // ---------- S101: perfiles ----------

@@ -79,7 +79,8 @@ const restarDias = (dia, n) => {
  * @param {{repo: any, apify: any, almacen: any, descargar: (url: string) => Promise<{bytes: Uint8Array, tipo: string} | null>,
  *   ahora: () => Date, lanzarCorrida: (id: number, actor: any, entrada: unknown, o: {tope: number, maxItems: number})
  *   => Promise<boolean>, presupuestoImagenesMs?: number}} o
- *   `lanzarCorrida`: la de manejador.js (deja la captura corriendo o, si Apify no la acepta, fallida).
+ *   `lanzarCorrida`: la de manejador.js (S109: reserva lo que queda y deja la captura corriendo; si Apify no la
+ *   acepta, fallida; sin saldo, sin_presupuesto).
  */
 export const crearHistorias = ({ repo, apify, almacen, descargar, ahora, lanzarCorrida,
   presupuestoImagenesMs = PRESUPUESTO_IMAGENES_MS }) => {
@@ -132,12 +133,13 @@ export const crearHistorias = ({ repo, apify, almacen, descargar, ahora, lanzarC
         await repo.crearCaptura({ ...fila, estado: 'sin_presupuesto', tope_usd: 0, detalle: { usuarios: lote.length } });
         continue;
       }
-      const id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: d.maxTotalChargeUsd });
+      const id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: 0 });
       if (!campanaId) await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
-      gastadoMes += d.maxTotalChargeUsd;
-      if (await lanzarCorrida(id, actor, lote, { tope: d.maxTotalChargeUsd, maxItems: lote.length * HISTORIAS_POR_USUARIO }))
-        ids.push(id);
-      else fallidas++;
+      const r = await lanzarCorrida(id, actor, lote, { tope: d.maxTotalChargeUsd, maxItems: lote.length * HISTORIAS_POR_USUARIO });
+      gastadoMes += r.tope;
+      if (r.estado === 'corriendo') ids.push(id);
+      else if (r.estado === 'fallida') fallidas++;
+      else sinPresupuesto++;
     }
     if (!ids.length && fallidas) return ok({ ok: false, motivo: 'apify_fallo' }, 502);
     if (!ids.length && sinPresupuesto) return ok({ ok: false, motivo: 'sin_presupuesto' });

@@ -7,7 +7,7 @@
 // Una lectura que falla lanza (el manejador responde 500 sin detalles); actualizarPieza devuelve {error} para contar las
 // que no se guardaron. Ningún mensaje de la base sale de acá.
 import { aalDelToken } from '../admin-usuarios/reglas.js';
-import { leer, todas, trozos, porTrozos } from './consultas.js';
+import { leer, todas, trozos, porTrozos, enVuelo } from './consultas.js';
 
 const COLUMNAS_CONFIG = 'encendida, historias, posts, perfiles_activos, perfiles_base, actor_historias, tope_mes_usd, '
   + 'tope_campana_usd, tope_corrida_usd, cierre_dias, enfriar_horas, guardar_imagen_historias, dias_imagen';
@@ -36,6 +36,13 @@ export const crearRepo = (admin, { comoUsuario }) => ({
     const { data, error } = await admin.from('config_equipo').select('exigir_codigo_admins').eq('id', true).maybeSingle();
     if (error || !data) return true;
     return data.exigir_codigo_admins !== false;
+  },
+  // S109 (SB-04): ¿la cuenta tiene un código (factor) verificado? Como private.es_miembro(): con uno, la contraseña sola
+  // (aal1) no basta. Si no se pueden leer los factores, se exige (como exigirCodigo).
+  tieneCodigo: async (/** @type {string} */ id) => {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+    if (error) return true;
+    return (data?.factors || []).some((/** @type {any} */ f) => f.status === 'verified');
   },
   // Con la sesión de quien llama: la RLS de campanas decide (un `equipo` ve las suyas y las importadas, S81).
   campanaVisible: async (/** @type {string} */ token, /** @type {string} */ cid) => {
@@ -70,8 +77,20 @@ export const crearRepo = (admin, { comoUsuario }) => ({
     }
     return { cuentas, personas };
   },
-  crearCaptura: async (/** @type {Record<string, unknown>} */ fila) =>
-    (await leer(admin.from('capturas').insert(fila).select('id').single(), 'capturas'))?.id,
+  // S109 (R5): una "Actualizar cifras" de una campaña que ya tiene una en vuelo choca con capturas_manual_en_vuelo_uidx
+  // (23505; es el único único que un insert puede pisar: run_id nace en null) y lanza CapturaEnVuelo.
+  crearCaptura: async (/** @type {Record<string, unknown>} */ fila) => {
+    const { data, error } = await admin.from('capturas').insert(fila).select('id').single();
+    if (error?.code === '23505') throw enVuelo();
+    if (error) throw new Error('lectura de capturas');
+    return data?.id;
+  },
+  // S109 (R4): la RPC reservar_captura (con su candado) le deja a la corrida pendiente lo que de verdad queda de
+  // `pedido`; 0 si no hay saldo (la base la dejó sin_presupuesto).
+  reservarCaptura: async (/** @type {number} */ id,
+    /** @type {{pedido: number, minimo: number, topeCampana?: number | null}} */ { pedido, minimo, topeCampana = null }) =>
+    Number(await leer(admin.rpc('reservar_captura', { p_id: id, p_pedido: pedido, p_minimo: minimo, p_tope_campana: topeCampana }),
+      'reservar_captura')) || 0,
   actualizarCaptura: async (/** @type {number} */ id, /** @type {Record<string, unknown>} */ cambios) => {
     await leer(admin.from('capturas').update(cambios).eq('id', id), 'capturas');
   },

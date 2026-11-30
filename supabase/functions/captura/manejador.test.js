@@ -1,8 +1,8 @@
 // S99: la Edge Function `captura`, sin red: el manejador con un repositorio en memoria (el de verdad es repo.js) y un
 // cliente de Apify de mentira que responde con los fixtures sintéticos. Nada llama a Apify.
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { crearManejador } from './manejador.js';
-import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso } from './fixtures/falsos.js';
+import { fixture, CRON, WEBHOOK, URL_WEBHOOK, capturasEnMemoria, apifyFalso, gastoDe } from './fixtures/falsos.js';
 
 const ORIGEN = 'https://von-radar.vercel.app';
 
@@ -10,11 +10,16 @@ const ORIGEN = 'https://von-radar.vercel.app';
 const repoFalso = () => {
   const ahora = { t: new Date('2026-11-17T13:00:00Z') };
   const tokens = new Map([['tok-admin', { id: 'u-admin', aal: 'aal2' }], ['tok-equipo', { id: 'u-eq', aal: 'aal1' }],
-    ['tok-admin-aal1', { id: 'u-admin', aal: 'aal1' }], ['tok-nadie', { id: 'u-nadie', aal: 'aal1' }]]);
-  const miembros = new Map([['u-admin', { rol: 'admin' }], ['u-eq', { rol: 'equipo' }]]);
+    ['tok-admin-aal1', { id: 'u-admin', aal: 'aal1' }], ['tok-nadie', { id: 'u-nadie', aal: 'aal1' }],
+    ['tok-admin2-aal1', { id: 'u-admin2', aal: 'aal1' }], ['tok-eqcod-aal1', { id: 'u-eqcod', aal: 'aal1' }],
+    ['tok-eqcod', { id: 'u-eqcod', aal: 'aal2' }]]);
+  const miembros = new Map([['u-admin', { rol: 'admin' }], ['u-eq', { rol: 'equipo' }], ['u-admin2', { rol: 'admin' }],
+    ['u-eqcod', { rol: 'equipo' }]]);
+  // S109 (SB-04): quién tiene un código (factor) verificado. u-admin2 es un admin que todavía no lo activa.
+  const conCodigo = new Set(['u-admin', 'u-eqcod']);
   // lo que la RLS de cada persona deja ver
   const visibles = new Map([['tok-admin', new Set(['c1', 'c2', 'c3'])], ['tok-admin-aal1', new Set(['c1', 'c2', 'c3'])],
-    ['tok-equipo', new Set(['c1'])]]);
+    ['tok-admin2-aal1', new Set(['c1', 'c2', 'c3'])], ['tok-equipo', new Set(['c1'])], ['tok-eqcod', new Set(['c1'])]]);
   const config = { encendida: true, historias: true, posts: true, perfiles_activos: true, perfiles_base: false,
     tope_mes_usd: 20, tope_campana_usd: 6, tope_corrida_usd: 2, cierre_dias: 2, enfriar_horas: 6 };
   const configEquipo = { formulas: {}, cfg: { emv_imp: 2 }, bench: { emv_imp: 3 } };
@@ -50,12 +55,19 @@ const repoFalso = () => {
     usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
     miembroPorUserId: async id => miembros.get(id) || null,
     exigirCodigo: async function () { return this.exigir.valor; },
+    tieneCodigo: async id => conCodigo.has(id),
     campanaVisible: async (token, cid) => !!visibles.get(token)?.has(cid),
     config: async () => ({ ...config }),
     configEquipo: async () => configEquipo,
-    gastoMes: async () => [...capturas.values()].reduce((a, k) => a + (k.costo_usd || 0), 0),
-    gastoCampana: async cid => [...capturas.values()].filter(k => k.campana_id === cid).reduce((a, k) => a + (k.costo_usd || 0), 0)
-      + reparto.filter(r => r.campana_id === cid && capturas.get(r.captura_id)?.campana_id !== cid).reduce((a, r) => a + r.costo_usd, 0),
+    // S109: como private.gasto_mes / gasto_campana: lo de las corridas en vuelo cuenta su tope (y su parte por ítems)
+    gastoMes: async () => [...capturas.values()].reduce((a, k) => a + gastoDe(k), 0),
+    gastoCampana: async cid => [...capturas.values()].filter(k => k.campana_id === cid).reduce((a, k) => a + gastoDe(k), 0)
+      + reparto.filter(r => r.campana_id === cid && capturas.get(r.captura_id)?.campana_id !== cid).reduce((a, r) => {
+        const k = capturas.get(r.captura_id);
+        if (k?.costo_usd != null || !['pendiente', 'corriendo'].includes(k?.estado)) return a + r.costo_usd;
+        const total = reparto.filter(x => x.captura_id === k.id).reduce((t, x) => t + x.items, 0);
+        return a + (total ? (k.tope_usd || 0) * r.items / total : 0);
+      }, 0),
     ultimaManual: async cid => {
       const l = [...capturas.values()].filter(k => k.campana_id === cid && k.motivo === 'manual'
         && ['pendiente', 'corriendo', 'terminada'].includes(k.estado)).sort((a, b) => b.creada.localeCompare(a.creada));
@@ -214,8 +226,15 @@ describe('actualizar (el botón "Actualizar cifras")', () => {
     repo.ahora.t = new Date('2026-11-17T14:00:00Z');
     expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo)
       .toEqual({ ok: false, motivo: 'muy_seguido', vuelve: '2026-11-17T19:00:00.000Z' });
+    // S109: mientras sus corridas sigan en vuelo, tampoco (el índice); terminadas y pasadas las 6 h, sí
+    for (const run of ['run_1', 'run_2']) { terminar(run); await webhook(run); }
     repo.ahora.t = new Date('2026-11-17T19:00:00Z');
     expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo.ok).toBe(true);
+  });
+  test('S109: con las 6 h pasadas pero la corrida anterior todavía en vuelo → muy_seguido', async () => {
+    await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    repo.ahora.t = new Date('2026-11-17T19:00:00Z');
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'muy_seguido' });
   });
   test('apagada → apagada, sin pedir nada (también con los posts apagados)', async () => {
     repo.ajustes.encendida = false;
@@ -463,5 +482,131 @@ describe('los logs y las respuestas no llevan secretos', () => {
       expect(JSON.stringify(r.cuerpo)).not.toContain(WEBHOOK);
       expect(JSON.stringify(r.cuerpo)).not.toContain(CRON);
     }
+  });
+});
+
+// =====================================================================================
+// S109: topes y corridas que no se escapan (PRD v5.1 §2.4: R4, R5, R6; §2.2: SB-04)
+// =====================================================================================
+describe('S109 (R4/R5): dos pedidos a la vez no comprometen más que el saldo', () => {
+  /** Lo comprometido en el mes: lo gastado más el tope de lo que sigue en vuelo. */
+  const comprometido = () => [...repo.capturas.values()].reduce((a, k) => a + gastoDe(k), 0);
+  test('dos campañas a la vez con saldo para una sola corrida → una sola corrida', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: null, motivo: 'semanal', estado: 'terminada', costo_usd: 19, creada: '2026-11-10T10:00:00Z' });
+    // los dos leen lo gastado antes de que el otro reserve nada (lo peor que puede pasar)
+    const leer = repo.gastoMes;
+    let llegaron = 0, soltar = () => {};
+    const juntos = new Promise(r => { soltar = r; });
+    repo.gastoMes = async () => { const v = await leer(); if (++llegaron === 2) soltar(); if (llegaron <= 2) await juntos; return v; };
+    const [a, b] = await Promise.all([pedir({ accion: 'actualizar', campana_id: 'c1' }, { token: 'tok-admin' }),
+      pedir({ accion: 'actualizar', campana_id: 'c2' }, { token: 'tok-admin' })]);
+    expect(apify.llamadas.filter(l => l.que === 'iniciar')).toHaveLength(1);
+    expect(apify.llamadas.find(l => l.que === 'iniciar').o.maxTotalChargeUsd).toBe(1);
+    expect([a.cuerpo.ok, b.cuerpo.ok].sort()).toEqual([false, true]);
+    expect(comprometido()).toBeLessThanOrEqual(20);
+  });
+  test('la misma campaña a la vez → uno corre (una por red) y el otro responde "muy seguido"', async () => {
+    const [a, b] = await Promise.all([pedir({ accion: 'actualizar', campana_id: 'c1' }),
+      pedir({ accion: 'actualizar', campana_id: 'c1' })]);
+    const [corrio, no] = a.cuerpo.ok ? [a, b] : [b, a];
+    expect(corrio.cuerpo.ok).toBe(true);
+    expect(no.cuerpo).toMatchObject({ ok: false, motivo: 'muy_seguido' });
+    expect(no.cuerpo.vuelve).toBe('2026-11-17T19:00:00.000Z');
+    expect(apify.llamadas.filter(l => l.que === 'iniciar')).toHaveLength(2);
+  });
+  test('la fila del pedido existe antes de resolver los links cortos', async () => {
+    let vistas = null;
+    manejar = crearManejador({ repo, apify, secretos: { cron: CRON, webhook: WEBHOOK }, webhookUrl: URL_WEBHOOK,
+      ahora: () => repo.ahora.t, resolverCorto: async link => {
+        vistas ??= [...repo.capturas.values()].filter(k => k.motivo === 'manual' && k.campana_id === 'c1' && k.estado === 'pendiente').length;
+        return resolverCorto(link);
+      } });
+    await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    expect(vistas).toBe(1);
+  });
+  test('un reintento mientras el primero sigue resolviendo links no lanza una segunda corrida', async () => {
+    /** @type {(v?: unknown) => void} */
+    let soltar = () => {};
+    const lento = new Promise(r => { soltar = r; });
+    manejar = crearManejador({ repo, apify, secretos: { cron: CRON, webhook: WEBHOOK }, webhookUrl: URL_WEBHOOK,
+      ahora: () => repo.ahora.t, resolverCorto: async link => { await lento; return resolverCorto(link); } });
+    const primero = pedir({ accion: 'actualizar', campana_id: 'c1' });
+    await new Promise(r => setTimeout(r, 5));   // el Radar cortó a los 60 s y la persona reintentó
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toMatchObject({ ok: false, motivo: 'muy_seguido' });
+    soltar();
+    expect((await primero).cuerpo.ok).toBe(true);
+    expect(apify.llamadas.filter(l => l.que === 'iniciar')).toHaveLength(2);   // Instagram y TikTok, una vez
+  });
+  test('si ningún link se pudo leer, la fila del pedido no queda en vuelo (y se puede volver a pedir)', async () => {
+    for (const id of [1, 2, 3]) repo.piezas.delete(id);   // queda solo el corto que no resuelve (y el de YouTube)
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' })).cuerpo).toEqual({ ok: false, motivo: 'sin_piezas' });
+    expect([...repo.capturas.values()].some(k => ['pendiente', 'corriendo'].includes(k.estado))).toBe(false);
+    expect([...repo.capturas.values()].every(k => (k.costo_usd ?? 0) === 0)).toBe(true);
+  });
+  test('el job y un pedido a la vez tampoco pasan el tope del mes', async () => {
+    repo.capturas.set(99, { id: 99, campana_id: null, motivo: 'semanal', estado: 'terminada', costo_usd: 13, creada: '2026-11-10T10:00:00Z' });
+    await Promise.all([cron('posts_semanal'), pedir({ accion: 'actualizar', campana_id: 'c1' }, { token: 'tok-admin' })]);
+    expect(comprometido()).toBeLessThanOrEqual(20);
+  });
+});
+
+describe('S109 (R6): ninguna corrida que Apify cobra queda sin fila o con costo 0', () => {
+  test('iniciarCorrida sale bien y guardar el run_id falla dos veces: se reintenta y la fila queda corriendo', async () => {
+    repo.fallas.runId = 2;
+    const r = await pedir({ accion: 'actualizar', campana_id: 'c1' });
+    expect(r.cuerpo.ok).toBe(true);
+    const ig = repo.capturas.get(r.cuerpo.capturas[0]);
+    expect(ig).toMatchObject({ run_id: 'run_1', estado: 'corriendo' });
+    expect([...repo.capturas.values()].some(k => k.estado === 'fallida')).toBe(false);
+  });
+  test('si el run_id no se puede guardar nunca: no queda fallida con costo 0 y el run_id va a un log estructurado', async () => {
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      repo.fallas.runId = 99;
+      await pedir({ accion: 'actualizar', campana_id: 'c1' });
+      for (const k of repo.capturas.values()) {
+        expect(k.estado).not.toBe('fallida');
+        expect(k.costo_usd ?? null).toBe(null);
+        expect(k.tope_usd).toBeGreaterThan(0);   // sigue contando lo que Apify puede cobrar
+      }
+      const lineas = errores.mock.calls.map(c => String(c[0]));
+      const run = lineas.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      expect(run).toEqual(expect.arrayContaining([expect.objectContaining({ evento: 'run_sin_guardar', run_id: 'run_1' })]));
+    } finally { errores.mockRestore(); }
+  });
+  test('reconciliar: una que se perdió sin run_id sigue contando su tope (lo que Apify pudo cobrar)', async () => {
+    const id = await repo.crearCaptura({ tipo: 'posts', motivo: 'semanal', campana_id: 'c1', items_pedidos: 3, tope_usd: 2 });
+    repo.ahora.t = new Date('2026-11-17T16:00:00Z');
+    await cron('reconciliar');
+    expect(repo.capturas.get(id)).toMatchObject({ estado: 'perdida', costo_usd: 2, costo_final: true });
+    expect(await repo.gastoCampana('c1')).toBe(2);
+  });
+});
+
+describe('S109 (SB-04): con un código activado, la contraseña sola no basta', () => {
+  test('admin con código, entrando sin él (aal1) y con "Exigir código" apagado → 403 en estado y probar', async () => {
+    repo.exigir.valor = false;
+    expect(await pedir({ accion: 'estado' }, { token: 'tok-admin-aal1' })).toMatchObject({ status: 403, cuerpo: { motivo: 'no_autorizado' } });
+    expect((await pedir({ accion: 'probar' }, { token: 'tok-admin-aal1' })).status).toBe(403);
+    expect((await pedir({ accion: 'actualizar', campana_id: 'c1' }, { token: 'tok-admin-aal1' })).status).toBe(403);
+    expect(apify.llamadas).toEqual([]);
+  });
+  test('con su código (aal2), sí', async () => {
+    repo.exigir.valor = false;
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-admin' })).status).toBe(200);
+    expect((await pedir({ accion: 'probar' }, { token: 'tok-admin' })).status).toBe(200);
+  });
+  test('un equipo con código activado tampoco entra solo con la contraseña; sin código, sí', async () => {
+    repo.exigir.valor = false;
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-eqcod-aal1' })).status).toBe(403);
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-eqcod' })).status).toBe(200);
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-equipo' })).status).toBe(200);
+  });
+  test('un admin que todavía no activa su código: con la exigencia apagada, probar sí; encendida, no', async () => {
+    repo.exigir.valor = false;
+    expect((await pedir({ accion: 'probar' }, { token: 'tok-admin2-aal1' })).status).toBe(200);
+    repo.exigir.valor = true;
+    expect((await pedir({ accion: 'probar' }, { token: 'tok-admin2-aal1' })).status).toBe(403);
+    expect((await pedir({ accion: 'estado' }, { token: 'tok-admin2-aal1' })).status).toBe(200);   // como equipo (S76)
   });
 });

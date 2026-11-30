@@ -18,10 +18,18 @@
 // Idempotencia: el webhook puede llegar repetido o junto con `reconciliar`. Antes de procesar, `repo.reclamar` marca la
 // corrida (terminada = ahora, solo si estaba libre o su marca venció); si otro ya la tomó, responde {ya: true}. Si
 // Apify no la terminó o no se pudo leer, la suelta (`repo.soltar`) para el próximo aviso.
+//
+// S109 (PRD v5.1 §2.4 y §2.2): cada corrida nace 'pendiente' con tope 0 y `repo.reservarCaptura` (la RPC
+// reservar_captura, con su candado) le deja lo que de verdad queda del mes y de la campaña, contando lo que otras
+// corridas en vuelo ya comprometieron (R4). "Actualizar cifras" crea su fila ANTES de resolver los links cortos: un
+// segundo pedido de la misma campaña choca con el índice capturas_manual_en_vuelo_uidx y responde "muy seguido" (R5).
+// Si Apify aceptó la corrida pero su run_id no se pudo guardar, la fila nunca queda 'fallida' con costo 0 (R6). Y quien
+// tiene un código verificado no entra solo con la contraseña (SB-04, como private.es_miembro()).
 import { cabecerasCors } from '../admin-usuarios/reglas.js';
 import { ACTORES, actorDePosts, actorDePerfiles, actorPorId, enLotes, LOTE_PERFILES } from './actores.js';
 import { capturable, claveDeLink, cambiosDePieza, diaChile, emvDesde, clavePerfil, filaPerfil, cambiosDeCuenta } from './mapeo.js';
-import { decidir, enfriado, maxItems, campanasParaPosts, recienPublicada, topeDeCampana } from './topes.js';
+import { decidir, enfriado, maxItems, campanasParaPosts, recienPublicada, topeDeCampana, MINIMO_USD } from './topes.js';
+import { resolverTodos } from './resolver.js';
 import { crearHistorias } from './historias-corrida.js';
 import { elegirPerfiles, cupoBase } from './perfiles.js';
 
@@ -60,24 +68,49 @@ export const igualSeguro = (a, b) => {
 const errorDeApify = (/** @type {string} */ estado) => `La corrida terminó en Apify con estado ${estado === 'FAILED' ? 'fallido'
   : estado === 'ABORTED' ? 'abortado' : 'fuera de tiempo'}.`;
 
+/** Cuántas veces se intenta guardar el run_id de una corrida que Apify ya aceptó. */
+const INTENTOS_RUN_ID = 3;
+
 /**
- * Lanza en Apify la corrida de la captura `id` (ya creada como pendiente) y la deja corriendo. Si Apify no la acepta,
- * la deja fallida, sin costo y cerrada. Devuelve si se lanzó. Lo usan posts, perfiles e historias (historias-corrida.js).
- * @param {{repo: any, apify: any, ahora: () => Date, secretos: {webhook: string}, webhookUrl: string}} o
- * @returns {(id: number, actor: import('./actores.js').Actor, entrada: unknown, o: {tope: number, maxItems: number})
- *   => Promise<boolean>}
+ * @typedef {{estado: 'corriendo' | 'fallida' | 'sin_presupuesto', tope: number}} Lanzada
+ * `tope`: lo que se le reservó (0 si no corrió por falta de saldo).
  */
-const crearLanzarCorrida = ({ repo, apify, ahora, secretos, webhookUrl }) => async (id, actor, entrada, { tope, maxItems }) => {
+
+/**
+ * Lanza en Apify la corrida de la captura `id` (ya creada como pendiente, con tope 0) y la deja corriendo. Lo usan
+ * posts, perfiles e historias (historias-corrida.js).
+ *   1. S109 (R4): reserva lo que queda (repo.reservarCaptura: la RPC, con su candado): `tope` es lo que se pide; la
+ *      base puede dar menos (lo que otro pedido ya tomó) o nada (la deja sin_presupuesto).
+ *   2. Si Apify no la acepta, la deja fallida, sin costo y cerrada.
+ *   3. S109 (R6): si Apify la aceptó y lo que falla es guardar su run_id, lo reintenta; si no se puede, la fila sigue
+ *      pendiente con su tope (cuenta en lo gastado y reconciliar la cierra) y el run_id va a un log estructurado.
+ *      Nunca fallida con costo 0: Apify la está cobrando.
+ * @param {{repo: any, apify: any, ahora: () => Date, secretos: {webhook: string}, webhookUrl: string}} o
+ * @returns {(id: number, actor: import('./actores.js').Actor, entrada: unknown,
+ *   o: {tope: number, maxItems: number, topeCampana?: number | null}) => Promise<Lanzada>}
+ */
+const crearLanzarCorrida = ({ repo, apify, ahora, secretos, webhookUrl }) => async (id, actor, entrada, { tope, maxItems, topeCampana = null }) => {
+  const reservado = Number(await repo.reservarCaptura(id, { pedido: tope, minimo: Math.max(MINIMO_USD, actor.minimoUsd || 0),
+    topeCampana })) || 0;
+  if (!reservado) return { estado: 'sin_presupuesto', tope: 0 };
+  let run;
   try {
-    const run = await apify.iniciarCorrida(actor.id, actor.armarInput(entrada), { maxTotalChargeUsd: tope, maxItems,
+    run = await apify.iniciarCorrida(actor.id, actor.armarInput(entrada), { maxTotalChargeUsd: reservado, maxItems,
       timeout: actor.timeout, webhook: { url: webhookUrl, secreto: secretos.webhook } });
-    await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
-    return true;
   } catch {
     await repo.actualizarCaptura(id, { estado: 'fallida', error: 'Apify no aceptó la corrida.', terminada: ahora().toISOString(),
       costo_usd: 0, costo_final: true });
-    return false;
+    return { estado: 'fallida', tope: 0 };
   }
+  for (let i = 0; i < INTENTOS_RUN_ID; i++) {
+    try {
+      await repo.actualizarCaptura(id, { run_id: run.id, estado: 'corriendo' });
+      return { estado: 'corriendo', tope: reservado };
+    } catch { /* un hipo de la base: otra vez */ }
+  }
+  // Solo ids (de la fila y de la corrida en Apify): para encontrarla y anotarla a mano (runbook).
+  console.error(JSON.stringify({ evento: 'run_sin_guardar', captura_id: id, run_id: run.id }));
+  return { estado: 'corriendo', tope: reservado };
 };
 
 /**
@@ -158,6 +191,9 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
     if (!usuario?.id) falla(401, 'no_autorizado');
     const yo = await repo.miembroPorUserId(usuario.id);
     if (!yo) falla(403, 'no_autorizado');
+    // S109 (SB-04): quien activó su código no entra solo con la contraseña, con o sin "Exigir código" (la base hace lo
+    // mismo: private.es_miembro() no lo cuenta como miembro). Con aal2 no hace falta preguntar.
+    if (usuario.aal !== 'aal2' && (await repo.tieneCodigo(usuario.id))) falla(403, 'no_autorizado');
     cuerpo = await leerCuerpo();
     const accion = String(cuerpo?.accion || '');
     que = accion || '-';
@@ -230,7 +266,24 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
    * @returns {Promise<{status: number, cuerpo: Record<string, unknown>}>}
    */
   async function lanzarPosts(c, piezas, { motivo, pedidaPor, campanaUnica }) {
-    // los cortos (vm.tiktok.com…) se resuelven con la redirección; si no resuelven, no se piden ni se cobran
+    const ok = (/** @type {Record<string, unknown>} */ cuerpo, status = 200) => ({ status, cuerpo });
+    // S109 (R5): "Actualizar cifras" crea su fila antes de resolver los links (que pueden tardar): así el "una cada
+    // enfriar_horas" la ve y un segundo pedido de la misma campaña choca con el índice de la base.
+    /** @type {number | null} */
+    let candado = null;
+    if (motivo === 'manual') {
+      try {
+        candado = await repo.crearCaptura({ tipo: 'posts', motivo, campana_id: campanaUnica, pedida_por: pedidaPor,
+          estado: 'pendiente', tope_usd: 0, items_pedidos: 0 });
+      } catch (e) {
+        if (/** @type {any} */ (e)?.name !== 'CapturaEnVuelo') throw e;
+        const r = enfriado({ ultima: await repo.ultimaManual(campanaUnica), enfriarHoras: Number(c.enfriar_horas) || 6, ahora: ahora() });
+        return ok({ ok: false, motivo: 'muy_seguido', ...(!r.ok ? { vuelve: r.vuelve } : {}) });
+      }
+    }
+    // los cortos (vm.tiktok.com…) se resuelven con la redirección (de a 8, 20 s en total); si no resuelven, no se piden
+    // ni se cobran
+    const largos = await resolverTodos(piezas.filter(p => capturable(p.link)?.corto).map(p => p.link), resolverCorto);
     let sinResolver = 0;
     /** @type {{pieza: any, url: string, clave: string, red: string}[]} */
     const pedidas = [];
@@ -238,15 +291,18 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       const k = /** @type {{red: string, corto: boolean}} */ (capturable(p.link));
       let url = p.link;
       if (k.corto) {
-        const largo = await resolverCorto(p.link).catch(() => null);
+        const largo = largos.get(p.link);
         if (!largo || !claveDeLink(largo) || capturable(largo)?.red !== k.red) { sinResolver++; continue; }
         url = largo.split('?')[0];
       }
       const clave = claveDeLink(url);
       if (clave) pedidas.push({ pieza: p, url, clave, red: k.red });
     }
-    const ok = (/** @type {Record<string, unknown>} */ cuerpo, status = 200) => ({ status, cuerpo });
-    if (!pedidas.length) return ok({ ok: false, motivo: 'sin_piezas' });
+    if (!pedidas.length) {
+      if (candado != null) await repo.actualizarCaptura(candado, { estado: 'fallida', error: 'Ningún link se pudo leer.',
+        terminada: ahora().toISOString(), costo_usd: 0, costo_final: true, detalle: { sin_resolver: sinResolver } });
+      return ok({ ok: false, motivo: 'sin_piezas' });
+    }
 
     // S102: con su tope propio (campanas.extra.tope_captura_usd), si un admin le dio uno
     const topeCampana = campanaUnica
@@ -264,21 +320,29 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       const campanaId = campanaUnica || (porCampana.size === 1 ? [...porCampana.keys()][0] : null);
       const d = decidir({ motivo, topeMes: Number(c.tope_mes_usd), gastadoMes, topeCampana, gastadoCampana,
         topeCorrida: Number(c.tope_corrida_usd), minimoActor: actor.minimoUsd });
+      // la primera corrida de un pedido manual es la fila que ya se creó; las siguientes llevan su número de lote
+      const usaCandado = candado != null && i === 0;
       const fila = { tipo: 'posts', motivo, campana_id: campanaId, pedida_por: pedidaPor, actor: actor.id, items_pedidos: lote.length,
-        detalle: { piezas: Object.fromEntries(lote.map(x => [x.pieza.id, x.clave])), ...(i === lotes.length - 1 && sinResolver ? { sin_resolver: sinResolver } : {}) } };
+        detalle: { piezas: Object.fromEntries(lote.map(x => [x.pieza.id, x.clave])), ...(candado != null && i > 0 ? { lote: i } : {}),
+          ...(i === lotes.length - 1 && sinResolver ? { sin_resolver: sinResolver } : {}) } };
       if (!d.correr) {
         sinPresupuesto++;
-        await repo.crearCaptura({ ...fila, estado: 'sin_presupuesto', tope_usd: 0, detalle: { links: lote.length } });
+        const sinSaldo = { ...fila, estado: 'sin_presupuesto', tope_usd: 0, detalle: { links: lote.length } };
+        if (usaCandado) await repo.actualizarCaptura(candado, sinSaldo); else await repo.crearCaptura(sinSaldo);
         continue;
       }
-      const id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: d.maxTotalChargeUsd });
+      let id;
+      if (usaCandado) { id = /** @type {number} */ (candado); await repo.actualizarCaptura(id, fila); }
+      else id = await repo.crearCaptura({ ...fila, estado: 'pendiente', tope_usd: 0 });
       if (!campanaId) await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
+      const r = await lanzarCorrida(id, actor, lote.map(x => x.url), { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length),
+        topeCampana: campanaUnica ? topeCampana : null });
       // lo asignado a esta corrida ya no está disponible para la siguiente
-      gastadoMes += d.maxTotalChargeUsd;
-      if (gastadoCampana != null) gastadoCampana += d.maxTotalChargeUsd;
-      if (await lanzarCorrida(id, actor, lote.map(x => x.url), { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length) }))
-        ids.push(id);
-      else fallidas++;
+      gastadoMes += r.tope;
+      if (gastadoCampana != null) gastadoCampana += r.tope;
+      if (r.estado === 'corriendo') ids.push(id);
+      else if (r.estado === 'fallida') fallidas++;
+      else sinPresupuesto++;
     }
     if (!ids.length && fallidas) return ok({ ok: false, motivo: 'apify_fallo' }, 502);
     if (!ids.length && sinPresupuesto) return ok({ ok: false, motivo: 'sin_presupuesto' });
@@ -441,15 +505,18 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
         for (const cid of cs) porCampana.set(cid, (porCampana.get(cid) || 0) + 1);
       }
       const unica = !sinCampana && porCampana.size === 1 && [...porCampana.values()][0] === lote.length ? [...porCampana.keys()][0] : null;
-      const id = await repo.crearCaptura({ ...fila, campana_id: unica, estado: 'pendiente', tope_usd: d.maxTotalChargeUsd,
+      const id = await repo.crearCaptura({ ...fila, campana_id: unica, estado: 'pendiente', tope_usd: 0,
         items_pedidos: lote.length,
         detalle: { cuentas: lote.map(k => k.id), ...(lista.length > lote.length ? { fuera_de_tope: lista.length - lote.length } : {}) } });
       if (!unica && porCampana.size)
         await repo.guardarReparto(id, [...porCampana].map(([campana_id, items]) => ({ campana_id, items, costo_usd: 0 })));
-      gastadoMes += d.maxTotalChargeUsd;
       const usuarios = lote.map(k => String(k.usuario_norm));
-      if (!(await lanzarCorrida(id, actor, usuarios, { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length) }))) {
-        fallidas++;
+      // S109: la base puede reservarle menos que lo pedido (otro pedido tomó parte): Apify no cobra más que eso y lo
+      // que no alcance queda sin leer esta semana
+      const r = await lanzarCorrida(id, actor, usuarios, { tope: d.maxTotalChargeUsd, maxItems: maxItems(lote.length) });
+      gastadoMes += r.tope;
+      if (r.estado !== 'corriendo') {
+        if (r.estado === 'fallida') fallidas++; else sinPresupuesto++;
         continue;
       }
       ids.push(id);
@@ -526,15 +593,20 @@ export const crearManejador = ({ repo, apify, secretos, webhookUrl, resolverCort
       try {
         if (['pendiente', 'corriendo'].includes(k.estado)) {
           const vieja = t - new Date(k.creada).getTime() > PERDIDA_MS;
+          // S109 (R6): sin run_id no se puede leer su costo; Apify pudo haberla cobrado (la función murió, o no pudo
+          // guardar el run_id): sigue contando su tope, que es lo más que pudo cobrar
           if (!k.run_id) {
-            await repo.actualizarCaptura(k.id, { estado: 'perdida', terminada: new Date(t).toISOString() });
+            await repo.actualizarCaptura(k.id, { estado: 'perdida', terminada: new Date(t).toISOString(),
+              ...(k.costo_usd == null ? { costo_usd: Number(k.tope_usd) || 0, costo_final: true } : {}) });
             perdidas++;
             continue;
           }
           const r = await procesar(k, { final: true });
           if (r.estado === 'terminada' || r.estado === 'fallida') procesadas++;
           else if (r.estado === 'corriendo' && vieja) {
-            await repo.actualizarCaptura(k.id, { estado: 'perdida', terminada: new Date(t).toISOString() });
+            // sigue contando su tope (lo más que pudo cobrar), como la de arriba
+            await repo.actualizarCaptura(k.id, { estado: 'perdida', terminada: new Date(t).toISOString(),
+              ...(k.costo_usd == null ? { costo_usd: Number(k.tope_usd) || 0 } : {}) });
             perdidas++;
           }
         } else if (k.run_id && !k.costo_final) {
