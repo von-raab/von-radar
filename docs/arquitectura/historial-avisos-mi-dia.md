@@ -52,6 +52,10 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 - Pagina con (creado, clase, id) del último evento de la página tal como lo ordenó la base (`p_antes_clase`,
   `p_antes_id`; `st.cursor` en `vistas/historial.js`), no solo por la hora: un lote deja muchas filas con el mismo
   `now()` (migración `linea_de_tiempo_cursor`, pgTAP `28_linea_de_tiempo_cursor.test.sql`).
+- De un creador lee **toda su familia** (`private.familia(p_id)`: las filas que el Radar funde por usuario), con la
+  misma firma: una nota o un cambio guardado con el id de otra fila se ve en la ficha (S108, C3; migración
+  `historial_familia`, pgTAP `38_historial_familia.test.sql`). `contarSistema` recibe `ids` y cuenta igual. Las notas
+  nuevas van al `p.id` de la persona; el Realtime de la ficha escucha solo ese id.
 
 ### Lo recuperado
 
@@ -115,6 +119,8 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 - `itemsMiDia` → `{vencido, hoy, proximos, esperando, recordatorios}`, cada ítem
   `{tipo, id, titulo, donde, fecha, dias, accion, …}`; `contarVencidos`, `resumenMiDia`, `cuandoItem`, `diaDeChile`,
   `cfgMiDia`, `DIAS_MIDIA_DEF`, `queProximoPaso`.
+- "Hoy" es la fecha de Chile (`hoyISO`, S108 C6), la misma de los recordatorios (`partesChile`): un aparato con la hora
+  de otro país no mezcla dos "hoy".
 - Reglas:
   - campaña mía = `created_by` o responsable (S81); propuesta mía = `owner` o responsable;
   - un creador con `responsable` (S84) es solo de esa persona, sin él de los de la campaña; un paso con `responsable`,
@@ -196,6 +202,8 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 - `vistas/favoritos.js` (viene al entrar):
   - `botonFavorito(ficha)` (`aria-pressed`, tooltip con la S), `alternarFavorito` (al tiro, `guardando` con
     `reintentar`, `avisar` con Deshacer: `agregar-favorito` / `quitar-favorito`);
+  - un creador se compara por su id de hoy (`PID`, S108 C3): el favorito guardado con otro id del mismo creador prende
+    la estrella y quitarlo borra la fila con su `ref`; `fichasAlDia` deja la barra y ⌘K con el id de hoy, sin repetir;
   - la sección `#bFavs` de la barra (desde 1100 px; plegada, solo la inicial) y `#mFavs` en el menú (bajo 1100 px);
   - `anotarReciente` (la ficha del creador, `abrirCampanaVista` y `scAbrirPropuesta`; `store` `radar_recientes` con el
     uid de quien entró), `recientes()`, el atajo `favorito` (S) y el evento `radar:favoritos`.

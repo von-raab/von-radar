@@ -69,3 +69,50 @@ anterior) y la cuenta de migraciones al día.
 - [ ] La evidencia de HECHO es `supabase/tests/database/*historial_familia*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+**2026-11-30.** Paso 0 `LISTO`. Tests primero en cada punto (los vi fallar por la razón correcta antes del arreglo).
+
+**C6, el "hoy" de Chile.** `ui/fechas.js`: `hoyISO` formatea `new Date()` con `Intl.DateTimeFormat('en-CA', {timeZone:
+'America/Santiago'})`; `isoMas` suma días de calendario en UTC sobre esa fecha y `diaMas` es el mediodía (del reloj del
+aparato) de ese día, para que `toLocaleDateString` lo lea como ese día. Test con `TZ=Europe/Madrid`: a las 21:00 y a
+las 23:30 de Chile del 4 de diciembre, `hoyISO()` = `2026-12-04`. Los ~40 usos comparan texto `AAAA-MM-DD`: ninguno
+cambió; ningún otro test se movió. Comentarios al día en `calculo/midia.js`, `calculo/alertas.js` y `vistas/campanas.js`.
+
+**C3, el creador fundido.**
+- `fundirPersonas`: el id sale de `baseEstable` (exportada, con su JSDoc): la fila con `manual` si hay, si no la de
+  menor id (comparación de texto). La foto y lo que no se calcula siguen de la medida con más seguidores (`mayor`, el
+  orden de antes); `p.ids` (y el orden de `fundirHist`, el contacto) es la base primero y después por seguidores. Dos
+  tests de antes fijaban la regla vieja (`personaDeCuenta` en `personas.test.js` y en `adaptador.test.js`): los ajusté a
+  la nueva base sin perder lo que probaban (la cuenta que no es de la base sigue yendo a su fila). En el importador,
+  `idsEstables` sigue adoptando el id que ya está en la base, así que las personas cargadas con la regla de antes no
+  cambian; ajusté el test de "la plantilla que no es la base" y los comentarios de `mapeo.js`.
+- `estado.js`: `PID` indexa cada id de `p.ids` (los propios primero, `rearmarPID`); `agregarPersona` y `quitarPersona`
+  ponen y sacan todos. Revisé cada `PID.get(`: todos ganan con encontrar a la persona por cualquier id (fichas, piezas,
+  selecciones, recordatorios con `conIds`, la bandeja); ninguno recorre `PID` (lo cuentan o iteran `P`).
+- Favoritos (`vistas/favoritos.js`): `tituloFicha` ya anda con `PID`. La estrella comparaba `ref === p.id`: ahora un
+  creador se compara por su id de hoy (`refActual`), quitar borra la fila de la base con su `ref` guardada, y
+  `fichasAlDia` deja la barra y ⌘K (también los recientes) con el id de hoy y sin repetir. Test nuevo
+  `vistas/favoritos.test.js` con el estado de verdad.
+- Personalidad (`vistas/alta-editor.js`): vive por fila (`personas.personalidad`). `persDe` junta las de todas las filas
+  (con cualquier id); `persDeFila`, una. Poner escribe en el id de la persona; quitar, en la fila que la tiene (y si otra
+  también, sigue con esa). De paso, "si mientras tanto hubo otro cambio" ya no se saltaba la vuelta atrás al quitar la
+  última etiqueta (comparaba un `[]` nuevo). El lote (`etiquetarLote`) quita en todas las filas y cuenta personas.
+- Historial: migración `20261130134321_historial_familia.sql`, `create or replace` de `linea_de_tiempo` (misma firma,
+  invoker, mismos permisos) con `persona_id = any (private.familia(p_id))` en cambios y notas. pgTAP
+  `38_historial_familia.test.sql` (13 aserciones): nota y cambio con `ig:` se leen pidiendo `tt:` y al revés, otra
+  persona no, el cursor sigue, campañas igual. `contarSistema` acepta `ids` (el número de "Mostrar cambios del
+  sistema"). `ficha.js` no cambió: pide con `p.id`, que ya es estable.
+- No toqué: las ediciones de la plantilla (`T.ediciones`) siguen por `p.id` (no estaban en el slice; con el id estable
+  ya no se mueven) y el Realtime de notas de la ficha escucha solo `p.id` (una nota nueva en otra fila llega al recargar
+  el Historial).
+
+**Prevuelo (solo lectura, 2026-11-30):** producción con 27 migraciones (`20261110140035`), sin `linea_de_tiempo` ni
+`private.familia`, y **0 personas comparten clave de usuario**: el importador ya funde antes de cargar, así que hoy
+ningún id cambia; el arreglo cubre las familias que aparezcan (un alta manual de un usuario que ya está).
+
+**Verificación.** `npm run lint`, `typecheck`, `npx vitest run --testTimeout=120000` (233 archivos), `build`,
+`build:test`, `chequeo-datos`, `puente-libres`, `npx playwright test --list` y `bash scripts/base-local.sh todo` (60
+archivos pgTAP) en verde. `npm run revision-visual -- origin/v5 --detalle`: 72 pares iguales, 0 errores de consola
+(los datos de mentira no tienen fundidos ni cruzan la medianoche). Docs: `salida-v5.md` (sección y cuenta: 19
+migraciones, 60 en producción), `ESTADO.md`, `arquitectura/creadores-y-scouting.md`, `historial-avisos-mi-dia.md`,
+`estilos-y-ui.md` y `reglas-del-codigo.md`. El manual no cambia: no hay botones ni pantallas nuevas.

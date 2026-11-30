@@ -8,10 +8,19 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 
 - Una **persona** es un creador; puede tener varias cuentas (`cuentas`, una por red) y varias filas de `personas`
   fundidas en una sola por su usuario.
-- `calculo/personas.js`: `agruparPersonas`, `fundirPersonas`, `normU0`, `tramoDe`, `rangoTramo`, `rangoDeTramos` (el
-  rango que cubre unos tramos), `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`; `personaDeCuenta` (la fila de `personas`
-  de una cuenta, que en un creador fundido no es la de la base).
-- `estado.js` arma `P` (personas ya fusionadas) y `PID`; una persona nueva entra con `agregarPersona`.
+- `calculo/personas.js`: `agruparPersonas`, `fundirPersonas`, `baseEstable`, `normU0`, `tramoDe`, `rangoTramo`,
+  `rangoDeTramos` (el rango que cubre unos tramos), `TRAMO_ORDEN`, `TRAMO_LBL`, `TIER`, `EDADES`; `personaDeCuenta` (la
+  fila de `personas` de una cuenta, que en un creador fundido no es la de la base).
+- **El id de un creador fundido es estable** (S108, C3): `baseEstable` elige la fila de un alta manual o, si no hay, la
+  de menor id, sin mirar seguidores (un import que da vuelta las cifras ya no le cambia el id). La foto y lo que no se
+  calcula siguen saliendo de la medida con más seguidores. `p.ids` trae la base primero.
+- `estado.js` arma `P` (personas ya fusionadas) y `PID`, **con cada id de `p.ids`**: lo guardado con el id de otra
+  fila del creador (favorito, recordatorio, pieza, etiquetas, una selección) lleva a la misma persona. Una persona
+  nueva entra con `agregarPersona` y sale con `quitarPersona`, las dos con todos sus ids.
+- Lo que se guarda por fila y la ficha junta: las etiquetas de personalidad (`persDe` une las de todas las filas;
+  `persDeFila`, una; poner va al id de la persona y quitar, a la fila que la tiene; el lote quita en todas), el
+  Historial (`linea_de_tiempo` con `private.familia`, [historial-avisos-mi-dia.md](historial-avisos-mi-dia.md)) y los
+  contactos (`ponerContactos`). Las ediciones de la plantilla siguen por `p.id`.
 
 ## ER y estadística
 

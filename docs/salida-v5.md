@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  dieciocho migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null;
+  diecinueve migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null;
   ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
@@ -26,7 +26,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **18**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97) y `20261119161348_formulario_v2.sql` (S95) |
+| Migraciones nuevas | **19**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95) y `20261130134321_historial_familia.sql` (S108, v5.1) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -34,7 +34,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **59**, la última `20261119161348` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **60**, la última `20261130134321` |
 
 ## Resumen
 
@@ -45,7 +45,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 18 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 19 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -84,7 +84,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las dieciocho de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diecinueve de
    "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
@@ -113,7 +113,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista, favoritos, bandeja de avisos, tablero de la
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B).
-  Trae 18 migraciones que se aplican a producción ANTES del merge.
+  Trae 19 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada). admin-usuarios no cambia.
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
@@ -198,7 +198,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente dieciocho, en este orden** (y ninguna otra):
+**Tiene que listar exactamente diecinueve, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -219,6 +219,7 @@ npx supabase db push --linked --dry-run
 20261119135844_aprobacion_piezas.sql
 20261119152808_revision_publica.sql
 20261119161348_formulario_v2.sql
+20261130134321_historial_familia.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -230,8 +231,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las dieciocho con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `59`.
+1. `npx supabase migration list --linked`: las diecinueve con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `60`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -243,8 +244,9 @@ npx supabase db push --linked
    [Captura: perfiles y seguidores](#captura-perfiles-y-seguidores-s101),
    [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102) y [Aprobación de
    contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96), [La revisión del
-   cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97) y [El formulario del creador más
-   completo](#el-formulario-del-creador-más-completo-s95): solo las
+   cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97), [El formulario del creador más
+   completo](#el-formulario-del-creador-más-completo-s95) y [El Historial de un creador
+   fundido](#el-historial-de-un-creador-fundido-s108): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -439,7 +441,7 @@ la da por "no configurada" y no muestra el botón).
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2044,7 +2046,7 @@ v5 sin esta migración no puede crear enlaces de revisión (el botón da error a
 
 ## El formulario del creador más completo (S95)
 
-**Migración:** `supabase/migrations/20261119161348_formulario_v2.sql`, la **última** de la v5. Va después de las de la
+**Migración:** `supabase/migrations/20261119161348_formulario_v2.sql`, la última de la v5 antes de los arreglos (v5.1). Va después de las de la
 v4 que tocan el formulario (S81 `responsables`: la RLS de `respuestas_formulario` por campaña visible; 2026-11-17
 `no_acepto_y_quitar`: el cuerpo de `enviar_formulario` que esta reemplaza) y de `permisos_minimos` (lo nuevo nace sin
 permisos). Las de S85 (`historial`) y S92 (`avisos`) ponen triggers `after insert` en `respuestas_formulario` que siguen
@@ -2151,6 +2153,75 @@ Después, vuelve a crear `public.formulario_publico` con el cuerpo de `202611051
 referencia, región y variantes de las respuestas recibidas con la v5 (calle, comuna y teléfono quedan, y `contactos` ya
 tiene la dirección entera). Si hace falta guardarlo, antes del `drop column` expórtalo con un `select` desde el SQL
 Editor a una planilla de la agencia. `campanas.extra.aprobacion` y `variantes` quedan en las campañas (no molestan).
+
+## El Historial de un creador fundido (S108)
+
+**Migración:** `supabase/migrations/20261130134321_historial_familia.sql` (v5.1, C3 de la revisión total). Va después de
+`linea_de_tiempo_cursor` (la versión que reemplaza) y de `pulido_base_v5` (crea `private.familia` y el índice
+`personas_clave_usuario_idx`). No toca datos. pgTAP: `supabase/tests/database/38_historial_familia.test.sql` (y
+`22_historial`, `23_linea_de_tiempo_fichas` y `28_linea_de_tiempo_cursor`, que siguen igual).
+
+Un creador fundido son varias filas de `personas` con la misma clave de usuario (las `ig:` y `tt:` de alguien). El
+Radar las muestra como una persona con un id, pero cada nota y cada cambio quedan en la fila con que se guardaron. La
+ficha pedía la línea de tiempo con un solo `persona_id`: no mostraba lo anotado con el otro id. Además, hasta S108 el
+id de la fundida era el de la fila con más seguidores y un import que diera vuelta las cifras lo cambiaba; desde S108 el
+id es estable (la fila de un alta manual o la de menor id, `src/calculo/personas.js`) y el frontend encuentra a la
+persona con cualquiera de sus ids (`PID`).
+
+| Qué | Antes | Después |
+|---|---|---|
+| `public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)` | con `p_tipo = 'persona'`, los eventos y notas de `persona_id = p_id` | los de `private.familia(p_id)` (todas las filas que el Radar funde con esa, ella incluida). **Misma firma** (`create or replace`), mismas 15 columnas, mismo orden y cursor; campañas y propuestas igual. Sigue security invoker (la RLS de `historial` y `notas` decide), `search_path` vacío, EXECUTE solo `authenticated` |
+
+### Prevuelo (solo lectura)
+
+```sql
+-- cuántas personas comparten clave de usuario (solo el conteo): las que ahora ven el Historial de su familia
+with c as (select private.clave_usuario(usuario, id) k, count(*) n from public.personas group by 1 having count(*) > 1)
+select (select count(*) from c) as familias, (select coalesce(sum(n), 0) from c) as personas_en_familias,
+       (select count(*) from supabase_migrations.schema_migrations where version = '20261130134321') as ya_aplicada;  -- 0
+```
+
+`private.familia` y `private.clave_usuario` (con EXECUTE para `authenticated`) llegan con la v5; antes de la ventana el
+conteo se hace con `private.clave_usuario`, que ya está desde la v4 (`reporte_publico_fundidos`).
+
+Lo que se vio el **2026-11-30** (producción con `main`, antes de la v4): 27 migraciones con la última
+`20261110140035`, `linea_de_tiempo` y `private.familia` no existen, **0 familias** (el importador ya funde las
+plantillas de un mismo usuario antes de cargar; una familia aparece con un alta manual de un usuario que ya está, o con
+filas de antes de la fusión).
+
+### Riesgo en la ventana
+
+**Ninguno.** La RPC llega en el mismo `db push` que S85, S86 y el cursor: ninguna versión publicada la llama todavía. Si
+se aplica sola después de la v5, `create or replace` cambia el cuerpo sin bloquear tablas y el Radar no cambia la
+llamada.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public' and p.proname = 'linea_de_tiempo') as firmas,                                   -- 1
+       has_function_privilege('authenticated', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') auth,  -- true
+       has_function_privilege('anon', 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)', 'EXECUTE') anon,           -- false
+       (select prosecdef from pg_proc where oid = 'public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)'::regprocedure) definer,  -- false
+       (select pg_get_functiondef('public.linea_de_tiempo(text, text, timestamptz, integer, boolean, text, bigint)'::regprocedure)
+          like '%private.familia%') familia;                                                                         -- true
+```
+
+Prueba de humo (paso 8): en la ficha de un creador cualquiera, el Historial muestra lo mismo que antes (sin familia,
+`private.familia` devuelve solo su id). Si el prevuelo encontró familias, en la ficha de una de ellas el Historial trae
+las notas de todas sus filas.
+
+### Vuelta atrás
+
+Volver al cuerpo de `linea_de_tiempo_cursor` (un solo `persona_id`): en el SQL Editor, pegar el bloque
+`create function public.linea_de_tiempo(...)` de `20261119073646_linea_de_tiempo_cursor.sql` como `create or replace
+function` (misma firma), con su `comment`, `revoke` y `grant`, y `delete from supabase_migrations.schema_migrations
+where version = '20261130134321';`. La app no cambia la llamada: la ficha de un fundido vuelve a mostrar solo lo de su
+id. No se pierde nada.
 
 ## El diseño clásico se retira (2026-11-19)
 

@@ -21,7 +21,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   - `esc` (escapar HTML; vive solo en `ui/escape.js`, la app lo toma de `ui/formato.js` y las páginas públicas de
     `ui/escape.js`);
   - `urlSegura`: todo `href` armado con datos va como `esc(urlSegura(link))`; solo deja pasar http, https y mailto;
-  - `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar acentos), `hoyISO` (fecha local);
+  - `nf` / `kf` / `pf` / `clp` (formato número / miles / % / pesos), `sinAc` (quitar acentos),
+    `hoyISO` (la fecha de Chile);
   - `fechaTxt` / `fechaHora` / `listaY` (`ui/formato.js`; no las copies en la vista);
   - `sfx` (sonido, en `ui/sonido.js`), `tramoDe`, `TIER`, `TRAMO_LBL`, `recalcER`;
   - `copiarBtn` (botones de "Copiar") y `cabeceraModal` (la cabecera `.nfotop` con su ✕).

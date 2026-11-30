@@ -22,7 +22,7 @@ mergea: primero hay que recuperar GitHub Actions.
 |---|---|---|---|---|---|
 | 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
-| 3 | v5: S83–S102, pulidos y revisión | `v5` | 18 | [salida-v5.md](salida-v5.md) | 59, última `20261119161348` |
+| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 19 | [salida-v5.md](salida-v5.md) | 60, última `20261130134321` |
 
 - La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada.
 - **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): se construye en la rama `v5`

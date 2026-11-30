@@ -90,7 +90,8 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
     ("3,000,000"); con uno solo ("150,000") da NaN y el aviso "¿Son miles? Escríbelos con punto: 150.000.".
 - `campos-num.js`: cada `input[data-num]` dice su tipo; `prepararCamposNum` lo deja de texto con teclado numérico,
   `leerCampoNum` lo lee y `revisarCampoNum` pone `.numaviso` debajo si no es un número; `montarCamposNum` en `main.js`.
-- `fechas.js`: `hoyISO`, `diaMas`, `isoMas`.
+- `fechas.js`: `hoyISO`, `diaMas`, `isoMas`. "Hoy" es la fecha de America/Santiago (`Intl.DateTimeFormat`), no la del
+  aparato: un computador con la hora de otro país ve el mismo día que el equipo (S108, C6). Se guarda `AAAA-MM-DD`.
 
 ### DOM y clics
 
