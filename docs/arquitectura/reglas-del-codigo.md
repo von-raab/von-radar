@@ -83,7 +83,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 
 - `npm run typecheck` corre también `tsc -p src/jsconfig.json` (con `DOM`, `checkJs`, `strictNullChecks`):
   `src/datos/`, `src/sesion/`, `src/app/estado.js` y `src/app/tema-y-barra.js`, y lo que importan (`ui/formato.js`,
-  `ui/dom.js`, `importador/mapeo.js`…). `arranque.js` y `main.js` quedan fuera: importan todas las vistas.
+  `ui/dom.js`, `importador/mapeo.js`…). `arranque.js` y `main.js` quedan fuera: importan todas las vistas (medido el
+  2026-11-30: sumarlos trae ~400 y ~330 errores, casi todos de `vistas/` y `ui/`; `app/entrada.js` sola, 8 de `ui/`).
 - **La forma de la base** está en `src/datos/tipos-de-la-base.js`, **generado** por `node scripts/tipos-de-la-base.mjs`:
   aplica `supabase/migrations/` en una base local propia (la de `scripts/base-local.sh`, nunca producción) y escribe
   cada tabla (`Row`, `Insert`, `Update`, claves foráneas) y cada función que puede llamar `authenticated`. No se edita
