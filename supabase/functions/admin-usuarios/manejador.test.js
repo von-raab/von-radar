@@ -28,6 +28,7 @@ const repoFalso = () => {
     cuentas, miembros, tokens, sesiones, factores, registro, config, reloj, correos,
     usuarioDeToken: async t => (tokens.has(t) ? { ...tokens.get(t) } : null),
     exigirCodigo: async () => config.exigir,
+    tieneCodigo: async id => (factores.get(id) || 0) > 0,
     miembroPorUserId: async id => [...miembros.values()].find(m => m.user_id === id) || null,
     miembroPorEmail: async e => miembros.get(e) || null,
     listarMiembros: async () => [...miembros.values()],
@@ -301,9 +302,27 @@ describe('S76 · aal2 para administrar usuarios', () => {
   test('con el código confirmado (aal2): pasa', async () => {
     expect((await pedir({ accion: 'listar' })).status).toBe(200);
   });
-  test('con "Exigir código a los admins" apagado, aal1 basta', async () => {
+  test('con "Exigir código a los admins" apagado, a un admin SIN código le basta aal1', async () => {
     repo.config.exigir = false;
+    repo.factores.set(ADMIN.id, 0);
     expect((await pedir({ accion: 'listar' }, { token: 'tok-admin-aal1' })).status).toBe(200);
+  });
+  // S104 (SB-04): como la base (private.es_miembro), quien ya activó su código no entra solo con la contraseña,
+  // aunque la exigencia esté apagada.
+  test('SB-04: con la exigencia apagada, un admin CON código y sesión sin código (aal1) recibe 403', async () => {
+    repo.config.exigir = false;
+    const r = await json(await pedir({ accion: 'listar' }, { token: 'tok-admin-aal1' }));
+    expect(r).toMatchObject({ status: 403, error: 'Confirma tu código de verificación para administrar usuarios.' });
+  });
+  test('SB-04: con la exigencia apagada, aal1 con código tampoco crea un admin', async () => {
+    repo.config.exigir = false;
+    const r = await pedir({ accion: 'crear', usuario: 'prueba.sb04', clave: 'abcdef', rol: 'admin' }, { token: 'tok-admin-aal1' });
+    expect(r.status).toBe(403);
+    expect(repo.miembros.has('prueba.sb04@vonraab.com')).toBe(false);
+  });
+  test('SB-04: con el código confirmado (aal2) y la exigencia apagada, pasa', async () => {
+    repo.config.exigir = false;
+    expect((await pedir({ accion: 'listar' })).status).toBe(200);
   });
   test('un equipo sigue recibiendo "Solo un admin" (primero el rol, después el código)', async () => {
     expect(await json(await pedir({ accion: 'listar' }, { token: 'tok-equipo' })))

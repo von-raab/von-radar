@@ -96,8 +96,11 @@ export const crearManejador = ({ repo, origenesExtra = [], ahora = () => new Dat
     if (!usuario?.id) falla(401, 'La sesión venció. Vuelve a entrar.');
     const yo = await repo.miembroPorUserId(usuario.id);
     if (yo?.rol !== 'admin') falla(403, 'Solo un admin puede administrar usuarios.');
-    // S76: sin el código confirmado en esta sesión, nada (salvo que un admin haya apagado la exigencia).
-    if (usuario.aal !== 'aal2' && (await repo.exigirCodigo())) falla(403, SIN_CODIGO);
+    // S76: sin el código confirmado en esta sesión, nada si se exige el código. S104 (SB-04): y aunque la exigencia
+    // esté apagada, quien ya activó su código tampoco entra solo con la contraseña (como private.es_miembro).
+    if (usuario.aal !== 'aal2' && ((await repo.exigirCodigo()) || (await repo.tieneCodigo(usuario.id)))) {
+      falla(403, SIN_CODIGO);
+    }
 
     let cuerpo;
     try { cuerpo = await req.json(); } catch { falla(400, 'El pedido no es JSON.'); }

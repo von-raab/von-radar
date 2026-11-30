@@ -47,6 +47,24 @@ describe('datosDeCuentas', () => {
   });
 });
 
+// S104 (SB-04): si la cuenta tiene un código activo, como private.es_miembro de la base (un factor verificado).
+describe('tieneCodigo', () => {
+  test('true solo con un factor verificado (uno sin verificar no cuenta)', async () => {
+    const admin = adminFalso({ factores: {
+      'u-a': [{ id: 'f1', factor_type: 'totp', status: 'verified' }],
+      'u-b': [{ id: 'f2', factor_type: 'totp', status: 'unverified' }],
+    } });
+    const repo = crearRepo(admin);
+    expect(await repo.tieneCodigo('u-a')).toBe(true);
+    expect(await repo.tieneCodigo('u-b')).toBe(false);
+    expect(await repo.tieneCodigo('u-vigia')).toBe(false);
+    expect(admin.llamadas).toEqual([['listFactors', 'u-a'], ['listFactors', 'u-b'], ['listFactors', 'u-vigia']]);
+  });
+  test('si Auth no responde los factores, lanza (el manejador responde 500: nunca se abre por un error)', async () => {
+    await expect(crearRepo(adminFalso({ fallaFactores: true })).tieneCodigo('u-a')).rejects.toThrow();
+  });
+});
+
 // S80: los correos los manda Auth. La forma real de las respuestas de supabase-js (auth.admin.inviteUserByEmail,
 // auth.admin.getUserById, auth.resetPasswordForEmail, auth.admin.updateUserById).
 describe('S80 · invitar, recuperación y cuenta confirmada', () => {

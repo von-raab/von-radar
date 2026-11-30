@@ -28,6 +28,13 @@ export const crearRepo = (admin) => ({
     if (error || !data) return true;
     return data.exigir_codigo_admins !== false;
   },
+  // S104 (SB-04): si la cuenta tiene un código activo (un factor verificado), como private.es_miembro de la base.
+  // Si Auth no responde, lanza (el manejador responde 500): nunca se abre por un error.
+  tieneCodigo: async (userId) => {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+    if (error) throw new Error('lectura de factores');
+    return (data?.factors || []).some(f => f.status === 'verified');
+  },
   miembroPorUserId: (id) => leer(admin.from('miembros').select(COLUMNAS).eq('user_id', id).maybeSingle()),
   miembroPorEmail: (email) => leer(admin.from('miembros').select(COLUMNAS).eq('email', email).maybeSingle()),
   listarMiembros: () => leer(admin.from('miembros').select(COLUMNAS).order('email')),
