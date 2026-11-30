@@ -115,7 +115,7 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
 Arreglos de la revisión total (PRD v5.1 §2.4, R4–R6, y §2.2, SB-04). Diseño: `docs/captura-automatica.md` §4, §5.4, §6
 y §8.
 
-- **La base** (migración `captura_gasto_en_vuelo`; pgTAP `39_captura_gasto_en_vuelo.test.sql`):
+- **La base** (migración `captura_gasto_en_vuelo`; pgTAP `40_captura_gasto_en_vuelo.test.sql`):
   - `private.gasto_mes` y `gasto_campana` suman `coalesce(costo_usd, tope_usd si está pendiente o corriendo, 0)`; en el
     reparto de una corrida de varias campañas en vuelo, la parte del tope por ítems.
   - `capturas_manual_en_vuelo_uidx`: único parcial `(campana_id, coalesce(detalle->>'lote', '0')) where motivo =
@@ -138,8 +138,8 @@ y §8.
   - Acceso: tras ser miembro, `aal1` + `repo.tieneCodigo` (factores verificados con `auth.admin.mfa.listFactors`; si no
     se pueden leer, se exige) → 403. `probar` mantiene lo de admin y "Exigir código".
 - **El Radar:** en `pedirCifras`, un ErrorGuardado de red (el corte de 60 s) no va a la barra con "Reintentar": pasa a
-  `buscarPedido`, que dice "Las cifras pueden estar en camino…" y lee `capturasEnCurso(cid)` (`datos/captura.js`); si hay
-  corridas en vuelo, las espera; si no, "El pedido no llegó. Vuelve a intentar".
+  `buscarPedido`, que dice "Las cifras pueden estar en camino…" y lee `capturasEnCurso(cid)` (`datos/captura.js`); si
+  hay corridas en vuelo, las espera; si no, "El pedido no llegó. Vuelve a intentar".
 - **Tests:** `supabase/functions/captura/{apify,resolver,repo,manejador}.test.js` (el repo en memoria de
   `fixtures/falsos.js` imita el índice y la RPC, con su candado), `src/datos/captura.test.js`,
   `src/vistas/publicaciones-captura.test.js`.

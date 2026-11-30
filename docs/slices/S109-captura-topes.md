@@ -78,8 +78,9 @@ cambia: sigue desplegándose apagada en el paso 6.
 
 **2026-11-30.** Construido sobre `origin/v5` (paso 0: `LISTO`). Todo con dobles: nada llamó a Apify.
 
-- **La base (pgTAP primero):** migración `20261130135516_captura_gasto_en_vuelo.sql`; evidencia
-  `supabase/tests/database/39_captura_gasto_en_vuelo.test.sql` (41 aserciones; el 38 ya era de S108).
+- **La base (pgTAP primero):** migración `20261130140840_captura_gasto_en_vuelo.sql`; evidencia
+  `supabase/tests/database/40_captura_gasto_en_vuelo.test.sql` (41 aserciones). Tras el rebase quedó después de las
+  de S104 y S103: la migración pasó de `…135516` a `…140840` y el pgTAP de 39 a 40 (`git mv`).
   - `gasto_mes` y `gasto_campana` suman `coalesce(costo_usd, tope_usd en vuelo, 0)`. Decidí contar también, en el
     reparto de una corrida de varias campañas en vuelo, la parte del tope por ítems (el hallazgo pedía "lo mismo en el
     reparto"): si no, el job semanal en vuelo no contaba para el tope de cada campaña.
