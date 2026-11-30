@@ -8,7 +8,8 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 | Qué | Dónde | Sin Docker |
 |---|---|---|
 | Unitarios: `npx vitest run` (`src/`, `scripts/`, `importador/`, `supabase/functions/`) | local y CI | sí |
-| `npm run lint`, `npm run typecheck` | local y CI | sí |
+| `npm run lint`, `npm run typecheck` (`calculo/` y la capa de datos contra la forma de la base) | local y CI | sí |
+| `node scripts/tipos-de-la-base.mjs --revisar`: `datos/tipos-de-la-base.js` al día con las migraciones | local | sí |
 | Los dos builds, `node scripts/puente-libres.mjs`, `node scripts/chequeo-datos.js` | local y CI | sí |
 | La base: `bash scripts/base-local.sh todo` | local | sí |
 | La base con el Supabase de verdad (`supabase.yml`) | CI | no |

@@ -149,6 +149,7 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |
+| `src/datos/tipos-de-la-base.js` | La forma de la base para tsc, **generada** desde las migraciones (no a mano) |
 | `src/estilos/` | `app.css` (el orden de carga), `radar/` (la base), `pantallas/` (por pantalla, `--b-*`), fuentes |
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>`, sin la sesión del equipo ni supabase-js |
 | `crear-clave.html`, `manual.html` | Crear la contraseña desde el correo; el manual, convertido a HTML en el build |
@@ -177,7 +178,8 @@ Node 24 (`.nvmrc`) y `npm ci`. Con Node 25 también corre (`npm ci` avisa `EBADE
 | `npm run preview` | Sirve el build con las cabeceras de producción, CSP incluida |
 | `npm test` | Los dos builds y los E2E. **Necesita un Supabase local** (Docker); sin Docker, corren en la CI |
 | `npm run lint` | ESLint: 0 errores (hoy, 0 errores y 0 avisos) |
-| `npm run typecheck` | `tsc` sobre `src/calculo/` (`src/calculo/jsconfig.json`): 0 errores |
+| `npm run typecheck` | `tsc` en `calculo/` (sin DOM), `datos/`, `sesion/` y parte de `app/` (`jsconfig`): 0 errores |
+| `node scripts/tipos-de-la-base.mjs` | Tras una migración que toca tablas o RPC: rehace `datos/tipos-de-la-base.js` |
 | `npx vitest run` | Tests unitarios (`src/`, `scripts/`, `importador/`, `supabase/functions/`) |
 | `node scripts/chequeo-datos.js` | Falla si se versiona un xlsx, un `datos.json`, un RUT o un correo real |
 | `node scripts/puente-libres.mjs` | Tras `npm run build:test`: cada nombre que usan los E2E existe en el puente |
@@ -193,7 +195,8 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   existen (`$`, `esc`, `urlSegura`, `nf`, `fechaTxt`…): todo `href` con datos va como `esc(urlSegura(link))`.
 - **Todo acceso a `localStorage` pasa por `store`** (`ui/store.js`), que trae su `try/catch`: el `catch` vacío es a
   propósito. Excepciones: `src/app/tema-y-barra.js`, `src/sesion/inactividad.js` y `src/datos/cliente.js`.
-- **El trabajo del equipo no va al navegador:** se guarda en Supabase con `datos/trabajo.js` y cada guardado pasa por
+- **El trabajo del equipo no va al navegador:** se guarda en Supabase con `datos/trabajo.js` (la entrada; el código, en
+  `pedir.js`, `trabajo-creadores.js` y `trabajo-campanas.js`) y cada guardado pasa por
   `guardando(promesa, 'la propuesta', {id, reintentar})` (`ui/guardado.js`), que no lanza. Se muestra el cambio al
   tiro y, si la base no lo acepta, se vuelve atrás. Autor y fecha los pone la base.
 - **`src/calculo/` es lógica pura:** no importa de `ui/`, `vistas/`, `datos/` ni `main.js`, no toca el DOM y recibe
@@ -206,6 +209,8 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
 - **Accesibilidad y roles:** una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`; un campo nuevo pinta
   su borde con `--b-control-borde`. Qué ve cada rol vive en `calculo/permisos.js`; lo que el `equipo` no puede tocar
   lo cierra la RLS.
+- **Tipos de la base:** el cliente es `SupabaseClient<Base>` y tsc revisa tablas, columnas y RPC de `src/datos/`. Un
+  select va con sus columnas en un texto fijo y por `pedir`; tras una migración, `node scripts/tipos-de-la-base.mjs`.
 - **La base:** migraciones con `npx supabase migration new <nombre> < /dev/null`, con RLS y pgTAP, sin `select *`
   hacia afuera. Una función nueva lleva su `grant execute … to …` escrito; una tabla nueva usa identity, no `serial`.
 

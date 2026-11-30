@@ -8,6 +8,12 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
 
 ## Guardar el trabajo del equipo (`datos/trabajo.js`, S19)
 
+- `trabajo.js` es la entrada (las vistas importan de ahí); el código está por tema:
+  - `datos/pedir.js`: `pedir`, `ErrorGuardado`, `errorGenerico`, `alMenosUna`, `solo` y `alDia` (las filas que vuelven
+    a memoria, S62);
+  - `datos/trabajo-creadores.js`: altas, ediciones, personalidad, audiencia, redes y fotos;
+  - `datos/trabajo-campanas.js`: campañas, quién está en cada una, quitar y su Deshacer, el lote (S84) y los pasos;
+  - `trabajo.js`: las propuestas, `leerEsperando` e "Importar mis datos" (`importarTrabajo`).
 - Guarda altas, ediciones, personalidad, audiencia, campañas y propuestas, y lanza `ErrorGuardado` con su `tipo`.
 - Las propuestas se guardan con la versión leída.
 - **Pasos manuales de cada campaña** (S32): `leerPasos`, `marcarPaso` y `crearPasos(campanaId, pasos)` (lo usa S38).

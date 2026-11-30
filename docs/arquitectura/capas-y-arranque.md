@@ -9,7 +9,8 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
   estado compartido en `src/app/estado.js`, las vistas en `src/vistas/` y lo que habla con Supabase en `src/datos/`.
 - Dependencias permitidas entre capas:
   - `src/calculo/` no importa nada de `ui/`, `vistas/`, `datos/` ni `main.js` (ESLint lo exige).
-  - `src/datos/` es la única capa que habla con Supabase ([datos-y-carga.md](datos-y-carga.md)).
+  - `src/datos/` es la única capa que habla con Supabase ([datos-y-carga.md](datos-y-carga.md)); su forma de la base
+    para tsc está en `datos/tipos-de-la-base.js`, generado desde las migraciones.
   - `src/app/arranque.js` no importa `ui/` ni `vistas/` (ver "El puente con dos archivos" en [pruebas.md](pruebas.md)).
   - Las vistas no importan `main.js`: para cambiar de vista usan `irA` de `ui/navegacion.js`.
 

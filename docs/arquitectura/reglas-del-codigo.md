@@ -78,7 +78,27 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   `checkJs`, `strictNullChecks` y las libs `ES2022` + `WebWorker`, sin `DOM`: usar `document` o `window` en calculo/ da
   error), que corre en la CI después de lint y tiene que salir en 0.
 - Un `@` suelto en un comentario JSDoc se lee como etiqueta: va entre comillas invertidas (`` `@` ``).
-- Ampliar el typecheck a `datos/` y `ui/` queda pendiente.
+
+## El typecheck de la capa de datos
+
+- `npm run typecheck` corre también `tsc -p src/jsconfig.json` (con `DOM`, `checkJs`, `strictNullChecks`):
+  `src/datos/`, `src/sesion/`, `src/app/estado.js` y `src/app/tema-y-barra.js`, y lo que importan (`ui/formato.js`,
+  `ui/dom.js`, `importador/mapeo.js`…). `arranque.js` y `main.js` quedan fuera: importan todas las vistas.
+- **La forma de la base** está en `src/datos/tipos-de-la-base.js`, **generado** por `node scripts/tipos-de-la-base.mjs`:
+  aplica `supabase/migrations/` en una base local propia (la de `scripts/base-local.sh`, nunca producción) y escribe
+  cada tabla (`Row`, `Insert`, `Update`, claves foráneas) y cada función que puede llamar `authenticated`. No se edita
+  a mano: después de una migración que toca tablas o RPC, se corre el script y el archivo va en el mismo commit
+  (`--revisar` solo dice si está al día; `scripts/tipos-de-la-base.test.js` lo compara cuando hay Postgres).
+- `datos/cliente.js` tipa `supabase` como `ClienteBase` (`SupabaseClient<Base>`, sin null: sin configuración la app no
+  se monta). Con eso tsc avisa si una tabla, una columna de un filtro (`eq`, `in`, `order`…), un insert o un update, o
+  el nombre o un argumento de una RPC no existen.
+- **Los select:** `pedir` (`datos/pedir.js`) no acepta una consulta cuyo select pide una columna que la tabla no tiene
+  (`SinColumnasMalas`); la carga hace lo mismo con `tabla()` de `datos/cargar.js`. Para que tsc lo lea, las columnas
+  van en **un solo texto fijo** (sin `+` ni armado en una función); `COLUMNAS_CARGA.<tabla>` también sirve.
+- Para nombrar filas: `Fila<'personas'>`, `FilaNueva<'personas'>` y `CambiosDe<'personas'>`
+  (`/** @import { Fila } from './tipos-de-la-base.js' */`). jsonb es `any`: su forma la decide quien la lee.
+- Un cast (`/** @type {X} */ (valor)`) solo donde la base lo asegura y tsc no lo ve (un check, un trigger, un
+  filtro), con un comentario que diga por qué.
 
 ## Estado compartido
 

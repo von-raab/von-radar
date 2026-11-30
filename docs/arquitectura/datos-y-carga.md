@@ -3,13 +3,15 @@
 `src/datos/` es **la única capa que habla con Supabase (S18)**. Acá: el cliente y sus topes de tiempo, la carga
 inicial, los contactos a pedido, la copia local, las fotos, la configuración del equipo, la actividad y los errores.
 Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-y-guardado.md](vivo-y-guardado.md).
+La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas-del-codigo.md](reglas-del-codigo.md),
+"El typecheck de la capa de datos".
 
 ## El cliente (`datos/cliente.js`)
 
 - El único que importa supabase-js (con `cliente-auth-publico.js`, el cliente anónimo con Auth de crear-clave, S80); lo
   exige ESLint. Solo la publishable key.
 - **Su fetch global (`conTopeYKeepalive`) corta cada pedido sin respuesta** con un AbortController propio abortado sin
-  motivo. Sale como AbortError: postgrest-js no lo reintenta y `traducir()` de `trabajo.js` lo toma como 'red' ("Sin
+  motivo. Sale como AbortError: postgrest-js no lo reintenta y `traducir()` de `pedir.js` lo toma como 'red' ("Sin
   conexión: no se guardó…").
 
 - Los topes:
@@ -30,7 +32,7 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   `'sin-respuesta'` si no llega o contesta un 5xx (540: proyecto en pausa), si no `'responde'`. La usa `conSonda` de
   `cargar.js` (abajo).
 - **S106 (R2): qué es falta de red** lo dice `esFallaDeRed` de `calculo/red.js`, en la carga (`errorDeCarga`), los
-  guardados (`traducir` de `trabajo.js`, que recibe además el `status` de la respuesta) y la configuración
+  guardados (`traducir` de `pedir.js`, que recibe además el `status` de la respuesta) y la configuración
   (`config.js`): status 0 sin código de Postgres, un `TypeError` o `AbortError`, y los textos "Failed to fetch",
   "NetworkError", "Load failed" (Safari) y "network connection was lost".
 
@@ -168,5 +170,6 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
 - Las vistas pintan `imgFoto(p)` (`ui/fotos.js`: `<img data-foto loading="lazy">` sin `src`) y un observer pide las URLs
   firmadas de todo lo que aparece en una sola petición (`datos/fotos.js`, con caché en memoria); sin foto o si falla la
   carga quedan las iniciales.
-- Subir y borrar: `subirFoto`/`borrarFoto` de `datos/trabajo.js` (reglas y rutas puras en `calculo/fotos.js`).
+- Subir y borrar: `subirFoto`/`borrarFoto` de `datos/trabajo.js` (en `trabajo-creadores.js`; reglas y rutas puras en
+  `calculo/fotos.js`).
 - La foto no va a `ediciones` ni a `localStorage`; las que traiga "Importar mis datos" en base64 suben solas a Storage.
