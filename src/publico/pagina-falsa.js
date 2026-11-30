@@ -2,12 +2,16 @@
 // DOM: las páginas arman su HTML con texto, así que alcanza con nodos que guardan lo que se les escribe, un
 // querySelector que devuelve siempre el mismo nodo por selector y los oyentes de eventos de la página.
 
+/** S105: el último nodo que recibió el foco (`foco.nodo`); los tests lo vuelven a null cuando quieren. */
+export const foco = { nodo: /** @type {any} */ (null) };
+
 /** Un nodo de mentira; `prepend` anota en `avisos` el texto de lo que se le pone adelante. */
 export const nodo = () => {
   const hijos = new Map();
   return {
     innerHTML: '', textContent: '', hidden: false, dataset: {}, disabled: false, value: '', avisos: [],
-    setAttribute() {}, removeAttribute() {}, scrollIntoView() {}, focus() {}, addEventListener() {}, closest: () => null,
+    setAttribute() {}, removeAttribute() {}, scrollIntoView() {}, addEventListener() {}, closest: () => null,
+    focus() { foco.nodo = this; },
     querySelectorAll: () => [],
     querySelector(sel) { if (!hijos.has(sel)) hijos.set(sel, nodo()); return hijos.get(sel); },
     prepend(n) { this.avisos.unshift(n.textContent); },

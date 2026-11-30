@@ -6,6 +6,8 @@
 // o no válido. Si es válido y el tipo tiene página propia (PAGINAS: S54, S55, S57 y S97), le pasa el token y
 // el contenedor; si no, queda la página base. Si el archivo de esa página no llega o falla al pintar, queda "No pudimos
 // abrir el enlace" con "Reintentar" (que recarga).
+// S105: #pub no es una región viva (el lector leería de corrido la lista o el reporte que se pinta adentro); el cambio
+// de estado se anuncia en #pubEstado (role="status", fuera de #pub y vacío desde el principio).
 import { leerRutaPublica, estadoPublico, venceTexto } from '../calculo/enlaces.js';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import { contenidoEstado } from './estados.js';
@@ -26,25 +28,30 @@ const PAGINAS = {
 
 const raiz = /** @type {HTMLElement} */ (document.getElementById('pub'));
 
+/** Lo que se anuncia al cambiar de estado: "Enlace abierto" o el título del estado malo. */
+const anunciar = (estado, titulo) => {
+  const vivo = document.getElementById('pubEstado');
+  if (vivo) vivo.textContent = estado === 'valido' ? 'Enlace abierto' : titulo;
+};
+
 /**
  * @param {string} estado @param {{titulo: string, texto: string, reintentar: boolean}} c
  * @param {() => unknown} [alReintentar] lo que hace "Reintentar" (por defecto, volver a abrir el enlace)
  */
 const pintar = (estado, c, alReintentar = abrir) => {
   raiz.dataset.estado = estado;
-  raiz.setAttribute('aria-busy', 'false');
   raiz.innerHTML = `<h1 class="pub-tit">${esc(c.titulo)}</h1>
     <p class="pub-txt">${esc(c.texto)}</p>
     ${c.reintentar ? '<button class="pub-btn" type="button" id="pubReintentar">Reintentar</button>' : ''}
     ${estado === 'valido' ? '<section class="pub-contenido" id="pubContenido"></section>' : ''}`;
   document.title = `${c.titulo} · Von Raab`;
+  anunciar(estado, c.titulo);
   const btn = document.getElementById('pubReintentar');
   if (btn) btn.addEventListener('click', () => { void alReintentar(); });
 };
 
 const cargando = () => {
   raiz.dataset.estado = 'cargando';
-  raiz.setAttribute('aria-busy', 'true');
   raiz.innerHTML = '<h1 class="pub-tit">Abriendo el enlace…</h1><div class="pub-esq" aria-hidden="true"><span></span><span></span><span></span></div>';
 };
 

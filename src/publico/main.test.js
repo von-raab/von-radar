@@ -3,6 +3,8 @@
 //
 // Vitest corre sin DOM: el documento es de mentira, con #pub, #pubContenido y el botón que pinta main.js.
 import { test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 vi.mock('../datos/cliente-publico.js', () => ({
   rpcPublica: async (nombre, { p_tipo }) => ({ tipo: p_tipo, valido: true, vence: '2026-12-01T12:00:00Z', motivo: null }),
@@ -23,14 +25,17 @@ let pagina; let sinCapturar;
 const oyente = e => sinCapturar.push(String(e?.message || e));
 
 const documento = () => {
-  const raiz = { dataset: {}, innerHTML: '', setAttribute() {} };
+  const atributos = {};
+  const raiz = { dataset: {}, innerHTML: '', setAttribute: (k, v) => { atributos[k] = v; } };
   const contenido = { innerHTML: '' };
+  const estado = { textContent: '' };
   const boton = { oyentes: [], addEventListener(t, fn) { if (t === 'click') this.oyentes.push(fn); } };
   vi.stubGlobal('document', {
     title: '',
-    getElementById: id => (id === 'pub' ? raiz : id === 'pubContenido' ? contenido : id === 'pubReintentar' && /pubReintentar/.test(raiz.innerHTML) ? boton : null),
+    getElementById: id => (id === 'pub' ? raiz : id === 'pubContenido' ? contenido : id === 'pubEstado' ? estado
+      : id === 'pubReintentar' && /pubReintentar/.test(raiz.innerHTML) ? boton : null),
   });
-  return { raiz, boton };
+  return { raiz, boton, estado, atributos };
 };
 const abrir = async ruta => {
   const recargar = vi.fn();
@@ -75,4 +80,30 @@ test('S55: /p/form/<token> abre la página del formulario con su token', async (
   expect(pagina.raiz.dataset.estado).toBe('valido');
   expect(pintoFormulario).toHaveBeenCalledTimes(1);
   expect(pintoFormulario.mock.calls[0][1]).toMatchObject({ token: TOKEN });
+});
+
+// S105 (P4): el <main> no es una región viva: lo que se pinta adentro (la lista entera, el reporte) no se lee de corrido.
+// Solo el cambio de estado se anuncia, en un role="status" aparte que está vacío desde el principio.
+const HTML = readFileSync(join(import.meta.dirname, '..', '..', 'publico.html'), 'utf8');
+
+test('P4: #pub sin aria-live ni aria-busy; el role="status" existe antes de pintar, vacío y fuera de #pub', () => {
+  const main = HTML.match(/<main[^>]*id="pub"[^>]*>/)?.[0] ?? '';
+  expect(main).not.toBe('');
+  expect(main).not.toMatch(/aria-live|aria-busy/);
+  const estado = HTML.match(/<p[^>]*id="pubEstado"[^>]*>([^<]*)<\/p>/);
+  expect(estado?.[0]).toMatch(/role="status"/);
+  expect(estado?.[1]).toBe('');
+  expect(HTML.indexOf('id="pubEstado"')).toBeGreaterThan(HTML.indexOf('</main>'));
+});
+
+test('P4: al abrir, el estado dice "Enlace abierto" y #pub no se marca ocupado', async () => {
+  pagina = await abrir(`/p/form/${TOKEN}`);
+  expect(pagina.estado.textContent).toBe('Enlace abierto');
+  expect(pagina.atributos).not.toHaveProperty('aria-busy');
+  expect(pagina.atributos).not.toHaveProperty('aria-live');
+});
+
+test('P4: si no se pudo abrir, el estado lo dice', async () => {
+  pagina = await abrir(`/p/lista/${TOKEN}`);
+  expect(pagina.estado.textContent).toBe('No pudimos abrir el enlace');
 });

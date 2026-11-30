@@ -17,10 +17,13 @@
 <header class="pub-cab">
   <span class="pub-marca"><span class="pub-cuadro" aria-hidden="true"></span>Von Raab</span>
 </header>
-<main class="pub-main" id="pub" data-estado="cargando" aria-live="polite" aria-busy="true">
+<main class="pub-main" id="pub" data-estado="cargando">
   <h1 class="pub-tit">Abriendo el enlace…</h1>
   <div class="pub-esq" aria-hidden="true"><span></span><span></span><span></span></div>
 </main>
+<!-- S105 · El <main> no es una región viva (lo de adentro se leería de corrido): solo el cambio de estado del enlace
+     ("Enlace abierto", "Este enlace venció") se anuncia aquí. Está vacío desde el principio para que se lea. -->
+<p class="pub-sr" id="pubEstado" role="status"></p>
 <footer class="pub-pie">Enviado por el equipo de Von Raab</footer>
 <script type="module" src="/src/publico/main.js"></script>
 </body>

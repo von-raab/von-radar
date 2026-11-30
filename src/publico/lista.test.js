@@ -3,7 +3,7 @@
 // Vitest corre sin DOM: la página y la red son de mentira (pagina-falsa.js). Cada llamada a rpcPublica queda anotada
 // y esperando hasta que el test la contesta (o se contesta sola si el test le dio una respuesta en `automaticas`).
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { crearPagina } from './pagina-falsa.js';
+import { crearPagina, foco } from './pagina-falsa.js';
 
 const llamadas = [];
 let automaticas = {};
@@ -133,5 +133,47 @@ describe('errores al guardar', () => {
     await tocar(el, null, { pl: 'confirmar-si' });
     await esperar();
     expect(pendientes('confirmar_lista')).toHaveLength(1);
+  });
+});
+
+// S105 (P4 y P5): el resumen no es región viva (se leería entero en cada toque); "Selección confirmada" se anuncia en
+// #plVivo, que existe vacío desde el principio; y el foco no se cae al body tras "Volver" ni tras confirmar.
+describe('lo que se anuncia y dónde queda el foco', () => {
+  test('#plResumen no es región viva y #plVivo (role="status") está vacío desde que se pinta', async () => {
+    const el = await abrir([{ id: 'p1' }]);
+    expect(el.innerHTML.match(/<div[^>]*id="plResumen"[^>]*>/)[0]).not.toMatch(/aria-live/);
+    expect(el.innerHTML).toMatch(/<p class="pl-sr" id="plVivo" role="status"><\/p>/);
+  });
+
+  test('tras "Volver", el foco va a "Confirmar selección"', async () => {
+    const el = await abrir([{ id: 'p1', decision: 'si' }]);
+    await tocar(el, null, { pl: 'confirmar' });
+    expect(foco.nodo).toBe(el.querySelector('[data-pl="confirmar-si"]'));
+    await tocar(el, null, { pl: 'confirmar-no' });
+    expect(el.querySelector('#plPie').innerHTML).toContain('data-pl="confirmar"');
+    expect(foco.nodo).toBe(el.querySelector('[data-pl="confirmar"]'));
+  });
+
+  test('tras confirmar, el foco va al aviso y #plVivo dice "Selección confirmada"', async () => {
+    const el = await abrir([{ id: 'p1', decision: 'si' }]);
+    automaticas.confirmar_lista = () => ({ confirmada_en: '2026-11-16T15:00:00Z' });
+    await tocar(el, null, { pl: 'confirmar' });
+    await tocar(el, null, { pl: 'confirmar-si' });
+    await esperar();
+    const pie = el.querySelector('#plPie').innerHTML;
+    expect(pie).toMatch(/<div class="pl-confirmada" tabindex="-1">/);
+    expect(pie).not.toMatch(/role="status"/);
+    expect(foco.nodo).toBe(el.querySelector('.pl-confirmada'));
+    expect(el.querySelector('#plVivo').textContent).toBe('Selección confirmada');
+  });
+
+  test('si no se pudo confirmar, el foco vuelve a "Confirmar selección"', async () => {
+    const el = await abrir([{ id: 'p1', decision: 'si' }]);
+    await tocar(el, null, { pl: 'confirmar' });
+    const confirmando = tocar(el, null, { pl: 'confirmar-si' });
+    await esperar();
+    pendientes('confirmar_lista')[0].rechazar(new Error('sin red'));
+    await confirmando; await esperar();
+    expect(foco.nodo).toBe(el.querySelector('[data-pl="confirmar"]'));
   });
 });

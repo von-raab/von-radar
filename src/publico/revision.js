@@ -8,6 +8,9 @@
 // guardó · Reintentar" o "Vas muy rápido". Arriba, el resumen ("3 por revisar · 2 aprobadas").
 // Si la pieza cambió mientras la miraba (el equipo la movió) o salió de la revisión, la página se pone al día con la
 // base; si el enlace dejó de servir, lo dice y deja de aceptar decisiones.
+// S105: cada tarjeta tiene dos partes: lo que se repinta (.rv-cuerpo) y el estado del guardado (.rv-estado,
+// role="status"), que es siempre el mismo nodo: así "Guardando…" y "No se guardó" se anuncian. Si falla, el foco va a
+// "Reintentar".
 import '../estilos/publico-revision.css';
 import { rpcPublica } from '../datos/cliente-publico.js';
 import {
@@ -72,7 +75,7 @@ export const pintar = async (el, { token }) => {
     <p class="rv-resumen" id="rvResumen" aria-live="polite"></p>
     <div class="rv-bloqueo" id="rvBloqueo" role="alert" hidden></div>
     ${piezas.length ? `<ol class="rv-lista">${piezas.map((p, i) =>
-      `<li class="rv-tarjeta" data-pieza="${p.id}" data-estado="${esc(p.estado)}" style="--i:${Math.min(i, 8)}"></li>`).join('')}</ol>`
+      `<li class="rv-tarjeta" data-pieza="${p.id}" data-estado="${esc(p.estado)}" style="--i:${Math.min(i, 8)}"><div class="rv-cuerpo"></div><p class="rv-estado" role="status"></p></li>`).join('')}</ol>`
       : '<p class="rv-vacia">Todavía no hay piezas para revisar. Cuando el equipo te mande una, aparece acá.</p>'}`;
 
   const $ = sel => /** @type {HTMLElement} */ (el.querySelector(sel));
@@ -130,17 +133,25 @@ export const pintar = async (el, { token }) => {
       ${coms.length ? `<ul class="rv-coms" aria-label="Comentarios">${coms.map(c => `
         <li class="rv-com ${c.origen === 'cliente' ? 'tuyo' : ''}"><p class="rv-com-de"><b>${esc(quienDijo(c.origen))}</b>${
           fechaCorta(c.creado) ? ` · ${esc(fechaCorta(c.creado))}` : ''}</p><p class="rv-com-txt">${esc(c.texto)}</p></li>`).join('')}</ul>` : ''}
-      ${listo}${decide}${formulario}
-      <p class="rv-estado" data-estado="${t.estado}" aria-live="polite">${estadoHTML(t)}</p>`;
+      ${listo}${decide}${formulario}`;
   };
 
+  /** Lo último que se escribió en el estado de cada tarjeta: si no cambió, no se reescribe (no se vuelve a anunciar). */
+  const ultimoEstado = new Map();
   const pintarTarjeta = (id, foco = '') => {
     const nodo = tarjetaDe(id); const p = porId(id); const t = tarjetas.get(id);
     if (!nodo || !p || !t) return;
     nodo.dataset.estado = p.estado;
-    nodo.innerHTML = cuerpo(p, t);
+    /** @type {HTMLElement} */ (nodo.querySelector('.rv-cuerpo')).innerHTML = cuerpo(p, t);
+    const estado = /** @type {HTMLElement} */ (nodo.querySelector('.rv-estado'));
+    const html = estadoHTML(t);
+    estado.dataset.estado = t.estado;
+    if (ultimoEstado.get(id) !== html) { estado.innerHTML = html; ultimoEstado.set(id, html); }
     if (foco) /** @type {HTMLElement|null} */ (nodo.querySelector(foco))?.focus();
   };
+  // si el guardado falló, el foco va a "Reintentar" (el botón que se tocó ya no está)
+  const enfocarReintentar = id => /** @type {HTMLElement|null} */ (
+    tarjetaDe(id)?.querySelector('.rv-estado')?.querySelector('[data-rv="reintentar"]') ?? null)?.focus();
 
   const bloquear = texto => {
     cerrado = true;
@@ -182,11 +193,11 @@ export const pintar = async (el, { token }) => {
       pintarResumen();
     } catch (e) {
       const codigo = /** @type {any} */ (e)?.codigo;
-      if (codigo === 'demasiadas_respuestas') { t.estado = 'rapido'; pintarTarjeta(id); return; }
+      if (codigo === 'demasiadas_respuestas') { t.estado = 'rapido'; pintarTarjeta(id); enfocarReintentar(id); return; }
       if (codigo === 'pieza_no_por_revisar' || codigo === 'pieza_ajena') { await ponerAlDia(id, textoErrorRevision(codigo)); return; }
       if (codigo === 'revision_no_disponible') { noDisponible(el); return; }
       if (codigo === 'enlace_no_valido') { t.estado = 'error'; bloquear(NO_ACTIVO); return; }
-      t.estado = 'error'; pintarTarjeta(id);
+      t.estado = 'error'; pintarTarjeta(id); enfocarReintentar(id);
       void revisarEnlace();
     }
   };

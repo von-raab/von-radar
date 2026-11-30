@@ -4,7 +4,7 @@
 // Vitest corre sin DOM, como en lista.test.js: la página y la red son de mentira (pagina-falsa.js). Cada llamada a
 // rpcPublica queda anotada y esperando hasta que el test la contesta (o se contesta sola con `automaticas`).
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { crearPagina } from './pagina-falsa.js';
+import { crearPagina, foco } from './pagina-falsa.js';
 
 const llamadas = [];
 let automaticas = {};
@@ -14,6 +14,11 @@ vi.mock('../estilos/publico-revision.css', () => ({}));
 const { pintar } = await import('./revision.js');
 
 const tarjetaDe = (el, id) => el.querySelector(`[data-pieza="${id}"]`);
+// S105: la tarjeta tiene dos partes: lo que se repinta (.rv-cuerpo) y el estado del guardado (.rv-estado), fijo
+const contenido = (el, id) => {
+  const t = tarjetaDe(el, id);
+  return `${t.querySelector('.rv-cuerpo').innerHTML}${t.querySelector('.rv-estado').innerHTML}`;
+};
 const boton = (pieza, dataset) => {
   const t = { dataset: { pieza: String(pieza) } };
   const b = { dataset, disabled: false, closest: s => (s === 'button' ? b : s === '[data-pieza]' ? t : null) };
@@ -63,10 +68,10 @@ describe('lo que ve el cliente', () => {
 
   test('"Ver el borrador" abre en otra pestaña, sin opener ni referrer; un link que no es http/https no se abre', async () => {
     const el = await abrir([pieza(1), pieza(2, 'por_revisar', { borrador_link: 'javascript:alert(1)' })]);
-    const t1 = tarjetaDe(el, 1).innerHTML;
+    const t1 = contenido(el, 1);
     expect(t1).toMatch(/<a class="rv-borrador" href="https:\/\/example\.com\/borrador\/1" target="_blank" rel="noopener noreferrer"/);
     expect(t1).toContain('Ver el borrador');
-    const t2 = tarjetaDe(el, 2).innerHTML;
+    const t2 = contenido(el, 2);
     expect(t2).not.toContain('javascript:');
     expect(t2).not.toContain('<a class="rv-borrador"');
   });
@@ -76,7 +81,7 @@ describe('lo que ve el cliente', () => {
       { texto: 'Te dejamos el borrador nuevo', origen: 'equipo', creado: '2027-05-01T12:00:00Z' },
       { texto: 'Cambien la música', origen: 'cliente', creado: '2027-04-30T12:00:00Z' },
     ] })]);
-    const t = tarjetaDe(el, 1).innerHTML;
+    const t = contenido(el, 1);
     expect(t).toContain('Von Raab');
     expect(t).toContain('Tú');
     expect(t).toContain('Te dejamos el borrador nuevo');
@@ -84,7 +89,7 @@ describe('lo que ve el cliente', () => {
 
   test('un texto con HTML se escribe como texto', async () => {
     const el = await abrir([pieza(1, 'por_revisar', { comentarios: [{ texto: '<img src=x onerror=alert(1)>', origen: 'equipo', creado: 't' }] })]);
-    expect(tarjetaDe(el, 1).innerHTML).not.toContain('<img');
+    expect(contenido(el, 1)).not.toContain('<img');
   });
 
   test('sin piezas: lo dice y cómo sigue', async () => {
@@ -116,12 +121,12 @@ describe('aprobar', () => {
     await tocar(el, 1, 'aprobar');
     const [l] = pendientes('revisar_pieza');
     expect(l.args).toEqual({ p_token: 'x'.repeat(43), p_pieza: 1, p_decision: 'aprobada', p_comentario: null });
-    expect(tarjetaDe(el, 1).innerHTML).toContain('Guardando…');
+    expect(contenido(el, 1)).toContain('Guardando…');
     l.resolver({ id: 1, estado: 'aprobada', comentario: null });
     await esperar();
     expect(tarjetaDe(el, 1).dataset.estado).toBe('aprobada');
-    expect(tarjetaDe(el, 1).innerHTML).toContain('Guardado');
-    expect(tarjetaDe(el, 1).innerHTML).not.toContain('data-rv="aprobar"');
+    expect(contenido(el, 1)).toContain('Guardado');
+    expect(contenido(el, 1)).not.toContain('data-rv="aprobar"');
     expect(el.querySelector('#rvResumen').textContent).toBe('1 por revisar · 1 aprobada');
   });
 
@@ -137,11 +142,11 @@ describe('pedir cambios', () => {
   test('el campo aparece; sin comentario no se manda y dice por qué', async () => {
     const el = await abrir([pieza(1)]);
     await tocar(el, 1, 'cambios');
-    expect(tarjetaDe(el, 1).innerHTML).toContain('data-rv-form');
-    expect(tarjetaDe(el, 1).innerHTML).toMatch(/<label[^>]*for="rvTexto1"/);
+    expect(contenido(el, 1)).toContain('data-rv-form');
+    expect(contenido(el, 1)).toMatch(/<label[^>]*for="rvTexto1"/);
     await enviar(el, 1);
     expect(pendientes('revisar_pieza')).toHaveLength(0);
-    expect(tarjetaDe(el, 1).innerHTML).toContain('Escribe qué hay que cambiar para pedir cambios.');
+    expect(contenido(el, 1)).toContain('Escribe qué hay que cambiar para pedir cambios.');
   });
 
   test('con comentario: se guarda con él y queda en la lista como "Tú"', async () => {
@@ -153,7 +158,7 @@ describe('pedir cambios', () => {
     expect(l.args).toMatchObject({ p_pieza: 1, p_decision: 'cambios', p_comentario: 'Cambien la música' });
     l.resolver({ id: 1, estado: 'cambios', comentario: { texto: 'Cambien la música', origen: 'cliente', creado: '2027-05-02T12:00:00Z' } });
     await esperar();
-    const t = tarjetaDe(el, 1).innerHTML;
+    const t = contenido(el, 1);
     expect(tarjetaDe(el, 1).dataset.estado).toBe('cambios');
     expect(t).toContain('Cambien la música');
     expect(t).toContain('Tú');
@@ -164,7 +169,7 @@ describe('pedir cambios', () => {
     const el = await abrir([pieza(1)]);
     await tocar(el, 1, 'cambios');
     await tocar(el, 1, 'cancelar');
-    expect(tarjetaDe(el, 1).innerHTML).not.toContain('data-rv-form');
+    expect(contenido(el, 1)).not.toContain('data-rv-form');
     expect(pendientes('revisar_pieza')).toHaveLength(0);
   });
 });
@@ -177,8 +182,8 @@ describe('errores al guardar', () => {
     await enviar(el, 1);
     pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: 'demasiadas_respuestas' }));
     await esperar();
-    expect(tarjetaDe(el, 1).innerHTML).toContain('Vas muy rápido: espera un momento');
-    expect(tarjetaDe(el, 1).innerHTML).toContain('data-rv="reintentar"');
+    expect(contenido(el, 1)).toContain('Vas muy rápido: espera un momento');
+    expect(contenido(el, 1)).toContain('data-rv="reintentar"');
     expect(tarjetaDe(el, 1).dataset.estado).toBe('por_revisar');
     await tocar(el, 1, 'reintentar');
     expect(pendientes('revisar_pieza')[1].args).toMatchObject({ p_decision: 'cambios', p_comentario: 'Más luz' });
@@ -190,7 +195,7 @@ describe('errores al guardar', () => {
     await tocar(el, 1, 'aprobar');
     pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: null }));
     await esperar(8);
-    expect(tarjetaDe(el, 1).innerHTML).toContain('No se guardó');
+    expect(contenido(el, 1)).toContain('No se guardó');
     expect(el.querySelector('#rvBloqueo').hidden).toBe(false);
     expect(el.querySelector('#rvBloqueo').textContent).toMatch(/ya no está activo/);
   });
@@ -202,6 +207,36 @@ describe('errores al guardar', () => {
     pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: 'pieza_no_por_revisar' }));
     await esperar(8);
     expect(tarjetaDe(el, 1).dataset.estado).toBe('aprobada');
-    expect(tarjetaDe(el, 1).innerHTML).toContain('cambió mientras la mirabas');
+    expect(contenido(el, 1)).toContain('cambió mientras la mirabas');
+  });
+});
+
+// S105 (P5): el aviso del guardado es un nodo fijo de la tarjeta (role="status"): no nace de nuevo en cada repintada,
+// así "Guardando…" y "No se guardó" se anuncian; si falla, el foco va a "Reintentar".
+describe('lo que se anuncia y dónde queda el foco', () => {
+  test('el estado vive fuera de lo que se repinta, como role="status"', async () => {
+    const el = await abrir([pieza(1)]);
+    expect(el.innerHTML).toMatch(/<li class="rv-tarjeta" data-pieza="1"[^>]*><div class="rv-cuerpo"><\/div><p class="rv-estado" role="status"><\/p><\/li>/);
+    await tocar(el, 1, 'aprobar');
+    expect(tarjetaDe(el, 1).querySelector('.rv-cuerpo').innerHTML).not.toContain('rv-estado');
+    expect(tarjetaDe(el, 1).querySelector('.rv-estado').innerHTML).toBe('Guardando…');
+  });
+
+  test('sin red, el foco va a "Reintentar"', async () => {
+    const el = await abrir([pieza(1)]);
+    await tocar(el, 1, 'aprobar');
+    pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: null }));
+    await esperar(8);
+    const estado = tarjetaDe(el, 1).querySelector('.rv-estado');
+    expect(estado.innerHTML).toContain('data-rv="reintentar"');
+    expect(foco.nodo).toBe(estado.querySelector('[data-rv="reintentar"]'));
+  });
+
+  test('"Vas muy rápido" también deja el foco en "Reintentar"', async () => {
+    const el = await abrir([pieza(1)]);
+    await tocar(el, 1, 'aprobar');
+    pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: 'demasiadas_respuestas' }));
+    await esperar();
+    expect(foco.nodo).toBe(tarjetaDe(el, 1).querySelector('.rv-estado').querySelector('[data-rv="reintentar"]'));
   });
 });
