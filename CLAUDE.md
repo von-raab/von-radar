@@ -30,7 +30,7 @@ Las que más vas a ver. Todas, en el [glosario](docs/arquitectura/README.md#glos
 - **B**: el diseño de la app, el único. **A** (el diseño clásico) se retiró el 2026-11-19 y ya no existe. "En B" es
   "en la app".
 - **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/slices/`; los agrupan los planes (`docs/PRD-*.md`).
-  La v4 es S60–S82 y la v5, S83–S102 (rama `v5`).
+  La v4 es S60–S82, la v5 S83–S102 y sus arreglos (v5.1) S103–S109, los dos en la rama `v5`.
 - **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10. No corren la CI ni la operación automática
   (el respaldo y la **vigía**, el robot diario que recorre producción). Cambia cómo se empuja (ver "Un arreglo suelto").
 - **Prerrequisitos**: `scripts/prerrequisitos.sh`, el paso 0 de un slice: revisa que lo que necesita ya esté hecho.

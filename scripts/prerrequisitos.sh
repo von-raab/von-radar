@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Dice qué slices están HECHOS, cuáles están LISTOS para lanzar y cuáles están BLOQUEADOS.
 # Todo se evalúa contra origin/main (lo que ya está mergeado en GitHub), no contra la carpeta local. Los de la v5
-# (S83–S102, docs/PRD-v5-trabajo-diario.md) se evalúan contra origin/v5, que sale de mejoras (v4 incluida; PRD v5 §8).
+# (S83–S102, docs/PRD-v5-trabajo-diario.md) y los arreglos de la v5.1 (S103–S109, docs/PRD-v5-1-arreglos.md) se
+# evalúan contra origin/v5, que sale de mejoras (v4 incluida; PRD v5 §8).
 #
 #   bash scripts/prerrequisitos.sh          → tabla con el estado de todos los slices
 #   bash scripts/prerrequisitos.sh S12      → paso 0 de un slice: sale con 0 si se puede trabajar
 #
 # Códigos de salida (con un slice): 0 = listo · 1 = bloqueado · 2 = este workspace está desactualizado
-# · 3 = el slice ya está hecho en su rama (main, o v5 para S83–S102).
+# · 3 = el slice ya está hecho en su rama (main, o v5 para S83–S109).
 set -u
 cd "$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)" || { echo "No encuentro el repo de este script."; exit 1; }
 git fetch -q origin main 2>/dev/null || echo "Aviso: no se pudo hacer git fetch; uso el origin/main que hay en local."
@@ -19,7 +20,7 @@ REF_V5=origin/v5
 existe()   { git ls-tree -r --name-only "$REF" | grep -qE "$1"; }          # algún archivo calza con la regex
 contiene() { git grep -qE "$1" "$REF" -- "${@:2}" 2>/dev/null; }          # algún archivo (de las rutas) contiene la regex
 config_ok(){ gh variable list -R von-raab/von-radar 2>/dev/null | grep -q "^VITE_SUPABASE_URL"; }   # el usuario creó el proyecto y cargó la variable
-es_v5()    { case "$1" in S8[3-9]|S9[0-9]|S10[0-2]) return 0 ;; *) return 1 ;; esac; }   # los slices de la v5
+es_v5()    { case "$1" in S8[3-9]|S9[0-9]|S10[0-9]) return 0 ;; *) return 1 ;; esac; }   # la v5 y la v5.1
 hay_v5()   { git rev-parse -q --verify "$REF_V5^{commit}" >/dev/null 2>&1; }             # ya existe origin/v5
 
 # --- cuándo está HECHO cada slice (evidencia en origin/main; la v5, en origin/v5) ---------------------
@@ -70,6 +71,12 @@ hecho() {
     S99)  existe '^supabase/functions/captura/index\.ts$' ;;
     S100) existe '^supabase/functions/captura/fixtures/historias-.+\.json$' ;;
     S101) existe '^supabase/functions/captura/fixtures/.*perfiles.*\.json$' ;;
+    # v5.1 (docs/PRD-v5-1-arreglos.md), en origin/v5: el E2E, el pgTAP o el test que cada slice nombra como evidencia
+    S103|S105|S107) existe "^pruebas/$(echo "$1" | tr 'S' 's')-.+\.spec\.mjs$" ;;
+    S104) existe '^supabase/tests/database/.*solo_admin.*\.test\.sql$' ;;
+    S106) existe '^src/calculo/red\.test\.js$' ;;
+    S108) existe '^supabase/tests/database/.*historial_familia.*\.test\.sql$' ;;
+    S109) existe '^supabase/tests/database/.*captura_gasto_en_vuelo.*\.test\.sql$' ;;
     *)    return 1 ;;
   esac
 }
@@ -137,6 +144,8 @@ requiere() {
     S100) echo "S99 S87" ;;
     S101) echo "S99" ;;
     S102) echo "S100 S101" ;;
+    # v5.1: los arreglos de la revisión total, todos en paralelo sobre la v5 completa (PRD v5.1 §8)
+    S103|S104|S105|S106|S107|S108|S109) echo "S97 S102" ;;
     S9|S10|S11) echo "" ;;
     *)    echo "?" ;;
   esac
@@ -159,7 +168,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
   echo "$f"
 }
 
-SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59 S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72 S73 S74 S75 S76 S77 S78 S79 S80 S81 S82 S83 S84 S85 S86 S87 S88 S89 S90 S91 S92 S93 S94 S95 S96 S97 S98 S99 S100 S101 S102"
+SLICES="S9 S10 S11 S22a S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S30 S31 S32 S33 S34 S35 S36 S37 S38 S39 S40 S41 S42 S43 S44 S45 S46 S47 S48 S49 S50 S51 S52 S53 S54 S55 S56 S57 S58 S59 S60 S61 S62 S63 S64 S65 S66 S67 S68 S69 S70 S71 S72 S73 S74 S75 S76 S77 S78 S79 S80 S81 S82 S83 S84 S85 S86 S87 S88 S89 S90 S91 S92 S93 S94 S95 S96 S97 S98 S99 S100 S101 S102 S103 S104 S105 S106 S107 S108 S109"
 
 if [ $# -eq 0 ]; then
   printf "%-5s %-10s %s\n" "Slice" "Estado" "Detalle"

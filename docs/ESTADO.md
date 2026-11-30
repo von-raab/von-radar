@@ -25,6 +25,8 @@ mergea: primero hay que recuperar GitHub Actions.
 | 3 | v5: S83–S102, pulidos y revisión | `v5` | 18 | [salida-v5.md](salida-v5.md) | 59, última `20261119161348` |
 
 - La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada.
+- **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): se construye en la rama `v5`
+  y sale con ella; lo que espera una decisión del dueño está en su §6.
 - `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
   [salida-v5.md](salida-v5.md).
 - Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.
@@ -69,4 +71,5 @@ mergea: primero hay que recuperar GitHub Actions.
 - **Cómo está armado el código:** [CLAUDE.md](../CLAUDE.md) (el mapa) y [arquitectura/](arquitectura/README.md)
   (un archivo por área).
 - **Cómo se llegó aquí:** [historia-por-slice.md](historia-por-slice.md) y [slices/](slices/).
-- **Planes:** [PRD-v4-entrega.md](PRD-v4-entrega.md) y [PRD-v5-trabajo-diario.md](PRD-v5-trabajo-diario.md).
+- **Planes:** [PRD-v4-entrega.md](PRD-v4-entrega.md), [PRD-v5-trabajo-diario.md](PRD-v5-trabajo-diario.md) y
+  [PRD-v5-1-arreglos.md](PRD-v5-1-arreglos.md).

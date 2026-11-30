@@ -16,7 +16,7 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
 - **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/slices/` y su PR o su push. El
   porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
   `docs/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`): la v4 (S60–S82), las mejoras
-  de la auditoría y la v5 (S83–S102).
+  de la auditoría, la v5 (S83–S102) y sus arreglos, la v5.1 (S103–S109).
 - **Prerrequisitos** (el paso 0): `bash scripts/prerrequisitos.sh S<NN>` revisa contra `origin/main` (los de la v5,
   contra `origin/v5`) que lo que el slice necesita ya esté hecho. Si no dice `LISTO`, el slice no se empieza.
 - **`main`, `mejoras`, `v5`**: `main` es producción; `mejoras` (que trae la v4) y `v5` (que sale de `mejoras`) esperan
