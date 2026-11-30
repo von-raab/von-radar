@@ -103,7 +103,7 @@ const piezaHTML = (f, p, hoy) => {
     : '';
   const on = SELP.tiene(String(f.id));
   return `<li class="pl-pieza ${e}${on ? ' elegida' : ''}" data-plan="${f.id}">
-    <input type="checkbox" class="pl-sel" data-plan-sel="${f.id}" aria-label="Elegir el ${esc(f.formato)} de ${esc(quien)}"${on ? ' checked' : ''}>
+    <label class="pl-selbox"><input type="checkbox" class="pl-sel" data-plan-sel="${f.id}" aria-label="Elegir el ${esc(f.formato)} de ${esc(quien)}"${on ? ' checked' : ''}></label>
     <span class="pl-formato">${esc(f.formato)}</span>
     ${redTxt(f.red)}
     <input type="date" class="pl-fecha" data-plan-fecha="${f.id}" value="${esc(f.fecha || '')}"

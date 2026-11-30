@@ -142,3 +142,32 @@ describe('Las piezas comprometidas bajo 390 px: la red se lee entera y no se mon
     expect(q).toMatch(/min-width:44px/);
   });
 });
+
+describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su dibujo', () => {
+  // La casilla de elegir de las tarjetas de Creadores mide 22×22 y está sobre la tarjeta que abre la ficha: un toque
+  // corrido abría la ficha. La de elegir una pieza comprometida mide 16×16. Al tacto, la zona crece a 44×44 alrededor
+  // del mismo dibujo: un ::before centrado en la de Creadores y una etiqueta que envuelve la de la pieza (como
+  // .tb-selbox del tablero).
+  const px = (cuerpo, prop) => Number(new RegExp(`(?:^|;)\\s*${prop}:(-?\\d+)px`).exec(cuerpo)?.[1]);
+  test('Creadores: el ::before de la casilla de la tarjeta cubre 44×44 centrado (22 + 11 + 11)', () => {
+    const t = reglas(bloques(css('b/creadores.css'), '@media (pointer:coarse)'));
+    const c = cuerpoDe(t, ':root[data-diseno="b"] #grid .item > .carta-sel::before');
+    expect(c).toMatch(/content:""/);
+    expect(c).toMatch(/position:absolute/);
+    expect(22 - 2 * px(c, 'inset')).toBeGreaterThanOrEqual(44);
+    // el dibujo sigue de 22×22
+    expect(cuerpoDe(reglas(sinMedia(css('b/creadores.css'))), ':root[data-diseno="b"] #grid .item > .carta-sel'))
+      .toMatch(/width:22px;height:22px/);
+  });
+  test('la pieza comprometida: su casilla va en una etiqueta de 44×44 al tacto; la casilla sigue de 16×16', () => {
+    const t = reglas(bloques(css('b/plan.css'), '@media (pointer:coarse)'));
+    const c = cuerpoDe(t, ':root[data-diseno="b"] #vCampana .pl-selbox');
+    expect(px(c, 'width')).toBeGreaterThanOrEqual(44);
+    expect(px(c, 'height')).toBeGreaterThanOrEqual(44);
+    // los márgenes negativos devuelven los 28 px de más: la fila no cambia de alto ni de ancho
+    expect(px(c, 'margin')).toBe(-14);
+    expect(cuerpoDe(reglas(sinMedia(css('b/plan.css'))), ':root[data-diseno="b"] #vCampana .pl-sel')).toMatch(/width:16px;height:16px/);
+    const plan = readFileSync(join(DIR, '..', 'vistas', 'plan.js'), 'utf8');
+    expect(plan).toMatch(/<label class="pl-selbox"><input type="checkbox" class="pl-sel"/);
+  });
+});
