@@ -6,12 +6,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
 const archivos = (dir, ext) => readdirSync(dir, { recursive: true }).filter(f => ext.some(e => f.endsWith(e)))
   .map(f => join(dir, f));
 const con = (lista, re) => lista.filter(p => re.test(readFileSync(p, 'utf8'))).map(p => relative(RAIZ, p)).sort();
 // los tests que revisan justamente que esos nombres ya no estén
-const PROPIOS = ['solo-b.test.js', 'diseno.test.js', 'version.test.js'];
+const PROPIOS = ['un-solo-diseno.test.js', 'diseno.test.js', 'version.test.js'];
 const SRC = archivos(join(RAIZ, 'src'), ['.js']).filter(p => !PROPIOS.some(f => p.endsWith('/' + f)));
 const PRUEBAS = archivos(join(RAIZ, 'pruebas'), ['.mjs']);
 

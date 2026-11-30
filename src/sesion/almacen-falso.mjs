@@ -1,5 +1,5 @@
 // El almacenamiento de mentira de los tests (no es un test: lo importan ellos; la app nunca). Es .mjs para que
-// almacenamiento.test.js (que revisa los .js de src/) no lo cuente como código que nombra localStorage.
+// revisiones/almacenamiento.test.js (que revisa los .js de src/) no lo cuente como código que nombra localStorage.
 import { vi } from 'vitest';
 
 /** Un localStorage o sessionStorage en memoria; `m` es el Map de adentro. @param {Record<string, string>} [inicial] */

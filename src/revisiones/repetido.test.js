@@ -4,7 +4,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const raiz = join(import.meta.dirname, '..');
+const raiz = join(import.meta.dirname, '..', '..');
 const archivos = dir => readdirSync(dir, { recursive: true }).filter(n => n.endsWith('.js') && !n.endsWith('.test.js'))
   .map(n => join(dir, n));
 const sinComentarios = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, ' ');

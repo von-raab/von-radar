@@ -6,7 +6,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const raiz = join(import.meta.dirname, '..');
+const raiz = join(import.meta.dirname, '..', '..');
 const deCarpeta = c => readdirSync(join(raiz, c))
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));

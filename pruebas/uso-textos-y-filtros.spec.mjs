@@ -2,7 +2,7 @@
 // el cliente" visible desde antes de guardar, textos viejos fuera, "Vista lista" solo en Creadores, una palabra por
 // concepto en el acceso (contraseña, usuario, aparato) y nombre para los filtros sin etiqueta. Lo puro está en
 // src/calculo/personas.test.js (rangoDeTramos), filtros.test.js (categoriaComoRango), listas.test.js (estadoCompartir)
-// y src/textos.test.js. Fixture y seed sintéticos.
+// y src/revisiones/textos.test.js. Fixture y seed sintéticos.
 import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, irACreadores, vigilarErrores, armarPropuesta } from './radar.mjs';
 import { escribirBase } from './sesiones.mjs';

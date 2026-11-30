@@ -5,7 +5,7 @@ import { test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const html = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8');
+const html = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
 const etiquetaDe = id => html.match(new RegExp(`<[a-z]+\\b[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? '';
 const clases = id => (etiquetaDe(id).match(/\bclass="([^"]*)"/)?.[1] ?? '').split(/\s+/);
 

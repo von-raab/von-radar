@@ -212,6 +212,6 @@ test('en src/, localStorage solo aparece en el store de las preferencias del dis
   // diseno.js (el tema antes del login y la limpieza del diseño clásico retirado), inactividad.js (S76, la marca de la última actividad) y datos/cliente.js
   // (S82: dónde queda la sesión y la casilla "Mantener mi sesión iniciada") son las excepciones: corren en arranque.js
   // antes del login, que no importa ui/, y solo guardan estado del aparato, siempre con try/catch. Lo mismo, y
-  // sessionStorage, lo revisa src/almacenamiento.test.js sin Supabase local.
+  // sessionStorage, lo revisa src/revisiones/almacenamiento.test.js sin Supabase local.
   expect(con.sort()).toEqual([path.join('datos', 'cliente.js'), path.join('app', 'diseno.js'), path.join('sesion', 'inactividad.js'), path.join('ui', 'store.js')].sort());
 });

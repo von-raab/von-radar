@@ -7,7 +7,7 @@ import { test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const raiz = join(import.meta.dirname, '..');
+const raiz = join(import.meta.dirname, '..', '..');
 const leer = ruta => readFileSync(join(raiz, ruta), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
 
 /** Los campos de un HTML sin nombre: [id o etiqueta]. */

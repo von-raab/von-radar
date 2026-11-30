@@ -5,7 +5,7 @@
 import { test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { KAL } from './ui/kal.js';
+import { KAL } from '../ui/kal.js';
 
 // Rendimiento (2026-11-16): las 12 poses de Kal.AI son archivos aparte (ui/kal/*.webp) que Vite publica con hash; la
 // carita del botón de la barra sigue incrustada (ui/kal-cara.js: se ve al entrar, sin esperar nada).

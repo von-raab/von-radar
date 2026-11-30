@@ -795,7 +795,7 @@ export const montarCampanas = () => {
 
 // El pie de Crear campaña: de dónde salen los creadores sugeridos y los números de la proyección. Cita la campaña
 // medida del benchmark solo si la carga la trae (hayBench); sin ella decía "undefined publicaciones". 2026-11-17: sin
-// el lema del prototipo (src/textos.test.js lo vigila). 2026-11-18: los valores son los de Ajustes (CFG), los que usa
+// el lema del prototipo (src/revisiones/textos.test.js lo vigila). 2026-11-18: los valores son los de Ajustes (CFG), los que usa
 // el cálculo, con el medido al lado si un admin cambió alguno (vistas/proyeccion-textos.js), y de dónde sale la
 // referencia de alcance de cada tamaño (vistas/referencia.js).
 const pintarPieCamp = () => {

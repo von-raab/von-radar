@@ -4,7 +4,7 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const leer = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const leer = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 const html = leer('index.html');
 // la etiqueta de apertura del elemento con ese id
 const etiqueta = id => {

@@ -1,4 +1,4 @@
-// VERSION (S31). 2026-11-19: esB() se fue con el diseño clásico (src/solo-b.test.js revisa que nadie lo use).
+// VERSION (S31). 2026-11-19: esB() se fue con el diseño clásico (src/revisiones/un-solo-diseno.test.js revisa que nadie lo use).
 import { test, expect } from 'vitest';
 import * as version from './version.js';
 
