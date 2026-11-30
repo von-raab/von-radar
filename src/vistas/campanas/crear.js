@@ -9,7 +9,7 @@ import { SON, sfx } from '../../ui/sonido.js';
 import { leerCampoNum } from '../../ui/campos-num.js';
 import { TRAMO_LBL } from '../../calculo/personas.js';
 import { proyectar as proyectarCon } from '../../calculo/proyeccion.js';
-import { validarQue, validarVariantes } from '../../calculo/brief.js';
+import { validarQue, validarVariantes, slugCamp } from '../../calculo/brief.js';
 import { validarCuentasMarca } from '../../calculo/cruce.js';
 import { extraInvitado } from '../../calculo/invitados.js';
 import { notaComoSeCalcula, msgsProyectar } from '../proyeccion-textos.js';
@@ -33,8 +33,6 @@ export const proyectar = () => proyectarCon(SEL, PID,
 const msgs = () => msgsProyectar({ n: P.length, cuentas: M.n_cuentas, b: B, cfg: CFG, def: CFG_DEF });
 // hoyISO y diaMas (la fecha de Chile, sin el salto de día de toISOString) viven en ui/fechas.js.
 export const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
-const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
-  .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
 
 /* ---------- la campaña queda lista: las plantillas entran volando ---------- */
 // Movimiento con sentido: cada creador elegido "vuela" a su lugar en el equipo. Rápido (bajo

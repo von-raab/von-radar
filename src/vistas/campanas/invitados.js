@@ -11,7 +11,8 @@ import { combobox } from '../../ui/combobox.js';
 import { avisar } from '../../ui/avisos.js';
 import { textoAviso, reinsertar } from '../../calculo/avisos.js';
 import { PLATAFORMAS, FORMATOS, agregarKeyword, keywordsUsadas } from '../../calculo/brief.js';
-import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas } from '../../calculo/invitados.js';
+import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas, personalidadesEnUso }
+  from '../../calculo/invitados.js';
 import { pieProyeccion } from '../proyeccion-textos.js';
 import { referenciaDe } from '../referencia.js';
 import { B, P, PID, CFG, CFG_DEF, T, erRank, todasCampanas } from '../../app/estado.js';
@@ -36,7 +37,7 @@ let kwCombo = null, ciudadCombo = null;
    S38 (el flujo "Poner en marcha" tipo Lefty) viene después sobre este archivo: tiene SEL, INV y
    BRIEF en memoria al crear, y después de recargar lee campana_creadores (el adaptador las deja en
    el historial de cada persona, p.hist, con `redes_seguir`, `piezas_por_formato` y `canje`). */
-/** @type {Map<string, import('../calculo/invitados.js').Invitado>} */
+/** @type {Map<string, import('../../calculo/invitados.js').Invitado>} */
 export const INV = new Map();
 export const FIL = { ciudades: new Set(), pers: '' };
 let persCombo = null;
@@ -91,7 +92,7 @@ export const pintarBrief = () => {
     : 'Define qué campaña es: plataformas, formatos, fechas, keywords y qué sí y qué no';
   $('fCiudadLbl').htmlFor = 'fCiudadIn';
   if (CREAR.briefPintado) {
-    kwCombo?.opciones(opcionesKw()); persCombo?.opciones([{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso().map(x => ({ v: x, l: x }))]);
+    kwCombo?.opciones(opcionesKw()); persCombo?.opciones([{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso(T.pers).map(x => ({ v: x, l: x }))]);
     return;
   }
   CREAR.briefPintado = true;
@@ -126,13 +127,6 @@ const quitarCiudad = c => {
   FIL.ciudades.delete(c); sfx('menos'); pintarCiudades(); pintarSug();
   ciudadCombo?.input.focus();
 };
-// La personalidad: las etiquetas que el equipo ya le puso a alguien (personas.personalidad), de la más
-// usada a la menos. Lo que nadie tiene no se ofrece: no filtraría a nadie.
-const personalidadesEnUso = () => {
-  const veces = new Map();
-  Object.values(T.pers || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(v => veces.set(v, (veces.get(v) || 0) + 1)));
-  return [...veces].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([v]) => v);
-};
 const pintarFiltrosB = () => {
   $('fCiudadB').innerHTML = '<div class="kws"><div class="chips" id="fCiudadChips"></div><div id="fCiudadCombo"></div></div>';
   ciudadCombo = combobox($('fCiudadCombo'), { id: 'fCiudadIn', opciones: opcionesCiudad(), libre: true, soloLista: true,
@@ -142,7 +136,7 @@ const pintarFiltrosB = () => {
   ciudadCombo.input.setAttribute('aria-labelledby', 'fCiudadLbl');
   pintarCiudades();
   persCombo = combobox($('fPersB'), { id: 'fPersIn', valor: FIL.pers, placeholder: 'Cualquiera',
-    opciones: [{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso().map(v => ({ v, l: v }))],
+    opciones: [{ v: '', l: 'Cualquiera' }, ...personalidadesEnUso(T.pers).map(v => ({ v, l: v }))],
     nada: 'Nadie tiene esa personalidad', alElegir: v => { FIL.pers = v; pintarSug(); } });
 };
 // Los filtros nuevos tal como los lee calculo/invitados.js (las ciudades las mira candidatos()).

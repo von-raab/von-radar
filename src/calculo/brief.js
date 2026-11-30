@@ -236,3 +236,11 @@ export const juntarPorque = (base, cambios) => {
   }
   return out;
 };
+
+/**
+ * El código de una campaña nueva se arma con esto (vistas/campanas/crear.js): `slugCamp(cliente) + '-' + slugCamp(nombre)`.
+ * Sin acentos, en minúsculas, lo que no es letra o número pasa a un guion, y hasta 34 caracteres; vacío, "campana".
+ * @returns {string}
+ */
+export const slugCamp = (/** @type {unknown} */ t) => String(t || 'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
+  .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);

@@ -1,7 +1,7 @@
 // A quién invitamos, v2 (S37): los filtros de B y lo que se guarda por invitado. Todo inventado.
 import { describe, test, expect } from 'vitest';
 import { canjeDe, generoAudiencia, rangoEdad, calzaEdad, calzaCanje, coincideBusqueda, pasaFiltrosB,
-  canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas, extraInvitado } from './invitados.js';
+  canjePromedio, redesSeguirDe, piezasPorFormato, totalPiezas, extraInvitado, personalidadesEnUso } from './invitados.js';
 
 const ana = { id: 'p-ana', u: 'ana.perez', nom: 'Ana Pérez', muj: 0.72, edad_top: '25-34', seg: 50000,
   ciudades: [['Ciudad Uno', 0.4], ['Ciudad Dos', 0.2]], contacto: { tarifa: 150000, nombre_ficha: 'Ana Pérez' },
@@ -102,5 +102,18 @@ describe('lo que se guarda por invitado', () => {
       canje: '150000' })).toEqual({ redes_seguir: ['INSTA', 'TIK_TOK'], piezas_por_formato: { Reel: 2, Post: 1 }, canje: 150000 });
     expect(extraInvitado(null)).toEqual({ redes_seguir: [], piezas_por_formato: {}, canje: null });
     expect(extraInvitado({ canje: 0 }).canje).toBeNull();
+  });
+});
+
+// El filtro "Personalidad" de Crear campaña ofrece solo las etiquetas que el equipo ya le puso a alguien (T.pers).
+describe('personalidadesEnUso', () => {
+  test('de la más usada a la menos; empate, por orden alfabético', () => {
+    expect(personalidadesEnUso({ a: ['seria', 'divertida'], b: ['divertida'], c: ['cálida'], d: ['bélica'] }))
+      .toEqual(['divertida', 'bélica', 'cálida', 'seria']);
+  });
+  test('sin etiquetas, o con algo que no es una lista, nada', () => {
+    expect(personalidadesEnUso({})).toEqual([]);
+    expect(personalidadesEnUso(undefined)).toEqual([]);
+    expect(personalidadesEnUso({ a: 'texto', b: null })).toEqual([]);
   });
 });

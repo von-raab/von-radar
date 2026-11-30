@@ -182,3 +182,16 @@ export const extraInvitado = inv => {
     canje: Number.isFinite(canje) && canje > 0 ? canje : null,
   };
 };
+
+/**
+ * La personalidad del paso 2 de Crear campaña: las etiquetas que el equipo ya le puso a alguien (personas.personalidad,
+ * `pers` es id → etiquetas), de la más usada a la menos. Lo que nadie tiene no se ofrece: no filtraría a nadie.
+ * @param {Record<string, unknown> | null | undefined} pers
+ * @returns {string[]}
+ */
+export const personalidadesEnUso = pers => {
+  /** @type {Map<string, number>} */
+  const veces = new Map();
+  Object.values(pers || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(v => veces.set(v, (veces.get(v) || 0) + 1)));
+  return [...veces].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([v]) => v);
+};

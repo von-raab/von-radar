@@ -25,10 +25,10 @@ const casillaDe = pid => /** @type {HTMLSelectElement | null} */ (
 // creador desde el formulario) le cambió el estado, Deshacer no lo pisa: devuelve false.
 export const cambiarEstado = async (sel) => {
   const c = campanaActual(); if (!c) return;
-  await estadoConAviso(c, sel.dataset.estado, /** @type {import('../calculo/seguimiento.js').EstadoCreador} */ (sel.value));
+  await estadoConAviso(c, sel.dataset.estado, /** @type {import('../../calculo/seguimiento.js').EstadoCreador} */ (sel.value));
 };
 /**
- * @param {any} c la campaña @param {string} pid @param {import('../calculo/seguimiento.js').EstadoCreador} estado
+ * @param {any} c la campaña @param {string} pid @param {import('../../calculo/seguimiento.js').EstadoCreador} estado
  * @param {string} [texto] la frase del aviso; S93: el tablero pasa la suya ("Moviste a @ana a «Aceptó»")
  */
 export const estadoConAviso = async (c, pid, estado, texto = '') => {
@@ -49,7 +49,7 @@ const MOTIVO_ESTADO_CAMBIADO = 'Alguien le cambió el estado después: queda com
 /**
  * @param {any} c la campaña
  * @param {string} pid
- * @param {import('../calculo/seguimiento.js').EstadoCreador} estado
+ * @param {import('../../calculo/seguimiento.js').EstadoCreador} estado
  */
 export const ponerEstado = async (c, pid, estado) => {
   const fila = creadoresDe(c).find(f => f.p.id === pid); if (!fila) return null;

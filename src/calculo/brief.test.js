@@ -4,7 +4,7 @@ import { describe, test, expect } from 'vitest';
 import { PLATAFORMAS, FORMATOS, fechaISOValida, validarFechas, normKeyword, agregarKeyword,
   keywordsUsadas, extraBrief, QUE_MAX, QUE_LARGO, listaQue, textoQue, validarQue, PORQUE_MAX, limpiarPorque,
   juntarPorque, VARIANTES_MAX, OPCIONES_MAX, OPCION_LARGO, validarVariantes, textoVariantes, limpiarVariantes,
-  variantesTexto } from './brief.js';
+  variantesTexto, slugCamp } from './brief.js';
 
 describe('validarFechas', () => {
   test('las dos fechas bien y el término después del inicio', () => {
@@ -198,5 +198,18 @@ describe('variantes del producto', () => {
   test('variantesTexto: cómo se lee en la campaña', () => {
     expect(variantesTexto([{ nombre: 'Talla', opciones: ['S', 'M', 'L'] }, { nombre: 'Color', opciones: ['Rojo'] }]))
       .toEqual(['Talla (S, M, L)', 'Color (Rojo)']);
+  });
+});
+
+// El código de una campaña nueva es slugCamp(cliente) + '-' + slugCamp(nombre) (vistas/campanas/crear.js).
+describe('slugCamp', () => {
+  test('sin acentos, en minúsculas y con guiones', () => {
+    expect(slugCamp('Campaña de Verano')).toBe('campana-de-verano');
+    expect(slugCamp('  ¡Ñandú & Cía!  ')).toBe('nandu-cia');
+  });
+  test('vacío, es "campana"; largo, se corta en 34', () => {
+    expect(slugCamp('')).toBe('campana');
+    expect(slugCamp(null)).toBe('campana');
+    expect(slugCamp('a'.repeat(50))).toHaveLength(34);
   });
 });
