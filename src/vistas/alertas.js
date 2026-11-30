@@ -184,15 +184,51 @@ const calendarioHTML = () => {
       alerta: se cierra desde su vista o desde la alerta del Home.</p>`;
 };
 
+const MODOS = /** @type {const} */ ([['lista', 'Lista'], ['calendario', 'Calendario']]);
+
+// S107 (P9): rehacer las pestañas y el calendario con innerHTML botaba el foco al body. Antes de repintar se anota a qué
+// botón equivalía el que tenía el foco (la pestaña por su modo, el mes por su data-n, "Hoy"); después se le devuelve.
+// "Hoy" queda apagado al volver al mes de hoy: entonces el foco va a "Mes siguiente".
+/** @param {any} el @param {any[]} conts @returns {string | null} */
+const equivalente = (el, conts) => {
+  if (!el || !conts.some(c => c?.contains(el))) return null;
+  const { accion, n } = el.dataset || {};
+  if (accion === 'cps-modo') return `[data-accion="cps-modo"][data-modo="${cpsModo}"]`;
+  if (accion === 'cal-mes') return `[data-accion="cal-mes"][data-n="${n}"]`;
+  if (accion === 'cal-hoy') return '[data-accion="cal-hoy"]';
+  return null;
+};
+/** @param {string} sel @param {any[]} conts */
+const devolverFoco = (sel, conts) => {
+  const buscar = q => conts.map(c => c?.querySelector(q)).find(b => b && !b.disabled);
+  (buscar(sel) || buscar('[data-accion="cal-mes"][data-n="1"]'))?.focus({ preventScroll: true });
+};
+
 /**
- * Las pestañas Lista | Calendario de Campañas y el calendario. pintarCamps() lo llama al final.
+ * Las pestañas Lista | Calendario de Campañas y el calendario. pintarCamps() lo llama al final. Las pestañas son un
+ * tablist: solo la elegida entra con Tab (tabindex móvil) y las flechas cambian de pestaña (montarAlertas).
  */
 export const pintarCalendarioCamps = () => {
   const vista = $('vCamps'), pest = $('cpsPestanas'), cal = $('cpsCalendario');
+  const foco = equivalente(document.activeElement, [pest, cal]);
   vista.dataset.modo = cpsModo;
-  pest.innerHTML = [['lista', 'Lista'], ['calendario', 'Calendario']].map(([k, l]) =>
-    `<button type="button" role="tab" class="cpstab" aria-selected="${cpsModo === k}" data-accion="cps-modo" data-modo="${k}">${l}</button>`).join('');
+  pest.innerHTML = MODOS.map(([k, l]) =>
+    `<button type="button" role="tab" class="cpstab" aria-selected="${cpsModo === k}" tabindex="${cpsModo === k ? 0 : -1}"
+      data-accion="cps-modo" data-modo="${k}">${l}</button>`).join('');
   cal.innerHTML = cpsModo === 'calendario' ? calendarioHTML() : '';
+  if (foco) devolverFoco(foco, [pest, cal]);
+};
+
+/** Las flechas, Inicio y Fin en las pestañas de Campañas: cambian de pestaña y el foco va con ella. @param {KeyboardEvent} e */
+const teclaPestanas = e => {
+  const t = /** @type {any} */ (e.target);
+  if (t?.getAttribute?.('role') !== 'tab' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  const i = MODOS.findIndex(([k]) => k === cpsModo);
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? MODOS.length - 1
+    : (i + (e.key === 'ArrowRight' ? 1 : -1) + MODOS.length) % MODOS.length;
+  if (j !== i) { cpsModo = MODOS[j][0]; sfx('tick'); }
+  pintarCalendarioCamps();
 };
 
 // Abre la vista de la campaña (S40, como la lista de Campañas y "Tus campañas"); si no tiene vista (un pool),
@@ -275,5 +311,6 @@ export const montarAlertas = () => {
     'cal-hoy': () => { mesVisto = null; sfx('tick'); pintarCalendarioCamps(); },
     'cal-abrir': el => abrirCampana(el.dataset.id),
   });
+  $('cpsPestanas')?.addEventListener('keydown', teclaPestanas);
   cargarPasos();
 };
