@@ -20,6 +20,7 @@ import { acciones } from '../ui/acciones.js';
 import { hoyISO } from '../ui/fechas.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
+import { importarOAvisar, esVersionNueva, textoRecargar } from '../ui/version-nueva.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';
 import { partirLinks } from '../calculo/links.js';
 import {
@@ -588,7 +589,7 @@ const borrar = async id => {
 /* ---------- importar CSV o Excel ---------- */
 const celdasDe = async archivo => {
   if (/\.xlsx$/i.test(archivo.name)) {
-    const { readSheet } = await import('read-excel-file/browser');
+    const { readSheet } = await importarOAvisar(() => import('read-excel-file/browser'));   // S106 (R7)
     return /** @type {unknown[][]} */ (await readSheet(archivo));
   }
   return leerCsv(await archivo.text());
@@ -613,7 +614,10 @@ const importar = async archivo => {
   const cid = c.id;
   const res = $('cvCsvRes');
   let celdas;
-  try { celdas = await celdasDe(archivo); } catch { res.textContent = 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).'; return; }
+  try { celdas = await celdasDe(archivo); } catch (e) {
+    res.textContent = esVersionNueva(e) ? textoRecargar('leer el Excel') : 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).';
+    return;
+  }
   const imp = filasImportacion(celdas);
   const piezas = piezasDeCampana(cid);
   const linkDe = new Map(piezas.map(f => [f.id, f.link]));

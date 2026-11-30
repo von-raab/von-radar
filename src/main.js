@@ -29,6 +29,7 @@ import { montarCamposNum } from './ui/campos-num.js';
 import { guardadosPendientes, montarGuardado } from './ui/guardado.js';
 import { recargaAProposito } from './salida.js';
 import { reintentarVista, vistaTrasRecarga } from './ui/recarga-vista.js';
+import { importarOAvisar, avisarVersionNueva, esVersionNueva, fijarRecarga } from './ui/version-nueva.js';
 import { tramoDe } from './calculo/personas.js';
 import { erDesdePct, ER_BINS, erBin, percentilEmp } from './calculo/engagement.js';
 import { Phi, mediana, logStats } from './calculo/estadistica.js';
@@ -141,7 +142,7 @@ iniciarActividad();
 // Los "?" ([data-nfo]) abren la explicación de Estadística (abrirNfo), también los del Home.
 document.body.addEventListener('click', e => {
   const n = e.target.closest('[data-nfo]');
-  if (n) { e.stopPropagation(); cargarVista('est').then(m => m.abrirNfo(n.dataset.nfo)); }
+  if (n) { e.stopPropagation(); perezosa('est', m => m.abrirNfo(n.dataset.nfo)); }
 });
 
 /* Las poses de Kal.AI (KAL) viven en src/ui/kal.js y llegan con Kal.AI; la carita del botón, en ui/kal-cara.js. */
@@ -202,6 +203,14 @@ const traerVista = async v => {
   }
 };
 acciones({ 'vista-reintentar': () => reintentarVista(vistaActual, { irA }) });
+// S106 (R7): los import() que no pasan por irA (el "?", Exportar, Importar y Kal.AI; los Excel, el .pptx e Importar
+// cifras en su vista) avisan "Hay una versión nueva del Radar · Recargar" si su archivo ya no está (ui/version-nueva.js).
+// "Recargar" hace lo mismo que el Reintentar de las vistas: guarda la vista y recarga. `vite:preloadError` es lo que
+// Vite avisa cuando un import() o su CSS no llegó: el error sigue su camino (quien llamó lo dice).
+fijarRecarga(() => reintentarVista(vistaActual, { irA }));
+window.addEventListener('vite:preloadError', () => { avisarVersionNueva(); });
+/** Un módulo que carga aparte y lo que se hace con él; si no llegó por una versión nueva, ya está el aviso. */
+const perezosa = (nombre, f) => importarOAvisar(() => cargarVista(nombre)).then(f, e => { if (!esVersionNueva(e)) throw e; });
 let navegando = false;
 let silencioso = false;     // S47: repintar por un cambio en vivo no cuenta como abrir la vista
 let vistaActual = 'home';   // la vista que se ve: repintarVista la vuelve a pintar
@@ -400,14 +409,14 @@ const abrirPaleta = montarPaleta({
 // que lo cierra con el foco adentro deja el foco en ese botón antes de abrir su diálogo: al cerrarlo, vuelve ahí.
 const MENU = crearMenu({ doc: document, menu: $('menuMas'), botones: [$('navMas'), $('quien')], junto: [$('navPrincipal')] });
 const cerrarMas = () => { if (MENU.abierto()) MENU.cerrar(); };
-$('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirExportar()); };
+$('bExportar').onclick = e => { e.stopPropagation(); cerrarMas(); perezosa('mas', m => m.abrirExportar()); };
 // S65: "Cambiar mi contraseña"
 montarMiClave();
 $('bClave').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiClave(); };
 // S76: "Código y sesiones" (código de verificación y "Cerrar mis otras sesiones")
 montarMiCuenta();
 $('bCuenta').onclick = e => { e.stopPropagation(); cerrarMas(); abrirMiCuenta(YO.email); };
-$('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); cargarVista('mas').then(m => m.abrirImportar()); };
+$('bImportar').onclick = e => { e.stopPropagation(); cerrarMas(); perezosa('mas', m => m.abrirImportar()); };
 $('quien').onclick = e => { e.stopPropagation(); if (!MENU.abierto()) { MENU.abrir($('quien')); sfx('nav'); } };
 $('navMas').onclick = e => { e.stopPropagation();
   MENU.alternar($('navMas'));
@@ -450,7 +459,7 @@ const pintarIntroModo = () => { const e = $('introVal');
 
 /* ================= KAL.AI ================= */
 // S46: Kal.AI (vistas/kalai.js y sus poses) llega recién al abrirlo. Acá quedan el botón de la barra y su carita.
-const abrirKal = modo => cargarVista('kalai').then(m => m.tutAbrir(modo));
+const abrirKal = modo => perezosa('kalai', m => m.tutAbrir(modo));
 $('bTut').onclick = () => abrirKal('pregunta');
 $('bTut').querySelector('.pt').style.backgroundImage = `url("${KAL_CARA}")`;
 $('bTut').querySelector('.pt').style.backgroundPosition = '50% 46%';

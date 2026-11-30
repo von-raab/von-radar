@@ -20,6 +20,7 @@ import { avisar } from '../ui/avisos.js';
 import { guardando } from '../ui/guardado.js';
 import { combobox } from '../ui/combobox.js';
 import { descargar } from '../ui/descargar.js';
+import { importarOAvisar, esVersionNueva, textoRecargar } from '../ui/version-nueva.js';
 import { hoyISO } from '../ui/fechas.js';
 import { RED } from '../ui/redes.js';
 import { registrar } from '../datos/actividad.js';
@@ -171,13 +172,13 @@ const aplicarEtiqueta = (cambiados, filas, v, poner) => {
  */
 export const exportarLote = async gente => {
   try {
-    const { default: writeXlsxFile } = await import('write-excel-file/browser');
+    const { default: writeXlsxFile } = await importarOAvisar(() => import('write-excel-file/browser'));   // S106 (R7)
     const blob = await writeXlsxFile(filasExcel(gente, { red: RED, tramo: TRAMO_LBL }), {
       columns: COLUMNAS_EXCEL.map((c, i) => ({ width: i < 2 ? 26 : 14 })), sheet: 'Creadores' }).toBlob();
     descargar(blob, nombreExcel(hoyISO()));
     return { ok: true, n: gente.length, accion: 'excel', texto: textoLote({ accion: 'excel', n: gente.length }) };
-  } catch {
-    return { ok: false, texto: 'No se pudo armar el Excel. Vuelve a intentarlo.' };
+  } catch (e) {
+    return { ok: false, texto: esVersionNueva(e) ? textoRecargar('armar el Excel') : 'No se pudo armar el Excel. Vuelve a intentarlo.' };
   }
 };
 

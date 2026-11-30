@@ -11,6 +11,7 @@ import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { hoyISO } from '../ui/fechas.js';
 import { descargar } from '../ui/descargar.js';
+import { importarOAvisar, esVersionNueva, textoRecargar } from '../ui/version-nueva.js';
 import { P, todasCampanas } from '../estado.js';
 import { abrirCampanaVista } from './campana.js';
 import { PERIODOS_CLIENTE, rangoCliente, panelClientes, variacion, filasExcelCliente, nombreExcelCliente,
@@ -208,15 +209,18 @@ const exportarCliente = async () => {
   if (boton) boton.disabled = true;
   if (msg) { msg.className = 'cl-msg'; msg.textContent = 'Armando el Excel…'; }
   try {
-    const { default: writeXlsxFile } = await import('write-excel-file/browser');
+    const { default: writeXlsxFile } = await importarOAvisar(() => import('write-excel-file/browser'));   // S106 (R7)
     const blob = await writeXlsxFile(filasExcelCliente(x.r), { columns: COLUMNAS_EXCEL_CLIENTE,
       sheet: 'Campañas' }).toBlob();
     descargar(blob, nombreExcelCliente(x.clave === '' ? SIN_CLIENTE : x.nombre, hoyISO()));
     sfx('listo');
     if (msg) { msg.className = 'cl-msg ok'; msg.textContent = `Se descargó el Excel con ${nf(x.r.filas.length)} ${x.r.filas.length === 1 ? 'campaña' : 'campañas'}.`; }
-  } catch {
+  } catch (e) {
     sfx('nada');
-    if (msg) { msg.className = 'cl-msg error'; msg.textContent = 'No se pudo armar el Excel. Vuelve a intentarlo.'; }
+    if (msg) {
+      msg.className = 'cl-msg error';
+      msg.textContent = esVersionNueva(e) ? textoRecargar('armar el Excel') : 'No se pudo armar el Excel. Vuelve a intentarlo.';
+    }
   }
   EXPORTANDO = false;
   if (boton) boton.disabled = false;

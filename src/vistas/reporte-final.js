@@ -15,6 +15,7 @@ import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { hoyISO } from '../ui/fechas.js';
 import { exportarSheets, exportarSlides } from '../ui/exportar-google.js';
+import { esVersionNueva, textoRecargar } from '../ui/version-nueva.js';
 import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { reporteHTML } from '../ui/reporte-final.js';
 import { reporteFinal, piezasDeCampanaEnMemoria, docReporte, tituloArchivo } from '../calculo/reporte-final.js';
@@ -75,6 +76,7 @@ const exportarReporteFinal = async (btn, que) => {
     mensajeRf(que === 'xlsx' ? 'Se descargó el Excel. En Google Sheets: Archivo → Abrir.'
       : 'Se descargó la presentación. En Google Slides: Archivo → Abrir.', 'ok');
   } catch (err) {
+    if (esVersionNueva(err)) return mensajeRf(textoRecargar('armar el archivo'), 'error');   // S106 (R7)
     console.error('No se pudo armar el archivo del reporte', err);
     mensajeRf('No se pudo armar el archivo. Vuelve a intentarlo.', 'error');
   } finally {

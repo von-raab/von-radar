@@ -7,6 +7,7 @@ import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
 import { acciones } from '../ui/acciones.js';
 import { botonesGoogle, exportarSheets, exportarSlides, leerDoc } from '../ui/exportar-google.js';
+import { esVersionNueva } from '../ui/version-nueva.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
@@ -187,8 +188,9 @@ const exportar = async (btn, trabajo, msgs) => {
     await cargar(msgs, () => trabajo(leerDoc(doc)));
     btn.textContent = texto;
   } catch (err) {
-    console.error('No se pudo armar el archivo', err);
-    btn.textContent = 'No se pudo. Prueba de nuevo';
+    // S106 (R7): si el archivo de la librería ya no está (un deploy nuevo), el aviso fijo ofrece recargar
+    if (!esVersionNueva(err)) console.error('No se pudo armar el archivo', err);
+    btn.textContent = esVersionNueva(err) ? 'Recarga para descargar' : 'No se pudo. Prueba de nuevo';
   } finally { btn.disabled = false; }
 };
 

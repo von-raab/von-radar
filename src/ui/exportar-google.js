@@ -11,6 +11,7 @@ import { RED } from './redes.js';
 import { columnasSheet, filasSheet, laminas, nombreArchivo } from '../calculo/exportar-reporte.js';
 // S46: descargar vive aparte, para que Creadores (Exportar a Excel) no arrastre este módulo al entrar.
 import { descargar } from './descargar.js';
+import { importarOAvisar } from './version-nueva.js';
 
 /** Los dos botones (reportes.js los pinta). */
 export const botonesGoogle = () => `
@@ -57,7 +58,7 @@ export const leerDoc = doc => {
 
 /** El .xlsx del reporte (Google Sheets lo abre tal cual). */
 export const exportarSheets = async doc => {
-  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  const { default: writeXlsxFile } = await importarOAvisar(() => import('write-excel-file/browser'));   // S106 (R7)
   const blob = await writeXlsxFile(filasSheet(doc), { columns: columnasSheet(doc), sheet: 'Reporte' }).toBlob();
   descargar(blob, nombreArchivo(doc.archivo ?? doc.titulo, 'xlsx'));
 };
@@ -147,5 +148,6 @@ export const pptxDe = async ({ PptxGenJS, JSZip }, doc) => {
 
 /** El .pptx del reporte (Google Slides lo abre tal cual). */
 export const exportarSlides = async doc => {
-  descargar(await pptxDe(await import('./pptx-libs.js'), doc), nombreArchivo(doc.archivo ?? doc.titulo, 'pptx'));
+  descargar(await pptxDe(await importarOAvisar(() => import('./pptx-libs.js')), doc),   // S106 (R7)
+    nombreArchivo(doc.archivo ?? doc.titulo, 'pptx'));
 };
