@@ -110,8 +110,8 @@ cambió; ningún otro test se movió. Comentarios al día en `calculo/midia.js`,
 `private.familia`, y **0 personas comparten clave de usuario**: el importador ya funde antes de cargar, así que hoy
 ningún id cambia; el arreglo cubre las familias que aparezcan (un alta manual de un usuario que ya está).
 
-**Verificación.** `npm run lint`, `typecheck`, `npx vitest run --testTimeout=120000` (233 archivos), `build`,
-`build:test`, `chequeo-datos`, `puente-libres`, `npx playwright test --list` y `bash scripts/base-local.sh todo` (60
+**Verificación.** `npm run lint`, `typecheck`, `npx vitest run --testTimeout=120000` (236 archivos tras el rebase),
+`build`, `build:test`, `chequeo-datos`, `puente-libres`, `npx playwright test --list` y `bash scripts/base-local.sh todo` (59
 archivos pgTAP) en verde. `npm run revision-visual -- origin/v5 --detalle`: 72 pares iguales, 0 errores de consola
 (los datos de mentira no tienen fundidos ni cruzan la medianoche). Docs: `salida-v5.md` (sección y cuenta: 19
 migraciones, 60 en producción), `ESTADO.md`, `arquitectura/creadores-y-scouting.md`, `historial-avisos-mi-dia.md`,
