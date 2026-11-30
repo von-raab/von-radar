@@ -667,7 +667,7 @@
 :root[data-diseno="b"] #cfgUsuarios .usr-acciones{text-align:right}
 :root[data-diseno="b"] #cfgUsuarios .usr-acciones .pbtn{margin:2px 0 2px 6px;white-space:nowrap}
 :root[data-diseno="b"] #cfgUsuarios .usr-confirma{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--b-text)}
-:root[data-diseno="b"] #cfgUsuarios .usr-peligro{background:var(--b-neg);border-color:var(--b-neg);color:#FFFFFF}
+:root[data-diseno="b"] #cfgUsuarios .usr-peligro{background:var(--b-neg);border-color:var(--b-neg);color:var(--b-neg-sobre)}
 :root[data-diseno="b"] #cfgUsuarios .usr-peligro:hover{background:var(--b-neg-ink);border-color:var(--b-neg-ink)}
 :root[data-diseno="b"] #cfgUsuarios tr.usr-editor td{background:var(--b-raised)}
 :root[data-diseno="b"] #cfgUsuarios .usr-nueva{display:flex;flex-wrap:wrap;align-items:end;gap:10px}

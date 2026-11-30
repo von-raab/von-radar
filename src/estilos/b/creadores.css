@@ -746,7 +746,7 @@
 :root[data-diseno="b"] #vBusca .fgfila.borrando{flex-wrap:wrap;gap:8px;padding:8px 10px;background:var(--b-neg-bg)}
 :root[data-diseno="b"] #vBusca .fgpregunta{flex:1 1 100%;font-size:13px;line-height:1.45;color:var(--b-text)}
 :root[data-diseno="b"] #vBusca .fgfila .pbtn{min-height:30px;padding:0 12px;font-size:13px}
-:root[data-diseno="b"] #vBusca .fgfila .pbtn.peligro{background:var(--b-neg);border-color:var(--b-neg);color:#fff}
+:root[data-diseno="b"] #vBusca .fgfila .pbtn.peligro{background:var(--b-neg);border-color:var(--b-neg);color:var(--b-neg-sobre)}
 :root[data-diseno="b"] #vBusca .fgfila .pbtn.peligro:hover{background:var(--b-neg-ink);border-color:var(--b-neg-ink)}
 :root[data-diseno="b"] #vBusca .fgfila.editando{padding:6px 4px}
 :root[data-diseno="b"] #vBusca .fgvacio{margin:0;padding:6px 10px 12px;font-size:13px;line-height:1.5;color:var(--b-muted)}

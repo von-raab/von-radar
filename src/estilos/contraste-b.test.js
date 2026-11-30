@@ -80,3 +80,28 @@ describe('B: las reglas de campos, selects y chips usan --b-control-borde y --b-
     expect(malas).toEqual([]);
   });
 });
+
+// S107 · P12: en oscuro, el texto blanco sobre el rojo de peligro (#E5566F) daba 3,56:1. El texto sobre --b-neg es su
+// propio token, --b-neg-sobre: blanco en claro y casi negro en los dos oscuros. Los botones rojos y el número de
+// vencidas del calendario lo usan, no un #fff fijo.
+describe('B: el texto sobre el rojo de peligro llega a 4,5:1 (WCAG 1.4.3)', () => {
+  for (const [nombre, tema] of [['claro', CLARO], ['oscuro', temaCompleto(OSCURO)], ['oscuro del sistema', temaCompleto(OSCURO_SISTEMA)]]) {
+    test(`en ${nombre}, --b-neg-sobre sobre --b-neg`, () => {
+      const sobre = tema['--b-neg-sobre'];
+      expect(sobre, '--b-neg-sobre no está definido').toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(contraste(sobre, tema['--b-neg'])).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  test('ninguna regla de B pinta texto fijo sobre el fondo --b-neg', () => {
+    const malas = [];
+    for (const archivo of readdirSync(DIR_B).filter(n => n.endsWith('.css'))) {
+      for (const { selector, cuerpo } of reglas(readFileSync(join(DIR_B, archivo), 'utf8'))) {
+        if (!/background(-color)?\s*:\s*var\(--b-neg\)/.test(cuerpo)) continue;
+        const color = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(cuerpo)?.[1].trim();
+        if (color && color !== 'var(--b-neg-sobre)') malas.push(`${archivo}: ${selector.slice(-60)} → ${color}`);
+      }
+    }
+    expect(malas).toEqual([]);
+  });
+});

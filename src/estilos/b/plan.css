@@ -109,7 +109,7 @@
 :root[data-diseno="b"] #vCamps .cal-pz{grid-row:var(--f);grid-column:calc(var(--d) + 1);z-index:2;align-self:start;
   justify-self:center;min-width:16px;height:16px;margin-top:2px;padding:0 4px;border-radius:8px;background:var(--b-text);
   color:var(--b-surface);font-size:10.5px;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
-:root[data-diseno="b"] #vCamps .cal-pz.vencida{background:var(--b-neg);color:#fff}
+:root[data-diseno="b"] #vCamps .cal-pz.vencida{background:var(--b-neg);color:var(--b-neg-sobre)}
 :root[data-diseno="b"] #vCamps .cal-ley i.pz{width:10px;border-radius:50%;background:var(--b-text)}
 
 /* S97 · "Compartir revisión con el cliente": el botón a la derecha del título y, abierto, el panel con "Copiar enlace" */
