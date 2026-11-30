@@ -12,6 +12,8 @@
 //     la función `captura` las cifras de las piezas de la campaña (datos/captura.js), espera sus filas de `capturas` en
 //     vivo, relee las piezas y dice cuánto costó, con un solo "Deshacer". Sin token, el botón no existe. Cada pieza dice
 //     de dónde y de cuándo es su cifra (calculo/captura.js: origenCifra).
+//   * S109: si el pedido se corta (60 s) no se ofrece reintentarlo: "Las cifras pueden estar en camino" y se mira si su
+//     corrida ya existe (capturasEnCurso); si no hay ninguna, el pedido no llegó y el botón vuelve.
 import { esc, nf, pf, clp, urlSegura } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { RED, logo } from '../ui/redes.js';
@@ -30,7 +32,8 @@ import {
 import { enTandas, TANDA, resumenImportacion, restaurables } from '../calculo/importar-cifras.js';
 import { estadoDe } from '../calculo/seguimiento.js';
 import { capturaVisible, textoCosto, textoMotivo, origenCifra, finDeCorridas, cambiosDeCaptura } from '../calculo/captura.js';
-import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas } from '../datos/captura.js';
+import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas, capturasEnCurso }
+  from '../datos/captura.js';
 import { capturaCampanaHTML, repintarCapturaCampana } from './captura-campana.js';
 import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { formCalc } from './formulas.js';
@@ -324,9 +327,13 @@ const pedirCifras = async cid => {
   // cómo estaban las piezas: lo que "Deshacer" devuelve
   const antes = piezasDeCampana(cid).map(p => ({ ...p, extra: { ...(p.extra || {}) } }));
   ponerPide(cid, { pidiendo: true, texto: 'Pidiendo cifras… (tarda unos minutos)' });
-  const r = await guardando(actualizarCifras(cid), 'el pedido de cifras', { id: cid, reintentar: () => pedirCifras(cid) });
+  // S109 (R5): el corte (60 s sin respuesta, o la red que se cae a mitad) no dice si el pedido llegó: no va a la barra
+  // con "Reintentar" (otro pedido podría ser otra corrida pagada); se mira si su corrida ya existe
+  const pedido = actualizarCifras(cid).catch(e => (e?.tipo === 'red' ? { ok: false, motivo: EN_CAMINO } : Promise.reject(e)));
+  const r = await guardando(pedido, 'el pedido de cifras', { id: cid, reintentar: () => pedirCifras(cid) });
   if (!r.ok) { ponerPide(cid, { pidiendo: false, texto: '' }); return; }
   const v = r.valor || {};
+  if (v.motivo === EN_CAMINO) { await buscarPedido(cid, antes); return; }
   if (!v.ok) {
     if (v.motivo === 'apagada' || v.motivo === 'no_configurado') await estadoCaptura({ forzar: true });
     const e = estadoCapturaGuardado();
@@ -335,6 +342,30 @@ const pedirCifras = async cid => {
     return;
   }
   esperarCorridas(cid, (v.capturas || []).map(Number), antes);
+};
+
+/** El motivo (solo del Radar) de un pedido que se cortó sin saber si llegó. */
+const EN_CAMINO = 'en_camino';
+
+/**
+ * S109 (R5): tras el corte, ¿llegó el pedido? Si su corrida está en vuelo, la espera como siempre; si no hay ninguna,
+ * no llegó y se puede volver a pedir.
+ * @param {string} cid @param {any[]} antes
+ */
+const buscarPedido = async (cid, antes) => {
+  ponerPide(cid, { pidiendo: true, texto: 'Las cifras pueden estar en camino…' });
+  let filas;
+  try { filas = await capturasEnCurso(cid); } catch {
+    ponerPide(cid, { pidiendo: false, texto: 'Las cifras pueden estar en camino: vuelve a abrir la campaña en un rato' });
+    return;
+  }
+  const ids = (filas || []).map((/** @type {any} */ f) => Number(f.id)).filter(Number.isFinite);
+  if (!ids.length) {
+    ponerPide(cid, { pidiendo: false, texto: 'El pedido no llegó. Vuelve a intentar' });
+    sfx('nada');
+    return;
+  }
+  esperarCorridas(cid, ids, antes);
 };
 
 /**

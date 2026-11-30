@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 const h = vi.hoisted(() => ({
   acciones: {}, oyentes: {}, dom: new Map(), avisos: [], base: [], fallas: [], ediciones: [],
   estado: { configurado: false }, pedidos: [], respuesta: null, oyenteCapturas: null, paradas: 0, filasCapturas: [],
-  campana: null,
+  campana: null, releidas: [], enCurso: [],
 }));
 const nodo = id => {
   if (!h.dom.has(id)) h.dom.set(id, { id, value: '', innerHTML: '', textContent: '', setAttribute() {},
@@ -33,6 +33,7 @@ vi.mock('../datos/captura.js', () => ({
   estadoCapturaGuardado: () => h.estado,
   actualizarCifras: async cid => { h.pedidos.push(cid); if (h.respuesta instanceof Error) throw h.respuesta; return h.respuesta; },
   leerCapturas: async () => h.filasCapturas,
+  capturasEnCurso: async cid => { h.releidas.push(cid); if (h.enCurso instanceof Error) throw h.enCurso; return h.enCurso; },
   escucharCapturas: (ids, f) => { h.oyenteCapturas = f; return () => { h.paradas++; }; },
 }));
 // S102: la línea de captura de la campaña (solo admin) tiene su propio test (captura-campana.test.js)
@@ -62,7 +63,7 @@ beforeEach(() => {
   h.dom.clear(); h.avisos.length = 0; h.fallas.length = 0; h.pedidos.length = 0; h.ediciones.length = 0;
   nCampana++;
   h.base.length = 0; h.base.push(pieza()); h.estado = { configurado: false }; h.respuesta = null;
-  h.oyenteCapturas = null; h.paradas = 0; h.filasCapturas = [];
+  h.oyenteCapturas = null; h.paradas = 0; h.filasCapturas = []; h.releidas.length = 0; h.enCurso = [];
   h.campana = { id: `c${nCampana}` };
 });
 
@@ -163,12 +164,48 @@ describe('configurada y encendida', () => {
     expect(h.avisos.at(-1).t).toBe('No se pudieron traer las cifras. Vuelve a intentar más tarde');
     expect(h.avisos.at(-1).o.deshacer).toBe(null);
   });
-  it('sin red: lo dice la barra de guardado y el botón vuelve', async () => {
+  // S109 (R5): el corte (60 s) no dice si el pedido llegó: no se ofrece reintentarlo (sería otra corrida pagada); se
+  // mira si su corrida ya existe
+  it('tras el corte no ofrece Reintentar: "Las cifras pueden estar en camino" y espera la corrida que sí llegó', async () => {
     await pintar();
-    h.respuesta = Object.assign(new Error('No pudimos conectar con el servidor.'), { tipo: 'red' });
+    h.respuesta = Object.assign(new Error('No pudimos conectar con el servidor.'), { name: 'ErrorGuardado', tipo: 'red' });
+    h.enCurso = [{ id: 51, estado: 'corriendo' }];
+    await h.acciones['cv-pz-actualizar']();
+    expect(h.fallas).toEqual([]);   // la barra no dice "no se guardó" ni ofrece reintentar
+    expect(h.pedidos).toEqual([h.campana.id]);   // un solo pedido
+    expect(h.releidas).toEqual([h.campana.id]);
+    expect(html()).toContain('Las cifras pueden estar en camino');
+    expect(html()).toContain('disabled');
+    h.oyenteCapturas({ id: 51, estado: 'terminada', costo_usd: 0.02 });
+    await espera(10);
+    expect(h.avisos.at(-1).t).toBe('Cifras actualizadas · US$0,02');
+    expect(html()).not.toContain('disabled');
+  });
+  it('tras el corte, si no hay ninguna corrida en vuelo, el pedido no llegó: lo dice y el botón vuelve', async () => {
+    await pintar();
+    h.respuesta = Object.assign(new Error('No pudimos conectar con el servidor.'), { name: 'ErrorGuardado', tipo: 'red' });
+    await h.acciones['cv-pz-actualizar']();
+    expect(h.fallas).toEqual([]);
+    expect(html()).toContain('El pedido no llegó. Vuelve a intentar');
+    expect(html()).toContain('>Actualizar cifras<');
+    expect(html()).not.toContain('disabled');
+    expect(h.oyenteCapturas).toBe(null);
+  });
+  it('tras el corte, si tampoco se pueden leer las corridas: que vuelva a abrir la campaña en un rato', async () => {
+    await pintar();
+    h.respuesta = Object.assign(new Error('No pudimos conectar con el servidor.'), { name: 'ErrorGuardado', tipo: 'red' });
+    h.enCurso = new Error('sin red');
+    await h.acciones['cv-pz-actualizar']();
+    expect(h.fallas).toEqual([]);
+    expect(html()).toContain('Las cifras pueden estar en camino: vuelve a abrir la campaña en un rato');
+    expect(html()).not.toContain('disabled');
+  });
+  it('otro error de la función (no el corte) sigue en la barra de guardado', async () => {
+    await pintar();
+    h.respuesta = Object.assign(new Error('No se pudieron pedir las cifras.'), { name: 'ErrorGuardado', tipo: 'base' });
     await h.acciones['cv-pz-actualizar']();
     expect(h.fallas.map(f => f.que)).toEqual(['el pedido de cifras']);
-    expect(html()).toContain('>Actualizar cifras<');
+    expect(h.releidas).toEqual([]);
     expect(html()).not.toContain('disabled');
   });
   it('si la función dice que se apagó, el botón desaparece', async () => {

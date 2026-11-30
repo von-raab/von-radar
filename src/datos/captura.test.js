@@ -31,7 +31,8 @@ vi.mock('./cliente.js', () => ({
   },
 }));
 
-import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas, olvidarEstadoCaptura } from './captura.js';
+import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, escucharCapturas, olvidarEstadoCaptura,
+  capturasEnCurso } from './captura.js';
 
 /** Un error de supabase.functions.invoke con su respuesta (como FunctionsHttpError). */
 const errorHttp = (status, cuerpo) => ({ data: null, error: { name: 'FunctionsHttpError', context: new Response(JSON.stringify(cuerpo), { status }) } });
@@ -113,5 +114,18 @@ describe('las corridas', () => {
     alLlegar({ new: { id: 5, estado: 'terminada' } });
     expect(vistos).toHaveLength(1);
     expect(red.quitados).toEqual([c]);
+  });
+});
+
+// S109 (R5): tras el corte de 60 s, el Radar no vuelve a pedir: mira si el pedido llegó (su fila ya existe en vuelo).
+describe('capturasEnCurso', () => {
+  it('las "Actualizar cifras" en vuelo de esa campaña: solo id, estado y costo', async () => {
+    expect(await capturasEnCurso('c1')).toEqual([{ id: 1, estado: 'terminada' }]);
+    const q = red.consultas[0];
+    expect(q.tabla).toBe('capturas');
+    expect(q.pasos).toContainEqual(['select', ['id, estado, costo_usd']]);
+    expect(q.pasos).toContainEqual(['eq', ['campana_id', 'c1']]);
+    expect(q.pasos).toContainEqual(['eq', ['motivo', 'manual']]);
+    expect(q.pasos).toContainEqual(['in', ['estado', ['pendiente', 'corriendo']]]);
   });
 });

@@ -7,6 +7,8 @@
 //   * actualizarCifras(campana): las corridas de posts de esa campaña → {ok, capturas} o {ok: false, motivo}. Sin red
 //     lanza un ErrorGuardado (lo dice la barra de guardado, con reintentar).
 //   * leerCapturas / escucharCapturas: la vista espera sus corridas en vivo (capturas está en Realtime desde S98).
+//   * capturasEnCurso(campana): S109, las "Actualizar cifras" en vuelo de esa campaña (tras el corte de 60 s, para saber
+//     si el pedido llegó sin volver a pedirlo).
 import { supabase } from './cliente.js';
 import { pedir, ErrorGuardado } from './trabajo.js';
 
@@ -69,6 +71,13 @@ export const actualizarCifras = async campanaId => {
 
 /** Estado y costo de esas corridas (la RLS: las de campañas que la persona ve). @param {number[]} ids */
 export const leerCapturas = ids => pedir(supabase.from('capturas').select('id, estado, costo_usd').in('id', ids));
+
+/**
+ * S109 (R5): las "Actualizar cifras" de esa campaña que siguen en vuelo (la función crea su fila apenas llega el
+ * pedido). Lanza un ErrorGuardado. @param {string} campanaId
+ */
+export const capturasEnCurso = campanaId => pedir(supabase.from('capturas').select('id, estado, costo_usd')
+  .eq('campana_id', campanaId).eq('motivo', 'manual').in('estado', ['pendiente', 'corriendo']));
 
 let nCanalCapturas = 0;
 /**
