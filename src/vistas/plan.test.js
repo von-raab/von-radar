@@ -18,7 +18,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
   return p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error }));
 } }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
-vi.mock('../estado.js', () => ({ T: { plan: h.plan } }));
+vi.mock('../app/estado.js', () => ({ T: { plan: h.plan } }));
 vi.mock('../datos/memoria.js', () => ({ filasActuales: () => ({ piezas: h.piezas || [] }) }));
 vi.mock('./publicaciones.js', () => ({ piezasDeCampana: () => [] }));
 // S96: el panel de la pieza tiene su propio test (vistas/pieza.test.js)

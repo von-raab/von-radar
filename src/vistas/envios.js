@@ -8,7 +8,7 @@ import { leerEnvios } from '../datos/formularios.js';
 import { registrar } from '../datos/actividad.js';
 import { descargar } from '../ui/descargar.js';
 import { hoyISO } from '../ui/fechas.js';
-import { P } from '../estado.js';
+import { P } from '../app/estado.js';
 import { ultimasAceptadas, filasEnvios, ENCABEZADO_ENVIOS } from '../calculo/formulario.js';
 
 /** @typedef {{ok: true, n: number, texto: string} | {ok: false, texto: string}} ResultadoEnvios */

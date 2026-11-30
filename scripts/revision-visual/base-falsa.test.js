@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import { entornoCliente, soltarEntorno } from '../../src/almacen-falso.mjs';
+import { entornoCliente, soltarEntorno } from '../../src/sesion/almacen-falso.mjs';
 import { revisar } from '../chequeo-datos.js';
 import { crearBaseFalsa, TABLAS, RPC, FUNCIONES, BUCKETS, SUPA } from './base-falsa.mjs';
 

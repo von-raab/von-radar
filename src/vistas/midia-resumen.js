@@ -10,7 +10,7 @@ import { hoyISO } from '../ui/fechas.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { irA } from '../ui/navegacion.js';
-import { T, P, D, YO, CFG, todasCampanas } from '../estado.js';
+import { T, P, D, YO, CFG, todasCampanas } from '../app/estado.js';
 import { estadoDe } from '../calculo/seguimiento.js';
 import { itemsMiDia, contarVencidos, resumenMiDia, vencidosTxt } from '../calculo/midia.js';
 import { revisionDe } from '../calculo/cruce.js';

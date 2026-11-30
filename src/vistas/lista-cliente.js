@@ -16,7 +16,7 @@ import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { DECISION_TXT, resumenLista, respuestasPorCreador, textoResumen, estadoCompartir } from '../calculo/listas.js';
 import { leerRespuestasLista, escucharRespuestasLista } from '../datos/respuestas.js';
-import { PID } from '../estado.js';
+import { PID } from '../app/estado.js';
 
 const ESTADO_TXT = { borrador: 'Borrador', enviada: 'Enviada', aprobada: 'Aprobada por el cliente', descartada: 'Descartada',
   nueva: 'Sin guardar' };

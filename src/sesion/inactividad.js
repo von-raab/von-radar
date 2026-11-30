@@ -6,7 +6,7 @@
 //
 // Como diseno.js, lo usa arranque.js (que no importa ui/): por eso toca localStorage acá mismo, siempre con try/catch.
 // Sin almacenamiento (modo privado) no hay marca y no se cierra nada.
-import { vencioInactividad, horasInactividad } from './calculo/inactividad.js';
+import { vencioInactividad, horasInactividad } from '../calculo/inactividad.js';
 
 export const CLAVE_ULTIMA = 'radar_ultima_actividad';
 const CLAVE_AVISO = 'radar_cierre_inactividad';

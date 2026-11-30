@@ -2,7 +2,7 @@
 // sesión (según la casilla "Mantener mi sesión iniciada", leída antes de crear el cliente), la casilla misma y las
 // marcas del aparato. supabase-js y los dos almacenamientos son de mentira; la URL y la clave, inventadas.
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { memoria, roto, entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
+import { memoria, roto, entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 import { esFallaDeRed, MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
 
 const creados = vi.hoisted(() => []);

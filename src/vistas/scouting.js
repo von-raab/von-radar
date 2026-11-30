@@ -21,7 +21,7 @@ import { erParaCliente } from '../calculo/engagement.js';
 import { mismoBrief } from '../calculo/trabajo.js';
 import { juntarPorque, PORQUE_MAX } from '../calculo/brief.js';
 import { crearPropuestas, guardarPropuesta, leerPropuesta } from '../datos/trabajo.js';
-import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../estado.js';
+import { P, PID, CFG, T, YO, alcEsp, fundirPorId, esAdmin, versionP } from '../app/estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
 import { referenciaDe } from './referencia.js';

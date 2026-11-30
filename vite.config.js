@@ -8,8 +8,8 @@ import { conManual } from './scripts/manual.js';
 // npm run build:test  → dist-test/: igual, con el puente de pruebas (ver main.js).
 //
 // Desde S18 los datos no van en el bundle: la app los lee de Supabase después del login, y el build ya no es
-// de un solo archivo (sin vite-plugin-singlefile: no se publica más en el artifact). src/arranque.js es la
-// entrada: login y carga; src/main.js, el Radar, se importa recién con los datos en memoria y queda en su
+// de un solo archivo (sin vite-plugin-singlefile: no se publica más en el artifact). src/app/arranque.js es la
+// entrada: login y carga; src/app/main.js, el Radar, se importa recién con los datos en memoria y queda en su
 // propio archivo.
 
 // S53: las páginas públicas (/p/<tipo>/<token>) son otra entrada, publico.html, sin la app del Radar. En Vercel
@@ -47,11 +47,11 @@ const manualDelRadar = () => ({
   },
 });
 
-// El puente de pruebas (la última línea de src/main.js) es un eval directo a propósito, y solo existe en el build de
+// El puente de pruebas (la última línea de src/app/main.js) es un eval directo a propósito, y solo existe en el build de
 // test: ahí Rolldown avisaba [EVAL] en cada `npm run build:test`. Se calla ese aviso y solo ese; cualquier otro eval o
 // aviso sigue saliendo. Test: scripts/ruido-de-pruebas.test.js.
 const callarEvalDelPuente = (nivel, log, seguir) => {
-  if (log.code === 'EVAL' && /(^|[\\/])src[\\/]main\.js$/.test(log.id || '')) return;
+  if (log.code === 'EVAL' && /(^|[\\/])src[\\/]app[\\/]main\.js$/.test(log.id || '')) return;
   seguir(nivel, log);
 };
 

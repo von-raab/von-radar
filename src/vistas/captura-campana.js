@@ -11,7 +11,7 @@ import { avisar } from '../ui/avisos.js';
 import { acciones } from '../ui/acciones.js';
 import { guardando } from '../ui/guardado.js';
 import { prepararCamposNum, leerCampoNum, revisarCampoNum } from '../ui/campos-num.js';
-import { esAdmin, cpsCambiar, todasCampanas } from '../estado.js';
+import { esAdmin, cpsCambiar, todasCampanas } from '../app/estado.js';
 import { editarCampana } from '../datos/trabajo.js';
 import { estadoCapturaGuardado, leerConfigCaptura, gastoCampana } from '../datos/captura.js';
 import { textoGastoCampana, validarTopePropio, textoMonto, configPlana } from '../calculo/captura.js';

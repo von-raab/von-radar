@@ -23,7 +23,7 @@ vi.mock('./alertas.js', () => ({ pasosLeidos: () => [
   { id: 'paso-2', campana_id: 'c-1', paso: 'Otro paso', vence: '2020-01-11', responsable: 'u-yo' },
 ] }));
 vi.mock('./recordatorios.js', () => ({ recordatoriosParaMiDia: () => [] }));
-vi.mock('../estado.js', () => ({
+vi.mock('../app/estado.js', () => ({
   T: { responsables: [], plan: [], propuestas: [] }, P: [], D: { meta: { despachos: { filas: [] } } },
   YO: { id: 'u-yo' }, CFG: {},
   todasCampanas: () => [{ id: 'c-1', nombre: 'Campaña sintética', cliente: 'Cliente', desde: '2020-01-01', hasta: '2020-02-01',

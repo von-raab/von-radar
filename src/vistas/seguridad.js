@@ -5,10 +5,10 @@
 // S82: suma los días que dura la sesión de quien entra con "Mantener mi sesión iniciada" (sesion_dias, 1 a 90).
 import { $, mensajeEn } from '../ui/dom.js';
 import { avisar } from '../ui/avisos.js';
-import { esAdmin, configGuardar } from '../estado.js';
+import { esAdmin, configGuardar } from '../app/estado.js';
 import { seguridadActual, anotarSeguridad } from '../datos/seguridad.js';
 import { estadoCodigo } from '../datos/codigo.js';
-import { cambiarHorasInactividad } from '../inactividad.js';
+import { cambiarHorasInactividad } from '../sesion/inactividad.js';
 import { validarHoras, HORAS_MIN, HORAS_MAX } from '../calculo/inactividad.js';
 import { validarDias, DIAS_MIN, DIAS_MAX } from '../calculo/sesion.js';
 

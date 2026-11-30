@@ -12,7 +12,7 @@ import { acciones } from '../ui/acciones.js';
 import { hoyISO } from '../ui/fechas.js';
 import { descargar } from '../ui/descargar.js';
 import { importarOAvisar, esVersionNueva, textoRecargar } from '../ui/version-nueva.js';
-import { P, todasCampanas } from '../estado.js';
+import { P, todasCampanas } from '../app/estado.js';
 import { abrirCampanaVista } from './campana.js';
 import { PERIODOS_CLIENTE, rangoCliente, panelClientes, variacion, filasExcelCliente, nombreExcelCliente,
   COLUMNAS_EXCEL_CLIENTE, SIN_CLIENTE } from '../calculo/clientes.js';

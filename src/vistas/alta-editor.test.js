@@ -49,7 +49,7 @@ vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
 vi.mock('./creadores.js', () => ({ render: () => {}, primeraPagina: () => {} }));
 vi.mock('./ficha.js', () => ({ abrir: () => {}, fichaAbierta: () => null, abrirEnHistorial: id => { h.enHistorial = id; } }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {}, abrirModal: () => {} }));
-vi.mock('../estado.js', () => ({
+vi.mock('../app/estado.js', () => ({
   get P() { return h.P; }, get PID() { return h.PID; }, CFG: { er_tope: 0.25 }, F: {}, get T() { return h.T; },
   YO: { id: 'u-yo' }, prepararPersona: x => x, agregarPersona: x => { h.agregadas.push(x); return x; }, quitarPersona: () => {},
   personasCambiaron: () => {}, esAdmin: () => false,

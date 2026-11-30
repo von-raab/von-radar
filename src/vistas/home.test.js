@@ -3,7 +3,7 @@
 import { describe, test, expect, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ M: { eficiencia: [] } }));
-vi.mock('../estado.js', () => ({ get M() { return h.M; }, P: [], T: {}, CFG: {}, F: {}, YO: {}, CONF: {} }));
+vi.mock('../app/estado.js', () => ({ get M() { return h.M; }, P: [], T: {}, CFG: {}, F: {}, YO: {}, CONF: {} }));
 vi.mock('./creadores.js', () => ({}));
 vi.mock('./duelo.js', () => ({}));
 vi.mock('./scouting.js', () => ({}));

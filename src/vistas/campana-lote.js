@@ -32,7 +32,7 @@ import { idsPorColumna } from '../calculo/tablero.js';
 import { modoTablero } from './tablero.js';
 import { guardarEstadoCreadores, asignarCreadores, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
 import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
-import { YO, PID } from '../estado.js';
+import { YO, PID } from '../app/estado.js';
 
 /**
  * @typedef {{p: any, h: any}} Fila un creador de la campaña (creadoresDeCampana)

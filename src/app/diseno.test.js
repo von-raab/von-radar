@@ -56,7 +56,7 @@ describe('B es el único diseño', () => {
     for (const f of ['disenoGuardado', 'aplicarDiseno', 'elegirDiseno', 'montarInterruptorDiseno']) expect(f in diseno, f).toBe(false);
   });
   test('index.html abre con data-diseno="b" fijo en <html>', () => {
-    expect(leer('../index.html')).toMatch(/<html lang="es" data-diseno="b">/);
+    expect(leer('../../index.html')).toMatch(/<html lang="es" data-diseno="b">/);
   });
   test('arranque.js limpia las claves viejas y no aplica versión', () => {
     const a = leer('./arranque.js');
@@ -67,12 +67,12 @@ describe('B es el único diseño', () => {
 
 describe('no hay interruptor «Diseño clásico»', () => {
   test('ni en index.html', () => {
-    const html = leer('../index.html');
+    const html = leer('../../index.html');
     for (const x of ['data-diseno-clasico', 'id="cfgClasico"', 'id="cfgDiseno"', 'Diseño clásico']) expect(html, x).not.toContain(x);
   });
   test('ni en el CSS', () => {
-    const css = [...readdirSync(new URL('./estilos/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => './estilos/' + f),
-      ...readdirSync(new URL('./estilos/pantallas/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => './estilos/pantallas/' + f)];
+    const css = [...readdirSync(new URL('../estilos/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => '../estilos/' + f),
+      ...readdirSync(new URL('../estilos/pantallas/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => '../estilos/pantallas/' + f)];
     expect(css.length).toBeGreaterThan(5);
     for (const f of css) expect(leer(f), f).not.toMatch(/cfgdiseno|cfgClasico|diseno-clasico/);
   });

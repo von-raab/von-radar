@@ -6,7 +6,7 @@
 // filas por pedido (max_rows), offset/limit, order, count=exact en Content-Range, latencia y abort. Las idas y vueltas
 // se cuentan con un reloj lógico (qué pedido salió después de que otro contestó), no con milisegundos. Todo sintético.
 import { describe, test, expect, afterEach } from 'vitest';
-import { entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
+import { entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
 const LATENCIA = 30;      // ms que tarda cada pedido en contestar
 const MAX_FILAS = 1000;   // max_rows de PostgREST

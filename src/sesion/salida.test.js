@@ -2,7 +2,7 @@
 // lo que pasa en `pasos`. Con el supabase-js de verdad: datos/salir.test.js.
 import { describe, test, expect } from 'vitest';
 import { crearSalida, recargaAProposito } from './salida.js';
-import { antesDeSalir, prepararSalida } from './datos/memoria.js';
+import { antesDeSalir, prepararSalida } from '../datos/memoria.js';
 
 const esperar = (ms) => new Promise(listo => setTimeout(listo, ms));
 

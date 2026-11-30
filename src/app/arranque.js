@@ -14,7 +14,7 @@
 //
 // - S76: después de la membresía, el código de verificación (TOTP): con un código activo se pide el de 6 números
 //   (#accCodigo); un admin sin código, con "Exigir código a los admins" encendido, lo activa con un QR (#accActivar).
-//   Hasta que la sesión es aal2 no se carga nada. Y el cierre por inactividad (src/inactividad.js): una sesión sin
+//   Hasta que la sesión es aal2 no se carga nada. Y el cierre por inactividad (src/sesion/inactividad.js): una sesión sin
 //   uso por más de las horas de config_equipo se cierra con "Cerramos tu sesión por inactividad".
 //
 // - S82: la casilla "Mantener mi sesión iniciada en este aparato" (#accMantener, marcada por defecto; el aparato la
@@ -28,27 +28,27 @@
 import {
   configurado, mantenerSesion, elegirMantener, inicioGuardado, anotarInicio, olvidarInicio, anotarSesionVencida,
   tomarAvisoVencida,
-} from './datos/cliente.js';
-import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from './datos/sesion.js';
-import { cargarFilas, conSonda } from './datos/cargar.js';
-import { adaptar } from './datos/adaptador.js';
+} from '../datos/cliente.js';
+import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from '../datos/sesion.js';
+import { cargarFilas, conSonda } from '../datos/cargar.js';
+import { adaptar } from '../datos/adaptador.js';
 import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga }
-  from './datos/memoria.js';
-import { dejarDeEscuchar } from './datos/vivo.js';
-import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from './datos/cache.js';
-import { armarCopia, copiaValida, edadCopia, textoEdad } from './calculo/cache.js';
+  from '../datos/memoria.js';
+import { dejarDeEscuchar } from '../datos/vivo.js';
+import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from '../datos/cache.js';
+import { armarCopia, copiaValida, edadCopia, textoEdad } from '../calculo/cache.js';
 import { limpiarDisenoViejo, aplicarTema, temaGuardado } from './diseno.js';
-import { capturarErrores, activarErrores, vaciarErrores } from './datos/errores.js';
-import { crearVerificacion } from './captcha-perezoso.js';
-import { estadoCodigo, empezarActivacion, confirmarCodigo } from './datos/codigo.js';
-import { leerSeguridad } from './datos/seguridad.js';
-import { pasoDeCodigo } from './calculo/codigo.js';
-import { cargaDespachos } from './calculo/permisos.js';
-import { AVISO_INACTIVIDAD } from './calculo/inactividad.js';
-import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from './inactividad.js';
-import { inicioSesion, vencioSesion, avisoVencida } from './calculo/sesion.js';
-import { crearSalida } from './salida.js';
-import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from './calculo/carga.js';
+import { capturarErrores, activarErrores, vaciarErrores } from '../datos/errores.js';
+import { crearVerificacion } from '../sesion/captcha-perezoso.js';
+import { estadoCodigo, empezarActivacion, confirmarCodigo } from '../datos/codigo.js';
+import { leerSeguridad } from '../datos/seguridad.js';
+import { pasoDeCodigo } from '../calculo/codigo.js';
+import { cargaDespachos } from '../calculo/permisos.js';
+import { AVISO_INACTIVIDAD } from '../calculo/inactividad.js';
+import { vigiaInactividad, anotarCierrePorInactividad, tomarAvisoInactividad } from '../sesion/inactividad.js';
+import { inicioSesion, vencioSesion, avisoVencida } from '../calculo/sesion.js';
+import { crearSalida } from '../sesion/salida.js';
+import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from '../calculo/carga.js';
 
 // S48: los errores que nadie atrapa se anotan desde ya (limpios, sin datos personales) y se mandan recién con
 // sesión y membresía (activarErrores, abajo).

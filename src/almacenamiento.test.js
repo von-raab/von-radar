@@ -15,7 +15,7 @@ const con = palabra => archivos(RAIZ).filter(r => !r.endsWith(join('ui', 'kal.js
   .map(r => relative(RAIZ, r).split(sep).join('/')).sort();
 
 test('localStorage solo aparece en el store, diseno.js, inactividad.js y datos/cliente.js', () => {
-  expect(con('localStorage')).toEqual(['datos/cliente.js', 'diseno.js', 'inactividad.js', 'ui/store.js']);
+  expect(con('localStorage')).toEqual(['app/diseno.js', 'datos/cliente.js', 'sesion/inactividad.js', 'ui/store.js']);
 });
 
 test('sessionStorage solo aparece en datos/cliente.js y el store', () => {

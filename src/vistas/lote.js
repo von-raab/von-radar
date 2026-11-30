@@ -30,7 +30,7 @@ import { repartir, textoLote, TEXTOS_LOTE, COLUMNAS_EXCEL, filasExcel, nombreExc
 import { estadoSeleccion, textosSeleccion, sobreTope } from '../calculo/seleccion.js';
 import { extraInvitado } from '../calculo/invitados.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
-import { PID, todasCampanas } from '../estado.js';
+import { PID, todasCampanas } from '../app/estado.js';
 import { persDeFila, persTodas, persFijar } from './alta-editor.js';
 
 /**

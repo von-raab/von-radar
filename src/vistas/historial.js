@@ -22,7 +22,7 @@ import { store } from '../ui/store.js';
 import { sfx } from '../ui/sonido.js';
 import { esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
 import { teclaCombobox } from '../ui/combobox.js';
-import { T, YO, PID, todasCampanas } from '../estado.js';
+import { T, YO, PID, todasCampanas } from '../app/estado.js';
 import { registrar } from '../datos/actividad.js';
 import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
 import { leerLineaDeTiempo, contarSistema, crearNota, editarNota, borrarNota, volverNota, escucharNotas } from '../datos/historial.js';

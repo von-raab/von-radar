@@ -190,7 +190,7 @@ describe('anotarContactos y contactoLeido', () => {
     expect(filasActuales().contactos.find(f => f.persona_id === 'k7')).toMatchObject({ direccion: 'd' });
   });
   it('arranque.js ya no marca contactos pendientes: la ficha los pide sola', () => {
-    const a = readFileSync(new URL('../arranque.js', import.meta.url), 'utf8');
+    const a = readFileSync(new URL('../app/arranque.js', import.meta.url), 'utf8');
     expect(a).not.toMatch(/ContactosPendientes/);
   });
 });

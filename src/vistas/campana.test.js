@@ -20,7 +20,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
 } }));
 vi.mock('../ui/esqueleto.js', () => ({ barra: () => '', esqueleto: () => '', errorBloque: () => '' }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
-vi.mock('../estado.js', () => ({
+vi.mock('../app/estado.js', () => ({
   P: h.P, T: { plan: [] }, todasCampanas: () => h.campanas,
   cpsCambiar: c => { const x = h.campanas.find(y => y.id === c.id); if (x) Object.assign(x, c); },
 }));

@@ -39,7 +39,7 @@ beforeAll(async () => {
   vi.stubGlobal('document', { dispatchEvent: () => true, querySelectorAll: () => [], getElementById: () => null });
   fijarDatos(adaptar(filas), { email: 'equipo@vonraab.com', rol: 'admin', nombre: null, id: 'u-yo' });
   fijarFilas(filas);
-  E = await import('../estado.js');
+  E = await import('../app/estado.js');
   F = await import('./favoritos.js');
 });
 

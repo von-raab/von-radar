@@ -37,7 +37,7 @@ import { estadoCaptura, estadoCapturaGuardado, actualizarCifras, leerCapturas, e
 import { capturaCampanaHTML, repintarCapturaCampana } from './captura-campana.js';
 import { leerPiezas, crearPiezas, registrarPiezas, soltarPiezas, editarPieza, borrarPiezas } from '../datos/piezas.js';
 import { formCalc } from './formulas.js';
-import { CFG, P, PID, todasCampanas } from '../estado.js';
+import { CFG, P, PID, todasCampanas } from '../app/estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { piezaDe } from '../datos/adaptador.js';
 import { revisionDe, chipsChequeo } from '../calculo/cruce.js';

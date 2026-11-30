@@ -5,7 +5,7 @@ import {
   DIAS_SESION, DIAS_MIN, DIAS_MAX, mantenerDe, textoMantener, diasSesion, validarDias, inicioDeToken, inicioSesion,
   vencioSesion, avisoVencida, crearAlmacenSesion,
 } from './sesion.js';
-import { memoria, roto } from '../almacen-falso.mjs';
+import { memoria, roto } from '../sesion/almacen-falso.mjs';
 
 const DIA = 24 * 3600 * 1000;
 const AHORA = 1_800_000_000_000;

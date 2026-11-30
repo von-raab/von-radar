@@ -13,7 +13,7 @@
 //   campaña) no se pisa: "Hay cambios nuevos de otra persona · Actualizar".
 // - La copia local de S45 queda al día (sin contactos ni despachos: la arma calculo/cache.js).
 import { avisar, quitarAvisos } from '../ui/avisos.js';
-import { YO, todasCampanas, quitarDelTrabajo } from '../estado.js';
+import { YO, todasCampanas, quitarDelTrabajo } from '../app/estado.js';
 import { filasActuales, avisoFilas, anotarFilas, anotarCambio, releerComoCarga } from '../datos/memoria.js';
 import { guardadosPendientes } from '../ui/guardado.js';
 import { adaptar, adaptarVivo } from '../datos/adaptador.js';

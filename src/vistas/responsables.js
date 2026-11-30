@@ -13,7 +13,7 @@ import { acciones } from '../ui/acciones.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
 import { sfx } from '../ui/sonido.js';
-import { T, YO, todasCampanas } from '../estado.js';
+import { T, YO, todasCampanas } from '../app/estado.js';
 import { responsablesDe, puedeCambiarResponsables, personasACargo, porAsignar, nombreDe } from '../calculo/responsables.js';
 import { leerEquipo, olvidarEquipo, agregarResponsable, quitarResponsable } from '../datos/responsables.js';
 

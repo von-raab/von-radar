@@ -4,16 +4,16 @@
 // (`reemplazarDatos(adaptar(filas))`). Sin red ni DOM; filas sintéticas, sin datos de creadores.
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-vi.mock('./datos/trabajo.js', () => ({ crearCampanas: async () => [] }));
-vi.mock('./datos/config.js', () => ({ guardarConfig: async () => ({}) }));
-vi.mock('./ui/guardado.js', () => ({
+vi.mock('../datos/trabajo.js', () => ({ crearCampanas: async () => [] }));
+vi.mock('../datos/config.js', () => ({ guardarConfig: async () => ({}) }));
+vi.mock('../ui/guardado.js', () => ({
   guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
 }));
 
-import { fijarDatos, fijarFilas } from './datos/memoria.js';
-import { adaptar, adaptarVivo } from './datos/adaptador.js';
-import { aplicarCambio, personasDeCambios, columnasDeSelect } from './calculo/vivo.js';
-import { COLUMNAS_CARGA } from './datos/cargar.js';
+import { fijarDatos, fijarFilas } from '../datos/memoria.js';
+import { adaptar, adaptarVivo } from '../datos/adaptador.js';
+import { aplicarCambio, personasDeCambios, columnasDeSelect } from '../calculo/vivo.js';
+import { COLUMNAS_CARGA } from '../datos/cargar.js';
 
 const BENCH = { emv_imp: 10, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5, campana_base: 'Importada' };
 const persona = (id, usuario, seg, o = {}) => ({ id, usuario, nombre: null, tramo: 'Nano', seg, er: 0.05, origen: 'import',

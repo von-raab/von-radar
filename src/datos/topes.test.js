@@ -3,7 +3,7 @@
 // "Revisando tu acceso") y la membresía fallaba sin decir el estado HTTP, así que con la base en pausa (503) el arranque
 // decía "Revisa tu conexión". Todo sintético: ni sesión ni filas reales.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
+import { entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
 const abortado = () => new DOMException('This operation was aborted', 'AbortError');
 

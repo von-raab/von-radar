@@ -32,7 +32,7 @@ describe('en src no quedan rastros de A', () => {
     expect(con(SRC, /contactosCompletos|CONTACTOS_COMPLETOS|cargaDespachos\([^)]*,/)).toEqual([]);
   });
   test('la clave del diseño clásico solo la nombra diseno.js, para borrarla', () => {
-    expect(con(SRC.filter(p => !p.endsWith('.test.js')), /radar_diseno_clasico/)).toEqual(['src/diseno.js']);
+    expect(con(SRC.filter(p => !p.endsWith('.test.js')), /radar_diseno_clasico/)).toEqual(['src/app/diseno.js']);
   });
 });
 

@@ -15,7 +15,7 @@ import { acciones } from '../ui/acciones.js';
 import { guardando } from '../ui/guardado.js';
 import { avisarCampo } from '../ui/aviso-campo.js';
 import { prepararCamposNum, leerCampoNum } from '../ui/campos-num.js';
-import { esAdmin, P, todasCampanas, estadoCamp } from '../estado.js';
+import { esAdmin, P, todasCampanas, estadoCamp } from '../app/estado.js';
 import { seguridadActual } from '../datos/seguridad.js';
 import { estadoCodigo } from '../datos/codigo.js';
 import { estadoCaptura, leerConfigCaptura, guardarCapturaConfig, leerCorridas, probarConexion } from '../datos/captura.js';

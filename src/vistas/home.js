@@ -18,7 +18,7 @@ import { erFueraDeRango, porQueErImposible } from '../calculo/engagement.js';
 import { estadoPropio, campanasDe, ultimaCampanaDe, ESTADO_PROPIO_LBL, kpisCampanas } from '../calculo/campanas.js';
 import { VERSION } from '../ui/version.js';
 import { hoyISO } from '../ui/fechas.js';
-import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../estado.js';
+import { P, M, T, CFG, F, YO, CONF, configGuardar, todasCampanas, estadoCamp, cpsLeer } from '../app/estado.js';
 import { carta, badges, render, primeraPagina } from './creadores.js';
 import { abrirModal, cerrarDuelo } from './duelo.js';
 import { scAbrirPropuesta, scUltimaMia } from './scouting.js';

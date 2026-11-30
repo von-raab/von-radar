@@ -9,7 +9,7 @@ import { ve, preguntaQueVe, pasosQueVe, nombreMenu } from '../ui/permisos.js';
 import { KAL, poseLista, precargarPoses } from '../ui/kal.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { logStats } from '../calculo/estadistica.js';
-import { M, B, P, CFG, F, T, fitER, erEsperado } from '../estado.js';
+import { M, B, P, CFG, F, T, fitER, erEsperado } from '../app/estado.js';
 import { contarConDato } from '../datos/contactos.js';
 import { editadosCon } from '../calculo/contacto.js';
 import { universo, Z } from './estadistica.js';

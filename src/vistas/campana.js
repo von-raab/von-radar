@@ -28,7 +28,7 @@ import { ESTADOS, ESTADO_LBL, estadoDe, cifrasCampana, piezasTxt, creadoresDeCam
 import { estadoPropio, ESTADO_PROPIO_LBL, estaArchivada, queArchivar, cerradaAMano, queCerrar, sePuedeCerrar } from '../calculo/campanas.js';
 import { queTareaHecha } from '../calculo/alertas.js';
 import { diasEntre, enDias } from '../calculo/alertas.js';
-import { P, PID, T, todasCampanas, cpsCambiar } from '../estado.js';
+import { P, PID, T, todasCampanas, cpsCambiar } from '../app/estado.js';
 import { guardarEstadoCreador, marcarPaso, editarCampana, quitarCreador, restaurarCreadores } from '../datos/trabajo.js';
 import { pasosLeidos, repintarAlertas, estadoPasos, desmarcarTarea } from './alertas.js';
 import { barra, esqueleto, errorBloque } from '../ui/esqueleto.js';

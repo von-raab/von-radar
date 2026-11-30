@@ -15,7 +15,7 @@ import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
-import { CFG, PID, fitER, erEsperado, alcEsp } from '../estado.js';
+import { CFG, PID, fitER, erEsperado, alcEsp } from '../app/estado.js';
 import { referenciaDe } from './referencia.js';
 import { registrar } from '../datos/actividad.js';
 

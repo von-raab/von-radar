@@ -17,7 +17,7 @@ vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o });
 vi.mock('../ui/guardado.js', () => ({ guardando: p => Promise.resolve(p).then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
 vi.mock('../ui/campos-num.js', () => ({ prepararCamposNum: () => {}, revisarCampoNum: () => true,
   leerCampoNum: el => (el.value.trim() === '' ? NaN : Number(el.value.replace(',', '.'))) }));
-vi.mock('../estado.js', () => ({
+vi.mock('../app/estado.js', () => ({
   esAdmin: () => h.admin,
   todasCampanas: () => h.campanas,
   cpsCambiar: fila => { const c = h.campanas.find(x => x.id === fila.id); Object.assign(c, fila); return c; },

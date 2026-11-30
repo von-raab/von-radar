@@ -22,7 +22,7 @@ import { rutValido } from '../calculo/rut.js';
 import { normU0, tramoDe, TIER, personaDeCuenta } from '../calculo/personas.js';
 import { erOkDe, erDesdePct } from '../calculo/engagement.js';
 import { P, PID, CFG, F, T, YO, prepararPersona, agregarPersona, quitarPersona,
-  personasCambiaron, esAdmin, invalidarFitER, ponerContactos } from '../estado.js';
+  personasCambiaron, esAdmin, invalidarFitER, ponerContactos } from '../app/estado.js';
 import { registrar } from '../datos/actividad.js';
 import { leerContactos } from '../datos/contactos.js';
 import { anotarContactos, contactoLeido } from '../datos/memoria.js';

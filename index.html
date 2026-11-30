@@ -16,7 +16,7 @@
      (main.js, saltarAlContenido). Con body.bloqueado no se ve, como el resto. -->
 <a class="saltar" id="saltar" href="#contenido">Saltar al contenido</a>
 <!-- ============ ACCESO (S18) ============
-     Lo único visible hasta que hay sesión, membresía y datos (body.bloqueado). Lo maneja src/arranque.js. -->
+     Lo único visible hasta que hay sesión, membresía y datos (body.bloqueado). Lo maneja src/app/arranque.js. -->
 <div class="acceso" id="acceso">
   <div class="lbox">
     <div class="lvr" aria-hidden="true">VR</div>
@@ -37,7 +37,7 @@
         <label for="accMantener"><input id="accMantener" type="checkbox" checked aria-describedby="accMantenerDe">Mantener mi sesión iniciada en este aparato</label>
         <p id="accMantenerDe">Desmárcala en un computador compartido.</p>
       </div>
-      <!-- S71: el CAPTCHA (Cloudflare Turnstile), solo si el build trae VITE_TURNSTILE_SITE_KEY (src/captcha.js) -->
+      <!-- S71: el CAPTCHA (Cloudflare Turnstile), solo si el build trae VITE_TURNSTILE_SITE_KEY (src/sesion/captcha.js) -->
       <div class="acccaptcha" id="accCaptcha" hidden></div>
       <p class="accmsg" id="accEntrarMsg" role="alert" hidden></p>
       <button class="pbtn" id="accEntrarBtn" type="submit">Entrar</button>
@@ -1038,7 +1038,7 @@
   </div>
 </div>
 
-<script type="module" src="/src/arranque.js"></script>
+<script type="module" src="/src/app/arranque.js"></script>
 <!-- S45: el Radar abrió con la copia local; la carga real corre detrás. Lo maneja arranque.js. -->
 <div class="copia-aviso" id="copiaAviso" role="status" aria-live="polite" hidden>
   <span id="copiaAvisoTxt"></span>

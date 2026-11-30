@@ -13,7 +13,7 @@ beforeAll(async () => {
     eficiencia: [{ tramo: 'Nano', piezas: 20, publicaron: 9 }, { tramo: 'Micro', piezas: 8, publicaron: 4 }],
   }, personas: [] }, { email: 'sintetico@example.com', rol: 'equipo', nombre: null });
   R = await import('./referencia.js');
-  E = await import('../estado.js');
+  E = await import('../app/estado.js');
 });
 
 describe('referenciaDe', () => {

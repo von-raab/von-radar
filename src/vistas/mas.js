@@ -23,7 +23,7 @@ import { editadosCon } from '../calculo/contacto.js';
 import { vaciarActividad, leerActividad, leerMiembros } from '../datos/actividad.js';
 import { resumirActividad, rangoPeriodo, PERIODOS, accionesAdmin } from '../calculo/actividad.js';
 import { M, B, P, CFG, CFG_DEF, T, YO, CONF, esAdmin, configGuardar, cfgGuardar, cfgEnRango, cfgRestablecer,
-  cfgVolverAGuardada, recalcER, todasCampanas } from '../estado.js';
+  cfgVolverAGuardada, recalcER, todasCampanas } from '../app/estado.js';
 import { invalidarCachesER } from './audiencia.js';
 import { DIVULGACION_DEF, validarDivulgacion } from '../calculo/cruce.js';
 import { render } from './creadores.js';
@@ -618,7 +618,7 @@ const EXP_FORMATO = 'radar-datos-locales';
 const EXP_VERSION = 1;
 // Lo único que no viaja: las preferencias de este aparato. El tema, el sonido y la entrada son de
 // quien está sentado acá, no del trabajo, y cada navegador las vuelve a elegir.
-// S76: la marca de inactividad y el aviso de cierre (src/inactividad.js) también son del aparato: no se exportan.
+// S76: la marca de inactividad y el aviso de cierre (src/sesion/inactividad.js) también son del aparato: no se exportan.
 // S82: la casilla "Mantener mi sesión iniciada", desde cuándo corre esa sesión y su aviso de cierre (datos/cliente.js), también.
 const EXP_DISPOSITIVO = ['radar_tema', 'radar_son', 'radar_intro', 'radar_intro_modo', 'radar_ultima_actividad', 'radar_cierre_inactividad',
   'radar_mantener_sesion', 'radar_sesion_desde', 'radar_cierre_vencida'];

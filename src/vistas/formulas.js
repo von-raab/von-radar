@@ -3,7 +3,7 @@
 // las guarda. Las de la base están en CONF (estado.js).
 import { nf, clp } from '../ui/formato.js';
 import { FORMULAS, evaluar } from '../calculo/formulas.js';
-import { CONF } from '../estado.js';
+import { CONF } from '../app/estado.js';
 
 /* ================= FÓRMULAS EDITABLES ================= */
 // Las fórmulas se guardan como texto y se evalúan con un intérprete propio (evaluar, en

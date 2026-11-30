@@ -16,7 +16,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: (p, que, o) => {
   return p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error }));
 } }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
-vi.mock('../estado.js', () => ({ T: h.T, YO: { id: 'u-yo', nombre: 'Yo Sintética' },
+vi.mock('../app/estado.js', () => ({ T: h.T, YO: { id: 'u-yo', nombre: 'Yo Sintética' },
   PID: new Map([['p1', { id: 'p1', u: 'sint_1' }]]), todasCampanas: () => [{ id: 'c1', nombre: 'Campaña sintética', aprobacion: true }] }));
 vi.mock('../datos/responsables.js', () => ({ leerEquipo: async () => [], equipoYaLeido: () => [{ user_id: 'u-otra', nombre: 'Otra Persona' }] }));
 vi.mock('../datos/aprobacion.js', () => {

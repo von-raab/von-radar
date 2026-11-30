@@ -22,7 +22,7 @@ import { acciones } from '../ui/acciones.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
-import { T, PID, YO, todasCampanas } from '../estado.js';
+import { T, PID, YO, todasCampanas } from '../app/estado.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { accionesPosibles, textoEstado, sinAprobar, comentariosDe, dondeQuedo, paraElCreador, queEstadoPieza,
   borradorValido, COMENTARIO_MAX, BORRADOR_MAX, hayQueReleer } from '../calculo/aprobacion.js';

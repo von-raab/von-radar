@@ -12,7 +12,7 @@ import { acciones } from '../ui/acciones.js';
 import { attrsAtajo, registrarAtajos } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
-import { T, PID, todasCampanas } from '../estado.js';
+import { T, PID, todasCampanas } from '../app/estado.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { opcionesRecordar, opcionesPosponer, posponer, recordatoriosDe, cuandoRecordatorio, pospuestoTxt, fichaDe,
   instanteDeCampos, camposDe, queRecordatorio, estadoRecordatorio, diaCorto, TEXTO_MAX } from '../calculo/recordatorios.js';

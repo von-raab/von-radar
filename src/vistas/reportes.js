@@ -12,7 +12,7 @@ import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { mediana } from '../calculo/estadistica.js';
 import { segFactor } from '../calculo/proyeccion.js';
 import { creadoresDeCampana, piezasDelReporte } from '../calculo/seguimiento.js';
-import { B, M, P, CFG } from '../estado.js';
+import { B, M, P, CFG } from '../app/estado.js';
 import { homeTot, eficienciaOrdenada, vecesRinde } from './home.js';
 
 export const REPS = [

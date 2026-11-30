@@ -221,7 +221,7 @@ export const cambiosDePieza = (pieza, r, { capturaId, actor, hoy, seguidores, em
   return cambios;
 };
 
-/** El rango de emv_imp que acepta el Radar (CFG_RANGO de src/estado.js): fuera de él vale el medido. */
+/** El rango de emv_imp que acepta el Radar (CFG_RANGO de src/app/estado.js): fuera de él vale el medido. */
 const EMV_IMP_RANGO = [0.5, 5000];
 
 /**

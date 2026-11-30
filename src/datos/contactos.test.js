@@ -2,7 +2,7 @@
 // un pedido de esa persona (las de una fundida juntas), y los conteos de Auditoría y Kal.AI salen de la base con
 // count=exact y sin filas (HEAD). Con el supabase-js de verdad y un fetch de mentira que anota cada pedido. Todo sintético.
 import { describe, test, expect, afterEach } from 'vitest';
-import { entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
+import { entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
 let pedidos;
 /** datos/contactos.js con el cliente de verdad y `responder(pedido)` → {status, cuerpo, rango}. */

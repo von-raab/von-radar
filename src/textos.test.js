@@ -10,7 +10,7 @@ const raiz = join(import.meta.dirname, '..');
 const deCarpeta = c => readdirSync(join(raiz, c))
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));
-const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/main.js', 'src/arranque.js', ...deCarpeta('src/vistas'),
+const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/app/main.js', 'src/app/arranque.js', ...deCarpeta('src/vistas'),
   ...deCarpeta('src/ui'), ...deCarpeta('src/publico'), ...deCarpeta('src/datos')];
 
 // Sin comentarios (/* */, // al comienzo o después de un espacio, <!-- -->) y con los espacios juntados: una frase
@@ -89,7 +89,7 @@ describe('ningún texto viejo o de prototipo', () => {
 //     configuración" de la app de códigos, que es otra cosa);
 //   - el aparato donde queda la sesión es el "aparato": "este equipo" se confundía con el rol y el grupo de trabajo;
 //   - el error del login habla del usuario (el campo es "Usuario o correo"), no solo del correo.
-const ARCHIVOS_CUENTAS = [...ARCHIVOS, 'src/salida.js', 'src/inactividad.js', ...deCarpeta('src/calculo'),
+const ARCHIVOS_CUENTAS = [...ARCHIVOS, 'src/sesion/salida.js', 'src/sesion/inactividad.js', ...deCarpeta('src/calculo'),
   'supabase/functions/admin-usuarios/reglas.js', 'supabase/functions/admin-usuarios/manejador.js'];
 const MEZCLADAS = [
   /\b(la|las|una|tu|su|sus|mi|otra|esa|nueva|propia|ninguna) claves?\b(?! de configuraci)/i,
@@ -138,7 +138,7 @@ describe('Eficiencia: el panel de errores dice qué hacer (U19)', () => {
 // S75: también los mensajes que ve la persona fuera de las vistas: la entrada, las páginas públicas y la capa de datos.
 describe('qué archivos se revisan', () => {
   test('la entrada, src/publico/ y src/datos/ también', () => {
-    expect(ARCHIVOS).toContain('src/arranque.js');
+    expect(ARCHIVOS).toContain('src/app/arranque.js');
     expect(ARCHIVOS).toContain('publico.html');
     expect(ARCHIVOS).toContain(join('src/publico', 'main.js'));
     expect(ARCHIVOS).toContain(join('src/datos', 'cargar.js'));

@@ -51,7 +51,7 @@ vi.mock('../datos/trabajo.js', () => ({
     return { ...x };
   },
 }));
-vi.mock('../estado.js', () => ({ get P() { return h.P; }, get PID() { return h.PID; }, CFG: { emv_imp: 1 },
+vi.mock('../app/estado.js', () => ({ get P() { return h.P; }, get PID() { return h.PID; }, CFG: { emv_imp: 1 },
   get T() { return h.T; }, YO: { id: 'u-yo' }, alcEsp: () => 0, fundirPorId: () => {}, esAdmin: () => false }));
 vi.mock('./duelo.js', () => ({ cerrarDuelo: () => {} }));
 vi.mock('./alta-editor.js', () => ({ persDe: () => [] }));

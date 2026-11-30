@@ -5,14 +5,14 @@ import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 
 // Lo que va a la base, controlado desde el test.
 const base = vi.hoisted(() => ({ crearCampanas: null, guardarConfig: null }));
-vi.mock('./datos/trabajo.js', () => ({ crearCampanas: (...a) => base.crearCampanas(...a) }));
-vi.mock('./datos/config.js', () => ({ guardarConfig: (...a) => base.guardarConfig(...a) }));
-vi.mock('./ui/guardado.js', () => ({
+vi.mock('../datos/trabajo.js', () => ({ crearCampanas: (...a) => base.crearCampanas(...a) }));
+vi.mock('../datos/config.js', () => ({ guardarConfig: (...a) => base.guardarConfig(...a) }));
+vi.mock('../ui/guardado.js', () => ({
   guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })),
 }));
 
-import { fijarDatos, fijarFilas, filasActuales } from './datos/memoria.js';
-import { adaptar } from './datos/adaptador.js';
+import { fijarDatos, fijarFilas, filasActuales } from '../datos/memoria.js';
+import { adaptar } from '../datos/adaptador.js';
 
 const BENCH = { emv_imp: 10, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 };
 const campana = (id, extra = {}) => ({ id, nombre: `Campaña ${id}`, tipo: 'campana', origen: 'radar', version: 1,
@@ -279,7 +279,7 @@ describe('estadoCamp', () => {
 describe('T al cargar', () => {
   it('S81–S92: una copia vieja sin responsables, plan, recordatorios, favoritos ni avisos los deja como listas vacías', async () => {
     vi.resetModules();
-    const mem = await import('./datos/memoria.js');
+    const mem = await import('../datos/memoria.js');
     const d = adaptar(filas());
     mem.fijarDatos({ ...d, trabajo: { ...d.trabajo, responsables: undefined, plan: null, recordatorios: undefined,
       favoritos: 'x', avisos: undefined } }, { email: 'equipo@vonraab.com', rol: 'admin', nombre: null, id: 'u-yo' });

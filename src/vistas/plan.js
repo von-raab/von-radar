@@ -24,7 +24,7 @@ import { estadoDe } from '../calculo/seguimiento.js';
 import { planDesdeInvitacion, planDeCampana, planDeCreador, estadoPlan, textoEstadoPlan, cuentasDelPlan, redDeFormato,
   queArmarPlan, queFechaPlan, queQuitarPieza, queAgregarPieza, moverFechasPlan, queMoverFechas } from '../calculo/plan.js';
 import { crearSeleccion } from '../calculo/seleccion.js';
-import { T } from '../estado.js';
+import { T } from '../app/estado.js';
 import { filasActuales } from '../datos/memoria.js';
 import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan } from '../datos/plan.js';
 import { piezasDeCampana } from './publicaciones.js';

@@ -8,7 +8,7 @@ import { esc, nf, fechaHora, kpi } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { acciones } from '../ui/acciones.js';
 import { barra, esqueleto, esqTabla, errorBloque, marcarBien } from '../ui/esqueleto.js';
-import { esAdmin } from '../estado.js';
+import { esAdmin } from '../app/estado.js';
 import { leerMiembros, vaciarActividad } from '../datos/actividad.js';
 import { leerActividadEquipo, leerCampanasCreadas, leerPropuestasCreadas, leerImportaciones } from '../datos/eficiencia.js';
 import { rangoPeriodo, PERIODOS } from '../calculo/actividad.js';

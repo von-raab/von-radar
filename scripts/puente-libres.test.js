@@ -101,7 +101,7 @@ describe('revisarPuente y el script (node scripts/puente-libres.mjs <dist-test> 
 
 describe('la línea void [...] de main.js no tiene entradas muertas', () => {
   test('cada nombre del void lo usa alguna función de enRadar en pruebas/', () => {
-    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const main = readFileSync(new URL('../src/app/main.js', import.meta.url), 'utf8');
     const delVoid = nombresDelVoid(main);
     expect(delVoid.length).toBeGreaterThan(40);
     const usados = new Set(libresDeCarpeta(new URL('../pruebas', import.meta.url).pathname).map((u) => u.nombre));

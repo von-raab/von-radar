@@ -1,16 +1,16 @@
 // Dos avisos que salen siempre y tapan los de verdad:
 //   * `npm run build:test` avisaba `[EVAL] Use of direct eval` por el puente de pruebas (la última línea de
-//     src/main.js). Es a propósito y solo existe en el build de test: se calla ese, y solo ese.
+//     src/app/main.js). Es a propósito y solo existe en el build de test: se calla ese, y solo ese.
 //   * Con Node 25 (que trae localStorage propio), cada worker de Vitest imprimía "`--localstorage-file` was provided
 //     without a valid path". Con Node 24 (.nvmrc) no pasa; en 25 o más los workers corren sin ese localStorage.
 import { describe, expect, test } from 'vitest';
 import viteConfig, { argsDeNode } from '../vite.config.js';
 
 const logDe = (mode) => viteConfig({ mode, command: 'build' }).build.rollupOptions.onLog;
-const EVAL_PUENTE = { code: 'EVAL', id: '/repo/src/main.js', message: 'Use of direct `eval`' };
+const EVAL_PUENTE = { code: 'EVAL', id: '/repo/src/app/main.js', message: 'Use of direct `eval`' };
 
 describe('el build de test no avisa por el eval del puente', () => {
-  test('el EVAL de src/main.js se calla en modo test', () => {
+  test('el EVAL de src/app/main.js se calla en modo test', () => {
     const vistos = [];
     logDe('test')('warn', EVAL_PUENTE, (nivel, log) => vistos.push(log));
     expect(vistos).toEqual([]);

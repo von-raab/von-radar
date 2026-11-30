@@ -33,7 +33,7 @@ vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/guardado.js', () => ({ guardando: async p => ({ ok: true, valor: await p }) }));
 vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
-vi.mock('../estado.js', () => ({ T: { plan: [] }, todasCampanas: () => [] }));
+vi.mock('../app/estado.js', () => ({ T: { plan: [] }, todasCampanas: () => [] }));
 vi.mock('../datos/trabajo.js', () => ({ leerPasos: async () => [], marcarPaso: async () => ({}), desmarcarPaso: async () => ({}) }));
 vi.mock('./campana.js', () => ({ abrirSiTieneVista: async () => false, cerrarCampanaConAviso: async () => false }));
 vi.mock('./midia-resumen.js', () => ({ lineaMiDia: () => '' }));

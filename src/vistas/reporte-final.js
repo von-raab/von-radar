@@ -20,7 +20,7 @@ import { montarEnlacePublico } from '../ui/enlace-publico.js';
 import { reporteHTML } from '../ui/reporte-final.js';
 import { reporteFinal, piezasDeCampanaEnMemoria, docReporte, tituloArchivo } from '../calculo/reporte-final.js';
 import { creadoresDeCampana } from '../calculo/seguimiento.js';
-import { P, T, todasCampanas } from '../estado.js';
+import { P, T, todasCampanas } from '../app/estado.js';
 import { campanaVista } from './campana.js';
 
 let COMPARTIR = false;      // el panel "Compartir reporte" abierto

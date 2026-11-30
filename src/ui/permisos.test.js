@@ -152,7 +152,7 @@ describe('quién usa la regla', async () => {
   const { readFileSync } = await import('node:fs');
   const leer = ruta => readFileSync(new URL(ruta, import.meta.url), 'utf8');
   test('irA pasa por vistaQueAbre, ⌘K por vistasQueVe y la precarga por modulosQueVe', () => {
-    const main = leer('../main.js');
+    const main = leer('../app/main.js');
     expect(main).toMatch(/v = vistaQueAbre\(v\);/);
     // S81: quién abre Equipo lo decide la regla, no una condición propia con esAdmin()
     expect(main).not.toMatch(/VISTA_EQUIPO\.vista && !?\(?esAdmin\(\)/);

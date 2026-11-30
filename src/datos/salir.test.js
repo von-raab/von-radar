@@ -6,8 +6,8 @@
 // Con el supabase-js de verdad (el de package.json) y una red de mentira. La sesión es sintética; desde S82 vive en
 // localStorage ("Mantener mi sesión iniciada") o en sessionStorage (sin mantener): salir la borra de los dos.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { crearSalida } from '../salida.js';
-import { memoria, entornoCliente, soltarEntorno } from '../almacen-falso.mjs';
+import { crearSalida } from '../sesion/salida.js';
+import { memoria, entornoCliente, soltarEntorno } from '../sesion/almacen-falso.mjs';
 
 const ahora = () => Math.floor(Date.now() / 1000);
 const sesion = (expiraEn) => ({
@@ -132,7 +132,7 @@ describe('lo pendiente antes de salir', () => {
   });
 });
 
-// "Salir" con el Radar abierto (src/salida.js, como lo arma arranque.js): el aviso SIGNED_OUT recarga la página para
+// "Salir" con el Radar abierto (src/sesion/salida.js, como lo arma arranque.js): el aviso SIGNED_OUT recarga la página para
 // cuando la sesión se cierra en otra pestaña. Desde supabase-js 2.119 ese aviso llega ANTES de `/logout`: si recargara,
 // cortaría el pedido y el refresh token quedaría vivo en Auth. Con el supabase-js de package.json, sea cual sea.
 describe('salir con el Radar abierto', () => {

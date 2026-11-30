@@ -16,20 +16,20 @@
 //   datos/memoria.js y recién ahí importa main.js (y con él este módulo). Por eso acá ya están.
 //   Lo que pinta o engancha listeners va en el montar…() de cada vista, y main.js los llama en
 //   el orden en que corría ese código cuando todo estaba en main.js.
-import { datosCargados, miembroActual, filasActuales, anotarFilas } from './datos/memoria.js';
-import { crearCampanas } from './datos/trabajo.js';
-import { campanaDeFila, contactoDe } from './datos/adaptador.js';
-import { guardarConfig } from './datos/config.js';
-import { guardando } from './ui/guardado.js';
-import { hoyISO } from './ui/fechas.js';
-import { agruparPersonas, erDudosoDe, fundirHist, TIER } from './calculo/personas.js';
-import { erOkDe } from './calculo/engagement.js';
+import { datosCargados, miembroActual, filasActuales, anotarFilas } from '../datos/memoria.js';
+import { crearCampanas } from '../datos/trabajo.js';
+import { campanaDeFila, contactoDe } from '../datos/adaptador.js';
+import { guardarConfig } from '../datos/config.js';
+import { guardando } from '../ui/guardado.js';
+import { hoyISO } from '../ui/fechas.js';
+import { agruparPersonas, erDudosoDe, fundirHist, TIER } from '../calculo/personas.js';
+import { erOkDe } from '../calculo/engagement.js';
 // fitER se importa con otro nombre: acá fitER() es la versión con caché sobre P y CFG.
-import { fitER as fitERde } from './calculo/estadistica.js';
-import { alcanceEsperado } from './calculo/proyeccion.js';
-import { refTramoDe } from './calculo/referencia.js';
-import { DIAS_MIDIA_DEF, DIAS_MIDIA_RANGO } from './calculo/midia.js';
-import { DIAS_GRACIA_DEF, DIAS_GRACIA_RANGO, DIVULGACION_DEF, divulgacionDe } from './calculo/cruce.js';
+import { fitER as fitERde } from '../calculo/estadistica.js';
+import { alcanceEsperado } from '../calculo/proyeccion.js';
+import { refTramoDe } from '../calculo/referencia.js';
+import { DIAS_MIDIA_DEF, DIAS_MIDIA_RANGO } from '../calculo/midia.js';
+import { DIAS_GRACIA_DEF, DIAS_GRACIA_RANGO, DIVULGACION_DEF, divulgacionDe } from '../calculo/cruce.js';
 
 // D son los datos tal como los armó la capa de datos (datos/adaptador.js), con la forma del JSON de
 // antes: {meta, personas}. Las personas ya llegan fusionadas (la base guarda una por creador).
@@ -57,7 +57,7 @@ let confCola = Promise.resolve();
  * Guarda columnas de config_equipo (solo un admin) y lo muestra en el indicador de guardado.
  * @param {{cfg?: any, formulas?: any, noticias?: any[], equipo?: any[]}} cambios
  * @param {string} [que] qué se guarda, dicho para la persona
- * @returns {Promise<import('./ui/guardado.js').Resultado>}
+ * @returns {Promise<import('../ui/guardado.js').Resultado>}
  */
 export const configGuardar = (cambios, que = 'la configuración') => {
   const p = confCola.then(() => guardarConfig(cambios, CONF.version))
@@ -117,7 +117,7 @@ const cfgCambios = () => {
   if (div.join('\u001f') !== DIVULGACION_DEF.join('\u001f')) c.divulgacion = div;
   return c;
 };
-/** Guarda CFG en la base (solo un admin). @returns {Promise<import('./ui/guardado.js').Resultado>} */
+/** Guarda CFG en la base (solo un admin). @returns {Promise<import('../ui/guardado.js').Resultado>} */
 export const cfgGuardar = () => configGuardar({ cfg: cfgCambios() }, 'la configuración');
 // Rangos plausibles por constante. Fuera de ellos el valor no se guarda, y si ya estaba guardado
 // (hubo un parser que convertía 48,4867 en 484.867) vuelve al medido.
@@ -256,7 +256,7 @@ export const cpsLeer = () => CPS;
 /**
  * Registra una campaña armada en el Radar: entra al tiro a la lista y se guarda en la base. Si la base no
  * la acepta, sale de la lista y el indicador de guardado dice por qué.
- * @returns {Promise<import('./ui/guardado.js').Resultado>}
+ * @returns {Promise<import('../ui/guardado.js').Resultado>}
  */
 // Las que se están guardando recién (S62): una carga completa que llegue mientras tanto no las trae, y no se sacan.
 const CPS_GUARDANDO = new Set();
@@ -387,7 +387,7 @@ export const ponerContactos = ids => {
  * (con `conservar`: la propuesta abierta). Queda lo mismo que con la carga completa, y lo guardado en cada persona
  * (el texto de búsqueda, los cachés de la paleta) sigue sirviendo. Devuelve los ids de `P` a los que les cambió el
  * historial (main.js repinta la ficha abierta si es una de ellas).
- * @param {ReturnType<typeof import('./datos/adaptador.js').adaptarVivo>} datos @param {Set<any>} [conservar]
+ * @param {ReturnType<typeof import('../datos/adaptador.js').adaptarVivo>} datos @param {Set<any>} [conservar]
  * @returns {Set<string>}
  */
 export const actualizarVivo = (datos, conservar = new Set()) => {

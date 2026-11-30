@@ -19,7 +19,7 @@ vi.mock('../ui/dom.js', () => ({ $: id => el(id) }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/navegacion.js', () => ({ irA: async () => {} }));
 vi.mock('../ui/permisos.js', () => ({ ve: () => true, preguntaQueVe: () => true, pasosQueVe: lista => lista, nombreMenu: () => 'Más' }));
-vi.mock('../estado.js', () => ({ M: { campanas: [] }, B: {}, P: [], CFG: {}, F: {}, fitER: () => ({}), erEsperado: () => 0 }));
+vi.mock('../app/estado.js', () => ({ M: { campanas: [] }, B: {}, P: [], CFG: {}, F: {}, fitER: () => ({}), erEsperado: () => 0 }));
 vi.mock('./estadistica.js', () => ({ universo: () => [], Z: {} }));
 vi.mock('./creadores.js', () => ({ render: () => {}, primeraPagina: () => {}, sincronizarTags: () => {} }));
 

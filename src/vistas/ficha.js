@@ -16,7 +16,7 @@ import { irA } from '../ui/navegacion.js';
 import { acciones } from '../ui/acciones.js';
 import { abrirCapa, cerrarCapa } from '../ui/capa.js';
 import { EDADES, TRAMO_LBL } from '../calculo/personas.js';
-import { PID, todasCampanas } from '../estado.js';
+import { PID, todasCampanas } from '../app/estado.js';
 import { frescuraPerfil, fechaExport } from '../calculo/frescura.js';
 import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';

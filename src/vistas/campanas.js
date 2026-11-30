@@ -22,7 +22,7 @@ import { pasaFiltrosB, canjeDe, canjePromedio, redesSeguirDe, piezasPorFormato, 
 import { notaComoSeCalcula, msgsProyectar, pieProyeccion } from './proyeccion-textos.js';
 import { referenciaDe, notaReferencia } from './referencia.js';
 import { M, B, P, PID, CFG, CFG_DEF, T, erRank, cpsAgregar, cpsCambiar, estadoCamp,
-  todasCampanas } from '../estado.js';
+  todasCampanas } from '../app/estado.js';
 import { registrar } from '../datos/actividad.js';
 import { crearCampanaCreadores, crearPasos, editarCampana } from '../datos/trabajo.js';
 import { pasosIniciales, cifrasDeCampana, creadoresDeCampana, piezasDe, noAcepto } from '../calculo/seguimiento.js';

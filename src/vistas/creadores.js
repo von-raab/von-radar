@@ -16,7 +16,7 @@ import { engPor100, engPor1000, promedioUltimas } from '../calculo/plantilla.js'
 import { erImposible, porQueErImposible, ER_A_REVISAR } from '../calculo/engagement.js';
 import { serializarFiltros, aplicarFiltros, hayFiltros, mismosFiltros, validarNombre, resumenFiltros, categoriaComoRango,
   ordenarGuardados, NOMBRE_MAX } from '../calculo/filtros.js';
-import { P, PID, F, erRank, todasCampanas } from '../estado.js';
+import { P, PID, F, erRank, todasCampanas } from '../app/estado.js';
 import { frescuraPerfil, fechaExport } from '../calculo/frescura.js';
 import { hoyISO } from '../ui/fechas.js';
 import { registrar } from '../datos/actividad.js';

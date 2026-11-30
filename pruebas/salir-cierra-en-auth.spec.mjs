@@ -1,4 +1,4 @@
-// "Salir" con el Radar abierto cierra la sesión también en Auth (src/salida.js).
+// "Salir" con el Radar abierto cierra la sesión también en Auth (src/sesion/salida.js).
 //
 // Al cerrar la sesión, supabase-js avisa SIGNED_OUT y, con el Radar abierto, ese aviso recarga la página (para cuando
 // la sesión se cierra en otra pestaña). Desde supabase-js 2.119, signOut({scope: 'local'}) avisa ANTES de pedir

@@ -16,11 +16,11 @@ const $ = id => {
 };
 vi.mock('../ui/dom.js', async (original) => ({ ...(await original()), $ }));
 vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
-vi.mock('../estado.js', () => ({ esAdmin: () => true,
+vi.mock('../app/estado.js', () => ({ esAdmin: () => true,
   configGuardar: async (cambios, que) => { h.guardados.push({ cambios, que }); return h.r; } }));
 vi.mock('../datos/seguridad.js', () => ({ seguridadActual: () => h.seg, anotarSeguridad: c => { h.anotados.push(c); } }));
 vi.mock('../datos/codigo.js', () => ({ estadoCodigo: async () => ({ actual: 'aal2' }) }));
-vi.mock('../inactividad.js', () => ({ cambiarHorasInactividad: n => { h.horas.push(n); } }));
+vi.mock('../sesion/inactividad.js', () => ({ cambiarHorasInactividad: n => { h.horas.push(n); } }));
 
 const { pintarSeguridad } = await import('./seguridad.js');
 vi.stubGlobal('document', { getElementById: $ });

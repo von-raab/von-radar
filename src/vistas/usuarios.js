@@ -7,7 +7,7 @@
 import { esc } from '../ui/formato.js';
 import { $, mensajeEn, verClave } from '../ui/dom.js';
 import { avisar } from '../ui/avisos.js';
-import { esAdmin } from '../estado.js';
+import { esAdmin } from '../app/estado.js';
 import { listarUsuarios, crearUsuario, cambiarClaveDe, cambiarRolDe, eliminarUsuario, quitarCodigoDe, enviarEnlaceA } from '../datos/usuarios.js';
 import { validarAlta, validarClave, ultimoAccesoTxt, CLAVE_MINIMA, DOMINIO } from '../calculo/usuarios.js';
 

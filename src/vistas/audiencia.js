@@ -11,7 +11,7 @@ import { sfx } from '../ui/sonido.js';
 import { tend, flecha } from '../ui/tendencias.js';
 import { EDADES, TRAMO_LBL, personaDeCuenta } from '../calculo/personas.js';
 import { ER_BINS, erBin, percentilEmp, erConfiable as erConfiableCon } from '../calculo/engagement.js';
-import { P, PID, CFG, T, invalidarFitER, versionP } from '../estado.js';
+import { P, PID, CFG, T, invalidarFitER, versionP } from '../app/estado.js';
 import { armarIndice, buscarEnIndice } from '../calculo/buscador.js';
 import { invalidarUniversos } from './estadistica.js';
 import { barraGenero } from './ficha.js';

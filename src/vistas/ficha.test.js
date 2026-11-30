@@ -2,7 +2,7 @@
 // mentira.
 import { describe, test, expect, vi } from 'vitest';
 
-vi.mock('../estado.js', () => ({ PID: new Map(), todasCampanas: () => [] }));
+vi.mock('../app/estado.js', () => ({ PID: new Map(), todasCampanas: () => [] }));
 vi.mock('./creadores.js', () => ({}));
 vi.mock('./duelo.js', () => ({}));
 vi.mock('./alta-editor.js', () => ({}));

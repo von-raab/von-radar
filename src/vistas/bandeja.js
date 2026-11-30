@@ -15,7 +15,7 @@ import { acciones } from '../ui/acciones.js';
 import { conAtajo, registrarAtajos } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
-import { T, PID, YO, todasCampanas } from '../estado.js';
+import { T, PID, YO, todasCampanas } from '../app/estado.js';
 import { textoAviso as fraseAccion } from '../calculo/avisos.js';
 import { textoAviso, destinoDe, porDia, contarNoLeidos, cuentaCampana, rotuloCampana, normalizarAviso, aplicarAviso,
   conAvisoBreve, separarBandeja, queMarcar } from '../calculo/bandeja.js';

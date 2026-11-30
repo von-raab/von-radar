@@ -9,7 +9,7 @@
 // si el build trae VITE_TURNSTILE_SITE_KEY, y se reinicia después de cada intento (el token es de un solo uso).
 import { $, mensajeEn, verClave } from '../ui/dom.js';
 import { cambiarMiClave } from '../datos/sesion.js';
-import { crearVerificacion } from '../captcha-perezoso.js';
+import { crearVerificacion } from '../sesion/captcha-perezoso.js';
 
 const captcha = crearVerificacion(() => $('mcCaptcha'), texto => mcMensaje(texto));
 

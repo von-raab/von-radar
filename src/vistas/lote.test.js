@@ -12,7 +12,7 @@ vi.mock('../ui/descargar.js', () => ({ descargar: () => {} }));
 vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
 vi.mock('./alta-editor.js', () => ({ persDe: () => [], persDeFila: () => [], persTodas: () => [], persFijar: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
-vi.mock('../estado.js', () => ({ PID: h.pid, todasCampanas: () => h.campanas }));
+vi.mock('../app/estado.js', () => ({ PID: h.pid, todasCampanas: () => h.campanas }));
 vi.mock('../datos/trabajo.js', () => ({
   leerCampanaCreadores: async () => [],
   crearCampanaCreadores: async filas => filas.map(f => ({ campana_id: f.campana_id, persona_id: f.persona_id })),

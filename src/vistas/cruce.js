@@ -13,7 +13,7 @@ import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
 import { resumenCruce, textoResumenCruce, textoRevision } from '../calculo/cruce.js';
 import { lineaCifras, fechaExport } from '../calculo/frescura.js';
-import { CFG, T, todasCampanas } from '../estado.js';
+import { CFG, T, todasCampanas } from '../app/estado.js';
 import { cruzarPublicaciones, soltarAsignadas } from '../datos/cruce.js';
 import { piezasDeCampana, releerPiezas, resaltarPiezas } from './publicaciones.js';
 import { releerPlan } from './plan.js';

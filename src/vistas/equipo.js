@@ -11,7 +11,7 @@ import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';
 import { hoyISO } from '../ui/fechas.js';
 import { esqLineas, errorBloque, marcarBien } from '../ui/esqueleto.js';
-import { T, esAdmin, todasCampanas } from '../estado.js';
+import { T, esAdmin, todasCampanas } from '../app/estado.js';
 import { panelEquipo } from '../calculo/responsables.js';
 import { leerEquipo, olvidarEquipo } from '../datos/responsables.js';
 import { pasosLeidos, estadoPasos, cargarPasos } from './alertas.js';

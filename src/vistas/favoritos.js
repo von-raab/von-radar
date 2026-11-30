@@ -14,7 +14,7 @@ import { acciones } from '../ui/acciones.js';
 import { attrsAtajo, rotuloAtajo, registrarAtajos } from '../ui/atajos.js';
 import { guardando } from '../ui/guardado.js';
 import { avisar } from '../ui/avisos.js';
-import { T, PID, YO, todasCampanas } from '../estado.js';
+import { T, PID, YO, todasCampanas } from '../app/estado.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { esFavorito, ordenNuevo, fichasDeBarra, estrella, queFavorito } from '../calculo/favoritos.js';
 import { sumarReciente, recientesDe } from '../calculo/recientes.js';

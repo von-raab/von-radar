@@ -10,7 +10,7 @@ import { sfx } from '../ui/sonido.js';
 import { percentilEmp, erConfiable } from '../calculo/engagement.js';
 import { tramoDe, TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';
 import { Phi, mediana, logStats, ajusteLineal, porSeguidor } from '../calculo/estadistica.js';
-import { B, M, P, CFG, versionP } from '../estado.js';
+import { B, M, P, CFG, versionP } from '../app/estado.js';
 import { inventarioHTML, rendimientoHTML } from './home.js';
 import { leerCampoNum, prepararCamposNum } from '../ui/campos-num.js';
 import { grafico, engancharGraficos } from '../ui/graficos.js';

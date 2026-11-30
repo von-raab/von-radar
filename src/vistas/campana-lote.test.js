@@ -13,7 +13,7 @@ vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: tru
 vi.mock('../ui/seleccion.js', () => ({ casillaSel: () => '',
   montarSeleccion: (_c, o) => { h.selIds = o.ids; return { sincronizar() {}, sel: () => new Set(), tiene: () => false, limpiar() {}, fijar() {}, marcar() {} }; } }));
 vi.mock('./lote.js', () => ({ montarBarraLote: (_el, cfg) => { h.barra = cfg; return { pintar() {}, cerrarPanel() {} }; } }));
-vi.mock('../estado.js', () => ({ YO: { id: 'u-a' }, PID: new Map() }));
+vi.mock('../app/estado.js', () => ({ YO: { id: 'u-a' }, PID: new Map() }));
 vi.mock('../datos/responsables.js', () => ({ leerEquipo: async () => [], equipoYaLeido: () => [] }));
 vi.mock('../datos/trabajo.js', () => ({
   // pulido v5: el estado en lote anota lo que se pidió y contesta lo que el test puso en la cola

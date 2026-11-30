@@ -23,7 +23,7 @@ import { avisar } from '../ui/avisos.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { enlaceReciente } from '../ui/enlace-publico.js';
 import { esqLineas } from '../ui/esqueleto.js';
-import { YO, T, esAdmin } from '../estado.js';
+import { YO, T, esAdmin } from '../app/estado.js';
 import { cuandoItem, queProximoPaso } from '../calculo/midia.js';
 import { textoAviso } from '../calculo/avisos.js';
 import { leerEsperando, crearPasos, borrarPaso } from '../datos/trabajo.js';

@@ -20,7 +20,7 @@ import { alertasDe, resumenAlertas, TIPO_ALERTA_LBL, avisoPasos, sinAlertasTxt, 
   ofreceCerrar } from '../calculo/alertas.js';
 import { diasDelMes, filasCalendario, mesDe, mesMas, nombreMes, DIAS_SEMANA } from '../calculo/calendario.js';
 import { ESTADO_PROPIO_LBL } from '../calculo/campanas.js';
-import { todasCampanas, T } from '../estado.js';
+import { todasCampanas, T } from '../app/estado.js';
 import { piezasPlanDelMes } from '../calculo/plan.js';
 import { leerPasos, marcarPaso, desmarcarPaso } from '../datos/trabajo.js';
 import { avisar } from '../ui/avisos.js';

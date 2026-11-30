@@ -1,6 +1,6 @@
 // S76: el cierre de sesión por inactividad. Lo puro: cuántas horas valen (config_equipo.inactividad_horas, entre 1 y
 // 72) y si una sesión ya pasó ese tope sin clics ni teclas. El reloj y la marca de la última actividad llegan por
-// parámetro (src/inactividad.js las lee del navegador).
+// parámetro (src/sesion/inactividad.js las lee del navegador).
 
 /** Horas sin uso antes de cerrar la sesión, si nadie eligió otra cosa. */
 export const HORAS_INACTIVIDAD = 12;

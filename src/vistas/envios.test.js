@@ -14,7 +14,7 @@ vi.mock('write-excel-file/browser', () => ({ default: (filas, o) => {
 } }));
 vi.mock('../ui/descargar.js', () => ({ descargar: (blob, nombre) => h.bajados.push(nombre) }));
 vi.mock('../datos/actividad.js', () => ({ registrar: (tipo, d) => h.registrados.push({ tipo, d }) }));
-vi.mock('../estado.js', () => ({ P: h.P }));
+vi.mock('../app/estado.js', () => ({ P: h.P }));
 vi.mock('../ui/fechas.js', () => ({ hoyISO: () => '2026-11-19' }));
 
 const { descargarEnvios } = await import('./envios.js');

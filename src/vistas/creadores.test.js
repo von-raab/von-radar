@@ -36,7 +36,7 @@ beforeAll(async () => {
   Object.assign(nodo('orden'), { options: [{ text: 'Seguidores' }], selectedIndex: 0 });
   fijarDatos(adaptar(filas), { email: 'equipo@vonraab.com', rol: 'admin', nombre: null, id: 'u-yo' });
   fijarFilas(filas);
-  E = await import('../estado.js');
+  E = await import('../app/estado.js');
   C = await import('./creadores.js');
 });
 

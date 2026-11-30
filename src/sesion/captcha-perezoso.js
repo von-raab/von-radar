@@ -1,9 +1,9 @@
 /* ---------- S71: el CAPTCHA (Cloudflare Turnstile), pedido recién al usarlo ---------- */
 // Lo comparten el login (arranque.js) y "Cambiar mi contraseña" (vistas/mi-clave.js). Solo si el build trae
-// VITE_TURNSTILE_SITE_KEY: sin la clave no se pide nada a Cloudflare. Con ella, el widget (src/captcha.js) se pide la
-// primera vez que se prepara y su token viaja en signInWithPassword. Vive en src/ (no en ui/) para que arranque.js
+// VITE_TURNSTILE_SITE_KEY: sin la clave no se pide nada a Cloudflare. Con ella, el widget (src/sesion/captcha.js) se pide la
+// primera vez que se prepara y su token viaja en signInWithPassword. Vive en sesion/ (no en ui/) para que arranque.js
 // pueda importarlo.
-import { captchaActivo, faltaCaptcha } from './calculo/captcha.js';
+import { captchaActivo, faltaCaptcha } from '../calculo/captcha.js';
 
 const SITIO_CAPTCHA = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
 // Con la condición escrita así (la variable tal cual), sin la clave Vite la vuelve falsa al armar y captcha.js ni
