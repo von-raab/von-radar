@@ -674,7 +674,8 @@ derecha:
 1. **Link del borrador:** pega el link que te mandó el creador (Drive, WeTransfer, Frame.io o el que sea; empieza con
    https://) y aprieta **Guardar link**. **Abrir el borrador** lo abre en otra pestaña. En una pieza **Aprobada**, el
    panel avisa "Cambiar el link la vuelve a Por revisar": la aprobación era del borrador de antes, así que con
-   **Cambiar link** vuelve a **Por revisar** (su **Deshacer** devuelve el link y la deja **Aprobada**).
+   **Cambiar link** vuelve a **Por revisar** (su **Deshacer** devuelve el link y la deja **Aprobada**). En **Por
+   revisar** y **Aprobada** el link no se puede dejar vacío: pega el nuevo en vez de borrarlo.
 2. **Enviar a revisión** la deja en **Por revisar**. Sin link del borrador no avanza y lo dice al lado del botón.
 3. Quien revisa aprieta **Aprobar** o **Pedir cambios**. Pedir cambios necesita un comentario: escribe qué hay que
    cambiar en el cuadro de comentario (el botón dice por qué no avanza mientras está vacío). Con el borrador nuevo,

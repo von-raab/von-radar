@@ -218,3 +218,43 @@ describe('S103 (C4): el link de una pieza aprobada', () => {
     V.cerrarPieza();
   });
 });
+
+// Revisión v5.1: vaciar el link de una pieza Por revisar o Aprobada la dejaba sin borrador (en una aprobada, la base la
+// pasaba a Por revisar sin link y el cliente la veía para aprobar nada). La base lo rechaza (VR014 falta_borrador) y el
+// panel ni lo manda: lo dice al lado del campo.
+describe('revisión v5.1: el link no se vacía en Por revisar ni en Aprobada', () => {
+  const formVacio = () => {
+    const attrs = {}; let enfocado = false;
+    const inp = { value: '  ', focus() { enfocado = true; }, setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; } };
+    const err = { textContent: '' };
+    return { form: { elements: { namedItem: () => inp }, querySelector: () => err }, err, attrs, enfocado: () => enfocado };
+  };
+  for (const estado of ['por_revisar', 'aprobada']) {
+    it(`en ${estado}: no lo manda y dice por qué junto al campo`, async () => {
+      h.T.plan[0].estado = estado;
+      montarDom();
+      V.abrirPieza(1);
+      await tick();
+      const f = formVacio();
+      await V.guardarBorradorPieza(/** @type {any} */ (f.form));
+      expect(h.llamadas.filter(x => x[0] === 'borrador')).toEqual([]);
+      expect(f.err.textContent).toBe('Una pieza por revisar o aprobada necesita su link: pega el nuevo en vez de borrarlo.');
+      expect(f.attrs['aria-invalid']).toBe('true');
+      expect(f.attrs['aria-describedby']).toMatch(/pzBorErr/);
+      expect(f.enfocado()).toBe(true);
+      expect(h.T.plan[0].borrador_link).toBe('https://example.com/b');
+      V.cerrarPieza();
+    });
+  }
+  it('en Cambios pedidos sí se puede vaciar', async () => {
+    h.T.plan[0].estado = 'cambios';
+    montarDom();
+    V.abrirPieza(1);
+    await tick();
+    const f = formVacio();
+    await V.guardarBorradorPieza(/** @type {any} */ (f.form));
+    expect(h.llamadas.filter(x => x[0] === 'borrador')).toEqual([['borrador', 1, null]]);
+    expect(f.err.textContent).toBe('');
+    V.cerrarPieza();
+  });
+});

@@ -281,8 +281,11 @@ export const guardarBorradorPieza = async form => {
   const err = /** @type {HTMLElement | null} */ (form.querySelector('#pzBorErr'));
   const nota = f.estado === 'aprobada' ? 'pzBorNota' : '';
   const link = inp.value.trim();
-  const mal = link && !borradorValido(link);
-  if (err) err.textContent = mal ? 'El link tiene que empezar con https:// (o http://) y no llevar espacios.' : '';
+  // Revisión v5.1: por revisar o aprobada, la pieza no se queda sin borrador (la base tampoco lo deja: falta_borrador)
+  const sinLink = !link && ['por_revisar', 'aprobada'].includes(f.estado);
+  const mal = sinLink ? 'Una pieza por revisar o aprobada necesita su link: pega el nuevo en vez de borrarlo.'
+    : link && !borradorValido(link) ? 'El link tiene que empezar con https:// (o http://) y no llevar espacios.' : '';
+  if (err) err.textContent = mal;
   if (mal) {
     inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', `pzBorErr${nota ? ` ${nota}` : ''}`);
     inp.focus(); sfx('nada'); return;

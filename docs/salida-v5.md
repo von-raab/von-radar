@@ -10,7 +10,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  veintidós migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null,
+  veintitrés migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null,
   o cierran permisos que la app no usa (S104); ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
@@ -26,7 +26,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **22**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1) y `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1) |
+| Migraciones nuevas | **23**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1) y `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103) |
 | pg_cron | diez jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -34,7 +34,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **63**, la última `20261130140840` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **64**, la última `20261130142846` |
 
 ## Resumen
 
@@ -45,7 +45,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 22 migraciones y verificar | dev | ventana |
+| 5 | **Ventana:** aplicar las 23 migraciones y verificar | dev | ventana |
 | 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
@@ -84,7 +84,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintidós de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veintitrés de
    "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
@@ -113,7 +113,7 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista, favoritos, bandeja de avisos, tablero de la
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B).
-  Trae 22 migraciones que se aplican a producción ANTES del merge.
+  Trae 23 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
   cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
@@ -129,12 +129,12 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
 
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
-el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los veintitrés pgTAP nuevos:
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los veinticuatro pgTAP nuevos:
 `22_historial`, `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`,
 `25_esperando_cliente`, `26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base`,
 `30_pulido_base_v5`, `31_avisos`, `32_cruzar_publicaciones`, `33_captura_historias`, `34_captura_perfiles`,
 `35_aprobacion_piezas`, `35_tope_captura_campana`, `36_revision_publica`, `37_formulario_v2`, `38_historial_familia`, `38_solo_admin_borra_y_lee`,
-`39_deshacer_que_restaura` y `40_captura_gasto_en_vuelo`).
+`39_deshacer_que_restaura`, `40_captura_gasto_en_vuelo` y `41_borrador_y_papelera`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s102-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -200,7 +200,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente veintidós, en este orden** (y ninguna otra):
+**Tiene que listar exactamente veintitrés, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -225,6 +225,7 @@ npx supabase db push --linked --dry-run
 20261130135510_solo_admin_borra_y_lee.sql
 20261130135542_deshacer_que_restaura.sql
 20261130140840_captura_gasto_en_vuelo.sql
+20261130142846_borrador_y_papelera.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -236,8 +237,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las veintidós con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `63`.
+1. `npx supabase migration list --linked`: las veintitrés con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `64`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -252,8 +253,9 @@ npx supabase db push --linked
    cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97), [El formulario del creador más
    completo](#el-formulario-del-creador-más-completo-s95), [El Historial de un creador
    fundido](#el-historial-de-un-creador-fundido-s108), [La base cierra lo que la app no
-   usa](#la-base-cierra-lo-que-la-app-no-usa-s104), [Deshacer que restaura](#deshacer-que-restaura-s103) y [Captura: topes
-   y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109): solo las
+   usa](#la-base-cierra-lo-que-la-app-no-usa-s104), [Deshacer que restaura](#deshacer-que-restaura-s103), [Captura: topes
+   y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109) y [El borrador no se vacía y lo
+   restaurado anota su publicación](#el-borrador-no-se-vacía-y-lo-restaurado-anota-su-publicación-revisión-v51-de-s103): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -402,7 +404,8 @@ sección, en el orden en que entró cada slice:
 22. **La base cierra lo que la app no usa (S104):** la de [La base cierra lo que la app no
     usa](#la-base-cierra-lo-que-la-app-no-usa-s104). Además, como admin con su código activado y "Exigir código"
     apagado, entrar solo con la contraseña no deja abrir **Usuarios** (403 en `functions/v1/admin-usuarios`).
-23. **Deshacer que restaura (S103):** la de [Deshacer que restaura](#deshacer-que-restaura-s103), en la campaña de
+23. **Deshacer que restaura (S103):** la de [Deshacer que restaura](#deshacer-que-restaura-s103) y la de [El borrador
+    no se vacía](#el-borrador-no-se-vacía-y-lo-restaurado-anota-su-publicación-revisión-v51-de-s103), en la campaña de
     prueba que pide aprobación.
 24. **Captura (S109):** la de [Captura: topes y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109):
     nada visible con la captura apagada.
@@ -474,7 +477,7 @@ está apagada.
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `borrador_y_papelera` (revisión v5.1 de S103), `captura_gasto_en_vuelo` (S109), `deshacer_que_restaura` (S103), `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2356,7 +2359,7 @@ corregir con un `grant` de la columna que falta. La función `admin-usuarios` se
 ## Deshacer que restaura (S103)
 
 **Migración:** `supabase/migrations/20261130135542_deshacer_que_restaura.sql` (v5.1, `docs/PRD-v5-1-arreglos.md`
-§2.1), la última de la v5 por ahora: va después de `historial_familia` (S108) y `solo_admin_borra_y_lee` (S104),
+§2.1). `borrador_y_papelera` (más abajo) vuelve a redefinir `estado_plan` y `restaurar_piezas_plan`. Va después de `historial_familia` (S108) y `solo_admin_borra_y_lee` (S104),
 que no tocan lo mismo, y de `pulido_base_v5` (`quitar_de_campana`, `vincular_pieza`), `lote_en_campana` (`asignar_creadores`),
 `avisos` (`avisos_asignacion` y su trigger) y `aprobacion_piezas` (`estado_plan`, `antes_pieza_comentario`, los
 historiales de piezas y comentarios), y reemplaza sus cuerpos. pgTAP: `supabase/tests/database/39_deshacer_que_restaura.test.sql`
@@ -2511,6 +2514,59 @@ a pegar `private.gasto_mes` y `private.gasto_campana` de `20261119122547_captura
 = '20261130140840';`. Con la función `captura` de S109 desplegada, sacar la migración deja a la captura sin reservar
 (cada corrida respondería 500): si está encendida, apagarla antes en Ajustes o volver a desplegar la función de antes.
 No se pierde nada.
+
+## El borrador no se vacía y lo restaurado anota su publicación (revisión v5.1 de S103)
+
+**Migración:** `supabase/migrations/20261130142846_borrador_y_papelera.sql` (lo que encontró la revisión de S103 y la
+revisión final). Va después de `deshacer_que_restaura` (S103), del que redefine `private.estado_plan` y
+`private.restaurar_piezas_plan` con la misma firma y los mismos permisos. No toca datos. pgTAP:
+`supabase/tests/database/41_borrador_y_papelera.test.sql` (y `39_deshacer_que_restaura`, que sigue igual).
+
+| Qué | Antes | Después |
+|---|---|---|
+| `private.estado_plan()` | vaciar el link de una aprobada la pasaba a `por_revisar` sin link (y en `por_revisar` se podía vaciar): el cliente la veía en su enlace para aprobar nada. Un link nuevo en una aprobada la volvía a `por_revisar` con el `revisado_por`/`revisado_en` de la aprobación | vaciar el link en `por_revisar` o `aprobada` (o `publicada` desde una de esas) responde `VR014 falta_borrador`; un link nuevo en una aprobada la vuelve a `por_revisar` y limpia `revisado_por` y `revisado_en` |
+| `private.restaurar_piezas_plan(bigint[])` | lo que volvía de la papelera no anotaba nada en el Historial, tampoco si al volver se vinculaba con una publicación que llegó mientras tanto (quedaba «Publicada sin aprobar» sin que dijera que se publicó) | eso último se anota ("publicada", con `sin_aprobar` si corresponde); lo que vuelve con su misma publicación sigue sin anotar |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select count(*) from supabase_migrations.schema_migrations where version = '20261130142846') ya_aplicada,  -- 0
+       (select count(*) from public.piezas_plan
+         where estado in ('por_revisar', 'aprobada') and borrador_link is null) sin_link;                       -- el día de la v5
+```
+
+Lo que se vio el **2026-11-30** (producción con `main`, antes de la v4): 27 migraciones con la última
+`20261110140035`; `piezas_plan` no existe todavía (llega en el mismo `db push` con S87 y S96), así que la segunda
+consulta se corre el día de la v5, después de las de antes: con la v5 recién aplicada da 0. Solo un conteo.
+
+### Riesgo en la ventana
+
+**Ninguno.** Llega en el mismo `db push` que S96 y S103, con `piezas_plan` sin piezas en revisión. Si se aplicara sola
+más tarde, una pieza que ya quedó por revisar o aprobada sin link (por el camino de antes) sigue igual: solo no se
+puede volver a vaciar un link puesto.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select pg_get_functiondef('private.estado_plan()'::regprocedure) like '%falta_borrador%' sin_vaciar,           -- true
+       pg_get_functiondef('private.restaurar_piezas_plan(bigint[])'::regprocedure) like '%anotar%' anota,   -- true
+       has_function_privilege('authenticated', 'private.restaurar_piezas_plan(bigint[])', 'EXECUTE') directo;  -- false
+```
+
+**Prueba de humo** (paso 8, con la campaña de prueba que pide aprobación): en una pieza **Aprobada**, borra el link y
+aprieta **Cambiar link**: el panel dice "Una pieza por revisar o aprobada necesita su link…" y la pieza sigue aprobada
+con su link. Pega otro link y **Cambiar link**: queda "Por revisar" y ya no dice "Aprobada por …".
+
+### Vuelta atrás
+
+En el SQL Editor: volver a pegar `private.estado_plan` y `private.restaurar_piezas_plan` de
+`20261130135542_deshacer_que_restaura.sql` (secciones 4 y 3, con su `revoke` y su `comment`) como
+`create or replace function`; después `delete from supabase_migrations.schema_migrations where version =
+'20261130142846';`. No se pierde nada. La app de la v5 sigue andando (el panel no manda un link vacío en esos estados).
 
 ## El diseño clásico se retira (2026-11-19)
 

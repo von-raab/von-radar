@@ -22,13 +22,13 @@ mergea: primero hay que recuperar GitHub Actions.
 |---|---|---|---|---|---|
 | 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
-| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 22 | [salida-v5.md](salida-v5.md) | 63, última `20261130140840` |
+| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 23 | [salida-v5.md](salida-v5.md) | 64, última `20261130142846` |
 
 - La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada,
   y otra vez `admin-usuarios` (S104).
 - **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): **los siete están en `v5`** y
-  salen con ella (revisión final del 2026-11-30: PRD §12). Cuatro migraciones y `admin-usuarios` y `captura`
-  cambiadas. Sus E2E (`pruebas/s103-*`, `s104-*`, `s105-*`, `s107-*`) no han corrido: esperan Docker o la CI.
+  salen con ella (revisión final del 2026-11-30: PRD §12). Cinco migraciones (la quinta, `borrador_y_papelera`, de la
+  revisión de S103) y `admin-usuarios` y `captura` cambiadas. Sus E2E (`pruebas/s103-*`, `s104-*`, `s105-*`, `s107-*`) no han corrido: esperan Docker o la CI.
 - `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
   [salida-v5.md](salida-v5.md).
 - Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.

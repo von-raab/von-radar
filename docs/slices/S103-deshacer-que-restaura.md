@@ -146,3 +146,31 @@ anteriores de las funciones) y la cuenta de migraciones al día. `VR015` en `doc
   ~24 px) y "Lo verá el cliente" a la derecha de **Solo comentar**; sin desbordes ni montados, consola limpia.
 - E2E `pruebas/s103-deshacer-que-restaura.spec.mjs` (escrito, sin correr: no hay Docker).
 
+
+### Revisión v5.1 (2026-11-30)
+
+La revisión de S103 dejó dos problemas de gravedad baja, y la revisión final pidió uno más. Confirmé los tres en el código
+y en la base local antes de arreglarlos. Van en la migración `20261130142846_borrador_y_papelera.sql`, que redefine
+`estado_plan` y `restaurar_piezas_plan` con la misma firma y los mismos permisos. Su pgTAP es
+`41_borrador_y_papelera.test.sql`, con 12 aserciones. Escribí primero el test y vi fallar 7 de las 12.
+
+- **Vaciar el link.** La regla de C4 no revisaba si el link nuevo era `null`: vaciarlo en una aprobada la dejaba
+  `por_revisar` sin borrador, y el cliente la veía en `/p/revision` para aprobar nada. Ahora `estado_plan` responde
+  VR014 `falta_borrador` si el link se vacía en `por_revisar` o `aprobada`, y también en `publicada` cuando
+  `estado_previo` es uno de esos dos (al desvincular volvería así). En `pendiente` y `cambios` se puede vaciar como
+  siempre, porque pasar a Por revisar ya pide un link. En el panel, `guardarBorradorPieza` ni lo manda: dice "Una
+  pieza por revisar o aprobada necesita su link: pega el nuevo en vez de borrarlo." junto al campo, con
+  `aria-invalid`, y le devuelve el foco (`vistas/pieza.test.js`).
+- **C4 limpia la revisión.** Un link nuevo en una aprobada la vuelve a `por_revisar` con `revisado_por` y `revisado_en`
+  en `null`, porque eran el visto bueno del link de antes. Al deshacer (`volver_estado_pieza` por_revisar → aprobada)
+  vuelve aprobada pero sin esa firma, y el panel ya no dice "Aprobada por … el …". La base no guarda la firma de antes:
+  devolverla con un dato que escribe el equipo (por ejemplo `extra`) dejaría inventar quién aprobó.
+- **Lo restaurado anota su publicación.** Si una pieza vuelve de la papelera sin publicación y `estado_plan` la vincula
+  con una que llegó mientras tanto, `restaurar_piezas_plan` anota "publicada" con `private.anotar`, con `sin_aprobar`
+  si corresponde. Es lo mismo que anota `historial_piezas_plan` cuando una pieza se vincula al insertarse. Lo anota la
+  RPC y no el trigger, porque solo ella sabe con qué publicación volvía. La que vuelve con su misma publicación sigue
+  sin anotar nada.
+- **Checks.** `bash scripts/base-local.sh todo` quedó todo en verde, `39_deshacer_que_restaura` sigue igual y
+  `docs/salida-v5.md` tiene su sección, ahora con 23 migraciones y 64 en producción. La revisión visual
+  (`creadores,pieza,campana-tablero,home`) dio 16 pares iguales, sin desbordes ni montados. El error junto al campo
+  solo sale al apretar **Cambiar link** con el campo vacío, así que esas capturas no lo muestran.

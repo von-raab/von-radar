@@ -220,7 +220,11 @@ Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aproba
   `comentario` (sin el texto si es interno, 140 si no).
 - pgTAP `35_aprobacion_piezas.test.sql`.
 - S103 (C4): cambiar `borrador_link` de una pieza `aprobada` la vuelve a `por_revisar` (lo hace `estado_plan`; queda
-  en el Historial). En los otros estados, el link se cambia como siempre.
+  en el Historial) y limpia `revisado_por` y `revisado_en` (revisión v5.1: eran el visto bueno del link de antes; el
+  Deshacer la deja aprobada sin esa firma). En los otros estados, el link se cambia como siempre.
+- Revisión v5.1 (migración `borrador_y_papelera`, pgTAP `41_borrador_y_papelera.test.sql`): vaciar el link de una pieza
+  `por_revisar` o `aprobada` (o `publicada` desde una de esas) responde VR014 `falta_borrador`; en `pendiente` y
+  `cambios` se puede. El panel (`guardarBorradorPieza`) ni lo manda: lo dice junto al campo.
 
 ### La app
 
@@ -282,7 +286,9 @@ restaura".
   nada; inserta con `overriding system value` y la marca `radar.estado_pieza = 'restaurar'`, que `estado_plan` acepta
   tal cual (no recalcula `sin_aprobar` ni `estado_previo`), `antes_pieza_comentario` deja pasar el comentario con
   acción y los dos historiales no anotan (Deshacer deja el Historial como estaba). Si su publicación ya no está libre,
-  vuelve a como estaba antes de publicarse. Solo quien la quitó, dentro de 24 h y viendo la campaña: si no, VR015
+  vuelve a como estaba antes de publicarse; si al volver se vincula con una publicación que llegó mientras estaba en la
+  papelera, eso sí se anota ("publicada", con `sin_aprobar` si corresponde; revisión v5.1, `borrador_y_papelera`).
+  Solo quien la quitó, dentro de 24 h y viendo la campaña: si no, VR015
   `no_es_tuya`, `vencida` o `no_existe` (`datos/trabajo.js` lo dice en palabras). `created_by` queda como quien la
   devuelve (lo firma la base). Devuelve las piezas con las columnas de la carga.
 - pg_cron `limpiar-piezas-quitadas` (cada día 04:20 UTC) borra lo de más de 7 días.
