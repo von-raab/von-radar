@@ -17,7 +17,10 @@ describe('una sola definición', () => {
   });
 
   test('Scouting: un solo camino para guardar directo en una propuesta que ya no está abierta (scCambiarEn)', () => {
-    const sc = JS.find(f => f.ruta === 'src/vistas/scouting.js').texto;
+    // la vista y sus partes (vistas/scouting/)
+    const partes = JS.filter(f => f.ruta === 'src/vistas/scouting.js' || f.ruta.startsWith('src/vistas/scouting/'));
+    expect(partes.length).toBeGreaterThan(1);
+    const sc = partes.map(f => f.texto).join('\n');
     expect(sc.match(/guardando\(guardarPropuesta\(x\.id, x\.version/g) || []).toHaveLength(1);
     expect(sc).not.toMatch(/\b(scDevolverA|scSacarDe)\b/);
   });

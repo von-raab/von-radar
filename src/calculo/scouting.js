@@ -1,5 +1,5 @@
-// Scouting: a quién proponer para un brief. Recibe los candidatos que ya calzan con el brief
-// (eso lo filtra la vista) y elige, en orden, quiénes entran a la propuesta.
+// Scouting: a quién proponer para un brief. Quiénes calzan con el brief (calzanConBrief) y, de ellos, quiénes entran a
+// la propuesta y en qué orden (seleccionar).
 import { alcanceEsperado } from './proyeccion.js';
 
 /** @typedef {import('./personas.js').Persona} Persona */
@@ -17,6 +17,23 @@ export const SC_TOPE_CANJE = 12;
  * @returns {number}
  */
 export const costoDe = (p, cfg) => (p.contacto?.tarifa || cfg.costo_creador || 0);
+
+/**
+ * Los que calzan con el brief, en el orden en que vienen: seguidores mínimos, categorías (tramos), comuna, tipo de
+ * contenido (nicho), red y, con `soloDesp`, solo quien tiene ficha de envío. Lo que el brief no pide no filtra.
+ * @param {Persona[]} personas
+ * @param {{min: number, tramos: string[], comuna: string, nicho: string, red: string, soloDesp: boolean}} B2 el brief
+ * @returns {Persona[]}
+ */
+export const calzanConBrief = (personas, B2) => personas.filter(p => {
+  if (B2.min && (p.seg || 0) < B2.min) return false;
+  if (B2.tramos.length && !B2.tramos.includes(p.tramo)) return false;
+  if (B2.comuna && p.comuna !== B2.comuna) return false;
+  if (B2.nicho && (p.contacto?.nicho || '') !== B2.nicho) return false;
+  if (B2.red && !p.redes.includes(B2.red)) return false;
+  if (B2.soloDesp && !p.ficha_envio) return false;
+  return true;
+});
 
 /**
  * Los ids que entran a la propuesta, en orden.

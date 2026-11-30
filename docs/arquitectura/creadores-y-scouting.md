@@ -115,13 +115,23 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
   ms después de la última tecla (`PK_ESPERA`) y Enter elige sin esperar.
 - `calculo/buscador.js`: `armarIndice`, `buscarEnIndice`. El texto normalizado y el orden se arman una vez y cada tecla
   recorre hasta llenar el tope; da lo mismo que filtrar y ordenar porque el orden es estable.
-- "Agregar a mano" de `scouting.js` usa el mismo índice de usuarios.
+- "Agregar a mano" de Scouting (`scouting/lista.js`) usa el mismo índice de usuarios.
 
-## Scouting (`vistas/scouting.js`)
+## Scouting (`vistas/scouting.js` y `vistas/scouting/`)
 
+- `scouting.js` es la entrada: la propuesta abierta (`scAbrirPropuesta`, `scPintarActual`), `montarScouting` y los
+  mismos exports de antes. Las partes, en `vistas/scouting/`:
+  - `brief.js`: el brief (`scBrief`), quiénes calzan (`scCandidatos`), lo elegido y sus totales. `SC_SEL`,
+    `SC_TRAMOS` y `SC_BRIEF` viven acá; las otras partes los cambian con `ponerSel`, `ponerTramos` y
+    `ponerBriefPropuesto` (los E2E los leen y asignan por el puente: no se renombran).
+  - `guardado.js`: las propuestas (`SC_LISTA`), la abierta (`SC_ACTUAL`, `ponerActual`) y el autoguardado. "Recargar la
+    propuesta" la reabre con el `scAbrirPropuesta` que la entrada le entrega (`fijarAbrirPropuesta`), sin ciclo.
+  - `lista.js`: proponer, la tabla de la propuesta, "Agregar a mano", las sugerencias y el lote (S83).
+  - `propuesta.js`: "Ver la propuesta" (imprimible) y "Copiar para PPT".
 - Las propuestas: armar, guardar con autoguardado (`scGuardarYa()`), compartir con el cliente (`#scCliente`),
   Responsables (`#scResp`), Recordarme (`#scRec`) e Historial (`#scHist`).
-- Lo puro en `calculo/scouting.js`: `seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`, `sugeridos`.
+- Lo puro en `calculo/scouting.js`: `calzanConBrief`, `seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`,
+  `sugeridos`.
 - Un solo guardado directo en una propuesta cerrada: `scCambiarEn` (lo vigila `src/revisiones/repetido.test.js`).
   Reintentar un guardado que falló: `scReintentar`; lo pendiente: `scSinGuardar()`.
 - El autoguardado conserva `brief.porque` (el porqué de cada creador para el cliente).

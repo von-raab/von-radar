@@ -46,6 +46,6 @@ describe('las vistas que proyectan citan la referencia', () => {
     expect(leer('duelo.js')).toMatch(/\$\{esc\(referenciaDe\(ps\)\)\}/);
   });
   test('la propuesta de scouting, para el cliente', () => {
-    expect((leer('scouting.js').match(/referenciaDe\(ps, \{ paraCliente: true \}\)/g) || []).length).toBe(2);
+    expect((leer('scouting/propuesta.js').match(/referenciaDe\(ps, \{ paraCliente: true \}\)/g) || []).length).toBe(2);
   });
 });

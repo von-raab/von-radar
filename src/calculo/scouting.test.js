@@ -1,7 +1,7 @@
 // La selección de la propuesta de scouting: presupuesto, piezas y canje. Creadores inventados
 // con una cuenta de Instagram; con alcance de 10 % por pieza, el alcance es seg / 10.
 import { describe, test, expect } from 'vitest';
-import { costoDe, seleccionar, SC_TOPE, SC_TOPE_CANJE, sugeridos, SC_SUGERIDOS } from './scouting.js';
+import { costoDe, seleccionar, SC_TOPE, SC_TOPE_CANJE, sugeridos, SC_SUGERIDOS, calzanConBrief } from './scouting.js';
 import { alcanceEsperado } from './proyeccion.js';
 
 const cfg = { imp_seg_INSTA: 0.1, costo_creador: 0 };
@@ -101,5 +101,27 @@ describe('sugeridos (S83)', () => {
   test('el tope por defecto es SC_SUGERIDOS', () => {
     const cand = Array.from({ length: SC_SUGERIDOS + 5 }, (_, i) => cre(`x${i}`, 100 + i));
     expect(sugeridos(cand, [], al)).toHaveLength(SC_SUGERIDOS);
+  });
+});
+
+describe('calzanConBrief', () => {
+  const brief = { min: 0, tramos: [], comuna: '', nicho: '', red: '', soloDesp: false };
+  const gente = [
+    { id: 'a', seg: 5000, tramo: 'Nano', comuna: 'Comuna A', redes: ['INSTA'], ficha_envio: 1, contacto: { nicho: 'Humor' } },
+    { id: 'b', seg: 50000, tramo: 'Micro', comuna: 'Comuna B', redes: ['TIK_TOK'], ficha_envio: 0, contacto: {} },
+    { id: 'c', tramo: 'Nano', comuna: null, redes: ['INSTA', 'TIK_TOK'], ficha_envio: 1 },
+  ];
+  const ids = b => calzanConBrief(gente, { ...brief, ...b }).map(p => p.id);
+  test('sin nada pedido, calzan todos, en el mismo orden', () => {
+    expect(ids({})).toEqual(['a', 'b', 'c']);
+  });
+  test('cada condición del brief deja fuera a quien no la cumple', () => {
+    expect(ids({ min: 10000 })).toEqual(['b']);
+    expect(ids({ tramos: ['Nano'] })).toEqual(['a', 'c']);
+    expect(ids({ comuna: 'Comuna B' })).toEqual(['b']);
+    expect(ids({ nicho: 'Humor' })).toEqual(['a']);
+    expect(ids({ red: 'TIK_TOK' })).toEqual(['b', 'c']);
+    expect(ids({ soloDesp: true })).toEqual(['a', 'c']);
+    expect(ids({ min: 1000, red: 'INSTA' })).toEqual(['a']);
   });
 });
