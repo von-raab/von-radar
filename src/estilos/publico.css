@@ -8,6 +8,9 @@
   --p-am:#F3DA28; --p-am-hover:#E6CC12; --p-am-tinta:#141413;
   --p-ground:#F8F8F5; --p-surface:#FFFFFF; --p-raised:#F3F3EF;
   --p-text:#141413; --p-muted:#5A5D59;
+  /* S105 (P6): el borde de lo que se reconoce por su borde (campos, opciones): 3:1 contra el fondo, la superficie y lo
+     elevado (WCAG 1.4.11), los mismos valores que --b-control-borde de la app */
+  --p-control-borde:#8A8A83;
   --p-r:8px; --p-r-control:6px;
   --p-letra:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --p-titular:"Barlow Condensed","Archivo",sans-serif;
@@ -17,6 +20,7 @@
   --p-am-hover:#FFE84A;
   --p-ground:#0E0E0D; --p-surface:#171716; --p-raised:#1F1F1D;
   --p-text:#F4F4F1; --p-muted:#B5B5AF;
+  --p-control-borde:#6C6C66;
   color-scheme:dark;
 }}
 
@@ -66,6 +70,9 @@ button{font:inherit}
 .pub-main:not([data-estado="cargando"]) > :nth-child(2){animation-delay:.07s}
 .pub-main:not([data-estado="cargando"]) > :nth-child(3){animation-delay:.14s}
 @keyframes pub-entra{from{opacity:0;transform:translateY(12px)}}
+
+/* S105 · lo que solo lee el lector de pantalla (el estado del enlace) */
+.pub-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 .pub-pie{width:100%;max-width:640px;margin:0 auto;padding:24px 16px 32px;font-size:13px;color:var(--p-muted)}
 

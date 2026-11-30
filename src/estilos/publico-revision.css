@@ -2,6 +2,8 @@
    S97 · La revisión del cliente (/p/revision/<token>, src/publico/revision.js). Usa los tokens de publico.css.
    Mobile-first: una tarjeta por pieza a todo el ancho; desde 720 px más aire y los botones en fila.
    El amarillo lleno solo en "Enviar los cambios"; Aprobar es la decisión fuerte (tinta), Pedir cambios la secundaria.
+   S105 (P5, P6 y P11): la tarjeta es .rv-cuerpo (lo que se repinta, sin caja propia) + .rv-estado (fijo, el aviso del
+   guardado); "Pedir cambios", "Cancelar" y el cuadro de texto con borde --p-control-borde (3:1).
    ============================================================================================ */
 :root{
   --rv-borde:#E4E4DE; --rv-regla:#EDEDE8;
@@ -41,6 +43,7 @@
 .rv-tarjeta[data-estado="fuera"]>:not(.rv-estado){opacity:.5}
 @keyframes rv-entra{from{opacity:0;transform:translateY(8px)}}
 
+.rv-cuerpo{display:contents}
 .rv-quien{display:flex;align-items:center;gap:12px;min-width:0}
 .rv-ini{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--p-raised);
   font-family:var(--p-titular);font-weight:700;font-size:17px;color:var(--p-muted)}
@@ -80,7 +83,7 @@
 .rv-op{min-height:48px;border-radius:var(--p-r-control);font:inherit;font-weight:600;cursor:pointer;
   transition:background-color .15s ease,border-color .15s ease,transform .1s ease}
 .rv-op.aprobar{border:1px solid var(--p-text);background:var(--p-text);color:var(--p-ground)}
-.rv-op.cambios{border:1px solid var(--rv-borde);background:var(--p-surface);color:var(--p-text)}
+.rv-op.cambios{border:1px solid var(--p-control-borde);background:var(--p-surface);color:var(--p-text)}
 .rv-op.cambios:hover{border-color:var(--p-text)}
 .rv-op:active{transform:scale(.97)}
 .rv-op:focus-visible{outline:2px solid var(--p-text);outline-offset:2px}
@@ -89,7 +92,7 @@
 
 .rv-form{display:grid;gap:6px}
 .rv-etq{font-size:14px;font-weight:600}
-.rv-form textarea{width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--rv-borde);border-radius:var(--p-r-control);
+.rv-form textarea{width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--p-control-borde);border-radius:var(--p-r-control);
   background:var(--p-ground);color:var(--p-text);font:inherit;font-size:16px;resize:vertical}
 .rv-form textarea[aria-invalid="true"]{border-color:var(--rv-error)}
 .rv-form textarea:focus-visible{outline:2px solid var(--p-text);outline-offset:1px}
@@ -97,7 +100,7 @@
 .rv-falta{margin:0;color:var(--rv-error);font-size:14px}
 .rv-botones{display:grid;gap:8px;margin-top:4px}
 .rv-botones .pub-btn{margin-top:0}
-.rv-sec{min-height:48px;padding:0 24px;border:1px solid var(--rv-borde);border-radius:var(--p-r-control);background:var(--p-surface);
+.rv-sec{min-height:48px;padding:0 24px;border:1px solid var(--p-control-borde);border-radius:var(--p-r-control);background:var(--p-surface);
   color:var(--p-text);font:inherit;font-weight:600;cursor:pointer}
 .rv-sec:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
 
@@ -119,6 +122,10 @@
   .rv-decide{grid-template-columns:auto auto;justify-content:start}
   .rv-op{padding:0 24px}
   .rv-botones{grid-auto-flow:column;justify-content:start}
+}
+/* P11: en una pantalla táctil, "Reintentar" con 44 px de alto (el margen negativo deja la línea donde estaba) */
+@media (pointer:coarse){
+  .rv-link{min-height:44px;padding:0 6px;margin:-12px 0}
 }
 @media (prefers-reduced-motion:reduce){
   .rv-tarjeta,.rv-cargando span{animation:none}
