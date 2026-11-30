@@ -213,7 +213,9 @@ select results_eq($$select nombre, updated_by from public.campanas where id = 'b
   $$values ('Campaña de Uno (sigue Dos)'::text, 'e1100000-0000-4000-8000-000000000002'::uuid)$$, 'y la edita, a su nombre');
 select is((select created_by from public.campanas where id = 'baja:c1'), null::uuid,
   'editarla no la vuelve suya: la base no repone otro autor');
-update public.campanas set created_by = 'e1100000-0000-4000-8000-000000000002' where id = 'baja:c1';
+-- S104 (SB-08): editar campanas va por columna; created_by ni siquiera se puede pedir (42501).
+select throws_ok($$update public.campanas set created_by = 'e1100000-0000-4000-8000-000000000002' where id = 'baja:c1'$$,
+  '42501', null::text, 'un cliente no puede pedir cambiar el autor de una campaña (S104)');
 select is((select created_by from public.campanas where id = 'baja:c1'), null::uuid,
   'un cliente no se pone de autor de una campaña sin autor');
 
@@ -233,13 +235,17 @@ reset role;
 -- =======================================================================================
 set local role authenticated;
 select pruebas.como('V');
-update public.campanas set created_by = null where id = 'baja:c2';
+select throws_ok($$update public.campanas set created_by = null where id = 'baja:c2'$$, '42501', null::text,
+  'borrar el autor de una campaña: sin permiso de columna (S104)');
 select is((select created_by from public.campanas where id = 'baja:c2'), 'e1100000-0000-4000-8000-000000000002'::uuid,
-  'borrar el autor de una campaña: la base lo repone');
-update public.campanas set created_by = 'e1100000-0000-4000-8000-00000000000a' where id = 'baja:c2';
+  'borrar el autor de una campaña: sigue el de siempre');
+select throws_ok($$update public.campanas set created_by = 'e1100000-0000-4000-8000-00000000000a' where id = 'baja:c2'$$,
+  '42501', null::text, 'cambiar el autor de una campaña: sin permiso de columna (S104)');
 select is((select created_by from public.campanas where id = 'baja:c2'), 'e1100000-0000-4000-8000-000000000002'::uuid,
-  'cambiar el autor de una campaña: la base lo repone');
-update public.campanas set updated_by = null where id = 'baja:c2';
+  'cambiar el autor de una campaña: sigue el de siempre');
+select throws_ok($$update public.campanas set updated_by = null where id = 'baja:c2'$$, '42501', null::text,
+  'quién la guardó: sin permiso de columna (S104)');
+update public.campanas set redes = 'Red de prueba S104' where id = 'baja:c2';
 select is((select updated_by from public.campanas where id = 'baja:c2'), 'e1100000-0000-4000-8000-000000000002'::uuid,
   'quién la guardó lo pone la base, no el cliente');
 update public.campana_pasos set hecho_at = null where paso = 'Paso de Dos';

@@ -309,8 +309,8 @@ select throws_ok(
 select throws_ok(
   $$select public.crear_enlace_publico('lista', p_propuesta_id => (select valor::bigint from pruebas.fichas where clave = 'prop'))$$,
   '42501', null::text, 'ajeno: no crea enlaces de una propuesta ajena');
-select is_empty($$delete from public.respuestas_formulario where campana_id = 'prueba81:camp' returning 1$$,
-  'ajeno: no borra respuestas del formulario de una campaña ajena');
+select throws_ok($$delete from public.respuestas_formulario where campana_id = 'prueba81:camp'$$, '42501', null::text,
+  'ajeno: no borra respuestas del formulario de una campaña ajena (S104: nadie las borra por la API)');
 -- lo de siempre sigue: las importadas y lo propio
 select lives_ok(
   $$insert into public.campana_creadores (campana_id, persona_id) values ('prueba81:imp', 'prueba81:p2')$$,

@@ -324,7 +324,8 @@ export const crearCampanas = async lista => {
  * propuestas: si alguien guardó antes, la base no cambia nada y se lanza un conflicto. `cambios.extra` se junta con
  * el `extra` que tiene la base (no se pierden las llaves que la pantalla no edita, como `objetivo`); para eso se lee
  * antes. Archivar es `{archivada_en: <cualquier valor>}` (la fecha la pone la base) y desarchivar, `{archivada_en:
- * null}`. La RLS de UPDATE es la de siempre (miembros). Devuelve la fila con las columnas de la carga, que queda en
+ * null}`. La base deja editar solo estas columnas (S104: `grant update (nombre, cliente, desde, hasta, redes, extra,
+ * archivada_en)`; otra da 42501) y la RLS de S81. Devuelve la fila con las columnas de la carga, que queda en
  * filasActuales() (S62).
  * @param {string} id
  * @param {{nombre?: string, cliente?: string | null, desde?: string, hasta?: string, redes?: string | null,
