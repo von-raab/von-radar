@@ -105,7 +105,7 @@ de migraciones al día. La función `admin-usuarios` cambia: anótalo en "Datos 
   UPDATE en `campanas` y 15 de SELECT en `despachos`, 3 campañas (2 importadas), 267 despachos, 27 migraciones.
 
 ### Qué se hizo
-- **Migración `20261130133745_solo_admin_borra_y_lee.sql`** (solo políticas y permisos): `campanas: solo admin borra`
+- **Migración `20261130135510_solo_admin_borra_y_lee.sql`** (solo políticas y permisos): `campanas: solo admin borra`
   (SB-01, revierte S81 en ese punto); sin DELETE ni política de borrar en `respuestas_formulario`; `despachos: solo
   admin lee` + `revoke select` y `grant select (…)` sin `telefono` (SB-05); `revoke update` + `grant update (nombre,
   cliente, desde, hasta, redes, extra, archivada_en)` y `campanas: miembros crean del Radar` con `origen = 'radar'`
@@ -130,7 +130,7 @@ de migraciones al día. La función `admin-usuarios` cambia: anótalo en "Datos 
 - **Docs:** `permisos-y-roles.md` (sección "Lo que la app no usa (S104)", la reversión de S81 y la regla de SB-04),
   `supabase.md` (tabla de acceso), `pruebas.md` (`borrarCampana`), runbook §6 "Respaldo sin GitHub Actions (desde el
   Mac)" (SB-02, solo nombres de variables, `read -rs` para que nada quede en el historial) y §2 (código), `salida-v5.md`
-  (sección S104, 19 migraciones → 60 en producción, paso 6 con `admin-usuarios`, vuelta atrás) y `ESTADO.md` (cuenta
+  (sección S104, 20 migraciones → 61 en producción, paso 6 con `admin-usuarios`, vuelta atrás) y `ESTADO.md` (cuenta
   y la decisión del respaldo). El manual no cambia: "con el código activado, la contraseña sola no sirve para nada"
   ahora es cierto también con la exigencia apagada.
 
@@ -147,3 +147,7 @@ de migraciones al día. La función `admin-usuarios` cambia: anótalo en "Datos 
   (Vitest 4223 tests con `--testTimeout=120000`); `npx playwright test --list` sin errores (545 tests, los 3 nuevos).
 - `npm run revision-visual -- origin/v5 --detalle`: **72 pares, 72 iguales**, 0 errores de consola, sin desbordes ni
   montados (miré Despacho a 390 px: igual que antes; la base de mentira no aplica la RLS).
+- **Rebase:** S108 empujó antes `20261130134321_historial_familia.sql`, así que la migración se renombró con `git mv`
+  a `20261130135510_solo_admin_borra_y_lee.sql` (después de la de S108) y `salida-v5.md` quedó con las dos: 20
+  migraciones, 61 en producción y 21 pgTAP nuevos. Con el rebase se repitió la lista completa y `base-local` (60
+  archivos).

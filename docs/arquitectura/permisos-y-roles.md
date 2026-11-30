@@ -135,7 +135,7 @@ Migración `permisos_minimos` (`20261118121443_permisos_minimos.sql`); pgTAP `19
 
 ## Lo que la app no usa (S104)
 
-Migración `solo_admin_borra_y_lee` (`20261130133745_solo_admin_borra_y_lee.sql`); pgTAP
+Migración `solo_admin_borra_y_lee` (`20261130135510_solo_admin_borra_y_lee.sql`); pgTAP
 `38_solo_admin_borra_y_lee.test.sql`; E2E `pruebas/s104-base-cerrada.spec.mjs`. La RLS decide quién ve qué, no lo que
 baja la app: lo que ninguna pantalla hace queda cerrado en la base.
 
