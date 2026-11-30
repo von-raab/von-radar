@@ -24,8 +24,8 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - Estilos propios en `src/estilos/publico.css` (estética de B, mobile-first).
 - **Lo que se anuncia (S105, P4):** `#pub` no es región viva (ni `aria-live` ni `aria-busy`): lo que las páginas pintan
   adentro (la lista entera, el reporte) no se lee de corrido. El cambio de estado ("Enlace abierto", "Este enlace
-  venció", "No pudimos abrir el enlace") se escribe en `#pubEstado` (`<p class="pub-sr" role="status">`, fuera de `#pub` y vacío
-  desde el principio; `anunciar` de `main.js`). Test: `publico/main.test.js`.
+  venció", "No pudimos abrir el enlace") se escribe en `#pubEstado` (`<p class="pub-sr" role="status">`, fuera de
+  `#pub` y vacío desde el principio; `anunciar` de `main.js`). Test: `publico/main.test.js`.
 - **Bordes y opción elegida (S105, P6):** el token `--p-control-borde` de `publico.css` (#8A8A83 en claro, #6C6C66 en
   oscuro, los de `--b-control-borde`) llega a 3:1 contra fondo, superficie y lo elevado; lo usan los campos, el
   combobox, las opciones del formulario y de la lista, el comentario y los botones secundarios de lista y revisión. La
