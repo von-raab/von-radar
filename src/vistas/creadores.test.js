@@ -65,3 +65,13 @@ describe('las etiquetas de la barra', () => {
     expect(nodo('tags').innerHTML).toBe('sin tocar');
   });
 });
+
+// S107 · P14: el buscador de Creadores (#q) solo tenía el placeholder; ahora tiene su etiqueta, oculta a la vista.
+describe('el buscador tiene nombre', () => {
+  it('#q lleva <label class="cv-sr" for="q">Buscar creadores</label>', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const html = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
+    expect(html).toMatch(/<label class="cv-sr" for="q">Buscar creadores<\/label>/);
+  });
+});

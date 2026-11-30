@@ -116,3 +116,35 @@ describe('abrirModal', () => {
     vi.unstubAllGlobals();
   });
 });
+
+// S107 · P14: el chip de comparar de cada plantilla se llamaba "comparar" (50 iguales en la lista de botones del lector)
+// y pasaba a "elegido". Ahora su nombre es fijo, "Comparar @usuario", y el estado va en aria-pressed. En el dock, cada ✕
+// dice a quién quita.
+describe('los nombres del chip y del dock (P14)', () => {
+  test('el chip se llama "Comparar @usuario" y el nombre no cambia al elegir; el estado va en aria-pressed', async () => {
+    const { cmpChip, cmpToggle } = await import('./duelo.js');
+    const p = { id: 'ana', u: 'ana_sintetica' };
+    const nombre = html => /aria-label="([^"]*)"/.exec(html)?.[1];
+    const antes = cmpChip(p);
+    expect(nombre(antes)).toBe('Comparar @ana_sintetica');
+    expect(antes).toMatch(/aria-pressed="false"/);
+
+    // el chip ya pintado: cmpPintar le cambia el estado, no el nombre
+    const attrs = { 'aria-label': 'Comparar @ana_sintetica' };
+    const chip = { dataset: { cmp: 'ana' }, classList: { toggle: () => {} }, textContent: '',
+      setAttribute: (k, v) => { attrs[k] = v; } };
+    const el = () => ({ textContent: '', innerHTML: '', disabled: false, dataset: {}, classList: { toggle: () => {} } });
+    const ids = { bCmpN: el(), bCmp: el(), cmpdock: el(), cmpsel: el(), cmpGo: el(), cmpHint: el() };
+    vi.stubGlobal('document', { querySelectorAll: () => [chip], getElementById: id => ids[id] ?? null });
+    try {
+      cmpToggle('ana');
+      expect(attrs['aria-label']).toBe('Comparar @ana_sintetica');
+      expect(attrs['aria-pressed']).toBe('true');
+      expect(nombre(cmpChip(p))).toBe('Comparar @ana_sintetica');
+      expect(cmpChip(p)).toMatch(/aria-pressed="true"/);
+      // el ✕ del dock dice a quién quita (sin la persona en memoria, su id)
+      expect(ids.cmpsel.innerHTML).toContain('aria-label="Quitar @ana de la comparación"');
+      cmpToggle('ana');
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

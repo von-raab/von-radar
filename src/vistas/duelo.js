@@ -23,11 +23,13 @@ export let CMP = [];
 const CMP_MAX = 3;
 const CMP_COSTO = {};
 
+// S107 (P14): el nombre del chip es fijo, "Comparar @usuario", y el estado va en aria-pressed: antes eran 50 "comparar"
+// sin el creador, que pasaban a "elegido". El texto a la vista sigue cambiando.
 export function cmpChip(p) {
   const on = CMP.includes(p.id);
-  return `<button class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
-    aria-pressed="${on}" title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}"
-    >${on ? 'elegido' : 'comparar'}</button>`;
+  return `<button type="button" class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
+    aria-label="Comparar @${esc(p.u || p.id)}" aria-pressed="${on}"
+    title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}">${on ? 'elegido' : 'comparar'}</button>`;
 }
 const cmpPintar = () => {
   document.querySelectorAll('.cmpchip[data-cmp]').forEach(b => {
@@ -42,7 +44,8 @@ const cmpPintar = () => {
   $('cmpdock').classList.toggle('on', n > 0);
   $('cmpsel').innerHTML = CMP.map(id => { const p = PID.get(id);
     return `<span class="pill"><b>${esc(p ? (p.u || p.id) : id)}</b>
-      <button data-accion="quitar-comparar" data-cmpq="${esc(id)}" aria-label="Quitar">✕</button></span>`; }).join('');
+      <button type="button" data-accion="quitar-comparar" data-cmpq="${esc(id)}"
+        aria-label="Quitar @${esc(p ? (p.u || p.id) : id)} de la comparación">✕</button></span>`; }).join('');
   $('cmpGo').disabled = n < 2;
   $('cmpHint').innerHTML = n < 2
     ? 'Marca <b>otro</b> creador con su chip ⇄ para verlos frente a frente'
