@@ -90,11 +90,13 @@ instalan nada: si falta algo, lo dicen.
 ```bash
 npm run lint && npm run typecheck && npx vitest run && npm run build && npm run build:test \
   && node scripts/puente-libres.mjs && node scripts/chequeo-datos.js
-bash scripts/base-local.sh todo     # además, si tocaste la base (supabase/)
+bash scripts/base-local.sh todo && node scripts/tipos-de-la-base.mjs --revisar   # además, si tocaste supabase/
 npm test                            # además, si hay Docker
 ```
 
-Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo.
+Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mismo, **salvo los tipos de la base**:
+necesitan el Postgres 17 con pgTAP de Homebrew, que la CI no tiene, así que con cada migración es obligatorio correr
+`node scripts/tipos-de-la-base.mjs` y subir `src/datos/tipos-de-la-base.js` en el mismo commit.
 
 ### Un arreglo suelto y un slice
 
@@ -213,7 +215,8 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   su borde con `--app-control-borde`. Qué ve cada rol vive en `calculo/permisos.js`; lo que el `equipo` no puede tocar
   lo cierra la RLS.
 - **Tipos de la base:** el cliente es `SupabaseClient<Base>` y tsc revisa tablas, columnas y RPC de `src/datos/`. Un
-  select va con sus columnas en un texto fijo y por `pedir`; tras una migración, `node scripts/tipos-de-la-base.mjs`.
+  select va con sus columnas en un texto fijo y por `pedir`; tras una migración, `node scripts/tipos-de-la-base.mjs`
+  (obligatorio: la CI no lo revisa).
 - **La base:** migraciones con `npx supabase migration new <nombre> < /dev/null`, con RLS y pgTAP, sin `select *`
   hacia afuera. Una función nueva lleva su `grant execute … to …` escrito; una tabla nueva usa identity, no `serial`.
 

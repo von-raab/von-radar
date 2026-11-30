@@ -88,7 +88,9 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   aplica `supabase/migrations/` en una base local propia (la de `scripts/base-local.sh`, nunca producción) y escribe
   cada tabla (`Row`, `Insert`, `Update`, claves foráneas) y cada función que puede llamar `authenticated`. No se edita
   a mano: después de una migración que toca tablas o RPC, se corre el script y el archivo va en el mismo commit
-  (`--revisar` solo dice si está al día; `scripts/tipos-de-la-base.test.js` lo compara cuando hay Postgres).
+  (`--revisar` solo dice si está al día; `scripts/tipos-de-la-base.test.js` lo compara cuando hay Postgres). **La CI
+  no lo revisa** (no tiene el Postgres 17 con pgTAP que pide `base-local.sh`): correrlo con cada migración es
+  obligatorio.
 - `datos/cliente.js` tipa `supabase` como `ClienteBase` (`SupabaseClient<Base>`, sin null: sin configuración la app no
   se monta). Con eso tsc avisa si una tabla, una columna de un filtro (`eq`, `in`, `order`…), un insert o un update, o
   el nombre o un argumento de una RPC no existen.
