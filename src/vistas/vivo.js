@@ -20,7 +20,7 @@ import { adaptar, adaptarVivo } from '../datos/adaptador.js';
 import { COLUMNAS_CARGA } from '../datos/cargar.js';
 import { guardarCopia } from '../datos/cache.js';
 import { escucharCambios, dejarDeEscuchar, releerTablasVivo, leerNombresEquipo, estadoVivo, leerPiezasDe } from '../datos/vivo.js';
-import { armarCopia } from '../calculo/cache.js';
+import { armarCopia, crearCopiaEspaciada } from '../calculo/cache.js';
 import { esAjeno, aplicarCambio, pisaEdicion, quienCambio, textoAviso, resumirAvisos, columnasDeSelect,
   autorDe, campanaDe, traeAlgoNuevo, mismasFilas, personasDeCambios, TABLAS_VIVO } from '../calculo/vivo.js';
 import { efectoAsignacion, textoAsignacion, recursoDe, creadorAsignado, textoCreadoresAsignados } from '../calculo/responsables.js';
@@ -39,7 +39,7 @@ let aplicar = async () => {};
  * @type {{cambio: import('../calculo/vivo.js').Cambio, texto: string}[]} */
 let lote = [];
 /** @type {ReturnType<typeof setTimeout> | null} */
-let relojLote = null, relojCopia = null;
+let relojLote = null;
 let escuchando = false;
 let hayPisada = false;
 /** @type {{user_id: string, nombre: string | null}[]} */
@@ -71,15 +71,19 @@ const campanaEnEdicion = () => {
 };
 const edicion = () => ({ propuesta: scActual()?.id ?? null, campana: campanaEnEdicion() });
 
-/* ---------- la copia local (S45) ---------- */
-const guardarCopiaPronto = () => {
-  if (relojCopia) clearTimeout(relojCopia);
-  relojCopia = setTimeout(() => {
-    relojCopia = null;
+/* ---------- la copia local (S45) ----------
+   S106 (R9): como mucho cada 60 s y cuando el navegador queda libre, no 1 s después de cada cambio (el clon de ~6 MB
+   trababa la escritura); al ocultar la pestaña o salir de la página, al tiro (calculo/cache.js, crearCopiaEspaciada). */
+const enReposo = f => (typeof requestIdleCallback === 'function'
+  ? requestIdleCallback(() => f(), { timeout: 10_000 }) : setTimeout(f, 0));
+const copiaLocal = crearCopiaEspaciada({
+  escribir: () => {
     const filas = filasActuales();
     if (filas && YO.id) guardarCopia(armarCopia(filas, YO.id, Date.now()));
-  }, 1000);
-};
+  },
+  programar: (f, ms) => setTimeout(f, ms), cancelar: id => clearTimeout(id), enReposo,
+});
+const guardarCopiaPronto = () => copiaLocal.pronto();
 
 /* ---------- los nombres ---------- */
 // Primero en las filas (al día con lo propio, que no repinta), después en lo que se ve.
@@ -338,6 +342,9 @@ export const montarVivo = aplicarDatos => {
   avisoFilas(() => { guardarCopiaPronto(); });
   document.addEventListener('focusout', alSalirDelCampo);
   window.addEventListener('pagehide', parar);
+  // S106 (R9): lo pendiente de la copia local se escribe al ocultar la pestaña o salir de la página
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') copiaLocal.ya(); });
+  window.addEventListener('pagehide', () => copiaLocal.ya());
   window.addEventListener('pageshow', e => { if (e.persisted) sincronizarVivo(); });
   sincronizarVivo();
 };

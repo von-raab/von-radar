@@ -76,3 +76,36 @@ export const textoEdad = ms => {
   const d = Math.floor(h / 24);
   return `hace ${d} ${d === 1 ? 'día' : 'días'}`;
 };
+
+/* ---------- S106 (R9): la copia, como mucho cada 60 s ----------
+   La copia (~6 MB) se reescribía entera 1 s después de cada guardado y de cada cambio en vivo, y el clon de IndexedDB
+   corre en el hilo principal: tirones de ~280 ms en equipos de gama media justo al retomar la escritura. Ahora el
+   primer cambio pendiente programa una escritura a los 60 s (los que llegan mientras tanto entran en esa misma), que
+   corre cuando el navegador queda libre (requestIdleCallback); al ocultar la pestaña o salir de la página (`ya`), lo
+   pendiente se escribe al tiro. Los relojes llegan por parámetro (vistas/vivo.js les pasa los del navegador). */
+
+/** Cada cuánto, como mucho, se reescribe la copia local. */
+export const COPIA_CADA_MS = 60_000;
+
+/**
+ * @param {{escribir: () => unknown, programar: (f: () => void, ms: number) => any, cancelar: (id: any) => void,
+ *   enReposo: (f: () => void) => unknown, cada?: number}} o
+ * @returns {{pronto: () => void, ya: () => void}} `pronto`: hay un cambio; `ya`: escribir lo pendiente ahora
+ */
+export const crearCopiaEspaciada = ({ escribir, programar, cancelar, enReposo, cada = COPIA_CADA_MS }) => {
+  let pendiente = false;
+  /** @type {any} */
+  let reloj = null;
+  const ya = () => {
+    if (reloj !== null) { cancelar(reloj); reloj = null; }
+    if (!pendiente) return;
+    pendiente = false;
+    escribir();
+  };
+  const pronto = () => {
+    pendiente = true;
+    if (reloj !== null) return;
+    reloj = programar(() => { reloj = null; enReposo(ya); }, cada);
+  };
+  return { pronto, ya };
+};

@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { sinDatosPersonales, armarCopia, copiaValida, edadCopia, textoEdad, ESQUEMA_COPIA, EDAD_MAX_MS,
-  TABLAS_FUERA, CAMPOS_PERSONALES } from './cache.js';
+  TABLAS_FUERA, CAMPOS_PERSONALES, crearCopiaEspaciada, COPIA_CADA_MS } from './cache.js';
 
 // Filas sintéticas con la forma de las de la base (sin datos reales: solo marcadores).
 const filas = () => ({
@@ -152,5 +152,86 @@ describe('edadCopia y textoEdad', () => {
     expect(textoEdad(23 * HORA)).toBe('hace 23 h');
     expect(textoEdad(24 * HORA)).toBe('hace 1 día');
     expect(textoEdad(3 * 24 * HORA)).toBe('hace 3 días');
+  });
+});
+
+// S106 (R9): la copia local (~6 MB) se reescribía entera 1 s después de cada guardado y de cada cambio en vivo, con el
+// clon en el hilo principal: tirones de ~280 ms al escribir. Ahora se escribe como mucho cada 60 s, cuando el navegador
+// queda libre, y siempre al ocultar la pestaña o salir de la página. Relojes de mentira.
+describe('crearCopiaEspaciada (R9)', () => {
+  /** Un reloj de mentira: `programar` anota, `pasar(ms)` corre lo que vence. */
+  const reloj = () => {
+    let ahora = 0, n = 0;
+    const tareas = new Map();
+    return {
+      programar: (f, ms) => { tareas.set(++n, { f, en: ahora + ms }); return n; },
+      cancelar: id => { tareas.delete(id); },
+      pasar: ms => {
+        ahora += ms;
+        for (const [id, t] of [...tareas]) if (t.en <= ahora) { tareas.delete(id); t.f(); }
+      },
+      pendientes: () => tareas.size,
+    };
+  };
+  const armar = () => {
+    const r = reloj();
+    const escrituras = [];
+    const enReposo = vi.fn(f => f());   // el navegador libre al tiro
+    const copia = crearCopiaEspaciada({ escribir: () => escrituras.push(1), programar: r.programar, cancelar: r.cancelar,
+      enReposo });
+    return { r, escrituras, enReposo, copia };
+  };
+
+  it('diez cambios en 30 s son una sola escritura, a los 60 s y en reposo', () => {
+    const { r, escrituras, enReposo, copia } = armar();
+    for (let i = 0; i < 10; i++) { copia.pronto(); r.pasar(3_000); }
+    expect(escrituras).toHaveLength(0);
+    r.pasar(29_999);
+    expect(escrituras).toHaveLength(0);
+    r.pasar(1);
+    expect(escrituras).toHaveLength(1);
+    expect(enReposo).toHaveBeenCalledTimes(1);
+    expect(COPIA_CADA_MS).toBe(60_000);
+  });
+
+  it('sin cambios no escribe; un cambio después vuelve a esperar sus 60 s', () => {
+    const { r, escrituras, copia } = armar();
+    r.pasar(300_000);
+    expect(escrituras).toHaveLength(0);
+    copia.pronto();
+    r.pasar(60_000);
+    copia.pronto();
+    r.pasar(59_999);
+    expect(escrituras).toHaveLength(1);
+    r.pasar(1);
+    expect(escrituras).toHaveLength(2);
+  });
+
+  it('al ocultar la pestaña (ya) escribe lo pendiente al tiro, sin esperar reposo, y no repite', () => {
+    const { r, escrituras, enReposo, copia } = armar();
+    copia.pronto();
+    copia.ya();
+    expect(escrituras).toHaveLength(1);
+    expect(enReposo).not.toHaveBeenCalled();
+    expect(r.pendientes()).toBe(0);
+    r.pasar(120_000);
+    expect(escrituras).toHaveLength(1);
+    copia.ya();   // nada pendiente: nada que escribir
+    expect(escrituras).toHaveLength(1);
+  });
+
+  it('si se ocultó mientras esperaba el reposo, el reposo ya no escribe otra vez', () => {
+    const r = reloj();
+    const escrituras = [];
+    /** @type {(() => void)[]} */
+    const enEspera = [];
+    const copia = crearCopiaEspaciada({ escribir: () => escrituras.push(1), programar: r.programar, cancelar: r.cancelar,
+      enReposo: f => { enEspera.push(f); } });
+    copia.pronto();
+    r.pasar(60_000);
+    expect(escrituras).toHaveLength(0);
+    copia.ya();
+    enEspera.forEach(f => f());
+    expect(escrituras).toHaveLength(1);
   });
 });
