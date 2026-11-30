@@ -120,6 +120,10 @@ test('95.1 · con variantes y aprobación: el creador completa en el celular; lo
     await expect(anon.locator('#fc_comuna')).toHaveValue('Providencia');
     await anon.fill('#fc_calle', DATOS.calle);
     await anon.fill('#fc_telefono', '2 2555 0195');
+    // el error de Celular sale al salir del campo y empuja lo de abajo: si sale con el mismo toque de la casilla, el
+    // toque cae fuera de ella (pasa igual con el dedo). Primero se sale del campo y después se marca
+    await anon.locator('#fc_telefono').blur();
+    await expect(anon.locator('#fc_telefono_err')).toContainText('+56 9 y 8 dígitos');
     await anon.check('#fc_consiente');
     await anon.click('#fcEnviar');
     await expect(anon.locator('#fc_numero_err')).toHaveText('Escribe el número o S/N.');
@@ -145,12 +149,14 @@ test('95.1 · con variantes y aprobación: el creador completa en el celular; lo
     await anon.keyboard.press('Enter');
 
     // lo corrige y lo manda (el autocompletar puede dejar el número pegado a la calle: se separa solo). S105: el
-    // autocompletar es un input sin teclas; lo escrito a mano (fill) ya no se parte (pruebas/s105-*.spec.mjs)
+    // autocompletar llena Calle sin enfocarla (el foco sigue en Comuna) con un input sin tipo y sin teclas, y se separa
+    // en ese mismo input; lo escrito a mano (fill) ya no se parte (pruebas/s105-*.spec.mjs)
+    await expect(anon.locator('#fc_comuna')).toBeFocused();
     await anon.locator('#fc_calle').evaluate((n, v) => {
       /** @type {HTMLInputElement} */ (n).value = v;
       n.dispatchEvent(new Event('input', { bubbles: true }));
     }, `${DATOS.calle} ${DATOS.numero}`);
-    await anon.locator('#fc_depto').focus();
+    await expect(anon.locator('#fc_comuna')).toBeFocused();
     await expect(anon.locator('#fc_calle')).toHaveValue(DATOS.calle);
     await expect(anon.locator('#fc_numero')).toHaveValue(DATOS.numero);
     await anon.fill('#fc_depto', DATOS.depto);

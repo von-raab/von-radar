@@ -16,7 +16,8 @@
 // arriba dice cuántos datos revisar y cuáles.
 //
 // S105: la calle que el creador escribió a mano no se parte nunca ("Pasaje 7" es un nombre): solo lo que dejó el
-// autocompletar se separa en Calle y Número (origenEscritura). Si lo escrito termina en número, bajo Calle se ofrece
+// autocompletar se separa en Calle y Número (origenEscritura), en el mismo `input`: el de Chrome llena Calle desde
+// otro campo, sin enfocarla. Si lo escrito termina en número, bajo Calle se ofrece
 // "¿El 1520 es el número? Pasarlo a Número" y nada cambia hasta que lo toque. "No, gracias" no agradece antes de
 // enviar: eso lo dice Recibido. Los errores de campo no son regiones vivas (van en aria-describedby) y el resumen de
 // arriba se escribe solo al enviar.
@@ -249,6 +250,16 @@ const enganchar = (el, token, f) => {
     sug.hidden = false;
   };
 
+  /** Lo que dejó el autocompletar en Calle, con Número vacío, se parte: el número va a su campo. */
+  const separarCalle = () => {
+    const calle = input('calle'), numero = input('numero');
+    if (numero.value.trim()) return false;
+    const s = separarNumero(calle.value, { aMano: origenCalle === 'mano' });
+    if (!s) return false;
+    calle.value = s.calle; numero.value = s.numero; tocados.add('numero'); revisar('numero'); ocultarSugerencia();
+    return true;
+  };
+
   /** Lo que hay en cada campo de envío (de la comuna, su CUT). */
   const valor = c => c === 'comuna' ? comuna.valor() : c === 'region' ? region.value : input(c).value;
   /** El control al que va el foco de un campo. */
@@ -326,11 +337,7 @@ const enganchar = (el, token, f) => {
     if (!CAMPOS_ENVIO.includes(c) || c === 'region') return;
     // el autocompletar del celular puede dejar "Calle Ficticia 123" en la calle: el número va a su campo. Lo escrito a
     // mano no se toca (P1: "Pasaje 7" es una calle); si termina en número, se pregunta.
-    if (c === 'calle' && !input('numero').value.trim()) {
-      const s = separarNumero(t.value, { aMano: origenCalle === 'mano' });
-      if (s) { t.value = s.calle; input('numero').value = s.numero; tocados.add('numero'); revisar('numero'); ocultarSugerencia(); }
-      else sugerir();
-    }
+    if (c === 'calle' && !separarCalle()) sugerir();
     if (t.value.trim() || tocados.has(c)) { tocados.add(c); revisar(c); }
   });
   form.addEventListener('keydown', e => { if (e.target === input('calle')) teclaCalle = true; });
@@ -341,6 +348,8 @@ const enganchar = (el, token, f) => {
       origenCalle = origenEscritura(/** @type {InputEvent} */ (e).inputType, teclaCalle);
       teclaCalle = false;
       ocultarSugerencia();
+      // el autocompletar de Chrome llena Calle desde otro campo sin enfocarla: se separa aquí, sin esperar su focusout
+      if (origenCalle === 'autocompletar') separarCalle();
     } else if (c === 'numero' && input('numero').value.trim()) ocultarSugerencia();
     if (CAMPOS_ENVIO.includes(c) && c !== 'region' && tocados.has(c)) revisar(c);
   });

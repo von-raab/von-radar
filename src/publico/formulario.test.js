@@ -250,4 +250,23 @@ describe('P1: la calle escrita a mano no se parte', () => {
     await p.salir('calle');
     expect(p.$('#fc_numero').value).toBe('1234');
   });
+  // el autocompletar de Chrome llena Calle desde otro campo (Nombre) sin enfocarla: no hay focusout de Calle
+  test.each([['insertReplacementText'], ['']])('el autocompletar (inputType %j) se separa sin que Calle pierda el foco',
+    async tipo => {
+      const p = await abrirFormulario();
+      await p.elegir('si');
+      await p.escribir('calle', 'Avenida Ficticia 1234', { tipo, tecla: false });
+      expect(p.$('#fc_calle').value).toBe('Avenida Ficticia');
+      expect(p.$('#fc_numero').value).toBe('1234');
+      expect(p.$('#fc_calle_sug').hidden).toBe(true);
+    });
+  test('el autocompletar no pisa un Número ya escrito', async () => {
+    const p = await abrirFormulario();
+    await p.elegir('si');
+    await p.escribir('numero', '88');
+    await p.escribir('calle', 'Avenida Ficticia 1234', { tipo: 'insertReplacementText', tecla: false });
+    await p.salir('calle');
+    expect(p.$('#fc_calle').value).toBe('Avenida Ficticia 1234');
+    expect(p.$('#fc_numero').value).toBe('88');
+  });
 });

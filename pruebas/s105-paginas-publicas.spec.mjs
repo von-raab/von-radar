@@ -130,13 +130,15 @@ test('105.2 · "No, gracias" no agradece antes de enviar; al enviar, Recibido s�
     const ruta = await crearEnlace(page, pid);
     const { ctx, anon, errores } = await abrirPublica(browser, ruta, { width: 390, height: 844 });
 
-    // el autocompletar del celular deja la calle con el número (un input sin teclas): se separa al salir
+    // el autocompletar deja la calle con el número, como lo hace Chrome: el foco sigue en Nombre (ahí lo deja "Sí,
+    // acepto"), Calle se llena sin enfocarla y llega un input que reemplaza todo, sin teclas. Se separa al tiro
     await anon.getByText('Sí, acepto').tap();
+    await expect(anon.locator('#fc_nombre')).toBeFocused();
     await anon.locator('#fc_calle').evaluate(n => {
       /** @type {HTMLInputElement} */ (n).value = 'Avenida Ficticia 1234';
-      n.dispatchEvent(new Event('input', { bubbles: true }));
+      n.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
     });
-    await anon.locator('#fc_depto').tap();
+    await expect(anon.locator('#fc_nombre')).toBeFocused();
     await expect(anon.locator('#fc_calle')).toHaveValue('Avenida Ficticia');
     await expect(anon.locator('#fc_numero')).toHaveValue('1234');
     await expect(anon.locator('#fc_calle_sug')).toBeHidden();
