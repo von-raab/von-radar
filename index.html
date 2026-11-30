@@ -186,7 +186,7 @@
   <div class="hcta">
     <!-- S107: el estado es un role="status" (el lector lo anuncia) y el botón de al lado, uno de verdad, aparece solo con
          un error: "Reintentar" si se puede reintentar desde ahí, "Cerrar" si no (ui/guardado.js) -->
-    <span class="guardado" id="guardado" role="status" data-estado=""
+    <span class="guardado" id="guardado" role="status" tabindex="-1" data-estado=""
       title="Estado del guardado en la base del equipo"></span>
     <button type="button" class="guardado-acc" id="guardadoAcc" hidden>Reintentar</button>
     <!-- nace oculto: el Radar abre en el Home sin pasar por mostrarVista (main.js), que lo muestra solo en Creadores -->

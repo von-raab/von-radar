@@ -218,9 +218,14 @@ const indicador = crearIndicador({
     el.title = texto;
     const b = $('guardadoAcc');
     if (!b) return;
+    // Revisión v5.1: si se oculta con el foco encima (Reintentar o Cerrar con teclado), el foco pasa al estado, que
+    // dice cómo quedó; si no, caía al body
+    if (!boton && !b.hidden && document.activeElement === b) el.focus({ preventScroll: true });
     b.hidden = !boton;
     b.dataset.estado = estado;
     b.textContent = boton === 'reintentar' ? 'Reintentar' : 'Cerrar';
+    // bajo 1100 px el botón es solo ↻ o ✕: el title dice qué hace al pasar el mouse
+    b.title = boton === 'reintentar' ? 'Reintentar' : 'Cerrar el aviso de guardado';
     if (boton === 'cerrar') b.setAttribute('aria-label', 'Cerrar el aviso de guardado');
     else b.removeAttribute('aria-label');
   },

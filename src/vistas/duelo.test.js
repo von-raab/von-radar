@@ -148,3 +148,33 @@ describe('los nombres del chip y del dock (P14)', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 });
+
+// Revisión v5.1: con el chip en "elegido", lo que se veía no estaba en su nombre ("Comparar @x"): no cumplía WCAG 2.5.3
+// (Label in Name) y "clic elegido" por voz no hacía nada. El texto a la vista queda fijo, "comparar", y el estado se ve
+// con el estilo .on y una ✓ (aria-pressed lo anuncia).
+describe('el chip cumple Label in Name (revisión v5.1)', () => {
+  const visible = html => /<button[^>]*>([\s\S]*)<\/button>/.exec(html)?.[1].replace(/<[^>]+>/g, '').replace('✓', '').trim();
+  test('elegido o no, lo que se ve ("comparar") está en el nombre accesible', async () => {
+    const { cmpChip, cmpToggle } = await import('./duelo.js');
+    const p = { id: 'bea', u: 'bea_sintetica' };
+    expect(visible(cmpChip(p))).toBe('comparar');
+    const chip = { dataset: { cmp: 'bea' }, classList: { toggle: () => {} }, textContent: '', innerHTML: '', setAttribute: () => {} };
+    const el = () => ({ textContent: '', innerHTML: '', disabled: false, dataset: {}, classList: { toggle: () => {} } });
+    const ids = { bCmpN: el(), bCmp: el(), cmpdock: el(), cmpsel: el(), cmpGo: el(), cmpHint: el() };
+    vi.stubGlobal('document', { querySelectorAll: () => [chip], getElementById: id => ids[id] ?? null });
+    try {
+      cmpToggle('bea');
+      const html = cmpChip(p);
+      expect(visible(html)).toBe('comparar');
+      expect(html).toMatch(/<span aria-hidden="true">✓<\/span>/);
+      expect(html).not.toMatch(/elegido/);
+      // el chip ya pintado también
+      expect(chip.innerHTML.replace(/<[^>]+>/g, '').replace('✓', '').trim()).toBe('comparar');
+      expect(chip.innerHTML).toContain('✓');
+      const nombre = /aria-label="([^"]*)"/.exec(html)?.[1] || '';
+      expect(nombre.toLowerCase()).toContain(visible(html));
+      cmpToggle('bea');
+      expect(chip.innerHTML).toBe('comparar');
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

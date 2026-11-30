@@ -516,11 +516,54 @@ describe('montarGuardado (el aviso de la página)', () => {
     expect(boton.hidden).toBe(true);
   });
 
+  // Revisión v5.1: Reintentar o Cerrar se ocultan al apretarlos y, con teclado, el foco caía al body (había que volver
+  // a buscarlo con Tab desde arriba). Ahora pasa al estado (#guardado, tabindex="-1"), que dice "Guardando…" o
+  // "Guardado". Bajo 1100 px el botón es solo ↻ o ✕: su title dice qué hace.
+  test('al ocultarse con el foco encima, el foco pasa al estado; el botón lleva title', async () => {
+    const enfoques = [];
+    const barra = { dataset: {}, textContent: '', title: '', addEventListener: () => {},
+      focus(o) { enfoques.push(['barra', o]); doc.activeElement = barra; } };
+    const boton = { hidden: true, textContent: '', title: '', attrs: {}, dataset: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
+    const clics = [];
+    const doc = { activeElement: null, getElementById: id => ({ guardado: barra, guardadoAcc: boton })[id] ?? null };
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('addEventListener', () => {});
+    montarGuardado();
+    const clic = clics.at(-1);
+    let listo;
+    const reintentar = () => guardando(new Promise(res => { listo = res; }), 'la propuesta', { id: 1, reintentar });
+    await guardando(Promise.reject(Object.assign(falla('Vuelve a intentar.', 'base'), { generico: true })), 'la propuesta',
+      { id: 1, reintentar });
+    expect(boton.hidden).toBe(false);
+    expect(boton.title).toBe('Reintentar');
+    doc.activeElement = boton;   // llegó con Tab y aprieta Enter
+    const r = clic();
+    expect(barra.textContent).toBe('Guardando…');
+    expect(boton.hidden).toBe(true);
+    expect(enfoques).toEqual([['barra', { preventScroll: true }]]);
+    listo(); await r;
+
+    // Cerrar: igual. Y si el foco está en otra parte, no se lo quita.
+    await guardando(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 7 });
+    expect(boton.title).toBe('Cerrar el aviso de guardado');
+    doc.activeElement = boton;
+    clic();
+    expect(boton.hidden).toBe(true);
+    expect(enfoques).toHaveLength(2);
+    await guardando(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 8 });
+    doc.activeElement = { otro: true };
+    clic();
+    expect(enfoques).toHaveLength(2);
+  });
+
   test('en index.html el estado es un role="status" que no es botón, y el Reintentar es un <button> de verdad', () => {
     const html = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
     const estado = /<(\w+)[^>]*\sid="guardado"[^>]*>/.exec(html);
     expect(estado?.[1]).not.toBe('button');
     expect(estado?.[0]).toMatch(/role="status"/);
+    expect(estado?.[0]).toMatch(/tabindex="-1"/);   // recibe el foco cuando el botón de al lado se oculta
     const boton = /<(\w+)[^>]*\sid="guardadoAcc"[^>]*>/.exec(html);
     expect(boton?.[1]).toBe('button');
     expect(boton?.[0]).toMatch(/type="button"/);

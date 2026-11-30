@@ -50,10 +50,13 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   con `background:var(--b-neg)`.
 - **Al tacto, 44 px sin cambiar el dibujo** (S107): una casilla chica crece su zona con un `::before` centrado (la de
   las tarjetas de Creadores, que tiene `appearance:none`) o con una etiqueta que la envuelve y crece con márgenes
-  negativos (`.pl-selbox` de las piezas, `.tb-selbox` del tablero), dentro de `@media (pointer:coarse)`.
-- **El indicador de guardado** (S107): `#guardado` es un `<span role="status">` con el texto y `#guardadoAcc` el botón
-  de al lado, que aparece solo con un error ("Reintentar" o "Cerrar"). Bajo 1100 px el botón queda en su dibujo (↻ o
-  ✕) y el texto cede 52 px de ancho para que la fila de arriba mida lo mismo que sin botón.
+  negativos (`.pl-selbox` de las piezas, `.tb-selbox` del tablero), dentro de `@media (pointer:coarse)`. El `::before`
+  absoluto se mide desde adentro del borde (en un checkbox, `box-sizing:border-box`): 22 − 2·2 + 2·13 = 44.
+- **El indicador de guardado** (S107): `#guardado` es un `<span role="status" tabindex="-1">` con el texto y
+  `#guardadoAcc` el botón de al lado, que aparece solo con un error ("Reintentar" o "Cerrar", con `title`). Si se oculta
+  con el foco encima (Reintentar o Cerrar con teclado), el foco pasa a `#guardado`. Entre 700 y 1099 px el botón dice
+  su palabra y el texto cede 100 px; bajo 700 px queda en su dibujo (↻ o ✕) y el texto cede 52 px, para que la fila de
+  arriba mida lo mismo que sin botón. Con la barra plegada (64 px), también en su dibujo.
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 

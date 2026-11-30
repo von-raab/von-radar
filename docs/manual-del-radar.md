@@ -277,7 +277,7 @@ lo que falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas
 guardando **o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve
 a intentarlo. Si ya lo viste y no lo vas a guardar, aprieta **Cerrar**, al lado del aviso, para descartarlo (si hay más
 de uno, aparece el anterior). Con la barra plegada y en el celular, esos botones quedan en su dibujo: ↻ es
-Reintentar y ✕ es Cerrar. **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
+Reintentar y ✕ es Cerrar (con el mouse encima, lo dicen). **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
 
 **"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
 primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede

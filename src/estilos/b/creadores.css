@@ -854,9 +854,9 @@
 :root[data-diseno="b"] #grid .item > .carta-sel:checked{opacity:1}
 @media (hover:none){ :root[data-diseno="b"] #grid .item > .carta-sel{opacity:1} }
 /* S107 (P11): al tacto, la zona de la casilla crece a 44×44 alrededor del mismo dibujo de 22 px: un toque corrido ya no
-   cae en la tarjeta, que abre la ficha */
+   cae en la tarjeta, que abre la ficha. El ::before se mide desde adentro del borde (22 − 2·2 = 18): 18 + 13 + 13 = 44 */
 @media (pointer:coarse){
-  :root[data-diseno="b"] #grid .item > .carta-sel::before{content:"";position:absolute;inset:-11px}
+  :root[data-diseno="b"] #grid .item > .carta-sel::before{content:"";position:absolute;inset:-13px}
 }
 :root[data-diseno="b"] #grid .item.elegida:has(> .carta){background:var(--b-am-50);border-color:var(--b-am-200)}
 

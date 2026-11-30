@@ -149,12 +149,18 @@ describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su
   // del mismo dibujo: un ::before centrado en la de Creadores y una etiqueta que envuelve la de la pieza (como
   // .tb-selbox del tablero).
   const px = (cuerpo, prop) => Number(new RegExp(`(?:^|;)\\s*${prop}:(-?\\d+)px`).exec(cuerpo)?.[1]);
-  test('Creadores: el ::before de la casilla de la tarjeta cubre 44×44 centrado (22 + 11 + 11)', () => {
+  // Revisión v5.1: el ::before absoluto se mide desde la caja de adentro (la del relleno), no desde la de afuera: con
+  // box-sizing:border-box (el de Chromium para un checkbox), 22 px menos los 2 px de borde de cada lado son 18, y
+  // inset:-11px daba 40×40. Se resta el borde de input.selcas.
+  test('Creadores: el ::before de la casilla de la tarjeta cubre 44×44 centrado, contado desde adentro del borde', () => {
     const t = reglas(bloques(css('b/creadores.css'), '@media (pointer:coarse)'));
     const c = cuerpoDe(t, ':root[data-diseno="b"] #grid .item > .carta-sel::before');
     expect(c).toMatch(/content:""/);
     expect(c).toMatch(/position:absolute/);
-    expect(22 - 2 * px(c, 'inset')).toBeGreaterThanOrEqual(44);
+    const base = cuerpoDe(reglas(sinMedia(css('b/creadores.css'))), ':root[data-diseno="b"] input.selcas');
+    const borde = Number(/border:(\d+)px solid/.exec(base)?.[1]);
+    expect(borde).toBe(2);
+    expect(22 - 2 * borde - 2 * px(c, 'inset')).toBeGreaterThanOrEqual(44);
     // el dibujo sigue de 22×22
     expect(cuerpoDe(reglas(sinMedia(css('b/creadores.css'))), ':root[data-diseno="b"] #grid .item > .carta-sel'))
       .toMatch(/width:22px;height:22px/);
@@ -169,5 +175,34 @@ describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su
     expect(cuerpoDe(reglas(sinMedia(css('b/plan.css'))), ':root[data-diseno="b"] #vCampana .pl-sel')).toMatch(/width:16px;height:16px/);
     const plan = readFileSync(join(DIR, '..', 'vistas', 'plan.js'), 'utf8');
     expect(plan).toMatch(/<label class="pl-selbox"><input type="checkbox" class="pl-sel"/);
+  });
+});
+
+// Revisión v5.1 de S107: bajo 1100 px el botón de al lado del guardado quedaba en su dibujo (↻ o ✕) mientras el aviso
+// decía "Toca Reintentar". Entre 700 y 1099 px hay lugar (el texto del error tiene ~300 px): dice su palabra. Solo bajo
+// 700 px, donde no cabe, queda en el dibujo (con el title que pone ui/guardado.js y su nombre para el lector).
+describe('revisión v5.1: el botón del guardado dice "Reintentar" donde cabe', () => {
+  const sel = ':root[data-diseno="b"] .hcta .guardado-acc';
+  test('entre 700 y 1099 px no se achica a dibujo y el texto del error le cede su ancho', () => {
+    const r = reglas(bloques(css('b/base.css'), '@media (max-width:1099.98px)'));
+    expect(cuerpoDe(r, sel)).not.toMatch(/font-size:0/);
+    expect(cuerpoDe(r, `${sel}::before`)).toBe('');
+    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden]))'))
+      .toMatch(/max-width:calc\(min\(46vw,420px\) - 100px\)/);
+  });
+  test('con la barra plegada (64 px de ancho), también el dibujo: "Reintentar" (82 px) se salía de la barra', () => {
+    const r = reglas(bloques(css('b/base.css'), '@media (min-width:1100px)'));
+    const p = ':root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc';
+    expect(cuerpoDe(r, p)).toMatch(/width:34px;height:34px;padding:0;font-size:0/);
+    expect(cuerpoDe(r, `${p}::before`)).toMatch(/content:"↻"/);
+    expect(cuerpoDe(r, `${p}[aria-label]::before`)).toMatch(/content:"✕"/);
+  });
+  test('bajo 700 px, el dibujo: ↻ para Reintentar, ✕ para Cerrar', () => {
+    const r = reglas(bloques(css('b/base.css'), '@media (max-width:699.98px)'));
+    expect(cuerpoDe(r, sel)).toMatch(/font-size:0/);
+    expect(cuerpoDe(r, `${sel}::before`)).toMatch(/content:"↻"/);
+    expect(cuerpoDe(r, `${sel}[aria-label]::before`)).toMatch(/content:"✕"/);
+    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden]))'))
+      .toMatch(/max-width:calc\(min\(46vw,420px\) - 52px\)/);
   });
 });

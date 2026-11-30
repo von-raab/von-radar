@@ -110,3 +110,31 @@ primero.
   ancha que la pantalla por el texto del error (a 390 px, 537; a 768, 806). Con el botón no crece donde el texto se
   corta (390 y 320: 535 y 485), pero a 768 un error corto (que no se corta) suma el botón (856). Arreglarlo es mover el
   error a su propia fila en la barra de arriba: queda para otro arreglo.
+
+### Revisión v5.1 (2026-11-30)
+
+La revisión de S107 dejó cuatro problemas de gravedad baja. Confirmé los cuatro en el código y los arreglé con el test
+primero, después de verlo fallar.
+
+- **P11, la casilla de Creadores.** Medía 40×40 al tacto y no 44: el `::before` absoluto se mide desde adentro del
+  borde, porque Chromium le da `box-sizing:border-box` al checkbox (22 − 2·2 = 18; 18 + 22 = 40). Ahora usa
+  `inset:-13px` (18 + 26 = 44), y el test de `celular-desborde.test.js` resta el borde de `input.selcas`. Lo medí con
+  Playwright, recorriendo con `elementFromPoint` desde el centro: con `pointer:coarse` alcanza 22 px por lado.
+- **El foco al ocultar el botón.** Reintentar y Cerrar se ocultan al apretarlos, y con teclado el foco caía al body.
+  Ahora `pintar` (`ui/guardado.js`) le pasa el foco a `#guardado` antes de ocultarlo, con `focus({preventScroll:true})`
+  y `tabindex="-1"` en `index.html`. Eso pasa solo si el botón tenía el foco. `#guardado` dice "Guardando…" o
+  "Guardado", y si el reintento vuelve a fallar el botón reaparece al lado.
+- **"elegido" y Label in Name (WCAG 2.5.3).** El texto a la vista del chip queda fijo en "comparar". Cuando está
+  elegido, lo muestran el estilo `.on` y una ✓ con `aria-hidden`, y `aria-pressed` lo anuncia. `cmpPintar` además
+  cambia el `title` (antes se quedaba en "Agregar a la comparación"). Lo revisé en Chromium: el chip dice "✓ comparar",
+  se llama "Comparar @usuario", no pierde el foco al apretar Enter y cabe en la tarjeta a 390 px.
+- **El botón bajo 1100 px.** Ahora siempre lleva `title`: "Reintentar" o "Cerrar el aviso de guardado". Entre 700 y
+  1099 px hay lugar (el error tiene unos 300 px), así que el botón dice su palabra y el texto le cede 100 px en vez de
+  52. Bajo 700 px queda en su dibujo. Encontré otro problema con la barra plegada: S107 decía que el botón se veía como
+  dibujo, pero no tenía la regla, así que "Reintentar" (82 px) se salía de la barra de 64. Ahora se ve como dibujo y
+  cabe (63 de 64).
+- **Revisión visual** (`creadores,pieza,campana-tablero,home`, a 1280 y 390, en claro y oscuro): 16 pares iguales, sin
+  desbordes ni montados. Lo que cambia no sale en esas capturas: el error del guardado, el chip elegido y el tacto. Lo
+  medí aparte con la base de mentira. Sigue pasando lo de antes (ver "Quedó afuera"): con un error de guardado, la fila
+  de arriba es más ancha que la pantalla, 55 a 95 px de más a 390 y 54 px a 768 en Creadores. El cambio no lo empeora
+  (a 768 con el dedo, de 94 a 84).

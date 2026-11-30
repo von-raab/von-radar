@@ -85,7 +85,8 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 - Comparar y el modal `#cmpw`: `abrirModal({foco})` lo abre para todos (duelo, alta, editor, noticias, exportar,
   propuestas guardadas) y `cerrarDuelo` lo cierra.
 - Nombres (S107): el chip de cada plantilla (`cmpChip`) se llama "Comparar @usuario" siempre, con el estado en
-  `aria-pressed` (el texto a la vista sigue pasando de "comparar" a "elegido"); cada ✕ del dock, "Quitar @usuario de la
+  `aria-pressed`; el texto a la vista queda en "comparar" (elegido, con `.on` y una ✓; revisión v5.1, WCAG 2.5.3:
+  "elegido" no estaba en el nombre); cada ✕ del dock, "Quitar @usuario de la
   comparación". El buscador `#q` tiene su `<label class="cv-sr">` "Buscar creadores".
 - "Vista lista" (S107): el @usuario de cada fila es un `<button class="lnk" data-accion="ficha">`, la vía del teclado a
   la ficha; el clic en la fila sigue abriéndola.

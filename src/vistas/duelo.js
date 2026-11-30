@@ -24,19 +24,22 @@ const CMP_MAX = 3;
 const CMP_COSTO = {};
 
 // S107 (P14): el nombre del chip es fijo, "Comparar @usuario", y el estado va en aria-pressed: antes eran 50 "comparar"
-// sin el creador, que pasaban a "elegido". El texto a la vista sigue cambiando.
+// sin el creador, que pasaban a "elegido". Revisión v5.1: el texto a la vista también queda fijo, "comparar" (WCAG
+// 2.5.3: lo que se ve está en el nombre, y "clic comparar" por voz sirve siempre); elegido, lo dicen el estilo .on y la ✓.
+const cmpTexto = on => (on ? '<span aria-hidden="true">✓</span> comparar' : 'comparar');
 export function cmpChip(p) {
   const on = CMP.includes(p.id);
   return `<button type="button" class="cmpchip${on ? ' on' : ''}" data-accion="comparar" data-cmp="${esc(p.id)}"
     aria-label="Comparar @${esc(p.u || p.id)}" aria-pressed="${on}"
-    title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}">${on ? 'elegido' : 'comparar'}</button>`;
+    title="${on ? 'Quitar de la comparación' : 'Agregar a la comparación'}">${cmpTexto(on)}</button>`;
 }
 const cmpPintar = () => {
   document.querySelectorAll('.cmpchip[data-cmp]').forEach(b => {
     const on = CMP.includes(b.dataset.cmp);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
-    b.textContent = on ? 'elegido' : 'comparar';
+    b.title = on ? 'Quitar de la comparación' : 'Agregar a la comparación';
+    b.innerHTML = cmpTexto(on);
   });
   const n = CMP.length;
   $('bCmpN').textContent = n;

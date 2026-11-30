@@ -149,12 +149,11 @@
   :root[data-diseno="b"] header nav button .lbl{display:inline!important}
   :root[data-diseno="b"] .bsecciones{display:none!important}
   :root[data-diseno="b"] main{padding:0 20px 88px}
-  /* S107: en la barra de arriba (y en la plegada) el botón de al lado del guardado queda en su dibujo, ↻ o ✕, y el
-     texto del error cede su ancho: la fila mide lo mismo que antes de que hubiera botón */
-  :root[data-diseno="b"] .hcta .guardado-acc{align-self:center;width:34px;height:34px;padding:0;font-size:0}
-  :root[data-diseno="b"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
-  :root[data-diseno="b"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
-  :root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden])){max-width:calc(min(46vw,420px) - 52px)}
+  /* S107: en la barra de arriba el texto del error le cede su ancho al botón de al lado: la fila mide lo mismo que
+     antes de que hubiera botón. Revisión v5.1: entre 700 y 1099 px cabe con su palabra ("Reintentar", como dice el
+     aviso); bajo 700, queda en su dibujo (abajo) */
+  :root[data-diseno="b"] .hcta .guardado-acc{align-self:center}
+  :root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden])){max-width:calc(min(46vw,420px) - 100px)}
 }
 @media (max-width:700px){
   :root[data-diseno="b"] main{padding:0 16px 80px}
@@ -390,6 +389,11 @@
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="sin-conexion"]{background:var(--b-warn-ink)}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="error"]{background:var(--b-neg)}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  /* revisión v5.1: el botón de al lado del guardado, en su dibujo (↻ o ✕, con su title): con la palabra (82 px) se
+     salía de la barra de 64 px */
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc{width:34px;height:34px;padding:0;font-size:0;align-self:center}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
   /* el lienzo gana el ancho: las tablas y grillas pueden llegar a 1400 px */
   :root[data-diseno="b"][data-menu="plegado"] main{max-width:1400px}
 }
@@ -470,6 +474,12 @@
    marca queda en el sello "VR", como con la barra plegada (el nombre ya está en la pestaña y en la entrada) */
 @media (max-width:699.98px){
   :root[data-diseno="b"] header .marca{display:none}
+  /* S107: el botón de al lado del guardado queda en su dibujo, ↻ o ✕ (con su nombre para el lector y, revisión v5.1,
+     un title que lo dice al pasar el mouse), y el texto del error le cede su ancho */
+  :root[data-diseno="b"] .hcta .guardado-acc{width:34px;height:34px;padding:0;font-size:0}
+  :root[data-diseno="b"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
+  :root[data-diseno="b"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
+  :root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden])){max-width:calc(min(46vw,420px) - 52px)}
   /* y Kal.AI queda en su carita (su nombre sigue para los lectores de pantalla y en el título) */
   :root[data-diseno="b"] .hcta .tut{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:0;gap:0;
     justify-content:center}
