@@ -121,6 +121,9 @@ tolera que falte cualquier campo (queda `null`, nunca un error).
   incluye uso de plataforma y eventos), `chargedEventCounts`, `pricingInfo.minimalMaxTotalChargeUsd` y
   `options.maxTotalChargeUsd`. La doc avisa que la primera lectura al terminar puede ser preliminar: el webhook guarda
   ese costo con `costo_final = false` y el job diario `captura-reconciliar` lo vuelve a leer (§7).
+- **Reintentos y tiempo (S109, R6).** Solo los `GET` (leer una corrida o sus ítems) se reintentan una vez ante 429,
+  5xx o una falla de red: un `POST …/runs` **nunca** se repite, porque si Apify alcanzó a aceptarlo el segundo lanzaría
+  otra corrida pagada que ninguna fila cuenta. Cada pedido a Apify se corta a los **20 s** (`PLAZO_MS` de `apify.js`).
 - **Topes de la cuenta.** Además de `maxTotalChargeUsd`, la cuenta de Apify tiene su límite mensual
   (`GET`/`PUT /v2/users/me/limits`, `limits.maxMonthlyUsageUsd`, y `current.monthlyUsageUsd`). Se fija a mano al
   activar (runbook, paso 4) un 25 % por sobre el tope del Radar: es la segunda barrera. En el plan Free, Apify **corta
@@ -299,7 +302,22 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
 ### 5.4 Detalles que importan
 
 - **Links cortos de TikTok** (`vm.`/`vt.tiktok.com`, `/t/`): `fetch(link, {redirect: 'manual'})` y se toma
-  `Location`; si no resuelve, la pieza queda en `detalle.sin_resolver` de la corrida y no se cobra.
+  `Location`; si no resuelve, la pieza queda en `detalle.sin_resolver` de la corrida y no se cobra. Desde S109 se
+  resuelven de a 8 a la vez, con 5 s cada uno y **20 s en total** (`resolverTodos` de `resolver.js`): lo que no alcanzó
+  queda sin resolver.
+- **"Actualizar cifras" crea su fila antes de resolver los links (S109, R5).** Así el "una cada `enfriar_horas`" la ve,
+  y el índice único `capturas_manual_en_vuelo_uidx` (una manual en vuelo por campaña) hace de candado: un segundo pedido
+  de la misma campaña (el reintento tras el corte de 60 s del Radar, o dos personas a la vez) choca y responde "muy
+  seguido". Esa fila es la primera corrida del pedido; las siguientes (otra red, o más de 100 links) llevan
+  `detalle.lote = 1, 2…`. Si ningún link se pudo leer, la fila queda `fallida` ("Ningún link se pudo leer."), sin costo.
+  El Radar, ante el corte, no ofrece reintentar: dice "Las cifras pueden estar en camino" y busca esa fila.
+- **El run_id que no se pudo guardar (S109, R6).** Si Apify aceptó la corrida y lo que falla es guardar su `run_id`, se
+  reintenta 3 veces; si no se puede, la fila sigue pendiente con su tope (cuenta en lo gastado) y el `run_id` va a un
+  log estructurado (`{"evento": "run_sin_guardar", "captura_id", "run_id"}`). Nunca queda `fallida` con costo 0.
+  `reconciliar` pasa a `perdida` la que no tiene `run_id` y le deja como costo su tope (lo más que Apify pudo cobrar).
+- **Quién llama (S109, SB-04).** Además de ser miembro, quien tiene un código (factor) verificado debe entrar con él
+  (`aal2`), con o sin "Exigir código", como `private.es_miembro()`. `probar` exige además ser admin y, con "Exigir
+  código", `aal2`.
 - **Qué piezas entran:** solo con link de Instagram (`/p/`, `/reel/`, `/tv/`) o TikTok (`/video/`) según
   `reconocerLink` de `src/calculo/links.js` (se reusa la lógica, con test de que coinciden).
 - **Escritura:** métricas en las columnas de siempre de `piezas`; `extra.captura = {fecha, captura_id, actor,
@@ -327,13 +345,20 @@ no deja ver o un secreto que no calza, **401/403** (`no_autorizado`); Apify que 
   gastado_campaña)`. Si es menor que `pricingInfo.minimalMaxTotalChargeUsd` del actor (o que US$0,10), **no corre**:
   queda una fila en `capturas` con `estado = 'sin_presupuesto'` y el panel lo dice. Lo que queda va como
   `maxTotalChargeUsd`.
+- **S109 (R4): lo comprometido en vuelo cuenta y la reserva tiene candado.** La fila nace `pendiente` con tope 0 y la
+  RPC `reservar_captura` (solo `service_role`), con `pg_advisory_xact_lock(hashtext('captura'))`, relee lo gastado y le
+  deja lo que de verdad queda de lo que `topes.js` pidió (o la pasa a `sin_presupuesto`). Dos pedidos a la vez, o el
+  job y un pedido, se ordenan ahí: el segundo ve lo que tomó el primero, así que entre los dos no pasan el tope del mes
+  ni el de la campaña.
 - Una corrida que cubre varias campañas (historias, perfiles) reparte su costo por ítems en `capturas_reparto`; el
   gasto de una campaña es la suma de su reparto.
 - Prioridad cuando el mes se acaba: 1) historias (se pierden si no se capturan), 2) posts al cierre, 3) posts
   semanales, 4) perfiles de campañas activas, 5) rotación de la base. Las de prioridad 3 a 5 corren solo si queda más
   del 20 % del tope del mes.
-- "Gastado" = la suma de `capturas.costo_usd` del mes calendario de Chile. Es lo que registró el Radar; lo que diga la
-  cuenta de Apify se muestra al lado si el token deja leerlo.
+- "Gastado" = de cada corrida del mes calendario de Chile, su `costo_usd` o, si sigue pendiente o corriendo y todavía
+  no lo tiene, su `tope_usd` (S109: lo que Apify puede llegar a cobrar; en el reparto de una de varias campañas, la
+  parte del tope por ítems). Es lo que registró el Radar; lo que diga la cuenta de Apify se muestra al lado si el token deja
+  leerlo.
 
 ## 7. Programar sin GitHub Actions: pg_cron + pg_net + Vault
 
@@ -397,6 +422,12 @@ secreta, después de validar.
 
 RPC para el Radar: `public.estado_captura()` (security invoker; gastado del mes, topes y última corrida por tipo, sin
 secretos) y `public.gasto_campana(campana_id)`.
+
+S109 (migración `captura_gasto_en_vuelo`): `private.gasto_mes` y `private.gasto_campana` cuentan el tope de lo que está
+en vuelo (§6); el índice único parcial `capturas_manual_en_vuelo_uidx` sobre `(campana_id, coalesce(detalle->>'lote',
+'0')) where motivo = 'manual' and estado in ('pendiente', 'corriendo')` deja una sola "Actualizar cifras" en vuelo por
+campaña (§5.4); y `public.reservar_captura(id, pedido, minimo, tope_campana)` (solo `service_role`, sobre
+`private.reservar_captura`) reserva lo que queda con el candado (§6).
 
 ## 9. Mapeo a `piezas` y a los perfiles
 

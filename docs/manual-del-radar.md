@@ -735,7 +735,11 @@ existe y las cifras se escriben a mano o se importan, como siempre.
 3. Lo que no es público no cambia: el alcance nunca, las vistas de una foto o carrusel tampoco, y si el creador ocultó
    los likes, quedan los que había. Lo que escribiste a mano en una cifra que Apify no trae se conserva.
 4. Se puede pedir **una vez cada 6 horas** por campaña: antes, dice "Ya se pidieron hace menos de 6 h; vuelve a las
-   16:40". Si se acabó el presupuesto del mes, también lo dice (un admin revisa los topes).
+   16:40" (y mientras el pedido anterior siga en curso, "vuelve más tarde"). Si se acabó el presupuesto del mes,
+   también lo dice (un admin revisa los topes).
+   Si la conexión se corta mientras pides, no vuelvas a pedir: el Radar dice "Las cifras pueden estar en camino…" y
+   revisa si el pedido llegó. Si llegó, espera las cifras como siempre; si no, dice "El pedido no llegó. Vuelve a
+   intentar".
 5. Con la captura encendida, cada publicación dice de dónde y de cuándo es su cifra: "Apify, hoy", "a mano, 3 nov" o
    "export, 12 nov".
 

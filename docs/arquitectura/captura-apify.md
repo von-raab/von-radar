@@ -42,7 +42,7 @@ de `net.pedidos_imitados` o, con pg_net de verdad, de `net.http_request_queue`).
 ### Funciones y jobs
 
 - `private.gasto_mes(date)` y `private.gasto_campana(text)` (invoker, mes calendario de `America/Santiago`; por campaña,
-  sus corridas + su reparto de corridas de varias).
+  sus corridas + su reparto de corridas de varias). Desde S109 cuentan el tope de lo que está en vuelo.
 - `public.estado_captura()` (invoker: config, `gastado_mes`, `ultimas` por tipo con `distinct on`, `ultimo_aviso`,
   `version`; null si no es miembro) y `public.gasto_campana(text)`.
 - `private.disparar_captura(tipo)` (security definer, `search_path` vacío, sin EXECUTE para nadie; tipo desconocido →
@@ -82,11 +82,11 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
     `x-radar-webhook` (los dos secretos se comparan en tiempo constante);
   - motivos cerrados en `MOTIVOS`;
   - `lanzarPosts`: una corrida por red y lote de 100 con `decidir` de `topes.js` y el reparto por campaña;
-  - `crearLanzarCorrida`: lanza una corrida en Apify y deja la captura `corriendo` o, si Apify no la acepta, `fallida`
-    sin costo; la usan posts, perfiles e historias (se le pasa a `crearHistorias`);
+  - `crearLanzarCorrida`: reserva lo que queda (S109), lanza una corrida en Apify y deja la captura `corriendo` o, si
+    Apify no la acepta, `fallida` sin costo; la usan posts, perfiles e historias (se le pasa a `crearHistorias`);
   - `procesar` con `repo.reclamar`/`soltar` para que el webhook sea idempotente; `reconciliar`.
-- `apify.js`: `fetch` inyectable, token solo en `Authorization`, un reintento ante 429/5xx/red, `ErrorApify` con status
-  y texto fijo, `webhooks` en base64 con `headersTemplate`.
+- `apify.js`: `fetch` inyectable, token solo en `Authorization`, un reintento ante 429/5xx/red solo en los GET y 20 s
+  por pedido (S109), `ErrorApify` con status y texto fijo, `webhooks` en base64 con `headersTemplate`.
 - `actores.js`: `ACTORES` (id, input sin cookies, precio, mínimo, timeout y `mapear`).
 - `mapeo.js` (puro): `capturable`/`claveDeLink` con la regla de `src/calculo/links.js`, `mapearPostInstagram`,
   `mapearVideoTiktok`, `cambiosDePieza`, `diaChile`, `emvDesde`.
@@ -109,6 +109,40 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
 - `COLUMNAS_PIEZA` incluye `updated_at`.
 - Tests: `supabase/functions/captura/*.test.js`, `src/calculo/captura.test.js`, `src/datos/captura.test.js`,
   `src/vistas/publicaciones-captura.test.js`; E2E `pruebas/s99-captura-motor.spec.mjs`.
+
+## Topes y corridas que no se escapan (S109)
+
+Arreglos de la revisión total (PRD v5.1 §2.4, R4–R6, y §2.2, SB-04). Diseño: `docs/captura-automatica.md` §4, §5.4, §6
+y §8.
+
+- **La base** (migración `captura_gasto_en_vuelo`; pgTAP `39_captura_gasto_en_vuelo.test.sql`):
+  - `private.gasto_mes` y `gasto_campana` suman `coalesce(costo_usd, tope_usd si está pendiente o corriendo, 0)`; en el
+    reparto de una corrida de varias campañas en vuelo, la parte del tope por ítems.
+  - `capturas_manual_en_vuelo_uidx`: único parcial `(campana_id, coalesce(detalle->>'lote', '0')) where motivo =
+    'manual' and estado in ('pendiente', 'corriendo')`. El insert es el candado de "Actualizar cifras".
+  - `public.reservar_captura(id, pedido, minimo, tope_campana)` (solo `service_role`) sobre
+    `private.reservar_captura`: `pg_advisory_xact_lock(hashtext('captura'))`, relee lo gastado (sin contar la fila
+    misma) y deja `tope_usd` = lo que queda, al centavo; si no alcanza el mínimo, `sin_presupuesto` y 0.
+- **La función:**
+  - `crearLanzarCorrida` reserva primero (`repo.reservarCaptura`) y devuelve `{estado: corriendo | fallida |
+    sin_presupuesto, tope}`. Las filas nacen `pendiente` con tope 0. Si `iniciarCorrida` sale bien y guardar el
+    `run_id` falla, lo reintenta 3 veces; si no, deja la fila pendiente con su tope y escribe
+    `{"evento": "run_sin_guardar", "captura_id", "run_id"}` con `console.error`. Nunca `fallida` con costo 0.
+  - `lanzarPosts` (manual): crea la fila (el candado) antes de resolver los links; `CapturaEnVuelo` (el 23505 del
+    índice, de `repo.crearCaptura`) → `muy_seguido`. Esa fila es el lote 0; los siguientes llevan `detalle.lote`. Sin
+    ningún link leíble, la fila queda `fallida` sin costo.
+  - `resolver.js`: `resolverTodos`, de a 8 con 20 s en total.
+  - `apify.js`: solo los GET se reintentan; cada pedido con su señal de 20 s (`PLAZO_MS`, un `AbortController` con
+    `setTimeout` para que los tests usen su reloj).
+  - `reconciliar`: la que pasa a `perdida` sin costo leído queda con su tope como costo.
+  - Acceso: tras ser miembro, `aal1` + `repo.tieneCodigo` (factores verificados con `auth.admin.mfa.listFactors`; si no
+    se pueden leer, se exige) → 403. `probar` mantiene lo de admin y "Exigir código".
+- **El Radar:** en `pedirCifras`, un ErrorGuardado de red (el corte de 60 s) no va a la barra con "Reintentar": pasa a
+  `buscarPedido`, que dice "Las cifras pueden estar en camino…" y lee `capturasEnCurso(cid)` (`datos/captura.js`); si hay
+  corridas en vuelo, las espera; si no, "El pedido no llegó. Vuelve a intentar".
+- **Tests:** `supabase/functions/captura/{apify,resolver,repo,manejador}.test.js` (el repo en memoria de
+  `fixtures/falsos.js` imita el índice y la RPC, con su candado), `src/datos/captura.test.js`,
+  `src/vistas/publicaciones-captura.test.js`.
 
 ## Las historias (S100)
 

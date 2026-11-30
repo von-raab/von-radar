@@ -75,3 +75,45 @@ cambia: sigue desplegándose apagada en el paso 6.
 - [ ] La evidencia de HECHO es `supabase/tests/database/*captura_gasto_en_vuelo*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+**2026-11-30.** Construido sobre `origin/v5` (paso 0: `LISTO`). Todo con dobles: nada llamó a Apify.
+
+- **La base (pgTAP primero):** migración `20261130135516_captura_gasto_en_vuelo.sql`; evidencia
+  `supabase/tests/database/39_captura_gasto_en_vuelo.test.sql` (41 aserciones; el 38 ya era de S108).
+  - `gasto_mes` y `gasto_campana` suman `coalesce(costo_usd, tope_usd en vuelo, 0)`. Decidí contar también, en el
+    reparto de una corrida de varias campañas en vuelo, la parte del tope por ítems (el hallazgo pedía "lo mismo en el
+    reparto"): si no, el job semanal en vuelo no contaba para el tope de cada campaña.
+  - El índice no podía ser solo `(campana_id)`: un pedido manual lanza una corrida por red (y de a 100 links), y la
+    segunda chocaba con la primera. Quedó `(campana_id, coalesce(detalle->>'lote', '0'))`: la fila que se crea antes de
+    resolver los links es el lote 0 (el candado); las siguientes del mismo pedido llevan `detalle.lote = 1, 2…`.
+  - **Sí usé la RPC con candado** (`public.reservar_captura(id, pedido, minimo, tope_campana)`, solo `service_role`,
+    sobre `private.reservar_captura`). El test lo decidió: con solo el gasto en vuelo, dos pedidos que leen el saldo
+    antes de que el otro escriba nada siguen lanzando dos corridas (el test "dos campañas a la vez" con la lectura
+    sincronizada falla sin la reserva). Primero la hice reservar sobre el `tope_usd` ya escrito en la fila, pero así
+    dos filas recién creadas se descontaban una a la otra y se perdía saldo (el pgTAP lo mostró: 0,50 en vez de 1):
+    las filas nacen con tope 0 y lo pedido va como parámetro.
+- **La función (Vitest primero):**
+  - `crearLanzarCorrida` reserva antes de lanzar y devuelve `{estado, tope}`; posts, perfiles e historias usan lo
+    reservado. En perfiles, si la base reserva menos que lo pedido, el lote no se achica: Apify corta en
+    `maxTotalChargeUsd` y lo que no alcance se lee la semana siguiente.
+  - R5: `lanzarPosts` crea la fila manual antes de `resolverTodos` (de a 8, 20 s en total). `CapturaEnVuelo` (el 23505
+    del índice) → `muy_seguido`, con `vuelve` si el "una cada 6 h" aplica; si las 6 h ya pasaron pero la anterior sigue
+    en vuelo, sin `vuelve` (el Radar dice "vuelve más tarde"). Ajusté el test "dos veces seguidas": ahora termina las
+    corridas antes de pedir a las 6 h. Sin ningún link leíble, la fila queda `fallida` sin costo (no en vuelo).
+  - R6: `pedir` solo reintenta GET; cada pedido con un `AbortController` + `setTimeout` de 20 s (`PLAZO_MS`; no
+    `AbortSignal.timeout`, para que el test use el reloj falso). Guardar el `run_id` se reintenta 3 veces; si no, log
+    `{"evento":"run_sin_guardar","captura_id","run_id"}` y la fila sigue pendiente con su tope. Además, `reconciliar`
+    deja como costo el tope de una `perdida` sin costo leído (si no, al pasar a perdida dejaba de contar).
+  - SB-04: tras ser miembro, `aal1` + `repo.tieneCodigo` (listFactors; si falla, se exige) → 403 en toda acción, como
+    `private.es_miembro()`. "Exigir código" sigue solo en `probar`: un admin sin código con la exigencia encendida
+    sigue viendo `estado` (la base lo trata como equipo, S76).
+- **El Radar:** `pedirCifras` convierte el ErrorGuardado de red en "en camino" (no va a la barra con Reintentar) y
+  `buscarPedido` lee `capturasEnCurso(cid)`: espera esas corridas o dice "El pedido no llegó. Vuelve a intentar". Los
+  errores que no son de red siguen en la barra. Manual al día (punto 4 de "Actualizar cifras").
+- **Docs:** `captura-automatica.md` §4, §5.4, §6 y §8; `arquitectura/captura-apify.md` (sección S109); `salida-v5.md`
+  (sección nueva, 20 migraciones, 61 en producción, vuelta atrás); `ESTADO.md`. Prevuelo de solo lectura en
+  producción: 27 migraciones, `capturas` todavía no existe (llega con S98 en el mismo `db push`).
+- **Revisión visual** (`campanas`, `campana-tablero`, `ajustes`; 1280 y 390, claro y oscuro): 12 pares iguales y 0
+  errores de consola; el texto nuevo solo aparece tras el corte, que la revisión no provoca.
+- **Sin probar:** la RPC y el índice contra un Supabase de verdad (solo base-local), `repo.js` contra PostgREST (el
+  23505 llega como `error.code`), y nada con Apify. Sin E2E nuevo (`pruebas/captura-falsa.mjs` no cambió).
