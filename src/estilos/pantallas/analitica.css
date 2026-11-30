@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · Audiencia (vAud) y Estadística (vEst).
+   Audiencia (vAud) y Estadística (vEst).
    Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
 
    Audiencia responde "¿cómo es la audiencia de esta cuenta y cómo rinde contra nuestra cartera?":
@@ -24,7 +24,7 @@
    ============================================================================================ */
 
 /* ---------- el título de la vista ----------
-   En A es el título de un paso (h3 con un cuadrado "A"): en B se lee como el título de la pantalla,
+   radar.css lo pinta como el título de un paso (h3 con un cuadrado "A"): acá se lee como el título de la pantalla,
    igual que el h1 de las demás vistas, con su frase debajo y no empujada a la derecha. */
 :root[data-diseno="b"] #vAud main > .paso:first-child{border-top:0;padding:32px 0 8px}
 :root[data-diseno="b"] #vAud .paso .ptit{flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:20px}
@@ -98,7 +98,7 @@
 :root[data-diseno="b"] #vAud .inf > .bloque:only-child h4{font-size:16px}
 :root[data-diseno="b"] #vAud .inf > .bloque:only-child .nota{font-size:14px}
 
-/* ---------- la cabecera de la cuenta (en A, el bloque negro) ----------
+/* ---------- la cabecera de la cuenta (radar.css la pinta como un bloque negro) ----------
    Quién es, a la izquierda; sus tres cifras a la derecha, en Barlow y alineadas por la derecha. */
 :root[data-diseno="b"] #vAud .tapa{background:var(--b-surface);color:var(--b-text);border:1px solid var(--b-border);
   border-radius:var(--b-r-card);padding:20px 24px;gap:16px 20px;box-shadow:none}
@@ -258,7 +258,7 @@
 :root[data-diseno="b"] #vEst .preg.on{background:var(--b-am-100);border-color:var(--b-am-200)}
 :root[data-diseno="b"] #vEst .preg.on b{color:var(--b-am-tinta)}
 :root[data-diseno="b"] #vEst .preg.on span{color:var(--b-am-tinta)}
-/* la cuarta, Rendimiento (S31), solo existe en B: en index.html va con hidden. Las columnas, abajo ("en tablet y celular"). */
+/* la cuarta, Rendimiento (S31): en index.html va con hidden. Las columnas, abajo ("en tablet y celular"). */
 :root[data-diseno="b"] #vEst .preg[data-modo="rendimiento"]{display:block}
 
 /* ---------- Rendimiento: dónde rinde mejor cada seguidor (S31, antes en el Home) ----------
@@ -287,7 +287,7 @@
 }
 
 /* ---------- los filtros de la pregunta elegida ----------
-   En fila, con su ancho natural: en A el primero pedía 280 px dentro de una columna de 168 y se
+   En fila, con su ancho natural: con las reglas de radar.css el primero pedía 280 px dentro de una columna de 168 y se
    montaba sobre el segundo. */
 :root[data-diseno="b"] #vEst #eCtrl{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 24px!important}
 :root[data-diseno="b"] #vEst #eCtrl .campo{flex:1 1 170px;min-width:0}
@@ -339,7 +339,7 @@
 /* ---------- el gráfico (SVG de graficos.js) ----------
    Una serie con un tono: las barras del dato real en el amarillo lleno, el modelo como una línea de
    tinta de 2 px, la rejilla tenue y sin marcas de eje. Las letras pasan a Archivo.
-   El SVG mide 720 de ancho y se escala con la tarjeta: en A eso dejaba las letras en 17 px en
+   El SVG mide 720 de ancho y se escala con la tarjeta: sin esto, las letras quedaban en 17 px en
    escritorio y en 5 px en el celular. Acá el tamaño de letra (--u, en unidades del dibujo) se elige
    por el ancho del gráfico, para que en pantalla quede siempre entre 12 y 13 px; y la leyenda, que
    A acomodó para la Barlow angosta, se reubica según ese tamaño (los largos están medidos en Archivo). */
@@ -521,7 +521,7 @@
 :root[data-diseno="b"]:has(#vEst:not(.oculto)) #tip .l{font-size:12px;color:var(--b-muted)}
 
 /* el panel del "?": la fórmula, los parámetros y las filas de atrás */
-:root[data-diseno="b"]:has(#vEst:not(.oculto)) #nfow{background:rgba(20,20,19,.56);backdrop-filter:none} /* taste-skill-ignore: apaga el desenfoque de A */
+:root[data-diseno="b"]:has(#vEst:not(.oculto)) #nfow{background:rgba(20,20,19,.56);backdrop-filter:none} /* taste-skill-ignore: apaga el desenfoque de radar.css */
 :root[data-diseno="b"]:has(#vEst:not(.oculto)) #nfobox{border:1px solid var(--b-border);border-radius:var(--b-r-card);
   box-shadow:var(--b-flota);background:var(--b-surface)} /* taste-skill-ignore: el panel es un diálogo */
 :root[data-diseno="b"]:has(#vEst:not(.oculto)) #nfobox .nfotop{background:var(--b-surface);border-bottom:1px solid var(--b-border);

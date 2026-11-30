@@ -1,7 +1,6 @@
-/* Las poses de Kal.AI. Hasta el 2026-11-16 venían en base64 dentro de este archivo (la CSP del artifact bloqueaba
-   las imágenes externas): ~750 KB en el JS de Kal.AI, que se volvían a bajar enteros con cada cambio de ese JS. Ahora
-   son archivos aparte (ui/kal/*.webp): Vite los publica en assets/ con hash (vercel.json los deja en caché un año,
-   inmutables) y el navegador los pide recién al abrir Kal.AI (poseLista, precargarPoses). La CSP de producción ya deja 'self'. */
+/* Las poses de Kal.AI: archivos aparte (ui/kal/*.webp), no base64 en el JS. Vite los publica en assets/ con hash
+   (vercel.json los deja en caché un año, inmutables) y el navegador los pide recién al abrir Kal.AI (poseLista,
+   precargarPoses); la CSP de producción deja 'self'. */
 // S46: la cara vive en kal-cara.js (la usa el botón de la barra al entrar); estas, solo al abrir Kal.AI.
 import { KAL_CARA } from './kal-cara.js';
 

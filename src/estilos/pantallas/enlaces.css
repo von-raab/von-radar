@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · "Copiar enlace" (S53, ui/enlace-publico.js): crear, copiar y revocar el enlace de una página
+   "Copiar enlace" (S53, ui/enlace-publico.js): crear, copiar y revocar el enlace de una página
    pública. Lo montan S54, S55 y S57 donde lo necesiten. Todo va bajo :root[data-diseno="b"].
    ============================================================================================ */
 :root[data-diseno="b"] .enlace-pub{display:grid;gap:12px;padding:var(--b-pad);background:var(--b-surface);

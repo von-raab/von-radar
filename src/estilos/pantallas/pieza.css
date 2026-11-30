@@ -1,5 +1,5 @@
 /* ============================================================================================
-   La aprobación de una pieza (S96, solo en B). En "Piezas comprometidas", el estado de aprobación es un chip que abre
+   La aprobación de una pieza (S96). En "Piezas comprometidas", el estado de aprobación es un chip que abre
    el panel (Pendiente en gris, Por revisar en amarillo, Cambios pedidos en rojo, Aprobada en verde; "Publicada sin
    aprobación" en rojo con borde). Nunca solo color: el texto dice cuál es. El panel #piezaPanel es un <dialog> modal
    pegado a la derecha, de alto completo (en el celular, de lado a lado): el estado, el link del borrador, las acciones

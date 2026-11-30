@@ -1,6 +1,5 @@
-// S90 · El registro único de los atajos de teclado de la app. Antes estaban repartidos (app/tema-y-barra.js, que se
-// llamaba diseno.js, ui/ayuda.js, ui/seleccion.js, vistas/recordatorios.js) y la tabla de "?" iba escrita a mano en index.html; ahora todo sale de
-// ATAJOS: la hoja de "?", los tooltips, la columna de ⌘K y el único `keydown` (ui/atajos.js).
+// S90 · El registro único de los atajos de teclado de la app. Todo sale de ATAJOS: la hoja de "?", los tooltips, la
+// columna de ⌘K y el único `keydown` (ui/atajos.js).
 //
 // Reglas (NN/g y WCAG 2.1.4): atajos solo para lo frecuente; nada sobre los del navegador (Ctrl/⌘ S, P, R, W, T, L, N);
 // los de una sola tecla nunca dentro de un campo, se pueden apagar ("Atajos de una sola tecla") y no corren con un

@@ -54,8 +54,8 @@ import { errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS } from '../calculo/carga.j
 // sesión y membresía (activarErrores, abajo).
 capturarErrores();
 
-// El tema se aplica antes que nada, para que la pantalla de acceso ya salga como la eligió quien usa este aparato. El
-// diseño es siempre B (data-diseno="b" fijo en index.html): la elección vieja del diseño clásico se borra sin aviso.
+// El tema se aplica antes que nada, para que la pantalla de acceso ya salga como la eligió quien usa este aparato. Hay
+// un solo diseño: la elección de diseño que guardaba la versión de antes se borra sin aviso (limpiarDisenoViejo).
 aplicarTema(temaGuardado());
 limpiarDisenoViejo();
 

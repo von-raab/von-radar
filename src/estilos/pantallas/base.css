@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · base: tokens, letra, la barra lateral, el menú Más y los componentes comunes.
+   base: tokens, letra, la barra lateral, el menú Más y los componentes comunes.
    Lo de cada vista va en su propio archivo (ver indice.css). Todo va bajo :root[data-diseno="b"].
    ============================================================================================ */
 
@@ -7,7 +7,7 @@
    La escalera del amarillo Von Raab: lleno (--b-am) solo en marcas chicas (el botón principal, la serie
    de datos, el ícono activo); sus tintes (50, 100, 200) hacen el trabajo de las áreas (la fila activa,
    las etiquetas, las pistas de las barras), siempre con la tinta oscura del mismo tono encima.
-   Los tokens de radar.css (--bg, --ink, --line…) apuntan a los de B: así todo lo que no se reescribe ya
+   Los tokens de radar.css (--bg, --ink, --line…) apuntan a estos: así todo lo que no se reescribe ya
    toma esta paleta.
    Bordes (2026-11-18, WCAG 1.4.11): --b-control-borde es el de los campos, selects, chips y casillas (3:1 o más
    contra superficie, fondo y elevado); --b-am-borde, el del chip elegido; --b-control queda para el trazo suave
@@ -38,7 +38,7 @@
   --tip-shadow:var(--b-flota);
   color-scheme:light;
 }
-/* B oscuro: negros neutros (nada de azul marino), capas por luminosidad, el amarillo solo en datos. */
+/* Oscuro: negros neutros (nada de azul marino), capas por luminosidad, el amarillo solo en datos. */
 :root[data-diseno="b"][data-theme="dark"]{
   --b-am-hover:#FFE84A;
   --b-am-50:#1C1A0B; --b-am-100:#29250B; --b-am-200:#4A420E; --b-am-tinta:#F3DA28;
@@ -120,7 +120,7 @@
   :root[data-diseno="b"] #navMas[data-actual]{background:transparent;color:var(--b-muted);font-weight:500}
   :root[data-diseno="b"] .menuw .mgrupo:first-child{display:none}
   :root[data-diseno="b"] .menuw .mgrupo:first-child + .mgrupo{border-top:0;margin-top:0}
-  /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión (el selector A | B se fue en S60) */
+  /* el pie de la barra: Kal.AI, la vista de lista (solo en Creadores), el guardado y la sesión */
   :root[data-diseno="b"] header .hcta{grid-column:1 / -1;grid-row:6;margin-left:0;flex-direction:column;
     align-items:stretch;gap:8px;padding-top:12px;border-top:1px solid var(--b-border)}
   :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
@@ -180,7 +180,7 @@
 :root[data-diseno="b"] header nav button:focus-visible,
 :root[data-diseno="b"] .bsecciones button:focus-visible{outline:2px solid var(--b-text);outline-offset:-2px}
 
-/* ---------- la sesión, Kal.AI, el guardado y A | B ---------- */
+/* ---------- la sesión, Kal.AI y el guardado ---------- */
 :root[data-diseno="b"] .quien{background:transparent;border:1px solid transparent;border-radius:var(--b-r-control);
   padding:5px 8px 5px 5px;gap:9px}
 :root[data-diseno="b"] .quien:hover{background:var(--b-raised);border-color:transparent}
@@ -207,7 +207,7 @@
 }
 
 /* ---------- el menú Más (flota: lleva sombra) ---------- */
-/* Eficiencia (S40) va hidden en el HTML (en A no existe); en B la ve quien administra, con la barra plegada y bajo
+/* Eficiencia (S40) va hidden en el HTML: la ve solo quien administra, con la barra plegada y bajo
    1100 px, que es cuando el menú muestra sus secciones */
 :root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="efic"][hidden]{display:block!important}
 :root[data-diseno="b"] .menuw{background:var(--b-surface);border:1px solid var(--b-border);border-radius:var(--b-r-card);
@@ -347,7 +347,7 @@
    en el tono de aviso y con el subrayado punteado de lo que tiene un porqué al pasar el mouse (el title) */
 :root[data-diseno="b"] .er-revisar{font-family:var(--b-letra);font-size:.8em;font-weight:600;color:var(--b-warn-ink);
   text-decoration:underline dotted;text-underline-offset:2px;cursor:help;white-space:nowrap}
-/* pulido v5: en una línea de datos ("12K seg · ER a revisar"), del tamaño del texto y en la misma línea (la regla de A
+/* pulido v5: en una línea de datos ("12K seg · ER a revisar"), del tamaño del texto y en la misma línea (la regla de radar.css
    para .sugrow .nm span lo pasaba a bloque) */
 :root[data-diseno="b"] :is(.dato, #vCamp .sugrow .nm > span) .er-revisar{display:inline;font-size:1em}
 /* Dentro del valor (el b) de la plantilla, las cifras de la ficha y Audiencia, las reglas de sus etiquetas (span) le
@@ -386,7 +386,7 @@
   /* sin los atajos de la barra, Despacho, Auditoría y Ajustes vuelven al menú Más */
   :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child{display:block}
   :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child + .mgrupo{border-top:1px solid var(--b-border);margin-top:4px}
-  /* el pie: Kal.AI y la sesión quedan en su ícono, A | B uno sobre otro, el guardado como un punto */
+  /* el pie: Kal.AI y la sesión quedan en su ícono, el guardado como un punto */
   :root[data-diseno="b"][data-menu="plegado"] header .hcta{margin-top:auto;width:100%;align-items:center;padding-top:10px}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .tut{width:40px;height:40px;min-height:40px;padding:0;font-size:0;gap:0}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .tut .pt{width:24px;height:24px}

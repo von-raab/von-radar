@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · Campañas (vCamps), Crear campaña (vCamp), la campaña (vCampana, S38) y Reportes (vRep).
+   Campañas (vCamps), Crear campaña (vCamp), la campaña (vCampana, S38) y Reportes (vRep).
    Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
 
    La pregunta de cada pantalla, y lo que manda en ella:
@@ -208,8 +208,7 @@
 /* los campos: cinco en una fila en escritorio, tres en tablet, dos en el celular */
 :root[data-diseno="b"] #vCamp .campos{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 :root[data-diseno="b"] #vCamp .campos > .campo:last-child:nth-child(odd){grid-column:1 / -1}
-/* el costo va a todo el ancho en dos columnas, como cuando el paso 1 tenía cinco campos (con "Red", retirado el
-   2026-11-19 junto con el diseño clásico) */
+/* el costo va a todo el ancho de las dos columnas */
 :root[data-diseno="b"] #vCamp .campos > .campo:has(#cCosto){grid-column:1 / -1}
 @container paso (min-width:560px){
   :root[data-diseno="b"] #vCamp .campos{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -520,7 +519,7 @@
     line-height:1.4;color:var(--b-text)}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(1){grid-column:1;grid-row:1}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(5){grid-column:2;grid-row:1}
-  /* las filas van explícitas: las reglas de la tabla de A en el celular (más arriba) ponen las tres en la fila 2 */
+  /* las filas van explícitas: las reglas de la tabla en el celular (más arriba) ponen las tres en la fila 2 */
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(2){grid-column:1 / -1;grid-row:2}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(3){grid-column:1 / -1;grid-row:3}
   :root[data-diseno="b"] #selBody .htab.invb td:nth-child(4){grid-column:1 / -1;grid-row:4}

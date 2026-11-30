@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · el reporte final de una campaña (S57, vistas/reporte-final.js; carga con la vista). El documento
+   el reporte final de una campaña (S57, vistas/reporte-final.js; carga con la vista). El documento
    (.rf) es compartido con la página pública: sus reglas están en estilos/reporte-final.css; acá van sus tokens con
    los --b-* del Radar, la barra de acciones (Volver, Imprimir / PDF, Excel, Google Slides, Compartir) y la
    impresión: al imprimir sale solo el documento. Todo va bajo :root[data-diseno="b"].

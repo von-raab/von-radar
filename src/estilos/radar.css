@@ -1,7 +1,8 @@
-/* ---------- base ----------
-   Estas reglas venían en el esqueleto que agrega el servicio de artifacts (la línea 1 del
-   index.html anterior). Fuera del artifact (Vercel, los tests, npm run dev) nadie las pone,
-   así que se copian tal cual para que el Radar se vea igual en todos lados. */
+/* radar.css: la base de la app (index.html), la que viene del Radar de antes. Encima van los estilos por pantalla
+   (pantallas/, ver indice.css), que redefinen sus tokens y le ganan a sus reglas.
+
+   ---------- base ----------
+   Los valores de partida de la página: márgenes, letra, el área segura del celular y [hidden]. */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}

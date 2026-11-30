@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · Despacho (vDesp), Auditoría (vAudit), Eficiencia (vEfic, S33), Ajustes (vCfg), el acceso (login), la carga, la intro, los diálogos y Kal.AI.
+   Despacho (vDesp), Auditoría (vAudit), Eficiencia (vEfic, S33), Ajustes (vCfg), el acceso (login), la carga, la intro, los diálogos y Kal.AI.
    Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
    ============================================================================================ */
 
@@ -416,7 +416,7 @@
 :root[data-diseno="b"] #tutw{transition:opacity .15s ease}
 :root[data-diseno="b"] #tutDim{border-radius:var(--b-r-card);box-shadow:0 0 0 9999px rgba(14,14,13,.5)} /* taste-skill-ignore: es el velo, no una sombra */
 :root[data-diseno="b"] #tutRing{border:2px solid var(--b-am);border-radius:var(--b-r-card);box-shadow:none}
-/* sin elemento que señalar (preguntas, o un paso sin destino) el velo cubre todo: en A quedaba el hueco del paso
+/* sin elemento que señalar (preguntas, o un paso sin destino) el velo cubre todo: si no, queda el hueco del paso
    anterior, porque el JS deja la posición en el estilo en línea y la clase .full no la pisa */
 :root[data-diseno="b"] #tutDim.full{left:50%!important;top:50%!important;width:0!important;height:0!important}
 :root[data-diseno="b"] #tutRing::after{content:none}
@@ -494,7 +494,7 @@
    Comparten la caja del duelo (#cmpw): estas reglas aplican solo cuando la caja trae uno de los dos.
    ============================================================================================ */
 :root[data-diseno="b"] #cmpw:has(:is(#expBajar,#impTexto)){padding:16px;background:rgba(14,14,13,.45);
-  -webkit-backdrop-filter:none;backdrop-filter:none} /* taste-skill-ignore: quita el desenfoque de A */
+  -webkit-backdrop-filter:none;backdrop-filter:none} /* taste-skill-ignore: quita el desenfoque de radar.css */
 :root[data-diseno="b"] #cmpbox:is(:has(#expBajar),:has(#impTexto)){max-width:560px;background:var(--b-surface);
   border:1px solid var(--b-border);border-radius:var(--b-r-card);box-shadow:none}
 :root[data-diseno="b"] #cmpw.on #cmpbox:is(:has(#expBajar),:has(#impTexto)){box-shadow:var(--b-flota)}
@@ -548,7 +548,7 @@
 }
 
 /* ============================================================================================
-   Eficiencia (S33, solo admin, solo en B)
+   Eficiencia (S33, solo admin)
    ============================================================================================ */
 /* En la barra lateral, Eficiencia se marca como sección activa igual que Despacho, Auditoría y Ajustes (base.css) */
 @media (min-width:1100px){
@@ -689,8 +689,7 @@
 
 /* ---------- Seguridad (S76, solo admin): "Exigir código a los admins" y las horas de inactividad ----------
    Una fila con el texto a la izquierda y el interruptor a la derecha (role="switch", encendido = se exige) y, debajo,
-   el campo de horas con su botón. El interruptor vivía con el "Diseño clásico" de S60, que se fue el 2026-11-16: solo
-   lo usa esta sección, que existe solo en B. */
+   el campo de horas con su botón. Solo esta sección usa el interruptor. */
 #cfgSeguridad[hidden]{display:none}
 :root[data-diseno="b"] #cfgSeguridad{margin-top:var(--b-gap)}
 :root[data-diseno="b"] :is(#cfgSeguridad,#cfgCaptura) .seg-fila{display:flex;align-items:center;justify-content:space-between;

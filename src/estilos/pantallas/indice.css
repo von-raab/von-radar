@@ -1,5 +1,12 @@
 /* ============================================================================================
-   El diseño del Radar (B). Todo va bajo :root[data-diseno="b"], el atributo fijo de <html> en index.html.
+   Los estilos de la app (index.html), un archivo por pantalla. Van después de radar.css, la base que viene de antes
+   (sus tokens --bg, --ink… apuntan acá a los --b-* de base.css), y la redefinen.
+
+   Todo va bajo :root[data-diseno="b"], el atributo fijo de <html> en index.html. El nombre viene de la prueba A/B de
+   S30 (hoy hay un solo diseño), pero el prefijo hace falta: le suma especificidad a cada regla para que le gane a la
+   de radar.css que toca lo mismo. Por ejemplo, :root[data-diseno="b"]{--bg:…} le gana al --bg oscuro de radar.css
+   (:root:not([data-theme="light"]), mismo peso y más arriba); con :root solo, en oscuro ganaría radar.css. Quitarlo o
+   cambiarlo es un cambio de CSS, con la revisión visual (docs/arquitectura/estilos-y-ui.md).
 
    Un archivo por área, para poder trabajarlas por separado:
      base.css       tokens, letra, la barra lateral, el menú Más y los componentes comunes

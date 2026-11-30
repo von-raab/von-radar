@@ -1,11 +1,11 @@
 /* ============================================================================================
-   S81 · Responsables (solo en B)
+   S81 · Responsables
      .resp        el bloque "Responsables" de una campaña (#cvResp) y de una propuesta (#scResp):
                   las personas como chips, quien la creó marcado, y el selector para agregar.
      .asig        la marca "Te asignaron" de Tus campañas (Home).
      #vEquipo     la vista Equipo (solo admin): por persona, campañas activas, propuestas abiertas
                   y tareas pendientes.
-   Todo bajo :root[data-diseno="b"]: en A no aplica nada.
+   Todo bajo :root[data-diseno="b"], como el resto de pantallas/ (ver indice.css).
    ============================================================================================ */
 :root[data-diseno="b"] .resp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}
 :root[data-diseno="b"] .resp.oculto{display:none}
@@ -45,7 +45,7 @@
   :root[data-diseno="b"]:has(#vEquipo:not(.oculto)) .bsecciones [data-ir-b="equipo"]{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
 }
-/* En el menú Más va hidden en el HTML (en A no existe); en B la ve quien administra */
+/* En el menú Más va hidden en el HTML: la ve solo quien administra */
 :root[data-diseno="b"] body[data-rol="admin"] .menuw .mit[data-ir="equipo"][hidden]{display:block!important}
 :root[data-diseno="b"] #vEquipo #eqCuerpo{display:grid;gap:var(--b-gap);padding-bottom:48px;min-width:0}
 :root[data-diseno="b"] #vEquipo .eq-persona{padding:var(--b-pad);background:var(--b-surface);border:1px solid var(--b-border);

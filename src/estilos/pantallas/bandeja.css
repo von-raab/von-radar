@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Avisos: la bandeja (S92, solo en B). La campana #bAvisos va en la fila de "Buscar…" y Deshacer, del mismo alto y
+   Avisos: la bandeja (S92). La campana #bAvisos va en la fila de "Buscar…" y Deshacer, del mismo alto y
    borde; su número es una marca chica (el amarillo lleno). El panel #bandeja es un <dialog> modal anclado bajo la
    campana (en el celular, de lado a lado): "Sin leer" y "Leídos" por día; lo sin leer, con un punto y en negrita.
    Lo que llega con el panel abierto se marca un momento con el tinte amarillo. Sin sonido ni animación larga.

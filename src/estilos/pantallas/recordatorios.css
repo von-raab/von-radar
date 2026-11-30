@@ -1,10 +1,10 @@
 /* ============================================================================================
-   S89 · Recordatorios (solo en B)
+   S89 · Recordatorios
      .rec-boton      "Recordarme" (campanita y texto) en la ficha del creador, la campaña y la propuesta
      .rec-lineas     "Recordatorio: mañana 9:00 · Posponer · Hecho", mis recordatorios sin hacer de esa ficha
      #recDlg         el diálogo chico de "Recordarme" y "Posponer": junto al botón; en el celular, abajo
      #vMiDia .md-chip  "N pospuestos" en Mi día (filtra los que se pospusieron)
-   Todo bajo :root[data-diseno="b"]: en A no aplica nada (y en A no se pinta nada de esto).
+   Todo bajo :root[data-diseno="b"], como el resto de pantallas/ (ver indice.css).
    ============================================================================================ */
 
 /* ---------- el botón ---------- */

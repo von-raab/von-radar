@@ -1,5 +1,5 @@
 // Los sonidos de la interfaz.
-// Sintetizado con Web Audio: nada de archivos externos, que la CSP del artifact bloquea.
+// Sintetizado con Web Audio: no pide archivos de sonido.
 // Apagado por defecto — una página que suena sin permiso es una página que se cierra.
 import { store } from './store.js';
 import { $ } from './dom.js';

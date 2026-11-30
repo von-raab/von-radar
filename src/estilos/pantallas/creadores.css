@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Versión B · Creadores (vBusca: buscador, plantillas, lista, paginador), la ficha, el duelo/comparar y el alta/editor.
+   Creadores (vBusca: buscador, plantillas, lista, paginador), la ficha, el duelo/comparar y el alta/editor.
    Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
 
    Las preguntas de cada pantalla:
@@ -58,7 +58,7 @@
 
 /* ---------- la grilla de plantillas ----------
    1144 px de lienzo a 1440: cuatro columnas de 274 + tres huecos de 16 (4 × 274 + 3 × 16 = 1144); 40 por
-   página son diez filas sin huérfana. Sin la animación de entrada, que en A dejaba 18 tarjetas en
+   página son diez filas sin huérfana. Sin la animación de entrada de radar.css, que dejaba 18 tarjetas en
    opacidad 0 al pintar (el hueco entre la grilla y el paginador, y las "apagadas" de la última fila). */
 :root[data-diseno="b"] #vBusca .grid{grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
 
@@ -209,7 +209,7 @@
 :root[data-diseno="b"] #vBusca table.lst .e.k{background:var(--b-am-100);color:var(--b-am-tinta)}
 
 /* ---------- el fondo y el panel de la ficha (flotan: llevan sombra) ---------- */
-:root[data-diseno="b"] .ovl{background:rgba(14,14,13,.45);backdrop-filter:none}  /* taste-skill-ignore: quita el desenfoque de A */
+:root[data-diseno="b"] .ovl{background:rgba(14,14,13,.45);backdrop-filter:none}  /* taste-skill-ignore: quita el desenfoque de radar.css */
 :root[data-diseno="b"] .ficha{background:var(--b-surface);color:var(--b-text);border:0;overflow-x:hidden;
   box-shadow:var(--b-flota)}  /* taste-skill-ignore: el panel flota */
 /* cerrada, además de salir de la pantalla, se oculta: así nada de adentro se alcanza con Tab */
@@ -415,7 +415,7 @@
 /* ---------- el diálogo del duelo, el alta y el editor (#cmpw, solo cuando lleva uno de esos tres) ----------
    #cmpw es también el de las noticias, exportar y las propuestas: esos se quedan con lo suyo.
    La cabecera queda fija y el cuerpo se desplaza: así los nombres del duelo pueden quedar pegados arriba. */
-:root[data-diseno="b"] #cmpw:has(#cmpbody, #maGuardar, #edGuardar){background:rgba(14,14,13,.45);backdrop-filter:none}  /* taste-skill-ignore: quita el desenfoque de A */
+:root[data-diseno="b"] #cmpw:has(#cmpbody, #maGuardar, #edGuardar){background:rgba(14,14,13,.45);backdrop-filter:none}  /* taste-skill-ignore: quita el desenfoque de radar.css */
 :root[data-diseno="b"] #cmpbox:has(#cmpbody, #maGuardar, #edGuardar){display:flex;flex-direction:column;overflow:hidden;
   border:1px solid var(--b-border);border-radius:var(--b-r-card);background:var(--b-surface);
   box-shadow:var(--b-flota)}  /* taste-skill-ignore: el diálogo flota */
@@ -580,7 +580,7 @@
 :root[data-diseno="b"] .carta .cstats li > span{font-size:12px;text-transform:none;flex:none;overflow:visible}
 
 /* ============================================================================================
-   S34 · Creadores v2 (solo en B): el rango de seguidores, los botones de la barra de resultados,
+   S34 · Creadores v2: el rango de seguidores, los botones de la barra de resultados,
    el modo "armar campaña" y las medidas nuevas de la plantilla.
    ============================================================================================ */
 
@@ -648,7 +648,7 @@
 :root[data-diseno="b"] .carta .cstats li[title]{cursor:help}
 
 /* ============================================================================================
-   S35 · Ficha y editor v2 (solo en B): la personalidad al comienzo con su "+", las cifras sin celdas vacías,
+   S35 · Ficha y editor v2: la personalidad al comienzo con su "+", las cifras sin celdas vacías,
    Contacto con los cinco datos y la lista de redes del editor.
    ============================================================================================ */
 
@@ -706,7 +706,7 @@
 }
 
 /* ============================================================================================
-   S42 · Filtros guardados (solo en B): "Filtros guardados" bajo el rango de seguidores abre un panel con los
+   S42 · Filtros guardados: "Filtros guardados" bajo el rango de seguidores abre un panel con los
    de quien entró (aplicar, renombrar, borrar) y, al pie, "Guardar estos filtros…" con su nombre.
    ============================================================================================ */
 :root[data-diseno="b"] #vBusca .fguard{display:flex;position:relative;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0}
@@ -784,7 +784,7 @@
 }
 
 /* ============================================================================================
-   S43 · Acciones en lote en la vista de lista (solo en B): una casilla por fila y la de "toda la página" en
+   S43 · Acciones en lote en la vista de lista: una casilla por fila y la de "toda la página" en
    la cabecera; con alguien elegido, una barra pegada abajo con el número, las tres acciones y "Quitar
    selección". El panel de campaña o propuesta se abre dentro de la barra, con la lista hacia arriba.
    ============================================================================================ */
@@ -832,7 +832,7 @@
 }
 
 /* ============================================================================================
-   S83 · La selección múltiple y la barra de los elegidos (Creadores y Scouting, solo en B). La casilla de la grilla
+   S83 · La selección múltiple y la barra de los elegidos (Creadores y Scouting). La casilla de la grilla
    aparece al pasar el mouse o con el foco, y siempre si ya hay alguien elegido. La barra suma cuántos no se ven con
    el filtro, "Elegir los N del filtro", Etiquetar… y, en el celular, "Más acciones".
    ============================================================================================ */
