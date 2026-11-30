@@ -7,7 +7,9 @@ tabla de tablas y políticas está en `docs/supabase.md`.
 
 - `admin` y `equipo`, en la tabla `miembros`. `private.rol_actual()` da el rol de quien llama; `private.es_miembro()` si
   es miembro.
-- Con "Exigir código" encendido, un admin sin `aal2` cuenta como equipo (S76).
+- Con "Exigir código" encendido, un admin sin `aal2` cuenta como equipo (S76). Quien ya activó su código (un factor
+  verificado) y entra sin él no es miembro para la base (`es_miembro`), con la exigencia encendida o apagada; la
+  función `admin-usuarios` hace lo mismo desde S104 (SB-04: `repo.tieneCodigo`).
 
 ## Vistas por rol en la pantalla (S79)
 
@@ -26,12 +28,16 @@ tabla de tablas y políticas está en `docs/supabase.md`.
   la base; sin UPDATE).
 - Quien crea una campaña o propuesta queda a cargo (trigger `responsable_al_crear`).
 - RLS:
-  - `admin` (por `private.rol_actual()`) ve y edita todo;
+  - `admin` (por `private.rol_actual()`) ve y edita todo, y es el único que borra una campaña (S104, abajo);
   - `equipo` ve las campañas que creó (`created_by`), las propuestas suyas (`owner`), las que tiene a cargo, **las
     campañas `origen = 'import'`** (el historial de los creadores: todo el equipo) y lo que cuelga de ellas:
     `campana_creadores`, `campana_pasos`, `piezas` (las sin campaña, todos), `respuestas_formulario`,
     `enlaces_publicos`, `respuestas_cliente`, `confirmaciones_cliente`.
 - Los responsables los cambia quien creó el recurso o un admin, y solo se asigna a gente de `miembros`.
+- **Borrar campañas: solo admin** (S104, `campanas: solo admin borra`). **Revierte S81 en ese punto**: S81 dejaba
+  borrar por la API a quien editaba (también las importadas, "como antes"). La app nunca borra una campaña (archiva:
+  `archivada_en`), y un borrado se lleva en cascada sus creadores, piezas comprometidas, notas, pasos, enlaces,
+  respuestas del formulario e historial, sin rastro. Ver "Lo que la app no usa (S104)".
 
 ### Los helpers
 
@@ -120,12 +126,34 @@ Migración `permisos_minimos` (`20261118121443_permisos_minimos.sql`); pgTAP `19
      (nextval no pide permiso); una tabla nueva usa identity, no `serial`.
    - Lo nuevo en public: GRANT explícito, RLS con una política por comando que combine `TO authenticated` con la regla
      de quién ve qué.
-2. `contactos`: el equipo lee y agrega (el alta, `guardarAltas`); `despachos`: solo lee (los escribe el importador). Sin
-   políticas de editar ni borrar: afectan 0 filas. Borrar una persona manual se lleva su contacto en cascada y deja
-   `despachos.persona_id` en null.
+2. `contactos`: el equipo lee y agrega (el alta, `guardarAltas`); `despachos`: solo un admin lee desde S104 (los
+   escribe el importador). Sin políticas de editar ni borrar: afectan 0 filas. Borrar una persona manual se lleva su
+   contacto en cascada y deja `despachos.persona_id` en null.
 3. `cuentas`: una política por comando (`cuentas: miembros agregan` une las de INSERT; no hay política "solo admin
    corrige el usuario"). **El único freno al cambio de usuario es el trigger `cuentas_normalizar`
    (`private.normalizar_cuenta`): no se borra.**
+
+## Lo que la app no usa (S104)
+
+Migración `solo_admin_borra_y_lee` (`20261130133745_solo_admin_borra_y_lee.sql`); pgTAP
+`38_solo_admin_borra_y_lee.test.sql`; E2E `pruebas/s104-base-cerrada.spec.mjs`. La RLS decide quién ve qué, no lo que
+baja la app: lo que ninguna pantalla hace queda cerrado en la base.
+
+- **`campanas`, borrar:** `campanas: solo admin borra` (`es_miembro()` y `rol_actual() = 'admin'`). SB-01: la app
+  archiva; un borrado se lleva el trabajo y el historial en cascada.
+- **`campanas`, editar por columna:** `nombre, cliente, desde, hasta, redes, extra, archivada_en`, lo que escribe
+  `editarCampana` (editar, cerrar, tope de la captura, archivar). SB-08: `origen`, `created_at`, `carga`… dan 42501.
+- **`campanas`, crear:** `campanas: miembros crean del Radar` (`origen = 'radar'`). SB-08: las importadas las crea
+  solo el importador, con la clave secreta.
+- **`despachos`, leer:** `despachos: solo admin lee`, con permiso por columna sin `telefono`. SB-05: nombre, RUT y
+  comuna de quien recibe; solo Despacho (admin) los usa. `select=*` da 42501.
+- **`respuestas_formulario`, borrar:** sin DELETE para `authenticated` ni política. SB-01: ninguna pantalla borra; el
+  borrado en cascada de una campaña o una persona sigue.
+
+- `version`, `updated_at` y `updated_by` los ponen los triggers: no necesitan permiso de columna.
+- **Una columna nueva de `campanas` que la app edite lleva su `grant update (columna) … to authenticated`**; una que
+  `cargaDespachos` lea, su `grant select (columna)`. Sin eso el guardado da 42501.
+- Los E2E borran sus campañas como admin (`borrarCampana` de `sesiones.mjs`, por defecto `admin`).
 
 ## Otras reglas de la base
 

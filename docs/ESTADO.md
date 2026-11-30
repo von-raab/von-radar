@@ -22,9 +22,10 @@ mergea: primero hay que recuperar GitHub Actions.
 |---|---|---|---|---|---|
 | 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
-| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 19 | [salida-v5.md](salida-v5.md) | 60, última `20261130134321` |
+| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 20 | [salida-v5.md](salida-v5.md) | 61, última `20261130135510` |
 
-- La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada.
+- La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada,
+  y otra vez `admin-usuarios` (S104).
 - **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): se construye en la rama `v5`
   y sale con ella; lo que espera una decisión del dueño está en su §6.
   - S107 (teclado, lector y contraste en la app) ya está en `v5`, sin tocar la base; su E2E
@@ -61,11 +62,13 @@ mergea: primero hay que recuperar GitHub Actions.
 ## Decisiones pendientes del dueño
 
 1. **Recuperar GitHub Actions** (minutos o plan): sin eso no sale nada de lo de arriba.
-2. **Encender Apify:** contratar el plan y seguir el runbook de activación. Topes propuestos: US$20 al mes, US$6 por
+2. **Sacar un respaldo de producción desde el Mac** (SB-02): hoy no existe ninguno y ninguna salida toca la base sin
+   uno. Copiar y pegar: [runbook.md](runbook.md) §6, "Respaldo sin GitHub Actions".
+3. **Encender Apify:** contratar el plan y seguir el runbook de activación. Topes propuestos: US$20 al mes, US$6 por
    campaña y US$2 por corrida.
-3. **El export de Lefty:** la fuente `lefty` del importador no está hecha (PRD v4 §4.3, S73); hoy solo existe
+4. **El export de Lefty:** la fuente `lefty` del importador no está hecha (PRD v4 §4.3, S73); hoy solo existe
    `lefty-fotos`.
-4. **Opcional:** el respaldo con rol propio ([salida-mejoras.md](salida-mejoras.md), paso 10).
+5. **Opcional:** el respaldo con rol propio ([salida-mejoras.md](salida-mejoras.md), paso 10).
 
 ## Dónde está cada cosa
 

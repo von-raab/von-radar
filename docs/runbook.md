@@ -140,8 +140,8 @@ desplegado), un admin entra con su clave y un código de 6 números (TOTP de Sup
 (`aal2`) administra: la función `admin-usuarios` responde 403 "Confirma tu código de verificación…" a una sesión sin
 código, y la base cuenta a ese admin como `equipo` (no cambia la configuración, no lee la actividad ni a los demás
 miembros). Y para cualquiera que tenga su código activado (admin o equipo), **la clave sola no sirve para nada**: la
-base no lo cuenta como miembro (ni contactos, ni campañas, ni propuestas, ni fotos) hasta que confirma el código.
-Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
+base no lo cuenta como miembro (ni contactos, ni campañas, ni propuestas, ni fotos) hasta que confirma el código, y
+`admin-usuarios` le responde el mismo 403 aunque la exigencia esté apagada (S104). Cada acción de Usuarios (crear, cambiar clave o rol, eliminar, quitar código) queda en **Auditoría → Acciones de
 admin**, con quién la hizo y a qué usuario. Para que nadie quede afuera conviene tener **siempre dos admins con su
 código activado**.
 **Al desplegar S76 la exigencia queda apagada** (la migración la deja así): ese mismo día **cada admin entra y activa su
@@ -382,6 +382,54 @@ abrir.
 `respaldo` (usuario `respaldo.<ref>`), que solo lee, y no `postgres`, que lo puede todo. Cómo crearlo y verificarlo:
 `docs/operacion.md`, "Un rol propio para el respaldo". Ese rol igual lee todos los datos personales: el secreto se
 cuida igual. Para restaurar se usa la URI de `postgres` del proyecto nuevo, nunca la del respaldo.
+
+### Respaldo sin GitHub Actions (desde el Mac)
+
+Mientras Actions esté en pausa **no existe ningún respaldo de producción** (SB-02), y ninguna salida (`salida-v4.md`
+paso 6, `salida-v5.md` paso 3) toca la base sin uno. Lo saca el dueño desde el Mac con lo que ya está instalado:
+`pg_dump` 17 (`/opt/homebrew/opt/postgresql@17/bin`) y `gpg`. Unos 5 minutos, con el mismo script que usa el
+workflow (`scripts/respaldo.sh`).
+
+**Antes:** la dirección de la base (la del rol `respaldo` si ya existe; si no, la de `postgres`: Supabase →
+**Connect** → "Session pooler", que anda sin IPv6) y la frase `RESPALDO_CLAVE`, las dos del gestor de contraseñas.
+Ninguna va a un chat, a un archivo del repo ni a un commit.
+
+1. Abre una Terminal y entra a la carpeta de respaldos, **fuera del repo** y de cualquier carpeta que se sincronice:
+
+   ```bash
+   mkdir -p ~/radar-respaldos && chmod 700 ~/radar-respaldos && cd ~/radar-respaldos
+   ```
+
+2. Pon las variables sin que queden en el historial (pega cada valor cuando lo pida; no se ve en pantalla). `RADAR` es
+   la carpeta del repo en el Mac:
+
+   ```bash
+   read -rs SUPABASE_DB_URL && export SUPABASE_DB_URL
+   read -rs RESPALDO_CLAVE && export RESPALDO_CLAVE
+   export PG_BIN=/opt/homebrew/opt/postgresql@17/bin RADAR=~/von-radar
+   ```
+
+3. Saca el respaldo, cifrado (el volcado sin cifrar nunca toca el disco):
+
+   ```bash
+   bash "$RADAR/scripts/respaldo.sh" volcar "$SUPABASE_DB_URL" "radar-$(date +%F).dump.gpg"
+   ```
+
+   Dice `Cifrado: radar-AAAA-MM-DD.dump.gpg (N bytes)`. Si falla, no sigue ninguna salida.
+
+4. Ábrelo para comprobar que la frase sirve (solo muestra conteos, ningún dato):
+
+   ```bash
+   bash "$RADAR/scripts/respaldo.sh" verificar "radar-$(date +%F).dump.gpg"
+   ```
+
+   Tiene que decir `El respaldo trae N entradas, M con datos de tablas (auth.users: 1).`, sin `::error`.
+
+5. Cierra la Terminal (las variables se van con ella). Copia el `.gpg` a un segundo lugar que no sea el repo (un
+   disco externo o la carpeta de la agencia en la nube: va cifrado) y anota en el gestor de contraseñas, junto a la
+   frase, la fecha y dónde quedó.
+
+Como el del workflow, **no incluye las fotos** (Storage) y se restaura como dice "Restaurar", abajo.
 
 **Bajar uno:**
 

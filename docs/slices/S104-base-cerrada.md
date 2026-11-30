@@ -84,3 +84,66 @@ de migraciones al día. La función `admin-usuarios` cambia: anótalo en "Datos 
 - [ ] La evidencia de HECHO es `supabase/tests/database/*solo_admin*.test.sql` en `origin/v5`.
 
 ## Notas de ejecución
+
+**2026-11-30 · rama `s104`, empujada directo a `v5` (CI en pausa).**
+
+### Paso 0: qué usa la app
+- **`campanas`, escrituras como `authenticated`:** `crearCampanas` (insert con `filaCampana` + `origen: 'radar'`) y
+  `editarCampana` (`src/datos/trabajo.js`), llamada desde Crear/editar campaña (`nombre, cliente, desde, hasta, redes,
+  extra`), cerrar (`extra.cerrada`), el tope propio de la captura de S102 (`extra.tope_captura_usd`) y archivar o
+  desarchivar (`archivada_en`). `version`, `updated_at` y `updated_by` los ponen triggers (`tocar_version`, firmas):
+  no piden permiso de columna. `responsables` es otra tabla. Ninguna RPC invoker ni trigger hace `update
+  public.campanas`; la función `captura` lee `campanas` con la sesión (solo `id`) o con la clave secreta. El
+  importador y `importador/prueba-ci.mjs` usan la clave secreta. `pruebas/vigia/` no toca estas tablas.
+  `mejoras` (lo publicado en la ventana) edita las mismas columnas.
+- **`despachos`, lectura:** `cargarFilas` solo con `cargaDespachos` (admin): `id, persona_id, archivo, hoja, lote,
+  nombre, rut, comuna, producto, bultos, fecha, extra`. Ninguna RPC invoker los lee. `mejoras` pide un subconjunto (sin
+  `fecha`): no se rompe en la ventana.
+- **Borrados:** la app nunca borra `campanas` ni `respuestas_formulario` (solo `datos/piezas.js` borra piezas).
+- **Prevuelo de solo lectura en producción (2026-11-30):** políticas de S16 (`… miembros leen/agregan/editan/borran`
+  en `campanas` y `despachos`, `respuestas_formulario: miembros leen/borran`), `authenticated` con 23 columnas de
+  UPDATE en `campanas` y 15 de SELECT en `despachos`, 3 campañas (2 importadas), 267 despachos, 27 migraciones.
+
+### Qué se hizo
+- **Migración `20261130133745_solo_admin_borra_y_lee.sql`** (solo políticas y permisos): `campanas: solo admin borra`
+  (SB-01, revierte S81 en ese punto); sin DELETE ni política de borrar en `respuestas_formulario`; `despachos: solo
+  admin lee` + `revoke select` y `grant select (…)` sin `telefono` (SB-05); `revoke update` + `grant update (nombre,
+  cliente, desde, hasta, redes, extra, archivada_en)` y `campanas: miembros crean del Radar` con `origen = 'radar'`
+  (SB-08). Una política por comando.
+- **pgTAP `38_solo_admin_borra_y_lee.test.sql`** (primero en rojo: 25 de 30 fallaban por el catálogo): lo cerrado y lo
+  que la app sigue haciendo (editar el brief como responsable, cerrar y archivar con la versión leída, crear con
+  `origen` radar, un admin lee las columnas de la carga y borra una campaña). Ajustados: `03_acceso` (despachos y
+  "borrar campañas" del equipo), `16_responsables` (borrar respuestas da 42501) y `17_eliminar_usuario` (cambiar
+  `created_by`/`updated_by` de una campaña ahora es 42501 de columna; quién la guardó se prueba con una edición real).
+- **SB-04 en `admin-usuarios`:** `repo.tieneCodigo(id)` con `auth.admin.mfa.listFactors` (lanza si Auth no responde:
+  500, nunca se abre por un error) y, después de `miembroPorUserId`, 403 si `aal !== 'aal2'` y (`exigirCodigo()` o
+  `tieneCodigo`). `exigirCodigo` va primero: con la exigencia encendida no se pregunta a Auth. El test "aal1 basta" se
+  partió: sin factor pasa; con factor, 403 (también al intentar crear un admin). `captura/manejador.js` no se tocó
+  (S109).
+- **E2E (para la CI):** `pruebas/s104-base-cerrada.spec.mjs` (por la Data API: equipo no borra una importada, lee 0
+  despachos, nadie pide el teléfono, no cambia `origen` ni crea una importada) y un paso nuevo en
+  `s76-segundo-factor-compartida` (apagada la exigencia, el admin con código y sesión aal1 recibe 403). Ajustados los
+  que limpiaban campañas como equipo: `borrarCampana` ahora borra como `admin` por defecto, y `s63`, `s77`, `s83`
+  pasan `rol: 'admin'`; `s18` pide `despachos?select=id,nombre,rut` (con `select=*` la base da 42501 por el teléfono).
+- **Vitest `src/datos/permisos-base.test.js`:** amarra `COLUMNAS_CARGA.despachos` y las columnas de `editarCampana`
+  con el último `grant` por columna de las migraciones (falla si se saca la migración; comprobado).
+- **Docs:** `permisos-y-roles.md` (sección "Lo que la app no usa (S104)", la reversión de S81 y la regla de SB-04),
+  `supabase.md` (tabla de acceso), `pruebas.md` (`borrarCampana`), runbook §6 "Respaldo sin GitHub Actions (desde el
+  Mac)" (SB-02, solo nombres de variables, `read -rs` para que nada quede en el historial) y §2 (código), `salida-v5.md`
+  (sección S104, 19 migraciones → 60 en producción, paso 6 con `admin-usuarios`, vuelta atrás) y `ESTADO.md` (cuenta
+  y la decisión del respaldo). El manual no cambia: "con el código activado, la contraseña sola no sirve para nada"
+  ahora es cierto también con la exigencia apagada.
+
+### Decisiones
+- **`despachos`: solo se revoca SELECT** (como pide el slice). INSERT/UPDATE/DELETE siguen con GRANT y sin política
+  (0 filas), como dejó `permisos_minimos`.
+- **El permiso de leer `despachos` es exactamente lo que pide `cargaDespachos`** (sin `created_at`/`updated_at`).
+- **`with check (origen = 'radar')` vale también para un admin**: las importadas son solo del importador.
+- **La ventana:** quien del equipo tenga abierto el diseño clásico de `mejoras` ve Despacho vacío hasta que entre la v5
+  (anotado en "Riesgo en la ventana").
+
+### Verificación
+- `bash scripts/base-local.sh todo`: 59 archivos, 59 pasan (2511 aserciones). La lista de "Antes de empujar" en verde
+  (Vitest 4223 tests con `--testTimeout=120000`); `npx playwright test --list` sin errores (545 tests, los 3 nuevos).
+- `npm run revision-visual -- origin/v5 --detalle`: **72 pares, 72 iguales**, 0 errores de consola, sin desbordes ni
+  montados (miré Despacho a 390 px: igual que antes; la base de mentira no aplica la RLS).

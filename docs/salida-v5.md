@@ -10,8 +10,8 @@ sigue con `mejoras` mientras no hayas mergeado.
 - **Dev:** quien tiene la terminal y las cuentas de GitHub, Supabase y Vercel de la agencia.
 - **Admin del Radar:** una persona con rol admin dentro del Radar.
 - Cuánto toma: alrededor de 1 hora y media. La ventana (pasos 5 a 7) es corta y **no hace falta parar al equipo**: las
-  diecinueve migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null;
-  ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
+  veinte migraciones crean tablas, funciones, triggers, jobs, índices y un bucket nuevos y columnas que aceptan null,
+  o cierran permisos que la app no usa (S104); ninguna cambia ni borra filas existentes. Lo único que la versión publicada (`mejoras`) usa y cambia es
   `quitar_creador` (también se lleva las piezas comprometidas, que `mejoras` no tiene), `reporte_publico` (igual sin
   piezas comprometidas) y `crear_enlace_publico` (S97: acepta también el tipo `revision`; los dos checks de
   `enlaces_publicos` se reemplazan y las filas que hay siguen valiendo) y `enviar_formulario` (S95: pide la dirección
@@ -26,15 +26,15 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **19**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95) y `20261130134321_historial_familia.sql` (S108, v5.1) |
+| Migraciones nuevas | **20**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1) y `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1) |
 | pg_cron | nueve jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
-| Edge Functions | **una nueva, `captura`** (S99, con las historias de S100), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` no cambia (solo importa su `reglas.js`). `supabase/functions/_compartido/` (S99) trae `derivadas`, `evaluar` y `DIVULGACION_DEF`, que el frontend reexporta |
+| Edge Functions | **una nueva, `captura`** (S99, con las historias de S100), que se despliega **apagada** en el paso 6: sin el secreto `APIFY_TOKEN` responde "no configurado" y no llama a nada. `admin-usuarios` **cambia** (S104, SB-04: un admin con código y sesión sin código recibe 403 aunque "Exigir código" esté apagado) y se vuelve a desplegar en el mismo paso. `supabase/functions/_compartido/` (S99) trae `derivadas`, `evaluar` y `DIVULGACION_DEF`, que el frontend reexporta |
 | Vercel | sin cambios de `vercel.json`; la app nueva llega sola con el merge |
 | GitHub Actions | los mismos checks que en `mejoras` (`chequeos`, `ci`, `Migraciones, seed y RLS`); `supabase.yml` suma en la fase B el paso "Cruce con el export" (S94: `node importador/prueba-ci.mjs cruce`) |
 | Copia local del Radar | `ESQUEMA_COPIA` sube (S84, S89, S91): la copia de cada navegador se descarta sola y se arma con la carga. Los avisos (S92) no van a la copia |
-| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **60**, la última `20261130134321` |
+| Producción hoy (prevuelo del 2026-11-19, solo lectura) | **27** migraciones, la última `20261110140035` (ni la v4 ni `mejoras` todavía). Con las dos aplicadas tienen que ser **41**, la última `20261118133549`; después de la v5, **61**, la última `20261130135510` |
 
 ## Resumen
 
@@ -45,8 +45,8 @@ sigue con `mejoras` mientras no hayas mergeado.
 | 2 | La CI del PR, toda en verde | dev | antes |
 | 3 | Respaldo de la base antes de migrar | dev | antes, el mismo día |
 | 4 | Prevuelo de las migraciones | dev | antes |
-| 5 | **Ventana:** aplicar las 19 migraciones y verificar | dev | ventana |
-| 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99) | dev | ventana |
+| 5 | **Ventana:** aplicar las 20 migraciones y verificar | dev | ventana |
+| 6 | **Ventana:** desplegar la Edge Function `captura`, apagada (S99), y `admin-usuarios` (S104) | dev | ventana |
 | 7 | **Ventana:** mergear a mano (merge commit), esperar a Vercel y recuperar las notas de la ventana | dev | ventana |
 | 8 | Prueba de humo, slice por slice | admin del Radar + dev + una cuenta `equipo` | después |
 | 9 | Vigía, respaldo y los PR abiertos | dev | después |
@@ -84,7 +84,7 @@ sigue con `mejoras` mientras no hayas mergeado.
    ```
 
    Tiene que dar `41`, `20261118133549` (la v4 y `mejoras`, nada más) y solo `limpiar-errores-cliente`. Si no,
-   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las diecinueve de
+   **detente**: la base no es la que se ensayó. `npx supabase migration list --linked` tiene que mostrar solo las veinte de
    "Datos fijos" con la columna Remote vacía.
 
 4. **La aprobación de contenido depende de S95.** S96 y S97 solo se ven en las campañas que piden aprobación, y eso se
@@ -113,8 +113,9 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista, favoritos, bandeja de avisos, tablero de la
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
   cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B).
-  Trae 19 migraciones que se aplican a producción ANTES del merge.
-  Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada). admin-usuarios no cambia.
+  Trae 20 migraciones que se aplican a producción ANTES del merge.
+  Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
+  cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
   Paso a paso, verificación y vuelta atrás: docs/salida-v5.md.
   EOF
   ```
@@ -128,11 +129,11 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
 **Quién:** dev. Como en `docs/salida-mejoras.md`, paso 2. El PR toca `supabase/`, así que también corre `supabase.yml`.
 
 **Verificar:** `gh pr checks <n> -R von-raab/von-radar` muestra en **pass** `chequeos`, `ci` (lint, typecheck, unitarios,
-el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los diecinueve pgTAP nuevos:
+el puente de pruebas, los dos builds y los E2E) y `Migraciones, seed y RLS` (con los veintiún pgTAP nuevos:
 `22_historial`, `22_personalidad_lote`, `22_piezas_plan`, `23_linea_de_tiempo_fichas`, `24_lote_en_campana`,
 `25_esperando_cliente`, `26_recordatorios`, `27_favoritos`, `28_linea_de_tiempo_cursor`, `29_captura_base`,
 `30_pulido_base_v5`, `31_avisos`, `32_cruzar_publicaciones`, `33_captura_historias`, `34_captura_perfiles`,
-`35_aprobacion_piezas`, `35_tope_captura_campana`, `36_revision_publica` y `37_formulario_v2`).
+`35_aprobacion_piezas`, `35_tope_captura_campana`, `36_revision_publica`, `37_formulario_v2`, `38_historial_familia` y `38_solo_admin_borra_y_lee`).
 
 Nada en rojo ni pendiente. **Si falla:** `gh run view <id> -R von-raab/von-radar --log-failed`. Los E2E de la v5
 (`pruebas/s83-…` a `pruebas/s102-…`) se escribieron sin poder correrlos (la CI estaba en pausa y no hay Docker): es
@@ -198,7 +199,7 @@ pidiendo que nadie escriba "Nota del equipo" en el editor mientras dura (si algu
 npx supabase db push --linked --dry-run
 ```
 
-**Tiene que listar exactamente diecinueve, en este orden** (y ninguna otra):
+**Tiene que listar exactamente veinte, en este orden** (y ninguna otra):
 
 ```
 20261118191946_historial.sql
@@ -220,6 +221,7 @@ npx supabase db push --linked --dry-run
 20261119152808_revision_publica.sql
 20261119161348_formulario_v2.sql
 20261130134321_historial_familia.sql
+20261130135510_solo_admin_borra_y_lee.sql
 ```
 
 Si lista otra, ninguna, o dice *"Found local migration files to be inserted before the last migration on remote
@@ -231,8 +233,8 @@ npx supabase db push --linked
 
 **Verificar:**
 
-1. `npx supabase migration list --linked`: las diecinueve con Local y Remote; en el SQL Editor,
-   `select count(*) from supabase_migrations.schema_migrations;` → `60`.
+1. `npx supabase migration list --linked`: las veinte con Local y Remote; en el SQL Editor,
+   `select count(*) from supabase_migrations.schema_migrations;` → `61`.
 2. La "Verificación" de cada sección, en orden: [Historial y notas](#historial-y-notas-s85) (puntos 1 a 3 y 5),
    [Etiquetar en lote](#etiquetar-en-lote-s83), [Piezas comprometidas](#piezas-comprometidas-con-fecha-s87) (puntos 1 y
    3), [La línea de tiempo dice de qué ficha es cada evento](#la-línea-de-tiempo-dice-de-qué-ficha-es-cada-evento-s86),
@@ -245,8 +247,9 @@ npx supabase db push --linked
    [Captura: Ajustes, topes y costo](#captura-ajustes-topes-y-costo-s102) y [Aprobación de
    contenido](#aprobación-de-contenido-el-flujo-del-equipo-s96), [La revisión del
    cliente](#aprobación-de-contenido-el-enlace-del-cliente-s97), [El formulario del creador más
-   completo](#el-formulario-del-creador-más-completo-s95) y [El Historial de un creador
-   fundido](#el-historial-de-un-creador-fundido-s108): solo las
+   completo](#el-formulario-del-creador-más-completo-s95), [El Historial de un creador
+   fundido](#el-historial-de-un-creador-fundido-s108) y [La base cierra lo que la app no
+   usa](#la-base-cierra-lo-que-la-app-no-usa-s104): solo las
    consultas SQL (lo que dice "Prueba de humo" va en
    el paso 8).
 3. Los jobs: `select jobname, schedule from cron.job order by 1;` → `captura-historias` (`0 23 * * *`),
@@ -280,16 +283,20 @@ nueva por PR hacia `v5`, CI, y vuelve a este paso.
 función responde `{"configurado": false}` y no llama a Apify. **Activarla es otro día**, con el plan de Apify contratado
 y el runbook de `docs/captura-automatica.md` §11 (Apify, su plan y el encendido quedaron para más adelante por decisión
 del usuario, 2026-11-19). El detalle en [La función `captura`, apagada](#la-función-captura-apagada-s99).
-`admin-usuarios` no cambia.
+Además se vuelve a desplegar **`admin-usuarios`** (S104, SB-04): con "Exigir código" apagado, un admin que ya activó
+su código y entra solo con la contraseña recibe 403, como en la base (`private.es_miembro`). No usa secretos nuevos.
 
-1. Revisa qué cambió: `git diff --stat origin/main...origin/v5 -- supabase/functions` → solo `supabase/functions/captura/`
-   y `supabase/functions/_compartido/` (si aparece `admin-usuarios/`, **detente** y revisa qué cambió).
+1. Revisa qué cambió: `git diff --stat origin/main...origin/v5 -- supabase/functions` → `supabase/functions/captura/`,
+   `supabase/functions/_compartido/` y, en `admin-usuarios/`, solo `manejador.js` y `repo.js` (con sus tests); si
+   aparece otra cosa, **detente** y revisa qué cambió.
 2. Que **no** haya secretos de la captura (así la función queda apagada): `npx supabase secrets list --project-ref <ref>`
    → no aparecen `APIFY_TOKEN`, `CAPTURA_CRON_SECRET` ni `CAPTURA_WEBHOOK_SECRET`.
 3. `npx supabase functions deploy captura --project-ref <ref>` (con la CLI v3, confirma o agrega `--yes`). Toma
    `verify_jwt = false` de `supabase/config.toml`.
 4. Verifica: `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<ref>.supabase.co/functions/v1/captura` → `401`
    (sin sesión no responde nada más).
+5. `npx supabase functions deploy admin-usuarios --project-ref <ref>` (S104). Verifica: un admin entra al Radar con su
+   código y **Usuarios** lista como siempre; el mismo `curl` sobre `admin-usuarios`, sin sesión → `401`.
 
 El PR lleva la etiqueta `migraciones-aplicadas` (paso 7) para dejar constancia de que la base ya está migrada y la
 función desplegada.
@@ -437,11 +444,14 @@ al volver a la v5, corre otra vez `select private.recuperar_historial();`.
 
 **Las Edge Functions.** La de `mejoras` no llama a `captura` (y la v5, sin `APIFY_TOKEN`, solo le pregunta `estado`):
 se puede quedar desplegada. Para sacarla: `npx supabase functions delete captura --project-ref <ref>` (el Radar de la v5
-la da por "no configurada" y no muestra el botón).
+la da por "no configurada" y no muestra el botón). `admin-usuarios` (S104) se vuelve atrás desplegando la de `antes-de-v5`
+(`git checkout antes-de-v5 -- supabase/functions/admin-usuarios` en una rama aparte y `npx supabase functions deploy
+admin-usuarios --project-ref <ref>`): la de antes deja pasar a un admin con código y sesión sin código si la exigencia
+está apagada.
 
 **La base.** Corregir hacia adelante: una migración nueva por PR, con CI, aplicada como en el paso 5 (por ejemplo, un
 `grant execute` que falta). Si hace falta sacar una migración entera, cada sección tiene su "Vuelta atrás", **en orden
-inverso al de "Datos fijos"**: `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
+inverso al de "Datos fijos"**: `solo_admin_borra_y_lee` (S104), `historial_familia` (S108), `formulario_v2` (S95), `revision_publica` (S97), `aprobacion_piezas` (S96), `tope_captura_campana` (S102),
 `captura_perfiles` (S101), `cruzar_publicaciones` (S94), `avisos` (S92), `pulido_base_v5`, `captura_base` (S98),
 `linea_de_tiempo_cursor`, `favoritos` (S91), `recordatorios` (S89), `esperando_cliente` (S88), `lote_en_campana` (S84),
 `linea_de_tiempo_fichas` (S86), `piezas_plan` (S87), `personalidad_lote` (S83) y, al final, `historial` (S85); siempre
@@ -2222,6 +2232,103 @@ Volver al cuerpo de `linea_de_tiempo_cursor` (un solo `persona_id`): en el SQL E
 function` (misma firma), con su `comment`, `revoke` y `grant`, y `delete from supabase_migrations.schema_migrations
 where version = '20261130134321';`. La app no cambia la llamada: la ficha de un fundido vuelve a mostrar solo lo de su
 id. No se pierde nada.
+
+## La base cierra lo que la app no usa (S104)
+
+**Migración:** `supabase/migrations/20261130135510_solo_admin_borra_y_lee.sql` (v5.1). Va **al final**, después de la de S108. Solo políticas
+y permisos: ni tablas, ni columnas, ni funciones, y no toca filas. pgTAP:
+`supabase/tests/database/38_solo_admin_borra_y_lee.test.sql` (más `03_acceso`, `16_responsables` y
+`17_eliminar_usuario` ajustados); E2E `pruebas/s104-base-cerrada.spec.mjs`. Con ella cambia la función
+`admin-usuarios` (paso 6). En la app no cambia nada que se vea.
+
+| Qué | Antes | Después |
+|---|---|---|
+| Borrar `campanas` (SB-01) | `campanas: admin, creador, responsable o importada (borrar)`: cualquier `equipo` borraba las importadas, con todo lo que cuelga, en cascada | `campanas: solo admin borra`. La app nunca borra (archiva) |
+| Borrar `respuestas_formulario` (SB-01) | `respuestas_formulario: quien ve la campaña (borrar)` y DELETE para `authenticated` | sin política ni DELETE: nadie las borra por la API (el `on delete cascade` sigue) |
+| Leer `despachos` (SB-05) | `despachos: miembros leen`, SELECT de todas las columnas (con `telefono`) | `despachos: solo admin lee`; SELECT solo de `id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, fecha, extra` |
+| Editar `campanas` (SB-08) | UPDATE de todas las columnas (`origen`, `created_at`, `carga`…) | UPDATE solo de `nombre, cliente, desde, hasta, redes, extra, archivada_en` (las de `editarCampana`) |
+| Crear `campanas` (SB-08) | `campanas: miembros agregan` (cualquier `origen`) | `campanas: miembros crean del Radar` (`origen = 'radar'`; las importadas, solo el importador) |
+
+### Prevuelo (solo lectura)
+
+```sql
+select (select string_agg(policyname || ' (' || cmd || ')', ', ' order by policyname) from pg_policies
+         where schemaname = 'public' and tablename in ('campanas', 'despachos', 'respuestas_formulario')) politicas,
+       (select count(*) from information_schema.column_privileges where table_schema = 'public'
+         and grantee = 'authenticated' and table_name = 'campanas' and privilege_type = 'UPDATE') campanas_update,
+       (select count(*) from information_schema.column_privileges where table_schema = 'public'
+         and grantee = 'authenticated' and table_name = 'despachos' and privilege_type = 'SELECT') despachos_select,
+       has_table_privilege('authenticated', 'public.respuestas_formulario', 'DELETE') borra_respuestas,
+       (select count(*) from public.campanas) campanas, (select count(*) from public.despachos) despachos;
+```
+
+Lo que se vio el **2026-11-30** (producción con `main`, antes de la v4): las políticas de S16 (`campanas: miembros
+agregan/borran/editan/leen`, `despachos: miembros agregan/borran/editan/leen`, `respuestas_formulario: miembros
+borran/leen`), `campanas_update` 23, `despachos_select` 15, 3 campañas (2 importadas) y 267 despachos. El día de la v5,
+con la v4, `mejoras` y la v5 ya aplicadas, `politicas` tiene que traer las de S81 (`campanas: admin, creador,
+responsable o importada (borrar)`, `(editar)` y `(leer)`, `campanas: miembros agregan`), `despachos: miembros leen` y
+`respuestas_formulario: quien ve la campaña (borrar)` y `(leer)`, y `borra_respuestas` `true`. Si falta alguna, el
+`drop policy` de la migración falla: **detente**.
+
+### Riesgo en la ventana
+
+Una escritura de la app que no esté en la lista de columnas fallaría con `42501`: por eso el slice revisó cada una
+(`grep` de `src/`, `importador/`, `pruebas/vigia/`, las RPC invoker y los triggers; ninguna RPC ni trigger escribe
+`campanas` ni lee `despachos`). La versión publicada (`mejoras`) edita campañas con las mismas columnas (brief, cerrar,
+archivar), pide `despachos` sin `telefono` ni columnas fuera de la lista y nunca borra campañas ni respuestas: sigue
+andando. Lo único que cambia en la ventana: si alguien del equipo tiene abierto el diseño clásico de `mejoras` (que
+baja despachos para todos), su Despacho queda vacío hasta que entre la v5, donde Despacho es solo de admin. El
+importador usa la clave secreta (`service_role`): no pasa por nada de esto.
+
+### Aplicar
+
+En el mismo `db push` de la v5 (paso 5): el `--dry-run` la lista última.
+
+### Verificación
+
+```sql
+select (select string_agg(policyname, ', ' order by policyname) from pg_policies where schemaname = 'public'
+         and tablename in ('campanas', 'despachos', 'respuestas_formulario')) politicas,
+       has_column_privilege('authenticated', 'public.despachos', 'telefono', 'SELECT') telefono,           -- false
+       has_table_privilege('authenticated', 'public.despachos', 'SELECT') despachos_entera,                -- false
+       has_table_privilege('authenticated', 'public.campanas', 'UPDATE') campanas_entera,                  -- false
+       has_column_privilege('authenticated', 'public.campanas', 'archivada_en', 'UPDATE') archivar,        -- true
+       has_table_privilege('authenticated', 'public.respuestas_formulario', 'DELETE') borra_respuestas;    -- false
+```
+
+`politicas`: `campanas: admin, creador, responsable o importada (editar)`, `… (leer)`, `campanas: miembros crean del
+Radar`, `campanas: solo admin borra`, `despachos: solo admin lee`, `respuestas_formulario: quien ve la campaña (leer)`.
+**Advisors:** sin avisos nuevos. **Prueba de humo** (paso 8): con la cuenta `equipo`, editar el brief de la campaña de
+prueba, cerrarla, archivarla y desarchivarla guarda sin error; como admin, **Despacho** abre con sus filas.
+
+### Vuelta atrás
+
+```sql
+drop policy "campanas: solo admin borra" on public.campanas;
+create policy "campanas: admin, creador, responsable o importada (borrar)" on public.campanas for delete to authenticated
+  using ((select private.es_miembro()) and ((select private.rol_actual()) = 'admin' or origen = 'import'
+         or created_by = (select auth.uid()) or id in (select private.campanas_a_cargo())));
+drop policy "campanas: miembros crean del Radar" on public.campanas;
+create policy "campanas: miembros agregan" on public.campanas for insert to authenticated
+  with check ((select private.es_miembro()));
+revoke update (nombre, cliente, desde, hasta, redes, extra, archivada_en) on public.campanas from authenticated;
+grant update on public.campanas to authenticated;
+grant delete on public.respuestas_formulario to authenticated;
+create policy "respuestas_formulario: quien ve la campaña (borrar)" on public.respuestas_formulario for delete
+  to authenticated using ((select private.es_miembro())
+  and ((select private.rol_actual()) = 'admin' or campana_id in (select private.campanas_visibles())));
+drop policy "despachos: solo admin lee" on public.despachos;
+create policy "despachos: miembros leen" on public.despachos for select to authenticated
+  using ((select private.es_miembro()));
+revoke select (id, persona_id, archivo, hoja, lote, nombre, rut, comuna, producto, bultos, fecha, extra)
+  on public.despachos from authenticated;
+grant select on public.despachos to authenticated;
+delete from supabase_migrations.schema_migrations where version = '20261130135510';
+```
+
+Vuelve a abrir lo que la revisión encontró (SB-01, SB-05, SB-08): solo si una pantalla falla con `42501` y no se puede
+corregir con un `grant` de la columna que falta. La función `admin-usuarios` se vuelve atrás desplegando la de
+`antes-de-v5` (paso 6).
 
 ## El diseño clásico se retira (2026-11-19)
 
