@@ -10,6 +10,7 @@ import { $ } from './dom.js';
 /**
  * @typedef {'guardando' | 'guardado' | 'sin-conexion' | 'error'} Estado
  * @typedef {{ok: true, valor: any} | {ok: false, error: any}} Resultado
+ * @typedef {'reintentar' | 'cerrar' | ''} Boton
  */
 
 // Lo que la base rechazó por una razón que no cambia al reintentar: alguien más editó (conflicto), no te deja
@@ -18,9 +19,10 @@ const DEFINITIVOS = new Set(['conflicto', 'permiso', 'repetido']);
 /** ¿Volver a intentar este guardado podría salir bien? @param {any} e el error del guardado */
 const sePuedeReintentar = e => !DEFINITIVOS.has(e?.tipo);
 
-// Qué hacer con lo que no se guardó. Si quien guarda le dio a la barra cómo reintentarlo (`reintentar`), el clic en la
-// barra lo hace y el texto lo dice; si no, "Vuelve a intentarlo" (lo siguiente que la persona guarde lo reintenta).
-const COMO_REINTENTAR = 'Haz clic aquí para reintentar';
+// Qué hacer con lo que no se guardó. Si quien guarda le dio a la barra cómo reintentarlo (`reintentar`), el botón
+// Reintentar de al lado lo hace y el texto lo dice; si no, "Vuelve a intentarlo" (lo siguiente que la persona guarde
+// lo reintenta). S107: antes decía "Haz clic aquí para reintentar", sobre una barra que el lector no hallaba como botón.
+const COMO_REINTENTAR = 'Toca Reintentar';
 const hacer = clic => (clic ? COMO_REINTENTAR : 'Vuelve a intentarlo');
 /**
  * El estado y el texto de la barra para un guardado que falló.
@@ -43,9 +45,10 @@ const textoFalla = (e, que, clic) => {
 };
 
 /**
- * La lógica del indicador, sin DOM: `pintar(estado, texto)` es quien lo muestra. La barra ofrece reintentar lo que
- * trae `reintentar`.
- * @param {{pintar: (estado: Estado, texto: string) => void}} opciones
+ * La lógica del indicador, sin DOM: `pintar(estado, texto, boton)` es quien lo muestra. `boton` es lo que hace el botón
+ * de al lado (alClic): 'reintentar' si el error que se ve trae `reintentar`, 'cerrar' si es un error que solo se puede
+ * descartar, '' si no hay botón (guardando, guardado o solo "Sin conexión", que vuelve sola con la red).
+ * @param {{pintar: (estado: Estado, texto: string, boton: Boton) => void}} opciones
  */
 export const crearIndicador = ({ pintar }) => {
   const enCurso = new Set();
@@ -73,11 +76,11 @@ export const crearIndicador = ({ pintar }) => {
     return ultima && (ultima[1].deRed || !faltaRed) ? ultima : null;
   };
   const repintar = () => {
-    if (enCurso.size) return pintar('guardando', 'Guardando…');
+    if (enCurso.size) return pintar('guardando', 'Guardando…', '');
     const [, error] = aLaVista() || [];
-    if (error) return pintar(error.estado, error.texto);
-    if (faltaRed) return pintar('sin-conexion', 'Sin conexión');
-    pintar('guardado', 'Guardado');
+    if (error) return pintar(error.estado, error.texto, error.reintentar ? 'reintentar' : 'cerrar');
+    if (faltaRed) return pintar('sin-conexion', 'Sin conexión', '');
+    pintar('guardado', 'Guardado', '');
   };
   const olvidarError = () => {
     const [k] = aLaVista() || [];
@@ -91,7 +94,7 @@ export const crearIndicador = ({ pintar }) => {
      * @param {{id?: string | number, reintentar?: () => any}} [o] `id`: el registro (la propuesta, la campaña,
      *   "campaña|creador"…), si quien guarda lo tiene a mano. Con él, la falla de un registro y la de otro cuentan
      *   aparte. `reintentar`: cómo volver a guardar eso mismo; si falla por algo que reintentar podría arreglar, la
-     *   barra lo ofrece ("Haz clic aquí para reintentar") y el clic lo llama.
+     *   barra lo ofrece ("Toca Reintentar") y el botón Reintentar lo llama.
      * @returns {Promise<Resultado>}
      */
     seguir: (promesa, que, { id, reintentar } = {}) => {
@@ -143,8 +146,9 @@ export const crearIndicador = ({ pintar }) => {
      */
     olvidarError,
     /**
-     * El clic en la barra: si el error que se ve se puede reintentar desde ahí, lo reintenta (sigue sin guardar hasta
-     * que salga bien); si no, lo descarta. Mientras dice "Guardando…" no hay error a la vista: no hace nada.
+     * El botón de al lado (Reintentar o Cerrar): si el error que se ve se puede reintentar desde ahí, lo reintenta (sigue
+     * sin guardar hasta que salga bien); si no, lo descarta. Mientras dice "Guardando…" no hay error a la vista: no hace
+     * nada.
      */
     alClic: () => {
       if (enCurso.size) return undefined;
@@ -203,14 +207,22 @@ export const conPausa = (f, ms) => {
   };
 };
 
-// El de la página: el #guardado de la barra de arriba.
+// El de la página: el #guardado de la barra de arriba (S107: un role="status" que dice el estado) y, al lado, el botón
+// #guardadoAcc, que aparece solo con un error a la vista: "Reintentar" si se puede reintentar desde ahí, "Cerrar" si no.
 const indicador = crearIndicador({
-  pintar: (estado, texto) => {
+  pintar: (estado, texto, boton) => {
     const el = $('guardado');
     if (!el) return;
     el.dataset.estado = estado;
     el.textContent = texto;
     el.title = texto;
+    const b = $('guardadoAcc');
+    if (!b) return;
+    b.hidden = !boton;
+    b.dataset.estado = estado;
+    b.textContent = boton === 'reintentar' ? 'Reintentar' : 'Cerrar';
+    if (boton === 'cerrar') b.setAttribute('aria-label', 'Cerrar el aviso de guardado');
+    else b.removeAttribute('aria-label');
   },
 });
 export const guardando = indicador.seguir;
@@ -229,6 +241,6 @@ export const montarGuardado = ({ programado, sinGuardar = () => false, aProposit
   addEventListener('online', indicador.alVolverRed);
   addEventListener('beforeunload', avisoAlCerrar({ hayPendientes: indicador.hayPendientes, programado,
     sinGuardar: () => indicador.haySinGuardar() || sinGuardar(), aProposito }));
-  // el clic en la barra reintenta lo que se puede reintentar desde ahí (la propuesta de Scouting); si no, lo descarta
-  $('guardado').addEventListener('click', indicador.alClic);
+  // el botón de al lado reintenta lo que se puede reintentar desde ahí (la propuesta de Scouting); si no, lo descarta
+  $('guardadoAcc')?.addEventListener('click', indicador.alClic);
 };

@@ -272,11 +272,12 @@ base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin 
 intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
 internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
 guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó es una propuesta de
-Scouting, el aviso dice **Haz clic aquí para reintentar**: un clic en el aviso la vuelve a guardar. Cuando lo que
-falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está guardando
-**o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve a
-intentarlo. Si ya lo viste y no lo vas a guardar, haz clic en el aviso de la barra para descartarlo (si hay más de
-uno, aparece el anterior). **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
+Scouting, el aviso dice **Toca Reintentar** y al lado aparece el botón **Reintentar**, que la vuelve a guardar. Cuando
+lo que falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está
+guardando **o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve
+a intentarlo. Si ya lo viste y no lo vas a guardar, aprieta **Cerrar**, al lado del aviso, para descartarlo (si hay más
+de uno, aparece el anterior). Con la barra plegada y en el celular, esos botones quedan en su dibujo: ↻ es
+Reintentar y ✕ es Cerrar. **Salir** espera a que se guarde lo último que escribiste. Ver capítulo 11.
 
 **"No se pudo cargar esta pantalla."** Algunas pantallas (Clientes, Reportes, Estadística, Ajustes…) se bajan la
 primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
@@ -908,8 +909,8 @@ Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo q
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
 conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
 la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Con una propuesta de
-Scouting dice **Haz clic aquí para reintentar**, y el clic en el aviso la vuelve a guardar. Cerrar la pestaña con algo
-guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
+Scouting dice **Toca Reintentar**, y el botón **Reintentar** de al lado la vuelve a guardar (**Cerrar** descarta un aviso
+que no se puede reintentar ahí). Cerrar la pestaña con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 

@@ -83,7 +83,7 @@ const scGuardarEn = (x, c) => {
       if (x._fallo) { x._fallo = null; yaNoFaltaGuardar('la propuesta', x.id); }
       return { ok: true, valor: x };
     }
-    // La barra de guardado lo puede reintentar (mejoras): "Haz clic aquí para reintentar" llama a scReintentar(x).
+    // La barra de guardado lo puede reintentar (mejoras): su botón Reintentar (S107) llama a scReintentar(x).
     const r = await guardando(scGuardarTrasCorte(x, c), 'la propuesta', { id: x.id, reintentar: () => scReintentar(x) });
     // _fallo: lo último que no se pudo guardar de esta propuesta (scSinGuardar; si ya no está abierta, el reintento de
     // la barra lo vuelve a mandar). Un conflicto no: lo resuelve "Recargar la propuesta".

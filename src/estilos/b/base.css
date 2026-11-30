@@ -126,6 +126,7 @@
   :root[data-diseno="b"] .hcta .tut{order:1;justify-content:center}
   :root[data-diseno="b"] .hcta #bLista{order:2}
   :root[data-diseno="b"] .hcta .guardado{order:3;max-width:none;text-align:left;padding:2px 4px}
+  :root[data-diseno="b"] .hcta .guardado-acc{order:3;align-self:flex-start}
   :root[data-diseno="b"] .hcta .quien{order:5;width:100%;max-width:none}
   :root[data-diseno="b"] .menuw{top:auto;bottom:14px;right:auto;left:calc(var(--b-lateral) + 10px)}
 }
@@ -178,6 +179,13 @@
   font-size:13.5px;font-weight:600}
 :root[data-diseno="b"] .pbtn.tut:hover{background:var(--b-surface);border-color:var(--b-text)}
 :root[data-diseno="b"] .guardado{font-size:12.5px;color:var(--b-muted)}
+/* S107 (P13): al lado del estado, un botón de verdad que aparece solo con un error a la vista: "Reintentar" si se puede
+   reintentar desde ahí, "Cerrar" (con su aria-label) si solo se puede descartar. Con la barra plegada y en el celular
+   queda en su dibujo, ↻ o ✕, con el nombre para el lector de pantalla */
+:root[data-diseno="b"] .guardado-acc{flex:none;align-self:center;min-height:28px;padding:2px 10px;font:inherit;
+  font-size:12.5px;font-weight:600;color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control-borde);
+  border-radius:var(--b-r-control);cursor:pointer;white-space:nowrap}
+:root[data-diseno="b"] .guardado-acc:hover{border-color:var(--b-text)}
 @media (max-width:1099.98px){
   :root[data-diseno="b"] .quien .qtxt{display:none}
   :root[data-diseno="b"] .quien{padding:3px}
@@ -376,6 +384,10 @@
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="sin-conexion"]{background:var(--b-warn-ink)}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="error"]{background:var(--b-neg)}
   :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc{align-self:center;width:34px;height:34px;padding:0;
+    font-size:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
   /* el lienzo gana el ancho: las tablas y grillas pueden llegar a 1400 px */
   :root[data-diseno="b"][data-menu="plegado"] main{max-width:1400px}
 }
@@ -465,6 +477,9 @@
   :root[data-diseno="b"] .hcta .guardado:is([data-estado="guardado"],[data-estado="guardando"]){font-size:0;width:10px;
     height:10px;padding:0;border-radius:50%;background:var(--b-pos)}
   :root[data-diseno="b"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  :root[data-diseno="b"] .hcta .guardado-acc{width:34px;height:34px;padding:0;font-size:0}
+  :root[data-diseno="b"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
+  :root[data-diseno="b"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
   :root[data-diseno="b"] header{column-gap:8px}
   /* "Vista lista" (solo en Creadores) queda en un cuadrado con su dibujo, como la lupa, "Deshacer" y los avisos: con su
      texto (80 px; apretado, "Vista plantillas", 109) la fila no cabía y ensanchaba la página (358 px a 320; con el dedo,
@@ -492,6 +507,7 @@
 }
 @media (pointer:coarse){
   :root[data-diseno="b"] .bdeshacer{min-height:44px}
+  :root[data-diseno="b"] .guardado-acc{min-width:44px;min-height:44px}
 }
 @media (pointer:coarse) and (max-width:1099.98px){
   :root[data-diseno="b"] .bdeshacer{min-width:44px}

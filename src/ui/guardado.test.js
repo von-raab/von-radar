@@ -1,5 +1,7 @@
 // El indicador de guardado (S19): "Guardando…", "Guardado", "Sin conexión" o el error, siempre a la vista.
 import { describe, test, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { crearIndicador, conPausa, avisoAlCerrar, montarGuardado, guardando } from './guardado.js';
 
 const pantalla = () => {
@@ -360,7 +362,8 @@ describe('cada falla, por qué y por registro', () => {
 });
 
 // Quien guarda puede darle a la barra cómo reintentar eso mismo (`reintentar`; hoy, la propuesta de Scouting). Entonces
-// el error dice cómo ("Haz clic aquí para reintentar") y el clic lo reintenta en vez de descartarlo.
+// el error dice cómo ("Toca Reintentar", S107: antes "Haz clic aquí…", sobre una barra que el lector no hallaba como
+// botón) y el botón Reintentar, al lado del estado, lo reintenta en vez de descartarlo.
 describe('reintentar desde la barra', () => {
   const generico = () => Object.assign(
     falla('Vuelve a intentar; si sigue pasando, avísale a un admin (código XX000).', 'base'), { generico: true });
@@ -370,13 +373,34 @@ describe('reintentar desde la barra', () => {
     const reintentar = () => {};
     await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar });
     expect(p.ultimo()).toEqual(['error',
-      'No se guardó la propuesta. Haz clic aquí para reintentar; si sigue pasando, avísale a un admin (código XX000).']);
+      'No se guardó la propuesta. Toca Reintentar; si sigue pasando, avísale a un admin (código XX000).']);
     await ind.seguir(Promise.reject(new Error('algo raro.')), 'la propuesta', { id: 1, reintentar });
-    expect(p.ultimo()).toEqual(['error', 'No se guardó la propuesta: algo raro. Haz clic aquí para reintentar']);
+    expect(p.ultimo()).toEqual(['error', 'No se guardó la propuesta: algo raro. Toca Reintentar']);
     await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta', { id: 1, reintentar });
-    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la propuesta. Haz clic aquí para reintentar']);
+    expect(p.ultimo()).toEqual(['sin-conexion', 'Sin conexión: no se guardó la propuesta. Toca Reintentar']);
     ind.alVolverRed();
-    expect(p.ultimo()).toEqual(['error', 'Sin guardar: la propuesta. Haz clic aquí para reintentar']);
+    expect(p.ultimo()).toEqual(['error', 'Sin guardar: la propuesta. Toca Reintentar']);
+  });
+
+  test('S107 · P13: el botón de al lado dice Reintentar solo cuando se puede; un error sin reintento se cierra', async () => {
+    const visto = [];
+    const ind = crearIndicador({ pintar: (estado, texto, boton) => visto.push([estado, boton]) });
+    let listo;
+    const enCurso = ind.seguir(new Promise(res => { listo = res; }), 'la tarea');
+    expect(visto.at(-1)).toEqual(['guardando', '']);
+    listo(); await enCurso;
+    expect(visto.at(-1)).toEqual(['guardado', '']);
+    await ind.seguir(Promise.reject(generico()), 'la propuesta', { id: 1, reintentar: () => {} });
+    expect(visto.at(-1)).toEqual(['error', 'reintentar']);
+    await ind.seguir(Promise.reject(falla('No hay conexión.', 'red')), 'la propuesta', { id: 1, reintentar: () => {} });
+    expect(visto.at(-1)).toEqual(['sin-conexion', 'reintentar']);
+    await ind.seguir(Promise.reject(falla('Alguien más editó esta propuesta.', 'conflicto')), 'la propuesta',
+      { id: 1, reintentar: () => {} });
+    expect(visto.at(-1)).toEqual(['error', 'cerrar']);
+    ind.alClic();
+    expect(visto.at(-1)).toEqual(['guardado', '']);
+    ind.sinRed();   // sin red y sin nada perdido: no hay qué reintentar ni qué cerrar, vuelve sola
+    expect(visto.at(-1)).toEqual(['sin-conexion', '']);
   });
 
   test('el clic en la barra lo reintenta (no lo descarta); cuando sale bien, "Guardado"', async () => {
@@ -400,7 +424,7 @@ describe('reintentar desde la barra', () => {
     expect(p.ultimo()).toEqual(['guardado', 'Guardado']);
   });
 
-  test('lo que reintentar no arregla (un conflicto) no lo ofrece: no dice "Haz clic…" y el clic lo descarta', async () => {
+  test('lo que reintentar no arregla (un conflicto) no lo ofrece: no dice "Toca Reintentar" y el clic lo descarta', async () => {
     const { p, ind } = armar();
     let veces = 0;
     await ind.seguir(Promise.reject(falla('Alguien más editó esta propuesta.', 'conflicto')), 'la propuesta',
@@ -418,7 +442,7 @@ describe('reintentar desde la barra', () => {
     await ind.seguir(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 7 });
     ind.alClic();
     expect(veces).toBe(0);
-    expect(p.ultimo()[1]).toMatch(/^No se guardó la propuesta\. Haz clic aquí para reintentar/);
+    expect(p.ultimo()[1]).toMatch(/^No se guardó la propuesta\. Toca Reintentar/);
     ind.alClic();
     expect(veces).toBe(1);
   });
@@ -461,25 +485,46 @@ describe('montarGuardado (el aviso de la página)', () => {
     expect(pregunta()).toBe(true);
   });
 
-  test('el clic en la barra reintenta lo que se puede reintentar; si no, descarta el error', async () => {
+  test('el botón de al lado reintenta lo que se puede reintentar; si no, cierra el error; sin error no se ve', async () => {
     const clics = [];
-    const barra = { dataset: {}, textContent: '', title: '', addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
-    vi.stubGlobal('document', { getElementById: id => (id === 'guardado' ? barra : null) });
+    const barra = { dataset: {}, textContent: '', title: '', addEventListener: () => {} };
+    const boton = { hidden: true, textContent: '', attrs: {}, dataset: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener: (tipo, f) => { if (tipo === 'click') clics.push(f); } };
+    vi.stubGlobal('document', { getElementById: id => ({ guardado: barra, guardadoAcc: boton })[id] ?? null });
     vi.stubGlobal('addEventListener', () => {});
     montarGuardado();
     const clic = clics.at(-1);
     let veces = 0;
     await guardando(Promise.reject(Object.assign(falla('Vuelve a intentar.', 'base'), { generico: true })), 'la propuesta',
       { id: 1, reintentar: () => { veces++; } });
-    expect(barra.textContent).toBe('No se guardó la propuesta. Haz clic aquí para reintentar.');
+    expect(barra.textContent).toBe('No se guardó la propuesta. Toca Reintentar.');
+    expect(boton.hidden).toBe(false);
+    expect(boton.textContent).toBe('Reintentar');
+    expect(boton.attrs['aria-label']).toBeUndefined();
     clic();
     expect(veces).toBe(1);
     await guardando(Promise.reject(falla('La base no aceptó el cambio.', 'base')), 'la tarea', { id: 7 });
+    expect(boton.hidden).toBe(false);
+    expect(boton.textContent).toBe('Cerrar');
+    expect(boton.attrs['aria-label']).toBe('Cerrar el aviso de guardado');
     clic();
     expect(veces).toBe(1);
-    expect(barra.textContent).toBe('No se guardó la propuesta. Haz clic aquí para reintentar.');
+    expect(barra.textContent).toBe('No se guardó la propuesta. Toca Reintentar.');
     await guardando(Promise.resolve(), 'la propuesta', { id: 1 });
     expect(barra.dataset.estado).toBe('guardado');
+    expect(boton.hidden).toBe(true);
+  });
+
+  test('en index.html el estado es un role="status" que no es botón, y el Reintentar es un <button> de verdad', () => {
+    const html = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
+    const estado = /<(\w+)[^>]*\sid="guardado"[^>]*>/.exec(html);
+    expect(estado?.[1]).not.toBe('button');
+    expect(estado?.[0]).toMatch(/role="status"/);
+    const boton = /<(\w+)[^>]*\sid="guardadoAcc"[^>]*>/.exec(html);
+    expect(boton?.[1]).toBe('button');
+    expect(boton?.[0]).toMatch(/type="button"/);
+    expect(boton?.[0]).toMatch(/\shidden\b/);
   });
 });
 

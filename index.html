@@ -184,8 +184,11 @@
        bajo 1100 px van dentro del menú (#mFavs). -->
   <div class="bfavs" id="bFavs" role="navigation" aria-label="Favoritos" hidden></div>
   <div class="hcta">
-    <button class="guardado" id="guardado" role="status" aria-live="polite" data-estado=""
-      title="Estado del guardado en la base del equipo"></button>
+    <!-- S107: el estado es un role="status" (el lector lo anuncia) y el botón de al lado, uno de verdad, aparece solo con
+         un error: "Reintentar" si se puede reintentar desde ahí, "Cerrar" si no (ui/guardado.js) -->
+    <span class="guardado" id="guardado" role="status" data-estado=""
+      title="Estado del guardado en la base del equipo"></span>
+    <button type="button" class="guardado-acc" id="guardadoAcc" hidden>Reintentar</button>
     <!-- nace oculto: el Radar abre en el Home sin pasar por mostrarVista (main.js), que lo muestra solo en Creadores -->
     <button class="tbtn oculto" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="quien" id="quien" type="button" aria-expanded="false" aria-controls="menuMas"
