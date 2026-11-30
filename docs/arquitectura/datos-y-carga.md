@@ -97,8 +97,8 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
   (HEAD, count=exact, sin filas; lo editado por el equipo se suma una vez con `editadosCon` de `calculo/contacto.js`).
 - El alta pide de vuelta la fila completa y la deja leída. La búsqueda de invitados no mira `nombre_ficha`.
 - No hay cambios en vivo de `contactos`: cada apertura de la ficha relee la fila.
-- Despacho (`vistas/mas.js`) lee `M.despachos` al pintar y rearma sus filtros si cambiaron: un admin que abre con la
-  copia local los recibe con la carga de fondo.
+- Despacho (`vistas/mas/despacho.js`) lee `M.despachos` al pintar y rearma sus filtros si cambiaron: un admin que
+  abre con la copia local los recibe con la carga de fondo.
 
 ## De filas a personas
 

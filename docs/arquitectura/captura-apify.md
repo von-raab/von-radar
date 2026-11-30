@@ -104,8 +104,8 @@ Diseño y decisiones: `docs/captura-automatica.md` §4–§5 ("Cómo quedó (S99
 - `datos/captura.js`: `estadoCaptura` con 10 min de caché y "no configurado" ante cualquier falla, `actualizarCifras`,
   `leerCapturas`, `escucharCapturas` por Realtime.
 - `calculo/captura.js`: textos, `finDeCorridas`, `cambiosDeCaptura` para Deshacer, `origenCifra`.
-- En `vistas/publicaciones.js`: el botón (`capturaHTML`, `pedirCifras`, `esperarCorridas` en vivo y cada 20 s, hasta 30
-  min) y el origen de cada cifra (solo con la captura configurada).
+- En `vistas/publicaciones/actualizar-cifras.js`: el botón (`capturaHTML`, `pedirCifras`, `esperarCorridas` en vivo y
+  cada 20 s, hasta 30 min) y el origen de cada cifra (solo con la captura configurada).
 - `COLUMNAS_PIEZA` incluye `updated_at`.
 - Tests: `supabase/functions/captura/*.test.js`, `src/calculo/captura.test.js`, `src/datos/captura.test.js`,
   `src/vistas/publicaciones-captura.test.js`; E2E `pruebas/s99-captura-motor.spec.mjs`.
@@ -240,8 +240,8 @@ Diseño: `docs/captura-automatica.md` §5.1 ("Cómo quedó (S101)"), §5.4 y §9
 
 ### En el Radar
 
-- `vistas/captura-ajustes.js`: `pintarCapturaAjustes`, la llama `pintarCfg` de `mas.js` en `#cfgCaptura` de
-  `index.html`, con `data-solo-admin`.
+- `vistas/captura-ajustes.js`: `pintarCapturaAjustes`, la llama `pintarCfg` de `mas/configuracion.js` en
+  `#cfgCaptura` de `index.html`, con `data-solo-admin`.
   - Muestra el estado de la función (`estadoCaptura({forzar})`), `estado_captura()` aplanado con `configPlana`, las
     corridas y si es solo lectura (`seguridadActual().exigir` y `estadoCodigo().actual !== 'aal2'`).
   - Interruptores `data-accion="cap-interruptor"` con `data-col`, el actor por `change`, el formulario `#capTopes`

@@ -6,7 +6,7 @@ import { creadoresDeCampana, noAcepto } from '../../calculo/seguimiento.js';
 import { P, todasCampanas } from '../../app/estado.js';
 
 /**
- * La campaña a la vista y lo que tiene abierto. Lo cambian la puerta (abrir otra campaña), la tabla (Quitar) y la
+ * La campaña a la vista y lo que tiene abierto. Lo cambian la entrada (abrir otra campaña), la tabla (Quitar) y la
  * gestión (Archivar).
  */
 export const EN_VISTA = {

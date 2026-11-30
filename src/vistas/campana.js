@@ -14,8 +14,8 @@
 // cuentas), la columna Responsable con su selector por fila y "Solo los míos": todo eso está en campana-lote.js.
 // S93: el selector Tabla | Tablero (se recuerda por aparato) cambia la tabla por el tablero (vistas/tablero.js): una
 // columna por estado; mover una tarjeta usa el mismo guardado que el selector de estado de la tabla (ponerEstado).
-// Esta es la puerta de la vista (main.js, el Home, las alertas y las demás vistas importan de acá); cada parte vive en
-// vistas/campana/:
+// Este es el archivo de entrada de la vista (main.js, el Home, las alertas y las demás vistas importan de acá); cada
+// parte vive en vistas/campana/:
 //   * estado.js: la campaña a la vista y lo que tiene abierto (EN_VISTA), sus creadores y las cuentas para Lefty;
 //   * pintar.js: pintar la vista entera y repintar sus cifras;
 //   * acciones-creadores.js: cambiar el estado de un creador y quitarlo de la campaña;

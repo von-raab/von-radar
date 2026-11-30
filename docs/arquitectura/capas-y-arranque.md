@@ -19,8 +19,8 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
 En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta de lo que hace, con su test al lado.
 
 - `app/`: la app del equipo (`index.html`). `arranque.js` (la entrada: login, código, carga), `main.js` (las vistas, la
-  navegación y el puente de pruebas), `estado.js` (el estado compartido) y `tema-y-barra.js` (el tema antes del login
-  y la barra lateral).
+  navegación y el puente de pruebas), `entrada.js` (la entrada animada y su preferencia), `estado.js` (el estado
+  compartido) y `tema-y-barra.js` (el tema antes del login y la barra lateral).
 - `sesion/`: lo de entrar y salir que `arranque.js` usa antes del login, sin importar `ui/`: `inactividad.js`,
   `salida.js` (Salir y el aviso de sesión cerrada), `captcha.js` y `captcha-perezoso.js` (Turnstile), y
   `almacen-falso.mjs`, el `localStorage` de mentira de los tests.
@@ -30,7 +30,8 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
   ([estilos-y-ui.md](estilos-y-ui.md)).
 - `publico/` y `crear-clave/`: las otras dos entradas con JS (abajo).
 - `revisiones/`: tests que no prueban un módulo sino todo `src/` o el HTML (textos, accesibilidad, campos con nombre,
-  quién toca el almacenamiento, código repetido, un solo diseño, el humo) ([pruebas.md](pruebas.md)).
+  quién toca el almacenamiento, código repetido, un solo diseño, las vistas partidas, el humo)
+  ([pruebas.md](pruebas.md)).
 
 ## Las cuatro entradas
 
@@ -70,8 +71,9 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ### `src/app/main.js`
 
-- El arranque de las vistas, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada,
-  como **un módulo ES**.
+- El arranque de las vistas, la navegación (`irA`, el menú Más) y el tema, como **un módulo ES**. La entrada animada y
+  su preferencia viven en `app/entrada.js`: `main.js` llama a `montarEntrada` y `mostrarEntrada` y pinta el Home justo
+  después; `INTRO_MODO`, que leen los E2E, llega por la línea `void` del puente.
 - Importa de `estado.js`, `vistas/`, `calculo/` y `ui/`, y llama al `montar…()` de cada vista en el orden del arranque.
 - Las vistas que el Home no necesita **no se importan acá**: `irA` las pide con `cargarVista` (`vistas/perezosas.js`) la
   primera vez (ver "Vistas que cargan aparte").
@@ -90,9 +92,10 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 ## Mapa de `src/vistas/`
 
 Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla). Las más grandes se parten en
-una carpeta con su nombre (`creadores/`, `alta-editor/`, `scouting/`, `estadistica/`, `historial/`): el archivo de
-entrada (`creadores.js`…) se queda con el `montar…()`, sigue exportando lo mismo y es lo único que importan las demás;
-sus partes no lo importan (`src/revisiones/vistas-partidas.test.js`). Dónde está el detalle:
+una carpeta con su nombre (`creadores/`, `alta-editor/`, `scouting/`, `estadistica/`, `historial/`, `mas/`,
+`campanas/`, `campana/`, `publicaciones/`): el archivo de entrada (`creadores.js`…) se queda con el `montar…()`, sigue
+exportando lo mismo y es lo único que importan las demás (así los tests lo mockean por su ruta); sus partes no lo
+importan ni tienen ciclos entre ellas (`src/revisiones/vistas-partidas.test.js`). Dónde está el detalle:
 
 - `home.js`, `alertas.js`, `campanas.js`, `campana.js`, `proyeccion-textos.js`, `referencia.js`, `campana-lote.js`,
   `tablero.js`, `plan.js`, `pieza.js`: [campanas.md](campanas.md)

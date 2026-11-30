@@ -1,7 +1,7 @@
 // Campañas: la lista (activas, finalizadas y pools) y Crear campaña, que proyecta alcance y EMV de
 // los creadores elegidos y deja armado el flujo de la campaña.
-// Esta es la puerta de la pantalla (main.js, Creadores y la vista de la campaña importan de acá); cada parte vive en
-// vistas/campanas/:
+// Este es el archivo de entrada de la pantalla (main.js, Creadores y la vista de la campaña importan de acá); cada
+// parte vive en vistas/campanas/:
 //   * lista.js: la lista de campañas;
 //   * brief.js: el brief (el paso 1), su aviso y editar una campaña ya creada;
 //   * invitados.js: el paso 1 en pantalla, las sugerencias y los invitados (SEL, INV) del paso 2, y el pie;

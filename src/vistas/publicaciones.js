@@ -14,8 +14,8 @@
 //     de dónde y de cuándo es su cifra (calculo/captura.js: origenCifra).
 //   * S109: si el pedido se corta (60 s) no se ofrece reintentarlo: "Las cifras pueden estar en camino" y se mira si su
 //     corrida ya existe (capturasEnCurso); si no hay ninguna, el pedido no llegó y el botón vuelve.
-// Esta es la puerta de la sección (la vista de la campaña, el cruce y el plan importan de acá); cada parte vive en
-// vistas/publicaciones/:
+// Este es el archivo de entrada de la sección (la vista de la campaña, el cruce y el plan importan de acá); cada parte
+// vive en vistas/publicaciones/:
 //   * estado.js: las piezas leídas (PZ), lo que pasa la vista de la campaña (CTX) y la memoria al día;
 //   * tabla.js: la tabla de piezas, lo resaltado por el cruce y leer las piezas;
 //   * pegar.js: pegar links y guardarlos;

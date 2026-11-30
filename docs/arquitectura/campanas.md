@@ -26,9 +26,21 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   por parámetro, de `hoyISO`.
 - `calculo/calendario.js`: `diasDelMes`, `filasCalendario`, `mesDe`, `mesMas`, `nombreMes`.
 
-## Lista y Crear campaña (`vistas/campanas.js`)
+## Lista y Crear campaña (`vistas/campanas.js` y `vistas/campanas/`)
 
 - La lista y Crear campaña, con el brief v2 (`BRIEF` y `pintarBrief`) y la pestaña Calendario.
+- `campanas.js` es el archivo de entrada (los exports de siempre y `montarCampanas`); cada parte, en `vistas/campanas/`:
+  - `lista.js`: la lista de campañas (`pintarCamps`).
+  - `brief.js`: el brief, el paso 1 (`BRIEF`, `avisarBrief`, `extraDeBrief`), y editar una campaña ya creada
+    (`editarCampanaB`, `terminarEdicion`, `guardarEdicion`). `CREAR` guarda lo que comparten las partes (`briefPintado`,
+    `desdeSolo`, `editando`).
+  - `invitados.js`: el paso 1 en pantalla (chips, keywords, filtros), las sugerencias (`pintarSug`), los invitados
+    (`SEL`, `INV`, `agregarInvitado`, `pintarSel`) y el pie (`pintarPieCamp`).
+  - `pegar-lista.js`: pegar una lista de cuentas (`pegarHandles`, `clicEnPegaRes`).
+  - `crear.js`: `proyectar`, "Calcular proyección" (`armarProyeccion`), "Crear campaña" (`crearCampana`, que pone en
+    marcha con `ponerEnMarchaB`) y el brief copiable (`briefDeCampana`).
+- El código de una campaña nueva: `slugCamp(cliente) + '-' + slugCamp(nombre)` (`calculo/brief.js`). La personalidad
+  del paso 2 ofrece las etiquetas en uso, `personalidadesEnUso(T.pers)` (`calculo/invitados.js`).
 - `calculo/brief.js` (S36): `PLATAFORMAS`, `FORMATOS`, `validarFechas`, `normKeyword`, `agregarKeyword`,
   `keywordsUsadas`, `extraBrief`. Lo que no es columna va a `campanas.extra`.
 - En el brief también: variantes (`cVar`) y aprobación (`cAprob`) de S95, y "Cuentas de la marca" (`#cMarca`) de S94.
@@ -60,12 +72,20 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   de `lineaReferencia` (en `proyeccion-textos.js`) con `B`, `M.eficiencia`, `CFG` y `CFG_DEF`.
   - Va bajo los KPI y en el pie de Crear campaña, en el brief copiable, en la nota de Comparar y en la propuesta de
     scouting (ahí con "la agencia" y sin mandar a Ajustes).
-- Ajustes y fórmulas trae "Alcance por pieza según tamaño" en `mas.js` (`pintarRefTramo`), con el mismo "Guardar y
-  aplicar".
+- Ajustes y fórmulas trae "Alcance por pieza según tamaño" en `mas/configuracion.js` (`pintarRefTramo`), con el mismo
+  "Guardar y aplicar".
 
-## La vista de una campaña (`vistas/campana.js`, S38)
+## La vista de una campaña (`vistas/campana.js` y `vistas/campana/`, S38)
 
 - La vista tipo Lefty y "Armando tu campaña…". Pinta la sección Publicaciones de `publicaciones.js` (S56).
+- `campana.js` es el archivo de entrada: abrir la campaña (`abrirCampanaVista`, `abrirSiTieneVista`, `campanaVista`),
+  los exports de siempre y `montarCampana` (las secciones y las `data-accion` `cv-…`). Cada parte, en `vistas/campana/`:
+  - `estado.js`: `EN_VISTA` (la campaña a la vista y lo que tiene abierto: `id`, `aviso`, `confirmar`, `quitar`,
+    `quitarMotivo`), `creadoresDe`, `campanaActual`, las filas guardándose (`GUARDANDO`, `VERSIONES`) y `cuentasLefty`.
+  - `pintar.js`: `pintarCampana` (cabecera, cifras, tabla o tablero, tareas) y `repintarCifras`.
+  - `acciones-creadores.js`: cambiar el estado (`ponerEstado`, `estadoConAviso`) y quitar de la campaña.
+  - `gestion.js`: archivar, cerrar y reabrir (`cerrarCampanaConAviso`) y marcar una tarea.
+  - `armando.js`: "Armando tu campaña…" (`ponerEnMarcha`).
 - Cabecera: Recordarme, Historial (`#cvHistIr` "Historial (N)", `cuentaDe`), Responsables (`#cvResp`).
 - `estadoConAviso`: cambiar el estado de un creador (el `ponerEstado` del selector de la tabla).
 - **Cerrar** una campaña armada en el Radar: a mano con `campanas.extra.cerrada` (detalle en
@@ -141,9 +161,9 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   - arrastrar con eventos de puntero (mouse desde la tarjeta, dedo desde el asa `.tb-asa` con `touch-action:none`; un
     clon `.tb-fantasma` fijo y la columna `.destino`; autodesplazamiento cerca del borde);
   - "Mover a…" por tarjeta (menú dentro de la tarjeta: la columna tiene su propio desplazamiento).
-- Mover una se guarda con `estadoConAviso` de `vistas/campana.js` (el mismo `ponerEstado` del selector; con el tablero a
-  la vista, `poner` repinta las columnas). Una elegida junto con otras, con `moverLote` de `vistas/campana-lote.js`
-  (`guardar_estado_creadores`, una entrada de Deshacer).
+- Mover una se guarda con `estadoConAviso` de `vistas/campana/acciones-creadores.js` (el mismo `ponerEstado` del
+  selector; con el tablero a la vista, `poner` repinta las columnas). Una elegida junto con otras, con `moverLote` de
+  `vistas/campana-lote.js` (`guardar_estado_creadores`, una entrada de Deshacer).
 - `campana-lote.js` ordena la selección con `idsPorColumna` y llama "Mover a…" a "Cambiar estado a…" en el tablero.
 - CSS `estilos/pantallas/tablero.css` (a 720 px o menos, `scroll-snap` de lado y la cabecera de cada columna `sticky`
   dentro de su desplazamiento).

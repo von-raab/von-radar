@@ -144,9 +144,10 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 | `src/app/main.js` | Monta las vistas, la navegación (`irA`, el menú Más) y el tema; al final, el puente de pruebas |
 | `src/app/estado.js` | El estado compartido (`D`, `M`, `P`, `PID`, `T`, `YO`, `CFG`, `CONF`, `F`) y lo que lo cambia |
 | `src/app/tema-y-barra.js` | El tema antes del login, la barra lateral y la limpieza de la elección de diseño vieja |
+| `src/app/entrada.js` | La entrada animada al abrir el Radar y su preferencia (siempre, una vez al día, nunca) |
 | `src/sesion/` | Lo que `arranque.js` usa antes del login: inactividad, Salir y el CAPTCHA (no importan `ui/`) |
 | `src/vistas/` | Una vista por módulo, con su `montar…()`; las que el Home no usa cargan aparte (`perezosas.js`) |
-| `src/vistas/<vista>/` | Las partes de una vista grande (`creadores/`…); `<vista>.js` es la entrada que se importa |
+| `src/vistas/<vista>/` | Las partes de una vista grande (`creadores/`, `campanas/`…); `<vista>.js` es la entrada |
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |

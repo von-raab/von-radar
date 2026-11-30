@@ -51,10 +51,19 @@ glosario, Auditoría, Despacho, exportar e importar datos). Todas cargan aparte 
 - `calculo/formulas.js`: `FORMULAS`, `evaluar`. `evaluar` vive en `supabase/functions/_compartido/formulas.js` y se
   reexporta.
 
-## Más (`vistas/mas.js`)
+## Más (`vistas/mas.js` y `vistas/mas/`)
 
 - Configuración (Ajustes y fórmulas: `pintarCfg`, `pintarRefTramo`, la sección de captura `#cfgCaptura`), glosario,
   Auditoría, Despacho y exportar datos.
+- `mas.js` es el archivo de entrada (lo pide `cargadores.js` al abrir Ajustes, Despacho o Auditoría): los exports de
+  siempre y `montarMas`. Cada parte, en `vistas/mas/`:
+  - `configuracion.js`: Ajustes (`pintarCfg`): los valores de `CFG`, "Cómo se declara la publicidad", "Alcance por pieza
+    según tamaño" (`pintarRefTramo`) y las fórmulas; guardar (`cfgAplicar`, `cfgGuardarYa`) y el aviso por campo.
+  - `despacho.js`: Despacho (`pintarDesp`, `despTabla`) y `bar`, la barra con cifra que usa también Auditoría.
+  - `auditoria.js`: Auditoría (`pintarAudit`): quién hace qué, de dónde vienen los datos, la salud de la base y el uso
+    por persona y período; `montarAuditoria` engancha el "Quitar" de "Quién hace qué".
+  - `glosario.js`: el glosario de métricas (`gloPintar`).
+  - `migracion.js`: Exportar de este navegador e Importar un archivo (`abrirExportar`, `abrirImportar`, `expPaquete`…).
 - Los tres días de Mi día se ajustan aquí ([historial-avisos-mi-dia.md](historial-avisos-mi-dia.md)).
 - Despacho lee `M.despachos` (solo admin): [datos-y-carga.md](datos-y-carga.md).
 - **Exportar e Importar mis datos:** `calculo/trabajo.js` (S19): leer el archivo de "Exportar mis datos", la regla

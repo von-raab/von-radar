@@ -1,7 +1,7 @@
 // "Más": Configuración y fórmulas editables, glosario de métricas, auditoría y uso, despacho y
 // exportar los datos locales. Lo configurable (CFG) vive en estado.js; acá se edita y se guarda.
-// Esta es la puerta de la pantalla (cargadores.js la pide al abrir Ajustes, Despacho o Auditoría); cada parte vive en
-// vistas/mas/:
+// Este es el archivo de entrada de la pantalla (cargadores.js lo pide al abrir Ajustes, Despacho o Auditoría); cada
+// parte vive en vistas/mas/:
 //   * configuracion.js: Ajustes (los valores, la publicidad, el alcance por tamaño y las fórmulas);
 //   * despacho.js: Despacho (y `bar`, la barra que usa también Auditoría);
 //   * auditoria.js: Auditoría (quién hace qué, de dónde vienen los datos, la salud de la base y el uso);
