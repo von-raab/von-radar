@@ -26,7 +26,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 |---|---|
 | Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
-| Migraciones nuevas | **22**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1) `20261130135542_deshacer_que_restaura.sql` (S103, v5.1) y `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1) |
+| Migraciones nuevas | **22**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1) y `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1) |
 | pg_cron | diez jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
 | Extensiones y Storage | `pg_net` se crea (S98; disponible y sin instalar en producción). Bucket privado nuevo `historias` (S98) |
 | Realtime | `notas`, `piezas_plan`, `capturas` (S98), `avisos` (S92) y `pieza_comentarios` (S96) entran a la publicación `supabase_realtime` |
@@ -396,6 +396,24 @@ sección, en el orden en que entró cada slice:
     en Ajustes y en el menú no hay cómo elegir diseño, y un navegador que lo tenía guardado abre este sin aviso.
 20. **Celular (390 px):** Mi día, la barra de los elegidos de una campaña, el tablero, el panel de una pieza, el menú
     con **Favoritos** y la bandeja de avisos se usan sin scroll horizontal.
+21. **El Historial de un creador fundido (S108):** la de [El Historial de un creador
+    fundido](#el-historial-de-un-creador-fundido-s108). Con el computador en otra zona horaria (o a las 21:30 de
+    Chile), **Mi día** y las alertas cuentan "hoy" como la fecha de Chile.
+22. **La base cierra lo que la app no usa (S104):** la de [La base cierra lo que la app no
+    usa](#la-base-cierra-lo-que-la-app-no-usa-s104). Además, como admin con su código activado y "Exigir código"
+    apagado, entrar solo con la contraseña no deja abrir **Usuarios** (403 en `functions/v1/admin-usuarios`).
+23. **Deshacer que restaura (S103):** la de [Deshacer que restaura](#deshacer-que-restaura-s103), en la campaña de
+    prueba que pide aprobación.
+24. **Captura (S109):** la de [Captura: topes y corridas que no se escapan](#captura-topes-y-corridas-que-no-se-escapan-s109):
+    nada visible con la captura apagada.
+25. **Formulario y páginas públicas (S105, sin base):** con el link del formulario en un celular (o a 390 px), escribe
+    a mano "Pasaje 7" en **Calle**: no se parte y aparece "¿El 7 es el número? Pasarlo a Número". **No, gracias** dice
+    "Toca Enviar respuesta para avisarle al equipo." y el agradecimiento llega recién en **Recibido**. Al elegir una
+    talla, la opción marcada se distingue sin depender del color.
+26. **Red, pausa y deploys (S106) y teclado (S107), sin base:** con el Radar abierto, apaga el wifi y guarda algo: la
+    barra dice **Sin conexión** y, al volver, **Guardado**. En **Campañas**, las flechas cambian entre **Lista** y
+    **Calendario** y el foco no se pierde al pasar de mes; en **Creadores** con **Vista lista**, Enter abre la ficha. Un
+    guardado que falla muestra el botón **Reintentar** al lado del indicador.
 
 - **Si falla:** anota la pantalla y el paso; mira [cuándo volver atrás](#cuándo-volver-atrás). Un problema de un solo
   slice se corrige con un PR, sin volver atrás todo.

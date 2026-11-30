@@ -1,7 +1,7 @@
 # Estado del Radar
 
 Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-11-24.** Quien cambie algo de esto, actualiza esta página.
+espera una decisión del dueño. **Al 2026-11-30.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -26,14 +26,9 @@ mergea: primero hay que recuperar GitHub Actions.
 
 - La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada,
   y otra vez `admin-usuarios` (S104).
-- **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): se construye en la rama `v5`
-  y sale con ella; lo que espera una decisión del dueño está en su §6.
-  - S107 (teclado, lector y contraste en la app) ya está en `v5`, sin tocar la base; su E2E
-    (`pruebas/s107-teclado-y-contraste.spec.mjs`) no ha corrido: espera Docker o la CI.
-  - S103 (Deshacer que restaura las piezas, con su papelera; una migración) ya está en `v5`; su E2E
-    (`pruebas/s103-deshacer-que-restaura.spec.mjs`) no ha corrido: espera Docker o la CI.
-  - S109 (captura: topes y corridas que no se escapan) ya está en `v5`: migración `captura_gasto_en_vuelo` y la función
-    `captura` cambiada (sigue apagada). Su candado y su reserva solo se probaron con base-local y con dobles.
+- **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): **los siete están en `v5`** y
+  salen con ella (revisión final del 2026-11-30: PRD §12). Cuatro migraciones y `admin-usuarios` y `captura`
+  cambiadas. Sus E2E (`pruebas/s103-*`, `s104-*`, `s105-*`, `s107-*`) no han corrido: esperan Docker o la CI.
 - `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
   [salida-v5.md](salida-v5.md).
 - Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.
@@ -45,7 +40,7 @@ mergea: primero hay que recuperar GitHub Actions.
 - **La base contra un Supabase de verdad:** solo `scripts/base-local.sh` (Postgres local con una imitación de
   Supabase). El hook de registro, los advisors y la API los prueba solo `supabase.yml`, que no corre.
 - **La función `captura` sin Deno:** `index.ts` nunca pasó `deno check` ni se sirvió; `repo.js` nunca habló con un
-  Supabase real y nada habló con Apify.
+  Supabase real y nada habló con Apify. El candado y la reserva de S109 solo con base-local y dobles.
 - **Las páginas públicas con un lector de pantalla de verdad (S105):** lo que se anuncia (`#pubEstado`, `#plVivo`, el
   aviso del combobox, el estado de cada tarjeta) se probó con tests y capturas, no con VoiceOver ni NVDA.
 - **Realtime real:** cambios en vivo, avisos, notas y capturas se probaron con dobles, no con el Realtime de Supabase.
@@ -75,7 +70,11 @@ mergea: primero hay que recuperar GitHub Actions.
    campaña y US$2 por corrida.
 4. **El export de Lefty:** la fuente `lefty` del importador no está hecha (PRD v4 §4.3, S73); hoy solo existe
    `lefty-fotos`.
-5. **Opcional:** el respaldo con rol propio ([salida-mejoras.md](salida-mejoras.md), paso 10).
+5. **Consentimiento del formulario (SB-06, urgente):** la Ley 21.719 rige desde el 2026-12-01. Dejar de copiar a
+   `contactos` (A) o cambiar el texto (B), y en cuántos días se borran las respuestas
+   ([PRD v5.1](PRD-v5-1-arreglos.md) §6). Conviene antes de la salida de la v5; después es un slice chico (S110).
+6. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
+7. **Opcional:** el respaldo con rol propio ([salida-mejoras.md](salida-mejoras.md), paso 10).
 
 ## Dónde está cada cosa
 

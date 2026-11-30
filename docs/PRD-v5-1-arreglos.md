@@ -274,3 +274,58 @@ bloquean **la salida a producción** en lo que a cada una le toca:
 3. **Consentimiento (SB-06):** ¿dejar de copiar a `contactos` (A) o cambiar el texto (B)? ¿Cuántos días después del
    fin de la campaña se borran las respuestas del formulario (se propone 90)?
 4. **Contactos (SB-07):** ¿se deja como está?
+
+## 12. Revisión final (2026-11-30): qué quedó resuelto
+
+Revisión de `79d0219..origin/v5` con los siete slices adentro (S103–S109; no faltó ninguno). Todo en verde en local:
+lint, typecheck, Vitest (4.398 tests), los dos builds, `chequeo-datos`, `puente-libres`, `base-local.sh todo` (62
+archivos pgTAP, 2.614 aserciones) y `npx playwright test --list` (550 tests en 115 archivos). Los E2E nuevos
+(`pruebas/s103-*`, `s104-*`, `s105-*`, `s107-*`) no han corrido: esperan Docker o la CI.
+
+**Kit visual** (`79d0219` contra `origin/v5`): con `--detalle`, 76 pares y 64 iguales; con `--anchos
+320,360,390,414,600,768,1024 --temas claro`, 133 pares y 112 iguales. Sin desbordes, sin montados y 0 errores de
+consola. Lo distinto es solo lo esperado: el panel de una pieza (la nota "Cambiar el link la vuelve a Por revisar" de C4
+y "Lo verá el cliente" de P8; a 320 px cabe en una fila), el formulario público ("Sí, acepto" y "No, gracias" con borde
+a 3:1, P6) y la lista pública (borde a 3:1 y la opción elegida con ✓, P6).
+
+**Resuelto** quiere decir: el arreglo está en `origin/v5` y su test (pgTAP, Vitest o E2E escrito) lo cubre. Nada de
+esto está en producción todavía: sale con `docs/salida-v5.md`.
+
+| Id | ¿Resuelto? | Cómo (y lo que queda) |
+|---|---|---|
+| C1 | Sí | S103: papelera `private.piezas_quitadas` (trigger antes de borrar) y `restaurar_piezas_plan`: vuelve con el mismo id, estado, borrador, revisión y comentarios (pgTAP 39). Solo quien quitó, 24 h; pg_cron limpia a los 7 días |
+| C2 | Sí | S103: `private.vincular_pieza` elige primero la aprobada, después la por revisar, después la fecha (pgTAP 39) |
+| C3 | Sí | S108: id estable del fundido (`baseEstable`: el alta manual o el menor id), `PID` con todos sus ids y `linea_de_tiempo` con `private.familia` (pgTAP 38_historial_familia, Vitest) |
+| C4 | Sí | S103: un link nuevo en una aprobada la vuelve a Por revisar (trigger); Deshacer devuelve link y estado |
+| C5 | Sí | S103: el Deshacer de "Asignar a…" no avisa al de antes y descuenta el aviso sin leer del que la recibió (pgTAP 39) |
+| C6 | Sí, en lo que pedía | S108: `hoyISO` es la fecha de Chile en toda la app (Mi día, alertas, recordatorios). Quedan con la hora del aparato textos relativos ("ayer" del Historial, la bandeja, Eficiencia): no deciden vencimientos |
+| SB-01 | Sí | S104: solo un admin borra campañas; nadie borra `respuestas_formulario` por la API (pgTAP 38_solo_admin) |
+| SB-05 | Sí | S104: `despachos` solo admin y por columna, sin el teléfono. La revisión final arregló `scripts/supabase-acceso-api.mjs` (CI de la base), que todavía pedía `select=*` |
+| SB-08 | Sí | S104: editar `campanas` por columna (las siete que escribe la app) y crear solo con `origen = 'radar'` |
+| SB-04 | Sí | S104 (`admin-usuarios`) y S109 (`captura`): con un código verificado y sesión aal1, 403 aunque "Exigir código" esté apagado (Vitest) |
+| R1 | Sí (sin probar contra la pausa real) | S106: sonda `/auth/v1/health` y "puede que la base esté en pausa"; con la sesión guardada no manda a Entrar. Probado con Vitest y una URL inventada, no con el 540 real |
+| R2 | Sí | S106: `calculo/red.js` reconoce "Load failed" y status 0 como falta de red |
+| R7 | Sí | S106: "Hay una versión nueva del Radar · Recargar" en los `import()` fuera de `irA` y en `vite:preloadError` |
+| R8 | Sí | S106: nada sale como anónimo con sesión guardada; se rechaza como falta de red (reintentable) |
+| R9 | Sí | S106: la copia local a lo más cada 60 s, en reposo, y al ocultar la pestaña o salir |
+| R10 | Sí | S106: el tope de 20/60 s cubre también el cuerpo de la respuesta |
+| R4 | Sí | S109: lo en vuelo cuenta (`tope_usd`) y `reservar_captura` reserva con candado (pgTAP 40) |
+| R5 | Sí | S109: la fila de "Actualizar cifras" nace antes de resolver links; índice único en vuelo; links de a 8 con 20 s en total |
+| R6 | Sí | S109: POST a Apify sin reintento, 20 s por pedido, el run_id se reintenta y nunca queda costo 0 con corrida cobrada |
+| P1 | Sí | S105: lo escrito a mano no se parte; "¿El 1520 es el número? Pasarlo a Número" |
+| P3 | Sí | S105: "No, gracias" dice "Toca Enviar respuesta…"; el agradecimiento va en Recibido |
+| P4 | Sí (sin lector real) | S105: el `<main>` ya no es región viva; el resumen de errores se escribe solo al enviar |
+| P5 | Sí (sin lector real) | S105: el foco no se pierde y "Guardando…"/"No se guardó · Reintentar" se anuncian |
+| P6 | Sí | S105: bordes ≥ 3:1 y la opción elegida con marca, no solo color (`contraste-publico.test.js`) |
+| P7 | Sí | S107: la fila de "Vista lista" abre la ficha con Enter |
+| P8 | Sí | S103: un borrador por pestaña; en la del cliente, "Lo verá el cliente" |
+| P9 | Sí | S107: pestañas y meses de Campañas devuelven el foco; flechas, Inicio y Fin en las pestañas |
+| P10 | Sí | S105: el combobox dice cuántas opciones calzan o que no hay ninguna |
+| P11 | Sí | S105 (Reintentar de la lista pública) y S107 (casillas de Creadores y de las piezas): 44 px al tacto |
+| P12 | Sí | S107: el texto sobre el rojo de peligro llega a 4,5:1 en oscuro |
+| P13 | Sí | S107: el indicador es `role="status"` y "Reintentar"/"Cerrar" es un botón aparte |
+| P14 | Sí | S107: "comparar" dice el creador, los "Quitar" del dock dicen de quién son y el buscador tiene etiqueta |
+| SB-02 | No (decisión del dueño) | Sin respaldo real de producción. El runbook tiene "Respaldo sin GitHub Actions (desde el Mac)": falta que el dueño lo corra |
+| SB-03 | No (decisión del dueño) | Plan Pro o ping externo. Sin decidir |
+| SB-06 | No (decisión del dueño, urgente) | La Ley 21.719 rige desde el 2026-12-01: decidir A o B y el plazo de borrado antes de la salida de la v5 (S110) |
+| SB-07 | No (decisión del dueño) | Se deja como está salvo que el dueño pida el rastro |
