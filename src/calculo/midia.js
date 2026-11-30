@@ -1,7 +1,8 @@
 // "Mi día" (S88): lo que le toca a cada persona, en un lugar, sin recorrer campañas. Lógica pura: las
 // campañas, los responsables, los creadores de cada campaña, los pasos, las piezas comprometidas, las propuestas, lo
-// que devuelve la RPC esperando_cliente, los despachos y la fecha de hoy llegan por parámetro ("hoy" es la fecha local
-// de Chile, AAAA-MM-DD, como en calculo/alertas.js). Los días se cuentan en calendario (diasEntre, en UTC).
+// que devuelve la RPC esperando_cliente, los despachos y la fecha de hoy llegan por parámetro ("hoy" es la fecha de
+// Chile, AAAA-MM-DD: hoyISO() de ui/fechas.js, la de los recordatorios, cualquiera sea la zona del aparato; S108).
+// Los días se cuentan en calendario (diasEntre, en UTC).
 //
 // De quién es cada cosa ("lo mío"):
 //   * Una campaña es mía si la creé (`created_by`) o soy responsable (S81); una propuesta, si soy su dueña (`owner`) o

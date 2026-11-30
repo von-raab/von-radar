@@ -42,3 +42,29 @@ describe('diaMas e isoMas', () => {
     expect([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()]).toEqual([2026, 10, 17, 12]);
   });
 });
+
+// C6 (v5.1, S108): "hoy" es la fecha de Chile en toda la app, cualquiera sea la zona del aparato. Un computador con la
+// hora de Europa a las 21:00 de Chile ya está en el día siguiente: Mi día mezclaba ese "hoy" con el de Chile.
+describe('C6: hoyISO con el aparato en otra zona', () => {
+  let antes;
+  beforeAll(() => { antes = process.env.TZ; process.env.TZ = 'Europe/Madrid'; });
+  afterAll(() => { process.env.TZ = antes; });
+  // fija el reloj en una hora de Chile de diciembre (UTC-3, horario de verano)
+  const enChile = (d, h, min = 0) => { vi.useFakeTimers(); vi.setSystemTime(new Date(Date.UTC(2026, 11, d, h + 3, min))); };
+
+  test('a las 21:00 de Chile del 4 de diciembre (en Madrid ya es el 5) hoy es el 4', () => {
+    enChile(4, 21);
+    expect(new Date().getDate()).toBe(5);   // la fecha del aparato: el error de antes
+    expect(hoyISO()).toBe('2026-12-04');
+  });
+  test('a las 23:30 de Chile sigue siendo el 4, y mañana es el 5', () => {
+    enChile(4, 23, 30);
+    expect(hoyISO()).toBe('2026-12-04');
+    expect([isoMas(-1), isoMas(1), isoMas(28)]).toEqual(['2026-12-03', '2026-12-05', '2027-01-01']);
+  });
+  test('diaMas es el mediodía (del aparato) del día de Chile: se lee como ese día', () => {
+    enChile(4, 21);
+    const d = diaMas(1);
+    expect([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()]).toEqual([2026, 12, 5, 12]);
+  });
+});

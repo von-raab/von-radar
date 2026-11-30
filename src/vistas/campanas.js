@@ -427,7 +427,7 @@ export const proyectar = () => proyectarCon(SEL, PID,
 // Los mensajes del cargador al proyectar: se arman al mostrarse, con los valores de Ajustes de ese momento (CFG, lo
 // que usa proyectar), no con el benchmark medido (2026-11-18, vistas/proyeccion-textos.js).
 const msgs = () => msgsProyectar({ n: P.length, cuentas: M.n_cuentas, b: B, cfg: CFG, def: CFG_DEF });
-// hoyISO y diaMas (fechas locales, sin el salto de día de toISOString) viven en ui/fechas.js.
+// hoyISO y diaMas (la fecha de Chile, sin el salto de día de toISOString) viven en ui/fechas.js.
 export const fecha = n => diaMas(n).toLocaleDateString('es-CL', {day:'numeric', month:'long'});
 const slugCamp = t => (t||'campana').normalize('NFD').replace(/[̀-ͯ]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
