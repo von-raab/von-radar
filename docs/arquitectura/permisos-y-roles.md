@@ -85,7 +85,7 @@ tabla de tablas y políticas está en `docs/supabase.md`.
   entradas `[data-ir-b="equipo"]`, `.mit[data-ir="equipo"]` y ⌘K). Que sea solo de admin lo dice `VISTAS_SOLO_ADMIN`.
 - El Home: "Tus campañas" = creadas o a cargo, con `.asig` "Te asignaron".
 - En vivo: `alCambioResponsables` de `vistas/vivo.js` ([vivo-y-guardado.md](vivo-y-guardado.md)).
-- CSS en `b/responsables.css`. pgTAP `16_responsables.test.sql`; E2E `pruebas/s81-responsables.spec.mjs` (roles
+- CSS en `pantallas/responsables.css`. pgTAP `16_responsables.test.sql`; E2E `pruebas/s81-responsables.spec.mjs` (roles
   `equipo`, `equipo2` del seed y `admin`; `asignar()` de `sesiones.mjs`).
 - El responsable de cada creador dentro de una campaña (S84) está en [campanas.md](campanas.md).
 

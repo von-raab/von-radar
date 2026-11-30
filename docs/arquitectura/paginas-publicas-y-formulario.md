@@ -72,7 +72,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 
 - `datos/enlaces.js`: `crearEnlace`, `listarEnlaces`, `revocarEnlace`, `renovarEnlace`.
 - El componente "Copiar enlace": `montarEnlacePublico(el, {tipo, propuestaId…})` de `ui/enlace-publico.js` (CSS en
-  `b/enlaces.css`).
+  `pantallas/enlaces.css`).
   - El link recién creado queda en memoria por recurso (`RECIENTES`, mientras la página siga abierta) y vuelve a la
     vista si el componente se monta de nuevo (el reporte final se repinta con cada cambio en vivo); se olvida al crear
     otro, al revocarlo o si la lista dice que ya no está activo (`ui/enlace-publico.test.js`). `enlaceReciente` lo da a
@@ -139,10 +139,10 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 
 ### En el Radar
 
-- El panel `#scCliente` en Scouting (`vistas/lista-cliente.js`, CSS `b/listas.css`) con "Compartir con el cliente". Se
-  ve también sin propuesta guardada: "Sin guardar", el botón desactivado y `#scClienteFalta` "Guarda la propuesta para
-  compartirla con el cliente." (`estadoCompartir` de `calculo/listas.js`). "Actualizar respuestas", solo con la
-  propuesta guardada.
+- El panel `#scCliente` en Scouting (`vistas/lista-cliente.js`, CSS `pantallas/listas.css`) con "Compartir con el
+  cliente". Se ve también sin propuesta guardada: "Sin guardar", el botón desactivado y `#scClienteFalta` "Guarda la
+  propuesta para compartirla con el cliente." (`estadoCompartir` de `calculo/listas.js`). "Actualizar respuestas", solo
+  con la propuesta guardada.
 - Las respuestas por creador (`datos/respuestas.js`, en vivo). El autoguardado de Scouting conserva `brief.porque`.
 - Lógica pura: `calculo/listas.js`.
 
@@ -214,7 +214,7 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   también S96). La vista de la campaña los muestra (`variantesTexto`).
 - La columna "Formulario" de la vista de campaña: "Respondió: acepta/no acepta" y el `<dialog>` de
   `vistas/formulario-creador.js` (enlace de 3 usos que vence con la campaña y la última respuesta, leída con
-  `datos/formularios.js`; CSS `b/formulario.css`). El diálogo usa `datosEnvio` y muestra "Aceptó no publicar sin
+  `datos/formularios.js`; CSS `pantallas/formulario.css`). El diálogo usa `datosEnvio` y muestra "Aceptó no publicar sin
   aprobación".
 - **Descargar envíos** (`#cvEnvios`, `data-accion="cv-envios"`, `vistas/envios.js`): `leerEnvios` de
   `datos/formularios.js` → `ultimasAceptadas` → `filasEnvios` → write-excel-file;

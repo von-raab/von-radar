@@ -11,7 +11,7 @@
 // Una tarjeta suelta se guarda como en la tabla (guardarEstadoCreador, con su aviso y Deshacer: campana.js). Si la que se
 // arrastra está elegida junto con otras, se mueven todas en lote (guardar_estado_creadores, una entrada de Deshacer:
 // campana-lote.js), igual que "Mover a…" de la barra. La selección (X, Shift + clic, Ctrl/⌘ A) es la de S83/S84.
-// Lo puro está en calculo/tablero.js; el CSS, en estilos/b/tablero.css.
+// Lo puro está en calculo/tablero.js; el CSS, en estilos/pantallas/tablero.css.
 import { esc, clp } from '../ui/formato.js';
 import { sfx } from '../ui/sonido.js';
 import { acciones } from '../ui/acciones.js';

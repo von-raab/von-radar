@@ -1,6 +1,6 @@
 // S79: lo que ve quien entró. La regla está en calculo/permisos.js; acá se le suma quién entró (datos/memoria.js).
 // marcarPermisos() deja `data-sin-permiso` en lo que este rol no tiene (la barra, los atajos de Más, el menú) y el
-// CSS lo esconde (b/base.css). El nombre del botón del menú lo pone rotularMenu().
+// CSS lo esconde (pantallas/base.css). El nombre del botón del menú lo pone rotularMenu().
 import { miembroActual } from '../datos/memoria.js';
 import { puedeVer, vistaPermitida, filtrarVistas, modulosPermitidos, enLaBarra, entradaVisible, rotuloMenu,
   preguntaVisible, pasosPermitidos } from '../calculo/permisos.js';
@@ -33,7 +33,7 @@ const sinPermiso = (el, sin) => el?.toggleAttribute('data-sin-permiso', sin);
  * que el equipo abre desde la plantilla de un creador, tampoco va en la suya), los atajos de Más (#bSecciones) y las
  * entradas del menú. Un grupo del menú sin ninguna entrada se marca entero; uno al que le quedan algunas lleva
  * `data-menu-parcial` (su título ya no las describe). `body[data-menu-sesion]`: el menú es solo el de la sesión.
- * Lo esconde el CSS (b/base.css).
+ * Lo esconde el CSS (pantallas/base.css).
  */
 export const marcarPermisos = () => {
   const r = rol();

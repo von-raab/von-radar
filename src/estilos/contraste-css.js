@@ -1,9 +1,9 @@
-// Apoyo de los tests de estilos (contraste-b.test.js y pulido-v5.test.js; no entra al build): la razón de contraste de
+// Apoyo de los tests de estilos (contraste-radar.test.js y pulido-v5.test.js; no entra al build): la razón de contraste de
 // WCAG 2.x y los colores de B que define base.css, en claro, en oscuro elegido y en oscuro del sistema.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BASE = readFileSync(join(import.meta.dirname, 'b', 'base.css'), 'utf8');
+const BASE = readFileSync(join(import.meta.dirname, 'pantallas', 'base.css'), 'utf8');
 const canal = v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const luminancia = hex => { const n = parseInt(hex.slice(1), 16); return 0.2126 * canal(n >> 16) + 0.7152 * canal((n >> 8) & 255) + 0.0722 * canal(n & 255); };
 /** La razón de contraste entre dos colores #RRGGBB (de 1 a 21). */

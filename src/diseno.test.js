@@ -1,4 +1,4 @@
-// El diseño del Radar (src/diseno.js y src/estilos/b/). 2026-11-19 (decisión del usuario): el diseño clásico (A) se
+// El diseño del Radar (src/diseno.js y src/estilos/pantallas/). 2026-11-19 (decisión del usuario): el diseño clásico (A) se
 // retiró: B es el único, también en el build de pruebas. index.html trae <html data-diseno="b"> fijo (el CSS de B sigue
 // bajo :root[data-diseno="b"]) y un navegador que guardó el clásico entra a B sin aviso: limpiarDisenoViejo borra las
 // claves de antes (radar_diseno_clasico de S60 y radar_diseno del selector A | B). Sin DOM en Vitest: localStorage es
@@ -72,7 +72,7 @@ describe('no hay interruptor «Diseño clásico»', () => {
   });
   test('ni en el CSS', () => {
     const css = [...readdirSync(new URL('./estilos/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => './estilos/' + f),
-      ...readdirSync(new URL('./estilos/b/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => './estilos/b/' + f)];
+      ...readdirSync(new URL('./estilos/pantallas/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => './estilos/pantallas/' + f)];
     expect(css.length).toBeGreaterThan(5);
     for (const f of css) expect(leer(f), f).not.toMatch(/cfgdiseno|cfgClasico|diseno-clasico/);
   });

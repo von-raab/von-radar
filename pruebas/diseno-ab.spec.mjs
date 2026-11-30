@@ -1,4 +1,4 @@
-// El diseño del Radar (src/diseno.js y src/estilos/b/). 2026-11-19: el diseño clásico (A) se retiró; B es el único (que
+// El diseño del Radar (src/diseno.js y src/estilos/pantallas/). 2026-11-19: el diseño clásico (A) se retiró; B es el único (que
 // una preferencia vieja entre a B lo prueba s60-b-por-defecto). Que ninguna vista se rompa ni desborde la página de
 // lado, en escritorio y en celular, y que la barra lateral se pliegue.
 import { test, expect } from '@playwright/test';

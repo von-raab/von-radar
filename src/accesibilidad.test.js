@@ -29,7 +29,7 @@ describe('la barra lateral es navegación, no pestañas', () => {
     expect(etiqueta('navHome')).toContain('aria-current="page"');
   });
   test('el CSS marca la vista actual con aria-current, no con aria-selected', () => {
-    for (const f of ['src/estilos/radar.css', 'src/estilos/b/base.css'])
+    for (const f of ['src/estilos/radar.css', 'src/estilos/pantallas/base.css'])
       expect(leer(f)).not.toMatch(/nav[^{]*aria-selected|#navMas\[aria-selected/);
   });
   test('"Saltar al contenido" es lo primero del body (el primer Tab de la página)', () => {
@@ -53,7 +53,7 @@ describe('el menú «Más»', () => {
     expect(b).not.toContain('aria-haspopup');
   });
   test('en B, cerrado además se oculta (después de la animación)', () => {
-    expect(leer('src/estilos/b/base.css')).toMatch(/\.menuw:not\(\.on\)\{visibility:hidden/);
+    expect(leer('src/estilos/pantallas/base.css')).toMatch(/\.menuw:not\(\.on\)\{visibility:hidden/);
   });
 });
 
@@ -65,7 +65,7 @@ describe('las capas que no son <dialog>', () => {
 
 describe('en el celular, la barra de abajo no tapa lo que tiene el foco', () => {
   test('bajo 700 px, el scroll deja libre el alto de la barra', () => {
-    const css = leer('src/estilos/b/base.css');
+    const css = leer('src/estilos/pantallas/base.css');
     const celular = css.slice(css.indexOf('@media (max-width:699.98px){\n  :root[data-diseno="b"]{--b-tab'));
     expect(celular).toMatch(/scroll-padding-bottom:calc\(var\(--b-barra\)/);
   });

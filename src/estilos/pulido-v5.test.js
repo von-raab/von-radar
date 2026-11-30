@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contraste, CLARO, OSCURO as O, OSCURO_SISTEMA as OS, temaCompleto } from './contraste-css.js';
 
-const DIR_B = join(import.meta.dirname, 'b');
-const css = archivo => readFileSync(join(DIR_B, archivo), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const DIR_PANTALLAS = join(import.meta.dirname, 'pantallas');
+const css = archivo => readFileSync(join(DIR_PANTALLAS, archivo), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const reglas = texto => [...texto.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ selector: m[1].trim().replace(/\s+/g, ' '), cuerpo: m[2] }));
 /** El bloque de un @media o @container (lo de adentro), por cómo empieza. */
 const bloque = (texto, inicio) => {

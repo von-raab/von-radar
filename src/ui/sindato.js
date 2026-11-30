@@ -1,7 +1,7 @@
 // Un dato que falta se escribe como "—" dentro de un <b>, del tamaño de una cifra. Este observador le pone
 // la clase `nd` al <b> y `sd` a su contenedor en cuanto se pinta, en cualquier vista (ficha, Home, Audiencia,
 // Estadística, Campañas, Scouting), para que el CSS pueda mostrarlo como lo que es: una raya gris, no una
-// cifra. A no trae reglas para esas clases, así que no cambia; B sí (estilos/b/*).
+// cifra. A no trae reglas para esas clases, así que no cambia; B sí (estilos/pantallas/*).
 const marcar = raiz => {
   const lista = raiz.matches?.('b') ? [raiz] : raiz.querySelectorAll?.('b') ?? [];
   for (const b of lista) {

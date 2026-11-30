@@ -51,11 +51,11 @@ describe('Ajustes: la tabla de usuarios no ensancha la página (793 px a 390 y 6
   });
   test('la de usuarios (4 columnas) lo suelta en todos los anchos: cabe en su caja y los botones bajan de línea', () => {
     // Si lo soltara solo en tarjetas (bajo 560 px), entre 561 y ~800 px la tabla seguiría midiendo 760 px.
-    const r = reglas(sinMedia(css('b/admin.css')));
+    const r = reglas(sinMedia(css('pantallas/admin.css')));
     expect(cuerpoDe(r, ':root[data-diseno="b"] #cfgUsuarios table.usr-tabla')).toMatch(/min-width:0\b/);
   });
   test('bajo 560 px sigue pasando a tarjetas', () => {
-    const r = reglas(bloques(css('b/admin.css'), '@media (max-width:560px)'));
+    const r = reglas(bloques(css('pantallas/admin.css'), '@media (max-width:560px)'));
     expect(r.some(x => /tbody/.test(x.selector) && /display:block/.test(x.cuerpo))).toBe(true);
   });
 });
@@ -63,7 +63,7 @@ describe('Ajustes: la tabla de usuarios no ensancha la página (793 px a 390 y 6
 describe('La cabecera de Creadores a 320 px (y con el dedo a 360): "Vista lista" no ensancha la página', () => {
   // La fila de arriba del celular: el sello, la lupa, "Deshacer", los avisos y, en .hcta, "Vista lista", la sesión y
   // Kal.AI. Con su texto, "Vista lista" mide 80 px ("Vista plantillas", 109) y la fila no cabía.
-  const base = css('b/base.css');
+  const base = css('pantallas/base.css');
   const r = reglas(bloques(base, '@media (max-width:699.98px)'));
   test('en el celular queda en un cuadrado de 34 px, sin el texto a la vista (sigue para los lectores de pantalla)', () => {
     const cuerpo = cuerpoDe(r, ':root[data-diseno="b"] .hcta #bLista');
@@ -91,7 +91,7 @@ describe('Creadores a 320 px con el dedo: la fila de arriba cabe (338 px: siete 
   // aire entre ellos, en 288. La sesión abre el mismo menú que "Más" (o "Mi cuenta"), que en el celular está en la barra
   // de abajo: ahí, y solo ahí, se va de la fila.
   test('con el dedo, bajo 360 px y con "Vista lista" a la vista, la sesión deja la fila', () => {
-    const t = reglas(bloques(css('b/base.css'), '@media (pointer:coarse) and (max-width:359.98px)'));
+    const t = reglas(bloques(css('pantallas/base.css'), '@media (pointer:coarse) and (max-width:359.98px)'));
     expect(cuerpoDe(t, ':root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien')).toMatch(/display:none/);
   });
   test('la sesión y "Más" abren el mismo menú', () => {
@@ -104,7 +104,7 @@ describe('Creadores a 320 px con el dedo: la fila de arriba cabe (338 px: siete 
 describe('Las piezas comprometidas a 320 px: el estado no ensancha la página', () => {
   // A 320 px, al estado le quedan 82 px y "Vencida hace 2 días" mide 128 en una línea; "Publicada sin aprobación", 150.
   test('en el celular, el estado y la aprobación bajan de línea si no caben (antes, white-space:nowrap)', () => {
-    const r = reglas(bloques(css('b/plan.css'), '@media (max-width:640px)'));
+    const r = reglas(bloques(css('pantallas/plan.css'), '@media (max-width:640px)'));
     const cuerpo = cuerpoDe(r, ':root[data-diseno="b"] #vCampana .pl-estados > :is(.pl-estado,.pl-aprob)');
     expect(cuerpo).toMatch(/white-space:normal/);
     expect(cuerpo).toMatch(/min-width:0\b/);
@@ -113,7 +113,7 @@ describe('Las piezas comprometidas a 320 px: el estado no ensancha la página', 
 });
 
 describe('Una campaña a 390 px: el texto "solo para lectores" de la tabla de piezas no ensancha la página', () => {
-  const r = reglas(css('b/campanas.css'));
+  const r = reglas(css('pantallas/campanas.css'));
   test('.cv-sr es absolute (sale del flujo y cuenta desde su bloque contenedor)', () => {
     expect(cuerpoDe(r, ':root[data-diseno="b"] #vCampana .cv-sr')).toMatch(/position:absolute/);
   });
@@ -126,7 +126,7 @@ describe('Una campaña a 390 px: el texto "solo para lectores" de la tabla de pi
 
 describe('"Cifras del export…" vieja: del ancho de su texto, no de una palabra', () => {
   test('no se encoge (el margin-right:100% que la deja sola en su línea la encogía) y no pasa del ancho de la caja', () => {
-    const cuerpo = cuerpoDe(reglas(css('b/campanas.css')), ':root[data-diseno="b"] #vCampana .cv-fresca.vieja');
+    const cuerpo = cuerpoDe(reglas(css('pantallas/campanas.css')), ':root[data-diseno="b"] #vCampana .cv-fresca.vieja');
     expect(cuerpo).toMatch(/margin-right:100%/);
     expect(cuerpo).toMatch(/flex:0 0 auto/);
     expect(cuerpo).toMatch(/max-width:100%/);
@@ -138,7 +138,7 @@ describe('Las piezas comprometidas bajo 390 px: la red se lee entera y no se mon
   // misma columna: la columna salía de 136 px aunque el formato mida 30 y a la red le quedaban 18 px a 320 (58 a 360).
   // "Instagram" con su ícono mide 63 y no baja de línea (white-space:nowrap): se montaba 33 px sobre "Quitar". No
   // ensanchaba la página, así que la revisión visual no lo veía (ahora lo avisa: capturar.mjs, medirMontados).
-  const cuerpo = s => cuerpoDe(reglas(bloques(css('b/plan.css'), '@media (max-width:389.98px)')), `:root[data-diseno="b"] #vCampana ${s}`);
+  const cuerpo = s => cuerpoDe(reglas(bloques(css('pantallas/plan.css'), '@media (max-width:389.98px)')), `:root[data-diseno="b"] #vCampana ${s}`);
   test('cinco columnas: la casilla, el formato, una auxiliar, la que se estira y "Quitar"', () => {
     expect(cuerpo('.pl-pieza')).toMatch(/grid-template-columns:20px auto auto minmax\(0,1fr\) auto/);
   });
@@ -151,7 +151,7 @@ describe('Las piezas comprometidas bajo 390 px: la red se lee entera y no se mon
     expect(cuerpo('.pl-quitar')).toMatch(/grid-column:5\b/);
   });
   test('"Quitar" se toca con el dedo: 44 px al tacto', () => {
-    const t = reglas(bloques(css('b/plan.css'), '@media (pointer:coarse)'));
+    const t = reglas(bloques(css('pantallas/plan.css'), '@media (pointer:coarse)'));
     const q = cuerpoDe(t, ':root[data-diseno="b"] #vCampana .pl-quitar');
     expect(q).toMatch(/min-height:44px/);
     expect(q).toMatch(/min-width:44px/);
@@ -168,26 +168,26 @@ describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su
   // box-sizing:border-box (el de Chromium para un checkbox), 22 px menos los 2 px de borde de cada lado son 18, y
   // inset:-11px daba 40×40. Se resta el borde de input.selcas.
   test('Creadores: el ::before de la casilla de la tarjeta cubre 44×44 centrado, contado desde adentro del borde', () => {
-    const t = reglas(bloques(css('b/creadores.css'), '@media (pointer:coarse)'));
+    const t = reglas(bloques(css('pantallas/creadores.css'), '@media (pointer:coarse)'));
     const c = cuerpoDe(t, ':root[data-diseno="b"] #grid .item > .carta-sel::before');
     expect(c).toMatch(/content:""/);
     expect(c).toMatch(/position:absolute/);
-    const base = cuerpoDe(reglas(sinMedia(css('b/creadores.css'))), ':root[data-diseno="b"] input.selcas');
+    const base = cuerpoDe(reglas(sinMedia(css('pantallas/creadores.css'))), ':root[data-diseno="b"] input.selcas');
     const borde = Number(/border:(\d+)px solid/.exec(base)?.[1]);
     expect(borde).toBe(2);
     expect(22 - 2 * borde - 2 * px(c, 'inset')).toBeGreaterThanOrEqual(44);
     // el dibujo sigue de 22×22
-    expect(cuerpoDe(reglas(sinMedia(css('b/creadores.css'))), ':root[data-diseno="b"] #grid .item > .carta-sel'))
+    expect(cuerpoDe(reglas(sinMedia(css('pantallas/creadores.css'))), ':root[data-diseno="b"] #grid .item > .carta-sel'))
       .toMatch(/width:22px;height:22px/);
   });
   test('la pieza comprometida: su casilla va en una etiqueta de 44×44 al tacto; la casilla sigue de 16×16', () => {
-    const t = reglas(bloques(css('b/plan.css'), '@media (pointer:coarse)'));
+    const t = reglas(bloques(css('pantallas/plan.css'), '@media (pointer:coarse)'));
     const c = cuerpoDe(t, ':root[data-diseno="b"] #vCampana .pl-selbox');
     expect(px(c, 'width')).toBeGreaterThanOrEqual(44);
     expect(px(c, 'height')).toBeGreaterThanOrEqual(44);
     // los márgenes negativos devuelven los 28 px de más: la fila no cambia de alto ni de ancho
     expect(px(c, 'margin')).toBe(-14);
-    expect(cuerpoDe(reglas(sinMedia(css('b/plan.css'))), ':root[data-diseno="b"] #vCampana .pl-sel')).toMatch(/width:16px;height:16px/);
+    expect(cuerpoDe(reglas(sinMedia(css('pantallas/plan.css'))), ':root[data-diseno="b"] #vCampana .pl-sel')).toMatch(/width:16px;height:16px/);
     const plan = readFileSync(join(DIR, '..', 'vistas', 'plan.js'), 'utf8');
     expect(plan).toMatch(/<label class="pl-selbox"><input type="checkbox" class="pl-sel"/);
   });
@@ -196,7 +196,7 @@ describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su
 // Revisión v5.1 de S107: con la barra plegada (64 px) el botón de al lado del guardado queda en su dibujo.
 describe('revisión v5.1: con la barra plegada, el botón del guardado queda en su dibujo', () => {
   test('"Reintentar" (82 px) se salía de la barra de 64 px: ↻ o ✕, con su title', () => {
-    const r = reglas(bloques(css('b/base.css'), '@media (min-width:1100px)'));
+    const r = reglas(bloques(css('pantallas/base.css'), '@media (min-width:1100px)'));
     const p = ':root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc';
     expect(cuerpoDe(r, p)).toMatch(/width:34px;height:34px;padding:0;font-size:0/);
     expect(cuerpoDe(r, `${p}::before`)).toMatch(/content:"↻"/);
@@ -208,7 +208,7 @@ describe('revisión v5.1: con la barra plegada, el botón del guardado queda en 
 // texto del error y su botón iban en la fila, al lado de la sesión (Creadores: 485 px a 390, 822 a 768; con el dedo,
 // 535 y 852). Bajo 1100 px el aviso va en su propia franja, abajo de la barra de arriba, a todo el ancho.
 describe('con un error de guardado, la fila de arriba cabe: bajo 1100 px el aviso va en su propia franja', () => {
-  const base = css('b/base.css');
+  const base = css('pantallas/base.css');
   const html = readFileSync(join(DIR, '..', '..', 'index.html'), 'utf8');
   const ERROR = ':is([data-estado="error"],[data-estado="sin-conexion"])';
   const fila = `:root[data-diseno="b"] .guardado-fila:has(> .guardado${ERROR})`;

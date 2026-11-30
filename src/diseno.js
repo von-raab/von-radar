@@ -1,4 +1,4 @@
-// El diseño del Radar: B, el rediseño que vive en src/estilos/b/ (su CSS va bajo :root[data-diseno="b"], y index.html
+// El diseño del Radar: B, el rediseño que vive en src/estilos/pantallas/ (su CSS va bajo :root[data-diseno="b"], y index.html
 // trae ese atributo fijo en <html>). 2026-11-19 (decisión del usuario): el diseño clásico (A) se retiró, también del
 // build de pruebas. Un navegador que lo había guardado entra a B sin aviso: limpiarDisenoViejo borra las claves de antes.
 // También aplica el tema guardado antes del login (temaGuardado/aplicarTema): hasta ahora la pantalla de

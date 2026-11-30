@@ -100,7 +100,8 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   `vistas/ficha.js`), al final de la campaña (`#cvHist`, con `#cvHistIr` "Historial (N)" en la cabecera, `cuentaDe`) y
   en Scouting (`#scHist`, h3).
 - El editor no tiene "Nota del equipo" ([creadores-y-scouting.md](creadores-y-scouting.md)).
-- Actividad: `registrar('nota', {<tipo>_id})`. CSS en `b/historial.css`. E2E `pruebas/s86-historial-y-notas.spec.mjs`.
+- Actividad: `registrar('nota', {<tipo>_id})`. CSS en `pantallas/historial.css`. E2E
+  `pruebas/s86-historial-y-notas.spec.mjs`.
 
 ## Mi día (S88)
 
@@ -137,7 +138,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   `itemsDe(yo, esperando)`, el número de `#navMiDia` (`.cuenta` con "N vencidos" para el lector) y `lineaMiDia` en el
   banner de `vistas/alertas.js`. Se pone al día con `radar:datos`, `radar:pasos`, `radar:plan` (de `vistas/plan.js`) y
   `visibilitychange`.
-- `vistas/midia.js` (carga aparte, `cargadores.js` clave `midia`, precarga en reposo) + `b/midia.css`:
+- `vistas/midia.js` (carga aparte, `cargadores.js` clave `midia`, precarga en reposo) + `pantallas/midia.css`:
   - grupos; Hecho (`marcarTareaHecha` de alertas.js) → "¿Qué sigue?" (`crearPasos` + `sumarPasos`; Deshacer `borrarPaso`
     + `quitarPasos`, acción `proximo-paso`);
   - Mover fecha (`moverFechaPieza` de plan.js); Copiar enlace (`enlaceReciente` de ui/enlace-publico.js: solo el creado
@@ -176,7 +177,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
 - Mi día: `itemsMiDia` pone los vencidos y de hoy en `vencido`/`hoy` y los que vienen en `recordatorios`
   (`accion: 'recordatorio'`, `hora`, `pospuesto`, `ficha`); el chip `#mdPospuestos` filtra; `md-ficha` abre la ficha.
 - Deshacer: `crear-recordatorio`, `posponer-recordatorio`, `recordatorio-hecho`. ⌘K "Recordarme sobre…". CSS
-  `b/recordatorios.css`.
+  `pantallas/recordatorios.css`.
 - E2E `pruebas/s89-recordatorios.spec.mjs`.
 
 ## Favoritos y recientes (S91)
@@ -209,7 +210,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
     uid de quien entró), `recientes()`, el atajo `favorito` (S) y el evento `radar:favoritos`.
 - `main.js`: `montarFavoritos({fichaActual, ir, verTodos})` y las fuentes de ⌘K con `favoritos` y `recientes`;
   `montarPaleta` devuelve `abrir`.
-- CSS `b/favoritos.css`. E2E `pruebas/s91-favoritos-y-recientes.spec.mjs`.
+- CSS `pantallas/favoritos.css`. E2E `pruebas/s91-favoritos-y-recientes.spec.mjs`.
 
 ## Avisos: la bandeja (S92)
 
@@ -262,7 +263,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   - el aviso breve con "Ver" (menciones y pasos; las demás asignaciones ya avisan con S81/S84), el atajo `ir-bandeja` (G
     luego B) y la línea `#mdAvisos` de Mi día;
   - los nombres del equipo salen de `leerEquipo` (`equipo_asignable`). `avisosDeBandeja()` para los E2E.
-- CSS `b/bandeja.css` (la cuarta columna de la barra desde 1100 px). E2E `pruebas/s92-avisos.spec.mjs`.
+- CSS `pantallas/bandeja.css` (la cuarta columna de la barra desde 1100 px). E2E `pruebas/s92-avisos.spec.mjs`.
 
 ### Un tipo de aviso nuevo
 

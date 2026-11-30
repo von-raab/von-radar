@@ -34,7 +34,7 @@ hecho() {
     S10)  contiene 'segFactor' index.html src ;;
     S11)  contiene 'expPaquete' index.html src ;;
     S22a) contiene 'X-Robots-Tag' vercel.json ;;
-    S12)  existe '^vite\.config\.(js|mjs|ts)$' && existe '^src/main\.js$' ;;
+    S12)  existe '^vite\.config\.(js|mjs|ts)$' && existe '^src/(app/)?main\.js$' ;;
     S13)  existe '^src/calculo/.+\.js$' ;;
     S14)  existe '^src/vistas/home\.js$' ;;
     S15)  existe '^src/vistas/scouting\.js$' ;;
@@ -158,7 +158,7 @@ faltan() {   # imprime lo que falta para el slice $1 (vacío = nada)
       config-supabase) config_ok || f="$f proyecto-Supabase+variable-VITE_SUPABASE_URL-en-GitHub(ver-docs/supabase.md)" ;;
       aprobacion) : ;;
       confirmacion-s73) f="$f eleccion-(a)-o-(b)-del-usuario-(docs/PRD-v4-entrega.md-§4.3)" ;;
-      ab-mergeado) existe '^src/estilos/b/indice\.css$' || f="$f PR-#35-(prueba-A/B)-mergeado-en-main" ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
+      ab-mergeado) existe '^src/estilos/(b|pantallas)/indice\.css$' || f="$f PR-#35-(prueba-A/B)-mergeado-en-main" ;;   # la parte 2 de S23 la aprueba el usuario por escrito; no bloquea la parte 1
       v4-en-main) v4_en_main || f="$f integracion-v4-en-main-o-en-v5-(docs/salida-v4.md)" ;;
       rama-v5)    hay_v5 || f="$f rama-v5-creada-desde-mejoras-(docs/PRD-v5-trabajo-diario.md-§8)" ;;
       \?)         f="$f slice-desconocido" ;;

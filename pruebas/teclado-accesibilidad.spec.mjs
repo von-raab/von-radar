@@ -3,7 +3,7 @@
 //    Tab no sale, Escape cierra y el foco vuelve a lo que la abrió; cerradas, nada de adentro se alcanza (ui/capa.js).
 // 2. El menú «Más» cerrado no suma paradas de Tab; al abrirlo el foco entra y Escape lo devuelve al botón (ui/menu.js).
 // 3. La página dice que está en español.
-// 4. En el celular y con el zoom al 200 %, la barra de abajo no tapa lo que tiene el foco (b/base.css).
+// 4. En el celular y con el zoom al 200 %, la barra de abajo no tapa lo que tiene el foco (pantallas/base.css).
 // 5. El error de «Agregar creador» se anuncia, queda en el campo y le da el foco; las etiquetas dicen si están elegidas.
 // 6. La barra lateral es navegación (no pestañas), marca la vista actual y "Saltar al contenido" es el primer Tab.
 // Nada de esto guarda en la base.

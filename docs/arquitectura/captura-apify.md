@@ -184,7 +184,7 @@ sección no existe. Diseño: `docs/captura-automatica.md` §5.1 ("Cómo quedó (
   campaña pregunta `estadoCaptura` y lee solo si está configurada y encendida; 12 de entrada y `cv-his-todas`;
   `releerHistorias` al abrir la campaña.
 - En `vistas/plan.js`: "Publicada · capturada automáticamente" (clase `.auto`).
-- CSS `b/campanas.css` (`.hc-*`) y `b/plan.css`.
+- CSS `pantallas/campanas.css` (`.hc-*`) y `pantallas/plan.css`.
 - Tests: `supabase/functions/captura/historias*.test.js`, `repo-historias.test.js`,
   `src/calculo/historias-capturadas.test.js`, `src/datos/historias-capturadas.test.js`,
   `src/vistas/historias-capturadas.test.js`, `src/vistas/plan.test.js`; E2E `pruebas/s100-captura-historias.spec.mjs`.
@@ -259,7 +259,7 @@ Diseño: `docs/captura-automatica.md` §5.1 ("Cómo quedó (S101)"), §5.4 y §9
   `actores.js`), `estimarCostos`, `volumenCaptura`, `textoEstimado`, `textoGastoCampana`, `cambiosDeConfig`,
   `configPlana`.
 - `calculo/avisos.js`: `ajustes-captura`, `tope-captura-campana`.
-- CSS `b/admin.css` (bloque S102).
+- CSS `pantallas/admin.css` (bloque S102).
 
 ### En la función
 

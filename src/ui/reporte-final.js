@@ -1,7 +1,7 @@
 // S57 · El reporte final pintado: el mismo HTML en el Radar (vistas/reporte-final.js, en B) y en la página pública
 // de solo lectura (publico/reporte.js). Recibe lo de calculo/reporte-final.js (reporteFinal) y escribe los textos con
 // sus formatos, así las dos dicen exactamente lo mismo. Los estilos compartidos están en estilos/reporte-final.css
-// (con tokens --rf-*); cada lado pone los suyos (b/reporte-final.css en el Radar, publico-reporte.css afuera).
+// (con tokens --rf-*); cada lado pone los suyos (pantallas/reporte-final.css en el Radar, publico-reporte.css afuera).
 //
 // Las cifras de arriba son tarjetas (no gráficos): el valor grande, la etiqueta y lo que se compara; piezas y
 // creadores llevan una barra de avance (publicadas de comprometidas, activos de invitados). "EMV por creador" es una

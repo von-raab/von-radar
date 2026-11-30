@@ -126,7 +126,7 @@ test('"Vista lista" (B) no aparece en el Home, sí en Creadores; a 390 px tampoc
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.waitForSelector('#hKpis .hk');
-  // (bajo 700 px la marca queda en el sello "VR": decisión de "Deshacer siempre a la vista", b/base.css)
+  // (bajo 700 px la marca queda en el sello "VR": decisión de "Deshacer siempre a la vista", pantallas/base.css)
   await expect(page.locator('#bLista')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errores).toEqual([]);

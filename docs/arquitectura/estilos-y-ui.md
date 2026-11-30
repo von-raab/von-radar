@@ -18,7 +18,7 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
 
 - `src/estilos/radar.css`: la base. Tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base
   del documento. Pone `[hidden]` en `display:none!important`.
-- `src/estilos/b/`: **el diseño del Radar.** Todo bajo `:root[data-diseno="b"]`: `index.html` trae
+- `src/estilos/pantallas/`: **el diseño del Radar.** Todo bajo `:root[data-diseno="b"]`: `index.html` trae
   `<html data-diseno="b">` fijo, así el CSS no cambia de especificidad. `radar.css` es la base sobre la que va.
   - `indice.css` importa un archivo por área: `base.css` (los tokens `--b-*`, la barra lateral y los componentes
     comunes), `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`, y los de cada función (`tablero`,
@@ -29,8 +29,8 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin.css`.
 - CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
-- Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-b.test.js` (bordes de
-  controles a 3:1 con `--b-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--b-neg-sobre`),
+- Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-radar.test.js` (bordes
+  de controles a 3:1 con `--b-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--b-neg-sobre`),
   `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js` (ninguna vista más ancha que la pantalla, de
   320 a 1024 px, y las casillas chicas con 44 px al tacto). El contraste de WCAG y los colores de B, compartidos:
   `src/estilos/contraste-css.js`.
@@ -89,8 +89,8 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   - `kpi(v, l, s2, i)`: la tarjeta de una cifra de Despacho, Auditoría, Eficiencia y Scouting;
   - `fechaTxt` ("2 de noviembre"), `fechaHora` ("5 nov, 03:30 p. m.") y `listaY` ("a, b y c");
   - `erHtml(er)`: el ER de una persona o una cuenta en pantalla, como `pf` y, desde 100 %,
-    `<span class="er-revisar" title="…">a revisar</span>` con el porqué (CSS en `b/base.css`); `erEnLinea` para las
-    líneas de datos;
+    `<span class="er-revisar" title="…">a revisar</span>` con el porqué (CSS en `pantallas/base.css`); `erEnLinea` para
+    las líneas de datos;
   - `erCopia(er)`: lo que sale del Radar como texto (Copiar ficha, el informe de Audiencia, el brief de la campaña, la
     propuesta de Scouting impresa o copiada); un ER imposible es «—» sin marca, porque puede llegar al cliente;
   - `kf` y `clpk` redondean antes de elegir la unidad y comparten criterio; NaN da "—";
@@ -187,7 +187,7 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
 - La hoja de "?" (`ui/ayuda.js`, `hojaAtajos`) se arma desde `ATAJOS` en `.ay-atajos`, con el interruptor `#ayUnaTecla`
   (`role="switch"`).
 - ⌘K: `EntradaPaleta.atajo` (las vistas de `vistasPaleta` en `main.js`) y el comando "Atajos de teclado" (`atajos`).
-- CSS en `b/base.css` (`.ay-grupo`, `.ay-sw`, `.pal-kbd`). E2E `pruebas/s90-atajos-a-la-vista.spec.mjs`.
+- CSS en `pantallas/base.css` (`.ay-grupo`, `.ay-sw`, `.pal-kbd`). E2E `pruebas/s90-atajos-a-la-vista.spec.mjs`.
 
 ## Kal.AI
 

@@ -4,7 +4,7 @@
 // (supabase/functions/captura/topes.js, topeDeCampana). Vacío = sin tope propio: vale el general de Ajustes.
 //
 // Solo con la captura configurada (hay token): si no, nada, ni se lee la base. vistas/publicaciones.js pinta el bloque
-// (#cvCapCampana) junto a "Actualizar cifras"; lo puro está en calculo/captura.js y el CSS en estilos/b/admin.css.
+// (#cvCapCampana) junto a "Actualizar cifras"; lo puro está en calculo/captura.js y el CSS en estilos/pantallas/admin.css.
 import { $ } from '../ui/dom.js';
 import { esc } from '../ui/formato.js';
 import { avisar } from '../ui/avisos.js';

@@ -815,7 +815,7 @@ table.lst tbody tr{cursor:pointer}
 .lbar{width:210px;height:3px;background:var(--surface3);border-radius:3px;overflow:hidden}
 .lbar i{display:block;height:100%;background:var(--vr);width:0;transition:width .35s linear}
 .lsub{font-size:12px;color:var(--ink3);max-width:34ch}
-/* ---------------- intro: la entrada (su aspecto, en b/admin.css) ---------------- */
+/* ---------------- intro: la entrada (su aspecto, en pantallas/admin.css) ---------------- */
 .intro{position:fixed;inset:0;z-index:120;background:#000;display:grid;place-items:center;
   padding:24px;overflow:hidden;transition:opacity .9s cubic-bezier(.4,0,.2,1)}
 .intro.fuera{opacity:0;pointer-events:none}

@@ -145,8 +145,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   la vista, `poner` repinta las columnas). Una elegida junto con otras, con `moverLote` de `vistas/campana-lote.js`
   (`guardar_estado_creadores`, una entrada de Deshacer).
 - `campana-lote.js` ordena la selección con `idsPorColumna` y llama "Mover a…" a "Cambiar estado a…" en el tablero.
-- CSS `estilos/b/tablero.css` (a 720 px o menos, `scroll-snap` de lado y la cabecera de cada columna `sticky` dentro de
-  su desplazamiento).
+- CSS `estilos/pantallas/tablero.css` (a 720 px o menos, `scroll-snap` de lado y la cabecera de cada columna `sticky`
+  dentro de su desplazamiento).
 - Tests `calculo/tablero.test.js`, `vistas/tablero.test.js`, `vistas/campana-lote.test.js`; E2E
   `pruebas/s93-tablero-de-la-campana.spec.mjs`.
 
@@ -189,8 +189,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - `datos/plan.js`: `leerPlan`, `crearPlan`, `editarPlan`, `borrarPlan` (S103: por `quitar_piezas_plan`, devuelve los
   ids de papelera) y `restaurarPlan` (su Deshacer: `restaurar_piezas_plan`), con las filas al día en memoria.
 - `T.plan` (`estado.js`; carga opcional, `TABLAS_VIVO`, en la copia local).
-- `vistas/plan.js` + `b/plan.css`: la sección "Piezas comprometidas" de la campaña (`#cvPlan`), con "Mover fechas…"
-  sobre `crearSeleccion` de S83 y casillas propias `data-plan-sel`. `moverFechaPieza` (también desde Mi día).
+- `vistas/plan.js` + `pantallas/plan.css`: la sección "Piezas comprometidas" de la campaña (`#cvPlan`), con "Mover
+  fechas…" sobre `crearSeleccion` de S83 y casillas propias `data-plan-sel`. `moverFechaPieza` (también desde Mi día).
   `planFuera` / `planDeVuelta` mantienen `T.plan` al día y avisan `radar:plan`.
 - Los puntos del calendario de Campañas (`vistas/alertas.js`).
 
@@ -231,10 +231,10 @@ Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aproba
 - `calculo/aprobacion.js`: estados, rótulos, `accionesPosibles`, `paraElCreador`, `comentariosDe`, `hayQueReleer` (el
   panel relee sus comentarios si la pieza cambió).
 - `datos/aprobacion.js`: borrador, RPC y comentarios; los comentarios no van a la carga, el panel los pide.
-- `vistas/pieza.js` + `b/pieza.css`: el `<dialog id="piezaPanel">` lateral (`abrirPieza(id)`): borrador, acciones,
-  pestañas Con el cliente / Internos, Copiar para el creador; `pasarA` con Deshacer. S103: un borrador de comentario
-  por pestaña (`BORRADOR`, P8: lo escrito en Internos nunca pasa a Con el cliente) y "Lo verá el cliente" junto a los
-  botones de esa pestaña; con la pieza aprobada, "Cambiar el link la vuelve a Por revisar" bajo el link y
+- `vistas/pieza.js` + `pantallas/pieza.css`: el `<dialog id="piezaPanel">` lateral (`abrirPieza(id)`): borrador,
+  acciones, pestañas Con el cliente / Internos, Copiar para el creador; `pasarA` con Deshacer. S103: un borrador de
+  comentario por pestaña (`BORRADOR`, P8: lo escrito en Internos nunca pasa a Con el cliente) y "Lo verá el cliente"
+  junto a los botones de esa pestaña; con la pieza aprobada, "Cambiar el link la vuelve a Por revisar" bajo el link y
   `guardarBorradorPieza` avisa `borrador-a-revision`, cuyo Deshacer devuelve el link y después el estado
   (`volver_estado_pieza`).
 - El chip `.pl-aprob` de `vistas/plan.js` y "Para revisar" / "Cambios pedidos" de Mi día (`itemsMiDia`: `revisar` y

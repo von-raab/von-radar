@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { contraste, CLARO, OSCURO, OSCURO_SISTEMA, temaCompleto } from './contraste-css.js';
 
-const DIR_B = join(import.meta.dirname, 'b');
+const DIR_PANTALLAS = join(import.meta.dirname, 'pantallas');
 
 describe('contraste de WCAG', () => {
   test('la fórmula da los valores conocidos', () => {
@@ -66,8 +66,8 @@ const reglas = css => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+
 describe('B: las reglas de campos, selects y chips usan --b-control-borde y --b-am-borde', () => {
   test('ningún borde de control se pinta con --b-control', () => {
     const malas = [];
-    for (const archivo of readdirSync(DIR_B).filter(n => n.endsWith('.css'))) {
-      for (const { selector, cuerpo } of reglas(readFileSync(join(DIR_B, archivo), 'utf8'))) {
+    for (const archivo of readdirSync(DIR_PANTALLAS).filter(n => n.endsWith('.css'))) {
+      for (const { selector, cuerpo } of reglas(readFileSync(join(DIR_PANTALLAS, archivo), 'utf8'))) {
         if (!CONTROLES.some(r => r.test(selector))) continue;
         // los estados que no son el reposo (apagado, vacío) pueden ir más suaves: 1.4.11 no pide 3:1 ahí
         if (/:disabled|:empty|\[aria-disabled/.test(selector)) continue;
@@ -95,8 +95,8 @@ describe('B: el texto sobre el rojo de peligro llega a 4,5:1 (WCAG 1.4.3)', () =
 
   test('ninguna regla de B pinta texto fijo sobre el fondo --b-neg', () => {
     const malas = [];
-    for (const archivo of readdirSync(DIR_B).filter(n => n.endsWith('.css'))) {
-      for (const { selector, cuerpo } of reglas(readFileSync(join(DIR_B, archivo), 'utf8'))) {
+    for (const archivo of readdirSync(DIR_PANTALLAS).filter(n => n.endsWith('.css'))) {
+      for (const { selector, cuerpo } of reglas(readFileSync(join(DIR_PANTALLAS, archivo), 'utf8'))) {
         if (!/background(-color)?\s*:\s*var\(--b-neg\)/.test(cuerpo)) continue;
         const color = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(cuerpo)?.[1].trim();
         if (color && color !== 'var(--b-neg-sobre)') malas.push(`${archivo}: ${selector.slice(-60)} → ${color}`);
