@@ -1,10 +1,10 @@
 // Las vistas grandes que se partieron en una carpeta (orden de archivos, 2026-11-30): el archivo de entrada
 // (vistas/creadores.js, …) sigue exportando lo mismo que antes, así nadie que lo importa (main.js, otras vistas, el
-// puente de pruebas) tiene que cambiar; las partes de la carpeta no importan su propia entrada (sin ciclos nuevos) y
-// ninguna pasa de 400 líneas. Se revisa el código, sin cargarlo: las vistas tocan el DOM al importarse.
+// puente de pruebas) tiene que cambiar; las partes de la carpeta no importan su propia entrada, entre ellas no hay
+// ciclos (nada de dependencias circulares nuevas) y ninguna pasa de 400 líneas. Se revisa el código, sin cargarlo: las vistas tocan el DOM al importarse.
 import { describe, test, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import * as espree from 'espree';
 
 const raiz = join(import.meta.dirname, '..', '..');
@@ -38,6 +38,13 @@ const ANTES = {
   estadistica: ['EST_ST', 'NFO', 'N_BASE', 'VARS', 'Z', 'abrirNfo', 'invalidarUniversos', 'montarEstadistica',
     'pintarEst', 'teoriaHTML', 'universo', 'zDe'],
   historial: ['cuentaDe', 'enfocarNota', 'montarHistorial', 'montarHistoriales', 'soltarHistorial'],
+  mas: ['abrirExportar', 'abrirImportar', 'bar', 'despTabla', 'expArchivo', 'expPaquete', 'expResumen', 'expTexto',
+    'gloPintar', 'montarMas', 'pintarAudit', 'pintarCfg', 'pintarDesp'],
+  campanas: ['BRIEF', 'FIL', 'INV', 'SEL', 'agregarInvitado', 'briefDeCampana', 'editarCampanaB', 'fecha',
+    'montarCampanas', 'pintarBrief', 'pintarCamps', 'pintarSel', 'pintarSug', 'proyectar', 'terminarEdicion'],
+  campana: ['abrirCampanaVista', 'abrirSiTieneVista', 'campanaVista', 'cerrarCampanaConAviso', 'montarCampana',
+    'pintarCampana', 'ponerEnMarcha'],
+  publicaciones: ['montarPublicaciones', 'piezasDeCampana', 'publicacionesHTML', 'releerPiezas', 'resaltarPiezas'],
 };
 
 describe('las vistas partidas en carpetas', () => {
@@ -54,6 +61,39 @@ describe('las vistas partidas en carpetas', () => {
         expect(texto, `${vista}/${n} importa ../${vista}.js`).not.toMatch(new RegExp(`['"]\\.\\./${vista}\\.js['"]`));
         expect(texto.split('\n').length, `${vista}/${n}`).toBeLessThanOrEqual(400);
       }
+    });
+  }
+});
+
+// Los imports relativos de un archivo (import … from y export … from), como rutas absolutas.
+const importsDe = ruta => {
+  const ast = espree.parse(readFileSync(ruta, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' });
+  return ast.body.filter(n => n.source?.value?.startsWith('.')).map(n => resolve(dirname(ruta), n.source.value));
+};
+// Un ciclo entre los módulos de una carpeta (solo cuenta lo que importan de la misma carpeta), o null.
+const cicloEn = archivos => {
+  const dentro = new Set(archivos), estado = new Map(), pila = [];
+  const visitar = a => {
+    estado.set(a, 'abierto'); pila.push(a);
+    for (const b of importsDe(a).filter(x => dentro.has(x))) {
+      if (estado.get(b) === 'abierto') return [...pila.slice(pila.indexOf(b)), b];
+      if (!estado.has(b)) { const c = visitar(b); if (c) return c; }
+    }
+    pila.pop(); estado.set(a, 'cerrado');
+    return null;
+  };
+  for (const a of archivos) if (!estado.has(a)) { const c = visitar(a); if (c) return c; }
+  return null;
+};
+
+describe('sin ciclos entre las partes de una vista', () => {
+  for (const vista of Object.keys(ANTES)) {
+    const carpeta = join(vistas, vista);
+    const partes = existsSync(carpeta)
+      ? readdirSync(carpeta).filter(n => n.endsWith('.js') && !n.endsWith('.test.js')).map(n => join(carpeta, n)) : [];
+    test.skipIf(!partes.length)(`vistas/${vista}/`, () => {
+      const c = cicloEn(partes);
+      expect(c && c.map(a => relative(raiz, a))).toBeNull();
     });
   }
 });

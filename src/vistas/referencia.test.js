@@ -1,7 +1,7 @@
 // La línea "Referencia de alcance" con el estado del Radar (hallazgo datos-y-calculos-4, 2026-11-18): los tamaños medidos
 // salen de M.eficiencia (la campaña medida), los valores de CFG y lo medido de CFG_DEF. Datos sintéticos.
 import { describe, test, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fijarDatos } from '../datos/memoria.js';
 
@@ -34,10 +34,14 @@ describe('referenciaDe', () => {
 
 // Donde se muestra una proyección (en B) va la línea: la nota bajo los KPI y el pie de Crear campaña, el brief copiable,
 // la nota de la comparación y la propuesta de scouting (para el cliente, sin mandar a Ajustes).
+// Crear campaña es vistas/campanas.js y su carpeta vistas/campanas/ (orden-archivos): se lee todo junto.
+const codigoDeCampanas = () => [join(import.meta.dirname, 'campanas.js'), ...(existsSync(join(import.meta.dirname, 'campanas'))
+  ? readdirSync(join(import.meta.dirname, 'campanas')).filter(f => f.endsWith('.js') && !f.endsWith('.test.js'))
+    .map(f => join(import.meta.dirname, 'campanas', f)) : [])].map(f => readFileSync(f, 'utf8')).join('\n');
 describe('las vistas que proyectan citan la referencia', () => {
   const leer = f => readFileSync(join(import.meta.dirname, f), 'utf8');
   test('Crear campaña: la nota, el pie y el brief', () => {
-    const js = leer('campanas.js');
+    const js = codigoDeCampanas();
     expect(js).toMatch(/proyNota'\)\.innerHTML = notaComoSeCalcula\([^;]*\+ notaReferencia\(gente\)/);
     expect(js).toMatch(/pieCamp[\s\S]{0,400}referenciaDe\(\[\]\)/);
     expect(js).toMatch(/'PROYECCIÓN', ' {2}' \+ referenciaDe\(gente\)/);

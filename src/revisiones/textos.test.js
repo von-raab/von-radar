@@ -7,7 +7,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const raiz = join(import.meta.dirname, '..', '..');
-const deCarpeta = c => readdirSync(join(raiz, c))
+// Con las subcarpetas: las pantallas partidas (vistas/campanas/, vistas/mas/…) también se revisan.
+const deCarpeta = c => readdirSync(join(raiz, c), { recursive: true })
   .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'kal.js')
   .map(f => join(c, f));
 const ARCHIVOS = ['index.html', 'publico.html', 'crear-clave.html', 'src/crear-clave/main.js', 'src/app/main.js', 'src/app/arranque.js', ...deCarpeta('src/vistas'),
