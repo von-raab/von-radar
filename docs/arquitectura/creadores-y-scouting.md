@@ -35,7 +35,8 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
     Estadística/Audiencia usan `erConfiable`.
   - En pantalla, con `erHtml`; en lo que se copia o imprime, con `erCopia` ([estilos-y-ui.md](estilos-y-ui.md)).
 - `calculo/estadistica.js`: `logStats` (ignora lo que no es finito), `mediana`, `erf`, `Phi`, `ajusteLineal`, `fitER`,
-  `porSeguidor` (una cifra por pieza sobre los seguidores de su cuenta, sin las de 0 seguidores).
+  `porSeguidor` (una cifra por pieza sobre los seguidores de su cuenta, sin las de 0 seguidores); y lo de Estadística,
+  `calceDelModelo`, `tarifaSugerida` y `concentracion`.
 - `calculo/plantilla.js` (S34): `engPor100`, `engPor1000`, `ultimasPiezas`, `promedioUltimas`, las medidas de la
   plantilla. El rango de cada tramo es `rangoTramo` en `personas.js`.
 - `calculo/rut.js`: `rutValido`.

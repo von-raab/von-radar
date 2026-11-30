@@ -1,7 +1,8 @@
 // Estadística: la normal, la mediana, el ajuste log-normal y la recta de tamaño contra
 // engagement. Los números esperados están sacados a mano; las cuentas son inventadas.
 import { describe, test, expect } from 'vitest';
-import { erf, Phi, mediana, logStats, ajusteLineal, fitER, porSeguidor } from './estadistica.js';
+import { erf, Phi, mediana, logStats, ajusteLineal, fitER, porSeguidor, calceDelModelo, tarifaSugerida,
+  concentracion } from './estadistica.js';
 
 describe('erf y Phi', () => {
   test('erf es impar y da los valores de tabla', () => {
@@ -174,5 +175,55 @@ describe('porSeguidor', () => {
   test('sin piezas, nada', () => {
     expect(porSeguidor([], 'impresiones')).toEqual([]);
     expect(porSeguidor(/** @type {any} */ (null), 'impresiones')).toEqual([]);
+  });
+});
+
+// Lo que Estadística muestra bajo la campana, el tarifario y la concentración (vistas/estadistica/pantalla.js).
+describe('calceDelModelo', () => {
+  test('cuenta los que caen a ±1σ y ±2σ del centro, en logaritmos, y da la mediana real', () => {
+    const datos = [1, 2, 4, 8, 16, 32, 64];
+    const S = logStats(datos);
+    if (S.corto) throw new Error('no ajustó');
+    const c = calceDelModelo(S);
+    expect(c.N).toBe(7);
+    expect(c.med).toBe(8);
+    const dentro = k => datos.filter(v => Math.abs(Math.log(v) - S.mu) <= k * S.sg).length;
+    expect(c.n1).toBe(dentro(1));
+    expect(c.n2).toBe(dentro(2));
+    expect(c.p1).toBeCloseTo(dentro(1) / 7);
+    expect(c.p2).toBeCloseTo(dentro(2) / 7);
+    expect(c.n1).toBeLessThan(c.n2);
+  });
+});
+
+describe('tarifaSugerida', () => {
+  test('el alcance del percentil (1 − confianza) y lo máximo a pagar por cada 1.000 seguidores', () => {
+    const vals = [0.05, 0.08, 0.1, 0.12, 0.2];
+    const S = logStats(vals);
+    if (S.corto) throw new Error('no ajustó');
+    const t = tarifaSugerida(vals, 0.6745, 2);
+    expect(t).not.toBeNull();
+    expect(t.n).toBe(5);
+    expect(t.centro).toBeCloseTo(S.gm);
+    expect(t.alcance).toBeCloseTo(Math.exp(S.mu - 0.6745 * S.sg));
+    expect(t.porMil).toBeCloseTo(1000 * t.alcance * 2);
+  });
+  test('con menos de 3 piezas medidas no hay tarifa', () => {
+    expect(tarifaSugerida([0.1, 0.2], 0.6745, 2)).toBeNull();
+  });
+});
+
+describe('concentracion', () => {
+  test('ordena de mayor a menor y dice qué parte del total hacen los primeros k', () => {
+    const c = concentracion([10, 50, 40]);
+    expect(c.orden).toEqual([50, 40, 10]);
+    expect(c.acum(1)).toBeCloseTo(0.5);
+    expect(c.acum(2)).toBeCloseTo(0.9);
+    expect(c.acum(3)).toBeCloseTo(1);
+  });
+  test('sin valores, el total cuenta como 1 y no divide por cero', () => {
+    const c = concentracion([]);
+    expect(c.orden).toEqual([]);
+    expect(c.acum(3)).toBe(0);
   });
 });

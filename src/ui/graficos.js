@@ -1,5 +1,5 @@
 // Los gráficos SVG de Estadística: la montaña log-normal con su histograma, y el tooltip. Acá solo
-// hay lo que no depende de la pantalla; pintarEst (vistas/estadistica.js) los arma.
+// hay lo que no depende de la pantalla; pintarEst (vistas/estadistica/pantalla.js) los arma.
 import { esc } from './formato.js';
 import { $ } from './dom.js';
 import { Phi } from '../calculo/estadistica.js';

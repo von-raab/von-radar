@@ -90,9 +90,9 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 ## Mapa de `src/vistas/`
 
 Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la pantalla). Las más grandes se parten en
-una carpeta con su nombre (`creadores/`, `alta-editor/`, `scouting/`): el archivo de entrada (`creadores.js`…) se
-queda con el `montar…()`, sigue exportando lo mismo y es lo único que importan las demás; sus partes no lo importan
-(`src/revisiones/vistas-partidas.test.js`). Dónde está el detalle:
+una carpeta con su nombre (`creadores/`, `alta-editor/`, `scouting/`, `estadistica/`): el archivo de entrada
+(`creadores.js`…) se queda con el `montar…()`, sigue exportando lo mismo y es lo único que importan las demás; sus
+partes no lo importan (`src/revisiones/vistas-partidas.test.js`). Dónde está el detalle:
 
 - `home.js`, `alertas.js`, `campanas.js`, `campana.js`, `proyeccion-textos.js`, `referencia.js`, `campana-lote.js`,
   `tablero.js`, `plan.js`, `pieza.js`: [campanas.md](campanas.md)

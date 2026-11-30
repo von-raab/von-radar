@@ -5,11 +5,16 @@ glosario, Auditoría, Despacho, exportar e importar datos). Todas cargan aparte 
 [capas-y-arranque.md](capas-y-arranque.md)). El Reporte final (S57) y el panel por cliente (S58) están contados en
 `docs/historia/historia-por-slice.md`.
 
-## Estadística (`vistas/estadistica.js`)
+## Estadística (`vistas/estadistica.js` y `vistas/estadistica/`)
 
-- `VARS`, `universo` con caché, `pintarEst`, el panel "?".
+- `estadistica.js` es la entrada (`montarEstadistica`) y reexporta lo de antes. Las partes, en `vistas/estadistica/`:
+  - `variables.js`: `VARS`, `universo` con caché, `invalidarUniversos`, `Z`.
+  - `pantalla.js`: los controles de cada pregunta (`EST_MODO`, `aplicarModo`; cambia con `ponerModo`) y `pintarEst`.
+  - `panel.js`: el panel "?" (`NFO`, `abrirNfo`, `teoriaHTML`, `zDe`) con lo que dejó `pintarEst` en `EST_ST`
+    (`guardarEstado`). `EST_MODO` y `EST_ST` los leen y asignan los E2E por el puente: no se renombran.
 - La pestaña Rendimiento pinta `rendimientoHTML` de `home.js`.
-- Lo puro, en `calculo/estadistica.js` ([creadores-y-scouting.md](creadores-y-scouting.md)).
+- Lo puro, en `calculo/estadistica.js` ([creadores-y-scouting.md](creadores-y-scouting.md)); de esta pantalla,
+  `calceDelModelo` (el modelo contra el dato real), `tarifaSugerida` (el tarifario) y `concentracion`.
 
 ## Reportes y descargas
 
