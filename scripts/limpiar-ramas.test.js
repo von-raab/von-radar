@@ -29,8 +29,8 @@ beforeEach(() => {
   writeFileSync(global, '');
   env = {
     ...process.env, GIT_CONFIG_GLOBAL: global, GIT_CONFIG_NOSYSTEM: '1',
-    GIT_AUTHOR_NAME: 'prueba', GIT_AUTHOR_EMAIL: 'prueba@ejemplo.invalid',
-    GIT_COMMITTER_NAME: 'prueba', GIT_COMMITTER_EMAIL: 'prueba@ejemplo.invalid',
+    GIT_AUTHOR_NAME: 'prueba', GIT_AUTHOR_EMAIL: 'prueba@example.com',
+    GIT_COMMITTER_NAME: 'prueba', GIT_COMMITTER_EMAIL: 'prueba@example.com',
   };
   origen = join(base, 'origen.git');
   clon = join(base, 'clon');
