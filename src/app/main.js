@@ -9,7 +9,7 @@
 import { esc, urlSegura, sinAc, nf, pf, p0 } from '../ui/formato.js';
 import { hoyISO } from '../ui/fechas.js';
 import { store } from '../ui/store.js';
-import { montarAtajosB, montarBarraB, aplicarTema } from './diseno.js';
+import { montarAtajosDeLaBarra, montarBarraPlegable, aplicarTema } from './tema-y-barra.js';
 import { $ } from '../ui/dom.js';
 import { SON, nota, sfx, montarSonido } from '../ui/sonido.js';
 import { cargar } from '../ui/cargar.js';
@@ -269,11 +269,11 @@ $('saltar').addEventListener('click', e => { e.preventDefault(); saltarAlConteni
 // nuevos se lean igual que los de antes de retirar el diseño clásico).
 contextoErrores(() => ({ vista: vistaActual, version: `${VERSION}-b` }));
 // S79: lo que este rol no tiene queda marcado (el CSS de B lo esconde) y el botón del menú toma su nombre: "Más" o,
-// para el equipo, "Mi cuenta". Antes de montarBarraB, que copia el nombre de cada sección a su título.
+// para el equipo, "Mi cuenta". Antes de montarBarraPlegable, que copia el nombre de cada sección a su título.
 marcarPermisos();
 rotularMenu();
-montarAtajosB(irA);
-const alternarMenu = montarBarraB({ atajoMenu: textoAtajo(/** @type {any} */ (atajo('menu')), esMac()) });
+montarAtajosDeLaBarra(irA);
+const alternarMenu = montarBarraPlegable({ atajoMenu: textoAtajo(/** @type {any} */ (atajo('menu')), esMac()) });
 
 /* ================= ATAJOS (S90) =================
    Un solo keydown para los atajos de todo el Radar y de una ficha (ui/atajos.js, con las teclas de calculo/atajos.js).

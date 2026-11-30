@@ -1,12 +1,12 @@
-// El diseño del Radar (src/diseno.js y src/estilos/pantallas/). 2026-11-19 (decisión del usuario): el diseño clásico (A) se
+// El diseño del Radar (src/app/tema-y-barra.js y src/estilos/pantallas/). 2026-11-19 (decisión del usuario): el diseño clásico (A) se
 // retiró: B es el único, también en el build de pruebas. index.html trae <html data-diseno="b"> fijo (el CSS de B sigue
 // bajo :root[data-diseno="b"]) y un navegador que guardó el clásico entra a B sin aviso: limpiarDisenoViejo borra las
 // claves de antes (radar_diseno_clasico de S60 y radar_diseno del selector A | B). Sin DOM en Vitest: localStorage es
 // de mentira.
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import * as diseno from './diseno.js';
-import { limpiarDisenoViejo } from './diseno.js';
+import * as diseno from './tema-y-barra.js';
+import { limpiarDisenoViejo } from './tema-y-barra.js';
 
 const guardado = valores => {
   const datos = { ...valores };
@@ -52,7 +52,7 @@ describe('limpiarDisenoViejo: quien tenía guardado el diseño clásico entra a 
 });
 
 describe('B es el único diseño', () => {
-  test('diseno.js ya no elige ni aplica versión', () => {
+  test('tema-y-barra.js no elige ni aplica versión', () => {
     for (const f of ['disenoGuardado', 'aplicarDiseno', 'elegirDiseno', 'montarInterruptorDiseno']) expect(f in diseno, f).toBe(false);
   });
   test('index.html abre con data-diseno="b" fijo en <html>', () => {

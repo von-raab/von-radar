@@ -4,7 +4,7 @@
 // comparten las pestañas: usar el Radar en una mantiene viva la otra, y cerrar el navegador no la borra (si se vuelve
 // a abrir al otro día, se cierra al entrar). Lo puro (horas, cuándo venció) está en calculo/inactividad.js.
 //
-// Como diseno.js, lo usa arranque.js (que no importa ui/): por eso toca localStorage acá mismo, siempre con try/catch.
+// Como app/tema-y-barra.js, lo usa arranque.js (que no importa ui/): por eso toca localStorage acá mismo, siempre con try/catch.
 // Sin almacenamiento (modo privado) no hay marca y no se cierra nada.
 import { vencioInactividad, horasInactividad } from '../calculo/inactividad.js';
 

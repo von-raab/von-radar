@@ -1,8 +1,10 @@
-// El diseño del Radar: B, el rediseño que vive en src/estilos/pantallas/ (su CSS va bajo :root[data-diseno="b"], y index.html
-// trae ese atributo fijo en <html>). 2026-11-19 (decisión del usuario): el diseño clásico (A) se retiró, también del
-// build de pruebas. Un navegador que lo había guardado entra a B sin aviso: limpiarDisenoViejo borra las claves de antes.
-// También aplica el tema guardado antes del login (temaGuardado/aplicarTema): hasta ahora la pantalla de
-// acceso solo seguía al sistema, porque el tema lo ponía main.js después de entrar.
+// El tema (claro u oscuro) y la barra lateral de la app, más la limpieza de la preferencia de diseño de antes.
+//
+// - temaGuardado / aplicarTema: el tema guardado en el aparato se pone antes del login (arranque.js), así la pantalla
+//   de acceso ya sale con él; después lo maneja pintarTema de main.js.
+// - montarAtajosDeLaBarra / montarBarraPlegable: los atajos a Despacho, Auditoría y Ajustes de la barra lateral y el
+//   botón que la pliega (los llama main.js).
+// - limpiarDisenoViejo: ver su comentario.
 //
 // No importa nada a propósito: arranque.js lo usa antes del login, y lo que se importa allá queda en el
 // archivo de entrada (ver el comentario de arriba de arranque.js).
@@ -20,8 +22,11 @@ export const aplicarTema = t => {
 };
 
 /**
- * Borra lo que guardaba la elección de diseño: radar_diseno_clasico (S60, '1' = A) y radar_diseno (el selector A | B de
- * antes). Ya no cuentan: el Radar abre siempre en B.
+ * Borra las claves de la elección de diseño de antes: radar_diseno_clasico (S60, '1' = el diseño clásico) y
+ * radar_diseno (el selector A | B). Nadie las lee ya: el Radar tiene un solo diseño. Se queda porque producción (`main`)
+ * todavía trae ese selector, así que sus usuarios las tienen guardadas; esto las borra la primera vez que abren la
+ * versión nueva. Se puede quitar (con su test y pruebas/s60-b-por-defecto.spec.mjs) cuando la v5 lleve un tiempo en
+ * producción.
  */
 export const limpiarDisenoViejo = () => {
   for (const k of ['radar_diseno_clasico', 'radar_diseno']) {
@@ -33,7 +38,7 @@ export const limpiarDisenoViejo = () => {
  * Despacho, Auditoría y Ajustes también están a la vista en la barra lateral. `irA` es el de main.js.
  * @param {(vista: string) => unknown} irA
  */
-export const montarAtajosB = irA => {
+export const montarAtajosDeLaBarra = irA => {
   const caja = document.getElementById('bSecciones');
   if (!caja) return;
   caja.addEventListener('click', e => {
@@ -50,7 +55,7 @@ export const montarAtajosB = irA => {
  * @param {{atajoMenu?: string}} [o]
  * @returns {() => void} plegar o desplegar la barra (lo llama el atajo)
  */
-export const montarBarraB = ({ atajoMenu = 'Ctrl \\' } = {}) => {
+export const montarBarraPlegable = ({ atajoMenu = 'Ctrl \\' } = {}) => {
   const r = document.documentElement;
   const boton = document.getElementById('bPlegar');
   const leer = () => { try { return localStorage.getItem('radar_menu') === 'plegado'; } catch { return false; } };

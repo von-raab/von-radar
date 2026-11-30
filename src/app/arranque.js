@@ -37,7 +37,7 @@ import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales,
 import { dejarDeEscuchar } from '../datos/vivo.js';
 import { leerCopia, guardarCopia, descartarCopia, borrarCopia } from '../datos/cache.js';
 import { armarCopia, copiaValida, edadCopia, textoEdad } from '../calculo/cache.js';
-import { limpiarDisenoViejo, aplicarTema, temaGuardado } from './diseno.js';
+import { limpiarDisenoViejo, aplicarTema, temaGuardado } from './tema-y-barra.js';
 import { capturarErrores, activarErrores, vaciarErrores } from '../datos/errores.js';
 import { crearVerificacion } from '../sesion/captcha-perezoso.js';
 import { estadoCodigo, empezarActivacion, confirmarCodigo } from '../datos/codigo.js';

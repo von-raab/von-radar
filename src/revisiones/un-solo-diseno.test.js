@@ -11,7 +11,7 @@ const archivos = (dir, ext) => readdirSync(dir, { recursive: true }).filter(f =>
   .map(f => join(dir, f));
 const con = (lista, re) => lista.filter(p => re.test(readFileSync(p, 'utf8'))).map(p => relative(RAIZ, p)).sort();
 // los tests que revisan justamente que esos nombres ya no estén
-const PROPIOS = ['un-solo-diseno.test.js', 'diseno.test.js', 'version.test.js'];
+const PROPIOS = ['un-solo-diseno.test.js', 'tema-y-barra.test.js', 'version.test.js'];
 const SRC = archivos(join(RAIZ, 'src'), ['.js']).filter(p => !PROPIOS.some(f => p.endsWith('/' + f)));
 const PRUEBAS = archivos(join(RAIZ, 'pruebas'), ['.mjs']);
 
@@ -31,8 +31,8 @@ describe('en src no quedan rastros de A', () => {
   test('la carga no tiene modo de A: ni contactos enteros ni despachos para todos', () => {
     expect(con(SRC, /contactosCompletos|CONTACTOS_COMPLETOS|cargaDespachos\([^)]*,/)).toEqual([]);
   });
-  test('la clave del diseño clásico solo la nombra diseno.js, para borrarla', () => {
-    expect(con(SRC.filter(p => !p.endsWith('.test.js')), /radar_diseno_clasico/)).toEqual(['src/app/diseno.js']);
+  test('la clave del diseño clásico solo la nombra app/tema-y-barra.js, para borrarla', () => {
+    expect(con(SRC.filter(p => !p.endsWith('.test.js')), /radar_diseno_clasico/)).toEqual(['src/app/tema-y-barra.js']);
   });
 });
 

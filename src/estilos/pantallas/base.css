@@ -361,7 +361,7 @@
    Versión 2 · la barra lateral plegable (escritorio, desde 1100 px)
    El botón de arriba (o Ctrl/⌘ + \) deja la barra en una franja de 64 px con solo los íconos, para darle
    el ancho a las tablas y las grillas. El nombre de cada sección sigue ahí para los lectores de pantalla
-   y como título al pasar el mouse. Se recuerda en el aparato (src/diseno.js).
+   y como título al pasar el mouse. Se recuerda en el aparato (src/app/tema-y-barra.js).
    ============================================================================================ */
 @media (min-width:1100px){
   :root[data-diseno="b"] .bplegar[hidden]{display:grid!important}
