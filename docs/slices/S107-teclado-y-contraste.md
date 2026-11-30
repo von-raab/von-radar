@@ -109,7 +109,8 @@ primero.
 - **Quedó afuera (ya pasaba antes):** con un error de guardado, la fila de arriba del celular y de la tablet ya era más
   ancha que la pantalla por el texto del error (a 390 px, 537; a 768, 806). Con el botón no crece donde el texto se
   corta (390 y 320: 535 y 485), pero a 768 un error corto (que no se corta) suma el botón (856). Arreglarlo es mover el
-  error a su propia fila en la barra de arriba: queda para otro arreglo.
+  error a su propia fila en la barra de arriba: queda para otro arreglo. **Arreglado el 2026-11-30**: ver "La fila de
+  arriba con un error de guardado", al final.
 
 ### Revisión v5.1 (2026-11-30)
 
@@ -138,3 +139,36 @@ primero, después de verlo fallar.
   medí aparte con la base de mentira. Sigue pasando lo de antes (ver "Quedó afuera"): con un error de guardado, la fila
   de arriba es más ancha que la pantalla, 55 a 95 px de más a 390 y 54 px a 768 en Creadores. El cambio no lo empeora
   (a 768 con el dedo, de 94 a 84).
+
+### La fila de arriba con un error de guardado (2026-11-30)
+
+Lo que había quedado afuera. Lo medí primero con la base de mentira: con un error de guardado, Creadores medía 435 px
+a 320, 485 a 390 y 822 a 768; con el dedo, 485, 535 y 852. Lo que ensanchaba era `.hcta`: el texto del error (cortado
+a ~127 px, "No se guardó el fa…") y su botón iban en la fila de arriba, junto a "Vista lista", la sesión y Kal.AI, y
+la columna de `.hcta` es `auto`. Sin error, la fila cabía, salvo una cosa: a 320 px con el dedo medía 338 (siete
+botones de 44 px no caben en 288).
+
+- **El aviso, en su propia franja.** `#guardado` y `#guardadoAcc` van juntos en `.guardado-fila` (dentro de `.hcta`;
+  el orden del foco no cambia), que no se dibuja (`display:contents`): el escritorio y la barra plegada quedan igual.
+  Bajo 1100 px, con un error o "Sin conexión", es una franja de 44 px abajo de la barra de arriba, a 16 px de cada lado,
+  y la barra le guarda el lugar con `padding-bottom`: no tapa nada. Ahí el texto tiene dos líneas y el botón dice su
+  palabra ("Reintentar", como dice el aviso); con el dedo sigue de 44 px. Las reglas que achicaban el texto para el
+  botón y el dibujo ↻/✕ bajo 700 px ya no hacían falta y se fueron (el dibujo sigue con la barra plegada). Una 3.ª
+  línea se asomaba en el padding de abajo: el aire va en un borde transparente.
+- **320 px con el dedo, en Creadores:** la sesión deja la fila (abre el mismo menú que "Más" o "Mi cuenta", que en el
+  celular está en la barra de abajo). Solo bajo 360 px, con `pointer:coarse` y "Vista lista" a la vista.
+- **Tests primero:** `src/estilos/celular-desborde.test.js` (la envoltura en `index.html`, la franja, las dos líneas y
+  la sesión a 320 con el dedo) y la vista nueva `guardado-error` de la revisión visual, que en rojo dio los anchos de
+  arriba.
+- **Revisión visual** (`home,creadores,ficha,campana-tablero,guardado-error`, a 320, 390, 768 y 1280, claro y oscuro):
+  40 pares, 34 iguales, sin desbordes ni montados en el después. Los 6 distintos son `guardado-error` a 320, 390 y 768
+  en los dos temas: antes la página era más ancha que la pantalla (435, 485 y 822) y ahora mide la pantalla, con la
+  barra 52 px más alta por la franja, así que todo lo de abajo se corre. Mirando las capturas: la franja con el texto
+  en dos líneas y "Reintentar" a la derecha. A 1280, igual.
+- **Con el dedo y lo que el kit no captura** (Playwright contra la base de mentira, build de test): de 320 a 1280 px,
+  con mouse y con el dedo, con el error largo (500), el de red ("Sin conexión: no se guardó…", con Reintentar) y uno
+  que solo se cierra (repetido), la página mide la pantalla en Creadores y en el Home, sin montados; el botón mide 44
+  px con el dedo. Solo "Sin conexión" (sin botón) va también en la franja y se va al volver la red. Con el teclado,
+  el orden sigue siendo la campana, Reintentar, "Vista lista", la sesión…; Enter en Reintentar lo guarda, la franja se
+  va y el foco queda en `#guardado`. Contraste en la franja: texto 5,9:1 (claro) y 8,0:1 (oscuro) sobre el fondo del
+  error, 6,4:1 y 7,6:1 sobre el de "Sin conexión"; el borde del botón, 3,3:1 y 3,7:1.

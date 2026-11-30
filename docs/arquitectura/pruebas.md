@@ -262,7 +262,8 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   (871 px) a 390 px y, en el barrido de 320 a 1024 px, Ajustes a 600 y 768 (793 y 801), Creadores y la ficha a 320
   (358: la fila de arriba con "Vista lista") y una campaña a 320 (337: "Vencida hace 2 días"); sus reglas las vigila
   además `src/estilos/celular-desborde.test.js`. Mide con puntero de mouse, como captura: con el dedo (`pointer:coarse`)
-  los botones crecen a 44 px y la fila de arriba de Creadores todavía no cabe a 320 px (338).
+  los botones crecen a 44 px, y eso se mide aparte con Playwright contra la base de mentira (así se encontró la fila de
+  arriba de Creadores a 320 px con el dedo: 338, arreglada el 2026-11-30 sacando la sesión de esa fila).
 - **Montados sobre su vecino:** en los mismos anchos y momentos, `medirMontados` (`capturar.mjs`) busca en cada fila
   flex o grid un hijo cuyo contenido se sale de su caja por la derecha (más ancho que su columna, con `overflow`
   visible) y cae sobre la caja de un hermano: así "Instagram" se montaba 33 px sobre "Quitar" en las piezas

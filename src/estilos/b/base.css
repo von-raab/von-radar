@@ -518,6 +518,12 @@
   :root[data-diseno="b"] header{column-gap:6px}
   :root[data-diseno="b"] header .hcta{gap:4px}
 }
+/* con el dedo, en Creadores, ni así: el sello, la lupa, "Deshacer", los avisos, "Vista lista" y Kal.AI (44 px cada uno)
+   y la sesión (36) suman 284 px, en 288 (338 px de página a 320). La sesión abre el mismo menú que "Más" (o "Mi
+   cuenta"), que en el celular está en la barra de abajo: ahí deja la fila */
+@media (pointer:coarse) and (max-width:359.98px){
+  :root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien{display:none}
+}
 @media (pointer:coarse){
   :root[data-diseno="b"] .bdeshacer{min-height:44px}
   :root[data-diseno="b"] .guardado-acc{min-width:44px;min-height:44px}

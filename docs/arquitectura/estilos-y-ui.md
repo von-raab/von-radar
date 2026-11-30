@@ -62,6 +62,9 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   aviso iba en la fila, junto a la sesión, y la ensanchaba (Creadores: 485 px a 390, 822 a 768). En la franja el
   texto tiene dos líneas (`-webkit-line-clamp`, con el aire en un borde transparente para que no asome la 3.ª) y el
   botón dice su palabra. "Guardando…" y "Guardado" siguen en la fila (bajo 700 px, un punto).
+- **La fila de arriba de Creadores a 320 px con el dedo** (2026-11-30): siete botones de 44 px no caben en 288; bajo
+  360 px con `pointer:coarse` y "Vista lista" a la vista, la sesión (`#quien`) deja la fila. Abre el mismo menú que
+  "Más" o "Mi cuenta", que en el celular está en la barra de abajo.
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 

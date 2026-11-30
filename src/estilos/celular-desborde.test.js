@@ -86,6 +86,21 @@ describe('La cabecera de Creadores a 320 px (y con el dedo a 360): "Vista lista"
   });
 });
 
+describe('Creadores a 320 px con el dedo: la fila de arriba cabe (338 px: siete botones de 44 px no caben en 288)', () => {
+  // El sello (28), la lupa, "Deshacer", los avisos, "Vista lista" y Kal.AI (44 cada uno) y la sesión (36): 284 px sin
+  // aire entre ellos, en 288. La sesión abre el mismo menú que "Más" (o "Mi cuenta"), que en el celular está en la barra
+  // de abajo: ahí, y solo ahí, se va de la fila.
+  test('con el dedo, bajo 360 px y con "Vista lista" a la vista, la sesión deja la fila', () => {
+    const t = reglas(bloques(css('b/base.css'), '@media (pointer:coarse) and (max-width:359.98px)'));
+    expect(cuerpoDe(t, ':root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien')).toMatch(/display:none/);
+  });
+  test('la sesión y "Más" abren el mismo menú', () => {
+    const html = readFileSync(join(DIR, '..', '..', 'index.html'), 'utf8');
+    expect(html).toMatch(/id="navMas"[^>]*aria-controls="menuMas"/);
+    expect(html).toMatch(/class="quien" id="quien"[^>]*aria-controls="menuMas"/);
+  });
+});
+
 describe('Las piezas comprometidas a 320 px: el estado no ensancha la página', () => {
   // A 320 px, al estado le quedan 82 px y "Vencida hace 2 días" mide 128 en una línea; "Publicada sin aprobación", 150.
   test('en el celular, el estado y la aprobación bajan de línea si no caben (antes, white-space:nowrap)', () => {
