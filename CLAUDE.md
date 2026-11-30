@@ -29,7 +29,8 @@ Las que más vas a ver. Todas, en el [glosario](docs/arquitectura/README.md#glos
 
 - **B**: el diseño de la app, el único. **A** (el diseño clásico) se retiró el 2026-11-19 y ya no existe. "En B" es
   "en la app".
-- **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/historia/slices/`; los agrupan los planes
+- **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/slices/` mientras no está en producción (después, en
+  `docs/historia/slices/`); los agrupan los planes
   (`docs/PRD-*.md`; los ya en producción, en `docs/historia/`). La v4 es S60–S82, la v5 S83–S102 y sus arreglos
   (v5.1) S103–S109, los dos en la rama `v5`.
 - **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10. No corren la CI ni la operación automática
@@ -291,6 +292,7 @@ congelado (`docs/historia/historia-por-slice.md`, "Publicar: el artifact").
 ## Mantener este archivo
 
 **`CLAUDE.md` describe el presente; la historia va al doc del slice.** Un cambio corrige este mapa solo en lo que dejó
-de ser cierto; el porqué y el cómo se llegó van a "Notas de ejecución" de su doc en `docs/historia/slices/` (lo de
-antes del 2026-11-18, en `docs/historia/historia-por-slice.md`), y el detalle al archivo de su área en
-`docs/arquitectura/`. Líneas de 120 caracteres o menos; una regla que crece se pasa a su área y aquí queda una línea.
+de ser cierto; el porqué y el cómo se llegó van a "Notas de ejecución" de su doc en `docs/slices/` (o
+`docs/historia/slices/`; lo de antes del 2026-11-18, en `docs/historia/historia-por-slice.md`), y el detalle al archivo
+de su área en `docs/arquitectura/`. Líneas de 120 caracteres o menos; una regla que crece se pasa a su área y aquí
+queda una línea.

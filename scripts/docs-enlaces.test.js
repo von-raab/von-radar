@@ -67,23 +67,46 @@ describe('docs/arquitectura/', () => {
   });
 });
 
-// 2026-11-30 · La historia (slices, PRD ya en producción, historia-por-slice) vive en docs/historia/; en docs/ quedan
-// arriba solo los vigentes. Nadie apunta a la carpeta vieja de slices y todo enlace relativo de docs/ llega.
-describe('docs/historia/', () => {
+// 2026-11-30 · La historia (slices ya en producción, PRD ya en producción, historia-por-slice) vive en docs/historia/;
+// en docs/ quedan arriba solo los vigentes: el doc de un slice nuevo va a docs/slices/ y se muda a docs/historia/slices/
+// cuando lo suyo queda en producción. Todo nombre de un doc de slice apunta a uno que existe, y todo enlace relativo de
+// docs/ llega.
+describe('docs/historia/ y docs/slices/', () => {
   const HISTORIA = join(RAIZ, 'docs', 'historia');
+  const VIGENTES = join(RAIZ, 'docs', 'slices');
   const DOCS_MD = archivos(join(RAIZ, 'docs')).filter((r) => r.endsWith('.md'));
 
-  test('tiene su README y los slices se mudaron', () => {
+  test('la historia tiene su README y sus slices', () => {
     expect(existsSync(join(HISTORIA, 'README.md'))).toBe(true);
     expect(existsSync(join(HISTORIA, 'slices'))).toBe(true);
-    expect(existsSync(join(RAIZ, 'docs', 'slices'))).toBe(false);
   });
 
-  test('nadie apunta a la carpeta vieja de slices ni a historia-por-slice fuera de docs/historia/', () => {
-    const viejo = /docs\/(slices\/|historia-por-slice\.md)/;
-    // Las migraciones ya aplicadas en producción no se tocan: no nombran ninguna de las dos.
-    const malos = TODOS.filter((r) => viejo.test(leer(r))).map(rel);
+  test('docs/slices/, si existe, solo trae docs de slice (S##-….md) que no estén también en la historia', () => {
+    const vigentes = existsSync(VIGENTES) ? readdirSync(VIGENTES) : [];
+    expect(vigentes.filter((n) => !/^S\d+[a-z]?-[\w-]+\.md$/.test(n))).toEqual([]);
+    expect(vigentes.filter((n) => existsSync(join(HISTORIA, 'slices', n)))).toEqual([]);
+  });
+
+  test('el README de la historia dice que un slice nuevo deja su doc en docs/slices/', () => {
+    const t = leer(join(HISTORIA, 'README.md'));
+    expect(t).toMatch(/slice nuevo deja su doc en `docs\/slices\/`/);
+    expect(t).not.toMatch(/slice nuevo deja\s+aquí su doc/);
+  });
+
+  test('nadie apunta a historia-por-slice fuera de docs/historia/', () => {
+    // Las migraciones ya aplicadas en producción no se tocan: no la nombran.
+    const malos = TODOS.filter((r) => /docs\/historia-por-slice\.md/.test(leer(r))).map(rel);
     expect(malos).toEqual([]);
+  });
+
+  test('cada doc de slice que se nombra (docs/slices/… o docs/historia/slices/…) existe', () => {
+    const rotos = [];
+    for (const r of TODOS) {
+      for (const m of leer(r).matchAll(/docs\/(historia\/)?slices\/(S\d+[a-z]?-[\w-]+\.md)/g)) {
+        if (!existsSync(join(RAIZ, 'docs', m[1] ? 'historia' : '', 'slices', m[2]))) rotos.push(`${rel(r)} → ${m[0]}`);
+      }
+    }
+    expect(rotos).toEqual([]);
   });
 
   test('los enlaces relativos de docs/, README y CLAUDE llegan a un archivo', () => {
