@@ -40,7 +40,8 @@
 .rv-tarjeta[data-estado="por_revisar"]{border-left:3px solid var(--p-am)}
 .rv-tarjeta[data-estado="aprobada"]{border-color:var(--rv-ok-ink)}
 .rv-tarjeta[data-estado="fuera"]{border-style:dashed}
-.rv-tarjeta[data-estado="fuera"]>:not(.rv-estado){opacity:.5}
+/* .rv-cuerpo es display:contents (no pinta su opacidad): se atenúan sus hijos; .rv-estado queda entera */
+.rv-tarjeta[data-estado="fuera"] .rv-cuerpo>*{opacity:.5}
 @keyframes rv-entra{from{opacity:0;transform:translateY(8px)}}
 
 .rv-cuerpo{display:contents}
@@ -105,7 +106,9 @@
 .rv-sec:focus-visible{outline:2px solid var(--p-text);outline-offset:3px}
 
 .rv-estado{margin:-6px 0 0;min-height:20px;font-size:13px;color:var(--p-muted)}
-.rv-estado:empty{display:none}
+/* vacía, sin caja ni hueco en la grilla, pero en el árbol de accesibilidad: el primer "Guardando…" llega a una
+   región role=status que ya existía (con display:none no se anunciaba siempre) */
+.rv-estado:empty{position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip:rect(0 0 0 0)}
 .rv-estado[data-estado="guardado"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;
   border-radius:50%;background:var(--rv-ok-ink);vertical-align:1px}
 .rv-estado[data-estado="error"],.rv-estado[data-estado="rapido"]{color:var(--rv-error)}

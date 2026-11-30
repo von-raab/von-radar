@@ -4,6 +4,7 @@
 // Vitest corre sin DOM, como en lista.test.js: la página y la red son de mentira (pagina-falsa.js). Cada llamada a
 // rpcPublica queda anotada y esperando hasta que el test la contesta (o se contesta sola con `automaticas`).
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { crearPagina, foco } from './pagina-falsa.js';
 
 const llamadas = [];
@@ -238,5 +239,26 @@ describe('lo que se anuncia y dónde queda el foco', () => {
     pendientes('revisar_pieza')[0].rechazar(Object.assign(new Error('x'), { codigo: 'demasiadas_respuestas' }));
     await esperar();
     expect(foco.nodo).toBe(tarjetaDe(el, 1).querySelector('.rv-estado').querySelector('[data-rv="reintentar"]'));
+  });
+});
+
+// El CSS de la tarjeta, leído como texto (Vitest corre sin navegador): las reglas que tocan una clase, sin espacios.
+describe('el CSS de la tarjeta', () => {
+  const css = readFileSync(new URL('../estilos/publico-revision.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, dec]) => ({ sel: sel.trim(), dec: dec.replace(/\s+/g, '') }));
+  const contents = reglas.filter(r => r.dec.includes('display:contents')).flatMap(r => r.sel.split(',').map(s => s.trim()));
+
+  test('la tarjeta que salió de la revisión se atenúa en algo que pinta (no en un display:contents)', () => {
+    const fuera = reglas.filter(r => r.sel.includes('[data-estado="fuera"]') && /opacity:/.test(r.dec));
+    expect(fuera.length).toBeGreaterThan(0);
+    // .rv-cuerpo no tiene caja (display:contents): su opacidad no se pinta. Lo que se atenúa son sus hijos
+    expect(contents).toContain('.rv-cuerpo');
+    for (const { sel } of fuera) expect(sel).toMatch(/\.rv-cuerpo\s*>\s*\*$/);
+  });
+
+  test('.rv-estado vacía sigue en el árbol de accesibilidad (sin display:none ni visibility:hidden)', () => {
+    const vacia = reglas.filter(r => r.sel.split(',').some(s => s.trim().startsWith('.rv-estado:empty')));
+    expect(vacia.length).toBeGreaterThan(0);
+    for (const { dec } of vacia) expect(dec).not.toMatch(/display:none|visibility:hidden/);
   });
 });
