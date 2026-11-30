@@ -36,14 +36,14 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   - `store.get(clave, porDefecto)` y `store.set(clave, valor)` guardan JSON;
   - `store.getTexto` y `store.setTexto`, el texto tal cual; `store.claves()`, la lista.
   - Ya traen el `try/catch` (puede fallar en modo privado, con los datos del sitio bloqueados o con la cuota llena).
-- Las únicas excepciones: `src/diseno.js` (el tema y la limpieza del diseño viejo), `src/inactividad.js` (S76, la marca
-  de la última actividad) y `src/datos/cliente.js` (S82: dónde queda la sesión, la casilla "Mantener mi sesión iniciada"
-  y sus marcas; con `ui/store.js`, el único que toca `sessionStorage`). Los usa `arranque.js` antes del login, que no
-  importa `ui/`, y traen su propio `try/catch`.
+- Las únicas excepciones: `src/app/tema-y-barra.js` (el tema y la limpieza del diseño viejo),
+  `src/sesion/inactividad.js` (S76, la marca de la última actividad) y `src/datos/cliente.js` (S82: dónde queda la
+  sesión, la casilla "Mantener mi sesión iniciada" y sus marcas; con `ui/store.js`, el único que toca `sessionStorage`).
+  Los usa `arranque.js` antes del login, que no importa `ui/`, y traen su propio `try/catch`.
 - Lo que vale solo en esta pestaña va por `storePestana` (`ui/store.js`, sobre `sessionStorage`, con `quitar(clave)`
   como `store`; hoy, la vista a la que vuelve "Reintentar", `ui/recarga-vista.js`).
-- El test es `src/almacenamiento.test.js` (Vitest) y el de `pruebas/s19-trabajo-compartido.spec.mjs`; los dos buscan la
-  palabra en el archivo entero, así que fuera de esos archivos no se nombran ni en comentarios.
+- El test es `src/revisiones/almacenamiento.test.js` (Vitest) y el de `pruebas/s19-trabajo-compartido.spec.mjs`; los dos
+  buscan la palabra en el archivo entero, así que fuera de esos archivos no se nombran ni en comentarios.
 
 ## El trabajo del equipo va a Supabase (S19)
 
@@ -82,7 +82,7 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 
 ## Estado compartido
 
-- En `src/estado.js`, exportado con su nombre; **no** son globales de `window`: `D` (JSON crudo), `M = D.meta`,
+- En `src/app/estado.js`, exportado con su nombre; **no** son globales de `window`: `D` (JSON crudo), `M = D.meta`,
   `B = M.bench`, `P` (personas ya fusionadas), `PID`, `CFG` (configuración del equipo), `CONF` (lo leído de
   `config_equipo`), `F` (filtros de búsqueda).
 - Los objetos se cambian por dentro (`F.q = …`, `CFG.er_tope = …`). Un import no se puede reasignar, así que para
@@ -103,15 +103,18 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - **Una palabra por concepto:** "contraseña" (nunca "clave"; en el código y los archivos quedó `clave`:
   `crear-clave.html`, `CLAVE_MINIMA`), "usuario", "aparato" ("equipo" es el rol). Ver el glosario
   ([README.md](README.md#glosario)).
-- Todo campo tiene nombre (`<label for>` o `aria-label`). `src/textos.test.js` y `src/controles.test.js` lo revisan.
+- Todo campo tiene nombre (`<label for>` o `aria-label`). `src/revisiones/textos.test.js` y
+  `src/revisiones/controles.test.js` lo revisan.
 
 ## Un solo diseño (B) y accesibilidad
 
 - El diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()` ni ramas de A
-  (`src/solo-b.test.js` lo vigila).
+  (`src/revisiones/un-solo-diseno.test.js` lo vigila).
 - `index.html` trae `<html data-diseno="b">` fijo y el CSS nuevo va bajo `:root[data-diseno="b"]` en su archivo de
-  `src/estilos/pantallas/`. `radar.css` pone `[hidden]` en `display:none!important`: `hidden` queda para lo que el JS
-  muestra y esconde, no para lo que siempre se ve. `limpiarDisenoViejo` (`diseno.js`) borra la elección vieja.
+  `src/estilos/pantallas/`: el prefijo le da la especificidad para ganarle a `radar.css` (por qué no se quita:
+  [estilos-y-ui.md](estilos-y-ui.md), "CSS"). `radar.css` pone `[hidden]` en `display:none!important`: `hidden` queda
+  para lo que el JS muestra y esconde, no para lo que siempre se ve. `limpiarDisenoViejo` (`app/tema-y-barra.js`)
+  borra la elección vieja.
 - Una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`).
 - Un campo, select o chip nuevo pinta su borde con `--b-control-borde` (3:1, `src/estilos/contraste-radar.test.js`).
 - Un error de campo va con `avisarCampo`. Detalle: [estilos-y-ui.md](estilos-y-ui.md).

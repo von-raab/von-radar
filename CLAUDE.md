@@ -125,7 +125,9 @@ Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mi
 - Los números de línea se mueven con cada cambio. **Ubica el código por nombre de función o por el comentario de
   sección**, nunca solo por número de línea.
 - **Un solo diseño (B):** el diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()`
-  ni ramas de A (`src/solo-b.test.js` lo vigila). No lo traigas de vuelta.
+  ni ramas de A (`src/revisiones/un-solo-diseno.test.js` lo vigila). No lo traigas de vuelta. `<html data-diseno="b">`
+  y el prefijo `:root[data-diseno="b"]` de `src/estilos/pantallas/` se quedan: le ganan a `radar.css` por
+  especificidad (`docs/arquitectura/estilos-y-ui.md`, "CSS").
 - **Un botón o una pantalla de B que se agrega, quita o renombra actualiza el manual en el mismo PR.**
 - **Los umbrales de tiempo de los E2E nunca se relajan.**
 
@@ -136,18 +138,19 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 | Ruta | Qué es |
 |---|---|
 | `index.html` | El esqueleto: `<head>`, la pantalla de acceso `#acceso` y el HTML de las vistas |
-| `src/arranque.js` | La entrada: login, 2FA, sesión, carga y copia local; con datos, importa `main.js` |
-| `src/main.js` | Monta las vistas, la navegación (`irA`, el menú Más) y el tema; al final, el puente de pruebas |
-| `src/estado.js` | El estado compartido (`D`, `M`, `P`, `PID`, `T`, `YO`, `CFG`, `CONF`, `F`) y lo que lo cambia |
+| `src/app/arranque.js` | La entrada: login, 2FA, sesión, carga y copia local; con datos, importa `main.js` |
+| `src/app/main.js` | Monta las vistas, la navegación (`irA`, el menú Más) y el tema; al final, el puente de pruebas |
+| `src/app/estado.js` | El estado compartido (`D`, `M`, `P`, `PID`, `T`, `YO`, `CFG`, `CONF`, `F`) y lo que lo cambia |
+| `src/app/tema-y-barra.js` | El tema antes del login, la barra lateral y la limpieza de la elección de diseño vieja |
+| `src/sesion/` | Lo que `arranque.js` usa antes del login: inactividad, Salir y el CAPTCHA (no importan `ui/`) |
 | `src/vistas/` | Una vista por módulo, con su `montar…()`; las que el Home no usa cargan aparte (`perezosas.js`) |
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |
-| `src/estilos/` | `radar.css` (la base), `b/` (el diseño, tokens `--b-*`), las fuentes propias |
-| `src/inactividad.js`, `src/salida.js`, `src/captcha.js`, `src/diseno.js` | Inactividad; Salir; el CAPTCHA; el tema |
+| `src/estilos/` | `radar.css` (la base), `pantallas/` (un archivo por pantalla, tokens `--b-*`), las fuentes propias |
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>`, sin la sesión del equipo ni supabase-js |
 | `crear-clave.html`, `manual.html` | Crear la contraseña desde el correo; el manual, convertido a HTML en el build |
-| `src/**/*.test.js` | Tests de Vitest al lado de cada módulo, más los que revisan todo `src/` |
+| `src/**/*.test.js` | Vitest al lado de cada módulo; los que revisan todo `src/` o el HTML, en `src/revisiones/` |
 | `importador/` | Carga los datos a Supabase desde un JSON fuera del repo (ver "Importador") |
 | `pruebas/` | E2E de Playwright: `radar.mjs` (helpers), `sesiones.mjs`, `global-setup.mjs`; `vigia/` va aparte |
 | `supabase/` | `migrations/`, `seed.sql` sintético, pgTAP (`tests/database/`), `functions/`, `templates/` |
@@ -187,7 +190,7 @@ La versión larga, con su porqué: `docs/arquitectura/reglas-del-codigo.md`.
   ("contraseña", nunca "clave"). Todo campo tiene nombre (`<label for>` o `aria-label`). Usa los helpers que ya
   existen (`$`, `esc`, `urlSegura`, `nf`, `fechaTxt`…): todo `href` con datos va como `esc(urlSegura(link))`.
 - **Todo acceso a `localStorage` pasa por `store`** (`ui/store.js`), que trae su `try/catch`: el `catch` vacío es a
-  propósito. Excepciones: `src/diseno.js`, `src/inactividad.js` y `src/datos/cliente.js`.
+  propósito. Excepciones: `src/app/tema-y-barra.js`, `src/sesion/inactividad.js` y `src/datos/cliente.js`.
 - **El trabajo del equipo no va al navegador:** se guarda en Supabase con `datos/trabajo.js` y cada guardado pasa por
   `guardando(promesa, 'la propuesta', {id, reintentar})` (`ui/guardado.js`), que no lanza. Se muestra el cambio al
   tiro y, si la base no lo acepta, se vuelve atrás. Autor y fecha los pone la base.

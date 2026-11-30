@@ -5,7 +5,7 @@ desde el correo. Las pantallas de B (Usuarios, Seguridad, Mi cuenta) están cont
 `docs/historia/historia-por-slice.md` ("Segundo factor y sesiones (S76)", "Mantener mi sesión iniciada (S82)", "Claves
 y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)").
 
-## La pantalla de acceso (`src/arranque.js`)
+## La pantalla de acceso (`src/app/arranque.js`)
 
 - Login con usuario o correo y contraseña; `detectSessionInUrl: false`.
 - **Sin "¿Olvidaste tu contraseña?" que mande correos por su cuenta:** la nota dice "Pídele a un admin que te reenvíe el
@@ -58,16 +58,16 @@ y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)"
 - `datos/cliente.js` es una de las excepciones a `store` (dónde queda la sesión, la casilla y sus marcas; con
   `ui/store.js`, el único que toca `sessionStorage`): corre antes del login.
 
-## Inactividad (`src/inactividad.js`, S76)
+## Inactividad (`src/sesion/inactividad.js`, S76)
 
-- Como `diseno.js`: lo usa `arranque.js` y toca `localStorage` acá con try/catch.
+- Como `app/tema-y-barra.js`: lo usa `arranque.js` y toca `localStorage` acá con try/catch.
 - `crearVigiaInactividad` / `vigiaInactividad`: marca `radar_ultima_actividad`, compartida entre pestañas, renovada con
   clic/tecla cada 15 s como mucho, revisando antes si venció (al despertar de una suspensión el primer clic cierra, no
   renueva); control cada minuto y al volver a la pestaña.
 - `cambiarHorasInactividad`, `anotarCierrePorInactividad` / `tomarAvisoInactividad` (el aviso tras recargar).
 - Lo puro en `calculo/inactividad.js`: `horasInactividad`, `vencioInactividad`, `validarHoras`, `AVISO_INACTIVIDAD`.
 
-## Salir (`src/salida.js`)
+## Salir (`src/sesion/salida.js`)
 
 - **"Salir" y el aviso SIGNED_OUT, juntos.** Como `inactividad.js`, lo usa `arranque.js` con las dependencias por
   parámetro.
@@ -78,16 +78,17 @@ y sesiones (S65)", "Usuarios del admin en B (S59)", "Correo de bienvenida (S80)"
 - **Mientras esta pestaña sale, el aviso no recarga** (`saliendo`): supabase-js (2.119 o más) con
   `signOut({scope: 'local'})` avisa SIGNED_OUT **antes** de pedir `/logout`; una recarga ahí cortaría el pedido y
   dejaría vivo el refresh token en Auth.
-- Tests: `src/salida.test.js` y, con el supabase-js real, el último de `datos/salir.test.js`; E2E
+- Tests: `src/sesion/salida.test.js` y, con el supabase-js real, el último de `datos/salir.test.js`; E2E
   `pruebas/salir-cierra-en-auth.spec.mjs` (`/logout` demorado a propósito).
 
-## CAPTCHA (`src/captcha.js`, S71)
+## CAPTCHA (`src/sesion/captcha.js`, S71)
 
 - El widget de Cloudflare Turnstile: `crearCaptcha(contenedor, alCambiar)` → `token`, `estado`, `reiniciar`; el script
   con `render=explicit`, una vez, tope 20 s.
 - Lo piden con `import()` la pantalla de acceso (`#accCaptcha`, al mostrar `accEntrar`) y "Cambiar mi contraseña"
   (`#mcCaptcha`), **solo si el build trae `VITE_TURNSTILE_SITE_KEY`**. Los dos lo piden con
-  `crearVerificacion(contenedor, alError)` de `src/captcha-perezoso.js` (→ `preparar`, `verificacion`, `reiniciar`).
+  `crearVerificacion(contenedor, alError)` de `src/sesion/captcha-perezoso.js` (→ `preparar`, `verificacion`,
+  `reiniciar`).
 - La condición va escrita `import.meta.env.VITE_TURNSTILE_SITE_KEY ? () => import(…) : null` para que sin la clave Vite
   la vuelva falsa y el archivo ni entre al build.
 - Qué falta y los textos: `calculo/captcha.js` (`captchaActivo`, `faltaCaptcha`, `opcionesCaptcha`,

@@ -33,9 +33,10 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 
 ## Unitarios que revisan todo `src/`
 
-- `src/humo.test.js`, `src/textos.test.js`, `src/controles.test.js`, `src/almacenamiento.test.js`, `src/solo-b.test.js`.
-- `src/repetido.test.js`: que `esMac` viva solo en `ui/atajos.js` y que Scouting tenga un solo guardado directo en una
-  propuesta cerrada (`scCambiarEn`).
+- Viven en `src/revisiones/` (no prueban un módulo): `humo`, `textos`, `controles`, `accesibilidad`, `cabecera`,
+  `almacenamiento`, `claves-subidas`, `un-solo-diseno` y `repetido` (`.test.js`).
+- `repetido.test.js`: que `esMac` viva solo en `ui/atajos.js` y que Scouting tenga un solo guardado
+  directo en una propuesta cerrada (`scCambiarEn`).
 - `src/estilos/pulido-v5.test.js` y `pruebas/pulido-v5.spec.mjs`: lo visual (el porqué de Scouting a 390 px, la barra
   del equipo, "Elegir todos" a medias, el chip elegido en oscuro, "ER a revisar" en las líneas de datos con `erEnLinea`
   de `ui/formato.js`).
@@ -46,9 +47,9 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
   "Quitar", y "Quitar" de 44 px al tacto) y la caja "Cifras del export…" vieja del ancho de su texto. En pantalla lo
   mide la revisión visual ("Más anchas que la pantalla" y "Montados sobre su vecino", abajo).
 - De mentira y compartidos: supabase-js en `src/datos/consulta-falsa.js`; los almacenamientos y el arranque del cliente
-  en `src/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la página y
-  `rpcPublica` de las páginas públicas en `src/publico/pagina-falsa.js` (con `foco.nodo`, el último que recibió el
-  foco, S105); los bordes y la opción elegida de las páginas públicas, en `src/estilos/contraste-publico.test.js`.
+  en `src/sesion/almacen-falso.mjs`; el contraste de WCAG y los colores de B en `src/estilos/contraste-css.js`; la
+  página y `rpcPublica` de las páginas públicas en `src/publico/pagina-falsa.js` (con `foco.nodo`, el último que recibió
+  el foco, S105); los bordes y la opción elegida de las páginas públicas, en `src/estilos/contraste-publico.test.js`.
 - Todos los tests de Vitest van al lado de su módulo (`src/**/*.test.js`), más los que revisan todo `src/` (arriba).
 - `scripts/tap.mjs`: `crearTap({fallaron, pasaron})` → `{ok, terminar}`, la salida tipo TAP ("ok N - …", el plan "1..N"
   y el total; con una falla sale con 1) de `importador/prueba-ci.mjs`, `importador/prueba-ci-fotos.mjs` y

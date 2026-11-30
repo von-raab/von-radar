@@ -105,8 +105,8 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 - Las propuestas: armar, guardar con autoguardado (`scGuardarYa()`), compartir con el cliente (`#scCliente`),
   Responsables (`#scResp`), Recordarme (`#scRec`) e Historial (`#scHist`).
 - Lo puro en `calculo/scouting.js`: `seleccionar`, `costoDe`, `SC_TOPE`, `SC_TOPE_CANJE`, `sugeridos`.
-- Un solo guardado directo en una propuesta cerrada: `scCambiarEn` (lo vigila `src/repetido.test.js`). Reintentar un
-  guardado que falló: `scReintentar`; lo pendiente: `scSinGuardar()`.
+- Un solo guardado directo en una propuesta cerrada: `scCambiarEn` (lo vigila `src/revisiones/repetido.test.js`).
+  Reintentar un guardado que falló: `scReintentar`; lo pendiente: `scSinGuardar()`.
 - El autoguardado conserva `brief.porque` (el porqué de cada creador para el cliente).
 - **Pegar una lista de cuentas** (S37): `calculo/handles.js` con `parsearHandles`, `handleDeUrl`, `buscarHandle`,
   `resolverHandles`.

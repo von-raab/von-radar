@@ -1,29 +1,36 @@
 # Estilos y helpers de interfaz
 
-El CSS (la base, el diseño B, las fuentes propias), los helpers compartidos de `src/ui/`, los atajos de teclado y
-Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-codigo.md](reglas-del-codigo.md).
+El CSS (la base, los estilos por pantalla, las fuentes propias), los helpers compartidos de `src/ui/`, los atajos de
+teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-codigo.md](reglas-del-codigo.md).
 
 ## Un solo diseño
 
 - El Radar tiene un solo diseño: el que fue la versión B de la prueba A/B de S30. No hay `esB()` ni ramas de otro diseño
-  (`src/solo-b.test.js` lo vigila: que no vuelva `esB`, `radar:diseno`, el puente `elegirDiseno` ni un helper `enB` en
-  los E2E).
-- `src/diseno.js`: lo del diseño antes del login. `temaGuardado`/`aplicarTema` y `limpiarDisenoViejo` (borra
-  `radar_diseno_clasico` y `radar_diseno`, las elecciones de diseño de antes). `montarAtajosB` (Despacho, Auditoría y
-  Ajustes a la vista en la barra lateral) y `montarBarraB({atajoMenu})`, que devuelve `alternar`. No importa nada:
-  `arranque.js` lo usa antes del login. No escucha teclas. Tests: `src/diseno.test.js` y `src/solo-b.test.js`.
+  (`src/revisiones/un-solo-diseno.test.js` lo vigila: que no vuelva `esB`, `radar:diseno`, el puente `elegirDiseno` ni
+  un helper `enB` en los E2E, ni el interruptor «Diseño clásico»).
+- `src/app/tema-y-barra.js`: el tema antes del login (`temaGuardado`/`aplicarTema`), `montarAtajosDeLaBarra`
+  (Despacho, Auditoría y Ajustes a la vista en la barra lateral), `montarBarraPlegable({atajoMenu})`, que devuelve
+  `alternar`, y `limpiarDisenoViejo`, que borra `radar_diseno_clasico` y `radar_diseno` (las elecciones de diseño de
+  antes; se queda mientras producción tenga el selector A | B). No importa nada: `arranque.js` lo usa antes del login.
+  No escucha teclas. Test: `src/app/tema-y-barra.test.js`.
 - `ui/version.js`: `VERSION`, lo que se muestra en la app.
+- Quedan nombres de la prueba A/B que no se cambian porque tocan HTML, CSS y E2E a la vez: el prefijo `b` de ids y
+  clases (`#bSecciones`, `#bPlegar`, `data-ir-b`, `.aviso-b`), los tokens `--b-*` y algunas funciones (`pasaFiltrosB`,
+  `editarCampanaB`…). Todos son de la app; "B" no distingue nada.
 
 ## CSS
 
-- `src/estilos/radar.css`: la base. Tokens en `:root`, tema oscuro con `@media` + `[data-theme="dark"]`. Arriba, la base
-  del documento. Pone `[hidden]` en `display:none!important`.
-- `src/estilos/pantallas/`: **el diseño del Radar.** Todo bajo `:root[data-diseno="b"]`: `index.html` trae
-  `<html data-diseno="b">` fijo, así el CSS no cambia de especificidad. `radar.css` es la base sobre la que va.
+- `src/estilos/radar.css`: la base que viene del Radar de antes. Tokens en `:root`, tema oscuro con `@media` +
+  `[data-theme="dark"]`. Arriba, los valores de partida de la página. Pone `[hidden]` en `display:none!important`.
+- `src/estilos/pantallas/`: **los estilos de la app, un archivo por pantalla**, encima de `radar.css`.
+  - Todo va bajo `:root[data-diseno="b"]` (`index.html` trae `<html data-diseno="b">` fijo). **El prefijo se queda
+    porque sube la especificidad:** cada regla le gana a la de `radar.css` que toca lo mismo; sin él, el tema oscuro de
+    `radar.css` (`:root:not([data-theme="light"])`) pisaría los tokens de `base.css`. Quitarlo es un cambio de CSS,
+    con la revisión visual ([pruebas.md](pruebas.md), "Revisión visual"). El detalle, en `indice.css`.
   - `indice.css` importa un archivo por área: `base.css` (los tokens `--b-*`, la barra lateral y los componentes
     comunes), `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`, y los de cada función (`tablero`,
     `plan`, `pieza`, `historial`, `midia`, `recordatorios`, `favoritos`, `bandeja`, `responsables`, `enlaces`, `listas`,
-    `formulario`, `clientes`, `reporte-final`).
+    `formulario`, `clientes`). `reporte-final.css` no va en el índice: lo importa `vistas/reporte-final.js`.
   - El HTML fijo que siempre se ve va sin `hidden` en `index.html`; `hidden` es para lo que el JS muestra y esconde
     (gana a cualquier `display` del CSS).
   - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin.css`.
@@ -32,7 +39,7 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
 - Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-radar.test.js` (bordes
   de controles a 3:1 con `--b-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--b-neg-sobre`),
   `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js` (ninguna vista más ancha que la pantalla, de
-  320 a 1024 px, y las casillas chicas con 44 px al tacto). El contraste de WCAG y los colores de B, compartidos:
+  320 a 1024 px, y las casillas chicas con 44 px al tacto). El contraste de WCAG y los colores de `base.css`:
   `src/estilos/contraste-css.js`.
 - **En el celular, la página no se desliza de lado:** una tabla ancha o el tablero se deslizan dentro de su caja
   (`overflow-x:auto`); si esa caja trae un `position:absolute` adentro (un texto "solo para lectores"), la caja lleva
@@ -181,7 +188,7 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
     fijos se ponen al día al cambiar el interruptor), `kbdAtajo` (la columna de ⌘K);
   - el interruptor "Atajos de una sola tecla" (`radar_atajos_una_tecla` en `store`, encendido por defecto;
     `fijarUnaTecla` avisa `radar:atajos`; `unaTeclaActiva`);
-  - `esMac` vive solo acá (lo vigila `src/repetido.test.js`).
+  - `esMac` vive solo acá (lo vigila `src/revisiones/repetido.test.js`).
 - Fuera del keydown único quedan Deshacer (`ui/avisos.js`, solo su texto en el registro), Esc (cada capa) y lo de una
   lista (`ui/seleccion.js` con `teclaSeleccion`, que lee las teclas del registro y el interruptor).
 - La hoja de "?" (`ui/ayuda.js`, `hojaAtajos`) se arma desde `ATAJOS` en `.ay-atajos`, con el interruptor `#ayUnaTecla`
@@ -202,7 +209,7 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
     rápido y con esa pose completa; recién ahí `precargarPoses()` pide las otras 11 detrás, sin esperarlas.
   - Cada pose se pide una vez y queda referenciada. Si alguien avanza antes de que llegue la siguiente, aparece un
     instante tarde (el recuadro no cambia de tamaño).
-  - **Una pose nueva:** su `.webp` en `ui/kal/` y su línea en `KAL`. `src/humo.test.js` revisa que cada una sea un webp
-    válido; `ui/kal.test.js`, la precarga; `vistas/kalai.test.js`, que `tutAbrir` no espere las 12; el E2E de S46, el
-    primer cuadro con las otras retenidas.
+  - **Una pose nueva:** su `.webp` en `ui/kal/` y su línea en `KAL`. `src/revisiones/humo.test.js` revisa que cada una
+    sea un webp válido; `ui/kal.test.js`, la precarga; `vistas/kalai.test.js`, que `tutAbrir` no espere las 12; el E2E
+    de S46, el primer cuadro con las otras retenidas.
 - **Nunca leas con Read `src/ui/kal-cara.js` ni las poses** ([reglas-del-codigo.md](reglas-del-codigo.md)).

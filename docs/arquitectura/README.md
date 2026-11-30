@@ -12,7 +12,8 @@ nombres exactos de archivos, funciones, tablas y RPC.
 Las palabras de la casa que aparecen en el código, los commits y los docs:
 
 - **B** (y **A**): B es el diseño del Radar, el único que queda; A, el "Diseño clásico", se retiró el 2026-11-19. Donde
-  un doc dice "en B", es "en la app".
+  un doc dice "en B", es "en la app". Del nombre quedan `<html data-diseno="b">` (el prefijo de los estilos de
+  `src/estilos/pantallas/`, que se queda por especificidad), los tokens `--b-*` y el prefijo `b` de algunos ids.
 - **Slice** y **S##** (S46, S83…): un slice es un trozo de trabajo con su doc en `docs/historia/slices/` y su PR o su
   push. El porqué y el cómo de cada uno van a "Notas de ejecución" de su doc (lo de antes del 2026-11-18, a
   `docs/historia/historia-por-slice.md`). Los planes que los agrupan son los PRD (`docs/PRD-*.md`; los que ya están en
@@ -66,14 +67,14 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
 ## Las capas en una mirada
 
 ```text
-index.html ─► src/arranque.js ─► (login, código, carga) ─► src/main.js ─► src/vistas/*  (montar…, pintar…)
-                     │                                          │                │
-                     ▼                                          ▼                ▼
-               src/datos/*  ◄──────────────────────────  src/estado.js     src/ui/*  (helpers, guardado, avisos)
-            (única capa con                               (D, P, T, CFG…)        │
-             supabase-js)                                                        ▼
-                     │                                                    src/calculo/*  (lógica pura, sin DOM)
-                     ▼
+index.html ─► src/app/arranque.js ─► (login, código, carga) ─► src/app/main.js ─► src/vistas/*  (montar…, pintar…)
+                    │                                              │                  │
+                    ▼                                              ▼                  ▼
+                src/datos/*  ◄───────────────────────────────  src/app/estado.js  src/ui/*  (helpers, guardado, avisos)
+             (única capa con                                    (D, P, T, CFG…)       │
+              supabase-js)                                                            ▼
+                    │                                                           src/calculo/*  (lógica pura, sin DOM)
+                    ▼
         Supabase: Postgres (RLS, RPC, triggers), Auth, Storage, Realtime, Edge Functions
 
 publico.html ─► src/publico/*  ─► rpcPublica (fetch, sin supabase-js) ─► RPC públicas security definer
@@ -81,6 +82,8 @@ crear-clave.html ─► src/crear-clave/main.js ─► cliente-auth-publico.js
 importador/ (Node, fuera del navegador, clave secreta) ─► Supabase
 ```
 
+- `src/app/arranque.js` usa `src/sesion/*` (inactividad, Salir, CAPTCHA) antes del login. Las carpetas de `src/`, una
+  por una: [capas-y-arranque.md](capas-y-arranque.md), "Las carpetas de `src/`".
 - `src/calculo/` no importa nada de las otras capas; todas pueden importarlo.
 - `src/datos/` es lo único que habla con Supabase. `src/vistas/` pinta y engancha; `src/ui/` comparte helpers.
 - La base decide quién ve qué (RLS); la pantalla solo esconde lo que un rol no usa.

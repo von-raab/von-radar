@@ -47,9 +47,9 @@ const manualDelRadar = () => ({
   },
 });
 
-// El puente de pruebas (la última línea de src/app/main.js) es un eval directo a propósito, y solo existe en el build de
-// test: ahí Rolldown avisaba [EVAL] en cada `npm run build:test`. Se calla ese aviso y solo ese; cualquier otro eval o
-// aviso sigue saliendo. Test: scripts/ruido-de-pruebas.test.js.
+// El puente de pruebas (la última línea de src/app/main.js) es un eval directo a propósito, y solo existe en el build
+// de test: ahí Rolldown avisaba [EVAL] en cada `npm run build:test`. Se calla ese aviso y solo ese; cualquier otro eval
+// o aviso sigue saliendo. Test: scripts/ruido-de-pruebas.test.js.
 const callarEvalDelPuente = (nivel, log, seguir) => {
   if (log.code === 'EVAL' && /(^|[\\/])src[\\/]app[\\/]main\.js$/.test(log.id || '')) return;
   seguir(nivel, log);

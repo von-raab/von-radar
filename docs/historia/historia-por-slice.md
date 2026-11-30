@@ -704,6 +704,20 @@ de las pantallas de cada slice sigue arriba, en "La prueba A/B y lo que agregó 
   el detalle por archivo, las reglas largas, las pruebas y la operación que hasta entonces estaban en `CLAUDE.md`,
   movidos tal cual. Desde el mismo día, `docs/ESTADO.md` resume en una página el estado de producción y lo pendiente.
 
+### 2026-11-30: `src/` en carpetas y sin los nombres de la prueba A/B
+
+Solo nombres y rutas (`git mv`): el build de producción sale igual archivo por archivo y la revisión visual da todas
+las pantallas iguales.
+
+- `src/estilos/b/` → `src/estilos/pantallas/`; `src/estilos/contraste-b.test.js` → `contraste-radar.test.js`.
+- `src/arranque.js`, `main.js`, `estado.js` (y sus tests) → `src/app/`; `src/diseno.js` → `src/app/tema-y-barra.js`
+  (`montarAtajosB` → `montarAtajosDeLaBarra`, `montarBarraB` → `montarBarraPlegable`).
+- `src/inactividad.js`, `salida.js`, `captcha.js`, `captcha-perezoso.js`, `almacen-falso.mjs` → `src/sesion/`.
+- Los tests que revisan todo `src/` o el HTML → `src/revisiones/`; `solo-b.test.js` → `un-solo-diseno.test.js`.
+- `pruebas/diseno-ab.spec.mjs` → `pruebas/vistas-y-barra-lateral.spec.mjs`.
+- `:root[data-diseno="b"]` se quedó: quitarlo le baja la especificidad a cada regla y `radar.css` ganaría (por ejemplo,
+  sus tokens oscuros). El porqué está en `src/estilos/pantallas/indice.css`.
+
 ## Plan y estado hasta el 2026-11-18
 
 - **Plan vigente:** `docs/PRD-v4-entrega.md` (S60–S74, la entrega a la agencia: bugs de la auditoría, seguridad,

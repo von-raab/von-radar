@@ -6,12 +6,29 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
 ## Las capas
 
 - **Vite + JS vanilla en módulos ES.** La lógica pura vive en `src/calculo/`, los helpers compartidos en `src/ui/`, el
-  estado compartido en `src/estado.js`, las vistas en `src/vistas/` y lo que habla con Supabase en `src/datos/`.
+  estado compartido en `src/app/estado.js`, las vistas en `src/vistas/` y lo que habla con Supabase en `src/datos/`.
 - Dependencias permitidas entre capas:
   - `src/calculo/` no importa nada de `ui/`, `vistas/`, `datos/` ni `main.js` (ESLint lo exige).
   - `src/datos/` es la única capa que habla con Supabase ([datos-y-carga.md](datos-y-carga.md)).
-  - `src/arranque.js` no importa `ui/` ni `vistas/` (ver "El puente con dos archivos" en [pruebas.md](pruebas.md)).
+  - `src/app/arranque.js` no importa `ui/` ni `vistas/` (ver "El puente con dos archivos" en [pruebas.md](pruebas.md)).
   - Las vistas no importan `main.js`: para cambiar de vista usan `irA` de `ui/navegacion.js`.
+
+## Las carpetas de `src/`
+
+En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta de lo que hace, con su test al lado.
+
+- `app/`: la app del equipo (`index.html`). `arranque.js` (la entrada: login, código, carga), `main.js` (las vistas, la
+  navegación y el puente de pruebas), `estado.js` (el estado compartido) y `tema-y-barra.js` (el tema antes del login
+  y la barra lateral).
+- `sesion/`: lo de entrar y salir que `arranque.js` usa antes del login, sin importar `ui/`: `inactividad.js`,
+  `salida.js` (Salir y el aviso de sesión cerrada), `captcha.js` y `captcha-perezoso.js` (Turnstile), y
+  `almacen-falso.mjs`, el `localStorage` de mentira de los tests.
+- `vistas/`, `calculo/`, `ui/`, `datos/`: las capas de arriba.
+- `estilos/`: `radar.css` (la base), `pantallas/` (un archivo por pantalla), las páginas públicas y las fuentes
+  ([estilos-y-ui.md](estilos-y-ui.md)).
+- `publico/` y `crear-clave/`: las otras dos entradas con JS (abajo).
+- `revisiones/`: tests que no prueban un módulo sino todo `src/` o el HTML (textos, accesibilidad, campos con nombre,
+  quién toca el almacenamiento, código repetido, un solo diseño, el humo) ([pruebas.md](pruebas.md)).
 
 ## Las cuatro entradas
 
@@ -41,7 +58,7 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
 
 ## El arranque
 
-1. `src/arranque.js` es **la entrada (S18)**. Lo primero: `capturarErrores` de `datos/errores.js`.
+1. `src/app/arranque.js` es **la entrada (S18)**. Lo primero: `capturarErrores` de `datos/errores.js`.
 2. Revisa la sesión y la membresía; quien no es miembro no pide nada más (ver [acceso-y-sesion.md](acceso-y-sesion.md)).
 3. Con la membresía, lee `leerSeguridad()` y `estadoCodigo()` en paralelo, arranca el vigía de inactividad y decide si
    pedir el código (`pasoDeCodigo`).
@@ -49,7 +66,7 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
    copia local, abre con ella y carga detrás.
 5. Con sesión, membresía y datos en memoria, importa `main.js` (que queda en su propio archivo del build).
 
-### `src/main.js`
+### `src/app/main.js`
 
 - El arranque de las vistas, la navegación (`irA`, el menú Más), el tema, la preferencia y la animación de la entrada,
   como **un módulo ES**.
@@ -58,7 +75,7 @@ y la configuración del build. Lo de entrar (login, 2FA, sesión) está en [acce
   primera vez (ver "Vistas que cargan aparte").
 - Al final, el puente de pruebas (ver [pruebas.md](pruebas.md)).
 
-### `src/estado.js`
+### `src/app/estado.js`
 
 - El **estado compartido**, con exportaciones explícitas: `D` (JSON crudo), `M`, `B`, `P` (personas ya fusionadas),
   `PID` (índice por id), `CFG` (con `CFG_DEF`, `cfgGuardar`, `cfgRestablecer`…), `CONF` (la configuración del equipo
@@ -215,7 +232,7 @@ exportar/importar), Eficiencia, Clientes (S58), Equipo (S81) y Mi día.
   `vistas/`, `datos/` ni `main.js`) y `no-restricted-globals` (`document`, `window`, `localStorage`…).
 - `public/robots.txt`: `Disallow: /`; Vite lo copia a `dist/`.
 - `dist/`, `dist-test/`: salida de `npm run build` y `npm run build:test`. **No se versionan.**
-- `src/**/*.test.js`: tests unitarios de Vitest, al lado de cada módulo, más `src/humo.test.js`.
+- `src/**/*.test.js`: tests unitarios de Vitest, al lado de cada módulo, más los de `src/revisiones/`.
 
 ## Sin datos en el repo (S23)
 

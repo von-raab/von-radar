@@ -27,6 +27,9 @@
      favoritos.css  Favoritos (S91): la estrella de cada ficha y "Favoritos" en la barra y en el menú
      tablero.css    El tablero de la campaña (S93): Tabla | Tablero, las columnas por estado y sus tarjetas
      bandeja.css    Avisos (S92): la campana de la barra, la bandeja y la línea de Mi día
+     midia.css      Mi día (S88)
+     pieza.css      La aprobación de una pieza (S96)
+   reporte-final.css no va acá: lo importa vistas/reporte-final.js, que carga aparte.
 
    Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
    "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin

@@ -23,10 +23,10 @@ export const aplicarTema = t => {
 
 /**
  * Borra las claves de la elección de diseño de antes: radar_diseno_clasico (S60, '1' = el diseño clásico) y
- * radar_diseno (el selector A | B). Nadie las lee ya: el Radar tiene un solo diseño. Se queda porque producción (`main`)
- * todavía trae ese selector, así que sus usuarios las tienen guardadas; esto las borra la primera vez que abren la
- * versión nueva. Se puede quitar (con su test y pruebas/s60-b-por-defecto.spec.mjs) cuando la v5 lleve un tiempo en
- * producción.
+ * radar_diseno (el selector A | B). Nadie las lee ya: el Radar tiene un solo diseño. Se queda porque producción
+ * (`main`) todavía trae ese selector, así que sus usuarios las tienen guardadas; esto las borra la primera vez que
+ * abren la versión nueva. Se puede quitar (con su test y pruebas/s60-b-por-defecto.spec.mjs) cuando la v5 lleve un
+ * tiempo en producción.
  */
 export const limpiarDisenoViejo = () => {
   for (const k of ['radar_diseno_clasico', 'radar_diseno']) {
