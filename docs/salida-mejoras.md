@@ -324,8 +324,9 @@ secreto `SUPABASE_DB_URL` a un rol que solo lee. No toca la app.
 **Quién:** dev.
 
 1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
-2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (la migración ya está en producción), `CLAUDE.md`
-   ("Plan vigente": las mejoras están en producción) y, si se hizo el paso 10, `docs/operacion.md`.
+2. **Documentos al día** (anótalo para el PR de docs del final, después de la v5, como en `docs/salida-v4.md`, paso 18):
+   `docs/runbook.md` anexo A (la migración ya está en producción), `docs/ESTADO.md` (las mejoras están en producción)
+   y, si se hizo el paso 10, `docs/operacion.md`.
 3. Avísale al equipo y al dueño que terminó.
 
 ---

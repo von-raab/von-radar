@@ -28,7 +28,8 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
 | Issue que se cierra | #89 (lo abrió la vigía del 2026-11-09: producción mandaba a vercel.com por la protección de Vercel; resuelto el 2026-11-12 con Standard Protection. Sigue abierto porque desde el 2026-11-10 Actions está en pausa y la vigía no ha vuelto a correr) |
 
 > **Ojo con la CLI de Supabase 3.0 (PR #98 de Dependabot).** Todos los comandos de este documento son para la CLI 2.x que fija
-> el repo (`db push --linked`, `functions deploy … --project-ref <ref>`). **No mergees #98 antes de la v4.** Si alguien
+> el repo (`db push --linked`, `functions deploy … --project-ref <ref>`), igual que `salida-mejoras.md` y `salida-v5.md`.
+> **No mergees #98 antes de terminar las tres salidas** (`docs/ESTADO.md`, "Mañana: paso a paso"). Si alguien
 > ya lo mergeó: con la CLI 3, `db push` sin `--remote` apunta al Supabase **local**, no a producción; `--project-ref`
 > pasa a ser `--remote=<ref>` (con `=`); y los cambios a producción piden confirmación `[y/N]`. Revisa
 > `npx supabase --version`: tiene que decir `2.120.0`. Si dice 3.x, detente y vuelve a `integracion-v4` con `npm ci`.
@@ -54,7 +55,7 @@ clic, cómo saber que salió bien y qué hacer si falla. Se hace **en orden**; n
 | 14 | Código de verificación de cada admin y "Exigir código" | cada admin | después, el mismo día |
 | 15 | Vigía y respaldo en verde; cerrar el #89 | dev | después |
 | 16 | Borrar los usuarios de prueba con clave débil | admin del Radar, con el dueño | después |
-| 17 | PR de Dependabot (#96, #97, #98) | dev | **después** de la v4, nunca antes |
+| 17 | PR de Dependabot (#108, #109, #110 y #98) | dev | **después** de la v5 y de `orden-archivos`, nunca antes |
 | 18 | Cierre | dev | al final |
 | — | [Vuelta atrás general](#vuelta-atrás-general) y [cuándo volver atrás](#cuándo-volver-atrás) | dev | si hace falta |
 
@@ -617,19 +618,22 @@ claves débiles. El dueño dice cuáles (sus nombres no se escriben en el repo n
 - **Nunca** el usuario de la vigía (`VIGIA_USUARIO`, `docs/runbook.md` §7) ni el último admin (la base no lo deja).
 - **Verificar:** ya no aparecen en la lista; **Auditoría → Acciones de admin** registra cada eliminación.
 
-### 17. PR de Dependabot (#96, #97, #98)
+### 17. PR de Dependabot (#108, #109, #110 y #98)
 
-**Quién:** dev, **después** de la v4 (con `main` ya en la v4, Dependabot rehace sus PR solo; si no, comenta
-`@dependabot rebase` en el PR). Ninguno trae migraciones: con la CI en verde, etiqueta `automerge` (o `gh pr merge <n>
---merge`).
+**Quién:** dev. **No es parte de esta salida:** van después de la v5 y de `orden-archivos` (`docs/ESTADO.md`, "Mañana:
+paso a paso", paso 5), para que `main` siga contenida en `mejoras` y en `v5` hasta sus salidas. Con `main` ya al día,
+Dependabot rehace sus PR solo; si no, comenta `@dependabot rebase` en el PR. Ninguno trae migraciones: de a uno, con la
+CI en verde, etiqueta `automerge` (o `gh pr merge <n> --merge`). #96 y #97 se cerraron: los reemplazaron #108 y #109.
 
 | PR | Qué | Qué hacer |
 |---|---|---|
-| #96 | Playwright 1.65, Vite 8.3.7 y Vitest 5.1 (grupo de desarrollo) | Mergear con su propio `package-lock.json`, con la CI en verde |
-| #97 | supabase-js 2.119.0 | Mergear. Cambia el orden de `signOut` (avisa `SIGNED_OUT` antes de llamar a `/logout`); en `integracion-v4` se ajusta con una bandera `saliendo` en `src/arranque.js` para que la recarga no corte el `/logout`. Que la CI pase con ese ajuste ya en `main` |
-| #98 | CLI de Supabase 3.0.0 (versión mayor) | **En espera.** Se mergea solo junto con un PR de adaptación, que se evalúa aparte: `--remote` en `docs/runbook.md`, `docs/supabase.md`, `docs/operacion.md`, `docs/despliegue.md` y `merge-automatico.yml`; `--local` fuera en `supabase.yml` (líneas 71 y 74); `enable_signup` → `enabled` en `supabase/config.toml` (líneas 235 y 283). Antes, correr la CI con Docker. Ver también la advertencia del principio |
+| #108 | Playwright 1.65.1, ESLint 10.15, Vite 8.3.8 y Vitest 5.1 (grupo de desarrollo) | Mergear con su propio `package-lock.json`, con la CI en verde |
+| #109 | supabase-js 2.119.2 | Mergear. Cambia el orden de `signOut` (avisa `SIGNED_OUT` antes de llamar a `/logout`); en `integracion-v4` se ajusta con una bandera `saliendo` en `src/arranque.js` para que la recarga no corte el `/logout`. Que la CI pase con ese ajuste ya en `main` |
+| #110 | read-excel-file 9.3.20 (lo usa el importador desde el Radar) | Mergear, con la CI en verde |
+| #98 | CLI de Supabase 3.0.0 (versión mayor) | **En espera.** Antes, leer sus notas de versión. Se mergea solo junto con un PR de adaptación, que se evalúa aparte: `--remote` en `docs/runbook.md`, `docs/supabase.md`, `docs/operacion.md`, `docs/despliegue.md` y `merge-automatico.yml`; `--local` fuera en `supabase.yml` (líneas 71 y 74); `enable_signup` → `enabled` en `supabase/config.toml` (líneas 235 y 283). Antes, correr la CI con Docker. Ver también la advertencia del principio |
 
-#96 y #98 tocan las mismas líneas de `package.json` y del lock: al mergear uno, Dependabot rehace el otro solo.
+Todos tocan `package.json` y el lock (y `mejoras` agregó `typescript`): al mergear uno, Dependabot rehace los otros
+solo.
 
 ### 18. Cierre
 
@@ -639,7 +643,8 @@ claves débiles. El dueño dice cuáles (sus nombres no se escriben en el repo n
    `npx supabase logout` y `gh auth logout`. Cierra la terminal donde exportaste `SUPABASE_ACCESS_TOKEN`.
 2. **La copia del correo** (`~/radar-respaldos/auth-correo-…json`) y el respaldo descargado: guárdalos unas semanas,
    hasta que la v4 lleve un tiempo andando sin problemas; después se pueden borrar.
-3. **Documentos al día** (un PR de docs): `docs/despliegue.md` checklist, filas 7 y 9 → hecho, con la fecha;
+3. **Documentos al día** (anótalo para el PR de docs del final, después de la v5: `docs/ESTADO.md`, paso a paso; un PR
+   de docs a `main` entre salidas obliga a traerlo a `mejoras` y a `v5`): `docs/despliegue.md` checklist, filas 7 y 9 → hecho, con la fecha;
    `docs/runbook.md` §6 (ya hay respaldo), §7 (#89 cerrado) y anexo A, pasos 1 y 2 (las migraciones y la función ya
    están al día); `docs/PRD-v4-entrega.md` §7 y `docs/ESTADO.md`: la v4 está en producción.
 4. Avísale al equipo y al dueño que terminó.

@@ -692,6 +692,12 @@ DEFINER` en `public`"): desde S53 las páginas públicas necesitan funciones `se
 Si lo que rompió fue una **migración de la base**, volver atrás en Vercel no deshace la base: hace falta una migración
 nueva que lo corrija, o restaurar un respaldo (§6). Por eso las migraciones se aplican con `--dry-run` primero.
 
+### Limpiar las ramas ya mergeadas
+
+`bash scripts/limpiar-ramas.sh` lista las ramas de GitHub (origin) que ya están enteras en `main`, sin contar `main`
+ni las que pases como argumento (por ejemplo, `bash scripts/limpiar-ramas.sh v5`). No borra nada. Con `--borrar` las
+lista, pide escribir `si` y las borra de GitHub; las etiquetas (`antes-de-v4`…) nunca se tocan. Lo decide el dueño.
+
 ## 10. Cambiar el dominio
 
 Todo el paso a paso está en `docs/despliegue.md`, "Agregar un dominio propio". En resumen, sin tocar código:

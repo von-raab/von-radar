@@ -5,18 +5,16 @@ espera una decisión del dueño. **Al 2026-11-30.** Quien cambie algo de esto, a
 
 ## En producción hoy
 
-- **App:** `https://von-radar.vercel.app`, que Vercel publica desde `main`. `main` está en `308f418` (2026-11-16): el
-  Radar de **antes de la v4**.
+- **App:** `https://von-radar.vercel.app` (Vercel publica `main`), en `308f418` (2026-11-16): el Radar antes de la v4.
 - **Base** (Supabase `fxnohhtyhchxvjhpedzd`, consultada de solo lectura el 2026-11-23): **27 migraciones**, la última
-  `20261110140035` (`propuesta_descartada_cierra_lista`); un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`;
-  Realtime con `campanas`, `campana_creadores`, `campana_pasos`, `propuestas` y `respuestas_cliente`.
+  `20261110140035`; un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`; cinco tablas en Realtime.
 - **Edge Functions:** solo `admin-usuarios` (versión 2).
-- **GitHub Actions en pausa desde el 2026-11-10** (sin minutos): no corre la CI ni la operación automática.
+- **GitHub Actions en pausa desde el 2026-11-10** (sin minutos hasta el 2026-12-01): no corre la CI ni la operación.
 
 ## Qué falta subir, en este orden
 
-Cada paso empieza cuando el anterior está mergeado en `main` y con su prueba de humo hecha. Sin CI en verde no se
-mergea: primero hay que recuperar GitHub Actions.
+Cada fila empieza cuando la anterior está mergeada en `main` y con su prueba de humo hecha. Sin CI en verde no se
+mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` → `v5` (cada una contiene a la anterior).
 
 | # | Qué | Rama | Migraciones | Paso a paso | Producción después |
 |---|---|---|---|---|---|
@@ -24,65 +22,68 @@ mergea: primero hay que recuperar GitHub Actions.
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
 | 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 23 | [salida-v5.md](salida-v5.md) | 64, última `20261130142846` |
 
-- La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada,
-  y otra vez `admin-usuarios` (S104).
-- **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): **los siete están en `v5`** y
-  salen con ella (revisión final del 2026-11-30: PRD §12). Cinco migraciones (la quinta, `borrador_y_papelera`, de la
-  revisión de S103) y `admin-usuarios` y `captura` cambiadas. Sus E2E (`pruebas/s103-*`, `s104-*`, `s105-*`, `s107-*`) no han corrido: esperan Docker o la CI.
-- `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
-  [salida-v5.md](salida-v5.md).
-- Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.
+La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
+La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
+
+## Mañana (1 de diciembre): paso a paso
+
+Lo hace el dev, en orden; un paso empieza cuando el anterior quedó en verde. **[Dueño]** = no se sigue sin el dueño.
+
+1. **[Dueño] Supabase despierto ([runbook](runbook.md) §4) y un respaldo (SB-02):** desde el Mac (runbook §6, "Respaldo
+   sin GitHub Actions") o en el paso 6 de la v4, con Actions de vuelta. Sin respaldo no se toca la base.
+2. **La CI del PR #107.** `gh pr checks 107 -R von-raab/von-radar`; correr de nuevo, completas, las corridas de `ci` y
+   `supabase` del último commit ([salida-v4.md](salida-v4.md), paso 5). Lo que falle se arregla en una rama desde
+   `integracion-v4`, con PR hacia ella, hasta que todo esté en verde. Los E2E nunca corrieron: algo va a fallar.
+3. **Los tres despliegues**, cada uno con su doc entero (CI, respaldo, migraciones con `--dry-run`, funciones, merge a
+   mano con merge commit, prueba de humo): [v4](salida-v4.md) (27 → 38 migraciones), [mejoras](salida-mejoras.md)
+   (→ 41) y [v5](salida-v5.md) (→ 64). El paso 1 de mejoras y de v5 trae lo que haya entrado a `main` desde la rama
+   anterior. Los "Documentos al día" de los tres cierres se anotan y van juntos en un PR de docs al final (paso 7).
+   **[Dueño] SB-06 antes de la v5** (abajo).
+4. **`orden-archivos` → `main`** (archivos partidos y typecheck más amplio; sin base ni funciones), desde el repo:
+   `gh pr create --base main --head orden-archivos`, `gh pr checks <n> --watch` en verde y `gh pr merge <n> --merge`.
+   Vercel publica solo: entrar, Home, Creadores, una ficha y una campaña, sin errores en la consola.
+5. **Dependabot**, de a uno, con `@dependabot rebase`, la CI en verde y `gh pr merge <n> --merge`: #108 (Playwright,
+   ESLint, Vite, Vitest), #109 (supabase-js 2.119.2) y #110 (read-excel-file). **#98** (CLI de Supabase 3.0.0, mayor):
+   antes, leer sus notas de versión; no se mergea solo, va con su PR de adaptación ([salida-v4.md](salida-v4.md), 17).
+6. **`bash scripts/limpiar-ramas.sh`** lista las ramas de origin ya contenidas en `main` (no borra nada). **[Dueño]**
+   Con su sí: `bash scripts/limpiar-ramas.sh --borrar` (pide escribir `si`; nunca toca etiquetas).
+7. **Solo `main`:** `integracion-v4`, `mejoras`, `v5` y `orden-archivos` salen en la lista del paso 6 y se borran ahí.
+   **[Dueño]** Las cinco del 2026-10-14 que no están en `main` (con el `index.html` de antes de S23) se borran a mano
+   con su sí: `git push origin --delete <rama>`. Al final, el PR de docs ([salida-v5.md](salida-v5.md), paso 10: ESTADO
+   al día; `salida-*.md` y los PRD v4, v5 y v5.1 a [historia/](historia/README.md)) y, mergeado y borrada su rama,
+   `git ls-remote --heads origin` muestra solo `main` (y la de #98, si sigue abierto).
 
 ## Qué NO se ha probado
 
-- **Los E2E de todo lo que no está en `main`:** se escribieron para la CI y nunca corrieron, porque aquí no hay Docker
-  y Actions está en pausa (S76 en adelante, las mejoras y toda la v5).
-- **La base contra un Supabase de verdad:** solo `scripts/base-local.sh` (Postgres local con una imitación de
-  Supabase). El hook de registro, los advisors y la API los prueba solo `supabase.yml`, que no corre.
-- **La función `captura` sin Deno:** `index.ts` nunca pasó `deno check` ni se sirvió; `repo.js` nunca habló con un
-  Supabase real y nada habló con Apify. El candado y la reserva de S109 solo con base-local y dobles.
-- **Las páginas públicas con un lector de pantalla de verdad (S105):** lo que se anuncia (`#pubEstado`, `#plVivo`, el
-  aviso del combobox, el estado de cada tarjeta) se probó con tests y capturas, no con VoiceOver ni NVDA.
-- **Realtime real:** cambios en vivo, avisos, notas y capturas se probaron con dobles, no con el Realtime de Supabase.
-- **Auth en producción:** el CAPTCHA exigido por Auth (el Supabase local no lo tiene) y el correo por SMTP.
-- **S106 contra el proyecto pausado de verdad:** el mensaje "puede que la base esté en pausa" se probó con Vitest y con
-  `npm run dev` contra una URL de Supabase inventada (el host no existe); no contra el 540 real de un proyecto en
-  pausa. El aviso "Hay una versión nueva del Radar" (R7) se probó con import() que rechazan, no tras un deploy real.
-- **Medición de los 2 workers de la CI:** pendiente ([pruebas](arquitectura/pruebas.md), "Workers y proyectos").
-- **Operación:** el respaldo semanal, la vigía y "Supabase sin pausas" no corren desde el 2026-11-10; la vigía todavía
-  no tiene una corrida verde real ([runbook](runbook.md), §7).
+- **Los E2E de lo que no está en `main`** (S76 en adelante, las mejoras y la v5): nunca corrieron, sin Docker ni CI.
+- **La base contra un Supabase de verdad:** solo `scripts/base-local.sh`; el hook de registro, los advisors y la API,
+  solo `supabase.yml`. **`captura`:** nunca pasó `deno check` ni habló con Supabase real ni con Apify.
+- **Con lo real:** un lector de pantalla en las páginas públicas (S105), Realtime, el CAPTCHA y el SMTP de Auth, el
+  proyecto pausado de verdad (S106) y el aviso "Hay una versión nueva del Radar" (R7) tras un deploy.
+- **Operación:** el respaldo semanal, la vigía (sin corrida verde real, [runbook](runbook.md) §7) y "Supabase sin
+  pausas"; y la medición de los 2 workers de la CI ([pruebas](arquitectura/pruebas.md)).
 
 ## Qué está apagado
 
-- **La captura con Apify (S98–S102):** construida; sin el secreto `APIFY_TOKEN` no llama a nada y el Radar se ve sin
-  ella. Encenderla: [captura-automatica.md](captura-automatica.md), §11.
-- **"Exigir código" a los admins:** llega apagado con la v4; se enciende cuando cada admin tenga su código
-  ([salida-v4.md](salida-v4.md), paso 14).
-- **Monitor externo:** no hay, por decisión del usuario (2026-11-24). Si el Radar se cae, avisa la vigía de
-  GitHub Actions, cuando la CI tenga minutos.
+- **La captura con Apify (S98–S102):** sin `APIFY_TOKEN` no llama a nada ([captura-automatica.md](captura-automatica.md)
+  §11). **"Exigir código" a los admins:** cuando cada admin tenga su código ([salida-v4.md](salida-v4.md), 14).
+- **Monitor externo:** no hay, por decisión del usuario (2026-11-24); avisa la vigía, cuando la CI tenga minutos.
 
 ## Decisiones pendientes del dueño
 
-1. **Recuperar GitHub Actions** (minutos o plan): sin eso no sale nada de lo de arriba.
-2. **Sacar un respaldo de producción desde el Mac** (SB-02): hoy no existe ninguno y ninguna salida toca la base sin
-   uno. Copiar y pegar: [runbook.md](runbook.md) §6, "Respaldo sin GitHub Actions".
-3. **Encender Apify:** contratar el plan y seguir el runbook de activación. Topes propuestos: US$20 al mes, US$6 por
-   campaña y US$2 por corrida.
-4. **El export de Lefty:** la fuente `lefty` del importador no está hecha (PRD v4 §4.3, S73); hoy solo existe
-   `lefty-fotos`.
-5. **Consentimiento del formulario (SB-06, urgente):** la Ley 21.719 rige desde el 2026-12-01. Dejar de copiar a
-   `contactos` (A) o cambiar el texto (B), y en cuántos días se borran las respuestas
-   ([PRD v5.1](PRD-v5-1-arreglos.md) §6). Conviene antes de la salida de la v5; después es un slice chico (S110).
-6. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
-7. **Opcional:** el respaldo con rol propio ([salida-mejoras.md](salida-mejoras.md), paso 10).
+1. **Respaldo de producción** (SB-02): paso 1 de arriba. Ninguna salida toca la base sin uno.
+2. **Consentimiento del formulario (SB-06, urgente):** la Ley 21.719 rige desde el 2026-12-01. Dejar de copiar a
+   `contactos` (A) o cambiar el texto (B), y en cuántos días se borran las respuestas ([PRD v5.1](PRD-v5-1-arreglos.md)
+   §6). Conviene antes de la salida de la v5; después es un slice chico (S110).
+3. **La pausa de Supabase (SB-03):** plan Pro o un ping externo. Mientras tanto, entrar al Radar una vez por semana.
+4. **`contactos` legible por la API para todo el equipo (SB-07):** ¿se deja así? Cerrarlo cambia el producto.
+5. **Borrar ramas** (pasos 6 y 7), **encender Apify** (topes: US$20 al mes, US$6 por campaña, US$2 por corrida), **el
+   export de Lefty** (PRD v4 §4.3, S73) y, opcional, el respaldo con rol propio ([mejoras](salida-mejoras.md), 10).
 
 ## Dónde está cada cosa
 
-- **Uso del Radar:** [manual-del-radar.md](manual-del-radar.md) (también en `/manual.html`).
-- **Si algo falla, usuarios, respaldos, costos:** [runbook.md](runbook.md); workflows y Auth: [operacion.md](operacion.md).
-- **Vercel, dominio y CAPTCHA:** [despliegue.md](despliegue.md). **La base y el importador:** [supabase.md](supabase.md).
-- **Cómo está armado el código:** [CLAUDE.md](../CLAUDE.md) (el mapa) y [arquitectura/](arquitectura/README.md)
-  (un archivo por área).
-- **Cómo se llegó aquí:** [historia/](historia/README.md) (slices, PRD viejos; no hace falta para trabajar).
-- **Planes:** [PRD-v4-entrega.md](PRD-v4-entrega.md), [PRD-v5-trabajo-diario.md](PRD-v5-trabajo-diario.md) y
-  [PRD-v5-1-arreglos.md](PRD-v5-1-arreglos.md).
+- **Uso:** [manual-del-radar.md](manual-del-radar.md) (`/manual.html`). **Si algo falla, usuarios, respaldos, costos:**
+  [runbook.md](runbook.md); workflows y Auth: [operacion.md](operacion.md). **Vercel:** [despliegue.md](despliegue.md).
+- **La base y el importador:** [supabase.md](supabase.md). **El código:** [CLAUDE.md](../CLAUDE.md) y
+  [arquitectura/](arquitectura/README.md). **Planes:** [v4](PRD-v4-entrega.md), [v5](PRD-v5-trabajo-diario.md) y
+  [v5.1](PRD-v5-1-arreglos.md). **Cómo se llegó aquí:** [historia/](historia/README.md) (no hace falta para trabajar).

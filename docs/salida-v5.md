@@ -24,7 +24,7 @@ sigue con `mejoras` mientras no hayas mergeado.
 
 | Qué | Valor |
 |---|---|
-| Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final) |
+| Rama que se lleva a producción | `v5` (= `mejoras` + S83 a S102, los dos pulidos de la ola y la revisión final del 2026-11-19; S95, el formulario del creador más completo, entró al final; y los arreglos de la v5.1, S103 a S109, con su revisión del 2026-11-30) |
 | Etiqueta de vuelta atrás | `antes-de-v5` → el commit de `main` con `mejoras` ya mergeada (se crea en el paso 1) |
 | Migraciones nuevas | **23**, en este orden: `20261118191946_historial.sql` (S85), `20261118193443_personalidad_lote.sql` (S83), `20261118193709_piezas_plan.sql` (S87), `20261118195748_linea_de_tiempo_fichas.sql` (S86), `20261118200730_lote_en_campana.sql` (S84), `20261118201702_esperando_cliente.sql` (S88), `20261118205022_recordatorios.sql` (S89), `20261119033326_favoritos.sql` (S91), `20261119073646_linea_de_tiempo_cursor.sql` (revisión), `20261119122547_captura_base.sql` (S98), `20261119123748_pulido_base_v5.sql` (pulido de la base), `20261119125253_avisos.sql` (S92), `20261119125815_cruzar_publicaciones.sql` (S94), `20261119131822_captura_perfiles.sql` (S101), `20261119135808_tope_captura_campana.sql` (S102), `20261119135844_aprobacion_piezas.sql` (S96), `20261119152808_revision_publica.sql` (S97), `20261119161348_formulario_v2.sql` (S95), `20261130134321_historial_familia.sql` (S108, v5.1), `20261130135510_solo_admin_borra_y_lee.sql` (S104, v5.1), `20261130135542_deshacer_que_restaura.sql` (S103, v5.1), `20261130140840_captura_gasto_en_vuelo.sql` (S109, v5.1) y `20261130142846_borrador_y_papelera.sql` (revisión v5.1 de S103) |
 | pg_cron | diez jobs nuevos: `limpiar-historial` (domingos 04:15 UTC), `limpiar-piezas-quitadas` (cada día 04:20 UTC, S103), `limpiar-favoritos` (domingos 04:30 UTC), `limpiar-avisos` (domingos 04:45 UTC, S92) y los seis `captura-*` de S98 (apagados por dentro: no llaman a nada hasta activar la captura). Hoy producción tiene uno, `limpiar-errores-cliente` |
@@ -112,7 +112,8 @@ gh pr list -R von-raab/von-radar --head v5 --base main --state open
   Lleva la rama v5 a main (tercer despliegue, después de mejoras): lote en Creadores, Scouting y la campaña, Historial
   con notas, piezas comprometidas, Mi día, recordatorios, atajos a la vista, favoritos, bandeja de avisos, tablero de la
   campaña, cruce con el export, formulario del creador más completo, aprobación de contenido con el equipo y con el
-  cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B).
+  cliente, y la captura automática con Apify construida y APAGADA (S83 a S102, solo en B), más los arreglos de la
+  v5.1 (S103 a S109).
   Trae 23 migraciones que se aplican a producción ANTES del merge.
   Una Edge Function nueva, captura, que se despliega APAGADA (sin APIFY_TOKEN no llama a nada), y admin-usuarios
   cambia (S104: con código activo, la contraseña sola no basta aunque la exigencia esté apagada).
@@ -433,8 +434,10 @@ nuevo (un merge de `main`).
 **Quién:** dev.
 
 1. `npx supabase logout` y `gh auth logout` si el computador no es tuyo.
-2. **Documentos al día** (un PR de docs): `docs/runbook.md` anexo A (las migraciones de la v5 ya están en producción) y
-   `docs/ESTADO.md` (el único lugar con el estado: la v5 está en producción).
+2. **Documentos al día**, en **un solo PR de docs** con lo anotado en los cierres de la v4 (paso 18) y de `mejoras`
+   (paso 11): `docs/runbook.md` anexo A (las migraciones de la v5 ya están en producción) y `docs/ESTADO.md` (el único
+   lugar con el estado: la v5 está en producción). Va después de `orden-archivos` y de Dependabot (`docs/ESTADO.md`,
+   paso a paso), y lleva `salida-*.md` y los PRD de la v4, la v5 y la v5.1 a `docs/historia/`.
 3. Avísale al equipo y al dueño que terminó, con los capítulos nuevos del manual (Mi día, Historial, Recordatorios,
    Favoritos y atajos, la bandeja de avisos, el tablero, la aprobación de contenido y la revisión del cliente). La
    captura automática queda **apagada**: encenderla es `docs/captura-automatica.md` §11.
