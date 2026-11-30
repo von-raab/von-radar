@@ -137,9 +137,38 @@ Nada.
   pausa): con el celular mal escrito, el toque en la casilla de consentimiento saca el foco de Celular, su error
   aparece y empuja la casilla, y el toque cae fuera (igual con `tap`). El spec ahora sale del campo antes de marcar.
   **Queda para decidir:** a una persona le pasa lo mismo con el primer toque tras un dato mal escrito (en la casilla o
-  en Enviar); se arreglaría reservando el alto del error o pintándolo tras el toque.
+  en Enviar); se arreglaría reservando el alto del error o pintándolo tras el toque. *(Decidido y hecho: ver abajo.)*
 - **La tarjeta "fuera" se atenúa de nuevo:** `.rv-tarjeta[data-estado="fuera"] .rv-cuerpo>*{opacity:.5}`.
 - **`.rv-estado:empty`** ya no es `display: none`: queda como solo lector (1 px recortado, `position: absolute`), sin
   caja ni hueco en la grilla, y la región `role="status"` existe antes del primer "Guardando…". En Chromium: el negro de
   una tarjeta "fuera" pasa de 0,0,0 a 127,127,127, `getByRole('status')` la encuentra vacía y la tarjeta mide lo mismo
   vacía (106 px) y con texto (134 px). Tests de CSS en `publico/revision.test.js`.
+
+**2026-11-30 · el primer toque tras un dato mal escrito (arreglo suelto).**
+- **La causa, medida** (Playwright, pointer táctil, build de test contra la base de mentira): el foco sale del campo
+  en el `mousedown` de un toque que ya terminó (`pointerdown` y `pointerup` van antes); el `focusout` pintaba ahí el
+  error y lo de abajo bajaba **27 px** (la pregunta bajo Calle, **38 px**) antes del `mouseup`. El clic iba al ancestro
+  común (`.fc-aprob`, `#fcForm`) y no marcaba ni enviaba. A 390 px con `origin/v5`: **9 de 16** primeros toques
+  perdidos (Celular, Nombre o "Pasaje 7" en Calle → aprobación, consentimiento, talla o Enviar); con mouse a 1280, 6 de
+  16. Comuna ya se salvaba (revisaba en un `setTimeout`) y un campo que quedó arriba de la pantalla también (el
+  _scroll anchoring_ de Chrome compensa).
+- **Decisión: pintarlo tras el toque**, no reservar el alto. Reservarlo abre un hueco vacío bajo cada uno de los ~10
+  campos (un cambio de diseño de golpe) y un error de dos líneas a 320 px movería igual. Pintarlo tras el toque no mueve
+  nada bajo el dedo (WCAG 2.5.x; también 3.2.1/3.2.2: nada cambia de lugar mientras se activa algo) y el aviso llega en
+  el mismo instante en que se suelta. Vale para todo lo que sale al salir de un campo: los errores de Nombre, Comuna,
+  Calle, Número, Depto, Referencia y Celular, y `#fc_calle_sug`.
+- **Cómo:** `trasElToque` en `enganchar`, con oyentes en captura en el `document`: `pointerdown` abre el toque y lo del
+  `focusout` queda pendiente; el `click` lo pinta en el acto (su blanco ya se fijó en el `mouseup`). Primero fue un
+  `setTimeout` tras el clic y no alcanzó: tras un toque Chrome atrasa los timers mientras llegan otras entradas (el
+  error de Nombre salía después del `fill` siguiente). `pointercancel` (desplazar) suelta en el acto y, tras `pointerup`
+  sin clic, a los 600 ms (`SOLTAR_MS`). Con teclado no hay toque: el error sale con Tab, como antes. Sin cambios de CSS.
+  `aria-describedby`, `aria-invalid` y "Revisa N datos" quedan iguales (el envío los sigue marcando todos).
+- **Tests:** 5 nuevos en `src/publico/formulario.test.js` (3 en rojo antes del arreglo; los 2 que ya pasaban fijan que
+  el teclado y `pointercancel` no esperan). 95.1 vuelve a marcar el consentimiento con un solo `tap` con el foco en un
+  Celular mal escrito, sin el `blur` que se agregó como parche, y pide la casilla marcada y el error visible.
+- **Verificación:** un script local de Playwright (16 casos: 4 datos mal escritos × 4 blancos, un solo toque cada uno)
+  da 16 de 16 a 390 y 320 px táctil y a 1280 con mouse; con `origin/v5`, 9 y 6 perdidos. Los pasos de 95.1 hasta el
+  resumen, contra la base de mentira: fallan en `toBeChecked` con `origin/v5` y pasan con el arreglo. Con teclado, Tab
+  desde Celular pinta el error con `aria-invalid="true"` y Enter en Enviar da "Revisa 9 datos…" con el foco en Nombre.
+- **Sin probar:** 95.1 entero no corrió (sin Docker: necesita el Supabase local); `npx playwright test --list` sin
+  errores. Tampoco en un celular de verdad ni con VoiceOver o TalkBack.

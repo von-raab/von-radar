@@ -194,8 +194,18 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - Errores con `aria-describedby` (sin `aria-live`: se leen al llegar al campo; la pregunta Sí / No lleva el suyo en el
   `fieldset`) y `#fcResumen` (`resumenErrores`, `role="alert"`), que se escribe solo al enviar: mientras se corrige no
   se reescribe (no se vuelve a anunciar) y se esconde cuando ya no queda ningún error.
-- Tests: `src/publico/formulario.test.js` (el HTML y, con un DOM de mentira, la calle, "No, gracias" y el resumen); E2E
-  `pruebas/s105-paginas-publicas.spec.mjs`.
+- **El primer toque (S105, arreglo suelto):** lo que se pinta al salir de un campo (su error, también el de Comuna, y
+  `#fc_calle_sug`) espera a que termine el toque o el clic que sacó el foco (`trasElToque` en `enganchar`). Con el
+  dedo, el foco sale en el `mousedown`, después de `pointerdown` y `pointerup`: pintado ahí, lo de abajo bajaba 27 px
+  (38 la pregunta bajo Calle) antes del `mouseup` y el clic caía en la caja de al lado, no en la casilla, la talla o
+  Enviar. Oyentes en captura en el `document`: `pointerdown` abre el toque; `click` lo cierra y pinta en el acto (su
+  blanco ya quedó fijo en el `mouseup`; no con `setTimeout`, que Chrome atrasa tras un toque); `pointercancel`
+  (desplazar) también; tras `pointerup` sin clic, a los 600 ms (`SOLTAR_MS`). Con teclado no hay toque: sale al
+  salir, como antes. No se reserva el alto del error: abriría huecos vacíos bajo cada campo (un cambio de diseño) y un
+  error de dos líneas a 320 px movería igual.
+- Tests: `src/publico/formulario.test.js` (el HTML y, con un DOM de mentira, la calle, "No, gracias", el resumen y el
+  primer toque); E2E `pruebas/s105-paginas-publicas.spec.mjs` y `pruebas/s95-formulario-completo.spec.mjs` (95.1 marca
+  el consentimiento con un solo `tap` con el foco en un Celular mal escrito).
 
 ### En el Radar
 
