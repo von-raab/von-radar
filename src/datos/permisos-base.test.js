@@ -35,3 +35,20 @@ describe('S104 · permisos por columna de la base', () => {
     for (const c of ['origen', 'created_at', 'created_by', 'carga', 'id']) expect(permitidas, c).not.toContain(c);
   });
 });
+
+describe('S104 · lo que prueba la CI por la Data API', () => {
+  // scripts/supabase-acceso-api.mjs (supabase.yml) pide cada tabla como una cuenta sin membresía y espera 200 con 0
+  // filas: con el permiso por columna de despachos, `select=*` (trae el teléfono) da 42501 y el paso falla.
+  const script = readFileSync(new URL('../../scripts/supabase-acceso-api.mjs', import.meta.url), 'utf8');
+
+  it('no pide select=* a una tabla con el permiso por columna', () => {
+    expect(script).not.toMatch(/\/rest\/v1\/\$\{tabla\}\?select=\*/);
+  });
+
+  it('a despachos le pide solo columnas que la base deja leer', () => {
+    const m = /despachos:\s*'([^']+)'/.exec(script);
+    expect(m, 'SELECT_DE.despachos').not.toBeNull();
+    const permitidas = ultimoGrant('select', 'despachos');
+    for (const c of lista(/** @type {RegExpExecArray} */ (m)[1])) expect(permitidas, c).toContain(c);
+  });
+});

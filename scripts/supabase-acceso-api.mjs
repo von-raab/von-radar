@@ -73,6 +73,10 @@ ok(!r.ok, 'registro abierto: cerrado para otro dominio', `status ${r.status}`);
 // La API admin (lo mismo que "Add user" en el dashboard) NO pasa por el hook "before user created": lo
 // comprobó esta CI. Si un admin crea la cuenta de alguien que no está en miembros, la cuenta existe pero
 // no ve nada: la barrera de fondo es la RLS (es_miembro). Por eso el orden es primero miembros, después la cuenta.
+// S104 (SB-05): despachos se lee por columna y sin el teléfono; `select=*` da 42501 aunque la RLS no deje ver ninguna
+// fila. Se piden columnas que la base da, para que lo que se pruebe sea la RLS (0 filas) y no el permiso.
+const SELECT_DE = { despachos: 'id,nombre,rut' };
+const selectDe = tabla => SELECT_DE[tabla] ?? '*';
 const CLAVE_NO_MIEMBRO = clave();
 r = await crearComoAdmin(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
 const idNoMiembro = r.datos?.id;
@@ -81,7 +85,7 @@ r = await entrar(NO_MIEMBRO, CLAVE_NO_MIEMBRO);
 const tokenNoMiembro = r.datos?.access_token;
 ok(r.ok && tokenNoMiembro, 'sin membresía: puede iniciar sesión', `status ${r.status}`);
 for (const tabla of ['personas', 'contactos', 'despachos', 'miembros']) {
-  r = await pedir(`/rest/v1/${tabla}?select=*&limit=5`, { token: tokenNoMiembro });
+  r = await pedir(`/rest/v1/${tabla}?select=${selectDe(tabla)}&limit=5`, { token: tokenNoMiembro });
   ok(r.ok && Array.isArray(r.datos) && r.datos.length === 0, `sin membresía: no recibe ninguna fila de ${tabla}`, `status ${r.status}`);
 }
 await pedir(`/auth/v1/admin/users/${idNoMiembro}`, { metodo: 'DELETE', ...comoServicio });
@@ -111,7 +115,7 @@ ok(r.ok, 'contraseña: acepta una de 6 o más solo con minúsculas', `status ${r
 // 2. Data API
 // ---------------------------------------------------------------------------------------
 for (const tabla of ['personas', 'contactos', 'despachos', 'miembros']) {
-  r = await pedir(`/rest/v1/${tabla}?select=*&limit=1`);
+  r = await pedir(`/rest/v1/${tabla}?select=${selectDe(tabla)}&limit=1`);
   ok(!r.ok, `Data API: anon no puede leer ${tabla}`, `status ${r.status}`);
 }
 

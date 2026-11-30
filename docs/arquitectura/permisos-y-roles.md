@@ -154,6 +154,9 @@ baja la app: lo que ninguna pantalla hace queda cerrado en la base.
 - **Una columna nueva de `campanas` que la app edite lleva su `grant update (columna) … to authenticated`**; una que
   `cargaDespachos` lea, su `grant select (columna)`. Sin eso el guardado da 42501.
 - Los E2E borran sus campañas como admin (`borrarCampana` de `sesiones.mjs`, por defecto `admin`).
+- Las pruebas de la CI contra la API (`scripts/supabase-acceso-api.mjs`) piden `despachos` con columnas que la base da
+  (`SELECT_DE`): con `select=*` la cuenta sin membresía recibiría 42501 en vez de 0 filas. `permisos-base.test.js` lo
+  amarra.
 
 ## Otras reglas de la base
 
