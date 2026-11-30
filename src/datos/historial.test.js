@@ -44,6 +44,11 @@ describe('contarSistema', () => {
     expect(pasos(red.llamadas[0])).toEqual([['select', 'id', { count: 'exact', head: true }], ['eq', 'persona_id', 'p1'],
       ['eq', 'origen', 'sistema']]);
   });
+  it('C3 (S108): de un creador fundido cuenta los de todas sus filas, como la línea de tiempo', async () => {
+    red.respuestas.push({ data: null, error: null, count: 6 });
+    expect(await contarSistema({ tipo: 'persona', id: 'ig:x', ids: ['ig:x', 'tt:x'] })).toBe(6);
+    expect(pasos(red.llamadas[0])[1]).toEqual(['in', 'persona_id', ['ig:x', 'tt:x']]);
+  });
   it('la columna depende de la ficha; si falla, null (el interruptor dice solo "Mostrar cambios del sistema")', async () => {
     red.respuestas.push({ data: null, error: { code: 'XX000', message: 'x' } });
     expect(await contarSistema({ tipo: 'propuesta', id: 7 })).toBeNull();

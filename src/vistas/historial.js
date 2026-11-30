@@ -237,7 +237,9 @@ const cargarMas = async st => {
   /** @type {HTMLElement | null} */ (st.raiz?.querySelector('.hist-mas, .hist-lista li:last-child button, .hist-lista'))?.focus?.();
 };
 const contarDelSistema = async st => {
-  st.nSistema = await contarSistema({ tipo: st.tipo, id: st.id });
+  // C3 (S108): de un creador fundido, los de todas sus filas (la línea de tiempo ya trae la familia)
+  const ids = st.tipo === 'persona' ? PID.get(st.id)?.ids ?? null : null;
+  st.nSistema = await contarSistema({ tipo: st.tipo, id: st.id, ids });
   pintarLista(st);
 };
 

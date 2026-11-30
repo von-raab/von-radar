@@ -140,6 +140,41 @@ describe('reemplazarDatos', () => {
   });
 });
 
+// C3 (v5.1, S108): un creador fundido (dos filas del mismo usuario) se encuentra con cualquiera de sus ids. Lo guardado
+// con el id de la otra fila (un favorito, un recordatorio, las etiquetas) apunta a la misma persona.
+describe('C3: PID con todos los ids de una fundida', () => {
+  const fila = (id, red, seg) => ({ id, usuario: 'fundida_sintetica', nombre: null, tramo: 'Nano', seg, er: 0.05,
+    origen: 'import', personalidad: [], extra: {}, updated_at: '2026-11-01' });
+  const cuenta = (n, id, red, seg) => ({ id: n, persona_id: id, red, usuario: 'fundida_sintetica', seg, extra: {} });
+  const fundida = (segIg, segTt) => filas({
+    personas: [fila('ig:fundida_sintetica', 'INSTA', segIg), fila('tt:fundida_sintetica', 'TIK_TOK', segTt)],
+    cuentas: [cuenta(1, 'ig:fundida_sintetica', 'INSTA', segIg), cuenta(2, 'tt:fundida_sintetica', 'TIK_TOK', segTt)],
+  });
+
+  it('PID.get con el id de la otra fila devuelve la persona fundida, con el mismo id antes y después del import', () => {
+    E.reemplazarDatos(adaptar(fundida(50000, 48000)));
+    const p = E.PID.get('ig:fundida_sintetica');
+    expect(p.fundida).toBe(2);
+    expect(E.PID.get('tt:fundida_sintetica')).toBe(p);
+    expect(p.id).toBe('ig:fundida_sintetica');
+    // el import siguiente da vuelta los seguidores: el id no cambia y los dos siguen llevando a la persona
+    E.reemplazarDatos(adaptar(fundida(50000, 52000)));
+    const q = E.PID.get('tt:fundida_sintetica');
+    expect(q.id).toBe('ig:fundida_sintetica');
+    expect(E.PID.get('ig:fundida_sintetica')).toBe(q);
+  });
+  it('agregarPersona y quitarPersona ponen y sacan todos sus ids', () => {
+    E.reemplazarDatos(adaptar(filas()));
+    const nueva = { id: 'man:nueva_sintetica', ids: ['man:nueva_sintetica', 'ig:nueva_sintetica'], u: 'nueva_sintetica',
+      cuentas: [] };
+    E.agregarPersona(nueva);
+    expect(E.PID.get('ig:nueva_sintetica')).toBe(nueva);
+    E.quitarPersona(nueva);
+    expect(E.PID.has('man:nueva_sintetica')).toBe(false);
+    expect(E.PID.has('ig:nueva_sintetica')).toBe(false);
+  });
+});
+
 describe('configGuardar', () => {
   it('H-bug 3: deja la fila cruda de config_equipo al día, así un rearmado no vuelve a la versión vieja', async () => {
     base.guardarConfig = async () => ({ version: 4 });

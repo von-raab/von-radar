@@ -34,8 +34,28 @@ let verTodos = () => {};
 
 /* ---------- lo que hay en memoria ---------- */
 const lista = () => /** @type {Favorito[]} */ (T.favoritos || []);
+// C3 (S108): un creador fundido se guardó con uno de sus ids (el de la otra fila, o el de antes de que la fusión
+// tuviera id estable). PID tiene todos: la ficha es la misma si lleva a la misma persona, y se nombra con su id de hoy.
+/** @param {string} tipo @param {string | number} ref */
+const refActual = (tipo, ref) => (tipo === 'persona' ? String(PID.get(String(ref))?.id ?? ref) : String(ref));
 /** @param {{tipo: string, ref: string}} f */
-const indiceDe = f => lista().findIndex(x => x.tipo === f.tipo && x.ref === f.ref);
+const indiceDe = f => lista().findIndex(x => x.tipo === f.tipo && refActual(x.tipo, x.ref) === refActual(f.tipo, f.ref));
+/**
+ * Favoritos o recientes con la ref de hoy (la de un creador fundido, su id de ahora), sin repetir la misma ficha: para
+ * la barra y para ⌘K.
+ * @template {{tipo: string, ref: string}} X
+ * @param {readonly X[]} l
+ * @returns {X[]}
+ */
+export const fichasAlDia = l => {
+  const vistas = new Set();
+  return l.flatMap(x => {
+    const ref = refActual(x.tipo, x.ref), k = `${x.tipo}:${ref}`;
+    if (vistas.has(k)) return [];
+    vistas.add(k);
+    return [ref === x.ref ? x : { ...x, ref }];
+  });
+};
 /** @param {Favorito} fila */
 const poner = fila => { const i = indiceDe(fila); if (i < 0) lista().push(fila); else lista()[i] = fila; };
 /** @param {{tipo: string, ref: string}} f */
@@ -61,7 +81,7 @@ const TIPO_TXT = { persona: 'Creador', campana: 'Campaña', propuesta: 'Propuest
  * @param {Ficha} f @param {string} [clase]
  */
 export const botonFavorito = (f, clase = 'pbtn sec') => {
-  const e = estrella(esFavorito(lista(), f));
+  const e = estrella(esFavorito(fichasAlDia(lista()), { tipo: f.tipo, id: refActual(f.tipo, f.id) }));
   return `<button type="button" class="${clase} fav-boton" data-accion="fav-alternar" data-fav-tipo="${esc(f.tipo)}"
   data-fav-ref="${esc(String(f.id))}" aria-pressed="${e.pulsada}"${attrsAtajo('favorito', e.accion)}>${ESTRELLA}<span>Favorito</span></button>`;
 };
@@ -69,7 +89,8 @@ export const botonFavorito = (f, clase = 'pbtn sec') => {
 const repintarEstrellas = () => {
   document.querySelectorAll('[data-accion="fav-alternar"]').forEach(b => {
     const el = /** @type {HTMLElement} */ (b);
-    const e = estrella(esFavorito(lista(), { tipo: /** @type {any} */ (el.dataset.favTipo), id: el.dataset.favRef || '' }));
+    const tipo = el.dataset.favTipo || '';
+    const e = estrella(esFavorito(fichasAlDia(lista()), { tipo, id: refActual(tipo, el.dataset.favRef || '') }));
     el.setAttribute('aria-pressed', String(e.pulsada));
     const r = rotuloAtajo('favorito', e.accion);
     el.title = r.title;
@@ -96,14 +117,16 @@ export const alternarFavorito = async f => {
       const x = lista()[indiceDe(clave)];
       if (!x) return true;
       sacar(clave); avisarCambio();
-      const y = await guardando(quitarFavorito(clave), 'el favorito', { id });
+      const y = await guardando(quitarFavorito({ tipo, ref: x.ref }), 'el favorito', { id });
       if (!y.ok) { poner(x); avisarCambio(); return false; }
       return true;
     } });
     return;
   }
+  // la fila de la base, con la ref con que se guardó (C3: puede ser otro id del mismo creador)
   sacar(clave); avisarCambio();
-  const r = await guardando(quitarFavorito(clave), 'el favorito', { id, reintentar: () => { void alternarFavorito(f); } });
+  const r = await guardando(quitarFavorito({ tipo, ref: antes.ref }), 'el favorito',
+    { id, reintentar: () => { void alternarFavorito(f); } });
   if (!r.ok) { poner(antes); avisarCambio(); sfx('nada'); return; }
   sfx('tick');
   avisar(textoAviso('quitar-favorito', nombre), { que: queFavorito(false, nombre), deshacer: async () => {
@@ -127,7 +150,7 @@ const itemHTML = (it, clase) => `<li><button type="button" class="${clase}" data
 /** Pinta "Favoritos" en la barra (escritorio) y en el menú (bajo 1100 px). Sin favoritos, no se ve. */
 export const pintarBarraFavoritos = () => {
   const barra = document.getElementById('bFavs'), menu = document.getElementById('mFavs');
-  const { items, total } = fichasDeBarra(lista(), tituloFicha);
+  const { items, total } = fichasDeBarra(fichasAlDia(lista()), tituloFicha);
   const todos = total > items.length
     ? `<button type="button" class="fav-todos" data-accion="fav-todos">Ver todos (${total})</button>` : '';
   if (barra) {

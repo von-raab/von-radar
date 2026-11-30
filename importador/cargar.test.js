@@ -441,8 +441,9 @@ describe('un usuario corregido por un admin (extra.alias)', () => {
 
 describe('una fusión que cambia de orden entre dos exports', () => {
   // El par 002 del fixture: dos plantillas medidas del mismo usuario (Instagram y TikTok), cada una con su pieza y su
-  // fila de hist. fundirPersonas toma como base la de más seguidores, y su id pasa a ser personas.id. Si en el export
-  // siguiente la otra sube de seguidores, la base cambia: el id de la persona no puede cambiar con ella.
+  // fila de hist. Hasta S108 fundirPersonas tomaba como base la de más seguidores (hoy, la de menor id: C3) y su id
+  // pasaba a ser personas.id. Si en el export siguiente la otra sube de seguidores, el id de la persona no puede
+  // cambiar: ni por la fusión ni por idsEstables (las personas cargadas con la regla de antes).
   const PAR = ['sint-fu-002-a', 'sint-fu-002-b'];
   // Una fila de despacho cruzada por el metaid de la segunda plantilla del par.
   const conDespacho = datos => { datos.meta.despachos.filas[7].metaid = PAR[1]; return datos; };
@@ -549,7 +550,8 @@ describe('una fusión que cambia de orden entre dos exports', () => {
   test('una persona manual con el id de la plantilla que no es la base, en una base vacía: no se adopta', async () => {
     const base = crearBaseMemoria();
     const datos = crearFixture();
-    const fundidas = datos.personas.filter(p => PAR.includes(p.id)).sort((a, b) => b.seg - a.seg);
+    // la base de la fusión es la de menor id (C3, S108): la otra es la segunda
+    const fundidas = datos.personas.filter(p => PAR.includes(p.id)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
     base.tablas.personas.push({ id: fundidas[1].id, usuario: 'otra', usuario_norm: 'otra', origen: 'manual', extra: {},
       personalidad: [], foto: null, version: 1 });
 

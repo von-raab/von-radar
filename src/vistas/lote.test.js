@@ -3,25 +3,27 @@
 // aviso dice cuántos quedan y por qué. Todo sintético.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({ quitarAgregados: [], motivos: [], campanas: [], pid: new Map() }));
+const h = vi.hoisted(() => ({ quitarAgregados: [], motivos: [], campanas: [], pid: new Map(), etiquetas: [] }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/avisos.js', () => ({ avisar: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: () => {} }));
 vi.mock('../ui/combobox.js', () => ({ combobox: () => ({}) }));
 vi.mock('../ui/descargar.js', () => ({ descargar: () => {} }));
 vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
-vi.mock('./alta-editor.js', () => ({ persDe: () => [], persTodas: () => [], persFijar: () => {} }));
+vi.mock('./alta-editor.js', () => ({ persDe: () => [], persDeFila: () => [], persTodas: () => [], persFijar: () => {} }));
 vi.mock('../ui/guardado.js', () => ({ guardando: p => p.then(valor => ({ ok: true, valor }), error => ({ ok: false, error })) }));
 vi.mock('../estado.js', () => ({ PID: h.pid, todasCampanas: () => h.campanas }));
 vi.mock('../datos/trabajo.js', () => ({
   leerCampanaCreadores: async () => [],
   crearCampanaCreadores: async filas => filas.map(f => ({ campana_id: f.campana_id, persona_id: f.persona_id })),
-  cambiarPersonalidadLote: async () => [],
+  // la base quita o pone la etiqueta en las filas que no la tenían como se pide: aquí, todas cambian
+  cambiarPersonalidadLote: async (ids, v, poner) => { h.etiquetas.push({ ids: [...ids], v, poner });
+    return { cambiados: [...ids], filas: [] }; },
   quitarCreador: async () => { throw new Error('Deshacer "Agregar a campaña…" ya no usa quitarCreador'); },
   quitarAgregados: async (cid, ids) => { h.quitarAgregados.push({ cid, ids: [...ids] }); return h.motivos; },
 }));
 
-const { loteACampana } = await import('./lote.js');
+const { loteACampana, etiquetarLote } = await import('./lote.js');
 
 const persona = id => ({ id, u: `sint_${id}`, redes: ['INSTA'], hist: [] });
 beforeEach(() => {
@@ -53,5 +55,26 @@ describe('Agregar a campaña… y su Deshacer', () => {
     h.motivos = ['p1', 'p2', 'p3'].map(id => ({ persona_id: id, motivo: 'publicaciones' }));
     expect(await r.deshacer()).toEqual({ ok: false, motivo: 'Quedan 3 en la campaña con publicaciones.' });
     expect(['p1', 'p2', 'p3'].map(id => h.pid.get(id).hist.length)).toEqual([1, 1, 1]);
+  });
+});
+
+// C3 (v5.1, S108): las etiquetas de un creador fundido viven en la fila de cada plantilla. Quitar una en lote la saca de
+// todas sus filas (la ficha las junta); ponerla va solo al id de la persona.
+describe('C3: etiquetar en lote a un creador fundido', () => {
+  beforeEach(() => {
+    h.etiquetas.length = 0;
+    const f = { ...persona('f1'), ids: ['f1', 'f2'], fundida: 2 };
+    h.pid.set('f1', f); h.pid.set('f2', f);
+  });
+  it('quitar va a todas sus filas y el aviso cuenta personas, no filas', async () => {
+    const r = await etiquetarLote(['f1', 'p1'], 'Serio', false);
+    expect(h.etiquetas[0].ids).toEqual(['f1', 'f2', 'p1']);
+    expect(r).toMatchObject({ ok: true, n: 2 });
+    await r.deshacer();
+    expect(h.etiquetas[1]).toEqual({ ids: ['f1', 'f2', 'p1'], v: 'Serio', poner: true });
+  });
+  it('poner va solo al id de la persona', async () => {
+    await etiquetarLote(['f1'], 'Serio', true);
+    expect(h.etiquetas[0].ids).toEqual(['f1']);
   });
 });

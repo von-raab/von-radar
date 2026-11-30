@@ -228,9 +228,10 @@ export const filasDespachos = (filas, personas) => {
 
 /* ---------- el id de una persona fundida, estable entre exports ---------- */
 /**
- * fundirPersonas toma como base la plantilla con más seguidores y su id pasa a ser personas.id. Si en el export
- * siguiente otra plantilla de la misma persona la supera, el id cambiaría: sus cuentas ya están en la base con el
- * id anterior, la carga contaría choques y se detendría (o, sin esa barrera, dejaría una persona huérfana).
+ * Hasta S108 fundirPersonas tomaba como base la plantilla con más seguidores y su id pasaba a ser personas.id; desde
+ * S108 (C3) la base es estable (la de menor id), pero las personas ya cargadas siguen con el id de la regla de antes.
+ * Si la fusión diera otro id que el de la base, sus cuentas ya están ahí con el anterior: la carga contaría choques y
+ * se detendría (o, sin esa barrera, dejaría una persona huérfana).
  *
  * Por eso el id se resuelve una vez por persona, ANTES de repartir filas, contra lo que ya está en la base. De los
  * `p.ids` de cada persona se miran los que ya son personas con origen 'import' (una persona manual nunca se adopta:

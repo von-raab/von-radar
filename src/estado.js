@@ -210,18 +210,30 @@ export const alcEsp = p => alcanceEsperado(p, CFG);
 // Índice por id. Buscar con P.find recorre las 6.504 personas, y hay pantallas que lo hacen una
 // vez por fila: la comparación, el brief de la campaña, las propuestas de scouting. Se mantiene
 // al día cuando entra alguien nuevo — el alta manual es lo único que agrega personas en vivo.
-export const PID = new Map(P.map(p => [p.id, p]));
+// C3 (S108): un creador fundido entra con cada id de `p.ids`, no solo con `p.id`. Lo guardado con el id de la otra
+// fila (un favorito, un recordatorio, una pieza, las etiquetas) lleva a la misma persona.
+/** @param {any} p */
+const idsDePersona = p => (Array.isArray(p.ids) && p.ids.length ? p.ids : [p.id]);
+/** @param {Map<any, any>} indice @param {any} p */
+const indexar = (indice, p) => {
+  indice.set(p.id, p);
+  idsDePersona(p).forEach(id => { if (!indice.has(id)) indice.set(id, p); });
+};
+export const PID = new Map();
+// primero los ids propios: si una persona suelta tiene el id de una fila de otra fundida (no debería), manda la suya
+const rearmarPID = () => { PID.clear(); P.forEach(p => PID.set(p.id, p)); P.forEach(p => indexar(PID, p)); };
+rearmarPID();
 // Cuántas veces cambiaron las personas desde que arrancó el Radar (una nueva, una edición): lo que
 // se calcula sobre toda la base y se guarda (los universos de Estadística) lo compara para saber
 // si quedó viejo.
 let VERSION_P = 0;
 export const versionP = () => VERSION_P;
 export const personasCambiaron = () => { VERSION_P++; };
-export const agregarPersona = p => { P.push(p); PID.set(p.id, p); personasCambiaron(); return p; };
+export const agregarPersona = p => { P.push(p); indexar(PID, p); personasCambiaron(); return p; };
 // La vuelta atrás de un alta que la base no aceptó (S19): sale de P y del índice.
 export const quitarPersona = p => {
   const i = P.indexOf(p); if (i >= 0) P.splice(i, 1);
-  if (PID.get(p.id) === p) PID.delete(p.id);
+  [p.id, ...idsDePersona(p)].forEach(id => { if (PID.get(id) === p) PID.delete(id); });
   personasCambiaron();
 };
 /**
@@ -333,8 +345,7 @@ export const reemplazarDatos = (nuevos, conservar = new Set()) => {
   const nuevasP = agrupar(D.personas);
   completar(nuevasP);
   P.splice(0, P.length, ...nuevasP);
-  PID.clear();
-  P.forEach(p => PID.set(p.id, p));
+  rearmarPID();
   invalidarFitER();
   recalcER();
   personasCambiaron();

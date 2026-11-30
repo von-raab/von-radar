@@ -119,16 +119,35 @@ export const fundirHist = or => {
 };
 
 /**
+ * La plantilla cuyo id es el de la persona fundida (C3, S108): la de un alta manual si hay, si no la de menor id. No
+ * mira seguidores, así que el id no cambia entre imports. Lo que se guardó con otro id de la persona se encuentra igual
+ * (`PID` tiene cada id de `p.ids`; la línea de tiempo lee la familia).
+ * @param {Persona[]} g las plantillas de un mismo usuario (una o más)
+ * @returns {Persona}
+ */
+export const baseEstable = g => {
+  const id = x => String(x.id);
+  const candidatas = g.some(x => x.manual) ? g.filter(x => x.manual) : g;
+  return candidatas.reduce((a, x) => (id(x) < id(a) ? x : a));
+};
+
+/**
  * Junta en una persona las plantillas de un mismo usuario. No modifica las que recibe.
  * @param {Persona[]} g dos o más plantillas del mismo usuario
  * @param {number} [erTope] el tope de engagement confiable (`CFG.er_tope`, S63)
  * @returns {Persona}
  */
 export function fundirPersonas(g, erTope = ER_TOPE_DEF) {
-  // La plantilla base es la medida con más seguidores: su id y su foto mandan.
-  const or = [...g].sort((a, b) => ((a.sc ? 1 : 0) - (b.sc ? 1 : 0)) || ((b.seg || 0) - (a.seg || 0)));
-  const base = or[0];
-  const p = Object.assign({}, base);
+  // La foto y lo demás que no se calcula salen de la medida con más seguidores (`mayor`). El id NO (C3, S108): con
+  // seguidores, un import que da vuelta las cifras le cambiaba el id a la persona y lo guardado con el de antes
+  // (notas, favorito, recordatorios, etiquetas) quedaba colgando. La base es estable: la de un alta manual si hay, si
+  // no la de menor id. `or` (y `p.ids`) es la base primero y después las demás, de más a menos seguidores.
+  const porSeg = [...g].sort((a, b) => ((a.sc ? 1 : 0) - (b.sc ? 1 : 0)) || ((b.seg || 0) - (a.seg || 0)));
+  const mayor = porSeg[0];
+  const base = baseEstable(g);
+  const or = [base, ...porSeg.filter(x => x !== base)];
+  const p = Object.assign({}, mayor);
+  p.id = base.id;
   p.fundida = or.length;
   p.ids = or.map(x => x.id);
 

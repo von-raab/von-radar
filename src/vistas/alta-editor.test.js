@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   P: [], PID: new Map(), T: { pers: {}, ediciones: {}, firmas: {} }, dom: new Map(), b: true,
   ediciones: [], cuentas: [], alGuardarCuentas: null, alSubirFoto: null,
   // bug #16: la personalidad en la "base" (cambiar_personalidad pone o quita una sobre esta lista) y lo que se mandó
-  enBase: {}, enviadas: [], acciones: {}, avisos: [], agregadas: [], foco: null,
+  enBase: {}, enviadas: [], enviadasA: [], acciones: {}, avisos: [], agregadas: [], foco: null,
   // contactos a pedido: los ids ya leídos (datos/memoria.js de mentira), los pedidos y qué contesta la base
   leidos: new Set(), pedidosContacto: [], leerContactos: null, contactoBase: {},
 }));
@@ -23,7 +23,7 @@ vi.mock('../datos/trabajo.js', () => ({
   guardarEdiciones: async filas => { h.ediciones.push(...filas); return filas.map(() => ({ autor: 'u-yo', creado: '2026-11-16' })); },
   guardarPersonalidad: async (id, lista) => { h.enviadas.push(lista); h.enBase[id] = lista; return [{ id, personalidad: lista }]; },
   cambiarPersonalidad: async (id, v, poner) => {
-    h.enviadas.push([v, poner]);
+    h.enviadas.push([v, poner]); h.enviadasA.push(id);
     const l = h.enBase[id] || [];
     h.enBase[id] = poner ? (l.includes(v) ? l : [...l, v]) : l.filter(x => x !== v);
     return [{ id, personalidad: h.enBase[id] }];
@@ -202,6 +202,46 @@ describe('la personalidad (bug #16)', () => {
     expect(r.ok).toBe(true);
     expect(h.enviadas).toEqual([['Muy divertido', true]]);
     expect(E.persDe('p1')).toEqual(['Gracioso', 'Muy divertido']);
+  });
+});
+
+// C3 (v5.1, S108): las etiquetas de un creador fundido viven en la fila de cada plantilla (personas.personalidad). La
+// ficha las junta todas, con cualquiera de sus ids; las nuevas van al id de la persona y quitar una la saca de la fila
+// donde está.
+describe('C3: la personalidad de un creador fundido', () => {
+  const fundida = () => {
+    const p = { ...persona(), id: 'f1', ids: ['f1', 'f2'], fundida: 2 };
+    h.P.splice(0, h.P.length, p); h.PID.clear(); h.PID.set('f1', p); h.PID.set('f2', p);
+    return p;
+  };
+  beforeEach(() => {
+    Object.keys(h.T.pers).forEach(k => delete h.T.pers[k]);
+    Object.keys(h.enBase).forEach(k => delete h.enBase[k]);
+    h.enviadas.length = 0; h.enviadasA.length = 0; h.avisos.length = 0;
+  });
+  it('junta las etiquetas de todas sus filas, sin repetir, con cualquiera de sus ids', () => {
+    const p = fundida();
+    h.T.pers.f1 = ['Gracioso']; h.T.pers.f2 = ['Serio', 'Gracioso'];
+    expect(E.persDe('f1')).toEqual(['Gracioso', 'Serio']);
+    expect(E.persDe('f2')).toEqual(['Gracioso', 'Serio']);
+    expect(E.persChips(p, false)).toContain('Serio');
+  });
+  it('quitar una que está en la otra fila la saca de esa fila', async () => {
+    fundida();
+    h.T.pers.f2 = ['Serio']; h.enBase.f2 = ['Serio'];
+    const r = await E.persToggle('f1', 'Serio');
+    expect(r.ok).toBe(true);
+    expect(h.enviadasA).toEqual(['f2']);
+    expect(h.enviadas).toEqual([['Serio', false]]);
+    expect(h.enBase.f2).toEqual([]);
+    expect(E.persDe('f1')).toEqual([]);
+  });
+  it('poner una que no tiene va al id de la persona', async () => {
+    fundida();
+    h.T.pers.f2 = ['Serio']; h.enBase.f2 = ['Serio'];
+    await E.persToggle('f1', 'Cercano');
+    expect(h.enviadasA).toEqual(['f1']);
+    expect(E.persDe('f1')).toEqual(['Cercano', 'Serio']);
   });
 });
 

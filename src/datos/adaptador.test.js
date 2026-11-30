@@ -319,20 +319,20 @@ describe('creador fundido: cada cuenta sabe de qué fila de personas es', () => 
     seg, er: null, tramo: null, audiencia: {}, audiencia_manual, extra: {} });
   const filas = {
     personas: [persona('m1', 'ana_fundida', 150000), persona('m2', 'Ana_Fundida', 900000)],
-    cuentas: [cuenta('m1', 'INSTA', 150000, { mujeres: '60' }), cuenta('m2', 'TIK_TOK', 900000)],
+    cuentas: [cuenta('m1', 'INSTA', 150000), cuenta('m2', 'TIK_TOK', 900000, { mujeres: '60' })],
     contactos: [], campanas: [], campana_creadores: [], piezas: [], despachos: [], config_equipo: [],
   };
   test('cuentaDe conserva la persona_id de la fila', () => {
     const { personas } = adaptar(filas);
     expect(personas.map(p => p.cuentas.map(c => c.persona_id))).toEqual([['m1'], ['m2']]);
   });
-  test('ya fundido, el análisis de la cuenta de Instagram se busca y se guarda en la fila m1, donde está', () => {
+  test('ya fundido, el análisis de la cuenta de TikTok se busca y se guarda en la fila m2, donde está', () => {
     const { personas, trabajo } = adaptar(filas);
     const [p] = agruparPersonas(personas);
-    expect(p.id).toBe('m2');
-    const ig = p.cuentas.find(c => c.red === 'INSTA');
-    const clave = personaDeCuenta(p, ig) + '|' + ig.red;
-    expect(clave).toBe('m1|INSTA');
+    expect(p.id).toBe('m1');   // la base es la de menor id (C3, S108), no la de más seguidores
+    const tt = p.cuentas.find(c => c.red === 'TIK_TOK');
+    const clave = personaDeCuenta(p, tt) + '|' + tt.red;
+    expect(clave).toBe('m2|TIK_TOK');
     expect(trabajo.aud[clave]).toEqual({ mujeres: '60' });
   });
 });

@@ -30,7 +30,7 @@ import { estadoSeleccion, textosSeleccion, sobreTope } from '../calculo/seleccio
 import { extraInvitado } from '../calculo/invitados.js';
 import { TRAMO_LBL } from '../calculo/personas.js';
 import { PID, todasCampanas } from '../estado.js';
-import { persDe, persTodas, persFijar } from './alta-editor.js';
+import { persDeFila, persTodas, persFijar } from './alta-editor.js';
 
 /**
  * @typedef {{ok: true, n: number, texto: string, accion: string, que?: string, deshacer?: () => unknown,
@@ -129,18 +129,23 @@ const sacarDeCampana = async (camp, ids) => {
 
 /**
  * Pone o quita una etiqueta de personalidad a varios (la RPC cambiar_personalidad_lote) y deja la memoria como quedó
- * en la base. Deshacer: la misma RPC al revés, solo con los que cambiaron.
+ * en la base. Deshacer: la misma RPC al revés, solo con los que cambiaron. C3 (S108): un creador fundido tiene sus
+ * etiquetas en la fila de cada plantilla (la ficha las junta): quitar va a todas sus filas y poner, a su id. El aviso
+ * cuenta personas, no filas.
  * @param {string[]} ids @param {string} v @param {boolean} poner
  * @returns {Promise<Resultado>}
  */
 export const etiquetarLote = async (ids, v, poner) => {
-  const r = await guardando(cambiarPersonalidadLote(ids, v, poner), 'las etiquetas', { id: `lote|${v}` });
+  const filasDe = id => { const p = PID.get(id); return !poner && Array.isArray(p?.ids) && p.ids.length ? p.ids : [id]; };
+  const pedidos = [...new Set(ids.flatMap(filasDe).map(String))];
+  const r = await guardando(cambiarPersonalidadLote(pedidos, v, poner), 'las etiquetas', { id: `lote|${v}` });
   if (!r.ok) return { ok: false, texto: r.error?.message || 'No se guardaron las etiquetas.' };
   const { cambiados, filas } = r.valor;
   aplicarEtiqueta(cambiados, filas, v, poner);
-  const texto = textoLote({ accion: poner ? 'poner-etiqueta' : 'quitar-etiqueta', n: cambiados.length, destino: v,
-    yaEstaban: ids.length - cambiados.length });
-  return { ok: true, n: cambiados.length, accion: poner ? 'poner-etiqueta' : 'quitar-etiqueta', texto, que: texto,
+  const n = new Set(cambiados.map(id => String(PID.get(id)?.id ?? id))).size;
+  const texto = textoLote({ accion: poner ? 'poner-etiqueta' : 'quitar-etiqueta', n, destino: v,
+    yaEstaban: ids.length - n });
+  return { ok: true, n, accion: poner ? 'poner-etiqueta' : 'quitar-etiqueta', texto, que: texto,
     deshacer: cambiados.length ? async () => {
       const d = await guardando(cambiarPersonalidadLote(cambiados, v, !poner), 'las etiquetas', { id: `lote|${v}` });
       if (!d.ok) return d;
@@ -155,7 +160,7 @@ const aplicarEtiqueta = (cambiados, filas, v, poner) => {
   cambiados.forEach(id => {
     const enBase = porId.get(id);
     if (Array.isArray(enBase)) { persFijar(id, enBase); return; }
-    const antes = persDe(id);
+    const antes = persDeFila(id);
     persFijar(id, poner ? (antes.some(x => x.toLowerCase() === v.toLowerCase()) ? antes : [...antes, v]) : antes.filter(x => x !== v));
   });
 };

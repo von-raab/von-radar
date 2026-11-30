@@ -56,7 +56,7 @@ import { pintarCampana, montarCampana, abrirCampanaVista, campanaVista } from '.
 import { montarRecordatorios, abrirRecordar, fichaParaRecordar, nombreFicha } from './vistas/recordatorios.js';
 import { montarResponsables } from './vistas/responsables.js';
 import { montarHistoriales, enfocarNota } from './vistas/historial.js';
-import { montarFavoritos, recientes } from './vistas/favoritos.js';
+import { montarFavoritos, recientes, fichasAlDia } from './vistas/favoritos.js';
 import { montarBandeja, avisosDeBandeja } from './vistas/bandeja.js';
 import { VISTA_EQUIPO } from './calculo/responsables.js';
 import { montarResumenMiDia } from './vistas/midia-resumen.js';
@@ -375,9 +375,10 @@ const vistasPaleta = () => vistasQueVe([
   { id: VISTA_EQUIPO.vista, titulo: 'Equipo', sub: 'Qué tiene a cargo cada persona', claves: 'responsables responsabilidades asignados tareas personas' },
 ]);
 const abrirPaleta = montarPaleta({
-  // S91: con los favoritos (T.favoritos) y los recientes de este aparato, que van primero con la consulta vacía
+  // S91: con los favoritos (T.favoritos) y los recientes de este aparato, que van primero con la consulta vacía; C3
+  // (S108): con el id de hoy de un creador fundido, aunque se hayan guardado con otro de sus ids
   fuentes: () => ({ creadores: P, campanas: todasCampanas(), propuestas: scPropuestas(), vistas: vistasPaleta(),
-    favoritos: T.favoritos, recientes: recientes() }),
+    favoritos: fichasAlDia(T.favoritos), recientes: fichasAlDia(recientes()) }),
   alElegir: async e => {
     if (e.id === 'recordar') { const f = fichaParaRecordar(); if (f) abrirRecordar(f); return; }
     if (e.id === 'atajos') { abrirAyuda(); return; }

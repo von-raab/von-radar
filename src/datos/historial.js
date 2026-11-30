@@ -29,13 +29,15 @@ export const leerLineaDeTiempo = async ({ tipo, id, antes = null, sistema = fals
 
 /**
  * Cuántos cambios del sistema tiene la ficha (para "Mostrar cambios del sistema (N)"), sin traer filas. Si falla,
- * null: el interruptor se muestra sin el número.
- * @param {{tipo: TipoFicha, id: string | number}} o
+ * null: el interruptor se muestra sin el número. De un creador fundido, con `ids` (todas sus filas, C3 S108), cuenta
+ * los de toda la familia, como la línea de tiempo.
+ * @param {{tipo: TipoFicha, id: string | number, ids?: readonly string[] | null}} o
  * @returns {Promise<number | null>}
  */
-export const contarSistema = async ({ tipo, id }) => {
+export const contarSistema = async ({ tipo, id, ids = null }) => {
   try {
-    const r = await supabase.from('historial').select('id', { count: 'exact', head: true }).eq(COLUMNA[tipo], id)
+    const q = supabase.from('historial').select('id', { count: 'exact', head: true });
+    const r = await (ids && ids.length > 1 ? q.in(COLUMNA[tipo], [...ids]) : q.eq(COLUMNA[tipo], id))
       .eq('origen', 'sistema');
     return r.error || typeof r.count !== 'number' ? null : r.count;
   } catch { return null; }
