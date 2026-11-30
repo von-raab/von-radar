@@ -233,8 +233,8 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
 
   Sin `[despues]`, el después es el árbol actual: lo versionado y lo nuevo sin ignorar, tal como está en el disco.
   Opciones: `--vistas a,b`, `--anchos 1280,390` (cualquier ancho en px, de 240 a 3840), `--temas claro,oscuro`,
-  `--detalle` y `--salida <carpeta>` (fuera del repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (19 vistas ×
-  2 anchos × 2 temas = 76 pares, más el ancho de la página en 320 y 768 px), ~4 min. Para barrer todos los anchos
+  `--detalle` y `--salida <carpeta>` (fuera del repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (20 vistas ×
+  2 anchos × 2 temas = 80 pares, más el ancho de la página en 320 y 768 px), ~4 min. Para barrer todos los anchos
   comunes: `--anchos 320,360,390,414,600,768,1024 --temas claro` (el desborde no depende del tema).
 - **Qué hace:** por cada versión copia el código a una carpeta temporal fuera del repo (`git archive`; el árbol actual,
   archivo por archivo), usa el `node_modules` del repo si su `package-lock.json` es igual (si no, `npm ci` en la
@@ -290,12 +290,17 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   `base-falsa.mjs` (con filas inventadas si una vista la pinta; si la carga la lee, con todas sus columnas), y la
   pantalla a `VISTAS` de `capturar.mjs` (el botón que la abre y el selector que dice que ya se ve). Un `<dialog>`
   que queda abierto se cierra antes de la vista que sigue (`cerrarFicha` cierra también `#piezaPanel`, la vista
-  `pieza` de S103: el panel de una pieza aprobada en la pestaña del cliente). Datos siempre
+  `pieza` de S103: el panel de una pieza aprobada en la pestaña del cliente). Un estado que se queda en la pantalla va
+  al final de las del Radar: `guardado-error` (Creadores con un error de guardado a la vista, 2026-11-30) hace que el
+  favorito de la ficha no se guarde (`page.route` contesta 500 solo a esa escritura) y deja la barra con "No se guardó
+  el favorito…" y Reintentar; el error no se va solo y saldría en las vistas que vienen después (lo vigila
+  `revision.test.js`). Así se midió la fila de arriba con un error: 435, 485 y 822 px a 320, 390 y 768. Datos siempre
   inventados: nombres "Ficticio", RUT `FICTICIO-nn`, correos `@example.com`.
 - **Qué no cubre:** las interacciones (menús abiertos, editar, arrastrar en el tablero, diálogos, Kal.AI): solo cada
-  pantalla tal como abre. Entra como admin: lo que ve un `equipo` no se mira. Ni la RLS ni lo que devuelve la base de
-  verdad (los datos son siempre los mismos), ni las fotos (nadie tiene), ni el build de producción con su CSP
-  (`s22-csp.spec.mjs`). No reemplaza los E2E (`npm test`): una pantalla igual puede funcionar mal.
+  pantalla tal como abre (y el error de guardado de `guardado-error`), ni el puntero del dedo (`pointer:coarse`). Entra
+  como admin: lo que ve un `equipo` no se mira. Ni la RLS ni lo que devuelve la base de verdad (los datos son siempre
+  los mismos), ni las fotos (nadie tiene), ni el build de producción con su CSP (`s22-csp.spec.mjs`). No reemplaza los
+  E2E (`npm test`): una pantalla igual puede funcionar mal.
 
 ## Abrir la app en local
 

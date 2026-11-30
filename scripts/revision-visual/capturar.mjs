@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { crearBaseFalsa, SESION, AHORA, TOKEN_FORM, TOKEN_LISTA } from './base-falsa.mjs';
+import { crearBaseFalsa, SESION, AHORA, SUPA, TOKEN_FORM, TOKEN_LISTA } from './base-falsa.mjs';
 
 /** Los anchos que se capturan y comparan, si no se pide otra cosa (--anchos acepta cualquiera, de 240 a 3840). */
 export const ANCHOS = [1280, 390];
@@ -96,6 +96,20 @@ export const VISTAS = [
   { nombre: 'auditoria', que: 'Auditoría', abrir: ir('[data-ir-b="audit"]', '#vAudit:not(.oculto) #audKpis > *') },
   { nombre: 'eficiencia', que: 'Eficiencia', abrir: ir('[data-ir-b="efic"]', '#vEfic:not(.oculto)') },
   { nombre: 'equipo', que: 'Equipo (responsabilidades)', abrir: ir('[data-ir-b="equipo"]', '#vEquipo:not(.oculto)') },
+  // Creadores con un error de guardado a la vista: el favorito de la ficha no se guarda (la base contesta 500) y la
+  // barra de arriba dice "No se guardó el favorito…" con Reintentar. Va la última de las del Radar: el error queda
+  // a la vista hasta que se reintenta o se cierra, y saldría en las vistas que vienen después.
+  { nombre: 'guardado-error', que: 'Creadores con un error de guardado (Reintentar)', abrir: async p => {
+    await ir('#navBusca', '#grid .carta')(p); await clic(p, '#grid .carta'); await p.waitForSelector('#ficha:not([inert]) [data-accion="fav-alternar"]');
+    const favoritos = u => u.href.startsWith(SUPA + '/rest/v1/favoritos');
+    const falla = r => (r.request().method() === 'GET' ? r.fallback()
+      : r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: 'falla de mentira' }) }));
+    await p.route(favoritos, falla);
+    try {
+      await clic(p, '#ficha [data-accion="fav-alternar"]');
+      await p.waitForSelector('#guardado[data-estado="error"] + #guardadoAcc:not([hidden])');
+    } finally { await p.unroute(favoritos, falla); }
+    await cerrarFicha(p); await p.waitForSelector('#vBusca:not(.oculto) #grid .carta'); } },
   { nombre: 'publico-form', que: 'el formulario del creador (/p/form)', ruta: `/p/form/${TOKEN_FORM}`, listo: '#fcForm' },
   { nombre: 'publico-lista', que: 'la lista para el cliente (/p/lista)', ruta: `/p/lista/${TOKEN_LISTA}`, listo: '.pl-lista' },
 ];

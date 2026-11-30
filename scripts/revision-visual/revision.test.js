@@ -44,6 +44,11 @@ test('las vistas tienen nombres únicos y cada una sabe cómo abrirse', () => {
   expect(elegir({}).vistas).toEqual(nombres);
 });
 
+test('el error de guardado va al final de las del Radar: queda a la vista y saldría en las que vienen después', () => {
+  const delRadar = VISTAS.filter(v => v.abrir).map(v => v.nombre);
+  expect(delRadar.at(-1)).toBe('guardado-error');
+});
+
 test('fueraDe: la carpeta tiene que quedar fuera del repo', () => {
   expect(fueraDe('/tmp/radar-revision', '/Users/x/repo')).toBe(true);
   expect(fueraDe('/Users/x/repo-hermano', '/Users/x/repo')).toBe(true);
