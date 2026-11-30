@@ -149,11 +149,19 @@
   :root[data-diseno="b"] header nav button .lbl{display:inline!important}
   :root[data-diseno="b"] .bsecciones{display:none!important}
   :root[data-diseno="b"] main{padding:0 20px 88px}
-  /* S107: en la barra de arriba el texto del error le cede su ancho al botón de al lado: la fila mide lo mismo que
-     antes de que hubiera botón. Revisión v5.1: entre 700 y 1099 px cabe con su palabra ("Reintentar", como dice el
-     aviso); bajo 700, queda en su dibujo (abajo) */
-  :root[data-diseno="b"] .hcta .guardado-acc{align-self:center}
-  :root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden])){max-width:calc(min(46vw,420px) - 100px)}
+  /* Con un error de guardado (o sin conexión) a la vista, el aviso y su botón no caben en la fila de arriba junto a la
+     sesión: la ensanchaban (Creadores: 485 px a 390, 822 a 768). Van en su propia franja, abajo de la barra y a todo
+     el ancho, y la barra le guarda su lugar (padding-bottom): la franja no tapa nada. Ahí el texto tiene hasta dos
+     líneas y el botón dice su palabra ("Reintentar", como dice el aviso; con el dedo, 44 px). El aire de arriba y de
+     abajo del texto es un borde transparente, que pinta el fondo y no deja asomar la 3.ª línea como el padding. Sin
+     error, la envoltura no se dibuja: "Guardando…" y "Guardado" siguen en la fila */
+  :root[data-diseno="b"] header:has(.guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    padding-bottom:calc(44px + 10px)}
+  :root[data-diseno="b"] .guardado-fila:has(> .guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    display:flex;position:absolute;left:16px;right:16px;bottom:10px;height:44px;align-items:center;gap:8px}
+  :root[data-diseno="b"] .guardado-fila:has(> .guardado:is([data-estado="error"],[data-estado="sin-conexion"])) .guardado{
+    flex:1 1 auto;min-width:0;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow:hidden;white-space:normal;line-height:1.35;padding-block:0;border-block:4px solid transparent}
 }
 @media (max-width:700px){
   :root[data-diseno="b"] main{padding:0 16px 80px}
@@ -184,9 +192,11 @@
   font-size:13.5px;font-weight:600}
 :root[data-diseno="b"] .pbtn.tut:hover{background:var(--b-surface);border-color:var(--b-text)}
 :root[data-diseno="b"] .guardado{font-size:12.5px;color:var(--b-muted)}
+/* el estado y su botón van juntos (index.html): la envoltura no se dibuja, salvo la franja del error bajo 1100 px */
+:root[data-diseno="b"] .guardado-fila{display:contents}
 /* S107 (P13): al lado del estado, un botón de verdad que aparece solo con un error a la vista: "Reintentar" si se puede
-   reintentar desde ahí, "Cerrar" (con su aria-label) si solo se puede descartar. Bajo 1100 px queda en su dibujo, ↻ o
-   ✕, con el nombre para el lector de pantalla */
+   reintentar desde ahí, "Cerrar" (con su aria-label) si solo se puede descartar. Con la barra plegada queda en su
+   dibujo, ↻ o ✕, con el nombre para el lector de pantalla; bajo 1100 px va en la franja del error, con su palabra */
 :root[data-diseno="b"] .guardado-acc{flex:none;align-self:center;min-height:28px;padding:2px 10px;font:inherit;
   font-size:12.5px;font-weight:600;color:var(--b-text);background:var(--b-surface);border:1px solid var(--b-control-borde);
   border-radius:var(--b-r-control);cursor:pointer;white-space:nowrap}
@@ -474,12 +484,6 @@
    marca queda en el sello "VR", como con la barra plegada (el nombre ya está en la pestaña y en la entrada) */
 @media (max-width:699.98px){
   :root[data-diseno="b"] header .marca{display:none}
-  /* S107: el botón de al lado del guardado queda en su dibujo, ↻ o ✕ (con su nombre para el lector y, revisión v5.1,
-     un title que lo dice al pasar el mouse), y el texto del error le cede su ancho */
-  :root[data-diseno="b"] .hcta .guardado-acc{width:34px;height:34px;padding:0;font-size:0}
-  :root[data-diseno="b"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
-  :root[data-diseno="b"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
-  :root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden])){max-width:calc(min(46vw,420px) - 52px)}
   /* y Kal.AI queda en su carita (su nombre sigue para los lectores de pantalla y en el título) */
   :root[data-diseno="b"] .hcta .tut{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:0;gap:0;
     justify-content:center}
@@ -758,6 +762,9 @@
   :root[data-diseno="b"]:has(#vScout:not(.oculto) :is(#scLoteBarra,#scSugBarra).on:not([hidden])){
     scroll-padding-bottom:calc(var(--b-barra) + var(--b-lote-alto) + 24px)}
   :root[data-diseno="b"] header{padding-bottom:10px}
+  /* la franja del error de guardado, justo abajo de la fila (la barra de las secciones está abajo de la pantalla) */
+  :root[data-diseno="b"] header:has(.guardado:is([data-estado="error"],[data-estado="sin-conexion"])){
+    padding-bottom:calc(44px + 18px)}
   /* 20 columnas: las 5 de la barra ocupan 4 cada una; las 4 que despliega "Más", 5 cada una */
   :root[data-diseno="b"] header nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
     grid-template-columns:repeat(20,minmax(0,1fr));gap:4px 0;margin:0;overflow:visible;

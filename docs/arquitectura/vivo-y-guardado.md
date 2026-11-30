@@ -52,7 +52,9 @@ guardados".
   `scSinGuardar()` de Scouting.
 - La barra (S107): `#guardado` es un `<span role="status">` con el estado y `#guardadoAcc`, al lado, un `<button>` que
   aparece solo con un error a la vista. `pintar(estado, texto, boton)` recibe qué hace: `'reintentar'`, `'cerrar'` o
-  `''` (guardando, guardado o solo "Sin conexión"). El botón llama a `alClic`.
+  `''` (guardando, guardado o solo "Sin conexión"). El botón llama a `alClic`. Bajo 1100 px, un error o "Sin conexión"
+  va en su propia franja, abajo de la barra de arriba (solo CSS: `.guardado-fila`, ver
+  [estilos-y-ui.md](estilos-y-ui.md)); `pintar` no cambia.
 - Con `reintentar` (hoy la propuesta de Scouting: `scReintentar`) el error dice "Toca Reintentar" y el botón
   Reintentar lo reintenta (`alClic`) en vez de descartarlo; sin él, el botón dice "Cerrar" y descarta el error.
 

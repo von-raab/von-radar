@@ -178,31 +178,58 @@ describe('S107 · P11: las casillas chicas tienen 44 px al tacto, sin cambiar su
   });
 });
 
-// Revisión v5.1 de S107: bajo 1100 px el botón de al lado del guardado quedaba en su dibujo (↻ o ✕) mientras el aviso
-// decía "Toca Reintentar". Entre 700 y 1099 px hay lugar (el texto del error tiene ~300 px): dice su palabra. Solo bajo
-// 700 px, donde no cabe, queda en el dibujo (con el title que pone ui/guardado.js y su nombre para el lector).
-describe('revisión v5.1: el botón del guardado dice "Reintentar" donde cabe', () => {
-  const sel = ':root[data-diseno="b"] .hcta .guardado-acc';
-  test('entre 700 y 1099 px no se achica a dibujo y el texto del error le cede su ancho', () => {
-    const r = reglas(bloques(css('b/base.css'), '@media (max-width:1099.98px)'));
-    expect(cuerpoDe(r, sel)).not.toMatch(/font-size:0/);
-    expect(cuerpoDe(r, `${sel}::before`)).toBe('');
-    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden]))'))
-      .toMatch(/max-width:calc\(min\(46vw,420px\) - 100px\)/);
-  });
-  test('con la barra plegada (64 px de ancho), también el dibujo: "Reintentar" (82 px) se salía de la barra', () => {
+// Revisión v5.1 de S107: con la barra plegada (64 px) el botón de al lado del guardado queda en su dibujo.
+describe('revisión v5.1: con la barra plegada, el botón del guardado queda en su dibujo', () => {
+  test('"Reintentar" (82 px) se salía de la barra de 64 px: ↻ o ✕, con su title', () => {
     const r = reglas(bloques(css('b/base.css'), '@media (min-width:1100px)'));
     const p = ':root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc';
     expect(cuerpoDe(r, p)).toMatch(/width:34px;height:34px;padding:0;font-size:0/);
     expect(cuerpoDe(r, `${p}::before`)).toMatch(/content:"↻"/);
     expect(cuerpoDe(r, `${p}[aria-label]::before`)).toMatch(/content:"✕"/);
   });
-  test('bajo 700 px, el dibujo: ↻ para Reintentar, ✕ para Cerrar', () => {
-    const r = reglas(bloques(css('b/base.css'), '@media (max-width:699.98px)'));
-    expect(cuerpoDe(r, sel)).toMatch(/font-size:0/);
-    expect(cuerpoDe(r, `${sel}::before`)).toMatch(/content:"↻"/);
-    expect(cuerpoDe(r, `${sel}[aria-label]::before`)).toMatch(/content:"✕"/);
-    expect(cuerpoDe(r, ':root[data-diseno="b"] .hcta .guardado:has(+ .guardado-acc:not([hidden]))'))
-      .toMatch(/max-width:calc\(min\(46vw,420px\) - 52px\)/);
+});
+
+// Con un error de guardado a la vista, la fila de arriba del celular y de la tablet era más ancha que la pantalla: el
+// texto del error y su botón iban en la fila, al lado de la sesión (Creadores: 485 px a 390, 822 a 768; con el dedo,
+// 535 y 852). Bajo 1100 px el aviso va en su propia franja, abajo de la barra de arriba, a todo el ancho.
+describe('con un error de guardado, la fila de arriba cabe: bajo 1100 px el aviso va en su propia franja', () => {
+  const base = css('b/base.css');
+  const html = readFileSync(join(DIR, '..', '..', 'index.html'), 'utf8');
+  const ERROR = ':is([data-estado="error"],[data-estado="sin-conexion"])';
+  const fila = `:root[data-diseno="b"] .guardado-fila:has(> .guardado${ERROR})`;
+  test('el estado y su botón van juntos en .guardado-fila, dentro de .hcta (el orden del foco no cambia)', () => {
+    expect(html).toMatch(/<div class="hcta">\s*(<!--[\s\S]*?-->\s*)?<div class="guardado-fila"[^>]*>\s*<span class="guardado" id="guardado"[\s\S]*?<\/span>\s*<button[^>]*id="guardadoAcc"[^>]*>[^<]*<\/button>\s*<\/div>/);
+  });
+  test('en el escritorio la envoltura no existe para el dibujo (display:contents): la barra lateral queda igual', () => {
+    expect(cuerpoDe(reglas(sinMedia(base)), ':root[data-diseno="b"] .guardado-fila')).toMatch(/display:contents/);
+  });
+  test('bajo 1100 px, con un error o sin conexión, la franja sale del flujo de la fila y va a todo el ancho', () => {
+    const r = reglas(bloques(base, '@media (max-width:1099.98px)'));
+    const cuerpo = cuerpoDe(r, fila);
+    expect(cuerpo).toMatch(/display:flex/);
+    expect(cuerpo).toMatch(/position:absolute/);
+    expect(cuerpo).toMatch(/left:16px/);
+    expect(cuerpo).toMatch(/right:16px/);
+    expect(cuerpo).toMatch(/height:44px/);
+    // la barra de arriba le guarda su lugar: la franja no tapa nada
+    expect(cuerpoDe(r, `:root[data-diseno="b"] header:has(.guardado${ERROR})`)).toMatch(/padding-bottom:calc\(44px \+/);
+  });
+  test('el texto usa el ancho que queda (hasta dos líneas) y ya no se achica para caber en la fila', () => {
+    const r = reglas(bloques(base, '@media (max-width:1099.98px)'));
+    const cuerpo = cuerpoDe(r, `${fila} .guardado`);
+    expect(cuerpo).toMatch(/max-width:none/);
+    expect(cuerpo).toMatch(/-webkit-line-clamp:2/);
+    // el aire de arriba y de abajo va en un borde transparente (pinta el fondo): en el padding se asomaba la 3.ª línea
+    expect(cuerpo).toMatch(/padding-block:0/);
+    expect(cuerpo).toMatch(/border-block:4px solid transparent/);
+    expect(r.some(x => /guardado:has\(\+ \.guardado-acc/.test(x.selector))).toBe(false);
+  });
+  test('en la franja hay lugar para la palabra del botón ("Reintentar", como dice el aviso): no queda en su dibujo', () => {
+    const r = reglas(bloques(base, '@media (max-width:699.98px)'));
+    expect(r.some(x => /guardado-acc/.test(x.selector))).toBe(false);
+  });
+  test('con el dedo, el botón sigue de 44 px', () => {
+    expect(cuerpoDe(reglas(bloques(base, '@media (pointer:coarse)')), ':root[data-diseno="b"] .guardado-acc'))
+      .toMatch(/min-width:44px;min-height:44px/);
   });
 });

@@ -185,10 +185,14 @@
   <div class="bfavs" id="bFavs" role="navigation" aria-label="Favoritos" hidden></div>
   <div class="hcta">
     <!-- S107: el estado es un role="status" (el lector lo anuncia) y el botón de al lado, uno de verdad, aparece solo con
-         un error: "Reintentar" si se puede reintentar desde ahí, "Cerrar" si no (ui/guardado.js) -->
-    <span class="guardado" id="guardado" role="status" tabindex="-1" data-estado=""
-      title="Estado del guardado en la base del equipo"></span>
-    <button type="button" class="guardado-acc" id="guardadoAcc" hidden>Reintentar</button>
+         un error: "Reintentar" si se puede reintentar desde ahí, "Cerrar" si no (ui/guardado.js). Van juntos en
+         .guardado-fila: en el escritorio no se dibuja (display:contents); bajo 1100 px, con un error, es la franja de
+         abajo de la barra -->
+    <div class="guardado-fila">
+      <span class="guardado" id="guardado" role="status" tabindex="-1" data-estado=""
+        title="Estado del guardado en la base del equipo"></span>
+      <button type="button" class="guardado-acc" id="guardadoAcc" hidden>Reintentar</button>
+    </div>
     <!-- nace oculto: el Radar abre en el Home sin pasar por mostrarVista (main.js), que lo muestra solo en Creadores -->
     <button class="tbtn oculto" id="bLista" aria-pressed="false">Vista lista</button>
     <button class="quien" id="quien" type="button" aria-expanded="false" aria-controls="menuMas"

@@ -54,9 +54,14 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   absoluto se mide desde adentro del borde (en un checkbox, `box-sizing:border-box`): 22 − 2·2 + 2·13 = 44.
 - **El indicador de guardado** (S107): `#guardado` es un `<span role="status" tabindex="-1">` con el texto y
   `#guardadoAcc` el botón de al lado, que aparece solo con un error ("Reintentar" o "Cerrar", con `title`). Si se oculta
-  con el foco encima (Reintentar o Cerrar con teclado), el foco pasa a `#guardado`. Entre 700 y 1099 px el botón dice
-  su palabra y el texto cede 100 px; bajo 700 px queda en su dibujo (↻ o ✕) y el texto cede 52 px, para que la fila de
-  arriba mida lo mismo que sin botón. Con la barra plegada (64 px), también en su dibujo.
+  con el foco encima (Reintentar o Cerrar con teclado), el foco pasa a `#guardado`. Los dos van en `.guardado-fila`,
+  dentro de `.hcta`, que no se dibuja (`display:contents`): en el escritorio son parte del pie de la barra lateral, y
+  con la barra plegada (64 px) el botón queda en su dibujo (↻ o ✕). **Bajo 1100 px, con un error o sin conexión**
+  (2026-11-30), `.guardado-fila` es una franja abajo de la barra de arriba: `position:absolute` a 16 px de cada lado y
+  44 px de alto, y la barra le guarda su lugar con `padding-bottom` (`:has(.guardado[data-estado=…])`). Antes el
+  aviso iba en la fila, junto a la sesión, y la ensanchaba (Creadores: 485 px a 390, 822 a 768). En la franja el
+  texto tiene dos líneas (`-webkit-line-clamp`, con el aire en un borde transparente para que no asome la 3.ª) y el
+  botón dice su palabra. "Guardando…" y "Guardado" siguen en la fila (bajo 700 px, un punto).
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 

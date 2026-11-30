@@ -224,7 +224,7 @@ const indicador = crearIndicador({
     b.hidden = !boton;
     b.dataset.estado = estado;
     b.textContent = boton === 'reintentar' ? 'Reintentar' : 'Cerrar';
-    // bajo 1100 px el botón es solo ↻ o ✕: el title dice qué hace al pasar el mouse
+    // con la barra plegada el botón es solo ↻ o ✕: el title dice qué hace al pasar el mouse
     b.title = boton === 'reintentar' ? 'Reintentar' : 'Cerrar el aviso de guardado';
     if (boton === 'cerrar') b.setAttribute('aria-label', 'Cerrar el aviso de guardado');
     else b.removeAttribute('aria-label');
