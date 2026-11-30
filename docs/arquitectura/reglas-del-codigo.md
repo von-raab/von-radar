@@ -186,7 +186,7 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   `acciones({nombre: (el, e) => …})` (`ui/acciones.js`) en su `montar…()`.
 - Un solo listener en `document.body` despacha al `data-accion` más cercano al clic.
 - Todavía conviven muchos `.onclick =` (re-enganchados tras cada `innerHTML`, en `main.js`, `campanas.js`,
-  `alta-editor.js`, `mas.js` y `scouting.js`) y `addEventListener('click')`. Se pasan a `data-accion` solo cuando se
+  `alta-editor/`, `mas.js` y `scouting.js`) y `addEventListener('click')`. Se pasan a `data-accion` solo cuando se
   toca esa función, sin migración masiva ni regla de ESLint.
 - **Ojo:** un `.onclick =` reemplaza en silencio al anterior, y `acciones()` pisa un nombre ya registrado
   (`Object.assign`).

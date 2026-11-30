@@ -89,8 +89,8 @@ La forma de la base para el typecheck (`tipos-de-la-base.js`, generado): [reglas
     `fijarFilas` la vuelve a juntar con cada carga nueva).
   - `estado.js` la pone en las personas que la usan sin rearmar a nadie (`ponerContactos`, con `contactoDe` de
     `adaptador.js`, lo mismo que arma la carga; con algo editado, en `_orig`).
-  - `vistas/alta-editor.js` lo orquesta: `pedirContacto(id)` (un pedido compartido si se pide dos veces, después
-    `aplicarEdit`) y `estadoContacto(p)` ('listo', 'cargando' o 'error').
+  - `vistas/alta-editor/ediciones.js` lo orquesta: `pedirContacto(id)` (un pedido compartido si se pide dos veces,
+    después `aplicarEdit`) y `estadoContacto(p)` ('listo', 'cargando' o 'error').
 - La ficha lo pide cada vez que se abre (y repinta solo su sección Contacto, `#fcontacto`, si algo cambió); el editor,
   si falta, con "Buscando lo que tiene la base…" en el "en la base:" de teléfono, mail, RUT y dirección.
 - Auditoría y Kal.AI ("¿Qué me falta para poder despachar?") cuentan teléfono, RUT y dirección con `contarConDato`

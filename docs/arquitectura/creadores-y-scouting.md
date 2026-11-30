@@ -77,8 +77,15 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
 - La frescura de las cifras (`frescuraHTML`, `.ffresca`) y los seguidores por red (`#fseg`):
   [publicaciones-y-cruce.md](publicaciones-y-cruce.md) y [captura-apify.md](captura-apify.md).
 
-## El alta y el editor (`vistas/alta-editor.js`)
+## El alta y el editor (`vistas/alta-editor.js` y `vistas/alta-editor/`)
 
+- `alta-editor.js` es la entrada (`montarAltaEditor`, con las acciones `personalidad` y `ed-historial`) y reexporta lo
+  de antes. Las partes, en `vistas/alta-editor/`:
+  - `personalidad.js`: las etiquetas de personalidad (`persDe`, `persChips`, `persAgregar`, `persToggle`…).
+  - `alta.js`: "Agregar creador a mano" (`abrirAlta`). La persona que se arma con lo escrito (`manAPersona`), el
+    engagement como se guarda (`erGuardable`) y el enlace de cada red (`linkDeRed`) son de `calculo/alta-manual.js`.
+  - `ediciones.js`: lo editado en memoria (`EDITS`, `aplicarEdit`), los contactos a pedido y volver una edición atrás.
+  - `editor.js`: el editor de la plantilla (`abrirEditor`, `filaRed`, `redesDelEditor`).
 - La lista de redes del editor escribe `cuentas`: el equipo agrega redes y solo un admin corrige el usuario de una
   existente (S35); `persAgregar`.
 - **Lo guardado en el editor va a la persona que está en `PID` al volver de cada espera** (`actual()`, bug #9): un
