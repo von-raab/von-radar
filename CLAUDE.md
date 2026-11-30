@@ -146,6 +146,7 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 | `src/app/tema-y-barra.js` | El tema antes del login, la barra lateral y la limpieza de la elección de diseño vieja |
 | `src/sesion/` | Lo que `arranque.js` usa antes del login: inactividad, Salir y el CAPTCHA (no importan `ui/`) |
 | `src/vistas/` | Una vista por módulo, con su `montar…()`; las que el Home no usa cargan aparte (`perezosas.js`) |
+| `src/vistas/<vista>/` | Las partes de una vista grande (`creadores/`…); `<vista>.js` es la entrada que se importa |
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |

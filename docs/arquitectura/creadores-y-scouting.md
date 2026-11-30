@@ -40,9 +40,19 @@ acciones en lote. Lo que se comparte con el cliente desde Scouting está en
   plantilla. El rango de cada tramo es `rangoTramo` en `personas.js`.
 - `calculo/rut.js`: `rutValido`.
 
-## Creadores (`vistas/creadores.js`)
+## Creadores (`vistas/creadores.js` y `vistas/creadores/`)
 
-- Búsqueda, grilla, `carta`, `badges`.
+- `creadores.js` es la entrada: engancha los controles de la vista (`montarCreadores`: el buscador `#q`, el orden, la
+  comuna y el contenido, el rango de seguidores, el paginador y "Vista lista") y reexporta lo que usan las otras vistas
+  y `main.js`. Las partes, en `vistas/creadores/`:
+  - `busqueda.js`: el texto, las etiquetas de red, los atajos del rango, `filtrar`, `ciudadesTop`; y lo que comparten
+    las partes: la página (`pagina`, `irAPagina`, `primeraPagina`), los resultados de la última búsqueda
+    (`resultados`) y `repintar()`, que llama al `render` de `resultados.js` (se lo entrega con `fijarRender`, como
+    `fijarIrA`): así las partes repintan sin importarse en círculo.
+  - `resultados.js`: la plantilla (`carta`, `badges`, `d1`), `render` (la grilla o la lista) y el paginador; qué
+    números de página se muestran es `paginasAMostrar` de `calculo/paginador.js`.
+  - `seleccion.js`: armar una campaña desde la búsqueda y la selección en lote con su barra (abajo).
+  - `guardados.js`: los filtros guardados (S42).
 - El rango de seguidores `F.segDesde`/`F.segHasta` (S34) y las etiquetas sin los tres flags.
 - La categoría es una sola fila, sin etiquetas de tramo; los atajos del rango (`#fSeg [data-tramo]`). Un tramo que llega
   a `F.tramo` por otro lado (el inventario de Estadística, un filtro guardado de antes) pasa a su rango en `render`
