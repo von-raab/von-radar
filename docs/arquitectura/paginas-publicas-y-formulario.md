@@ -22,6 +22,16 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - ESLint impide que supabase-js entre al bundle y `pruebas/s12-build.spec.mjs` revisa el build
   (`pruebas/grafo-build.mjs`).
 - Estilos propios en `src/estilos/publico.css` (estética de B, mobile-first).
+- **Lo que se anuncia (S105, P4):** `#pub` no es región viva (ni `aria-live` ni `aria-busy`): lo que las páginas pintan
+  adentro (la lista entera, el reporte) no se lee de corrido. El cambio de estado ("Enlace abierto", "Este enlace
+  venció", "No pudimos abrir el enlace") se escribe en `#pubEstado` (`<p class="pub-sr" role="status">`, fuera de `#pub` y vacío
+  desde el principio; `anunciar` de `main.js`). Test: `publico/main.test.js`.
+- **Bordes y opción elegida (S105, P6):** el token `--p-control-borde` de `publico.css` (#8A8A83 en claro, #6C6C66 en
+  oscuro, los de `--b-control-borde`) llega a 3:1 contra fondo, superficie y lo elevado; lo usan los campos, el
+  combobox, las opciones del formulario y de la lista, el comentario y los botones secundarios de lista y revisión. La
+  opción elegida (Sí / No, la talla, Sí / No / Duda) suma 2 px en `--p-text` (1 px de borde + `box-shadow: inset 0 0 0
+  1px`, sin mover nada) y, salvo la talla, un visto. "Reintentar" de la lista y de la revisión mide 44 px de alto con
+  `@media (pointer:coarse)` (P11). Test: `src/estilos/contraste-publico.test.js`.
 - E2E: `pruebas/s53-base-publica.spec.mjs` y `pruebas/publico-sin-supabase-js.spec.mjs` (sin supabase-js, 502 y base
   colgada).
 
@@ -111,6 +121,11 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 
 - Con `src/estilos/publico-lista.css`. Guardado al instante con estado por tarjeta; si el enlace deja de servir, se
   bloquea.
+- **Lo que se anuncia (S105, P4 y P5):** `#plResumen` no es región viva (se leería entero en cada toque); el estado de
+  cada tarjeta (`.pl-estado`, `aria-live`) es un nodo fijo. "Selección confirmada" se escribe en `#plVivo`
+  (`role="status"`, vacío desde que se pinta). Foco: "Confirmar selección" → "Sí, confirmar"; "Volver" → "Confirmar
+  selección"; confirmada → `.pl-confirmada` (`tabindex="-1"`); si no se pudo confirmar, "Confirmar selección" (o el
+  primer "Reintentar" si quedó algo sin guardar).
 - La respuesta de la base no pisa lo que el cliente tocó mientras viajaba (cada guardado de la fila manda lo que está en
   pantalla).
 - `persona_ajena` (el equipo sacó al creador con la lista abierta) deja la tarjeta en `fuera` (`FUERA_DE_LA_SELECCION`,
@@ -163,10 +178,23 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - Lo puro en `calculo/formulario.js`: `validarCampo`, `validarEnvio`, `venceFormulario`, `respuestaFormulario`,
   `periodoTexto`; `validarCampo(c, v, {region})`/`validarEnvio(entrada, {variantes, aprobacion})`, `telefonoCL`,
   `numeroCalle`.
-- `pantallaHTML`, `opcionesComuna`, `marcasDelServidor`; región `select` → comuna con `combobox(…, {completar: true})`
-  (`opcionAlConfirmar`: Enter elige la primera que se ve; salir —blur o Tab— solo si calza una); `separarNumero` al
-  salir de la calle.
-- Errores con `aria-describedby` y `#fcResumen` (`resumenErrores`), que sigue a lo que se arregla.
+- `pantallaHTML`, `opcionesComuna`, `marcasDelServidor`; región `select` → comuna con `combobox(…, {completar: true,
+  unidad: ['comuna', 'comunas']})` (`opcionAlConfirmar`: Enter elige la primera que se ve; salir —blur o Tab— solo si
+  calza una; el aviso del lector dice "7 comunas" o "Ninguna comuna de esta región se llama así").
+- **La calle (S105, P1):** `separarNumero(calle, {aMano})` al salir de la calle, solo si Número está vacío. Lo que se
+  escribió a mano no se parte nunca ("Pasaje 7", "Calle 2", "Ruta 68" son calles): `origenEscritura(inputType,
+  huboTecla)` (`calculo/formulario.js`) dice si lo último que entró vino del autocompletar (`insertReplacementText`, o
+  un `input` sin tipo y sin `keydown` antes) o a mano (teclas, teclado del celular, dictado, pegar). A mano y terminando
+  en número, bajo Calle aparece `#fc_calle_sug` "¿El 1520 es el número?" con "Pasarlo a Número"
+  (`data-accion="fc-pasar-numero"`, lo mueve y deja el foco en Número); se va al escribir en Calle o en Número. Lo que
+  dejó el autocompletar se sigue separando solo.
+- **"No, gracias" (S105, P3):** antes de enviar, `#fcNo` dice "Toca Enviar respuesta para avisarle al equipo."; "Gracias
+  por avisar" va solo en Recibido.
+- Errores con `aria-describedby` (sin `aria-live`: se leen al llegar al campo; la pregunta Sí / No lleva el suyo en el
+  `fieldset`) y `#fcResumen` (`resumenErrores`, `role="alert"`), que se escribe solo al enviar: mientras se corrige no
+  se reescribe (no se vuelve a anunciar) y se esconde cuando ya no queda ningún error.
+- Tests: `src/publico/formulario.test.js` (el HTML y, con un DOM de mentira, la calle, "No, gracias" y el resumen); E2E
+  `pruebas/s105-paginas-publicas.spec.mjs`.
 
 ### En el Radar
 
@@ -223,6 +251,9 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
   `motivoDecision`, `textoErrorRevision`.
 - Estado por tarjeta como la lista (Guardando… / Guardado / No se guardó · Reintentar / Vas muy rápido); si la pieza
   cambió en la base se pone al día con `revision_publica`.
+- **S105 (P5):** cada `<li>` es `.rv-cuerpo` (lo que se repinta; `display: contents`) + `.rv-estado` (`role="status"`,
+  siempre el mismo nodo y solo se reescribe si su texto cambia), así "Guardando…" y "No se guardó" se anuncian. Si el
+  guardado falla o la base frena ("Vas muy rápido"), el foco va a "Reintentar"; si sale bien, al nombre del creador.
 
 ### En el Radar
 

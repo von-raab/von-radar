@@ -875,9 +875,12 @@ Hay cuatro enlaces que se mandan afuera de la agencia. Todos se abren sin entrar
   **comuna** de esa región (se busca sin tildes: "provi" encuentra Providencia; si el creador cambia la región, vuelve a
   elegir la comuna), calle, número (o S/N), depto y referencia, y un **celular chileno** (acepta "9 1234 5678",
   "+56912345678" o con espacios). Si el autocompletar del celular deja el número pegado a la calle, el formulario lo
-  separa solo. Si el envío no pasa, arriba dice cuántos datos revisar y cuáles ("Revisa 2 datos: Número y Talla."), y
-  cada error va junto a su campo. Las preguntas de variantes y la casilla de aprobación aparecen solo si la campaña
-  las tiene.
+  separa solo. Lo que el creador escribe a mano no se toca ("Pasaje 7" es una calle): si termina en un número y Número
+  está vacío, debajo pregunta "¿El 7 es el número?" con **Pasarlo a Número**, y solo cambia si lo toca. Al elegir **No,
+  gracias**, la página dice "Toca Enviar respuesta para avisarle al equipo.": el "Gracias por avisar" llega después de
+  enviar, en Recibido. Si el envío no pasa, arriba dice cuántos datos revisar y cuáles ("Revisa 2 datos: Número y
+  Talla."), y cada error va junto a su campo. Las preguntas de variantes y la casilla de aprobación aparecen solo si la
+  campaña las tiene.
 - **La revisión de contenido** muestra arriba cuántas piezas hay de cada estado ("3 por revisar · 2 aprobadas") y, en
   cada pieza **Por revisar**, **Aprobar** y **Pedir cambios**. Pedir cambios abre un cuadro "¿Qué hay que cambiar?"
   (hasta 1.000 caracteres) y no se manda vacío: dice "Escribe qué hay que cambiar para pedir cambios.". Cada decisión

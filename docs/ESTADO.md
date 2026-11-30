@@ -39,6 +39,8 @@ mergea: primero hay que recuperar GitHub Actions.
   Supabase). El hook de registro, los advisors y la API los prueba solo `supabase.yml`, que no corre.
 - **La función `captura` sin Deno:** `index.ts` nunca pasó `deno check` ni se sirvió; `repo.js` nunca habló con un
   Supabase real y nada habló con Apify.
+- **Las páginas públicas con un lector de pantalla de verdad (S105):** lo que se anuncia (`#pubEstado`, `#plVivo`, el
+  aviso del combobox, el estado de cada tarjeta) se probó con tests y capturas, no con VoiceOver ni NVDA.
 - **Realtime real:** cambios en vivo, avisos, notas y capturas se probaron con dobles, no con el Realtime de Supabase.
 - **Auth en producción:** el CAPTCHA exigido por Auth (el Supabase local no lo tiene) y el correo por SMTP.
 - **Medición de los 2 workers de la CI:** pendiente ([pruebas](arquitectura/pruebas.md), "Workers y proyectos").

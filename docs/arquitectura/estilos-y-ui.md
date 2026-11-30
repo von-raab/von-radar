@@ -107,7 +107,10 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
 - `menu.js`: `crearMenu`, el menú «Más» con el teclado.
 - `aviso-campo.js`: `avisarCampo`, el error de un formulario anunciado y en su campo.
 - `combobox.js` (S36): `combobox(cont, {id, opciones, libre…})`, el desplegable buscable y accesible, con
-  `filtrarOpciones` y `teclaCombobox` puras y con test; en modo `libre` es el campo de las keywords.
+  `filtrarOpciones` y `teclaCombobox` puras y con test; en modo `libre` es el campo de las keywords. S105 (P10): un
+  `role="status"` propio (`.cbx-sr`, escondido con estilo en línea para que sirva en la app y en las páginas públicas)
+  dice, 300 ms después de la última tecla, cuántas opciones calzan o el texto de `nada` (`avisoCombobox`, con
+  `unidad: ['comuna', 'comunas']`; por defecto "opciones"); al cerrar se vacía.
 - El recorrido completo: `docs/historia-por-slice.md`, "Teclado y accesibilidad" y "Bordes de los controles a 3:1".
 
 ### Íconos, sonido y gráficos

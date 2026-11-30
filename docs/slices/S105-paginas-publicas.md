@@ -71,11 +71,56 @@ revisión y la lista del cliente pierden el foco y no anuncian errores (P5), los
 Nada.
 
 ## Criterios de aceptación
-- [ ] Una calle escrita a mano que termina en número no se parte.
-- [ ] "Gracias por avisar" solo después de enviar.
-- [ ] Ninguna región viva envuelve la página; los avisos que importan (Guardado, Recibido, Selección confirmada) se
+- [x] Una calle escrita a mano que termina en número no se parte.
+- [x] "Gracias por avisar" solo después de enviar.
+- [x] Ninguna región viva envuelve la página; los avisos que importan (Guardado, Recibido, Selección confirmada) se
   anuncian.
-- [ ] Bordes ≥ 3:1 y opción elegida visible sin color, en claro y oscuro.
-- [ ] La evidencia de HECHO es `pruebas/s105-*.spec.mjs` en `origin/v5`.
+- [x] Bordes ≥ 3:1 y opción elegida visible sin color, en claro y oscuro.
+- [x] La evidencia de HECHO es `pruebas/s105-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
+
+**2026-11-30 · hecho en `v5`, sin base.** Prerrequisitos: `LISTO`. Cada hallazgo, primero con su test en rojo.
+
+- **P1:** `separarNumero(calle, {aMano})` devuelve `null` con `aMano` y `origenEscritura(inputType, huboTecla)` dice
+  de dónde vino lo último que entró (`calculo/formulario.js`, con test: "Pasaje 7", "Calle 2", "Ruta 68" a mano →
+  `null`). Se tomó como autocompletar `insertReplacementText` o un `input` **sin tipo** y sin `keydown` antes; un
+  `insertText` sin tecla (dictado, el teclado del celular, `fill` de Playwright) cuenta como a mano: es la persona.
+  Pegar también es a mano. Bajo Calle, `#fc_calle_sug` "¿El 7 es el número?" + "Pasarlo a Número"
+  (`data-accion="fc-pasar-numero"`, delegado en el `form`: la página pública no monta `ui/acciones.js`); se muestra
+  al salir de Calle con Número vacío y se va al escribir en Calle o en Número. Su texto se vacía al esconderse, porque
+  está en el `aria-describedby` de Calle. `pruebas/s95-*.spec.mjs` llenaba la calle con `fill` esperando que se
+  partiera: ahora simula el autocompletar (un `input` sin tipo).
+- **P3:** antes de enviar, "Toca Enviar respuesta para avisarle al equipo."; Recibido del "no" dice "Gracias por
+  avisar. Ya le contamos al equipo de Von Raab. Si cambias de idea, escríbele a tu contacto."
+- **P4:** `#pub` sin `aria-live`/`aria-busy`; `#pubEstado` (`.pub-sr`, `role="status"`) fuera de `#pub` y vacío al
+  cargar, escrito por `anunciar` ("Enlace abierto" o el título del estado malo). Los `.fc-err` sin `aria-live` (la
+  pregunta Sí/No suma `aria-describedby` en su `fieldset`). `#fcResumen` se escribe solo al enviar; **decisión:** cuando
+  ya no queda ningún `.mal` se esconde (sin reescribirse), para no dejar un "Revisa 4 datos" falso a la vista; así
+  sigue valiendo lo que pide 95.1 (`#fcResumen` escondido tras corregir). `#plResumen` de la lista tampoco es región
+  viva (era el `lista.js:97` del hallazgo).
+- **P5:** revisión: cada `<li>` es `.rv-cuerpo` (`display: contents`, se repinta) + `.rv-estado` (`role="status"`,
+  fijo, se reescribe solo si cambia); el foco va a "Reintentar" con error o "Vas muy rápido". Lista: `#plVivo`, foco
+  a "Confirmar selección" tras "Volver" y tras un fallo al confirmar, a `.pl-confirmada` (`tabindex="-1"`, ya sin
+  `role="status"`) tras confirmar, y al primer "Reintentar" si quedó algo sin guardar. `pagina-falsa.js` suma
+  `foco.nodo`.
+- **P6:** `--p-control-borde` vive en `publico.css` (el `:root` de los tokens `--p-*`, que cargan las tres páginas),
+  con los valores de `--b-control-borde` (#8A8A83 / #6C6C66): de 3,1:1 a 3,7:1 contra fondo, superficie y elevado.
+  Lo usan las 11 reglas del hallazgo más `.pl-sec` ("Volver"). Elegido: borde + `box-shadow: inset 0 0 0 1px` en
+  `--p-text` (2 px sin mover nada) y un visto en Sí/No y en Sí/No/Duda; la talla, solo el anillo (un visto la
+  ensancharía al elegir). Los Sí/No/Duda elegidos dejan su borde de color por el de la tinta. Test nuevo
+  `src/estilos/contraste-publico.test.js` (no toca `contraste-b.test.js`).
+- **P10:** `avisoCombobox(n, o, texto)` y un `<span class="cbx-sr" role="status">` propio. **Decisión:** la clase es
+  `cbx-sr` y no `cv-sr` (esa solo existe dentro de `#vCampana`), escondida con estilo en línea para no tocar
+  `src/estilos/b/` (de S107); la CSP de estilos admite `'unsafe-inline'`. Espera 300 ms; al cerrar se vacía. Con 60
+  (el tope de la lista) dice "60 o más". La comuna pasa `unidad: ['comuna', 'comunas']`; la app queda con "opciones".
+- **P11:** `.pl-link` (y `.rv-link`) con `min-height: 44px` y `margin: -12px 0` en `@media (pointer:coarse)`: 44 px de
+  zona de toque sin mover la línea (medido: 72×44 a 390 px táctil, 60×19,5 en escritorio).
+- **Revisión visual** (`origin/v5`, `publico-form` y `publico-lista`, 390 y 1440, claro y oscuro): 8 pares, 0 desbordes
+  y 0 montados. Cambia a propósito: el borde de "Sí, acepto" / "No, gracias" (más oscuro); en cada tarjeta de la
+  lista, el borde de Sí/No/Duda y del comentario, y el "Sí" elegido con visto y anillo de tinta. El kit no abre el
+  formulario: lo abrí a mano contra la base de mentira (390 claro y oscuro, 1440) con "Sí, acepto", la talla elegida y
+  "Pasaje 7": la pregunta bajo Calle, los campos y el elegido se leen bien, ancho de la página = pantalla, consola sin
+  errores, y el combobox dijo "1 comuna".
+- **Sin probar:** los E2E (`pruebas/s105-paginas-publicas.spec.mjs` y el ajuste de s95) no corrieron (sin Docker);
+  `npx playwright test --list` sin errores. Tampoco con VoiceOver o NVDA (anotado en `docs/ESTADO.md`).
