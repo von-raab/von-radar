@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, borrarCampana } from './sesiones.mjs';
 
-// fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
+// fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 const planEnBase = cod => leerBase(`piezas_plan?select=id,persona_id,formato,red,fecha,estado,pieza_id&campana_id=eq.${q(cod)}&order=persona_id,orden,id`);
 const cifra = (page, etiqueta) => page.locator('#cvCifras .cv-cifra', { has: page.locator('span', { hasText: new RegExp(`^${etiqueta}$`) }) });
 

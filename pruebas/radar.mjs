@@ -164,11 +164,13 @@ export const crearCampanaEnB = async (page, { nombre, cliente, creadores = 1, de
   return { cod, pids };
 };
 
-// La fecha local (AAAA-MM-DD) de dentro de `n` días de calendario (negativo: hace `n` días).
+// La fecha de Chile (AAAA-MM-DD) de dentro de `n` días de calendario (negativo: hace `n` días). Desde S108 (C6) la
+// app usa el día de America/Santiago (hoyISO, isoMas), no el del aparato: la CI corre en UTC y entre las 21:00 y las
+// 24:00 de Chile ya está en el día siguiente. Se calcula aparte, sin importar src/ (como diaCL de s89).
+const FECHA_CHILE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const isoEnDias = n => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [a, m, d] = FECHA_CHILE.format(new Date()).split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
 };
 
 // Una página nueva, en su propio contexto, con la sesión de `rol`; con `ancho`, una pantalla de ese ancho (y 844 de alto).

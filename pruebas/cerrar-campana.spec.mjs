@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase, asignar, borrarCampana } from './sesiones.mjs';
 
-// fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
+// fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 const cerradaEnBase = async cod => (await leerBase(`campanas?select=extra&id=eq.${q(cod)}`))[0]?.extra?.cerrada ?? null;
 
 // Crea en B una campaña con las fechas dadas (como s32) y devuelve su código, con su vista abierta.

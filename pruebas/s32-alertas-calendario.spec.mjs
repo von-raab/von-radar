@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 import { abrirRadar, enRadar, recargarAlDia, q, crearCampanaEnB, isoEnDias as iso, SUF } from './radar.mjs';
 import { leerBase, escribirBase } from './sesiones.mjs';
 
-// fechas locales (el Radar compara AAAA-MM-DD en la fecha local, hoyISO)
+// fechas de Chile (el Radar compara AAAA-MM-DD en el día de America/Santiago, hoyISO; isoEnDias, igual)
 
 // Crea una campaña en B con las fechas dadas y devuelve su código.
 const crearCampana = async (page, nom, desde, hasta) => (await crearCampanaEnB(page, { nombre: nom, cliente: 'Cliente S32', desde, hasta })).cod;

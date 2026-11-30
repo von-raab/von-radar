@@ -161,11 +161,12 @@ test('el brief muestra un solo número de piezas cuando todos tienen el mismo', 
 test.describe('en una zona horaria por delante de UTC', () => {
   test.use({ timezoneId: 'Pacific/Kiritimati' });   // UTC+14
 
-  test('la campaña creada empieza hoy en fecha local', async ({ page }) => {
+  test('la campaña creada empieza hoy, el día de Chile', async ({ page }) => {
     const errores = await abrirRadar(page);
     await armarSeleccion(page, {n: 1, nom: 'Fecha local', cli: 'Cliente S5'});
-    // S36: el inicio parte en hoy (local) y el término lo pone el equipo
+    // S36: el inicio parte en hoy y el término lo pone el equipo. S108 (C6): hoy es el día de Chile, no el del aparato
     const hoy = await enRadar(page, () => hoyISO());
+    expect(hoy).toBe(enDias(0));
     await expect(page.locator('#cDesde')).toHaveValue(hoy);
 
     await page.click('#bCrear');

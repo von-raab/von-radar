@@ -128,8 +128,10 @@ test('en B, mientras se guarda el estado de un creador su casilla queda deshabil
 
 test('en B, con la pestaña abierta desde antes de la medianoche, la campaña y sus tareas nacen con la fecha de hoy',
   async ({ page }) => {
-  // fechas locales del navegador (el mismo huso que este proceso)
-  const anoche = new Date(); anoche.setDate(anoche.getDate() - 1); anoche.setHours(23, 59, 0, 0);
+  // la medianoche que cuenta es la de Chile (S108, C6: hoyISO), no la del aparato: las 23:59 de ayer en Chile
+  // (UTC−3 en verano, UTC−4 en invierno), sea cual sea la zona del navegador y de este proceso
+  const horaCL = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', hourCycle: 'h23', hour: '2-digit' }).format(t);
+  const anoche = ['-03:00', '-04:00'].map(z => new Date(`${iso(-1)}T23:59:00${z}`)).find(t => horaCL(t) === '23');
   await page.clock.install({ time: anoche });
   const errores = await abrirRadar(page);
   await page.clock.fastForward('02:00');    // pasó la medianoche con la pestaña abierta

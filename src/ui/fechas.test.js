@@ -68,3 +68,24 @@ describe('C6: hoyISO con el aparato en otra zona', () => {
     expect([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()]).toEqual([2026, 12, 5, 12]);
   });
 });
+
+// Los E2E (pruebas/radar.mjs, isoEnDias) esperan las fechas que guarda y pinta la app: tienen que salir del mismo día
+// de Chile. La CI corre en UTC: entre las 21:00 y las 24:00 de Chile (verano) el aparato ya está en el día siguiente.
+describe('C6: isoEnDias de los E2E da el mismo día que la app', () => {
+  let antes;
+  beforeAll(() => { antes = process.env.TZ; process.env.TZ = 'UTC'; });
+  afterAll(() => { process.env.TZ = antes; });
+  const enUTC = iso => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
+
+  test.each([
+    ['22:30 de Chile del 30 de noviembre (01:30 UTC del 1 de diciembre)', '2026-12-01T01:30:00Z', '2026-11-30'],
+    ['23:59 de Chile del 31 de diciembre (en UTC ya es 2027)', '2027-01-01T02:59:00Z', '2026-12-31'],
+    ['20:30 de Chile en invierno (00:30 UTC del día siguiente)', '2026-07-16T00:30:00Z', '2026-07-15'],
+    ['mediodía de Chile', '2026-11-30T15:00:00Z', '2026-11-30'],
+  ])('a las %s', async (_, ahora, hoy) => {
+    const { isoEnDias } = await import('../../pruebas/radar.mjs');
+    enUTC(ahora);
+    expect(isoMas(0)).toBe(hoy);
+    expect([-1, 0, 1, 28].map(isoEnDias)).toEqual([-1, 0, 1, 28].map(isoMas));
+  });
+});
