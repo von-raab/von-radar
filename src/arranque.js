@@ -30,7 +30,7 @@ import {
   tomarAvisoVencida,
 } from './datos/cliente.js';
 import { sesionActual, entrar, alSalir, salir, mandarPendiente, miMembresia } from './datos/sesion.js';
-import { cargarFilas } from './datos/cargar.js';
+import { cargarFilas, conSonda } from './datos/cargar.js';
 import { adaptar } from './datos/adaptador.js';
 import { fijarDatos, prepararSalida, actualizarDatos, fijarFilas, filasActuales, empezarCarga, terminarCarga }
   from './datos/memoria.js';
@@ -113,16 +113,20 @@ const fallaCarga = (texto) => {
 // cada paso como mucho TOPE_ACCESO_MS y, si falla, dice por qué: sin red, la base que no responde (en pausa o caída),
 // que tardó o, si la base contestó con un error propio, "No pudimos revisar tu acceso". Antes decía siempre "Revisa tu
 // conexión", y con Auth o la base sin contestar la pantalla quedaba en blanco o en "Revisando tu acceso" sin botón.
+// S106 (R1): si tardó (o no hay red) con el aparato en línea, antes de decirlo se sondea la base (conSonda, hasta 5 s):
+// con la base en pausa dice "puede que la base esté en pausa" en vez de "tardó más de 15 segundos".
 const conTopeDeAcceso = promesa => limitarTiempo(promesa, TOPE_ACCESO_MS);
-const fallaAcceso = (e) => fallaCarga(errorDeAcceso({
+const fallaAcceso = async (e) => fallaCarga((await conSonda(errorDeAcceso({
   porTiempo: e?.name === 'TopeDeTiempo', enLinea: navigator.onLine !== false, error: e,
-}).mensaje);
+}))).mensaje);
 // La sesión guardada (sesionActual le pregunta a Auth si sigue viva), con tope: si Auth no contesta, la pantalla de
 // carga con el error y "Reintentar". {s} con la sesión o null; undefined si falló (ya está el error en pantalla).
+// S106 (R1): si Auth no pudo renovar el token por la red, sesionActual lanza (no devuelve null): Reintentar no manda a
+// Entrar con la sesión todavía guardada.
 const sesionConTope = async () => {
   try { return { s: await conTopeDeAcceso(sesionActual()) }; } catch (e) {
     mostrar('accCarga');
-    fallaAcceso(e);
+    await fallaAcceso(e);
     return undefined;
   }
 };
@@ -207,8 +211,9 @@ const pedirCodigo = async (paso) => {
 };
 // Con el código confirmado la sesión ya es aal2 (supabase-js la renovó): se sigue con la carga.
 const conCodigoConfirmado = async () => {
-  const s = await sesionActual();
-  if (s) await abrirConSesion(s); else mostrar('accEntrar');
+  const r = await sesionConTope();   // S106: si Auth no responde, el error con "Reintentar"
+  if (!r) return;
+  if (r.s) await abrirConSesion(r.s); else mostrar('accEntrar');
 };
 el('accCodigo').addEventListener('submit', async e => {
   e.preventDefault();

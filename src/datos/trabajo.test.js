@@ -8,6 +8,7 @@ vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteF
 import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales, avisoFilas, contactoLeido } from './memoria.js';
 import { adaptar } from './adaptador.js';
+import { MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
 import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { guardarEdiciones, guardarPersonalidad, guardarAudiencia, guardarAltas, guardarEstadoCreador, crearCampanas,
   crearCampanaCreadores, guardarPropuesta, crearPropuestas, guardarCuentas, guardarFoto, editarCampana, quitarCreador,
@@ -192,6 +193,37 @@ describe('editarCampana', () => {
     contesta([]);
     await expect(editarCampana('c68', { nombre: 'x' }, 3)).rejects.toMatchObject({ tipo: 'conflicto' });
     expect(avisos).toBe(0);
+  });
+});
+
+// S106 (R2 y R8): qué guardados son falta de red. Safari rechaza fetch con "Load failed" (postgrest-js lo entrega como
+// 'TypeError: Load failed', código vacío y status 0) y antes salía como el genérico 'base': la barra no pasaba a "Sin
+// conexión". R8: el pedido que datos/cliente.js no deja salir como anónimo (sesión sin renovar) es 'red' con su texto.
+describe('S106: guardados que no llegaron a la base', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+    return () => vi.unstubAllGlobals();
+  });
+  const falla = (error, status = 0) => { red.respuestas.push({ data: null, error, status }); };
+  it('R2: "TypeError: Load failed" de Safari es falta de red', async () => {
+    falla({ message: 'TypeError: Load failed', details: '', hint: '', code: '' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e).toMatchObject({ name: 'ErrorGuardado', tipo: 'red' });
+  });
+  it('R2: status 0 sin código de Postgres es falta de red, aunque el texto no se reconozca', async () => {
+    falla({ message: 'Error: algo raro', details: '', hint: '', code: '' }, 0);
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e.tipo).toBe('red');
+  });
+  it('R8: el pedido que no salió por la sesión sin renovar es falta de red y lo dice', async () => {
+    falla({ message: `SesionSinRenovar: ${MSJ_SESION_SIN_RENOVAR}`, details: '', hint: '', code: '' });
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e).toMatchObject({ tipo: 'red', message: MSJ_SESION_SIN_RENOVAR });
+  });
+  it('un permiso de la base sigue siendo permiso', async () => {
+    falla({ message: 'new row violates row-level security policy', code: '42501' }, 403);
+    const e = await guardarEdiciones([{ persona_id: 'p1', campo: 'nom', valor: 'x' }]).catch(x => x);
+    expect(e.tipo).toBe('permiso');
   });
 });
 

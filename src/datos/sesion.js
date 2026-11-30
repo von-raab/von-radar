@@ -11,6 +11,9 @@
 import { supabase, clienteDesechable, olvidarSesion } from './cliente.js';
 import { emailDeUsuario } from '../calculo/usuario.js';
 import { opcionesCaptcha } from '../calculo/captcha.js';
+import { MSJ_SIN_RESPUESTA } from '../calculo/carga.js';
+
+const enLinea = () => globalThis.navigator?.onLine === true;
 
 /**
  * Lo mismo que exige Supabase Auth (config.toml y dashboard): 6 caracteres o más, el mínimo que permite Supabase, sin
@@ -39,8 +42,12 @@ const mensajeDe = (error, contexto) => {
   if (codigo === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
   if (estado === 429 || codigo === 'over_request_rate_limit' || codigo === 'over_email_send_rate_limit')
     return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';
-  if (!estado || error?.name === 'AuthRetryableFetchError')
-    return 'No pudimos conectar con el servidor. Revisa tu conexión y vuelve a intentar.';
+  // S106 (R1): sin respuesta (status 0) o 540 (proyecto en pausa) con el aparato en línea no es la conexión de quien
+  // entra: puede que la base esté en pausa. Sin red en el aparato, sí.
+  if (!estado || estado === 540 || error?.name === 'AuthRetryableFetchError') {
+    return enLinea() ? MSJ_SIN_RESPUESTA
+      : 'No pudimos conectar con el servidor. Revisa tu conexión y vuelve a intentar.';
+  }
   return 'No se pudo completar. Vuelve a intentar en un momento.';
 };
 
@@ -57,7 +64,11 @@ const sesionMuerta = error => {
  * cambió la clave, sus sesiones se borraron y acá se vuelve a pedir entrar (y se borra de este navegador).
  */
 export const sesionActual = async () => {
-  const { data } = await supabase.auth.getSession();
+  const { data, error: errorSesion } = await supabase.auth.getSession();
+  // S106 (R1): auth-js no pudo renovar el token por la red (base en pausa, wifi a medias) y devuelve la sesión en null
+  // con el error. La sesión sigue guardada: se lanza el error (de red, status 0 o 5xx) para que el arranque lo diga con
+  // "Reintentar" en vez de mandar a Entrar.
+  if (errorSesion?.name === 'AuthRetryableFetchError') throw errorSesion;
   const s = data.session || null;
   if (!s) return null;
   const { error } = await supabase.auth.getUser();

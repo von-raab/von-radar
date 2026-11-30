@@ -70,4 +70,9 @@ describe('guardarConfig', () => {
     expect(e.generico).toBe(true);
     expect(e.message).toBe('Vuelve a intentar; si sigue pasando, avísale a un admin (código 23514).');
   });
+  it('S106 (R2): "TypeError: Load failed" de Safari es falta de red, no el genérico', async () => {
+    red.respuesta = { data: null, error: { message: 'TypeError: Load failed', code: '' }, status: 0 };
+    const e = await guardarConfig({ cfg: {} }, 1).catch(x => x);
+    expect(e.tipo).toBe('red');
+  });
 });

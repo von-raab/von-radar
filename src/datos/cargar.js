@@ -13,8 +13,9 @@
 // - Todo o nada: si algo falla (la red, la base, el tiempo) se cancela lo que queda y se lanza un error.
 //   Nada queda a medias en memoria: quien llama recién usa los datos cuando todo llegó.
 // - Tope de 15 s para la carga entera.
-import { supabase } from './cliente.js';
-import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas } from '../calculo/carga.js';
+import { supabase, sondearBase } from './cliente.js';
+import { errorDeCarga, faltaLaTabla, desdesDePaginas, desdeDePagina, claveDeOrden, juntarPaginas, pideSonda, trasSonda }
+  from '../calculo/carga.js';
 
 export const CARGA_TIMEOUT_MS = 15000;
 const POR_PAGINA = 1000;
@@ -176,12 +177,22 @@ export const cargarFilas = async ({ alProgreso = () => {}, timeoutMs = CARGA_TIM
   try {
     return /** @type {any} */ ({ despachos: [], ...Object.fromEntries(await leerVarias(tablas, control, avisar)) });
   } catch (e) {
-    const { tipo, mensaje } = errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e });
+    clearTimeout(reloj);
+    const { tipo, mensaje } = await conSonda(errorDeCarga({ porTiempo, enLinea: navigator.onLine !== false, error: e }));
     throw new ErrorCarga(mensaje, tipo);
   } finally {
     clearTimeout(reloj);
   }
 };
+
+/**
+ * S106 (R1): un error de carga o de acceso por 'tiempo' o 'red' con el aparato en línea pasa por la sonda de la base
+ * (datos/cliente.js, sondearBase: hasta 5 s más): si tampoco llega, dice que puede que la base esté en pausa.
+ * @template {{tipo: string, mensaje: string}} E
+ * @param {E} error
+ */
+export const conSonda = async error =>
+  (pideSonda(error.tipo, navigator.onLine === true) ? trasSonda(error, await sondearBase()) : error);
 
 /**
  * S47: vuelve a leer algunas tablas enteras (paginadas, con las mismas columnas y el mismo orden que la carga, y

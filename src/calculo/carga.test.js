@@ -1,6 +1,7 @@
 // S75 · Qué mensaje ve la persona cuando la carga de los datos falla.
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { errorDeCarga, errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS, MSJ_ACCESO, MSJ_SIN_RESPUESTA, faltaLaTabla, desdesDePaginas, claveDeOrden, juntarPaginas } from './carga.js';
+import { errorDeCarga, errorDeAcceso, limitarTiempo, TOPE_ACCESO_MS, MSJ_ACCESO, MSJ_SIN_RESPUESTA, faltaLaTabla, desdesDePaginas, claveDeOrden, juntarPaginas,
+  pideSonda, trasSonda } from './carga.js';
 
 describe('errorDeCarga', () => {
   test('por tiempo: la base tardó', () => {
@@ -29,6 +30,44 @@ describe('errorDeCarga', () => {
   test('un error de la base (4xx): la base respondió con un error', () => {
     const r = errorDeCarga({ porTiempo: false, enLinea: true, error: { message: 'permission denied', status: 403 } });
     expect(r).toEqual({ tipo: 'base', mensaje: 'La base respondió con un error al cargar los datos.' });
+  });
+});
+
+// S106 (R2): Safari rechaza fetch con "TypeError: Load failed" (postgrest-js lo entrega con status 0 y sin código).
+// La regex de antes (/fetch|network|abort/) no lo reconocía y la carga decía "La base respondió con un error".
+describe('R2: Safari sin red', () => {
+  const safari = { message: 'TypeError: Load failed', details: '', hint: '', code: '', status: 0 };
+  test('"TypeError: Load failed" con el aparato en línea es la base sin responder, no un error de la base', () => {
+    expect(errorDeCarga({ porTiempo: false, enLinea: true, error: safari }))
+      .toEqual({ tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA });
+    expect(errorDeAcceso({ porTiempo: false, enLinea: true, error: safari }).tipo).toBe('sin-respuesta');
+    expect(errorDeCarga({ porTiempo: false, enLinea: true, error: new TypeError('Load failed') }).tipo)
+      .toBe('sin-respuesta');
+  });
+  test('sin red en el aparato: falta de red', () => {
+    expect(errorDeCarga({ porTiempo: false, enLinea: false, error: safari }).tipo).toBe('red');
+  });
+});
+
+// S106 (R1): con la base en pausa, auth-js reintenta la renovación unos 25 s y el arranque decía "La base tardó más de
+// 15 segundos". Ante 'tiempo' o 'red' con el aparato en línea, una sonda de 5 s a /auth/v1/health decide: si tampoco
+// responde (o responde 540), se dice que puede estar en pausa.
+describe('R1: la sonda de la base', () => {
+  test('se sondea solo ante tiempo o red, con el aparato en línea', () => {
+    expect(pideSonda('tiempo', true)).toBe(true);
+    expect(pideSonda('red', true)).toBe(true);
+    expect(pideSonda('tiempo', false)).toBe(false);
+    expect(pideSonda('sin-respuesta', true)).toBe(false);
+    expect(pideSonda('base', true)).toBe(false);
+  });
+  test('si la sonda tampoco llega: puede que la base esté en pausa', () => {
+    const tarde = errorDeAcceso({ porTiempo: true, enLinea: true, error: new Error('tope') });
+    expect(trasSonda(tarde, 'sin-respuesta')).toEqual({ tipo: 'sin-respuesta', mensaje: MSJ_SIN_RESPUESTA });
+    expect(MSJ_SIN_RESPUESTA).toContain('puede que la base esté en pausa');
+  });
+  test('si la sonda llega, el error queda como estaba', () => {
+    const tarde = errorDeCarga({ porTiempo: true, enLinea: true, error: new Error('tope') });
+    expect(trasSonda(tarde, 'responde')).toBe(tarde);
   });
 });
 

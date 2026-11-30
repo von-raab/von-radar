@@ -17,6 +17,7 @@ import { COLUMNAS_CARGA, COLUMNAS_CONTACTO } from './cargar.js';
 import { anotarFilas, quitarFilas, anotarContactos } from './memoria.js';
 import { motivoAprobacion } from '../calculo/aprobacion.js';
 import { paginar } from './paginar.js';
+import { esFallaDeRed, MSJ_SESION_SIN_RENOVAR } from '../calculo/red.js';
 
 export class ErrorGuardado extends Error {
   /** @param {string} mensaje @param {'red' | 'conflicto' | 'permiso' | 'repetido' | 'base'} tipo */
@@ -64,11 +65,16 @@ const NO_SE_DEVUELVE = {
 };
 
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
-const traducir = error => {
+// S106 (R2): qué es falta de red lo dice calculo/red.js (también el "Load failed" de Safari); `status` es el de la
+// respuesta de postgrest-js (0 si el pedido no llegó), que no viene dentro del error. R8: el pedido que datos/cliente.js
+// no dejó salir como anónimo dice que no se pudo renovar la sesión.
+const traducir = (error, status = error?.status) => {
   const codigo = String(error?.code || '');
   const texto = String(error?.message || error?.name || '');
-  if (!navigator.onLine || /fetch|network|abort/i.test(texto))
-    return new ErrorGuardado('No hay conexión con la base.', 'red');
+  if (!navigator.onLine || esFallaDeRed({ name: error?.name, message: texto, code: codigo, status })) {
+    return new ErrorGuardado(texto.includes(MSJ_SESION_SIN_RENOVAR) ? MSJ_SESION_SIN_RENOVAR
+      : 'No hay conexión con la base.', 'red');
+  }
   if (codigo === '42501' || codigo === 'PGRST301' || /row-level security|permission denied/i.test(texto))
     return new ErrorGuardado('La base no te dejó guardar. Revisa que sigas con acceso.', 'permiso');
   if (codigo === '23505') return new ErrorGuardado('Ya existe uno igual en la base.', 'repetido');
@@ -90,7 +96,7 @@ const traducir = error => {
 export const pedir = async consulta => {
   let r;
   try { r = await consulta; } catch (e) { throw traducir(e); }
-  if (r.error) throw traducir(r.error);
+  if (r.error) throw traducir(r.error, r.status);
   return r.data;
 };
 // Un UPDATE que la RLS no deja pasar no da error: afecta 0 filas. Eso también es una falla.

@@ -52,12 +52,15 @@ const crearBase = (tamanos = TAMANOS) => {
     latencia: () => LATENCIA,
     fallar: () => null,          // (pedido) => {status, cuerpo} para contestar con error
     alContestar: () => {},       // (pedido) => cambios en la base después de contestar ese pedido
+    salud: () => new Response('{}'),   // S106 (R1): lo que contesta /auth/v1/health a la sonda
+    sondas: 0,
     ordenadas: t => [...tablas[t]].sort(comparar(ORDEN[t].split(',').map(o => o.split('.')[0]))),
     insertar: (t, fila) => { tablas[t].push(fila); },
     borrar: (t, id) => { tablas[t] = tablas[t].filter(f => f.id !== id); },
   };
   base.fetch = async (url, opciones = {}) => {
     const u = new URL(String(url));
+    if (u.pathname === '/auth/v1/health') { base.sondas++; return base.salud(); }
     const tabla = /\/rest\/v1\/([a-z_]+)$/.exec(u.pathname)?.[1];
     const prefer = new Headers(opciones.headers).get('prefer') || '';
     // los filtros de columna (`tarifa=not.is.null`), como PostgREST
@@ -208,6 +211,28 @@ describe('cargarFilas: las páginas de cada tabla en paralelo', () => {
     expect(e?.name).toBe('ErrorCarga');
     expect(e.tipo).toBe('tiempo');
     expect(base.pedidos.every(p => p.abortado)).toBe(true);
+    expect(b.sondas).toBe(1);   // S106: la sonda llegó, así que la base solo tardó
+  });
+
+  // S106 (R1): con la base en pausa la carga tardaba y decía "La base tardó más de 15 segundos". Con el aparato en
+  // línea, una sonda a /auth/v1/health decide si la base responde.
+  test('R1: pasado el tope y si la sonda tampoco llega, dice que puede que la base esté en pausa', async () => {
+    const b = crearBase();
+    b.latencia = () => 200;
+    b.salud = () => { throw new TypeError('Failed to fetch'); };
+    const { cargarFilas } = await cargarModulo(b);
+    const { MSJ_SIN_RESPUESTA } = await import('../calculo/carga.js');
+    const e = await cargarFilas({ timeoutMs: 100 }).then(() => null, x => x);
+    expect(e).toMatchObject({ name: 'ErrorCarga', tipo: 'sin-respuesta', message: MSJ_SIN_RESPUESTA });
+    expect(b.sondas).toBe(1);
+  });
+
+  test('R1: pasado el tope con la sonda en 540 (proyecto en pausa): el mismo texto', async () => {
+    const b = crearBase();
+    b.latencia = () => 200;
+    b.salud = () => new Response('', { status: 540 });
+    const { cargarFilas } = await cargarModulo(b);
+    expect((await cargarFilas({ timeoutMs: 100 }).then(() => null, x => x)).tipo).toBe('sin-respuesta');
   });
 
   test('S81: una tabla opcional que la base todavía no tiene se carga vacía y lo demás sigue', async () => {
