@@ -42,6 +42,8 @@ const CAMPO = {
   telefono: { lbl: 'Celular', auto: 'tel', tipo: 'tel', ayuda: 'Para que el courier te ubique: +56 9 y 8 dígitos.' },
 };
 const OPCIONAL = new Set(['depto', 'referencia']);
+/** Primer toque: si tras soltar el dedo no llega el clic (toque largo), lo que esperaba se pinta a este rato. */
+const SOLTAR_MS = 600;
 
 /** El nombre de cada dato en el resumen de errores. */
 export const ETIQUETAS = Object.freeze({
@@ -325,20 +327,45 @@ const enganchar = (el, token, f) => {
     else if (t.name === 'aprobacion' && t.checked) marcar('aprobacion', '');
     else if (t.name.startsWith('variante_')) marcar(t.name, '');
   });
+  // Primer toque: lo que cambia al salir de un campo (su error, la pregunta bajo Calle) espera a que termine el toque
+  // que sacó el foco. Con el dedo, el foco sale en el mousedown, cuando pointerdown y pointerup ya pasaron: si el error
+  // se pinta ahí, lo de abajo baja (27 px a 390) antes del mouseup y el clic cae en la caja de al lado, no en la
+  // casilla o en Enviar. Se pinta en el clic: su blanco ya quedó fijo en el mouseup (lo que sigue, marcar la casilla o
+  // enviar, no vuelve a mirar dónde está el dedo). No con un setTimeout: tras un toque Chrome atrasa los timers mientras
+  // llegan otras entradas. Si el toque era para desplazar, en el pointercancel; si tras soltar no llega el clic (toque
+  // largo), al rato. Con teclado no hay toque: sale al salir, como siempre.
+  const raiz = el.ownerDocument ?? el;
+  let tocando = false, reloj = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+  /** @type {(() => void)[]} */ const pendientes = [];
+  const soltar = () => { tocando = false; clearTimeout(reloj); pendientes.splice(0).forEach(fn => fn()); };
+  /** @param {() => void} fn */
+  const trasElToque = fn => { if (tocando) pendientes.push(fn); else fn(); };
+  raiz.addEventListener('pointerdown', () => { tocando = true; clearTimeout(reloj); }, true);
+  raiz.addEventListener('pointerup', () => { clearTimeout(reloj); reloj = setTimeout(soltar, SOLTAR_MS); }, true);
+  raiz.addEventListener('pointercancel', soltar, true);
+  raiz.addEventListener('click', () => { if (tocando) soltar(); }, true);
+  /** Si el formulario ya no está (llegó Recibido), lo pendiente no tiene dónde pintarse. */
+  const enPagina = () => form.isConnected !== false;
+
   // validación al salir de cada campo; desde el primer error, en vivo mientras escribe
   form.addEventListener('focusout', e => {
     const t = /** @type {HTMLInputElement} */ (e.target);
     if (t === comuna.input) {
       // el combobox confirma lo escrito en su propio blur: se revisa después
-      setTimeout(() => { if (t.value.trim() || tocados.has('comuna')) { tocados.add('comuna'); revisar('comuna'); } });
+      setTimeout(() => trasElToque(() => {
+        if (enPagina() && (t.value.trim() || tocados.has('comuna'))) { tocados.add('comuna'); revisar('comuna'); }
+      }));
       return;
     }
     const c = t.name;
     if (!CAMPOS_ENVIO.includes(c) || c === 'region') return;
-    // el autocompletar del celular puede dejar "Calle Ficticia 123" en la calle: el número va a su campo. Lo escrito a
-    // mano no se toca (P1: "Pasaje 7" es una calle); si termina en número, se pregunta.
-    if (c === 'calle' && !separarCalle()) sugerir();
-    if (t.value.trim() || tocados.has(c)) { tocados.add(c); revisar(c); }
+    trasElToque(() => {
+      if (!enPagina()) return;
+      // el autocompletar del celular puede dejar "Calle Ficticia 123" en la calle: el número va a su campo. Lo escrito
+      // a mano no se toca (P1: "Pasaje 7" es una calle); si termina en número, se pregunta.
+      if (c === 'calle' && !separarCalle()) sugerir();
+      if (t.value.trim() || tocados.has(c)) { tocados.add(c); revisar(c); }
+    });
   });
   form.addEventListener('keydown', e => { if (e.target === input('calle')) teclaCalle = true; });
   form.addEventListener('input', e => {

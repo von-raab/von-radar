@@ -120,11 +120,12 @@ test('95.1 · con variantes y aprobación: el creador completa en el celular; lo
     await expect(anon.locator('#fc_comuna')).toHaveValue('Providencia');
     await anon.fill('#fc_calle', DATOS.calle);
     await anon.fill('#fc_telefono', '2 2555 0195');
-    // el error de Celular sale al salir del campo y empuja lo de abajo: si sale con el mismo toque de la casilla, el
-    // toque cae fuera de ella (pasa igual con el dedo). Primero se sale del campo y después se marca
-    await anon.locator('#fc_telefono').blur();
+    // con el foco todavía en Celular, un solo toque marca la casilla: el error de Celular sale después del toque (si
+    // saliera en medio, empujaría la casilla 27 px y el toque caería fuera). S105, "primer toque"
+    await expect(anon.locator('#fc_telefono')).toBeFocused();
+    await anon.locator('.fc-consiente .fc-check span').tap();
+    await expect(anon.locator('#fc_consiente')).toBeChecked();
     await expect(anon.locator('#fc_telefono_err')).toContainText('+56 9 y 8 dígitos');
-    await anon.check('#fc_consiente');
     await anon.click('#fcEnviar');
     await expect(anon.locator('#fc_numero_err')).toHaveText('Escribe el número o S/N.');
     await expect(anon.locator('#fc_numero')).toHaveAttribute('aria-invalid', 'true');

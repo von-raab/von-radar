@@ -270,3 +270,66 @@ describe('P1: la calle escrita a mano no se parte', () => {
     expect(p.$('#fc_numero').value).toBe('88');
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// S105 (primer toque) · El primer toque tras un dato mal escrito. En el celular el foco sale del campo con el mousedown de un toque
+// que ya terminó (pointerdown y pointerup van antes); si el error se pinta ahí, lo de abajo baja ~27 px antes del
+// mouseup y el clic cae en la caja de al lado. El error de ese campo espera a que termine el toque.
+describe('primer toque: el error de un campo no se mueve bajo el dedo', () => {
+  const conCelularMalo = async () => {
+    const p = await abrirFormulario(CON_TODO);
+    await p.elegir('si');
+    await p.escribir('telefono', '2 2555 0195');
+    return p;
+  };
+  const casilla = { id: 'fc_consiente' };
+
+  test('con el dedo: el error sale después del toque que sacó el foco, no en medio', async () => {
+    const p = await conCelularMalo();
+    await p.el.disparar('pointerdown', { target: casilla });
+    await p.el.disparar('pointerup', { target: casilla });
+    await p.salir('telefono');                      // llega con el mousedown, en medio del toque
+    expect(p.$('#fc_telefono_err').textContent).toBe('');
+    expect(p.$('[data-campo="telefono"]').classList.contains('mal')).toBe(false);
+    // en el clic ya no hay nada que errar: su blanco se fijó en el mouseup. Se pinta ahí mismo, sin esperar un
+    // setTimeout (Chrome los atrasa tras un toque, mientras llegan otras entradas)
+    await p.el.disparar('click', { target: casilla });
+    expect(p.$('#fc_telefono_err').textContent).toMatch(/\+56 9 y 8 dígitos/);
+    expect(p.$('[data-campo="telefono"]').classList.contains('mal')).toBe(true);
+    expect(p.$('#fc_telefono').getAttribute('aria-invalid')).toBe('true');
+  });
+  test('con teclado (sin puntero), el error sale al salir del campo, como antes', async () => {
+    const p = await conCelularMalo();
+    await p.salir('telefono');
+    expect(p.$('#fc_telefono_err').textContent).toMatch(/\+56 9 y 8 dígitos/);
+  });
+  test('la pregunta bajo Calle también espera al toque', async () => {
+    const p = await abrirFormulario(CON_TODO);
+    await p.elegir('si');
+    await p.escribir('calle', 'Pasaje 7');
+    await p.el.disparar('pointerdown', { target: casilla });
+    await p.salir('calle');
+    expect(p.$('#fc_calle_sug').hidden).toBe(true);   // todavía escondida
+    await p.el.disparar('click', { target: casilla });
+    expect(p.$('#fc_calle_sug').hidden).toBe(false);
+  });
+  test('si el toque era para desplazar (pointercancel), el error sale ahí mismo', async () => {
+    const p = await conCelularMalo();
+    await p.el.disparar('pointerdown', { target: casilla });
+    await p.salir('telefono');
+    await p.el.disparar('pointercancel', { target: casilla });
+    expect(p.$('#fc_telefono_err').textContent).toMatch(/\+56 9 y 8 dígitos/);
+  });
+  test('si tras soltar no llega el clic (toque largo), el error sale igual al rato', async () => {
+    vi.useFakeTimers();
+    try {
+      const p = await conCelularMalo();
+      await p.el.disparar('pointerdown', { target: casilla });
+      await p.salir('telefono');
+      await p.el.disparar('pointerup', { target: casilla });
+      expect(p.$('#fc_telefono_err').textContent).toBe('');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(p.$('#fc_telefono_err').textContent).toMatch(/\+56 9 y 8 dígitos/);
+    } finally { vi.useRealTimers(); }
+  });
+});
