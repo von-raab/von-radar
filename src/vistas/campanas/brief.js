@@ -1,0 +1,138 @@
+// Crear campaña (vistas/campanas.js): el brief, que es el paso 1. Lo que se elige (BRIEF), el aviso bajo los campos,
+// lo que va a campanas.extra y editar una campaña ya creada con este mismo brief (S68).
+import { listaY } from '../../ui/formato.js';
+import { $ } from '../../ui/dom.js';
+import { RED } from '../../ui/redes.js';
+import { sfx } from '../../ui/sonido.js';
+import { irA } from '../../ui/navegacion.js';
+import { avisar } from '../../ui/avisos.js';
+import { textoAviso } from '../../calculo/avisos.js';
+import { PLATAFORMAS_DEF, validarFechas, extraBrief, validarQue, textoQue, validarVariantes, textoVariantes } from '../../calculo/brief.js';
+import { validarCuentasMarca, textoCuentasMarca } from '../../calculo/cruce.js';
+import { cpsCambiar } from '../../app/estado.js';
+import { editarCampana } from '../../datos/trabajo.js';
+import { guardando } from '../../ui/guardado.js';
+import { abrirCampanaVista } from '../campana.js';
+
+/* ---------- el brief (S36) ----------
+   El paso 1 pide plataformas (chips, varias), formatos de publicación (chips), fecha de inicio y
+   de término (obligatorias) y keywords (chips que se crean escribiendo; se sugieren las de otras
+   campañas). El estado vive acá, no en el DOM.
+   Lo que se guarda: campanas.desde/hasta y, en campanas.extra, plataformas[], formatos[] y keywords[]
+   (ver calculo/brief.js): el adaptador vuelca `extra` en la campaña.
+   S37 (a quién invitamos: pegar handles, filtros nuevos, piezas por formato) y S38 (el flujo tipo
+   Lefty) vienen después sobre este mismo archivo: S37 lee BRIEF.formatos para las piezas por formato
+   y puede reusar combobox() para sus filtros; S38: bCrear no pinta un flujo en $('flujo'):
+   pone en marcha la campaña (ponerEnMarchaB) y abre su vista tipo Lefty (vistas/campana.js). */
+export const BRIEF = { plataformas: new Set(PLATAFORMAS_DEF), formatos: new Set(), keywords: [] };
+/** Lo que comparten el paso 1, los invitados y la edición de una campaña. */
+export const CREAR = {
+  briefPintado: false,   // si el paso 1 ya quedó armado
+  // El inicio que se puso solo (S62): si la vista sigue abierta pasada la medianoche y nadie lo cambió, pasa a hoy.
+  desdeSolo: '',
+  editando: null,        // {id, version, nombre} de la campaña que se edita (S68)
+};
+
+// Las plataformas que filtran a quién sugerir y qué cuentas proyectar: las chips del brief.
+export const redesBrief = () => [...BRIEF.plataformas];
+// "Instagram, TikTok y YouTube" (o "Instagram y TikTok" sin red elegida); listaY y fechaTxt viven en ui/formato.js
+export const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || r)) : 'Instagram y TikTok';
+
+// El aviso del brief (fechas o plataformas que faltan): bajo los campos, con el foco en el que falla.
+export const avisarBrief = (texto, campo) => {
+  const a = $('briefAviso');
+  a.hidden = !texto; a.textContent = texto || '';
+  $('briefB').querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+  if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+};
+// S95: lo que va a campanas.extra desde el brief de B, con las variantes ya validadas y "Requiere aprobación".
+export const extraDeBrief = variantes => extraBrief({ ...BRIEF, variantes,
+  aprobacion: /** @type {HTMLInputElement} */ ($('cAprob')).checked });
+// Las fechas de la campaña: las del brief (validadas).
+export const fechasBrief = () => validarFechas($('cDesde').value, $('cHasta').value);
+
+/* ---------- editar una campaña (S68, U4) ----------
+   "Editar campaña" (vista de la campaña) reabre este mismo brief (BRIEF, pintarBrief) con lo que tiene la campaña;
+   #vCamp lleva data-editando y el CSS de B deja solo el brief, con Guardar cambios / Cancelar. Lo que la persona
+   tenía a medio armar en Crear campaña se guarda aparte (BORRADOR) y vuelve al terminar. Se guarda con la versión
+   leída (editarCampana): si alguien guardó antes, no se pisa y el aviso lo dice. Salir hacia cualquier otra vista
+   termina la edición (main.js llama a terminarEdicion en irA). */
+let BORRADOR = null;      // lo que había en Crear campaña antes de editar
+const CAMPOS_BRIEF = ['cNom', 'cCli', 'cDesde', 'cHasta', 'cDos', 'cDonts', 'cMarca', 'cVar'];
+const tomarBrief = () => ({ campos: Object.fromEntries(CAMPOS_BRIEF.map(id => [id, $(id).value])),
+  plataformas: [...BRIEF.plataformas], formatos: [...BRIEF.formatos], keywords: [...BRIEF.keywords], desdeSolo: CREAR.desdeSolo,
+  aprobacion: /** @type {HTMLInputElement} */ ($('cAprob')).checked });
+const ponerBrief = b => {
+  CAMPOS_BRIEF.forEach(id => { $(id).value = b.campos[id] ?? ''; });
+  /** @type {HTMLInputElement} */ ($('cAprob')).checked = b.aprobacion === true;
+  BRIEF.plataformas.clear(); b.plataformas.forEach(x => BRIEF.plataformas.add(x));
+  BRIEF.formatos.clear(); b.formatos.forEach(x => BRIEF.formatos.add(x));
+  BRIEF.keywords = [...b.keywords];
+  CREAR.desdeSolo = b.desdeSolo || '';
+  $('cHasta').min = $('cDesde').value;
+  CREAR.briefPintado = false;    // las chips y las keywords se vuelven a armar con lo nuevo
+};
+const marcarEdicion = on => {
+  $('vCamp').toggleAttribute('data-editando', on);
+  $('cTit').textContent = on ? 'Editar campaña' : 'Crear campaña';
+  $('briefEditar').hidden = !on;
+  $('bVolverCamps').textContent = on ? '← Volver a la campaña' : '← Volver a campañas';
+};
+/** Abre el brief con lo que tiene la campaña. @param {any} c */
+export const editarCampanaB = async c => {
+  if (!c) return;
+  if (!CREAR.editando) BORRADOR = tomarBrief();
+  CREAR.editando = { id: c.id, version: c.version, nombre: c.nombre };
+  const lista = v => Array.isArray(v) ? v : [];
+  ponerBrief({ campos: { cNom: c.nombre || '', cCli: c.cliente || '', cDesde: c.desde || '', cHasta: c.hasta || '',
+    cDos: textoQue(c.dos), cDonts: textoQue(c.donts), cMarca: textoCuentasMarca(c.cuentas_marca),
+    cVar: textoVariantes(c.variantes) },
+    plataformas: lista(c.plataformas), formatos: lista(c.formatos), keywords: lista(c.keywords), desdeSolo: '',
+    aprobacion: c.aprobacion === true });
+  avisarBrief('');
+  marcarEdicion(true);
+  sfx('abrir');
+  await irA('camp');
+  $('cNom').focus({ preventScroll: true });
+};
+/** Deja Crear campaña como estaba antes de editar (si se estaba editando). */
+export const terminarEdicion = () => {
+  if (!CREAR.editando) return;
+  CREAR.editando = null;
+  if (BORRADOR) ponerBrief(BORRADOR);
+  BORRADOR = null;
+  marcarEdicion(false);
+  avisarBrief('');
+};
+export const guardarEdicion = async () => {
+  const e = CREAR.editando; if (!e) return;
+  const btn = /** @type {HTMLButtonElement} */ ($('bGuardarCamp'));
+  if (btn.getAttribute('aria-busy') === 'true') return;
+  const nombre = $('cNom').value.trim();
+  if (!nombre) { avisarBrief('Escribe el nombre de la campaña.', $('cNom')); sfx('nada'); return; }
+  const fechas = validarFechas($('cDesde').value, $('cHasta').value);
+  if (!fechas.ok) { avisarBrief(fechas.error, $(fechas.campo === 'desde' ? 'cDesde' : 'cHasta')); sfx('nada'); return; }
+  if (!BRIEF.plataformas.size) {
+    avisarBrief('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button')); sfx('nada'); return;
+  }
+  const que = validarQue($('cDos').value, $('cDonts').value);
+  if (!que.ok) { avisarBrief(que.error, $(que.campo === 'dos' ? 'cDos' : 'cDonts')); sfx('nada'); return; }
+  const marca = validarCuentasMarca($('cMarca').value);
+  if (!marca.ok) { avisarBrief(marca.error, $('cMarca')); sfx('nada'); return; }
+  const vars = validarVariantes($('cVar').value);
+  if (!vars.ok) { avisarBrief(vars.error, $('cVar')); sfx('nada'); return; }
+  const redes = [...BRIEF.plataformas];
+  const cambios = { nombre, cliente: $('cCli').value.trim() || 'Sin cliente', desde: fechas.desde, hasta: fechas.hasta,
+    redes: redes.map(x => RED[x] || x).join(', '),
+    extra: { ...extraDeBrief(vars.variantes), dos: que.dos, donts: que.donts, cuentas_marca: marca.cuentas } };
+  btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Guardando…';
+  const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña', { id: e.id });
+  btn.removeAttribute('aria-busy'); btn.textContent = 'Guardar cambios';
+  if (r.ok) cpsCambiar(r.valor);
+  if (CREAR.editando !== e) return;        // se fue a otra vista mientras guardaba: lo guardado igual queda en memoria
+  if (!r.ok) { avisarBrief(r.error?.message || 'La campaña no quedó guardada.'); btn.focus(); sfx('nada'); return; }
+  terminarEdicion();
+  sfx('listo');
+  await abrirCampanaVista(e.id);
+  avisar(textoAviso('editar-campana', nombre));
+};
