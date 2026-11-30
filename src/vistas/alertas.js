@@ -132,7 +132,7 @@ export const pintarAlertas = () => {
 /**
  * El calendario del mes a la vista: la cabecera (mes anterior, siguiente, Hoy), los días como columnas, una
  * fila por campaña con su barra de inicio a término, hoy marcado y las campañas con alerta en rojo.
- * Grilla CSS propia, sin librerías (pantallas/campanas.css).
+ * Grilla CSS propia, sin librerías (pantallas/campanas-lista.css).
  */
 const calendarioHTML = () => {
   const hoy = hoyISO();

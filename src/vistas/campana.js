@@ -584,7 +584,8 @@ const marcarTarea = async (caja) => {
    Mientras se guarda de verdad (la campaña, sus invitados, sus tareas) una tarjeta al centro: el nombre, las
    iniciales de los invitados que van entrando y tres líneas que se marcan a medida que cada guardado termina.
    Dura lo que dure el guardado y al menos ARMANDO_MS (un clic acorta ese mínimo, no el guardado). Con
-   prefers-reduced-motion no se mueve nada y no se espera ningún mínimo. Sin librerías: CSS (pantallas/campanas.css). */
+   prefers-reduced-motion no se mueve nada y no se espera ningún mínimo. Sin librerías: CSS
+   (pantallas/campanas-campana-y-reportes.css). */
 const ARMANDO_MS = 1400;
 /**
  * @template T

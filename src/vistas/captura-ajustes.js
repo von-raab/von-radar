@@ -7,7 +7,8 @@
 // conflicto no pisa nada). Cada cambio es una entrada de Deshacer (un interruptor, el actor o el formulario de topes
 // entero). Con "Exigir código" (S76), un admin que no entró con su código ve la sección en solo lectura con el mensaje
 // de siempre (la base tampoco lo deja: private.rol_actual()). Lo puro, en calculo/captura.js; el CSS, en
-// estilos/pantallas/admin.css (bloque S102). pintarCfg() (mas.js) la llama al abrir Ajustes.
+// estilos/pantallas/admin-usuarios-seguridad-captura.css (bloque S102). pintarCfg() (mas.js) la llama al abrir
+// Ajustes.
 import { $ } from '../ui/dom.js';
 import { esc } from '../ui/formato.js';
 import { avisar } from '../ui/avisos.js';
