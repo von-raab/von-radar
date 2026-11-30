@@ -85,7 +85,7 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   canal Realtime por ficha, filtrado por su columna) y `COLUMNAS_NOTA`.
 - `vistas/historial.js`: `montarHistorial(contenedor, {tipo, id, titulo, alContar})`.
   - Guarda el estado por ficha (`ESTADOS`: lo leído, el filtro, el borrador, el foco y el cursor) y, si la vista se
-    repinta, mueve el mismo bloque `.histl` al contenedor nuevo (no `.hist`: es el histograma de radar.css) sin perder
+    repinta, mueve el mismo bloque `.histl` al contenedor nuevo (no `.hist`: es el histograma de `radar/`) sin perder
     lo escrito.
   - Refresca en silencio si pasaron 30 s; cierra los canales de los bloques que ya no están (`soltarHistorial` al cerrar
     la ficha).

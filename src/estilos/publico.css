@@ -1,7 +1,7 @@
 /* ============================================================================================
    S53 · Las páginas públicas (publico.html): lo que ve un cliente o un creador en el celular.
-   La estética de la versión B del Radar (src/estilos/pantallas/base.css): fondo hueso, tinta casi negra, el amarillo
-   Von Raab medido (solo la marca y el botón), Barlow Condensed en los títulos y Archivo en el texto.
+   La estética de la versión B del Radar (src/estilos/pantallas/base-tokens-y-barra.css): fondo hueso, tinta casi negra,
+   el amarillo Von Raab medido (solo la marca y el botón), Barlow Condensed en los títulos y Archivo en el texto.
    Mobile-first: 16 px de margen; desde 720 px la columna se queda en 640 px.
    ============================================================================================ */
 :root{

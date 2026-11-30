@@ -4,7 +4,7 @@
      .rec-lineas     "Recordatorio: mañana 9:00 · Posponer · Hecho", mis recordatorios sin hacer de esa ficha
      #recDlg         el diálogo chico de "Recordarme" y "Posponer": junto al botón; en el celular, abajo
      #vMiDia .md-chip  "N pospuestos" en Mi día (filtra los que se pospusieron)
-   Todo bajo :root[data-diseno="b"], como el resto de pantallas/ (ver indice.css).
+   Todo bajo :root[data-diseno="b"], como el resto de pantallas/ (ver app.css).
    ============================================================================================ */
 
 /* ---------- el botón ---------- */

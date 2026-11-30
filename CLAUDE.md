@@ -126,8 +126,10 @@ Y la consola del navegador sin errores al recorrer las vistas. La CI corre lo mi
   sección**, nunca solo por número de línea.
 - **Un solo diseño (B):** el diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()`
   ni ramas de A (`src/revisiones/un-solo-diseno.test.js` lo vigila). No lo traigas de vuelta. `<html data-diseno="b">`
-  y el prefijo `:root[data-diseno="b"]` de `src/estilos/pantallas/` se quedan: le ganan a `radar.css` por
+  y el prefijo `:root[data-diseno="b"]` de `src/estilos/pantallas/` se quedan: le ganan a la base (`radar/`) por
   especificidad (`docs/arquitectura/estilos-y-ui.md`, "CSS").
+- **El CSS de la app se carga solo desde `src/estilos/app.css`**, la lista de hojas en el orden en que se pisan: un
+  archivo nuevo va en su lugar de esa lista; moverlo es un cambio de CSS, con la revisión visual.
 - **Un botón o una pantalla de B que se agrega, quita o renombra actualiza el manual en el mismo PR.**
 - **Los umbrales de tiempo de los E2E nunca se relajan.**
 
@@ -147,7 +149,7 @@ Vite + JS vanilla en módulos ES. El mapa de módulos por área: `docs/arquitect
 | `src/calculo/` | Lógica pura, sin DOM ni red, con su tipo JSDoc y su test al lado |
 | `src/ui/` | Helpers compartidos: `dom`, `escape`, `formato`, `store`, `acciones`, `guardado`, `avisos`, `capa`… |
 | `src/datos/` | La única capa que habla con Supabase (supabase-js solo en `cliente.js` y `cliente-auth-publico.js`) |
-| `src/estilos/` | `radar.css` (la base), `pantallas/` (un archivo por pantalla, tokens `--b-*`), las fuentes propias |
+| `src/estilos/` | `app.css` (el orden de carga), `radar/` (la base), `pantallas/` (por pantalla, `--b-*`), fuentes |
 | `publico.html`, `src/publico/` | Páginas públicas `/p/<tipo>/<token>`, sin la sesión del equipo ni supabase-js |
 | `crear-clave.html`, `manual.html` | Crear la contraseña desde el correo; el manual, convertido a HTML en el build |
 | `src/**/*.test.js` | Vitest al lado de cada módulo; los que revisan todo `src/` o el HTML, en `src/revisiones/` |

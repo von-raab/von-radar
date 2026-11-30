@@ -1,0 +1,73 @@
+/* ============================================================================================
+   app.css: todos los estilos de la app (index.html), en el orden en que se cargan. Es la única lista: index.html
+   enlaza fuentes.css y este archivo, y nada más. El orden manda (con el mismo peso, gana la regla que viene después):
+   un archivo nuevo va en su lugar de esta lista, y mover uno es un cambio de CSS, con la revisión visual
+   (docs/arquitectura/estilos-y-ui.md). reporte-final.css no va acá: lo importa vistas/reporte-final.js, que carga
+   aparte.
+
+   1. radar/: la base que viene del Radar de antes (reglas sin prefijo). Sus tokens --bg, --ink… los pone
+      pantallas/base-tokens-y-barra.css apuntando a los --b-*.
+
+   2. pantallas/: los estilos de la app, por pantalla, que redefinen la base y le ganan.
+      Todo va bajo :root[data-diseno="b"], el atributo fijo de <html> en index.html. El nombre viene de la prueba A/B
+      de S30 (hoy hay un solo diseño), pero el prefijo hace falta: le suma especificidad a cada regla para que le gane
+      a la de radar/ que toca lo mismo. Por ejemplo, :root[data-diseno="b"]{--bg:…} le gana a un --bg oscuro de la
+      base (:root:not([data-theme="light"]), mismo peso y más arriba); con :root solo, en oscuro ganaría la base.
+      Quitarlo o cambiarlo es un cambio de CSS, con la revisión visual.
+
+      Un área grande va en varios archivos con el mismo prefijo (base-, creadores-, campanas-, analitica-, admin-),
+      uno por parte de la pantalla, en el orden de abajo.
+
+   Las reglas de diseño vienen de la skill design-taste-frontend (references/app-screens.md, estilo
+   "accent-ladder"): el amarillo Von Raab lleno solo en marcas chicas y sus tintes en las áreas, sin
+   sombras en lo que está quieto, sin degradados, sin etiquetas en mayúsculas espaciadas, cifras
+   alineadas con números tabulares.
+   ============================================================================================ */
+
+/* ---------- 1. la base de antes ---------- */
+@import "./radar/base-home-y-barra.css";            /* el comienzo de la página, sus tokens, el Home y la barra */
+@import "./radar/creadores-y-ficha.css";            /* el buscador, los resultados, la plantilla, el duelo y la ficha */
+@import "./radar/campanas-y-estadistica.css";       /* la lista, Crear campaña, Campañas, Estadística, Ajustes */
+@import "./radar/audiencia-menu-y-tutorial.css";    /* Audiencia, la carga, la intro, el menú Más y el tutorial */
+@import "./radar/scouting-acceso-y-contrasena.css"; /* la propuesta de Scouting, Kal.AI, el acceso y la contraseña */
+
+/* ---------- 2. las pantallas ---------- */
+/* base: los tokens --b-*, la letra, la barra lateral y los componentes comunes */
+@import "./pantallas/base-tokens-y-barra.css";             /* tokens, letra, las barras lateral y de arriba */
+@import "./pantallas/base-componentes.css";                /* el menú Más, botones, chips, campos, tablas */
+@import "./pantallas/base-barra-plegable-y-buscador.css";  /* la barra plegable, el buscador global, "Deshacer" */
+@import "./pantallas/base-ayuda-avisos-y-celular.css";     /* "Atajos y ayuda", esqueletos, avisos, el celular */
+@import "./pantallas/home.css";                            /* Home */
+/* Creadores (buscador, plantillas, lista), la ficha, el duelo y el alta/editor */
+@import "./pantallas/creadores-busqueda.css";              /* el buscador, la grilla, la plantilla, la lista */
+@import "./pantallas/creadores-ficha-y-duelo.css";         /* la ficha, el dock de comparar, el duelo y el editor */
+@import "./pantallas/creadores-celular-y-v2.css";          /* tableta y celular; S34 y S35 */
+@import "./pantallas/creadores-filtros-y-seleccion.css";   /* filtros guardados (S42), lote (S43) y elegidos (S83) */
+/* Campañas, Crear campaña, la campaña y Reportes */
+@import "./pantallas/campanas-lista.css";                  /* Campañas: la lista y el calendario */
+@import "./pantallas/campanas-crear.css";                  /* Crear campaña: los cuatro pasos */
+@import "./pantallas/campanas-campana-y-reportes.css";     /* la campaña (vCampana), Reportes y el celular */
+@import "./pantallas/campanas-publicaciones-y-lote.css";   /* Publicaciones (S56) y el lote en la campaña (S84) */
+@import "./pantallas/scouting.css";                        /* Scouting y las propuestas */
+/* Audiencia y Estadística */
+@import "./pantallas/analitica-audiencia.css";             /* Audiencia */
+@import "./pantallas/analitica-estadistica.css";           /* Estadística, lo que flota y la impresión de Audiencia */
+/* Despacho, Auditoría, Eficiencia, Ajustes, el acceso, la carga, la intro y Kal.AI */
+@import "./pantallas/admin-acceso-y-comun.css";            /* el acceso, la carga, la intro y lo común de las vistas */
+@import "./pantallas/admin-despacho-auditoria-ajustes.css"; /* Despacho, Auditoría y Ajustes y fórmulas */
+@import "./pantallas/admin-kalai-dialogos-eficiencia.css"; /* Kal.AI, Exportar/Importar mis datos y Eficiencia */
+@import "./pantallas/admin-usuarios-seguridad-captura.css"; /* Usuarios, Seguridad y la Captura automática */
+/* una función cada uno */
+@import "./pantallas/clientes.css";       /* Clientes (S58): el panel por cliente o marca */
+@import "./pantallas/enlaces.css";        /* "Copiar enlace" (S53): compartir algo por una página pública */
+@import "./pantallas/listas.css";         /* la lista para el cliente en Scouting (S54) */
+@import "./pantallas/formulario.css";     /* el formulario para creadores en la campaña (S55) */
+@import "./pantallas/responsables.css";   /* Responsables (S81): la campaña y la propuesta, "Te asignaron", Equipo */
+@import "./pantallas/plan.css";           /* Piezas comprometidas (S87): la sección de la campaña y el calendario */
+@import "./pantallas/historial.css";      /* Historial (S86): las notas y los cambios de cada ficha */
+@import "./pantallas/midia.css";          /* Mi día (S88) */
+@import "./pantallas/recordatorios.css";  /* Recordatorios (S89): "Recordarme", la ficha, su diálogo y Mi día */
+@import "./pantallas/favoritos.css";      /* Favoritos (S91): la estrella de cada ficha, la barra y el menú */
+@import "./pantallas/tablero.css";        /* el tablero de la campaña (S93): Tabla | Tablero y sus tarjetas */
+@import "./pantallas/bandeja.css";        /* Avisos (S92): la campana de la barra, la bandeja y Mi día */
+@import "./pantallas/pieza.css";          /* la aprobación de una pieza (S96) */

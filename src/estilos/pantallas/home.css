@@ -1,6 +1,6 @@
 /* ============================================================================================
    Home (vHome).
-   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base-*.css.
 
    La pregunta de la pantalla: ¿cómo está la cartera y a quién tengo que tener en la cabeza?
    La cifra más grande es el tamaño de la cartera (creadores en la base); después, las personas.
@@ -11,7 +11,7 @@
      celular (hasta 700 px)   todo en una columna; las plantillas en una tira que se desliza de lado
    "Noticias" va a todo el ancho: crece con cada noticia publicada y, al lado de una tarjeta de alto fijo,
    siempre dejaba un hueco. "Dónde rinde mejor cada seguidor" ya no está en el Home de B (S31): vive en
-   Estadística → Rendimiento (analitica.css).
+   Estadística → Rendimiento (analitica-estadistica.css).
    Desde S31 es el Home personal: arriba, "Tus campañas" (las que creó quien entró) y el "+" de la cabecera.
    ============================================================================================ */
 

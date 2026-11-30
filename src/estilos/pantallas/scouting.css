@@ -1,6 +1,6 @@
 /* ============================================================================================
    Scouting (vScout) y las propuestas.
-   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base.css.
+   Todo va bajo :root[data-diseno="b"]. Los tokens (--b-*) y los componentes comunes están en base-*.css.
 
    La pregunta de la pantalla: ¿a quién le propongo al cliente y cuánto rinde? Lo más grande es la
    lista de personas y, en cifras, lo que rinde: el alcance y el EMV esperados, que van primero y
@@ -438,7 +438,7 @@
   color:var(--b-faint)}
 
 /* ---------- S83: las sugerencias bajo la propuesta y lo elegido ----------
-   Las casillas y la barra de los elegidos comparten estilo con Creadores (creadores.css, "S83"). */
+   Las casillas y la barra de los elegidos comparten estilo con Creadores (creadores-filtros-y-seleccion.css, "S83"). */
 :root[data-diseno="b"] #vScout .scsug:not(.oculto){margin:28px 0 0}
 :root[data-diseno="b"] #vScout .scsug-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px}
 :root[data-diseno="b"] #vScout .scsug-cab h3{margin:0;font-family:var(--b-letra);font-weight:600;font-size:16px;

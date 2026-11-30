@@ -96,5 +96,6 @@ de qué fecha son los datos.** Paso a paso de producción: `docs/salida-v5.md`, 
 - Los chips `.cv-pz-falta` y `resaltarPiezas` en `vistas/publicaciones.js`, "Cuentas de la marca" (`#cMarca`) en el
   brief, la fecha en la ficha (`.ffresca`) y en `#rc` de Creadores, y en Mi día los ítems `revisar` (en Hoy, para quien
   sigue a ese creador).
-- CSS en `pantallas/campanas.css`, `pantallas/admin.css` y `pantallas/creadores.css`.
+- CSS en `pantallas/campanas-publicaciones-y-lote.css`, `pantallas/admin-usuarios-seguridad-captura.css` y
+  `pantallas/creadores-filtros-y-seleccion.css`.
 - E2E `pruebas/s94-cruce-al-importar.spec.mjs`; en la CI, `node importador/prueba-ci.mjs cruce` (fase B).

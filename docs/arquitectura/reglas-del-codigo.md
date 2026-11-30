@@ -111,8 +111,9 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - El diseño clásico (A) se retiró el 2026-11-19, también del build de pruebas: no hay `esB()` ni ramas de A
   (`src/revisiones/un-solo-diseno.test.js` lo vigila).
 - `index.html` trae `<html data-diseno="b">` fijo y el CSS nuevo va bajo `:root[data-diseno="b"]` en su archivo de
-  `src/estilos/pantallas/`: el prefijo le da la especificidad para ganarle a `radar.css` (por qué no se quita:
-  [estilos-y-ui.md](estilos-y-ui.md), "CSS"). `radar.css` pone `[hidden]` en `display:none!important`: `hidden` queda
+  `src/estilos/pantallas/` (y en su lugar de `src/estilos/app.css`, si es un archivo nuevo): el prefijo le da la
+  especificidad para ganarle a la base, `radar/` (por qué no se quita: [estilos-y-ui.md](estilos-y-ui.md), "CSS").
+  `radar/` pone `[hidden]` en `display:none!important`: `hidden` queda
   para lo que el JS muestra y esconde, no para lo que siempre se ve. `limpiarDisenoViejo` (`app/tema-y-barra.js`)
   borra la elección vieja.
 - Una capa nueva es un `<dialog>` con `showModal()` o usa `abrirCapa`/`cerrarCapa` (`ui/capa.js`).

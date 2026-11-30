@@ -20,27 +20,48 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 
 ## CSS
 
-- `src/estilos/radar.css`: la base que viene del Radar de antes. Tokens en `:root`, tema oscuro con `@media` +
-  `[data-theme="dark"]`. Arriba, los valores de partida de la página. Pone `[hidden]` en `display:none!important`.
-- `src/estilos/pantallas/`: **los estilos de la app, un archivo por pantalla**, encima de `radar.css`.
+- **Una sola forma de cargarlos:** `index.html` enlaza `src/estilos/fuentes.css` y `src/estilos/app.css`, y nada más.
+  `app.css` es la lista, en orden, de todas las hojas de la app: primero `radar/`, después `pantallas/`. **El orden
+  manda** (con el mismo peso gana la que viene después): un archivo nuevo va en su lugar de esa lista, y mover uno es
+  un cambio de CSS, con la revisión visual ([pruebas.md](pruebas.md), "Revisión visual"). `reporte-final.css` no va
+  en la lista: lo importa `vistas/reporte-final.js`, que carga aparte. `src/estilos/hojas.test.js` vigila que
+  `index.html` no enlace otra hoja y que `app.css` importe cada archivo de `radar/` y `pantallas/` una vez.
+- `src/estilos/radar/`: la base que viene del Radar de antes, sin prefijo, en cinco archivos por parte de la pantalla
+  (`base-home-y-barra`, `creadores-y-ficha`, `campanas-y-estadistica`, `audiencia-menu-y-tutorial`,
+  `scouting-acceso-y-contrasena`). Arriba, los valores de partida de la página y los tokens que solo usa la base (la
+  rampa `--q*`, `--sello-*`, `--tip-*`…), con su oscuro en `@media` + `[data-theme="dark"]`. Pone `[hidden]` en
+  `display:none!important`.
+  - **No trae lo que `pantallas/` vuelve a poner** para el mismo selector (los tokens de color, línea y sombra,
+    `color-scheme`, y propiedades de `.pbtn`, `.carta`, la ficha, la barra…): se quitaron el 2026-11-30 porque nunca
+    llegaban a la pantalla. Por eso una regla de `radar/` puede verse incompleta; el resto está en `pantallas/`, con
+    el mismo selector. Se dejaron las de los estados que la revisión visual no captura (hover, el menú Más, los
+    diálogos, la carga, la impresión…).
+- `src/estilos/pantallas/`: **los estilos de la app, por pantalla**, encima de `radar/`.
   - Todo va bajo `:root[data-diseno="b"]` (`index.html` trae `<html data-diseno="b">` fijo). **El prefijo se queda
-    porque sube la especificidad:** cada regla le gana a la de `radar.css` que toca lo mismo; sin él, el tema oscuro de
-    `radar.css` (`:root:not([data-theme="light"])`) pisaría los tokens de `base.css`. Quitarlo es un cambio de CSS,
-    con la revisión visual ([pruebas.md](pruebas.md), "Revisión visual"). El detalle, en `indice.css`.
-  - `indice.css` importa un archivo por área: `base.css` (los tokens `--b-*`, la barra lateral y los componentes
-    comunes), `home`, `creadores`, `campanas`, `scouting`, `analitica`, `admin`, y los de cada función (`tablero`,
-    `plan`, `pieza`, `historial`, `midia`, `recordatorios`, `favoritos`, `bandeja`, `responsables`, `enlaces`, `listas`,
-    `formulario`, `clientes`). `reporte-final.css` no va en el índice: lo importa `vistas/reporte-final.js`.
+    porque sube la especificidad:** cada regla le gana a la de `radar/` que toca lo mismo; sin él, el tema oscuro de
+    la base (`:root:not([data-theme="light"])`) pisaría los tokens de `base-tokens-y-barra.css`. Quitarlo es un cambio
+    de CSS, con la revisión visual. El detalle, arriba de `app.css`.
+  - Un área grande va en varios archivos seguidos con el mismo prefijo, uno por parte de la pantalla (de 150 a 400
+    líneas): `base-` (`tokens-y-barra` con los tokens `--b-*`, `componentes`, `barra-plegable-y-buscador`,
+    `ayuda-avisos-y-celular`), `creadores-` (`busqueda`, `ficha-y-duelo`, `celular-y-v2`, `filtros-y-seleccion`),
+    `campanas-` (`lista`, `crear`, `campana-y-reportes`, `publicaciones-y-lote`), `analitica-` (`audiencia`,
+    `estadistica`) y `admin-` (`acceso-y-comun`, `despacho-auditoria-ajustes`, `kalai-dialogos-eficiencia`,
+    `usuarios-seguridad-captura`). El primero de cada área dice en su cabecera qué lleva cada uno.
+  - Las demás, un archivo cada una: `home`, `scouting` y los de cada función (`tablero`, `plan`, `pieza`,
+    `historial`, `midia`, `recordatorios`, `favoritos`, `bandeja`, `responsables`, `enlaces`, `listas`, `formulario`,
+    `clientes`).
+  - Un test que revisa reglas de un área entera la lee con `leerArea('pantallas/base')` (`src/estilos/hojas.js`):
+    sus archivos unidos en el orden de `app.css`, para no depender de en cuál de ellos quedó cada regla.
   - El HTML fijo que siempre se ve va sin `hidden` en `index.html`; `hidden` es para lo que el JS muestra y esconde
     (gana a cualquier `display` del CSS).
-  - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin.css`.
+  - El `.interruptor` (role="switch") es el de Ajustes → Seguridad (S76), en `admin-usuarios-seguridad-captura.css`.
 - CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
 - Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-radar.test.js` (bordes
   de controles a 3:1 con `--b-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--b-neg-sobre`),
   `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js` (ninguna vista más ancha que la pantalla, de
-  320 a 1024 px, y las casillas chicas con 44 px al tacto). El contraste de WCAG y los colores de `base.css`:
-  `src/estilos/contraste-css.js`.
+  320 a 1024 px, y las casillas chicas con 44 px al tacto) y `src/estilos/hojas.test.js` (cómo se cargan). El
+  contraste de WCAG y los colores de `base-tokens-y-barra.css`: `src/estilos/contraste-css.js`.
 - **En el celular, la página no se desliza de lado:** una tabla ancha o el tablero se deslizan dentro de su caja
   (`overflow-x:auto`); si esa caja trae un `position:absolute` adentro (un texto "solo para lectores"), la caja lleva
   `position:relative`, o el absolute se escapa y ensancha la página. Una tabla de pocas columnas no hereda el
@@ -96,8 +117,8 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   - `kpi(v, l, s2, i)`: la tarjeta de una cifra de Despacho, Auditoría, Eficiencia y Scouting;
   - `fechaTxt` ("2 de noviembre"), `fechaHora` ("5 nov, 03:30 p. m.") y `listaY` ("a, b y c");
   - `erHtml(er)`: el ER de una persona o una cuenta en pantalla, como `pf` y, desde 100 %,
-    `<span class="er-revisar" title="…">a revisar</span>` con el porqué (CSS en `pantallas/base.css`); `erEnLinea` para
-    las líneas de datos;
+    `<span class="er-revisar" title="…">a revisar</span>` con el porqué (CSS en `pantallas/base-componentes.css`);
+    `erEnLinea` para las líneas de datos;
   - `erCopia(er)`: lo que sale del Radar como texto (Copiar ficha, el informe de Audiencia, el brief de la campaña, la
     propuesta de Scouting impresa o copiada); un ER imposible es «—» sin marca, porque puede llegar al cliente;
   - `kf` y `clpk` redondean antes de elegir la unidad y comparten criterio; NaN da "—";
@@ -194,7 +215,8 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 - La hoja de "?" (`ui/ayuda.js`, `hojaAtajos`) se arma desde `ATAJOS` en `.ay-atajos`, con el interruptor `#ayUnaTecla`
   (`role="switch"`).
 - ⌘K: `EntradaPaleta.atajo` (las vistas de `vistasPaleta` en `main.js`) y el comando "Atajos de teclado" (`atajos`).
-- CSS en `pantallas/base.css` (`.ay-grupo`, `.ay-sw`, `.pal-kbd`). E2E `pruebas/s90-atajos-a-la-vista.spec.mjs`.
+- CSS en `pantallas/base-ayuda-avisos-y-celular.css` (`.ay-grupo`, `.ay-sw`) y `base-barra-plegable-y-buscador.css`
+  (`.pal-kbd`). E2E `pruebas/s90-atajos-a-la-vista.spec.mjs`.
 
 ## Kal.AI
 

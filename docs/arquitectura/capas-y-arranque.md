@@ -24,7 +24,8 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
   `salida.js` (Salir y el aviso de sesión cerrada), `captcha.js` y `captcha-perezoso.js` (Turnstile), y
   `almacen-falso.mjs`, el `localStorage` de mentira de los tests.
 - `vistas/`, `calculo/`, `ui/`, `datos/`: las capas de arriba.
-- `estilos/`: `radar.css` (la base), `pantallas/` (un archivo por pantalla), las páginas públicas y las fuentes
+- `estilos/`: `app.css` (la lista de hojas de la app, en orden), `radar/` (la base), `pantallas/` (por pantalla), las
+  páginas públicas y las fuentes
   ([estilos-y-ui.md](estilos-y-ui.md)).
 - `publico/` y `crear-clave/`: las otras dos entradas con JS (abajo).
 - `revisiones/`: tests que no prueban un módulo sino todo `src/` o el HTML (textos, accesibilidad, campos con nombre,
@@ -40,7 +41,7 @@ En la raíz de `src/` no quedan archivos sueltos: cada uno está en la carpeta d
 
 ### `index.html`
 
-- Solo el esqueleto: `<head>` (las fuentes propias de `src/estilos/fuentes.css` y `src/estilos/radar.css`), la pantalla
+- Solo el esqueleto: `<head>` (las fuentes propias de `src/estilos/fuentes.css` y `src/estilos/app.css`), la pantalla
   de acceso `#acceso` (S18) y el HTML de las vistas: home, creadores, scouting, campañas, audiencia, estadística,
   reportes, más.
 - `<body class="bloqueado">` (`body.bloqueado` en el CSS) deja ver solo `#acceso` hasta que hay datos.

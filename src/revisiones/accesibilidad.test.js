@@ -3,6 +3,7 @@
 // ui/menu.test.js y el E2E pruebas/teclado-accesibilidad.spec.mjs.
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { leerArea } from '../estilos/hojas.js';
 
 const leer = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 const html = leer('index.html');
@@ -29,8 +30,8 @@ describe('la barra lateral es navegación, no pestañas', () => {
     expect(etiqueta('navHome')).toContain('aria-current="page"');
   });
   test('el CSS marca la vista actual con aria-current, no con aria-selected', () => {
-    for (const f of ['src/estilos/radar.css', 'src/estilos/pantallas/base.css'])
-      expect(leer(f)).not.toMatch(/nav[^{]*aria-selected|#navMas\[aria-selected/);
+    for (const area of ['radar', 'pantallas/base'])
+      expect(leerArea(area)).not.toMatch(/nav[^{]*aria-selected|#navMas\[aria-selected/);
   });
   test('"Saltar al contenido" es lo primero del body (el primer Tab de la página)', () => {
     const cuerpo = html.slice(html.indexOf('<body'));
@@ -53,7 +54,7 @@ describe('el menú «Más»', () => {
     expect(b).not.toContain('aria-haspopup');
   });
   test('en B, cerrado además se oculta (después de la animación)', () => {
-    expect(leer('src/estilos/pantallas/base.css')).toMatch(/\.menuw:not\(\.on\)\{visibility:hidden/);
+    expect(leerArea('pantallas/base')).toMatch(/\.menuw:not\(\.on\)\{visibility:hidden/);
   });
 });
 
@@ -65,7 +66,7 @@ describe('las capas que no son <dialog>', () => {
 
 describe('en el celular, la barra de abajo no tapa lo que tiene el foco', () => {
   test('bajo 700 px, el scroll deja libre el alto de la barra', () => {
-    const css = leer('src/estilos/pantallas/base.css');
+    const css = leerArea('pantallas/base');
     const celular = css.slice(css.indexOf('@media (max-width:699.98px){\n  :root[data-diseno="b"]{--b-tab'));
     expect(celular).toMatch(/scroll-padding-bottom:calc\(var\(--b-barra\)/);
   });

@@ -1,0 +1,230 @@
+/* Sigue a base-componentes.css (el orden de carga está en src/estilos/app.css). Todo va bajo :root[data-diseno="b"]. */
+/* ============================================================================================
+   Versión 2 · la barra lateral plegable (escritorio, desde 1100 px)
+   El botón de arriba (o Ctrl/⌘ + \) deja la barra en una franja de 64 px con solo los íconos, para darle
+   el ancho a las tablas y las grillas. El nombre de cada sección sigue ahí para los lectores de pantalla
+   y como título al pasar el mouse. Se recuerda en el aparato (src/app/tema-y-barra.js).
+   ============================================================================================ */
+@media (min-width:1100px){
+  :root[data-diseno="b"] .bplegar[hidden]{display:grid!important}
+  :root[data-diseno="b"] .bplegar{grid-column:3;grid-row:1;align-self:center;place-items:center;width:30px;height:30px;
+    padding:0;border:0;border-radius:var(--b-r-control);background:transparent;color:var(--b-muted);cursor:pointer}
+  :root[data-diseno="b"] .bplegar:hover{background:var(--b-raised);color:var(--b-text)}
+  :root[data-diseno="b"] .bplegar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+  :root[data-diseno="b"] .bplegar .lbl,
+  :root[data-diseno="b"][data-menu="plegado"] header nav button .lbl{position:absolute;width:1px;height:1px;
+    overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  :root[data-diseno="b"][data-menu="plegado"]{--b-lateral:64px}
+  :root[data-diseno="b"][data-menu="plegado"] header{display:flex;flex-direction:column;align-items:center;
+    padding:16px 10px 14px;overflow-x:hidden}
+  :root[data-diseno="b"][data-menu="plegado"] header .vr{margin:0}
+  :root[data-diseno="b"][data-menu="plegado"] header .marca,
+  :root[data-diseno="b"][data-menu="plegado"] .bsecciones{display:none!important}
+  :root[data-diseno="b"][data-menu="plegado"] .bplegar{margin-top:10px;transform:scaleX(-1)}
+  :root[data-diseno="b"][data-menu="plegado"] header nav{margin-top:14px;width:100%;align-items:center}
+  :root[data-diseno="b"][data-menu="plegado"] header nav button{width:40px;height:40px;padding:0;justify-content:center}
+  :root[data-diseno="b"][data-menu="plegado"] header nav button svg{width:18px;height:18px}
+  /* sin los atajos de la barra, Despacho, Auditoría y Ajustes vuelven al menú Más */
+  :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child{display:block}
+  :root[data-diseno="b"][data-menu="plegado"] .menuw .mgrupo:first-child + .mgrupo{border-top:1px solid var(--b-border);margin-top:4px}
+  /* el pie: Kal.AI y la sesión quedan en su ícono, el guardado como un punto */
+  :root[data-diseno="b"][data-menu="plegado"] header .hcta{margin-top:auto;width:100%;align-items:center;padding-top:10px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .tut{width:40px;height:40px;min-height:40px;padding:0;font-size:0;gap:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .tut .pt{width:24px;height:24px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta #bLista{width:44px;padding:4px 2px;font-size:11px;line-height:1.15;
+    white-space:normal;min-height:0}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .quien{width:auto;padding:4px}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .quien .qtxt{display:none}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado:not(:empty){font-size:0;width:10px;height:10px;padding:0;
+    border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="sin-conexion"]{background:var(--b-warn-ink)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="error"]{background:var(--b-neg)}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  /* revisión v5.1: el botón de al lado del guardado, en su dibujo (↻ o ✕, con su title): con la palabra (82 px) se
+     salía de la barra de 64 px */
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc{width:34px;height:34px;padding:0;font-size:0;align-self:center}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc::before{content:"↻";font-size:16px;line-height:1}
+  :root[data-diseno="b"][data-menu="plegado"] .hcta .guardado-acc[aria-label]::before{content:"✕";font-size:13px}
+  /* el lienzo gana el ancho: las tablas y grillas pueden llegar a 1400 px */
+  :root[data-diseno="b"][data-menu="plegado"] main{max-width:1400px}
+}
+@media (min-width:1100px) and (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] header,
+  :root[data-diseno="b"] body:not(.bloqueado){transition:width .16s ease,padding-left .16s ease}
+}
+
+/* ---------- el menú Más en escritorio: el mismo ancho cómodo que en el celular, sin filas partidas ---------- */
+@media (min-width:1100px){
+  :root[data-diseno="b"] .menuw{width:360px}
+  :root[data-diseno="b"] .mit.fila{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  :root[data-diseno="b"] .mit.fila b{white-space:nowrap}
+  :root[data-diseno="b"] .mit.fila .val{margin:0;text-align:right}
+}
+/* con la barra plegada el buscador de Creadores sigue el mismo ancho que la grilla de abajo */
+@media (min-width:1100px){
+  :root[data-diseno="b"][data-menu="plegado"] #vBusca .hero{max-width:1400px}
+}
+
+/* ---------- el buscador global (S41): el botón "Buscar…" y la paleta de Ctrl/⌘ + K ----------
+   El botón es el primero de la barra lateral, con forma de campo y el atajo a la vista. La paleta es lo
+   único que flota sobre la vista (un <dialog> modal): por eso lleva sombra y un velo; la fila resaltada
+   usa el mismo tinte amarillo que la sección activa de la barra. */
+:root[data-diseno="b"] .bbuscar{display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;box-sizing:border-box;
+  border:1px solid var(--b-control-borde);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-muted);
+  font:500 13.5px/1 var(--b-letra);cursor:pointer;text-align:left}
+:root[data-diseno="b"] .bbuscar svg{flex:none}
+:root[data-diseno="b"] .bbuscar .lbl{flex:1;white-space:nowrap}
+:root[data-diseno="b"] .bbuscar:hover{border-color:var(--b-text);color:var(--b-text)}
+:root[data-diseno="b"] .bbuscar:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bbuscar:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] :is(.bbuscar,.paleta) kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;
+  padding:0 5px;box-sizing:border-box;border-radius:4px;background:var(--b-raised);color:var(--b-muted);
+  font:500 11.5px/1 var(--b-letra);white-space:nowrap}
+@media (min-width:1100px){
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / -1;grid-row:2;margin-top:22px}
+  /* plegada: solo la lupa, del tamaño de los íconos de las secciones */
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar{width:40px;height:40px;margin-top:14px;padding:0;justify-content:center}
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar svg{width:18px;height:18px}
+  :root[data-diseno="b"][data-menu="plegado"] .bbuscar :is(.lbl,kbd){display:none}
+}
+/* tablet y celular: la lupa sola, en la fila de la marca, antes de la sesión */
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] .bbuscar{grid-column:3;grid-row:1;width:34px;padding:0;justify-content:center}
+  :root[data-diseno="b"] .bbuscar :is(.lbl,kbd){display:none}
+}
+
+/* ---------- "Deshacer" siempre a la vista (2026-11-17) ----------
+   Un cuadrado del mismo alto y borde que "Buscar…", pegado a su derecha: arriba de la barra lateral en escritorio y,
+   bajo 1100 px, en la fila de la marca junto a la lupa (también en el celular, donde no hay teclado y es la única
+   forma de deshacer cuando el aviso ya se fue). Sin nada que deshacer se apaga (aria-disabled: sigue enfocable y su
+   nombre dice por qué); con algo, la flecha toma el color del texto. Qué va a deshacer lo dicen el tooltip y el nombre. */
+:root[data-diseno="b"] .bdeshacer{display:grid;place-items:center;width:34px;height:34px;padding:0;box-sizing:border-box;
+  border:1px solid var(--b-control);border-radius:var(--b-r-control);background:var(--b-surface);color:var(--b-text);
+  cursor:pointer}
+:root[data-diseno="b"] .bdeshacer:hover{border-color:var(--b-text)}
+:root[data-diseno="b"] .bdeshacer:active{background:var(--b-raised)}
+:root[data-diseno="b"] .bdeshacer:focus-visible{outline:2px solid var(--b-text);outline-offset:1px}
+:root[data-diseno="b"] .bdeshacer[aria-disabled="true"]{border-color:var(--b-border);background:transparent;color:var(--b-control);
+  cursor:default}
+:root[data-diseno="b"] .bdeshacer[aria-busy="true"]{color:var(--b-muted);cursor:progress}
+@media (min-width:1100px){
+  /* la fila de "Buscar…": el buscador hasta la segunda columna y "Deshacer" en la tercera, alineado con "Ocultar el menú" */
+  :root[data-diseno="b"] header{grid-template-columns:28px minmax(0,1fr) 34px}
+  :root[data-diseno="b"] .bplegar{justify-self:end}
+  :root[data-diseno="b"] .bbuscar{grid-column:1 / 3}
+  :root[data-diseno="b"] .bdeshacer{grid-column:3;grid-row:2;margin-top:22px}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer{width:40px;height:40px;margin-top:6px;flex:none}
+  :root[data-diseno="b"][data-menu="plegado"] .bdeshacer svg{width:18px;height:18px}
+}
+@media (max-width:1099.98px){
+  :root[data-diseno="b"] header{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+  :root[data-diseno="b"] .bdeshacer{grid-column:4;grid-row:1}
+  :root[data-diseno="b"] header .hcta{grid-column:5}
+}
+/* en el celular la fila de arriba no alcanza para el nombre, la lupa, "Deshacer", el guardado, la sesión y Kal.AI: la
+   marca queda en el sello "VR", como con la barra plegada (el nombre ya está en la pestaña y en la entrada) */
+@media (max-width:699.98px){
+  :root[data-diseno="b"] header .marca{display:none}
+  /* y Kal.AI queda en su carita (su nombre sigue para los lectores de pantalla y en el título) */
+  :root[data-diseno="b"] .hcta .tut{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:0;gap:0;
+    justify-content:center}
+  :root[data-diseno="b"] .hcta .tut .pt{width:24px;height:24px}
+  /* "Guardando…" y "Guardado" quedan en un punto, como con la barra plegada (el texto sigue para el lector de
+     pantalla); "Sin conexión" y los errores siguen con su frase, que hay que leer */
+  :root[data-diseno="b"] .hcta .guardado:is([data-estado="guardado"],[data-estado="guardando"]){font-size:0;width:10px;
+    height:10px;padding:0;border-radius:50%;background:var(--b-pos)}
+  :root[data-diseno="b"] .hcta .guardado[data-estado="guardando"]{background:var(--b-faint)}
+  :root[data-diseno="b"] header{column-gap:8px}
+  /* "Vista lista" (solo en Creadores) queda en un cuadrado con su dibujo, como la lupa, "Deshacer" y los avisos: con su
+     texto (80 px; apretado, "Vista plantillas", 109) la fila no cabía y ensanchaba la página (358 px a 320; con el dedo,
+     388 a 320 y 360; apretado, también a 390). El texto sigue para los lectores de pantalla; el dibujo dice adónde se
+     pasa, como el texto: la lista o, apretado, las plantillas */
+  :root[data-diseno="b"] .hcta #bLista{display:grid;place-items:center;width:34px;min-width:34px;height:34px;min-height:34px;
+    padding:0;font-size:0}
+  :root[data-diseno="b"] .hcta #bLista::before{content:"";width:16px;height:16px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='1.8' d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath stroke-width='2.8' d='M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E") center/16px no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='1.8' d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath stroke-width='2.8' d='M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E") center/16px no-repeat}
+  :root[data-diseno="b"] .hcta #bLista[aria-pressed="true"]::before{
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3C/svg%3E");
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.2'/%3E%3C/svg%3E")}
+}
+@media (pointer:coarse) and (max-width:699.98px){
+  :root[data-diseno="b"] .hcta #bLista{width:44px;min-width:44px;height:44px;min-height:44px}
+}
+@media (forced-colors:active) and (max-width:699.98px){
+  :root[data-diseno="b"] .hcta #bLista::before{forced-color-adjust:none;background:ButtonText}
+}
+/* bajo 360 px, menos aire entre los botones de la fila: si no, en Creadores llega hasta el borde de la pantalla */
+@media (max-width:359.98px){
+  :root[data-diseno="b"] header{column-gap:6px}
+  :root[data-diseno="b"] header .hcta{gap:4px}
+}
+/* con el dedo, en Creadores, ni así: el sello, la lupa, "Deshacer", los avisos, "Vista lista" y Kal.AI (44 px cada uno)
+   y la sesión (36) suman 284 px, en 288 (338 px de página a 320). La sesión abre el mismo menú que "Más" (o "Mi
+   cuenta"), que en el celular está en la barra de abajo: ahí deja la fila */
+@media (pointer:coarse) and (max-width:359.98px){
+  :root[data-diseno="b"] header:has(#bLista:not(.oculto)) .quien{display:none}
+}
+@media (pointer:coarse){
+  :root[data-diseno="b"] .bdeshacer{min-height:44px}
+  :root[data-diseno="b"] .guardado-acc{min-width:44px;min-height:44px}
+}
+@media (pointer:coarse) and (max-width:1099.98px){
+  :root[data-diseno="b"] .bdeshacer{min-width:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .bdeshacer{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+
+/* la paleta */
+:root[data-diseno="b"] .paleta{position:fixed;inset:12vh 0 auto;margin:0 auto;width:min(640px,calc(100% - 32px));
+  max-width:none;max-height:none;padding:0;border:1px solid var(--b-border);border-radius:var(--b-r-card);
+  background:var(--b-surface);color:var(--b-text);box-shadow:var(--b-flota);overflow:visible} /* taste-skill-ignore: flota */
+:root[data-diseno="b"] .paleta::backdrop{background:rgba(20,20,19,.32)}
+:root[data-diseno="b"] .pal-caja{display:flex;flex-direction:column;max-height:min(560px,76vh)}
+:root[data-diseno="b"] :is(.pal-tit,.pal-estado,.esq-sr){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-diseno="b"] .pal-campo{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--b-border);
+  color:var(--b-muted)}
+/* con el id: le gana a la regla de los campos de B (el borde y el contorno amarillo al enfocar); acá el campo
+   es la caja entera y el foco se ve en el cursor */
+:root[data-diseno="b"] #palQ{flex:1;min-width:0;height:52px;min-height:0;padding:0;border:0;border-radius:0;outline:0;
+  background:transparent;box-shadow:none;color:var(--b-text);font:400 16px/1.2 var(--b-letra)}
+:root[data-diseno="b"] #palQ::placeholder{color:var(--b-faint)}
+:root[data-diseno="b"] .pal-lista{overflow-y:auto;overscroll-behavior:contain;padding:6px}
+:root[data-diseno="b"] .pal-grupo + .pal-grupo{margin-top:6px}
+:root[data-diseno="b"] .pal-gtit{display:flex;justify-content:space-between;gap:12px;padding:8px 10px 4px;
+  font-size:var(--b-fs-chico);font-weight:500;color:var(--b-muted)}
+:root[data-diseno="b"] .pal-gtit span{font-variant-numeric:tabular-nums}
+:root[data-diseno="b"] .pal-op{display:flex;align-items:center;gap:12px;min-height:44px;padding:5px 10px;box-sizing:border-box;
+  border-radius:var(--b-r-control);cursor:pointer}
+:root[data-diseno="b"] .pal-txt{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+:root[data-diseno="b"] .pal-txt :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-diseno="b"] .pal-txt b{font-weight:500;font-size:14px}
+:root[data-diseno="b"] .pal-txt small{font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pal-op mark{background:transparent;color:inherit;font-weight:700}
+:root[data-diseno="b"] .pal-kbd{flex:none;margin-left:auto;padding:2px 6px;border-radius:4px;background:var(--b-raised);
+  color:var(--b-muted);font:500 12px/1.2 var(--b-letra);white-space:nowrap}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] .pal-kbd{color:var(--b-am-tinta);background:transparent;
+  box-shadow:inset 0 0 0 1px currentColor}
+:root[data-diseno="b"] .pal-va{flex:none;font-size:var(--b-fs-chico);font-weight:500;color:var(--b-am-tinta);visibility:hidden}
+:root[data-diseno="b"] .pal-op[aria-selected="true"]{background:var(--b-am-100);color:var(--b-am-tinta)}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] small{color:var(--b-am-tinta)}
+:root[data-diseno="b"] .pal-op[aria-selected="true"] .pal-va{visibility:visible}
+:root[data-diseno="b"] .pal-nada{margin:0;padding:22px 12px;color:var(--b-muted);font-size:14px;line-height:1.5}
+:root[data-diseno="b"] .pal-pie{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:10px 14px;
+  border-top:1px solid var(--b-border);font-size:var(--b-fs-chico);color:var(--b-muted)}
+:root[data-diseno="b"] .pal-pie span{display:inline-flex;align-items:center;gap:4px}
+@media (max-width:700px){
+  :root[data-diseno="b"] .paleta{inset:12px 0 auto}
+  :root[data-diseno="b"] .pal-caja{max-height:calc(100dvh - 24px)}
+  :root[data-diseno="b"] .pal-pie{display:none}
+  :root[data-diseno="b"] .pal-campo .atajo{display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-diseno="b"] .paleta[open]{animation:bPalEntra .14s cubic-bezier(.2,.8,.2,1)}
+  :root[data-diseno="b"] .paleta[open]::backdrop{animation:bPalVelo .14s ease-out}
+  :root[data-diseno="b"] .bbuscar{transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+}
+@keyframes bPalEntra{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+@keyframes bPalVelo{from{opacity:0}}

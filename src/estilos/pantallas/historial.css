@@ -2,7 +2,7 @@
    S86 · Historial: la línea de tiempo de cada ficha, con las notas del equipo y los
    cambios. Va en la ficha del creador (#fhist, debajo de Contacto), al final de la vista de la
    campaña (#cvHist) y en la propuesta abierta de Scouting (#scHist). Lo pinta vistas/historial.js.
-     .histl         el bloque (no .hist: es el histograma de radar.css): la nota nueva, los filtros y la lista (una <ol>)
+     .histl         el bloque (no .hist: es el histograma de radar/): la nota nueva, los filtros y la lista (una <ol>)
      .hist-sug      la lista de @menciones (la misma forma que .cbx-lista de ui/combobox.js)
      .ednotas       el enlace "Escribe notas en el Historial" del editor del creador
    Sin sombras en lo quieto, sin líneas finas de adorno: las notas se separan por un tono (--b-raised).

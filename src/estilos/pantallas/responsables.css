@@ -5,7 +5,7 @@
      .asig        la marca "Te asignaron" de Tus campañas (Home).
      #vEquipo     la vista Equipo (solo admin): por persona, campañas activas, propuestas abiertas
                   y tareas pendientes.
-   Todo bajo :root[data-diseno="b"], como el resto de pantallas/ (ver indice.css).
+   Todo bajo :root[data-diseno="b"], como el resto de pantallas/ (ver app.css).
    ============================================================================================ */
 :root[data-diseno="b"] .resp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}
 :root[data-diseno="b"] .resp.oculto{display:none}
@@ -40,7 +40,7 @@
   color:var(--b-pos-ink);font-size:12px;font-weight:500;line-height:18px}
 
 /* ---------- la vista Equipo ---------- */
-/* En la barra lateral se marca como sección activa, igual que Eficiencia (admin.css) */
+/* En la barra lateral se marca como sección activa, igual que Eficiencia (admin-kalai-dialogos-eficiencia.css) */
 @media (min-width:1100px){
   :root[data-diseno="b"]:has(#vEquipo:not(.oculto)) .bsecciones [data-ir-b="equipo"]{
     background:var(--b-am-100);color:var(--b-am-tinta);font-weight:600}
