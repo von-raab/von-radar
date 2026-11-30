@@ -56,6 +56,8 @@
 :root[data-diseno="b"] .pz-campo[readonly]{background:var(--b-raised);color:var(--b-muted)}
 :root[data-diseno="b"] .pz-err{margin:4px 0 0;font-size:var(--b-fs-chico);color:var(--b-neg-ink)}
 :root[data-diseno="b"] .pz-err:empty{display:none}
+/* S103 (C4): lo que hace "Cambiar link" con una pieza aprobada */
+:root[data-diseno="b"] .pz-nota{margin:6px 0 0;font-size:var(--b-fs-chico);color:var(--b-muted)}
 :root[data-diseno="b"] .pz-abrir{display:inline-block;margin-top:8px;font-size:var(--b-fs-cuerpo);font-weight:600;color:var(--b-text);
   text-decoration:underline;text-underline-offset:3px}
 :root[data-diseno="b"] .pz-abrir:focus-visible{outline:2px solid var(--b-text);outline-offset:2px}
@@ -87,6 +89,8 @@
 :root[data-diseno="b"] .pz-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 :root[data-diseno="b"] .pz-acciones .pbtn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 :root[data-diseno="b"] .pz-acciones .pbtn:disabled{opacity:.6;cursor:progress}
+/* S103 (P8): en la pestaña del cliente, a quién le llega lo que se manda */
+:root[data-diseno="b"] .pz-ve-cliente{align-self:center;font-size:var(--b-fs-chico);font-weight:600;color:var(--b-text)}
 :root[data-diseno="b"] .pz-porque{margin:6px 0 0;font-size:var(--b-fs-chico);color:var(--b-muted)}
 :root[data-diseno="b"] .pz-porque[hidden]{display:none}
 :root[data-diseno="b"] .pz-copiar{margin-top:14px}

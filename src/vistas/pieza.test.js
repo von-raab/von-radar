@@ -3,11 +3,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], llamadas: [], T: { plan: [] }, fallar: null,
-  comentarios: [] }));
+  comentarios: [], nodos: /** @type {Record<string, any>} */ ({}) }));
 const el = () => ({ hidden: false, innerHTML: '', open: false, classList: { contains: () => true, add() {}, remove() {}, toggle() {} },
   addEventListener() {}, setAttribute() {}, removeAttribute() {}, focus() {}, showModal() {}, close() {},
   querySelector: () => null, querySelectorAll: () => [] });
-vi.mock('../ui/dom.js', () => ({ $: () => el() }));
+vi.mock('../ui/dom.js', () => ({ $: id => h.nodos[id] || el() }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/acciones.js', () => ({ acciones: m => Object.assign(h.acciones, m) }));
 vi.mock('../ui/copiar.js', () => ({ copiarBtn: () => {} }));
@@ -32,7 +32,9 @@ vi.mock('../datos/aprobacion.js', () => {
       const f = h.T.plan.find(x => x.id === id);
       return tarde({ ...f, estado: hacia });
     },
-    ponerBorrador: (id, link) => { h.llamadas.push(['borrador', id, link]); const f = h.T.plan.find(x => x.id === id); return tarde({ ...f, borrador_link: link }); },
+    // S103 (C4): la base vuelve a Por revisar una aprobada a la que le cambian el link
+    ponerBorrador: (id, link) => { h.llamadas.push(['borrador', id, link]); const f = h.T.plan.find(x => x.id === id);
+      return tarde({ ...f, borrador_link: link, estado: f.estado === 'aprobada' ? 'por_revisar' : f.estado }); },
     leerComentarios: async () => h.comentarios,
     comentar: async (id, texto, interno) => { h.llamadas.push(['comentar', id, texto, interno]); return { id: 88, pieza_plan_id: id, texto, interno }; },
     borrarComentario: async () => true,
@@ -50,6 +52,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.avisos.length = 0; h.guardados.length = 0; h.llamadas.length = 0; h.fallar = null; h.comentarios.length = 0;
+  for (const k of Object.keys(h.nodos)) delete h.nodos[k];
   h.T.plan.splice(0, h.T.plan.length, { id: 1, campana_id: 'c1', persona_id: 'p1', formato: 'Reel', estado: 'por_revisar',
     pieza_id: null, borrador_link: 'https://example.com/b', extra: {} });
 });
@@ -142,5 +145,76 @@ describe('panelHTML', () => {
   it('una publicada sin aprobar lo dice', () => {
     expect(V.panelHTML({ ...h.T.plan[0], estado: 'publicada', pieza_id: 5, extra: { sin_aprobar: true } }, []))
       .toContain('Publicada sin aprobación');
+  });
+});
+
+// El panel con un DOM de mentira que recuerda lo pintado: cada repintado crea un campo de texto nuevo (como innerHTML).
+const montarDom = () => {
+  const cuerpo = { html: '', ta: { value: '' }, contains: () => false, querySelectorAll: () => [],
+    get innerHTML() { return this.html; }, set innerHTML(v) { this.html = v; this.ta = { value: '', focus() {}, setAttribute() {},
+      removeAttribute() {} }; },
+    querySelector(s) { return s === '#pzTexto' ? this.ta : null; } };
+  const dlg = { open: false, showModal() { this.open = true; }, close() { this.open = false; }, addEventListener() {} };
+  h.nodos.piezaCuerpo = cuerpo; h.nodos.piezaPanel = dlg;
+  return cuerpo;
+};
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+describe('S103 (P8): un borrador por pestaña', () => {
+  it('lo escrito en Internos no pasa a "Con el cliente"; al volver a Internos sigue ahí', async () => {
+    const cuerpo = montarDom();
+    V.abrirPieza(1);
+    await tick();
+    cuerpo.ta.value = 'Siempre atrasa, no lo invitemos más';
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'cliente' } });
+    expect(cuerpo.html).toContain('Comentario para el cliente');
+    expect(cuerpo.ta.value).toBe('');
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'internos' } });
+    expect(cuerpo.ta.value).toBe('Siempre atrasa, no lo invitemos más');
+    V.cerrarPieza();
+  });
+  it('cada pestaña guarda el suyo', async () => {
+    const cuerpo = montarDom();
+    V.abrirPieza(1);
+    await tick();
+    cuerpo.ta.value = 'interno';
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'cliente' } });
+    cuerpo.ta.value = 'para el cliente';
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'internos' } });
+    expect(cuerpo.ta.value).toBe('interno');
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'cliente' } });
+    expect(cuerpo.ta.value).toBe('para el cliente');
+    V.cerrarPieza();
+  });
+  it('en la pestaña del cliente, junto a los botones: "Lo verá el cliente" (en Internos no)', () => {
+    const cuerpo = montarDom();
+    V.abrirPieza(1);
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'internos' } });
+    expect(cuerpo.html).not.toContain('Lo verá el cliente');
+    h.acciones['pieza-pestana']({ dataset: { pestana: 'cliente' } });
+    expect(cuerpo.html).toContain('Lo verá el cliente');
+    V.cerrarPieza();
+  });
+});
+
+describe('S103 (C4): el link de una pieza aprobada', () => {
+  it('junto a "Cambiar link" avisa que la vuelve a Por revisar (solo si está aprobada)', () => {
+    expect(V.panelHTML({ ...h.T.plan[0], estado: 'aprobada' }, [])).toContain('Cambiar el link la vuelve a Por revisar');
+    expect(V.panelHTML(h.T.plan[0], [])).not.toContain('Cambiar el link la vuelve a Por revisar');
+  });
+  it('cambiarlo avisa que vuelve a revisión y Deshacer devuelve el link y la deja aprobada', async () => {
+    h.T.plan[0].estado = 'aprobada';
+    montarDom();
+    V.abrirPieza(1);
+    await tick();
+    const form = { elements: { namedItem: () => ({ value: 'https://example.com/b2', focus() {}, setAttribute() {}, removeAttribute() {} }) },
+      querySelector: () => null };
+    await V.guardarBorradorPieza(/** @type {any} */ (form));
+    expect(h.T.plan[0]).toMatchObject({ borrador_link: 'https://example.com/b2', estado: 'por_revisar' });
+    expect(h.avisos.map(a => a.t)).toEqual(['Link nuevo, vuelve a Por revisar: Reel de @sint_1']);
+    expect(await h.avisos[0].o.deshacer()).toBe(true);
+    expect(h.llamadas.slice(1)).toEqual([['borrador', 1, 'https://example.com/b'], ['volver', 1, 'por_revisar', 'aprobada', null]]);
+    expect(h.T.plan[0]).toMatchObject({ borrador_link: 'https://example.com/b', estado: 'aprobada' });
+    V.cerrarPieza();
   });
 });

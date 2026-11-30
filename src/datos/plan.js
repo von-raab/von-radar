@@ -5,7 +5,7 @@
 //   quitarFilas), para que un rearmado por un cambio en vivo no deshaga lo recién hecho y la copia local quede igual.
 // - Solo se mandan las columnas que el cliente escribe: el estado, la publicación y las firmas los pone la base.
 import { supabase } from './cliente.js';
-import { pedir, alMenosUna, solo } from './trabajo.js';
+import { pedir, alMenosUna, solo, restaurarPiezasPlan } from './trabajo.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 import { anotarFilas, quitarFilas, filasActuales } from './memoria.js';
 
@@ -52,13 +52,23 @@ export const editarPlan = async (id, cambios) => {
 };
 
 /**
- * Borra piezas comprometidas por id (en un solo pedido). Si la base no borra ninguna, es una falla de permiso.
+ * Quita piezas comprometidas por id (en un solo pedido, RPC `quitar_piezas_plan`). S103: la base las guarda antes en
+ * su papelera, enteras y con sus comentarios, y devuelve sus ids de papelera para que Deshacer las devuelva idénticas
+ * (restaurarPlan). Si la base no quita ninguna, es una falla de permiso.
  * @param {readonly number[]} ids
- * @returns {Promise<number>} cuántas borró
+ * @returns {Promise<{ids: number[], papelera: number[]}>} las que quitó y sus ids de papelera
  */
 export const borrarPlan = async ids => {
-  if (!ids.length) return 0;
-  const fuera = alMenosUna(await pedir(supabase.from('piezas_plan').delete().in('id', [...ids]).select('id')));
+  if (!ids.length) return { ids: [], papelera: [] };
+  const fuera = alMenosUna(await pedir(supabase.rpc('quitar_piezas_plan', { p_ids: [...ids] })) || []);
   quitarFilas('piezas_plan', fuera.map(f => f.id));
-  return fuera.length;
+  return { ids: fuera.map(f => f.id), papelera: fuera.map(f => f.papelera) };
 };
+
+/**
+ * S103 (C1): el Deshacer de borrarPlan. Devuelve las piezas desde la papelera de la base, con su mismo id, estado,
+ * borrador, revisión y comentarios (solo quien las quitó, dentro de 24 h). Devuelve las filas como quedaron.
+ * @param {readonly number[]} papelera
+ * @returns {Promise<FilaPlan[]>}
+ */
+export const restaurarPlan = papelera => restaurarPiezasPlan(papelera);

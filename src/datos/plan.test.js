@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('./cliente.js', () => import('./consulta-falsa.js').then(m => m.clienteFalso));
 import { red, reiniciar } from './consulta-falsa.js';
 import { fijarFilas, filasActuales } from './memoria.js';
-import { leerPlan, crearPlan, editarPlan, borrarPlan } from './plan.js';
+import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan } from './plan.js';
 import { COLUMNAS_CARGA } from './cargar.js';
 
 const fila = (id, o = {}) => ({ id, campana_id: 'c1', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2027-03-10',
@@ -64,14 +64,41 @@ describe('editarPlan', () => {
 });
 
 describe('borrarPlan', () => {
-  it('borra por id y las saca de memoria', async () => {
-    red.respuestas.push({ data: [{ id: 1 }], error: null });
-    expect(await borrarPlan([1])).toBe(1);
-    expect(red.llamadas[0].pasos.find(([k]) => k === 'in')?.[1]).toEqual(['id', [1]]);
+  it('S103 (C1): quita por la RPC quitar_piezas_plan, las saca de memoria y devuelve los ids de papelera', async () => {
+    red.respuestas.push({ data: [{ id: 1, papelera: 501 }], error: null });
+    expect(await borrarPlan([1])).toEqual({ ids: [1], papelera: [501] });
+    expect(red.llamadas[0].destino).toBe('rpc:quitar_piezas_plan');
+    expect(red.llamadas[0].args).toEqual({ p_ids: [1] });
     expect(filasActuales()?.piezas_plan.map(f => f.id)).toEqual([2]);
   });
+  it('si la base no quitó ninguna (no la ve o ya no estaba), es una falla de permiso y memoria no cambia', async () => {
+    red.respuestas.push({ data: [], error: null });
+    await expect(borrarPlan([1])).rejects.toMatchObject({ tipo: 'permiso' });
+    expect(filasActuales()?.piezas_plan.map(f => f.id)).toEqual([1, 2]);
+  });
   it('nada que borrar: no pide nada', async () => {
-    expect(await borrarPlan([])).toBe(0);
+    expect(await borrarPlan([])).toEqual({ ids: [], papelera: [] });
+    expect(red.llamadas).toEqual([]);
+  });
+});
+
+describe('restaurarPlan (S103, C1: el Deshacer de quitar)', () => {
+  it('pide restaurar_piezas_plan con los ids de papelera y deja las piezas de vuelta en memoria, con su mismo id', async () => {
+    fijarFilas({ piezas_plan: [fila(2, { campana_id: 'c2' })] });
+    red.respuestas.push({ data: [fila(1, { estado: 'aprobada', borrador_link: 'https://example.com/b' })], error: null });
+    const r = await restaurarPlan([501]);
+    expect(red.llamadas[0].destino).toBe('rpc:restaurar_piezas_plan');
+    expect(red.llamadas[0].args).toEqual({ p_papelera: [501] });
+    expect(r.map(f => [f.id, f.estado])).toEqual([[1, 'aprobada']]);
+    expect(filasActuales()?.piezas_plan.map(f => f.id)).toEqual([2, 1]);
+  });
+  it('si ya no se puede (pasaron 24 h), dice por qué', async () => {
+    red.respuestas.push({ data: null, error: { code: 'VR015', message: 'vencida' } });
+    await expect(restaurarPlan([501])).rejects.toMatchObject({ tipo: 'conflicto', motivo: 'vencida',
+      message: 'Pasaron más de 24 horas: ya no se puede deshacer.' });
+  });
+  it('nada que devolver: no pide nada', async () => {
+    expect(await restaurarPlan([])).toEqual([]);
     expect(red.llamadas).toEqual([]);
   });
 });

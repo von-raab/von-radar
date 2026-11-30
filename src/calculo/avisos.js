@@ -131,7 +131,9 @@ export const ACCIONES_DESHACER = new Set(['sacar-de-campana', 'sacar-de-propuest
   // revisa) y se lleva el comentario que trajo; el borrador vuelve al de antes; un comentario suelto se borra (y uno
   // borrado se vuelve a escribir: revisión final de la v5).
   'pieza-a-revision', 'pieza-cambios', 'pieza-aprobada', 'pieza-reabierta', 'borrador-pieza', 'comentar-pieza',
-  'borrar-comentario-pieza']);
+  'borrar-comentario-pieza',
+  // S103 (C4): un link nuevo en una pieza aprobada la vuelve a Por revisar; Deshacer devuelve el link y el estado
+  'borrador-a-revision']);
 /** @param {string} accion */
 export const admiteDeshacer = accion => ACCIONES_DESHACER.has(accion);
 
@@ -177,6 +179,7 @@ const TEXTOS = {
   'pieza-aprobada': 'Pieza aprobada',
   'pieza-reabierta': 'Pieza reabierta',
   'borrador-pieza': 'Borrador guardado',
+  'borrador-a-revision': 'Link nuevo, vuelve a Por revisar',
   'comentar-pieza': 'Comentario guardado',
   'borrar-comentario-pieza': 'Comentario borrado',
 };

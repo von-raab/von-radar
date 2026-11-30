@@ -170,7 +170,10 @@ describe('admiteDeshacer', () => {
     expect(textoAviso('pieza-reabierta')).toBe('Pieza reabierta');
     expect(textoAviso('borrador-pieza')).toBe('Borrador guardado');
     expect(textoAviso('comentar-pieza')).toBe('Comentario guardado');
-    expect(ACCIONES_DESHACER.size).toBe(59);
+    // S103 (C4): cambiar el link de una pieza aprobada la vuelve a Por revisar; Deshacer devuelve el link y el estado
+    expect(admiteDeshacer('borrador-a-revision')).toBe(true);
+    expect(textoAviso('borrador-a-revision', 'Reel de @sint_1')).toBe('Link nuevo, vuelve a Por revisar: Reel de @sint_1');
+    expect(ACCIONES_DESHACER.size).toBe(60);
   });
   test('crear o editar una campaña, agregar a una campaña, importar o una acción desconocida no se deshacen', () => {
     // 2026-11-17: desmarcar una tarea hecha tampoco: volver a marcarla la firmaría otra persona a otra hora

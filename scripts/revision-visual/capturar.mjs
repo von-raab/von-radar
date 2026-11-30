@@ -46,6 +46,8 @@ const clic = (page, sel) => page.evaluate(s => {
   /** @type {HTMLElement} */ (e).click();
 }, sel);
 const cerrarFicha = async page => {
+  // S103: el panel de una pieza es un <dialog> modal: se cierra antes de la vista que sigue
+  await page.evaluate(() => { const d = /** @type {HTMLDialogElement | null} */ (document.querySelector('#piezaPanel')); if (d?.open) d.close(); });
   if (!await page.$('#ficha:not([inert])')) return;
   await page.keyboard.press('Escape');
   await page.waitForSelector('#ficha[inert]', { state: 'attached', timeout: 5000 }).catch(() => {});
@@ -78,6 +80,12 @@ export const VISTAS = [
   { nombre: 'campana-tablero', que: 'una campaña en tablero', abrir: async p => {
     await ir('#navCamps', '#cpsLista [data-camp]')(p);
     await clic(p, '#cpsLista [data-camp="camp-activa"]'); await p.waitForSelector('#vCampana:not(.oculto) #cvCod'); } },
+  // S103: el panel de una pieza aprobada (la nota de "Cambiar link"), en la pestaña del cliente ("Lo verá el cliente")
+  { nombre: 'pieza', que: 'el panel de una pieza (aprobación)', abrir: async p => {
+    await ir('#navCamps', '#cpsLista [data-camp]')(p);
+    await clic(p, '#cpsLista [data-camp="camp-activa"]'); await p.waitForSelector('#vCampana:not(.oculto) #cvPlan button.pl-aprob[data-id="5"]');
+    await clic(p, '#cvPlan button.pl-aprob[data-id="5"]'); await p.waitForSelector('#piezaPanel[open] #pzBorrador');
+    await clic(p, '#pzTab-cliente'); await p.waitForSelector('#pzTab-cliente[aria-selected="true"]'); } },
   { nombre: 'midia', que: 'Mi día', abrir: ir('#navMiDia', '#vMiDia:not(.oculto)') },
   { nombre: 'ajustes', que: 'Ajustes y fórmulas', abrir: ir('[data-ir-b="cfg"]', '#vCfg:not(.oculto)') },
   { nombre: 'clientes', que: 'Clientes', abrir: ir('#navClientes', '#vClientes:not(.oculto) #clCuerpo > *') },

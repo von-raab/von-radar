@@ -6,8 +6,11 @@
 //   * Las acciones del estado (calculo/aprobacion.js: Enviar a revisión, Pedir cambios, Aprobar, Reabrir). La que no
 //     puede avanzar lo dice al lado (sin borrador; sin comentario al pedir cambios o reabrir).
 //   * Los comentarios en dos pestañas, "Con el cliente" e "Internos" (por defecto, Internos): lo que se escribe queda en
-//     la pestaña que se ve, y cada comentario dice dónde quedó. "Copiar para el creador" copia el último pedido de
-//     cambios con el link del borrador.
+//     la pestaña que se ve, y cada comentario dice dónde quedó. S103 (P8): un borrador por pestaña, así lo escrito en
+//     Internos nunca termina en el enlace del cliente; en la del cliente, junto a los botones, "Lo verá el cliente".
+//     "Copiar para el creador" copia el último pedido de cambios con el link del borrador.
+//   * S103 (C4): cambiar el link de una pieza aprobada la vuelve a Por revisar (lo hace la base y el panel lo dice antes);
+//     Deshacer devuelve el link y el estado.
 // Cada cambio pasa por el indicador (ui/guardado.js) y avisa con Deshacer (una entrada): un cambio de estado vuelve al
 // anterior si nadie la movió después (la base lo revisa: volver_estado_pieza) y se lleva su comentario; borrar un
 // comentario suelto propio lo vuelve a escribir. La base decide
@@ -32,6 +35,10 @@ import { leerEquipo, equipoYaLeido } from '../datos/responsables.js';
 /** Los comentarios de la pieza abierta. @type {ComentarioPieza[]} */ let COMENTARIOS = [];
 let estadoCom = /** @type {'leyendo' | 'ok' | 'error'} */ ('leyendo');
 let PESTANA = /** @type {'internos' | 'cliente'} */ ('internos');
+/** S103 (P8): lo escrito y no enviado, por pestaña. @type {{internos: string, cliente: string}} */
+let BORRADOR = { internos: '', cliente: '' };
+/** La pestaña cuyo campo está pintado ahora (de quién es lo que tiene escrito). @type {'internos' | 'cliente' | null} */
+let PINTADA = null;
 let OCUPADO = false;
 /** S97: cómo estaba la pieza abierta la última vez que se leyeron sus comentarios. @type {any} */ let VISTA = null;
 /** @type {Element | null} */ let volver = null;
@@ -112,9 +119,11 @@ export const panelHTML = (f, comentarios) => {
           <label for="pzBorrador" class="pz-et">Drive, WeTransfer, Frame.io o el link que abra el borrador</label>
           <div class="pz-fila">
             <input id="pzBorrador" class="pz-campo" type="url" name="link" inputmode="url" autocomplete="off" maxlength="${BORRADOR_MAX}"
-              placeholder="https://…" value="${esc(f.borrador_link || '')}"${f.estado === 'publicada' ? ' readonly' : ''}>
+              placeholder="https://…" value="${esc(f.borrador_link || '')}"${f.estado === 'publicada' ? ' readonly' : ''}${
+                f.estado === 'aprobada' ? ' aria-describedby="pzBorNota"' : ''}>
             ${f.estado === 'publicada' ? '' : `<button type="submit" class="pbtn sec chico">${f.borrador_link ? 'Cambiar link' : 'Guardar link'}</button>`}
           </div>
+          ${f.estado === 'aprobada' ? '<p class="pz-nota" id="pzBorNota">Cambiar el link la vuelve a Por revisar.</p>' : ''}
           <p class="pz-err" id="pzBorErr"></p>
         </form>
         ${link ? `<a class="pz-abrir" href="${link}" target="_blank" rel="noopener noreferrer">Abrir el borrador<span aria-hidden="true"> ↗</span></a>` : ''}
@@ -141,6 +150,7 @@ export const panelHTML = (f, comentarios) => {
                 aria-describedby="pzPorQue-${esc(a.a)}"${OCUPADO ? ' disabled' : ''}>${esc(a.rotulo)}</button>`;
             }).join('')}
             <button type="submit" class="pbtn sec chico" data-pieza-comentar${OCUPADO ? ' disabled' : ''}>Solo comentar</button>
+            ${PESTANA === 'cliente' ? '<span class="pz-ve-cliente">Lo verá el cliente</span>' : ''}
           </div>
           ${posibles.map(a => {
             const pide = a.comentario === 'obligatorio';
@@ -163,12 +173,15 @@ const pintar = (foco = null) => {
   const f = filaDe(ABIERTA);
   if (!f) { cerrarPieza(); return; }
   const a = document.activeElement;
-  const texto = /** @type {HTMLTextAreaElement | null} */ (cuerpo.querySelector('#pzTexto'))?.value || '';
+  // S103 (P8): lo escrito queda en la pestaña donde se escribió; el campo nuevo muestra el de la pestaña que se ve
+  const previo = /** @type {HTMLTextAreaElement | null} */ (cuerpo.querySelector('#pzTexto'));
+  if (previo && PINTADA) BORRADOR[PINTADA] = previo.value;
   const sel = foco || (a instanceof HTMLElement && cuerpo.contains(a) ? (a.id ? `#${CSS.escape(a.id)}`
     : a.dataset.accion ? `[data-accion="${a.dataset.accion}"]${a.dataset.estado ? `[data-estado="${a.dataset.estado}"]` : ''}` : null) : null);
   cuerpo.innerHTML = panelHTML(f, COMENTARIOS);
   const ta = /** @type {HTMLTextAreaElement | null} */ (cuerpo.querySelector('#pzTexto'));
-  if (ta && texto) { ta.value = texto; marcarListos(); }
+  PINTADA = ta ? PESTANA : null;
+  if (ta && BORRADOR[PESTANA]) { ta.value = BORRADOR[PESTANA]; marcarListos(); }
   if (sel) /** @type {HTMLElement | null} */ (cuerpo.querySelector(sel) || cuerpo.querySelector('#piezaTit'))?.focus({ preventScroll: true });
 };
 
@@ -204,7 +217,7 @@ const leer = async (id) => {
 export const abrirPieza = id => {
   const dlg = dialogo();
   if (!dlg || !filaDe(id)) return;
-  if (ABIERTA !== id) { COMENTARIOS = []; PESTANA = 'internos'; }
+  if (ABIERTA !== id) { COMENTARIOS = []; PESTANA = 'internos'; BORRADOR = { internos: '', cliente: '' }; PINTADA = null; }
   ABIERTA = id;
   if (!dlg.open) { volver = document.activeElement; dlg.showModal(); }
   sfx('click');
@@ -255,31 +268,50 @@ export const pasarA = async (id, estado, { texto, interno }) => {
 };
 
 /* ---------- el borrador ---------- */
-const guardarBorrador = async (/** @type {HTMLFormElement} */ form) => {
+/**
+ * Guarda el link del borrador de la pieza abierta. S103 (C4): en una aprobada, la base la vuelve a Por revisar (la
+ * aprobación era del link de antes) y el aviso lo dice; Deshacer devuelve el link y la deja aprobada otra vez (si nadie
+ * la movió después). Una sola entrada de Deshacer.
+ * @param {HTMLFormElement} form
+ */
+export const guardarBorradorPieza = async form => {
   const id = ABIERTA; if (id == null) return;
   const f = filaDe(id); if (!f) return;
   const inp = /** @type {HTMLInputElement} */ (form.elements.namedItem('link'));
   const err = /** @type {HTMLElement | null} */ (form.querySelector('#pzBorErr'));
+  const nota = f.estado === 'aprobada' ? 'pzBorNota' : '';
   const link = inp.value.trim();
   const mal = link && !borradorValido(link);
   if (err) err.textContent = mal ? 'El link tiene que empezar con https:// (o http://) y no llevar espacios.' : '';
-  if (mal) { inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', 'pzBorErr'); inp.focus(); sfx('nada'); return; }
-  inp.removeAttribute('aria-invalid'); inp.removeAttribute('aria-describedby');
+  if (mal) {
+    inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', `pzBorErr${nota ? ` ${nota}` : ''}`);
+    inp.focus(); sfx('nada'); return;
+  }
+  inp.removeAttribute('aria-invalid');
+  if (nota) inp.setAttribute('aria-describedby', nota); else inp.removeAttribute('aria-describedby');
   const antes = f.borrador_link ?? null;
+  const estadoAntes = f.estado;
   if ((link || null) === antes) return;
-  const r = await guardando(ponerBorrador(id, link || null), 'el link del borrador', { id, reintentar: () => { void guardarBorrador(form); } });
+  const r = await guardando(ponerBorrador(id, link || null), 'el link del borrador', { id, reintentar: () => { void guardarBorradorPieza(form); } });
   if (!r.ok) { sfx('nada'); return; }
   ponerFila(r.valor);
+  const reabrio = estadoAntes === 'aprobada' && r.valor?.estado === 'por_revisar';
   avisarCambio();
   sfx('tick');
   if (abierto() && ABIERTA === id) pintar('#pzBorrador');
-  avisar(textoAviso('borrador-pieza', nombreDe(f)), { que: `borrador del ${nombreDe(f)}`, deshacer: async () => {
+  avisar(textoAviso(reabrio ? 'borrador-a-revision' : 'borrador-pieza', nombreDe(f)), { que: `borrador del ${nombreDe(f)}`, deshacer: async () => {
     const x = filaDe(id);
     if (!x) return { ok: false, motivo: 'Esa pieza ya no está.' };
     if ((x.borrador_link ?? null) !== (link || null)) return { ok: false, motivo: 'Alguien cambió el link después: queda como esa persona lo dejó.' };
+    if (reabrio && x.estado !== 'por_revisar') return { ok: false, motivo: 'Alguien la movió después: queda como esa persona la dejó.' };
     const r2 = await guardando(ponerBorrador(id, antes), 'el link del borrador', { id });
     if (!r2.ok) return false;
     ponerFila(r2.valor);
+    if (reabrio) {   // primero el link (así no vuelve a revisión) y después el estado
+      const r3 = await guardando(volverEstadoPieza(id, 'por_revisar', 'aprobada', null), 'la pieza', { id });
+      if (!r3.ok) { avisarCambio(); return r3.error?.motivo ? { ok: false, motivo: r3.error.message } : false; }
+      ponerFila(r3.valor);
+    }
     avisarCambio();
     if (abierto() && ABIERTA === id) pintar();
     return true;
@@ -389,7 +421,7 @@ export const montarPieza = () => {
   const dlg = dialogo();
   if (!dlg) return;
   dlg.addEventListener('close', () => {
-    ABIERTA = null; COMENTARIOS = []; OCUPADO = false; VISTA = null;
+    ABIERTA = null; COMENTARIOS = []; OCUPADO = false; VISTA = null; BORRADOR = { internos: '', cliente: '' }; PINTADA = null;
     if (volver instanceof HTMLElement && volver.isConnected) volver.focus();
     volver = null;
   });
@@ -402,7 +434,7 @@ export const montarPieza = () => {
     const t = e.target;
     if (!(t instanceof HTMLFormElement)) return;
     e.preventDefault();
-    if (t.matches('[data-pieza-borrador]')) void guardarBorrador(t);
+    if (t.matches('[data-pieza-borrador]')) void guardarBorradorPieza(t);
     else if (t.matches('[data-pieza-escribir]')) void soloComentar();
   });
   // las pestañas con las flechas (el patrón de tablist)

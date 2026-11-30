@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ acciones: {}, avisos: [], guardados: [], plan: [], creados: [], borrados: [], editados: [],
-  fallar: false, oyentes: {}, sig: 100, html: '', dias: '', eventos: [] }));
+  papelera: /** @type {Record<number, any>} */ ({}), restaurados: [], vencida: false, fallar: false, oyentes: {}, sig: 100, html: '', dias: '', eventos: [] }));
 // el campo de días de "Mover fechas…" es lo único que la sección busca adentro
 const el = () => ({ get innerHTML() { return h.html; }, set innerHTML(v) { h.html = v; }, contains: () => false,
   addEventListener: (t, f) => { h.oyentes[t] = f; }, querySelectorAll: () => [], focus() {},
@@ -39,7 +39,19 @@ vi.mock('../datos/plan.js', () => {
       h.editados.push({ id, cambios });
       return { ...h.plan.find(f => f.id === id), ...cambios };
     },
-    borrarPlan: async ids => { if (h.fallar) return fallo(); h.borrados.push([...ids]); return ids.length; },
+    borrarPlan: async ids => {
+      if (h.fallar) return fallo();
+      h.borrados.push([...ids]);
+      return { ids: [...ids], papelera: ids.map(id => 500 + id) };
+    },
+    // S103: la base devuelve lo que guardó en su papelera, tal cual (o dice por qué ya no)
+    restaurarPlan: async papelera => {
+      h.restaurados.push([...papelera]);
+      if (h.vencida) return Promise.reject(Object.assign(new Error('Pasaron más de 24 horas: ya no se puede deshacer.'),
+        { tipo: 'conflicto', motivo: 'vencida' }));
+      if (h.fallar) return fallo();
+      return papelera.map(k => ({ ...h.papelera[k] }));
+    },
     leerPlan: async () => [],
   };
 });
@@ -69,7 +81,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.plan.length = 0; h.avisos.length = 0; h.guardados.length = 0; h.creados.length = 0; h.borrados.length = 0;
-  h.editados.length = 0; h.fallar = false; h.dias = ''; h.eventos.length = 0; V.cerrarPlan();
+  h.editados.length = 0; h.restaurados.length = 0; h.vencida = false; h.fallar = false; h.dias = ''; h.eventos.length = 0; V.cerrarPlan();
 });
 const esperar = () => new Promise(r => setTimeout(r, 5));
 
@@ -142,15 +154,28 @@ describe('La fecha de una pieza', () => {
 });
 
 describe('Quitar y agregar una pieza', () => {
-  it('quitar la saca al tiro; Deshacer la vuelve a crear', async () => {
-    h.plan.push({ id: 11, campana_id: 'c1', persona_id: 'p2', red: 'INSTA', formato: 'Reel', fecha: '2027-03-16', orden: 0, estado: 'pendiente' });
+  it('quitar la saca al tiro; Deshacer la devuelve (S103: por la papelera, con los ids que devolvió quitar)', async () => {
+    const fila = { id: 11, campana_id: 'c1', persona_id: 'p2', red: 'INSTA', formato: 'Reel', fecha: '2027-03-16', orden: 0,
+      estado: 'aprobada', borrador_link: 'https://example.com/b', extra: {} };
+    h.plan.push(fila);
+    h.papelera[511] = { ...fila };   // lo que la base guardó al quitarla
     h.acciones['pl-quitar']({ dataset: { id: '11' } });
     expect(h.plan).toHaveLength(0);
     await esperar();
     expect(h.borrados).toEqual([[11]]);
     expect(h.avisos[0].t).toBe('Pieza quitada: Reel de @beto_sint');
     expect(await h.avisos[0].o.deshacer()).toBe(true);
-    expect(h.plan.map(f => [f.persona_id, f.formato, f.fecha])).toEqual([['p2', 'Reel', '2027-03-16']]);
+    expect(h.restaurados).toEqual([[511]]);
+    expect(h.creados).toEqual([]);   // ya no se vuelve a crear vacía
+    expect(h.plan.map(f => [f.id, f.estado, f.borrador_link])).toEqual([[11, 'aprobada', 'https://example.com/b']]);
+  });
+  it('S103: si ya no se puede devolver (pasaron 24 h), Deshacer dice por qué y no la inventa', async () => {
+    h.plan.push({ id: 14, campana_id: 'c1', persona_id: 'p2', formato: 'Reel', fecha: null, estado: 'pendiente' });
+    h.acciones['pl-quitar']({ dataset: { id: '14' } });
+    await esperar();
+    h.vencida = true;
+    expect(await h.avisos[0].o.deshacer()).toEqual({ ok: false, motivo: 'Pasaron más de 24 horas: ya no se puede deshacer.' });
+    expect(h.plan).toHaveLength(0);
   });
   it('si la base no la borra, vuelve', async () => {
     h.plan.push({ id: 12, campana_id: 'c1', persona_id: 'p2', formato: 'Reel', fecha: null, estado: 'pendiente' });

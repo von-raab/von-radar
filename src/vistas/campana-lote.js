@@ -258,7 +258,7 @@ const asignarUno = async sel => {
 const quitarLote = async (c, ids) => {
   const elegidas = elegidasDe(c, ids);
   if (!elegidas.length) return { ok: false, texto: NINGUNO };
-  /** @type {{f: Fila, k: number, quitado: {filas: any[], plan: any[]}}[]} */ const quitados = [];
+  /** @type {{f: Fila, k: number, quitado: {filas: any[], plan: any[], papelera: number[]}}[]} */ const quitados = [];
   /** @type {string[]} */ const conPub = [];
   /** @type {any[]} */ const errores = [];
   // uno por uno (la base revisa a cada uno: quitar_creador); todo junto en el indicador de guardado
@@ -302,7 +302,7 @@ export const moverLote = async (c, ids, estado) => {
 /**
  * Deshacer "Quitar" en lote: vuelve a crear las filas de cada uno tal como estaban y lo pone de nuevo en el historial
  * de la persona. Si alguien ya volvió a agregar a alguno, ese no se repite y se dice.
- * @param {any} c @param {{f: Fila, k: number, quitado: {filas: any[], plan: any[]}}[]} quitados
+ * @param {any} c @param {{f: Fila, k: number, quitado: {filas: any[], plan: any[], papelera: number[]}}[]} quitados
  */
 const devolverLote = async (c, quitados) => {
   let vueltos = 0, yaEstaban = 0, sinPlan = 0;

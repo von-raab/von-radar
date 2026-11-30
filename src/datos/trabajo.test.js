@@ -222,9 +222,10 @@ describe('quitarCreador y restaurarCreadores', () => {
       { id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel', estado: 'pendiente' },
       { id: 72, campana_id: 'c9', persona_id: 'p2', formato: 'Story', estado: 'pendiente' }] });
     const plan = [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }];
-    contesta({ filas: [entera], plan });
+    contesta({ filas: [entera], plan, papelera: [901] });
     const q = await quitarCreador('c9', ['p1']);
     expect(q.plan).toEqual(plan);
+    expect(q.papelera).toEqual([901]);   // S103: Deshacer las devuelve por la papelera
     expect(filasActuales().piezas_plan.map(f => f.id)).toEqual([72]);
   });
   it('si la base no borró nada (sin permiso o ya no estaba), es una falla de permiso y memoria no cambia', async () => {
@@ -268,26 +269,32 @@ describe('quitarCreador y restaurarCreadores', () => {
     expect(e.tipo).toBe('repetido');
     expect(red.llamadas).toHaveLength(1);   // y sus piezas comprometidas no se vuelven a crear
   });
-  it('pulido v5: Deshacer vuelve a crear también sus piezas comprometidas (solo las columnas que escribe el Radar)', async () => {
+  it('S103 (C1): Deshacer devuelve sus piezas por la papelera (restaurar_piezas_plan), con su mismo id y estado', async () => {
     fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
     const plan = [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }];
-    contesta([{ ...entera }], [{ id: 80, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01',
-      estado: 'pendiente', pieza_id: null, orden: 0 }]);
-    const r = await restaurarCreadores({ filas: [entera], plan });
-    expect(red.llamadas[1].destino).toBe('piezas_plan');
-    expect(red.llamadas[1].pasos.find(([k]) => k === 'insert')[1][0])
-      .toEqual([{ campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01', orden: 0 }]);
-    expect(select(red.llamadas[1])).toBe(COLUMNAS_CARGA.piezas_plan);
+    contesta([{ ...entera }], [{ id: 71, campana_id: 'c9', persona_id: 'p1', red: 'INSTA', formato: 'Reel', fecha: '2026-12-01',
+      estado: 'aprobada', borrador_link: 'https://example.com/b', pieza_id: null, orden: 0 }]);
+    const r = await restaurarCreadores({ filas: [entera], plan, papelera: [901] });
+    expect(red.llamadas[1].destino).toBe('rpc:restaurar_piezas_plan');
+    expect(red.llamadas[1].args).toEqual({ p_papelera: [901] });
     expect(r.planFalto).toBe(false);
-    expect(filasActuales().piezas_plan.map(f => f.id)).toEqual([80]);
+    expect(filasActuales().piezas_plan.map(f => [f.id, f.estado])).toEqual([[71, 'aprobada']]);
   });
-  it('pulido v5: si el plan no se pudo volver a crear, el creador vuelve igual y lo dice (planFalto)', async () => {
+  it('pulido v5: si el plan no se pudo devolver, el creador vuelve igual y lo dice (planFalto)', async () => {
     fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
     contesta([{ ...entera }]);
-    falla({ code: '42501', message: 'permission denied' });
-    const r = await restaurarCreadores({ filas: [entera], plan: [{ campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }] });
+    falla({ code: 'VR015', message: 'vencida' });
+    const r = await restaurarCreadores({ filas: [entera], plan: [{ id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }],
+      papelera: [901] });
     expect(r.planFalto).toBe(true);
     expect(filasActuales().campana_creadores.map(f => f.persona_id)).toEqual(['p1']);
+  });
+  it('S103: sin ids de papelera (lo quitó un Radar de antes), no inventa piezas vacías: lo dice (planFalto)', async () => {
+    fijarFilas({ ...filasBase(), campana_creadores: [], piezas_plan: [] });
+    contesta([{ ...entera }]);
+    const r = await restaurarCreadores({ filas: [entera], plan: [{ id: 71, campana_id: 'c9', persona_id: 'p1', formato: 'Reel' }] });
+    expect(red.llamadas).toHaveLength(1);
+    expect(r.planFalto).toBe(true);
   });
   it('acepta todavía la lista de filas sola (lo que devolvía quitarCreador antes)', async () => {
     fijarFilas({ ...filasBase(), campana_creadores: [] });

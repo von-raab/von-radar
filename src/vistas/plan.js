@@ -26,7 +26,7 @@ import { planDesdeInvitacion, planDeCampana, planDeCreador, estadoPlan, textoEst
 import { crearSeleccion } from '../calculo/seleccion.js';
 import { T } from '../estado.js';
 import { filasActuales } from '../datos/memoria.js';
-import { leerPlan, crearPlan, editarPlan, borrarPlan } from '../datos/plan.js';
+import { leerPlan, crearPlan, editarPlan, borrarPlan, restaurarPlan } from '../datos/plan.js';
 import { piezasDeCampana } from './publicaciones.js';
 import { textoPublicadaPlan, esDeHistoriaCapturada } from '../calculo/historias-capturadas.js';
 import { requiereAprobacion, sinAprobar, textoEstado } from '../calculo/aprobacion.js';
@@ -435,9 +435,11 @@ const quitar = async id => {
   if (aLaVista(cid)) repintarPlan(focoDespues);
   const r = await guardando(borrarPlan([id]), 'la pieza', { id });
   if (!r.ok) { ponerEnPlan([f]); avisarPlan(); if (aLaVista(cid)) repintarPlan(focoDespues); return; }
+  const papelera = r.valor.papelera;
   avisar(textoAviso('quitar-pieza-plan', `${f.formato} de ${arrobaPlan(p)}`), { que: queQuitarPieza(p?.u, f.formato), deshacer: async () => {
-    const r2 = await guardando(crearPlan([f]), 'la pieza', { id: cid });   // crearPlan manda solo lo que el cliente escribe
-    if (!r2.ok) return false;
+    // S103 (C1): vuelve idéntica desde la papelera de la base (mismo id, estado, borrador, revisión y comentarios)
+    const r2 = await guardando(restaurarPlan(papelera), 'la pieza', { id: cid });
+    if (!r2.ok) return r2.error?.motivo ? { ok: false, motivo: r2.error.message } : false;
     ponerEnPlan(r2.valor);
     avisarPlan();
     if (aLaVista(cid)) repintarPlan();

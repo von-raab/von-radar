@@ -471,7 +471,8 @@ const quitarDeCampana = async (c, pid) => {
  * nuevo en el historial de la persona (la misma participación, en el mismo lugar). false si no se pudo (alguien ya lo
  * volvió a agregar, o sin red).
  * @param {string} cid @param {string} pid @param {any} h @param {number} k
- * @param {{filas: Record<string, any>[], plan: Record<string, any>[]}} quitado lo que devolvió quitarCreador
+ * @param {{filas: Record<string, any>[], plan: Record<string, any>[], papelera: number[]}} quitado lo que devolvió
+ *   quitarCreador (S103: sus piezas vuelven idénticas desde la papelera de la base)
  */
 const devolverACampana = async (cid, pid, h, k, quitado) => {
   const r = await guardando(restaurarCreadores(quitado), 'el cambio', { id: claveFila(cid, pid) });

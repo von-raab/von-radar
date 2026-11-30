@@ -55,6 +55,14 @@ const RAZONES = {
   VR013: ['tope-favoritos', 'Tienes 50 favoritos: quita alguno antes de agregar otro.'],
 };
 
+// S103: por qué Deshacer ya no devuelve una pieza quitada (VR015 de restaurar_piezas_plan).
+/** @type {Record<string, string>} */
+const NO_SE_DEVUELVE = {
+  vencida: 'Pasaron más de 24 horas: ya no se puede deshacer.',
+  no_existe: 'Ya no se puede devolver: ya se deshizo o se borró la campaña.',
+  no_es_tuya: 'Ya no puedes devolverla: no la quitaste tú o ya no ves la campaña.',
+};
+
 // El error de supabase-js → lo que se le dice a la persona. Nunca el mensaje técnico ni datos de filas.
 const traducir = error => {
   const codigo = String(error?.code || '');
@@ -68,6 +76,11 @@ const traducir = error => {
   if (codigo === 'VR014') {
     const motivo = texto.trim();
     return Object.assign(new ErrorGuardado(motivoAprobacion(motivo), 'conflicto'), { motivo });
+  }
+  // S103: Deshacer de quitar piezas (restaurar_piezas_plan) dice por qué ya no se puede, con el motivo como mensaje
+  if (codigo === 'VR015') {
+    const motivo = texto.trim();
+    return Object.assign(new ErrorGuardado(NO_SE_DEVUELVE[motivo] || NO_SE_DEVUELVE.no_existe, 'conflicto'), { motivo });
   }
   if (RAZONES[codigo]) return Object.assign(new ErrorGuardado(RAZONES[codigo][1], 'conflicto'), { motivo: RAZONES[codigo][0] });
   return errorGenerico(codigo);
@@ -397,47 +410,58 @@ export const guardarEstadoCreador = async (campanaId, personaIds, estado) => {
  * persona (todos sus ids: una fundida tiene una por id) en esa campaña, en un solo paso. Desde el pulido v5, con la
  * RPC `quitar_de_campana` (security invoker: la RLS de S81 decide quién puede), que se lleva también sus piezas
  * comprometidas (`piezas_plan`) en esa campaña y las devuelve. La base no deja si tiene publicaciones en la campaña
- * (VR002) o si la campaña viene del export (VR003). Devuelve las filas enteras y el plan, para que Deshacer vuelva a
- * crear las dos (restaurarCreadores).
+ * (VR002) o si la campaña viene del export (VR003). Devuelve las filas enteras, el plan y (S103) los ids de papelera
+ * de esas piezas, para que Deshacer vuelva a crear las filas y devuelva las piezas idénticas (restaurarCreadores).
  * @param {string} campanaId
  * @param {string[]} personaIds
- * @returns {Promise<{filas: Record<string, any>[], plan: Record<string, any>[]}>}
+ * @returns {Promise<{filas: Record<string, any>[], plan: Record<string, any>[], papelera: number[]}>}
  */
 export const quitarCreador = async (campanaId, personaIds) => {
   const r = await pedir(supabase.rpc('quitar_de_campana', { p_campana_id: campanaId, p_persona_ids: personaIds }));
   const filas = alMenosUna(Array.isArray(r?.filas) ? r.filas : []);
   const plan = Array.isArray(r?.plan) ? r.plan : [];
+  const papelera = Array.isArray(r?.papelera) ? r.papelera : [];
   quitarFilas('campana_creadores', filas, CLAVES_FILAS.campana_creadores);
   quitarFilas('piezas_plan', plan.map(f => f.id));
-  return { filas, plan };
+  return { filas, plan, papelera };
+};
+
+/**
+ * S103 (C1): devuelve piezas comprometidas quitadas (quitar_piezas_plan, quitar_de_campana) desde la papelera de la
+ * base, con su mismo id, estado, borrador, revisión y comentarios (`restaurar_piezas_plan`: solo quien las quitó y
+ * dentro de 24 h; si no, VR015 con el motivo). Las deja de vuelta en memoria.
+ * @param {readonly number[]} papelera los ids de papelera que devolvió quitar
+ * @returns {Promise<Record<string, any>[]>}
+ */
+export const restaurarPiezasPlan = async papelera => {
+  if (!papelera?.length) return [];
+  const r = await pedir(supabase.rpc('restaurar_piezas_plan', { p_papelera: [...papelera] }));
+  return anotarFilas('piezas_plan', alMenosUna(Array.isArray(r) ? r : []));
 };
 
 /** Las columnas que Deshacer vuelve a escribir: todas menos `updated_by`, que la firma la base. */
 const COLUMNAS_RESTAURAR = ['campana_id', 'persona_id', 'piezas', 'activado', 'publico', 'impresiones', 'emv', 'extra',
   'responsable', 'created_at', 'updated_at'];
-/** Las columnas de una pieza comprometida que el Radar escribe (el estado, el vínculo y las firmas los pone la base). */
-const COLUMNAS_PLAN = ['campana_id', 'persona_id', 'red', 'formato', 'fecha', 'orden'];
 /**
- * Deshacer de quitarCreador: vuelve a crear las filas tal como estaban (también su fecha de creación) y después sus
- * piezas comprometidas (pulido v5; son filas nuevas, con otro id). Si alguien ya lo volvió a agregar, la base dice
- * repetido (23505), no cambia nada y el plan no se toca. Si las filas volvieron pero el plan no se pudo crear, no
- * falla: lo dice `planFalto` (el creador ya está de vuelta; sus piezas se arman de nuevo).
- * @param {{filas: Record<string, any>[], plan?: Record<string, any>[]} | Record<string, any>[]} quitado lo que devolvió
- *   quitarCreador (o, como antes, solo sus filas)
+ * Deshacer de quitarCreador: vuelve a crear las filas tal como estaban (también su fecha de creación) y después
+ * devuelve sus piezas comprometidas desde la papelera (S103: idénticas, con su mismo id y sus comentarios). Si alguien
+ * ya lo volvió a agregar, la base dice repetido (23505), no cambia nada y el plan no se toca. Si las filas volvieron
+ * pero el plan no (pasaron 24 h, o lo quitó un Radar de antes, sin papelera), no falla: lo dice `planFalto` (el
+ * creador ya está de vuelta; sus piezas se arman de nuevo).
+ * @param {{filas: Record<string, any>[], plan?: Record<string, any>[], papelera?: number[]} | Record<string, any>[]} quitado
+ *   lo que devolvió quitarCreador (o, como antes, solo sus filas)
  * @returns {Promise<{filas: any[], plan: any[], planFalto: boolean}>}
  */
 export const restaurarCreadores = async quitado => {
-  const { filas = [], plan = [] } = Array.isArray(quitado) ? { filas: quitado } : (quitado || {});
+  const { filas = [], plan = [], papelera = [] } = Array.isArray(quitado) ? { filas: quitado } : (quitado || {});
   if (!filas.length) return { filas: [], plan: [], planFalto: false };
   const nuevas = filas.map(f => Object.fromEntries(COLUMNAS_RESTAURAR.filter(c => c in f).map(c => [c, f[c]])));
   const vueltas = alDia('campana_creadores', alMenosUna(await pedir(supabase.from('campana_creadores').insert(nuevas)
     .select(COLUMNAS_CARGA.campana_creadores))));
   if (!plan.length) return { filas: vueltas, plan: [], planFalto: false };
+  if (!papelera.length) return { filas: vueltas, plan: [], planFalto: true };
   try {
-    const delPlan = alMenosUna(await pedir(supabase.from('piezas_plan')
-      .insert(plan.map(f => Object.fromEntries(COLUMNAS_PLAN.map(c => [c, f[c] ?? null]))))
-      .select(COLUMNAS_CARGA.piezas_plan)));
-    return { filas: vueltas, plan: anotarFilas('piezas_plan', delPlan), planFalto: false };
+    return { filas: vueltas, plan: await restaurarPiezasPlan(papelera), planFalto: false };
   } catch {
     return { filas: vueltas, plan: [], planFalto: true };
   }

@@ -85,7 +85,7 @@ const campanas = [
     archivo: null, carga: '2026-10-01', extra: {}, version: 1, updated_at: '2026-10-01T10:00:00Z', created_by: null, updated_by: null, archivada_en: null },
   { id: 'camp-activa', nombre: 'Verano Ficticio', tipo: 'campana', cliente: 'Cliente Ficticio C', desde: dia(-15), hasta: dia(20),
     redes: 'Instagram, TikTok', origen: 'radar', influencers: 8, perfiles: 8, activos: null, piezas: null, impresiones: null, emv: null,
-    archivo: null, carga: dia(-15), extra: { brief: { formatos: ['Reel'], piezas_por_formato: { Reel: 1 } } }, version: 3,
+    archivo: null, carga: dia(-15), extra: { brief: { formatos: ['Reel'], piezas_por_formato: { Reel: 1 } }, aprobacion: true }, version: 3,
     updated_at: dia(-2) + 'T10:00:00Z', created_by: ADMIN.id, updated_by: ADMIN.id, archivada_en: null },
 ];
 const campana_creadores = [];
@@ -131,7 +131,7 @@ const responsables = [{ id: 1, campana_id: 'camp-activa', propuesta_id: null, us
 const piezas_plan = [];
 for (let i = 0; i < 6; i++) piezas_plan.push({ id: i + 1, campana_id: 'camp-activa', persona_id: P(20 + i), red: 'INSTA', formato: 'Reel',
   fecha: dia(i - 2), estado: i === 5 ? 'publicada' : i === 4 ? 'aprobada' : i === 3 ? 'en_revision' : 'pendiente', pieza_id: i === 5 ? 7 : null, orden: 0,
-  borrador_link: i === 3 ? 'https://example.com/borrador/23' : null, revisado_por: null, revisado_en: null, estado_previo: null, extra: {},
+  borrador_link: i === 3 ? 'https://example.com/borrador/23' : i === 4 ? 'https://example.com/borrador/24' : null, revisado_por: null, revisado_en: null, estado_previo: null, extra: {},
   created_by: ADMIN.id, updated_by: ADMIN.id, updated_at: dia(-5) + 'T10:00:00Z' });
 const recordatorios = [
   { id: 1, owner: ADMIN.id, persona_id: P(21), campana_id: 'camp-activa', propuesta_id: null, texto: 'Llamar para confirmar dirección', para: dia(0) + 'T15:00:00Z', pospuesto: 0, hecho_en: null, updated_at: dia(-1) + 'T10:00:00Z' },
@@ -192,7 +192,8 @@ export const RPC = {
   // escritura
   cambiar_estado_pieza: escribe, volver_estado_pieza: escribe, crear_enlace_publico: escribe, renovar_enlace: escribe,
   cambiar_personalidad: escribe, cambiar_personalidad_lote: escribe, guardar_estado_creador: escribe, quitar_de_campana: escribe,
-  quitar_agregados: escribe, guardar_estado_creadores: escribe, asignar_creadores: escribe,
+  quitar_agregados: escribe, guardar_estado_creadores: escribe, asignar_creadores: escribe, quitar_piezas_plan: escribe,
+  restaurar_piezas_plan: escribe,
   enviar_formulario: escribe, responder_lista: escribe, confirmar_lista: escribe, revisar_pieza: escribe,
 };
 
