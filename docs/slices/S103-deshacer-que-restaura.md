@@ -101,7 +101,8 @@ anteriores de las funciones) y la cuenta de migraciones al día. `VR015` en `doc
 2026-11-30, agente `s103` (worktree desde `origin/v5`, empujado directo a `v5` sin PR: la CI sigue en pausa).
 
 - **Base, migración `20261130135542_deshacer_que_restaura.sql`** (pgTAP `39_deshacer_que_restaura`, 49 aserciones,
-  primero en rojo; nació `20261130134028` y `38_…`, y se renombró con `git mv` al rebasar sobre S108, que empujó antes). Decisiones:
+  primero en rojo; nació `20261130134028` y `38_…`, y se renombró con `git mv` al rebasar sobre S108, que empujó
+  antes). Decisiones:
   - **La papelera la llena un trigger, no las RPC.** `piezas_plan_papelera` (BEFORE DELETE, `private.a_la_papelera`,
     definer) guarda la fila entera y sus comentarios de todo lo que la RLS de quien borra dejó borrar (también el
     `delete` directo del Radar de antes y lo que se lleva `quitar_creador`). Así ninguna RPC escribe la papelera con
