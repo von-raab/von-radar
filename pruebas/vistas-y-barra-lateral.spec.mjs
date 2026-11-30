@@ -1,6 +1,6 @@
-// El diseño del Radar (src/diseno.js y src/estilos/pantallas/). 2026-11-19: el diseño clásico (A) se retiró; B es el único (que
-// una preferencia vieja entre a B lo prueba s60-b-por-defecto). Que ninguna vista se rompa ni desborde la página de
-// lado, en escritorio y en celular, y que la barra lateral se pliegue.
+// Las vistas del Radar y la barra lateral (src/app/tema-y-barra.js, src/estilos/pantallas/): que ninguna vista se rompa
+// ni desborde la página de lado, en escritorio y en celular, y que la barra lateral se pliegue. Que una preferencia de
+// diseño vieja entre al único diseño lo prueba s60-b-por-defecto.
 import { test, expect } from '@playwright/test';
 import { abrirRadar } from './radar.mjs';
 
@@ -8,7 +8,7 @@ const VISTAS = [
   ['#navHome', '#vHome'], ['#navBusca', '#vBusca'], ['#navCamps', '#vCamps'], ['#navScout', '#vScout'],
   ['#navAud', '#vAud'], ['#navEst', '#vEst'], ['#navRep', '#vRep'],
 ];
-// En B, Despacho y Ajustes también están a la vista en la barra lateral (Auditoría solo para admin).
+// Despacho y Ajustes también están a la vista en la barra lateral (Auditoría solo para admin).
 const ATAJOS = [['desp', '#vDesp'], ['cfg', '#vCfg']];
 
 const desborde = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

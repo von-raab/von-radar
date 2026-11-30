@@ -2,7 +2,7 @@
 // se retiró del todo, también del build de pruebas. Un navegador con una preferencia vieja guardada (radar_diseno = 'a'
 // del selector A | B, o radar_diseno_clasico = '1' del interruptor de Ajustes) entra a B sin aviso y las claves se
 // borran: en dist-test/ (el de estos E2E) y en dist/ (lo que se publica, al final con vite preview, como s22-csp y
-// s46). Que A no vuelva al código lo vigilan src/revisiones/un-solo-diseno.test.js y src/diseno.test.js.
+// s46). Que A no vuelva al código lo vigila src/revisiones/un-solo-diseno.test.js; la limpieza, src/app/tema-y-barra.test.js.
 import { test, expect } from '@playwright/test';
 import { loadEnv, preview } from 'vite';
 import { abrirRadar, ponerSesion, verificarPuente, simularTurnstile, RAIZ, vigilarErrores } from './radar.mjs';
