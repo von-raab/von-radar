@@ -116,3 +116,13 @@ archivos pgTAP) en verde. `npm run revision-visual -- origin/v5 --detalle`: 72 p
 (los datos de mentira no tienen fundidos ni cruzan la medianoche). Docs: `salida-v5.md` (sección y cuenta: 19
 migraciones, 60 en producción), `ESTADO.md`, `arquitectura/creadores-y-scouting.md`, `historial-avisos-mi-dia.md`,
 `estilos-y-ui.md` y `reglas-del-codigo.md`. El manual no cambia: no hay botones ni pantallas nuevas.
+
+**2026-11-30 · corrección de la revisión v5.1: las fechas de los E2E.** `isoEnDias` (`pruebas/radar.mjs`) seguía con el
+día del aparato; en la CI (UTC), entre las 21:00 y las 24:00 de Chile, s88 (`vence` de "¿Qué sigue?"), s32 (el día
+marcado en el calendario) y los demás esperaban el día siguiente. Ahora parte del día de Chile y suma días en UTC, como
+`diaCL` de s89, sin importar `src/`. Test en `ui/fechas.test.js` con `TZ=UTC` (22:30 de Chile, Año Nuevo, invierno y
+mediodía), rojo antes del arreglo. Revisé los 11 specs que lo usan: s38 ("pestaña abierta desde antes de la
+medianoche") ponía el reloj a las 23:59 del aparato y en UTC no cruzaba la medianoche de Chile, así que fallaba a
+cualquier hora: ahora parte de las 23:59 de Chile. La prueba en UTC+14 de `reportes-campanas` compara además el día de
+la app con `isoEnDias(0)`. `revision-numeros-links` y s31 calculan solo un término lejano: no les afecta. No fijé
+`timezoneId` en `playwright.config.mjs`: los E2E tienen que pasar en cualquier zona.

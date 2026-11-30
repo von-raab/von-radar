@@ -181,7 +181,8 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - `pantallaHTML`, `opcionesComuna`, `marcasDelServidor`; región `select` → comuna con `combobox(…, {completar: true,
   unidad: ['comuna', 'comunas']})` (`opcionAlConfirmar`: Enter elige la primera que se ve; salir —blur o Tab— solo si
   calza una; el aviso del lector dice "7 comunas" o "Ninguna comuna de esta región se llama así").
-- **La calle (S105, P1):** `separarNumero(calle, {aMano})` al salir de la calle, solo si Número está vacío. Lo que se
+- **La calle (S105, P1):** `separarNumero(calle, {aMano})` en el `input` que trae el autocompletar (el de Chrome llena
+  Calle desde otro campo sin enfocarla) y al salir de la calle, solo si Número está vacío. Lo que se
   escribió a mano no se parte nunca ("Pasaje 7", "Calle 2", "Ruta 68" son calles): `origenEscritura(inputType,
   huboTecla)` (`calculo/formulario.js`) dice si lo último que entró vino del autocompletar (`insertReplacementText`, o
   un `input` sin tipo y sin `keydown` antes) o a mano (teclas, teclado del celular, dictado, pegar). A mano y terminando
@@ -252,7 +253,9 @@ respuestas. Crear la contraseña desde el correo (otra página sin sesión) est�
 - Estado por tarjeta como la lista (Guardando… / Guardado / No se guardó · Reintentar / Vas muy rápido); si la pieza
   cambió en la base se pone al día con `revision_publica`.
 - **S105 (P5):** cada `<li>` es `.rv-cuerpo` (lo que se repinta; `display: contents`) + `.rv-estado` (`role="status"`,
-  siempre el mismo nodo y solo se reescribe si su texto cambia), así "Guardando…" y "No se guardó" se anuncian. Si el
+  siempre el mismo nodo y solo se reescribe si su texto cambia), así "Guardando…" y "No se guardó" se anuncian. Vacía
+  no es `display: none` (la sacaría del árbol de accesibilidad): queda como solo lector, sin caja. Una tarjeta "fuera"
+  atenúa los hijos de `.rv-cuerpo` (la opacidad de un `display: contents` no se pinta). Si el
   guardado falla o la base frena ("Vas muy rápido"), el foco va a "Reintentar"; si sale bien, al nombre del creador.
 
 ### En el Radar

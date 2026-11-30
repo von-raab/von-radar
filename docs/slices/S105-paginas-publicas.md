@@ -124,3 +124,22 @@ Nada.
   errores, y el combobox dijo "1 comuna".
 - **Sin probar:** los E2E (`pruebas/s105-paginas-publicas.spec.mjs` y el ajuste de s95) no corrieron (sin Docker);
   `npx playwright test --list` sin errores. Tampoco con VoiceOver o NVDA (anotado en `docs/ESTADO.md`).
+
+**2026-11-30 · correcciones de la revisión v5.1.**
+- **El autocompletar se separa en el `input`.** 105.2 y 95.1 simulaban el autocompletar con un `input` sin poner el
+  foco en Calle, y la separación solo pasaba en el `focusout` de Calle: los dos iban a fallar. Es lo que hace Chrome
+  (llena Calle desde Nombre sin enfocarla), así que el arreglo va en el código: `separarCalle()` corre también en el
+  `input` cuando `origenEscritura` da autocompletar y Número está vacío. Los dos E2E reproducen eso (el foco sigue en
+  Nombre o Comuna; 105.2 con `insertReplacementText`, 95.1 con un `input` sin tipo) y piden que Calle no tome el foco.
+  Lo probé con Playwright sin Docker: build de test contra la base de mentira (`scripts/revision-visual/base-falsa.mjs`)
+  y los mismos pasos contra `/p/form`; sin el arreglo, los dos fallan en la calle; con él, pasan hasta Recibido.
+- **95.1 y el error de Celular.** La misma prueba mostró otro tropiezo, de antes (95.1 nunca corrió: nació con la CI en
+  pausa): con el celular mal escrito, el toque en la casilla de consentimiento saca el foco de Celular, su error
+  aparece y empuja la casilla, y el toque cae fuera (igual con `tap`). El spec ahora sale del campo antes de marcar.
+  **Queda para decidir:** a una persona le pasa lo mismo con el primer toque tras un dato mal escrito (en la casilla o
+  en Enviar); se arreglaría reservando el alto del error o pintándolo tras el toque.
+- **La tarjeta "fuera" se atenúa de nuevo:** `.rv-tarjeta[data-estado="fuera"] .rv-cuerpo>*{opacity:.5}`.
+- **`.rv-estado:empty`** ya no es `display: none`: queda como solo lector (1 px recortado, `position: absolute`), sin
+  caja ni hueco en la grilla, y la región `role="status"` existe antes del primer "Guardando…". En Chromium: el negro de
+  una tarjeta "fuera" pasa de 0,0,0 a 127,127,127, `getByRole('status')` la encuentra vacía y la tarjeta mide lo mismo
+  vacía (106 px) y con texto (134 px). Tests de CSS en `publico/revision.test.js`.
