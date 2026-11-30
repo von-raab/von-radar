@@ -112,7 +112,7 @@ Con tipos JSDoc y `checkJs` (`jsconfig.json`). Reglas en [reglas-del-codigo.md](
 - `permisos.js`, `responsables.js`: [permisos-y-roles.md](permisos-y-roles.md)
 - `sesion.js`, `inactividad.js`, `captcha.js`, `crear-clave.js`, `codigo.js`, `usuario.js`, `usuarios.js`:
   [acceso-y-sesion.md](acceso-y-sesion.md)
-- `carga.js`, `cache.js`, `errores.js`, `fotos.js`: [datos-y-carga.md](datos-y-carga.md)
+- `carga.js`, `cache.js`, `errores.js`, `fotos.js`, `red.js` (S106): [datos-y-carga.md](datos-y-carga.md)
 - `enlaces.js`, `formulario.js`, `comunas-cl.js`, `revision.js`:
   [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 - `captura.js`, `historias-capturadas.js`, `seguidores.js`: [captura-apify.md](captura-apify.md)
@@ -135,8 +135,9 @@ exportar/importar), Eficiencia, Clientes (S58), Equipo (S81) y Mi día.
 - Con el Home pintado, `precargarEnReposo(modulosQueVe(['est', 'aud', 'mas']))` pide esas en `requestIdleCallback`, de a
   una. A un `equipo` solo Audiencia, que trae consigo el código de Estadística porque lo importa; las otras son vistas
   de admin (S79). Kal.AI y Reportes, nunca solas.
-- Lo de esas vistas que se usa desde el resto va por `cargarVista(…).then(m => m.algo())`: el "?" (`[data-nfo]`, en
-  `main.js` → `abrirNfo`), Kal.AI (`#bTut`, `#bTutM`) y Exportar e Importar del menú.
+- Lo de esas vistas que se usa desde el resto va por `perezosa(nombre, m => m.algo())` de `main.js` (S106:
+  `cargarVista` envuelto en `importarOAvisar`): el "?" (`[data-nfo]` → `abrirNfo`), Kal.AI (`#bTut`, `#bTutM`) y
+  Exportar e Importar del menú.
 - Lo que el Home necesita de ellas está en un módulo propio que sí viene al entrar (`vistas/formulas.js`,
   `ui/descargar.js`, `ui/kal-cara.js`). Lo que un `montar…()` hacía al arrancar y no es de esa pantalla (la sesión de
   actividad de `montarMas`) está en `main.js`.
@@ -153,6 +154,14 @@ exportar/importar), Eficiencia, Clientes (S58), Equipo (S81) y Mi día.
   sin su campaña, a Campañas). Sin red, vuelve a pedirla.
 - Es un clic explícito: el `beforeunload` de `ui/guardado.js` pregunta si algo se está guardando o quedó sin guardar. No
   hay recarga sola con `vite:preloadError` (podría cortar a alguien a mitad de algo).
+- **S106 (R7): los `import()` que no pasan por `irA`** van por `importarOAvisar(() => import(…))` de
+  `ui/version-nueva.js`: el "?", Exportar, Importar y Kal.AI (`perezosa` de `main.js`), write-excel-file (Excel del lote
+  en `vistas/lote.js`, de Clientes y de los reportes en `ui/exportar-google.js`), `ui/pptx-libs.js` y read-excel-file
+  (Importar cifras, `vistas/publicaciones.js`). Si el archivo no llegó con red (`esFallaDeImport` de `calculo/red.js`),
+  muestra un aviso fijo **"Hay una versión nueva del Radar · Recargar"** (clave `version-nueva`) y rechaza con un error
+  `VersionNueva`: quien llamó dice "…: recarga para armar el Excel." (`textoRecargar`) en vez de "Prueba de nuevo".
+  "Recargar" hace lo de `vista-reintentar` (`fijarRecarga` en `main.js`). `main.js` escucha además
+  `vite:preloadError` y muestra el mismo aviso, sin recargar solo. Sin red no se ofrece recargar.
 - E2E: `pruebas/vista-tras-deploy.spec.mjs`.
 
 ### Cómo agregar una vista que carga aparte

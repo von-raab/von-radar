@@ -261,7 +261,7 @@ Primero, ¿es una persona o son todos? Si es una sola, casi siempre es la clave 
 | # | Qué revisar | Síntoma | Arreglo |
 |---|---|---|---|
 | 1 | **Vercel caído o protegido.** Abre la dirección del Radar en una ventana privada | No carga, error de Vercel, o pide iniciar sesión **en Vercel** (no en el Radar) | Vercel → el proyecto → **Deployments**: ¿el último de producción está **Ready**? Si falló, §9 (volver atrás). Si pide sesión de Vercel: **Settings → Deployment Protection** → **Standard Protection** (`docs/despliegue.md`, paso 3) |
-| 2 | **Supabase pausado o caído.** Supabase → el proyecto | El Radar dice "El Radar no está respondiendo… (puede que la base esté en pausa)", "La base tardó más de 15 segundos en responder." o "No pudimos conectar con el servidor…" (desde el 2026-11-18 ya no dice "Revisa tu conexión" si el aparato tiene red); el panel dice **Paused** | §4 |
+| 2 | **Supabase pausado o caído.** Supabase → el proyecto | Al abrir el Radar o al entrar dice **"El Radar no está respondiendo. Si sigue así, avísale a un admin (puede que la base esté en pausa)."**, con "Reintentar" (que ya no manda a Entrar si la sesión sigue guardada; desde S106, también a quien vuelve después de días con el token vencido). Con el aparato en línea ya no dice "Revisa tu conexión"; "La base tardó más de 15 segundos" queda solo si la base sí responde pero lenta. El panel dice **Paused** | §4 |
 | 3 | **Una variable borrada.** | El Radar dice **"El Radar no está bien instalado"** | Vercel → **Settings → Environment Variables**: tienen que estar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (y `VITE_TURNSTILE_SITE_KEY` solo si el CAPTCHA está activo). Corrígelas y haz **Redeploy** (`docs/despliegue.md`, paso 1) |
 | 4 | **El CAPTCHA.** | La verificación no aparece ("No se pudo cargar la verificación…") o "No pudimos completar la verificación" | Si se activó hace poco, probablemente el orden quedó al revés: apágalo en Supabase (**Authentication → Attack Protection**) y revisa `docs/despliegue.md`, paso 6 |
 | 5 | **Sin ningún admin.** | Todos entran pero nadie puede crear usuarios ni cambiar claves | §2, "Desde Supabase" |
@@ -273,6 +273,11 @@ Si nada calza: §12.
 
 **Por qué pasa:** en el plan gratis, Supabase pausa un proyecto que pasa unos días sin actividad **[confirmar el
 plazo vigente; hoy son 7 días]**. Con el proyecto pausado, nadie entra al Radar y los enlaces públicos no abren.
+
+**El síntoma:** el Radar dice "El Radar no está respondiendo… (puede que la base esté en pausa)", al abrirlo y al
+entrar. Antes de decirlo le pregunta a la base si responde (`/auth/v1/health`, hasta 5 s más), así que el mensaje
+puede tardar unos 20 s en aparecer. "Reintentar" no bota la sesión guardada: después de reactivar el proyecto, basta
+con apretarlo (o recargar).
 
 **Lo que ya lo evita:** el workflow **Supabase sin pausas** consulta la base los lunes y jueves, y la vigía entra
 todos los días (`docs/operacion.md`). Si esos workflows están en rojo (por ejemplo, porque faltan variables), no

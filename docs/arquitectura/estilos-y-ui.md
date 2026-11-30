@@ -114,6 +114,8 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   `modal.js` (`cabeceraModal`).
 - `recarga-vista.js`: `reintentarVista` y `vistaTrasRecarga` ([capas-y-arranque.md](capas-y-arranque.md), "Tras un
   deploy").
+- `version-nueva.js` (S106): `importarOAvisar`, `avisarVersionNueva`, `esVersionNueva`, `textoRecargar` y
+  `fijarRecarga`: el aviso fijo "Hay una versión nueva del Radar · Recargar" (mismo lugar, "Tras un deploy").
 
 ### Capas, menús y formularios accesibles
 

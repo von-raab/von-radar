@@ -48,6 +48,9 @@ mergea: primero hay que recuperar GitHub Actions.
   aviso del combobox, el estado de cada tarjeta) se probó con tests y capturas, no con VoiceOver ni NVDA.
 - **Realtime real:** cambios en vivo, avisos, notas y capturas se probaron con dobles, no con el Realtime de Supabase.
 - **Auth en producción:** el CAPTCHA exigido por Auth (el Supabase local no lo tiene) y el correo por SMTP.
+- **S106 contra el proyecto pausado de verdad:** el mensaje "puede que la base esté en pausa" se probó con Vitest y con
+  `npm run dev` contra una URL de Supabase inventada (el host no existe); no contra el 540 real de un proyecto en
+  pausa. El aviso "Hay una versión nueva del Radar" (R7) se probó con import() que rechazan, no tras un deploy real.
 - **Medición de los 2 workers de la CI:** pendiente ([pruebas](arquitectura/pruebas.md), "Workers y proyectos").
 - **Operación:** el respaldo semanal, la vigía y "Supabase sin pausas" no corren desde el 2026-11-10; la vigía todavía
   no tiene una corrida verde real ([runbook](runbook.md), §7).

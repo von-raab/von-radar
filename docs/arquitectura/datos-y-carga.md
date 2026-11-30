@@ -18,6 +18,22 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
     ~50 KB): 60 s (`TOPE_LARGO_MS`);
   - Auth, la actividad y los errores (keepalive): sin tope.
 
+- **S106 (R10): el tope cubre también el cuerpo.** fetch se resuelve con las cabeceras; la respuesta lleva el cuerpo por
+  un `TransformStream` que suelta el reloj al terminar (`soltarAlTerminar`). Si el reloj salta antes, aborta la señal
+  propia y la lectura del cuerpo falla con un AbortError. Una respuesta sin cuerpo (204, HEAD) lo suelta al llegar.
+- **S106 (R8): nada sale como anónimo habiendo sesión guardada.** Si la renovación del token falló con un error
+  reintentable y el token venció, supabase-js manda el pedido con la clave publicable en `Authorization`. Un pedido así
+  a `/rest/v1` o `/storage/v1` (la actividad y los errores van aparte, con keepalive) no sale: se rechaza con un error
+  `SesionSinRenovar` (`MSJ_SESION_SIN_RENOVAR` de `calculo/red.js`), que es falta de red: se puede reintentar y avisa al
+  cerrar la pestaña. Antes la base lo rechazaba como permiso (definitivo) y el cambio se perdía.
+- **S106 (R1): `sondearBase()`** pregunta `/auth/v1/health` con la clave publicable y un tope de 5 s (`TOPE_SONDA_MS`):
+  `'sin-respuesta'` si no llega o contesta un 5xx (540: proyecto en pausa), si no `'responde'`. La usa `conSonda` de
+  `cargar.js` (abajo).
+- **S106 (R2): qué es falta de red** lo dice `esFallaDeRed` de `calculo/red.js`, en la carga (`errorDeCarga`), los
+  guardados (`traducir` de `trabajo.js`, que recibe además el `status` de la respuesta) y la configuración
+  (`config.js`): status 0 sin código de Postgres, un `TypeError` o `AbortError`, y los textos "Failed to fetch",
+  "NetworkError", "Load failed" (Safari) y "network connection was lost".
+
 - La señal del pedido (la carga de 15 s) aborta la propia con un listener, sin `AbortSignal.any`.
 - **Ojo en los E2E con `page.clock`:** es un setTimeout de la página; adelantar más de 20 s con un pedido en vuelo lo
   corta.
@@ -55,6 +71,9 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   `T.avisos`.
 - El mensaje de falla sale de `errorDeCarga` de `calculo/carga.js`: sin red en el aparato, "Revisa tu conexión"; con red
   y Supabase sin contestar o con 5xx, "El Radar no está respondiendo… (puede que la base esté en pausa)".
+- **S106 (R1): `conSonda(error)`.** Ante 'tiempo' o 'red' con `navigator.onLine === true` (`pideSonda`), espera
+  `sondearBase()` (hasta 5 s) y, si la base tampoco responde, cambia el error por `MSJ_SIN_RESPUESTA` (`trasSonda`). La
+  usan `cargarFilas` y el arranque (`fallaAcceso`).
 - Test con el supabase-js real y una base de mentira con latencia: `datos/cargar.test.js`.
 
 ## Contactos a pedido
@@ -98,6 +117,11 @@ Lo que guarda el trabajo del equipo (`trabajo.js`) y los cambios en vivo: [vivo-
   o no), carga detrás con `cargarFilas` y se la pasa al Radar con `actualizarDatos` de `memoria.js`; `main.js` la toma
   con `reemplazarDatos` de `estado.js` (todo por dentro, mismos objetos) y repinta.
 - Se borra al salir, con la sesión vencida y sin acceso.
+- **S106 (R9): se reescribe como mucho cada 60 s.** Con el Radar abierto, `vistas/vivo.js` la deja al día después de
+  cada guardado propio y cada cambio en vivo con `crearCopiaEspaciada` de `calculo/cache.js` (`COPIA_CADA_MS`): el
+  primer cambio pendiente programa una escritura a los 60 s, que corre con `requestIdleCallback` (respaldo
+  `setTimeout`); al ocultar la pestaña (`visibilitychange` 'hidden') o en `pagehide`, lo pendiente se escribe al tiro.
+  Antes era 1 s después de cada cambio, y el clon de ~6 MB de IndexedDB trababa la escritura.
 - Cada tabla nueva que va a la copia sube `ESQUEMA_COPIA` (hoy 8; el historial de versiones está en
   `docs/historia-por-slice.md`).
 - Una tabla o RPC nueva va también a la base de mentira de la revisión visual

@@ -32,6 +32,12 @@ guardados".
   con la lista entera queda solo para "Importar mis datos".
 - La aprobación de piezas traduce sus errores con `motivoAprobacion` ([campanas.md](campanas.md)).
 - Cada guardado pide de vuelta sus filas y las junta en memoria (`alDia`), para que un cambio en vivo no lo deshaga.
+- **Falta de red (S106):** `traducir` usa `esFallaDeRed` de `calculo/red.js` con el `status` de la respuesta (0 si no
+  llegó): también el "Load failed" de Safari sale como 'red' ("Sin conexión: no se guardó…", reintentable y con aviso
+  al cerrar). Un pedido que `datos/cliente.js` no dejó salir como anónimo (R8, sesión sin renovar) también es 'red',
+  con el mensaje `MSJ_SESION_SIN_RENOVAR`; antes llegaba a la base y volvía como 'permiso' (definitivo).
+- La copia local se deja al día como mucho cada 60 s, en reposo y al ocultar la pestaña (S106, R9;
+  [datos-y-carga.md](datos-y-carga.md), "La copia local").
 
 ## El indicador de guardado (`ui/guardado.js`, S19)
 

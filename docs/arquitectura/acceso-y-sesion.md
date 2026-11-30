@@ -19,6 +19,9 @@ en B (S59)", "Correo de bienvenida (S80)").
   - con red y la base en pausa, 5xx o sin respuesta: `MSJ_SIN_RESPUESTA`;
   - por tiempo: "La base tardó más de 15 segundos…";
   - solo el error propio de la base (un 403) dice `MSJ_ACCESO` ("No pudimos revisar tu acceso…").
+  - S106 (R1): ante 'tiempo' o 'red' con el aparato en línea, `fallaAcceso` pasa por `conSonda` (`datos/cargar.js`):
+    una sonda de 5 s a `/auth/v1/health`; si tampoco llega (o contesta 540), `MSJ_SIN_RESPUESTA`. Así, con la base en
+    pausa, quien vuelve después de días lee "puede que la base esté en pausa" y no "tardó más de 15 segundos".
   - E2E: `pruebas/topes-de-tiempo.spec.mjs`.
 - **El código (S76):** recién con la membresía lee `leerSeguridad()` (`datos/seguridad.js`) y `estadoCodigo()` en
   paralelo, arranca el vigía de inactividad y, antes de cargar, `pasoDeCodigo` decide si pedir el código (`#accCodigo`)
@@ -30,6 +33,12 @@ en B (S59)", "Correo de bienvenida (S80)").
   pausa.
 - `sesionActual` le pregunta a Auth con `getUser` si la sesión sigue viva: una cerrada por un cambio de clave vuelve a
   pedir entrar; sin red no bota a nadie.
+  - S106 (R1): si `getSession` no pudo renovar el token por la red (auth-js devuelve `{session: null, error:
+    AuthRetryableFetchError}` durante su enfriamiento de 60 s), **lanza ese error** en vez de devolver null: el arranque
+    muestra el error con "Reintentar" y no manda a Entrar con la sesión todavía guardada. Lo mismo después de
+    confirmar el código (`conCodigoConfirmado` usa `sesionConTope`).
+- `mensajeDe` (los errores de Auth al entrar o cambiar la clave), S106 (R1): status 0, 540 o `AuthRetryableFetchError`
+  con el aparato en línea dice `MSJ_SIN_RESPUESTA` ("…puede que la base esté en pausa"); sin red, "Revisa tu conexión".
 - `salir` no espera a Auth sin red y como mucho 3 s si no contesta. Si Auth no cerró la sesión la borra igual con
   `olvidarSesion` de `cliente.js` (de los dos almacenamientos) y avisa `SIGNED_OUT` a las otras pestañas: con el token
   vencido, supabase-js reintenta la renovación ~25 s sin borrar nada.

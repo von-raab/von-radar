@@ -103,9 +103,9 @@ sombra en el borde derecho avisa que hay más columnas.
 | "Ese código no sirve…" | El código de 6 números está mal escrito o ya cambió | Escribe el que muestra la app ahora; si sigue, revisa que la hora del teléfono sea automática |
 | "Cerramos tu sesión por inactividad…" | Entraste sin mantener la sesión y pasaron muchas horas sin usar el Radar en ese aparato | Vuelve a entrar |
 | "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
-| "No pudimos conectar con el servidor…" | Sin internet, o el servicio no responde | Revisa tu conexión; si a todos les pasa, avísale a un admin (runbook §3) |
-| "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa) | Toca **Reintentar** en un rato; si sigue, avísale a un admin (runbook §4) |
-| "La base tardó más de 15 segundos en responder." | La base o tu conexión están muy lentas | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
+| "No pudimos conectar con el servidor…" | Tu aparato está sin internet | Revisa tu conexión y vuelve a intentar |
+| "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa). Puede tardar unos 20 s en aparecer | Toca **Reintentar** en un rato (tu sesión sigue guardada); si sigue, avísale a un admin (runbook §4) |
+| "La base tardó más de 15 segundos en responder." | La base responde, pero muy lenta | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
 | "No pudimos revisar tu acceso…" | La base contestó con un error al revisar tu cuenta | Toca **Reintentar**; si sigue, avísale a un admin |
 | "No pudimos conectar con la base. Revisa tu conexión." | Tu aparato está sin internet | Conéctate y toca **Reintentar** |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
@@ -283,6 +283,11 @@ Reintentar y ✕ es Cerrar. **Salir** espera a que se guarde lo último que escr
 primera vez que las abres. Si tenías el Radar abierto desde antes de una actualización, o se cortó internet, puede
 salir este aviso con **Reintentar**. Con internet, **Reintentar** recarga la página (si algo se está guardando, el
 navegador te pregunta antes) y te deja en la misma pantalla; sin internet, la vuelve a pedir sin recargar.
+
+**"Hay una versión nueva del Radar · Recargar".** Si tenías el Radar abierto desde antes de una actualización y abres
+Kal.AI, el "?" de un gráfico, Exportar o Importar, o descargas un Excel o una presentación, puede salir este aviso
+abajo a la izquierda (y el botón dice "recarga para…"). **Recargar** hace lo mismo que el Reintentar de arriba: recarga
+la página y te deja en la misma pantalla.
 
 ## 4. Buscar y comparar creadores
 
