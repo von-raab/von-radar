@@ -18,11 +18,14 @@ guardados".
   una persona fundida (S61) y acepta `rechazo` ("No aceptó"). En lote: `guardarEstadoCreadores` / `asignarCreadores`
   (S84, [campanas.md](campanas.md)).
 - **Quitar un creador:** `quitarCreador(campanaId, personaIds)` llama la RPC `quitar_de_campana` y devuelve
-  `{filas, plan}` (saca las dos de memoria). Los errores: VR002 → `ErrorGuardado` 'conflicto' con
+  `{filas, plan, papelera}` (saca las filas y el plan de memoria). Los errores: VR002 → `ErrorGuardado` 'conflicto' con
   `motivo: 'publicaciones'`, VR003 → `motivo: 'importada'` (tabla `RAZONES`).
-- Su Deshacer, `restaurarCreadores({filas, plan})`, las vuelve a crear con todo menos `updated_by` (el plan con id
-  nuevo; 23505 si alguien ya lo volvió a agregar; si el plan falla, `planFalto` y la nota `textoSinPlan`). Devuelve
-  también el responsable.
+- Su Deshacer, `restaurarCreadores({filas, plan, papelera})`, vuelve a crear las filas con todo menos `updated_by`
+  (23505 si alguien ya lo volvió a agregar) y devuelve sus piezas desde la papelera de la base con
+  `restaurarPiezasPlan` (S103: idénticas, con su mismo id, estado y comentarios). Si no vuelven (pasaron 24 h, o no hay
+  papelera), `planFalto` y la nota `textoSinPlan`. Devuelve también el responsable.
+- **VR015** (S103, `restaurar_piezas_plan`): `ErrorGuardado` 'conflicto' con el motivo (`vencida`, `no_existe`,
+  `no_es_tuya`) y su frase (`NO_SE_DEVUELVE`); el Deshacer de "Quitar" de una pieza la muestra como su motivo.
 - **Personalidad:** `cambiarPersonalidad(id, etiqueta, poner)` (bug #16) pone o quita UNA etiqueta con la RPC
   `cambiar_personalidad` (migración `cambiar_personalidad`, security invoker, atómica sobre la lista que hay en la base:
   no borra lo que otro etiquetó después de la carga; pgTAP `17_cambiar_personalidad.test.sql`). `guardarPersonalidad`

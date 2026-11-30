@@ -97,3 +97,51 @@ anteriores de las funciones) y la cuenta de migraciones al día. `VR015` en `doc
 - [ ] pgTAP, Vitest y E2E escritos; la evidencia de HECHO es `pruebas/s103-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
+
+2026-11-30, agente `s103` (worktree desde `origin/v5`, empujado directo a `v5` sin PR: la CI sigue en pausa).
+
+- **Base, migración `20261130135542_deshacer_que_restaura.sql`** (pgTAP `39_deshacer_que_restaura`, 49 aserciones,
+  primero en rojo; nació `20261130134028` y `38_…`, y se renombró con `git mv` al rebasar sobre S108, que empujó antes). Decisiones:
+  - **La papelera la llena un trigger, no las RPC.** `piezas_plan_papelera` (BEFORE DELETE, `private.a_la_papelera`,
+    definer) guarda la fila entera y sus comentarios de todo lo que la RLS de quien borra dejó borrar (también el
+    `delete` directo del Radar de antes y lo que se lleva `quitar_creador`). Así ninguna RPC escribe la papelera con
+    datos que vienen de afuera: no hay cómo inventar un comentario "del cliente". Sin sesión no guarda. Las RPC leen sus
+    ids con `private.papelera_de` (solo lo de quien llama, en esa transacción: `cuando = now()`).
+  - `quitar_de_campana` suma `papelera` y deja `plan` como estaba (el slice decía "en vez de"): así el Radar de antes,
+    en la ventana de la salida, sigue andando igual. `quitar_piezas_plan` devuelve `(id, papelera)`.
+  - `restaurar_piezas_plan`: public definer → private definer. Todo o nada; mismo id de la pieza **y de sus
+    comentarios**; `created_by` queda como quien la devuelve (lo firma `firmar_cambio`; no está en lo que se promete).
+    Si su publicación ya no está libre o no es de la campaña, vuelve a como estaba antes de publicarse. VR015:
+    `no_es_tuya` (otra persona, o ya no ve la campaña), `vencida` (24 h), `no_existe` (ya se devolvió, o se borró la
+    campaña o la persona).
+  - **El Historial no anota lo restaurado** (`historial_piezas_plan` y `historial_pieza_comentario` miran la marca
+    `restaurar`): si no, Deshacer dejaba "El cliente comentó…" repetido. Por eso se redefinen también esas dos y
+    `antes_pieza_comentario` (deja pasar el comentario con acción al restaurar); no estaban en la lista del slice.
+  - C2: la búsqueda inversa de `estado_plan` al insertar elige entre **publicaciones** para una sola pieza: ordenar
+    por el estado de la pieza no cambia nada ahí, así que C2 queda en `vincular_pieza`.
+  - C5: además de no avisar, el Deshacer **descuenta** `detalle.n` del aviso sin leer agrupado de quien la recibió por
+    error (lo borra si llega a 0), en vez de borrarlo entero: así no se lleva asignaciones legítimas de la misma
+    campaña. Para descontar al volver a "sin responsable", el trigger `campana_creadores_avisos` ahora corre en todo
+    cambio de `responsable` (la función sigue sin avisar a null).
+  - Job `limpiar-piezas-quitadas` a las **04:20** UTC cada día (04:15 ya es `limpiar-historial` los domingos).
+  - Prevuelo de solo lectura en producción (2026-11-30): 27 migraciones, sin papelera ni funciones ni job con esos
+    nombres; `piezas_plan` y `pieza_comentarios` todavía no existen allí (llegan con la v5), así que los conteos de
+    piezas no pendientes y comentarios son 0 el día de la salida.
+- **App.** `borrarPlan` pasa por `quitar_piezas_plan` y devuelve `{ids, papelera}`; `restaurarPlan` /
+  `restaurarPiezasPlan` (en `datos/trabajo.js` para no cruzar imports con `datos/plan.js`). El Deshacer de "Quitar" en
+  `vistas/plan.js` y `restaurarCreadores` (que usan `campana.js` y `campana-lote.js` sin otro cambio que el tipo)
+  devuelven las piezas por la papelera; sin papelera ya no se recrean vacías: `planFalto`. VR015 → `ErrorGuardado`
+  'conflicto' con su frase (`NO_SE_DEVUELVE`). Los Deshacer siguen siendo una entrada cada uno.
+- **C4 en `pieza.js`:** "Cambiar el link la vuelve a Por revisar." bajo el link de una aprobada (con
+  `aria-describedby`); el aviso nuevo `borrador-a-revision` ("Link nuevo, vuelve a Por revisar", `ACCIONES_DESHACER`
+  pasa a 60) y su Deshacer devuelve primero el link y después el estado (`volver_estado_pieza`), dos pedidos en una
+  entrada. `guardarBorrador` se exporta como `guardarBorradorPieza` para el test.
+- **P8:** `BORRADOR` por pestaña y `PINTADA` (de qué pestaña es el campo pintado); se vacían al abrir otra pieza o
+  cerrar. "Lo verá el cliente" junto a los botones en esa pestaña.
+- **Revisión visual:** no hay vista `campana` en el kit (el slice la nombraba); sumé la vista `pieza` (el panel de una
+  pieza aprobada, en la pestaña del cliente), con la campaña de mentira pidiendo aprobación y un link en la pieza 5, y
+  `cerrarFicha` cierra el `<dialog>` antes de la vista siguiente. `--vistas pieza,campana-tablero --anchos 390,1440`:
+  `campana-tablero` igual en los 4; `pieza` cambia en los 4 justo por la línea nueva bajo el link (lo de abajo baja
+  ~24 px) y "Lo verá el cliente" a la derecha de **Solo comentar**; sin desbordes ni montados, consola limpia.
+- E2E `pruebas/s103-deshacer-que-restaura.spec.mjs` (escrito, sin correr: no hay Docker).
+

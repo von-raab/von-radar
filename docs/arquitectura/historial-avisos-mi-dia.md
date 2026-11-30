@@ -231,7 +231,9 @@ avisos, Mi día, los recordatorios y los favoritos y recientes.
   `avisos_agrupados_key ... nulls not distinct`:
   - `cliente_respondio` por propuesta (cambiar una decisión con el aviso sin leer suma 0);
   - `creador_respondio` por campaña (con `aceptan`);
-  - `asignacion` de creadores por campaña;
+  - `asignacion` de creadores por campaña (S103: el Deshacer de "Asignar a…", `asignar_creadores` con `p_revisar`,
+    pone la marca `radar.deshacer`; `private.avisos_asignacion` no avisa al de antes y le descuenta a quien la recibió
+    por error esa asignación de su aviso sin leer, o lo borra si era todo);
   - `cliente_reviso` por campaña (S97).
   - Las asignaciones de campaña, propuesta y paso van sueltas (por eso el índice no las cubre).
 - `private.marcar_aviso` (before update): la hora la pone la base, archivar deja leído y volver a sin leer no choca con

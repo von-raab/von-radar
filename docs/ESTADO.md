@@ -22,7 +22,7 @@ mergea: primero hay que recuperar GitHub Actions.
 |---|---|---|---|---|---|
 | 1 | v4: S76–S82, PR #92–#95 y arreglos | PR #107 (`integracion-v4`) | 11 | [salida-v4.md](salida-v4.md) | 38, última `20261117130347` |
 | 2 | Mejoras de la auditoría | `mejoras` | 3 | [salida-mejoras.md](salida-mejoras.md) | 41, última `20261118133549` |
-| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 20 | [salida-v5.md](salida-v5.md) | 61, última `20261130135510` |
+| 3 | v5: S83–S102, pulidos, revisión y v5.1 | `v5` | 21 | [salida-v5.md](salida-v5.md) | 62, última `20261130135542` |
 
 - La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada,
   y otra vez `admin-usuarios` (S104).
@@ -30,6 +30,8 @@ mergea: primero hay que recuperar GitHub Actions.
   y sale con ella; lo que espera una decisión del dueño está en su §6.
   - S107 (teclado, lector y contraste en la app) ya está en `v5`, sin tocar la base; su E2E
     (`pruebas/s107-teclado-y-contraste.spec.mjs`) no ha corrido: espera Docker o la CI.
+  - S103 (Deshacer que restaura las piezas, con su papelera; una migración) ya está en `v5`; su E2E
+    (`pruebas/s103-deshacer-que-restaura.spec.mjs`) no ha corrido: espera Docker o la CI.
 - `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
   [salida-v5.md](salida-v5.md).
 - Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.

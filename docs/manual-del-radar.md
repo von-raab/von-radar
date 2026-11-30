@@ -627,7 +627,7 @@ del reporte final. Si responde el formulario diciendo que no, el Radar lo marca 
 **Si agregaste a alguien por error:** **Quitar** en su fila → **Quitar de la campaña** (pide confirmación). Sale de la
 tabla, de las cifras y de la campaña, y sus piezas comprometidas se van con él (también de **Mi día**); hay
 **Deshacer**, que lo vuelve a poner tal como estaba (estado, piezas, redes, canje, la respuesta del formulario, si
-tenía, y sus piezas comprometidas). No se puede quitar a quien ya tiene publicaciones en la campaña:
+tenía, y sus piezas comprometidas, con su estado de aprobación, su link y sus comentarios). No se puede quitar a quien ya tiene publicaciones en la campaña:
 el Radar lo dice y ofrece **Cambiar a «No aceptó»** (o borra antes sus publicaciones en **Publicaciones**). Las
 campañas que vienen del export de Lefty no traen **Quitar**: la próxima carga lo volvería a poner. Quitar no borra
 las respuestas del formulario ni sus enlaces.
@@ -649,12 +649,14 @@ las respuestas del formulario ni sus enlaces.
    cambiada" con **Deshacer**). El estado se lee en palabras: **Pendiente**, **Vence hoy**, **Vencida hace N días**
    (en rojo) o **Publicada** (con el link de la publicación).
 3. **Agregar pieza** (por creador) suma una más: elige formato, red y fecha y aprieta **Agregar la pieza**.
-   **Quitar** la saca. Las dos traen **Deshacer**.
+   **Quitar** la saca. Las dos traen **Deshacer**: el de **Quitar** la devuelve tal como estaba (su estado, el link
+   del borrador, quién la revisó y todos sus comentarios, también los del cliente), si deshaces dentro de 24 horas.
 4. Para correr varias fechas a la vez, marca la casilla de cada pieza (con **Shift** marcas todas las que están entre
    dos), escribe cuántos días en **Mover las fechas** (un número negativo las adelanta) y aprieta **Mover fechas**.
    Sale "Fechas movidas: N piezas" con un solo **Deshacer**. **Quitar la selección** (o Esc) la limpia.
 5. Una pieza pasa sola a **Publicada** cuando registras su link en **Publicaciones** (la del mismo creador, la misma
-   red y un formato que calce, la de fecha más cercana). Si borras esa publicación, vuelve a **Pendiente**.
+   red y un formato que calce: primero la **Aprobada**, después la **Por revisar** y, entre iguales, la de fecha más
+   cercana). Si borras esa publicación, vuelve a **Pendiente**.
 6. Con piezas comprometidas, la cifra **Piezas** compara lo publicado con esas piezas (si agregas o quitas una, cambia).
    En el **Calendario** de Campañas, cada día con piezas comprometidas lleva un punto con su número (en rojo si alguna
    venció sin publicarse).
@@ -665,7 +667,9 @@ de publicar** (capítulo 7; también con **Editar campaña**), cada pieza compro
 derecha:
 
 1. **Link del borrador:** pega el link que te mandó el creador (Drive, WeTransfer, Frame.io o el que sea; empieza con
-   https://) y aprieta **Guardar link**. **Abrir el borrador** lo abre en otra pestaña.
+   https://) y aprieta **Guardar link**. **Abrir el borrador** lo abre en otra pestaña. En una pieza **Aprobada**, el
+   panel avisa "Cambiar el link la vuelve a Por revisar": la aprobación era del borrador de antes, así que con
+   **Cambiar link** vuelve a **Por revisar** (su **Deshacer** devuelve el link y la deja **Aprobada**).
 2. **Enviar a revisión** la deja en **Por revisar**. Sin link del borrador no avanza y lo dice al lado del botón.
 3. Quien revisa aprieta **Aprobar** o **Pedir cambios**. Pedir cambios necesita un comentario: escribe qué hay que
    cambiar en el cuadro de comentario (el botón dice por qué no avanza mientras está vacío). Con el borrador nuevo,
@@ -673,6 +677,9 @@ derecha:
    comentario).
 4. **Comentarios:** dos pestañas, **Con el cliente** e **Internos** (se abre en Internos). Lo que escribes queda en la
    pestaña que estás viendo, y cada comentario dice dónde quedó (**Interno**, **Lo ve el cliente** o **Del cliente**).
+   Cada pestaña guarda lo que estás escribiendo por separado: si cambias de pestaña a medio escribir, lo de
+   **Internos** no pasa a **Con el cliente** (vuelve a aparecer al volver). En **Con el cliente**, junto a los botones
+   dice **Lo verá el cliente**.
    Los internos nunca le llegan al cliente. **Solo comentar** guarda el comentario sin cambiar el estado; el tuyo lo
    puedes **Borrar** (con **Deshacer**, que lo vuelve a escribir en la misma pestaña). El que acompañó un cambio de
    estado no se borra suelto: lo saca el **Deshacer** de ese cambio.
@@ -958,7 +965,8 @@ qué, y eso sale de la lista. Los lectores de pantalla leen los dos avisos.
 **Qué se deshace:** sacar a alguien (o a varios) de una propuesta o campaña, agregar creadores a una propuesta (con **Agregar a
 propuesta…**, por su @ o desde las sugerencias de Scouting), las acciones de la barra de los elegidos (**Agregar a
 campaña…** y **Etiquetar…** incluidos: una acción en lote es una sola cosa que deshacer), cambiar el estado de un creador (también a **No aceptó**), quitar a un creador de
-una campaña, en la vista de una campaña **Cambiar estado a…**, **Asignar a…** y **Quitar de la campaña** en lote (si otra
+una campaña, en la vista de una campaña **Cambiar estado a…**, **Asignar a…** (deshacerlo no le manda avisos a nadie y le quita el
+aviso sin leer a quien lo recibió por error) y **Quitar de la campaña** en lote (si otra
 persona cambió a alguno después, ese se queda como lo dejó y el aviso lo dice) y el responsable de un creador, registrar publicaciones, **Revisar publicaciones** (suelta lo que asignó), cambiar una cifra o borrar una publicación, marcar una tarea como hecha (en las
 alertas del Home o en la campaña; desmarcarla no se deshace: volver a marcarla la firmaría otra persona a otra hora), poner o quitar una etiqueta de personalidad, editar la plantilla de un creador y **Borrar todo lo
 editado**, guardar, renombrar o borrar un filtro guardado, asignar o quitar a un responsable, cambiar el rol de un

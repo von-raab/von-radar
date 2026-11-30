@@ -175,8 +175,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   cumple la pendiente de esa campaña y persona, también de una fundida (`private.familia(persona)`: las filas con la
   misma `private.clave_usuario`, por el índice `personas_clave_usuario_idx`).
 - De la misma red si la tiene (una publicación sin red o con red `OTRA` sirve para cualquiera), formato compatible
-  (`private.formato_de`: video, post, story, live; sin familia, cualquiera) y la fecha más cercana. Si sale de la
-  campaña, la suelta.
+  (`private.formato_de`: video, post, story, live; sin familia, cualquiera). Entre las que cumplen, primero la aprobada,
+  después la por revisar (S103, C2) y recién después la fecha más cercana. Si sale de la campaña, la suelta.
 - Sin security definer en el vínculo (corre con el rol de quien escribe): por eso `authenticated` y `service_role`
   tienen EXECUTE de los helpers y de `clave_usuario`.
 - Historial: `private.historial_piezas_plan` (definer, como los de S85) anota `pieza` con `plan_id` y `cambio`
@@ -186,7 +186,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
 
 - `calculo/plan.js`: armar desde `piezas_por_formato` con `fechasRepartidas`, `estadoPlan`, `vencidasDe`,
   `textoEstadoPlan`, `piezasPlanDelMes`.
-- `datos/plan.js`: `leerPlan`, `crearPlan`, `editarPlan`, `borrarPlan`, con las filas al día en memoria.
+- `datos/plan.js`: `leerPlan`, `crearPlan`, `editarPlan`, `borrarPlan` (S103: por `quitar_piezas_plan`, devuelve los
+  ids de papelera) y `restaurarPlan` (su Deshacer: `restaurar_piezas_plan`), con las filas al día en memoria.
 - `T.plan` (`estado.js`; carga opcional, `TABLAS_VIVO`, en la copia local).
 - `vistas/plan.js` + `b/plan.css`: la sección "Piezas comprometidas" de la campaña (`#cvPlan`), con "Mover fechas…"
   sobre `crearSeleccion` de S83 y casillas propias `data-plan-sel`. `moverFechaPieza` (también desde Mi día).
@@ -218,6 +219,8 @@ Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aproba
   campaña; insertar como uno mismo y `origen = 'equipo'`; sin UPDATE; borrar, el autor. En Realtime. Historial `pieza` /
   `comentario` (sin el texto si es interno, 140 si no).
 - pgTAP `35_aprobacion_piezas.test.sql`.
+- S103 (C4): cambiar `borrador_link` de una pieza `aprobada` la vuelve a `por_revisar` (lo hace `estado_plan`; queda
+  en el Historial). En los otros estados, el link se cambia como siempre.
 
 ### La app
 
@@ -225,7 +228,11 @@ Aprobada → Publicada.** El interruptor de la campaña es de S95 (`extra.aproba
   panel relee sus comentarios si la pieza cambió).
 - `datos/aprobacion.js`: borrador, RPC y comentarios; los comentarios no van a la carga, el panel los pide.
 - `vistas/pieza.js` + `b/pieza.css`: el `<dialog id="piezaPanel">` lateral (`abrirPieza(id)`): borrador, acciones,
-  pestañas Con el cliente / Internos, Copiar para el creador; `pasarA` con Deshacer.
+  pestañas Con el cliente / Internos, Copiar para el creador; `pasarA` con Deshacer. S103: un borrador de comentario
+  por pestaña (`BORRADOR`, P8: lo escrito en Internos nunca pasa a Con el cliente) y "Lo verá el cliente" junto a los
+  botones de esa pestaña; con la pieza aprobada, "Cambiar el link la vuelve a Por revisar" bajo el link y
+  `guardarBorradorPieza` avisa `borrador-a-revision`, cuyo Deshacer devuelve el link y después el estado
+  (`volver_estado_pieza`).
 - El chip `.pl-aprob` de `vistas/plan.js` y "Para revisar" / "Cambios pedidos" de Mi día (`itemsMiDia`: `revisar` y
   `cambios`).
 - El cliente revisa sin cuenta en `/p/revision/<token>` (S97: `revision_publica` y `revisar_pieza`, "Compartir
@@ -252,6 +259,33 @@ Migración `pulido_base_v5` (pgTAP `30_pulido_base_v5.test.sql`). Paso a paso de
   `private.clave_usuario` cambia, `reindex`).
 - `reporte_publico` (misma forma) toma `piezas_por_formato` de `piezas_plan` en una invitación del Radar que lo tiene.
 - `quitar_creador` se lleva las `piezas_plan` del creador y `quitar_de_campana(campaña, ids)` (invoker) devuelve
-  `{filas, plan}`. En la app, `quitarCreador` / `restaurarCreadores` ([vivo-y-guardado.md](vivo-y-guardado.md)).
+  `{filas, plan, papelera}` (la papelera, de S103: abajo). En la app, `quitarCreador` / `restaurarCreadores`
+  ([vivo-y-guardado.md](vivo-y-guardado.md)).
 - Tests: `datos/trabajo.test.js`, `vistas/campana-lote.test.js`, `vistas/lote.test.js`, `calculo/lote.test.js`,
   `calculo/seguimiento.test.js`.
+
+## Deshacer que restaura: la papelera de piezas (S103)
+
+**Quitar una pieza comprometida (o a un creador, que se lleva sus piezas) y Deshacer la devuelve idéntica:** mismo id,
+estado, borrador, revisión, `extra` y todos sus comentarios, también los del cliente. Migración
+`deshacer_que_restaura` (pgTAP `39_deshacer_que_restaura.test.sql`); producción: `docs/salida-v5.md`, "Deshacer que
+restaura".
+
+- `private.piezas_quitadas`: la fila entera (`pieza` jsonb) y sus comentarios (`comentarios` jsonb), `campana_id`,
+  `quien` y `cuando`. La llena el trigger `piezas_plan_papelera` (BEFORE DELETE, `private.a_la_papelera`, definer): solo
+  lo que la RLS de quien borra dejó borrar; sin sesión no guarda. Sin GRANT ni políticas: nadie de la Data API la toca,
+  así que no hay cómo meter un comentario "del cliente" inventado.
+- `quitar_piezas_plan(ids)` (invoker) es el "Quitar" de una pieza y devuelve `(id, papelera)`; `quitar_de_campana`
+  devuelve además `papelera`. Los dos leen sus ids con `private.papelera_de` (solo lo de quien llama, en esa
+  transacción).
+- `restaurar_piezas_plan(papelera)` (public definer → `private.restaurar_piezas_plan`, `search_path` vacío): todo o
+  nada; inserta con `overriding system value` y la marca `radar.estado_pieza = 'restaurar'`, que `estado_plan` acepta
+  tal cual (no recalcula `sin_aprobar` ni `estado_previo`), `antes_pieza_comentario` deja pasar el comentario con
+  acción y los dos historiales no anotan (Deshacer deja el Historial como estaba). Si su publicación ya no está libre,
+  vuelve a como estaba antes de publicarse. Solo quien la quitó, dentro de 24 h y viendo la campaña: si no, VR015
+  `no_es_tuya`, `vencida` o `no_existe` (`datos/trabajo.js` lo dice en palabras). `created_by` queda como quien la
+  devuelve (lo firma la base). Devuelve las piezas con las columnas de la carga.
+- pg_cron `limpiar-piezas-quitadas` (cada día 04:20 UTC) borra lo de más de 7 días.
+- La app: `borrarPlan` / `restaurarPlan` (`datos/plan.js`) en "Quitar" de `vistas/plan.js`; `restaurarCreadores`
+  (`datos/trabajo.js`) devuelve las piezas por `restaurarPiezasPlan` (sin papelera o si falla, `planFalto`: el creador
+  vuelve y se dice). Los comentarios no van a la carga: el panel de la pieza los relee al abrirse.

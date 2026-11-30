@@ -233,8 +233,8 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
 
   Sin `[despues]`, el después es el árbol actual: lo versionado y lo nuevo sin ignorar, tal como está en el disco.
   Opciones: `--vistas a,b`, `--anchos 1280,390` (cualquier ancho en px, de 240 a 3840), `--temas claro,oscuro`,
-  `--detalle` y `--salida <carpeta>` (fuera del repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (18 vistas ×
-  2 anchos × 2 temas = 72 pares, más el ancho de la página en 320 y 768 px), ~4 min. Para barrer todos los anchos
+  `--detalle` y `--salida <carpeta>` (fuera del repo, nueva o vacía); `--ayuda` lista las vistas. Con todo (19 vistas ×
+  2 anchos × 2 temas = 76 pares, más el ancho de la página en 320 y 768 px), ~4 min. Para barrer todos los anchos
   comunes: `--anchos 320,360,390,414,600,768,1024 --temas claro` (el desborde no depende del tema).
 - **Qué hace:** por cada versión copia el código a una carpeta temporal fuera del repo (`git archive`; el árbol actual,
   archivo por archivo), usa el `node_modules` del repo si su `package-lock.json` es igual (si no, `npm ci` en la
@@ -288,7 +288,9 @@ cada una, lo abre en Chromium contra una base de mentira y compara las capturas 
   mentira no tiene. `comparar.test.js` y `revision.test.js` prueban la comparación y los argumentos.
 - **Una tabla, una RPC o una pantalla nueva se suma a la base de mentira:** la tabla a `TABLAS` y la RPC a `RPC` de
   `base-falsa.mjs` (con filas inventadas si una vista la pinta; si la carga la lee, con todas sus columnas), y la
-  pantalla a `VISTAS` de `capturar.mjs` (el botón que la abre y el selector que dice que ya se ve). Datos siempre
+  pantalla a `VISTAS` de `capturar.mjs` (el botón que la abre y el selector que dice que ya se ve). Un `<dialog>`
+  que queda abierto se cierra antes de la vista que sigue (`cerrarFicha` cierra también `#piezaPanel`, la vista
+  `pieza` de S103: el panel de una pieza aprobada en la pestaña del cliente). Datos siempre
   inventados: nombres "Ficticio", RUT `FICTICIO-nn`, correos `@example.com`.
 - **Qué no cubre:** las interacciones (menús abiertos, editar, arrastrar en el tablero, diálogos, Kal.AI): solo cada
   pantalla tal como abre. Entra como admin: lo que ve un `equipo` no se mira. Ni la RLS ni lo que devuelve la base de
