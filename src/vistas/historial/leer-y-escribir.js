@@ -1,6 +1,6 @@
-// Historial, lo que va y viene de la base: leer la línea de tiempo (y "Ver más"), las notas nuevas en vivo
-// (Realtime), las menciones con la @ y escribir, editar y borrar una nota, cada una con su "Deshacer". La red está en
-// datos/historial.js; cada función recibe el estado de esa ficha (`st`, vistas/historial.js).
+// Historial (vistas/historial.js): lo que va y viene de la base. Leer la línea de tiempo (y "Ver más"), las notas
+// nuevas en vivo (Realtime), las menciones con la @ y escribir, editar y borrar una nota, cada una con su "Deshacer".
+// La red está en datos/historial.js; cada función recibe el estado de esa ficha (`st`, vistas/historial.js).
 import { esc } from '../../ui/formato.js';
 import { guardando } from '../../ui/guardado.js';
 import { avisar } from '../../ui/avisos.js';

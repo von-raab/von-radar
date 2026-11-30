@@ -1,6 +1,7 @@
-// Estadística, el panel del "?": la fórmula paso a paso, la teoría de la normal y las filas de atrás de la campana
-// (NFO.campana, con lo que dejó pintarEst en EST_ST), y las explicaciones de otras cifras (el EMV por seguidor, el
-// inventario, los despachos, la auditoría, el uso). abrirNfo lo abre; el clic en un [data-nfo] lo escucha main.js.
+// Estadística (vistas/estadistica.js): el panel del "?". La fórmula paso a paso, la teoría de la normal y las filas de
+// atrás de la campana (NFO.campana, con lo que dejó pintarEst en EST_ST), y las explicaciones de otras cifras (el EMV
+// por seguidor, el inventario, los despachos, la auditoría, el uso). abrirNfo lo abre; el clic en un [data-nfo] lo
+// escucha main.js.
 import { esc, nf, p0, clp } from '../../ui/formato.js';
 import { cabeceraModal } from '../../ui/modal.js';
 import { copiarBtn } from '../../ui/copiar.js';

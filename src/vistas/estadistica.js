@@ -2,11 +2,11 @@
 // Las variables (VARS) se ajustan a una log-normal (calculo/estadistica.js); acá están los gráficos
 // SVG, el panel del "?" con la fórmula y las filas de atrás, y la pantalla (pintarEst).
 //
-// Este archivo engancha la vista (montarEstadistica) y es la entrada que cargan perezosas.js y Kal.AI; las partes
-// viven en vistas/estadistica/:
-//   variables.js el catálogo de variables (VARS) y el universo de cada una
-//   pantalla.js  los controles de cada pregunta (EST_MODO) y pintarEst
-//   panel.js     el panel del "?" (NFO, abrirNfo) con la fórmula y las filas de atrás
+// Este es el archivo de entrada de la vista (la cargan perezosas.js y Kal.AI): engancha la vista (montarEstadistica);
+// cada parte vive en vistas/estadistica/:
+//   * variables.js: el catálogo de variables (VARS) y el universo de cada una;
+//   * pantalla.js: los controles de cada pregunta (EST_MODO) y pintarEst;
+//   * panel.js: el panel del "?" (NFO, abrirNfo) con la fórmula y las filas de atrás.
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { TRAMO_ORDEN, TRAMO_LBL } from '../calculo/personas.js';

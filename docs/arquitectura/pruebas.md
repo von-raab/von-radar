@@ -37,8 +37,9 @@ y el puente de pruebas. Comandos en `CLAUDE.md`, "Comandos".
 - Viven en `src/revisiones/` (no prueban un módulo): `humo`, `textos`, `controles`, `accesibilidad`, `cabecera`,
   `almacenamiento`, `claves-subidas`, `un-solo-diseno`, `repetido` y `vistas-partidas` (`.test.js`).
 - `vistas-partidas.test.js`: el archivo de entrada de cada vista partida en carpeta (`creadores`, `campanas`, `mas`…)
-  sigue exportando lo de antes, y sus partes no lo importan, no tienen ciclos entre ellas ni pasan de 400 líneas. Lee el
-  código, no lo importa.
+  sigue exportando lo de antes, y sus partes no lo importan, no tienen ciclos entre ellas ni pasan de 400 líneas; y
+  todas tienen la misma cabecera (la entrada lista sus partes, cada parte nombra su entrada). Lee el código, no lo
+  importa.
 - `repetido.test.js`: que `esMac` viva solo en `ui/atajos.js` y que Scouting tenga un solo guardado
   directo en una propuesta cerrada (`scCambiarEn`).
 - `src/estilos/pulido-v5.test.js` y `pruebas/pulido-v5.spec.mjs`: lo visual (el porqué de Scouting a 390 px, la barra

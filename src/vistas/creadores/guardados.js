@@ -1,6 +1,6 @@
-// Creadores, los filtros guardados (S42): el panel "Filtros guardados" de la barra de filtros, con aplicar, guardar,
-// renombrar y borrar, cada uno con su "Deshacer". Lo puro (qué se guarda de F, cómo se vuelve a poner, el nombre) está
-// en calculo/filtros.js; la red, en datos/filtros.js.
+// Creadores (vistas/creadores.js): los filtros guardados (S42). El panel "Filtros guardados" de la barra de filtros,
+// con aplicar, guardar, renombrar y borrar, cada uno con su "Deshacer". Lo puro (qué se guarda de F, cómo se vuelve a
+// poner, el nombre) está en calculo/filtros.js; la red, en datos/filtros.js.
 import { esc } from '../../ui/formato.js';
 import { $ } from '../../ui/dom.js';
 import { RED } from '../../ui/redes.js';

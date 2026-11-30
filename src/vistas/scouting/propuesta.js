@@ -1,5 +1,5 @@
-// Scouting, la propuesta para el cliente: "Ver la propuesta" (la vista imprimible, una hoja por creador, que se
-// imprime o se guarda como PDF) y "Copiar para PPT" (el mismo contenido como texto).
+// Scouting (vistas/scouting.js): la propuesta para el cliente. "Ver la propuesta" (la vista imprimible, una hoja por
+// creador, que se imprime o se guarda como PDF) y "Copiar para PPT" (el mismo contenido como texto).
 import { esc, urlSegura, nf, kf, p0, clp, clpk, erCopia } from '../../ui/formato.js';
 import { imgFoto } from '../../ui/fotos.js';
 import { $ } from '../../ui/dom.js';

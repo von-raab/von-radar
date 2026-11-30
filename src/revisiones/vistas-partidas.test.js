@@ -97,3 +97,31 @@ describe('sin ciclos entre las partes de una vista', () => {
     });
   }
 });
+
+// Todas las vistas partidas se leen igual: la cabecera de la entrada dice que es el archivo de entrada y lista cada
+// parte de su carpeta ("//   * parte.js: qué tiene"), y la primera línea de cada parte nombra su entrada
+// ("// Título (vistas/<vista>.js): …").
+const cabecera = ruta => {
+  const lineas = [];
+  for (const l of readFileSync(ruta, 'utf8').split('\n')) { if (!l.startsWith('//')) break; lineas.push(l); }
+  return lineas.join('\n');
+};
+describe('el mismo patrón de cabecera en todas las vistas partidas', () => {
+  for (const vista of Object.keys(ANTES)) {
+    const carpeta = join(vistas, vista);
+    const partes = existsSync(carpeta) ? readdirSync(carpeta).filter(n => n.endsWith('.js') && !n.endsWith('.test.js')) : [];
+    test.skipIf(!partes.length)(`vistas/${vista}.js dice que es la entrada y lista sus partes`, () => {
+      const c = cabecera(join(vistas, `${vista}.js`));
+      const texto = c.split('\n').map(l => l.replace(/^\/\/ ?/, '')).join(' ').replace(/\s+/g, ' ');
+      expect(texto).toMatch(/Este es el archivo de entrada de la (vista|pantalla|sección)/);
+      expect(texto).toContain(`cada parte vive en vistas/${vista}/:`);
+      for (const n of partes) expect(c, n).toMatch(new RegExp(`^//   \\* ${n.replace('.', '\\.')}: `, 'm'));
+    });
+    test.skipIf(!partes.length)(`cada parte de vistas/${vista}/ nombra su entrada en la primera línea`, () => {
+      for (const n of partes) {
+        const primera = readFileSync(join(carpeta, n), 'utf8').split('\n')[0];
+        expect(primera, `${vista}/${n}`).toMatch(new RegExp(`^// .+ \\(vistas/${vista}\\.js[),]`));
+      }
+    });
+  }
+});

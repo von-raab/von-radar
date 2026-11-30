@@ -1,5 +1,6 @@
-// Scouting, las propuestas guardadas y el autoguardado: la lista de propuestas (SC_LISTA), la abierta (SC_ACTUAL) y
-// cómo se guarda cada cambio, en fila y con la versión que se leyó, sin pisar nunca en silencio lo de otra persona.
+// Scouting (vistas/scouting.js): las propuestas guardadas y el autoguardado. La lista de propuestas (SC_LISTA), la
+// abierta (SC_ACTUAL) y cómo se guarda cada cambio, en fila y con la versión que se leyó, sin pisar nunca en silencio
+// lo de otra persona.
 import { esc } from '../../ui/formato.js';
 import { guardando, conPausa, yaNoFaltaGuardar } from '../../ui/guardado.js';
 import { $ } from '../../ui/dom.js';

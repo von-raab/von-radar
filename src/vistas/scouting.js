@@ -2,12 +2,12 @@
 // y en qué orden lo decide seleccionar, en calculo/scouting.js) y de ahí la propuesta imprimible.
 // Todo el cálculo usa nuestros propios benchmarks.
 //
-// Este archivo pinta lo de la propuesta abierta (scAbrirPropuesta, scPintarActual), engancha la vista
-// (montarScouting) y es la entrada que importan main.js y las otras vistas; las partes viven en vistas/scouting/:
-//   brief.js     el brief, quiénes calzan, lo elegido (SC_SEL) y sus totales
-//   guardado.js  las propuestas guardadas, la abierta y el autoguardado
-//   lista.js     proponer, la tabla de la propuesta, "Agregar a mano", las sugerencias y el lote
-//   propuesta.js la propuesta imprimible y el texto para el PPT
+// Este es el archivo de entrada de la vista (main.js y las otras vistas importan de acá): pinta lo de la propuesta
+// abierta (scAbrirPropuesta, scPintarActual) y engancha la vista (montarScouting); cada parte vive en vistas/scouting/:
+//   * brief.js: el brief, quiénes calzan, lo elegido (SC_SEL) y sus totales;
+//   * guardado.js: las propuestas guardadas, la abierta y el autoguardado;
+//   * lista.js: proponer, la tabla de la propuesta, "Agregar a mano", las sugerencias y el lote;
+//   * propuesta.js: la propuesta imprimible y el texto para el PPT.
 import { esc, clpk } from '../ui/formato.js';
 import { copiarBtn } from '../ui/copiar.js';
 import { guardando } from '../ui/guardado.js';

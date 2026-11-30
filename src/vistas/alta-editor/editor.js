@@ -1,5 +1,6 @@
-// El editor de la plantilla ("Editar plantilla"): la foto, los datos de contacto, la lista de redes (escribe
-// `cuentas`) y "Borrar todo lo editado". Lo editado vive en ediciones.js (EDITS, aplicarEdit).
+// Alta y editor (vistas/alta-editor.js): el editor de la plantilla ("Editar plantilla"). La foto, los datos de
+// contacto, la lista de redes (escribe `cuentas`) y "Borrar todo lo editado". Lo editado vive en ediciones.js (EDITS,
+// aplicarEdit).
 import { esc, avisoNumero } from '../../ui/formato.js';
 import { guardando } from '../../ui/guardado.js';
 import { guardarEdiciones, guardarCuentas, subirFoto, borrarFoto } from '../../datos/trabajo.js';

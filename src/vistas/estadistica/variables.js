@@ -1,5 +1,6 @@
-// Estadística, las variables: el catálogo (VARS) de lo que se puede mirar, de toda la base o solo de las piezas
-// publicadas, con su formato, y el universo de cada una (universo), guardado hasta que cambian las personas o el tope.
+// Estadística (vistas/estadistica.js): las variables. El catálogo (VARS) de lo que se puede mirar, de toda la base o
+// solo de las piezas publicadas, con su formato, y el universo de cada una (universo), guardado hasta que cambian las
+// personas o el tope.
 import { esc, kf, clpk } from '../../ui/formato.js';
 import { $ } from '../../ui/dom.js';
 import { erConfiable } from '../../calculo/engagement.js';

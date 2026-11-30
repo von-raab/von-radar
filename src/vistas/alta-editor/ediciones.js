@@ -1,6 +1,6 @@
-// Lo editado a mano en la plantilla, en memoria: EDITS (lo vigente de cada persona), aplicarEdit (lo pone encima de lo
-// que trae la base y recalcula lo que depende de eso), los contactos a pedido y volver una edición atrás ("Deshacer").
-// El formulario del editor está en editor.js.
+// Alta y editor (vistas/alta-editor.js): lo editado a mano en la plantilla, en memoria. EDITS (lo vigente de cada
+// persona), aplicarEdit (lo pone encima de lo que trae la base y recalcula lo que depende de eso), los contactos a
+// pedido y volver una edición atrás ("Deshacer"). El formulario del editor está en editor.js.
 import { guardando } from '../../ui/guardado.js';
 import { guardarEdiciones, leerEdiciones } from '../../datos/trabajo.js';
 import { filasEdicion, vigentesDe, cambiadosDesde } from '../../calculo/ediciones.js';

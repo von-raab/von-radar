@@ -1,5 +1,5 @@
-// Creadores, lo que se ve: la plantilla de cada creador (carta) y sus insignias (badges), que usan también el Home y
-// la ficha; la grilla de plantillas o la lista con los resultados (render) y el paginador.
+// Creadores (vistas/creadores.js): lo que se ve. La plantilla de cada creador (carta) y sus insignias (badges), que
+// usan también el Home y la ficha; la grilla de plantillas o la lista con los resultados (render) y el paginador.
 import { esc, urlSegura, nf, kf, pf, p0, clp, clpk, erHtml } from '../../ui/formato.js';
 import { $, ponerHTML } from '../../ui/dom.js';
 import { imgFoto } from '../../ui/fotos.js';

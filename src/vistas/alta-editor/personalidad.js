@@ -1,5 +1,6 @@
-// La personalidad de cada creador: las etiquetas que pone el equipo (la lista fija y las propias, S35), por fila de
-// `personas` (en un creador fundido, persDe junta las de todas sus filas), con su aviso y su "Deshacer".
+// Alta y editor (vistas/alta-editor.js): la personalidad de cada creador. Las etiquetas que pone el equipo (la lista
+// fija y las propias, S35), por fila de `personas` (en un creador fundido, persDe junta las de todas sus filas), con su
+// aviso y su "Deshacer".
 import { esc } from '../../ui/formato.js';
 import { guardando } from '../../ui/guardado.js';
 import { cambiarPersonalidad } from '../../datos/trabajo.js';

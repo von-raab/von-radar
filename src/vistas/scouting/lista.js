@@ -1,6 +1,6 @@
-// Scouting, la lista de la propuesta: proponer (scProponer), la nota con los conteos, la tabla de los elegidos con su
-// "¿Por qué este creador?", "Agregar a mano" y, abajo, las sugerencias ("Otros que calzan") con la selección y el lote
-// de cada lista (S83).
+// Scouting (vistas/scouting.js): la lista de la propuesta. Proponer (scProponer), la nota con los conteos, la tabla de
+// los elegidos con su "¿Por qué este creador?", "Agregar a mano" y, abajo, las sugerencias ("Otros que calzan") con la
+// selección y el lote de cada lista (S83).
 import { esc, sinAc, nf, kf, p0, clp, clpk, kpi } from '../../ui/formato.js';
 import { imgFoto } from '../../ui/fotos.js';
 import { $ } from '../../ui/dom.js';
@@ -208,7 +208,7 @@ let SC_SELC = null, SC_SUGC = null, SC_BARRA = null, SC_SUG_BARRA = null;
 let SC_SUG = [];   // las sugerencias a la vista, en orden
 // Lo elegido en las dos listas se suelta al abrir otra propuesta o con Limpiar: era de la otra.
 export const soltarElegidos = () => { SC_SELC?.limpiar(); SC_SUGC?.limpiar(); };
-export const scPintarSug = () => {
+const scPintarSug = () => {
   const el = $('scSug'); if (!el) return;
   const B2 = scBrief();
   const ver = SC_BRIEF != null || SC_ACTUAL != null;
@@ -225,7 +225,7 @@ export const scPintarSug = () => {
         ${celdasCreador(p, B2, SC_SUGC)}<td></td></tr>`).join('')}
       </tbody></table></div>` : ''}`;
 };
-export const scPintarLote = () => {
+const scPintarLote = () => {
   const todos = /** @type {HTMLInputElement | null} */ ($('scLoteTodos'));
   if (todos && SC_SELC) {
     const n = SC_SEL.filter(id => SC_SELC.tiene(id)).length;

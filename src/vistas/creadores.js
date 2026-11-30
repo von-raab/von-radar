@@ -1,10 +1,11 @@
 // Creadores: el buscador, las etiquetas y los filtros, la grilla de plantillas (o la lista) y el
-// paginador. Este archivo engancha los controles de la vista (montarCreadores) y es la entrada que
-// importan main.js y las otras vistas; cada parte vive en vistas/creadores/:
-//   busqueda.js   el texto, las etiquetas, el rango de seguidores, filtrar y lo que comparten las partes
-//   resultados.js la plantilla (carta, badges, d1), render y el paginador
-//   seleccion.js  armar una campaña desde la búsqueda y la selección en lote con su barra
-//   guardados.js  los filtros guardados
+// paginador.
+// Este es el archivo de entrada de la vista (main.js y las otras vistas importan de acá): engancha sus controles
+// (montarCreadores); cada parte vive en vistas/creadores/:
+//   * busqueda.js: el texto, las etiquetas, el rango de seguidores, filtrar y lo que comparten las partes;
+//   * resultados.js: la plantilla (carta, badges, d1), render y el paginador;
+//   * seleccion.js: armar una campaña desde la búsqueda y la selección en lote con su barra;
+//   * guardados.js: los filtros guardados.
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';
 import { cargar } from '../ui/cargar.js';

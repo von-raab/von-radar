@@ -1,8 +1,8 @@
-// Scouting, el brief y lo elegido: lo que pide el cliente (scBrief), quiénes calzan (scCandidatos, con calzanConBrief
-// de calculo/scouting.js), los ids elegidos (SC_SEL) y sus totales, y lo fijo del formulario del brief.
-// SC_SEL, SC_TRAMOS y SC_BRIEF viven acá; las otras partes los leen tal cual y los cambian con ponerSel, ponerTramos y
-// ponerBriefPropuesto (un módulo no puede reasignar la variable de otro). Los E2E también los leen y asignan por el
-// puente de pruebas: no se renombran.
+// Scouting (vistas/scouting.js): el brief y lo elegido. Lo que pide el cliente (scBrief), quiénes calzan (scCandidatos,
+// con calzanConBrief de calculo/scouting.js), los ids elegidos (SC_SEL) y sus totales, y lo fijo del formulario del
+// brief. SC_SEL, SC_TRAMOS y SC_BRIEF viven acá; las otras partes los leen tal cual y los cambian con ponerSel,
+// ponerTramos y ponerBriefPropuesto (un módulo no puede reasignar la variable de otro). Los E2E también los leen y
+// asignan por el puente de pruebas: no se renombran.
 import { esc, clp } from '../../ui/formato.js';
 import { $ } from '../../ui/dom.js';
 import { leerCampoNum } from '../../ui/campos-num.js';

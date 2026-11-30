@@ -1,6 +1,6 @@
-// Creadores, elegir creadores: armar una campaña desde la búsqueda (S34; S68 para agregar a una campaña que ya existe)
-// y la selección en lote con su barra (S43 → S83), con el filtro "Ocultar los que ya están en «X»". resultados.js
-// pinta las casillas con lo de acá.
+// Creadores (vistas/creadores.js): elegir creadores. Armar una campaña desde la búsqueda (S34; S68 para agregar a una
+// campaña que ya existe) y la selección en lote con su barra (S43 → S83), con el filtro "Ocultar los que ya están en
+// «X»". resultados.js pinta las casillas con lo de acá.
 import { esc } from '../../ui/formato.js';
 import { $, olvidarHTML } from '../../ui/dom.js';
 import { sfx } from '../../ui/sonido.js';

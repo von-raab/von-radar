@@ -1,6 +1,7 @@
-// Agregar un creador a mano: el que llegó por Instagram, por un contacto o por scouting de la calle y todavía no está
-// en ninguna planilla. El formulario y su validación; la persona que se arma con lo escrito (manAPersona) está en
-// calculo/alta-manual.js. Se guarda en la base del equipo (datos/trabajo.js), a nombre de quien la agrega.
+// Alta y editor (vistas/alta-editor.js): agregar un creador a mano. El que llegó por Instagram, por un contacto o por
+// scouting de la calle y todavía no está en ninguna planilla. El formulario y su validación; la persona que se arma con
+// lo escrito (manAPersona) está en calculo/alta-manual.js. Se guarda en la base del equipo (datos/trabajo.js), a nombre
+// de quien la agrega.
 import { esc, pf, avisoNumero } from '../../ui/formato.js';
 import { guardando } from '../../ui/guardado.js';
 import { filasAlta, guardarAltas } from '../../datos/trabajo.js';

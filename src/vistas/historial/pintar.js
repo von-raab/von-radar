@@ -1,6 +1,6 @@
-// Historial, pintar: la lista de una ficha (notas, cambios y grupos de cambios), los filtros, el formulario de la nota
-// y el número de la cabecera. pintarLista repinta la lista y los filtros sin tocar el campo de la nota. Cada función
-// recibe el estado de esa ficha (`st`, vistas/historial.js).
+// Historial (vistas/historial.js): pintar. La lista de una ficha (notas, cambios y grupos de cambios), los filtros, el
+// formulario de la nota y el número de la cabecera. pintarLista repinta la lista y los filtros sin tocar el campo de la
+// nota. Cada función recibe el estado de esa ficha (`st`, vistas/historial.js).
 import { esc } from '../../ui/formato.js';
 import { attrsAtajo, esMac } from '../../ui/atajos.js';
 import { esqLineas, errorBloque } from '../../ui/esqueleto.js';

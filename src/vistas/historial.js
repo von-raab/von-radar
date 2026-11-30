@@ -13,10 +13,11 @@
 //   "Deshacer" la devuelve). Una nota nueva de otra persona llega sola por Realtime.
 // - La @ abre la lista de quienes pueden ver la ficha (patrón de ui/combobox.js: flechas, Enter, Esc).
 //
-// Este archivo guarda el estado de cada ficha (ESTADOS), arma y engancha el bloque (montarHistorial) y registra sus
-// clics (montarHistoriales); las partes viven en vistas/historial/:
-//   pintar.js          la lista, los filtros, el formulario y el número de la cabecera (pintarLista)
-//   leer-y-escribir.js leer, en vivo, las menciones (la @) y escribir, editar y borrar una nota
+// Este es el archivo de entrada de la sección (la ficha, la campaña y Scouting importan de acá): guarda el estado de
+// cada ficha (ESTADOS), arma y engancha el bloque (montarHistorial) y registra sus clics (montarHistoriales); cada
+// parte vive en vistas/historial/:
+//   * pintar.js: la lista, los filtros, el formulario y el número de la cabecera (pintarLista);
+//   * leer-y-escribir.js: leer, en vivo, las menciones (la @) y escribir, editar y borrar una nota.
 import { esc } from '../ui/formato.js';
 import { acciones } from '../ui/acciones.js';
 import { store } from '../ui/store.js';

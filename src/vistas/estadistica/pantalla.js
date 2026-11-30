@@ -1,6 +1,7 @@
-// Estadística, la pantalla: los controles que muestra cada pregunta (EST_MODO: reparto, promesa, precio o rendimiento)
-// y pintarEst, que arma la campana, el inventario, el tarifario, cuánto EMV esperar, la concentración y los controles
-// del método. Las cuentas puras (el calce, la tarifa, la concentración) están en calculo/estadistica.js.
+// Estadística (vistas/estadistica.js): la pantalla. Los controles que muestra cada pregunta (EST_MODO: reparto,
+// promesa, precio o rendimiento) y pintarEst, que arma la campana, el inventario, el tarifario, cuánto EMV esperar, la
+// concentración y los controles del método. Las cuentas puras (el calce, la tarifa, la concentración) están en
+// calculo/estadistica.js.
 import { esc, nf, pf, p0, clp, clpk } from '../../ui/formato.js';
 import { $ } from '../../ui/dom.js';
 import { RED } from '../../ui/redes.js';

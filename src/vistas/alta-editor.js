@@ -5,12 +5,12 @@
 // "Usuario que se muestra" por la lista de redes (crea o corrige `cuentas`) y ya no edita los
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 //
-// Este archivo monta la vista (montarAltaEditor) y es la entrada que importan main.js y las otras vistas; las partes
-// viven en vistas/alta-editor/:
-//   personalidad.js las etiquetas de personalidad (persDe, persChips, persAgregar…)
-//   alta.js         Agregar creador a mano (abrirAlta); la persona del alta es manAPersona, de calculo/alta-manual.js
-//   ediciones.js    lo editado en memoria (EDITS, aplicarEdit), los contactos a pedido y deshacer una edición
-//   editor.js       el editor de la plantilla (abrirEditor)
+// Este es el archivo de entrada de la vista (main.js y las otras vistas importan de acá): la monta
+// (montarAltaEditor); cada parte vive en vistas/alta-editor/:
+//   * personalidad.js: las etiquetas de personalidad (persDe, persChips, persAgregar…);
+//   * alta.js: Agregar creador a mano (abrirAlta); la persona del alta es manAPersona, de calculo/alta-manual.js;
+//   * ediciones.js: lo editado en memoria (EDITS, aplicarEdit), los contactos a pedido y deshacer una edición;
+//   * editor.js: el editor de la plantilla (abrirEditor).
 import { montarFotos } from '../ui/fotos.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';

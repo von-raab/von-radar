@@ -6,7 +6,7 @@
 // Solo si la captura está configurada (APIFY_TOKEN) y encendida y hay alguna: si no, la sección no existe (queda
 // `hidden` y vacía) y ni siquiera se lee la base. Lo puro está en calculo/historias-capturadas.js; la lectura, en
 // datos/historias-capturadas.js; el CSS, en estilos/pantallas/campanas-publicaciones-y-lote.css (bloque S100).
-// vistas/campana.js la pinta.
+// La pinta la vista de la campaña (vistas/campana/pintar.js).
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { acciones } from '../ui/acciones.js';

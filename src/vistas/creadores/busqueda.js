@@ -1,6 +1,6 @@
-// Creadores, la búsqueda: el texto del buscador, las etiquetas de red, el rango de seguidores y el filtro (filtrar).
-// También lo que comparten las partes de la vista: la página a la vista, los resultados de la última búsqueda y
-// cómo pedir un repintado (repintar), sin que las partes se importen en círculo.
+// Creadores (vistas/creadores.js): la búsqueda. El texto del buscador, las etiquetas de red, el rango de seguidores y
+// el filtro (filtrar). También lo que comparten las partes de la vista: la página a la vista, los resultados de la
+// última búsqueda y cómo pedir un repintado (repintar), sin que las partes se importen en círculo.
 import { esc, sinAc } from '../../ui/formato.js';
 import { $ } from '../../ui/dom.js';
 import { RED, logo } from '../../ui/redes.js';

@@ -95,7 +95,10 @@ Una vista por módulo, cada una con su `montar…()` (listeners y lo fijo de la 
 una carpeta con su nombre (`creadores/`, `alta-editor/`, `scouting/`, `estadistica/`, `historial/`, `mas/`,
 `campanas/`, `campana/`, `publicaciones/`): el archivo de entrada (`creadores.js`…) se queda con el `montar…()`, sigue
 exportando lo mismo y es lo único que importan las demás (así los tests lo mockean por su ruta); sus partes no lo
-importan ni tienen ciclos entre ellas (`src/revisiones/vistas-partidas.test.js`). Dónde está el detalle:
+importan ni tienen ciclos entre ellas (`src/revisiones/vistas-partidas.test.js`). Todas se leen igual: la cabecera de
+la entrada dice "Este es el archivo de entrada de la vista (quién la importa)…" y lista cada parte
+(`//   * parte.js: qué tiene;`), y la primera línea de cada parte nombra su entrada
+(`// Título (vistas/<vista>.js): …`). Dónde está el detalle:
 
 - `home.js`, `alertas.js`, `campanas.js`, `campana.js`, `proyeccion-textos.js`, `referencia.js`, `campana-lote.js`,
   `tablero.js`, `plan.js`, `pieza.js`: [campanas.md](campanas.md)
