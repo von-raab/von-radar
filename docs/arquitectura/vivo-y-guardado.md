@@ -41,8 +41,11 @@ guardados".
 - Cada falla sale cuando eso mismo se guarda bien, con `yaNoFaltaGuardar(que, id)`, o al cerrar ese error de la barra
   (la barra pasa al anterior). El aviso al cerrar (`beforeunload`) pregunta también con eso (`haySinGuardar()`), y con
   `scSinGuardar()` de Scouting.
-- Con `reintentar` (hoy la propuesta de Scouting: `scReintentar`) el error dice "Haz clic aquí para reintentar" y el
-  clic en la barra lo reintenta (`alClic`) en vez de descartarlo.
+- La barra (S107): `#guardado` es un `<span role="status">` con el estado y `#guardadoAcc`, al lado, un `<button>` que
+  aparece solo con un error a la vista. `pintar(estado, texto, boton)` recibe qué hace: `'reintentar'`, `'cerrar'` o
+  `''` (guardando, guardado o solo "Sin conexión"). El botón llama a `alClic`.
+- Con `reintentar` (hoy la propuesta de Scouting: `scReintentar`) el error dice "Toca Reintentar" y el botón
+  Reintentar lo reintenta (`alClic`) en vez de descartarlo; sin él, el botón dice "Cerrar" y descarta el error.
 
 ## Avisos breves y Deshacer
 

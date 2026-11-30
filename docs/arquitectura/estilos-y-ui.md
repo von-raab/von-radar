@@ -30,8 +30,9 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
 - CSS de las páginas públicas: `publico.css` (los tokens), `publico-lista.css`, `publico-reporte.css`,
   `publico-revision.css`, `formulario-publico.css`, `crear-clave.css`; el manual, `manual.css`.
 - Tests de CSS: `src/estilos/tokens.test.js` (todo `var(--b-…)` existe), `src/estilos/contraste-b.test.js` (bordes de
-  controles a 3:1 con `--b-control-borde`), `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js`
-  (ninguna vista más ancha que la pantalla, de 320 a 1024 px). El contraste de WCAG y los colores de B, compartidos:
+  controles a 3:1 con `--b-control-borde`; el texto sobre el rojo de peligro a 4,5:1 con `--b-neg-sobre`),
+  `src/estilos/pulido-v5.test.js`, `src/estilos/celular-desborde.test.js` (ninguna vista más ancha que la pantalla, de
+  320 a 1024 px, y las casillas chicas con 44 px al tacto). El contraste de WCAG y los colores de B, compartidos:
   `src/estilos/contraste-css.js`.
 - **En el celular, la página no se desliza de lado:** una tabla ancha o el tablero se deslizan dentro de su caja
   (`overflow-x:auto`); si esa caja trae un `position:absolute` adentro (un texto "solo para lectores"), la caja lleva
@@ -44,6 +45,15 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
   arriba del celular (sello, lupa, "Deshacer", avisos, "Vista lista", sesión, Kal.AI) va al justo: bajo 700 px "Vista
   lista" es un cuadrado con su dibujo, como Kal.AI su carita, y bajo 360 px hay menos aire entre los botones. La
   revisión visual lo mide en cada vista (y en 320 y 768 px), y también si algo se monta sobre su vecino de fila.
+- **Texto sobre el rojo de peligro** (S107): va con `--b-neg-sobre` (blanco en claro, `#141413` en los dos oscuros),
+  nunca un `#fff` fijo: en oscuro el blanco sobre `--b-neg` daba 3,56:1. El test de contraste lo revisa en cada regla
+  con `background:var(--b-neg)`.
+- **Al tacto, 44 px sin cambiar el dibujo** (S107): una casilla chica crece su zona con un `::before` centrado (la de
+  las tarjetas de Creadores, que tiene `appearance:none`) o con una etiqueta que la envuelve y crece con márgenes
+  negativos (`.pl-selbox` de las piezas, `.tb-selbox` del tablero), dentro de `@media (pointer:coarse)`.
+- **El indicador de guardado** (S107): `#guardado` es un `<span role="status">` con el texto y `#guardadoAcc` el botón
+  de al lado, que aparece solo con un error ("Reintentar" o "Cerrar"). Bajo 1100 px el botón queda en su dibujo (↻ o
+  ✕) y el texto cede 52 px de ancho para que la fila de arriba mida lo mismo que sin botón.
 
 ### Las fuentes (`src/estilos/fuentes.css`, `src/estilos/fuentes/`)
 
@@ -92,7 +102,10 @@ Kal.AI. Las reglas de uso (qué helper usar para qué) están en [reglas-del-cod
     Creadores, las cartas y los tops del Home, la lista del selector de Audiencia: un repintado igual no reemplaza los
     nodos ni recalcula estilos), y `olvidarHTML(el)`, que llama quien cambia esos nodos a mano, como `elegir` y el lote
     de Creadores.
-- `acciones.js`: el despachador de clics por `data-accion`.
+- `acciones.js`: el despachador de clics por `data-accion`. Toda etiqueta con `data-accion` se alcanza con el teclado
+  (S107, `src/vistas/acciones-teclado.test.js` lee las plantillas de `src/` e `index.html`): es un control nativo,
+  lleva `role` + `tabindex` (Enter y espacio la activan) o lleva adentro un botón con la misma acción, como la fila de
+  "Vista lista" de Creadores con su botón del @usuario.
 - `navegacion.js`: el `irA` de las vistas.
 - `store.js`: `store` (todo `localStorage`, solo preferencias del aparato), `storePestana` (lo mismo sobre
   `sessionStorage`) y `quitar`.

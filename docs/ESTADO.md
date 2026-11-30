@@ -27,6 +27,8 @@ mergea: primero hay que recuperar GitHub Actions.
 - La v4 además despliega `admin-usuarios` y configura el correo de Auth; la v5 despliega la función `captura`, apagada.
 - **v5.1, arreglos de la revisión total** (S103–S109, [PRD](PRD-v5-1-arreglos.md)): se construye en la rama `v5`
   y sale con ella; lo que espera una decisión del dueño está en su §6.
+  - S107 (teclado, lector y contraste en la app) ya está en `v5`, sin tocar la base; su E2E
+    (`pruebas/s107-teclado-y-contraste.spec.mjs`) no ha corrido: espera Docker o la CI.
 - `v5` sigue recibiendo trabajo: la cuenta al día de sus migraciones está en "Datos fijos" de
   [salida-v5.md](salida-v5.md).
 - Los PR de Dependabot (#96, #97, #98) van **después** de la v4; #98 (CLI de Supabase 3.0) nunca antes.

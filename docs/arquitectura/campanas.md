@@ -19,6 +19,9 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   (`pintarCalendarioCamps`). Lee los pasos manuales con `cargarPasos` y tolera que la tabla no exista.
 - `marcarTareaHecha` (también la usa Mi día). Lo que cambia pasos por fuera de la carga avisa `radar:pasos`.
 - Los puntos del calendario incluyen las piezas comprometidas (S87).
+- Teclado (S107): las pestañas Lista | Calendario son un tablist (tabindex móvil; ← →, Inicio y Fin las cambian, con
+  `teclaPestanas` en `#cpsPestanas`). Al repintar, `pintarCalendarioCamps` devuelve el foco al botón equivalente (la
+  pestaña, "Mes anterior", "Mes siguiente" o "Hoy"; con "Hoy" apagado, a "Mes siguiente"). Test: `alertas.test.js`.
 - `calculo/alertas.js`: `alertasDe`, `resumenAlertas`, `diasEntre`, `enDias`, `estaCerrada`, `DIAS_AVISO`; "hoy" llega
   por parámetro, de `hoyISO`.
 - `calculo/calendario.js`: `diasDelMes`, `filasCalendario`, `mesDe`, `mesMas`, `nombreMes`.

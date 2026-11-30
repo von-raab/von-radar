@@ -49,7 +49,7 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - Se guarda con `datos/trabajo.js`, y cada guardado pasa por `guardando(promesa, 'la propuesta', {id, reintentar})`
   (`ui/guardado.js`), que lo muestra en la barra y devuelve `{ok, valor}` o `{ok: false, error}` sin lanzar
   ([vivo-y-guardado.md](vivo-y-guardado.md)).
-  - `id` es el registro, si lo tienes; con `reintentar`, la barra ofrece "Haz clic aquí para reintentar".
+  - `id` es el registro, si lo tienes; con `reintentar`, la barra ofrece su botón Reintentar ("Toca Reintentar").
   - Cada guardado pide de vuelta sus filas y las junta en memoria (`alDia`), para que un cambio en vivo no lo deshaga.
   - El `beforeunload` pregunta también mientras quede un guardado que falló y que reintentar podría guardar
     (`haySinGuardar()` del indicador, por `que` y registro, o `scSinGuardar()` de Scouting); deja de preguntar cuando

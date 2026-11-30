@@ -66,3 +66,47 @@ Nada.
 - [ ] La evidencia de HECHO es `pruebas/s107-*.spec.mjs` en `origin/v5`.
 
 ## Notas de ejecución
+
+Hecho el 2026-11-30 en `v5`, sin tocar la base (sin migración). Un commit por hallazgo, cada uno con su test en rojo
+primero.
+
+- **P7.** El @usuario de cada fila de "Vista lista" es `<button type="button" class="lnk" data-accion="ficha">` (el
+  texto a la vista no cambia: sin "@", en negrita 600 como el `<b>` de antes); el clic en la fila sigue igual. El test
+  `src/vistas/acciones-teclado.test.js` lee las plantillas de `src/` e `index.html` y pide que toda etiqueta con
+  `data-accion` sea un control nativo, lleve `role` + `tabindex`, esté dentro de un botón o enlace de la misma
+  plantilla o lleve adentro un botón con la misma acción. Falló con la fila de Creadores y con las sugerencias de
+  Campañas, cuyo `role="button" tabindex="0"` venía en una variable (`${comoBoton}`): ahora va escrito en la etiqueta.
+- **P9.** `pintarCalendarioCamps` anota el botón equivalente al que tenía el foco y se lo devuelve tras repintar; con
+  "Hoy" apagado (volviste al mes de hoy) el foco va a "Mes siguiente". Las pestañas tienen tabindex móvil y
+  `teclaPestanas` (← →, Inicio, Fin) en `#cpsPestanas`, con activación automática como en `pieza.js`. Test con un DOM de
+  mentira que distingue el botón de antes del repintado del nuevo (`alertas.test.js`).
+- **P11.** Creadores: `::before` de `inset:-11px` en la casilla de la tarjeta (22 + 22 = 44) bajo `pointer:coarse`.
+  Piezas: `.pl-sel` va en `<label class="pl-selbox">` (16×16; al tacto 44×44 con `margin:-14px`, la fila no cambia).
+  Se eligió la etiqueta porque la casilla de la pieza es nativa (`accent-color`) y Chrome no pinta `::before` en una
+  casilla nativa.
+- **P12.** Token `--b-neg-sobre` (`#FFFFFF` en claro, `#141413` en los dos oscuros) en las tres reglas. Oscuro: de 3,56:1
+  a 5,17:1. El test también revisa que ninguna regla con `background:var(--b-neg)` pinte texto con otro color.
+- **P13.** `#guardado` es un `<span role="status">` (el `aria-live` sobraba: `status` ya es polite) y `#guardadoAcc` un
+  `<button hidden>` al lado. `crearIndicador` le pasa a `pintar` un tercer dato, `'reintentar'`, `'cerrar'` o `''`.
+  Decisión: un error que no se puede reintentar desde la barra muestra **Cerrar** (aria-label "Cerrar el aviso de
+  guardado"), para no perder el "descartar" que hacía el clic en la barra; "Sin conexión" sin nada perdido no lleva
+  botón (vuelve sola con la red). El texto dice "Toca Reintentar" en vez de "Haz clic aquí para reintentar". Bajo
+  1100 px el botón queda en su dibujo (↻ o ✕, 34 px; 44 al tacto) y el texto del error cede 52 px de ancho. E2E de
+  `guardados-que-no-se-pierden` y manual al día.
+- **P14.** `cmpChip`: `aria-label="Comparar @usuario"` fijo y `aria-pressed`; el texto a la vista sigue siendo
+  "comparar"/"elegido" (lo pide el slice; ojo, "elegido" no está en el nombre accesible, WCAG 2.5.3). El ✕ del dock:
+  "Quitar @usuario de la comparación". `#q`: `<label class="cv-sr" for="q">Buscar creadores</label>`, con su regla
+  `.cv-sr` en `#vBusca` (la que había era solo de `#vCampana`).
+- **E2E:** `pruebas/s107-teclado-y-contraste.spec.mjs` (P7 y P9, solo teclado). No corrió aquí (sin Docker); se probó el
+  mismo recorrido con Playwright contra la base de mentira de la revisión visual: Tab pasa por la casilla de la fila
+  siguiente y luego por su @usuario, Enter abre la ficha; Calendario, ← →, "Mes siguiente" y "Hoy" dejan el foco
+  donde dice el test.
+- **Revisión visual** (`creadores,campanas,ajustes`, 390 y 1440, claro y oscuro): 12 pares, 12 iguales, sin
+  desbordes. Las pantallas que cambian no salen en esas capturas (el panel de filtros guardados, el botón de peligro de
+  Usuarios, el calendario y el error del guardado): se midieron aparte con la base de mentira. En oscuro, "Borrar",
+  el de Usuarios y el número de vencidas pasan a texto `#141413` sobre `#E5566F`; el @usuario de la lista se ve igual
+  (600, 13,5 px, el color del texto).
+- **Quedó afuera (ya pasaba antes):** con un error de guardado, la fila de arriba del celular y de la tablet ya era más
+  ancha que la pantalla por el texto del error (a 390 px, 537; a 768, 806). Con el botón no crece donde el texto se
+  corta (390 y 320: 535 y 485), pero a 768 un error corto (que no se corta) suma el botón (856). Arreglarlo es mover el
+  error a su propia fila en la barra de arriba: queda para otro arreglo.
