@@ -263,6 +263,19 @@ describe('importar cifras no pierde filas en silencio (hv-2)', () => {
     expect(otra.impresiones).toBe(9999);
   });
 
+  it('si la vista se repinta mientras se importa, el resultado sigue a la vista (E2E s56 con la suite en paralelo)', async () => {
+    await prepararCampana('cR');
+    h.editar = async () => { await espera(1); return {}; };
+    const t = Object.assign(new globalThis.HTMLInputElement(), { id: 'cvCsv', value: 'x', files: [{ name: 'cifras.csv', text: async () => csv() }] });
+    h.oyentes.change({ target: t });
+    await espera(5);
+    h.dom.delete('cvCsvRes');                        // un cambio en vivo repintó la campaña: el párrafo es otro
+    await hasta(() => nodo('cvCsvRes').textContent !== '');
+    expect(nodo('cvCsvRes').textContent).toContain('67 publicaciones actualizadas');
+    // y el próximo repintado lo vuelve a pintar
+    expect(V.publicacionesHTML()).toContain('67 publicaciones actualizadas');
+  });
+
   it('si al deshacer alguna no se guarda, devuelve que no se pudo y cuántas', async () => {
     await prepararCampana('cE');
     h.editar = async () => ({});

@@ -111,6 +111,14 @@ const emvDe = imp => formCalc('emv', { impresiones: imp, emv_imp: CFG.emv_imp ||
 
 /* ---------- pegar links ---------- */
 const pegadoDe = cid => PEGADO.get(cid) || { texto: '', links: [], ignorados: [], repetidos: 0 };
+// El resultado de la última importación de cifras de cada campaña. La vista se repinta con cualquier cambio en vivo de un
+// compañero (o la carga real): si el resultado solo viviera en el <p> de ese momento, se perdía o caía en uno que ya no
+// está en la página (E2E s56 con la suite en paralelo). Se escribe en el que esté a la vista y se pinta con la sección.
+const RES_CSV = new Map();
+const ponerResCsv = (cid, texto) => {
+  RES_CSV.set(cid, texto);
+  if (CTX.campana()?.id === cid) $('cvCsvRes').textContent = texto;
+};
 
 /** Recalcula lo pegado y a quién va cada link (conserva lo que el equipo ya eligió para un link). */
 const reconocer = texto => {
@@ -236,7 +244,7 @@ export const publicacionesHTML = () => {
       <span>Columnas: link, impresiones, alcance, likes, comentarios, compartidos.${fuente.nombre === 'manual'
         ? ' Las cifras se escriben a mano: no hay captura automática activada.' : ''}</span>
     </div>
-    <p class="cv-pz-res" id="cvCsvRes" role="status"></p>
+    <p class="cv-pz-res" id="cvCsvRes" role="status">${esc(RES_CSV.get(c.id) || '')}</p>
     <div id="cvPzTabla">${tablaHTML()}</div>`;
 };
 
@@ -462,9 +470,8 @@ const deshacerImportacion = async (cid, buenos) => {
 const importar = async archivo => {
   const c = CTX.campana(); if (!c) return;
   const cid = c.id;
-  const res = $('cvCsvRes');
   let celdas;
-  try { celdas = await celdasDe(archivo); } catch { res.textContent = 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).'; return; }
+  try { celdas = await celdasDe(archivo); } catch { ponerResCsv(cid, 'No se pudo leer el archivo: usa un CSV o un Excel (.xlsx).'); return; }
   const imp = filasImportacion(celdas);
   const piezas = piezasDeCampana(cid);
   const linkDe = new Map(piezas.map(f => [f.id, f.link]));
@@ -477,7 +484,7 @@ const importar = async archivo => {
   });
   const buenos = resultados.filter(r => r.antes);
   const fallidas = resultados.filter(r => !r.antes);
-  res.textContent = resumenImportacion({ ok: buenos.length, fallidas, sinPieza: x.sinPieza, errores: imp.errores });
+  ponerResCsv(cid, resumenImportacion({ ok: buenos.length, fallidas, sinPieza: x.sinPieza, errores: imp.errores }));
   if (fallidas.length) {
     // El indicador termina en el error aunque la última respuesta haya sido buena (guardado.js borra "Sin conexión"
     // con el primer guardado bueno): se le pasa la falla de esta importación, de red si alguna fue de red.
