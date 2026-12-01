@@ -21,7 +21,7 @@ import { guardando } from '../../ui/guardado.js';
 import { formCalc } from '../formulas.js';
 import { sumarPasos } from '../alertas.js';
 import { ponerEnMarcha, abrirCampanaVista } from '../campana.js';
-import { redesBrief, redesTxt, extraDeBrief, leerBrief, avisarCampo } from './brief.js';
+import { redesBrief, redesTxt, extraDeBrief, leerBrief, avisarDelBrief } from './brief.js';
 import { SEL, INV, invitadoDe } from './invitados.js';
 
 // Los números de la campaña que se está armando: los creadores elegidos, las plataformas y el costo del paso 1, la configuración y las fórmulas vigentes.
@@ -201,7 +201,7 @@ const pedirCreadores = () => {
 export const crearCampana = async () => {
   // S36: el brief (el paso 1) tiene que estar completo antes de crear nada; después, quién va (el paso 2)
   const b = leerBrief();
-  if (!b.ok) { avisarCampo(b); return; }
+  if (!b.ok) { avisarDelBrief(b); return; }
   if (!SEL.size) { pedirCreadores(); return; }
   const { nombre: nom, cliente: cli } = b;
   const cod = slugCamp(cli) + '-' + slugCamp(nom);

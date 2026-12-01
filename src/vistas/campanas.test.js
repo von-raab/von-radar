@@ -193,8 +193,9 @@ describe('COD-6 y UX-16: un solo leerBrief, y Crear campaña sin creadores', () 
     llenar({ cNom: '' });
     V.agregarInvitado('a', null, false);
     await V.crearCampana();
-    expect(el('briefAviso').textContent).toBe('Escribe el nombre de la campaña.');
+    expect(el('briefAviso').innerHTML).toBe('Escribe el nombre de la campaña.');
     expect(el('cNom').getAttribute('aria-invalid')).toBe('true');
+    expect(el('cNom').getAttribute('aria-describedby')).toBe('briefAviso');
     expect(h.foco).toBe('cNom');
     expect(h.creadas).toEqual([]);
   });
@@ -204,7 +205,7 @@ describe('COD-6 y UX-16: un solo leerBrief, y Crear campaña sin creadores', () 
       hasta: '2026-11-30', plataformas: ['INSTA'] });
     el('cNom').value = '';
     await V.guardarEdicion();
-    expect(el('briefAviso').textContent).toBe('Escribe el nombre de la campaña.');
+    expect(el('briefAviso').innerHTML).toBe('Escribe el nombre de la campaña.');
     expect(h.foco).toBe('cNom');
     expect(h.editar).toEqual([]);
     V.terminarEdicion();

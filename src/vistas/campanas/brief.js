@@ -1,6 +1,7 @@
 // Crear campaña (vistas/campanas.js): el brief, que es el paso 1. Lo que se elige (BRIEF), el aviso bajo los campos,
 // lo que va a campanas.extra y editar una campaña ya creada con este mismo brief (S68).
-import { listaY } from '../../ui/formato.js';
+import { listaY, esc } from '../../ui/formato.js';
+import { avisarCampo } from '../../ui/aviso-campo.js';
 import { $ } from '../../ui/dom.js';
 import { RED } from '../../ui/redes.js';
 import { sfx } from '../../ui/sonido.js';
@@ -38,12 +39,13 @@ export const redesBrief = () => [...BRIEF.plataformas];
 // "Instagram, TikTok y YouTube" (o "Instagram y TikTok" sin red elegida); listaY y fechaTxt viven en ui/formato.js
 export const redesTxt = redes => redes.length ? listaY(redes.map(r => RED[r] || r)) : 'Instagram y TikTok';
 
-// El aviso del brief (fechas o plataformas que faltan): bajo los campos, con el foco en el que falla.
+// El aviso del brief (el nombre, las fechas o las plataformas que faltan): bajo los campos, con el foco en el que falla.
+// COD-6 (S117): con avisarCampo (ui/aviso-campo.js), como el editor: además, el campo apunta al aviso
+// (aria-describedby) y la marca anterior se limpia.
 export const avisarBrief = (texto, campo) => {
   const a = $('briefAviso');
-  a.hidden = !texto; a.textContent = texto || '';
-  $('briefCampana').querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
-  if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+  a.hidden = !texto;
+  avisarCampo({ aviso: a, html: esc(texto || ''), campo: campo || null, en: $('briefCampana') });
 };
 // S95: lo que va a campanas.extra desde el brief de B, con las variantes ya validadas y "Requiere aprobación".
 export const extraDeBrief = variantes => extraBrief({ ...BRIEF, variantes,
@@ -110,7 +112,7 @@ export const terminarEdicion = () => {
  * COD-6 (S117): el brief leído y validado en un solo lugar, para crear (crearCampana) y para editar (guardarEdicion):
  * el nombre (obligatorio en los dos: antes, al crear, uno vacío pasaba a "Campaña sin nombre"), las fechas, al menos
  * una plataforma, Qué sí / Qué no, las cuentas de la marca y las variantes. Sin cliente, "Sin cliente". Con un error,
- * el primero y el campo que lo muestra (avisarCampo).
+ * el primero y el campo que lo muestra (avisarDelBrief).
  * @returns {Brief}
  */
 export const leerBrief = () => {
@@ -133,14 +135,14 @@ export const leerBrief = () => {
     que: { dos: que.dos, donts: que.donts }, cuentas: marca.cuentas, variantes: vars.variantes };
 };
 /** El error de leerBrief bajo el brief, con el foco en su campo. @param {{error: string, campo: HTMLElement | null}} r */
-export const avisarCampo = r => { avisarBrief(r.error, r.campo); sfx('nada'); };
+export const avisarDelBrief = r => { avisarBrief(r.error, r.campo); sfx('nada'); };
 
 export const guardarEdicion = async () => {
   const e = CREAR.editando; if (!e) return;
   const btn = /** @type {HTMLButtonElement} */ ($('bGuardarCamp'));
   if (btn.getAttribute('aria-busy') === 'true') return;
   const b = leerBrief();
-  if (!b.ok) { avisarCampo(b); return; }
+  if (!b.ok) { avisarDelBrief(b); return; }
   const { nombre } = b;
   const redes = [...BRIEF.plataformas];
   const cambios = { nombre, cliente: b.cliente, desde: b.desde, hasta: b.hasta,
