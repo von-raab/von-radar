@@ -26,9 +26,9 @@ Las palabras de la casa que aparecen en el código, los commits y los docs:
   su salida, en el orden de `docs/ESTADO.md`.
 - **Salida** (`docs/salida-v4.md`, `docs/salida-mejoras.md`, `docs/salida-v5.md`): el paso a paso para llevar una rama a
   producción (migraciones, funciones, merge y prueba de humo).
-- **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10, así que no corren la CI ni la operación
-  automática. Mientras tanto, los slices de la v5 y los arreglos sueltos no abren PR: se empujan directo a `v5`
-  (README, "Un arreglo suelto").
+- **CI en pausa**: GitHub Actions sin minutos, así que no corren la CI ni la operación automática. Si lo está hoy y
+  cómo se empuja mientras tanto: `docs/ESTADO.md`, "Cómo se empuja hoy"; el arreglo suelto, comando por comando, en
+  `docs/EMPEZAR-AQUI.md`.
 - **Workspace** y **Conductor**: Conductor es la app donde trabajan los agentes; cada workspace es una copia del repo
   (un worktree) con su rama y su puerto (`$CONDUCTOR_PORT`). Un slice por workspace.
 - **VRnnn** (VR001…VR014): los códigos de error propios de la base; la lista está en

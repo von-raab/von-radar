@@ -13,7 +13,8 @@ que no se pueden romper, por dónde empezar y dónde está el resto.
    qué está apagado y qué decide el usuario. **Es el único lugar con el estado**: no se repite aquí, para que no se
    contradigan.
 2. Las **reglas que no se pueden romper**, abajo. Antes de tocar nada.
-3. `README.md`, "Para desarrollar" (instalar, probar, abrir la app) y "Un arreglo suelto" (comando por comando).
+3. Para personas, `docs/EMPEZAR-AQUI.md` (los primeros 10 minutos y los pasos de una migración, un slice y una
+   salida); para todos, el `README.md` de cada carpeta (qué va en ella, qué no y adónde va).
 4. `docs/arquitectura/README.md`: el índice por área, las capas en un dibujo y el **glosario**. Después, el archivo del
    área que vas a tocar (tabla "Dónde está cada área", abajo).
 5. Cómo se llegó a cada cosa, con fechas y lo que había antes: `docs/historia/historia-por-slice.md`.
@@ -31,10 +32,10 @@ Las que más vas a ver. Todas, en el [glosario](docs/arquitectura/README.md#glos
   "en la app".
 - **Slice** (S46, S83…): un trozo de trabajo con su doc en `docs/slices/` mientras no está en producción (después, en
   `docs/historia/slices/`); los agrupan los planes
-  (`docs/PRD-*.md`; los ya en producción, en `docs/historia/`). La v4 es S60–S82, la v5 S83–S102 y sus arreglos
-  (v5.1) S103–S109, los dos en la rama `v5`.
-- **CI en pausa**: GitHub Actions está sin minutos desde el 2026-11-10. No corren la CI ni la operación automática
-  (el respaldo y la **vigía**, el robot diario que recorre producción). Cambia cómo se empuja (ver "Un arreglo suelto").
+  (`docs/PRD-*.md`; los ya en producción, en `docs/historia/`). La v4 es S60–S82, la v5 S83–S102, sus arreglos
+  (v5.1) S103–S109 y la v5.2 S110–S117.
+- **CI en pausa**: GitHub Actions sin minutos: no corren la CI ni la operación automática (el respaldo y la **vigía**,
+  el robot diario que recorre producción). Si lo está hoy y **cómo se empuja hoy**: `docs/ESTADO.md`.
 - **Prerrequisitos**: `scripts/prerrequisitos.sh`, el paso 0 de un slice: revisa que lo que necesita ya esté hecho.
 - **base-local**: `scripts/base-local.sh`, la base con un Postgres local, sin Docker; corre los **pgTAP** (pruebas de
   la base escritas en SQL) sobre una imitación mínima de Supabase.
@@ -85,7 +86,7 @@ instalan nada: si falta algo, lo dicen.
 
 ### Antes de empujar, todo en verde
 
-**Antes de abrir el PR (o de empujar a `v5`):**
+**Antes de abrir el PR o de empujar:**
 
 ```bash
 npm run lint && npm run typecheck && npx vitest run && npm run build && npm run build:test \
@@ -100,20 +101,20 @@ necesitan el Postgres 17 con pgTAP de Homebrew, que la CI no tiene, así que con
 
 ### Un arreglo suelto y un slice
 
-- **Mientras la CI esté en pausa** (PRD v5 §8), los slices de la v5 y los arreglos sueltos no abren PR: parten de
-  `origin/v5` y se empujan con `git fetch origin && git rebase origin/v5 && git push origin HEAD:v5`. Si el rebase
-  trajo cambios, corre la lista de arriba de nuevo. `main` es producción: le llega solo lo que sale por los pasos de
-  `docs/ESTADO.md`.
-- **Un arreglo suelto** (lo que no es un slice): un worktree desde `origin/v5`, primero el test que muestra el problema
-  y después el arreglo, la lista de arriba y el push; al final, `git worktree remove` y `git branch -D` de la rama
-  local. Comando por comando: `README.md`, "Un arreglo suelto".
-- **Un slice.** Paso 0 de cada slice: `bash scripts/prerrequisitos.sh S<NN>` (contra `origin/main`; los de la v5, contra
-  `origin/v5`). Si no dice `LISTO`, el agente se detiene y lo reporta: no implementa, no inventa la base de otro slice y
-  no crea docs. Cada workspace (la copia del repo donde trabaja un agente de Conductor) nace de su rama actualizada
-  (`origin/main`; los de la v5, `origin/v5`), un slice por workspace, con sus docs ya en esa rama. Ningún slice crea ni
-  edita el PRD ni docs de otros slices.
-- Una rama y un PR por slice; nada directo a `main`, salvo los docs del plan. Commits de un solo propósito, como
-  `von-raab` (la configuración global de git). Por cada bug, primero un test que falle y después el arreglo.
+- **Cómo se empuja hoy** (con PR o directo a una rama, y a cuál) lo dice solo `docs/ESTADO.md`: depende de si la CI
+  tiene minutos y de qué salida está pendiente. Si el rebase trajo cambios, corre la lista de arriba de nuevo. `main`
+  es producción: le llega solo lo que sale por los pasos de `docs/ESTADO.md`.
+- **Un arreglo suelto** (lo que no es un slice): un worktree desde la rama de hoy, primero el test que muestra el
+  problema y después el arreglo, la lista de arriba y el push; al final, `git worktree remove` y `git branch -D` de la
+  rama local. Comando por comando: `docs/EMPEZAR-AQUI.md`, "Un arreglo suelto".
+- **Un slice.** Paso 0 de cada slice: el que trae su doc o `bash scripts/prerrequisitos.sh S<NN>` (contra
+  `origin/main`; los de la v5 y la v5.1, contra `origin/v5`). Si no dice `LISTO`, el agente se detiene y lo reporta: no
+  implementa, no inventa la base de otro slice y no crea docs. Cada workspace (la copia del repo donde trabaja un
+  agente de Conductor) nace de su rama actualizada (la que dice su doc), un slice por workspace, con sus docs ya en esa
+  rama. Ningún slice crea ni edita el PRD ni docs de otros slices.
+- Con la CI andando, una rama y un PR por slice; nada directo a `main`, salvo los docs del plan. Commits de un solo
+  propósito, como `von-raab` (la configuración global de git). Por cada bug, primero un test que falle y después el
+  arreglo.
 - **Merge automático:** un PR con la etiqueta `automerge` (un agente la pone solo si el usuario se lo pide) se mergea
   solo cuando `ci`, `chequeos` y, si corrió, `Migraciones, seed y RLS` están en verde; si toca `supabase/migrations/` o
   `supabase/functions/`, además necesita `migraciones-aplicadas`.
@@ -255,7 +256,7 @@ El detalle está en `docs/arquitectura/pruebas.md`.
 - **Los E2E necesitan el Supabase local** (Docker: `npx supabase start`; pasos en `docs/supabase.md`, "Los E2E de la
   app"). Sin Docker corren en la CI (`ci.yml`), que se paga por minuto. Sin trazas, capturas ni videos: pueden mostrar
   datos personales.
-- **Revisión visual, sin Docker:** `npm run revision-visual -- origin/v5` compara las pantallas con las del árbol
+- **Revisión visual, sin Docker:** `npm run revision-visual -- origin/<rama>` compara las pantallas con las del árbol
   actual y avisa si una queda más ancha que la pantalla; una tabla, RPC o pantalla nueva va también a su base de
   mentira (`pruebas.md`, "Revisión visual").
 - `abrirRadar(page, {rol})` entra con la sesión de ese rol y espera el Home pintado. Antes de copiar un helper, búscalo

@@ -1,7 +1,7 @@
 # Estado del Radar
 
-Una página: qué está en producción, qué falta subir y en qué orden, qué no se ha probado, qué está apagado y qué
-espera una decisión del dueño. **Al 2026-12-01.** Quien cambie algo de esto, actualiza esta página.
+Una página: qué está en producción, qué falta subir y en qué orden, cómo se empuja hoy, qué no se ha probado, qué
+está apagado y qué espera una decisión del dueño. **Al 2026-12-01.** Quien cambie algo de esto, actualiza esta página.
 
 ## En producción hoy
 
@@ -10,6 +10,7 @@ espera una decisión del dueño. **Al 2026-12-01.** Quien cambie algo de esto, a
   `20261110140035`; un job de pg_cron (`limpiar-errores-cliente`); sin `pg_net`; cinco tablas en Realtime.
 - **Edge Functions:** solo `admin-usuarios` (versión 2).
 - **GitHub Actions en pausa desde el 2026-11-10** (sin minutos hasta el 2026-12-01): no corre la CI ni la operación.
+  **Cómo se empuja hoy:** sin PR, `git rebase origin/<rama> && git push origin HEAD:<rama>` (un arreglo suelto: `v5`).
 
 ## Qué falta subir, en este orden
 
@@ -23,8 +24,7 @@ mergea. Las ramas están apiladas: `main` → `integracion-v4` → `mejoras` →
 | 3 | v5: S83–S102, pulidos, revisión, v5.1 y v5.2 (S110–S113) | `v5` | 26 | [salida-v5.md](salida-v5.md) | 67, última `20261201144956` |
 
 La v4 además despliega `admin-usuarios` y el correo de Auth; la v5, `captura` (apagada) y otra vez `admin-usuarios`.
-La v5.1 (S103–S109, [PRD](PRD-v5-1-arreglos.md) §12) va entera en `v5`. La cuenta al día: "Datos fijos" de cada salida.
-La v5.2 ([PRD](PRD-v5-2.md), la auditoría del 2026-12-01): S110–S113 van en `v5`; S114–S117, en `orden-archivos`.
+S114–S117 ([PRD v5.2](PRD-v5-2.md) §7) van en `orden-archivos`. La cuenta al día: "Datos fijos" de cada salida.
 
 ## Mañana (1 de diciembre): paso a paso
 
