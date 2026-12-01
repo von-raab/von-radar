@@ -224,6 +224,7 @@ const volarAInvitados = fila => {
 };
 export const pintarSel = () => {
   const ids = [...SEL.keys()];
+  if (ids.length) $('invitarAviso').hidden = true;   // UX-16: "Agrega al menos un creador…" ya se cumplió
   $('selC').textContent = ids.length ? `${ids.length} creadores` : 'nadie todavía';
   if (!ids.length) {
     $('selBody').innerHTML = '<div class="vacia">Agrega creadores desde el paso 2 con el botón <b>+</b>.</div>';

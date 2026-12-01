@@ -84,10 +84,12 @@
   background:transparent;border-radius:var(--app-r-chip);color:var(--app-am-tinta);font-size:15px;line-height:1;cursor:pointer}
 :root[data-diseno="b"] #vCamp .kwx:hover{background:var(--app-am-200)}
 :root[data-diseno="b"] #vCamp .kwx:focus-visible{outline:2px solid var(--app-text);outline-offset:0}
-/* el aviso del brief (falta una fecha, ninguna plataforma): bajo los campos, en el tono negativo */
-:root[data-diseno="b"] #vCamp #briefAviso{margin:12px 0 0;padding:8px 12px;background:var(--app-neg-bg);
+/* el aviso del brief (falta una fecha, ninguna plataforma): bajo los campos, en el tono negativo. UX-16 (S117): el de
+   "Crear campaña" sin creadores, igual, arriba del paso 2 */
+:root[data-diseno="b"] #vCamp :is(#briefAviso,#invitarAviso){margin:12px 0 0;padding:8px 12px;background:var(--app-neg-bg);
   border-radius:var(--app-r-control);color:var(--app-neg-ink);font-size:13px;font-weight:500}
-:root[data-diseno="b"] #vCamp #briefAviso[hidden]{display:none}
+:root[data-diseno="b"] #vCamp #invitarAviso{margin:0 0 12px}
+:root[data-diseno="b"] #vCamp :is(#briefAviso,#invitarAviso)[hidden]{display:none}
 
 /* ---------- Qué sí / Qué no y editar la campaña (S68) ----------
    Las dos listas del brief van lado a lado desde tablet (una debajo de la otra en el celular), con la ayuda común

@@ -5,13 +5,14 @@
 import { describe, test, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ els: new Map(), P: [], PID: new Map(), campanas: [], sonidos: [], irA: [], avisos: [],
-  editar: [], cambiadas: [] }));
+  editar: [], cambiadas: [], creadas: [], foco: null, vistas: [] }));
 const el = id => {
   if (!h.els.has(id)) {
     const attrs = new Map();
     h.els.set(id, { id, innerHTML: '', value: '', textContent: '', hidden: false, checked: false, min: '', htmlFor: '',
       dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-      addEventListener() {}, focus() {}, querySelector: () => null, querySelectorAll: () => [],
+      addEventListener() {}, focus() { h.foco = id; }, scrollIntoView() { h.vistas.push(id); },
+      querySelector: () => null, querySelectorAll: () => [],
       setAttribute: (k, v) => attrs.set(k, String(v)), getAttribute: k => attrs.get(k) ?? null,
       removeAttribute: k => attrs.delete(k), toggleAttribute: (k, on) => { if (on) attrs.set(k, ''); else attrs.delete(k); },
       hasAttribute: k => attrs.has(k) });
@@ -31,7 +32,7 @@ vi.mock('../app/estado.js', () => ({
   CFG: { emv_imp: 2, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 },
   CFG_DEF: { emv_imp: 2, imp_seg_INSTA: 0.1, imp_seg_TIK_TOK: 0.2, activacion: 0.5 },
   T: { pers: { a: ['divertida'], b: ['divertida', 'seria'] }, plan: [] },
-  erRank: p => p.er || 0, cpsAgregar: async () => ({ ok: true }), cpsCambiar: c => { h.cambiadas.push(c); },
+  erRank: p => p.er || 0, cpsAgregar: async c => { h.creadas.push(c); return { ok: true }; }, cpsCambiar: c => { h.cambiadas.push(c); },
   estadoCamp: c => c.estado, todasCampanas: () => h.campanas,
 }));
 vi.mock('../datos/actividad.js', () => ({ registrar: () => {} }));
@@ -56,7 +57,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   h.els.clear(); h.sonidos.length = 0; h.irA.length = 0; h.avisos.length = 0; h.editar.length = 0; h.cambiadas.length = 0;
-  h.P.length = 0; h.PID.clear(); h.campanas.length = 0;
+  h.P.length = 0; h.PID.clear(); h.campanas.length = 0; h.creadas.length = 0; h.foco = null; h.vistas.length = 0;
   V.SEL.clear(); V.INV.clear();
   [persona('a', 'ana', { er: 0.05 }), persona('b', 'beto', { ficha_envio: true, activado: true }),
     persona('c', 'cata', { redes: ['TIK_TOK'], cuentas: [{ red: 'TIK_TOK', u: 'cata', seg: 5000 }], seg: 5000, er: 0.02 })]
@@ -168,5 +169,57 @@ describe('Editar campaña y el brief copiable', () => {
     expect(t).toContain('QUÉ SÍ\n  - Sonreír');
     expect(t).toContain('PROYECCIÓN\n  Referencia de alcance: 1');
     expect(t).toContain('FICHAS\n  0 con RUT y dirección · 1 por capturar');
+  });
+});
+
+// COD-6 (S117): crear y editar validaban el brief cada uno a su manera y ya no decían lo mismo: al crear, un nombre
+// vacío pasaba a "Campaña sin nombre"; al editar, se rechazaba. Un solo leerBrief() (campanas/brief.js) para los dos,
+// y el nombre vacío no se acepta en ninguno. UX-16: "Crear campaña" sin creadores avisa (role="alert") y lleva al
+// paso 2 ("A quién invitamos"), con el foco en "Pega una lista de cuentas".
+describe('COD-6 y UX-16: un solo leerBrief, y Crear campaña sin creadores', () => {
+  const llenar = (o = {}) => Object.entries({ cNom: 'Verano', cCli: 'Marca', cDesde: '2026-11-01', cHasta: '2026-11-30',
+    cDos: '', cDonts: '', cMarca: '', cVar: '', ...o }).forEach(([k, v]) => { el(k).value = v; });
+
+  test('leerBrief rechaza el nombre vacío (también solo espacios) y con todo bien lo devuelve', () => {
+    llenar({ cNom: '   ' });
+    expect(V.leerBrief()).toMatchObject({ ok: false, error: 'Escribe el nombre de la campaña.', campo: el('cNom') });
+    llenar();
+    expect(V.leerBrief()).toMatchObject({ ok: true, nombre: 'Verano', cliente: 'Marca', desde: '2026-11-01', hasta: '2026-11-30' });
+    llenar({ cCli: '' });
+    expect(V.leerBrief()).toMatchObject({ ok: true, cliente: 'Sin cliente' });
+  });
+
+  test('al crear, sin nombre no se crea nada: el aviso lo dice y el foco va al nombre', async () => {
+    llenar({ cNom: '' });
+    V.agregarInvitado('a', null, false);
+    await V.crearCampana();
+    expect(el('briefAviso').textContent).toBe('Escribe el nombre de la campaña.');
+    expect(el('cNom').getAttribute('aria-invalid')).toBe('true');
+    expect(h.foco).toBe('cNom');
+    expect(h.creadas).toEqual([]);
+  });
+
+  test('al editar, lo mismo: sin nombre no se guarda', async () => {
+    await V.editarBriefDeCampana({ id: 'c1', nombre: 'Verano', cliente: 'Marca', version: 3, desde: '2026-11-01',
+      hasta: '2026-11-30', plataformas: ['INSTA'] });
+    el('cNom').value = '';
+    await V.guardarEdicion();
+    expect(el('briefAviso').textContent).toBe('Escribe el nombre de la campaña.');
+    expect(h.foco).toBe('cNom');
+    expect(h.editar).toEqual([]);
+    V.terminarEdicion();
+  });
+
+  test('UX-16: sin creadores avisa con role="alert" y lleva al paso 2', async () => {
+    llenar();
+    await V.crearCampana();
+    expect(el('invitarAviso').hidden).toBe(false);
+    expect(el('invitarAviso').textContent).toMatch(/^Agrega al menos un creador/);
+    expect(h.vistas).toContain('pasoInvitar');
+    expect(h.foco).toBe('pegaIn');
+    expect(h.creadas).toEqual([]);
+    // con alguien en la lista, el aviso se va
+    V.agregarInvitado('a', null, true);
+    expect(el('invitarAviso').hidden).toBe(true);
   });
 });

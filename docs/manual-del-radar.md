@@ -499,7 +499,7 @@ disponible" y ya no puede responder ni confirmar.
 1. Entra a **Campañas** y aprieta **+ Crear campaña** (o **Home → Nuevo → Nueva campaña**). También puedes partir
    desde **Creadores → Crear campaña**: marcas creadores en la grilla y la campaña nace con ellos.
 2. **Paso 1, El brief:**
-   - **Nombre de la campaña** y **Cliente**.
+   - **Nombre de la campaña** (obligatorio, también al editarla) y **Cliente** (sin cliente queda "Sin cliente").
    - **Plataformas** y **Formato de publicaciones** (botones para marcar).
    - **Fecha de inicio** y **Fecha de término** (obligatorias).
    - **Keywords:** escribe y aprieta Enter para cada una; las de otras campañas se sugieren solas. Sirven también como
@@ -536,7 +536,9 @@ disponible" y ya no puede responder ni confirmar.
    en el pie, en el brief copiable, en la nota de **Comparar** y en la propuesta de scouting (ahí, para el cliente,
    dice "ajustada por la agencia").
 5. **Paso 4, Poner en marcha:** aprieta **Crear campaña**. Sale "Armando tu campaña…" mientras se guarda y luego se
-   abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas.
+   abre la vista de la campaña (capítulo 8), con dos tareas a mano ya creadas. Si al brief le falta algo, lo dice
+   bajo sus campos y te deja en el que falta; si todavía no agregaste a nadie, lo dice arriba del paso 2 y te lleva
+   ahí, a **Pega una lista de cuentas**.
 
 **La campaña que creas es tuya:** quedas como su **responsable** y, hasta que sumes a alguien, solo tú y los admins
 la ven. Para compartirla con otra persona del equipo, agrégala en **Responsables** (capítulo 8). Las campañas que

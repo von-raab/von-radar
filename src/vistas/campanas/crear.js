@@ -9,8 +9,7 @@ import { SON, sfx } from '../../ui/sonido.js';
 import { leerCampoNum } from '../../ui/campos-num.js';
 import { TRAMO_LBL } from '../../calculo/personas.js';
 import { proyectar as proyectarCon } from '../../calculo/proyeccion.js';
-import { validarQue, validarVariantes, slugCamp } from '../../calculo/brief.js';
-import { validarCuentasMarca } from '../../calculo/cruce.js';
+import { slugCamp } from '../../calculo/brief.js';
 import { extraInvitado } from '../../calculo/invitados.js';
 import { notaComoSeCalcula, msgsProyectar } from '../proyeccion-textos.js';
 import { referenciaDe, notaReferencia } from '../referencia.js';
@@ -22,7 +21,7 @@ import { guardando } from '../../ui/guardado.js';
 import { formCalc } from '../formulas.js';
 import { sumarPasos } from '../alertas.js';
 import { ponerEnMarcha, abrirCampanaVista } from '../campana.js';
-import { BRIEF, redesBrief, redesTxt, avisarBrief, extraDeBrief, fechasBrief } from './brief.js';
+import { redesBrief, redesTxt, extraDeBrief, leerBrief, avisarCampo } from './brief.js';
 import { SEL, INV, invitadoDe } from './invitados.js';
 
 // Los números de la campaña que se está armando: los creadores elegidos, las plataformas y el costo del paso 1, la configuración y las fórmulas vigentes.
@@ -184,31 +183,27 @@ export const armarProyeccion = async () => {
   $('proyNota').innerHTML = notaComoSeCalcula(BENCH, CFG, CFG_DEF, r, { kf, clpk }) + notaReferencia(gente);
 };
 
-/** "Crear campaña": con el brief completo y un código que no exista, la pone en marcha y abre su vista (S38). */
+/**
+ * UX-16 (S117): "Crear campaña" sin creadores lo dice arriba del paso 2 (role="alert") y lleva ahí, con el foco en
+ * "Pega una lista de cuentas". El aviso se va cuando alguien entra a la lista (pintarSel).
+ */
+const pedirCreadores = () => {
+  const a = $('invitarAviso');
+  a.textContent = 'Agrega al menos un creador para crear la campaña: pega sus cuentas o elige de las sugerencias con +.';
+  a.hidden = false;
+  $('pasoInvitar').scrollIntoView({ block: 'start' });
+  $('pegaIn').focus({ preventScroll: true });
+  sfx('nada');
+};
+
+/** "Crear campaña": con el brief completo (leerBrief, COD-6), creadores y un código que no exista, la pone en marcha y
+ * abre su vista (S38). */
 export const crearCampana = async () => {
-  if (!SEL.size) {
-    $('flujo').innerHTML = '<div class="vacia">Primero agrega creadores en el paso 2.</div>';
-    return;
-  }
-  // S36: el brief tiene que estar completo antes de crear nada
-  const fechas = fechasBrief();
-  if (!fechas.ok) {
-    avisarBrief(fechas.error, $(fechas.campo === 'desde' ? 'cDesde' : 'cHasta')); sfx('nada'); return;
-  }
-  if (!BRIEF.plataformas.size) {
-    avisarBrief('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button')); sfx('nada'); return;
-  }
-  // S68: Qué sí / Qué no, hasta 10 líneas de 120 caracteres cada una
-  const que = validarQue($('cDos').value, $('cDonts').value);
-  if (!que.ok) { avisarBrief(que.error, $(que.campo === 'dos' ? 'cDos' : 'cDonts')); sfx('nada'); return; }
-  // S94: las cuentas de la marca, hasta 5
-  const marca = validarCuentasMarca($('cMarca').value);
-  if (!marca.ok) { avisarBrief(marca.error, $('cMarca')); sfx('nada'); return; }
-  // S95: las variantes del producto, hasta 3
-  const vars = validarVariantes($('cVar').value);
-  if (!vars.ok) { avisarBrief(vars.error, $('cVar')); sfx('nada'); return; }
-  const nom = $('cNom').value.trim() || 'Campaña sin nombre';
-  const cli = $('cCli').value.trim() || 'Sin cliente';
+  // S36: el brief (el paso 1) tiene que estar completo antes de crear nada; después, quién va (el paso 2)
+  const b = leerBrief();
+  if (!b.ok) { avisarCampo(b); return; }
+  if (!SEL.size) { pedirCreadores(); return; }
+  const { nombre: nom, cliente: cli } = b;
   const cod = slugCamp(cli) + '-' + slugCamp(nom);
   // Si el código ya está tomado no se guarda nada: hay que avisarlo antes de armar el flujo,
   // o la pantalla diría que la campaña se creó cuando no se creó ninguna.
@@ -220,5 +215,5 @@ export const crearCampana = async () => {
     return;
   }
   // S38: "Armando tu campaña…" y la vista de la campaña
-  await crearYPonerEnMarcha({ nom, cli, cod, ...fechas, que, marca: marca.cuentas, variantes: vars.variantes });
+  await crearYPonerEnMarcha({ nom, cli, cod, desde: b.desde, hasta: b.hasta, que: b.que, marca: b.cuentas, variantes: b.variantes });
 };

@@ -517,9 +517,11 @@
     </div>
   </section>
 
-  <section class="paso">
+  <section class="paso" id="pasoInvitar">
     <div class="ptit"><h3>A quién invitamos</h3>
       <span class="h" id="sugC"></span></div>
+    <!-- UX-16 (S117): "Crear campaña" sin creadores lo dice aquí y trae el foco (vistas/campanas/crear.js) -->
+    <p class="nota aviso-brief" id="invitarAviso" role="alert" hidden></p>
     <!-- S37: pegar una lista de cuentas. Los encontrados
          entran a la campaña al tiro, los ambiguos se preguntan y los que no están quedan con "Agregar a mano"
          (el alta de vistas/alta-editor.js). Lo pinta pegarHandles() (vistas/campanas.js, calculo/handles.js). -->

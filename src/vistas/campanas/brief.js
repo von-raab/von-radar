@@ -48,8 +48,6 @@ export const avisarBrief = (texto, campo) => {
 // S95: lo que va a campanas.extra desde el brief de B, con las variantes ya validadas y "Requiere aprobación".
 export const extraDeBrief = variantes => extraBrief({ ...BRIEF, variantes,
   aprobacion: /** @type {HTMLInputElement} */ ($('cAprob')).checked });
-// Las fechas de la campaña: las del brief (validadas).
-export const fechasBrief = () => validarFechas($('cDesde').value, $('cHasta').value);
 
 /* ---------- editar una campaña (S68, U4) ----------
    "Editar campaña" (vista de la campaña) reabre este mismo brief (BRIEF, pintarBrief) con lo que tiene la campaña;
@@ -104,27 +102,50 @@ export const terminarEdicion = () => {
   marcarEdicion(false);
   avisarBrief('');
 };
+/**
+ * @typedef {{ok: true, nombre: string, cliente: string, desde: string, hasta: string, que: {dos: string[], donts: string[]},
+ *   cuentas: string[], variantes: any[]} | {ok: false, error: string, campo: HTMLElement | null}} Brief
+ */
+/**
+ * COD-6 (S117): el brief leído y validado en un solo lugar, para crear (crearCampana) y para editar (guardarEdicion):
+ * el nombre (obligatorio en los dos: antes, al crear, uno vacío pasaba a "Campaña sin nombre"), las fechas, al menos
+ * una plataforma, Qué sí / Qué no, las cuentas de la marca y las variantes. Sin cliente, "Sin cliente". Con un error,
+ * el primero y el campo que lo muestra (avisarCampo).
+ * @returns {Brief}
+ */
+export const leerBrief = () => {
+  const mal = (error, campo) => ({ ok: /** @type {false} */ (false), error, campo });
+  const nombre = $('cNom').value.trim();
+  if (!nombre) return mal('Escribe el nombre de la campaña.', $('cNom'));
+  const fechas = validarFechas($('cDesde').value, $('cHasta').value);
+  if (!fechas.ok) return mal(fechas.error, $(fechas.campo === 'desde' ? 'cDesde' : 'cHasta'));
+  if (!BRIEF.plataformas.size) return mal('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button'));
+  // S68: Qué sí / Qué no, hasta 10 líneas de 120 caracteres cada una
+  const que = validarQue($('cDos').value, $('cDonts').value);
+  if (!que.ok) return mal(que.error, $(que.campo === 'dos' ? 'cDos' : 'cDonts'));
+  // S94: las cuentas de la marca, hasta 5
+  const marca = validarCuentasMarca($('cMarca').value);
+  if (!marca.ok) return mal(marca.error, $('cMarca'));
+  // S95: las variantes del producto, hasta 3
+  const vars = validarVariantes($('cVar').value);
+  if (!vars.ok) return mal(vars.error, $('cVar'));
+  return { ok: true, nombre, cliente: $('cCli').value.trim() || 'Sin cliente', desde: fechas.desde, hasta: fechas.hasta,
+    que: { dos: que.dos, donts: que.donts }, cuentas: marca.cuentas, variantes: vars.variantes };
+};
+/** El error de leerBrief bajo el brief, con el foco en su campo. @param {{error: string, campo: HTMLElement | null}} r */
+export const avisarCampo = r => { avisarBrief(r.error, r.campo); sfx('nada'); };
+
 export const guardarEdicion = async () => {
   const e = CREAR.editando; if (!e) return;
   const btn = /** @type {HTMLButtonElement} */ ($('bGuardarCamp'));
   if (btn.getAttribute('aria-busy') === 'true') return;
-  const nombre = $('cNom').value.trim();
-  if (!nombre) { avisarBrief('Escribe el nombre de la campaña.', $('cNom')); sfx('nada'); return; }
-  const fechas = validarFechas($('cDesde').value, $('cHasta').value);
-  if (!fechas.ok) { avisarBrief(fechas.error, $(fechas.campo === 'desde' ? 'cDesde' : 'cHasta')); sfx('nada'); return; }
-  if (!BRIEF.plataformas.size) {
-    avisarBrief('Elige al menos una plataforma para la campaña.', $('cPlat').querySelector('button')); sfx('nada'); return;
-  }
-  const que = validarQue($('cDos').value, $('cDonts').value);
-  if (!que.ok) { avisarBrief(que.error, $(que.campo === 'dos' ? 'cDos' : 'cDonts')); sfx('nada'); return; }
-  const marca = validarCuentasMarca($('cMarca').value);
-  if (!marca.ok) { avisarBrief(marca.error, $('cMarca')); sfx('nada'); return; }
-  const vars = validarVariantes($('cVar').value);
-  if (!vars.ok) { avisarBrief(vars.error, $('cVar')); sfx('nada'); return; }
+  const b = leerBrief();
+  if (!b.ok) { avisarCampo(b); return; }
+  const { nombre } = b;
   const redes = [...BRIEF.plataformas];
-  const cambios = { nombre, cliente: $('cCli').value.trim() || 'Sin cliente', desde: fechas.desde, hasta: fechas.hasta,
+  const cambios = { nombre, cliente: b.cliente, desde: b.desde, hasta: b.hasta,
     redes: redes.map(x => RED[x] || x).join(', '),
-    extra: { ...extraDeBrief(vars.variantes), dos: que.dos, donts: que.donts, cuentas_marca: marca.cuentas } };
+    extra: { ...extraDeBrief(b.variantes), dos: b.que.dos, donts: b.que.donts, cuentas_marca: b.cuentas } };
   btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Guardando…';
   const r = await guardando(editarCampana(e.id, cambios, e.version), 'la campaña', { id: e.id });
   btn.removeAttribute('aria-busy'); btn.textContent = 'Guardar cambios';
