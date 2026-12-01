@@ -37,6 +37,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
   (la fecha de Chile de un instante), `sumarDias(iso, n)`, `partesChile(t)` (`{fecha, h, mi, dia}`),
   `instanteChile(fecha, h, mi)` y `ZONA_CHILE`. En la UI, `ui/fechas.js` es su fachada con "ahora" puesto (`hoyISO`,
   `isoMas`, `diaMas`). Había 7 copias de "sumar días" con 4 nombres y cada arreglo de fechas dejaba otras mal.
+  `fechaComoISO(v)` (S117, UX-14) pasa a AAAA-MM-DD una fecha escrita de otra forma (un instante, "30-11-2026"), para
+  mostrarla con `fechaTxt` ("30 de noviembre", `ui/formato.js`), el formato de las fechas de las pantallas.
 - Los cambios de hora: en abril una hora que pasa dos veces es la primera (UTC−3); en septiembre una que no existe
   (00:00–00:59 del domingo) se corre hacia adelante, así `instanteChile(fecha, 0)` es siempre el comienzo de ese día.
 - `src/revisiones/una-sola-hora-de-chile.test.js` falla si aparece `'America/Santiago'`, un `sumarDias`/`desfase`/…
