@@ -105,7 +105,7 @@ sombra en el borde derecho avisa que hay más columnas.
 | "Pasaron 30 días: vuelve a entrar." | La sesión que mantenías en ese aparato cumplió sus días | Vuelve a entrar |
 | "No pudimos conectar con el servidor…" | Tu aparato está sin internet | Revisa tu conexión y vuelve a intentar |
 | "El Radar no está respondiendo…" | Tienes internet, pero la base no contesta (puede estar en pausa). Puede tardar unos 20 s en aparecer | Toca **Reintentar** en un rato (tu sesión sigue guardada); si sigue, avísale a un admin (runbook §4) |
-| "La base tardó más de 15 segundos en responder." | La base responde, pero muy lenta | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
+| "La base tardó más de 15 segundos en responder." | La carga pasó 15 segundos sin recibir nada (mientras los datos vayan llegando, aunque sea lento, sigue esperando) | Toca **Reintentar**; si a todos les pasa, avísale a un admin |
 | "No pudimos revisar tu acceso…" | La base contestó con un error al revisar tu cuenta | Toca **Reintentar**; si sigue, avísale a un admin |
 | "No pudimos conectar con la base. Revisa tu conexión." | Tu aparato está sin internet | Conéctate y toca **Reintentar** |
 | "El Radar no está bien instalado" | Falta configuración en el servidor | Avísale a un admin (runbook §3) |
@@ -271,9 +271,14 @@ y **Pregúntame** (respuestas a preguntas frecuentes). También se abre con **Tu
 base no contesta, a los 20 segundos deja de decir **Guardando…** y dice **Sin conexión: no se guardó … Vuelve a
 intentarlo**; lo siguiente que cambies se intenta guardar de nuevo (en Scouting, con la propuesta entera). Cuando vuelve
 internet, si algo quedó sin guardar dice **Sin guardar: … Vuelve a intentarlo** (nunca **Guardado** sin haberlo
-guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó es una propuesta de
-Scouting, el aviso dice **Toca Reintentar** y al lado aparece el botón **Reintentar**, que la vuelve a guardar. Cuando
-lo que falló se guarda bien, vuelve a decir **Guardado**. Si cierras o recargas la pestaña mientras algo se está
+guardado); la propuesta abierta de Scouting se vuelve a guardar sola. Si lo que no se guardó se puede reintentar desde
+ahí (una propuesta de Scouting, un favorito…), el aviso dice **Aprieta Reintentar** (en el celular, **Toca
+Reintentar**) y al lado aparece el botón **Reintentar**, que lo vuelve a guardar. Cuando lo que falló se guarda bien,
+vuelve a decir **Guardado**. **Lo que no se guardó también aparece en una franja arriba de la pantalla**, con el mismo
+texto y el mismo botón: así lo ves aunque el pie de la barra lateral quede fuera de la pantalla o tengas una ficha
+abierta (en la tablet y el celular, la franja de arriba sale cuando hay una ficha o una ventana abierta encima; si no,
+el aviso ya está en la barra de arriba). La **✕** de la franja solo la esconde: el aviso sigue en la barra hasta que se
+guarde o lo cierres ahí; si otro guardado falla, la franja vuelve. Si cierras o recargas la pestaña mientras algo se está
 guardando **o mientras la barra dice que algo no se guardó**, el navegador te pregunta antes de salir: quédate y vuelve
 a intentarlo. Si ya lo viste y no lo vas a guardar, aprieta **Cerrar**, al lado del aviso, para descartarlo (si hay más
 de uno, aparece el anterior). En la tablet y el celular, un aviso que hay que leer (lo que no se guardó o **Sin
@@ -939,8 +944,9 @@ Radar la usa, abajo dice "Datos de hace 5 min · actualizando…" (o el tiempo q
 **El indicador de guardado** (arriba): **Guardando…** mientras sube, **Guardado** cuando la base lo aceptó, **Sin
 conexión** si se cortó internet, **Sin guardar: …** si al volver la conexión algo quedó sin guardar (vuelve a hacerlo;
 la propuesta de Scouting se guarda sola) y "No se guardó …" con el motivo si la base lo rechazó. Con una propuesta de
-Scouting dice **Toca Reintentar**, y el botón **Reintentar** de al lado la vuelve a guardar (**Cerrar** descarta un aviso
-que no se puede reintentar ahí). Cerrar la pestaña con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
+Scouting (o un favorito) dice **Aprieta Reintentar** (en el celular, **Toca Reintentar**), y el botón **Reintentar** de
+al lado la vuelve a guardar (**Cerrar** descarta un aviso que no se puede reintentar ahí). Lo que no se guardó se ve
+también en una franja arriba de la pantalla, con el mismo botón; su **✕** solo la esconde. Cerrar la pestaña con algo guardándose, o con algo que no se pudo guardar y que volver a intentar podría guardar, pide confirmar.
 
 **Quién ve qué:**
 

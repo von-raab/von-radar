@@ -69,6 +69,16 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   aviso iba en la fila, junto a la sesión, y la ensanchaba (Creadores: 485 px a 390, 822 a 768). En la franja el
   texto tiene dos líneas (`-webkit-line-clamp`, con el aire en un borde transparente para que no asome la 3.ª) y el
   botón dice su palabra. "Guardando…" y "Guardado" siguen en la fila (bajo 700 px, un punto).
+- **La franja del error arriba del contenido** (S113, UX-1; `.guardado-franja`, `#guardadoFranja`, en
+  `pantallas/base.css`): desde 1100 px va en el flujo, `position:sticky;top:0` (empuja el contenido, no lo tapa, y
+  `scroll-padding-top` deja lo enfocado abajo de ella); bajo 1100 px la barra de arriba (sticky) ya tiene su franja, así
+  que esta sale solo con una capa abierta (`:has(:is(#ficha,#cmpw,#propw,#nfow).on)`), `position:fixed;top:0`.
+  `z-index:71`: encima de la ficha (61), su fondo (60), `#cmpw` y el «?» (70); debajo de los globos, Kal.AI, los avisos
+  y `#propw` (a pantalla completa, 120). Con la franja a la vista la ficha empieza en `top:var(--b-franja)` y `.nfow`
+  suma ese alto a su `padding-top`. Alto fijo `--b-franja` (48 px; bajo 700 px, 56) con el texto en dos líneas como
+  mucho (`-webkit-line-clamp`, el texto entero en `title`). Colores de "No se guardó" (`--b-neg-bg`, borde `--b-neg`) o,
+  sin conexión, de "Sin conexión" (`--b-warn-bg`, borde `--b-warn-ink`): texto ≥ 4,5:1 y borde ≥ 3:1 en claro y oscuro
+  (`src/estilos/guardado-franja.test.js`). El botón reusa `.guardado-acc` (44 px con el dedo) y la ✕ es `.gfr-x`.
 - **La fila de arriba de Creadores a 320 px con el dedo** (2026-11-30): siete botones de 44 px no caben en 288; bajo
   360 px con `pointer:coarse` y "Vista lista" a la vista, la sesión (`#quien`) deja la fila. Abre el mismo menú que
   "Más" o "Mi cuenta", que en el celular está en la barra de abajo.
@@ -139,7 +149,8 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 
 - `capa.js`: `abrirCapa`/`cerrarCapa`/`montarCapas`, las capas modales que no son `<dialog>`. Con un `<dialog>` nativo
   abierto encima (Recordarme, Posponer…), `tecla` no toca nada: Escape, Tab y Enter son del diálogo (S113, UX-2: antes
-  Tab se iba a la capa de abajo, `inert` detrás del diálogo, y no avanzaba).
+  Tab se iba a la capa de abajo, `inert` detrás del diálogo, y no avanzaba). `LIBRES` (lo que nunca queda `inert`)
+  incluye `#guardadoFranja`.
 - `menu.js`: `crearMenu`, el menú «Más» con el teclado.
 - `aviso-campo.js`: `avisarCampo`, el error de un formulario anunciado y en su campo.
 - `combobox.js` (S36): `combobox(cont, {id, opciones, libre…})`, el desplegable buscable y accesible, con

@@ -22,35 +22,39 @@ const sePuedeReintentar = e => !DEFINITIVOS.has(e?.tipo);
 // Qué hacer con lo que no se guardó. Si quien guarda le dio a la barra cómo reintentarlo (`reintentar`), el botón
 // Reintentar de al lado lo hace y el texto lo dice; si no, "Vuelve a intentarlo" (lo siguiente que la persona guarde
 // lo reintenta). S107: antes decía "Haz clic aquí para reintentar", sobre una barra que el lector no hallaba como botón.
-const COMO_REINTENTAR = 'Toca Reintentar';
-const hacer = clic => (clic ? COMO_REINTENTAR : 'Vuelve a intentarlo');
+// S113: "Toca" es del dedo; en el escritorio, "Aprieta" (`verbo`, de quien arma el indicador).
+/** @typedef {'Aprieta' | 'Toca'} Verbo */
+const comoReintentar = (/** @type {Verbo} */ verbo) => `${verbo} Reintentar`;
+const hacer = (clic, verbo) => (clic ? comoReintentar(verbo) : 'Vuelve a intentarlo');
 /**
  * El estado y el texto de la barra para un guardado que falló.
- * @param {any} e el error @param {string} que @param {boolean} clic ¿la barra puede reintentarlo?
+ * @param {any} e el error @param {string} que @param {boolean} clic ¿la barra puede reintentarlo? @param {Verbo} verbo
  * @returns {{estado: Estado, texto: string}}
  */
-const textoFalla = (e, que, clic) => {
-  if (e?.tipo === 'red') return { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}. ${hacer(clic)}` };
+const textoFalla = (e, que, clic, verbo) => {
+  const como = comoReintentar(verbo);
+  if (e?.tipo === 'red') return { estado: 'sin-conexion', texto: `Sin conexión: no se guardó ${que}. ${hacer(clic, verbo)}` };
   // S66: el genérico ya dice qué hacer ("Vuelve a intentar; si sigue pasando…"): va como frase aparte, no como el
   // porqué. Con el clic, el "Vuelve a intentar" pasa a decir cómo.
   if (e?.generico) {
     const m = String(e.message);
-    const texto = !clic ? m : /^Vuelve a intentar\b/.test(m) ? m.replace(/^Vuelve a intentar\b/, COMO_REINTENTAR)
-      : `${m.replace(/\.$/, '')}. ${COMO_REINTENTAR}`;
+    const texto = !clic ? m : /^Vuelve a intentar\b/.test(m) ? m.replace(/^Vuelve a intentar\b/, como)
+      : `${m.replace(/\.$/, '')}. ${como}`;
     return { estado: 'error', texto: `No se guardó ${que}. ${texto}` };
   }
   const porque = e?.message || 'algo falló';
-  return { estado: 'error', texto: clic ? `No se guardó ${que}: ${porque.replace(/\.$/, '')}. ${COMO_REINTENTAR}`
+  return { estado: 'error', texto: clic ? `No se guardó ${que}: ${porque.replace(/\.$/, '')}. ${como}`
     : `No se guardó ${que}: ${porque}` };
 };
 
 /**
  * La lógica del indicador, sin DOM: `pintar(estado, texto, boton)` es quien lo muestra. `boton` es lo que hace el botón
  * de al lado (alClic): 'reintentar' si el error que se ve trae `reintentar`, 'cerrar' si es un error que solo se puede
- * descartar, '' si no hay botón (guardando, guardado o solo "Sin conexión", que vuelve sola con la red).
- * @param {{pintar: (estado: Estado, texto: string, boton: Boton) => void}} opciones
+ * descartar, '' si no hay botón (guardando, guardado o solo "Sin conexión", que vuelve sola con la red). `verbo` (S113):
+ * "Aprieta" (por defecto, el escritorio) o "Toca" (el dedo), en "… Reintentar".
+ * @param {{pintar: (estado: Estado, texto: string, boton: Boton) => void, verbo?: () => Verbo}} opciones
  */
-export const crearIndicador = ({ pintar }) => {
+export const crearIndicador = ({ pintar, verbo = () => 'Aprieta' }) => {
   const enCurso = new Set();
   // Dos cosas distintas (auditoría de fiabilidad, 2026-11-18):
   // - `errores`: lo que no se guardó, por `que` (lo que lee la persona: "la propuesta", "el estado"…) y por registro
@@ -94,7 +98,7 @@ export const crearIndicador = ({ pintar }) => {
      * @param {{id?: string | number, reintentar?: () => any}} [o] `id`: el registro (la propuesta, la campaña,
      *   "campaña|creador"…), si quien guarda lo tiene a mano. Con él, la falla de un registro y la de otro cuentan
      *   aparte. `reintentar`: cómo volver a guardar eso mismo; si falla por algo que reintentar podría arreglar, la
-     *   barra lo ofrece ("Toca Reintentar") y el botón Reintentar lo llama.
+     *   barra lo ofrece ("Aprieta Reintentar") y el botón Reintentar lo llama.
      * @returns {Promise<Resultado>}
      */
     seguir: (promesa, que, { id, reintentar } = {}) => {
@@ -106,7 +110,7 @@ export const crearIndicador = ({ pintar }) => {
           const reintentable = sePuedeReintentar(e);
           const clic = reintentable && typeof reintentar === 'function' ? reintentar : null;
           errores.delete(k);   // la falla nueva va al final: es la que dice la barra
-          errores.set(k, { ...textoFalla(e, que, Boolean(clic)), deRed: e?.tipo === 'red', que, reintentable,
+          errores.set(k, { ...textoFalla(e, que, Boolean(clic), verbo()), deRed: e?.tipo === 'red', que, reintentable,
             reintentar: clic });
           return { ok: /** @type {false} */ (false), error: e };
         });
@@ -166,7 +170,7 @@ export const crearIndicador = ({ pintar }) => {
     alVolverRed: () => {
       faltaRed = false;
       for (const [k, x] of errores) {
-        if (x.deRed) errores.set(k, { ...x, estado: 'error', texto: `Sin guardar: ${x.que}. ${hacer(Boolean(x.reintentar))}` });
+        if (x.deRed) errores.set(k, { ...x, estado: 'error', texto: `Sin guardar: ${x.que}. ${hacer(Boolean(x.reintentar), verbo())}` });
       }
       repintar();
     },
@@ -207,27 +211,74 @@ export const conPausa = (f, ms) => {
   };
 };
 
+// El botón de al lado del aviso (en la barra y en la franja): "Reintentar" o "Cerrar", con su title y, si cierra, el
+// nombre entero para el lector de pantalla.
+const pintarBoton = (b, estado, boton) => {
+  b.dataset.estado = estado;
+  b.textContent = boton === 'reintentar' ? 'Reintentar' : 'Cerrar';
+  // con la barra plegada el botón es solo ↻ o ✕: el title dice qué hace al pasar el mouse
+  b.title = boton === 'reintentar' ? 'Reintentar' : 'Cerrar el aviso de guardado';
+  if (boton === 'cerrar') b.setAttribute('aria-label', 'Cerrar el aviso de guardado');
+  else b.removeAttribute('aria-label');
+};
+
+/* ---------- S113 (UX-1): la franja de arriba del contenido ----------
+   Desde 1100 px el aviso vive al fondo de la barra lateral y a 1280×860 quedaba fuera de la pantalla; en el celular lo
+   tapaba la ficha abierta (la barra de arriba queda detrás, inert). Un guardado que falló (con su botón: Reintentar o
+   Cerrar) se ve también en #guardadoFranja, arriba del contenido y encima de las capas (capa.js no la deja inert), con
+   el mismo texto. Se va cuando ya no hay error a la vista (el reintento salió bien, se cerró) o con su ✕, que solo la
+   oculta: el aviso sigue en la barra. Una falla nueva la vuelve a mostrar. No es un role="status": el de la barra ya
+   lo anuncia (S107, P13) y dos lo dirían dos veces. El CSS decide dónde va (pantallas/base.css). */
+/** Cuántas fallas había cuando la persona cerró la franja con su ✕ (-1: nunca). */
+let franjaCerradaEn = -1;
+/** Lo último que pintó el indicador, para volver a pintar la franja al cerrarla. */
+let ultimo = /** @type {[Estado, string, Boton]} */ (['guardado', '', '']);
+const pintarFranja = (estado, texto, boton) => {
+  const f = $('guardadoFranja');
+  if (!f) return;
+  const ver = Boolean(boton) && indicador.fallas().n > franjaCerradaEn;
+  // si se va con el foco adentro (Reintentar o la ✕ con teclado), el foco pasa al estado de la barra, como su botón
+  if (!ver && !f.hidden && f.contains(document.activeElement)) $('guardado')?.focus({ preventScroll: true });
+  f.hidden = !ver;
+  if (!ver) return;
+  f.dataset.estado = estado;
+  const t = $('guardadoFranjaTxt');
+  if (t) { t.textContent = texto; t.title = texto; }
+  const b = $('guardadoFranjaAcc');
+  if (b) pintarBoton(b, estado, boton);
+  // con "Cerrar", la ✕ sobra: las dos harían lo mismo
+  const x = $('guardadoFranjaX');
+  if (x) x.hidden = boton !== 'reintentar';
+};
+const cerrarFranja = () => {
+  franjaCerradaEn = indicador.fallas().n;
+  pintarFranja(...ultimo);
+};
+
+// "Toca" con el dedo (el celular, una tablet); "Aprieta" con el mouse
+const verbo = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'Toca' : 'Aprieta');
+
 // El de la página: el #guardado de la barra de arriba (S107: un role="status" que dice el estado) y, al lado, el botón
 // #guardadoAcc, que aparece solo con un error a la vista: "Reintentar" si se puede reintentar desde ahí, "Cerrar" si no.
+// S113: con un error a la vista, también la franja de arriba del contenido (arriba).
 const indicador = crearIndicador({
+  verbo,
   pintar: (estado, texto, boton) => {
+    ultimo = [estado, texto, boton];
     const el = $('guardado');
     if (!el) return;
     el.dataset.estado = estado;
     el.textContent = texto;
     el.title = texto;
     const b = $('guardadoAcc');
-    if (!b) return;
-    // Revisión v5.1: si se oculta con el foco encima (Reintentar o Cerrar con teclado), el foco pasa al estado, que
-    // dice cómo quedó; si no, caía al body
-    if (!boton && !b.hidden && document.activeElement === b) el.focus({ preventScroll: true });
-    b.hidden = !boton;
-    b.dataset.estado = estado;
-    b.textContent = boton === 'reintentar' ? 'Reintentar' : 'Cerrar';
-    // con la barra plegada el botón es solo ↻ o ✕: el title dice qué hace al pasar el mouse
-    b.title = boton === 'reintentar' ? 'Reintentar' : 'Cerrar el aviso de guardado';
-    if (boton === 'cerrar') b.setAttribute('aria-label', 'Cerrar el aviso de guardado');
-    else b.removeAttribute('aria-label');
+    if (b) {
+      // Revisión v5.1: si se oculta con el foco encima (Reintentar o Cerrar con teclado), el foco pasa al estado, que
+      // dice cómo quedó; si no, caía al body
+      if (!boton && !b.hidden && document.activeElement === b) el.focus({ preventScroll: true });
+      b.hidden = !boton;
+      pintarBoton(b, estado, boton);
+    }
+    pintarFranja(estado, texto, boton);
   },
 });
 export const guardando = indicador.seguir;
@@ -248,4 +299,7 @@ export const montarGuardado = ({ programado, sinGuardar = () => false, aProposit
     sinGuardar: () => indicador.haySinGuardar() || sinGuardar(), aProposito }));
   // el botón de al lado reintenta lo que se puede reintentar desde ahí (la propuesta de Scouting); si no, lo descarta
   $('guardadoAcc')?.addEventListener('click', indicador.alClic);
+  // S113: el de la franja hace lo mismo; su ✕ solo la oculta
+  $('guardadoFranjaAcc')?.addEventListener('click', indicador.alClic);
+  $('guardadoFranjaX')?.addEventListener('click', cerrarFranja);
 };

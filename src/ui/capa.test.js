@@ -3,7 +3,7 @@
 //
 // Vitest corre sin DOM: estos nodos de mentira tienen lo que el ayudante usa (padre, hijos, inert, atributos, foco).
 import { describe, test, expect } from 'vitest';
-import { crearCapas, TITULO, TABULABLES } from './capa.js';
+import { crearCapas, TITULO, TABULABLES, LIBRES } from './capa.js';
 
 const crearDoc = () => {
   const doc = { activeElement: null, dialogoAbierto: null,
@@ -307,3 +307,8 @@ describe('S113: con un <dialog> nativo abierto encima, Tab y Enter son de él', 
   });
 });
 
+// S113 (UX-1): la franja del error de guardado (#guardadoFranja, ui/guardado.js) va encima de las capas: con la ficha
+// abierta en el celular, la barra de arriba queda detrás e inert, y Reintentar tiene que poder apretarse.
+test('S113: la franja del error de guardado nunca queda inert detrás de una capa', () => {
+  expect(LIBRES.split(',').map(x => x.trim())).toContain('#guardadoFranja');
+});

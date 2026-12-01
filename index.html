@@ -206,6 +206,15 @@
       <span class="pt"></span> Kal.AI</button>
   </div>
 </header>
+<!-- S113 (UX-1): un guardado que falló también se ve aquí, arriba del contenido y encima de las capas (desde 1100 px
+     el aviso de la barra lateral queda fuera de la pantalla; en el celular, detrás de la ficha). Mismo texto y mismo
+     botón que el de la barra; la ✕ solo oculta la franja. ui/guardado.js; dónde va, pantallas/base.css -->
+<div class="guardado-franja" id="guardadoFranja" hidden>
+  <p class="gfr-txt" id="guardadoFranjaTxt"></p>
+  <button type="button" class="guardado-acc gfr-acc" id="guardadoFranjaAcc">Reintentar</button>
+  <button type="button" class="gfr-x" id="guardadoFranjaX" aria-label="Ocultar el aviso de guardado"
+    title="Ocultar este aviso (sigue en la barra)">✕</button>
+</div>
 <!-- 2026-11-17: un panel que despliegan #navMas y #quien (aria-expanded); cerrado va inert. ui/menu.js -->
 <div class="menuw" id="menuMas" role="group" aria-label="Más secciones" inert>
   <div class="mgrupo">
