@@ -1172,7 +1172,7 @@ general). El equipo no ve esta línea.
 ## 13. Mi día
 
 **Mi día** (en el menú, justo debajo de **Home**) junta lo que te toca, para que no tengas que recorrer campaña por
-campaña. El número rojo en el menú son tus **vencidos**; el Home también lo dice arriba de las alertas ("Mi día: 3
+campaña. El número rojo en el menú son tus **vencidos**; el Home también lo dice debajo de las alertas ("Mi día: 3
 vencidos · 2 para hoy →": apriétalo para ir).
 
 **Qué es tuyo:**

@@ -1,7 +1,7 @@
 // S88 · Lo de "Mi día" que se ve fuera de su vista: el número de vencidos en la barra (#navMiDia) y la
-// línea "Mi día: 3 vencidos · 2 para hoy →" del banner de alertas del Home. Viene al entrar (la vista, vistas/midia.js,
-// carga aparte): arma lo de cada persona con lo que ya hay en memoria (itemsDe), sin pedir nada a la base. Los
-// vencidos son pasos y piezas comprometidas: no dependen de esperando_cliente, que pide solo la vista.
+// línea "Mi día: 3 vencidos · 2 para hoy →" al final del banner de alertas del Home. Viene al entrar (la vista,
+// vistas/midia.js, carga aparte): arma lo de cada persona con lo que ya hay en memoria (itemsDe), sin pedir nada a la
+// base. Los vencidos son pasos y piezas comprometidas: no dependen de esperando_cliente, que pide solo la vista.
 // Se pone al día con los cambios en vivo (`radar:datos`), las tareas (`radar:pasos`), las fechas de las piezas
 // (`radar:plan`), los recordatorios (`radar:recordatorios`, S89) y al volver a la pestaña (puede haber cambiado el día).
 import { esc } from '../ui/formato.js';
@@ -76,14 +76,15 @@ export const pintarCuentaMiDia = () => {
     c.hidden = !n;
     c.innerHTML = n ? `<span aria-hidden="true">${n}</span><span class="md-sr">${esc(vencidosTxt(n))}</span>` : '';
   }
-  // la línea del Home: se cambia solo su texto (si tiene el foco, no lo pierde)
+  // la línea del Home: se cambia solo su texto (si tiene el foco, no lo pierde). Si no estaba, va al final del banner,
+  // debajo de la cabecera (como la pinta pintarAlertas): la que llega con los pasos no corre la cabecera (S44)
   const banner = $('hAlertas');
   if (!banner) return;
   const linea = banner.querySelector('.hal-midia'), html = YO.id ? lineaMiDia(losItems()) : '';
   if (!html) { linea?.remove(); return; }
   const t = /** @type {HTMLElement | null} */ (linea?.querySelector('.hal-midia-txt'));
   if (t) { t.textContent = resumenMiDia(losItems()) || ''; return; }
-  banner.insertAdjacentHTML('afterbegin', html);
+  banner.insertAdjacentHTML('beforeend', html);
 };
 
 /** Se llama una vez, al arrancar (main.js). */

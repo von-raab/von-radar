@@ -11,7 +11,8 @@ cliente, en [paginas-publicas-y-formulario.md](paginas-publicas-y-formulario.md)
   pinta en su pestaña Rendimiento.
 - "Tus campañas" = las que creó (`created_by`) o tiene a cargo (S81), con `.asig` "Te asignaron". Lo puro en
   `calculo/campanas.js` (S31): `estadoPropio` y `campanasDe`.
-- El banner de alertas va arriba del Home (ver abajo) con la línea de Mi día (`lineaMiDia`).
+- El banner de alertas va arriba del Home (ver abajo) con la línea de Mi día (`lineaMiDia`) al final, debajo de su
+  cabecera y de su lista.
 
 ## Alertas y calendario (S32)
 
