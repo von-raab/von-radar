@@ -74,6 +74,18 @@ for (const zona of ['UTC', 'Europe/Madrid']) {
       test('abril: una hora que pasa dos veces es la primera (UTC−3)', () => {
         expect(instanteChile('2026-04-04', 23, 59).toISOString()).toBe('2026-04-05T02:59:00.000Z');
       });
+      test('septiembre: una hora que no existe (00:00 a 00:59 del domingo) se corre hacia adelante, a UTC−3', () => {
+        expect(instanteChile('2026-09-06', 0).toISOString()).toBe('2026-09-06T04:00:00.000Z');    // 01:00 del domingo
+        expect(instanteChile('2026-09-06', 0, 30).toISOString()).toBe('2026-09-06T04:30:00.000Z'); // 01:30
+        expect(instanteChile('2027-09-05', 0).toISOString()).toBe('2027-09-05T04:00:00.000Z');
+      });
+      test('la medianoche de Chile de cualquier día es el comienzo de ese día', () => {
+        for (const f of ['2026-04-04', '2026-04-05', '2026-09-05', '2026-09-06', '2026-09-07']) {
+          const ini = instanteChile(f, 0).getTime();
+          expect(partesChile(ini).fecha, f).toBe(f);
+          expect(partesChile(ini - 60000).fecha, f).toBe(sumarDias(f, -1));
+        }
+      });
       test('vuelve a dar las mismas partes en Chile', () => {
         for (const [f, h, mi] of /** @type {[string, number, number][]} */ ([['2026-04-04', 22, 10], ['2026-09-06', 2, 0],
           ['2026-01-01', 0, 0]])) {

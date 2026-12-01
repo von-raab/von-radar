@@ -105,8 +105,8 @@ for (const zona of ['UTC', 'Europe/Madrid', 'America/Santiago']) {
       test('el sábado en que empieza el horario de verano: a las 24:00 (UTC−4)', () => {
         expect(venceFormulario('2026-09-05', new Date('2026-08-01T15:00:00Z'))).toBe('2026-09-06T04:00:00.000Z');
       });
-      test('BUG-11 (fijado como está): el sábado en que termina, vence a las 23:00 (UTC−4), una hora antes', () => {
-        expect(venceFormulario('2026-04-04', ahora)).toBe('2026-04-05T03:00:00.000Z');
+      test('el sábado en que termina: a la medianoche de Chile (00:00 UTC−4; antes de BUG-11, una hora antes)', () => {
+        expect(venceFormulario('2026-04-04', ahora)).toBe('2026-04-05T04:00:00.000Z');
       });
     });
 

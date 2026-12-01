@@ -15,6 +15,7 @@ export const ZONA_CHILE = 'America/Santiago';
 const PARTES = new Intl.DateTimeFormat('en-US', { timeZone: ZONA_CHILE, hourCycle: 'h23', year: 'numeric', month: '2-digit',
   day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' });
 const FECHA = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_CHILE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const DIA_MS = 86400000;
 const DIAS_SEMANA = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 /** @param {Date | number} t */
@@ -73,8 +74,10 @@ export const sumarDias = (iso, n) => {
 };
 
 /**
- * El instante de una hora de Chile: "2026-11-19 a las 9:00 de Chile" → el Date de ese momento. La noche de abril,
- * una hora que pasa dos veces (23:00 a 23:59) es la primera.
+ * El instante de una hora de Chile: "2026-11-19 a las 9:00 de Chile" → el Date de ese momento. Las dos noches del
+ * cambio: en abril, una hora que pasa dos veces (23:00 a 23:59 del sábado) es la primera (UTC−3); en septiembre, una
+ * que no existe (00:00 a 00:59 del domingo) se corre hacia adelante (00:30 → 01:30, UTC−3). Así la medianoche de un
+ * día es siempre el comienzo de ese día en Chile (BUG-11, BUG-12).
  * @param {string} fecha AAAA-MM-DD
  * @param {number} h
  * @param {number} [mi]
@@ -83,7 +86,10 @@ export const sumarDias = (iso, n) => {
 export const instanteChile = (fecha, h, mi = 0) => {
   const [y, m, d] = fecha.split('-').map(Number);
   const reloj = Date.UTC(y, m - 1, d, h, mi);
-  // dos vueltas: el desfase de la hora pedida puede no ser el de la hora UTC con los mismos números (el día del cambio)
-  const t1 = reloj - desfase(reloj) * 60000;
-  return new Date(reloj - desfase(t1) * 60000);
+  // Chile cambia de hora a lo más una vez en un día: el desfase de medio día antes y el de medio día después son los
+  // dos posibles. Vale el que, puesto, da el mismo desfase; si valen los dos, el más temprano; si ninguno (el hueco
+  // de septiembre), el de antes, que deja la hora corrida hacia adelante.
+  const antes = desfase(reloj - DIA_MS / 2), despues = desfase(reloj + DIA_MS / 2);
+  const validos = [antes, despues].map(o => reloj - o * 60000).filter(t => reloj - desfase(t) * 60000 === t);
+  return new Date(validos.length ? Math.min(...validos) : reloj - antes * 60000);
 };
