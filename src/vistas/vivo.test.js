@@ -251,4 +251,27 @@ describe('lo que se rearma con un cambio en vivo', () => {
     expect(h.aplicados.at(-1).tablas).toEqual(['campana_creadores']);
     expect([...h.aplicados.at(-1).hist.keys()]).toEqual(['p1']);
   });
+  // E2E s88 88.2 en la CI de v5: se escribe en "¿Qué sigue?" mientras llega un cambio de otro test y se hace clic en
+  // "Agregar". El mousedown saca el foco del campo y el repintado (de ese focusout) reemplazaba el botón antes del
+  // mouseup: el clic no llegaba. Si se sale del campo con un clic, se repinta cuando el clic terminó.
+  it('si se sale del campo con un clic, el repintado espera a que el clic termine', async () => {
+    h.doc.focusout();   // lo que dejó pendiente otro test
+    await esperar();
+    h.aplicados.length = 0; h.opciones.length = 0;
+    const campo = { closest: () => null, matches: () => true };
+    vi.stubGlobal('document', { activeElement: campo, body: {}, addEventListener: () => {} });
+    fijarFilas({ ...filasBase(), campana_creadores: [cc('invitado')] });
+    h.oyentes.alCambio(update('campana_creadores', cc('acepto', { updated_by: 'u-otra' })));
+    await esperar();
+    expect(h.opciones.at(-1).repintar).toBe(false);
+    vi.stubGlobal('document', { activeElement: null, body: {}, addEventListener: () => {} });
+    h.doc.pointerdown();
+    h.doc.focusout();
+    await esperar();
+    expect(h.aplicados).toHaveLength(1);          // todavía no: el clic sigue
+    h.doc.pointerup();
+    await esperar();
+    expect(h.aplicados).toHaveLength(2);
+    expect(h.opciones.at(-1).repintar).toBe(true);
+  });
 });

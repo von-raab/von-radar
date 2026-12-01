@@ -112,13 +112,28 @@ let alSalir = null;
 /** @param {null | 'todo' | Alcance} a @param {Alcance | null} b */
 const juntarAlcance = (a, b) => (a === 'todo' || !b ? 'todo' : !a ? b
   : { tablas: [...new Set([...a.tablas, ...b.tablas])], ids: new Set([...a.ids, ...b.ids]) });
-const alSalirDelCampo = () => setTimeout(() => {
+const repintarAlSalir = () => {
   if (!alSalir || !escuchando) return;
   if (escribiendo()) return;
   const alcance = alSalir;
   alSalir = null;
   rearmar(true, alcance === 'todo' ? null : alcance);
-}, 0);
+};
+// Si se sale del campo con un clic (el mousedown en "Agregar" o "Guardar" le quita el foco), se repinta cuando el clic
+// terminó: repintar entre el mousedown y el mouseup reemplazaba el botón y el clic se perdía (E2E s88 88.2). El click
+// llega en el mismo evento que el pointerup: el setTimeout lo deja pasar primero.
+let apretando = false, trasSoltar = false;
+const alSalirDelCampo = () => {
+  if (apretando) { trasSoltar = true; return; }
+  setTimeout(repintarAlSalir, 0);
+};
+const alSoltar = () => {
+  if (!apretando) return;
+  apretando = false;
+  if (!trasSoltar) return;
+  trasSoltar = false;
+  setTimeout(repintarAlSalir, 0);
+};
 // Sin `alcance`, se rearma todo desde las filas (la relectura de bug #17, "Actualizar", una asignación de S81); con
 // él, solo lo que cambió (adaptarVivo) y la vista se repinta solo si lo muestra (main.js, vistaAfectada).
 /** @param {boolean} repintar @param {Alcance | null} [alcance] */
@@ -348,6 +363,9 @@ export const montarVivo = aplicarDatos => {
   // S62: un guardado propio dejó las filas al día; la copia local también.
   avisoFilas(() => { guardarCopiaPronto(); });
   document.addEventListener('focusout', alSalirDelCampo);
+  document.addEventListener('pointerdown', () => { apretando = true; }, true);
+  document.addEventListener('pointerup', alSoltar, true);
+  document.addEventListener('pointercancel', alSoltar, true);
   window.addEventListener('pagehide', parar);
   // S106 (R9): lo pendiente de la copia local se escribe al ocultar la pestaña o salir de la página
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') copiaLocal.ya(); });

@@ -98,7 +98,8 @@ vivo en B (S47)", "Lo propio no se pisa (S62)", "Guardados que no se pierden", "
 - Con un campo en foco (escribiendo), un cambio en vivo no se repinta hasta salir del campo, y en la campaña cuenta como
   edición pisada ("Actualizar"). Un input de solo lectura o desactivado no cuenta (`editable` de `vistas/vivo.js`): el
   link recién creado de "Compartir revisión con el cliente" queda elegido con el foco y la aprobación del cliente se ve
-  al tiro (falla 42).
+  al tiro (falla 42). Si se sale del campo con un clic, se repinta cuando el clic terminó (pointerup): repintar entre el
+  mousedown y el mouseup reemplazaba el botón y el clic se perdía (s88 88.2, "¿Qué sigue?").
 - `reemplazarDatos` (`app/estado.js`) copia antes de vaciar (`vaciarEn`): el rearmado desde las filas en memoria
   (`adaptar(filasActuales())`) trae el mismo objeto `bench` que `B`, y lo dejaba vacío (EMV por impresión sin valor;
   fallas 3 y 17).
