@@ -40,6 +40,8 @@ let PESTANA = /** @type {'internos' | 'cliente'} */ ('internos');
 let BORRADOR = { internos: '', cliente: '' };
 /** La pestaña cuyo campo está pintado ahora (de quién es lo que tiene escrito). @type {'internos' | 'cliente' | null} */
 let PINTADA = null;
+/** La pieza cuyo panel está pintado ahora (de cuál es el link escrito en #pzBorrador). @type {number | null} */
+let PINTADA_ID = null;
 let OCUPADO = false;
 /** S97: cómo estaba la pieza abierta la última vez que se leyeron sus comentarios. @type {any} */ let VISTA = null;
 /** @type {ReturnType<typeof recordarFoco>} */ let volver = null;
@@ -166,6 +168,15 @@ export const panelHTML = (f, comentarios) => {
 const dialogo = () => /** @type {HTMLDialogElement | null} */ ($('piezaPanel'));
 const abierto = () => !!dialogo()?.open && ABIERTA != null;
 
+/**
+ * Lo escrito en el campo del link del borrador y todavía sin guardar (distinto de lo que se pintó), o null. Un
+ * repintado del panel (llegan los comentarios, un cambio en vivo) no lo pisa con el link de la base: si no, "Guardar
+ * link" no guardaba nada y no avisaba (falla 4 de la tercera corrida de la CI de v5).
+ * @param {{value: string, defaultValue: string, readOnly?: boolean} | null | undefined} campo
+ * @returns {string | null}
+ */
+export const borradorEscrito = campo => (campo && !campo.readOnly && campo.value !== campo.defaultValue ? campo.value : null);
+
 /** Repinta el panel y deja el foco donde estaba (o en `foco`). */
 const pintar = (foco = null) => {
   const dlg = dialogo(), cuerpo = $('piezaCuerpo');
@@ -176,9 +187,14 @@ const pintar = (foco = null) => {
   // S103 (P8): lo escrito queda en la pestaña donde se escribió; el campo nuevo muestra el de la pestaña que se ve
   const previo = /** @type {HTMLTextAreaElement | null} */ (cuerpo.querySelector('#pzTexto'));
   if (previo && PINTADA) BORRADOR[PINTADA] = previo.value;
+  // el link que se está escribiendo, solo en la misma pieza (al abrir otra, el campo parte con el suyo)
+  const link = PINTADA_ID === ABIERTA ? borradorEscrito(/** @type {HTMLInputElement | null} */ (cuerpo.querySelector('#pzBorrador'))) : null;
   const sel = foco || (a instanceof HTMLElement && cuerpo.contains(a) ? (a.id ? `#${CSS.escape(a.id)}`
     : a.dataset.accion ? `[data-accion="${a.dataset.accion}"]${a.dataset.estado ? `[data-estado="${a.dataset.estado}"]` : ''}` : null) : null);
   cuerpo.innerHTML = panelHTML(f, COMENTARIOS);
+  PINTADA_ID = ABIERTA;
+  const bor = /** @type {HTMLInputElement | null} */ (cuerpo.querySelector('#pzBorrador'));
+  if (bor && link != null && !bor.readOnly) bor.value = link;
   const ta = /** @type {HTMLTextAreaElement | null} */ (cuerpo.querySelector('#pzTexto'));
   PINTADA = ta ? PESTANA : null;
   if (ta && BORRADOR[PESTANA]) { ta.value = BORRADOR[PESTANA]; marcarListos(); }
@@ -425,6 +441,7 @@ export const montarPieza = () => {
   if (!dlg) return;
   dlg.addEventListener('close', () => {
     ABIERTA = null; COMENTARIOS = []; OCUPADO = false; VISTA = null; BORRADOR = { internos: '', cliente: '' }; PINTADA = null;
+    PINTADA_ID = null;
     // el chip que lo abrió, o el que lo reemplazó si la campaña se repintó mientras tanto (ui/foco.js)
     volverFoco(volver);
     volver = null;
