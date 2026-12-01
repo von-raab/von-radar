@@ -5,7 +5,7 @@
 // "Usuario que se muestra" por la lista de redes (crea o corrige `cuentas`) y ya no edita los
 // seguidores ni el engagement (los trae el importador; lo editado antes se conserva).
 import { esc, pf, avisoNumero } from '../ui/formato.js';
-import { guardando } from '../ui/guardado.js';
+import { guardando, guardadosPendientes } from '../ui/guardado.js';
 import { filasAlta, guardarAltas, guardarEdiciones, leerEdiciones, cambiarPersonalidad, guardarCuentas, subirFoto,
   borrarFoto } from '../datos/trabajo.js';
 import { filasEdicion, correccionesDe, vigentesDe, cambiadosDesde, textoBorrarCorrecciones } from '../calculo/ediciones.js';
@@ -443,7 +443,9 @@ export const pedirContacto = id => {
   const ids = idsContacto(p), clave = ids.join('\u001f');
   if (CONT_PEDIDOS.has(clave)) return CONT_PEDIDOS.get(clave);
   CONT_FALLO.delete(String(p.id));
-  const pedido = leerContactos(ids).then(filas => {
+  // Primero lo que se está guardando: la ficha de un alta recién hecha se abre mientras el alta todavía se guarda, y la
+  // fila leída antes de eso llega vacía y le borraba la tarifa (E2E alta-editor-b en la CI de v5).
+  const pedido = guardadosPendientes().then(() => leerContactos(ids)).then(filas => {
     anotarContactos(ids, filas);
     ponerContactos(ids).forEach(aplicarEdit);
     return true;
