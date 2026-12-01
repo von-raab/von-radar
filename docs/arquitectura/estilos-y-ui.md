@@ -18,10 +18,10 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   (`.atajos-barra`), `#bPlegar` → `#plegarBarra` (`.plegar-barra`), `data-ir-b` → `data-ir-atajo`, `.aviso-b` →
   `.aviso-flotante`, los tokens `--b-*` → `--app-*`, `pasaFiltrosB` → `pasaFiltrosSugerencias`, `editarCampanaB` →
   `editarBriefDeCampana` y `CONT_B` → `CAMPOS_CONTACTO`; un comentario que todavía dice "de B" o "en B" quiere decir
-  "de la app". `src/revisiones/un-solo-diseno.test.js` vigila que no vuelvan los nombres. Quedan a propósito `data-diseno="b"` con su prefijo
-  (abajo), la versión `'1.0-b'` de los errores, `limpiarDisenoViejo` y `pruebas/vigia/`, que recorre producción
-  (todavía con el selector A | B) con los nombres de allá. La revisión visual busca los atajos por los dos nombres
-  para poder capturar versiones de antes.
+  "de la app". `src/revisiones/un-solo-diseno.test.js` vigila que no vuelvan los nombres. Quedan a propósito
+  `data-diseno="b"` con su prefijo (abajo), la versión `'1.0-b'` de los errores, `limpiarDisenoViejo` y
+  `pruebas/vigia/`, que recorre producción (todavía con el selector A | B) con los nombres de allá. La revisión visual
+  busca los atajos por los dos nombres para poder capturar versiones de antes.
 
 ## CSS
 

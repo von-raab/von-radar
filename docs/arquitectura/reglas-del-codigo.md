@@ -173,8 +173,8 @@ Las reglas largas, con su porqué. `CLAUDE.md` trae la versión corta.
 - Lo que los E2E usan por `enRadar` y vive fuera de `main.js` (`estado.js`, `vistas/`, `calculo/` o `ui/`) se importa en
   `main.js` **con su mismo nombre** (sin `as`). Si `main.js` no lo usa, va además en la línea `void [...]` del final,
   para que ESLint no lo cuente como sin usar.
-- **Ojo:** el `void` no trae nada del archivo de entrada (lo que importa `arranque.js`, como `tema-y-barra.js`): el bundler
-  descarta el `void` y no importa de otro archivo lo que nadie usa.
+- **Ojo:** el `void` no trae nada del archivo de entrada (lo que importa `arranque.js`, como `tema-y-barra.js`): el
+  bundler descarta el `void` y no importa de otro archivo lo que nadie usa.
 - Cuando hay otra versión con el mismo nombre (por ejemplo `fitER()` con caché o `proyectar()` que lee la pantalla), la
   de `calculo/` se importa con `as` donde se use, y la que ven los E2E es la que importa o declara `main.js`.
 - **Puente chequeado:** `node scripts/puente-libres.mjs` (en la CI, antes de Chromium y Supabase; en local, después de
