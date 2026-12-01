@@ -39,10 +39,6 @@ const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
 };
 
 test('el flujo entero: borrador, revisión, pedir cambios (con comentario obligatorio), aprobar y publicar', async ({ page }) => {
-  // El flujo más largo del archivo: crear la campaña por la pantalla, recargar con la carga entera, armar y pasar una
-  // pieza por todos sus estados, con ~15 lecturas de la base entre medio. En la CI (dos workers, base compartida) no
-  // cabe en los 30 s de siempre: se cortó esperando una lectura de la base, sin ningún paso de la página colgado.
-  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   const errores = await abrirRadar(page);
   const { cod, pids, plan } = await campanaConAprobacion(page);
@@ -60,7 +56,9 @@ test('el flujo entero: borrador, revisión, pedir cambios (con comentario obliga
     const enviar = panel.locator('[data-accion="pieza-pasar"][data-estado="por_revisar"]');
     await expect(enviar).toHaveAttribute('aria-disabled', 'true');
     await expect(panel.locator('#pzPorQue-por_revisar')).toHaveText('Pega el link del borrador para enviarla a revisión.');
-    await enviar.click();
+    // aria-disabled no lo desactiva (se puede apretar y dice por qué), pero Playwright no hace clic en un botón con
+    // aria-disabled="true" si no se le fuerza: esperaba hasta el tope del test
+    await enviar.click({ force: true });
     expect((await piezaEnBase(id)).estado).toBe('pendiente');
 
     // el borrador: se guarda y se abre en otra pestaña, sin mandar quién lo abre
@@ -82,7 +80,7 @@ test('el flujo entero: borrador, revisión, pedir cambios (con comentario obliga
     const pedir = panel.locator('[data-accion="pieza-pasar"][data-estado="cambios"]');
     await expect(pedir).toHaveAttribute('aria-disabled', 'true');
     await expect(panel.locator('#pzPorQue-cambios')).toHaveText('Escribe qué hay que cambiar para pedir cambios.');
-    await pedir.click();
+    await pedir.click({ force: true });
     await expect(panel.locator('#pzTextoErr')).toHaveText('Escribe qué hay que cambiar para pedir cambios.');
     await expect(panel.locator('#pzTexto')).toBeFocused();
     expect((await piezaEnBase(id)).estado).toBe('por_revisar');
