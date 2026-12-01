@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ barra: null, selIds: null, avisos: [], modo: 'tabla', llamadas: [], fallarCon: null, resp: new Map(), estados: [], respEstado: [],
-  quitar: [], restaurar: [], planFalto: false, planFuera: [], planVuelta: [] }));
+  quitar: [], restaurar: [], planFalto: false, planFuera: [], planVuelta: [], sinRed: new Set() }));
 vi.mock('./plan.js', () => ({ planFuera: ids => h.planFuera.push(...ids), planDeVuelta: filas => h.planVuelta.push(...filas) }));
 vi.mock('../ui/sonido.js', () => ({ sfx: () => {} }));
 vi.mock('../ui/avisos.js', () => ({ avisar: (t, o) => { h.avisos.push({ t, o }); } }));
@@ -20,7 +20,10 @@ vi.mock('../datos/trabajo.js', () => ({
   guardarEstadoCreadores: async (_cid, grupos, estado) => { h.estados.push({ grupos, estado }); return h.respEstado.shift() || { cambios: [] }; },
   quitarCreador: async (_cid, ids) => { const q = { filas: ids.map(id => ({ campana_id: 'c1', persona_id: id })),
     plan: [{ id: 9, campana_id: 'c1', persona_id: ids[0], formato: 'Reel' }] }; h.quitar.push(q); return q; },
-  restaurarCreadores: async q => { h.restaurar.push(q);
+  restaurarCreadores: async q => {
+    // BUG-5: la red se corta para los que el test diga
+    if (h.sinRed.has(q.filas[0].persona_id)) throw Object.assign(new Error('sin red'), { tipo: 'red' });
+    h.restaurar.push(q);
     return { filas: q.filas, plan: h.planFalto ? [] : [{ id: 19, campana_id: 'c1', persona_id: q.filas[0].persona_id, formato: 'Reel' }],
       planFalto: h.planFalto }; },
   // la base: cambia los que no tienen ya ese responsable (y, con `era`, solo los que siguen con él)
@@ -55,7 +58,7 @@ beforeEach(() => {
   h.llamadas.length = 0; h.fallarCon = null;
   h.resp = new Map([['p1', 'u-a'], ['p2', 'u-a'], ['p3', 'u-b']]);
   h.estados.length = 0; h.respEstado.length = 0; h.quitar.length = 0; h.restaurar.length = 0; h.planFalto = false;
-  h.planFuera.length = 0; h.planVuelta.length = 0; h.avisos.length = 0; h.modo = 'tabla';
+  h.planFuera.length = 0; h.planVuelta.length = 0; h.avisos.length = 0; h.modo = 'tabla'; h.sinRed.clear();
 });
 
 describe('Asignar a… y su Deshacer', () => {
@@ -115,6 +118,32 @@ describe('Quitar de la campaña y su Deshacer', () => {
     h.planFalto = true;
     const r = await h.barra.propias.quitar.hacer(['p2']);
     expect(await r.deshacer()).toEqual({ ok: true, nota: 'Volvió sin sus piezas comprometidas: ármalas de nuevo.' });
+  });
+  // BUG-5 (S117): con la red cortada a medio Deshacer, "1 no volvió." y la entrada de Deshacer se gastaba: los que no
+  // volvieron quedaban fuera sin cómo traerlos. Ahora quedan en una entrada nueva (su aviso, con Deshacer).
+  it('BUG-5: si la red falla a medio lote, los que no volvieron quedan en una entrada nueva de Deshacer', async () => {
+    const r = await h.barra.propias.quitar.hacer(['p1', 'p2', 'p3']);
+    expect(r).toMatchObject({ ok: true, n: 3 });
+    h.sinRed.add('p2');
+    expect(await r.deshacer()).toEqual({ ok: true, nota: '1 no volvió: falló la conexión. Deshacer lo vuelve a intentar.' });
+    expect(h.restaurar.map(q => q.filas[0].persona_id)).toEqual(['p1', 'p3']);   // el resto sí se intentó
+    const nueva = h.avisos.at(-1);
+    expect(nueva.t).toBe('1 sigue fuera de la campaña: falló la conexión');
+    expect(nueva.o.que).toBe('1 quitado de la campaña');
+    expect(typeof nueva.o.deshacer).toBe('function');
+    h.sinRed.clear();
+    expect(await nueva.o.deshacer()).toBe(true);
+    expect(h.restaurar.map(q => q.filas[0].persona_id)).toEqual(['p1', 'p3', 'p2']);
+    expect(F[1].p.hist.some(x => x.cid === 'c1')).toBe(true);
+  });
+  it('BUG-5: si no vuelve ninguno, no se deshizo y también quedan en una entrada nueva', async () => {
+    const r = await h.barra.propias.quitar.hacer(['p1', 'p2']);
+    h.sinRed.add('p1'); h.sinRed.add('p2');
+    expect(await r.deshacer()).toMatchObject({ ok: false });
+    expect(h.avisos.at(-1).t).toBe('2 siguen fuera de la campaña: falló la conexión');
+    h.sinRed.clear();
+    expect(await h.avisos.at(-1).o.deshacer()).toBe(true);
+    expect(h.restaurar.map(q => q.filas[0].persona_id)).toEqual(['p1', 'p2']);
   });
 });
 

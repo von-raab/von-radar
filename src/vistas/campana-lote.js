@@ -23,7 +23,7 @@ import { montarSeleccion, casillaSel } from '../ui/seleccion.js';
 import { montarBarraLote } from './lote.js';
 import { planFuera, planDeVuelta } from './plan.js';
 import { RED } from '../ui/redes.js';
-import { ESTADOS, ESTADO_LBL, motivoNoQuitar, noAcepto, gruposDeLote, textoLoteEstado, textoLoteQuitar,
+import { ESTADOS, ESTADO_LBL, motivoNoQuitar, noAcepto, gruposDeLote, textoLoteEstado, textoLoteQuitar, textosNoVolvieron,
   textoCambiadosDespues, textoSinPlan } from '../calculo/seguimiento.js';
 import { responsableDeCreador, soloMios, inicialesDe, textoLoteAsignar, textoAsignarUno, nombreDe, SIN_RESPONSABLE,
   ALGUIEN_EQUIPO } from '../calculo/responsables.js';
@@ -302,12 +302,18 @@ export const moverLote = async (c, ids, estado) => {
 /**
  * Deshacer "Quitar" en lote: vuelve a crear las filas de cada uno tal como estaban y lo pone de nuevo en el historial
  * de la persona. Si alguien ya volvió a agregar a alguno, ese no se repite y se dice.
+ * BUG-5 (S117): si la red falla con algunos, se sigue con el resto y los que no volvieron quedan en una entrada nueva
+ * de Deshacer (con su aviso): antes la entrada se gastaba con "1 no volvió." y no había cómo traerlos. Si no volvió
+ * ninguno, el error va al indicador de guardado y la entrada nueva los trae a todos.
  * @param {any} c @param {{f: Fila, k: number, quitado: {filas: any[], plan: any[], papelera: number[]}}[]} quitados
  */
 const devolverLote = async (c, quitados) => {
   let vueltos = 0, yaEstaban = 0, sinPlan = 0;
+  /** @type {typeof quitados} */ const sinRed = [];
+  /** @type {any} */ let error = null;
   const todo = (async () => {
-    for (const { f, k, quitado } of quitados) {
+    for (const q of quitados) {
+      const { f, k, quitado } = q;
       try {
         const v = await restaurarCreadores(quitado);
         vueltos++;
@@ -316,17 +322,21 @@ const devolverLote = async (c, quitados) => {
         const p = PID.get(f.p.id) || f.p;   // la persona de ahora: un cambio en vivo pudo rearmarla
         if (!(p.hist || []).some(x => x.cid === c.id)) (p.hist ||= []).splice(k >= 0 ? Math.min(k, p.hist.length) : p.hist.length, 0, f.h);
       } catch (e) {
-        if (/** @type {any} */ (e)?.tipo === 'repetido') yaEstaban++; else if (!vueltos) throw e;
+        if (/** @type {any} */ (e)?.tipo === 'repetido') yaEstaban++; else { sinRed.push(q); error = e; }
       }
     }
+    if (!vueltos && error) throw error;
   })();
   const r = await guardando(todo, 'los creadores de la campaña', { id: `${c.id}|quitar` });
   CTX?.repintar();
+  const t = textosNoVolvieron(sinRed.length);
+  if (sinRed.length) avisar(t.aviso, { que: t.que, deshacer: () => devolverLote(c, sinRed) });
   if (!r.ok) return r;
   if (!vueltos) return { ok: false, motivo: 'Ya están de vuelta: alguien los volvió a agregar.' };
-  const faltan = quitados.length - vueltos;
+  const otros = quitados.length - vueltos - sinRed.length;
   const notas = [
-    faltan ? `${nf(faltan)} no ${faltan === 1 ? 'volvió' : 'volvieron'}${yaEstaban ? ': alguien ya los había vuelto a agregar' : ''}.` : '',
+    otros ? `${nf(otros)} no ${otros === 1 ? 'volvió' : 'volvieron'}${yaEstaban ? ': alguien ya los había vuelto a agregar' : ''}.` : '',
+    sinRed.length ? t.nota : '',
     textoSinPlan(sinPlan),
   ].filter(Boolean);
   return notas.length ? { ok: true, nota: notas.join(' ') } : true;

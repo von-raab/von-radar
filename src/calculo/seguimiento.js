@@ -292,6 +292,19 @@ export const textoLoteQuitar = ({ quitados, conPublicaciones = 0, otros = 0 }) =
 };
 
 /**
+ * BUG-5 (S117): Deshacer "Quitar" en lote cuando la red falló con algunos: la nota del Deshacer, el aviso de la entrada
+ * nueva que los trae y cómo se nombra esa entrada en el botón Deshacer.
+ * @param {number} n los que no volvieron
+ * @returns {{nota: string, aviso: string, que: string}}
+ */
+export const textosNoVolvieron = n => ({
+  nota: n === 1 ? '1 no volvió: falló la conexión. Deshacer lo vuelve a intentar.'
+    : `${milesCL(n)} no volvieron: falló la conexión. Deshacer los vuelve a intentar.`,
+  aviso: `${milesCL(n)} ${n === 1 ? 'sigue' : 'siguen'} fuera de la campaña: falló la conexión`,
+  que: `${milesCL(n)} ${n === 1 ? 'quitado' : 'quitados'} de la campaña`,
+});
+
+/**
  * Lo que dice Deshacer cuando no volvió a algunos porque otra persona los cambió después ('' si no hubo).
  * @param {number} n
  */

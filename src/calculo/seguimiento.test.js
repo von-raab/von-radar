@@ -374,3 +374,16 @@ describe('textoSinPlan (pulido v5)', () => {
     expect(textoSinPlan(3)).toBe('3 volvieron sin sus piezas comprometidas: ármalas de nuevo.');
   });
 });
+
+import { textosNoVolvieron } from './seguimiento.js';
+// BUG-5 (S117): Deshacer "Quitar" en lote con la red cortada para algunos.
+describe('textosNoVolvieron', () => {
+  test('uno', () => {
+    expect(textosNoVolvieron(1)).toEqual({ nota: '1 no volvió: falló la conexión. Deshacer lo vuelve a intentar.',
+      aviso: '1 sigue fuera de la campaña: falló la conexión', que: '1 quitado de la campaña' });
+  });
+  test('varios, con miles', () => {
+    expect(textosNoVolvieron(1200)).toEqual({ nota: '1.200 no volvieron: falló la conexión. Deshacer los vuelve a intentar.',
+      aviso: '1.200 siguen fuera de la campaña: falló la conexión', que: '1.200 quitados de la campaña' });
+  });
+});
