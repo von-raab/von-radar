@@ -52,11 +52,12 @@ test('83.1 · con el teclado: X en tres filas, Shift + clic, Ctrl/⌘ A elige to
   await page.keyboard.press('x');
   await expect(barra(page).locator('.n')).toContainText('2 elegidos');
 
-  // Shift + clic: del último marcado (la fila 4) a la 7
+  // Shift + clic: del último marcado (la fila 4) a la 7, y las que ya estaban (0 y 2) siguen: 2 + 4 = 6
   await casillasLista(page).nth(4).check();
   await casillasLista(page).nth(7).click({ modifiers: ['Shift'] });
-  await expect(barra(page).locator('.n')).toContainText('5 elegidos');
-  for (const i of [4, 5, 6, 7]) await expect(casillasLista(page).nth(i)).toBeChecked();
+  await expect(barra(page).locator('.n')).toContainText('6 elegidos');
+  for (const i of [0, 2, 4, 5, 6, 7]) await expect(casillasLista(page).nth(i)).toBeChecked();
+  for (const i of [1, 3, 8]) await expect(casillasLista(page).nth(i)).not.toBeChecked();
 
   // Ctrl/⌘ A con el foco en la lista: todo lo filtrado (no solo la página), y la barra lo dice
   const total = miles((await page.locator('#rc').innerText()).match(/^[\d.]+/)[0]);
