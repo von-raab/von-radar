@@ -196,9 +196,10 @@ if es_v5 "$S"; then
   fi
   REF_S="$REF_V5"
 fi
-# El doc del slice: docs/historia/slices/ desde 2026-11-30; main lo trae en la carpeta de antes hasta la salida de la v5.
+# El doc del slice: uno nuevo vive en docs/slices/ y, ya en producción, en docs/historia/slices/ (desde 2026-11-30). Se
+# busca en las dos.
 git ls-tree -r --name-only "$REF_S" docs | grep -E "^docs/(historia/)?slices/${S}-" >/dev/null || {
-  echo "BLOQUEADO: no existe docs/historia/slices/${S}-*.md en origin/$RAMA. No lo crees tú: avisa al usuario."; exit 1; }
+  echo "BLOQUEADO: no existe docs/slices/${S}-*.md (ni docs/historia/slices/${S}-*.md) en origin/$RAMA. No lo crees tú: avisa al usuario."; exit 1; }
 if hecho "$S"; then echo "HECHO: $S ya está mergeado en $RAMA. No hay nada que hacer en este workspace."; exit 3; fi
 f=$(faltan "$S")
 if [ -n "$f" ]; then
