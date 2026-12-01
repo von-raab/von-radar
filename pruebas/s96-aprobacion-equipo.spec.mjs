@@ -39,6 +39,10 @@ const campanaConAprobacion = async (page, { aprobacion = true } = {}) => {
 };
 
 test('el flujo entero: borrador, revisión, pedir cambios (con comentario obligatorio), aprobar y publicar', async ({ page }) => {
+  // El flujo más largo del archivo: crear la campaña por la pantalla, recargar con la carga entera, armar y pasar una
+  // pieza por todos sus estados, con ~15 lecturas de la base entre medio. En la CI (dos workers, base compartida) no
+  // cabe en los 30 s de siempre: se cortó esperando una lectura de la base, sin ningún paso de la página colgado.
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   const errores = await abrirRadar(page);
   const { cod, pids, plan } = await campanaConAprobacion(page);
