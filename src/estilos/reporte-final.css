@@ -1,7 +1,8 @@
 /* ============================================================================================
    S57 · El reporte final de una campaña (ui/reporte-final.js): el mismo documento en el Radar y en la página
    pública /p/reporte/<token>. Todo va bajo .rf y con tokens --rf-*: cada lado los llena con los suyos
-   (pantallas/reporte-final.css con los --app-* del Radar; publico-reporte.css con los --p-* de las páginas públicas).
+   (pantallas/reporte-final-radar.css con los --app-* del Radar; publico-reporte.css con los --p-* de las páginas
+   públicas).
    Estética de B: superficie blanca con bordes finos, sin sombras ni degradados, Barlow Condensed solo en el
    título y las cifras grandes, cifras con números tabulares, el amarillo Von Raab solo en la marca chica y la serie
    de datos en su tono oscuro (validado en S58 con la skill dataviz). Mobile-first; imprime en blanco y negro limpio.

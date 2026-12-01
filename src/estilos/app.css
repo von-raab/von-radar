@@ -2,8 +2,8 @@
    app.css: todos los estilos de la app (index.html), en el orden en que se cargan. Es la única lista: index.html
    enlaza fuentes.css y este archivo, y nada más. El orden manda (con el mismo peso, gana la regla que viene después):
    un archivo nuevo va en su lugar de esta lista, y mover uno es un cambio de CSS, con la revisión visual
-   (docs/arquitectura/estilos-y-ui.md). reporte-final.css no va acá: lo importa vistas/reporte-final.js, que carga
-   aparte.
+   (docs/arquitectura/estilos-y-ui.md). pantallas/reporte-final-radar.css no va acá: lo importa
+   vistas/reporte-final.js, que carga aparte.
 
    1. radar/: la base que viene del Radar de antes (reglas sin prefijo). Sus tokens --bg, --ink… los pone
       pantallas/base-tokens-y-barra.css apuntando a los --app-*.

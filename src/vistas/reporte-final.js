@@ -4,10 +4,10 @@
 // contenidos con su link, EMV por creador y la tabla por creador. Lo puro está en calculo/reporte-final.js y el HTML
 // en ui/reporte-final.js, los mismos que usa la página pública: las cifras son las de la vista de la campaña
 // (cifrasDeCampana, con las piezas registradas en "Publicaciones").
-// Salidas: Imprimir / PDF (la impresión del navegador: pantallas/reporte-final.css deja solo el documento), Excel (y Google
-// Sheets) y Google Slides con lo de S39 (ui/exportar-google.js), y "Compartir reporte": un enlace público de solo
-// lectura /p/reporte/<token> con el componente de S53 (ui/enlace-publico.js).
-import '../estilos/pantallas/reporte-final.css';
+// Salidas: Imprimir / PDF (la impresión del navegador: pantallas/reporte-final-radar.css deja solo el documento),
+// Excel (y Google Sheets) y Google Slides con lo de S39 (ui/exportar-google.js), y "Compartir reporte": un enlace
+// público de solo lectura /p/reporte/<token> con el componente de S53 (ui/enlace-publico.js).
+import '../estilos/pantallas/reporte-final-radar.css';
 import { esc } from '../ui/formato.js';
 import { $ } from '../ui/dom.js';
 import { sfx } from '../ui/sonido.js';

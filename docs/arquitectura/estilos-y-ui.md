@@ -29,9 +29,11 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
 - **Una sola forma de cargarlos:** `index.html` enlaza `src/estilos/fuentes.css` y `src/estilos/app.css`, y nada más.
   `app.css` es la lista, en orden, de todas las hojas de la app: primero `radar/`, después `pantallas/`. **El orden
   manda** (con el mismo peso gana la que viene después): un archivo nuevo va en su lugar de esa lista, y mover uno es
-  un cambio de CSS, con la revisión visual ([pruebas.md](pruebas.md), "Revisión visual"). `reporte-final.css` no va
-  en la lista: lo importa `vistas/reporte-final.js`, que carga aparte. `src/estilos/hojas.test.js` vigila que
-  `index.html` no enlace otra hoja y que `app.css` importe cada archivo de `radar/` y `pantallas/` una vez.
+  un cambio de CSS, con la revisión visual ([pruebas.md](pruebas.md), "Revisión visual").
+  `pantallas/reporte-final-radar.css` no va en la lista: lo importa `vistas/reporte-final.js`, que carga aparte.
+  `src/estilos/hojas.test.js` vigila que `index.html` no enlace otra hoja, que `app.css` importe cada archivo de
+  `radar/` y `pantallas/` una vez y que ninguna hoja repita el nombre de otra (`reporte-final.css` es el documento
+  compartido con la página pública; `reporte-final-radar.css`, su lado en el Radar).
 - `src/estilos/radar/`: la base que viene del Radar de antes, sin prefijo, en cinco archivos por parte de la pantalla
   (`base-home-y-barra`, `creadores-y-ficha`, `campanas-y-estadistica`, `audiencia-menu-y-tutorial`,
   `scouting-acceso-y-contrasena`). Arriba, los valores de partida de la página y los tokens que solo usa la base (la

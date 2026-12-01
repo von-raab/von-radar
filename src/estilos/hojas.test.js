@@ -8,8 +8,8 @@ import { HOJAS, leerArea } from './hojas.js';
 
 const DIR = import.meta.dirname;
 const css = dir => readdirSync(join(DIR, dir)).filter(n => n.endsWith('.css')).map(n => `${dir}/${n}`);
-// reporte-final.css la importa vistas/reporte-final.js, que carga aparte
-const APARTE = ['pantallas/reporte-final.css'];
+// reporte-final-radar.css la importa vistas/reporte-final.js, que carga aparte
+const APARTE = ['pantallas/reporte-final-radar.css'];
 
 describe('cómo se cargan los estilos de la app', () => {
   test('index.html enlaza fuentes.css y app.css, y ninguna otra hoja', () => {
@@ -34,4 +34,11 @@ describe('cómo se cargan los estilos de la app', () => {
       expect(leerArea(area)).toBe(idx.map(i => readFileSync(join(DIR, HOJAS[i]), 'utf8')).join('\n'));
     }
   });
+});
+
+// S115 (COD-12): dos hojas con el mismo nombre en carpetas distintas confunden a quien busca una (había dos
+// reporte-final.css: la compartida con la página pública y la del Radar).
+test('ninguna hoja de src/estilos/ repite el nombre de otra', () => {
+  const nombres = readdirSync(DIR, { recursive: true }).filter(n => n.endsWith('.css')).map(n => n.split('/').at(-1));
+  expect(nombres.filter((n, i) => nombres.indexOf(n) !== i)).toEqual([]);
 });
