@@ -50,14 +50,13 @@
 .vd.bajo{background:var(--surface3);color:var(--ink2)}
 @media print{
   header,nav,.hcta,#vBusca,.paso .campos,.ptit,.pie,.loader,.ovl,.ficha{display:none!important}
-  body{background:#fff}
   .bloque,.tapa{break-inside:avoid;box-shadow:none}
   .inf{grid-template-columns:1fr 1fr}
 }
 
 /* ---------------- pantalla de carga ---------------- */
-.loader{position:fixed;inset:0;z-index:90;background:var(--bg);display:grid;
-  place-items:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.loader{position:fixed;inset:0;z-index:90;display:grid;
+  place-items:center;opacity:0;pointer-events:none}
 .loader.on{opacity:1;pointer-events:auto}
 .lbox{display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;
   padding:20px}
@@ -101,20 +100,19 @@
 .isaltar:hover{border-color:rgba(255,255,255,.5);color:#fff}
 /* ---------------- menú "Más" ---------------- */
 .menuw{position:fixed;top:64px;right:16px;z-index:64;width:min(330px,calc(100vw - 32px));
-  background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);
-  padding:10px;opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;
+  opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;
   transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1)}
 .menuw.on{opacity:1;transform:none;pointer-events:auto}
 .mgrupo{padding:6px 4px 8px}
 .mgrupo + .mgrupo{border-top:1px solid var(--line);margin-top:4px}
-.mgrupo .eyebrow{display:block;margin:2px 6px 7px}
-.mit{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:9px;
-  padding:8px 10px;cursor:pointer;color:var(--ink);transition:background .14s,transform .14s}
-.mit b{display:block;font-size:13.5px;font-weight:600}
-.mit span{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+.mgrupo .eyebrow{display:block}
+.mit{display:block;width:100%;text-align:left;background:transparent;border:0;
+  cursor:pointer;color:var(--ink);transition:background .14s,transform .14s}
+.mit b{display:block}
+.mit span{display:block;margin-top:1px}
 .mit.fila{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .mit.fila .val{color:var(--vr-txt);font-weight:600;font-size:12px;margin:0}
-.pbtn.tut{padding:7px 13px;font-size:12.5px;gap:8px}
+.pbtn.tut{padding:7px 13px;gap:8px}
 .pbtn.tut .pt{width:20px;height:20px;border-radius:50%;background:var(--vr-linea) center/cover no-repeat;
   flex:none;box-shadow:0 0 0 1.5px var(--pt-anillo)}
 @media (max-width:1180px){nav button .lbl{display:none}}

@@ -225,18 +225,18 @@ body:not([data-rol="admin"]) [data-solo-admin]{display:none!important}
 /* ---------------- "Cambiar mi contraseña" (S65) ----------------
    Un <dialog> modal (showModal: atrapa el foco, Esc lo cierra). Con los tokens de la base (radar/), que B remapea. */
 .miclave{width:min(400px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:22px;box-sizing:border-box;
-  border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);overflow:auto}
+  border:1px solid var(--line);overflow:auto}
 .miclave form{display:flex;flex-direction:column;gap:12px}
-.miclave h2{margin:0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;text-transform:uppercase}
+.miclave h2{margin:0;font-weight:700}
 .miclave .mc-de{margin:0;font-size:13px;line-height:1.45;color:var(--ink2)}
 .miclave .mc-campo{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
 .miclave .mc-clave{position:relative;display:flex;align-items:center}
-.miclave input{width:100%;min-width:0;box-sizing:border-box;padding:11px 82px 11px 12px;font-size:15px;
-  border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink)}
-.miclave .mc-ver{position:absolute;right:4px;min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;
-  color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.miclave input{width:100%;min-width:0;box-sizing:border-box;padding:11px 82px 11px 12px;
+  border:1px solid var(--line2)}
+.miclave .mc-ver{position:absolute;right:4px;min-height:32px;padding:0 10px;border:0;background:transparent;
+  font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .miclave .mc-ver:focus-visible{outline:2px solid var(--ink);outline-offset:0}
-.miclave .mc-msg{margin:0;font-size:13px;padding:9px 11px;border-radius:8px;background:var(--bad-bg);color:var(--bad)}
+.miclave .mc-msg{margin:0;font-size:13px;padding:9px 11px;background:var(--bad-bg);color:var(--bad)}
 .miclave .mc-msg[data-tipo="ok"]{background:var(--good-bg);color:var(--good)}
 .miclave .mc-botones{display:flex;gap:8px;flex-wrap:wrap}
 .miclave .mc-botones .pbtn:disabled{opacity:.6;cursor:progress}

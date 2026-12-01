@@ -42,8 +42,10 @@ teclado y Kal.AI. Las reglas de uso (qué helper usar para qué) están en [regl
   - **No trae lo que `pantallas/` vuelve a poner** para el mismo selector (los tokens de color, línea y sombra,
     `color-scheme`, y propiedades de `.pbtn`, `.carta`, la ficha, la barra…): se quitaron el 2026-11-30 porque nunca
     llegaban a la pantalla. Por eso una regla de `radar/` puede verse incompleta; el resto está en `pantallas/`, con
-    el mismo selector. Se dejaron las de los estados que la revisión visual no captura (hover, el menú Más, los
-    diálogos, la carga, la impresión…).
+    el mismo selector. El 2026-12-01 (S115, COD-5) se quitaron también las 72 de los estados que la revisión visual
+    no captura (hover, el menú Más, los diálogos, la carga, la impresión…), demostradas con el selector y la
+    propiedad: `src/estilos/radar-sin-pisar.test.js` falla si una declaración de `radar/` vuelve a quedar siempre
+    pisada por una de `pantallas/`.
 - `src/estilos/pantallas/`: **los estilos de la app, por pantalla**, encima de `radar/`.
   - Todo va bajo `:root[data-diseno="b"]` (`index.html` trae `<html data-diseno="b">` fijo). **El prefijo se queda
     porque sube la especificidad:** cada regla le gana a la de `radar/` que toca lo mismo; sin él, el tema oscuro de

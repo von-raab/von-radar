@@ -150,7 +150,7 @@ nav button:is([aria-current="page"],[data-actual]){background:var(--vr);color:va
 .quien .qtxt{display:flex;flex-direction:column;line-height:1.05;min-width:0;text-align:left}
 .quien b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbtn{border:1px solid var(--line2);cursor:pointer;white-space:nowrap}
-.tbtn:hover{border-color:var(--ink);color:var(--ink)}
+.tbtn:hover{color:var(--ink)}
 /* S19: el estado del guardado en la base. Vacío hasta el primer guardado; un error queda a la vista
    hasta que se reintenta o se cierra con el botón de al lado (S107) o vuelve la conexión. */
 .guardado{background:transparent;border:0;padding:4px 6px;font:inherit;white-space:nowrap;max-width:min(46vw,420px);
@@ -159,11 +159,10 @@ nav button:is([aria-current="page"],[data-actual]){background:var(--vr);color:va
 .guardado[data-estado="guardado"]{color:var(--good)}
 .guardado[data-estado="sin-conexion"]{color:var(--warn);background:var(--warn-bg);border-radius:6px}
 .guardado[data-estado="error"]{color:var(--bad);background:var(--bad-bg);border-radius:6px}
-.scconflicto{margin:12px 0 0;padding:11px 14px;border-radius:11px;background:var(--warn-bg);color:var(--ink);
+.scconflicto{margin:12px 0 0;padding:11px 14px;
   font-size:13px;line-height:1.5}
 .scconflicto .pbtn{margin-left:8px}
-.hseguir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface2);
-  border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:16px;font-size:13px;color:var(--ink2)}
+.hseguir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;margin-bottom:16px}
 .hseguir b{color:var(--ink)}
 .hseguir .pbtn{margin-left:auto}
 .impcaja{width:100%;min-height:140px;font:12px/1.4 ui-monospace,Menlo,monospace;margin-top:8px}
